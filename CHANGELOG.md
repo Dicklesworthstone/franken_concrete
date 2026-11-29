@@ -30,7 +30,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | v1.1-draft, fresh eyes 1 | 2026-11-29 | 16,416 lines | 107 findings; IR-27 F01–F27; one rule for insufficient evidence at an exit | [`planning/integrate/fresh_eyes_v11/DISPOSITION_FE.md`](planning/integrate/fresh_eyes_v11/DISPOSITION_FE.md) |
 | v1.1-draft, fresh eyes 2 | 2026-11-29 | 17,748 lines | 79 findings; IR-28 G01–G12; the one milestone-exit rule | [`planning/integrate/fresh_eyes_v11/round2/DISPOSITION_R2.md`](planning/integrate/fresh_eyes_v11/round2/DISPOSITION_R2.md) |
 | v1.1-draft + IR-29, beads | 2026-11-29 | 17,759 lines | Plan turned into a 439-bead `br` graph; IR-29 (gate-record format, BD-090, two deps); 11 polish rounds | [`planning/integrate/beads/README.md`](planning/integrate/beads/README.md) |
-| Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | This file |
+| Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
 
@@ -186,6 +186,15 @@ caught. Both now break ties by an explicit order.
 directory. It also adds this changelog, the README and a `.gitignore`. The bead tools now find the repository root
 from their own location instead of a hard-coded path; their output is byte-identical. Tool state (`.ee/`, `.ntm/`),
 the bead database and the derived bead-generation output are not tracked.
+
+### Representative commits
+
+- [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11): imports the whole project (plan, research, review records, issue graph) and adds the
+  README, this changelog and the `.gitignore`. Everything before 2026-11-29 in this file is reconstructed from the
+  records listed under [Scope and method](#scope-and-method), because there was no repository until then.
+- The plan as of that commit:
+  [`COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md`](https://github.com/Dicklesworthstone/franken_concrete/blob/32c7b769361af9fc6a578ac7dc2e5df600611c11/COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md); the issue
+  graph: [`.beads/issues.jsonl`](https://github.com/Dicklesworthstone/franken_concrete/blob/32c7b769361af9fc6a578ac7dc2e5df600611c11/.beads/issues.jsonl).
 
 ## Notes for agents
 
