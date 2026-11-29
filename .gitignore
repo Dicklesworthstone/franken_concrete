@@ -5,9 +5,9 @@
 .ntm/
 **/.ntm/
 
-# The Brenner research workspace is its own local git repository (planning/brenner/.git). Git cannot track its files
-# from this repository, so it stays local. See README.md, "What is not here".
-planning/brenner/
+# The Brenner workspace was its own git repository (one commit, fffcc62). Its .git was renamed, not deleted, so its
+# files are tracked here; the old repository stays on disk but out of this one.
+planning/brenner/.git-brenner-local/
 
 # --- br (beads_rust) ---
 # .beads/.gitignore keeps the SQLite database, WAL/SHM sidecars, locks and history backups out; .beads/issues.jsonl is

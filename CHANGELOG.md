@@ -60,8 +60,10 @@ refusal codes `FCONC-REF-nnn`.
     ([`MOR_CLAIMS.jsonl`](MOR_CLAIMS.jsonl));
   - the report
     ([`MODES_OF_REASONING_REPORT_AND_ANALYSIS_OF_PROJECT.md`](MODES_OF_REASONING_REPORT_AND_ANALYSIS_OF_PROJECT.md)).
-- **The Brenner hypothesis session:** passes B1–B7, cross-examinations X1–X7 and the adjudication rulings R-01–R-12
-  and A-01–A-13. It is kept in a local repository, not here; its rulings are cited in the plan by id.
+- **The Brenner hypothesis session** ([`planning/brenner/`](planning/brenner/)): passes B1–B7, cross-examinations
+  X1–X7 and the adjudication rulings R-01–R-12 and A-01–A-13
+  ([`analyses/ADJ_lead_X1-X7.md`](planning/brenner/analyses/ADJ_lead_X1-X7.md)). It was a separate local repository
+  (one commit, `fffcc62`) until it was folded into this one on 2026-11-29.
 - **The idea-wizard pass** (30 → 5 → 15,
   [`planning/idea_wizard/IDEA_WIZARD_30_5_15.md`](planning/idea_wizard/IDEA_WIZARD_30_5_15.md)). Its top idea: price
   the tail, a sealed expected consequence recorded at the causing act.
@@ -188,7 +190,7 @@ directory. It also adds this changelog, the README and a `.gitignore`. The bead 
 from their own location instead of a hard-coded path; their output is byte-identical. Tool state (`.ee/`, `.ntm/`),
 the bead database and the derived bead-generation output are not tracked.
 
-The same day, the repository took FrankenSim's licence, MIT with the Anthropic/OpenAI rider ([`LICENSE`](LICENSE)).
+The same day, the Brenner workspace was folded in, and the repository took FrankenSim's licence, MIT with the Anthropic/OpenAI rider ([`LICENSE`](LICENSE)).
 The README now has a License section.
 
 ### Representative commits

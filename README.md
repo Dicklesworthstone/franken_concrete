@@ -128,6 +128,7 @@ python3 -I planning/tools/beads/sync.py && br sync --flush-only
 | `planning/PLAN_SPINE.md`, `planning/plan_parts/` | The plan's sources |
 | `planning/research/` | Studies R2–R7, the public-data catalog (US and Canada) with samples, and the external deep review |
 | `planning/mor_case_parts/`, `planning/idea_wizard/` | Sources of the evidence case; the idea-wizard pass (30 → 5 → 15) |
+| `planning/brenner/` | The Brenner hypothesis workspace: passes, cross-examinations, adjudication, distillations |
 | `planning/integrate/` | Review records: the deep-review disposition, two fresh-eyes rounds, the bead state |
 | `planning/tools/` | Plan assembly and cross-reference checks, known-answer scripts, bead generation |
 | `.beads/` | The issue graph (`issues.jsonl` is the shared record) |
@@ -145,11 +146,11 @@ substrate:
 - **franken_accounting**: the books, reached through a subprocess bridge (§25, §35).
 - **asupersync** and the franken suite: the runtime and sibling crates (§30).
 
-## What is not here
+## Sources and caveats
 
-`planning/brenner/` (the Brenner-method hypothesis workspace: passes B1–B7, cross-examinations X1–X7 and the
-adjudication ADJ) is its own local git repository, so it is not in this one. Its conclusions are carried into the
-plan and cited there by id: the Brenner rulings R-01 to R-12 and A-01 to A-13.
+`planning/brenner/` is the Brenner-method hypothesis workspace: the question of record, passes B1–B7,
+cross-examinations X1–X7, the adjudication (`analyses/ADJ_lead_X1-X7.md`, rulings R-01 to R-12 and A-01 to A-13),
+distillations and its own issue graph (`.beads/`, prefix `bb`). The plan cites its rulings by id.
 
 The plan's numbers come from public sources as of late November 2026 and from cited research. Treat them as the plan
 does, as claims with evidence classes and not settled facts.
