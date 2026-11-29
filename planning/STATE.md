@@ -185,3 +185,10 @@ crates.io 2026-11-28: `fconc`, `fconc-core`, `fcon`, `franken-concrete` → 404.
   - Round 10: 413 pipe tables now render.
   - Round 11: `check.py` (12 checks) finds nothing; a second sync changes nothing.
   - The graph is unchanged: 439 beads, 657 edges, no cycles, lint clean; ready: BD-001, BD-002, BD-090.
+- 2026-11-29: **public repository** https://github.com/Dicklesworthstone/franken_concrete (README, CHANGELOG, .gitignore,
+  frankensim's LICENSE; planning/brenner stays local because it is its own git repository). Bead tools resolve the
+  repository root from their own location.
+- 2026-11-29: **bead polish round 12** (ownership review; no plan change). The 101 placements scored below 2, BD-061's
+  79 owned ids and the families split across seeds were reviewed. 93 ids moved to the seed that uses them, through
+  `OVERRIDE` in own.py (99 entries in all). Examples: §11.6 refusals to ledger, identity and evidence beads; solver
+  refusals to BD-020; FA asks to BD-082; Fence rules to BD-035, BD-037 or BD-078. check.py clean; 41 beads synced.

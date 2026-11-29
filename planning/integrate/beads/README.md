@@ -1,7 +1,7 @@
 # The br issue graph built from plan §43
 
 The workspace is `.beads/` at the repository root (prefix `fcb`). It was generated from the plan
-parts on 2026-11-29 and then polished in eleven rounds (IR-29 records the plan changes those rounds made).
+parts on 2026-11-29 and then polished in twelve rounds (IR-29 records the plan changes those rounds made).
 
 **What is in it** (439 beads):
 - 5 milestone epics M0–M4;

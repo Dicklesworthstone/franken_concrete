@@ -315,9 +315,9 @@
 "why": "2 ids near its mentions in the plan belong to it; it owns other FENCE ids; shared terms: rows"
 },
 "ADR-FENCE-08": {
-"score": 40.5,
-"seed": "BD-050",
-"why": "9 ids near its mentions in the plan belong to it; shared terms: dominance"
+"score": 99,
+"seed": "BD-078",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-FQ-01": {
 "score": 15.4,
@@ -715,9 +715,9 @@
 "why": "5 ids near its mentions in the plan belong to it; shared terms: exposure"
 },
 "ADR-PROG-02": {
-"score": 4.5,
-"seed": "BD-061",
-"why": "shared terms: production"
+"score": 99,
+"seed": "BD-020",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-PROG-03": {
 "score": 4.5,
@@ -820,9 +820,9 @@
 "why": "7 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: series, before"
 },
 "ADR-QUAL-13": {
-"score": 17.76,
-"seed": "BD-069",
-"why": "2 ids near its mentions in the plan belong to it; shared terms: sequential, value, evidence"
+"score": 99,
+"seed": "BD-075",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-RAW-01": {
 "score": 18.0,
@@ -930,9 +930,9 @@
 "why": "2 ids near its mentions in the plan belong to it; shared terms: pilot, dispatch"
 },
 "ADR-RMX-10": {
-"score": 6.0,
-"seed": "BD-022",
-"why": "1 ids near its mentions in the plan belong to it; it owns other RMX ids"
+"score": 99,
+"seed": "BD-023",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-RMX-11": {
 "score": 16.93,
@@ -1035,9 +1035,9 @@
 "why": "3 ids near its mentions in the plan belong to it; shared terms: fsql, fsqlite"
 },
 "ADR-SUB-10": {
-"score": 15.39,
+"score": 99,
 "seed": "BD-061",
-"why": "2 ids near its mentions in the plan belong to it; shared terms: agentprovenance, path"
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-SUB-11": {
 "score": 32.03,
@@ -1070,9 +1070,9 @@
 "why": "5 ids near its mentions in the plan belong to it"
 },
 "ADR-SURF-07": {
-"score": 78.55,
-"seed": "BD-032",
-"why": "19 ids near its mentions in the plan belong to it; shared terms: workbench"
+"score": 99,
+"seed": "BD-088",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-TERM-01": {
 "score": 28.5,
@@ -1255,9 +1255,9 @@
 "why": "6 ids near its mentions in the plan belong to it; shared terms: indeterminate"
 },
 "FCONC-REF-104": {
-"score": 0,
-"seed": "BD-021",
-"why": "it is the primary bead for plan \u00a719"
+"score": 99,
+"seed": "BD-022",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-105": {
 "score": 6.7,
@@ -1275,9 +1275,9 @@
 "why": "6 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-108": {
-"score": 0,
-"seed": "BD-021",
-"why": "it is the primary bead for plan \u00a719"
+"score": 99,
+"seed": "BD-067",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-109": {
 "score": 3.81,
@@ -1520,9 +1520,9 @@
 "why": "2 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-164": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-006",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-165": {
 "score": 4,
@@ -1545,9 +1545,9 @@
 "why": "shared terms: time"
 },
 "FCONC-REF-170": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-005",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-172": {
 "score": 12,
@@ -1680,9 +1680,9 @@
 "why": "shared terms: water"
 },
 "FCONC-REF-200": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-006",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-201": {
 "score": 6.5,
@@ -1690,24 +1690,24 @@
 "why": "it is mentioned in a section this bead implements; shared terms: transform"
 },
 "FCONC-REF-202": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-006",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-203": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-006",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-204": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-008",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-205": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-006",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-206": {
 "score": 2.55,
@@ -1765,9 +1765,9 @@
 "why": "shared terms: lanes"
 },
 "FCONC-REF-218": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-008",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-219": {
 "score": 8,
@@ -1775,34 +1775,34 @@
 "why": "2 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-220": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-008",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-221": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-008",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-222": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-008",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-223": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-008",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-224": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-008",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-225": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-008",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-226": {
 "score": 16,
@@ -1810,14 +1810,14 @@
 "why": "3 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-227": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-008",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-228": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-007",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-229": {
 "score": 4.5,
@@ -1825,24 +1825,24 @@
 "why": "shared terms: ticket"
 },
 "FCONC-REF-230": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-007",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-231": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-007",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-232": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-055",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-233": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-055",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-234": {
 "score": 3.11,
@@ -1885,14 +1885,14 @@
 "why": "5 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-242": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-007",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-244": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-058",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-245": {
 "score": 2.89,
@@ -1975,9 +1975,9 @@
 "why": "9 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-301": {
-"score": 0,
-"seed": "BD-076",
-"why": "it is the primary bead for plan \u00a728"
+"score": 99,
+"seed": "BD-003",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-303": {
 "score": 50,
@@ -2140,9 +2140,9 @@
 "why": "shared terms: claim"
 },
 "FCONC-REF-404": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-006",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-405": {
 "score": 4,
@@ -2150,9 +2150,9 @@
 "why": "1 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-406": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a711"
+"score": 99,
+"seed": "BD-006",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-407": {
 "score": 6.36,
@@ -2240,9 +2240,9 @@
 "why": "shared terms: solver"
 },
 "FCONC-REF-451": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a731"
+"score": 99,
+"seed": "BD-020",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-452": {
 "score": 2.3,
@@ -2255,19 +2255,19 @@
 "why": "shared terms: certificate"
 },
 "FCONC-REF-454": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a731"
+"score": 99,
+"seed": "BD-020",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-455": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a731"
+"score": 99,
+"seed": "BD-020",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-456": {
-"score": 0,
-"seed": "BD-004",
-"why": "it is the primary bead for plan \u00a731"
+"score": 99,
+"seed": "BD-020",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-457": {
 "score": 2.3,
@@ -2400,9 +2400,9 @@
 "why": "shared terms: crate, feature, main, fconc"
 },
 "FCONC-REF-516": {
-"score": 0,
-"seed": "BD-011",
-"why": "it is the primary bead for plan \u00a730"
+"score": 99,
+"seed": "BD-012",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-517": {
 "score": 9.22,
@@ -2450,9 +2450,9 @@
 "why": "7 ids near its mentions in the plan belong to it; shared terms: reviewed, feature, target"
 },
 "FCONC-REF-526": {
-"score": 0,
-"seed": "BD-011",
-"why": "it is the primary bead for plan \u00a730"
+"score": 99,
+"seed": "BD-061",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-527": {
 "score": 24.79,
@@ -2495,14 +2495,14 @@
 "why": "shared terms: pack"
 },
 "FCONC-REF-541": {
-"score": 0,
-"seed": "BD-084",
-"why": "it is the primary bead for plan \u00a732"
+"score": 99,
+"seed": "BD-018",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-542": {
-"score": 0,
-"seed": "BD-084",
-"why": "it is the primary bead for plan \u00a732"
+"score": 99,
+"seed": "BD-018",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-543": {
 "score": 4.5,
@@ -2515,14 +2515,14 @@
 "why": "1 ids near its mentions in the plan belong to it; shared terms: bogue"
 },
 "FCONC-REF-545": {
-"score": 0,
-"seed": "BD-084",
-"why": "it is the primary bead for plan \u00a732"
+"score": 99,
+"seed": "BD-018",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-546": {
-"score": 0,
-"seed": "BD-084",
-"why": "it is the primary bead for plan \u00a732"
+"score": 99,
+"seed": "BD-018",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-547": {
 "score": 4.5,
@@ -2710,9 +2710,9 @@
 "why": "shared terms: truth"
 },
 "FCONC-REF-622": {
-"score": 0,
-"seed": "BD-026",
-"why": "it is the primary bead for plan \u00a727"
+"score": 99,
+"seed": "BD-014",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-623": {
 "score": 144,
@@ -3165,9 +3165,9 @@
 "why": "shared terms: kinetics, precast, target"
 },
 "FCONC-REF-856": {
-"score": 2.71,
-"seed": "BD-081",
-"why": "shared terms: value"
+"score": 99,
+"seed": "BD-046",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-857": {
 "score": 0,
@@ -3215,9 +3215,9 @@
 "why": "shared terms: thermal"
 },
 "FCONC-REF-866": {
-"score": 10,
-"seed": "BD-037",
-"why": "2 ids near its mentions in the plan belong to it"
+"score": 99,
+"seed": "BD-046",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-867": {
 "score": 3.4,
@@ -3315,9 +3315,9 @@
 "why": "3 ids near its mentions in the plan belong to it; shared terms: policy"
 },
 "FMT-PROV-1": {
-"score": 51.39,
+"score": 99,
 "seed": "BD-061",
-"why": "8 ids near its mentions in the plan belong to it; it owns other PROV ids; shared terms: agentprovenance, receipt"
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FMT-QTY-1": {
 "score": 62.31,
@@ -3460,9 +3460,9 @@
 "why": "5 ids near its mentions in the plan belong to it; shared terms: forecast, test"
 },
 "G-ACC-3": {
-"score": 28.86,
-"seed": "BD-069",
-"why": "6 ids near its mentions in the plan belong to it; shared terms: evidence, test"
+"score": 99,
+"seed": "BD-030",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "G-BASIS-1": {
 "score": 50.31,
@@ -3920,19 +3920,19 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: value"
 },
 "INV-FENCE-1": {
-"score": 23.05,
-"seed": "BD-078",
-"why": "4 ids near its mentions in the plan belong to it; it owns other FENCE ids; shared terms: public, data"
+"score": 99,
+"seed": "BD-035",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-FENCE-2": {
-"score": 20,
-"seed": "BD-050",
-"why": "5 ids near its mentions in the plan belong to it"
+"score": 99,
+"seed": "BD-035",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-FENCE-3": {
-"score": 20,
-"seed": "BD-050",
-"why": "5 ids near its mentions in the plan belong to it"
+"score": 99,
+"seed": "BD-037",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-FENCE-4": {
 "score": 39.4,
@@ -3940,9 +3940,9 @@
 "why": "9 ids near its mentions in the plan belong to it; shared terms: desk"
 },
 "INV-FENCE-5": {
-"score": 24,
-"seed": "BD-050",
-"why": "6 ids near its mentions in the plan belong to it"
+"score": 99,
+"seed": "BD-078",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-FENCE-6": {
 "score": 27.0,
@@ -3950,14 +3950,14 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other FENCE ids; shared terms: block, eligible"
 },
 "INV-FENCE-7": {
-"score": 20,
-"seed": "BD-050",
-"why": "5 ids near its mentions in the plan belong to it"
+"score": 99,
+"seed": "BD-037",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-FENCE-8": {
-"score": 72.5,
-"seed": "BD-050",
-"why": "17 ids near its mentions in the plan belong to it; shared terms: dominance"
+"score": 99,
+"seed": "BD-078",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-GEN-1": {
 "score": 37.4,
@@ -4070,9 +4070,9 @@
 "why": "6 ids near its mentions in the plan belong to it; it owns other KILN ids"
 },
 "INV-LEDGER-1": {
-"score": 17.81,
-"seed": "BD-057",
-"why": "2 ids near its mentions in the plan belong to it; shared terms: journal"
+"score": 99,
+"seed": "BD-008",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-LEDGER-2": {
 "score": 31.81,
@@ -4085,9 +4085,9 @@
 "why": "2 ids near its mentions in the plan belong to it; it owns other LEDGER ids; shared terms: replay"
 },
 "INV-LEDGER-4": {
-"score": 28.71,
-"seed": "BD-069",
-"why": "5 ids near its mentions in the plan belong to it; shared terms: value"
+"score": 99,
+"seed": "BD-008",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-LEDGER-5": {
 "score": 20.0,
@@ -4095,9 +4095,9 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other LEDGER ids"
 },
 "INV-LEDGER-6": {
-"score": 32.0,
-"seed": "BD-008",
-"why": "6 ids near its mentions in the plan belong to it; it owns other LEDGER ids"
+"score": 99,
+"seed": "BD-057",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-MAT-1": {
 "score": 21.81,
@@ -4815,9 +4815,9 @@
 "why": "2 ids near its mentions in the plan belong to it; shared terms: drum, micro"
 },
 "OPEN-GYM-8": {
-"score": 0.8,
-"seed": "BD-026",
-"why": "it owns other GYM ids"
+"score": 99,
+"seed": "BD-007",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "OPEN-GYM-9": {
 "score": 15.31,
@@ -4845,9 +4845,9 @@
 "why": "it owns other KILN ids"
 },
 "OPEN-KILN-6": {
-"score": 1.5,
-"seed": "BD-038",
-"why": "it owns other KILN ids"
+"score": 99,
+"seed": "BD-062",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "OPEN-KILN-7": {
 "score": 13.5,
@@ -5100,9 +5100,9 @@
 "why": "2 ids near its mentions in the plan belong to it; it owns other SUITE ids; shared terms: schemas, suite"
 },
 "OPEN-SURF-1": {
-"score": 0,
-"seed": "BD-032",
-"why": "it is the primary bead for plan \u00a729"
+"score": 99,
+"seed": "BD-087",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "OPEN-TERM-1": {
 "score": 12.0,
@@ -5445,9 +5445,9 @@
 "why": "38 ids near its mentions in the plan belong to it; it owns other FA ids"
 },
 "UA-FA-10": {
-"score": 3.0,
-"seed": "BD-061",
-"why": "it owns other FA ids"
+"score": 99,
+"seed": "BD-082",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-11": {
 "score": 67.0,
@@ -5460,9 +5460,9 @@
 "why": "it owns other FA ids; shared terms: above"
 },
 "UA-FA-13": {
-"score": 43.0,
-"seed": "BD-061",
-"why": "10 ids near its mentions in the plan belong to it; it owns other FA ids"
+"score": 99,
+"seed": "BD-082",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-14": {
 "score": 46.11,
@@ -5470,19 +5470,19 @@
 "why": "10 ids near its mentions in the plan belong to it; it owns other FA ids; shared terms: books"
 },
 "UA-FA-15": {
-"score": 3.0,
-"seed": "BD-061",
-"why": "it owns other FA ids"
+"score": 99,
+"seed": "BD-082",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-16": {
-"score": 3.0,
-"seed": "BD-061",
-"why": "it owns other FA ids"
+"score": 99,
+"seed": "BD-082",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-17": {
-"score": 3.0,
-"seed": "BD-061",
-"why": "it owns other FA ids"
+"score": 99,
+"seed": "BD-082",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-18": {
 "score": 79.0,
@@ -5490,24 +5490,24 @@
 "why": "19 ids near its mentions in the plan belong to it; it owns other FA ids"
 },
 "UA-FA-19": {
-"score": 117.0,
-"seed": "BD-061",
-"why": "28 ids near its mentions in the plan belong to it; it owns other FA ids"
+"score": 99,
+"seed": "BD-082",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-2": {
-"score": 31.0,
-"seed": "BD-061",
-"why": "7 ids near its mentions in the plan belong to it; it owns other FA ids"
+"score": 99,
+"seed": "BD-082",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-20": {
-"score": 6.81,
-"seed": "BD-061",
-"why": "it owns other FA ids; shared terms: schema"
+"score": 99,
+"seed": "BD-082",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-22": {
-"score": 19.53,
-"seed": "BD-061",
-"why": "2 ids near its mentions in the plan belong to it; it owns other FA ids; shared terms: corpus, suite, zero"
+"score": 99,
+"seed": "BD-082",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-3": {
 "score": 206.4,
@@ -5515,9 +5515,9 @@
 "why": "50 ids near its mentions in the plan belong to it; it owns other FA ids; shared terms: book"
 },
 "UA-FA-4": {
-"score": 55.0,
-"seed": "BD-061",
-"why": "13 ids near its mentions in the plan belong to it; it owns other FA ids"
+"score": 99,
+"seed": "BD-082",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-5": {
 "score": 6.4,
@@ -5525,34 +5525,34 @@
 "why": "it owns other FA ids; shared terms: book"
 },
 "UA-FA-6": {
-"score": 51.0,
-"seed": "BD-061",
-"why": "12 ids near its mentions in the plan belong to it; it owns other FA ids"
+"score": 99,
+"seed": "BD-082",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-7": {
-"score": 31.0,
-"seed": "BD-061",
-"why": "7 ids near its mentions in the plan belong to it; it owns other FA ids"
+"score": 99,
+"seed": "BD-082",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-8": {
-"score": 4.5,
-"seed": "BD-074",
-"why": "shared terms: cement"
+"score": 99,
+"seed": "BD-082",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-9": {
-"score": 3.0,
-"seed": "BD-061",
-"why": "it owns other FA ids"
+"score": 99,
+"seed": "BD-082",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FCHEM-1": {
-"score": 36,
-"seed": "BD-061",
-"why": "9 ids near its mentions in the plan belong to it"
+"score": 99,
+"seed": "BD-024",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FCHEM-2": {
-"score": 2.89,
-"seed": "BD-061",
-"why": "shared terms: path"
+"score": 99,
+"seed": "BD-062",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FDIS-1": {
 "score": 42.89,
@@ -5560,19 +5560,19 @@
 "why": "10 ids near its mentions in the plan belong to it; shared terms: mass"
 },
 "UA-FDIS-2": {
-"score": 4.5,
-"seed": "BD-074",
-"why": "shared terms: cement"
+"score": 99,
+"seed": "BD-046",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FDIS-3": {
-"score": 2.89,
-"seed": "BD-048",
-"why": "shared terms: across"
+"score": 99,
+"seed": "BD-005",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FFOREST-1": {
-"score": 28,
-"seed": "BD-061",
-"why": "7 ids near its mentions in the plan belong to it"
+"score": 99,
+"seed": "BD-038",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FFOREST-2": {
 "score": 2.71,
@@ -5585,9 +5585,9 @@
 "why": "9 ids near its mentions in the plan belong to it"
 },
 "UA-FMINE-1": {
-"score": 35.11,
-"seed": "BD-061",
-"why": "8 ids near its mentions in the plan belong to it; shared terms: verify"
+"score": 99,
+"seed": "BD-012",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FMINE-2": {
 "score": 4.5,
@@ -5595,39 +5595,39 @@
 "why": "shared terms: lock"
 },
 "UA-FMINE-3": {
-"score": 4.5,
-"seed": "BD-074",
-"why": "shared terms: type"
+"score": 99,
+"seed": "BD-006",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FNX-1": {
-"score": 38.55,
-"seed": "BD-061",
-"why": "9 ids near its mentions in the plan belong to it; shared terms: refuse"
+"score": 99,
+"seed": "BD-020",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FOCR-1": {
-"score": 28,
-"seed": "BD-061",
-"why": "7 ids near its mentions in the plan belong to it"
+"score": 99,
+"seed": "BD-007",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FORL-1": {
-"score": 28,
-"seed": "BD-061",
-"why": "7 ids near its mentions in the plan belong to it"
+"score": 99,
+"seed": "BD-038",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FORL-2": {
-"score": 0,
-"seed": "BD-061",
-"why": "it is the primary bead for plan \u00a735"
+"score": 99,
+"seed": "BD-038",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FPLINE-1": {
-"score": 32,
-"seed": "BD-061",
-"why": "8 ids near its mentions in the plan belong to it"
+"score": 99,
+"seed": "BD-038",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FPLINE-2": {
-"score": 0,
-"seed": "BD-061",
-"why": "it is the primary bead for plan \u00a735"
+"score": 99,
+"seed": "BD-038",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FQ-1": {
 "score": 49.4,
@@ -5680,29 +5680,29 @@
 "why": "18 ids near its mentions in the plan belong to it; it owns other FQ ids"
 },
 "UA-FRR-1": {
-"score": 32,
-"seed": "BD-061",
-"why": "8 ids near its mentions in the plan belong to it"
+"score": 99,
+"seed": "BD-042",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FRR-2": {
-"score": 4.5,
-"seed": "BD-074",
-"why": "shared terms: type"
+"score": 99,
+"seed": "BD-038",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FRR-3": {
-"score": 4.5,
-"seed": "BD-074",
-"why": "shared terms: cement"
+"score": 99,
+"seed": "BD-038",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FRR-4": {
-"score": 1.03,
-"seed": "BD-061",
-"why": "shared terms: fixtures"
+"score": 99,
+"seed": "BD-042",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FRR-5": {
-"score": 2.89,
-"seed": "BD-061",
-"why": "shared terms: side"
+"score": 99,
+"seed": "BD-042",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FSEARCH-1": {
 "score": 36,
@@ -5835,8 +5835,8 @@
 "why": "7 ids near its mentions in the plan belong to it"
 },
 "UA-FWM-1": {
-"score": 32,
-"seed": "BD-061",
-"why": "8 ids near its mentions in the plan belong to it"
+"score": 99,
+"seed": "BD-038",
+"why": "lead judgment (OVERRIDE in own.py)"
 }
 }

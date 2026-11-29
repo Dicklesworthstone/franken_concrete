@@ -160,7 +160,7 @@ the plan and rerun the chain ([`planning/integrate/beads/README.md`](planning/in
     needed a gate record, and no format defined one.
   - **A new early-M0 bead,** BD-090, that builds the record writer and the end-to-end harness every gate test uses.
   - **Two missing dependencies:** BD-032 → BD-060 and BD-076 → BD-017a.
-- **Eleven polish rounds.** The rounds after IR-29 changed no plan text.
+- **Twelve polish rounds.** The rounds after IR-29 changed no plan text.
 
 | Round | What it fixed |
 |---|---|
@@ -175,6 +175,7 @@ the plan and rerun the chain ([`planning/integrate/beads/README.md`](planning/in
 | 9 | Every §41 gate-milestone pair has a gate bead |
 | 10 | 413 pasted tables made valid markdown |
 | 11 | [`check.py`](planning/tools/beads/check.py) (12 checks) finds nothing; a second sync changes nothing |
+| 12 | Ownership review: the 101 weakest placements, BD-061's overload and family outliers; 93 ids moved to the seed that uses them (99 hand placements in all) |
 
 **Two determinism fixes in the generator.** Kill placement and id ownership had both broken ties in Python's set
 order, which changes between runs. Kill placement produced a duplicate bead, which `br`'s external-reference check
@@ -211,6 +212,7 @@ The README now has a License section.
   those maps rather than editing beads by hand.
 - **Open:**
   - **The owner's decisions in plan §0.3:** the Fence, the loss ordering and the wedge.
-  - **A clean-context review of each seed's "Plan specifications this bead owns".** About 85% of a sample of those
-    placements were judged right.
+  - **A clean-context review of each seed's "Plan specifications this bead owns".** Before round 12, about 85% of
+    a random sample of those placements were judged right. Round 12 corrected the weakest placements and the
+    outliers; the other placements have been sampled, not reviewed one by one.
   - **A cross-model review of the beads.**
