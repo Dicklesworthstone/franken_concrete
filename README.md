@@ -153,3 +153,12 @@ plan and cited there by id: the Brenner rulings R-01 to R-12 and A-01 to A-13.
 
 The plan's numbers come from public sources as of late November 2026 and from cited research. Treat them as the plan
 does, as claims with evidence classes and not settled facts.
+
+## License
+
+FrankenConcrete is licensed under the MIT License with the repository's Anthropic/OpenAI rider, the same terms as
+FrankenSim. See [LICENSE](LICENSE) for the exact terms.
+
+The public-data samples in `planning/research/R6_samples/` are excerpts from their publishers (US federal agencies,
+Statistics Canada and others) and keep those publishers' terms. The `licence` column of
+[`planning/research/R6_public_data_catalog.csv`](planning/research/R6_public_data_catalog.csv) records each one.
