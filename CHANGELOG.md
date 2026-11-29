@@ -175,7 +175,7 @@ the plan and rerun the chain ([`planning/integrate/beads/README.md`](planning/in
 | 9 | Every §41 gate-milestone pair has a gate bead |
 | 10 | 413 pasted tables made valid markdown |
 | 11 | [`check.py`](planning/tools/beads/check.py) (12 checks) finds nothing; a second sync changes nothing |
-| 12 | Ownership review: the 101 weakest placements, BD-061's overload and family outliers; 93 ids moved to the seed that uses them (99 hand placements in all) |
+| 12 | Ownership review: the 101 weakest placements, BD-061's overload and family outliers; 91 ids moved to the seed that uses them (99 hand placements in all; two confirmed an existing owner) |
 
 **Two determinism fixes in the generator.** Kill placement and id ownership had both broken ties in Python's set
 order, which changes between runs. Kill placement produced a duplicate bead, which `br`'s external-reference check

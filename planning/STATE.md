@@ -189,6 +189,6 @@ crates.io 2026-11-28: `fconc`, `fconc-core`, `fcon`, `franken-concrete` → 404.
   frankensim's LICENSE; planning/brenner stays local because it is its own git repository). Bead tools resolve the
   repository root from their own location.
 - 2026-11-29: **bead polish round 12** (ownership review; no plan change). The 101 placements scored below 2, BD-061's
-  79 owned ids and the families split across seeds were reviewed. 93 ids moved to the seed that uses them, through
+  79 owned ids and the families split across seeds were reviewed. 91 ids moved to the seed that uses them (two more placements confirmed the existing owner), through
   `OVERRIDE` in own.py (99 entries in all). Examples: §11.6 refusals to ledger, identity and evidence beads; solver
   refusals to BD-020; FA asks to BD-082; Fence rules to BD-035, BD-037 or BD-078. check.py clean; 41 beads synced.
