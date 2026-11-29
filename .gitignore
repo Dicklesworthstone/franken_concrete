@@ -1,0 +1,49 @@
+# --- Local tool and session state (not project content) ---
+# Hook state from the eidetic engine and NTM session pids, locks and rate limits.
+.ee/
+**/.ee/
+.ntm/
+**/.ntm/
+
+# The Brenner research workspace is its own local git repository (planning/brenner/.git). Git cannot track its files
+# from this repository, so it stays local. See README.md, "What is not here".
+planning/brenner/
+
+# --- br (beads_rust) ---
+# .beads/.gitignore keeps the SQLite database, WAL/SHM sidecars, locks and history backups out; .beads/issues.jsonl is
+# the shared record and is tracked.
+
+# --- Derived bead-generation output ---
+# Regenerate with: python3 -I planning/tools/beads/model.py && python3 -I planning/tools/beads/gen.py
+planning/integrate/beads/model.json
+planning/integrate/beads/specs.json
+planning/integrate/beads/desc/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Editors and operating systems ---
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+
+# --- Secrets (none are used; this only guards against accidents) ---
+.env
+.env.*
+*.pem
+*.key
+*.p12
+
+# --- Scratch ---
+*.tmp
+*.bak

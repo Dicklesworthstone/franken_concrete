@@ -1,0 +1,30 @@
+observed margin 1524.8 psi; ACI301 required at s=512: 693.0; at s=650: 1014.5
+MC trials per grid point: 6000; seed 20261128; Python random.gauss
+
+ s=512 rho=0.0 N=30 tests (4500 yd3/project); cement $182.0/t -> $46.44 per psi of margin per project
+  P(fail>=1) at margin psi: 600:51.23%, 700:32.32%, 800:18.07%, 900:10.63%, 1000:5.15%, 1200:1.52%, 1400:0.32%, 1500:0.07%, 1800:0.02%
+  C_fail $   20,000: optimal margin 400 psi; removable 1125 psi = 141 lb/yd3 (135% of the 832 psi excess); saving $11.61/yd3
+  C_fail $  100,000: optimal margin 1000 psi; removable 525 psi = 66 lb/yd3 (63% of the 832 psi excess); saving $5.42/yd3
+  C_fail $  500,000: optimal margin 1150 psi; removable 375 psi = 47 lb/yd3 (45% of the 832 psi excess); saving $3.87/yd3
+  C_fail $2,000,000: optimal margin 1350 psi; removable 175 psi = 22 lb/yd3 (21% of the 832 psi excess); saving $1.80/yd3
+
+ s=512 rho=0.3 N=30 tests (4500 yd3/project); cement $182.0/t -> $46.44 per psi of margin per project
+  P(fail>=1) at margin psi: 600:59.32%, 700:40.72%, 800:26.15%, 900:15.12%, 1000:8.15%, 1200:2.15%, 1400:0.32%, 1500:0.17%, 1800:0.02%
+  C_fail $   20,000: optimal margin 400 psi; removable 1125 psi = 141 lb/yd3 (135% of the 832 psi excess); saving $11.61/yd3
+  C_fail $  100,000: optimal margin 1050 psi; removable 475 psi = 59 lb/yd3 (57% of the 832 psi excess); saving $4.90/yd3
+  C_fail $  500,000: optimal margin 1250 psi; removable 275 psi = 34 lb/yd3 (33% of the 832 psi excess); saving $2.84/yd3
+  C_fail $2,000,000: optimal margin 1350 psi; removable 175 psi = 22 lb/yd3 (21% of the 832 psi excess); saving $1.80/yd3
+
+ s=650 rho=0.0 N=30 tests (4500 yd3/project); cement $182.0/t -> $46.44 per psi of margin per project
+  P(fail>=1) at margin psi: 600:83.35%, 700:71.20%, 800:56.10%, 900:43.02%, 1000:30.73%, 1200:13.87%, 1400:4.68%, 1500:2.78%, 1800:0.65%
+  C_fail $   20,000: optimal margin 400 psi; removable 1125 psi = 141 lb/yd3 (135% of the 832 psi excess); saving $11.61/yd3
+  C_fail $  100,000: optimal margin 1300 psi; removable 225 psi = 28 lb/yd3 (27% of the 832 psi excess); saving $2.32/yd3
+  C_fail $  500,000: optimal margin 1600 psi; removable 0 psi = 0 lb/yd3 (0% of the 832 psi excess); saving $0.00/yd3
+  C_fail $2,000,000: optimal margin 1800 psi; removable 0 psi = 0 lb/yd3 (0% of the 832 psi excess); saving $0.00/yd3
+
+ s=650 rho=0.3 N=30 tests (4500 yd3/project); cement $182.0/t -> $46.44 per psi of margin per project
+  P(fail>=1) at margin psi: 600:83.92%, 700:73.03%, 800:59.03%, 900:45.30%, 1000:34.43%, 1200:16.05%, 1400:5.35%, 1500:3.52%, 1800:0.57%
+  C_fail $   20,000: optimal margin 400 psi; removable 1125 psi = 141 lb/yd3 (135% of the 832 psi excess); saving $11.61/yd3
+  C_fail $  100,000: optimal margin 1300 psi; removable 225 psi = 28 lb/yd3 (27% of the 832 psi excess); saving $2.32/yd3
+  C_fail $  500,000: optimal margin 1700 psi; removable 0 psi = 0 lb/yd3 (0% of the 832 psi excess); saving $0.00/yd3
+  C_fail $2,000,000: optimal margin 1800 psi; removable 0 psi = 0 lb/yd3 (0% of the 832 psi excess); saving $0.00/yd3

@@ -1,0 +1,13 @@
+EIA rows 1711 distinct plants 529
+EIA fly-ash rows 1270 distinct plants with any fly-ash row 527
+EIA fly-ash No Byproducts flag {'N': 156, 'Y': 906, '': 208}
+EIA plants with any numeric fly-ash cell 216
+EIA plants with numeric Total 216 with Total>0 206
+EIA fly ash used offsite kt 4326.7
+NEI facilities 105 Hg>0 97 with TRI id 95
+NEI Hg total lb 2985.9 units {'LB'}
+ECCC rows 332 co2 key candidates ['CO2 (tonnes)', 'CO2 from biomass combustion (tonnes) / CO2 issu de la combustion de biomasse (tonnes)']
+ECCC keys tail ['Reporting Company Trade Name / Nom commercial de la société ', "Reporting Company Business Number / Numéro d'entreprise de l", 'Reporting Company DUNS Number / Numéro DUNS de la société dé', 'Public Contact Name / Nom du responsable des renseignements ', 'Public Contact Position / Poste ou Titre du responsable des ', 'Public Contact Telephone / Numéro de téléphone du responsabl', 'Public Contact Extension / Poste téléphonique du responsable', 'Public Contact Email / Adresse électronique du responsable d', 'Public Contact Mailing Address / Adresse postale du responsa', 'Public Contact City or District or Municipality / Ville ou D', 'Public Contact Province or Territory / Province ou Territoir', 'Public Contact Postal Code / Code postal du responsable des ', 'CO2 (tonnes)', 'CH4 (tonnes)', 'CH4 (tonnes CO2e / tonnes éq. CO2)', 'N2O (tonnes)', 'N2O (tonnes CO2e / tonnes éq. CO2)', 'CO2 from biomass combustion (tonnes) / CO2 issu de la combus', 'HFC-23 (tonnes)', 'HFC-23 (tonnes CO2e / tonnes éq. CO2)', 'HFC-32 (tonnes)', 'HFC-32 (tonnes CO2e / tonnes éq. CO2)', 'HFC-41 (tonnes)', 'HFC-41 (tonnes CO2e / tonnes éq. CO2)', 'HFC-43-10mee (tonnes)', 'HFC-43-10mee (tonnes CO2e / tonnes éq. CO2)']
+ECCC facilities per year {'2019': 15, '2020': 15, '2021': 15, '2022': 15, '2023': 15, '2024': 15}
+ECCC 2023 CO2 (tonnes) 11008324.5
+ECCC 2024 CO2 (tonnes) 10312839.1

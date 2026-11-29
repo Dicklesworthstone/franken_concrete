@@ -1,0 +1,5842 @@
+{
+"ADR-ATLAS-01": {
+"score": 25.0,
+"seed": "BD-060",
+"why": "1 ids near its mentions in the plan belong to it; it owns other ATLAS ids; shared terms: edge, edges"
+},
+"ADR-ATLAS-04": {
+"score": 20.0,
+"seed": "BD-060",
+"why": "2 ids near its mentions in the plan belong to it; it owns other ATLAS ids"
+},
+"ADR-ATLAS-05": {
+"score": 99,
+"seed": "BD-004",
+"why": "lead judgment (OVERRIDE in own.py)"
+},
+"ADR-AUTH-01": {
+"score": 22.55,
+"seed": "BD-076",
+"why": "4 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: real"
+},
+"ADR-AUTH-02": {
+"score": 23.81,
+"seed": "BD-076",
+"why": "4 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: authority"
+},
+"ADR-AUTH-03": {
+"score": 36.31,
+"seed": "BD-076",
+"why": "6 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: input, rung"
+},
+"ADR-AUTH-04": {
+"score": 36.0,
+"seed": "BD-076",
+"why": "8 ids near its mentions in the plan belong to it; it owns other AUTH ids"
+},
+"ADR-AUTH-05": {
+"score": 28.0,
+"seed": "BD-076",
+"why": "6 ids near its mentions in the plan belong to it; it owns other AUTH ids"
+},
+"ADR-AUTH-06": {
+"score": 24.0,
+"seed": "BD-076",
+"why": "5 ids near its mentions in the plan belong to it; it owns other AUTH ids"
+},
+"ADR-AUTH-07": {
+"score": 24.0,
+"seed": "BD-076",
+"why": "5 ids near its mentions in the plan belong to it; it owns other AUTH ids"
+},
+"ADR-AUTH-08": {
+"score": 16.0,
+"seed": "BD-076",
+"why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids"
+},
+"ADR-AUTH-09": {
+"score": 26.6,
+"seed": "BD-040",
+"why": "2 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: whole, score, desk, chain"
+},
+"ADR-AUTH-10": {
+"score": 27.8,
+"seed": "BD-070",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: releasecontract, statuses, capability, four"
+},
+"ADR-BOOKS-01": {
+"score": 12.96,
+"seed": "BD-082",
+"why": "1 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: fidelity, ledger"
+},
+"ADR-BOOKS-02": {
+"score": 9.89,
+"seed": "BD-071",
+"why": "1 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: across"
+},
+"ADR-BOOKS-03": {
+"score": 14.39,
+"seed": "BD-044",
+"why": "1 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: stepped, inventory"
+},
+"ADR-BOOKS-04": {
+"score": 13.0,
+"seed": "BD-071",
+"why": "1 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: status, across"
+},
+"ADR-BOOKS-05": {
+"score": 18.3,
+"seed": "BD-044",
+"why": "1 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: election, gain, skill"
+},
+"ADR-BOOKS-06": {
+"score": 80.52,
+"seed": "BD-082",
+"why": "14 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: facap, local, treatment, pack"
+},
+"ADR-BOOKS-07": {
+"score": 17.2,
+"seed": "BD-082",
+"why": "3 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: boundary"
+},
+"ADR-BOOKS-08": {
+"score": 18.81,
+"seed": "BD-044",
+"why": "3 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: full"
+},
+"ADR-BOOKS-09": {
+"score": 26.89,
+"seed": "BD-082",
+"why": "3 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: capability, sampled, bridge, rows"
+},
+"ADR-BOOKS-10": {
+"score": 32.21,
+"seed": "BD-071",
+"why": "4 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: valued, five, books, change"
+},
+"ADR-BOOKS-11": {
+"score": 33.0,
+"seed": "BD-044",
+"why": "7 ids near its mentions in the plan belong to it; it owns other BOOKS ids"
+},
+"ADR-CAP-01": {
+"score": 13.23,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: capital, network"
+},
+"ADR-CAP-02": {
+"score": 16.5,
+"seed": "BD-025",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: valuation"
+},
+"ADR-CAP-03": {
+"score": 24,
+"seed": "BD-025",
+"why": "6 ids near its mentions in the plan belong to it"
+},
+"ADR-CAP-04": {
+"score": 18.74,
+"seed": "BD-050",
+"why": "2 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: shadow, group, cash"
+},
+"ADR-CAP-05": {
+"score": 36.94,
+"seed": "BD-050",
+"why": "4 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: interval, tail, draws, paths"
+},
+"ADR-CAP-06": {
+"score": 13.83,
+"seed": "BD-077",
+"why": "2 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: cone"
+},
+"ADR-CAP-07": {
+"score": 12,
+"seed": "BD-025",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"ADR-CLAIM-01": {
+"score": 44.8,
+"seed": "BD-006",
+"why": "8 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: measurand, claim"
+},
+"ADR-CLAIM-02": {
+"score": 26.5,
+"seed": "BD-006",
+"why": "4 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: measurand"
+},
+"ADR-CLAIM-03": {
+"score": 32.55,
+"seed": "BD-006",
+"why": "6 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: evidence"
+},
+"ADR-CLAIM-04": {
+"score": 22.0,
+"seed": "BD-006",
+"why": "4 ids near its mentions in the plan belong to it; it owns other CLAIM ids"
+},
+"ADR-CLAIM-05": {
+"score": 18.0,
+"seed": "BD-006",
+"why": "3 ids near its mentions in the plan belong to it; it owns other CLAIM ids"
+},
+"ADR-CLAIM-06": {
+"score": 18.0,
+"seed": "BD-006",
+"why": "3 ids near its mentions in the plan belong to it; it owns other CLAIM ids"
+},
+"ADR-CLAIM-07": {
+"score": 16.3,
+"seed": "BD-006",
+"why": "2 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: claim"
+},
+"ADR-CLAIM-08": {
+"score": 22.79,
+"seed": "BD-055",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: conflabel, product, join"
+},
+"ADR-CLAIM-10": {
+"score": 76.3,
+"seed": "BD-006",
+"why": "17 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: claim"
+},
+"ADR-CO2-01": {
+"score": 23.53,
+"seed": "BD-071",
+"why": "3 ids near its mentions in the plan belong to it; it owns other CO2 ids; shared terms: carbon, three, types"
+},
+"ADR-CO2-02": {
+"score": 11.5,
+"seed": "BD-043",
+"why": "1 ids near its mentions in the plan belong to it; it owns other CO2 ids; shared terms: producttoproduct"
+},
+"ADR-CO2-03": {
+"score": 18.71,
+"seed": "BD-078",
+"why": "1 ids near its mentions in the plan belong to it; it owns other CO2 ids; shared terms: prospective, committed, realized"
+},
+"ADR-CO2-04": {
+"score": 14.81,
+"seed": "BD-043",
+"why": "2 ids near its mentions in the plan belong to it; it owns other CO2 ids; shared terms: scenarios"
+},
+"ADR-CO2-05": {
+"score": 11.0,
+"seed": "BD-043",
+"why": "2 ids near its mentions in the plan belong to it; it owns other CO2 ids"
+},
+"ADR-CO2-06": {
+"score": 15.5,
+"seed": "BD-043",
+"why": "2 ids near its mentions in the plan belong to it; it owns other CO2 ids; shared terms: cohorts"
+},
+"ADR-CONS-01": {
+"score": 26.0,
+"seed": "BD-008",
+"why": "5 ids near its mentions in the plan belong to it; it owns other CONS ids"
+},
+"ADR-CONS-02": {
+"score": 13.11,
+"seed": "BD-008",
+"why": "1 ids near its mentions in the plan belong to it; it owns other CONS ids; shared terms: water"
+},
+"ADR-DATA-01": {
+"score": 62.0,
+"seed": "BD-010",
+"why": "15 ids near its mentions in the plan belong to it; it owns other DATA ids"
+},
+"ADR-DATA-03": {
+"score": 20.79,
+"seed": "BD-010",
+"why": "2 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: archiveavailability, archive, source"
+},
+"ADR-DATA-04": {
+"score": 19.0,
+"seed": "BD-003",
+"why": "2 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: hifld, nwis"
+},
+"ADR-DATA-05": {
+"score": 6.89,
+"seed": "BD-051",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: typed"
+},
+"ADR-DATA-08": {
+"score": 50.0,
+"seed": "BD-010",
+"why": "12 ids near its mentions in the plan belong to it; it owns other DATA ids"
+},
+"ADR-FAB-01": {
+"score": 38.2,
+"seed": "BD-082",
+"why": "9 ids near its mentions in the plan belong to it; shared terms: pinned"
+},
+"ADR-FAB-02": {
+"score": 47.89,
+"seed": "BD-047",
+"why": "6 ids near its mentions in the plan belong to it; it owns other FAB ids; shared terms: structured, translation, outbox"
+},
+"ADR-FAB-03": {
+"score": 41.9,
+"seed": "BD-082",
+"why": "7 ids near its mentions in the plan belong to it; shared terms: facap, treatment, fixture, passes"
+},
+"ADR-FAB-04": {
+"score": 56.8,
+"seed": "BD-082",
+"why": "10 ids near its mentions in the plan belong to it; shared terms: matrix, maturity, capability, evidence"
+},
+"ADR-FCST-02": {
+"score": 6.89,
+"seed": "BD-058",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: source"
+},
+"ADR-FCST-03": {
+"score": 32.4,
+"seed": "BD-002a",
+"why": "7 ids near its mentions in the plan belong to it; it owns other FCST ids"
+},
+"ADR-FENCE-01": {
+"score": 22.31,
+"seed": "BD-037",
+"why": "3 ids near its mentions in the plan belong to it; it owns other FENCE ids; shared terms: rivals, frozen"
+},
+"ADR-FENCE-02": {
+"score": 99,
+"seed": "BD-035",
+"why": "lead judgment (OVERRIDE in own.py)"
+},
+"ADR-FENCE-04": {
+"score": 41.0,
+"seed": "BD-046a",
+"why": "7 ids near its mentions in the plan belong to it; it owns other FENCE ids; shared terms: block, restrictivepair"
+},
+"ADR-FENCE-07": {
+"score": 12.2,
+"seed": "BD-035",
+"why": "2 ids near its mentions in the plan belong to it; it owns other FENCE ids; shared terms: rows"
+},
+"ADR-FENCE-08": {
+"score": 40.5,
+"seed": "BD-050",
+"why": "9 ids near its mentions in the plan belong to it; shared terms: dominance"
+},
+"ADR-FQ-01": {
+"score": 15.4,
+"seed": "BD-061",
+"why": "2 ids near its mentions in the plan belong to it; it owns other FQ ids; shared terms: seam"
+},
+"ADR-FQ-02": {
+"score": 20.0,
+"seed": "BD-061",
+"why": "4 ids near its mentions in the plan belong to it; it owns other FQ ids"
+},
+"ADR-FQ-03": {
+"score": 30.29,
+"seed": "BD-061",
+"why": "5 ids near its mentions in the plan belong to it; it owns other FQ ids; shared terms: masslb, mass"
+},
+"ADR-FQ-04": {
+"score": 14,
+"seed": "BD-089",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"ADR-FQ-05": {
+"score": 14,
+"seed": "BD-089",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"ADR-GUARD-02": {
+"score": 73.21,
+"seed": "BD-006",
+"why": "15 ids near its mentions in the plan belong to it; shared terms: stack, determinations"
+},
+"ADR-GUARD-03": {
+"score": 52,
+"seed": "BD-006",
+"why": "11 ids near its mentions in the plan belong to it"
+},
+"ADR-GUARD-04": {
+"score": 62,
+"seed": "BD-006",
+"why": "14 ids near its mentions in the plan belong to it"
+},
+"ADR-GUARD-05": {
+"score": 63.91,
+"seed": "BD-006",
+"why": "13 ids near its mentions in the plan belong to it; shared terms: origin, refuses"
+},
+"ADR-GYM-01": {
+"score": 16.61,
+"seed": "BD-017a",
+"why": "3 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: frozen"
+},
+"ADR-GYM-02": {
+"score": 14.72,
+"seed": "BD-014",
+"why": "1 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: user, sealer, fconc"
+},
+"ADR-GYM-03": {
+"score": 25.11,
+"seed": "BD-017a",
+"why": "4 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: interpreter, frozen"
+},
+"ADR-GYM-04": {
+"score": 8.8,
+"seed": "BD-014",
+"why": "2 ids near its mentions in the plan belong to it; it owns other GYM ids"
+},
+"ADR-GYM-05": {
+"score": 12,
+"seed": "BD-054",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"ADR-GYM-06": {
+"score": 23.4,
+"seed": "BD-054",
+"why": "5 ids near its mentions in the plan belong to it; shared terms: exposure"
+},
+"ADR-GYM-07": {
+"score": 32,
+"seed": "BD-054",
+"why": "8 ids near its mentions in the plan belong to it"
+},
+"ADR-GYM-09": {
+"score": 32.8,
+"seed": "BD-026",
+"why": "8 ids near its mentions in the plan belong to it; it owns other GYM ids"
+},
+"ADR-GYM-10": {
+"score": 21.13,
+"seed": "BD-064",
+"why": "3 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: inventory, terminal, complete"
+},
+"ADR-GYM-11": {
+"score": 25.19,
+"seed": "BD-026",
+"why": "4 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: audit, typed, control"
+},
+"ADR-GYM-12": {
+"score": 21.11,
+"seed": "BD-037",
+"why": "3 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: live, qualification"
+},
+"ADR-GYM-13": {
+"score": 54.8,
+"seed": "BD-026",
+"why": "13 ids near its mentions in the plan belong to it; it owns other GYM ids"
+},
+"ADR-GYM-14": {
+"score": 52.8,
+"seed": "BD-026",
+"why": "13 ids near its mentions in the plan belong to it; it owns other GYM ids"
+},
+"ADR-GYM-16": {
+"score": 32.7,
+"seed": "BD-029",
+"why": "4 ids near its mentions in the plan belong to it; shared terms: dispatcher, confirmation, drum, micro"
+},
+"ADR-GYM-17": {
+"score": 20.5,
+"seed": "BD-025",
+"why": "4 ids near its mentions in the plan belong to it; shared terms: estimators"
+},
+"ADR-GYM-19": {
+"score": 40,
+"seed": "BD-054",
+"why": "10 ids near its mentions in the plan belong to it"
+},
+"ADR-GYM-20": {
+"score": 48.71,
+"seed": "BD-026",
+"why": "10 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: foil, control"
+},
+"ADR-GYM-21": {
+"score": 44,
+"seed": "BD-054",
+"why": "11 ids near its mentions in the plan belong to it"
+},
+"ADR-ID-01": {
+"score": 32,
+"seed": "BD-007",
+"why": "8 ids near its mentions in the plan belong to it"
+},
+"ADR-ID-02": {
+"score": 20,
+"seed": "BD-007",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"ADR-ID-03": {
+"score": 28.5,
+"seed": "BD-007",
+"why": "6 ids near its mentions in the plan belong to it; shared terms: ticket"
+},
+"ADR-ID-04": {
+"score": 24,
+"seed": "BD-007",
+"why": "6 ids near its mentions in the plan belong to it"
+},
+"ADR-ID-05": {
+"score": 20,
+"seed": "BD-007",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"ADR-ID-06": {
+"score": 40,
+"seed": "BD-007",
+"why": "10 ids near its mentions in the plan belong to it"
+},
+"ADR-ID-07": {
+"score": 16,
+"seed": "BD-007",
+"why": "4 ids near its mentions in the plan belong to it"
+},
+"ADR-ID-08": {
+"score": 40,
+"seed": "BD-007",
+"why": "10 ids near its mentions in the plan belong to it"
+},
+"ADR-KILN-01": {
+"score": 21.5,
+"seed": "BD-038",
+"why": "5 ids near its mentions in the plan belong to it; it owns other KILN ids"
+},
+"ADR-KILN-02": {
+"score": 16.71,
+"seed": "BD-038",
+"why": "2 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: campaign, band"
+},
+"ADR-KILN-03": {
+"score": 13.5,
+"seed": "BD-038",
+"why": "3 ids near its mentions in the plan belong to it; it owns other KILN ids"
+},
+"ADR-KILN-04": {
+"score": 16.05,
+"seed": "BD-038",
+"why": "3 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: plus"
+},
+"ADR-KILN-05": {
+"score": 15.8,
+"seed": "BD-038",
+"why": "3 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: claim"
+},
+"ADR-KILN-06": {
+"score": 36.11,
+"seed": "BD-062",
+"why": "6 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: element, balance, species"
+},
+"ADR-KILN-07": {
+"score": 16.39,
+"seed": "BD-038",
+"why": "3 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: terminal"
+},
+"ADR-KILN-08": {
+"score": 41.81,
+"seed": "BD-038",
+"why": "8 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: bounded, campaign"
+},
+"ADR-KILN-09": {
+"score": 41.5,
+"seed": "BD-038",
+"why": "10 ids near its mentions in the plan belong to it; it owns other KILN ids"
+},
+"ADR-LEDGER-01": {
+"score": 22.5,
+"seed": "BD-008",
+"why": "4 ids near its mentions in the plan belong to it; it owns other LEDGER ids; shared terms: projections"
+},
+"ADR-LEDGER-02": {
+"score": 30.0,
+"seed": "BD-008",
+"why": "7 ids near its mentions in the plan belong to it; it owns other LEDGER ids"
+},
+"ADR-LEDGER-03": {
+"score": 22.0,
+"seed": "BD-008",
+"why": "5 ids near its mentions in the plan belong to it; it owns other LEDGER ids"
+},
+"ADR-LEDGER-04": {
+"score": 23.56,
+"seed": "BD-008",
+"why": "5 ids near its mentions in the plan belong to it; it owns other LEDGER ids; shared terms: record"
+},
+"ADR-LEDGER-05": {
+"score": 30.0,
+"seed": "BD-008",
+"why": "7 ids near its mentions in the plan belong to it; it owns other LEDGER ids"
+},
+"ADR-MAT-01": {
+"score": 16.23,
+"seed": "BD-024",
+"why": "2 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: sealed, family"
+},
+"ADR-MAT-02": {
+"score": 35.24,
+"seed": "BD-024",
+"why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: axes, strength, truth, array"
+},
+"ADR-MAT-03": {
+"score": 13.81,
+"seed": "BD-024",
+"why": "2 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: strength"
+},
+"ADR-MAT-04": {
+"score": 22.5,
+"seed": "BD-067",
+"why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: dosage"
+},
+"ADR-MAT-05": {
+"score": 11.01,
+"seed": "BD-073",
+"why": "1 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: fresh, state"
+},
+"ADR-MAT-06": {
+"score": 14.5,
+"seed": "BD-024",
+"why": "2 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: axis"
+},
+"ADR-MAT-07": {
+"score": 18.0,
+"seed": "BD-086",
+"why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids"
+},
+"ADR-MAT-09": {
+"score": 22.0,
+"seed": "BD-086",
+"why": "5 ids near its mentions in the plan belong to it; it owns other MAT ids"
+},
+"ADR-MAT-10": {
+"score": 22.0,
+"seed": "BD-086",
+"why": "5 ids near its mentions in the plan belong to it; it owns other MAT ids"
+},
+"ADR-MAT-13": {
+"score": 28.01,
+"seed": "BD-073",
+"why": "3 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: irreversible, reversible, fresh, state"
+},
+"ADR-MAT-16": {
+"score": 18.0,
+"seed": "BD-073",
+"why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids"
+},
+"ADR-MATDB-01": {
+"score": 28.83,
+"seed": "BD-084",
+"why": "5 ids near its mentions in the plan belong to it; it owns other MATDB ids; shared terms: oracle, data"
+},
+"ADR-MATDB-02": {
+"score": 28.0,
+"seed": "BD-084",
+"why": "6 ids near its mentions in the plan belong to it; it owns other MATDB ids"
+},
+"ADR-MATDB-03": {
+"score": 59.73,
+"seed": "BD-084",
+"why": "9 ids near its mentions in the plan belong to it; it owns other MATDB ids; shared terms: reconv, consume, frankensim, fsim"
+},
+"ADR-MATDB-04": {
+"score": 108.0,
+"seed": "BD-084",
+"why": "26 ids near its mentions in the plan belong to it; it owns other MATDB ids"
+},
+"ADR-MATDB-05": {
+"score": 107.4,
+"seed": "BD-084",
+"why": "25 ids near its mentions in the plan belong to it; it owns other MATDB ids; shared terms: stays"
+},
+"ADR-MILL-01": {
+"score": 26.0,
+"seed": "BD-038",
+"why": "5 ids near its mentions in the plan belong to it; it owns other MILL ids"
+},
+"ADR-MILL-03": {
+"score": 18.0,
+"seed": "BD-038",
+"why": "3 ids near its mentions in the plan belong to it; it owns other MILL ids"
+},
+"ADR-MKT-01": {
+"score": 23.01,
+"seed": "BD-078",
+"why": "2 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: demand, allocation, scope"
+},
+"ADR-MKT-02": {
+"score": 24.5,
+"seed": "BD-078",
+"why": "4 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: demand"
+},
+"ADR-MKT-03": {
+"score": 16.0,
+"seed": "BD-078",
+"why": "3 ids near its mentions in the plan belong to it; it owns other MKT ids"
+},
+"ADR-MKT-04": {
+"score": 20.4,
+"seed": "BD-037",
+"why": "1 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: commercial, pricing, desk"
+},
+"ADR-MKT-05": {
+"score": 21.5,
+"seed": "BD-078",
+"why": "1 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: demand, nested, slot"
+},
+"ADR-MKT-06": {
+"score": 23.9,
+"seed": "BD-078",
+"why": "3 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: balances, orthogonal"
+},
+"ADR-MKT-07": {
+"score": 19.61,
+"seed": "BD-037",
+"why": "2 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: quote, order"
+},
+"ADR-NAME-01": {
+"score": 8,
+"seed": "BD-004",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"ADR-PRE-01": {
+"score": 17.71,
+"seed": "BD-046",
+"why": "3 ids near its mentions in the plan belong to it; it owns other PRE ids; shared terms: release"
+},
+"ADR-PRE-02": {
+"score": 33.22,
+"seed": "BD-046",
+"why": "3 ids near its mentions in the plan belong to it; it owns other PRE ids; shared terms: precast, prior, court, release"
+},
+"ADR-PRE-03": {
+"score": 11.0,
+"seed": "BD-046",
+"why": "2 ids near its mentions in the plan belong to it; it owns other PRE ids"
+},
+"ADR-PROG-01": {
+"score": 23.4,
+"seed": "BD-025",
+"why": "5 ids near its mentions in the plan belong to it; shared terms: exposure"
+},
+"ADR-PROG-02": {
+"score": 4.5,
+"seed": "BD-061",
+"why": "shared terms: production"
+},
+"ADR-PROG-03": {
+"score": 4.5,
+"seed": "BD-003",
+"why": "shared terms: window"
+},
+"ADR-PROG-04": {
+"score": 6.23,
+"seed": "BD-038",
+"why": "shared terms: model, family"
+},
+"ADR-PROG-05": {
+"score": 8.5,
+"seed": "BD-040",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: configartifact"
+},
+"ADR-PROG-07": {
+"score": 8.31,
+"seed": "BD-037",
+"why": "shared terms: rivals, frozen"
+},
+"ADR-PROG-08": {
+"score": 8.42,
+"seed": "BD-071",
+"why": "shared terms: classes, change, three"
+},
+"ADR-PROG-09": {
+"score": 9.34,
+"seed": "BD-062",
+"why": "shared terms: valued, status, three"
+},
+"ADR-PROG-10": {
+"score": 10.51,
+"seed": "BD-074",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: dual, value"
+},
+"ADR-PROG-12": {
+"score": 5.44,
+"seed": "BD-076",
+"why": "shared terms: dispatch, real"
+},
+"ADR-PROG-13": {
+"score": 14.82,
+"seed": "BD-011",
+"why": "shared terms: runtime, main, stable, core"
+},
+"ADR-QUAL-01": {
+"score": 15.11,
+"seed": "BD-066",
+"why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: quality"
+},
+"ADR-QUAL-02": {
+"score": 15.4,
+"seed": "BD-066",
+"why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: exposure"
+},
+"ADR-QUAL-03": {
+"score": 15.4,
+"seed": "BD-086",
+"why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: variance"
+},
+"ADR-QUAL-04": {
+"score": 12.0,
+"seed": "BD-015",
+"why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids"
+},
+"ADR-QUAL-05": {
+"score": 24.11,
+"seed": "BD-086",
+"why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: unadopted, unverified, spec"
+},
+"ADR-QUAL-06": {
+"score": 19.81,
+"seed": "BD-015",
+"why": "3 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: acceptance"
+},
+"ADR-QUAL-07": {
+"score": 39.61,
+"seed": "BD-015",
+"why": "7 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: acceptance, branch"
+},
+"ADR-QUAL-08": {
+"score": 16.0,
+"seed": "BD-015",
+"why": "3 ids near its mentions in the plan belong to it; it owns other QUAL ids"
+},
+"ADR-QUAL-09": {
+"score": 27.81,
+"seed": "BD-015",
+"why": "5 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: acceptance"
+},
+"ADR-QUAL-11": {
+"score": 23.01,
+"seed": "BD-066",
+"why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: consequence, exposure, quality"
+},
+"ADR-QUAL-12": {
+"score": 39.05,
+"seed": "BD-066",
+"why": "7 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: series, before"
+},
+"ADR-QUAL-13": {
+"score": 17.76,
+"seed": "BD-069",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: sequential, value, evidence"
+},
+"ADR-RAW-01": {
+"score": 18.0,
+"seed": "BD-020",
+"why": "3 ids near its mentions in the plan belong to it; it owns other RAW ids"
+},
+"ADR-RAW-02": {
+"score": 22.0,
+"seed": "BD-020",
+"why": "4 ids near its mentions in the plan belong to it; it owns other RAW ids"
+},
+"ADR-RAW-03": {
+"score": 26.0,
+"seed": "BD-020",
+"why": "5 ids near its mentions in the plan belong to it; it owns other RAW ids"
+},
+"ADR-RAW-04": {
+"score": 14.0,
+"seed": "BD-020",
+"why": "2 ids near its mentions in the plan belong to it; it owns other RAW ids"
+},
+"ADR-RAW-05": {
+"score": 14.72,
+"seed": "BD-038",
+"why": "1 ids near its mentions in the plan belong to it; it owns other RAW ids; shared terms: kiln, registered"
+},
+"ADR-REG-01": {
+"score": 10.81,
+"seed": "BD-035",
+"why": "1 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: regulatory"
+},
+"ADR-REG-02": {
+"score": 26.81,
+"seed": "BD-062",
+"why": "5 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: logic"
+},
+"ADR-REG-03": {
+"score": 17.1,
+"seed": "BD-035",
+"why": "3 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: verdict"
+},
+"ADR-REG-04": {
+"score": 58.11,
+"seed": "BD-062",
+"why": "13 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: status"
+},
+"ADR-REG-05": {
+"score": 35.81,
+"seed": "BD-035",
+"why": "5 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: jurisdiction, naics, owner"
+},
+"ADR-REG-06": {
+"score": 34.73,
+"seed": "BD-062",
+"why": "6 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: notice, pinned, fixtures"
+},
+"ADR-REG-07": {
+"score": 11.0,
+"seed": "BD-062",
+"why": "2 ids near its mentions in the plan belong to it; it owns other REG ids"
+},
+"ADR-RMX-01": {
+"score": 24,
+"seed": "BD-037",
+"why": "6 ids near its mentions in the plan belong to it"
+},
+"ADR-RMX-02": {
+"score": 26.55,
+"seed": "BD-037",
+"why": "6 ids near its mentions in the plan belong to it; shared terms: real"
+},
+"ADR-RMX-03": {
+"score": 31.11,
+"seed": "BD-037",
+"why": "7 ids near its mentions in the plan belong to it; shared terms: order"
+},
+"ADR-RMX-04": {
+"score": 28.7,
+"seed": "BD-022",
+"why": "5 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: load, unknown"
+},
+"ADR-RMX-05": {
+"score": 22.0,
+"seed": "BD-022",
+"why": "5 ids near its mentions in the plan belong to it; it owns other RMX ids"
+},
+"ADR-RMX-06": {
+"score": 30.31,
+"seed": "BD-022",
+"why": "5 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: returned, load"
+},
+"ADR-RMX-07": {
+"score": 26.5,
+"seed": "BD-022",
+"why": "5 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: tick"
+},
+"ADR-RMX-08": {
+"score": 22.0,
+"seed": "BD-022",
+"why": "5 ids near its mentions in the plan belong to it; it owns other RMX ids"
+},
+"ADR-RMX-09": {
+"score": 14.7,
+"seed": "BD-029",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: pilot, dispatch"
+},
+"ADR-RMX-10": {
+"score": 6.0,
+"seed": "BD-022",
+"why": "1 ids near its mentions in the plan belong to it; it owns other RMX ids"
+},
+"ADR-RMX-11": {
+"score": 16.93,
+"seed": "BD-041",
+"why": "1 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: leakage, reconciler, data"
+},
+"ADR-RMX-12": {
+"score": 13.11,
+"seed": "BD-067",
+"why": "2 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: water"
+},
+"ADR-RMX-13": {
+"score": 40,
+"seed": "BD-037",
+"why": "10 ids near its mentions in the plan belong to it"
+},
+"ADR-RMX-14": {
+"score": 34.0,
+"seed": "BD-022",
+"why": "8 ids near its mentions in the plan belong to it; it owns other RMX ids"
+},
+"ADR-RMX-16": {
+"score": 10.55,
+"seed": "BD-037",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: decision"
+},
+"ADR-RMX-17": {
+"score": 22.55,
+"seed": "BD-037",
+"why": "5 ids near its mentions in the plan belong to it; shared terms: time"
+},
+"ADR-SCM-02": {
+"score": 22.11,
+"seed": "BD-038",
+"why": "3 ids near its mentions in the plan belong to it; it owns other SCM ids; shared terms: qualification, claim"
+},
+"ADR-SCM-03": {
+"score": 16.0,
+"seed": "BD-038",
+"why": "3 ids near its mentions in the plan belong to it; it owns other SCM ids"
+},
+"ADR-SCM-06": {
+"score": 36.4,
+"seed": "BD-081",
+"why": "5 ids near its mentions in the plan belong to it; it owns other SCM ids; shared terms: investments, transformation, network"
+},
+"ADR-SILO-01": {
+"score": 62.0,
+"seed": "BD-038",
+"why": "8 ids near its mentions in the plan belong to it; it owns other SILO ids; shared terms: accessible, intervals, members, silo"
+},
+"ADR-SILO-02": {
+"score": 41.7,
+"seed": "BD-038",
+"why": "6 ids near its mentions in the plan belong to it; it owns other SILO ids; shared terms: silo, claim"
+},
+"ADR-SILO-03": {
+"score": 36.0,
+"seed": "BD-038",
+"why": "6 ids near its mentions in the plan belong to it; it owns other SILO ids"
+},
+"ADR-SUB-01": {
+"score": 15.21,
+"seed": "BD-011",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: main, crates"
+},
+"ADR-SUB-02": {
+"score": 86.82,
+"seed": "BD-011",
+"why": "18 ids near its mentions in the plan belong to it; shared terms: rust, main, stable, core"
+},
+"ADR-SUB-03": {
+"score": 64.5,
+"seed": "BD-011",
+"why": "15 ids near its mentions in the plan belong to it; shared terms: runtime"
+},
+"ADR-SUB-04": {
+"score": 12.91,
+"seed": "BD-061",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: closure, pinned"
+},
+"ADR-SUB-05": {
+"score": 8,
+"seed": "BD-011",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"ADR-SUB-07": {
+"score": 14.71,
+"seed": "BD-008",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: kernels"
+},
+"ADR-SUB-08": {
+"score": 17.6,
+"seed": "BD-011",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: agent, closure"
+},
+"ADR-SUB-09": {
+"score": 20.31,
+"seed": "BD-008",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: fsql, fsqlite"
+},
+"ADR-SUB-10": {
+"score": 15.39,
+"seed": "BD-061",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: agentprovenance, path"
+},
+"ADR-SUB-11": {
+"score": 32.03,
+"seed": "BD-061",
+"why": "4 ids near its mentions in the plan belong to it; shared terms: closures, production, release, test"
+},
+"ADR-SUITE-02": {
+"score": 20.0,
+"seed": "BD-061",
+"why": "3 ids near its mentions in the plan belong to it; it owns other SUITE ids"
+},
+"ADR-SURF-01": {
+"score": 49.22,
+"seed": "BD-032",
+"why": "10 ids near its mentions in the plan belong to it; shared terms: robot, docs, registry"
+},
+"ADR-SURF-02": {
+"score": 36,
+"seed": "BD-032",
+"why": "9 ids near its mentions in the plan belong to it"
+},
+"ADR-SURF-03": {
+"score": 18.1,
+"seed": "BD-004",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: flags, states, effect"
+},
+"ADR-SURF-04": {
+"score": 22,
+"seed": "BD-013",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"ADR-SURF-07": {
+"score": 78.55,
+"seed": "BD-032",
+"why": "19 ids near its mentions in the plan belong to it; shared terms: workbench"
+},
+"ADR-TERM-01": {
+"score": 28.5,
+"seed": "BD-038",
+"why": "3 ids near its mentions in the plan belong to it; it owns other TERM ids; shared terms: transit"
+},
+"ADR-TERM-02": {
+"score": 35.39,
+"seed": "BD-038",
+"why": "4 ids near its mentions in the plan belong to it; it owns other TERM ids; shared terms: demurrage, clock"
+},
+"ADR-TERM-03": {
+"score": 32.5,
+"seed": "BD-038",
+"why": "4 ids near its mentions in the plan belong to it; it owns other TERM ids; shared terms: bounded"
+},
+"ADR-TERM-04": {
+"score": 28.0,
+"seed": "BD-038",
+"why": "4 ids near its mentions in the plan belong to it; it owns other TERM ids"
+},
+"ADR-TERM-05": {
+"score": 37.81,
+"seed": "BD-038",
+"why": "4 ids near its mentions in the plan belong to it; it owns other TERM ids; shared terms: scored, known, terminal"
+},
+"ADR-TERM-06": {
+"score": 74.89,
+"seed": "BD-038",
+"why": "15 ids near its mentions in the plan belong to it; it owns other TERM ids; shared terms: terminal"
+},
+"ADR-TWIN-02": {
+"score": 25.5,
+"seed": "BD-079",
+"why": "6 ids near its mentions in the plan belong to it; it owns other TWIN ids"
+},
+"ADR-TWIN-03": {
+"score": 43.05,
+"seed": "BD-042",
+"why": "4 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: bare, ensrf, flow, posterior"
+},
+"ADR-TWIN-04": {
+"score": 40.92,
+"seed": "BD-042",
+"why": "7 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: delivered, multimodal, cost"
+},
+"ADR-TWIN-06": {
+"score": 21.5,
+"seed": "BD-042",
+"why": "5 ids near its mentions in the plan belong to it; it owns other TWIN ids"
+},
+"ADR-TWIN-07": {
+"score": 49.5,
+"seed": "BD-079",
+"why": "12 ids near its mentions in the plan belong to it; it owns other TWIN ids"
+},
+"ADR-UNIT-01": {
+"score": 58.51,
+"seed": "BD-005",
+"why": "10 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: money, exact"
+},
+"ADR-UNIT-02": {
+"score": 32.5,
+"seed": "BD-005",
+"why": "4 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: bases"
+},
+"ADR-UNIT-03": {
+"score": 36.0,
+"seed": "BD-005",
+"why": "6 ids near its mentions in the plan belong to it; it owns other UNIT ids"
+},
+"ADR-UNIT-04": {
+"score": 27.81,
+"seed": "BD-005",
+"why": "3 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: basis"
+},
+"ADR-UNIT-05": {
+"score": 32.0,
+"seed": "BD-005",
+"why": "5 ids near its mentions in the plan belong to it; it owns other UNIT ids"
+},
+"ADR-UNIT-06": {
+"score": 27.81,
+"seed": "BD-005",
+"why": "3 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: basis"
+},
+"ADR-UNIT-09": {
+"score": 16.0,
+"seed": "BD-005",
+"why": "1 ids near its mentions in the plan belong to it; it owns other UNIT ids"
+},
+"ADR-UNIT-10": {
+"score": 42.1,
+"seed": "BD-005",
+"why": "5 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: quantity, units, core"
+},
+"ADR-UNIT-11": {
+"score": 24.31,
+"seed": "BD-005",
+"why": "1 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: money, basis"
+},
+"ADR-UNIT-12": {
+"score": 24.5,
+"seed": "BD-005",
+"why": "2 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: concretetime"
+},
+"ADR-UNIT-13": {
+"score": 80.0,
+"seed": "BD-005",
+"why": "17 ids near its mentions in the plan belong to it; it owns other UNIT ids"
+},
+"ADR-WEDGE-01": {
+"score": 20.81,
+"seed": "BD-004",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: main, crates, ingest, through"
+},
+"BET-B1-2": {
+"score": 24.32,
+"seed": "BD-011",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: main, stable, core"
+},
+"BET-B1-7": {
+"score": 18.5,
+"seed": "BD-011",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: runtime"
+},
+"BET-DATA-1": {
+"score": 21.01,
+"seed": "BD-010",
+"why": "2 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: differential, archive, loss"
+},
+"BET-GYM-1": {
+"score": 30.8,
+"seed": "BD-026",
+"why": "6 ids near its mentions in the plan belong to it; it owns other GYM ids"
+},
+"BET-GYM-2": {
+"score": 23.11,
+"seed": "BD-037",
+"why": "2 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: bundle, frozen"
+},
+"BET-GYM-3": {
+"score": 21.4,
+"seed": "BD-029",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: confirmation"
+},
+"BL-C0": {
+"score": 2.89,
+"seed": "BD-064",
+"why": "shared terms: size"
+},
+"BL-C1": {
+"score": 3.11,
+"seed": "BD-028",
+"why": "shared terms: price"
+},
+"BL-C5": {
+"score": 6.92,
+"seed": "BD-037",
+"why": "shared terms: pricing, cost"
+},
+"BL-C8": {
+"score": 15.81,
+"seed": "BD-037",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: frozen"
+},
+"FCONC-REF-101": {
+"score": 16,
+"seed": "BD-037",
+"why": "4 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-102": {
+"score": 7.4,
+"seed": "BD-022",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: late"
+},
+"FCONC-REF-103": {
+"score": 30.5,
+"seed": "BD-022",
+"why": "6 ids near its mentions in the plan belong to it; shared terms: indeterminate"
+},
+"FCONC-REF-104": {
+"score": 0,
+"seed": "BD-021",
+"why": "it is the primary bead for plan \u00a719"
+},
+"FCONC-REF-105": {
+"score": 6.7,
+"seed": "BD-022",
+"why": "shared terms: limit, unknown"
+},
+"FCONC-REF-106": {
+"score": 12.5,
+"seed": "BD-066",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: specimen"
+},
+"FCONC-REF-107": {
+"score": 26,
+"seed": "BD-022",
+"why": "6 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-108": {
+"score": 0,
+"seed": "BD-021",
+"why": "it is the primary bead for plan \u00a719"
+},
+"FCONC-REF-109": {
+"score": 3.81,
+"seed": "BD-067",
+"why": "shared terms: moisture"
+},
+"FCONC-REF-110": {
+"score": 0,
+"seed": "BD-021",
+"why": "it is the primary bead for plan \u00a719"
+},
+"FCONC-REF-111": {
+"score": 54,
+"seed": "BD-066",
+"why": "13 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-112": {
+"score": 3.4,
+"seed": "BD-066",
+"why": "shared terms: exposure"
+},
+"FCONC-REF-113": {
+"score": 3.11,
+"seed": "BD-069",
+"why": "shared terms: scope"
+},
+"FCONC-REF-114": {
+"score": 2.55,
+"seed": "BD-066",
+"why": "shared terms: before"
+},
+"FCONC-REF-115": {
+"score": 14,
+"seed": "BD-066",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-116": {
+"score": 4,
+"seed": "BD-015",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-117": {
+"score": 11.4,
+"seed": "BD-066",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: assignment"
+},
+"FCONC-REF-118": {
+"score": 3.11,
+"seed": "BD-067",
+"why": "shared terms: water"
+},
+"FCONC-REF-119": {
+"score": 2.71,
+"seed": "BD-021",
+"why": "shared terms: fresh"
+},
+"FCONC-REF-120": {
+"score": 0,
+"seed": "BD-062",
+"why": "it is the primary bead for plan \u00a723"
+},
+"FCONC-REF-121": {
+"score": 0,
+"seed": "BD-062",
+"why": "it is the primary bead for plan \u00a723"
+},
+"FCONC-REF-122": {
+"score": 0,
+"seed": "BD-062",
+"why": "it is the primary bead for plan \u00a723"
+},
+"FCONC-REF-123": {
+"score": 0,
+"seed": "BD-062",
+"why": "it is the primary bead for plan \u00a723"
+},
+"FCONC-REF-124": {
+"score": 0,
+"seed": "BD-062",
+"why": "it is the primary bead for plan \u00a723"
+},
+"FCONC-REF-125": {
+"score": 0,
+"seed": "BD-062",
+"why": "it is the primary bead for plan \u00a723"
+},
+"FCONC-REF-126": {
+"score": 0,
+"seed": "BD-062",
+"why": "it is the primary bead for plan \u00a723"
+},
+"FCONC-REF-127": {
+"score": 0,
+"seed": "BD-062",
+"why": "it is the primary bead for plan \u00a723"
+},
+"FCONC-REF-128": {
+"score": 0,
+"seed": "BD-062",
+"why": "it is the primary bead for plan \u00a723"
+},
+"FCONC-REF-129": {
+"score": 0,
+"seed": "BD-062",
+"why": "it is the primary bead for plan \u00a723"
+},
+"FCONC-REF-130": {
+"score": 22,
+"seed": "BD-015",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-131": {
+"score": 10,
+"seed": "BD-015",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-132": {
+"score": 23.81,
+"seed": "BD-066",
+"why": "5 ids near its mentions in the plan belong to it; shared terms: protocol"
+},
+"FCONC-REF-134": {
+"score": 0,
+"seed": "BD-062",
+"why": "it is the primary bead for plan \u00a723"
+},
+"FCONC-REF-140": {
+"score": 16,
+"seed": "BD-043",
+"why": "4 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-141": {
+"score": 12,
+"seed": "BD-043",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-142": {
+"score": 8,
+"seed": "BD-043",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-143": {
+"score": 4,
+"seed": "BD-043",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-144": {
+"score": 4,
+"seed": "BD-043",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-145": {
+"score": 4,
+"seed": "BD-043",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-146": {
+"score": 4,
+"seed": "BD-043",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-147": {
+"score": 4,
+"seed": "BD-043",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-148": {
+"score": 4,
+"seed": "BD-043",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-149": {
+"score": 4,
+"seed": "BD-043",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-150": {
+"score": 0,
+"seed": "BD-062",
+"why": "it is the primary bead for plan \u00a723"
+},
+"FCONC-REF-151": {
+"score": 0,
+"seed": "BD-062",
+"why": "it is the primary bead for plan \u00a723"
+},
+"FCONC-REF-152": {
+"score": 0,
+"seed": "BD-043",
+"why": "it is the primary bead for plan \u00a724"
+},
+"FCONC-REF-153": {
+"score": 6,
+"seed": "BD-043",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-154": {
+"score": 4,
+"seed": "BD-043",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-155": {
+"score": 0,
+"seed": "BD-043",
+"why": "it is the primary bead for plan \u00a724"
+},
+"FCONC-REF-156": {
+"score": 0,
+"seed": "BD-043",
+"why": "it is the primary bead for plan \u00a724"
+},
+"FCONC-REF-157": {
+"score": 10,
+"seed": "BD-071",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-158": {
+"score": 4,
+"seed": "BD-071",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-159": {
+"score": 22,
+"seed": "BD-043",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-160": {
+"score": 4,
+"seed": "BD-008",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-161": {
+"score": 13.11,
+"seed": "BD-056",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: cross"
+},
+"FCONC-REF-163": {
+"score": 8,
+"seed": "BD-005",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-164": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-165": {
+"score": 4,
+"seed": "BD-005",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-167": {
+"score": 12.5,
+"seed": "BD-005",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: unit"
+},
+"FCONC-REF-168": {
+"score": 4.5,
+"seed": "BD-005",
+"why": "shared terms: quantity"
+},
+"FCONC-REF-169": {
+"score": 2.55,
+"seed": "BD-056",
+"why": "shared terms: time"
+},
+"FCONC-REF-170": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-172": {
+"score": 12,
+"seed": "BD-005",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-173": {
+"score": 9.0,
+"seed": "BD-056",
+"why": "shared terms: quantizationevent, rounding"
+},
+"FCONC-REF-175": {
+"score": 52,
+"seed": "BD-056",
+"why": "10 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-176": {
+"score": 7.11,
+"seed": "BD-038",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: scenario"
+},
+"FCONC-REF-177": {
+"score": 22.3,
+"seed": "BD-038",
+"why": "5 ids near its mentions in the plan belong to it; shared terms: claim"
+},
+"FCONC-REF-178": {
+"score": 22,
+"seed": "BD-038",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-179": {
+"score": 2.42,
+"seed": "BD-038",
+"why": "shared terms: kiln"
+},
+"FCONC-REF-180": {
+"score": 14.42,
+"seed": "BD-062",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: kiln"
+},
+"FCONC-REF-181": {
+"score": 8,
+"seed": "BD-062",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-182": {
+"score": 4,
+"seed": "BD-062",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-183": {
+"score": 8.5,
+"seed": "BD-019",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: fuels"
+},
+"FCONC-REF-184": {
+"score": 7.4,
+"seed": "BD-062",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: species"
+},
+"FCONC-REF-185": {
+"score": 4,
+"seed": "BD-038",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-186": {
+"score": 15.42,
+"seed": "BD-038",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: accessible, beyond, bound"
+},
+"FCONC-REF-187": {
+"score": 38.3,
+"seed": "BD-038",
+"why": "9 ids near its mentions in the plan belong to it; shared terms: claim"
+},
+"FCONC-REF-188": {
+"score": 14.89,
+"seed": "BD-038",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: mass"
+},
+"FCONC-REF-189": {
+"score": 28,
+"seed": "BD-038",
+"why": "7 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-190": {
+"score": 5.74,
+"seed": "BD-018",
+"why": "shared terms: outside, equal"
+},
+"FCONC-REF-191": {
+"score": 3.81,
+"seed": "BD-024",
+"why": "shared terms: strength"
+},
+"FCONC-REF-192": {
+"score": 0,
+"seed": "BD-024",
+"why": "it is the primary bead for plan \u00a718"
+},
+"FCONC-REF-193": {
+"score": 0,
+"seed": "BD-024",
+"why": "it is the primary bead for plan \u00a718"
+},
+"FCONC-REF-194": {
+"score": 0,
+"seed": "BD-024",
+"why": "it is the primary bead for plan \u00a718"
+},
+"FCONC-REF-195": {
+"score": 4.5,
+"seed": "BD-086",
+"why": "shared terms: clause"
+},
+"FCONC-REF-196": {
+"score": 2.71,
+"seed": "BD-073",
+"why": "shared terms: fresh"
+},
+"FCONC-REF-197": {
+"score": 0,
+"seed": "BD-024",
+"why": "it is the primary bead for plan \u00a718"
+},
+"FCONC-REF-198": {
+"score": 3.11,
+"seed": "BD-024",
+"why": "shared terms: water"
+},
+"FCONC-REF-200": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-201": {
+"score": 6.5,
+"seed": "BD-055",
+"why": "it is mentioned in a section this bead implements; shared terms: transform"
+},
+"FCONC-REF-202": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-203": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-204": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-205": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-206": {
+"score": 2.55,
+"seed": "BD-056",
+"why": "shared terms: time"
+},
+"FCONC-REF-207": {
+"score": 2.3,
+"seed": "BD-013",
+"why": "shared terms: state"
+},
+"FCONC-REF-208": {
+"score": 6,
+"seed": "BD-006",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-209": {
+"score": 3.81,
+"seed": "BD-056",
+"why": "shared terms: negative"
+},
+"FCONC-REF-210": {
+"score": 3.81,
+"seed": "BD-007",
+"why": "shared terms: limit"
+},
+"FCONC-REF-211": {
+"score": 20,
+"seed": "BD-004",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-212": {
+"score": 8,
+"seed": "BD-004",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-213": {
+"score": 8.5,
+"seed": "BD-008",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: attribution"
+},
+"FCONC-REF-214": {
+"score": 10.86,
+"seed": "BD-009",
+"why": "shared terms: counted, registration, before"
+},
+"FCONC-REF-216": {
+"score": 4.5,
+"seed": "BD-006",
+"why": "shared terms: measurand"
+},
+"FCONC-REF-217": {
+"score": 3.11,
+"seed": "BD-009",
+"why": "shared terms: lanes"
+},
+"FCONC-REF-218": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-219": {
+"score": 8,
+"seed": "BD-004",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-220": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-221": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-222": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-223": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-224": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-225": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-226": {
+"score": 16,
+"seed": "BD-008",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-227": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-228": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-229": {
+"score": 4.5,
+"seed": "BD-007",
+"why": "shared terms: ticket"
+},
+"FCONC-REF-230": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-231": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-232": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-233": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-234": {
+"score": 3.11,
+"seed": "BD-004",
+"why": "shared terms: scope"
+},
+"FCONC-REF-235": {
+"score": 25.79,
+"seed": "BD-006",
+"why": "6 ids near its mentions in the plan belong to it; shared terms: fails"
+},
+"FCONC-REF-236": {
+"score": 10,
+"seed": "BD-055",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-237": {
+"score": 18.5,
+"seed": "BD-056",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: civil"
+},
+"FCONC-REF-238": {
+"score": 21.05,
+"seed": "BD-056",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: fold, rule"
+},
+"FCONC-REF-239": {
+"score": 14,
+"seed": "BD-008",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-240": {
+"score": 2.3,
+"seed": "BD-013",
+"why": "shared terms: state"
+},
+"FCONC-REF-241": {
+"score": 22,
+"seed": "BD-008",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-242": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-244": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-245": {
+"score": 2.89,
+"seed": "BD-056",
+"why": "shared terms: change"
+},
+"FCONC-REF-246": {
+"score": 2.3,
+"seed": "BD-009",
+"why": "shared terms: test"
+},
+"FCONC-REF-247": {
+"score": 2.55,
+"seed": "BD-006",
+"why": "shared terms: evidence"
+},
+"FCONC-REF-248": {
+"score": 2.55,
+"seed": "BD-009",
+"why": "shared terms: rule"
+},
+"FCONC-REF-249": {
+"score": 6.3,
+"seed": "BD-006",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: claim"
+},
+"FCONC-REF-250": {
+"score": 76.5,
+"seed": "BD-002",
+"why": "18 ids near its mentions in the plan belong to it; shared terms: sources"
+},
+"FCONC-REF-251": {
+"score": 21.0,
+"seed": "BD-003",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: hifld, nwis"
+},
+"FCONC-REF-252": {
+"score": 20,
+"seed": "BD-003",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-255": {
+"score": 48,
+"seed": "BD-002",
+"why": "12 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-256": {
+"score": 28,
+"seed": "BD-010",
+"why": "7 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-257": {
+"score": 22.42,
+"seed": "BD-010",
+"why": "5 ids near its mentions in the plan belong to it; shared terms: lane"
+},
+"FCONC-REF-258": {
+"score": 44,
+"seed": "BD-010",
+"why": "11 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-259": {
+"score": 20,
+"seed": "BD-010",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-270": {
+"score": 24,
+"seed": "BD-010",
+"why": "6 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-271": {
+"score": 26.42,
+"seed": "BD-010",
+"why": "6 ids near its mentions in the plan belong to it; shared terms: lane"
+},
+"FCONC-REF-273": {
+"score": 36,
+"seed": "BD-010",
+"why": "9 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-301": {
+"score": 0,
+"seed": "BD-076",
+"why": "it is the primary bead for plan \u00a728"
+},
+"FCONC-REF-303": {
+"score": 50,
+"seed": "BD-031",
+"why": "12 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-304": {
+"score": 4,
+"seed": "BD-040",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-305": {
+"score": 4.5,
+"seed": "BD-076",
+"why": "shared terms: mandate"
+},
+"FCONC-REF-307": {
+"score": 16,
+"seed": "BD-076",
+"why": "4 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-308": {
+"score": 2.71,
+"seed": "BD-070",
+"why": "shared terms: release"
+},
+"FCONC-REF-311": {
+"score": 63.81,
+"seed": "BD-076",
+"why": "15 ids near its mentions in the plan belong to it; shared terms: authority"
+},
+"FCONC-REF-315": {
+"score": 17.59,
+"seed": "BD-040",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: outcome, effect, unknown"
+},
+"FCONC-REF-316": {
+"score": 2.55,
+"seed": "BD-076",
+"why": "shared terms: real"
+},
+"FCONC-REF-317": {
+"score": 52,
+"seed": "BD-046b",
+"why": "13 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-318": {
+"score": 0,
+"seed": "BD-076",
+"why": "it is the primary bead for plan \u00a728"
+},
+"FCONC-REF-320": {
+"score": 99,
+"seed": "BD-004",
+"why": "lead judgment (OVERRIDE in own.py)"
+},
+"FCONC-REF-325": {
+"score": 4.5,
+"seed": "BD-046b",
+"why": "shared terms: verb"
+},
+"FCONC-REF-326": {
+"score": 4.5,
+"seed": "BD-046b",
+"why": "shared terms: ratification"
+},
+"FCONC-REF-327": {
+"score": 2.89,
+"seed": "BD-040",
+"why": "shared terms: unknown"
+},
+"FCONC-REF-328": {
+"score": 16.55,
+"seed": "BD-031",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: time"
+},
+"FCONC-REF-329": {
+"score": 8,
+"seed": "BD-076",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-331": {
+"score": 4,
+"seed": "BD-031",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-332": {
+"score": 4,
+"seed": "BD-031",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-333": {
+"score": 4,
+"seed": "BD-076",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-334": {
+"score": 4,
+"seed": "BD-031",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-335": {
+"score": 4,
+"seed": "BD-031",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-336": {
+"score": 4,
+"seed": "BD-031",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-337": {
+"score": 4.5,
+"seed": "BD-040",
+"why": "shared terms: configartifact"
+},
+"FCONC-REF-338": {
+"score": 4.5,
+"seed": "BD-046b",
+"why": "shared terms: verb"
+},
+"FCONC-REF-339": {
+"score": 38,
+"seed": "BD-076",
+"why": "9 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-341": {
+"score": 21.9,
+"seed": "BD-070",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: releasecontract, capability"
+},
+"FCONC-REF-342": {
+"score": 13.81,
+"seed": "BD-076",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: rung"
+},
+"FCONC-REF-343": {
+"score": 27.42,
+"seed": "BD-076",
+"why": "4 ids near its mentions in the plan belong to it; shared terms: compiled, domain, outside"
+},
+"FCONC-REF-400": {
+"score": 6.8,
+"seed": "BD-006",
+"why": "shared terms: flag, claim"
+},
+"FCONC-REF-401": {
+"score": 26.5,
+"seed": "BD-006",
+"why": "5 ids near its mentions in the plan belong to it; shared terms: stack"
+},
+"FCONC-REF-402": {
+"score": 10,
+"seed": "BD-055",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-403": {
+"score": 2.3,
+"seed": "BD-006",
+"why": "shared terms: claim"
+},
+"FCONC-REF-404": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-405": {
+"score": 4,
+"seed": "BD-008",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-406": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a711"
+},
+"FCONC-REF-407": {
+"score": 6.36,
+"seed": "BD-006",
+"why": "shared terms: origin, evidence"
+},
+"FCONC-REF-408": {
+"score": 14,
+"seed": "BD-055",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-409": {
+"score": 10,
+"seed": "BD-009",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-410": {
+"score": 2.89,
+"seed": "BD-009",
+"why": "shared terms: forecast"
+},
+"FCONC-REF-430": {
+"score": 0,
+"seed": "BD-078",
+"why": "it is the primary bead for plan \u00a722"
+},
+"FCONC-REF-431": {
+"score": 4,
+"seed": "BD-037",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-432": {
+"score": 0,
+"seed": "BD-078",
+"why": "it is the primary bead for plan \u00a722"
+},
+"FCONC-REF-433": {
+"score": 4,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-434": {
+"score": 4,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-435": {
+"score": 0,
+"seed": "BD-050",
+"why": "it is the primary bead for plan \u00a726"
+},
+"FCONC-REF-436": {
+"score": 0,
+"seed": "BD-050",
+"why": "it is the primary bead for plan \u00a726"
+},
+"FCONC-REF-437": {
+"score": 32,
+"seed": "BD-078",
+"why": "8 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-438": {
+"score": 12,
+"seed": "BD-025",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-439": {
+"score": 0,
+"seed": "BD-050",
+"why": "it is the primary bead for plan \u00a726"
+},
+"FCONC-REF-440": {
+"score": 0,
+"seed": "BD-050",
+"why": "it is the primary bead for plan \u00a726"
+},
+"FCONC-REF-441": {
+"score": 0,
+"seed": "BD-050",
+"why": "it is the primary bead for plan \u00a726"
+},
+"FCONC-REF-450": {
+"score": 4.5,
+"seed": "BD-068",
+"why": "shared terms: solver"
+},
+"FCONC-REF-451": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a731"
+},
+"FCONC-REF-452": {
+"score": 2.3,
+"seed": "BD-060",
+"why": "shared terms: registered"
+},
+"FCONC-REF-453": {
+"score": 3.4,
+"seed": "BD-068",
+"why": "shared terms: certificate"
+},
+"FCONC-REF-454": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a731"
+},
+"FCONC-REF-455": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a731"
+},
+"FCONC-REF-456": {
+"score": 0,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a731"
+},
+"FCONC-REF-457": {
+"score": 2.3,
+"seed": "BD-004",
+"why": "shared terms: check"
+},
+"FCONC-REF-458": {
+"score": 13.4,
+"seed": "BD-068",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: certificate"
+},
+"FCONC-REF-459": {
+"score": 12.3,
+"seed": "BD-068",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: claim"
+},
+"FCONC-REF-470": {
+"score": 8,
+"seed": "BD-038",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-471": {
+"score": 6.89,
+"seed": "BD-062",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: week"
+},
+"FCONC-REF-472": {
+"score": 4,
+"seed": "BD-062",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-473": {
+"score": 4,
+"seed": "BD-062",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-474": {
+"score": 7.11,
+"seed": "BD-062",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: status"
+},
+"FCONC-REF-475": {
+"score": 6.42,
+"seed": "BD-038",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: bound"
+},
+"FCONC-REF-476": {
+"score": 12,
+"seed": "BD-038",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-477": {
+"score": 8,
+"seed": "BD-038",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-478": {
+"score": 36.5,
+"seed": "BD-038",
+"why": "8 ids near its mentions in the plan belong to it; shared terms: demurrage"
+},
+"FCONC-REF-479": {
+"score": 8,
+"seed": "BD-038",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-500": {
+"score": 4.5,
+"seed": "BD-061",
+"why": "shared terms: lock"
+},
+"FCONC-REF-501": {
+"score": 3.4,
+"seed": "BD-082",
+"why": "shared terms: certificate"
+},
+"FCONC-REF-502": {
+"score": 3.81,
+"seed": "BD-047",
+"why": "shared terms: intent"
+},
+"FCONC-REF-503": {
+"score": 12,
+"seed": "BD-082",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-507": {
+"score": 6.51,
+"seed": "BD-084",
+"why": "shared terms: binary, digest"
+},
+"FCONC-REF-508": {
+"score": 15.0,
+"seed": "BD-047",
+"why": "shared terms: signal, timeout, pair, pinned"
+},
+"FCONC-REF-509": {
+"score": 3.81,
+"seed": "BD-047",
+"why": "shared terms: intent"
+},
+"FCONC-REF-510": {
+"score": 6.51,
+"seed": "BD-011",
+"why": "shared terms: main, closure"
+},
+"FCONC-REF-511": {
+"score": 3.81,
+"seed": "BD-011",
+"why": "shared terms: main"
+},
+"FCONC-REF-512": {
+"score": 7.61,
+"seed": "BD-011",
+"why": "shared terms: feature, main"
+},
+"FCONC-REF-513": {
+"score": 6.51,
+"seed": "BD-011",
+"why": "shared terms: crate, core"
+},
+"FCONC-REF-514": {
+"score": 39.22,
+"seed": "BD-011",
+"why": "7 ids near its mentions in the plan belong to it; shared terms: crate, closure, core"
+},
+"FCONC-REF-515": {
+"score": 13.43,
+"seed": "BD-011",
+"why": "shared terms: crate, feature, main, fconc"
+},
+"FCONC-REF-516": {
+"score": 0,
+"seed": "BD-011",
+"why": "it is the primary bead for plan \u00a730"
+},
+"FCONC-REF-517": {
+"score": 9.22,
+"seed": "BD-061",
+"why": "shared terms: lock, digest, exact"
+},
+"FCONC-REF-518": {
+"score": 6.51,
+"seed": "BD-011",
+"why": "shared terms: crate, closure"
+},
+"FCONC-REF-519": {
+"score": 0,
+"seed": "BD-011",
+"why": "it is the primary bead for plan \u00a730"
+},
+"FCONC-REF-520": {
+"score": 13.5,
+"seed": "BD-011",
+"why": "shared terms: call, reached, site"
+},
+"FCONC-REF-521": {
+"score": 2.71,
+"seed": "BD-061",
+"why": "shared terms: digest"
+},
+"FCONC-REF-522": {
+"score": 7.61,
+"seed": "BD-011",
+"why": "shared terms: crate, main"
+},
+"FCONC-REF-523": {
+"score": 7.61,
+"seed": "BD-011",
+"why": "shared terms: agent, closure, fconc"
+},
+"FCONC-REF-524": {
+"score": 52.03,
+"seed": "BD-061",
+"why": "8 ids near its mentions in the plan belong to it; shared terms: production, unstable, closure, release"
+},
+"FCONC-REF-525": {
+"score": 41.01,
+"seed": "BD-011",
+"why": "7 ids near its mentions in the plan belong to it; shared terms: reviewed, feature, target"
+},
+"FCONC-REF-526": {
+"score": 0,
+"seed": "BD-011",
+"why": "it is the primary bead for plan \u00a730"
+},
+"FCONC-REF-527": {
+"score": 24.79,
+"seed": "BD-061",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: required, checks, receipt"
+},
+"FCONC-REF-528": {
+"score": 2.71,
+"seed": "BD-011",
+"why": "shared terms: closure"
+},
+"FCONC-REF-531": {
+"score": 8.5,
+"seed": "BD-004",
+"why": "shared terms: contract"
+},
+"FCONC-REF-532": {
+"score": 8.5,
+"seed": "BD-004",
+"why": "shared terms: layer"
+},
+"FCONC-REF-533": {
+"score": 13.51,
+"seed": "BD-004",
+"why": "shared terms: main, crates, after"
+},
+"FCONC-REF-534": {
+"score": 4,
+"seed": "BD-004",
+"why": "it is the primary bead for plan \u00a731"
+},
+"FCONC-REF-535": {
+"score": 35.81,
+"seed": "BD-004",
+"why": "7 ids near its mentions in the plan belong to it; shared terms: crate"
+},
+"FCONC-REF-540": {
+"score": 3.11,
+"seed": "BD-018",
+"why": "shared terms: pack"
+},
+"FCONC-REF-541": {
+"score": 0,
+"seed": "BD-084",
+"why": "it is the primary bead for plan \u00a732"
+},
+"FCONC-REF-542": {
+"score": 0,
+"seed": "BD-084",
+"why": "it is the primary bead for plan \u00a732"
+},
+"FCONC-REF-543": {
+"score": 4.5,
+"seed": "BD-084",
+"why": "shared terms: bond"
+},
+"FCONC-REF-544": {
+"score": 8.5,
+"seed": "BD-018",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: bogue"
+},
+"FCONC-REF-545": {
+"score": 0,
+"seed": "BD-084",
+"why": "it is the primary bead for plan \u00a732"
+},
+"FCONC-REF-546": {
+"score": 0,
+"seed": "BD-084",
+"why": "it is the primary bead for plan \u00a732"
+},
+"FCONC-REF-547": {
+"score": 4.5,
+"seed": "BD-084",
+"why": "shared terms: shiftedmobility"
+},
+"FCONC-REF-549": {
+"score": 3.11,
+"seed": "BD-018",
+"why": "shared terms: pack"
+},
+"FCONC-REF-550": {
+"score": 10.32,
+"seed": "BD-084",
+"why": "shared terms: fsim, worker, digest"
+},
+"FCONC-REF-551": {
+"score": 12.3,
+"seed": "BD-068",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: claim"
+},
+"FCONC-REF-552": {
+"score": 36,
+"seed": "BD-068",
+"why": "8 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-553": {
+"score": 15.11,
+"seed": "BD-018",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: pack"
+},
+"FCONC-REF-554": {
+"score": 10.42,
+"seed": "BD-068",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: kiln"
+},
+"FCONC-REF-560": {
+"score": 15.23,
+"seed": "BD-061",
+"why": "shared terms: copy, schema, digest, sibling"
+},
+"FCONC-REF-561": {
+"score": 2.89,
+"seed": "BD-061",
+"why": "shared terms: mass"
+},
+"FCONC-REF-562": {
+"score": 5.31,
+"seed": "BD-082",
+"why": "shared terms: pack, pinned"
+},
+"FCONC-REF-563": {
+"score": 7.9,
+"seed": "BD-048",
+"why": "shared terms: object, seam"
+},
+"FCONC-REF-564": {
+"score": 0,
+"seed": "BD-061",
+"why": "it is the primary bead for plan \u00a735"
+},
+"FCONC-REF-565": {
+"score": 2.89,
+"seed": "BD-061",
+"why": "shared terms: mass"
+},
+"FCONC-REF-566": {
+"score": 2.2,
+"seed": "BD-082",
+"why": "shared terms: rows"
+},
+"FCONC-REF-567": {
+"score": 0,
+"seed": "BD-061",
+"why": "it is the primary bead for plan \u00a735"
+},
+"FCONC-REF-568": {
+"score": 0,
+"seed": "BD-061",
+"why": "it is the primary bead for plan \u00a735"
+},
+"FCONC-REF-570": {
+"score": 44.89,
+"seed": "BD-061",
+"why": "10 ids near its mentions in the plan belong to it; shared terms: mass"
+},
+"FCONC-REF-571": {
+"score": 2.89,
+"seed": "BD-082",
+"why": "shared terms: outbox"
+},
+"FCONC-REF-572": {
+"score": 10,
+"seed": "BD-082",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-575": {
+"score": 10.51,
+"seed": "BD-061",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: schema, suite"
+},
+"FCONC-REF-576": {
+"score": 38.81,
+"seed": "BD-082",
+"why": "6 ids near its mentions in the plan belong to it; shared terms: treatment, capability, fixture, passes"
+},
+"FCONC-REF-601": {
+"score": 99,
+"seed": "BD-014",
+"why": "lead judgment (OVERRIDE in own.py)"
+},
+"FCONC-REF-603": {
+"score": 16,
+"seed": "BD-025",
+"why": "4 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-605": {
+"score": 2.3,
+"seed": "BD-025",
+"why": "shared terms: registered"
+},
+"FCONC-REF-606": {
+"score": 3.81,
+"seed": "BD-064",
+"why": "shared terms: action"
+},
+"FCONC-REF-607": {
+"score": 84,
+"seed": "BD-025",
+"why": "21 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-608": {
+"score": 11.81,
+"seed": "BD-066",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: parameter"
+},
+"FCONC-REF-609": {
+"score": 2.89,
+"seed": "BD-064",
+"why": "shared terms: terminal"
+},
+"FCONC-REF-610": {
+"score": 8,
+"seed": "BD-025",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-611": {
+"score": 20.8,
+"seed": "BD-026",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: slate, after"
+},
+"FCONC-REF-612": {
+"score": 18,
+"seed": "BD-026",
+"why": "4 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-613": {
+"score": 12,
+"seed": "BD-066",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-614": {
+"score": 2.55,
+"seed": "BD-025",
+"why": "shared terms: ledger"
+},
+"FCONC-REF-615": {
+"score": 3.81,
+"seed": "BD-030",
+"why": "shared terms: regret"
+},
+"FCONC-REF-616": {
+"score": 3.4,
+"seed": "BD-029",
+"why": "shared terms: confirmation"
+},
+"FCONC-REF-618": {
+"score": 19.4,
+"seed": "BD-025",
+"why": "4 ids near its mentions in the plan belong to it; shared terms: sealer"
+},
+"FCONC-REF-620": {
+"score": 3.4,
+"seed": "BD-028",
+"why": "shared terms: truth"
+},
+"FCONC-REF-622": {
+"score": 0,
+"seed": "BD-026",
+"why": "it is the primary bead for plan \u00a727"
+},
+"FCONC-REF-623": {
+"score": 144,
+"seed": "BD-037",
+"why": "35 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-624": {
+"score": 12,
+"seed": "BD-066",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-625": {
+"score": 16,
+"seed": "BD-025",
+"why": "4 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-626": {
+"score": 134,
+"seed": "BD-037",
+"why": "33 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-627": {
+"score": 4.5,
+"seed": "BD-037",
+"why": "shared terms: quote"
+},
+"FCONC-REF-629": {
+"score": 4.5,
+"seed": "BD-037",
+"why": "shared terms: live"
+},
+"FCONC-REF-630": {
+"score": 20,
+"seed": "BD-037",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-633": {
+"score": 127.4,
+"seed": "BD-025",
+"why": "31 ids near its mentions in the plan belong to it; shared terms: exposure"
+},
+"FCONC-REF-635": {
+"score": 6.29,
+"seed": "BD-026",
+"why": "shared terms: slate, fails"
+},
+"FCONC-REF-636": {
+"score": 19.81,
+"seed": "BD-037",
+"why": "4 ids near its mentions in the plan belong to it; shared terms: replays"
+},
+"FCONC-REF-637": {
+"score": 22.5,
+"seed": "BD-064",
+"why": "4 ids near its mentions in the plan belong to it; shared terms: proof"
+},
+"FCONC-REF-638": {
+"score": 10.3,
+"seed": "BD-066",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: claim"
+},
+"FCONC-REF-639": {
+"score": 21.11,
+"seed": "BD-025",
+"why": "4 ids near its mentions in the plan belong to it; shared terms: cache"
+},
+"FCONC-REF-641": {
+"score": 8,
+"seed": "BD-025",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-643": {
+"score": 14,
+"seed": "BD-066",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-644": {
+"score": 5.96,
+"seed": "BD-064",
+"why": "shared terms: admitted, design"
+},
+"FCONC-REF-647": {
+"score": 18.89,
+"seed": "BD-026",
+"why": "4 ids near its mentions in the plan belong to it; shared terms: dominated"
+},
+"FCONC-REF-648": {
+"score": 4,
+"seed": "BD-066",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-701": {
+"score": 16,
+"seed": "BD-050",
+"why": "4 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-702": {
+"score": 16,
+"seed": "BD-050",
+"why": "4 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-703": {
+"score": 12,
+"seed": "BD-046a",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-705": {
+"score": 4,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-706": {
+"score": 99,
+"seed": "BD-035",
+"why": "lead judgment (OVERRIDE in own.py)"
+},
+"FCONC-REF-707": {
+"score": 4,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-708": {
+"score": 4,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-709": {
+"score": 4,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-710": {
+"score": 4,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-711": {
+"score": 4,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-712": {
+"score": 4,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-713": {
+"score": 4,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-714": {
+"score": 12,
+"seed": "BD-078",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-715": {
+"score": 4,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-716": {
+"score": 4,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-717": {
+"score": 4,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-718": {
+"score": 4,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-719": {
+"score": 0,
+"seed": "BD-078",
+"why": "it is the primary bead for plan \u00a722"
+},
+"FCONC-REF-720": {
+"score": 0,
+"seed": "BD-078",
+"why": "it is the primary bead for plan \u00a722"
+},
+"FCONC-REF-750": {
+"score": 22,
+"seed": "BD-044",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-751": {
+"score": 4,
+"seed": "BD-082",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-752": {
+"score": 4,
+"seed": "BD-082",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-753": {
+"score": 0,
+"seed": "BD-071",
+"why": "it is the primary bead for plan \u00a725"
+},
+"FCONC-REF-754": {
+"score": 12,
+"seed": "BD-044",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-755": {
+"score": 0,
+"seed": "BD-071",
+"why": "it is the primary bead for plan \u00a725"
+},
+"FCONC-REF-756": {
+"score": 8,
+"seed": "BD-044",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-757": {
+"score": 0,
+"seed": "BD-071",
+"why": "it is the primary bead for plan \u00a725"
+},
+"FCONC-REF-758": {
+"score": 0,
+"seed": "BD-071",
+"why": "it is the primary bead for plan \u00a725"
+},
+"FCONC-REF-759": {
+"score": 4,
+"seed": "BD-071",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-760": {
+"score": 0,
+"seed": "BD-071",
+"why": "it is the primary bead for plan \u00a725"
+},
+"FCONC-REF-761": {
+"score": 0,
+"seed": "BD-071",
+"why": "it is the primary bead for plan \u00a725"
+},
+"FCONC-REF-762": {
+"score": 0,
+"seed": "BD-071",
+"why": "it is the primary bead for plan \u00a725"
+},
+"FCONC-REF-763": {
+"score": 0,
+"seed": "BD-071",
+"why": "it is the primary bead for plan \u00a725"
+},
+"FCONC-REF-764": {
+"score": 0,
+"seed": "BD-071",
+"why": "it is the primary bead for plan \u00a725"
+},
+"FCONC-REF-765": {
+"score": 0,
+"seed": "BD-071",
+"why": "it is the primary bead for plan \u00a725"
+},
+"FCONC-REF-766": {
+"score": 0,
+"seed": "BD-071",
+"why": "it is the primary bead for plan \u00a725"
+},
+"FCONC-REF-767": {
+"score": 20,
+"seed": "BD-044",
+"why": "4 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-768": {
+"score": 8,
+"seed": "BD-077",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-769": {
+"score": 10,
+"seed": "BD-044",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-770": {
+"score": 26,
+"seed": "BD-082",
+"why": "6 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-771": {
+"score": 26,
+"seed": "BD-082",
+"why": "6 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-772": {
+"score": 0,
+"seed": "BD-071",
+"why": "it is the primary bead for plan \u00a725"
+},
+"FCONC-REF-773": {
+"score": 42,
+"seed": "BD-082",
+"why": "10 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-774": {
+"score": 0,
+"seed": "BD-050",
+"why": "it is the primary bead for plan \u00a726"
+},
+"FCONC-REF-775": {
+"score": 0,
+"seed": "BD-050",
+"why": "it is the primary bead for plan \u00a726"
+},
+"FCONC-REF-776": {
+"score": 0,
+"seed": "BD-050",
+"why": "it is the primary bead for plan \u00a726"
+},
+"FCONC-REF-777": {
+"score": 8,
+"seed": "BD-025",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-778": {
+"score": 6,
+"seed": "BD-050",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-779": {
+"score": 18,
+"seed": "BD-050",
+"why": "4 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-800": {
+"score": 51.05,
+"seed": "BD-042",
+"why": "11 ids near its mentions in the plan belong to it; shared terms: undisclosed, plant"
+},
+"FCONC-REF-801": {
+"score": 81.0,
+"seed": "BD-042",
+"why": "18 ids near its mentions in the plan belong to it; shared terms: bare, identified"
+},
+"FCONC-REF-802": {
+"score": 35.11,
+"seed": "BD-034",
+"why": "8 ids near its mentions in the plan belong to it; shared terms: capacity"
+},
+"FCONC-REF-803": {
+"score": 48,
+"seed": "BD-034",
+"why": "12 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-804": {
+"score": 78.8,
+"seed": "BD-042",
+"why": "18 ids near its mentions in the plan belong to it; shared terms: operator, twin"
+},
+"FCONC-REF-805": {
+"score": 84.5,
+"seed": "BD-042",
+"why": "20 ids near its mentions in the plan belong to it; shared terms: without"
+},
+"FCONC-REF-807": {
+"score": 36,
+"seed": "BD-034",
+"why": "9 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-808": {
+"score": 74.8,
+"seed": "BD-042",
+"why": "17 ids near its mentions in the plan belong to it; shared terms: draw, twin"
+},
+"FCONC-REF-809": {
+"score": 60,
+"seed": "BD-042",
+"why": "15 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-810": {
+"score": 148,
+"seed": "BD-034",
+"why": "37 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-811": {
+"score": 151.11,
+"seed": "BD-034",
+"why": "37 ids near its mentions in the plan belong to it; shared terms: capacity"
+},
+"FCONC-REF-812": {
+"score": 58,
+"seed": "BD-034",
+"why": "14 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-814": {
+"score": 74.5,
+"seed": "BD-042",
+"why": "17 ids near its mentions in the plan belong to it; shared terms: without"
+},
+"FCONC-REF-815": {
+"score": 148,
+"seed": "BD-034",
+"why": "37 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-817": {
+"score": 54,
+"seed": "BD-034",
+"why": "13 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-819": {
+"score": 48,
+"seed": "BD-034",
+"why": "12 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-821": {
+"score": 28.8,
+"seed": "BD-079",
+"why": "5 ids near its mentions in the plan belong to it; shared terms: abstention, recall"
+},
+"FCONC-REF-850": {
+"score": 2.71,
+"seed": "BD-046",
+"why": "shared terms: release"
+},
+"FCONC-REF-851": {
+"score": 10,
+"seed": "BD-046",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-852": {
+"score": 0,
+"seed": "BD-046",
+"why": "it is the primary bead for plan \u00a721"
+},
+"FCONC-REF-853": {
+"score": 0,
+"seed": "BD-046",
+"why": "it is the primary bead for plan \u00a721"
+},
+"FCONC-REF-854": {
+"score": 2.71,
+"seed": "BD-046",
+"why": "shared terms: release"
+},
+"FCONC-REF-855": {
+"score": 11.71,
+"seed": "BD-046",
+"why": "shared terms: kinetics, precast, target"
+},
+"FCONC-REF-856": {
+"score": 2.71,
+"seed": "BD-081",
+"why": "shared terms: value"
+},
+"FCONC-REF-857": {
+"score": 0,
+"seed": "BD-046",
+"why": "it is the primary bead for plan \u00a721"
+},
+"FCONC-REF-858": {
+"score": 0,
+"seed": "BD-046",
+"why": "it is the primary bead for plan \u00a721"
+},
+"FCONC-REF-859": {
+"score": 0,
+"seed": "BD-046",
+"why": "it is the primary bead for plan \u00a721"
+},
+"FCONC-REF-860": {
+"score": 15.81,
+"seed": "BD-066",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: protocol"
+},
+"FCONC-REF-861": {
+"score": 8,
+"seed": "BD-086",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-862": {
+"score": 8,
+"seed": "BD-073",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-863": {
+"score": 54,
+"seed": "BD-024",
+"why": "13 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-864": {
+"score": 22.5,
+"seed": "BD-066",
+"why": "4 ids near its mentions in the plan belong to it; shared terms: series"
+},
+"FCONC-REF-865": {
+"score": 3.81,
+"seed": "BD-073",
+"why": "shared terms: thermal"
+},
+"FCONC-REF-866": {
+"score": 10,
+"seed": "BD-037",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-867": {
+"score": 3.4,
+"seed": "BD-067",
+"why": "shared terms: alone"
+},
+"FCONC-REF-871": {
+"score": 7.81,
+"seed": "BD-015",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: branch"
+},
+"FCONC-REF-872": {
+"score": 18,
+"seed": "BD-066",
+"why": "4 ids near its mentions in the plan belong to it"
+},
+"FCONC-REF-880": {
+"score": 3.81,
+"seed": "BD-046",
+"why": "shared terms: cure"
+},
+"FCONC-REF-881": {
+"score": 0,
+"seed": "BD-046",
+"why": "it is the primary bead for plan \u00a721"
+},
+"FMT-ACLASS-1": {
+"score": 22.92,
+"seed": "BD-031",
+"why": "4 ids near its mentions in the plan belong to it; shared terms: action, classes"
+},
+"FMT-CAMPAIGN-1": {
+"score": 10.0,
+"seed": "BD-038",
+"why": "1 ids near its mentions in the plan belong to it; it owns other CAMPAIGN ids"
+},
+"FMT-CAS-1": {
+"score": 16.0,
+"seed": "BD-008",
+"why": "1 ids near its mentions in the plan belong to it; it owns other CAS ids"
+},
+"FMT-CEMDB-EXT-1": {
+"score": 10.51,
+"seed": "BD-068",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: rights, admission"
+},
+"FMT-CERT-1": {
+"score": 46.71,
+"seed": "BD-069",
+"why": "11 ids near its mentions in the plan belong to it; shared terms: class"
+},
+"FMT-CONS-1": {
+"score": 29.81,
+"seed": "BD-008",
+"why": "5 ids near its mentions in the plan belong to it; it owns other CONS ids; shared terms: conservation"
+},
+"FMT-FAINTENT-1": {
+"score": 21.81,
+"seed": "BD-089",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: intent"
+},
+"FMT-FCST-1": {
+"score": 13.79,
+"seed": "BD-069",
+"why": "1 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: learning, forecast"
+},
+"FMT-FENCE-ELIG-1": {
+"score": 45.71,
+"seed": "BD-046a",
+"why": "8 ids near its mentions in the plan belong to it; it owns other FENCE ids; shared terms: block, eligible, fence"
+},
+"FMT-GEN-1": {
+"score": 29.4,
+"seed": "BD-069",
+"why": "4 ids near its mentions in the plan belong to it; it owns other GEN ids; shared terms: genealogy"
+},
+"FMT-KILNBAND-1": {
+"score": 8,
+"seed": "BD-038",
+"why": "2 ids near its mentions in the plan belong to it"
+},
+"FMT-LEDGER-1": {
+"score": 99,
+"seed": "BD-008",
+"why": "lead judgment (OVERRIDE in own.py)"
+},
+"FMT-NUMPROF-1": {
+"score": 17.11,
+"seed": "BD-069",
+"why": "2 ids near its mentions in the plan belong to it; it owns other NUMPROF ids; shared terms: reduction"
+},
+"FMT-POLICY-OBJ-1": {
+"score": 15.11,
+"seed": "BD-071",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: policy"
+},
+"FMT-PROV-1": {
+"score": 51.39,
+"seed": "BD-061",
+"why": "8 ids near its mentions in the plan belong to it; it owns other PROV ids; shared terms: agentprovenance, receipt"
+},
+"FMT-QTY-1": {
+"score": 62.31,
+"seed": "BD-056",
+"why": "10 ids near its mentions in the plan belong to it; it owns other QTY ids; shared terms: decimal, string"
+},
+"FMT-QUANT-1": {
+"score": 23.05,
+"seed": "BD-056",
+"why": "4 ids near its mentions in the plan belong to it; shared terms: quantizationevent, rule"
+},
+"FMT-RECEIPT-1": {
+"score": 38.89,
+"seed": "BD-066",
+"why": "6 ids near its mentions in the plan belong to it; it owns other RECEIPT ids; shared terms: receipt"
+},
+"FMT-STACK-LOCK-1": {
+"score": 15.21,
+"seed": "BD-061",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: lock, closure"
+},
+"FMT-STATUS-1": {
+"score": 17.11,
+"seed": "BD-062",
+"why": "2 ids near its mentions in the plan belong to it; it owns other STATUS ids; shared terms: status"
+},
+"FMT-TRANSCRIPT-1": {
+"score": 19.4,
+"seed": "BD-025",
+"why": "4 ids near its mentions in the plan belong to it; shared terms: sealer"
+},
+"FMT-TWIN-1": {
+"score": 31.73,
+"seed": "BD-042",
+"why": "6 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: fields, three"
+},
+"FOIL-BOOKS-FILL": {
+"score": 74.4,
+"seed": "BD-044",
+"why": "15 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: gain"
+},
+"FOIL-CO2-ANNOUNCE": {
+"score": 57.0,
+"seed": "BD-043",
+"why": "12 ids near its mentions in the plan belong to it; it owns other CO2 ids"
+},
+"FOIL-DSP-NULL": {
+"score": 96.0,
+"seed": "BD-026",
+"why": "21 ids near its mentions in the plan belong to it; it owns other DSP ids"
+},
+"FOIL-DSP-UTIL": {
+"score": 80.0,
+"seed": "BD-026",
+"why": "17 ids near its mentions in the plan belong to it; it owns other DSP ids"
+},
+"FOIL-KILN-DEFER": {
+"score": 19.5,
+"seed": "BD-062",
+"why": "3 ids near its mentions in the plan belong to it; it owns other KILN ids"
+},
+"FOIL-KILN-NAMEPLATE": {
+"score": 19.5,
+"seed": "BD-062",
+"why": "3 ids near its mentions in the plan belong to it; it owns other KILN ids"
+},
+"FOIL-MKT-GOUGE": {
+"score": 80,
+"seed": "BD-026",
+"why": "20 ids near its mentions in the plan belong to it"
+},
+"FX-FA-IC-01": {
+"score": 53.29,
+"seed": "BD-082",
+"why": "11 ids near its mentions in the plan belong to it; it owns other FA ids; shared terms: book, fixture"
+},
+"FX-FA-MASS-01": {
+"score": 45.89,
+"seed": "BD-082",
+"why": "10 ids near its mentions in the plan belong to it; it owns other FA ids; shared terms: fixture"
+},
+"FX-FA-XBOOK-01": {
+"score": 61.29,
+"seed": "BD-082",
+"why": "13 ids near its mentions in the plan belong to it; it owns other FA ids; shared terms: book, fixture"
+},
+"FX-FQ-MASS-02": {
+"score": 12.0,
+"seed": "BD-061",
+"why": "2 ids near its mentions in the plan belong to it; it owns other FQ ids"
+},
+"FX-KILL-COHERENCE-01": {
+"score": 26.08,
+"seed": "BD-060",
+"why": "it owns other KILL ids; shared terms: capability, milestone, allowed, claim"
+},
+"FX-MAT-FRESH-02": {
+"score": 4.71,
+"seed": "BD-073",
+"why": "it owns other MAT ids; shared terms: fresh"
+},
+"FX-MAT-FRESH-03": {
+"score": 3.93,
+"seed": "BD-073",
+"why": "it owns other MAT ids; shared terms: equal"
+},
+"FX-MAT-FRESH-04": {
+"score": 2.0,
+"seed": "BD-024",
+"why": "it owns other MAT ids"
+},
+"FX-MAT-WATER-02": {
+"score": 8.51,
+"seed": "BD-024",
+"why": "it owns other MAT ids; shared terms: balance, water"
+},
+"FX-MAT-WATER-03": {
+"score": 9.61,
+"seed": "BD-067",
+"why": "it owns other MAT ids; shared terms: distinguishable, water"
+},
+"FX-REGRET-SWITCH-01": {
+"score": 17.81,
+"seed": "BD-030",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: regret"
+},
+"G-ABS": {
+"score": 74,
+"seed": "BD-006",
+"why": "18 ids near its mentions in the plan belong to it"
+},
+"G-ACC-1": {
+"score": 60,
+"seed": "BD-066",
+"why": "15 ids near its mentions in the plan belong to it"
+},
+"G-ACC-2": {
+"score": 25.19,
+"seed": "BD-069",
+"why": "5 ids near its mentions in the plan belong to it; shared terms: forecast, test"
+},
+"G-ACC-3": {
+"score": 28.86,
+"seed": "BD-069",
+"why": "6 ids near its mentions in the plan belong to it; shared terms: evidence, test"
+},
+"G-BASIS-1": {
+"score": 50.31,
+"seed": "BD-005",
+"why": "9 ids near its mentions in the plan belong to it; shared terms: render, basis"
+},
+"G-BOOKS-1": {
+"score": 16.19,
+"seed": "BD-082",
+"why": "2 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: book, fails"
+},
+"G-CAP-1": {
+"score": 13.83,
+"seed": "BD-050",
+"why": "2 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: capital"
+},
+"G-CO2-1": {
+"score": 19.0,
+"seed": "BD-043",
+"why": "4 ids near its mentions in the plan belong to it; it owns other CO2 ids"
+},
+"G-CONF": {
+"score": 112,
+"seed": "BD-006",
+"why": "26 ids near its mentions in the plan belong to it"
+},
+"G-CONS": {
+"score": 29.81,
+"seed": "BD-008",
+"why": "5 ids near its mentions in the plan belong to it; shared terms: cons"
+},
+"G-DATA-ATTR": {
+"score": 24,
+"seed": "BD-002",
+"why": "6 ids near its mentions in the plan belong to it"
+},
+"G-DATA-AVAIL": {
+"score": 18.0,
+"seed": "BD-010",
+"why": "4 ids near its mentions in the plan belong to it; it owns other DATA ids"
+},
+"G-DATA-CLOCK": {
+"score": 29.39,
+"seed": "BD-010",
+"why": "5 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: classification, source"
+},
+"G-EXEC": {
+"score": 94,
+"seed": "BD-006",
+"why": "23 ids near its mentions in the plan belong to it"
+},
+"G-FENCE-1": {
+"score": 12.89,
+"seed": "BD-035",
+"why": "2 ids near its mentions in the plan belong to it; it owns other FENCE ids; shared terms: ingest"
+},
+"G-HEADROOM": {
+"score": 27.11,
+"seed": "BD-062",
+"why": "6 ids near its mentions in the plan belong to it; shared terms: status"
+},
+"G-LANDED": {
+"score": 36.5,
+"seed": "BD-038",
+"why": "8 ids near its mentions in the plan belong to it; shared terms: term"
+},
+"G-MAT-DOMAIN": {
+"score": 12.1,
+"seed": "BD-067",
+"why": "2 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: refuses"
+},
+"G-OBS-VOI": {
+"score": 24,
+"seed": "BD-034",
+"why": "6 ids near its mentions in the plan belong to it"
+},
+"G-ORIGIN": {
+"score": 139.81,
+"seed": "BD-006",
+"why": "32 ids near its mentions in the plan belong to it; shared terms: origin"
+},
+"G-PHASE": {
+"score": 19.4,
+"seed": "BD-038",
+"why": "4 ids near its mentions in the plan belong to it; shared terms: kernel"
+},
+"G-POST-1": {
+"score": 88,
+"seed": "BD-066",
+"why": "22 ids near its mentions in the plan belong to it"
+},
+"G-RAWMIX": {
+"score": 16,
+"seed": "BD-038",
+"why": "4 ids near its mentions in the plan belong to it"
+},
+"G-REG-1": {
+"score": 27.0,
+"seed": "BD-062",
+"why": "6 ids near its mentions in the plan belong to it; it owns other REG ids"
+},
+"G-SCMSTATE": {
+"score": 16,
+"seed": "BD-038",
+"why": "4 ids near its mentions in the plan belong to it"
+},
+"G-STACK-LAB": {
+"score": 32,
+"seed": "BD-061",
+"why": "8 ids near its mentions in the plan belong to it"
+},
+"G-STACK-NIGHTLY": {
+"score": 31.95,
+"seed": "BD-011",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: attributes, feature, main, crates"
+},
+"G-SUPPORT": {
+"score": 112,
+"seed": "BD-006",
+"why": "26 ids near its mentions in the plan belong to it"
+},
+"G-TWIN-AGG": {
+"score": 66.7,
+"seed": "BD-042",
+"why": "9 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: draw, error, identities, models"
+},
+"G-TWIN-CIRC": {
+"score": 48.8,
+"seed": "BD-042",
+"why": "9 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: operator, usgs, twin"
+},
+"G-TWIN-FENCE": {
+"score": 37.5,
+"seed": "BD-042",
+"why": "9 ids near its mentions in the plan belong to it; it owns other TWIN ids"
+},
+"G-TWIN-ID": {
+"score": 34.5,
+"seed": "BD-042",
+"why": "6 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: bare, rendering"
+},
+"G-TWIN-PROV": {
+"score": 25.5,
+"seed": "BD-042",
+"why": "6 ids near its mentions in the plan belong to it; it owns other TWIN ids"
+},
+"G-TWIN-RECON": {
+"score": 41.5,
+"seed": "BD-042",
+"why": "10 ids near its mentions in the plan belong to it; it owns other TWIN ids"
+},
+"G-TWIN-REDUCE": {
+"score": 29.61,
+"seed": "BD-079",
+"why": "4 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: passing, collapse, reductiontest"
+},
+"G-UU": {
+"score": 104.3,
+"seed": "BD-006",
+"why": "25 ids near its mentions in the plan belong to it; shared terms: claim"
+},
+"INV-AUTH-1": {
+"score": 19.81,
+"seed": "BD-076",
+"why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: authority"
+},
+"INV-AUTH-2": {
+"score": 18.89,
+"seed": "BD-040",
+"why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: agent"
+},
+"INV-AUTH-3": {
+"score": 20.5,
+"seed": "BD-040",
+"why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: effects"
+},
+"INV-AUTH-4": {
+"score": 19.81,
+"seed": "BD-076",
+"why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: outside"
+},
+"INV-AUTH-5": {
+"score": 22.7,
+"seed": "BD-040",
+"why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: authority, agent"
+},
+"INV-AUTH-6": {
+"score": 16.0,
+"seed": "BD-076",
+"why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids"
+},
+"INV-AUTH-7": {
+"score": 18.89,
+"seed": "BD-040",
+"why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: effect"
+},
+"INV-BOOKS-1": {
+"score": 15.0,
+"seed": "BD-071",
+"why": "3 ids near its mentions in the plan belong to it; it owns other BOOKS ids"
+},
+"INV-BOOKS-2": {
+"score": 17.89,
+"seed": "BD-071",
+"why": "3 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: across"
+},
+"INV-BOOKS-3": {
+"score": 39.04,
+"seed": "BD-044",
+"why": "5 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: cogs, group, price, transfer"
+},
+"INV-BOOKS-4": {
+"score": 23.5,
+"seed": "BD-044",
+"why": "4 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: covenantbasis"
+},
+"INV-BOOKS-5": {
+"score": 19.0,
+"seed": "BD-044",
+"why": "4 ids near its mentions in the plan belong to it; it owns other BOOKS ids"
+},
+"INV-BOOKS-6": {
+"score": 21.29,
+"seed": "BD-044",
+"why": "3 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: fidelity, bridge"
+},
+"INV-BOOKS-7": {
+"score": 19.5,
+"seed": "BD-044",
+"why": "3 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: elections"
+},
+"INV-BOOKS-8": {
+"score": 18.9,
+"seed": "BD-082",
+"why": "2 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: treatment, capability"
+},
+"INV-BOOKS-9": {
+"score": 21.32,
+"seed": "BD-082",
+"why": "2 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: overlays, genealogy, certificates"
+},
+"INV-CAP-1": {
+"score": 25.23,
+"seed": "BD-050",
+"why": "4 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: capital, network"
+},
+"INV-CAP-2": {
+"score": 17.33,
+"seed": "BD-050",
+"why": "4 ids near its mentions in the plan belong to it; it owns other CAP ids"
+},
+"INV-CAP-3": {
+"score": 24.45,
+"seed": "BD-050",
+"why": "5 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: rewritten"
+},
+"INV-CAP-4": {
+"score": 21.33,
+"seed": "BD-050",
+"why": "5 ids near its mentions in the plan belong to it; it owns other CAP ids"
+},
+"INV-CAP-5": {
+"score": 35.24,
+"seed": "BD-050",
+"why": "5 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: capital, ranking, transfer, identical"
+},
+"INV-CAP-6": {
+"score": 21.33,
+"seed": "BD-050",
+"why": "5 ids near its mentions in the plan belong to it; it owns other CAP ids"
+},
+"INV-CAP-7": {
+"score": 20.22,
+"seed": "BD-050",
+"why": "4 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: terminal"
+},
+"INV-CAP-8": {
+"score": 20.22,
+"seed": "BD-050",
+"why": "4 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: cash"
+},
+"INV-CAP-9": {
+"score": 13.99,
+"seed": "BD-077",
+"why": "2 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: positive, control"
+},
+"INV-CLAIM-1": {
+"score": 32.8,
+"seed": "BD-006",
+"why": "5 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: bytes, claim"
+},
+"INV-CLAIM-2": {
+"score": 127.21,
+"seed": "BD-006",
+"why": "28 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: origin, shadow"
+},
+"INV-CLAIM-3": {
+"score": 55.71,
+"seed": "BD-006",
+"why": "8 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: measurand, build, enum, string"
+},
+"INV-CLAIM-4": {
+"score": 42.0,
+"seed": "BD-006",
+"why": "9 ids near its mentions in the plan belong to it; it owns other CLAIM ids"
+},
+"INV-CLAIM-5": {
+"score": 42.0,
+"seed": "BD-006",
+"why": "9 ids near its mentions in the plan belong to it; it owns other CLAIM ids"
+},
+"INV-CLAIM-6": {
+"score": 52.3,
+"seed": "BD-006",
+"why": "11 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: claim"
+},
+"INV-CLAIM-7": {
+"score": 42.0,
+"seed": "BD-006",
+"why": "9 ids near its mentions in the plan belong to it; it owns other CLAIM ids"
+},
+"INV-CO2-1": {
+"score": 18.42,
+"seed": "BD-071",
+"why": "1 ids near its mentions in the plan belong to it; it owns other CO2 ids; shared terms: carbon, across, three, types"
+},
+"INV-CO2-2": {
+"score": 27.5,
+"seed": "BD-043",
+"why": "5 ids near its mentions in the plan belong to it; it owns other CO2 ids; shared terms: producttoproduct"
+},
+"INV-CO2-3": {
+"score": 28.21,
+"seed": "BD-078",
+"why": "4 ids near its mentions in the plan belong to it; it owns other CO2 ids; shared terms: plans, realized"
+},
+"INV-CO2-4": {
+"score": 19.0,
+"seed": "BD-043",
+"why": "4 ids near its mentions in the plan belong to it; it owns other CO2 ids"
+},
+"INV-CO2-5": {
+"score": 15.0,
+"seed": "BD-043",
+"why": "3 ids near its mentions in the plan belong to it; it owns other CO2 ids"
+},
+"INV-CO2-6": {
+"score": 15.0,
+"seed": "BD-043",
+"why": "3 ids near its mentions in the plan belong to it; it owns other CO2 ids"
+},
+"INV-CO2-7": {
+"score": 23.5,
+"seed": "BD-043",
+"why": "4 ids near its mentions in the plan belong to it; it owns other CO2 ids; shared terms: cohorts"
+},
+"INV-CONS-2": {
+"score": 28.0,
+"seed": "BD-008",
+"why": "4 ids near its mentions in the plan belong to it; it owns other CONS ids"
+},
+"INV-CONS-3": {
+"score": 48.55,
+"seed": "BD-008",
+"why": "8 ids near its mentions in the plan belong to it; it owns other CONS ids; shared terms: ledger"
+},
+"INV-DATA-2": {
+"score": 70.0,
+"seed": "BD-010",
+"why": "17 ids near its mentions in the plan belong to it; it owns other DATA ids"
+},
+"INV-DATA-3": {
+"score": 26.0,
+"seed": "BD-010",
+"why": "6 ids near its mentions in the plan belong to it; it owns other DATA ids"
+},
+"INV-DATA-4": {
+"score": 24.42,
+"seed": "BD-010",
+"why": "5 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: lane"
+},
+"INV-DATA-5": {
+"score": 22.0,
+"seed": "BD-010",
+"why": "5 ids near its mentions in the plan belong to it; it owns other DATA ids"
+},
+"INV-DATA-6": {
+"score": 78.0,
+"seed": "BD-010",
+"why": "19 ids near its mentions in the plan belong to it; it owns other DATA ids"
+},
+"INV-DATA-7": {
+"score": 54.0,
+"seed": "BD-010",
+"why": "13 ids near its mentions in the plan belong to it; it owns other DATA ids"
+},
+"INV-ENV-1": {
+"score": 40.0,
+"seed": "BD-013",
+"why": "8 ids near its mentions in the plan belong to it; it owns other ENV ids"
+},
+"INV-ENV-2": {
+"score": 21.81,
+"seed": "BD-013",
+"why": "3 ids near its mentions in the plan belong to it; it owns other ENV ids; shared terms: envelope"
+},
+"INV-ENV-3": {
+"score": 39.19,
+"seed": "BD-013",
+"why": "7 ids near its mentions in the plan belong to it; it owns other ENV ids; shared terms: effect, state"
+},
+"INV-FCST-1": {
+"score": 25.82,
+"seed": "BD-009",
+"why": "3 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: witnessed, registration, cutoff"
+},
+"INV-FCST-2": {
+"score": 20.7,
+"seed": "BD-009",
+"why": "4 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: registered"
+},
+"INV-FCST-3": {
+"score": 38.01,
+"seed": "BD-009",
+"why": "7 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: counted, lanes"
+},
+"INV-FCST-4": {
+"score": 24.76,
+"seed": "BD-009",
+"why": "4 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: registrations, ledger"
+},
+"INV-FCST-5": {
+"score": 18.4,
+"seed": "BD-009",
+"why": "4 ids near its mentions in the plan belong to it; it owns other FCST ids"
+},
+"INV-FCST-6": {
+"score": 21.9,
+"seed": "BD-009",
+"why": "3 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: forecast, registered, test"
+},
+"INV-FCST-7": {
+"score": 24.72,
+"seed": "BD-069",
+"why": "3 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: calibrated, stratum, budget"
+},
+"INV-FCST-8": {
+"score": 21.45,
+"seed": "BD-069",
+"why": "3 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: learningprotocol, evidence"
+},
+"INV-FCST-9": {
+"score": 17.11,
+"seed": "BD-069",
+"why": "3 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: value"
+},
+"INV-FENCE-1": {
+"score": 23.05,
+"seed": "BD-078",
+"why": "4 ids near its mentions in the plan belong to it; it owns other FENCE ids; shared terms: public, data"
+},
+"INV-FENCE-2": {
+"score": 20,
+"seed": "BD-050",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"INV-FENCE-3": {
+"score": 20,
+"seed": "BD-050",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"INV-FENCE-4": {
+"score": 39.4,
+"seed": "BD-050",
+"why": "9 ids near its mentions in the plan belong to it; shared terms: desk"
+},
+"INV-FENCE-5": {
+"score": 24,
+"seed": "BD-050",
+"why": "6 ids near its mentions in the plan belong to it"
+},
+"INV-FENCE-6": {
+"score": 27.0,
+"seed": "BD-046a",
+"why": "4 ids near its mentions in the plan belong to it; it owns other FENCE ids; shared terms: block, eligible"
+},
+"INV-FENCE-7": {
+"score": 20,
+"seed": "BD-050",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"INV-FENCE-8": {
+"score": 72.5,
+"seed": "BD-050",
+"why": "17 ids near its mentions in the plan belong to it; shared terms: dominance"
+},
+"INV-GEN-1": {
+"score": 37.4,
+"seed": "BD-069",
+"why": "6 ids near its mentions in the plan belong to it; it owns other GEN ids; shared terms: genealogy"
+},
+"INV-GEN-2": {
+"score": 36.11,
+"seed": "BD-069",
+"why": "5 ids near its mentions in the plan belong to it; it owns other GEN ids; shared terms: revision, closure"
+},
+"INV-GEN-3": {
+"score": 30.0,
+"seed": "BD-069",
+"why": "5 ids near its mentions in the plan belong to it; it owns other GEN ids"
+},
+"INV-GYM-1": {
+"score": 14.8,
+"seed": "BD-025",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: exposure, sealer"
+},
+"INV-GYM-10": {
+"score": 17.99,
+"seed": "BD-066",
+"why": "3 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: receipt, claim"
+},
+"INV-GYM-2": {
+"score": 13.3,
+"seed": "BD-027",
+"why": "2 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: candidate"
+},
+"INV-GYM-3": {
+"score": 16,
+"seed": "BD-025",
+"why": "4 ids near its mentions in the plan belong to it"
+},
+"INV-GYM-4": {
+"score": 24.8,
+"seed": "BD-026",
+"why": "6 ids near its mentions in the plan belong to it; it owns other GYM ids"
+},
+"INV-GYM-5": {
+"score": 35.4,
+"seed": "BD-025",
+"why": "8 ids near its mentions in the plan belong to it; shared terms: exposure"
+},
+"INV-GYM-6": {
+"score": 20,
+"seed": "BD-025",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"INV-GYM-7": {
+"score": 28,
+"seed": "BD-025",
+"why": "7 ids near its mentions in the plan belong to it"
+},
+"INV-GYM-9": {
+"score": 20,
+"seed": "BD-025",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"INV-ID-1": {
+"score": 26,
+"seed": "BD-007",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"INV-ID-2": {
+"score": 34.5,
+"seed": "BD-007",
+"why": "6 ids near its mentions in the plan belong to it; shared terms: ticket"
+},
+"INV-ID-4": {
+"score": 26,
+"seed": "BD-007",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"INV-ID-5": {
+"score": 26,
+"seed": "BD-007",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"INV-ID-6": {
+"score": 26,
+"seed": "BD-007",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"INV-KILN-1": {
+"score": 20.0,
+"seed": "BD-038",
+"why": "2 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: campaign, scored, clock"
+},
+"INV-KILN-2": {
+"score": 26.71,
+"seed": "BD-062",
+"why": "4 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: element, species"
+},
+"INV-KILN-3": {
+"score": 28.9,
+"seed": "BD-062",
+"why": "6 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: species"
+},
+"INV-KILN-4": {
+"score": 25.5,
+"seed": "BD-062",
+"why": "6 ids near its mentions in the plan belong to it; it owns other KILN ids"
+},
+"INV-KILN-5": {
+"score": 25.5,
+"seed": "BD-062",
+"why": "6 ids near its mentions in the plan belong to it; it owns other KILN ids"
+},
+"INV-LEDGER-1": {
+"score": 17.81,
+"seed": "BD-057",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: journal"
+},
+"INV-LEDGER-2": {
+"score": 31.81,
+"seed": "BD-008",
+"why": "5 ids near its mentions in the plan belong to it; it owns other LEDGER ids; shared terms: projection"
+},
+"INV-LEDGER-3": {
+"score": 18.89,
+"seed": "BD-008",
+"why": "2 ids near its mentions in the plan belong to it; it owns other LEDGER ids; shared terms: replay"
+},
+"INV-LEDGER-4": {
+"score": 28.71,
+"seed": "BD-069",
+"why": "5 ids near its mentions in the plan belong to it; shared terms: value"
+},
+"INV-LEDGER-5": {
+"score": 20.0,
+"seed": "BD-008",
+"why": "3 ids near its mentions in the plan belong to it; it owns other LEDGER ids"
+},
+"INV-LEDGER-6": {
+"score": 32.0,
+"seed": "BD-008",
+"why": "6 ids near its mentions in the plan belong to it; it owns other LEDGER ids"
+},
+"INV-MAT-1": {
+"score": 21.81,
+"seed": "BD-024",
+"why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: strength"
+},
+"INV-MAT-2": {
+"score": 21.4,
+"seed": "BD-024",
+"why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: truth"
+},
+"INV-MAT-3": {
+"score": 28.61,
+"seed": "BD-024",
+"why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: field, member, truth"
+},
+"INV-MAT-4": {
+"score": 21.4,
+"seed": "BD-024",
+"why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: member"
+},
+"INV-MAT-7": {
+"score": 14.5,
+"seed": "BD-067",
+"why": "2 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: curing"
+},
+"INV-MAT-8": {
+"score": 10.0,
+"seed": "BD-067",
+"why": "2 ids near its mentions in the plan belong to it; it owns other MAT ids"
+},
+"INV-MATDB-1": {
+"score": 44.0,
+"seed": "BD-084",
+"why": "10 ids near its mentions in the plan belong to it; it owns other MATDB ids"
+},
+"INV-MATDB-2": {
+"score": 28.0,
+"seed": "BD-084",
+"why": "6 ids near its mentions in the plan belong to it; it owns other MATDB ids"
+},
+"INV-MATDB-3": {
+"score": 28.0,
+"seed": "BD-084",
+"why": "6 ids near its mentions in the plan belong to it; it owns other MATDB ids"
+},
+"INV-MATDB-4": {
+"score": 32.0,
+"seed": "BD-084",
+"why": "7 ids near its mentions in the plan belong to it; it owns other MATDB ids"
+},
+"INV-MILL-1": {
+"score": 22.31,
+"seed": "BD-068",
+"why": "2 ids near its mentions in the plan belong to it; it owns other MILL ids; shared terms: mill, basis"
+},
+"INV-MILL-2": {
+"score": 40.3,
+"seed": "BD-038",
+"why": "8 ids near its mentions in the plan belong to it; it owns other MILL ids; shared terms: claim"
+},
+"INV-MILL-3": {
+"score": 29.51,
+"seed": "BD-068",
+"why": "2 ids near its mentions in the plan belong to it; it owns other MILL ids; shared terms: capacitymeasure, period, product, capacity"
+},
+"INV-MKT-1": {
+"score": 23.11,
+"seed": "BD-037",
+"why": "4 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: order"
+},
+"INV-MKT-3": {
+"score": 16.0,
+"seed": "BD-078",
+"why": "3 ids near its mentions in the plan belong to it; it owns other MKT ids"
+},
+"INV-MKT-4": {
+"score": 22.7,
+"seed": "BD-078",
+"why": "3 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: reservations, cash"
+},
+"INV-MKT-5": {
+"score": 20.5,
+"seed": "BD-078",
+"why": "3 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: aggregate"
+},
+"INV-MKT-6": {
+"score": 27.61,
+"seed": "BD-078",
+"why": "4 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: balances, scope"
+},
+"INV-MKT-7": {
+"score": 19.61,
+"seed": "BD-078",
+"why": "2 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: demandsystem, scope"
+},
+"INV-OT-2": {
+"score": 40.0,
+"seed": "BD-031",
+"why": "7 ids near its mentions in the plan belong to it; it owns other OT ids"
+},
+"INV-OT-3": {
+"score": 48.0,
+"seed": "BD-031",
+"why": "9 ids near its mentions in the plan belong to it; it owns other OT ids"
+},
+"INV-OT-4": {
+"score": 52.0,
+"seed": "BD-031",
+"why": "10 ids near its mentions in the plan belong to it; it owns other OT ids"
+},
+"INV-OT-5": {
+"score": 44.0,
+"seed": "BD-031",
+"why": "8 ids near its mentions in the plan belong to it; it owns other OT ids"
+},
+"INV-PRE-1": {
+"score": 21.71,
+"seed": "BD-046",
+"why": "4 ids near its mentions in the plan belong to it; it owns other PRE ids; shared terms: release"
+},
+"INV-PRE-2": {
+"score": 19.0,
+"seed": "BD-046",
+"why": "4 ids near its mentions in the plan belong to it; it owns other PRE ids"
+},
+"INV-PRE-3": {
+"score": 23.0,
+"seed": "BD-046",
+"why": "5 ids near its mentions in the plan belong to it; it owns other PRE ids"
+},
+"INV-PRE-4": {
+"score": 63.0,
+"seed": "BD-046",
+"why": "15 ids near its mentions in the plan belong to it; it owns other PRE ids"
+},
+"INV-QUAL-1": {
+"score": 16.0,
+"seed": "BD-015",
+"why": "3 ids near its mentions in the plan belong to it; it owns other QUAL ids"
+},
+"INV-QUAL-2": {
+"score": 20.5,
+"seed": "BD-066",
+"why": "3 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: consequence"
+},
+"INV-QUAL-3": {
+"score": 23.4,
+"seed": "BD-066",
+"why": "4 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: exposure"
+},
+"INV-QUAL-4": {
+"score": 20.0,
+"seed": "BD-015",
+"why": "4 ids near its mentions in the plan belong to it; it owns other QUAL ids"
+},
+"INV-QUAL-5": {
+"score": 38.51,
+"seed": "BD-066",
+"why": "7 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: exposure, season"
+},
+"INV-QUAL-6": {
+"score": 16.5,
+"seed": "BD-066",
+"why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: specimen"
+},
+"INV-QUAL-7": {
+"score": 16.0,
+"seed": "BD-066",
+"why": "3 ids near its mentions in the plan belong to it; it owns other QUAL ids"
+},
+"INV-RAW-1": {
+"score": 109.11,
+"seed": "BD-038",
+"why": "25 ids near its mentions in the plan belong to it; it owns other RAW ids; shared terms: scenario"
+},
+"INV-RAW-2": {
+"score": 28.3,
+"seed": "BD-038",
+"why": "5 ids near its mentions in the plan belong to it; it owns other RAW ids; shared terms: claim"
+},
+"INV-RAW-3": {
+"score": 32.55,
+"seed": "BD-038",
+"why": "6 ids near its mentions in the plan belong to it; it owns other RAW ids; shared terms: claims"
+},
+"INV-RAW-4": {
+"score": 34.72,
+"seed": "BD-038",
+"why": "6 ids near its mentions in the plan belong to it; it owns other RAW ids; shared terms: kiln, registered"
+},
+"INV-RAW-5": {
+"score": 32.3,
+"seed": "BD-038",
+"why": "6 ids near its mentions in the plan belong to it; it owns other RAW ids; shared terms: claim"
+},
+"INV-REG-1": {
+"score": 19.0,
+"seed": "BD-062",
+"why": "4 ids near its mentions in the plan belong to it; it owns other REG ids"
+},
+"INV-REG-2": {
+"score": 23.0,
+"seed": "BD-062",
+"why": "5 ids near its mentions in the plan belong to it; it owns other REG ids"
+},
+"INV-REG-4": {
+"score": 37.89,
+"seed": "BD-062",
+"why": "8 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: path"
+},
+"INV-REG-5": {
+"score": 31.0,
+"seed": "BD-062",
+"why": "7 ids near its mentions in the plan belong to it; it owns other REG ids"
+},
+"INV-REG-6": {
+"score": 35.0,
+"seed": "BD-062",
+"why": "8 ids near its mentions in the plan belong to it; it owns other REG ids"
+},
+"INV-REG-7": {
+"score": 27.0,
+"seed": "BD-062",
+"why": "6 ids near its mentions in the plan belong to it; it owns other REG ids"
+},
+"INV-REG-8": {
+"score": 29.89,
+"seed": "BD-062",
+"why": "6 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: path"
+},
+"INV-RMX-1": {
+"score": 15.81,
+"seed": "BD-021",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: load"
+},
+"INV-RMX-2": {
+"score": 15.81,
+"seed": "BD-021",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: load"
+},
+"INV-RMX-3": {
+"score": 15.81,
+"seed": "BD-021",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: load"
+},
+"INV-RMX-4": {
+"score": 13.4,
+"seed": "BD-067",
+"why": "2 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: once"
+},
+"INV-RMX-5": {
+"score": 13.9,
+"seed": "BD-041",
+"why": "1 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: reconciler, tenant"
+},
+"INV-RMX-6": {
+"score": 53.21,
+"seed": "BD-067",
+"why": "11 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: reservations, once"
+},
+"INV-SCM-1": {
+"score": 91.81,
+"seed": "BD-038",
+"why": "21 ids near its mentions in the plan belong to it; it owns other SCM ids; shared terms: qualification"
+},
+"INV-SCM-2": {
+"score": 29.36,
+"seed": "BD-038",
+"why": "4 ids near its mentions in the plan belong to it; it owns other SCM ids; shared terms: supply, plant, claim"
+},
+"INV-SCM-3": {
+"score": 24.0,
+"seed": "BD-038",
+"why": "5 ids near its mentions in the plan belong to it; it owns other SCM ids"
+},
+"INV-SCM-4": {
+"score": 38.11,
+"seed": "BD-038",
+"why": "7 ids near its mentions in the plan belong to it; it owns other SCM ids; shared terms: qualification, claim"
+},
+"INV-SCM-6": {
+"score": 28.0,
+"seed": "BD-038",
+"why": "6 ids near its mentions in the plan belong to it; it owns other SCM ids"
+},
+"INV-SCM-7": {
+"score": 28.5,
+"seed": "BD-038",
+"why": "5 ids near its mentions in the plan belong to it; it owns other SCM ids; shared terms: supply"
+},
+"INV-SILO-1": {
+"score": 34.3,
+"seed": "BD-038",
+"why": "5 ids near its mentions in the plan belong to it; it owns other SILO ids; shared terms: claim"
+},
+"INV-SILO-2": {
+"score": 94.31,
+"seed": "BD-038",
+"why": "17 ids near its mentions in the plan belong to it; it owns other SILO ids; shared terms: accessible, withdrawals, mass, bound"
+},
+"INV-SILO-3": {
+"score": 31.81,
+"seed": "BD-038",
+"why": "4 ids near its mentions in the plan belong to it; it owns other SILO ids; shared terms: scored"
+},
+"INV-SUB-3": {
+"score": 47.01,
+"seed": "BD-011",
+"why": "9 ids near its mentions in the plan belong to it; shared terms: call, runtime, fconc"
+},
+"INV-SUB-5": {
+"score": 55.43,
+"seed": "BD-011",
+"why": "12 ids near its mentions in the plan belong to it; shared terms: closure, core, fconc"
+},
+"INV-SURF-1": {
+"score": 28,
+"seed": "BD-032",
+"why": "7 ids near its mentions in the plan belong to it"
+},
+"INV-SURF-2": {
+"score": 28,
+"seed": "BD-032",
+"why": "7 ids near its mentions in the plan belong to it"
+},
+"INV-SURF-3": {
+"score": 30.89,
+"seed": "BD-032",
+"why": "7 ids near its mentions in the plan belong to it; shared terms: effect"
+},
+"INV-SURF-4": {
+"score": 29.42,
+"seed": "BD-032",
+"why": "6 ids near its mentions in the plan belong to it; shared terms: docs, registry"
+},
+"INV-SURF-5": {
+"score": 24,
+"seed": "BD-032",
+"why": "6 ids near its mentions in the plan belong to it"
+},
+"INV-SURF-6": {
+"score": 27.11,
+"seed": "BD-032",
+"why": "6 ids near its mentions in the plan belong to it; shared terms: integers"
+},
+"INV-SURF-7": {
+"score": 37.44,
+"seed": "BD-032",
+"why": "8 ids near its mentions in the plan belong to it; shared terms: effect, workbench"
+},
+"INV-TERM-1": {
+"score": 52.0,
+"seed": "BD-038",
+"why": "10 ids near its mentions in the plan belong to it; it owns other TERM ids"
+},
+"INV-TERM-2": {
+"score": 80.5,
+"seed": "BD-038",
+"why": "16 ids near its mentions in the plan belong to it; it owns other TERM ids; shared terms: demurrage"
+},
+"INV-TERM-3": {
+"score": 48.0,
+"seed": "BD-038",
+"why": "9 ids near its mentions in the plan belong to it; it owns other TERM ids"
+},
+"INV-TERM-4": {
+"score": 160.0,
+"seed": "BD-038",
+"why": "37 ids near its mentions in the plan belong to it; it owns other TERM ids"
+},
+"INV-TERM-5": {
+"score": 44.0,
+"seed": "BD-038",
+"why": "8 ids near its mentions in the plan belong to it; it owns other TERM ids"
+},
+"INV-TWIN-1": {
+"score": 40.73,
+"seed": "BD-042",
+"why": "6 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: bare, shown, fields, three"
+},
+"INV-TWIN-11": {
+"score": 55.6,
+"seed": "BD-034",
+"why": "13 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: pass"
+},
+"INV-TWIN-2": {
+"score": 53.2,
+"seed": "BD-042",
+"why": "9 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: error, identities, models, within"
+},
+"INV-TWIN-3": {
+"score": 56.3,
+"seed": "BD-042",
+"why": "12 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: draw, twin"
+},
+"INV-TWIN-4": {
+"score": 42.0,
+"seed": "BD-042",
+"why": "9 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: nodes"
+},
+"INV-TWIN-5": {
+"score": 37.5,
+"seed": "BD-042",
+"why": "9 ids near its mentions in the plan belong to it; it owns other TWIN ids"
+},
+"INV-TWIN-6": {
+"score": 29.5,
+"seed": "BD-042",
+"why": "7 ids near its mentions in the plan belong to it; it owns other TWIN ids"
+},
+"INV-TWIN-7": {
+"score": 29.5,
+"seed": "BD-079",
+"why": "7 ids near its mentions in the plan belong to it; it owns other TWIN ids"
+},
+"INV-TWIN-8": {
+"score": 25.81,
+"seed": "BD-079",
+"why": "4 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: passing, reductiontest"
+},
+"INV-TWIN-9": {
+"score": 27.8,
+"seed": "BD-034",
+"why": "6 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: registered"
+},
+"INV-UNIT-1": {
+"score": 46.5,
+"seed": "BD-005",
+"why": "6 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: bases"
+},
+"INV-UNIT-2": {
+"score": 46.0,
+"seed": "BD-005",
+"why": "7 ids near its mentions in the plan belong to it; it owns other UNIT ids"
+},
+"INV-UNIT-3": {
+"score": 54.31,
+"seed": "BD-005",
+"why": "7 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: quantity, basis"
+},
+"INV-UNIT-4": {
+"score": 46.0,
+"seed": "BD-005",
+"why": "7 ids near its mentions in the plan belong to it; it owns other UNIT ids"
+},
+"INV-UNIT-5": {
+"score": 52.01,
+"seed": "BD-005",
+"why": "8 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: exact"
+},
+"INV-UNIT-6": {
+"score": 54.0,
+"seed": "BD-005",
+"why": "9 ids near its mentions in the plan belong to it; it owns other UNIT ids"
+},
+"KAT-FSIM-18": {
+"score": 20.0,
+"seed": "BD-084",
+"why": "2 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"KAT-FSIM-19": {
+"score": 20.0,
+"seed": "BD-084",
+"why": "2 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"KAT-FSIM-21": {
+"score": 20.0,
+"seed": "BD-084",
+"why": "2 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"KAT-KILN-01": {
+"score": 49.5,
+"seed": "BD-038",
+"why": "12 ids near its mentions in the plan belong to it; it owns other KILN ids"
+},
+"OPEN-AS-MEANING": {
+"score": 56.5,
+"seed": "BD-011",
+"why": "10 ids near its mentions in the plan belong to it; it owns other AS ids; shared terms: runtime"
+},
+"OPEN-AS-NEXT": {
+"score": 12.0,
+"seed": "BD-011",
+"why": "it owns other AS ids"
+},
+"OPEN-AUTH-1": {
+"score": 16.0,
+"seed": "BD-076",
+"why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids"
+},
+"OPEN-AUTH-3": {
+"score": 10.36,
+"seed": "BD-076",
+"why": "it owns other AUTH ids; shared terms: pilot, real"
+},
+"OPEN-AUTH-4": {
+"score": 4.0,
+"seed": "BD-076",
+"why": "it owns other AUTH ids"
+},
+"OPEN-AUTH-5": {
+"score": 8.5,
+"seed": "BD-046b",
+"why": "it owns other AUTH ids; shared terms: ratification"
+},
+"OPEN-AUTH-6": {
+"score": 12.31,
+"seed": "BD-076",
+"why": "it owns other AUTH ids; shared terms: ladder, rung"
+},
+"OPEN-BOOKS-1": {
+"score": 3.0,
+"seed": "BD-071",
+"why": "it owns other BOOKS ids"
+},
+"OPEN-BOOKS-2": {
+"score": 9.8,
+"seed": "BD-044",
+"why": "it owns other BOOKS ids; shared terms: windows, year"
+},
+"OPEN-BOOKS-3": {
+"score": 7.5,
+"seed": "BD-082",
+"why": "it owns other BOOKS ids; shared terms: treatment"
+},
+"OPEN-BOOKS-4": {
+"score": 7.5,
+"seed": "BD-044",
+"why": "it owns other BOOKS ids; shared terms: covenantbasis"
+},
+"OPEN-BOOKS-6": {
+"score": 6.11,
+"seed": "BD-071",
+"why": "it owns other BOOKS ids; shared terms: books"
+},
+"OPEN-CAP-1": {
+"score": 4.22,
+"seed": "BD-050",
+"why": "it owns other CAP ids; shared terms: cash"
+},
+"OPEN-CAP-2": {
+"score": 5.83,
+"seed": "BD-050",
+"why": "it owns other CAP ids; shared terms: capital"
+},
+"OPEN-CAP-3": {
+"score": 4.45,
+"seed": "BD-083",
+"why": "it owns other CAP ids; shared terms: calibration"
+},
+"OPEN-CAP-4": {
+"score": 5.14,
+"seed": "BD-083",
+"why": "it owns other CAP ids; shared terms: option"
+},
+"OPEN-CO2-1": {
+"score": 3.0,
+"seed": "BD-043",
+"why": "it owns other CO2 ids"
+},
+"OPEN-CO2-2": {
+"score": 3.0,
+"seed": "BD-043",
+"why": "it owns other CO2 ids"
+},
+"OPEN-CO2-3": {
+"score": 6.11,
+"seed": "BD-071",
+"why": "it owns other CO2 ids; shared terms: status"
+},
+"OPEN-CO2-4": {
+"score": 3.0,
+"seed": "BD-043",
+"why": "it owns other CO2 ids"
+},
+"OPEN-CO2-5": {
+"score": 10.81,
+"seed": "BD-035",
+"why": "1 ids near its mentions in the plan belong to it; it owns other CO2 ids; shared terms: owner"
+},
+"OPEN-DATA-CA-RHO": {
+"score": 23.93,
+"seed": "BD-010",
+"why": "5 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: data"
+},
+"OPEN-DATA-GHGRP": {
+"score": 33.43,
+"seed": "BD-003",
+"why": "4 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: deadline, repeal, ry2023, data"
+},
+"OPEN-DATA-KINABLE": {
+"score": 32.24,
+"seed": "BD-003",
+"why": "5 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: licence, rights, data"
+},
+"OPEN-DATA-MO-USD": {
+"score": 32,
+"seed": "BD-034",
+"why": "8 ids near its mentions in the plan belong to it"
+},
+"OPEN-DATA-RIGHTS": {
+"score": 28.93,
+"seed": "BD-003",
+"why": "4 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: operation, sourcerights, data"
+},
+"OPEN-DATA-TB23": {
+"score": 23.93,
+"seed": "BD-010",
+"why": "5 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: data"
+},
+"OPEN-DATA-TX": {
+"score": 31.93,
+"seed": "BD-010",
+"why": "7 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: data"
+},
+"OPEN-DATA-UNVER": {
+"score": 27.93,
+"seed": "BD-010",
+"why": "6 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: data"
+},
+"OPEN-DSR-NATIVE": {
+"score": 21.6,
+"seed": "BD-061",
+"why": "1 ids near its mentions in the plan belong to it; it owns other DSR ids; shared terms: path, release"
+},
+"OPEN-FA-PIN": {
+"score": 57.0,
+"seed": "BD-061",
+"why": "12 ids near its mentions in the plan belong to it; it owns other FA ids"
+},
+"OPEN-FCST-2": {
+"score": 24.6,
+"seed": "BD-002a",
+"why": "2 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: default, fcst, lane"
+},
+"OPEN-FCST-3": {
+"score": 21.65,
+"seed": "BD-069",
+"why": "1 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: build, change, rule"
+},
+"OPEN-FENCE-3": {
+"score": 6.5,
+"seed": "BD-037",
+"why": "it owns other FENCE ids; shared terms: rivals"
+},
+"OPEN-FENCE-4": {
+"score": 5.81,
+"seed": "BD-035",
+"why": "it owns other FENCE ids; shared terms: owner"
+},
+"OPEN-FQ-JOINTPIT": {
+"score": 60.71,
+"seed": "BD-061",
+"why": "12 ids near its mentions in the plan belong to it; it owns other FQ ids; shared terms: sibling"
+},
+"OPEN-FQ-SCHEMA": {
+"score": 53.4,
+"seed": "BD-061",
+"why": "10 ids near its mentions in the plan belong to it; it owns other FQ ids; shared terms: four"
+},
+"OPEN-FQ-WD": {
+"score": 54.0,
+"seed": "BD-061",
+"why": "11 ids near its mentions in the plan belong to it; it owns other FQ ids"
+},
+"OPEN-FSCI": {
+"score": 38,
+"seed": "BD-004",
+"why": "8 ids near its mentions in the plan belong to it"
+},
+"OPEN-FSQL": {
+"score": 6.7,
+"seed": "BD-008",
+"why": "shared terms: fsqlite, ingest"
+},
+"OPEN-FSQTY-0831": {
+"score": 26,
+"seed": "BD-084",
+"why": "5 ids near its mentions in the plan belong to it"
+},
+"OPEN-GYM-1": {
+"score": 17.81,
+"seed": "BD-054",
+"why": "3 ids near its mentions in the plan belong to it; shared terms: discount"
+},
+"OPEN-GYM-14": {
+"score": 32.8,
+"seed": "BD-066",
+"why": "8 ids near its mentions in the plan belong to it; it owns other GYM ids"
+},
+"OPEN-GYM-3": {
+"score": 19.85,
+"seed": "BD-037",
+"why": "3 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: think, time"
+},
+"OPEN-GYM-4": {
+"score": 5.3,
+"seed": "BD-017a",
+"why": "it owns other GYM ids; shared terms: interpreter"
+},
+"OPEN-GYM-5": {
+"score": 11.22,
+"seed": "BD-037",
+"why": "2 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: cost"
+},
+"OPEN-GYM-6": {
+"score": 5.3,
+"seed": "BD-066",
+"why": "it owns other GYM ids; shared terms: consequence"
+},
+"OPEN-GYM-7": {
+"score": 16.8,
+"seed": "BD-029",
+"why": "2 ids near its mentions in the plan belong to it; shared terms: drum, micro"
+},
+"OPEN-GYM-8": {
+"score": 0.8,
+"seed": "BD-026",
+"why": "it owns other GYM ids"
+},
+"OPEN-GYM-9": {
+"score": 15.31,
+"seed": "BD-064",
+"why": "2 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: life, service"
+},
+"OPEN-KILN-1": {
+"score": 4.05,
+"seed": "BD-038",
+"why": "it owns other KILN ids; shared terms: plant"
+},
+"OPEN-KILN-2": {
+"score": 6.61,
+"seed": "BD-038",
+"why": "it owns other KILN ids; shared terms: claims, plant"
+},
+"OPEN-KILN-3": {
+"score": 13.5,
+"seed": "BD-038",
+"why": "3 ids near its mentions in the plan belong to it; it owns other KILN ids"
+},
+"OPEN-KILN-5": {
+"score": 1.5,
+"seed": "BD-038",
+"why": "it owns other KILN ids"
+},
+"OPEN-KILN-6": {
+"score": 1.5,
+"seed": "BD-038",
+"why": "it owns other KILN ids"
+},
+"OPEN-KILN-7": {
+"score": 13.5,
+"seed": "BD-038",
+"why": "3 ids near its mentions in the plan belong to it; it owns other KILN ids"
+},
+"OPEN-LIC-FC-OWN": {
+"score": 4,
+"seed": "BD-011",
+"why": "1 ids near its mentions in the plan belong to it"
+},
+"OPEN-MAT-1": {
+"score": 2.0,
+"seed": "BD-024",
+"why": "it owns other MAT ids"
+},
+"OPEN-MAT-3": {
+"score": 2.0,
+"seed": "BD-024",
+"why": "it owns other MAT ids"
+},
+"OPEN-MAT-4": {
+"score": 2.0,
+"seed": "BD-024",
+"why": "it owns other MAT ids"
+},
+"OPEN-MAT-5": {
+"score": 21.81,
+"seed": "BD-024",
+"why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: sealed"
+},
+"OPEN-MAT-6": {
+"score": 18.0,
+"seed": "BD-024",
+"why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids"
+},
+"OPEN-MATDB-CAP": {
+"score": 37.4,
+"seed": "BD-084",
+"why": "6 ids near its mentions in the plan belong to it; it owns other MATDB ids; shared terms: matdb"
+},
+"OPEN-MILL-1": {
+"score": 36.55,
+"seed": "BD-038",
+"why": "7 ids near its mentions in the plan belong to it; it owns other MILL ids; shared terms: incl"
+},
+"OPEN-MILL-2": {
+"score": 10.5,
+"seed": "BD-068",
+"why": "it owns other MILL ids; shared terms: mill"
+},
+"OPEN-MILL-3": {
+"score": 11.74,
+"seed": "BD-038",
+"why": "it owns other MILL ids; shared terms: model, data"
+},
+"OPEN-MKT-1": {
+"score": 8.5,
+"seed": "BD-037",
+"why": "it owns other MKT ids; shared terms: quote"
+},
+"OPEN-MKT-2": {
+"score": 7.4,
+"seed": "BD-078",
+"why": "it owns other MKT ids; shared terms: member"
+},
+"OPEN-MKT-3": {
+"score": 7.81,
+"seed": "BD-035",
+"why": "it owns other MKT ids; shared terms: owner"
+},
+"OPEN-NAME-FC": {
+"score": 5.42,
+"seed": "BD-011",
+"why": "shared terms: crates, fconc"
+},
+"OPEN-PLACE-1": {
+"score": 5.93,
+"seed": "BD-041",
+"why": "1 ids near its mentions in the plan belong to it; shared terms: data"
+},
+"OPEN-PRE-2": {
+"score": 19.5,
+"seed": "BD-046",
+"why": "3 ids near its mentions in the plan belong to it; it owns other PRE ids; shared terms: precast"
+},
+"OPEN-PRE-3": {
+"score": 7.0,
+"seed": "BD-046",
+"why": "1 ids near its mentions in the plan belong to it; it owns other PRE ids"
+},
+"OPEN-PRE-4": {
+"score": 10.61,
+"seed": "BD-046",
+"why": "it owns other PRE ids; shared terms: precast, instances"
+},
+"OPEN-PRE-5": {
+"score": 5.71,
+"seed": "BD-046",
+"why": "it owns other PRE ids; shared terms: release"
+},
+"OPEN-PRE-6": {
+"score": 13.32,
+"seed": "BD-046",
+"why": "it owns other PRE ids; shared terms: kinetics, ready, target"
+},
+"OPEN-QUAL-1": {
+"score": 12.5,
+"seed": "BD-066",
+"why": "1 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: consequence"
+},
+"OPEN-QUAL-2": {
+"score": 16.0,
+"seed": "BD-015",
+"why": "3 ids near its mentions in the plan belong to it; it owns other QUAL ids"
+},
+"OPEN-QUAL-3": {
+"score": 13.56,
+"seed": "BD-066",
+"why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: record"
+},
+"OPEN-QUAL-4": {
+"score": 24.0,
+"seed": "BD-066",
+"why": "5 ids near its mentions in the plan belong to it; it owns other QUAL ids"
+},
+"OPEN-QUAL-5": {
+"score": 4.0,
+"seed": "BD-015",
+"why": "it owns other QUAL ids"
+},
+"OPEN-QUAL-6": {
+"score": 16.0,
+"seed": "BD-066",
+"why": "3 ids near its mentions in the plan belong to it; it owns other QUAL ids"
+},
+"OPEN-RAW-1": {
+"score": 6.0,
+"seed": "BD-020",
+"why": "it owns other RAW ids"
+},
+"OPEN-RAW-2": {
+"score": 6.0,
+"seed": "BD-020",
+"why": "it owns other RAW ids"
+},
+"OPEN-RAW-3": {
+"score": 6.0,
+"seed": "BD-020",
+"why": "it owns other RAW ids"
+},
+"OPEN-REG-1": {
+"score": 7.5,
+"seed": "BD-035",
+"why": "it owns other REG ids; shared terms: binds"
+},
+"OPEN-REG-2": {
+"score": 7.5,
+"seed": "BD-035",
+"why": "it owns other REG ids; shared terms: binds"
+},
+"OPEN-REG-3": {
+"score": 7.5,
+"seed": "BD-035",
+"why": "it owns other REG ids; shared terms: binds"
+},
+"OPEN-REG-4": {
+"score": 5.42,
+"seed": "BD-062",
+"why": "it owns other REG ids; shared terms: kiln"
+},
+"OPEN-REG-5": {
+"score": 26.98,
+"seed": "BD-062",
+"why": "4 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: unknown, week, pinned"
+},
+"OPEN-REG-6": {
+"score": 7.5,
+"seed": "BD-035",
+"why": "it owns other REG ids; shared terms: binds"
+},
+"OPEN-RIDER-FC": {
+"score": 28,
+"seed": "BD-011",
+"why": "7 ids near its mentions in the plan belong to it"
+},
+"OPEN-RMX-1": {
+"score": 4.3,
+"seed": "BD-022",
+"why": "it owns other RMX ids; shared terms: state"
+},
+"OPEN-RMX-2": {
+"score": 2.0,
+"seed": "BD-022",
+"why": "it owns other RMX ids"
+},
+"OPEN-RMX-3": {
+"score": 12,
+"seed": "BD-037",
+"why": "3 ids near its mentions in the plan belong to it"
+},
+"OPEN-RMX-5": {
+"score": 6.5,
+"seed": "BD-023",
+"why": "it owns other RMX ids; shared terms: instance"
+},
+"OPEN-RMX-6": {
+"score": 6.5,
+"seed": "BD-067",
+"why": "it owns other RMX ids; shared terms: adjustment"
+},
+"OPEN-SCM-1": {
+"score": 12.0,
+"seed": "BD-038",
+"why": "2 ids near its mentions in the plan belong to it; it owns other SCM ids"
+},
+"OPEN-SCM-2": {
+"score": 8.5,
+"seed": "BD-074",
+"why": "it owns other SCM ids; shared terms: harvest"
+},
+"OPEN-SCM-3": {
+"score": 4.0,
+"seed": "BD-038",
+"why": "it owns other SCM ids"
+},
+"OPEN-SCM-4": {
+"score": 8.5,
+"seed": "BD-074",
+"why": "it owns other SCM ids; shared terms: edition"
+},
+"OPEN-SCM-5": {
+"score": 13.93,
+"seed": "BD-038",
+"why": "2 ids near its mentions in the plan belong to it; it owns other SCM ids; shared terms: data"
+},
+"OPEN-SILO-1": {
+"score": 15.4,
+"seed": "BD-038",
+"why": "it owns other SILO ids; shared terms: silo"
+},
+"OPEN-SUB-ED25519": {
+"score": 30.71,
+"seed": "BD-011",
+"why": "7 ids near its mentions in the plan belong to it; shared terms: core"
+},
+"OPEN-SUITE-HOME": {
+"score": 22.11,
+"seed": "BD-061",
+"why": "2 ids near its mentions in the plan belong to it; it owns other SUITE ids; shared terms: schemas, suite"
+},
+"OPEN-SURF-1": {
+"score": 0,
+"seed": "BD-032",
+"why": "it is the primary bead for plan \u00a729"
+},
+"OPEN-TERM-1": {
+"score": 12.0,
+"seed": "BD-038",
+"why": "it owns other TERM ids"
+},
+"OPEN-TERM-2": {
+"score": 12.0,
+"seed": "BD-038",
+"why": "it owns other TERM ids"
+},
+"OPEN-TERM-3": {
+"score": 12.0,
+"seed": "BD-038",
+"why": "it owns other TERM ids"
+},
+"OPEN-TOOLCHAIN": {
+"score": 31.81,
+"seed": "BD-011",
+"why": "7 ids near its mentions in the plan belong to it; shared terms: main"
+},
+"OPEN-TWIN-EQBM": {
+"score": 29.5,
+"seed": "BD-034",
+"why": "7 ids near its mentions in the plan belong to it; it owns other TWIN ids"
+},
+"OPEN-TWIN-LPMS": {
+"score": 50.0,
+"seed": "BD-042",
+"why": "11 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: usgs"
+},
+"OPEN-TWIN-PEAKCO2": {
+"score": 47.8,
+"seed": "BD-034",
+"why": "11 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: twin"
+},
+"OPEN-TWIN-RMXUNIT": {
+"score": 32.39,
+"seed": "BD-034",
+"why": "7 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: units"
+},
+"OPEN-UNIT-1": {
+"score": 34.0,
+"seed": "BD-005",
+"why": "4 ids near its mentions in the plan belong to it; it owns other UNIT ids"
+},
+"OPEN-UNIT-2": {
+"score": 34.5,
+"seed": "BD-005",
+"why": "3 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: bridges"
+},
+"PX-ACC-02": {
+"score": 34.0,
+"seed": "BD-044",
+"why": "6 ids near its mentions in the plan belong to it; it owns other ACC ids"
+},
+"PX-ACC-03": {
+"score": 10.0,
+"seed": "BD-044",
+"why": "it owns other ACC ids"
+},
+"PX-ACC-04": {
+"score": 38.0,
+"seed": "BD-044",
+"why": "7 ids near its mentions in the plan belong to it; it owns other ACC ids"
+},
+"PX-ACC-05": {
+"score": 13.4,
+"seed": "BD-044",
+"why": "it owns other ACC ids; shared terms: skill"
+},
+"PX-ACC-06": {
+"score": 40.23,
+"seed": "BD-044",
+"why": "6 ids near its mentions in the plan belong to it; it owns other ACC ids; shared terms: price, transfer"
+},
+"PX-ACC-07": {
+"score": 29.11,
+"seed": "BD-044",
+"why": "4 ids near its mentions in the plan belong to it; it owns other ACC ids; shared terms: books"
+},
+"PX-ACC-08": {
+"score": 10.0,
+"seed": "BD-044",
+"why": "it owns other ACC ids"
+},
+"PX-ACC-09": {
+"score": 13.11,
+"seed": "BD-044",
+"why": "it owns other ACC ids; shared terms: price"
+},
+"PX-ACC-10": {
+"score": 10.0,
+"seed": "BD-044",
+"why": "it owns other ACC ids"
+},
+"PX-ACC-11": {
+"score": 10.0,
+"seed": "BD-044",
+"why": "it owns other ACC ids"
+},
+"PX-ACC-12": {
+"score": 10.0,
+"seed": "BD-044",
+"why": "it owns other ACC ids"
+},
+"PX-ACC-13": {
+"score": 84.0,
+"seed": "BD-044",
+"why": "18 ids near its mentions in the plan belong to it; it owns other ACC ids"
+},
+"PX-ACC-14": {
+"score": 92.0,
+"seed": "BD-044",
+"why": "20 ids near its mentions in the plan belong to it; it owns other ACC ids"
+},
+"PX-ACC-15": {
+"score": 100.0,
+"seed": "BD-044",
+"why": "22 ids near its mentions in the plan belong to it; it owns other ACC ids"
+},
+"PX-ACC-16": {
+"score": 108.0,
+"seed": "BD-044",
+"why": "24 ids near its mentions in the plan belong to it; it owns other ACC ids"
+},
+"PX-ACC-17": {
+"score": 104.0,
+"seed": "BD-044",
+"why": "23 ids near its mentions in the plan belong to it; it owns other ACC ids"
+},
+"PX-ACC-18": {
+"score": 112.0,
+"seed": "BD-044",
+"why": "25 ids near its mentions in the plan belong to it; it owns other ACC ids"
+},
+"PX-ACC-19": {
+"score": 119.11,
+"seed": "BD-044",
+"why": "26 ids near its mentions in the plan belong to it; it owns other ACC ids; shared terms: group"
+},
+"PX-ACC-20": {
+"score": 116.0,
+"seed": "BD-044",
+"why": "26 ids near its mentions in the plan belong to it; it owns other ACC ids"
+},
+"PX-ACC-21": {
+"score": 116.0,
+"seed": "BD-044",
+"why": "26 ids near its mentions in the plan belong to it; it owns other ACC ids"
+},
+"PX-ACC-22": {
+"score": 112.0,
+"seed": "BD-044",
+"why": "25 ids near its mentions in the plan belong to it; it owns other ACC ids"
+},
+"PX-ACC-23": {
+"score": 128.0,
+"seed": "BD-044",
+"why": "29 ids near its mentions in the plan belong to it; it owns other ACC ids"
+},
+"PX-ACC-24": {
+"score": 100.0,
+"seed": "BD-044",
+"why": "22 ids near its mentions in the plan belong to it; it owns other ACC ids"
+},
+"PX-ACC-25": {
+"score": 128.0,
+"seed": "BD-044",
+"why": "29 ids near its mentions in the plan belong to it; it owns other ACC ids"
+},
+"PX-ACC-26": {
+"score": 112.0,
+"seed": "BD-044",
+"why": "25 ids near its mentions in the plan belong to it; it owns other ACC ids"
+},
+"PX-AUTH-01": {
+"score": 30,
+"seed": "BD-031",
+"why": "6 ids near its mentions in the plan belong to it"
+},
+"PX-CO2-02": {
+"score": 9.42,
+"seed": "BD-035",
+"why": "it owns other CO2 ids; shared terms: against"
+},
+"PX-GYM-02": {
+"score": 19.11,
+"seed": "BD-025",
+"why": "4 ids near its mentions in the plan belong to it; shared terms: cache"
+},
+"PX-GYM-04": {
+"score": 12.8,
+"seed": "BD-026",
+"why": "3 ids near its mentions in the plan belong to it; it owns other GYM ids"
+},
+"PX-GYM-05": {
+"score": 7.35,
+"seed": "BD-026",
+"why": "1 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: decision"
+},
+"PX-GYM-06": {
+"score": 20.61,
+"seed": "BD-030",
+"why": "4 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: break"
+},
+"PX-GYM-07": {
+"score": 4.8,
+"seed": "BD-026",
+"why": "1 ids near its mentions in the plan belong to it; it owns other GYM ids"
+},
+"PX-GYM-08": {
+"score": 8.8,
+"seed": "BD-026",
+"why": "2 ids near its mentions in the plan belong to it; it owns other GYM ids"
+},
+"PX-GYM-09": {
+"score": 22.8,
+"seed": "BD-066",
+"why": "5 ids near its mentions in the plan belong to it; it owns other GYM ids"
+},
+"PX-GYM-10": {
+"score": 22.8,
+"seed": "BD-026",
+"why": "5 ids near its mentions in the plan belong to it; it owns other GYM ids"
+},
+"PX-MILL-01": {
+"score": 46.0,
+"seed": "BD-038",
+"why": "10 ids near its mentions in the plan belong to it; it owns other MILL ids"
+},
+"PX-MILL-02": {
+"score": 34.0,
+"seed": "BD-038",
+"why": "7 ids near its mentions in the plan belong to it; it owns other MILL ids"
+},
+"PX-MKT-02": {
+"score": 8.0,
+"seed": "BD-078",
+"why": "it owns other MKT ids"
+},
+"PX-MKT-04": {
+"score": 12.5,
+"seed": "BD-078",
+"why": "it owns other MKT ids; shared terms: aggregate"
+},
+"PX-MKT-05": {
+"score": 11.11,
+"seed": "BD-037",
+"why": "it owns other MKT ids; shared terms: order"
+},
+"PX-REG-02": {
+"score": 7.0,
+"seed": "BD-062",
+"why": "it owns other REG ids"
+},
+"PX-REG-03": {
+"score": 7.0,
+"seed": "BD-062",
+"why": "it owns other REG ids"
+},
+"PX-REG-04": {
+"score": 7.0,
+"seed": "BD-062",
+"why": "it owns other REG ids"
+},
+"PX-SCM-01": {
+"score": 36.0,
+"seed": "BD-038",
+"why": "8 ids near its mentions in the plan belong to it; it owns other SCM ids"
+},
+"PX-SCM-02": {
+"score": 28.0,
+"seed": "BD-038",
+"why": "6 ids near its mentions in the plan belong to it; it owns other SCM ids"
+},
+"PX-SEAM-01": {
+"score": 48.55,
+"seed": "BD-061",
+"why": "9 ids near its mentions in the plan belong to it; it owns other SEAM ids; shared terms: refuse"
+},
+"PX-SILO-01": {
+"score": 60.0,
+"seed": "BD-038",
+"why": "12 ids near its mentions in the plan belong to it; it owns other SILO ids"
+},
+"PX-TERM-01": {
+"score": 46.89,
+"seed": "BD-038",
+"why": "8 ids near its mentions in the plan belong to it; it owns other TERM ids; shared terms: terminal"
+},
+"PX-TERM-02": {
+"score": 58.5,
+"seed": "BD-038",
+"why": "10 ids near its mentions in the plan belong to it; it owns other TERM ids; shared terms: demurrage"
+},
+"RL-CON-03": {
+"score": 26.42,
+"seed": "BD-010",
+"why": "6 ids near its mentions in the plan belong to it; shared terms: lane"
+},
+"RL-CON-05": {
+"score": 37.31,
+"seed": "BD-010",
+"why": "8 ids near its mentions in the plan belong to it; shared terms: report, lane"
+},
+"RL-CON-07": {
+"score": 64,
+"seed": "BD-010",
+"why": "16 ids near its mentions in the plan belong to it"
+},
+"RL-CON-AML-01": {
+"score": 86,
+"seed": "BD-051",
+"why": "19 ids near its mentions in the plan belong to it"
+},
+"RL-CON-BID-01": {
+"score": 92.42,
+"seed": "BD-051",
+"why": "20 ids near its mentions in the plan belong to it; shared terms: lane"
+},
+"UA-AS-1": {
+"score": 3.81,
+"seed": "BD-084",
+"why": "shared terms: oracles"
+},
+"UA-DSR-1": {
+"score": 86.71,
+"seed": "BD-061",
+"why": "18 ids near its mentions in the plan belong to it; it owns other DSR ids; shared terms: release"
+},
+"UA-DSR-2": {
+"score": 21.42,
+"seed": "BD-061",
+"why": "1 ids near its mentions in the plan belong to it; it owns other DSR ids; shared terms: records, release"
+},
+"UA-FA-1": {
+"score": 155.0,
+"seed": "BD-082",
+"why": "38 ids near its mentions in the plan belong to it; it owns other FA ids"
+},
+"UA-FA-10": {
+"score": 3.0,
+"seed": "BD-061",
+"why": "it owns other FA ids"
+},
+"UA-FA-11": {
+"score": 67.0,
+"seed": "BD-082",
+"why": "16 ids near its mentions in the plan belong to it; it owns other FA ids"
+},
+"UA-FA-12": {
+"score": 7.5,
+"seed": "BD-082",
+"why": "it owns other FA ids; shared terms: above"
+},
+"UA-FA-13": {
+"score": 43.0,
+"seed": "BD-061",
+"why": "10 ids near its mentions in the plan belong to it; it owns other FA ids"
+},
+"UA-FA-14": {
+"score": 46.11,
+"seed": "BD-082",
+"why": "10 ids near its mentions in the plan belong to it; it owns other FA ids; shared terms: books"
+},
+"UA-FA-15": {
+"score": 3.0,
+"seed": "BD-061",
+"why": "it owns other FA ids"
+},
+"UA-FA-16": {
+"score": 3.0,
+"seed": "BD-061",
+"why": "it owns other FA ids"
+},
+"UA-FA-17": {
+"score": 3.0,
+"seed": "BD-061",
+"why": "it owns other FA ids"
+},
+"UA-FA-18": {
+"score": 79.0,
+"seed": "BD-082",
+"why": "19 ids near its mentions in the plan belong to it; it owns other FA ids"
+},
+"UA-FA-19": {
+"score": 117.0,
+"seed": "BD-061",
+"why": "28 ids near its mentions in the plan belong to it; it owns other FA ids"
+},
+"UA-FA-2": {
+"score": 31.0,
+"seed": "BD-061",
+"why": "7 ids near its mentions in the plan belong to it; it owns other FA ids"
+},
+"UA-FA-20": {
+"score": 6.81,
+"seed": "BD-061",
+"why": "it owns other FA ids; shared terms: schema"
+},
+"UA-FA-22": {
+"score": 19.53,
+"seed": "BD-061",
+"why": "2 ids near its mentions in the plan belong to it; it owns other FA ids; shared terms: corpus, suite, zero"
+},
+"UA-FA-3": {
+"score": 206.4,
+"seed": "BD-082",
+"why": "50 ids near its mentions in the plan belong to it; it owns other FA ids; shared terms: book"
+},
+"UA-FA-4": {
+"score": 55.0,
+"seed": "BD-061",
+"why": "13 ids near its mentions in the plan belong to it; it owns other FA ids"
+},
+"UA-FA-5": {
+"score": 6.4,
+"seed": "BD-082",
+"why": "it owns other FA ids; shared terms: book"
+},
+"UA-FA-6": {
+"score": 51.0,
+"seed": "BD-061",
+"why": "12 ids near its mentions in the plan belong to it; it owns other FA ids"
+},
+"UA-FA-7": {
+"score": 31.0,
+"seed": "BD-061",
+"why": "7 ids near its mentions in the plan belong to it; it owns other FA ids"
+},
+"UA-FA-8": {
+"score": 4.5,
+"seed": "BD-074",
+"why": "shared terms: cement"
+},
+"UA-FA-9": {
+"score": 3.0,
+"seed": "BD-061",
+"why": "it owns other FA ids"
+},
+"UA-FCHEM-1": {
+"score": 36,
+"seed": "BD-061",
+"why": "9 ids near its mentions in the plan belong to it"
+},
+"UA-FCHEM-2": {
+"score": 2.89,
+"seed": "BD-061",
+"why": "shared terms: path"
+},
+"UA-FDIS-1": {
+"score": 42.89,
+"seed": "BD-061",
+"why": "10 ids near its mentions in the plan belong to it; shared terms: mass"
+},
+"UA-FDIS-2": {
+"score": 4.5,
+"seed": "BD-074",
+"why": "shared terms: cement"
+},
+"UA-FDIS-3": {
+"score": 2.89,
+"seed": "BD-048",
+"why": "shared terms: across"
+},
+"UA-FFOREST-1": {
+"score": 28,
+"seed": "BD-061",
+"why": "7 ids near its mentions in the plan belong to it"
+},
+"UA-FFOREST-2": {
+"score": 2.71,
+"seed": "BD-061",
+"why": "shared terms: suite"
+},
+"UA-FMCP-1": {
+"score": 36,
+"seed": "BD-061",
+"why": "9 ids near its mentions in the plan belong to it"
+},
+"UA-FMINE-1": {
+"score": 35.11,
+"seed": "BD-061",
+"why": "8 ids near its mentions in the plan belong to it; shared terms: verify"
+},
+"UA-FMINE-2": {
+"score": 4.5,
+"seed": "BD-061",
+"why": "shared terms: lock"
+},
+"UA-FMINE-3": {
+"score": 4.5,
+"seed": "BD-074",
+"why": "shared terms: type"
+},
+"UA-FNX-1": {
+"score": 38.55,
+"seed": "BD-061",
+"why": "9 ids near its mentions in the plan belong to it; shared terms: refuse"
+},
+"UA-FOCR-1": {
+"score": 28,
+"seed": "BD-061",
+"why": "7 ids near its mentions in the plan belong to it"
+},
+"UA-FORL-1": {
+"score": 28,
+"seed": "BD-061",
+"why": "7 ids near its mentions in the plan belong to it"
+},
+"UA-FORL-2": {
+"score": 0,
+"seed": "BD-061",
+"why": "it is the primary bead for plan \u00a735"
+},
+"UA-FPLINE-1": {
+"score": 32,
+"seed": "BD-061",
+"why": "8 ids near its mentions in the plan belong to it"
+},
+"UA-FPLINE-2": {
+"score": 0,
+"seed": "BD-061",
+"why": "it is the primary bead for plan \u00a735"
+},
+"UA-FQ-1": {
+"score": 49.4,
+"seed": "BD-061",
+"why": "10 ids near its mentions in the plan belong to it; it owns other FQ ids; shared terms: four"
+},
+"UA-FQ-10": {
+"score": 4.0,
+"seed": "BD-061",
+"why": "it owns other FQ ids"
+},
+"UA-FQ-11": {
+"score": 37.6,
+"seed": "BD-061",
+"why": "7 ids near its mentions in the plan belong to it; it owns other FQ ids; shared terms: mass, suite"
+},
+"UA-FQ-3": {
+"score": 8.0,
+"seed": "BD-061",
+"why": "1 ids near its mentions in the plan belong to it; it owns other FQ ids"
+},
+"UA-FQ-4": {
+"score": 4.0,
+"seed": "BD-061",
+"why": "it owns other FQ ids"
+},
+"UA-FQ-5": {
+"score": 4.0,
+"seed": "BD-061",
+"why": "it owns other FQ ids"
+},
+"UA-FQ-6": {
+"score": 4.0,
+"seed": "BD-061",
+"why": "it owns other FQ ids"
+},
+"UA-FQ-7": {
+"score": 4.0,
+"seed": "BD-061",
+"why": "it owns other FQ ids"
+},
+"UA-FQ-8": {
+"score": 20.0,
+"seed": "BD-061",
+"why": "4 ids near its mentions in the plan belong to it; it owns other FQ ids"
+},
+"UA-FQ-9": {
+"score": 78.0,
+"seed": "BD-061",
+"why": "18 ids near its mentions in the plan belong to it; it owns other FQ ids"
+},
+"UA-FRR-1": {
+"score": 32,
+"seed": "BD-061",
+"why": "8 ids near its mentions in the plan belong to it"
+},
+"UA-FRR-2": {
+"score": 4.5,
+"seed": "BD-074",
+"why": "shared terms: type"
+},
+"UA-FRR-3": {
+"score": 4.5,
+"seed": "BD-074",
+"why": "shared terms: cement"
+},
+"UA-FRR-4": {
+"score": 1.03,
+"seed": "BD-061",
+"why": "shared terms: fixtures"
+},
+"UA-FRR-5": {
+"score": 2.89,
+"seed": "BD-061",
+"why": "shared terms: side"
+},
+"UA-FSEARCH-1": {
+"score": 36,
+"seed": "BD-061",
+"why": "9 ids near its mentions in the plan belong to it"
+},
+"UA-FSIM-10": {
+"score": 12.0,
+"seed": "BD-084",
+"why": "it owns other FSIM ids"
+},
+"UA-FSIM-11": {
+"score": 68.0,
+"seed": "BD-084",
+"why": "14 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"UA-FSIM-12": {
+"score": 55.21,
+"seed": "BD-084",
+"why": "9 ids near its mentions in the plan belong to it; it owns other FSIM ids; shared terms: frankensim, paths"
+},
+"UA-FSIM-13": {
+"score": 79.4,
+"seed": "BD-084",
+"why": "16 ids near its mentions in the plan belong to it; it owns other FSIM ids; shared terms: packs"
+},
+"UA-FSIM-14": {
+"score": 56.0,
+"seed": "BD-084",
+"why": "11 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"UA-FSIM-15": {
+"score": 14.89,
+"seed": "BD-084",
+"why": "it owns other FSIM ids; shared terms: oracle"
+},
+"UA-FSIM-16": {
+"score": 40.0,
+"seed": "BD-084",
+"why": "7 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"UA-FSIM-17": {
+"score": 68.0,
+"seed": "BD-084",
+"why": "14 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"UA-FSIM-18": {
+"score": 12.0,
+"seed": "BD-084",
+"why": "it owns other FSIM ids"
+},
+"UA-FSIM-19": {
+"score": 15.4,
+"seed": "BD-084",
+"why": "it owns other FSIM ids; shared terms: matdb"
+},
+"UA-FSIM-20": {
+"score": 24.0,
+"seed": "BD-084",
+"why": "3 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"UA-FSIM-21": {
+"score": 40.0,
+"seed": "BD-084",
+"why": "7 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"UA-FSIM-22": {
+"score": 43.81,
+"seed": "BD-084",
+"why": "7 ids near its mentions in the plan belong to it; it owns other FSIM ids; shared terms: compiler"
+},
+"UA-FSIM-23": {
+"score": 15.4,
+"seed": "BD-084",
+"why": "it owns other FSIM ids; shared terms: packs"
+},
+"UA-FSIM-24": {
+"score": 52.0,
+"seed": "BD-084",
+"why": "10 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"UA-FSIM-25": {
+"score": 40.0,
+"seed": "BD-084",
+"why": "7 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"UA-FSIM-3": {
+"score": 52.0,
+"seed": "BD-084",
+"why": "10 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"UA-FSIM-4": {
+"score": 52.0,
+"seed": "BD-084",
+"why": "10 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"UA-FSIM-5": {
+"score": 52.0,
+"seed": "BD-084",
+"why": "10 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"UA-FSIM-6": {
+"score": 54.89,
+"seed": "BD-084",
+"why": "10 ids near its mentions in the plan belong to it; it owns other FSIM ids; shared terms: oracle"
+},
+"UA-FSIM-7": {
+"score": 80.0,
+"seed": "BD-084",
+"why": "17 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"UA-FSIM-8": {
+"score": 80.0,
+"seed": "BD-084",
+"why": "17 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"UA-FSIM-9": {
+"score": 36.0,
+"seed": "BD-084",
+"why": "6 ids near its mentions in the plan belong to it; it owns other FSIM ids"
+},
+"UA-FSS-1": {
+"score": 28,
+"seed": "BD-061",
+"why": "7 ids near its mentions in the plan belong to it"
+},
+"UA-FW-1": {
+"score": 28,
+"seed": "BD-061",
+"why": "7 ids near its mentions in the plan belong to it"
+},
+"UA-FWM-1": {
+"score": 32,
+"seed": "BD-061",
+"why": "8 ids near its mentions in the plan belong to it"
+}
+}

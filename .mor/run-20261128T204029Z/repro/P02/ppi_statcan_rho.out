@@ -1,0 +1,35 @@
+[PPI] RL-CON-03 family (R6 5.1): ['WPU1322', 'WPU1331', 'WPU1332', 'WPU1333', 'WPU1334', 'WPU1335']
+  WPU1322  n_mm=21  SD(m/m)=0.0031  |m/m|<0.1%: 9/21  lag1=0.13  moves>=1%: []
+  WPU1331  n_mm=21  SD(m/m)=0.0041  |m/m|<0.1%: 13/21  lag1=-0.11  moves>=1%: [('2026M01', 1.66), ('2026M03', 1.05)]
+  WPU1332  n_mm=21  SD(m/m)=0.0059  |m/m|<0.1%: 9/21  lag1=-0.33  moves>=1%: [('2025M02', 1.27), ('2025M03', -1.86)]
+  WPU1333  n_mm=21  SD(m/m)=0.0039  |m/m|<0.1%: 6/21  lag1=0.18  moves>=1%: [('2026M01', 1.03)]
+  WPU1334  n_mm=21  SD(m/m)=0.0039  |m/m|<0.1%: 3/21  lag1=-0.07  moves>=1%: [('2025M05', 1.42), ('2026M04', 1.19), ('2026M05', 1.32), ('2026M09', 1.13)]
+  WPU1335  n_mm=21  SD(m/m)=0.0028  |m/m|<0.1%: 11/21  lag1=-0.14  moves>=1%: [('2026M03', 1.24)]
+    corr(WPU1322,WPU1331)=0.13
+    corr(WPU1322,WPU1332)=-0.40
+    corr(WPU1322,WPU1333)=0.23
+    corr(WPU1322,WPU1334)=0.05
+    corr(WPU1322,WPU1335)=0.11
+    corr(WPU1331,WPU1332)=0.08
+    corr(WPU1331,WPU1333)=0.51
+    corr(WPU1331,WPU1334)=0.04
+    corr(WPU1331,WPU1335)=0.38
+    corr(WPU1332,WPU1333)=0.12
+    corr(WPU1332,WPU1334)=0.15
+    corr(WPU1332,WPU1335)=-0.19
+    corr(WPU1333,WPU1334)=0.35
+    corr(WPU1333,WPU1335)=0.04
+    corr(WPU1334,WPU1335)=-0.16
+  mean pairwise corr of m/m changes (6 series, 21 months) = 0.096
+  ICC of standardized m/m changes, months as clusters = 0.107
+  near-duplicate check: corr(WPU1322, PCU327310327310) m/m = 1.000
+  near-duplicate check: corr(WPU1333, PCU327320327320) m/m = 0.998
+  WPU1322 share of sum of squared m/m in Jan+Apr months: 0.18
+  WPU1333 share of sum of squared m/m in Jan+Apr months: 0.55
+
+[StatCan 23-10-0216] vectors: [74911, 783548, 783691]
+  y/y log, East: +0.17 -0.00 +0.12 -0.05 -0.09 +0.07 +0.24 +0.08 +0.07 +0.11 -0.08 -0.14
+  y/y log, West: -0.10 +0.38 +0.61 +0.14 +0.11 -0.17 -0.17 -0.30 -0.01 +0.00 +0.09 +0.01
+  corr(East, West) y/y over 12 months = -0.231; lag1 East 0.15 West 0.47
+  SD y/y East 0.115 West 0.249
+  releaseTime -> reference months: {'2026-02-24T08:30': ('2024-10', '2025-12', 15), '2026-11-27T08:30': ('2026-01', '2026-09', 9)}

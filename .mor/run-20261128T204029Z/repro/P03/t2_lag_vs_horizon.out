@@ -1,0 +1,34 @@
+== Share of a season's acceptance results / consequence cash that land inside H
+  H=  14 d  results inside= 0.0%  cash inside= 0.0%
+  H=  28 d  results inside= 0.0%  cash inside= 0.0%
+  H=  42 d  results inside=33.3%  cash inside= 0.0%
+  H=  45 d  results inside=37.8%  cash inside= 0.0%
+
+== Optimal mean margin over f'c (psi) and per-yd3 cost, by scoring rule and C_f
+  rule  C_f      H    opt_margin  cost_usd_yd3  vs_BL_usd_yd3  vs_BL_usd_season
+  A       2500   28           0         0.000        +14.265          +700,377   (true gain +3.193/yd3)
+  A       2500   42           0         0.000        +14.265        +1,050,566   (true gain +3.193/yd3)
+  B       2500  any         444         5.932         +8.334          +409,173   (28-day season)
+  A      10000   28           0         0.000        +14.265          +700,377   (true gain -30.024/yd3)
+  A      10000   42           0         0.000        +14.265        +1,050,566   (true gain -30.024/yd3)
+  B      10000  any         686         7.974         +6.296          +309,088   (28-day season)
+  A      40000   28           0         0.000        +14.265          +700,377   (true gain -162.891/yd3)
+  A      40000   42           0         0.000        +14.265        +1,050,566   (true gain -162.891/yd3)
+  B      40000  any         882         9.808         +4.472          +219,577   (28-day season)
+
+== Model-conditionality under rule B: margin tuned to one C_f, scored under another
+  tuned_C_f  true_C_f  margin  gain_vs_BL_usd_yd3
+       2500      2500     444  +8.334
+       2500     10000     444  +3.379
+       2500     40000     444  -16.441
+      10000      2500     686  +7.314
+      10000     10000     686  +6.296
+      10000     40000     686  +2.223
+      40000      2500     882  +5.683
+      40000     10000     882  +5.441
+      40000     40000     882  +4.472
+
+== Per-test failure-event rate at reference means
+  mean=f'c  margin      0  rate/test 6.644e-01
+  f'cr      margin    693  rate/test 1.943e-02
+  NRMCA     margin   1480  rate/test 5.533e-05

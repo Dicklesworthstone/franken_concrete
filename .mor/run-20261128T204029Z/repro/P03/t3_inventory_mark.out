@@ -1,0 +1,16 @@
+== Differential score vs P0 (USD), averaged over the hidden-H set (11, 12, 13, 17, 18, 19)
+  policy  NRV_mark        STD_mark        CONT_runoff
+  P1          +6,679,075        +955,520      -1,232,803
+  P2          -1,091,456        +543,846      +1,082,348
+
+== Per-H detail for P1 (fill storage)
+  H=11  NRV    +7,097,571  STD    +1,280,635  CONT    -943,391
+  H=12  NRV    +6,991,792  STD    +1,198,459  CONT  -1,016,543
+  H=13  NRV    +6,886,443  STD    +1,116,617  CONT  -1,089,397
+  H=17  NRV    +6,469,305  STD      +792,556  CONT  -1,377,871
+  H=18  NRV    +6,366,076  STD      +712,361  CONT  -1,449,259
+  H=19  NRV    +6,263,265  STD      +632,491  CONT  -1,520,358
+
+== KAT-CON-27 restated (R4:532-536): 200,000 t extra production, sold volume unchanged
+  truth cash -5,420,000; NRV mark on 200,000 t +28,800,000; net +23,380,000 (undiscounted, no carrying, no storage cap)
+  per-tonne mark error NRV - VC = 116.90; STD - VC = 30.00

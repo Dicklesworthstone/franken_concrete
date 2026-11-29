@@ -1,0 +1,12 @@
+tests/episode=30   k=1.34 P(episode fails)=0.3534  P(all failure-free): n=80 7.09e-16, n=393 3.8e-75
+tests/episode=30   k=2.00 P(episode fails)=0.0483  P(all failure-free): n=80 0.019, n=393 3.48e-09
+tests/episode=30   k=2.98 P(episode fails)=0.0008  P(all failure-free): n=80 0.942, n=393 0.745
+tests/episode=30   k=3.50 P(episode fails)=0.0001  P(all failure-free): n=80 0.992, n=393 0.961
+tests/episode=44   k=1.34 P(episode fails)=0.4733  P(all failure-free): n=80 5.31e-23, n=393 3.75e-110
+tests/episode=44   k=2.00 P(episode fails)=0.0711  P(all failure-free): n=80 0.00274, n=393 2.58e-13
+tests/episode=44   k=2.98 P(episode fails)=0.0019  P(all failure-free): n=80 0.862, n=393 0.483
+tests/episode=44   k=3.50 P(episode fails)=0.0001  P(all failure-free): n=80 0.988, n=393 0.943
+tests/episode=350  k=1.34 P(episode fails)=0.9941  P(all failure-free): n=80 4.66e-179, n=393 0
+tests/episode=350  k=2.00 P(episode fails)=0.4291  P(all failure-free): n=80 3.32e-20, n=393 2.06e-96
+tests/episode=350  k=2.98 P(episode fails)=0.0123  P(all failure-free): n=80 0.373, n=393 0.00788
+tests/episode=350  k=3.50 P(episode fails)=0.0010  P(all failure-free): n=80 0.923, n=393 0.675

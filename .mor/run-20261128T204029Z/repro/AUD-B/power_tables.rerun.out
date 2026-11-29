@@ -1,0 +1,234 @@
+
+====================================================================================================
+A. SEALED SIMULATION: CRN-paired clusters, alpha_i spending, intersection-union promotion
+====================================================================================================
+A1. Union bound on false promotion: sum_{i<=N} alpha_i = alpha(1-1/(N+1))
+    N=1        sum=0.02500
+    N=2        sum=0.03333
+    N=5        sum=0.04167
+    N=10       sum=0.04545
+    N=100      sum=0.04950
+    N=1000000  sum=0.05000
+A2. One-sided z_{1-alpha_i} and the n multiplier vs alpha=0.05 one-sided (n proportional to (z_a+z_b)^2)
+    i=1    alpha_i=0.025000 z=1.960 n-multiplier=1.27  (per-test power 0.946 for joint 0.8 over C=4: 2.06)
+    i=2    alpha_i=0.008333 z=2.394 n-multiplier=1.69  (per-test power 0.946 for joint 0.8 over C=4: 2.59)
+    i=3    alpha_i=0.004167 z=2.638 n-multiplier=1.96  (per-test power 0.946 for joint 0.8 over C=4: 2.91)
+    i=5    alpha_i=0.001667 z=2.935 n-multiplier=2.31  (per-test power 0.946 for joint 0.8 over C=4: 3.33)
+    i=10   alpha_i=0.000455 z=3.317 n-multiplier=2.80  (per-test power 0.946 for joint 0.8 over C=4: 3.92)
+    i=20   alpha_i=0.000119 z=3.675 n-multiplier=3.30  (per-test power 0.946 for joint 0.8 over C=4: 4.51)
+    i=50   alpha_i=0.000020 z=4.112 n-multiplier=3.97  (per-test power 0.946 for joint 0.8 over C=4: 5.29)
+    i=100  alpha_i=0.000005 z=4.419 n-multiplier=4.48  (per-test power 0.946 for joint 0.8 over C=4: 5.87)
+A3. Paired clusters per condition, n = ceil(((z_{1-a_i}+z_pow)/SNR)^2); joint 0.8 over C independent conditions
+    SNR = paired season-level mean difference / paired season-level SD
+    SNR    C          i=1      i=2      i=5     i=10
+    0.05   1         3140     4188     5706     6919
+    0.05   4         5084     6397     8245     9691
+    0.10   1          785     1047     1427     1730
+    0.10   4         1271     1600     2062     2423
+    0.18   1          243      324      441      534
+    0.18   4          393      494      637      748
+    0.25   1          126      168      229      277
+    0.25   4          204      256      330      388
+    0.40   1           50       66       90      109
+    0.40   4           80      100      129      152
+    0.60   1           22       30       40       49
+    0.60   4           36       45       58       68
+    1.00   1            8       11       15       18
+    1.00   4           13       16       21       25
+    Reproduce forestry 27.20 (SNR 0.180): i=1 C=1 242 (FP prints 242); C=4 391 (FP 391); i=2 C=4 492 (FP 492); i=10 C=4 745 (FP 745)
+A4. Minimum season-level SNR for the 80-cluster floor at i=1: C=1 0.313, C=4 0.399
+A5. Season-level SNR from load-level paired SNR s_L, L loads per season, within-season corr of paired
+    load differences rho_p:  SNR_season = s_L * sqrt(L/(1+(L-1) rho_p)).  FC-1 Pour season: L = 300 loads/day x 30 days
+    s_L    rho_p      SNR_seas n(C=4,i=1)   max rho_p for 80-floor (C=4)
+    0.05   0.000          4.74         80
+    0.05   0.001          1.50         80
+    0.05   0.010          0.50         80
+    0.05   0.050          0.22        255
+    0.05   0.100          0.16        509
+    0.05   0.250          0.10       1272
+        -> rho_p threshold for s_L=0.05: 0.0156 (about (s_L/SNR80)^2 = 0.0157)
+    0.10   0.000          9.49         80
+    0.10   0.001          3.00         80
+    0.10   0.010          0.99         80
+    0.10   0.050          0.45         80
+    0.10   0.100          0.32        128
+    0.10   0.250          0.20        318
+        -> rho_p threshold for s_L=0.10: 0.0628 (about (s_L/SNR80)^2 = 0.0630)
+    0.20   0.000         18.97         80
+    0.20   0.001          6.00         80
+    0.20   0.010          1.99         80
+    0.20   0.050          0.89         80
+    0.20   0.100          0.63         80
+    0.20   0.250          0.40         80
+        -> rho_p threshold for s_L=0.20: 0.2517 (about (s_L/SNR80)^2 = 0.2518)
+A6. Effect heterogeneity across sealed worlds: if the true per-season effect has SD tau across seeds,
+    SNR_season <= Delta/tau. n(C=4,i=1) for Delta/tau = 2, 1, 0.5, 0.33: [80, 80, 80, 115]
+A7. Sim decision volume if an LLM acts per decision (no frozen PolicyArtifact): clusters x arms x conditions x decisions
+    n=80 per condition, C=4, 2 arms (candidate + strongest baseline; baselines are code), 9,000 dispatch decisions/season: 2.88e+06 LLM decisions per request
+    n=391 per condition, C=4, 2 arms (candidate + strongest baseline; baselines are code), 9,000 dispatch decisions/season: 1.41e+07 LLM decisions per request
+    n=745 per condition, C=4, 2 arms (candidate + strongest baseline; baselines are code), 9,000 dispatch decisions/season: 2.68e+07 LLM decisions per request
+
+====================================================================================================
+B. PUBLIC MONTHLY LANES: n_eff per year, MDE inside the program, years to n_req
+====================================================================================================
+B0. rho_d (loss-differential cross-sectional corr) vs rho_e (forecast-error corr) for an agent that predicts the
+    common factor exactly under squared loss (Gaussian): rho_d = rho_e/(2-rho_e). Closed form and Monte Carlo:
+    rho_e=0.15  closed 0.081  MC 0.092
+    rho_e=0.30  closed 0.176  MC 0.178
+    rho_e=0.50  closed 0.333  MC 0.328
+    rho_e=0.80  closed 0.667  MC 0.658
+
+B1. Lane parameters (k units, m measurands, publication lag in months, periods/yr). rho_d, phi, r are assumptions;
+    the one-vintage measured values from mis_rho.out / ppi_statcan_rho.out bracket the 'mid' column.
+    lane                                                    lo       mid        hi
+    RL-CON-01 MIS districts              n_eff/yr      310.9      83.9      29.9   (R6 sketch ignores phi and r)
+    RL-CON-03 PPI family                 n_eff/yr       57.6      32.0      12.3   (R6 sketch ignores phi and r)
+    RL-CON-04 Census C30                 n_eff/yr       31.2      13.3       6.1   (R6 sketch ignores phi and r)
+    RL-CON-07 StatCan (2 rail + 4 MSM)   n_eff/yr       58.9      22.2       9.6   (R6 sketch ignores phi and r)
+    RL-CON-05 Issuers k=4 (FACT[U])      n_eff/yr       13.0       6.6       3.1   (R6 sketch ignores phi and r)
+    RL-CON-05 Issuer k=1 (Amrize FACT)   n_eff/yr        6.2       4.1       2.6   (R6 sketch ignores phi and r)
+
+B2. MDE (SD units of the loss differential) by program month, registration start M3/M6/M12,
+    one-sided alpha_1=0.025 fixed-n, power 0.8; anytime-valid ~2.2x n (FP:1191) -> MDE x ~1.48
+    RL-CON-01 MIS districts              start M3   M24: 0.13/0.25/0.41   M36: 0.10/0.19/0.32  (lo/mid/hi corr)
+    RL-CON-01 MIS districts              start M6   M24: 0.14/0.27/0.45   M36: 0.10/0.20/0.34  (lo/mid/hi corr)
+    RL-CON-01 MIS districts              start M12  M24: 0.18/0.34/0.58   M36: 0.12/0.23/0.38  (lo/mid/hi corr)
+    RL-CON-03 PPI family                 start M3   M24: 0.28/0.38/0.61   M36: 0.22/0.30/0.48  (lo/mid/hi corr)
+    RL-CON-03 PPI family                 start M6   M24: 0.31/0.41/0.66   M36: 0.24/0.32/0.51  (lo/mid/hi corr)
+    RL-CON-03 PPI family                 start M12  M24: 0.38/0.51/0.81   M36: 0.26/0.35/0.57  (lo/mid/hi corr)
+    RL-CON-04 Census C30                 start M3   M24: 0.39/0.59/0.88   M36: 0.31/0.47/0.70  (lo/mid/hi corr)
+    RL-CON-04 Census C30                 start M6   M24: 0.42/0.65/0.95   M36: 0.32/0.49/0.73  (lo/mid/hi corr)
+    RL-CON-04 Census C30                 start M12  M24: 0.52/0.80/1.19   M36: 0.36/0.55/0.82  (lo/mid/hi corr)
+    RL-CON-07 StatCan (2 rail + 4 MSM)   start M3   M24: 0.29/0.47/0.71   M36: 0.23/0.37/0.56  (lo/mid/hi corr)
+    RL-CON-07 StatCan (2 rail + 4 MSM)   start M6   M24: 0.31/0.51/0.78   M36: 0.24/0.39/0.59  (lo/mid/hi corr)
+    RL-CON-07 StatCan (2 rail + 4 MSM)   start M12  M24: 0.39/0.64/0.98   M36: 0.27/0.44/0.66  (lo/mid/hi corr)
+    RL-CON-05 Issuers k=4 (FACT[U])      start M3   M24: 0.60/0.85/1.23   M36: 0.48/0.67/0.97  (lo/mid/hi corr)
+    RL-CON-05 Issuers k=4 (FACT[U])      start M6   M24: 0.65/0.92/1.34   M36: 0.50/0.70/1.02  (lo/mid/hi corr)
+    RL-CON-05 Issuers k=4 (FACT[U])      start M12  M24: 0.81/1.14/1.66   M36: 0.56/0.79/1.15  (lo/mid/hi corr)
+    RL-CON-05 Issuer k=1 (Amrize FACT)   start M3   M24: 0.87/1.07/1.34   M36: 0.69/0.85/1.06  (lo/mid/hi corr)
+    RL-CON-05 Issuer k=1 (Amrize FACT)   start M6   M24: 0.95/1.16/1.45   M36: 0.73/0.89/1.11  (lo/mid/hi corr)
+    RL-CON-05 Issuer k=1 (Amrize FACT)   start M12  M24: 1.18/1.44/1.80   M36: 0.82/1.00/1.25  (lo/mid/hi corr)
+
+B3. Years of resolved data to n_req at delta = 0.1 and 0.2 SD (alpha_1 one-sided fixed-n: n=785 / 197; anytime-valid x2.2: 1727 / 433)
+    RL-CON-01 MIS districts              years (delta .2/.1): lo 0.6/2.5  mid 2.3/9.4  hi 6.6/26.3
+    RL-CON-03 PPI family                 years (delta .2/.1): lo 3.4/13.6  mid 6.2/24.5  hi 16.0/63.6
+    RL-CON-04 Census C30                 years (delta .2/.1): lo 6.3/25.1  mid 14.8/59.0  hi 32.4/129.0
+    RL-CON-07 StatCan (2 rail + 4 MSM)   years (delta .2/.1): lo 3.3/13.3  mid 8.9/35.4  hi 20.5/81.8
+    RL-CON-05 Issuers k=4 (FACT[U])      years (delta .2/.1): lo 15.2/60.6  mid 30.0/119.6  hi 63.5/253.0
+    RL-CON-05 Issuer k=1 (Amrize FACT)   years (delta .2/.1): lo 32.0/127.6  mid 48.0/191.3  hi 74.7/297.6
+
+B4. Thresholds for the MIS district lane to support delta=0.2 at M36 (start M3, 30.5 resolved months, alpha_1):
+    phi=0.0 -> rho_d must be <= 0.217
+    phi=0.1 -> rho_d must be <= 0.167
+    phi=0.3 -> rho_d must be <= 0.091
+    phi=0.5 -> rho_d must be <= 0.035
+    phi=0.7 -> rho_d must be <= -0.007
+    For delta=0.1 (n=785):  phi=0.0 -> rho_d <= 0.013  phi=0.1 -> rho_d <= 0.000  phi=0.3 -> rho_d <= -0.019
+B5. Common-factor component: if skill is only in forecasting the national cycle b_t, the effective sample is
+    the months of the common series, not district-months: n_eff = T(1-phi_b)/(1+phi_b). At M36 (30.5 months):
+    phi_b=0.3 n_eff=16.4 MDE=0.69 SD
+    phi_b=0.6 n_eff=7.6 MDE=1.01 SD
+    phi_b=0.8 n_eff=3.4 MDE=1.52 SD
+    phi_b=0.9 n_eff=1.6 MDE=2.21 SD
+
+====================================================================================================
+C. TENANT READY-MIX DAYS (L2 pilot, day-randomized switchback, no CRN)
+====================================================================================================
+    N_days (total, 1:1) = 4 (z_{1-a_i}+z_.8)^2 [ICC s^2 (1-R2) + (1-ICC) s^2/m] / (c d)^2
+    s = per-load SD of cycle time (min), d = true per-load saving (min), m = loads/day, R2 = between-day variance
+    removed by blocking/covariates, c = recommendation adherence. All ASSUMED (OPEN-R2-02).
+    s     d    m     ICC   R2   c      N_days years@250
+    24    3    60    0.02  0.3  0.8        96     0.38
+    24    3    60    0.05  0.3  0.8       160     0.64
+    24    3    60    0.10  0.3  0.8       267     1.07
+    24    3    60    0.20  0.3  0.8       482     1.93
+    24    3    60    0.30  0.3  0.8       696     2.78
+    24    3    300   0.02  0.3  0.8        55     0.22
+    24    3    300   0.05  0.3  0.8       120     0.48
+    24    3    300   0.10  0.3  0.8       230     0.92
+    24    3    300   0.20  0.3  0.8       448     1.79
+    24    3    300   0.30  0.3  0.8       667     2.67
+    24    5    60    0.02  0.3  0.8        35     0.14
+    24    5    60    0.05  0.3  0.8        58     0.23
+    24    5    60    0.10  0.3  0.8        97     0.39
+    24    5    60    0.20  0.3  0.8       174     0.70
+    24    5    60    0.30  0.3  0.8       251     1.00
+    24    5    300   0.02  0.3  0.8        20     0.08
+    24    5    300   0.05  0.3  0.8        44     0.18
+    24    5    300   0.10  0.3  0.8        83     0.33
+    24    5    300   0.20  0.3  0.8       162     0.65
+    24    5    300   0.30  0.3  0.8       240     0.96
+    36    3    60    0.02  0.3  0.8       215     0.86
+    36    3    60    0.05  0.3  0.8       360     1.44
+    36    3    60    0.10  0.3  0.8       601     2.40
+    36    3    60    0.20  0.3  0.8      1084     4.34
+    36    3    60    0.30  0.3  0.8      1566     6.26
+    36    3    300   0.02  0.3  0.8       122     0.49
+    36    3    300   0.05  0.3  0.8       270     1.08
+    36    3    300   0.10  0.3  0.8       516     2.06
+    36    3    300   0.20  0.3  0.8      1008     4.03
+    36    3    300   0.30  0.3  0.8      1500     6.00
+C2. ICC threshold so that N_days <= D available pilot days (R2=0.3, c=0.8, i=1):
+    s=24 d=3 D=125 days m=60 -> ICC* = 0.034
+    s=24 d=3 D=125 days m=300 -> ICC* = 0.052
+    s=24 d=3 D=250 days m=60 -> ICC* = 0.092
+    s=24 d=3 D=250 days m=300 -> ICC* = 0.110
+    s=24 d=3 D=375 days m=60 -> ICC* = 0.150
+    s=24 d=3 D=375 days m=300 -> ICC* = 0.167
+    s=24 d=5 D=125 days m=60 -> ICC* = 0.137
+    s=24 d=5 D=125 days m=300 -> ICC* = 0.154
+    s=24 d=5 D=250 days m=60 -> ICC* = 0.299
+    s=24 d=5 D=250 days m=300 -> ICC* = 0.313
+    s=24 d=5 D=375 days m=60 -> ICC* = 0.461
+    s=24 d=5 D=375 days m=300 -> ICC* = 0.471
+    s=36 d=3 D=125 days m=60 -> ICC* = 0.002
+    s=36 d=3 D=125 days m=300 -> ICC* = 0.021
+    s=36 d=3 D=250 days m=60 -> ICC* = 0.027
+    s=36 d=3 D=250 days m=300 -> ICC* = 0.046
+    s=36 d=3 D=375 days m=60 -> ICC* = 0.053
+    s=36 d=3 D=375 days m=300 -> ICC* = 0.071
+C3. Same in loads: R2 per-load paired SNR sL=0.2 (AGG FA-1 $0.16/$0.80) -> design effect at m=300, ICC 0.05/0.2: [16.0, 60.8]
+
+====================================================================================================
+D. TENANT 28-DAY STRENGTH TESTS
+====================================================================================================
+D1. Strength-forecast lane (register a predictive distribution per test before the break; CRPS vs producer null)
+    tests/yr=533   cluster size=5   ICC=0.1 -> n_eff/yr=  380.7  MDE(1 yr, alpha_1)=0.144 SD
+    tests/yr=533   cluster size=10  ICC=0.2 -> n_eff/yr=  190.4  MDE(1 yr, alpha_1)=0.203 SD
+    tests/yr=533   cluster size=20  ICC=0.3 -> n_eff/yr=   79.6  MDE(1 yr, alpha_1)=0.314 SD
+    tests/yr=533   cluster size=50  ICC=0.5 -> n_eff/yr=   20.9  MDE(1 yr, alpha_1)=0.613 SD
+    tests/yr=4300  cluster size=5   ICC=0.1 -> n_eff/yr= 3071.4  MDE(1 yr, alpha_1)=0.051 SD
+    tests/yr=4300  cluster size=10  ICC=0.2 -> n_eff/yr= 1535.7  MDE(1 yr, alpha_1)=0.071 SD
+    tests/yr=4300  cluster size=20  ICC=0.3 -> n_eff/yr=  641.8  MDE(1 yr, alpha_1)=0.111 SD
+    tests/yr=4300  cluster size=50  ICC=0.5 -> n_eff/yr=  168.6  MDE(1 yr, alpha_1)=0.216 SD
+D2. SD estimation: chi-square 90%% interval for s from n tests, and implied f'cr swing at s=512 psi
+    n=15   s in [394, 748] psi (x0.769..1.460); 1.34s margin 528..1002; 2.33s-500 margin 417..1242 psi; governing margin swing 528..1242 psi = -21..69 lb/yd3 at 8 psi/lb
+    n=30   s in [423, 655] psi (x0.826..1.280); 1.34s margin 566..878; 2.33s-500 margin 485..1027 psi; governing margin swing 566..1027 psi = -16..42 lb/yd3 at 8 psi/lb
+    n=100  s in [459, 580] psi (x0.896..1.134); 1.34s margin 615..778; 2.33s-500 margin 569..852 psi; governing margin swing 615..852 psi = -10..20 lb/yd3 at 8 psi/lb
+D3. Tests to distinguish a margin of k=1.00 s from k=1.34 s (ACI 301 branch), one-sided alpha_1, power 0.8
+    parametric (x-bar and s): n = K(1+k^2/2)/dk^2 = 129 i.i.d. tests; x(1+9*0.2)=2.8 -> 362 at cluster 10, ICC 0.2
+    per-test P(3-avg<f'c): k=1.34 0.01014 vs k=1.00 0.04163; P(test<f'c-500 at s=512): 0.010264 vs 0.02405
+    per-test P(3-avg<f'c): k=2.98 0.00000 vs k=1.34 0.01014; P(test<f'c-500 at s=512): 0.000038 vs 0.01026
+    failure-count route, any-violation rate ~2% vs ~6% per test: n = 141 i.i.d. tests (moving averages overlap, so this is optimistic)
+D4. Lab bias b (psi) shifts the observed margin by b/s: b=100/200/300 at s=512 -> [0.2, 0.39, 0.59] s, against the 0.34 s difference to detect
+    companion pairs to estimate b to +-0.10 s (95%) with SD of pair difference 200 psi: 59
+    companion pairs to estimate b to +-0.05 s (95%) with SD of pair difference 200 psi: 235
+    companion pairs to estimate b to +-0.10 s (95%) with SD of pair difference 300 psi: 132
+    companion pairs to estimate b to +-0.05 s (95%) with SD of pair difference 300 psi: 528
+D5. 28-day lag + ~2 week reporting = ~1.5 months: fraction of a 33-month registration window lost = 4.5%
+
+====================================================================================================
+E. TIME TO A POWERED DECISION: summary at registered delta, start M3, alpha_1, fixed-n (anytime-valid in brackets)
+====================================================================================================
+    RL-CON-01 MIS districts              delta=0.2: 2.3 yr of resolved data [5.2]; decision at ~M34 [M68]
+    RL-CON-01 MIS districts              delta=0.1: 9.4 yr of resolved data [20.6]; decision at ~M118 [M253]
+    RL-CON-03 PPI family                 delta=0.2: 6.2 yr of resolved data [13.5]; decision at ~M77 [M166]
+    RL-CON-03 PPI family                 delta=0.1: 24.5 yr of resolved data [54.0]; decision at ~M298 [M651]
+    RL-CON-04 Census C30                 delta=0.2: 14.8 yr of resolved data [32.6]; decision at ~M182 [M395]
+    RL-CON-04 Census C30                 delta=0.1: 59.0 yr of resolved data [129.8]; decision at ~M712 [M1562]
+    RL-CON-07 StatCan (2 rail + 4 MSM)   delta=0.2: 8.9 yr of resolved data [19.6]; decision at ~M111 [M240]
+    RL-CON-07 StatCan (2 rail + 4 MSM)   delta=0.1: 35.4 yr of resolved data [78.0]; decision at ~M430 [M940]
+    RL-CON-05 Issuers k=4 (FACT[U])      delta=0.2: 30.0 yr of resolved data [66.0]; decision at ~M364 [M796]
+    RL-CON-05 Issuers k=4 (FACT[U])      delta=0.1: 119.6 yr of resolved data [263.1]; decision at ~M1439 [M3161]
+    RL-CON-05 Issuer k=1 (Amrize FACT)   delta=0.2: 48.0 yr of resolved data [105.6]; decision at ~M580 [M1272]
+    RL-CON-05 Issuer k=1 (Amrize FACT)   delta=0.1: 191.3 yr of resolved data [421.0]; decision at ~M2300 [M5055]

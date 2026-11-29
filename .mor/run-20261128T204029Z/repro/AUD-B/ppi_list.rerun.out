@@ -1,0 +1,29 @@
+WPU1322 22 ('2025M01', '356.916') ('2026M10', '356.434')
+   footnote ('P', 'Preliminary. All indexes are subject to monthly revisions up to four months after original publication.') ['2026M10', '2026M09', '2026M08', '2026M07']
+WPU133 22 ('2025M01', '391.790') ('2026M10', '410.168')
+   footnote ('P', 'Preliminary. All indexes are subject to monthly revisions up to four months after original publication.') ['2026M10', '2026M09', '2026M08', '2026M07']
+WPU1331 22 ('2025M01', '391.371') ('2026M10', '411.202')
+   footnote ('P', 'Preliminary. All indexes are subject to monthly revisions up to four months after original publication.') ['2026M10', '2026M09', '2026M08', '2026M07']
+WPU1332 22 ('2025M01', '399.741') ('2026M10', '399.708')
+   footnote ('P', 'Preliminary. All indexes are subject to monthly revisions up to four months after original publication.') ['2026M10', '2026M09', '2026M08', '2026M07']
+WPU1333 22 ('2025M01', '390.311') ('2026M10', '394.843')
+   footnote ('P', 'Preliminary. All indexes are subject to monthly revisions up to four months after original publication.') ['2026M10', '2026M09', '2026M08', '2026M07']
+WPU1334 22 ('2025M01', '399.881') ('2026M10', '462.367')
+   footnote ('P', 'Preliminary. All indexes are subject to monthly revisions up to four months after original publication.') ['2026M10', '2026M09', '2026M08', '2026M07']
+WPU1335 22 ('2025M01', '363.255') ('2026M10', '378.500')
+   footnote ('P', 'Preliminary. All indexes are subject to monthly revisions up to four months after original publication.') ['2026M10', '2026M09', '2026M08', '2026M07']
+PCU327310327310 22 ('2025M01', '353.701') ('2026M10', '353.235')
+   footnote ('P', 'Preliminary. All indexes are subject to monthly revisions up to four months after original publication.') ['2026M10', '2026M09', '2026M08', '2026M07']
+PCU327320327320 22 ('2025M01', '397.287') ('2026M10', '402.369')
+   footnote ('P', 'Preliminary. All indexes are subject to monthly revisions up to four months after original publication.') ['2026M10', '2026M09', '2026M08', '2026M07']
+PCU327331327331 22 ('2025M01', '381.688') ('2026M10', '401.136')
+   footnote ('P', 'Preliminary. All indexes are subject to monthly revisions up to four months after original publication.') ['2026M10', '2026M09', '2026M08', '2026M07']
+PCU327390327390 22 ('2025M01', '254.352') ('2026M10', '288.923')
+   footnote ('P', 'Preliminary. All indexes are subject to monthly revisions up to four months after original publication.') ['2026M10', '2026M09', '2026M08', '2026M07']
+WPU1321 22 ('2025M01', '520.421') ('2026M10', '562.372')
+   footnote ('P', 'Preliminary. All indexes are subject to monthly revisions up to four months after original publication.') ['2026M10', '2026M09', '2026M08', '2026M07']
+Traceback (most recent call last):
+  File "/Users/jemanuel/projects/franken_concrete/.mor/run-20261128T204029Z/repro/AUD-B/p02copy/ppi_list.py", line 14, in <module>
+    print(s["seriesID"], len(data), pts[0], pts[-1])
+                                    ~~~^^^
+IndexError: list index out of range

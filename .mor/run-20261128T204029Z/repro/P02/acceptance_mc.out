@@ -1,0 +1,31 @@
+P(project fails ACI 318 at least once), s=512, f'c=4000, 20000 trials per cell (SE <= 0.36 points)
+k (s)   margin       N=10       N=30      N=100
+1.00    512        31.44%     68.75%     98.22%
+1.34    686        12.99%     35.44%     76.41%
+1.50    768         7.89%     22.80%     58.15%
+2.00    1024        1.62%      4.59%     14.99%
+2.98    1526        0.03%      0.10%      0.39%
+Note: k=1.354 is the s=512 governing ACI 301 margin (693 psi); k=2.98 is NRMCA's observed 1,525 psi (E247).
+
+P(zero failures) for an under-designed policy (k=1.0) vs the ACI 301 design point (k=1.34):
+   N=10   k=1.00: 68.6%   k=1.34: 87.0%
+   N=30   k=1.00: 31.2%   k=1.34: 64.6%
+   N=100  k=1.00: 1.8%   k=1.34: 23.6%
+Independent 30-test projects to detect k=1.0 vs 1.34 by failure counts (alpha_1 one-sided, power .8): 16 (= 480 tests)
+
+Lab bias (constant, measured = true + b) at the ACI 301 design point k=1.34, N=30:
+   b= +100 psi: P(fail>=1) =  20.3%
+   b=   +0 psi: P(fail>=1) =  35.2%
+   b= -100 psi: P(fail>=1) =  54.5%
+   b= -200 psi: P(fail>=1) =  73.9%
+   b= -300 psi: P(fail>=1) =  89.7%
+
+Autocorrelated tests (AR(1) phi, same marginal SD) at k=1.34:
+   phi=0.0 N=30   P(fail>=1) =  35.8%
+   phi=0.0 N=100  P(fail>=1) =  76.9%
+   phi=0.3 N=30   P(fail>=1) =  43.8%
+   phi=0.3 N=100  P(fail>=1) =  85.7%
+   phi=0.5 N=30   P(fail>=1) =  47.9%
+   phi=0.5 N=100  P(fail>=1) =  88.8%
+
+Rao-Blackwell variance: per-project failure indicator at p=0.354 has SD 0.478; the exact sealed probability given (mean, s, bias) has SD 0 within a world. Indicator variance is pure scoring noise.

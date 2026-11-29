@@ -1,0 +1,202 @@
+MINE_ID,CURRENT_MINE_NAME,CURRENT_MINE_TYPE,CURRENT_MINE_STATUS,CURRENT_STATUS_DT,CURRENT_CONTROLLER_ID,CURRENT_CONTROLLER_NAME,CURRENT_OPERATOR_ID,CURRENT_OPERATOR_NAME,STATE,FIPS_CNTY_CD,FIPS_CNTY_NM,PRIMARY_SIC_CD,PRIMARY_SIC,SECONDARY_SIC_CD,SECONDARY_SIC,PRIMARY_CANVASS,NO_EMPLOYEES,LONGITUDE,LATITUDE,NEAREST_TOWN
+0100015,Citadel Cement,Facility,Abandoned,10/01/1995,M00187,Medusa Corp,L13248,Medusa Corp,AL,063,Greene,324100,Cement,,,Stone,,,,
+0100016,Demopolis Plant Cemex Inc,Facility,Active,04/12/1976,M09149,Cemex S A,0118327,"CEMEX Southeast, LLC",AL,091,Marengo,324100,Cement,,,Stone,98,-87.8125,32.510277,Demopolis
+0100027,NATIONAL CEMENT COMPANY,Facility,Active,11/26/1975,M02802,Vicat S A,L12645,"National Cement Co. of AL., Inc.",AL,115,St Clair,324100,Cement,,,Stone,120,-86.155833,33.744444,Ragland
+0100043,Leeds Plant,Facility,Active,12/05/1975,M00004,Heidelberg Materials AG,L17551,Heidelberg Materials,AL,073,Jefferson,324100,Cement,,,Stone,128,-86.546944,33.540833,Leeds
+0100629,ARGOS ROBERTA PLANT,Facility,Active,02/26/1976,M12812,Quikrete Holdings Inc.,0119988,"Quikrete Construction Materials, LLC",AL,117,Shelby,324100,Cement,149913,Shell,Stone,169,-86.623056,33.165833,Calera
+0102343,Amrize Theodore Plant,Facility,Active,07/14/1981,0193740,Amrize Ltd,0051046,Amrize Cement Inc.,AL,097,Mobile,324100,Cement,,,Stone,183,-88.160833,30.554722,Theodore
+0200001,Clarkdale Facility,Facility,Active,02/20/2016,M06003,Salt River Pima-Maricopa Indian Community,L09362,Phoenix Cement,AZ,025,Yavapai,324100,Cement,,,Stone,185,-112.074167,34.769444,Clarkdale
+0201041,Phoenix Cement Company,Facility,Abandoned,10/31/1988,M06003,Salt River Pima-Maricopa Indian Community,L09362,Phoenix Cement Company,AZ,025,Yavapai,324100,Cement,,,Stone,,,,
+0201138,RILLITO PLANT,Facility,Active,08/18/1972,M07897,Taiheiyo Cement Corp,L11900,CalPortland Company,AZ,019,Pima,324100,Cement,,,Stone,150,-111.149444,32.411389,Rillito
+0203243,Drake Cement,Surface,Active,07/18/2011,0084073,UNACEM Corp S A A,0099687,Drake Cement LLC,AZ,025,Yavapai,324100,Cement,,,Stone,111,-112.376389,34.981389,Paulden
+0203411,EM Materials LLC (Kirkland),Surface,Temporarily Idled,06/29/2026,0169201,Eco Material Technologies Inc,0182773,"EM Materials, LLC",AZ,025,Yavapai,324100,Cement,,,Stone,0,-112.693333,34.434444,Kirkland
+0300256,Foreman Quarry & Plant,Facility,Active,02/15/1973,M06183,CRH PLC,L02019,Ash Grove Cement Company,AR,081,Little River,324100,Cement,,,Stone,168,-94.420556,33.695,Foreman
+0400010,Crestmore Quarry,Facility,Abandoned,11/01/2015,M00174,Martin Marietta Materials Inc,L15861,Riverside Cement Co,CA,065,Riverside,324100,Cement,,,Stone,0,-117.390278,34.033889,Riverside
+0400011,ORO GRANDE QUARRY,Facility,Active,10/01/2015,M07897,Taiheiyo Cement Corp,L11900,CALPORTLAND,CA,071,San Bernardino,324100,Cement,,,Stone,137,-117.335833,34.606389,Oro Grande
+0400034,Redding Plant,Surface,Active,06/06/2023,M07897,Taiheiyo Cement Corp,L11900,CalPortland Company,CA,089,Shasta,324100,Cement,,,Stone,73,-122.318056,40.7375,Redding
+0400036,Mojave Plant & Quarry,Facility,Active,04/10/1975,M07897,Taiheiyo Cement Corp,L11900,Calportland,CA,029,Kern,324100,Cement,,,Stone,133,-118.294722,35.038333,Mojave
+0400037,Colton Plant & Quarry,Surface,Abandoned,12/30/2011,M07897,Taiheiyo Cement Corp,L11900,CalPortland,CA,071,San Bernardino,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,0,-117.334444,34.057777,Colton
+0400157,CUSHENBURY PLANT ,Facility,Active,08/09/1988,M07893,Mitsubishi Corp,L10104,MITSUBISHI CEMENT CORP,CA,071,San Bernardino,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,160,-116.855833,34.354444,Lucerne
+0400158,Lehigh Permanente Quarry,Surface,Abandoned,03/31/2013,M00004,Heidelberg Materials AG,L16900,Lehigh Southwest Cement Co.,CA,085,Santa Clara,324100,Cement,,,Stone,0,-122.078056,37.322222,Cupertino
+0400196,"Tehachapi Cement, LLC.",Facility,Active,08/16/1976,0084073,UNACEM Corp S A A,0186495,Tehachapi Cement LLC,CA,029,Kern,324100,Cement,,,Stone,101,-118.397778,35.125278,Tehachapi
+0400213,LEBEC CEMENT PLANT ,Facility,Active,07/25/1988,M02802,Vicat S A,L10040,NATIONAL CEMENT COMPANY OF CALIFORNIA INC,CA,029,Kern,324100,Cement,,,Stone,112,-118.748889,34.820833,lebec
+0400281,Victorville Cement Plant,Facility,Active,03/25/1976,M09149,Cemex S A,0103149,"CEMEX Construction Materials Pacific, LLC",CA,071,San Bernardino,324100,Cement,,,Stone,126,-117.303056,34.551944,Victorville
+0400432,Cataract Quarry,Facility,Abandoned,08/01/1983,M03174,Cimenteries Cbr Cementbedrijven,L07050,Genstar Cement Company,CA,009,Calaveras,324100,Cement,,,Stone,,,,
+0402272,San Andreas Cement Plant,Facility,Abandoned,10/15/1987,M03174,Cimenteries Cbr Cementbedrijven,L09888,Calaveras Cement Company,CA,009,Calaveras,324100,Cement,,,Stone,,,,
+0404056,Davenport Cement Plant,Facility,Abandoned,02/09/2010,M09149,Cemex S A,L09964,Cemex,CA,087,Santa Cruz,324100,Cement,,,Stone,,-122.237814,37.070528,Davenport
+0404075, Permanente Cement Plant & Quarry,Facility,Temporarily Idled,07/22/2025,M00004,Heidelberg Materials AG,L16900,Lehigh Southwest Cement Co.,CA,085,Santa Clara,324100,Cement,,,Stone,0,-122.086944,37.32,Cupertino
+0404232,Morro Bay Plant,Surface,Abandoned,06/19/1979,M01149,Pioneer Transit Mix Inc,L01303,Pioneer Transit Mix Inc,CA,079,San Luis Obispo,324100,Cement,,,Stone,,,,
+0404348,Oro Grande Plant,Facility,Abandoned,10/20/1988,M00521,Hanson PLC,L03736,Riverside Cement Company,CA,071,San Bernardino,324100,Cement,,,Stone,,,,
+0405701,Black Mountain Quarry,Facility,Active,12/29/2006,M09149,Cemex S A,0103149,"CEMEX Construction Materials Pacific, LLC",CA,071,San Bernardino,324100,Cement,,,Stone,133,-117.128056,34.616944,Apple Valley
+0405976,Gem Hill Mine Site,Surface,Intermittent,04/20/2026,M07897,Taiheiyo Cement Corp,L11900,CalPortland Cement Company,CA,029,Kern,324100,Cement,,,Stone,1,-118.216389,34.918889,Mojave
+0500037,Amrize Portland Plant ,Facility,Active,08/09/1983,0193740,Amrize Ltd,0051046,Amrize Cement Inc.,CO,043,Fremont,324100,Cement,,,Stone,175,-105.074167,38.386389,"Florence, CO"
+0500039,FT COLLINS PLANT,Facility,Abandoned,08/30/2002,0193740,Amrize Ltd,0051046,Holcim Inc,CO,069,Larimer,324100,Cement,,,Stone,,-105.13795,40.631005,
+0500344,Lyons Cement Plant Cemex Inc,Facility,Active,10/05/1989,M09149,Cemex S A,0093625,"CEMEX Construction Materials South, LLC",CO,013,Boulder,324100,Cement,,,Stone,89,-105.236111,40.211667,Lyons
+0504507,Customer Technical Service Lab,Facility,Abandoned,11/06/1992,M01644,Holcim Ltd,L10903,"Holcim (US), Inc",CO,069,Larimer,324100,Cement,,,Stone,,,,
+0504822,Pueblo Plant & Quarry,Facility,Active,08/09/2010,M10343,GCC SAB de CV,L13573,GCC Rio Grande Inc,CO,101,Pueblo,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,82,-104.6125,38.163611,Pueblo
+0800032,Dade County Plant,Facility,Abandoned,10/16/1984,M02063,Lafarge S A,L06054,General Portland Inc,FL,086,Miami-Dade,324100,Cement,,,Stone,,,,
+0800046,Miami Cement Plant,Facility,Active,03/05/2009,M09149,Cemex S A,0106585,"CEMEX Construction Materials Florida, LLC",FL,086,Miami-Dade,324100,Cement,,,Stone,136,-80.421111,25.785556,Miami
+0800051,PENNSUCO CEMENT PLANT,Facility,Active,07/04/1976,M13647,Titan Cement International S A,0051559,Titan Florida LLC,FL,086,Miami-Dade,324100,Cement,,,Stone,127,-80.368889,25.876944,Dade
+0800159,Tampa Cement Grinding Plant,Facility,Active,04/30/1976,M12812,Quikrete Holdings Inc.,0119988,Quikrete Construction Materials LLC,FL,057,Hillsborough,324100,Cement,,,Stone,42,-82.442222,27.935833,Tampa
+0800800,Brooksville Cement Plant,Facility,Abandoned,01/19/2024,M09149,Cemex S A,0106585,"CEMEX Construction Materials Florida, LLC",FL,053,Hernando,324100,Cement,,,Stone,,-82.4575,28.658056,Brooksvillle
+0801034,Florida Power Development LLC,Facility,Abandoned,07/13/2018,0122361,IHI Corporation,0142773,IHI Power Services Corporation,FL,053,Hernando,324100,Cement,,,Stone,0,-82.425833,28.588611,Brooksville
+0801101,Port Manatee Clinker Grinding Plant,Facility,Abandoned,11/10/2008,M12812,Quikrete Holdings Inc.,0119988,Argos USA LLC,FL,081,Manatee,324100,Cement,,,Stone,,-82.559722,27.636273,Palmetto
+0801287,Brooksville South Cement Plant,Facility,Active,01/28/2008,M09149,Cemex S A,0106585,"CEMEX Construction Materials Florida, LLC",FL,053,Hernando,324100,Cement,,,Stone,199,-82.425833,28.588611,Brooksville
+0801318,SUWANNEE AMERICAN CEMENT,Facility,Active,05/11/2004,M06183,CRH PLC,0165373,"Suwannee American Cement Company, LLC",FL,121,Suwannee,324100,Cement,,,Stone,97,-82.848333,29.9525,Branford
+0801355,Sumterville Mine,Surface,Abandoned,05/12/2010,0071151,CRH PLC; Natural Resources of Central Florida Inc,0084364,American Cement Company LLC,FL,119,Sumter,324100,Cement,,,Stone,0,-82.050278,28.747778,Sumterville
+0801370,Sumterville Cement Plant,Facility,Active,05/26/2010,M06183,CRH PLC,0165373,Suwannee American Cement,FL,119,Sumter,324100,Cement,,,Stone,109,-82.050278,28.747778,Sumterville
+0900048,Kingston Quarry And Plant No 18,Surface,Abandoned,11/15/1977,0071891,Vulcan Materials Company,L00354,Florida Rock Industries Inc,GA,015,Bartow,324100,Cement,,,Stone,,,,
+0900053,Clinchfield Plant,Facility,Active,08/08/1975,M09149,Cemex S A,0118327,Cemex Southeast LLC,GA,153,Houston,324100,Cement,,,Stone,133,-83.636111,32.411389,Clinchfield
+0900144,Rockmart Mill,Facility,Abandoned,10/18/1982,M00122,Lone Star Industries Inc,L00169,Lone Star Industries Inc,GA,233,Polk,324100,Cement,,,Stone,,,,
+0900182,Atlanta Plant,Facility,Active,03/17/1976,M12812,Quikrete Holdings Inc.,0119988,"Quikrete Construction Materials, LLC",GA,121,Fulton,324100,Cement,,,Stone,46,-84.4725,33.822222,Atlanta
+1000006,Inkom Plant,Surface,Abandoned,11/30/2012,M06183,CRH PLC,L02019,Ash Grove Cement Co,ID,005,Bannock,324100,Cement,,,Stone,,-112.254166,42.796388,Inkom
+1100003,LaSalle Quarry and Mill,Facility,Active,03/06/2013,M03395,Eagle Materials Inc,L04218,Illinois Cement Company,IL,099,La Salle,324100,Cement,,,Stone,123,-89.081944,41.328333,LaSalle
+1100114,Oglesby Cement Plant,Facility,Abandoned,01/15/2016,M06982,Buzzi S p A,L17977,Buzzi Unicem USA,IL,099,La Salle,324100,Cement,,,Stone,0,-89.059444,41.295278,Oglesby
+1100118,St. Mary's Cement -Dixon,Surface,Abandoned,10/01/2018,0040950,VOTORANTIM CIMENTOS,0050599,St. Marys Cement U.S. LLC,IL,103,Lee,324100,Cement,,,Stone,0,-89.456944,41.86,Dixon
+1100786,Amrize Joppa Plant,Facility,Active,04/15/2013,0193740,Amrize Ltd,0051046,Amrize Cement Inc.,IL,127,Massac,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,73,-88.875833,37.2175,Joppa
+1200063,Mitchell Plant,Surface,Active,02/07/1979,M00004,Heidelberg Materials AG,L17551,Heidelberg Materials US Cement LLC,IN,093,Lawrence,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,120,-86.456111,38.743333,Mitchell
+1200064,Lone Star Industries,Facility,Active,07/01/2013,M06982,Buzzi S p A,L17977,Buzzi Unicem USA,IN,133,Putnam,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,198,-86.878889,39.611667,Greencastle
+1200065,Logansport Cement Plant,Facility,Active,04/02/1976,M00004,Heidelberg Materials AG,L17551,Heidelberg Materials US Cement LLC,IN,017,Cass,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,96,-86.431667,40.732222,Logansport
+1200066,Speed Cement Plant,Facility,Abandoned,09/06/2023,M00004,Heidelberg Materials AG,L17551,Heidelberg Materials US Cement LLC,IN,019,Clark,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,0,-85.756389,38.397778,Speed
+1200424,"LEHIGH PORTLAND CEMENT CO., BUFF",Facility,Abandoned,04/19/2000,M00004,Heidelberg Materials AG,L00002,Lehigh Portland Cement Company,IN,089,Lake,324100,Cement,,,Stone,0,,,
+1300095,Mason City Plant,Facility,Active,05/15/1974,M00004,Heidelberg Materials AG,L17551,Heidelberg Materials US Cement LLC,IA,033,Cerro Gordo,324100,Cement,,,Stone,143,-93.214167,43.1775,Mason City
+1300125,Davenport Plant,Surface,Active,01/30/1975,M12812,Quikrete Holdings Inc.,L14647,"Continental Cement Company, LLC",IA,163,Scott,324100,Cement,,,Stone,114,-90.703611,41.458333,Buffalo
+1300148,Mason City Plant & Quarry,Facility,Abandoned,08/20/2010,0193740,Amrize Ltd,0051046,Holcim (US) Inc,IA,033,Cerro Gordo,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,0,-93.201111,43.171388,Mason City
+1301657,West Des Moines Plant #8,Facility,Abandoned,03/13/1981,M00357,Penn-Dixie Industries Inc,L00436,Penn-Dixie Industries Inc,IA,153,Polk,324100,Cement,,,Stone,,,,
+1301722,Des Moines Plant,Facility,Abandoned,10/13/1995,M02727,Monarch Cement Company,L03405,Monarch Cement Company,IA,153,Polk,324100,Cement,,,Stone,,,,
+1400034,CHANUTE QUARRY,Facility,Active,07/18/1973,M06183,CRH PLC,L02019,Ash Grove Cement Company,KS,133,Neosho,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,162,-95.4525,37.662778,Chanute
+1400073,Lafarge Midwest Incorporated,Facility,Abandoned,04/05/2013,0119681,Holcim Ltd,L17776,Lafarge Midwest Incorporated,KS,205,Wilson,324100,Cement,,,Stone,,-95.824166,37.522777,Fredonia
+1400124,The Monarch Cement Company,Facility,Active,07/18/1973,M02727,Monarch Cement Company,L03405,The Monarch Cement Company,KS,001,Allen,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,133,-95.435278,37.790556,Humboldt
+1400162,INDEPENDENCE QUARRY & MILL,Facility,Abandoned,09/05/2008,M06982,Buzzi S p A,L08824,Buzzi Unicem USA,KS,125,Montgomery,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,0,-95.690022,37.204325,Independence
+1504469,Kosmos Cement Plant,Facility,Active,05/15/2009,M00946,Eagle Materials Inc,0169513,"Kosmos Cement Company, LLC",KY,111,Jefferson,324100,Cement,,,Stone,141,-85.91,38.036389,Louisville
+1519862,Bracken Materials,Surface,Abandoned,04/09/2021,,,,Olde World Stone LLC,KY,023,Bracken,324100,Cement,,,Stone,0,-83.964993,38.654437,Germantown
+1600188,Lone Star Industries New Orleans Plant,Facility,Abandoned,02/10/1988,M00122,Lone Star Industries Inc,L00169,Lone Star Industries Inc,LA,071,Orleans,324100,Cement,,,Stone,,,,
+1600189,New Orleans Cement Plant,Facility,Abandoned,11/20/1980,M00122,Lone Star Industries Inc,L00169,Lone Star Industries Inc,LA,071,Orleans,324100,Cement,,,Stone,,,,
+1700022,THOMASTON CEMENT PLANT,Facility,Abandoned,10/25/2024,0139981,Elementia Materiales,L10487,"Dragon Products Company, Inc.",ME,013,Knox,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,0,-69.173889,44.080556,Thomaston
+1800001,ESSROC,Facility,Abandoned,12/12/2008,M00004,Heidelberg Materials AG,L14716,Essroc Cement,MD,021,Frederick,324100,Cement,,,Stone,0,-77.426389,39.347778,Franklin
+1800017,UNION BRIDGE MD,Facility,Active,05/30/1979,M00004,Heidelberg Materials AG,L17551,Heidelberg Materials US Cement LLC,MD,013,Carroll,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,175,-77.165556,39.555556,Union Bridge
+1800019,Amrize Hagerstown Facility,Facility,Active,01/25/1979,0193740,Amrize Ltd,0051046,Amrize Cement Inc.,MD,043,Washington,324100,Cement,,,Stone,106,-77.682778,39.650833,Hagerstown
+2000022,DUNDEE PLANT,Facility,Abandoned,12/01/2009,0193740,Amrize Ltd,0051046,Holcim (US) Incorporated,MI,115,Monroe,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,0,-83.662301,41.997252,Dundee
+2000038,St. Marys Cement-Charlevoix,Facility,Active,03/07/1988,0040950,VOTORANTIM CIMENTOS,0050599,St. Marys Cement U.S. LLC,MI,029,Charlevoix,324100,Cement,,,Stone,214,-85.299722,45.316111,CHARLEVOIX
+2000044,Amrize Alpena Plant,Facility,Active,07/16/1976,0193740,Amrize Ltd,0051046,Amrize Cement Inc.,MI,007,Alpena,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,264,-83.406944,45.0725,Alpena
+2000981,Penn-Dixie Plant No 10,Facility,Abandoned,06/19/1981,M00357,Penn-Dixie Industries Inc,L00436,Penn-Dixie Industries Inc,MI,047,Emmet,324100,Cement,,,Stone,,,,
+2002301,St Joseph Terminal,Facility,Abandoned,09/01/1979,M02063,Lafarge S A,L00314,National Gypsum Company,MI,021,Berrien,324100,Cement,,,Stone,,,,
+2002302,Muskegon Terminal,Facility,Abandoned,09/01/1979,M02063,Lafarge S A,L00314,National Gypsum Company,MI,121,Muskegon,324100,Cement,,,Stone,,,,
+2002303,Detroit Terminal,Facility,Abandoned,09/01/1979,M02063,Lafarge S A,L00314,National Gypsum Company,MI,163,Wayne,324100,Cement,,,Stone,,,,
+2002331,St Marys Wyandotte Cement Incorporated,Facility,Abandoned,08/27/1984,M02605,St Marys Cement Corp,L03236,St Marys Wyandotte Cement Inc,MI,163,Wayne,324100,Cement,,,Stone,,,,
+2002337,Penn Dixie Terminal,Facility,Abandoned,03/10/1978,M00357,Penn-Dixie Industries Inc,L00436,Penn-Dixie Industries Inc,MI,163,Wayne,324100,Cement,,,Stone,,,,
+2002338,Medusa Cement Terminal,Facility,Abandoned,03/10/1978,M00181,Crane Company,L02747,Medusa Cement Company,MI,163,Wayne,324100,Cement,,,Stone,,,,
+2002434,St Marys Cement-Detroit,Facility,Active,03/08/1979,0040950,VOTORANTIM CIMENTOS,0050599,St. Marys Cement,MI,163,Wayne,324100,Cement,,,Stone,91,-83.134722,42.287778,DETROIT
+2002461,Essroc Cement Corp,Surface,Abandoned,07/22/2011,M00004,Heidelberg Materials AG,L14716,Essroc Cement Corp,MI,017,Bay,324100,Cement,,,Stone,0,-83.840277,43.616666,ESSEXVILLE
+2200002,Brandon Quarry & Mill,Facility,Abandoned,10/25/1982,M00122,Lone Star Industries Inc,L00169,Lone Star Industries Inc,MS,121,Rankin,324100,Cement,,,Stone,,,,
+2300053,CLARKSVILLE PLANT,Facility,Abandoned,02/01/2010,0193740,Amrize Ltd,0051046,Holcim (US) Incorporated,MO,163,Pike,324100,Cement,,,Stone,0,-90.937575,39.376429,Clarksville
+2300134,Lone Star Quarry & Mill,Surface,Active,05/20/1974,M06982,Buzzi S p A,L17977,Buzzi Unicem USA,MO,031,Cape Girardeau,324100,Cement,,,Stone,180,-89.538056,37.319444,Cape Girardeau
+2300158,SUGAR CREEK CEMENT PLANT,Facility,Abandoned,09/30/2013,M00946,Eagle Materials Inc,0125896,Central Plains Cement Co,MO,095,Jackson,324100,Cement,,,Stone,0,-94.396666,39.143055,Sugar Creek
+2300188,Selma Plant Quarry & Mill,Surface,Active,02/15/1973,M06982,Buzzi S p A,L06101,River Cement Company dba Buzzi Unicem USA,MO,099,Jefferson,324100,Cement,,,Stone,150,-90.3475,38.174722,Festus
+2300217,Hannibal Plant ,Facility,Abandoned,09/30/2013,M12812,Quikrete Holdings Inc.,L14647,Continental Cement Company LLC,MO,173,Ralls,324100,Cement,,,Stone,,-91.347222,39.678888,Ralls
+2300284,Amrize Ste Genevieve Plant,Facility,Active,05/31/2005,0193740,Amrize Ltd,0051046,Amrize Cement Inc.,MO,186,Ste Genevieve,324100,Cement,,,Stone,256,-90.270556,38.098889,Bloomsdale
+2301608,St Louis Terminal,Facility,Abandoned,02/15/1979,M06982,Buzzi S p A,L06101,River Cement Company,MO,510,St Louis City,324100,Cement,,,Stone,,,,
+2301609,St Louis Distributing Plant,Facility,Abandoned,12/29/1978,M00120,Gulf + Western Industries Inc,L00203,Marquette Cement Manufacturing Company,MO,510,St Louis City,324100,Cement,,,Stone,,,,
+2301610,St Louis Distribution Station,Facility,Abandoned,02/15/1979,M00222,USX Corp (United States Steel Corp),L00709,Universal Atlas Cement Company,MO,510,St Louis City,324100,Cement,,,Stone,,,,
+2301611,St Louis Distribution Terminal,Facility,Abandoned,02/15/1979,M01644,Holcim Ltd,L01826,Dundee Cement Company,MO,510,St Louis City,324100,Cement,,,Stone,,,,
+2301873,Allen Kohle Pit,Facility,Abandoned,09/06/1983,M37874,Branson Robert J,L37874,Robert J Branson,MO,073,Gasconade,324100,Cement,,,Stone,,,,
+2302171,Sugar Creek Ug Mine,Underground,Active,10/01/2013,M00946,Eagle Materials Inc,0125896,Central Plains Cement Co,MO,095,Jackson,324100,Cement,,,Stone,123,-94.393889,39.145,Sugar Creek
+2302340,Hannibal Plant,Facility,Abandoned,04/01/2008,0062551,American Environmental Services Inc; Continental Cement Company LLC,0074545,"Green America Recycling, LLC",MO,173,Ralls,324100,Cement,,,Stone,0,-91.314476,39.683913,Hannibal
+2302434,Hannibal Underground,Underground,Active,10/01/2013,M12812,Quikrete Holdings Inc.,L14647,"Continental Cement Company, LLC",MO,173,Ralls,324100,Cement,,,Stone,141,-91.312778,39.681944,Hannibal
+2400014,Trident Plant & Quarry ,Facility,Active,02/15/1973,M10343,GCC SAB de CV,0158814,GCC Trident LLC,MT,031,Gallatin,324100,Cement,,,Stone,82,-111.475556,45.948333,Three Forks
+2400015,MONTANA CITY PLANT,Facility,Active,01/15/1979,M06183,CRH PLC,L02019,Ash Grove Cement Company,MT,043,Jefferson,324100,Cement,,,Stone,80,-111.915278,46.549722,Helena
+2500002,Louisville Plant Quarry & Mill,Facility,Active,02/17/2015,M06183,CRH PLC,L02019,Ash Grove Cement Company,NE,025,Cass,324100,Cement,,,Stone,111,-96.159444,41.020556,Louisville
+2500065,Superior Plant,Facility,Abandoned,01/26/1987,M00151,Ideal Basic Industries Inc,L00715,Ideal Basic Industries-Cement Division,NE,129,Nuckolls,324100,Cement,,,Stone,,,,
+2501336,Mobile Plant 1,Surface,Abandoned,10/08/2026,0202782,Mick  Manley; Drew  Kleymann; Pete  Saccoman,0211554,"Manmann Asphalt, LLC",NE,067,Gage,324100,Cement,,,Stone,,-96.744444,40.238611,Beatrice
+2600015,Nevada Cement Co Cement Plant,Facility,Active,07/04/1976,M00946,Eagle Materials Inc,L01086,Nevada Cement Company,NV,019,Lyon,324100,Cement,,,Stone,123,-119.263889,39.619167,FERNLEY
+2601977,"ROYAL CEMENT COMPANY, INC.",Facility,Abandoned,09/05/2008,M38025,Aldo R  DiNardo,L38025,Royal Cement Company Inc,NV,003,Clark,324100,Cement,,,Stone,0,,,Overton
+2900013,Tijeras Plant & Quarry,Facility,Active,07/04/1976,M10343,GCC SAB de CV,L13573,"GCC Rio Grande, Inc.",NM,001,Bernalillo,324100,Cement,,,Stone,101,-106.393056,35.071111,Tijeras
+2901634,Santa Ana,Surface,Abandoned,02/23/2016,0071891,Vulcan Materials Company,L16645,CalMat Co,NM,043,Sandoval,324100,Cement,,,Stone,0,-106.536389,35.315,Albuquerque
+3000002,Catskill Quarry And Plant,Facility,Abandoned,08/01/1982,M00013,Alpha Portland Industries Inc,L00108,Alpha Portland Cement Company,NY,039,Greene,324100,Cement,,,Stone,,,,None
+3000006,AMRIZE RAVENA PLANT,Facility,Active,02/23/1983,0193740,Amrize Ltd,0051046,Amrize Cement Inc.,NY,001,Albany,324100,Cement,,,Stone,189,-73.82,42.504722,Ravena
+3000059,Hudson Cement And Stone Quarry And Mill,Facility,Abandoned,04/21/1981,M02093,St Lawrence Cement LLC,L02390,Independent Cement Corp,NY,111,Ulster,324100,Cement,,,Stone,,,,None
+3000073,Holcim (US) Inc,Facility,Abandoned,03/31/2011,0193740,Amrize Ltd,0051046,Holcim (US) Inc,NY,039,Greene,324100,Cement,,,Stone,,-73.867778,42.237222,Catskill
+3000088,Howes Cave Terminal,Facility,Abandoned,07/02/1986,M07965,Dyckerhoff AG,L10227,Glens Falls Cement Company Inc,NY,095,Schoharie,324100,Cement,,,Stone,,,,?
+3000280,Jamesville Q & M Or Jamesville Pl,Surface,Abandoned,09/08/1981,M00013,Alpha Portland Industries Inc,L00108,Alpha Portland Cement Company,NY,067,Onondaga,324100,Cement,,,Stone,,,,
+3000585,Glens Falls Plant,Facility,Abandoned,10/05/2023,M00004,Heidelberg Materials AG,L17551,Heidelberg Materials US Cement LLC,NY,113,Warren,324100,Cement,,,Stone,0,-73.621167,43.309743,Glens Falls
+3003320,ST. LAWRENCE CEMENT,Facility,Abandoned,05/09/2005,M02093,St Lawrence Cement LLC,L15685,St Lawrence Cement LLC,NY,021,Columbia,324100,Cement,,,Stone,0,-73.748333,42.294167,Hudson
+3100582,Castle Hayne Quarry & Plant,Facility,Abandoned,12/09/1983,M00151,Ideal Basic Industries Inc,L00715,Ideal Basic Industries-Cement Division,NC,129,New Hanover,324100,Cement,,,Stone,,,,
+3102333,Town of Lake Lure,Surface,Abandoned,07/14/2022,,,,Tim Edwards Landscaping Inc,NC,161,Rutherford,324100,Cement,,,Stone,0,,,Lake Lure
+3300069,Amrize Paulding Plant,Facility,Active,01/18/1974,0193740,Amrize Ltd,0051046,Amrize Cement Inc.,OH,125,Paulding,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,90,-84.603889,41.179444,Paulding
+3300161,Fairborn Cement Plant,Surface,Active,10/24/2013,M00946,Eagle Materials Inc,0149573,Fairborn Cement Company,OH,057,Greene,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,108,-83.965833,39.778889,Fairborn
+3400023,Amrize Ada Plant,Surface,Active,03/08/1990,0193740,Amrize Ltd,0051046,Amrize Cement Inc,OK,123,Pontotoc,324100,Cement,,,Stone,155,-96.608889,34.768056,Ada
+3400026,Tulsa Plant,Facility,Active,03/03/2005,M00946,Eagle Materials Inc,0127193,Central Plains Cement Co.,OK,131,Rogers,324100,Cement,,,Stone,121,-95.815,36.164444,Tulsa
+3400028,Pryor Mill,Surface,Abandoned,11/25/1980,M00122,Lone Star Industries Inc,L04351,Oklahoma Cement,OK,097,Mayes,324100,Cement,,,Stone,,,,
+3401289,LONE STAR PRYOR PLT MILL & QY,Surface,Active,11/20/1979,M06982,Buzzi S p A,L17977,Buzzi Unicem USA,OK,097,Mayes,324100,Cement,,,Stone,115,-95.281111,35.986944,Pryor
+3401663,SINTERTEC DIV OF BPI INC,Facility,Abandoned,11/18/2005,M10816,Joe  Quigley,L14154,Sintertec-Div/BPI Inc,OK,101,Muskogee,324100,Cement,,,Stone,0,-95.302365,35.792867,Muskogee
+3502609,Huntington Plant,Facility,Abandoned,05/23/1983,M00583,Oregon Portland Cement Company,L00713,Oregon Portland Cement Company,OR,001,Baker,324100,Cement,,,Stone,,,,
+3502970,Durkee Cement Plant,Facility,Active,01/28/1980,M06183,CRH PLC,L02019,Ash Grove Cement Co,OR,001,Baker,324100,Cement,,,Stone,118,-117.421111,44.543611,Durkee
+3600006,Hercules Cement LP,Facility,Active,01/19/1979,M06982,Buzzi S p A,L04844,Buzzi Unicem USA ,PA,095,Northampton,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,125,-75.267222,40.752778,Stockertown
+3600014,Bessemer Cement Company & No 8 Quarry,Facility,Abandoned,11/05/1982,M00171,Louisville Cement Company,L00200,Bessemer Cement Company,PA,073,Lawrence,324100,Cement,,,Stone,,,,
+3600125,KEYSTONE CEMENT COMPANY ,Facility,Active,07/04/1976,0139981,Elementia Materiales,L17330,Keystone Cement Company ,PA,095,Northampton,324100,Cement,142900,"Crushed, Broken Stone NEC",Stone,124,-75.405556,40.709167,Bath
+3600136,Essroc Cement Corp Plant #3,Facility,Abandoned,06/20/2016,M00004,Heidelberg Materials AG,L14716,Essroc Cement Corporation,PA,095,Northampton,324100,Cement,,,Stone,0,-75.319167,40.736111,Nazareth
+3600158,Northampton Terminal & Quarry,Facility,Abandoned,08/29/1996,M02063,Lafarge S A,L09304,Lafarge Corp,PA,095,Northampton,324100,Cement,,,Stone,,,,?
+3600166,"Lehigh White Cement Company, LLC",Facility,Active,05/23/1977,0140381,Cementir Holding; Cemex SA,0156793,"Lehigh White Cement Company, LLC",PA,133,York,324100,Cement,,,Stone,48,-76.7675,39.948889,York
+3600185,EVANSVILLE PLANT,Facility,Active,05/09/1978,M00004,Heidelberg Materials AG,L17551,Heidelberg Materials US Cement LLC,PA,011,Berks,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,173,-75.894167,40.471667,Evansville
+3600186,Oley No 1 Quarry ,Facility,Abandoned,03/23/1983,M00004,Heidelberg Materials AG,L17551,Lehigh Cement Company LLC,PA,011,Berks,324100,Cement,,,Stone,0,-75.776114,40.343415,Reading
+3600190,Nazareth Plant I,Facility,Active,07/04/1976,M00004,Heidelberg Materials AG,L17551,Heidelberg Materials US Cement LLC,PA,095,Northampton,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,159,-75.297778,40.724722,Nazareth
+3600215,Armstrong Cement & Supply Corp,Facility,Active,08/30/1983,M00734,Snyder Associated Companies Inc,L07908,Armstrong Cement & Supply Corp,PA,019,Butler,324100,Cement,,,Stone,55,-79.6975,40.795,Cabot
+3600257,Northampton Plant,Facility,Abandoned,03/23/1983,M00004,Heidelberg Materials AG,L00002,Lehigh Portland Cement Company,PA,095,Northampton,324100,Cement,,,Stone,,,,?
+3600271, Amrize Whitehall Plant,Facility,Active,07/04/1976,0193740,Amrize Ltd,0051046,Amrize Cement Inc.,PA,077,Lehigh,324100,Cement,,,Stone,80,-75.504722,40.685833,Whitehall
+3602616,Universal Plant,Facility,Abandoned,01/26/1981,M00222,USX Corp (United States Steel Corp),L00275,United States Steel Corp,PA,003,Allegheny,324100,Cement,,,Stone,,,,
+3606078,COSMOS CEMENT CO. PITTSBURGH,Facility,Abandoned,09/06/2001,M09149,Cemex S A,L17925,Kosmos Cement Company,PA,003,Allegheny,324100,Cement,,,Stone,0,,,
+3607463,Essroc Cement Corp - Bessemer PA,Facility,Abandoned,11/03/2009,M00004,Heidelberg Materials AG,L14716,Essroc Cement Corp,PA,073,Lawrence,324100,Cement,,,Stone,0,-80.494563,40.971048,Bessemer
+3800007,HM Southeast Cement,Facility,Active,05/27/2008,M00004,Heidelberg Materials AG,L17329,Heidelberg Materials,SC,035,Dorchester,324100,Cement,,,Stone,183,-80.446944,33.224444,Harleyville
+3800014,Amrize Holly Hill Plant,Facility,Active,12/18/1978,0193740,Amrize Ltd,0051046,Amrize Cement Inc.,SC,075,Orangeburg,324100,Cement,,,Stone,176,-80.413611,33.322778,Holly Hill
+3800305,HARLEYVILLE MINE & PLANT,Facility,Active,12/20/1978,M12812,Quikrete Holdings Inc.,0119988,"Quikrete Construction Materials, LLC ",SC,035,Dorchester,324100,Cement,,,Stone,130,-80.447222,33.224444,Harleyville
+3800726,Coastal Concrete Charleston Sand Mine,Surface,Abandoned,07/08/2025,,,,"Coastal Concrete Southeast, LLC",SC,029,Colleton,324100,Cement,,,Stone,0,,,Cottageville
+3800756,Columbia Mill,Surface,Abandoned,03/16/2021,0131201,Raymond  Bean; Steve  Ingle,0149314,Twin Pines Minerals LLC,SC,063,Lexington,324100,Cement,,,Stone,,,,"Columbia, SC"
+3900022,GCC Dacotah Inc,Facility,Active,12/30/2014,M10343,GCC SAB de CV,L18316,GCC Dacotah Inc,SD,103,Pennington,324100,Cement,,,Stone,108,-103.268889,44.082222,Rapid City
+3900967,South Dakota Cement Plant,Facility,Abandoned,10/09/1990,M00177,State Of South Dakota,L00205,Dacotah Cement,SD,103,Pennington,324100,Cement,,,Stone,,,,
+4000039,Bennett's Lake Quarry,Surface,Active,02/11/1976,M06982,Buzzi S p A,L06194,Buzzi Unicem USA,TN,115,Marion,324100,Cement,,,Stone,17,-85.529444,35.080278,Jasper
+4000069,Cowan Quarry & Crushing Plant,Surface,Abandoned,07/30/1981,M00120,Gulf + Western Industries Inc,L00203,Marquette Cement Manufacturing Company,TN,051,Franklin,324100,Cement,,,Stone,,,,
+4000202,Kingsport Shale Quarry And Mill,Facility,Abandoned,05/03/1985,M04089,Macgas V Inc; Moore Mc Cormack Cement Inc,L05070,Dixie Cement Company Inc,TN,163,Sullivan,324100,Cement,,,Stone,,,,
+4000602,Nashville Plant,Facility,Abandoned,12/01/1980,M00120,Gulf + Western Industries Inc,L00203,Marquette Cement Manufacturing Company,TN,037,Davidson,324100,Cement,,,Stone,,,,
+4000838,Signal Mountain Cement Co,Facility,Active,05/11/1973,M06982,Buzzi S p A,L06194,Buzzi Unicem USA,TN,065,Hamilton,324100,Cement,,,Stone,123,-85.333056,35.103611,Chattanooga
+4000839,Cowan Cement Plant,Facility,Abandoned,07/30/1981,M00120,Gulf + Western Industries Inc,L00203,Marquette Cement Manufacturing Company,TN,051,Franklin,324100,Cement,,,Stone,,,,
+4000840,Knoxville Cement Plant,Facility,Active,04/04/2012,M09149,Cemex S A,0095225,"CEMEX Construction Materials Atlantic, LLC",TN,093,Knox,324100,Cement,,,Stone,147,-83.836667,36.026389,Knoxville
+4002034,Kingsport Cement Mill,Facility,Abandoned,03/05/1984,M04089,Macgas V Inc; Moore Mc Cormack Cement Inc,L05070,Dixie Cement Company Inc,TN,163,Sullivan,324100,Cement,,,Stone,,,,
+4100010,Capitol Cement Plant & Quarry,Facility,Active,07/15/1983,M02277,Zachry Corporation,L14245,"Capitol Aggregates, Inc.",TX,029,Bexar,324100,Cement,,,Stone,115,-98.42,29.545556,San Antonio
+4100026,Ash Grove Cement Company,Facility,Active,09/30/1990,M06183,CRH PLC,L02019,Ash Grove Cement Company,TX,139,Ellis,324100,Cement,,,Stone,124,-97.029722,32.526111,Midlothian
+4100057,Alamo Cement Plant,Facility,Abandoned,12/31/1985,M06982,Buzzi S p A,L04419,Alamo Cement Company Ltd,TX,029,Bexar,324100,Cement,,,Stone,,,,
+4100060,Odessa Cement Plant,Facility,Active,11/13/1979,M10343,GCC SAB de CV,0148313,GCC Permian,TX,135,Ector,324100,Cement,,,Stone,86,-102.5625,31.742222,Odessa
+4100071,Midlothian Quarry and Plant ,Facility,Active,07/04/1976,M12812,Quikrete Holdings Inc.,L14647,"Continental Cement Company, LLC",TX,139,Ellis,324100,Cement,,,Stone,274,-97.025833,32.463333,Midlothian
+4100079,Waco Plant,Facility,Active,07/04/1976,0140381,Cementir Holding; Cemex SA,0156793,Lehigh White Cement Company LLC,TX,309,Mclennan,324100,Cement,,,Stone,72,-97.242222,31.482222,Waco
+4100283,MARYNEAL QUARRY AND  MILL,Facility,Active,06/30/1976,M06982,Buzzi S p A,L17977,Buzzi Unicem USA,TX,353,Nolan,324100,Cement,,,Stone,134,-100.507222,32.211944,Maryneal
+4100284,Houston Cement Plant,Facility,Abandoned,01/05/1984,M00122,Lone Star Industries Inc,L00169,Lone Star Industries Inc,TX,201,Harris,324100,Cement,,,Stone,,,,
+4100787,Gulf Coast Plant,Facility,Abandoned,05/18/1994,M09149,Cemex S A,L11668,Gulf Coast Portland Cement Company,TX,201,Harris,324100,Cement,,,Stone,,,,
+4101503,Orange Plant,Facility,Abandoned,04/28/1987,M06982,Buzzi S p A,L06101,River Cement Company,TX,361,Orange,324100,Cement,,,Stone,,,,
+4102377,Corpus Christi Plant,Facility,Abandoned,01/14/1986,M00946,Eagle Materials Inc,L07397,Centex Cement Corp,TX,355,Nueces,324100,Cement,,,Stone,,,,
+4102781,Texas-Lehigh Cement Plant & Quarry,Facility,Active,06/21/1978,M07250,Eagle Materials Inc & Heidelberger Zement Ag,L09203,Texas Lehigh Cement Company LP,TX,209,Hays,324100,Cement,,,Stone,145,-97.844167,30.057778,Buda
+4102820,Hunter Cement Plant ,Facility,Active,04/15/1980,M06183,CRH PLC,0187113,Ash Grove Cement South Texas LLC,TX,091,Comal,324100,Cement,,,Stone,133,-98.025,29.482778,New Braunfels
+4102885,Balcones Plant,Facility,Active,07/26/1979,M09149,Cemex S A,0093625,"CEMEX Construction Materials South, LLC",TX,091,Comal,324100,Cement,,,Stone,85,-98.183611,29.673611,New Braunfels
+4103019,1604 QUARRY & PLANT,Facility,Active,09/24/1986,M06982,Buzzi S p A,0116045,Alamo Cement Company ,TX,029,Bexar,324100,Cement,,,Stone,138,-98.373333,29.610833,San Antonio
+4103138,Midlothian Quarry & Plant,Facility,Abandoned,02/07/1983,M32373,Dal-Tex Cement Company,L32373,Dal-Tex Cement Company,TX,139,Ellis,324100,Cement,,,Stone,,,,
+4103307,Amrize Midlothian Plant,Facility,Active,04/24/1985,0193740,Amrize Ltd,0051046,Amrize Cement Inc.,TX,139,Ellis,324100,Cement,,,Stone,151,-96.973611,32.511111,Midlothian
+4104132,GCSM #11,Facility,Abandoned,08/01/2001,M11580,Constar Inc,L13417,Gulf Coast Stabilized Materials,TX,201,Harris,324100,Cement,,,Stone,0,,,Houston
+4104543,"Petroleum Coke Grinding, Inc.",Facility,Abandoned,07/23/2009,M09149,Cemex S A,L18165,"Cemex, Inc.",TX,201,Harris,324100,Cement,,,Stone,0,-95.306062,29.752129,Houston
+4105717,Strain Quarry,Surface,Active,11/15/2024,0165641,Jeremy  House,0179873,Devonian Services,TX,317,Martin,324100,Cement,,,Stone,2,-101.843889,32.258056,Stanton
+4200013,Amrize Devil's Slide Plant ,Facility,Active,07/04/1976,0193740,Amrize Ltd,0051046,Amrize Cement Inc,UT,029,Morgan,324100,Cement,,,Stone,115,-111.540833,41.064167,Morgan
+4201340,Salt Lake City Plant,Facility,Abandoned,03/20/1989,M00122,Lone Star Industries Inc,L00169,Lone Star Industries Inc,UT,035,Salt Lake,324100,Cement,,,Stone,,,,
+4201665,Leamington Cement Plant,Facility,Active,05/07/1980,M06183,CRH PLC,L02019,Ash Grove Cement Company,UT,023,Juab,324100,Cement,142200,"Crushed, Broken Limestone NEC",Stone,100,-111.809167,39.696944,Leamington
+4201672,Martin Marietta Cement Plant,Facility,Abandoned,12/18/1980,M00174,Martin Marietta Materials Inc,L00210,Martin Marietta Cement,UT,023,Juab,324100,Cement,,,Stone,,,,
+4400068,ROANOKE CEMENT COMPANY,Facility,Active,03/28/1979,M13647,Titan Cement International S A,L13032,"Roanoke Cement Co., LLC",VA,023,Botetourt,324100,Cement,,,Stone,132,-79.989444,37.461667,Cloverdale
+4405046,Chesapeake Plant,Facility,Active,05/30/2012,M11763,Imerys S A,L08444,"Imerys Norfolk, Inc.",VA,550,Chesapeake (City),324100,Cement,,,Stone,72,-76.287222,36.814167,Chesapeake
+4500042,Metaline Falls Washington Plant Of Lafar,Facility,Abandoned,08/10/1990,M02063,Lafarge S A,L09304,Lafarge Corp,WA,051,Pend Oreille,324100,Cement,,,Stone,,,,
+4500359,Seattle Plant,Facility,Active,01/01/1992,M06183,CRH PLC,L02019,Ash Grove Cement Company,WA,033,King,324100,Cement,,,Stone,83,-122.3425,47.567222,Seattle
+4500805,Seattle Plant,Facility,Abandoned,01/17/2020,0119681,Holcim Ltd,L18663,Lafarge North America Inc,WA,033,King,324100,Cement,,,Stone,0,-122.345278,47.554444,Seattle
+4502166,Lehigh Northwest Cement Company,Facility,Active,10/01/1988,M00004,Heidelberg Materials AG,0086244,HM Northwest Cement Company,WA,073,Whatcom,324100,Cement,,,Stone,11,-122.524722,48.769167,Bellingham
+4502749,Cement Plant,Facility,Abandoned,06/01/1989,M00004,Heidelberg Materials AG,L00002,Lehigh Portland Cement Company,WA,051,Pend Oreille,324100,Cement,,,Stone,,,,
+4600007,Martinsburg,Facility,Active,03/10/1976,M12812,Quikrete Holdings Inc.,0119988,"Quikrete Construction Materials, LLC",WV,003,Berkeley,324100,Cement,,,Stone,141,-77.974167,39.437222,Martinsburg
+4700750,Milwaukee Grinding Plant,Facility,Abandoned,06/08/1981,M00004,Heidelberg Materials AG,L00002,Lehigh Portland Cement Company,WI,079,Milwaukee,324100,Cement,,,Stone,,,,
+4701091,Manitowoc Plant,Facility,Abandoned,06/03/1980,M00181,Crane Company,L02747,Medusa Cement Company,WI,071,Manitowoc,324100,Cement,,,Stone,,,,
+4800007,Mountain Cement Company,Facility,Active,04/30/1986,M00946,Eagle Materials Inc,L08533,Mountain Cement Company LLC,WY,001,Albany,324100,Cement,,,Stone,127,-105.603056,41.267778,Laramie
+5001449,A B I Cement Plant,Facility,Abandoned,08/29/1989,M00021,KRC Aggregate Inc,L00014,Anchorage Sand & Gravel Company Inc,AK,005,Cook Inlet Susitna,324100,Cement,,,Stone,,,,
+5100025,Waianae Plant,Facility,Abandoned,07/25/1985,M00446,Kaiser Cement Corp,L00526,Kaiser Cement Corp,HI,003,Honolulu,324100,Cement,,,Stone,,,,
+5400001,Ponce Cement Plant,Facility,Active,11/16/1979,M09149,Cemex S A,L01823,Cemex de Puerto Rico,PR,113,Ponce,324100,Cement,,,Stone,109,-66.226944,18.097778,Ponce
+5400120,Cantera Espinosa,Facility,Active,11/16/1979,0101985,Cementos Argos S A,L12290,Argos Puerto Rico Corp,PR,091,Manati,324100,Cement,,,Stone,50,-66.276944,18.438611,Dorado

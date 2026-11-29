@@ -1,0 +1,1140 @@
+id,establishment_name,establishment_id,company_name,street_address,city,state,zip_code,naics_code,size,annual_average_employees,total_hours_worked,total_deaths,total_dafw_cases,total_djtr_cases,total_other_cases,total_injuries,year_filing_for
+2499475,EZ Mix Inc - Tuxford,401693,EZ Mix Inc.,11450 Tuxford Street,Sun Valley,CA,91352,327320,21,31,64480,0,0,0,0,0,2024
+2499474,EZ Mix Inc - Rialto,401695,EZ Mix Inc.,3355 S. Industrial Drive,Bloomington,CA,92316,327320,21,51,106080,0,0,0,1,1,2024
+2499090,Parex USA,799800,Parex USA,2036 E. Henderson St,Cleburne,TX,76031,327320,21,26,34175,0,0,0,0,0,2024
+2498599,EDGEWATER,926383,Casa Redimix Concrete Corp,886 EDGEWATER ROAD,BRONX,NY,10474,327320,21,43,100087,0,2,0,1,3,2024
+2498647,SCOTT AVE,926416,BROOKLYN READY MIX,470 SCOTT AVE,BROOKLYN,NY,11222,327320,21,24,53572,0,1,0,0,1,2024
+2498731,Holliday Rock,1252873,Holliday Rock,1401 N. Benson Ave.,Upland,CA,91786,327320,3,925,191315172,0,5,20,1,26,2024
+2499918,Dickinson Ready Mix,114406,Dickinson Ready Mix,37 Westgate Ave,Dickinson,ND,58601,327320,21,45,106281,0,0,0,2,2,2024
+2500568,Moultrie County Ready Mix,168640,"Mid-Illinois Concrete, Inc",622 S. Worth,Sullivan,IL,61951,327320,1,13,22585,0,0,0,0,0,2024
+2500599,Effingham Ready Mix,168677,"Mid-Illinois Concrete, Inc",1301 Commerce Ave.,Effingham,IL,62401,327320,1,15,28189,0,0,0,0,0,2024
+2500596,Clark County Ready Mix,168711,"Mid-Illinois Concrete, Inc",1001 Ridgelawn Road,Martinsville,IL,62442,327320,1,5,7667,0,1,0,0,1,2024
+2500586,Greenville Ready Mix,168729,"Mid-Illinois Concrete, Inc",1311 South 4th,Greenville,IL,62246,327320,1,6,8490,0,0,0,0,0,2024
+2500582,Vandalia Ready Mix,168749,"Mid-Illinois Concrete, Inc",1021 Janette Ave,Vandalia,IL,62471,327320,1,9,13910,0,1,0,0,1,2024
+2500577,Charleston Farrier,168872,"Mid-Illinois Concrete, Inc",2417 18th Street,Charleston,IL,61920,327320,1,8,14627,0,0,0,0,0,2024
+2500574,Mattoon Ready Mix,168950,"Mid-Illinois Concrete, Inc",1413 Dewitt Ave. East,Mattoon,IL,61938,327320,1,10,18442,0,0,0,0,0,2024
+2500563,Toledo Concrete,168985,"Mid-Illinois Concrete, Inc",900 E Main,Toledo,IL,62468,327320,1,3,5297,0,0,0,0,0,2024
+2500546,Moritz Concrete,168993,"Mid-Illinois Concrete, Inc",1805 S 4th Street,Effingham,IL,62401,327320,21,27,41150,0,1,0,1,2,2024
+2500591,Hillsboro Ready Mix,418504,Mid-Illinois Concrete,935 Ash Street,Hillsboro,IL,62049,327320,1,6,10183,0,0,0,0,0,2024
+2500218,Genesis Concrete,1067470,Genesis Concrete,2072 Fox Ln,Tuttle,OK,73089,327320,21,75,159520,0,1,2,0,3,2024
+2500135,BLT Companies,1087590,BLT Companies,3515 Gila Ridge Rd,Yuma,AZ,85365,327320,21,96,167592,0,0,0,1,1,2024
+2501549,Northampton,795680,Csma LLC - DBA Construction SE,40 Hatfield St,Northampton,MA,1060,327320,1,1,2220,0,0,0,0,0,2024
+2501550,Springfield,795681,Csma LLC - DBA Construction SE,Rocus St,Springfield,MA,1104,327320,1,2,5376,0,0,0,0,0,2024
+2501551,Wilbraham,795682,Csma LLC - DBA Construction SE,2420 Boston Rd,Wilbraham,MA,1095,327320,21,54,108036,0,0,0,0,0,2024
+2501361,TN - Franklin 918,824926,IMI TENNESSEE LLC,515 Downs Blvd,Franklin,TN,37064,327320,21,19,38623,0,0,0,0,0,2024
+2501368,TN - Office Tennessee 300,824927,IMI TENNESSEE LLC,2001 Antioch Pike,Nashville,TN,37013,327320,21,39,78361,0,0,0,0,0,2024
+2501395,TN - Murfreesboro 885,824928,IMI TENNESSEE LLC,5024 Old Nashville Hwy,Murfreesboro,TN,37129,327320,21,12,24896,0,0,0,0,0,2024
+2501365,TN - Nashville Airport 890,824933,IMI TENNESSEE LLC,141 Bush Rd,Nashville,TN,37217,327320,21,19,39477,0,0,0,0,0,2024
+2501243,Milford (OH) 401,824936,IMI OHIO LLC,911 US 50,Milford,OH,45150,327320,1,17,37085,0,0,0,0,0,2024
+2502581,IN - Corporate Inside Sales 199,824965,IMI INDIANA LLC,8032 N SR 9,Greenfield,IN,46140,327320,21,50,106332,0,0,0,0,0,2024
+2502585,IN - Kentucky Avenue 155,824968,IMI INDIANA LLC,2605 Kentucky AVe,Indianapolis,IN,46221,327320,21,31,71917,0,0,2,0,2,2024
+2502594,IN - Office Corporate 100,824970,IMI INDIANA LLC,8032 N SR 9,Greenfield,IN,46140,327320,21,47,92033,0,0,0,0,0,2024
+2502597,IN - Post Road 105,824973,IMI INDIANA LLC,3115 N Post Rd,Indianapolis,IN,46226,327320,21,30,69330,0,0,0,0,0,2024
+2502599,IN - QC Indiana 240,824977,IMI INDIANA LLC,8032 N SR 9,Greenfield,IN,46140,327320,21,24,48239,0,1,0,0,1,2024
+2502601,IN - Shared Services - HR 086,824983,IMI INDIANA LLC,8032 N State Road 9,Greenfield,IN,46140,327320,21,51,102884,0,0,0,0,0,2024
+2501771,Metro Ready Mix,910543,Metro Ready Mix,101 Southgate Ave,Iowa City,IA,52240,327320,1,12,21838,0,0,0,0,0,2024
+2501364,TN - LaVergne 911 - 94911,919283,IMI TENNESSEE LLC,160 Jones Blvd,LaVergne,TN,37086,327320,1,14,26920,0,0,1,0,1,2024
+2502602,IN - Shared Services - IT 088,920118,imi INDIANA LLC,8032 IN-9,Greenfield,IN,46140,327320,21,27,55794,0,0,0,0,0,2024
+2503219,Outback Inc,1053437,,4201 W Shaw Ave #106,Fresno,CA,93722,327320,22,106,195398,0,3,0,1,4,2024
+2501244,South Lebanon 402,1073629,"IMI OHIO, LLC",1622 Mason Morrow Millgrove Road,Lebanon,OH,45036,327320,21,16,29437,0,1,1,0,2,2024
+2501237,Fairfield 403,1073630,"IMI OHIO, LLC",107 river Circle,Fairfield,OH,45014,327320,21,16,31376,0,0,0,0,0,2024
+2501362,TN - Freightliner 891,1073633,"IMI TENNESSEE, LLC",1281 Freightliner Drive,Nashville,TN,37210,327320,21,24,52999,0,0,1,0,1,2024
+2502587,IN - Morris Street 106,1073634,"IMI INDIANA, LLC",4330 W Morris St,Indianapolis,IN,46241,327320,21,17,41976,0,0,0,0,0,2024
+2502590,IN - Noblesville South 153,1073635,"IMI INDIANA, LLC",15215 River Rd,Noblesville,IN,46062,327320,21,16,36822,0,0,0,0,0,2024
+2501247,Kuert - South Bend 601,1073636,"KUERT CONCRETE, LLC",3113 Lincoln Way W,South Bend,IN,46628,327320,21,28,54904,0,0,1,0,1,2024
+2503069,"Strong Ready Mix, Ltd",1240152,"Strong Ready Mix, Ltd",108 CR 583,Abilene,TX,79606,327320,21,35,92300,0,6,2,0,7,2024
+2503016,Schwartz Redi Mix Inc,1254362,Schwartz Redi Mix Inc,34882 Scenic Hwy,Bovey,MN,55709,327320,21,25,44665,0,0,0,0,0,2024
+2504373,North Arlington,55708,Ralph Clayton & Sons LLC,2 Porete Avenue,North Arlington,NJ,7031,327320,21,41,90350,0,0,0,1,0,2024
+2504368,Havenwood Concrete,55727,Ralph Clayton & Sons LLC,7 Havenwood Court,Lakewood,NJ,8701,327320,21,23,42109,0,1,1,0,2,2024
+2504359,Tinton Falls,55729,Ralph Clayton & Sons LLC,100 Commerce Drive,Tinton Falls,NJ,7724,327320,21,28,54885,0,1,1,0,2,2024
+2505564,Russell Ready Mix,266639,Russell Ready Mix,798 N. St. John St.,Russell,KS,67665,327320,1,6,13425,0,0,0,0,0,2024
+2505576,Mid America Redi Mix,266649,Mid America Redi Mix,2510 W Blanchard Ave.,Hutchinson,KS,67501,327320,21,35,44172,0,0,0,0,0,2024
+2505573,"Concrete Service Co., Inc.",266654,"Concrete Service Co., Inc.",221 Baker Ave.,Great Bend,KS,67530,327320,21,42,68310,0,0,0,0,0,2024
+2505557,Custer County Concrete,266679,Custer County Concrete,1700 W State St,Salina,KS,67401,327320,1,3,5402,0,0,0,0,0,2024
+2504336,Main Office,284307,Ralph Clayton & Sons,1355 Campus Parkway,Neptune,NJ,7753,327320,21,41,70450,0,1,0,0,1,2024
+2504378,Ralph Clayton & Sons,545525,Ralph Clayton & Sons,155 Smith Street,Woodbridge,NJ,8832,327320,21,44,93785,0,4,1,2,6,2024
+2504705,Delaware Valley Concrete,568607,Delaware Valley Concrete,248 E. County Line Road,Hatboro,PA,19040,327320,22,85,136558,0,1,0,0,1,2024
+2503506,KY - Lexington 869,824946,IMI KENTUCKY LLC,613 Laco Dr,Lexington,KY,40510,327320,21,21,45195,0,0,1,0,1,2024
+2503579,KY - Office Kentucky 800,824952,IMI KENTUCKY LLC,1440 Selinda Ave,Louisville,KY,40213,327320,21,78,162033,0,0,0,0,0,2024
+2503512,KY - Louisville 834,824958,IMI KENTUCKY LLC,1440 Selinda Ave,Louisville,KY,40213,327320,21,23,46389,0,0,1,0,1,2024
+2503590,KY - QC Kentucky 801,1073632,"IMI KENTUCKY, LLC",1440 Selinda Avenue,Louisville,KY,40213,327320,21,19,38951,0,1,0,0,1,2024
+2503675,New Fairview,1240685,Sunrise Redi Mix LLC,141 Graham Rd,Rhome,TX,76078,327320,21,21,55692,0,2,0,0,2,2024
+2503707,Ponder,1240686,Sunrise Redi Mix LLC,9255 BLAIR RD,JUSTIN,TX,76247,327320,21,39,107484,0,1,0,0,1,2024
+2504510,SheltonsLLC,1254820,Sheltons LLC,194 Skyhawk Dr,Wendover,UT,84083,327320,1,9,21614,0,0,0,0,0,2024
+2506903,TEC-CRETE READY-MIX LLC,512408,TEC-CRETE READY-MIX LLC,177-21 Liberty Avenue,Jamaica,NY,11433,327320,21,25,30021,0,0,0,0,0,2024
+2506399,central Concrete Products Inc,1089020,central Concrete Products Inc,900 South Bradley,Mt Pleasant,MI,48858,327320,21,21,44433,0,0,0,0,0,2024
+2507336,"AAA Zoellner Materials, Inc.",1255617,,5555 Old Missouri Highway 21,Imperial,MO,63052,327320,21,53,109422,0,0,1,0,1,2024
+2507554,"Golden State Pozzolan, LLC",1255667,Golden State Pozzolan LLC,5980 Outfall Circle,Sacramento,CA,95828,327320,1,1,2657,0,0,0,0,0,2024
+2511200,Knife River Materials-Concrete,69640,"Northstar Materials, Inc. dba Knife River Materials",5151 US Hwy 2,Bemidji,MN,56601,327320,1,11,22977,0,0,0,0,0,2024
+2510089,"Orangeburg Redi-Mix Concrete, Inc.",143747,"Orangeburg Redi-Mix Concrete, Inc.",115 Old Elloree Road,Orangeburg,SC,29115,327320,21,24,48890,0,0,0,0,0,2024
+2511066,Builders Concrete/Sanger,485596,Builders Concrete Inc.,17125 E. Kings Canyon,Sanger,CA,93657,327320,21,38,81637,0,0,0,0,0,2024
+2510890,Builders Concrete/Ashlan,487419,Builders Concrete Inc.,3664 W. Ashlan Ave.,Fresno,CA,93722,327320,21,34,74354,0,0,0,0,0,2024
+2510996,Builders Concrete/Bakersfield,487453,Builders Concrete Inc.,8211 Gosford St.,Bakersfield,CA,93313,327320,21,77,141104,1,1,4,0,5,2024
+2511058,Viking Ready Mix/Shirk,487490,Viking Ready Mix Co. Inc.,1800 N. Shirk Rd.,Visalia,CA,93291,327320,21,24,56539,0,0,1,0,1,2024
+2511041,Viking Ready Mix/Hanford,487526,Viking Ready Mix Co. Inc.,12100 11th Ave.,Hanford,CA,93230,327320,21,30,72594,0,1,0,0,1,2024
+2510607,"River City Ready Mix, Inc",967784,"River City Ready Mix, Inc",2845 Hemstock St,La Crosse,WI,54603,327320,21,28,56207,0,1,0,0,1,2024
+2512822,Essex Concrete- Aylett Plant,78110,Essex Concrete,15700 Richmond Tappahannock Highway,Aylett,VA,23009,327320,21,26,54838,0,1,0,0,1,2024
+2512433,"Jim Brisco Enterprises, Inc.",657976,"Jim Brisco Enterprises, Inc.",221 Airpark Rd. Ste. A,Atwater,CA,95301,327320,21,39,79032,0,0,0,0,0,2024
+2516107,"Coleman Concrete, Inc.",73129,,9 NH Route 113,Conway,NH,3818,327320,21,110,257400,0,4,1,1,6,2024
+2514910,Osborne Concrete,650160,John D Osborne Trucking Inc.,37500 Northline Rd,Romulus,MI,48174,327320,21,22,42529,0,0,0,1,1,2024
+2515023,JDM Materials Company,229693,JDM Materials Company,851 County Line Rd,Huntington Valley,PA,19006,327320,22,120,289826,0,0,2,0,2,2024
+2518919,"Master Made Tanks, Inc.",313192,"Master Made Tanks, Inc.",169 N. Carbon City Road,Paris,AR,72855,327320,21,35,80220,0,1,0,1,2,2024
+2521743,Buffalo Ridge Concrete Inc.,918038,Buffalo Ridge Concrete Inc.,47197 Winter Place,Sioux Falls,SD,57107,327320,21,39,75076,0,0,0,2,2,2024
+2525226,King's Ready Mix,959935,"King's Material, Inc.",355 50th Ave Drive SW,Cedar Rapids,IA,52404,327320,21,37,55100,0,1,0,0,1,2024
+2525323,320130 - Ready Mix Indirects,1260806,Knife River,2450 SE Highway 10,St Cloud,MN,56304,327320,21,22,44232,0,0,0,0,0,2024
+2525516,323930 - KRC NC Albertville RMX,1260875,Knife River,9800 NE 70th St,Monticello,MN,55362,327320,21,20,45984,0,0,0,0,0,2024
+2528067,Todd's Redi Mix,247182,,1770 23rd street,rice lake,WI,54868,327320,21,76,157967,0,0,1,1,2,2024
+2527711,"Graziano Redi-Mix, Inc.",642100,"Graziano Redi-Mix, Inc.",60 First Street,Bridgewater,MA,2324,327320,21,27,51556,0,0,0,0,0,2024
+2529497,"Sorrento Lumber Co., Inc.",1079265,"Sorrento Lumber Co., Inc.",9563 Airline Hwy,Sorrento,LA,70778,327320,22,109,237916,0,1,0,1,2,2024
+2528036,Thorne Ready Mix Plant,1261516,Calportland Company,410 N Thorne Ave,Fresno,CA,93706,327320,21,24,55411,0,1,1,0,2,2024
+2528578,Hanford Ready Mix Plant,1261521,Calportland Company,7761 Hanford Armona Rd,Hanford,CA,93230,327320,1,13,46142,0,0,1,0,1,2024
+2528028,Exeter Ready Mix Plant,1261525,Calportland Company,1132 N Belmont Rd,Exeter,CA,93221,327320,1,10,40166,0,0,0,0,0,2024
+2528753,Farmersville Ready Mix Plant,1261526,Calportland Company,542 Terry Ave,Farmersville,CA,93223,327320,1,8,989,0,0,0,0,0,2024
+2528733,Lemoore Ready Mix Plant,1261532,Calportland Company,1000 S 19th Ave,Lemoore,CA,93245,327320,1,7,1947,0,0,0,0,0,2024
+2528831,Tulare Ready Mix Plant,1261535,Calportland Company,"3500 S Blackstone St, Tulare, CA 93274",Tulare,CA,93274,327320,1,10,24692,0,0,0,0,0,2024
+2528817,Porterville Ready Mix Plant,1261537,Calportland Company,"14200 Rd 284, Porterville, CA 93257",Porterville,CA,93257,327320,1,8,20814,0,0,0,0,0,2024
+2528224,Turlock Ready Mix Plant,1261557,Calportland Company,1301 Fulkerth Rd,Turlock,CA,95380,327320,1,7,13865,0,2,0,0,2,2024
+2528420,Lathrop Ready Mix Plant,1261564,Calportland Company,1945 Lathrop Rd,Lathrop,CA,95330,327320,1,10,10988,0,1,0,0,1,2024
+2528075,Tracy Ready Mix Plant,1261567,Calportland Company,28983 S MacArthur Dr,Tracy,CA,95376,327320,1,6,9199,0,0,0,0,0,2024
+2528012,Central Valley Administration,1261572,Calportland Company,"465 E Fir Ave Ste 204, Fresno, CA 93720",Fresno,CA,93720,327320,1,12,37271,0,0,0,0,0,2024
+2531519,New River Ready Mix,364664,CalPortland,39333 N. New River Road,Peoria,AZ,85383,327320,21,6,9500,0,1,0,0,1,2024
+2531252,Buckeye Ready Mix,368310,CalPortland,31805 West Southern Avenue,Buckeye,AZ,85326,327320,1,3,3447,0,0,0,0,0,2024
+2531301,Fountain Hills Ready Mix,368916,CalPortland,13106 North Hiawatha Road,Fort McDowell,AZ,85264,327320,1,2,3263,0,0,0,0,0,2024
+2531315,Higley Ready Mix,368970,CalPortland,3410 North Higley Road,Mesa,AZ,85215,327320,21,4,7461,0,0,0,0,0,2024
+2531490,Maricopa Ready Mix,368999,CalPortland,2425 West Power Line Road,Maricopa,AZ,85239,327320,21,3,4602,0,0,0,0,0,2024
+2531172,Queen Creek Ready Mix,369022,CalPortland,39401 Schnepf Road,San Tan Valley,AZ,85140,327320,1,7,9998,0,0,0,0,0,2024
+2531222,43rd Avenue Ready Mix,369248,CalPortland,4850 South 47th Avenue,Phoenix,AZ,85041,327320,1,4,6148,0,0,0,1,1,2024
+2531615,West Broadway Ready Mix Plant,552678,CalPortland,7845 W. Broadway Rd.,Phoenix,AZ,85043,327320,1,4,4821,0,0,0,0,0,2024
+2532864,Maryland Portable Concrete Riverside Plant,669750,Maryland Portable Concrete,1540 S. Philadelphia Blvd.,Aberdeen,MD,21001,327320,21,62,123323,0,2,0,1,3,2024
+2532831,Maryland Portable Concrete Elkton Plant,669777,Maryland Portable Concrete,1447 W. Pulaski Highway,Elkton,MD,21921,327320,21,33,70090,0,0,0,0,0,2024
+2530441,"86, Middletown Ready Mix",1074016,"E. Tetz & Son, LLC",63 Cemetery Rd,Middletown,NY,10940,327320,21,36,61105,0,0,0,0,0,2024
+2531530,Jackrabbit Ready Mix,1080857,CalPortland,8050 S. Jackrabbit Trail,Buckeye,AZ,85326,327320,1,3,5862,0,0,0,0,0,2024
+2531574,Sun City Ready Mix,1080871,CalPortland,14521 N. 115th Avenue,El Mirage,AZ,85335,327320,1,3,5395,0,0,0,0,0,2024
+2531604,Litchfield Lab,1080916,CalPortland,11923 W. Indian School Road,Avondale,AZ,85392,327320,1,10,18403,0,0,0,0,0,2024
+2533939,Boston Sand & Gravel Charlestown,822367,Boston Sand & Gravel Co,40 Bunker Hill Industrial Park,Charlestown,MA,2129,327320,21,68,135633,0,8,1,2,9,2024
+2536611,American Materials,192145,ALM Holding Company,717 Short Street,Eau Claire,WI,54701,327320,21,33,68500,0,2,0,2,4,2024
+2535723,Brannan Ready Mix South,199974,Brannan Sand and Gravel,2600 W Union,Englewood,CO,80110,327320,21,23,47505,0,0,0,1,1,2024
+2535717,Brannan Ready Mix Central,199993,Brannan Sand and Gravel,7291 Colorado Blvd,Commerce City,CO,80022,327320,1,19,38624,0,0,0,0,0,2024
+2535750,Brannan Ready Mix West,200020,Brannan Sand and Gravel,305 W 60th Pl,Denver,CO,80216,327320,1,2,3947,0,0,0,0,0,2024
+2536186,"Advance Ready Mix Concrete, Inc Plant 2",280236,Advance Ready Mix,201 N Clay St,Louisville,KY,40202,327320,21,14,33238,0,0,0,0,0,2024
+2536258,Advance Ready Mix Corporate office,567957,Advance Ready Mix,11421 Blankenbaker Access Drive,Louisville,KY,40299,327320,21,28,60570,0,0,0,0,0,2024
+2535752,Ready Mixed Concrete Company Franklin,628366,Brannan Sand and Gravel,5775 Franklin St,Denver,CO,80216,327320,21,59,121227,0,0,0,0,0,2024
+2535005,Ready Mixed Concrete Company Arvada,628377,Brannan Sand and Gravel,5550 Sheridan Blvd,Arvada,CO,80212,327320,1,4,10650,0,0,0,0,0,2024
+2535683,Ready Mixed Concrete Company Aurora,628439,Brannan Sand and Gravel,15302 E 25th Drive,Aurora,CO,80011,327320,21,40,86254,0,0,0,0,0,2024
+2535801,Ready Mixed Concrete Company Sedalia,628495,Brannan Sand and Gravel,5775 Airport Road,Sedalia,CO,80135,327320,1,17,42178,0,0,0,0,0,2024
+2535713,Ready Mixed Concrete Company Brighton,628509,Brannan Sand and Gravel,14585 Brighton Rd,Brighton,CO,80601,327320,21,23,46639,0,0,0,0,0,2024
+2535760,Ready Mixed Concrete Company Lafayette,628675,Brannan Sand and Gravel,1195 Rock Creek Circle,Lafayette,CO,80026,327320,1,24,50436,0,0,0,0,0,2024
+2534937,L. Suzio Concrete Company,802682,,975 Westfield Road,Meriden,CT,6450,327320,21,43,87701,0,0,3,0,3,2024
+2536502,Spragues' Ready Mix- Irwindale,920258,Spragues' Ready Mix,230 E Longden Ave,Irwindale,CA,91706,327320,21,30,48211,0,4,0,0,4,2024
+2536549,Spragues' Ready Mix - Simi Valley,920273,Spragues' Ready Mix,5400 Bennett Rd,Simi Valley,CA,93063,327320,1,12,19998,0,1,0,0,1,2024
+2536245,Glendale Plant,978742,Advance Ready Mix Concrete,571 Glendale Hodgenville Rd,Glendale,KY,42740,327320,21,15,8804,0,0,0,0,0,2024
+2536157,Advance Ready Mix Concrete - Elizabethtown,1145900,Advance Ready Mix Concrete,600 New Glendale Rd,Elizabethtown,KY,42701,327320,1,13,26387,0,0,0,0,0,2024
+2542511,"Advance Ready Mix Concrete, Inc Plant 5",280241,Advance Ready Mix,6801 Enterprise Dr,Louisville,KY,40214,327320,1,17,32241,0,0,0,1,1,2024
+2542571,"Advance Ready Mix Concrete, Inc Plant 3",280244,Advance Ready Mix,3098 Element Ln,Louisville,KY,40299,327320,1,14,29637,0,0,2,1,3,2024
+2542550,"Advance Ready Mix Concrete, Inc Plant 6",280245,Advance Ready Mix,5000 Keystone Blvd,Jeffersonville,IN,47130,327320,1,14,36534,0,0,1,1,1,2024
+2541091,DENNIE MANNING CONCRETE INC,410807,DENNIE MANNING CONCRETE INC,15815 ARROW BLVD,FONTANA,CA,92335,327320,1,16,29893,0,0,0,0,0,2024
+2539537,Mesquite Concrete - Falls city,866998,Mesquite Concrete,7566 FM 541 E,Falls City,TX,78113,327320,1,18,42684,0,0,0,0,0,2024
+2539745,Western Ready Mix,893306,Western Ready Mix,241 Josephville Rd,Wentzville,MO,63385,327320,22,90,180000,0,2,1,0,3,2024
+2536972,Blue Dot Readi Mix,920438,Blue Dot Readi Mix,11330 Bain School Road,Mint Hill,NC,28227,327320,22,199,421656,0,0,2,0,2,2024
+2541589,WEBB CONCRETE & BUILDING MATERIALS INC / 64 Hunnicutt St / Heflin,931961,Webb Concrete & Building Materials,64 Hunnicutt St,Heflin,AL,36265,327320,21,33,85800,0,0,1,0,1,2024
+2541520,WEBB CONCRETE & BUILDING MATERIALS INC / 1414 E Main Street / Centre,931993,WEBB CONCRETE & BUILDING MATERIALS INC,64 Hunnicutt St,Heflin,AL,36265,327320,1,19,49400,0,0,0,0,0,2024
+2541552,WEBB CONCRETE & BUILDING MATERIALS INC / 221 Industrial Drive / Oxford,931997,WEBB CONCRETE & BUILDING MATERIALS INC,64 Hunnicutt St,Heflin,AL,36265,327320,21,25,65000,0,1,0,0,1,2024
+2541580,WEBB CONCRETE & BUILDING MATERIALS INC / 1021 Snow St / Oxford,932005,WEBB CONCRETE & BUILDING MATERIALS INC,64 Hunnicutt St,Heflin,AL,36265,327320,21,11,28600,0,0,0,0,0,2024
+2541534,WEBB CONCRETE & BUILDING MATERIALS INC / 405 Industrial Ave / Roanoke,932018,WEBB CONCRETE & BUILDING MATERIALS INC,64 Hunnicutt St,Heflin,AL,36265,327320,1,2,5200,0,0,0,1,1,2024
+2541467,WEBB CONCRETE & BUILDING MATERIALS INC /1032 11th Ct.. W / Birmingham,932028,WEBB CONCRETE & BUILDING MATERIALS INC,64 Hunnicutt St,Heflin,AL,36265,327320,21,25,65000,0,1,0,0,1,2024
+2541445,WEBB CONCRETE & BUILDING MATERIALS INC / 204 Industrial Park Drive / Pell City,932032,WEBB CONCRETE & BUILDING MATERIALS INC,64 Hunnicutt St,Heflin,AL,36265,327320,21,54,140400,0,0,3,2,5,2024
+2538610,MAC M,1073412,MAC Materials LLC,792 SKINNER LANE,LONGVIEW,TX,75605,327320,1,16,41298,0,0,0,0,0,2024
+2539518,Mesquite Concrete - Skidmore,1144744,Mesquite Concrete,7615 CR 517,Skidmore,TX,78389,327320,1,12,26818,0,0,0,0,0,2024
+2538499,Carder Concrete Company,1264446,Carder Concrete Company,13501 State Hwy 171 North,Cresson,TX,76035,327320,21,23,1000,0,1,0,0,1,2024
+2539528,Mesquite Concrete Cuero,1264598,"Mesquite Concrete, Inc.",31 Rainbow Road,Cuero,TX,77954,327320,1,8,2342,0,0,0,0,0,2024
+2541772,Miramar Ready Mix Plant,1265501,CalPortland,9229 Harris Plant Road,San Diego,CA,92145,327320,21,60,149392,0,0,2,2,2,2024
+2541765,"Schuster concrete Ready Mix, LLC",1265516,Schuster,3717 Crondall Ln,Owings Mills,MD,21117,327320,3,362,764522,0,2,0,0,2,2024
+2542622,"Advance Ready Mix Concrete, Inc Maintenance Facilities Building",1265807,Advance Ready Mix,1000 Zane Street,Louisville,KY,40210,327320,1,15,33364,0,0,0,0,0,2024
+2543891,"Schuster Ready Mix, LLC",801332,"Schuster Ready Mix, LLC",3717 Crondall Lane,Owings Mills,MD,21117,327320,3,362,764522,0,2,0,0,2,2024
+2547212,Alexandria Ready Mix,1020622,Duininck Concrete LLC,4967 State hwy 29,Alexandria,MN,56301,327320,1,19,31119,0,0,0,0,0,2024
+2547213,Central Concrete and Materials,1020623,Duininck Concrete LLC,21350 Highway 23 NE,New London,MN,56273,327320,1,14,21932,0,0,0,2,2,2024
+2547214,Glenwood Ready Mix,1020624,Duininck Concrete LLC,20186 190th Stree,Glenwood,MN,56334,327320,1,1,687,0,0,0,0,0,2024
+2547215,Hutchinson Ready Mix,1020625,Duininck Concrete LLC,21563 Highway 7 West,Hutchinson,MN,55350,327320,1,4,4794,0,0,0,0,0,2024
+2547216,Morris Ready Mix,1020626,Duininck Concrete LLC,1200 Pacific Ave,Morris,MN,56267,327320,1,5,5547,0,0,0,0,0,2024
+2547217,Redwood Falls Ready Mix,1020627,Duininck Concrete LLC,210 Carin Close,Redwood Falls,MN,56283,327320,1,6,8669,0,0,0,0,0,2024
+2547218,Sauk Centre Ready Mix,1020628,Duininck Concrete LLC,38625 County Road 186,Sauk Centre,MN,56378,327320,1,2,1427,0,0,0,0,0,2024
+2547219,Wadena Ready Mix,1020629,Duininck Concrete LLC,415 5th Street SE,Wadena,MN,56482,327320,1,8,11666,0,0,0,0,0,2024
+2547220,Willmar Ready Mix,1020630,Duininck Concrete LLC,605 Lakeland Drive Ne,Willmar,MN,56201,327320,21,51,84121,0,1,0,0,1,2024
+2547221,Benson Ready Mix,1136656,Duininck Concrete LLC,902 13th Street N,Benson,MN,56215,327320,1,1,2338,0,0,0,0,0,2024
+2545487,"Big D Concrete, Inc.",1240399,"Big D Concrete, Inc.",10361 Bickham Rd,Dallas,TX,75220,327320,22,91,155384,0,3,0,4,7,2024
+2547222,Portable 1,1266463,Duininck Concrete LLC,7233 Wild Acres Road,Pequot Lakes,MN,56472,327320,1,1,2145,0,0,0,0,0,2024
+2547223,Portable 2,1266464,Duininck Concrete LLC,24993 Island Lake Road,Cold Spring,MN,56320,327320,1,1,1278,0,0,0,0,0,2024
+2548720,Schreiter Ready Mix & Materials Inc.,1267767,Schreiter Ready Mix & Materials Inc.,200 S Cool Springs RD,O'Fallon,MO,63366,327320,21,36,69544,0,0,0,0,0,2024
+2548737,Schreiter Concrete Co,1267775,Schreiter Concrete Co,15920 Veterans Memorial,Wright City,MO,63383,327320,21,35,71973,0,0,0,0,0,2024
+2549469,Barney & Dickenson Inc,61067,Barney & Dickenson Inc,520  Prentice Road,Vestal,NY,13850,327320,21,30,44733,0,0,0,0,0,2024
+2552932,Premier Concrete,113361,,8431 Hwy 57,Sturgeon Bay,WI,54202,327320,21,20,40313,0,1,0,0,1,2024
+2549675,Robinson Concrete Inc.,285381,Robinson Concrete Inc.,3486 Franklin Street Road,Auburn,NY,13021,327320,21,37,86736,0,2,0,0,2,2024
+2551267,D.W. Dickey - Columbiana,294582,D.W. Dickey and Son Inc.,169 East Duquesne Street,Columbiana,OH,44432,327320,1,12,25132,0,0,0,0,0,2024
+2553384,Sweetman Construction Company d/b/a Concrete Materials,296485,Sweetman Construction Company,1500 N Sweetman Place,Sioux Falls,SD,57107,327320,3,207,573246,0,0,2,3,5,2024
+2549122,Builders Supply Company,447673,Builders Supply Company,4461 Viking Drive,Bossier City,LA,71111,327320,22,127,187608,0,2,1,0,3,2024
+2549736,Vitale Ready Mix Concrete Inc.,625952,Vitale Ready Mix Concrete Inc.,3486 Franklin Street Rd,Auburn,NY,13021,327320,22,103,249154,0,1,0,2,3,2024
+2552546,"Verrette Materials, Inc / Gillett Cement Products",806098,Verrette Materials Inc.,6141 Highway 32 North,Gillett,WI,54124,327320,21,22,46252,0,2,0,1,3,2024
+2552689,Champion Concrete National Ready Mix - Gregory Texas,806108,Champion Concrete National Ready Mix,109 Highway 181 North,Gregory,TX,78359,327320,21,37,76449,0,1,0,0,1,2024
+2552048,"Otsego Ready Mix, Inc",1038641,"Otsego Ready Mix, Inc.",6459 State Highway 23,Oneonta,NY,13820,327320,1,12,25425,0,0,1,1,1,2024
+2552673,National Ready Mix - R-118 Idaho Falls,1083196,Champion Concrete National Ready Mix,"1920 East 17th Street, Ste. 103",Idaho Falls,ID,83404,327320,21,24,49212,0,0,0,0,0,2024
+2551247,D.W. Dickey & Son Inc. - Lisbon Washington Street,1086524,D.W. Dickey & Son Inc.,512 East Washington Street,Lisbon,OH,44432,327320,1,7,14246,0,0,1,0,1,2024
+2551253,D.W. Dickey & Son Inc. - Lisbon Dickey Drive,1086526,D.W. Dickey & Son Inc.,7896 Dickey Drive,Lisbon,OH,44432,327320,1,3,4180,0,0,0,0,0,2024
+2551231,D.W. Dickey & Son Inc. - East Liverpool River Road,1086531,D.W. Dickey & Son Inc.,700 River Road,East Liverpool,OH,43920,327320,1,7,17806,0,1,0,0,1,2024
+2551275,D.W. Dickey & Son Inc. - East Liverpool Virginia Avenue,1086539,D.W. Dickey & Son Inc.,400 Virginia Avenue,East Liverpool,OH,43920,327320,1,2,5165,0,0,0,0,0,2024
+2551284,D.W. Dickey & Son Inc. - Steubenville,1086551,D.W. Dickey & Son Inc.,1088 La Belle Avenue,Steubenville,OH,43952,327320,1,9,16191,0,0,0,0,0,2024
+2550502,Cardinals 2,1087571,American Eagle Ready Mix-AZ LLC,4515 North El Mirage Rd.,LITCHFIELD PARK,AZ,85340,327320,21,20,65706,0,0,0,0,0,2024
+2550595,Puma,1087596,American Eagle Ready Mix-AZ LLC,6800 W. Carefree Highway,Peoria,AZ,85383,327320,1,4,10892,0,0,0,0,0,2024
+2550617,Roadrunner,1087600,American Eagle Ready Mix-AZ LLC,27035 E Pinal Air Park Rd,Marana,AZ,85653,327320,1,4,10908,0,1,1,0,2,2024
+2552515,Jolley Concrete Inc,1268929,Jolley Concrete inc,42 Junior Avenue,Danielson,CT,6239,327320,21,43,80864,0,3,1,0,4,2024
+2552830,Champion Concrete NRM - R123 Brownsville,1269054,Champion Concrete National Ready Mix,48326 State Highway 48,Port Isabel,TX,78578,327320,21,30,64222,0,0,1,0,1,2024
+2559323,"BUILDERS CONCRETE & SUPPLY, INC.",236936,Builders Concrete & Supply Inc,505  W.  1ST STREET,NEWTON,KS,67114,327320,21,28,50343,0,0,0,1,1,2024
+2559338,Sealy Plant,356132,"Koy Concrete, Ltd","770 HWY 90, East",Sealy,TX,77474,327320,21,41,77004,0,0,0,0,0,2024
+2559301,Milpitas Materials Co.,458032,Milpitas Materials Co.,1125 N Milpitas Blvd.,Milpitas,CA,95035,327320,21,32,62656,0,1,0,0,1,2024
+2559313,Katy Plant,545074,"Koy Concrete, Ltd",5013 East 3rd,Katy,TX,77493,327320,21,27,63173,0,1,1,0,2,2024
+2557049,Corp Office,1078887,"Crete Solutions, LLC",2005 Eastwood Road Suite 200,Wilmington,NC,28412,327320,1,14,30038,0,0,0,0,0,2024
+2556933,P2 Wilmington,1078893,"Crete Solutions, LLC",239 Raleigh Street,Wilmington,NC,28412,327320,1,21,50745,0,0,0,0,0,2024
+2556952,P3 Rocky Mount,1078899,"Crete Solutions, LLC",2375 N Wesleyan Blvd,Rocky Mount,NC,27804,327320,1,8,17907,0,1,0,0,1,2024
+2556962,P5 Navassa,1078907,"Crete Solutions, LLC",9540 Seaboard Ind Park Dr,Leland,NC,28451,327320,1,22,57774,0,0,0,0,0,2024
+2556971,P6 Wallace,1078908,"Crete Solutions, LLC",1213 N Teachey Road,Wallace,NC,28466,327320,1,3,8328,0,0,0,0,0,2024
+2556980,P7 Holly Ridge,1078909,Crete Solutions LLC,200 Betty Taylor Wood Dr,Holly Ridge,NC,28445,327320,1,7,15311,0,0,0,0,0,2024
+2556986,P8 Lillington,1078917,"Crete Solutions, LLC",2544 US 401 N,Lillington,NC,27546,327320,1,11,25537,0,0,0,1,0,2024
+2556998,P9 Denver,1078920,"Crete Solutions, LLC",7225 Jameson Way,Denver,NC,28164,327320,1,12,30117,0,0,0,0,0,2024
+2557001,P11 Shallotte,1078923,Crete Solutions LLC,2284 Ocean Way,Supply,NC,28462,327320,1,4,11968,0,0,0,0,0,2024
+2557014,P12 Charlotte,1078932,"Crete Solutions, LLC",4304 Northpointe Industrial Blvd,Charlotte,NC,28216,327320,1,33,77982,0,0,1,0,1,2024
+2557030,P13 Rock Hill,1078934,"Crete Solutions, LLC",130 Neelys Creek Rd,Rock Hill,SC,29730,327320,1,7,17166,0,0,1,0,1,2024
+2557037,P14 Hickory,1078938,"Crete Solutions, LLC",2965 Tate Blvd SE,Hickory,NC,28602,327320,1,8,18872,0,0,0,0,0,2024
+2554378,Willbee Transit Mix Co.,1269546,Willbee Transit Mix Co.,2323 Brooklyn Rd.,Jackson,MI,49203,327320,21,30,73513,0,0,0,1,1,2024
+2555668,Van Horn Concrete,1269997,"Van Horn Bros, Inc.",3770 Airport Rd,Waterford,MI,48329,327320,21,41,90417,0,4,0,0,4,2024
+2557041,P15 Landis,1270293,"Crete Solutions, LLC",220 Old Beatty Ford Rd,China Grove,NC,28023,327320,1,6,15173,0,0,0,0,0,2024
+2557000,Dells Materials,1270317,,1111 E 7th St PO Box 187,Dell Rapids,SD,57022,327320,1,11,20147,0,2,0,0,2,2024
+2559930,"Holmes Redimix, Inc.",49568,,5420 County Road 349,Millersburg,OH,44654,327320,21,29,57048,0,1,1,0,2,2024
+2565196,LYCON Inc.,214552,,1110 Harding Street,Janesville,WI,53545,327320,3,365,764133,0,6,6,6,18,2024
+2562891,Hocking Valley Concrete Inc,288353,,35255 Hocking Drive,Logan,OH,43138,327320,21,33,70803,0,0,0,0,0,2024
+2561601,"Masters RMC, Inc.",355438,"Masters RMC, Inc.",9495 Main St,Kingsley,PA,18826,327320,21,28,48184,0,0,0,0,0,2024
+2565568,Antioch Building Materials,402652,Antioch Building Materials,1375 California Ave.,Pittsburg,CA,94565,327320,21,60,99140,0,2,0,0,2,2024
+2561425,"Barry Concrete, Inc.",751184,"Barry Concrete, Inc.",2222 Cameron Street,Lafayette,LA,70506,327320,21,52,95413,0,1,0,0,1,2024
+2563518,Arnold Bros Concrete Inc.,839602,Arnold Bros Concrete Inc.,2437 SW Pine Island Rd,Cape Coral,FL,33991,327320,21,29,66226,0,1,2,3,6,2024
+2558663,Jobe Materials L.P.,855039,Jobe Materials L P,1150 Southview Dr.,El Paso,TX,79928,327320,3,611,1422018,0,6,7,11,24,2024
+2564393,Ace Ready Mix- Harrisburg,1085795,Ace Ready Mix-Harrisburg,27291 Ironworks Ave,Harrisburg,SD,57032,327320,21,18,38127,0,1,0,1,1,2024
+2564422,Ace Ready Mix- Sioux Falls,1085817,L.G. Everist,2001 N Bahnson Ave.,Sioux Falls,SD,57103,327320,21,31,57431,0,0,1,0,1,2024
+2562247,"Carolina Ready Mix & Builders Supply, LLC",1271271,"Carolina Ready Mix & Builders Supply, LLC",606 OLD US HIGHWAY 70,SWANNANOA,NC,28778,327320,21,61,132178,0,2,0,1,3,2024
+2562266,Golden Triangle,1271812,Golden Triangle,18547 Centaur Road,Wildwood,MO,63005,327320,21,26,48319,0,0,0,0,0,2024
+2562376,KCI,1271855,"Kienstra Concrete, Inc",14522 Missouri Bottom Road,Bridgeton,MO,63044,327320,21,25,37091,0,1,1,0,2,2024
+2562500,KRF,1271897,"Kienstra Ready Mix of Foristell, LLC",2998 South Service Road,Foristell,MO,63348,327320,21,25,44394,0,0,3,0,3,2024
+2562545,KRM,1271910,"Kienstra Ready Mix of O'Fallon, Inc.",1715 East Terra Lane,O'Fallon,MO,63366,327320,21,26,60782,0,1,2,0,3,2024
+2562590,RBPM,1271922,Red Bird Pre-Mix,"755 S. New Ballas, Ste 150",St. Louis,MO,63141,327320,21,21,50376,0,0,0,2,2,2024
+2562629,ARM,1271930,American Ready Mix Co.,13098 Gravois Road,St. Louis,MO,63127,327320,21,47,70335,0,1,2,0,3,2024
+2562702,RBRM,1271945,Red Bird Ready Mix Co.,8601 Page Avenue,Overland,MO,63114,327320,21,34,61158,0,1,1,1,3,2024
+2562738,K44,1271959,Kienstra 44 LLC,"2501 North Bishop Avenue, Hwy 72",Rolla,MO,65401,327320,21,23,38284,0,2,1,0,3,2024
+2562936,KI,1271965,Kienstra Illinois LLC,201 West Ferguson,Wood River,IL,62095,327320,21,45,75245,0,1,1,1,3,2024
+2565761,Pete Lien  Sons Colorado Springs Ready Mix,1272841,"Pete Lien  Sons,Inc.",3370 Drennan Industrial Loop N,Colorado Springs,CO,80910,327320,21,60,128342,0,0,0,0,0,2024
+2565762,Pete Lien  Sons Gillette,1272842,"Pete Lien  Sons,Inc.",PO Box 1136,Gillette,WY,82717,327320,1,14,29512,0,1,0,0,1,2024
+2565763,Pete Lien  Sons Liberty Central Mix,1272843,"Pete Lien  Sons,Inc.",714 Yorktown Blvd,Box Elder,SD,57719,327320,1,10,20814,0,0,0,0,0,2024
+2565764,Pete Lien  Sons Rapid City Central Mix,1272844,"Pete Lien  Sons,Inc.",3811 Universal Dr.,Rapid City,SD,57702,327320,21,49,109773,0,0,3,2,4,2024
+2565766,Pete Lien  Sons Transit Mix of Spearfish,1272846,"Pete Lien  Sons,Inc.",335 Industrial Drive,Spearfish,SD,57783,327320,1,11,23798,0,0,0,0,0,2024
+2568784,"Terminal Ready-Mix, Inc.",57623,"Terminal Ready Mix, Inc.",524 Colorado Ave.,Lorain,OH,44052,327320,21,39,86635,0,1,0,1,2,2024
+2574235,Southern Oregon Ready Mix,482096,JF Shea Construction Inc.,6960 Blackwell Road,Central Point,OR,97502,327320,1,12,26280,0,0,0,0,0,2024
+2569320,D. L. Campbell Co. Inc,818055,DL Campbell Co Inc,1510 Copper Ln,Lake Havasu City,AZ,86403,327320,22,110,210583,0,3,0,3,6,2024
+2566811,Oconee Concrete Company,1258684,Oconee Concrete Company INC,125 Britt Waters Rd. NW,Milledgeville,GA,31061,327320,22,128,274798,0,1,0,1,2,2024
+2568367,R & R Ready Mix Saginaw,1273780,R&R Ready Mix Inc.,6050 Melbourne Rd,Saginaw,MI,48604,327320,21,43,75201,0,2,0,0,2,2024
+2575141,Lauren Concrete - Plant 3/4,52145,"Lauren Concrete, Inc.",2001 Picadilly Drive,Round Rock,TX,78664,327320,21,61,148756,0,0,0,0,0,2024
+2576865,Appleton Plant,399758,"Carew Concrete & Supply Co., Inc",1811 W Edgewood Dr,Appleton,WI,54913,327320,21,43,84873,0,0,1,0,1,2024
+2577080,Standard Materials Group,626047,SMG  Springdale Plant,755 E. Millsap Rd,Fayetteville,AR,72703,327320,1,19,39077,0,0,3,0,3,2024
+2577101,Standard Materials Group Siloam Springs Plant,626074,Standard Materials Group,755 E. Millsap Rd,Fayetteville,AR,72703,327320,1,9,17986,0,0,0,1,1,2024
+2578627,MAIN PLANT 6,693980,"Midwest Concrete Materials, Inc.",701 S 4th St,Manhattan,KS,66502,327320,21,98,202618,0,1,0,4,5,2024
+2578640,READY MIX PLANT 20,693997,"Midwest Concrete Materials, Inc.",3645 E 23RD ST,Lawrence,KS,66046,327320,21,39,83199,0,0,0,0,0,2024
+2575138,Lauren Concrete - Plant 1,729801,Lauren Concrete,4501 McKinney Falls,Austin,TX,78744,327320,21,20,48651,0,0,0,0,0,2024
+2575132,Lauren Concrete - Plant 2/9,729810,Lauren Concrete,4801 Shaw Lane,Austin,TX,78744,327320,21,34,85300,0,0,0,0,0,2024
+2575121,Lauren Concrete - Plant 14,729838,Lauren Concrete,1503 N. Park Street,Brenham,TX,77833,327320,21,33,78660,0,0,0,0,0,2024
+2575114,Lauren Concrete - Pflugerville,730110,Lauren Concrete,1000 Old Austin Hutto Road,Pflugerville,TX,78660,327320,21,21,53200,0,0,0,0,0,2024
+2576616,APAC Central Inc. -Arkhola Springdale,853301,Arkhola- Springdale  RM Plant,4888 N Oak St,Bethel Heights,AR,72764,327320,1,18,36028,0,0,2,0,2,2024
+2576442,"Package Pavement Company, Inc.",943728,"Package Pavement Company, Inc.",PO Box 408,Stormville,NY,12582,327320,22,130,296062,0,7,0,0,7,2024
+2576389,"Package Pavement Co., Inc.",943760,Package Pavement Co. inc.,14554 Route 9W,Ravena,NY,12143,327320,21,25,61284,0,0,0,0,0,2024
+2576277,Concrete Service Company,1070949,Concrete Service Company,130 Builders Blvd,Fayetteville,NC,28301,327320,22,192,384176,0,0,6,0,5,2024
+2581261,Gowan Rd Ready Mix Plant,1098106,CalPortland,143 N. Gowan,N. Las Vegas,NV,89032,327320,1,7,6391,0,0,1,0,1,2024
+2581285,Range Rd Ready Mix Plant,1186682,CalPortland,5910 Range Rd,N. Las Vegas,NV,89115,327320,21,79,279767,0,0,0,0,0,2024
+2581343,Sloan Ready Mix Plant,1186953,CalPortland,5300 Sloan Rd,Sloan,NV,89054,327320,21,70,124500,0,0,3,2,5,2024
+2580865,Fordyce Concrete Company Inc.,1276469,Fordyce Concrete Company Inc.,11011 Cody St.,Shawnee Mission,KS,66210,327320,21,71,180353,0,2,1,3,3,2024
+2576690,APAC-Central Johnson Ready Mix Plant,1276663,APAC-Central,755 Millsap Rd,Fayetteville,AR,72703,327320,1,5,9619,0,0,1,0,1,2024
+2576759,APAC-Central Harrison Ready Mix Plant,1276681,APAC-Central,755 Millsap Rd,Fayetteville,AR,72703,327320,1,6,13326,0,0,0,0,0,2024
+2577051,APAC-Central Mountain Home Ready Mix Plant,1276832,Mountain Home Materials,2456 HWY 201S,Mountain Home,AR,72653,327320,1,6,12277,0,0,1,0,1,2024
+2577157,Standard Materials Group Springdale shop,1276859,Standard Materials Group,4530 N. Oak Street,Springdale,AR,72762,327320,1,11,25420,0,0,0,2,2,2024
+2577198,Standard Materials Group Hindsville Plant,1276873,Standard Materials Group,20254 Hyw 303 S,Fayetteville,AR,72764,327320,1,8,8672,0,0,0,0,0,2024
+2577255,Standard Materials Group Rogers Plant,1276886,Standard Materials Group,2500 Hudson Rd,Rogers,AR,72756,327320,1,11,23755,0,0,2,1,3,2024
+2577316,Standard Materials Group Centerton Plant,1276907,Standard Materials Group,1349 Kimmel Rd.,Rogers,AR,72712,327320,1,9,18495,0,0,0,1,1,2024
+2577356,Standard Materials Group Fayetteville Plant,1276914,Standard Materials Group,1332 Cato Springs Rd,Fayetteville,AR,72703,327320,1,13,24973,0,0,3,0,3,2024
+2577384,Standard Materials Group Gravette Plant,1276924,Standard Materials Group,1012 SE 1st avenue,gravette,AR,72736,327320,1,2,3531,0,0,0,0,0,2024
+2577404,Standard Materials Group Springdale Office,1276930,Standard Materials Group,4530 N. Oak Street,Springdale,AR,72756,327320,1,19,40483,0,0,0,0,0,2024
+2581307,Century Concrete Inc.,1278469,Century Concrete Inc.,11011 Cody St.,Shawnee Mission,KS,66210,327320,21,46,131120,0,0,0,1,1,2024
+2591044,"TWIN CITIES READY MIX, INC.",230500,"TWIN CITIES READY MIX, INC.",102 W ASHLAND,MCALESTER,OK,74501,327320,22,184,405517,0,5,0,0,5,2024
+2588879,Doan Companies,247115,Doan Companies,3670 Carpenter Road,Ypsilanti,MI,48197,327320,22,123,278780,0,2,0,0,2,2024
+2587472,Old Town Concrete Plant,284295,"Owen J. Folsom, Inc",299 Gilman Falls Ave.,Old Town,ME,4468,327320,21,45,83654,0,0,0,0,0,2024
+2587274,Swan,369507,Calportland,9301 S. Swan Road,Tucson,AZ,85706,327320,21,24,56760,0,0,0,1,1,2024
+2587665,Harrison Redi-Mix Corp.,427744,Harrison Redi-Mix Corp.,1803 Skunk Hill Road,Fairfax,VT,5454,327320,21,26,58827,0,1,1,0,2,2024
+2582235,"LCI Concrete, Inc.",440692,"LCI Concrete, Inc.",10797 E. 755th St.,Colchester,IL,62326,327320,1,15,27891,0,2,0,1,3,2024
+2587403,Rio Rico,472907,Calportland,409 N. Camino Ramanote,Rio Rico,AZ,85648,327320,1,17,38060,0,0,0,0,0,2024
+2587557,Ina,473394,Calportland,5400 N. Massingale Road,Tucson,AZ,85743,327320,1,22,56760,0,1,0,0,1,2024
+2587692,Tangerine,473404,Calportland,10200 W. Tangerine Road,Tucson,AZ,85653,327320,1,15,29208,0,0,1,0,1,2024
+2588319,Hope Concrete Plant 17,589814,Hope Concrete,5815 N Travis St,Sherman,TX,75092,327320,21,33,93300,0,1,2,0,3,2024
+2589683,Thomas Redi-Mix,707409,Thomas Redi-Mix,3600 W Loop 335 North,Amarillo,TX,79108,327320,21,94,252070,0,2,5,1,8,2024
+2587536,Hancock Concrete Plant,870813,"Owen J. Folsom, Inc.",4 washington Jct. Rd,Hancock,ME,4640,327320,21,16,22993,0,0,0,0,0,2024
+2587569,Searsport Concrete Plant,870864,"Owen J. Folsom, Inc.",19 Dump Rd,Searsport,ME,4974,327320,1,11,10698,0,1,2,0,3,2024
+2588447,AAA Concrete,944096,AAA Concrete,110 N Hayford Rd,Spokane,WA,99224,327320,21,76,109830,0,2,0,2,4,2024
+2587610,Lincoln Concrete Plant,953674,"Owen J. Folsom, Inc.",837 W Broadway,Lincoln,ME,4457,327320,1,7,3983,0,0,1,0,1,2024
+2586004,Dawkins Concrete Products Inc,955567,Dawkins Concrete Products Inc,1329 Ruby Rd,Hartsville,SC,29550,327320,21,27,54654,0,1,0,0,1,2024
+2587644,Sika Haines City,967703,Sika USA,2501 Tibbetts Blvd																	,Haines City,FL,33845,327320,21,33,70266,0,0,0,0,0,2024
+2588225,Hope Concrete Plant 18,1008221,Hope Concrete LLC,805 W Sam Rayburn Dr,Bonham,TX,75418,327320,21,35,85350,0,2,0,0,2,2024
+2588278,City Concrete Plant 11,1008229,Hope Concrete LLC,90776 E Hwy 114,Rhome,TX,76078,327320,21,28,57200,0,1,0,0,1,2024
+2586545,Rochester Ready Mix,1068972,Fulmont Ready Mix,186 Norman St,Rochester,NY,14613,327320,22,22,41405,0,3,0,0,3,2024
+2589721,Thomas Redi Mix Rockwell Rd Location,1078105,"Thomas Redi-Mix Co., Inc",5148 W Rockwell Rd,Amarillo,TX,79015,327320,21,23,60417,0,1,1,0,2,2024
+2584103,Waveland Materials LLC,1089074,Waveland Materials LLC,1100 Brandt Drive,Hoffman Estates,IL,60192,327320,1,5,7587,0,0,0,0,0,2024
+2587223,Cranesville Block Company inc,1115391,Cranesville Block co,5 COMMERCE AVE,ALBANY,NY,12206,327320,22,29,33320,0,3,0,0,3,2024
+2587715,Cranesville Block Company inc- UTICA PLANT,1115407,Cranesville Block co,840 BROAD ST,UTICA,NY,13501,327320,22,27,54461,0,0,0,0,0,2024
+2586394,Cranesville Block Company inc- MONTGOMERY,1115429,Cranesville Block co,840 BROAD ST,UTICA,NY,13501,327320,22,28,34259,0,1,0,0,1,2024
+2586476,Cranesville Block Company inc-BUFFALO,1115455,Cranesville Block co,400 PFOHL RD,BUFFALO,NY,14225,327320,22,19,20964,0,1,0,1,1,2024
+2587006,AMSTERDAM BLOCK PLANT,1115463,Cranesville Block,774 STATE HWY 5S,Amsterdam,NY,12010,327320,22,37,66868,0,3,0,0,3,2024
+2586507,Cranesville Block Company inc- SYRACUSE,1115483,Cranesville Block CO,434 EAST BRIGHTON AVE,SYRACUSE,NY,13210,327320,22,14,13906,0,1,0,1,1,2024
+2586074,BTS01 - CX,1243644,"Big Town Concrete, LLC",1825 California Crossing Rd,Dallas,TX,75220,327320,21,57,121487,0,5,1,1,7,2024
+2586169,BTS-02 Blue Mound,1280321,Big Town Concrete,5334 Blue Mound Rd,Fort Worth,TX,76106,327320,1,14,26867,0,2,0,0,2,2024
+2586257,BTS-03 Sherman,1280347,Big Town Concrete,797-B SH-11,Sherman,TX,75090,327320,1,15,31498,0,1,0,0,1,2024
+2586321,BTP - Rowlett,1280371,Big Town Concrete,Intersection of Liberty Grove Rd & George Bush Turnpike,Rowlett,TX,75089,327320,1,7,15274,0,1,0,0,1,2024
+2586355,BTP - Mercantile,1280382,Big Town Concrete,4107 N Beach St,Fort Worth,TX,76137,327320,1,1,2828,0,0,0,0,0,2024
+2586374,BTP - Mercantile 3,1280391,Big Town Concrete,5000 N Beach St,Fort Worth,TX,76137,327320,1,4,8320,0,0,0,0,0,2024
+2586443,"Hopkins Sand & Gravel, Inc.",1280395,"Hopkins Sand & Gravel, Inc.",27760 State Road 35,Webster,WI,54893,327320,21,47,86462,0,0,0,0,0,2024
+2586459,Electric city,1280428,,427 1741 Vley rd,scotia,NY,12302,327320,22,25,40388,0,1,0,0,1,2024
+2587786,Whitehall Ready Mix,1280842,,47 Ryder rd,Whitehall,NY,12887,327320,21,31,36898,0,0,0,0,0,2024
+2589371,National City Ready Mix,1281426,CalPortland,601 W 12th St,National City,CA,91950,327320,1,19,48950,0,0,4,4,4,2024
+2590286,Escondido Ready Mix,1282019,CalPortland,550 N Tulip,Escondido,CA,92025,327320,1,19,25974,0,0,0,0,0,2024
+2596935,VOLO PLANT,48615,"POINT READY MIX, LLC",33450 ROUTE 12,INGLESIDE,IL,60041,327320,21,20,31595,0,0,0,0,0,2024
+2594804,3-Oct,113509,Alamo Concrete Products Company,933 North WW White Road,San Antonio,TX,78219,327320,21,55,71310,0,0,1,0,1,2024
+2594768,4-Oct,113534,Alamo Concrete Products Company,7003 Leslie Road,San Antonio,TX,78254,327320,21,49,62914,0,0,1,1,2,2024
+2594789,28-Oct,113552,Alamo Concrete Products Company,5103 Loop 1604 NW,San Antonio,TX,78249,327320,21,30,55213,0,0,0,1,1,2024
+2594736,29-Oct,113564,Alamo Concrete Products Company,10533 West US Hwy 90,San Antonio,TX,78245,327320,21,32,54427,0,0,0,0,0,2024
+2594642,ACP Main Office,113582,Alamo Concrete Products Company,6981 E. Evans Road,San Antonio,TX,78266,327320,21,43,94707,0,0,0,0,0,2024
+2594622,30-15,113605,Alamo Concrete Products Company,4200 Todd Lane,Austin,TX,78760,327320,21,61,78887,0,0,0,0,0,2024
+2594514,30-84,113616,Alamo Concrete Products Company,13101 Ballerstedt Road,Elgin,TX,78261,327320,21,24,26215,0,0,0,1,1,2024
+2594360,50-51,113631,Alamo Concrete Products Company,10006 Hallettsville Hwy,Victoria,TX,77904,327320,21,32,44966,0,0,0,1,1,2024
+2594283,80-11,113642,Alamo Concrete Products Company,6129 Agnes Street,Corpus Christi,TX,78406,327320,21,40,56504,0,0,1,0,1,2024
+2594051,DB01,113665,Alamo Concrete Products Company,3210 Lilac,Pasadena,TX,77505,327320,21,33,62903,0,1,1,0,2,2024
+2594138,DB05,113672,Alamo Concrete Products Company,5200 27th Street,San Leon,TX,77539,327320,21,21,31855,0,0,1,0,1,2024
+2594015,Dorsett Main Office,113690,Alamo Concrete Products Company,3210 Lilac,Pasadena,TX,77505,327320,21,21,37480,0,0,0,0,0,2024
+2596867,Twin Falls Ready Mix,213591,Idaho Materials & Construction,1294 West Addison Ave,Twin Falls,ID,83301,327320,21,28,58076,0,0,0,0,0,2024
+2591759,"Island Ready-Mix Concrete, Inc.",272640,"Island Ready-Mix Concrete, Inc.",94-047 Hanua Street,Kapolei,HI,96707,327320,21,38,78516,0,4,0,2,4,2024
+2596839,Middleton,278134,Idaho Materials & Construction,21250 Middleton Road,Caldwell,ID,83605,327320,21,34,71562,0,0,1,0,1,2024
+2596761,Eagle Ready Mix,278138,Idaho Materials & Construction,2755 E. State St.,Eagle,ID,83636,327320,21,49,101675,0,0,1,1,2,2024
+2594146,DB11,278799,Alamo Concrete Products Company,18880 Hardy Road,Houston,TX,77037,327320,21,20,34248,0,0,0,0,0,2024
+2594317,75-86,278832,Alamo Concrete Products Company,2220 Industrial Crossway,Harlingen,TX,78550,327320,21,39,33958,0,0,0,0,0,2024
+2596537,Beck St. RMC,291552,Staker Parson Companies,2180 N. Beck St.,Salt Lake City,UT,84116,327320,21,63,131389,0,0,1,0,1,2024
+2596562,California RMC,291553,Staker Parson Companies,420 W Lawndale,Salt Lake City,UT,84104,327320,21,30,62449,0,0,0,0,0,2024
+2596598,Heber RMC,291555,Staker Parson Companies,2700 W. Highway 189,Heber,UT,84032,327320,21,33,69341,0,0,0,0,0,2024
+2596654,Point South RMC,291556,Staker Parson Companies,15580 S. 500 W.,Draper,UT,84020,327320,21,26,53661,0,0,0,0,0,2024
+2596700,Point West RMC,291562,Staker Parson Companies,11642 N. Frontage Road,Lehi,UT,84043,327320,21,53,110137,0,0,1,1,2,2024
+2596626,Spanish Fork RMC,291563,Staker Parson Companies,2270 N. 300 E.,Spanish Fork,UT,84660,327320,21,35,73140,0,0,0,0,0,2024
+2596722,South Weber RMC,291564,Staker Parson Companies,2585 E. So. Weber Dr.,Ogden,UT,84405,327320,1,27,55449,0,0,0,0,0,2024
+2596257,Bauer RMC,291566,Staker Parson Companies,2894 S. SR36,Tooele,UT,84074,327320,1,13,27104,0,0,0,0,0,2024
+2596880,Adams Bros. Concrete Products LTD.,409207,,8475 East Pike,Norwich,OH,43767,327320,1,34,71287,0,0,0,1,1,2024
+2596905,KENOSHA PLANT,423377,POINT READY MIX LLC,1810 120TH AVENUE,KENOSHA,WI,53144,327320,1,21,33583,0,0,0,0,0,2024
+2596970,IMC- Mountain Home,562138,Staker Parson Companies,150 E 10th N,Mountain Home,ID,83647,327320,1,17,34844,0,0,1,0,1,2024
+2596897,IMC - Ketchum/Bellevue,562140,Staker Parson Companies,10716 Hwy 75,Bellevue,ID,83313,327320,1,12,24172,0,1,0,0,1,2024
+2596735,Kaysville Ready Mix,562141,Staker Parson Companies,372 N 650 W,Kaysville,UT,84037,327320,1,12,25099,0,0,0,0,0,2024
+2597278,Soda Springs Ready Mix,562147,Staker Parson Companies,655 E Industrial Place,Soda Springs,ID,83276,327320,1,17,34944,0,0,0,0,0,2024
+2597464,LIGONIER STONE & LIME CONCRETE,700577,LIGONIER STONE & LIME CONCRETE,117 MARCIA ST,LATROBE,PA,15650,327320,1,12,21850,0,0,0,0,0,2024
+2600358,Wayne Davis Concrete Main Office,854775,Wayne Davis Concrete,10 Wayne Davis Drive,Tallapoosa,GA,30176,327320,21,35,65890,0,0,0,0,0,2024
+2600335,Wayne Davis Concrete- Plant 4,854876,Wayne Davis Concrete,1705 Angham Road,Hiram,GA,30141,327320,21,17,36546,0,0,1,0,1,2024
+2600317,Wayne Davis Concrete Plant 5,854885,Wayne Davis Concrete,1891 GA-101,Rockmart,GA,30153,327320,1,14,29587,0,0,0,0,0,2024
+2600309,Wayne Davis Concrete Plant 14,854900,Wayne Davis Concrete,5090 Westbrook Road,Union City,GA,30291,327320,1,10,20117,0,0,0,0,0,2024
+2600303,Wayne Davis Concrete Tallapoosa Shop,854908,Wayne Davis Concrete,54 Wayne Davis Drive,Tallapoosa,GA,30176,327320,21,21,4528,0,0,0,0,0,2024
+2592571,Corporate Office (9900),941613,"Croell, Inc.",2010 Kenwood Ave,New Hampton,IA,50659,327320,21,72,123814,0,0,0,1,1,2024
+2592479,Rapid City (1016),941628,"Croell, Inc.",2480 Dyess Avenue,Rapid City,SD,57701,327320,21,26,49872,0,0,0,0,0,2024
+2592492,Cedar Rapids (1018),941631,"Croell, Inc.",300 50th Avenue Court SW,Cedar Rapids,IA,52404,327320,21,25,39887,0,0,3,0,3,2024
+2592525,Cheyenne (1046),941659,"Croell, Inc.",2209 E Fox Farm Rd,Cheyenne,WY,82007,327320,21,35,68053,0,3,1,1,5,2024
+2592540,Sundance Region (9905),941680,"Croell, Inc.",230 Croell Drive,Sundance,WY,82729,327320,1,22,40437,0,0,0,0,0,2024
+2600275,Wayne Davis Concrete Plant 2,950057,Wayne Davis Concrete,2256 US-27,Carrollton,GA,30117,327320,21,17,33197,0,0,0,0,0,2024
+2600266,Wayne Davis Concrete Plant 6,950064,Wayne Davis Concrete,2481 Brightstar Road,Douglasville,GA,30134,327320,21,20,40707,0,0,0,0,0,2024
+2600256,Wayne Davis Concrete Plant 8,950112,Wayne Davis Concrete,229 Durand Road,LaGrange,GA,30241,327320,1,8,12443,0,0,0,0,0,2024
+2600248,Wayne Davis Concrete Plant 1,950153,Wayne Davis Concrete,54 Wayne Davis Drive,Tallapoosa,GA,30176,327320,1,14,26904,0,0,0,0,0,2024
+2600240,Wayne Davis Concrete CSC Center,950167,Wayne Davis Concrete,1706 US Hwy 78 West,Tallapoosa,GA,30180,327320,1,9,20774,0,0,0,0,0,2024
+2600233,Wayne Davis Concrete Plant 11,950205,Wayne Davis Concrete,152 Liberty Industrial Parkway,Jasper,GA,30143,327320,1,8,18153,0,0,0,0,0,2024
+2600215,Wayne Davis Concrete Plant 9,950227,Wayne Davis Concrete,156 Rockwood Road,Tyrone,GA,30290,327320,1,15,29069,0,0,0,0,0,2024
+2600199,Wayne Davis Concrete Plant 10,950234,Wayne Davis Concrete,927 Mauldin Road,Calhoun,GA,30701,327320,1,14,27843,0,2,0,0,2,2024
+2600184,Wayne Davis Concrete Plant 12,950253,Wayne Davis Concrete,115 River Mill Drive,Ball Ground,GA,30107,327320,1,8,18429,0,0,0,0,0,2024
+2600131,Wayne Davis Concrete Plant 13,950259,Wayne Davis Concrete,16676 Highway 515 North,Ellijay,GA,30536,327320,1,14,27014,0,0,0,0,0,2024
+2600122,Wayne Davis Concrete Plant 25,950266,Wayne Davis Concrete,3787 Cave Spring Road,Rome,GA,30161,327320,1,12,23804,0,1,0,0,1,2024
+2600110,Wayne Davis Concrete Plant 27,950283,Wayne Davis Concrete,99 West Ferry Road,Franklin,GA,30127,327320,1,12,14425,0,0,0,0,0,2024
+2600103,Wayne Davis Concrete Plant 28,950294,Wayne Davis Concrete,18985 Highway 431,Wedowee,AL,36278,327320,1,8,12253,0,0,0,0,0,2024
+2600085,Wayne Davis Concrete Plant 29,950303,Wayne Davis Concrete,3503 45th Street SW,Lanett,AL,36863,327320,1,12,18789,0,1,0,0,1,2024
+2600061,Wayne Davis Concrete Franklin Shop,950851,Wayne Davis Concrete,99 West Ferry Road,Franklin,GA,30127,327320,1,12,14425,0,0,0,0,0,2024
+2594380,Eagle Pass Ready Mix,1024151,Alamo Concrete Products Company,FM 1021 S 3.6 mi from Bibb Ave,Eagle Pass,TX,77852,327320,21,29,31254,0,0,0,0,0,2024
+2594143,Shelby Materials,1059347,Shelby Materials,157 E Rampart St.,Shelbyville,IN,46176,327320,3,270,596820,0,3,0,0,3,2024
+2599106,"CENTRAL READY MIX CONCRETE COMPANY, INC.",1073683,"CENTRAL READY MIX CONCRETE COMPANY, INC.",304 W RAILROAD STREET,SAN JUAN,TX,78589,327320,21,62,126816,0,1,0,7,8,2024
+2601373,"ConRoc Ready Mix, LLC",1079869,"ConRoc Ready Mix, LLC",2463 W. Oatman Rd.,Golden Valley,AZ,86413,327320,21,25,59165,0,0,0,0,0,2024
+2596180,West Valley Ready Mix,1109531,Staker Parson Companies,6800 W 5400 S,West Valley City,UT,84118,327320,1,17,35532,0,0,0,0,0,2024
+2593515,Roanoke Plant,1188184,"Boxley Ready Mix, LLC",3830B Blue Ridge Drive,Roanoke,VA,24018,327320,22,20,46322,0,0,0,0,0,2024
+2593548,Martinsville Plant,1188185,"Boxley Ready Mix, LLC",201 Koehler Road,Martinsville,VA,24112,327320,21,12,27529,0,0,0,0,0,2024
+2593786,Wytheville Plant,1188189,Boxley Ready Mix LLC,1050 Church Street,Wytheville,VA,24382,327320,1,7,14677,0,1,0,0,1,2024
+2599978,Jasper Shop,1204030,Wayne Davis Concrete,204 Liberty Parkway,Jasper,GA,30143,327320,1,8,18153,0,0,0,0,0,2024
+2600022,Bulk Material Haulers,1204061,Wayne Davis Concrete,54 Wayne Davis Drive,Tallapoosa,GA,30176,327320,1,8,21065,0,0,0,0,0,2024
+2600034,Wayne Davis Concrete Plant 26,1204115,Wayne Davis Concrete,1528 Hughes Street,Atlanta,GA,30331,327320,1,11,22913,0,0,0,0,0,2024
+2600054,Plant Maintenance,1204153,Wayne Davis Concrete,54 Wayne Davis Drive,Tallapoosa,GA,30176,327320,21,25,58159,0,0,0,0,0,2024
+2593114,Dawsonville,1283092,"Ernst Cobb Co, Inc.",378 West Hightower Dr,Dawsonville,GA,30537,327320,21,21,51570,0,0,0,0,0,2024
+2593150,Kennesaw,1283106,"Ernst Cobb Co, Inc.",1475 Lockhart Dr,kennesaw,GA,30144,327320,21,66,164371,0,0,0,0,0,2024
+2593204,Lithia Springs,1283114,"Ernst Cobb Co, Inc.",7699 North County Line Rd,Lithia Springs,GA,30122,327320,21,21,53292,0,1,1,0,2,2024
+2593238,Lawrenceville,1283128,"Ernst Enterprises of Georgia, Inc",553 Seaboard Industrial Drive,Lawrenceville,GA,30046,327320,21,88,211336,0,0,1,2,3,2024
+2593268,College Park,1283135,"Ernst Enterprises of Georgia,",502 Lee Mill Rd,atlanta,GA,30349,327320,21,20,48403,0,1,1,0,2,2024
+2593477,Augusta,1283197,RA CUMMINGS INC,2 Hardrock Rd,Augusta,ME,4330,327320,21,20,28097,0,0,3,0,3,2024
+2593478,Biddeford,1283198,RA CUMMINGS INC,21 Cole Rd,Biddeford,ME,4005,327320,21,6,7889,0,0,0,0,0,2024
+2593479,Damariscotta,1283199,RA CUMMINGS INC,72 Biscay Rd,Damariscotta,ME,4543,327320,21,6,8320,0,0,0,0,0,2024
+2593480,Fairfield,1283200,RA CUMMINGS INC,90 Skowhegan Rd,Fairfield,ME,4937,327320,21,2,2794,0,0,0,0,0,2024
+2593481,RA CUMMINGS INC,1283201,RA CUMMINGS INC,PO Box 1747,Auburn,ME,4211,327320,21,7,9965,0,0,0,0,0,2024
+2593482,Rodman Rd - Maintenance Shop,1283202,RA CUMMINGS INC,Rodman Rd,Auburn,ME,4210,327320,21,9,12697,0,0,0,0,0,2024
+2593483,Topsham,1283203,RA CUMMINGS INC,26 Meadow Rd Ext,Topsham,ME,4086,327320,21,17,22794,0,0,1,0,1,2024
+2593484,Westbrook,1283204,RA CUMMINGS INC,93 Scott Drive,Westbrook,ME,4092,327320,21,31,40264,0,0,4,0,4,2024
+2594114,DB 10,1283543,Alamo Concrete Products Company,5200 Ransom Road,Richmond,TX,77469,327320,21,24,35818,0,0,1,0,1,2024
+2594567,Howard Lane,1283681,Alamo Concrete Products,2807 Howard Lane,Austin,TX,78728,327320,21,26,27953,0,0,0,0,0,2024
+2594602,San Marcos,1283691,Alamo Concrete Products,3500 Yarrington Road,San Marcos,TX,78666,327320,21,30,29462,0,0,0,0,0,2024
+2594682,Evans Road Ready Mix,1283707,Alamo Concrete Products,6889 E. Evans Road,San Antonio,TX,78265,327320,21,23,46643,0,0,1,0,1,2024
+2594719,Green Mountain Rd. Office,1283726,Alamo Concrete Products,6055 W. Green Mountain Road,San Antonio,TX,78266,327320,21,21,32788,0,0,0,0,0,2024
+2595567,AAA Readymix,1284024,AAA Readymix,13184 Wheeler Rd,moses lake,WA,98837,327320,21,61,108447,0,0,0,1,1,2024
+2600353,Live Oak,1285213,CalPortland,590 Live Oak Ave.,Irwindale,CA,91706,327320,1,16,32988,0,0,0,0,0,2024
+2600998,Alameda Ready Mix Plant,1285482,CalPortland,1862 E. 27th St.,Los Angeles,CA,90058,327320,21,44,122595,0,0,3,0,3,2024
+2601309,Normandie Ready Mix Plant,1285613,CalPortland,19030 S. Normandie,Torrance,CA,90502,327320,21,24,55685,0,0,5,0,5,2024
+2601636,LAX Ready Mix Plant,1285726,CalPortland,5299 W 111th St,Los Angeles,CA,90045,327320,21,32,87505,0,0,1,0,1,2024
+2601805,El Segundo Ready Mix Plant,1285790,CalPortland,339 S. Aviation Blvd.,El Segundo,CA,90245,327320,21,20,48151,0,0,2,0,2,2024
+2602062,Tresca Brothers Sand  Gravel Inc.,1285936,TRESCA BROTHERS SAND  GRAVEL,66 Main Street,Mills,MA,2054,327320,22,104,202116,0,4,0,0,4,2024
+2608624,Central Supply - Saltwell Location,230581,Central Supply Company,4923 Benedum Drive,Bridgeport,WV,26330,327320,21,82,182496,0,3,2,1,6,2024
+2605751,Armour Drive,231236,Argos LLC,342 Armour Dr,Atlanta,GA,30324,327320,21,22,52829,0,0,0,0,0,2024
+2605488,Carder Rd,231244,Argos LLC,5109 Carder rd,Orlando,FL,32810,327320,21,28,73276,0,0,0,0,0,2024
+2605705,Gainesville,231259,Argos LLC,924 Main St,Gainesville,FL,32601,327320,21,21,52374,0,0,0,0,0,2024
+2605740,Linebaugh,231270,Argos USA LLC,5920 W Linebaugh Av,Tampa,FL,33624,327320,21,41,99291,0,0,0,0,0,2024
+2605728,Sarasota,231279,Argos LLC,8225 25th Ct E,Sarasota,FL,34243,327320,21,25,68748,0,0,1,0,1,2024
+2605764,Statesville,231281,Argos LLC,2289 Salisbury Rd,Stateville,NC,28625,327320,21,26,51976,0,0,1,0,1,2024
+2603428,"Iowa City Ready Mix, Inc.",283224,"Iowa City Ready Mix, Inc.",1854 S. Riverside Dr.,Iowa City,IA,52246,327320,21,25,49480,0,1,0,0,1,2024
+2603579,RRM Marshfield,985098,"Rost Ready Mix, Inc.",4006 State Hwy OO,Marshfield,MO,65706,327320,21,39,93142,0,0,1,0,1,2024
+2603594,RRM Rogersville,985106,"Rost Ready Mix, Inc.",264 S Missouri Blvd,Rosgersville,MO,65742,327320,1,17,34495,0,1,0,0,1,2024
+2606404,Penn Jersey Building Materials,1120431,,2817 Fire Road,Egg Harbor Township,NJ,8234,327320,21,30,40701,0,1,0,0,1,2024
+2606414,"Pennsylvania Jersey Concrete Products, Inc.",1120433,,247 Cedar Swamp Road,Bridgeport,NJ,8014,327320,21,25,42269,0,1,0,0,1,2024
+2604191,R&R Concrete Services,1251184,R&R Concrete,4177 NY-22,Wassaic,NY,12592,327320,1,17,28172,0,1,0,0,1,2024
+2603470,"Estate Concrete, LLC",1280121,"Estate Concrete, LLC",15900 LEE HWY,CENTREVILLE,VA,22183,327320,21,22,35719,0,0,0,0,0,2024
+2610349,Mack Concrete Inc,55839,Mack Industries,124 Darrow Road,Akron,OH,44305,327320,21,30,66300,0,1,1,2,4,2024
+2610156,Wm. Dauch Concrete Co.,69887,Wm. Dauch Concrete Co.,84 Cleveland Rd,Norwalk,OH,44857,327320,21,60,115736,0,1,0,0,1,2024
+2610242,Precast of Maine,800674,Crooker construction,139 Main St,Topsham,ME,4086,327320,21,26,52570,0,0,0,0,0,2024
+2611571,Bay Ready Mix of Maryland Llc,1155771,Bay Ready Mix Of Maryland Llc,95 Stahl Point Road																														,Baltimore,MD,21226,327320,21,38,88825,0,0,0,1,1,2024
+2603449,RRM Springfield,1286424,"Rost Ready Mix, inc.",3726 W Nichols St,Springfield,MO,65803,327320,1,13,29361,0,3,0,1,4,2024
+2603510,RRM Chesapeake,1286456,"Rost Ready Mix, inc.",2273 State Hwy 174,Mt. Vernon,MO,65712,327320,1,12,23627,0,1,0,1,2,2024
+2610684,Central Iowa Ready Mix Inc,1289192,Central Iowa Ready Mix Inc,5550 NE 22ND STREET,DES MOINES,IA,50313,327320,3,252,393119,0,0,2,2,4,2024
+2611543,Winterset Plant,1289460,Central Iowa Ready Mix Inc,1015 N 8th St,Winterset,IA,50273,327320,1,6,6470,0,0,1,0,1,2024
+2611594,CIRM-Grimes Plant,1289479,Central Iowa Ready Mix Inc,1301 SW 37th St,Grimes,IA,50111,327320,21,44,72126,0,0,0,1,1,2024
+2613250,"Ragged Hill, Inc. d/b/a Graves Concrete",1289970,Graves Concrete,147 Gardner Road,East Templeton,MA,1438,327320,21,42,89029,0,0,0,0,0,2024
+2617172,Northern Lakes Concrete,386666,"Pitlik & Wick, Inc.",8075 Hwy D,Eagle River,WI,54521,327320,21,31,79607,0,0,0,0,0,2024
+2619894,Bryantown Plant,408500,"Carruth & Son, Inc.",12711 LaPlata Road,Waldorf,MD,20602,327320,21,30,55659,0,0,0,0,0,2024
+2619902,Lexington Park Plant,541504,"Carruth & Son, Inc.",21353 Sanners Lane,Lexington Park,MD,20653,327320,1,5,11036,0,0,0,0,0,2024
+2619317,Jacksonville Drymix,822428,"Oldcastle APG South, Inc",6659 Highway Avenue,Jacksonville,FL,32254,327320,21,29,60081,0,0,0,0,0,2024
+2619349,Theodore,822451,"Oldcastle APG South, Inc",4751 Hamilton Blvd.,Mobile,AL,36582,327320,21,22,46275,0,0,0,0,0,2024
+2619721,Corporate,822467,"Oldcastle APG South, Inc","4630 Woodland Corporate Blvd, Suite 200",Tampa,FL,33614,327320,21,57,116790,0,0,0,0,0,2024
+2620427,"Live Oak Ready Mix, LLC",894907,"Live Oak Ready Mix, LLC",1105 Private Rd 4782,Ingleside,TX,78335,327320,21,35,156420,0,0,0,1,1,2024
+2620418,Gregory Plant,975274,"Live Oak Ready Mix, LLC",350 Colima St,Gregory,TX,78359,327320,1,25,96679,0,0,0,0,0,2024
+2620411,Jourdanton Plant,976602,"Live Oak Ready Mix, LLC",2585 South Hwy 16,Jourdanton,TX,78026,327320,21,23,87636,0,0,0,1,1,2024
+2616402,"Permian Basin Materials, LLC",999813,"Permian Basin Materials, LLC",4044 Penbrook,Odessa,TX,79762,327320,3,208,480985,0,3,5,2,10,2024
+2619601,Loflin Concrete Co Inc,1292156,Loflin Concrete Co Inc,2105 PIsgah Church Rd,Kernersville,NC,27284,327320,21,47,106779,0,1,1,0,2,2024
+2620476,Elmendorf,1292437,Live Oak Ready Mix,14398 E Loop 1604 S,San Antonio,TX,78223,327320,1,13,19648,0,0,0,0,0,2024
+2626312,LITTLE LISA INC,44608,LITTLE LISA INC,262 ROUTE 44,SHINGLEHOUSE,PA,16748,327320,1,9,16959,0,2,0,1,3,2024
+2626811,Consolidated Concrete Co-Hastings,664324,Consolidated Concrete Co,2000 N Baltimore Ave,Hastings,NE,68901,327320,21,31,70189,0,0,2,1,3,2024
+2621864,"Parish Concrete, LLC.",1005377,"Parish Concrete, LLC.",68660 Hwy 59,Mandeville,LA,70471,327320,21,35,85316,0,2,0,0,2,2024
+2629842,Riverside Plant #1,291636,Robertson's Ready Mix,6120 20th Street,Riverside,CA,92509,327320,21,35,73974,0,2,12,0,14,2024
+2630015,Moreno Valley Plant #2,291640,Robertson's Ready Mix,14250 Old 215 Frontage Road,Moreno Valley,CA,92553,327320,21,50,103809,0,1,2,0,3,2024
+2630106,Redlands Plant #3,291643,Robertson's Ready Mix,8353 Alabama Street,Redlands,CA,92373,327320,21,47,91489,0,0,0,0,0,2024
+2630237,Fontana Plant #4,291647,Robertson's Ready Mix,13792 Slover Avenue,Fontana,CA,92337,327320,21,22,51532,0,0,2,0,2,2024
+2630324,Pomona Plant #5,291650,Robertson's Ready Mix,2470 Pomona Blvd,Pomona,CA,91768,327320,21,23,57327,0,0,0,0,0,2024
+2630364,San Jacinto Plant #6,291652,Robertson's Ready Mix,1675 State Street,San Jacinto,CA,92383,327320,1,16,26538,0,0,1,0,1,2024
+2630380,Beaumont Plant #7,291654,Robertson's Ready Mix,452 E. Luis Estrada Road,Beaumont,CA,92223,327320,1,12,27894,0,0,0,0,0,2024
+2630395,Sun City Plant #8,291656,Robertson's Ready Mix,27050 Watson Road,Sun City,CA,92585,327320,21,46,104456,0,0,3,0,3,2024
+2630401,Arrowhead Plant #9,291658,Robertson's Ready Mix,29750 Highway 18,Lake Arrowhead,CA,92352,327320,1,6,11315,0,0,0,0,0,2024
+2629854,Santa Fe Springs Plant #10,291662,Robertson's Ready Mix,12311 Greenstone Avenue,Santa Fe Springs,CA,90670,327320,1,12,29251,0,0,1,0,1,2024
+2629867,Cabazon Plant #11,291665,Robertson's Ready Mix,13990 Apache Trail,Cabazon,CA,92230,327320,1,17,44462,0,0,1,0,1,2024
+2629885,San Bernardino Plant #12,291668,Robertson's Ready Mix,1955 W 9th Street,San Bernardino,CA,92412,327320,21,17,38951,0,1,1,0,2,2024
+2629922,Irwindale Plant #13,291672,Robertson's Ready Mix,13631 Live Oak Lane,Irwindale,CA,91706,327320,21,33,80977,0,1,1,0,2,2024
+2629939,Pasadena Plant #14,291674,Robertson's Ready Mix,1420 N. Lincoln Avenue,Pasadena,CA,91109,327320,1,9,21672,0,0,0,0,0,2024
+2629948,Vernon Plant #15,291675,Robertson's Ready Mix,3365 E. 26th Street,Los Angeles,CA,90023,327320,21,22,55218,0,0,1,0,1,2024
+2629956,Anaheim Plant #16,291676,Robertson's Ready Mix,201 E. Commercial Street,Anaheim,CA,92801,327320,21,34,81289,0,0,1,0,1,2024
+2629970,Santa Ana Plant #17,291678,Robertson's Ready Mix,310 N. Townsend Street,Santa Ana,CA,92703,327320,1,12,29889,0,0,0,0,0,2024
+2629985,Lake Forest Plant #18,291680,Robertson's Ready Mix,25931 Towne Centre Drive,Foothill Ranch,CA,92610,327320,1,5,12658,0,0,0,0,0,2024
+2629999,Adelanto Plant #19,291681,Robertson's Ready Mix,12203 Violet Road,Adelanto,CA,92301,327320,21,31,67381,0,0,2,0,2,2024
+2630025,San Clemente Plant #20,291682,Robertson's Ready Mix,116 Rincon Court,San Clemente,CA,92372,327320,1,4,11572,0,0,0,0,0,2024
+2630030,Irvine Plant #21,291683,Robertson's Ready Mix,16081 Construction Circle West,Irvine,CA,92306,327320,21,15,41692,0,0,5,0,5,2024
+2630045,North Hollywood Plant #22,291686,Robertson's Ready Mix,13132 N. Raymer Street,North Hollywood,CA,91605,327320,21,22,54418,0,0,2,0,2,2024
+2630050,Paramount Plant #23,291691,Robertson's Ready Mix,7277 E. Rosecrans Avenue,Paramount,CA,90723,327320,21,23,54270,0,1,3,0,4,2024
+2630058,Rialto Plant #24,291692,Robertson's Ready Mix,2601 N. Alder Avenue,Rialto,CA,92377,327320,21,78,187875,0,0,3,0,3,2024
+2630064,Gardena Plant #25,291693,Robertson's Ready Mix,301 W. Rosecrans Avenue,Gardena,CA,90248,327320,21,78,183683,0,0,3,0,3,2024
+2630073,Thousand Palms Plant #26,291695,Robertson's Ready mix,72460 Varner Road,Thousand Palms,CA,92276,327320,1,9,17669,0,0,0,0,0,2024
+2630079,Murrieta Plant #27,291697,Robertson's Ready Mix,26190 Adams Avenue,Murrieta,CA,92562,327320,21,31,59470,0,0,0,0,0,2024
+2630089,Otay Mesa Plant #28,291705,Robertson's Ready Mix,7961 Airway Road,Otay Mesa,CA,92154,327320,21,49,120647,0,0,3,0,3,2024
+2630096,El Cajon Plant #29,291708,Robertson's Ready Mix,215 Cypress Lane,El Cajon,CA,92020,327320,1,14,36058,0,0,0,0,0,2024
+2630117,Corona Plant #30,291709,Robertson's Ready Mix,1540 Sherborn Street,Corona,CA,92879,327320,21,33,67317,0,0,0,0,0,2024
+2630123,Hesperia Plant #31,291710,Robertson's Ready Mix,9635 C Avenue,Hesperia,CA,92346,327320,21,30,63407,0,1,0,0,1,2024
+2630140,Miramar Plant #33,291711,Robertson's Ready Mix,5692 Eastgate Drive,Miramar,CA,92121,327320,21,36,95867,0,0,2,0,2,2024
+2630189,Lucerne Plant #34,291712,Robertson's Ready Mix,36555 Hwy 18,Lucerne Valley,CA,92356,327320,1,3,8597,0,0,0,0,0,2024
+2630201,Big Bear Plant #35,291716,Robertson's Ready Mix,42025 Garstin Drive,Big Bear Lake,CA,92315,327320,1,6,11041,0,0,0,0,0,2024
+2630213,Escondido Plant #80,291720,Robertson's Ready Mix,1310 Simpson Way,Escondido,CA,92029,327320,1,8,29026,0,0,1,0,1,2024
+2630224,Ridgecrest Plant #38,291726,Robertson's Ready Mix,2157 Inyokern Road,Ridgecrest,CA,93555,327320,1,5,10506,0,0,0,0,0,2024
+2630229,Palmdale Plant #39,291731,Robertson's Ready Mix,37790 75th Street,Palmdale,CA,93552,327320,21,25,60374,0,0,0,0,0,2024
+2630250,Victorville Plant #42,291741,Robertson's Ready Mix,16952 N. D Street,Victorville,CA,92392,327320,21,20,42832,0,0,1,0,1,2024
+2630266,Barstow Plant #45,291753,Robertson's Ready Mix,2700 E. Main Street,Barstow,CA,92311,327320,1,7,13996,0,0,0,0,0,2024
+2630274,California City Plant #46,291755,Robertson's Ready Mix,7900 Moss Avenue,California City,CA,93505,327320,1,3,5249,0,0,0,0,0,2024
+2630291,Long Beach Plant #47,291756,Robertson's Ready Mix,1605 W. Pier D Street,Long Beach,CA,90802,327320,1,7,11946,0,0,1,0,1,2024
+2630134,Carroll Canyon Plant #32,413444,Robertson's Ready Mix,10050 Black Mountain Rd.,San Diego,CA,92126,327320,1,9,23647,0,0,1,0,1,2024
+2630346,Temescal Valley Plant #54,413466,Robertson's Ready Mix,25050 Maitri Rd.,Corona,CA,92883,327320,1,8,15513,0,1,1,0,2,2024
+2630313,Simi Valley #49,413474,Robertson's Ready Mix,400 W. Los Angeles Ave.,Simi Valley,CA,93065,327320,1,2,7248,0,0,0,0,0,2024
+2629671,Henderson Plant #71,565703,Robertson's Ready Mix,160 Fourth St,Henderson,NV,89015,327320,21,23,59002,0,1,1,0,2,2024
+2629661,Lone Mountain Plant #72,565709,Robertson's Ready Mix,10811 W. Washburn Rd.,Las Vegas,NV,89168,327320,21,66,327320,0,1,2,0,3,2024
+2629636,Sloan Plant #73,565716,Robertson's Ready Mix,14575 Arville St.,Las Vegas,NV,89141,327320,21,23,327320,0,1,1,0,2,2024
+2629688,Pahrump Plant #74,565722,Robertson's Ready mix,2091 Christine Way,Pahrump,NV,89048,327320,1,13,25497,0,0,1,0,1,2024
+2629784,Beesley Plant #75,565728,Robertson's Ready Mix,5255 Beesley Dr.,Las Vegas,NV,89115,327320,1,20,47738,0,0,3,0,3,2024
+2630303,Banning Plant #48,915941,Robertson's,1990 N. Hargrave St,Banning,CA,92220,327320,1,6,10073,0,0,0,0,0,2024
+2631143,"Capitol Ready Mix, Inc.",930323,"Capitol Ready Mix, Inc.",1900 East Mason,Springfield,IL,62708,327320,21,30,54719,0,0,0,0,0,2024
+2629638,Tow Path Materials,1251645,Tow Path Materials,1881 Adams Rd,Beaver,OH,45613,327320,21,11,18972,0,0,0,1,0,2024
+2632261,"TRAC Materials, Inc",1296374,,3260 St. Hwy 248,Branson,MO,65616,327320,21,32,39199,0,2,1,0,3,2024
+2648299,FSG-MONTANA,159705,Fisher Sand & Gravel Co.,7105 Laurel Airport Road,Billings,MT,59106,327320,21,91,189282,0,1,0,0,1,2024
+2633834,Oriskany - Readmix,170729,Clemente Fane Concrete,8473 State Route 69,Oriskany,NY,13424,327320,21,16,31919,0,0,1,0,1,2024
+2641720,HM PNW- Port of Portland,650120,HM PNW,5225 N Channel Ave,Portland,OR,97217,327320,21,26,55332,0,0,0,0,0,2024
+2641749,HM PNW- Seattle RMC,650122,HM PNW,5225 E Marginal Way,Seattle,WA,98134,327320,21,23,49224,0,0,1,0,1,2024
+2644934,"Jackson Concrete, Inc.",670315,"Jackson Concrete, Inc.",445 Rail Place,West Bend,WI,53095,327320,21,24,45944,0,0,0,2,2,2024
+2641555,HM PNW- Sumner,921832,HM PNW,16805 64th Street E,Sumner,WA,98390,327320,22,130,286219,0,0,1,0,1,2024
+2636311,Clemente Latham Concrete,1112990,Callanan Industries Inc.,850 South Pearl St.,Albany,NY,12202,327320,21,22,52691,0,0,0,0,0,2024
+2645284,Raptor Materials North BP1N,1209185,Raptor Materials LLC,3600 O Street,Greeley,CO,80631,327320,1,19,39596,0,0,0,0,0,2024
+2645303,Raptor Materials North BP4,1209256,Raptor Materials LLC,1688 Weld County Road 11,Erie,CO,80516,327320,21,34,72024,0,0,0,0,0,2024
+2649257,"R. Pepin and Sons, Inc.",473048,"R. Pepin and Sons, Inc.",59 Shaw Road,Sanford,ME,4073,327320,21,33,35255,0,0,1,2,3,2024
+2654450,Marathon - CRM,562397,County Ready Mix Corporation,205 North Street,Marathon,WI,54448,327320,21,20,30035,0,0,0,1,1,2024
+2654436,Merrill - CRM,1197896,County Ready Mix Corporation,496 Brandenberg Avenue,Merrill,WI,54452,327320,21,18,36630,0,1,0,0,1,2024
+2651064,"Caprock Precast, LLC",1302580,Bee Line Ready Mix,11201 State Highway 205,Lavon,TX,75166,327320,21,94,231959,0,2,0,1,3,2024
+2657522,Helena Sand & Gravel,557814,"CRH Americas Materials, Inc.",2209 Airport Rd,Helena,MT,59604,327320,22,116,249348,0,1,0,1,2,2024
+2657307,Interstate Concrete and Asphalt Co.,557818,"CRH Americas Materials, Inc.",8849 W. Wyoming Ave.,Rathdrum,ID,83858,327320,22,114,259032,0,2,3,1,6,2024
+2657646,RiverBend Materials,557827,"CRH Americas Materials, Inc.",3723 Fairview Industrial Dr. Suite 160,Salem,OR,97302,327320,3,247,566295,0,2,4,0,6,2024
+2655412,VCNA Prairie LLC,1090975,,7601 W 79th St,Bridgeview,IL,60455,327320,3,728,1310339,0,3,2,5,9,2024
+2660102,Antigo-CRM,1174335,County Ready Mix Corporation,908 Hickory Street,Antigo,WI,54409,327320,21,16,24571,0,0,0,0,0,2024
+2656833,"Modern Industries, Inc.",1304801,"Modern Industries, Inc.",3275 W Pasadena Ave,Flint,MI,48504,327320,21,43,73092,0,2,0,0,2,2024
+2659052,CANYON CONCRETE SAND & GRAVEL,1305542,Canyon Concrete,101 Amoretti Street,Thermopolis,WY,82443,327320,1,7,69881,0,0,0,0,0,2024
+2659152,"BIG HORN REDI MIX, INC",1305568,Big Horn Redi Mix,101 Amoretti Street,Thermopolis,WY,82443,327320,21,36,72024,0,0,0,0,0,2024
+2659460,Roman Stone Construction,1305663,Roman Stone Construction Co.,85 4th Street,Bay Shore,NY,11706,327320,21,60,173669,0,5,0,1,6,2024
+2665699,Boger Concrete,839100,BBGY Inc,202 N Railroad Street,Annville,PA,17003,327320,21,58,96675,0,2,2,1,5,2024
+2660843,"Hengel Ready Mix and Construction, Inc",1006247,"Hengel Ready Mix and Construction, Inc",12883 Upper Sylvan Rd SW,Pillager,MN,56473,327320,21,40,80910,0,1,0,3,4,2024
+1002690649,George L. Throop Company,1100140,George L. Throop Company,444 N. Fair Oaks Ave.,Pasadena,CA,91103,327320,21,16,28070,0,1,0,0,1,2024
+2664792,LAKES CONCRETE PLUS INC,1308267,LAKES CONCRETE PLUS INC,5422 HWY 71 NW,BEMIDJI,MN,56601,327320,21,32,75519,0,1,0,2,3,2024
+2666457,Astatula - RM & Block,1308860,County Materials Corporation,13700 Virginia Avenue,Astatula,FL,34705,327320,21,33,56139,0,0,0,0,0,2024
+2667505,Miami 17th Avenue Yard 401,312810,"Ozinga South Florida, Inc.",2165 NW 17th Avenue,Miami,FL,33142,327320,21,54,107500,0,1,0,1,2,2024
+2667948,Branch 321,321696,Granite Rock Company,303 Coral St.,Santa Cruz,CA,95060,327320,21,23,41470,0,0,1,1,1,2024
+2667981,Branch 341,321711,Graniter Rock Company,1755 Del Monte Blvd.,Seaside,CA,93955,327320,21,41,79827,0,0,1,0,0,2024
+2668006,Branch 361,321725,Granite Rock Company,11711 Berryessa Rd.,San Jose,CA,95133,327320,21,26,44539,0,0,1,0,1,2024
+2668021,Branch 381,321733,Graniter Rock Company,355 Blomquist St.,Redwood City,CA,94063,327320,21,31,51090,0,0,1,0,1,2024
+2669729,WINGRA READY-MIX INC,800089,WINGRA READY-MIX INC,3003 Kapec Road,Fitchburg,WI,53719,327320,21,26,48460,0,2,0,0,2,2024
+2667472,"Shelly Materials, Inc. - All Ohio Ready Mix",820131,"Shelly Materials, Inc.",629 Eckel Road,Perrysburg,OH,43551,327320,21,35,64836,0,0,0,1,1,2024
+2667460,"Shelly Materials, Inc. - Medina Supply Company",820135,"Shelly Materials, Inc.",820 W. Smith Road,Medina,OH,44256,327320,21,85,198270,0,0,2,0,2,2024
+2667514,"Shelly Materials, Inc. - Smith Concrete",820154,"Shelly Materials, Inc.",2301 Progress Street,Dover,OH,44622,327320,21,98,197955,0,0,0,1,1,2024
+2666707,Benevento Concrete Corp,1023994,Benevento Companies,900 Salam Street,Wilmington,MA,1887,327320,21,70,125159,0,2,1,0,3,2024
+2667483,Beatrice Concrete Hwy2,1309439,Beatrice Concrete,488 F Road,Palmyra,NE,68418,327320,1,10,24351,0,0,0,1,1,2024
+2667554,Nebraska City RM Nebraska City CI,1309466,Nebraska City RM CI,609 River Road,Nebraska City,NE,68410,327320,1,13,25270,0,0,0,0,0,2024
+2667574,Syracuse Ready Mix,1309474,Syracuse  CINC Plant,2984 E Road,Syracuse,NE,68466,327320,1,3,5745,0,0,0,0,0,2024
+2667823,Ready Mix Concrete College View,1309572,Ready Mix Concrete College View,5001 Hwy 2,Lincoln,NE,68516,327320,1,17,30246,0,0,0,0,0,2024
+2667849,Ready Mix Concrete Havelock,1309579,Ready Mix Concrete Havelock,6200 Cornhusker Highway,Lincoln,NE,68507,327320,21,23,44461,0,0,0,1,1,2024
+2667867,Ready Mix Concrete Y Street,1309586,Ready Mix Concrete Y Street,1822 Y Street,Lincoln,NE,68508,327320,21,21,46709,0,0,1,1,2,2024
+2667913,Beatrice Concrete Admin,1309598,Beatrice Concrete Admin,400 Scott Street,Beatrice,NE,68310,327320,1,14,17519,0,0,0,0,0,2024
+2667944,Beatrice Concrete Beatrice RM,1309609,Beatrice Concrete Beatrice Ready Mix,2300 South 6th,Beatrice,NE,68310,327320,1,9,17520,0,0,0,1,1,2024
+2667961,Beatrice Concrete Crete RM,1309616,Beatrice Concrete Crete ready Mix,1320 West 11th,crete,NE,68333,327320,1,9,17576,0,0,0,0,0,2024
+2667988,Husker ready Mix,1309624,Husker ready Mix,201 South 1st Street,Lincoln,NE,68508,327320,1,16,38750,0,0,0,0,0,2024
+2668119,Kearney Crete and Block,1309694,Kearney Crete and Block,2908 East Hwy 30,Kearney,NE,68845,327320,21,34,74805,0,0,2,0,2,2024
+2668268,Overland Admin,1309745,Overland Admin,423 West 3rd,York,NE,68467,327320,1,6,12015,0,0,0,0,0,2024
+2668298,Overland Ready Mix Aurora,1309753,Overland RM Aurora,1225 O Road,Aurora,NE,68818,327320,1,3,7052,0,0,0,0,0,2024
+2668315,Overland Ready Mix Belleville,1309757,Overland Ready Mix Belleville,521 7th Street,Belleville,KS,66935,327320,1,3,7177,0,0,1,0,1,2024
+2669036,Overland Cement Terminal,1310033,,826 West 26th,York,NE,68467,327320,1,1,2332,0,0,0,0,0,2024
+2669045,Overland Ready Mix Central City,1310038,,1576 Road L,Central City,NE,68826,327320,1,7,12612,0,0,0,0,0,2024
+2669054,Overland Ready Mix Hebron,1310041,,6260 East River Road,Hebron,NE,68370,327320,1,2,250,0,0,0,0,0,2024
+2669070,Overland Ready Mix Silver Creek,1310046,,3328 37th Road,Silver Creek,NE,68663,327320,1,3,6310,0,0,0,0,0,2024
+2669129,Overland Ready Mix St. Paul,1310073,,102 Grand,St. Paul,NE,68872,327320,1,3,5982,0,0,0,0,0,2024
+2669144,Overland ready Mix Strang,1310078,,46 South railway Street,Strang,NE,68444,327320,1,6,13010,0,0,0,0,0,2024
+2669169,Overland Ready Mix York NE,1310086,,423 West 3rd,York,NE,68467,327320,1,19,34308,0,0,0,0,0,2024
+2669214,Plains Pozzolanic,1310114,,South Hwy 75,Sutherland,NE,68115,327320,1,7,16511,0,0,0,0,0,2024
+2669302,Beatrice Concrete Fairbury,1310166,,Arcade & 1st Street,Fairbury,NE,68352,327320,1,3,6607,0,0,0,0,0,2024
+2669312,Southeast Ready Mix Auburn,1310171,,800 F Street,Auburn,NE,68305,327320,1,5,11854,0,0,0,0,0,2024
+2669326,Southeast ready Mix Falls City,1310177,,West 13th Street,falls City,NE,68355,327320,1,3,9176,0,0,0,0,0,2024
+2669365,J-Co Ready Mix,1310195,,62086 730 Road,Tecumseh,NE,68450,327320,1,3,5677,0,0,1,0,1,2024
+2675191,"White River Materials, Inc.",44764,"White River Materials, Inc.",55 Batesville Blvd,Batesville,AR,72501,327320,21,91,186201,0,0,1,0,1,2024
+2675226,Spring Creek Hardin,235244,Spring Creek Corporation,4723 Hardin Wapak Road,Sidney,OH,45365,327320,21,28,62111,0,0,3,0,3,2024
+2674714,Centre Concrete - State College,260971,Centre Concrete Company,2280 East College Avenue,State College,PA,16804,327320,21,32,68265,0,0,1,0,1,2024
+2674731,Centre Concrete - Montoursville,260972,Centre Concrete Company,307 Fairfield Road,Montoursville,PA,17754,327320,21,19,27518,0,0,1,0,1,2024
+2674743,"Centre Concrete Northeast, LLC",410932,"Centre Concrete Northeast, LLC",117 Armstrong Road,Pittston,PA,18640,327320,21,24,44077,0,0,0,0,0,2024
+2672380,"Constructural Dynamics, Inc.",660611,Silvi Group Companies,355 Newbold Road,Fairless Hills,PA,19030,327320,22,135,275368,0,0,1,0,1,2024
+2672682,"Riverside Construction Materials, Inc",660614,Silvi Group Companies,7900 N. Radcliffe St,Bristol,PA,19007,327320,21,50,104225,0,0,1,0,1,2024
+2672277,"Sil-Kemp, Inc",660615,Silvi Group Companies,470 State Hwy 33,Millstone Twp,NJ,8535,327320,21,36,79265,0,0,1,1,2,2024
+2672340,Silvi Concrete of Limerick,660616,Silvi Group Companies,17 Penn Rd,Pottstown,PA,19064,327320,1,16,30606,0,0,1,0,1,2024
+2672674,Silvi Concrete of Philadelphia,660617,Silvi Group Companies,4900 W Jefferson St,Philadelphia,PA,19131,327320,21,31,67107,0,2,1,0,3,2024
+2671859,Silvi Concrete of Brick,660618,Silvi Group Companies,1381 Sally Ike Rd,Brick,NJ,8724,327320,1,18,31876,0,0,3,0,3,2024
+2672694,"Sil-Crete, Inc",660620,Silvi Group Companies,438 Hollywood Ave,South Plainfield,NJ,7080,327320,21,37,100213,0,0,1,1,2,2024
+2672646,Silvi Concrete of Mt Holly,660621,Silvi Group Companies,1550 Route 38,Lumberton,NJ,8048,327320,21,30,52003,0,0,0,0,0,2024
+2672368,Silvi Concrete of Logan,660622,Silvi Group Companies,66 Floodgate Rd,Swedesboro,NJ,8085,327320,21,34,70352,0,3,0,0,3,2024
+2671916,"Silvi Concrete of Chester County, LLC",660623,Silvi Group Companies,250 Robbins Rd,Downingtown,PA,19335,327320,21,19,39765,0,1,0,0,1,2024
+2675172,"White River Materials, Inc",814610,"White River Materials, Inc- Mtn Home Division",4437 AR-5 #1,Mtn Home,AR,72653,327320,1,24,49245,0,1,0,0,1,2024
+2672687,Silvi Materials of Southampton,893379,Silvi Materials,1939 US-206,Southampton,NJ,8088,327320,21,47,70651,0,0,0,0,0,2024
+2672805,Silvi Concrete of Woodbury,893381,Silvi Materials,630 South Evergreen Avenue,Woodbury,NJ,8097,327320,1,10,25248,0,0,0,0,0,2024
+2672336,Silvi Materials of Kingston,895091,Silvi Materials,4415 Route 27,Kingston,NJ,8540,327320,1,20,43732,0,0,0,0,0,2024
+2672796,Silvi Materials of Berlin,1004232,Silvi Materials,371 New Brooklyn Road,Berlin,NJ,8009,327320,1,16,33019,0,0,1,0,1,2024
+2672799,"Silvi Concrete of East Newark, Inc",1128002,Silvi Group Companies,800 Passaic Ave,East Newark,NJ,7029,327320,1,19,54053,0,0,0,0,0,2024
+2672653,Silvi Concrete of Old Bridge,1128671,Silvi Group Companies,0 Fairway Lane,Old Bridge,NJ,8857,327320,1,9,3987,0,0,0,0,0,2024
+2672214,John Lar of Englishtown,1128829,Silvi Group Companies,470 State Highway 33,Millstone Twp,NJ,8535,327320,1,10,18420,0,0,0,0,0,2024
+2672242,John Lar of Downingtown,1128839,Silvi Group Companies,250 Robbins Road,Downingtown,PA,19335,327320,1,4,7116,0,0,0,0,0,2024
+2672332,John Lar of Woodbury,1128860,Silvi Group Companies,630 S Evergreen Ave,Woodbury,NJ,8097,327320,1,4,7886,0,0,0,0,0,2024
+2672321,John Lar of Southampton,1128862,Silvi Group Companies,1905 US-206,Southampton,NJ,8088,327320,1,9,19848,0,0,0,0,0,2024
+2672313,John Lar of Morrisville,1128866,Silvi Group,355 Newbold Road,Fairless Hills,PA,19030,327320,21,26,47852,0,1,0,1,2,2024
+2672317,John Lar of Mt Holly,1128888,Silvi Group Companies,1550 Route 38,Lumberton,NJ,8048,327320,1,1,1952,0,0,0,0,0,2024
+2672283,John Lar of Logan,1128896,Silvi Group Companies,66 Floodgate Road,Swedesboro,NJ,8085,327320,1,7,11992,0,0,0,0,0,2024
+2672699,Silvi Materials of Voorhees,1128980,Silvi Group Companies,600 Centennial Blvd,Vorhees,NJ,8043,327320,1,1,499,0,0,0,0,0,2024
+2672650,Silvi Concrete of Newark,1129013,Silvi Concrete Products,330 Doremus Ave,Newark,NJ,7105,327320,1,26,25493,0,0,0,0,0,2024
+2671868,Silvi Concrete of Cinnaminson,1129034,Silvi Group Companies,1501 Taylors Lane,Cinnaminson,NJ,8077,327320,1,1,1320,0,0,0,0,0,2024
+2675025,Royal Concrete Products,1136709,Royal Concrete Products,5361 N Abram Rd.,Mission,TX,78574,327320,21,89,212543,0,1,0,0,1,2024
+2672768,"Cowboy's Ready Mix, LLC",1283006,"Cowboy's Ready Mix, LLC",24095 Interstate 10,Wallisville,TX,77597,327320,22,145,331506,0,1,1,1,3,2024
+2671913,Columbus,1311173,"Riverside Construction Materials, Inc",999 Bonham Ave,Columbus,OH,43211,327320,1,1,1048,0,0,0,0,0,2024
+2672787,John Lar South Plainfield,1311371,Silvi Group Companies,460 Hollywood Ave,South Plainfield,NJ,7080,327320,1,8,17160,0,0,0,0,0,2024
+2675270,MV Concrete,1312310,"White River Materials, Inc",19124 AR-5,Mountain View,AR,72560,327320,1,9,8493,0,0,0,0,0,2024
+2677192,Geiger Ready Mix.,567095,Geiger Ready Mix.,4318 Speaker Road,Kansas City,KS,66106,327320,21,65,104691,0,0,0,0,0,2024
+2677425,Geiger Ready Mix Plant 1,567109,Geiger Ready Mix.,1333 S Second St,Leavenworth,KS,66048,327320,21,42,68956,0,1,0,3,4,2024
+2677514,Geiger Ready Mix Plant 2,567112,Geiger Ready Mix.,4303 Speaker Road,Kansas City,KS,66106,327320,21,51,73535,0,3,0,0,3,2024
+2677498,Geiger Ready Mix Plant 3,567182,Geiger Ready Mix,526 Church St,Liberty,MO,64068,327320,21,53,77780,0,3,1,4,8,2024
+2677478,Geiger Ready Mix. Plant 7,567184,Geiger Ready Mix,875 E Old 56 HWY,Olathe,KS,66061,327320,21,45,64932,0,1,0,1,2,2024
+2677462,Geiger Ready Mix Plant 8,567187,Geiger Ready Mix,150 S E Stuart Road,Lees Summit,MO,64082,327320,21,42,70143,0,0,0,0,0,2024
+2677448,Geiger Trucking Co.,651048,Geiger Ready Mix.,4318 Speaker Road,Kansas City,KS,66106,327320,21,29,50025,0,0,0,0,0,2024
+2678149,Concrete Materials Incorporated,959592,,9900 W 75th Street,Merriam,KS,66204,327320,21,34,69861,0,2,1,0,3,2024
+2678232,City Wide Construction Products,959606,,1817 Farmer Branch Road,Ozark,MO,65721,327320,21,19,39815,0,1,0,0,1,2024
+2678127,Dodge City Concrete,959623,,1105 E Wyatt Earp Blvd,Dodge City,KS,67801,327320,21,36,77797,0,1,0,1,2,2024
+2678270,Joplin Concrete Company,959637,,7425 Newman Road,Joplin,MO,64802,327320,21,35,63563,0,0,2,0,2,2024
+2678299,Kay Concrete Materials,959644,,501 Kay Drive,Monett,MO,65708,327320,21,22,42687,0,0,0,0,0,2024
+2678286,Kansas Sand & Concrete Inc,959651,,531 N Tyler,Topeka,KS,66608,327320,21,32,61023,0,0,0,0,0,2024
+2678254,Springfield Ready Mix,959665,,2836 West Division,Springfield,MO,65802,327320,21,21,42366,0,2,1,0,3,2024
+2677208,GRM Plant 94,1311213,Geiger Ready Mix,SWC 103rd & Spring town rd.,Desoto,KS,66108,327320,1,1,1952,0,0,0,2,2,2024
+2686699,818-Eastside,856699,SRM Eastside LLC,23055 Groesbeck Highway,Warren,MI,48089,327320,21,22,37897,0,2,0,1,3,2024
+2686711,817 - Koenig,856709,SRM Koenig LLC,500 E. 7 Mile,Detroit,MI,48203,327320,21,40,75666,0,4,0,4,8,2024
+2686564,820 - Springwells,856728,SRM McCoig Concrete Co LLC,1441 Springwells Ct,Detroit,MI,48209,327320,21,25,43669,0,0,0,0,0,2024
+2686720,880 - Romulus,856829,SRM McCoig LLC,12100 Wayne Rd,Romulus,MI,48174,327320,1,30,39461,0,0,0,0,0,2024
+2686840,821-Primo,856831,SRM Primo LLC,20060 Sibley Rd,Brownstown,MI,48193,327320,1,22,30794,0,1,0,0,1,2024
+2686553,822-Progressive,856837,SRM Progressive LLC,5501 Cogswell,Wayne,MI,48184,327320,1,17,31829,0,0,0,0,0,2024
+2686426,823-Paragon,856842,SRM Paragon LLC,48000 Hixson Ave,Utica,MI,48317,327320,21,30,53932,0,0,0,0,0,2024
+2688616,Milford Redi Mix Co.,909525,Milford Redi Mix Co.,800 Concrete Dr.,Milford,MI,48381,327320,21,29,40492,0,2,0,0,2,2024
+2688584,HERCULES CONCRETE - DETROIT,1002323,Central Transport International Inc,2791 W Jefferson,Detroit,MI,48216,327320,21,28,53222,0,2,0,0,2,2024
+2688585,Hercules Concrete - GO,1002325,Central Transport International Inc,12225 Stephens,warren,MI,48089,327320,21,29,60633,0,0,0,0,0,2024
+2688586,HERCULES CONCRETE - TROJAN SHOP,1002328,Central Transport International Inc,1403 14th St,Detroit,MI,48216,327320,1,1,2835,0,0,0,0,0,2024
+2688588,PEGASUS CONCRETE - YPSILANTI,1002330,Central Transport International Inc,1181 Watson Ave,Ypsilanti,MI,48198,327320,21,28,52461,1,1,0,0,2,2024
+2688589,TITAN CONCRETE,1002332,Central Transport International Inc,6497 E 10 Mile Rd,Center Line,MI,48015,327320,21,37,85880,0,3,0,0,3,2024
+2688199,24002,1035789,SRM Eastern LLC,1250 Calcon Hook Rd,Sharon Hill,PA,19079,327320,1,13,13671,0,1,1,0,2,2024
+2688887,23002,1035825,SRM Eastern LLC,265 Broadway,Jersey City,NJ,7306,327320,21,37,31790,0,1,0,0,1,2024
+2688930,23009,1035855,SRM Eastern LLC,86 Yellowbrook Rd,Farmingdale,NJ,7727,327320,21,19,15124,0,0,0,0,0,2024
+2688861,23011,1035877,SRM Eastern LLC,20 Ford Products Rd,Valley Cottage,NY,10989,327320,1,15,13545,0,1,1,0,2,2024
+2688872,23005,1035909,SRM Colonial LLC,1196-1212 McCarter Highway,Newark,NJ,7104,327320,21,29,29705,0,0,1,0,1,2024
+2688920,23006,1035917,SRM Colonial LLC,9301-9319 Railroad Ave,North Bergan,NJ,7047,327320,1,19,18953,0,0,1,0,1,2024
+2688879,23007,1035934,SRM Ferrara West LLC,240 E 5th Street,Bayonne,NJ,7663,327320,1,16,16041,0,0,1,0,1,2024
+2688840,23010,1035943,SRM Ferrara West LLC,700 Washington Blvd,Jersey City,NJ,7310,327320,1,7,7467,0,0,0,0,0,2024
+2688352,ATLAS CONCRETE,1123078,Central Transport International Inc,14354 C-Drive North,Marshall,MI,49068,327320,1,13,30432,0,0,0,0,0,2024
+2688587,Kronos Concrete LLC,1123079,Central Transport International Inc,4555 Giddings Rd,Lake Orion,MI,48359,327320,1,12,12763,0,1,0,0,1,2024
+2688582,DETROIT AGGREGATE,1123628,Central Transport International Inc,6497 E 10 Mile Rd,Center Line,MI,48015,327320,21,48,120577,0,1,0,0,1,2024
+2688936,23012,1188277,SRM Ferrara West LLC,601 Old Water Works Rd,Old Bridge Twp,NJ,8857,327320,1,9,7223,0,0,0,0,0,2024
+2687860,815,1188299,SRM Azteca,24940 PLymouth Rd,Redford,MI,48239,327320,1,11,15147,0,0,0,0,0,2024
+2687947,18030 - Goodrich,1315718,SRM Azteca,8016 S. State Rd,Goodrich,MI,48438,327320,1,18,2266,0,0,0,0,0,2024
+2687958,18031-Clio,1315727,SRM Azteca LLC,G-14406 North Saginaw St,Clio,MI,48420,327320,1,5,594,0,0,0,0,0,2024
+2688590,Zeus Concrete LLC,1315993,Central Transport International Inc,490 Meadow Drive,Pontiac,MI,48341,327320,1,18,34532,0,0,0,0,0,2024
+2689920,Landrieu Concrete & Cement Industries LLC,1316393,Landrieu Concrete & Cement Industries LLC,2748 Metairie Lawn Dr.,Metairie,LA,70002,327320,21,57,111461,0,0,0,0,0,2024
+2689881,Concrete Supply Omaha,1316414,Concrete Supply,"10746 S 204th Ave, Suite #2",Gretna,NE,68028,327320,21,82,191052,0,1,0,0,1,2024
+2701411,"43rd St., Inc.",51342,"43rd St., Inc.",One 43rd Street,Pittsburgh,PA,15201,327320,21,22,42210,0,0,0,0,0,2024
+2705392,Sundial Administration,61507,Redimix Companies Inc.,1 Sundial Ave.,Manchester,NH,3103,327320,1,16,34869,0,0,0,0,0,2024
+2705370,Manchester RMC Plant,61508,Redimix Companies Inc.,89 Calef Road,Manchester,NH,3103,327320,1,9,18003,0,0,0,0,0,2024
+2705398,Winnisquam RMC Plant,61509,Redimix Companies Inc.,32 Bay Road,Sanbornton,NH,3269,327320,1,6,10223,0,0,0,0,0,2024
+2705331,Bow RMC Plant,61510,Redimix Companies Inc.,75 River Road,Bow,NH,3304,327320,1,10,20153,0,1,1,0,2,2024
+2705310,Amherst RMC Plant,61511,Redimix Companies Inc.,12 Columbia Drive,Amherst,NH,3031,327320,1,14,24166,0,0,0,1,1,2024
+2705338,Campton RMC Plant,61512,Redimix Companies Inc.,84 Route 49,Campton,NH,3223,327320,1,3,4732,0,0,0,0,0,2024
+2705323,Berwick Shop,61515,Redimix Companies Inc.,Route 4,Berwick,ME,3901,327320,1,1,296,0,0,0,0,0,2024
+2705351,Dover RMC Plant,61516,Redimix Companies Inc.,349 Mast Road,Dover,NH,3820,327320,1,17,33143,0,0,0,0,0,2024
+2704293,Ok Concrete Co,796455,Ok Concrete Co,2304 Sheppard Access Rd,Wichita Falls,TX,76306,327320,21,84,198360,0,2,0,0,2,2024
+2705182,Rock Springs,804009,Sunroc Corporation Inc,41 Lagoon Drive,Rock Springs,WY,82901,327320,21,59,121967,0,0,1,2,3,2024
+2705153,Roosevelt,804011,Sunroc Corporation Inc,1863 E Highway 40,Roosevelt,UT,84066,327320,21,25,50115,0,1,0,0,1,2024
+2704943,Boise Ready Mix,804015,Sunroc Corporation Inc,10988 Joplin Road,Boise,ID,83646,327320,21,67,137617,0,0,0,0,0,2024
+2704795,Caldwell-Maddens,804017,Sunroc Corporation Inc,10340 Highway 20/26,Caldwell,ID,83605,327320,22,100,207688,0,0,2,1,3,2024
+2688901,23001,1035805,SRM Eastern LLC,305 W Fort Lee Rd,Bogota,NJ,7603,327320,21,39,38875,0,1,0,0,1,2024
+2688893,23004,1035843,SRM Eastern LLC,117 Harrison Ave,Roseland,NJ,7068,327320,21,35,31767,0,1,0,0,1,2024
+2708872,City Ready Mix Inc,1037207,City Ready Mix Inc,1810 W. Mann Rd,Laredo,TX,78041,327320,21,58,157410,0,2,0,0,2,2024
+2705209,Mesquite Ready Mix,1138275,Sunroc Corporation Inc,805 W Riverside Dr,Bunkerville,NV,89007,327320,1,7,10955,0,0,0,1,1,2024
+2716253,Ernst Concrete Columbus,73052,Ernst Enterprises Inc.,711 A Stimmel Road,Columbus,OH,43223,327320,21,59,127542,0,2,0,0,2,2024
+2716227,Ernst Concrete Plant 41 Sugarcreek,73084,Ernst Enterprisies Inc.,2181 Ferry Road,Bellbrook,OH,45305,327320,21,26,54957,0,2,0,0,2,2024
+2716214,Ernst Concrete Columbus Plant 2,73089,Ernst Enterprises Inc.,569 North Wilson Road,Columbus,OH,43204,327320,21,28,58721,0,2,0,0,2,2024
+2716201,Monroe Corporate,73094,Ernst Enterprises Inc.,550 South Main Street,Monroe,OH,45050,327320,21,33,84314,0,3,0,0,3,2024
+2716293,Ernst Concrete Sellersburg Plant 930,73103,Ernst Enterprises Inc.,4710 Utica-Sellersburg Road,Sellersburg,IN,47172,327320,21,26,66827,0,3,0,0,3,2024
+2716278,Ernst Concrete Louisville Plant 900,73110,Ernst Enterprises Inc.,5800 Haunz Lane,Louisville,KY,40241,327320,21,31,72143,0,4,0,0,4,2024
+2714565,Oak Creek Yard 717,196610,"Ozinga Ready Mix Concrete, Inc.",841 West Rawson Avenue,Oak Creek,WI,53154,327320,21,27,53960,0,0,0,1,1,2024
+2712766,Davie Yard 430,312841,"Ozinga South Florida, Inc.",2401 College Drive,Davie,FL,33317,327320,21,40,80595,0,0,0,0,0,2024
+2716161,Ernst Concrete Inc,431524,Ernst Concrete Plant 401,4252 Truro Station Road,Columbus,OH,43232,327320,21,21,52974,0,1,0,0,1,2024
+2712529,Consumers Corporate Office,460605,Consumers Concrete Corporation,3506 Lovers Lane,Kalamazoo,MI,49003,327320,21,23,41118,0,0,0,0,0,2024
+2712595,Kalamazoo Ready Mix,460611,Consumers Concrete Corporation,1100 Nazareth Rd,Kalamazoo,MI,49048,327320,1,19,40881,0,0,0,1,1,2024
+2712642,Three Rivers Ready Mix,460613,Consumers Concrete Corporation,3506 Lovers Lane,Three Rivers,MI,49093,327320,1,6,11714,0,0,0,0,0,2024
+2712614,Niles Ready Mix,460618,Consumers Concrete Corporation,1523 Lake St,Niles,MI,49082,327320,1,8,11313,0,0,0,0,0,2024
+2712481,Benton Harbor Ready Mix,460620,Consumers Concrete Corporation,1800 Yore Rd,Benton Harbor,MI,49022,327320,1,10,19043,0,0,0,1,1,2024
+2712537,Holland Ready Mix,460633,Consumers Concrete Corporation,4312 M40,Holland,MI,49423,327320,1,8,14262,0,0,0,0,0,2024
+2712533,Fremont Ready Mix,460641,Consumers Concrete Corporation,4550 W 72nd St M-82,Fremont,MI,49412,327320,1,4,6174,0,0,0,1,1,2024
+2712609,Muskegon Ready Mix,460646,Consumers Concrete Corporation,4400 East Evanston,Muskegon,MI,49442,327320,1,11,22178,0,0,0,0,0,2024
+2712541,Ionia Ready Mix,460658,Consumers Concrete Corporation,275 W David Highway,Ionia,MI,48846,327320,1,8,11996,0,0,0,1,1,2024
+2712629,Rockford Ready Mix,460661,Consumers Concrete Corporation,10601 Northland Dr,Rockford,MI,49341,327320,1,5,9116,0,0,0,0,0,2024
+2712498,Byron Ready Mix,460666,Consumers Concrete Corporation,8257 S Division,Byron Center,MI,49315,327320,1,15,28428,0,1,0,1,2,2024
+2712606,Lansing Ready Mix,460671,Consumers Concrete Corporation,1367 Lake Lansing Rd,Lansing,MI,48912,327320,1,13,23969,0,0,0,1,1,2024
+2712625,Quincy Ready Mix,460686,Consumers Concrete Corporation,363 Aggregate Dr,Quincy,MI,49082,327320,1,5,8342,0,0,0,0,0,2024
+2712469,Battle Creek Ready Mix,460724,Consumers Concrete Corporation,1020 N Raymond Rd,Battle Creek,MI,49017,327320,1,12,23028,0,0,0,0,0,2024
+2712622,Plant Maintenance,460799,Consumers Concrete Corporation,700 Nazareth Rd,Kalamazoo,MI,49048,327320,1,6,13387,0,0,0,2,2,2024
+2712639,Technical Services,460815,Consumers Concrete Corporation,700 Nazareth Rd,Kalamazoo,MI,49048,327320,1,6,11938,0,0,0,0,0,2024
+2712590,Kalamazoo Fleet,460827,Consumers Concrete Corporation,700 Nazareth Rd,Kalamazoo,MI,49001,327320,1,6,13802,0,0,0,1,1,2024
+2716263,Ernst Concrete Troy Plant,549053,Ernst Enterprises Inc.,615 East Dakota Street,Troy,OH,45373,327320,21,26,46771,0,0,0,0,0,2024
+2713377,Calportland Construction - Ready Mix Division,550930,Calportland Company,1625 E. Donovan Road,Santa Maria,CA,93454,327320,21,66,179820,0,2,3,0,5,2024
+2712904,Golden Glades Yard 411,589845,"Ozinga South Florida, Inc.",17301 NW 2nd Avenue,Miami Gardens,FL,33169,327320,21,74,147171,0,0,1,0,1,2024
+2712877,Doral Yard 416,589851,"Ozinga South Florida, Inc.",2550 NW 117th Place,Miami,FL,33182,327320,21,44,87725,0,1,0,1,2,2024
+2712649,Whitehall Ready Mix,674249,Consumers Concrete Corporation,2259 Holton-Whitehall Rd,Whitehall,MI,49461,327320,1,2,3567,0,0,0,0,0,2024
+2714324,South Florida General,697008,Ozinga South Florida,3905 NW 107th Suite 504,Doral,FL,33178,327320,21,37,73665,0,0,0,0,0,2024
+2714597,Kenosha Yard #710,698944,Ozinga Ready Mix Concrete Inc. Wisconsin Division,5620 49th Street,Kenosha,WI,53144,327320,21,40,80569,0,0,0,1,1,2024
+2714792,Sika Santa Fe Springs,799810,Sika Santa Fe Springs,12767 East Imperial Highway,Santa Fe Springs,CA,90670,327320,21,30,74175,0,0,0,0,0,2024
+2713208,"Metheny Concrete Products, Inc.",807182,"Metheny Concrete Products, Inc.",1617 S. Lowry Ave.,Oklahoma City,OK,73129,327320,21,65,152746,0,2,1,0,3,2024
+2716333,"DELAWARE 404 - ERNST ENTERPRISES, INC",816483,"ERNST ENTERPRISES, INC",450 Curtis St,Delaware,OH,43015,327320,21,21,47627,0,1,0,0,1,2024
+2716308,"VALLEY W. CARROLLTON - ERNST ENTERPRISES, INC",816485,"ERNST ENTERPRISES, INC",4710 SOLDIERS HOME RD,WEST CARROLLTON,OH,45449,327320,21,16,45378,0,0,0,0,0,2024
+2714391,"Carlo Ditta, LLc",952710,"Carlo Ditta, LLc",1445 MacArthur Ave.,Harvey,LA,70058,327320,21,81,102972,0,0,0,3,3,2024
+2712635,Sturgis Ready Mix,957136,Consumers Concrete Corporation,1110 Progress St,Sturgis,MI,49091,327320,1,4,7293,0,0,0,0,0,2024
+2712211,22007,1036030,Ferrara Brothers,120-05 31st Ave,Flushing,NY,11354,327320,21,32,81575,0,1,0,1,2,2024
+2715854,Boston Concrete Corp.,1048675,Boston Concrete Corp.,706 Broadway Street,"Lowell, MA",MA,1854,327320,21,32,64924,0,1,0,0,1,2024
+2712506,Charlotte Fleet,1095217,Consumers Concrete Corporation,3532 Lansing Rd,Charlotte,MI,48813,327320,1,3,7123,0,0,0,2,2,2024
+2712483,Byron Center Fleet,1095225,Consumers Concrete Corporation,8257 S Division,Byron Center,MI,49315,327320,1,5,10915,0,0,0,1,1,2024
+2714450,Wisconsin General,1191430,"Ozinga Ready Mix Concrete, Inc.",5129 W Franklin Drive,Franklin,WI,53132,327320,21,25,50027,0,0,0,0,0,2024
+2712809,Deerfield Beach,1193703,"Ozinga South Florida, Inc.",2030 NW 40th Court,Deerfield Beach,FL,33064,327320,21,25,49387,0,1,0,1,2,2024
+2600604,Trenton Group Inc. d/b/a Hanover Concrete Co.,1284231,Trenton Group Inc. d/b/a Hanover Concrete Co.,2000 Carlisle Pike,Hanover,PA,17331,327320,21,28,51228,0,0,0,0,0,2024
+2599986,Gettysburg Concrete Co.`,1284262,Gettysburg Concrete Co.,475 South Jefferson Street,Hanover,PA,17331,327320,1,4,7342,0,0,0,0,0,2024
+2713181,Riviera Beach 440,1326343,"Ozinga South Florida, Inc.",460 Avenue S,Riviera Beach,FL,33404,327320,21,26,52169,0,4,0,0,4,2024
+2714766,CHISHOLM TRAIL REDI MIX LLC,1326999,CHISHOLM TRAIL REDI MIX LLC,3340 PEDEN RD,FORT WORTH,TX,76179,327320,22,39,91248,0,1,0,0,1,2024
+2715145,CHISHOLM TRAIL REDI MIX LLC- CLEBURNE,1327108,CHISHOLM TRAIL REDI MIX LLC,2924 WEATHERFORD HWY,CLEBURNE,TX,76033,327320,21,29,69028,0,1,0,0,1,2024
+2715293,CHISHOLM TRAIL REDI MIX LLC-VENUS,1327180,CHISHOLM TRAIL REDI MIX LLC,1323 E COUNTY RD 109,VENUS,TX,76033,327320,21,33,76575,0,0,0,0,0,2024
+2716373,Middletown 408 Ernst Enterprises,1327553,Ernst Enterprises,993 Falls Creek Drive / P.O. Box 5055,Vandalia,OH,45377,327320,21,22,47557,0,0,0,0,0,2024
+2718154,Robar Enterprises-Hesperia,317880,Robar Enterprises,17671 Bear Valley Rd,Hesperia,CA,92345,327320,21,31,54149,0,0,0,0,0,2024
+2718197,Hi-Grade Materials-Indio Ready Mix,317905,Robar Enterprises,38050 Monroe Street,Indio,CA,92203,327320,21,40,75492,0,3,0,0,3,2024
+2718181,Hi-Grade Materials-Twentynine Palms Ready Mix,317910,Robar Enterprises,7451 Mojave Rd.,Twentynine Palms,CA,92277,327320,1,11,21045,0,0,0,0,0,2024
+2718246,Hi-Grade Materials-Hesperia Transportation,317948,Robar Enterprises,17671 Bear Valley Rd,Hesperia,CA,92345,327320,21,22,43646,0,1,1,0,2,2024
+2718184,Hi-Grade Materials-Hesperia Agg& Ready Mix,317950,Robar Enterprises,17671 Bear Valley Rd,Hesperia,CA,92345,327320,21,45,83022,0,0,0,0,0,2024
+2718248,Hi-Grade Materials- Oro Grande,488222,Hi-Grade Materials Co.,23382 National Trails Hwy,Oro Grande,CA,92356,327320,21,28,50890,0,1,1,0,2,2024
+2718244,Hi-Grade Materials - Littlerock Ready Mix,883493,Hi-Grade Materials,6500 E. Avenue T,Littlerock,CA,93543,327320,21,27,49265,0,0,0,2,2,2024
+2724503,"Ozinga Bros., Inc.",194442,"Ozinga Bros., Inc.",19001 Old LaGrange Road,Mokena,IL,60448,327320,22,205,409908,0,0,0,1,1,2024
+2724217,Lumber St. Plant 110,194590,"Ozinga Ready Mix Concrete, Inc.",2255 S. Lumber Street,Chicago,IL,60616,327320,21,68,135252,0,0,0,0,0,2024
+2723296,64th Street Yard 130,195370,"Ozinga Ready Mix Concrete, Inc.",6445 S. State Street,Chicago,IL,60637,327320,21,27,54206,0,0,0,0,0,2024
+2723358,Des Plaines Yard 140,195431,"Ozinga Ready Mix Concrete, Inc.",200 E. Jarvis Avenue,Des Plaines,IL,60018,327320,21,48,96237,0,1,0,1,2,2024
+2723788,Evanston Yard 146,195545,"Ozinga Ready Mix Concrete, Inc.",2525 Oakton Street,Evanston,IL,60202,327320,21,20,40945,0,0,1,0,1,2024
+2718756,Shawnee,230546,"Penny's Concrete, Inc",23400 W 82nd Street,Shawnee,KS,66227,327320,21,101,138164,0,0,0,0,0,2024
+2727693,"Boyd Ready Mix, Inc.",364897,"Boyd Ready Mix, Inc.",2853 N. Harvey Mitchell Pkwy.,Bryan,TX,77807,327320,21,31,70140,0,0,0,0,0,2024
+2721970,Campostella,492750,Titan America,2125 Kimball Terr,Norfolk,VA,23502,327320,21,40,88511,0,0,1,2,3,2024
+2721985,Springfield,492769,Titan America,6600 Electronic Dr,Springfield,VA,22151,327320,21,26,54374,0,0,0,1,1,2024
+2722008,Sterling,492780,Titan America,22963 Concrete Plaza,Sterling,VA,20166,327320,21,67,174715,0,0,1,0,1,2024
+2719078,"B & B Concrete Co., Inc. - Tupelo",544843,"B & B Concrete Co., Inc.",130 North Industrial Road,Tupelo,MS,38801,327320,21,35,82533,0,0,0,0,0,2024
+2722141,Needham,673172,Titan America,101 Hampton Ave,Needham,MA,2494,327320,21,22,47755,0,0,0,0,0,2024
+2724328,"Ozinga Rmc, Chicago Division",708367,"Ozinga Chicago RMC, Inc.",2222 S. Lumber Street,Chicago,IL,60616,327320,21,36,72259,0,0,0,0,0,2024
+2727127,Clinton Plant - Shop,922378,Titan America,1395 Turkey Hwy,Clinton,NC,28328,327320,21,25,53502,0,0,0,0,0,2024
+2727154,Castle Hayne Plant,922410,Titan America,5312 Holly Shelter Rd,Castle Hayne,NC,28429,327320,21,40,76280,0,0,1,0,1,2024
+2727144,Conway Plant - Shop,922414,Titan America,130 Winyah Rd,Conway,SC,29526,327320,21,28,55394,0,0,1,2,3,2024
+2720157,Morgan Concrete Company - Athens Plant,967694,Morgan Concrete Company,1004 Winterville Road,Athens,GA,30605,327320,21,21,46647,0,1,0,0,1,2024
+2720166,Morgan Concrete Company - Buford Plant,967702,Morgan Concrete Company,6711 McEver Road,Buford,GA,30518,327320,21,23,46443,0,0,0,0,0,2024
+2720147,Morgan Concrete Company - Jefferson Plant,967708,Morgan Concrete Company,494 New Salem Church Road,Jefferson,GA,30549,327320,21,24,49675,0,0,0,0,0,2024
+2720129,Morgan Concrete Company - Corporate Office,967750,Morgan Concrete Company,1216 Falls Road,Toccoa,GA,30577,327320,21,23,42899,0,0,0,0,0,2024
+2720113,Morgan Concrete Company - Oconee Plant,1082908,Morgan Concrete Company,159 Richland Road,Westminster,SC,29693,327320,21,22,51244,0,2,0,0,2,2024
+2727192,Wilmington Ready Mix Plant,1085176,Titan America,2209 Monroe Street,Wilmington,NC,28401,327320,21,22,47754,0,0,1,1,2,2024
+2719102,B & B Concrete Co. Inc. - Corinth,1185759,"B & B Concrete Co., Inc.",2724 S Harper Road,Corinth,MS,38835,327320,1,8,16287,0,0,0,0,0,2024
+2723409,"Hess Ready Mix, inc",1330120,"Hess Ready Mix, inc",p.o. box 115,Schuylkill Haven,PA,17972,327320,1,13,22700,0,0,0,2,2,2024
+2723836,Dan-Ber Concrete & Supply inc,1330324,Dan-Ber Concrete & Supply Inc,551 West 3rd Street,Mifflinville,PA,18631,327320,21,32,62538,0,0,0,0,0,2024
+2723968,J A & W A Hess Inc.,1330373,J A & W A Hess Inc.,10 hess road,hazle township,PA,18202,327320,1,19,35737,0,0,0,0,0,2024
+2725920,COWLING BROTHERS BUILDING SUPPLIES INC,1331400,COWLING BROTHERS BUILDING SUPPLIES INC,109 BANK STREET,WAVERLY,VA,23890,327320,21,29,58873,0,0,0,0,0,2024
+2737096,SEVILLE CENTRAL MIX,134382,,157 ALBANY AVENUE,FREEPORT,NY,11520,327320,22,142,182105,0,2,0,1,3,2024
+2733877,Plant 1 & 4 - Tulsa,552780,"Eagle Redi Mix Concrete, LLC",4600 S 49th West Ave,Tulsa,OK,74107,327320,21,45,96919,0,2,1,0,3,2024
+2733903,Plant 2 & 3 - Tulsa,553390,"Eagle Redi-Mix Concrete, LLC",2112 N. 129th E. Ave.,Tulsa,OK,74116,327320,21,30,65345,0,0,0,0,0,2024
+2734294,Plant 41 - Rogers,553397,Eagle Redi-Mix Concrete LLC,2105 S. 8th Street,Rogers,AR,72758,327320,21,37,96418,0,2,0,1,3,2024
+2734306,Plant 42 - Bentonville,553410,"Eagle Redi-Mix Concrete, LLC",5498 S. Vaughn Rd.,Bentonville,AR,72712,327320,21,27,66709,0,1,0,0,1,2024
+2734316,Plant 51 - Van Buren,553470,"Eagle Redi-Mix Concrete, LLC",3011 E River Road,Van Buren,AR,72956,327320,1,17,33209,0,0,0,0,0,2024
+2733969,Plant 43 - Bella Vista,655353,"Eagle Redi-Mix Concrete, LLC",350 Pinion Drive,Bella Vista,AR,72714,327320,1,8,12320,0,0,0,0,0,2024
+2733943,Plant 40 - Siloam Springs,655366,"Eagle Redi-Mix Concrete, LLC",19524 US HWY 412,Colcord,OK,74338,327320,21,27,64584,0,1,0,0,1,2024
+2733918,Plant 6 - Collinsville,920465,"Eagle Redi-Mix Concrete, LLC",10313 E. 130th St. N.,Collinsville,OK,74021,327320,1,16,36338,0,1,0,0,1,2024
+2733931,Plant 21 - Muskogee,920472,"Eagle Redi-Mix Concrete, LLC",593 S. 45th St. E.,Muskogee,OK,74403,327320,1,11,22259,0,0,0,0,0,2024
+2733682,Plant 7 - Broken Arrow,1333529,"Eagle Redi-Mix Concrete, LLC",1501 E Houston St,Broken Arrow,OK,74012,327320,1,17,45076,0,0,0,0,0,2024
+2733724,Plant 8 & 9 - Downtown,1333536,"Eagle Redi-Mix Concrete, LLC",431 W 23rd St,Tulsa,OK,74107,327320,21,27,60800,0,1,0,0,1,2024
+2733744,Plant 12 - Claremore,1333545,"Eagle Redi-Mix Concrete, LLC",800 W Lowry Rd,Claremore,OK,74107,327320,1,5,13662,0,0,0,0,0,2024
+2733760,Plant 22 - Bartlesville,1333552,"Eagle Redi-Mix Concrete, LLC",373 Co Rd 3007,Bartlesville,OK,74003,327320,1,6,12205,0,0,0,0,0,2024
+2733782,Plant 23 - Pryor,1333555,"Eagle Redi-Mix Concrete, LLC",4364 NE 1st St,Pryor,OK,74361,327320,1,10,18383,0,1,1,0,2,2024
+2733837,Plant 24 - Stillwater,1333576,"Eagle Redi-Mix Concrete, LLC",3401 N Marine Dr,Stillwater,OK,74075,327320,1,8,12357,0,2,0,0,2,2024
+2733855,Plant 25 - Vinita,1333585,"Eagle Redi-Mix Concrete, LLC",26457 S 4460 Rd,Vinita,OK,74301,327320,1,4,9463,0,1,0,0,1,2024
+2734716,Office - Tulsa,1333681,"Eagle Redi-Mix Concrete, LLC",2761 E Skelly Dr Suite #300,Tulsa,OK,74105,327320,21,39,53068,0,0,0,1,1,2024
+2750294,BURNCO - DENVER CO,76743,BURNCO,5901 YORK ST,DENVER,CO,80216,327320,21,27,55376,0,0,0,0,0,2024
+2750201,BURNCO - HENDERSON CO,76750,BURNCO,10040 DALLAS ST,HENDERSON,CO,80640,327320,1,51,47263,0,0,0,0,0,2024
+2750541,BURNCO - FIRESTONE CO,76761,BURNCO,11401 WCR 9 3/4,FIRESTONE,CO,80501,327320,1,18,24106,0,0,0,0,0,2024
+2750299,BURNCO - MILLIKEN CO,76783,BURNCO,315 FRONTIER CT,MILLIKEN,CO,80543,327320,1,32,26801,0,0,0,0,0,2024
+2750193,BURNCO - TITAN CO,76786,BURNCO,9681 TITAN PARK CIRCLE,LITTLETON,CO,80125,327320,1,14,31982,0,0,0,0,0,2024
+2759218,Sunrock Industries LLC Butner Distribution Facility,173036,"Sunrock Industries, LLC.",100 Sunrock Dr,Butner,NC,27509,327320,21,39,80481,0,0,0,0,0,2024
+2759332,Sunrock Industries LLC- Muirhead Distribution Center,173142,"Sunrock Industries, LLC",1503 Camden Ave.,Durham,NC,27704,327320,21,25,52039,0,1,0,0,1,2024
+2759768,Sunrock Industries LLC-North Raleigh Distribution Center,173169,"Sunrock Industries, LLC.",5043 Unicon Dr.,Wake Forest,NC,27587,327320,1,15,30791,0,0,1,0,1,2024
+2759390,Sunrock Industries LLC- RDU Distribution Center,173202,"Sunrock Industries, LLC",8620 Barefoot Industrial Road,Raleigh,NC,27617,327320,21,30,63274,0,0,0,0,0,2024
+2764893,"South Bend, IN Yard 360",194562,"Ozinga Ready Mix Concrete, Inc.",715 W. Ireland Road,South Bend,IN,46614,327320,21,45,90692,0,0,0,0,0,2024
+2749870,Northside Yard 120,195337,"Ozinga Ready Mix Concrete, Inc.",2001 N. Mendell Street,Chicago,IL,60614,327320,21,36,71262,0,2,0,0,2,2024
+2749993,Mokena Yard 210,195640,"Ozinga Ready Mix Concrete, Inc.",18825 Old LaGrange Road,Mokena,IL,60448,327320,21,67,135751,0,2,1,1,4,2024
+2749795,North Chicago Yard 283,196693,"Ozinga Ready Mix Concrete, Inc.",30285 N. Skokie Highway,Lake Bluff,IL,60044,327320,21,34,67289,0,1,0,1,2,2024
+2768990,Alpha Ready Mix LLC,271009,Alpha Ready Mix,212 Investment Loop,Hutto,TX,78634,327320,1,27,70200,0,0,0,0,0,2024
+2764509,Goshen Plant 369,312779,"Ozinga Ready Mix Concrete, Inc.",65723 Lincoln Highway 33 E,Goshen,IN,46526,327320,21,26,52186,0,0,0,1,1,2024
+2764943,Crown Point Yard 315,312785,"Ozinga Ready Mix Concrete, Inc.",1211 East Summit Street,Crown Point,IN,46307,327320,21,33,65303,0,3,1,0,4,2024
+2750330,BURNCO - JEFFCO CO,440618,BURNCO,10888 CO Highway 93,Golden,CO,80403,327320,1,23,22829,0,0,1,0,1,2024
+2763836,Kerr Hickory,451505,Southern Concrete Materials,1126 1st Ave. SW,Hickory,NC,28602,327320,21,69,113438,0,0,0,1,1,2024
+2749594,"Van Eaton Ready Mix, Inc.",453087,"Van Eaton Ready Mix, Inc.",8 Timber Pond,Shawnee,OK,74802,327320,3,342,618060,0,3,0,2,5,2024
+2749413,VERM West Plant,453099,"Van Eaton Ready Mix, Inc.",401 N. Council,Oklahoma City,OK,73127,327320,21,29,57204,0,1,0,0,1,2024
+2749474,VERM Shawnee Plant,453104,"Van Eaton Ready Mix, Inc.",8 Timber Pond plant,Shawnee,OK,74802,327320,21,26,54591,0,1,0,0,1,2024
+2749375,VERM Norman Plant,453181,"Van Eaton Ready Mix, Inc.",17301 S. Sunnylane Rd.,Norman,OK,73071,327320,21,24,45075,0,1,0,0,1,2024
+2749335,VERM Edmond Plant,453190,"Van Eaton Ready Mix, Inc.",2547 Waterloo Rd.,Edmond,OK,73034,327320,21,29,59254,0,0,0,0,0,2024
+2760206,Sunrock Industries LLC-Woodsdale Distribution Center,499431,"Sunrock Industries, LLC",5280 Woodsdale Rd,Roxboro,NC,27574,327320,1,8,16691,0,0,0,0,0,2024
+2750546,BURNCO - QC CO,545572,BURNCO,455 West 115th Avenue Unit 1,Northglenn,CO,80234,327320,1,10,19600,0,0,0,0,0,2024
+2758882,Sunrock Industries LLC- Kittrell Distribution Center,565635,Carolina Sunrock LLC,214 Sunrock Rd.,Kittrell,NC,27544,327320,21,23,48506,0,0,1,0,1,2024
+2746798,Marion Plant,575949,"J.J. Kennedy, Inc",1790 Route 588,Fombell,PA,16123,327320,22,49,83506,0,0,0,2,2,2024
+2759055,NTRM Concrete Delivery,584671,Martin Marietta Materials Inc,1503 LBJ Freeway Suite 400,Dallas,TX,75234,327320,3,309,721464,0,0,3,0,3,2024
+2759062,ESE Texas RM Delivery,584672,Martin Marietta Materials Inc,1820 Jester Drive,Corsicana,TX,75109,327320,21,26,56580,0,0,0,0,0,2024
+2759081,ETRM Ready Mix Delivery,584673,Martin Marietta Materials Inc,430 E College Rd,Longview,TX,75601,327320,21,49,105275,0,0,0,0,0,2024
+2759053,NERM Delivery,584674,Martin Marietta Materials Inc,1301 Loop 301,Sulphur Springs,TX,75482,327320,21,54,120098,0,0,0,0,0,2024
+2759085,SERM Delivery,584676,Martin Marietta Materials Inc,5675 Fannett Rd,Beaumont,TX,77701,327320,21,27,64819,0,0,1,0,1,2024
+2749636,South Elgin Yard 287,588768,"Ozinga Ready Mix Concrete, Inc.",1250 S. Route 31,Elgin,IL,60177,327320,21,30,60985,0,0,0,2,2,2024
+2759447,Sunrock Industries LLC- East Wake Concrete Facility,678954,"Sunrock Industries, LLC",1524 Old US 264,Zebulon,NC,27597,327320,1,9,18971,0,0,0,0,0,2024
+2764421,Gary 15Th Avenue Plant - 307,706679,"Ozinga Ready Mix Concrete, Inc",2555 East 15th Ave,Gary,IN,46402,327320,21,35,69626,0,1,0,0,1,2024
+2753120,"ERIE ACQUISITION GROUP, LLC",840488,"ERIE ACQUISITION GROUP, LLC",617 MAIN STREET,HURON,OH,44839,327320,21,21,45342,0,1,0,1,2,2024
+2759057,NTRM Dispatch,856630,Martin Marietta Materials Inc,1503 LBJ Freeway Suite 400,Dallas,TX,75234,327320,21,20,43612,0,0,0,0,0,2024
+2749845,Hahn Ready Mix Plant #32,890487,Hahn Ready Mix,3636 W River Dr.,Davenport,IA,52802,327320,22,139,159819,0,1,0,0,1,2024
+2757103,Lowell Plant,898446,"J. G. MacLellan Concrete Co., Inc.",180 Phoenix Ave,Lowell,MA,1852,327320,21,39,10602,0,4,0,0,4,2024
+2759092,Milford Plant,898450,GRANITE STATE CONCRETE CO. INC.,408 Elm Street,Milford,NH,3055,327320,21,25,39213,0,0,0,1,1,2024
+2761781,Manitou Concrete,1010185,The Dolomite Group,1260 Jefferson Road,Rochester NY,NY,14623,327320,21,45,81713,0,1,2,3,3,2024
+2759077,Arizona Ready Mix Fleet,1010822,Martin Marietta Materials Inc,4129 East Van Buren Street Suite 200,Phoenix,AZ,85008,327320,22,100,239410,0,0,0,0,0,2024
+2749529,VERM Remote Locations,1038821,"Van Eaton Ready Mix, Inc.",PO Box 1058,Shawnee,OK,74802,327320,22,313,256872,0,0,0,2,2,2024
+2763784,Southern Concrete Materials - West Waynesville Plant,1082059,Southern Concrete Materials,50 Vigaro Lane,Waynesville,NC,28786,327320,21,36,66997,0,0,0,1,1,2024
+2750186,BURNCO - KIOWA CO,1127048,BURNCO COLORADO,8570 Alan Ridge Drive,Kiowa,CO,80117,327320,1,8,17932,0,0,0,1,1,2024
+2750506,BURNCO - CO SPRINGS CO,1127083,BURNCO COLORADO,2650 Delta Drive,Colorado Springs,CO,80910,327320,21,51,48853,0,0,2,0,2,2024
+2759086,NAZ Ready Mix Fleet,1169372,Martin Marietta Materials Inc,5899 Wilkinson Drive,Prescott,AZ,86301,327320,21,23,48675,0,0,0,0,0,2024
+2749609,McHenry Plant 288,1186728,"Ozinga Ready Mix Concrete, Inc.",1819 N Dot Street,Mchenry,IL,60050,327320,21,29,57933,0,0,0,0,0,2024
+2748317,IL North Suburban General - 703,1186932,"Ozinga Ready Mix Concrete, Inc.","2175 Point Boulevard, Suite 220",Elgin,IL,60123,327320,21,25,50503,0,0,0,0,0,2024
+2748889,Marengo Plant - 286,1186946,"Ozinga Ready Mix Concrete, Inc.",9204 S IL Route 23,Marengo,IL,60152,327320,21,26,52196,0,2,0,1,3,2024
+2750498,BURNCO - Windsor CO,1190188,,32744 WCR 13,Windsor,CO,80640,327320,1,21,24239,0,0,0,1,1,2024
+2750529,BURNCO - Corporate Office CO,1190811,BURNCO,10100 Dallas Street,Henderson,CO,80640,327320,21,27,51840,0,0,0,0,0,2024
+2750523,BURNCO - Portable CO,1190836,BURNCO,10100 Dallas Street,Henderson,CO,80640,327320,1,5,12000,0,0,0,0,0,2024
+2750515,BURNCO - Fort Lupton CO,1190859,BURNCO,12367 WCR 8,FT LUPTON,CO,80621,327320,1,20,28695,0,0,1,1,2,2024
+2749097,BURNCO - Corporate Office TX,1190951,BURNCO,8505 Freeport Pkwy Suite 190,Irving,TX,75063,327320,21,22,41857,0,0,0,0,0,2024
+2748454,BURNCO - Aledo TX,1190964,BURNCO,1159 Underwood  Road,Aledo,TX,76208,327320,21,12,26604,0,0,0,0,0,2024
+2749137,BURNCO - Anna TX,1191495,BURNCO,9636 CO RD #419,Anna,TX,75409,327320,21,29,55930,0,0,1,0,1,2024
+2748179,BURNCO - Celina TX,1191517,BURNCO,11612 County Road 53,Celina,TX,75009,327320,21,28,59580,0,0,0,0,0,2024
+2748187,BURNCO - East Fort Worth TX,1191588,BURNCO,9958 Trinity Blvd.,Fort Worth,TX,76118,327320,21,15,35011,0,0,0,0,0,2024
+2748097,BURNCO - Krugerville TX,1193027,BURNCO,9170 Ike Byrom Road,Krugerville,TX,76227,327320,21,20,44245,0,0,1,2,3,2024
+2748116,BURNCO - Justin TX,1193088,BURNCO,9751 Industrial Road,Justin,TX,76247,327320,21,22,42494,0,0,1,0,1,2024
+2748140,BURNCO - Pumps TX,1193139,BURNCO,11612 County Road 53,Celina,TX,75009,327320,1,7,15183,0,0,1,0,1,2024
+2756920,Brockport Northrup Ready Mix,1193355,Dolomite Brockport Ready Mix,5251 Sweden Walker Rd,Brockport,NY,14420,327320,1,4,7200,0,0,0,0,0,2024
+2748162,BURNCO - Irving TX,1193384,BURNCO,10940 Spangler Rd.,Dallas,TX,75220,327320,21,24,52186,0,0,0,0,0,2024
+2757086,Farmington Northrup Ready Mix,1193441,Dolomite Farmington Ready Mix,5929 Loomis Road,Farmington,NY,14425,327320,1,6,11689,0,0,0,0,0,2024
+2748376,Joliet Plant - 225,1193988,"Ozinga Ready Mix Concrete, Inc.",504 Railroad Avenue,Joliet,IL,60436,327320,21,25,47079,0,1,0,0,1,2024
+2749513,Montgomery Plant - 255,1194062,"Ozinga Ready Mix Concrete, Inc.",1220 S Lake Street,Montgomery,IL,60538,327320,21,26,51996,0,0,0,0,0,2024
+2748172,BURNCO - Pueblo CO,1197337,BURNCO,2610 N Santa Fe Ave,Pueblo,CO,81003,327320,1,7,11767,0,0,0,0,0,2024
+2762828,Southern Concrete Materials - Biltmore,1309605,Southern Concrete Materials,35 Meadow Road,Asheville,NC,28803,327320,21,74,124431,0,0,0,0,0,2024
+2749257,Anamosa Plant,1338103,Dyersville Ready Mix Inc DBA BARD Materials,2000 Highway 64,Anamosa,IA,52205,327320,1,3,6398,0,0,1,0,1,2024
+2749271,Boscobel Plant,1338109,Dyersville Ready Mix Inc DBA BARD Materials,1000 Elm St,Boscobel,WI,53805,327320,1,5,9534,0,0,0,0,0,2024
+2749278,Cascade Plant,1338119,Dyersville Ready Mix Inc DBA BARD Materials,800 Johnson St SW,Cascade,IA,52033,327320,1,6,12858,0,0,0,0,0,2024
+2749284,Central City Plant,1338122,Dyersville Ready Mix Inc DBA BARD Materials,1001 Marion Rd S,Central City,IA,52214,327320,1,2,4004,0,0,0,0,0,2024
+2749292,Darlington Plant,1338127,Dyersville Ready Mix Inc DBA BARD Materials,15289 County Shop Rd,Darlington,WI,53530,327320,1,7,12470,0,0,0,0,0,2024
+2749302,Dickeyville Plant,1338218,Dyersville Ready Mix Inc DBA BARD Materials,3179 County Highway HH,Cuba City,WI,53807,327320,1,9,18622,0,0,0,0,0,2024
+2749306,Dodgeville Plant,1338385,Dyersville Ready Mix Inc DBA BARD Materials,905 E Spring St,Dodgeville,WI,53533,327320,1,7,13826,0,0,0,0,0,2024
+2749322,Dubuque North Plant,1338407,Dyersville Ready Mix Inc DBA BARD Materials,801 Kerper Ct,Dubuque,IA,52001,327320,1,5,10713,0,0,1,1,2,2024
+2749327,Dubuque South Plant,1338409,Dyersville Ready Mix Inc DBA BARD Materials,2400 US-52 S,Dubuque,IA,52003,327320,1,7,14319,0,0,1,0,1,2024
+2749334,Dubuque West Plant,1338414,Dyersville Ready Mix Inc DBA BARD Materials,8300 Seippel Ct,Dubuque,IA,52002,327320,1,4,8065,0,0,1,0,1,2024
+2749393,Dyersville Plant,1338417,Dyersville Ready Mix Inc DBA BARD Materials,2021 325th Ave,Dyersville,IA,52040,327320,21,95,151024,0,1,1,0,2,2024
+2749401,Fennimore Plant,1338418,Dyersville Ready Mix Inc DBA BARD Materials,13380 Highway 61,Fennimore,WI,53809,327320,1,6,13384,0,0,0,0,0,2024
+2749407,Lamont Shop (Gaffney),1338425,Dyersville Ready Mix Inc DBA BARD Materials,3135 130th St,Lamont,IA,50650,327320,1,7,15513,0,0,0,0,0,2024
+2749411,Galena Plant,1338431,Dyersville Ready Mix Inc DBA BARD Materials,11375 Industrial Dr,Galena,IL,61036,327320,1,2,3823,0,0,0,0,0,2024
+2749421,Guttenberg Plant,1338436,Dyersville Ready Mix Inc DBA BARD Materials,114 Garber Rd,Guttenberg,IA,52052,327320,1,2,3977,0,0,0,0,0,2024
+2749428,Lancaster Plant,1338439,Dyersville Ready Mix Inc DBA BARD Materials,600 N Washington St,Lancaster,WI,53813,327320,1,6,12034,0,0,0,0,0,2024
+2749436,Manchester Plant,1338448,Dyersville Ready Mix Inc DBA BARD Materials,1012 Burrington Rd,Manchester,IA,52057,327320,1,8,16894,0,0,1,0,1,2024
+2749445,Monroe Plant,1338450,Dyersville Ready Mix Inc DBA BARD Materials,1207 18th St,Monroe,WI,53566,327320,1,7,14810,0,0,0,0,0,2024
+2749449,Monticello Plant,1338454,Dyersville Ready Mix Inc DBA BARD Materials,22137 Highway 38,Monticello,IA,52310,327320,1,3,5601,0,0,0,0,0,2024
+2749455,Peosta Plant,1338457,Dyersville Ready Mix Inc DBA BARD Materials,7549 Peosta Industrial Dr,Peosta,IA,52068,327320,1,4,7988,0,0,0,0,0,2024
+2749463,Platteville Plant,1338494,Dyersville Ready Mix Inc DBA BARD Materials,745 E Mineral St,Platteville,WI,53818,327320,1,7,13923,0,0,0,0,0,2024
+2749596,Prairie du Chien Plant,1338498,Dyersville Ready Mix Inc DBA BARD Materials,4592 County Rd K,Prairie du Chien,WI,53821,327320,1,4,9076,0,0,0,0,0,2024
+2749601,Richland Center Plant,1338504,Dyersville Ready Mix Inc DBA BARD Materials,1705 Highway 14 E,Richland Center,WI,53581,327320,1,3,5575,0,0,0,0,0,2024
+2749611,Stockton Plant,1338506,Dyersville Ready Mix Inc DBA BARD Materials,352 S Simmons St,Stockton,IL,61085,327320,1,2,3899,0,1,0,0,1,2024
+2749620,Strawberry Point Plant,1338514,Dyersville Ready Mix Inc DBA BARD Materials,408 W Mission St,Strawberry Point,IA,52076,327320,1,6,11207,0,0,0,0,0,2024
+2759069,NTRM Fleet Maintenance,1345021,Martin Marietta Materials Inc,3900 Griffin Road,Frisco,TX,75034,327320,21,32,80746,0,0,0,0,0,2024
+2759083,Phoenix Maintenance Shop,1345025,Martin Marietta Materials Inc,5159 North El Mirage,Litchfield,AZ,85340,327320,21,21,52256,0,0,0,0,0,2024
+2765098,Guadalupe Ready Mix,1348250,Guadalupe Ready Mix,7795 FM471 W,San Antonio,TX,78253,327320,21,82,222335,2,2,0,0,4,2024
+2766002,KRM Fleet LLC - Jedburg - Plant 4,1348989,KRM Fleet LLC,152 Belgium Drive,Summerville,SC,29483,327320,21,21,53667,0,0,0,0,0,2024
+2767799,HRM Concrete,1350251,HRM Concrete,"9580 Pecue Lane, Suite 202",Baton Rouge,LA,70810,327320,21,23,6984,0,0,0,0,0,2024
+2787040,Greenhill Concrete,216194,"Sherwood Construction Co., Inc.",1640 S 101 E Ave,Tulsa,OK,74128,327320,21,54,113061,0,1,0,2,3,2024
+2793145,CDA Redi Mix & Precast,609761,"CDA Redi Mix & Precast, Inc",6399 W. Bedrock Road,Post Falls,ID,83854,327320,21,105,213055,0,2,2,0,4,2024
+2789638,Sterling Concrete Corp - Oxford,615644,Sterling Concrete Corp,10 Sterling Way,North Oxford,MA,1537,327320,21,32,63933,0,0,0,0,0,2024
+2776483,Hilltop Companies-River Terminal,987905,Hilltop Basic Resources Inc.,511 West Water St.,Cincinnati,OH,45202,327320,21,33,67501,0,2,0,0,2,2024
+2786818,22004,1035924,SRM Nycon LLC,47-17 27th Street,Long Island City,NY,11101,327320,21,12,26117,0,0,1,1,2,2024
+2786788,22009,1035958,Ferrara Brothers,738 3rd Ave,Brooklyn,NY,11231,327320,21,23,63324,0,10,1,0,11,2024
+2786799,22008,1035968,Ferrara Brothers,57-22 49th Street,Maspeth,NY,11378,327320,1,12,31383,0,0,0,0,0,2024
+2780870,22001,1035982,Ferrara Brothers,381 Hamilton Ave,Brooklyn,NY,11231,327320,1,6,11374,0,0,1,2,3,2024
+2788039,22015,1036058,SRM Kings LLC,303 Johnson Ave,Brooklyn,NY,11206,327320,21,12,21900,0,1,0,2,3,2024
+2786766,22011,1036070,SRM Jenna LLC,1465 Bronx River,Bronx,NY,10472,327320,21,30,17236,0,0,0,0,0,2024
+2786710,22017,1036084,SRM Jenna LLC,1 Edison Ave,Mt. Vernon,NY,10050,327320,21,20,32451,0,1,0,1,2,2024
+2760958,South St. Paul,1176026,Cemstone Products Company,501 Richmond Street East,South St. Paul,MN,55075,327320,21,59,92927,0,3,0,0,3,2024
+2777881,Midway,1177167,Cemstone Products Company,2058 Energy Park Drive,St. Paul,MN,55108,327320,21,30,51466,0,1,0,1,2,2024
+2779652,"WESTERN READY MIX, LLC",1193674,"WESTERN READY MIX, LLC",6411 IH 10 W Access Road,SEGUIN,TX,78155,327320,21,29,73658,0,1,1,0,2,2024
+2774737,Shamokin/Coal Township Plant,1355237,Central Builders Supply Company,185 Quarry Road,Coal Township,PA,17866,327320,1,1,1,0,0,0,0,0,2024
+2774704,Watsontown Plant,1355239,Central Builders Supply Company,244 Clemens Road,Watsontown,PA,17777,327320,1,6,12603,0,0,0,0,0,2024
+2774712,Sunbury,1355240,Central Builders Supply Company,125 Bridge Ave,Sunbury,PA,17801,327320,21,35,55380,0,2,0,2,3,2024
+2774718,Selinsgrove Plant,1355241,Central Builders Supply Company,205 Universal Drive,Selinsgrove,PA,17870,327320,1,5,9539,0,0,0,0,0,2024
+2774724,Lewisburg Plant,1355244,Central Builders Supply Company,520 St. Marys Street,Lewisburg,PA,17837,327320,1,4,7591,0,0,0,0,0,2024
+2784111,"Waunakee, WI",1361223,"Advanced Concrete, Inc",6075 Cty. Hwy. K,Waunakee,WI,53597,327320,21,31,63199,0,0,0,1,1,2024
+2784018,"Brooklyn, WI",1361432,"Advanced Concrete, Inc",N. 8787 CTY HWY E,Brooklyn,WI,53521,327320,1,13,30917,0,0,0,1,1,2024
+2786425,"S&S Concrete & Materials, LLC",1361745,"S&S Concrete & Materials, LLC",3000 Pass Canyon Rd,Bullhead City,AZ,86442,327320,21,50,73899,0,0,0,0,0,2024
+2792795,Rio grande redi-mix,1364231,Rio grande redi mix,202 94th st sw STE A,Albuquerque,NM,87121,327320,21,28,70303,0,2,0,3,5,2024
+2806466,St. Henry Office,99330,St. Henry Tile Co Inc,281 W Washington Street,St. Henry,OH,45883,327320,21,54,117023,0,0,0,1,1,2024
+2806523,Berne Office,99347,St. Henry Tile Co Inc,155 E Buckeye Street,Berne,IN,46711,327320,21,39,62455,0,0,2,0,2,2024
+2813140,Kuhlman Corporation Yard 1,103817,Kuhlman Corporation,444 Kuhlman Drive,Toledo,OH,43609,327320,21,41,74209,0,1,1,2,4,2024
+2808464,Scioto Ready Mix,204261,Scioto Ready Mix LLC,6214 Taylor Rd SW,Pataskala,OH,43062,327320,21,89,211874,0,5,0,0,5,2024
+2811534,New London,261403,"MCC, Inc.","2600 N Roemer Road, PO Box 1137",Appleton,WI,54912,327320,21,24,37503,0,0,0,1,1,2024
+2811551,Oshkosh,261405,"MCC, Inc.","2600 N Roemer Road, PO Box 1137",Appleton,WI,54912,327320,21,22,32633,0,0,0,0,0,2024
+2817449,Pleasant Valley,285425,Bonded Concrete,410 North Ave,Pleasant Valley,NY,12596,327320,21,23,47959,0,0,0,1,1,2024
+2809460,Norwalk,293356,"Norwalk Ready Mixed Concrete, Inc.",1535 North Ave,Norwalk,IA,50211,327320,21,45,94000,0,0,2,0,2,2024
+2809338,Grimes,293357,"Norwalk Ready Mixed Concrete, Inc.",4005 SE Creekview Dr,Grimes,IA,50111,327320,21,30,70000,0,0,0,0,0,2024
+2811393,BB - Prospect,374397,"MCC, Inc.","2600 N Roemer Road, PO Box 1137",Appleton,WI,54912,327320,21,36,53362,0,1,0,0,1,2024
+2811492,Crivitz,374398,"MCC, Inc.","2600 N Roemer Road, PO Box 1137",Appleton,WI,54912,327320,21,21,29198,0,0,0,1,1,2024
+2809506,Elkhart,708368,Norwalk Ready Mix,1411 NW Main,Elkhart,IA,50073,327320,21,26,56000,0,1,1,0,2,2024
+2808653,GMS Franklin,810741,Oldcastle APG South,422 Lewisburg Pike,Franklin,TN,37064,327320,21,34,69365,0,0,0,0,0,2024
+2808670,GMS Rockwood,810745,Oldcastle APG South,600 Cardiff Valley Rd,Rockwood,TN,37854,327320,21,35,71864,0,0,0,0,0,2024
+2808761,GMS Clarksville,810747,Oldcastle APG South,4235 Guthrie Highway,Clarksville,TN,37040,327320,21,30,62837,0,0,0,0,0,2024
+2815740,Tracy NV Readymix,816430,Pyramid Materials Inc,"2585 E I80,",Sparks,NV,89434,327320,21,24,15157,0,0,0,0,0,2024
+2817057,Moundhouse Readymix,816439,Pyramid Materials Inc,60 Linehan Road,Moundhouse,NV,89706,327320,21,25,37078,0,0,0,0,0,2024
+2817614,Sparks Readymix,816461,Pyramid Materials Inc,"1475 East Greg St,",Sparks,NV,89431,327320,21,55,83895,0,2,0,0,2,2024
+2813492,Angelle Concrete Group LLC,953130,ANGELLE CONCRETE GROUP LLC,9918 S Perdue Ave,Baton Rouge,LA,70814,327320,21,72,132971,0,4,1,0,5,2024
+2821064,"J-III CONCRETE CO.,INC",1121243,"J-III CONCRETE CO.,INC",1900 EAST 28TH ST,WESLACO,TX,78596,327320,21,80,16589,0,2,0,0,2,2024
+2813560,Welsch Ready Mix Inc.,1174889,"Welsch Ready Mix, Inc.",4243 w 166th St,Oak Forest,IL,60452,327320,22,105,203308,0,1,2,1,4,2024
+2801777,Imperial Industries Premix Marbletite Manufacturing,1180848,"QEP CO., Inc.",325 Old Sanford Oviedo Road,Winter Springs,FL,32708,327320,21,23,34281,0,0,0,0,0,2024
+2803192,COHOCTON,1201313,"Spallina Materials, Inc.",822 JONES RD,COHOCTON,NY,14826,327320,1,1,500,0,0,0,0,0,2024
+2803945,MOUNT MORRIS,1202651,"Spallina Materials, Inc.",1 CONLON AVENUE,Mt Morris,NY,14510,327320,21,33,67483,0,0,0,0,0,2024
+2813425,M&R Ready Mix Inc.,1205892,M&R Ready Mix Inc.,9072 CR424,Napoleon,OH,43545,327320,21,45,95163,0,0,1,0,1,2024
+2809212,Glacier Northwest dba CalPortland (WA Administration),1372669,Glacier Northwest dba CalPortland (WA Administration),3450 S 344th Way Suite 201,Federal Way,WA,98001,327320,21,32,65226,0,0,0,0,0,2024
+2809311,CPC Materials dba Smokey Point Concrete,1372717,,23315 Dike Rd,Arlington,WA,98223,327320,21,63,135832,0,2,0,0,2,2024
+2809442,Glacier Northwest dba CalPortland (Duwamish Ready Mix),1372752,,5975 E Marginal Way S,Seattle,WA,98134,327320,21,96,229106,0,3,2,0,5,2024
+2809489,Glacier Northwest dba CalPortland (Kenmore Ready Mix),1372786,,6423 NE 175th St,Kenmore,WA,98028,327320,21,30,62478,0,0,0,2,2,2024
+2817541,Mathews Ready Mix - Yuba City,1377005,Mathews Ready Mix,249 Lamion Way,Yuba City,CA,95991,327320,21,28,48772,0,1,0,0,1,2024
+2821798,Aztec Ready Mix,1379361,Aztec Ready Mix,PO Box 12895,El Paso,TX,79913,327320,21,27,62141,0,0,0,0,0,2024
+2822524,QUALITY READY MIX,1379667,QUALITY READY MIX LTD,333 MCBRIDE LN,CORPUS CHRISTI,TX,78408,327320,21,27,43173,0,2,0,0,2,2024
+2824951,TNT Ready Mix,1380530,Mathews Ready Mix,10642 Pioneer Trail,Truckee,CA,96161,327320,21,224,26222,0,0,0,0,0,2024
+2828673,Dayton,1177771,Cemstone Products Company,17601 Territorial Road,Osseo,MN,55369,327320,21,39,71526,0,2,0,4,6,2024
+2779374,New Richmond,1177848,"Cemstone Ready Mix, Inc.",1190 Co Rd G,New Richmond,WI,54017,327320,21,30,56962,0,0,0,1,1,2024
+2831376,Dry Run RMC,1384210,New Enterprise Stone  Lime CoInc,18746 Dry Run Road West,Dry Run,PA,17220,327320,1,3,6082,0,0,0,0,0,2024
+2831366,Barton Road RMC Plant,1384358,New Enterprise Stone  Lime CoInc,91 Barton Rd,Clarence,NY,14031,327320,1,2,4527,0,1,0,0,1,2024
+2831379,Shippensburg RMC Plant,1384359,New Enterprise Stone  Lime CoInc,472 Newville Rd,Shippensburg,PA,17257,327320,1,4,4005,0,0,0,0,0,2024
+2831385,Ashcom RMC Plant,1384365,New Enterprise Stone  Lime CoInc,526 Ashcom Road,Everett,PA,15537,327320,1,5,12059,0,0,1,0,1,2024
+2831392,Locust Point RMC Plant,1384372,New Enterprise Stone  Lime CoInc,55 North Locust Point Road,Mechanicsburg,PA,17055,327320,1,6,11449,0,0,0,0,0,2024
+2831396,Gilbertsville RMC Plant,1384376,New Enterprise Stone  Lime CoInc,116 Wilson Ave,Gilbertsville,PA,19525,327320,1,7,5920,0,0,0,0,0,2024
+2831397,Steelton RMC Plant,1384377,New Enterprise Stone  Lime CoInc,1001 South Front Street,Steelton,PA,17113,327320,1,7,7900,0,0,0,0,0,2024
+2831400,Ormrod HMA Plant,1384380,New Enterprise Stone  Lime CoInc,2475 Willow Street,Coplay,PA,18037,327320,1,7,13754,0,0,0,0,0,2024
+2831401,Tyrone RMC Plant,1384381,New Enterprise Stone  Lime CoInc,3247 Pennington Road,Tyrone,PA,16686,327320,1,7,13797,0,0,0,0,0,2024
+2831403,New Holland RMC,1384383,New Enterprise Stone  Lime CoInc,828 East Earl Road,New Holland,PA,17557,327320,1,7,16202,0,0,0,0,0,2024
+2831406,Nottingham RMC Plant,1384386,New Enterprise Stone  Lime CoInc,121 East Ridge Rd,Nottingham,PA,19362,327320,1,8,15646,0,0,0,0,0,2024
+2831410,Somerset RMC Plant,1384390,New Enterprise Stone  Lime CoInc,1715 Waterlevel Rd,Somerset,PA,17202,327320,1,9,16930,0,0,0,0,0,2024
+2831411,Denver RMC Plant,1384392,New Enterprise Stone  Lime CoInc,74 Kurtz Rd,Denver,PA,17517,327320,1,10,18997,0,0,1,0,1,2024
+2831412,Allentown RMC Plant,1384393,New Enterprise Stone  Lime CoInc,5050 Crackersport Pike,Allentown,PA,18104,327320,1,10,14264,0,0,1,0,1,2024
+2831420,Leesport RMC Plant,1384402,New Enterprise Stone  Lime CoInc,167 New Enterprise Drive,Leesport,PA,19533,327320,1,13,24829,0,0,0,0,0,2024
+2831423,Chambersburg RMC,1384407,New Enterprise Stone  Lime CoInc,3587 Stone Quarry Rd,Chambersburg,PA,17202,327320,1,16,21812,0,0,1,0,1,2024
+2831426,Roaring Spring RMC,1384410,New Enterprise Stone  Lime CoInc,8096 Woodbury Pike,Roaring Spring,PA,16673,327320,1,18,28997,0,0,0,0,0,2024
+2834258,Platte River Concrete Co.,164999,Consolidated Concrete LLC,9555 S 147th St,Omaha,NE,68138,327320,22,133,244417,0,1,3,0,4,2024
+2839155,"INGRAM READYMIX, INC.-CORPUS CHRISTI OMAHA#50",187746,"INGRAM READYMIX, INC.",101 N OMAHA,CORPUS CHRISTI,TX,78408,327320,21,33,73077,0,2,0,0,2,2024
+2839812,"INGRAM READYMIX, INC.-BULVERDE #20									",187801,"INGRAM READYMIX, INC.		",22300 HWY 46 W,BULVERDE,TX,78070,327320,1,19,40487,0,2,0,0,2,2024
+2836365,"INGRAM READYMIX, INC.-FREDERICKSBURG #1									",187950,"INGRAM READYMIX, INC.",490 FM 2093,FREDERICKSBURG,TX,78624,327320,1,12,29146,0,0,0,0,0,2024
+2838615,"INGRAM READYMIX, INC.-NEW BRAUNFELS #2 & #91									",189804,"INGRAM READYMIX, INC.		",3580 FM 482,NEW BRAUNFELS,TX,78132,327320,21,100,216135,0,1,0,0,1,2024
+2838618,"INGRAM READYMIX, INC.-SEGUIN #3							",189862,"INGRAM READYMIX, INC.",1316 N BOWIE,SEGUIN,TX,78155,327320,21,32,74570,0,4,0,0,4,2024
+2836459,"INGRAM READYMIX, INC.-SEGUIN SHOP #85							",189889,"INGRAM READYMIX, INC.",1316 N BOWIE,SEGUIN,TX,78155,327320,21,25,65291,0,0,0,0,0,2024
+2842890,TX/NM - Spring - 4366,202259,"Cemex Construction Materials Houston, LLC",21820 I 45 N,Spring,TX,77373,327320,21,42,94879,0,0,1,0,1,2024
+2842896,TX/NM - Stafford - 4367,202307,"Cemex Construction Materials Houston, LLC",4122 South Main Street,Stafford,TX,77477,327320,21,27,50100,0,0,0,0,0,2024
+2842931,TX/NM - Baytown - 4358,202373,"Cemex Construction Materials Houston, LLC",4008 Hwy 146 North,Baytown,TX,77520,327320,21,43,90099,0,1,0,0,1,2024
+2842934,TX/NM - Cutten Road - 4359,202396,"Cemex Construction Materials Houston, LLC",11331 Cutten Road,Houston,TX,77066,327320,21,33,69161,0,0,0,0,0,2024
+2842936,TX/NM - Ellington - 4360,202421,"Cemex Construction Materials Houston, LLC",6007 Farley Road,Houston,TX,77034,327320,21,34,71828,0,0,1,0,1,2024
+2842877,TX/NM - Katy - 4364,202450,"Cemex Construction Materials Houston, LLC",27734 Katy Brookshire Hwy.,Katy,TX,77494,327320,21,31,62628,0,0,3,0,3,2024
+2842879,TX/NM - Missouri City - 4375,202488,"Cemex Construction Materials Houston, LLC",13930B Pike Rd.,Missouri City,TX,77489,327320,21,38,84629,0,0,0,0,0,2024
+2842882,TX/NM - Navigation - 4369,202534,"Cemex Construction Materials Houston, LLC",5303 Navigation Blvd.,Houston,TX,77011,327320,21,75,165129,0,0,0,0,0,2024
+2842861,TX/NM - Holmes - 4363,202644,"Cemex Construction Materials Houston, LLC",202 Holmes Road,Houston,TX,77045,327320,1,26,54252,0,0,0,0,0,2024
+2842865,TX/NM Region Admin,204512,"Cemex Construction Materials Houston, LLC",16100 Dillard Dr,Jersey Village,TX,77040,327320,21,88,182720,0,0,0,0,0,2024
+2836461,"INGRAM READYMIX, INC.-DEL RIO #4",205691,"INGRAM READYMIX, INC.",805 CONVERSE,DEL RIO,TX,78840,327320,1,11,23859,0,0,0,0,0,2024
+2838649,"INGRAM READYMIX, INC.-DEL RIO S&G #87							",205715,"INGRAM READYMIX, INC.						",4712 VEGA VERDE RD,DEL RIO,TX,78840,327320,1,7,17058,0,1,0,0,1,2024
+2840008,"INGRAM READYMIX, INC.-HONDO #5H							",206377,"INGRAM READYMIX, INC.",1900 FM 2676,HONDO,TX,78861,327320,1,8,14853,0,0,0,0,0,2024
+2840005,"INGRAM READYMIX, INC.-PEARSALL #5P							",206474,"INGRAM READYMIX, INC.",2403 BUSINESS 35 E,PEARSALL,TX,78061,327320,1,8,20875,0,1,0,0,1,2024
+2838654,"INGRAM READYMIX, INC.-VICTORIA #6							",206592,"INGRAM READYMIX, INC",4905 HOUSTON HWY,VICTORIA,TX,77901,327320,1,15,30388,0,1,0,0,1,2024
+2838657,"INGRAM READYMIX, INC.-BOERNE #7							",206597,"INGRAM READYMIX, INC.",37345 IH 10 W,BOERNE,TX,78006,327320,1,20,46921,0,1,0,0,1,2024
+2836466,"INGRAM READYMIX, INC.-PLEASANTON #8							",206603,"INGRAM READYMIX, INC.",1710 W OAKLAWN,PLEASANTON,TX,78064,327320,1,9,18558,0,0,0,0,0,2024
+2836469,"INGRAM READYMIX, INC.-MARBLE FALLS #9							",206609,"INGRAM READYMIX, INC.",2701 TRADE ST,MARBLE FALLS,TX,78654,327320,1,13,21944,0,0,0,0,0,2024
+2836472,"INGRAM READYMIX, INC.-KERRVILLE #10							",206621,"INGRAM READYMIX, INC.",2022C SIDNEY BAKER,KERRVILLE,TX,78028,327320,1,19,49732,0,0,0,0,0,2024
+2838661,"INGRAM READYMIX, INC.-LAREDO #11							",206625,"INGRAM READYMIX, INC.",8719 SAN DARIO,LAREDO,TX,78041,327320,1,20,45646,0,2,0,0,2,2024
+2838662,"INGRAM READYMIX, INC.-CONVERSE #12							",206631,"INGRAM READYMIX, INC.",9450 FM 78,CONVERSE,TX,78109,327320,21,66,145908,0,7,0,0,6,2024
+2838672,"INGRAM READYMIX, INC.-CONVERSE SHOP #90							",206640,"INGRAM READYMIX, INC.",9450 FM 78,CONVERSE,TX,78109,327320,21,22,59698,0,2,0,0,2,2024
+2838686,"INGRAM READYMIX, INC.-SAN MARCOS #13	",206664,"INGRAM READYMIX, INC.",3830 IH 35 S,SAN MARCOS,TX,78666,327320,21,28,56307,0,1,1,0,2,2024
+2836474,"INGRAM READYMIX, INC.-SA1 #14							",206683,"INGRAM READYMIX, INC.",18679 N W MILITARY HWY,SAN ANTONIO,TX,78257,327320,21,35,78667,0,0,0,0,0,2024
+2838689,"INGRAM READYMIX, INC.-SA2 #15						",206688,"INGRAM READYMIX, INC.",10400 W LOOP 1604,SAN ANTONIO,TX,78227,327320,21,35,82392,0,2,0,0,2,2024
+2836493,"INGRAM READYMIX, INC.-SA3 #21	",206694,"INGRAM READYMIX, INC.",9721 S PRESA,SAN ANTONIO,TX,78223,327320,21,40,98630,0,0,0,0,0,2024
+2839960,"INGRAM READYMIX, INC.-SA4 #22",206698,"INGRAM READYMIX, INC.",8963 STATE HWY 211,SAN ANTONIO,TX,78253,327320,21,34,91124,0,4,0,0,4,2024
+2836478,"INGRAM READYMIX, INC.-KINGSVILLE #18",206707,"INGRAM READYMIX, INC.",2601 E CORRAL,KINGSVILLE,TX,78363,327320,1,3,7351,0,0,0,0,0,2024
+2836484,"INGRAM READYMIX, INC.-BANDERA #19		",206711,"INGRAM READYMIX, INC.",2350 ST HWY 16 S,BANDERA,TX,78003,327320,1,8,19476,0,0,0,0,0,2024
+2836499,"INGRAM READYMIX, INC.-BLANCO #23",206717,"INGRAM READYMIX, INC.",1765 LOOP 163,BLANCO,TX,78606,327320,1,8,17102,0,0,0,0,0,2024
+2836505,"INGRAM READYMIX, INC.-GONZALES #24",206721,"INGRAM READYMIX, INC.",307 THEO DRIVE,GONZALES,TX,78629,327320,1,6,13820,0,0,0,0,0,2024
+2836519,"INGRAM READYMIX, INC.-GREGORY #25		",206725,"INGRAM READYMIX, INC.",200 S HIGHWAY 35,GREGORY,TX,78359,327320,1,18,15063,0,0,0,0,0,2024
+2839457,"INGRAM READYMIX, INC.-CORPUS CHRISTI HOLLY#51",206729,"INGRAM READYMIX, INC.",5635 HOLLY RD,CORPUS CHRISTI,TX,78412,327320,1,18,37553,0,1,0,0,1,2024
+2839996,"INGRAM READYMIX, INC.-BEAUMONT HWY #34",495760,"INGRM READYMIX, INC.",12120 BEAUMONT HWY,HOUSTON,TX,77049,327320,21,42,88374,0,1,1,0,2,2024
+2836564,"INGRAM READYMIX, INC. -CONROE #38",495765,"INGRAM READYMIX, INC.",12765 FM 3083,CONROE,TX,77302,327320,1,11,22913,0,0,0,0,0,2024
+2836523,"INGRAM READYMIX, INC.-HEMPSTEAD #31",495766,"INGRAM READYMIX, INC.",22620 MACK WASHINGTON LN,HEMPSTEAD,TX,77445,327320,1,1,1624,0,0,0,0,0,2024
+2839991,"INGRAM READYMIX, INC.-HOCKLEY #32",495769,"INGRAM READYMIX, INC.",17240 BADTKE RD,HOUSTON,TX,77447,327320,1,41,95573,0,0,1,0,1,2024
+2836556,"INGRAM READYMIX, INC. -JERSEY VILLAGE #36",495771,"INGRAM READYMIX, INC.",11913 FM 529,HOUSTON,TX,77041,327320,1,10,16328,0,0,0,0,0,2024
+2836559,"INGRAM READYMIX, INC. -MONTGOMERY #37",495775,"INGRAM READYMIX, INC.",12691 FM 149 ROAD,MONTGOMERY,TX,77316,327320,1,17,36089,0,0,0,0,0,2024
+2839998,"INGRAM READYMIX, INC. - PEARLAND #35",495776,"INGRAM READYMIX, INC.",6700 ALMEDA-GENOA RD,HOUSTON,TX,77075,327320,1,27,53276,0,2,0,0,2,2024
+2839985,"INGRAM READYMIX, INC. - SUGARLAND #30",495778,"INGRAM READYMIX, INC.",4713 RANSOM RD,SUGARLAND,TX,77469,327320,1,25,55504,0,1,0,0,1,2024
+2839994,"INGRAM READYMIX, INC. -WILLIS #33",495780,"INGRAM READYMIX, INC.",11204 MEADOR RD,MONTGOMERY,TX,77303,327320,1,12,22849,0,0,0,0,0,2024
+2838682,"INGRAM READYMIX, INC.-CONVERSE SHOP #90/1516",745384,INGRAM READYMIX INC,2003 FM 1516,CONVERSE,TX,78109,327320,21,21,52476,0,1,0,0,1,2024
+2842926,TX/NM - SA Schertz - 4344,894542,Cemex Construction Materials South LLC,550 FM 78,Schertz,TX,78154,327320,21,37,87243,0,0,1,0,1,2024
+2842904,TX/NM - SA Grissom - 4346,894544,Cemex Construction Materials South LLC,8570 Grissom Rd,San Antonio,TX,78251,327320,21,22,48351,0,0,0,0,0,2024
+2842868,TX/NM - Tomball - 4372,971241,"Cemex Construction Materials Houston, LLC",24423 Hufsmith Kohrville Rd.,Tomball,TX,77375,327320,21,20,40309,0,0,0,0,0,2024
+2839969,"INGRAM READYMIX, INC.-BRACKEN #26",985468,"INGRAM READYMIX, INC.",22833 OLD NACOGDOCHES RD									,NEW BRAUNFELS,TX,78132,327320,1,18,35527,0,1,0,0,1,2024
+2842918,TX/NM - SA Downtown SAT -4345,1091711,CEMEX,326 Seguin St,San Antonio,TX,78208,327320,21,27,60478,0,0,1,0,1,2024
+2835934,Waite Park,1177987,Cemstone Products Company,402 28th Ave S,Waite Park,MN,56387,327320,21,19,31162,0,0,0,0,0,2024
+2830663,Minneapolis,1178027,Cemstone Products Company,65 N 26th Ave,Minneapolis,MN,55411,327320,21,40,70111,0,2,0,0,2,2024
+2834388,Jordan,1180009,Cemstone Products Company,3350 W 166th St,Jordan,MN,55352,327320,21,24,44007,0,0,0,0,0,2024
+2834392,Umore,1180304,Cemstone Products Company,1300 158th street west,Rosemount,MN,55068,327320,21,32,44846,0,1,0,1,2,2024
+2834461,Burnsville,1180372,Cemstone Products Company,2300 Cliff Rd W,Burnsville,MN,55337,327320,21,35,54848,0,1,0,0,1,2024
+2835891,Fort Dodge-South,1211102,"Cemstone Concrete Materials, LLC.",2060 Quail Ave,Fort Dodge,IA,50501,327320,21,25,50287,0,1,0,2,3,2024
+2835897,Owatonna,1218802,"Cemstone Concrete Materials, LLC.",315 NW 32nd Avenue,Owatonna,MN,55060,327320,21,32,55323,0,0,0,1,1,2024
+2835927,Belle Plaine,1219886,Rivers Edge Concrete,22119 295th Ave,Belle Plaine,MN,56011,327320,21,23,44781,0,1,0,0,1,2024
+2842840,TX/NM - Humble RM - 4378,1380888,"Cemex Construction Materials Houston, LLC",15409 Old Humble Rd,Humble,TX,77396,327320,21,22,47734,0,0,0,0,0,2024
+2842847,TX/NM - Rosenberg - 4373,1380923,"Cemex Construction Materials Houston, LLC",3010 FM 2977,Richmond,TX,77469,327320,21,20,37403,0,0,0,0,0,2024
+2840000,"INGRAM READYMIX, INC.-SAN ANGELO #40",1388287,"INGRAM READYMIX, INC.		",6951 SPINDLE TOP RD,SAN ANGELO,TX,76901,327320,1,16,25045,0,2,0,0,2,2024
+2838592,"INGRAM READYMIX, INC.-BROWNWOOD #42		",1388290,"INGRAM READYMIX, INC.		",2788 CR 234,BROWNWOOD,TX,76801,327320,1,5,8910,0,0,0,0,0,2024
+2838593,"INGRAM READYMIX, INC.-STEPHENVILLE #43		",1388356,"INGRAM READYMIX, INC.",710 HIFAM PARK RD,STEPHENVILLE,TX,76401,327320,1,3,3060,0,0,0,0,0,2024
+2842701,Bleigh Ready-Mix,1391614,Bleigh Construction,144 Bleigh Drive,Hannibal,MO,63401,327320,21,51,71773,0,0,1,3,4,2024
+2855105,"Buckeye Ready-Mix, LLC Plant 6/Office",77893,"Buckeye Ready Mix, LLC",7657 Taylor Road,Reynoldsburg,OH,43068,327320,22,74,147311,0,1,2,1,4,2024
+2854304,Thomas Concrete of Georgia Gainesville,341567,Thomas Concrete,3960 Thurmond Tanner,Flowery Branch,GA,30542,327320,21,28,64917,0,0,1,0,1,2024
+2854254,Thomas Concrete of Georgia Suwanee,341603,Thomas Concrete,450 Woodward Way,Suwanee,GA,30174,327320,21,21,51928,0,0,0,1,1,2024
+2854263,Thomas Concrete of Georgia Doraville,341613,Thomas Concrete,2825 Humphries Way,Doraville,GA,30360,327320,21,30,81006,0,0,0,0,0,2024
+2854191,Thomas Concrete of Georgia Hiram,341624,Thomas Concrete,1133 Rosedale Drive,Hiram,GA,30141,327320,21,22,60104,0,0,0,0,0,2024
+2854596,Thomas Concrete of Georgia Buckhead,341636,Thomas Concrete,740 Lambert Drive,Atlanta,GA,30324,327320,21,31,98726,0,0,2,2,4,2024
+2854179,Thomas Concrete of Georgia Atlanta,341663,Thomas Concrete,1430 Marietta Blvd,Atlanta,GA,30318,327320,21,38,100461,0,0,0,2,2,2024
+2854129,Thomas Concrete of South Carolina Coastal Myrtle Beach,341723,Thomas Concrete,202 Yeager Avenue,Conway,SC,29526,327320,21,20,58124,0,0,0,1,1,2024
+2853317,7/11 Stockton Ready Mix,367622,"7/11 Materials, Inc.",2714 Stagecoach Road,Stockton,CA,95215,327320,21,79,121266,0,2,0,1,3,2024
+2854144,Thomas Concrete of Georgia Ben Hill,456560,"Thomas Concrete of Georgia, Inc.","2454 Daniel Road, S.W.",Atlanta,GA,30331,327320,21,22,57486,0,0,0,0,0,2024
+2854672,Thomas Concrete of Georgia Cumming,456889,"Thomas Concrete of Georgia, Inc.",2009 Ronald Reagan Blvd,Cumming,GA,30041,327320,21,21,46444,0,0,0,0,0,2024
+2854658,Thomas Concrete of Georgia Tucker,460597,"Thomas Concrete of Georgia, inc",2201 Moon st,Tucker,GA,30084,327320,21,26,65078,0,0,1,0,1,2024
+2855110,3D Concrete LLC,544916,3D Concrete LLC,600 S. 21St.,Sparks,NV,89431,327320,21,75,175096,0,0,2,0,2,2024
+2854599,Thomas Concrete of Georgia Acworth,574882,"Thomas Concrete of Georgia, Inc",4324 Toonhigh Road NW,Acworth,GA,30101,327320,21,20,48091,0,0,0,0,0,2024
+2854665,Thomas Concrete of Georgia Kennesaw,574924,"Thomas Concrete of Georgia, Inc",951 Duncan Road,Kennesaw,GA,30144,327320,21,20,47390,0,1,1,0,2,2024
+2854104,Thomas Concrete of Carolina Charlotte,574991,"Thomas Concrete of Carolina, Inc",3707 N Graham Street,Charlotte,NC,28206,327320,21,25,62546,0,0,4,2,6,2024
+1002883327,Century Ready Mix-Monroe,746653,Century Ready Mix,3250 Armand Street,Monroe,LA,71201,327320,21,55,50960,0,4,1,0,5,2024
+2853313,"7/11 Materials, Inc. - Modesto",817553,"7/11 Materials, Inc.",1601 Culpepper Avenue,Modesto,CA,95351,327320,21,34,56446,0,0,1,0,1,2024
+2846438,"Stephens Manufacturing Co., Inc. - Tompkinsville",870509,"Stephens Mfg. Co., Inc.",711 West 4th Street,Tompkinsville,KY,42167,327320,22,102,194816,0,2,0,6,8,2024
+2855728,"Stephens Manufacturing Co., Inc. - Burkesville",870884,"Stephens Mfg. Co., Inc.",425 South Main Street,Burkesville,KY,42167,327320,1,9,18645,0,0,0,2,2,2024
+2846464,Ascension Quality Materials,1026740,Ascension Quality Materials LLC,16105 Highway 73,Prairieville,LA,70769,327320,21,83,179651,0,1,0,0,1,2024
+2854678,Thomas Concrete of South Carolina Powdersville,1053663,Thomas Concrete of Carolina,105 Piedmont Road,Piedmont,SC,29673,327320,21,26,55720,0,0,0,0,0,2024
+2844855,TRANSCO READY MIX,1153056,THE RASMUSSEN GROUP INC,5550 NE 22ND ST,Des Moines,IA,50313,327320,21,76,182102,0,0,0,0,0,2024
+2854413,"Thomas Concrete of Georgia, Stockbridge Plant",1399492,Thomas Concrete of Georgia,605 Rock Quarry Road,Stockbridge,GA,30281,327320,21,24,53853,0,1,0,0,1,2024
+2854579,"Coston & Son,  Inc.",1399535,"Coston & Son, Inc.",155 East Oak Avenue,Paris,TX,75460,327320,21,29,64500,0,0,0,3,3,2024
+2854894,"Thomas Concrete of South Carolina, Cowpens Plant",1399609,Thomas Concrete of South Carolina,674 Edgefield Rd,Cowpens,SC,29330,327320,21,24,45698,0,1,1,0,2,2024
+2855826,PDK Liquid Stone Partners LP,1400034,Liquid Stone Concrete,221 Centre Dr,Burleson,TX,76028,327320,21,38,76000,0,1,0,0,1,2024
+2856373,Ace Materials,1400277,Ace Materials,70 Columbia Blvd,Clarksburg,WV,26301,327320,1,10,22548,0,0,0,0,0,2024
+2846465,Anderson Concrete Corp. Whole Company,77808,Anderson Concrete Corp,400 Frank Road,Columbus,OH,43207,327320,22,202,472687,0,12,4,4,20,2024
+2859672,Ready Mix Cantonment (Dual A),588318,Ready Mix USA,3008 South Hwy 95A,Cantonment,FL,32533,327320,21,35,54600,0,0,0,1,1,2024
+2859682,"Livingston's Concrete Service, Inc. - Corporate",1125257,"Livingston's Concrete Service, Inc.",5304 Roseville Road Suite A,North Highlands,CA,95660,327320,21,62,121090,0,0,0,0,0,2024
+2859684,"Livingston's Concrete Service, Inc. - Plant 1",1125279,"Livingston's Concrete Service, Inc.",5416 Roseville Rd,North Highlands,CA,95660,327320,21,62,121090,0,0,1,0,1,2024
+2859685,"Livingston's Concrete Service, Inc. - Plant 2",1125348,"Livingston's Concrete Service, Inc.",3458 Fitzgerald Rd.,Rancho Cordova,CA,95742,327320,21,62,121090,0,0,0,0,0,2024
+2859689,"Livingston's Concrete Service, Inc. - Plant 4",1125360,"Livingston's Concrete Service, Inc.",2571 Rosser Rd.,Marysville,CA,95901,327320,21,62,121090,0,0,0,0,0,2024
+2857850,Next Day Concrete,1401031,BSLN-FL-8 Orlando Concrete,1174 Florida Central Pkwy,Longwood,FL,32750,327320,21,60,27888,0,0,0,0,0,2024
+2859210,"Streb Ready Mix, LLC",1401535,"Streb Ready Mix, LLC",3191 Charbon Rd SE,Iowa City,IA,52246,327320,21,20,44754,0,1,0,0,1,2024
+2860550,"McDonald Company, Inc.",64634,"McDonald Company, Inc",55 North Broadview,Cape Girardeau,MO,63701,327320,21,19,58260611,0,0,0,1,1,2024
+2861946,Concrete Enterprises LLC,1177005,Concrete Enterprise LLC,801 Turner Field Rd,Albany,GA,31705,327320,22,161,209138,0,0,0,2,2,2024
+2861274,Concrete Inc DBA Knife River,1402524,Knife River Corporation,400 S. Lincoln St.,Stockton,CA,95206,327320,21,70,103928,0,0,2,1,3,2024
+2861345,Concrete Inc DBA Knife River (Modesto),1402543,Knife River Corporation,440 Mitchel Rd #B,Modesto,CA,95354,327320,1,19,25571,0,0,0,0,0,2024
+2861355,Concrete Inc DBA Knife River (Elk Grove),1402547,Knife River Corporation,10260 Waterman Rd.,Elk Grove,CA,95624,327320,1,10,18613,0,0,0,0,0,2024
+2861515,Nucor - WV,1402581,Dawkins On-Site LLC,29618 Huntington Rd,Apple Grove,WV,25502,327320,21,26,61136,0,2,0,2,4,2024
+2861585,Nucor - KY,1402603,Dawkins On-Site LLC,100 Ronnie Greenwell Rd,Brandenburg,KY,40108,327320,21,9,9862,0,0,0,0,0,2024
+2861656,Nucor - BK,1402629,Dawkins On-Site LLC,1424 Old Hagan Ave,Huger,SC,29540,327320,1,4,7450,0,0,0,0,0,2024
+2861675,Dillon,1402643,Dawkins On-Site LLC,837 West Fairfield Rd,Dillon,SC,29536,327320,1,2,2331,0,1,0,0,1,2024
+2862992,Glasscock Ready Mix Concrete,1403364,,5378 Broad St Ext.,Sumter,SC,29154,327320,1,11,20378,0,0,0,0,0,2024
+2863392,ED5 - Riverport,1403513,ED OnSite LLC,7621 Speedway Blvd,Hardeeville,SC,29909,327320,1,1,85,0,0,0,0,0,2024
+2863404,ED7 - Komar,1403516,ED OnSite LLC,422 Cuyler Rd,Ellabell,GA,31308,327320,1,2,1155,0,0,0,0,0,2024
+2863413,ED9 - Mobis,1403518,ED OnSite LLC,9625 US 280 East,Ellabell,GA,31308,327320,1,6,1665,0,0,0,0,0,2024
+2863420,ED10 - Glovis,1403522,ED OnSite LLC,9625 US 280 East,Ellabell,GA,31308,327320,1,2,1906,0,0,0,0,0,2024
+2863426,ED11 - Coastal,1403524,ED OnSite LLC,3300 Coastal Trade Center Parkway,Rincon,GA,31322,327320,1,3,4048,0,0,0,0,0,2024
+2863998,Stanwood Redi-Mix Inc.,1403726,Stanwood Redi-Mix Inc.,2431 LARSON RD,Stanwood,WA,98292,327320,21,48,72308,0,1,1,1,3,2024
+2871719,Tex-Mix Belton,188877,Tex-Mix Partners LTD,2098 E. 6th Ave.,Belton,TX,76513,327320,21,36,109584,0,2,0,0,2,2024
+2871762,Tex-Mix Hutto,189857,Tex-Mix Partners LTD,6648 Hwy.79,Hutto,TX,78634,327320,21,50,131501,0,1,0,0,1,2024
+2871770,Tex-Mix Leander,189872,Tex-Mix Partners LTD,9210 Ranch Road 2243,Leander,TX,78641,327320,21,32,77752,0,2,0,0,2,2024
+2871777,Tex-Mix Mustang,189888,Tex-Mix Partners LTD,11012 US 183 South,Austin,TX,78747,327320,1,35,96474,0,2,0,0,2,2024
+2871780,Tex-Mix New Braunfels,189890,Tex-Mix Partners LTD,5250 Old Hwy 81,New Braunfels,TX,78132,327320,1,30,71325,0,5,0,0,5,2024
+2871790,Tex-Mix Old Manor,189897,Tex-Mix Partners LTD,7900 Old Manor Road,Austin,TX,78724,327320,1,16,16878,0,0,0,0,0,2024
+2871795,Tex-Mix San Antonio,189907,Tex-Mix Partners LTD,12658 IH-10 East,Converse,TX,78109,327320,1,28,82344,0,2,0,0,1,2024
+2871798,Tex-Mix San Marcos,189914,Tex-Mix Partners LTD,201 Industrial Fork,San Marcos,TX,78666,327320,1,23,68131,0,1,0,0,1,2024
+2871801,Tex-Mix Spicewood,189923,Tex-Mix Partners LTD,7780 East SH 71,Spicewood,TX,78669,327320,1,16,44844,0,0,0,0,0,2024
+2871757,Tex- Mix Florence,289131,Tex Mix Partners LTD,1153 CR 239,Florence,TX,76527,327320,21,23,64541,0,0,0,0,0,2024
+2871733,Tex Mix Copperas Cove,289132,Tex Mix Partners LTD,2002 W. Hwy. 190,Copperas Cove,TX,76527,327320,1,23,69116,0,1,0,0,1,2024
+2871714,Bastrop,546992,Tex-Mix Partners LTD.,534 FM 969,Bastrop,TX,78602,327320,1,14,44161,0,1,0,0,1,2024
+2871786,Oak Hill,547085,Tex-Mix Partners LTD.,9704 Shallowford Drive,Austin,TX,78736,327320,1,10,31157,0,2,0,0,2,2024
+2871767,Johnson City,547092,"Tex-Mix Partners, LTD.",1020 Triple S Trail,Johnson City,TX,78636,327320,1,9,30658,0,1,0,0,1,2024
+2871729,Tex-Mix Concrete Boerne,679006,"TexMix Partners, LTD.",238 SH 46 East,Boerne,TX,78006,327320,1,14,37053,0,2,0,0,2,2024
+2871805,Tex-Mix Spring Branch,807652,Tex-Mix,12518 US 281,Spring Branch,TX,78070,327320,1,18,47312,0,1,0,0,1,2024
+2871784,Tex-Mix Nolanville,807659,Tex-Mix,344 Quarry Rd.,Nolanville,TX,76559,327320,1,18,53774,0,1,0,0,1,2024
+2871791,Tex-Mix Portable 2 (Ghost Town),807665,Tex-Mix,13811 Old Hwy 20,Manor,TX,78653,327320,1,10,15865,0,0,0,0,0,2024
+2871728,Sherman RMC Administration,881700,Sherman Industries,400 River hills business park,Birmingham,AL,35242,327320,22,80,190000,0,0,2,0,2,2024
+2871737,Fairburn RMC administration,881753,Fairburn RMC,1015 Tyrone road ste 720,Tyrone,GA,30290,327320,22,100,216000,0,0,2,0,2,2024
+2871773,Maxwell Plant,942680,Tex Mix Partners LTD,9150 Hwy. 142,Maxwell,TX,78656,327320,1,16,46921,0,0,0,0,0,2024
+2871814,Woodway Plant,942691,Tex Mix Partners LTD,22024 N. Woodway Dr.,Woodway,TX,76712,327320,1,31,89339,0,0,0,0,0,2024
+2871826,"Wilsonville Concrete Products - Wilsonville, OR",1118038,WCP Inc,10050 SW Wilsonville Rd,Wilsonville,OR,97070,327320,21,55,111870,0,1,1,2,4,2024
+2871835,"Wilsonville Concrete Products - Salem, OR",1118052,WCP Inc,3225 Faragate Street S.,Salem,OR,97302,327320,21,41,84091,0,2,3,0,3,2024
+2871839,"Wilsonville Concrete Products - Beaverton, OR",1118056,WCP Inc,"6700 SW 110th Ct,",Beaverton,OR,97008,327320,1,1,3468,0,0,0,0,0,2024
+2871841,"Wilsonville Concrete Products - Carver, OR",1118075,WCP Inc,16051 OR 224,Carver,OR,97089,327320,1,1,2112,0,0,0,0,0,2024
+2871722,Bertram Plant,1169659,Tex Mix Partners LTD,304 C.R. 264,Bertram,TX,78605,327320,1,7,13758,0,0,0,0,0,2024
+2871809,Tex-Mix East Waco Plant,1169734,Tex Mix Partners LTD,2017 East Tinsley,Waco,TX,76706,327320,1,14,40654,0,0,0,0,0,2024
+2871755,Tex Mix Partners LTD,1406163,Crofford Lane,9701 Crofford Lane,Austin,TX,78624,327320,21,20,35587,0,0,0,0,0,2024
+2872987,Laredo Ready Mix Ltd,611852,Laredo Ready Mix Ltd.,18015 FM 1472,Laredo,TX,78045,327320,21,75,138267,0,4,2,0,5,2024
+2875811,Plant 1 - Washington,737164,"Jones and Sons, Inc.",1262 S. State Rd. 57,Washington,IN,47501,327320,21,30,66971,0,0,0,0,0,2024
+2875818,Plant 2 - Vincennes,737183,"Jones and Sons, Inc.",784 S. 6th Street Rd.,Vincennes,IN,47591,327320,21,21,48462,0,2,0,0,2,2024
+2875821,Plant 7 - Terre Haute,737221,"Jones and Sons, Inc.",3527 Erie Canal Rd.,Terre Haute,IN,47802,327320,21,25,52520,0,1,0,0,0,2024
+2876328,Bell Concrete INC,1409253,Bell Concrete INC,625 7th Street,Sulphur Springs,TX,75482,327320,22,153,353135,0,6,0,0,6,2024
+2877040,LAHOOD CONSTRUCTION INC,998403,LAHOOD CONSTRUCTION INC,3303 N MAIN ST,EAST PEORIA,IL,61611,327320,21,52,82283,0,0,0,2,0,2024
+2561248,TEC-CRETE TRANSIT-MIX CORP.,512403,TEC-CRETE TRANSIT-MIX CORP.,50-09 27th St,Long Island City,NY,11101,327320,21,79,157602,0,3,0,0,3,2024
+2878158,Red River Ready Mix,736451,Red River Ready Mix,101 Braswell Rd,Shreveport,LA,71106,327320,21,81,174628,0,1,0,0,1,2024
+2876930,Superior Materials Holdings LLC,1236747,Superior Materials Holdings LLC,30701 W 10 Mile,Farmington,MI,48336,327320,22,222,492573,0,1,12,2,15,2024
+2878590,Five Star Concrete Uhland,1410192,Five Star Concrete LLC,2 Grist Mill Rd.,Uhland,TX,78640,327320,21,21,59485,0,2,0,0,2,2024
+2878592,Five Star Concrete Hutto,1410193,Five Star Concrete LLC,2492 CR 130,Hutto,TX,78634,327320,21,25,76627,0,3,0,0,3,2024
+2878596,Five Star Concrete Georgetown,1410194,Five Star Concrete LLC,32501 Ronald W. Reagan Blvd.,Georgetown,TX,78633,327320,21,67,142527,0,0,1,0,1,2024
+2878598,Five Star Concrete Jarrell,1410195,Five Star Concrete LLC,22000 Williamson Rd.,Salado,TX,76571,327320,21,13,35236,0,1,0,0,1,2024
+2878600,Five Star Concrete San Marcos,1410196,Five Star Concrete LLC,811 Soechting Rd.,New Braunfels,TX,78130,327320,1,4,4811,0,0,0,0,0,2024
+2878571,"QE Concrete, LLC",1410443,"QE Concrete, LLC",3494 Shearwater Street,NAPLES,FL,34117,327320,21,82,117900,0,0,0,1,1,2024
+2879271,Bird Road,230921,"CENTRAL CONCRETE SUPERMIX, INC.",4300 SW 74 AVE,MIAMI,FL,33155,327320,21,54,125791,0,0,0,0,0,2024
+2879267,Opa-Locka,230959,"CENTRAL CONCRETE SUPERMIX, INC.",1921 NW 141 ST,Opa-Locka,FL,33164,327320,21,20,50708,0,1,0,0,1,2024
+2879261,Airport,234724,"CENTRAL CONCRETE SUPERMIX, INC.",3805 NW South River Dr,MIAMI,FL,33142,327320,21,21,46728,0,0,0,0,0,2024
+2879274,Downtown,234755,"CENTRAL CONCRETE SUPERMIX, INC.",2111 NW 1 CT,MIAMI,FL,33127,327320,21,20,56685,0,1,0,0,1,2024
+2879283,West Miami,234906,"CENTRAL CONCRETE SUPERMIX, INC.",2000 NW 110 AVE,MIAMI,FL,33172,327320,21,24,71771,0,0,1,4,5,2024
+2879293,East Broward,234972,"CENTRAL CONCRETE SUPERMIX, INC.",3575 SW 49 WAY,Davie,FL,33314,327320,21,24,49943,0,1,0,0,1,2024
+2879291,Ft Pierce,235806,"CENTRAL CONCRETE SUPERMIX, INC.",4550 Glades Cut Off Rd,Ft Pierce,FL,34981,327320,21,26,64555,0,2,0,2,4,2024
+2883470,Castle & King Rock & Ready Mix,655863,Castle & King Rock & Ready Mix,105 Aegean Way,Vacaville,CA,95687,327320,1,15,11605,0,1,0,0,0,2024
+2883333,Rock Solid Inc,1411350,Rock Solid Inc,445 N Austin dr,Chandler,AZ,85225,327320,22,213,406001,0,7,0,5,12,2024
+2517976,Garrott Brothers Ready Mix- Gallatin River,1258664,Garrott Brothers Ready Mix,375 Red River Road,Gallatin,TN,37066,327320,22,27,55422,0,1,1,0,2,2024
+2518182,Garrott Brothers Ready Mix- Portland TN,1258726,Garrott Brothers Ready Mix,9455 Eubanks Road,Portland,TN,37148,327320,22,4,6720,0,0,0,0,0,2024
+2518196,Garrott Brothers Ready Mix- Lafayette TN,1258730,Garrott Brothers Ready Mix,924 Red Boiling Springs Road,Lafayette,TN,37083,327320,22,2,1581,0,0,0,0,0,2024
+2518207,Garrott Brothers Ready Mix- Station Camp,1258733,Garrott Brothers Ready Mix,244B Lower Station Camp Creek,Gallatin,TN,37066,327320,22,18,39063,0,0,0,0,0,2024
+2518222,Garrott Brothers Ready Mix- Cross Plains TN,1258740,Garrott Brothers Ready Mix,8535 South Rock House Road,Cross Plains,TN,37049,327320,22,9,18272,0,0,0,0,0,2024
+2518230,Garrott Brothers Ready Mix- Gallatin Office,1258742,Garrott Brothers Ready Mix,375 Red River Road,Gallatin,TN,37066,327320,22,11,21005,0,0,0,0,0,2024
+2518243,Garrott Brothers Ready Mix- Old Hickory Location,1258747,Garrott Brothers Ready Mix,777 Burnett Rd #D,Old Hickory,TN,37138,327320,22,6,12338,0,0,0,0,0,2024
+2518258,Garrott Brothers Ready Mix- Cookeville TN,1258749,Garrott Brothers Ready Mix,4554 Tennessee Avenue,Cookeville,TN,38506,327320,22,13,21877,0,0,0,0,0,2024
+2518279,Garrott Brothers Ready Mix- Springfield TN,1258752,Garrott Brothers Ready Mix,5515 Lakeview Road,Springfield,TN,37172,327320,22,3,7044,0,0,0,0,0,2024
+2518289,Garrott Brothers Ready Mix- Bowling Green KY,1258754,Garrott Brothers Ready Mix,4520 Louisville Road,Bowling Green,KY,42101,327320,22,23,49460,0,0,0,0,0,2024
+2518299,Garrott Brothers Ready Mix- Hartsville TN,1258756,Garrott Brothers Ready Mix,105 Planters Road,Hartsville,TN,37074,327320,22,6,9079,0,0,0,0,0,2024
+2884066,GRAY,1413470,LeBlanc Brothers Ready-Mix Inc.,2519 W Park Ave,Gray,LA,70359,327320,21,30,61837,0,3,0,0,3,2024
+2884422,American Concrete Supply,288675,American Concrete Supply,20 East Quintette Rd,Cantonment,FL,32533,327320,22,125,325000,0,2,0,0,2,2024
+2885180,"Gaines County Harvesters, Inc.",522101,"Gaines County Harvesters, Inc.",5621 Old Granbury Road,Granbury,TX,76049,327320,21,44,103110,0,0,0,0,0,2024
+2886363,Valley Material Company,894864,Valley Material Company,201 Marshall Road,Valley Park,MO,63088,327320,21,38,79000,0,4,0,1,4,2024
+2886643,"Fi-Hoff Concrete Products, Inc.",1414840,"Fi-Hoff Concrete Products, Inc.",240 Bentwood Avenue,Johnstown,PA,15904,327320,21,53,109402,0,0,0,0,0,2024
+2888814,"CTI Ready Mix, LLC",407789,CTI Ready Mix,1001 SE 37th St.,Grimes,IA,50111,327320,22,120,220902,0,2,0,0,2,2024
+2888946,Saxonburg,629001,John W Thrower Inc.,409 Saxonburg Blvd,Saxonburg,PA,16056,327320,21,48,112542,0,0,1,0,1,2024
+2888954,Viking Ready Mix LLC,1416003,Viking Ready Mix LLC,5696 CR 1143,Tyler,TX,75704,327320,21,38,57201,0,1,0,0,1,2024
+2889374,Silhol Builders Supply Co.,47586,Silhol Builders Supply Co.,100 Union Street,Bridgeville,PA,15017,327320,21,30,62500,0,1,0,0,1,2024
+2533108,Arnold Ready Mix Corp,434461,Arnold Ready Mix Corp,PO BOX 69,IMPERIAL,MO,63052,327320,21,43,81263,0,0,0,0,0,2024
+2893019,Roanoke Concrete Products Co.,101513,Roanoke Concrete Products Co.,1275 Spring Bay Road,East Peoria,IL,61611,327320,22,132,234666,0,4,1,1,6,2024
+1002921020,DESERT READY MIX OF NEVADA LLC PLANT 72,1419082,DESERT READY MIX OF NEVADA LLC,109 W DELHI AVE,NORTH LAS VEGAS,NV,89032,327320,21,77,56915,0,0,0,1,1,2024
+2892906,DESERT READY MIX OF NEVADA LLC OFFICE,1418953,DESERT READY MIX OF NEVADA LLC,2230 CORPORATE CIRCLE #200,HENDERSON,NV,89074,327320,21,77,56915,0,0,0,0,0,2024
+1002921030,DESERT READY MIX OF NEVADA LLC PLANT 71,1419084,DESERT READY MIX OF NEVADA LLC,6501 W RICHMAR AVE,LAS VEGAS,NV,89139,327320,21,77,56915,0,0,0,0,0,2024
+2894125,Action Supply Inc,1420123,Action Supply Inc,1413 Old Stagecoach Road,Seaville,NJ,8230,327320,21,91,133771,0,4,0,0,4,2024
+2894452,Middlebury,734105,"Joseph P. Carrara & Sons, Inc.",2464 Case Street,Middlebury,VT,5753,327320,21,69,139324,0,0,0,0,0,2024
+2894451,N Clarendon,734127,"Joseph P. Carrara & Sons, Inc.",PO Box 60,North Clarendon,VT,5759,327320,21,25,42511,0,1,0,0,1,2024
+2896071,Terminal Ready-Mix,1420393,Terminal Ready-Mix,524 Colorado Ave.,Lorain,OH,44052,327320,21,45,85000,0,0,0,1,1,2024

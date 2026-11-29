@@ -1,0 +1,48 @@
+MSHA ids 201
+MSHA status {'Abandoned': 102, 'Active': 96, 'Temporarily Idled': 2, 'Intermittent': 1}
+MSHA active types {'Facility': 83, 'Surface': 11, 'Underground': 2}
+MSHA active/idle/intermittent Facility 84
+MSHA active with lat/lon 96
+MSHA active states 34 PR in? True
+MSHA active NO_EMPLOYEES sum 11965
+MSHA top controllers [('Amrize Ltd', 13), ('CRH PLC', 11), ('Cemex S A', 10), ('Heidelberg Materials AG', 9), ('Buzzi S p A', 9), ('Quikrete Holdings Inc.', 8), ('Eagle Materials Inc', 7), ('GCC SAB de CV', 5), ('Taiheiyo Cement Corp', 4), ('Vicat S A', 2)]
+ProdQ rows 1853 nonzero COAL_PRODUCTION 0
+ProdQ periods [('2025', '1'), ('2025', '2'), ('2025', '3'), ('2025', '4'), ('2026', '1'), ('2026', '2'), ('2026', '3')]
+GHGRP H RY2023 rows 364 facilities 91 CO2 sum 65269611.0 max HOLCIM (US) INC STE GENEVIEVE PLANT 2960358.3
+GHGRP gas names {'Biogenic Carbon dioxide': 91, 'Nitrous Oxide': 91, 'Methane': 91, 'Carbon Dioxide': 91}
+PUB_DIM_FACILITY 2024 content '[]'
+EIA fly ash plants with total>0 206 total kt 31205.2
+EIA fly ash sold kt 10931.2 plants selling 119 landfilled kt 11520.9
+EIA FGD gypsum total kt 17108.6 sold 12367.0
+EIA byproduct descriptions ['FGD Gypsum', 'Fly ash from FBC units', 'Fly ash from standard boiler/PCD units', 'Fly ash from units with dry FGD']
+ECHO rows 324 no GHG id 242 with 327320 code 50
+ECHO Ste Genevieve [('HOLCIM US INC - STE. GENEVIEVE PLANT', '110017697429', "''", 'N')]
+GHGRP H facilities found in ECHO GHGIDs 72 of 91
+NEI header ['state', 'fips code', 'county', 'eis facility id', 'program system code', 'agency facility id', 'tri facility id', 'company name', 'site name', 'primary naics code', 'facility source type', 'site latitude', 'site longitude', 'address', 'city', 'zip code', 'pollutant code', 'pollutant desc', 'total emissions', 'emissions uom', 'data set']
+NEI eis cols ['eis facility id'] pol cols ['pollutant code']
+QCEW 327310 US private estabs 478 m3 emp 15845 avg wk wage 2123
+QCEW 327310 private county rows 309 suppressed N 298
+QCEW 327320 US private estabs 5893 m3 emp 102494 avg wk wage 1485
+QCEW 327320 private county rows 2111 suppressed N 1828
+CBP 2023 est by naics (sum of states, lfo all) {'3273//': 9134, '32731/': 168, '327310': 168, '32732/': 6356, '327320': 6356, '32733/': 756, '327331': 614, '327332': 126, '32739/': 1820, '327390': 1820}
+PPI WPU1322 Oct26 356.434 Oct25 357.867 y/y % -0.4
+PPI WPU133 Oct26 410.168 Oct25 393.870 y/y % 4.14
+PPI WPU1331 Oct26 411.202 Oct25 395.888 y/y % 3.87
+PPI WPU1332 Oct26 399.708 Oct25 399.849 y/y % -0.04
+PPI WPU1333 Oct26 394.843 Oct25 385.591 y/y % 2.4
+PPI WPU1334 Oct26 462.367 Oct25 420.708 y/y % 9.9
+PPI WPU1335 Oct26 378.500 Oct25 368.104 y/y % 2.82
+PPI PCU327310327310 Oct26 353.235 Oct25 354.637 y/y % -0.4
+PPI PCU327320327320 Oct26 402.369 Oct25 392.922 y/y % 2.4
+PPI PCU327331327331 Oct26 401.136 Oct25 386.366 y/y % 3.82
+PPI PCU327390327390 Oct26 288.923 Oct25 264.735 y/y % 9.14
+PPI WPU1321 Oct26 562.372 Oct25 530.068 y/y % 6.09
+PPI WPU13220161 Oct26 348.845 Oct25 350.248 y/y % -0.4
+PPI messages ['Series does not exist for Series PCU32731032731011']
+StatCan vector 74911 1.48.2.0.0.0.0.0.0.0 2026-09-01 264366.0 2026-11-27T08:30
+StatCan vector 783548 2.48.2.0.0.0.0.0.0.0 2026-09-01 116275.0 2026-11-27T08:30
+StatCan vector 783691 3.48.2.0.0.0.0.0.0.0 2026-09-01 148091.0 2026-11-27T08:30
+StatCan 16-10-0042 2004-01-01 2017-03-01 CURRENT - a cube available to the public and that is current 2017-06-12T08:30
+ECCC header ["GHGRP ID No. / No d'identification du PDGES", 'Reference Year / Année de référence', "Facility Name / Nom de l'installation", "Facility Location / Emplacement de l'installation", "Facility City or District or Municipality / Ville ou District ou Municipalité de l'installation", "Facility Province or Territory / Province ou territoire de l'installation", "Facility Postal Code / Code postal de l'installation", 'Latitude', 'Longitude', "Facility NPRI ID / Numéro d'identification de l'INRP", "Facility NAICS Code / Code SCIAN de l'installation", "English Facility NAICS Code Description / Description du code SCIAN de l'installation en anglais", "French Facility NAICS Code Description / Description du code SCIAN de l'installation en français", 'Reporting Company Legal Name / Dénomination sociale de la société déclarante', 'Reporting Company Trade Name / Nom commercial de la société déclarante', "Reporting Company Business Number / Numéro d'entreprise de la société déclarante", 'Reporting Company DUNS Number / Numéro DUNS de la société déclarante', 'Public Contact Name / Nom du responsable des renseignements au public', 'Public Contact Position / Poste ou Titre du responsable des renseignements au public', 'Public Contact Telephone / Numéro de téléphone du responsable des renseignements au public', 'Public Contact Extension / Poste téléphonique du responsable des renseignements au public', 'Public Contact Email / Adresse électronique du responsable des renseignements au public', 'Public Contact Mailing Address / Adresse postale du responsable des renseignements au public', 'Public Contact City or District or Municipality / Ville ou District ou Municipalité du responsable des renseignements au public', 'Public Contact Province or Territory / Province ou Territoire du responsable des renseignements au public', 'Public Contact Postal Code / Code postal du responsable des renseignement au public', 'CO2 (tonnes)', 'CH4 (tonnes)', 'CH4 (tonnes CO2e / tonnes éq. CO2)', 'N2O (tonnes)', 'N2O (tonnes CO2e / tonnes éq. CO2)', 'CO2 from biomass combustion (tonnes) / CO2 issu de la combustion de biomasse (tonnes)', 'HFC-23 (tonnes)', 'HFC-23 (tonnes CO2e / tonnes éq. CO2)', 'HFC-32 (tonnes)', 'HFC-32 (tonnes CO2e / tonnes éq. CO2)', 'HFC-41 (tonnes)', 'HFC-41 (tonnes CO2e / tonnes éq. CO2)', 'HFC-43-10mee (tonnes)', 'HFC-43-10mee (tonnes CO2e / tonnes éq. CO2)']
+OSHA ITA 327310 rows 40 cols ['id', 'establishment_name', 'establishment_id', 'ein', 'company_name', 'street_address', 'city', 'state', 'zip_code', 'naics_code', 'naics_year', 'industry_description']
+OSHA ITA 327320 rows 1139 cols ['id', 'establishment_name', 'establishment_id', 'company_name', 'street_address', 'city', 'state', 'zip_code', 'naics_code', 'size', 'annual_average_employees', 'total_hours_worked']

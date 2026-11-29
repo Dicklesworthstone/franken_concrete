@@ -1,0 +1,13 @@
+rho_e = Var(beta)/(Var(beta)+Var(u)); mu in units of SD(beta)
+  rho_e=0.035 mu/SD(beta)=0.0: MC rho_d 0.018; closed form 0.018; Gaussian zero-mean rho_e/(2-rho_e) 0.018
+  rho_e=0.035 mu/SD(beta)=1.8: MC rho_d 0.030; closed form 0.031; Gaussian zero-mean rho_e/(2-rho_e) 0.018
+  rho_e=0.035 mu/SD(beta)=2.6: MC rho_d 0.031; closed form 0.033; Gaussian zero-mean rho_e/(2-rho_e) 0.018
+  rho_e=0.120 mu/SD(beta)=0.0: MC rho_d 0.059; closed form 0.064; Gaussian zero-mean rho_e/(2-rho_e) 0.064
+  rho_e=0.120 mu/SD(beta)=1.8: MC rho_d 0.108; closed form 0.107; Gaussian zero-mean rho_e/(2-rho_e) 0.064
+  rho_e=0.120 mu/SD(beta)=2.6: MC rho_d 0.112; closed form 0.113; Gaussian zero-mean rho_e/(2-rho_e) 0.064
+  rho_e=0.150 mu/SD(beta)=0.0: MC rho_d 0.080; closed form 0.081; Gaussian zero-mean rho_e/(2-rho_e) 0.081
+  rho_e=0.150 mu/SD(beta)=1.8: MC rho_d 0.130; closed form 0.135; Gaussian zero-mean rho_e/(2-rho_e) 0.081
+  rho_e=0.150 mu/SD(beta)=2.6: MC rho_d 0.143; closed form 0.142; Gaussian zero-mean rho_e/(2-rho_e) 0.081
+Excess kurtosis of beta (kappa = 4th standardized moment), zero mean: rho_d = (kappa-1) rho/((kappa-1) rho + 4(1-rho))
+  rho_e=0.12: kappa=3 -> 0.064 kappa=6 -> 0.146 kappa=9 -> 0.214
+  rho_e=0.15: kappa=3 -> 0.081 kappa=6 -> 0.181 kappa=9 -> 0.261

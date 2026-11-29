@@ -1,0 +1,11 @@
+== Part A: election-only candidate, CRN-paired, n = 80
+  mean delta $34,553; SD $16,500; one-sided LB at alpha_1 30,938
+  promote under 'LB > 0': True
+  promote under 'LB > min_effect = 0.1% of season cash ($83,000)': False
+  promote under 'LB > min_effect = 1.0% of season cash ($830,000)': False
+  delta as share of season scale: 0.0416%
+  unpaired contrast for reference: mean $24,381; SD $2,374,896; LB -496,032
+
+== Part B: covenant gate under two refractory policies (outage year)
+  DirectExpense EBITDA $55,500,000  leverage 3.550x  NonCompliant (max 3.5x); truth cash identical
+  Capitalize    EBITDA $60,300,000  leverage 3.267x  Compliant (max 3.5x); truth cash identical

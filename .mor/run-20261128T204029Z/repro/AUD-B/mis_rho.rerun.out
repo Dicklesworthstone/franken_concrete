@@ -1,0 +1,45 @@
+Shipment districts: 19
+
+[1] Seasonal-naive log error e = ln(y2026/y2025), 19 districts x 8 months
+    month means: Jan +0.070 Feb +0.194 Mar +0.114 Apr +0.081 May +0.042 Jun +0.146 Jul +0.041 Aug +0.052
+    SD of e (all cells) = 0.1869; SD of district means = 0.1448
+    rho_raw (ICC, months as clusters) = 0.035   [boot 5/50/95%: -0.033 0.026 0.065]
+    rho_dm  (district-demeaned)       = 0.153   [boot 5/50/95%: 0.008 0.153 0.274]
+    phi lag-1 within district: around district mean 0.107; around grand mean 0.606
+    mean pairwise time-series corr across districts (8 pts each) = 0.153 (median 0.150)
+    rho_raw excluding Puerto Rico = 0.122
+
+[2] Clinker (T4) seasonal-naive log error, 18 districts x 8 months (PR withheld)
+    rho_raw = 0.028; phi(dm) = -0.220
+    corr(ship error, clinker error), same district-month, n=144: 0.196
+    SD of clinker e = 0.2511 vs shipments 0.1869
+
+[3] National leaf-sum y/y log error by month: +0.072 +0.156 +0.064 +0.045 +0.006 +0.099 +0.003 +0.019
+
+[4] Toy trailing-ratio forecaster vs seasonal naive, 19 districts x 6 months (Mar-Aug 2026)
+    mean squared log error: null 0.03979, toy 0.02592
+    loss differential d = e0^2 - e1^2: mean 0.01387, SD 0.10132, mean/SD = 0.137, cells 114
+    ICC of d across districts within month = -0.015 [boot 5/50/95%: -0.044 -0.022 0.007]
+    lag-1 autocorrelation of d within district (dm) = 0.280; (grand mean) = 0.785
+    absolute-loss differential: ICC 0.043; lag-1 0.147
+
+[5] e by district (Jan..Aug 2026):
+    Maine, New York, Pennsylvania              +0.084 -0.124 -0.027 +0.105 +0.142 +0.194 +0.044 +0.096 | mean +0.064
+    Illinois                                   -0.097 +0.319 +0.349 +0.242 +0.277 +0.243 +0.051 -0.048 | mean +0.167
+    Indiana and Ohio                           +0.253 +0.151 +0.058 +0.168 +0.103 +0.138 +0.152 +0.004 | mean +0.128
+    Michigan                                   -0.011 +0.205 +0.036 +0.035 +0.056 +0.109 +0.074 +0.053 | mean +0.070
+    Iowa, Nebraska, South Dakota               -0.118 +0.072 +0.025 +0.071 +0.167 +0.206 +0.053 -0.002 | mean +0.059
+    Kansas                                     +0.275 +0.748 +0.114 +0.144 +0.013 +0.112 +0.017 +0.005 | mean +0.179
+    Missouri                                   +0.379 +0.427 +0.093 +0.113 +0.003 +0.123 +0.036 -0.000 | mean +0.147
+    Floridae                                   +0.084 +0.019 +0.000 -0.013 -0.096 +0.060 -0.046 -0.033 | mean -0.003
+    Georgia, Maryland, Virginia, West Virginia +0.140 +0.022 +0.022 +0.104 +0.050 +0.055 -0.098 -0.105 | mean +0.024
+    Puerto Rico                                +0.055 +0.660 +0.797 +0.567 +0.552 +0.842 +0.760 +0.678 | mean +0.614
+    South Carolina                             +0.071 -0.051 -0.003 -0.019 +0.044 +0.115 -0.200 +0.111 | mean +0.009
+    Alabama, Kentucky, Tennessee               +0.030 +0.088 -0.013 +0.062 -0.024 +0.038 -0.013 +0.053 | mean +0.028
+    Arkansas and Oklahoma                      +0.116 +0.268 -0.060 +0.077 -0.023 +0.149 +0.080 +0.079 | mean +0.086
+    Texas, northerne                           +0.139 +0.330 +0.011 -0.055 -0.016 +0.118 +0.049 +0.049 | mean +0.078
+    Texas, southerne                           -0.035 +0.164 +0.096 -0.067 -0.104 +0.135 +0.045 +0.208 | mean +0.055
+    Arizona and New Mexico                     +0.036 +0.090 +0.348 +0.135 +0.131 +0.244 +0.168 +0.078 | mean +0.154
+    California                                 -0.101 -0.000 +0.103 -0.036 -0.018 +0.030 -0.053 -0.011 | mean -0.011
+    Colorado and Wyoming                       -0.015 +0.104 +0.058 -0.063 -0.370 -0.091 -0.245 -0.204 | mean -0.103
+    Montana, Nevada, Oregon, Utah, Washington  +0.050 +0.187 +0.153 -0.029 -0.096 -0.053 -0.091 -0.033 | mean +0.011

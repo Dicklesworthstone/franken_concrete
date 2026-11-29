@@ -1,0 +1,10 @@
+floor SNR for n=80, i=1, C=4 independence 0.8^(1/4) (claim)     = 0.399
+floor SNR for n=80, i=1, union bound J=4 (1-0.2/4)              = 0.403
+floor SNR for n=80, i=1, union bound J=8 (forestry 27.20 now)   = 0.438
+
+rho_p threshold with heterogeneity (claim convention, SNR80 = 0.399)
+  s_L=0.05: Delta/tau=inf -> 0.0156; Delta/tau=2.00 -> 0.0150; Delta/tau=1.00 -> 0.0131; Delta/tau=0.60 -> 0.0087; Delta/tau=0.45 -> 0.0033
+  s_L=0.10: Delta/tau=inf -> 0.0628; Delta/tau=2.00 -> 0.0603; Delta/tau=1.00 -> 0.0528; Delta/tau=0.60 -> 0.0351; Delta/tau=0.45 -> 0.0135
+  s_L=0.20: Delta/tau=inf -> 0.2517; Delta/tau=2.00 -> 0.2417; Delta/tau=1.00 -> 0.2117; Delta/tau=0.60 -> 0.1406; Delta/tau=0.45 -> 0.0542
+
+MC at s_L=0.10, Delta/tau=1.0, rho_p=0.0528: season SNR 0.401 (target 0.399)

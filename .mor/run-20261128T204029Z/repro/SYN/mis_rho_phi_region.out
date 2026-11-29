@@ -1,0 +1,46 @@
+n_req: delta=0.2 -> 197, delta=0.1 -> 785 (one-sided alpha_1=0.025, power 0.8, fixed-n)
+Reproduction check against C079/B4 thresholds (rho_d max at M36 for delta=0.2):
+  phi=0.0 -> rho_d <= 0.217
+  phi=0.1 -> rho_d <= 0.167
+  phi=0.3 -> rho_d <= 0.091
+  phi=0.5 -> rho_d <= 0.035
+
+A. Program month at which delta=0.2 becomes decidable (fixed-n single look); '>M36' means not in program.
+   rho_d \ phi_d     0.000    0.100    0.280    0.300    0.500    0.785
+          -0.015        M10      M11      M14      M14      M19     >M36
+           0.000        M12      M13      M17      M17      M24     >M36
+           0.070        M20      M23      M30      M32     >M36     >M36
+           0.080        M21      M24      M32      M34     >M36     >M36
+           0.110        M24      M28     >M36     >M36     >M36     >M36
+           0.140        M27      M32     >M36     >M36     >M36     >M36
+           0.180        M32     >M36     >M36     >M36     >M36     >M36
+           0.217       >M36     >M36     >M36     >M36     >M36     >M36
+           0.260       >M36     >M36     >M36     >M36     >M36     >M36
+
+B. MDE at M36 (SD of the loss differential d):
+   rho_d \ phi_d     0.000    0.100    0.280    0.300    0.500    0.785
+          -0.015      0.077    0.085    0.103    0.105    0.133    0.222
+           0.000      0.090    0.100    0.120    0.123    0.156    0.260
+           0.070      0.136    0.150    0.181    0.185    0.235    0.390
+           0.080      0.141    0.156    0.188    0.192    0.244    0.406
+           0.110      0.156    0.172    0.207    0.212    0.270    0.448
+           0.140      0.169    0.187    0.226    0.230    0.293    0.487
+           0.180      0.186    0.205    0.247    0.253    0.322    0.535
+           0.217      0.200    0.221    0.266    0.272    0.346    0.575
+           0.260      0.215    0.238    0.286    0.293    0.372    0.619
+
+C. Largest phi_d that still allows delta=0.2 by M36, per rho_d:
+   rho_d=-0.015 -> phi_d <= 0.741
+   rho_d=0.000 -> phi_d <= 0.661
+   rho_d=0.070 -> phi_d <= 0.369
+   rho_d=0.080 -> phi_d <= 0.335
+   rho_d=0.110 -> phi_d <= 0.244
+   rho_d=0.140 -> phi_d <= 0.164
+   rho_d=0.180 -> phi_d <= 0.072
+   rho_d=0.217 -> phi_d <= none
+   rho_d=0.260 -> phi_d <= none
+
+D. C065 vs E356 arithmetic (0.30 h shorter cycle, $78/truck-h, 250 days):
+   R2 640,000 yd3 network   loads/day 301.18  truck-h/day 90.35  $/yr 1761882
+   DR:81 1,200 yd3/day      loads/day 141.18  truck-h/day 42.35  $/yr 825882
+   E356 prints 42.35 truck-h/day and ~$0.83M/yr next to the 640,000 yd3 network.

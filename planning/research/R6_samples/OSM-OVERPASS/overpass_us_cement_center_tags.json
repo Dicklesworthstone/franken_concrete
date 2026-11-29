@@ -1,0 +1,1332 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-06-01T08:52:28Z",
+    "timestamp_areas_base": "2026-06-01T08:52:28Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "node",
+  "id": 10914360217,
+  "lat": 29.5447336,
+  "lon": -98.4207498,
+  "tags": {
+    "addr:city": "San Antonio",
+    "addr:housenumber": "11551",
+    "addr:postcode": "78217",
+    "addr:state": "TX",
+    "addr:street": "Nacogdoches Road",
+    "alt_name": "San Antonio Plant",
+    "man_made": "works",
+    "name": "Capitol Cement",
+    "operator": "Capitol Aggregates",
+    "phone": "+1-210-871-7228",
+    "product": "cement",
+    "website": "https://www.capitolaggregates.com"
+  }
+},
+{
+  "type": "way",
+  "id": 34770716,
+  "center": {
+    "lat": 33.8244640,
+    "lon": -84.4700733
+  },
+  "tags": {
+    "addr:city": "Atlanta",
+    "addr:housenumber": "2520",
+    "addr:postcode": "30318",
+    "addr:state": "GA",
+    "addr:street": "Paul Avenue",
+    "industrial": "cement_plant",
+    "landuse": "industrial",
+    "man_made": "works",
+    "name": "Argos Cement",
+    "operator": "Argos USA LLC",
+    "product": "cement",
+    "ref:US:MSHA": "0900182"
+  }
+},
+{
+  "type": "way",
+  "id": 287938046,
+  "center": {
+    "lat": 34.9824768,
+    "lon": -112.3724510
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Drake Cement",
+    "website": "https://drakeus.com/"
+  }
+},
+{
+  "type": "way",
+  "id": 529106866,
+  "center": {
+    "lat": 37.4144122,
+    "lon": -79.1919015
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Lynchburg Ready Mix"
+  }
+},
+{
+  "type": "way",
+  "id": 560209759,
+  "center": {
+    "lat": 42.4479963,
+    "lon": -83.0058904
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Superior Materials"
+  }
+},
+{
+  "type": "way",
+  "id": 570118506,
+  "center": {
+    "lat": 42.2918354,
+    "lon": -83.1016063
+  },
+  "tags": {
+    "addr:city": "Detroit",
+    "addr:housenumber": "1301",
+    "addr:postcode": "48209",
+    "addr:state": "MI",
+    "addr:street": "Springwells Court",
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "LaFarge Detroit Cement Terminal"
+  }
+},
+{
+  "type": "way",
+  "id": 642352505,
+  "center": {
+    "lat": 40.4000494,
+    "lon": -79.8714903
+  },
+  "tags": {
+    "addr:postcode": "15104",
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Hanson Concrete",
+    "old_name": "Essroc Ready Mix",
+    "source": "bing;https://data.wprdc.org/dataset/zoning-and-parcel-map;https://www.lehighhanson.com/home/locations"
+  }
+},
+{
+  "type": "way",
+  "id": 663945952,
+  "center": {
+    "lat": 34.2604054,
+    "lon": -110.0217367
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 687415265,
+  "center": {
+    "lat": 41.3310199,
+    "lon": -89.0789324
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Illinois Cement Company"
+  }
+},
+{
+  "type": "way",
+  "id": 725433087,
+  "center": {
+    "lat": 29.6735960,
+    "lon": -98.1839208
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 765583572,
+  "center": {
+    "lat": 44.0646253,
+    "lon": -122.9802404
+  },
+  "tags": {
+    "addr:city": "Springfield",
+    "addr:housenumber": "3300",
+    "addr:postcode": "97477",
+    "addr:state": "OR",
+    "addr:street": "Marcola Road",
+    "building": "roof",
+    "industrial": "cement",
+    "layer": "1",
+    "name": "Lehigh Hanson Cement"
+  }
+},
+{
+  "type": "way",
+  "id": 791872956,
+  "center": {
+    "lat": 39.9476909,
+    "lon": -76.7692933
+  },
+  "tags": {
+    "addr:city": "York",
+    "addr:housenumber": "200",
+    "addr:postcode": "17404",
+    "addr:state": "PA",
+    "addr:street": "Hokes Mill Road",
+    "email": "York.Orders@LehighWhiteCement.com",
+    "fax": "+1 717-845-6879",
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Lehigh White Cement Co.",
+    "note": "The company's address is listed as 200 Hokes Mill Rd, but the plant's main entrance appears to be on Lemon Street.",
+    "phone": "+1 717-843-0811",
+    "website": "https://lehighwhitecement.com/en"
+  }
+},
+{
+  "type": "way",
+  "id": 799542966,
+  "center": {
+    "lat": 40.0301821,
+    "lon": -105.2140361
+  },
+  "tags": {
+    "addr:housenumber": "5959",
+    "addr:postcode": "80301",
+    "addr:state": "CO",
+    "addr:street": "Valmont Road",
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Boulder Ready Mix",
+    "source": "esri_USDOT_ColoradoOITGIS",
+    "website": "https://www.martinmarietta.com/locations/west/ready-mix-district/boulder-ready-mix/"
+  }
+},
+{
+  "type": "way",
+  "id": 802251221,
+  "center": {
+    "lat": 42.0996044,
+    "lon": -87.8159413
+  },
+  "tags": {
+    "landuse": "industrial",
+    "product": "cement"
+  }
+},
+{
+  "type": "way",
+  "id": 823570121,
+  "center": {
+    "lat": 34.6529167,
+    "lon": -79.6620033
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 841766784,
+  "center": {
+    "lat": 33.7330573,
+    "lon": -86.1546833
+  },
+  "tags": {
+    "addr:city": "Ragland",
+    "addr:housenumber": "80",
+    "addr:postcode": "35131",
+    "addr:state": "AL",
+    "addr:street": "Cement Drive",
+    "industrial": "cement_plant",
+    "landuse": "industrial",
+    "man_made": "works",
+    "name": "Ragland Cement Plant",
+    "operator": "National Cement Co. of Alabama, Inc.",
+    "product": "cement",
+    "website": "https://www.nationalcement.com/cement/plant/ragland"
+  }
+},
+{
+  "type": "way",
+  "id": 846465293,
+  "center": {
+    "lat": 33.5406784,
+    "lon": -86.5439920
+  },
+  "tags": {
+    "industrial": "cement_plant",
+    "landuse": "industrial",
+    "man_made": "works",
+    "name": "Leeds Cement Plant",
+    "operator": "Heidelberg Materials",
+    "product": "cement"
+  }
+},
+{
+  "type": "way",
+  "id": 910656563,
+  "center": {
+    "lat": 38.8677185,
+    "lon": -77.0092239
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 949240971,
+  "center": {
+    "lat": 38.9796348,
+    "lon": -94.8552001
+  },
+  "tags": {
+    "building": "yes",
+    "man_made": "works",
+    "name": "Penny's Concrete Inc",
+    "product": "cement"
+  }
+},
+{
+  "type": "way",
+  "id": 1028729955,
+  "center": {
+    "lat": 35.9436051,
+    "lon": -83.9317329
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Buzzy Unicem USA - Knoxville"
+  }
+},
+{
+  "type": "way",
+  "id": 1068457443,
+  "center": {
+    "lat": 34.0638622,
+    "lon": -117.5098105
+  },
+  "tags": {
+    "addr:city": "Fontana",
+    "addr:housenumber": "13592",
+    "addr:postcode": "92337",
+    "addr:state": "CA",
+    "addr:street": "Slover Avenue",
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "CLARK PACIFIC"
+  }
+},
+{
+  "type": "way",
+  "id": 1097510018,
+  "center": {
+    "lat": 30.0617673,
+    "lon": -83.5538016
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1101345317,
+  "center": {
+    "lat": 29.6487986,
+    "lon": -95.4671637
+  },
+  "tags": {
+    "addr:city": "Houston",
+    "addr:housenumber": "5001",
+    "addr:postcode": "77035",
+    "addr:state": "TX",
+    "addr:street": "Gasmer Drive",
+    "branch": "South Post Oak Yard",
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Martin Marietta",
+    "phone": "+1-713-723-8988",
+    "website": "https://www.martinmarietta.com/locations/southwest/houston-district/south-post-oak-yard"
+  }
+},
+{
+  "type": "way",
+  "id": 1106924201,
+  "center": {
+    "lat": 30.4162901,
+    "lon": -88.4707853
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Gulf States Ready Mix"
+  }
+},
+{
+  "type": "way",
+  "id": 1112620739,
+  "center": {
+    "lat": 30.4463880,
+    "lon": -83.4110624
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1119435624,
+  "center": {
+    "lat": 30.3860479,
+    "lon": -84.2766103
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1120868204,
+  "center": {
+    "lat": 33.7910827,
+    "lon": -116.1855590
+  },
+  "tags": {
+    "addr:city": "Indio",
+    "addr:housenumber": "35905",
+    "addr:postcode": "92202",
+    "addr:state": "CA",
+    "addr:street": "Dillon Road",
+    "landuse": "quarry",
+    "man_made": "works",
+    "name": "Superior Ready Mix Plant #75",
+    "product": "cement",
+    "website": "https://www.superiorrm.com"
+  }
+},
+{
+  "type": "way",
+  "id": 1120902900,
+  "center": {
+    "lat": 30.5811677,
+    "lon": -84.6164463
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1120902901,
+  "center": {
+    "lat": 30.5713956,
+    "lon": -84.3951809
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1120902904,
+  "center": {
+    "lat": 30.4999356,
+    "lon": -84.4111235
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1120902905,
+  "center": {
+    "lat": 30.4859986,
+    "lon": -84.4300111
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1121108634,
+  "center": {
+    "lat": 29.7473326,
+    "lon": -84.8680950
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1124553024,
+  "center": {
+    "lat": 30.7843540,
+    "lon": -85.2589676
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1124553025,
+  "center": {
+    "lat": 30.7844241,
+    "lon": -85.2573397
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1124553026,
+  "center": {
+    "lat": 30.7842207,
+    "lon": -85.2536871
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1124553027,
+  "center": {
+    "lat": 30.7709423,
+    "lon": -85.2288376
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1131848770,
+  "center": {
+    "lat": 30.4500552,
+    "lon": -85.0517435
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1132112126,
+  "center": {
+    "lat": 29.8159545,
+    "lon": -85.2903763
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1132115574,
+  "center": {
+    "lat": 30.0824450,
+    "lon": -85.2121232
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1132306372,
+  "center": {
+    "lat": 30.7922990,
+    "lon": -85.6821022
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1132310563,
+  "center": {
+    "lat": 30.7927638,
+    "lon": -85.6820371
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1136084830,
+  "center": {
+    "lat": 30.2422095,
+    "lon": -85.9088790
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1136084831,
+  "center": {
+    "lat": 30.2394895,
+    "lon": -85.9083876
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1136084833,
+  "center": {
+    "lat": 30.2172402,
+    "lon": -85.5953846
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1136084838,
+  "center": {
+    "lat": 30.1767015,
+    "lon": -85.6377720
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Bayou Concrete Panama City"
+  }
+},
+{
+  "type": "way",
+  "id": 1138222714,
+  "center": {
+    "lat": 30.7262146,
+    "lon": -86.0853260
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1138222715,
+  "center": {
+    "lat": 30.5356371,
+    "lon": -86.1140800
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1138222716,
+  "center": {
+    "lat": 30.5325554,
+    "lon": -86.1255913
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1138222719,
+  "center": {
+    "lat": 30.4898598,
+    "lon": -86.1412730
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1138222722,
+  "center": {
+    "lat": 30.4631931,
+    "lon": -86.3871719
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1140741135,
+  "center": {
+    "lat": 30.7753492,
+    "lon": -86.5541669
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1140741136,
+  "center": {
+    "lat": 30.7663199,
+    "lon": -86.5135087
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1140741137,
+  "center": {
+    "lat": 30.7092375,
+    "lon": -86.5973075
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1140741138,
+  "center": {
+    "lat": 30.5115751,
+    "lon": -86.5090266
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1140741140,
+  "center": {
+    "lat": 30.4690739,
+    "lon": -86.6474783
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1140741141,
+  "center": {
+    "lat": 30.4504654,
+    "lon": -86.6253240
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1140741142,
+  "center": {
+    "lat": 30.4149692,
+    "lon": -86.6163547
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1151306988,
+  "center": {
+    "lat": 30.5870130,
+    "lon": -87.0605173
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1151306989,
+  "center": {
+    "lat": 30.5857732,
+    "lon": -87.0661778
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1151306990,
+  "center": {
+    "lat": 30.5857994,
+    "lon": -87.0642910
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1151306991,
+  "center": {
+    "lat": 30.5866501,
+    "lon": -87.0636583
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1151306995,
+  "center": {
+    "lat": 30.4334123,
+    "lon": -86.8690975
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1151306996,
+  "center": {
+    "lat": 30.3954475,
+    "lon": -87.0362880
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1157325175,
+  "center": {
+    "lat": 30.6534402,
+    "lon": -87.3202294
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1157325176,
+  "center": {
+    "lat": 30.5580712,
+    "lon": -87.2838885
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1157325183,
+  "center": {
+    "lat": 30.4547391,
+    "lon": -87.2257929
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1157325184,
+  "center": {
+    "lat": 30.4587558,
+    "lon": -87.2278089
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1157325185,
+  "center": {
+    "lat": 30.4598995,
+    "lon": -87.2262559
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1157325186,
+  "center": {
+    "lat": 30.4591658,
+    "lon": -87.2296023
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1157325187,
+  "center": {
+    "lat": 30.3987636,
+    "lon": -87.3162116
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1157325188,
+  "center": {
+    "lat": 30.3498818,
+    "lon": -87.3866164
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1162357020,
+  "center": {
+    "lat": 29.9585577,
+    "lon": -82.8500269
+  },
+  "tags": {
+    "industrial": "cement_plant",
+    "landuse": "industrial",
+    "man_made": "works",
+    "name": "Suwannee American Cement",
+    "operator": "Suwannee American Cement Company, LLC",
+    "product": "cement",
+    "ref:US:MSHA": "0801318"
+  }
+},
+{
+  "type": "way",
+  "id": 1162357092,
+  "center": {
+    "lat": 30.3059719,
+    "lon": -82.9739344
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1167283217,
+  "center": {
+    "lat": 29.5157689,
+    "lon": -82.8717814
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1171813792,
+  "center": {
+    "lat": 42.2917876,
+    "lon": -83.1104823
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "St. Clair Aggregates Detroit Dock"
+  }
+},
+{
+  "type": "way",
+  "id": 1172923750,
+  "center": {
+    "lat": 30.2151941,
+    "lon": -82.6488433
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1172923751,
+  "center": {
+    "lat": 30.2095303,
+    "lon": -82.6450304
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1178343431,
+  "center": {
+    "lat": 29.9394594,
+    "lon": -82.1133081
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Argos"
+  }
+},
+{
+  "type": "way",
+  "id": 1183551555,
+  "center": {
+    "lat": 29.8180306,
+    "lon": -82.5784005
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1183551556,
+  "center": {
+    "lat": 29.7889676,
+    "lon": -82.4814398
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1183551557,
+  "center": {
+    "lat": 29.6600958,
+    "lon": -82.6043052
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1224797829,
+  "center": {
+    "lat": 44.0833007,
+    "lon": -69.1564356
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Dragon Cement"
+  }
+},
+{
+  "type": "way",
+  "id": 1245682775,
+  "center": {
+    "lat": 13.4606920,
+    "lon": 144.6633007
+  },
+  "tags": {
+    "area": "yes",
+    "industrial": "cement",
+    "landuse": "industrial",
+    "man_made": "pier"
+  }
+},
+{
+  "type": "way",
+  "id": 1246056077,
+  "center": {
+    "lat": 13.4641396,
+    "lon": 144.6581393
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Cementon Bulk Cement Faciltiy",
+    "source_ref": "https://portofguam.com/sites/default/files/2023_pag_master_plan_report_final2023-03-31.pdf"
+  }
+},
+{
+  "type": "way",
+  "id": 1247789076,
+  "center": {
+    "lat": 13.4612956,
+    "lon": 144.6633200
+  },
+  "tags": {
+    "area": "yes",
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Hanson Bulk Cement Facility",
+    "source_ref": "https://portofguam.com/sites/default/files/2023_pag_master_plan_report_final2023-03-31.pdf"
+  }
+},
+{
+  "type": "way",
+  "id": 1360550485,
+  "center": {
+    "lat": 30.5551614,
+    "lon": -96.2579789
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1390956136,
+  "center": {
+    "lat": 32.8464788,
+    "lon": -79.9589842
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Knights Redi-Mix"
+  }
+},
+{
+  "type": "way",
+  "id": 1395771855,
+  "center": {
+    "lat": 32.8512898,
+    "lon": -79.9786262
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial"
+  }
+},
+{
+  "type": "way",
+  "id": 1430328047,
+  "center": {
+    "lat": 32.9080433,
+    "lon": -80.0337252
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "name": "Vulcan Materials Company"
+  }
+},
+{
+  "type": "way",
+  "id": 1449284694,
+  "center": {
+    "lat": 39.3360679,
+    "lon": -79.8632624
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "mapillary": "1368767594875712",
+    "name": "Beaver Creek"
+  }
+},
+{
+  "type": "way",
+  "id": 1467907078,
+  "center": {
+    "lat": 46.7518996,
+    "lon": -92.0982771
+  },
+  "tags": {
+    "building": "industrial",
+    "height": "86.6",
+    "level": "1",
+    "name": "Ash Grove Duluth Terminal",
+    "product": "cement"
+  }
+},
+{
+  "type": "way",
+  "id": 1509985755,
+  "center": {
+    "lat": 28.1482546,
+    "lon": -80.6394818
+  },
+  "tags": {
+    "man_made": "works",
+    "operator": "Rinker Materials Corporation",
+    "product": "cement"
+  }
+},
+{
+  "type": "relation",
+  "id": 2832737,
+  "center": {
+    "lat": 41.7060778,
+    "lon": -87.5523369
+  },
+  "tags": {
+    "addr:city": "Chicago",
+    "addr:housenumber": "10443",
+    "addr:postcode": "60617",
+    "addr:state": "IL",
+    "addr:street": "South Muskegon Avenue",
+    "building": "industrial",
+    "building:levels": "13",
+    "chicago:building_id": "731543",
+    "man_made": "works",
+    "name": "Omni Materials",
+    "operator": "Omni Materials",
+    "product": "cement",
+    "type": "multipolygon",
+    "website": "https://omnimaterials.com/"
+  }
+},
+{
+  "type": "relation",
+  "id": 15405016,
+  "center": {
+    "lat": 30.2087495,
+    "lon": -85.8294293
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 15405017,
+  "center": {
+    "lat": 30.1780630,
+    "lon": -85.6374739
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 15439895,
+  "center": {
+    "lat": 30.4895104,
+    "lon": -86.1399873
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 15645986,
+  "center": {
+    "lat": 30.5100014,
+    "lon": -87.2566419
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "type": "multipolygon"
+  }
+},
+{
+  "type": "relation",
+  "id": 20371373,
+  "center": {
+    "lat": 30.5346263,
+    "lon": -88.1121668
+  },
+  "tags": {
+    "industrial": "cement",
+    "landuse": "industrial",
+    "man_made": "works",
+    "name": "Holcim Cement",
+    "product": "cement",
+    "type": "multipolygon"
+  }
+}
+
+  ]
+}

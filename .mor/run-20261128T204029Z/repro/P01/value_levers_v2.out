@@ -1,0 +1,144 @@
+seed 20261128; draws 40000; Python 3.15.0
+
+=== Leverage: $M/yr per 1% relative improvement of the family's base (midpoint inputs) ===
+  A metro RMX: price realization (revenue)                       base $  112.00M  -> $ 1.120M per 1%
+  A metro RMX: cementitious spend (mix/overdesign/SCM)           base $   29.54M  -> $ 0.295M per 1%
+  A metro RMX: truck variable cost (dispatch)                    base $   10.54M  -> $ 0.105M per 1%
+  A metro RMX: fleet ownership (fleet sizing)                    base $    2.55M  -> $ 0.026M per 1%
+  B cement plant: price realization (revenue)                    base $  188.44M  -> $ 1.884M per 1%
+  B cement plant: outbound freight (logistics)                   base $   28.12M  -> $ 0.281M per 1%
+  B cement plant: kiln fuel bill                                 base $   13.82M  -> $ 0.138M per 1%
+  B cement plant: finish-grinding power                          base $    3.02M  -> $ 0.030M per 1%
+  B cement plant: 1% throughput if fully sold out (phi=1)        $ 0.984M per unit
+  B cement plant: 1% throughput at phi=0.25                      $ 0.246M per unit
+  B cement plant: 1 clinker-factor point, demand-limited         $ 0.422M per unit
+  B cement plant: 1 clinker-factor point, sold out               $ 1.172M per unit
+  (A: trucks avg-peak ~76; B: clinker 0.945 Mt, margin $87.5/t)
+
+=== A metro ready-mix network (640k yd3/yr): annual value at stake dV ($M/yr), N=40000 draws ===
+family                             p10     p50     p90  P(rank1) median rank  P(top3)
+dispatch_fleet                    0.62    1.05    1.82     0.366         2.0    0.860
+mix_overdesign                    0.23    0.84    1.62     0.217         3.0    0.611
+capital_ma                        0.42    0.81    1.33     0.130         3.0    0.654
+pricing_quoting                   0.34    0.79    1.82     0.254         3.0    0.606
+scm_sourcing                      0.09    0.46    1.01     0.034         5.0    0.270
+--- A: pairwise P(A > B) ---
+  P(mix_overdesign > dispatch_fleet) = 0.354
+  P(pricing_quoting > dispatch_fleet) = 0.361
+  P(pricing_quoting > mix_overdesign) = 0.520
+  P(dispatch_fleet > scm_sourcing) = 0.870
+
+=== B integrated cement plant (1.125 Mt/yr shipped): annual value at stake dV ($M/yr), N=40000 draws ===
+family                             p10     p50     p90  P(rank1) median rank  P(top3)
+capital_ma                        0.82    1.57    2.53     0.521         1.0    0.847
+grinding_product_mix              0.56    1.14    1.90     0.191         3.0    0.659
+pricing_quoting                   0.19    0.95    1.70     0.120         4.0    0.484
+terminal_logistics                0.37    0.79    1.40     0.050         4.0    0.358
+kiln_reliability_refractory       0.45    0.76    1.25     0.022         4.0    0.283
+rawmix_kiln_fuel                  0.25    0.75    1.74     0.096         4.0    0.368
+--- B: pairwise P(A > B) ---
+  P(grinding_product_mix > rawmix_kiln_fuel) = 0.700
+  P(terminal_logistics > rawmix_kiln_fuel) = 0.515
+  P(kiln_reliability_refractory > rawmix_kiln_fuel) = 0.506
+
+=== Plant ordering conditional on phi (capacity-binding fraction) ===
+  phi in [0.0,0.1) n=7975: capital_ma 1.57; pricing_quoting 0.96; grinding_product_mix 0.91; terminal_logistics 0.80; kiln_reliability_refractory 0.58; rawmix_kiln_fuel 0.36
+  phi in [0.1,0.25) n=12004: capital_ma 1.57; grinding_product_mix 1.07; pricing_quoting 0.95; terminal_logistics 0.79; kiln_reliability_refractory 0.70; rawmix_kiln_fuel 0.67
+  phi in [0.25,0.5) n=20021: capital_ma 1.58; grinding_product_mix 1.34; rawmix_kiln_fuel 1.15; pricing_quoting 0.95; kiln_reliability_refractory 0.89; terminal_logistics 0.79
+
+=== C regional company (1-2 plants, 30 RMX plants, 2 precast): annual value at stake dV ($M/yr), N=40000 draws ===
+family                             p10     p50     p90  P(rank1) median rank  P(top3)
+capital_ma                        8.37   14.53   25.14     0.963         1.0    0.999
+pricing_quoting                   2.26    4.55    8.33     0.024         3.0    0.725
+dispatch_fleet                    2.32    3.94    6.83     0.009         3.0    0.642
+mix_overdesign                    0.87    3.15    6.08     0.004         4.0    0.416
+scm_sourcing                      0.35    1.73    3.78     0.000         6.0    0.114
+grinding_product_mix              0.70    1.55    3.29     0.000         6.0    0.056
+terminal_logistics                0.46    1.08    2.39     0.000         7.0    0.011
+kiln_reliability_refractory       0.54    1.07    2.12     0.000         7.0    0.005
+rawmix_kiln_fuel                  0.33    1.04    2.74     0.000         7.0    0.032
+precast_beds                      0.23    0.45    0.67     0.000        10.0    0.000
+--- C: pairwise P(A > B) ---
+  P(capital_ma > pricing_quoting) = 0.975
+  P(pricing_quoting > mix_overdesign) = 0.698
+  P(mix_overdesign > dispatch_fleet) = 0.354
+  P(dispatch_fleet > rawmix_kiln_fuel) = 0.946
+  P(dispatch_fleet > precast_beds) = 1.000
+  P(mix_overdesign > rawmix_kiln_fuel) = 0.816
+
+=== C regional company, operational families only: annual value at stake dV ($M/yr), N=40000 draws ===
+family                             p10     p50     p90  P(rank1) median rank  P(top3)
+dispatch_fleet                    2.32    3.94    6.83     0.548         1.0    0.948
+mix_overdesign                    0.87    3.15    6.08     0.318         2.0    0.742
+scm_sourcing                      0.35    1.73    3.78     0.068         4.0    0.473
+grinding_product_mix              0.70    1.55    3.29     0.035         4.0    0.388
+terminal_logistics                0.46    1.08    2.39     0.007         5.0    0.157
+kiln_reliability_refractory       0.54    1.07    2.12     0.003         5.0    0.097
+rawmix_kiln_fuel                  0.33    1.04    2.74     0.021         5.0    0.194
+precast_beds                      0.23    0.45    0.67     0.000         8.0    0.001
+
+  C: P(ready-mix ops sum > cement-plant ops sum) = 0.847; medians $9.35M vs $5.06M
+
+=== Decarbonization: operational abatement value by carbon-price scenario (one plant) ===
+  CO2 0.784 Mt/yr (0.83 t/t clk), $0/t [US federal status quo (no price; E266/E270)]: 1-4% abatement -> $0.00-0.00M/yr
+  CO2 0.784 Mt/yr (0.83 t/t clk), $25/t [illustrative state-program price, ASSUMED]: 1-4% abatement -> $0.20-0.78M/yr
+  CO2 0.784 Mt/yr (0.83 t/t clk), $80/t [~CAD 110 x 0.72 FX ASSUMED; Canada OBPS marginal (R4:94-96)]: 1-4% abatement -> $0.63-2.51M/yr
+  CO2 0.879 Mt/yr (0.93 t/t clk), $0/t [US federal status quo (no price; E266/E270)]: 1-4% abatement -> $0.00-0.00M/yr
+  CO2 0.879 Mt/yr (0.93 t/t clk), $25/t [illustrative state-program price, ASSUMED]: 1-4% abatement -> $0.22-0.88M/yr
+  CO2 0.879 Mt/yr (0.93 t/t clk), $80/t [~CAD 110 x 0.72 FX ASSUMED; Canada OBPS marginal (R4:94-96)]: 1-4% abatement -> $0.70-2.81M/yr
+  Clinker-factor cost savings are already counted under grinding_product_mix; not double counted here.
+
+=== Outcome accumulation (unit A/B), from R2:404-446 volumes and E241/E255 ===
+  mix: margin 1525 psi, P(fail/project) 0.07% x 142 project-equivalents/yr -> 0.10 failure events/yr; 301 yr to observe 30 events at one network
+  mix: margin 1525 psi, P(fail/project) 0.12% x 142 project-equivalents/yr -> 0.17 failure events/yr; 176 yr to observe 30 events at one network
+  mix: margin 1150 psi, P(fail/project) 1.20% x 142 project-equivalents/yr -> 1.71 failure events/yr; 18 yr to observe 30 events at one network
+  mix: margin 1000 psi, P(fail/project) 5.15% x 142 project-equivalents/yr -> 7.32 failure events/yr; 4 yr to observe 30 events at one network
+  dispatch: ~301 loads/day, same-day resolution; ~250 day-clusters/yr per network (within-day correlation, R2:673)
+  kiln fuel: switchback months ~12/yr/kiln (R7:417-418; E343 Mokra design) -> 2.5 yr for 30 periods per kiln
+  capital & M&A: 0-3 decisions/yr per company, resolution years-decades (R2:445)
+
+=== Sensitivity: P(mix_overdesign > dispatch_fleet) in A by removable-lb tercile and f_dispatch tercile ===
+  removable 0-20 lb: f_disp T1: 0.06  f_disp T2: 0.00  f_disp T3: 0.00
+  removable 20-40 lb: f_disp T1: 0.71  f_disp T2: 0.30  f_disp T3: 0.03
+  removable 40-60 lb: f_disp T1: 0.98  f_disp T2: 0.79  f_disp T3: 0.30
+
+=== v2: dispatch_fleet sub-lines in A (medians, $M/yr) ===
+  truck-hours 0.70; fleet ownership 0.13; returned concrete 0.20
+
+=== v2: capital & M&A in C if controllable fractions are only 1-5% (f_capex, f_ma ~ U(0.01,0.05)) ===
+
+=== C with low capital controllability: annual value at stake dV ($M/yr), N=40000 draws ===
+family                             p10     p50     p90  P(rank1) median rank  P(top3)
+pricing_quoting                   2.25    4.56    8.29     0.414         2.0    0.802
+dispatch_fleet                    2.33    3.93    6.81     0.269         2.0    0.745
+capital_ma                        1.80    3.24    5.45     0.124         3.0    0.577
+mix_overdesign                    0.87    3.16    6.07     0.160         3.0    0.514
+scm_sourcing                      0.35    1.74    3.80     0.022         6.0    0.183
+grinding_product_mix              0.70    1.55    3.32     0.006         6.0    0.096
+terminal_logistics                0.46    1.09    2.39     0.001         7.0    0.022
+kiln_reliability_refractory       0.54    1.08    2.13     0.000         7.0    0.010
+rawmix_kiln_fuel                  0.33    1.06    2.72     0.004         7.0    0.051
+precast_beds                      0.23    0.44    0.67     0.000        10.0    0.000
+
+=== v2: C conditional on number of cement plants ===
+  1 plant(s): P(RMX ops > plant ops) = 0.979; medians $9.43M vs $3.64M
+  2 plant(s): P(RMX ops > plant ops) = 0.714; medians $9.38M vs $7.21M
+
+=== v2: E356 / KA-CON-30 basis check ===
+  KA-CON-30 uses 141.18 loads/day = 300,000 yd3/yr (DR:81 basis): 0.30 h x 141.18 x $78 x 250 = $0.826M/yr
+  R2 8-plant network (640,000 yd3/yr): 301.18 loads/day -> $1.762M/yr for the same 0.30 h
+
+=== v2: Carbon Re '$1.50/t clinker' transfer check (R7:399 FACT[U]; E343 -4.1% fuel-cost index) ===
+  implied fuel cost $36.6/t clinker = $9.38/GJ at 3.9 GJ/t, $10.76/GJ at 3.4 GJ/t
+  at US inputs (3.3-4.5 GJ/t x $2.5-5.0/GJ) the same -4.1% is $0.34 / $0.60 / $0.92 per t clinker (low/mid/high)
+  one plant (0.945 Mt clinker): vendor $/t -> $1.42M/yr; US-transferred mid -> $0.57M/yr
+
+=== v2: value density per decision (A/B medians from v1 / R2:404-446 DESIGN volumes) ===
+  dispatch: truck/plant assignment       dV $1.05M /    75,300 decisions/yr = $          14 per decision
+  mix: mix-design target revisions       dV $0.84M /       300 decisions/yr = $       2,800 per decision
+  mix: (low count)                       dV $0.84M /        50 decisions/yr = $      16,800 per decision
+  kiln: APC moves                        dV $0.75M /   470,000 decisions/yr = $           2 per decision
+  kiln: raw-mix/fuel-mix targets         dV $0.75M /     1,000 decisions/yr = $         750 per decision
+  refractory/major outage scope          dV $0.76M /         2 decisions/yr = $     380,000 per decision
+  terminal: vessel orders                dV $0.79M /         9 decisions/yr = $      87,778 per decision
+  capital: plant capex program           dV $1.57M /         1 decisions/yr = $   1,570,000 per decision

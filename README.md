@@ -1,0 +1,155 @@
+# FrankenConcrete
+
+FrankenConcrete is a design for two things built on one typed ledger:
+
+1. **A simulation of the US cement and concrete industry.** It is built bottom-up and is honest about its evidence.
+   It includes a national network twin of every clinker and grinding plant and major terminal, with each one's
+   delivered-cost distance to its markets.
+2. **A gym** in which AI agents run those assets and companies. Their performance is measured in a way they cannot
+   game.
+
+The assets in scope are quarries that feed kilns, kiln lines and finish mills, silos and terminals, barge, rail and
+mixer-truck fleets, ready-mix, precast and products plants, the quote book, and the balance sheet. The decisions run
+on every clock:
+
+| Decision | Clock |
+|---|---|
+| Dispatch and release of a load | minutes |
+| Mix design (f′cr, cementitious content, SCM share) | decided weekly, resolved at 28 days |
+| Raw mix, fuels, refractory and outages | a campaign, over months |
+| Quotes and price books | a contract, over quarters |
+| Fleet, siting and closures | a network, over years |
+| Kiln lines, M&A and decarbonization | a franchise, over decades |
+
+> **Status: design only. No code exists yet.** This repository holds the plan (v1.1-draft, 2026-11-29), the
+> research and review records behind it, and the issue graph that turns it into work. Nothing here counts as
+> "Implemented" in the plan's own sense (§0.5, seven conditions). No real dispatch claim is promised inside 12
+> months.
+
+## Start here
+
+| If you want to… | Read |
+|---|---|
+| Understand the product and its bets | [`COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md`](COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md), Parts 0 and I |
+| See what gets built first, and when each milestone exits | Plan §41 (milestones M0–M4) and §43 (bead table) |
+| Pick up work | The issue graph in [`.beads/`](.beads/) (below) |
+| Know how the plan was made and revised | [`CHANGELOG.md`](CHANGELOG.md) and [`planning/STATE.md`](planning/STATE.md) |
+
+## The plan
+
+The plan has 17,759 lines in seven parts. Part 0 is document control. Part I is the thesis. Part II is the epistemic
+core: claims and evidence, units and money, identity, forecasts, refusals and the ledger. Part III covers the chain
+from kiln-feed chemistry to markets, regulation, carbon, accounting and capital. Part IV is the gym, agency and the
+agent surface. Part V covers the substrate, sibling projects, FrankenSim and public data. Part VI covers
+verification, gates, kills and risks. Part VII covers milestones, work packages and beads.
+
+It is organized around five flagship worlds:
+
+| Id | World |
+|---|---|
+| FC-1 | Metro ready-mix: 5–12 plants, 60–150 trucks, sealed jobsites and traffic, frozen rivals |
+| FC-2 | Integrated cement plant: one preheater/precalciner line, cooler, two finish mills, silos, terminals |
+| FC-3 | Precast/prestressed: beds, forms, curing, yard, engineering queue |
+| FC-4 | Regional integrated company, with books through franken_accounting |
+| FC-5 | National network twin: every clinker and grinding plant and major terminal; imports by customs district |
+
+The plan defines 215 gates, each with a pass rule and its arithmetic, and 67 kill criteria, each with a fallback.
+It spans five milestones:
+
+| Milestone | Month | Exit |
+|---|---|---|
+| M0 | 0–3 | Spine, public-data mirror, sealer, Day-1 forecast tape |
+| M1 | 6 | `Micro-Drum-01` (a sealed 3-plant ready-mix world) and `CementSpine-0` closed |
+| M2 | 12 | Full FC-1, the FC-2 kiln, delivered-cost FC-5 |
+| M3 | 18 | FC-3 precast; FC-5 behind the Fence; FA bridge live |
+| M4 | 24 | FC-4 integrated company |
+
+A milestone exits by one rule (IR-28 G01): every gate it lists has a terminal record. That record is one of a pass, a
+fired kill whose fallback is green, an `InsufficientEvidence` verdict where the gate allows it, or `NotRun` for a gate
+whose data has not arrived.
+
+### How the plan is built
+
+The assembled plan is generated. **Edit the parts, never the assembled file.**
+
+```bash
+cd planning
+python3 -I tools/integrate/assemble.py --stats                      # parts + spine -> the assembled plan
+python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md   # cross-reference check
+```
+
+- `planning/PLAN_SPINE.md` is binding on every part.
+- `planning/plan_parts/` holds the parts (P01_lead, P2, P3A–C, P4, P5A–B, P6_lead, P7_lead and appendices A, B, D, G
+  and H).
+- Integration rulings IR-01 to IR-29 are recorded in plan §0.6.
+
+## The issue graph
+
+The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
+issue graph in `.beads/` (prefix `fcb`). It has 439 beads:
+
+| Kind | Count | What each holds |
+|---|---|---|
+| Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
+| Seed beads | 95 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Gate beads | 269 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
+| Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
+| Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
+
+The graph has 657 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+codes, fixtures, known-answer tests, exploits, open questions) is owned by exactly one bead. Every bead is meant to be
+readable without opening the plan.
+
+```bash
+br ready --json                 # what can start now (BD-001, BD-002, BD-090 at the outset)
+br show <id>                    # one bead in full
+bv --robot-triage               # graph-aware triage (never run bare `bv`; it opens a TUI)
+```
+
+The beads are generated from the plan. To change a bead, change the plan and rerun the chain. The full procedure is
+in [`planning/integrate/beads/README.md`](planning/integrate/beads/README.md).
+
+```bash
+python3 -I planning/tools/beads/model.py && python3 -I planning/tools/beads/gen.py && \
+python3 -I planning/tools/beads/own.py && python3 -I planning/tools/beads/gen.py && \
+python3 -I planning/tools/beads/check.py && python3 -I planning/tools/beads/load.py && \
+python3 -I planning/tools/beads/sync.py && br sync --flush-only
+```
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md` | The assembled plan (generated) |
+| `deep_research_prompt.md`, `deep-research-result-chatgpt.md` | The original research brief and its result: the program's first input |
+| `MOR_CASE.md`, `MOR_CLAIMS.jsonl`, `MODES_OF_REASONING_REPORT_AND_ANALYSIS_OF_PROJECT.md` | The modes-of-reasoning analysis: an evidence case (E-rows), 105 audited claims, and the report |
+| `.mor/` | That analysis's run directory: raw passes, audits, reproduction scripts, final snapshot |
+| `planning/STATE.md` | The dated operator log of how the plan was produced |
+| `planning/PLAN_SPINE.md`, `planning/plan_parts/` | The plan's sources |
+| `planning/research/` | Studies R2–R7, the public-data catalog (US and Canada) with samples, and the external deep review |
+| `planning/mor_case_parts/`, `planning/idea_wizard/` | Sources of the evidence case; the idea-wizard pass (30 → 5 → 15) |
+| `planning/integrate/` | Review records: the deep-review disposition, two fresh-eyes rounds, the bead state |
+| `planning/tools/` | Plan assembly and cross-reference checks, known-answer scripts, bead generation |
+| `.beads/` | The issue graph (`issues.jsonl` is the shared record) |
+
+## Related projects
+
+FrankenConcrete is one of a family of industry plans by the same author, and it builds on the author's own
+substrate:
+
+- **franken_aggregates** (`fquarry-`): construction aggregates. Concrete consumes it by reference and never
+  duplicates it (§35).
+- **franken_mining**: the model plan, and the source of the mature gym pattern.
+- **frankensim** and its `matdb`: the physics and materials database, with a cementitious expansion proposed here
+  (§32).
+- **franken_accounting**: the books, reached through a subprocess bridge (§25, §35).
+- **asupersync** and the franken suite: the runtime and sibling crates (§30).
+
+## What is not here
+
+`planning/brenner/` (the Brenner-method hypothesis workspace: passes B1–B7, cross-examinations X1–X7 and the
+adjudication ADJ) is its own local git repository, so it is not in this one. Its conclusions are carried into the
+plan and cited there by id: the Brenner rulings R-01 to R-12 and A-01 to A-13.
+
+The plan's numbers come from public sources as of late November 2026 and from cited research. Treat them as the plan
+does, as claims with evidence classes and not settled facts.

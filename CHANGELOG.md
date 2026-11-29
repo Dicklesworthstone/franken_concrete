@@ -1,0 +1,204 @@
+# Changelog
+
+All notable changes to the FrankenConcrete plan and its issue graph.
+
+## Scope and method
+
+- **Scope window:** from the first input (the deep-research brief, 2026-11-27) to the public repository (2026-11-29).
+- **This is a design repository.** No code exists, so the "versions" below are versions of the plan and its issue
+  graph, not software releases.
+- **No git history before publication.** The work happened in one directory with no repository, and the first commit
+  imports it whole (see [Repository](#repository)). **No git tags and no GitHub Releases exist.**
+- **Evidence used, in order of trust:**
+  1. the dated operator log [`planning/STATE.md`](planning/STATE.md);
+  2. the integration rulings IR-01 to IR-29 in plan §0.6
+     ([`planning/plan_parts/P01_lead.md`](planning/plan_parts/P01_lead.md));
+  3. the review dispositions under [`planning/integrate/`](planning/integrate/);
+  4. the issue graph [`.beads/issues.jsonl`](.beads/issues.jsonl).
+- **Times** are the operator log's local times.
+- **Line counts** are of the assembled plan, which tracks how its scope grew.
+
+## Version Timeline
+
+| Version | Date | Plan size | What changed | Record |
+|---|---|---|---|---|
+| Inputs | 2026-11-27 | — | Deep-research brief and result for US cement and concrete | [`deep_research_prompt.md`](deep_research_prompt.md), [`deep-research-result-chatgpt.md`](deep-research-result-chatgpt.md) |
+| Research | 2026-11-28 | — | Scope ruling; studies R2–R7; public-data catalog; evidence case; Brenner passes; idea wizard; audited claims | [`planning/research/`](planning/research/), [`MOR_CASE.md`](MOR_CASE.md) |
+| v1.0 | 2026-11-28 | 9,498 lines | First assembled plan from the spine and parts; reviews R1–R2; IR-01–IR-12 | [`planning/STATE.md`](planning/STATE.md) |
+| v1.0 + IR-13 | 2026-11-28 | 9,394 lines | Owner correction: the licence-rider gate removed everywhere; agent provenance added | Plan §0.6 IR-13 |
+| v1.1-draft | 2026-11-29 | 16,065 lines | External deep review integrated: 98 findings, IR-14–IR-26; 122 → 215 gates | [`planning/integrate/gpr/DISPOSITION_LEAD.md`](planning/integrate/gpr/DISPOSITION_LEAD.md) |
+| v1.1-draft, fresh eyes 1 | 2026-11-29 | 16,416 lines | 107 findings; IR-27 F01–F27; one rule for insufficient evidence at an exit | [`planning/integrate/fresh_eyes_v11/DISPOSITION_FE.md`](planning/integrate/fresh_eyes_v11/DISPOSITION_FE.md) |
+| v1.1-draft, fresh eyes 2 | 2026-11-29 | 17,748 lines | 79 findings; IR-28 G01–G12; the one milestone-exit rule | [`planning/integrate/fresh_eyes_v11/round2/DISPOSITION_R2.md`](planning/integrate/fresh_eyes_v11/round2/DISPOSITION_R2.md) |
+| v1.1-draft + IR-29, beads | 2026-11-29 | 17,759 lines | Plan turned into a 439-bead `br` graph; IR-29 (gate-record format, BD-090, two deps); 11 polish rounds | [`planning/integrate/beads/README.md`](planning/integrate/beads/README.md) |
+| Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | This file |
+
+## 1. Research and scoping (2026-11-27 to 2026-11-28)
+
+The program began with a deep-research brief and its result. They covered US cement and concrete, data through
+2026-11-26. The working prompt said "aggregates", but the owner ruled on 2026-11-28 that this plan covers **cement
+and concrete**. Construction aggregates belong to franken_aggregates (`fquarry-`), which this plan consumes by
+reference and never edits. The names were also settled: FrankenConcrete, crate prefix `fconc-`, binary `fconc`,
+refusal codes `FCONC-REF-nnn`.
+
+**Delivered capability.**
+- **Six studies** in [`planning/research/`](planning/research/). R1 reused franken_aggregates' architecture study.
+  - R2: mining subsystems and their concrete analogues;
+  - R3: frankensim, `matdb` and a cementitious expansion;
+  - R4: franken_accounting and a concrete pack;
+  - R5: asupersync, the suite and the sibling seams;
+  - R6: free public data for the US and Canada (198 catalog rows, 188 verified) and samples;
+  - R7: technical methods and the vendor landscape.
+- **Findings that changed the plan:**
+  - no free plant-level cement output exists anywhere;
+  - USGS no longer publishes a plant list;
+  - EIA-923 does report fly ash by plant;
+  - MSHA is the identity backbone (96 active cement mine ids);
+  - GHGRP 2024 was never published.
+- **The modes-of-reasoning analysis** (run `20261128T204029Z`):
+  - an evidence case of 359 E-rows ([`MOR_CASE.md`](MOR_CASE.md));
+  - 105 claims audited across model families: 47 verified, 47 partly supported, 9 hypotheses, 2 rejected
+    ([`MOR_CLAIMS.jsonl`](MOR_CLAIMS.jsonl));
+  - the report
+    ([`MODES_OF_REASONING_REPORT_AND_ANALYSIS_OF_PROJECT.md`](MODES_OF_REASONING_REPORT_AND_ANALYSIS_OF_PROJECT.md)).
+- **The Brenner hypothesis session:** passes B1–B7, cross-examinations X1–X7 and the adjudication rulings R-01–R-12
+  and A-01–A-13. It is kept in a local repository, not here; its rulings are cited in the plan by id.
+- **The idea-wizard pass** (30 → 5 → 15,
+  [`planning/idea_wizard/IDEA_WIZARD_30_5_15.md`](planning/idea_wizard/IDEA_WIZARD_30_5_15.md)). Its top idea: price
+  the tail, a sealed expected consequence recorded at the causing act.
+
+**Key results carried forward.**
+- Pricing is the largest value lever.
+- A per-episode acceptance gate selects for overdesign.
+- Scoring on cash alone rewards under-design, because 28-day results land outside short seasons.
+- A probe-and-revert price leader can pass a minimax test.
+
+## 2. Plan v1.0 (2026-11-28)
+
+The plan was written as a binding spine ([`planning/PLAN_SPINE.md`](planning/PLAN_SPINE.md)) plus parts
+([`planning/plan_parts/`](planning/plan_parts/)). [`planning/tools/integrate/assemble.py`](planning/tools/integrate/assemble.py)
+assembles them into one generated file, and [`xref.py`](planning/tools/integrate/xref.py) checks the
+cross-references.
+
+**Delivered capability.**
+- **The assembled plan,** 9,498 lines. Review R1 was a cross-reference and claim-status check. Review R2 was a
+  fresh-eyes pass whose 33 findings were all addressed.
+- **Rulings IR-01 to IR-12:**
+  - §41 rebuilt around the owner's milestones;
+  - refusal block 470–479;
+  - fixed-n testing versus e-processes;
+  - one `LaneStatus` and one forecast score;
+  - Real closed within the program, Shadow at M0 for public forecasts only.
+- **IR-13, the owner's correction.** asupersync and the franken suite are the owner's own projects, so their licence
+  rider places no condition on FrankenConcrete. The rider gate was removed everywhere:
+  - refusals 260–267;
+  - GATE-RIDER-01;
+  - the PX-RIDER exploits and INV-RIDER invariants.
+
+  Agent provenance (FMT-PROV-1) replaced it: it is recorded on receipts, and no admission path reads it. The gym now
+  enrols any model family.
+
+## 3. Plan v1.1-draft: the external deep review (2026-11-29)
+
+A deep external review of v1.0 was integrated in full. It produced 98 findings plus capability, package and number
+proposals ([`planning/research/GPR_FRANKEN_CONCRETE_DEEP_REVIEW.md`](planning/research/GPR_FRANKEN_CONCRETE_DEEP_REVIEW.md)).
+Each part's writer recorded its disposition: 137 agreements and no disagreements. One proposal, A12, was superseded
+by IR-13.
+
+**Delivered capability.**
+- **Rulings IR-14 to IR-26** (IR-26 holds the lead's settlements L1–L10).
+- **The integrated capabilities CAP-\*** (§5.4) and the flagship episode FX-FLAGSHIP-01 (§5.5).
+- **Verification structure:** failure dispositions (§36.4), the review capsule (§36.5), new pre-mortems and risks.
+- **Scope:** registered gates grew from 122 to 215, and M0 exit gates from 26 to 58. Every kill is now listed in §41.
+  Work packages WP-25 to WP-33 and beads BD-054 to BD-083 were added.
+- **Reproducibility:** the writer scripts were copied into a capsule. All run under `python3 -I` and exit 0
+  ([`planning/integrate/gpr/scripts/RUN_INDEX.md`](planning/integrate/gpr/scripts/RUN_INDEX.md)).
+
+**Closed workstreams.** [`planning/integrate/gpr/`](planning/integrate/gpr/) holds one disposition per part plus
+[`DISPOSITION_LEAD.md`](planning/integrate/gpr/DISPOSITION_LEAD.md). The plan grew to 16,065 lines.
+
+## 4. Fresh-eyes rounds on v1.1 (2026-11-29)
+
+There were two independent review rounds, and every finding was verified before any edit was made.
+
+**Round 1** ([`planning/integrate/fresh_eyes_v11/`](planning/integrate/fresh_eyes_v11/)): 107 findings, none
+critical and 16 high. They became 26 cross-part rulings, IR-27 F01–F26.
+- IR-07 is now fixed-n by default.
+- C081's figures were corrected (321–322 versus 155).
+- `fconc-gym::company` runs at M1, and `fconc-company` at M4.
+- SEAL-01, WIRE-LOSSLESS-01, QC-PROT-01, PARITY-01 and PERM-01 were staged.
+- The FrankenSim worker comes only at M2.
+- KILL-GYM-CTRL was added.
+- Identity contradictions never decay (FX-ID-CONF-06).
+- The verification pass found one general gap: an `InsufficientEvidence` verdict could not exit a milestone. F27
+  settled it in IR-21, §36.2 rule 8 and the five exit beads.
+- WP-34 and beads BD-084 to BD-087 were added. The plan reached 16,416 lines.
+
+**Round 2** ([`round2/`](planning/integrate/fresh_eyes_v11/round2/)): five lenses (build order, types and wire
+formats, numbers, a newcomer, a red team) found 79 findings, none critical and 23 high. They became rulings IR-28
+G01–G12:
+- **One milestone-exit rule:** a pass, a fired kill under its default residual exit, an IE verdict that meets G02, or
+  `NotRun{reason}`.
+- **`InsufficientEvidence` needs two things:** `ie_allowed` in `registries/gates.toml` (FMT-GATE-1) and a registered
+  design (FMT-POWER-1).
+- **One α ledger per task or claim key,** with α_i = 2·α1/[i(i+1)].
+
+Beads BD-002a (the Week-1 pre-ledger tape), BD-088 (the TUI and workbench) and BD-089 (a scripted FA double) were
+added. Two verifiers found no high residuals. The plan reached 17,748 lines.
+
+## 5. The issue graph (2026-11-29)
+
+Plan §43 was turned into a `br` issue graph in [`.beads/`](.beads/), prefix `fcb`. It is generated by scripts in
+[`planning/tools/beads/`](planning/tools/beads/), so each bead stays faithful to the plan. To change a bead, change
+the plan and rerun the chain ([`planning/integrate/beads/README.md`](planning/integrate/beads/README.md)).
+
+**Delivered capability.**
+- **439 beads:** 5 milestone epics, 95 seeds, 269 gate legs, 67 kills and 3 deliverables.
+- **657 dependency edges and no cycles,** and `br lint` is clean. Ready at the start: BD-001 (the owner's questions),
+  BD-002 (the Week-1 first-print capture) and BD-090 (the gate-record harness).
+- **IR-29, plan changes found during conversion:**
+  - **A gate-record format:** FMT-GATEREC-1, `fconc-core::gaterec`, fixture FX-GATEREC-01. §0.5's condition 4
+    needed a gate record, and no format defined one.
+  - **A new early-M0 bead,** BD-090, that builds the record writer and the end-to-end harness every gate test uses.
+  - **Two missing dependencies:** BD-032 → BD-060 and BD-076 → BD-017a.
+- **Eleven polish rounds.** The rounds after IR-29 changed no plan text.
+
+| Round | What it fixed |
+|---|---|
+| 1 | Structure: lint, distinct titles for each leg of a gate that spans milestones, one pointer bead closed |
+| 2 | Fidelity: gate definitions taken from their owning section |
+| 3 | Dependencies: the two added in IR-29 |
+| 4 | Tests and logging: every gate bead depends on the BD-090 harness and writes a JSON-lines run log |
+| 5 | Kills and deliverables: 67 kill beads (14 placed by hand), 3 deliverable beads |
+| 6 | Self-containment: verbatim format, decision and fixture text in seed beads |
+| 7 | Every plan id a bead uses is explained in that bead; the `gates.toml` field list completed |
+| 8 | 1,168 registered ids that no bead named now have one owning seed (`own.py`); only 5 retired ids are left |
+| 9 | Every §41 gate-milestone pair has a gate bead |
+| 10 | 413 pasted tables made valid markdown |
+| 11 | [`check.py`](planning/tools/beads/check.py) (12 checks) finds nothing; a second sync changes nothing |
+
+**Two determinism fixes in the generator.** Kill placement and id ownership had both broken ties in Python's set
+order, which changes between runs. Kill placement produced a duplicate bead, which `br`'s external-reference check
+caught. Both now break ties by an explicit order.
+
+## Repository
+
+**2026-11-29: the project was published as a public GitHub repository.** The first commit imports the whole
+directory. It also adds this changelog, the README and a `.gitignore`. The bead tools now find the repository root
+from their own location instead of a hard-coded path; their output is byte-identical. Tool state (`.ee/`, `.ntm/`),
+the bead database and the derived bead-generation output are not tracked.
+
+## Notes for agents
+
+- **Start** with the plan's "Read this first" box and Part 0. §0.6 lists every integration ruling; a ruling outranks
+  older text.
+- **Edit** `planning/plan_parts/` or `planning/PLAN_SPINE.md`, never the assembled plan. Regenerate with
+  `assemble.py`, and check with `xref.py`.
+- **Beads come from the plan.** After a plan edit, rerun the bead chain; `check.py` must exit 0 before `sync.py`.
+  Retire a bead by closing it with a reason, never by deleting it.
+- **Placement judgment** is in `own.py` (the chapter map and the hand placements) and `gen.py` (the kill map). Extend
+  those maps rather than editing beads by hand.
+- **Open:**
+  - **The owner's decisions in plan §0.3:** the Fence, the loss ordering and the wedge.
+  - **A clean-context review of each seed's "Plan specifications this bead owns".** About 85% of a sample of those
+    placements were judged right.
+  - **A cross-model review of the beads.**

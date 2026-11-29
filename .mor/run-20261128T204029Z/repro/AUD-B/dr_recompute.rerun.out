@@ -1,0 +1,76 @@
+
+== DR:79 landed cost
+base import 156 domestic 182 import cheaper by 26
+adverse import 198 vs DR domestic 195; base domestic 182 -> import dearer by 16
+domestic 195 needs 160+35 = 195 or 173+22 = 195
+
+== DR:81 fleet
+base loads 141.18 truck-h 232.94 trucks 25.88
+adverse loads 171.43 truck-h 411.43 trucks 45.71 ratio 1.766
+hours for 48 trucks 8.571 trucks at 8.5h 48.4 with 5% spare 48.0
+cycle for 48 at 7yd/9h 2.52
+
+== DR:109-111 contribution
+base/load 491.8 per yd3 57.86 per truck-h 298.06
+congestion at 7yd3, 2.4h 323.8 extras needed for 99: 224.8
+load for $99 at 2.4h 3.921 cycle for $99 at 8.5yd3 6.686
+price for $99 at 7yd3/2.4h (no extras) 152.89
+
+== DR:115 precast
+base 256500 increment 42750 pct 16.67
+
+== DR:123 cement plant
+base shipped 1125000.0 EBITDA 55500000.0 per t 49.33 contribution 103500000.0
+downside shipped 900000.0 EBITDA 10500000.0 per t 11.67 change pct -81.1
+breakeven util base 34.8 downside 49.2
+util-only 60% 34800000.0 price/cost only at 75% 25125000.0
+operating leverage at base 1.865
+
+== DR:28 USGS identities
+implied $/t 170.0 vs mill value 160; gap pct 6.25
+production 84.1 +imports 23 = 107.1 gap to 110: 2.9 with clinker imports 2.24
+21% of 110 = 23.1
+clinker/cement 0.8205 with clinker imports 0.8283
+Type IL share of shipments 0.5984999999999999
+ready-mix share 70-75% of ~100 Mt = 70 - 75 Mt
+
+== Issuer figures
+Amrize BM margin 27.96 prior-yr vol 16.7
+GCC st 3574000 Mt 3.242
+Cemex active RMX 244 inactive pct 12.5
+trucks/plant 10.29
+DOE sum 1337.6 terminated four 1275.9
+Buzzi margin 36.41
+Amrize Q3 price chg 1.66 vol chg -4.23
+
+== ACI f'cr and NQB
+f'cr branches 4552.08 4459.96 governs 4552.08
+1.34 = 1.3431
+required margin at s=512: 686.1 692.96
+actual increment 1524.8 excess 831.8 lb at 8 psi/lb 104.0
+105 lb cost at $170/t 8.1 share of 57.86 14.0
+Snell 2%/100psi: s cut 100 psi -> f'cr cut 134 or 233 psi -> 2.68 - 4.66 % GWP
+
+== Acceptance Monte Carlo (ACI 318-19 26.12.3.1, f'c<=5000)
+mean 4670.0
+N 3 P(fail>=1) 3.46 % SE 0.07
+N 10 P(fail>=1) 12.51 % SE 0.14
+N 30 P(fail>=1) 33.95 % SE 0.19
+N 100 P(fail>=1) 75.42 % SE 0.18
+s=512 mean f'cr 4693.0 N 30 34.12
+s=512 mean f'cr 4693.0 N 100 75.17
+NQB actual (f'c 4121, mean 1.37x, s 512) N 30 0.12
+NQB actual (f'c 4121, mean 1.37x, s 512) N 100 0.335
+P(single test < f'c) at f'cr 9.01
+
+== Process CO2 (GHGRP H Eq. H-3 coefficients)
+CaO->CO2 0.7848 MgO->CO2 1.0919
+EF clinker 0.5266 CF 0.92 0.484 CF 0.83 0.437
+
+== IO literature anchors
+FRR gross margin 37.3
+Miller-Osborne $0.46/t-mi x 110 mi = 50.6 x 200 mi = 92.0 (study dollars; dollar-year OPEN)
+implied truck miles for DR $22 inland at 0.46 47.8 and $35: 76.1
+
+== Representative network (R2 sec 4)
+8 plants x 80000 yd3 / 8.5 75294.0

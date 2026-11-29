@@ -1,0 +1,8 @@
+seed 20261133; draws 80000
+  1 plant(s), phi<0.10  n= 8092: P(RMX ops > plant ops) = 0.997; medians $9.39M vs $2.74M
+  1 plant(s), 0.10-0.25 n=11768: P(RMX ops > plant ops) = 0.992; medians $9.45M vs $3.34M
+  1 plant(s), 0.25-0.50 n=20224: P(RMX ops > plant ops) = 0.965; medians $9.41M vs $4.26M
+  2 plant(s), phi<0.10  n= 7861: P(RMX ops > plant ops) = 0.898; medians $9.40M vs $5.51M
+  2 plant(s), 0.10-0.25 n=12100: P(RMX ops > plant ops) = 0.800; medians $9.34M vs $6.69M
+  2 plant(s), 0.25-0.50 n=19955: P(RMX ops > plant ops) = 0.591; medians $9.37M vs $8.54M
+  2 plants, phi=0.5 pinned n=19980: P(RMX ops > plant ops) = 0.459; medians $9.34M vs $9.77M

@@ -1,0 +1,61 @@
+[C077] rho_d = rho_e/(2-rho_e): independent MC, k=19, T=20000, seed 4242; plus t5 errors
+    rho_e=0.15 gauss closed 0.081  MC 0.077
+    rho_e=0.15 t5    closed 0.081  MC 0.227
+    rho_e=0.30 gauss closed 0.176  MC 0.176
+    rho_e=0.30 t5    closed 0.176  MC 0.609
+    rho_e=0.50 gauss closed 0.333  MC 0.340
+    rho_e=0.50 t5    closed 0.333  MC 0.528
+
+[C076] Variance share of persistent district growth, one-way ANOVA with districts as groups (T=8)
+    all 19                       naive (SD means/SD all)^2 = 0.600; ANOVA sigma_b^2/(sigma_b^2+sigma_w^2) = 0.527
+    excl. Puerto Rico (row 20)   naive (SD means/SD all)^2 = 0.299; ANOVA sigma_b^2/(sigma_b^2+sigma_w^2) = 0.196
+
+[C078] Common-factor component checks
+    phi_b=0.3 mean/SD of b=0.0: lag-1 autocorr of b^2 = 0.090 (phi^2 = 0.09)
+    phi_b=0.3 mean/SD of b=1.8: lag-1 autocorr of b^2 = 0.271 (phi^2 = 0.09)
+    phi_b=0.6 mean/SD of b=0.0: lag-1 autocorr of b^2 = 0.355 (phi^2 = 0.36)
+    phi_b=0.6 mean/SD of b=1.8: lag-1 autocorr of b^2 = 0.569 (phi^2 = 0.36)
+    phi_b=0.8 mean/SD of b=0.0: lag-1 autocorr of b^2 = 0.638 (phi^2 = 0.64)
+    phi_b=0.8 mean/SD of b=1.8: lag-1 autocorr of b^2 = 0.780 (phi^2 = 0.64)
+    T=30.5, phi=0.00: n_eff 30.5, MDE 0.51 SD of the monthly common differential
+    T=30.5, phi=0.09: n_eff 25.5, MDE 0.56 SD of the monthly common differential
+    T=30.5, phi=0.30: n_eff 16.4, MDE 0.69 SD of the monthly common differential
+    toy d, 19-district monthly means Mar-Aug: -0.0116 +0.0024 +0.0038 +0.0429 +0.0282 +0.0177
+    toy monthly-mean d: mean/SD = 0.70 (6 months)  vs cell-level 0.137
+
+[C081] e-process stopping-time distribution, delta=0.2, alpha=0.05, independent seeds
+    tau=0.15 seed 11: median stop 196, mean stop 223, 80th pct 327 (fixed-n 155)
+    tau=0.15 seed 12: median stop 192, mean stop 221, 80th pct 314 (fixed-n 155)
+    tau=0.20 seed 11: median stop 184, mean stop 216, 80th pct 317 (fixed-n 155)
+    tau=0.20 seed 12: median stop 183, mean stop 214, 80th pct 314 (fixed-n 155)
+
+[C070] Two-sided z_{1-a_i/2} equals one-sided at index i' with i'(i'+1) = 2 i(i+1)
+    i=1  equivalent one-sided index 1.56 (+0.56); SD$3 delta$0.5: one-sided 283, two-sided 343
+    i=2  equivalent one-sided index 3.00 (+1.00); SD$3 delta$0.5: one-sided 377, two-sided 436
+    i=5  equivalent one-sided index 7.26 (+2.26); SD$3 delta$0.5: one-sided 514, two-sided 572
+    i=10 equivalent one-sided index 14.34 (+4.34); SD$3 delta$0.5: one-sided 623, two-sided 681
+
+[C074] IUT at the forestry SNR 14.747/81.76 = 0.1804, C=4, i=1
+    eta=1.00: sup 391, NI 391 each, total 1564
+    eta=0.50: sup 391, NI 1563 each, total 5080
+    eta=0.25: sup 391, NI 6250 each, total 19141
+
+[C071] rho_p threshold for the 80-floor vs season length L (C=4, i=1)
+    L= 3000: s_L=0.05 -> 0.0154 s_L=0.10 -> 0.0626 s_L=0.20 -> 0.2516
+    L= 6000: s_L=0.05 -> 0.0156 s_L=0.10 -> 0.0628 s_L=0.20 -> 0.2517
+    L= 9000: s_L=0.05 -> 0.0156 s_L=0.10 -> 0.0628 s_L=0.20 -> 0.2517
+
+[C072] LLM decisions per request by decision cadence, n=80 and 745, C=4, one candidate arm, 30-day season
+    per load (300/day)       n=80: 2.88e+06   n=745: 2.68e+07
+    hourly replan (10/day)   n=80: 9.60e+04   n=745: 8.94e+05
+    daily plan (1/day)       n=80: 9.60e+03   n=745: 8.94e+04
+
+[C028] Issuer lane k=4 at M36 (10.67 quarters): separate rho and phi
+    rho=0.3 phi=0.0: n_eff 34.5 MDE 0.48;    rho=0.3 phi=0.2: n_eff 23.0 MDE 0.58;    rho=0.3 phi=0.4: n_eff 14.8 MDE 0.73;
+    rho=0.5 phi=0.0: n_eff 26.3 MDE 0.55;    rho=0.5 phi=0.2: n_eff 17.5 MDE 0.67;    rho=0.5 phi=0.4: n_eff 11.3 MDE 0.84;
+    rho=0.8 phi=0.0: n_eff 19.3 MDE 0.64;    rho=0.8 phi=0.2: n_eff 12.9 MDE 0.78;    rho=0.8 phi=0.4: n_eff 8.3 MDE 0.97;
+
+[C029] PPI family under R6's own sketch (k=6, m=1, p=12): n_eff/yr at rho 0.2/0.4/0.6, count by M36 from M3
+    rho=0.2: 36.0/yr; by M36 (32.5 resolved months) 98 vs 155
+    rho=0.4: 24.0/yr; by M36 (32.5 resolved months) 65 vs 155
+    rho=0.6: 18.0/yr; by M36 (32.5 resolved months) 49 vs 155

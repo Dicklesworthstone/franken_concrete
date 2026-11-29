@@ -1,0 +1,55 @@
+{
+  "taxonomy": "us-gaap",
+  "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
+  "ccp": "CY2025",
+  "uom": "USD",
+  "label": "Revenue from Contract with Customer, Excluding Assessed Tax",
+  "pts": 2723,
+  "data": [
+    {
+      "accn": "0001628280-26-009043",
+      "cik": 849395,
+      "entityName": "CRH public limited company",
+      "loc": "IE-",
+      "start": "2025-01-01",
+      "end": "2025-12-31",
+      "val": 37447000000
+    },
+    {
+      "accn": "0001193125-26-059193",
+      "cik": 916076,
+      "entityName": "MARTIN MARIETTA MATERIALS, INC.",
+      "loc": "US-NC",
+      "start": "2025-01-01",
+      "end": "2025-12-31",
+      "val": 6150000000
+    },
+    {
+      "accn": "0001193125-26-230979",
+      "cik": 918646,
+      "entityName": "EAGLE MATERIALS INC.",
+      "loc": "US-TX",
+      "start": "2025-04-01",
+      "end": "2026-03-31",
+      "val": 2308658000
+    },
+    {
+      "accn": "0001628280-26-009546",
+      "cik": 1396009,
+      "entityName": "VULCAN MATERIALS COMPANY",
+      "loc": "US-AL",
+      "start": "2025-01-01",
+      "end": "2025-12-31",
+      "val": 7941100000
+    },
+    {
+      "accn": "0002035989-26-000017",
+      "cik": 2035989,
+      "entityName": "Amrize Ltd",
+      "loc": "CH-",
+      "start": "2025-01-01",
+      "end": "2025-12-31",
+      "val": 11815000000
+    }
+  ]
+}

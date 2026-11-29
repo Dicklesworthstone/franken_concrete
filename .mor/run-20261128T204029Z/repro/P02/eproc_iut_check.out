@@ -1,0 +1,28 @@
+delta=0.2 tau=0.05: horizon for 80% power = 457 (fixed-n one-sided alpha .05 = 155; ratio 2.95)
+delta=0.2 tau=0.08: horizon for 80% power = 373 (fixed-n one-sided alpha .05 = 155; ratio 2.41)
+delta=0.2 tau=0.10: horizon for 80% power = 346 (fixed-n one-sided alpha .05 = 155; ratio 2.23)
+delta=0.2 tau=0.15: horizon for 80% power = 321 (fixed-n one-sided alpha .05 = 155; ratio 2.07)
+delta=0.2 tau=0.20: horizon for 80% power = 322 (fixed-n one-sided alpha .05 = 155; ratio 2.08)
+delta=0.2 tau=0.30: horizon for 80% power = 331 (fixed-n one-sided alpha .05 = 155; ratio 2.14)
+   best ratio for delta=0.2: 2.07
+delta=0.3 tau=0.05: horizon for 80% power = 258 (fixed-n one-sided alpha .05 = 69; ratio 3.74)
+delta=0.3 tau=0.08: horizon for 80% power = 195 (fixed-n one-sided alpha .05 = 69; ratio 2.83)
+delta=0.3 tau=0.10: horizon for 80% power = 178 (fixed-n one-sided alpha .05 = 69; ratio 2.58)
+delta=0.3 tau=0.15: horizon for 80% power = 153 (fixed-n one-sided alpha .05 = 69; ratio 2.22)
+delta=0.3 tau=0.20: horizon for 80% power = 145 (fixed-n one-sided alpha .05 = 69; ratio 2.10)
+delta=0.3 tau=0.30: horizon for 80% power = 145 (fixed-n one-sided alpha .05 = 69; ratio 2.10)
+   best ratio for delta=0.3: 2.10
+
+(2) IUT with non-inferiority margin M = eta*Delta and zero true effect in the C-1 NI conditions (i=1)
+   C=2 SNR=0.18 eta=1.00: superiority n=319, each NI condition n=319, total clusters per arm=638
+   C=2 SNR=0.18 eta=0.50: superiority n=319, each NI condition n=1273, total clusters per arm=1592
+   C=2 SNR=0.18 eta=0.25: superiority n=319, each NI condition n=5090, total clusters per arm=5409
+   C=2 SNR=0.40 eta=1.00: superiority n=65, each NI condition n=65, total clusters per arm=130
+   C=2 SNR=0.40 eta=0.50: superiority n=65, each NI condition n=258, total clusters per arm=323
+   C=2 SNR=0.40 eta=0.25: superiority n=65, each NI condition n=1031, total clusters per arm=1096
+   C=4 SNR=0.18 eta=1.00: superiority n=393, each NI condition n=393, total clusters per arm=1572
+   C=4 SNR=0.18 eta=0.50: superiority n=393, each NI condition n=1569, total clusters per arm=5100
+   C=4 SNR=0.18 eta=0.25: superiority n=393, each NI condition n=6276, total clusters per arm=19221
+   C=4 SNR=0.40 eta=1.00: superiority n=80, each NI condition n=80, total clusters per arm=320
+   C=4 SNR=0.40 eta=0.50: superiority n=80, each NI condition n=318, total clusters per arm=1034
+   C=4 SNR=0.40 eta=0.25: superiority n=80, each NI condition n=1271, total clusters per arm=3893

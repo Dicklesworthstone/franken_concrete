@@ -1,0 +1,4 @@
+N 30 seed 1 trials 250000 P 34.07 SE 0.09
+N 100 seed 2 trials 250000 P 75.61 SE 0.09
+N 30 seed 3 trials 250000 P 34.11 SE 0.09
+N 100 seed 4 trials 250000 P 75.5 SE 0.09
