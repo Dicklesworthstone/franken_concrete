@@ -23,8 +23,8 @@ on every clock:
 
 > **Status: the plan, plus the first M0 code.** This repository holds the plan (v1.1-draft, 2026-11-29), the
 > research and review records behind it, the issue graph that turns it into work, and one crate:
-> [`crates/fconc-core`](crates/fconc-core/CONTRACT.md), with the gate-record format and the e2e harness every gate
-> writes through (BD-090, FMT-GATEREC-1). Nothing here counts as "Implemented" in the plan's own sense yet (§0.5,
+> [`crates/fconc-core`](crates/fconc-core/CONTRACT.md). It has the gate-record format and the e2e harness every gate
+> writes through (BD-090, FMT-GATEREC-1), and the exact units, bases, money and time types of plan §8 (BD-005). Nothing here counts as "Implemented" in the plan's own sense yet (§0.5,
 > seven conditions): no registered verb uses the crate, and `fconc robot-docs` does not exist. No real dispatch
 > claim is promised inside 12 months.
 
@@ -126,17 +126,22 @@ dependency in the core (ADR-PROG-13).
 ```bash
 cargo test --workspace                          # unit, known-answer, golden and e2e tests
 cargo clippy --workspace --all-targets -- -D warnings
-cargo run -p xtask -- check-all                 # GATE-SCOPE-01, GATE-CONTRACT-01, GATE-REF-01 (registry leg), GATE-LIFT-01; records in target/gate-records/
+cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry leg), -LIFT-01, -UNIT-01; records in target/gate-records/
 ```
 
-`fconc-core` so far holds `gaterec` (gate records and run logs, FMT-GATEREC-1), `det::ToolchainPin`, and BLAKE3
-lifted from FrankenSim (provenance in [`registries/lifts.toml`](registries/lifts.toml)). `xtask` holds the
+`fconc-core` so far holds `gaterec` (gate records and run logs, FMT-GATEREC-1), `det::ToolchainPin`, BLAKE3
+lifted from FrankenSim (provenance in [`registries/lifts.toml`](registries/lifts.toml)), and plan §8's `units`,
+`money` and `time`. A quantity is an `i128` count of µg, 10⁻¹² m³ or 10⁻⁸ J. It carries a basis checked on every
+operation: material, moisture state, support, and for CO₂ the origin, boundary, denominator and method. A basis
+changes only through a bridge registered in [`registries/bridges.toml`](registries/bridges.toml), and a rounding
+only through a receipted `QuantizationEvent`. `xtask` holds the
 governance checks: the crate allowlist against [`registries/atlas.toml`](registries/atlas.toml), the
 `CONTRACT.md` and refusal-ownership check, the dependency law and the module-boundary check. It also holds the
 refusal-registry check, which compares [`registries/refusals.toml`](registries/refusals.toml) with the
 `fconc-core::refusal` enum generated from it (`cargo run -p xtask -- gen-refusals`), and the lift check, which
 checks every lifted file against its upstream commit through the git objects committed in
-[`registries/lift-proofs/`](registries/lift-proofs/). Each check writes a gate record
+[`registries/lift-proofs/`](registries/lift-proofs/). The units gate runs 59 planted basis errors, 12 controls and
+10⁶ round trips through each pair of exact bridges. Each check writes a gate record
 and picks its leg from [`registries/gates.toml`](registries/gates.toml).
 
 The plan's register lacked names for 37 codes and fixes for 76. Those have been written into the registry and
@@ -159,7 +164,7 @@ marked as not plan text.
 | `planning/tools/` | Plan assembly and cross-reference checks, known-answer scripts, bead generation |
 | `.beads/` | The issue graph (`issues.jsonl` is the shared record) |
 | `Cargo.toml`, `crates/`, `xtask/` | The Rust workspace: `crates/fconc-core` is the first crate; `xtask` holds the governance checks |
-| `registries/` | Normative registries: `atlas.toml` (crates, layers, allowed edges), `gates.toml`, `refusals.toml`, `lifts.toml` (files lifted from sibling repos) and `lift-proofs/` (the upstream git objects that bind each lift to its commit) |
+| `registries/` | Normative registries: `atlas.toml` (crates, layers, allowed edges), `gates.toml`, `refusals.toml`, `bridges.toml` (basis bridges), `lifts.toml` (files lifted from sibling repos) and `lift-proofs/` (the upstream git objects that bind each lift to its commit) |
 | `archive/first-print/` | The Week-1 first-print archive (BD-002): `MANIFEST.jsonl` holds each capture's digests and time; files over 8 MiB are kept outside git |
 | `tools/week1/` | `capture.py`, the Week-1 first-print capture script |
 

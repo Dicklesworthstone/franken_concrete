@@ -751,6 +751,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_hint = "bring both operands to the same dimension before combining them"
 fix_source = "authored:2026-11-29"
 
@@ -762,6 +763,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_hint = "convert one operand through a registered BasisBridge before the cross-basis operation"
 fix_source = "authored:2026-11-29"
 
@@ -773,6 +775,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_hint = "state the ton basis (short, metric or long) on the quantity"
 fix_source = "authored:2026-11-29"
 
@@ -784,6 +787,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_hint = "register a BasisBridge for the conversion, or convert through an existing one"
 fix_source = "authored:2026-11-29"
 
@@ -795,6 +799,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_hint = "compare only results with the same specimen type, cure and age, or register a bridge between them"
 fix_source = "authored:2026-11-29"
 
@@ -806,6 +811,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_hint = "state the population the plant count is drawn from: kind, product, status and period"
 fix_source = "authored:2026-11-29"
 
@@ -817,6 +823,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_hint = "attach a CapacityMeasure of the same product and kind; never use capacity as demand"
 fix_source = "authored:2026-11-29"
 
@@ -828,6 +835,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_hint = "convert each volume to mass with its unit weight before summing"
 fix_source = "authored:2026-11-29"
 
@@ -839,6 +847,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_hint = "sum the numerators and denominators, then recompute the ratio"
 fix_source = "authored:2026-11-29"
 
@@ -850,6 +859,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_hint = "narrow the time range or step so the checked arithmetic stays in range"
 fix_source = "authored:2026-11-29"
 
@@ -861,6 +871,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_hint = "state the price year, and deflate to a common year, before calibrating on the price"
 fix_source = "authored:2026-11-29"
 
@@ -872,6 +883,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_hint = "align the reference period, operating calendar and source scope of both quantities, or bridge them"
 fix_source = "authored:2026-11-29"
 
@@ -883,6 +895,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_cmd = "fconc units explain"
 fix_hint = "rescale the unit, or split the operation (`fconc units explain`)"
 fix_source = "plan:2291"
@@ -895,6 +908,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_hint = "route through `Resolution` with an event"
 fix_source = "plan:2292"
 
@@ -912,6 +926,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_hint = "re-encode as a canonical decimal string"
 fix_source = "plan:2294"
 
@@ -2330,6 +2345,7 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-core"
 fix_hint = "resolve a World claim with a World measurand and a Contract claim with a Contract measurand (G-MEAS-1)"
 fix_source = "authored:2026-11-29"
 

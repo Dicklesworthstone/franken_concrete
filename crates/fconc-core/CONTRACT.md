@@ -1,8 +1,8 @@
-# fconc-core CONTRACT (M0 slice: BD-090)
+# fconc-core CONTRACT (M0 slice: BD-090, BD-005)
 
 Plan §31.4 lists `fconc-core` as crate 1: the shared types every crate may name. This contract covers only what
-exists today: `blake3`, `det::ToolchainPin`, `gaterec` and `refusal`. `ConcreteTime`, integer masses, `Money`, `KernelCtl`,
-`receipt`, `units` and `ids` are later beads (BD-005 onward) and are not claimed here.
+exists today: `blake3`, `det::ToolchainPin`, `gaterec`, `refusal`, and BD-005's `units`, `money` and `time`.
+`KernelCtl`, `receipt`, `ids` and civil time (`SiteCivilTime`, 237, 238) are later beads and are not claimed here.
 
 The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `unsafe`. It builds on stable Rust
 1.95.0 (`rust-toolchain.toml`; plan P-5).
@@ -16,6 +16,12 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
 - `gaterec::GateRecord::from_run_log` and `gaterec::verify`: run-log bytes, and record bytes.
 - `gaterec::harness`: a directory, a `GateSpec`, and one closure per case.
 - `refusal`: nothing at run time. The file is generated from `registries/refusals.toml` by `xtask gen-refusals`.
+- `units`: integer quanta or exact rationals, a unit id from `UNITS`, and a basis value per dimension (`MassBasis`:
+  material, moisture state, support, and for CO₂ a `Co2Basis`; `VolumeBasis`; `EnergyBasis`). Bridges take a
+  measured `MoistureFraction` and a declared `Resolution`. `wire::parse_exact` takes a string.
+- `money`: an amount in 10⁻⁴ minor units (or exact major units) with currency, `PriceYear` and `PriceBasis`; a
+  `PricePerTon` with its `TonBasis`; an exact currency rate.
+- `time`: `i64` microseconds (UTC instants and spans) and the four times of a `QuadStamp`.
 
 ## Outputs
 
@@ -31,6 +37,20 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
   `effect_state`, `fix_cmd`, `fix_hint` and `section`. The type also provides `from_number`, `ALL`, and `Display`
   as `FCONC-REF-nnn`. `refusal::EffectState` gives the three effect states with their wire names, and
   `refusal::RETIRED` lists the six retired codes.
+- `units::Quantity<D>`: `q` quanta of dimension `D` (`Mass` µg, `Volume` 10⁻¹² m³, `Energy` 10⁻⁸ J) with its basis.
+  Sums, differences and comparisons return a quantity or the refusal of the first disagreeing axis. `to_units`
+  gives an exact `Rational`.
+- `units::rational`: `Rational` (reduced, `den > 0`), `mul_div`, and `QuantizationEvent {resolution, rule, input,
+  output, residual}` from `quantize_half_even`. `input = output + residual` holds exactly.
+- `units::bridge::BRIDGES`: nine bridges (eight `Exact`, one `Regulatory`). Between them they convert ton counts
+  between short and metric, moisture fractions between wet and dry basis, and masses between oven-dry and
+  as-batched or SSD. They also give surface water, and volume as mass over a unit weight. `registries/bridges.toml`
+  lists the same rows, and `xtask check-units` compares the two.
+- `units::measure`: `CapacityMeasure`, `PlantCount` over `PlantPopulation`, `Co2Origin` and `Co2Basis`,
+  `StrengthMeasurand`, `WaterDosage` and `WaterState`, `MoistureFraction`, `TonBasis`.
+- `units::wire`: canonical decimal strings for exact integers.
+- `money::Money` and `time::{ConcreteTime, Span, QuadStamp}`, with checked arithmetic and the as-of rule
+  `available ≤ t ∧ recorded ≤ anchor`.
 
 ## Invariants
 
@@ -50,6 +70,23 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
 8. **The refusal enum is the registry.** `refusal.rs` is generated and never edited by hand. `xtask
    check-refusals` (GATE-REF-01, registry leg) fails when its bytes differ from a fresh generation. Exit 9 occurs
    exactly for `EffectUnknown`, and today only 240 is `PartialRecoverable` (tested).
+9. **No implicit conversion** (INV-UNIT-1). Two quantities combine only on equal bases. A basis changes only through
+   a function in `units::bridge`, and each such function names a registered bridge. A `Regulatory` bridge stays
+   unusable until its rule text is captured (OPEN-UNIT-1: `subpart-h-st-t` refuses 161).
+10. **Integers on the ledger, a receipt for every rounding** (INV-UNIT-2, INV-UNIT-4). Integer arithmetic is checked:
+    overflow refuses 172 (169 for time), and nothing wraps or saturates. A value off the lattice becomes an integer
+    only through `quantize_half_even` and its `QuantizationEvent`; otherwise it refuses 173.
+11. **Products refuse only when the result does not fit.** `Rational::checked_mul`, `checked_div` and `mul_div`
+    cross-cancel before multiplying, so the remaining product is the reduced numerator (proof in
+    `units/rational.rs`). The plan's ADR-UNIT-13 asks for a 256-bit intermediate; cancellation is a narrower
+    mechanism with the same result. Tested on FX-QTY-PRICE-01: its naive product (2.04 × 10⁴⁰) exceeds `i128`,
+    and the result is still exact. Sums use the least common denominator, so they can refuse when it overflows
+    even though the reduced sum would fit.
+12. **A missing basis component refuses** (INV-UNIT-3): an unstated ton 162, a bare plant count 165, a capacity
+    without its `CapacityMeasure` 166, an unstated price year used to calibrate 170, a CO₂ origin that cannot be
+    named 161. There is no `Unknown` origin and no unit `"ton"`.
+13. **Exact integers cross JSON as canonical strings** (INV-UNIT-5). The form is `-?(0|[1-9][0-9]*)`. Anything else
+    refuses 175, and a canonical value outside `i128` refuses 172.
 
 ## Refusals
 
@@ -66,7 +103,15 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
 `HarnessError`: `Io`, `Record` (with gate, case and last step), `UnexpectedVerdict` (gate, case, expected, got, last
 step), `BadCaseName`.
 
-`refusal` defines every `FCONC-REF` code. This crate emits none of them yet.
+`refusal` defines every `FCONC-REF` code. `units`, `money` and `time` return `units::UnitError {code, detail}`. They
+use the codes below, each registered to this crate in `registries/refusals.toml`:
+
+- 160 `DimensionMismatch`, 161 `BasisMismatch`, 162 `TonBasisUnstated`, 163 `SilentConversion`.
+- 164 `MeasurandMismatch`, 165 `PopulationUnstated`, 166 `CapacityBasisUnstated`, 167 `VolumeWithoutMassBasis`.
+- 168 `NonAdditiveAggregation` (a CO₂ intensity summed), 169 `TimeOverflow`, 170 `PriceYearUnstated`,
+  171 `SupportMismatch`.
+- 172 `QuantityOverflow`, 173 `QuantizationUnreceipted`, 175 `NonCanonicalExactInteger`, 405
+  `MeasurandFamilyCrossing`.
 
 ## What it does not claim
 
@@ -83,5 +128,16 @@ step), `BadCaseName`.
   plan's register lacks them. They are marked `name_authored` and `fix_source = "authored:…"`. Each code's exit
   and effect state are as plan App. I.2 states them; this crate does not check that they are right. Nor does it
   provide the refusal envelope (FMT-ENV-1) or robot docs; those are BD-013.
+- **Compile-time basis safety.** The basis is a value checked at run time, not a type parameter. The plan's
+  `Quantity<D, B>` is not built; what ships is KILL-UNIT-1's fallback, `Quantity<D>` with a checked basis.
+  Dimensions are checked at compile time.
+- **That a conversion measures anything** (plan §8.11). An exact bridge is exact arithmetic on a reported value, and a
+  receipted quantization is exact bookkeeping of a rounding.
+- **The rest of §8.** BD-056 owns largest-remainder allocation (FX-QTY-ALLOC-01), numeric profiles, civil time with
+  the tzdb pin (GATE-TZ-01), and the JSON codec path (GATE-WIRE-LOSSLESS-01). `Estimated` bridges need claims
+  (BD-006). Specimen and cure bridges do not exist (OPEN-UNIT-2), so pooling across them refuses 164. The
+  `fconc units` verbs are not built, so 172's `fix_cmd` names a verb that does not exist yet.
+- **That `QuadStamp::new` uses the right code.** A validity period that ends before it starts refuses 169, which
+  the registry describes as failed time arithmetic. The registry has no closer code.
 - **Bitwise identity across targets.** Records carry the target triple, so the same gate built for two targets
   writes two different records. The format itself is target-independent (no floats; tested on the golden bytes).

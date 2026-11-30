@@ -34,6 +34,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | governance checks (BD-004) | 2026-11-29 | — | `xtask` check-scope, check-contracts, check-layers, check-modules; `registries/atlas.toml`, `refusals.toml`, `gates.toml` | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | refusal registry (BD-004) | 2026-11-29 | — | `registries/refusals.toml` imported from App. I (425 codes); `fconc-core::refusal` generated from it; `xtask check-refusals` (GATE-REF-01 registry leg); 37 names and 76 fix hints authored; IR-30 | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | lift check (BD-012) | 2026-11-29 | — | `xtask check-lifts` (GATE-LIFT-01) over committed git-object proofs; SHA-256 lifted from franken_mining; SHA-1 | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
+| units, money, time (BD-005) | 2026-11-29 | — | `fconc-core::{units, money, time}` (plan §8); `registries/bridges.toml`; `xtask check-units` (GATE-UNIT-01: 59 planted basis errors, 12 controls, 4 × 10⁶ bridge round trips); 16 codes registered to `fconc-core` | [`crates/fconc-core/CONTRACT.md`](crates/fconc-core/CONTRACT.md) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -323,6 +324,66 @@ objects.
 - `run_pair` runs on this repository, with a planted wrong SHA-256 as the negative case.
 
 A planted mutation, which disabled the object-hash check, made the proof test fail. It was reverted.
+
+## 10. Units, bases, money and time: GATE-UNIT-01 (2026-11-29)
+
+Plan §8 says every quantity is an integer count of a fixed quantum with a complete basis. Two quantities combine
+only on equal bases, a basis changes only through a registered bridge, and a rounding is always receipted. BD-005
+builds that core and the gate that tests it.
+
+**Delivered capability.**
+- **`fconc-core::units`.** `Quantity<D>` is an `i128` count of µg, 10⁻¹² m³ or 10⁻⁸ J, and the dimension is a type.
+  Its basis is a value: material, moisture state, support, and for CO₂ the origin, boundary, denominator and
+  method. Every sum, difference and comparison checks it. The 16 registered units are whole numbers of quanta, so
+  lb, st, t, yd³, ft³, Btu and kWh convert exactly. There is no `"ton"` unit; it refuses 162.
+- **`units::rational`.** `Rational` is checked and reduced. `quantize_half_even` returns a `QuantizationEvent`
+  with `input = output + residual`; landing an off-lattice value without one refuses 173. Products cross-cancel
+  before multiplying, so they refuse only when the reduced result does not fit. The proof is in the module doc,
+  and it replaces the plan's 256-bit intermediate: a first draft carried that path, and it turned out to be dead
+  code.
+- **`units::bridge` and `registries/bridges.toml`.** There are nine bridges:
+  - exact short ↔ metric ton counts;
+  - wet ↔ dry moisture fractions;
+  - oven-dry ↔ as-batched and oven-dry ↔ SSD masses, plus surface water;
+  - volume as mass over a unit weight;
+  - Subpart H's 2000/2205 constant, registered as unusable until the eCFR text is captured (OPEN-UNIT-1).
+- **`units::measure`.**
+  - `CapacityMeasure`: refuses 166 for another product or kind, 171 for another period, calendar or scope, and 162
+    for another ton basis.
+  - `PlantCount` must name its population (165).
+  - `Co2Origin` has no `Unknown`, and a mix of origins must sum to 1 (161). Summing a per-tonne CO₂ intensity
+    refuses 168.
+  - Strength measurands refuse 164 when pooled across specimen, cure or age, and 405 when a world or claim
+    measurand resolves a contract claim.
+  - A water-phase state used as the mixing-water dosage refuses 405.
+- **`units::wire`.** Canonical decimal strings for exact integers. Anything else is 175.
+- **`money`.** Currency, price year and price basis. An unstated year may not calibrate (170). A per-ton price
+  carries its ton basis, and an exact currency conversion keeps 10⁻⁴ minor units.
+- **`time`.** `ConcreteTime` and `Span` in checked `i64` microseconds (169), and the `QuadStamp` as-of rule. Civil
+  time (GATE-TZ-01) is BD-056 and not built.
+- **`xtask check-units` (GATE-UNIT-01).** In one record, it checks four things:
+  - `bridges.toml` agrees with the code;
+  - all 59 planted basis errors refuse with their expected codes (FX-CAP-MEAS-01 is three of them);
+  - all 12 positive controls are accepted;
+  - all four exact bridge pairs return the starting value bit for bit on 10⁶ seeded values each.
+
+  The record also evaluates KILL-UNIT-1's trigger. Plain dimensional units catch 0 of the 59, so the trigger is
+  not met.
+- **Contract scan.** It now sees `RefusalCode::Name` paths as well as literal codes, so codes emitted through the
+  generated enum have owners. Sixteen codes are now registered to `fconc-core`.
+
+**Tests.**
+- The fconc-core unit tests pin, from exact `fractions.Fraction` arithmetic:
+  - KA-CON-23 (10.16 yd³) and KA-CON-24 (1,284.58 lb oven-dry, 61.66 lb free water);
+  - FX-QTY-MOIST-01 (943,396,226,415 µg, residual 5/53) and FX-QTY-PRICE-01 (20,435,185,183,680,000 quanta);
+  - FX-QTY-NEG-01, the canonical-string cases and the as-of rule.
+- The xtask gate tests cover the corpus, FX-CAP-MEAS-01, registry disagreements, and a `run_pair` with a renamed
+  bridge as the planted negative. `check-all` now writes seven records.
+
+**Not done.** The basis is checked at run time; the plan's `Quantity<D, B>`, with the basis as a type, is not
+built. KILL-UNIT-1's `kills.toml` row and disposition record wait for the kill registry. The `fconc units` verbs,
+largest-remainder allocation and the JSON codec path (BD-056) are also not built. The 59 planted cases were written
+for this gate, not drawn from field errors.
 
 ## Repository
 

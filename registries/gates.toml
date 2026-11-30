@@ -86,3 +86,16 @@ data_clock = "none: every PR"
 ie_allowed = false
 kill = "KILL-FC-FSIM-CONSUME reads this gate (§32.9)"
 fallback = "re-lift or record (516); complete the row (517)"
+
+[[gate]]
+id = "GATE-UNIT-01"
+leg = "M0"
+from = "M0"
+section = "§8.11"
+commands = ["check-units"]
+pass_rule = "59/59 planted basis errors refused with the expected code (incl. FX-CAP-MEAS-01) and every positive control accepted; every Exact bridge pair round-trips bit-exactly on 10^6 random values; registries/bridges.toml agrees with units::bridge::BRIDGES"
+prerequisites = ["fconc-core units, money", "registries/bridges.toml"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "KILL-UNIT-1 reads this gate's corpus"
+fallback = "Quantity<D> with a basis checked at run time (what is built)"

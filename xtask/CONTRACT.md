@@ -3,7 +3,7 @@
 Dev-layer governance checks (plan §31.5). No production crate depends on `xtask` (ADR-ATLAS-01); the atlas lists
 it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope` (both legs), `check-contracts`,
 `check-layers`, `check-modules`, `check-refusals` (GATE-REF-01's registry leg), `check-lifts` (GATE-LIFT-01),
-`gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`,
+`check-units` (GATE-UNIT-01), `gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`,
 `check-atlas-dag` and the rest) are not built and are not claimed. `sha256` is lifted from franken_mining;
 `sha1` is original.
 
@@ -33,6 +33,10 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
     from each row's commit down to its file and to `LICENSE`, written by
     `planning/tools/registries/export_lift_proofs.py`.
   - With `--upstream DIR`, `git show <commit>:<path>` in `DIR/<source_repo>`.
+- `registries/bridges.toml` (§8.2): one `[[bridge]]` row per bridge with `id`, `from`, `to`, `method`, `rule` and
+  `constant` for a regulatory bridge, `evidence` and `usable`.
+- For `check-units`, the planted-error corpus and controls in `src/units_gate.rs`, and a fixed round-trip seed
+  (`0x00c0ffeef0c00001`) and count (10⁶ per pair) in `main.rs`.
 - The workspace, from `cargo metadata --format-version 1 --no-deps --offline`.
 - From M2 on, for the after-M1 leg: `git log` of the 14 days up to the HEAD commit's committer time.
 - Each crate's `CONTRACT.md`, `build.rs` and `src/**/*.rs`.
@@ -44,7 +48,7 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 
 - One gate record and run log per check (FMT-GATEREC-1, through `fconc-core::gaterec::harness`), in
   `target/gate-records/` or `--records DIR`, as case `check-scope`, `check-contracts`, `check-layers`,
-  `check-modules`, `check-refusals` or `check-lifts` of the leg in force. Every file read is an input with its BLAKE3; repository files carry capture time
+  `check-modules`, `check-refusals`, `check-lifts` or `check-units` of the leg in force. Every file read is an input with its BLAKE3; repository files carry capture time
   0, since their digest identifies them (INV-LEDGER-4).
 - One stderr line per violation, `FCONC-REF-nnn Name (exit n): detail`. The registry leg's lines read
   `GATE-REF-01 RegistryDisagreement (exit 8): detail` instead. The arithmetic and verdict go to stdout.
@@ -69,7 +73,9 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
    than its `mod m;`. After the split the new crate depends on its host, so the host cannot depend back.
 6. **Every crate has the five `##` headings:** Inputs, Outputs, Invariants, Refusals, What it does not claim
    (ADR-ATLAS-05; matched without regard to case).
-7. **Every `FCONC-REF-nnn` code in a crate's source has a refusals row naming that crate.**
+7. **Every `FCONC-REF-nnn` code in a crate's source has a refusals row naming that crate.** This covers a literal
+   `FCONC-REF-nnn` and a `RefusalCode::Name` path, whose name is looked up in the registry. The generated enum
+   names every variant, so it is not scanned.
 8. **The record is written whatever the verdict,** and each check is a pure function of what it read.
 9. **GATE-REF-01, registry leg.** The leg fails unless all of the following hold.
    - Codes are unique, and each lies in exactly one owner block.
@@ -91,6 +97,15 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 
     In proof mode, the commit, each tree on the path and the blob must hash, with git's SHA-1 object ids, to the
     id that reached them. A source file whose first line is a provenance header must have a row.
+11. **GATE-UNIT-01.** The gate fails unless all of the following hold:
+    - `registries/bridges.toml` and `fconc-core`'s `BRIDGES` hold the same rows, field for field;
+    - each of the 59 planted basis errors is refused with its expected code;
+    - each of the 12 positive controls (the same calls on agreeing bases) succeeds;
+    - each of the four pairs of `Exact` bridges returns the starting value bit for bit on 10⁶ seeded random values.
+
+    The mass pairs go oven-dry, then wet or SSD, then oven-dry, at a 1 µg resolution. That direction is exact
+    because the factor is at least 1, so the rounding error comes back smaller than half a µg. The reverse
+    direction is not claimed.
 
 ## Refusals
 
@@ -110,6 +125,9 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
   is written then, because the comparison did not run.
 - **GATE-REF-01 RegistryDisagreement (exit 8):** each failure of the registry leg. These are gate failures, not
   registered codes: the plan assigns no code to the registry leg.
+- **GATE-UNIT-01 (exit 8):** `PlantedErrorMissed` (a planted error accepted, or refused with another code),
+  `ControlRefused`, `BridgeRoundTripBroken` and `BridgeRegistryDisagreement`. These are gate failures, not
+  registered codes. A `bridges.toml` that does not parse is exit 5.
 
 ## What it does not claim
 
@@ -119,6 +137,10 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **That a lift's commit is in upstream history.** In proof mode the bytes are bound to the commit id, but whether
   upstream contains that commit is checked only with `--upstream` against a real checkout. SHA-1 is used here to
   detect drift, not to resist a chosen-prefix collision.
+- **That the planted errors are a sample of real ones.** The 59 cases were written for this gate over the plan's
+  families (ton, price, capacity, moisture, material, specimen, CO₂, population, water, support, volume). They
+  were not drawn from field errors. A checker that catches these 59 can still miss an error of a kind not
+  planted. The corpus checks the code by number, so `units_gate.rs` names codes without emitting them.
 - **That guard tests pass.** `check-lifts` checks that they exist; `cargo test --workspace` runs them.
 - **That a lifted file is the upstream file plus its declared `changes`.** Only the header and the upstream hashes
   are compared.

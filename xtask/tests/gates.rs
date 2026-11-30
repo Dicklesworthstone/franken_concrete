@@ -421,7 +421,7 @@ fn e2e_gate_contract_01_positive_and_planted_negatives() {
         .unwrap_or_else(|e| panic!("{e}"));
 }
 
-/// The registered checks on this repository: `xtask check-all` passes and writes six verifiable records,
+/// The registered checks on this repository: `xtask check-all` passes and writes seven verifiable records,
 /// byte-identical on a rerun.
 #[test]
 fn e2e_xtask_check_all_binary() {
@@ -444,6 +444,10 @@ fn e2e_xtask_check_all_binary() {
         "GATE-REF-01 check-refusals: 2 EffectUnknown codes; 2 exit-9 codes; equal by rule",
         "GATE-REF-01 check-refusals: 419 of 419 active codes named; pass rule: all",
         "GATE-REF-01 check-refusals: 419 of 419 active codes have a fix; pass rule: all",
+        "GATE-UNIT-01 check-units: 59 of 59 planted basis errors refused with the expected code; pass rule: all",
+        "GATE-UNIT-01 check-units: 12 of 12 positive controls accepted; pass rule: all",
+        "GATE-UNIT-01 check-units: plain dimensional units catch 0 of 59; basis checks catch 59; extra catches 59; trigger (0 extra) not met",
+        "GATE-UNIT-01 check-units: 4 of 4 Exact bridge pairs (8 Exact bridges) bit-exact on 1000000 values each",
     ] {
         assert!(so.contains(line), "{line}\n{so}");
     }
@@ -456,6 +460,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-CONTRACT-01", "M0", "check-modules"),
         ("GATE-REF-01", "registry", "check-refusals"),
         ("GATE-LIFT-01", "M0", "check-lifts"),
+        ("GATE-UNIT-01", "M0", "check-units"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -752,6 +757,80 @@ fn e2e_gate_lift_01_positive_and_planted_negative() {
     let inputs = vec![("repo:registries/lifts.toml".to_owned(), lb)];
     let dir = out_dir("gate-lift-01");
     let pair = run_pair(&dir, &spec("GATE-LIFT-01"), |r| feed(r, &inputs, &pos), |r| feed(r, &inputs, &neg))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_records(&pair.positive.record_path, &pair.positive.log_path);
+    assert_records(&pair.negative.record_path, &pair.negative.log_path);
+}
+
+fn bridges_toml() -> String {
+    std::fs::read_to_string(root().join(units_gate::BRIDGES_TOML)).unwrap()
+}
+
+/// GATE-UNIT-01's corpus: 59 planted errors with unique ids over the plan's families, each refused with its code.
+#[test]
+fn gate_unit_01_corpus_is_the_planned_size_and_passes() {
+    let cases = units_gate::planted();
+    assert_eq!(cases.len(), 59, "§8.11: the corpus is 59 so that KILL-UNIT-1 can bound the rate below 4.95%");
+    let mut ids: Vec<&str> = cases.iter().map(|c| c.id).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), 59, "ids are unique");
+    for family in ["ton", "price", "capacity", "moisture", "specimen", "co2", "population", "water"] {
+        assert!(cases.iter().any(|c| c.family == family), "§8.11 names the {family} family");
+    }
+    for id in ["PE-CAP-02", "PE-CAP-03", "PE-CAP-04"] {
+        assert!(ids.contains(&id), "FX-CAP-MEAS-01 is {id}");
+    }
+    let run = units_gate::check_units(&bridges_toml(), 7, 2_000).unwrap();
+    assert!(run.violations.is_empty(), "{:#?}", run.violations);
+    assert_eq!(run.exit(), 0);
+}
+
+/// FX-CAP-MEAS-01 (§8.6): cement-as-clinker, annual-as-rate and short-as-metric refuse 166, 171 and 162.
+#[test]
+fn fx_cap_meas_01_refuses_each_confusion() {
+    let cases = units_gate::planted();
+    for (id, code) in [("PE-CAP-02", 166), ("PE-CAP-03", 171), ("PE-CAP-04", 162)] {
+        let c = cases.iter().find(|c| c.id == id).unwrap();
+        assert_eq!((c.run)().unwrap_err().code.number(), code, "{id}");
+    }
+}
+
+#[test]
+fn bridge_registry_disagreement_is_named() {
+    let text = bridges_toml();
+    assert_eq!(units_gate::bridge_disagreements(&text).unwrap(), Vec::<String>::new());
+    let flipped = text.replacen("usable = false", "usable = true", 1);
+    assert_ne!(flipped, text);
+    let d = units_gate::bridge_disagreements(&flipped).unwrap();
+    assert_eq!(d.len(), 1);
+    assert!(d[0].starts_with("subpart-h-st-t: registries/bridges.toml has "), "{}", d[0]);
+    let extra = format!("{text}\n[[bridge]]\nid = \"made-up\"\nfrom = \"a\"\nto = \"b\"\nmethod = \"exact\"\nevidence = \"none\"\nusable = true\n");
+    assert_eq!(units_gate::bridge_disagreements(&extra).unwrap(), vec!["made-up is in registries/bridges.toml and not in BRIDGES".to_owned()]);
+    let dropped = text.replacen("[[bridge]]\nid = \"exact-t-st\"", "[[ghost]]\nid = \"exact-t-st\"", 1);
+    assert!(units_gate::bridge_disagreements(&dropped).unwrap_err().contains("unknown table [[ghost]]"));
+}
+
+#[test]
+fn e2e_gate_unit_01_positive_and_planted_negative() {
+    let text = bridges_toml();
+    let planted = text.replacen("id = \"mass-ssd-dry\"", "id = \"mass-ssd-dry-renamed\"", 1);
+    assert_ne!(planted, text);
+    let pos = units_gate::check_units(&text, 11, 2_000).unwrap();
+    let neg = units_gate::check_units(&planted, 11, 2_000).unwrap();
+    assert!(pos.violations.is_empty(), "{:?}", pos.violations);
+    let d: Vec<&str> = neg.violations.iter().map(|v| v.detail.as_str()).collect();
+    assert_eq!(
+        d,
+        [
+            "mass-ssd-dry is in BRIDGES and not in registries/bridges.toml",
+            "mass-ssd-dry-renamed is in registries/bridges.toml and not in BRIDGES"
+        ]
+    );
+    assert!(neg.violations.iter().all(|v| (v.code, v.name, v.exit) == ("GATE-UNIT-01", "BridgeRegistryDisagreement", 8)));
+    let inputs = vec![("repo:registries/bridges.toml".to_owned(), text.into_bytes())];
+    let dir = out_dir("gate-unit-01");
+    let pair = run_pair(&dir, &spec("GATE-UNIT-01"), |r| feed(r, &inputs, &pos), |r| feed(r, &inputs, &neg))
         .unwrap_or_else(|e| panic!("{e}"));
     assert_records(&pair.positive.record_path, &pair.positive.log_path);
     assert_records(&pair.negative.record_path, &pair.negative.log_path);

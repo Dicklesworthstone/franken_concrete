@@ -1,7 +1,7 @@
 //! `cargo run -p xtask -- <check> [--records DIR]`
 //!
 //! Checks: `check-scope` (GATE-SCOPE-01), `check-contracts`, `check-layers` and `check-modules` (GATE-CONTRACT-01),
-//! and `check-all`. `registries/gates.toml` says which leg of each gate is in force at the atlas's milestone. Each
+//! `check-refusals` (GATE-REF-01), `check-lifts` (GATE-LIFT-01), `check-units` (GATE-UNIT-01), and `check-all`. `registries/gates.toml` says which leg of each gate is in force at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
 //! `FCONC-REF` code, and exits with the largest exit class found: 0 clean, 4 warning, 8 failure; 2 bad usage, 5 when
 //! a check cannot read what it needs (plan App. H.7; never 1).
@@ -12,14 +12,18 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use xtask::{
     Atlas, CheckRun, check_contracts, check_layers, check_modules, check_scope, check_wip, leg_in_force, lifts,
-    load_commits, load_members, parse_gates, parse_refusals, refusals, source_files, write_record,
+    load_commits, load_members, parse_gates, parse_refusals, refusals, source_files, units_gate, write_record,
 };
+
+/// GATE-UNIT-01's round-trip seed and count per `Exact` bridge pair (plan §8.11: 10⁶ random quantities).
+const UNIT_SEED: u64 = 0x00C0_FFEE_F0C0_0001;
+const UNIT_TRIPS: u32 = 1_000_000;
 
 /// Named file contents, each recorded as a gate-record input.
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-all|gen-refusals> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -48,9 +52,16 @@ fn run() -> Result<i32, String> {
         "check-modules" => &["check-modules"],
         "check-refusals" => &["check-refusals"],
         "check-lifts" => &["check-lifts"],
-        "check-all" => {
-            &["check-scope", "check-contracts", "check-layers", "check-modules", "check-refusals", "check-lifts"]
-        }
+        "check-units" => &["check-units"],
+        "check-all" => &[
+            "check-scope",
+            "check-contracts",
+            "check-layers",
+            "check-modules",
+            "check-refusals",
+            "check-lifts",
+            "check-units",
+        ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
                 &root.join("registries/refusals.toml"),
@@ -105,6 +116,7 @@ fn run() -> Result<i32, String> {
             "check-scope" => "GATE-SCOPE-01",
             "check-refusals" => "GATE-REF-01",
             "check-lifts" => "GATE-LIFT-01",
+            "check-units" => "GATE-UNIT-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -191,6 +203,13 @@ fn run() -> Result<i32, String> {
                     }
                 }
                 run
+            }
+            ("check-units", _) => {
+                let bridges_in = input(&root, &root.join(units_gate::BRIDGES_TOML))?;
+                let text = String::from_utf8_lossy(&bridges_in.1).into_owned();
+                inputs.push(bridges_in);
+                inputs.extend(sources());
+                units_gate::check_units(&text, UNIT_SEED, UNIT_TRIPS).map_err(|e| format!("{}: {e}", units_gate::BRIDGES_TOML))?
             }
             ("check-modules", _) => {
                 inputs.extend(sources());

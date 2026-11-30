@@ -1,0 +1,78 @@
+# Basis bridges (plan §8.2 ADR-UNIT-02; IR-22: this registry is normative). One [[bridge]] row per bridge.
+# `xtask check-units` (GATE-UNIT-01) refuses when these rows and fconc-core `units::bridge::BRIDGES` disagree.
+# method "exact": exact arithmetic on a reported value. method "regulatory": a rule's constant, unusable until the
+# rule text is captured (OPEN-UNIT-1). An "estimated" bridge needs a claim id and has no row yet.
+
+[[bridge]]
+id = "exact-st-t"
+from = "ton:short"
+to = "ton:metric"
+method = "exact"
+evidence = "1 lb = 0.45359237 kg exactly (1959 international pound); 1 st = 2,000 lb, so 1 st = 45,359,237/50,000,000 t"
+usable = true
+
+[[bridge]]
+id = "exact-t-st"
+from = "ton:metric"
+to = "ton:short"
+method = "exact"
+evidence = "the inverse of exact-st-t"
+usable = true
+
+[[bridge]]
+id = "moisture-wet-dry"
+from = "fraction:wet"
+to = "fraction:dry"
+method = "exact"
+evidence = "m_d = m_w / (1 - m_w) for 0 <= m_w < 1 (ADR-UNIT-06)"
+usable = true
+
+[[bridge]]
+id = "moisture-dry-wet"
+from = "fraction:dry"
+to = "fraction:wet"
+method = "exact"
+evidence = "m_w = m_d / (1 + m_d) for m_d >= 0 (ADR-UNIT-06)"
+usable = true
+
+[[bridge]]
+id = "mass-dry-batched"
+from = "moisture:oven_dry"
+to = "moisture:as_batched"
+method = "exact"
+evidence = "wet mass = D (1 + m), m the total moisture on dry basis (ADR-UNIT-06)"
+usable = true
+
+[[bridge]]
+id = "mass-batched-dry"
+from = "moisture:as_batched"
+to = "moisture:oven_dry"
+method = "exact"
+evidence = "D = W / (1 + m) (ADR-UNIT-06)"
+usable = true
+
+[[bridge]]
+id = "mass-dry-ssd"
+from = "moisture:oven_dry"
+to = "moisture:ssd"
+method = "exact"
+evidence = "SSD mass = D (1 + a), a the absorption on dry basis (ADR-UNIT-06)"
+usable = true
+
+[[bridge]]
+id = "mass-ssd-dry"
+from = "moisture:ssd"
+to = "moisture:oven_dry"
+method = "exact"
+evidence = "D = S / (1 + a) (ADR-UNIT-06)"
+usable = true
+
+[[bridge]]
+id = "subpart-h-st-t"
+from = "ton:short"
+to = "ton:metric"
+method = "regulatory"
+rule = "40 CFR 98 Subpart H"
+constant = "2000/2205"
+evidence = "the rule's regulatory short-to-metric constant (R2:495); OPEN-UNIT-1: unusable until the eCFR text is captured"
+usable = false

@@ -25,6 +25,7 @@ pub mod sha1;
 #[rustfmt::skip]
 pub mod sha256;
 pub mod toml;
+pub mod units_gate;
 
 use fconc_core::gaterec::harness::{CaseOutcome, GateSpec, HarnessError, run_case};
 use fconc_core::gaterec::json::Json;
@@ -176,6 +177,8 @@ pub struct RefusalRow {
     pub code: String,
     /// The crate that emits it, once one does.
     pub krate: Option<String>,
+    /// Its `RefusalCode` variant name; a retired code has none.
+    pub name: Option<String>,
 }
 
 /// Parses `registries/refusals.toml` into its code-to-crate rows (the full registry is [`refusals::Registry`]).
@@ -190,7 +193,7 @@ pub fn parse_refusals(text: &str) -> Result<Vec<RefusalRow>, String> {
         if rows.iter().any(|r| r.code == code) {
             return Err(format!("refusals: {code} listed twice"));
         }
-        rows.push(RefusalRow { code, krate: e.krate });
+        rows.push(RefusalRow { code, krate: e.krate, name: e.name });
     }
     Ok(rows)
 }
@@ -423,6 +426,24 @@ pub fn refusal_codes(text: &str) -> Vec<String> {
     out
 }
 
+/// Every `RefusalCode::Name` path in `text`, in order of first appearance: how code emits a refusal through the
+/// generated enum rather than a literal.
+#[must_use]
+pub fn refusal_variants(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let pat = "RefusalCode::";
+    let mut rest = text;
+    while let Some(k) = rest.find(pat) {
+        rest = &rest[k + pat.len()..];
+        let n = rest.find(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).unwrap_or(rest.len());
+        let name = &rest[..n];
+        if name.starts_with(|c: char| c.is_ascii_uppercase()) && !out.iter().any(|o| o == name) {
+            out.push(name.to_owned());
+        }
+    }
+    out
+}
+
 /// The Rust source files a crate emits refusals from: `build.rs` and everything under `src/`, sorted.
 #[must_use]
 pub fn source_files(dir: &Path) -> Vec<PathBuf> {
@@ -483,7 +504,17 @@ pub fn check_contracts(
         }
         let mut codes: Vec<String> = Vec::new();
         for f in source_files(&m.dir) {
-            for c in refusal_codes(&read(&f).unwrap_or_default()) {
+            let text = read(&f).unwrap_or_default();
+            let mut found = refusal_codes(&text);
+            // The generated enum names every variant; it defines the codes and emits none.
+            if !f.ends_with(refusals::GENERATED) {
+                for v in refusal_variants(&text) {
+                    if let Some(r) = refusals.iter().find(|r| r.name.as_deref() == Some(v.as_str())) {
+                        found.push(r.code.clone());
+                    }
+                }
+            }
+            for c in found {
                 if !codes.contains(&c) {
                     codes.push(c);
                 }
