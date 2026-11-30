@@ -421,7 +421,7 @@ fn e2e_gate_contract_01_positive_and_planted_negatives() {
         .unwrap_or_else(|e| panic!("{e}"));
 }
 
-/// The registered checks on this repository: `xtask check-all` passes and writes seven verifiable records,
+/// The registered checks on this repository: `xtask check-all` passes and writes eight verifiable records,
 /// byte-identical on a rerun.
 #[test]
 fn e2e_xtask_check_all_binary() {
@@ -451,6 +451,9 @@ fn e2e_xtask_check_all_binary() {
     ] {
         assert!(so.contains(line), "{line}\n{so}");
     }
+    let core_files = source_files(&root().join("crates/fconc-core")).len();
+    let line = format!("GATE-MAIN-STABLE-01 check-stable: 0 in {core_files} fconc-* source files; pass rule: 0");
+    assert!(so.contains(&line), "{line}\n{so}");
     let usage = std::process::Command::new(env!("CARGO_BIN_EXE_xtask")).arg("check-everything").output().unwrap();
     assert_eq!(usage.status.code(), Some(2), "bad usage exits 2 (App. H.7)");
     for (gate, leg, case) in [
@@ -461,6 +464,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-REF-01", "registry", "check-refusals"),
         ("GATE-LIFT-01", "M0", "check-lifts"),
         ("GATE-UNIT-01", "M0", "check-units"),
+        ("GATE-MAIN-STABLE-01", "M0", "check-stable"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -831,6 +835,66 @@ fn e2e_gate_unit_01_positive_and_planted_negative() {
     let inputs = vec![("repo:registries/bridges.toml".to_owned(), text.into_bytes())];
     let dir = out_dir("gate-unit-01");
     let pair = run_pair(&dir, &spec("GATE-UNIT-01"), |r| feed(r, &inputs, &pos), |r| feed(r, &inputs, &neg))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_records(&pair.positive.record_path, &pair.positive.log_path);
+    assert_records(&pair.negative.record_path, &pair.negative.log_path);
+}
+
+#[test]
+fn feature_attributes_are_found_in_every_spelling_and_only_there() {
+    let text = "//! #![feature(never_type)] in a doc comment is prose\n\
+#![forbid(unsafe_code)]\n\
+#![feature(never_type)]\n\
+  #! [ feature ( let_chains ) ]\n\
+#![cfg_attr(docsrs, feature(doc_cfg))]\n\
+#[cfg(feature = \"x\")]\n\
+let s = \"#![feature(\";\n";
+    let found: Vec<usize> = stable::feature_attributes(text).into_iter().map(|(n, _)| n).collect();
+    assert_eq!(found, [3, 4, 5]);
+}
+
+fn core_sources() -> Vec<(String, String)> {
+    source_files(&root().join("crates/fconc-core"))
+        .into_iter()
+        .map(|p| (p.strip_prefix(root()).unwrap().display().to_string(), std::fs::read_to_string(&p).unwrap()))
+        .collect()
+}
+
+#[test]
+fn check_stable_names_each_defect() {
+    let tc = std::fs::read_to_string(root().join("rust-toolchain.toml")).unwrap();
+    let pin = fconc_core::det::ToolchainPin::current();
+    let files = core_sources();
+    let clean = stable::check_stable(&tc, &pin, &files).unwrap();
+    assert!(clean.violations.is_empty(), "{:?}", clean.violations);
+    let floating = tc.replace("channel = \"1.95.0\"", "channel = \"stable\"");
+    assert_ne!(floating, tc);
+    let v = stable::check_stable(&floating, &pin, &files).unwrap().violations;
+    assert_eq!(v.iter().map(|v| (v.code, v.name, v.exit)).collect::<Vec<_>>(), [("GATE-MAIN-STABLE-01", "ToolchainNotPinned", 8)]);
+    let nightly = fconc_core::det::ToolchainPin { channel: fconc_core::det::ToolchainChannel::Nightly, ..pin.clone() };
+    let v = stable::check_stable(&tc, &nightly, &files).unwrap().violations;
+    assert_eq!(v.len(), 1);
+    assert_eq!(v[0].name, "BuiltOffPin");
+    assert!(v[0].detail.contains("Nightly"), "{}", v[0].detail);
+}
+
+#[test]
+fn e2e_gate_main_stable_01_positive_and_planted_negative() {
+    let tc = std::fs::read_to_string(root().join("rust-toolchain.toml")).unwrap();
+    let pin = fconc_core::det::ToolchainPin::current();
+    let files = core_sources();
+    let mut planted = files.clone();
+    let lib = planted.iter_mut().find(|(p, _)| p == "crates/fconc-core/src/lib.rs").unwrap();
+    lib.1 = format!("#![feature(never_type)]\n{}", lib.1);
+    let pos = stable::check_stable(&tc, &pin, &files).unwrap();
+    let neg = stable::check_stable(&tc, &pin, &planted).unwrap();
+    assert!(pos.violations.is_empty(), "{:?}", pos.violations);
+    assert_eq!(neg.violations.len(), 1);
+    assert_eq!((neg.violations[0].code, neg.violations[0].exit), ("FCONC-REF-515", 8));
+    assert_eq!(neg.violations[0].detail, "crates/fconc-core/src/lib.rs:1: #![feature(never_type)]");
+    let inputs = vec![("repo:rust-toolchain.toml".to_owned(), tc.into_bytes())];
+    let dir = out_dir("gate-main-stable-01");
+    let pair = run_pair(&dir, &spec("GATE-MAIN-STABLE-01"), |r| feed(r, &inputs, &pos), |r| feed(r, &inputs, &neg))
         .unwrap_or_else(|e| panic!("{e}"));
     assert_records(&pair.positive.record_path, &pair.positive.log_path);
     assert_records(&pair.negative.record_path, &pair.negative.log_path);

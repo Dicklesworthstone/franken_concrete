@@ -24,6 +24,7 @@ pub mod sha1;
 // Lifted from franken_mining (registries/lifts.toml); rustfmt leaves it as upstream wrote it.
 #[rustfmt::skip]
 pub mod sha256;
+pub mod stable;
 pub mod toml;
 pub mod units_gate;
 

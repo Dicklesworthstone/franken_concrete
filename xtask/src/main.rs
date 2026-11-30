@@ -1,7 +1,8 @@
 //! `cargo run -p xtask -- <check> [--records DIR]`
 //!
 //! Checks: `check-scope` (GATE-SCOPE-01), `check-contracts`, `check-layers` and `check-modules` (GATE-CONTRACT-01),
-//! `check-refusals` (GATE-REF-01), `check-lifts` (GATE-LIFT-01), `check-units` (GATE-UNIT-01), and `check-all`. `registries/gates.toml` says which leg of each gate is in force at the atlas's milestone. Each
+//! `check-refusals` (GATE-REF-01), `check-lifts` (GATE-LIFT-01), `check-units` (GATE-UNIT-01), `check-stable`
+//! (GATE-MAIN-STABLE-01), and `check-all`. `registries/gates.toml` says which leg of each gate is in force at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
 //! `FCONC-REF` code, and exits with the largest exit class found: 0 clean, 4 warning, 8 failure; 2 bad usage, 5 when
 //! a check cannot read what it needs (plan App. H.7; never 1).
@@ -12,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use xtask::{
     Atlas, CheckRun, check_contracts, check_layers, check_modules, check_scope, check_wip, leg_in_force, lifts,
-    load_commits, load_members, parse_gates, parse_refusals, refusals, source_files, units_gate, write_record,
+    load_commits, load_members, parse_gates, parse_refusals, refusals, source_files, stable, units_gate, write_record,
 };
 
 /// GATE-UNIT-01's round-trip seed and count per `Exact` bridge pair (plan §8.11: 10⁶ random quantities).
@@ -23,7 +24,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-all|gen-refusals> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -53,6 +54,7 @@ fn run() -> Result<i32, String> {
         "check-refusals" => &["check-refusals"],
         "check-lifts" => &["check-lifts"],
         "check-units" => &["check-units"],
+        "check-stable" => &["check-stable"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -61,6 +63,7 @@ fn run() -> Result<i32, String> {
             "check-refusals",
             "check-lifts",
             "check-units",
+            "check-stable",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -117,6 +120,7 @@ fn run() -> Result<i32, String> {
             "check-refusals" => "GATE-REF-01",
             "check-lifts" => "GATE-LIFT-01",
             "check-units" => "GATE-UNIT-01",
+            "check-stable" => "GATE-MAIN-STABLE-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -210,6 +214,21 @@ fn run() -> Result<i32, String> {
                 inputs.push(bridges_in);
                 inputs.extend(sources());
                 units_gate::check_units(&text, UNIT_SEED, UNIT_TRIPS).map_err(|e| format!("{}: {e}", units_gate::BRIDGES_TOML))?
+            }
+            ("check-stable", _) => {
+                let tc_in = input(&root, &root.join("rust-toolchain.toml"))?;
+                let text = String::from_utf8_lossy(&tc_in.1).into_owned();
+                inputs.push(tc_in);
+                let mut files: Vec<(String, String)> = Vec::new();
+                for m in members.iter().filter(|m| m.name.starts_with("fconc-")) {
+                    for p in source_files(&m.dir) {
+                        let x = input(&root, &p)?;
+                        files.push((rel(&root, &p), String::from_utf8_lossy(&x.1).into_owned()));
+                        inputs.push(x);
+                    }
+                }
+                stable::check_stable(&text, &fconc_core::det::ToolchainPin::current(), &files)
+                    .map_err(|e| format!("rust-toolchain.toml: {e}"))?
             }
             ("check-modules", _) => {
                 inputs.extend(sources());

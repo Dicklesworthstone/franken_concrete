@@ -3,7 +3,7 @@
 Dev-layer governance checks (plan §31.5). No production crate depends on `xtask` (ADR-ATLAS-01); the atlas lists
 it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope` (both legs), `check-contracts`,
 `check-layers`, `check-modules`, `check-refusals` (GATE-REF-01's registry leg), `check-lifts` (GATE-LIFT-01),
-`check-units` (GATE-UNIT-01), `gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`,
+`check-units` (GATE-UNIT-01), `check-stable` (GATE-MAIN-STABLE-01), `gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`,
 `check-atlas-dag` and the rest) are not built and are not claimed. `sha256` is lifted from franken_mining;
 `sha1` is original.
 
@@ -37,6 +37,8 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
   `constant` for a regulatory bridge, `evidence` and `usable`.
 - For `check-units`, the planted-error corpus and controls in `src/units_gate.rs`, and a fixed round-trip seed
   (`0x00c0ffeef0c00001`) and count (10⁶ per pair) in `main.rs`.
+- For `check-stable`, `rust-toolchain.toml`, the sources of every `fconc-*` crate, and the `ToolchainPin` that
+  `fconc-core` recorded when it was built.
 - The workspace, from `cargo metadata --format-version 1 --no-deps --offline`.
 - From M2 on, for the after-M1 leg: `git log` of the 14 days up to the HEAD commit's committer time.
 - Each crate's `CONTRACT.md`, `build.rs` and `src/**/*.rs`.
@@ -48,7 +50,7 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 
 - One gate record and run log per check (FMT-GATEREC-1, through `fconc-core::gaterec::harness`), in
   `target/gate-records/` or `--records DIR`, as case `check-scope`, `check-contracts`, `check-layers`,
-  `check-modules`, `check-refusals`, `check-lifts` or `check-units` of the leg in force. Every file read is an input with its BLAKE3; repository files carry capture time
+  `check-modules`, `check-refusals`, `check-lifts`, `check-units` or `check-stable` of the leg in force. Every file read is an input with its BLAKE3; repository files carry capture time
   0, since their digest identifies them (INV-LEDGER-4).
 - One stderr line per violation, `FCONC-REF-nnn Name (exit n): detail`. The registry leg's lines read
   `GATE-REF-01 RegistryDisagreement (exit 8): detail` instead. The arithmetic and verdict go to stdout.
@@ -107,6 +109,11 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
     because the factor is at least 1, so the rounding error comes back smaller than half a µg. The reverse
     direction is not claimed.
 
+12. **GATE-MAIN-STABLE-01.** The gate fails unless `rust-toolchain.toml` pins `channel = "1.95.0"`, `fconc-core`'s
+    `ToolchainPin` records stable rustc 1.95.0, and no `fconc-*` source file has an inner attribute (a line starting
+    `#!`) that names `feature(` once whitespace is removed. That covers `#![feature(…)]` and
+    `#![cfg_attr(…, feature(…))]`; a doc comment or a string that mentions one is not an attribute.
+
 ## Refusals
 
 - **FCONC-REF-530 CrateCapExceeded (exit 8):** a crate outside the atlas, a post-M1 crate through M1, more than
@@ -120,6 +127,9 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
   - an upstream file or `LICENSE` whose SHA-256 differs from the row;
   - a lifted file that is missing or whose header does not match its row;
   - a provenance header with no row.
+- **FCONC-REF-515 FeatureGateInFconc (exit 8):** an inner attribute that enables a feature in an `fconc-*` crate,
+  named by file and line. `GATE-MAIN-STABLE-01 ToolchainNotPinned` and `BuiltOffPin` (exit 8) are the gate's
+  other failures.
 - **FCONC-REF-517 DependencyRowIncomplete (exit 8):** a lift row field of the wrong form, or a missing guard test.
 - An upstream that cannot be read (a missing or corrupt proof object, or `git show` failing) is exit 5. No record
   is written then, because the comparison did not run.
@@ -137,6 +147,10 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **That a lift's commit is in upstream history.** In proof mode the bytes are bound to the commit id, but whether
   upstream contains that commit is checked only with `--upstream` against a real checkout. SHA-1 is used here to
   detect drift, not to resist a chosen-prefix collision.
+- **That every main crate compiles on 1.95.0.** The plan's pass rule includes `cargo +1.95.0 check --workspace`.
+  `check-stable` does not run cargo. The toolchain it reads is the one that built `fconc-core`, the only main crate
+  today, and the workspace-wide build is the `cargo clippy` and `cargo test` run beside it, under the pinned
+  toolchain.
 - **That the planted errors are a sample of real ones.** The 59 cases were written for this gate over the plan's
   families (ton, price, capacity, moisture, material, specimen, CO₂, population, water, support, volume). They
   were not drawn from field errors. A checker that catches these 59 can still miss an error of a kind not

@@ -35,6 +35,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | refusal registry (BD-004) | 2026-11-29 | — | `registries/refusals.toml` imported from App. I (425 codes); `fconc-core::refusal` generated from it; `xtask check-refusals` (GATE-REF-01 registry leg); 37 names and 76 fix hints authored; IR-30 | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | lift check (BD-012) | 2026-11-29 | — | `xtask check-lifts` (GATE-LIFT-01) over committed git-object proofs; SHA-256 lifted from franken_mining; SHA-1 | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | units, money, time (BD-005) | 2026-11-29 | — | `fconc-core::{units, money, time}` (plan §8); `registries/bridges.toml`; `xtask check-units` (GATE-UNIT-01: 59 planted basis errors, 12 controls, 4 × 10⁶ bridge round trips); 16 codes registered to `fconc-core` | [`crates/fconc-core/CONTRACT.md`](crates/fconc-core/CONTRACT.md) |
+| stable check (BD-011 leg) | 2026-11-29 | — | `xtask check-stable` (GATE-MAIN-STABLE-01): toolchain pinned to 1.95.0, `fconc-core` built on it, 0 feature attributes in `fconc-*` (515) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -384,6 +385,26 @@ builds that core and the gate that tests it.
 built. KILL-UNIT-1's `kills.toml` row and disposition record wait for the kill registry. The `fconc units` verbs,
 largest-remainder allocation and the JSON codec path (BD-056) are also not built. The 59 planted cases were written
 for this gate, not drawn from field errors.
+
+## 11. Stable Rust only: GATE-MAIN-STABLE-01 (2026-11-29)
+
+Plan P-5 pins main and core to stable 1.95.0, and §30.11 adds a gate: main checks on 1.95.0, with no `#![feature(`
+in any `fconc-*` crate.
+
+**Delivered capability.** `xtask check-stable` checks three things:
+- `rust-toolchain.toml` pins exactly `1.95.0`;
+- `fconc-core`'s `ToolchainPin` (read from `rustc -vV` at build time) is stable 1.95.0;
+- no inner attribute in an `fconc-*` source enables a feature, including through `cfg_attr`. A violation refuses
+  515 FeatureGateInFconc, now registered to `xtask`.
+
+`check-all` now writes eight records.
+
+**Tests.**
+- Each spelling of a feature attribute is found, and a doc comment, a string and `#[cfg(feature = …)]` are not.
+- A floating channel and a nightly pin are each named.
+- `run_pair` runs with a planted `#![feature(never_type)]` in `lib.rs`.
+
+**Not done.** The check reads the toolchain that built `fconc-core`. It does not run `cargo check` itself.
 
 ## Repository
 

@@ -99,3 +99,16 @@ data_clock = "none: every PR"
 ie_allowed = false
 kill = "KILL-UNIT-1 reads this gate's corpus"
 fallback = "Quantity<D> with a basis checked at run time (what is built)"
+
+[[gate]]
+id = "GATE-MAIN-STABLE-01"
+leg = "M0"
+from = "M0"
+section = "§30.11"
+commands = ["check-stable"]
+pass_rule = "rust-toolchain.toml pins 1.95.0; fconc-core is built by stable rustc 1.95.0; 0 inner attributes enabling a feature (#![feature(...)] or a cfg_attr naming feature(...)) in fconc-* crates"
+prerequisites = ["fconc-core det::ToolchainPin", "rust-toolchain.toml"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused (FCONC-REF-515)"
+fallback = "none: remove the feature gate or the off-pin build"

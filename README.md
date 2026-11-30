@@ -126,7 +126,7 @@ dependency in the core (ADR-PROG-13).
 ```bash
 cargo test --workspace                          # unit, known-answer, golden and e2e tests
 cargo clippy --workspace --all-targets -- -D warnings
-cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry leg), -LIFT-01, -UNIT-01; records in target/gate-records/
+cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry leg), -LIFT-01, -UNIT-01, -MAIN-STABLE-01; records in target/gate-records/
 ```
 
 `fconc-core` so far holds `gaterec` (gate records and run logs, FMT-GATEREC-1), `det::ToolchainPin`, BLAKE3
@@ -141,7 +141,8 @@ refusal-registry check, which compares [`registries/refusals.toml`](registries/r
 `fconc-core::refusal` enum generated from it (`cargo run -p xtask -- gen-refusals`), and the lift check, which
 checks every lifted file against its upstream commit through the git objects committed in
 [`registries/lift-proofs/`](registries/lift-proofs/). The units gate runs 59 planted basis errors, 12 controls and
-10⁶ round trips through each pair of exact bridges. Each check writes a gate record
+10⁶ round trips through each pair of exact bridges. The stable check holds main to Rust 1.95.0 with no feature
+gates. Each check writes a gate record
 and picks its leg from [`registries/gates.toml`](registries/gates.toml).
 
 The plan's register lacked names for 37 codes and fixes for 76. Those have been written into the registry and
