@@ -1,0 +1,139 @@
+//! `cargo run -p xtask -- <check> [--records DIR]`
+//!
+//! Checks: `check-scope` (GATE-SCOPE-01), `check-contracts`, `check-layers` and `check-modules` (GATE-CONTRACT-01),
+//! and `check-all`. `registries/gates.toml` says which leg of each gate is in force at the atlas's milestone. Each
+//! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
+//! `FCONC-REF` code, and exits with the largest exit class found: 0 clean, 4 warning, 8 failure; 2 bad usage, 5 when
+//! a check cannot read what it needs (plan App. H.7; never 1).
+
+use fconc_core::det::ToolchainPin;
+use fconc_core::gaterec::harness::GateSpec;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use xtask::{
+    Atlas, CheckRun, check_contracts, check_layers, check_modules, check_scope, check_wip, leg_in_force, load_commits,
+    load_members, parse_gates, parse_refusals, source_files, write_record,
+};
+
+/// Named file contents, each recorded as a gate-record input.
+type Inputs = Vec<(String, Vec<u8>)>;
+
+const USAGE: &str =
+    "usage: cargo run -p xtask -- <check-scope|check-contracts|check-layers|check-modules|check-all> [--records DIR]";
+
+fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
+    std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))
+}
+
+fn rel(root: &Path, p: &Path) -> String {
+    p.strip_prefix(root).unwrap_or(p).display().to_string()
+}
+
+fn input(root: &Path, p: &Path) -> Result<(String, Vec<u8>), String> {
+    Ok((format!("repo:{}", rel(root, p)), read_bytes(p)?))
+}
+
+fn run() -> Result<i32, String> {
+    let args: Vec<String> = std::env::args().collect();
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().ok_or("no workspace root")?.to_path_buf();
+    let records = match args.iter().position(|a| a == "--records") {
+        Some(i) => PathBuf::from(args.get(i + 1).ok_or("--records needs a directory")?),
+        None => root.join("target/gate-records"),
+    };
+    let wanted: &[&str] = match args.get(1).map(String::as_str).unwrap_or("") {
+        "check-scope" => &["check-scope"],
+        "check-contracts" => &["check-contracts"],
+        "check-layers" => &["check-layers"],
+        "check-modules" => &["check-modules"],
+        "check-all" => &["check-scope", "check-contracts", "check-layers", "check-modules"],
+        _ => {
+            eprintln!("{USAGE}");
+            return Ok(2);
+        }
+    };
+    let atlas_path = root.join("registries/atlas.toml");
+    let gates_path = root.join("registries/gates.toml");
+    let atlas_in = input(&root, &atlas_path)?;
+    let gates_in = input(&root, &gates_path)?;
+    let atlas =
+        Atlas::parse(&String::from_utf8_lossy(&atlas_in.1)).map_err(|e| format!("registries/atlas.toml: {e}"))?;
+    let gates =
+        parse_gates(&String::from_utf8_lossy(&gates_in.1)).map_err(|e| format!("registries/gates.toml: {e}"))?;
+    let members = load_members(&root)?;
+    let manifests: Inputs = std::iter::once(root.join("Cargo.toml"))
+        .chain(members.iter().map(|m| m.dir.join("Cargo.toml")))
+        .map(|p| input(&root, &p))
+        .collect::<Result<_, String>>()?;
+    let read = |p: &Path| std::fs::read_to_string(p).ok();
+    let sources = || -> Inputs {
+        let mut v = Vec::new();
+        for m in &members {
+            for p in std::iter::once(m.dir.join("CONTRACT.md")).chain(source_files(&m.dir)) {
+                if let Ok(x) = input(&root, &p) {
+                    v.push(x);
+                }
+            }
+        }
+        v
+    };
+    let mut worst = 0;
+    for &cmd in wanted {
+        let gate = if cmd == "check-scope" { "GATE-SCOPE-01" } else { "GATE-CONTRACT-01" };
+        let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
+        let mut inputs: Inputs = vec![atlas_in.clone(), gates_in.clone()];
+        let run: CheckRun = match (cmd, row.leg.as_str()) {
+            ("check-scope", "after-M1") => {
+                let (commits, head) = load_commits(&root)?;
+                let dirs: Vec<(String, String)> =
+                    members.iter().map(|m| (m.name.clone(), rel(&root, &m.dir))).collect();
+                check_wip(&atlas, &dirs, &commits, head)
+            }
+            ("check-scope", _) => check_scope(&atlas, &members),
+            ("check-layers", _) => check_layers(&atlas, &members),
+            ("check-modules", _) => {
+                inputs.extend(sources());
+                check_modules(&atlas, &members, &read)
+            }
+            _ => {
+                let refusals_in = input(&root, &root.join("registries/refusals.toml"))?;
+                let refusals = parse_refusals(&String::from_utf8_lossy(&refusals_in.1))
+                    .map_err(|e| format!("registries/refusals.toml: {e}"))?;
+                inputs.push(refusals_in);
+                inputs.extend(sources());
+                check_contracts(&members, &refusals, &read)
+            }
+        };
+        inputs.extend(manifests.iter().cloned());
+        let spec = GateSpec {
+            gate: gate.to_owned(),
+            leg: row.leg.clone(),
+            command: ["cargo", "run", "-p", "xtask", "--", cmd].map(str::to_owned).to_vec(),
+            toolchain: ToolchainPin::current(),
+        };
+        let out = write_record(&records, &spec, cmd, &inputs, &run).map_err(|e| e.to_string())?;
+        for v in &run.violations {
+            eprintln!("{} {} (exit {}): {}", v.code, v.name, v.exit, v.detail);
+        }
+        for (_, a) in &run.arith {
+            println!("{gate} {cmd}: {a}");
+        }
+        println!(
+            "{gate} {cmd}: {} -> {} (record {})",
+            out.record.verdict.kind(),
+            out.record_path.display(),
+            &out.record_digest.to_hex()[..16]
+        );
+        worst = worst.max(run.exit());
+    }
+    Ok(worst)
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(code) => ExitCode::from(u8::try_from(code).unwrap_or(5)),
+        Err(e) => {
+            eprintln!("xtask: {e}");
+            ExitCode::from(5)
+        }
+    }
+}

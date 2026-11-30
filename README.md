@@ -124,12 +124,16 @@ A Cargo workspace on stable Rust 1.95.0 (`rust-toolchain.toml`, plan P-5), editi
 dependency in the core (ADR-PROG-13).
 
 ```bash
-cargo test -p fconc-core            # unit, known-answer, golden and FX-GATEREC-01 e2e tests
-cargo clippy -p fconc-core --all-targets -- -D warnings
+cargo test --workspace                          # unit, known-answer, golden and e2e tests
+cargo clippy --workspace --all-targets -- -D warnings
+cargo run -p xtask -- check-all                 # GATE-SCOPE-01 and GATE-CONTRACT-01; records in target/gate-records/
 ```
 
 `fconc-core` so far holds `gaterec` (gate records and run logs, FMT-GATEREC-1), `det::ToolchainPin`, and BLAKE3
-lifted from FrankenSim (provenance in [`registries/lifts.toml`](registries/lifts.toml)).
+lifted from FrankenSim (provenance in [`registries/lifts.toml`](registries/lifts.toml)). `xtask` holds the
+governance checks: the crate allowlist against [`registries/atlas.toml`](registries/atlas.toml), the
+`CONTRACT.md` and refusal-ownership check, the dependency law and the module-boundary check. Each one writes a gate
+record and picks its leg from [`registries/gates.toml`](registries/gates.toml).
 
 ## Repository layout
 
@@ -147,8 +151,8 @@ lifted from FrankenSim (provenance in [`registries/lifts.toml`](registries/lifts
 | `planning/integrate/` | Review records: the deep-review disposition, two fresh-eyes rounds, the bead state |
 | `planning/tools/` | Plan assembly and cross-reference checks, known-answer scripts, bead generation |
 | `.beads/` | The issue graph (`issues.jsonl` is the shared record) |
-| `Cargo.toml`, `crates/` | The Rust workspace; `crates/fconc-core` is the first crate |
-| `registries/` | Normative registries; so far `lifts.toml` (files lifted from sibling repos) |
+| `Cargo.toml`, `crates/`, `xtask/` | The Rust workspace: `crates/fconc-core` is the first crate; `xtask` holds the governance checks |
+| `registries/` | Normative registries: `atlas.toml` (crates, layers, allowed edges), `gates.toml`, `refusals.toml`, `lifts.toml` (files lifted from sibling repos) |
 | `archive/first-print/` | The Week-1 first-print archive (BD-002): `MANIFEST.jsonl` holds each capture's digests and time; files over 8 MiB are kept outside git |
 | `tools/week1/` | `capture.py`, the Week-1 first-print capture script |
 

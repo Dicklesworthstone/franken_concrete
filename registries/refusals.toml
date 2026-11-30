@@ -1,0 +1,39 @@
+# registries/refusals.toml: refusal codes, their exit class and the crate that emits them (ADR-ATLAS-05; §11.7).
+#
+# Every FCONC-REF code that appears in a crate's source must have a row here naming that crate, or
+# `xtask check-contracts` refuses with FCONC-REF-531 (GATE-CONTRACT-01). The plan's full refusal register is
+# generated into this file by `xtask gen-refusals` (GATE-REF-01, BD-004); until then it holds the codes in code.
+
+schema_version = 1
+
+[[refusal]]
+code = "FCONC-REF-530"
+name = "CrateCapExceeded"
+exit = 8
+crate = "xtask"
+fires_when = "GATE-SCOPE-01 count exceeded through M1, or a workspace crate outside the atlas"
+fix = "keep it a module"
+
+[[refusal]]
+code = "FCONC-REF-531"
+name = "ContractIncomplete"
+exit = 8
+crate = "xtask"
+fires_when = "a CONTRACT.md heading missing, or a refusal with no owner"
+fix = "complete it"
+
+[[refusal]]
+code = "FCONC-REF-532"
+name = "LayerViolation"
+exit = 8
+crate = "xtask"
+fires_when = "an edge points up a layer or across a module boundary"
+fix = "move the code"
+
+[[refusal]]
+code = "FCONC-REF-533"
+name = "WipAlarm"
+exit = 4
+crate = "xtask"
+fires_when = "after M1, > 8 main crates changed in 14 days"
+fix = "finish before starting"

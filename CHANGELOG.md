@@ -31,6 +31,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | v1.1-draft, fresh eyes 2 | 2026-11-29 | 17,748 lines | 79 findings; IR-28 G01–G12; the one milestone-exit rule | [`planning/integrate/fresh_eyes_v11/round2/DISPOSITION_R2.md`](planning/integrate/fresh_eyes_v11/round2/DISPOSITION_R2.md) |
 | v1.1-draft + IR-29, beads | 2026-11-29 | 17,759 lines | Plan turned into a 439-bead `br` graph; IR-29 (gate-record format, BD-090, two deps); 12 polish rounds | [`planning/integrate/beads/README.md`](planning/integrate/beads/README.md) |
 | first code (BD-090) | 2026-11-29 | — | Cargo workspace on stable 1.95; `fconc-core::gaterec` (FMT-GATEREC-1) and the e2e harness; BLAKE3 lifted from FrankenSim | [`crates/fconc-core/CONTRACT.md`](crates/fconc-core/CONTRACT.md) |
+| governance checks (BD-004) | 2026-11-29 | — | `xtask` check-scope, check-contracts, check-layers, check-modules; `registries/atlas.toml`, `refusals.toml`, `gates.toml` | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -208,6 +209,40 @@ official test-vector lengths; golden run-log and record bytes written by hand fr
 end to end on disk, in which an edited record, an edited log, a reordered log and a truncated log all fail. They
 pass on two rch workers, built with 1.95.0. What it does not claim is in
 [`crates/fconc-core/CONTRACT.md`](crates/fconc-core/CONTRACT.md).
+
+## 7. Governance checks: the crate allowlist and the contract gate (2026-11-29)
+
+These are the first consumers of the gate-record harness. They cover two of BD-004's three gates: GATE-SCOPE-01
+and GATE-CONTRACT-01.
+
+**Delivered capability.**
+- **`registries/atlas.toml` (FMT-ATLAS-1).** The §31.4 atlas: each crate's layer, first milestone, allowed
+  workspace dependencies (the dependency law, with `M1:` edges that open at M1) and allowed third-party crates
+  (none yet), plus the seven §S8 modules that later split into their own crates.
+- **`registries/gates.toml` (FMT-GATE-1).** One row per gate leg. `xtask` uses it to pick the leg in force at the
+  atlas's milestone.
+- **`registries/refusals.toml`.** The codes in code (530–533), with their exit classes and owning crate.
+- **`xtask check-scope`** (GATE-SCOPE-01).
+  - Through M1 it refuses, with 530, a crate outside the atlas, a crate from a later milestone, more than 12 main
+    crates or more than 2 ingest crates.
+  - From M2 its other leg counts the main crates changed in the 14 days up to HEAD's commit time and warns with 533
+    above 8.
+- **`check-contracts`, `check-layers` and `check-modules`** (GATE-CONTRACT-01).
+  - They require the five `CONTRACT.md` headings, and that every refusal code in source is registered to its
+    crate (531).
+  - They require every dependency edge to be one the atlas allows (532).
+  - They refuse any use of a module that will leave its crate from code that stays (532; ADR-ATLAS-02).
+- Each check writes a gate record and run log through the harness. Exit codes follow plan App. H.7 and are never 1.
+
+**Tests.** 16 xtask tests:
+- each check is run on synthetic workspaces;
+- the WIP leg is tested on a git repository built with fixed commit times;
+- each gate's positive case runs on this repository and its planted-defect negative case through `run_pair`;
+- the real `xtask check-all` binary runs on this repository, writing four records that verify.
+
+A planted mutation, which disabled `use crate::{…}` group detection, made the module test fail. It was reverted.
+What the checks do not claim is in [`xtask/CONTRACT.md`](xtask/CONTRACT.md); the main gap is that the registries
+are hand-written, because the `gen-*` generators belong to GATE-REF-01.
 
 ## Repository
 

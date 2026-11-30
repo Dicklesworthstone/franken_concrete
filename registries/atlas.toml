@@ -1,0 +1,172 @@
+# registries/atlas.toml: the crate atlas (FMT-ATLAS-1; plan §31.4, spine §S8; ADR-ATLAS-01..06).
+#
+# One [[crate]] row per crate the plan allows through M1, plus the dev crates. `xtask check-scope` (GATE-SCOPE-01)
+# refuses a workspace member with no row, or one whose milestone is past M1, and counts the layers. `xtask
+# check-layers` (GATE-CONTRACT-01) refuses any dependency not listed in `deps` or `external`.
+#
+# deps: the workspace crates it may depend on, from §31.4's dependency law. "M1:x" allows x from M1 on.
+# external: third-party crates it may depend on. Empty everywhere until a closure review admits one (ADR-SUB-12),
+#   so adding a dependency is a deliberate edit here plus a registries/closure.toml row.
+# Contract maturity per milestone (DI/TF/IV/AP) is added with `check-atlas-dag` (GATE-ATLAS-DAG-01, BD-060).
+
+schema_version = 1
+current_milestone = "M0"
+
+[[crate]]
+name = "fconc-core"
+layer = "core"
+milestone = "M0"
+deps = []
+external = []
+
+[[crate]]
+name = "fconc-wire"
+layer = "core"
+milestone = "M0"
+deps = ["fconc-core"]
+external = []   # serde for FMT-ENV-1 only (ADR-LEDGER-02), once its closure is reviewed
+
+[[crate]]
+name = "fconc-ledger"
+layer = "core"
+milestone = "M0"
+deps = ["fconc-core", "fconc-wire"]
+external = []
+
+[[crate]]
+name = "fconc-materials"
+layer = "core"
+milestone = "M0"
+deps = ["fconc-core", "fconc-wire", "fconc-ledger"]
+external = []
+
+[[crate]]
+name = "fconc-solve"
+layer = "core"
+milestone = "M1"
+deps = ["fconc-core"]
+external = []
+
+[[crate]]
+name = "fconc-world"
+layer = "core"
+milestone = "M1"
+deps = ["fconc-core", "fconc-materials", "fconc-solve"]
+external = []
+
+[[crate]]
+name = "fconc-gym"
+layer = "core"
+milestone = "M1"
+deps = ["fconc-core", "fconc-ledger", "fconc-world", "fconc-solve", "fconc-materials"]
+external = []
+
+[[crate]]
+name = "fconc-sealer"
+layer = "core"
+milestone = "M0"
+deps = ["fconc-core", "fconc-wire", "fconc-ledger", "M1:fconc-world", "M1:fconc-gym", "M1:fconc-materials", "M1:fconc-solve"]
+external = []
+
+[[crate]]
+name = "fconc-verify"
+layer = "core"
+milestone = "M0"
+deps = ["fconc-core", "fconc-ledger", "fconc-wire"]
+external = []
+
+[[crate]]
+name = "fconc-runtime"
+layer = "shell"
+milestone = "M0"
+deps = ["fconc-core", "fconc-wire", "fconc-ledger"]
+external = []   # asupersync =0.7.0 (ADR-PROG-13), once its closure is reviewed
+
+[[crate]]
+name = "fconc-cli"
+layer = "shell"
+milestone = "M0"
+deps = ["fconc-runtime", "fconc-core", "fconc-wire", "fconc-ledger", "fconc-materials", "fconc-verify", "M1:fconc-solve", "M1:fconc-world", "M1:fconc-gym"]
+external = []
+
+[[crate]]
+name = "fconc-projection"
+layer = "shell"
+milestone = "M1"
+deps = ["fconc-ledger", "fconc-runtime"]
+external = []   # fsqlite, once its closure is reviewed
+
+# Ingest talks to main only by exchange files, sockets or subprocess JSON (ADR-ATLAS-01), so no crate edges yet.
+[[crate]]
+name = "fconc-mirror"
+layer = "ingest"
+milestone = "M0"
+deps = []
+external = []
+
+[[crate]]
+name = "fconc-ingest"
+layer = "ingest"
+milestone = "M0"
+deps = []
+external = []
+
+# Dev crates: governance checks and lab tests; never a production dependency, so no row lists them in `deps`.
+[[crate]]
+name = "xtask"
+layer = "dev"
+milestone = "M0"
+deps = ["fconc-core"]
+external = []
+
+[[crate]]
+name = "fconc-labtests"
+layer = "dev"
+milestone = "M0"
+deps = []
+external = []
+
+# Modules written inside a crate that split into their own crate later (spine §S8 "→ later crate, unlock";
+# ADR-ATLAS-02). `xtask check-modules` refuses a use of one of these from code that stays behind (532), so each
+# split is a file move. Only the §S8 modules with an explicit arrow are listed.
+[[module]]
+crate = "fconc-core"
+module = "claim"
+future = "fconc-claim"
+milestone = "M2"
+
+[[module]]
+crate = "fconc-core"
+module = "authz"
+future = "fconc-authz"
+milestone = "M2"
+
+[[module]]
+crate = "fconc-materials"
+module = "cards"
+future = "fconc-physics"
+milestone = "M2"
+
+[[module]]
+crate = "fconc-materials"
+module = "carbon"
+future = "fconc-carbon"
+milestone = "M2"
+
+[[module]]
+crate = "fconc-world"
+module = "quality"
+future = "fconc-quality"
+milestone = "M2"
+
+[[module]]
+crate = "fconc-runtime"
+module = "fa_bridge"
+future = "fconc-fa-bridge"
+milestone = "M3"
+
+[[module]]
+crate = "fconc-gym"
+module = "company"
+future = "fconc-company"
+milestone = "M4"

@@ -1,0 +1,49 @@
+# registries/gates.toml: the gate registry (FMT-GATE-1; plan App. H.1, §36.2 rule 10, §41).
+#
+# One [[gate]] row per gate leg. `xtask` reads `from`, `until` and `commands` to choose the leg in force at the
+# atlas's `current_milestone`, and writes that leg's name into the gate record. The other fields are the
+# registry's record of the gate (owning section, pass rule, data clock, kill, fallback). `ie_allowed = false`
+# means InsufficientEvidence is never a terminal record for the leg, so it has no registered design (FMT-POWER-1).
+# Rows exist only for gates whose producing check is built; §41's full list is generated here later (IR-28 G02).
+
+schema_version = 1
+
+[[gate]]
+id = "GATE-SCOPE-01"
+leg = "M0-M1"
+from = "M0"
+until = "M1"
+section = "§31.8"
+commands = ["check-scope"]
+pass_rule = "main ≤ 12 (9 core + 3 shell) and ingest ≤ 2; xtask and fconc-labtests excluded; every crate in registries/atlas.toml"
+prerequisites = ["fconc-core gaterec", "registries/atlas.toml"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "Scope breach: the PR is refused (FCONC-REF-530); the only path past it is a lead ADR that amends spine §S8"
+fallback = "none: the crate stays a module"
+
+[[gate]]
+id = "GATE-SCOPE-01"
+leg = "after-M1"
+from = "M2"
+section = "§31.8"
+commands = ["check-scope"]
+pass_rule = "≤ 8 main crates with commits in the 14 days up to HEAD; a breach warns (FCONC-REF-533, exit 4) and never fails"
+prerequisites = ["fconc-core gaterec", "registries/atlas.toml", "git history"]
+data_clock = "rolling 14 days, measured from the HEAD commit's committer time"
+ie_allowed = false
+kill = "none: a warning"
+fallback = "none: finish before starting"
+
+[[gate]]
+id = "GATE-CONTRACT-01"
+leg = "M0"
+from = "M0"
+section = "§31.8"
+commands = ["check-contracts", "check-layers", "check-modules"]
+pass_rule = "every crate has the five CONTRACT.md headings; 0 unowned refusals; 0 layer violations (crate edges and module boundaries)"
+prerequisites = ["fconc-core gaterec", "registries/atlas.toml", "registries/refusals.toml"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused (FCONC-REF-531 or FCONC-REF-532)"
+fallback = "none: complete the contract or move the code"
