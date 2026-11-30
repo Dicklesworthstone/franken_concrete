@@ -1119,6 +1119,17 @@ fn gate_qual_fcr_01_passes_and_planted_errors_are_named() {
     assert_eq!(got[1], ("KnownAnswerMismatch", "HIGH-S700: f′cr 7031 (IndividualTest), expected 7031 (ThreeTestAverage)".to_owned()));
     assert_eq!(got[2], ("PrintedRowMismatch", "Snell s 650: formula 5014.5 vs printed 5030".to_owned()));
     assert!(neg.violations.iter().all(|v| v.code == "GATE-QUAL-FCR-01" && v.exit == 8));
+    record_pair("GATE-QUAL-FCR-01", "gate-qual-fcr-01", &["crates/fconc-core/src/acceptance/fcr.rs"], &run, &neg);
+}
+
+/// Writes a positive and a planted-negative record through the gate harness and verifies both re-derive.
+fn record_pair(gate: &str, name: &str, sources: &[&str], pos: &CheckRun, neg: &CheckRun) {
+    let inputs: Vec<(String, Vec<u8>)> =
+        sources.iter().map(|p| (format!("repo:{p}"), std::fs::read(root().join(p)).unwrap())).collect();
+    let pair = run_pair(&out_dir(name), &spec(gate), |r| feed(r, &inputs, pos), |r| feed(r, &inputs, neg))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_records(&pair.positive.record_path, &pair.positive.log_path);
+    assert_records(&pair.negative.record_path, &pair.negative.log_path);
 }
 
 /// The FX-QC-SDINT-01 kernel agrees with SciPy 1.18.1 (chi2.ppf, norm.cdf) far below the stated places.
@@ -1157,14 +1168,25 @@ fn gate_qual_crit_01_passes_and_a_planted_expectation_is_named() {
     let got: Vec<(&str, &str)> = neg.violations.iter().map(|v| (v.code, v.name)).collect();
     assert_eq!(got, [("GATE-QUAL-CRIT-01", "CriterionFixtureFailed")]);
     assert!(neg.violations[0].detail.starts_with("BOUNDARY-500-EXACT: triggers [], expected [(2, \"IndividualTestDeficiency\")]"), "{}", neg.violations[0].detail);
+    record_pair("GATE-QUAL-CRIT-01", "gate-qual-crit-01", &["crates/fconc-core/src/acceptance/protocol.rs"], &run, &neg);
 }
 
+/// GATE-QC-LB-01 (M0) compares: a planted wrong skip refusal and a planted wrong episode size are each named.
 #[test]
-fn gate_qc_lb_01_m0_fixtures_pass() {
-    let run = acceptance_gate::check_obligations();
+fn gate_qc_lb_01_passes_and_planted_expectations_are_named() {
+    let run = acceptance_gate::check_obligations(&acceptance_gate::LB_PLAN);
     assert!(run.violations.is_empty(), "{:?}", run.violations);
     let ids: Vec<&str> = run.steps.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(ids, ["FX-QC-BRANCH-01", "FX-QC-BRANCH-02", "FX-QC-BRANCH-03", "FX-QC-BRANCH-04"]);
+    let planted = acceptance_gate::LbExpect { skip: 117, episode_tests: 4, ..acceptance_gate::LB_PLAN };
+    let neg = acceptance_gate::check_obligations(&planted);
+    let got: Vec<&str> = neg.violations.iter().map(|v| v.detail.as_str()).collect();
+    assert_eq!(got, [
+        "FX-QC-BRANCH-02: skip Some(116), bare resolve Some(871); expected 117 and 871",
+        "FX-QC-BRANCH-04: 3 windows -> 1 episodes of [5] tests; expected 3 windows -> 1 episode of 4 tests",
+    ]);
+    assert!(neg.violations.iter().all(|v| v.code == "GATE-QC-LB-01" && v.name == "BranchFixtureFailed" && v.exit == 8));
+    record_pair("GATE-QC-LB-01", "gate-qc-lb-01", &["crates/fconc-core/src/acceptance/obligation.rs"], &run, &neg);
 }
 
 /// GATE-TZ-01 compares, not rubber-stamps: an operating day planted with the wrong length and an HOS day planted
@@ -1187,6 +1209,7 @@ fn gate_tz_01_passes_and_planted_day_errors_are_named() {
         "days America/Denver HOS-DAY-FALL",
     ]);
     assert!(neg.violations.iter().all(|v| v.code == "GATE-TZ-01" && v.name == "CivilTimeFixtureFailed" && v.exit == 8));
+    record_pair("GATE-TZ-01", "gate-tz-01", &["crates/fconc-core/src/time.rs"], &run, &neg);
 }
 
 /// The gate's independent oracle is right on its own: known weekdays and day counts, and the US rule dates.

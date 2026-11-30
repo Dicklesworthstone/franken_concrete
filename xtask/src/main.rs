@@ -258,7 +258,7 @@ fn run() -> Result<i32, String> {
             }
             ("check-obligations", _) => {
                 inputs.extend(sources());
-                acceptance_gate::check_obligations()
+                acceptance_gate::check_obligations(&acceptance_gate::LB_PLAN)
             }
             ("check-tz", _) => {
                 inputs.extend(sources());

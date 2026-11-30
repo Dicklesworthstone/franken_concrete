@@ -34,6 +34,7 @@ const LB: (&str, &str, i32) = ("GATE-QC-LB-01", "BranchFixtureFailed", 8);
 enum Fail {
     Refused(u16, String),
     Setup(String),
+    Mismatch(String),
 }
 
 impl From<AcceptanceError> for Fail {
@@ -47,6 +48,7 @@ impl std::fmt::Display for Fail {
         match self {
             Self::Refused(code, d) => write!(f, "refused {code}: {d}"),
             Self::Setup(d) => write!(f, "fixture setup failed: {d}"),
+            Self::Mismatch(d) => write!(f, "{d}"),
         }
     }
 }
@@ -516,7 +518,22 @@ fn determination(mint: &mut IdMint, protocol: fconc_core::ids::ProtocolId, branc
 }
 
 /// FX-QC-BRANCH-02, with 116 and 871: the investigation's validity review cannot be skipped or resolved bare.
-fn fx02(mint: &mut IdMint) -> Result<String, Fail> {
+/// What GATE-QC-LB-01's M0 fixtures expect: the refusals on skipping and on bare-resolving a mandatory
+/// validity review (FX-QC-BRANCH-02), and the tests in FX-QC-BRANCH-04's one episode.
+#[derive(Clone, Copy, Debug)]
+pub struct LbExpect {
+    /// Refusal on skipping a mandatory obligation.
+    pub skip: u16,
+    /// Refusal on resolving a branch without a recorded determination.
+    pub bare: u16,
+    /// Tests in the single trend episode of FX-QC-BRANCH-04.
+    pub episode_tests: usize,
+}
+
+/// The plan's values (§20.14): 116, 871, and five tests.
+pub const LB_PLAN: LbExpect = LbExpect { skip: 116, bare: 871, episode_tests: 5 };
+
+fn fx02(mint: &mut IdMint, want: &LbExpect) -> Result<String, Fail> {
     let p = mint.mint::<Protocol>().map_err(setup)?;
     let test = mint.mint::<Test>().map_err(setup)?;
     let mut nodes = initial_obligations(p, &QualityTrigger::IndividualTestDeficiency { test });
@@ -529,10 +546,10 @@ fn fx02(mint: &mut IdMint) -> Result<String, Fail> {
     }
     let skip = v.skip().err().map(|e| e.refusal_code().number());
     let bare = v.resolve(None).err().map(|e| e.refusal_code().number());
-    if (skip, bare) == (Some(116), Some(871)) {
-        Ok("mandatory validity review; skip refused 116; resolve without a determination refused 871".to_owned())
+    if (skip, bare) == (Some(want.skip), Some(want.bare)) {
+        Ok(format!("mandatory validity review; skip refused {}; resolve without a determination refused {}", want.skip, want.bare))
     } else {
-        Err(Fail::Setup(format!("skip {skip:?}, bare resolve {bare:?}; expected 116 and 871")))
+        Err(Fail::Mismatch(format!("skip {skip:?}, bare resolve {bare:?}; expected {} and {}", want.skip, want.bare)))
     }
 }
 
@@ -561,7 +578,7 @@ fn fx03(mint: &mut IdMint) -> Result<String, Fail> {
 }
 
 /// FX-QC-BRANCH-04: overlapping windows from one low period are one episode, never one per window.
-fn fx04(mint: &mut IdMint) -> Result<String, Fail> {
+fn fx04(mint: &mut IdMint, want: &LbExpect) -> Result<String, Fail> {
     let p = protocol(mint, 4_000, SpecimenSize::Cyl6x12)?;
     let mut tests = Vec::new();
     for sampled in 1..=5 {
@@ -571,30 +588,35 @@ fn fx04(mint: &mut IdMint) -> Result<String, Fail> {
     let windows: usize = results.iter().map(|r| r.triggers.len()).sum();
     let episodes = trend_episodes(&results);
     match episodes.as_slice() {
-        [e] if windows == 3 && e.tests().len() == 5 && e.windows().len() == 3 => {
-            Ok("3 failing windows over 5 tests -> 1 trend episode".to_owned())
+        [e] if windows == 3 && e.tests().len() == want.episode_tests && e.windows().len() == 3 => {
+            Ok(format!("3 failing windows over {} tests -> 1 trend episode", want.episode_tests))
         }
-        _ => Err(Fail::Setup(format!("{windows} windows -> {} episodes", episodes.len()))),
+        _ => Err(Fail::Mismatch(format!(
+            "{windows} windows -> {} episodes of {:?} tests; expected 3 windows -> 1 episode of {} tests",
+            episodes.len(),
+            episodes.iter().map(|e| e.tests().len()).collect::<Vec<_>>(),
+            want.episode_tests
+        ))),
     }
 }
 
-fn lb_fixtures(mint: &mut IdMint) -> Vec<(&'static str, Result<String, String>)> {
+fn lb_fixtures(mint: &mut IdMint, want: &LbExpect) -> Vec<(&'static str, Result<String, String>)> {
     let fx01 = series_cases().into_iter().find(|c| c.id == "FX-QC-BRANCH-01").map_or_else(
         || Err("FX-QC-BRANCH-01 is missing from the series cases".to_owned()),
         |c| run_series(mint, &c).map(|()| "one trend trigger; process correction only; no investigation or cores".to_owned()),
     );
     vec![
         ("FX-QC-BRANCH-01", fx01),
-        ("FX-QC-BRANCH-02", fx02(mint).map_err(|e| e.to_string())),
+        ("FX-QC-BRANCH-02", fx02(mint, want).map_err(|e| e.to_string())),
         ("FX-QC-BRANCH-03", fx03(mint).map_err(|e| e.to_string())),
-        ("FX-QC-BRANCH-04", fx04(mint).map_err(|e| e.to_string())),
+        ("FX-QC-BRANCH-04", fx04(mint, want).map_err(|e| e.to_string())),
     ]
 }
 
 /// GATE-QC-LB-01's M0 toy leg (§20.14): FX-QC-BRANCH-01…04 on the evaluator and the obligation algebra, with
 /// 116 and 871 firing. The M1 leg (20 planted cases across five trigger types) is not built.
 #[must_use]
-pub fn check_obligations() -> CheckRun {
+pub fn check_obligations(want: &LbExpect) -> CheckRun {
     let mut run = CheckRun::default();
     let mut mint = match IdMint::new(0x0B_1601) {
         Ok(m) => m,
@@ -603,7 +625,7 @@ pub fn check_obligations() -> CheckRun {
             return run;
         }
     };
-    let fixtures = lb_fixtures(&mut mint);
+    let fixtures = lb_fixtures(&mut mint, want);
     let mut passed = 0usize;
     for (id, r) in &fixtures {
         match r {
