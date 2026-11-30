@@ -126,14 +126,19 @@ dependency in the core (ADR-PROG-13).
 ```bash
 cargo test --workspace                          # unit, known-answer, golden and e2e tests
 cargo clippy --workspace --all-targets -- -D warnings
-cargo run -p xtask -- check-all                 # GATE-SCOPE-01 and GATE-CONTRACT-01; records in target/gate-records/
+cargo run -p xtask -- check-all                 # GATE-SCOPE-01, GATE-CONTRACT-01, GATE-REF-01 (registry leg); records in target/gate-records/
 ```
 
 `fconc-core` so far holds `gaterec` (gate records and run logs, FMT-GATEREC-1), `det::ToolchainPin`, and BLAKE3
 lifted from FrankenSim (provenance in [`registries/lifts.toml`](registries/lifts.toml)). `xtask` holds the
 governance checks: the crate allowlist against [`registries/atlas.toml`](registries/atlas.toml), the
-`CONTRACT.md` and refusal-ownership check, the dependency law and the module-boundary check. Each one writes a gate
-record and picks its leg from [`registries/gates.toml`](registries/gates.toml).
+`CONTRACT.md` and refusal-ownership check, the dependency law and the module-boundary check. It also holds the
+refusal-registry check, which compares [`registries/refusals.toml`](registries/refusals.toml) with the
+`fconc-core::refusal` enum generated from it (`cargo run -p xtask -- gen-refusals`). Each check writes a gate record
+and picks its leg from [`registries/gates.toml`](registries/gates.toml).
+
+The refusal-registry leg fails today, by design. The plan's register gives no name for 37 active codes and no fix
+for 76, and the leg names each one.
 
 ## Repository layout
 

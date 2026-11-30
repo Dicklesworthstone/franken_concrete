@@ -18,6 +18,7 @@
 //! `registries/gates.toml` (FMT-GATE-1) says which leg of each gate is in force at the atlas's milestone; see
 //! [`GateRow::in_force`].
 
+pub mod refusals;
 pub mod toml;
 
 use fconc_core::gaterec::harness::{CaseOutcome, GateSpec, HarnessError, run_case};
@@ -168,26 +169,23 @@ impl Atlas {
 pub struct RefusalRow {
     /// `FCONC-REF-nnn`.
     pub code: String,
-    /// The crate that emits it.
-    pub krate: String,
+    /// The crate that emits it, once one does.
+    pub krate: Option<String>,
 }
 
-/// Parses `registries/refusals.toml` into its code-to-crate rows.
+/// Parses `registries/refusals.toml` into its code-to-crate rows (the full registry is [`refusals::Registry`]).
 ///
 /// # Errors
-/// A line outside the subset, a row without `code` or `crate`, or a code listed twice.
+/// What [`refusals::Registry::parse`] refuses, or a code listed twice.
 pub fn parse_refusals(text: &str) -> Result<Vec<RefusalRow>, String> {
-    let doc = toml::parse(text)?;
+    let reg = refusals::Registry::parse(text)?;
     let mut rows: Vec<RefusalRow> = Vec::new();
-    for (table, keys) in &doc.tables {
-        if table != "refusal" {
-            return Err(format!("refusals: unknown table [[{table}]]"));
-        }
-        let code = req_str(keys, "code", "refusal row")?;
+    for e in reg.entries {
+        let code = format!("FCONC-REF-{:03}", e.number);
         if rows.iter().any(|r| r.code == code) {
             return Err(format!("refusals: {code} listed twice"));
         }
-        rows.push(RefusalRow { krate: req_str(keys, "crate", &code)?, code });
+        rows.push(RefusalRow { code, krate: e.krate });
     }
     Ok(rows)
 }
@@ -490,14 +488,22 @@ pub fn check_contracts(
         codes_seen += codes.len();
         for c in &codes {
             let owner = refusals.iter().find(|r| &r.code == c);
-            if owner.is_none_or(|r| r.krate != m.name) {
+            if owner.is_none_or(|r| r.krate.as_deref() != Some(m.name.as_str())) {
                 unowned += 1;
             }
             match owner {
-                Some(r) if r.krate == m.name => {}
+                Some(r) if r.krate.as_deref() == Some(m.name.as_str()) => {}
+                Some(RefusalRow { krate: None, .. }) => run.violations.push(violation(
+                    CONTRACT_INCOMPLETE,
+                    format!("{}: emits {c}, which registries/refusals.toml gives to no crate", m.name),
+                )),
                 Some(r) => run.violations.push(violation(
                     CONTRACT_INCOMPLETE,
-                    format!("{}: emits {c}, which registries/refusals.toml gives to {}", m.name, r.krate),
+                    format!(
+                        "{}: emits {c}, which registries/refusals.toml gives to {}",
+                        m.name,
+                        r.krate.as_deref().unwrap_or("")
+                    ),
                 )),
                 None => run.violations.push(violation(
                     CONTRACT_INCOMPLETE,

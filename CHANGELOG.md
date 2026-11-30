@@ -32,6 +32,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | v1.1-draft + IR-29, beads | 2026-11-29 | 17,759 lines | Plan turned into a 439-bead `br` graph; IR-29 (gate-record format, BD-090, two deps); 12 polish rounds | [`planning/integrate/beads/README.md`](planning/integrate/beads/README.md) |
 | first code (BD-090) | 2026-11-29 | — | Cargo workspace on stable 1.95; `fconc-core::gaterec` (FMT-GATEREC-1) and the e2e harness; BLAKE3 lifted from FrankenSim | [`crates/fconc-core/CONTRACT.md`](crates/fconc-core/CONTRACT.md) |
 | governance checks (BD-004) | 2026-11-29 | — | `xtask` check-scope, check-contracts, check-layers, check-modules; `registries/atlas.toml`, `refusals.toml`, `gates.toml` | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
+| refusal registry (BD-004) | 2026-11-29 | — | `registries/refusals.toml` imported from App. I (425 codes); `fconc-core::refusal` generated from it; `xtask check-refusals` (GATE-REF-01 registry leg, failing on 37 unnamed and 76 fixless codes); IR-30 | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -243,6 +244,46 @@ and GATE-CONTRACT-01.
 A planted mutation, which disabled `use crate::{…}` group detection, made the module test fail. It was reverted.
 What the checks do not claim is in [`xtask/CONTRACT.md`](xtask/CONTRACT.md); the main gap is that the registries
 are hand-written, because the `gen-*` generators belong to GATE-REF-01.
+
+## 8. The refusal registry and GATE-REF-01's registry leg (2026-11-29)
+
+GATE-REF-01 originally waited on robot docs and on the refusal envelope. Neither can exist before BD-013, and
+BD-013 needs BD-004 closed first, so the two beads blocked each other. IR-30 split the gate into two M0 legs. The
+registry leg belongs to BD-004 and the envelope leg to BD-013.
+
+**Delivered capability.**
+- **`registries/refusals.toml`.** It was imported once from the assembled plan by
+  `planning/tools/registries/import_refusals.py`, and from now on it is the source (IR-22). It holds:
+  - App. H.7's nine exit classes;
+  - the three effect states and their wire names;
+  - App. I.1's fifteen owner blocks;
+  - all 425 App. I.2 codes: 419 active and 6 retired.
+
+  Each code carries its name, meaning, section, exit and effect state. It also carries every fix the plan states
+  for it, with the plan line the fix came from: 108 `fix_cmd` templates and 235 prose hints.
+- **`fconc-core::refusal`.** `xtask gen-refusals` generates it from the registry. It contains a `RefusalCode`
+  enum, the `EffectState` enum and the `RETIRED` list. The generated text never spells a code in a form
+  `check-contracts` would count as emitted.
+- **`xtask check-refusals`** is the registry leg. It checks:
+  - unique codes, each in exactly one block;
+  - one exit from the table per code, never 0 or 1;
+  - exit 9 exactly for `EffectUnknown`;
+  - a unique CamelCase name and a fix on every active code;
+  - no exit, effect state or crate on retired codes;
+  - that the committed enum matches a fresh generation, byte for byte.
+- `check-contracts` now reads the full registry. It refuses a code in source whose row names no emitting crate.
+
+**Result on this repository: Fail (exit 8), honestly.** The plan's register gives no name for 37 active codes,
+most of them in the 300 block (§28.13), and no fix for 76 (48 in §11.6). The leg names every one.
+
+**Tests.** xtask has 19 tests, and fconc-core has 3 new ones for the enum.
+- The registry leg passes on a complete three-code registry. Thirteen planted defects and a stale enum each make
+  it fail with the right message.
+- The committed registry and enum agree.
+- xtask's 530–533 constants agree with the generated enum.
+- The binary e2e now expects exit 8 and a fifth record.
+
+A planted mutation, which disabled the exit-9 ⇔ `EffectUnknown` rule, made the defect test fail. It was reverted.
 
 ## Repository
 

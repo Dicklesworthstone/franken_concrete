@@ -12,14 +12,14 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use xtask::{
     Atlas, CheckRun, check_contracts, check_layers, check_modules, check_scope, check_wip, leg_in_force, load_commits,
-    load_members, parse_gates, parse_refusals, source_files, write_record,
+    load_members, parse_gates, parse_refusals, refusals, source_files, write_record,
 };
 
 /// Named file contents, each recorded as a gate-record input.
 type Inputs = Vec<(String, Vec<u8>)>;
 
-const USAGE: &str =
-    "usage: cargo run -p xtask -- <check-scope|check-contracts|check-layers|check-modules|check-all> [--records DIR]";
+const USAGE: &str = "usage: cargo run -p xtask -- \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-all|gen-refusals> [--records DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
     std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))
@@ -45,7 +45,26 @@ fn run() -> Result<i32, String> {
         "check-contracts" => &["check-contracts"],
         "check-layers" => &["check-layers"],
         "check-modules" => &["check-modules"],
-        "check-all" => &["check-scope", "check-contracts", "check-layers", "check-modules"],
+        "check-refusals" => &["check-refusals"],
+        "check-all" => &["check-scope", "check-contracts", "check-layers", "check-modules", "check-refusals"],
+        "gen-refusals" => {
+            let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
+                &root.join("registries/refusals.toml"),
+            )?))
+            .map_err(|e| format!("registries/refusals.toml: {e}"))?;
+            if args.iter().any(|a| a == "--stdout") {
+                print!("{}", refusals::generate(&reg));
+                return Ok(0);
+            }
+            let out = root.join(refusals::GENERATED);
+            std::fs::write(&out, refusals::generate(&reg)).map_err(|e| format!("{}: {e}", out.display()))?;
+            println!(
+                "gen-refusals: wrote {} ({} codes)",
+                refusals::GENERATED,
+                reg.entries.iter().filter(|e| e.active).count()
+            );
+            return Ok(0);
+        }
         _ => {
             eprintln!("{USAGE}");
             return Ok(2);
@@ -78,7 +97,11 @@ fn run() -> Result<i32, String> {
     };
     let mut worst = 0;
     for &cmd in wanted {
-        let gate = if cmd == "check-scope" { "GATE-SCOPE-01" } else { "GATE-CONTRACT-01" };
+        let gate = match cmd {
+            "check-scope" => "GATE-SCOPE-01",
+            "check-refusals" => "GATE-REF-01",
+            _ => "GATE-CONTRACT-01",
+        };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
         let mut inputs: Inputs = vec![atlas_in.clone(), gates_in.clone()];
         let run: CheckRun = match (cmd, row.leg.as_str()) {
@@ -90,6 +113,18 @@ fn run() -> Result<i32, String> {
             }
             ("check-scope", _) => check_scope(&atlas, &members),
             ("check-layers", _) => check_layers(&atlas, &members),
+            ("check-refusals", _) => {
+                let refusals_in = input(&root, &root.join("registries/refusals.toml"))?;
+                let generated = root.join(refusals::GENERATED);
+                let reg = refusals::Registry::parse(&String::from_utf8_lossy(&refusals_in.1))
+                    .map_err(|e| format!("registries/refusals.toml: {e}"))?;
+                inputs.push(refusals_in);
+                let on_disk = std::fs::read_to_string(&generated).ok();
+                if let Ok(x) = input(&root, &generated) {
+                    inputs.push(x);
+                }
+                refusals::check_refusals(&reg, on_disk.as_deref())
+            }
             ("check-modules", _) => {
                 inputs.extend(sources());
                 check_modules(&atlas, &members, &read)

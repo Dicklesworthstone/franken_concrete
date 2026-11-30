@@ -1,7 +1,7 @@
 # fconc-core CONTRACT (M0 slice: BD-090)
 
 Plan §31.4 lists `fconc-core` as crate 1: the shared types every crate may name. This contract covers only what
-exists today: `blake3`, `det::ToolchainPin` and `gaterec`. `ConcreteTime`, integer masses, `Money`, `KernelCtl`,
+exists today: `blake3`, `det::ToolchainPin`, `gaterec` and `refusal`. `ConcreteTime`, integer masses, `Money`, `KernelCtl`,
 `receipt`, `units` and `ids` are later beads (BD-005 onward) and are not claimed here.
 
 The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `unsafe`. It builds on stable Rust
@@ -15,6 +15,7 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
   capture time in microseconds since the Unix epoch), seeds (`u64`), steps, arithmetic text, and one verdict.
 - `gaterec::GateRecord::from_run_log` and `gaterec::verify`: run-log bytes, and record bytes.
 - `gaterec::harness`: a directory, a `GateSpec`, and one closure per case.
+- `refusal`: nothing at run time. The file is generated from `registries/refusals.toml` by `xtask gen-refusals`.
 
 ## Outputs
 
@@ -26,6 +27,10 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
   capture times, seeds, the toolchain pin, the arithmetic, and the run log's BLAKE3, byte length and event count.
 - The harness writes `<gate>__<leg>__<case>.runlog.jsonl` and `<gate>__<leg>__<case>.gaterec.json`, and a summary
   log with one line per case (gate, leg, case, verdict, record and log digests, command, inputs, seeds, last step).
+- `refusal::RefusalCode`: one variant per active code (419 today). Each has `number`, `name`, `exit`,
+  `effect_state`, `fix_cmd`, `fix_hint` and `section`. The type also provides `from_number`, `ALL`, and `Display`
+  as `FCONC-REF-nnn`. `refusal::EffectState` gives the three effect states with their wire names, and
+  `refusal::RETIRED` lists the six retired codes.
 
 ## Invariants
 
@@ -42,6 +47,9 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
 6. **The toolchain pin is what compiled the crate,** read from `rustc -vV`, never typed in.
 7. **BLAKE3 is the lifted upstream code** (`registries/lifts.toml`), checked against `b3sum 1.8.7` on 22 official
    test-vector lengths, one-shot and incremental.
+8. **The refusal enum is the registry.** `refusal.rs` is generated and never edited by hand. `xtask
+   check-refusals` (GATE-REF-01, registry leg) fails when its bytes differ from a fresh generation. Exit 9 occurs
+   exactly for `EffectUnknown`, and today only 240 is `PartialRecoverable` (tested).
 
 ## Refusals
 
@@ -58,6 +66,8 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
 `HarnessError`: `Io`, `Record` (with gate, case and last step), `UnexpectedVerdict` (gate, case, expected, got, last
 step), `BadCaseName`.
 
+`refusal` defines every `FCONC-REF` code. This crate emits none of them yet.
+
 ## What it does not claim
 
 - **Tamper evidence for a pair rewritten together.** Someone who edits a log and recomputes its record gets a
@@ -69,5 +79,10 @@ step), `BadCaseName`.
   `gates.toml` registry are BD-060.
 - **Signing.** Records are not signed. Release signing is DSR's Minisign contract (ADR-SUB-13).
 - **Keyed BLAKE3, KDF or XOF output.** Only plain hashing and the upstream's derive-domain mode are lifted.
+- **A complete refusal register.** 37 active codes have no name yet. Their variants are named `CodeNNN`, and
+  `name()` returns `""` for them. 76 have neither `fix_cmd` nor `fix_hint`, so both accessors return `None`.
+  GATE-REF-01's registry leg fails until the registry is completed. Each code's exit and effect state are as
+  plan App. I.2 states them; this crate does not check that they are right. The refusal envelope (FMT-ENV-1) and
+  robot docs are BD-013.
 - **Bitwise identity across targets.** Records carry the target triple, so the same gate built for two targets
   writes two different records. The format itself is target-independent (no floats; tested on the golden bytes).

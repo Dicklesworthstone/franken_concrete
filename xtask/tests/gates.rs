@@ -9,6 +9,7 @@ use fconc_core::gaterec::harness::{GateSpec, run_pair};
 use fconc_core::gaterec::{GateRun, GateVerdict, verify};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use xtask::refusals;
 use xtask::*;
 
 fn root() -> PathBuf {
@@ -257,6 +258,15 @@ fn layers_follow_the_dependency_law() {
     assert!(check_layers(&m1, &bad[1..2]).violations.is_empty(), "the sealer's world edge opens at M1");
 }
 
+/// One active registry row for `code`, emitted by `krate` when given.
+fn row(code: &str, krate: Option<&str>) -> String {
+    let c = krate.map(|k| format!("crate = \"{k}\"\n")).unwrap_or_default();
+    format!(
+        "[[refusal]]\ncode = \"FCONC-REF-{code}\"\nname = \"N{code}\"\nmeaning = \"m\"\nsection = \"§1\"\n\
+         status = \"active\"\nexit = 8\neffect_state = \"NoEffect\"\nfix_hint = \"h\"\n{c}"
+    )
+}
+
 const GOOD: &str = "# c\n## Inputs\n## Outputs\n## Invariants\n## refusals\n## What it does not claim\n";
 
 fn files(entries: &[(&str, &str)]) -> HashMap<PathBuf, String> {
@@ -265,7 +275,7 @@ fn files(entries: &[(&str, &str)]) -> HashMap<PathBuf, String> {
 
 #[test]
 fn contracts_need_five_headings() {
-    let reg = parse_refusals("[[refusal]]\ncode = \"FCONC-REF-530\"\ncrate = \"xtask\"\n").unwrap();
+    let reg = parse_refusals(&row("530", Some("xtask"))).unwrap();
     let ms = [member("xtask", &[])];
     let fs = files(&[("/ws/xtask/CONTRACT.md", GOOD)]);
     let read = |p: &Path| fs.get(p).cloned();
@@ -293,9 +303,9 @@ fn refusal_codes_are_found_exactly() {
 fn unregistered_or_misowned_refusals_are_refused() {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("xtask-refusals-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("src")).unwrap();
-    std::fs::write(dir.join("src/lib.rs"), "// emits FCONC-REF-531 and FCONC-REF-999\n").unwrap();
+    std::fs::write(dir.join("src/lib.rs"), "// emits FCONC-REF-531, FCONC-REF-999 and FCONC-REF-101\n").unwrap();
     let m = Member { name: "fconc-core".to_owned(), dir: dir.clone(), deps: vec![] };
-    let reg = parse_refusals("[[refusal]]\ncode = \"FCONC-REF-531\"\ncrate = \"xtask\"\n").unwrap();
+    let reg = parse_refusals(&format!("{}{}", row("531", Some("xtask")), row("101", None))).unwrap();
     let contract = dir.join("CONTRACT.md");
     let read = |p: &Path| if p == contract { Some(GOOD.to_owned()) } else { std::fs::read_to_string(p).ok() };
     let run = check_contracts(&[m], &reg, &read);
@@ -303,6 +313,7 @@ fn unregistered_or_misowned_refusals_are_refused() {
     assert_eq!(
         d,
         vec![
+            "fconc-core: emits FCONC-REF-101, which registries/refusals.toml gives to no crate",
             "fconc-core: emits FCONC-REF-531, which registries/refusals.toml gives to xtask",
             "fconc-core: emits FCONC-REF-999, which has no row in registries/refusals.toml",
         ]
@@ -410,7 +421,9 @@ fn e2e_gate_contract_01_positive_and_planted_negatives() {
         .unwrap_or_else(|e| panic!("{e}"));
 }
 
-/// The registered check itself: `xtask check-all` on this repository passes and writes three verifiable records.
+/// The registered checks on this repository: `xtask check-all` writes five verifiable records, byte-identical on
+/// a rerun. Four legs pass. GATE-REF-01's registry leg fails (exit 8) on the two gaps the plan's refusal register
+/// has today, codes with no name and codes with no fix; when the registry is completed this test changes with it.
 #[test]
 fn e2e_xtask_check_all_binary() {
     let check_all = |dir: &Path| {
@@ -421,11 +434,20 @@ fn e2e_xtask_check_all_binary() {
             .unwrap();
         let (so, se) = (String::from_utf8_lossy(&out.stdout).into_owned(), String::from_utf8_lossy(&out.stderr));
         eprintln!("{so}{se}");
-        assert_eq!(out.status.code(), Some(0));
-        so
+        assert_eq!(out.status.code(), Some(8), "the largest exit class: GATE-REF-01's registry leg");
+        (so, se.into_owned())
     };
     let (dir, again) = (out_dir("xtask-check-all"), out_dir("xtask-check-all-again"));
-    let (so, _) = (check_all(&dir), check_all(&again));
+    let ((so, se), _) = (check_all(&dir), check_all(&again));
+    assert!(so.contains("GATE-REF-01 check-refusals: Fail"), "{so}");
+    let gaps: Vec<&str> = se.lines().filter(|l| l.starts_with("GATE-REF-01 RegistryDisagreement")).collect();
+    assert_eq!(gaps.len(), 2, "{se}");
+    assert!(gaps[0].contains(": 37 active codes have no name: 303 304 305 307"), "{}", gaps[0]);
+    assert!(gaps[1].contains(": 76 active codes have neither fix_cmd nor fix_hint:"), "{}", gaps[1]);
+    assert!(
+        so.contains("GATE-REF-01 check-refusals: active codes by exit: 2:5 3:276 4:4 5:1 6:24 7:51 8:56 9:2"),
+        "{so}"
+    );
     let usage = std::process::Command::new(env!("CARGO_BIN_EXE_xtask")).arg("check-everything").output().unwrap();
     assert_eq!(usage.status.code(), Some(2), "bad usage exits 2 (App. H.7)");
     for (gate, leg, case) in [
@@ -433,12 +455,105 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-CONTRACT-01", "M0", "check-contracts"),
         ("GATE-CONTRACT-01", "M0", "check-layers"),
         ("GATE-CONTRACT-01", "M0", "check-modules"),
+        ("GATE-REF-01", "registry", "check-refusals"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
-        assert!(so.contains(&format!("{gate} {case}: Pass")), "{case}");
+        let verdict = if case == "check-refusals" { "Fail" } else { "Pass" };
+        assert!(so.contains(&format!("{gate} {case}: {verdict}")), "{case}");
         let name = format!("{gate}__{leg}__{case}.gaterec.json");
         let (first, second) = (std::fs::read(dir.join(&name)).unwrap(), std::fs::read(again.join(&name)).unwrap());
         assert_eq!(first, second, "{name}: a rerun on the same tree writes the same record bytes");
     }
+}
+
+fn registry() -> refusals::Registry {
+    refusals::Registry::parse(&std::fs::read_to_string(root().join("registries/refusals.toml")).unwrap()).unwrap()
+}
+
+/// A complete three-code registry, as text, for planted-defect tests.
+const SMALL: &str = "[[exit]]\ncode = 0\nmeaning = \"OK\"\n[[exit]]\ncode = 3\nmeaning = \"refusal\"\n\
+    [[exit]]\ncode = 9\nmeaning = \"unknown\"\n\
+    [[effect_state]]\nname = \"NoEffect\"\nwire = \"none\"\n[[effect_state]]\nname = \"PartialRecoverable\"\n\
+    wire = \"partial_recoverable\"\n[[effect_state]]\nname = \"EffectUnknown\"\nwire = \"unknown\"\n\
+    [[block]]\nfirst = 100\nlast = 199\nmeaning = \"b\"\nsections = \"§1\"\n\
+    [[refusal]]\ncode = \"FCONC-REF-101\"\nname = \"Alpha\"\nmeaning = \"see FCONC-REF-102\"\nsection = \"§1\"\n\
+    status = \"active\"\nexit = 3\neffect_state = \"NoEffect\"\nfix_cmd = \"fconc alpha fix\"\n\
+    [[refusal]]\ncode = \"FCONC-REF-102\"\nname = \"Beta\"\nmeaning = \"m\"\nsection = \"§1\"\n\
+    status = \"active\"\nexit = 9\neffect_state = \"EffectUnknown\"\nfix_hint = \"reconcile first\"\n\
+    [[refusal]]\ncode = \"FCONC-REF-103\"\nmeaning = \"withdrawn\"\nsection = \"§1\"\nstatus = \"retired\"\n";
+
+#[test]
+fn gate_ref_01_registry_leg_passes_a_complete_registry_and_names_each_defect() {
+    let good = refusals::Registry::parse(SMALL).unwrap();
+    let generated = refusals::generate(&good);
+    assert!(!generated.contains("FCONC-REF-102"), "generated text never reads as a code emitted by fconc-core");
+    let run = refusals::check_refusals(&good, Some(&generated));
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let defect = |from: &str, to: &str, regenerate: bool| {
+        let r = refusals::Registry::parse(&SMALL.replacen(from, to, 1)).unwrap();
+        let g = if regenerate { refusals::generate(&r) } else { generated.clone() };
+        let run = refusals::check_refusals(&r, Some(&g));
+        assert_eq!(run.verdict(), GateVerdict::Fail, "{from} -> {to}");
+        run.violations.iter().map(|v| v.detail.clone()).collect::<Vec<_>>().join(" | ")
+    };
+    let cases = [
+        (
+            "effect_state = \"EffectUnknown\"",
+            "effect_state = \"NoEffect\"",
+            "102: exit Some(9) with effect state Some(\"NoEffect\")",
+        ),
+        ("exit = 3\n", "exit = 9\n", "101: exit Some(9) with effect state Some(\"NoEffect\")"),
+        ("exit = 3\n", "exit = 1\n", "101 has exit 1, which is not a refusal exit"),
+        ("FCONC-REF-102\"\nname", "FCONC-REF-101\"\nname", "101 is listed twice"),
+        ("FCONC-REF-103", "FCONC-REF-203", "203 lies in 0 owner blocks"),
+        ("status = \"retired\"\n", "status = \"retired\"\nexit = 3\n", "103 is retired but carries an exit"),
+        ("name = \"Beta\"", "name = \"Alpha\"", "102 reuses the name Alpha"),
+        ("name = \"Beta\"", "name = \"beta-x\"", "102 has name \"beta-x\", not a CamelCase identifier"),
+        ("name = \"Beta\"\n", "", "1 active codes have no name: 102"),
+        ("fix_cmd = \"fconc alpha fix\"", "fix_cmd = \"make mend\"", "101 has a fix_cmd that is not a `fconc` command"),
+        ("fix_hint = \"reconcile first\"\n", "", "1 active codes have neither fix_cmd nor fix_hint: 102"),
+        ("wire = \"unknown\"", "wire = \"lost\"", "the effect-state table is"),
+        ("code = 3\nmeaning", "code = 1\nmeaning", "the exit table lists exit 1"),
+    ];
+    for (from, to, want) in cases {
+        let got = defect(from, to, true);
+        assert!(got.contains(want), "{from} -> {to}: {got}");
+    }
+    let stale = defect("fix_cmd = \"fconc alpha fix\"", "fix_cmd = \"fconc alpha mend\"", false);
+    assert!(stale.contains("crates/fconc-core/src/refusal.rs differs from the registry"), "{stale}");
+    let missing = refusals::check_refusals(&good, None);
+    assert!(missing.violations[0].detail.contains("refusal.rs is missing"));
+}
+
+#[test]
+fn the_committed_registry_and_generated_enum_agree() {
+    let reg = registry();
+    let on_disk = std::fs::read_to_string(root().join(refusals::GENERATED)).unwrap();
+    assert_eq!(on_disk, refusals::generate(&reg), "run `cargo run -p xtask -- gen-refusals`");
+    assert_eq!(reg.entries.len(), 425);
+    assert_eq!(reg.entries.iter().filter(|e| e.active).count(), fconc_core::refusal::RefusalCode::ALL.len());
+}
+
+/// xtask's own refusal constants agree with the registry and the generated enum.
+#[test]
+fn xtask_codes_agree_with_the_registry() {
+    use fconc_core::refusal::RefusalCode as R;
+    let a = atlas();
+    let mut extra = vec![member("fconc-extra", &[])];
+    let scope = check_scope(&a, &extra);
+    extra[0].deps.push(Dep { name: "fconc-cli".to_owned(), kind: DepKind::Normal, path: true });
+    let layers = check_layers(&a, &extra);
+    let none = |_p: &Path| None;
+    let contracts = check_contracts(&extra, &[], &none);
+    for (v, r) in [
+        (&scope.violations[0], R::CrateCapExceeded),
+        (&contracts.violations[0], R::ContractIncomplete),
+        (&layers.violations[0], R::LayerViolation),
+    ] {
+        assert_eq!((v.code.to_owned(), v.name, v.exit), (r.to_string(), r.name(), i32::from(r.exit())));
+        assert_eq!(registry().entry(r.number()).and_then(|e| e.krate.clone()).as_deref(), Some("xtask"));
+    }
+    assert_eq!((R::WipAlarm.exit(), R::WipAlarm.number()), (4, 533));
+    assert_eq!(registry().entry(533).and_then(|e| e.krate.clone()).as_deref(), Some("xtask"));
 }

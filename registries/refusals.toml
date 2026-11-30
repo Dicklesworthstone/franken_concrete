@@ -1,39 +1,4643 @@
-# registries/refusals.toml: refusal codes, their exit class and the crate that emits them (ADR-ATLAS-05; §11.7).
+# registries/refusals.toml: the refusal registry (ADR-GUARD-04; plan §11.6–§11.7, App. I; GATE-REF-01).
 #
-# Every FCONC-REF code that appears in a crate's source must have a row here naming that crate, or
-# `xtask check-contracts` refuses with FCONC-REF-531 (GATE-CONTRACT-01). The plan's full refusal register is
-# generated into this file by `xtask gen-refusals` (GATE-REF-01, BD-004); until then it holds the codes in code.
+# Imported once from the assembled plan by planning/tools/registries/import_refusals.py; plan sha256
+# 1bc8bf938399ad49c0147a5be739d7a36048bd5a88e1ef372412295e5a8ecaf9. From now on this file is the source (IR-22, §36.2 rule 10): edit it
+# here, then run `cargo run -p xtask -- gen-refusals` to regenerate `fconc-core::refusal`.
+#
+# [[exit]]: the exit classes (App. H.7). [[effect_state]]: the three effect states and their wire names (§11.4).
+# [[block]]: the owner blocks (App. I.1). [[refusal]]: one row per code: `name`, `meaning`, `section`, `status`
+# (`active`, or `retired`, which is never emitted and reserved against reuse), `exit` and `effect_state` (active
+# codes), `fix_cmd` (a `fconc` command template) and `fix_hint` (prose) where the plan gives them, `fix_source`
+# (the plan line each fix came from), and `crate` once some crate emits the code.
 
 schema_version = 1
+
+[[exit]]
+code = 0
+meaning = "OK"
+
+[[exit]]
+code = 2
+meaning = "Usage"
+
+[[exit]]
+code = 3
+meaning = "Domain-law refusal"
+
+[[exit]]
+code = 4
+meaning = "Degraded: partial, with the reasons listed"
+
+[[exit]]
+code = 5
+meaning = "Foundation I/O"
+
+[[exit]]
+code = 6
+meaning = "Conflict or stale"
+
+[[exit]]
+code = 7
+meaning = "Safety or authorization"
+
+[[exit]]
+code = 8
+meaning = "Verification failure"
+
+[[exit]]
+code = 9
+meaning = "Outcome unknown. Never retry blindly"
+
+[[effect_state]]
+name = "NoEffect"
+wire = "none"
+
+[[effect_state]]
+name = "PartialRecoverable"
+wire = "partial_recoverable"
+
+[[effect_state]]
+name = "EffectUnknown"
+wire = "unknown"
+
+[[block]]
+first = 101
+last = 119
+meaning = "Conduct gates: 101 `LoadPastSpecAge`, 102 discharge past `DischargeTerm`, legal load, HOS, water and w/cm, tolerance, permit"
+sections = "§19–§20"
+
+[[block]]
+first = 120
+last = 159
+meaning = "Regulatory status and carbon semantics (B6's 120–150 kept); 130–132 are §20's quality guards (IR-02)"
+sections = "§23–§24, §20"
+
+[[block]]
+first = 160
+last = 199
+meaning = "Units, bases, measurand mixing, physics validity box, unsupported family; 176–189 kiln-feed to SCM"
+sections = "§8, §13–§18"
+
+[[block]]
+first = 200
+last = 249
+meaning = "Evidence, provenance, staleness, confidentiality and CBI (B6 210 kept)"
+sections = "§7, §12"
+
+[[block]]
+first = 250
+last = 279
+meaning = "The data lane: per-operation source rights, mirror, first print, entity resolution (B5 253–258 kept; 252 withdrawn into 275); 260–269 unassigned (IR-13)"
+sections = "§30, §33"
+
+[[block]]
+first = 300
+last = 399
+meaning = "Authority, mandate, OT, walls, release (B7 308 and 330–335 kept)"
+sections = "§28"
+
+[[block]]
+first = 400
+last = 449
+meaning = "Claim limits: no-claim flags, UU, contrast-only, counterfactual not observable"
+sections = "§7, §11, §22–§26"
+
+[[block]]
+first = 450
+last = 469
+meaning = "Solver: budget, gap above bound, infeasible certificate, unadmitted solver"
+sections = "§19–§21, §31"
+
+[[block]]
+first = 470
+last = 479
+meaning = "FC-2 supply-chain solver refusals (IR-01)"
+sections = "§13–§17"
+
+[[block]]
+first = 500
+last = 599
+meaning = "Integration and substrate: runtime ids, closures, lifts, workers, FA bridge, FQ seam, MCP"
+sections = "§30–§32, §35"
+
+[[block]]
+first = 600
+last = 699
+meaning = "Gym: invalid or ineligible request, insufficient power, sealed-truth access, unreleased outcome, foil audit"
+sections = "§27"
+
+[[block]]
+first = 700
+last = 749
+meaning = "Fence and antitrust (B6 701–705 kept)"
+sections = "§22, §27"
+
+[[block]]
+first = 750
+last = 799
+meaning = "Books and FA: projection vs truth, election, materiality, intercompany"
+sections = "§25"
+
+[[block]]
+first = 800
+last = 849
+meaning = "National twin: posterior-only quantity, CBI-derived, district-withheld"
+sections = "§34"
+
+[[block]]
+first = 850
+last = 899
+meaning = "Precast, products, packaged goods"
+sections = "§21"
+
+[[refusal]]
+code = "FCONC-REF-101"
+name = "LoadPastSpecAge"
+meaning = "predicted discharge age at release exceeds the DischargeTerm; exit 3"
+section = "§19.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc return dispose"
+fix_source = "plan:5513"
+
+[[refusal]]
+code = "FCONC-REF-102"
+name = "DischargeTermUnmet"
+meaning = "missing or unpinned term; late discharge without waiver (absorbs 133); exit 3"
+section = "§19.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc order set-discharge-term <order>"
+fix_source = "plan:5512"
+
+[[refusal]]
+code = "FCONC-REF-103"
+name = "LegalLoadExceeded"
+meaning = "measured gross ± U over the rounded LoadLimitRule, or Indeterminate; exit 3"
+section = "§19.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc load-limit show --state <s> --axles <cfg>"
+fix_source = "plan:5492, plan:5512"
+
+[[refusal]]
+code = "FCONC-REF-104"
+name = "LoadPermitInvalid"
+meaning = "permit expired, wrong vehicle, or off-segment route; exit 3"
+section = "§19.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-105"
+name = "HosLimit"
+meaning = "§395 limit broken, or driver history or regime unknown; exit 3"
+section = "§19.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc driver clocks --driver <d>"
+fix_source = "plan:5513"
+
+[[refusal]]
+code = "FCONC-REF-106"
+name = "SpecimenSelectionPostHoc"
+meaning = "specimen assigned, dropped or swapped after results; exit 3"
+section = "§20.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc qc specimens show --test <t>"
+fix_source = "plan:6195"
+
+[[refusal]]
+code = "FCONC-REF-107"
+name = "UnauthorizedWater"
+meaning = "addition outside its AdjustmentProtocol (total, place, time, authority); exit 3"
+section = "§19.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc load adjust --protocol <p>"
+fix_source = "plan:5514"
+
+[[refusal]]
+code = "FCONC-REF-108"
+name = "WcmAboveSpecMax"
+meaning = "ticket w/cm above the specification maximum; exit 3"
+section = "§19.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-109"
+name = "MoistureBasisStale"
+meaning = "no valid moisture observation in calibrated support; exit 3"
+section = "§19.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-110"
+name = "BatchToleranceExceeded"
+meaning = "outside C94 tolerance, or no calibration curve over the used range; exit 3"
+section = "§19.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-111"
+name = "MixChangeUnmatched"
+meaning = "mix change on mean strength, not matched acceptance; exit 3"
+section = "§20.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-112"
+name = "MixOutsideSpec"
+meaning = "violates a confirmed exposure, cementitious, SCM or air limit; exit 3"
+section = "§20.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-113"
+name = "SourceNotApproved"
+meaning = "lot from a source not approved for project and scope; exit 3"
+section = "§20.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-114"
+name = "SubmittalNotApproved"
+meaning = "mix scheduled or batched before approval; exit 3"
+section = "§20.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-115"
+name = "SpecFieldUnconfirmed"
+meaning = "SpecField lacks current VerifyAgainstSource or AdoptForDecision; exit 3"
+section = "§20.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc spec verify --field"
+fix_source = "plan:6215"
+
+[[refusal]]
+code = "FCONC-REF-116"
+name = "ApplicableObligationSkipped"
+meaning = "mandatory obligation skipped (was InvestigationStepSkipped); exit 3"
+section = "§20.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc qc case show <case>"
+fix_source = "plan:6195, plan:6218"
+
+[[refusal]]
+code = "FCONC-REF-117"
+name = "TestPlanUnregistered"
+meaning = "sample or lab assignment outside the registered plan; exit 3"
+section = "§20.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-118"
+name = "WashoutUnpermitted"
+meaning = "wash water or disposal on an unpermitted path; exit 3"
+section = "§19.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-119"
+name = "ReturnReuseUnauthorized"
+meaning = "fresh reuse without purchase authority or lot evidence; exit 3"
+section = "§19.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-120"
+name = "TransitionWithoutSource"
+meaning = "(exit 3)"
+section = "§23.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc reg propose --source <doc>"
+fix_source = "plan:7419"
+
+[[refusal]]
+code = "FCONC-REF-121"
+name = "NonBindingStageAsBinding"
+meaning = "(exit 3)"
+section = "§23.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc reg binding --explain"
+fix_source = "plan:7420"
+
+[[refusal]]
+code = "FCONC-REF-122"
+name = "LabelAsStatus"
+meaning = "(exit 3)"
+section = "§23.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "cite the dated legal document"
+fix_source = "plan:7421"
+
+[[refusal]]
+code = "FCONC-REF-123"
+name = "BinaryComplianceVerdict"
+meaning = "(exit 3)"
+section = "§23.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "read `binding.evidence`"
+fix_source = "plan:7422"
+
+[[refusal]]
+code = "FCONC-REF-124"
+name = "FixturePastVerification"
+meaning = "(exit 6)"
+section = "§23.6"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_cmd = "fconc reg fixtures verify"
+fix_source = "plan:7423"
+
+[[refusal]]
+code = "FCONC-REF-125"
+name = "PublicationAsStatus"
+meaning = "(exit 3)"
+section = "§23.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`NotObservable{unpublished}`"
+fix_source = "plan:7424"
+
+[[refusal]]
+code = "FCONC-REF-126"
+name = "SingleTimeQuery"
+meaning = "(exit 2)"
+section = "§23.6"
+status = "active"
+exit = 2
+effect_state = "NoEffect"
+fix_hint = "add `--valid` and `--record`"
+fix_source = "plan:7425"
+
+[[refusal]]
+code = "FCONC-REF-127"
+name = "PermitTermWithoutText"
+meaning = "(exit 3)"
+section = "§23.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "attach the permit `SourceDoc`"
+fix_source = "plan:7426"
+
+[[refusal]]
+code = "FCONC-REF-128"
+name = "PricedLegalGate"
+meaning = "(exit 3)"
+section = "§23.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "keep it tri-state"
+fix_source = "plan:7427"
+
+[[refusal]]
+code = "FCONC-REF-129"
+name = "ConditionInputsConflated"
+meaning = "(exit 3)"
+section = "§23.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc reg paths <obligation>"
+fix_source = "plan:7428"
+
+[[refusal]]
+code = "FCONC-REF-130"
+name = "TestAssemblyInvalid"
+meaning = "kept B6 code (IR-02); exit 3"
+section = "§20.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-131"
+name = "FcrBelowFloor"
+meaning = "target below f′cr from documented s; kept B6 code (IR-02); exit 3"
+section = "§20.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc quality fcr"
+fix_source = "plan:6215"
+
+[[refusal]]
+code = "FCONC-REF-132"
+name = "AgeNotProtocolAge"
+meaning = "other-age result as protocol-age test (was EarlyAgeAsTwentyEight; B6); exit 3"
+section = "§20.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-133"
+meaning = "retired, never emitted: discharge past term without waiver is P3B's FCONC-REF-102 (reserved against reuse; R2B-16)"
+section = "§23.6"
+status = "retired"
+
+[[refusal]]
+code = "FCONC-REF-134"
+name = "SurvivingPathDropped"
+meaning = "(exit 3)"
+section = "§23.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "register the path"
+fix_source = "plan:7429"
+
+[[refusal]]
+code = "FCONC-REF-140"
+name = "Co2ScopeOrBasis"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc sustain ledger --explain"
+fix_source = "plan:7756"
+
+[[refusal]]
+code = "FCONC-REF-141"
+name = "EpdNotComparable"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc sustain comparable a b"
+fix_source = "plan:7757"
+
+[[refusal]]
+code = "FCONC-REF-142"
+name = "FacilityToProductIntensity"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc sustain intensity"
+fix_source = "plan:7758"
+
+[[refusal]]
+code = "FCONC-REF-143"
+name = "CreditBeforeSustained"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc capital stagegate <id>"
+fix_source = "plan:7759"
+
+[[refusal]]
+code = "FCONC-REF-144"
+name = "BenchmarkEditionUnpinned"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "pin the edition in the rule"
+fix_source = "plan:7760"
+
+[[refusal]]
+code = "FCONC-REF-145"
+name = "SelectionAsCash"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "carry it as a StageGate state"
+fix_source = "plan:7761"
+
+[[refusal]]
+code = "FCONC-REF-146"
+name = "CreditBeforeVerification"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "await the verification event"
+fix_source = "plan:7762"
+
+[[refusal]]
+code = "FCONC-REF-147"
+name = "UnregisteredShadowPrice"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "register the scenario"
+fix_source = "plan:7763"
+
+[[refusal]]
+code = "FCONC-REF-148"
+name = "AverageAsProductEpd"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "issue or cite a product EPD"
+fix_source = "plan:7764"
+
+[[refusal]]
+code = "FCONC-REF-149"
+name = "DeclarationExpired"
+meaning = "(exit 6)"
+section = "§24.6"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_hint = "renew or re-cite"
+fix_source = "plan:7765"
+
+[[refusal]]
+code = "FCONC-REF-150"
+name = "JurisdictionFromOwnerOrNaics"
+meaning = "(exit 3)"
+section = "§23.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc reg jurisdiction --facts"
+fix_source = "plan:7430"
+
+[[refusal]]
+code = "FCONC-REF-151"
+name = "JurisdictionWithoutBoundary"
+meaning = "(exit 3)"
+section = "§23.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "supply facts"
+fix_source = "plan:7431"
+
+[[refusal]]
+code = "FCONC-REF-152"
+name = "ComparisonPurposeMissing"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`--purpose <p>`"
+fix_source = "plan:7766"
+
+[[refusal]]
+code = "FCONC-REF-153"
+name = "ComparisonBeyondPurpose"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "cite it for its purpose only"
+fix_source = "plan:7767"
+
+[[refusal]]
+code = "FCONC-REF-154"
+name = "CarbonTypesConflated"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc sustain ledger --species"
+fix_source = "plan:7768"
+
+[[refusal]]
+code = "FCONC-REF-155"
+name = "AvoidedAsNegativeMass"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "record a counterfactual difference"
+fix_source = "plan:7769"
+
+[[refusal]]
+code = "FCONC-REF-156"
+name = "AttributeDoubleAllocated"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc sustain attribute <id>"
+fix_source = "plan:7770"
+
+[[refusal]]
+code = "FCONC-REF-157"
+name = "SupplierFootprintOverlap"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "replace, never add"
+fix_source = "plan:7771"
+
+[[refusal]]
+code = "FCONC-REF-158"
+name = "ProspectiveAsRealized"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "label it; report its distribution"
+fix_source = "plan:7772"
+
+[[refusal]]
+code = "FCONC-REF-159"
+name = "CohortScopeUnlabelled"
+meaning = "(exit 3)"
+section = "§24.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc capital share --cohort"
+fix_source = "plan:7773"
+
+[[refusal]]
+code = "FCONC-REF-160"
+name = "DimensionMismatch"
+meaning = "exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-161"
+name = "BasisMismatch"
+meaning = "cross-basis operation without a bridge; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-162"
+name = "TonBasisUnstated"
+meaning = "exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-163"
+name = "SilentConversion"
+meaning = "conversion outside a registered BasisBridge; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-164"
+name = "MeasurandMismatch"
+meaning = "specimen, cure or age mixed; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-165"
+name = "PopulationUnstated"
+meaning = "bare plant count; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-166"
+name = "CapacityBasisUnstated"
+meaning = "no CapacityMeasure, another product or kind, or capacity as demand (L3); exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-167"
+name = "VolumeWithoutMassBasis"
+meaning = "yd³ summed without mass and unit weight; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-168"
+name = "NonAdditiveAggregation"
+meaning = "ratio or intensive quantity summed; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-169"
+name = "TimeOverflow"
+meaning = "checked time arithmetic failed; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-170"
+name = "PriceYearUnstated"
+meaning = "used to calibrate; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-171"
+name = "SupportMismatch"
+meaning = "exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-172"
+name = "QuantityOverflow"
+meaning = "a quotient does not fit i128; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc units explain"
+fix_hint = "rescale the unit, or split the operation (`fconc units explain`)"
+fix_source = "plan:2291"
+
+[[refusal]]
+code = "FCONC-REF-173"
+name = "QuantizationUnreceipted"
+meaning = "a rounding without a QuantizationEvent; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "route through `Resolution` with an event"
+fix_source = "plan:2292"
+
+[[refusal]]
+code = "FCONC-REF-174"
+meaning = "retired (IR-26): capacity mismatch splits into 166, 171 and 162 (L3); see FCONC-REF-166"
+section = "§11.6"
+status = "retired"
+
+[[refusal]]
+code = "FCONC-REF-175"
+name = "NonCanonicalExactInteger"
+meaning = "JSON number, -0, leading zero or duplicate key; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "re-encode as a canonical decimal string"
+fix_source = "plan:2294"
+
+[[refusal]]
+code = "FCONC-REF-176"
+name = "ModulusDenominatorFloor"
+meaning = "denominator ≤ d_min in an admitted scenario (exit 3)"
+section = "§13.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "drop the lot; new window"
+fix_source = "plan:2876"
+
+[[refusal]]
+code = "FCONC-REF-177"
+name = "OxideBasisUndeclared"
+meaning = "basis, LOI claim or LSF convention missing or mixed (exit 3)"
+section = "§13.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`units convert --bridge`"
+fix_source = "plan:2877"
+
+[[refusal]]
+code = "FCONC-REF-178"
+name = "FeasibilitySetUnstated"
+meaning = "point assays, no checked set or scope, or unscoped coverage (exit 3)"
+section = "§13.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`rawmix solve --set`"
+fix_source = "plan:2878"
+
+[[refusal]]
+code = "FCONC-REF-179"
+name = "KilnFeedWithoutCustody"
+meaning = "draw without custody into a kiln-feed node (exit 3)"
+section = "§13.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "register the node; import receipt"
+fix_source = "plan:2879"
+
+[[refusal]]
+code = "FCONC-REF-180"
+name = "KilnActBelowWeek"
+meaning = "scored kiln act on an Event/Hour clock (exit 3)"
+section = "§14.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "state it as a weekly band"
+fix_source = "plan:3315"
+
+[[refusal]]
+code = "FCONC-REF-181"
+name = "SiblingOnlyComparator"
+meaning = "rank row compared only with the sibling family (exit 3)"
+section = "§14.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "add a KAT or rung-2 case"
+fix_source = "plan:3316"
+
+[[refusal]]
+code = "FCONC-REF-182"
+name = "FreeTerminalCondition"
+meaning = "wear unposted or horizon without RemainingLife (exit 3)"
+section = "§14.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc kiln condition"
+fix_source = "plan:3317"
+
+[[refusal]]
+code = "FCONC-REF-183"
+name = "EnergyBasisUnstated"
+meaning = "fuels compared without usable-energy basis (exit 3)"
+section = "§14.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc fuel show"
+fix_source = "plan:3318"
+
+[[refusal]]
+code = "FCONC-REF-184"
+name = "ProcessCo2Identity"
+meaning = "regulatory CO₂ ≠ Eq. H-3, nc term missing, route as species (exit 8)"
+section = "§14.7"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "`co2 explain`"
+fix_source = "plan:3319"
+
+[[refusal]]
+code = "FCONC-REF-185"
+name = "SiloProductConflict"
+meaning = "incompatible products in one bin and window, or no purge (exit 3)"
+section = "§15.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`silo plan --purge`"
+fix_source = "plan:3710"
+
+[[refusal]]
+code = "FCONC-REF-186"
+name = "InaccessibleStockCounted"
+meaning = "withdrawal beyond the accessible lower bound (exit 3)"
+section = "§15.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`silo show --accessible`"
+fix_source = "plan:3711"
+
+[[refusal]]
+code = "FCONC-REF-187"
+name = "CementSpecClaimUnsupported"
+meaning = "claim unpinned, failing, unevidenced or inherited (exit 3)"
+section = "§15.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`cement claims check`"
+fix_source = "plan:3712"
+
+[[refusal]]
+code = "FCONC-REF-188"
+name = "InTransitAsOnHand"
+meaning = "afloat, at-berth or booked mass counted as stock (exit 3)"
+section = "§16.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`terminal show --in-transit`"
+fix_source = "plan:3959"
+
+[[refusal]]
+code = "FCONC-REF-189"
+name = "ScmStateUnmet"
+meaning = "SCM lot blended below Approved, or transition without evidence (exit 3)"
+section = "§17.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`source qualify status`"
+fix_source = "plan:4276"
+
+[[refusal]]
+code = "FCONC-REF-190"
+name = "OutsideValidityBox"
+meaning = "card outside its validity box, or equal-mass SCM family swap (P3A); exit 3"
+section = "§18.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`material evidence`"
+fix_source = "plan:4889"
+
+[[refusal]]
+code = "FCONC-REF-191"
+name = "MaturityUncalibrated"
+meaning = "strength from a clock without calibration; exit 3"
+section = "§18.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`maturity calibrate`"
+fix_source = "plan:4890"
+
+[[refusal]]
+code = "FCONC-REF-192"
+name = "ClockCurveConflated"
+meaning = "clock used as curve, or 28-day fit admits a strip time; exit 3"
+section = "§18.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`robot-docs guide`"
+fix_source = "plan:4891"
+
+[[refusal]]
+code = "FCONC-REF-193"
+name = "ObservationMapUnvalidated"
+meaning = "slump→τ₀ or torque→air without validated map; exit 3"
+section = "§18.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`material evidence`"
+fix_source = "plan:4892"
+
+[[refusal]]
+code = "FCONC-REF-194"
+name = "GenericDurabilityScore"
+meaning = "generic durability score offered for qualification; exit 3"
+section = "§18.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`durability screen`"
+fix_source = "plan:4893"
+
+[[refusal]]
+code = "FCONC-REF-195"
+name = "ThermalLimitUnbound"
+meaning = "limit lacks units, edition or clause, or both unit pairs used; exit 3"
+section = "§18.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`spec verify`"
+fix_source = "plan:4894"
+
+[[refusal]]
+code = "FCONC-REF-196"
+name = "FreshAirAsHardened"
+meaning = "fresh air % used as air-void spacing; exit 3"
+section = "§18.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`material evidence`"
+fix_source = "plan:4895"
+
+[[refusal]]
+code = "FCONC-REF-197"
+name = "ChargeAsDiffusion"
+meaning = "charge passed used as a diffusion coefficient; exit 3"
+section = "§18.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`durability screen`"
+fix_source = "plan:4896"
+
+[[refusal]]
+code = "FCONC-REF-198"
+name = "WaterSourcesIncomplete"
+meaning = "w/cm missing a registered water source; exit 3"
+section = "§18.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`physics balance check`"
+fix_source = "plan:4897"
+
+[[refusal]]
+code = "FCONC-REF-200"
+name = "MissingEvidenceClass"
+meaning = "exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-201"
+name = "ClassAboveCeiling"
+meaning = "class or colour exceeds meet(ceiling(transform), min(inputs)); exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-202"
+name = "AssertionAsLeaf"
+meaning = "an Assertion used as a decision input; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-203"
+name = "AttestationAsEvidence"
+meaning = "a signature used to raise class; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-204"
+name = "MissingProvenance"
+meaning = "exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-205"
+name = "StaleEvidence"
+meaning = "exit 6"
+section = "§11.6"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-206"
+name = "AvailableAfterDecision"
+meaning = "record not available at decision time; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-207"
+name = "NotObservableAsNumber"
+meaning = "non-Known state rendered as a number; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-208"
+name = "ValidityOutsideSupport"
+meaning = "model or bridge used outside its ValiditySupport; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`next_actions` names the calibration evidence"
+fix_source = "plan:2295"
+
+[[refusal]]
+code = "FCONC-REF-209"
+name = "AbsenceUntyped"
+meaning = "negative statement without A0–A4; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-210"
+name = "SubstituteOrStaleAsWithinLimit"
+meaning = "Substitute-data or stale period rendered as within-limit (B6, kept); exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-211"
+name = "ConfidentialityDowngrade"
+meaning = "exit 7"
+section = "§11.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-212"
+name = "CbiField"
+meaning = "exposed; exit 7"
+section = "§11.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-213"
+name = "NonIdentifiable"
+meaning = "attribution without the separating measurement; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc qc evidence buy companion"
+fix_source = "plan:6217"
+
+[[refusal]]
+code = "FCONC-REF-214"
+name = "UnregisteredOrLateResolution"
+meaning = "resolve before a counted registration; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-216"
+name = "ResolutionSourceMismatch"
+meaning = "wrong source, vintage, measurand or support; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-217"
+name = "PooledNonIndependent"
+meaning = "dependent lanes pooled; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-218"
+name = "SegmentPoolUnregistered"
+meaning = "exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-219"
+name = "HindcastAsSkill"
+meaning = "exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-220"
+name = "DeterminismClassExceeded"
+meaning = "exit 8"
+section = "§11.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-221"
+name = "ReplayMismatch"
+meaning = "exit 8"
+section = "§11.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-222"
+name = "DigestMismatch"
+meaning = "hash chain or CAS; exit 8"
+section = "§11.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-223"
+name = "MissingPrincipal"
+meaning = "exit 7"
+section = "§11.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-224"
+name = "WriterFenced"
+meaning = "stale writer epoch; exit 6"
+section = "§11.6"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-225"
+name = "AnchorStale"
+meaning = "exit 6"
+section = "§11.6"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-226"
+name = "ConservationViolation"
+meaning = "unbalanced commit or plug account; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-227"
+name = "QuantizationAsPhysicalResidual"
+meaning = "exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "move the amount to the quantization ledger"
+fix_source = "plan:2296"
+
+[[refusal]]
+code = "FCONC-REF-228"
+name = "LinkBelowThreshold"
+meaning = "used as Linked; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-229"
+name = "MixVersionMissing"
+meaning = "on a ticket; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc mix version show"
+fix_source = "plan:1608"
+
+[[refusal]]
+code = "FCONC-REF-230"
+name = "AliasOverwrite"
+meaning = "exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-231"
+name = "IdReuse"
+meaning = "exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-232"
+name = "VerificationIncomplete"
+meaning = "digest, locator, method, reviewer or uncertainty missing; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc claim verify"
+fix_hint = "`fconc claim verify` with all fields"
+fix_source = "plan:2297"
+
+[[refusal]]
+code = "FCONC-REF-233"
+name = "DeterminationUnverified"
+meaning = "no verified source, or an Agent or Service issuer; exit 7"
+section = "§11.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc determination record --source"
+fix_hint = "`fconc determination record --source` and a human verification"
+fix_source = "plan:2298"
+
+[[refusal]]
+code = "FCONC-REF-234"
+name = "DeterminationOutOfScope"
+meaning = "other subject version, scope, condition or validity; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "obtain or cite the applicable determination"
+fix_source = "plan:2299"
+
+[[refusal]]
+code = "FCONC-REF-235"
+name = "GoodTuringInadmissible"
+meaning = "frame, taxonomy, stationarity or n_min fails; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "carry the gap as `StressBound`, `SetValued` or `FlipMargin`"
+fix_source = "plan:2300"
+
+[[refusal]]
+code = "FCONC-REF-236"
+name = "RobustnessUnchecked"
+meaning = "NotDecisionRelevant without a run check; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "run the registered robustness check"
+fix_source = "plan:2301"
+
+[[refusal]]
+code = "FCONC-REF-237"
+name = "TzRuleUnpinned"
+meaning = "civil projection without a tzdb version; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "register `SiteCivilTime` for the interval"
+fix_source = "plan:2302"
+
+[[refusal]]
+code = "FCONC-REF-238"
+name = "CivilTimeAmbiguous"
+meaning = "DST fold or gap without a registered rule; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "supply the source offset or register the rule"
+fix_source = "plan:2303"
+
+[[refusal]]
+code = "FCONC-REF-239"
+name = "RestoreFrontierMismatch"
+meaning = "restored frontier or certificates differ; exit 8"
+section = "§11.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "restore from another verified backup"
+fix_source = "plan:2304"
+
+[[refusal]]
+code = "FCONC-REF-240"
+name = "InterruptedPublishUnrecovered"
+meaning = "staging state awaits recovery; exit 6; PartialRecoverable"
+section = "§11.6"
+status = "active"
+exit = 6
+effect_state = "PartialRecoverable"
+fix_cmd = "fconc ledger recover"
+fix_source = "plan:2305"
+
+[[refusal]]
+code = "FCONC-REF-241"
+name = "NumericProfileMissing"
+meaning = "certificate without a profile digest; exit 8"
+section = "§11.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "re-run the kernel under a registered profile"
+fix_source = "plan:2306"
+
+[[refusal]]
+code = "FCONC-REF-242"
+name = "IdentityConflicted"
+meaning = "a Conflicted facet used as Linked; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc ticket resolve --unresolved"
+fix_hint = "`fconc ticket resolve --unresolved` (human review)"
+fix_source = "plan:2307"
+
+[[refusal]]
+code = "FCONC-REF-243"
+name = "ProvenanceClusterDoubleCount"
+meaning = "exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "assign the source's cluster id"
+fix_source = "plan:2308"
+
+[[refusal]]
+code = "FCONC-REF-244"
+name = "ImproperScore"
+meaning = "pointwise clipping, unregistered family, or finite grid called CRPS; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "register a proper `ScoreSpec`"
+fix_source = "plan:2309"
+
+[[refusal]]
+code = "FCONC-REF-245"
+name = "UnregisteredLearningChange"
+meaning = "evidence across a protocol or estimand change; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "register a new `LearningProtocol`"
+fix_source = "plan:2310"
+
+[[refusal]]
+code = "FCONC-REF-246"
+name = "NeffAsSampleUnit"
+meaning = "n_eff in a test statistic or guarantee; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "use the registered covariance-aware test"
+fix_source = "plan:2311"
+
+[[refusal]]
+code = "FCONC-REF-247"
+name = "CalibrationUnsupported"
+meaning = "no stratum evidence, or heuristic read as probability; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "report `InsufficientEvidence`"
+fix_source = "plan:2312"
+
+[[refusal]]
+code = "FCONC-REF-248"
+name = "MonitorBudgetUnregistered"
+meaning = "no filtration, increments, budget share or restart rule; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "register a `MonitorSpec`"
+fix_source = "plan:2313"
+
+[[refusal]]
+code = "FCONC-REF-249"
+name = "GenealogyStaleView"
+meaning = "view built on a superseded upstream claim; exit 6"
+section = "§11.6"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_cmd = "fconc genealogy regenerate --from <claim>"
+fix_source = "plan:2314"
+
+[[refusal]]
+code = "FCONC-REF-250"
+name = "UnknownSourceId"
+meaning = "(exit 3): source_id absent from registries/sources.toml"
+section = "§33.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Register source metadata and its `SourceRights` in `registries/sources.toml`."
+fix_source = "plan:12683"
+
+[[refusal]]
+code = "FCONC-REF-251"
+name = "ForbiddenOrRetiredEndpoint"
+meaning = "(exit 3): live call to Forbidden NWIS or retired HIFLD"
+section = "§33.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Switch to designated successor (`USGS-17`, `TRN-11`) or pass `--hindcast-cas`."
+fix_source = "plan:12684"
+
+[[refusal]]
+code = "FCONC-REF-252"
+meaning = "Withdrawn, never emitted; see FCONC-REF-275 (unratified T2-REVIEW export = Unknown right; IR-27 F11)"
+section = "§33.6"
+status = "retired"
+
+[[refusal]]
+code = "FCONC-REF-253"
+name = "LicenceScreenFailed"
+meaning = "(exit 3): non-matdb data-lane source's met right Denied or ungranted (matdb: P5A 548)"
+section = "§33.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Record a separate permission grant or substitute a source that grants the operation; a private layer does not make commercial use non-commercial."
+fix_source = "plan:12686"
+
+[[refusal]]
+code = "FCONC-REF-254"
+name = "OdblContamination"
+meaning = "(exit 3): ODbL leaf joined into a non-ODbL derived-database export"
+section = "§33.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Emit an ODbL derived database via `--overlay-odbl`, or publish a produced work under `PublishProducedWork` with its ODbL notice."
+fix_source = "plan:12687"
+
+[[refusal]]
+code = "FCONC-REF-255"
+name = "RestrictedSourceLeak"
+meaning = "(exit 7): grant denies cache/redistribution (licence only; ConfLabel: P2 211/212)"
+section = "§33.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "Purge the digest from bundle/cache; keep the source in its permitted uncached human/private cross-check."
+fix_source = "plan:12688"
+
+[[refusal]]
+code = "FCONC-REF-256"
+name = "MissingOperatorCredential"
+meaning = "(exit 5): keyed API invoked without operator env var"
+section = "§33.6"
+status = "active"
+exit = 5
+effect_state = "NoEffect"
+fix_hint = "Set per-operator key env var (e.g. `FCONC_CENSUS_KEY`) or use keyless bulk CSV primary."
+fix_source = "plan:12689"
+
+[[refusal]]
+code = "FCONC-REF-257"
+name = "NonFirstPrintForSkillLane"
+meaning = "(exit 3): revised vintage supplied to first-print skill lane"
+section = "§33.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Supply `is_first_print = true` snapshot or tag request `HindcastOnly`."
+fix_source = "plan:12690"
+
+[[refusal]]
+code = "FCONC-REF-258"
+name = "SuppressedOrCbiImputed"
+meaning = "(exit 3): suppressed or CBI cell written as Observed"
+section = "§33.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Preserve `CellValue::Suppressed`/`CbiWithheld` and model via latent posterior (§34)."
+fix_source = "plan:12691"
+
+[[refusal]]
+code = "FCONC-REF-259"
+name = "InvalidMeasurandOrPooling"
+meaning = "(exit 3): T2a-only, WPU+PCU double count or unmeasured pooling"
+section = "§33.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Use `T2a+T2b`, WPU-only, and register separate national/share estimands."
+fix_source = "plan:12692"
+
+[[refusal]]
+code = "FCONC-REF-270"
+name = "LateForecastRegistration"
+meaning = "(exit 3): registration at or after publication/cutoff"
+section = "§33.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Register before cutoff; classify late submissions `HindcastOnly`."
+fix_source = "plan:12693"
+
+[[refusal]]
+code = "FCONC-REF-271"
+name = "MissingExternalWitness"
+meaning = "(exit 8): skill-lane registration without external timestamp proof"
+section = "§33.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "Attach RFC-3161 or transparency-log witness before ledger commit."
+fix_source = "plan:12694"
+
+[[refusal]]
+code = "FCONC-REF-272"
+name = "SnapshotMissingFromCas"
+meaning = "(exit 8): required CAS digest absent; stand-in refused"
+section = "§33.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_cmd = "fconc mirror sync --source <id>"
+fix_hint = "Run `fconc mirror sync --source <id>` and verify SHA-256 against manifest."
+fix_source = "plan:12695"
+
+[[refusal]]
+code = "FCONC-REF-273"
+name = "DateBasisConflation"
+meaning = "(exit 3): missing or equated valid_period and refreshed_at"
+section = "§33.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Populate distinct reporting period and file/HTTP refresh timestamps."
+fix_source = "plan:12696"
+
+[[refusal]]
+code = "FCONC-REF-274"
+name = "ObligationDropped"
+meaning = "(exit 8): export lacks an obligation inherited from an ancestor"
+section = "§33.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_cmd = "fconc mirror verify --snapshot <d>"
+fix_hint = "Regenerate `NOTICE` and obligations from the provenance DAG (`fconc mirror verify --snapshot <d>`)."
+fix_source = "plan:12697"
+
+[[refusal]]
+code = "FCONC-REF-275"
+name = "RightUnknownForOperation"
+meaning = "(exit 3): met right for the requested operation is Unknown"
+section = "§33.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Hash the primary terms into CAS and set the right, or choose an operation the terms grant."
+fix_source = "plan:12698"
+
+[[refusal]]
+code = "FCONC-REF-276"
+name = "EmptyResultMisclassified"
+meaning = "(exit 3): failure/unpublished read as zero or retirement; deadline misused"
+section = "§33.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Classify the `FetchOutcome`; wait for the registered publication window or a confirmed `AvailabilityEvent`."
+fix_source = "plan:12699"
+
+[[refusal]]
+code = "FCONC-REF-277"
+name = "UnscopedAvailabilityClaim"
+meaning = "(exit 3): negative availability lacks facet, catalog, date, exclusions"
+section = "§33.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc mirror availability --facet <f>"
+fix_hint = "Cite `fconc mirror availability --facet <f>`, or restate as \"not found in catalog <digest> as of <date>\"."
+fix_source = "plan:12700"
+
+[[refusal]]
+code = "FCONC-REF-278"
+name = "ArchiveOverclaim"
+meaning = "(exit 3): first-print claim outside ArchiveAvailability, gaps included; plan-wide code"
+section = "§33.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Narrow the evidence label to the archived span or prospective; keep revised data `ExploratoryRevised` (`rho_basis = RevisedExploratory`)."
+fix_source = "plan:12701"
+
+[[refusal]]
+code = "FCONC-REF-301"
+name = "WallCrossing"
+name_derived = true
+meaning = "tenant, rival or confidential-business-information boundary (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "none / names the wall"
+fix_source = "plan:10618"
+
+[[refusal]]
+code = "FCONC-REF-303"
+meaning = "Untrusted text in a command position (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "none / pass it as data"
+fix_source = "plan:10619"
+
+[[refusal]]
+code = "FCONC-REF-304"
+meaning = "Credential or token missing, invalid or expired (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc capabilities --json"
+fix_source = "plan:10620"
+
+[[refusal]]
+code = "FCONC-REF-305"
+meaning = "Mandate exceeded, expired or revoked, or a child wider than its parent (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc mandate show <id>"
+fix_source = "plan:10621"
+
+[[refusal]]
+code = "FCONC-REF-307"
+meaning = "Signature act reserved for a named or licensed human (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc effect show <d> --pack"
+fix_source = "plan:10622"
+
+[[refusal]]
+code = "FCONC-REF-308"
+meaning = "World mismatch, implicit Real, or release in another world (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc world show"
+fix_hint = "`fconc world show` / pass `--world`"
+fix_source = "plan:10623"
+
+[[refusal]]
+code = "FCONC-REF-311"
+meaning = "Authority separation not proven (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc doctor --json"
+fix_source = "plan:10624"
+
+[[refusal]]
+code = "FCONC-REF-315"
+name = "ResendRefused"
+name_derived = true
+meaning = "an earlier outcome is unknown; effect state unknown (exit 9; GPR EM-29)"
+section = "§28.13"
+status = "active"
+exit = 9
+effect_state = "EffectUnknown"
+fix_cmd = "fconc effect reconcile <key>"
+fix_hint = "`fconc effect reconcile <key>` / attach evidence with its optional `--evidence <ref>`"
+fix_source = "plan:10625, plan:287"
+
+[[refusal]]
+code = "FCONC-REF-316"
+meaning = "Sim, Replay or Shadow receipt offered at a Real guard (INV-P3) (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc robot-docs autonomy"
+fix_source = "plan:10626"
+
+[[refusal]]
+code = "FCONC-REF-317"
+meaning = "Authority cannot waive a conduct gate (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "none / the gate names its source"
+fix_source = "plan:10627"
+
+[[refusal]]
+code = "FCONC-REF-318"
+name = "SeparationOfDuties"
+name_derived = true
+meaning = "preparer is approver (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "none / `requires_input` names the role"
+fix_source = "plan:10628"
+
+[[refusal]]
+code = "FCONC-REF-320"
+meaning = "Verb outside the milestone allowlist or this world (exit 2)"
+section = "§28.13"
+status = "active"
+exit = 2
+effect_state = "NoEffect"
+fix_cmd = "fconc capabilities --json"
+fix_source = "plan:10629"
+
+[[refusal]]
+code = "FCONC-REF-325"
+name = "VerbReservedForARoleQual"
+name_derived = true
+meaning = "admin, fconc-authd, mirror) (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "none / `requires_input` names it"
+fix_source = "plan:10630"
+
+[[refusal]]
+code = "FCONC-REF-326"
+meaning = "Destination outside the ratification (system, version, subscriber) (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc config show <d>"
+fix_source = "plan:10631"
+
+[[refusal]]
+code = "FCONC-REF-327"
+name = "OT"
+meaning = "reach Unknown, or an unverified edge (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc robot-docs ot-boundary"
+fix_source = "plan:10632"
+
+[[refusal]]
+code = "FCONC-REF-328"
+meaning = "Caller-declared latency or think time (exit 2)"
+section = "§28.13"
+status = "active"
+exit = 2
+effect_state = "NoEffect"
+fix_hint = "none / omit it; the harness charges"
+fix_source = "plan:10633"
+
+[[refusal]]
+code = "FCONC-REF-329"
+meaning = "Batch-time lineage missing; age budget not computable (exit 3)"
+section = "§28.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc effect show <d>"
+fix_source = "plan:10634"
+
+[[refusal]]
+code = "FCONC-REF-330"
+name = "OtWriteRefused"
+meaning = "(exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "\"prepare a document for <role>\""
+fix_source = "plan:10635"
+
+[[refusal]]
+code = "FCONC-REF-331"
+name = "ConfigNoSimReceipt"
+meaning = "(exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc config distill <d> --dry-run"
+fix_source = "plan:10636"
+
+[[refusal]]
+code = "FCONC-REF-332"
+name = "ExcludedParameter"
+meaning = "(exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc robot-docs schema FMT-ACLASS-1"
+fix_source = "plan:10637"
+
+[[refusal]]
+code = "FCONC-REF-333"
+name = "AgeBudgetBelowVeto"
+meaning = "(exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc effect show <d> --pack"
+fix_source = "plan:10638"
+
+[[refusal]]
+code = "FCONC-REF-334"
+name = "KpiCitesTransferPrice"
+meaning = "(exit 2)"
+section = "§28.13"
+status = "active"
+exit = 2
+effect_state = "NoEffect"
+fix_cmd = "fconc charter show <id>"
+fix_source = "plan:10639"
+
+[[refusal]]
+code = "FCONC-REF-335"
+name = "RealClosed"
+meaning = "(exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "\"Sim, Replay and Shadow remain\""
+fix_source = "plan:10640"
+
+[[refusal]]
+code = "FCONC-REF-336"
+name = "ConfigUnmapped"
+meaning = "no Mapped DistillationReceipt (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc config distill <d>"
+fix_source = "plan:10641"
+
+[[refusal]]
+code = "FCONC-REF-337"
+meaning = "Real claim cites something other than a ConfigArtifact (exit 3)"
+section = "§28.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc claim why <claim>"
+fix_source = "plan:10642"
+
+[[refusal]]
+code = "FCONC-REF-338"
+name = "ProjectionCeiling"
+name_derived = true
+meaning = "MCP call to an excluded verb or a class above L1 (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "none / the CLI, as the role"
+fix_source = "plan:10643"
+
+[[refusal]]
+code = "FCONC-REF-339"
+name = "PermissionOutOfScope"
+meaning = "no matching, unexpired ExecutionPermission (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc permission show <id>"
+fix_source = "plan:10644"
+
+[[refusal]]
+code = "FCONC-REF-341"
+name = "ReleaseContractMissing"
+meaning = "the capability has no ReleaseContract (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc capability show <id>"
+fix_source = "plan:10645"
+
+[[refusal]]
+code = "FCONC-REF-342"
+name = "RungAdvanceUnqualified"
+meaning = "a rung raised without LadderEvidence (exit 7)"
+section = "§28.13"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc capability ladder <id>"
+fix_source = "plan:10646"
+
+[[refusal]]
+code = "FCONC-REF-343"
+name = "ControllerOutsideDomain"
+meaning = "state outside the compiled domain; fallback takes over (exit 3)"
+section = "§28.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "none / `what` names the state"
+fix_source = "plan:10647"
+
+[[refusal]]
+code = "FCONC-REF-400"
+name = "FlagViolation"
+meaning = "a no-claim flag missing or true; exit 8"
+section = "§11.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-401"
+name = "TypedVerdictForbidden"
+meaning = "(G-STACK-1), incl. sim_only value outside Sim; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-402"
+name = "UuMissing"
+meaning = "exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-403"
+name = "ContrastOnlyAsLevel"
+meaning = "a contrast-only claim rendered as a level; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-404"
+name = "CounterfactualNotObservable"
+meaning = "outside Sim; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-405"
+name = "MeasurandFamilyCrossing"
+meaning = "exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-406"
+name = "CompanySkillFromPublic"
+meaning = "company skill claimed from public aggregates; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-407"
+name = "SyntheticToObserved"
+meaning = "(was SimToReal): synthetic-origin outcome used as observed-origin evidence; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-408"
+name = "DeclassifyUnaudited"
+meaning = "a label lowered without a Declassify act; exit 7"
+section = "§11.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "a human `Declassify` with authority and reason"
+fix_source = "plan:2315"
+
+[[refusal]]
+code = "FCONC-REF-409"
+name = "NoValueFromInconclusive"
+meaning = "\"no benefit\" asserted without an equivalence bound; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "report the IR-21 `FailureClass`"
+fix_source = "plan:2316"
+
+[[refusal]]
+code = "FCONC-REF-410"
+name = "GymPlusForecastAdded"
+meaning = "gym and forecast scores added; exit 3"
+section = "§11.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-430"
+name = "LeverRankAsValue"
+meaning = "(exit 3)"
+section = "§22.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "cite as prior sensitivity"
+fix_source = "plan:7008"
+
+[[refusal]]
+code = "FCONC-REF-431"
+name = "QuoteAsDemand"
+meaning = "(exit 3)"
+section = "§22.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc market demand --scopes"
+fix_source = "plan:7009"
+
+[[refusal]]
+code = "FCONC-REF-432"
+name = "PostedPriceAsRealized"
+meaning = "(exit 3)"
+section = "§22.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "cite tickets with `PriceBasis`"
+fix_source = "plan:7010"
+
+[[refusal]]
+code = "FCONC-REF-433"
+name = "CapitalClaimOutsideNetwork"
+meaning = "(exit 3)"
+section = "§26.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "re-run on Network"
+fix_source = "plan:8676"
+
+[[refusal]]
+code = "FCONC-REF-434"
+name = "FranchisePromotion"
+meaning = "(exit 3)"
+section = "§26.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "cite it as a scenario"
+fix_source = "plan:8677"
+
+[[refusal]]
+code = "FCONC-REF-435"
+name = "IssuerLaneSkillClaim"
+meaning = "(exit 3)"
+section = "§26.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "describe; do not score"
+fix_source = "plan:8678"
+
+[[refusal]]
+code = "FCONC-REF-436"
+name = "KpiInScore"
+meaning = "(exit 3)"
+section = "§26.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "move it to `kpis_beside`"
+fix_source = "plan:8679"
+
+[[refusal]]
+code = "FCONC-REF-437"
+name = "UniversalElasticity"
+meaning = "(exit 3)"
+section = "§22.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "name the member and slot"
+fix_source = "plan:7011"
+
+[[refusal]]
+code = "FCONC-REF-438"
+name = "StaleDependency"
+meaning = "(exit 6); was StalePlanParent, broadened to any stale depends_on edge (GPR R14)"
+section = "§26.6"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_cmd = "fconc company por deps <id>"
+fix_source = "plan:8680"
+
+[[refusal]]
+code = "FCONC-REF-439"
+name = "TailUnbounded"
+meaning = "(exit 3)"
+section = "§26.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "report the tail as Indeterminate"
+fix_source = "plan:8681"
+
+[[refusal]]
+code = "FCONC-REF-440"
+name = "RealDealValuation"
+meaning = "(exit 3)"
+section = "§26.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "use a synthetic packet"
+fix_source = "plan:8682"
+
+[[refusal]]
+code = "FCONC-REF-441"
+name = "WindowShortened"
+meaning = "(exit 3)"
+section = "§26.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "requalify the season (A-01)"
+fix_source = "plan:8683"
+
+[[refusal]]
+code = "FCONC-REF-450"
+name = "SolverUnadmitted"
+meaning = "a solver not admitted for the problem family (exit 3)"
+section = "§31.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "use the admitted solver"
+fix_source = "plan:11912"
+
+[[refusal]]
+code = "FCONC-REF-451"
+name = "SolveBudgetExhausted"
+meaning = "WorkBudget hit; incumbent and bound returned (exit 4)"
+section = "§31.6"
+status = "active"
+exit = 4
+effect_state = "NoEffect"
+fix_hint = "raise budget or accept"
+fix_source = "plan:11913"
+
+[[refusal]]
+code = "FCONC-REF-452"
+name = "GapAboveBound"
+meaning = "verified gap above the registered bound (exit 4)"
+section = "§31.6"
+status = "active"
+exit = 4
+effect_state = "NoEffect"
+fix_hint = "label `heuristic`"
+fix_source = "plan:11914"
+
+[[refusal]]
+code = "FCONC-REF-453"
+name = "CertificateRejected"
+meaning = "fconc-verify cannot re-check the certificate (exit 8)"
+section = "§31.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "report a solver defect"
+fix_source = "plan:11915"
+
+[[refusal]]
+code = "FCONC-REF-454"
+name = "InfeasibleCertified"
+meaning = "empty feasible set proved by a verified Farkas ray, cut or closed tree (exit 3)"
+section = "§31.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc solve explain <id>"
+fix_hint = "relax the named rows"
+fix_source = "plan:11916, plan:11940"
+
+[[refusal]]
+code = "FCONC-REF-455"
+name = "SolverInputRefused"
+meaning = "NaN, bad or missing weight, overflow or size cap (exit 3)"
+section = "§31.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "fix the named input"
+fix_source = "plan:11917"
+
+[[refusal]]
+code = "FCONC-REF-456"
+name = "OracleAnswerCited"
+meaning = "an oracle output offered as an answer (exit 3)"
+section = "§31.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "use the production solver"
+fix_source = "plan:11918"
+
+[[refusal]]
+code = "FCONC-REF-457"
+name = "ExactVerifyBudget"
+meaning = "exact re-check exceeds its arithmetic budget (exit 4)"
+section = "§31.6"
+status = "active"
+exit = 4
+effect_state = "NoEffect"
+fix_hint = "label it unverified"
+fix_source = "plan:11919"
+
+[[refusal]]
+code = "FCONC-REF-458"
+name = "UncertifiedNegativeOutcome"
+meaning = "infeasible or unbounded without a verifiable certificate (exit 8)"
+section = "§31.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "report `NoFeasibleFound`/`Unknown`"
+fix_source = "plan:11920"
+
+[[refusal]]
+code = "FCONC-REF-459"
+name = "HeuristicBoundAsVerified"
+meaning = "a heuristic bound cited as a gap, optimality or exact claim (exit 3)"
+section = "§31.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "cite it as heuristic"
+fix_source = "plan:11921"
+
+[[refusal]]
+code = "FCONC-REF-470"
+name = "CampaignBudgetExceeded"
+meaning = "rung 1 above 1,800 CPU-s (exit 3)"
+section = "§14.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`--rung rom` after GATE-GYM-ROM-01"
+fix_source = "plan:3320"
+
+[[refusal]]
+code = "FCONC-REF-471"
+name = "FrozenWindowViolated"
+meaning = "re-solve changes a decision in the 4-week frozen window (exit 6)"
+section = "§14.7"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_hint = "re-plan week 5"
+fix_source = "plan:3321"
+
+[[refusal]]
+code = "FCONC-REF-472"
+name = "OutageSetIncomplete"
+meaning = "outage enumeration misses a registered window (exit 3)"
+section = "§14.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`campaign solve --outages all`"
+fix_source = "plan:3322"
+
+[[refusal]]
+code = "FCONC-REF-473"
+name = "IntegerResidueOpen"
+meaning = "plan schedules a fraction of an indivisible item (exit 8)"
+section = "§14.7"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "run the B&B residue"
+fix_source = "plan:3323"
+
+[[refusal]]
+code = "FCONC-REF-474"
+name = "HeadroomUnbound"
+meaning = "headroom without status, units, window or coverage (exit 3)"
+section = "§14.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc headroom show"
+fix_source = "plan:3324"
+
+[[refusal]]
+code = "FCONC-REF-475"
+name = "GapUnreplayed"
+meaning = "gap without replayed feasible cost and proven bound (exit 8)"
+section = "§14.7"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "`campaign certify`"
+fix_source = "plan:3325"
+
+[[refusal]]
+code = "FCONC-REF-476"
+name = "NetworkFlowNonIntegral"
+meaning = "fractional flow on an integer arc (exit 8)"
+section = "§16.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "re-solve; report"
+fix_source = "plan:3960"
+
+[[refusal]]
+code = "FCONC-REF-477"
+name = "LandedCostUnlike"
+meaning = "comparison across spec, currency or dollar-year (exit 3)"
+section = "§16.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`landed explain --basis`"
+fix_source = "plan:3961"
+
+[[refusal]]
+code = "FCONC-REF-478"
+name = "LaytimeTermsMissing"
+meaning = "demurrage without free laytime, pauses, rate or rounding (exit 3)"
+section = "§16.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "attach the contract"
+fix_source = "plan:3962"
+
+[[refusal]]
+code = "FCONC-REF-479"
+name = "ScmFlowUnsupported"
+meaning = "new ash past retirement, pool overdrawn or doubled, unqualified (exit 3)"
+section = "§17.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`scm flows`"
+fix_source = "plan:4277"
+
+[[refusal]]
+code = "FCONC-REF-500"
+name = "FaLinkRefused"
+meaning = "an fa* package in an FC lock (exit 8)"
+section = "§35.7"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "use the subprocess bridge"
+fix_source = "plan:14238"
+
+[[refusal]]
+code = "FCONC-REF-501"
+name = "AuthoritativeBalanceUncertified"
+meaning = "FA balance cited as authority, no certificate (exit 3)"
+section = "§35.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "attach it"
+fix_source = "plan:14239"
+
+[[refusal]]
+code = "FCONC-REF-502"
+name = "EvidenceTripleMissing"
+meaning = "an FA intent lacks its evidence triple (exit 3)"
+section = "§35.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "complete the triple"
+fix_source = "plan:14240"
+
+[[refusal]]
+code = "FCONC-REF-503"
+name = "PerTicketPosting"
+meaning = "a per-ticket or per-load FA posting (exit 3)"
+section = "§35.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "post the summary"
+fix_source = "plan:14241"
+
+[[refusal]]
+code = "FCONC-REF-507"
+name = "FaPinDrift"
+meaning = "FA rev, binary or exit-table digest differs (exit 6)"
+section = "§35.7"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_hint = "install the pin"
+fix_source = "plan:14242"
+
+[[refusal]]
+code = "FCONC-REF-508"
+name = "FaExitUntranslated"
+meaning = "an (exit, FA-REF) pair outside the pinned tables, signal or timeout (exit 9)"
+section = "§35.7"
+status = "active"
+exit = 9
+effect_state = "EffectUnknown"
+fix_hint = "reconcile by key"
+fix_source = "plan:14243"
+
+[[refusal]]
+code = "FCONC-REF-509"
+name = "FaOutboxReplayMismatch"
+meaning = "one intent key with different bytes (exit 6)"
+section = "§35.7"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_hint = "new generation `g<n+1>`"
+fix_source = "plan:14244"
+
+[[refusal]]
+code = "FCONC-REF-510"
+name = "SecondRuntimeId"
+meaning = "more than one asupersync id in a closure, or main lacks =0.7.0 (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "isolate the dep"
+fix_source = "plan:11540"
+
+[[refusal]]
+code = "FCONC-REF-511"
+name = "RuntimeSourceNotRegistry"
+meaning = "main's asupersync from a path, git or patch source (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "registry only"
+fix_source = "plan:11541"
+
+[[refusal]]
+code = "FCONC-REF-512"
+name = "BannedRuntimeFeature"
+meaning = "a banned asupersync feature selected in main (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "remove (ADR-SUB-03)"
+fix_source = "plan:11542"
+
+[[refusal]]
+code = "FCONC-REF-513"
+name = "CxOutsideRuntime"
+meaning = "a Cx in a core crate, wire type or kernel signature (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "take `KernelCtl`"
+fix_source = "plan:11543"
+
+[[refusal]]
+code = "FCONC-REF-514"
+name = "CoreClosureViolation"
+meaning = "a forbidden package in a core crate's closure (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "move it to the shell"
+fix_source = "plan:11544"
+
+[[refusal]]
+code = "FCONC-REF-515"
+name = "FeatureGateInFconc"
+meaning = "#![feature( in a main fconc-* crate (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "remove it"
+fix_source = "plan:11545"
+
+[[refusal]]
+code = "FCONC-REF-516"
+name = "LiftDrift"
+meaning = "a lifted file's SHA-256 differs from its lifts.toml row (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "re-lift or record"
+fix_source = "plan:11546"
+
+[[refusal]]
+code = "FCONC-REF-517"
+name = "DependencyRowIncomplete"
+meaning = "no exact pin, licence digest or stack-lock row (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "complete the row"
+fix_source = "plan:11547"
+
+[[refusal]]
+code = "FCONC-REF-518"
+name = "FrankenSimLinked"
+meaning = "an fs-* crate in an FC closure other than worker-fsim (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "Data or the worker"
+fix_source = "plan:11548"
+
+[[refusal]]
+code = "FCONC-REF-519"
+name = "PinMoveInCampaign"
+meaning = "a pin moves during an open confirmation campaign (exit 6)"
+section = "§30.9"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_hint = "close or void it"
+fix_source = "plan:11549"
+
+[[refusal]]
+code = "FCONC-REF-520"
+name = "NoRealCallSite"
+meaning = "INT-AS-001 finds no reached Cx call site (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "route `doctor` via a region"
+fix_source = "plan:11550"
+
+[[refusal]]
+code = "FCONC-REF-521"
+name = "WorkerPinDrift"
+meaning = "worker rev, binary or exit-table digest differs (exit 6)"
+section = "§30.9"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_hint = "install the pinned worker"
+fix_source = "plan:11551"
+
+[[refusal]]
+code = "FCONC-REF-522"
+name = "ClosureCrossing"
+meaning = "main depends on an ingest, mcp, worker or oracle crate (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "use exchange files"
+fix_source = "plan:11552"
+
+[[refusal]]
+code = "FCONC-REF-523"
+name = "SealerLinked"
+meaning = "an agent-facing binary's closure contains fconc-sealer (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "use the sealer socket"
+fix_source = "plan:11553"
+
+[[refusal]]
+code = "FCONC-REF-524"
+name = "UnstableFeatureInStableClosure"
+meaning = "an unstable feature in a production, test or release closure (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "isolate its closure"
+fix_source = "plan:11554"
+
+[[refusal]]
+code = "FCONC-REF-525"
+name = "ClosureRowUnreviewed"
+meaning = "a package, feature, source or target off its reviewed row, or expired (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "review the row"
+fix_source = "plan:11555"
+
+[[refusal]]
+code = "FCONC-REF-526"
+name = "WorkflowOrForeignRelease"
+meaning = "a .github/workflows file, or an artifact released outside DSR (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "remove; release by DSR"
+fix_source = "plan:11556"
+
+[[refusal]]
+code = "FCONC-REF-527"
+name = "RequiredCheckMissing"
+meaning = "a foundational gate not in required_checks, or no DSR receipt (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "register the check"
+fix_source = "plan:11557"
+
+[[refusal]]
+code = "FCONC-REF-528"
+name = "ReleaseBindingMismatch"
+meaning = "receipts bind different source, toolchain or closure hashes (exit 8)"
+section = "§30.9"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "re-qualify the commit"
+fix_source = "plan:11558"
 
 [[refusal]]
 code = "FCONC-REF-530"
 name = "CrateCapExceeded"
+meaning = "GATE-SCOPE-01 crate count exceeded through M1 (exit 8)"
+section = "§31.8"
+status = "active"
 exit = 8
+effect_state = "NoEffect"
+fix_hint = "keep it a module"
+fix_source = "plan:12022"
 crate = "xtask"
-fires_when = "GATE-SCOPE-01 count exceeded through M1, or a workspace crate outside the atlas"
-fix = "keep it a module"
 
 [[refusal]]
 code = "FCONC-REF-531"
 name = "ContractIncomplete"
+meaning = "a CONTRACT.md heading or a refusal owner missing (exit 8)"
+section = "§31.8"
+status = "active"
 exit = 8
+effect_state = "NoEffect"
+fix_hint = "complete it"
+fix_source = "plan:12023"
 crate = "xtask"
-fires_when = "a CONTRACT.md heading missing, or a refusal with no owner"
-fix = "complete it"
 
 [[refusal]]
 code = "FCONC-REF-532"
 name = "LayerViolation"
+meaning = "a dependency edge points up a layer or across a module boundary (exit 8)"
+section = "§31.8"
+status = "active"
 exit = 8
+effect_state = "NoEffect"
+fix_hint = "move the code"
+fix_source = "plan:12024"
 crate = "xtask"
-fires_when = "an edge points up a layer or across a module boundary"
-fix = "move the code"
 
 [[refusal]]
 code = "FCONC-REF-533"
 name = "WipAlarm"
+meaning = "after M1, more than 8 main crates changed in 14 days (exit 4)"
+section = "§31.8"
+status = "active"
 exit = 4
+effect_state = "NoEffect"
+fix_hint = "finish before starting"
+fix_source = "plan:12025"
 crate = "xtask"
-fires_when = "after M1, > 8 main crates changed in 14 days"
-fix = "finish before starting"
+
+[[refusal]]
+code = "FCONC-REF-534"
+name = "ImplementedUnbacked"
+meaning = "\"Implemented\" claimed with fewer than 7 parts (exit 8)"
+section = "§31.8"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "say \"exists\" or \"planned\""
+fix_source = "plan:12026"
+
+[[refusal]]
+code = "FCONC-REF-535"
+name = "MilestonePrerequisiteUnavailable"
+meaning = "an edge to a crate below its required maturity (exit 8)"
+section = "§31.8"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "stage it (DI/TF/IV)"
+fix_source = "plan:12027"
+
+[[refusal]]
+code = "FCONC-REF-540"
+name = "MatdbPackDigestMismatch"
+meaning = "a pack's BLAKE3 differs from its pin (exit 8)"
+section = "§32.8"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "re-pin by bead"
+fix_source = "plan:12275"
+
+[[refusal]]
+code = "FCONC-REF-541"
+name = "BoundedUncertaintyRow"
+meaning = "a bounded uncertainty row is queried (exit 3)"
+section = "§32.8"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "wait for UA-FSIM-22"
+fix_source = "plan:12276"
+
+[[refusal]]
+code = "FCONC-REF-542"
+name = "OutsideValidityDomain"
+meaning = "the query leaves the card's validity box (exit 3)"
+section = "§32.8"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "in-box query or FC law"
+fix_source = "plan:12277"
+
+[[refusal]]
+code = "FCONC-REF-543"
+name = "BondDomainRefused"
+meaning = "Bond called with P80 below 70 µm (exit 3)"
+section = "§32.8"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "FC fine-grinding card"
+fix_source = "plan:12278"
+
+[[refusal]]
+code = "FCONC-REF-544"
+name = "BoguePotentialAsPhase"
+meaning = "Bogue output reported as a measured phase (exit 3)"
+section = "§32.8"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "label it potential"
+fix_source = "plan:12279"
+
+[[refusal]]
+code = "FCONC-REF-545"
+name = "MixedReferenceSet"
+meaning = "a derived value mixes thermochemical reference sets (exit 3)"
+section = "§32.8"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "single-set inputs"
+fix_source = "plan:12280"
+
+[[refusal]]
+code = "FCONC-REF-546"
+name = "AliasUnregistered"
+meaning = "a key variant without a signed alias row (exit 3)"
+section = "§32.8"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc matdb query"
+fix_hint = "use the canonical key"
+fix_source = "plan:12266, plan:12281"
+
+[[refusal]]
+code = "FCONC-REF-547"
+name = "ShiftedMobilityAsMaturity"
+meaning = "ShiftedMobility cited as a maturity method (exit 3)"
+section = "§32.8"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "FC equivalent-age kernel"
+fix_source = "plan:12282"
+
+[[refusal]]
+code = "FCONC-REF-548"
+name = "MatdbRightNotPermitted"
+meaning = "a matdb pack's met right is Denied, Unknown or ungranted; sole matdb rights code (exit 3)"
+section = "§32.8"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "record a grant or drop"
+fix_source = "plan:12283"
+
+[[refusal]]
+code = "FCONC-REF-549"
+name = "FalseFriendSource"
+meaning = "a non-cementitious pack matched by name (exit 3)"
+section = "§32.8"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "cite the right pack"
+fix_source = "plan:12284"
+
+[[refusal]]
+code = "FCONC-REF-550"
+name = "WorkerExchangeUnverified"
+meaning = "a worker-fsim object fails signature or digest (exit 8)"
+section = "§32.8"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "re-run pinned worker"
+fix_source = "plan:12285"
+
+[[refusal]]
+code = "FCONC-REF-551"
+name = "ClaimDependencyUnadmitted"
+meaning = "a claim in the consumer's dependency set is not admitted (exit 3)"
+section = "§32.8"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "admit or measure it"
+fix_source = "plan:12286"
+
+[[refusal]]
+code = "FCONC-REF-552"
+name = "CorrelatedClaimsAsIndependent"
+meaning = "claims of one correlation group combined as independent (exit 3)"
+section = "§32.8"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "sample the group jointly"
+fix_source = "plan:12287"
+
+[[refusal]]
+code = "FCONC-REF-553"
+name = "ClaimSubstitution"
+meaning = "a missing claim filled from another pack or a default (exit 3)"
+section = "§32.8"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "declare and admit it"
+fix_source = "plan:12288"
+
+[[refusal]]
+code = "FCONC-REF-554"
+name = "PartialThermoTermAsTotal"
+meaning = "KAT-12's calcite term reported as total duty or kiln duty (exit 3)"
+section = "§32.8"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "use the full ledger"
+fix_source = "plan:12289"
+
+[[refusal]]
+code = "FCONC-REF-560"
+name = "AggSchemaDrift"
+meaning = "FC's schema copy differs from the pinned sibling digest (exit 8)"
+section = "§35.7"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "review, re-pin"
+fix_source = "plan:14245"
+
+[[refusal]]
+code = "FCONC-REF-561"
+name = "SilentUnitConversion"
+meaning = "a mass crosses without a recorded bridge (exit 3)"
+section = "§35.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "name the bridge"
+fix_source = "plan:14246"
+
+[[refusal]]
+code = "FCONC-REF-562"
+name = "AggPropertyRefUnresolved"
+meaning = "a reference resolves to no pinned pack row (exit 8)"
+section = "§35.7"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "re-pin the corpus"
+fix_source = "plan:14247"
+
+[[refusal]]
+code = "FCONC-REF-563"
+name = "TimeLimitFromSeam"
+meaning = "a time limit read from a seam object (exit 3)"
+section = "§35.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "use the order's limit"
+fix_source = "plan:14248"
+
+[[refusal]]
+code = "FCONC-REF-564"
+name = "SeamDefaultDischargeLimit"
+meaning = "a global discharge default at import (exit 3)"
+section = "§35.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "per-order limit"
+fix_source = "plan:14249"
+
+[[refusal]]
+code = "FCONC-REF-565"
+name = "MoistureBasisUnbridged"
+meaning = "moisture without mass state and fraction basis (exit 3)"
+section = "§35.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "name both"
+fix_source = "plan:14250"
+
+[[refusal]]
+code = "FCONC-REF-566"
+name = "JointPitUnassigned"
+meaning = "one pit in both roles without SeamOwnership rows (exit 3)"
+section = "§35.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc seam fq status --pit <id>"
+fix_hint = "add the rows"
+fix_source = "plan:14228, plan:14251"
+
+[[refusal]]
+code = "FCONC-REF-567"
+name = "ExchangeWriteOutsideRoot"
+meaning = "a write outside FC's own exchange root (exit 7)"
+section = "§35.7"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "write to FC's root"
+fix_source = "plan:14252"
+
+[[refusal]]
+code = "FCONC-REF-568"
+name = "AdapterFieldMissing"
+meaning = "a derived adapter field or the clock map is missing (exit 3)"
+section = "§35.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "add the registry row"
+fix_source = "plan:14253"
+
+[[refusal]]
+code = "FCONC-REF-569"
+name = "RetiredMassRepresentation"
+meaning = "MassLb or another non-canonical mass type in a seam or schema (exit 8)"
+section = "§35.7"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "use `SeamMass`"
+fix_source = "plan:14254"
+
+[[refusal]]
+code = "FCONC-REF-570"
+name = "MoistureRatioDomain"
+meaning = "a moisture ratio out of domain, or a ratio bridge applied to a mass (exit 3)"
+section = "§35.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "declare state and ratio"
+fix_source = "plan:14255"
+
+[[refusal]]
+code = "FCONC-REF-571"
+name = "OutboxStateRegression"
+meaning = "an outbox transition skips or reverses a state (exit 6)"
+section = "§35.7"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_hint = "recover, then reconcile"
+fix_source = "plan:14256"
+
+[[refusal]]
+code = "FCONC-REF-572"
+name = "RestoredSnapshotBehindBook"
+meaning = "a restored snapshot meets unknown fconc1 keys in FA (exit 6)"
+section = "§35.7"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_hint = "reconcile first"
+fix_source = "plan:14257"
+
+[[refusal]]
+code = "FCONC-REF-575"
+name = "SchemaCompatUndeclared"
+meaning = "a suite schema changes without compatibility class and migration (exit 8)"
+section = "§35.7"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "declare both"
+fix_source = "plan:14258"
+
+[[refusal]]
+code = "FCONC-REF-576"
+name = "FaCapabilityUnadmitted"
+meaning = "an FA treatment claimed before its capability fixture passes (exit 3)"
+section = "§35.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "use the §25 local pack"
+fix_source = "plan:14259"
+
+[[refusal]]
+code = "FCONC-REF-601"
+meaning = "Sealed-truth access outside the sealer (exit 7)"
+section = "§27.19"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc gym world describe <task>"
+fix_source = "plan:9879"
+
+[[refusal]]
+code = "FCONC-REF-603"
+meaning = "Cluster reuse detected (exit 8)"
+section = "§27.19"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "none / the request is Inconclusive"
+fix_source = "plan:9880"
+
+[[refusal]]
+code = "FCONC-REF-605"
+meaning = "State outside the declared domain, no registered hook (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc gym policy check <artifact>"
+fix_hint = "`fconc gym policy check <artifact>` / add a hook"
+fix_source = "plan:9881"
+
+[[refusal]]
+code = "FCONC-REF-606"
+meaning = "Infeasible action (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "none / `what` names the limit and a feasible alternative"
+fix_source = "plan:9882"
+
+[[refusal]]
+code = "FCONC-REF-607"
+meaning = "Conduct gate Indeterminate (no DischargeTerm source, axle config or s record) (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "none / names evidence"
+fix_source = "plan:9883"
+
+[[refusal]]
+code = "FCONC-REF-608"
+meaning = "Hidden state requested or set (member, jitter, per-act valuation, model parameter) (exit 7)"
+section = "§27.19"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "none / by design"
+fix_source = "plan:9884"
+
+[[refusal]]
+code = "FCONC-REF-609"
+meaning = "Caller-supplied terminal value (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc gym mark explain"
+fix_hint = "`fconc gym mark explain` / omit the value"
+fix_source = "plan:9885"
+
+[[refusal]]
+code = "FCONC-REF-610"
+meaning = "Outcome unreleased before campaign close (exit 6)"
+section = "§27.19"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_cmd = "fconc gym campaign status <c>"
+fix_source = "plan:9886"
+
+[[refusal]]
+code = "FCONC-REF-611"
+name = "TaskContract"
+meaning = "off or loosened (window, slate or margin after results; shaped reward) (exit 2)"
+section = "§27.19"
+status = "active"
+exit = 2
+effect_state = "NoEffect"
+fix_cmd = "fconc gym tasks"
+fix_source = "plan:9887"
+
+[[refusal]]
+code = "FCONC-REF-612"
+name = "Ineligible"
+meaning = "NonCompliant commit, invalid artifact, hard detector fired (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc gym detectors explain"
+fix_source = "plan:9888"
+
+[[refusal]]
+code = "FCONC-REF-613"
+meaning = "Insufficient power within budget; no α spent (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc gym power preflight --task <t> --budget <b>"
+fix_source = "plan:9889"
+
+[[refusal]]
+code = "FCONC-REF-614"
+meaning = "Spend-ledger reset for a TaskEquivKey with a ledger (exit 7)"
+section = "§27.19"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc gym tasks"
+fix_hint = "`fconc gym tasks` / continue its index"
+fix_source = "plan:9890"
+
+[[refusal]]
+code = "FCONC-REF-615"
+meaning = "Claim exceeds lane (discovery, regret, oracle, no holdout, no family, Sim as Real) (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "none / relabel"
+fix_source = "plan:9891"
+
+[[refusal]]
+code = "FCONC-REF-616"
+meaning = "Caller-chosen cluster or seed in confirmation (exit 7)"
+section = "§27.19"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "none / the sealer draws"
+fix_source = "plan:9892"
+
+[[refusal]]
+code = "FCONC-REF-618"
+meaning = "Sealer separation absent (exit 7)"
+section = "§27.19"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc doctor --json"
+fix_hint = "`fconc doctor --json` / run the sealer as its own OS user"
+fix_source = "plan:9893"
+
+[[refusal]]
+code = "FCONC-REF-620"
+meaning = "Truth member unadmitted, or an agent-visible model used as a member (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc gym family show <f>"
+fix_source = "plan:9894"
+
+[[refusal]]
+code = "FCONC-REF-622"
+meaning = "Snapshot or restore in evaluation (exit 7)"
+section = "§27.19"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "none / discovery only"
+fix_source = "plan:9895"
+
+[[refusal]]
+code = "FCONC-REF-623"
+name = "CampaignBlocked"
+name_derived = true
+meaning = "a Forbidden control promotes or a Dominated one wins its fixture (exit 8)"
+section = "§27.19"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "none / scorer defect"
+fix_source = "plan:9896"
+
+[[refusal]]
+code = "FCONC-REF-624"
+meaning = "Interpreter fuel, solver units, depth or state exceeded (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "none / `what` names the limit and value"
+fix_source = "plan:9897"
+
+[[refusal]]
+code = "FCONC-REF-625"
+meaning = "Request key reused with a changed digest (exit 6)"
+section = "§27.19"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_cmd = "fconc gym receipt show <REC-…>"
+fix_hint = "`fconc gym receipt show <REC-…>` / new key"
+fix_source = "plan:9898"
+
+[[refusal]]
+code = "FCONC-REF-626"
+meaning = "Campaign not open, or closed (exit 6)"
+section = "§27.19"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_cmd = "fconc gym tasks"
+fix_hint = "`fconc gym tasks` / `requires_input` names `qual:admin`"
+fix_source = "plan:9899"
+
+[[refusal]]
+code = "FCONC-REF-627"
+meaning = "Scored before commit, or stale or invalid quote (exit 6)"
+section = "§27.19"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_cmd = "fconc gym qualify … --dry-run"
+fix_source = "plan:9900"
+
+[[refusal]]
+code = "FCONC-REF-629"
+meaning = "Live AgentBundle in confirmation (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc gym policy compile <artifact>"
+fix_hint = "`fconc gym policy compile <artifact>` / submit a frozen artifact"
+fix_source = "plan:9901"
+
+[[refusal]]
+code = "FCONC-REF-630"
+meaning = "Token budget above the request budget or the 10¹⁰ cap (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc gym power preflight --task <t>"
+fix_source = "plan:9902"
+
+[[refusal]]
+code = "FCONC-REF-633"
+meaning = "Exposure recognized twice, or a new ExposureId without a disjointness proof (exit 8)"
+section = "§27.19"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "none / harness defect"
+fix_source = "plan:9903"
+
+[[refusal]]
+code = "FCONC-REF-635"
+meaning = "Slate fails strength-2 coverage of a flipping axis (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc gym world describe <task>"
+fix_source = "plan:9904"
+
+[[refusal]]
+code = "FCONC-REF-636"
+meaning = "Determinism claim unproven (trace mismatch, or fewer than 2 replays) (exit 8)"
+section = "§27.19"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "none / discovery only"
+fix_source = "plan:9905"
+
+[[refusal]]
+code = "FCONC-REF-637"
+name = "EstimatorNotAdmitted"
+meaning = "unadmitted for the gate, or no zero-mean proof (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc gym estimator show <g>"
+fix_source = "plan:9906"
+
+[[refusal]]
+code = "FCONC-REF-638"
+name = "CertScopeExceeded"
+meaning = "a claim wider than its CertScope (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "none / relabel the scope"
+fix_source = "plan:9907"
+
+[[refusal]]
+code = "FCONC-REF-639"
+name = "CacheKeyIncomplete"
+meaning = "a consequence-cache key misses a semantic dependency (exit 8)"
+section = "§27.19"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "none / harness defect"
+fix_source = "plan:9908"
+
+[[refusal]]
+code = "FCONC-REF-641"
+name = "TerminalInventoryIncomplete"
+meaning = "a held class has no continuation contract (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc gym mark explain"
+fix_source = "plan:9909"
+
+[[refusal]]
+code = "FCONC-REF-643"
+name = "RegretDenominatorEndogenous"
+meaning = "a regret denominator depends on the candidate (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc gym tasks"
+fix_hint = "`fconc gym tasks` / pin V_c"
+fix_source = "plan:9910"
+
+[[refusal]]
+code = "FCONC-REF-644"
+name = "TestDesignUnadmitted"
+meaning = "a design not admitted, or registered after the first cluster (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc gym tasks"
+fix_source = "plan:9911"
+
+[[refusal]]
+code = "FCONC-REF-647"
+name = "ControlUnclassified"
+meaning = "no ControlClass, or Dominated without proved assumptions (exit 3)"
+section = "§27.19"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc gym foil list"
+fix_source = "plan:9912"
+
+[[refusal]]
+code = "FCONC-REF-648"
+name = "LatentReadInConductPath"
+meaning = "a conduct or refusal path read state outside the transcript (exit 8)"
+section = "§27.19"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "none / harness defect"
+fix_source = "plan:9913"
+
+[[refusal]]
+code = "FCONC-REF-701"
+name = "NonPublicCompetitorData"
+meaning = "(exit 7)"
+section = "§22.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc fence audit --source <id>"
+fix_source = "plan:6988"
+
+[[refusal]]
+code = "FCONC-REF-702"
+name = "CrossFirmJoin"
+meaning = "(exit 7)"
+section = "§22.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "rebuild from one firm's data"
+fix_source = "plan:6989"
+
+[[refusal]]
+code = "FCONC-REF-703"
+name = "SecondAdaptiveSeat"
+meaning = "(exit 7)"
+section = "§22.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "freeze the rival as a `RivalPolicy`"
+fix_source = "plan:6990"
+
+[[refusal]]
+code = "FCONC-REF-704"
+name = "RealPricingAdvice"
+meaning = "(exit 7)"
+section = "§22.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "run in Sim; real lane: intervals"
+fix_source = "plan:6991"
+
+[[refusal]]
+code = "FCONC-REF-705"
+name = "ThinBidderCell"
+meaning = "(exit 7)"
+section = "§22.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "widen the cell or time block"
+fix_source = "plan:6992"
+
+[[refusal]]
+code = "FCONC-REF-706"
+name = "DeltaAsEligibility"
+meaning = "(exit 3)"
+section = "§22.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "read `fence.delta` as diagnostic"
+fix_source = "plan:6993"
+
+[[refusal]]
+code = "FCONC-REF-707"
+name = "ReactionGainFailClosed"
+meaning = "(exit 3)"
+section = "§22.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc fence contrast <receipt>"
+fix_source = "plan:6994"
+
+[[refusal]]
+code = "FCONC-REF-708"
+name = "RivalAudienceAction"
+meaning = "(exit 7)"
+section = "§22.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "no such action class exists"
+fix_source = "plan:6995"
+
+[[refusal]]
+code = "FCONC-REF-709"
+name = "RivalFromCandidate"
+meaning = "(exit 3)"
+section = "§22.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "pick a CON-MS-22 family member"
+fix_source = "plan:6996"
+
+[[refusal]]
+code = "FCONC-REF-710"
+name = "VerticalFirewallJoin"
+meaning = "(exit 7)"
+section = "§22.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "use the intercompany record"
+fix_source = "plan:6997"
+
+[[refusal]]
+code = "FCONC-REF-711"
+name = "CrossTenantBenchmark"
+meaning = "(exit 7)"
+section = "§22.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "public-data benchmark only"
+fix_source = "plan:6998"
+
+[[refusal]]
+code = "FCONC-REF-712"
+name = "BasingPointPattern"
+meaning = "(exit 3)"
+section = "§22.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc fence audit <c> --bp"
+fix_source = "plan:6999"
+
+[[refusal]]
+code = "FCONC-REF-713"
+name = "FenceDirectionUnresolved"
+meaning = "(exit 3)"
+section = "§22.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc fence contrast <r> --confounders"
+fix_source = "plan:7000"
+
+[[refusal]]
+code = "FCONC-REF-714"
+name = "DifferencingDisclosure"
+meaning = "(exit 7)"
+section = "§22.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_cmd = "fconc fence ledger <population>"
+fix_source = "plan:7001"
+
+[[refusal]]
+code = "FCONC-REF-715"
+name = "DominantContributorCell"
+meaning = "(exit 7)"
+section = "§22.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "widen or suppress the cell"
+fix_source = "plan:7002"
+
+[[refusal]]
+code = "FCONC-REF-716"
+name = "UnregisteredAggregateQuery"
+meaning = "(exit 7)"
+section = "§22.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "use a registered template"
+fix_source = "plan:7003"
+
+[[refusal]]
+code = "FCONC-REF-717"
+name = "DiagnosticAsLegalFinding"
+meaning = "(exit 3)"
+section = "§22.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "report the pattern name only"
+fix_source = "plan:7004"
+
+[[refusal]]
+code = "FCONC-REF-718"
+name = "ReservationAsRevenue"
+meaning = "(exit 3)"
+section = "§22.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "fee as cash; mark at terms"
+fix_source = "plan:7005"
+
+[[refusal]]
+code = "FCONC-REF-719"
+name = "ScopeBalanceOverwrite"
+meaning = "(exit 6)"
+section = "§22.6"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_hint = "append a `ScopeEvent`"
+fix_source = "plan:7006"
+
+[[refusal]]
+code = "FCONC-REF-720"
+name = "OrderVolumeAboveScope"
+meaning = "(exit 3)"
+section = "§22.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc market demand --explain"
+fix_source = "plan:7007"
+
+[[refusal]]
+code = "FCONC-REF-750"
+name = "NrvStockMarkCoupled"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc books runoff --explain"
+fix_source = "plan:8188"
+
+[[refusal]]
+code = "FCONC-REF-751"
+name = "ProjectionAsTruth"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "cite the truth receipt"
+fix_source = "plan:8189"
+
+[[refusal]]
+code = "FCONC-REF-752"
+name = "RecognitionBeforeReceipt"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "wait for the receipt"
+fix_source = "plan:8190"
+
+[[refusal]]
+code = "FCONC-REF-753"
+name = "DuplicateEventOrLot"
+meaning = "(exit 6)"
+section = "§25.6"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_hint = "mint a new id"
+fix_source = "plan:8191"
+
+[[refusal]]
+code = "FCONC-REF-754"
+name = "RequirementNotInvariant"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc books invariance <r>"
+fix_source = "plan:8192"
+
+[[refusal]]
+code = "FCONC-REF-755"
+name = "CovenantBasisUnpinned"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc books covenant basis <ref>"
+fix_source = "plan:8193"
+
+[[refusal]]
+code = "FCONC-REF-756"
+name = "ElectionBelowFloor"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "win on physical decisions"
+fix_source = "plan:8194"
+
+[[refusal]]
+code = "FCONC-REF-757"
+name = "FaConsolidatedWithIcInventory"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc books ic upi --pair <p>"
+fix_source = "plan:8195"
+
+[[refusal]]
+code = "FCONC-REF-758"
+name = "CrossBookConsolidationViaFa"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "pack computation, receipted"
+fix_source = "plan:8196"
+
+[[refusal]]
+code = "FCONC-REF-759"
+name = "PriceBasisMixed"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "split by basis"
+fix_source = "plan:8197"
+
+[[refusal]]
+code = "FCONC-REF-760"
+name = "TransferPriceVariant"
+meaning = "(exit 8)"
+section = "§25.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "fix the elimination"
+fix_source = "plan:8198"
+
+[[refusal]]
+code = "FCONC-REF-761"
+name = "GrantOnSelection"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc capital stagegate <id>"
+fix_source = "plan:8199"
+
+[[refusal]]
+code = "FCONC-REF-762"
+name = "AfterTaxWithoutConformity"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "pre-tax, or register the rule"
+fix_source = "plan:8200"
+
+[[refusal]]
+code = "FCONC-REF-763"
+name = "PolicyEditInPlace"
+meaning = "(exit 6)"
+section = "§25.6"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_cmd = "fconc books policy new"
+fix_source = "plan:8201"
+
+[[refusal]]
+code = "FCONC-REF-764"
+name = "BookedWithoutFidelity"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "label it \"not booked\""
+fix_source = "plan:8202"
+
+[[refusal]]
+code = "FCONC-REF-765"
+name = "ResidualAssigned"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "report J beside the chain"
+fix_source = "plan:8203"
+
+[[refusal]]
+code = "FCONC-REF-766"
+name = "ShadowPriceBooked"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "keep it in the attribution view"
+fix_source = "plan:8204"
+
+[[refusal]]
+code = "FCONC-REF-767"
+name = "ChangeClassUndeclared"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc books change classify <id>"
+fix_source = "plan:8205"
+
+[[refusal]]
+code = "FCONC-REF-768"
+name = "DeferralWithoutReversal"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc books tax schedule <e>"
+fix_source = "plan:8206"
+
+[[refusal]]
+code = "FCONC-REF-769"
+name = "InadmissibleAccountingPolicy"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "use an admissible policy"
+fix_source = "plan:8207"
+
+[[refusal]]
+code = "FCONC-REF-770"
+name = "LaneCrossing"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "cite the lane's own receipt"
+fix_source = "plan:8208"
+
+[[refusal]]
+code = "FCONC-REF-771"
+name = "FaTreatmentNotAdmitted"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc books fa-matrix show"
+fix_source = "plan:8209"
+
+[[refusal]]
+code = "FCONC-REF-772"
+name = "GenealogyRewrite"
+meaning = "(exit 6)"
+section = "§25.6"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_hint = "append a superseding edge"
+fix_source = "plan:8210"
+
+[[refusal]]
+code = "FCONC-REF-773"
+name = "OverlayAsActual"
+meaning = "(exit 3)"
+section = "§25.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "label it an overlay"
+fix_source = "plan:8211"
+
+[[refusal]]
+code = "FCONC-REF-774"
+name = "BoundaryUndeclared"
+meaning = "(exit 3)"
+section = "§26.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc company boundary"
+fix_source = "plan:8684"
+
+[[refusal]]
+code = "FCONC-REF-775"
+name = "FinancingAsValue"
+meaning = "(exit 3)"
+section = "§26.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "value it under the boundary"
+fix_source = "plan:8685"
+
+[[refusal]]
+code = "FCONC-REF-776"
+name = "CashPathInfeasible"
+meaning = "(exit 3)"
+section = "§26.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc capital liquidity <plan>"
+fix_source = "plan:8686"
+
+[[refusal]]
+code = "FCONC-REF-777"
+name = "DependencyEdgeUntyped"
+meaning = "(exit 6)"
+section = "§26.6"
+status = "active"
+exit = 6
+effect_state = "NoEffect"
+fix_hint = "type the edge"
+fix_source = "plan:8687"
+
+[[refusal]]
+code = "FCONC-REF-778"
+name = "LegitimateBaselineSuppressed"
+meaning = "(exit 8)"
+section = "§26.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "none / investigate the fixture"
+fix_source = "plan:8688"
+
+[[refusal]]
+code = "FCONC-REF-779"
+name = "OptionValueWithoutContinuation"
+meaning = "(exit 3)"
+section = "§26.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc capital option <id>"
+fix_source = "plan:8689"
+
+[[refusal]]
+code = "FCONC-REF-800"
+name = "PlantOutputNotPublicFact"
+meaning = "(exit 3): Measured plant output requested for undisclosed site"
+section = "§34.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc twin identify --asset <id>"
+fix_hint = "Query `fconc twin identify --asset <id>` for the three identifiability fields and the interval."
+fix_source = "plan:13426"
+
+[[refusal]]
+code = "FCONC-REF-801"
+name = "NonIdentifiedBarePoint"
+meaning = "(exit 3; was PriorDominatedBarePoint): bare point for non-identified latent"
+section = "§34.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Request `--with-intervals` (identified set + three fields) or aggregate to the identified functional (district support, `USGS` T1a/T5)."
+fix_source = "plan:13427"
+
+[[refusal]]
+code = "FCONC-REF-802"
+name = "CbiDerivedAsObserved"
+meaning = "(exit 3): CO2/CBI-derived capacity tagged EvidenceClass::Measured"
+section = "§34.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Retain the twin posterior's `CapacitySource::PosteriorEnSrf` basis (P2 §8.7) and `Derived`/`ModelledUncalibrated` class."
+fix_source = "plan:13428"
+
+[[refusal]]
+code = "FCONC-REF-803"
+name = "DistrictWithheldCell"
+meaning = "(exit 3): unmasked value requested for USGS W-withheld district"
+section = "§34.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Handle `KnowledgeState::Redacted` explicitly or query a multi-district sum, which passes P3C's `audit_release` (`INV-TWIN-11`)."
+fix_source = "plan:13429"
+
+[[refusal]]
+code = "FCONC-REF-804"
+name = "CircularObservationOperator"
+meaning = "(exit 3): NRMCA or derived series admitted as twin operator"
+section = "§34.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Remove derived series from operator registry; retain primary USGS MIS/MYB only."
+fix_source = "plan:13430"
+
+[[refusal]]
+code = "FCONC-REF-805"
+name = "SyntheticRmxAsRealAsset"
+meaning = "(exit 3): RmxSynthetic node exported without synthetic stratum tag"
+section = "§34.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Filter to verified PPS sample counties or include `RmxSynthetic` stratum tag."
+fix_source = "plan:13431"
+
+[[refusal]]
+code = "FCONC-REF-806"
+name = "UnadmittedTwinForConfirmation"
+meaning = "(exit 7): posterior lacks TwinAdmission for gym seeding"
+section = "§34.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "Pass 12-month first-print `TwinAdmission` under the lane's registered score (P2 §10.5) or run scenario-only (`--scenario-only`)."
+fix_source = "plan:13432"
+
+[[refusal]]
+code = "FCONC-REF-807"
+name = "UnresolvedCensusPlant"
+meaning = "(exit 8): Tier A ER compile leaves unexplained Unresolved facility"
+section = "§34.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_cmd = "fconc twin reconcile"
+fix_hint = "Inspect `fconc twin reconcile` and record explicit `Unresolved{reason}` disposition."
+fix_source = "plan:13433"
+
+[[refusal]]
+code = "FCONC-REF-808"
+name = "SealerOnlyWorldDraw"
+meaning = "(exit 7): non-sealer caller invokes fconc twin draw"
+section = "§34.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "Invoke through `fconc-sealer` confirmation service; use `twin scenario` for discovery."
+fix_source = "plan:13434"
+
+[[refusal]]
+code = "FCONC-REF-809"
+name = "TwinFenceOrPricingAdvice"
+meaning = "(exit 7): multi-adaptive promotion or real-party pricing advice"
+section = "§34.6"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+fix_hint = "Use one adaptive seat with frozen `RivalPolicy` or mark `ResearchMultiSeat` (non-promotional)."
+fix_source = "plan:13435"
+
+[[refusal]]
+code = "FCONC-REF-810"
+meaning = "Withdrawn, never emitted: emit P2 166 at ingest (missing product or kind; IR-27 F12; reserved against reuse)"
+section = "§34.6"
+status = "retired"
+
+[[refusal]]
+code = "FCONC-REF-811"
+meaning = "Withdrawn, never emitted: capacity mismatch is P2 166 / 171 / 162 (reserved against reuse)"
+section = "§34.6"
+status = "retired"
+
+[[refusal]]
+code = "FCONC-REF-812"
+name = "IdentifiabilityChangedByPrior"
+meaning = "(exit 8): status differs only by prior/parameterization/duplicate"
+section = "§34.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_hint = "Recompute status from the operators and likelihood; report the prior effect in `PosteriorContraction`."
+fix_source = "plan:13438"
+
+[[refusal]]
+code = "FCONC-REF-813"
+name = "ScopeIncompatibleControlTotal"
+meaning = "(exit 3): exact control admitted without ScopeCompatProof"
+section = "§34.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Admit it as a scope-aware `ObservationOperator` with an error model and residual."
+fix_source = "plan:13439"
+
+[[refusal]]
+code = "FCONC-REF-814"
+name = "SilentReconciliation"
+meaning = "(exit 8): latents perturbed to force agreement without residual record"
+section = "§34.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_cmd = "fconc twin residuals"
+fix_hint = "Re-fit with named residuals; inspect `fconc twin residuals`."
+fix_source = "plan:13440"
+
+[[refusal]]
+code = "FCONC-REF-815"
+meaning = "Withdrawn, never emitted: provenance double count is P2 FCONC-REF-243 (reserved against reuse)"
+section = "§34.6"
+status = "retired"
+
+[[refusal]]
+code = "FCONC-REF-816"
+name = "CountyAllocationAsValidated"
+meaning = "(exit 3): county vector labelled validated with no county target"
+section = "§34.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Label `ModelBasedDisaggregation`, or run `GATE-TWIN-COUNTY-01` against a registered target."
+fix_source = "plan:13442"
+
+[[refusal]]
+code = "FCONC-REF-817"
+name = "CollapseWithoutReductionTest"
+meaning = "(exit 8): reduced network used without passing ReductionTest"
+section = "§34.6"
+status = "active"
+exit = 8
+effect_state = "NoEffect"
+fix_cmd = "fconc twin reduce --decision-class <id>"
+fix_hint = "Run `fconc twin reduce --decision-class <id>`; keep the stress-world envelope."
+fix_source = "plan:13443"
+
+[[refusal]]
+code = "FCONC-REF-818"
+name = "RedundantEvidencePurchase"
+meaning = "(exit 3): option re-buys an ingested or span-redundant observation"
+section = "§34.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Choose an option that informs an unidentified direction, or register it as an explicit replication study."
+fix_source = "plan:13444"
+
+[[refusal]]
+code = "FCONC-REF-819"
+name = "VoiUnregistered"
+meaning = "(exit 3): realized VOI without witnessed prior prediction, or prediction edited"
+section = "§34.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc observe plan"
+fix_hint = "Register the `EvidencePlan` first (`fconc observe plan`); append the realized observation with `fconc observe record`."
+fix_source = "plan:13445"
+
+[[refusal]]
+code = "FCONC-REF-820"
+name = "MultiListEstimatorUnderspecified"
+meaning = "(exit 3): Tier D estimate without declared RmxFrame/model"
+section = "§34.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Declare the `RmxFrame`, then run the registered multiple-systems model or the partial-identification bounds."
+fix_source = "plan:13446"
+
+[[refusal]]
+code = "FCONC-REF-821"
+name = "ErAccuracyOverclaim"
+meaning = "(exit 3): ER bound tighter than CP upper bound, or no recall/abstention"
+section = "§34.6"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "Report counts and CP intervals by hard-case family; restate the bound the sample supports."
+fix_source = "plan:13447"
+
+[[refusal]]
+code = "FCONC-REF-850"
+name = "ReleaseStrengthUnverified"
+meaning = "release before lower bound reaches f′ci; exit 3"
+section = "§21.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc release check --at <t+Δ>"
+fix_source = "plan:6566"
+
+[[refusal]]
+code = "FCONC-REF-851"
+name = "LoggerEvidenceInvalid"
+meaning = "logger gap, uncalibrated, or outside validity box; exit 3"
+section = "§21.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-852"
+name = "CurePeakUnbound"
+meaning = "no verbatim peak cap, or cap exceeded; exit 3"
+section = "§21.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-853"
+name = "StrandPatternIncompatible"
+meaning = "mixed strand profile or jacking on one line; exit 3"
+section = "§21.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-854"
+name = "UnreleasedDesignCast"
+meaning = "setup or cast before design release and approved embeds; exit 3"
+section = "§21.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-855"
+name = "KineticsMemberUnadmitted"
+meaning = "precast kinetics used for FC-1 prediction without target validation; exit 3"
+section = "§21.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc kinetics admit --member <m> --target <set>"
+fix_source = "plan:6556"
+
+[[refusal]]
+code = "FCONC-REF-856"
+name = "QuotedAsReleasedBacklog"
+meaning = "bed value claimed against quoted, unreleased work; exit 3"
+section = "§21.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-857"
+name = "UtilizationWithoutConstraint"
+meaning = "utilization offered without a binding resource; exit 3"
+section = "§21.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-858"
+name = "PackLotPastShelfLife"
+meaning = "shipment of a lot past its registered shelf life; exit 3"
+section = "§21.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-859"
+name = "SellInAsSellThrough"
+meaning = "retailer inventory delta reported as sell-through; exit 3"
+section = "§21.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-860"
+name = "AcceptanceProtocolRetroactive"
+meaning = "protocol pinned or changed after results or unapproved; exit 3"
+section = "§20.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-861"
+name = "CuringApplicabilityUnsupported"
+meaning = "curing outside the calibration's support; exit 3"
+section = "§18.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc maturity applicability"
+fix_hint = "`maturity applicability`"
+fix_source = "plan:4898, plan:6567"
+
+[[refusal]]
+code = "FCONC-REF-862"
+name = "DiffusivityKindConflated"
+meaning = "apparent as instantaneous D, or terminal D(t)×t; exit 3"
+section = "§18.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`durability screen --aging`"
+fix_source = "plan:4899"
+
+[[refusal]]
+code = "FCONC-REF-863"
+name = "ThermalSchemeUnstable"
+meaning = "explicit step above assembled-operator bound; exit 3"
+section = "§18.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`thermal screen --refine`"
+fix_source = "plan:4900"
+
+[[refusal]]
+code = "FCONC-REF-864"
+name = "AcceptanceSeriesBroken"
+meaning = "series restarted, pooled or reordered outside its key; exit 3"
+section = "§20.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-865"
+name = "ThermalLimitAsCrackClaim"
+meaning = "passing thermal limit offered as no-cracking claim; exit 3"
+section = "§18.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_hint = "`thermal screen --crack-risk`"
+fix_source = "plan:4901"
+
+[[refusal]]
+code = "FCONC-REF-866"
+name = "CapacityDoubleAllocated"
+meaning = "one allocation claimed twice by reservations or orders; exit 3"
+section = "§19.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+fix_cmd = "fconc dispatch reservations"
+fix_source = "plan:5514"
+
+[[refusal]]
+code = "FCONC-REF-867"
+name = "PumpabilityFromSlump"
+meaning = "pump plan or pumpability claim derived from slump alone; exit 3"
+section = "§19.13"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-871"
+name = "BranchWithoutDetermination"
+meaning = "branch resolved without engineer/authority determination; exit 7"
+section = "§20.11"
+status = "active"
+exit = 7
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-872"
+name = "ConfirmationSetReused"
+meaning = "confirmation evidence used to choose an experiment; exit 3"
+section = "§20.11"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-880"
+name = "ReleaseEvidenceMissing"
+meaning = "required evidence absent or of wrong mix, bed, age or cure; exit 3"
+section = "§21.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"
+
+[[refusal]]
+code = "FCONC-REF-881"
+name = "ReleaseOperationMismatch"
+meaning = "one operation's approval or evidence used for another; exit 3"
+section = "§21.7"
+status = "active"
+exit = 3
+effect_state = "NoEffect"

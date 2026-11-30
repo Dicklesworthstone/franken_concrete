@@ -2,8 +2,9 @@
 
 Dev-layer governance checks (plan §31.5). No production crate depends on `xtask` (ADR-ATLAS-01); the atlas lists
 it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope` (both legs), `check-contracts`,
-`check-layers`, `check-modules` and `check-all`. The other §31.5 checks (`gen-*`, `check-lifts`, `check-atlas-dag`
-and the rest) are not built and are not claimed.
+`check-layers`, `check-modules`, `check-refusals` (GATE-REF-01's registry leg), `gen-refusals` and `check-all`. The
+other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`, `check-lifts`, `check-atlas-dag` and the rest) are
+not built and are not claimed.
 
 ## Inputs
 
@@ -13,7 +14,15 @@ and the rest) are not built and are not claimed.
   that will leave its crate (`crate`, `module`, `future`, `milestone`; spine §S8's arrows).
 - `registries/gates.toml` (FMT-GATE-1): one `[[gate]]` row per leg. `from`, `until` and `commands` choose the leg in
   force at `current_milestone`; its `leg` names the record.
-- `registries/refusals.toml`: one `[[refusal]]` row per code, with `code` and the emitting `crate`.
+- `registries/refusals.toml` has four kinds of table:
+  - `[[exit]]`: the exit classes (App. H.7).
+  - `[[effect_state]]`: each state's name and wire name.
+  - `[[block]]`: the owner blocks (App. I.1).
+  - `[[refusal]]`: one row per code, with `code`, `name`, `meaning`, `section`, `status` (`active` or `retired`),
+    `exit`, `effect_state`, `fix_cmd`, `fix_hint`, `fix_source`, and `crate` once a crate emits the code.
+
+  The file was imported once from the plan by `planning/tools/registries/import_refusals.py`. It is now the source.
+- `crates/fconc-core/src/refusal.rs`, which `check-refusals` compares with a fresh generation.
 - The workspace, from `cargo metadata --format-version 1 --no-deps --offline`.
 - From M2 on, for the after-M1 leg: `git log` of the 14 days up to the HEAD commit's committer time.
 - Each crate's `CONTRACT.md`, `build.rs` and `src/**/*.rs`.
@@ -24,10 +33,12 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 ## Outputs
 
 - One gate record and run log per check (FMT-GATEREC-1, through `fconc-core::gaterec::harness`), in
-  `target/gate-records/` or `--records DIR`, as case `check-scope`, `check-contracts`, `check-layers` or
-  `check-modules` of the leg in force. Every file read is an input with its BLAKE3; repository files carry capture time
+  `target/gate-records/` or `--records DIR`, as case `check-scope`, `check-contracts`, `check-layers`,
+  `check-modules` or `check-refusals` of the leg in force. Every file read is an input with its BLAKE3; repository files carry capture time
   0, since their digest identifies them (INV-LEDGER-4).
-- One stderr line per violation, `FCONC-REF-nnn Name (exit n): detail`; the arithmetic and verdict on stdout.
+- One stderr line per violation, `FCONC-REF-nnn Name (exit n): detail`. The registry leg's lines read
+  `GATE-REF-01 RegistryDisagreement (exit 8): detail` instead. The arithmetic and verdict go to stdout.
+- `gen-refusals` writes `crates/fconc-core/src/refusal.rs`; with `--stdout` it prints the file instead.
 - Exit status (plan App. H.7; never 1): the largest exit class among the violations, so 0 clean, 4 a warning,
   8 a failure; 2 on bad usage; 5 when a registry, manifest, `cargo metadata` or `git` cannot be read.
 - Verdict: `Fail` when any violation is above the warning class, else `Pass`. A WIP alarm (exit 4) warns and
@@ -50,6 +61,18 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
    (ADR-ATLAS-05; matched without regard to case).
 7. **Every `FCONC-REF-nnn` code in a crate's source has a refusals row naming that crate.**
 8. **The record is written whatever the verdict,** and each check is a pure function of what it read.
+9. **GATE-REF-01, registry leg.** The leg fails unless all of the following hold.
+   - Codes are unique, and each lies in exactly one owner block.
+   - Every active code has:
+     - an exit from the exit table, other than 0 and 1;
+     - an effect state from the table;
+     - a CamelCase name that no other code uses;
+     - a `fix_cmd` (a `fconc` command) or a `fix_hint`.
+   - Exit 9 occurs exactly for `EffectUnknown`.
+   - A retired code carries no exit, effect state or crate.
+   - The exit table has no exit 1.
+   - The effect states are §11.3's three, with §11.4's wire names.
+   - `refusal.rs` equals a fresh generation, byte for byte.
 
 ## Refusals
 
@@ -60,12 +83,18 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **FCONC-REF-532 LayerViolation (exit 8):** a dependency edge the atlas does not allow at the current milestone,
   or a use of a module that will leave its crate from code that stays.
 - **FCONC-REF-533 WipAlarm (exit 4):** after M1, more than 8 main crates changed in the 14 days up to HEAD.
+- **GATE-REF-01 RegistryDisagreement (exit 8):** each failure of the registry leg. These are gate failures, not
+  registered codes: the plan assigns no code to the registry leg.
 
 ## What it does not claim
 
-- **Generated registries.** `registries/refusals.toml` and `registries/gates.toml` are hand-written. `gen-refusals`,
-  `gen-verbs`, `gen-flags` and `gen-closure-table`, which generate them from the plan's registers, are not built;
-  they are GATE-REF-01's and BD-004's remaining work.
+- **Other generated files.** `gen-refusals` generates `fconc-core::refusal` from the registry. Nothing yet
+  generates the plan's prose tables (App. I.2) from it (§36.2 rule 10), and `gen-verbs`, `gen-flags` and
+  `gen-closure-table` are not built. `registries/atlas.toml` and `gates.toml` are hand-written.
+- **A passing registry leg.** On this repository the leg fails. The plan's register gives no name for 37 active
+  codes and no fix for 76. Completing them is a plan-content task, not a code task.
+- **GATE-REF-01's envelope leg.** It covers robot docs, the never-exit-1 property test, FX-ENV-EPI-01 and
+  FX-REF-EFFECT-01. It belongs to BD-013 (IR-30), and its `gates.toml` row has no command yet.
 - **The module scan is textual.** It reads paths, not resolved names: a `use` through a re-export or a macro is
   not seen, and a comment naming `crate::m` counts. Modules under `src/` only; `super::super::m` is not followed.
 - **The WIP leg has not run on this repository's history.** It is not in force until M2; its tests use synthetic
@@ -73,4 +102,5 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **Closure review.** `external` says which third-party crates may be named. Whether their transitive closure is
   admitted is ADR-SUB-12's `registries/closure.toml`.
 - **Refusal semantics.** The refusal check finds code strings in source; it does not prove a code is emitted
-  where its row says. GATE-REF-01 owns registry, enum, docs and exit agreement.
+  where its row says. GATE-REF-01's registry leg checks that the registry and the enum agree. Agreement with the
+  docs and with the exits commands actually return is its envelope leg.

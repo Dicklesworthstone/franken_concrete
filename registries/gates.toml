@@ -47,3 +47,29 @@ data_clock = "none: every PR"
 ie_allowed = false
 kill = "the PR is refused (FCONC-REF-531 or FCONC-REF-532)"
 fallback = "none: complete the contract or move the code"
+
+[[gate]]
+id = "GATE-REF-01"
+leg = "registry"
+from = "M0"
+section = "§11.7"
+commands = ["check-refusals"]
+pass_rule = "registry, generated enum, exit table and effect-state table agree; every active code has one exit, one effect state, one owner block, a name and a fix_cmd or fix_hint; exit 9 occurs exactly for EffectUnknown (IR-30)"
+prerequisites = ["fconc-core gaterec", "registries/refusals.toml"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused; the registry or the generated module is corrected"
+fallback = "none"
+
+[[gate]]
+id = "GATE-REF-01"
+leg = "envelope"
+from = "M0"
+section = "§11.7"
+commands = []
+pass_rule = "robot docs agree with the registry; a property test over every verb never observes exit 1; FX-ENV-EPI-01 decodes and its eleven corrupted variants fail; FX-REF-EFFECT-01 (IR-30: closes in BD-013; no command produces it yet)"
+prerequisites = ["fconc-cli robot-docs and verbs", "fconc-wire FMT-ENV-1", "Epistemic (BD-006)"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none"

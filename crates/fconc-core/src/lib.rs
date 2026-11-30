@@ -5,6 +5,8 @@
 //! - [`blake3`]: BLAKE3 content hashing, lifted from frankensim's `fs-blake3` (registries/lifts.toml).
 //! - [`det`]: the toolchain pin ([`det::ToolchainPin`]).
 //! - [`gaterec`]: the gate record (FMT-GATEREC-1), its JSON-lines run log, and the e2e harness.
+//! - [`refusal`]: every refusal code with its exit, effect state and fix, generated from
+//!   `registries/refusals.toml` by `xtask gen-refusals` (ADR-GUARD-04; GATE-REF-01).
 //!
 //! The rest of the crate's contract (`ConcreteTime`, integer masses, `Money`, `KernelCtl`, `receipt`, `units`,
 //! `ids`) is BD-005 and later. See `CONTRACT.md`.
@@ -14,3 +16,6 @@
 pub mod blake3;
 pub mod det;
 pub mod gaterec;
+// Generated from registries/refusals.toml; `xtask check-refusals` compares its bytes with a fresh generation.
+#[rustfmt::skip]
+pub mod refusal;
