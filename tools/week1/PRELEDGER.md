@@ -31,3 +31,6 @@ Under the default for OPEN-FCST-1, on-time rows are `Unwitnessed` and rows at or
 the complete batch, uploads the public JSONL, and checks that the Rust journal can replay the same bytes.
 It has read-only repository permissions. The workflow log includes the tape's SHA-256. The recording time
 comes from the runner clock. A GitHub run supplies no external witness token or skill credit.
+
+For subsequent requests, pin the SHA-256 of the currently committed tape in `prior_tape_sha256`.
+The recorder checks this pin before appending or accepting an idempotent retry.

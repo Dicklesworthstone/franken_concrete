@@ -30,8 +30,13 @@ jobs:
           request = tomllib.loads(Path("archive/forecasts/request.toml").read_text())
           tape = Path(os.environ["RUNNER_TEMP"]) / "rl-con-03.jsonl"
           committed = Path("archive/forecasts/rl-con-03.jsonl")
+          expected = request.get("prior_tape_sha256")
           if committed.exists():
               shutil.copyfile(committed, tape)
+              if hashlib.sha256(tape.read_bytes()).hexdigest() != expected:
+                  raise ValueError("committed forecast tape differs from the pinned prior tape")
+          elif expected is not None:
+              raise ValueError("the request pins a prior tape that is missing")
           cmd = ["python3", "-I", "tools/week1/preledger.py"]
           subprocess.run(cmd + ["record", "--snapshot", request["snapshot_sha256"],
                                 "--target", request["target"], "--release-at", request["release_at"],

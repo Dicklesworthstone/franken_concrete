@@ -102,6 +102,23 @@ Use `--stage discharge` with actual readings to check an observed discharge. A t
 revolutions or both. A later clock origin can change the ticket reading while physical age still runs from first
 cement–water contact. All inputs here describe a synthetic ticket. The command has no dispatch effect.
 
+## Replay the first public forecast batch
+
+The November 2026 PPI tape contains twelve forecasts across six BLS producer price series. It was recorded
+on November 30 from the archived October release. Each series has an empirical forecast and a seasonal-naive
+comparison. All twelve rows are `Unwitnessed` and contribute zero to the skill count.
+
+```bash
+python3 -I tools/week1/preledger.py verify archive/forecasts/rl-con-03.jsonl
+cargo run --locked -p fconc-ledger --example replay_preledger -- \
+  archive/forecasts/rl-con-03.jsonl \
+  d02e3247a00b9c71d8c4ba32adc512276b51413a88fe4296763bb8dff4b8a472
+```
+
+The second command verifies the tape against the supplied SHA-256, imports the original lines and rebuilds all
+twelve from the journal's content store. It reports the journal head and Merkle root. Replay runs in memory.
+[Forecast protocol and recording instructions](tools/week1/PRELEDGER.md) · [Original recording and replay](https://github.com/Dicklesworthstone/franken_concrete/actions/runs/46479352535)
+
 ## Start here
 
 | If you want to… | Read |
