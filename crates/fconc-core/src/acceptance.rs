@@ -6,13 +6,15 @@
 //!
 //! It includes the f′cr floor, immutable specimen assignments, exact test means, sample-ordered criteria,
 //! overlapping trend episodes, initial obligations and a bounded individual-test investigation graph with
-//! distinct in-place core arithmetic. Statistical confidence intervals, sealed consequence draws, cash
-//! exposures and source/authority verification are later work.
+//! distinct in-place core arithmetic. [`stats`] holds the `f64` kernels behind the explanatory
+//! standard-deviation intervals (FX-QC-SDINT-01). Sealed consequence draws, cash exposures and
+//! source/authority verification are later work.
 
 mod case;
 mod fcr;
 mod obligation;
 mod protocol;
+pub mod stats;
 
 pub use case::{
     CoreAssessment, CoreDisposition, CoreObservation, ElementEvidence, FollowUpDisposition, InvestigationNode,

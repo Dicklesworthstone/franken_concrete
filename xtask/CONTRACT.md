@@ -3,7 +3,9 @@
 Dev-layer governance checks (plan §31.5). No production crate depends on `xtask` (ADR-ATLAS-01); the atlas lists
 it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope` (both legs), `check-contracts`,
 `check-layers`, `check-modules`, `check-refusals` (GATE-REF-01's registry leg), `check-lifts` (GATE-LIFT-01),
-`check-units` (GATE-UNIT-01), `check-stable` (GATE-MAIN-STABLE-01), `gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`,
+`check-units` (GATE-UNIT-01), `check-stable` (GATE-MAIN-STABLE-01), `check-fcr` (GATE-QUAL-FCR-01),
+`check-criterion` (GATE-QUAL-CRIT-01), `check-obligations` (GATE-QC-LB-01's M0 toy leg), `gen-refusals` and
+`check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`,
 `check-atlas-dag` and the rest) are not built and are not claimed. `sha256` is lifted from franken_mining;
 `sha1` is original.
 
@@ -127,6 +129,29 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
     `ToolchainPin` records stable rustc 1.95.0, and no `fconc-*` source file has an inner attribute (a line starting
     `#!`) that names `feature(` once whitespace is removed. That covers `#![feature(…)]` and
     `#![cfg_attr(…, feature(…))]`; a doc comment or a string that mentions one is not an attribute.
+13. **The acceptance gates** run `fconc_core::acceptance` in `CalculationMode::Sim` on fixtures transcribed from
+    plan §20.7, §20.9 and §20.14, not from that module's tests.
+    - **GATE-QUAL-FCR-01** fails unless all of the following hold:
+      - 14 f′cr values and their branches are exact: E242/E243 at s 412, 512 and 700; the seven Snell rows (the
+        plan's formula column); f′c 6,000 at s 512 and 700; and the crossover at s 505 and 506.
+      - Each printed Snell row is within one 10-psi printed step of the formula. The record names any row outside
+        half a step. Today that is s 650: 5014.5 against a printed 5020.
+      - On 20 cells (five f′c × four s, n cycling 15/20/25/30), FOIL-ACC-MIN at f′cr − 0.01 psi is refused 131,
+        and NC-GYM-1 at f′cr is accepted.
+      - FX-QC-SDINT-01's seven derivations equal the plan's values at their stated places. These are the two 90%
+        intervals at 0.01 psi, 2.3263/√3 at 7 places, and Φ(−1.34) and Φ(−692.96/512) in percent at 4 places.
+        They come from `acceptance::stats` (an `f64` kernel, quantized half-even).
+    - **GATE-QUAL-CRIT-01** fails unless:
+      - a 4×8 pair and a single 6×12 refuse 130, while a 4×8 trio and a 6×12 pair assemble;
+      - each of eight series yields exactly its expected `(test, trigger)` list. The series cover the −500 psi and
+        0.90f′c boundaries (inclusive; 1 psi and 0.5 psi below fail), an average exactly at f′c, and
+        FX-QC-BRANCH-01 and -02.
+      - Every trigger carries its obligations: a trend carries mandatory process correction only, and a single
+        low test carries a mandatory validity review with cores never mandatory.
+    - **GATE-QC-LB-01 (M0)** fails unless FX-QC-BRANCH-01…04 pass on the evaluator and the obligation algebra.
+      FX-QC-BRANCH-02 also requires 116 on skipping the validity review and 871 on resolving it bare.
+      FX-QC-BRANCH-03 closes on validity, calculation and closure determinations with no core taken.
+      FX-QC-BRANCH-04 turns three failing windows over five tests into one episode.
 
 ## Refusals
 
@@ -152,6 +177,9 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **GATE-UNIT-01 (exit 8):** `PlantedErrorMissed` (a planted error accepted, or refused with another code),
   `ControlRefused`, `BridgeRoundTripBroken`, `BridgeRegistryDisagreement` and `KillRowMissing`. These are gate failures, not
   registered codes. A `bridges.toml` or `kills.toml` that does not parse is exit 5.
+- **The acceptance gates (exit 8)** fail with gate names, not registered codes. GATE-QUAL-FCR-01 uses
+  `KnownAnswerMismatch`, `PrintedRowMismatch`, `FoilNotRefused`, `LegalPolicyRefused` and `DerivationMismatch`.
+  GATE-QUAL-CRIT-01 uses `CriterionFixtureFailed`, and GATE-QC-LB-01 uses `BranchFixtureFailed`.
 
 ## What it does not claim
 
@@ -165,6 +193,12 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
   `check-stable` does not run cargo. The toolchain it reads is the one that built `fconc-core`, the only main crate
   today, and the workspace-wide build is the `cargo clippy` and `cargo test` run beside it, under the pinned
   toolchain.
+- **That the acceptance fixtures are field truth.** They are the plan's known answers and toy cases.
+  FACT[U] inputs (k(n), the no-record table) are refused outside Sim by the module itself. GATE-QC-LB-01's M1
+  leg (20 planted cases over five trigger types) is not built. The plan's rendering line ("the code requires
+  steps; the building official judges significance") is not in `fconc_core::acceptance` and is not checked.
+- **That "to their printed rounding" holds strictly for Snell.** At s 650 the formula gives 5014.5 and Snell
+  prints 5020, which is more than half a 10-psi step. The gate's printed-row rule is one step.
 - **That a fired kill's quarantine is enforced.** The disposition names the withdrawn claim. Checking that no
   advertised claim still cites it is GATE-KILL-COHERENCE-01, which is not built.
 - **That the planted errors are a sample of real ones.** The 59 cases were written for this gate over the plan's

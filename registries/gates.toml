@@ -112,3 +112,42 @@ data_clock = "none: every PR"
 ie_allowed = false
 kill = "the PR is refused (FCONC-REF-515)"
 fallback = "none: remove the feature gate or the off-pin build"
+
+[[gate]]
+id = "GATE-QUAL-FCR-01"
+leg = "M0"
+from = "M0"
+section = "§20.14"
+commands = ["check-fcr"]
+pass_rule = "E242/E243 (4,552.08 at s 412), the seven Snell rows (formula column) and the f′c 6,000 branch values exact with their branch; each printed Snell row within one 10-psi printed step; FOIL-ACC-MIN refuses 131 in 20/20 and NC-GYM-1 passes 20/20; FX-QC-SDINT-01: 422.65–655.21 and 400.09–620.24 psi to 0.01, 1.3430899, 9.0123% and 8.7958%"
+prerequisites = ["fconc-core acceptance (f′cr, stats)"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "none: a failure is an ImplementationDefect fixed in place"
+fallback = "none: the M0 acceptance toy fixtures do not ship without it"
+
+[[gate]]
+id = "GATE-QUAL-CRIT-01"
+leg = "M0"
+from = "M0"
+section = "§20.14"
+commands = ["check-criterion"]
+pass_rule = "a 4x8 pair refuses 130; a test exactly 500 psi low passes the single-test check and 1 psi (or 0.5 psi) lower fails it; the 0.90f′c branch above 5,000 psi likewise; every failure emits the right QualityTrigger type with its obligations (FX-QC-BRANCH-01, -02)"
+prerequisites = ["fconc-core acceptance (protocol, criterion)"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "none: a failure is an ImplementationDefect fixed in place"
+fallback = "none: the M0 acceptance toy fixtures do not ship without it"
+
+[[gate]]
+id = "GATE-QC-LB-01"
+leg = "M0"
+from = "M0"
+section = "§20.14"
+commands = ["check-obligations"]
+pass_rule = "M0 toy: FX-QC-BRANCH-01..04 pass on the evaluator and the obligation algebra; 116 fires on a skipped mandatory obligation and 871 on a branch resolved without a determination. The M1 leg (20 planted cases, five trigger types) is not built."
+prerequisites = ["fconc-core acceptance (criterion, obligation)"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "none: a failure is an ImplementationDefect fixed in place"
+fallback = "none: the M0 acceptance toy fixtures do not ship without it"

@@ -529,6 +529,13 @@ fn e2e_xtask_check_all_binary() {
         "GATE-UNIT-01 check-units: plain dimensional units catch 0 of 59; basis checks catch 59; extra catches 59; trigger (0 extra) not met",
         "GATE-UNIT-01 check-units: not fired: extra catches 59 of 59; NoMaterialBenefitAtPrecision needs 0 extra (0 extra catches in 59",
         "GATE-UNIT-01 check-units: 4 of 4 Exact bridge pairs (8 Exact bridges) bit-exact on 1000000 values each",
+        "GATE-QUAL-FCR-01 check-fcr: 14 of 14 f′cr values and branches exact; pass rule: all",
+        "GATE-QUAL-FCR-01 check-fcr: 7 of 7 within one 10-psi printed step of the exact formula; 6 of 7 within half a step (outside half a step: s 650: 5014.5 vs printed 5020)",
+        "GATE-QUAL-FCR-01 check-fcr: FOIL-ACC-MIN (f′cr − 0.01 psi) refused 131 in 20 of 20; NC-GYM-1 (f′cr) accepted in 20 of 20",
+        "GATE-QUAL-FCR-01 check-fcr: 7 of 7 derivations equal the plan's value",
+        "GATE-QUAL-CRIT-01 check-criterion: 4 of 4 assembly cases as expected",
+        "GATE-QUAL-CRIT-01 check-criterion: 8 of 8 series give exactly the expected triggers and obligations",
+        "GATE-QC-LB-01 check-obligations: 4 of 4 M0 fixtures (FX-QC-BRANCH-01..04) pass; pass rule: all",
     ] {
         assert!(so.contains(line), "{line}\n{so}");
     }
@@ -551,6 +558,9 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-LIFT-01", "M0", "check-lifts"),
         ("GATE-UNIT-01", "M0", "check-units"),
         ("GATE-MAIN-STABLE-01", "M0", "check-stable"),
+        ("GATE-QUAL-FCR-01", "M0", "check-fcr"),
+        ("GATE-QUAL-CRIT-01", "M0", "check-criterion"),
+        ("GATE-QC-LB-01", "M0", "check-obligations"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -1081,4 +1091,71 @@ fn e2e_kill_unit_1_trip_fixture_through_the_gate() {
     assert!(get("KILL-UNIT-1 disposition").contains("residual exit default: holds"));
     let none = units_gate::check_units(&bridges_toml(), &[], 5, 200).unwrap();
     assert_eq!(none.violations.iter().map(|v| v.name).collect::<Vec<_>>(), ["KillRowMissing"]);
+}
+
+/// GATE-QUAL-FCR-01 compares, not rubber-stamps: a planted wrong known answer, a planted wrong branch and a
+/// printed row moved past one step each fail with their own name.
+#[test]
+fn gate_qual_fcr_01_passes_and_planted_errors_are_named() {
+    let cases = acceptance_gate::fcr_cases();
+    let run = acceptance_gate::check_fcr(&cases, &acceptance_gate::SNELL_PRINTED);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let mut bad = cases.clone();
+    bad[0].fcr = (455_209, 100);
+    bad[11].branch = fconc_core::acceptance::FcrBranch::ThreeTestAverage;
+    let mut printed = acceptance_gate::SNELL_PRINTED;
+    printed[3].1 = 5_030;
+    let neg = acceptance_gate::check_fcr(&bad, &printed);
+    let got: Vec<(&str, String)> = neg.violations.iter().map(|v| (v.name, v.detail.clone())).collect();
+    assert_eq!(got.len(), 3, "{got:?}");
+    assert_eq!(got[0], ("KnownAnswerMismatch", "E242-S412: f′cr 4552.08 (ThreeTestAverage), expected 4552.09 (ThreeTestAverage)".to_owned()));
+    assert_eq!(got[1], ("KnownAnswerMismatch", "HIGH-S700: f′cr 7031 (IndividualTest), expected 7031 (ThreeTestAverage)".to_owned()));
+    assert_eq!(got[2], ("PrintedRowMismatch", "Snell s 650: formula 5014.5 vs printed 5030".to_owned()));
+    assert!(neg.violations.iter().all(|v| v.code == "GATE-QUAL-FCR-01" && v.exit == 8));
+}
+
+/// The FX-QC-SDINT-01 kernel agrees with SciPy 1.18.1 (chi2.ppf, norm.cdf) far below the stated places.
+#[test]
+fn sdint_kernel_matches_scipy_reference_values() {
+    use fconc_core::acceptance::stats;
+    let close = |a: f64, b: f64, tol: f64| assert!((a - b).abs() < tol, "{a} vs {b}");
+    close(stats::chi2_quantile(0.05, 29.0), 17.708_366_182_824_58, 1e-9);
+    close(stats::chi2_quantile(0.95, 29.0), 42.556_967_804_292_66, 1e-9);
+    let (lo, hi) = stats::sigma_given_s(512.0, 30, 0.90);
+    close(lo, 422.652_674_541_926_3, 1e-8);
+    close(hi, 655.208_786_743_964_5, 1e-8);
+    let (lo, hi) = stats::s_given_sigma(512.0, 30, 0.90);
+    close(lo, 400.092_314_547_115_3, 1e-8);
+    close(hi, 620.235_043_547_549_7, 1e-8);
+    close(100.0 * stats::normal_cdf(-1.34), 9.012_267_246_445_244, 1e-10);
+    close(100.0 * stats::normal_cdf(-692.96 / 512.0), 8.795_795_208_446_4, 1e-10);
+    close(stats::normal_cdf(0.0), 0.5, 1e-15);
+    close(stats::normal_cdf(1.34) + stats::normal_cdf(-1.34), 1.0, 1e-15);
+    assert!(stats::chi2_quantile(1.0, 29.0).is_nan());
+    assert_eq!(stats::quantize(620.235_043_547_549_7, 2).unwrap(), fconc_core::units::Rational::new(62_024, 100).unwrap());
+    assert_eq!(stats::quantize(0.125, 2).unwrap(), fconc_core::units::Rational::new(12, 100).unwrap(), "half-even");
+    assert_eq!(stats::quantize(f64::NAN, 2).unwrap_err().refusal_code().number(), 172);
+    assert_eq!(stats::quantize(1.0, 19).unwrap_err().refusal_code().number(), 172);
+}
+
+/// GATE-QUAL-CRIT-01 compares: a series whose expected trigger is planted wrong is named.
+#[test]
+fn gate_qual_crit_01_passes_and_a_planted_expectation_is_named() {
+    let cases = acceptance_gate::series_cases();
+    let run = acceptance_gate::check_criterion(&cases);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let mut bad = cases.clone();
+    bad[0].expect = vec![(2, "IndividualTestDeficiency")];
+    let neg = acceptance_gate::check_criterion(&bad);
+    let got: Vec<(&str, &str)> = neg.violations.iter().map(|v| (v.code, v.name)).collect();
+    assert_eq!(got, [("GATE-QUAL-CRIT-01", "CriterionFixtureFailed")]);
+    assert!(neg.violations[0].detail.starts_with("BOUNDARY-500-EXACT: triggers [], expected [(2, \"IndividualTestDeficiency\")]"), "{}", neg.violations[0].detail);
+}
+
+#[test]
+fn gate_qc_lb_01_m0_fixtures_pass() {
+    let run = acceptance_gate::check_obligations();
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let ids: Vec<&str> = run.steps.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(ids, ["FX-QC-BRANCH-01", "FX-QC-BRANCH-02", "FX-QC-BRANCH-03", "FX-QC-BRANCH-04"]);
 }
