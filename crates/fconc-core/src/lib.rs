@@ -9,7 +9,7 @@
 //!   `registries/refusals.toml` by `xtask gen-refusals` (ADR-GUARD-04; GATE-REF-01).
 //! - [`units`]: integer quanta with a checked basis, exact rationals, receipted quantization, basis bridges and the
 //!   §8 measures (capacity, plant population, CO₂ basis, strength measurands, moisture) (plan §8; GATE-UNIT-01).
-//! - [`money`]: money with currency, price year and price basis (ADR-UNIT-11).
+//! - [`money`]: currency/year/basis-aware money, evidenced material prices and dated FX quotes (ADR-UNIT-11).
 //! - [`time`]: checked UTC arithmetic, the `QuadStamp` as-of rule and pinned civil calendars (ADR-UNIT-12).
 //! - [`acceptance`]: simulation-only f′cr floors, specimen protocols, test criteria and initial obligations.
 //!

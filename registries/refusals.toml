@@ -1247,6 +1247,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-205"
+crate = "fconc-core"
 name = "StaleEvidence"
 meaning = "exit 6"
 section = "§11.6"

@@ -150,11 +150,24 @@ and picks its leg from [`registries/gates.toml`](registries/gates.toml).
 - **Exact arithmetic and allocation:** reduced rationals with widened intermediates, cause-bound half-even
   rounding and deterministic largest-remainder splits. Signed allocations conserve every quantum, including
   boundary cases that overflow naive intermediate arithmetic.
+- **Material prices and FX:** evidence-referenced prices check the complete mass basis before costing. Dated
+  FX quotes check currency direction, nominal year and validity interval; full-factor cancellation supports
+  signed i128 amounts and differing currency scales without false intermediate overflow.
 - **Identity and calendars:** typed canonical IDs and checked allocation; pinned civil projections with explicit
   DST fold/gap rules, source offsets and bounded support. Existing UTC and bitemporal APIs remain available.
 - **Concrete acceptance in simulation:** exact f′cr floors and specimen-test means; immutable protocols and
   preregistered specimen assignments; sampling-order series evaluation; separate individual and trend triggers;
   and initial obligation algebra. Replay, Shadow and Real modes refuse. This is not an engineering approval.
+
+Run the illustrative wet-mass → oven-dry mass → USD cost → CAD amount workflow:
+
+```bash
+cargo run --locked -p fconc-core --example quantitative_spine
+```
+
+It prints the exact quantization receipts and hashes of its synthetic input fixtures. Money quanta are
+10⁻⁴ of a minor unit: one USD or CAD is 1,000,000 quanta; one JPY is 10,000 quanta. The example's FX rate is
+illustrative, not a current market quote.
 
 The core contract documents the remaining source-admission, durable-ledger and authority-verification work.
 These library slices do not close the plan's full capability gates or supply the registered `fconc` CLI.

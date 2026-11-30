@@ -21,7 +21,8 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
   material, moisture state, support, and for CO₂ a `Co2Basis`; `VolumeBasis`; `EnergyBasis`). Bridges take a
   measured `MoistureFraction` and a declared `Resolution`. `wire::parse_exact` takes a string.
 - `money`: an amount in 10⁻⁴ minor units (or exact major units) with currency, `PriceYear` and `PriceBasis`; a
-  `PricePerTon` with its `TonBasis`; an exact currency rate.
+  `PricePerTon` with its `TonBasis`; an exact currency rate. `MaterialPrice` pins the full expected mass basis
+  and evidence digest. `FxQuote` pins direction, nominal year, positive rate, validity interval and evidence.
 - `ids`: a ledger-reserved namespace and its durable high-water mark; external IDs are not mint inputs.
 - `units::exact`: reduced rational inputs, declared resolution and a causing event; keyed allocation weights.
 - `time`: UTC microseconds and spans; validity, collection, availability and recording times; or an explicit
@@ -72,6 +73,12 @@ calendars are incomparable. A source-stated offset is required where the chosen 
 overlapping trend episodes and initial obligations. Results enter series in sampling order. Mandatory steps
 cannot be skipped, and resolving a branch requires a determination reference scoped to its protocol/branch.
 These are toy calculations: no building acceptance, structural adequacy or compliance verdict is emitted.
+
+Material costing rejects mismatched moisture, material, support and CO₂ accounting bases. Dated FX refuses
+wrong currency/year, real-price money without a deflator bridge and times outside its half-open interval.
+Cross-cancellation covers the amount, rate and both currency scales before applying the reduced size budget;
+all five existing currencies remain supported. A declared monetary resolution is honored even when the input
+is integral and produces a receipt. Evidence digests identify inputs; they do not authenticate their sources.
 
 ## Invariants
 
@@ -131,6 +138,7 @@ use the codes below, each registered to this crate in `registries/refusals.toml`
 - 164 `MeasurandMismatch`, 165 `PopulationUnstated`, 166 `CapacityBasisUnstated`, 167 `VolumeWithoutMassBasis`.
 - 168 `NonAdditiveAggregation` (a CO₂ intensity summed), 169 `TimeOverflow`, 170 `PriceYearUnstated`,
   171 `SupportMismatch`.
+- 205 `StaleEvidence` for FX quotes outside their validity interval.
 - 231 `IdReuse` for exhausted ID sequences; 206 for an unavailable as-of record; 237/238 for unpinned or
   unresolved civil-time rules.
 - Acceptance uses 106, 115–117, 130–132, 164, 169, 172/173, 234, 401, 860, 864 and 871 for its documented
