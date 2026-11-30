@@ -1,4 +1,6 @@
 //! Read-only canonical handlers for the Sim toy arithmetic surface.
+mod load;
+
 use fconc_core::acceptance::{
     AcceptanceError, AcceptanceProtocol, CalculationMode, Cure, FcrBasis, ProtocolSpec, Psi, SeriesKey,
     SpecimenAssignment, SpecimenDisposition, SpecimenPopulation, SpecimenResult, SpecimenRole, SpecimenSize, TestPlan,
@@ -318,6 +320,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str(
                             "fconc quality evaluate --fc-psi 4000 --tests '3950,3950;3950,3950;3950,3950' --specimen 6x12 --age-days 28 --protocol-age-days 28",
                         ),
+                        Json::str(Verb::LoadCheck.spec().examples[0]),
                         Json::str("fconc robot-docs"),
                     ]),
                 ),
@@ -326,10 +329,10 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     Json::Arr(
                         [
                             "runtime integration",
-                            "ledger and CAS",
+                            "persistent ledger and CAS integration",
                             "sealed scorer",
                             "operational dispatch",
-                            "forecast lanes",
+                            "witnessed forecast lanes",
                         ]
                         .iter()
                         .map(|value| Json::str(value))
@@ -381,7 +384,11 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                 ),
                 (
                     "available",
-                    Json::Arr(vec![Json::str("exact fcr arithmetic"), Json::str("exact criterion evaluation")]),
+                    Json::Arr(vec![
+                        Json::str("exact fcr arithmetic"),
+                        Json::str("exact criterion evaluation"),
+                        Json::str("load ticket limit checks"),
+                    ]),
                 ),
             ]);
             return Ok((
@@ -466,6 +473,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                 .ok_or_else(|| CliError::usage(format!("No active refusal is registered as FCONC-REF-{number}")))?;
             VerbOutput::RefusalExplain(RefusalOutput(code))
         }
+        Verb::LoadCheck => load::check(args)?,
         Verb::QualityFcr => quality_fcr(args)?,
         Verb::QualityEvaluate => quality_evaluate(args)?,
     };

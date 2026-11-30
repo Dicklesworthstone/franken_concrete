@@ -51,3 +51,12 @@ robot-agent ergonomics qualification, forecast registration, operational dispatc
 concrete acceptance. The shell is synchronous because these commands are pure arithmetic and read-only
 discovery; it does not claim an admitted runtime closure.
 
+
+### Load ticket checks
+
+`fconc load check` evaluates a synthetic ticket's release forecast or discharge reading against its explicit
+source, edition, validity interval, clock and limits. Time is in exact microseconds from first cement–water
+contact. Release includes the trip to discharge and charged latency. Equality passes. A predicted overrun
+returns 101. Missing operative terms or an actual discharge overrun return 102. Both are exit 3.
+The command reports separate physical and ticket ages and a remaining margin for each stated limit.
+It cannot authorize a load release, verify a waiver or authenticate a source.

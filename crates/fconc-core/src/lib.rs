@@ -22,6 +22,7 @@
 #[rustfmt::skip]
 pub mod blake3;
 pub mod acceptance;
+pub mod conduct;
 pub mod det;
 pub mod gaterec;
 pub mod ids;

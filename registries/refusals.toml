@@ -158,6 +158,8 @@ sections = "§21"
 
 [[refusal]]
 code = "FCONC-REF-101"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "LoadPastSpecAge"
 meaning = "predicted discharge age at release exceeds the DischargeTerm; exit 3"
 section = "§19.13"
@@ -169,6 +171,8 @@ fix_source = "plan:5513"
 
 [[refusal]]
 code = "FCONC-REF-102"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "DischargeTermUnmet"
 meaning = "missing or unpinned term; late discharge without waiver (absorbs 133); exit 3"
 section = "§19.13"

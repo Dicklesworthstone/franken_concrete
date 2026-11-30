@@ -122,7 +122,7 @@ fn status_and_exit_are_computed_and_refusals_have_one_location() {
 
 #[test]
 fn every_compiled_verb_has_documented_schemas_examples_and_no_exit_one() {
-    assert_eq!(ALL.len(), 7);
+    assert!(ALL.iter().any(|verb| verb.spec().name == "load check"));
     for verb in ALL {
         let spec = verb.spec();
         assert!(!spec.examples.is_empty());

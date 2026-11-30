@@ -225,3 +225,33 @@ fn decimal_ages_and_tolerance_are_exact_at_the_boundary() {
     let overflow = evaluate("4000", "4000,4000", "6x12", "999999999", "28", 3);
     assert!(contains_string(&overflow, "FCONC-REF-169"));
 }
+
+#[test]
+fn ticket_check_charges_release_latency_and_refuses_one_tick_over() {
+    let mut args = [
+        "load", "check", "--stage", "release", "--source", "purchaser", "--edition", "C94-21",
+        "--valid-until-us", "86400000000", "--limit-min", "60", "--at-us", "3000000000",
+        "--to-discharge-us", "540000000", "--latency-us", "60000000",
+    ];
+    let response = invoke(&args, 0);
+    let data = response.value.get("data").unwrap();
+    assert_eq!(data.get("physical_age_us"), Some(&Json::str("3600000000")));
+    assert_eq!(data.get("remaining_us"), Some(&Json::str("0")));
+    args[17] = "60000001";
+    assert_refusal(&args, 101, 3);
+}
+
+#[test]
+fn ticket_check_refuses_actual_discharge_past_a_revolution_only_limit() {
+    let mut args = [
+        "load", "check", "--stage", "discharge", "--source", "producer-set", "--edition", "C94-21",
+        "--valid-until-us", "86400000000", "--limit-revs", "300", "--at-us", "4200000000",
+        "--at-revs", "300",
+    ];
+    let response = invoke(&args, 0);
+    let data = response.value.get("data").unwrap();
+    assert_eq!(data.get("remaining_us"), Some(&Json::Null));
+    assert_eq!(data.get("remaining_revolutions"), Some(&Json::str("0")));
+    args[15] = "301";
+    assert_refusal(&args, 102, 3);
+}

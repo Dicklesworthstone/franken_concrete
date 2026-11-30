@@ -191,3 +191,21 @@ Independent Python Fraction fixtures exercise arithmetic, ordering and extreme c
 `noclaim::NoClaimFlags` is zero-sized and encodes exactly eight false flags from one literal definition. Its
 verifier refuses a missing, repeated, extra, nonboolean or true flag with 400 (exit 8). This is an immutable
 claim-limit building block, not the complete evidence DAG or decision-grade evaluator.
+
+## Order discharge terms (BD-007)
+
+`conduct::DischargeTerm` requires a source, rule edition ID, nonempty half-open validity interval, clock,
+and at least one explicit limit in minutes or drum revolutions. A producer-set source assumes the purchaser
+was silent. A specification source carries its source ID. An explicitly stated zero limit is representable.
+
+`check_sim_discharge` takes the original first-contact time, the matching event for a source-stated clock,
+cumulative load revolutions, and an actual or forecast discharge. A release forecast charges both decision
+latency and the remaining journey, including drum turns in each interval when the term limits revolutions.
+Every declared limit is inclusive. The result reports physical and contractual age separately and gives
+the remaining margin for each stated limit. A source-stated event may be forecast within the charged
+release horizon. Its time and counter are both relative to the original first contact. Missing, expired
+or indeterminate terms and actual overruns refuse 102. Predicted overruns refuse 101. Checked time
+overflow refuses 169.
+
+These calculations use synthetic observations. Order authentication, waivers, persisted load genealogy,
+vehicle load limits and driver eligibility require separate evidence and checks.

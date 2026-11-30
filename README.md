@@ -21,11 +21,11 @@ on every clock:
 | Fleet, siting and closures | a network, over years |
 | Kiln lines, M&A and decarbonization | a franchise, over decades |
 
-> **Status: the plan and an executable M0 calculator slice.** The `fconc` binary now calculates required average
+> **Status: the plan and an executable M0 calculator slice.** The `fconc` binary now checks simulated load ticket limits, calculates required average
 > strength, checks proposed targets, evaluates specimen-based strength tests, and exposes capabilities and
 > robot docs. It builds on exact units, money, checked IDs, pinned civil calendars and gate records in
 > [`fconc-core`](crates/fconc-core/CONTRACT.md), with lossless output in
-> [`fconc-wire`](crates/fconc-wire/CONTRACT.md). These are read-only Sim/toy calculations: runtime, ledger,
+> [`fconc-wire`](crates/fconc-wire/CONTRACT.md). These are read-only Sim/toy calculations: runtime, durable ledger,
 > sealer and operational simulation integration remain open. `fconc doctor` reports those gaps and exits 4.
 > This does not complete M0 or the plan's seven-condition definition of "Implemented" (§0.5).
 
@@ -85,6 +85,22 @@ flags. They do not establish source adoption, protocol authority, structural acc
 
 The executable command metadata and examples come from [`registries/verbs.toml`](registries/verbs.toml).
 After changing that registry, run `python3 tools/gen_verbs.py`; use `--check` to detect generated-source drift.
+
+## Check a simulated load ticket
+
+A purchaser-specified 60-minute ticket has 50 minutes on its physical clock. The remaining trip takes nine minutes,
+and the release decision costs another minute. This example reaches the limit exactly:
+
+```bash
+./target/debug/fconc load check --stage release --source purchaser --edition C94-21 \
+  --valid-until-us 86400000000 --limit-min 60 --at-us 3000000000 \
+  --to-discharge-us 540000000 --latency-us 60000000
+```
+
+The response gives `remaining_us: "0"`. One additional microsecond refuses release with `FCONC-REF-101`.
+Use `--stage discharge` with actual readings to check an observed discharge. A ticket may specify minutes,
+revolutions or both. A later clock origin can change the ticket reading while physical age still runs from first
+cement–water contact. All inputs here describe a synthetic ticket. The command has no dispatch effect.
 
 ## Start here
 
