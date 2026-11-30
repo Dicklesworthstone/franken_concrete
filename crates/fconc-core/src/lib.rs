@@ -31,3 +31,6 @@ pub mod money;
 pub mod refusal;
 pub mod time;
 pub mod units;
+
+/// Immutable claim limits.
+pub mod noclaim;

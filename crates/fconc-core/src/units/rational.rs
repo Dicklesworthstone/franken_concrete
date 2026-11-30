@@ -31,6 +31,12 @@ impl Rational {
         Self(exact::Rational::from_integer(n))
     }
 
+    /// The integer n, matching the exact engine's constructor spelling.
+    #[must_use]
+    pub const fn from_integer(n: i128) -> Self {
+        Self::integer(n)
+    }
+
     /// Constructs and reduces num / den, normalizing the denominator sign.
     ///
     /// # Errors
@@ -51,10 +57,94 @@ impl Rational {
         self.0.denominator()
     }
 
+    /// The reduced numerator, matching the exact engine's accessor spelling.
+    #[must_use]
+    pub const fn numerator(self) -> i128 {
+        self.num()
+    }
+
+    /// The reduced positive denominator, matching the exact engine's accessor spelling.
+    #[must_use]
+    pub const fn denominator(self) -> i128 {
+        self.den()
+    }
+
     /// Whether the value is an integer.
     #[must_use]
     pub const fn is_integer(self) -> bool {
         self.den() == 1
+    }
+
+    /// Returns the integer value only when no quantization is necessary.
+    ///
+    /// # Errors
+    /// 173 when the exact value is fractional and needs a quantization receipt.
+    pub fn exact_integer(self) -> Result<i128> {
+        self.0.to_integer_exact().map_err(arithmetic_error)
+    }
+
+    /// Parses an exact decimal without floats, exponents, plus signs or leading zeros.
+    ///
+    /// A fractional part must be nonempty; negative zero refuses. Trailing fractional zeros are
+    /// accepted because declared source precision is a separate axis. Decimal factors are reduced
+    /// before applying the same two-i128 size budget as arithmetic.
+    ///
+    /// # Errors
+    /// 175 for a noncanonical decimal spelling; 172 when the reduced value cannot fit.
+    pub fn parse_decimal(text: &str) -> Result<Self> {
+        let bad = || UnitError::new(RefusalCode::NonCanonicalExactInteger, "expected an exact decimal string");
+        let overflow = || arithmetic_error(exact::ExactError::Overflow);
+        let (negative, body) = text.strip_prefix('-').map_or((false, text), |body| (true, body));
+        let (whole, fraction) = match body.split_once('.') {
+            Some((whole, fraction)) => {
+                if fraction.is_empty() || !fraction.bytes().all(|b| b.is_ascii_digit()) {
+                    return Err(bad());
+                }
+                (whole, fraction.trim_end_matches('0'))
+            }
+            None => (body, ""),
+        };
+        if whole.is_empty() || (whole.len() > 1 && whole.starts_with('0')) || !whole.bytes().all(|b| b.is_ascii_digit())
+        {
+            return Err(bad());
+        }
+        if whole == "0" && fraction.is_empty() {
+            return if negative { Err(bad()) } else { Ok(Self::ZERO) };
+        }
+        // After trimming decimal zeros the numerator cannot contain both a factor of two and
+        // a factor of five. A fraction beyond 126 places therefore has a reduced denominator
+        // of at least 2^127. These bounds also keep the temporary decimal buffer small.
+        if whole.len() > 39 || fraction.len() > 126 {
+            return Err(overflow());
+        }
+        let mut digits: Vec<u8> = whole.bytes().chain(fraction.bytes()).map(|b| b - b'0').collect();
+        let mut twos = fraction.len();
+        let mut fives = fraction.len();
+        for (factor, remaining) in [(2_u8, &mut twos), (5_u8, &mut fives)] {
+            while *remaining > 0 && digits.last().is_some_and(|last| last % factor == 0) {
+                let mut carry = 0;
+                for digit in &mut digits {
+                    let current = carry * 10 + *digit;
+                    *digit = current / factor;
+                    carry = current % factor;
+                }
+                *remaining -= 1;
+            }
+        }
+        let numerator = digits.into_iter().try_fold(0_u128, |n, digit| {
+            n.checked_mul(10).and_then(|n| n.checked_add(u128::from(digit))).ok_or_else(overflow)
+        })?;
+        let denominator = 2_i128
+            .checked_pow(twos as u32)
+            .and_then(|n| 5_i128.checked_pow(fives as u32).and_then(|m| n.checked_mul(m)))
+            .ok_or_else(overflow)?;
+        let numerator = if negative && numerator == 1_u128 << 127 {
+            i128::MIN
+        } else {
+            let value = i128::try_from(numerator).map_err(|_| overflow())?;
+            if negative { -value } else { value }
+        };
+        Self::new(numerator, denominator)
     }
 
     /// Adds fractions, reducing the widened sum before applying the i128 size budget.

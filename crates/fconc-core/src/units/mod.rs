@@ -22,7 +22,9 @@ pub mod wire;
 
 use crate::refusal::RefusalCode;
 use core::marker::PhantomData;
-use rational::{QuantizationEvent, Rational, Resolution, quantize_half_even};
+pub use rational::Rational;
+pub use wire::parse_exact as parse_exact_integer;
+use rational::{QuantizationEvent, Resolution, quantize_half_even};
 
 /// A refused unit operation.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,6 +41,12 @@ impl UnitError {
     pub fn new(code: RefusalCode, detail: impl Into<String>) -> Self {
         Self { code, detail: detail.into() }
     }
+
+    /// The stable refusal code for this operation.
+    #[must_use]
+    pub const fn refusal_code(&self) -> RefusalCode {
+        self.code
+    }
 }
 
 impl core::fmt::Display for UnitError {
@@ -48,6 +56,9 @@ impl core::fmt::Display for UnitError {
 }
 
 impl std::error::Error for UnitError {}
+
+/// The common error for exact quantities and arithmetic.
+pub type QuantityError = UnitError;
 
 /// The result of a unit operation.
 pub type Result<T> = core::result::Result<T, UnitError>;

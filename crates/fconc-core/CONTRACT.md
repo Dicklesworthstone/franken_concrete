@@ -180,3 +180,14 @@ use the codes below, each registered to this crate in `registries/refusals.toml`
   the registry describes as failed time arithmetic. The registry has no closer code.
 - **Bitwise identity across targets.** Records carry the target triple, so the same gate built for two targets
   writes two different records. The format itself is target-independent (no floats; tested on the golden bytes).
+
+## Exact decimal input and immutable claim limits
+
+The existing rational API accepts exact decimal input without a floating-point conversion. Parsing validates
+the spelling, reduces the decimal fraction before enforcing the i128 numerator/denominator budget, and returns
+175 for malformed input or 172 for a reduced result outside the budget. No implicit quantization occurs.
+Independent Python Fraction fixtures exercise arithmetic, ordering and extreme cancellation through this API.
+
+`noclaim::NoClaimFlags` is zero-sized and encodes exactly eight false flags from one literal definition. Its
+verifier refuses a missing, repeated, extra, nonboolean or true flag with 400 (exit 8). This is an immutable
+claim-limit building block, not the complete evidence DAG or decision-grade evaluator.

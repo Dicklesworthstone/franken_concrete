@@ -2297,6 +2297,7 @@ fix_source = "plan:10647"
 
 [[refusal]]
 code = "FCONC-REF-400"
+crate = "fconc-core"
 name = "FlagViolation"
 meaning = "a no-claim flag missing or true; exit 8"
 section = "§11.6"
