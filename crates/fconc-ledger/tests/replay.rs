@@ -1,3 +1,5 @@
+//! Deterministic journal replay, corruption refusal and stable root fixtures.
+
 use fconc_core::blake3::{ContentHash, hash_bytes};
 use fconc_core::refusal::RefusalCode;
 use fconc_ledger::cas::{CHUNK_SIZE, Cas};

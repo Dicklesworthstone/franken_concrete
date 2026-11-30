@@ -22,7 +22,8 @@ on every clock:
 | Kiln lines, M&A and decarbonization | a franchise, over decades |
 
 > **Status: the plan and an executable M0 calculator slice.** The `fconc` binary now checks simulated load ticket limits, calculates required average
-> strength, checks proposed targets, evaluates specimen-based strength tests, and exposes capabilities and
+> strength, checks proposed targets, evaluates specimen-based strength tests and in-place cores, derives evidence
+> classes, and exposes capabilities and
 > robot docs. It builds on exact units, money, checked IDs, pinned civil calendars and gate records in
 > [`fconc-core`](crates/fconc-core/CONTRACT.md), with lossless output in
 > [`fconc-wire`](crates/fconc-wire/CONTRACT.md). These are read-only Sim/toy calculations: runtime, durable ledger,
@@ -85,6 +86,39 @@ flags. They do not establish source adoption, protocol authority, structural acc
 
 The executable command metadata and examples come from [`registries/verbs.toml`](registries/verbs.toml).
 After changing that registry, run `python3 tools/gen_verbs.py`; use `--check` to detect generated-source drift.
+
+## Investigate low-strength results and assess in-place cores
+
+The core API now has a complete **bounded Sim path for an individual deficient test**. It retains the original
+acceptance test and records validity review, element-scoped structural calculations, conditional core testing,
+any explicitly required additional testing or remediation, and a separate closing determination. Each outside
+finding is scoped to the protocol version, graph edition, test, element and branch. Mandatory work cannot be
+skipped, findings cannot be overwritten, and exact retries are idempotent. Invalidating a test preserves its
+original observations. A calculation-supported no-core route is available; comparative NDT stays optional.
+
+Run the example to exercise both the no-core and core routes through explicit closure:
+
+```bash
+cargo run --locked -p fconc-core --example strength_investigation
+```
+
+The separate core calculator accepts exactly three in-place core strengths:
+
+```bash
+./target/debug/fconc quality cores --fc-psi 4000 --cores 3000,3600,3600
+./target/debug/fconc quality cores --fc-psi 4000 --cores 2999.9999,3600.0001,3600
+./target/debug/fconc robot-docs schema FMT-QUALITY-CORES-OUT-1
+```
+
+The first result has an exact mean of **3,400 psi** and minimum of **3,000 psi**, meeting the inclusive
+85% mean and 75% individual thresholds. The second has the same passing mean but a failing minimum. Both are
+successful calculations with separate mathematical predicates. Neither emits an overall acceptance decision,
+structural sign-off or automatic remediation instruction. Core reports have a distinct measurand, all three
+observations remain visible, and an acceptance specimen cannot be reused as a core within an investigation.
+
+This implements the individual-deficiency branch of BD-015/BD-059. It does not authenticate outside authorities,
+interpret arbitrary graph editions, persist cases, or implement statistical uncertainty and economic exposure.
+The CLI runs the core arithmetic; the investigation state machine is available through the Rust API and example.
 
 ## Check a simulated load ticket
 

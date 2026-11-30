@@ -237,3 +237,34 @@ Refusals 200, 201, 202, 206, 207, 208, 404 and 407 belong to this core slice. Co
 content identity, authenticated source verification, confidentiality joins, authority/adoption, risk records,
 and dated durable assessments are still later work. The existing minted ClaimId is not treated as a content
 hash. Metadata validation alone does not close BD-006, BD-055 or GATE-CLAIM-01.
+
+
+## Individual low-strength investigations (BD-015/BD-059 slice)
+
+`acceptance::StrengthInvestigation` opens only for an individually deficient, validated immutable test in Sim.
+It pins protocol/version, graph, test and element, preserves the original test, and derives branch applicability
+from retained outside findings. Validity review is mandatory. A confirmed low result requires element-scoped
+structural calculation; a significant-reduction finding requires cores. Comparative NDT is optional. An outside
+core disposition can require additional tests or remediation. Closure requires every applicable mandatory node
+and a distinct, explicitly recorded closing determination. Invalidating a test retains its original result.
+
+`ScopedDetermination` requires evidence and rationale and binds the complete case scope plus branch. Every
+referenced calculation or core report must occur in its determination. A determination ID cannot be rebound
+within a case. All failed transitions leave the case unchanged; repeated identical transitions are idempotent,
+including after closure. Findings and nodes cannot be mutated externally, and new findings cannot replace old
+ones. `Closed` describes completion of the toy procedure, never structural adequacy or acceptance.
+
+`CoreAssessment` is separate from standard-cured `StrengthTest`. Exactly three distinct in-place cores give an
+exact mean, minimum and separate inclusive 85%/75% predicates. All observations remain retained. An investigation
+refuses changed scope or specified-strength basis, acceptance-specimen reuse, missing core reports, out-of-order
+branches, skipped mandatory work and conflicting determinations. Arithmetic never chooses a disposition.
+
+Means try a sorted exact sum before an exact centered fallback, preserving complementary fractions and equal
+maximum-size observations without rounding. This remains bounded i128-component evaluation: if both working
+paths overflow their reduced components, refusal 172 is returned even if a wider accumulator could represent
+the final mean. Source observations retain their original order.
+
+This graph is deliberately bounded to the individual-deficiency path. It does not provide authenticated issuer
+admission, global case deduplication, durable case storage, arbitrary graph interpretation, statistical confidence
+intervals, consequence draws or economic exposure. It does not close the complete BD-015/BD-059 gates. The example
+`strength_investigation` exercises both calculation-supported no-core closure and the explicit core route.

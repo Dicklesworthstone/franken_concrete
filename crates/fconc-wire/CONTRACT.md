@@ -55,3 +55,9 @@ result from the exact supplied inputs and transform; callers cannot substitute a
 It renders both operands of NL-1 and the binding constraint. A Measured label in that explanation describes
 the algebra example and never upgrades the enclosing response's evidence, origin or authority.
 
+
+
+`core_assessment::CoreOutput` retains the complete immutable three-core assessment: case scope, specified
+strength, all specimen/report references, exact strengths, mean, minimum, thresholds and both predicates.
+It labels the measurand `InPlaceCore`, scope `SimToy` and reference status `Unverified`. There is no combined
+acceptance or engineering-disposition field; the enclosing canonical nondecision limits remain false.

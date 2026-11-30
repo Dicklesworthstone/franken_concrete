@@ -1,7 +1,7 @@
 use super::{AcceptanceError, CalculationMode};
 use crate::ids::{ClaimId, RuleEditionId};
 use crate::refusal::RefusalCode;
-use crate::units::exact::Rational;
+use crate::units::exact::{ExactError, Rational};
 use std::cmp::Ordering;
 use std::fmt;
 
@@ -39,18 +39,29 @@ impl Psi {
         let count = i128::try_from(values.len()).map_err(|_| {
             AcceptanceError::new(RefusalCode::QuantityOverflow, "result count exceeds exact arithmetic")
         })?;
-        // Shift by an exact baseline before dividing: three MAX observations have mean MAX, without a
-        // temporary reduced numerator of 2*MAX/3 that would exceed the rational's i128 parts.
-        let mut baseline = values[0].0;
-        for value in &values[1..] {
-            if value.0.checked_cmp(baseline)? == Ordering::Less {
-                baseline = value.0;
-            }
-        }
+        // Sort a copy so both evaluation paths have the same arithmetic budget behavior for every input
+        // permutation. Sum first to preserve cancellations such as [1/q, (q-1)/q, 1] -> 2/3; a centered
+        // accumulator would temporarily need 2/3 - 1/q, whose reduced parts may not fit i128.
+        let mut ordered: Vec<_> = values.iter().map(|value| value.0).collect();
+        ordered.sort_unstable();
         let divisor = Rational::from_integer(count);
+        let direct = ordered
+            .iter()
+            .try_fold(Rational::from_integer(0), |sum, value| sum.checked_add(*value))
+            .and_then(|sum| sum.checked_div(divisor));
+        match direct {
+            Ok(mean) => return Self::new(mean),
+            Err(ExactError::Overflow) => {}
+            Err(error) => return Err(error.into()),
+        }
+        // Center only when the direct path exceeds its budget: three MAX observations have mean MAX,
+        // although their sum cannot fit i128. Both paths use canonical exact arithmetic with no rounding.
+        // This is a bounded evaluator, not a guarantee for every representable final rational: if both
+        // evaluation paths exceed their intermediate reduced-component budget, the operation refuses 172.
+        let baseline = ordered[0];
         let mut mean = Rational::from_integer(0);
-        for value in values {
-            mean = mean.checked_add(value.0.checked_sub(baseline)?.checked_div(divisor)?)?;
+        for value in ordered {
+            mean = mean.checked_add(value.checked_sub(baseline)?.checked_div(divisor)?)?;
         }
         Self::new(baseline.checked_add(mean)?)
     }

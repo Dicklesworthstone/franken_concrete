@@ -5,13 +5,20 @@
 //! tolerances and investigation rules have not been admitted for real decisions.
 //!
 //! It includes the f′cr floor, immutable specimen assignments, exact test means, sample-ordered criteria,
-//! overlapping trend episodes and initial obligation algebra. Statistical confidence intervals, sealed
-//! consequence draws, cash exposures and source/authority verification are later work.
+//! overlapping trend episodes, initial obligations and a bounded individual-test investigation graph with
+//! distinct in-place core arithmetic. Statistical confidence intervals, sealed consequence draws, cash
+//! exposures and source/authority verification are later work.
 
+mod case;
 mod fcr;
 mod obligation;
 mod protocol;
 
+pub use case::{
+    CoreAssessment, CoreDisposition, CoreObservation, ElementEvidence, FollowUpDisposition, InvestigationNode,
+    InvestigationScope, InvestigationStatus, ScopedDetermination, StrengthInvestigation, StructuralFinding,
+    ValidityFinding,
+};
 pub use fcr::{FcrBasis, FcrBranch, FcrRecord, FcrResult, Psi, required_average_strength};
 pub use obligation::{
     Applicability, Branch, ObligationNode, ObligationState, RecordedDeterminationRef, TrendEpisode,

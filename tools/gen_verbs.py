@@ -37,7 +37,7 @@ def generate():
             raise ValueError("this generator admits only read-only Sim calculator commands")
         if row["output_type"] not in {"crate::output::JsonDocument", "crate::output::RefusalOutput",
                                       "crate::quality::FcrOutput", "crate::quality::EvaluateOutput",
-                                      "crate::evidence::DeriveOutput"}:
+                                      "crate::evidence::DeriveOutput", "crate::core_assessment::CoreOutput"}:
             raise ValueError("unregistered output type")
         names.add(row["name"])
         variants.add(row["rust_name"])

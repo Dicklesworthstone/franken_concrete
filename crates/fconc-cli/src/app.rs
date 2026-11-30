@@ -1,4 +1,5 @@
 //! Read-only canonical handlers for the Sim toy arithmetic surface.
+mod cores;
 mod load;
 
 use fconc_core::acceptance::{
@@ -389,6 +390,8 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     Json::Arr(vec![
                         Json::str("exact fcr arithmetic"),
                         Json::str("exact criterion evaluation"),
+                        Json::str("exact three-core assessment arithmetic"),
+                        Json::str("evidence-class derivation"),
                         Json::str("load ticket limit checks"),
                     ]),
                 ),
@@ -448,6 +451,9 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                             "Every supplied specimen is preassigned in the synthetic test plan and contributes to its mean.",
                         ),
                         Json::str("At least two 6x12 or three 4x8 specimens form one test."),
+                        Json::str(
+                            "quality cores takes exactly three in-place core strengths; its mean and minimum predicates are independent mathematical results.",
+                        ),
                     ]),
                 ),
                 (
@@ -458,7 +464,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                             "Low results emit mathematical triggers; they do not issue acceptance or structural sign-off.",
                         ),
                         Json::str(
-                            "Source/authority verification, complete investigation graphs and exposure accounting remain unimplemented.",
+                            "The core API supports a bounded Sim individual-deficiency investigation; source/authority verification, general graph execution and exposure accounting remain unimplemented.",
                         ),
                     ]),
                 ),
@@ -478,6 +484,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::LoadCheck => load::check(args)?,
         Verb::QualityFcr => quality_fcr(args)?,
         Verb::QualityEvaluate => quality_evaluate(args)?,
+        Verb::QualityCores => cores::check(args)?,
         Verb::EvidenceDerive => evidence_derive(args)?,
     };
     Ok((output, None))

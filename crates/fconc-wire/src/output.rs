@@ -131,6 +131,23 @@ pub fn schema_json(id: &str) -> Option<Json> {
         "FMT-QUALITY-EVALUATE-OUT-1" => {
             &["scope", "rule", "protocol", "tests", "trend_episode_count", "trend_episodes", "limitation"]
         }
+        "FMT-QUALITY-CORES-IN-1" => Verb::QualityCores.spec().arguments,
+        "FMT-QUALITY-CORES-OUT-1" => &[
+            "scope",
+            "maturity",
+            "measurand",
+            "source",
+            "reference_status",
+            "case_scope",
+            "specified_strength",
+            "cores",
+            "mean",
+            "minimum",
+            "mean_threshold",
+            "minimum_threshold",
+            "mean_meets_threshold",
+            "minimum_meets_threshold",
+        ],
         "FMT-LOAD-CHECK-IN-1" => Verb::LoadCheck.spec().arguments,
         "FMT-LOAD-CHECK-OUT-1" => &[
             "scope",

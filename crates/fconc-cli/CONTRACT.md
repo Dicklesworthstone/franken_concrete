@@ -23,7 +23,7 @@ the build digest; a domain-separated canonical argument array determines the inp
 remain successful calculations and carry typed triggers, initial obligations and overlapping trend episodes.
 
 Registered commands: triage (also the bare invocation), capabilities, doctor, robot-docs,
-refusal explain, quality fcr, quality evaluate and evidence derive. The single registry generates their metadata
+refusal explain, quality fcr, quality evaluate, quality cores, load check and evidence derive. The single registry generates their metadata
 and typed outputs. Evidence requests name a transform and comma-separated canonical evidence-class names; the
 core computes their partial-order meet and ceiling. These declarations are hypothetical algebra inputs and are
 never admitted as observations, calibration or source verification.
@@ -63,3 +63,13 @@ contact. Release includes the trip to discharge and charged latency. Equality pa
 returns 101. Missing operative terms or an actual discharge overrun return 102. Both are exit 3.
 The command reports separate physical and ticket ages and a remaining margin for each stated limit.
 It cannot authorize a load release, verify a waiver or authenticate a source.
+
+
+### In-place core calculations
+
+`fconc quality cores --fc-psi DECIMAL --cores A,B,C` requires exactly three nonempty strengths and computes the
+exact mean, minimum, 85% mean threshold and 75% minimum threshold through `CoreAssessment`. It reports the two
+inclusive predicates independently; a failed inequality is still a successful calculation. Input validation
+retains core refusal codes. In-place core observations have a distinct measurand and synthetic fixture IDs.
+Neither passing arithmetic nor the presence of report references implies acceptance, source verification or
+permission to act. Investigation transitions are exposed through the core API, not a persisted CLI case store.

@@ -267,6 +267,39 @@ release_contract = "None: read-only toy arithmetic"
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "QualityCores"
+name = "quality cores"
+cluster = "quality"
+summary = "Calculate exact three-core mean and minimum predicates without issuing an acceptance decision."
+input_schema = "FMT-QUALITY-CORES-IN-1"
+output_schema = "FMT-QUALITY-CORES-OUT-1"
+output_type = "crate::core_assessment::CoreOutput"
+arguments = ["--fc-psi DECIMAL","--cores THREE_COMMA_SEPARATED_STRENGTHS"]
+examples = ["fconc quality cores --fc-psi 4000 --cores 3000,3600,3600","fconc quality cores --fc-psi 4000 --cores 2999.9999,3600.0001,3600"]
+mistakes = ["Treating in-place cores as standard-cured acceptance specimens.","Rounding a core mean or minimum before checking its threshold.","Turning mathematical threshold results into structural acceptance or permission to act."]
+next_action = "robot-docs schema FMT-QUALITY-CORES-OUT-1"
+refusals = ["130","172","175","231","320"]
+exits = ["0","2","3","5"]
+aliases = []
+milestone = "M0"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "fixture-local; no external identity admission"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure inputs; no persistent effect"
+dry_run = "n/a"
+confirm_digest_required = false
+release_contract = "None: read-only toy arithmetic"
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "LoadCheck"
 name = "load check"
 cluster = "load"
