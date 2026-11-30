@@ -1,0 +1,5 @@
+# Plan P-5 and ADR-SUB-02: main and core are pinned to stable 1.95; a bump is a deliberate bead, never floating.
+[toolchain]
+channel = "1.95.0"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

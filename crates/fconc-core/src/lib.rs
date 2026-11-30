@@ -1,0 +1,16 @@
+//! `fconc-core`: the types every FrankenConcrete crate may name (plan §31.4, crate 1; IR-28 G04).
+//!
+//! This is the M0 slice that BD-090 needs. It holds no third-party dependency (ADR-PROG-13, ADR-SUB-12).
+//!
+//! - [`blake3`]: BLAKE3 content hashing, lifted from frankensim's `fs-blake3` (registries/lifts.toml).
+//! - [`det`]: the toolchain pin ([`det::ToolchainPin`]).
+//! - [`gaterec`]: the gate record (FMT-GATEREC-1), its JSON-lines run log, and the e2e harness.
+//!
+//! The rest of the crate's contract (`ConcreteTime`, integer masses, `Money`, `KernelCtl`, `receipt`, `units`,
+//! `ids`) is BD-005 and later. See `CONTRACT.md`.
+
+// The lifted file is kept as upstream wrote it (registries/lifts.toml), so rustfmt leaves it alone.
+#[rustfmt::skip]
+pub mod blake3;
+pub mod det;
+pub mod gaterec;

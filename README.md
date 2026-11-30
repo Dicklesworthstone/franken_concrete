@@ -21,10 +21,12 @@ on every clock:
 | Fleet, siting and closures | a network, over years |
 | Kiln lines, M&A and decarbonization | a franchise, over decades |
 
-> **Status: design only. No code exists yet.** This repository holds the plan (v1.1-draft, 2026-11-29), the
-> research and review records behind it, and the issue graph that turns it into work. Nothing here counts as
-> "Implemented" in the plan's own sense (§0.5, seven conditions). No real dispatch claim is promised inside 12
-> months.
+> **Status: the plan, plus the first M0 code.** This repository holds the plan (v1.1-draft, 2026-11-29), the
+> research and review records behind it, the issue graph that turns it into work, and one crate:
+> [`crates/fconc-core`](crates/fconc-core/CONTRACT.md), with the gate-record format and the e2e harness every gate
+> writes through (BD-090, FMT-GATEREC-1). Nothing here counts as "Implemented" in the plan's own sense yet (§0.5,
+> seven conditions): no registered verb uses the crate, and `fconc robot-docs` does not exist. No real dispatch
+> claim is promised inside 12 months.
 
 ## Start here
 
@@ -116,6 +118,19 @@ python3 -I planning/tools/beads/check.py && python3 -I planning/tools/beads/load
 python3 -I planning/tools/beads/sync.py && br sync --flush-only
 ```
 
+## The code
+
+A Cargo workspace on stable Rust 1.95.0 (`rust-toolchain.toml`, plan P-5), edition 2024, with no third-party
+dependency in the core (ADR-PROG-13).
+
+```bash
+cargo test -p fconc-core            # unit, known-answer, golden and FX-GATEREC-01 e2e tests
+cargo clippy -p fconc-core --all-targets -- -D warnings
+```
+
+`fconc-core` so far holds `gaterec` (gate records and run logs, FMT-GATEREC-1), `det::ToolchainPin`, and BLAKE3
+lifted from FrankenSim (provenance in [`registries/lifts.toml`](registries/lifts.toml)).
+
 ## Repository layout
 
 | Path | What it is |
@@ -132,6 +147,8 @@ python3 -I planning/tools/beads/sync.py && br sync --flush-only
 | `planning/integrate/` | Review records: the deep-review disposition, two fresh-eyes rounds, the bead state |
 | `planning/tools/` | Plan assembly and cross-reference checks, known-answer scripts, bead generation |
 | `.beads/` | The issue graph (`issues.jsonl` is the shared record) |
+| `Cargo.toml`, `crates/` | The Rust workspace; `crates/fconc-core` is the first crate |
+| `registries/` | Normative registries; so far `lifts.toml` (files lifted from sibling repos) |
 
 ## Related projects
 

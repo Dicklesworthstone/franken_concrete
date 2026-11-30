@@ -1,0 +1,3 @@
+# 120 columns, as in the plan and its sibling repos.
+max_width = 120
+use_small_heuristics = "Max"

@@ -29,7 +29,8 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | v1.1-draft | 2026-11-29 | 16,065 lines | External deep review integrated: 98 findings, IR-14–IR-26; 122 → 215 gates | [`planning/integrate/gpr/DISPOSITION_LEAD.md`](planning/integrate/gpr/DISPOSITION_LEAD.md) |
 | v1.1-draft, fresh eyes 1 | 2026-11-29 | 16,416 lines | 107 findings; IR-27 F01–F27; one rule for insufficient evidence at an exit | [`planning/integrate/fresh_eyes_v11/DISPOSITION_FE.md`](planning/integrate/fresh_eyes_v11/DISPOSITION_FE.md) |
 | v1.1-draft, fresh eyes 2 | 2026-11-29 | 17,748 lines | 79 findings; IR-28 G01–G12; the one milestone-exit rule | [`planning/integrate/fresh_eyes_v11/round2/DISPOSITION_R2.md`](planning/integrate/fresh_eyes_v11/round2/DISPOSITION_R2.md) |
-| v1.1-draft + IR-29, beads | 2026-11-29 | 17,759 lines | Plan turned into a 439-bead `br` graph; IR-29 (gate-record format, BD-090, two deps); 11 polish rounds | [`planning/integrate/beads/README.md`](planning/integrate/beads/README.md) |
+| v1.1-draft + IR-29, beads | 2026-11-29 | 17,759 lines | Plan turned into a 439-bead `br` graph; IR-29 (gate-record format, BD-090, two deps); 12 polish rounds | [`planning/integrate/beads/README.md`](planning/integrate/beads/README.md) |
+| first code (BD-090) | 2026-11-29 | — | Cargo workspace on stable 1.95; `fconc-core::gaterec` (FMT-GATEREC-1) and the e2e harness; BLAKE3 lifted from FrankenSim | [`crates/fconc-core/CONTRACT.md`](crates/fconc-core/CONTRACT.md) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -182,6 +183,31 @@ the plan and rerun the chain ([`planning/integrate/beads/README.md`](planning/in
 **Two determinism fixes in the generator.** Kill placement and id ownership had both broken ties in Python's set
 order, which changes between runs. Kill placement produced a duplicate bead, which `br`'s external-reference check
 caught. Both now break ties by an explicit order.
+
+## 6. First code: the gate-record harness (2026-11-29)
+
+BD-090 was the one ready bead with code in it, and about 45 gate and kill beads depend on it. It is the first crate
+of the workspace.
+
+**Delivered capability.**
+- **A Cargo workspace** pinned to stable Rust 1.95.0 and edition 2024 (plan P-5, ADR-SUB-02). The core has no
+  third-party dependency (ADR-PROG-13) and forbids `unsafe`.
+- **`fconc-core::gaterec`, FMT-GATEREC-1.** A gate run writes a JSON-lines run log, one canonical line per step,
+  and a gate record derived from that log alone: gate and leg, verdict, command, input digests and capture times,
+  seeds, the toolchain pin, the arithmetic, and the log's BLAKE3. `verify` recomputes the record from the log and
+  compares bytes. The JSON is hand-written, because the plan keeps serde out of persisted formats (ADR-LEDGER-02).
+- **The e2e harness.** It runs a gate's positive case and its planted-defect negative case, writes both records,
+  reads them back from disk and verifies them, then checks the verdicts. A failure names the gate, case and step.
+  A summary log binds each record by digest.
+- **`det::ToolchainPin`,** read from `rustc -vV` at build time.
+- **BLAKE3 lifted from FrankenSim's `fs-blake3`,** with its provenance row in
+  [`registries/lifts.toml`](registries/lifts.toml) (plan P-7).
+
+**Tests.** 30 tests: unit tests of the codec and the format's refusals; BLAKE3 against `b3sum 1.8.7` on 22
+official test-vector lengths; golden run-log and record bytes written by hand from the format; and FX-GATEREC-01
+end to end on disk, in which an edited record, an edited log, a reordered log and a truncated log all fail. They
+pass on two rch workers, built with 1.95.0. What it does not claim is in
+[`crates/fconc-core/CONTRACT.md`](crates/fconc-core/CONTRACT.md).
 
 ## Repository
 

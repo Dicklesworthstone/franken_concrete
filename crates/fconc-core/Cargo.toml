@@ -1,0 +1,19 @@
+[package]
+name = "fconc-core"
+description = "FrankenConcrete core types (plan §31.4, crate 1). M0 slice: the gate record (FMT-GATEREC-1), the toolchain pin and BLAKE3."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+# The scored core has no third-party dependency (ADR-PROG-13; ADR-SUB-12). BLAKE3 is lifted (registries/lifts.toml).
+[dependencies]
+
+[dev-dependencies]
+
+[lints]
+workspace = true

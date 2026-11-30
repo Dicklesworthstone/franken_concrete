@@ -1,0 +1,18 @@
+# registries/lifts.toml: files lifted from sibling repositories (plan §30, P-7, INV-SUB-7).
+#
+# One row per lifted file, from the origin and one hop only. The lifted file's first line is its provenance header.
+# `sha256_at_lift` is the SHA-256 of the upstream file at `commit`; `guard_test` names the test that pins its behaviour.
+# A later `xtask check-lifts` (BD-004) recomputes the hashes against an upstream checkout.
+
+schema_version = 1
+
+[[lift]]
+source_repo = "frankensim"
+path = "crates/fs-blake3/src/lib.rs"
+commit = "cef6f9fae8fccabb554d310c5e917de257092e9b"   # HEAD when lifted; the file last changed at 7115a1b6
+sha256_at_lift = "7ea44c785744564c6cd6a844fad088a99b3995991d6c8a06b952c467ee0287f1"
+licence = "MIT with the OpenAI/Anthropic rider"
+licence_sha256 = "32a82e0a5754e72e51fae44b65a936c831c07376f21c90f5fb9e76897fcc3509"   # frankensim LICENSE
+target = "crates/fconc-core/src/blake3.rs"
+changes = "provenance header added; `pub mod identity;` removed (the identity module is left out)"
+guard_test = "fconc-core blake3::tests (upstream vectors) and tests/blake3_kat.rs (b3sum cross-check)"

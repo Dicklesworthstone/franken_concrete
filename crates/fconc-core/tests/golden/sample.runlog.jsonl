@@ -1,0 +1,6 @@
+{"seq":0,"ev":"start","gate":"FX-GATEREC-01","leg":"M0","command":["fconc","gate","run","FX-GATEREC-01"],"toolchain":{"channel":"Stable","version":"1.95.0","target":"x86_64-unknown-linux-gnu"}}
+{"seq":1,"ev":"input","name":"vectors.txt","blake3":"f77786e2e0b66b410da153adc56a037d186a08a320256177d19bebfc56d94788","captured_unix_us":1764374400000000}
+{"seq":2,"ev":"seed","name":"world","value":42}
+{"seq":3,"ev":"step","name":"len-0","detail":"match"}
+{"seq":4,"ev":"arith","name":"mismatches","text":"0 of 1 vectors differ; pass rule: 0"}
+{"seq":5,"ev":"verdict","verdict":{"kind":"Pass"}}

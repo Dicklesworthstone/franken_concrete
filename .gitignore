@@ -19,6 +19,9 @@ planning/integrate/beads/model.json
 planning/integrate/beads/specs.json
 planning/integrate/beads/desc/
 
+# --- Rust ---
+/target/
+
 # --- Python ---
 __pycache__/
 *.py[cod]
