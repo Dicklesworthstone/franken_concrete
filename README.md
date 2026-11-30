@@ -24,7 +24,7 @@ on every clock:
 > **Status: the plan, plus the first M0 code.** This repository holds the plan (v1.1-draft, 2026-11-29), the
 > research and review records behind it, the issue graph that turns it into work, and one crate:
 > [`crates/fconc-core`](crates/fconc-core/CONTRACT.md). It has the gate-record format and the e2e harness every gate
-> writes through (BD-090, FMT-GATEREC-1), and the exact units, bases, money and time types of plan §8 (BD-005). Nothing here counts as "Implemented" in the plan's own sense yet (§0.5,
+> writes through (BD-090, FMT-GATEREC-1), the exact units, bases, money and time types of plan §8 (BD-005), typed IDs, conserving allocation, pinned civil calendars, and simulation-only concrete acceptance arithmetic. Nothing here counts as "Implemented" in the plan's own sense yet (§0.5,
 > seven conditions): no registered verb uses the crate, and `fconc robot-docs` does not exist. No real dispatch
 > claim is promised inside 12 months.
 
@@ -144,6 +144,20 @@ checks every lifted file against its upstream commit through the git objects com
 10⁶ round trips through each pair of exact bridges. The stable check holds main to Rust 1.95.0 with no feature
 gates. Each check writes a gate record
 and picks its leg from [`registries/gates.toml`](registries/gates.toml).
+
+### Functional library slices
+
+- **Exact arithmetic and allocation:** reduced rationals with widened intermediates, cause-bound half-even
+  rounding and deterministic largest-remainder splits. Signed allocations conserve every quantum, including
+  boundary cases that overflow naive intermediate arithmetic.
+- **Identity and calendars:** typed canonical IDs and checked allocation; pinned civil projections with explicit
+  DST fold/gap rules, source offsets and bounded support. Existing UTC and bitemporal APIs remain available.
+- **Concrete acceptance in simulation:** exact f′cr floors and specimen-test means; immutable protocols and
+  preregistered specimen assignments; sampling-order series evaluation; separate individual and trend triggers;
+  and initial obligation algebra. Replay, Shadow and Real modes refuse. This is not an engineering approval.
+
+The core contract documents the remaining source-admission, durable-ledger and authority-verification work.
+These library slices do not close the plan's full capability gates or supply the registered `fconc` CLI.
 
 The plan's register lacked names for 37 codes and fixes for 76. Those have been written into the registry and
 marked as not plan text.

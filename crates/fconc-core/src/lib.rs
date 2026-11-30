@@ -11,6 +11,7 @@
 //!   §8 measures (capacity, plant population, CO₂ basis, strength measurands, moisture) (plan §8; GATE-UNIT-01).
 //! - [`money`]: money with currency, price year and price basis (ADR-UNIT-11).
 //! - [`time`]: checked UTC arithmetic, the `QuadStamp` as-of rule and pinned civil calendars (ADR-UNIT-12).
+//! - [`acceptance`]: simulation-only f′cr floors, specimen protocols, test criteria and initial obligations.
 //!
 //! - [`ids`]: typed, canonical IDs and a checked monotone allocator within a ledger-reserved namespace.
 //! - [`units::exact`]: widened rational arithmetic, cause-bound quantization and conserving allocation.
@@ -20,6 +21,7 @@
 // The lifted file is kept as upstream wrote it (registries/lifts.toml), so rustfmt leaves it alone.
 #[rustfmt::skip]
 pub mod blake3;
+pub mod acceptance;
 pub mod det;
 pub mod gaterec;
 pub mod ids;

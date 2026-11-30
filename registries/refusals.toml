@@ -211,6 +211,7 @@ fix_source = "plan:5513"
 
 [[refusal]]
 code = "FCONC-REF-106"
+crate = "fconc-core"
 name = "SpecimenSelectionPostHoc"
 meaning = "specimen assigned, dropped or swapped after results; exit 3"
 section = "§20.11"
@@ -310,6 +311,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-115"
+crate = "fconc-core"
 name = "SpecFieldUnconfirmed"
 meaning = "SpecField lacks current VerifyAgainstSource or AdoptForDecision; exit 3"
 section = "§20.11"
@@ -321,6 +323,7 @@ fix_source = "plan:6215"
 
 [[refusal]]
 code = "FCONC-REF-116"
+crate = "fconc-core"
 name = "ApplicableObligationSkipped"
 meaning = "mandatory obligation skipped (was InvestigationStepSkipped); exit 3"
 section = "§20.11"
@@ -332,6 +335,7 @@ fix_source = "plan:6195, plan:6218"
 
 [[refusal]]
 code = "FCONC-REF-117"
+crate = "fconc-core"
 name = "TestPlanUnregistered"
 meaning = "sample or lab assignment outside the registered plan; exit 3"
 section = "§20.11"
@@ -475,6 +479,7 @@ fix_source = "plan:7428"
 
 [[refusal]]
 code = "FCONC-REF-130"
+crate = "fconc-core"
 name = "TestAssemblyInvalid"
 meaning = "kept B6 code (IR-02); exit 3"
 section = "§20.11"
@@ -486,6 +491,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-131"
+crate = "fconc-core"
 name = "FcrBelowFloor"
 meaning = "target below f′cr from documented s; kept B6 code (IR-02); exit 3"
 section = "§20.11"
@@ -497,6 +503,7 @@ fix_source = "plan:6215"
 
 [[refusal]]
 code = "FCONC-REF-132"
+crate = "fconc-core"
 name = "AgeNotProtocolAge"
 meaning = "other-age result as protocol-age test (was EarlyAgeAsTwentyEight; B6); exit 3"
 section = "§20.11"
@@ -1552,6 +1559,7 @@ fix_source = "plan:2298"
 
 [[refusal]]
 code = "FCONC-REF-234"
+crate = "fconc-core"
 name = "DeterminationOutOfScope"
 meaning = "other subject version, scope, condition or validity; exit 3"
 section = "§11.6"
@@ -2299,6 +2307,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-401"
+crate = "fconc-core"
 name = "TypedVerdictForbidden"
 meaning = "(G-STACK-1), incl. sim_only value outside Sim; exit 3"
 section = "§11.6"
@@ -4764,6 +4773,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-860"
+crate = "fconc-core"
 name = "AcceptanceProtocolRetroactive"
 meaning = "protocol pinned or changed after results or unapproved; exit 3"
 section = "§20.11"
@@ -4809,6 +4819,7 @@ fix_source = "plan:4900"
 
 [[refusal]]
 code = "FCONC-REF-864"
+crate = "fconc-core"
 name = "AcceptanceSeriesBroken"
 meaning = "series restarted, pooled or reordered outside its key; exit 3"
 section = "§20.11"
@@ -4853,6 +4864,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-871"
+crate = "fconc-core"
 name = "BranchWithoutDetermination"
 meaning = "branch resolved without engineer/authority determination; exit 7"
 section = "§20.11"

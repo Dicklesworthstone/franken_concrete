@@ -2,7 +2,8 @@
 
 Plan §31.4 lists `fconc-core` as crate 1: the shared types every crate may name. This contract covers only what
 exists today: `blake3`, `det::ToolchainPin`, `gaterec`, `refusal`, and BD-005's `units`, `money` and `time`.
-Typed IDs and bounded pinned civil calendars extend that slice. `KernelCtl`, ledger receipts and authenticated source registries are later work.
+Typed IDs, bounded pinned civil calendars and simulation-only acceptance calculations extend that slice.
+`KernelCtl`, ledger receipts, authenticated source registries and admitted production decisions are later work.
 
 The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `unsafe`. It builds on stable Rust
 1.95.0 (`rust-toolchain.toml`; plan P-5).
@@ -25,6 +26,8 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
 - `units::exact`: reduced rational inputs, declared resolution and a causing event; keyed allocation weights.
 - `time`: UTC microseconds and spans; validity, collection, availability and recording times; or an explicit
   calendar owner, zone, tzdb edition, bounded transition table and fold/gap policy. No host tzdb is consulted.
+- `acceptance`: simulation mode, exact strengths, a documented record or explicit no-record basis, an immutable
+  protocol, preregistered specimen assignments and complete result or documented-invalidation sets.
 
 ## Outputs
 
@@ -61,9 +64,14 @@ distinct from the existing `units::rational::QuantizationEvent`, whose residual 
 `ids::Id<K>` has a canonical 16-byte encoding and a checked allocator that cannot wrap and reuse a sequence.
 The ledger must reserve namespaces, atomically persist allocation state and fence stale writers.
 
-Pinned civil projections retain the original reading and offset and bind the calendar owner, zone, tzdb edition,
-interval, transitions and policies in a digest. Different calendars are incomparable. Source authentication and
-admission remain the caller's responsibility; these tests use bounded synthetic tables.
+Pinned civil projections return UTC, the original reading and offset, calendar-qualified date/month and a
+table digest binding its owner, zone, edition, interval, transitions and policies. Civil dates from different
+calendars are incomparable. A source-stated offset is required where the chosen gap/fold rule says so.
+
+`acceptance` returns exact f′cr floors, specimen-test means, distinct individual/trend triggers, connected
+overlapping trend episodes and initial obligations. Results enter series in sampling order. Mandatory steps
+cannot be skipped, and resolving a branch requires a determination reference scoped to its protocol/branch.
+These are toy calculations: no building acceptance, structural adequacy or compliance verdict is emitted.
 
 ## Invariants
 
@@ -92,8 +100,8 @@ admission remain the caller's responsibility; these tests use bounded synthetic 
 11. **Reduced results decide the size budget.** Both rational APIs use the same 256-bit intermediate engine.
     Sums, differences, products and quotients reduce before checking their i128 numerator and positive
     denominator budgets. This removes false overflow from common denominators, negation of `i128::MIN`,
-    reciprocal construction and resolution scaling. Independent oracle vectors and compatibility regressions
-    exercise these cases while preserving the existing API and receipt convention.
+    reciprocal construction and resolution scaling. Independent big-integer oracle vectors, signed boundaries
+    and the existing FX-QTY-PRICE-01 fixture exercise these cases.
 12. **A missing basis component refuses** (INV-UNIT-3): an unstated ton 162, a bare plant count 165, a capacity
     without its `CapacityMeasure` 166, an unstated price year used to calibrate 170, a CO₂ origin that cannot be
     named 161. There is no `Unknown` origin and no unit `"ton"`.
@@ -115,14 +123,18 @@ admission remain the caller's responsibility; these tests use bounded synthetic 
 `HarnessError`: `Io`, `Record` (with gate, case and last step), `UnexpectedVerdict` (gate, case, expected, got, last
 step), `BadCaseName`.
 
-`refusal` defines every `FCONC-REF` code. `units`, `money` and `time` return `units::UnitError {code, detail}`. They
+`refusal` defines every `FCONC-REF` code. `units`, `money` and basic UTC time return `units::UnitError {code, detail}`.
+Civil projections return `TimeError`; acceptance returns `AcceptanceError`; exact arithmetic returns `ExactError`. They
 use the codes below, each registered to this crate in `registries/refusals.toml`:
 
 - 160 `DimensionMismatch`, 161 `BasisMismatch`, 162 `TonBasisUnstated`, 163 `SilentConversion`.
 - 164 `MeasurandMismatch`, 165 `PopulationUnstated`, 166 `CapacityBasisUnstated`, 167 `VolumeWithoutMassBasis`.
 - 168 `NonAdditiveAggregation` (a CO₂ intensity summed), 169 `TimeOverflow`, 170 `PriceYearUnstated`,
   171 `SupportMismatch`.
-- 231 `IdReuse` for exhausted ID sequences; 206 for unavailable as-of records; 237/238 for unpinned or unresolved civil time.
+- 231 `IdReuse` for exhausted ID sequences; 206 for an unavailable as-of record; 237/238 for unpinned or
+  unresolved civil-time rules.
+- Acceptance uses 106, 115–117, 130–132, 164, 169, 172/173, 234, 401, 860, 864 and 871 for its documented
+  protocol, arithmetic, mode and obligation refusals.
 - 172 `QuantityOverflow`, 173 `QuantizationUnreceipted`, 175 `NonCanonicalExactInteger`, 405
   `MeasurandFamilyCrossing`.
 
@@ -141,6 +153,13 @@ use the codes below, each registered to this crate in `registries/refusals.toml`
   plan's register lacks them. They are marked `name_authored` and `fix_source = "authored:…"`. Each code's exit
   and effect state are as plan App. I.2 states them; this crate does not check that they are right. Nor does it
   provide the refusal envelope (FMT-ENV-1) or robot docs; those are BD-013.
+- **Production acceptance.** All acceptance operations require `CalculationMode::Sim`. Replay, Shadow and
+  Real refuse 401. Sample-size adjustment factors exist only for 15, 20, 25 and at least 30 observations; other
+  counts refuse instead of inventing interpolation. Statistical uncertainty, consequence draws and economic
+  exposures remain unimplemented. A determination reference is only a scoped toy token; this layer does not
+  authenticate its issuer, subject, signature or revocation, and cannot authorize a real decision.
+- **A complete timezone database.** The caller supplies a bounded table and explicit edition. The digest binds
+  those bytes but does not prove source authenticity or admission. Tests use synthetic fixtures.
 - **Compile-time basis safety.** The basis is a value checked at run time, not a type parameter. The plan's
   `Quantity<D, B>` is not built; what ships is KILL-UNIT-1's fallback, `Quantity<D>` with a checked basis.
   Dimensions are checked at compile time.
