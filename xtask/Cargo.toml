@@ -11,6 +11,7 @@ publish.workspace = true
 
 [dependencies]
 fconc-core = { path = "../crates/fconc-core" }
+fconc-wire = { path = "../crates/fconc-wire" }
 
 [lints]
 workspace = true

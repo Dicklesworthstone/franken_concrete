@@ -177,6 +177,16 @@ pub fn chains(n: u64, seed: u64) -> (u64, Vec<String>) {
     (ok, bad)
 }
 
+/// The lines a source scan counts, with 1-based numbers: comment lines are skipped, and the scan stops at the
+/// file's first `#[cfg(test)]`.
+pub fn production_lines(text: &str) -> impl Iterator<Item = (usize, &str)> {
+    text.lines()
+        .enumerate()
+        .take_while(|(_, l)| !l.trim_start().starts_with("#[cfg(test)]"))
+        .filter(|(_, l)| !l.trim_start().starts_with("//"))
+        .map(|(i, l)| (i + 1, l))
+}
+
 /// Scans `(path, text)` sources: lines after a file's first `#[cfg(test)]` and comment lines are skipped, and only
 /// paths under a `src/` directory count. Returns the number of files scanned and each finding.
 #[must_use]
@@ -186,19 +196,12 @@ pub fn scan(files: &[(String, String)]) -> (usize, Vec<(bool, String)>) {
     for (path, text) in files.iter().filter(|(p, _)| p.contains("/src/")) {
         scanned += 1;
         let kernel = KERNELS.contains(&path.as_str());
-        for (i, line) in text.lines().enumerate() {
-            let t = line.trim_start();
-            if t.starts_with("#[cfg(test)]") {
-                break;
-            }
-            if t.starts_with("//") {
-                continue;
-            }
+        for (n, line) in production_lines(text) {
             for call in ROUNDING_CALLS.iter().filter(|c| line.contains(**c)) {
-                found.push((true, format!("{path}:{}: `{call}` rounds without a QuantizationEvent (173; INV-UNIT-2)", i + 1)));
+                found.push((true, format!("{path}:{n}: `{call}` rounds without a QuantizationEvent (173; INV-UNIT-2)")));
             }
             if !kernel && (line.contains("f64") || line.contains("f32")) {
-                found.push((false, format!("{path}:{}: floating point outside a registered kernel (INV-UNIT-2)", i + 1)));
+                found.push((false, format!("{path}:{n}: floating point outside a registered kernel (INV-UNIT-2)")));
             }
         }
     }

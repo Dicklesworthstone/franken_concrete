@@ -116,7 +116,7 @@ external = []
 name = "xtask"
 layer = "dev"
 milestone = "M0"
-deps = ["fconc-core"]
+deps = ["fconc-core", "fconc-wire"]
 external = []
 
 [[crate]]

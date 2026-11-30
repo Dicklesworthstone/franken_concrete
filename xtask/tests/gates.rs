@@ -546,6 +546,10 @@ fn e2e_xtask_check_all_binary() {
         "GATE-QTY-EXACT-01 check-qty: the strict JSON parser rejects a duplicate key",
         "GATE-QTY-EXACT-01 check-qty: 1000000 of 1000000 seeded allocation, moisture and price chains conserve",
         "GATE-QTY-EXACT-01 check-qty: 0 f64 rounding calls and 0 floating-point lines outside kernels in",
+        "GATE-OT-01 check-ot-verbs: 10 verb rows and 1 action classes; 0 pair a reach at or below L2",
+        "GATE-OT-01 check-ot-verbs: 10 of 10 compiled routes (fconc_wire::verbs::ALL) have a registry row",
+        "GATE-OT-01 check-ot-crates: 5 packages in Cargo.lock (fconc-cli, fconc-core, fconc-ledger, fconc-wire, xtask); 0 carry",
+        "GATE-OT-01 check-ot-crates: 0 network API uses in",
     ] {
         assert!(so.contains(line), "{line}\n{so}");
     }
@@ -573,6 +577,8 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-QC-LB-01", "M0", "check-obligations"),
         ("GATE-TZ-01", "M0", "check-tz"),
         ("GATE-QTY-EXACT-01", "M0", "check-qty"),
+        ("GATE-OT-01", "M0", "check-ot-verbs"),
+        ("GATE-OT-01", "M0", "check-ot-crates"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -1261,4 +1267,66 @@ fn gate_qty_exact_01_passes_and_planted_rounding_is_named() {
     ]);
     assert!(neg.violations.iter().all(|v| v.code == "GATE-QTY-EXACT-01" && v.exit == 8));
     record_pair("GATE-QTY-EXACT-01", "gate-qty-exact-01", &["crates/fconc-core/src/units/exact.rs"], &run, &neg);
+}
+
+/// GATE-OT-01 (a) and (c) compare: the registry rows pass; planted rows are named. An L2 reach through an incumbent
+/// conduit breaks INV-OT-1, the registry's "None" reach fails closed the same way, a Real world and a compiled route
+/// without a row are reachable Real handlers, and a conduit that differs from its action class is an invalid row.
+#[test]
+fn gate_ot_01_verbs_pass_and_planted_rows_are_named() {
+    use xtask::ot_gate;
+    let classes = "[[action_class]]\nname = \"read\"\nworlds = [\"Sim\"]\nconduit = \"None\"\n";
+    let row = |name: &str, worlds: &str, conduit: &str, reach: &str| {
+        format!("[[verb]]\nname = \"{name}\"\naction_class = \"read\"\nworlds = [{worlds}]\nconduit = \"{conduit}\"\not_reach_min_verified = \"{reach}\"\n")
+    };
+    let good = row("a", "\"Sim\"", "None", "None") + &row("b", "\"Sim\"", "None", "NoReach");
+    let run = ot_gate::check_ot_verbs(&good, classes, &["a", "b"]).unwrap();
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let bad = good
+        + &row("c", "\"Sim\"", "Incumbent:batch_panel", "L2Supervisory")
+        + &row("d", "\"Sim\"", "FaDraft", "None")
+        + &row("e", "\"Sim\", \"Real\"", "None", "NoReach")
+        + &row("f", "\"Sim\"", "Human:qc_manager", "L4Business");
+    let neg = ot_gate::check_ot_verbs(&bad, classes, &["a", "b", "g"]).unwrap();
+    let got: Vec<(&str, &str)> = neg.violations.iter().map(|v| (v.name, v.detail.as_str())).collect();
+    assert_eq!(got, [
+        ("ReachConduitViolation", "verb c: reach L2Supervisory with conduit Incumbent:batch_panel (INV-OT-1 allows only None or Human)"),
+        ("OtRegistryRowInvalid", "verb c: conduit Incumbent:batch_panel differs from action class read's None"),
+        ("ReachConduitViolation", "verb d: reach None with conduit FaDraft (INV-OT-1 allows only None or Human)"),
+        ("OtRegistryRowInvalid", "verb d: conduit FaDraft differs from action class read's None"),
+        ("RealHandlerReachable", "verb e lists the Real world"),
+        ("OtRegistryRowInvalid", "verb e: world Real is not among action class read's worlds"),
+        ("OtRegistryRowInvalid", "verb f: conduit Human:qc_manager differs from action class read's None"),
+        ("RealHandlerReachable", "compiled route \"g\" has no registry row, so its worlds are undeclared"),
+    ]);
+    assert!(neg.violations.iter().all(|v| v.code == "GATE-OT-01" && v.exit == 8));
+    record_pair("GATE-OT-01", "gate-ot-01-verbs", &["registries/verbs.toml", "registries/action_classes.toml"], &run, &neg);
+}
+
+/// GATE-OT-01 (b) and the static egress scan compare: a lock file of workspace crates passes; planted OT packages
+/// are named whatever their separators, and a network API in production code is named while the same text in a
+/// comment, a `#[cfg(test)]` module or a `tests/` file is not.
+#[test]
+fn gate_ot_01_crates_pass_and_planted_packages_are_named() {
+    use xtask::ot_gate;
+    let lock = "version = 4\n\n[[package]]\nname = \"fconc-core\"\nversion = \"0.0.1\"\n";
+    assert_eq!(ot_gate::lock_packages(lock), ["fconc-core"]);
+    let src = vec![("crates/fconc-core/src/lib.rs".to_owned(), "pub fn f() {}\n".to_owned())];
+    let run = ot_gate::check_ot_crates(lock, &src);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let planted_lock = format!(
+        "{lock}\n[[package]]\nname = \"tokio-modbus\"\nversion = \"0.16.0\"\n\n[[package]]\nname = \"Opc_Ua\"\nversion = \"0.13.0\"\n\n[metadata]\nname = \"bacnet-ignored\"\n"
+    );
+    let planted_src = vec![
+        ("crates/fconc-ledger/src/sync.rs".to_owned(), "// std::net is mentioned here\nuse std::net::TcpStream;\n#[cfg(test)]\nmod t { use std::net::UdpSocket; }\n".to_owned()),
+        ("crates/fconc-ledger/tests/net.rs".to_owned(), "use std::net::TcpListener;\n".to_owned()),
+    ];
+    let neg = ot_gate::check_ot_crates(&planted_lock, &planted_src);
+    let got: Vec<(&str, &str)> = neg.violations.iter().map(|v| (v.name, v.detail.as_str())).collect();
+    assert_eq!(got, [
+        ("OtCrateInClosure", "Cargo.lock: package tokio-modbus carries the OT protocol name modbus (INV-OT-2)"),
+        ("OtCrateInClosure", "Cargo.lock: package Opc_Ua carries the OT protocol name opcua (INV-OT-2)"),
+        ("NetworkApiInSource", "crates/fconc-ledger/src/sync.rs:2: `std::net` (a network API in production code)"),
+    ]);
+    record_pair("GATE-OT-01", "gate-ot-01-crates", &["Cargo.lock"], &run, &neg);
 }

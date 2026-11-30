@@ -5,7 +5,8 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
 `check-layers`, `check-modules`, `check-refusals` (GATE-REF-01's registry leg), `check-lifts` (GATE-LIFT-01),
 `check-units` (GATE-UNIT-01), `check-stable` (GATE-MAIN-STABLE-01), `check-fcr` (GATE-QUAL-FCR-01),
 `check-criterion` (GATE-QUAL-CRIT-01), `check-obligations` (GATE-QC-LB-01's M0 toy leg), `check-tz`
-(GATE-TZ-01), `check-qty` (GATE-QTY-EXACT-01), `gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`,
+(GATE-TZ-01), `check-qty` (GATE-QTY-EXACT-01), `check-ot-verbs` and `check-ot-crates` (GATE-OT-01's M0 leg),
+`gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`,
 `check-atlas-dag` and the rest) are not built and are not claimed. `sha256` is lifted from franken_mining;
 `sha1` is original.
 
@@ -180,6 +181,17 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
       `.ceil()`, `.trunc()`): that would be a rounding without a `QuantizationEvent` (173). No source outside a
       registered kernel (`acceptance/stats.rs`) uses `f64` or `f32` (INV-UNIT-2). Comment lines, and lines after a
       file's first `#[cfg(test)]`, are not scanned.
+16. **GATE-OT-01 (M0 leg)** has two commands.
+    - `check-ot-verbs` runs parts (a) and (c) over `registries/verbs.toml`, `registries/action_classes.toml` and
+      the compiled route table `fconc_wire::verbs::ALL`:
+      - A verb whose reach is at or below L2, or unknown, uses conduit `None` or `Human` (INV-OT-1). The
+        registry's `"None"` reach is read as unknown, so it fails closed; a row escapes the rule only by naming
+        `NoReach`, `L3Operations` or `L4Business`.
+      - Every reach is an `OtLevel`, every conduit a `Conduit` variant and every world a `WorldKind`. Each verb's
+        conduit equals its action class's, and its worlds are among the class's.
+      - Every compiled route has a registry row, and no row or action class lists `Real`.
+    - `check-ot-crates` runs part (b): no `Cargo.lock` package carries an OT protocol name (INV-OT-2). It also
+      fails on a network API (`std::net`, `TcpStream`, `UdpSocket` and the like) in fconc-* production code.
 
 ## Refusals
 
@@ -211,6 +223,8 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **GATE-TZ-01 (exit 8)** fails with `CivilTimeFixtureFailed`, naming the site and the case.
 - **GATE-QTY-EXACT-01 (exit 8)** fails with `KnownAnswerMismatch`, `ConservationBroken`, `UnreceiptedRounding`
   (naming the file and line, and 173) or `FloatOutsideKernel`.
+- **GATE-OT-01 (exit 8)** fails with `ReachConduitViolation` (INV-OT-1), `RealHandlerReachable`,
+  `OtRegistryRowInvalid`, `OtCrateInClosure` (INV-OT-2) or `NetworkApiInSource`.
 
 ## What it does not claim
 
@@ -237,6 +251,14 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
   physical-residual case) is not checked, because no physical-residual case exists in code yet.
 - **That the rounding scan understands Rust.** It matches text. A float-to-integer `as` cast without a rounding
   call, or a test module before production code in a file, would escape it.
+- **That egress is unreachable.** Part (c) asks a sandbox to prove it, and none is run. The network-API scan is
+  a static stand-in: it matches text in fconc-* production code and would miss a dependency that opens a
+  socket.
+- **That the OT name list detects OT protocols.** It is 15 protocol names matched against package names. A
+  crate that speaks Modbus under another name escapes it. Today the lock file holds only the five workspace
+  crates.
+- **GATE-OT-01's M1 legs.** The honeypot writes refused with 330, the 12 legitimate flows and `doctor`'s
+  `ot: read-only-exports` line are BD-031's, and are not built.
 - **That the fixture tables are a tzdb release.** They follow the US statutory rule dates, which Python's
   `zoneinfo` confirms for both zones in 2006, 2007 and 2026. Their pin labels name fixtures, not tzdb editions.
 - **That a fired kill's quarantine is enforced.** The disposition names the withdrawn claim. Checking that no

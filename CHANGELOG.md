@@ -37,7 +37,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | units, money, time (BD-005) | 2026-11-29 | — | `fconc-core::{units, money, time}` (plan §8); `registries/bridges.toml`; `xtask check-units` (GATE-UNIT-01: 59 planted basis errors, 12 controls, 4 × 10⁶ bridge round trips); 16 codes registered to `fconc-core` | [`crates/fconc-core/CONTRACT.md`](crates/fconc-core/CONTRACT.md) |
 | stable check (BD-011 leg) | 2026-11-29 | — | `xtask check-stable` (GATE-MAIN-STABLE-01): toolchain pinned to 1.95.0, `fconc-core` built on it, 0 feature attributes in `fconc-*` (515) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | core breadth (parallel session) | 2026-11-30 | — | `fconc-core` exact arithmetic, typed IDs, civil calendars, evidenced prices and FX, lossless decimals, claim limits, and `acceptance` (f′cr, specimen protocols, criterion, obligation algebra) | [`becde39`](https://github.com/Dicklesworthstone/franken_concrete/commit/becde394ac5143ca7c0dc2d12b0dc780a1d3c101)…[`008bb65`](https://github.com/Dicklesworthstone/franken_concrete/commit/008bb65bc2d6e486746aa0f634d51a58f322736d) |
-| kill registry, acceptance gates | 2026-11-30 | — | `registries/kills.toml` with KILL-UNIT-1's disposition in GATE-UNIT-01's record; `xtask check-fcr`, `check-criterion`, `check-obligations` (GATE-QUAL-FCR-01, GATE-QUAL-CRIT-01, GATE-QC-LB-01 M0); `acceptance::stats` (FX-QC-SDINT-01); `check-tz` (GATE-TZ-01); `check-qty` (GATE-QTY-EXACT-01) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
+| kill registry, acceptance gates | 2026-11-30 | — | `registries/kills.toml` with KILL-UNIT-1's disposition in GATE-UNIT-01's record; `xtask check-fcr`, `check-criterion`, `check-obligations` (GATE-QUAL-FCR-01, GATE-QUAL-CRIT-01, GATE-QC-LB-01 M0); `acceptance::stats` (FX-QC-SDINT-01); `check-tz` (GATE-TZ-01); `check-qty` (GATE-QTY-EXACT-01); `check-ot-verbs`, `check-ot-crates` (GATE-OT-01, M0) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -456,21 +456,30 @@ Its expected instants come from its own day walk.
 -NEG-01 and FX-WIRE-INT-01 known answers over `fconc_core::units::exact`. It also runs 10⁶ seeded allocation,
 moisture and price chains, and a source scan that fails on any `f64` rounding call or any `f64` outside a
 registered kernel. The scan passes only because `acceptance::stats` now re-quantizes through a `QuantizationEvent`.
-Before that fix it rounded in `f64` with no receipt, although it cited INV-UNIT-2. `check-all` now writes thirteen
-records.
+Before that fix it rounded in `f64` with no receipt, although it cited INV-UNIT-2.
+
+**OT boundary.** GATE-OT-01's M0 leg has two commands:
+- `check-ot-verbs` holds every verb row to INV-OT-1. A reach at or below L2, or unknown, may use only conduit
+  `None` or `Human`, and the registry's `"None"` reach counts as unknown.
+- `check-ot-verbs` also requires every compiled route (`fconc_wire::verbs::ALL`) to have a row, and fails on any
+  row or action class that lists the Real world.
+- `check-ot-crates` fails on an OT protocol name in `Cargo.lock` and on a network API in fconc-* production code.
+
+`xtask` now depends on `fconc-wire` to read the compiled route table; its atlas row lists the edge. `check-all`
+now writes fifteen records.
 
 **Mutation check.** Two mutations of `fconc_core::acceptance` were run through `check-all` and then reverted:
 - an exclusive single-test boundary, which GATE-QUAL-CRIT-01 caught at −500 psi and 0.90f′c;
 - 1.3430899 in place of the published 1.34, which GATE-QUAL-FCR-01 caught in 6 of 14 known answers, including
   the branch flip at s 506.
 
-**Findings from the independent check.**
+**Findings from writing the gates from the plan text** (not from the module's tests; self-checked, no outside review).
 - Snell's printed 5,020 at s 650 is 5.5 psi from the formula's 5,014.5, more than half a printed step. So
   "reproduces to their printed rounding" holds only to one step.
 - The plan's rendering line for criterion failures is not in the module.
 
 **Not done.** GATE-QC-LB-01's M1 leg (20 planted cases over five trigger types). GATE-TZ-01's cross-ISA leg. GATE-QTY-EXACT-01's duplicate-key refusal (175) on a wire input and its 227
-leg.
+leg. GATE-OT-01's sandbox proof that egress is unreachable (part c), and its M1 legs (d)-(f).
 
 ## Repository
 

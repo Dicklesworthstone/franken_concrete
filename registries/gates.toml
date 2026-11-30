@@ -177,3 +177,16 @@ data_clock = "none: every PR"
 ie_allowed = false
 kill = "none: a failure is an ImplementationDefect fixed in place"
 fallback = "none: exact quantities do not ship without it"
+
+[[gate]]
+id = "GATE-OT-01"
+leg = "M0"
+from = "M0"
+section = "§28.7"
+commands = ["check-ot-verbs", "check-ot-crates"]
+pass_rule = "(a) 0 INV-OT-1 violations in registries/verbs.toml (reach at or below L2, or unknown, pairs only with conduit None or Human), and every row agrees with its action class; (b) 0 Cargo.lock packages carrying an OT protocol name (INV-OT-2); (c) every compiled route has a registry row, and no row or action class lists the Real world. Not run: (c)'s sandbox proof that egress is unreachable (a static network-API scan of fconc-* sources stands in). Legs (d)-(f) are M1 (BD-031)."
+prerequisites = ["registries/verbs.toml", "registries/action_classes.toml", "fconc-wire verbs::ALL"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "none: a failure is an ImplementationDefect fixed in place"
+fallback = "none: no OT reach ships without it"
