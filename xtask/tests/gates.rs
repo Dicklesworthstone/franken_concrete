@@ -421,7 +421,7 @@ fn e2e_gate_contract_01_positive_and_planted_negatives() {
         .unwrap_or_else(|e| panic!("{e}"));
 }
 
-/// The registered checks on this repository: `xtask check-all` passes and writes five verifiable records,
+/// The registered checks on this repository: `xtask check-all` passes and writes six verifiable records,
 /// byte-identical on a rerun.
 #[test]
 fn e2e_xtask_check_all_binary() {
@@ -455,6 +455,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-CONTRACT-01", "M0", "check-layers"),
         ("GATE-CONTRACT-01", "M0", "check-modules"),
         ("GATE-REF-01", "registry", "check-refusals"),
+        ("GATE-LIFT-01", "M0", "check-lifts"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -588,4 +589,170 @@ fn xtask_codes_agree_with_the_registry() {
     }
     assert_eq!((R::WipAlarm.exit(), R::WipAlarm.number()), (4, 533));
     assert_eq!(registry().entry(533).and_then(|e| e.krate.clone()).as_deref(), Some("xtask"));
+}
+
+fn lift_rows() -> Vec<lifts::Lift> {
+    lifts::parse_lifts(&std::fs::read_to_string(root().join("registries/lifts.toml")).unwrap()).unwrap()
+}
+
+fn proof_object(repo: &str) -> impl Fn(&str) -> Option<Vec<u8>> {
+    let dir = root().join(lifts::PROOFS).join(repo);
+    move |id: &str| std::fs::read(dir.join(id)).ok()
+}
+
+/// The committed proofs bind each row's file and LICENSE to its commit; a changed byte, a wrong commit or a wrong
+/// path is refused.
+#[test]
+fn lift_proofs_bind_bytes_to_the_commit() {
+    let rows = lift_rows();
+    assert_eq!(rows.len(), 2);
+    for l in &rows {
+        let obj = proof_object(&l.source_repo);
+        let blob = lifts::blob_from_proof(&obj, &l.commit, &l.path).unwrap();
+        assert_eq!(lifts::hex(&xtask::sha256::sha256(&blob)), l.sha256_at_lift, "{}", l.target);
+        let lic = lifts::blob_from_proof(&obj, &l.commit, "LICENSE").unwrap();
+        assert_eq!(lifts::hex(&xtask::sha256::sha256(&lic)), l.licence_sha256, "{}", l.target);
+    }
+    let l = &rows[0];
+    let obj = proof_object(&l.source_repo);
+    let err = |r: Result<Vec<u8>, String>| r.unwrap_err();
+    assert!(err(lifts::blob_from_proof(&obj, &"0".repeat(40), &l.path)).contains("the proof has no object"));
+    assert!(err(lifts::blob_from_proof(&obj, &l.commit, "crates/no-such/file.rs")).contains("no entry \"no-such\""));
+    assert!(err(lifts::blob_from_proof(&obj, &l.commit, "crates")).contains("has mode 40000"));
+    let blob_id = {
+        let mut id = String::new();
+        let tamper = |want: String| {
+            let o = proof_object(&l.source_repo);
+            move |id: &str| {
+                let mut b = o(id)?;
+                if id == want {
+                    b[0] ^= 1;
+                }
+                Some(b)
+            }
+        };
+        for f in std::fs::read_dir(root().join(lifts::PROOFS).join(&l.source_repo)).unwrap() {
+            let name = f.unwrap().file_name().into_string().unwrap();
+            if lifts::blob_from_proof(&tamper(name.clone()), &l.commit, &l.path).is_err_and(|e| e.contains("as a blob"))
+            {
+                id = name;
+            }
+        }
+        id
+    };
+    assert_eq!(blob_id.len(), 40, "flipping one byte of the file's blob is detected");
+    let tampered = |id: &str| {
+        let mut b = obj(id)?;
+        if id == l.commit {
+            b[7] ^= 1;
+        }
+        Some(b)
+    };
+    assert!(err(lifts::blob_from_proof(&tampered, &l.commit, &l.path)).contains("as a commit"));
+}
+
+/// GATE-LIFT-01's check on a synthetic row: the positive case passes and each planted defect is named.
+#[test]
+fn check_lifts_names_each_defect() {
+    let (file, licence) = (b"pub fn f() {}\n".to_vec(), b"MIT\n".to_vec());
+    let row = lifts::Lift {
+        source_repo: "up".to_owned(),
+        path: "src/f.rs".to_owned(),
+        commit: "a".repeat(40),
+        sha256_at_lift: lifts::hex(&xtask::sha256::sha256(&file)),
+        licence: "MIT".to_owned(),
+        licence_sha256: lifts::hex(&xtask::sha256::sha256(&licence)),
+        target: "crates/c/src/f.rs".to_owned(),
+        changes: "header".to_owned(),
+        guard_tests: vec!["crates/c/tests/f.rs".to_owned()],
+    };
+    let lifted = format!("{}\npub fn f() {{}}\n", lifts::header(&row));
+    let run = |rows: &[lifts::Lift], lifted: &str, guard: &str, extra: &[(String, String)]| {
+        let mut files = vec![(rows[0].target.clone(), lifted.to_owned())];
+        files.extend_from_slice(extra);
+        let read = |p: &str| match p {
+            "crates/c/tests/f.rs" => Some(guard.to_owned()),
+            _ => files.iter().find(|(f, _)| f == p).map(|(_, t)| t.clone()),
+        };
+        let up = |_r: &str, _c: &str, p: &str| match p {
+            "LICENSE" => Ok(licence.clone()),
+            "src/f.rs" => Ok(file.clone()),
+            _ => Err(format!("no {p}")),
+        };
+        lifts::check_lifts(rows, &files, &read, &up)
+    };
+    let details = |r: CheckRun| r.violations.iter().map(|v| format!("{} {}", v.code, v.detail)).collect::<Vec<_>>();
+    let good = run(std::slice::from_ref(&row), &lifted, "#[test]\nfn t() {}", &[]).unwrap();
+    assert!(good.violations.is_empty(), "{:?}", good.violations);
+    assert_eq!(good.verdict(), GateVerdict::Pass);
+    let with = |f: &dyn Fn(&mut lifts::Lift)| {
+        let mut r = row.clone();
+        f(&mut r);
+        details(run(&[r], &lifted, "#[test]\nfn t() {}", &[]).unwrap())
+    };
+    let wrong = "0".repeat(64);
+    assert_eq!(
+        with(&|r| r.sha256_at_lift.clone_from(&wrong)),
+        [format!(
+            "FCONC-REF-516 crates/c/src/f.rs: up src/f.rs @ {} has SHA-256 {}; the row records {wrong}",
+            row.commit, row.sha256_at_lift
+        )]
+    );
+    assert!(
+        with(&|r| r.licence_sha256.clone_from(&wrong))[0].starts_with("FCONC-REF-516 crates/c/src/f.rs: up LICENSE @")
+    );
+    assert_eq!(
+        with(&|r| r.commit = "A".repeat(40)),
+        [
+            "FCONC-REF-517 crates/c/src/f.rs: `commit` is not 40 lower-case hex digits".to_owned(),
+            format!(
+                "FCONC-REF-516 crates/c/src/f.rs: the first line is not the provenance header `{}`",
+                lifts::header(&lifts::Lift { commit: "A".repeat(40), ..row.clone() })
+            )
+        ]
+    );
+    assert_eq!(with(&|r| r.guard_tests.clear()), ["FCONC-REF-517 crates/c/src/f.rs: the row names no guard test"]);
+    let no_test = details(run(std::slice::from_ref(&row), &lifted, "fn t() {}", &[]).unwrap());
+    assert_eq!(
+        no_test,
+        ["FCONC-REF-517 crates/c/src/f.rs: guard test crates/c/tests/f.rs is missing or has no #[test]"]
+    );
+    let headless = details(run(std::slice::from_ref(&row), "pub fn f() {}\n", "#[test]", &[]).unwrap());
+    assert!(headless[0].starts_with("FCONC-REF-516 crates/c/src/f.rs: the first line is not the provenance header"));
+    let stray = vec![("crates/c/src/g.rs".to_owned(), "//! Provenance: elsewhere\n".to_owned())];
+    let unrecorded = details(run(std::slice::from_ref(&row), &lifted, "#[test]", &stray).unwrap());
+    assert_eq!(unrecorded, ["FCONC-REF-516 crates/c/src/g.rs: has a provenance header but no lifts.toml row"]);
+    let mut moved = row.clone();
+    moved.path = "src/gone.rs".to_owned();
+    assert_eq!(run(&[moved], &lifted, "#[test]", &[]).unwrap_err(), "no src/gone.rs");
+}
+
+#[test]
+fn e2e_gate_lift_01_positive_and_planted_negative() {
+    let rows = lift_rows();
+    let ms = load_members(&root()).unwrap();
+    let files: Vec<(String, String)> = ms
+        .iter()
+        .flat_map(|m| source_files(&m.dir))
+        .map(|p| (p.strip_prefix(root()).unwrap().display().to_string(), std::fs::read_to_string(&p).unwrap()))
+        .collect();
+    let read = |p: &str| std::fs::read_to_string(root().join(p)).ok();
+    let up = |repo: &str, commit: &str, path: &str| lifts::blob_from_proof(&proof_object(repo), commit, path);
+    let mut planted = rows.clone();
+    planted[1].sha256_at_lift = "0".repeat(64);
+    let pos = lifts::check_lifts(&rows, &files, &read, &up).unwrap();
+    let neg = lifts::check_lifts(&planted, &files, &read, &up).unwrap();
+    assert!(pos.violations.is_empty(), "{:?}", pos.violations);
+    assert_eq!(neg.violations.len(), 1);
+    assert!(
+        neg.violations[0].detail.starts_with("xtask/src/sha256.rs: franken_mining crates/fmine-core/src/hash.rs @ ")
+    );
+    assert_eq!(neg.violations[0].code, "FCONC-REF-516");
+    let lb = std::fs::read(root().join("registries/lifts.toml")).unwrap();
+    let inputs = vec![("repo:registries/lifts.toml".to_owned(), lb)];
+    let dir = out_dir("gate-lift-01");
+    let pair = run_pair(&dir, &spec("GATE-LIFT-01"), |r| feed(r, &inputs, &pos), |r| feed(r, &inputs, &neg))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_records(&pair.positive.record_path, &pair.positive.log_path);
+    assert_records(&pair.negative.record_path, &pair.negative.log_path);
 }

@@ -18,7 +18,12 @@
 //! `registries/gates.toml` (FMT-GATE-1) says which leg of each gate is in force at the atlas's milestone; see
 //! [`GateRow::in_force`].
 
+pub mod lifts;
 pub mod refusals;
+pub mod sha1;
+// Lifted from franken_mining (registries/lifts.toml); rustfmt leaves it as upstream wrote it.
+#[rustfmt::skip]
+pub mod sha256;
 pub mod toml;
 
 use fconc_core::gaterec::harness::{CaseOutcome, GateSpec, HarnessError, run_case};

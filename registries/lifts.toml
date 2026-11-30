@@ -1,8 +1,10 @@
 # registries/lifts.toml: files lifted from sibling repositories (plan §30, P-7, INV-SUB-7).
 #
 # One row per lifted file, from the origin and one hop only. The lifted file's first line is its provenance header.
-# `sha256_at_lift` is the SHA-256 of the upstream file at `commit`; `guard_test` names the test that pins its behaviour.
-# A later `xtask check-lifts` (BD-004) recomputes the hashes against an upstream checkout.
+# `sha256_at_lift` is the SHA-256 of the upstream file at `commit`, and `licence_sha256` that of its LICENSE there.
+# `guard_tests` lists the test files that pin the lifted code's behaviour; `cargo test --workspace` runs them.
+# `cargo run -p xtask -- check-lifts [--upstream DIR]` (GATE-LIFT-01) checks every row, reading each upstream file
+# with `git show <commit>:<path>` from DIR/<source_repo>; DIR defaults to the workspace's parent directory.
 
 schema_version = 1
 
@@ -15,4 +17,15 @@ licence = "MIT with the OpenAI/Anthropic rider"
 licence_sha256 = "32a82e0a5754e72e51fae44b65a936c831c07376f21c90f5fb9e76897fcc3509"   # frankensim LICENSE
 target = "crates/fconc-core/src/blake3.rs"
 changes = "provenance header added; `pub mod identity;` removed (the identity module is left out)"
-guard_test = "fconc-core blake3::tests (upstream vectors) and tests/blake3_kat.rs (b3sum cross-check)"
+guard_tests = ["crates/fconc-core/src/blake3.rs", "crates/fconc-core/tests/blake3_kat.rs"]   # upstream vectors; b3sum cross-check
+
+[[lift]]
+source_repo = "franken_mining"
+path = "crates/fmine-core/src/hash.rs"
+commit = "4d621350fdad4ddc1722f755f440d0965e58df00"   # HEAD when lifted; the file last changed at fe10aa51
+sha256_at_lift = "43aa365eeec6f58ee93942f309f61734fe731d3e991a4080ef88bd2dc35d7876"
+licence = "MIT with the OpenAI/Anthropic rider"
+licence_sha256 = "32a82e0a5754e72e51fae44b65a936c831c07376f21c90f5fb9e76897fcc3509"   # franken_mining LICENSE
+target = "xtask/src/sha256.rs"
+changes = "provenance header added; only `sha256` and the `IV` it uses kept, returning `[u8; 32]` instead of `Digest32`; BLAKE3, `Digest32` and `mmr_parent` left out; a known-answer test module added"
+guard_tests = ["xtask/src/sha256.rs"]   # FIPS 180-2 vectors and padding boundaries pinned from shasum -a 256

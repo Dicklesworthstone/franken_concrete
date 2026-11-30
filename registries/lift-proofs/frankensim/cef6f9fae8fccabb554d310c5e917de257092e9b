@@ -1,0 +1,56 @@
+tree 3cf0ffeed0bc2487c4ecf0c85c653fa65c7cbc36
+parent c74052c277ade5c13591a1af5ef78fc77b013836
+author Jeff Emanuel <jeff141421@gmail.com> 1795994038 -0500
+committer Jeff Emanuel <jeff141421@gmail.com> 1795994038 -0500
+
+fix(fs-system): effusivity_partition refuses a share that rounds to 0 or 1; land four stale worktree test drafts
+
+When the shared worktree moved onto the harmonized main (409d61c3b7), its
+fs-system system.rs draft was taken as main's version, being an older form of
+what origin had committed. One check in it was never committed: after
+f_a = e_a / (e_a + e_b) and f_b = 1 - f_a, effusivity_partition refuses as
+AdmissionError::Fractions unless both shares lie strictly between 0 and 1.
+Without it an extreme effusivity ratio returns a share of exactly 0.0, and
+one body silently takes no heat. This restores the check, documents it, and
+adds a CONTRACT paragraph on thermal_effusivity / effusivity_partition.
+
+It also lands four untracked test drafts from the worktree (last edited
+11-23 11:40 to 11-24 20:00), which build and pass on main:
+- fs-system tests/connections_g0.rs (bead rc-1109-root-3gc12.5.3 G0
+  battery: lossless connection graphs, transformer round trip, mapped field
+  adjoints, energy routes). Its planted effusivity-underflow negative is the
+  test that fails without the check above.
+- fs-system tests/port_dimensions.rs: fs-qty admission on executable ports
+  and connections (the API landed in c74052c277).
+- fs-system tests/safeguarded_newton_and_epoch_hooks.rs: the
+  safeguarded_newton and multi_basis_routing modules. Two
+  `&[x.clone()]` became `std::slice::from_ref(&x)` (clippy).
+- fs-ports tests/multi_basis_and_reactive.rs.
+connections_g0.rs and port_dimensions.rs were rustfmt'd; the others were clean.
+
+Checks, 2026-11-29, private export of c74052c277's code plus these 6 files,
+siblings at their constellation.lock pins, CARGO_INCREMENTAL=0
+CARGO_PROFILE_DEV_DEBUG=0, every cargo step --locked --offline --jobs 2 and
+tests -- --test-threads=4:
+- Before the check, each draft alone: port_dimensions 4 passed;
+  connections_g0 3 passed, 1 failed
+  (energy_route_effusivity_partition_and_admission_guards: "effusivity_partition
+  must reject ratio that underflows a share to 0.0");
+  safeguarded_newton_and_epoch_hooks 7 passed; multi_basis_and_reactive 6 passed
+- With the check: cargo test -p fs-system --test port_dimensions --test
+  connections_g0 --test safeguarded_newton_and_epoch_hooks --no-fail-fast:
+  15 passed, 0 failed
+- cargo test -p fs-ports --test multi_basis_and_reactive: 6 passed, 0 failed
+- cargo test -p fs-tribo --test dry_baseline (calls effusivity_partition):
+  13 passed, 0 failed
+- cargo test -p fs-system --features constitutive --lib and the same 21 test
+  targets as c74052c277 (dry_friction_slice calls effusivity_partition):
+  321 passed, 7 failed, the same 7 failing tests as main's merge tree
+- cargo clippy -p fs-system --lib and the three fs-system test targets, and
+  -p fs-ports --test multi_basis_and_reactive: rc 0, with 16 warnings in
+  the drafts: 7 too_many_lines, 2 cloned_ref_to_slice_refs (fixed above),
+  2 neg_multiply, 2 unusual hex grouping, 1 float_cmp, 1
+  unnecessary lifetime-tied str, 1 missing `;`. After the from_ref edit,
+  safeguarded_newton_and_epoch_hooks re-ran: 7 passed, 2 too_many_lines left.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

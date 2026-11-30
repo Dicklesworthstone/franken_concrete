@@ -33,6 +33,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | first code (BD-090) | 2026-11-29 | — | Cargo workspace on stable 1.95; `fconc-core::gaterec` (FMT-GATEREC-1) and the e2e harness; BLAKE3 lifted from FrankenSim | [`crates/fconc-core/CONTRACT.md`](crates/fconc-core/CONTRACT.md) |
 | governance checks (BD-004) | 2026-11-29 | — | `xtask` check-scope, check-contracts, check-layers, check-modules; `registries/atlas.toml`, `refusals.toml`, `gates.toml` | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | refusal registry (BD-004) | 2026-11-29 | — | `registries/refusals.toml` imported from App. I (425 codes); `fconc-core::refusal` generated from it; `xtask check-refusals` (GATE-REF-01 registry leg); 37 names and 76 fix hints authored; IR-30 | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
+| lift check (BD-012) | 2026-11-29 | — | `xtask check-lifts` (GATE-LIFT-01) over committed git-object proofs; SHA-256 lifted from franken_mining; SHA-1 | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -290,6 +291,38 @@ passes, and `check-all` exits 0.
 - The binary e2e test now also expects a fifth record.
 
 A planted mutation, which disabled the exit-9 ⇔ `EffectUnknown` rule, made the defect test fail. It was reverted.
+
+## 9. The lift check: GATE-LIFT-01 (2026-11-29)
+
+GATE-LIFT-01 requires every lifted file to have a provenance header, a row, a SHA-256 equal to the upstream file
+at the row's commit, and a guard test. The build workers have the sibling repositories' files but not their
+`.git`, so `git show <commit>:<path>` cannot run where cargo runs. The check instead re-hashes committed git
+objects.
+
+**Delivered capability.**
+- **`registries/lift-proofs/`.** For each row, `planning/tools/registries/export_lift_proofs.py` exports the raw
+  git objects from the commit down to the file and to `LICENSE`. That is 14 objects for the two lifts. The
+  exporter checks files already present and never rewrites them.
+- **`xtask check-lifts`.**
+  - It checks row fields, guard tests, the provenance header, and the upstream and licence SHA-256 at the commit.
+  - It refuses any provenance header that has no row.
+  - In proof mode, every object must hash, as git's SHA-1 id, to the id that reached it, so the bytes are bound to
+    the row's commit.
+  - `--upstream DIR` uses a real checkout instead.
+  - Failures are 516 LiftDrift and 517 DependencyRowIncomplete, both now registered to `xtask`.
+- **A second lift.** `xtask/src/sha256.rs` is franken_mining's `sha256` (`fmine-core/src/hash.rs` at `4d621350`),
+  with its row and proof. `xtask/src/sha1.rs` is original, because no sibling has an in-house SHA-1.
+- `registries/gates.toml` has the GATE-LIFT-01 row, and `check-all` now writes six records.
+
+**Tests.** xtask now has 27 tests.
+- SHA-256 and SHA-1 are pinned against `shasum` at every padding boundary, plus FIPS vectors and git's empty-object
+  ids.
+- The committed proofs reproduce both rows' hashes. A flipped byte in the blob or the commit is refused, and so is
+  a wrong commit or a wrong path.
+- Each defect planted in a synthetic row is named with its code.
+- `run_pair` runs on this repository, with a planted wrong SHA-256 as the negative case.
+
+A planted mutation, which disabled the object-hash check, made the proof test fail. It was reverted.
 
 ## Repository
 

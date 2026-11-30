@@ -73,3 +73,16 @@ data_clock = "none: every PR"
 ie_allowed = false
 kill = "the PR is refused"
 fallback = "none"
+
+[[gate]]
+id = "GATE-LIFT-01"
+leg = "M0"
+from = "M0"
+section = "§30.11"
+commands = ["check-lifts"]
+pass_rule = "every lifted file: provenance header matching its row, a well-formed row, guard tests that exist (cargo test --workspace runs them), SHA-256 of the upstream file and LICENSE at the row's commit equal to the row; no provenance header without a row"
+prerequisites = ["registries/lifts.toml", "upstream checkouts of each source_repo (--upstream DIR)"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "KILL-FC-FSIM-CONSUME reads this gate (§32.9)"
+fallback = "re-lift or record (516); complete the row (517)"

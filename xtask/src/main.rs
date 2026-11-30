@@ -11,15 +11,16 @@ use fconc_core::gaterec::harness::GateSpec;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use xtask::{
-    Atlas, CheckRun, check_contracts, check_layers, check_modules, check_scope, check_wip, leg_in_force, load_commits,
-    load_members, parse_gates, parse_refusals, refusals, source_files, write_record,
+    Atlas, CheckRun, check_contracts, check_layers, check_modules, check_scope, check_wip, leg_in_force, lifts,
+    load_commits, load_members, parse_gates, parse_refusals, refusals, source_files, write_record,
 };
 
 /// Named file contents, each recorded as a gate-record input.
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-all|gen-refusals> [--records DIR]";
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-all|gen-refusals> \
+    [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
     std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))
@@ -46,7 +47,10 @@ fn run() -> Result<i32, String> {
         "check-layers" => &["check-layers"],
         "check-modules" => &["check-modules"],
         "check-refusals" => &["check-refusals"],
-        "check-all" => &["check-scope", "check-contracts", "check-layers", "check-modules", "check-refusals"],
+        "check-lifts" => &["check-lifts"],
+        "check-all" => {
+            &["check-scope", "check-contracts", "check-layers", "check-modules", "check-refusals", "check-lifts"]
+        }
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
                 &root.join("registries/refusals.toml"),
@@ -100,6 +104,7 @@ fn run() -> Result<i32, String> {
         let gate = match cmd {
             "check-scope" => "GATE-SCOPE-01",
             "check-refusals" => "GATE-REF-01",
+            "check-lifts" => "GATE-LIFT-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -124,6 +129,68 @@ fn run() -> Result<i32, String> {
                     inputs.push(x);
                 }
                 refusals::check_refusals(&reg, on_disk.as_deref())
+            }
+            ("check-lifts", _) => {
+                let lifts_in = input(&root, &root.join("registries/lifts.toml"))?;
+                let rows = lifts::parse_lifts(&String::from_utf8_lossy(&lifts_in.1))
+                    .map_err(|e| format!("registries/lifts.toml: {e}"))?;
+                inputs.push(lifts_in);
+                let upstream_dir = match args.iter().position(|a| a == "--upstream") {
+                    Some(i) => Some(PathBuf::from(args.get(i + 1).ok_or("--upstream needs a directory")?)),
+                    None => None,
+                };
+                let blobs = std::cell::RefCell::new(Vec::new());
+                let upstream = |repo: &str, commit: &str, path: &str| -> Result<Vec<u8>, String> {
+                    let Some(upstream_dir) = &upstream_dir else {
+                        let dir = root.join(lifts::PROOFS).join(repo);
+                        let object = |id: &str| {
+                            let p = dir.join(id);
+                            let b = std::fs::read(&p).ok()?;
+                            blobs.borrow_mut().push((format!("repo:{}", rel(&root, &p)), b.clone()));
+                            Some(b)
+                        };
+                        return lifts::blob_from_proof(&object, commit, path).map_err(|e| {
+                            format!(
+                                "{}/{repo}: {e}; run planning/tools/registries/export_lift_proofs.py",
+                                lifts::PROOFS
+                            )
+                        });
+                    };
+                    let dir = upstream_dir.join(repo);
+                    let out = std::process::Command::new("git")
+                        .arg("-C")
+                        .arg(&dir)
+                        .args(["show", &format!("{commit}:{path}")])
+                        .output()
+                        .map_err(|e| format!("git in {}: {e}", dir.display()))?;
+                    if !out.status.success() {
+                        return Err(format!(
+                            "cannot read {repo} {path} @ {commit} from {}: {}; pass --upstream DIR",
+                            dir.display(),
+                            String::from_utf8_lossy(&out.stderr).trim()
+                        ));
+                    }
+                    blobs.borrow_mut().push((format!("upstream:{repo}@{commit}:{path}"), out.stdout.clone()));
+                    Ok(out.stdout)
+                };
+                let files: Vec<(String, String)> = members
+                    .iter()
+                    .flat_map(|m| source_files(&m.dir))
+                    .filter_map(|p| Some((rel(&root, &p), std::fs::read_to_string(&p).ok()?)))
+                    .collect();
+                let read_rel = |p: &str| std::fs::read_to_string(root.join(p)).ok();
+                let run = lifts::check_lifts(&rows, &files, &read_rel, &upstream)?;
+                for l in &rows {
+                    if let Ok(x) = input(&root, &root.join(&l.target)) {
+                        inputs.push(x);
+                    }
+                }
+                for (name, bytes) in blobs.into_inner() {
+                    if !inputs.iter().any(|(n, _)| *n == name) {
+                        inputs.push((name, bytes));
+                    }
+                }
+                run
             }
             ("check-modules", _) => {
                 inputs.extend(sources());

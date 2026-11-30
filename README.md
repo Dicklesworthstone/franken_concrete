@@ -126,7 +126,7 @@ dependency in the core (ADR-PROG-13).
 ```bash
 cargo test --workspace                          # unit, known-answer, golden and e2e tests
 cargo clippy --workspace --all-targets -- -D warnings
-cargo run -p xtask -- check-all                 # GATE-SCOPE-01, GATE-CONTRACT-01, GATE-REF-01 (registry leg); records in target/gate-records/
+cargo run -p xtask -- check-all                 # GATE-SCOPE-01, GATE-CONTRACT-01, GATE-REF-01 (registry leg), GATE-LIFT-01; records in target/gate-records/
 ```
 
 `fconc-core` so far holds `gaterec` (gate records and run logs, FMT-GATEREC-1), `det::ToolchainPin`, and BLAKE3
@@ -134,7 +134,9 @@ lifted from FrankenSim (provenance in [`registries/lifts.toml`](registries/lifts
 governance checks: the crate allowlist against [`registries/atlas.toml`](registries/atlas.toml), the
 `CONTRACT.md` and refusal-ownership check, the dependency law and the module-boundary check. It also holds the
 refusal-registry check, which compares [`registries/refusals.toml`](registries/refusals.toml) with the
-`fconc-core::refusal` enum generated from it (`cargo run -p xtask -- gen-refusals`). Each check writes a gate record
+`fconc-core::refusal` enum generated from it (`cargo run -p xtask -- gen-refusals`), and the lift check, which
+checks every lifted file against its upstream commit through the git objects committed in
+[`registries/lift-proofs/`](registries/lift-proofs/). Each check writes a gate record
 and picks its leg from [`registries/gates.toml`](registries/gates.toml).
 
 The plan's register lacked names for 37 codes and fixes for 76. Those have been written into the registry and
@@ -157,7 +159,7 @@ marked as not plan text.
 | `planning/tools/` | Plan assembly and cross-reference checks, known-answer scripts, bead generation |
 | `.beads/` | The issue graph (`issues.jsonl` is the shared record) |
 | `Cargo.toml`, `crates/`, `xtask/` | The Rust workspace: `crates/fconc-core` is the first crate; `xtask` holds the governance checks |
-| `registries/` | Normative registries: `atlas.toml` (crates, layers, allowed edges), `gates.toml`, `refusals.toml`, `lifts.toml` (files lifted from sibling repos) |
+| `registries/` | Normative registries: `atlas.toml` (crates, layers, allowed edges), `gates.toml`, `refusals.toml`, `lifts.toml` (files lifted from sibling repos) and `lift-proofs/` (the upstream git objects that bind each lift to its commit) |
 | `archive/first-print/` | The Week-1 first-print archive (BD-002): `MANIFEST.jsonl` holds each capture's digests and time; files over 8 MiB are kept outside git |
 | `tools/week1/` | `capture.py`, the Week-1 first-print capture script |
 

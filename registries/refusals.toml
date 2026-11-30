@@ -2894,6 +2894,7 @@ exit = 8
 effect_state = "NoEffect"
 fix_hint = "re-lift or record"
 fix_source = "plan:11546"
+crate = "xtask"
 
 [[refusal]]
 code = "FCONC-REF-517"
@@ -2905,6 +2906,7 @@ exit = 8
 effect_state = "NoEffect"
 fix_hint = "complete the row"
 fix_source = "plan:11547"
+crate = "xtask"
 
 [[refusal]]
 code = "FCONC-REF-518"

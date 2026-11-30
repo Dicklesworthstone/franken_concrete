@@ -2,9 +2,10 @@
 
 Dev-layer governance checks (plan §31.5). No production crate depends on `xtask` (ADR-ATLAS-01); the atlas lists
 it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope` (both legs), `check-contracts`,
-`check-layers`, `check-modules`, `check-refusals` (GATE-REF-01's registry leg), `gen-refusals` and `check-all`. The
-other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`, `check-lifts`, `check-atlas-dag` and the rest) are
-not built and are not claimed.
+`check-layers`, `check-modules`, `check-refusals` (GATE-REF-01's registry leg), `check-lifts` (GATE-LIFT-01),
+`gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`,
+`check-atlas-dag` and the rest) are not built and are not claimed. `sha256` is lifted from franken_mining;
+`sha1` is original.
 
 ## Inputs
 
@@ -25,6 +26,13 @@ not built and are not claimed.
   Some names and fix hints were added afterwards because the plan lacks them; they are marked `name_authored =
   true` or `fix_source = "authored:…"`. The importer's `--check` therefore no longer matches the file.
 - `crates/fconc-core/src/refusal.rs`, which `check-refusals` compares with a fresh generation.
+- `registries/lifts.toml` (P-7). Each `[[lift]]` row has `source_repo`, `path`, `commit`, `sha256_at_lift`,
+  `licence`, `licence_sha256`, `target`, `changes` and `guard_tests`.
+- For `check-lifts`, the upstream bytes come from one of two places:
+  - By default, the lift proofs in `registries/lift-proofs/<source_repo>/<object id>`. These are the raw git objects
+    from each row's commit down to its file and to `LICENSE`, written by
+    `planning/tools/registries/export_lift_proofs.py`.
+  - With `--upstream DIR`, `git show <commit>:<path>` in `DIR/<source_repo>`.
 - The workspace, from `cargo metadata --format-version 1 --no-deps --offline`.
 - From M2 on, for the after-M1 leg: `git log` of the 14 days up to the HEAD commit's committer time.
 - Each crate's `CONTRACT.md`, `build.rs` and `src/**/*.rs`.
@@ -36,7 +44,7 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 
 - One gate record and run log per check (FMT-GATEREC-1, through `fconc-core::gaterec::harness`), in
   `target/gate-records/` or `--records DIR`, as case `check-scope`, `check-contracts`, `check-layers`,
-  `check-modules` or `check-refusals` of the leg in force. Every file read is an input with its BLAKE3; repository files carry capture time
+  `check-modules`, `check-refusals` or `check-lifts` of the leg in force. Every file read is an input with its BLAKE3; repository files carry capture time
   0, since their digest identifies them (INV-LEDGER-4).
 - One stderr line per violation, `FCONC-REF-nnn Name (exit n): detail`. The registry leg's lines read
   `GATE-REF-01 RegistryDisagreement (exit 8): detail` instead. The arithmetic and verdict go to stdout.
@@ -75,6 +83,14 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
    - The exit table has no exit 1.
    - The effect states are §11.3's three, with §11.4's wire names.
    - `refusal.rs` equals a fresh generation, byte for byte.
+10. **GATE-LIFT-01.** The gate fails unless every row:
+    - has a 40-digit commit and two 64-digit SHA-256s, all lower-case hex;
+    - names guard tests, each a file that holds a `#[test]`;
+    - has a lifted file whose first line is `//! Provenance: <source_repo> <path> @ <commit>; licence <licence>;`;
+    - matches upstream: the SHA-256 of the file and of `LICENSE` at the commit equal the row's values.
+
+    In proof mode, the commit, each tree on the path and the blob must hash, with git's SHA-1 object ids, to the
+    id that reached them. A source file whose first line is a provenance header must have a row.
 
 ## Refusals
 
@@ -85,6 +101,13 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **FCONC-REF-532 LayerViolation (exit 8):** a dependency edge the atlas does not allow at the current milestone,
   or a use of a module that will leave its crate from code that stays.
 - **FCONC-REF-533 WipAlarm (exit 4):** after M1, more than 8 main crates changed in the 14 days up to HEAD.
+- **FCONC-REF-516 LiftDrift (exit 8):**
+  - an upstream file or `LICENSE` whose SHA-256 differs from the row;
+  - a lifted file that is missing or whose header does not match its row;
+  - a provenance header with no row.
+- **FCONC-REF-517 DependencyRowIncomplete (exit 8):** a lift row field of the wrong form, or a missing guard test.
+- An upstream that cannot be read (a missing or corrupt proof object, or `git show` failing) is exit 5. No record
+  is written then, because the comparison did not run.
 - **GATE-REF-01 RegistryDisagreement (exit 8):** each failure of the registry leg. These are gate failures, not
   registered codes: the plan assigns no code to the registry leg.
 
@@ -93,6 +116,12 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **Other generated files.** `gen-refusals` generates `fconc-core::refusal` from the registry. Nothing yet
   generates the plan's prose tables (App. I.2) from it (§36.2 rule 10), and `gen-verbs`, `gen-flags` and
   `gen-closure-table` are not built. `registries/atlas.toml` and `gates.toml` are hand-written.
+- **That a lift's commit is in upstream history.** In proof mode the bytes are bound to the commit id, but whether
+  upstream contains that commit is checked only with `--upstream` against a real checkout. SHA-1 is used here to
+  detect drift, not to resist a chosen-prefix collision.
+- **That guard tests pass.** `check-lifts` checks that they exist; `cargo test --workspace` runs them.
+- **That a lifted file is the upstream file plus its declared `changes`.** Only the header and the upstream hashes
+  are compared.
 - **That the authored entries are right.** The 37 authored names and 76 authored fix hints are drafts written
   from each code's meaning and the rule it enforces. No domain reviewer has read them, and the check only tests
   that they exist.
