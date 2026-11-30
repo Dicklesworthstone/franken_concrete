@@ -1432,6 +1432,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-222"
+crate = "fconc-ledger"
 name = "DigestMismatch"
 meaning = "hash chain or CAS; exit 8"
 section = "§11.6"
@@ -1454,6 +1455,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-224"
+crate = "fconc-ledger"
 name = "WriterFenced"
 meaning = "stale writer epoch; exit 6"
 section = "§11.6"

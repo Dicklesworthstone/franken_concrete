@@ -15,6 +15,13 @@ name = "fconc-core"
 version = "0.0.1"
 
 [[package]]
+name = "fconc-ledger"
+version = "0.0.1"
+dependencies = [
+ "fconc-core",
+]
+
+[[package]]
 name = "fconc-wire"
 version = "0.0.1"
 dependencies = [
