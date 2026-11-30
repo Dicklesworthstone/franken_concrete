@@ -12,13 +12,17 @@
 //! - [`money`]: money with currency, price year and price basis (ADR-UNIT-11).
 //! - [`time`]: `ConcreteTime`, `Span` and the `QuadStamp` as-of rule (ADR-UNIT-12).
 //!
-//! The rest of the crate's contract (`KernelCtl`, `receipt`, `ids`, civil time) is later work. See `CONTRACT.md`.
+//! - [`ids`]: typed, canonical IDs and a checked monotone allocator within a ledger-reserved namespace.
+//! - [`units::exact`]: widened rational arithmetic, cause-bound quantization and conserving allocation.
+//!
+//! The rest of the crate's contract (`KernelCtl`, `receipt`, civil time) is later work. See `CONTRACT.md`.
 
 // The lifted file is kept as upstream wrote it (registries/lifts.toml), so rustfmt leaves it alone.
 #[rustfmt::skip]
 pub mod blake3;
 pub mod det;
 pub mod gaterec;
+pub mod ids;
 pub mod money;
 // Generated from registries/refusals.toml; `xtask check-refusals` compares its bytes with a fresh generation.
 #[rustfmt::skip]

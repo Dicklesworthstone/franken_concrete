@@ -15,6 +15,7 @@
 //! beyond dimensions.
 
 pub mod bridge;
+pub mod exact;
 pub mod measure;
 pub mod rational;
 pub mod wire;

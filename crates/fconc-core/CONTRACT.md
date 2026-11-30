@@ -2,7 +2,7 @@
 
 Plan §31.4 lists `fconc-core` as crate 1: the shared types every crate may name. This contract covers only what
 exists today: `blake3`, `det::ToolchainPin`, `gaterec`, `refusal`, and BD-005's `units`, `money` and `time`.
-`KernelCtl`, `receipt`, `ids` and civil time (`SiteCivilTime`, 237, 238) are later beads and are not claimed here.
+`KernelCtl`, `receipt` and civil time (`SiteCivilTime`, 237, 238) are later beads and are not claimed here.
 
 The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `unsafe`. It builds on stable Rust
 1.95.0 (`rust-toolchain.toml`; plan P-5).
@@ -21,6 +21,8 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
   measured `MoistureFraction` and a declared `Resolution`. `wire::parse_exact` takes a string.
 - `money`: an amount in 10⁻⁴ minor units (or exact major units) with currency, `PriceYear` and `PriceBasis`; a
   `PricePerTon` with its `TonBasis`; an exact currency rate.
+- `ids`: a ledger-reserved namespace and its durable high-water mark; external IDs are not mint inputs.
+- `units::exact`: reduced rational inputs, declared resolution and a causing event; keyed allocation weights.
 - `time`: `i64` microseconds (UTC instants and spans) and the four times of a `QuadStamp`.
 
 ## Outputs
@@ -51,6 +53,12 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
 - `units::wire`: canonical decimal strings for exact integers.
 - `money::Money` and `time::{ConcreteTime, Span, QuadStamp}`, with checked arithmetic and the as-of rule
   `available ≤ t ∧ recorded ≤ anchor`.
+
+The exact-arithmetic backend also returns cause-bound rounding receipts (`residual = output − input`) and
+keyed largest-remainder allocations whose integer outputs sum exactly to the input. Its receipt type is
+distinct from the existing `units::rational::QuantizationEvent`, whose residual retains `input − output`.
+`ids::Id<K>` has a canonical 16-byte encoding and a checked allocator that cannot wrap and reuse a sequence.
+The ledger must reserve namespaces, atomically persist allocation state and fence stale writers.
 
 ## Invariants
 
@@ -110,6 +118,7 @@ use the codes below, each registered to this crate in `registries/refusals.toml`
 - 164 `MeasurandMismatch`, 165 `PopulationUnstated`, 166 `CapacityBasisUnstated`, 167 `VolumeWithoutMassBasis`.
 - 168 `NonAdditiveAggregation` (a CO₂ intensity summed), 169 `TimeOverflow`, 170 `PriceYearUnstated`,
   171 `SupportMismatch`.
+- 231 `IdReuse` for exhausted ID sequences.
 - 172 `QuantityOverflow`, 173 `QuantizationUnreceipted`, 175 `NonCanonicalExactInteger`, 405
   `MeasurandFamilyCrossing`.
 
@@ -133,7 +142,7 @@ use the codes below, each registered to this crate in `registries/refusals.toml`
   Dimensions are checked at compile time.
 - **That a conversion measures anything** (plan §8.11). An exact bridge is exact arithmetic on a reported value, and a
   receipted quantization is exact bookkeeping of a rounding.
-- **The rest of §8.** BD-056 owns largest-remainder allocation (FX-QTY-ALLOC-01), numeric profiles, civil time with
+- **The rest of §8.** The exact backend implements largest-remainder allocation (FX-QTY-ALLOC-01); BD-056 still owns numeric profiles, civil time with
   the tzdb pin (GATE-TZ-01), and the JSON codec path (GATE-WIRE-LOSSLESS-01). `Estimated` bridges need claims
   (BD-006). Specimen and cure bridges do not exist (OPEN-UNIT-2), so pooling across them refuses 164. The
   `fconc units` verbs are not built, so 172's `fix_cmd` names a verb that does not exist yet.
