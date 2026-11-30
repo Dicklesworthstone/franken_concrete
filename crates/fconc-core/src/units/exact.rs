@@ -282,17 +282,7 @@ impl Rational {
     pub fn quantize(self, resolution: Resolution, cause: impl Into<String>) -> Result<QuantizationEvent, ExactError> {
         let cause = cause.into();
         require_cause(&cause)?;
-        if resolution.rule != QuantRule::HalfEven {
-            return Err(ExactError::InvalidResolution);
-        }
-        let denominator = U256::product(self.den as u128, resolution.quantum as u128);
-        let (mut quotient, remainder) = U256::from_u128(self.num.unsigned_abs()).div_rem(denominator)?;
-        let complement = denominator.wrapping_sub(remainder);
-        if remainder > complement || (remainder == complement && quotient.lo & 1 == 1) {
-            quotient = quotient.checked_add(U256::ONE)?;
-        }
-        let magnitude = U256::product(quotient.to_u128()?, resolution.quantum as u128).to_u128()?;
-        let output = signed(magnitude, self.num < 0)?;
+        let output = half_even_output(self, resolution)?;
         Ok(QuantizationEvent {
             resolution,
             rule: QuantRule::HalfEven,
@@ -308,6 +298,23 @@ impl fmt::Display for Rational {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         if self.den == 1 { self.num.fmt(f) } else { write!(f, "{}/{}", self.num, self.den) }
     }
+}
+
+// Shared only inside units: each public quantization API immediately constructs its own signed receipt.
+// Computing output separately prevents the legacy input-minus-output convention from depending on whether
+// the opposite residual's numerator is representable. There is no public unreceipted rounding operation.
+pub(super) fn half_even_output(input: Rational, resolution: Resolution) -> Result<i128, ExactError> {
+    if resolution.rule != QuantRule::HalfEven {
+        return Err(ExactError::InvalidResolution);
+    }
+    let denominator = U256::product(input.den as u128, resolution.quantum as u128);
+    let (mut quotient, remainder) = U256::from_u128(input.num.unsigned_abs()).div_rem(denominator)?;
+    let complement = denominator.wrapping_sub(remainder);
+    if remainder > complement || (remainder == complement && quotient.lo & 1 == 1) {
+        quotient = quotient.checked_add(U256::ONE)?;
+    }
+    let magnitude = U256::product(quotient.to_u128()?, resolution.quantum as u128).to_u128()?;
+    signed(magnitude, input.num < 0)
 }
 
 impl Ord for Rational {

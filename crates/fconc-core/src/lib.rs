@@ -10,12 +10,12 @@
 //! - [`units`]: integer quanta with a checked basis, exact rationals, receipted quantization, basis bridges and the
 //!   §8 measures (capacity, plant population, CO₂ basis, strength measurands, moisture) (plan §8; GATE-UNIT-01).
 //! - [`money`]: money with currency, price year and price basis (ADR-UNIT-11).
-//! - [`time`]: `ConcreteTime`, `Span` and the `QuadStamp` as-of rule (ADR-UNIT-12).
+//! - [`time`]: checked UTC arithmetic, the `QuadStamp` as-of rule and pinned civil calendars (ADR-UNIT-12).
 //!
 //! - [`ids`]: typed, canonical IDs and a checked monotone allocator within a ledger-reserved namespace.
 //! - [`units::exact`]: widened rational arithmetic, cause-bound quantization and conserving allocation.
 //!
-//! The rest of the crate's contract (`KernelCtl`, `receipt`, civil time) is later work. See `CONTRACT.md`.
+//! The rest of the crate's contract (`KernelCtl`, ledger `receipt`, admitted production decisions) is later work. See `CONTRACT.md`.
 
 // The lifted file is kept as upstream wrote it (registries/lifts.toml), so rustfmt leaves it alone.
 #[rustfmt::skip]

@@ -1251,6 +1251,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-206"
+crate = "fconc-core"
 name = "AvailableAfterDecision"
 meaning = "record not available at decision time; exit 3"
 section = "§11.6"
@@ -1584,6 +1585,7 @@ fix_source = "plan:2301"
 
 [[refusal]]
 code = "FCONC-REF-237"
+crate = "fconc-core"
 name = "TzRuleUnpinned"
 meaning = "civil projection without a tzdb version; exit 3"
 section = "§11.6"
@@ -1595,6 +1597,7 @@ fix_source = "plan:2302"
 
 [[refusal]]
 code = "FCONC-REF-238"
+crate = "fconc-core"
 name = "CivilTimeAmbiguous"
 meaning = "DST fold or gap without a registered rule; exit 3"
 section = "§11.6"

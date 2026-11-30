@@ -2,7 +2,7 @@
 
 Plan §31.4 lists `fconc-core` as crate 1: the shared types every crate may name. This contract covers only what
 exists today: `blake3`, `det::ToolchainPin`, `gaterec`, `refusal`, and BD-005's `units`, `money` and `time`.
-`KernelCtl`, `receipt` and civil time (`SiteCivilTime`, 237, 238) are later beads and are not claimed here.
+Typed IDs and bounded pinned civil calendars extend that slice. `KernelCtl`, ledger receipts and authenticated source registries are later work.
 
 The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `unsafe`. It builds on stable Rust
 1.95.0 (`rust-toolchain.toml`; plan P-5).
@@ -23,7 +23,8 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
   `PricePerTon` with its `TonBasis`; an exact currency rate.
 - `ids`: a ledger-reserved namespace and its durable high-water mark; external IDs are not mint inputs.
 - `units::exact`: reduced rational inputs, declared resolution and a causing event; keyed allocation weights.
-- `time`: `i64` microseconds (UTC instants and spans) and the four times of a `QuadStamp`.
+- `time`: UTC microseconds and spans; validity, collection, availability and recording times; or an explicit
+  calendar owner, zone, tzdb edition, bounded transition table and fold/gap policy. No host tzdb is consulted.
 
 ## Outputs
 
@@ -60,6 +61,10 @@ distinct from the existing `units::rational::QuantizationEvent`, whose residual 
 `ids::Id<K>` has a canonical 16-byte encoding and a checked allocator that cannot wrap and reuse a sequence.
 The ledger must reserve namespaces, atomically persist allocation state and fence stale writers.
 
+Pinned civil projections retain the original reading and offset and bind the calendar owner, zone, tzdb edition,
+interval, transitions and policies in a digest. Different calendars are incomparable. Source authentication and
+admission remain the caller's responsibility; these tests use bounded synthetic tables.
+
 ## Invariants
 
 1. **A record is a function of its run log.** `GateRun::finish` derives the record with `GateRecord::from_run_log`,
@@ -84,12 +89,11 @@ The ledger must reserve namespaces, atomically persist allocation state and fenc
 10. **Integers on the ledger, a receipt for every rounding** (INV-UNIT-2, INV-UNIT-4). Integer arithmetic is checked:
     overflow refuses 172 (169 for time), and nothing wraps or saturates. A value off the lattice becomes an integer
     only through `quantize_half_even` and its `QuantizationEvent`; otherwise it refuses 173.
-11. **Products refuse only when the result does not fit.** `Rational::checked_mul`, `checked_div` and `mul_div`
-    cross-cancel before multiplying, so the remaining product is the reduced numerator (proof in
-    `units/rational.rs`). The plan's ADR-UNIT-13 asks for a 256-bit intermediate; cancellation is a narrower
-    mechanism with the same result. Tested on FX-QTY-PRICE-01: its naive product (2.04 × 10⁴⁰) exceeds `i128`,
-    and the result is still exact. Sums use the least common denominator, so they can refuse when it overflows
-    even though the reduced sum would fit.
+11. **Reduced results decide the size budget.** Both rational APIs use the same 256-bit intermediate engine.
+    Sums, differences, products and quotients reduce before checking their i128 numerator and positive
+    denominator budgets. This removes false overflow from common denominators, negation of `i128::MIN`,
+    reciprocal construction and resolution scaling. Independent oracle vectors and compatibility regressions
+    exercise these cases while preserving the existing API and receipt convention.
 12. **A missing basis component refuses** (INV-UNIT-3): an unstated ton 162, a bare plant count 165, a capacity
     without its `CapacityMeasure` 166, an unstated price year used to calibrate 170, a CO₂ origin that cannot be
     named 161. There is no `Unknown` origin and no unit `"ton"`.
@@ -118,7 +122,7 @@ use the codes below, each registered to this crate in `registries/refusals.toml`
 - 164 `MeasurandMismatch`, 165 `PopulationUnstated`, 166 `CapacityBasisUnstated`, 167 `VolumeWithoutMassBasis`.
 - 168 `NonAdditiveAggregation` (a CO₂ intensity summed), 169 `TimeOverflow`, 170 `PriceYearUnstated`,
   171 `SupportMismatch`.
-- 231 `IdReuse` for exhausted ID sequences.
+- 231 `IdReuse` for exhausted ID sequences; 206 for unavailable as-of records; 237/238 for unpinned or unresolved civil time.
 - 172 `QuantityOverflow`, 173 `QuantizationUnreceipted`, 175 `NonCanonicalExactInteger`, 405
   `MeasurandFamilyCrossing`.
 
@@ -142,8 +146,7 @@ use the codes below, each registered to this crate in `registries/refusals.toml`
   Dimensions are checked at compile time.
 - **That a conversion measures anything** (plan §8.11). An exact bridge is exact arithmetic on a reported value, and a
   receipted quantization is exact bookkeeping of a rounding.
-- **The rest of §8.** The exact backend implements largest-remainder allocation (FX-QTY-ALLOC-01); BD-056 still owns numeric profiles, civil time with
-  the tzdb pin (GATE-TZ-01), and the JSON codec path (GATE-WIRE-LOSSLESS-01). `Estimated` bridges need claims
+- **The rest of §8.** The exact backend implements largest-remainder allocation (FX-QTY-ALLOC-01); BD-056 still owns numeric profiles, admitted tzdb source ingestion and GATE-TZ-01 evidence, and the JSON codec path (GATE-WIRE-LOSSLESS-01). `Estimated` bridges need claims
   (BD-006). Specimen and cure bridges do not exist (OPEN-UNIT-2), so pooling across them refuses 164. The
   `fconc units` verbs are not built, so 172's `fix_cmd` names a verb that does not exist yet.
 - **That `QuadStamp::new` uses the right code.** A validity period that ends before it starts refuses 169, which
