@@ -37,7 +37,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | units, money, time (BD-005) | 2026-11-29 | — | `fconc-core::{units, money, time}` (plan §8); `registries/bridges.toml`; `xtask check-units` (GATE-UNIT-01: 59 planted basis errors, 12 controls, 4 × 10⁶ bridge round trips); 16 codes registered to `fconc-core` | [`crates/fconc-core/CONTRACT.md`](crates/fconc-core/CONTRACT.md) |
 | stable check (BD-011 leg) | 2026-11-29 | — | `xtask check-stable` (GATE-MAIN-STABLE-01): toolchain pinned to 1.95.0, `fconc-core` built on it, 0 feature attributes in `fconc-*` (515) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | core breadth (parallel session) | 2026-11-30 | — | `fconc-core` exact arithmetic, typed IDs, civil calendars, evidenced prices and FX, lossless decimals, claim limits, and `acceptance` (f′cr, specimen protocols, criterion, obligation algebra) | [`becde39`](https://github.com/Dicklesworthstone/franken_concrete/commit/becde394ac5143ca7c0dc2d12b0dc780a1d3c101)…[`008bb65`](https://github.com/Dicklesworthstone/franken_concrete/commit/008bb65bc2d6e486746aa0f634d51a58f322736d) |
-| kill registry, acceptance gates | 2026-11-30 | — | `registries/kills.toml` with KILL-UNIT-1's disposition in GATE-UNIT-01's record; `xtask check-fcr`, `check-criterion`, `check-obligations` (GATE-QUAL-FCR-01, GATE-QUAL-CRIT-01, GATE-QC-LB-01 M0); `acceptance::stats` (FX-QC-SDINT-01) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
+| kill registry, acceptance gates | 2026-11-30 | — | `registries/kills.toml` with KILL-UNIT-1's disposition in GATE-UNIT-01's record; `xtask check-fcr`, `check-criterion`, `check-obligations` (GATE-QUAL-FCR-01, GATE-QUAL-CRIT-01, GATE-QC-LB-01 M0); `acceptance::stats` (FX-QC-SDINT-01); `check-tz` (GATE-TZ-01) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -440,15 +440,24 @@ tests, so they check that module independently.
 - `check-obligations` (GATE-QC-LB-01's M0 leg): FX-QC-BRANCH-01…04, with 116 and 871.
 
 `acceptance::stats` adds the `f64` kernel FX-QC-SDINT-01 needs: the incomplete gamma, χ² quantiles by
-bisection and Φ. Its results are quantized half-even. Its values match SciPy 1.18.1. `check-all` now writes
-eleven records.
+bisection and Φ. Its results are quantized half-even. Its values match SciPy 1.18.1.
+
+**Civil time.** `check-tz` (GATE-TZ-01) runs FX-TZ-01 over `fconc_core::time` at Chicago and Denver:
+- 23- and 25-hour operating and HOS days;
+- gap and fold readings, which refuse 238 without a registered rule or a source offset;
+- 1,152 quarter-hour round trips;
+- one zone label across the 2007 rule edit;
+- a −2.5 t adjustment that falls in the October MIS month although it is 1 November in UTC;
+- pins that refuse 237.
+
+Its expected instants come from its own day walk. `check-all` now writes twelve records.
 
 **Findings from the independent check.**
 - Snell's printed 5,020 at s 650 is 5.5 psi from the formula's 5,014.5, more than half a printed step. So
   "reproduces to their printed rounding" holds only to one step.
 - The plan's rendering line for criterion failures is not in the module.
 
-**Not done.** GATE-QC-LB-01's M1 leg (20 planted cases over five trigger types).
+**Not done.** GATE-QC-LB-01's M1 leg (20 planted cases over five trigger types). GATE-TZ-01's cross-ISA leg.
 
 ## Repository
 

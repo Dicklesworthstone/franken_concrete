@@ -151,3 +151,16 @@ data_clock = "none: every PR"
 ie_allowed = false
 kill = "none: a failure is an ImplementationDefect fixed in place"
 fallback = "none: the M0 acceptance toy fixtures do not ship without it"
+
+[[gate]]
+id = "GATE-TZ-01"
+leg = "M0"
+from = "M0"
+section = "§8.11"
+commands = ["check-tz"]
+pass_rule = "FX-TZ-01: operating and HOS days across the 2026 spring-forward gap and fall-back fold at two US sites have 23/25 elapsed hours; gaps and folds resolve only under a registered rule or a source offset, else 238; a 2007 interval before and after the EPAct-2005 rule edit projects differently under one zone label with distinct pins; a -2.5 t adjustment at 23:30 local on 31 Oct lands in the October MIS month; unpinned refuses 237. Cross-ISA identity is not run here."
+prerequisites = ["fconc-core time (SiteCivilTime)"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "none: a failure is an ImplementationDefect fixed in place"
+fallback = "none: civil-time projections do not ship without it"

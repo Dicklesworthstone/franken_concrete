@@ -3,7 +3,7 @@
 //! Checks: `check-scope` (GATE-SCOPE-01), `check-contracts`, `check-layers` and `check-modules` (GATE-CONTRACT-01),
 //! `check-refusals` (GATE-REF-01), `check-lifts` (GATE-LIFT-01), `check-units` (GATE-UNIT-01), `check-stable`
 //! (GATE-MAIN-STABLE-01), `check-fcr` (GATE-QUAL-FCR-01), `check-criterion` (GATE-QUAL-CRIT-01), `check-obligations`
-//! (GATE-QC-LB-01, M0 toy), and `check-all`. `registries/gates.toml` says which leg of each gate is in force at the atlas's milestone. Each
+//! (GATE-QC-LB-01, M0 toy), `check-tz` (GATE-TZ-01), and `check-all`. `registries/gates.toml` says which leg of each gate is in force at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
 //! `FCONC-REF` code, and exits with the largest exit class found: 0 clean, 4 warning, 8 failure; 2 bad usage, 5 when
 //! a check cannot read what it needs (plan App. H.7; never 1).
@@ -25,7 +25,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-all|gen-refusals> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -59,6 +59,7 @@ fn run() -> Result<i32, String> {
         "check-fcr" => &["check-fcr"],
         "check-criterion" => &["check-criterion"],
         "check-obligations" => &["check-obligations"],
+        "check-tz" => &["check-tz"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -71,6 +72,7 @@ fn run() -> Result<i32, String> {
             "check-fcr",
             "check-criterion",
             "check-obligations",
+            "check-tz",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -131,6 +133,7 @@ fn run() -> Result<i32, String> {
             "check-fcr" => "GATE-QUAL-FCR-01",
             "check-criterion" => "GATE-QUAL-CRIT-01",
             "check-obligations" => "GATE-QC-LB-01",
+            "check-tz" => "GATE-TZ-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -256,6 +259,10 @@ fn run() -> Result<i32, String> {
             ("check-obligations", _) => {
                 inputs.extend(sources());
                 acceptance_gate::check_obligations()
+            }
+            ("check-tz", _) => {
+                inputs.extend(sources());
+                xtask::tz_gate::check_tz(&xtask::tz_gate::day_cases())
             }
             ("check-modules", _) => {
                 inputs.extend(sources());

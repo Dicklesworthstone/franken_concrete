@@ -536,6 +536,12 @@ fn e2e_xtask_check_all_binary() {
         "GATE-QUAL-CRIT-01 check-criterion: 4 of 4 assembly cases as expected",
         "GATE-QUAL-CRIT-01 check-criterion: 8 of 8 series give exactly the expected triggers and obligations",
         "GATE-QC-LB-01 check-obligations: 4 of 4 M0 fixtures (FX-QC-BRANCH-01..04) pass; pass rule: all",
+        "GATE-TZ-01 check-tz: 10 of 10 operating and HOS days at Chicago and Denver have their 23, 24 or 25 elapsed hours",
+        "GATE-TZ-01 check-tz: 20 of 20 gap, fold and transition-edge cases as expected",
+        "GATE-TZ-01 check-tz: 1152 of 1152 quarter-hour instants project to the independently computed offset",
+        "GATE-TZ-01 check-tz: 12 of 12 cases on one zone label across 2006, 2007 pre-edit and 2007 post-edit tables",
+        "GATE-TZ-01 check-tz: 2 of 2 sites put a -2.5 t adjustment at 23:30 local on 31 Oct (1 Nov in UTC) in October",
+        "GATE-TZ-01 check-tz: 12 of 12 unpinned or malformed tables refuse 237 or 171",
     ] {
         assert!(so.contains(line), "{line}\n{so}");
     }
@@ -561,6 +567,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-QUAL-FCR-01", "M0", "check-fcr"),
         ("GATE-QUAL-CRIT-01", "M0", "check-criterion"),
         ("GATE-QC-LB-01", "M0", "check-obligations"),
+        ("GATE-TZ-01", "M0", "check-tz"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -1158,4 +1165,37 @@ fn gate_qc_lb_01_m0_fixtures_pass() {
     assert!(run.violations.is_empty(), "{:?}", run.violations);
     let ids: Vec<&str> = run.steps.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(ids, ["FX-QC-BRANCH-01", "FX-QC-BRANCH-02", "FX-QC-BRANCH-03", "FX-QC-BRANCH-04"]);
+}
+
+/// GATE-TZ-01 compares, not rubber-stamps: an operating day planted with the wrong length and an HOS day planted
+/// with the wrong daylight flag are each named, at both sites.
+#[test]
+fn gate_tz_01_passes_and_planted_day_errors_are_named() {
+    use xtask::tz_gate;
+    let days = tz_gate::day_cases();
+    let run = tz_gate::check_tz(&days);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let mut bad = days.clone();
+    bad[0].hours = 24;
+    bad[4].dst = (false, false);
+    let neg = tz_gate::check_tz(&bad);
+    let got: Vec<&str> = neg.violations.iter().map(|v| v.detail.split(':').next().unwrap()).collect();
+    assert_eq!(got, [
+        "days America/Chicago OPERATING-DAY-SPRING",
+        "days America/Chicago HOS-DAY-FALL",
+        "days America/Denver OPERATING-DAY-SPRING",
+        "days America/Denver HOS-DAY-FALL",
+    ]);
+    assert!(neg.violations.iter().all(|v| v.code == "GATE-TZ-01" && v.name == "CivilTimeFixtureFailed" && v.exit == 8));
+}
+
+/// The gate's independent oracle is right on its own: known weekdays and day counts, and the US rule dates.
+#[test]
+fn tz_oracle_known_answers() {
+    use xtask::tz_gate::{at, walk_days};
+    assert_eq!(walk_days(1970, 1, 1), 0);
+    assert_eq!(walk_days(2000, 3, 1), 11_017);
+    assert_eq!(walk_days(2026, 11, 30), 20_787);
+    assert_eq!(at(2026, 3, 8, 2, 0, -21_600).micros(), 1_772_956_800_000_000, "2026-03-08T08:00Z");
+    assert_eq!(at(2026, 11, 1, 2, 0, -18_000).micros(), 1_793_516_400_000_000, "2026-11-01T07:00Z");
 }

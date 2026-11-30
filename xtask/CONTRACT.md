@@ -4,8 +4,8 @@ Dev-layer governance checks (plan §31.5). No production crate depends on `xtask
 it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope` (both legs), `check-contracts`,
 `check-layers`, `check-modules`, `check-refusals` (GATE-REF-01's registry leg), `check-lifts` (GATE-LIFT-01),
 `check-units` (GATE-UNIT-01), `check-stable` (GATE-MAIN-STABLE-01), `check-fcr` (GATE-QUAL-FCR-01),
-`check-criterion` (GATE-QUAL-CRIT-01), `check-obligations` (GATE-QC-LB-01's M0 toy leg), `gen-refusals` and
-`check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`,
+`check-criterion` (GATE-QUAL-CRIT-01), `check-obligations` (GATE-QC-LB-01's M0 toy leg), `check-tz`
+(GATE-TZ-01), `gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`,
 `check-atlas-dag` and the rest) are not built and are not claimed. `sha256` is lifted from franken_mining;
 `sha1` is original.
 
@@ -152,6 +152,21 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
       FX-QC-BRANCH-02 also requires 116 on skipping the validity review and 871 on resolving it bare.
       FX-QC-BRANCH-03 closes on validity, calculation and closure determinations with no core taken.
       FX-QC-BRANCH-04 turns three failing windows over five tests into one episode.
+14. **GATE-TZ-01** runs `fconc_core::time::SiteCivilTime` on FX-TZ-01. The tables are built in the gate from the
+    US statutory rules and labelled as fixtures; every expected UTC instant comes from a year-and-month day walk
+    in the gate, not from the module's day arithmetic. It fails unless all of the following hold:
+    - At Chicago and Denver in 2026, the operating days of 8 March and 1 November and the HOS days that start at
+      an authored 05:00 on 7 March and 31 October have 23 and 25 elapsed hours, with the UTC bounds the walk gives.
+    - A 02:30 reading in the spring gap refuses 238, unless the table registers the source-offset gap rule and the
+      source states an offset. A 01:30 reading in the fall fold takes the earlier instant, or the stated offset,
+      and refuses 238 under the rule that requires an offset. Each transition applies its new offset inclusively.
+    - Every quarter hour across both transitions at both sites (1,152 instants) projects to the offset the
+      statutory rule gives, and resolves back to the same instant.
+    - One zone label over 2006, and over 2007 before and after the Energy Policy Act edit, gives different
+      projections, day lengths and gap refusals with distinct pins, and a rebuilt table reproduces its pin.
+    - A −2.5 t adjustment at 23:30 local on 31 October (1 November in UTC) falls in the October MIS month.
+    - An empty or padded pin refuses 237. Disordered transitions and projections outside the table's support
+      refuse 171.
 
 ## Refusals
 
@@ -180,6 +195,7 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **The acceptance gates (exit 8)** fail with gate names, not registered codes. GATE-QUAL-FCR-01 uses
   `KnownAnswerMismatch`, `PrintedRowMismatch`, `FoilNotRefused`, `LegalPolicyRefused` and `DerivationMismatch`.
   GATE-QUAL-CRIT-01 uses `CriterionFixtureFailed`, and GATE-QC-LB-01 uses `BranchFixtureFailed`.
+- **GATE-TZ-01 (exit 8)** fails with `CivilTimeFixtureFailed`, naming the site and the case.
 
 ## What it does not claim
 
@@ -199,6 +215,10 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
   steps; the building official judges significance") is not in `fconc_core::acceptance` and is not checked.
 - **That "to their printed rounding" holds strictly for Snell.** At s 650 the formula gives 5014.5 and Snell
   prints 5020, which is more than half a 10-psi step. The gate's printed-row rule is one step.
+- **That civil projections match on both ISAs.** FX-TZ-01 asks for identical projections on two ISAs. The
+  record carries a BLAKE3 digest of the round-trip projections; a second ISA's run is not made here.
+- **That the fixture tables are a tzdb release.** They follow the US statutory rule dates, which Python's
+  `zoneinfo` confirms for both zones in 2006, 2007 and 2026. Their pin labels name fixtures, not tzdb editions.
 - **That a fired kill's quarantine is enforced.** The disposition names the withdrawn claim. Checking that no
   advertised claim still cites it is GATE-KILL-COHERENCE-01, which is not built.
 - **That the planted errors are a sample of real ones.** The 59 cases were written for this gate over the plan's
