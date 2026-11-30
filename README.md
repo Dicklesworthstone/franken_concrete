@@ -345,7 +345,7 @@ marked as not plan text.
 | `planning/tools/` | Plan assembly and cross-reference checks, known-answer scripts, bead generation |
 | `.beads/` | The issue graph (`issues.jsonl` is the shared record) |
 | `Cargo.toml`, `crates/`, `xtask/` | The Rust workspace: shared core, lossless wire outputs, the `fconc` CLI and governance checks |
-| `registries/` | Normative registries: `atlas.toml` (crates, layers, allowed edges), `gates.toml`, `refusals.toml`, `bridges.toml` (basis bridges), `lifts.toml` (files lifted from sibling repos) and `lift-proofs/` (the upstream git objects that bind each lift to its commit) |
+| `registries/` | Normative registries: `atlas.toml` (crates, layers, allowed edges), `gates.toml`, `refusals.toml`, `bridges.toml` (basis bridges), `kills.toml` (kill dispositions), `lifts.toml` (files lifted from sibling repos) and `lift-proofs/` (the upstream git objects that bind each lift to its commit) |
 | `archive/first-print/` | The Week-1 first-print archive (BD-002): `MANIFEST.jsonl` holds each capture's digests and time; files over 8 MiB are kept outside git |
 | `tools/week1/` | `capture.py`, the Week-1 first-print capture script |
 

@@ -1,0 +1,19 @@
+# Kills (plan §36.4, §38; IR-21; IR-22: this registry is normative). One [[kill]] row per kill, added by the bead
+# that builds it. Each row states every §36.4 column: class, quarantine scope, shippable fallback with its gates,
+# residual exit ("default" is IR-28 G01's: disposition recorded, quarantine in force, fallback gates green) and
+# reentry evidence. `xtask check-units` reads KILL-UNIT-1; GATE-KILL-COHERENCE-01 over all rows is not built yet.
+
+[[kill]]
+id = "KILL-UNIT-1"
+section = "§8.11"
+milestone = "M0"
+reads = "GATE-UNIT-01"
+trigger = "basis typing catches no planted error that plain dimensional units miss on the 59-error corpus"
+class = "NoMaterialBenefitAtPrecision"
+bound = "0 extra catches in 59 bounds the true extra-catch rate below 4.95% at one-sided 95% (Clopper-Pearson)"
+quarantine = "only the claim 'compile-time basis safety'; runtime basis checks stay"
+fallback = "Quantity<D> plus a basis checked at run time (render-time check), which GATE-UNIT-01 still runs 59/59"
+fallback_gates = ["GATE-UNIT-01"]
+residual_exit = "default"
+reentry = "a new versioned planted-error corpus on which basis typing catches an error dimensional units miss; the failed record is kept"
+ie_only = false

@@ -7,6 +7,7 @@
 //!
 //! The corpus is authored for this gate (59 cases over the plan's families). It is not drawn from field data.
 
+use super::kills::Kill;
 use super::toml::{self, Value, get};
 use super::{CheckRun, violation};
 use fconc_core::money::{Currency, Money, PriceBasis, PricePerTon, PriceYear};
@@ -28,6 +29,7 @@ const MISSED: (&str, &str, i32) = ("GATE-UNIT-01", "PlantedErrorMissed", 8);
 const CONTROL: (&str, &str, i32) = ("GATE-UNIT-01", "ControlRefused", 8);
 const ROUND_TRIP: (&str, &str, i32) = ("GATE-UNIT-01", "BridgeRoundTripBroken", 8);
 const REGISTRY: (&str, &str, i32) = ("GATE-UNIT-01", "BridgeRegistryDisagreement", 8);
+const NO_KILL_ROW: (&str, &str, i32) = ("GATE-UNIT-01", "KillRowMissing", 8);
 
 /// The registry path.
 pub const BRIDGES_TOML: &str = "registries/bridges.toml";
@@ -431,34 +433,73 @@ pub fn round_trips(seed: u64, n: u32) -> Vec<Trips> {
     out
 }
 
-/// GATE-UNIT-01: the bridge registry agrees with the code, every planted error is refused with its code, every
-/// control is accepted, and every `Exact` bridge pair round-trips on `n` random values from `seed`.
+/// KILL-UNIT-1's evaluation (plan §8.11; §36.4): `(fired, text)`.
+///
+/// The trigger is that basis checks catch no planted error that plain dimensional units miss. Here the dimension
+/// is a type, so plain dimensional units catch exactly the caught cases whose expected code is 160. When the kill
+/// fires, the text is its disposition: class and bound, quarantine, fallback, the fallback gates' state and so
+/// whether the default residual exit holds, and reentry.
+#[must_use]
+pub fn kill_unit_1(row: &Kill, caught: usize, dimensional: usize, total: usize, fallback_green: bool) -> (bool, String) {
+    let extra = caught.saturating_sub(dimensional);
+    if extra > 0 {
+        return (false, format!("not fired: extra catches {extra} of {total}; {} needs 0 extra ({})", row.class, row.bound));
+    }
+    let gates = row.fallback_gates.join(", ");
+    let state = if fallback_green { "green" } else { "not green" };
+    let exit = if fallback_green { "holds" } else { "does not hold" };
+    (
+        true,
+        format!(
+            "fired: {} ({}); quarantine: {}; fallback: {}; fallback gates {gates}: {state}; residual exit {}: {exit}; reentry: {}",
+            row.class, row.bound, row.quarantine, row.fallback, row.residual_exit, row.reentry
+        ),
+    )
+}
+
+/// GATE-UNIT-01 over the shipped corpus: see [`check_corpus`].
 ///
 /// # Errors
 /// What [`bridge_disagreements`] refuses.
-pub fn check_units(bridges_toml: &str, seed: u64, n: u32) -> std::result::Result<CheckRun, String> {
+pub fn check_units(bridges_toml: &str, kills: &[Kill], seed: u64, n: u32) -> std::result::Result<CheckRun, String> {
+    check_corpus(bridges_toml, kills, &planted(), &controls(), seed, n)
+}
+
+/// GATE-UNIT-01: the bridge registry agrees with the code, every planted error is refused with its code, every
+/// control is accepted, and every `Exact` bridge pair round-trips on `n` random values from `seed`. The record also
+/// carries KILL-UNIT-1's evaluation from its `registries/kills.toml` row.
+///
+/// # Errors
+/// What [`bridge_disagreements`] refuses.
+pub fn check_corpus(
+    bridges_toml: &str,
+    kills: &[Kill],
+    cases: &[Planted],
+    ctl: &[Control],
+    seed: u64,
+    n: u32,
+) -> std::result::Result<CheckRun, String> {
     let mut run = CheckRun::default();
     let disagree = bridge_disagreements(bridges_toml)?;
     run.step("bridge registry", format!("{} rows in BRIDGES; {} disagreements", BRIDGES.len(), disagree.len()));
     for d in disagree {
         run.violations.push(violation(REGISTRY, d));
     }
-    let cases = planted();
-    let mut caught = 0usize;
+    let (mut caught, mut dimensional) = (0usize, 0usize);
     let name = |n: u16| RefusalCode::from_number(n).map_or("?", RefusalCode::name);
-    for c in &cases {
+    for c in cases {
         match (c.run)() {
             Err(e) if e.code.number() == c.expect => {
                 caught += 1;
+                dimensional += usize::from(c.expect == 160);
                 run.step(c.id, format!("{} refused {} {}", c.family, e.code, e.code.name()));
             }
             Err(e) => run.violations.push(violation(MISSED, format!("{}: refused {} {}, expected {} {}: {}", c.id, e.code, e.code.name(), c.expect, name(c.expect), e.detail))),
             Ok(()) => run.violations.push(violation(MISSED, format!("{}: accepted, expected refusal {} {}", c.id, c.expect, name(c.expect)))),
         }
     }
-    let ctl = controls();
     let mut accepted = 0usize;
-    for c in &ctl {
+    for c in ctl {
         match (c.run)() {
             Ok(()) => {
                 accepted += 1;
@@ -480,9 +521,6 @@ pub fn check_units(bridges_toml: &str, seed: u64, n: u32) -> std::result::Result
         }
     }
     run.arith.push(("planted".to_owned(), format!("{caught} of {} planted basis errors refused with the expected code; pass rule: all", cases.len())));
-    // KILL-UNIT-1's trigger (§8.11): basis checks catch no planted error that plain dimensional units miss. Here the
-    // dimension is a type, so plain dimensional units would catch only a 160 DimensionMismatch.
-    let dimensional = cases.iter().filter(|c| c.expect == 160).count();
     run.arith.push((
         "KILL-UNIT-1 trigger".to_owned(),
         format!(
@@ -497,5 +535,14 @@ pub fn check_units(bridges_toml: &str, seed: u64, n: u32) -> std::result::Result
         "round trips".to_owned(),
         format!("{clean} of {} Exact bridge pairs ({exact} Exact bridges) bit-exact on {n} values each, seed {seed:#018x}; pass rule: all", trips.len()),
     ));
+    // The fallback's gate is this gate, judged on everything above.
+    let green = run.violations.is_empty();
+    match kills.iter().find(|k| k.id == "KILL-UNIT-1") {
+        Some(row) => {
+            let (_, text) = kill_unit_1(row, caught, dimensional, cases.len(), green);
+            run.arith.push(("KILL-UNIT-1 disposition".to_owned(), text));
+        }
+        None => run.violations.push(violation(NO_KILL_ROW, "registries/kills.toml has no KILL-UNIT-1 row".to_owned())),
+    }
     Ok(run)
 }

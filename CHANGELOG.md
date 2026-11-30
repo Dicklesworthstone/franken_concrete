@@ -381,8 +381,14 @@ builds that core and the gate that tests it.
 - The xtask gate tests cover the corpus, FX-CAP-MEAS-01, registry disagreements, and a `run_pair` with a renamed
   bridge as the planted negative. `check-all` now writes seven records.
 
+**KILL-UNIT-1.** `registries/kills.toml` holds its row with every §36.4 column, and the reader refuses an
+`InsufficientEvidence` class and an unbounded `NoMaterialBenefitAtPrecision`. `check-units` writes the evaluation
+into GATE-UNIT-01's record: not fired, 59 extra catches. Tests cover the trip and no-trip cases: one extra catch
+does not fire, and a corpus of only dimensional errors fires through the whole gate, with the default residual
+exit holding.
+
 **Not done.** The basis is checked at run time; the plan's `Quantity<D, B>`, with the basis as a type, is not
-built. KILL-UNIT-1's `kills.toml` row and disposition record wait for the kill registry. The `fconc units` verbs,
+built. Enforcing a fired kill's quarantine is GATE-KILL-COHERENCE-01, also not built. The `fconc units` verbs,
 largest-remainder allocation and the JSON codec path (BD-056) are also not built. The 59 planted cases were written
 for this gate, not drawn from field errors.
 

@@ -19,6 +19,7 @@
 //! `registries/gates.toml` (FMT-GATE-1) says which leg of each gate is in force at the atlas's milestone; see
 //! [`GateRow::in_force`].
 
+pub mod kills;
 pub mod lifts;
 pub mod refusals;
 pub mod sha1;

@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use xtask::{
     Atlas, CheckRun, check_contracts, check_layers, check_modules, check_scope, check_wip, leg_in_force, lifts,
-    load_commits, load_members, parse_gates, parse_refusals, refusals, source_files, stable, units_gate, write_record,
+    kills, load_commits, load_members, parse_gates, parse_refusals, refusals, source_files, stable, units_gate, write_record,
 };
 
 /// GATE-UNIT-01's round-trip seed and count per `Exact` bridge pair (plan §8.11: 10⁶ random quantities).
@@ -210,10 +210,15 @@ fn run() -> Result<i32, String> {
             }
             ("check-units", _) => {
                 let bridges_in = input(&root, &root.join(units_gate::BRIDGES_TOML))?;
+                let kills_in = input(&root, &root.join(kills::KILLS_TOML))?;
                 let text = String::from_utf8_lossy(&bridges_in.1).into_owned();
+                let kill_rows = kills::parse_kills(&String::from_utf8_lossy(&kills_in.1))
+                    .map_err(|e| format!("{}: {e}", kills::KILLS_TOML))?;
                 inputs.push(bridges_in);
+                inputs.push(kills_in);
                 inputs.extend(sources());
-                units_gate::check_units(&text, UNIT_SEED, UNIT_TRIPS).map_err(|e| format!("{}: {e}", units_gate::BRIDGES_TOML))?
+                units_gate::check_units(&text, &kill_rows, UNIT_SEED, UNIT_TRIPS)
+                    .map_err(|e| format!("{}: {e}", units_gate::BRIDGES_TOML))?
             }
             ("check-stable", _) => {
                 let tc_in = input(&root, &root.join("rust-toolchain.toml"))?;

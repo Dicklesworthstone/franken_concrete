@@ -36,6 +36,10 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
   - With `--upstream DIR`, `git show <commit>:<path>` in `DIR/<source_repo>`.
 - `registries/bridges.toml` (§8.2): one `[[bridge]]` row per bridge with `id`, `from`, `to`, `method`, `rule` and
   `constant` for a regulatory bridge, `evidence` and `usable`.
+- `registries/kills.toml` (§36.4): one `[[kill]]` row per kill with `id`, `section`, `milestone`, `reads`,
+  `trigger`, `class`, `bound`, `quarantine`, `fallback`, `fallback_gates`, `residual_exit`, `reentry` and `ie_only`.
+  The reader refuses an unknown or `InsufficientEvidence` class, a `NoMaterialBenefitAtPrecision` row without a
+  bound, an empty `fallback_gates` and a repeated id. Only KILL-UNIT-1 has a row today.
 - For `check-units`, the planted-error corpus and controls in `src/units_gate.rs`, and a fixed round-trip seed
   (`0x00c0ffeef0c00001`) and count (10⁶ per pair) in `main.rs`.
 - For `check-stable`, `rust-toolchain.toml`, the sources of every `fconc-*` crate, and the `ToolchainPin` that
@@ -110,6 +114,11 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
     - each of the 12 positive controls (the same calls on agreeing bases) succeeds;
     - each of the four pairs of `Exact` bridges returns the starting value bit for bit on 10⁶ seeded random values.
 
+    The record also carries KILL-UNIT-1's evaluation from its `kills.toml` row. Plain dimensional units catch the
+    caught cases expecting 160, and the kill fires at 0 extra catches. When it fires, the record states its class
+    and bound, quarantine, fallback, whether the fallback gate (this one) is green and so whether the default
+    residual exit holds, and its reentry evidence. Firing the kill does not fail the gate.
+
     The mass pairs go oven-dry, then wet or SSD, then oven-dry, at a 1 µg resolution. That direction is exact
     because the factor is at least 1, so the rounding error comes back smaller than half a µg. The reverse
     direction is not claimed.
@@ -141,8 +150,8 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **GATE-REF-01 RegistryDisagreement (exit 8):** each failure of the registry leg. These are gate failures, not
   registered codes: the plan assigns no code to the registry leg.
 - **GATE-UNIT-01 (exit 8):** `PlantedErrorMissed` (a planted error accepted, or refused with another code),
-  `ControlRefused`, `BridgeRoundTripBroken` and `BridgeRegistryDisagreement`. These are gate failures, not
-  registered codes. A `bridges.toml` that does not parse is exit 5.
+  `ControlRefused`, `BridgeRoundTripBroken`, `BridgeRegistryDisagreement` and `KillRowMissing`. These are gate failures, not
+  registered codes. A `bridges.toml` or `kills.toml` that does not parse is exit 5.
 
 ## What it does not claim
 
@@ -156,6 +165,8 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
   `check-stable` does not run cargo. The toolchain it reads is the one that built `fconc-core`, the only main crate
   today, and the workspace-wide build is the `cargo clippy` and `cargo test` run beside it, under the pinned
   toolchain.
+- **That a fired kill's quarantine is enforced.** The disposition names the withdrawn claim. Checking that no
+  advertised claim still cites it is GATE-KILL-COHERENCE-01, which is not built.
 - **That the planted errors are a sample of real ones.** The 59 cases were written for this gate over the plan's
   families (ton, price, capacity, moisture, material, specimen, CO₂, population, water, support, volume). They
   were not drawn from field errors. A checker that catches these 59 can still miss an error of a kind not

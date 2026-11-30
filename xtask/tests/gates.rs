@@ -527,6 +527,7 @@ fn e2e_xtask_check_all_binary() {
         "GATE-UNIT-01 check-units: 59 of 59 planted basis errors refused with the expected code; pass rule: all",
         "GATE-UNIT-01 check-units: 12 of 12 positive controls accepted; pass rule: all",
         "GATE-UNIT-01 check-units: plain dimensional units catch 0 of 59; basis checks catch 59; extra catches 59; trigger (0 extra) not met",
+        "GATE-UNIT-01 check-units: not fired: extra catches 59 of 59; NoMaterialBenefitAtPrecision needs 0 extra (0 extra catches in 59",
         "GATE-UNIT-01 check-units: 4 of 4 Exact bridge pairs (8 Exact bridges) bit-exact on 1000000 values each",
     ] {
         assert!(so.contains(line), "{line}\n{so}");
@@ -876,6 +877,10 @@ fn e2e_gate_lift_01_positive_and_planted_negative() {
     assert_records(&pair.negative.record_path, &pair.negative.log_path);
 }
 
+fn kill_rows() -> Vec<kills::Kill> {
+    kills::parse_kills(&std::fs::read_to_string(root().join(kills::KILLS_TOML)).unwrap()).unwrap()
+}
+
 fn bridges_toml() -> String {
     std::fs::read_to_string(root().join(units_gate::BRIDGES_TOML)).unwrap()
 }
@@ -895,7 +900,7 @@ fn gate_unit_01_corpus_is_the_planned_size_and_passes() {
     for id in ["PE-CAP-02", "PE-CAP-03", "PE-CAP-04"] {
         assert!(ids.contains(&id), "FX-CAP-MEAS-01 is {id}");
     }
-    let run = units_gate::check_units(&bridges_toml(), 7, 2_000).unwrap();
+    let run = units_gate::check_units(&bridges_toml(), &kill_rows(), 7, 2_000).unwrap();
     assert!(run.violations.is_empty(), "{:#?}", run.violations);
     assert_eq!(run.exit(), 0);
 }
@@ -930,8 +935,8 @@ fn e2e_gate_unit_01_positive_and_planted_negative() {
     let text = bridges_toml();
     let planted = text.replacen("id = \"mass-ssd-dry\"", "id = \"mass-ssd-dry-renamed\"", 1);
     assert_ne!(planted, text);
-    let pos = units_gate::check_units(&text, 11, 2_000).unwrap();
-    let neg = units_gate::check_units(&planted, 11, 2_000).unwrap();
+    let pos = units_gate::check_units(&text, &kill_rows(), 11, 2_000).unwrap();
+    let neg = units_gate::check_units(&planted, &kill_rows(), 11, 2_000).unwrap();
     assert!(pos.violations.is_empty(), "{:?}", pos.violations);
     let d: Vec<&str> = neg.violations.iter().map(|v| v.detail.as_str()).collect();
     assert_eq!(
@@ -1008,4 +1013,72 @@ fn e2e_gate_main_stable_01_positive_and_planted_negative() {
         .unwrap_or_else(|e| panic!("{e}"));
     assert_records(&pair.positive.record_path, &pair.positive.log_path);
     assert_records(&pair.negative.record_path, &pair.negative.log_path);
+}
+
+#[test]
+fn kills_registry_is_strict() {
+    let text = std::fs::read_to_string(root().join(kills::KILLS_TOML)).unwrap();
+    let rows = kills::parse_kills(&text).unwrap();
+    let k = rows.iter().find(|k| k.id == "KILL-UNIT-1").unwrap();
+    assert_eq!((k.class.as_str(), k.reads.as_str(), k.residual_exit.as_str()), ("NoMaterialBenefitAtPrecision", "GATE-UNIT-01", "default"));
+    assert_eq!(k.fallback_gates, ["GATE-UNIT-01"]);
+    for (from, to, why) in [
+        ("class = \"NoMaterialBenefitAtPrecision\"", "class = \"InsufficientEvidence\"", "never a kill class"),
+        ("class = \"NoMaterialBenefitAtPrecision\"", "class = \"Bad\"", "not an IR-21 FailureClass"),
+        ("fallback_gates = [\"GATE-UNIT-01\"]", "fallback_gates = []", "names no gate"),
+        ("ie_only = false", "ie_only = \"no\"", "without boolean `ie_only`"),
+        ("\n[[kill]]\n", "\n[[killz]]\n", "unknown table"),
+    ] {
+        let bad = text.replacen(from, to, 1);
+        assert_ne!(bad, text, "{why}");
+        let e = kills::parse_kills(&bad).unwrap_err();
+        assert!(e.contains(why), "{why}: {e}");
+    }
+    let unbounded = text.lines().map(|l| if l.starts_with("bound = ") { "bound = \" \"" } else { l }).collect::<Vec<_>>().join("\n");
+    assert!(kills::parse_kills(&unbounded).unwrap_err().contains("needs a registered bound"));
+    let twice = format!("{text}\n{}", &text[text.find("\n[[kill]]\n").unwrap() + 1..]);
+    assert!(kills::parse_kills(&twice).unwrap_err().contains("KILL-UNIT-1 listed twice"));
+}
+
+/// KILL-UNIT-1 no-trip and trip (§8.11; the bead's trip and no-trip tests).
+#[test]
+fn kill_unit_1_trips_only_at_zero_extra_catches() {
+    let rows = kill_rows();
+    let row = rows.iter().find(|k| k.id == "KILL-UNIT-1").unwrap();
+    let (fired, text) = units_gate::kill_unit_1(row, 59, 58, 59, true);
+    assert!(!fired, "one extra catch is just inside the threshold");
+    assert!(text.starts_with("not fired: extra catches 1 of 59;"), "{text}");
+    let (fired, text) = units_gate::kill_unit_1(row, 59, 59, 59, true);
+    assert!(fired);
+    for part in [
+        "fired: NoMaterialBenefitAtPrecision (0 extra catches in 59 bounds",
+        "quarantine: only the claim 'compile-time basis safety'; runtime basis checks stay;",
+        "fallback gates GATE-UNIT-01: green; residual exit default: holds;",
+        "reentry: a new versioned planted-error corpus",
+    ] {
+        assert!(text.contains(part), "{part}\n{text}");
+    }
+    let (_, text) = units_gate::kill_unit_1(row, 59, 59, 59, false);
+    assert!(text.contains("fallback gates GATE-UNIT-01: not green; residual exit default: does not hold;"), "{text}");
+}
+
+/// A trip fixture through the whole gate: a corpus whose every error is dimensional fires the kill and keeps the
+/// gate green, so the default residual exit holds. A missing kill row fails the gate.
+#[test]
+fn e2e_kill_unit_1_trip_fixture_through_the_gate() {
+    use fconc_core::units::unit;
+    let dim = |id, run| units_gate::Planted { id, family: "dimension", expect: 160, run };
+    let corpus = vec![
+        dim("TRIP-DIM-01", || unit("kg", "volume").map(|_| ())),
+        dim("TRIP-DIM-02", || unit("yd3", "mass").map(|_| ())),
+        dim("TRIP-DIM-03", || unit("kWh", "mass").map(|_| ())),
+    ];
+    let run = units_gate::check_corpus(&bridges_toml(), &kill_rows(), &corpus, &units_gate::controls(), 5, 200).unwrap();
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let get = |name: &str| run.arith.iter().find(|(n, _)| n == name).map(|(_, t)| t.clone()).unwrap();
+    assert_eq!(get("KILL-UNIT-1 trigger"), "plain dimensional units catch 3 of 3; basis checks catch 3; extra catches 0; trigger (0 extra) met");
+    assert!(get("KILL-UNIT-1 disposition").starts_with("fired: NoMaterialBenefitAtPrecision"));
+    assert!(get("KILL-UNIT-1 disposition").contains("residual exit default: holds"));
+    let none = units_gate::check_units(&bridges_toml(), &[], 5, 200).unwrap();
+    assert_eq!(none.violations.iter().map(|v| v.name).collect::<Vec<_>>(), ["KillRowMissing"]);
 }
