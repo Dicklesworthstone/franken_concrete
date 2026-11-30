@@ -137,8 +137,8 @@ refusal-registry check, which compares [`registries/refusals.toml`](registries/r
 `fconc-core::refusal` enum generated from it (`cargo run -p xtask -- gen-refusals`). Each check writes a gate record
 and picks its leg from [`registries/gates.toml`](registries/gates.toml).
 
-The refusal-registry leg fails today, by design. The plan's register gives no name for 37 active codes and no fix
-for 76, and the leg names each one.
+The plan's register lacked names for 37 codes and fixes for 76. Those have been written into the registry and
+marked as not plan text.
 
 ## Repository layout
 

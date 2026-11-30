@@ -9,6 +9,10 @@
 # (`active`, or `retired`, which is never emitted and reserved against reuse), `exit` and `effect_state` (active
 # codes), `fix_cmd` (a `fconc` command template) and `fix_hint` (prose) where the plan gives them, `fix_source`
 # (the plan line each fix came from), and `crate` once some crate emits the code.
+#
+# The plan names 382 of the 419 active codes and gives a fix for 343. The other 37 names (`name_authored =
+# true`) and 76 fix hints (`fix_source = "authored:2026-11-29"`) were written here from each code's meaning
+# and the plan rule it enforces, so that GATE-REF-01's registry leg can hold; they are not plan text.
 
 schema_version = 1
 
@@ -191,6 +195,8 @@ section = "§19.13"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "renew or correct the permit, or move the load to the permitted vehicle and route segments before release"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-105"
@@ -233,6 +239,8 @@ section = "§19.13"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "re-proportion the batch under the specification w/cm maximum; do not add water to the ticketed load"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-109"
@@ -242,6 +250,8 @@ section = "§19.13"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "take a fresh aggregate-moisture reading inside the calibrated range, then recompute batch water"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-110"
@@ -251,6 +261,8 @@ section = "§19.13"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "recalibrate the scales over the range used, then batch within ASTM C94 tolerances"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-111"
@@ -260,6 +272,8 @@ section = "§20.11"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "run the matched acceptance comparison the specification requires for a mix change, not a mean-strength check"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-112"
@@ -269,6 +283,8 @@ section = "§20.11"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "revise the mix to meet the confirmed exposure, cementitious, SCM and air limits, then resubmit it"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-113"
@@ -278,6 +294,8 @@ section = "§20.11"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "use a lot from a source approved for this project and scope, or get the source approved first"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-114"
@@ -287,6 +305,8 @@ section = "§20.11"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "schedule or batch the mix only after its submittal is approved"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-115"
@@ -318,6 +338,8 @@ section = "§20.11"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "register the sample or lab assignment in the test plan before sampling, or use one already registered"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-118"
@@ -327,6 +349,8 @@ section = "§19.13"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "route wash water and returned concrete to a permitted washout or disposal path"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-119"
@@ -336,6 +360,8 @@ section = "§19.13"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "obtain the purchaser authority and the returned lot evidence before reusing fresh concrete"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-120"
@@ -455,6 +481,8 @@ section = "§20.11"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "build the strength test from at least 2 6x12 or 3 4x8 cylinders from one sample at the protocol age (G-ACC-1)"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-131"
@@ -475,6 +503,8 @@ section = "§20.11"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "report the result at its actual age, or test at the protocol age; never label it a protocol-age test"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-133"
@@ -721,6 +751,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "bring both operands to the same dimension before combining them"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-161"
@@ -730,6 +762,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "convert one operand through a registered BasisBridge before the cross-basis operation"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-162"
@@ -739,6 +773,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "state the ton basis (short, metric or long) on the quantity"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-163"
@@ -748,6 +784,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "register a BasisBridge for the conversion, or convert through an existing one"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-164"
@@ -757,6 +795,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "compare only results with the same specimen type, cure and age, or register a bridge between them"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-165"
@@ -766,6 +806,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "state the population the plant count is drawn from: kind, product, status and period"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-166"
@@ -775,6 +817,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "attach a CapacityMeasure of the same product and kind; never use capacity as demand"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-167"
@@ -784,6 +828,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "convert each volume to mass with its unit weight before summing"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-168"
@@ -793,6 +839,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "sum the numerators and denominators, then recompute the ratio"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-169"
@@ -802,6 +850,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "narrow the time range or step so the checked arithmetic stays in range"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-170"
@@ -811,6 +861,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "state the price year, and deflate to a common year, before calibrating on the price"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-171"
@@ -820,6 +872,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "align the reference period, operating calendar and source scope of both quantities, or bridge them"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-172"
@@ -1122,6 +1176,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "assign an evidence class to the input before using it"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-201"
@@ -1131,6 +1187,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "lower the output class to the meet of the transform ceiling and the weakest input (NL-1)"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-202"
@@ -1140,6 +1198,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "replace the Assertion with the evidence it rests on, or keep it out of the decision"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-203"
@@ -1149,6 +1209,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "keep the signature as an attestation; only new evidence raises the class"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-204"
@@ -1158,6 +1220,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "attach the source, capture and transform provenance of the record"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-205"
@@ -1167,6 +1231,8 @@ section = "§11.6"
 status = "active"
 exit = 6
 effect_state = "NoEffect"
+fix_hint = "refresh the evidence from its source, then retry"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-206"
@@ -1176,6 +1242,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "use only records available at decision time; a later record cannot inform an earlier decision"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-207"
@@ -1185,6 +1253,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "render the state by name (NotObservable, Indeterminate, ...), never as a number (G-EXEC)"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-208"
@@ -1205,6 +1275,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "type the negative statement with its absence class, A0 to A4 (G-ABS)"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-210"
@@ -1214,6 +1286,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "show substitute-data and stale periods as such, never as within-limit"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-211"
@@ -1223,6 +1297,8 @@ section = "§11.6"
 status = "active"
 exit = 7
 effect_state = "NoEffect"
+fix_hint = "keep the output at the confidentiality of its inputs, or obtain the owner release"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-212"
@@ -1232,6 +1308,8 @@ section = "§11.6"
 status = "active"
 exit = 7
 effect_state = "NoEffect"
+fix_hint = "remove or mask the CBI field before the output leaves its boundary"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-213"
@@ -1252,6 +1330,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "register the forecast before its resolution; a registration after it is not counted"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-216"
@@ -1261,6 +1341,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "resolve against the registered source, vintage, measurand and support"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-217"
@@ -1270,6 +1352,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "score dependent lanes separately; pool only lanes registered as independent"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-218"
@@ -1279,6 +1363,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "register the segment pool before scoring on it"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-219"
@@ -1288,6 +1374,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "label hindcast results as hindcasts; claim skill only from registered forecasts"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-220"
@@ -1297,6 +1385,8 @@ section = "§11.6"
 status = "active"
 exit = 8
 effect_state = "NoEffect"
+fix_hint = "run the computation within its declared determinism class, or declare the weaker class"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-221"
@@ -1306,6 +1396,8 @@ section = "§11.6"
 status = "active"
 exit = 8
 effect_state = "NoEffect"
+fix_hint = "rerun from the pinned inputs and toolchain, and find the change that makes the replay differ"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-222"
@@ -1315,6 +1407,8 @@ section = "§11.6"
 status = "active"
 exit = 8
 effect_state = "NoEffect"
+fix_hint = "refetch the object from its source; do not use the stored copy"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-223"
@@ -1324,6 +1418,8 @@ section = "§11.6"
 status = "active"
 exit = 7
 effect_state = "NoEffect"
+fix_hint = "run the command as an authenticated principal"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-224"
@@ -1333,6 +1429,8 @@ section = "§11.6"
 status = "active"
 exit = 6
 effect_state = "NoEffect"
+fix_hint = "reacquire the writer lease for the current epoch, then retry"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-225"
@@ -1342,6 +1440,8 @@ section = "§11.6"
 status = "active"
 exit = 6
 effect_state = "NoEffect"
+fix_hint = "refresh the ledger anchor, then retry"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-226"
@@ -1351,6 +1451,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "balance the commit so that every plug account nets to zero"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-227"
@@ -1371,6 +1473,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "treat the pair as a candidate link, or add evidence that lifts its score over the threshold"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-229"
@@ -1391,6 +1495,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "add the new alias beside the old one; aliases are never overwritten"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-231"
@@ -1400,6 +1506,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "mint a new id; an id is never reused"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-232"
@@ -1823,6 +1931,8 @@ fix_source = "plan:10618"
 
 [[refusal]]
 code = "FCONC-REF-303"
+name = "UntrustedTextAsCommand"
+name_authored = true
 meaning = "Untrusted text in a command position (exit 7)"
 section = "§28.13"
 status = "active"
@@ -1833,6 +1943,8 @@ fix_source = "plan:10619"
 
 [[refusal]]
 code = "FCONC-REF-304"
+name = "CredentialInvalid"
+name_authored = true
 meaning = "Credential or token missing, invalid or expired (exit 7)"
 section = "§28.13"
 status = "active"
@@ -1843,6 +1955,8 @@ fix_source = "plan:10620"
 
 [[refusal]]
 code = "FCONC-REF-305"
+name = "MandateExceeded"
+name_authored = true
 meaning = "Mandate exceeded, expired or revoked, or a child wider than its parent (exit 7)"
 section = "§28.13"
 status = "active"
@@ -1853,6 +1967,8 @@ fix_source = "plan:10621"
 
 [[refusal]]
 code = "FCONC-REF-307"
+name = "SignatureReservedForHuman"
+name_authored = true
 meaning = "Signature act reserved for a named or licensed human (exit 7)"
 section = "§28.13"
 status = "active"
@@ -1863,6 +1979,8 @@ fix_source = "plan:10622"
 
 [[refusal]]
 code = "FCONC-REF-308"
+name = "WorldMismatch"
+name_authored = true
 meaning = "World mismatch, implicit Real, or release in another world (exit 7)"
 section = "§28.13"
 status = "active"
@@ -1874,6 +1992,8 @@ fix_source = "plan:10623"
 
 [[refusal]]
 code = "FCONC-REF-311"
+name = "AuthoritySeparationUnproven"
+name_authored = true
 meaning = "Authority separation not proven (exit 7)"
 section = "§28.13"
 status = "active"
@@ -1897,6 +2017,8 @@ fix_source = "plan:10625, plan:287"
 
 [[refusal]]
 code = "FCONC-REF-316"
+name = "NonRealReceiptAtRealGuard"
+name_authored = true
 meaning = "Sim, Replay or Shadow receipt offered at a Real guard (INV-P3) (exit 7)"
 section = "§28.13"
 status = "active"
@@ -1907,6 +2029,8 @@ fix_source = "plan:10626"
 
 [[refusal]]
 code = "FCONC-REF-317"
+name = "ConductGateUnwaivable"
+name_authored = true
 meaning = "Authority cannot waive a conduct gate (exit 7)"
 section = "§28.13"
 status = "active"
@@ -1929,6 +2053,8 @@ fix_source = "plan:10628"
 
 [[refusal]]
 code = "FCONC-REF-320"
+name = "VerbNotAllowed"
+name_authored = true
 meaning = "Verb outside the milestone allowlist or this world (exit 2)"
 section = "§28.13"
 status = "active"
@@ -1951,6 +2077,8 @@ fix_source = "plan:10630"
 
 [[refusal]]
 code = "FCONC-REF-326"
+name = "DestinationNotRatified"
+name_authored = true
 meaning = "Destination outside the ratification (system, version, subscriber) (exit 7)"
 section = "§28.13"
 status = "active"
@@ -1972,6 +2100,8 @@ fix_source = "plan:10632"
 
 [[refusal]]
 code = "FCONC-REF-328"
+name = "CallerDeclaredLatency"
+name_authored = true
 meaning = "Caller-declared latency or think time (exit 2)"
 section = "§28.13"
 status = "active"
@@ -1982,6 +2112,8 @@ fix_source = "plan:10633"
 
 [[refusal]]
 code = "FCONC-REF-329"
+name = "BatchLineageMissing"
+name_authored = true
 meaning = "Batch-time lineage missing; age budget not computable (exit 3)"
 section = "§28.13"
 status = "active"
@@ -2069,6 +2201,8 @@ fix_source = "plan:10641"
 
 [[refusal]]
 code = "FCONC-REF-337"
+name = "RealClaimWithoutConfigArtifact"
+name_authored = true
 meaning = "Real claim cites something other than a ConfigArtifact (exit 3)"
 section = "§28.13"
 status = "active"
@@ -2141,6 +2275,8 @@ section = "§11.6"
 status = "active"
 exit = 8
 effect_state = "NoEffect"
+fix_hint = "emit all eight no-claim flags at epistemic.no_claim, each false; an output that needs one true is not allowed"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-401"
@@ -2150,6 +2286,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "remove the typed verdict (G-STACK-1); a sim_only value stays inside Sim"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-402"
@@ -2159,6 +2297,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "attach exactly one UnmodeledRisk with at least one component to the decision-facing claim (G-UU)"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-403"
@@ -2168,6 +2308,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "report a contrast-only claim as a contrast, never as a level"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-404"
@@ -2177,6 +2319,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "keep counterfactual outputs inside Sim; outside it, report observed quantities only"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-405"
@@ -2186,6 +2330,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "resolve a World claim with a World measurand and a Contract claim with a Contract measurand (G-MEAS-1)"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-406"
@@ -2195,6 +2341,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "claim company skill only from that company data; public aggregates support market claims only"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-407"
@@ -2204,6 +2352,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "keep a synthetic-origin outcome as synthetic evidence; never use it as observed-origin evidence"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-408"
@@ -2235,6 +2385,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "report gym and forecast scores separately; they are never added"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-430"
@@ -3279,6 +3431,8 @@ fix_source = "plan:14259"
 
 [[refusal]]
 code = "FCONC-REF-601"
+name = "SealedTruthOutsideSealer"
+name_authored = true
 meaning = "Sealed-truth access outside the sealer (exit 7)"
 section = "§27.19"
 status = "active"
@@ -3289,6 +3443,8 @@ fix_source = "plan:9879"
 
 [[refusal]]
 code = "FCONC-REF-603"
+name = "ClusterReuse"
+name_authored = true
 meaning = "Cluster reuse detected (exit 8)"
 section = "§27.19"
 status = "active"
@@ -3299,6 +3455,8 @@ fix_source = "plan:9880"
 
 [[refusal]]
 code = "FCONC-REF-605"
+name = "StateOutsideDomain"
+name_authored = true
 meaning = "State outside the declared domain, no registered hook (exit 3)"
 section = "§27.19"
 status = "active"
@@ -3310,6 +3468,8 @@ fix_source = "plan:9881"
 
 [[refusal]]
 code = "FCONC-REF-606"
+name = "InfeasibleAction"
+name_authored = true
 meaning = "Infeasible action (exit 3)"
 section = "§27.19"
 status = "active"
@@ -3320,6 +3480,8 @@ fix_source = "plan:9882"
 
 [[refusal]]
 code = "FCONC-REF-607"
+name = "ConductGateIndeterminate"
+name_authored = true
 meaning = "Conduct gate Indeterminate (no DischargeTerm source, axle config or s record) (exit 3)"
 section = "§27.19"
 status = "active"
@@ -3330,6 +3492,8 @@ fix_source = "plan:9883"
 
 [[refusal]]
 code = "FCONC-REF-608"
+name = "HiddenStateAccess"
+name_authored = true
 meaning = "Hidden state requested or set (member, jitter, per-act valuation, model parameter) (exit 7)"
 section = "§27.19"
 status = "active"
@@ -3340,6 +3504,8 @@ fix_source = "plan:9884"
 
 [[refusal]]
 code = "FCONC-REF-609"
+name = "CallerTerminalValue"
+name_authored = true
 meaning = "Caller-supplied terminal value (exit 3)"
 section = "§27.19"
 status = "active"
@@ -3351,6 +3517,8 @@ fix_source = "plan:9885"
 
 [[refusal]]
 code = "FCONC-REF-610"
+name = "OutcomeUnreleased"
+name_authored = true
 meaning = "Outcome unreleased before campaign close (exit 6)"
 section = "§27.19"
 status = "active"
@@ -3383,6 +3551,8 @@ fix_source = "plan:9888"
 
 [[refusal]]
 code = "FCONC-REF-613"
+name = "InsufficientPower"
+name_authored = true
 meaning = "Insufficient power within budget; no α spent (exit 3)"
 section = "§27.19"
 status = "active"
@@ -3393,6 +3563,8 @@ fix_source = "plan:9889"
 
 [[refusal]]
 code = "FCONC-REF-614"
+name = "SpendLedgerReset"
+name_authored = true
 meaning = "Spend-ledger reset for a TaskEquivKey with a ledger (exit 7)"
 section = "§27.19"
 status = "active"
@@ -3404,6 +3576,8 @@ fix_source = "plan:9890"
 
 [[refusal]]
 code = "FCONC-REF-615"
+name = "ClaimExceedsLane"
+name_authored = true
 meaning = "Claim exceeds lane (discovery, regret, oracle, no holdout, no family, Sim as Real) (exit 3)"
 section = "§27.19"
 status = "active"
@@ -3414,6 +3588,8 @@ fix_source = "plan:9891"
 
 [[refusal]]
 code = "FCONC-REF-616"
+name = "CallerChosenClusterOrSeed"
+name_authored = true
 meaning = "Caller-chosen cluster or seed in confirmation (exit 7)"
 section = "§27.19"
 status = "active"
@@ -3424,6 +3600,8 @@ fix_source = "plan:9892"
 
 [[refusal]]
 code = "FCONC-REF-618"
+name = "SealerSeparationAbsent"
+name_authored = true
 meaning = "Sealer separation absent (exit 7)"
 section = "§27.19"
 status = "active"
@@ -3435,6 +3613,8 @@ fix_source = "plan:9893"
 
 [[refusal]]
 code = "FCONC-REF-620"
+name = "TruthMemberUnadmitted"
+name_authored = true
 meaning = "Truth member unadmitted, or an agent-visible model used as a member (exit 3)"
 section = "§27.19"
 status = "active"
@@ -3445,6 +3625,8 @@ fix_source = "plan:9894"
 
 [[refusal]]
 code = "FCONC-REF-622"
+name = "SnapshotInEvaluation"
+name_authored = true
 meaning = "Snapshot or restore in evaluation (exit 7)"
 section = "§27.19"
 status = "active"
@@ -3467,6 +3649,8 @@ fix_source = "plan:9896"
 
 [[refusal]]
 code = "FCONC-REF-624"
+name = "ComputeBudgetExceeded"
+name_authored = true
 meaning = "Interpreter fuel, solver units, depth or state exceeded (exit 3)"
 section = "§27.19"
 status = "active"
@@ -3477,6 +3661,8 @@ fix_source = "plan:9897"
 
 [[refusal]]
 code = "FCONC-REF-625"
+name = "RequestKeyDigestChanged"
+name_authored = true
 meaning = "Request key reused with a changed digest (exit 6)"
 section = "§27.19"
 status = "active"
@@ -3488,6 +3674,8 @@ fix_source = "plan:9898"
 
 [[refusal]]
 code = "FCONC-REF-626"
+name = "CampaignNotOpen"
+name_authored = true
 meaning = "Campaign not open, or closed (exit 6)"
 section = "§27.19"
 status = "active"
@@ -3499,6 +3687,8 @@ fix_source = "plan:9899"
 
 [[refusal]]
 code = "FCONC-REF-627"
+name = "ScoredBeforeCommit"
+name_authored = true
 meaning = "Scored before commit, or stale or invalid quote (exit 6)"
 section = "§27.19"
 status = "active"
@@ -3509,6 +3699,8 @@ fix_source = "plan:9900"
 
 [[refusal]]
 code = "FCONC-REF-629"
+name = "LiveAgentBundleInConfirmation"
+name_authored = true
 meaning = "Live AgentBundle in confirmation (exit 3)"
 section = "§27.19"
 status = "active"
@@ -3520,6 +3712,8 @@ fix_source = "plan:9901"
 
 [[refusal]]
 code = "FCONC-REF-630"
+name = "TokenBudgetExceeded"
+name_authored = true
 meaning = "Token budget above the request budget or the 10¹⁰ cap (exit 3)"
 section = "§27.19"
 status = "active"
@@ -3530,6 +3724,8 @@ fix_source = "plan:9902"
 
 [[refusal]]
 code = "FCONC-REF-633"
+name = "ExposureDoubleCounted"
+name_authored = true
 meaning = "Exposure recognized twice, or a new ExposureId without a disjointness proof (exit 8)"
 section = "§27.19"
 status = "active"
@@ -3540,6 +3736,8 @@ fix_source = "plan:9903"
 
 [[refusal]]
 code = "FCONC-REF-635"
+name = "SlateCoverageInsufficient"
+name_authored = true
 meaning = "Slate fails strength-2 coverage of a flipping axis (exit 3)"
 section = "§27.19"
 status = "active"
@@ -3550,6 +3748,8 @@ fix_source = "plan:9904"
 
 [[refusal]]
 code = "FCONC-REF-636"
+name = "DeterminismUnproven"
+name_authored = true
 meaning = "Determinism claim unproven (trace mismatch, or fewer than 2 replays) (exit 8)"
 section = "§27.19"
 status = "active"
@@ -4448,6 +4648,8 @@ section = "§21.7"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "supply a calibrated, gap-free logger record from inside its validity box"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-852"
@@ -4457,6 +4659,8 @@ section = "§21.7"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "record the specification peak-temperature cap verbatim and keep the cure under it"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-853"
@@ -4466,6 +4670,8 @@ section = "§21.7"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "use one strand profile and one jacking plan per line"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-854"
@@ -4475,6 +4681,8 @@ section = "§21.7"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "set up and cast only after the design release and the embeds are approved"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-855"
@@ -4495,6 +4703,8 @@ section = "§21.7"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "count only released work as bed backlog; keep quoted work separate"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-857"
@@ -4504,6 +4714,8 @@ section = "§21.7"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "name the binding resource the utilization is measured against"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-858"
@@ -4513,6 +4725,8 @@ section = "§21.7"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "hold or dispose of the lot; ship only lots within their registered shelf life"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-859"
@@ -4522,6 +4736,8 @@ section = "§21.7"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "report the retailer inventory delta as sell-in, or supply point-of-sale data for sell-through"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-860"
@@ -4531,6 +4747,8 @@ section = "§20.11"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "judge results under the protocol pinned and approved before them; a later change applies to later results only"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-861"
@@ -4574,6 +4792,8 @@ section = "§20.11"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "keep the series in the order of its key; restart or pool it only as the key allows"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-865"
@@ -4605,6 +4825,8 @@ section = "§19.13"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "base the pump plan on pumpability evidence for the mix and line, not on slump alone"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-871"
@@ -4614,6 +4836,8 @@ section = "§20.11"
 status = "active"
 exit = 7
 effect_state = "NoEffect"
+fix_hint = "obtain the engineer or authority determination before resolving the branch"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-872"
@@ -4623,6 +4847,8 @@ section = "§20.11"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "choose experiments from exploration evidence; keep the confirmation set sealed until confirmation"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-880"
@@ -4632,6 +4858,8 @@ section = "§21.7"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "supply release evidence of the right mix, bed, age and cure"
+fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-881"
@@ -4641,3 +4869,5 @@ section = "§21.7"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+fix_hint = "supply this operation's own approval and evidence"
+fix_source = "authored:2026-11-29"

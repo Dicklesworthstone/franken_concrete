@@ -32,7 +32,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | v1.1-draft + IR-29, beads | 2026-11-29 | 17,759 lines | Plan turned into a 439-bead `br` graph; IR-29 (gate-record format, BD-090, two deps); 12 polish rounds | [`planning/integrate/beads/README.md`](planning/integrate/beads/README.md) |
 | first code (BD-090) | 2026-11-29 | — | Cargo workspace on stable 1.95; `fconc-core::gaterec` (FMT-GATEREC-1) and the e2e harness; BLAKE3 lifted from FrankenSim | [`crates/fconc-core/CONTRACT.md`](crates/fconc-core/CONTRACT.md) |
 | governance checks (BD-004) | 2026-11-29 | — | `xtask` check-scope, check-contracts, check-layers, check-modules; `registries/atlas.toml`, `refusals.toml`, `gates.toml` | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
-| refusal registry (BD-004) | 2026-11-29 | — | `registries/refusals.toml` imported from App. I (425 codes); `fconc-core::refusal` generated from it; `xtask check-refusals` (GATE-REF-01 registry leg, failing on 37 unnamed and 76 fixless codes); IR-30 | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
+| refusal registry (BD-004) | 2026-11-29 | — | `registries/refusals.toml` imported from App. I (425 codes); `fconc-core::refusal` generated from it; `xtask check-refusals` (GATE-REF-01 registry leg); 37 names and 76 fix hints authored; IR-30 | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -273,15 +273,21 @@ registry leg belongs to BD-004 and the envelope leg to BD-013.
   - that the committed enum matches a fresh generation, byte for byte.
 - `check-contracts` now reads the full registry. It refuses a code in source whose row names no emitting crate.
 
-**Result on this repository: Fail (exit 8), honestly.** The plan's register gives no name for 37 active codes,
-most of them in the 300 block (§28.13), and no fix for 76 (48 in §11.6). The leg names every one.
+**Authored entries.** On the imported registry the leg failed (exit 8). The plan's register gives no name for 37
+active codes, most of them in the 300 block (§28.13), and no fix for 76 (48 of them in §11.6), and the leg named
+every one. Those names and fix hints were then written into the registry from each code's meaning and the plan
+rule it enforces: G-UU for 402, G-ACC-1 for 130, G-MEAS-1 for 405, and so on. They are marked `name_authored =
+true` and `fix_source = "authored:2026-11-29"`. No domain reviewer has read them. With them in place the leg
+passes, and `check-all` exits 0.
 
-**Tests.** xtask has 19 tests, and fconc-core has 3 new ones for the enum.
+**Tests.** xtask has 21 tests, and fconc-core has 3 new ones for the enum.
 - The registry leg passes on a complete three-code registry. Thirteen planted defects and a stale enum each make
   it fail with the right message.
 - The committed registry and enum agree.
 - xtask's 530–533 constants agree with the generated enum.
-- The binary e2e now expects exit 8 and a fifth record.
+- The registry leg also runs through `run_pair` on this repository. Its planted negative drops 530's fix hint.
+- A test checks that every authored entry carries its mark.
+- The binary e2e test now also expects a fifth record.
 
 A planted mutation, which disabled the exit-9 ⇔ `EffectUnknown` rule, made the defect test fail. It was reverted.
 

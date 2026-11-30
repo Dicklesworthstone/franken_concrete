@@ -79,10 +79,9 @@ step), `BadCaseName`.
   `gates.toml` registry are BD-060.
 - **Signing.** Records are not signed. Release signing is DSR's Minisign contract (ADR-SUB-13).
 - **Keyed BLAKE3, KDF or XOF output.** Only plain hashing and the upstream's derive-domain mode are lifted.
-- **A complete refusal register.** 37 active codes have no name yet. Their variants are named `CodeNNN`, and
-  `name()` returns `""` for them. 76 have neither `fix_cmd` nor `fix_hint`, so both accessors return `None`.
-  GATE-REF-01's registry leg fails until the registry is completed. Each code's exit and effect state are as
-  plan App. I.2 states them; this crate does not check that they are right. The refusal envelope (FMT-ENV-1) and
-  robot docs are BD-013.
+- **That every name and fix is plan text.** 37 names and 76 fix hints were written into the registry because the
+  plan's register lacks them. They are marked `name_authored` and `fix_source = "authored:…"`. Each code's exit
+  and effect state are as plan App. I.2 states them; this crate does not check that they are right. Nor does it
+  provide the refusal envelope (FMT-ENV-1) or robot docs; those are BD-013.
 - **Bitwise identity across targets.** Records carry the target triple, so the same gate built for two targets
   writes two different records. The format itself is target-independent (no floats; tested on the golden bytes).

@@ -22,6 +22,8 @@ not built and are not claimed.
     `exit`, `effect_state`, `fix_cmd`, `fix_hint`, `fix_source`, and `crate` once a crate emits the code.
 
   The file was imported once from the plan by `planning/tools/registries/import_refusals.py`. It is now the source.
+  Some names and fix hints were added afterwards because the plan lacks them; they are marked `name_authored =
+  true` or `fix_source = "authored:…"`. The importer's `--check` therefore no longer matches the file.
 - `crates/fconc-core/src/refusal.rs`, which `check-refusals` compares with a fresh generation.
 - The workspace, from `cargo metadata --format-version 1 --no-deps --offline`.
 - From M2 on, for the after-M1 leg: `git log` of the 14 days up to the HEAD commit's committer time.
@@ -91,8 +93,9 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **Other generated files.** `gen-refusals` generates `fconc-core::refusal` from the registry. Nothing yet
   generates the plan's prose tables (App. I.2) from it (§36.2 rule 10), and `gen-verbs`, `gen-flags` and
   `gen-closure-table` are not built. `registries/atlas.toml` and `gates.toml` are hand-written.
-- **A passing registry leg.** On this repository the leg fails. The plan's register gives no name for 37 active
-  codes and no fix for 76. Completing them is a plan-content task, not a code task.
+- **That the authored entries are right.** The 37 authored names and 76 authored fix hints are drafts written
+  from each code's meaning and the rule it enforces. No domain reviewer has read them, and the check only tests
+  that they exist.
 - **GATE-REF-01's envelope leg.** It covers robot docs, the never-exit-1 property test, FX-ENV-EPI-01 and
   FX-REF-EFFECT-01. It belongs to BD-013 (IR-30), and its `gates.toml` row has no command yet.
 - **The module scan is textual.** It reads paths, not resolved names: a `use` through a re-export or a macro is

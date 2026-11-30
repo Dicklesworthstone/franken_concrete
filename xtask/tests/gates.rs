@@ -421,9 +421,8 @@ fn e2e_gate_contract_01_positive_and_planted_negatives() {
         .unwrap_or_else(|e| panic!("{e}"));
 }
 
-/// The registered checks on this repository: `xtask check-all` writes five verifiable records, byte-identical on
-/// a rerun. Four legs pass. GATE-REF-01's registry leg fails (exit 8) on the two gaps the plan's refusal register
-/// has today, codes with no name and codes with no fix; when the registry is completed this test changes with it.
+/// The registered checks on this repository: `xtask check-all` passes and writes five verifiable records,
+/// byte-identical on a rerun.
 #[test]
 fn e2e_xtask_check_all_binary() {
     let check_all = |dir: &Path| {
@@ -434,20 +433,20 @@ fn e2e_xtask_check_all_binary() {
             .unwrap();
         let (so, se) = (String::from_utf8_lossy(&out.stdout).into_owned(), String::from_utf8_lossy(&out.stderr));
         eprintln!("{so}{se}");
-        assert_eq!(out.status.code(), Some(8), "the largest exit class: GATE-REF-01's registry leg");
+        assert_eq!(out.status.code(), Some(0));
         (so, se.into_owned())
     };
     let (dir, again) = (out_dir("xtask-check-all"), out_dir("xtask-check-all-again"));
     let ((so, se), _) = (check_all(&dir), check_all(&again));
-    assert!(so.contains("GATE-REF-01 check-refusals: Fail"), "{so}");
-    let gaps: Vec<&str> = se.lines().filter(|l| l.starts_with("GATE-REF-01 RegistryDisagreement")).collect();
-    assert_eq!(gaps.len(), 2, "{se}");
-    assert!(gaps[0].contains(": 37 active codes have no name: 303 304 305 307"), "{}", gaps[0]);
-    assert!(gaps[1].contains(": 76 active codes have neither fix_cmd nor fix_hint:"), "{}", gaps[1]);
-    assert!(
-        so.contains("GATE-REF-01 check-refusals: active codes by exit: 2:5 3:276 4:4 5:1 6:24 7:51 8:56 9:2"),
-        "{so}"
-    );
+    assert!(!se.contains("(exit "), "no violation lines: {se}");
+    for line in [
+        "GATE-REF-01 check-refusals: active codes by exit: 2:5 3:276 4:4 5:1 6:24 7:51 8:56 9:2",
+        "GATE-REF-01 check-refusals: 2 EffectUnknown codes; 2 exit-9 codes; equal by rule",
+        "GATE-REF-01 check-refusals: 419 of 419 active codes named; pass rule: all",
+        "GATE-REF-01 check-refusals: 419 of 419 active codes have a fix; pass rule: all",
+    ] {
+        assert!(so.contains(line), "{line}\n{so}");
+    }
     let usage = std::process::Command::new(env!("CARGO_BIN_EXE_xtask")).arg("check-everything").output().unwrap();
     assert_eq!(usage.status.code(), Some(2), "bad usage exits 2 (App. H.7)");
     for (gate, leg, case) in [
@@ -459,12 +458,45 @@ fn e2e_xtask_check_all_binary() {
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
-        let verdict = if case == "check-refusals" { "Fail" } else { "Pass" };
-        assert!(so.contains(&format!("{gate} {case}: {verdict}")), "{case}");
+        assert!(so.contains(&format!("{gate} {case}: Pass")), "{case}");
         let name = format!("{gate}__{leg}__{case}.gaterec.json");
         let (first, second) = (std::fs::read(dir.join(&name)).unwrap(), std::fs::read(again.join(&name)).unwrap());
         assert_eq!(first, second, "{name}: a rerun on the same tree writes the same record bytes");
     }
+}
+
+#[test]
+fn e2e_gate_ref_01_registry_leg_positive_and_planted_negative() {
+    let text = std::fs::read_to_string(root().join("registries/refusals.toml")).unwrap();
+    let on_disk = std::fs::read_to_string(root().join(refusals::GENERATED)).unwrap();
+    let planted = text.replacen("fix_hint = \"keep it a module\"\n", "", 1);
+    assert_ne!(planted, text, "the planted defect applies");
+    let (good, bad) = (refusals::Registry::parse(&text).unwrap(), refusals::Registry::parse(&planted).unwrap());
+    let (pos, neg) = (refusals::check_refusals(&good, Some(&on_disk)), refusals::check_refusals(&bad, Some(&on_disk)));
+    assert!(pos.violations.is_empty(), "{:?}", pos.violations);
+    let d: Vec<&str> = neg.violations.iter().map(|v| v.detail.as_str()).collect();
+    assert_eq!(
+        d,
+        [
+            "1 active codes have neither fix_cmd nor fix_hint: 530",
+            "crates/fconc-core/src/refusal.rs differs from the registry; run `cargo run -p xtask -- gen-refusals`",
+        ]
+    );
+    let inputs = vec![("repo:registries/refusals.toml".to_owned(), text.into_bytes())];
+    let dir = out_dir("gate-ref-01-registry");
+    let leg = GateSpec { leg: "registry".to_owned(), ..spec("GATE-REF-01") };
+    let pair =
+        run_pair(&dir, &leg, |r| feed(r, &inputs, &pos), |r| feed(r, &inputs, &neg)).unwrap_or_else(|e| panic!("{e}"));
+    assert_records(&pair.positive.record_path, &pair.positive.log_path);
+    assert_records(&pair.negative.record_path, &pair.negative.log_path);
+}
+
+/// Every authored name and hint is marked, so the registry says which entries are not plan text.
+#[test]
+fn authored_entries_are_marked() {
+    let text = std::fs::read_to_string(root().join("registries/refusals.toml")).unwrap();
+    assert_eq!(text.matches("\nname_authored = true\n").count(), 37);
+    assert_eq!(text.matches("\nfix_source = \"authored:2026-11-29\"\n").count(), 76);
 }
 
 fn registry() -> refusals::Registry {
