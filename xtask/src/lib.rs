@@ -7,7 +7,8 @@
 //! - [`check_scope`]: GATE-SCOPE-01 (530). Every workspace crate is in the atlas and allowed through M1; main
 //!   (core + shell) ≤ 12 and ingest ≤ 2; dev crates are not counted.
 //! - [`check_contracts`]: GATE-CONTRACT-01's contract leg (531). Every crate's `CONTRACT.md` has the five headings,
-//!   and every `FCONC-REF` code in a crate's source is registered to that crate in `registries/refusals.toml`.
+//!   and every `FCONC-REF` code in a crate's source is owned there or explicitly registered for forwarding
+//!   through a normal path dependency on its owner in `registries/refusals.toml`.
 //! - [`check_layers`]: GATE-CONTRACT-01's dependency leg (532). Every dependency edge is one the atlas allows at the
 //!   current milestone.
 //! - [`check_modules`]: GATE-CONTRACT-01's module leg (532; ADR-ATLAS-02). No module that stays in its crate uses a
@@ -176,8 +177,10 @@ impl Atlas {
 pub struct RefusalRow {
     /// `FCONC-REF-nnn`.
     pub code: String,
-    /// The crate that emits it, once one does.
+    /// The single crate that owns and originates it, once one does.
     pub krate: Option<String>,
+    /// Downstream crates explicitly allowed to forward it through a normal path dependency on its owner.
+    pub forwarded_by: Vec<String>,
     /// Its `RefusalCode` variant name; a retired code has none.
     pub name: Option<String>,
 }
@@ -194,7 +197,7 @@ pub fn parse_refusals(text: &str) -> Result<Vec<RefusalRow>, String> {
         if rows.iter().any(|r| r.code == code) {
             return Err(format!("refusals: {code} listed twice"));
         }
-        rows.push(RefusalRow { code, krate: e.krate, name: e.name });
+        rows.push(RefusalRow { code, krate: e.krate, forwarded_by: e.forwarded_by, name: e.name });
     }
     Ok(rows)
 }
@@ -469,7 +472,9 @@ pub fn source_files(dir: &Path) -> Vec<PathBuf> {
 }
 
 /// GATE-CONTRACT-01, contract leg: the five headings in every crate's `CONTRACT.md`, and every `FCONC-REF` code
-/// in its source registered to it. `read` returns a file's text, or `None` when it is missing.
+/// in its source owned there or explicitly registered for forwarding through a normal path dependency on
+/// its owner. Every declared forwarding edge is validated, even without a source reference.
+/// `read` returns a file's text, or `None` when it is missing.
 pub fn check_contracts(
     members: &[Member],
     refusals: &[RefusalRow],
@@ -477,6 +482,48 @@ pub fn check_contracts(
 ) -> CheckRun {
     let mut run = CheckRun::default();
     let (mut codes_seen, mut bad_contracts, mut unowned) = (0usize, 0usize, 0usize);
+    let mut valid_forwards = Vec::new();
+    for r in refusals.iter().filter(|r| !r.forwarded_by.is_empty()) {
+        let Some(owner) = r.krate.as_deref() else {
+            run.violations.push(violation(
+                CONTRACT_INCOMPLETE,
+                format!("{}: forwarding declared without an owning crate", r.code),
+            ));
+            continue;
+        };
+        if !members.iter().any(|m| m.name == owner) {
+            run.violations.push(violation(
+                CONTRACT_INCOMPLETE,
+                format!("{}: forwarding owner {owner} is not a workspace member", r.code),
+            ));
+            continue;
+        }
+        for (index, forwarder) in r.forwarded_by.iter().enumerate() {
+            let problem = if forwarder == owner {
+                Some("the owner cannot also be a forwarding crate".to_owned())
+            } else if r.forwarded_by[..index].contains(forwarder) {
+                Some("forwarding crate listed twice".to_owned())
+            } else {
+                match members.iter().find(|m| &m.name == forwarder) {
+                    None => Some("forwarding crate is not a workspace member".to_owned()),
+                    Some(m)
+                        if !m.deps.iter().any(|d| d.name == owner && d.kind == DepKind::Normal && d.path) =>
+                    {
+                        Some(format!("no direct normal path dependency on owner {owner}"))
+                    }
+                    Some(_) => None,
+                }
+            };
+            if let Some(problem) = problem {
+                run.violations.push(violation(
+                    CONTRACT_INCOMPLETE,
+                    format!("{forwarder}: invalid forwarding of {}: {problem}", r.code),
+                ));
+            } else {
+                valid_forwards.push((r.code.as_str(), forwarder.as_str()));
+            }
+        }
+    }
     for m in members {
         let path = m.dir.join("CONTRACT.md");
         match read(&path) {
@@ -525,6 +572,9 @@ pub fn check_contracts(
         codes_seen += codes.len();
         for c in &codes {
             let owner = refusals.iter().find(|r| &r.code == c);
+            if valid_forwards.contains(&(c.as_str(), m.name.as_str())) {
+                continue;
+            }
             if owner.is_none_or(|r| r.krate.as_deref() != Some(m.name.as_str())) {
                 unowned += 1;
             }

@@ -20,7 +20,8 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
   - `[[effect_state]]`: each state's name and wire name.
   - `[[block]]`: the owner blocks (App. I.1).
   - `[[refusal]]`: one row per code, with `code`, `name`, `meaning`, `section`, `status` (`active` or `retired`),
-    `exit`, `effect_state`, `fix_cmd`, `fix_hint`, `fix_source`, and `crate` once a crate emits the code.
+    `exit`, `effect_state`, `fix_cmd`, `fix_hint`, `fix_source`, and `crate` for the single originating owner.
+    Optional `forwarded_by` names only downstream crates explicitly permitted to propagate that code.
 
   The file was imported once from the plan by `planning/tools/registries/import_refusals.py`. It is now the source.
   Some names and fix hints were added afterwards because the plan lacks them; they are marked `name_authored =
@@ -75,9 +76,12 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
    than its `mod m;`. After the split the new crate depends on its host, so the host cannot depend back.
 6. **Every crate has the five `##` headings:** Inputs, Outputs, Invariants, Refusals, What it does not claim
    (ADR-ATLAS-05; matched without regard to case).
-7. **Every `FCONC-REF-nnn` code in a crate's source has a refusals row naming that crate.** This covers a literal
-   `FCONC-REF-nnn` and a `RefusalCode::Name` path, whose name is looked up in the registry. The generated enum
-   names every variant, so it is not scanned.
+7. **Every refusal has one originating owner; forwarding requires an explicit per-code declaration.** A source
+   reference is allowed in the row's `crate` or a listed `forwarded_by` crate with a direct normal path
+   dependency on that owner. Every declared forwarding edge must connect two workspace members, even when
+   no source currently references the code. Build, dev, non-path and transitive dependencies grant no
+   forwarding permission. This covers a literal `FCONC-REF-nnn` and a `RefusalCode::Name` path, whose name
+   is looked up in the registry. The generated enum names every variant, so it is not scanned.
 8. **The record is written whatever the verdict,** and each check is a pure function of what it read.
 9. **GATE-REF-01, registry leg.** The leg fails unless all of the following hold.
    - Codes are unique, and each lies in exactly one owner block.
@@ -87,7 +91,8 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
      - a CamelCase name that no other code uses;
      - a `fix_cmd` (a `fconc` command) or a `fix_hint`.
    - Exit 9 occurs exactly for `EffectUnknown`.
-   - A retired code carries no exit, effect state or crate.
+   - A retired code carries no exit, effect state, owner or forwarding crates.
+   - Forwarding declarations have an owner and contain no empty, duplicate or self-forwarding crate names.
    - The exit table has no exit 1.
    - The effect states are §11.3's three, with §11.4's wire names.
    - `refusal.rs` equals a fresh generation, byte for byte.

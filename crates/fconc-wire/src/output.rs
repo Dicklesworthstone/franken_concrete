@@ -1,0 +1,178 @@
+//! Discovery outputs derived from the executable verb registry and generated refusal enum.
+
+use crate::{Json, verbs::ALL};
+use fconc_core::refusal::RefusalCode;
+
+/// A discovery document; physical quality outputs use their own typed structures.
+#[derive(Clone, Debug)]
+pub struct JsonDocument(pub Json);
+
+impl JsonDocument {
+    /// The discovery result.
+    #[must_use]
+    pub fn to_json(&self) -> Json {
+        self.0.clone()
+    }
+}
+
+/// An explanation of a code, not an occurrence of that refusal.
+#[derive(Clone, Debug)]
+pub struct RefusalOutput(pub RefusalCode);
+
+impl RefusalOutput {
+    /// The registered exit/effect semantics of the explained code.
+    #[must_use]
+    pub fn to_json(&self) -> Json {
+        refusal_json(self.0)
+    }
+}
+
+pub(crate) fn refusal_fields(code: RefusalCode) -> Vec<(&'static str, Json)> {
+    // Only a complete, already-registered, argument-free discovery command is executable here.
+    // Other registry templates may need IDs or required fields: keep them descriptive, never substitute input.
+    let fix = match code.fix_cmd() {
+        Some("fconc capabilities --json") => {
+            Json::obj(vec![("verb", Json::str("capabilities")), ("argv", Json::Arr(vec![Json::str("--json")]))])
+        }
+        _ => Json::Null,
+    };
+    vec![
+        ("code", Json::Str(code.to_string())),
+        ("name", Json::str(code.name())),
+        ("fix_cmd", fix),
+        ("also_failed", Json::Arr(Vec::new())),
+    ]
+}
+
+/// Render the generated refusal metadata without laundering its exit into the enclosing command.
+#[must_use]
+pub fn refusal_json(code: RefusalCode) -> Json {
+    Json::obj(vec![
+        ("code", Json::Str(code.to_string())),
+        ("name", Json::str(code.name())),
+        ("exit", Json::Int(i128::from(code.exit()))),
+        ("effect_state", Json::str(code.effect_state().wire())),
+        ("fix_cmd_template", code.fix_cmd().map_or(Json::Null, Json::str)),
+        ("fix_hint", code.fix_hint().map_or(Json::Null, Json::str)),
+        ("section", Json::str(code.section())),
+    ])
+}
+
+/// All executable commands, including examples, schemas and reachable failures.
+#[must_use]
+pub fn registry_json() -> Json {
+    Json::obj(vec![
+        ("milestone", Json::str("M0")),
+        ("scope", Json::str("Read-only synthetic calculators; runtime, ledger, sealer and simulations are pending.")),
+        (
+            "verbs",
+            Json::Arr(
+                ALL.iter()
+                    .map(|verb| {
+                        let spec = verb.spec();
+                        Json::obj(vec![
+                            ("name", Json::str(spec.name)),
+                            ("summary", Json::str(spec.summary)),
+                            ("kind", Json::str("read")),
+                            ("worlds", Json::Arr(vec![Json::str("Sim")])),
+                            ("input_schema", Json::str(spec.input_schema)),
+                            ("output_schema", Json::str(spec.output_schema)),
+                            ("arguments", Json::Arr(spec.arguments.iter().map(|v| Json::str(v)).collect())),
+                            ("examples", Json::Arr(spec.examples.iter().map(|v| Json::str(v)).collect())),
+                            ("mistakes", Json::Arr(spec.mistakes.iter().map(|v| Json::str(v)).collect())),
+                            ("next_action", Json::str(spec.next_action)),
+                            (
+                                "refusals",
+                                Json::Arr(
+                                    spec.refusals.iter().map(|n| Json::Str(format!("FCONC-REF-{n:03}"))).collect(),
+                                ),
+                            ),
+                            ("exits", Json::Arr(spec.exits.iter().map(|n| Json::Int(i128::from(*n))).collect())),
+                        ])
+                    })
+                    .collect(),
+            ),
+        ),
+    ])
+}
+
+/// Machine-readable shape notes for the implemented schemas.
+#[must_use]
+pub fn schema_json(id: &str) -> Option<Json> {
+    let known = id == "FMT-ENV-1"
+        || ALL.iter().any(|verb| {
+            let spec = verb.spec();
+            spec.input_schema == id || spec.output_schema == id
+        });
+    if !known {
+        return None;
+    }
+    let descriptions: &[&str] = match id {
+        "FMT-QUALITY-FCR-OUT-1" => &[
+            "scope",
+            "maturity",
+            "rule",
+            "source",
+            "table_evidence",
+            "specified_strength",
+            "basis",
+            "k_n",
+            "trend_candidate",
+            "individual_candidate",
+            "required_strength",
+            "margin",
+            "governing",
+            "target",
+            "target_meets_floor",
+        ],
+        "FMT-QUALITY-EVALUATE-OUT-1" => {
+            &["scope", "rule", "protocol", "tests", "trend_episode_count", "trend_episodes", "limitation"]
+        }
+        "FMT-ENV-1" => &[
+            "v",
+            "contract_version",
+            "verb",
+            "status",
+            "exit",
+            "world",
+            "anchor",
+            "data",
+            "epistemic",
+            "effect_state",
+            "refusal",
+            "next_actions",
+            "receipts",
+            "x-fconc-untrusted",
+        ],
+        _ => &[],
+    };
+    Some(Json::obj(vec![
+        ("id", Json::str(id)),
+        ("fields", Json::Arr(descriptions.iter().map(|v| Json::str(v)).collect())),
+        (
+            "exact_quantity",
+            Json::obj(vec![
+                ("numerator", Json::str("canonical signed i128 decimal string")),
+                ("denominator", Json::str("canonical positive i128 decimal string; gcd reduced")),
+                ("unit", Json::str("psi or ratio, as declared by the field")),
+            ]),
+        ),
+        (
+            "integers",
+            Json::str("Exact counts and microseconds are canonical decimal strings; v and exit are JSON u8 numbers."),
+        ),
+        ("scope", Json::str("Read-only SimToy; no decision-grade, acceptance, authority, or real effects.")),
+        (
+            "commands",
+            Json::Arr(
+                ALL.iter()
+                    .filter(|verb| {
+                        let spec = verb.spec();
+                        spec.input_schema == id || spec.output_schema == id
+                    })
+                    .map(|verb| Json::str(verb.spec().name))
+                    .collect(),
+            ),
+        ),
+    ]))
+}

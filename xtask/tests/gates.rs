@@ -320,6 +320,86 @@ fn unregistered_or_misowned_refusals_are_refused() {
     );
 }
 
+fn forwarding_case(
+    tag: &str,
+    owner: Option<&str>,
+    forwarders: &[&str],
+    deps: &[(&str, DepKind, bool)],
+    referenced: bool,
+) -> CheckRun {
+    let source = if referenced { "// FCONC-REF-101\nfn refusal() { RefusalCode::N101; }\n" } else { "// no refusal\n" };
+    let mut downstream = crate_on_disk(tag, "fconc-wire", &[("src/lib.rs", source)]);
+    downstream.deps = member("unused", deps).deps;
+    let members = [member("fconc-core", &[]), member("xtask", &[]), downstream];
+    let names = forwarders.iter().map(|n| format!("\"{n}\"")).collect::<Vec<_>>().join(", ");
+    let text = format!("{}forwarded_by = [{names}]\n", row("101", owner));
+    let reg = parse_refusals(&text).unwrap();
+    let read = |p: &Path| {
+        if p.file_name().is_some_and(|n| n == "CONTRACT.md") {
+            Some(GOOD.to_owned())
+        } else {
+            std::fs::read_to_string(p).ok()
+        }
+    };
+    check_contracts(&members, &reg, &read)
+}
+
+#[test]
+fn explicit_refusal_forwarding_keeps_one_owner_and_requires_its_normal_path_edge() {
+    let text = format!("{}forwarded_by = [\"fconc-wire\"]\n", row("101", Some("fconc-core")));
+    let reg = parse_refusals(&text).unwrap();
+    assert_eq!(reg[0].krate.as_deref(), Some("fconc-core"));
+    assert_eq!(reg[0].forwarded_by, ["fconc-wire"]);
+    let run = forwarding_case(
+        "forward-positive",
+        Some("fconc-core"),
+        &["fconc-wire"],
+        &[("fconc-core", DepKind::Normal, true)],
+        true,
+    );
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    assert!(run.arith.iter().any(|(_, text)| text == "1 codes in source; 0 unowned; pass rule: 0"));
+}
+
+#[test]
+fn undeclared_wrong_owner_and_ownerless_forwarding_are_refused() {
+    let deps = [("fconc-core", DepKind::Normal, true)];
+    for (tag, owner, forwarders, expected) in [
+        ("forward-undeclared", Some("fconc-core"), vec![], "gives to fconc-core"),
+        ("forward-wrong-owner", Some("xtask"), vec!["fconc-wire"], "no direct normal path dependency on owner xtask"),
+        ("forward-ownerless", None, vec!["fconc-wire"], "forwarding declared without an owning crate"),
+        ("forward-unknown-owner", Some("fconc-absent"), vec!["fconc-wire"], "owner fconc-absent is not a workspace member"),
+    ] {
+        let run = forwarding_case(tag, owner, &forwarders, &deps, true);
+        assert_eq!(run.verdict(), GateVerdict::Fail, "{tag}");
+        assert!(run.violations.iter().any(|v| v.detail.contains(expected)), "{tag}: {:?}", run.violations);
+    }
+}
+
+#[test]
+fn forwarding_declarations_without_a_normal_path_dependency_fail_even_without_source_use() {
+    for (tag, deps) in [
+        ("forward-no-edge", vec![]),
+        ("forward-build-edge", vec![("fconc-core", DepKind::Build, true)]),
+        ("forward-dev-edge", vec![("fconc-core", DepKind::Dev, true)]),
+        ("forward-registry-edge", vec![("fconc-core", DepKind::Normal, false)]),
+        ("forward-other-edge", vec![("xtask", DepKind::Normal, true)]),
+    ] {
+        let run = forwarding_case(tag, Some("fconc-core"), &["fconc-wire"], &deps, false);
+        assert_eq!(run.violations.len(), 1, "{tag}: {:?}", run.violations);
+        assert_eq!(run.violations[0].code, "FCONC-REF-531");
+        assert!(run.violations[0].detail.contains("no direct normal path dependency on owner fconc-core"));
+    }
+}
+
+#[test]
+fn malformed_forwarding_registry_fields_are_not_silently_ignored() {
+    for field in ["\"fconc-wire\"", "true", "7"] {
+        let text = format!("{}forwarded_by = {field}\n", row("101", Some("fconc-core")));
+        assert!(parse_refusals(&text).unwrap_err().contains("`forwarded_by` must be an array of strings"));
+    }
+}
+
 #[test]
 fn metadata_is_read() {
     let j = r#"{"packages":[{"name":"b","manifest_path":"/w/b/Cargo.toml","dependencies":[
@@ -451,8 +531,13 @@ fn e2e_xtask_check_all_binary() {
     ] {
         assert!(so.contains(line), "{line}\n{so}");
     }
-    let core_files = source_files(&root().join("crates/fconc-core")).len();
-    let line = format!("GATE-MAIN-STABLE-01 check-stable: 0 in {core_files} fconc-* source files; pass rule: 0");
+    let main_files: usize = load_members(&root())
+        .unwrap()
+        .iter()
+        .filter(|m| m.name.starts_with("fconc-"))
+        .map(|m| source_files(&m.dir).len())
+        .sum();
+    let line = format!("GATE-MAIN-STABLE-01 check-stable: 0 in {main_files} fconc-* source files; pass rule: 0");
     assert!(so.contains(&line), "{line}\n{so}");
     let usage = std::process::Command::new(env!("CARGO_BIN_EXE_xtask")).arg("check-everything").output().unwrap();
     assert_eq!(usage.status.code(), Some(2), "bad usage exits 2 (App. H.7)");
@@ -557,6 +642,31 @@ fn gate_ref_01_registry_leg_passes_a_complete_registry_and_names_each_defect() {
         ("fix_hint = \"reconcile first\"\n", "", "1 active codes have neither fix_cmd nor fix_hint: 102"),
         ("wire = \"unknown\"", "wire = \"lost\"", "the effect-state table is"),
         ("code = 3\nmeaning", "code = 1\nmeaning", "the exit table lists exit 1"),
+        (
+            "fix_cmd = \"fconc alpha fix\"",
+            "fix_cmd = \"fconc alpha fix\"\nforwarded_by = [\"fconc-wire\"]",
+            "101 declares forwarding crates without an owning crate",
+        ),
+        (
+            "status = \"retired\"\n",
+            "status = \"retired\"\nforwarded_by = [\"fconc-wire\"]\n",
+            "103 is retired but declares forwarding crates",
+        ),
+        (
+            "fix_cmd = \"fconc alpha fix\"",
+            "fix_cmd = \"fconc alpha fix\"\ncrate = \"fconc-core\"\nforwarded_by = [\"fconc-core\"]",
+            "101: owner fconc-core cannot also be a forwarding crate",
+        ),
+        (
+            "fix_cmd = \"fconc alpha fix\"",
+            "fix_cmd = \"fconc alpha fix\"\ncrate = \"fconc-core\"\nforwarded_by = [\"fconc-wire\", \"fconc-wire\"]",
+            "101 lists forwarding crate fconc-wire twice",
+        ),
+        (
+            "fix_cmd = \"fconc alpha fix\"",
+            "fix_cmd = \"fconc alpha fix\"\ncrate = \"fconc-core\"\nforwarded_by = [\"\"]",
+            "101 names an empty forwarding crate",
+        ),
     ];
     for (from, to, want) in cases {
         let got = defect(from, to, true);

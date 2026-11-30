@@ -1,0 +1,227 @@
+//! Black-box checks of exact arithmetic, refusals, strict options and canonical JSON responses.
+use fconc_core::gaterec::json::Json;
+use std::process::Command;
+
+struct Response {
+    stdout: String,
+    value: Json,
+}
+
+fn invoke(args: &[&str], expected_exit: i32) -> Response {
+    let output = Command::new(env!("CARGO_BIN_EXE_fconc"))
+        .args(args)
+        .output()
+        .unwrap_or_else(|error| panic!("could not run fconc {args:?}: {error}"));
+    let stdout = String::from_utf8(output.stdout).expect("stdout must be UTF-8");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(expected_exit), "fconc {args:?}\nstdout: {stdout}\nstderr: {stderr}");
+    let value = Json::parse(stdout.trim()).unwrap_or_else(|error| {
+        panic!("fconc {args:?} did not emit one JSON response: {error:?}\nstdout: {stdout}\nstderr: {stderr}")
+    });
+    assert!(matches!(&value, Json::Obj(_)), "fconc {args:?} must emit an envelope object: {stdout}");
+    assert_eq!(value.get("v"), Some(&Json::Int(1)));
+    assert_eq!(value.get("exit"), Some(&Json::Int(i128::from(expected_exit))));
+    assert_eq!(value.get("world").and_then(|world| world.get("effects_real")), Some(&Json::Bool(false)));
+    assert_eq!(value.get("epistemic").and_then(|epistemic| epistemic.get("decision_grade")), Some(&Json::Bool(false)),);
+    Response { stdout, value }
+}
+fn contains_string(response: &Response, expected: &str) -> bool {
+    response.value.encode().contains(&Json::str(expected).encode())
+}
+fn assert_refusal(args: &[&str], code: u16, exit: i32) {
+    let response = invoke(args, exit);
+    let expected = format!("FCONC-REF-{code}");
+    assert!(contains_string(&response, &expected), "expected {expected}: {}", response.stdout);
+}
+fn fcr_target(fc: &str, sd: &str, tests: &str, target: &str, exit: i32) -> Response {
+    invoke(&["quality", "fcr", "--fc-psi", fc, "--sd-psi", sd, "--tests", tests, "--target-psi", target], exit)
+}
+fn evaluate(fc: &str, tests: &str, specimen: &str, age: &str, protocol_age: &str, exit: i32) -> Response {
+    invoke(
+        &[
+            "quality",
+            "evaluate",
+            "--fc-psi",
+            fc,
+            "--tests",
+            tests,
+            "--specimen",
+            specimen,
+            "--age-days",
+            age,
+            "--protocol-age-days",
+            protocol_age,
+        ],
+        exit,
+    )
+}
+
+#[test]
+fn documented_fcr_uses_exact_published_floors_and_record_factors() {
+    for (fc, sd, tests, floor, just_below) in [
+        ("4000", "412", "30", "4552.08", "4552.079999"),
+        ("4000", "512", "30", "4692.96", "4692.959999"),
+        ("6000", "512", "30", "6686.08", "6686.079999"),
+        ("6000", "700", "30", "7031", "7030.999999"),
+        ("4000", "512", "15", "4883.8336", "4883.83359999"),
+        ("4000", "512", "20", "4788.3968", "4788.39679999"),
+        ("4000", "512", "25", "4728.7488", "4728.74879999"),
+    ] {
+        fcr_target(fc, sd, tests, floor, 0);
+        let refused = fcr_target(fc, sd, tests, just_below, 3);
+        assert!(contains_string(&refused, "FCONC-REF-131"), "{}", refused.stdout);
+    }
+    assert_refusal(&["quality", "fcr", "--fc-psi", "4000", "--sd-psi", "512", "--tests", "16"], 115, 3);
+    let refused = fcr_target("4000", "512", "30", "4686.08", 3);
+    assert!(contains_string(&refused, "FCONC-REF-131"));
+}
+
+#[test]
+fn no_record_is_explicit_and_respects_table_boundaries() {
+    for (fc, floor, below) in [
+        ("2999.99", "3999.99", "3999.989"),
+        ("3000", "4200", "4199.999"),
+        ("5000", "6200", "6199.999"),
+        ("6000", "7300", "7299.999"),
+    ] {
+        invoke(&["quality", "fcr", "--fc-psi", fc, "--no-record", "--target-psi", floor], 0);
+        assert_refusal(&["quality", "fcr", "--fc-psi", fc, "--no-record", "--target-psi", below], 131, 3);
+    }
+}
+
+#[test]
+fn low_strength_outcomes_are_successful_typed_results() {
+    let boundary = evaluate("4000", "3500,3500;4000,4000;4500,4500", "6x12", "28", "28", 0);
+    assert!(!contains_string(&boundary, "IndividualTestDeficiency"));
+    assert!(!contains_string(&boundary, "StrengthTrendNonconformance"));
+    let individual = evaluate("4000", "3499,3499", "6x12", "28", "28", 0);
+    assert!(contains_string(&individual, "IndividualTestDeficiency"));
+    assert!(!contains_string(&individual, "StrengthTrendNonconformance"));
+    let trend = evaluate("4000", "3950,3950;3950,3950;3950,3950", "6x12", "28", "28", 0);
+    assert!(contains_string(&trend, "StrengthTrendNonconformance"));
+    assert!(!contains_string(&trend, "IndividualTestDeficiency"));
+    let high_boundary = evaluate("6000", "5400,5400", "6x12", "28", "28", 0);
+    assert!(!contains_string(&high_boundary, "IndividualTestDeficiency"));
+    let high_low = evaluate("6000", "5399.9999,5399.9999", "6x12", "28", "28", 0);
+    assert!(contains_string(&high_low, "IndividualTestDeficiency"));
+}
+
+#[test]
+fn specimen_assembly_and_protocol_age_keep_their_refusal_codes() {
+    let assembled = evaluate("4000", "3999,4000,4001", "4x8", "28", "28", 0);
+    assert!(!contains_string(&assembled, "IndividualTestDeficiency"));
+    let too_few = evaluate("4000", "4000,4000", "4x8", "28", "28", 3);
+    assert!(contains_string(&too_few, "FCONC-REF-130"));
+    let wrong_age = evaluate("4000", "4000,4000", "6x12", "28", "56", 3);
+    assert!(contains_string(&wrong_age, "FCONC-REF-132"));
+}
+
+#[test]
+fn unknown_duplicate_missing_and_incompatible_options_are_usage_errors() {
+    let cases = [
+        vec!["quality", "unknown"],
+        vec!["triage", "unexpected-positional"],
+        vec!["quality", "fcr", "--fc-psi"],
+        vec!["quality", "fcr", "--fc-psi", "4000", "--sd-psi", "512", "--tests", "30", "--unknown", "1"],
+        vec!["quality", "fcr", "--fc-psi", "4000", "--fc-psi", "5000", "--sd-psi", "512", "--tests", "30"],
+        vec!["quality", "fcr", "--fc-psi", "4000", "--no-record", "--sd-psi", "512"],
+        vec!["--json", "--json", "triage"],
+        vec!["--world", "Sim", "triage", "--world", "Sim"],
+        vec!["quality", "fcr", "--fc-psi=4000", "--sd-psi=512", "--tests=30", "--tests", "30"],
+    ];
+    for args in cases {
+        invoke(&args, 2);
+    }
+}
+
+#[test]
+fn global_flags_work_before_inside_and_after_commands() {
+    invoke(&["--json", "--world", "Sim", "quality", "fcr", "--fc-psi", "4000", "--sd-psi", "512", "--tests", "30"], 0);
+    invoke(&["quality", "--json", "fcr", "--fc-psi", "4000", "--sd-psi", "512", "--tests", "30", "--world", "Sim"], 0);
+    invoke(&["quality", "fcr", "--fc-psi=4000", "--sd-psi=512", "--tests=30", "--world=Sim"], 0);
+    assert_refusal(
+        &["--world", "Real", "quality", "fcr", "--fc-psi", "4000", "--sd-psi", "512", "--tests", "30"],
+        320,
+        2,
+    );
+    assert_refusal(
+        &["quality", "fcr", "--fc-psi", "4000", "--sd-psi", "512", "--tests", "30", "--world", "Real"],
+        320,
+        2,
+    );
+}
+
+#[test]
+fn numeric_input_remains_exact_beyond_binary_float_integer_precision() {
+    let refused = fcr_target("9007199254740993", "0", "30", "9007199254740992", 3);
+    assert!(contains_string(&refused, "FCONC-REF-131"));
+    fcr_target("9007199254740993", "0", "30", "9007199254740993", 0);
+    assert_refusal(&["quality", "fcr", "--fc-psi", "4e3", "--sd-psi", "512", "--tests", "30"], 175, 3);
+}
+
+#[test]
+fn information_verbs_emit_json_and_doctor_exposes_missing_integration() {
+    for (args, exit) in [(vec!["triage"], 0), (vec!["capabilities"], 0), (vec!["robot-docs"], 0), (vec!["doctor"], 4)] {
+        let response = invoke(&args, exit);
+        if args == ["doctor"] {
+            assert!(contains_string(&response, "NotIntegrated"), "{}", response.stdout);
+        }
+    }
+    for code in ["131", "FCONC-REF-131"] {
+        let response = invoke(&["refusal", "explain", code], 0);
+        assert!(contains_string(&response, "FCONC-REF-131"));
+    }
+}
+
+#[test]
+fn repeated_identical_calculations_have_identical_envelope_bytes() {
+    let args = ["quality", "fcr", "--fc-psi", "4000", "--sd-psi", "512", "--tests", "30"];
+    assert_eq!(invoke(&args, 0).stdout, invoke(&args, 0).stdout);
+}
+
+#[test]
+fn robot_docs_views_are_executable_and_refusal_explanation_does_not_refuse() {
+    for args in [
+        vec!["robot-docs", "guide"],
+        vec!["robot-docs", "schema", "FMT-ENV-1"],
+        vec!["robot-docs", "schema", "FMT-QUALITY-FCR-OUT-1"],
+        vec!["robot-docs", "exit-codes"],
+        vec!["robot-docs", "refusals"],
+    ] {
+        invoke(&args, 0);
+    }
+    invoke(&["robot-docs", "schema"], 2);
+    invoke(&["robot-docs", "schema", "not-a-schema"], 2);
+    let explanation = invoke(&["refusal", "explain", "315"], 0);
+    assert_eq!(explanation.value.get("data").and_then(|data| data.get("exit")), Some(&Json::Int(9)));
+    assert_eq!(explanation.value.get("effect_state").and_then(|state| state.get("state")), Some(&Json::str("none")),);
+}
+
+#[test]
+fn decimal_ages_and_tolerance_are_exact_at_the_boundary() {
+    let args = [
+        "quality",
+        "evaluate",
+        "--fc-psi",
+        "4000",
+        "--tests",
+        "4000,4000",
+        "--specimen",
+        "6x12",
+        "--age-days",
+        "28.5",
+        "--protocol-age-days",
+        "28",
+        "--tolerance-seconds",
+    ];
+    let mut boundary = args.to_vec();
+    boundary.push("43200");
+    invoke(&boundary, 0);
+    let mut outside = args.to_vec();
+    outside.push("43199");
+    assert_refusal(&outside, 132, 3);
+    let fractional_microsecond = evaluate("4000", "4000,4000", "6x12", "0.000000000001", "28", 3);
+    assert!(contains_string(&fractional_microsecond, "FCONC-REF-173"));
+    let overflow = evaluate("4000", "4000,4000", "6x12", "999999999", "28", 3);
+    assert!(contains_string(&overflow, "FCONC-REF-169"));
+}

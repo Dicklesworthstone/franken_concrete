@@ -45,8 +45,10 @@ pub struct Entry {
     pub fix_cmd: Option<String>,
     /// Its prose fix.
     pub fix_hint: Option<String>,
-    /// The crate that emits it, once one does.
+    /// The single crate that owns and originates it, once one does.
     pub krate: Option<String>,
+    /// Downstream crates explicitly allowed to forward it through a normal path dependency on its owner.
+    pub forwarded_by: Vec<String>,
 }
 
 /// The whole registry.
@@ -105,6 +107,11 @@ impl Registry {
                         "retired" => false,
                         other => return Err(format!("refusals: {code}: unknown status {other:?}")),
                     };
+                    let forwarded_by = match get(keys, "forwarded_by") {
+                        None => Vec::new(),
+                        Some(Value::Arr(names)) => names.clone(),
+                        _ => return Err(format!("refusals: {code}: `forwarded_by` must be an array of strings")),
+                    };
                     reg.entries.push(Entry {
                         number,
                         name: s(keys, "name"),
@@ -116,6 +123,7 @@ impl Registry {
                         fix_cmd: s(keys, "fix_cmd"),
                         fix_hint: s(keys, "fix_hint"),
                         krate: s(keys, "crate"),
+                        forwarded_by,
                     });
                 }
                 other => return Err(format!("refusals: unknown table [[{other}]]")),
@@ -318,7 +326,22 @@ pub fn check_refusals(reg: &Registry, on_disk: Option<&str>) -> CheckRun {
             if e.exit.is_some() || e.effect_state.is_some() || e.krate.is_some() {
                 bad(format!("{c} is retired but carries an exit, an effect state or an emitting crate"));
             }
+            if !e.forwarded_by.is_empty() {
+                bad(format!("{c} is retired but declares forwarding crates"));
+            }
             continue;
+        }
+        if !e.forwarded_by.is_empty() && e.krate.is_none() {
+            bad(format!("{c} declares forwarding crates without an owning crate"));
+        }
+        for (index, forwarder) in e.forwarded_by.iter().enumerate() {
+            if forwarder.is_empty() {
+                bad(format!("{c} names an empty forwarding crate"));
+            } else if e.krate.as_deref() == Some(forwarder.as_str()) {
+                bad(format!("{c}: owner {forwarder} cannot also be a forwarding crate"));
+            } else if e.forwarded_by[..index].contains(forwarder) {
+                bad(format!("{c} lists forwarding crate {forwarder} twice"));
+            }
         }
         active += 1;
         match e.exit {

@@ -1,0 +1,21 @@
+[package]
+name = "fconc-cli"
+description = "Canonical FrankenConcrete command line"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "fconc"
+path = "src/main.rs"
+
+[dependencies]
+fconc-core = { path = "../fconc-core" }
+fconc-wire = { path = "../fconc-wire" }
+
+[lints]
+workspace = true

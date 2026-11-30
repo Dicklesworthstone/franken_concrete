@@ -1,0 +1,10 @@
+# No simulation clock is advanced by these stateless M0 calculations.
+schema_version = 1
+
+[[action_class]]
+name = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+charged_latency = "0"
+consequence_clock = "None"
+reason = "Stateless fixture arithmetic; no world, simulation season, or real effect is executed."

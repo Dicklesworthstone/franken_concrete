@@ -21,12 +21,70 @@ on every clock:
 | Fleet, siting and closures | a network, over years |
 | Kiln lines, M&A and decarbonization | a franchise, over decades |
 
-> **Status: the plan, plus the first M0 code.** This repository holds the plan (v1.1-draft, 2026-11-29), the
-> research and review records behind it, the issue graph that turns it into work, and one crate:
-> [`crates/fconc-core`](crates/fconc-core/CONTRACT.md). It has the gate-record format and the e2e harness every gate
-> writes through (BD-090, FMT-GATEREC-1), the exact units, bases, money and time types of plan §8 (BD-005), typed IDs, conserving allocation, pinned civil calendars, and simulation-only concrete acceptance arithmetic. Nothing here counts as "Implemented" in the plan's own sense yet (§0.5,
-> seven conditions): no registered verb uses the crate, and `fconc robot-docs` does not exist. No real dispatch
-> claim is promised inside 12 months.
+> **Status: the plan and an executable M0 calculator slice.** The `fconc` binary now calculates required average
+> strength, checks proposed targets, evaluates specimen-based strength tests, and exposes capabilities and
+> robot docs. It builds on exact units, money, checked IDs, pinned civil calendars and gate records in
+> [`fconc-core`](crates/fconc-core/CONTRACT.md), with lossless output in
+> [`fconc-wire`](crates/fconc-wire/CONTRACT.md). These are read-only Sim/toy calculations: runtime, ledger,
+> sealer and operational simulation integration remain open. `fconc doctor` reports those gaps and exits 4.
+> This does not complete M0 or the plan's seven-condition definition of "Implemented" (§0.5).
+
+## Run the quality calculators
+
+The workspace uses the pinned stable Rust 1.95.0 toolchain. Build the binary once:
+
+```bash
+cargo build --locked -p fconc-cli
+./target/debug/fconc capabilities
+./target/debug/fconc robot-docs guide
+```
+
+Calculate the required average strength from a documented standard deviation and test count:
+
+```bash
+./target/debug/fconc quality fcr --fc-psi 4000 --sd-psi 600 --tests 30
+./target/debug/fconc quality fcr --fc-psi 4000 --sd-psi 600 --tests 30 --target-psi 4897.99
+./target/debug/fconc quality fcr --fc-psi 6000 --no-record
+```
+
+The first calculation returns exactly **4,898 psi**. The second refuses with `FCONC-REF-131` and exit 3 because
+the proposed target is below that unrounded floor. The explicitly selected no-record case returns 7,300 psi.
+Finite-record factors are supported at 15, 20 and 25 tests, and the unadjusted factor at 30 or more; other
+small-record counts are rejected instead of interpolated without a captured rule.
+
+Evaluate tests assembled from standard-cured cylinders. Semicolons separate tests and commas separate specimens:
+
+```bash
+./target/debug/fconc quality evaluate --fc-psi 4000 \
+  --tests '3500,3500;4000,4000;4500,4500' --specimen 6x12 \
+  --age-days 28 --protocol-age-days 28
+./target/debug/fconc quality evaluate --fc-psi 4000 \
+  --tests '3950,3950;3950,3950;3950,3950' --specimen 6x12 \
+  --age-days 28 --protocol-age-days 28
+```
+
+The first series meets both inclusive mathematical thresholds. The second produces a
+`StrengthTrendNonconformance` trigger and its initial process-correction obligation. Low results are successful
+calculations with typed triggers and follow-up obligations; invalid
+specimen assembly and protocol age are refusals. A 6×12 test needs at least two cylinders; a 4×8 test needs at
+least three. Protocol ages are 7, 28, 56 or 90 days. Actual decimal ages remain exact to microseconds, with
+`--tolerance-seconds` available explicitly. The CLI preregisters a complete synthetic specimen plan before
+assembling each test, then uses the same immutable protocol and criterion engine as the core API.
+
+Every command writes one JSON envelope. Exact strengths use reduced numerator/denominator **strings**, with an
+explicit unit, so values beyond JavaScript's integer precision remain intact. Results bind the actual binary
+and invocation hashes and carry `Synthetic`, `Assumed`, `decision_grade: false` and eight false claim-limit
+flags. They do not establish source adoption, protocol authority, structural acceptance or permission to act.
+
+```bash
+./target/debug/fconc robot-docs schema FMT-QUALITY-FCR-OUT-1
+./target/debug/fconc robot-docs exit-codes
+./target/debug/fconc refusal explain 131
+./target/debug/fconc doctor
+```
+
+The executable command metadata and examples come from [`registries/verbs.toml`](registries/verbs.toml).
+After changing that registry, run `python3 tools/gen_verbs.py`; use `--check` to detect generated-source drift.
 
 ## Start here
 
@@ -131,7 +189,9 @@ cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -
 
 `fconc-core` so far holds `gaterec` (gate records and run logs, FMT-GATEREC-1), `det::ToolchainPin`, BLAKE3
 lifted from FrankenSim (provenance in [`registries/lifts.toml`](registries/lifts.toml)), and plan §8's `units`,
-`money` and `time`. A quantity is an `i128` count of µg, 10⁻¹² m³ or 10⁻⁸ J. It carries a basis checked on every
+`money` and `time`, checked canonical `ids`, and the exact `acceptance` quality calculations. `fconc-wire`
+encodes their typed outputs and the generated verb registry; `fconc-cli` exposes the commands above. A quantity
+is an `i128` count of µg, 10⁻¹² m³ or 10⁻⁸ J. It carries a basis checked on every
 operation: material, moisture state, support, and for CO₂ the origin, boundary, denominator and method. A basis
 changes only through a bridge registered in [`registries/bridges.toml`](registries/bridges.toml), and a rounding
 only through a receipted `QuantizationEvent`. `xtask` holds the
@@ -191,7 +251,7 @@ marked as not plan text.
 | `planning/integrate/` | Review records: the deep-review disposition, two fresh-eyes rounds, the bead state |
 | `planning/tools/` | Plan assembly and cross-reference checks, known-answer scripts, bead generation |
 | `.beads/` | The issue graph (`issues.jsonl` is the shared record) |
-| `Cargo.toml`, `crates/`, `xtask/` | The Rust workspace: `crates/fconc-core` is the first crate; `xtask` holds the governance checks |
+| `Cargo.toml`, `crates/`, `xtask/` | The Rust workspace: shared core, lossless wire outputs, the `fconc` CLI and governance checks |
 | `registries/` | Normative registries: `atlas.toml` (crates, layers, allowed edges), `gates.toml`, `refusals.toml`, `bridges.toml` (basis bridges), `lifts.toml` (files lifted from sibling repos) and `lift-proofs/` (the upstream git objects that bind each lift to its commit) |
 | `archive/first-print/` | The Week-1 first-print archive (BD-002): `MANIFEST.jsonl` holds each capture's digests and time; files over 8 MiB are kept outside git |
 | `tools/week1/` | `capture.py`, the Week-1 first-print capture script |

@@ -1,0 +1,646 @@
+//! Read-only canonical handlers for the Sim toy arithmetic surface.
+use fconc_core::acceptance::{
+    AcceptanceError, AcceptanceProtocol, CalculationMode, Cure, FcrBasis, ProtocolSpec, Psi, SeriesKey,
+    SpecimenAssignment, SpecimenDisposition, SpecimenPopulation, SpecimenResult, SpecimenRole, SpecimenSize, TestPlan,
+    TestPlanSpec, evaluate_criterion, required_average_strength, trend_episodes,
+};
+use fconc_core::blake3::hash_bytes;
+use fconc_core::det::{ToolchainChannel, ToolchainPin};
+use fconc_core::gaterec::json::Json;
+use fconc_core::ids::{
+    Claim, ExternalDetermination, GraphEdition, IdError, IdMint, Lab, Mix, Project, Protocol, RuleEdition, Sample,
+    Specimen, Test,
+};
+use fconc_core::refusal::{RETIRED, RefusalCode};
+use fconc_core::time::{ConcreteTime, Span};
+use fconc_core::units::Rational;
+use fconc_wire::envelope::Envelope;
+use fconc_wire::output::{JsonDocument, RefusalOutput, refusal_json, registry_json, schema_json};
+use fconc_wire::quality::{EvaluateOutput, FcrOutput};
+use fconc_wire::verbs::{ALL, Verb, VerbOutput};
+use std::collections::{BTreeMap, BTreeSet};
+
+const DAY_US: i64 = 86_400_000_000;
+
+#[derive(Debug)]
+struct CliError {
+    exit: u8,
+    code: Option<RefusalCode>,
+    what: String,
+}
+impl CliError {
+    fn usage(what: impl Into<String>) -> Self {
+        Self { exit: 2, code: None, what: what.into() }
+    }
+    fn domain(code: RefusalCode, what: impl Into<String>) -> Self {
+        Self { exit: code.exit(), code: Some(code), what: what.into() }
+    }
+}
+impl From<IdError> for CliError {
+    fn from(error: IdError) -> Self {
+        match error.refusal() {
+            Some(code) => Self::domain(code, format!("Cannot allocate a fixture ID: {error}")),
+            None => Self { exit: 5, code: None, what: format!("Cannot initialize a fixture ID namespace: {error}") },
+        }
+    }
+}
+impl From<AcceptanceError> for CliError {
+    fn from(error: AcceptanceError) -> Self {
+        Self::domain(error.refusal_code(), error.to_string())
+    }
+}
+
+/// Run arguments without the executable name; return one JSON envelope and its canonical exit code.
+pub fn run(args: &[String]) -> (String, u8) {
+    // The canonical JSON array preserves argument boundaries and original order.
+    let mut input = b"fconc-cli-argv-v1\0".to_vec();
+    input.extend_from_slice(Json::Arr(args.iter().map(|arg| Json::str(arg)).collect()).encode().as_bytes());
+    let build = match std::env::current_exe().and_then(std::fs::read) {
+        Ok(bytes) => hash_bytes(&bytes).to_hex(),
+        Err(error) => {
+            // The empty hash is a sentinel only on an explicit I/O error, never a successful claim.
+            return finish(Envelope::failure(
+                "cli",
+                5,
+                None,
+                &format!("Cannot read the running executable for its build digest: {error}"),
+                &hash_bytes(&[]).to_hex(),
+                &input,
+            ));
+        }
+    };
+    let (remaining, world) = match globals(args) {
+        Ok(value) => value,
+        Err(error) => return failure("cli", error, &build, &input),
+    };
+    let (verb, tail) = match route(&remaining) {
+        Ok(value) => value,
+        Err(error) => return failure("cli", error, &build, &input),
+    };
+    if let Some(world) = world
+        && world != "Sim"
+    {
+        return failure(
+            verb.spec().name,
+            CliError::domain(
+                RefusalCode::VerbNotAllowed,
+                format!("This build provides Sim toy calculations only; requested world was {world:?}."),
+            ),
+            &build,
+            &input,
+        );
+    }
+    match dispatch(verb, tail) {
+        Ok((output, Some(reason))) => finish(Envelope::degraded(output, &build, &input, reason)),
+        Ok((output, None)) => finish(Envelope::success(output, &build, &input)),
+        Err(error) => failure(verb.spec().name, error, &build, &input),
+    }
+}
+fn finish(envelope: Envelope) -> (String, u8) {
+    (envelope.encode(), envelope.exit())
+}
+fn failure(verb: &str, error: CliError, build: &str, input: &[u8]) -> (String, u8) {
+    finish(Envelope::failure(verb, error.exit, error.code, &error.what, build, input))
+}
+
+fn globals(args: &[String]) -> Result<(Vec<String>, Option<String>), CliError> {
+    let mut remaining = Vec::new();
+    let mut world = None;
+    let mut json = false;
+    let mut index = 0;
+    while index < args.len() {
+        let argument = &args[index];
+        if argument == "--json" {
+            if json {
+                return Err(CliError::usage("--json may be supplied only once"));
+            }
+            json = true;
+        } else if argument.starts_with("--json=") {
+            return Err(CliError::usage("--json is a switch and takes no value"));
+        } else if argument == "--world" || argument.starts_with("--world=") {
+            if world.is_some() {
+                return Err(CliError::usage("--world may be supplied only once"));
+            }
+            let value = if let Some(value) = argument.strip_prefix("--world=") {
+                value.to_owned()
+            } else {
+                index += 1;
+                args.get(index).cloned().ok_or_else(|| CliError::usage("--world requires a value"))?
+            };
+            if value.is_empty() || value.starts_with("--") {
+                return Err(CliError::usage("--world requires a value; this build supports Sim"));
+            }
+            world = Some(value);
+        } else {
+            remaining.push(argument.clone());
+        }
+        index += 1;
+    }
+    Ok((remaining, world))
+}
+
+fn route(args: &[String]) -> Result<(Verb, &[String]), CliError> {
+    if args.is_empty() {
+        return Ok((Verb::Triage, args));
+    }
+    if matches!(args[0].as_str(), "--help" | "-h" | "help") {
+        return Ok((Verb::RobotDocs, &args[1..]));
+    }
+    let mut best: Option<(Verb, usize)> = None;
+    for verb in ALL {
+        let words: Vec<_> = verb.spec().name.split_whitespace().collect();
+        if args.len() >= words.len()
+            && words.iter().zip(args).all(|(word, arg)| *word == arg.as_str())
+            && best.as_ref().is_none_or(|(_, length)| words.len() > *length)
+        {
+            best = Some((*verb, words.len()));
+        }
+    }
+    best.map(|(verb, length)| (verb, &args[length..])).ok_or_else(|| {
+        CliError::usage(format!("Unknown command {:?}; run fconc robot-docs for the registered verbs", args[0]))
+    })
+}
+
+struct Options {
+    values: BTreeMap<String, String>,
+    switches: BTreeSet<String>,
+}
+impl Options {
+    fn required(&self, name: &str) -> Result<&str, CliError> {
+        self.values
+            .get(name)
+            .map(String::as_str)
+            .ok_or_else(|| CliError::usage(format!("Missing required option --{name}; run fconc robot-docs")))
+    }
+    fn optional(&self, name: &str) -> Option<&str> {
+        self.values.get(name).map(String::as_str)
+    }
+    fn switch(&self, name: &str) -> bool {
+        self.switches.contains(name)
+    }
+}
+fn options(args: &[String], valued: &[&str], switches: &[&str]) -> Result<Options, CliError> {
+    let mut result = Options { values: BTreeMap::new(), switches: BTreeSet::new() };
+    let mut seen = BTreeSet::new();
+    let mut index = 0;
+    while index < args.len() {
+        let token = &args[index];
+        let body = token
+            .strip_prefix("--")
+            .ok_or_else(|| CliError::usage(format!("Unexpected positional argument {token:?}")))?;
+        let (name, inline) = match body.split_once('=') {
+            Some((name, value)) => (name, Some(value)),
+            None => (body, None),
+        };
+        if !valued.contains(&name) && !switches.contains(&name) {
+            return Err(CliError::usage(format!("Unknown option --{name}; run fconc robot-docs")));
+        }
+        if !seen.insert(name.to_owned()) {
+            return Err(CliError::usage(format!("Option --{name} may be supplied only once")));
+        }
+        if switches.contains(&name) {
+            if inline.is_some() {
+                return Err(CliError::usage(format!("--{name} is a switch and takes no value")));
+            }
+            result.switches.insert(name.to_owned());
+        } else {
+            let value = if let Some(value) = inline {
+                value.to_owned()
+            } else {
+                index += 1;
+                args.get(index).cloned().ok_or_else(|| CliError::usage(format!("--{name} requires a value")))?
+            };
+            if value.is_empty() || value.starts_with("--") {
+                return Err(CliError::usage(format!("--{name} requires a value")));
+            }
+            result.values.insert(name.to_owned(), value);
+        }
+        index += 1;
+    }
+    Ok(result)
+}
+fn no_options(args: &[String]) -> Result<(), CliError> {
+    options(args, &[], &[]).map(|_| ())
+}
+fn parse_psi(text: &str, option: &str) -> Result<Psi, CliError> {
+    let rational = Rational::parse_decimal(text)
+        .map_err(|error| CliError::domain(error.refusal_code(), format!("--{option}: {error}")))?;
+    Psi::new(rational.into()).map_err(|error| CliError::domain(error.refusal_code(), format!("--{option}: {error}")))
+}
+fn integer(text: &str, option: &str) -> Result<u128, CliError> {
+    if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) || (text.len() > 1 && text.starts_with('0')) {
+        return Err(CliError::usage(format!("--{option} requires a nonnegative canonical decimal integer")));
+    }
+    text.parse().map_err(|_| CliError::usage(format!("--{option} exceeds the supported integer range")))
+}
+fn duration(text: &str, option: &str, micros_per_unit: i64, allow_zero: bool) -> Result<Span, CliError> {
+    let units = integer(text, option)?;
+    if units == 0 && !allow_zero {
+        return Err(CliError::usage(format!("--{option} must be greater than zero")));
+    }
+    let micros = i64::try_from(units).ok().and_then(|units| units.checked_mul(micros_per_unit)).ok_or_else(|| {
+        CliError::domain(RefusalCode::TimeOverflow, format!("--{option} exceeds the time representation"))
+    })?;
+    Ok(Span::from_micros(micros))
+}
+
+fn duration_days(text: &str, option: &str) -> Result<Span, CliError> {
+    let days = Rational::parse_decimal(text)
+        .map_err(|error| CliError::domain(error.refusal_code(), format!("--{option}: {error}")))?;
+    if days <= Rational::from_integer(0) {
+        return Err(CliError::usage(format!("--{option} must be greater than zero")));
+    }
+    let micros = days
+        .checked_mul(Rational::from_integer(i128::from(DAY_US)))
+        .map_err(|error| CliError::domain(error.refusal_code(), format!("--{option}: {error}")))?;
+    if micros.denominator() != 1 {
+        return Err(CliError::domain(
+            RefusalCode::QuantizationUnreceipted,
+            format!("--{option} does not resolve to a whole microsecond; silent time rounding is refused"),
+        ));
+    }
+    let micros = i64::try_from(micros.numerator()).map_err(|_| {
+        CliError::domain(RefusalCode::TimeOverflow, format!("--{option} exceeds the time representation"))
+    })?;
+    Ok(Span::from_micros(micros))
+}
+
+fn robot_docs_view(args: &[String]) -> Result<Json, CliError> {
+    let words: Vec<_> = args.iter().map(String::as_str).collect();
+    match words.as_slice() {
+        ["schema", id] => {
+            schema_json(id).ok_or_else(|| CliError::usage(format!("No implemented schema is registered as {id:?}")))
+        }
+        ["exit-codes"] => Ok(Json::obj(vec![(
+            "exits",
+            Json::Arr(
+                [
+                    (0u8, "OK"),
+                    (2, "Usage"),
+                    (3, "Domain-law refusal"),
+                    (4, "Degraded"),
+                    (5, "Foundation I/O"),
+                    (6, "Conflict or stale"),
+                    (7, "Safety or authorization"),
+                    (8, "Verification failure"),
+                    (9, "Outcome unknown; never retry blindly"),
+                ]
+                .into_iter()
+                .map(|(code, meaning)| {
+                    Json::obj(vec![("code", Json::Int(i128::from(code))), ("meaning", Json::str(meaning))])
+                })
+                .collect(),
+            ),
+        )])),
+        ["refusals"] => Ok(Json::obj(vec![
+            ("active", Json::Arr(RefusalCode::ALL.iter().copied().map(refusal_json).collect())),
+            ("retired", Json::Arr(RETIRED.iter().map(|number| Json::Str(format!("FCONC-REF-{number:03}"))).collect())),
+            (
+                "scope",
+                Json::str("Registered meanings include future capabilities; capabilities lists executable verbs."),
+            ),
+        ])),
+        _ => Err(CliError::usage("robot-docs accepts guide, schema ID, exit-codes, or refusals")),
+    }
+}
+
+fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static str>), CliError> {
+    let output = match verb {
+        Verb::Triage => {
+            no_options(args)?;
+            VerbOutput::Triage(JsonDocument(Json::obj(vec![
+                ("status", Json::str("M0ArithmeticAvailable")),
+                ("scope", Json::str("Sim toy calculations; no operational release")),
+                (
+                    "start",
+                    Json::Arr(vec![
+                        Json::str("fconc quality fcr --fc-psi 4000 --sd-psi 512 --tests 30"),
+                        Json::str(
+                            "fconc quality evaluate --fc-psi 4000 --tests '3950,3950;3950,3950;3950,3950' --specimen 6x12 --age-days 28 --protocol-age-days 28",
+                        ),
+                        Json::str("fconc robot-docs"),
+                    ]),
+                ),
+                (
+                    "unimplemented",
+                    Json::Arr(
+                        [
+                            "runtime integration",
+                            "ledger and CAS",
+                            "sealed scorer",
+                            "operational dispatch",
+                            "forecast lanes",
+                        ]
+                        .iter()
+                        .map(|value| Json::str(value))
+                        .collect(),
+                    ),
+                ),
+            ])))
+        }
+        Verb::Capabilities => {
+            no_options(args)?;
+            VerbOutput::Capabilities(JsonDocument(registry_json()))
+        }
+        Verb::Doctor => {
+            no_options(args)?;
+            let pin = ToolchainPin::current();
+            let pin_matches = pin.channel == ToolchainChannel::Stable && pin.version == "1.95.0";
+            let document = Json::obj(vec![
+                ("status", Json::str("Degraded")),
+                (
+                    "runtime",
+                    Json::obj(vec![
+                        ("state", Json::str("NotIntegrated")),
+                        ("reason", Json::str("This command surface does not yet invoke asupersync.")),
+                    ]),
+                ),
+                (
+                    "sealer",
+                    Json::obj(vec![
+                        ("state", Json::str("NotIntegrated")),
+                        ("reason", Json::str("No sealed scorer or separate-user isolation is provided by this build.")),
+                    ]),
+                ),
+                (
+                    "ledger",
+                    Json::obj(vec![
+                        ("state", Json::str("NotIntegrated")),
+                        ("reason", Json::str("No persisted event ledger or CAS is connected.")),
+                    ]),
+                ),
+                (
+                    "toolchain",
+                    Json::obj(vec![
+                        ("channel", Json::str(pin.channel.as_str())),
+                        ("version", Json::str(&pin.version)),
+                        ("target", Json::str(&pin.target)),
+                        ("required", Json::str("stable 1.95.0")),
+                        ("matches_pin", Json::Bool(pin_matches)),
+                    ]),
+                ),
+                (
+                    "available",
+                    Json::Arr(vec![Json::str("exact fcr arithmetic"), Json::str("exact criterion evaluation")]),
+                ),
+            ]);
+            return Ok((
+                VerbOutput::Doctor(JsonDocument(document)),
+                Some("Runtime integration, ledger/CAS and the sealed scorer remain unavailable in this build."),
+            ));
+        }
+        Verb::RobotDocs => {
+            if !(args.is_empty() || args.len() == 1 && args[0] == "guide") {
+                return Ok((VerbOutput::RobotDocs(JsonDocument(robot_docs_view(args)?)), None));
+            }
+            VerbOutput::RobotDocs(JsonDocument(Json::obj(vec![
+                ("registry", registry_json()),
+                ("invocation", Json::str("fconc <verb> [options]; every response is JSON")),
+                (
+                    "global_options",
+                    Json::Arr(vec![
+                        Json::str("--json is optional and may appear anywhere"),
+                        Json::str("--world Sim is optional; every other world is refused"),
+                        Json::str("duplicate and unknown options are usage errors"),
+                        Json::str("--name=value and --name value are both supported"),
+                    ]),
+                ),
+                (
+                    "quality_inputs",
+                    Json::Arr(vec![
+                        Json::str(
+                            "Strength options are exact decimal psi strings, never binary floating-point values.",
+                        ),
+                        Json::str(
+                            "Documented records support 15, 20, 25, or at least 30 tests; no interpolation is assumed.",
+                        ),
+                        Json::str(
+                            "--no-record selects a separate table and cannot be combined with --sd-psi or --tests.",
+                        ),
+                        Json::str(
+                            "quality evaluate takes semicolon-separated tests of comma-separated specimen strengths.",
+                        ),
+                        Json::str(
+                            "Evaluation input order is chronological sample order; every supplied specimen is used.",
+                        ),
+                        Json::str(
+                            "Evaluation specimens are standard-cured toy fixtures of the explicit --specimen size.",
+                        ),
+                        Json::str(
+                            "--age-days and --protocol-age-days are exact positive decimals with whole-microsecond resolution; --tolerance-seconds is a nonnegative integer and defaults to zero.",
+                        ),
+                        Json::str(
+                            "Protocol ages are 7, 28, 56 or 90 days; the actual age may differ within the explicit tolerance.",
+                        ),
+                        Json::str(
+                            "Protocol, approval, lab, source and specimen IDs are synthetic fixture references, not verified evidence.",
+                        ),
+                        Json::str(
+                            "Every supplied specimen is preassigned in the synthetic test plan and contributes to its mean.",
+                        ),
+                        Json::str("At least two 6x12 or three 4x8 specimens form one test."),
+                    ]),
+                ),
+                (
+                    "limits",
+                    Json::Arr(vec![
+                        Json::str("Finite-record factors and the no-record table remain FACT[U], pending OPEN-QUAL-3."),
+                        Json::str(
+                            "Low results emit mathematical triggers; they do not issue acceptance or structural sign-off.",
+                        ),
+                        Json::str(
+                            "Source/authority verification, complete investigation graphs and exposure accounting remain unimplemented.",
+                        ),
+                    ]),
+                ),
+            ])))
+        }
+        Verb::RefusalExplain => {
+            if args.len() != 1 {
+                return Err(CliError::usage("refusal explain requires one active code, such as 131 or FCONC-REF-131"));
+            }
+            let text = args[0].strip_prefix("FCONC-REF-").unwrap_or(&args[0]);
+            let number = u16::try_from(integer(text, "code")?)
+                .map_err(|_| CliError::usage("Refusal code is outside the registered range"))?;
+            let code = RefusalCode::from_number(number)
+                .ok_or_else(|| CliError::usage(format!("No active refusal is registered as FCONC-REF-{number}")))?;
+            VerbOutput::RefusalExplain(RefusalOutput(code))
+        }
+        Verb::QualityFcr => quality_fcr(args)?,
+        Verb::QualityEvaluate => quality_evaluate(args)?,
+    };
+    Ok((output, None))
+}
+fn quality_fcr(args: &[String]) -> Result<VerbOutput, CliError> {
+    let options = options(args, &["fc-psi", "sd-psi", "tests", "target-psi"], &["no-record"])?;
+    let fc = parse_psi(options.required("fc-psi")?, "fc-psi")?;
+    // These identities are scoped to one disposable Sim fixture, never admitted evidence.
+    let mut mint = IdMint::new(1)?;
+    let rule = mint.mint::<RuleEdition>()?;
+    let basis = if options.switch("no-record") {
+        if options.optional("sd-psi").is_some() || options.optional("tests").is_some() {
+            return Err(CliError::usage("--no-record cannot be combined with --sd-psi or --tests"));
+        }
+        FcrBasis::no_record(rule)
+    } else {
+        let sd = parse_psi(options.required("sd-psi")?, "sd-psi")?;
+        let tests = u16::try_from(integer(options.required("tests")?, "tests")?)
+            .map_err(|_| CliError::usage("--tests exceeds 65535 documented tests"))?;
+        FcrBasis::documented(rule, sd, tests, mint.mint::<Claim>()?)?
+    };
+    let target = options.optional("target-psi").map(|text| parse_psi(text, "target-psi")).transpose()?;
+    let result = required_average_strength(fc, basis, CalculationMode::Sim)?;
+    if let Some(target) = target
+        && let Err(error) = result.check_target(target)
+    {
+        return Err(CliError {
+            exit: error.refusal_code().exit(),
+            code: Some(error.refusal_code()),
+            what: format!(
+                "Target {} psi is below the required average strength {} psi: specified strength {} psi plus exact margin {} psi.",
+                strength_text(target),
+                strength_text(result.required_average()),
+                strength_text(fc),
+                strength_text(result.margin()),
+            ),
+        });
+    }
+    Ok(VerbOutput::QualityFcr(FcrOutput { result, target }))
+}
+fn quality_evaluate(args: &[String]) -> Result<VerbOutput, CliError> {
+    let options =
+        options(args, &["fc-psi", "tests", "specimen", "age-days", "protocol-age-days", "tolerance-seconds"], &[])?;
+    let fc = parse_psi(options.required("fc-psi")?, "fc-psi")?;
+    let size = match options.required("specimen")? {
+        "6x12" => SpecimenSize::Cyl6x12,
+        "4x8" => SpecimenSize::Cyl4x8,
+        _ => return Err(CliError::usage("--specimen must be 6x12 or 4x8")),
+    };
+    let age = duration_days(options.required("age-days")?, "age-days")?;
+    let protocol_age = duration_days(options.required("protocol-age-days")?, "protocol-age-days")?;
+    let tolerance =
+        duration(options.optional("tolerance-seconds").unwrap_or("0"), "tolerance-seconds", 1_000_000, true)?;
+    // All references, including the approval, are synthetic fixture IDs. This creates no authority record.
+    let mut mint = IdMint::new(1)?;
+    let protocol = AcceptanceProtocol::pin(
+        ProtocolSpec {
+            id: mint.mint::<Protocol>()?,
+            version: 1,
+            criterion: mint.mint::<RuleEdition>()?,
+            graph: mint.mint::<GraphEdition>()?,
+            approval: mint.mint::<ExternalDetermination>()?,
+            series: SeriesKey { project: mint.mint::<Project>()?, family: mint.mint::<Mix>()?, specified_strength: fc },
+            test_age: protocol_age,
+            age_tolerance: tolerance,
+            reporting_lag: Span::from_micros(0),
+            population: SpecimenPopulation {
+                size,
+                cure: Cure::StandardCured,
+                lab: mint.mint::<Lab>()?,
+                method: mint.mint::<RuleEdition>()?,
+            },
+            invalidation_reasons: Vec::new(),
+            pinned_at: ConcreteTime::from_micros(0),
+        },
+        CalculationMode::Sim,
+    )?;
+    let mut tests = Vec::new();
+    for (index, row) in options.required("tests")?.split(';').enumerate() {
+        if row.trim().is_empty() {
+            return Err(CliError::usage("--tests contains an empty test; separate tests with semicolons"));
+        }
+        let mut strengths = Vec::new();
+        for value in row.split(',') {
+            let value = value.trim();
+            if value.is_empty() {
+                return Err(CliError::usage("--tests contains an empty specimen strength"));
+            }
+            strengths.push(parse_psi(value, "tests")?);
+        }
+        let order = i64::try_from(index).map_err(|_| CliError::usage("Too many chronological tests"))?;
+        let sampled_at = ConcreteTime::from_micros(order);
+        let mut assignments = Vec::with_capacity(strengths.len());
+        for _ in &strengths {
+            assignments.push(SpecimenAssignment {
+                specimen: mint.mint::<Specimen>()?,
+                age: protocol_age,
+                role: SpecimenRole::Acceptance,
+                population: protocol.spec().population,
+            });
+        }
+        let plan = TestPlan::register(
+            &protocol,
+            TestPlanSpec {
+                test: mint.mint::<Test>()?,
+                sample: mint.mint::<Sample>()?,
+                first_contact_at: sampled_at,
+                sampled_at,
+                registered_at: sampled_at,
+                assignments,
+            },
+        )?;
+        let broken_at = sampled_at.checked_add(age).map_err(|error| {
+            CliError::domain(
+                RefusalCode::TimeOverflow,
+                format!("Specimen break time exceeds the time representation: {error}"),
+            )
+        })?;
+        let specimens = plan
+            .spec()
+            .assignments
+            .iter()
+            .zip(strengths)
+            .map(|(assignment, strength)| SpecimenResult {
+                specimen: assignment.specimen,
+                broken_at,
+                reported_at: broken_at,
+                disposition: SpecimenDisposition::Measured(strength),
+            })
+            .collect();
+        tests.push(plan.assemble(specimens)?);
+    }
+    let results = evaluate_criterion(&protocol, &tests)?;
+    let trend_episodes = trend_episodes(&results);
+    Ok(VerbOutput::QualityEvaluate(EvaluateOutput { protocol, results, trend_episodes }))
+}
+fn strength_text(strength: Psi) -> String {
+    // Exact decimal formatting; nonterminating fractions retain their rational spelling.
+    let rational = strength.value();
+    let numerator = rational.numerator() as u128;
+    let denominator = rational.denominator() as u128;
+    let mut remainder = numerator % denominator;
+    let mut result = (numerator / denominator).to_string();
+    if remainder == 0 {
+        return result;
+    }
+    result.push('.');
+    for _ in 0..128 {
+        let mut next = 0u128;
+        let mut digit = 0u8;
+        // Each addition is below 2 * i128::MAX; 10 * remainder need not fit.
+        for _ in 0..10 {
+            next += remainder;
+            if next >= denominator {
+                next -= denominator;
+                digit += 1;
+            }
+        }
+        result.push(char::from(b'0' + digit));
+        remainder = next;
+        if remainder == 0 {
+            return result;
+        }
+    }
+    rational.to_string()
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn refusal_numbers_have_exact_decimal_spelling() {
+        for value in ["0", "4000", "4692.96", "0.000001", "170141183460469231731687303715884105727"] {
+            assert_eq!(strength_text(parse_psi(value, "test").unwrap()), value);
+        }
+        assert_eq!(strength_text(Psi::new(Rational::new(1, 3).unwrap().into()).unwrap()), "1/3");
+    }
+}

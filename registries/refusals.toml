@@ -8,7 +8,9 @@
 # [[block]]: the owner blocks (App. I.1). [[refusal]]: one row per code: `name`, `meaning`, `section`, `status`
 # (`active`, or `retired`, which is never emitted and reserved against reuse), `exit` and `effect_state` (active
 # codes), `fix_cmd` (a `fconc` command template) and `fix_hint` (prose) where the plan gives them, `fix_source`
-# (the plan line each fix came from), and `crate` once some crate emits the code.
+# (the plan line each fix came from), and `crate` for the single originating owner once it emits the code.
+# `forwarded_by` optionally lists downstream crates permitted to propagate that code; each must have a
+# direct normal path dependency on its owner. Forwarding does not transfer ownership or permit new codes.
 #
 # The plan names 382 of the 419 active codes and gives a fix for 343. The other 37 names (`name_authored =
 # true`) and 76 fix hints (`fix_source = "authored:2026-11-29"`) were written here from each code's meaning
@@ -492,6 +494,7 @@ fix_source = "authored:2026-11-29"
 [[refusal]]
 code = "FCONC-REF-131"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli", "fconc-wire"]
 name = "FcrBelowFloor"
 meaning = "target below f′cr from documented s; kept B6 code (IR-02); exit 3"
 section = "§20.11"
@@ -771,6 +774,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
+forwarded_by = ["fconc-wire"]
 fix_hint = "convert one operand through a registered BasisBridge before the cross-basis operation"
 fix_source = "authored:2026-11-29"
 
@@ -867,6 +871,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 fix_hint = "narrow the time range or step so the checked arithmetic stays in range"
 fix_source = "authored:2026-11-29"
 
@@ -916,6 +921,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 fix_hint = "route through `Resolution` with an event"
 fix_source = "plan:2292"
 
@@ -934,6 +940,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
+forwarded_by = ["fconc-wire"]
 fix_hint = "re-encode as a canonical decimal string"
 fix_source = "plan:2294"
 
@@ -2081,6 +2088,7 @@ fix_source = "plan:10628"
 
 [[refusal]]
 code = "FCONC-REF-320"
+crate = "fconc-cli"
 name = "VerbNotAllowed"
 name_authored = true
 meaning = "Verb outside the milestone allowlist or this world (exit 2)"

@@ -1,0 +1,16 @@
+[package]
+name = "fconc-wire"
+description = "Lossless wire output for FrankenConcrete M0 calculators and discovery"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+fconc-core = { path = "../fconc-core" }
+
+[lints]
+workspace = true

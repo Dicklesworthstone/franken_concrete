@@ -3,8 +3,23 @@
 version = 4
 
 [[package]]
+name = "fconc-cli"
+version = "0.0.1"
+dependencies = [
+ "fconc-core",
+ "fconc-wire",
+]
+
+[[package]]
 name = "fconc-core"
 version = "0.0.1"
+
+[[package]]
+name = "fconc-wire"
+version = "0.0.1"
+dependencies = [
+ "fconc-core",
+]
 
 [[package]]
 name = "xtask"
