@@ -1,0 +1,2550 @@
+[
+{
+  "facility_id": 1000198,
+  "reporting_year": 2023,
+  "facility_name": "LEHIGH WHITE CEMENT CO LLC",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1000198,
+  "reporting_year": 2023,
+  "facility_name": "LEHIGH WHITE CEMENT CO LLC",
+  "ghg_quantity": "0.11",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1000198,
+  "reporting_year": 2023,
+  "facility_name": "LEHIGH WHITE CEMENT CO LLC",
+  "ghg_quantity": "1.09",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1000198,
+  "reporting_year": 2023,
+  "facility_name": "LEHIGH WHITE CEMENT CO LLC",
+  "ghg_quantity": "82466",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1000243,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US) INC JOPPA PLANT",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1000243,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US) INC JOPPA PLANT",
+  "ghg_quantity": "15.74",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1000243,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US) INC JOPPA PLANT",
+  "ghg_quantity": "2.35",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1000243,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US) INC JOPPA PLANT",
+  "ghg_quantity": "378153.8",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1000247,
+  "reporting_year": 2023,
+  "facility_name": "SIGNAL MOUNTAIN CEMENT CO",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1000247,
+  "reporting_year": 2023,
+  "facility_name": "SIGNAL MOUNTAIN CEMENT CO",
+  "ghg_quantity": "19.7",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1000247,
+  "reporting_year": 2023,
+  "facility_name": "SIGNAL MOUNTAIN CEMENT CO",
+  "ghg_quantity": "3.028",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1000247,
+  "reporting_year": 2023,
+  "facility_name": "SIGNAL MOUNTAIN CEMENT CO",
+  "ghg_quantity": "813347.8",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1000290,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1000290,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "0.037",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1000290,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "0.37",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1000290,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "59503",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1000533,
+  "reporting_year": 2023,
+  "facility_name": "SUWANNEE AMERICAN CEMENT",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1000533,
+  "reporting_year": 2023,
+  "facility_name": "SUWANNEE AMERICAN CEMENT",
+  "ghg_quantity": "10.81",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1000533,
+  "reporting_year": 2023,
+  "facility_name": "SUWANNEE AMERICAN CEMENT",
+  "ghg_quantity": "1.409",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1000533,
+  "reporting_year": 2023,
+  "facility_name": "SUWANNEE AMERICAN CEMENT",
+  "ghg_quantity": "360492",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1000633,
+  "reporting_year": 2023,
+  "facility_name": "ROANOKE CEMENT CO - CLOVERDALE",
+  "ghg_quantity": "27.01",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1000633,
+  "reporting_year": 2023,
+  "facility_name": "ROANOKE CEMENT CO - CLOVERDALE",
+  "ghg_quantity": "3.84",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1000633,
+  "reporting_year": 2023,
+  "facility_name": "ROANOKE CEMENT CO - CLOVERDALE",
+  "ghg_quantity": "797522",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1000633,
+  "reporting_year": 2023,
+  "facility_name": "ROANOKE CEMENT CO - CLOVERDALE",
+  "ghg_quantity": "8056",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1001689,
+  "reporting_year": 2023,
+  "facility_name": "Drake Cement",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1001689,
+  "reporting_year": 2023,
+  "facility_name": "Drake Cement",
+  "ghg_quantity": "13.53",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1001689,
+  "reporting_year": 2023,
+  "facility_name": "Drake Cement",
+  "ghg_quantity": "1.93",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1001689,
+  "reporting_year": 2023,
+  "facility_name": "Drake Cement",
+  "ghg_quantity": "482537",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1001701,
+  "reporting_year": 2023,
+  "facility_name": "MONARCH CEMENT COMPANY (THE)",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1001701,
+  "reporting_year": 2023,
+  "facility_name": "MONARCH CEMENT COMPANY (THE)",
+  "ghg_quantity": "0",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1001701,
+  "reporting_year": 2023,
+  "facility_name": "MONARCH CEMENT COMPANY (THE)",
+  "ghg_quantity": "0",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1001701,
+  "reporting_year": 2023,
+  "facility_name": "MONARCH CEMENT COMPANY (THE)",
+  "ghg_quantity": "938475",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1001835,
+  "reporting_year": 2023,
+  "facility_name": "HEIDELBERG MATERIALS US CEMENT LLC/ NAZARETH",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1001835,
+  "reporting_year": 2023,
+  "facility_name": "HEIDELBERG MATERIALS US CEMENT LLC/ NAZARETH",
+  "ghg_quantity": "0.32",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1001835,
+  "reporting_year": 2023,
+  "facility_name": "HEIDELBERG MATERIALS US CEMENT LLC/ NAZARETH",
+  "ghg_quantity": "3.11",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1001835,
+  "reporting_year": 2023,
+  "facility_name": "HEIDELBERG MATERIALS US CEMENT LLC/ NAZARETH",
+  "ghg_quantity": "645710",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002049,
+  "reporting_year": 2023,
+  "facility_name": "LEHIGH CEMENT CO LLC / WACO PLANT",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1002049,
+  "reporting_year": 2023,
+  "facility_name": "LEHIGH CEMENT CO LLC / WACO PLANT",
+  "ghg_quantity": "0",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1002049,
+  "reporting_year": 2023,
+  "facility_name": "LEHIGH CEMENT CO LLC / WACO PLANT",
+  "ghg_quantity": "0",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1002049,
+  "reporting_year": 2023,
+  "facility_name": "LEHIGH CEMENT CO LLC / WACO PLANT",
+  "ghg_quantity": "79635",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002055,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) Inc",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1002055,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) Inc",
+  "ghg_quantity": "1250747",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002055,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) Inc",
+  "ghg_quantity": "41.21",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1002055,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) Inc",
+  "ghg_quantity": "5.26",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1002102,
+  "reporting_year": 2023,
+  "facility_name": "TEXAS LEHIGH CEMENT COMPANY LP",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1002102,
+  "reporting_year": 2023,
+  "facility_name": "TEXAS LEHIGH CEMENT COMPANY LP",
+  "ghg_quantity": "31.71",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1002102,
+  "reporting_year": 2023,
+  "facility_name": "TEXAS LEHIGH CEMENT COMPANY LP",
+  "ghg_quantity": "4.741",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1002102,
+  "reporting_year": 2023,
+  "facility_name": "TEXAS LEHIGH CEMENT COMPANY LP",
+  "ghg_quantity": "816021",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002204,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM INCORPORATED",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1002204,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM INCORPORATED",
+  "ghg_quantity": "29.86",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1002204,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM INCORPORATED",
+  "ghg_quantity": "3.85",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1002204,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM INCORPORATED",
+  "ghg_quantity": "427808",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002308,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX Construction Materials Pacific LLC",
+  "ghg_quantity": "134137",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1002308,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX Construction Materials Pacific LLC",
+  "ghg_quantity": "13.763",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1002308,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX Construction Materials Pacific LLC",
+  "ghg_quantity": "1805613.9",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002308,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX Construction Materials Pacific LLC",
+  "ghg_quantity": "71.07",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1002421,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1002421,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY",
+  "ghg_quantity": "25.4",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1002421,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY",
+  "ghg_quantity": "3.23",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1002421,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY",
+  "ghg_quantity": "640264",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002517,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1002517,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "0.534",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1002517,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "3.63",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1002517,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "67491.6",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002527,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-DURKEE",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1002527,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-DURKEE",
+  "ghg_quantity": "14.3",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1002527,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-DURKEE",
+  "ghg_quantity": "1.95",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1002527,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-DURKEE",
+  "ghg_quantity": "579182.1",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002530,
+  "reporting_year": 2023,
+  "facility_name": "Ash Grove Cement Company-LEAMINGTON",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1002530,
+  "reporting_year": 2023,
+  "facility_name": "Ash Grove Cement Company-LEAMINGTON",
+  "ghg_quantity": "21.5",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1002530,
+  "reporting_year": 2023,
+  "facility_name": "Ash Grove Cement Company-LEAMINGTON",
+  "ghg_quantity": "3.1",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1002530,
+  "reporting_year": 2023,
+  "facility_name": "Ash Grove Cement Company-LEAMINGTON",
+  "ghg_quantity": "547253",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002531,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-MONTANA CITY",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1002531,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-MONTANA CITY",
+  "ghg_quantity": "19.11",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1002531,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-MONTANA CITY",
+  "ghg_quantity": "2.779",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1002531,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-MONTANA CITY",
+  "ghg_quantity": "321402.8",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002537,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-SEATTLE",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1002537,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-SEATTLE",
+  "ghg_quantity": "13",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1002537,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-SEATTLE",
+  "ghg_quantity": "2",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1002537,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-SEATTLE",
+  "ghg_quantity": "366544",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002566,
+  "reporting_year": 2023,
+  "facility_name": "Tehachapi Cement Plant",
+  "ghg_quantity": "17000",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1002566,
+  "reporting_year": 2023,
+  "facility_name": "Tehachapi Cement Plant",
+  "ghg_quantity": "26.02",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1002566,
+  "reporting_year": 2023,
+  "facility_name": "Tehachapi Cement Plant",
+  "ghg_quantity": "3.567",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1002566,
+  "reporting_year": 2023,
+  "facility_name": "Tehachapi Cement Plant",
+  "ghg_quantity": "508220",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002665,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT CO-CHANUTE PLANT",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1002665,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT CO-CHANUTE PLANT",
+  "ghg_quantity": "1296666.5",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002665,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT CO-CHANUTE PLANT",
+  "ghg_quantity": "25.8",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1002665,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT CO-CHANUTE PLANT",
+  "ghg_quantity": "3.72",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1002750,
+  "reporting_year": 2023,
+  "facility_name": "Argos Cement LLC - Harleyville Plant",
+  "ghg_quantity": "18.34",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1002750,
+  "reporting_year": 2023,
+  "facility_name": "Argos Cement LLC - Harleyville Plant",
+  "ghg_quantity": "2.387",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1002750,
+  "reporting_year": 2023,
+  "facility_name": "Argos Cement LLC - Harleyville Plant",
+  "ghg_quantity": "473.7",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1002750,
+  "reporting_year": 2023,
+  "facility_name": "Argos Cement LLC - Harleyville Plant",
+  "ghg_quantity": "614622.7",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002787,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1002787,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "11.388",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1002787,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "1852019",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1002787,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "78.16",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1003002,
+  "reporting_year": 2023,
+  "facility_name": "RIVER CEMENT COMPANY DBA BUZZI UNICEM USA",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1003002,
+  "reporting_year": 2023,
+  "facility_name": "RIVER CEMENT COMPANY DBA BUZZI UNICEM USA",
+  "ghg_quantity": "1552922.8",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1003002,
+  "reporting_year": 2023,
+  "facility_name": "RIVER CEMENT COMPANY DBA BUZZI UNICEM USA",
+  "ghg_quantity": "37.18",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1003002,
+  "reporting_year": 2023,
+  "facility_name": "RIVER CEMENT COMPANY DBA BUZZI UNICEM USA",
+  "ghg_quantity": "5.271",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1003008,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US) Inc. - Portland Plant",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1003008,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US) Inc. - Portland Plant",
+  "ghg_quantity": "32.62",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1003008,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US) Inc. - Portland Plant",
+  "ghg_quantity": "4.24",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1003008,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US) Inc. - Portland Plant",
+  "ghg_quantity": "734198",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1003067,
+  "reporting_year": 2023,
+  "facility_name": "GCC RIO GRANDE INC",
+  "ghg_quantity": "15027",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1003067,
+  "reporting_year": 2023,
+  "facility_name": "GCC RIO GRANDE INC",
+  "ghg_quantity": "31.56",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1003067,
+  "reporting_year": 2023,
+  "facility_name": "GCC RIO GRANDE INC",
+  "ghg_quantity": "4.829",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1003067,
+  "reporting_year": 2023,
+  "facility_name": "GCC RIO GRANDE INC",
+  "ghg_quantity": "605743.8",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1003303,
+  "reporting_year": 2023,
+  "facility_name": "Brooksville South Cement Plant",
+  "ghg_quantity": "15419.4",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1003303,
+  "reporting_year": 2023,
+  "facility_name": "Brooksville South Cement Plant",
+  "ghg_quantity": "33.88",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1003303,
+  "reporting_year": 2023,
+  "facility_name": "Brooksville South Cement Plant",
+  "ghg_quantity": "5.42",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1003303,
+  "reporting_year": 2023,
+  "facility_name": "Brooksville South Cement Plant",
+  "ghg_quantity": "728540.9",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1003594,
+  "reporting_year": 2023,
+  "facility_name": "DRAGON CEMENT",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1003594,
+  "reporting_year": 2023,
+  "facility_name": "DRAGON CEMENT",
+  "ghg_quantity": "11.58",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1003594,
+  "reporting_year": 2023,
+  "facility_name": "DRAGON CEMENT",
+  "ghg_quantity": "1.67",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1003594,
+  "reporting_year": 2023,
+  "facility_name": "DRAGON CEMENT",
+  "ghg_quantity": "234810.7",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1003643,
+  "reporting_year": 2023,
+  "facility_name": "PHOENIX CEMENT COMPANY\\S CLARKDALE FACILITY",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1003643,
+  "reporting_year": 2023,
+  "facility_name": "PHOENIX CEMENT COMPANY\\S CLARKDALE FACILITY",
+  "ghg_quantity": "28.29",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1003643,
+  "reporting_year": 2023,
+  "facility_name": "PHOENIX CEMENT COMPANY\\S CLARKDALE FACILITY",
+  "ghg_quantity": "4.08",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1003643,
+  "reporting_year": 2023,
+  "facility_name": "PHOENIX CEMENT COMPANY\\S CLARKDALE FACILITY",
+  "ghg_quantity": "765245.1",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1003770,
+  "reporting_year": 2023,
+  "facility_name": "GIANT CEMENT COMPANY",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1003770,
+  "reporting_year": 2023,
+  "facility_name": "GIANT CEMENT COMPANY",
+  "ghg_quantity": "0.318",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1003770,
+  "reporting_year": 2023,
+  "facility_name": "GIANT CEMENT COMPANY",
+  "ghg_quantity": "2.46",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1003770,
+  "reporting_year": 2023,
+  "facility_name": "GIANT CEMENT COMPANY",
+  "ghg_quantity": "498527.4",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1003883,
+  "reporting_year": 2023,
+  "facility_name": "SUWANNEE AMERICAN CEMENT COMPANY, LLC",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1003883,
+  "reporting_year": 2023,
+  "facility_name": "SUWANNEE AMERICAN CEMENT COMPANY, LLC",
+  "ghg_quantity": "0.697",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1003883,
+  "reporting_year": 2023,
+  "facility_name": "SUWANNEE AMERICAN CEMENT COMPANY, LLC",
+  "ghg_quantity": "566900.4",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1003883,
+  "reporting_year": 2023,
+  "facility_name": "SUWANNEE AMERICAN CEMENT COMPANY, LLC",
+  "ghg_quantity": "5.87",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1003891,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1003891,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "0.357",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1003891,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "3.57",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1003891,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials US Cement LLC",
+  "ghg_quantity": "751081.4",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1004078,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US), Inc.",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1004078,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US), Inc.",
+  "ghg_quantity": "19.26",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1004078,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US), Inc.",
+  "ghg_quantity": "2.8",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1004078,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US), Inc.",
+  "ghg_quantity": "450123",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1004131,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC. DEVIL\\S SLIDE PLANT",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1004131,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC. DEVIL\\S SLIDE PLANT",
+  "ghg_quantity": "40.79",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1004131,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC. DEVIL\\S SLIDE PLANT",
+  "ghg_quantity": "5.59",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1004131,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC. DEVIL\\S SLIDE PLANT",
+  "ghg_quantity": "576466",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1004174,
+  "reporting_year": 2023,
+  "facility_name": "NEVADA CEMENT COMPANY",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1004174,
+  "reporting_year": 2023,
+  "facility_name": "NEVADA CEMENT COMPANY",
+  "ghg_quantity": "12.26",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1004174,
+  "reporting_year": 2023,
+  "facility_name": "NEVADA CEMENT COMPANY",
+  "ghg_quantity": "1.871",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1004174,
+  "reporting_year": 2023,
+  "facility_name": "NEVADA CEMENT COMPANY",
+  "ghg_quantity": "379686",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1004270,
+  "reporting_year": 2023,
+  "facility_name": "CAPITOL CEMENT PLANT",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1004270,
+  "reporting_year": 2023,
+  "facility_name": "CAPITOL CEMENT PLANT",
+  "ghg_quantity": "15.98",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1004270,
+  "reporting_year": 2023,
+  "facility_name": "CAPITOL CEMENT PLANT",
+  "ghg_quantity": "2.263",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1004270,
+  "reporting_year": 2023,
+  "facility_name": "CAPITOL CEMENT PLANT",
+  "ghg_quantity": "485594",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1004289,
+  "reporting_year": 2023,
+  "facility_name": "LONE STAR IND INC DBA BUZZI UNICEM USA PRYOR CEMENT PLANT",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1004289,
+  "reporting_year": 2023,
+  "facility_name": "LONE STAR IND INC DBA BUZZI UNICEM USA PRYOR CEMENT PLANT",
+  "ghg_quantity": "14.6",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1004289,
+  "reporting_year": 2023,
+  "facility_name": "LONE STAR IND INC DBA BUZZI UNICEM USA PRYOR CEMENT PLANT",
+  "ghg_quantity": "2.128",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1004289,
+  "reporting_year": 2023,
+  "facility_name": "LONE STAR IND INC DBA BUZZI UNICEM USA PRYOR CEMENT PLANT",
+  "ghg_quantity": "254421.5",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1004385,
+  "reporting_year": 2023,
+  "facility_name": "Central Plains Cement Company LLC",
+  "ghg_quantity": "35256",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1004385,
+  "reporting_year": 2023,
+  "facility_name": "Central Plains Cement Company LLC",
+  "ghg_quantity": "41.8",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1004385,
+  "reporting_year": 2023,
+  "facility_name": "Central Plains Cement Company LLC",
+  "ghg_quantity": "5.9",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1004385,
+  "reporting_year": 2023,
+  "facility_name": "Central Plains Cement Company LLC",
+  "ghg_quantity": "741454",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1004539,
+  "reporting_year": 2023,
+  "facility_name": "GCC DACOTAH",
+  "ghg_quantity": "0",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1004539,
+  "reporting_year": 2023,
+  "facility_name": "GCC DACOTAH",
+  "ghg_quantity": "0",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1004539,
+  "reporting_year": 2023,
+  "facility_name": "GCC DACOTAH",
+  "ghg_quantity": "817514",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1004539,
+  "reporting_year": 2023,
+  "facility_name": "GCC DACOTAH",
+  "ghg_quantity": "8257",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1004612,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Redding Cement Plant",
+  "ghg_quantity": "20.51",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1004612,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Redding Cement Plant",
+  "ghg_quantity": "2.8",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1004612,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Redding Cement Plant",
+  "ghg_quantity": "363482",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1004612,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Redding Cement Plant",
+  "ghg_quantity": "7427",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1004721,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX CONSTRUCTION MATERIALS ATLANTIC LLC",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1004721,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX CONSTRUCTION MATERIALS ATLANTIC LLC",
+  "ghg_quantity": "19.72",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1004721,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX CONSTRUCTION MATERIALS ATLANTIC LLC",
+  "ghg_quantity": "2.87",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1004721,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX CONSTRUCTION MATERIALS ATLANTIC LLC",
+  "ghg_quantity": "440115",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1004758,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX MIAMI",
+  "ghg_quantity": "26.75",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1004758,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX MIAMI",
+  "ghg_quantity": "4",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1004758,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX MIAMI",
+  "ghg_quantity": "5433.7",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1004758,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX MIAMI",
+  "ghg_quantity": "574059.2",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1004810,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US) Inc",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1004810,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US) Inc",
+  "ghg_quantity": "28.75",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1004810,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US) Inc",
+  "ghg_quantity": "3.89",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1004810,
+  "reporting_year": 2023,
+  "facility_name": "Holcim (US) Inc",
+  "ghg_quantity": "613758",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1005302,
+  "reporting_year": 2023,
+  "facility_name": "LONE STAR INDUSTRIES INC",
+  "ghg_quantity": "1024775",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1005302,
+  "reporting_year": 2023,
+  "facility_name": "LONE STAR INDUSTRIES INC",
+  "ghg_quantity": "47.96",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1005302,
+  "reporting_year": 2023,
+  "facility_name": "LONE STAR INDUSTRIES INC",
+  "ghg_quantity": "7.39",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1005302,
+  "reporting_year": 2023,
+  "facility_name": "LONE STAR INDUSTRIES INC",
+  "ghg_quantity": "74179.4",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1005331,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX SOUTHEAST LLC",
+  "ghg_quantity": "18.83",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1005331,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX SOUTHEAST LLC",
+  "ghg_quantity": "3.147",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1005331,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX SOUTHEAST LLC",
+  "ghg_quantity": "357988.9",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1005331,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX SOUTHEAST LLC",
+  "ghg_quantity": "45971.1",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1005352,
+  "reporting_year": 2023,
+  "facility_name": "LEHIGH CEMENT CO LLC",
+  "ghg_quantity": "18.09",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1005352,
+  "reporting_year": 2023,
+  "facility_name": "LEHIGH CEMENT CO LLC",
+  "ghg_quantity": "2.32",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1005352,
+  "reporting_year": 2023,
+  "facility_name": "LEHIGH CEMENT CO LLC",
+  "ghg_quantity": "440291.4",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1005352,
+  "reporting_year": 2023,
+  "facility_name": "LEHIGH CEMENT CO LLC",
+  "ghg_quantity": "72669.5",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1005360,
+  "reporting_year": 2023,
+  "facility_name": "Lafarge Ravena Cement Plant",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1005360,
+  "reporting_year": 2023,
+  "facility_name": "Lafarge Ravena Cement Plant",
+  "ghg_quantity": "1119244",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1005360,
+  "reporting_year": 2023,
+  "facility_name": "Lafarge Ravena Cement Plant",
+  "ghg_quantity": "18.24",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1005360,
+  "reporting_year": 2023,
+  "facility_name": "Lafarge Ravena Cement Plant",
+  "ghg_quantity": "2.49",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1005458,
+  "reporting_year": 2023,
+  "facility_name": "Argos Cement LLC",
+  "ghg_quantity": "38.47",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1005458,
+  "reporting_year": 2023,
+  "facility_name": "Argos Cement LLC",
+  "ghg_quantity": "5.29",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1005458,
+  "reporting_year": 2023,
+  "facility_name": "Argos Cement LLC",
+  "ghg_quantity": "64875.4",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1005458,
+  "reporting_year": 2023,
+  "facility_name": "Argos Cement LLC",
+  "ghg_quantity": "806015.6",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1005622,
+  "reporting_year": 2023,
+  "facility_name": "KEYSTONE CEMENT COMPANY",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1005622,
+  "reporting_year": 2023,
+  "facility_name": "KEYSTONE CEMENT COMPANY",
+  "ghg_quantity": "1.053",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1005622,
+  "reporting_year": 2023,
+  "facility_name": "KEYSTONE CEMENT COMPANY",
+  "ghg_quantity": "683992",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1005622,
+  "reporting_year": 2023,
+  "facility_name": "KEYSTONE CEMENT COMPANY",
+  "ghg_quantity": "7.8",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1005629,
+  "reporting_year": 2023,
+  "facility_name": "St Marys Cement INC",
+  "ghg_quantity": "11.92",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1005629,
+  "reporting_year": 2023,
+  "facility_name": "St Marys Cement INC",
+  "ghg_quantity": "1419268.1",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1005629,
+  "reporting_year": 2023,
+  "facility_name": "St Marys Cement INC",
+  "ghg_quantity": "3669.5",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1005629,
+  "reporting_year": 2023,
+  "facility_name": "St Marys Cement INC",
+  "ghg_quantity": "82.87",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1005639,
+  "reporting_year": 2023,
+  "facility_name": "LAFARGE NA WHITEHALL PLANT",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1005639,
+  "reporting_year": 2023,
+  "facility_name": "LAFARGE NA WHITEHALL PLANT",
+  "ghg_quantity": "290933",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1005639,
+  "reporting_year": 2023,
+  "facility_name": "LAFARGE NA WHITEHALL PLANT",
+  "ghg_quantity": "30.7",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1005639,
+  "reporting_year": 2023,
+  "facility_name": "LAFARGE NA WHITEHALL PLANT",
+  "ghg_quantity": "4.15",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1005662,
+  "reporting_year": 2023,
+  "facility_name": "Mitsubishi Cement Corp Cushenbury Cement Plant",
+  "ghg_quantity": "1174637",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1005662,
+  "reporting_year": 2023,
+  "facility_name": "Mitsubishi Cement Corp Cushenbury Cement Plant",
+  "ghg_quantity": "42261",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1005662,
+  "reporting_year": 2023,
+  "facility_name": "Mitsubishi Cement Corp Cushenbury Cement Plant",
+  "ghg_quantity": "54.57",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1005662,
+  "reporting_year": 2023,
+  "facility_name": "Mitsubishi Cement Corp Cushenbury Cement Plant",
+  "ghg_quantity": "8.577",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1005742,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials/EVANSVILLE CEMENT PLT & QUARRY",
+  "ghg_quantity": "25651",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1005742,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials/EVANSVILLE CEMENT PLT & QUARRY",
+  "ghg_quantity": "26.94",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1005742,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials/EVANSVILLE CEMENT PLT & QUARRY",
+  "ghg_quantity": "3.46",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1005742,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials/EVANSVILLE CEMENT PLT & QUARRY",
+  "ghg_quantity": "550161",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1005874,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC. D/B/A LAFARGE ALPENA",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1005874,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC. D/B/A LAFARGE ALPENA",
+  "ghg_quantity": "1766052",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1005874,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC. D/B/A LAFARGE ALPENA",
+  "ghg_quantity": "33.66",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1005874,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC. D/B/A LAFARGE ALPENA",
+  "ghg_quantity": "6",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1005978,
+  "reporting_year": 2023,
+  "facility_name": "MOUNTAIN CEMENT CO",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1005978,
+  "reporting_year": 2023,
+  "facility_name": "MOUNTAIN CEMENT CO",
+  "ghg_quantity": "17.09",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1005978,
+  "reporting_year": 2023,
+  "facility_name": "MOUNTAIN CEMENT CO",
+  "ghg_quantity": "2.76",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1005978,
+  "reporting_year": 2023,
+  "facility_name": "MOUNTAIN CEMENT CO",
+  "ghg_quantity": "521008.5",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1005987,
+  "reporting_year": 2023,
+  "facility_name": "CONTINENTAL CEMENT COMPANY LLC",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1005987,
+  "reporting_year": 2023,
+  "facility_name": "CONTINENTAL CEMENT COMPANY LLC",
+  "ghg_quantity": "27.92",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1005987,
+  "reporting_year": 2023,
+  "facility_name": "CONTINENTAL CEMENT COMPANY LLC",
+  "ghg_quantity": "4.14",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1005987,
+  "reporting_year": 2023,
+  "facility_name": "CONTINENTAL CEMENT COMPANY LLC",
+  "ghg_quantity": "545225",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006077,
+  "reporting_year": 2023,
+  "facility_name": "Davenport Plant",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006077,
+  "reporting_year": 2023,
+  "facility_name": "Davenport Plant",
+  "ghg_quantity": "48.36",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006077,
+  "reporting_year": 2023,
+  "facility_name": "Davenport Plant",
+  "ghg_quantity": "7.86",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006077,
+  "reporting_year": 2023,
+  "facility_name": "Davenport Plant",
+  "ghg_quantity": "837585",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006110,
+  "reporting_year": 2023,
+  "facility_name": "Lone Star Industries, Inc. /dba/ BUZZI UNICEM USA",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006110,
+  "reporting_year": 2023,
+  "facility_name": "Lone Star Industries, Inc. /dba/ BUZZI UNICEM USA",
+  "ghg_quantity": "0.697",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006110,
+  "reporting_year": 2023,
+  "facility_name": "Lone Star Industries, Inc. /dba/ BUZZI UNICEM USA",
+  "ghg_quantity": "5.8",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006110,
+  "reporting_year": 2023,
+  "facility_name": "Lone Star Industries, Inc. /dba/ BUZZI UNICEM USA",
+  "ghg_quantity": "631827.4",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006112,
+  "reporting_year": 2023,
+  "facility_name": "LONE STAR INDUSTRIES",
+  "ghg_quantity": "143742",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006112,
+  "reporting_year": 2023,
+  "facility_name": "LONE STAR INDUSTRIES",
+  "ghg_quantity": "21.62",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006112,
+  "reporting_year": 2023,
+  "facility_name": "LONE STAR INDUSTRIES",
+  "ghg_quantity": "3.059",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006112,
+  "reporting_year": 2023,
+  "facility_name": "LONE STAR INDUSTRIES",
+  "ghg_quantity": "865252.3",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006136,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006136,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials",
+  "ghg_quantity": "0.164",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006136,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials",
+  "ghg_quantity": "1.06",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006136,
+  "reporting_year": 2023,
+  "facility_name": "Heidelberg Materials",
+  "ghg_quantity": "444657.5",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006164,
+  "reporting_year": 2023,
+  "facility_name": "Argos Puerto Rico, Corp.",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006164,
+  "reporting_year": 2023,
+  "facility_name": "Argos Puerto Rico, Corp.",
+  "ghg_quantity": "0",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006164,
+  "reporting_year": 2023,
+  "facility_name": "Argos Puerto Rico, Corp.",
+  "ghg_quantity": "0",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006164,
+  "reporting_year": 2023,
+  "facility_name": "Argos Puerto Rico, Corp.",
+  "ghg_quantity": "0",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006185,
+  "reporting_year": 2023,
+  "facility_name": "Trident",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006185,
+  "reporting_year": 2023,
+  "facility_name": "Trident",
+  "ghg_quantity": "0.912",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006185,
+  "reporting_year": 2023,
+  "facility_name": "Trident",
+  "ghg_quantity": "249527",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006185,
+  "reporting_year": 2023,
+  "facility_name": "Trident",
+  "ghg_quantity": "6.57",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006212,
+  "reporting_year": 2023,
+  "facility_name": "Fairborn Cement Company LLC",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006212,
+  "reporting_year": 2023,
+  "facility_name": "Fairborn Cement Company LLC",
+  "ghg_quantity": "22.25",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006212,
+  "reporting_year": 2023,
+  "facility_name": "Fairborn Cement Company LLC",
+  "ghg_quantity": "3.22",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006212,
+  "reporting_year": 2023,
+  "facility_name": "Fairborn Cement Company LLC",
+  "ghg_quantity": "476684",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006234,
+  "reporting_year": 2023,
+  "facility_name": "HM Cement Southeast LLC",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006234,
+  "reporting_year": 2023,
+  "facility_name": "HM Cement Southeast LLC",
+  "ghg_quantity": "0.238",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006234,
+  "reporting_year": 2023,
+  "facility_name": "HM Cement Southeast LLC",
+  "ghg_quantity": "2.38",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006234,
+  "reporting_year": 2023,
+  "facility_name": "HM Cement Southeast LLC",
+  "ghg_quantity": "522309.4",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006363,
+  "reporting_year": 2023,
+  "facility_name": "GCC Permian, LLC",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006363,
+  "reporting_year": 2023,
+  "facility_name": "GCC Permian, LLC",
+  "ghg_quantity": "0.209",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006363,
+  "reporting_year": 2023,
+  "facility_name": "GCC Permian, LLC",
+  "ghg_quantity": "2.09",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006363,
+  "reporting_year": 2023,
+  "facility_name": "GCC Permian, LLC",
+  "ghg_quantity": "302023",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006450,
+  "reporting_year": 2023,
+  "facility_name": "HERCULES CEMENT STOCKERTOWN PLT QUARRY",
+  "ghg_quantity": "18164.3",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006450,
+  "reporting_year": 2023,
+  "facility_name": "HERCULES CEMENT STOCKERTOWN PLT QUARRY",
+  "ghg_quantity": "33.55",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006450,
+  "reporting_year": 2023,
+  "facility_name": "HERCULES CEMENT STOCKERTOWN PLT QUARRY",
+  "ghg_quantity": "435942.7",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006450,
+  "reporting_year": 2023,
+  "facility_name": "HERCULES CEMENT STOCKERTOWN PLT QUARRY",
+  "ghg_quantity": "4.66",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006642,
+  "reporting_year": 2023,
+  "facility_name": "NATIONAL CEMENT CO OF CALIFORNIA INC",
+  "ghg_quantity": "124109",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006642,
+  "reporting_year": 2023,
+  "facility_name": "NATIONAL CEMENT CO OF CALIFORNIA INC",
+  "ghg_quantity": "65.17",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006642,
+  "reporting_year": 2023,
+  "facility_name": "NATIONAL CEMENT CO OF CALIFORNIA INC",
+  "ghg_quantity": "678080",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006642,
+  "reporting_year": 2023,
+  "facility_name": "NATIONAL CEMENT CO OF CALIFORNIA INC",
+  "ghg_quantity": "8.84",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006659,
+  "reporting_year": 2023,
+  "facility_name": "ARGOS CEMENT LLC. - ROBERTA PLANT",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006659,
+  "reporting_year": 2023,
+  "facility_name": "ARGOS CEMENT LLC. - ROBERTA PLANT",
+  "ghg_quantity": "1054894.2",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006659,
+  "reporting_year": 2023,
+  "facility_name": "ARGOS CEMENT LLC. - ROBERTA PLANT",
+  "ghg_quantity": "59.91",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006659,
+  "reporting_year": 2023,
+  "facility_name": "ARGOS CEMENT LLC. - ROBERTA PLANT",
+  "ghg_quantity": "8.156",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006669,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Company Rillito Plant",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006669,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Company Rillito Plant",
+  "ghg_quantity": "31.98",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006669,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Company Rillito Plant",
+  "ghg_quantity": "4.61",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006669,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Company Rillito Plant",
+  "ghg_quantity": "786150.9",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006738,
+  "reporting_year": 2023,
+  "facility_name": "ILLINOIS CEMENT CO",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006738,
+  "reporting_year": 2023,
+  "facility_name": "ILLINOIS CEMENT CO",
+  "ghg_quantity": "15.35",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006738,
+  "reporting_year": 2023,
+  "facility_name": "ILLINOIS CEMENT CO",
+  "ghg_quantity": "2.557",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006738,
+  "reporting_year": 2023,
+  "facility_name": "ILLINOIS CEMENT CO",
+  "ghg_quantity": "760415",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006785,
+  "reporting_year": 2023,
+  "facility_name": "ARMSTRONG CEMENT & SUPPLY",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006785,
+  "reporting_year": 2023,
+  "facility_name": "ARMSTRONG CEMENT & SUPPLY",
+  "ghg_quantity": "12.51",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006785,
+  "reporting_year": 2023,
+  "facility_name": "ARMSTRONG CEMENT & SUPPLY",
+  "ghg_quantity": "1.82",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006785,
+  "reporting_year": 2023,
+  "facility_name": "ARMSTRONG CEMENT & SUPPLY",
+  "ghg_quantity": "183696.2",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006815,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC.",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006815,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC.",
+  "ghg_quantity": "1201736",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1006815,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC.",
+  "ghg_quantity": "36.02",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006815,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC.",
+  "ghg_quantity": "5.26",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006842,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Company Mojave Plant",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1006842,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Company Mojave Plant",
+  "ghg_quantity": "32.98",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1006842,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Company Mojave Plant",
+  "ghg_quantity": "4.75",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1006842,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Company Mojave Plant",
+  "ghg_quantity": "988413.7",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007052,
+  "reporting_year": 2023,
+  "facility_name": "TARMAC PENNSUCO COMPLEX",
+  "ghg_quantity": "1012641",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007052,
+  "reporting_year": 2023,
+  "facility_name": "TARMAC PENNSUCO COMPLEX",
+  "ghg_quantity": "1379.3",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1007052,
+  "reporting_year": 2023,
+  "facility_name": "TARMAC PENNSUCO COMPLEX",
+  "ghg_quantity": "3.88",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1007052,
+  "reporting_year": 2023,
+  "facility_name": "TARMAC PENNSUCO COMPLEX",
+  "ghg_quantity": "44825",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1007208,
+  "reporting_year": 2023,
+  "facility_name": "Alamo San Antonio Cement Plant",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1007208,
+  "reporting_year": 2023,
+  "facility_name": "Alamo San Antonio Cement Plant",
+  "ghg_quantity": "29.3",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1007208,
+  "reporting_year": 2023,
+  "facility_name": "Alamo San Antonio Cement Plant",
+  "ghg_quantity": "4.23",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1007208,
+  "reporting_year": 2023,
+  "facility_name": "Alamo San Antonio Cement Plant",
+  "ghg_quantity": "785298.8",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007216,
+  "reporting_year": 2023,
+  "facility_name": "Central Plains Cement Company",
+  "ghg_quantity": "10.03",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1007216,
+  "reporting_year": 2023,
+  "facility_name": "Central Plains Cement Company",
+  "ghg_quantity": "1.56",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1007216,
+  "reporting_year": 2023,
+  "facility_name": "Central Plains Cement Company",
+  "ghg_quantity": "4395",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1007216,
+  "reporting_year": 2023,
+  "facility_name": "Central Plains Cement Company",
+  "ghg_quantity": "486068",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007552,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-Louisville",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1007552,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-Louisville",
+  "ghg_quantity": "0.66",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1007552,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-Louisville",
+  "ghg_quantity": "5.42",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1007552,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT COMPANY-Louisville",
+  "ghg_quantity": "612018",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007563,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC STE GENEVIEVE PLANT",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1007563,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC STE GENEVIEVE PLANT",
+  "ghg_quantity": "13.991",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1007563,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC STE GENEVIEVE PLANT",
+  "ghg_quantity": "2960358.3",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007563,
+  "reporting_year": 2023,
+  "facility_name": "HOLCIM (US) INC STE GENEVIEVE PLANT",
+  "ghg_quantity": "90.14",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1007566,
+  "reporting_year": 2023,
+  "facility_name": "ARGOS USA -Martinsburg",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1007566,
+  "reporting_year": 2023,
+  "facility_name": "ARGOS USA -Martinsburg",
+  "ghg_quantity": "35.92",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1007566,
+  "reporting_year": 2023,
+  "facility_name": "ARGOS USA -Martinsburg",
+  "ghg_quantity": "5.237",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1007566,
+  "reporting_year": 2023,
+  "facility_name": "ARGOS USA -Martinsburg",
+  "ghg_quantity": "840966.6",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007606,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT-FOREMAN",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1007606,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT-FOREMAN",
+  "ghg_quantity": "12.21",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1007606,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT-FOREMAN",
+  "ghg_quantity": "1.7",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1007606,
+  "reporting_year": 2023,
+  "facility_name": "ASH GROVE CEMENT-FOREMAN",
+  "ghg_quantity": "883105",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007621,
+  "reporting_year": 2023,
+  "facility_name": "Martin Marietta South Texas Cement, LLC",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1007621,
+  "reporting_year": 2023,
+  "facility_name": "Martin Marietta South Texas Cement, LLC",
+  "ghg_quantity": "1286569",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007621,
+  "reporting_year": 2023,
+  "facility_name": "Martin Marietta South Texas Cement, LLC",
+  "ghg_quantity": "39.91",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1007621,
+  "reporting_year": 2023,
+  "facility_name": "Martin Marietta South Texas Cement, LLC",
+  "ghg_quantity": "5.2",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1007663,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX Construction Materials South, LLC",
+  "ghg_quantity": "1063009.5",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007663,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX Construction Materials South, LLC",
+  "ghg_quantity": "34.4",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1007663,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX Construction Materials South, LLC",
+  "ghg_quantity": "56888",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1007663,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX Construction Materials South, LLC",
+  "ghg_quantity": "6.05",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1007766,
+  "reporting_year": 2023,
+  "facility_name": "Holcim US - Paulding Plant (INCLUDING SYSTECH ENV CORP)",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1007766,
+  "reporting_year": 2023,
+  "facility_name": "Holcim US - Paulding Plant (INCLUDING SYSTECH ENV CORP)",
+  "ghg_quantity": "1.24",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1007766,
+  "reporting_year": 2023,
+  "facility_name": "Holcim US - Paulding Plant (INCLUDING SYSTECH ENV CORP)",
+  "ghg_quantity": "356988",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007766,
+  "reporting_year": 2023,
+  "facility_name": "Holcim US - Paulding Plant (INCLUDING SYSTECH ENV CORP)",
+  "ghg_quantity": "6.22",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1007792,
+  "reporting_year": 2023,
+  "facility_name": "MARTIN MARIETTA NORTH TEXAS CEMENT, LLC",
+  "ghg_quantity": "100.27",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1007792,
+  "reporting_year": 2023,
+  "facility_name": "MARTIN MARIETTA NORTH TEXAS CEMENT, LLC",
+  "ghg_quantity": "1314849.9",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007792,
+  "reporting_year": 2023,
+  "facility_name": "MARTIN MARIETTA NORTH TEXAS CEMENT, LLC",
+  "ghg_quantity": "13.19",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1007792,
+  "reporting_year": 2023,
+  "facility_name": "MARTIN MARIETTA NORTH TEXAS CEMENT, LLC",
+  "ghg_quantity": "1943.3",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1007877,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX CONSTRUCTION MATERIALS SOUTH LLC",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1007877,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX CONSTRUCTION MATERIALS SOUTH LLC",
+  "ghg_quantity": "11.27",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1007877,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX CONSTRUCTION MATERIALS SOUTH LLC",
+  "ghg_quantity": "1.604",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1007877,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX CONSTRUCTION MATERIALS SOUTH LLC",
+  "ghg_quantity": "238360.8",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007927,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Company Oro Grande Plant",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1007927,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Company Oro Grande Plant",
+  "ghg_quantity": "1419588.6",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007927,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Company Oro Grande Plant",
+  "ghg_quantity": "63.25",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1007927,
+  "reporting_year": 2023,
+  "facility_name": "CalPortland Company Oro Grande Plant",
+  "ghg_quantity": "9.18",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1007985,
+  "reporting_year": 2023,
+  "facility_name": "NATIONAL CEMENT COMPANY INC.",
+  "ghg_quantity": "1.74",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1007985,
+  "reporting_year": 2023,
+  "facility_name": "NATIONAL CEMENT COMPANY INC.",
+  "ghg_quantity": "27834",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1007985,
+  "reporting_year": 2023,
+  "facility_name": "NATIONAL CEMENT COMPANY INC.",
+  "ghg_quantity": "7.66",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1007985,
+  "reporting_year": 2023,
+  "facility_name": "NATIONAL CEMENT COMPANY INC.",
+  "ghg_quantity": "894503",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007997,
+  "reporting_year": 2023,
+  "facility_name": "KOSMOS CEMENT CO",
+  "ghg_quantity": "106.5",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1007997,
+  "reporting_year": 2023,
+  "facility_name": "KOSMOS CEMENT CO",
+  "ghg_quantity": "12564.7",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1007997,
+  "reporting_year": 2023,
+  "facility_name": "KOSMOS CEMENT CO",
+  "ghg_quantity": "1309291.6",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1007997,
+  "reporting_year": 2023,
+  "facility_name": "KOSMOS CEMENT CO",
+  "ghg_quantity": "9.34",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1008033,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX SOUTHEAST LLC, DEMOPOLIS PLANT",
+  "ghg_quantity": "0.83",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1008033,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX SOUTHEAST LLC, DEMOPOLIS PLANT",
+  "ghg_quantity": "3150",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1008033,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX SOUTHEAST LLC, DEMOPOLIS PLANT",
+  "ghg_quantity": "516995",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1008033,
+  "reporting_year": 2023,
+  "facility_name": "CEMEX SOUTHEAST LLC, DEMOPOLIS PLANT",
+  "ghg_quantity": "6.15",
+  "ghg_name": "Methane"
+},
+{
+  "facility_id": 1009018,
+  "reporting_year": 2023,
+  "facility_name": "GCC RIO GRANDE, INC. TIJERAS PLANT",
+  "ghg_quantity": "0",
+  "ghg_name": "Biogenic Carbon dioxide"
+},
+{
+  "facility_id": 1009018,
+  "reporting_year": 2023,
+  "facility_name": "GCC RIO GRANDE, INC. TIJERAS PLANT",
+  "ghg_quantity": "0.75",
+  "ghg_name": "Nitrous Oxide"
+},
+{
+  "facility_id": 1009018,
+  "reporting_year": 2023,
+  "facility_name": "GCC RIO GRANDE, INC. TIJERAS PLANT",
+  "ghg_quantity": "303873.7",
+  "ghg_name": "Carbon Dioxide"
+},
+{
+  "facility_id": 1009018,
+  "reporting_year": 2023,
+  "facility_name": "GCC RIO GRANDE, INC. TIJERAS PLANT",
+  "ghg_quantity": "5.18",
+  "ghg_name": "Methane"
+}
+]

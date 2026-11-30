@@ -282,6 +282,11 @@ OVERRIDE = {
     'FCONC-REF-856': 'BD-046',
     'FCONC-REF-866': 'BD-046',
     'ADR-RMX-10': 'BD-023',
+    # Found while executing BD-002 (2026-11-29): source-registry refusals and NOTICE generation are BD-003's
+    # SourceRights and LicenceObligations work, not the Week-1 capture's.
+    'FCONC-REF-250': 'BD-003',
+    'FCONC-REF-255': 'BD-003',
+    'G-DATA-ATTR': 'BD-003',
 }
 for _x, _v in list(CHAPTER.items()) + [('override', list(OVERRIDE.values()))]:
     assert all(b in ROWS and not ROWS[b].get('exit') for b in _v), _x

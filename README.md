@@ -149,6 +149,8 @@ lifted from FrankenSim (provenance in [`registries/lifts.toml`](registries/lifts
 | `.beads/` | The issue graph (`issues.jsonl` is the shared record) |
 | `Cargo.toml`, `crates/` | The Rust workspace; `crates/fconc-core` is the first crate |
 | `registries/` | Normative registries; so far `lifts.toml` (files lifted from sibling repos) |
+| `archive/first-print/` | The Week-1 first-print archive (BD-002): `MANIFEST.jsonl` holds each capture's digests and time; files over 8 MiB are kept outside git |
+| `tools/week1/` | `capture.py`, the Week-1 first-print capture script |
 
 ## Related projects
 

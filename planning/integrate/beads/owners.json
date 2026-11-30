@@ -1920,9 +1920,9 @@
 "why": "1 ids near its mentions in the plan belong to it; shared terms: claim"
 },
 "FCONC-REF-250": {
-"score": 76.5,
-"seed": "BD-002",
-"why": "18 ids near its mentions in the plan belong to it; shared terms: sources"
+"score": 99,
+"seed": "BD-003",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-251": {
 "score": 21.0,
@@ -1935,9 +1935,9 @@
 "why": "5 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-255": {
-"score": 48,
-"seed": "BD-002",
-"why": "12 ids near its mentions in the plan belong to it"
+"score": 99,
+"seed": "BD-003",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-256": {
 "score": 28,
@@ -3495,9 +3495,9 @@
 "why": "5 ids near its mentions in the plan belong to it; shared terms: cons"
 },
 "G-DATA-ATTR": {
-"score": 24,
-"seed": "BD-002",
-"why": "6 ids near its mentions in the plan belong to it"
+"score": 99,
+"seed": "BD-003",
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "G-DATA-AVAIL": {
 "score": 18.0,
