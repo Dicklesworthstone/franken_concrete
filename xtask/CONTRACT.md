@@ -140,7 +140,8 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
         and NC-GYM-1 at f′cr is accepted.
       - FX-QC-SDINT-01's seven derivations equal the plan's values at their stated places. These are the two 90%
         intervals at 0.01 psi, 2.3263/√3 at 7 places, and Φ(−1.34) and Φ(−692.96/512) in percent at 4 places.
-        They come from `acceptance::stats` (an `f64` kernel, quantized half-even).
+        They come from `acceptance::stats`: an `f64` kernel whose results are converted exactly and quantized
+        half-even under a `QuantizationEvent` (INV-UNIT-2).
     - **GATE-QUAL-CRIT-01** fails unless:
       - a 4×8 pair and a single 6×12 refuse 130, while a 4×8 trio and a 6×12 pair assemble;
       - each of eight series yields exactly its expected `(test, trigger)` list. The series cover the −500 psi and

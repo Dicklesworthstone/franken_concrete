@@ -1150,10 +1150,21 @@ fn sdint_kernel_matches_scipy_reference_values() {
     close(stats::normal_cdf(0.0), 0.5, 1e-15);
     close(stats::normal_cdf(1.34) + stats::normal_cdf(-1.34), 1.0, 1e-15);
     assert!(stats::chi2_quantile(1.0, 29.0).is_nan());
-    assert_eq!(stats::quantize(620.235_043_547_549_7, 2).unwrap(), fconc_core::units::Rational::new(62_024, 100).unwrap());
-    assert_eq!(stats::quantize(0.125, 2).unwrap(), fconc_core::units::Rational::new(12, 100).unwrap(), "half-even");
-    assert_eq!(stats::quantize(f64::NAN, 2).unwrap_err().refusal_code().number(), 172);
-    assert_eq!(stats::quantize(1.0, 19).unwrap_err().refusal_code().number(), 172);
+    use fconc_core::units::exact::Rational as Exact;
+    let hi = stats::quantize(620.235_043_547_549_7, 2, "sdint:hi").unwrap();
+    assert_eq!(hi.output, 62_024);
+    hi.verify().unwrap();
+    let half = stats::quantize(0.125, 2, "sdint:half").unwrap();
+    assert_eq!((half.output, half.residual), (12, Exact::new(-1, 2).unwrap()), "12.5 rounds half-even to 12");
+    let neg = stats::quantize(-0.125, 2, "sdint:half").unwrap();
+    assert_eq!((neg.output, neg.residual), (-12, Exact::new(1, 2).unwrap()), "sign-symmetric");
+    // 0.1 is 3602879701896397/2^55 exactly; its receipt keeps that residual rather than an f64 product's.
+    let tenth = stats::quantize(0.1, 1, "sdint:tenth").unwrap();
+    assert_eq!(tenth.output, 1);
+    assert_eq!(tenth.residual, Exact::new(1, 1).unwrap().checked_sub(Exact::new(36_028_797_018_963_970, 36_028_797_018_963_968).unwrap()).unwrap());
+    for (x, places, cause, code) in [(f64::NAN, 2, "c", 172), (1.0, 19, "c", 172), (1e-300, 2, "c", 172), (1.5, 0, " ", 173)] {
+        assert_eq!(stats::quantize(x, places, cause).unwrap_err().refusal_code().number(), code, "{x} {places} {cause:?}");
+    }
 }
 
 /// GATE-QUAL-CRIT-01 compares: a series whose expected trigger is planted wrong is named.

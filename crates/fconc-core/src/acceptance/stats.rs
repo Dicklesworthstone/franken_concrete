@@ -1,11 +1,9 @@
 //! `f64` kernels for explanatory derivations (FX-QC-SDINT-01; GPR EM-24). They cover the regularized incomplete
 //! gamma, χ² quantiles by bisection, the normal CDF and the two standard-deviation intervals of §20.7. No guard
-//! reads them. Each result leaves through [`quantize`], which rounds half-even to stated decimal places
-//! (INV-UNIT-2).
+//! reads them. Each result leaves through [`quantize`], which converts the `f64` exactly and rounds it half-even
+//! to stated decimal places under a [`QuantizationEvent`] (INV-UNIT-2).
 
-use crate::refusal::RefusalCode;
-use crate::units::rational::Rational;
-use crate::units::{Result, UnitError};
+use crate::units::exact::{ExactError, QuantizationEvent, Rational, Resolution};
 
 const LANCZOS: [f64; 9] = [
     0.999_999_999_999_809_9,
@@ -166,20 +164,46 @@ pub fn s_given_sigma(sigma: f64, n: u32, level: f64) -> (f64, f64) {
     (sigma * (ql / df).sqrt(), sigma * (qh / df).sqrt())
 }
 
-/// Re-quantizes a kernel result to `places` decimals (at most 18), half-even (INV-UNIT-2).
+/// Re-quantizes a kernel result at the kernel boundary (INV-UNIT-2). The `f64` is converted exactly (every finite
+/// `f64` is m·2^e), scaled by 10^`places` and rounded half-even to whole units under a [`QuantizationEvent`] that
+/// names `cause`. The quantized value is `output / 10^places`; the residual is exact. No rounding happens in `f64`.
 ///
 /// # Errors
-/// 172 `QuantityOverflow` for a non-finite value, one beyond ±10³⁰ after scaling, or more than 18 places.
-pub fn quantize(x: f64, places: u32) -> Result<Rational> {
+/// `Overflow` (172) for a non-finite value, more than 18 places, or a value whose exact form or scaled value does
+/// not fit i128 (for example 1e-300, whose denominator is 2¹⁰⁷⁴); `MissingCause` (173) for an empty cause.
+pub fn quantize(x: f64, places: u32, cause: &str) -> Result<QuantizationEvent, ExactError> {
     if places > 18 {
-        return Err(UnitError::new(RefusalCode::QuantityOverflow, format!("{places} decimal places; at most 18")));
+        return Err(ExactError::Overflow);
     }
-    let y = (x * 10_f64.powi(places.cast_signed())).round_ties_even();
-    if !y.is_finite() || y.abs() > 1e30 {
-        return Err(UnitError::new(RefusalCode::QuantityOverflow, format!("kernel value {x} cannot be quantized")));
+    exact_f64(x)?.checked_mul(Rational::from_integer(10_i128.pow(places)))?.quantize(Resolution::UNIT, cause)
+}
+
+/// The exact rational value of a finite `f64`.
+fn exact_f64(x: f64) -> Result<Rational, ExactError> {
+    if !x.is_finite() {
+        return Err(ExactError::Overflow);
     }
-    // |y| ≤ 10³⁰ and integral, so the cast is exact.
-    #[allow(clippy::cast_possible_truncation)]
-    let q = y as i128;
-    Rational::new(q, 10_i128.pow(places))
+    let bits = x.to_bits();
+    let biased = i32::try_from((bits >> 52) & 0x7ff).map_err(|_| ExactError::Overflow)?;
+    let fraction = i128::from(bits & ((1_u64 << 52) - 1));
+    let (mut mantissa, mut exponent) =
+        if biased == 0 { (fraction, -1074) } else { (fraction | (1_i128 << 52), biased - 1075) };
+    if mantissa == 0 {
+        return Ok(Rational::from_integer(0));
+    }
+    let sign = if bits >> 63 == 1 { -1 } else { 1 };
+    if exponent >= 0 {
+        // mantissa < 2^53, so mantissa · 2^exponent fits i128 while exponent ≤ 73.
+        if exponent > 73 {
+            return Err(ExactError::Overflow);
+        }
+        return Ok(Rational::from_integer(sign * (mantissa << exponent)));
+    }
+    let twos = i32::try_from(mantissa.trailing_zeros()).map_err(|_| ExactError::Overflow)?.min(-exponent);
+    mantissa >>= twos;
+    exponent += twos;
+    if -exponent > 126 {
+        return Err(ExactError::Overflow);
+    }
+    Rational::new(sign * mantissa, 1_i128 << -exponent)
 }

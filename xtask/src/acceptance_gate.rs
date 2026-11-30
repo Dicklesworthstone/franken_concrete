@@ -352,12 +352,15 @@ pub fn check_fcr(cases: &[FcrCase], printed: &[(i128, i128)]) -> CheckRun {
     let ds = derivations();
     let mut matched = 0usize;
     for (label, x, places, (num, den)) in &ds {
-        let got = stats::quantize(*x, *places);
-        let want = fconc_core::units::Rational::new(*num, *den);
+        let got = stats::quantize(*x, *places, &format!("FX-QC-SDINT-01:{label}")).and_then(|e| {
+            e.verify()?;
+            Rational::new(e.output, 10_i128.pow(*places))
+        });
+        let want = Rational::new(*num, *den);
         match (got, want) {
             (Ok(g), Ok(w)) if g == w => {
                 matched += 1;
-                run.step("FX-QC-SDINT-01", format!("{label}: {x:.9} -> {g}"));
+                run.step("FX-QC-SDINT-01", format!("{label}: {x:.9} -> {} (receipted)", dec(g)));
             }
             (g, w) => run.violations.push(violation(DERIVATION, format!("{label}: kernel {x:.9} quantized {g:?}, plan {w:?}"))),
         }
@@ -365,7 +368,7 @@ pub fn check_fcr(cases: &[FcrCase], printed: &[(i128, i128)]) -> CheckRun {
     run.arith.push((
         "FX-QC-SDINT-01".to_owned(),
         format!(
-            "{matched} of {} derivations equal the plan's value at its stated places (f64 kernel, quantized half-even; chi-square by bisection on the regularized incomplete gamma); the calculator keeps the published 1.34 (E242-S412 is exact); pass rule: all",
+            "{matched} of {} derivations equal the plan's value at its stated places (f64 kernel, converted exactly and quantized half-even under a QuantizationEvent; chi-square by bisection on the regularized incomplete gamma); the calculator keeps the published 1.34 (E242-S412 is exact); pass rule: all",
             ds.len()
         ),
     ));

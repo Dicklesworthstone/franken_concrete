@@ -440,7 +440,7 @@ tests, so they check that module independently.
 - `check-obligations` (GATE-QC-LB-01's M0 leg): FX-QC-BRANCH-01…04, with 116 and 871.
 
 `acceptance::stats` adds the `f64` kernel FX-QC-SDINT-01 needs: the incomplete gamma, χ² quantiles by
-bisection and Φ. Its results are quantized half-even. Its values match SciPy 1.18.1.
+bisection and Φ. Each result is converted exactly and quantized half-even under a `QuantizationEvent`. Its values match SciPy 1.18.1.
 
 **Civil time.** `check-tz` (GATE-TZ-01) runs FX-TZ-01 over `fconc_core::time` at Chicago and Denver:
 - 23- and 25-hour operating and HOS days;
