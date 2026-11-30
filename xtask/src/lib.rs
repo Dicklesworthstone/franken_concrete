@@ -29,6 +29,7 @@ pub mod sha256;
 pub mod stable;
 pub mod acceptance_gate;
 pub mod tz_gate;
+pub mod qty_gate;
 pub mod toml;
 pub mod units_gate;
 

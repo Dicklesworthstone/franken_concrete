@@ -5,7 +5,7 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
 `check-layers`, `check-modules`, `check-refusals` (GATE-REF-01's registry leg), `check-lifts` (GATE-LIFT-01),
 `check-units` (GATE-UNIT-01), `check-stable` (GATE-MAIN-STABLE-01), `check-fcr` (GATE-QUAL-FCR-01),
 `check-criterion` (GATE-QUAL-CRIT-01), `check-obligations` (GATE-QC-LB-01's M0 toy leg), `check-tz`
-(GATE-TZ-01), `gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`,
+(GATE-TZ-01), `check-qty` (GATE-QTY-EXACT-01), `gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`,
 `check-atlas-dag` and the rest) are not built and are not claimed. `sha256` is lifted from franken_mining;
 `sha1` is original.
 
@@ -168,6 +168,18 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
     - A −2.5 t adjustment at 23:30 local on 31 October (1 November in UTC) falls in the October MIS month.
     - An empty or padded pin refuses 237. Disordered transitions and projections outside the table's support
       refuse 171.
+15. **GATE-QTY-EXACT-01** runs `fconc_core::units::exact`. It fails unless all of the following hold:
+    - The plan's known answers are exact. FX-QTY-ALLOC-01 gives parts (1, 0, 0) with residuals (2/3, −1/3, −1/3).
+      FX-QTY-MOIST-01 gives 943,396,226,415 µg dry with a 5/53 µg residual, and 10¹² µg back. FX-QTY-PRICE-01 gives
+      20,435,185,183,680,000 money quanta through the widened path; the plain i128 product overflows. FX-QTY-NEG-01
+      gives ±2 for ±2.5. FX-WIRE-INT-01's extremes round-trip as strings, and a JSON number, `-0` and `007` refuse
+      175.
+    - 10⁶ seeded chains of allocation (2 to 4 weights), moisture and price steps conserve. Parts sum to the
+      whole, residuals sum to zero, every receipt's output minus its residual is its input, and nothing wraps.
+    - No fconc-* non-test source calls an `f64` rounding method (`.round()`, `.round_ties_even()`, `.floor()`,
+      `.ceil()`, `.trunc()`): that would be a rounding without a `QuantizationEvent` (173). No source outside a
+      registered kernel (`acceptance/stats.rs`) uses `f64` or `f32` (INV-UNIT-2). Comment lines, and lines after a
+      file's first `#[cfg(test)]`, are not scanned.
 
 ## Refusals
 
@@ -197,6 +209,8 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
   `KnownAnswerMismatch`, `PrintedRowMismatch`, `FoilNotRefused`, `LegalPolicyRefused` and `DerivationMismatch`.
   GATE-QUAL-CRIT-01 uses `CriterionFixtureFailed`, and GATE-QC-LB-01 uses `BranchFixtureFailed`.
 - **GATE-TZ-01 (exit 8)** fails with `CivilTimeFixtureFailed`, naming the site and the case.
+- **GATE-QTY-EXACT-01 (exit 8)** fails with `KnownAnswerMismatch`, `ConservationBroken`, `UnreceiptedRounding`
+  (naming the file and line, and 173) or `FloatOutsideKernel`.
 
 ## What it does not claim
 
@@ -218,6 +232,11 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
   prints 5020, which is more than half a 10-psi step. The gate's printed-row rule is one step.
 - **That civil projections match on both ISAs.** FX-TZ-01 asks for identical projections on two ISAs. The
   record carries a BLAKE3 digest of the round-trip projections; a second ISA's run is not made here.
+- **That every FX-WIRE-INT-01 and §8.11 leg is built.** A duplicate key is rejected by the strict JSON parser,
+  but no wire input surface exists to refuse it with 175. 227 (a quantization residual opening a
+  physical-residual case) is not checked, because no physical-residual case exists in code yet.
+- **That the rounding scan understands Rust.** It matches text. A float-to-integer `as` cast without a rounding
+  call, or a test module before production code in a file, would escape it.
 - **That the fixture tables are a tzdb release.** They follow the US statutory rule dates, which Python's
   `zoneinfo` confirms for both zones in 2006, 2007 and 2026. Their pin labels name fixtures, not tzdb editions.
 - **That a fired kill's quarantine is enforced.** The disposition names the withdrawn claim. Checking that no

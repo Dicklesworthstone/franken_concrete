@@ -542,6 +542,10 @@ fn e2e_xtask_check_all_binary() {
         "GATE-TZ-01 check-tz: 12 of 12 cases on one zone label across 2006, 2007 pre-edit and 2007 post-edit tables",
         "GATE-TZ-01 check-tz: 2 of 2 sites put a -2.5 t adjustment at 23:30 local on 31 Oct (1 Nov in UTC) in October",
         "GATE-TZ-01 check-tz: 12 of 12 unpinned or malformed tables refuse 237 or 171",
+        "GATE-QTY-EXACT-01 check-qty: 12 of 12 FX-QTY-ALLOC-01, -MOIST-01, -PRICE-01, -NEG-01 and FX-WIRE-INT-01 cases exact",
+        "GATE-QTY-EXACT-01 check-qty: the strict JSON parser rejects a duplicate key",
+        "GATE-QTY-EXACT-01 check-qty: 1000000 of 1000000 seeded allocation, moisture and price chains conserve",
+        "GATE-QTY-EXACT-01 check-qty: 0 f64 rounding calls and 0 floating-point lines outside kernels in",
     ] {
         assert!(so.contains(line), "{line}\n{so}");
     }
@@ -568,6 +572,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-QUAL-CRIT-01", "M0", "check-criterion"),
         ("GATE-QC-LB-01", "M0", "check-obligations"),
         ("GATE-TZ-01", "M0", "check-tz"),
+        ("GATE-QTY-EXACT-01", "M0", "check-qty"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -1232,4 +1237,28 @@ fn tz_oracle_known_answers() {
     assert_eq!(walk_days(2026, 11, 30), 20_787);
     assert_eq!(at(2026, 3, 8, 2, 0, -21_600).micros(), 1_772_956_800_000_000, "2026-03-08T08:00Z");
     assert_eq!(at(2026, 11, 1, 2, 0, -18_000).micros(), 1_793_516_400_000_000, "2026-11-01T07:00Z");
+}
+
+/// GATE-QTY-EXACT-01 compares: in a ledger source, a planted silent `.round()` and an `f64` are each named, while
+/// the same words in a comment, a `#[cfg(test)]` module or a `tests/` file are not; the known answers and 2,000
+/// chains pass.
+#[test]
+fn gate_qty_exact_01_passes_and_planted_rounding_is_named() {
+    use xtask::qty_gate;
+    let clean = vec![("crates/fconc-ledger/src/journal.rs".to_owned(), "pub fn total(a: i128, b: i128) -> i128 {\n    a + b\n}\n".to_owned())];
+    let run = qty_gate::check_qty(2_000, &clean);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let ledger = "// a comment may say x.round() and f64\npub fn total(x: f64) -> i128 {\n    x.round() as i128\n}\n#[cfg(test)]\nmod tests {\n    fn t() -> f64 { 1.5f64.floor() }\n}\n";
+    let planted = vec![
+        ("crates/fconc-ledger/src/journal.rs".to_owned(), ledger.to_owned()),
+        ("crates/fconc-ledger/tests/replay.rs".to_owned(), "fn t(x: f64) -> f64 { x.round() }\n".to_owned()),
+    ];
+    let neg = qty_gate::check_qty(2_000, &planted);
+    let got: Vec<(&str, &str)> = neg.violations.iter().map(|v| (v.name, v.detail.as_str())).collect();
+    assert_eq!(got, [
+        ("FloatOutsideKernel", "crates/fconc-ledger/src/journal.rs:2: floating point outside a registered kernel (INV-UNIT-2)"),
+        ("UnreceiptedRounding", "crates/fconc-ledger/src/journal.rs:3: `.round()` rounds without a QuantizationEvent (173; INV-UNIT-2)"),
+    ]);
+    assert!(neg.violations.iter().all(|v| v.code == "GATE-QTY-EXACT-01" && v.exit == 8));
+    record_pair("GATE-QTY-EXACT-01", "gate-qty-exact-01", &["crates/fconc-core/src/units/exact.rs"], &run, &neg);
 }

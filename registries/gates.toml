@@ -164,3 +164,16 @@ data_clock = "none: every PR"
 ie_allowed = false
 kill = "none: a failure is an ImplementationDefect fixed in place"
 fallback = "none: civil-time projections do not ship without it"
+
+[[gate]]
+id = "GATE-QTY-EXACT-01"
+leg = "M0"
+from = "M0"
+section = "§8.11"
+commands = ["check-qty"]
+pass_rule = "FX-QTY-ALLOC-01, FX-QTY-MOIST-01, FX-QTY-PRICE-01, FX-QTY-NEG-01 and FX-WIRE-INT-01 pass exactly; 10^6 fuzzed allocation, moisture and price chains preserve the sum of parts and never wrap; a planted silent round() in a ledger path fails (173). Not built: a duplicate key refusing 175 on a wire input (the strict JSON parser rejects it; no wire input surface exists yet), and 227 (no physical-residual case exists yet)."
+prerequisites = ["fconc-core units::exact"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "none: a failure is an ImplementationDefect fixed in place"
+fallback = "none: exact quantities do not ship without it"
