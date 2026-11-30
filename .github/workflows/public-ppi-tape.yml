@@ -1,0 +1,60 @@
+name: Record and replay the public PPI forecast
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [archive/forecasts/request.toml]
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Record the requested forecast from its pinned public snapshot
+        shell: python
+        run: |
+          import hashlib
+          import os
+          from pathlib import Path
+          import shutil
+          import subprocess
+          import tomllib
+
+          request = tomllib.loads(Path("archive/forecasts/request.toml").read_text())
+          tape = Path(os.environ["RUNNER_TEMP"]) / "rl-con-03.jsonl"
+          committed = Path("archive/forecasts/rl-con-03.jsonl")
+          if committed.exists():
+              shutil.copyfile(committed, tape)
+          cmd = ["python3", "-I", "tools/week1/preledger.py"]
+          subprocess.run(cmd + ["record", "--snapshot", request["snapshot_sha256"],
+                                "--target", request["target"], "--release-at", request["release_at"],
+                                str(tape)], check=True)
+          subprocess.run(cmd + ["verify", str(tape)], check=True)
+          digest = hashlib.sha256(tape.read_bytes()).hexdigest()
+          print(f"Tape SHA-256 {digest}")
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              print(f"TAPE_SHA256={digest}", file=env)
+          # The input and forecast are public. Preserve the exact lines alongside the artifact.
+          print(tape.read_text(), end="")
+      - name: Retain the verified source lines
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-ppi-tape
+          path: ${{ runner.temp }}/rl-con-03.jsonl
+          if-no-files-found: error
+      - name: Replay the verified tape with the pinned Rust toolchain
+        run: |
+          cargo run --locked -p fconc-ledger --example replay_preledger -- "$RUNNER_TEMP/rl-con-03.jsonl" "$TAPE_SHA256"
+      - name: Verify the calculators, journal and forecast tools
+        run: |
+          python3 tools/gen_verbs.py --check
+          python3 -m unittest discover -s tools/week1 -p 'test_*.py'
+          cargo test --locked --workspace
+          cargo run --locked -p xtask -- check-refusals

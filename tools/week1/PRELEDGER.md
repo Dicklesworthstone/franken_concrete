@@ -23,3 +23,11 @@ The script evaluates the log ratio with 50-digit decimal arithmetic and rounds p
 The entire twelve-row batch is published atomically. Repeating a registration preserves the original timestamps and bytes. Changing the snapshot or release time for the same target is refused. Verification replays the forecast from captured bytes and checks the wire encoding, digest, batch completeness and derived fields. An external witness would be needed to prove when a row existed or detect wholesale replacement of a tape.
 
 Under the default for OPEN-FCST-1, on-time rows are `Unwitnessed` and rows at or beyond cutoff are `Late`. All contribute zero to a skill count. Witness tokens and inference-size receipts are explicitly absent. This is the unsealed Week-1 writer for one lane. The external witness, inference-size gate, additional lanes and ledger import are separate remaining work.
+
+## Record a public batch on GitHub
+
+`archive/forecasts/request.toml` pins the target, posted release and snapshot. A change to this request on
+`main` runs the writer on GitHub. The workflow starts from the existing committed tape when present, verifies
+the complete batch, uploads the public JSONL, and checks that the Rust journal can replay the same bytes.
+It has read-only repository permissions. The workflow log includes the tape's SHA-256. The recording time
+comes from the runner clock. A GitHub run supplies no external witness token or skill credit.
