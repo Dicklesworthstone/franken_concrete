@@ -345,19 +345,19 @@
 "why": "2 ids near its mentions in the plan belong to it"
 },
 "ADR-GUARD-02": {
-"score": 73.21,
+"score": 65.21,
 "seed": "BD-006",
-"why": "15 ids near its mentions in the plan belong to it; shared terms: stack, determinations"
+"why": "13 ids near its mentions in the plan belong to it; shared terms: stack, determinations"
 },
 "ADR-GUARD-03": {
-"score": 52,
-"seed": "BD-006",
-"why": "11 ids near its mentions in the plan belong to it"
+"score": 43.59,
+"seed": "BD-013",
+"why": "8 ids near its mentions in the plan belong to it; shared terms: exits, effect, unknown"
 },
 "ADR-GUARD-04": {
-"score": 62,
+"score": 58,
 "seed": "BD-006",
-"why": "14 ids near its mentions in the plan belong to it"
+"why": "13 ids near its mentions in the plan belong to it"
 },
 "ADR-GUARD-05": {
 "score": 63.91,
@@ -1050,7 +1050,7 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other SUITE ids"
 },
 "ADR-SURF-01": {
-"score": 49.22,
+"score": 49.12,
 "seed": "BD-032",
 "why": "10 ids near its mentions in the plan belong to it; shared terms: robot, docs, registry"
 },
@@ -1060,14 +1060,14 @@
 "why": "9 ids near its mentions in the plan belong to it"
 },
 "ADR-SURF-03": {
-"score": 18.1,
+"score": 17.81,
 "seed": "BD-004",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: flags, states, effect"
 },
 "ADR-SURF-04": {
-"score": 22,
+"score": 24.2,
 "seed": "BD-013",
-"why": "5 ids near its mentions in the plan belong to it"
+"why": "5 ids near its mentions in the plan belong to it; shared terms: registry"
 },
 "ADR-SURF-07": {
 "score": 99,
@@ -2125,9 +2125,9 @@
 "why": "shared terms: flag, claim"
 },
 "FCONC-REF-401": {
-"score": 26.5,
+"score": 22.5,
 "seed": "BD-006",
-"why": "5 ids near its mentions in the plan belong to it; shared terms: stack"
+"why": "4 ids near its mentions in the plan belong to it; shared terms: stack"
 },
 "FCONC-REF-402": {
 "score": 10,
@@ -3540,9 +3540,9 @@
 "why": "6 ids near its mentions in the plan belong to it"
 },
 "G-ORIGIN": {
-"score": 139.81,
+"score": 135.81,
 "seed": "BD-006",
-"why": "32 ids near its mentions in the plan belong to it; shared terms: origin"
+"why": "31 ids near its mentions in the plan belong to it; shared terms: origin"
 },
 "G-PHASE": {
 "score": 19.4,
@@ -3760,9 +3760,9 @@
 "why": "28 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: origin, shadow"
 },
 "INV-CLAIM-3": {
-"score": 55.71,
+"score": 55.31,
 "seed": "BD-006",
-"why": "8 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: measurand, build, enum, string"
+"why": "8 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: measurand, build, string, enum"
 },
 "INV-CLAIM-4": {
 "score": 42.0,
@@ -3865,14 +3865,14 @@
 "why": "8 ids near its mentions in the plan belong to it; it owns other ENV ids"
 },
 "INV-ENV-2": {
-"score": 21.81,
+"score": 25.81,
 "seed": "BD-013",
-"why": "3 ids near its mentions in the plan belong to it; it owns other ENV ids; shared terms: envelope"
+"why": "4 ids near its mentions in the plan belong to it; it owns other ENV ids; shared terms: envelope"
 },
 "INV-ENV-3": {
-"score": 39.19,
+"score": 43.19,
 "seed": "BD-013",
-"why": "7 ids near its mentions in the plan belong to it; it owns other ENV ids; shared terms: effect, state"
+"why": "8 ids near its mentions in the plan belong to it; it owns other ENV ids; shared terms: effect, state"
 },
 "INV-FCST-1": {
 "score": 25.82,
@@ -4430,7 +4430,7 @@
 "why": "7 ids near its mentions in the plan belong to it; shared terms: effect"
 },
 "INV-SURF-4": {
-"score": 29.42,
+"score": 29.31,
 "seed": "BD-032",
 "why": "6 ids near its mentions in the plan belong to it; shared terms: docs, registry"
 },

@@ -83,7 +83,7 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 - `planning/PLAN_SPINE.md` is binding on every part.
 - `planning/plan_parts/` holds the parts (P01_lead, P2, P3A–C, P4, P5A–B, P6_lead, P7_lead and appendices A, B, D, G
   and H).
-- Integration rulings IR-01 to IR-29 are recorded in plan §0.6.
+- Integration rulings IR-01 to IR-30 are recorded in plan §0.6.
 
 ## The issue graph
 

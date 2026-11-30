@@ -256,7 +256,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-002a | Pre-ledger Day-1 tape: scripted forecasters, the `FMT-PRELEDGER-1` writer, the external witness, and the FX-INF-NULL-01 size harness sealed with each registration (ADR-DATA-06) | BD-001 | the Day-1 tape registered in Week 1 with 0 late registrations under OPEN-FCST-1's witness (under the default, recorded Unwitnessed and uncounted); GATE-FCST-SIZE-01 (simulated) |
 | BD-002 | Week-1 first-print capture of MIS, PPI, C30, StatCan and identity sources. Until BD-003 closes, only T1 (public domain) and T2-OPEN first prints are cached | — | each Week-1 first print captured with its digest and capture time |
 | BD-003 | Per-operation source rights (`SourceRights`, `LicenceObligations`) and the CBI firewall; tiers are a summary column; the Week-1 archive admitted under them | BD-002, BD-004 | GATE-DATA-01, GATE-DATA-02 |
-| BD-004 | xtask: crate allowlist, CONTRACT check, generated refusals, verbs and flags | — | GATE-SCOPE-01, GATE-CONTRACT-01, GATE-REF-01 |
+| BD-004 | xtask: crate allowlist, CONTRACT check, generated refusals, verbs and flags | — | GATE-SCOPE-01, GATE-CONTRACT-01, GATE-REF-01 (registry leg) |
 | BD-005 | Core ids, units, bases, `ConcreteTime`, `Money` | BD-004 | GATE-UNIT-01 |
 | BD-006 | Claim, evidence classes, measurands; the eight-flag ZST; G-STACK-1 | BD-005 | GATE-CLAIM-01, GATE-FLAGS-01, GATE-STACK-01 |
 | BD-007 | Ticket/ID spine with a `DischargeTerm` that has no default | BD-005 | GATE-TICKET-LIMIT-01 |
@@ -265,7 +265,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-010 | ArchiveAvailability per source; loss-differential dependence; planning n_req per lane | BD-009 | GATE-DATA-RHO-01 (record + lane classification; IR-19) |
 | BD-011 | Runtime shell on `=0.7.0` with a reached Cx call site; stable-1.95 check | BD-004 | INT-AS-001, GATE-MAIN-STABLE-01, GATE-CORE-01 |
 | BD-012 | Lifts with headers and SHA rows | BD-004 | GATE-LIFT-01 |
-| BD-013 | CLI envelope, robot-docs, doctor | BD-006, BD-011 | GATE-ENV-01 (example decode, M0); a recorded smoke run of `doctor`, `robot-docs` and `forecast lanes` (the M0 deliverable, §41.1); FMT-ENV-1 golden envelopes and the robot-docs skeleton (GATE-ENV-01's M1 part and GATE-ROBOT-01 close in BD-032) |
+| BD-013 | CLI envelope, robot-docs, doctor | BD-006, BD-011 | GATE-ENV-01 (example decode, M0); GATE-REF-01 (envelope leg); a recorded smoke run of `doctor`, `robot-docs` and `forecast lanes` (the M0 deliverable, §41.1); FMT-ENV-1 golden envelopes and the robot-docs skeleton (GATE-ENV-01's M1 part and GATE-ROBOT-01 close in BD-032) |
 | BD-014 | `fconc-sealer` under its own OS user; the seal attack suite | BD-008 | GATE-SEAL-01 (M0 leg: admission, keys, commitments, transcript) |
 | BD-015 | f′cr and acceptance-criterion calculators in `fconc-core::acceptance` (toy fixtures) | BD-005 | GATE-QUAL-FCR-01, GATE-QUAL-CRIT-01, GATE-QC-LB-01 (toy) |
 | BD-016 | OT registry and closure scans, route manifest | BD-004 | GATE-OT-01 parts (a)–(c) |
