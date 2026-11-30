@@ -2,8 +2,13 @@
 
 use crate::{Json, output, verbs::VerbOutput};
 use fconc_core::blake3::hash_bytes;
+use fconc_core::claim::{
+    AssessedEvidence, CalibrationStatus, EpistemicSummary, Evidence, EvidenceClassKind, EvidenceOrigin, ExecutionMode,
+    KnowledgeState, SummaryContext, SummaryUse,
+};
 use fconc_core::noclaim::NoClaimFlags;
 use fconc_core::refusal::{EffectState, RefusalCode};
+use fconc_core::time::ConcreteTime;
 
 /// An immutable response with no effect and no authority-bearing receipt.
 #[derive(Clone, Debug)]
@@ -15,6 +20,7 @@ pub struct Envelope {
     what: Option<String>,
     build: String,
     input_hash: String,
+    epistemic: EpistemicSummary,
 }
 
 impl Envelope {
@@ -29,6 +35,7 @@ impl Envelope {
             what: None,
             build: build.to_owned(),
             input_hash: hash_bytes(input).to_hex(),
+            epistemic: calculator_summary(false),
         }
     }
 
@@ -62,6 +69,7 @@ impl Envelope {
             what: Some(what.to_owned()),
             build: build.to_owned(),
             input_hash: hash_bytes(input).to_hex(),
+            epistemic: calculator_summary(code.is_some()),
         }
     }
 
@@ -83,14 +91,7 @@ impl Envelope {
         } else {
             "failed"
         };
-        let mut reasons = Vec::new();
-        if self.refusal.is_some() {
-            reasons.push(Json::str("refusal_fired"));
-        }
-        reasons.extend(
-            ["unmodeled_risk_missing", "class_below_modelled_calibrated", "synthetic_origin", "world_not_real"]
-                .map(Json::str),
-        );
+        let reasons = self.epistemic.reasons().iter().map(|reason| Json::str(reason.wire())).collect();
         let refusal = self.refusal.map_or(Json::Null, |code| {
             let mut fields = output::refusal_fields(code);
             fields.extend(vec![
@@ -147,13 +148,16 @@ impl Envelope {
             (
                 "epistemic",
                 Json::obj(vec![
-                    ("decision_grade", Json::Bool(false)),
-                    ("weakest_class", Json::str("Assumed")),
-                    ("origins", Json::Arr(vec![Json::str("Synthetic")])),
-                    ("validity_ok", Json::Bool(true)),
+                    ("decision_grade", Json::Bool(self.epistemic.decision_grade())),
+                    ("weakest_class", Json::str(self.epistemic.weakest_class().name())),
+                    (
+                        "origins",
+                        Json::Arr(self.epistemic.origins().iter().map(|origin| Json::str(origin.name())).collect()),
+                    ),
+                    ("validity_ok", Json::Bool(self.epistemic.validity_ok())),
                     ("states", Json::Arr(Vec::new())),
                     ("uu", Json::Null),
-                    ("calibration", Json::obj(vec![("kind", Json::str("NotAssessed"))])),
+                    ("calibration", Json::obj(vec![("kind", Json::str(self.epistemic.calibration().name()))])),
                     ("families", Json::Arr(Vec::new())),
                     ("absence", Json::Arr(Vec::new())),
                     ("determinations", Json::Arr(Vec::new())),
@@ -182,4 +186,21 @@ impl Envelope {
     pub fn encode(&self) -> String {
         self.to_json().encode()
     }
+}
+
+/// Fixture inputs have declared assumptions, synthetic origin and no admitted risk wrapper. Use the
+/// canonical floor even here, so a refusal or future state change cannot drift from the core rules.
+/// These calculators do not persist Claim bodies; do not invent ClaimId/state pairs in FMT-ENV-1.
+fn calculator_summary(refusal_fired: bool) -> EpistemicSummary {
+    let evidence = Evidence::leaf(EvidenceClassKind::Assumed, EvidenceOrigin::Synthetic, ConcreteTime::EPOCH, None);
+    let assessment = AssessedEvidence::new(&evidence, KnowledgeState::Estimated, CalibrationStatus::NotAssessed, None);
+    EpistemicSummary::evaluate(
+        &[assessment],
+        SummaryContext {
+            mode: ExecutionMode::Sim,
+            use_kind: SummaryUse::Descriptive,
+            refusal_fired,
+            risk_present: false,
+        },
+    )
 }

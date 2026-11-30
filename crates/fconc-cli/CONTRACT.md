@@ -23,7 +23,10 @@ the build digest; a domain-separated canonical argument array determines the inp
 remain successful calculations and carry typed triggers, initial obligations and overlapping trend episodes.
 
 Registered commands: triage (also the bare invocation), capabilities, doctor, robot-docs,
-refusal explain, quality fcr, and quality evaluate. The single registry generates their metadata and typed outputs.
+refusal explain, quality fcr, quality evaluate and evidence derive. The single registry generates their metadata
+and typed outputs. Evidence requests name a transform and comma-separated canonical evidence-class names; the
+core computes their partial-order meet and ceiling. These declarations are hypothetical algebra inputs and are
+never admitted as observations, calibration or source verification.
 
 ## Invariants
 

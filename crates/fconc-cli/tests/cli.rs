@@ -229,9 +229,24 @@ fn decimal_ages_and_tolerance_are_exact_at_the_boundary() {
 #[test]
 fn ticket_check_charges_release_latency_and_refuses_one_tick_over() {
     let mut args = [
-        "load", "check", "--stage", "release", "--source", "purchaser", "--edition", "C94-21",
-        "--valid-until-us", "86400000000", "--limit-min", "60", "--at-us", "3000000000",
-        "--to-discharge-us", "540000000", "--latency-us", "60000000",
+        "load",
+        "check",
+        "--stage",
+        "release",
+        "--source",
+        "purchaser",
+        "--edition",
+        "C94-21",
+        "--valid-until-us",
+        "86400000000",
+        "--limit-min",
+        "60",
+        "--at-us",
+        "3000000000",
+        "--to-discharge-us",
+        "540000000",
+        "--latency-us",
+        "60000000",
     ];
     let response = invoke(&args, 0);
     let data = response.value.get("data").unwrap();
@@ -244,9 +259,22 @@ fn ticket_check_charges_release_latency_and_refuses_one_tick_over() {
 #[test]
 fn ticket_check_refuses_actual_discharge_past_a_revolution_only_limit() {
     let mut args = [
-        "load", "check", "--stage", "discharge", "--source", "producer-set", "--edition", "C94-21",
-        "--valid-until-us", "86400000000", "--limit-revs", "300", "--at-us", "4200000000",
-        "--at-revs", "300",
+        "load",
+        "check",
+        "--stage",
+        "discharge",
+        "--source",
+        "producer-set",
+        "--edition",
+        "C94-21",
+        "--valid-until-us",
+        "86400000000",
+        "--limit-revs",
+        "300",
+        "--at-us",
+        "4200000000",
+        "--at-revs",
+        "300",
     ];
     let response = invoke(&args, 0);
     let data = response.value.get("data").unwrap();
@@ -254,4 +282,34 @@ fn ticket_check_refuses_actual_discharge_past_a_revolution_only_limit() {
     assert_eq!(data.get("remaining_revolutions"), Some(&Json::str("0")));
     args[15] = "301";
     assert_refusal(&args, 102, 3);
+}
+
+#[test]
+fn evidence_algebra_explains_ceilings_without_admitting_user_declared_sources() {
+    for (transform, inputs, expected) in [
+        ("arithmetic", "Measured,Measured", "Derived"),
+        ("exact-conversion", "Measured", "Measured"),
+        ("copy", "Assertion", "Assertion"),
+        ("copy", "ModelledUncalibrated,Transferred", "Assumed"),
+        ("copy", "Elicited,Transferred", "Assumed"),
+        ("model-calibrated", "Measured,Derived", "ModelledCalibrated"),
+        ("model-uncalibrated", "Derived", "ModelledUncalibrated"),
+        ("extraction", "Measured", "Assertion"),
+        ("arithmetic", "Assumed,Measured", "Assumed"),
+    ] {
+        let response = invoke(&["evidence", "derive", "--transform", transform, "--inputs", inputs], 0);
+        let data = response.value.get("data").unwrap();
+        assert_eq!(data.get("output_class"), Some(&Json::str(expected)));
+        assert_eq!(data.get("scope"), Some(&Json::str("HypotheticalEvidence")));
+        let epistemic = response.value.get("epistemic").unwrap();
+        assert_eq!(epistemic.get("weakest_class"), Some(&Json::str("Assumed")));
+        assert_eq!(epistemic.get("origins"), Some(&Json::Arr(vec![Json::str("Synthetic")])));
+        assert_eq!(epistemic.get("decision_grade"), Some(&Json::Bool(false)));
+    }
+    for (transform, inputs) in
+        [("observe", "Measured"), ("copy", "measured"), ("copy", "Measured,"), ("copy", "Modelled"), ("arithmetic", "")]
+    {
+        invoke(&["evidence", "derive", "--transform", transform, "--inputs", inputs], 2);
+    }
+    invoke(&["robot-docs", "schema", "FMT-EVIDENCE-DERIVE-OUT-1"], 0);
 }

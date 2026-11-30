@@ -1,6 +1,9 @@
 //! Discovery outputs derived from the executable verb registry and generated refusal enum.
 
-use crate::{Json, verbs::{ALL, Verb}};
+use crate::{
+    Json,
+    verbs::{ALL, Verb},
+};
 use fconc_core::refusal::RefusalCode;
 
 /// A discovery document; physical quality outputs use their own typed structures.
@@ -130,9 +133,32 @@ pub fn schema_json(id: &str) -> Option<Json> {
         }
         "FMT-LOAD-CHECK-IN-1" => Verb::LoadCheck.spec().arguments,
         "FMT-LOAD-CHECK-OUT-1" => &[
-            "scope", "stage", "source", "edition", "clock", "valid_from_us", "valid_until_us",
-            "limit_min", "limit_revs", "physical_age_us", "term_age_us", "term_revolutions",
-            "remaining_us", "remaining_revolutions",
+            "scope",
+            "stage",
+            "source",
+            "edition",
+            "clock",
+            "valid_from_us",
+            "valid_until_us",
+            "limit_min",
+            "limit_revs",
+            "physical_age_us",
+            "term_age_us",
+            "term_revolutions",
+            "remaining_us",
+            "remaining_revolutions",
+        ],
+
+        "FMT-EVIDENCE-DERIVE-OUT-1" => &[
+            "scope",
+            "rule",
+            "inputs",
+            "transform",
+            "ceiling",
+            "weakest_input",
+            "output_class",
+            "binding_constraint",
+            "limitation",
         ],
         "FMT-ENV-1" => &[
             "v",

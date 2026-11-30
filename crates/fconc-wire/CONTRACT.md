@@ -22,8 +22,10 @@ explanations read those generated definitions; tools/gen_verbs.py --check detect
 ## Invariants
 
 - Every successful output is a compiled verb's typed variant.
-- The response is explicitly SimToy, Synthetic and Assumed, with decision_grade false and every claim limit false.
-  The full claim/evidence system is not simulated by inventing higher evidence grades.
+- Calculator responses use Synthetic/Assumed input metadata and the canonical core epistemic summary, with
+  decision_grade false and every claim limit false. No persisted Claim bodies are emitted, so claim/state
+  pairs remain empty rather than inventing identities. The full claim/evidence system is not simulated by
+  inventing higher evidence grades.
 - The clock is a fixed fixture clock at zero, with zero charged latency. It is not an observation timestamp,
   executed simulation season, or authority to act. The input hash binds the invocation and build binds the binary.
 - Status follows refusal/exit. Exit 1 is never emitted. A read-only command cannot emit an effect-bearing refusal.
@@ -47,4 +49,9 @@ Full FMT-ENV-1 decoding, generic dynamic extensions, observed evidence admission
 authorization, source verification, sealed scorer receipts, authenticity of externally supplied envelope bytes,
 or the completed envelope gate. The raw JSON subset deliberately has no floating estimate type; these commands
 produce exact values only. Discovery documents are machine-readable shape notes, not complete JSON Schema.
+
+`evidence::DeriveOutput` is a typed explanation of hypothetical class inputs. Its constructor computes the
+result from the exact supplied inputs and transform; callers cannot substitute a different computed label.
+It renders both operands of NL-1 and the binding constraint. A Measured label in that explanation describes
+the algebra example and never upgrades the enclosing response's evidence, origin or authority.
 

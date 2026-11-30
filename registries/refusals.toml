@@ -1203,6 +1203,7 @@ fix_source = "plan:4897"
 
 [[refusal]]
 code = "FCONC-REF-200"
+crate = "fconc-core"
 name = "MissingEvidenceClass"
 meaning = "exit 3"
 section = "§11.6"
@@ -1214,6 +1215,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-201"
+crate = "fconc-core"
 name = "ClassAboveCeiling"
 meaning = "class or colour exceeds meet(ceiling(transform), min(inputs)); exit 3"
 section = "§11.6"
@@ -1225,6 +1227,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-202"
+crate = "fconc-core"
 name = "AssertionAsLeaf"
 meaning = "an Assertion used as a decision input; exit 3"
 section = "§11.6"
@@ -1282,6 +1285,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-207"
+crate = "fconc-core"
 name = "NotObservableAsNumber"
 meaning = "non-Known state rendered as a number; exit 3"
 section = "§11.6"
@@ -1293,6 +1297,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-208"
+crate = "fconc-core"
 name = "ValidityOutsideSupport"
 meaning = "model or bridge used outside its ValiditySupport; exit 3"
 section = "§11.6"
@@ -2357,6 +2362,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-404"
+crate = "fconc-core"
 name = "CounterfactualNotObservable"
 meaning = "outside Sim; exit 3"
 section = "§11.6"
@@ -2391,6 +2397,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-407"
+crate = "fconc-core"
 name = "SyntheticToObserved"
 meaning = "(was SimToReal): synthetic-origin outcome used as observed-origin evidence; exit 3"
 section = "§11.6"

@@ -3,6 +3,39 @@
 schema_version = 1
 
 [[verb]]
+rust_name = "EvidenceDerive"
+name = "evidence derive"
+cluster = "evidence"
+summary = "Explain the evidence-class meet and transform ceiling for hypothetical inputs."
+input_schema = "FMT-EVIDENCE-DERIVE-IN-1"
+output_schema = "FMT-EVIDENCE-DERIVE-OUT-1"
+output_type = "crate::evidence::DeriveOutput"
+arguments = ["--transform copy|exact-conversion|arithmetic|aggregation|regulatory-formula|estimated-bridge|model-calibrated|model-uncalibrated|transfer|elicitation|assumption|extraction", "--inputs COMMA_SEPARATED_EVIDENCE_CLASSES"]
+examples = ["fconc evidence derive --transform arithmetic --inputs Measured,Measured", "fconc evidence derive --transform copy --inputs ModelledUncalibrated,Transferred", "fconc evidence derive --transform extraction --inputs Measured"]
+mistakes = ["Treating declared hypothetical classes as verified observations.", "Assuming arithmetic on Measured inputs is itself Measured.", "Ordering Transferred, Elicited and ModelledUncalibrated as a single chain.", "Treating model-calibrated as proof of model validation or support admission."]
+next_action = "robot-docs schema FMT-EVIDENCE-DERIVE-OUT-1"
+refusals = ["200", "320"]
+exits = ["0", "2", "3", "5"]
+aliases = []
+milestone = "M0"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "hypothetical classes only; no source or identity admission"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure inputs; no persistent effect"
+dry_run = "n/a"
+confirm_digest_required = false
+release_contract = "None: read-only evidence algebra"
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "Triage"
 name = "triage"
 cluster = "root"

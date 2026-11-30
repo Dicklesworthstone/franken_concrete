@@ -36,7 +36,8 @@ def generate():
         if row["worlds"] != ["Sim"] or row["kind"] != "read" or row["conduit"] != "None":
             raise ValueError("this generator admits only read-only Sim calculator commands")
         if row["output_type"] not in {"crate::output::JsonDocument", "crate::output::RefusalOutput",
-                                      "crate::quality::FcrOutput", "crate::quality::EvaluateOutput"}:
+                                      "crate::quality::FcrOutput", "crate::quality::EvaluateOutput",
+                                      "crate::evidence::DeriveOutput"}:
             raise ValueError("unregistered output type")
         names.add(row["name"])
         variants.add(row["rust_name"])

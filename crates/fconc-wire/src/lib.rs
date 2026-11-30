@@ -5,6 +5,7 @@
 //! permissions, or implement the complete evidence DAG planned in BD-006.
 
 pub mod envelope;
+pub mod evidence;
 pub mod output;
 pub mod quality;
 #[rustfmt::skip]

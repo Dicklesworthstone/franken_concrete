@@ -119,6 +119,32 @@ The second command verifies the tape against the supplied SHA-256, imports the o
 twelve from the journal's content store. It reports the journal head and Merkle root. Replay runs in memory.
 [Forecast protocol and recording instructions](tools/week1/PRELEDGER.md) · [Original recording and replay](https://github.com/Dicklesworthstone/franken_concrete/actions/runs/46479352535)
 
+## Inspect evidence derivations
+
+The canonical `fconc-core::claim` module now computes the evidence partial order, transform ceilings,
+origin/availability checks, exact validity support and the decision-grade metadata fold. Arithmetic on two
+Measured inputs is Derived; an exact conversion preserves its input class; incomparable classes such as
+Transferred and ModelledUncalibrated meet at Assumed. Copies retain every ancestral origin, latest availability
+and validity restriction, so they cannot hide synthetic inputs or widen a model's support.
+
+Exercise that algebra from the CLI:
+
+```bash
+./target/debug/fconc evidence derive --transform arithmetic --inputs Measured,Measured
+./target/debug/fconc evidence derive --transform copy --inputs ModelledUncalibrated,Transferred
+./target/debug/fconc evidence derive --transform extraction --inputs Measured
+```
+
+These return Derived, Assumed and Assertion respectively, with the transform ceiling, input meet and binding
+constraint. The declared input labels are hypothetical: they do not authenticate observations or validate a
+model. The enclosing envelope remains Synthetic/Assumed and non-decision-grade, now computed through the same
+core summary used by library consumers. Support admission refuses missing/out-of-domain calibration support;
+cutoffs reject information that arrived later; observed Shadow/Replay records retain their observed origin.
+
+This is the evidence algebra and metadata admission slice of BD-006/BD-055. Content-addressed Claim bodies,
+authenticated source records, risk-wrapper validation, authority/adoption and durable assessments remain open.
+Calculator envelopes therefore do not invent persisted Claim IDs or claim/state pairs.
+
 ## Start here
 
 | If you want to… | Read |

@@ -3,6 +3,7 @@
 Plan §31.4 lists `fconc-core` as crate 1: the shared types every crate may name. This contract covers only what
 exists today: `blake3`, `det::ToolchainPin`, `gaterec`, `refusal`, and BD-005's `units`, `money` and `time`.
 Typed IDs, bounded pinned civil calendars and simulation-only acceptance calculations extend that slice.
+`claim` adds canonical evidence derivation, metadata admission and the epistemic summary floor.
 `KernelCtl`, ledger receipts, authenticated source registries and admitted production decisions are later work.
 
 The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `unsafe`. It builds on stable Rust
@@ -209,3 +210,30 @@ overflow refuses 169.
 
 These calculations use synthetic observations. Order authentication, waivers, persisted load genealogy,
 vehicle load limits and driver eligibility require separate evidence and checks.
+
+## Evidence algebra and metadata admission (BD-006/BD-055 slice)
+
+`claim` owns the eight-class partial order and NL-1 transform ceilings. The three middle classes
+ModelledUncalibrated, Transferred and Elicited are incomparable; distinct pairs meet at Assumed. There is no
+total `Ord` implementation. Arithmetic, aggregation and formula transforms cap at Derived; exact conversions
+retain the input class; extraction caps at Assertion. Computed results have private fields, and a proposed
+stronger stored label is refused.
+
+`Evidence::leaf` accepts explicitly declared acquisition metadata. It does not authenticate the declaration;
+source ingress must establish provenance before using observed labels. `Evidence::derive` computes class and
+retains every ancestral origin, the latest availability and every support constraint. Model validation and
+transfer support cannot disappear through copying or a broader child support. `ValiditySupport` and
+`SupportPoint` use typed axes and exact inclusive intervals; missing coordinates never match a restriction.
+`admit` checks support, synthetic/counterfactual origin, information cutoff and assertion decision inputs.
+Shadow and Replay restrict effects without changing an observed record's origin.
+
+`KnowledgeState` prevents a usable numeric rendering for every state except Known and Estimated.
+`EpistemicSummary` combines evidence, assessed states, calibration and requested use and lists every failed
+condition once in the plan's declaration order. Its risk-presence input means the caller has already validated
+one complete UnmodeledRisk wrapper; this module does not fabricate one. A metadata grade grants no execution
+permission. The CLI's descriptive synthetic assumptions always remain non-decision-grade.
+
+Refusals 200, 201, 202, 206, 207, 208, 404 and 407 belong to this core slice. Complete immutable Claim bodies,
+content identity, authenticated source verification, confidentiality joins, authority/adoption, risk records,
+and dated durable assessments are still later work. The existing minted ClaimId is not treated as a content
+hash. Metadata validation alone does not close BD-006, BD-055 or GATE-CLAIM-01.

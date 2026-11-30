@@ -7,6 +7,7 @@ use fconc_core::acceptance::{
     TestPlanSpec, evaluate_criterion, required_average_strength, trend_episodes,
 };
 use fconc_core::blake3::hash_bytes;
+use fconc_core::claim::{EvidenceClassKind, TransformKind};
 use fconc_core::det::{ToolchainChannel, ToolchainPin};
 use fconc_core::gaterec::json::Json;
 use fconc_core::ids::{
@@ -17,6 +18,7 @@ use fconc_core::refusal::{RETIRED, RefusalCode};
 use fconc_core::time::{ConcreteTime, Span};
 use fconc_core::units::Rational;
 use fconc_wire::envelope::Envelope;
+use fconc_wire::evidence::DeriveOutput;
 use fconc_wire::output::{JsonDocument, RefusalOutput, refusal_json, registry_json, schema_json};
 use fconc_wire::quality::{EvaluateOutput, FcrOutput};
 use fconc_wire::verbs::{ALL, Verb, VerbOutput};
@@ -476,9 +478,42 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::LoadCheck => load::check(args)?,
         Verb::QualityFcr => quality_fcr(args)?,
         Verb::QualityEvaluate => quality_evaluate(args)?,
+        Verb::EvidenceDerive => evidence_derive(args)?,
     };
     Ok((output, None))
 }
+
+fn evidence_derive(args: &[String]) -> Result<VerbOutput, CliError> {
+    let options = options(args, &["transform", "inputs"], &[])?;
+    let transform = match options.required("transform")? {
+        "copy" => TransformKind::Copy,
+        "exact-conversion" => TransformKind::ExactConversion,
+        "arithmetic" => TransformKind::Arithmetic,
+        "aggregation" => TransformKind::Aggregation,
+        "regulatory-formula" => TransformKind::RegulatoryFormula,
+        "estimated-bridge" => TransformKind::EstimatedBridge,
+        "model-calibrated" => TransformKind::Model { validated: true },
+        "model-uncalibrated" => TransformKind::Model { validated: false },
+        "transfer" => TransformKind::Transfer,
+        "elicitation" => TransformKind::Elicitation,
+        "assumption" => TransformKind::Assumption,
+        "extraction" => TransformKind::Extraction,
+        value => return Err(CliError::usage(format!("Unknown evidence transform {value:?}; run fconc robot-docs"))),
+    };
+    let inputs = options
+        .required("inputs")?
+        .split(',')
+        .map(|name| {
+            EvidenceClassKind::ALL.iter().copied().find(|class| class.name() == name).ok_or_else(|| {
+                CliError::usage(format!("Unknown evidence class {name:?}; use its exact registered name"))
+            })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let output = DeriveOutput::new(transform, inputs)
+        .map_err(|error| CliError::domain(error.refusal_code(), error.to_string()))?;
+    Ok(VerbOutput::EvidenceDerive(output))
+}
+
 fn quality_fcr(args: &[String]) -> Result<VerbOutput, CliError> {
     let options = options(args, &["fc-psi", "sd-psi", "tests", "target-psi"], &["no-record"])?;
     let fc = parse_psi(options.required("fc-psi")?, "fc-psi")?;
