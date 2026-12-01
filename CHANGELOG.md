@@ -37,7 +37,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | units, money, time (BD-005) | 2026-11-29 | — | `fconc-core::{units, money, time}` (plan §8); `registries/bridges.toml`; `xtask check-units` (GATE-UNIT-01: 59 planted basis errors, 12 controls, 4 × 10⁶ bridge round trips); 16 codes registered to `fconc-core` | [`crates/fconc-core/CONTRACT.md`](crates/fconc-core/CONTRACT.md) |
 | stable check (BD-011 leg) | 2026-11-29 | — | `xtask check-stable` (GATE-MAIN-STABLE-01): toolchain pinned to 1.95.0, `fconc-core` built on it, 0 feature attributes in `fconc-*` (515) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | core breadth (parallel session) | 2026-11-30 | — | `fconc-core` exact arithmetic, typed IDs, civil calendars, evidenced prices and FX, lossless decimals, claim limits, and `acceptance` (f′cr, specimen protocols, criterion, obligation algebra) | [`becde39`](https://github.com/Dicklesworthstone/franken_concrete/commit/becde394ac5143ca7c0dc2d12b0dc780a1d3c101)…[`008bb65`](https://github.com/Dicklesworthstone/franken_concrete/commit/008bb65bc2d6e486746aa0f634d51a58f322736d) |
-| kill registry, acceptance gates | 2026-11-30 | — | `registries/kills.toml` with KILL-UNIT-1's disposition in GATE-UNIT-01's record; `xtask check-fcr`, `check-criterion`, `check-obligations` (GATE-QUAL-FCR-01, GATE-QUAL-CRIT-01, GATE-QC-LB-01 M0); `acceptance::stats` (FX-QC-SDINT-01); `check-tz` (GATE-TZ-01); `check-qty` (GATE-QTY-EXACT-01); `check-ot-verbs`, `check-ot-crates` (GATE-OT-01, M0); `check-core-closure` (GATE-CORE-01); `check-ticket-limit` (GATE-TICKET-LIMIT-01); `check-atlas-dag` (GATE-ATLAS-DAG-01); `check-fa-link` (GATE-FA-02) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
+| kill registry, acceptance gates | 2026-11-30 | — | `registries/kills.toml` with KILL-UNIT-1's disposition in GATE-UNIT-01's record; `xtask check-fcr`, `check-criterion`, `check-obligations` (GATE-QUAL-FCR-01, GATE-QUAL-CRIT-01, GATE-QC-LB-01 M0); `acceptance::stats` (FX-QC-SDINT-01); `check-tz` (GATE-TZ-01); `check-qty` (GATE-QTY-EXACT-01); `check-ot-verbs`, `check-ot-crates` (GATE-OT-01, M0); `check-core-closure` (GATE-CORE-01); `check-ticket-limit` (GATE-TICKET-LIMIT-01); `check-atlas-dag` (GATE-ATLAS-DAG-01); `check-fa-link` (GATE-FA-02); `check-capsule` (GATE-CAPSULE-01, reproduction half) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -487,7 +487,16 @@ and the M0 MCP edge.
 
 **No FA package in a lock.** `check-fa-link` (GATE-FA-02) reads every `Cargo.lock` in the checkout. A package
 named `fa`, `fa-*` or `fa_*` refuses 500 (INV-FAB-1), because franken_accounting is reached only through the
-subprocess bridge. Look-alikes such as `fastrand` and `fallible-iterator` pass. `check-all` now writes nineteen
+subprocess bridge. Look-alikes such as `fastrand` and `fallible-iterator` pass.
+
+**Plan numbers re-derived on every run.** `check-capsule` (GATE-CAPSULE-01, reproduction half) re-runs the ten
+GPR recompute scripts listed in `planning/integrate/gpr/scripts/RUN_INDEX.md` under `python3 -I -S`. Each must
+reproduce its pinned stdout digest, so a plan number that no longer reproduces fails `check-all`. Its first run
+on a Linux worker found that the index's exact digests were host-dependent. Three lines in `P3B/recompute.py` and
+`lead/app_d_check.py` print `erf` values whose 16th–17th significant digit differs between glibc and Apple libm.
+The index now registers a tolerance, as §36.5 allows. Floats are compared at 12 significant digits, the 12-digit
+digest is pinned beside the exact one, and both hosts reproduce it. No plan number changes. The other half,
+a ledger marking each old conclusion changed, survived or unsupported, is not built. `check-all` now writes twenty
 records.
 
 **Mutation check.** Two mutations of `fconc_core::acceptance` were run through `check-all` and then reverted:
@@ -503,7 +512,7 @@ records.
 **Not done.** GATE-QC-LB-01's M1 leg (20 planted cases over five trigger types). GATE-TZ-01's cross-ISA leg. GATE-QTY-EXACT-01's duplicate-key refusal (175) on a wire input and its 227
 leg. GATE-OT-01's sandbox proof that egress is unreachable (part c), and its M1 legs (d)-(f).
 GATE-CORE-01's `gen-closure-table` and its release, lab and ingest closures.
-GATE-ATLAS-DAG-01's module-level maturity entries; GATE-MS-DAG-01 (gate prerequisites by milestone).
+GATE-CAPSULE-01's conclusion ledger and `registries/capsule/`. GATE-ATLAS-DAG-01's module-level maturity entries; GATE-MS-DAG-01 (gate prerequisites by milestone).
 
 ## Repository
 

@@ -557,6 +557,7 @@ fn e2e_xtask_check_all_binary() {
         "atlas edges over 16 crates; 0 unsatisfiable",
         "GATE-ATLAS-DAG-01 check-atlas-dag: 16 of 16 rows state contract maturity",
         "GATE-FA-02 check-fa-link: 1 FC lock(s) read (Cargo.lock)",
+        "GATE-CAPSULE-01 check-capsule: 10 of 10 recompute-set scripts",
     ] {
         assert!(so.contains(line), "{line}\n{so}");
     }
@@ -590,6 +591,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-TICKET-LIMIT-01", "M0", "check-ticket-limit"),
         ("GATE-ATLAS-DAG-01", "M0", "check-atlas-dag"),
         ("GATE-FA-02", "M0", "check-fa-link"),
+        ("GATE-CAPSULE-01", "M0", "check-capsule"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -1613,4 +1615,72 @@ fn gate_fa_02_locks_pass_and_planted_fa_packages_refuse() {
     assert_eq!(none.violations.len(), 1);
     assert_eq!(none.violations[0].code, "GATE-FA-02");
     record_pair("GATE-FA-02", "gate-fa-02", &["Cargo.lock"], &run, &neg);
+}
+
+/// GATE-CAPSULE-01 (reproduction half) compares. All ten recompute-set scripts in the checkout reproduce their
+/// pinned 12-significant-digit stdout digests under `python3 -I -S`. A planted index names a missing script, a script that fails, a
+/// script whose output changed and one that reproduces; the lint-tools table after it is not read. An index with no
+/// recompute rows does not parse.
+#[test]
+fn gate_capsule_01_scripts_reproduce_and_planted_drift_is_named() {
+    use xtask::capsule_gate::{SCRIPTS, canonical, check_capsule, python_version, recompute_set, run_script};
+    let index = std::fs::read_to_string(root().join(SCRIPTS).join("RUN_INDEX.md")).unwrap();
+    assert_eq!(recompute_set(&index).unwrap().len(), 10);
+    let run = check_capsule(&index, &python_version(), |s| run_script(&root(), s)).unwrap();
+    // On a changed output, show the script's stdout here so the differing line can be found against the pinned host.
+    let changed: Vec<String> = run
+        .violations
+        .iter()
+        .filter(|v| v.name == "OutputChanged")
+        .map(|v| {
+            let script = v.detail.split(':').next().unwrap_or_default();
+            let out = run_script(&root(), script).and_then(Result::ok).unwrap_or_default();
+            format!("--- {script} under {} ---\n{}", python_version(), String::from_utf8_lossy(&out))
+        })
+        .collect();
+    assert!(run.violations.is_empty(), "{:?}\n{}", run.violations, changed.join("\n"));
+    // sha256("hello\n") starts 5891b5b522d5df08; sha256("hello!\n") starts c8a31cb076b21999.
+    let planted = "# Capsule run index\n\n## Recompute set (reproduction is pinned)\n\n\
+        | Script | Recomputes | Input | exact | at 12 digits |\n|---|---|---|---|---|\n\
+        | `a.py` | a | none | `0000000000000000` | `0000000000000000` |\n\
+        | `b.py` | b | none | `ffffffffffffffff` | `5891b5b522d5df08` |\n\
+        | `c.py` | c | none | `1111111111111111` | `1111111111111111` |\n\
+        | `d.py` | d | `input.json` (sha256 `37d5aeed…`) | `5891B5B522D5DF08` | `5891B5B522D5DF08` |\n\n\
+        ## Lint tools (no pinned output)\n\n| `e.py` | widths | `x.md` |\n";
+    let fake = |s: &str| match s {
+        "a.py" => None,
+        "b.py" => Some(Ok(b"hello\n".to_vec())),
+        "c.py" => Some(Err("exited exit status: 1: ValueError: boom".to_owned())),
+        "d.py" => Some(Ok(b"hello!\n".to_vec())),
+        other => panic!("the lint table was read: {other}"),
+    };
+    let neg = check_capsule(planted, "python3 (fixture)", fake).unwrap();
+    let got: Vec<(&str, &str)> = neg.violations.iter().map(|v| (v.name, v.detail.as_str())).collect();
+    assert_eq!(got, [
+        ("ScriptMissing", "planning/integrate/gpr/scripts/a.py is listed but not in the checkout"),
+        ("ScriptFailed", "c.py: exited exit status: 1: ValueError: boom"),
+        ("OutputChanged", "d.py: digest at 12 significant digits c8a31cb076b21999, pinned 5891b5b522d5df08"),
+    ]);
+    assert!(neg.violations.iter().all(|v| v.code == "GATE-CAPSULE-01" && v.exit == 8));
+    assert!(neg.arith.iter().any(|(_, l)| l.starts_with("1 of 4 recompute-set scripts")), "{:?}", neg.arith);
+    assert!(neg.arith.iter().any(|(_, l)| l.contains("(0 also match the reference host's exact digest)")), "{:?}", neg.arith);
+    // The registered tolerance: the three lines a glibc worker printed differently (16th-17th significant digit of
+    // erf/erfc values) compare equal at 12 digits; a change in the 11th digit does not.
+    let host_pairs: [(&[u8], &[u8]); 3] = [
+        (b"P(test<fc) = 8.7957952084464 %", b"P(test<fc) = 8.795795208446402 %"),
+        (b"{0: 0.1989016077342887, 1: 0.0004516079607554643}", b"{0: 0.19890160773428867, 1: 0.0004516079607554644}"),
+        (b"(4.800000000000001, 0.004070474437559265)", b"(4.800000000000001, 0.004070474437559266)"),
+    ];
+    for (mac, linux) in host_pairs {
+        assert_eq!(canonical(mac), canonical(linux));
+    }
+    assert_eq!(canonical(b"(4.800000000000001, 0.004070474437559265)"), b"(4.80000000000e0, 4.07047443756e-3)");
+    assert_eq!(
+        canonical("θ = 1.5 µm, H-3 x2 D0 321/322 3.14.4 1e-05".as_bytes()),
+        "θ = 1.50000000000e0 µm, H-3 x2 D0 321/322 3.14000000000e0.4 1.00000000000e-5".as_bytes()
+    );
+    assert_ne!(canonical(b"8.7957952084464"), canonical(b"8.7957952085464"));
+    assert_eq!(recompute_set("# x\n\n## Recompute set\n\nnone yet\n").unwrap_err(), "RUN_INDEX.md: the recompute set has no rows");
+    assert!(recompute_set("# x\n").is_err());
+    record_pair("GATE-CAPSULE-01", "gate-capsule-01", &["planning/integrate/gpr/scripts/RUN_INDEX.md"], &run, &neg);
 }

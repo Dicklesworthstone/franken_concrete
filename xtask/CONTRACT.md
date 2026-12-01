@@ -7,7 +7,8 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
 `check-criterion` (GATE-QUAL-CRIT-01), `check-obligations` (GATE-QC-LB-01's M0 toy leg), `check-tz`
 (GATE-TZ-01), `check-qty` (GATE-QTY-EXACT-01), `check-ot-verbs` and `check-ot-crates` (GATE-OT-01's M0 leg),
 `check-core-closure` (GATE-CORE-01), `check-ticket-limit` (GATE-TICKET-LIMIT-01), `check-atlas-dag` (GATE-ATLAS-DAG-01),
-`check-fa-link` (GATE-FA-02), `gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`,
+`check-fa-link` (GATE-FA-02), `check-capsule` (GATE-CAPSULE-01's reproduction half), `gen-refusals` and
+`check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`,
 `gen-closure-table` and the rest) are not built and are not claimed. `sha256` is lifted from franken_mining;
 `sha1` is original.
 
@@ -223,6 +224,13 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 20. **GATE-FA-02** (`check-fa-link`) reads every `Cargo.lock` in the checkout (skipping `target` and dot
     directories). A package named `fa`, `fa-*` or `fa_*`, in any case, refuses 500: franken_accounting is reached
     only through the subprocess bridge (INV-FAB-1). A checkout with no lock fails `NoLockFound`.
+21. **GATE-CAPSULE-01, reproduction half** (`check-capsule`) reads the recompute set from
+    `planning/integrate/gpr/scripts/RUN_INDEX.md`. It re-runs each script under `python3 -I -S` from the checkout.
+    The registered tolerance: every decimal float in stdout is rewritten at 12 significant digits (`{:.11e}`), and
+    the first 16 hex digits of the sha256 of that text must equal the pinned digest. The reference host's exact
+    digest is reported, not required, because glibc and Apple libm differ in the last bit of `erf` and `exp`. A
+    listed script that is missing fails `ScriptMissing`, a non-zero exit fails `ScriptFailed`, and a different
+    digest fails `OutputChanged`. The lint-tools table is not read.
 
 ## Refusals
 
@@ -254,6 +262,7 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **GATE-TZ-01 (exit 8)** fails with `CivilTimeFixtureFailed`, naming the site and the case.
 - **GATE-QTY-EXACT-01 (exit 8)** fails with `KnownAnswerMismatch`, `ConservationBroken`, `UnreceiptedRounding`
   (naming the file and line, and 173) or `FloatOutsideKernel`.
+- **GATE-CAPSULE-01 (exit 8)** fails with `ScriptMissing`, `ScriptFailed` or `OutputChanged`, naming the script.
 - **GATE-TICKET-LIMIT-01 (exit 8)** fails with `DefaultDischargeTerm`, naming the file and line, or
   `KnownAnswerMismatch`.
 - **FCONC-REF-500 FaLinkRefused (exit 8):** a package named `fa`, `fa-*` or `fa_*` in an FC lock (GATE-FA-02).
@@ -300,6 +309,10 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **That the ticket-limit scan understands Rust.** It matches text. A default built through a helper function
   that returns a literal, or a literal limit inside a string or macro, would escape it. Fields are checked for
   `pub` only, and a `tests.rs` module file is treated as test code.
+- **That the review capsule is complete.** Only the reproduction half runs. The ledger listing each old
+  conclusion as changed, survived or unsupported does not exist, so an unlisted conclusion is not caught, and
+  `registries/capsule/` (FMT-CAPSULE-1) is not built. A change past the 12th significant digit of a float is not
+  caught. The canonicaliser matches text, so a number glued to a letter, digit, `.` or `_` is compared exactly.
 - **That the atlas maturity is the plan's table in full.** It is crate-level. Module-level entries (fconc-wire's
   `fa_intent` at DI, fconc-runtime's `fa_bridge` at DI) are not encoded, and the required level for every crate
   edge is DeclaredInterface. Gates' and verbs' prerequisites (GATE-MS-DAG-01) are not checked.

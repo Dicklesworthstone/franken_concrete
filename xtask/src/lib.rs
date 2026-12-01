@@ -35,6 +35,7 @@ pub mod closure_gate;
 pub mod ticket_gate;
 pub mod atlas_gate;
 pub mod fa_gate;
+pub mod capsule_gate;
 pub mod toml;
 pub mod units_gate;
 

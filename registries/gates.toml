@@ -242,3 +242,16 @@ data_clock = "none: every PR"
 ie_allowed = false
 kill = "the PR is refused (FCONC-REF-500)"
 fallback = "none: an FA package does not ship in an FC lock"
+
+[[gate]]
+id = "GATE-CAPSULE-01"
+leg = "M0"
+from = "M0"
+section = "§36.5"
+commands = ["check-capsule"]
+pass_rule = "Reproduction half: every script in the recompute set of planning/integrate/gpr/scripts/RUN_INDEX.md re-runs under python3 -I -S from the checkout and reproduces its pinned stdout digest (sha256, first 16 hex digits) within the registered tolerance: every decimal float compared at 12 significant digits, because the last bit of libm functions differs between hosts (the exact reference-host digest is reported); a missing script, a failed run or a changed output fails. Not built: the ledger listing each old conclusion as changed, survived or unsupported, and registries/capsule/ (FMT-CAPSULE-1)."
+prerequisites = ["planning/integrate/gpr/scripts/RUN_INDEX.md", "python3"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: a plan number that does not reproduce is not trusted"
