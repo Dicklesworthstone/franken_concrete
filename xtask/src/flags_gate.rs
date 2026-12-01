@@ -162,8 +162,8 @@ pub fn check_flags(
             ROOTS.join(", "),
             holders.len(),
             if holders.is_empty() { String::new() } else { format!(" ({})", holders.join(", ")) },
-            site_seen && !run.violations.iter().any(|v| v.name == "NoclaimSiteChanged"),
-            golden_seen && !run.violations.iter().any(|v| v.name == "GoldenDiffers"),
+            site_seen && !run.violations.iter().any(|v| v.name == SITE.1),
+            golden_seen && !run.violations.iter().any(|v| v.name == GOLDEN_DIFFERS.1),
         ),
     ));
 
