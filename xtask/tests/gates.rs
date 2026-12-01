@@ -550,6 +550,13 @@ fn e2e_xtask_check_all_binary() {
         "GATE-OT-01 check-ot-verbs: 10 of 10 compiled routes (fconc_wire::verbs::ALL) have a registry row",
         "GATE-OT-01 check-ot-crates: 5 packages in Cargo.lock (fconc-cli, fconc-core, fconc-ledger, fconc-wire, xtask); 0 carry",
         "GATE-OT-01 check-ot-crates: 0 network API uses in",
+        "GATE-CORE-01 check-core-closure: 2 targets x 3 core crates present (fconc-core, fconc-wire, fconc-ledger) x 2 closures; 0 external packages reached; 0 reviewed rows, 0 unreached",
+        "GATE-CORE-01 check-core-closure: 0 never-admitted, links-key or native-build packages in a core closure",
+        "GATE-TICKET-LIMIT-01 check-ticket-limit: 0 default DischargeTerm constructions in",
+        "GATE-TICKET-LIMIT-01 check-ticket-limit: 5 of 5 cases: no limit refuses 102",
+        "atlas edges over 16 crates; 0 unsatisfiable",
+        "GATE-ATLAS-DAG-01 check-atlas-dag: 16 of 16 rows state contract maturity",
+        "GATE-FA-02 check-fa-link: 1 FC lock(s) read (Cargo.lock)",
     ] {
         assert!(so.contains(line), "{line}\n{so}");
     }
@@ -579,6 +586,10 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-QTY-EXACT-01", "M0", "check-qty"),
         ("GATE-OT-01", "M0", "check-ot-verbs"),
         ("GATE-OT-01", "M0", "check-ot-crates"),
+        ("GATE-CORE-01", "M0", "check-core-closure"),
+        ("GATE-TICKET-LIMIT-01", "M0", "check-ticket-limit"),
+        ("GATE-ATLAS-DAG-01", "M0", "check-atlas-dag"),
+        ("GATE-FA-02", "M0", "check-fa-link"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -1329,4 +1340,277 @@ fn gate_ot_01_crates_pass_and_planted_packages_are_named() {
         ("NetworkApiInSource", "crates/fconc-ledger/src/sync.rs:2: `std::net` (a network API in production code)"),
     ]);
     record_pair("GATE-OT-01", "gate-ot-01-crates", &["Cargo.lock"], &run, &neg);
+}
+
+/// A `cargo metadata` document for GATE-CORE-01 fixtures. Package ids are `name version`; `fconc-*` packages are
+/// workspace members, `*_derive` packages are proc macros, and `libsqlite3-sys` has `links = "sqlite3"`. Each package
+/// carries its resolved features. Edges are `(from, to, kind)` with kind `None`, `"build"` or `"dev"`.
+fn metadata_doc(pkgs: &[(&str, &str, &[&str])], edges: &[(&str, &str, Option<&str>)]) -> String {
+    use fconc_core::gaterec::json::Json;
+    let id = |n: &str| pkgs.iter().find(|p| p.0 == n).map(|p| format!("{} {}", p.0, p.1)).unwrap();
+    let crates_io = "registry+https://github.com/rust-lang/crates.io-index";
+    let packages = pkgs
+        .iter()
+        .map(|(n, v, _)| {
+            Json::obj(vec![
+                ("id", Json::str(&format!("{n} {v}"))),
+                ("name", Json::str(n)),
+                ("version", Json::str(v)),
+                ("source", if n.starts_with("fconc-") { Json::Null } else { Json::str(crates_io) }),
+                ("links", if *n == "libsqlite3-sys" { Json::str("sqlite3") } else { Json::Null }),
+                (
+                    "targets",
+                    Json::Arr(vec![Json::obj(vec![(
+                        "kind",
+                        Json::Arr(vec![Json::str(if n.ends_with("_derive") { "proc-macro" } else { "lib" })]),
+                    )])]),
+                ),
+            ])
+        })
+        .collect();
+    let nodes = pkgs
+        .iter()
+        .map(|(n, _, features)| {
+            let deps = edges
+                .iter()
+                .filter(|e| e.0 == *n)
+                .map(|(_, to, kind)| {
+                    let kind = match kind {
+                        Some(k) => Json::str(k),
+                        None => Json::Null,
+                    };
+                    Json::obj(vec![
+                        ("pkg", Json::str(&id(to))),
+                        ("dep_kinds", Json::Arr(vec![Json::obj(vec![("kind", kind)])])),
+                    ])
+                })
+                .collect();
+            Json::obj(vec![
+                ("id", Json::str(&id(n))),
+                ("deps", Json::Arr(deps)),
+                ("features", Json::Arr(features.iter().map(|f| Json::str(f)).collect())),
+            ])
+        })
+        .collect();
+    let members = pkgs.iter().filter(|p| p.0.starts_with("fconc-")).map(|p| Json::str(&id(p.0))).collect();
+    Json::obj(vec![
+        ("packages", Json::Arr(packages)),
+        ("workspace_members", Json::Arr(members)),
+        ("resolve", Json::obj(vec![("nodes", Json::Arr(nodes))])),
+    ])
+    .encode()
+}
+
+/// GATE-CORE-01 compares. A serde closure reached only through fconc-wire, with one Production and one Test row per
+/// package, passes. PX-SUB-01 plants under fconc-ledger a runtime (tokio, and mio under it) and a `links` crate with
+/// a native build (libsqlite3-sys through cc): each refuses 514 in both closures, and each unreviewed package 525.
+/// serde reached from fconc-core is off its row, and a dev dependency appears in the Test closure only. A row no
+/// closure reaches, and an expired exception, refuse 525.
+#[test]
+fn gate_core_01_closure_equals_rows_and_px_sub_01_refuses() {
+    use xtask::closure_gate::check_core_closure;
+    const T: &str = "x86_64-unknown-linux-gnu";
+    let row = |closure: &str, package: &str, checksum: &str, kind: &str, features: &str| {
+        format!(
+            "[[package]]\nclosure = \"{closure}\"\npackage = \"{package}\"\nversion = \"1.0.228\"\n\
+             source = \"registry+https://github.com/rust-lang/crates.io-index\"\nchecksum = \"{checksum}\"\n\
+             kind = \"{kind}\"\nfeatures = [{features}]\ntargets = [\"all\"]\npurpose = \"FMT-ENV-1 encoding\"\n\
+             reachable_from = [\"fconc-wire\"]\nlicence_spdx = \"MIT OR Apache-2.0\"\nlicence_sha256 = \"00\"\n\
+             reviewer = \"fixture\"\nreviewed = \"2026-11-30\"\n\
+             command = \"cargo metadata --locked --offline --filter-platform {T}\"\n"
+        )
+    };
+    let mut registry = format!("schema_version = 1\ntargets = [\"{T}\"]\n");
+    for closure in ["Production", "Test"] {
+        registry += &row(closure, "serde", "aa", "Normal", "\"default\", \"std\"");
+        registry += &row(closure, "serde_derive", "bb", "HostProcMacro", "");
+    }
+    let lock = "version = 4\n\n[[package]]\nname = \"serde\"\nversion = \"1.0.228\"\nchecksum = \"aa\"\n\n\
+                [[package]]\nname = \"serde_derive\"\nversion = \"1.0.228\"\nchecksum = \"bb\"\n";
+    let pkgs: &[(&str, &str, &[&str])] = &[
+        ("fconc-core", "0.0.1", &[]),
+        ("fconc-wire", "0.0.1", &[]),
+        ("fconc-ledger", "0.0.1", &[]),
+        ("serde", "1.0.228", &["default", "std"]),
+        ("serde_derive", "1.0.228", &[]),
+        ("tokio", "1.48.0", &[]),
+        ("mio", "1.1.0", &[]),
+        ("rusqlite", "0.37.0", &[]),
+        ("libsqlite3-sys", "0.35.0", &[]),
+        ("cc", "1.2.0", &[]),
+        ("proptest", "1.9.0", &[]),
+    ];
+    let base: Vec<(&str, &str, Option<&str>)> = vec![
+        ("fconc-wire", "fconc-core", None),
+        ("fconc-ledger", "fconc-core", None),
+        ("fconc-wire", "serde", None),
+        ("serde", "serde_derive", None),
+    ];
+    let cores = ["fconc-core", "fconc-wire", "fconc-ledger"].map(str::to_owned);
+    let docs = |edges: &[(&str, &str, Option<&str>)]| vec![(T.to_owned(), metadata_doc(pkgs, edges))];
+    let run = check_core_closure(&registry, lock, &cores, 0, &docs(&base)).unwrap();
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+
+    let mut px = base.clone();
+    px.extend([
+        ("fconc-ledger", "tokio", None),
+        ("tokio", "mio", None),
+        ("fconc-ledger", "rusqlite", None),
+        ("rusqlite", "libsqlite3-sys", None),
+        ("libsqlite3-sys", "cc", Some("build")),
+        ("fconc-core", "serde", None),
+        ("fconc-wire", "proptest", Some("dev")),
+    ]);
+    let neg = check_core_closure(&registry, lock, &cores, 0, &docs(&px)).unwrap();
+    let has = |code: &str, detail: &str| neg.violations.iter().any(|v| v.code == code && v.detail == detail);
+    let at = |closure: &str, core: &str, pkg: &str| format!("{T} {closure} closure of {core}: {pkg}");
+    for c in ["Production", "Test"] {
+        let ledger = |pkg: &str, why: &str| format!("{} {why}", at(c, "fconc-ledger", pkg));
+        assert!(has("FCONC-REF-514", &ledger("tokio 1.48.0", "never admitted (tokio; INV-SUB-1)")), "{c}");
+        assert!(has("FCONC-REF-514", &ledger("mio 1.1.0", "never admitted (mio; INV-SUB-1)")), "{c}");
+        assert!(has("FCONC-REF-514", &ledger("libsqlite3-sys 0.35.0", "has a links key (sqlite3)")), "{c}");
+        assert!(has("FCONC-REF-514", &ledger("libsqlite3-sys 0.35.0", "builds native code through cc")), "{c}");
+        assert!(has("FCONC-REF-525", &ledger("tokio 1.48.0", "has no reviewed row")), "{c}");
+        assert!(has("FCONC-REF-525", &ledger("cc 1.2.0", "has no reviewed row")), "{c}");
+        let core_serde = format!("{} is off its row: reached from fconc-core (row [\"fconc-wire\"])", at(c, "fconc-core", "serde 1.0.228"));
+        assert!(has("FCONC-REF-525", &core_serde), "{c}");
+    }
+    assert!(has("FCONC-REF-525", &format!("{} has no reviewed row", at("Test", "fconc-wire", "proptest 1.9.0"))));
+    assert!(!neg.violations.iter().any(|v| v.detail.contains("Production closure of fconc-wire: proptest")));
+    assert_eq!(neg.violations.iter().filter(|v| v.code == "FCONC-REF-514").count(), 8, "{:?}", neg.violations);
+    assert!(neg.violations.iter().all(|v| v.exit == 8));
+
+    let stale = registry.clone() + &row("Production", "itoa", "cc", "Normal", "");
+    let details = |r: &xtask::CheckRun| r.violations.iter().map(|v| v.detail.clone()).collect::<Vec<_>>();
+    let run2 = check_core_closure(&stale, lock, &cores, 0, &docs(&base)).unwrap();
+    assert_eq!(details(&run2), ["row Production itoa 1.0.228 is in no core crate's closure on any registered target"]);
+    let expiring = registry.replacen("command = ", "exception_expires = \"M0\"\ncommand = ", 1);
+    assert!(check_core_closure(&expiring, lock, &cores, 0, &docs(&base)).unwrap().violations.is_empty());
+    let run3 = check_core_closure(&expiring, lock, &cores, 1, &docs(&base)).unwrap();
+    assert_eq!(details(&run3), [format!("{} is off its row: exception expired at M0", at("Production", "fconc-wire", "serde 1.0.228"))]);
+    record_pair("GATE-CORE-01", "gate-core-01", &["registries/closure.toml", "Cargo.lock"], &run, &neg);
+}
+
+/// GATE-TICKET-LIMIT-01 compares. A conduct-shaped source whose limits come from input passes. Planted defaults are
+/// each named: a `Default` derive, a public field, a `Default` impl, a constant term and a literal 90-minute limit.
+/// The same text in a comment, a `#[cfg(test)]` module, a `tests.rs` module file or a `tests/` file is not counted.
+#[test]
+fn gate_ticket_limit_01_passes_and_planted_defaults_are_named() {
+    use xtask::ticket_gate;
+    let good = "#[derive(Clone, Copy, Debug)]\npub struct DischargeTerm {\n    source: TermSource,\n    limit_min: Option<u16>,\n}\n\
+                pub fn f(o: &Opts) -> Result<DischargeTerm, E> {\n    DischargeTerm::new(source, edition, valid,\n        anchor, o.min, Some(o.revs))\n}\n";
+    let run = ticket_gate::check_ticket_limit(&[("crates/fconc-core/src/conduct.rs".to_owned(), good.to_owned())]);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let bad = "// impl Default for DischargeTerm, in a comment\n#[derive(Clone, Default)]\npub struct DischargeTerm {\n    pub limit_min: Option<u16>,\n}\n\
+               impl Default for DischargeTerm {\n    fn default() -> Self { DischargeTerm::new(TermSource::ProducerSet, e, v, a,\n        Some(90), None).unwrap() }\n}\n\
+               pub const C94: DischargeTerm = x;\n#[cfg(test)]\nmod t { fn f() { DischargeTerm::new(s, e, v, a, Some(5), None); } }\n";
+    let planted = vec![
+        ("crates/fconc-core/src/conduct.rs".to_owned(), bad.to_owned()),
+        ("crates/fconc-core/src/conduct/tests.rs".to_owned(), "fn t() { DischargeTerm::new(s, e, v, a, Some(60), Some(100)); }\n".to_owned()),
+        ("crates/fconc-cli/tests/cli.rs".to_owned(), "fn t() { let _ = DischargeTerm::default(); }\n".to_owned()),
+    ];
+    let neg = ticket_gate::check_ticket_limit(&planted);
+    let got: Vec<(&str, String)> = neg.violations.iter().map(|v| (v.name, v.detail.clone())).collect();
+    let at = "crates/fconc-core/src/conduct.rs";
+    let want: Vec<(&str, String)> = [
+        format!("{at}:2: `#[derive(Clone, Default)]` derives Default for DischargeTerm"),
+        format!("{at}:4: DischargeTerm field `pub limit_min: Option<u16>,` is public, so a struct literal can bypass new"),
+        format!("{at}:6: `impl Default for DischargeTerm {{` gives DischargeTerm a default"),
+        format!("{at}:10: a constant DischargeTerm"),
+        format!("{at}:7: DischargeTerm::new with a literal minute limit `Some(90)`"),
+    ]
+    .into_iter()
+    .map(|d| ("DefaultDischargeTerm", d))
+    .collect();
+    assert_eq!(got, want);
+    assert!(neg.violations.iter().all(|v| v.code == "GATE-TICKET-LIMIT-01" && v.exit == 8));
+    assert!(ticket_gate::known_answers().iter().all(|(_, o)| o.is_ok()), "{:?}", ticket_gate::known_answers());
+    record_pair("GATE-TICKET-LIMIT-01", "gate-ticket-limit-01", &["crates/fconc-core/src/conduct.rs"], &run, &neg);
+}
+
+/// GATE-ATLAS-DAG-01 compares. The committed atlas passes. FX-ATLAS-DAG-01 is the pre-revision atlas, and each of
+/// its six old edges refuses 535:
+/// - an M0 sealer depending on the M1 world, gym and solve crates;
+/// - an M0 ledger check needing the M1 projection (modelled as fconc-verify → fconc-projection);
+/// - M1 matdb parity needing the M2 fsim worker;
+/// - an M0 MCP wire edge (modelled as fconc-cli → fconc-mcp).
+///
+/// A row claiming a contract before its own milestone refuses, and so does a row with no maturity.
+#[test]
+fn gate_atlas_dag_01_passes_and_fx_atlas_dag_01_refuses_each_old_edge() {
+    use xtask::atlas_gate::check_atlas_dag;
+    let real = std::fs::read_to_string(root().join("registries/atlas.toml")).unwrap();
+    let run = check_atlas_dag(&real).unwrap();
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let row = |name: &str, layer: &str, m: &str, deps: &str, maturity: Option<&str>| {
+        let maturity = maturity.map_or(String::new(), |x| format!("maturity = [{x}]\n"));
+        format!("[[crate]]\nname = \"{name}\"\nlayer = \"{layer}\"\nmilestone = \"{m}\"\n{maturity}deps = [{deps}]\nexternal = []\n")
+    };
+    let rows = [
+        row("fconc-core", "core", "M0", "", Some("\"M0:AP\"")),
+        row("fconc-wire", "core", "M0", "\"fconc-core\"", Some("\"M0:AP\"")),
+        row("fconc-ledger", "core", "M0", "\"fconc-core\"", Some("\"M0:AP\"")),
+        row("fconc-materials", "core", "M0", "\"fconc-core\", \"M1:fconc-fsim-worker\"", Some("\"M0:AP\"")),
+        row("fconc-solve", "core", "M1", "\"fconc-core\"", Some("\"M1:AP\"")),
+        row("fconc-world", "core", "M1", "\"fconc-core\"", Some("\"M1:AP\"")),
+        row("fconc-gym", "core", "M1", "\"fconc-core\"", Some("\"M1:AP\"")),
+        row("fconc-sealer", "core", "M0", "\"fconc-ledger\", \"fconc-world\", \"fconc-gym\", \"fconc-solve\"", Some("\"M0:AP\"")),
+        row("fconc-verify", "core", "M0", "\"fconc-ledger\", \"fconc-projection\"", Some("\"M0:IV\"")),
+        row("fconc-projection", "shell", "M1", "\"fconc-ledger\"", Some("\"M1:AP\"")),
+        row("fconc-cli", "shell", "M0", "\"fconc-wire\", \"fconc-mcp\"", Some("\"M0:AP\"")),
+        row("fconc-fsim-worker", "dev", "M2", "", Some("\"M2:AP\"")),
+        row("fconc-mcp", "shell", "M2", "\"fconc-wire\"", Some("\"M2:AP\"")),
+    ];
+    let old = format!("current_milestone = \"M0\"\n{}", rows.concat());
+    let neg = check_atlas_dag(&old).unwrap();
+    let got: Vec<&str> = neg.violations.iter().map(|v| v.detail.as_str()).collect();
+    assert_eq!(got, [
+        "fconc-materials -> fconc-fsim-worker opens at M1: fconc-fsim-worker has no contract there (first AP at M2)",
+        "fconc-sealer -> fconc-world opens at M0: fconc-world has no contract there (first AP at M1)",
+        "fconc-sealer -> fconc-gym opens at M0: fconc-gym has no contract there (first AP at M1)",
+        "fconc-sealer -> fconc-solve opens at M0: fconc-solve has no contract there (first AP at M1)",
+        "fconc-verify -> fconc-projection opens at M0: fconc-projection has no contract there (first AP at M1)",
+        "fconc-cli -> fconc-mcp opens at M0: fconc-mcp has no contract there (first AP at M2)",
+    ]);
+    assert!(neg.violations.iter().all(|v| v.code == "FCONC-REF-535" && v.exit == 8));
+    let early = format!(
+        "current_milestone = \"M0\"\n{}{}",
+        row("fconc-solve", "core", "M1", "", Some("\"M0:DI\", \"M1:AP\"")),
+        row("fconc-world", "core", "M1", "\"fconc-solve\"", None)
+    );
+    let got: Vec<String> = check_atlas_dag(&early).unwrap().violations.into_iter().map(|v| v.detail).collect();
+    assert_eq!(got, ["fconc-solve states DI at M0, before its row's M1", "fconc-world states no contract maturity"]);
+    let disordered = format!("current_milestone = \"M0\"\n{}", row("x", "core", "M0", "", Some("\"M1:AP\", \"M0:DI\"")));
+    assert_eq!(check_atlas_dag(&disordered).unwrap_err(), "atlas row x: maturity milestones are not ascending at \"M0:DI\"");
+    record_pair("GATE-ATLAS-DAG-01", "gate-atlas-dag-01", &["registries/atlas.toml"], &run, &neg);
+}
+
+/// GATE-FA-02 compares. Every lock in the checkout passes. A planted lock with `fa`, `fa-bridge-client` and `FA_core`
+/// refuses 500 three times, and the look-alikes `fastrand`, `fallible-iterator` and `fake` do not.
+#[test]
+fn gate_fa_02_locks_pass_and_planted_fa_packages_refuse() {
+    use xtask::fa_gate::{check_fa_link, fc_locks};
+    let found = fc_locks(&root());
+    assert!(found.contains(&root().join("Cargo.lock")), "{found:?}");
+    let locks: Vec<(String, String)> = found
+        .iter()
+        .map(|p| (p.strip_prefix(root()).unwrap().display().to_string(), std::fs::read_to_string(p).unwrap()))
+        .collect();
+    let run = check_fa_link(&locks);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let pkg = |n: &str| format!("[[package]]\nname = \"{n}\"\nversion = \"1.0.0\"\n\n");
+    let planted = format!(
+        "version = 4\n\n{}",
+        ["fastrand", "fa", "fallible-iterator", "fa-bridge-client", "fake", "FA_core"].map(pkg).concat()
+    );
+    let neg = check_fa_link(&[("planted/Cargo.lock".to_owned(), planted)]);
+    let why = "franken_accounting is reached only through the subprocess bridge";
+    let want: Vec<String> =
+        ["fa", "fa-bridge-client", "FA_core"].iter().map(|p| format!("planted/Cargo.lock: package {p}; {why}")).collect();
+    assert_eq!(neg.violations.iter().map(|v| v.detail.clone()).collect::<Vec<_>>(), want);
+    assert!(neg.violations.iter().all(|v| v.code == "FCONC-REF-500" && v.exit == 8));
+    let none = check_fa_link(&[]);
+    assert_eq!(none.violations.len(), 1);
+    assert_eq!(none.violations[0].code, "GATE-FA-02");
+    record_pair("GATE-FA-02", "gate-fa-02", &["Cargo.lock"], &run, &neg);
 }

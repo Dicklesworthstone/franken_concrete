@@ -2803,6 +2803,7 @@ exit = 8
 effect_state = "NoEffect"
 fix_hint = "use the subprocess bridge"
 fix_source = "plan:14238"
+crate = "xtask"
 
 [[refusal]]
 code = "FCONC-REF-501"
@@ -2924,6 +2925,7 @@ exit = 8
 effect_state = "NoEffect"
 fix_hint = "move it to the shell"
 fix_source = "plan:11544"
+crate = "xtask"
 
 [[refusal]]
 code = "FCONC-REF-515"
@@ -3048,6 +3050,7 @@ exit = 8
 effect_state = "NoEffect"
 fix_hint = "review the row"
 fix_source = "plan:11555"
+crate = "xtask"
 
 [[refusal]]
 code = "FCONC-REF-526"
@@ -3151,6 +3154,7 @@ exit = 8
 effect_state = "NoEffect"
 fix_hint = "stage it (DI/TF/IV)"
 fix_source = "plan:12027"
+crate = "xtask"
 
 [[refusal]]
 code = "FCONC-REF-540"

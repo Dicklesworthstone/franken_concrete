@@ -4,7 +4,8 @@
 //! `check-refusals` (GATE-REF-01), `check-lifts` (GATE-LIFT-01), `check-units` (GATE-UNIT-01), `check-stable`
 //! (GATE-MAIN-STABLE-01), `check-fcr` (GATE-QUAL-FCR-01), `check-criterion` (GATE-QUAL-CRIT-01), `check-obligations`
 //! (GATE-QC-LB-01, M0 toy), `check-tz` (GATE-TZ-01), `check-qty` (GATE-QTY-EXACT-01), `check-ot-verbs` and
-//! `check-ot-crates` (GATE-OT-01), and `check-all`. `registries/gates.toml` says which leg of each gate is in force
+//! `check-ot-crates` (GATE-OT-01), `check-core-closure` (GATE-CORE-01), `check-ticket-limit` (GATE-TICKET-LIMIT-01), `check-atlas-dag`
+//! (GATE-ATLAS-DAG-01), `check-fa-link` (GATE-FA-02), and `check-all`. `registries/gates.toml` says which leg of each gate is in force
 //! at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
 //! `FCONC-REF` code, and exits with the largest exit class found: 0 clean, 4 warning, 8 failure; 2 bad usage, 5 when
@@ -27,7 +28,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-all|gen-refusals> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -65,6 +66,10 @@ fn run() -> Result<i32, String> {
         "check-qty" => &["check-qty"],
         "check-ot-verbs" => &["check-ot-verbs"],
         "check-ot-crates" => &["check-ot-crates"],
+        "check-core-closure" => &["check-core-closure"],
+        "check-ticket-limit" => &["check-ticket-limit"],
+        "check-atlas-dag" => &["check-atlas-dag"],
+        "check-fa-link" => &["check-fa-link"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -81,6 +86,10 @@ fn run() -> Result<i32, String> {
             "check-qty",
             "check-ot-verbs",
             "check-ot-crates",
+            "check-core-closure",
+            "check-ticket-limit",
+            "check-atlas-dag",
+            "check-fa-link",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -144,6 +153,10 @@ fn run() -> Result<i32, String> {
             "check-tz" => "GATE-TZ-01",
             "check-qty" => "GATE-QTY-EXACT-01",
             "check-ot-verbs" | "check-ot-crates" => "GATE-OT-01",
+            "check-core-closure" => "GATE-CORE-01",
+            "check-ticket-limit" => "GATE-TICKET-LIMIT-01",
+            "check-atlas-dag" => "GATE-ATLAS-DAG-01",
+            "check-fa-link" => "GATE-FA-02",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -309,6 +322,53 @@ fn run() -> Result<i32, String> {
                     }
                 }
                 let run = xtask::ot_gate::check_ot_crates(&String::from_utf8_lossy(&lock.1), &files);
+                inputs.push(lock);
+                run
+            }
+            ("check-fa-link", _) => {
+                let mut locks: Vec<(String, String)> = Vec::new();
+                for p in xtask::fa_gate::fc_locks(&root) {
+                    let x = input(&root, &p)?;
+                    locks.push((rel(&root, &p), String::from_utf8_lossy(&x.1).into_owned()));
+                    inputs.push(x);
+                }
+                xtask::fa_gate::check_fa_link(&locks)
+            }
+            ("check-atlas-dag", _) => {
+                // The atlas is already among every record's inputs.
+                xtask::atlas_gate::check_atlas_dag(&String::from_utf8_lossy(&atlas_in.1))
+                    .map_err(|e| format!("registries/atlas.toml: {e}"))?
+            }
+            ("check-ticket-limit", _) => {
+                let mut files: Vec<(String, String)> = Vec::new();
+                for m in members.iter().filter(|m| m.name.starts_with("fconc-")) {
+                    for p in source_files(&m.dir) {
+                        let x = input(&root, &p)?;
+                        files.push((rel(&root, &p), String::from_utf8_lossy(&x.1).into_owned()));
+                        inputs.push(x);
+                    }
+                }
+                xtask::ticket_gate::check_ticket_limit(&files)
+            }
+            ("check-core-closure", _) => {
+                let registry = input(&root, &root.join("registries/closure.toml"))?;
+                let lock = input(&root, &root.join("Cargo.lock"))?;
+                let text = String::from_utf8_lossy(&registry.1).into_owned();
+                let (targets, _) = xtask::closure_gate::parse_rows(&text).map_err(|e| format!("registries/closure.toml: {e}"))?;
+                let mut docs = Vec::new();
+                for t in &targets {
+                    docs.push((t.clone(), xtask::closure_gate::metadata_for(&root, t)?));
+                }
+                let cores: Vec<String> =
+                    atlas.crates.iter().filter(|c| c.layer == xtask::Layer::Core).map(|c| c.name.clone()).collect();
+                let run = xtask::closure_gate::check_core_closure(
+                    &text,
+                    &String::from_utf8_lossy(&lock.1),
+                    &cores,
+                    atlas.current,
+                    &docs,
+                )?;
+                inputs.push(registry);
                 inputs.push(lock);
                 run
             }

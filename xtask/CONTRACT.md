@@ -6,8 +6,9 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
 `check-units` (GATE-UNIT-01), `check-stable` (GATE-MAIN-STABLE-01), `check-fcr` (GATE-QUAL-FCR-01),
 `check-criterion` (GATE-QUAL-CRIT-01), `check-obligations` (GATE-QC-LB-01's M0 toy leg), `check-tz`
 (GATE-TZ-01), `check-qty` (GATE-QTY-EXACT-01), `check-ot-verbs` and `check-ot-crates` (GATE-OT-01's M0 leg),
-`gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`, `gen-closure-table`,
-`check-atlas-dag` and the rest) are not built and are not claimed. `sha256` is lifted from franken_mining;
+`check-core-closure` (GATE-CORE-01), `check-ticket-limit` (GATE-TICKET-LIMIT-01), `check-atlas-dag` (GATE-ATLAS-DAG-01),
+`check-fa-link` (GATE-FA-02), `gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`,
+`gen-closure-table` and the rest) are not built and are not claimed. `sha256` is lifted from franken_mining;
 `sha1` is original.
 
 ## Inputs
@@ -192,6 +193,36 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
       - Every compiled route has a registry row, and no row or action class lists `Real`.
     - `check-ot-crates` runs part (b): no `Cargo.lock` package carries an OT protocol name (INV-OT-2). It also
       fails on a network API (`std::net`, `TcpStream`, `UdpSocket` and the like) in fconc-* production code.
+17. **GATE-CORE-01** (`check-core-closure`) reads `cargo metadata --locked --offline --filter-platform <triple>`
+    for each target in `registries/closure.toml`. The atlas's core crates come from their `core` layer rows, and
+    only those in the workspace are walked.
+    - Each core crate has a production closure (normal and build edges) and a test closure (which adds the
+      crate's own dev edges).
+    - Every package outside the workspace must match a reviewed FMT-CLOSURE-1 row on all of: closure, package,
+      version, source, `Cargo.lock` checksum, kind (`Normal`, `Build`, `HostProcMacro`), exact resolved
+      features, target and reaching core crate.
+    - The row's exception must not have expired.
+    - A row that no closure reaches also refuses 525, because the closure must equal its rows.
+    - A package refuses 514 whatever its row says if its name is on the never-admitted list (the runtime, SQL,
+      MCP and TUI suites, rayon, nalgebra, and network or async-runtime crates), if it has a `links` key, or if
+      it builds through `cc`, `cmake`, `pkg-config`, `bindgen` or `vcpkg`.
+18. **GATE-TICKET-LIMIT-01** (`check-ticket-limit`) checks that no code path constructs a default
+    `DischargeTerm`. C94-21 removed the 1½-hour default, so a limit is always stated by a source (ADR-RMX-03).
+    - **Static:** in fconc-* production sources, none of these: `Default` derived or implemented for
+      `DischargeTerm`; a call to `DischargeTerm::default`; a public field; a constant or static term; or a
+      `DischargeTerm::new` call whose minute or revolution limit is an integer literal.
+    - **Known answers over `fconc_core::conduct`:** a term stating no limit refuses 102. A missing term refuses
+      102 at release and at discharge. A stated 90-minute term passes at 90 minutes and refuses one microsecond
+      later.
+19. **GATE-ATLAS-DAG-01** (`check-atlas-dag`) reads each atlas row's `maturity`, which is `"M<n>:<level>"` entries
+    over DI, TF, IV and AP, `none` before the first entry.
+    - Every row states maturity, and none states a level before its own milestone.
+    - Every edge opens at the later of its row's milestone and its own. The target must have at least
+      DeclaredInterface there, or the edge refuses 535.
+    - FX-ATLAS-DAG-01 (the pre-revision atlas) refuses each old edge in the gate's test.
+20. **GATE-FA-02** (`check-fa-link`) reads every `Cargo.lock` in the checkout (skipping `target` and dot
+    directories). A package named `fa`, `fa-*` or `fa_*`, in any case, refuses 500: franken_accounting is reached
+    only through the subprocess bridge (INV-FAB-1). A checkout with no lock fails `NoLockFound`.
 
 ## Refusals
 
@@ -223,6 +254,15 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **GATE-TZ-01 (exit 8)** fails with `CivilTimeFixtureFailed`, naming the site and the case.
 - **GATE-QTY-EXACT-01 (exit 8)** fails with `KnownAnswerMismatch`, `ConservationBroken`, `UnreceiptedRounding`
   (naming the file and line, and 173) or `FloatOutsideKernel`.
+- **GATE-TICKET-LIMIT-01 (exit 8)** fails with `DefaultDischargeTerm`, naming the file and line, or
+  `KnownAnswerMismatch`.
+- **FCONC-REF-500 FaLinkRefused (exit 8):** a package named `fa`, `fa-*` or `fa_*` in an FC lock (GATE-FA-02).
+- **FCONC-REF-535 MilestonePrerequisiteUnavailable (exit 8):** an atlas edge whose target has no contract where
+  the edge opens, a row without maturity, or a row claiming a contract before its milestone (GATE-ATLAS-DAG-01).
+- **FCONC-REF-514 CoreClosureViolation (exit 8):** a never-admitted, `links`-key or native-build package in a core
+  crate's closure (GATE-CORE-01).
+- **FCONC-REF-525 ClosureRowUnreviewed (exit 8):** a package in a core closure off its reviewed row or with an
+  expired exception, or a reviewed row no closure reaches (GATE-CORE-01).
 - **GATE-OT-01 (exit 8)** fails with `ReachConduitViolation` (INV-OT-1), `RealHandlerReachable`,
   `OtRegistryRowInvalid`, `OtCrateInClosure` (INV-OT-2) or `NetworkApiInSource`.
 
@@ -257,6 +297,18 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **That the OT name list detects OT protocols.** It is 15 protocol names matched against package names. A
   crate that speaks Modbus under another name escapes it. Today the lock file holds only the five workspace
   crates.
+- **That the ticket-limit scan understands Rust.** It matches text. A default built through a helper function
+  that returns a literal, or a literal limit inside a string or macro, would escape it. Fields are checked for
+  `pub` only, and a `tests.rs` module file is treated as test code.
+- **That the atlas maturity is the plan's table in full.** It is crate-level. Module-level entries (fconc-wire's
+  `fa_intent` at DI, fconc-runtime's `fa_bridge` at DI) are not encoded, and the required level for every crate
+  edge is DeclaredInterface. Gates' and verbs' prerequisites (GATE-MS-DAG-01) are not checked.
+- **That every closure is checked.** GATE-CORE-01 walks the core crates' production and test closures only.
+  The release, lab, ingest, mcp and worker closures are not checked. `gen-closure-table`, which regenerates the
+  plan's closure table from `registries/closure.toml`, is not built.
+- **That the serde closure passes on the real tree.** No core crate depends on serde yet, so the registry has no
+  rows and the admitted-serde pass is shown only on a metadata fixture. PX-SUB-01 is a metadata fixture in the
+  gate's test, not a crate in the workspace.
 - **GATE-OT-01's M1 legs.** The honeypot writes refused with 330, the 12 legitimate flows and `doctor`'s
   `ot: read-only-exports` line are BD-031's, and are not built.
 - **That the fixture tables are a tzdb release.** They follow the US statutory rule dates, which Python's

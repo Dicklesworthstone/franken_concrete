@@ -7,7 +7,11 @@
 # deps: the workspace crates it may depend on, from §31.4's dependency law. "M1:x" allows x from M1 on.
 # external: third-party crates it may depend on. Empty everywhere until a closure review admits one (ADR-SUB-12),
 #   so adding a dependency is a deliberate edit here plus a registries/closure.toml row.
-# Contract maturity per milestone (DI/TF/IV/AP) is added with `check-atlas-dag` (GATE-ATLAS-DAG-01, BD-060).
+# maturity: the crate's contract maturity per milestone (ADR-ATLAS-06; §31.4's table at crate level): "M<n>:<level>"
+#   holds from Mn until the next entry, and the level is none before the first. Levels: DI DeclaredInterface,
+#   TF ToyFixture, IV IndependentVerifier, AP AdmittedProduction. `xtask check-atlas-dag` (GATE-ATLAS-DAG-01)
+#   refuses an edge whose target has no contract where the edge opens (535). The table's module-level entries
+#   (for example fconc-wire's fa_intent at DI) are not encoded.
 
 schema_version = 1
 current_milestone = "M0"
@@ -16,6 +20,7 @@ current_milestone = "M0"
 name = "fconc-core"
 layer = "core"
 milestone = "M0"
+maturity = ["M0:AP"]
 deps = []
 external = []
 
@@ -23,6 +28,7 @@ external = []
 name = "fconc-wire"
 layer = "core"
 milestone = "M0"
+maturity = ["M0:AP"]
 deps = ["fconc-core"]
 external = []   # serde for FMT-ENV-1 only (ADR-LEDGER-02), once its closure is reviewed
 
@@ -30,6 +36,7 @@ external = []   # serde for FMT-ENV-1 only (ADR-LEDGER-02), once its closure is 
 name = "fconc-ledger"
 layer = "core"
 milestone = "M0"
+maturity = ["M0:AP"]
 deps = ["fconc-core", "fconc-wire"]
 external = []
 
@@ -37,6 +44,7 @@ external = []
 name = "fconc-materials"
 layer = "core"
 milestone = "M0"
+maturity = ["M0:AP"]
 deps = ["fconc-core", "fconc-wire", "fconc-ledger"]
 external = []
 
@@ -44,6 +52,7 @@ external = []
 name = "fconc-solve"
 layer = "core"
 milestone = "M1"
+maturity = ["M1:AP"]
 deps = ["fconc-core"]
 external = []
 
@@ -51,6 +60,7 @@ external = []
 name = "fconc-world"
 layer = "core"
 milestone = "M1"
+maturity = ["M1:AP"]
 deps = ["fconc-core", "fconc-materials", "fconc-solve"]
 external = []
 
@@ -58,6 +68,7 @@ external = []
 name = "fconc-gym"
 layer = "core"
 milestone = "M1"
+maturity = ["M1:AP"]
 deps = ["fconc-core", "fconc-ledger", "fconc-world", "fconc-solve", "fconc-materials"]
 external = []
 
@@ -65,6 +76,7 @@ external = []
 name = "fconc-sealer"
 layer = "core"
 milestone = "M0"
+maturity = ["M0:AP"]
 deps = ["fconc-core", "fconc-wire", "fconc-ledger", "M1:fconc-world", "M1:fconc-gym", "M1:fconc-materials", "M1:fconc-solve"]
 external = []
 
@@ -72,6 +84,7 @@ external = []
 name = "fconc-verify"
 layer = "core"
 milestone = "M0"
+maturity = ["M0:IV"]
 deps = ["fconc-core", "fconc-ledger", "fconc-wire"]
 external = []
 
@@ -79,6 +92,7 @@ external = []
 name = "fconc-runtime"
 layer = "shell"
 milestone = "M0"
+maturity = ["M0:AP"]
 deps = ["fconc-core", "fconc-wire", "fconc-ledger"]
 external = []   # asupersync =0.7.0 (ADR-PROG-13), once its closure is reviewed
 
@@ -86,6 +100,7 @@ external = []   # asupersync =0.7.0 (ADR-PROG-13), once its closure is reviewed
 name = "fconc-cli"
 layer = "shell"
 milestone = "M0"
+maturity = ["M0:AP"]
 deps = ["fconc-runtime", "fconc-core", "fconc-wire", "fconc-ledger", "fconc-materials", "fconc-verify", "M1:fconc-solve", "M1:fconc-world", "M1:fconc-gym"]
 external = []
 
@@ -93,6 +108,7 @@ external = []
 name = "fconc-projection"
 layer = "shell"
 milestone = "M1"
+maturity = ["M1:AP"]
 deps = ["fconc-ledger", "fconc-runtime"]
 external = []   # fsqlite, once its closure is reviewed
 
@@ -101,6 +117,7 @@ external = []   # fsqlite, once its closure is reviewed
 name = "fconc-mirror"
 layer = "ingest"
 milestone = "M0"
+maturity = ["M0:AP"]
 deps = []
 external = []
 
@@ -108,6 +125,7 @@ external = []
 name = "fconc-ingest"
 layer = "ingest"
 milestone = "M0"
+maturity = ["M0:AP"]
 deps = []
 external = []
 
@@ -116,6 +134,7 @@ external = []
 name = "xtask"
 layer = "dev"
 milestone = "M0"
+maturity = ["M0:AP"]
 deps = ["fconc-core", "fconc-wire"]
 external = []
 
@@ -123,6 +142,7 @@ external = []
 name = "fconc-labtests"
 layer = "dev"
 milestone = "M0"
+maturity = ["M0:DI", "M1:AP"]
 deps = []
 external = []
 

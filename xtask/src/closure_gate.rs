@@ -1,0 +1,389 @@
+//! GATE-CORE-01 (plan §30.11; INV-SUB-1, ADR-SUB-12): `check-core-closure`. For each target registered in
+//! `registries/closure.toml`, it reads `cargo metadata --locked --offline --filter-platform <triple>` and walks each
+//! core crate's production closure (normal and build edges) and test closure (the crate's own dev edges too).
+//!
+//! Every package outside the workspace must match a reviewed FMT-CLOSURE-1 row on closure, package, version, source,
+//! `Cargo.lock` checksum, kind, resolved features, target and reaching core crate, and the row's exception must not
+//! have expired. A mismatch refuses 525, and so does a row that no closure reaches, because the closure must *equal*
+//! its rows. A never-admitted package (§30.8), a `links` key or a native build refuses 514 whatever its row says.
+
+use fconc_core::gaterec::json::Json;
+
+use crate::toml::{self, Value, get};
+
+use super::{CheckRun, milestone, violation};
+
+const UNREVIEWED: (&str, &str, i32) = ("FCONC-REF-525", "ClosureRowUnreviewed", 8);
+const FORBIDDEN: (&str, &str, i32) = ("FCONC-REF-514", "CoreClosureViolation", 8);
+
+/// Never admitted to a core closure (INV-SUB-1): the runtime, SQL, MCP and TUI suites, data-parallel and linear
+/// algebra crates, and network or async-runtime crates. A name matches exactly or as a `-`/`_` prefix.
+pub const NEVER: [&str; 23] = [
+    "asupersync", "fsqlite", "fastmcp", "ftui", "rayon", "tokio", "nalgebra", "async-std", "smol", "mio", "hyper",
+    "reqwest", "ureq", "socket2", "h2", "rustls", "native-tls", "openssl", "curl", "isahc", "actix", "async-io",
+    "polling",
+];
+/// Build dependencies that mean a native build.
+pub const NATIVE_BUILD: [&str; 5] = ["cc", "cmake", "pkg-config", "bindgen", "vcpkg"];
+/// The qualification closures checked at M0.
+pub const CLOSURES: [&str; 2] = ["Production", "Test"];
+
+#[derive(Debug)]
+struct Pkg {
+    id: String,
+    name: String,
+    version: String,
+    source: String,
+    links: Option<String>,
+    proc_macro: bool,
+    workspace: bool,
+}
+
+#[derive(Debug)]
+struct Edge {
+    to: String,
+    normal: bool,
+    build: bool,
+    dev: bool,
+}
+
+#[derive(Debug)]
+struct Node {
+    id: String,
+    edges: Vec<Edge>,
+    features: Vec<String>,
+}
+
+/// The parts of one `cargo metadata` document the check reads.
+#[derive(Debug)]
+pub struct Metadata {
+    pkgs: Vec<Pkg>,
+    nodes: Vec<Node>,
+}
+
+fn js<'a>(j: &'a Json, k: &str) -> Option<&'a str> {
+    match j.get(k) {
+        Some(Json::Str(s)) => Some(s),
+        _ => None,
+    }
+}
+
+fn ja<'a>(j: &'a Json, k: &str) -> &'a [Json] {
+    match j.get(k) {
+        Some(Json::Arr(a)) => a,
+        _ => &[],
+    }
+}
+
+/// Parses `cargo metadata --format-version 1` output with its resolve graph.
+///
+/// # Errors
+/// Output that is not that JSON, or has no resolve graph.
+pub fn parse_metadata(json: &str) -> Result<Metadata, String> {
+    let v = Json::parse(json).map_err(|e| format!("cargo metadata: {e}"))?;
+    let members: Vec<&str> = ja(&v, "workspace_members").iter().filter_map(|m| if let Json::Str(s) = m { Some(s.as_str()) } else { None }).collect();
+    let mut pkgs = Vec::new();
+    for p in ja(&v, "packages") {
+        let id = js(p, "id").ok_or("cargo metadata: package without id")?.to_owned();
+        pkgs.push(Pkg {
+            workspace: members.contains(&id.as_str()),
+            name: js(p, "name").ok_or("cargo metadata: package without name")?.to_owned(),
+            version: js(p, "version").ok_or("cargo metadata: package without version")?.to_owned(),
+            source: js(p, "source").unwrap_or_default().to_owned(),
+            links: js(p, "links").map(str::to_owned),
+            proc_macro: ja(p, "targets").iter().any(|t| ja(t, "kind").iter().any(|k| matches!(k, Json::Str(s) if s == "proc-macro"))),
+            id,
+        });
+    }
+    let resolve = v.get("resolve").filter(|r| !matches!(r, Json::Null)).ok_or("cargo metadata: no resolve graph")?;
+    let mut nodes = Vec::new();
+    for n in ja(resolve, "nodes") {
+        let id = js(n, "id").ok_or("cargo metadata: node without id")?.to_owned();
+        let mut edges = Vec::new();
+        for d in ja(n, "deps") {
+            let kinds: Vec<Option<&str>> = ja(d, "dep_kinds").iter().map(|k| js(k, "kind")).collect();
+            edges.push(Edge {
+                to: js(d, "pkg").ok_or("cargo metadata: dep without pkg")?.to_owned(),
+                normal: kinds.contains(&None),
+                build: kinds.contains(&Some("build")),
+                dev: kinds.contains(&Some("dev")),
+            });
+        }
+        let mut features: Vec<String> = ja(n, "features").iter().filter_map(|f| if let Json::Str(s) = f { Some(s.clone()) } else { None }).collect();
+        features.sort();
+        nodes.push(Node { id, edges, features });
+    }
+    Ok(Metadata { pkgs, nodes })
+}
+
+impl Metadata {
+    fn pkg(&self, id: &str) -> Option<&Pkg> {
+        self.pkgs.iter().find(|p| p.id == id)
+    }
+
+    fn node(&self, id: &str) -> Option<&Node> {
+        self.nodes.iter().find(|n| n.id == id)
+    }
+
+    /// `(package id, reached through a normal path)` for every package in `root`'s closure, `root` excluded.
+    fn walk(&self, root: &str, test: bool) -> Vec<(String, bool)> {
+        let mut seen: Vec<(String, bool)> = Vec::new();
+        let mut stack: Vec<(String, bool)> = Vec::new();
+        if let Some(node) = self.node(root) {
+            for e in &node.edges {
+                if e.normal || (test && e.dev) {
+                    stack.push((e.to.clone(), false));
+                }
+                if e.build {
+                    stack.push((e.to.clone(), true));
+                }
+            }
+        }
+        while let Some((id, host)) = stack.pop() {
+            if id == root || seen.contains(&(id.clone(), host)) {
+                continue;
+            }
+            if let Some(node) = self.node(&id) {
+                for e in &node.edges {
+                    if e.normal {
+                        stack.push((e.to.clone(), host));
+                    }
+                    if e.build {
+                        stack.push((e.to.clone(), true));
+                    }
+                }
+            }
+            seen.push((id, host));
+        }
+        let mut out: Vec<(String, bool)> = Vec::new();
+        for (id, host) in seen {
+            match out.iter_mut().find(|(i, _)| *i == id) {
+                Some((_, normal)) => *normal |= !host,
+                None => out.push((id, !host)),
+            }
+        }
+        out.sort();
+        out
+    }
+}
+
+/// One FMT-CLOSURE-1 row.
+#[derive(Clone, Debug)]
+pub struct Row {
+    closure: String,
+    package: String,
+    version: String,
+    source: String,
+    checksum: String,
+    kind: String,
+    features: Vec<String>,
+    targets: Vec<String>,
+    reachable_from: Vec<String>,
+    expires: Option<u8>,
+}
+
+/// The registered targets and the rows of `registries/closure.toml`.
+///
+/// # Errors
+/// A line outside the TOML subset, or a row missing a field.
+pub fn parse_rows(text: &str) -> Result<(Vec<String>, Vec<Row>), String> {
+    let doc = toml::parse(text)?;
+    let arr = |keys: &[(String, Value)], k: &str, what: &str| match get(keys, k) {
+        Some(Value::Arr(a)) => Ok(a.clone()),
+        _ => Err(format!("{what}: missing array {k}")),
+    };
+    let st = |keys: &[(String, Value)], k: &str, what: &str| match get(keys, k) {
+        Some(Value::Str(s)) => Ok(s.clone()),
+        _ => Err(format!("{what}: missing string {k}")),
+    };
+    let targets = arr(&doc.top, "targets", "closure.toml")?;
+    let mut rows = Vec::new();
+    for (_, keys) in doc.tables.iter().filter(|(t, _)| t == "package") {
+        let what = format!("closure row {}", st(keys, "package", "closure row")?);
+        for k in ["purpose", "licence_spdx", "licence_sha256", "reviewer", "reviewed", "command"] {
+            st(keys, k, &what)?;
+        }
+        let mut features = arr(keys, "features", &what)?;
+        features.sort();
+        rows.push(Row {
+            closure: st(keys, "closure", &what)?,
+            package: st(keys, "package", &what)?,
+            version: st(keys, "version", &what)?,
+            source: st(keys, "source", &what)?,
+            checksum: st(keys, "checksum", &what)?,
+            kind: st(keys, "kind", &what)?,
+            features,
+            targets: arr(keys, "targets", &what)?,
+            reachable_from: arr(keys, "reachable_from", &what)?,
+            expires: match get(keys, "exception_expires") {
+                Some(Value::Str(m)) => Some(milestone(m)?),
+                _ => None,
+            },
+        });
+    }
+    Ok((targets, rows))
+}
+
+/// `(name, version) -> checksum` from a `Cargo.lock`.
+#[must_use]
+pub fn lock_checksums(text: &str) -> Vec<(String, String, String)> {
+    let mut out = Vec::new();
+    let (mut name, mut version) = (String::new(), String::new());
+    for line in text.lines().map(str::trim) {
+        let val = |p: &str| line.strip_prefix(p).and_then(|r| r.strip_suffix('"')).map(str::to_owned);
+        if line == "[[package]]" {
+            (name, version) = (String::new(), String::new());
+        } else if let Some(v) = val("name = \"") {
+            name = v;
+        } else if let Some(v) = val("version = \"") {
+            version = v;
+        } else if let Some(v) = val("checksum = \"") {
+            out.push((name.clone(), version.clone(), v));
+        }
+    }
+    out
+}
+
+/// Runs `cargo metadata --format-version 1 --locked --offline --filter-platform <triple>` for the workspace at
+/// `root`.
+///
+/// # Errors
+/// When cargo cannot run or fails.
+pub fn metadata_for(root: &std::path::Path, triple: &str) -> Result<String, String> {
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
+    let out = std::process::Command::new(cargo)
+        .args(["metadata", "--format-version", "1", "--locked", "--offline", "--filter-platform", triple])
+        .arg("--manifest-path")
+        .arg(root.join("Cargo.toml"))
+        .output()
+        .map_err(|e| format!("cargo metadata --filter-platform {triple}: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("cargo metadata --filter-platform {triple} failed: {}", String::from_utf8_lossy(&out.stderr)));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+fn never(name: &str) -> Option<&'static str> {
+    NEVER.iter().copied().find(|n| name == *n || name.starts_with(&format!("{n}-")) || name.starts_with(&format!("{n}_")))
+}
+
+/// GATE-CORE-01 over the registry text, the lock file, the core crates (atlas layer `core` members) and one
+/// `cargo metadata` document per registered target, given as `(triple, json)`.
+///
+/// # Errors
+/// The registry or a metadata document does not parse, or a target in the registry has no document.
+pub fn check_core_closure(
+    registry: &str,
+    lock: &str,
+    cores: &[String],
+    current: u8,
+    metadata: &[(String, String)],
+) -> Result<CheckRun, String> {
+    let (targets, rows) = parse_rows(registry)?;
+    let sums = lock_checksums(lock);
+    let mut run = CheckRun::default();
+    let mut used = vec![false; rows.len()];
+    let (mut forbidden, mut external) = (0, Vec::<String>::new());
+    for t in &targets {
+        let json = &metadata.iter().find(|(m, _)| m == t).ok_or_else(|| format!("no cargo metadata for target {t}"))?.1;
+        let m = parse_metadata(json)?;
+        for core in cores {
+            let Some(root) = m.pkgs.iter().find(|p| p.workspace && &p.name == core) else { continue };
+            for closure in CLOSURES {
+                let reached = m.walk(&root.id, closure == "Test");
+                let (mut ws, mut ext) = (0, 0);
+                for (id, normal) in &reached {
+                    let p = m.pkg(id).ok_or_else(|| format!("cargo metadata: node {id} has no package"))?;
+                    if p.workspace {
+                        ws += 1;
+                        continue;
+                    }
+                    ext += 1;
+                    let at = format!("{t} {closure} closure of {core}: {} {}", p.name, p.version);
+                    if !external.contains(&p.name) {
+                        external.push(p.name.clone());
+                    }
+                    let native = m.node(id).and_then(|node| {
+                        node.edges.iter().filter(|e| e.build).find_map(|e| m.pkg(&e.to).map(|b| b.name.as_str()).filter(|b| NATIVE_BUILD.contains(b)))
+                    });
+                    for why in [
+                        never(&p.name).map(|n| format!("never admitted ({n}; INV-SUB-1)")),
+                        p.links.as_ref().map(|l| format!("has a links key ({l})")),
+                        native.map(|b| format!("builds native code through {b}")),
+                    ]
+                    .into_iter()
+                    .flatten()
+                    {
+                        forbidden += 1;
+                        run.violations.push(violation(FORBIDDEN, format!("{at} {why}")));
+                    }
+                    let kind = if p.proc_macro { "HostProcMacro" } else if *normal { "Normal" } else { "Build" };
+                    let features = m.node(id).map(|n| n.features.clone()).unwrap_or_default();
+                    let checksum = sums.iter().find(|(n, v, _)| *n == p.name && *v == p.version).map(|s| s.2.as_str()).unwrap_or("");
+                    let Some(i) = rows.iter().position(|r| r.closure == closure && r.package == p.name && r.version == p.version) else {
+                        run.violations.push(violation(UNREVIEWED, format!("{at} has no reviewed row")));
+                        continue;
+                    };
+                    used[i] = true;
+                    let r = &rows[i];
+                    let mut off = Vec::new();
+                    if r.source != p.source {
+                        off.push(format!("source {} (row {})", p.source, r.source));
+                    }
+                    if r.checksum != checksum {
+                        off.push(format!("checksum {checksum:?} (row {:?})", r.checksum));
+                    }
+                    if r.kind != kind {
+                        off.push(format!("kind {kind} (row {})", r.kind));
+                    }
+                    if r.features != features {
+                        off.push(format!("features {features:?} (row {:?})", r.features));
+                    }
+                    if !r.targets.iter().any(|x| x == "all" || x == t) {
+                        off.push(format!("target {t} (row {:?})", r.targets));
+                    }
+                    if !r.reachable_from.contains(core) {
+                        off.push(format!("reached from {core} (row {:?})", r.reachable_from));
+                    }
+                    if r.expires.is_some_and(|e| e < current) {
+                        off.push(format!("exception expired at M{}", r.expires.unwrap_or_default()));
+                    }
+                    if !off.is_empty() {
+                        run.violations.push(violation(UNREVIEWED, format!("{at} is off its row: {}", off.join("; "))));
+                    }
+                }
+                run.step(&format!("{t} {closure} {core}"), format!("{ws} workspace and {ext} external packages"));
+            }
+        }
+    }
+    for (r, _) in rows.iter().zip(&used).filter(|(_, u)| !**u) {
+        run.violations.push(violation(
+            UNREVIEWED,
+            format!("row {} {} {} is in no core crate's closure on any registered target", r.closure, r.package, r.version),
+        ));
+    }
+    let present: Vec<&String> = cores.iter().filter(|c| run.steps.iter().any(|(s, _)| s.ends_with(&format!(" {c}")))).collect();
+    run.arith.push((
+        "closures".to_owned(),
+        format!(
+            "{} targets x {} core crates present ({}) x {} closures; {} external packages reached{}; {} reviewed rows, {} unreached; pass rule: every package on a matching row and every row reached",
+            targets.len(),
+            present.len(),
+            present.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(", "),
+            CLOSURES.len(),
+            external.len(),
+            if external.is_empty() { String::new() } else { format!(" ({})", external.join(", ")) },
+            rows.len(),
+            used.iter().filter(|u| !**u).count()
+        ),
+    ));
+    run.arith.push((
+        "forbidden".to_owned(),
+        format!("{forbidden} never-admitted, links-key or native-build packages in a core closure; pass rule: 0"),
+    ));
+    run.arith.push((
+        "not built".to_owned(),
+        "gen-closure-table (the plan's closure table regenerated from registries/closure.toml) and the release, lab and ingest closures are not checked; PX-SUB-01 runs as a metadata fixture in the gate's test".to_owned(),
+    ));
+    Ok(run)
+}

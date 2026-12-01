@@ -31,6 +31,10 @@ pub mod acceptance_gate;
 pub mod tz_gate;
 pub mod qty_gate;
 pub mod ot_gate;
+pub mod closure_gate;
+pub mod ticket_gate;
+pub mod atlas_gate;
+pub mod fa_gate;
 pub mod toml;
 pub mod units_gate;
 

@@ -37,7 +37,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | units, money, time (BD-005) | 2026-11-29 | — | `fconc-core::{units, money, time}` (plan §8); `registries/bridges.toml`; `xtask check-units` (GATE-UNIT-01: 59 planted basis errors, 12 controls, 4 × 10⁶ bridge round trips); 16 codes registered to `fconc-core` | [`crates/fconc-core/CONTRACT.md`](crates/fconc-core/CONTRACT.md) |
 | stable check (BD-011 leg) | 2026-11-29 | — | `xtask check-stable` (GATE-MAIN-STABLE-01): toolchain pinned to 1.95.0, `fconc-core` built on it, 0 feature attributes in `fconc-*` (515) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | core breadth (parallel session) | 2026-11-30 | — | `fconc-core` exact arithmetic, typed IDs, civil calendars, evidenced prices and FX, lossless decimals, claim limits, and `acceptance` (f′cr, specimen protocols, criterion, obligation algebra) | [`becde39`](https://github.com/Dicklesworthstone/franken_concrete/commit/becde394ac5143ca7c0dc2d12b0dc780a1d3c101)…[`008bb65`](https://github.com/Dicklesworthstone/franken_concrete/commit/008bb65bc2d6e486746aa0f634d51a58f322736d) |
-| kill registry, acceptance gates | 2026-11-30 | — | `registries/kills.toml` with KILL-UNIT-1's disposition in GATE-UNIT-01's record; `xtask check-fcr`, `check-criterion`, `check-obligations` (GATE-QUAL-FCR-01, GATE-QUAL-CRIT-01, GATE-QC-LB-01 M0); `acceptance::stats` (FX-QC-SDINT-01); `check-tz` (GATE-TZ-01); `check-qty` (GATE-QTY-EXACT-01); `check-ot-verbs`, `check-ot-crates` (GATE-OT-01, M0) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
+| kill registry, acceptance gates | 2026-11-30 | — | `registries/kills.toml` with KILL-UNIT-1's disposition in GATE-UNIT-01's record; `xtask check-fcr`, `check-criterion`, `check-obligations` (GATE-QUAL-FCR-01, GATE-QUAL-CRIT-01, GATE-QC-LB-01 M0); `acceptance::stats` (FX-QC-SDINT-01); `check-tz` (GATE-TZ-01); `check-qty` (GATE-QTY-EXACT-01); `check-ot-verbs`, `check-ot-crates` (GATE-OT-01, M0); `check-core-closure` (GATE-CORE-01); `check-ticket-limit` (GATE-TICKET-LIMIT-01); `check-atlas-dag` (GATE-ATLAS-DAG-01); `check-fa-link` (GATE-FA-02) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -465,8 +465,30 @@ Before that fix it rounded in `f64` with no receipt, although it cited INV-UNIT-
   row or action class that lists the Real world.
 - `check-ot-crates` fails on an OT protocol name in `Cargo.lock` and on a network API in fconc-* production code.
 
-`xtask` now depends on `fconc-wire` to read the compiled route table; its atlas row lists the edge. `check-all`
-now writes fifteen records.
+`xtask` now depends on `fconc-wire` to read the compiled route table; its atlas row lists the edge.
+
+**Core closure.** `check-core-closure` (GATE-CORE-01) runs `cargo metadata --filter-platform` for
+x86_64-unknown-linux-gnu and aarch64-apple-darwin. It walks each core crate's production and test closure and
+holds every package outside the workspace to a reviewed row in the new `registries/closure.toml` (FMT-CLOSURE-1),
+refusing with 525. A runtime, network, `links` or native-build crate refuses 514. At M0 the closures contain only
+workspace crates, so the registry has no rows. The gate's value is that the first serde, tokio or native library
+added to a core crate fails until it is reviewed. PX-SUB-01 runs as a metadata fixture.
+
+**No default discharge limit.** `check-ticket-limit` (GATE-TICKET-LIMIT-01) checks the parallel session's
+`fconc_core::conduct` against ADR-RMX-03. No production source may give `DischargeTerm` a default, a public field,
+a constant, or a literal limit at a `DischargeTerm::new` call. A missing term refuses 102 at release and at
+discharge, and a stated 90-minute term binds at exactly 90 minutes.
+
+**Atlas DAG.** `registries/atlas.toml` now states each crate's contract maturity per milestone, from §31.4's table
+at crate level. `check-atlas-dag` (GATE-ATLAS-DAG-01) refuses (535) any edge whose target has no contract where
+the edge opens. Its test replays FX-ATLAS-DAG-01, the pre-revision atlas, and each of the six old edges refuses
+535. These are the M0 sealer on the M1 world, gym and solve crates, the M0 projection need, the M1 fsim-worker need
+and the M0 MCP edge.
+
+**No FA package in a lock.** `check-fa-link` (GATE-FA-02) reads every `Cargo.lock` in the checkout. A package
+named `fa`, `fa-*` or `fa_*` refuses 500 (INV-FAB-1), because franken_accounting is reached only through the
+subprocess bridge. Look-alikes such as `fastrand` and `fallible-iterator` pass. `check-all` now writes nineteen
+records.
 
 **Mutation check.** Two mutations of `fconc_core::acceptance` were run through `check-all` and then reverted:
 - an exclusive single-test boundary, which GATE-QUAL-CRIT-01 caught at −500 psi and 0.90f′c;
@@ -480,6 +502,8 @@ now writes fifteen records.
 
 **Not done.** GATE-QC-LB-01's M1 leg (20 planted cases over five trigger types). GATE-TZ-01's cross-ISA leg. GATE-QTY-EXACT-01's duplicate-key refusal (175) on a wire input and its 227
 leg. GATE-OT-01's sandbox proof that egress is unreachable (part c), and its M1 legs (d)-(f).
+GATE-CORE-01's `gen-closure-table` and its release, lab and ingest closures.
+GATE-ATLAS-DAG-01's module-level maturity entries; GATE-MS-DAG-01 (gate prerequisites by milestone).
 
 ## Repository
 

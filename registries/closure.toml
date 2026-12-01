@@ -1,0 +1,31 @@
+# FMT-CLOSURE-1 (plan §30.6; ADR-SUB-12; INV-SUB-1): one reviewed row per package outside the workspace, per
+# qualification closure of a core crate. `xtask check-core-closure` (GATE-CORE-01) walks each core crate's
+# production closure (normal and build edges) and test closure (its own dev edges too) from
+# `cargo metadata --locked --offline --filter-platform <triple>` for every target below. It refuses a package off its
+# row or a row no closure reaches (FCONC-REF-525), and a never-admitted, `links` or native-build package
+# (FCONC-REF-514) whatever its row says.
+#
+# At M0 no core crate reaches a package outside the workspace, so there are no rows. The serde closure of §30.1
+# (reachable only through fconc-wire, P2 ADR-LEDGER-02) gets its rows when FMT-ENV-1 adds it. A row has every key
+# below except `exception_expires`, which is optional:
+#
+# [[package]]
+# closure = "Production"            # Production or Test
+# package = "serde"
+# version = "<exact version>"
+# source = "registry+https://github.com/rust-lang/crates.io-index"
+# checksum = "<its Cargo.lock checksum>"
+# kind = "Normal"                   # Normal, Build or HostProcMacro
+# features = ["std"]                # exactly the resolved set; a new feature is a new review
+# targets = ["all"]                 # or the triples it is reached on
+# purpose = "FMT-ENV-1 encoding"
+# reachable_from = ["fconc-wire"]   # the core crates allowed to reach it
+# licence_spdx = "MIT OR Apache-2.0"
+# licence_sha256 = "<SHA-256 of its licence file>"
+# reviewer = "<who reviewed it>"
+# reviewed = "<YYYY-MM-DD>"
+# command = "cargo metadata --locked --offline --filter-platform <triple>"
+# exception_expires = "M1"          # an accepted exception's expiry milestone; never silent
+
+schema_version = 1
+targets = ["x86_64-unknown-linux-gnu", "aarch64-apple-darwin"]
