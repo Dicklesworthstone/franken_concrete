@@ -123,6 +123,30 @@ Railway carloadings is not on the key-indicator schedule. On 2026-12-01 the all-
 2026-12-11, so no October release time was posted, and `record` refuses the rail target. Past rail releases came
 on the 18th to the 28th of the second month after the reference month.
 
+## RL-CON-08 (MSHA mill hours)
+
+`msha_preledger.py` writes RL-CON-08 from MSHA's quarterly employment and hours by mine and subunit. The lane is
+subunit 30 (mill operation) at the 83 active cement facilities: the Mines.zip rows with primary SIC 324100, status
+Active and type Facility. The hours are an activity covariate only, never tonnage.
+
+MinesProdQuarterly.zip (capture `MSHA-02`) is about 54 MB, so `capture.py` keeps it in the local store and commits
+only its manifest row. `msha_preledger.py extract --prodq SHA --mines SHA` writes the committed input,
+`cement_mill_hours.psv`. It holds the ProdQ header and the byte-exact lines for those facilities at subunit 30. It is
+recorded in the manifest as `first-print-derived/1` with both parents' digests and the filter. Its information time
+is the later of the two parents' captures. Tapes replay from the extract. `verify --rederive` rebuilds it from the
+parents where the local zip exists.
+
+The measurand is the year-over-year log change of a facility's quarterly hours, because kiln maintenance makes
+hours seasonal. The two protocols are:
+- the ceil(8q)-th of the 8 latest changes;
+- the latest change, as a point mass.
+
+A facility needs positive hours in each of the 12 latest quarters. The target is the quarter after the extract's
+latest, and the cutoff is 15 days after the target quarter ends ("Q+15d").
+
+Recorded on 2026-12-01: the 2026-12-01 captures give 83 facilities through 2026-Q3, and all 83 qualify. Target
+2026-Q4, cutoff 2027-01-15T00:00Z, 166 rows, all witnessed.
+
 ## Witness each registration (RFC 3161)
 
 The owner chose an RFC 3161 timestamp authority for OPEN-FCST-1 on 2026-12-01 (`registries/owner_decisions.toml`). `witness.py` sends each registration's SHA-256 to the TSA as the message imprint, with a random nonce. Only that digest leaves the machine. It checks the signed token at once and appends it to `<tape>.witness.jsonl` beside the tape:
@@ -144,7 +168,7 @@ Each record stores t_hi = genTime + accuracy. RFC 3161 states genTime to whole s
 
 DigiCert (`http://timestamp.digicert.com`, root DigiCert Trusted Root G4) is the only TSA configured. FreeTSA's 2026 signing key is ECDSA P-384, which this RSA-only verifier does not check. Revocation is not checked, and neither is the ESS signing-certificate attribute that `openssl ts -verify` requires. A witness is necessary for a registration to count, but not sufficient.
 
-The 12 RL-CON-03 registrations were stamped on 2026-12-01; their cutoff is 2026-12-13T13:30Z. The 194 RL-CON-01/02 registrations were stamped the same day; their cutoff is 2026-12-15T00:00Z. The 14 RL-CON-04 registrations followed; their cutoff is 2027-01-02T15:00Z. The 6 RL-CON-07 ready-mix registrations came next; their cutoff is 2026-12-12T13:30Z. `openssl ts -verify` against the same pinned root accepts all 226 tokens.
+The 12 RL-CON-03 registrations were stamped on 2026-12-01; their cutoff is 2026-12-13T13:30Z. The 194 RL-CON-01/02 registrations were stamped the same day; their cutoff is 2026-12-15T00:00Z. The 14 RL-CON-04 registrations followed; their cutoff is 2027-01-02T15:00Z. The 6 RL-CON-07 ready-mix registrations came next; their cutoff is 2026-12-12T13:30Z. The 166 RL-CON-08 registrations followed; their cutoff is 2027-01-15T00:00Z. `openssl ts -verify` against the same pinned root accepts all 392 tokens.
 
 The first rule compared `recorded_at` with t_hi itself. The ready-mix batch was stamped within a second of being recorded, and a token requested 0.25 s after its registration stated an earlier whole-second genTime. The rule was then corrected to the end of that second. The stored t_hi values are unchanged. `witness.py` replays each tape with its lane's script (`READERS`).
 

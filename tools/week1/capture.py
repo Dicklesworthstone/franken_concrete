@@ -2,8 +2,8 @@
 """Week-1 first-print capture (BD-002; plan §10.5, §33, ADR-DATA-02/-07; C080).
 
 First prints of the lane statistics are revised later and cannot be rebuilt, so they are archived from Week 1.
-This script fetches the four lane sources (USGS MIS, BLS PPI, Census C30, StatCan) and the identity sources
-(MSHA, FRS, GHGRP RY2023, NEI, EIA-923), and appends one manifest row per file to
+This script fetches the lane sources (USGS MIS, BLS PPI, Census C30, StatCan, MSHA quarterly hours) and the
+identity sources (MSHA, FRS, GHGRP RY2023, NEI, EIA-923), and appends one manifest row per file to
 archive/first-print/MANIFEST.jsonl: source id, tier, licence, URL, HTTP metadata, byte length, SHA-256, BLAKE3,
 capture time (UTC, with microseconds), a typed FetchOutcome and where the bytes are stored.
 
@@ -64,6 +64,8 @@ SOURCES = [
     ("CA-02", "RL-CON-07", OGL, "statcan", "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods"),
     ("CA-10", "RL-CON-07", OGL, "statcan", "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods"),
     ("MSHA-01", "identity", PD, "url", "https://arlweb.msha.gov/OpenGovernmentData/DataSets/Mines.zip"),
+    # Quarterly employment and hours by mine and subunit, refreshed weekly; about 54 MB, so it goes to the local store.
+    ("MSHA-02", "RL-CON-08", PD, "url", "https://arlweb.msha.gov/OpenGovernmentData/DataSets/MinesProdQuarterly.zip"),
     ("EPA-01", "identity", PD, "url", "https://ordsext.epa.gov/FLA/www3/state_files/national_combined.zip"),
     ("EPA-09", "identity", PD, "url", "https://data.epa.gov/efservice/H_SUBPART_LEVEL_INFORMATION/REPORTING_YEAR/=/2023/JSON"),
     ("EPA-16", "identity", PD, "url",
