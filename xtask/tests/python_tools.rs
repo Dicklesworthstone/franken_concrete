@@ -32,3 +32,40 @@ fn week1_tool_unit_tests_pass() {
 fn generated_verbs_match_the_registry() {
     run(&["-I", "tools/gen_verbs.py", "--check"]);
 }
+
+/// The committed public forecast tape replays from its captured BLS bytes (`preledger.py verify`). The history that
+/// `archive/forecasts/request.toml` pins (`prior_tape_sha256`) is a whole-line prefix of the tape, so a later
+/// recording may append rows but not rewrite them. A copy with one changed field refuses 222 (exit 8), and no
+/// prefix of it hashes to the pin.
+#[test]
+fn committed_forecast_tape_replays_and_keeps_its_pinned_history() {
+    const TAPE: &str = "archive/forecasts/rl-con-03.jsonl";
+    let text = run(&["-I", "tools/week1/preledger.py", "verify", TAPE]);
+    assert!(text.contains("\"verified_rows\": "), "{text}");
+    let request = std::fs::read_to_string(root().join("archive/forecasts/request.toml")).unwrap();
+    let pin = request
+        .lines()
+        .find_map(|l| l.strip_prefix("prior_tape_sha256 = \"")?.strip_suffix('"'))
+        .expect("request.toml pins prior_tape_sha256")
+        .to_owned();
+    let keeps_pin = |bytes: &[u8]| {
+        (1..=bytes.len())
+            .filter(|&e| bytes[e - 1] == b'\n')
+            .any(|e| xtask::lifts::hex(&xtask::sha256::sha256(&bytes[..e])) == pin)
+    };
+    let bytes = std::fs::read(root().join(TAPE)).unwrap();
+    assert!(keeps_pin(&bytes), "no whole-line prefix of {TAPE} hashes to the pinned {pin}");
+
+    let tampered = String::from_utf8(bytes).unwrap().replacen("week1-bls-script", "week1-bls-scriqt", 1);
+    let copy = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("rl-con-03-tampered.jsonl");
+    std::fs::write(&copy, &tampered).unwrap();
+    let out = Command::new("python3")
+        .args(["-I", "tools/week1/preledger.py", "verify"])
+        .arg(&copy)
+        .current_dir(root())
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(8), "{}", String::from_utf8_lossy(&out.stderr));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("invalid pre-ledger row 1"));
+    assert!(!keeps_pin(tampered.as_bytes()));
+}

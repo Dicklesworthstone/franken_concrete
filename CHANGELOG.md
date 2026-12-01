@@ -517,6 +517,12 @@ regime-alpha pairs are below 0.80, and the receipts label every one. The gate pa
 test detects almost nothing at T = 24 months, which belongs with OPEN-FCST before any lane registers it.
 `check-all` now writes twenty-two records.
 
+**Python tools under `cargo test`.** `xtask/tests/python_tools.rs` runs `tools/week1`'s unit tests and
+`tools/gen_verbs.py --check`. Until now both ran only in `.github/workflows/ci.yml`. The file also replays the
+committed public forecast tape (`archive/forecasts/rl-con-03.jsonl`) from its captured BLS bytes, and requires the
+history pinned in `archive/forecasts/request.toml` to stay a whole-line prefix of it. A later recording can append
+rows but cannot rewrite them. A copy with one changed field refuses 222.
+
 **Mutation check.** Two mutations of `fconc_core::acceptance` were run through `check-all` and then reverted:
 - an exclusive single-test boundary, which GATE-QUAL-CRIT-01 caught at −500 psi and 0.90f′c;
 - 1.3430899 in place of the published 1.34, which GATE-QUAL-FCR-01 caught in 6 of 14 known answers, including
