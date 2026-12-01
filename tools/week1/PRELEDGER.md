@@ -96,6 +96,33 @@ from the Census Bureau's 2027 economic indicator calendar (10:00 ET). The cutoff
 Recorded on 2026-12-01 from the release of that day (October data): target November 2026, release
 2027-01-04T15:00Z, cutoff 2027-01-02T15:00Z. 7 series, 14 rows, all witnessed.
 
+## RL-CON-07 (Statistics Canada)
+
+`statcan_preledger.py` writes RL-CON-07 from the captured StatCan vector pulls. Each table has its own release and
+capture, so each goes on its own tape:
+- `rl-con-07-rmx.jsonl`: 16-10-0048 ready-mix concrete sales (NAICS 3273, dollars, unadjusted) for Quebec, Ontario,
+  Alberta and British Columbia (capture CA-02);
+- `rl-con-07-rail.jsonl`: 23-10-0216 rail carloadings of cement, tonnes, Eastern and Western divisions (CA-10).
+
+Neither series is seasonally adjusted, so the measurand is the year-over-year log change. Both values come from the
+release that first publishes month t.
+
+The two protocols are:
+- the ceil(12q)-th of the 12 latest changes;
+- the latest change, as a point mass.
+
+A series is registered only when each of its 24 latest months has a positive value graded normal or A to E.
+Grade F ("too unreliable to be published") and missing cells drop the series. On 2026-12-01 Alberta drops (15 of 24
+months missing). Ontario stays, but 10 of its 24 months are grade E ("use with caution").
+
+The 16-10-0048 release times are the Monthly Survey of Manufacturing dates on StatCan's key-indicator schedule, at
+08:30 ET. October 2026 is registered from the 2026-11-30 capture: release 2026-12-14T13:30Z, cutoff
+2026-12-12T13:30Z, 3 series, 6 rows, all witnessed.
+
+Railway carloadings is not on the key-indicator schedule. On 2026-12-01 the all-releases schedule ran only to
+2026-12-11, so no October release time was posted, and `record` refuses the rail target. Past rail releases came
+on the 18th to the 28th of the second month after the reference month.
+
 ## Witness each registration (RFC 3161)
 
 The owner chose an RFC 3161 timestamp authority for OPEN-FCST-1 on 2026-12-01 (`registries/owner_decisions.toml`). `witness.py` sends each registration's SHA-256 to the TSA as the message imprint, with a random nonce. Only that digest leaves the machine. It checks the signed token at once and appends it to `<tape>.witness.jsonl` beside the tape:
@@ -113,11 +140,13 @@ python3 -I tools/week1/witness.py verify archive/forecasts/rl-con-03.jsonl
 - the chain to the root pinned by SHA-256 in `tools/week1/tsa/`;
 - validity at genTime.
 
-A registration is witnessed when its `recorded_at` <= genTime + accuracy < `information_cutoff`. `stamp` skips registrations that already have a token from that TSA.
+Each record stores t_hi = genTime + accuracy. RFC 3161 states genTime to whole seconds or finer, and DigiCert truncates it, so the token was made before t_hi + 1 s. A registration is witnessed when its `recorded_at` < t_hi + 1 s <= `information_cutoff`. `stamp` skips registrations that already have a token from that TSA.
 
 DigiCert (`http://timestamp.digicert.com`, root DigiCert Trusted Root G4) is the only TSA configured. FreeTSA's 2026 signing key is ECDSA P-384, which this RSA-only verifier does not check. Revocation is not checked, and neither is the ESS signing-certificate attribute that `openssl ts -verify` requires. A witness is necessary for a registration to count, but not sufficient.
 
-The 12 RL-CON-03 registrations were stamped on 2026-12-01; their cutoff is 2026-12-13T13:30Z. The 194 RL-CON-01/02 registrations were stamped the same day; their cutoff is 2026-12-15T00:00Z. The 14 RL-CON-04 registrations followed; their cutoff is 2027-01-02T15:00Z. `openssl ts -verify` against the same pinned root accepts all 220 tokens. `witness.py` replays each tape with its lane's script (`READERS`).
+The 12 RL-CON-03 registrations were stamped on 2026-12-01; their cutoff is 2026-12-13T13:30Z. The 194 RL-CON-01/02 registrations were stamped the same day; their cutoff is 2026-12-15T00:00Z. The 14 RL-CON-04 registrations followed; their cutoff is 2027-01-02T15:00Z. The 6 RL-CON-07 ready-mix registrations came next; their cutoff is 2026-12-12T13:30Z. `openssl ts -verify` against the same pinned root accepts all 226 tokens.
+
+The first rule compared `recorded_at` with t_hi itself. The ready-mix batch was stamped within a second of being recorded, and a token requested 0.25 s after its registration stated an earlier whole-second genTime. The rule was then corrected to the end of that second. The stored t_hi values are unchanged. `witness.py` replays each tape with its lane's script (`READERS`).
 
 ## Record a public batch on GitHub
 

@@ -38,7 +38,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | stable check (BD-011 leg) | 2026-11-29 | — | `xtask check-stable` (GATE-MAIN-STABLE-01): toolchain pinned to 1.95.0, `fconc-core` built on it, 0 feature attributes in `fconc-*` (515) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | core breadth (parallel session) | 2026-11-30 | — | `fconc-core` exact arithmetic, typed IDs, civil calendars, evidenced prices and FX, lossless decimals, claim limits, and `acceptance` (f′cr, specimen protocols, criterion, obligation algebra) | [`becde39`](https://github.com/Dicklesworthstone/franken_concrete/commit/becde394ac5143ca7c0dc2d12b0dc780a1d3c101)…[`008bb65`](https://github.com/Dicklesworthstone/franken_concrete/commit/008bb65bc2d6e486746aa0f634d51a58f322736d) |
 | kill registry, acceptance gates | 2026-11-30 | — | `registries/kills.toml` with KILL-UNIT-1's disposition in GATE-UNIT-01's record; `xtask check-fcr`, `check-criterion`, `check-obligations` (GATE-QUAL-FCR-01, GATE-QUAL-CRIT-01, GATE-QC-LB-01 M0); `acceptance::stats` (FX-QC-SDINT-01); `check-tz` (GATE-TZ-01); `check-qty` (GATE-QTY-EXACT-01); `check-ot-verbs`, `check-ot-crates` (GATE-OT-01, M0); `check-core-closure` (GATE-CORE-01); `check-ticket-limit` (GATE-TICKET-LIMIT-01); `check-atlas-dag` (GATE-ATLAS-DAG-01); `check-fa-link` (GATE-FA-02); `check-capsule` (GATE-CAPSULE-01, reproduction half); `check-closure` (GATE-CLOSURE-01, production and test) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
-| owner decisions, forecast witness (BD-001, BD-002a) | 2026-12-01 | — | `registries/owner_decisions.toml` (the four Week-1 rulings, dated); `tools/week1/witness.py`, an RFC 3161 client and standard-library token verifier; `mis_preledger.py` and `c30_preledger.py` for RL-CON-01/02/04; 220 registrations witnessed by DigiCert before their cutoffs | [`tools/week1/PRELEDGER.md`](tools/week1/PRELEDGER.md) |
+| owner decisions, forecast witness (BD-001, BD-002a) | 2026-12-01 | — | `registries/owner_decisions.toml` (the four Week-1 rulings, dated); `tools/week1/witness.py`, an RFC 3161 client and standard-library token verifier; `mis_preledger.py`, `c30_preledger.py` and `statcan_preledger.py` for RL-CON-01/02/04/07; 226 registrations witnessed by DigiCert before their cutoffs | [`tools/week1/PRELEDGER.md`](tools/week1/PRELEDGER.md) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -577,10 +577,14 @@ have issued a TSA certificate. The PKI test catches that mutant.
 
 **C30 (BD-002a).** `tools/week1/c30_preledger.py` registers RL-CON-04: seven C30 Table 1 categories, with the month-over-month log change read from each category's named block. It has two protocols, the four-change empirical quantiles and no change. November 2026 is registered from the 2026-12-01 release, with the posted release at 2027-01-04T15:00Z from the Census calendar. Its 14 rows are witnessed.
 
+**StatCan (BD-002a).** `tools/week1/statcan_preledger.py` registers RL-CON-07 as year-over-year log changes, one tape per table. It uses only values graded normal or A to E. October 2026 ready-mix sales (16-10-0048) are registered for Quebec, Ontario and British Columbia; Alberta's cells are suppressed. The 6 rows are witnessed before the 2026-12-12T13:30Z cutoff. Rail carloadings (23-10-0216) is refused: StatCan has not posted the October release time. While checking the vectors, the CA-01 capture turned out not to be national (16-10-0048 has no Canada row), and its comment in `capture.py` is corrected.
+
+**A witness fix.** The counting rule first compared `recorded_at` with genTime. DigiCert truncates genTime to the second, so a token requested 0.25 s after its registration was recorded stated an earlier time and was refused. The token was made before genTime + accuracy + 1 s, and the rule now uses that bound on both sides. That is stricter at the cutoff. The stored `t_hi` values are unchanged, and the 220 earlier tokens count as before.
+
 The skill count stays 0. No inference-size receipt is sealed with any registration (GATE-FCST-SIZE-01).
 
 **Not done.**
-- Lane RL-CON-07 (StatCan) is not registered.
+- RL-CON-07 rail is not registered; it waits for StatCan to post the October release time.
 - No size receipts.
 - No second TSA. FreeTSA signs with ECDSA P-384, which this verifier does not check.
 - Revocation and the ESS signing-certificate attribute are not checked.

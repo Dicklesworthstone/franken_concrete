@@ -47,7 +47,9 @@ OGL = ("T2-OPEN", "Open Government Licence - Canada")
 
 BLS_SERIES = ["WPU1322", "WPU13220161", "WPU133", "WPU1331", "WPU1332", "WPU1333", "WPU1334", "WPU1335", "WPU1321"]
 STATCAN_VECTORS = {  # the vectors R6 sampled (planning/research/R6_samples/STATCAN-CEMENT)
-    "CA-01": [803590, 803591, 806350, 806810],            # 16-10-0048-01 MSM, cement and ready-mix, Canada
+    # 16-10-0048-01 has no Canada row. These four are Newfoundland and Labrador cement and ready-mix, Manitoba cement
+    # and Saskatchewan cement, nearly all suppressed; the national series is in 16-10-0047.
+    "CA-01": [803590, 803591, 806350, 806810],
     "CA-02": [807733, 805430, 805431, 805889, 805890, 805891, 807271],  # 16-10-0048-01, provinces
     "CA-10": [74911, 783548, 783691],                      # 23-10-0216-01 rail carloadings, cement
 }

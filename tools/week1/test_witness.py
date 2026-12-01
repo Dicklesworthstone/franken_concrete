@@ -59,10 +59,11 @@ class CommittedTokenTests(unittest.TestCase):
             state, t_hi = result[row["sha256"]]
             self.assertEqual(state, "Witnessed")
             reg = row["registration"]
-            self.assertTrue(w.utc(reg["recorded_at"]) <= w.utc(t_hi) < w.utc(reg["information_cutoff"]))
+            end = w.utc(t_hi) + w.GEN_RESOLUTION
+            self.assertTrue(w.utc(reg["recorded_at"]) < end <= w.utc(reg["information_cutoff"]))
 
     def test_the_other_lane_tapes_are_witnessed_before_their_cutoffs(self):
-        for lane, n in (("rl-con-01", 76), ("rl-con-02", 118), ("rl-con-04", 14)):
+        for lane, n in (("rl-con-01", 76), ("rl-con-02", 118), ("rl-con-04", 14), ("rl-con-07-rmx", 6)):
             result = w.status(TAPE.with_name(f"{lane}.jsonl"))
             self.assertEqual(len(result), n)
             self.assertEqual({s for s, _ in result.values()}, {"Witnessed"})
@@ -126,6 +127,24 @@ class CommittedTokenTests(unittest.TestCase):
             row["registration"]["information_cutoff"] = self.r["t_hi"]
         result = w.status(TAPE, rows=rows, records=self.records)
         self.assertEqual({s for s, _ in result.values()}, {"Unwitnessed"})
+
+    def test_a_whole_second_gen_time_bounds_the_token_by_the_end_of_that_second(self):
+        # DigiCert truncates genTime to the second. In archive/forecasts/rl-con-07-rmx a token requested 0.25 s after
+        # its registration was recorded states an earlier genTime, so the bound is t_hi + 1 s, on both sides.
+        sha, t_hi = self.r["registration_sha256"], w.utc(self.r["t_hi"])
+        end, tick = t_hi + dt.timedelta(seconds=1), dt.timedelta(microseconds=1)
+
+        def state(recorded, cutoff):
+            rows = copy.deepcopy(self.rows)
+            reg = next(row["registration"] for row in rows.values() if row["sha256"] == sha)
+            reg["recorded_at"], reg["information_cutoff"] = w.stamp(recorded), w.stamp(cutoff)
+            return w.status(TAPE, rows=rows, records=[self.r])[sha][0]
+
+        self.assertEqual(state(t_hi + dt.timedelta(milliseconds=262), end), "Witnessed")
+        self.assertEqual(state(end - tick, end), "Witnessed")
+        self.assertEqual(state(end - tick, end - tick), "Unwitnessed")
+        with self.assertRaisesRegex(w.WitnessError, "before its recorded_at"):
+            state(end, end + tick)
 
     def test_a_witness_before_recorded_at_or_for_an_unknown_registration_is_an_error(self):
         rows = copy.deepcopy(self.rows)

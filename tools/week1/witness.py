@@ -11,8 +11,9 @@ nonce, to `<tape stem>.witness.jsonl` beside the tape. The tape's own bytes are 
 - the RSA PKCS #1 v1.5 signature verifies under the signer certificate;
 - the signer certificate is a timestamping certificate whose chain ends at the pinned root for that TSA (ANCHORS);
 - every certificate on the path is valid at genTime.
-The token bounds the registration's existence by t_hi = genTime + accuracy. A registration is witnessed when
-recorded_at <= t_hi < information_cutoff. A witness is necessary for a registration to count, not sufficient: the
+Each record stores t_hi = genTime + accuracy. RFC 3161 states genTime to whole seconds or finer, and a TSA may
+truncate it (DigiCert does), so the token was made before t_hi + 1 s. A registration is witnessed when
+recorded_at < t_hi + 1 s <= information_cutoff. A witness is necessary for a registration to count, not sufficient: the
 skill count stays 0 until a size receipt is sealed with the registration (GATE-FCST-SIZE-01; IR-28 G09).
 """
 
@@ -34,6 +35,7 @@ import urllib.request
 
 HERE = Path(__file__).resolve().parent
 SCHEMA = "preledger-witness/1"
+GEN_RESOLUTION = dt.timedelta(seconds=1)  # the coarsest genTime RFC 3161 allows; the token predates t_hi + this
 UA = "Mozilla/5.0 (compatible; preledger-witness/0.1)"
 
 # name: (endpoint, pinned root file under tools/week1/tsa/, SHA-256 of the root's DER)
@@ -367,7 +369,7 @@ def stamp(d):
 
 # The script that reads and replays each lane's tape.
 READERS = {"RL-CON-03": "preledger.py", "RL-CON-01": "mis_preledger.py", "RL-CON-02": "mis_preledger.py",
-           "RL-CON-04": "c30_preledger.py"}
+           "RL-CON-04": "c30_preledger.py", "RL-CON-07": "statcan_preledger.py"}
 
 
 def reader(lane):
@@ -435,10 +437,10 @@ def status(tape, *, records=None, rows=None):
         reg = by_sha.get(sha)
         if reg is None:
             raise WitnessError(f"witness for a registration not on the tape: {sha}")
-        t_hi = utc(r["t_hi"])
-        if t_hi < utc(reg["recorded_at"]):
+        end = utc(r["t_hi"]) + GEN_RESOLUTION  # the token was made before this instant
+        if end <= utc(reg["recorded_at"]):
             raise WitnessError(f"{sha}: witnessed at {r['t_hi']}, before its recorded_at")
-        if t_hi < utc(reg["information_cutoff"]) and out[sha][0] != "Witnessed":
+        if end <= utc(reg["information_cutoff"]) and out[sha][0] != "Witnessed":
             out[sha] = ("Witnessed", r["t_hi"])
     return out
 
