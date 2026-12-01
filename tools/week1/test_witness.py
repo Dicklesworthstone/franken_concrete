@@ -61,8 +61,8 @@ class CommittedTokenTests(unittest.TestCase):
             reg = row["registration"]
             self.assertTrue(w.utc(reg["recorded_at"]) <= w.utc(t_hi) < w.utc(reg["information_cutoff"]))
 
-    def test_the_mis_lane_tapes_are_witnessed_before_their_cutoff(self):
-        for lane, n in (("rl-con-01", 76), ("rl-con-02", 118)):
+    def test_the_other_lane_tapes_are_witnessed_before_their_cutoffs(self):
+        for lane, n in (("rl-con-01", 76), ("rl-con-02", 118), ("rl-con-04", 14)):
             result = w.status(TAPE.with_name(f"{lane}.jsonl"))
             self.assertEqual(len(result), n)
             self.assertEqual({s for s, _ in result.values()}, {"Witnessed"})

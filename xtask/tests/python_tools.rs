@@ -15,8 +15,8 @@ fn run(args: &[&str]) -> String {
     text
 }
 
-/// `tools/week1`'s unit tests (BLS capture, the BLS and MIS pre-ledgers, the forecast-size rehearsal, the RFC 3161
-/// witness) pass offline, and discovery finds at least the 41 tests these five files hold, so an emptied directory
+/// `tools/week1`'s unit tests (BLS capture, the BLS, MIS and C30 pre-ledgers, the forecast-size rehearsal, the RFC
+/// 3161 witness) pass offline, and discovery finds at least the 48 tests these six files hold, so an emptied directory
 /// cannot pass.
 #[test]
 fn week1_tool_unit_tests_pass() {
@@ -25,7 +25,7 @@ fn week1_tool_unit_tests_pass() {
         .lines()
         .find_map(|l| l.strip_prefix("Ran ").and_then(|r| r.split_whitespace().next()).and_then(|n| n.parse().ok()))
         .expect("unittest prints how many tests ran");
-    assert!(ran >= 41, "{ran} tests ran\n{text}");
+    assert!(ran >= 48, "{ran} tests ran\n{text}");
 }
 
 /// `registries/verbs.toml` and the generated `crates/fconc-wire/src/verbs.rs` agree (`tools/gen_verbs.py --check`).

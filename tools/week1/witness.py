@@ -366,7 +366,8 @@ def stamp(d):
 
 
 # The script that reads and replays each lane's tape.
-READERS = {"RL-CON-03": "preledger.py", "RL-CON-01": "mis_preledger.py", "RL-CON-02": "mis_preledger.py"}
+READERS = {"RL-CON-03": "preledger.py", "RL-CON-01": "mis_preledger.py", "RL-CON-02": "mis_preledger.py",
+           "RL-CON-04": "c30_preledger.py"}
 
 
 def reader(lane):

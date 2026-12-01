@@ -66,6 +66,36 @@ Recorded on 2026-12-01 from the August 2026 report (captured 2026-11-30), target
 All 194 rows are witnessed. Register the next target when the September report is captured: November 2026, cutoff
 2027-01-14.
 
+## RL-CON-04 (Census C30)
+
+`c30_preledger.py` writes RL-CON-04 from a captured C30 release workbook (`CEN-08`). It reuses `mis_preledger.py`'s
+workbook reader and tape engine.
+
+The seven categories are R6's eight less the total (claim C079: k = 7):
+- residential;
+- private nonresidential;
+- public;
+- highway and street;
+- manufacturing;
+- commercial;
+- office.
+
+They come from Table 1 at a seasonally adjusted annual rate. Table 1 repeats labels in its private and public
+blocks, so each category is read from its named block.
+
+The measurand is the month-over-month log change, with both values taken from the release that first publishes
+month t. A release shows five consecutive months, which gives four changes.
+
+The two protocols are:
+- the 1st, 2nd and 4th smallest of those changes (the ceil(4q)-th order statistic);
+- no change, as a point mass.
+
+The target is the month after the capture's latest. Its posted release time comes from `RELEASES`, transcribed
+from the Census Bureau's 2027 economic indicator calendar (10:00 ET). The cutoff is two days before it.
+
+Recorded on 2026-12-01 from the release of that day (October data): target November 2026, release
+2027-01-04T15:00Z, cutoff 2027-01-02T15:00Z. 7 series, 14 rows, all witnessed.
+
 ## Witness each registration (RFC 3161)
 
 The owner chose an RFC 3161 timestamp authority for OPEN-FCST-1 on 2026-12-01 (`registries/owner_decisions.toml`). `witness.py` sends each registration's SHA-256 to the TSA as the message imprint, with a random nonce. Only that digest leaves the machine. It checks the signed token at once and appends it to `<tape>.witness.jsonl` beside the tape:
@@ -87,7 +117,7 @@ A registration is witnessed when its `recorded_at` <= genTime + accuracy < `info
 
 DigiCert (`http://timestamp.digicert.com`, root DigiCert Trusted Root G4) is the only TSA configured. FreeTSA's 2026 signing key is ECDSA P-384, which this RSA-only verifier does not check. Revocation is not checked, and neither is the ESS signing-certificate attribute that `openssl ts -verify` requires. A witness is necessary for a registration to count, but not sufficient.
 
-The 12 RL-CON-03 registrations were stamped on 2026-12-01; their cutoff is 2026-12-13T13:30Z. The 194 RL-CON-01/02 registrations were stamped the same day; their cutoff is 2026-12-15T00:00Z. `openssl ts -verify` against the same pinned root accepts all 206 tokens. `witness.py` replays each tape with its lane's script (`READERS`).
+The 12 RL-CON-03 registrations were stamped on 2026-12-01; their cutoff is 2026-12-13T13:30Z. The 194 RL-CON-01/02 registrations were stamped the same day; their cutoff is 2026-12-15T00:00Z. The 14 RL-CON-04 registrations followed; their cutoff is 2027-01-02T15:00Z. `openssl ts -verify` against the same pinned root accepts all 220 tokens. `witness.py` replays each tape with its lane's script (`READERS`).
 
 ## Record a public batch on GitHub
 

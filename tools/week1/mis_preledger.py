@@ -295,15 +295,17 @@ def key(row):
     return p["lane"], p["target_period"], p["learning_protocol"], p["series"]
 
 
-def read_tape(path, load):
-    """Check canonical bytes, recompute every forecast and reject duplicate or incomplete batches."""
+def read_tape(path, load, regs=None):
+    """Check canonical bytes, recompute every forecast and reject duplicate or incomplete batches. `regs` is the
+    lane script's registrations function (this module's by default; c30_preledger.py passes its own)."""
+    regs = registrations if regs is None else regs
     existing = {}
     if not path.exists():
         return existing
 
     @functools.lru_cache(maxsize=16)
     def reproduce(lane, snapshot, target, recorded, build):
-        return {key(r): r for r in registrations(lane, snapshot, target, instant(recorded), build, load)}
+        return {key(r): r for r in regs(lane, snapshot, target, instant(recorded), build, load)}
 
     batches = {}
     with path.open("rb") as stream:
@@ -331,16 +333,17 @@ def build_digest():
     return sha(Path(__file__).read_bytes() + (HERE / "preledger.py").read_bytes())
 
 
-def append(tape, lane, snapshot, target, now, *, load=load_snapshot):
+def append(tape, lane, snapshot, target, now, *, load=load_snapshot, regs=None, build=None):
     """Serialize writers and atomically publish one complete batch for a lane and target."""
+    regs = registrations if regs is None else regs
     tape = tape.resolve()
     tape.parent.mkdir(parents=True, exist_ok=True)
-    build = build_digest()
+    build = build_digest() if build is None else build
     load = functools.lru_cache(maxsize=16)(load)
     with tape.with_name(tape.name + ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        existing = read_tape(tape, load)
-        rows = registrations(lane, snapshot, target, now(), build, load)
+        existing = read_tape(tape, load, regs)
+        rows = regs(lane, snapshot, target, now(), build, load)
         prior = [r for r in existing.values() if r["registration"]["lane"] == lane
                  and r["registration"]["target_period"] == target]
         if prior:
