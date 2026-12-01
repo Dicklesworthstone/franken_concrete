@@ -70,6 +70,52 @@ class CaptureTests(unittest.TestCase):
             self.assertEqual(self.poll(json.dumps(invalid).encode(), check=parser)["fetch_outcome"], "QueryOrApiFailure")
         self.assertEqual(self.poll(b"[]", check=capture.json_check(capture.bls_ok))["fetch_outcome"], "QueryOrApiFailure")
 
+    def test_unconfirmed_or_malformed_ghgrp_results_never_mean_zero(self):
+        for result in [[], {}, {"error": "unavailable"}, [{"reporting_year": 2024, "facility_id": 1,
+                                                         "ghg_name": "CO2"}]]:
+            r = capture.record("EPA-09", "identity", capture.PD, "https://example.test", "ghgrp.json",
+                               json.dumps(result).encode())
+            self.assertEqual(r["fetch_outcome"], "QueryOrApiFailure")
+            self.assertIsNone(r["valid_period"])
+        body = b'[{"facility_id":12,"reporting_year":2023,"ghg_name":"CO2","ghg_quantity":"0"}]'
+        r = capture.record("EPA-09", "identity", capture.PD, "https://example.test", "ghgrp.json", body)
+        self.assertEqual((r["fetch_outcome"], r["valid_period"]), ("Records", "2023"))
+        self.assertIsNone(r["published_at"])
+        self.assertIsNone(r["refreshed_at"])
+
+
+class PublisherClockTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = [r for r in map(json.loads, capture.MANIFEST.read_text().splitlines())
+                    if r.get("store") == "repo" and r.get("captured_unix_us") is not None]
+
+    def payload(self, source, name, day="2026-11-30"):
+        row = next(r for r in self.rows if r["source_id"] == source and r["captured_at"].startswith(day)
+                   and r["path"].endswith("/" + name))
+        return row, capture.inspect_payload(source, name, capture.ROOT / row["path"])
+
+    def test_census_and_mis_reporting_months_from_real_workbooks(self):
+        row, (_, _, fields) = self.payload("CEN-08", "release.xlsx", "2026-12-01")
+        self.assertEqual(fields, {"valid_period": "2026-10"})
+        self.assertEqual(capture.refresh_time(row["last_modified"]), "2026-12-01T15:00:00Z")
+        self.assertNotEqual(row["captured_at"], capture.refresh_time(row["last_modified"]))
+        self.assertEqual(self.payload("CEN-08", "release.xlsx")[1][2], {"valid_period": "2026-09"})
+        row, (_, _, fields) = self.payload("USGS-14", "mis-202608-cemen.xlsx")
+        self.assertEqual(fields, {"valid_period": "2026-08"})
+        outcome, _, _ = capture.inspect_payload("USGS-14", "mis-202609-cemen.xlsx", capture.ROOT / row["path"])
+        self.assertEqual(outcome, "QueryOrApiFailure")
+
+    def test_api_reporting_periods_do_not_absorb_release_times_or_preliminary_flags(self):
+        _, (_, _, fields) = self.payload("BLS-01..08,14", "bls_v1_ppi_2024_2026.json")
+        self.assertEqual(fields["valid_period"]["WPU1322"], "2026-10")
+        self.assertTrue(fields["preliminary"]["WPU1322"])
+        row, (_, _, fields) = self.payload("CA-01", "statcan_CA-01_latest36.json")
+        self.assertIsNone(capture.refresh_time(row["last_modified"]))
+        self.assertEqual(fields["valid_period"]["803590"], "2026-09-01")
+        self.assertIsNone(fields["published_at"]["803590"])
+        self.assertEqual(fields["published_at"]["803591"], "2026-11-13T13:30:00Z")
+
 
 if __name__ == "__main__":
     unittest.main()

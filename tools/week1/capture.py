@@ -18,9 +18,11 @@ Usage:  python3 -I tools/week1/capture.py [--only SOURCE_ID ...] [--register-r6]
 """
 
 import datetime as dt
+import email.utils
 import errno
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
 import pathlib
@@ -30,6 +32,8 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+import xml.etree.ElementTree as ET
+from zoneinfo import ZoneInfo
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -41,6 +45,11 @@ GIT_LIMIT = 8 * 1024 * 1024
 LOCAL_ROOT = pathlib.Path(os.environ.get("BIG_SCRATCH") or os.environ.get("TMPDIR") or "/tmp") / "franken_concrete" / "first-print"
 UA = "Mozilla/5.0 (compatible; first-print-capture/0.1)"
 SCHEMA = "first-print-capture/1"
+
+# Reuse the same bounded XLSX decoder as the USGS/Census forecast readers, also under python -I.
+_spec = importlib.util.spec_from_file_location("mis_preledger", pathlib.Path(__file__).with_name("mis_preledger.py"))
+mis = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(mis)
 
 PD = ("T1", "US public domain (federal work); cite publisher")
 OGL = ("T2-OPEN", "Open Government Licence - Canada")
@@ -165,21 +174,15 @@ def record(source_id, lane, tierlic, url, name, body=None, content_type=None, ch
                "url": url, "method": "POST" if body is not None else "GET",
                "request_sha256": hashlib.sha256(body).hexdigest() if body is not None else None,
                "captured_at": iso, "captured_unix_us": us, **meta}
+        row.update({"valid_period": None, "published_at": None, "refreshed_at": refresh_time(meta.get("last_modified"))})
         if err:
             row.update({"fetch_outcome": "QueryOrApiFailure", "detail": err, "store": None})
         else:
             size = staged.stat().st_size
             digest = sha256(staged)
             row.update({"bytes": size, "sha256": digest, "blake3": b3(staged)})
-            if not size:
-                outcome, detail, valid = "QueryOrApiFailure", "empty body", None
-            elif check:
-                outcome, detail, valid = check(staged)
-            elif name.lower().endswith((".xlsx", ".zip")) and not zipfile.is_zipfile(staged):
-                outcome, detail, valid = "QueryOrApiFailure", "response is not a ZIP container", None
-            else:
-                outcome, detail, valid = "Records", None, None
-            row.update({"fetch_outcome": outcome, "detail": detail, "valid_period": valid})
+            outcome, detail, fields = check(staged) if check and size else inspect_payload(source_id, name, staged)
+            row.update({"fetch_outcome": outcome, "detail": detail, **(fields or {})})
             source = re.sub(r"[^A-Za-z0-9._-]", "_", source_id)
             rel = pathlib.Path(t.date().isoformat(), source, digest, name)
             if size <= GIT_LIMIT:
@@ -216,10 +219,30 @@ def bls_ok(j):
     empty = [s["seriesID"] for s in series if not s.get("data")]
     if empty or sorted(s["seriesID"] for s in series) != sorted(BLS_SERIES):
         return "QueryOrApiFailure", f"missing, duplicate or unexpected BLS series, or series without data: {empty}", None
-    latest = {s["seriesID"]: f"{s['data'][0]['year']}-{s['data'][0]['period']}"
-              + (" P" if any(fn.get("code") == "P" for fn in s["data"][0].get("footnotes", []) if fn) else "")
-              for s in series}
-    return "Records", None, latest
+    return "Records", None, bls_periods(series)
+
+
+def bls_periods(series):
+    periods, preliminary = {}, {}
+    for s in series:
+        months = {}
+        for point in s["data"]:
+            period = point["period"]
+            if period == "M13":  # annual average, not a release month
+                continue
+            if not re.fullmatch(r"M(?:0[1-9]|1[0-2])", period) or not re.fullmatch(r"[0-9]{4}", point["year"]):
+                raise ValueError("invalid BLS reference month")
+            key = f"{point['year']}-{period[1:]}"
+            if key in months:
+                raise ValueError("duplicate BLS reference month")
+            months[key] = point
+        if not months:
+            raise ValueError("BLS series has no monthly observations")
+        last = max(months)
+        sid = s["seriesID"]
+        periods[sid] = last
+        preliminary[sid] = any(fn.get("code") == "P" for fn in months[last].get("footnotes", []) if fn)
+    return {"valid_period": periods, "preliminary": preliminary}
 
 
 def statcan_ok(j, vectors):
@@ -227,14 +250,89 @@ def statcan_ok(j, vectors):
         return "QueryOrApiFailure", "a vector did not return SUCCESS", None
     if sorted(str(o["object"]["vectorId"]) for o in j) != sorted(map(str, vectors)):
         return "QueryOrApiFailure", "missing, duplicate or unexpected StatCan vectors", None
-    latest = {}
+    periods, releases = {}, {}
     for o in j:
-        pts = o["object"].get("vectorDataPoint", [])
-        if not pts:
-            return "QueryOrApiFailure", f"vector {o['object'].get('vectorId')} has no points", None
-        p = max(pts, key=lambda d: d["refPer"])
-        latest[str(o["object"]["vectorId"])] = f"{p['refPer']} released {p.get('releaseTime')}"
-    return "Records", None, latest
+        vector = str(o["object"]["vectorId"])
+        points = o["object"].get("vectorDataPoint", [])
+        if not points:
+            return "QueryOrApiFailure", f"vector {vector} has no points", None
+        by_period = {dt.date.fromisoformat(p["refPer"]): p for p in points}
+        if len(by_period) != len(points):
+            raise ValueError(f"duplicate reference period for vector {vector}")
+        period = max(by_period)
+        periods[vector] = period.isoformat()
+        release = by_period[period].get("releaseTime")
+        if release is not None:
+            # WDS publishes releaseTime in Eastern time, including daylight-saving time.
+            if "T" not in release:
+                raise ValueError(f"missing release time for vector {vector}")
+            t = dt.datetime.fromisoformat(release)
+            if t.tzinfo is None:
+                t = t.replace(tzinfo=ZoneInfo("America/Toronto"))
+            release = t.astimezone(dt.timezone.utc).isoformat().replace("+00:00", "Z")
+        releases[vector] = release
+    return "Records", None, {"valid_period": periods, "published_at": releases}
+
+
+def ghgrp_ok(rows):
+    # The endpoint is scoped to RY2023. An empty response carries no evidence of a true zero.
+    if not isinstance(rows, list) or not rows:
+        return "QueryOrApiFailure", "expected nonempty RY2023 Subpart H records", None
+    if any(not isinstance(r, dict) or str(r.get("reporting_year")) != "2023"
+           or not r.get("facility_id") or not r.get("ghg_name") for r in rows):
+        return "QueryOrApiFailure", "unexpected Subpart H record or reporting year", None
+    return "Records", None, {"valid_period": "2023"}
+
+
+def refresh_time(header):
+    if header:
+        try:
+            t = email.utils.parsedate_to_datetime(header)
+            if t.tzinfo is not None:
+                return t.astimezone(dt.timezone.utc).isoformat().replace("+00:00", "Z")
+        except (ValueError, TypeError, OverflowError):
+            pass
+    return None
+
+
+def workbook_period(source, name, path):
+    book = mis.sheets(path.read_bytes())
+    if source == "CEN-08":
+        head = next((r for r in book["Table1"] if r and r[0] == "Type of Construction"), [])
+        latest = re.fullmatch(r"([A-Za-z]{3})\s+([0-9]{4})", head[1]) if len(head) > 1 else None
+        if latest:
+            month = [m[:3] for m in mis.MONTHS].index(latest[1]) + 1
+            return f"{latest[2]}-{month:02d}"
+    else:
+        for row in book["Text"]:
+            title = re.fullmatch(r"Cement in ([A-Za-z]+) ([0-9]{4})", row[0]) if row else None
+            if title:
+                month = mis.MONTHS.index(title[1]) + 1
+                period = f"{title[2]}-{month:02d}"
+                if name != f"mis-{title[2]}{month:02d}-cemen.xlsx":
+                    raise ValueError("MIS workbook title and filename disagree")
+                return period
+    raise ValueError("missing reporting period in workbook")
+
+
+def inspect_payload(source, name, path):
+    """Classify the payload and extract the latest reporting period (per series for APIs)."""
+    if not path.stat().st_size:
+        return "QueryOrApiFailure", "empty body", None
+    if source == "BLS-01..08,14":
+        return json_check(bls_ok)(path)
+    if source in STATCAN_VECTORS:
+        return json_check(lambda j: statcan_ok(j, STATCAN_VECTORS[source]))(path)
+    if source == "EPA-09":
+        return json_check(ghgrp_ok)(path)
+    if name.endswith(".xlsx") and (source in {"USGS-01", "USGS-14"} or (source == "CEN-08" and name == "release.xlsx")):
+        try:
+            return "Records", None, {"valid_period": workbook_period(source, name, path)}
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError, ET.ParseError, zipfile.BadZipFile) as e:
+            return "QueryOrApiFailure", f"invalid release workbook: {e}", None
+    if name.lower().endswith((".zip", ".xlsx")) and not zipfile.is_zipfile(path):
+        return "QueryOrApiFailure", "response is not a ZIP container", None
+    return "Records", None, None
 
 
 def links(html_path, pattern, base):
@@ -250,16 +348,13 @@ def capture(only):
             continue
         if kind == "url":
             record(source_id, lane, tl, target, target.rstrip("/").split("/")[-1] if "efservice" not in target
-                   else "H_SUBPART_LEVEL_INFORMATION_RY2023.json",
-                   check=json_check(lambda j: ("Records", None, None) if j else ("TrueZeroRecords", "empty array", None))
-                   if target.endswith("/JSON") else None)
+                   else "H_SUBPART_LEVEL_INFORMATION_RY2023.json")
         elif kind == "bls_v1":
             body = json.dumps({"seriesid": BLS_SERIES, "startyear": "2024", "endyear": "2026"}).encode()
-            record(source_id, lane, tl, target, "bls_v1_ppi_2024_2026.json", body, "application/json", json_check(bls_ok))
+            record(source_id, lane, tl, target, "bls_v1_ppi_2024_2026.json", body, "application/json")
         elif kind == "statcan":
             body = json.dumps([{"vectorId": v, "latestN": 36} for v in STATCAN_VECTORS[source_id]]).encode()
-            record(source_id, lane, tl, target, f"statcan_{source_id}_latest36.json", body, "application/json",
-                   json_check(lambda j: statcan_ok(j, STATCAN_VECTORS[source_id])))
+            record(source_id, lane, tl, target, f"statcan_{source_id}_latest36.json", body, "application/json")
         elif kind in ("usgs_mis", "census_c30"):
             page = record(source_id, lane, tl, target, "landing.html",
                           note="the listing page, kept as evidence of what the poll found")
