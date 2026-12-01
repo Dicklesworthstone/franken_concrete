@@ -20,9 +20,32 @@ Each series has two protocols, both scored by an equally weighted sum of pinball
 
 The script evaluates the log ratio with 50-digit decimal arithmetic and rounds predictions half-even to twelve decimal places. Each JSONL row stores canonical decimal strings, the input and script SHA-256, both clocks, the protocol and the score. Its SHA-256 covers the complete registration object as sorted compact ASCII JSON without a trailing newline.
 
-The entire twelve-row batch is published atomically. Repeating a registration preserves the original timestamps and bytes. Changing the snapshot or release time for the same target is refused. Verification replays the forecast from captured bytes and checks the wire encoding, digest, batch completeness and derived fields. An external witness would be needed to prove when a row existed or detect wholesale replacement of a tape.
+The entire twelve-row batch is published atomically. Repeating a registration preserves the original timestamps and bytes. Changing the snapshot or release time for the same target is refused. Verification replays the forecast from captured bytes and checks the wire encoding, digest, batch completeness and derived fields. Proof of when a row existed comes from the external witness below, not from the tape.
 
-Under the default for OPEN-FCST-1, on-time rows are `Unwitnessed` and rows at or beyond cutoff are `Late`. All contribute zero to a skill count. Witness tokens and inference-size receipts are explicitly absent. This is the unsealed Week-1 writer for one lane. The external witness, inference-size gate, additional lanes and ledger import are separate remaining work.
+Each row's `counted` field records its state when it was written: `Unwitnessed` on time, `Late` at or beyond cutoff. The tape is never rewritten, so a later witness does not change that field. All rows contribute zero to a skill count, because no inference-size receipt is sealed with any registration (GATE-FCST-SIZE-01). This is the unsealed Week-1 writer for one lane. The inference-size gate, additional lanes and ledger import are separate remaining work.
+
+## Witness each registration (RFC 3161)
+
+The owner chose an RFC 3161 timestamp authority for OPEN-FCST-1 on 2026-12-01 (`registries/owner_decisions.toml`). `witness.py` sends each registration's SHA-256 to the TSA as the message imprint, with a random nonce. Only that digest leaves the machine. It checks the signed token at once and appends it to `<tape>.witness.jsonl` beside the tape:
+
+```
+python3 -I tools/week1/witness.py stamp --tsa digicert archive/forecasts/rl-con-03.jsonl
+python3 -I tools/week1/witness.py verify archive/forecasts/rl-con-03.jsonl
+```
+
+`verify` needs only the Python standard library. It re-checks every token from its bytes:
+
+- the imprint and nonce;
+- the CMS signed attributes and the RSA signature;
+- the timestamping EKU and the CA flag of every issuer;
+- the chain to the root pinned by SHA-256 in `tools/week1/tsa/`;
+- validity at genTime.
+
+A registration is witnessed when its `recorded_at` <= genTime + accuracy < `information_cutoff`. `stamp` skips registrations that already have a token from that TSA.
+
+DigiCert (`http://timestamp.digicert.com`, root DigiCert Trusted Root G4) is the only TSA configured. FreeTSA's 2026 signing key is ECDSA P-384, which this RSA-only verifier does not check. Revocation is not checked, and neither is the ESS signing-certificate attribute that `openssl ts -verify` requires. A witness is necessary for a registration to count, but not sufficient.
+
+The 12 RL-CON-03 registrations were stamped on 2026-12-01. Their cutoff is 2026-12-13T13:30Z. `openssl ts -verify` against the same pinned root accepts all 12 tokens.
 
 ## Record a public batch on GitHub
 

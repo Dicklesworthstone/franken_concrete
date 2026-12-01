@@ -46,7 +46,11 @@ Thumbs.db
 *.pem
 *.key
 *.p12
+# Public TSA root certificates pinned by tools/week1/witness.py (not secrets).
+!tools/week1/tsa/*.pem
 
 # --- Scratch ---
 *.tmp
+# Writer locks beside the pre-ledger tape and its witness file (tools/week1).
+*.jsonl.lock
 *.bak

@@ -38,6 +38,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | stable check (BD-011 leg) | 2026-11-29 | — | `xtask check-stable` (GATE-MAIN-STABLE-01): toolchain pinned to 1.95.0, `fconc-core` built on it, 0 feature attributes in `fconc-*` (515) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | core breadth (parallel session) | 2026-11-30 | — | `fconc-core` exact arithmetic, typed IDs, civil calendars, evidenced prices and FX, lossless decimals, claim limits, and `acceptance` (f′cr, specimen protocols, criterion, obligation algebra) | [`becde39`](https://github.com/Dicklesworthstone/franken_concrete/commit/becde394ac5143ca7c0dc2d12b0dc780a1d3c101)…[`008bb65`](https://github.com/Dicklesworthstone/franken_concrete/commit/008bb65bc2d6e486746aa0f634d51a58f322736d) |
 | kill registry, acceptance gates | 2026-11-30 | — | `registries/kills.toml` with KILL-UNIT-1's disposition in GATE-UNIT-01's record; `xtask check-fcr`, `check-criterion`, `check-obligations` (GATE-QUAL-FCR-01, GATE-QUAL-CRIT-01, GATE-QC-LB-01 M0); `acceptance::stats` (FX-QC-SDINT-01); `check-tz` (GATE-TZ-01); `check-qty` (GATE-QTY-EXACT-01); `check-ot-verbs`, `check-ot-crates` (GATE-OT-01, M0); `check-core-closure` (GATE-CORE-01); `check-ticket-limit` (GATE-TICKET-LIMIT-01); `check-atlas-dag` (GATE-ATLAS-DAG-01); `check-fa-link` (GATE-FA-02); `check-capsule` (GATE-CAPSULE-01, reproduction half); `check-closure` (GATE-CLOSURE-01, production and test) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
+| owner decisions, forecast witness (BD-001, BD-002a) | 2026-12-01 | — | `registries/owner_decisions.toml` (the four Week-1 rulings, dated); `tools/week1/witness.py`, an RFC 3161 client and standard-library token verifier; the 12 RL-CON-03 registrations witnessed by DigiCert before their cutoff | [`tools/week1/PRELEDGER.md`](tools/week1/PRELEDGER.md) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -547,6 +548,39 @@ rows but cannot rewrite them. A copy with one changed field refuses 222.
 leg. GATE-OT-01's sandbox proof that egress is unreachable (part c), and its M1 legs (d)-(f).
 GATE-CORE-01's `gen-closure-table` and its release, lab and ingest closures.
 GATE-CAPSULE-01's conclusion ledger and `registries/capsule/`. GATE-CLOSURE-01's release and lab closures. GATE-ATLAS-DAG-01's module-level maturity entries; GATE-MS-DAG-01 (gate prerequisites by milestone).
+
+## 13. Owner decisions and the forecast witness (2026-12-01)
+
+**Owner decisions (BD-001).** The owner answered the four Week-1 questions of plan §41.1 on 2026-12-01:
+- OPEN-FCST-1: an RFC 3161 timestamp authority, which replaces the default of "Unwitnessed and uncounted";
+- OPEN-FENCE-01: fail closed;
+- loss ordering: an exploitable gym is the worse error;
+- wedge: dual track.
+
+`registries/owner_decisions.toml` holds one dated row per question. `xtask/tests/owner_decisions.rs` requires a
+well-formed row for each.
+
+**The forecast witness (BD-002a).** `tools/week1/witness.py` sends a registration's SHA-256 to a TSA and checks the
+signed token with the standard library alone. It checks the imprint, the nonce, the CMS signed attributes and the
+RSA signature. It also checks the timestamping EKU, the CA flag of each issuer, validity at genTime, and the chain to
+a root pinned by SHA-256 in `tools/week1/tsa/`. Tokens are appended to
+`archive/forecasts/rl-con-03.witness.jsonl`, and the tape is not rewritten. All 12 RL-CON-03 registrations were
+stamped by DigiCert on 2026-12-01, before their 2026-12-13T13:30Z cutoff. `openssl ts -verify` accepts all 12
+tokens against the same pinned root.
+
+The tests use copies of the real tokens with tampering planted in them. A seeded test PKI covers the chain rules
+both ways: a TSA certificate issued by a non-CA certificate, a signer without the EKU, an expired signer and a chain
+to another root. A first draft lacked the CA check, so anyone holding an ordinary certificate under the root could
+have issued a TSA certificate. The PKI test catches that mutant.
+
+The skill count stays 0. No inference-size receipt is sealed with any registration (GATE-FCST-SIZE-01).
+
+**Not done.**
+- Lanes RL-CON-01/02, 04 and 07 are not registered.
+- No size receipts.
+- No second TSA. FreeTSA signs with ECDSA P-384, which this verifier does not check.
+- Revocation and the ESS signing-certificate attribute are not checked.
+- The fconc-ledger import with GATE-ANCHOR-01's 30 planted backdates (fcb-00v.10.1).
 
 ## Repository
 
