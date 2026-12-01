@@ -1,0 +1,51 @@
+# Owner decisions (plan §0.3 and §41.1; BD-001, fcb-00v.1). One [[decision]] row per ruling: the owner's answer, or
+# its fail-closed default when the owner has not ruled, with its date. `ruled` is "owner" or "default"; a "default"
+# row's answer is its default. Rows are append-only: a later ruling adds a row with a later date, and the newest row
+# for an id is the one in force. xtask/tests/owner_decisions.rs checks that every Week-1 question has a dated row.
+#
+# Provenance of the 2026-12-01 rows: the four questions were put to the owner in the Claude Code session that
+# recorded them, each with its fail-closed default and two or three alternatives. The owner selected every answer.
+
+[[decision]]
+id = "OPEN-FCST-1"
+section = "P2 §10.7"
+question = "Which external witness timestamps Day-1 forecast registrations: an RFC 3161 TSA or a public append log?"
+default = "No non-git witness: registrations are Unwitnessed and uncounted"
+answer = "RFC 3161 TSA"
+ruled = "owner"
+date = "2026-12-01"
+blocks = "BD-002a: counting Day-1 registrations; the 12 RL-CON-03 registrations count only if witnessed before 2026-12-13T13:30Z"
+note = "The question named DigiCert and FreeTSA as example authorities and said only digests leave the machine; which TSAs to use is BD-002a's choice"
+
+[[decision]]
+id = "OPEN-FENCE-01"
+section = "§0.3 #1; §22 ADR-FENCE-03/04"
+question = "May a promoted policy keep a gain attributable to rival reaction, and which FenceEligibility version applies?"
+default = "Fail closed: a RestrictivePair pattern blocks promotion (707); a one-sided or Indeterminate pattern holds for review (713)"
+answer = "Fail closed: a RestrictivePair pattern blocks promotion (707); a one-sided or Indeterminate pattern holds for review (713)"
+ruled = "owner"
+date = "2026-12-01"
+blocks = "Promotion of FC-1 Commercial and FC-5 market policies"
+note = "Offered alternatives, not chosen: block one-sided and Indeterminate patterns too; allow a reaction gain after a human records it lawful"
+
+[[decision]]
+id = "LOSS-ORDERING"
+section = "§0.3 #2 (C002, C003)"
+question = "Does an exploitable gym rank as a worse error than missed upside?"
+default = "The case ordering: an exploitable gym is the worse error"
+answer = "The case ordering: an exploitable gym is the worse error"
+ruled = "owner"
+date = "2026-12-01"
+blocks = "The gate strictness throughout Part IV"
+note = "Offered alternatives, not chosen: missed upside is worse; equal weight"
+
+[[decision]]
+id = "WEDGE"
+section = "§0.3 #3; §5.2 ADR-WEDGE-01 (C048)"
+question = "Is the wedge ratified as the dual track through M1?"
+default = "Dual-track: Micro-Drum-01 plus CementSpine-0, capped at 12 main crates plus 2 ingest crates"
+answer = "Dual-track: Micro-Drum-01 plus CementSpine-0, capped at 12 main crates plus 2 ingest crates"
+ruled = "owner"
+date = "2026-12-01"
+blocks = "Track 1 scope from M1"
+note = "Offered alternatives, not chosen: Micro-Drum-01 only; CementSpine-0 only"
