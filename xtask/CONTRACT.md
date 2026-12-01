@@ -242,6 +242,14 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
       `RUSTC_BOOTSTRAP` in its `build.rs`.
 
     Two asupersync identities in a production closure fail `SecondAsupersyncIdentity`.
+23. **GATE-FCST-SIZE-01, M0 leg on simulated lanes** (`check-fcst-size`) re-runs `tools/week1/forecast_size.py`
+    from seed 1 at alpha 1/120 and 1/40 under `python3 -I -S` (FX-INF-NULL-01: 10⁴ null replications in each of
+    six regimes). It recomputes K_i, the smallest count whose exact Binomial(10⁴, alpha_i) CDF raised to the sixth
+    power reaches 0.99, in f64, and the plan's derivation around it. A changed derivation fails
+    `PlanDerivationChanged`, a regime whose fresh null rejections exceed K_i fails `OversizedUnderNull`, a run that
+    does not finish with 0 or 4 or prints no JSON fails `ScriptFailed`, and a receipt that disagrees with the
+    recomputation fails `ReceiptDisagrees`. That covers the script digest, band, calibration flag, power,
+    shortfall label, exit code and FX-INF-SMALLT-01's 8 time units. Power below 0.80 is reported, not failed.
 
 ## Refusals
 

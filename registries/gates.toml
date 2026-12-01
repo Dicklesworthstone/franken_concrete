@@ -257,6 +257,19 @@ kill = "the PR is refused"
 fallback = "none: a plan number that does not reproduce is not trusted"
 
 [[gate]]
+id = "GATE-FCST-SIZE-01"
+leg = "M0"
+from = "M0"
+section = "§10.7"
+commands = ["check-fcst-size"]
+pass_rule = "M0 on simulated lanes (FX-INF-NULL-01): tools/week1/forecast_size.py re-runs from seed 1 at alpha 1/120 and 1/40 under python3 -I -S, 10^4 null replications per regime in six regimes. Every regime's fresh null rejection count is at most K_i, the smallest count whose exact Binomial(10^4, alpha_i) CDF^6 reaches 0.99; the gate recomputes K_i and the plan's derivation (111 and 297; bands 110 and 295 at 0.987; 101 and 281 at 0.856-0.868). Each receipt names the checked-out script's digest and agrees with the recomputation: band, calibration flag, power, shortfall label, and FX-INF-SMALLT-01's 8 time units. Power below 0.80 is reported, not failed (FX-INF-ALT-01). Not built: the M1 leg on each lane's registered test (GATE-DATA-RHO-01 scenarios) and sealing receipts with Day-1 registrations (GATE-FCST-01)."
+prerequisites = ["tools/week1/forecast_size.py", "python3"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "register the small-T calibrated critical value (the worst regime's 1 - alpha_i quantile), re-checked on fresh seeds (plan §10.7 failure path)"
+
+[[gate]]
 id = "GATE-CLOSURE-01"
 leg = "M0"
 from = "M0"

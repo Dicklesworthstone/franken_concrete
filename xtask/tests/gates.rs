@@ -560,6 +560,8 @@ fn e2e_xtask_check_all_binary() {
         "GATE-CAPSULE-01 check-capsule: 10 of 10 recompute-set scripts",
         "GATE-CLOSURE-01 check-closure: 2 targets x 2 closures (production roots: fconc-cli;",
         "GATE-CLOSURE-01 check-closure: unstable = a resolved feature in registries/unstable_features.toml (nightly-outcome-try)",
+        "GATE-FCST-SIZE-01 check-fcst-size: K_i = the smallest k with exact Binomial(10^4, alpha_i) CDF^6 >= 0.99, recomputed: 1/120: K = 111 (P = 0.9909;",
+        "GATE-FCST-SIZE-01 check-fcst-size: 12 regime-alpha pairs from seed 1 under python3",
     ] {
         assert!(so.contains(line), "{line}\n{so}");
     }
@@ -595,6 +597,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-FA-02", "M0", "check-fa-link"),
         ("GATE-CAPSULE-01", "M0", "check-capsule"),
         ("GATE-CLOSURE-01", "M0", "check-closure"),
+        ("GATE-FCST-SIZE-01", "M0", "check-fcst-size"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -1620,6 +1623,73 @@ fn gate_fa_02_locks_pass_and_planted_fa_packages_refuse() {
     assert_eq!(none.violations.len(), 1);
     assert_eq!(none.violations[0].code, "GATE-FA-02");
     record_pair("GATE-FA-02", "gate-fa-02", &["Cargo.lock"], &run, &neg);
+}
+
+/// GATE-FCST-SIZE-01 (M0, simulated lanes) compares. The checkout's script, re-run from seed 1 at both alphas, keeps
+/// every regime's fresh null rejections at most K_i, and its receipts agree with the gate's recomputation; the plan's
+/// binomial derivation re-derives. Planted receipts name an oversized regime, a mislabelled shortfall, 152 time
+/// units, a wrong band, a foreign script digest, a crashed run and a non-JSON receipt.
+#[test]
+fn gate_fcst_size_01_null_size_and_planted_receipts() {
+    use fconc_core::gaterec::json::Json;
+    use xtask::fsize_gate::{ALPHAS, SCRIPT, band, check_fcst_size, pass_probability, quote_floats, run_script};
+    let root = root();
+    let script = std::fs::read(root.join(SCRIPT)).unwrap();
+    assert_eq!((band(10_000, 120), band(10_000, 40)), (111, 297));
+    for (denom, k, p) in [(120, 111, 0.990_900), (40, 297, 0.990_959), (120, 110, 0.987_485), (40, 281, 0.867_62)] {
+        assert!((pass_probability(10_000, denom, k) - p).abs() < 1e-5, "{denom} {k}");
+    }
+    assert_eq!(quote_floats(r#"{"a":1,"b":-0.5,"c":"x1.5","d":[2e-3,7]}"#), r#"{"a":1,"b":"-0.5","c":"x1.5","d":["2e-3",7]}"#);
+
+    let runs: Vec<_> = ALPHAS.iter().map(|&d| (d, run_script(&root, d))).collect();
+    let run = check_fcst_size(&script, "python3", &runs);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    assert!(run.arith[1].1.starts_with("12 regime-alpha pairs from seed 1"), "{:?}", run.arith);
+    assert!(run.arith[0].1.contains("1/120: K = 111 (P = 0.9909;"), "{:?}", run.arith);
+
+    let real = runs[0].1.as_ref().unwrap().1.clone();
+    fn set(j: &mut Json, path: &[&str], v: Json) {
+        let Json::Obj(pairs) = j else { panic!("not an object at {path:?}") };
+        let slot = &mut pairs.iter_mut().find(|(k, _)| k == path[0]).unwrap().1;
+        if path.len() == 1 { *slot = v } else { set(slot, &path[1..], v) }
+    }
+    let plant = |edits: &[(&[&str], Json)]| {
+        let mut j = Json::parse(&quote_floats(real.trim())).unwrap();
+        for (path, v) in edits {
+            set(&mut j, path, v.clone());
+        }
+        j.encode()
+    };
+    let one = |code: i32, text: String| check_fcst_size(&script, "python3", &[(120, Ok((code, text)))]);
+    let names = |r: &CheckRun| r.violations.iter().map(|v| (v.name, v.detail.clone())).collect::<Vec<_>>();
+
+    let neg = one(4, plant(&[
+        (&["regimes", "clustered_seasonal", "fresh_null_rejections"], Json::Int(112)),
+        (&["fresh_null_within_band"], Json::Bool(false)),
+    ]));
+    assert_eq!(names(&neg), [(
+        "OversizedUnderNull",
+        "alpha 1/120 clustered_seasonal: 112 fresh null rejections in 10000 replications; K = 111".to_owned()
+    )]);
+    type Edits<'a> = &'a [(&'a [&'a str], Json)];
+    let cases: [(Edits, &str); 4] = [
+        (&[(&["regimes", "common_factor", "power_shortfall"], Json::Bool(false))], "common_factor: power_shortfall Some(false)"),
+        (&[(&["small_t_fixture", "time_units"], Json::Int(152))], "FX-INF-SMALLT-01 reports Some(152) time units"),
+        (&[(&["exact_binomial_max"], Json::Int(101))], "band Some(101); the exact binomial gives K = 111"),
+        (&[(&["script_sha256"], Json::str("0000"))], "the receipt names script digest Some(\"0000\")"),
+    ];
+    for (edits, want) in cases {
+        let got = names(&one(0, plant(edits)));
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert_eq!(got[0].0, "ReceiptDisagrees");
+        assert!(got[0].1.starts_with(&format!("alpha 1/120: {want}")), "{got:?}");
+    }
+    let exit4 = names(&one(4, real.clone()));
+    assert_eq!(exit4, [("ReceiptDisagrees", "alpha 1/120: exit 4, but the counts say within band true".to_owned())]);
+    let crashed = check_fcst_size(&script, "python3", &[(120, Err("exited Some(1): ZeroDivisionError".to_owned()))]);
+    assert_eq!(names(&crashed), [("ScriptFailed", "alpha 1/120: exited Some(1): ZeroDivisionError".to_owned())]);
+    assert_eq!(names(&one(0, "Traceback".to_owned()))[0].0, "ScriptFailed");
+    record_pair("GATE-FCST-SIZE-01", "gate-fcst-size-01", &[SCRIPT], &run, &neg);
 }
 
 /// GATE-CAPSULE-01 (reproduction half) compares. All ten recompute-set scripts in the checkout reproduce their

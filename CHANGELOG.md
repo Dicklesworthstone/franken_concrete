@@ -506,6 +506,17 @@ crate-level feature attribute or `RUSTC_BOOTSTRAP` in a reached package. PX-SUB-
 with its defaults) and PX-SUB-03 (frankenlab as a dev dependency) each refuse in the gate's test. The release and
 lab closures are not built. `check-all` now writes twenty-one records.
 
+**Forecast test size.** `check-fcst-size` (GATE-FCST-SIZE-01, the M0 leg on simulated lanes) runs
+`tools/week1/forecast_size.py` from seed 1 at both alphas on every `check-all`. Rust recomputes the plan's exact
+binomial bands, so the receipt's own band is checked, not trusted. Every regime's fresh null rejections must stay
+within K_i (111 at 1/120, 297 at 1/40). The first run found that the fixed-look DM-HAC test, at its normal
+critical value, over-rejects in all six regimes at both alphas. The receipts therefore fall back to the
+worst-regime calibrated critical value (about 5.86 at 1/120 and 4.42 at 1/40, against 2.39 and 1.96). At that
+value, power under the script's 0.3 SD alternative is about 0.5–4% at 1/120 and 2.5–10% at 1/40. All twelve
+regime-alpha pairs are below 0.80, and the receipts label every one. The gate passes. The finding is that this
+test detects almost nothing at T = 24 months, which belongs with OPEN-FCST before any lane registers it.
+`check-all` now writes twenty-two records.
+
 **Mutation check.** Two mutations of `fconc_core::acceptance` were run through `check-all` and then reverted:
 - an exclusive single-test boundary, which GATE-QUAL-CRIT-01 caught at −500 psi and 0.90f′c;
 - 1.3430899 in place of the published 1.34, which GATE-QUAL-FCR-01 caught in 6 of 14 known answers, including
