@@ -1,0 +1,10 @@
+# registries/unstable_features.toml: features that make a closure unstable (plan §30.5, ADR-SUB-11; APP H).
+#
+# `xtask check-closure` (GATE-CLOSURE-01) refuses (FCONC-REF-524) a production or test closure in which any package
+# resolves one of these features, whether or not a stable compiler's probe would switch it off. It refuses the other
+# unstable cases too: frankenlab outside the lab closure, a rust-version past rust-toolchain.toml's channel, and a
+# crate-level feature attribute or RUSTC_BOOTSTRAP in a reached package's sources.
+#
+# nightly-outcome-try: asupersync's default feature that needs a nightly compiler (PX-SUB-02).
+schema_version = 1
+features = ["nightly-outcome-try"]

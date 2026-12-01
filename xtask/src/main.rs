@@ -6,7 +6,8 @@
 //! (GATE-QC-LB-01, M0 toy), `check-tz` (GATE-TZ-01), `check-qty` (GATE-QTY-EXACT-01), `check-ot-verbs` and
 //! `check-ot-crates` (GATE-OT-01), `check-core-closure` (GATE-CORE-01), `check-ticket-limit` (GATE-TICKET-LIMIT-01), `check-atlas-dag`
 //! (GATE-ATLAS-DAG-01), `check-fa-link` (GATE-FA-02), `check-capsule`
-//! (GATE-CAPSULE-01's reproduction half), and `check-all`. `registries/gates.toml` says which leg of each gate is in force
+//! (GATE-CAPSULE-01's reproduction half), `check-closure` (GATE-CLOSURE-01's production and test legs), and
+//! `check-all`. `registries/gates.toml` says which leg of each gate is in force
 //! at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
 //! `FCONC-REF` code, and exits with the largest exit class found: 0 clean, 4 warning, 8 failure; 2 bad usage, 5 when
@@ -29,7 +30,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-all|gen-refusals> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -72,6 +73,7 @@ fn run() -> Result<i32, String> {
         "check-atlas-dag" => &["check-atlas-dag"],
         "check-fa-link" => &["check-fa-link"],
         "check-capsule" => &["check-capsule"],
+        "check-closure" => &["check-closure"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -93,6 +95,7 @@ fn run() -> Result<i32, String> {
             "check-atlas-dag",
             "check-fa-link",
             "check-capsule",
+            "check-closure",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -161,6 +164,7 @@ fn run() -> Result<i32, String> {
             "check-atlas-dag" => "GATE-ATLAS-DAG-01",
             "check-fa-link" => "GATE-FA-02",
             "check-capsule" => "GATE-CAPSULE-01",
+            "check-closure" => "GATE-CLOSURE-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -327,6 +331,31 @@ fn run() -> Result<i32, String> {
                 }
                 let run = xtask::ot_gate::check_ot_crates(&String::from_utf8_lossy(&lock.1), &files);
                 inputs.push(lock);
+                run
+            }
+            ("check-closure", _) => {
+                let unstable = input(&root, &root.join("registries/unstable_features.toml"))?;
+                let closures = input(&root, &root.join("registries/closure.toml"))?;
+                let toolchain = input(&root, &root.join("rust-toolchain.toml"))?;
+                let (targets, _) = xtask::closure_gate::parse_rows(&String::from_utf8_lossy(&closures.1))
+                    .map_err(|e| format!("registries/closure.toml: {e}"))?;
+                let channel = String::from_utf8_lossy(&toolchain.1)
+                    .lines()
+                    .find_map(|l| l.trim().strip_prefix("channel = \"").and_then(|r| r.strip_suffix('"')).map(str::to_owned))
+                    .ok_or("rust-toolchain.toml: no channel")?;
+                let mut docs = Vec::new();
+                for t in &targets {
+                    docs.push((t.clone(), xtask::closure_gate::metadata_for(&root, t)?));
+                }
+                let run = xtask::closure_gate::check_stable_closures(
+                    &String::from_utf8_lossy(&unstable.1),
+                    &channel,
+                    &docs,
+                    |m| xtask::closure_gate::nightly_markers(std::path::Path::new(m)),
+                )?;
+                inputs.push(unstable);
+                inputs.push(closures);
+                inputs.push(toolchain);
                 run
             }
             ("check-capsule", _) => {

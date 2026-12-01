@@ -558,6 +558,8 @@ fn e2e_xtask_check_all_binary() {
         "GATE-ATLAS-DAG-01 check-atlas-dag: 16 of 16 rows state contract maturity",
         "GATE-FA-02 check-fa-link: 1 FC lock(s) read (Cargo.lock)",
         "GATE-CAPSULE-01 check-capsule: 10 of 10 recompute-set scripts",
+        "GATE-CLOSURE-01 check-closure: 2 targets x 2 closures (production roots: fconc-cli;",
+        "GATE-CLOSURE-01 check-closure: unstable = a resolved feature in registries/unstable_features.toml (nightly-outcome-try)",
     ] {
         assert!(so.contains(line), "{line}\n{so}");
     }
@@ -592,6 +594,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-ATLAS-DAG-01", "M0", "check-atlas-dag"),
         ("GATE-FA-02", "M0", "check-fa-link"),
         ("GATE-CAPSULE-01", "M0", "check-capsule"),
+        ("GATE-CLOSURE-01", "M0", "check-closure"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -1360,6 +1363,8 @@ fn metadata_doc(pkgs: &[(&str, &str, &[&str])], edges: &[(&str, &str, Option<&st
                 ("version", Json::str(v)),
                 ("source", if n.starts_with("fconc-") { Json::Null } else { Json::str(crates_io) }),
                 ("links", if *n == "libsqlite3-sys" { Json::str("sqlite3") } else { Json::Null }),
+                ("manifest_path", Json::str(&format!("/ws/{n}/Cargo.toml"))),
+                ("rust_version", if *n == "newer-rust" { Json::str("1.99") } else { Json::Null }),
                 (
                     "targets",
                     Json::Arr(vec![Json::obj(vec![(
@@ -1683,4 +1688,94 @@ fn gate_capsule_01_scripts_reproduce_and_planted_drift_is_named() {
     assert_eq!(recompute_set("# x\n\n## Recompute set\n\nnone yet\n").unwrap_err(), "RUN_INDEX.md: the recompute set has no rows");
     assert!(recompute_set("# x\n").is_err());
     record_pair("GATE-CAPSULE-01", "gate-capsule-01", &["planning/integrate/gpr/scripts/RUN_INDEX.md"], &run, &neg);
+}
+
+/// GATE-CLOSURE-01 (M0 production and test legs) compares. The checkout's closures on both registered targets pass.
+/// PX-SUB-02 (a dev dependency on asupersync with defaults on, so `nightly-outcome-try` resolves) and PX-SUB-03
+/// (frankenlab as a dev dependency) each refuse 524 in the test closure and leave the production closure clean. A
+/// crate-level feature attribute, a `RUSTC_BOOTSTRAP` build script and a rust-version past the toolchain each refuse
+/// 524 in both closures, and two asupersync identities in the production closure fail.
+#[test]
+fn gate_closure_01_stable_closures_and_px_sub_02_03_refuse() {
+    use xtask::closure_gate::{check_stable_closures, metadata_for, nightly_markers, parse_rows};
+    const T: &str = "x86_64-unknown-linux-gnu";
+    let root = root();
+    let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
+    let unstable = read("registries/unstable_features.toml");
+    let (targets, _) = parse_rows(&read("registries/closure.toml")).unwrap();
+    let docs: Vec<(String, String)> = targets.iter().map(|t| (t.clone(), metadata_for(&root, t).unwrap())).collect();
+    let run = check_stable_closures(&unstable, "1.95.0", &docs, |m| nightly_markers(std::path::Path::new(m))).unwrap();
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    assert!(run.arith[0].1.contains("production roots: fconc-cli;"), "{:?}", run.arith);
+
+    let pkgs: &[(&str, &str, &[&str])] = &[
+        ("fconc-cli", "0.1.0", &[]),
+        ("fconc-core", "0.1.0", &[]),
+        ("asupersync", "0.7.0", &["default", "nightly-outcome-try"]),
+        ("frankenlab", "0.7.0", &[]),
+    ];
+    let px = metadata_doc(pkgs, &[
+        ("fconc-cli", "fconc-core", None),
+        ("fconc-cli", "asupersync", Some("dev")),
+        ("fconc-core", "frankenlab", Some("dev")),
+    ]);
+    let neg = check_stable_closures(&unstable, "1.95.0", &[(T.to_owned(), px)], |_| Vec::new()).unwrap();
+    let got: Vec<(&str, &str)> = neg.violations.iter().map(|v| (v.code, v.detail.as_str())).collect();
+    assert_eq!(got, [
+        ("FCONC-REF-524", "Test closure (x86_64-unknown-linux-gnu): asupersync 0.7.0 resolves unstable feature nightly-outcome-try"),
+        (
+            "FCONC-REF-524",
+            "Test closure (x86_64-unknown-linux-gnu): frankenlab 0.7.0 frankenlab builds only in the lab closure, its own workspace",
+        ),
+    ]);
+    assert!(neg.arith[0].1.contains("2 unstable; pass rule: 0"), "{:?}", neg.arith);
+
+    let pkgs: &[(&str, &str, &[&str])] = &[
+        ("fconc-cli", "0.1.0", &[]),
+        ("fconc-core", "0.1.0", &[]),
+        ("bootstrapped", "1.0.0", &[]),
+        ("newer-rust", "1.0.0", &[]),
+    ];
+    let marked = metadata_doc(pkgs, &[
+        ("fconc-cli", "fconc-core", None),
+        ("fconc-core", "bootstrapped", None),
+        ("fconc-core", "newer-rust", None),
+    ]);
+    let scan = |m: &str| match m {
+        "/ws/fconc-core/Cargo.toml" => vec!["src/lib.rs:3: (planted crate-level feature attribute)".to_owned()],
+        "/ws/bootstrapped/Cargo.toml" => vec!["build.rs sets or reads RUSTC_BOOTSTRAP".to_owned()],
+        _ => Vec::new(),
+    };
+    let found = check_stable_closures(&unstable, "1.95.0", &[(T.to_owned(), marked)], scan).unwrap();
+    let got: Vec<&str> = found.violations.iter().map(|v| v.detail.as_str()).collect();
+    assert_eq!(got.len(), 6, "{got:?}");
+    assert_eq!(&got[..3], [
+        "Production closure (x86_64-unknown-linux-gnu): bootstrapped 1.0.0 nightly marker build.rs sets or reads RUSTC_BOOTSTRAP",
+        "Production closure (x86_64-unknown-linux-gnu): fconc-core 0.1.0 nightly marker src/lib.rs:3: (planted crate-level feature attribute)",
+        "Production closure (x86_64-unknown-linux-gnu): newer-rust 1.0.0 declares rust-version 1.99, past the pinned stable 1.95.0",
+    ]);
+    assert!(got[3..].iter().all(|d| d.starts_with("Test closure")));
+
+    let two = r#"{"packages":[
+        {"id":"fconc-cli 0.1.0","name":"fconc-cli","version":"0.1.0","source":null,"manifest_path":"/ws/fconc-cli/Cargo.toml","targets":[]},
+        {"id":"asupersync 0.7.0","name":"asupersync","version":"0.7.0","source":"registry+x","manifest_path":"/r/a7/Cargo.toml","targets":[]},
+        {"id":"asupersync 0.6.2","name":"asupersync","version":"0.6.2","source":"registry+x","manifest_path":"/r/a6/Cargo.toml","targets":[]}],
+        "workspace_members":["fconc-cli 0.1.0"],
+        "resolve":{"nodes":[
+        {"id":"fconc-cli 0.1.0","deps":[{"pkg":"asupersync 0.7.0","dep_kinds":[{"kind":null}]},{"pkg":"asupersync 0.6.2","dep_kinds":[{"kind":null}]}],"features":[]},
+        {"id":"asupersync 0.7.0","deps":[],"features":[]},{"id":"asupersync 0.6.2","deps":[],"features":[]}]}}"#;
+    let ids = check_stable_closures(&unstable, "1.95.0", &[(T.to_owned(), two.to_owned())], |_| Vec::new()).unwrap();
+    let got: Vec<(&str, &str)> = ids.violations.iter().map(|v| (v.name, v.detail.as_str())).collect();
+    assert_eq!(got, [(
+        "SecondAsupersyncIdentity",
+        "Production closure (x86_64-unknown-linux-gnu) holds 2 asupersync identities: 0.6.2 registry+x; 0.7.0 registry+x",
+    )]);
+    assert!(check_stable_closures("schema_version = 2\nfeatures = []\n", "1.95.0", &[], |_| Vec::new()).is_err());
+    record_pair(
+        "GATE-CLOSURE-01",
+        "gate-closure-01",
+        &["registries/unstable_features.toml", "registries/closure.toml", "rust-toolchain.toml"],
+        &run,
+        &neg,
+    );
 }

@@ -7,8 +7,8 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
 `check-criterion` (GATE-QUAL-CRIT-01), `check-obligations` (GATE-QC-LB-01's M0 toy leg), `check-tz`
 (GATE-TZ-01), `check-qty` (GATE-QTY-EXACT-01), `check-ot-verbs` and `check-ot-crates` (GATE-OT-01's M0 leg),
 `check-core-closure` (GATE-CORE-01), `check-ticket-limit` (GATE-TICKET-LIMIT-01), `check-atlas-dag` (GATE-ATLAS-DAG-01),
-`check-fa-link` (GATE-FA-02), `check-capsule` (GATE-CAPSULE-01's reproduction half), `gen-refusals` and
-`check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`,
+`check-fa-link` (GATE-FA-02), `check-capsule` (GATE-CAPSULE-01's reproduction half), `check-closure` (GATE-CLOSURE-01's production
+and test legs), `gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`,
 `gen-closure-table` and the rest) are not built and are not claimed. `sha256` is lifted from franken_mining;
 `sha1` is original.
 
@@ -231,6 +231,17 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
     digest is reported, not required, because glibc and Apple libm differ in the last bit of `erf` and `exp`. A
     listed script that is missing fails `ScriptMissing`, a non-zero exit fails `ScriptFailed`, and a different
     digest fails `OutputChanged`. The lint-tools table is not read.
+22. **GATE-CLOSURE-01, production and test legs** (`check-closure`) reads `cargo metadata` for every target in
+    `registries/closure.toml`. The production closure is rooted at `fconc-cli` (and `fconc-sealer`,
+    `fconc-verify` once they exist) over normal and build edges. The test closure is every workspace member with its
+    own dev edges. Any of these in either closure refuses 524:
+    - a resolved feature listed in `registries/unstable_features.toml` (seeded with `nightly-outcome-try`);
+    - frankenlab;
+    - a `rust-version` past `rust-toolchain.toml`'s channel;
+    - a line that starts a crate-level feature attribute in the package's `src/` or `build.rs`, or
+      `RUSTC_BOOTSTRAP` in its `build.rs`.
+
+    Two asupersync identities in a production closure fail `SecondAsupersyncIdentity`.
 
 ## Refusals
 
@@ -265,6 +276,8 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **GATE-CAPSULE-01 (exit 8)** fails with `ScriptMissing`, `ScriptFailed` or `OutputChanged`, naming the script.
 - **GATE-TICKET-LIMIT-01 (exit 8)** fails with `DefaultDischargeTerm`, naming the file and line, or
   `KnownAnswerMismatch`.
+- **FCONC-REF-524 UnstableFeatureInStableClosure (exit 8):** an unstable feature, frankenlab, a too-new
+  `rust-version` or a nightly marker in a production or test closure (GATE-CLOSURE-01).
 - **FCONC-REF-500 FaLinkRefused (exit 8):** a package named `fa`, `fa-*` or `fa_*` in an FC lock (GATE-FA-02).
 - **FCONC-REF-535 MilestonePrerequisiteUnavailable (exit 8):** an atlas edge whose target has no contract where
   the edge opens, a row without maturity, or a row claiming a contract before its milestone (GATE-ATLAS-DAG-01).
@@ -309,6 +322,11 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **That the ticket-limit scan understands Rust.** It matches text. A default built through a helper function
   that returns a literal, or a literal limit inside a string or macro, would escape it. Fields are checked for
   `pub` only, and a `tests.rs` module file is treated as test code.
+- **That every closure is qualified.** GATE-CLOSURE-01 checks the production and test closures only. The release
+  closure (DSR's recorded command program and digest) and the lab closure (frankenlab built at its tag, replaying a
+  trace from `fconc-labtests`) are not built. Shell rows are not compared; GATE-CORE-01 compares core crates only.
+  A feature attribute behind `cfg_attr` is not evaluated. A crate whose library lives outside `src/` is not scanned
+  for markers.
 - **That the review capsule is complete.** Only the reproduction half runs. The ledger listing each old
   conclusion as changed, survived or unsupported does not exist, so an unlisted conclusion is not caught, and
   `registries/capsule/` (FMT-CAPSULE-1) is not built. A change past the 12th significant digit of a float is not

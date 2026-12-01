@@ -255,3 +255,16 @@ data_clock = "none: every PR"
 ie_allowed = false
 kill = "the PR is refused"
 fallback = "none: a plan number that does not reproduce is not trusted"
+
+[[gate]]
+id = "GATE-CLOSURE-01"
+leg = "M0"
+from = "M0"
+section = "§30.11"
+commands = ["check-closure"]
+pass_rule = "M0 production and test legs, on every target in registries/closure.toml: the production closure of fconc-cli (and fconc-sealer, fconc-verify once they exist; normal and build edges) and the test closure of every workspace member (its dev edges too) resolve 0 unstable features (FCONC-REF-524): no feature in registries/unstable_features.toml, no frankenlab, no rust-version past rust-toolchain.toml's channel, no crate-level feature attribute or RUSTC_BOOTSTRAP in a reached package's sources; at most one asupersync identity in production. PX-SUB-02 and PX-SUB-03 refuse 524 in the gate's test. Not built: the release closure (DSR) and the lab closure (frankenlab trace replay)."
+prerequisites = ["registries/unstable_features.toml", "registries/closure.toml", "rust-toolchain.toml", "cargo metadata"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused (FCONC-REF-524)"
+fallback = "none: isolate the unstable closure (the lab or a sidecar workspace)"

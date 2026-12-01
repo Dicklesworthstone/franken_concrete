@@ -6,6 +6,9 @@
 //! `Cargo.lock` checksum, kind, resolved features, target and reaching core crate, and the row's exception must not
 //! have expired. A mismatch refuses 525, and so does a row that no closure reaches, because the closure must *equal*
 //! its rows. A never-admitted package (§30.8), a `links` key or a native build refuses 514 whatever its row says.
+//!
+//! GATE-CLOSURE-01 (`check-closure`, [`check_stable_closures`]) reads the same metadata for the production closure
+//! of the shell roots and the test closure of the whole workspace, and refuses an unstable feature in either (524).
 
 use fconc_core::gaterec::json::Json;
 
@@ -37,6 +40,8 @@ struct Pkg {
     links: Option<String>,
     proc_macro: bool,
     workspace: bool,
+    manifest_path: String,
+    rust_version: Option<String>,
 }
 
 #[derive(Debug)]
@@ -91,6 +96,8 @@ pub fn parse_metadata(json: &str) -> Result<Metadata, String> {
             version: js(p, "version").ok_or("cargo metadata: package without version")?.to_owned(),
             source: js(p, "source").unwrap_or_default().to_owned(),
             links: js(p, "links").map(str::to_owned),
+            manifest_path: js(p, "manifest_path").unwrap_or_default().to_owned(),
+            rust_version: js(p, "rust_version").map(str::to_owned),
             proc_macro: ja(p, "targets").iter().any(|t| ja(t, "kind").iter().any(|k| matches!(k, Json::Str(s) if s == "proc-macro"))),
             id,
         });
@@ -384,6 +391,169 @@ pub fn check_core_closure(
     run.arith.push((
         "not built".to_owned(),
         "gen-closure-table (the plan's closure table regenerated from registries/closure.toml) and the release, lab and ingest closures are not checked; PX-SUB-01 runs as a metadata fixture in the gate's test".to_owned(),
+    ));
+    Ok(run)
+}
+
+// GATE-CLOSURE-01 (plan §30.5, §30.11; ADR-SUB-11; GPR A11): `check-closure`, the M0 production and test legs.
+
+const UNSTABLE: (&str, &str, i32) = ("FCONC-REF-524", "UnstableFeatureInStableClosure", 8);
+const SECOND_ID: (&str, &str, i32) = ("GATE-CLOSURE-01", "SecondAsupersyncIdentity", 8);
+
+/// The production closure's roots (§30.5), where present in the workspace.
+pub const PRODUCTION_ROOTS: [&str; 3] = ["fconc-cli", "fconc-sealer", "fconc-verify"];
+/// Builds only in the lab closure, its own workspace (§30.5; PX-SUB-03): never in a production or test closure.
+pub const LAB_ONLY: &str = "frankenlab";
+
+/// The feature names in `registries/unstable_features.toml` (`schema_version = 1`, `features = [...]`).
+///
+/// # Errors
+/// A line outside the TOML subset, another schema version, or no `features` array.
+pub fn unstable_features(text: &str) -> Result<Vec<String>, String> {
+    let doc = toml::parse(text)?;
+    if !matches!(get(&doc.top, "schema_version"), Some(Value::Int(1))) {
+        return Err("unstable_features.toml: schema_version must be 1".to_owned());
+    }
+    match get(&doc.top, "features") {
+        Some(Value::Arr(a)) => Ok(a.clone()),
+        _ => Err("unstable_features.toml: missing array features".to_owned()),
+    }
+}
+
+/// `(major, minor, patch)` from `1.95`, `1.95.0` or `1.95.0-nightly`; a missing part reads as 0.
+fn version_triple(v: &str) -> Option<(u32, u32, u32)> {
+    let core = v.split(['-', '+']).next()?;
+    let mut parts = core.split('.').map(str::parse::<u32>);
+    let major = parts.next()?.ok()?;
+    let minor = parts.next().unwrap_or(Ok(0)).ok()?;
+    let patch = parts.next().unwrap_or(Ok(0)).ok()?;
+    Some((major, minor, patch))
+}
+
+/// The nightly markers in one package's sources: a line that starts a crate-level feature attribute in a `.rs` file
+/// under `src/`, or `RUSTC_BOOTSTRAP` in `build.rs`. Paths are relative to the package directory.
+#[must_use]
+pub fn nightly_markers(manifest_path: &std::path::Path) -> Vec<String> {
+    let Some(dir) = manifest_path.parent() else { return vec!["no package directory".to_owned()] };
+    let mut out = Vec::new();
+    let attr = ["#!", "[feature("].concat();
+    for f in super::source_files(dir) {
+        let Ok(text) = std::fs::read_to_string(&f) else { continue };
+        let rel = f.strip_prefix(dir).unwrap_or(&f).display().to_string();
+        for (i, line) in text.lines().enumerate().filter(|(_, l)| l.trim_start().starts_with(&attr)) {
+            out.push(format!("{rel}:{}: {}", i + 1, line.trim()));
+        }
+    }
+    if let Ok(text) = std::fs::read_to_string(dir.join("build.rs"))
+        && text.contains("RUSTC_BOOTSTRAP")
+    {
+        out.push("build.rs sets or reads RUSTC_BOOTSTRAP".to_owned());
+    }
+    out
+}
+
+/// GATE-CLOSURE-01's M0 legs. For each `(triple, cargo metadata json)`: the production closure of the
+/// [`PRODUCTION_ROOTS`] present (normal and build edges) and the test closure of every workspace member (its own dev
+/// edges too). A package in either refuses 524 when it resolves a feature in `unstable` (the registry text), is
+/// [`LAB_ONLY`], declares a `rust-version` past `stable` (the pinned toolchain), or has a nightly marker by `scan`,
+/// which is given the package's manifest path. A production closure with two asupersync identities also fails.
+///
+/// # Errors
+/// The registry, the toolchain version or a metadata document does not parse.
+pub fn check_stable_closures(
+    unstable: &str,
+    stable: &str,
+    metadata: &[(String, String)],
+    scan: impl Fn(&str) -> Vec<String>,
+) -> Result<CheckRun, String> {
+    let features = unstable_features(unstable)?;
+    let pinned = version_triple(stable).ok_or_else(|| format!("toolchain version {stable:?} does not parse"))?;
+    let mut run = CheckRun::default();
+    let mut cache: Vec<(String, Vec<String>)> = Vec::new();
+    let (mut pairs, mut bad, mut most_ids) = (0, 0, 0);
+    let mut roots_seen: Vec<String> = Vec::new();
+    for (triple, json) in metadata {
+        let md = parse_metadata(json)?;
+        for (closure, test) in [("Production", false), ("Test", true)] {
+            let roots: Vec<&Pkg> =
+                md.pkgs.iter().filter(|p| p.workspace && (test || PRODUCTION_ROOTS.contains(&p.name.as_str()))).collect();
+            let mut ids: Vec<String> = roots.iter().map(|p| p.id.clone()).collect();
+            for r in &roots {
+                for (id, _) in md.walk(&r.id, test) {
+                    if !ids.contains(&id) {
+                        ids.push(id);
+                    }
+                }
+            }
+            ids.sort();
+            if !test {
+                roots_seen = roots.iter().map(|p| p.name.clone()).collect();
+            }
+            let (mut here, mut asup) = (0, Vec::<String>::new());
+            for id in &ids {
+                let Some(p) = md.pkg(id) else { continue };
+                let label = format!("{closure} closure ({triple}): {} {}", p.name, p.version);
+                let mut why: Vec<String> = Vec::new();
+                for f in md.node(id).map_or(&[][..], |n| n.features.as_slice()).iter().filter(|f| features.contains(*f)) {
+                    why.push(format!("resolves unstable feature {f}"));
+                }
+                if p.name == LAB_ONLY {
+                    why.push("frankenlab builds only in the lab closure, its own workspace".to_owned());
+                }
+                if let Some(rv) = &p.rust_version
+                    && version_triple(rv).is_some_and(|v| v > pinned)
+                {
+                    why.push(format!("declares rust-version {rv}, past the pinned stable {stable}"));
+                }
+                let markers = match cache.iter().find(|(m, _)| *m == p.manifest_path) {
+                    Some((_, found)) => found.clone(),
+                    None => {
+                        let found = scan(&p.manifest_path);
+                        cache.push((p.manifest_path.clone(), found.clone()));
+                        found
+                    }
+                };
+                why.extend(markers.into_iter().map(|m| format!("nightly marker {m}")));
+                if !why.is_empty() {
+                    here += 1;
+                }
+                for w in why {
+                    run.violations.push(violation(UNSTABLE, format!("{label} {w}")));
+                }
+                if p.name == "asupersync" && !asup.contains(&format!("{} {}", p.version, p.source)) {
+                    asup.push(format!("{} {}", p.version, p.source));
+                }
+            }
+            if !test && asup.len() > 1 {
+                run.violations.push(violation(
+                    SECOND_ID,
+                    format!("Production closure ({triple}) holds {} asupersync identities: {}", asup.len(), asup.join("; ")),
+                ));
+            }
+            most_ids = most_ids.max(asup.len());
+            pairs += ids.len();
+            bad += here;
+            run.step(&format!("{closure} {triple}"), format!("{} packages from {} roots; {here} unstable", ids.len(), roots.len()));
+        }
+    }
+    let roots = if roots_seen.is_empty() { "none present".to_owned() } else { roots_seen.join(", ") };
+    run.arith.push((
+        "unstable".to_owned(),
+        format!(
+            "{} targets x 2 closures (production roots: {roots}; test: every workspace member with its dev edges); {pairs} package-closure pairs, {bad} unstable; pass rule: 0",
+            metadata.len()
+        ),
+    ));
+    run.arith.push((
+        "rule".to_owned(),
+        format!(
+            "unstable = a resolved feature in registries/unstable_features.toml ({}), frankenlab, a rust-version past {stable}, or a crate-level feature attribute or RUSTC_BOOTSTRAP in a reached package's sources; asupersync identities in a production closure: at most {most_ids} (pass rule: at most 1)",
+            features.join(", ")
+        ),
+    ));
+    run.arith.push((
+        "not built".to_owned(),
+        "the release closure (DSR) and the lab closure (frankenlab trace replay) are not checked; production and test row equality is GATE-CORE-01's for core crates only; fconc-sealer and fconc-verify do not exist yet; feature attributes behind cfg_attr are not evaluated".to_owned(),
     ));
     Ok(run)
 }

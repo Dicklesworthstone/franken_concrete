@@ -3039,6 +3039,7 @@ exit = 8
 effect_state = "NoEffect"
 fix_hint = "isolate its closure"
 fix_source = "plan:11554"
+crate = "xtask"
 
 [[refusal]]
 code = "FCONC-REF-525"
