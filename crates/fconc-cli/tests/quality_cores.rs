@@ -22,6 +22,10 @@ fn invoke(args: &[&str], expected_exit: i32) -> Response {
     // All eight claim limits, through the product verifier; the names stay literals only in noclaim (GATE-FLAGS-01).
     let no_claim = value.get("epistemic").and_then(|state| state.get("no_claim")).expect("epistemic.no_claim");
     assert_eq!(NoClaimFlags::verify(no_claim), Ok(NoClaimFlags), "{stdout}");
+    // Each name appears once in the response, so no flag is repeated or moved elsewhere in the envelope.
+    for name in NoClaimFlags::NAMES {
+        assert_eq!(stdout.matches(name).count(), 1, "{name}: {stdout}");
+    }
     Response { stdout, value }
 }
 

@@ -253,10 +253,12 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 24. **GATE-FLAGS-01** (`check-flags`) reads the eight claim-limit names from `NoClaimFlags::NAMES`, so no gate
     source holds them. Every file under `crates/`, `xtask/`, `tools/`, `registries/` and `.github/` that holds one
     fails `FlagLiteralOutsideNoclaim`, except `fconc-core/src/noclaim.rs`, which must hold each exactly once
-    (`NoclaimSiteChanged`), and `fconc-core/tests/golden/noclaim.json`, whose bytes must equal the encoder's
-    (`GoldenDiffers`). In two real `fconc-wire` envelopes, encoded and parsed again, every one-flag-true and
-    one-flag-missing variant must be refused by the product verifier with exit 8, or it fails `BadEnvelopeAccepted`.
-    No envelope decoder exists yet, so whole-envelope refusal is not tested.
+    (`NoclaimSiteChanged`), and `fconc-core/tests/golden/noclaim.json`, whose bytes must equal the encoder's,
+    followed by at most one newline (`GoldenDiffers`). In two real `fconc-wire` envelopes, encoded and parsed again,
+    every one-flag-true and one-flag-missing variant must be refused by the product verifier with exit 8, or it fails
+    `BadEnvelopeAccepted`. The verifier must admit the unmodified flags (`EncodedFlagsRefused`), so one that refuses
+    everything fails, and an empty envelope list fails `EnvelopeUnreadable`. No envelope decoder exists yet, so
+    whole-envelope refusal is not tested.
 
 ## Refusals
 

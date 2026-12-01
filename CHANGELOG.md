@@ -521,8 +521,10 @@ test detects almost nothing at T = 24 months, which belongs with OPEN-FCST befor
 the workflows. The eight claim-limit names may appear only in `fconc-core::noclaim`, once each, and in a new golden
 file whose bytes must equal the encoder's. Its first run found four of the names written out in
 `crates/fconc-cli/tests/quality_cores.rs`. That test now checks all eight through `NoClaimFlags::verify` instead of
-four by name. The envelope leg sets each flag true, and drops each flag, in two real envelopes, and the verifier
-refuses all 32 variants with exit 8. Refusing a whole envelope waits on an envelope decoder, which does not exist yet.
+four by name, and checks that each name appears once in the response. The envelope leg sets each flag true, and
+drops each flag, in two real envelopes. The verifier must refuse all 32 variants with exit 8 and admit the unmodified
+flags, so a verifier that refuses everything fails too. Refusing a whole envelope waits on an envelope decoder, which
+does not exist yet.
 `check-all` now writes twenty-three records.
 
 **Python tools under `cargo test`.** `xtask/tests/python_tools.rs` runs `tools/week1`'s unit tests and

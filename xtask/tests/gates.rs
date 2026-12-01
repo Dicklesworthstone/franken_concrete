@@ -1630,7 +1630,8 @@ fn gate_fa_02_locks_pass_and_planted_fa_packages_refuse() {
 
 /// GATE-FLAGS-01 compares. The checkout holds the claim-limit names only at the noclaim site (once each) and in its
 /// golden file, and two real envelopes refuse every one-flag variant with exit 8. Planted: a literal in another
-/// file, a second literal at the site, a changed golden file, a missing site, and a verifier that admits a set flag.
+/// file, a second literal at the site, a golden file reversed and one with a CRLF ending, a missing site, no
+/// envelopes, a verifier that admits a set flag, and a verifier that refuses everything.
 #[test]
 fn gate_flags_01_scan_and_envelope_variants() {
     use fconc_core::gaterec::json::Json;
@@ -1658,7 +1659,9 @@ fn gate_flags_01_scan_and_envelope_variants() {
         names(&neg),
         [(
             "FlagLiteralOutsideNoclaim",
-            format!("crates/fconc-wire/src/planted.rs: {flag} x1; the names are literals only in {NOCLAIM} and {GOLDEN}")
+            format!(
+                "crates/fconc-wire/src/planted.rs: {flag} x1; the names are literals only in {NOCLAIM} and {GOLDEN}"
+            )
         )]
     );
 
@@ -1670,14 +1673,27 @@ fn gate_flags_01_scan_and_envelope_variants() {
     let twice = edit(NOCLAIM, &|b| b.extend(format!("// {flag}\n").bytes()));
     assert_eq!(
         twice,
-        [("NoclaimSiteChanged", format!("{NOCLAIM} holds {flag} 2 times; the single literal site holds each name once"))]
+        [(
+            "NoclaimSiteChanged",
+            format!("{NOCLAIM} holds {flag} 2 times; the single literal site holds each name once")
+        )]
     );
     let reordered = edit(GOLDEN, &|b| *b = b.iter().rev().copied().collect());
     assert_eq!((reordered.len(), reordered[0].0), (1, "GoldenDiffers"));
+    // One trailing newline is allowed; any other trailing byte is not.
+    let crlf = edit(GOLDEN, &|b| {
+        assert_eq!(b.pop(), Some(b'\n'));
+        b.extend(b"\r\n");
+    });
+    assert_eq!((crlf.len(), crlf[0].0), (1, "GoldenDiffers"));
     let gone: Vec<_> = files.iter().filter(|f| f.0 != NOCLAIM).cloned().collect();
     assert_eq!(
-        names(&check_flags(&gone, &envelopes, &product_verify))[0],
-        ("NoclaimSiteChanged", format!("{NOCLAIM} is not among the scanned files"))
+        names(&check_flags(&gone, &envelopes, &product_verify)),
+        [("NoclaimSiteChanged", format!("{NOCLAIM} is not among the scanned files"))]
+    );
+    assert_eq!(
+        names(&check_flags(&files, &[], &product_verify)),
+        [("EnvelopeUnreadable", "no envelopes were given, so no variant was checked".to_owned())]
     );
 
     // A verifier that only counts the flags admits every set flag: 8 per envelope.
@@ -1687,8 +1703,16 @@ fn gate_flags_01_scan_and_envelope_variants() {
     };
     let weak = check_flags(&files, &envelopes, &counts);
     assert_eq!(weak.violations.len(), 16, "{:?}", weak.violations);
-    assert!(weak.violations.iter().all(|v| v.name == "BadEnvelopeAccepted" && v.detail.ends_with("set true: admitted")));
+    assert!(
+        weak.violations.iter().all(|v| v.name == "BadEnvelopeAccepted" && v.detail.ends_with("set true: admitted"))
+    );
     assert!(weak.arith[1].1.contains("16/32 refused with exit 8"), "{:?}", weak.arith);
+
+    // A verifier that refuses everything refuses all 32 variants; it fails because it also refuses the encoder's flags.
+    let refuse_all = |_: &Json| -> Result<(), u8> { Err(8) };
+    let strict = check_flags(&files, &envelopes, &refuse_all);
+    assert!(strict.arith[1].1.contains("32/32 refused with exit 8"), "{:?}", strict.arith);
+    assert_eq!(strict.violations.iter().map(|v| v.name).collect::<Vec<_>>(), ["EncodedFlagsRefused"; 2]);
     record_pair("GATE-FLAGS-01", "gate-flags-01", &[NOCLAIM, GOLDEN], &run, &neg);
 }
 

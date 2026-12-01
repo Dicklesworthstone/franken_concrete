@@ -6,8 +6,9 @@
 //!
 //! Envelope leg: for each real `fconc-wire` envelope given, each flag is set true, and then each flag is dropped, in
 //! `epistemic.no_claim`. The envelope is encoded and parsed again, and the verifier must refuse every variant with
-//! exit 8. No envelope decoder exists yet (FMT-ENV-1), so this leg checks the flags verifier on envelope bytes, not
-//! the refusal of a whole envelope.
+//! exit 8 while admitting the unmodified flags, so a verifier that refuses everything fails too. No envelope decoder
+//! exists yet (FMT-ENV-1), so this leg checks the flags verifier on envelope bytes, not the refusal of a whole
+//! envelope.
 
 use std::path::{Path, PathBuf};
 
@@ -21,11 +22,13 @@ const OUTSIDE: (&str, &str, i32) = ("GATE-FLAGS-01", "FlagLiteralOutsideNoclaim"
 const SITE: (&str, &str, i32) = ("GATE-FLAGS-01", "NoclaimSiteChanged", 8);
 const GOLDEN_DIFFERS: (&str, &str, i32) = ("GATE-FLAGS-01", "GoldenDiffers", 8);
 const ACCEPTED: (&str, &str, i32) = ("GATE-FLAGS-01", "BadEnvelopeAccepted", 8);
+const ENCODED_REFUSED: (&str, &str, i32) = ("GATE-FLAGS-01", "EncodedFlagsRefused", 8);
 const UNREADABLE: (&str, &str, i32) = ("GATE-FLAGS-01", "EnvelopeUnreadable", 8);
 
 /// The single literal site.
 pub const NOCLAIM: &str = "crates/fconc-core/src/noclaim.rs";
-/// The golden file: the eight false flags exactly as `NoClaimFlags::to_json` encodes them.
+/// The golden file: the eight false flags exactly as `NoClaimFlags::to_json` encodes them, followed by at most one
+/// newline.
 pub const GOLDEN: &str = "crates/fconc-core/tests/golden/noclaim.json";
 /// The scanned roots: every crate, the xtask, the tools, the registries and the workflows.
 pub const ROOTS: [&str; 5] = ["crates", "xtask", "tools", "registries", ".github"];
@@ -103,8 +106,6 @@ pub fn check_flags(
     let names = NoClaimFlags::NAMES;
     let (mut site_seen, mut golden_seen, mut holders) = (false, false, Vec::new());
     for (path, bytes) in files {
-        let hits: Vec<(&str, usize)> =
-            names.iter().map(|n| (*n, count(bytes, n.as_bytes()))).filter(|h| h.1 > 0).collect();
         if path == NOCLAIM {
             site_seen = true;
             for n in names {
@@ -119,20 +120,30 @@ pub fn check_flags(
         } else if path == GOLDEN {
             golden_seen = true;
             let want = NoClaimFlags.to_json().encode();
-            let got = String::from_utf8_lossy(bytes);
-            if got.trim_end() != want {
+            let got: &[u8] = bytes;
+            if got.strip_suffix(b"\n").unwrap_or(got) != want.as_bytes() {
                 run.violations.push(violation(
                     GOLDEN_DIFFERS,
-                    format!("{path} is {:?}; NoClaimFlags encodes {want:?}", got.trim_end()),
+                    format!(
+                        "{path} is {:?}; NoClaimFlags encodes {want:?}, followed by at most one newline",
+                        String::from_utf8_lossy(got)
+                    ),
                 ));
             }
-        } else if !hits.is_empty() {
-            let list = hits.iter().map(|(n, c)| format!("{n} x{c}")).collect::<Vec<_>>().join(", ");
-            run.violations.push(violation(
-                OUTSIDE,
-                format!("{path}: {list}; the names are literals only in {NOCLAIM} and {GOLDEN}"),
-            ));
-            holders.push(path.clone());
+        } else {
+            let hits: Vec<String> = names
+                .iter()
+                .map(|n| (n, count(bytes, n.as_bytes())))
+                .filter(|h| h.1 > 0)
+                .map(|(n, c)| format!("{n} x{c}"))
+                .collect();
+            if !hits.is_empty() {
+                run.violations.push(violation(
+                    OUTSIDE,
+                    format!("{path}: {}; the names are literals only in {NOCLAIM} and {GOLDEN}", hits.join(", ")),
+                ));
+                holders.push(path.clone());
+            }
         }
     }
     if !site_seen {
@@ -145,7 +156,8 @@ pub fn check_flags(
     run.arith.push((
         "scan".to_owned(),
         format!(
-            "{} files under {}: the eight names appear outside {NOCLAIM} and {GOLDEN} in {} file(s){}; the site holds each once: {}; the golden file matches the encoder: {}; pass rule: 0 files outside",
+            "{} files under {}: the eight names appear outside {NOCLAIM} and {GOLDEN} in {} file(s){}; the site \
+             holds each once: {}; the golden file matches the encoder: {}; pass rule: 0 files outside",
             files.len(),
             ROOTS.join(", "),
             holders.len(),
@@ -156,6 +168,9 @@ pub fn check_flags(
     ));
 
     let (mut refused, mut total) = (0, 0);
+    if envelopes.is_empty() {
+        run.violations.push(violation(UNREADABLE, "no envelopes were given, so no variant was checked".to_owned()));
+    }
     for (label, text) in envelopes {
         let parsed = Json::parse(text.trim()).ok();
         let (Some(env), Some(flags)) = (parsed.as_ref(), parsed.as_ref().and_then(no_claim)) else {
@@ -164,7 +179,13 @@ pub fn check_flags(
             continue;
         };
         if let Err(exit) = verify(&Json::Obj(flags.clone())) {
-            run.violations.push(violation(ACCEPTED, format!("{label}: the unmodified flags refuse with exit {exit}")));
+            run.violations.push(violation(
+                ENCODED_REFUSED,
+                format!(
+                    "{label}: the unmodified flags refuse with exit {exit}; the verifier must admit what the encoder \
+                     writes"
+                ),
+            ));
         }
         for i in 0..flags.len() {
             let mut set = flags.clone();
@@ -198,9 +219,9 @@ pub fn check_flags(
     run.arith.push((
         "envelopes".to_owned(),
         format!(
-            "{} real fconc-wire envelope(s) ({}), each encoded and parsed again: one flag set true and one flag missing, \
-             per flag: {refused}/{total} refused with exit 8; no envelope decoder exists, so this checks the flags \
-             verifier on envelope bytes",
+            "{} real fconc-wire envelope(s) ({}), each encoded and parsed again: one flag set true and one flag \
+             missing, per flag: {refused}/{total} refused with exit 8; no envelope decoder exists, so this checks \
+             the flags verifier on envelope bytes",
             envelopes.len(),
             envelopes.iter().map(|e| e.0.as_str()).collect::<Vec<_>>().join(", "),
         ),
@@ -226,7 +247,8 @@ pub fn sample_envelopes() -> Vec<(String, String)> {
         ),
         (
             "refusal".to_owned(),
-            Envelope::failure("quality fcr", 0, Some(code), "a registered refusal", "xtask", b"refusal").encode(),
+            Envelope::failure("quality fcr", code.exit(), Some(code), "a registered refusal", "xtask", b"refusal")
+                .encode(),
         ),
     ]
 }
