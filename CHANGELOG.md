@@ -38,7 +38,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | stable check (BD-011 leg) | 2026-11-29 | — | `xtask check-stable` (GATE-MAIN-STABLE-01): toolchain pinned to 1.95.0, `fconc-core` built on it, 0 feature attributes in `fconc-*` (515) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | core breadth (parallel session) | 2026-11-30 | — | `fconc-core` exact arithmetic, typed IDs, civil calendars, evidenced prices and FX, lossless decimals, claim limits, and `acceptance` (f′cr, specimen protocols, criterion, obligation algebra) | [`becde39`](https://github.com/Dicklesworthstone/franken_concrete/commit/becde394ac5143ca7c0dc2d12b0dc780a1d3c101)…[`008bb65`](https://github.com/Dicklesworthstone/franken_concrete/commit/008bb65bc2d6e486746aa0f634d51a58f322736d) |
 | kill registry, acceptance gates | 2026-11-30 | — | `registries/kills.toml` with KILL-UNIT-1's disposition in GATE-UNIT-01's record; `xtask check-fcr`, `check-criterion`, `check-obligations` (GATE-QUAL-FCR-01, GATE-QUAL-CRIT-01, GATE-QC-LB-01 M0); `acceptance::stats` (FX-QC-SDINT-01); `check-tz` (GATE-TZ-01); `check-qty` (GATE-QTY-EXACT-01); `check-ot-verbs`, `check-ot-crates` (GATE-OT-01, M0); `check-core-closure` (GATE-CORE-01); `check-ticket-limit` (GATE-TICKET-LIMIT-01); `check-atlas-dag` (GATE-ATLAS-DAG-01); `check-fa-link` (GATE-FA-02); `check-capsule` (GATE-CAPSULE-01, reproduction half); `check-closure` (GATE-CLOSURE-01, production and test) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
-| owner decisions, forecast witness (BD-001, BD-002a) | 2026-12-01 | — | `registries/owner_decisions.toml` (the four Week-1 rulings, dated); `tools/week1/witness.py`, an RFC 3161 client and standard-library token verifier; the 12 RL-CON-03 registrations witnessed by DigiCert before their cutoff | [`tools/week1/PRELEDGER.md`](tools/week1/PRELEDGER.md) |
+| owner decisions, forecast witness (BD-001, BD-002a) | 2026-12-01 | — | `registries/owner_decisions.toml` (the four Week-1 rulings, dated); `tools/week1/witness.py`, an RFC 3161 client and standard-library token verifier; `tools/week1/mis_preledger.py` for RL-CON-01/02; 206 registrations witnessed by DigiCert before their cutoffs | [`tools/week1/PRELEDGER.md`](tools/week1/PRELEDGER.md) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -573,10 +573,12 @@ both ways: a TSA certificate issued by a non-CA certificate, a signer without th
 to another root. A first draft lacked the CA check, so anyone holding an ordinary certificate under the root could
 have issued a TSA certificate. The PKI test catches that mutant.
 
+**The MIS lanes (BD-002a).** `tools/week1/mis_preledger.py` reads the captured USGS MIS workbook using only the standard library. It drops the superscript footnote runs. It registers year-over-year log changes for RL-CON-01 (Table 1a by origin district and the U.S. total; Table 4 clinker by district) and RL-CON-02 (Tables 2a + 2b by destination and the total). The two protocols are empirical quantiles and persistence. October 2026 is registered from the August report: 194 rows, all witnessed before the 2026-12-15 cutoff. `openssl ts -verify` accepts all 194 tokens. Known answers come from published cells, and three planted mutants are caught: a prior month off by one, kept superscripts, and a shifted quantile index.
+
 The skill count stays 0. No inference-size receipt is sealed with any registration (GATE-FCST-SIZE-01).
 
 **Not done.**
-- Lanes RL-CON-01/02, 04 and 07 are not registered.
+- Lanes RL-CON-04 and 07 are not registered.
 - No size receipts.
 - No second TSA. FreeTSA signs with ECDSA P-384, which this verifier does not check.
 - Revocation and the ESS signing-certificate attribute are not checked.

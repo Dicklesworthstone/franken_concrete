@@ -365,8 +365,15 @@ def stamp(d):
     return d.astimezone(dt.timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
 
 
-def preledger():
-    spec = importlib.util.spec_from_file_location("preledger", HERE / "preledger.py")
+# The script that reads and replays each lane's tape.
+READERS = {"RL-CON-03": "preledger.py", "RL-CON-01": "mis_preledger.py", "RL-CON-02": "mis_preledger.py"}
+
+
+def reader(lane):
+    if lane not in READERS:
+        raise WitnessError(f"no tape reader for lane {lane!r}")
+    name = READERS[lane]
+    spec = importlib.util.spec_from_file_location(name.removesuffix(".py"), HERE / name)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -406,8 +413,13 @@ def utc(s):
 
 
 def tape_rows(tape):
-    pl = preledger()
-    return pl.read_tape(tape, functools.lru_cache(maxsize=16)(pl.load_snapshot))
+    """The tape's verified rows, replayed by the reader for the lane its first row names."""
+    with tape.open("rb") as stream:
+        first = stream.readline()
+    if not first:
+        return {}
+    module = reader(json.loads(first)["registration"]["lane"])
+    return module.read_tape(tape, functools.lru_cache(maxsize=16)(module.load_snapshot))
 
 
 def status(tape, *, records=None, rows=None):

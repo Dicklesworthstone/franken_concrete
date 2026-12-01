@@ -61,6 +61,12 @@ class CommittedTokenTests(unittest.TestCase):
             reg = row["registration"]
             self.assertTrue(w.utc(reg["recorded_at"]) <= w.utc(t_hi) < w.utc(reg["information_cutoff"]))
 
+    def test_the_mis_lane_tapes_are_witnessed_before_their_cutoff(self):
+        for lane, n in (("rl-con-01", 76), ("rl-con-02", 118)):
+            result = w.status(TAPE.with_name(f"{lane}.jsonl"))
+            self.assertEqual(len(result), n)
+            self.assertEqual({s for s, _ in result.values()}, {"Witnessed"})
+
     def test_token_bound_to_another_digest_or_nonce_is_refused(self):
         other = bytes.fromhex(self.records[1]["registration_sha256"])
         with self.assertRaisesRegex(w.WitnessError, "message imprint"):

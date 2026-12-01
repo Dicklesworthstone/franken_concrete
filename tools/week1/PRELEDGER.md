@@ -24,6 +24,48 @@ The entire twelve-row batch is published atomically. Repeating a registration pr
 
 Each row's `counted` field records its state when it was written: `Unwitnessed` on time, `Late` at or beyond cutoff. The tape is never rewritten, so a later witness does not change that field. All rows contribute zero to a skill count, because no inference-size receipt is sealed with any registration (GATE-FCST-SIZE-01). This is the unsealed Week-1 writer for one lane. The inference-size gate, additional lanes and ledger import are separate remaining work.
 
+## RL-CON-01 and RL-CON-02 (USGS MIS)
+
+`mis_preledger.py` writes the two MIS lanes from a captured MIS workbook (`USGS-14` in the capture manifest):
+
+```
+python3 -I tools/week1/mis_preledger.py record --lane RL-CON-01 --target 2026-10 \
+  --snapshot <workbook sha256> archive/forecasts/rl-con-01.jsonl
+python3 -I tools/week1/mis_preledger.py verify archive/forecasts/rl-con-01.jsonl
+```
+
+The lanes follow the plan's lane table:
+- RL-CON-01 covers Table 1a shipments for the 19 origin districts and the U.S. total, plus Table 4 clinker by
+  district (Table 4 prints no national total).
+- RL-CON-02 covers Tables 2a + 2b combined for the 58 destinations and the total. Foreign countries are excluded,
+  and Table 2a is never used alone.
+
+The measurand is ln(X[t]/X[t-12]), with both values taken from the first report that publishes month t. A
+workbook holds the current year by month and the whole prior year, so one capture yields the year-over-year changes
+from January to its latest month.
+
+Each series gets two protocols:
+- the empirical quantiles of those changes (the ceil(T·q)-th smallest at 0.1, 0.5 and 0.9);
+- persistence of the latest change, as a point mass.
+
+Rules:
+- A series with any withheld (W), missing or zero cell is not registered. Replay reproduces the same set.
+- The cutoff is 00:00 UTC on the 45th day after the target month ("M+45d"), and the target must be 1 to 3 months
+  after the capture's latest month.
+- MIS releases are not scheduled, so no posted release time is recorded.
+- Footnote markers are superscript runs in the workbook, and are dropped from labels.
+
+Limitation: reports for January to May hold fewer than six changes, so the empirical protocol refuses them. A later
+version could combine two reports.
+
+Recorded on 2026-12-01 from the August 2026 report (captured 2026-11-30), target October 2026, cutoff
+2026-12-15T00:00Z:
+- RL-CON-01: 38 series, 76 rows (Puerto Rico's clinker is withheld);
+- RL-CON-02: 59 series, 118 rows.
+
+All 194 rows are witnessed. Register the next target when the September report is captured: November 2026, cutoff
+2027-01-14.
+
 ## Witness each registration (RFC 3161)
 
 The owner chose an RFC 3161 timestamp authority for OPEN-FCST-1 on 2026-12-01 (`registries/owner_decisions.toml`). `witness.py` sends each registration's SHA-256 to the TSA as the message imprint, with a random nonce. Only that digest leaves the machine. It checks the signed token at once and appends it to `<tape>.witness.jsonl` beside the tape:
@@ -45,7 +87,7 @@ A registration is witnessed when its `recorded_at` <= genTime + accuracy < `info
 
 DigiCert (`http://timestamp.digicert.com`, root DigiCert Trusted Root G4) is the only TSA configured. FreeTSA's 2026 signing key is ECDSA P-384, which this RSA-only verifier does not check. Revocation is not checked, and neither is the ESS signing-certificate attribute that `openssl ts -verify` requires. A witness is necessary for a registration to count, but not sufficient.
 
-The 12 RL-CON-03 registrations were stamped on 2026-12-01. Their cutoff is 2026-12-13T13:30Z. `openssl ts -verify` against the same pinned root accepts all 12 tokens.
+The 12 RL-CON-03 registrations were stamped on 2026-12-01; their cutoff is 2026-12-13T13:30Z. The 194 RL-CON-01/02 registrations were stamped the same day; their cutoff is 2026-12-15T00:00Z. `openssl ts -verify` against the same pinned root accepts all 206 tokens. `witness.py` replays each tape with its lane's script (`READERS`).
 
 ## Record a public batch on GitHub
 
