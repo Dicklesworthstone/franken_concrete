@@ -517,6 +517,14 @@ regime-alpha pairs are below 0.80, and the receipts label every one. The gate pa
 test detects almost nothing at T = 24 months, which belongs with OPEN-FCST before any lane registers it.
 `check-all` now writes twenty-two records.
 
+**Claim-limit literals.** `check-flags` (GATE-FLAGS-01) scans every crate, the xtask, the tools, the registries and
+the workflows. The eight claim-limit names may appear only in `fconc-core::noclaim`, once each, and in a new golden
+file whose bytes must equal the encoder's. Its first run found four of the names written out in
+`crates/fconc-cli/tests/quality_cores.rs`. That test now checks all eight through `NoClaimFlags::verify` instead of
+four by name. The envelope leg sets each flag true, and drops each flag, in two real envelopes, and the verifier
+refuses all 32 variants with exit 8. Refusing a whole envelope waits on an envelope decoder, which does not exist yet.
+`check-all` now writes twenty-three records.
+
 **Python tools under `cargo test`.** `xtask/tests/python_tools.rs` runs `tools/week1`'s unit tests and
 `tools/gen_verbs.py --check`. Until now both ran only in `.github/workflows/ci.yml`. The file also replays the
 committed public forecast tape (`archive/forecasts/rl-con-03.jsonl`) from its captured BLS bytes, and requires the

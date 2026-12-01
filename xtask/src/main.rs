@@ -7,7 +7,7 @@
 //! `check-ot-crates` (GATE-OT-01), `check-core-closure` (GATE-CORE-01), `check-ticket-limit` (GATE-TICKET-LIMIT-01), `check-atlas-dag`
 //! (GATE-ATLAS-DAG-01), `check-fa-link` (GATE-FA-02), `check-capsule`
 //! (GATE-CAPSULE-01's reproduction half), `check-closure` (GATE-CLOSURE-01's production and test legs), `check-fcst-size`
-//! (GATE-FCST-SIZE-01's M0 leg on simulated lanes), and
+//! (GATE-FCST-SIZE-01's M0 leg on simulated lanes), `check-flags` (GATE-FLAGS-01), and
 //! `check-all`. `registries/gates.toml` says which leg of each gate is in force
 //! at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
@@ -31,7 +31,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-all|gen-refusals> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -76,6 +76,7 @@ fn run() -> Result<i32, String> {
         "check-capsule" => &["check-capsule"],
         "check-closure" => &["check-closure"],
         "check-fcst-size" => &["check-fcst-size"],
+        "check-flags" => &["check-flags"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -99,6 +100,7 @@ fn run() -> Result<i32, String> {
             "check-capsule",
             "check-closure",
             "check-fcst-size",
+            "check-flags",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -169,6 +171,7 @@ fn run() -> Result<i32, String> {
             "check-capsule" => "GATE-CAPSULE-01",
             "check-closure" => "GATE-CLOSURE-01",
             "check-fcst-size" => "GATE-FCST-SIZE-01",
+            "check-flags" => "GATE-FLAGS-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -344,6 +347,19 @@ fn run() -> Result<i32, String> {
                 let run = check_fcst_size(&script.1, &xtask::capsule_gate::python_version(), &runs);
                 inputs.push(script);
                 run
+            }
+            ("check-flags", _) => {
+                use xtask::flags_gate::{check_flags, product_verify, sample_envelopes, scanned_files};
+                let mut files = Vec::new();
+                for p in scanned_files(&root) {
+                    let x = input(&root, &p)?;
+                    files.push((rel(&root, &p), x.1.clone()));
+                    // The atlas, the gate registry and the workspace manifests are already among every record's inputs.
+                    if !inputs.iter().chain(manifests.iter()).any(|i| i.0 == x.0) {
+                        inputs.push(x);
+                    }
+                }
+                check_flags(&files, &sample_envelopes(), &product_verify)
             }
             ("check-closure", _) => {
                 let unstable = input(&root, &root.join("registries/unstable_features.toml"))?;

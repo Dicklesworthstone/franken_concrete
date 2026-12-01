@@ -562,6 +562,8 @@ fn e2e_xtask_check_all_binary() {
         "GATE-CLOSURE-01 check-closure: unstable = a resolved feature in registries/unstable_features.toml (nightly-outcome-try)",
         "GATE-FCST-SIZE-01 check-fcst-size: K_i = the smallest k with exact Binomial(10^4, alpha_i) CDF^6 >= 0.99, recomputed: 1/120: K = 111 (P = 0.9909;",
         "GATE-FCST-SIZE-01 check-fcst-size: 12 regime-alpha pairs from seed 1 under python3",
+        "in 0 file(s); the site holds each once: true; the golden file matches the encoder: true; pass rule: 0 files outside",
+        "GATE-FLAGS-01 check-flags: 2 real fconc-wire envelope(s) (success, refusal), each encoded and parsed again: one flag set true and one flag missing, per flag: 32/32 refused with exit 8",
     ] {
         assert!(so.contains(line), "{line}\n{so}");
     }
@@ -598,6 +600,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-CAPSULE-01", "M0", "check-capsule"),
         ("GATE-CLOSURE-01", "M0", "check-closure"),
         ("GATE-FCST-SIZE-01", "M0", "check-fcst-size"),
+        ("GATE-FLAGS-01", "M0", "check-flags"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -1623,6 +1626,70 @@ fn gate_fa_02_locks_pass_and_planted_fa_packages_refuse() {
     assert_eq!(none.violations.len(), 1);
     assert_eq!(none.violations[0].code, "GATE-FA-02");
     record_pair("GATE-FA-02", "gate-fa-02", &["Cargo.lock"], &run, &neg);
+}
+
+/// GATE-FLAGS-01 compares. The checkout holds the claim-limit names only at the noclaim site (once each) and in its
+/// golden file, and two real envelopes refuse every one-flag variant with exit 8. Planted: a literal in another
+/// file, a second literal at the site, a changed golden file, a missing site, and a verifier that admits a set flag.
+#[test]
+fn gate_flags_01_scan_and_envelope_variants() {
+    use fconc_core::gaterec::json::Json;
+    use fconc_core::noclaim::NoClaimFlags;
+    use xtask::flags_gate::{GOLDEN, NOCLAIM, check_flags, product_verify, sample_envelopes, scanned_files};
+    let root = root();
+    let files: Vec<(String, Vec<u8>)> = scanned_files(&root)
+        .into_iter()
+        .map(|p| (p.strip_prefix(&root).unwrap().display().to_string(), std::fs::read(&p).unwrap()))
+        .collect();
+    assert!(files.iter().any(|f| f.0 == NOCLAIM) && files.iter().any(|f| f.0 == GOLDEN));
+    assert!(files.iter().any(|f| f.0 == "xtask/tests/gates.rs") && files.iter().all(|f| !f.0.contains("__pycache__")));
+    let envelopes = sample_envelopes();
+    let run = check_flags(&files, &envelopes, &product_verify);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    assert!(run.arith[1].1.contains("32/32 refused with exit 8"), "{:?}", run.arith);
+    let names = |r: &CheckRun| r.violations.iter().map(|v| (v.name, v.detail.clone())).collect::<Vec<_>>();
+
+    // A literal elsewhere, built at run time so this file holds none.
+    let flag = NoClaimFlags::NAMES[1];
+    let mut planted = files.clone();
+    planted.push(("crates/fconc-wire/src/planted.rs".to_owned(), format!("let f = \"{flag}\";").into_bytes()));
+    let neg = check_flags(&planted, &envelopes, &product_verify);
+    assert_eq!(
+        names(&neg),
+        [(
+            "FlagLiteralOutsideNoclaim",
+            format!("crates/fconc-wire/src/planted.rs: {flag} x1; the names are literals only in {NOCLAIM} and {GOLDEN}")
+        )]
+    );
+
+    let edit = |path: &str, f: &dyn Fn(&mut Vec<u8>)| {
+        let mut v = files.clone();
+        f(&mut v.iter_mut().find(|x| x.0 == path).unwrap().1);
+        names(&check_flags(&v, &envelopes, &product_verify))
+    };
+    let twice = edit(NOCLAIM, &|b| b.extend(format!("// {flag}\n").bytes()));
+    assert_eq!(
+        twice,
+        [("NoclaimSiteChanged", format!("{NOCLAIM} holds {flag} 2 times; the single literal site holds each name once"))]
+    );
+    let reordered = edit(GOLDEN, &|b| *b = b.iter().rev().copied().collect());
+    assert_eq!((reordered.len(), reordered[0].0), (1, "GoldenDiffers"));
+    let gone: Vec<_> = files.iter().filter(|f| f.0 != NOCLAIM).cloned().collect();
+    assert_eq!(
+        names(&check_flags(&gone, &envelopes, &product_verify))[0],
+        ("NoclaimSiteChanged", format!("{NOCLAIM} is not among the scanned files"))
+    );
+
+    // A verifier that only counts the flags admits every set flag: 8 per envelope.
+    let counts = |j: &Json| match j {
+        Json::Obj(f) if f.len() == NoClaimFlags::NAMES.len() => Ok(()),
+        _ => Err(8),
+    };
+    let weak = check_flags(&files, &envelopes, &counts);
+    assert_eq!(weak.violations.len(), 16, "{:?}", weak.violations);
+    assert!(weak.violations.iter().all(|v| v.name == "BadEnvelopeAccepted" && v.detail.ends_with("set true: admitted")));
+    assert!(weak.arith[1].1.contains("16/32 refused with exit 8"), "{:?}", weak.arith);
+    record_pair("GATE-FLAGS-01", "gate-flags-01", &[NOCLAIM, GOLDEN], &run, &neg);
 }
 
 /// GATE-FCST-SIZE-01 (M0, simulated lanes) compares. The checkout's script, re-run from seed 1 at both alphas, keeps

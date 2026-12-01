@@ -1,19 +1,12 @@
 //! Black-box boundary, lossless-wire and nondecision tests for the Sim in-place core calculator.
 
 use fconc_core::gaterec::json::Json;
+use fconc_core::noclaim::NoClaimFlags;
 use std::process::Command;
 
 struct Response {
     stdout: String,
     value: Json,
-}
-
-fn find<'a>(value: &'a Json, name: &str) -> Option<&'a Json> {
-    match value {
-        Json::Obj(fields) => value.get(name).or_else(|| fields.iter().find_map(|(_, child)| find(child, name))),
-        Json::Arr(values) => values.iter().find_map(|child| find(child, name)),
-        _ => None,
-    }
 }
 
 fn invoke(args: &[&str], expected_exit: i32) -> Response {
@@ -26,9 +19,9 @@ fn invoke(args: &[&str], expected_exit: i32) -> Response {
     assert_eq!(value.get("exit"), Some(&Json::Int(i128::from(expected_exit))));
     assert_eq!(value.get("world").and_then(|world| world.get("effects_real")), Some(&Json::Bool(false)));
     assert_eq!(value.get("epistemic").and_then(|state| state.get("decision_grade")), Some(&Json::Bool(false)));
-    for flag in ["structural_signoff", "mix_acceptance_claim", "execution_authorized", "regulatory_compliance_claim"] {
-        assert_eq!(find(&value, flag), Some(&Json::Bool(false)), "{flag}: {stdout}");
-    }
+    // All eight claim limits, through the product verifier; the names stay literals only in noclaim (GATE-FLAGS-01).
+    let no_claim = value.get("epistemic").and_then(|state| state.get("no_claim")).expect("epistemic.no_claim");
+    assert_eq!(NoClaimFlags::verify(no_claim), Ok(NoClaimFlags), "{stdout}");
     Response { stdout, value }
 }
 

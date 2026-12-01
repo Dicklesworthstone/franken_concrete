@@ -250,6 +250,13 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
     does not finish with 0 or 4 or prints no JSON fails `ScriptFailed`, and a receipt that disagrees with the
     recomputation fails `ReceiptDisagrees`. That covers the script digest, band, calibration flag, power,
     shortfall label, exit code and FX-INF-SMALLT-01's 8 time units. Power below 0.80 is reported, not failed.
+24. **GATE-FLAGS-01** (`check-flags`) reads the eight claim-limit names from `NoClaimFlags::NAMES`, so no gate
+    source holds them. Every file under `crates/`, `xtask/`, `tools/`, `registries/` and `.github/` that holds one
+    fails `FlagLiteralOutsideNoclaim`, except `fconc-core/src/noclaim.rs`, which must hold each exactly once
+    (`NoclaimSiteChanged`), and `fconc-core/tests/golden/noclaim.json`, whose bytes must equal the encoder's
+    (`GoldenDiffers`). In two real `fconc-wire` envelopes, encoded and parsed again, every one-flag-true and
+    one-flag-missing variant must be refused by the product verifier with exit 8, or it fails `BadEnvelopeAccepted`.
+    No envelope decoder exists yet, so whole-envelope refusal is not tested.
 
 ## Refusals
 
