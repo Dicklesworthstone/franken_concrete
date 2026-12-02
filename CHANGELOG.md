@@ -40,6 +40,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | kill registry, acceptance gates | 2026-11-30 | — | `registries/kills.toml` with KILL-UNIT-1's disposition in GATE-UNIT-01's record; `xtask check-fcr`, `check-criterion`, `check-obligations` (GATE-QUAL-FCR-01, GATE-QUAL-CRIT-01, GATE-QC-LB-01 M0); `acceptance::stats` (FX-QC-SDINT-01); `check-tz` (GATE-TZ-01); `check-qty` (GATE-QTY-EXACT-01); `check-ot-verbs`, `check-ot-crates` (GATE-OT-01, M0); `check-core-closure` (GATE-CORE-01); `check-ticket-limit` (GATE-TICKET-LIMIT-01); `check-atlas-dag` (GATE-ATLAS-DAG-01); `check-fa-link` (GATE-FA-02); `check-capsule` (GATE-CAPSULE-01, reproduction half); `check-closure` (GATE-CLOSURE-01, production and test) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | owner decisions, forecast witness (BD-001, BD-002a) | 2026-12-01 | — | `registries/owner_decisions.toml` (the four Week-1 rulings, dated); `tools/week1/witness.py`, an RFC 3161 client and standard-library token verifier; `mis_preledger.py`, `c30_preledger.py`, `statcan_preledger.py` and `msha_preledger.py` for RL-CON-01/02/04/07/08; 392 registrations witnessed by DigiCert before their cutoffs | [`tools/week1/PRELEDGER.md`](tools/week1/PRELEDGER.md) |
 | planted backdates, BLS calendar (GATE-ANCHOR-01) | 2026-12-02 | — | `tools/week1/anchor_gate.py` and `xtask check-anchor`: 392 of 392 registrations re-verified and counted before their cutoffs, 30/30 planted backdates uncounted, 12/12 controls counted; `preledger.RELEASES` pins BLS PPI release times, closing a self-chosen-cutoff gap on RL-CON-03 | [`9434a7b`](https://github.com/Dicklesworthstone/franken_concrete/commit/9434a7b01c46174b42e8da2fa44e8c3cccb5dd35) |
+| Day-1 tests as a gate (GATE-FCST-01) | 2026-12-02 | — | `tools/week1/fcst_gate.py` and `xtask check-fcst`: the three primary lanes and RL-CON-08 registered with baselines and witnesses, 0 late; each Day-1 TestSpec's test, α family (Σ = 1/40), δ_min, futility, re-estimation and size receipt checked, every Day-1 row witnessed before its lane's earliest cutoff | [`0877d2d`](https://github.com/Dicklesworthstone/franken_concrete/commit/0877d2d6d754931795b943f839443fdfc5979a6b) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -654,6 +655,42 @@ Not built:
 
 Representative commits: [`2269fe7`](https://github.com/Dicklesworthstone/franken_concrete/commit/2269fe784e9c641136245c969813818b7f5e6f1d) (calendar),
 [`9434a7b`](https://github.com/Dicklesworthstone/franken_concrete/commit/9434a7b01c46174b42e8da2fa44e8c3cccb5dd35) (gate). Bead: fcb-00v.10.1 (open).
+
+## 15. Day-1 tests checked as a gate: GATE-FCST-01 (2026-12-02)
+
+**GATE-FCST-01 (P2 §10.7).** The gate reads: "Three primary lanes plus RL-CON-08 are registered with baselines and
+witnesses; 0 late. Each lane's Day-1 registration fixes its efficacy test before any of its resolutions exist." Its
+parts already existed: the witnessed tapes, `day1_testspec.py`'s records and amendments, and the sealed size
+receipts. Until now, nothing checked them together. `tools/week1/fcst_gate.py` prints one receipt and decides
+nothing. It reuses the anchor gate's count, which re-verifies every token, rebuilds and re-runs the Day-1 records,
+and checks their tokens. `xtask check-fcst` holds the rule:
+- RL-CON-01, 02 and 03 (primary) and RL-CON-08 (activity covariate) are registered with the roles `lanes.json` gives
+  them.
+- Every registration is counted, 0 are late, and every series pairs one forecaster with one NULL-0 baseline.
+- Each primary TestSpec fixes a one-sided DM-HAC test on calendar months with one look at month 24 and a positive
+  δ_min. It declares the futility rule (none) and the re-estimation at months 12 and 18 with its procedure.
+- The three α_i sum to exactly 1/40, computed as fractions.
+- Each size receipt hashes to its sealed digest, and xtask recomputes the SHA-256 itself. Each agrees with its
+  record field by field, stays within the exact-binomial band recomputed in Rust (at most 74 against K = 111), and
+  re-runs from its seed.
+- Every Day-1 row was witnessed with t_hi + 1 s before its lane's earliest cutoff.
+
+Verification: the 8 Python tests killed 12 of 12 mutants against an unmutated control. The xtask test plants 15
+broken receipts, receipt files and inventories, and each one is named. Build on the rch Linux worker: clippy clean,
+444 tests passed, check-all 25/25 Pass (GATE-FCST-01 record 73261ed7fa3773d9). Verified by this session only.
+
+The anchor gate also gained a check. It now lists the registration tapes itself and requires every tape × vector,
+so a second tape for an existing lane (RL-CON-07 rail, when it registers) cannot be skipped
+([`9a72879`](https://github.com/Dicklesworthstone/franken_concrete/commit/9a72879cfe3e09595d0b6bc145b21393bcd44af3)).
+
+Delivered capability:
+- each `check-all` re-proves that the Day-1 tests were sealed, witnessed in time, sized and α-consistent.
+
+Not built:
+- the import into `fconc-ledger` (BD-009), so the Week-1 pre-ledger is the counting authority;
+- GATE-FCST-03 and every skill claim (skill counts 0).
+
+Representative commit: [`0877d2d`](https://github.com/Dicklesworthstone/franken_concrete/commit/0877d2d6d754931795b943f839443fdfc5979a6b). Bead: fcb-00v.10.2 (in progress).
 
 ## Repository
 
