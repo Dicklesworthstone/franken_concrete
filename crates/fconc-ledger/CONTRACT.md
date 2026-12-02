@@ -25,12 +25,14 @@ A malformed object, unreachable body, broken chain or checkpoint mismatch return
 
 This in-memory BD-008 slice relies on the caller to allocate distinct cell namespaces and authenticate principals. It provides neither durable writer leases nor crash recovery, external witnessing, execution permissions, independent certificate replay or a completed milestone gate. Its index identifies committed bodies; interpreting their domain semantics belongs to the consumer.
 
-## Replay an unwitnessed public forecast tape
+## Replay a public forecast tape
 
 Run `cargo run --locked -p fconc-ledger --example replay_preledger -- TAPE EXPECTED_SHA256`. Supply a SHA-256
-retained independently of the tape under examination. Python 3.11 or newer and the corresponding archived BLS
-snapshot are required. The Week-1 verifier reproduces all forecasts and checks the expected tape digest before
+retained independently of the tape under examination. Python 3.11 or newer and the corresponding archived input snapshot are
+required. Replay selects the verifier from the registrations for MIS origins and destinations (01/02), BLS PPI (03),
+Census C30 (04), StatCan (07) and MSHA mill hours (08). The verifier reproduces complete forecast batches from
+the captured inputs and checks the expected tape digest before
 streaming exact canonical JSON lines to the journal. Each line retains its registration hash, information cutoff,
-source snapshot and witness status. Replay partitions by lane, series and protocol, rebuilds the index, and
+source snapshot and status at recording. External timestamp tokens live in witness sidecars. Replay partitions by lane, series and protocol, rebuilds the index, and
 compares each recovered body to the original bytes in sequence. The JSON report contains the tape digest,
 journal head, MMR root and counts. This is an in-memory replay with zero contribution to forecast skill.
