@@ -35,6 +35,36 @@ class RequestTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "pinned SHA-256"):
             runner.record_request(self.request, self.root / "bad", self.now)
 
+    def test_sealed_request_stages_witnessed_receipt_and_replays_its_prior(self):
+        clock = lambda: pl.instant("2026-12-02T00:00:00Z")
+        self.request.write_text(self.original + 'day1 = true\n')
+        tape = runner.record_request(self.request, self.root / "bound", clock)
+        rows = pl.read_tape(tape, pl.load_snapshot)
+        (_, _), (_, effective) = pl.day1_timeline()
+        receipt = effective["size_receipt"]
+        self.assertTrue(all(r["registration"]["test_spec"] == effective for r in rows.values()))
+        evidence = tape.parent / "inference-size"
+        self.assertEqual({p.name for p in evidence.iterdir()}, {receipt["sha256"] + ".json", receipt["script_sha256"] + ".py"})
+        for obj in evidence.iterdir():
+            self.assertEqual(pl.sha(obj.read_bytes()), obj.stem)
+        shutil.copyfile(tape, self.archive / tape.name)
+        self.request.write_text(self.request.read_text() + f'prior_tape_sha256 = "{pl.sha(tape.read_bytes())}"\n')
+        retry = runner.record_request(self.request, self.root / "retry", clock)
+        self.assertEqual(retry.read_bytes(), tape.read_bytes())
+        # Explicit pins use the same witnessed bytes, which live in the Day-1 archive layout.
+        spec = pl.canonical(effective)
+        spec_pin = pl.sha(spec)
+        specs = self.archive / "test-specs"
+        specs.mkdir()
+        (specs / (spec_pin + ".json")).write_bytes(spec)
+        text = self.request.read_text().replace('day1 = true\n', '')
+        self.request.write_text(text + f'test_spec_sha256 = "{spec_pin}"\nsize_receipt_sha256 = "{receipt["sha256"]}"\n')
+        self.assertEqual(runner.record_request(self.request, self.root / "explicit", clock).read_bytes(), tape.read_bytes())
+        self.request.write_text(self.request.read_text() + 'day1 = true\n')
+        with self.assertRaisesRegex(ValueError, "mutually exclusive"):
+            runner.record_request(self.request, self.root / "refused", clock)
+        self.assertFalse((self.root / "refused").exists())
+
     def test_bound_request_stages_only_reachable_evidence_and_replays_prior(self):
         design = {"lane": pl.LANE, "test": "DM-HAC-Bartlett", "test_family": "FixedSingleLook",
                   "sample_unit": "calendar_month", "series": list(pl.SERIES), "analysis_month": 24,

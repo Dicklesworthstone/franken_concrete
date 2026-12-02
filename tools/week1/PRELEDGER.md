@@ -51,29 +51,27 @@ strings, or the entire map is `null` for a missing month. Missing months retain 
 HAC lag calculation. A declared count of panel cells or an effective sample size refuses with FCONC-REF-246
 (exit 3). The output carries the observed and calendar-month counts and gives zero skill credit.
 
-### Bind an owner-selected design to a new BLS forecast
-
-Prepare `test-spec.json` with these fields. The six-series, one-month-ahead primary-lane design in `design` is
-the same object passed to the rehearsal. The two protocols are `bls-12m-empirical-log-mom-v1` in `candidate`
-and `bls-null0-seasonal-naive-log-mom-v1` in `baseline`. Set `nuisance_reestimation` to an object containing
-`"months":[12,18]` and the owner's explicit `planning_procedure` string. Set `interim_futility` to `null` for
-the supported fixed single look with no interim retirement.
+### Bind the witnessed Day-1 design to a new BLS forecast
 
 ```sh
 python3 -I -S tools/week1/preledger.py record --snapshot "$BLS_SNAPSHOT_SHA256" \
   --target "$REFERENCE_MONTH" --release-at "$POSTED_RELEASE_UTC" \
-  --test-spec test-spec.json --size-receipt size.json /path/to/ppi.jsonl
+  --day1 /path/to/ppi.jsonl
 python3 -I -S tools/week1/preledger.py verify /path/to/ppi.jsonl
 ```
 
-The writer replays the complete seed-1, 10,000-replication rehearsal before recording its timestamp. It checks
-all six fresh null regimes. The registration digest commits to the full specification and the SHA-256 of the
-receipt, including power shortfalls. Keep the sibling `inference-size/` directory with the tape. It holds
-the canonical receipt and its reviewed harness version. Offline readers verify both objects and independently
-recompute the receipt. The tape writer refuses a changed design, a late first attachment, or a request to
-retrofit existing rows. A first attachment to a tape with earlier forecasts must also precede their earliest
-scheduled resolution. Timestamp witnessing remains a separate step. A bound forecast still carries zero
-skill credit pending prospective resolution and assessment.
+The registration records the complete RL-CON-03 TestSpec effective at its clock and the SHA-256 of the
+lane's size receipt. Both recording and replay verify the authoritative Day-1 record, its bound tape prefix,
+the receipt and the RFC 3161 evidence. The base and amendment each take effect at the upper bound of
+their verified timestamp interval, including its precision. A retry uses the original registration clock.
+Registration still needs to precede the forecast's own information cutoff. Witnessing the new row and
+assessing forecast skill are subsequent operations.
+
+For explicit file inputs, `--test-spec` and `--size-receipt` must match the effective specification and the
+exact archived receipt. Historical rows recorded before the first Day-1 witness can replay their independent
+pre-seal rehearsal from the sibling `inference-size/` directory. Its archived files must match their hashes.
+Independent reruns require exact counts, decisions and field types, with relative tolerance of 1e-9 for
+floating-point results.
 
 ## RL-CON-01 and RL-CON-02 (USGS MIS)
 
@@ -244,7 +242,7 @@ Each receipt was made at 24 months, the lane's own series count (38, 59 and 6) a
 
 RL-CON-08 is an activity covariate lane. Its record says `NoSkillClaim` and spends no α.
 
-`preledger.py record --test-spec` (above) can bind a design to new RL-CON-03 rows. It does not yet check that design against the lane's sealed Day-1 record, so the two must be kept consistent by hand until it does.
+`preledger.py record --day1` binds new RL-CON-03 rows to the witnessed specification effective at their registration clock.
 
 The records sealed at 23:51Z fixed the re-estimation months but not the procedure the gate also names. A sealed record is never rewritten, so each tested lane got one amendment at 23:57Z. An amendment binds its record's digest, adds only a field the record lacks, and is sealed and witnessed before the lane's cutoff. The procedure re-estimates ρ_d (the cross-sectional correlation of the loss differentials), φ (their lag-1 autocorrelation), n_eff and n_req from witnessed first prints. These are planning labels only and never change the sealed test (plan App. D; GATE-DATA-RHO-01).
 
@@ -262,11 +260,12 @@ For subsequent requests, pin the SHA-256 of the currently committed tape in `pri
 The recorder checks this pin before appending or accepting an idempotent retry.
 
 
-A request for an explicitly selected BLS test also supplies `test_spec_sha256` and `size_receipt_sha256`.
-Place the exact pinned JSON files in `archive/forecasts/test-specs/<test_spec_sha256>.json` and
-`archive/forecasts/inference-size/<size_receipt_sha256>.json`. The workflow stages the prior tape with its
-referenced receipts and reviewed harnesses, verifies the selection and uploads the resulting tape together
-with its portable `inference-size/` directory. Replay the complete bundle locally with the same request:
+Set `day1 = true` in a new request to select the witnessed RL-CON-03 design. To supply explicit pins, set
+`test_spec_sha256` and `size_receipt_sha256` together and place the specification in
+`archive/forecasts/test-specs/<test_spec_sha256>.json`. The workflow resolves the witnessed receipt from
+the path sealed in the Day-1 record. For historical pre-seal designs the receipt resides in
+`archive/forecasts/inference-size/<size_receipt_sha256>.json`. The output bundle includes only the receipts
+used by its tape and their reviewed harnesses. Run the same request locally with:
 
 ```sh
 python3 -I -S tools/week1/record_ppi_request.py /path/to/empty-output
