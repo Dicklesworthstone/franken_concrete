@@ -49,6 +49,8 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | No-laundering rules as a gate (GATE-CLAIM-01, M0 in part) | 2026-12-02 | — | `xtask check-claim`: the ADR-CLAIM-03 order on all pairs and triples; NL-1/NL-2 on 10⁵ generated provenance DAGs; NL-9 admission (208/407/404/206/202); INV-ENV-1's decision-grade floor and reason order; FX-EVID-NL1, FX-ORIGIN and FX-ENV-EPI-01's reasons; NL-3/FX-VERIFY not built | [`8341045`](https://github.com/Dicklesworthstone/franken_concrete/commit/8341045d39137906c05bb346315ee00e10793abb) |
 | The ledger rebuilt by a second verifier (GATE-LEDGER-01, M0 in part) | 2026-12-02 | — | `xtask check-ledger`: journal, CAS and MMR rebuilt by xtask's verifier from CONTRACT.md on 2,000 seeded journals; export/import, durable and archive rebuilds equal the live projection; 12 planted breaks (4 forgeries) refused 222; fenced writers 224; rolled-back checkpoint 239; conserved Sim projection rebuilt after each reopen; certificates and the second ISA not built | [`33e17ae`](https://github.com/Dicklesworthstone/franken_concrete/commit/33e17ae672f6cb8d8bf023b9c29838016979a797) |
 | A writer killed mid-publish (GATE-CRASH-01, M0 journal and CAS in part) | 2026-12-02 | — | `xtask check-crash`: 400 SIGKILLs of a real durable-store writer at random times; every state Clean or interrupted (0 false Corruption), the prior or the new frontier, recovery verified, half the recoveries killed too; planted root and row flips 222, older checkpoint 239; per-boundary kills need the private observer | [`df12eaa`](https://github.com/Dicklesworthstone/franken_concrete/commit/df12eaa277557efe45145e52ac4de051cdd48496) |
+| The confidentiality label (GATE-CONF-LATTICE-01) | 2026-12-02 | — | new `fconc_core::conf` (product ConfLabel, union join, readers, 702 fence, 408 Declassify) under the owner's new-module ruling; `xtask check-conf`: 64 labels exhaustively, 10⁵ property pairs, FX-CONF-JOIN/FENCE | [`25f0d94`](https://github.com/Dicklesworthstone/franken_concrete/commit/25f0d942d8e43f2874d86141f5a7a8c47e2e1f77) |
+| Three-valued regulatory logic (GATE-REG-05, M0 toy) | 2026-12-02 | — | new `fconc_core::status` (Kleene paths, bitemporal conditions, watch, enforcement); `xtask check-reg-tri`: 3⁹ table and every smaller shape, FX-REG-TRI-01's 20 bindings | [`78807d3`](https://github.com/Dicklesworthstone/franken_concrete/commit/78807d3ab3a9754a91e29189a6193326f36c6e80) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -1192,6 +1194,84 @@ Not built:
 
 Representative commit: [`df12eaa`](https://github.com/Dicklesworthstone/franken_concrete/commit/df12eaa277557efe45145e52ac4de051cdd48496). Bead:
 fcb-00v.22.1 (in progress).
+
+## 24. The confidentiality label, built and gated: GATE-CONF-LATTICE-01 (2026-12-02)
+
+**GATE-CONF-LATTICE-01 (P2 §7.3 ADR-CLAIM-08, §7.9, INV-CLAIM-5; GPR EM-07).** This is the first module built under
+the owner's ruling of 2026-12-02. The ruling allows new fconc-core modules for the M0 toy gates, and no edits to
+existing domain files.
+
+The module, `fconc_core::conf`:
+- `ConfLabel` is a product of compartments (tenant, firm, desk, a desk's customer) and restrictions (MNPI, CBI,
+  personal data, embargo).
+- `flows_to` is the subset order and `join` is set union. `readers`, computed against a `Directory` of members and
+  clearances, intersect on every join.
+- `restricted_population` is P3C ADR-FENCE-08's predicate.
+- `join_fenced` refuses 702 when a join holds two firms' private compartments. `lower` refuses 408 without a matching
+  `Declassify` act. Both codes are registered to fconc-core.
+
+`xtask check-conf`, in `check-all`:
+- FX-CONF-LATTICE-01 runs exhaustively on the plan's 6-atom domain (64 labels, 4,096 pairs, 262,144 triples) against
+  xtask's bitmask model of the labels.
+  - The join, the order, commutativity, associativity, idempotence and least upper bound: 0 breaks.
+  - Over 8 principals, readers equal the intersection of the atoms' members, and readers(a ∨ b) = readers(a) ∩
+    readers(b) on every pair.
+  - `restricted_population` is true on exactly 62 labels and survives every join.
+- On 10⁵ seeded pairs over 18 atoms and 16 principals, no join adds a reader. `join_fenced` refused 702 on exactly
+  the 80,817 pairs that span two firms.
+- FX-CONF-JOIN-01: Cbi(A) ∨ DeskPrivate(B, D), two CBI sources, two desks of one firm, and customer secrecy ∨ MNPI are
+  each representable with intersected readers, 4/4, and an empty intersection is representable.
+- FX-CONF-FENCE-01: 702 and 408 as the plan states, 4/4. A matching act lowers a label, and a raise needs no act.
+
+Verification: two planted joins are named. One keeps only the left side's restrictions; the other treats MNPI as a
+universal top, the alternative ADR-CLAIM-08 rejects. The first version of the gate corrected the join table to the
+model before checking the laws, which hid a broken join. The planted record caught this, and the gate was fixed
+before commit.
+
+Not built:
+- Labels on claims or receipts.
+- Enforcement at ingest or release.
+- A check that a `Declassify` authority holds that power.
+- 211/212 at release.
+- P3C's release ledger.
+
+The plan leaves `LabelOrigin`, `ReasonId`, `DeclassifyScope` and `ReaderSet` unspecified; here they are minimal.
+
+Representative commit: [`25f0d94`](https://github.com/Dicklesworthstone/franken_concrete/commit/25f0d942d8e43f2874d86141f5a7a8c47e2e1f77). Bead:
+fcb-00v.20.1 (in progress).
+
+## 25. Three-valued regulatory applicability: GATE-REG-05, M0 toy (2026-12-02)
+
+**GATE-REG-05 (P3C §23.3–23.5 ADR-REG-02, INV-REG-3/4, §23.9; GPR R09).** The module, `fconc_core::status`:
+- The closed `IndeterminateReason`, and Kleene `Tri` with `and3` and `or3`.
+- `binds_of`: the OR over paths of the AND over each path's conditions.
+- `Obligation::binding_at(valid, record)`. A condition reads only the inputs recorded by the record time, and keeps
+  them distinct:
+  - repeal and vacatur are false from their effective dates;
+  - a verified stay is false, and an unverified one Indeterminate;
+  - absent evidence is Indeterminate, never false;
+  - planned and proposed stages enter `watch` and never bind.
+- An accrued-duty path is false outside its period, and an enforcement pause sets `enforcement` only.
+
+`xtask check-reg-tri`, in `check-all`:
+- `and3` and `or3` match min and max on all 9 pairs, reasons included.
+- `binds_of` matches a min/max reference on all 60,879 assignments of every shape of 1–3 paths × 1–3 conditions,
+  the 3⁹ = 19,683 table included.
+- FX-REG-TRI-01's five cases, at two valid dates and two record times, give ADR-REG-02's values in all 20 bindings.
+  These expected values are xtask's reading of the ADR.
+  - A repeal with a savings clause is Yes for the accrued period and No after it once the repeal is recorded.
+  - An enforcement pause leaves `binds` alone.
+
+Verification: ADR-REG-02's withdrawn rule, which never produced No, is planted and named KleeneTableMismatch.
+
+Build on the rch Linux worker, with section 24: clippy clean, 467 tests passed, check-all 35/35 Pass (records
+e208289405305bfe and 1a44f791a94a330d). Verified by this session only.
+
+Not built: the registry rows (M1), the instrument registry and bitemporal fact store, modifiers, jurisdiction claims,
+obligation classes and `EvidenceState`.
+
+Representative commit: [`78807d3`](https://github.com/Dicklesworthstone/franken_concrete/commit/78807d3ab3a9754a91e29189a6193326f36c6e80). Bead:
+fcb-00v.27.2 (in progress).
 
 ## Repository
 
