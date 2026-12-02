@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""Build an offline catalog of the committed public forecasts and their verified timestamp witnesses."""
+import argparse
+from collections import defaultdict
+import datetime as dt
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import witness
+
+ARCHIVE = HERE.parents[1] / "archive/forecasts"
+CATALOG = ARCHIVE / "lanes.json"
+
+# Plan §10.5. Lane membership in the plan is distinct from having a committed tape.
+LANES = {
+    "RL-CON-01": ("primary", "USGS cement shipments by origin and clinker production"),
+    "RL-CON-02": ("primary", "USGS cement shipments by destination (Tables 2a + 2b)"),
+    "RL-CON-03": ("primary", "BLS cement and concrete producer price indices"),
+    "RL-CON-04": ("monitor", "Census C30 construction spending"),
+    "RL-CON-05": ("calibration", "Quarterly public cement issuer tons and price per ton"),
+    "RL-CON-06": ("calibration", "Annual facility greenhouse gas emissions"),
+    "RL-CON-07": ("monitor", "Statistics Canada ready-mix sales and rail cement"),
+    "RL-CON-08": ("activity_covariate", "MSHA mill hours"),
+}
+
+
+def line_digest(rows):
+    """Digest the exact canonical lines the source or timestamp verifier admitted, in file order."""
+    digest = hashlib.sha256()
+    for row in rows:
+        digest.update(witness.canonical(row) + b"\n")
+    return digest.hexdigest()
+
+
+def summarize(registrations):
+    """Summarize one lane, protocol and build, retaining the separate targets and their clocks."""
+    targets = defaultdict(list)
+    for reg, status in registrations:
+        targets[(reg["target_period"], reg["basis"], reg["information_cutoff"])].append((reg, status))
+    periods = []
+    for (period, basis, cutoff), entries in sorted(targets.items()):
+        late = sum(reg["counted"] == "Late" for reg, _ in entries)
+        witnessed = sum(status == "Witnessed" for _, status in entries)
+        periods.append({
+            "target_period": period, "basis": basis, "information_cutoff": cutoff,
+            "snapshot_digests": sorted({reg["input_snapshot_sha256"] for reg, _ in entries}),
+            "registrations": str(len(entries)), "witnessed_before_cutoff": str(witnessed),
+            "late": str(late), "unwitnessed_on_time": str(len(entries) - witnessed - late),
+        })
+    return periods
+
+
+def catalog(directory):
+    if not directory.is_dir():
+        raise ValueError(f"forecast archive is missing: {directory}")
+    tapes = sorted(p for p in directory.glob("*.jsonl") if not p.name.endswith(".witness.jsonl"))
+    expected = {witness.witness_path(p) for p in tapes}
+    orphaned = set(directory.glob("*.witness.jsonl")) - expected
+    if orphaned:
+        raise ValueError(f"witness sidecar has no tape: {min(orphaned).name}")
+
+    groups = defaultdict(list)
+    inputs = []
+    seen = set()
+    epoch = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
+    through = epoch
+    for tape in tapes:
+        rows = witness.tape_rows(tape)
+        if not rows:
+            raise ValueError(f"empty tape: {tape.name}")
+        sidecar = witness.witness_path(tape)
+        records = witness.read_records(sidecar)
+        statuses = witness.status(tape, rows=rows, records=records)
+        for record in records:
+            through = max(through, witness.utc(record["t_hi"]) + witness.GEN_RESOLUTION)
+        inputs.append({
+            "tape": tape.name, "tape_sha256": line_digest(rows.values()),
+            "witness_file": sidecar.name if sidecar.exists() else None,
+            "witness_sha256": line_digest(records) if sidecar.exists() else None,
+        })
+        for row in rows.values():
+            reg = row["registration"]
+            lane, protocol = reg["lane"], reg["learning_protocol"]
+            key = (lane, protocol, reg["target_period"], reg["series"])
+            if key in seen:
+                raise ValueError(f"duplicate registration across tapes: {key}")
+            seen.add(key)
+            if lane not in LANES or reg["counted"] not in {"Unwitnessed", "Late"}:
+                raise ValueError(f"unsupported lane or inference evidence on {tape.name}; review the catalog reader")
+            through = max(through, witness.utc(reg["recorded_at"]))
+            receipt, spec = reg["size_receipt"], reg.get("test_spec")
+            if (receipt is None) != (spec is None) or (spec is not None and lane != "RL-CON-03"):
+                raise ValueError(f"unsupported inference evidence on {tape.name}")
+            # Different procedures may reference the same size rehearsal. Keep their registrations separate.
+            groups[(lane, protocol, reg["build_sha256"], witness.canonical([receipt, spec]))].append(
+                (reg, statuses[row["sha256"]][0])
+            )
+
+    lanes = []
+    for lane, (role, subject) in LANES.items():
+        versions = []
+        for (group_lane, protocol, build, binding), registrations in sorted(groups.items()):
+            if group_lane == lane:
+                receipt, spec = json.loads(binding)
+                versions.append({
+                    "protocol": protocol, "forecaster_version": build,
+                    "targets": summarize(registrations),
+                    "counted": "0" if receipt is None else None,
+                    "size_receipt": receipt, "test": spec, "verdict": None,
+                })
+        lanes.append({"lane": lane, "role": role, "subject": subject, "versions": versions})
+    return {
+        "scope": "Committed public pre-ledger tapes; source replay and before-cutoff timestamp verification",
+        "last_evidence_us": str((through - epoch) // dt.timedelta(microseconds=1)),
+        "counting_basis": "Unsealed rows count zero. Rows carrying a size receipt await admission; null means unassessed.",
+        "inputs": inputs, "lanes": lanes,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--write", action="store_true", help="replace the compiled catalog after verification")
+    action.add_argument("--check", action="store_true", help="compare the compiled catalog against verified inputs")
+    args = parser.parse_args()
+    text = json.dumps(catalog(ARCHIVE), indent=2, ensure_ascii=False) + "\n"
+    if args.check:
+        if not CATALOG.is_file() or CATALOG.read_text(encoding="utf-8") != text:
+            raise ValueError("compiled catalog differs; run forecast_lanes.py --write")
+    elif args.write:
+        CATALOG.write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        sys.exit(f"forecast lanes: {exc}")

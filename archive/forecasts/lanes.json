@@ -1,0 +1,363 @@
+{
+  "scope": "Committed public pre-ledger tapes; source replay and before-cutoff timestamp verification",
+  "last_evidence_us": "1796160290000000",
+  "counting_basis": "Unsealed rows count zero. Rows carrying a size receipt await admission; null means unassessed.",
+  "inputs": [
+    {
+      "tape": "rl-con-01.jsonl",
+      "tape_sha256": "f0eb63aeda1160f8e7b8e68ab96fa5f601f593164a61ec6c14c2785ab8eaabac",
+      "witness_file": "rl-con-01.witness.jsonl",
+      "witness_sha256": "303e93a6848fa6f75ce59a33fe1c621c251937e837c0834647cf94826dcd195e"
+    },
+    {
+      "tape": "rl-con-02.jsonl",
+      "tape_sha256": "b74f03b7b4a0b9e187b095e7eceeb9b74fa70fd0ff0faba27ecbe7ac66beb527",
+      "witness_file": "rl-con-02.witness.jsonl",
+      "witness_sha256": "c7cc37acc4522167c1cee2586bb2257f527dd9bff95d4eb4257330d463baeb4c"
+    },
+    {
+      "tape": "rl-con-03.jsonl",
+      "tape_sha256": "d02e3247a00b9c71d8c4ba32adc512276b51413a88fe4296763bb8dff4b8a472",
+      "witness_file": "rl-con-03.witness.jsonl",
+      "witness_sha256": "a136a3265799fac685ecd6d7700b76d0a2fac750e8519741ac8abe21c503046c"
+    },
+    {
+      "tape": "rl-con-04.jsonl",
+      "tape_sha256": "3cb26d9f524be9a02a24dd3f6e76641fb584fde868f84963b5e2ba386ef3ccf0",
+      "witness_file": "rl-con-04.witness.jsonl",
+      "witness_sha256": "4265b4c56b430f749d6b3e5ce89666dfd7e1e854d56a53372d90d9519827d89d"
+    },
+    {
+      "tape": "rl-con-07-rmx.jsonl",
+      "tape_sha256": "6af3fe5aada9a4e9b61edb62efa5cfa099e3d6054e1cb2722a0f3d6991c56fc9",
+      "witness_file": "rl-con-07-rmx.witness.jsonl",
+      "witness_sha256": "4270832efbca35459a74c96f64f616ac66eee6f6c31babcd19183aec55ab0477"
+    },
+    {
+      "tape": "rl-con-08.jsonl",
+      "tape_sha256": "cfe542695582f45e3f930e3a53b53468161476a3a359f245e0f58bc1772f0261",
+      "witness_file": "rl-con-08.witness.jsonl",
+      "witness_sha256": "0a138266e391c04234410bc6175a9b22ba39effac910a61eca3011c8739af5e1"
+    }
+  ],
+  "lanes": [
+    {
+      "lane": "RL-CON-01",
+      "role": "primary",
+      "subject": "USGS cement shipments by origin and clinker production",
+      "versions": [
+        {
+          "protocol": "mis-null0-persistence-yoy-log-v1",
+          "forecaster_version": "db39f936d191e517c82e511d4d071355ac1a9b952e5b140e08bf6e69fb846c78",
+          "targets": [
+            {
+              "target_period": "2026-10",
+              "basis": "USGS-MIS-first-print",
+              "information_cutoff": "2026-12-15T00:00:00.000000Z",
+              "snapshot_digests": [
+                "1b3039d2c193495b81f37a4cd70ee47008094a7e524607fcbe14ae0541f79a69"
+              ],
+              "registrations": "38",
+              "witnessed_before_cutoff": "38",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": "0",
+          "size_receipt": null,
+          "test": null,
+          "verdict": null
+        },
+        {
+          "protocol": "mis-ytd-empirical-yoy-log-v1",
+          "forecaster_version": "db39f936d191e517c82e511d4d071355ac1a9b952e5b140e08bf6e69fb846c78",
+          "targets": [
+            {
+              "target_period": "2026-10",
+              "basis": "USGS-MIS-first-print",
+              "information_cutoff": "2026-12-15T00:00:00.000000Z",
+              "snapshot_digests": [
+                "1b3039d2c193495b81f37a4cd70ee47008094a7e524607fcbe14ae0541f79a69"
+              ],
+              "registrations": "38",
+              "witnessed_before_cutoff": "38",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": "0",
+          "size_receipt": null,
+          "test": null,
+          "verdict": null
+        }
+      ]
+    },
+    {
+      "lane": "RL-CON-02",
+      "role": "primary",
+      "subject": "USGS cement shipments by destination (Tables 2a + 2b)",
+      "versions": [
+        {
+          "protocol": "mis-null0-persistence-yoy-log-v1",
+          "forecaster_version": "db39f936d191e517c82e511d4d071355ac1a9b952e5b140e08bf6e69fb846c78",
+          "targets": [
+            {
+              "target_period": "2026-10",
+              "basis": "USGS-MIS-first-print",
+              "information_cutoff": "2026-12-15T00:00:00.000000Z",
+              "snapshot_digests": [
+                "1b3039d2c193495b81f37a4cd70ee47008094a7e524607fcbe14ae0541f79a69"
+              ],
+              "registrations": "59",
+              "witnessed_before_cutoff": "59",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": "0",
+          "size_receipt": null,
+          "test": null,
+          "verdict": null
+        },
+        {
+          "protocol": "mis-ytd-empirical-yoy-log-v1",
+          "forecaster_version": "db39f936d191e517c82e511d4d071355ac1a9b952e5b140e08bf6e69fb846c78",
+          "targets": [
+            {
+              "target_period": "2026-10",
+              "basis": "USGS-MIS-first-print",
+              "information_cutoff": "2026-12-15T00:00:00.000000Z",
+              "snapshot_digests": [
+                "1b3039d2c193495b81f37a4cd70ee47008094a7e524607fcbe14ae0541f79a69"
+              ],
+              "registrations": "59",
+              "witnessed_before_cutoff": "59",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": "0",
+          "size_receipt": null,
+          "test": null,
+          "verdict": null
+        }
+      ]
+    },
+    {
+      "lane": "RL-CON-03",
+      "role": "primary",
+      "subject": "BLS cement and concrete producer price indices",
+      "versions": [
+        {
+          "protocol": "bls-12m-empirical-log-mom-v1",
+          "forecaster_version": "0194054e5203d3fe4c3c14faa106792b8b5571e2d6c922ec6eaf22fde7c981de",
+          "targets": [
+            {
+              "target_period": "2026-11",
+              "basis": "BLS-WPU-first-print",
+              "information_cutoff": "2026-12-13T13:30:00.000000Z",
+              "snapshot_digests": [
+                "0a0116c38db2c652148072e13e1cec611216647e76b3e5fe499eefcb277b91a6"
+              ],
+              "registrations": "6",
+              "witnessed_before_cutoff": "6",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": "0",
+          "size_receipt": null,
+          "test": null,
+          "verdict": null
+        },
+        {
+          "protocol": "bls-null0-seasonal-naive-log-mom-v1",
+          "forecaster_version": "0194054e5203d3fe4c3c14faa106792b8b5571e2d6c922ec6eaf22fde7c981de",
+          "targets": [
+            {
+              "target_period": "2026-11",
+              "basis": "BLS-WPU-first-print",
+              "information_cutoff": "2026-12-13T13:30:00.000000Z",
+              "snapshot_digests": [
+                "0a0116c38db2c652148072e13e1cec611216647e76b3e5fe499eefcb277b91a6"
+              ],
+              "registrations": "6",
+              "witnessed_before_cutoff": "6",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": "0",
+          "size_receipt": null,
+          "test": null,
+          "verdict": null
+        }
+      ]
+    },
+    {
+      "lane": "RL-CON-04",
+      "role": "monitor",
+      "subject": "Census C30 construction spending",
+      "versions": [
+        {
+          "protocol": "c30-4m-empirical-log-mom-v1",
+          "forecaster_version": "3e01b775ce59f234de33c9888dbd1bda88a5f8ff35ff025cfa96e59b58f206bd",
+          "targets": [
+            {
+              "target_period": "2026-11",
+              "basis": "Census-C30-first-print-SAAR",
+              "information_cutoff": "2027-01-02T15:00:00.000000Z",
+              "snapshot_digests": [
+                "fc39f533221e43a82152181abe171027259ee1c7b0daa9daee59e39d5366f7d8"
+              ],
+              "registrations": "7",
+              "witnessed_before_cutoff": "7",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": "0",
+          "size_receipt": null,
+          "test": null,
+          "verdict": null
+        },
+        {
+          "protocol": "c30-null0-zero-log-mom-v1",
+          "forecaster_version": "3e01b775ce59f234de33c9888dbd1bda88a5f8ff35ff025cfa96e59b58f206bd",
+          "targets": [
+            {
+              "target_period": "2026-11",
+              "basis": "Census-C30-first-print-SAAR",
+              "information_cutoff": "2027-01-02T15:00:00.000000Z",
+              "snapshot_digests": [
+                "fc39f533221e43a82152181abe171027259ee1c7b0daa9daee59e39d5366f7d8"
+              ],
+              "registrations": "7",
+              "witnessed_before_cutoff": "7",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": "0",
+          "size_receipt": null,
+          "test": null,
+          "verdict": null
+        }
+      ]
+    },
+    {
+      "lane": "RL-CON-05",
+      "role": "calibration",
+      "subject": "Quarterly public cement issuer tons and price per ton",
+      "versions": []
+    },
+    {
+      "lane": "RL-CON-06",
+      "role": "calibration",
+      "subject": "Annual facility greenhouse gas emissions",
+      "versions": []
+    },
+    {
+      "lane": "RL-CON-07",
+      "role": "monitor",
+      "subject": "Statistics Canada ready-mix sales and rail cement",
+      "versions": [
+        {
+          "protocol": "statcan-12m-empirical-yoy-log-v1",
+          "forecaster_version": "54526896545782eecc0d57a9a6cf5ea372a696f7550efac05507b8e50f354e3b",
+          "targets": [
+            {
+              "target_period": "2026-10",
+              "basis": "StatCan-16100048-first-print",
+              "information_cutoff": "2026-12-12T13:30:00.000000Z",
+              "snapshot_digests": [
+                "59fcbf07736768d54142099b77a3ceda44bf87f2a4392c31708f24c3069bfb77"
+              ],
+              "registrations": "3",
+              "witnessed_before_cutoff": "3",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": "0",
+          "size_receipt": null,
+          "test": null,
+          "verdict": null
+        },
+        {
+          "protocol": "statcan-null0-persistence-yoy-log-v1",
+          "forecaster_version": "54526896545782eecc0d57a9a6cf5ea372a696f7550efac05507b8e50f354e3b",
+          "targets": [
+            {
+              "target_period": "2026-10",
+              "basis": "StatCan-16100048-first-print",
+              "information_cutoff": "2026-12-12T13:30:00.000000Z",
+              "snapshot_digests": [
+                "59fcbf07736768d54142099b77a3ceda44bf87f2a4392c31708f24c3069bfb77"
+              ],
+              "registrations": "3",
+              "witnessed_before_cutoff": "3",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": "0",
+          "size_receipt": null,
+          "test": null,
+          "verdict": null
+        }
+      ]
+    },
+    {
+      "lane": "RL-CON-08",
+      "role": "activity_covariate",
+      "subject": "MSHA mill hours",
+      "versions": [
+        {
+          "protocol": "msha-8q-empirical-yoy-log-v1",
+          "forecaster_version": "38157c25a72de0632dce2b5850a4ca27732dda0c5141d47340d51a04f5415305",
+          "targets": [
+            {
+              "target_period": "2026-Q4",
+              "basis": "MSHA-ProdQ-subunit30-hours-worked",
+              "information_cutoff": "2027-01-15T00:00:00.000000Z",
+              "snapshot_digests": [
+                "94ba6846bcf682f43c129c94f46ad52dd4ea4cb94cce747fadbd82f18bfb9ccd"
+              ],
+              "registrations": "83",
+              "witnessed_before_cutoff": "83",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": "0",
+          "size_receipt": null,
+          "test": null,
+          "verdict": null
+        },
+        {
+          "protocol": "msha-null0-persistence-yoy-log-v1",
+          "forecaster_version": "38157c25a72de0632dce2b5850a4ca27732dda0c5141d47340d51a04f5415305",
+          "targets": [
+            {
+              "target_period": "2026-Q4",
+              "basis": "MSHA-ProdQ-subunit30-hours-worked",
+              "information_cutoff": "2027-01-15T00:00:00.000000Z",
+              "snapshot_digests": [
+                "94ba6846bcf682f43c129c94f46ad52dd4ea4cb94cce747fadbd82f18bfb9ccd"
+              ],
+              "registrations": "83",
+              "witnessed_before_cutoff": "83",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": "0",
+          "size_receipt": null,
+          "test": null,
+          "verdict": null
+        }
+      ]
+    }
+  ]
+}
