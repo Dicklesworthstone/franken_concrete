@@ -26,8 +26,8 @@ A malformed object, unreachable body, broken chain or checkpoint mismatch return
 These BD-008/BD-057 slices rely on the caller to allocate distinct cell namespaces and authenticate principals.
 The durable backend provides local filesystem writer exclusion and crash-interruption recovery as described below.
 It does not provide distributed leases, external witnessing, execution permissions, certificate execution,
-conservation checking, outbox delivery or a completed milestone gate. Its index identifies committed bodies;
-interpreting their domain semantics belongs to the consumer.
+outbox delivery or a completed milestone gate. The generic journal's index identifies opaque committed bodies;
+the optional conservation adapter below supplies domain checks for its own canonical Sim records.
 
 ## Durable local cells (BD-057 storage slice)
 
@@ -128,6 +128,66 @@ delivery/posting identities, late refusal and overflow atomicity, 200 fractional
 and forged/reused/misapplied rounding evidence. This is supplied Sim arithmetic with no source admission,
 sealer authority or completed million-case/cross-ISA gate. The ordinary opaque journal API does not infer
 conservation semantics from arbitrary event bytes.
+
+## Durable conserved Sim inventory
+
+Run the following from the workspace root, supplying a new path whose parent already exists:
+
+```sh
+cargo run --locked -p fconc-ledger --example conserved_journal -- NEW_DIRECTORY
+```
+
+The example creates a supplied CO2 formula and an opening Gas inventory of ten moles, then publishes a paired
+transfer to Captured. It attempts to move those ten moles to Stored while asserting that only nine survive;
+the entire request refuses ConservationViolation (226), leaving the inventory and checkpoint unchanged.
+After dropping the writer, it verifies the independently retained checkpoint and absence of uncommitted files,
+reopens the typed journal, and checks the reconstructed inventory. The emitted JSON reports sequence two
+(one opening plus one accepted transition), the refusal, exact inventory, and refreshed writer token status.
+The directory is retained for inspection; the example does not replace existing stores. It uses a synthetic
+principal, segment and cell 1, with no real-world authority or admitted-source claim.
+
+`conservation::persistence::ConservedJournal::create(path, cell, segment, author, opening)` validates and encodes
+the complete `Opening` before creating the directory. The opening contains species formulas, reaction rows and
+starting stocks. `append(writer, author, &transition)` checks the clean handle and writer generation before
+validating a private candidate. It then encodes and durably publishes the event through the existing storage
+backend, installing the candidate only after acknowledgment. Success returns a `PublishedTransition` with
+both the checkpoint and checked balances. Domain refusal leaves durable bytes and inventory unchanged.
+After 4096 transitions, append refuses QuantityOverflow (172) before candidate validation or publication,
+preserving the last accepted 4097-row stream (one opening plus 4096 transitions) for reopening. Reused
+event identities refuse 231; this API does not silently acknowledge a duplicate request as an idempotent success.
+
+`open(path, segment)` first uses `DurableJournal::open`: it verifies the clean committed prefix and durably
+advances the writer's fencing epoch. It then reconstructs and checks every conserved-domain record. Consequently,
+a **failed typed open can still fence an old writer token**: a wrong segment or invalid domain body can refuse
+after the underlying epoch has advanced. This preserves conservative fencing and does not change the domain
+checkpoint. Retain the new handle's `writer()` token after every successful reopen. Typed open is not a read-only
+diagnostic; use the existing `durable::verify`/`restore_verify` functions for read-only storage checks.
+
+The journal is dedicated to one Sim segment. Independent `persistence::rebuild(&journal, segment)` reconstructs
+the storage projection from verified rows, CAS and MMR before replaying semantics. Another world or segment,
+an opaque body, a missing/repeated opening, or a transition before its opening refuses 222; valid hashes cannot
+make an impossible material transition pass the domain checks. Generic opaque journal APIs remain available
+and do not acquire these semantics automatically.
+
+`Record::{Opening, Transition}` has a bounded canonical little-endian codec: header `FCCONS`, NUL and version 1;
+one record-kind byte; u32 collection lengths; u16 UTF-8 byte lengths; and reduced signed-i128 numerators with
+positive-i128 denominators. Maps have strict element/string key order; vector order is preserved. Limits are
+4 MiB per body, 4096 entries per collection, 256 bytes per string, and 4096 transitions after one opening.
+Unknown versions/tags, noncanonical fractions, duplicate/reordered map keys, trailing bytes and decode-budget
+violations refuse 222. Encoding-budget overflow refuses 172. Encoding alone does not validate a transition
+against its required prior inventory; use the typed append or rebuild for that check.
+
+An uncertain append retains the storage backend's refusal 240 and recovery semantics. The handle refuses
+`inventory()`, `checkpoint()` and further appends so callers cannot read an old projection as the acknowledged
+result. Drop it, inspect `durable::recovery_plan`, recover against the explicitly retained/prepared checkpoint,
+and reopen to learn which committed events survived before deciding whether to retry. Failed initialization
+also retains its directory for inspection; it is not automatically repaired.
+
+Persistence covers supplied chemistry, the opening assertion, and modeled transitions. **Raw observations and
+quantization receipts remain separate inputs to `conservation::audit`; this adapter does not persist them or
+turn their residuals into material flows.** Principal and evidence references remain unauthenticated supplied
+Sim inputs. The codec and durable balances establish neither matdb admission, thermodynamic feasibility,
+payment/settlement, external witnessing, certificate execution nor completed milestone gates.
 
 ## Exact forecast scores (BD-058 slice)
 

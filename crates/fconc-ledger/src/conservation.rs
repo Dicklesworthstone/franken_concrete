@@ -12,6 +12,7 @@ mod checks;
 mod chemistry;
 mod model;
 mod observations;
+pub mod persistence;
 mod replay;
 
 pub use chemistry::Chemistry;

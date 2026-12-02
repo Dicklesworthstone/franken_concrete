@@ -70,7 +70,8 @@ All three commands accept exactly one `--input PATH`. The shared reader requires
 The strict JSON parser rejects duplicate keys, floating numbers and exponent notation; each input object also
 rejects unknown fields. Exact quantities accept decimal strings or reduced rational objects with canonical
 integer strings and a positive denominator. Version and nominal-year fields use bounded JSON integers.
-Malformed scenario data retains 175; file access failures exit 5 and invalid command shapes exit 2.
+Malformed JSON and noncanonical exact values retain 175; file access failures exit 5, while invalid command
+or scenario shapes exit 2.
 
 `econ replay` recognizes immutable exposure identities, remeasures them, and fully settles or releases them.
 It preserves currency, nominal year and basis, and discounts each actual payment at its actual payment date.

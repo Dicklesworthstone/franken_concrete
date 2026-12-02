@@ -274,6 +274,28 @@ This is the local storage slice of BD-008/BD-057. It does not authenticate princ
 outbox effects or qualify the full cross-platform crash gate. The public forecast-tape replay example below can
 also publish immutable checkpoint archives; `durable_journal` exercises the appendable backend.
 
+### Persist conserved inventory
+
+`conservation::persistence::ConservedJournal` connects the physical balance checks to durable publication.
+It stores one immutable chemistry/opening record followed by checked modeled transitions in a dedicated Sim
+stream. Every append validates the candidate inventory before publication; reopening verifies the stored
+bytes and replays every domain check. Even valid journal hashes cannot make a nonconserving transition pass.
+
+```bash
+cargo run --locked -p fconc-ledger --example conserved_journal -- ./conserved-ledger
+```
+
+This example transfers ten moles of CO2 from Gas to Captured, refuses a subsequent transfer that claims only
+nine moles survive, verifies the unchanged checkpoint, and reopens the exact accepted inventory. It prints
+the retained checkpoint and leaves the new directory available for inspection. The bounded API accepts at
+most 4096 transitions after its opening and refuses the next append before publication. An uncertain write
+disables inventory reads until explicit recovery and reopening. Typed `open` advances the fencing epoch
+before domain replay, so even a failed domain replay may invalidate an old writer token.
+
+Raw observations and arithmetic receipts remain separate audit inputs; their residuals do not become material
+flows. See the [conserved persistence contract](crates/fconc-ledger/CONTRACT.md#durable-conserved-sim-inventory)
+for the API, canonical encoding, limits and recovery behavior.
+
 ## Inspect the public forecast lanes
 
 `fconc forecast lanes --json` lists the eight planned public lanes. Each recorded protocol and forecaster build
