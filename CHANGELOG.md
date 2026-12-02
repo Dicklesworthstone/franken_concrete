@@ -41,6 +41,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | owner decisions, forecast witness (BD-001, BD-002a) | 2026-12-01 | — | `registries/owner_decisions.toml` (the four Week-1 rulings, dated); `tools/week1/witness.py`, an RFC 3161 client and standard-library token verifier; `mis_preledger.py`, `c30_preledger.py`, `statcan_preledger.py` and `msha_preledger.py` for RL-CON-01/02/04/07/08; 392 registrations witnessed by DigiCert before their cutoffs | [`tools/week1/PRELEDGER.md`](tools/week1/PRELEDGER.md) |
 | planted backdates, BLS calendar (GATE-ANCHOR-01) | 2026-12-02 | — | `tools/week1/anchor_gate.py` and `xtask check-anchor`: 392 of 392 registrations re-verified and counted before their cutoffs, 30/30 planted backdates uncounted, 12/12 controls counted; `preledger.RELEASES` pins BLS PPI release times, closing a self-chosen-cutoff gap on RL-CON-03 | [`9434a7b`](https://github.com/Dicklesworthstone/franken_concrete/commit/9434a7b01c46174b42e8da2fa44e8c3cccb5dd35) |
 | Day-1 tests as a gate (GATE-FCST-01) | 2026-12-02 | — | `tools/week1/fcst_gate.py` and `xtask check-fcst`: the three primary lanes and RL-CON-08 registered with baselines and witnesses, 0 late; each Day-1 TestSpec's test, α family (Σ = 1/40), δ_min, futility, re-estimation and size receipt checked, every Day-1 row witnessed before its lane's earliest cutoff | [`0877d2d`](https://github.com/Dicklesworthstone/franken_concrete/commit/0877d2d6d754931795b943f839443fdfc5979a6b) |
+| Notice 2026-50 pinned and read (GATE-REG-06) | 2026-12-02 | — | IRB 2026-36 pinned in `archive/regulatory/`; `FX-REG-NOTICE-01.json` records a `VerifyAgainstSource` reading (19 verbatim quotes with section anchors) and the §45Q routes (Subpart RR; the IRS safe harbor's seven conditions; ISO 27916 EOR; ISO 27914 comments only); `xtask check-reg-notice` re-proves every quote and pin | [`f5b787b`](https://github.com/Dicklesworthstone/franken_concrete/commit/f5b787b172f5b0ba9652fd1cfa86b7f1b60c78b7) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -691,6 +692,57 @@ Not built:
 - GATE-FCST-03 and every skill claim (skill counts 0).
 
 Representative commit: [`0877d2d`](https://github.com/Dicklesworthstone/franken_concrete/commit/0877d2d6d754931795b943f839443fdfc5979a6b). Bead: fcb-00v.10.2 (in progress).
+
+## 16. IRS Notice 2026-50 pinned and read: GATE-REG-06 (2026-12-02)
+
+**GATE-REG-06 (P3C §23.9; ADR-REG-06; ADR-CO2-05).** The §45Q credit binds through Subpart RR or the IRS
+safe-harbor route. The plan kept the safe-harbor route Unknown until Notice 2026-50 was pinned and read against its
+source. `tools/week1/reg_notice.py fetch` stored three files under `archive/regulatory/` with a manifest row each:
+the Internal Revenue Bulletin 2026-36 HTML page, the bulletin PDF and the notice PDF.
+`archive/regulatory/FX-REG-NOTICE-01.json` holds the `VerifyAgainstSource` record (claim, digest, locator, method,
+reviewer, uncertainty, caveat). It also holds 19 verbatim readings, each located by two anchors bounding its section
+of the notice, and four routes:
+- SUBPART-RR is unchanged.
+- The IRS safe harbor has seven conditions, joined by AND:
+  - the EPA does not launch e-GGRT by March 31 of the next year;
+  - the storage falls between 2025-01-01 and December 31 of the year further guidance is published;
+  - subpart RR applies as in effect on 2025-12-31;
+  - an EPA-approved MRV plan covers the storage dates;
+  - a qualified independent engineer or geologist certifies, with an affidavit, under penalties of perjury;
+  - all this is complete by the timely filing;
+  - the report gives the recapture quantities.
+- ISO 27916 for EOR is restated, not modified.
+- ISO 27914:2026 is only the subject of a request for comments.
+
+The routes are an agent's reading, so they are Assertion until counsel or the owner reviews them (OPEN-REG-5).
+`xtask check-reg-notice`:
+- recomputes each pin's SHA-256 and matches it to the manifest;
+- finds every quote between its anchors with its own HTML normaliser, written apart from the script's;
+- requires the notice text to hash alike in the fixture, the receipt and xtask;
+- holds readings to Measured and agent-read routes to Assertion;
+- requires the plan's two routes, with every condition backed by found readings.
+
+`reg_notice.py --refetch` re-reads the live page. It reports Current when only markup changed and Stale when the
+notice text changed. It runs by hand.
+
+Verification: the 8 Python tests killed 11 of 11 mutants against an unmutated control. The xtask test plants 19
+broken fixtures, receipts, manifests and pinned bytes, and each one is named. Each quote was also found in the
+notice PDF's text; the bulletin PDF matched 18 of 19 exactly, the other differing only by a line break. Build on the
+rch Linux worker: clippy clean, 447 tests passed, check-all 26/26 Pass (GATE-REG-06 record a8662c7b1f0e323c).
+Verified by this session only.
+
+Delivered capability:
+- the safe-harbor route's conditions are now typed and sourced rather than Unknown;
+- every quote is re-proved against the pinned bytes on each `check-all`;
+- a re-fetch tells a markup change from a changed notice.
+
+Not built:
+- `binding_at` and the S11 evaluation (GATE-REG-01/02, M1);
+- counsel or owner review of the routes;
+- pins for Notice 2026-1, T.D. 9944, and the facts the conditions need (the EPA's e-GGRT launch date per reporting
+  year, MRV plan approvals).
+
+Representative commit: [`f5b787b`](https://github.com/Dicklesworthstone/franken_concrete/commit/f5b787b172f5b0ba9652fd1cfa86b7f1b60c78b7). Bead: fcb-00v.27.3 (in progress).
 
 ## Repository
 
