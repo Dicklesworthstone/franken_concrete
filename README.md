@@ -175,6 +175,60 @@ This is the exact-arithmetic slice of BD-058. These Sim calculations do not regi
 authenticate an observed outcome, count skill, or implement CRPS, log score or inference. The eight claim-limit
 flags remain false. All five complete command examples are available through `fconc robot-docs`.
 
+## Replay complete supplied scenarios
+
+Three read-only commands exercise the economic, conservation and forecast cores with exact file-driven inputs.
+Run these from the repository root after building the CLI:
+
+```bash
+cargo run --locked -p fconc-cli -- econ replay --input fixtures/econ/multi_exposure.json
+cargo run --locked -p fconc-cli -- econ replay --input fixtures/econ/fx_disc_01.json
+cargo run --locked -p fconc-cli -- ledger audit --input fixtures/conservation/calcination_capture.json
+cargo run --locked -p fconc-cli -- forecast replay --input fixtures/forecast/paired_replay.json
+```
+
+**Economic lifecycles.** `econ replay` recognizes an immutable subject/component/period/party exposure,
+remeasures its value after new information, and closes it through actual settlement or release. Changing an
+alias or overlapping period cannot recognize the same loss again. Every actual payment retains its own ID,
+date, entity, class and monetary axes. Recognition and remeasurement never become cash. Discounted values
+remain rational monetary quanta, so the discount fixture gives exactly **2000/11 USD** for a 200 USD payment
+discounted by 10/11. The multi-exposure fixture settles two projects, releases a delay exposure and leaves a
+warranty open. It reports actual cash PV **2900/11**, open liability **25**, accounted PV **3175/11**, and an
+exactly zero reconciliation residual. Failed operations leave all core book state unchanged.
+
+The economic file has `version: 1`, `anchor_us`, `money {currency, nominal_year, basis}` and ordered `events`.
+Events use `recognize`, `remeasure`, `settle` or `release`; the complete fixtures show each operand and causal
+reference. The implemented relations are additive losses and full settlements. Shared caps, alternatives,
+nested losses, allocation, supersession, partial settlements and signed recoveries need separate contracts.
+
+**Conservation.** `ledger audit` checks supplied species formulas and balanced reaction rows, derives production
+from reaction extents, and closes every affected species and element. Internal transfers have both endpoints:
+capture moves carbon into storage. Separate checks cover one-basis HHV/LHV energy, delivered-mass identities,
+and equal debits/credits. The fixture calcines carbonate, captures CO2 and moves it into storage. Raw scale
+observations remain unchanged: a **+0.7%** scale discrepancy is reported, with causal attribution indeterminate.
+Verified half-even arithmetic receipts are reported separately; they cannot be reused or supplied as a plug.
+When observations exist, each supplied nonzero receipt must be linked to the nonnegative exact reading it
+produced. The schema marker is `fconc.conservation.scenario.v1`.
+
+**Paired forecast scorecards.** `forecast replay` requires a complete declared series-by-period panel of candidate
+and baseline registrations. It preserves original registration/build/source SHA-256 references and refuses
+changed targets, revisions, late inputs, incompatible score specifications and mixed lanes/protocols. An
+unresolved outcome remains an explicit row and stays in the denominator. The supplied two-series/two-month
+fixture has **4 expected pairs, 3 resolved, 1 unresolved, and 1 complete period**; its complete-panel mean is null.
+Series average within calendar periods, so adding series cannot inflate the number of time periods. The schema
+marker is `FMT-FORECAST-REPLAY-1`; the fixture shows the complete registration, target and resolution objects.
+
+Inputs are regular UTF-8 JSON files up to 4 MiB, with arrays up to 4096 entries. Exact amounts, counts and
+microseconds use decimal strings; a rational may instead be an already reduced `{numerator, denominator}`
+object with string components and a positive denominator. Economic `version` and `nominal_year` are bounded
+JSON integers. Unknown or duplicate fields, exponent syntax and floating JSON numbers are refused. Successful
+responses bind both the exact file-byte digest and the complete result, including original forecast metadata.
+
+These commands replay supplied Sim inputs. They perform no durable writes, authenticate no source or witness,
+and grant no operational or sealer authority. Forecast replay contributes **zero** to skill and performs no
+inference. Exact label matching does not establish physical measurand/support equivalence. See `robot-docs`
+and the core/ledger contracts for the APIs and remaining boundaries.
+
 ## Preserve and recover a local ledger
 
 The `fconc-ledger::durable` backend stores the existing canonical journal and content-addressed bodies on disk.

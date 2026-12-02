@@ -49,7 +49,11 @@ fn example_words(example: &str) -> Vec<String> {
 }
 
 fn fconc(args: &[String]) -> (i32, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_fconc")).args(args).output().expect("fconc runs");
+    let output = Command::new(env!("CARGO_BIN_EXE_fconc"))
+        .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+        .args(args)
+        .output()
+        .expect("fconc runs");
     let stdout = String::from_utf8(output.stdout).expect("UTF-8 stdout");
     (output.status.code().expect("fconc exits with a code"), stdout)
 }

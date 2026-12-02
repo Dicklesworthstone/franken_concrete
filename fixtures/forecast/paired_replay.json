@@ -1,0 +1,373 @@
+{
+  "schema": "FMT-FORECAST-REPLAY-1",
+  "lane": "TOY-PAIR-01",
+  "candidate_protocol": "candidate-v1",
+  "baseline_protocol": "null0-v1",
+  "expected_series": [
+    "plant-a",
+    "plant-b"
+  ],
+  "expected_periods": [
+    "2026-01",
+    "2026-02"
+  ],
+  "pairs": [
+    {
+      "candidate": {
+        "registration_sha256": "0000000000000000000000000000000000000000000000000000000000000001",
+        "author": "synthetic-fixture",
+        "protocol": "candidate-v1",
+        "build_sha256": "0000000000000000000000000000000000000000000000000000000000002711",
+        "target": {
+          "lane": "TOY-PAIR-01",
+          "series": "plant-a",
+          "period": "2026-01",
+          "measurand": "synthetic monthly index change",
+          "unit": "index_points",
+          "support": "synthetic support for plant-a",
+          "source": "synthetic://paired-scorecard",
+          "vintage": "2026-01-first"
+        },
+        "recorded_at_us": "10",
+        "information_cutoff_us": "20",
+        "input_available_at_us": "5",
+        "horizon_us": "100",
+        "quantiles": [
+          {
+            "level": "0.1",
+            "value": "-1",
+            "weight": "1"
+          },
+          {
+            "level": "0.5",
+            "value": "0",
+            "weight": "1"
+          },
+          {
+            "level": "0.9",
+            "value": "1",
+            "weight": "1"
+          }
+        ]
+      },
+      "baseline": {
+        "registration_sha256": "0000000000000000000000000000000000000000000000000000000000000002",
+        "author": "synthetic-fixture",
+        "protocol": "null0-v1",
+        "build_sha256": "0000000000000000000000000000000000000000000000000000000000002710",
+        "target": {
+          "lane": "TOY-PAIR-01",
+          "series": "plant-a",
+          "period": "2026-01",
+          "measurand": "synthetic monthly index change",
+          "unit": "index_points",
+          "support": "synthetic support for plant-a",
+          "source": "synthetic://paired-scorecard",
+          "vintage": "2026-01-first"
+        },
+        "recorded_at_us": "10",
+        "information_cutoff_us": "20",
+        "input_available_at_us": "5",
+        "horizon_us": "100",
+        "quantiles": [
+          {
+            "level": "0.1",
+            "value": "0",
+            "weight": "1"
+          },
+          {
+            "level": "0.5",
+            "value": "0",
+            "weight": "1"
+          },
+          {
+            "level": "0.9",
+            "value": "0",
+            "weight": "1"
+          }
+        ]
+      },
+      "resolution": {
+        "target": {
+          "lane": "TOY-PAIR-01",
+          "series": "plant-a",
+          "period": "2026-01",
+          "measurand": "synthetic monthly index change",
+          "unit": "index_points",
+          "support": "synthetic support for plant-a",
+          "source": "synthetic://paired-scorecard",
+          "vintage": "2026-01-first"
+        },
+        "snapshot_sha256": "0000000000000000000000000000000000000000000000000000000000004e20",
+        "vintage_kind": "FirstPrint",
+        "published_at_us": "30",
+        "captured_at_us": "40",
+        "outcome": "0"
+      }
+    },
+    {
+      "candidate": {
+        "registration_sha256": "0000000000000000000000000000000000000000000000000000000000000003",
+        "author": "synthetic-fixture",
+        "protocol": "candidate-v1",
+        "build_sha256": "0000000000000000000000000000000000000000000000000000000000002711",
+        "target": {
+          "lane": "TOY-PAIR-01",
+          "series": "plant-b",
+          "period": "2026-01",
+          "measurand": "synthetic monthly index change",
+          "unit": "index_points",
+          "support": "synthetic support for plant-b",
+          "source": "synthetic://paired-scorecard",
+          "vintage": "2026-01-first"
+        },
+        "recorded_at_us": "10",
+        "information_cutoff_us": "20",
+        "input_available_at_us": "5",
+        "horizon_us": "100",
+        "quantiles": [
+          {
+            "level": "0.1",
+            "value": "-1",
+            "weight": "1"
+          },
+          {
+            "level": "0.5",
+            "value": "0",
+            "weight": "1"
+          },
+          {
+            "level": "0.9",
+            "value": "1",
+            "weight": "1"
+          }
+        ]
+      },
+      "baseline": {
+        "registration_sha256": "0000000000000000000000000000000000000000000000000000000000000004",
+        "author": "synthetic-fixture",
+        "protocol": "null0-v1",
+        "build_sha256": "0000000000000000000000000000000000000000000000000000000000002710",
+        "target": {
+          "lane": "TOY-PAIR-01",
+          "series": "plant-b",
+          "period": "2026-01",
+          "measurand": "synthetic monthly index change",
+          "unit": "index_points",
+          "support": "synthetic support for plant-b",
+          "source": "synthetic://paired-scorecard",
+          "vintage": "2026-01-first"
+        },
+        "recorded_at_us": "10",
+        "information_cutoff_us": "20",
+        "input_available_at_us": "5",
+        "horizon_us": "100",
+        "quantiles": [
+          {
+            "level": "0.1",
+            "value": "0",
+            "weight": "1"
+          },
+          {
+            "level": "0.5",
+            "value": "0",
+            "weight": "1"
+          },
+          {
+            "level": "0.9",
+            "value": "0",
+            "weight": "1"
+          }
+        ]
+      },
+      "resolution": {
+        "target": {
+          "lane": "TOY-PAIR-01",
+          "series": "plant-b",
+          "period": "2026-01",
+          "measurand": "synthetic monthly index change",
+          "unit": "index_points",
+          "support": "synthetic support for plant-b",
+          "source": "synthetic://paired-scorecard",
+          "vintage": "2026-01-first"
+        },
+        "snapshot_sha256": "0000000000000000000000000000000000000000000000000000000000004e21",
+        "vintage_kind": "FirstPrint",
+        "published_at_us": "30",
+        "captured_at_us": "40",
+        "outcome": "2"
+      }
+    },
+    {
+      "candidate": {
+        "registration_sha256": "0000000000000000000000000000000000000000000000000000000000000005",
+        "author": "synthetic-fixture",
+        "protocol": "candidate-v1",
+        "build_sha256": "0000000000000000000000000000000000000000000000000000000000002711",
+        "target": {
+          "lane": "TOY-PAIR-01",
+          "series": "plant-a",
+          "period": "2026-02",
+          "measurand": "synthetic monthly index change",
+          "unit": "index_points",
+          "support": "synthetic support for plant-a",
+          "source": "synthetic://paired-scorecard",
+          "vintage": "2026-02-first"
+        },
+        "recorded_at_us": "10",
+        "information_cutoff_us": "20",
+        "input_available_at_us": "5",
+        "horizon_us": "100",
+        "quantiles": [
+          {
+            "level": "0.1",
+            "value": "-1",
+            "weight": "1"
+          },
+          {
+            "level": "0.5",
+            "value": "0",
+            "weight": "1"
+          },
+          {
+            "level": "0.9",
+            "value": "1",
+            "weight": "1"
+          }
+        ]
+      },
+      "baseline": {
+        "registration_sha256": "0000000000000000000000000000000000000000000000000000000000000006",
+        "author": "synthetic-fixture",
+        "protocol": "null0-v1",
+        "build_sha256": "0000000000000000000000000000000000000000000000000000000000002710",
+        "target": {
+          "lane": "TOY-PAIR-01",
+          "series": "plant-a",
+          "period": "2026-02",
+          "measurand": "synthetic monthly index change",
+          "unit": "index_points",
+          "support": "synthetic support for plant-a",
+          "source": "synthetic://paired-scorecard",
+          "vintage": "2026-02-first"
+        },
+        "recorded_at_us": "10",
+        "information_cutoff_us": "20",
+        "input_available_at_us": "5",
+        "horizon_us": "100",
+        "quantiles": [
+          {
+            "level": "0.1",
+            "value": "0",
+            "weight": "1"
+          },
+          {
+            "level": "0.5",
+            "value": "0",
+            "weight": "1"
+          },
+          {
+            "level": "0.9",
+            "value": "0",
+            "weight": "1"
+          }
+        ]
+      },
+      "resolution": {
+        "target": {
+          "lane": "TOY-PAIR-01",
+          "series": "plant-a",
+          "period": "2026-02",
+          "measurand": "synthetic monthly index change",
+          "unit": "index_points",
+          "support": "synthetic support for plant-a",
+          "source": "synthetic://paired-scorecard",
+          "vintage": "2026-02-first"
+        },
+        "snapshot_sha256": "0000000000000000000000000000000000000000000000000000000000004e22",
+        "vintage_kind": "FirstPrint",
+        "published_at_us": "30",
+        "captured_at_us": "40",
+        "outcome": "1"
+      }
+    },
+    {
+      "candidate": {
+        "registration_sha256": "0000000000000000000000000000000000000000000000000000000000000007",
+        "author": "synthetic-fixture",
+        "protocol": "candidate-v1",
+        "build_sha256": "0000000000000000000000000000000000000000000000000000000000002711",
+        "target": {
+          "lane": "TOY-PAIR-01",
+          "series": "plant-b",
+          "period": "2026-02",
+          "measurand": "synthetic monthly index change",
+          "unit": "index_points",
+          "support": "synthetic support for plant-b",
+          "source": "synthetic://paired-scorecard",
+          "vintage": "2026-02-first"
+        },
+        "recorded_at_us": "10",
+        "information_cutoff_us": "20",
+        "input_available_at_us": "5",
+        "horizon_us": "100",
+        "quantiles": [
+          {
+            "level": "0.1",
+            "value": "-1",
+            "weight": "1"
+          },
+          {
+            "level": "0.5",
+            "value": "0",
+            "weight": "1"
+          },
+          {
+            "level": "0.9",
+            "value": "1",
+            "weight": "1"
+          }
+        ]
+      },
+      "baseline": {
+        "registration_sha256": "0000000000000000000000000000000000000000000000000000000000000008",
+        "author": "synthetic-fixture",
+        "protocol": "null0-v1",
+        "build_sha256": "0000000000000000000000000000000000000000000000000000000000002710",
+        "target": {
+          "lane": "TOY-PAIR-01",
+          "series": "plant-b",
+          "period": "2026-02",
+          "measurand": "synthetic monthly index change",
+          "unit": "index_points",
+          "support": "synthetic support for plant-b",
+          "source": "synthetic://paired-scorecard",
+          "vintage": "2026-02-first"
+        },
+        "recorded_at_us": "10",
+        "information_cutoff_us": "20",
+        "input_available_at_us": "5",
+        "horizon_us": "100",
+        "quantiles": [
+          {
+            "level": "0.1",
+            "value": "0",
+            "weight": "1"
+          },
+          {
+            "level": "0.5",
+            "value": "0",
+            "weight": "1"
+          },
+          {
+            "level": "0.9",
+            "value": "0",
+            "weight": "1"
+          }
+        ]
+      },
+      "resolution": null
+    }
+  ]
+}
+

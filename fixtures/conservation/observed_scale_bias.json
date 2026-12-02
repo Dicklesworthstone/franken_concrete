@@ -1,0 +1,32 @@
+{
+  "schema": "fconc.conservation.scenario.v1",
+  "species": [],
+  "reactions": [],
+  "opening": [],
+  "transitions": [],
+  "quantizations": [],
+  "observations": [
+    {
+      "id": "scale-bias",
+      "support": "plant/month-1",
+      "unit": "ug",
+      "evidence": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "opening": {
+        "raw": "0"
+      },
+      "inputs": [
+        {
+          "raw": "1007"
+        }
+      ],
+      "outputs": [
+        {
+          "raw": "1000"
+        }
+      ],
+      "closing": {
+        "raw": "0"
+      }
+    }
+  ]
+}

@@ -5,7 +5,8 @@ It does not claim the complete BD-013 envelope/agent gate or the full evidence D
 
 ## Inputs
 
-- A generated VerbOutput: typed quality calculation/evaluation, or a discovery document.
+- A generated VerbOutput: quality, plant, economic, conservation or forecast calculations, ledger diagnostics,
+  or a discovery document.
 - The actual running executable's BLAKE3 digest and canonical invocation bytes supplied by the CLI.
 - A generated RefusalCode and a diagnostic; arbitrary code names or exit/effect pairs cannot be supplied.
 - Exact rational JSON objects with numerator, denominator and unit; strict JSON parsing rejects duplicate keys.
@@ -31,7 +32,11 @@ explanations read those generated definitions; tools/gen_verbs.py --check detect
   binds both the invocation and the inventory. Its Derived/ObservedPublic origin describes the registration
   metadata. Ledger diagnostics bind the invocation and their complete canonical inspection output under a
   separate domain separator, so changes to checkpoints or recovery previews change the data hash. They retain
-  the zero fixture clock and conservative Synthetic/Assumed summary. All these paths have zero charged latency,
+  the zero fixture clock and conservative Synthetic/Assumed summary. Supplied scenario replays use a distinct
+  domain separator and bind their full canonical result, including the exact input file's BLAKE3 digest.
+  Changing file bytes or supplied metadata at the same path therefore changes the input hash. Supplied forecast
+  SHA-256 reference strings retain their own labels and are never promoted to verified evidence by this binding.
+  All these paths have zero charged latency,
   and the build hash identifies the running binary.
 - Status follows refusal/exit. Exit 1 is never emitted. Calculator failures cannot emit an effect-bearing refusal.
   Ledger verify and restore-verify may describe an existing interrupted publication with code 240, exit 6 and

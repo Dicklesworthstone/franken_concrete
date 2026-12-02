@@ -778,7 +778,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
-forwarded_by = ["fconc-wire", "fconc-ledger"]
+forwarded_by = ["fconc-wire", "fconc-ledger", "fconc-cli"]
 fix_hint = "convert one operand through a registered BasisBridge before the cross-basis operation"
 fix_source = "authored:2026-11-29"
 
@@ -945,7 +945,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
-forwarded_by = ["fconc-wire"]
+forwarded_by = ["fconc-wire", "fconc-cli"]
 fix_hint = "re-encode as a canonical decimal string"
 fix_source = "plan:2294"
 
@@ -1251,6 +1251,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-204"
+forwarded_by = ["fconc-cli"]
 crate = "fconc-ledger"
 name = "MissingProvenance"
 meaning = "exit 3"
@@ -1355,6 +1356,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-213"
+forwarded_by = ["fconc-cli"]
 crate = "fconc-ledger"
 name = "NonIdentifiable"
 meaning = "attribution without the separating measurement; exit 3"
@@ -1367,6 +1369,7 @@ fix_source = "plan:6217"
 
 [[refusal]]
 code = "FCONC-REF-214"
+forwarded_by = ["fconc-cli"]
 crate = "fconc-ledger"
 name = "UnregisteredOrLateResolution"
 meaning = "resolve before a counted registration; exit 3"
@@ -1379,6 +1382,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-216"
+forwarded_by = ["fconc-cli"]
 crate = "fconc-ledger"
 name = "ResolutionSourceMismatch"
 meaning = "wrong source, vintage, measurand or support; exit 3"
@@ -1391,6 +1395,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-217"
+forwarded_by = ["fconc-cli"]
 crate = "fconc-ledger"
 name = "PooledNonIndependent"
 meaning = "dependent lanes pooled; exit 3"
@@ -1403,6 +1408,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-218"
+forwarded_by = ["fconc-cli"]
 crate = "fconc-ledger"
 name = "SegmentPoolUnregistered"
 meaning = "exit 3"
@@ -1495,7 +1501,7 @@ fix_source = "authored:2026-11-29"
 [[refusal]]
 code = "FCONC-REF-226"
 crate = "fconc-core"
-forwarded_by = ["fconc-ledger"]
+forwarded_by = ["fconc-ledger", "fconc-cli"]
 name = "ConservationViolation"
 meaning = "unbalanced commit or plug account; exit 3"
 section = "§11.6"
@@ -1507,6 +1513,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-227"
+forwarded_by = ["fconc-cli"]
 crate = "fconc-ledger"
 name = "QuantizationAsPhysicalResidual"
 meaning = "exit 3"
@@ -1553,7 +1560,7 @@ fix_source = "authored:2026-11-29"
 [[refusal]]
 code = "FCONC-REF-231"
 crate = "fconc-core"
-forwarded_by = ["fconc-ledger"]
+forwarded_by = ["fconc-ledger", "fconc-cli"]
 name = "IdReuse"
 meaning = "exit 3"
 section = "§11.6"
@@ -1720,6 +1727,7 @@ fix_source = "plan:2309"
 
 [[refusal]]
 code = "FCONC-REF-245"
+forwarded_by = ["fconc-cli"]
 crate = "fconc-ledger"
 name = "UnregisteredLearningChange"
 meaning = "evidence across a protocol or estimand change; exit 3"
@@ -3546,6 +3554,7 @@ fix_source = "plan:9881"
 
 [[refusal]]
 code = "FCONC-REF-606"
+forwarded_by = ["fconc-cli"]
 crate = "fconc-core"
 name = "InfeasibleAction"
 name_authored = true
@@ -3803,6 +3812,7 @@ fix_source = "plan:9902"
 
 [[refusal]]
 code = "FCONC-REF-633"
+forwarded_by = ["fconc-cli"]
 crate = "fconc-core"
 name = "ExposureDoubleCounted"
 name_authored = true

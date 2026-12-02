@@ -1,0 +1,268 @@
+{
+  "schema": "fconc.conservation.scenario.v1",
+  "species": [
+    {
+      "id": "CaCO3",
+      "atoms": {
+        "Ca": "1",
+        "C": "1",
+        "O": "3"
+      }
+    },
+    {
+      "id": "CaO",
+      "atoms": {
+        "Ca": "1",
+        "O": "1"
+      }
+    },
+    {
+      "id": "CO2",
+      "atoms": {
+        "C": "1",
+        "O": "2"
+      }
+    }
+  ],
+  "reactions": [
+    {
+      "id": "calcination",
+      "stoichiometry": {
+        "CaCO3": "-1",
+        "CaO": "1",
+        "CO2": "1"
+      },
+      "enthalpy_claim": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    }
+  ],
+  "opening": [
+    {
+      "compartment": "kiln",
+      "species": "CaCO3",
+      "moles": {
+        "numerator": "10000000000",
+        "denominator": "1000869"
+      }
+    }
+  ],
+  "transitions": [
+    {
+      "cause": "1111111111111111111111111111111111111111111111111111111111111111",
+      "flows": [],
+      "transfers": [],
+      "reactions": [
+        {
+          "reaction": "calcination",
+          "compartment": "kiln",
+          "moles": {
+            "numerator": "10000000000",
+            "denominator": "1000869"
+          }
+        }
+      ],
+      "closing": [
+        {
+          "compartment": "kiln",
+          "species": "CaCO3",
+          "moles": "0"
+        },
+        {
+          "compartment": "kiln",
+          "species": "CaO",
+          "moles": {
+            "numerator": "10000000000",
+            "denominator": "1000869"
+          }
+        },
+        {
+          "compartment": "kiln",
+          "species": "CO2",
+          "moles": {
+            "numerator": "10000000000",
+            "denominator": "1000869"
+          }
+        }
+      ],
+      "energy": [
+        {
+          "key": "kiln",
+          "basis": "HHV",
+          "opening": {
+            "quanta": "100",
+            "basis": "HHV"
+          },
+          "inputs": [
+            {
+              "quanta": "900",
+              "basis": "HHV"
+            }
+          ],
+          "outputs": [
+            {
+              "quanta": "700",
+              "basis": "HHV"
+            }
+          ],
+          "closing": {
+            "quanta": "300",
+            "basis": "HHV"
+          }
+        }
+      ],
+      "deliveries": [
+        {
+          "load": "load-1",
+          "ticketed": "1000000",
+          "rejected": "10000",
+          "returned": "20000",
+          "delivered": "970000"
+        }
+      ],
+      "journals": [
+        {
+          "id": "energy-entry-1",
+          "currency": "USD",
+          "price_year": "2026",
+          "postings": [
+            {
+              "account": "energy-expense",
+              "debit": "100",
+              "credit": "0"
+            },
+            {
+              "account": "payable",
+              "debit": "0",
+              "credit": "100"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "cause": "2222222222222222222222222222222222222222222222222222222222222222",
+      "flows": [],
+      "transfers": [
+        {
+          "species": "CO2",
+          "from": "kiln",
+          "to": "Captured",
+          "moles": {
+            "numerator": "10000000000",
+            "denominator": "1000869"
+          }
+        }
+      ],
+      "reactions": [],
+      "closing": [
+        {
+          "compartment": "kiln",
+          "species": "CO2",
+          "moles": "0"
+        },
+        {
+          "compartment": "Captured",
+          "species": "CO2",
+          "moles": {
+            "numerator": "10000000000",
+            "denominator": "1000869"
+          }
+        }
+      ],
+      "energy": [],
+      "deliveries": [],
+      "journals": []
+    },
+    {
+      "cause": "3333333333333333333333333333333333333333333333333333333333333333",
+      "flows": [],
+      "transfers": [
+        {
+          "species": "CO2",
+          "from": "Captured",
+          "to": "Stored",
+          "moles": {
+            "numerator": "10000000000",
+            "denominator": "1000869"
+          }
+        }
+      ],
+      "reactions": [],
+      "closing": [
+        {
+          "compartment": "Captured",
+          "species": "CO2",
+          "moles": "0"
+        },
+        {
+          "compartment": "Stored",
+          "species": "CO2",
+          "moles": {
+            "numerator": "10000000000",
+            "denominator": "1000869"
+          }
+        }
+      ],
+      "energy": [],
+      "deliveries": [],
+      "journals": []
+    }
+  ],
+  "quantizations": [
+    {
+      "operation": "round-scale-1",
+      "cause": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "unit": "ug",
+      "input": "100.5",
+      "quantum": "1",
+      "output": "100",
+      "residual": "-0.5"
+    }
+  ],
+  "observations": [
+    {
+      "id": "scale-bias",
+      "support": "plant/month-1",
+      "unit": "ug",
+      "evidence": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "opening": {
+        "raw": "0"
+      },
+      "inputs": [
+        {
+          "raw": "1007"
+        }
+      ],
+      "outputs": [
+        {
+          "raw": "1000"
+        }
+      ],
+      "closing": {
+        "raw": "0"
+      }
+    },
+    {
+      "id": "rounding-only",
+      "support": "plant/reading-2",
+      "unit": "ug",
+      "evidence": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "opening": {
+        "raw": "0"
+      },
+      "inputs": [
+        {
+          "raw": "100",
+          "quantization": "round-scale-1"
+        }
+      ],
+      "outputs": [
+        {
+          "raw": "100.5"
+        }
+      ],
+      "closing": {
+        "raw": "0"
+      }
+    }
+  ]
+}

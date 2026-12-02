@@ -1,8 +1,9 @@
-# fconc-cli CONTRACT (read-only M0 calculators)
+# fconc-cli CONTRACT (read-only M0 calculators and supplied replays)
 
 The canonical fconc binary exposes executable quality calculations and discovery. It is a partial BD-013 surface.
 The asupersync integration, sealer and operational simulation are not connected; doctor reports that explicitly
 and exits degraded. Local durable journal/CAS/MMR verification, restore checks and recovery preview are available.
+Supplied scenarios can replay exact economic lifecycles, conserved physical transitions and paired forecasts.
 
 ## Inputs
 
@@ -21,12 +22,15 @@ specimen assignment, and delegates assembly and criteria to the canonical accept
 Exactly one fconc-wire JSON envelope on stdout and its matching process exit. Actual executable bytes determine
 the build digest. The input digest binds a domain-separated canonical argument array and, for forecast lanes,
 the compiled lane inventory. Ledger diagnostics additionally bind their complete canonical inspection output
-under a separate domain separator; identical path arguments do not hide a changed checkpoint or recovery plan. Low test outcomes
+under a separate domain separator; identical path arguments do not hide a changed checkpoint or recovery plan.
+Scenario replays bind the complete canonical result, including the BLAKE3 digest of the exact input file bytes,
+so changed file contents at the same path change the envelope input hash. Low test outcomes
 remain successful calculations and carry typed triggers, initial obligations and overlapping trend episodes.
 
 Registered commands: triage (also the bare invocation), capabilities, doctor, robot-docs,
 refusal explain, quality fcr, quality evaluate, quality cores, load check, evidence derive, forecast score,
-forecast lanes, ledger verify, ledger restore-verify and ledger recover (preview). The single registry generates their metadata
+forecast lanes, kiln clinker, kiln calcine, batch water, econ replay, ledger audit, forecast replay,
+ledger verify, ledger restore-verify and ledger recover (preview). The single registry generates their metadata
 and typed outputs. Evidence requests name a transform and comma-separated canonical evidence-class names; the
 core computes their partial-order meet and ceiling. These declarations are hypothetical algebra inputs and are
 never admitted as observations, calibration or source verification.
@@ -41,8 +45,9 @@ never admitted as observations, calibration or source verification.
   or silently promotes a toy result into a real claim.
 - Standard output contains envelope JSON only. Diagnostic write failures use foundation I/O exit 5.
 - Doctor distinguishes absent integrations from working calculations and reports the compiler actually used.
-- Every advertised calculator example is self-contained. Ledger examples use the documented disposable
-  durable_journal fixture; they never create or change that store themselves.
+- Every advertised calculator example is self-contained. Scenario examples read checked-in fixtures from the
+  repository root. Ledger diagnostics use the documented disposable durable_journal fixture; they never create
+  or change that store themselves.
 
 ## Refusals
 
@@ -54,9 +59,44 @@ No exit 1 or unknown-effect exit is produced by these read-only commands.
 ## What it does not claim
 
 BD-011 completion, the KILL-AS fallback, a completed BD-013 or M0, general evidence/provenance registries, full
-robot-agent ergonomics qualification, forecast registration, operational dispatch, protocol authority or real
+robot-agent ergonomics qualification, witnessed forecast admission, operational dispatch, protocol authority or real
 concrete acceptance. The shell is synchronous because these commands are pure arithmetic and read-only
 discovery; it does not claim an admitted runtime closure.
+
+## Supplied scenario replays
+
+All three commands accept exactly one `--input PATH`. The shared reader requires a regular UTF-8 file of at most
+4 MiB, checks its type before and after opening, and bounds actual reads. Collections are bounded at 4096 entries.
+The strict JSON parser rejects duplicate keys, floating numbers and exponent notation; each input object also
+rejects unknown fields. Exact quantities accept decimal strings or reduced rational objects with canonical
+integer strings and a positive denominator. Version and nominal-year fields use bounded JSON integers.
+Malformed scenario data retains 175; file access failures exit 5 and invalid command shapes exit 2.
+
+`econ replay` recognizes immutable exposure identities, remeasures them, and fully settles or releases them.
+It preserves currency, nominal year and basis, and discounts each actual payment at its actual payment date.
+Every event is applied atomically. The result includes event and exposure detail, actual cash, open liability
+and the exact zero-residual PV reconciliation. Quanta are authoritative; a supplementary major-unit rational
+may be null if converting that representation alone overflows. Count fields are canonical integer strings.
+The supplied kernel is additive: it does not implement caps, nesting, allocation or automatic physical-to-
+economic linkage. See `fixtures/econ/fx_disc_01.json` and `fixtures/econ/multi_exposure.json`.
+
+`ledger audit` checks immutable species/reaction definitions, exact boundary flows, paired internal transfers,
+reaction extents and every touched closing stock. It reports species and element balances, distinct HHV/LHV
+energy checks, delivery reconciliation and balanced monetary postings. Observed readings remain intact: raw,
+arithmetic and physical residuals are reported separately, with quantization receipts tied to their causes.
+It writes no journal. See `fixtures/conservation/calcination_capture.json` and `observed_scale_bias.json`.
+
+`forecast replay` requires both registered forecasts for every expected series/period pair, including pairs
+whose resolution is null. It validates shared targets, cutoff, horizon, score levels and weights, and checks
+input availability and resolution chronology. Revisions and mismatched identities refuse. Complete period
+and panel means are available only when their full expected matrix is resolved; partial results retain the
+missing denominator and skill_count remains zero. Supplied registration, build and snapshot SHA-256 references
+remain distinct from the file's BLAKE3 digest. Matching labels do not authenticate sources or certify physical
+support. See `fixtures/forecast/paired_replay.json`.
+
+The 24 CLI regression tests cover executable valid scenarios, exact results, malformed inputs, substantive
+domain refusals, missing forecast resolutions and file-content binding. Registry examples execute against
+these fixtures. All outputs retain supplied-Sim or replay-only scope and conservative nondecision metadata.
 
 
 ### Load ticket checks

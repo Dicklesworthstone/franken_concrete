@@ -1,9 +1,13 @@
 //! Read-only canonical handlers for Sim arithmetic and local ledger integrity diagnostics.
+mod conservation;
 mod cores;
+mod econ;
 mod forecast;
 mod kiln;
 mod ledger;
 mod load;
+mod scenario;
+mod scorecard;
 mod water;
 
 use fconc_core::acceptance::{
@@ -52,8 +56,7 @@ impl From<fconc_core::units::UnitError> for CliError {
 }
 
 fn decimal(value: &str, name: &str) -> Result<Rational, CliError> {
-    Rational::parse_decimal(value)
-        .map_err(|error| CliError::domain(error.refusal_code(), format!("--{name}: {error}")))
+    Rational::parse_decimal(value).map_err(|error| CliError::domain(error.refusal_code(), format!("--{name}: {error}")))
 }
 
 impl From<IdError> for CliError {
@@ -338,7 +341,12 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
             no_options(args)?;
             VerbOutput::Triage(JsonDocument(Json::obj(vec![
                 ("status", Json::str("M0ArithmeticAvailable")),
-                ("scope", Json::str("Sim calculations and local ledger integrity diagnostics; no operational release")),
+                (
+                    "scope",
+                    Json::str(
+                        "Sim calculations, supplied scenario replays and local ledger diagnostics; no operational release",
+                    ),
+                ),
                 (
                     "start",
                     Json::Arr(vec![
@@ -351,6 +359,9 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str(Verb::LoadCheck.spec().examples[0]),
                         Json::str(Verb::ForecastScore.spec().examples[0]),
                         Json::str(Verb::ForecastLanes.spec().examples[0]),
+                        Json::str(Verb::EconReplay.spec().examples[0]),
+                        Json::str(Verb::LedgerAudit.spec().examples[0]),
+                        Json::str(Verb::ForecastReplay.spec().examples[0]),
                         Json::str("fconc robot-docs"),
                     ]),
                 ),
@@ -430,6 +441,9 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("exact quantile, interval and Brier forecast scores"),
                         Json::str("local durable ledger verification and recovery preview"),
                         Json::str("verified public forecast lane inventory"),
+                        Json::str("exact additive economic exposure and dated cash replay"),
+                        Json::str("conserved molecular transitions and raw observational residuals"),
+                        Json::str("paired forecast scorecards with complete declared denominators"),
                     ]),
                 ),
             ]);
@@ -563,6 +577,35 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     ]),
                 ),
                 (
+                    "scenario_inputs",
+                    Json::Arr(vec![
+                        Json::str(
+                            "econ replay, ledger audit and forecast replay accept --input PATH. Run the examples from the repository root; complete inputs are in fixtures/econ, fixtures/conservation and fixtures/forecast.",
+                        ),
+                        Json::str(
+                            "Inputs are regular UTF-8 JSON files up to 4 MiB, with arrays up to 4096 items. Duplicate and unknown fields are refused. Exact amounts and times use canonical decimal strings; rationals may use already reduced numerator/denominator string objects.",
+                        ),
+                        Json::str(
+                            "econ replay version 1 takes anchor_us, money {currency,nominal_year,basis} and ordered events. Events recognize, remeasure, settle or release an exposure; actual payment IDs, dates and amounts remain separate from valuations.",
+                        ),
+                        Json::str(
+                            "Economic version and nominal_year are bounded JSON integers. Present values retain rational monetary quanta; supplementary major-unit output can be null when only its display denominator exceeds the exact size budget.",
+                        ),
+                        Json::str(
+                            "ledger audit uses schema fconc.conservation.scenario.v1 with species formulas, reaction rows, opening stocks, transitions, quantizations and observations. Every touched species and element must close; raw observations are preserved and causal attribution is not invented.",
+                        ),
+                        Json::str(
+                            "forecast replay uses schema FMT-FORECAST-REPLAY-1. Every expected series/period cell needs candidate and baseline registrations and a resolution field, explicitly null when unresolved. Partial periods have no complete mean; the full-panel mean requires every outcome.",
+                        ),
+                        Json::str(
+                            "Original forecast registration/build/source SHA-256 references are preserved. Supplied labels and first-print declarations are unverified; replay contributes zero skill and performs no inference.",
+                        ),
+                        Json::str(
+                            "Successful envelopes bind the exact input-file digest and complete replay output, so reusing a path cannot hide changed inputs. All three commands are read-only and retain conservative Sim claim limits.",
+                        ),
+                    ]),
+                ),
+                (
                     "limits",
                     Json::Arr(vec![
                         Json::str("Finite-record factors and the no-record table remain FACT[U], pending OPEN-QUAL-3."),
@@ -570,7 +613,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                             "Low results emit mathematical triggers; they do not issue acceptance or structural sign-off.",
                         ),
                         Json::str(
-                            "The core API supports a bounded Sim individual-deficiency investigation; source/authority verification, general graph execution and exposure accounting remain unimplemented.",
+                            "The core API supports a bounded Sim individual-deficiency investigation and additive exposure accounting. Source/authority verification, general graph execution and automatic linkage between those domains remain unimplemented.",
                         ),
                     ]),
                 ),
@@ -600,6 +643,9 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::QualityCores => cores::check(args)?,
         Verb::EvidenceDerive => evidence_derive(args)?,
         Verb::ForecastScore => forecast::score(args)?,
+        Verb::ForecastReplay => scorecard::replay(args)?,
+        Verb::EconReplay => econ::replay(args)?,
+        Verb::LedgerAudit => conservation::audit(args)?,
         Verb::LedgerVerify => ledger::check(args)?,
         Verb::LedgerRestoreVerify => ledger::restore(args)?,
         Verb::LedgerRecover => ledger::preview(args)?,

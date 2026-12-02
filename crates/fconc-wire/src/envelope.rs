@@ -58,6 +58,16 @@ impl Envelope {
             anchored.extend_from_slice(b"\0fconc-ledger-diagnostic-v1\0");
             anchored.extend_from_slice(data.encode().as_bytes());
             (ConcreteTime::EPOCH, hash_bytes(&anchored).to_hex(), calculator_summary(false))
+        } else if matches!(
+            output,
+            VerbOutput::EconReplay(_) | VerbOutput::LedgerAudit(_) | VerbOutput::ForecastReplay(_)
+        ) {
+            // A supplied file may change while its path and command line remain identical.
+            // Each result retains the input-byte digest and its complete replayed output.
+            let mut anchored = input.to_vec();
+            anchored.extend_from_slice(b"\0fconc-scenario-replay-v1\0");
+            anchored.extend_from_slice(data.encode().as_bytes());
+            (ConcreteTime::EPOCH, hash_bytes(&anchored).to_hex(), calculator_summary(false))
         } else {
             (ConcreteTime::EPOCH, hash_bytes(input).to_hex(), calculator_summary(false))
         };

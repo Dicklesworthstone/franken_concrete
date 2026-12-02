@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "anchor_us": "0",
+  "money": {
+    "currency": "USD",
+    "nominal_year": 2026,
+    "basis": "delivered"
+  },
+  "events": [
+    {
+      "kind": "recognize",
+      "exposure": "remediation",
+      "at_us": "0",
+      "discount": "1",
+      "subject": "1111111111111111111111111111111111111111111111111111111111111111",
+      "component": "remediation",
+      "period": {
+        "start_us": "0",
+        "end_us": "31536000000001"
+      },
+      "party": {
+        "kind": "project",
+        "id": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "value_major": "100",
+      "cause": {
+        "id": "5555555555555555555555555555555555555555555555555555555555555555",
+        "at_us": "0"
+      }
+    },
+    {
+      "kind": "settle",
+      "exposure": "remediation",
+      "at_us": "31536000000000",
+      "discount": {
+        "numerator": "10",
+        "denominator": "11"
+      },
+      "cash": [
+        {
+          "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "class": "operating",
+          "amount_major": "200",
+          "paid_at_us": "31536000000000",
+          "discount": {
+            "numerator": "10",
+            "denominator": "11"
+          },
+          "entity": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      ],
+      "cause": {
+        "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "at_us": "31536000000000"
+      }
+    }
+  ]
+}

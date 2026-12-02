@@ -81,7 +81,7 @@ pub fn registry_json() -> Json {
         (
             "scope",
             Json::str(
-                "Read-only Sim calculators, a compiled public forecast archive, and local ledger integrity diagnostics; runtime, sealer and operational simulations are pending.",
+                "Read-only Sim calculators and supplied economic, conservation and paired forecast replays, a compiled public forecast archive, and local ledger integrity diagnostics; runtime and sealer integration are pending.",
             ),
         ),
         (
@@ -128,6 +128,69 @@ pub fn schema_json(id: &str) -> Option<Json> {
         return None;
     }
     let descriptions: &[&str] = match id {
+        "FMT-ECON-REPLAY-IN-1" => Verb::EconReplay.spec().arguments,
+        "FMT-LEDGER-AUDIT-IN-1" => Verb::LedgerAudit.spec().arguments,
+        "FMT-FORECAST-REPLAY-1" => Verb::ForecastReplay.spec().arguments,
+        "FMT-ECON-REPLAY-OUT-1" => &[
+            "scope",
+            "input_status",
+            "input_digest",
+            "anchor_us",
+            "last_event_us",
+            "money",
+            "events_applied",
+            "exposure_count",
+            "cash_flow_count",
+            "totals",
+            "exposures",
+            "cash_flows",
+            "limitation",
+        ],
+        "FMT-LEDGER-AUDIT-OUT-1" => &[
+            "scope",
+            "input_digest",
+            "writes_performed",
+            "molecular_unit",
+            "elemental_unit",
+            "energy_quantum",
+            "delivery_quantum",
+            "inventory",
+            "transitions",
+            "quantizations",
+            "observations",
+            "limitations",
+        ],
+        "FMT-FORECAST-SCORECARD-1" => &[
+            "schema",
+            "scope",
+            "provenance_status",
+            "input_digest",
+            "input_digest_algorithm",
+            "rule",
+            "direction",
+            "differential",
+            "normalization",
+            "aggregation",
+            "sample_unit",
+            "inference",
+            "skill_count",
+            "limitation",
+            "lane",
+            "candidate_protocol",
+            "baseline_protocol",
+            "target_unit",
+            "expected_series",
+            "expected_periods",
+            "expected_pairs",
+            "resolved_pairs",
+            "unresolved_pairs",
+            "registered_periods",
+            "complete_periods",
+            "incomplete_periods",
+            "rows",
+            "periods",
+            "complete_panel_mean",
+        ],
         "FMT-FORECAST-LANES-OUT-1" => &["scope", "last_evidence_us", "counting_basis", "inputs", "lanes"],
         "FMT-QUALITY-FCR-OUT-1" => &[
             "scope",
@@ -279,17 +342,24 @@ pub fn schema_json(id: &str) -> Option<Json> {
             Json::obj(vec![
                 ("numerator", Json::str("canonical signed i128 decimal string")),
                 ("denominator", Json::str("canonical positive i128 decimal string; gcd reduced")),
-                ("unit", Json::str("psi, ratio, or the explicit hypothetical forecast target unit")),
+                (
+                    "unit",
+                    Json::str(
+                        "psi, ratio, declared forecast units, molecular moles, atom-moles, or explicitly named monetary/physical quanta",
+                    ),
+                ),
             ]),
         ),
         (
             "integers",
-            Json::str("Exact counts and microseconds are canonical decimal strings; v and exit are JSON u8 numbers."),
+            Json::str(
+                "Exact counts and microseconds are canonical decimal strings. v, exit and economic input version are bounded JSON numbers; economic nominal_year is a JSON integer in 1..=9999.",
+            ),
         ),
         (
             "scope",
             Json::str(
-                "Read-only Sim calculators and local ledger diagnostics; no decision-grade or operational authority.",
+                "Read-only Sim calculations, supplied scenario replays and local ledger diagnostics; no decision-grade or operational authority.",
             ),
         ),
         (
