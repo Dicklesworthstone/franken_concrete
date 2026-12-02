@@ -46,6 +46,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | exposure postings as a gate (GATE-POST-01, M0 toy) | 2026-12-02 | — | `xtask check-post`: `fconc_core::econ`'s exposure book on 4 outcome-family profiles × 10⁴ seeded paths against an integer oracle (140,154 exposures, 480,321 events, 0 differences); FX-POST-IDENT-01 pathwise, recognition-date twins, 16 planted invalid-event kinds refused atomically; FX-DISC-01 $181.8182 | [`9f65d81`](https://github.com/Dicklesworthstone/franken_concrete/commit/9f65d814fbb18399b81d8f2bf5155a0e6cedfa64) |
 | Eq. H-3 and kiln species as a gate (GATE-KILN-SPECIES-01, M0) | 2026-12-02 | — | `xtask check-kiln`: Eq. H-3 parsed from P2, P3A §14.4 and App D to one tree that equals `fconc_core::kiln::h3_factor` on 10⁴ seeded assays (IR-22); 10⁴ seeded feeds close Ca, Mg, C, O exactly; KAT-KILN-03/04, KA-CON-21 and FX-KILN-CALC/CAPTURE/BIAS | [`150d636`](https://github.com/Dicklesworthstone/franken_concrete/commit/150d636e400361d9d1253d873a6c2a782372dcae) |
 | Proper scores as a gate (GATE-SCORE-01, M0 in part) | 2026-12-02 | — | `xtask check-score`: the Brier score is proper on the step-0.02 grids, the quantile score converges to CRPS (FX-SCORE-CRPS-01's three values), 20 improper registrations refused 244, 10⁴ seeded quantile/WIS/categorical scores equal xtask's arithmetic; the log score is not built | [`8f072f7`](https://github.com/Dicklesworthstone/franken_concrete/commit/8f072f743b9677e7a75d2c06b3a972b43f9a377a) |
+| No-laundering rules as a gate (GATE-CLAIM-01, M0 in part) | 2026-12-02 | — | `xtask check-claim`: the ADR-CLAIM-03 order on all pairs and triples; NL-1/NL-2 on 10⁵ generated provenance DAGs; NL-9 admission (208/407/404/206/202); INV-ENV-1's decision-grade floor and reason order; FX-EVID-NL1, FX-ORIGIN and FX-ENV-EPI-01's reasons; NL-3/FX-VERIFY not built | [`8341045`](https://github.com/Dicklesworthstone/franken_concrete/commit/8341045d39137906c05bb346315ee00e10793abb) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -952,6 +953,88 @@ Not built:
   therefore stay open.
 
 Representative commit: [`8f072f7`](https://github.com/Dicklesworthstone/franken_concrete/commit/8f072f743b9677e7a75d2c06b3a972b43f9a377a). Bead: fcb-00v.23.1 (in progress).
+
+## 21. The no-laundering rules under a gate: GATE-CLAIM-01, M0 leg in part (2026-12-02)
+
+**GATE-CLAIM-01 (P2 §7, §7.9, §11.5; ADR-CLAIM-03, ADR-CLAIM-09; GPR EM-05, EM-06; IR-15).** `fconc_core::claim`
+holds the evidence-class order, the NL-1 derivation rule, validity supports, the origin and information-set
+admission checks, and the INV-ENV-1 decision-grade summary that every envelope carries. It had its own tests but
+no gate. `xtask check-claim` now runs the part of the gate's M0 leg that this code can answer, in `check-all`.
+
+The class order:
+- xtask writes the ADR-CLAIM-03 partial order (P2.md:51) as an explicit covering relation.
+- On all 64 pairs and 512 triples, `meet` must equal the greatest lower bound found by search, and `at_least` must
+  equal the order. `meet` must be commutative, associative and idempotent.
+
+NL-1 and NL-2 on 10⁵ seeded provenance DAGs (340,683 derived nodes):
+- Each derived node is checked against xtask's own propagation. Its class must be glb(ceiling, glb(inputs)), using
+  the §7.4 ceiling table (P2.md:221). Its origins must be the union of its inputs' origins, and its availability the
+  latest of theirs. Its support membership at a seeded point must match too.
+- Every possible stored label is judged (2.7 million). A label at or below the computed class passes; any other
+  refuses 201.
+- 8,839 planted invalid derivations are each refused with their code. They cover a model, bridge or transfer without
+  its own support (208), a derivation posing as an observation (201), and a derivation with no input (200).
+
+NL-9 and admission:
+- Each DAG's last node is admitted for a seeded use: a mode, purpose, target origin, information cutoff and support
+  point.
+- xtask predicts which rules the use breaks: support (208), synthetic ancestry for an observed target (407), a
+  counterfactual outside Sim (404), the cutoff (206), and an assertion as a decision input (202).
+- The module must accept exactly when no rule is broken, and otherwise refuse with one of the broken codes.
+- The run drew 10,628 uses that break no rule. Uses that break one rule alone: 208 38,598, 407 431, 404 633,
+  206 5,742, 202 1,132.
+
+INV-ENV-1, the decision-grade floor, on the same DAGs:
+- Each DAG gives one summary over 1–3 of its nodes, with seeded knowledge states, calibration, support points and
+  use context. These summaries come from a second seeded stream, so the DAG numbers above are unchanged.
+- The module's reasons must be exactly the conditions P2.md:1469 says fail, each once and in P2's declaration order.
+  It must be decision-grade exactly when none fails, and its weakest class, origins, validity and calibration flag
+  must agree.
+- The world rule is xtask's reading of INV-P3: a Sim receipt fits only Sim, and a real decision fits only Real.
+- The run drew 1,644 decision-grade summaries and 98,356 that are not. Each condition failed alone at least 43
+  times (synthetic_origin); class_below_modelled_calibrated failed alone 5,004 times.
+
+Known answers:
+- FX-EVID-NL1-01: mass / density from two Measured leaves is Derived, and a planted Measured label refuses 201.
+- FX-EVID-NL1-02: a validated maturity model is ModelledCalibrated. It is admitted at 20 °C inside its 5–35 °C
+  support and refused 208 at 40 °C.
+- FX-EVID-NL1-03, copy half: a copied assertion stays Assertion.
+- FX-EVID-NL1-04, class half: an exact st → µg conversion stays Measured.
+- FX-ORIGIN-01..03, in one run:
+  - a synthetic cylinder cannot calibrate a real sensor (407);
+  - a real lab result ingested read-only in Shadow calibrates a real-material model;
+  - the same result cannot enter an earlier forecast's information set (206).
+- INV-ENV-1 on FX-ENV-EPI-01's example block (P2.md:1500): a Known, unassessed ModelledUncalibrated public
+  observation, used descriptively in Shadow, gives exactly `class_below_modelled_calibrated, world_not_real`.
+- The eight reasons are spelled on the wire as P2.md:1442 spells them.
+- A calibrated, Known measurement for a real decision is decision-grade; a summary of nothing is not.
+
+Verification: the xtask test runs three planted records, and each is named.
+- NL-1 as "the weakest input's class", the rule P2 rejects, is named DerivationDiffersFromOracle,
+  InvalidDerivationAccepted and KnownAnswerMismatch (FX-EVID-NL1-01).
+- Shadow treated as a synthetic target, the one-axis model ADR-CLAIM-09 rejects, is named AdmissionDiffersFromOracle
+  and KnownAnswerMismatch (FX-ORIGIN-01).
+- A summary that assumes the UnmodeledRisk wrapper is present is named SummaryDiffersFromOracle, and nothing else.
+
+Build on the rch Linux worker: clippy clean, 459 tests passed, check-all 31/31 Pass (GATE-CLAIM-01 record
+d9a9cdabc6a4b491). Verified by this session only.
+
+Delivered capability: each `check-all` re-proves the following.
+- No derivation in `fconc_core::claim` labels a value above what its transform and inputs support.
+- Synthetic, counterfactual and late evidence cannot reach an observed target or an earlier information set.
+- `decision_grade` is true only on INV-ENV-1's floor, and the reasons are listed exactly as P2 orders them.
+
+Not built:
+- NL-3 and FX-VERIFY-01..03. No attestation, `AdoptForDecision` or `VerifyAgainstSource` code exists, so
+  FX-EVID-NL1-03's signature half is not checked either.
+- FX-EVID-NL1-04's lineage: evidence carries no observation id or derivation edges.
+- FMT-CLAIM-1 golden bytes.
+- The planted `metric_key: String` build failure. There is no `Claim<T>` type, and the check needs a compile-fail
+  harness.
+- NL-4..NL-8 and NL-10..NL-14.
+
+Representative commits: [`8341045`](https://github.com/Dicklesworthstone/franken_concrete/commit/8341045d39137906c05bb346315ee00e10793abb) (the gate),
+[`15a6076`](https://github.com/Dicklesworthstone/franken_concrete/commit/15a6076df128efcc5b33ba2c56caa2c908d2e49d) (INV-ENV-1). Bead: fcb-00v.7.1 (in progress).
 
 ## Repository
 
