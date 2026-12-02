@@ -19,6 +19,7 @@ spec.loader.exec_module(tape)
 BLS = "0a0116c38db2c652148072e13e1cec611216647e76b3e5fe499eefcb277b91a6"
 RELEASE = tape.instant("2026-12-15T13:30:00Z")  # scenario clock
 RECORDED = tape.instant("2026-12-01T08:00:00Z")
+NEXT_RELEASE = tape.instant(tape.RELEASES["2026-12"])  # BLS's posted time for the following target
 
 
 class ForecastTests(unittest.TestCase):
@@ -46,6 +47,39 @@ class ForecastTests(unittest.TestCase):
             self.assertEqual(p["counted"], "Unwitnessed")
             self.assertIsNone(p["witness_token"])
             self.assertIsNone(p["size_receipt"])
+
+    def test_release_times_are_0830_eastern_after_their_reference_month(self):
+        utc = dt.timezone.utc
+        for target, posted in tape.RELEASES.items():
+            t = tape.instant(posted)
+            edt = dt.datetime(2027, 3, 14, 7, tzinfo=utc) <= t < dt.datetime(2027, 11, 7, 6, tzinfo=utc)
+            self.assertLess(t, dt.datetime(2028, 3, 12, tzinfo=utc), "extend the DST rule before 2028 targets")
+            self.assertEqual((t.hour, t.minute, t.second), (12 if edt else 13, 30, 0), target)
+            year, mon = divmod(tape.month(target) + 1, 12)
+            self.assertGreaterEqual(t, dt.datetime(year, mon + 1, 1, tzinfo=utc), f"{target} is not over")
+
+    def test_a_registration_cannot_choose_its_release_time(self):
+        # PX-FCST-01: a row that names a later release gets a later cutoff, so a registration made after the real
+        # release could be witnessed "before its cutoff". The release must be BLS's posted time for the target.
+        for release in (RELEASE + dt.timedelta(days=1), RELEASE - dt.timedelta(minutes=1)):
+            with self.assertRaisesRegex(tape.Refusal, "222.*not BLS's published time for 2026-11"):
+                tape.registrations(BLS, "2026-11", release, RECORDED, "a" * 64, tape.load_snapshot)
+        with patch.dict(tape.RELEASES), self.assertRaisesRegex(tape.Refusal, r"for 2026-11 \(None\)"):
+            del tape.RELEASES["2026-11"]
+            tape.registrations(BLS, "2026-11", RELEASE, RECORDED, "a" * 64, tape.load_snapshot)
+        # The committed tape, rewritten with a later release and cutoff and rehashed, no longer reads.
+        committed = tape.ROOT / "archive/forecasts/rl-con-03.jsonl"
+        forged = []
+        for line in committed.read_bytes().splitlines():
+            row = json.loads(line)
+            row["registration"].update(posted_release_at="2027-03-01T13:30:00.000000Z",
+                                       information_cutoff="2027-02-27T13:30:00.000000Z")
+            row["sha256"] = tape.sha(tape.canonical(row["registration"]))
+            forged.append(tape.canonical(row) + b"\n")
+        self.path.write_bytes(b"".join(forged))
+        with self.assertRaisesRegex(tape.Refusal, "not BLS's published time"):
+            tape.read_tape(self.path, tape.load_snapshot)
+        self.assertEqual(len(tape.read_tape(committed, tape.load_snapshot)), 12)
 
     def test_exact_index_precision_model(self):
         # Positive indices beyond 2^53 with a known constant month-on-month log change.
@@ -218,11 +252,11 @@ runpy.run_path(sys.argv[0], run_name="__main__")
             return RELEASE, {k: {t + 1: v for t, v in vs.items()} for k, vs in histories.items()}
 
         with self.assertRaisesRegex(tape.Refusal, "effective witnessed Day-1"):
-            tape.append(self.path, "8" * 64, "2026-12", RELEASE + dt.timedelta(days=31), lambda: RELEASE,
+            tape.append(self.path, "8" * 64, "2026-12", NEXT_RELEASE, lambda: RELEASE,
                         load=next_history, **options)
         self.assertEqual(self.path.read_bytes(), old)
         # A subsequent month may reference the test that actually was sealed before the first resolution.
-        self.assertEqual(tape.append(self.path, "8" * 64, "2026-12", RELEASE + dt.timedelta(days=31), lambda: RELEASE,
+        self.assertEqual(tape.append(self.path, "8" * 64, "2026-12", NEXT_RELEASE, lambda: RELEASE,
                                      load=next_history, day1=True), 12)
         self.assertTrue(self.path.read_bytes().startswith(old))
         self.assertEqual(len(tape.read_tape(self.path, next_history)), 24)

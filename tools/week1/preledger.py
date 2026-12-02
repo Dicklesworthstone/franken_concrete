@@ -27,6 +27,18 @@ LEVELS = ("0.1", "0.5", "0.9")
 EMPIRICAL = "bls-12m-empirical-log-mom-v1"
 SEASONAL = "bls-null0-seasonal-naive-log-mom-v1"
 DIGEST = re.compile(r"[0-9a-f]{64}")
+# Posted PPI release times (UTC) by reference month, from BLS's schedule
+# (https://www.bls.gov/schedule/news_release/ppi.htm, read 2026-12-01). Every release is at 08:30 ET: 13:30 UTC under
+# EST and 12:30 UTC under EDT (2027-03-14 to 2027-11-07). A registration's cutoff is two days before its target's
+# release, so a release time the row could choose would let a registration made after the release claim a later
+# cutoff and count (PX-FCST-01). A target missing here refuses until its posted time is added.
+RELEASES = {
+    "2026-10": "2026-11-13T13:30:00Z", "2026-11": "2026-12-15T13:30:00Z", "2026-12": "2027-01-14T13:30:00Z",
+    "2027-01": "2027-02-12T13:30:00Z", "2027-02": "2027-03-12T13:30:00Z", "2027-03": "2027-04-14T12:30:00Z",
+    "2027-04": "2027-05-13T12:30:00Z", "2027-05": "2027-06-11T12:30:00Z", "2027-06": "2027-07-15T12:30:00Z",
+    "2027-07": "2027-08-10T12:30:00Z", "2027-08": "2027-09-10T12:30:00Z", "2027-09": "2027-10-15T12:30:00Z",
+    "2027-10": "2027-11-12T13:30:00Z", "2027-11": "2027-12-15T13:30:00Z",
+}
 
 
 class Refusal(ValueError):
@@ -165,6 +177,9 @@ def registrations(snapshot, target, release, recorded, build, load):
                 "counted": "Late" if recorded >= cutoff else "Unwitnessed",
             }
             rows.append({"registration": p, "sha256": sha(canonical(p))})
+    posted = RELEASES.get(target)
+    if posted is None or instant(posted) != release:
+        raise Refusal(222, f"posted release {stamp(release)} is not BLS's published time for {target} ({posted})")
     return rows
 
 
