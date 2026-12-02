@@ -309,6 +309,19 @@ kill = "the PR is refused"
 fallback = "plan §23.9: without the record, the safe-harbor path is Unknown and S11 resolves through Subpart RR alone; §45Q stays Sim-only (OPEN-REG-5)"
 
 [[gate]]
+id = "GATE-CONS-01"
+leg = "M0"
+from = "M0"
+section = "§12.5"
+commands = ["check-cons"]
+pass_rule = "Types and toy ledger (fconc_ledger::conservation). 10⁶ seeded commits run against ConservedLedger; about half are broken one way (a closing moved, a residual parked in a plug stock, a draw on an empty plug, a closing dropped or duplicated, a reaction product left at its opening) and some overdraw a stock. xtask keeps its own inventory in integer ticks of 1/2520 mol and refuses a commit unless its closings cover exactly the touched stocks, once each, and each equals opening + in − out + Σ coefficient × extent and is nonnegative. Pass: 0 unbalanced commits accepted, 0 balanced commits refused, every refusal 226, the inventory unchanged after each refusal, and every accepted commit's species and element balances equal to xtask's own. Known answers: FX-CONS-CALC-01 (1,000 kg CaCO₃ → 560.29 kg CaO + 439.71 kg CO₂, carbon 120.003 kg before and after, CO₂/CaO 0.784799, the ledger's moles at the plan's atomic weights equal fconc_core::kiln's masses exactly, and the second table C 12.011, O 15.999 gives 120.007 kg and fails); FX-CONS-CAPTURE-01 (kiln → Gas → Captured → Stored with carbon unchanged at every step, stack CO₂ down by the captured mass, a planted capture that deletes CO₂ refused 226); the planted plug-account commits refused 226; FX-CONS-SCALE-01 (a +0.7% bias kept raw as a 7-unit physical residual, attribution refused 213, the same bias booked as a transition refused 226); FX-WATER-01..03 and the runtime half of FX-CONS-WATERDIM-01 (W ≤ r_max × M_cm in mass); FX-QTY-ALLOC-01 and FX-QTY-MOIST-01 through the observation audit with no physical residual, and an unlinked receipt refused 227. Not built: FX-CONS-WATERDIM-01's compile-time half (needs a compile-fail harness), P3C ElementalCarbon / CarbonState (no such type yet), and the M1 kernel leg (BD-085)."
+prerequisites = ["crates/fconc-ledger/src/conservation", "crates/fconc-core/src/kiln.rs", "crates/fconc-core/src/water.rs"]
+data_clock = "M0; then every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "plan §12.5: an integrity gate passes or blocks (KILL-CONS-1 is an IE-only record); no ledger commit is admitted while it fails"
+
+[[gate]]
 id = "GATE-FLAGS-01"
 leg = "M0"
 from = "M0"

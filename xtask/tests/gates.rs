@@ -602,6 +602,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-FCST-SIZE-01", "M0", "check-fcst-size"),
         ("GATE-FLAGS-01", "M0", "check-flags"),
         ("GATE-REG-06", "M0", "check-reg-notice"),
+        ("GATE-CONS-01", "M0", "check-cons"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -2441,4 +2442,65 @@ fn gate_reg_06_notice_2026_50_pinned_and_read_against_source() {
         "ScriptFailed"
     );
     record_pair("GATE-REG-06", "gate-reg-06", &[SCRIPT, FIXTURE, MANIFEST], &run, &neg);
+}
+
+/// GATE-CONS-01, M0 leg (P2 §12.5; ADR-CONS-01..03): fconc-ledger's conserved ledger against seeded commits and the
+/// CALC, CAPTURE, SCALE, WATER and QTY known answers. The planted record runs the same fuzz on a ledger that accepts
+/// every commit, and each unbalanced acceptance is named.
+#[test]
+fn gate_cons_01_fuzzed_commits_and_known_answers() {
+    use fconc_ledger::conservation::{ConservedLedger, Transition, TransitionAudit};
+    use xtask::cons_gate::{SEED, SOURCES, check_cons, check_cons_with};
+    let run = check_cons(SEED, 20_000);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let arith = |name: &str| run.arith.iter().filter(|(n, _)| n == name).map(|(_, t)| t.clone()).collect::<Vec<_>>();
+    assert!(arith("fuzz")[0].starts_with("20000 commits, seed 0xc0a500015eed0001"), "{run:?}");
+    assert!(arith("fuzz")[0].contains("unbalanced accepted 0, balanced refused 0"), "{run:?}");
+    let known: Vec<&str> =
+        run.arith.iter().filter(|(n, _)| n.starts_with("known ")).map(|(_, t)| t.as_str()).collect();
+    assert_eq!(known.len(), 7, "{known:?}");
+    let known = known.join("\n");
+    for want in [
+        "560.29 kg CaO + 439.71 kg CO₂ = 1000 kg; carbon 120.003 kg before and after; CO₂/CaO 0.784799, 0.785",
+        "the second table gives 120.007 kg carbon and fails",
+        "planted deletion refused 226",
+        "a draw on an empty plug both refused 226",
+        "physical residual 7 (0.7%), attribution refused 213",
+        "the water receipt unlinked refuses 227",
+        "150 kg ≤ 0.375 × 400 kg true, ≤ 0.37 × 400 kg false",
+    ] {
+        assert!(known.contains(want), "{want}\n{known}");
+    }
+    assert_eq!(arith("not built").len(), 1);
+    let lenient = |ledger: &mut ConservedLedger, t: &Transition| {
+        ledger.apply(t).or_else(|_| {
+            Ok(TransitionAudit { cause: t.cause, species: vec![], elements: vec![], additional_checks: [0; 3] })
+        })
+    };
+    let neg = check_cons_with(SEED, 2_000, &lenient);
+    assert!(!neg.violations.is_empty());
+    assert!(
+        neg.violations
+            .iter()
+            .all(|v| v.code == "GATE-CONS-01" && v.name == "UnbalancedCommitAccepted" && v.exit == 8),
+        "{:?}",
+        neg.violations
+    );
+    let problems = neg.arith.iter().find(|(n, _)| n == "fuzz problems UnbalancedCommitAccepted");
+    assert!(problems.is_some_and(|(_, t)| t.ends_with(" in all (first 5 listed)")), "{:?}", neg.arith);
+    // A ledger that refuses every commit, and one whose audit drops its element rows: each is named too.
+    let strict = |_: &mut ConservedLedger, _: &Transition| {
+        Err(fconc_core::units::UnitError::new(fconc_core::refusal::RefusalCode::ConservationViolation, "refuse all"))
+    };
+    let refused = check_cons_with(SEED, 500, &strict);
+    assert!(!refused.violations.is_empty() && refused.violations.iter().all(|v| v.name == "BalancedCommitRefused"));
+    let blind = |ledger: &mut ConservedLedger, t: &Transition| {
+        ledger.apply(t).map(|mut audit| {
+            audit.elements.clear();
+            audit
+        })
+    };
+    let blinded = check_cons_with(SEED, 500, &blind);
+    assert!(!blinded.violations.is_empty() && blinded.violations.iter().all(|v| v.name == "AuditDisagrees"));
+    record_pair("GATE-CONS-01", "gate-cons-01", &SOURCES, &run, &neg);
 }

@@ -135,7 +135,7 @@ name = "xtask"
 layer = "dev"
 milestone = "M0"
 maturity = ["M0:AP"]
-deps = ["fconc-core", "fconc-wire"]
+deps = ["fconc-core", "fconc-wire", "fconc-ledger"]
 external = []
 
 [[crate]]

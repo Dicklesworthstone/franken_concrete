@@ -34,5 +34,6 @@ name = "xtask"
 version = "0.0.1"
 dependencies = [
  "fconc-core",
+ "fconc-ledger",
  "fconc-wire",
 ]
