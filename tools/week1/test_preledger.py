@@ -138,6 +138,78 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.assertEqual(sorted(added), [0, 0, 0, 12])
         self.assertEqual(len(tape.read_tape(self.path, tape.load_snapshot)), 12)
 
+    def test_prospective_design_is_replayed_with_frozen_harness(self):
+        design = {"lane": "RL-CON-03", "series": list(tape.SERIES), "sample_unit": "calendar_month",
+                  "analysis_month": 24, "horizon_months": 1, "hac_lag": 3, "test": "DM-HAC-Bartlett",
+                  "test_family": "FixedSingleLook", "alpha": "1/120", "delta_min_sd": "0.3"}
+        spec = {"design": design, "candidate": tape.EMPIRICAL, "baseline": tape.SEASONAL,
+                "nuisance_reestimation": {"months": [12, 18], "planning_procedure": "Recompute monthly sample covariance"},
+                "interim_futility": None}
+        source = (script.parent / "forecast_size.py").read_bytes()
+        receipt = tape.binding.replay(source, tape.canonical(design), "1")
+        options = {"test_spec": spec, "size_receipt": receipt}
+        self.assertEqual(self.record(**options), 12)
+        original = self.path.read_bytes()
+        self.assertEqual(self.record(**options), 0)
+        self.assertEqual(self.path.read_bytes(), original)
+        regs = tape.read_tape(self.path, tape.load_snapshot)
+        self.assertEqual({r["registration"]["size_receipt"] for r in regs.values()}, {tape.sha(receipt)})
+        self.assertTrue(all(r["registration"]["test_spec"] == spec for r in regs.values()))
+        expected_build = tape.sha(tape.canonical({"preledger.py": tape.sha(script.read_bytes()),
+            "inference_binding.py": tape.sha((script.parent / "inference_binding.py").read_bytes())}))
+        self.assertEqual({r["registration"]["build_sha256"] for r in regs.values()}, {expected_build})
+        with self.assertRaisesRegex(tape.Refusal, "different inputs"):
+            self.record()
+        with self.assertRaisesRegex(tape.Refusal, "different inputs"):
+            self.record(**{**options, "test_spec": {**spec, "nuisance_reestimation": {
+                "months": [12, 18], "planning_procedure": "Different planning procedure"}}})
+        evidence = self.path.parent / "inference-size"
+        original_script = evidence / (tape.sha(source) + ".py")
+        original_script.write_bytes(source + b"#corrupt")
+        with self.assertRaisesRegex(tape.Refusal, "different rehearsal"):
+            tape.read_tape(self.path, tape.load_snapshot)
+        original_script.write_bytes(source)
+        (evidence / (tape.sha(receipt) + ".json")).unlink()
+        with self.assertRaisesRegex(tape.Refusal, "222"):
+            tape.read_tape(self.path, tape.load_snapshot)
+
+        # Refuse input substitution even with a newly computed digest.
+        fake = json.loads(receipt)
+        fake["regimes"]["student_t3"]["power_shortfall"] = False
+        with self.assertRaisesRegex(ValueError, "independent reproduction"):
+            tape.check_binding(spec, tape.canonical(fake) + b"\n", source)
+        with self.assertRaisesRegex(ValueError, "six ordered"):
+            tape.check_binding({**spec, "baseline": "other"}, receipt, source)
+        with self.assertRaisesRegex(ValueError, "exact design"):
+            tape.check_binding({**spec, "design": {**design, "hac_lag": 2}}, receipt, source)
+        fake["seed"] = "2"
+        with self.assertRaisesRegex(ValueError, "seed 1"):
+            tape.check_binding(spec, tape.canonical(fake) + b"\n", source)
+
+        other = self.path.with_name("late")
+        with self.assertRaisesRegex(tape.Refusal, "at or after"):
+            tape.append(other, BLS, "2026-11", RELEASE, lambda: RELEASE, **options)
+        self.assertFalse(other.exists())
+        # Already published rows keep their original null fields.
+        self.path = self.path.with_name("previous")
+        self.record()
+        old = self.path.read_bytes()
+        with self.assertRaisesRegex(tape.Refusal, "different inputs"):
+            self.record(**options)
+        self.assertEqual(self.path.read_bytes(), old)
+        captured, histories = tape.load_snapshot(BLS)
+
+        # The next PPI release can provide another target, but cannot reopen the Day-1 alpha.
+        def next_history(digest):
+            if digest == BLS:
+                return captured, histories
+            return RELEASE, {k: {t + 1: v for t, v in vs.items()} for k, vs in histories.items()}
+
+        with self.assertRaisesRegex(tape.Refusal, "prior scheduled resolution"):
+            tape.append(self.path, "8" * 64, "2026-12", RELEASE + dt.timedelta(days=31), lambda: RELEASE,
+                        load=next_history, **options)
+        self.assertEqual(self.path.read_bytes(), old)
+
 
 if __name__ == "__main__":
     unittest.main()

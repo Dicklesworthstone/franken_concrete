@@ -22,7 +22,7 @@ The script evaluates the log ratio with 50-digit decimal arithmetic and rounds p
 
 The entire twelve-row batch is published atomically. Repeating a registration preserves the original timestamps and bytes. Changing the snapshot or release time for the same target is refused. Verification replays the forecast from captured bytes and checks the wire encoding, digest, batch completeness and derived fields. Proof of when a row existed comes from the external witness below, not from the tape.
 
-Each row's `counted` field records its state when it was written: `Unwitnessed` on time, `Late` at or beyond cutoff. The tape is never rewritten, so a later witness does not change that field. All rows contribute zero to a skill count, because no inference-size receipt is sealed with any registration (GATE-FCST-SIZE-01). This is the unsealed Week-1 writer for one lane. The inference-size gate, additional lanes and ledger import are separate remaining work.
+Each row's `counted` field records its state when it was written: `Unwitnessed` on time, `Late` at or beyond cutoff. The tape is never rewritten, so a later witness does not change that field. The existing public registrations contribute zero to skill counts. The first 12 BLS rows were written without an inference specification or size receipt.
 
 ## Rehearse a monthly primary-lane test
 
@@ -50,6 +50,30 @@ consecutive `{"month":"YYYY-MM","loss_differences":{...}}` rows. Each map suppli
 strings, or the entire map is `null` for a missing month. Missing months retain their calendar positions in the
 HAC lag calculation. A declared count of panel cells or an effective sample size refuses with FCONC-REF-246
 (exit 3). The output carries the observed and calendar-month counts and gives zero skill credit.
+
+### Bind an owner-selected design to a new BLS forecast
+
+Prepare `test-spec.json` with these fields. The six-series, one-month-ahead primary-lane design in `design` is
+the same object passed to the rehearsal. The two protocols are `bls-12m-empirical-log-mom-v1` in `candidate`
+and `bls-null0-seasonal-naive-log-mom-v1` in `baseline`. Set `nuisance_reestimation` to an object containing
+`"months":[12,18]` and the owner's explicit `planning_procedure` string. Set `interim_futility` to `null` for
+the supported fixed single look with no interim retirement.
+
+```sh
+python3 -I -S tools/week1/preledger.py record --snapshot "$BLS_SNAPSHOT_SHA256" \
+  --target "$REFERENCE_MONTH" --release-at "$POSTED_RELEASE_UTC" \
+  --test-spec test-spec.json --size-receipt size.json /path/to/ppi.jsonl
+python3 -I -S tools/week1/preledger.py verify /path/to/ppi.jsonl
+```
+
+The writer replays the complete seed-1, 10,000-replication rehearsal before recording its timestamp. It checks
+all six fresh null regimes. The registration digest commits to the full specification and the SHA-256 of the
+receipt, including power shortfalls. Keep the sibling `inference-size/` directory with the tape. It holds
+the canonical receipt and its reviewed harness version. Offline readers verify both objects and independently
+recompute the receipt. The tape writer refuses a changed design, a late first attachment, or a request to
+retrofit existing rows. A first attachment to a tape with earlier forecasts must also precede their earliest
+scheduled resolution. Timestamp witnessing remains a separate step. A bound forecast still carries zero
+skill credit pending prospective resolution and assessment.
 
 ## RL-CON-01 and RL-CON-02 (USGS MIS)
 

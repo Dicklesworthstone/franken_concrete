@@ -6,6 +6,7 @@ import datetime as dt
 import fcntl
 import functools
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -14,7 +15,11 @@ import sys
 import tempfile
 from decimal import Decimal, localcontext, ROUND_HALF_EVEN
 
-ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+_binding = importlib.util.spec_from_file_location("inference_binding", HERE / "inference_binding.py")
+binding = importlib.util.module_from_spec(_binding)
+_binding.loader.exec_module(binding)
+ROOT = HERE.parents[1]
 MANIFEST = ROOT / "archive/first-print/MANIFEST.jsonl"
 LANE = "RL-CON-03"
 SERIES = ("WPU1322", "WPU1331", "WPU1332", "WPU1333", "WPU1334", "WPU1335")
@@ -168,6 +173,35 @@ def key(row):
     return p["target_period"], p["learning_protocol"], p["series"]
 
 
+def bind(rows, test_spec, receipt):
+    if test_spec is not None:
+        for row in rows:
+            registration = row["registration"]
+            registration["test_spec"] = test_spec
+            registration["size_receipt"] = receipt
+            row["sha256"] = sha(canonical(registration))
+    return rows
+
+
+def check_binding(test_spec, receipt, source):
+    binding.check(test_spec, receipt, source, protocols=(EMPIRICAL, SEASONAL), series=SERIES,
+                  canonical=canonical, parse=parse_json)
+
+
+def read_binding(directory, receipt_digest, spec_bytes):
+    if not isinstance(receipt_digest, str) or not DIGEST.fullmatch(receipt_digest):
+        raise ValueError("invalid inference-size receipt digest")
+    data = (directory / (receipt_digest + ".json")).read_bytes()
+    if sha(data) != receipt_digest:
+        raise ValueError("inference-size receipt digest mismatch")
+    receipt = parse_json(data)
+    harness = receipt["script_sha256"]
+    if not isinstance(harness, str) or harness not in binding.HARNESSES:
+        raise ValueError("unrecognized forecast-size harness digest")
+    source = (directory / (harness + ".py")).read_bytes()
+    check_binding(parse_json(spec_bytes), data, source)
+
+
 def read_tape(path, load):
     """Check canonical bytes, recompute both forecasts and reject duplicate or incomplete batches."""
     existing = {}
@@ -178,6 +212,9 @@ def read_tape(path, load):
     def reproduce(snapshot, target, release, recorded, build):
         return {key(r): r for r in registrations(snapshot, target, instant(release), instant(recorded), build, load)}
 
+    verify_binding = functools.lru_cache(maxsize=16)(read_binding)
+    accepted_binding = None
+    first_release = None
     batches = {}
     with path.open("rb") as stream:
         for n, line in enumerate(stream, 1):
@@ -187,35 +224,88 @@ def read_tape(path, load):
                 batch = (p["input_snapshot_sha256"], p["target_period"], p["posted_release_at"],
                          p["recorded_at"], p["build_sha256"])
                 k = key(row)
-                if canonical(row) + b"\n" != line or k in existing or row != reproduce(*batch).get(k):
+                receipt = p["size_receipt"]
+                expected = reproduce(*batch).get(k)
+                if receipt is not None:
+                    if accepted_binding is None and first_release is not None and instant(p["recorded_at"]) >= first_release:
+                        raise ValueError("Day-1 test first attached after a prior scheduled resolution")
+                    if p.get("counted") != "Unwitnessed":
+                        raise ValueError("a bound batch must precede its information cutoff")
+                    spec = p["test_spec"]
+                    spec_bytes = canonical(spec)
+                    verify_binding(path.parent / "inference-size", receipt, spec_bytes)
+                    if expected:
+                        expected = bind([{"registration": dict(expected["registration"])}], spec, receipt)[0]
+                    batch += (receipt, spec_bytes)
+                current_binding = batch[5:] or None
+                if accepted_binding is not None and accepted_binding != current_binding:
+                    raise ValueError("registered test specification or size receipt changed")
+                accepted_binding = current_binding
+                release = instant(p["posted_release_at"])
+                first_release = min(first_release, release) if first_release is not None else release
+                if canonical(row) + b"\n" != line or k in existing or row != expected:
                     raise ValueError("duplicate, noncanonical, or unreproducible row")
                 batches[batch] = batches.get(batch, 0) + 1
                 existing[k] = row
             except Refusal:
                 raise
-            except (ValueError, TypeError, KeyError, AttributeError) as err:
+            except (ValueError, OSError, TypeError, KeyError, AttributeError) as err:
                 raise Refusal(222, f"invalid pre-ledger row {n}: {err}") from err
     if any(n != len(SERIES) * 2 for n in batches.values()):
         raise Refusal(222, "incomplete forecast batch")
     return existing
 
 
-def append(tape, snapshot, target, release, now, *, load=load_snapshot):
+def append(tape, snapshot, target, release, now, *, load=load_snapshot, test_spec=None, size_receipt=None):
     """Serialize writers and atomically publish a complete pair of forecasts across six series."""
     tape = tape.resolve()
     tape.parent.mkdir(parents=True, exist_ok=True)
-    build = sha(Path(__file__).read_bytes())
+    writer = Path(__file__).read_bytes()
+    if test_spec is None:
+        build = sha(writer)
+    else:
+        # Commit to both program components with unambiguous boundaries; the receipt pins its own harness.
+        build = sha(canonical({"preledger.py": sha(writer),
+                               "inference_binding.py": sha((HERE / "inference_binding.py").read_bytes())}))
     load = functools.lru_cache(maxsize=16)(load)
     with tape.with_name(tape.name + ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         existing = read_tape(tape, load)
-        rows = registrations(snapshot, target, release, now(), build, load)
+        if (test_spec is None) != (size_receipt is None):
+            raise ValueError("--test-spec and --size-receipt must be supplied together")
+        receipt_digest = sha(size_receipt) if size_receipt is not None else None
+        # Reproduce all three phases before taking the registration clock.
+        if size_receipt is not None:
+            receipt = parse_json(size_receipt)
+            harness = receipt.get("script_sha256") if isinstance(receipt, dict) else None
+            if not isinstance(harness, str) or harness not in binding.HARNESSES:
+                raise ValueError("unrecognized forecast-size harness digest")
+            archived = tape.parent / "inference-size" / (harness + ".py")
+            source = archived.read_bytes() if archived.exists() else (HERE / "forecast_size.py").read_bytes()
+            check_binding(test_spec, size_receipt, source)
+        rows = bind(registrations(snapshot, target, release, now(), build, load), test_spec, receipt_digest)
         prior = existing.get(key(rows[0]))
         if prior is not None:
             p = prior["registration"]
-            if p["input_snapshot_sha256"] != snapshot or p["posted_release_at"] != stamp(release):
+            if (p["input_snapshot_sha256"] != snapshot or p["posted_release_at"] != stamp(release)
+                    or p["size_receipt"] != receipt_digest or p.get("test_spec") != test_spec):
                 raise Refusal(222, "target already registered with different inputs")
             return 0
+        previous = next(reversed(existing.values()), None)
+        if previous is not None:
+            p = previous["registration"]
+            if p["size_receipt"] is not None and (p["size_receipt"] != receipt_digest or p["test_spec"] != test_spec):
+                raise Refusal(222, "a continuing tape must preserve its registered inference design")
+        if size_receipt is not None:
+            if previous is not None and previous["registration"]["size_receipt"] is None:
+                first_release = min(instant(r["registration"]["posted_release_at"]) for r in existing.values())
+                if instant(rows[0]["registration"]["recorded_at"]) >= first_release:
+                    raise Refusal(222, "a Day-1 test cannot first be attached after a prior scheduled resolution")
+            if rows[0]["registration"]["counted"] == "Late":
+                raise Refusal(222, "test specification cannot be attached at or after the information cutoff")
+            directory = tape.parent / "inference-size"
+            binding.publish(directory, sha(source) + ".py", source)
+            binding.publish(directory, receipt_digest + ".json", size_receipt)
         tmp = None
         try:
             with tempfile.NamedTemporaryFile(dir=tape.parent, prefix=".preledger-", delete=False) as stream:
@@ -245,6 +335,8 @@ def main():
     write.add_argument("--target", required=True, help="next unpublished reference month (YYYY-MM)")
     write.add_argument("--snapshot", required=True, help="SHA-256 from the first-print capture manifest")
     write.add_argument("--release-at", required=True, help="posted BLS release time for this target, UTC")
+    write.add_argument("--test-spec", type=Path, help="prospective fixed-look BLS specification JSON")
+    write.add_argument("--size-receipt", type=Path, help="passing forecast_size.py --design receipt")
     write.add_argument("tape", type=Path)
     sub.add_parser("verify", help="replay forecasts and verify hashes").add_argument("tape", type=Path)
     args = parser.parse_args()
@@ -257,7 +349,9 @@ def main():
         print(json.dumps({"verified_rows": len(rows), "skill_count": 0}))
     else:
         added = append(args.tape, args.snapshot, args.target, instant(args.release_at),
-                       lambda: dt.datetime.now(dt.timezone.utc))
+                       lambda: dt.datetime.now(dt.timezone.utc),
+                       test_spec=parse_json(args.test_spec.read_bytes()) if args.test_spec else None,
+                       size_receipt=args.size_receipt.read_bytes() if args.size_receipt else None)
         print(json.dumps({"added_rows": added, "skill_count": 0}))
 
 

@@ -514,11 +514,14 @@ def main():
     if args.cmd == "stamp":
         print(json.dumps({"added_witnesses": stamp_tape(args.tape, args.tsa)}))
     else:
-        result = status(args.tape)
-        witnessed = sum(1 for s, _ in result.values() if s == "Witnessed")
+        rows = tape_rows(args.tape)
         tokens = read_records(witness_path(args.tape))
+        result = status(args.tape, rows=rows, records=tokens)
+        witnessed = sum(1 for s, _ in result.values() if s == "Witnessed")
+        bound = sum(row["registration"]["size_receipt"] is not None for row in rows.values())
         print(json.dumps({"registrations": len(result), "witnessed_before_cutoff": witnessed, "tokens": len(tokens),
-                          "skill_count": 0, "skill_count_reason": "no size receipt is sealed with any registration"}))
+                          "size_bound_registrations": bound, "skill_count": 0,
+                          "skill_count_reason": "skill requires prospective resolution and a registered assessment"}))
 
 
 if __name__ == "__main__":
