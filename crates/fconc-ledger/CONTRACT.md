@@ -23,7 +23,61 @@ A malformed object, unreachable body, broken chain or checkpoint mismatch return
 
 ## What it does not claim
 
-This in-memory BD-008 slice relies on the caller to allocate distinct cell namespaces and authenticate principals. It provides neither durable writer leases nor crash recovery, external witnessing, execution permissions, independent certificate replay or a completed milestone gate. Its index identifies committed bodies; interpreting their domain semantics belongs to the consumer.
+These BD-008/BD-057 slices rely on the caller to allocate distinct cell namespaces and authenticate principals.
+The durable backend provides local filesystem writer exclusion and crash-interruption recovery as described below.
+It does not provide distributed leases, external witnessing, execution permissions, certificate execution,
+conservation checking, outbox delivery or a completed milestone gate. Its index identifies committed bodies;
+interpreting their domain semantics belongs to the consumer.
+
+## Durable local cells (BD-057 storage slice)
+
+`durable::DurableJournal::create(path, cell)` initializes a new directory whose parent already exists; an existing
+path is refused without modification. Initialization must finish before use. A failed initialization is retained
+for inspection and is not automatically repaired. `open(path)` verifies the committed prefix, refuses interrupted
+state, and durably advances the writer epoch even if no entry has yet been appended. The permanent `writer.lock`
+file stays locked until the handle is dropped; it is never replaced or unlinked. This is a cooperative local
+filesystem protocol, using file locks, atomic same-filesystem renames and directory `sync_all`; network and
+uncooperative writers are outside its contract. The filesystem must implement those durability primitives.
+
+The original CAS and journal-row bytes remain unchanged. The `journal` file frames each canonical row with a
+four-byte little-endian length; only 163- and 227-byte rows are admitted. A 129-byte `HEAD` contains `FCLH` and
+version 1, cell (u64), sequence (u64), last-entry digest, MMR root, committed journal length (u64), writer epoch
+(u32), and a 32-byte BLAKE3 checksum under `org.frankenconcrete.durable.head.v1`. Only the prefix selected by this
+checked head is visible. Reads validate all committed rows and reachable bodies before classifying interruptions.
+
+Append prepares the body without advancing the visible in-memory journal. It writes and flushes a pending marker,
+stages and flushes new objects, renames each child before its parent and the body root last, flushes both changed
+directories, appends and flushes the framed row, then writes and flushes `HEAD.next`, renames it to `HEAD` and flushes the cell
+directory. The pending marker is removed and its directory flushed before success is acknowledged. Existing CAS
+objects are verified before deduplication. A failed publication poisons the handle: the committed head may already
+have advanced, so callers must recover and inspect it before retrying. Stale tokens refuse before any allocation
+or filesystem mutation. Live append does not copy or replay the historical journal.
+
+`verify(path)` is read-only and returns the verified checkpoint. `restore_verify(path, expected)` additionally
+requires an independently retained exact cell/sequence/last/MMR checkpoint, detecting a valid but rolled-back
+snapshot. It verifies storage bytes, not domain certificates or a newer external book. `recovery_plan(path)` is
+read-only and lists the verified checkpoint, committed length, suffix length and relative uncommitted filenames.
+`recover(path, expected)` acquires the exclusive lock and rechecks that checkpoint before any cleanup. It never
+promotes a valid-looking suffix or rolls back a committed new head.
+
+Recovery copies uncommitted files and the exact journal suffix into `orphans/<receipt-digest>/`, flushes each copy,
+then writes and flushes the `FCLR` version-1 receipt and archive directories. The receipt binds the complete head
+and each source name, offset, length and content digest. Only after this evidence is durable may recovery truncate
+the suffix and remove originals. Interrupted recovery can be retried; earlier receipts remain intact. A clean
+recovery is a no-op. Unreferenced torn objects are interruption evidence; missing or damaged committed objects
+remain corruption and cannot be repaired by quarantine.
+
+Refusals are DigestMismatch (222, exit 8), WriterFenced (224, exit 6), RestoreFrontierMismatch (239, exit 8) and
+InterruptedPublishUnrecovered (240, exit 6, PartialRecoverable). Foundation I/O before publication has exit 5;
+an interrupted publication or cleanup reports 240 and requires inspection before retry. OS write permission
+errors are not relabelled corruption.
+
+Run `cargo run --locked -p fconc-ledger --example durable_journal -- NEW_DIRECTORY` for two synthetic events,
+close/reopen and checkpoint verification. Focused tests cover canonical known answers, independent restoration,
+body corruption, torn/complete uncommitted tails, writer fencing, process exclusion and injected publication and
+recovery boundaries. These deterministic error injections do not establish real power-loss behavior or the full
+plan's 1,000 process kills per boundary, cross-ISA certificate replay, external anchors and outbox requirements.
+BD-057 and GATE-CRASH-01 remain open.
 
 ## Replay a public forecast tape
 
@@ -84,4 +138,5 @@ then syncs the containing directory. Readers open only the exact checkpoint name
 leave a private staging file. A crash between link and directory sync can leave either outcome; every visible
 checkpoint is complete. A retry verifies an existing destination and syncs the directory before acknowledging
 success. Older published prefixes remain independently readable. This operation archives a sealed in-memory
-prefix. Live append leases, head selection, staged-file recovery, signing and outbox reconciliation remain open.
+prefix. The `durable` backend above separately provides local writer fencing, head selection and staged-file
+recovery for an appendable cell. Distributed leases, signing and outbox reconciliation remain open.

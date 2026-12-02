@@ -31,6 +31,24 @@ fn digest(tag: u8, payload: &[u8]) -> ContentHash {
 }
 
 impl Cas {
+    /// Visit each reachable object once, with children before their parent.
+    pub(crate) fn publication_order(&self, body: CasRef) -> Result<Vec<ContentHash>, RefusalCode> {
+        self.verify(body)?;
+        fn visit(cas: &Cas, key: ContentHash, seen: &mut BTreeSet<ContentHash>, out: &mut Vec<ContentHash>) {
+            if !seen.insert(key) { return; }
+            let object = &cas.objects[&key];
+            if object[0] == 1 {
+                for child in object[1..].chunks_exact(32) {
+                    visit(cas, ContentHash::from_slice(child).expect("verified child"), seen, out);
+                }
+            }
+            out.push(key);
+        }
+        let mut out = Vec::new();
+        visit(self, body.root, &mut BTreeSet::new(), &mut out);
+        Ok(out)
+    }
+
     fn store(&mut self, tag: u8, payload: &[u8]) -> ContentHash {
         let key = digest(tag, payload);
         self.objects.entry(key).or_insert_with(|| {

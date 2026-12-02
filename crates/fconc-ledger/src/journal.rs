@@ -201,15 +201,44 @@ impl Journal {
 
     /// Advance the chain, MMR and projection in one exclusive operation.
     pub fn append(&mut self, writer: Writer, author: Principal, stream: Stream, bytes: &[u8]) -> Result<Checkpoint, RefusalCode> {
+        let entry = self.prepare(writer, author, stream, bytes)?;
+        Ok(self.commit(entry))
+    }
+
+    // Preparing a body does not advance the visible journal, MMR or projection.
+    pub(crate) fn prepare(&mut self, writer: Writer, author: Principal, stream: Stream, bytes: &[u8]) -> Result<JournalEntry, RefusalCode> {
         if writer != self.writer { return Err(RefusalCode::WriterFenced); }
+        let seq = (self.rows.len() as u64).checked_add(1).ok_or(RefusalCode::WriterFenced)?;
         let body = self.cas.put(bytes);
-        let entry = JournalEntry { seq: self.rows.len() as u64 + 1, cell: writer.cell, epoch: writer.epoch, author, stream, body, prev: self.last };
+        Ok(JournalEntry { seq, cell: writer.cell, epoch: writer.epoch, author, stream, body, prev: self.last })
+    }
+
+    pub(crate) fn prepared_checkpoint(&self, entry: &JournalEntry) -> Checkpoint {
+        let last = entry_hash(&entry.encode());
+        let mut frontier = self.frontier.clone();
+        frontier.push(last);
+        Checkpoint { cell: self.writer.cell, seq: entry.seq, last, root: frontier.root(entry.seq) }
+    }
+
+    pub(crate) fn commit(&mut self, entry: JournalEntry) -> Checkpoint {
+        debug_assert_eq!(entry.seq, self.rows.len() as u64 + 1);
+        debug_assert_eq!(entry.prev, self.last);
         let row = entry.encode();
         self.last = entry_hash(&row);
         self.frontier.push(self.last);
         self.projection.apply(&entry);
         self.rows.push(row);
-        Ok(self.checkpoint())
+        self.checkpoint()
+    }
+
+    pub(crate) fn restore(expected: Checkpoint, rows: Vec<Vec<u8>>, cas: Cas, epoch: NonZeroU32) -> Result<Self, RefusalCode> {
+        let projection = replay(expected, &rows, &cas)?;
+        let mut frontier = Frontier::default();
+        for row in &rows {
+            if JournalEntry::decode(row)?.epoch > epoch { return Err(RefusalCode::DigestMismatch); }
+            frontier.push(entry_hash(row));
+        }
+        Ok(Self { writer: Writer { cell: expected.cell, epoch }, cas, rows, last: expected.last, frontier, projection })
     }
 
     /// Current committed prefix. The checkpoint carries no external witness.

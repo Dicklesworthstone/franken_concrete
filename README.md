@@ -26,8 +26,9 @@ on every clock:
 > classes, and exposes capabilities and
 > robot docs. It builds on exact units, money, checked IDs, pinned civil calendars and gate records in
 > [`fconc-core`](crates/fconc-core/CONTRACT.md), with lossless output in
-> [`fconc-wire`](crates/fconc-wire/CONTRACT.md). These are read-only Sim/toy calculations: runtime, durable ledger,
-> sealer and operational simulation integration remain open. `fconc doctor` reports those gaps and exits 4.
+> [`fconc-wire`](crates/fconc-wire/CONTRACT.md). The calculators are read-only Sim/toy calculations. A local durable
+> journal now preserves canonical records across reopen and supports explicit interruption recovery; runtime,
+> sealer, certificate execution and operational simulation integration remain open. `fconc doctor` reports gaps and exits 4.
 > This does not complete M0 or the plan's seven-condition definition of "Implemented" (§0.5).
 
 ## Run the quality calculators
@@ -159,6 +160,35 @@ No probability clipping, sorting or automatic repair occurs.
 This is the exact-arithmetic slice of BD-058. These Sim calculations do not register or witness a forecast,
 authenticate an observed outcome, count skill, or implement CRPS, log score or inference. The eight claim-limit
 flags remain false. All five complete command examples are available through `fconc robot-docs`.
+
+## Preserve and recover a local ledger
+
+The `fconc-ledger::durable` backend stores the existing canonical journal and content-addressed bodies on disk.
+It holds an exclusive OS writer lock, persists writer generations across restarts, publishes objects before the
+journal head, and rebuilds the same world/segment projections when reopened. A failed publication disables that
+writer handle until the committed checkpoint has been inspected.
+
+Create a fresh directory with two synthetic delivery events, close the writer, reopen it and verify the retained
+checkpoint:
+
+```bash
+cargo run --locked -p fconc-ledger --example durable_journal -- ./toy-ledger
+```
+
+The example refuses an existing directory. It prints the exact cell, sequence, journal digest and MMR root.
+Applications use `DurableJournal::create` or `open`, then `append` with the current writer token. `verify` reads
+the complete committed prefix; `restore_verify` additionally requires an independently retained checkpoint.
+
+An interrupted append produces refusal **240** until recovery. `recovery_plan` is read-only;
+`recover(path, expected_checkpoint)` rechecks the prepared checkpoint and archives the exact uncommitted suffix
+and orphan files under a durable receipt before cleanup. A complete-looking suffix is never promoted, and a
+new committed head is never rolled back. A damaged committed object remains corruption (**222**); a mismatched
+restore checkpoint refuses **239**. See the [storage contract](crates/fconc-ledger/CONTRACT.md) for the file format,
+failure semantics and API scope.
+
+This is the local storage slice of BD-008/BD-057. It does not authenticate principals, execute certificates, send
+outbox effects or qualify the full cross-platform crash gate. The public forecast-tape replay example below can
+also publish immutable checkpoint archives; `durable_journal` exercises the appendable backend.
 
 ## Inspect the public forecast lanes
 

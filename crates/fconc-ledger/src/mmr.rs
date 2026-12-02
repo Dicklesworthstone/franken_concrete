@@ -1,7 +1,7 @@
 //! Incremental Merkle mountain range, with peaks indexed by height.
 use fconc_core::blake3::{ContentHash, DomainHasher};
 
-#[derive(Default, Debug)]
+#[derive(Clone, Default, Debug)]
 pub(crate) struct Frontier(Vec<Option<ContentHash>>);
 
 impl Frontier {
