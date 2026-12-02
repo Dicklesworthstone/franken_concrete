@@ -23,6 +23,7 @@
 #[rustfmt::skip]
 pub mod blake3;
 pub mod acceptance;
+pub mod adjustment;
 pub mod conduct;
 
 pub mod claim;
