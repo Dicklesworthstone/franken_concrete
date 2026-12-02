@@ -5,6 +5,7 @@ the working tree cannot change an old calculation. Forecasts still need an exter
 """
 import functools
 import hashlib
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -13,6 +14,27 @@ import tempfile
 
 
 HARNESSES = {"2a096a0c9ddc91ab7b87e33062166a1eda7206b5791a565149a4f151102325ea"}
+
+
+RERUN_REL_TOL = 1e-9
+
+
+def departures(sealed, fresh, path=""):
+    """Where a re-run receipt departs from the sealed one: any count, flag, string or key that differs, or a float
+    more than RERUN_REL_TOL away. The harness draws Gaussians through the platform's libm (log, cos, sin), so a
+    re-run on another platform can differ in the last bits of a float. Those errors are about 1e-15, far below the
+    tolerance. A count or flag that changed would be a different result."""
+    if isinstance(sealed, dict) and isinstance(fresh, dict):
+        if sealed.keys() != fresh.keys():
+            return [path or "keys"]
+        return [d for k in sorted(sealed) for d in departures(sealed[k], fresh[k], f"{path}.{k}" if path else k)]
+    if isinstance(sealed, list) and isinstance(fresh, list):
+        if len(sealed) != len(fresh):
+            return [path or "length"]
+        return [d for i, (a, b) in enumerate(zip(sealed, fresh)) for d in departures(a, b, f"{path}[{i}]")]
+    if type(sealed) is float and type(fresh) is float:
+        return [] if math.isclose(sealed, fresh, rel_tol=RERUN_REL_TOL, abs_tol=0.0) else [path]
+    return [] if type(sealed) is type(fresh) and sealed == fresh else [path]
 
 
 def digest(data):
@@ -69,8 +91,10 @@ def check(spec, data, source, *, protocols, series, canonical, parse):
     # Keep the preregistered Week-1 seed. Trying successive seeds until a failing test passes is a new test.
     if receipt.get("seed") != "1":
         raise ValueError("expected Week-1 simulation seed 1")
-    if replay(source, canonical(spec["design"]), "1") != data:
-        raise ValueError("size receipt differs from the independent reproduction")
+    fresh = parse(replay(source, canonical(spec["design"]), "1"))
+    moved = departures(receipt, fresh)
+    if moved:
+        raise ValueError(f"size receipt differs from the independent reproduction: {', '.join(moved)}")
 
 
 def publish(directory, name, data):

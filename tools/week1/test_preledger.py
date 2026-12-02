@@ -3,6 +3,7 @@
 import datetime as dt
 import importlib.util
 import json
+import math
 from decimal import Decimal
 from pathlib import Path
 import subprocess
@@ -172,6 +173,17 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         (evidence / (tape.sha(receipt) + ".json")).unlink()
         with self.assertRaisesRegex(tape.Refusal, "222"):
             tape.read_tape(self.path, tape.load_snapshot)
+
+        # Independent replay can differ by a libm ULP, but counts, decisions and field types must match.
+        fresh = json.loads(receipt)
+        fresh["critical"] = math.nextafter(fresh["critical"], float("inf"))
+        with patch.object(tape.binding, "replay", return_value=tape.canonical(fresh) + b"\n"):
+            tape.check_binding(spec, receipt, source)
+        for key, changed in [("critical", 7.0), ("fresh_null_within_band", 1), ("months", 24.0)]:
+            wrong = {**fresh, key: changed}
+            with patch.object(tape.binding, "replay", return_value=tape.canonical(wrong) + b"\n"):
+                with self.assertRaisesRegex(ValueError, key):
+                    tape.check_binding(spec, receipt, source)
 
         # Refuse input substitution even with a newly computed digest.
         fake = json.loads(receipt)

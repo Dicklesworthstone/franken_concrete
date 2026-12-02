@@ -33,7 +33,6 @@ import datetime as dt
 import fcntl
 import importlib.util
 import json
-import math
 import os
 from pathlib import Path
 import runpy
@@ -215,21 +214,7 @@ def load_snapshot(digest):
     raise ValueError("Day-1 records bind their inputs; there is no snapshot to load")
 
 
-RERUN_REL_TOL = 1e-9
-
-
-def departures(sealed, fresh, path=""):
-    """Where a re-run receipt departs from the sealed one: any count, flag, string or key that differs, or a float
-    more than RERUN_REL_TOL away. The harness draws Gaussians through the platform's libm (log, cos, sin), so a
-    re-run on another platform can differ in the last bits of a float. Those errors are about 1e-15, far below the
-    tolerance. A count or flag that changed would be a different result."""
-    if isinstance(sealed, dict) and isinstance(fresh, dict):
-        if sealed.keys() != fresh.keys():
-            return [path or "keys"]
-        return [d for k in sorted(sealed) for d in departures(sealed[k], fresh[k], f"{path}.{k}" if path else k)]
-    if type(sealed) is float and type(fresh) is float:
-        return [] if math.isclose(sealed, fresh, rel_tol=RERUN_REL_TOL, abs_tol=0.0) else [path]
-    return [] if type(sealed) is type(fresh) and sealed == fresh else [path]
+RERUN_REL_TOL, departures = pl.binding.RERUN_REL_TOL, pl.binding.departures
 
 
 def rerun(rows, *, root=ROOT):
