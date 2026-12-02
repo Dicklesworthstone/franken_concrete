@@ -229,6 +229,7 @@ fix_source = "plan:6195"
 
 [[refusal]]
 code = "FCONC-REF-107"
+crate = "fconc-core"
 name = "UnauthorizedWater"
 meaning = "addition outside its AdjustmentProtocol (total, place, time, authority); exit 3"
 section = "§19.13"
@@ -1039,6 +1040,7 @@ fix_source = "plan:3318"
 
 [[refusal]]
 code = "FCONC-REF-184"
+crate = "fconc-core"
 name = "ProcessCo2Identity"
 meaning = "regulatory CO₂ ≠ Eq. H-3, nc term missing, route as species (exit 8)"
 section = "§14.7"
@@ -1105,6 +1107,7 @@ fix_source = "plan:4276"
 
 [[refusal]]
 code = "FCONC-REF-190"
+crate = "fconc-core"
 name = "OutsideValidityBox"
 meaning = "card outside its validity box, or equal-mass SCM family swap (P3A); exit 3"
 section = "§18.11"
@@ -1193,6 +1196,7 @@ fix_source = "plan:4896"
 
 [[refusal]]
 code = "FCONC-REF-198"
+crate = "fconc-core"
 name = "WaterSourcesIncomplete"
 meaning = "w/cm missing a registered water source; exit 3"
 section = "§18.11"

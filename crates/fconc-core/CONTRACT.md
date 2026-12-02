@@ -148,6 +148,12 @@ use the codes below, each registered to this crate in `registries/refusals.toml`
 - 172 `QuantityOverflow`, 173 `QuantizationUnreceipted`, 175 `NonCanonicalExactInteger`, 405
   `MeasurandFamilyCrossing`.
 
+The plant calculations return `units::UnitError` with the following domain meanings.
+
+- 184 `ProcessCo2Identity` rejects impossible oxide partitions, carbonate reaction extents and capture fractions. Dry clinker must accommodate both the measured oxide equivalents and the CO₂ retained in residual carbonates.
+- 198 `WaterSourcesIncomplete` identifies a registered batch-water source without a quantity. Enter explicit zero for a known zero contribution. 190 `OutsideValidityBox` rejects an unusable cementitious denominator, and 226 `ConservationViolation` rejects a transfer beyond the available physical water or aggregate uptake capacity.
+- 107 `UnauthorizedWater` covers field additions outside the measured adjustment protocol and conflicting evidence receipts. Replaying an accepted receipt preserves its original increment and the outstanding obligations on later increments.
+
 ## What it does not claim
 
 - **Tamper evidence for a pair rewritten together.** Someone who edits a log and recomputes its record gets a
