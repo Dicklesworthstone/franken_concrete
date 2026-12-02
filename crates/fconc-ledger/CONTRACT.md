@@ -36,3 +36,22 @@ streaming exact canonical JSON lines to the journal. Each line retains its regis
 source snapshot and status at recording. External timestamp tokens live in witness sidecars. Replay partitions by lane, series and protocol, rebuilds the index, and
 compares each recovered body to the original bytes in sequence. The JSON report contains the tape digest,
 journal head, MMR root and counts. This is an in-memory replay with zero contribution to forecast skill.
+
+## Exact forecast scores (BD-058 slice)
+
+The `forecast_registry` module accepts a complete immutable numeric forecast and one observed outcome.
+It computes checked reduced-rational weighted quantile scores, Winkler interval scores, conventional WIS,
+binary Brier, and summed categorical Brier. Scalar scores retain the target's units; Brier is dimensionless.
+A caller must separately bind measurand, units, support, source, vintage, registration and witness.
+
+Quantile levels are strictly increasing in (0,1), values cannot cross, and weights are nonnegative with at least
+one positive weight. Weights are never normalized. WIS uses a median and nested central intervals with explicit,
+increasing alpha values; its divisor is K + 0.5. Probabilities lie in [0,1], and a categorical distribution sums
+to exactly one. Binary Brier uses the [0,1] convention; categorical Brier sums over all categories and uses [0,2].
+Invalid specifications refuse ImproperScore (244, exit 3); unrepresentable arithmetic refuses QuantityOverflow
+(172, exit 3). No score is clipped or silently reweighted.
+
+Known-answer and property tests cover boundary probabilities, full distributions, WIS/quantile equivalence,
+translation and scale, and Brier propriety over the registered 1,326-point probability grid. This arithmetic
+does not authenticate outcomes, count skill, implement registration or resolution, or provide log score, CRPS,
+calibration or inference. BD-058 and GATE-SCORE-01 remain open.
