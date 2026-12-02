@@ -43,6 +43,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | Day-1 tests as a gate (GATE-FCST-01) | 2026-12-02 | — | `tools/week1/fcst_gate.py` and `xtask check-fcst`: the three primary lanes and RL-CON-08 registered with baselines and witnesses, 0 late; each Day-1 TestSpec's test, α family (Σ = 1/40), δ_min, futility, re-estimation and size receipt checked, every Day-1 row witnessed before its lane's earliest cutoff | [`0877d2d`](https://github.com/Dicklesworthstone/franken_concrete/commit/0877d2d6d754931795b943f839443fdfc5979a6b) |
 | Notice 2026-50 pinned and read (GATE-REG-06) | 2026-12-02 | — | IRB 2026-36 pinned in `archive/regulatory/`; `FX-REG-NOTICE-01.json` records a `VerifyAgainstSource` reading (19 verbatim quotes with section anchors) and the §45Q routes (Subpart RR; the IRS safe harbor's seven conditions; ISO 27916 EOR; ISO 27914 comments only); `xtask check-reg-notice` re-proves every quote and pin | [`f5b787b`](https://github.com/Dicklesworthstone/franken_concrete/commit/f5b787b172f5b0ba9652fd1cfa86b7f1b60c78b7) |
 | conservation ledger as a gate (GATE-CONS-01, M0) | 2026-12-02 | — | `xtask check-cons`: 10⁶ seeded commits against `fconc_ledger::conservation` and an independent oracle in 1/2520-mol ticks (364,280 balanced accepted, 635,720 refused 226, 0 audit differences); FX-CONS-CALC/CAPTURE/SCALE, FX-WATER-01..03 and FX-QTY-ALLOC/MOIST answered by the real ledger | [`15917f4`](https://github.com/Dicklesworthstone/franken_concrete/commit/15917f4266e06d43860f23a88ae2209c5708437f) |
+| exposure postings as a gate (GATE-POST-01, M0 toy) | 2026-12-02 | — | `xtask check-post`: `fconc_core::econ`'s exposure book on 4 outcome-family profiles × 10⁴ seeded paths against an integer oracle (140,154 exposures, 480,321 events, 0 differences); FX-POST-IDENT-01 pathwise, recognition-date twins, 16 planted invalid-event kinds refused atomically; FX-DISC-01 $181.8182 | [`9f65d81`](https://github.com/Dicklesworthstone/franken_concrete/commit/9f65d814fbb18399b81d8f2bf5155a0e6cedfa64) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -795,6 +796,61 @@ Not built:
 - the M1 kernel leg (BD-085).
 
 Representative commit: [`15917f4`](https://github.com/Dicklesworthstone/franken_concrete/commit/15917f4266e06d43860f23a88ae2209c5708437f). Bead: fcb-00v.9.2 (in progress).
+
+## 18. Exposure postings under a gate: GATE-POST-01, M0 toy leg (2026-12-02)
+
+**GATE-POST-01 (P4 §27.9, §27.22; IR-14; GPR EM-01, EM-02).** `fconc_core::econ`'s exposure book had its own tests but no
+gate. `xtask check-post` now runs the gate's M0 toy leg (the identity and discount fixtures) in `check-all`.
+
+The fuzz runs 10⁴ seeded paths for each of the plan's four outcome families: `Requirement`, `ContractEconomic`,
+`Physical` and `Credit`. The kernel has no family field, so each family is a lifecycle profile of xtask's own: its
+loss components, how often exposures settle, are released or stay open, and how many remeasurements and payments
+they get.
+- A path holds 2 to 5 exposures open at once over two projects. Each is recognized, remeasured 0 to 4 times, then
+  settled with 1 to 4 payments at seeded dates, released, or left open.
+- Each path draws a discount curve that is positive and not monotone, with d(anchor) = 1.
+- Every factor is n/10⁶, so xtask keeps its books in integers and shares no arithmetic with the kernel.
+- Per path, xtask checks:
+  - every exposure's postings and state, the six PV totals and undiscounted cash, against its own books;
+  - FX-POST-IDENT-01 pathwise on the kernel's postings;
+  - a twin path that recognizes one exposure later, at its value carried by d(t₀)/d(t₁), and must give the same
+    totals;
+  - one planted invalid event of 16 kinds (an overlapping key, a closed or empty settlement, reused, doubled or
+    foreign cash, payments outside the valuation window, a backdated event, a future or redated cause, a negative
+    value, a conflicting discount factor, an unknown exposure, another currency). Each must be refused with the
+    expected code (633, 169, 606 or 161), and the book must be left unchanged.
+
+On the seeded run, the kernel matched xtask on every count:
+- 140,154 exposures and 480,321 events: 0 valid events refused, 0 postings or totals different from the oracle,
+  and 0 identity breaks;
+- 39,956 twins: 0 changed totals;
+- 40,000 planted events: all refused with the expected code, with the book unchanged.
+
+Known answers:
+- FX-DISC-01: $100 recognized now and $200 paid in a year at 10% book $181.8182 (2000/11, kept off the cash lattice
+  as 2000000000/11 quanta), never the split convention's $190.9091.
+- The same NPV whether the $100 is recognized on day 0, 182 or 365, and under direct settlement or the full journal.
+- FX-POST-IDENT-01: 100 + 60 + 40 = 200.
+
+Verification: the xtask test runs two planted records, and each is named.
+- A book that accepts every event gets InvalidEventAccepted on each planted event.
+- A reading that books settlements by the split convention, d(t₁)·(L − m), is named four ways: by the identity, by
+  the oracle, by the recognition-date twins, and by FX-DISC-01 at $190.9091.
+
+Build on the rch Linux worker: clippy clean, 453 tests passed, 0 failed, check-all 28/28 Pass (GATE-POST-01 record
+c51c88d2df96db51). Verified by this session only.
+
+Delivered capability:
+- each `check-all` re-proves the posting identity and discount invariance of the exposure book against an
+  independent integer oracle, across four lifecycle profiles;
+- the book's atomic refusals are checked for 16 kinds of invalid event.
+
+Not built:
+- the gate's other legs (BD-025): per-stratum calibration (FX-MON-STRATA-01), the budgeted e-process monitor
+  (FX-MON-DELAY-01, FX-MON-MULTI-01), the truncation detector (PX-GYM-03), and the M1 leg on `Micro-Drum-01`;
+- an outcome-family field in the kernel.
+
+Representative commit: [`9f65d81`](https://github.com/Dicklesworthstone/franken_concrete/commit/9f65d814fbb18399b81d8f2bf5155a0e6cedfa64). Bead: fcb-00v.19.2 (in progress).
 
 ## Repository
 
