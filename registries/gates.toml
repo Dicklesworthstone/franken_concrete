@@ -348,6 +348,19 @@ kill = "the PR is refused"
 fallback = "none: P3A §14.9 states no fallback; Eq. H-3 and the species balance do not ship without it (GATE-MAT-BAL-01 includes its fixtures)"
 
 [[gate]]
+id = "GATE-CLAIM-01"
+leg = "M0"
+from = "M0"
+section = "§7.9"
+commands = ["check-claim"]
+pass_rule = "The no-laundering rules fconc_core::claim implements. ADR-CLAIM-03: on all 64 class pairs and 512 triples, meet equals the greatest lower bound of the plan's partial order found by search, at_least equals the order, and meet is commutative, associative and idempotent. NL-1 and NL-2 on 10⁵ seeded provenance DAGs: every derived node's class equals glb(ceiling(transform), glb(inputs)) with the §7.4 ceilings, its origins are the union, its availability the latest, and its support membership matches xtask's propagation; every stored label at or below the computed class passes and every other refuses 201; a model, bridge or transfer without its own support refuses 208; a derivation posing as an observation refuses 201. NL-9 and admission: each DAG's last node, admitted for a seeded use, is accepted exactly when it breaks none of support (208), synthetic ancestry for an observed target (407), counterfactual outside Sim (404), the information cutoff (206) and assertion as a decision input (202), and otherwise refused with a code it breaks. Known answers: FX-EVID-NL1-01, -02, -03 (copy half), -04 (class half), FX-ORIGIN-01..03 in one run. Not built: NL-3 and FX-VERIFY-01..03 (no attestation or verification code), FX-EVID-NL1-04's lineage, FMT-CLAIM-1 golden bytes, the planted metric_key: String build failure, and NL-4..NL-8, NL-10..NL-14."
+prerequisites = ["crates/fconc-core/src/claim.rs"]
+data_clock = "M0; then every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: P2 §7.9 states no fallback; a class, origin or availability that fails these rules is refused"
+
+[[gate]]
 id = "GATE-SCORE-01"
 leg = "M0"
 from = "M0"

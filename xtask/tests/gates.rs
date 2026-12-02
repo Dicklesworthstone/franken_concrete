@@ -606,6 +606,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-POST-01", "M0", "check-post"),
         ("GATE-KILN-SPECIES-01", "M0", "check-kiln"),
         ("GATE-SCORE-01", "M0", "check-score"),
+        ("GATE-CLAIM-01", "M0", "check-claim"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -2703,4 +2704,52 @@ fn gate_score_01_brier_propriety_and_crps_convergence() {
     assert_eq!(names(&neg), want, "{:?}", neg.violations);
     assert!(neg.violations.iter().any(|v| v.detail.contains("FX-SCORE-CRPS-01")), "{:?}", neg.violations);
     record_pair("GATE-SCORE-01", "gate-score-01", &SOURCES, &run, &neg);
+}
+
+/// GATE-CLAIM-01, M0 leg in part (P2 §7, §11.5; GPR EM-05, EM-06; IR-15): the ADR-CLAIM-03 order, NL-1/NL-2 on
+/// generated provenance DAGs, NL-9 admission, and the FX-EVID-NL1/FX-ORIGIN known answers against fconc_core::claim.
+/// Two planted records are each named: NL-1 as "the weakest input's class" (the rule P2 rejects), and Shadow treated
+/// as a synthetic target (the one-axis model ADR-CLAIM-09 rejects).
+#[test]
+fn gate_claim_01_no_laundering_on_generated_dags() {
+    use fconc_core::claim::{Evidence, EvidenceOrigin, EvidenceUse, ExecutionMode, TransformKind};
+    use xtask::claim_gate::{Claims, SEED, SOURCES, check_claim, check_claim_with};
+    let run = check_claim(SEED, 5_000);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "on 8 classes, 64 pairs and 512 triples, meet equals the greatest lower bound found by search",
+        ": 0 breaks; pass rule: 0",
+        "NL-1: 5000 DAGs",
+        "from xtask's propagation 0, valid derivations refused 0",
+        "misjudged 0",
+        "accepted or refused outside the broken set 0",
+        "accepted 0, refused with another code 0",
+        "FX-EVID-NL1-01: mass / density from two Measured leaves is Derived; a planted Measured label refuses 201",
+        "admitted at 20 °C inside its 5–35 °C support, refused 208 at 40 °C",
+        "a synthetic cylinder cannot calibrate a real sensor (407)",
+        "cannot enter a forecast's day-1 information set (206)",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let names = |r: &CheckRun| r.violations.iter().map(|v| v.name).collect::<std::collections::BTreeSet<&str>>();
+
+    // NL-1 as "the class of the weakest input" alone: every transform's ceiling dropped (a Copy keeps the input class).
+    let weakest = |_: TransformKind, inputs: &[&Evidence], at, v| Evidence::derive(TransformKind::Copy, inputs, at, v);
+    let neg = check_claim_with(SEED, 500, &Claims { derive: &weakest, admit: &Evidence::admit });
+    let want = ["DerivationDiffersFromOracle", "InvalidDerivationAccepted", "KnownAnswerMismatch"];
+    assert!(want.iter().all(|w| names(&neg).contains(w)), "{:?}", neg.violations);
+    assert!(neg.violations.iter().any(|v| v.detail.contains("FX-EVID-NL1-01")), "{:?}", neg.violations);
+
+    // Shadow conflated with a synthetic target: synthetic ancestry then calibrates real material in Shadow (NL-9).
+    let one_axis = |e: &Evidence, u: &EvidenceUse<'_>| {
+        let target = if u.mode == ExecutionMode::Shadow { EvidenceOrigin::Synthetic } else { u.target_origin };
+        e.admit(&EvidenceUse { target_origin: target, ..*u })
+    };
+    // About one use in a thousand is a Shadow use broken by synthetic ancestry alone, so this run is longer.
+    let neg = check_claim_with(SEED, 20_000, &Claims { derive: &Evidence::derive, admit: &one_axis });
+    let want = ["AdmissionDiffersFromOracle", "KnownAnswerMismatch"].into_iter().collect();
+    assert_eq!(names(&neg), want, "{:?}", neg.violations);
+    assert!(neg.violations.iter().any(|v| v.detail.contains("FX-ORIGIN-01")), "{:?}", neg.violations);
+    record_pair("GATE-CLAIM-01", "gate-claim-01", &SOURCES, &run, &neg);
 }

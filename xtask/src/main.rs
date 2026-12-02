@@ -10,7 +10,8 @@
 //! (GATE-FCST-SIZE-01's M0 leg on simulated lanes), `check-flags` (GATE-FLAGS-01), `check-anchor` (GATE-ANCHOR-01),
 //! `check-fcst` (GATE-FCST-01), `check-reg-notice` (GATE-REG-06), `check-cons` (GATE-CONS-01's M0 leg), `check-post`
 //! (GATE-POST-01's M0 toy leg), `check-kiln` (GATE-KILN-SPECIES-01's M0 leg),
-//! `check-score` (GATE-SCORE-01's M0 leg, Brier and quantile scores) and `check-all`. `registries/gates.toml` says
+//! `check-score` (GATE-SCORE-01's M0 leg, Brier and quantile scores), `check-claim` (GATE-CLAIM-01's M0 leg,
+//! the no-laundering rules on generated provenance DAGs) and `check-all`. `registries/gates.toml` says
 //! which leg of each gate is in force at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
 //! `FCONC-REF` code, and exits with the largest exit class found: 0 clean, 4 warning, 8 failure; 2 bad usage, 5 when
@@ -33,7 +34,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-all|gen-refusals> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -86,6 +87,7 @@ fn run() -> Result<i32, String> {
         "check-post" => &["check-post"],
         "check-kiln" => &["check-kiln"],
         "check-score" => &["check-score"],
+        "check-claim" => &["check-claim"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -117,6 +119,7 @@ fn run() -> Result<i32, String> {
             "check-post",
             "check-kiln",
             "check-score",
+            "check-claim",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -195,6 +198,7 @@ fn run() -> Result<i32, String> {
             "check-post" => "GATE-POST-01",
             "check-kiln" => "GATE-KILN-SPECIES-01",
             "check-score" => "GATE-SCORE-01",
+            "check-claim" => "GATE-CLAIM-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -474,6 +478,14 @@ fn run() -> Result<i32, String> {
                     inputs.push(input(&root, &root.join(p))?);
                 }
                 check_score(SEED, DRAWS)
+            }
+            ("check-claim", _) => {
+                use xtask::claim_gate::{DAGS, SEED, SOURCES, check_claim};
+                // The verified bytes: the evidence-class rules and the refusal registry they cite.
+                for p in SOURCES {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                check_claim(SEED, DAGS)
             }
             ("check-flags", _) => {
                 use xtask::flags_gate::{check_flags, product_verify, sample_envelopes, scanned_files};
