@@ -24,6 +24,33 @@ The entire twelve-row batch is published atomically. Repeating a registration pr
 
 Each row's `counted` field records its state when it was written: `Unwitnessed` on time, `Late` at or beyond cutoff. The tape is never rewritten, so a later witness does not change that field. All rows contribute zero to a skill count, because no inference-size receipt is sealed with any registration (GATE-FCST-SIZE-01). This is the unsealed Week-1 writer for one lane. The inference-size gate, additional lanes and ledger import are separate remaining work.
 
+## Rehearse a monthly primary-lane test
+
+Supply a candidate design to evaluate the six forecast-size regimes with its actual analysis window, series
+count, horizon-aware Bartlett bandwidth and target alternative. For example, the following is a candidate
+design for the six-series BLS panel. Its `delta_min_sd` is in standard deviations of the monthly mean loss
+differential. The equally weighted loss differential is the seasonal-naive baseline loss less the candidate
+forecast loss, so a positive value favors the candidate.
+
+```json
+{"lane":"RL-CON-03","test":"DM-HAC-Bartlett","test_family":"FixedSingleLook","sample_unit":"calendar_month","analysis_month":24,"horizon_months":1,"hac_lag":3,"alpha":"1/120","delta_min_sd":"0.3","series":["WPU1322","WPU1331","WPU1332","WPU1333","WPU1334","WPU1335"]}
+```
+
+```sh
+python3 -I -S tools/week1/forecast_size.py --design design.json --seed 1 > size.json
+```
+
+The receipt carries the design, calibrated critical value and power in each regime. Exit 4 means a fresh null
+simulation exceeded the exact binomial band. The historical no-design invocation still rehearses the 24-month,
+19-district fixture. This command rehearses candidates; the owner chooses the protocol before registration.
+
+To compute the corresponding descriptive statistic for a completed window, pass `--design design.json
+--panel losses.json`. The panel object has `lane`, `sample_unit`, `time_units`, and a `months` array of
+consecutive `{"month":"YYYY-MM","loss_differences":{...}}` rows. Each map supplies all design series as decimal
+strings, or the entire map is `null` for a missing month. Missing months retain their calendar positions in the
+HAC lag calculation. A declared count of panel cells or an effective sample size refuses with FCONC-REF-246
+(exit 3). The output carries the observed and calendar-month counts and gives zero skill credit.
+
 ## RL-CON-01 and RL-CON-02 (USGS MIS)
 
 `mis_preledger.py` writes the two MIS lanes from a captured MIS workbook (`USGS-14` in the capture manifest):
