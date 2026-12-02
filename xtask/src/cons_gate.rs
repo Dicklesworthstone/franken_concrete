@@ -173,7 +173,7 @@ fn chemistry() -> Result<Chemistry, String> {
 }
 
 /// A rational rounded half-up to `places` decimals (the value must be nonnegative).
-fn fixed(v: Rational, places: u32) -> String {
+pub(crate) fn fixed(v: Rational, places: u32) -> String {
     let scale = 10_i128.pow(places);
     let q = (v.num() * scale * 2 + v.den()) / (2 * v.den());
     let (whole, frac) = (q / scale, q % scale);

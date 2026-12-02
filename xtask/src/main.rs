@@ -8,8 +8,8 @@
 //! (GATE-ATLAS-DAG-01), `check-fa-link` (GATE-FA-02), `check-capsule`
 //! (GATE-CAPSULE-01's reproduction half), `check-closure` (GATE-CLOSURE-01's production and test legs), `check-fcst-size`
 //! (GATE-FCST-SIZE-01's M0 leg on simulated lanes), `check-flags` (GATE-FLAGS-01), `check-anchor` (GATE-ANCHOR-01),
-//! `check-fcst` (GATE-FCST-01), `check-reg-notice` (GATE-REG-06), `check-cons` (GATE-CONS-01's M0 leg) and `check-all`.
-//! `registries/gates.toml` says
+//! `check-fcst` (GATE-FCST-01), `check-reg-notice` (GATE-REG-06), `check-cons` (GATE-CONS-01's M0 leg), `check-post`
+//! (GATE-POST-01's M0 toy leg) and `check-all`. `registries/gates.toml` says
 //! which leg of each gate is in force at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
 //! `FCONC-REF` code, and exits with the largest exit class found: 0 clean, 4 warning, 8 failure; 2 bad usage, 5 when
@@ -32,7 +32,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-all|gen-refusals> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -82,6 +82,7 @@ fn run() -> Result<i32, String> {
         "check-fcst" => &["check-fcst"],
         "check-reg-notice" => &["check-reg-notice"],
         "check-cons" => &["check-cons"],
+        "check-post" => &["check-post"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -110,6 +111,7 @@ fn run() -> Result<i32, String> {
             "check-fcst",
             "check-reg-notice",
             "check-cons",
+            "check-post",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -185,6 +187,7 @@ fn run() -> Result<i32, String> {
             "check-fcst" => "GATE-FCST-01",
             "check-reg-notice" => "GATE-REG-06",
             "check-cons" => "GATE-CONS-01",
+            "check-post" => "GATE-POST-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -436,6 +439,14 @@ fn run() -> Result<i32, String> {
                     inputs.push(input(&root, &root.join(p))?);
                 }
                 check_cons(SEED, COMMITS)
+            }
+            ("check-post", _) => {
+                use xtask::post_gate::{PATHS, SEED, SOURCES, check_post};
+                // The verified bytes: the exposure book and the money, time and rational code it rests on.
+                for p in SOURCES {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                check_post(SEED, PATHS)
             }
             ("check-flags", _) => {
                 use xtask::flags_gate::{check_flags, product_verify, sample_envelopes, scanned_files};

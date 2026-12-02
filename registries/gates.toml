@@ -322,6 +322,19 @@ kill = "the PR is refused"
 fallback = "plan §12.5: an integrity gate passes or blocks (KILL-CONS-1 is an IE-only record); no ledger commit is admitted while it fails"
 
 [[gate]]
+id = "GATE-POST-01"
+leg = "M0"
+from = "M0"
+section = "§27.22"
+commands = ["check-post"]
+pass_rule = "Identity and discount fixtures on fconc_core::econ's ExposureBook. 10⁴ seeded paths for each of the plan's four outcome families (Requirement, ContractEconomic, Physical, Credit; the kernel has no family field, so each is a lifecycle profile of xtask's own). A path holds 2 to 5 exposures open at once over two projects; each is recognized, remeasured 0 to 4 times, then settled with 1 to 4 payments at seeded dates, released or left open, on a seeded positive non-monotone discount curve with d(anchor) = 1. xtask keeps its own books in integers (every factor n/10⁶). Pass: 0 valid events refused; every exposure's state and postings, the six PV totals and undiscounted cash equal xtask's; FX-POST-IDENT-01 pathwise on the kernel's postings (recognized + Σ remeasurements + residual = realized cash PV, 0 or the open liability); a twin recognizing one exposure later at its value carried by d(t₀)/d(t₁) gives the same totals exactly; one planted invalid event per path (16 kinds) refused with the expected code (633, 169, 606 or 161) and the book unchanged. Known answers: FX-DISC-01 ($100 recognized, $200 paid in a year at 10%: NPV $181.8182 = 2000/11, never the split convention's $190.9091), the same NPV with recognition on day 0, 182 or 365 and under direct settlement or the full journal, and FX-POST-IDENT-01 (100 + 60 + 40 = 200). Not built: the other legs (BD-025): per-stratum calibration (FX-MON-STRATA-01), the budgeted e-process monitor (FX-MON-DELAY-01, FX-MON-MULTI-01), the truncation detector (PX-GYM-03) and the M1 leg on Micro-Drum-01."
+prerequisites = ["crates/fconc-core/src/econ.rs", "crates/fconc-core/src/money.rs"]
+data_clock = "M0; then every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "plan §27.22 names no kill for this leg: the identity is an integrity check, so a failure blocks the PR (P6 PM-CON-09: a discount split rewards the wrong policy)"
+
+[[gate]]
 id = "GATE-FLAGS-01"
 leg = "M0"
 from = "M0"

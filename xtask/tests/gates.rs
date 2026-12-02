@@ -603,6 +603,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-FLAGS-01", "M0", "check-flags"),
         ("GATE-REG-06", "M0", "check-reg-notice"),
         ("GATE-CONS-01", "M0", "check-cons"),
+        ("GATE-POST-01", "M0", "check-post"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -2503,4 +2504,78 @@ fn gate_cons_01_fuzzed_commits_and_known_answers() {
     let blinded = check_cons_with(SEED, 500, &blind);
     assert!(!blinded.violations.is_empty() && blinded.violations.iter().all(|v| v.name == "AuditDisagrees"));
     record_pair("GATE-CONS-01", "gate-cons-01", &SOURCES, &run, &neg);
+}
+
+/// GATE-POST-01, M0 toy leg (P4 §27.9, §27.22; IR-14): fconc-core's exposure book against seeded lifecycles per
+/// outcome family and the FX-DISC-01 / FX-POST-IDENT-01 known answers. The planted records run the same paths on a
+/// book that accepts every event and on a reading that books settlements by the split convention; each is named.
+#[test]
+fn gate_post_01_identity_and_discount_fixtures() {
+    use fconc_core::econ::{EconomicEvent, ExposureBook, ExposureKey, LossComponent, PartyOrProject, PostingKind};
+    use fconc_core::units::Rational;
+    use xtask::post_gate::{SEED, SOURCES, Snapshot, check_post, check_post_with, snapshot};
+    let run = check_post(SEED, 1_000);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let arith = |name: &str| run.arith.iter().find(|(n, _)| n == name).map(|(_, t)| t.clone()).unwrap_or_default();
+    assert!(arith("fuzz").starts_with("4 families × 1000 paths, seed 0x905700015eed0001"), "{run:?}");
+    assert!(arith("fuzz").contains("valid events refused 0, postings or totals differing from the oracle 0, pathwise"));
+    assert!(arith("fuzz twins").contains("totals changed 0"), "{run:?}");
+    assert!(arith("fuzz planted").contains("of 16 kinds: accepted 0, refused with another code 0, book changed 0"));
+    let known: Vec<&str> =
+        run.arith.iter().filter(|(n, _)| n.starts_with("known ")).map(|(_, t)| t.as_str()).collect();
+    assert_eq!(known.len(), 4, "{known:?}");
+    let known = known.join("\n");
+    for want in [
+        "book NPV $181.8182 = recognized $100.0000 + settlement residual $81.8182",
+        "the split convention 100 + 100/1.1 would give $190.9091, $9.0909 too much",
+        "kept as 2000000000/11 quanta",
+        "then $200 paid on day 365: NPV $181.8182 each time",
+        "both book $181.8182 with the same cash PV",
+        "posts 100 + 60 + 40 = 200",
+    ] {
+        assert!(known.contains(want), "{want}\n{known}");
+    }
+    assert_eq!(run.arith.iter().filter(|(n, _)| n == "not built").count(), 1);
+
+    // A book that accepts every event: each planted invalid event is named.
+    let party = PartyOrProject::Project(fconc_core::blake3::hash_bytes(b"planted"));
+    let (from, to) = (fconc_core::time::ConcreteTime::from_micros(0), fconc_core::time::ConcreteTime::from_micros(1));
+    let stranger = ExposureKey::new(fconc_core::blake3::hash_bytes(b"x"), LossComponent::Delay, from, to, party);
+    let stranger = stranger.unwrap().id();
+    let lenient = move |book: &mut ExposureBook, e: EconomicEvent| book.apply(e).or(Ok(stranger));
+    let neg = check_post_with(SEED, 100, &lenient, &snapshot);
+    assert!(!neg.violations.is_empty());
+    assert!(
+        neg.violations.iter().all(|v| v.code == "GATE-POST-01" && v.name == "InvalidEventAccepted" && v.exit == 8),
+        "{:?}",
+        neg.violations
+    );
+
+    // A reading that books each settlement by the split convention, d(t₁)·(L − m): named by the identity, the oracle,
+    // the recognition-date twins and FX-DISC-01.
+    let split = |book: &ExposureBook| -> Snapshot {
+        let mut s = snapshot(book);
+        let mut residual = Rational::ZERO;
+        for (_, rows) in s.exposures.values_mut() {
+            for k in 1..rows.len() {
+                if rows[k].kind == PostingKind::Settle {
+                    // The last valuation m = before / d(previous), carried at the settlement's factor.
+                    let carried = rows[k].before.checked_mul(rows[k].factor).unwrap();
+                    let carried = carried.checked_div(rows[k - 1].factor).unwrap();
+                    rows[k].delta = rows[k].cash.checked_sub(carried).unwrap();
+                    residual = residual.checked_add(rows[k].delta).unwrap();
+                }
+            }
+        }
+        s.totals[3] = residual;
+        s
+    };
+    let neg = check_post_with(SEED, 100, &|book, e| book.apply(e), &split);
+    let names: std::collections::BTreeSet<&str> = neg.violations.iter().map(|v| v.name).collect();
+    let named =
+        ["PathIdentityBroken", "PostingDiffersFromOracle", "RecognitionDateChangedTotals", "KnownAnswerMismatch"];
+    assert_eq!(names, named.into_iter().collect(), "each of the four must be named, and nothing else");
+    let disc = neg.violations.iter().find(|v| v.name == "KnownAnswerMismatch").map(|v| v.detail.clone());
+    assert!(disc.is_some_and(|d| d.contains("FX-DISC-01: NPV $190.9091")), "{:?}", neg.violations);
+    record_pair("GATE-POST-01", "gate-post-01", &SOURCES, &run, &neg);
 }
