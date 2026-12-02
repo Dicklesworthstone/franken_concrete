@@ -2708,11 +2708,15 @@ fn gate_score_01_brier_propriety_and_crps_convergence() {
 
 /// GATE-CLAIM-01, M0 leg in part (P2 §7, §11.5; GPR EM-05, EM-06; IR-15): the ADR-CLAIM-03 order, NL-1/NL-2 on
 /// generated provenance DAGs, NL-9 admission, and the FX-EVID-NL1/FX-ORIGIN known answers against fconc_core::claim.
-/// Two planted records are each named: NL-1 as "the weakest input's class" (the rule P2 rejects), and Shadow treated
-/// as a synthetic target (the one-axis model ADR-CLAIM-09 rejects).
+/// Three planted records are each named: NL-1 as "the weakest input's class" (the rule P2 rejects), Shadow treated as
+/// a synthetic target (the one-axis model ADR-CLAIM-09 rejects), and a summary that assumes the UnmodeledRisk wrapper
+/// (INV-ENV-1).
 #[test]
 fn gate_claim_01_no_laundering_on_generated_dags() {
-    use fconc_core::claim::{Evidence, EvidenceOrigin, EvidenceUse, ExecutionMode, TransformKind};
+    use fconc_core::claim::{
+        AssessedEvidence, EpistemicSummary, Evidence, EvidenceOrigin, EvidenceUse, ExecutionMode, SummaryContext,
+        TransformKind,
+    };
     use xtask::claim_gate::{Claims, SEED, SOURCES, check_claim, check_claim_with};
     let run = check_claim(SEED, 5_000);
     assert!(run.violations.is_empty(), "{:?}", run.violations);
@@ -2729,6 +2733,9 @@ fn gate_claim_01_no_laundering_on_generated_dags() {
         "admitted at 20 °C inside its 5–35 °C support, refused 208 at 40 °C",
         "a synthetic cylinder cannot calibrate a real sensor (407)",
         "cannot enter a forecast's day-1 information set (206)",
+        "INV-ENV-1: ",
+        "differing from INV-ENV-1 as P2.md:1469 states it 0; pass rule: 0",
+        "gives exactly class_below_modelled_calibrated, world_not_real",
     ] {
         assert!(all.contains(want), "{want}\n{all}");
     }
@@ -2736,7 +2743,8 @@ fn gate_claim_01_no_laundering_on_generated_dags() {
 
     // NL-1 as "the class of the weakest input" alone: every transform's ceiling dropped (a Copy keeps the input class).
     let weakest = |_: TransformKind, inputs: &[&Evidence], at, v| Evidence::derive(TransformKind::Copy, inputs, at, v);
-    let neg = check_claim_with(SEED, 500, &Claims { derive: &weakest, admit: &Evidence::admit });
+    let evaluate = &EpistemicSummary::evaluate;
+    let neg = check_claim_with(SEED, 500, &Claims { derive: &weakest, admit: &Evidence::admit, summary: evaluate });
     let want = ["DerivationDiffersFromOracle", "InvalidDerivationAccepted", "KnownAnswerMismatch"];
     assert!(want.iter().all(|w| names(&neg).contains(w)), "{:?}", neg.violations);
     assert!(neg.violations.iter().any(|v| v.detail.contains("FX-EVID-NL1-01")), "{:?}", neg.violations);
@@ -2747,9 +2755,18 @@ fn gate_claim_01_no_laundering_on_generated_dags() {
         e.admit(&EvidenceUse { target_origin: target, ..*u })
     };
     // About one use in a thousand is a Shadow use broken by synthetic ancestry alone, so this run is longer.
-    let neg = check_claim_with(SEED, 20_000, &Claims { derive: &Evidence::derive, admit: &one_axis });
+    let s = Claims { derive: &Evidence::derive, admit: &one_axis, summary: evaluate };
+    let neg = check_claim_with(SEED, 20_000, &s);
     let want = ["AdmissionDiffersFromOracle", "KnownAnswerMismatch"].into_iter().collect();
     assert_eq!(names(&neg), want, "{:?}", neg.violations);
     assert!(neg.violations.iter().any(|v| v.detail.contains("FX-ORIGIN-01")), "{:?}", neg.violations);
+
+    // A summary that assumes the UnmodeledRisk wrapper is present: decision-grade without one (INV-ENV-1).
+    let assumed = |a: &[AssessedEvidence<'_>], ctx: SummaryContext| {
+        EpistemicSummary::evaluate(a, SummaryContext { risk_present: true, ..ctx })
+    };
+    let s = Claims { derive: &Evidence::derive, admit: &Evidence::admit, summary: &assumed };
+    let neg = check_claim_with(SEED, 500, &s);
+    assert_eq!(names(&neg), ["SummaryDiffersFromOracle"].into_iter().collect(), "{:?}", neg.violations);
     record_pair("GATE-CLAIM-01", "gate-claim-01", &SOURCES, &run, &neg);
 }

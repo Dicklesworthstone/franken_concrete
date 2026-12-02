@@ -18,8 +18,14 @@
 //!   observed target (407, NL-9), a counterfactual outside Sim or for an observed target (404), evidence after the
 //!   cutoff (206), an assertion as a decision input (202). The module must accept exactly when the set is empty and
 //!   otherwise refuse with a code in it.
+//! - INV-ENV-1 on the same DAGs (P2.md:1469). Each DAG gives one summary over 1–3 of its nodes, with seeded
+//!   knowledge states, calibration, support points and use context. The module's reasons must be exactly the
+//!   failing conditions, each once and in P2's declaration order, and it is decision-grade exactly when none fails.
+//!   Its weakest class, origins, validity and calibration flag must agree too. The world rule is xtask's reading of
+//!   INV-P3: a Sim receipt fits only Sim and a real decision only Real.
 //! - Known answers: FX-EVID-NL1-01 and -02; FX-EVID-NL1-03's copy half; FX-EVID-NL1-04's class half; FX-ORIGIN-01,
-//!   -02 and -03 in one run.
+//!   -02 and -03 in one run; INV-ENV-1 on FX-ENV-EPI-01's example block, the reasons' wire spellings, and a
+//!   decision-grade measurement.
 //!
 //! Not built here: NL-3 and FX-VERIFY-01..03 (no attestation, `AdoptForDecision` or `VerifyAgainstSource` code
 //! exists), so FX-EVID-NL1-03's signature half too; FX-EVID-NL1-04's lineage (evidence carries no observation id or
@@ -31,8 +37,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use fconc_core::blake3::ContentHash;
 use fconc_core::claim::{
-    ClaimError, Evidence, EvidenceClassKind, EvidenceOrigin, EvidencePurpose, EvidenceUse, ExecutionMode, SupportAxis,
-    SupportId, SupportPoint, SupportRange, TransformKind, ValiditySupport, derive_class,
+    AssessedEvidence, CalibrationStatus, ClaimError, EpistemicSummary, Evidence, EvidenceClassKind, EvidenceOrigin,
+    EvidencePurpose, EvidenceUse, ExecutionMode, IndetWhy, KnowledgeState, NotObsWhy, Reason, RedactWhy,
+    SummaryContext, SummaryUse, SupportAxis, SupportId, SupportPoint, SupportRange, TransformKind, ValiditySupport,
+    derive_class,
 };
 use fconc_core::time::ConcreteTime;
 use fconc_core::units::exact::Rational;
@@ -48,6 +56,7 @@ const REFUSED: (&str, &str, i32) = ("GATE-CLAIM-01", "ValidDerivationRefused", 8
 const ACCEPTED: (&str, &str, i32) = ("GATE-CLAIM-01", "InvalidDerivationAccepted", 8);
 const CODE: (&str, &str, i32) = ("GATE-CLAIM-01", "WrongRefusalCode", 8);
 const KNOWN: (&str, &str, i32) = ("GATE-CLAIM-01", "KnownAnswerMismatch", 8);
+const SUMMARY: (&str, &str, i32) = ("GATE-CLAIM-01", "SummaryDiffersFromOracle", 8);
 // Refusals compared by number.
 const MISSING: u16 = 200;
 const ABOVE_CEILING: u16 = 201;
@@ -73,12 +82,17 @@ type Class = EvidenceClassKind;
 pub type DeriveFn =
     dyn Fn(TransformKind, &[&Evidence], ConcreteTime, Option<ValiditySupport>) -> Result<Evidence, ClaimError>;
 
+/// `EpistemicSummary::evaluate`'s shape.
+pub type SummaryFn = dyn Fn(&[AssessedEvidence<'_>], SummaryContext) -> EpistemicSummary;
+
 /// The claim calls the gate makes: the module's own in the gate, sabotaged ones in a planted record.
 pub struct Claims<'a> {
     /// `Evidence::derive`.
     pub derive: &'a DeriveFn,
     /// `Evidence::admit`.
     pub admit: &'a dyn Fn(&Evidence, &EvidenceUse<'_>) -> Result<(), ClaimError>,
+    /// `EpistemicSummary::evaluate`.
+    pub summary: &'a SummaryFn,
 }
 
 fn day(d: i128) -> ConcreteTime {
@@ -309,6 +323,10 @@ struct Tally {
     admissions: [u64; 2],
     /// Uses that break exactly one rule, by its refusal: the cases where skipping that rule alone shows.
     single: BTreeMap<u16, u64>,
+    /// Summaries that are not and are decision-grade under INV-ENV-1.
+    summaries: [u64; 2],
+    /// Summaries failing exactly one INV-ENV-1 condition, by its wire name.
+    lone_reason: BTreeMap<&'static str, u64>,
     plants: BTreeMap<&'static str, [u64; 2]>,
     problems: Vec<((&'static str, &'static str, i32), String)>,
     counts: BTreeMap<&'static str, u64>,
@@ -341,7 +359,8 @@ impl Tally {
 }
 
 /// One DAG: its leaves, derived nodes, and one admission of the last node.
-fn dag(rng: &mut Rng, c: &Claims<'_>, t: &mut Tally, n: u32) {
+/// `draws` is a second seeded stream, for the summaries, so that adding them left the DAGs unchanged.
+fn dag(rng: &mut Rng, draws: &mut Rng, c: &Claims<'_>, t: &mut Tally, n: u32) {
     let mut built: Vec<Evidence> = Vec::new();
     let mut mine: Vec<Node> = Vec::new();
     for _ in 0..rng.range(2, 5) {
@@ -451,6 +470,7 @@ fn dag(rng: &mut Rng, c: &Claims<'_>, t: &mut Tally, n: u32) {
         mine.push(node);
     }
     admission(rng, c, t, n, &built, &mine);
+    summary(draws, c, t, n, &built, &mine);
 }
 
 /// The rules a use breaks, as xtask reads NL-9, the support rule, the information set and the assertion rule.
@@ -539,6 +559,133 @@ fn admission(rng: &mut Rng, c: &Claims<'_>, t: &mut Tally, n: u32, built: &[Evid
     };
     if !fine {
         t.problem(ADMIT, format!("DAG {n}: admitting {node:?} for {use_at:?} at {probe:?}: {got:?}; breaks {want:?}"));
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// INV-ENV-1: the decision-grade floor.
+
+/// INV-ENV-1's reasons in P2's declaration order (P2.md:1442–1448), with their wire spellings.
+const REASONS: [(Reason, &str); 8] = [
+    (Reason::RefusalFired, "refusal_fired"),
+    (Reason::ClaimNotKnownOrEstimated, "claim_not_known_or_estimated"),
+    (Reason::UnmodeledRiskMissing, "unmodeled_risk_missing"),
+    (Reason::ClassBelowModelledCalibrated, "class_below_modelled_calibrated"),
+    (Reason::OutsideValiditySupport, "outside_validity_support"),
+    (Reason::SyntheticOrigin, "synthetic_origin"),
+    (Reason::MiscalibratedInStratum, "miscalibrated_in_stratum"),
+    (Reason::WorldNotReal, "world_not_real"),
+];
+
+/// One assessed input as xtask holds it.
+struct Assessed<'a> {
+    node: &'a Node,
+    state: KnowledgeState,
+    calibration: CalibrationStatus,
+    point: Option<Point>,
+}
+
+/// INV-ENV-1 as P2.md:1469 states it, every failing condition once and in declaration order. The world rule is
+/// xtask's reading of INV-P3: a Sim receipt fits only Sim, a real decision only Real, and nothing else fits.
+fn floor(inputs: &[Assessed<'_>], ctx: SummaryContext) -> Option<Vec<Reason>> {
+    let classes: Vec<Class> = inputs.iter().map(|a| a.node.class).collect();
+    let weakest = glb_all(&classes)?;
+    let sim_receipt = ctx.mode == ExecutionMode::Sim && ctx.use_kind == SummaryUse::SimReceipt;
+    let real_decision = ctx.mode == ExecutionMode::Real && ctx.use_kind == SummaryUse::RealDecision;
+    let synthetic = inputs.iter().any(|a| a.node.origins.contains(&EvidenceOrigin::Synthetic));
+    let failing = [
+        ctx.refusal_fired,
+        inputs.iter().any(|a| !matches!(a.state, KnowledgeState::Known | KnowledgeState::Estimated)),
+        !ctx.risk_present,
+        !below(Class::ModelledCalibrated, weakest),
+        inputs.iter().any(|a| !a.node.in_support(a.point.as_ref())),
+        synthetic && !sim_receipt,
+        inputs.iter().any(|a| a.calibration == CalibrationStatus::Miscalibrated),
+        !(sim_receipt || real_decision),
+    ];
+    Some(REASONS.iter().zip(failing).filter_map(|((r, _), f)| f.then_some(*r)).collect())
+}
+
+const STATES: [KnowledgeState; 9] = [
+    KnowledgeState::Known,
+    KnowledgeState::Estimated,
+    KnowledgeState::Unknown,
+    KnowledgeState::Conflicted,
+    KnowledgeState::Stale { since: ConcreteTime(0) },
+    KnowledgeState::NotObservable(NotObsWhy::NoPublicSource),
+    KnowledgeState::Redacted(RedactWhy::Confidential),
+    KnowledgeState::Indeterminate(IndetWhy::NonIdentifiable),
+    KnowledgeState::NotApplicable,
+];
+
+/// One summary over 1–3 of a DAG's nodes, each condition drawn to pass more often than not.
+fn summary(rng: &mut Rng, c: &Claims<'_>, t: &mut Tally, n: u32, built: &[Evidence], mine: &[Node]) {
+    let mut picked = Vec::new();
+    for _ in 0..rng.range(1, 3) {
+        let j = usize::try_from(rng.range(0, i128::try_from(built.len()).unwrap_or(1) - 1)).unwrap_or(0);
+        let state = if rng.range(0, 4) > 0 { pick(rng, &STATES[..2]) } else { pick(rng, &STATES) };
+        let calibration = pick(
+            rng,
+            &[
+                CalibrationStatus::Calibrated,
+                CalibrationStatus::Calibrated,
+                CalibrationStatus::InsufficientEvidence,
+                CalibrationStatus::NotAssessed,
+                CalibrationStatus::Miscalibrated,
+            ],
+        );
+        let point = match rng.range(0, 3) {
+            0 | 1 => inside(rng, &mine[j]),
+            2 => Some(point(rng)),
+            _ => None,
+        };
+        picked.push((j, Assessed { node: &mine[j], state, calibration, point }));
+    }
+    let worlds = [
+        (ExecutionMode::Real, SummaryUse::RealDecision),
+        (ExecutionMode::Sim, SummaryUse::SimReceipt),
+        (
+            pick(rng, &[ExecutionMode::Sim, ExecutionMode::Replay, ExecutionMode::Shadow, ExecutionMode::Real]),
+            pick(rng, &[SummaryUse::Descriptive, SummaryUse::SimReceipt, SummaryUse::RealDecision]),
+        ),
+    ];
+    let (mode, use_kind) = pick(rng, &worlds);
+    let ctx = SummaryContext { mode, use_kind, refusal_fired: rng.range(0, 4) == 0, risk_present: rng.range(0, 4) > 0 };
+    let points: Vec<Option<SupportPoint>> =
+        picked.iter().map(|(_, a)| a.point.as_ref().and_then(Point::build)).collect();
+    let assessed: Vec<AssessedEvidence<'_>> = picked
+        .iter()
+        .zip(&points)
+        .map(|((j, a), p)| AssessedEvidence::new(&built[*j], a.state, a.calibration, p.as_ref()))
+        .collect();
+    let mine_inputs: Vec<Assessed<'_>> = picked.into_iter().map(|(_, a)| a).collect();
+    let Some(want) = floor(&mine_inputs, ctx) else { return };
+    let got = (c.summary)(&assessed, ctx);
+    t.summaries[usize::from(want.is_empty())] += 1;
+    if let [only] = want[..] {
+        *t.lone_reason.entry(only.wire()).or_default() += 1;
+    }
+    let origins: BTreeSet<EvidenceOrigin> = mine_inputs.iter().flat_map(|a| a.node.origins.iter().copied()).collect();
+    let classes: Vec<Class> = mine_inputs.iter().map(|a| a.node.class).collect();
+    let same = got.reasons() == want.as_slice()
+        && got.decision_grade() == want.is_empty()
+        && Some(got.weakest_class()) == glb_all(&classes)
+        && *got.origins() == origins
+        && got.validity_ok() == mine_inputs.iter().all(|a| a.node.in_support(a.point.as_ref()))
+        && (got.calibration() == CalibrationStatus::Miscalibrated)
+            == mine_inputs.iter().any(|a| a.calibration == CalibrationStatus::Miscalibrated);
+    if !same {
+        let got_reasons: Vec<&str> = got.reasons().iter().map(|r| r.wire()).collect();
+        let want_reasons: Vec<&str> = want.iter().map(|r| r.wire()).collect();
+        t.problem(
+            SUMMARY,
+            format!(
+                "DAG {n}: summary in {ctx:?}: the module's reasons {got_reasons:?}, decision grade {}, weakest {}; \
+                 INV-ENV-1 gives {want_reasons:?}",
+                got.decision_grade(),
+                got.weakest_class()
+            ),
+        );
     }
 }
 
@@ -660,6 +807,54 @@ fn known(c: &Claims<'_>, lines: &mut Vec<String>) -> Result<(), String> {
          enter a forecast's day-1 information set (206)"
             .to_owned(),
     );
+
+    // INV-ENV-1 on the example epistemic block of FX-ENV-EPI-01 (P2.md:1500): a ModelledUncalibrated public
+    // observation, Known, not assessed, with its UnmodeledRisk wrapper, used descriptively in Shadow.
+    let context = |mode, use_kind| SummaryContext { mode, use_kind, refusal_fired: false, risk_present: true };
+    let raked = Evidence::leaf(Class::ModelledUncalibrated, EvidenceOrigin::ObservedPublic, day(0), None);
+    let block = [AssessedEvidence::new(&raked, KnowledgeState::Known, CalibrationStatus::NotAssessed, None)];
+    let s = (c.summary)(&block, context(ExecutionMode::Shadow, SummaryUse::Descriptive));
+    let wire: Vec<&str> = s.reasons().iter().map(|r| r.wire()).collect();
+    if wire != ["class_below_modelled_calibrated", "world_not_real"]
+        || s.decision_grade()
+        || s.weakest_class() != Class::ModelledUncalibrated
+        || !s.validity_ok()
+    {
+        return Err(format!(
+            "INV-ENV-1 on FX-ENV-EPI-01's example: reasons {wire:?}, decision grade {}, weakest {}, validity {}; want \
+             class_below_modelled_calibrated, world_not_real, not decision-grade, ModelledUncalibrated, true",
+            s.decision_grade(),
+            s.weakest_class(),
+            s.validity_ok()
+        ));
+    }
+    let misspelled: Vec<&str> = REASONS.iter().filter(|(r, w)| r.wire() != *w).map(|(_, w)| *w).collect();
+    if !misspelled.is_empty() {
+        return Err(format!(
+            "INV-ENV-1: the reasons {misspelled:?} are not spelled on the wire as P2.md:1442 spells them"
+        ));
+    }
+    // A measured tenant reading, Known and calibrated, for a real decision with its wrapper: decision-grade.
+    let reading = measured(lab, 0);
+    let good = [AssessedEvidence::new(&reading, KnowledgeState::Known, CalibrationStatus::Calibrated, None)];
+    let real = context(ExecutionMode::Real, SummaryUse::RealDecision);
+    let (s, none) = ((c.summary)(&good, real), (c.summary)(&[], real));
+    if !s.decision_grade() || !s.reasons().is_empty() || none.decision_grade() {
+        return Err(format!(
+            "INV-ENV-1: a calibrated Known measurement for a real decision is decision-grade {} with reasons {:?}; \
+             with no inputs, decision-grade {}",
+            s.decision_grade(),
+            s.reasons(),
+            none.decision_grade()
+        ));
+    }
+    lines.push(
+        "INV-ENV-1 on FX-ENV-EPI-01's example (P2.md:1500): a Known, unassessed ModelledUncalibrated public \
+         observation used descriptively in Shadow gives exactly class_below_modelled_calibrated, world_not_real; the \
+         eight reasons are spelled as P2.md:1442 spells them; a calibrated Known measurement for a real decision is \
+         decision-grade, and a summary of nothing is not"
+            .to_owned(),
+    );
     Ok(())
 }
 
@@ -669,7 +864,11 @@ fn known(c: &Claims<'_>, lines: &mut Vec<String>) -> Result<(), String> {
 /// Runs the M0 leg against `fconc_core::claim`.
 #[must_use]
 pub fn check_claim(seed: u64, dags: u32) -> CheckRun {
-    check_claim_with(seed, dags, &Claims { derive: &Evidence::derive, admit: &Evidence::admit })
+    check_claim_with(
+        seed,
+        dags,
+        &Claims { derive: &Evidence::derive, admit: &Evidence::admit, summary: &EpistemicSummary::evaluate },
+    )
 }
 
 /// [`check_claim`] with the derivations and admissions made through `c`.
@@ -693,8 +892,9 @@ pub fn check_claim_with(seed: u64, dags: u32, c: &Claims<'_>) -> CheckRun {
     run.steps.push(("fuzz".to_owned(), format!("{dags} generated provenance DAGs against fconc_core::claim")));
     let mut t = Tally::default();
     let mut rng = Rng(seed);
+    let mut draws = Rng(seed.rotate_left(32));
     for n in 0..dags {
-        dag(&mut rng, c, &mut t, n);
+        dag(&mut rng, &mut draws, c, &mut t, n);
     }
     let leaf = Evidence::leaf(Class::Measured, EvidenceOrigin::ObservedTenant, day(0), None);
     t.plant(
@@ -733,6 +933,22 @@ pub fn check_claim_with(seed: u64, dags: u32, c: &Claims<'_>) -> CheckRun {
             [OUTSIDE_SUPPORT, SYNTHETIC, COUNTERFACTUAL, AFTER_CUTOFF, ASSERTION_LEAF]
                 .iter()
                 .map(|r| format!("{r} {}", t.single.get(r).copied().unwrap_or(0)))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    ));
+    run.arith.push((
+        "fuzz summary".to_owned(),
+        format!(
+            "INV-ENV-1: {} decision-grade summaries and {} not, over 1–3 nodes of each DAG: reasons (each once, in \
+             declaration order), decision grade, weakest class, origins, validity or calibration differing from \
+             INV-ENV-1 as P2.md:1469 states it {}; pass rule: 0. Summaries failing one condition alone: {}",
+            t.summaries[1],
+            t.summaries[0],
+            t.n(SUMMARY),
+            REASONS
+                .iter()
+                .map(|(_, w)| format!("{w} {}", t.lone_reason.get(w).copied().unwrap_or(0)))
                 .collect::<Vec<_>>()
                 .join(", ")
         ),
