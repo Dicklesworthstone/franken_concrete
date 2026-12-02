@@ -10,6 +10,7 @@
 //! - [`units`]: integer quanta with a checked basis, exact rationals, receipted quantization, basis bridges and the
 //!   §8 measures (capacity, plant population, CO₂ basis, strength measurands, moisture) (plan §8; GATE-UNIT-01).
 //! - [`money`]: currency/year/basis-aware money, evidenced material prices and dated FX quotes (ADR-UNIT-11).
+//! - [`econ`]: exact additive contingent-loss lifecycles, distinct actual cash and pathwise PV reconciliation.
 //! - [`time`]: checked UTC arithmetic, the `QuadStamp` as-of rule and pinned civil calendars (ADR-UNIT-12).
 //! - [`acceptance`]: simulation-only f′cr floors, specimen protocols, test criteria and initial obligations.
 //!
@@ -26,6 +27,7 @@ pub mod conduct;
 
 pub mod claim;
 pub mod det;
+pub mod econ;
 pub mod gaterec;
 pub mod ids;
 /// Exact carbonate calcination, capture and clinker process CO₂ factors (plan §14).

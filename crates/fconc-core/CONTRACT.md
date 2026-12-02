@@ -4,6 +4,7 @@ Plan §31.4 lists `fconc-core` as crate 1: the shared types every crate may name
 exists today: `blake3`, `det::ToolchainPin`, `gaterec`, `refusal`, and BD-005's `units`, `money` and `time`.
 Typed IDs, bounded pinned civil calendars and simulation-only acceptance calculations extend that slice.
 `claim` adds canonical evidence derivation, metadata admission and the epistemic summary floor.
+`econ` adds exact supplied-input contingent-loss lifecycles and reconciliation to separately dated actual cash.
 `KernelCtl`, ledger receipts, authenticated source registries and admitted production decisions are later work.
 
 The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `unsafe`. It builds on stable Rust
@@ -266,5 +267,41 @@ the final mean. Source observations retain their original order.
 
 This graph is deliberately bounded to the individual-deficiency path. It does not provide authenticated issuer
 admission, global case deduplication, durable case storage, arbitrary graph interpretation, statistical confidence
-intervals, consequence draws or economic exposure. It does not close the complete BD-015/BD-059 gates. The example
+intervals, consequence draws or automatic economic exposure posting. It does not close the complete BD-015/BD-059 gates. The example
 `strength_investigation` exercises both calculation-supported no-core closure and the explicit core route.
+
+## Exact economic exposure lifecycles (BD-054)
+
+`econ::ExposureBook` replays additive contingent losses through recognize, remeasure, settle and release.
+An immutable `ExposureKey` binds the subject, typed loss component, nonempty half-open covered period and
+party/project scope. Its content identity excludes the recognition date, valuation, causal act and CLI alias.
+A second recognition of the same or overlapping subject/component/party period refuses 633, including after
+settlement or release. Distinct components, parties/projects or disjoint periods provide structural disjointness;
+a later act concerning the same exposure remeasures it instead of creating another charge.
+
+Valuations use `ExactMoney`, a reduced rational number of monetary quanta retaining currency, price year and
+price basis. Actual payments use lattice-valued `Money` and distinct immutable cash IDs, dates, entities,
+classes and exposure owners. Each event supplies a positive `DatedDiscount`, normalized to one at the book
+anchor. A date cannot acquire conflicting factors. Negative rates are permitted; no monotonicity is assumed.
+Payment PV uses each payment's actual date, not the later settlement date. Off-lattice PV stays rational;
+conversion to cash refuses 173 unless already exact.
+
+Every accepted path maintains the exact identity:
+
+`recognized PV + remeasurement deltas + release deltas + settlement residuals = actual cash PV + open liability PV`.
+
+Recognition and remeasurement never create cash. Settlement posts actual cash PV minus the previous liability
+PV and closes the exposure; release reverses that liability without a payment. Complete histories retain the
+before/after liability, delta, dated cause and actual cash links. Event chronology, future causal inputs, reused
+cash, wrong exposure ownership, monetary axes and arithmetic are checked before any book state changes. A
+refusal or overflow leaves exposures, cash, totals, causes and discount-factor registrations unchanged.
+
+Ten behavioral tests include 10,000 deterministic varied-date paths, multi-project lifecycles, recognition-date
+invariance, multiple payment dates and atomic refusals. FX-DISC-01 gives exactly 2000/11 USD for a 200 USD payment
+discounted by 10/11, including its fractional monetary quanta; the erroneous 100 + 100/1.1 convention is rejected
+by the known answer.
+
+This is a supplied-input Sim kernel. It does not authenticate economic facts, grant sealer access, infer a
+consequence law, compute enterprise/equity value, or automatically connect the acceptance graph to exposures.
+Allocation, supersession, alternative/nested losses, shared caps, partial settlements and signed recoveries
+remain outside this additive lifecycle contract. BD-054 and the full economic gates remain open.

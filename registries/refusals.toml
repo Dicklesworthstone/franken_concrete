@@ -3535,6 +3535,7 @@ fix_source = "plan:9881"
 
 [[refusal]]
 code = "FCONC-REF-606"
+crate = "fconc-core"
 name = "InfeasibleAction"
 name_authored = true
 meaning = "Infeasible action (exit 3)"
@@ -3791,6 +3792,7 @@ fix_source = "plan:9902"
 
 [[refusal]]
 code = "FCONC-REF-633"
+crate = "fconc-core"
 name = "ExposureDoubleCounted"
 name_authored = true
 meaning = "Exposure recognized twice, or a new ExposureId without a disjointness proof (exit 8)"
