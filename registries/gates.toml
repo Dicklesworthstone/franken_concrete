@@ -348,6 +348,19 @@ kill = "the PR is refused"
 fallback = "none: P3A §14.9 states no fallback; Eq. H-3 and the species balance do not ship without it (GATE-MAT-BAL-01 includes its fixtures)"
 
 [[gate]]
+id = "GATE-SCORE-01"
+leg = "M0"
+from = "M0"
+section = "§10.7"
+commands = ["check-score"]
+pass_rule = "Proper-score fixtures on fconc_ledger::forecast_registry, the Brier and quantile half. FX-SCORE-PROPER-01 (Brier half): on the 1,326-point step-0.02 grid of 3-outcome forecasts and the 51-point binary grid, every grid truth (gpr_P2/nums.py's four registered truths among them) is the unique minimizer of its expected Brier score, and every Brier value equals xtask's integer arithmetic. FX-SCORE-CRPS-01: N(0,1) quantiles at levels k/(K+1) scored with unit weights give twice the mean pinball 0.2467282, 0.2359120 and 0.2339273 at y = 0 for K = 9, 99 and 999, falling to the analytic CRPS 0.2336950 (at y = 1, falling to 0.6024414); the unfactored mean is about half; on xtask's five N(μ, σ) forecasters the ranking at K = 99 equals K = 999's and the analytic one. Registration: 20 planted improper grids, intervals (α 0 or 1 among them), WIS forecasts and probability forecasts are refused 244. Fuzz: 10⁴ seeded quantile grids, WIS forecasts with their intervals' Winkler scores, and categorical forecasts equal xtask's arithmetic; WIS equals 2/(2K+1) times the pinball sum on its 2K+1 quantiles; a two-outcome categorical Brier is twice the binary one. Not built: the log score (forecast_registry has none), so FX-SCORE-FLOOR-01 and the log and clipped halves of FX-SCORE-PROPER-01 are not checked."
+prerequisites = ["crates/fconc-ledger/src/forecast_registry.rs"]
+data_clock = "M0; then every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: P2 §10.7 states no fallback; no forecast is scored by a rule this gate has not checked"
+
+[[gate]]
 id = "GATE-FLAGS-01"
 leg = "M0"
 from = "M0"

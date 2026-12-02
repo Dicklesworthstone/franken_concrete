@@ -605,6 +605,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-CONS-01", "M0", "check-cons"),
         ("GATE-POST-01", "M0", "check-post"),
         ("GATE-KILN-SPECIES-01", "M0", "check-kiln"),
+        ("GATE-SCORE-01", "M0", "check-score"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -2644,4 +2645,62 @@ fn gate_kiln_species_01_formula_kats_and_closure() {
     let want = ["ElementBalanceBroken", "KilnDiffersFromOracle", "KnownAnswerMismatch"].into_iter().collect();
     assert_eq!(names(&neg), want, "{:?}", neg.violations);
     record_pair("GATE-KILN-SPECIES-01", "gate-kiln-species-01", &SOURCES, &run, &neg);
+}
+
+/// GATE-SCORE-01, M0 leg in part (P2 §10.7; GPR EM-10): forecast_registry's Brier and quantile scores against the
+/// proper-score fixtures. Two planted records are each named: a linear (improper) categorical score, and quantile
+/// scores halved (the unfactored convention mixed in).
+#[test]
+fn gate_score_01_brier_propriety_and_crps_convergence() {
+    use fconc_core::units::Rational;
+    use fconc_ledger::forecast_registry::{
+        BinaryForecast, CategoricalForecast, CentralInterval, QuantileForecast, WisForecast,
+    };
+    use xtask::score_gate::{SEED, SOURCES, Scores, check_score, check_score_with};
+    let run = check_score(SEED, 500);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "1326 truths on the 1326-point 3-outcome grid, minimum elsewhere or tied 0",
+        "51 truths on the 51-point 2-outcome grid, minimum elsewhere or tied 0",
+        "2 × mean pinball at y = 0 is 0.2467282, 0.2359120, 0.2339273 for K = 9, 99, 999, falling to the analytic \
+         CRPS 0.2336950",
+        "falling to 0.6024414",
+        "the same at K = 99, K = 999 and analytic",
+        "20 improper registrations of 20 kinds: registered 0, refused with another code 0",
+        "from twice the binary Brier score 0; valid forecasts refused 0",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let names = |r: &CheckRun| r.violations.iter().map(|v| v.name).collect::<std::collections::BTreeSet<&str>>();
+
+    // A linear score, 1 − p(y): improper, since a vertex beats the truth. Named by propriety and by the oracle.
+    let linear = |f: &CategoricalForecast, y: usize| {
+        f.brier(y).and_then(|_| Rational::ONE.checked_sub(f.probabilities()[y]))
+    };
+    let s = Scores {
+        quantile: &QuantileForecast::score,
+        wis: &WisForecast::score,
+        winkler: &CentralInterval::winkler,
+        categorical: &linear,
+        binary: &BinaryForecast::brier,
+    };
+    let neg = check_score_with(SEED, 100, &s);
+    let want = ["ScoreDiffersFromOracle", "ScoreNotProper"].into_iter().collect();
+    assert_eq!(names(&neg), want, "{:?}", neg.violations);
+
+    // Quantile scores halved: the factor-2 convention lost. Named by FX-SCORE-CRPS-01, the oracle and the WIS identity.
+    let halved = |f: &QuantileForecast, y: Rational| f.score(y).and_then(|v| v.checked_div(Rational::integer(2)));
+    let s = Scores {
+        quantile: &halved,
+        wis: &WisForecast::score,
+        winkler: &CentralInterval::winkler,
+        categorical: &CategoricalForecast::brier,
+        binary: &BinaryForecast::brier,
+    };
+    let neg = check_score_with(SEED, 100, &s);
+    let want = ["KnownAnswerMismatch", "ScoreDiffersFromOracle"].into_iter().collect();
+    assert_eq!(names(&neg), want, "{:?}", neg.violations);
+    assert!(neg.violations.iter().any(|v| v.detail.contains("FX-SCORE-CRPS-01")), "{:?}", neg.violations);
+    record_pair("GATE-SCORE-01", "gate-score-01", &SOURCES, &run, &neg);
 }
