@@ -310,7 +310,7 @@ pub fn check_fcst_size(script: &[u8], python: &str, runs: &[(u64, ScriptRun)]) -
     ));
     run.arith.push((
         "not built".to_owned(),
-        "the M1 leg (each lane's registered test under GATE-DATA-RHO-01's covariance scenarios); sealing a receipt with a lane's Day-1 registration (GATE-FCST-01); the alternative is the script's 0.3 SD shift, not a registered one; one seed".to_owned(),
+        "the M1 leg (each lane's registered test under GATE-DATA-RHO-01's covariance scenarios); the lanes' sealed Day-1 receipts, which tools/week1/day1_testspec.py re-runs from a frozen harness under cargo test, not this gate; one seed".to_owned(),
     ));
     run
 }
