@@ -99,10 +99,15 @@ impl ClinkerChemistry {
     /// Combines assays expressed on the same dry-clinker mass basis.
     ///
     /// # Errors
-    /// 184 when the two oxide percentages sum to more than 100; 172 on overflow.
+    /// 184 when the oxide equivalents plus CO₂ retained in residual carbonates exceed the dry mass;
+    /// 172 on overflow.
     pub fn new(cao: OxidePartition, mgo: OxidePartition) -> Result<Self> {
-        if cao.total_pct.checked_add(mgo.total_pct)? > HUNDRED {
-            return Err(invalid("combined CaO and MgO exceeds 100 mass percent of clinker"));
+        let oxide_pct = cao.total_pct.checked_add(mgo.total_pct)?;
+        // Residual carbonate is reported as oxide equivalent. Its CO₂ is also present in dry clinker.
+        let retained_ca_co2 = scaled(cao.residual_carbonate_equivalent_pct, CO2, CAO)?;
+        let retained_mg_co2 = scaled(mgo.residual_carbonate_equivalent_pct, CO2, MGO)?;
+        if oxide_pct.checked_add(retained_ca_co2)?.checked_add(retained_mg_co2)? > HUNDRED {
+            return Err(invalid("oxide equivalents and retained carbonate CO₂ exceed 100 mass percent of clinker"));
         }
         Ok(Self { cao, mgo })
     }

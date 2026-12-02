@@ -131,6 +131,25 @@ fn zero_extents_and_full_capture_have_no_phantom_flux() {
 }
 
 #[test]
+fn retained_carbonate_must_fit_the_dry_clinker_mass() {
+    // Each residual here contributes 4.40095 mass-% of retained CO₂.
+    // The remaining oxides and any noncarbonate inputs already reside in the total oxide assay.
+    let cao = part("80", "5.60774", "10");
+    let mgo = part("11.19810", "4.03044", "1");
+    let exact = clinker(cao, mgo);
+    assert_eq!(exact.h3_factor().unwrap().cao_term, d("64.39226").checked_mul(d("0.00785")).unwrap());
+    assert_eq!(exact.h3_factor().unwrap().mgo_term, d("6.16766").checked_mul(d("0.01092")).unwrap());
+    assert!(exact.carbonate_model().unwrap().gross_co2 > Rational::ZERO);
+    for (ca, mg) in [
+        (cao, part("11.19811", "4.03044", "1")),
+        (part("95", "10", "0"), part("4", "0", "0")),
+        (part("65", "0", "0"), part("30", "5", "0")),
+    ] {
+        assert_eq!(ClinkerChemistry::new(ca, mg).unwrap_err().code, RefusalCode::ProcessCo2Identity);
+    }
+}
+
+#[test]
 fn rejects_impossible_partitions_masses_extents_and_overflow() {
     for (total, residual, noncarbonate) in
         [("-1", "0", "0"), ("101", "0", "0"), ("80", "-2", "0"), ("9", "0", "-1"), ("2", "1", "2")]
