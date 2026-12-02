@@ -47,6 +47,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | Eq. H-3 and kiln species as a gate (GATE-KILN-SPECIES-01, M0) | 2026-12-02 | — | `xtask check-kiln`: Eq. H-3 parsed from P2, P3A §14.4 and App D to one tree that equals `fconc_core::kiln::h3_factor` on 10⁴ seeded assays (IR-22); 10⁴ seeded feeds close Ca, Mg, C, O exactly; KAT-KILN-03/04, KA-CON-21 and FX-KILN-CALC/CAPTURE/BIAS | [`150d636`](https://github.com/Dicklesworthstone/franken_concrete/commit/150d636e400361d9d1253d873a6c2a782372dcae) |
 | Proper scores as a gate (GATE-SCORE-01, M0 in part) | 2026-12-02 | — | `xtask check-score`: the Brier score is proper on the step-0.02 grids, the quantile score converges to CRPS (FX-SCORE-CRPS-01's three values), 20 improper registrations refused 244, 10⁴ seeded quantile/WIS/categorical scores equal xtask's arithmetic; the log score is not built | [`8f072f7`](https://github.com/Dicklesworthstone/franken_concrete/commit/8f072f743b9677e7a75d2c06b3a972b43f9a377a) |
 | No-laundering rules as a gate (GATE-CLAIM-01, M0 in part) | 2026-12-02 | — | `xtask check-claim`: the ADR-CLAIM-03 order on all pairs and triples; NL-1/NL-2 on 10⁵ generated provenance DAGs; NL-9 admission (208/407/404/206/202); INV-ENV-1's decision-grade floor and reason order; FX-EVID-NL1, FX-ORIGIN and FX-ENV-EPI-01's reasons; NL-3/FX-VERIFY not built | [`8341045`](https://github.com/Dicklesworthstone/franken_concrete/commit/8341045d39137906c05bb346315ee00e10793abb) |
+| The ledger rebuilt by a second verifier (GATE-LEDGER-01, M0 in part) | 2026-12-02 | — | `xtask check-ledger`: journal, CAS and MMR rebuilt by xtask's verifier from CONTRACT.md on 2,000 seeded journals; export/import, durable and archive rebuilds equal the live projection; 12 planted breaks (4 forgeries) refused 222; fenced writers 224; rolled-back checkpoint 239; conserved Sim projection rebuilt after each reopen; certificates and the second ISA not built | [`33e17ae`](https://github.com/Dicklesworthstone/franken_concrete/commit/33e17ae672f6cb8d8bf023b9c29838016979a797) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -1035,6 +1036,86 @@ Not built:
 
 Representative commits: [`8341045`](https://github.com/Dicklesworthstone/franken_concrete/commit/8341045d39137906c05bb346315ee00e10793abb) (the gate),
 [`15a6076`](https://github.com/Dicklesworthstone/franken_concrete/commit/15a6076df128efcc5b33ba2c56caa2c908d2e49d) (INV-ENV-1). Bead: fcb-00v.7.1 (in progress).
+
+## 22. The ledger rebuilt by a second verifier: GATE-LEDGER-01, M0 leg in part (2026-12-02)
+
+**GATE-LEDGER-01 (P2 §12.5, P2.md:1823; GPR A13; IR-23).** `fconc_ledger` holds the journal, CAS and MMR that every
+tape and Sim record is written to, with the durable store, the archive and the conserved Sim adapter on top. Its own
+tests covered it, but no gate did, and nothing outside the module rebuilt a journal. `xtask check-ledger` now runs
+the part of the gate's M0 leg that this code can answer, in `check-all`.
+
+xtask's verifier:
+- It is written from `crates/fconc-ledger/CONTRACT.md`, not from the module's code. It shares only BLAKE3's
+  derive-key function with the module.
+- It decodes each FCLJ v1 row from the contract's byte layout and chains the entry digests.
+- It computes the MMR root from perfect subtrees; the module folds an incremental frontier.
+- It reads every body back from the exported objects with the tree shape the contract fixes, and builds its own
+  (world, segment) index.
+
+On 2,000 seeded journals (31,974 rows, 21.4 MB of bodies in 29,901 objects):
+- The journals mix all four principal kinds, all four worlds and three segments. Bodies include empty, repeated and
+  4 MiB-boundary ones (4 MiB, 4 MiB + 1, and 8 MiB + 17 of repeated leaves). There were 2,690 writer rotations.
+- After every append, the module's checkpoint must equal the verifier's.
+- Each row must re-encode to its own bytes and be 163 or 227 bytes long. Each body must read back byte for byte.
+- The module's index must equal the verifier's.
+- Each projection rebuilt after an export and import into a fresh CAS must equal the live one.
+- All of those counts were 0.
+
+Planted breaks:
+- Twelve in-memory kinds, each refused 222 (exit 8) on all 1,870 journals with two or more rows. Every one was refused
+  by xtask's verifier too.
+  - Tampered bytes: a flipped bit, a dropped row, two swapped rows, a trailing byte.
+  - Wrong checkpoints: a stale one, and one from another cell.
+  - A missing body object, and a tampered object offered at import.
+  - Four forgeries whose digest chain and checkpoint xtask recomputes, so only the replay's own rules can catch them:
+    a lower epoch, a sequence gap, a row from another cell, and a broken previous-digest link.
+- 2,690 appends with a fenced writer token, each refused 224 (exit 6) before any object was stored.
+
+Storage, on every 100th journal:
+- The same appends through the durable store gave the in-memory journal's checkpoint after every append (20 stores).
+  The store also passed `verify`, `restore_verify` and a reopen.
+- Each archive was published twice and restored (20 archives).
+- Planted on disk, every one refused:
+  - a rolled-back durable checkpoint: 239 (exit 8), 18/18;
+  - a flipped bit in a durable row: 222, 20/20;
+  - a flipped bit in a durable object: 222, 20/20;
+  - a flipped bit in an archive file: 222, 20/20.
+
+The conserved Sim projection:
+- Four durable conserved journals took 600 of GATE-CONS-01's seeded commits. A live ledger took the same commits, and
+  the two accepted and refused alike (150 accepted, 450 refused).
+- After each of 12 reopens, the ledger rebuilt from the bare durable journal and from the conserved adapter equalled
+  the live one.
+- Every record decoded to itself and re-encoded to its own bytes.
+- Planted, each refused 222 (exit 8), 7/7:
+  - five stores: an opaque row after the opening, two openings, a transition first, a Replay-world row, and the store
+    opened for another segment;
+  - two records: a trailing byte, and version 2.
+- GATE-CONS-01's generators are shared with `cons_gate.rs`, made `pub(crate)` without changing their draws.
+
+Known answers from the contract: an empty journal checkpoints sequence 0, an all-zero last digest and the frontier
+hash of count 0. Empty content is one empty leaf.
+
+Verification: the xtask test runs one planted record, and it is named.
+- The record is a replay that derives its expected checkpoint from the rows it checks.
+- It is named PlantedBreakAccepted, and nothing else: a stale checkpoint and another cell's checkpoint get through.
+
+Build on the rch Linux worker: clippy clean, 461 tests passed, check-all 32/32 Pass (GATE-LEDGER-01 record
+31f2eb78f26836a8). Verified by this session only.
+
+Delivered capability: each `check-all` re-proves the following.
+- A journal written by `fconc_ledger` rebuilds byte-identically in a verifier that does not share its code.
+- The durable store and the archive restore the same projection.
+- A tampered or forged journal, store or archive is refused 222 (exit 8), and a fenced writer cannot publish.
+
+Not built:
+- The plan's 100 registered certificates: no certificate code exists.
+- The second ISA: this gate runs on one machine.
+- `fconc-verify` itself: the verifier here is xtask's.
+- The M1 fsqlite projection.
+
+Representative commit: [`33e17ae`](https://github.com/Dicklesworthstone/franken_concrete/commit/33e17ae672f6cb8d8bf023b9c29838016979a797). Bead:
+fcb-00v.9.1 (in progress).
 
 ## Repository
 
