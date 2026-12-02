@@ -39,6 +39,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | core breadth (parallel session) | 2026-11-30 | — | `fconc-core` exact arithmetic, typed IDs, civil calendars, evidenced prices and FX, lossless decimals, claim limits, and `acceptance` (f′cr, specimen protocols, criterion, obligation algebra) | [`becde39`](https://github.com/Dicklesworthstone/franken_concrete/commit/becde394ac5143ca7c0dc2d12b0dc780a1d3c101)…[`008bb65`](https://github.com/Dicklesworthstone/franken_concrete/commit/008bb65bc2d6e486746aa0f634d51a58f322736d) |
 | kill registry, acceptance gates | 2026-11-30 | — | `registries/kills.toml` with KILL-UNIT-1's disposition in GATE-UNIT-01's record; `xtask check-fcr`, `check-criterion`, `check-obligations` (GATE-QUAL-FCR-01, GATE-QUAL-CRIT-01, GATE-QC-LB-01 M0); `acceptance::stats` (FX-QC-SDINT-01); `check-tz` (GATE-TZ-01); `check-qty` (GATE-QTY-EXACT-01); `check-ot-verbs`, `check-ot-crates` (GATE-OT-01, M0); `check-core-closure` (GATE-CORE-01); `check-ticket-limit` (GATE-TICKET-LIMIT-01); `check-atlas-dag` (GATE-ATLAS-DAG-01); `check-fa-link` (GATE-FA-02); `check-capsule` (GATE-CAPSULE-01, reproduction half); `check-closure` (GATE-CLOSURE-01, production and test) | [`xtask/CONTRACT.md`](xtask/CONTRACT.md) |
 | owner decisions, forecast witness (BD-001, BD-002a) | 2026-12-01 | — | `registries/owner_decisions.toml` (the four Week-1 rulings, dated); `tools/week1/witness.py`, an RFC 3161 client and standard-library token verifier; `mis_preledger.py`, `c30_preledger.py`, `statcan_preledger.py` and `msha_preledger.py` for RL-CON-01/02/04/07/08; 392 registrations witnessed by DigiCert before their cutoffs | [`tools/week1/PRELEDGER.md`](tools/week1/PRELEDGER.md) |
+| planted backdates, BLS calendar (GATE-ANCHOR-01) | 2026-12-02 | — | `tools/week1/anchor_gate.py` and `xtask check-anchor`: 392 of 392 registrations re-verified and counted before their cutoffs, 30/30 planted backdates uncounted, 12/12 controls counted; `preledger.RELEASES` pins BLS PPI release times, closing a self-chosen-cutoff gap on RL-CON-03 | [`9434a7b`](https://github.com/Dicklesworthstone/franken_concrete/commit/9434a7b01c46174b42e8da2fa44e8c3cccb5dd35) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -596,7 +597,7 @@ The tests are 12, with 25 planted mutants killed against an unmutated control. A
 
 Two more effects of the merge with that session's work:
 - Its lane inventory (`forecast_lanes.py`, compiled into `fconc forecast lanes`) read `day1.jsonl` as forecast registrations and failed its `--check`. It now skips tapes whose rows use a Day-1 schema; `lanes.json` is unchanged.
-- Its `preledger.py record --test-spec` binds a design to new RL-CON-03 rows but does not yet check it against the lane's sealed Day-1 record.
+- Its `preledger.py record --test-spec` bound a design to new RL-CON-03 rows without checking it against the lane's sealed Day-1 record. That session has since closed this: new rows must carry the effective witnessed record and its exact receipt ([`a43c2a6`](https://github.com/Dicklesworthstone/franken_concrete/commit/a43c2a6)), and receipts re-run within 1e-9 across platforms ([`58e1e06`](https://github.com/Dicklesworthstone/franken_concrete/commit/58e1e06)).
 
 On the Linux build worker the RL-CON-01 receipt did not re-run byte for byte. It re-runs exactly on macOS under Python 3.12, 3.13 and 3.15, so the cause is the platform: the harness's Gaussian draws go through libm's log, cos and sin. A re-run now must match every count, flag and string exactly and every float to 1e-9 relative. The refusal names each field that departs.
 
@@ -606,7 +607,53 @@ The skill count stays 0. Skill is claimed only by a lane's sealed test at its an
 - RL-CON-07 rail is not registered; it waits for StatCan to post the October release time.
 - No second TSA. FreeTSA signs with ECDSA P-384, which this verifier does not check.
 - Revocation and the ESS signing-certificate attribute are not checked.
-- The fconc-ledger import with GATE-ANCHOR-01's 30 planted backdates (fcb-00v.10.1).
+- The fconc-ledger import of the witnesses (fcb-00v.10.1). GATE-ANCHOR-01's 30 planted backdates are now a gate on the Week-1 tools (section 14).
+
+## 14. Planted backdates and the BLS release calendar (2026-12-02)
+
+**GATE-ANCHOR-01 (PX-FCST-01).** The plan's gate reads: "Every counted registration carries a non-git witness with
+`t_hi` before its cutoff; 30 planted backdated registrations are uncounted 30/30." `tools/week1/anchor_gate.py`
+replays the six registration tapes through their lane readers and checks every RFC 3161 token again. It counts a
+registration only when `recorded_at < t_hi + 1 s <= information_cutoff`, which gives 392 of 392 on the committed
+archive. It then plants five backdates into a copy of each tape:
+- no witness;
+- a token minted an hour after the cutoff;
+- that token, with its witness line claiming earlier times;
+- an on-time token borrowed from another registration;
+- the batch claiming a release and cutoff 90 days later.
+
+All 30 are uncounted, each by the defense its vector targets. Two controls per tape must count, so a harness that
+could never see a count cannot pass. The late tokens come from a seeded fixture TSA (`fixture_pki.py`, moved out of
+`test_witness.py`), which is trusted only inside the gate. `xtask check-anchor` records the gate. It does not take
+the script's totals on trust: each lane's fresh counts must equal `lanes.json`, and each lane and vector must appear
+once with its expected verdict.
+
+**The gap it found.** The forged-cutoff plant got through on RL-CON-03. That reader replayed each row from the release
+time the row itself named, so a batch rewritten with a later release replayed cleanly. A registration made after the
+real release could then be witnessed "before its cutoff". The C30 and StatCan readers pin their calendars and the MIS
+and MSHA readers derive cutoffs by rule, so all four refused the same forgery. `preledger.RELEASES` now pins BLS's
+posted PPI times from October 2026 to November 2027 (08:30 ET). The writer and the reader refuse any other time, and
+any target missing from the table, with 222. The committed tape's release matches, so nothing was rewritten.
+
+Verification: 5 mutants of the calendar check and 9 of the gate script were killed, each against an unmutated
+control. A negative control restores the old trusting reader, and the forged plant then counts. The build on the
+rch Linux worker: clippy clean, 442 tests passed, and check-all 24/24 Pass (GATE-ANCHOR-01 record d246b77f97b27d46).
+Verified by this session only.
+
+Delivered capability:
+- every registration's witness is re-verified on each `check-all`, and the gate fails if the inventory's count
+  differs;
+- an RL-CON-03 registration can no longer move its own cutoff.
+
+Not built:
+- a Rust token verifier;
+- revocation and ESS;
+- a second TSA;
+- ADR-FCST-01's MIS bound, the last mirror poll that found the first print absent. RL-CON-01/02 use M+45d and
+  RL-CON-08 uses Q+15d.
+
+Representative commits: [`2269fe7`](https://github.com/Dicklesworthstone/franken_concrete/commit/2269fe784e9c641136245c969813818b7f5e6f1d) (calendar),
+[`9434a7b`](https://github.com/Dicklesworthstone/franken_concrete/commit/9434a7b01c46174b42e8da2fa44e8c3cccb5dd35) (gate). Bead: fcb-00v.10.1 (open).
 
 ## Repository
 
