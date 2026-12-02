@@ -266,6 +266,22 @@ The records sealed at 23:51Z fixed the re-estimation months but not the procedur
 
 All 7 rows were stamped by DigiCert before RL-CON-03's 2026-12-13T13:30Z cutoff, the earliest of the four lanes.
 
+### The gate (GATE-FCST-01)
+
+```bash
+python3 -I -S tools/week1/fcst_gate.py     # one JSON receipt; cargo run -p xtask -- check-fcst records the gate
+```
+
+`fcst_gate.py` reuses the anchor gate's count, which re-verifies every token. It also rebuilds and re-runs the Day-1 records as `verify --rerun` does, and it re-checks their tokens. It decides nothing. `xtask check-fcst` holds the rule:
+- RL-CON-01, 02 and 03 (role `primary` in `lanes.json`) and RL-CON-08 (`activity_covariate`) are registered.
+- Every registration is counted, and none was recorded at or after its cutoff. The tape's own `Late` marker must agree.
+- Every series pairs one forecaster with one NULL-0 baseline, and each primary lane's TestSpec names those two protocols.
+- α_i is 1/120 at ledger index 1 for each primary lane, and the three sum to exactly 1/40 (FWER 0.025).
+- Each size receipt hashes to its sealed digest; xtask recomputes the SHA-256 from the file. Its fields agree with the record, and its fresh null rejections fall within the exact-binomial band, which xtask also recomputes (K = 111).
+- Every Day-1 record and amendment was witnessed with t_hi + 1 s ≤ its lane's earliest information cutoff.
+
+At M0 the counting authority is this pre-ledger. Importing it into `fconc-ledger` (BD-009) is not built yet.
+
 ## Record a public batch on GitHub
 
 `archive/forecasts/request.toml` pins the target, posted release and snapshot. A change to this request on

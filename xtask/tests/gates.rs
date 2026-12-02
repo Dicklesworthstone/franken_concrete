@@ -2049,3 +2049,156 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     assert_eq!(names(&check_anchor(&inventory, &tapes, "python3", &Ok("Traceback".to_owned())))[0].0, "ScriptFailed");
     record_pair("GATE-ANCHOR-01", "gate-anchor-01", &[SCRIPT, INVENTORY], &run, &neg);
 }
+
+/// GATE-FCST-01 (P2 §10.7): the three primary lanes and RL-CON-08 are registered with baselines and witnesses, 0
+/// late, and each lane's Day-1 record fixes its test, alpha, delta_min, futility rule, re-estimation and size receipt
+/// before its earliest cutoff. Planted receipts, receipt files and inventories name each broken leg.
+#[test]
+fn gate_fcst_01_lanes_registered_and_day1_tests_fixed() {
+    use fconc_core::gaterec::json::Json;
+    use xtask::fcst_gate::{INVENTORY, SCRIPT, check_fcst, run_script};
+    let inventory = std::fs::read(root().join(INVENTORY)).unwrap();
+    let read = |p: &str| std::fs::read(root().join(p)).ok();
+    let real = run_script(&root()).unwrap();
+    let run = check_fcst(&inventory, &read, "python3", &Ok(real.clone()));
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let arith = |name: &str| run.arith.iter().find(|(n, _)| n == name).unwrap().1.clone();
+    assert!(
+        arith("registered").starts_with(
+            "4 of 4 lanes registered with baselines and witnesses (RL-CON-01/02/03 primary, RL-CON-08 activity \
+             covariate): RL-CON-01 76/76, RL-CON-02 118/118, RL-CON-03 12/12, RL-CON-08 166/166 counted"
+        ),
+        "{run:?}"
+    );
+    assert!(arith("alpha").starts_with("sum of alpha_i over the primary lanes = 1/120 + 1/120 + 1/120 = 1/40 = FWER"));
+    assert!(arith("size").starts_with("3 of 3 size receipts hash to their records"), "{run:?}");
+    assert!(arith("size").contains("against the exact-binomial band K = 111"), "{run:?}");
+    assert!(arith("witness").starts_with("7 of 7 Day-1 rows (4 records, 3 amendments)"), "{run:?}");
+
+    // Set (Some, adding the key if absent) or remove (None) the value at `path` (object keys, or array indices).
+    fn set(j: &mut Json, path: &[&str], v: Option<Json>) {
+        let (last, parents) = path.split_last().unwrap();
+        let mut at = j;
+        for k in parents {
+            at = match at {
+                Json::Obj(fields) => &mut fields.iter_mut().find(|(n, _)| n == k).unwrap().1,
+                Json::Arr(items) => &mut items[k.parse::<usize>().unwrap()],
+                _ => panic!("{k}"),
+            };
+        }
+        let Json::Obj(fields) = at else { panic!("{last}") };
+        match (v, fields.iter_mut().find(|(n, _)| n == last)) {
+            (Some(v), Some(field)) => field.1 = v,
+            (Some(v), None) => fields.push(((*last).to_owned(), v)),
+            (None, _) => fields.retain(|(n, _)| n != last),
+        }
+    }
+    let planted = |change: &dyn Fn(&mut Json)| {
+        let mut j = Json::parse(&xtask::fsize_gate::quote_floats(real.trim())).unwrap();
+        change(&mut j);
+        check_fcst(&inventory, &read, "python3", &Ok(j.encode()))
+    };
+    let names = |r: &CheckRun| r.violations.iter().map(|v| (v.name, v.detail.clone())).collect::<Vec<_>>();
+    let only = |r: &CheckRun, name: &str, detail: &str| {
+        let got = names(r);
+        assert!(!got.is_empty() && got.iter().all(|(n, _)| *n == name), "{got:?}");
+        assert!(got.iter().any(|(_, d)| d.contains(detail)), "{got:?}");
+    };
+
+    let neg = planted(&|j| set(j, &["lanes", "RL-CON-03", "late"], Some(Json::str("1"))));
+    only(&neg, "LateRegistration", "RL-CON-03: Some(1) recorded at or after their cutoff");
+    only(
+        &planted(&|j| set(j, &["lanes", "RL-CON-08", "counted"], Some(Json::str("165")))),
+        "RegistrationUncounted",
+        "RL-CON-08: Some(165) of 166 counted",
+    );
+    only(
+        &planted(&|j| set(j, &["lanes", "RL-CON-02", "protocols", "mis-null0-persistence-yoy-log-v1"], None)),
+        "NoBaseline",
+        "RL-CON-02: Some(59) series",
+    );
+    let alpha = names(&planted(&|j| set(j, &["day1", "RL-CON-01", "testspec", "alpha_i"], Some(Json::str("1/100")))));
+    assert!(
+        alpha.iter().any(|(n, d)| *n == "AlphaFamilyBroken" && d.contains("summing to 2/75, not 1/40")),
+        "{alpha:?}"
+    );
+    assert!(alpha.iter().any(|(n, d)| *n == "SizeReceiptDisagrees" && d.contains("receipt alpha")), "{alpha:?}");
+    only(
+        &planted(&|j| {
+            set(
+                j,
+                &["day1", "RL-CON-02", "testspec", "test_family", "FixedSingleLook", "analysis_month"],
+                Some(Json::Int(12)),
+            )
+        }),
+        "TestSpecIncomplete",
+        "RL-CON-02: the Day-1 TestSpec fails: FixedSingleLook at the analysis month",
+    );
+    only(
+        &planted(&|j| set(j, &["day1", "RL-CON-03", "testspec", "futility"], None)),
+        "TestSpecIncomplete",
+        "futility declared",
+    );
+    only(
+        &planted(&|j| set(j, &["day1", "RL-CON-08", "testspec", "alpha_i"], Some(Json::str("1/120")))),
+        "TestSpecIncomplete",
+        "RL-CON-08: an activity covariate lane must claim nothing and spend no alpha",
+    );
+    // A token whose genTime second could end after the cutoff is not in time, whatever the row's flag says.
+    only(
+        &planted(&|j| {
+            set(j, &["day1", "RL-CON-03", "rows", "0", "t_hi"], Some(Json::str("2026-12-13T13:29:59.500000Z")))
+        }),
+        "Day1NotWitnessedInTime",
+        "RL-CON-03 Some(\"record\")",
+    );
+    only(
+        &planted(&|j| set(j, &["day1", "RL-CON-01", "rows", "1", "witness"], Some(Json::str("Unwitnessed")))),
+        "Day1NotWitnessedInTime",
+        "RL-CON-01 Some(\"amendment\"): Some(\"Unwitnessed\")",
+    );
+    let missing = names(&planted(&|j| set(j, &["day1", "RL-CON-02"], None)));
+    assert!(missing.contains(&("TestSpecIncomplete", "RL-CON-02: no Day-1 record".to_owned())), "{missing:?}");
+    assert!(missing.iter().any(|(n, _)| *n == "AlphaFamilyBroken"), "{missing:?}");
+    only(
+        &planted(&|j| set(j, &["receipts_rerun"], Some(Json::str("2")))),
+        "SizeReceiptDisagrees",
+        "Some(2) size receipts re-run",
+    );
+
+    // A size receipt that differs from the sealed bytes: its digest, and a regime past the band recomputed here.
+    let path = "archive/forecasts/day1/RL-CON-02.size.json";
+    let tampered = |p: &str| {
+        let bytes = read(p)?;
+        if p != path {
+            return Some(bytes);
+        }
+        let text = String::from_utf8(bytes).unwrap();
+        let at = text.find("\"fresh_null_rejections\":").unwrap() + "\"fresh_null_rejections\":".len();
+        let end = at + text[at..].find(',').unwrap();
+        Some(format!("{}112{}", &text[..at], &text[end..]).into_bytes())
+    };
+    let size = names(&check_fcst(&inventory, &tampered, "python3", &Ok(real.clone())));
+    assert!(size.iter().all(|(n, _)| *n == "SizeReceiptDisagrees"), "{size:?}");
+    assert!(size.iter().any(|(_, d)| d.contains("not the sealed digest")), "{size:?}");
+    assert!(size.iter().any(|(_, d)| d.contains("Some(112) fresh null rejections in 10000, band K = 111")), "{size:?}");
+
+    // The inventory must give each lane the role the gate names.
+    let demoted = String::from_utf8(inventory.clone()).unwrap().replacen(
+        "\"lane\": \"RL-CON-03\",\n      \"role\": \"primary\"",
+        "\"lane\": \"RL-CON-03\",\n      \"role\": \"monitor\"",
+        1,
+    );
+    assert_ne!(demoted.as_bytes(), &inventory[..], "the inventory's RL-CON-03 row moved");
+    let role = names(&check_fcst(demoted.as_bytes(), &read, "python3", &Ok(real.clone())));
+    assert_eq!(
+        role,
+        [(
+            "LaneNotRegistered",
+            "RL-CON-03: archive/forecasts/lanes.json gives role Some(\"monitor\"), not primary".to_owned()
+        )]
+    );
+    let crashed = check_fcst(&inventory, &read, "python3", &Err("exited Some(1): fcst_gate: boom".to_owned()));
+    assert_eq!(names(&crashed), [("ScriptFailed", "exited Some(1): fcst_gate: boom".to_owned())]);
+    record_pair("GATE-FCST-01", "gate-fcst-01", &[SCRIPT, INVENTORY], &run, &neg);
+}

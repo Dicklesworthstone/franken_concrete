@@ -283,6 +283,19 @@ kill = "the PR is refused; a counted backdate is KILL-FCST-1's ProhibitedAction 
 fallback = "none: the breached registrations are uncounted and every claim built on them is quarantined"
 
 [[gate]]
+id = "GATE-FCST-01"
+leg = "M0"
+from = "M0"
+section = "§10.7"
+commands = ["check-fcst"]
+pass_rule = "tools/week1/fcst_gate.py under python3 -I -S replays every registration tape and re-verifies every RFC 3161 token, rebuilds each Day-1 record from the tape prefix and size receipt it binds, re-runs each size receipt from its seed, and prints one receipt; xtask holds the rule. Registered: RL-CON-01, RL-CON-02 and RL-CON-03 (role primary in archive/forecasts/lanes.json) and RL-CON-08 (activity_covariate), every registration counted (recorded_at < t_hi + 1 s <= information_cutoff), 0 recorded at or after their cutoff, and every series pairing one forecaster with one NULL-0 baseline. Day-1, each primary lane: a one-sided DM-HAC test on calendar months, FixedSingleLook at month 24, delta_min > 0, the futility rule declared (none), nuisance re-estimation at months 12 and 18 with its procedure, the lane's own forecaster and baseline protocols, alpha_i at ledger index 1 with the three summing to exactly 1/40 (FWER 0.025, Bonferroni), and its FX-INF-NULL-01 size receipt hashing to the sealed digest (recomputed in xtask), agreeing field by field, within the exact-binomial band (recomputed in xtask) and re-run from its seed. RL-CON-08: NoSkillClaim, no alpha, no receipt. Every Day-1 record and amendment witnessed with t_hi + 1 s <= its lane's earliest information cutoff. This leg never returns InsufficientEvidence."
+prerequisites = ["tools/week1/fcst_gate.py", "tools/week1/anchor_gate.py", "tools/week1/day1_testspec.py", "tools/week1/witness.py", "archive/forecasts/lanes.json", "OPEN-FCST-1 (RFC 3161 TSA) and FCST-DAY1-SEAL (registries/owner_decisions.toml)", "python3"]
+data_clock = "the Day-1 seal before each named lane's earliest information cutoff (RL-CON-03's 2026-12-13T13:30Z first); then every PR"
+ie_allowed = false
+kill = "the PR is refused; a late, unwitnessed or rebuilt-differently registration or Day-1 record is KILL-FCST-1's witness, pipeline or integrity branch (ImplementationDefect or ProhibitedAction; plan §10.7)"
+fallback = "KILL-FCST-1's: descriptive proper-score calibration reports, monitors and the prospective tape; the lane's skill claims stay refused"
+
+[[gate]]
 id = "GATE-FLAGS-01"
 leg = "M0"
 from = "M0"

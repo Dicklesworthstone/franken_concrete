@@ -53,9 +53,15 @@ pub const PLANTED: usize = 30;
 
 /// Runs [`SCRIPT`]; its stdout on exit 0.
 pub fn run_script(root: &std::path::Path) -> Result<String, String> {
-    let path = root.join(SCRIPT);
+    run_python(root, SCRIPT)
+}
+
+/// Runs `script` (relative to the checkout) under `python3 -I -S` from the checkout; its stdout on exit 0, else the
+/// exit code and the last line of stderr.
+pub fn run_python(root: &std::path::Path, script: &str) -> Result<String, String> {
+    let path = root.join(script);
     if !path.is_file() {
-        return Err(format!("{SCRIPT} is missing"));
+        return Err(format!("{script} is missing"));
     }
     let out = std::process::Command::new("python3")
         .args(["-I", "-S"])
