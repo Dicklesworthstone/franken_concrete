@@ -15,6 +15,7 @@ path = "src/main.rs"
 
 [dependencies]
 fconc-core = { path = "../fconc-core" }
+fconc-ledger = { path = "../fconc-ledger" }
 fconc-wire = { path = "../fconc-wire" }
 
 [lints]

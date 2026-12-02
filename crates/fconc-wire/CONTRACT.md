@@ -61,3 +61,13 @@ the algebra example and never upgrades the enclosing response's evidence, origin
 strength, all specimen/report references, exact strengths, mean, minimum, thresholds and both predicates.
 It labels the measurand `InPlaceCore`, scope `SimToy` and reference status `Unverified`. There is no combined
 acceptance or engineering-disposition field; the enclosing canonical nondecision limits remain false.
+
+
+`forecast::ScoreOutput` serializes a complete hypothetical forecast and its exact score from the canonical
+ledger scorer. The wire crate depends only on core types; it does not introduce a wire-to-ledger dependency or
+recompute score arithmetic. Quantile levels and weights, interval alphas, and every categorical probability
+remain visible as reduced rational objects. Scalar values carry the common declared target unit; binary and
+categorical scores use ratio. A binary outcome is a JSON boolean; a categorical outcome is a canonical
+zero-based integer string. Rule and normalization are explicit, including the difference between binary and
+summed categorical Brier scores. The enclosing envelope retains Synthetic/Assumed and all nondecision limits.
+This serialization does not authenticate caller-supplied records or create forecast, witness or skill claims.

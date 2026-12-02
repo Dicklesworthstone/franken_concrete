@@ -7,6 +7,7 @@
 pub mod core_assessment;
 pub mod envelope;
 pub mod evidence;
+pub mod forecast;
 pub mod output;
 pub mod quality;
 #[rustfmt::skip]

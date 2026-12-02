@@ -21,7 +21,7 @@ on every clock:
 | Fleet, siting and closures | a network, over years |
 | Kiln lines, M&A and decarbonization | a franchise, over decades |
 
-> **Status: the plan and an executable M0 calculator slice.** The `fconc` binary now checks simulated load ticket limits, calculates required average
+> **Status: the plan and an executable M0 calculator slice.** The `fconc` binary now checks simulated load ticket limits, calculates exact forecast scores and required average
 > strength, checks proposed targets, evaluates specimen-based strength tests and in-place cores, derives evidence
 > classes, and exposes capabilities and
 > robot docs. It builds on exact units, money, checked IDs, pinned civil calendars and gate records in
@@ -135,6 +135,30 @@ The response gives `remaining_us: "0"`. One additional microsecond refuses relea
 Use `--stage discharge` with actual readings to check an observed discharge. A ticket may specify minutes,
 revolutions or both. A later clock origin can change the ticket reading while physical age still runs from first
 cement–water contact. All inputs here describe a synthetic ticket. The command has no dispatch effect.
+
+## Score a complete hypothetical forecast
+
+`fconc forecast score` now computes exact weighted quantile, Winkler interval, WIS, binary Brier and
+categorical Brier losses. Scalar rules require an explicit target unit shared by all predictions and the outcome.
+The output retains the full forecast, each weight or alpha, the normalization and an exact rational score.
+
+```bash
+./target/debug/fconc forecast score --rule quantile \
+  --quantiles '0.25:0:2;0.5:2:1;0.75:4:0.5' --outcome 3 --unit tonne
+./target/debug/fconc forecast score --rule wis \
+  --median 5 --intervals '0.2:0:10;0.5:3:7' --outcome 12 --unit index_points
+./target/debug/fconc forecast score --rule brier --probability 0.8 --outcome 1
+./target/debug/fconc robot-docs schema FMT-FORECAST-SCORE-IN-1
+```
+
+These return **17/8 tonne**, **5 index points**, and **1/25** respectively. Lower loss is better. Quantile weights
+are not normalized; categorical Brier sums the errors across all categories and therefore differs from the
+binary convention. Crossed quantiles, incoherent WIS intervals and invalid probability distributions refuse 244.
+No probability clipping, sorting or automatic repair occurs.
+
+This is the exact-arithmetic slice of BD-058. These Sim calculations do not register or witness a forecast,
+authenticate an observed outcome, count skill, or implement CRPS, log score or inference. The eight claim-limit
+flags remain false. All five complete command examples are available through `fconc robot-docs`.
 
 ## Replay the first public forecast batch
 

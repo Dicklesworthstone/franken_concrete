@@ -1,5 +1,6 @@
 //! Read-only canonical handlers for the Sim toy arithmetic surface.
 mod cores;
+mod forecast;
 mod load;
 
 use fconc_core::acceptance::{
@@ -324,6 +325,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                             "fconc quality evaluate --fc-psi 4000 --tests '3950,3950;3950,3950;3950,3950' --specimen 6x12 --age-days 28 --protocol-age-days 28",
                         ),
                         Json::str(Verb::LoadCheck.spec().examples[0]),
+                        Json::str(Verb::ForecastScore.spec().examples[0]),
                         Json::str("fconc robot-docs"),
                     ]),
                 ),
@@ -393,6 +395,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("exact three-core assessment arithmetic"),
                         Json::str("evidence-class derivation"),
                         Json::str("load ticket limit checks"),
+                        Json::str("exact quantile, interval and Brier forecast scores"),
                     ]),
                 ),
             ]);
@@ -457,6 +460,38 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     ]),
                 ),
                 (
+                    "forecast_inputs",
+                    Json::Arr(vec![
+                        Json::str(
+                            "forecast score uses --rule quantile|winkler|wis|brier|categorical and --outcome. Scalar rules also require an explicit --unit label shared by every prediction and outcome; no unit conversion is performed.",
+                        ),
+                        Json::str(
+                            "--quantiles 'LEVEL:VALUE:WEIGHT;...' requires strictly increasing levels in (0,1), nondecreasing values, and nonnegative weights with at least one positive weight. The score is a weighted pinball sum, without weight normalization.",
+                        ),
+                        Json::str(
+                            "--rule winkler requires --alpha, --lower and --upper; alpha is the miscoverage probability in (0,1), and lower must not exceed upper.",
+                        ),
+                        Json::str(
+                            "--rule wis requires --median and --intervals 'ALPHA:LOWER:UPPER;...'. Alphas strictly increase; intervals nest from widest to narrowest and contain the median. WIS divides the half-weighted median error plus alpha/2-weighted interval scores by K+0.5.",
+                        ),
+                        Json::str(
+                            "--rule brier requires --probability and --outcome 0|1. --rule categorical requires --probabilities P0,P1,... and a zero-based --outcome index; at least two class probabilities must sum to exactly one.",
+                        ),
+                        Json::str(
+                            "Binary Brier is (p-y)^2. Categorical Brier sums squared errors across every class, so the two-class categorical score is twice the corresponding binary score.",
+                        ),
+                        Json::str(
+                            "Numeric inputs are exact decimals, without exponent, fraction or nonfinite syntax. Lists have at most 1024 entries; empty entries and flags for another rule are rejected.",
+                        ),
+                        Json::str(
+                            "--unit starts with an ASCII letter and uses at most 64 letters, digits, _, ., /, ^ or -; examples are index_points, tonne and kg/m^3. Probability scores are dimensionless and do not accept --unit.",
+                        ),
+                        Json::str(
+                            "All scores are lower-is-better hypothetical calculations. A finite quantile grid is not CRPS. Log scoring, witnessed registration, observed resolution and skill inference remain unavailable.",
+                        ),
+                    ]),
+                ),
+                (
                     "limits",
                     Json::Arr(vec![
                         Json::str("Finite-record factors and the no-record table remain FACT[U], pending OPEN-QUAL-3."),
@@ -486,6 +521,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::QualityEvaluate => quality_evaluate(args)?,
         Verb::QualityCores => cores::check(args)?,
         Verb::EvidenceDerive => evidence_derive(args)?,
+        Verb::ForecastScore => forecast::score(args)?,
     };
     Ok((output, None))
 }

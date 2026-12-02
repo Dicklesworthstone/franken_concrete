@@ -148,6 +148,20 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "mean_meets_threshold",
             "minimum_meets_threshold",
         ],
+        "FMT-FORECAST-SCORE-IN-1" => Verb::ForecastScore.spec().arguments,
+        "FMT-FORECAST-SCORE-OUT-1" => &[
+            "scope",
+            "maturity",
+            "source",
+            "rule",
+            "target_unit",
+            "forecast",
+            "outcome",
+            "score",
+            "normalization",
+            "direction",
+            "limitation",
+        ],
         "FMT-LOAD-CHECK-IN-1" => Verb::LoadCheck.spec().arguments,
         "FMT-LOAD-CHECK-OUT-1" => &[
             "scope",
@@ -203,7 +217,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             Json::obj(vec![
                 ("numerator", Json::str("canonical signed i128 decimal string")),
                 ("denominator", Json::str("canonical positive i128 decimal string; gcd reduced")),
-                ("unit", Json::str("psi or ratio, as declared by the field")),
+                ("unit", Json::str("psi, ratio, or the explicit hypothetical forecast target unit")),
             ]),
         ),
         (

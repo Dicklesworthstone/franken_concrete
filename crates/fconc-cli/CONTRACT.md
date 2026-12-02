@@ -23,7 +23,7 @@ the build digest; a domain-separated canonical argument array determines the inp
 remain successful calculations and carry typed triggers, initial obligations and overlapping trend episodes.
 
 Registered commands: triage (also the bare invocation), capabilities, doctor, robot-docs,
-refusal explain, quality fcr, quality evaluate, quality cores, load check and evidence derive. The single registry generates their metadata
+refusal explain, quality fcr, quality evaluate, quality cores, load check, evidence derive and forecast score. The single registry generates their metadata
 and typed outputs. Evidence requests name a transform and comma-separated canonical evidence-class names; the
 core computes their partial-order meet and ceiling. These declarations are hypothetical algebra inputs and are
 never admitted as observations, calibration or source verification.
@@ -73,3 +73,29 @@ inclusive predicates independently; a failed inequality is still a successful ca
 retains core refusal codes. In-place core observations have a distinct measurand and synthetic fixture IDs.
 Neither passing arithmetic nor the presence of report references implies acceptance, source verification or
 permission to act. Investigation transitions are exposed through the core API, not a persisted CLI case store.
+
+
+### Proper forecast-score calculations
+
+`fconc forecast score` delegates exact arithmetic to `fconc-ledger::forecast_registry`. It selects one
+explicit rule and rejects options belonging to another rule. Scalar rules require one common, caller-declared
+`--unit` label and a decimal `--outcome`; no unit conversion or evidence admission occurs.
+
+- `--rule quantile --quantiles 'LEVEL:VALUE:WEIGHT;...'` uses strictly increasing levels in (0,1),
+  nondecreasing values and nonnegative weights with at least one positive weight. The pinball losses are summed
+  with the supplied weights, without normalization; the finite grid is never labelled CRPS.
+- `--rule winkler --alpha A --lower L --upper U` uses the explicit miscoverage alpha in (0,1).
+- `--rule wis --median M --intervals 'ALPHA:LOWER:UPPER;...'` requires increasing alphas and nested intervals
+  containing the median. It uses median weight 1/2, interval weight alpha/2 and denominator K+1/2.
+- `--rule brier --probability P --outcome 0|1` computes the binary squared error.
+- `--rule categorical --probabilities P0,P1,... --outcome INDEX` uses a zero-based outcome index, at least two
+  classes and exact unit-sum probabilities. It sums errors across all classes, without averaging them.
+
+Quantile, interval and category lists are bounded at 1024 entries. Malformed argument shapes, duplicate flags
+and inapplicable flags use exit 2. Invalid score specifications retain ImproperScore 244; decimal syntax retains
+175 and unrepresentable exact arithmetic retains 172. Unknown score families, including log and CRPS in this
+bounded implementation, refuse 244. All outputs echo the complete forecast, its weights or alphas, outcome,
+normalization and exact score. Probability scores are dimensionless; scalar scores retain the declared unit.
+
+This is the read-only scoring slice of BD-058. It does not close GATE-SCORE-01, which also requires complete
+distribution/log/CRPS fixtures, and it does not register, witness, resolve or infer skill from forecasts.
