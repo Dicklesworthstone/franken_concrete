@@ -202,7 +202,41 @@ def read_binding(directory, receipt_digest, spec_bytes):
     check_binding(parse_json(spec_bytes), data, source)
 
 
-def read_tape(path, load):
+def day1_timeline():
+    """Verified RL-CON-03 authority, ordered by the instant each TSA upper bound is available."""
+    module = importlib.util.spec_from_file_location("witness", HERE / "witness.py")
+    witness = importlib.util.module_from_spec(module)
+    module.loader.exec_module(witness)
+    day1 = witness.reader(LANE, "FCST-DAY1-1")
+    path = ROOT / day1.TAPE
+    try:
+        rows = day1.read_tape(path, root=ROOT)
+        # If a seal has several valid tokens, use the earliest provable bound.
+        records = sorted(witness.read_records(witness.witness_path(path)), key=lambda r: instant(r["t_hi"]))
+        states = witness.status(path, rows=rows, records=records)
+        base, amendment = rows[(LANE,)], rows[(LANE, "amendment")]
+        times = []
+        for row in (base, amendment):
+            status, upper = states[row["sha256"]]
+            if status != "Witnessed":
+                raise ValueError("missing pre-cutoff witness for Day-1 record or amendment")
+            times.append(instant(upper) + witness.GEN_RESOLUTION)
+        return [(times[0], base["registration"]), (max(times), day1.testspec(rows, LANE))]
+    except (ValueError, OSError, KeyError, TypeError) as err:
+        raise Refusal(222, f"invalid witnessed Day-1 authority for {LANE}: {err}") from err
+
+
+def effective_spec(timeline, recorded):
+    """The initial seal takes effect first, followed by the witnessed nuisance amendment."""
+    return next((spec for start, spec in reversed(timeline) if start <= recorded), None)
+
+
+def check_seal(spec, digest, effective):
+    if canonical(spec) != canonical(effective) or digest != effective["size_receipt"]["sha256"]:
+        raise Refusal(222, "test specification or size receipt differs from the effective witnessed Day-1 record")
+
+
+def read_tape(path, load, *, authority=day1_timeline):
     """Check canonical bytes, recompute both forecasts and reject duplicate or incomplete batches."""
     existing = {}
     if not path.exists():
@@ -213,6 +247,7 @@ def read_tape(path, load):
         return {key(r): r for r in registrations(snapshot, target, instant(release), instant(recorded), build, load)}
 
     verify_binding = functools.lru_cache(maxsize=16)(read_binding)
+    sealed_timeline = functools.lru_cache(maxsize=1)(authority)
     accepted_binding = None
     first_release = None
     batches = {}
@@ -226,19 +261,23 @@ def read_tape(path, load):
                 k = key(row)
                 receipt = p["size_receipt"]
                 expected = reproduce(*batch).get(k)
+                sealed = effective_spec(sealed_timeline(), instant(p["recorded_at"])) if receipt is not None else None
                 if receipt is not None:
-                    if accepted_binding is None and first_release is not None and instant(p["recorded_at"]) >= first_release:
+                    if sealed is None and accepted_binding is None and first_release is not None and instant(p["recorded_at"]) >= first_release:
                         raise ValueError("Day-1 test first attached after a prior scheduled resolution")
                     if p.get("counted") != "Unwitnessed":
                         raise ValueError("a bound batch must precede its information cutoff")
                     spec = p["test_spec"]
                     spec_bytes = canonical(spec)
-                    verify_binding(path.parent / "inference-size", receipt, spec_bytes)
+                    if sealed is None:
+                        verify_binding(path.parent / "inference-size", receipt, spec_bytes)
+                    else:
+                        check_seal(spec, receipt, sealed)
                     if expected:
                         expected = bind([{"registration": dict(expected["registration"])}], spec, receipt)[0]
                     batch += (receipt, spec_bytes)
                 current_binding = batch[5:] or None
-                if accepted_binding is not None and accepted_binding != current_binding:
+                if sealed is None and accepted_binding is not None and accepted_binding != current_binding:
                     raise ValueError("registered test specification or size receipt changed")
                 accepted_binding = current_binding
                 release = instant(p["posted_release_at"])
@@ -256,12 +295,15 @@ def read_tape(path, load):
     return existing
 
 
-def append(tape, snapshot, target, release, now, *, load=load_snapshot, test_spec=None, size_receipt=None):
+def append(tape, snapshot, target, release, now, *, load=load_snapshot, test_spec=None, size_receipt=None, day1=False):
     """Serialize writers and atomically publish a complete pair of forecasts across six series."""
     tape = tape.resolve()
     tape.parent.mkdir(parents=True, exist_ok=True)
     writer = Path(__file__).read_bytes()
-    if test_spec is None:
+    if day1 or (isinstance(test_spec, dict) and test_spec.get("schema") == "FCST-DAY1-1"):
+        build = sha(canonical({name: sha((HERE / name).read_bytes())
+                               for name in ("preledger.py", "day1_testspec.py", "witness.py")}))
+    elif test_spec is None:
         build = sha(writer)
     else:
         # Commit to both program components with unambiguous boundaries; the receipt pins its own harness.
@@ -270,12 +312,25 @@ def append(tape, snapshot, target, release, now, *, load=load_snapshot, test_spe
     load = functools.lru_cache(maxsize=16)(load)
     with tape.with_name(tape.name + ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        existing = read_tape(tape, load)
+        authority = functools.lru_cache(maxsize=1)(day1_timeline)
+        existing = read_tape(tape, load, authority=authority)
+        if day1 and (test_spec is not None or size_receipt is not None):
+            raise ValueError("--day1 takes its specification and receipt from the sealed archive")
         if (test_spec is None) != (size_receipt is None):
             raise ValueError("--test-spec and --size-receipt must be supplied together")
         receipt_digest = sha(size_receipt) if size_receipt is not None else None
-        # Reproduce all three phases before taking the registration clock.
-        if size_receipt is not None:
+        wants_binding = day1 or size_receipt is not None
+        timeline = authority() if wants_binding else ()
+        prior = existing.get((target, EMPIRICAL, SERIES[0]))
+        recorded = instant(prior["registration"]["recorded_at"]) if prior else now()
+        sealed = effective_spec(timeline, recorded)
+        if day1:
+            if sealed is None:
+                raise Refusal(222, "no witnessed Day-1 record effective at registration")
+            test_spec, receipt_digest = sealed, sealed["size_receipt"]["sha256"]
+        if sealed is not None:
+            check_seal(test_spec, receipt_digest, sealed)
+        elif size_receipt is not None:
             receipt = parse_json(size_receipt)
             harness = receipt.get("script_sha256") if isinstance(receipt, dict) else None
             if not isinstance(harness, str) or harness not in binding.HARNESSES:
@@ -283,8 +338,13 @@ def append(tape, snapshot, target, release, now, *, load=load_snapshot, test_spe
             archived = tape.parent / "inference-size" / (harness + ".py")
             source = archived.read_bytes() if archived.exists() else (HERE / "forecast_size.py").read_bytes()
             check_binding(test_spec, size_receipt, source)
-        rows = bind(registrations(snapshot, target, release, now(), build, load), test_spec, receipt_digest)
-        prior = existing.get(key(rows[0]))
+            # The legacy rehearsal can span a cutoff or seal; take the commit clock after its work.
+            if prior is None:
+                recorded = now()
+                sealed = effective_spec(timeline, recorded)
+                if sealed is not None:
+                    check_seal(test_spec, receipt_digest, sealed)
+        rows = bind(registrations(snapshot, target, release, recorded, build, load), test_spec, receipt_digest)
         if prior is not None:
             p = prior["registration"]
             if (p["input_snapshot_sha256"] != snapshot or p["posted_release_at"] != stamp(release)
@@ -294,18 +354,19 @@ def append(tape, snapshot, target, release, now, *, load=load_snapshot, test_spe
         previous = next(reversed(existing.values()), None)
         if previous is not None:
             p = previous["registration"]
-            if p["size_receipt"] is not None and (p["size_receipt"] != receipt_digest or p["test_spec"] != test_spec):
+            if sealed is None and p["size_receipt"] is not None and (p["size_receipt"] != receipt_digest or p["test_spec"] != test_spec):
                 raise Refusal(222, "a continuing tape must preserve its registered inference design")
-        if size_receipt is not None:
-            if previous is not None and previous["registration"]["size_receipt"] is None:
+        if wants_binding:
+            if sealed is None and previous is not None and previous["registration"]["size_receipt"] is None:
                 first_release = min(instant(r["registration"]["posted_release_at"]) for r in existing.values())
                 if instant(rows[0]["registration"]["recorded_at"]) >= first_release:
                     raise Refusal(222, "a Day-1 test cannot first be attached after a prior scheduled resolution")
             if rows[0]["registration"]["counted"] == "Late":
                 raise Refusal(222, "test specification cannot be attached at or after the information cutoff")
-            directory = tape.parent / "inference-size"
-            binding.publish(directory, sha(source) + ".py", source)
-            binding.publish(directory, receipt_digest + ".json", size_receipt)
+            if sealed is None:
+                directory = tape.parent / "inference-size"
+                binding.publish(directory, sha(source) + ".py", source)
+                binding.publish(directory, receipt_digest + ".json", size_receipt)
         tmp = None
         try:
             with tempfile.NamedTemporaryFile(dir=tape.parent, prefix=".preledger-", delete=False) as stream:
@@ -335,8 +396,9 @@ def main():
     write.add_argument("--target", required=True, help="next unpublished reference month (YYYY-MM)")
     write.add_argument("--snapshot", required=True, help="SHA-256 from the first-print capture manifest")
     write.add_argument("--release-at", required=True, help="posted BLS release time for this target, UTC")
-    write.add_argument("--test-spec", type=Path, help="prospective fixed-look BLS specification JSON")
-    write.add_argument("--size-receipt", type=Path, help="passing forecast_size.py --design receipt")
+    write.add_argument("--day1", action="store_true", help="bind the witnessed BLS Day-1 specification and size receipt")
+    write.add_argument("--test-spec", type=Path, help="explicit effective BLS TestSpec JSON (paired with --size-receipt)")
+    write.add_argument("--size-receipt", type=Path, help="exact size receipt named by the effective specification")
     write.add_argument("tape", type=Path)
     sub.add_parser("verify", help="replay forecasts and verify hashes").add_argument("tape", type=Path)
     args = parser.parse_args()
@@ -351,7 +413,7 @@ def main():
         added = append(args.tape, args.snapshot, args.target, instant(args.release_at),
                        lambda: dt.datetime.now(dt.timezone.utc),
                        test_spec=parse_json(args.test_spec.read_bytes()) if args.test_spec else None,
-                       size_receipt=args.size_receipt.read_bytes() if args.size_receipt else None)
+                       size_receipt=args.size_receipt.read_bytes() if args.size_receipt else None, day1=args.day1)
         print(json.dumps({"added_rows": added, "skill_count": 0}))
 
 

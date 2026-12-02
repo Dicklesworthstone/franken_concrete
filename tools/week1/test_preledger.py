@@ -187,7 +187,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
             tape.check_binding(spec, tape.canonical(fake) + b"\n", source)
 
         other = self.path.with_name("late")
-        with self.assertRaisesRegex(tape.Refusal, "at or after"):
+        with self.assertRaisesRegex(tape.Refusal, "effective witnessed Day-1"):
             tape.append(other, BLS, "2026-11", RELEASE, lambda: RELEASE, **options)
         self.assertFalse(other.exists())
         # Already published rows keep their original null fields.
@@ -205,10 +205,86 @@ runpy.run_path(sys.argv[0], run_name="__main__")
                 return captured, histories
             return RELEASE, {k: {t + 1: v for t, v in vs.items()} for k, vs in histories.items()}
 
-        with self.assertRaisesRegex(tape.Refusal, "prior scheduled resolution"):
+        with self.assertRaisesRegex(tape.Refusal, "effective witnessed Day-1"):
             tape.append(self.path, "8" * 64, "2026-12", RELEASE + dt.timedelta(days=31), lambda: RELEASE,
                         load=next_history, **options)
         self.assertEqual(self.path.read_bytes(), old)
+        # A subsequent month may reference the test that actually was sealed before the first resolution.
+        self.assertEqual(tape.append(self.path, "8" * 64, "2026-12", RELEASE + dt.timedelta(days=31), lambda: RELEASE,
+                                     load=next_history, day1=True), 12)
+        self.assertTrue(self.path.read_bytes().startswith(old))
+        self.assertEqual(len(tape.read_tape(self.path, next_history)), 24)
+
+    def test_day1_witness_boundaries_and_retries(self):
+        timeline = tape.day1_timeline()
+        (base_at, base), (amended_at, amended) = timeline
+        self.assertEqual(base_at, tape.instant("2026-12-01T23:51:26Z"))
+        self.assertEqual(amended_at, tape.instant("2026-12-01T23:57:10Z"))
+        micro = dt.timedelta(microseconds=1)
+        for i, (at, expected) in enumerate(((base_at - micro, None), (base_at, base),
+                                             (amended_at - micro, base), (amended_at, amended))):
+            with self.subTest(at=at):
+                path = self.path.with_name(f"boundary-{i}.jsonl")
+                if expected is None:
+                    with self.assertRaisesRegex(tape.Refusal, "no witnessed Day-1"):
+                        tape.append(path, BLS, "2026-11", RELEASE, lambda: at, day1=True)
+                    self.assertFalse(path.exists())
+                    continue
+                self.assertEqual(tape.append(path, BLS, "2026-11", RELEASE, lambda: at, day1=True), 12)
+                rows = tape.read_tape(path, tape.load_snapshot)
+                for row in rows.values():
+                    self.assertEqual(row["registration"]["test_spec"], expected)
+                    self.assertEqual(row["registration"]["size_receipt"], base["size_receipt"]["sha256"])
+                before = path.read_bytes()
+                self.assertEqual(tape.append(path, BLS, "2026-11", RELEASE, lambda: RELEASE, day1=True), 0)
+                self.assertEqual(path.read_bytes(), before)
+        late = self.path.with_name("late.jsonl")
+        with self.assertRaisesRegex(tape.Refusal, "at or after"):
+            tape.append(late, BLS, "2026-11", RELEASE, lambda: RELEASE - dt.timedelta(days=2), day1=True)
+        self.assertFalse(late.exists())
+
+    def test_record_verify_cli_uses_sealed_authority_and_exact_receipt(self):
+        (_, base), (_, effective) = tape.day1_timeline()
+        receipt_path = tape.ROOT / effective["size_receipt"]["path"]
+        spec_path = self.path.with_name("spec.json")
+        bad_receipt = self.path.with_name("receipt.json")
+        bad_receipt.write_bytes(receipt_path.read_bytes() + b" ")
+        driver = """import datetime, runpy, sys
+class Clock(datetime.datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return cls(2026, 12, 2, 0, tzinfo=datetime.timezone.utc)
+datetime.datetime = Clock
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+        cli = [sys.executable, "-I", "-c", driver, str(script)]
+        cmd = [*cli, "record", "--target", "2026-11", "--release-at", tape.stamp(RELEASE), "--snapshot", BLS,
+               str(self.path), "--test-spec", str(spec_path), "--size-receipt"]
+        for spec, receipt in ((base, receipt_path), ({**effective, "alpha_i": "1/40"}, receipt_path),
+                              ({**effective, "nuisance_reestimation_procedure": {}}, receipt_path),
+                              (effective, bad_receipt)):
+            spec_path.write_bytes(tape.canonical(spec))
+            result = subprocess.run([*cmd, str(receipt)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 8, result.stderr)
+            self.assertIn("FCONC-REF-222", result.stderr)
+            self.assertFalse(self.path.exists())
+        spec_path.write_bytes(tape.canonical(effective))
+        result = subprocess.run([*cmd, str(receipt_path)], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["added_rows"], 12)
+        verify = [*cli, "verify", str(self.path)]
+        result = subprocess.run(verify, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["verified_rows"], 12)
+        rows = [json.loads(raw) for raw in self.path.read_bytes().splitlines()]
+        for row in rows:
+            row["registration"]["test_spec"] = base
+            row["sha256"] = tape.sha(tape.canonical(row["registration"]))
+        self.path.write_bytes(b"".join(tape.canonical(row) + b"\n" for row in rows))
+        result = subprocess.run(verify, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 8, result.stderr)
+        self.assertIn("effective witnessed Day-1", result.stderr)
 
 
 if __name__ == "__main__":
