@@ -28,6 +28,8 @@ pub mod claim;
 pub mod det;
 pub mod gaterec;
 pub mod ids;
+/// Exact carbonate calcination, capture and clinker process CO₂ factors (plan §14).
+pub mod kiln;
 pub mod money;
 // Generated from registries/refusals.toml; `xtask check-refusals` compares its bytes with a fresh generation.
 #[rustfmt::skip]
