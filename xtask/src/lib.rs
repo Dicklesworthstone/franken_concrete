@@ -40,6 +40,7 @@ pub mod capsule_gate;
 pub mod fsize_gate;
 pub mod anchor_gate;
 pub mod fcst_gate;
+pub mod reg_notice_gate;
 pub mod toml;
 pub mod units_gate;
 

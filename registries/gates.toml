@@ -296,6 +296,19 @@ kill = "the PR is refused; a late, unwitnessed or rebuilt-differently registrati
 fallback = "KILL-FCST-1's: descriptive proper-score calibration reports, monitors and the prospective tape; the lane's skill claims stay refused"
 
 [[gate]]
+id = "GATE-REG-06"
+leg = "M0"
+from = "M0"
+section = "§23.9"
+commands = ["check-reg-notice"]
+pass_rule = "FX-REG-NOTICE-01 (archive/regulatory/FX-REG-NOTICE-01.json) pins IRS Notice 2026-50 as published in Internal Revenue Bulletin 2026-36: the IRB HTML page (the reading source), the bulletin PDF and the notice PDF. Each pin has a URL, path, SHA-256 and fetch time; xtask recomputes each SHA-256 from the committed bytes, and each pin must match its archive/regulatory/MANIFEST.jsonl row. The page carries the bulletin's issue (2026-36, August 31, 2026) and the notice's page (242) once each. The VerifyAgainstSource record (IR-15; ADR-CLAIM-10) names its claim, the reading page's digest, locator, method, reviewer, uncertainty and caveat. Every reading is a verbatim quote that lies between two section anchors of the notice. tools/week1/reg_notice.py under python3 -I -S and xtask's own normaliser each find every quote, and the notice text hashes the same in the fixture, the receipt and xtask. Readings are Measured text. Routes are interpretations: Assertion when an agent read them, Elicited at most after a person did. ADR-CO2-05's two routes (SUBPART-RR Primary, IRS-SAFE-HARBOR AlternateVerification) are present, and every condition cites found readings. Not built: binding_at and the S11 evaluation (GATE-REG-01/02, M1); counsel or owner review (OPEN-REG-5); Notice 2026-1 and T.D. 9944 pins; a scheduled re-fetch (reg_notice.py --refetch runs by hand)."
+prerequisites = ["tools/week1/reg_notice.py", "archive/regulatory/FX-REG-NOTICE-01.json", "archive/regulatory/MANIFEST.jsonl", "python3"]
+data_clock = "M0 Week 1; then every PR, and by hand whenever the IRS page is re-fetched"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "plan §23.9: without the record, the safe-harbor path is Unknown and S11 resolves through Subpart RR alone; §45Q stays Sim-only (OPEN-REG-5)"
+
+[[gate]]
 id = "GATE-FLAGS-01"
 leg = "M0"
 from = "M0"

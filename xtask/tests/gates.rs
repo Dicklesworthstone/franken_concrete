@@ -601,6 +601,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-CLOSURE-01", "M0", "check-closure"),
         ("GATE-FCST-SIZE-01", "M0", "check-fcst-size"),
         ("GATE-FLAGS-01", "M0", "check-flags"),
+        ("GATE-REG-06", "M0", "check-reg-notice"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -2201,4 +2202,243 @@ fn gate_fcst_01_lanes_registered_and_day1_tests_fixed() {
     let crashed = check_fcst(&inventory, &read, "python3", &Err("exited Some(1): fcst_gate: boom".to_owned()));
     assert_eq!(names(&crashed), [("ScriptFailed", "exited Some(1): fcst_gate: boom".to_owned())]);
     record_pair("GATE-FCST-01", "gate-fcst-01", &[SCRIPT, INVENTORY], &run, &neg);
+}
+/// GATE-REG-06 (P3C §23.9; ADR-REG-06; IR-15): Notice 2026-50 pinned in IRB 2026-36 and read against its source.
+/// Planted fixtures, receipts, manifests and pinned bytes name each broken leg; with no `VerifyAgainstSource`
+/// record the safe-harbor path stays Unknown and the gate fails.
+#[test]
+fn gate_reg_06_notice_2026_50_pinned_and_read_against_source() {
+    use fconc_core::gaterec::json::Json;
+    use xtask::reg_notice_gate::{FIXTURE, MANIFEST, SCRIPT, check_reg_notice, run_script};
+    let fixture = std::fs::read(root().join(FIXTURE)).unwrap();
+    let manifest = std::fs::read(root().join(MANIFEST)).unwrap();
+    let read = |p: &str| std::fs::read(root().join(p)).ok();
+    let real = run_script(&root()).unwrap();
+    let run = check_reg_notice(&fixture, &manifest, &read, "python3", &Ok(real.clone()));
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let arith = |name: &str| run.arith.iter().find(|(n, _)| n == name).unwrap().1.clone();
+    assert!(arith("pinned").starts_with("3 of 3 sources pinned with URL, SHA-256 (recomputed here)"), "{run:?}");
+    assert!(arith("pinned").contains("E02 \"Notice 2026-50, page 242.\""), "{run:?}");
+    assert!(
+        arith("verify")
+            .starts_with("VerifyAgainstSource CLM-REG-06-NOTICE-2026-50 on the reading page's digest 893f3f2f401b"),
+        "{run:?}"
+    );
+    assert!(arith("readings").starts_with("19 of 19 readings found verbatim between their section anchors"), "{run:?}");
+    assert!(
+        arith("routes").starts_with(
+            "4 routes: SUBPART-RR Primary (2 conditions), IRS-SAFE-HARBOR AlternateVerification (7 conditions), \
+             ISO-27916-EOR AlternateVerification (2 conditions), ISO-27914-2026 NotARoute (0 conditions); 11 conditions"
+        ),
+        "{run:?}"
+    );
+
+    // Set (Some, adding the key if absent) or remove (None) the value at `path` (object keys, or array indices).
+    fn set(j: &mut Json, path: &[&str], v: Option<Json>) {
+        let (last, parents) = path.split_last().unwrap();
+        let mut at = j;
+        for k in parents {
+            at = match at {
+                Json::Obj(fields) => &mut fields.iter_mut().find(|(n, _)| n == k).unwrap().1,
+                Json::Arr(items) => &mut items[k.parse::<usize>().unwrap()],
+                _ => panic!("{k}"),
+            };
+        }
+        let Json::Obj(fields) = at else { panic!("{last}") };
+        match (v, fields.iter_mut().find(|(n, _)| n == last)) {
+            (Some(v), Some(field)) => field.1 = v,
+            (Some(v), None) => fields.push(((*last).to_owned(), v)),
+            (None, _) => fields.retain(|(n, _)| n != last),
+        }
+    }
+    let fx = Json::parse(std::str::from_utf8(&fixture).unwrap()).unwrap();
+    // The array index of an entry by id.
+    let index = |list: &str, id: &str| -> String {
+        let Some(Json::Arr(items)) = fx.get(list) else { panic!("{list}") };
+        items.iter().position(|x| x.get("id") == Some(&Json::str(id))).unwrap().to_string()
+    };
+    let (r09, r14, e02) = (index("readings", "R09"), index("readings", "R14"), index("edition_readings", "E02"));
+    let (harbor, primary) = (index("routes", "IRS-SAFE-HARBOR"), index("routes", "SUBPART-RR"));
+    let with_fixture = |change: &dyn Fn(&mut Json)| {
+        let mut j = fx.clone();
+        change(&mut j);
+        check_reg_notice(j.encode().as_bytes(), &manifest, &read, "python3", &Ok(real.clone()))
+    };
+    let with_receipt = |change: &dyn Fn(&mut Json)| {
+        let mut j = Json::parse(real.trim()).unwrap();
+        change(&mut j);
+        check_reg_notice(&fixture, &manifest, &read, "python3", &Ok(j.encode()))
+    };
+    let names = |r: &CheckRun| r.violations.iter().map(|v| (v.name, v.detail.clone())).collect::<Vec<_>>();
+    let only = |r: &CheckRun, name: &str, detail: &str| {
+        let got = names(r);
+        assert!(!got.is_empty() && got.iter().all(|(n, _)| *n == name), "{got:?}");
+        assert!(got.iter().any(|(_, d)| d.contains(detail)), "{got:?}");
+    };
+
+    // No record: the gate fails, and the safe-harbor path stays Unknown.
+    let neg = with_fixture(&|j| set(j, &["verify_against_source"], None));
+    assert_eq!(
+        names(&neg),
+        [("NoVerifyRecord", "no VerifyAgainstSource record, so the safe-harbor path stays Unknown".to_owned())]
+    );
+    only(
+        &with_fixture(&|j| set(j, &["verify_against_source", "method"], Some(Json::str(" ")))),
+        "NoVerifyRecord",
+        "has no method",
+    );
+    only(
+        &with_fixture(&|j| set(j, &["verify_against_source", "reviewer", "id"], None)),
+        "NoVerifyRecord",
+        "has no reviewer kind and id",
+    );
+    only(
+        &with_fixture(&|j| {
+            let pdf = "cf281b729b65f45607f06d89a3056e21187193f82879c9e0fc3143c401a502e3";
+            set(j, &["verify_against_source", "source_digest"], Some(Json::str(pdf)))
+        }),
+        "NoVerifyRecord",
+        "not the pinned reading page's",
+    );
+
+    // A misquote is not at its locator, and the route condition that cites it loses its backing.
+    let quote = with_fixture(&|j| {
+        set(
+            j,
+            &["readings", &r14, "quote"],
+            Some(Json::str("The certification must be made under penalty of perjury.")),
+        )
+    });
+    let got = names(&quote);
+    let want = "R14 (Notice 2026-50 §3.02, restating Notice 2026-1 §3.02(3)(B)): here the quote is not between the \
+                section anchors, in the receipt found";
+    assert!(got.contains(&("QuoteNotAtLocator", want.to_owned())), "{got:?}");
+    assert!(
+        got.iter().any(|(n, d)| *n == "RouteUnbacked"
+            && d.starts_with("IRS-SAFE-HARBOR SH-5: cites")
+            && d.ends_with("of which [\"R14\"] are not found readings")),
+        "{got:?}"
+    );
+    assert_eq!(got.len(), 2, "{got:?}");
+    // A true quote placed in the wrong section; and a receipt that disagrees with the check's own lookup.
+    let section =
+        fx.get("readings").and_then(|r| if let Json::Arr(a) = r { a[0].get("section").cloned() } else { None });
+    let moved = names(&with_fixture(&|j| set(j, &["readings", &r09, "section"], section.clone())));
+    assert!(
+        moved.iter().any(|(n, d)| *n == "QuoteNotAtLocator"
+            && d.starts_with("R09")
+            && d.contains("here the quote is not between the section anchors")),
+        "{moved:?}"
+    );
+    let disagree = names(&with_receipt(&|j| set(j, &["readings", "R09", "in_section"], Some(Json::Bool(false)))));
+    assert!(
+        disagree.iter().any(|(n, d)| *n == "QuoteNotAtLocator" && d.ends_with("here found, in the receipt not found")),
+        "{disagree:?}"
+    );
+    assert!(
+        disagree.iter().any(|(n, d)| *n == "RouteUnbacked" && d.starts_with("IRS-SAFE-HARBOR SH-3")),
+        "{disagree:?}"
+    );
+    only(
+        &with_fixture(&|j| set(j, &["span_text_sha256"], Some(Json::str(&"0".repeat(64))))),
+        "QuoteNotAtLocator",
+        "the notice text hashes to 9a864ff6d93e88ba44b8fb1c7871ffc37f050ee27f70636ec3f2e6c8ef2dd678 here",
+    );
+    only(
+        &with_fixture(&|j| set(j, &["edition_readings", &e02, "quote"], Some(Json::str("Notice 2026-50, page 243.")))),
+        "SourceNotPinned",
+        "no edition reading locates \"Notice 2026-50, page 242.\"",
+    );
+
+    // Classes: a quote is Measured text; an agent's route is an Assertion; a person may raise it to Elicited.
+    only(
+        &with_fixture(&|j| set(j, &["routes", &harbor, "class"], Some(Json::str("Measured")))),
+        "ClassAboveSource",
+        "IRS-SAFE-HARBOR is an interpretation read by Some(\"Agent\"), so Assertion, not Some(\"Measured\")",
+    );
+    only(
+        &with_fixture(&|j| set(j, &["routes", &primary, "class"], Some(Json::str("Elicited")))),
+        "ClassAboveSource",
+        "SUBPART-RR is an interpretation read by Some(\"Agent\")",
+    );
+    let person = with_fixture(&|j| {
+        set(j, &["verify_against_source", "reviewer", "kind"], Some(Json::str("Human")));
+        set(j, &["routes", &primary, "class"], Some(Json::str("Elicited")));
+    });
+    assert!(person.violations.is_empty(), "{:?}", person.violations);
+    only(
+        &with_fixture(&|j| set(j, &["readings", &r09, "class"], Some(Json::str("Assertion")))),
+        "ClassAboveSource",
+        "R09 is a verbatim reading, so Measured text, not Some(\"Assertion\")",
+    );
+
+    // Routes: ADR-CO2-05's two must be there, and each condition must cite found readings.
+    only(
+        &with_fixture(&|j| set(j, &["routes", &harbor, "kind"], Some(Json::str("Primary")))),
+        "RouteUnbacked",
+        "no AlternateVerification route IRS-SAFE-HARBOR (ADR-CO2-05)",
+    );
+    only(
+        &with_fixture(&|j| {
+            set(j, &["routes", &harbor, "conditions", "0", "readings"], Some(Json::Arr(vec![Json::str("R99")])))
+        }),
+        "RouteUnbacked",
+        "IRS-SAFE-HARBOR SH-1: cites [\"R99\"], of which [\"R99\"] are not found readings",
+    );
+    only(
+        &with_fixture(&|j| set(j, &["routes", &primary, "conditions"], Some(Json::Arr(Vec::new())))),
+        "RouteUnbacked",
+        "SUBPART-RR: a Primary route with no conditions",
+    );
+
+    // Pins: bytes that differ from the pinned digest, and a manifest row that disagrees with the pin.
+    let notice_pdf = concat!(
+        "archive/regulatory/2026-12-02/IRS-IRB-2026-36/",
+        "f6d832727700908646f5953fb6afd7a82812e5f494dcd5c08363c6742ecbfb60/n-26-50.pdf"
+    );
+    let tampered = |p: &str| {
+        let mut bytes = read(p)?;
+        if p == notice_pdf {
+            bytes.push(b'\n');
+        }
+        Some(bytes)
+    };
+    only(
+        &check_reg_notice(&fixture, &manifest, &tampered, "python3", &Ok(real.clone())),
+        "SourceNotPinned",
+        "source notice_pdf: archive/regulatory/2026-12-02/IRS-IRB-2026-36/f6d8",
+    );
+    let page = "893f3f2f401b26abc89b268e56eecdda16c3d0d65b49287d7353cc104ea8f18c/2026-36_IRB.html";
+    let reworded = |p: &str| {
+        let bytes = read(p)?;
+        if !p.ends_with(page) {
+            return Some(bytes);
+        }
+        Some(String::from_utf8(bytes).unwrap().replacen("penalties of perjury", "penalty of perjury", 1).into_bytes())
+    };
+    let gone = names(&check_reg_notice(&fixture, &manifest, &reworded, "python3", &Ok(real.clone())));
+    assert!(gone.iter().all(|(n, _)| *n == "SourceNotPinned"), "{gone:?}");
+    assert!(
+        gone.contains(&("SourceNotPinned", "the reading page is not pinned, so nothing can be read".to_owned())),
+        "{gone:?}"
+    );
+    let moved_row = String::from_utf8(manifest.clone()).unwrap().replacen(
+        "2026-12-02T09:53:38.304804Z",
+        "2026-12-02T09:53:39.000000Z",
+        1,
+    );
+    assert_ne!(moved_row.as_bytes(), &manifest[..]);
+    only(
+        &check_reg_notice(&fixture, moved_row.as_bytes(), &read, "python3", &Ok(real.clone())),
+        "SourceNotPinned",
+        "source reading: archive/regulatory/MANIFEST.jsonl has no row for 893f3f2f",
+    );
+    let crashed =
+        check_reg_notice(&fixture, &manifest, &read, "python3", &Err("exited Some(1): reg_notice: boom".to_owned()));
+    assert_eq!(names(&crashed), [("ScriptFailed", "exited Some(1): reg_notice: boom".to_owned())]);
+    assert_eq!(
+        names(&check_reg_notice(&fixture, &manifest, &read, "python3", &Ok("Traceback".to_owned())))[0].0,
+        "ScriptFailed"
+    );
+    record_pair("GATE-REG-06", "gate-reg-06", &[SCRIPT, FIXTURE, MANIFEST], &run, &neg);
 }

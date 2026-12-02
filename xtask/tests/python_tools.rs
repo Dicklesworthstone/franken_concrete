@@ -15,11 +15,12 @@ fn run(args: &[&str]) -> String {
     text
 }
 
-/// `tools/week1`'s unit tests pass offline, and discovery finds at least the 123 tests these fifteen files hold,
+/// `tools/week1`'s unit tests pass offline, and discovery finds at least the 131 tests these sixteen files hold,
 /// so an emptied directory cannot pass. They cover the capture and its offline verification; the BLS, MIS, C30,
 /// StatCan and MSHA pre-ledgers; the verified export, the lane inventory and the PPI request replay; the
-/// forecast-size rehearsal and the Day-1 TestSpecs; the RFC 3161 witness; GATE-ANCHOR-01's planted backdates; and
-/// GATE-FCST-01's receipt. The MSHA rebuild test skips where the local ProdQ capture is absent.
+/// forecast-size rehearsal and the Day-1 TestSpecs; the RFC 3161 witness; GATE-ANCHOR-01's planted backdates;
+/// GATE-FCST-01's receipt; and GATE-REG-06's reading of Notice 2026-50. The MSHA rebuild test skips where the local
+/// ProdQ capture is absent.
 #[test]
 fn week1_tool_unit_tests_pass() {
     let text = run(&["-I", "-S", "-m", "unittest", "discover", "-s", "tools/week1", "-t", "tools/week1", "-p", "test_*.py"]);
@@ -27,7 +28,7 @@ fn week1_tool_unit_tests_pass() {
         .lines()
         .find_map(|l| l.strip_prefix("Ran ").and_then(|r| r.split_whitespace().next()).and_then(|n| n.parse().ok()))
         .expect("unittest prints how many tests ran");
-    assert!(ran >= 123, "{ran} tests ran\n{text}");
+    assert!(ran >= 131, "{ran} tests ran\n{text}");
 }
 
 /// `registries/verbs.toml` and the generated `crates/fconc-wire/src/verbs.rs` agree (`tools/gen_verbs.py --check`).

@@ -453,7 +453,7 @@ dependency in the core (ADR-PROG-13).
 ```bash
 cargo test --workspace                          # unit, known-answer, golden and e2e tests
 cargo clippy --workspace --all-targets -- -D warnings
-cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry leg), -LIFT-01, -UNIT-01, -MAIN-STABLE-01, -QUAL-FCR-01, -QUAL-CRIT-01, -QC-LB-01 (M0), -TZ-01, -QTY-EXACT-01, -OT-01 (M0), -CORE-01, -TICKET-LIMIT-01, -ATLAS-DAG-01, -FA-02, -CAPSULE-01 (reproduction half), -CLOSURE-01 (production and test), -FCST-SIZE-01 (M0, simulated), -FLAGS-01, -ANCHOR-01, -FCST-01; records in target/gate-records/
+cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry leg), -LIFT-01, -UNIT-01, -MAIN-STABLE-01, -QUAL-FCR-01, -QUAL-CRIT-01, -QC-LB-01 (M0), -TZ-01, -QTY-EXACT-01, -OT-01 (M0), -CORE-01, -TICKET-LIMIT-01, -ATLAS-DAG-01, -FA-02, -CAPSULE-01 (reproduction half), -CLOSURE-01 (production and test), -FCST-SIZE-01 (M0, simulated), -FLAGS-01, -ANCHOR-01, -FCST-01, -REG-06; records in target/gate-records/
 ```
 
 `fconc-core` so far holds `gaterec` (gate records and run logs, FMT-GATEREC-1), `det::ToolchainPin`, BLAKE3
@@ -523,7 +523,8 @@ marked as not plan text.
 | `Cargo.toml`, `crates/`, `xtask/` | The Rust workspace: shared core, lossless wire outputs, the `fconc` CLI and governance checks |
 | `registries/` | Normative registries: `atlas.toml` (crates, layers, allowed edges), `gates.toml`, `refusals.toml`, `bridges.toml` (basis bridges), `kills.toml` (kill dispositions), `lifts.toml` (files lifted from sibling repos) and `lift-proofs/` (the upstream git objects that bind each lift to its commit) |
 | `archive/first-print/` | The Week-1 first-print archive (BD-002): `MANIFEST.jsonl` holds each capture's digests and time; files over 8 MiB are kept outside git |
-| `tools/week1/` | `capture.py`, the Week-1 first-print capture script |
+| `archive/regulatory/` | Pinned regulatory sources (GATE-REG-06): IRB 2026-36 with IRS Notice 2026-50, `MANIFEST.jsonl` (each capture's URL, digest and time) and `FX-REG-NOTICE-01.json`, a verbatim reading of the notice's §45Q verification routes |
+| `tools/week1/` | `capture.py` (the first-print capture); the forecast pre-ledgers, witness and gate scripts (`PRELEDGER.md`); `reg_notice.py`, which pins and reads Notice 2026-50 |
 
 ## Related projects
 

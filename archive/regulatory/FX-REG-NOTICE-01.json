@@ -1,0 +1,398 @@
+{
+  "schema": "reg-fixture/1",
+  "id": "FX-REG-NOTICE-01",
+  "gate": "GATE-REG-06",
+  "instrument": "IRS Notice 2026-50",
+  "title": "Safe Harbor for the Credit for Carbon Oxide Sequestration under Section 45Q for Qualified Carbon Oxide Reported under Subpart RR",
+  "edition": "Internal Revenue Bulletin 2026-36 (August 31, 2026), page 242",
+  "stage": "Effective",
+  "effective_date": "2025-01-01",
+  "effective_note": "The notice applies to secure geological storage on or after 2025-01-01. It covers storage through December 31 of the year in which further guidance is published, so its end date is open.",
+  "modifies": "Notice 2026-1 (2026-4 I.R.B. 365), modified and amplified; Notice 2026-1 is not pinned here",
+  "verified_on": "2026-12-02",
+  "sources": [
+    {
+      "role": "reading",
+      "url": "https://www.irs.gov/irb/2026-36_IRB",
+      "path": "archive/regulatory/2026-12-02/IRS-IRB-2026-36/893f3f2f401b26abc89b268e56eecdda16c3d0d65b49287d7353cc104ea8f18c/2026-36_IRB.html",
+      "sha256": "893f3f2f401b26abc89b268e56eecdda16c3d0d65b49287d7353cc104ea8f18c",
+      "fetched_at": "2026-12-02T09:53:38.304804Z"
+    },
+    {
+      "role": "bulletin_pdf",
+      "url": "https://www.irs.gov/pub/irs-irbs/irb26-36.pdf",
+      "path": "archive/regulatory/2026-12-02/IRS-IRB-2026-36/cf281b729b65f45607f06d89a3056e21187193f82879c9e0fc3143c401a502e3/irb26-36.pdf",
+      "sha256": "cf281b729b65f45607f06d89a3056e21187193f82879c9e0fc3143c401a502e3",
+      "fetched_at": "2026-12-02T09:53:38.476838Z"
+    },
+    {
+      "role": "notice_pdf",
+      "url": "https://www.irs.gov/pub/irs-drop/n-26-50.pdf",
+      "path": "archive/regulatory/2026-12-02/IRS-IRB-2026-36/f6d832727700908646f5953fb6afd7a82812e5f494dcd5c08363c6742ecbfb60/n-26-50.pdf",
+      "sha256": "f6d832727700908646f5953fb6afd7a82812e5f494dcd5c08363c6742ecbfb60",
+      "fetched_at": "2026-12-02T09:53:38.776599Z"
+    }
+  ],
+  "span": {
+    "from": "Notice 2026-50 SECTION 1. PURPOSE",
+    "to": "SECTION 6. DRAFTING INFORMATION"
+  },
+  "span_text_sha256": "9a864ff6d93e88ba44b8fb1c7871ffc37f050ee27f70636ec3f2e6c8ef2dd678",
+  "edition_readings": [
+    {
+      "id": "E01",
+      "quote": "Internal Revenue Bulletin: 2026-36 August 31, 2026",
+      "class": "Measured"
+    },
+    {
+      "id": "E02",
+      "quote": "Notice 2026-50, page 242.",
+      "class": "Measured"
+    }
+  ],
+  "verify_against_source": {
+    "claim": "CLM-REG-06-NOTICE-2026-50",
+    "source_digest": "893f3f2f401b26abc89b268e56eecdda16c3d0d65b49287d7353cc104ea8f18c",
+    "locator": "https://www.irs.gov/irb/2026-36_IRB: Notice 2026-50 (IRB 2026-36, page 242), sections 1 to 5; each reading names its section by two anchors",
+    "method": "Verbatim reading. Each quote is copied from the normalised text of the pinned HTML (the normaliser is in tools/week1/reg_notice.py), and its locator is two anchors bounding its section of the notice. tools/week1/reg_notice.py and xtask check-reg-notice each look up every quote between its anchors, with separate normalisers. The reviewer also searched pdftotext output of the pinned notice PDF (n-26-50.pdf) for each quote on 2026-12-02; see pdf_cross_check. The gate does not repeat that search.",
+    "reviewer": {
+      "kind": "Agent",
+      "id": "StormyCondor",
+      "model": "claude-opus-5-5"
+    },
+    "uncertainty": "The text: none beyond transcription, which the gate re-checks against the pinned bytes. The meaning: not reviewed by counsel. The route structure (which conditions, AND within a route, OR across routes) is an agent's reading of interim guidance. The facts its conditions need are not pinned: the EPA's e-GGRT launch date per reporting year, MRV plan approvals, the year further guidance is published, and Notice 2026-1 and T.D. 9944 themselves.",
+    "caveat": "Interpretation, not determination (ADR-CLAIM-10/11). The readings are Measured text. Every route is an Assertion, an agent's reading, until counsel or the owner reviews it. Notice 2026-50 is interim guidance pending regulations.",
+    "pdf_cross_check": {
+      "on": "2026-12-02",
+      "tool": "pdftotext 26.04.0 (poppler), UTF-8, default mode; bare page-number and running-header lines dropped, whitespace collapsed",
+      "notice_pdf": "19 of 19 quotes found",
+      "bulletin_pdf": "18 of 19 found exactly. R18 differs only by a line break after the em dash in '27914:2026—Carbon', which joining lines turns into a space. Notice 2026-50 opens on page 29 of 38 of the PDF, printed page 242 (E02).",
+      "differences_outside_readings": "Section 6 gives the contact line as '(not a toll-free call)' in n-26-50.pdf and as '(not a toll-free number)' in both IRB renderings."
+    }
+  },
+  "readings": [
+    {
+      "id": "R01",
+      "label": "Notice 2026-50 §1 (purpose)",
+      "section": {
+        "after": "Notice 2026-50 SECTION 1. PURPOSE",
+        "before": "SECTION 2. BACKGROUND"
+      },
+      "quote": "This notice modifies and amplifies Notice 2026-1 by expanding the scope of the safe harbor provided in Notice 2026-1 to include qualified carbon oxide that is used as a tertiary injectant in a qualified enhanced oil or natural gas recovery project and the determination of the amount of qualified carbon oxide subject to recapture.",
+      "class": "Measured"
+    },
+    {
+      "id": "R02",
+      "label": "Notice 2026-50 §3.01, restating Notice 2026-1 §2.01(8) (§ 1.45Q-3(b)(1), storage without EOR)",
+      "section": {
+        "after": "now reads: SECTION 2. BACKGROUND",
+        "before": ".02 EPA Regulations"
+      },
+      "quote": "is not used as a tertiary injectant in a qualified enhanced oil or natural gas recovery project, in compliance with applicable requirements under subpart RR",
+      "class": "Measured"
+    },
+    {
+      "id": "R03",
+      "label": "Notice 2026-50 §3.01, restating Notice 2026-1 §2.01(8) (§ 1.45Q-3(b)(2), storage with EOR)",
+      "section": {
+        "after": "now reads: SECTION 2. BACKGROUND",
+        "before": ".02 EPA Regulations"
+      },
+      "quote": "is used as a tertiary injectant in a qualified enhanced oil or natural gas recovery project and stored in compliance with applicable requirements under subpart RR, or the International Organization for Standardization (ISO) standards endorsed by the American National Standards Institute (ANSI) under CSA/ANSI ISO 27916:2019",
+      "class": "Measured"
+    },
+    {
+      "id": "R04",
+      "label": "Notice 2026-50 §3.01, restating Notice 2026-1 §2.01(10) (§ 1.45Q-3(d), subpart RR volumes)",
+      "section": {
+        "after": "now reads: SECTION 2. BACKGROUND",
+        "before": ".02 EPA Regulations"
+      },
+      "quote": "the taxpayer may self-certify the volume of qualified carbon oxide claimed for purposes of § 45Q.",
+      "class": "Measured"
+    },
+    {
+      "id": "R05",
+      "label": "Notice 2026-50 §3.01, restating Notice 2026-1 §2.01(10) (§ 1.45Q-3(d), ISO 27916 volumes)",
+      "section": {
+        "after": "now reads: SECTION 2. BACKGROUND",
+        "before": ".02 EPA Regulations"
+      },
+      "quote": "a taxpayer may prepare documentation as outlined in CSA/ANSI ISO 27916:2019 internally, but all such documentation must be provided to a qualified independent engineer or geologist",
+      "class": "Measured"
+    },
+    {
+      "id": "R06",
+      "label": "Notice 2026-50 §3.01, restating Notice 2026-1 §2.02(4) (EPA's 2025 proposal)",
+      "section": {
+        "after": ".02 EPA Regulations",
+        "before": ".02 Modification of Section 3 of Notice 2026-1"
+      },
+      "quote": "proposing to amend the GHGRP to remove program obligations for most source categories, including the obligations in subpart RR, for reporting years after 2024.",
+      "class": "Measured"
+    },
+    {
+      "id": "R07",
+      "label": "Notice 2026-50 §3.01, restating Notice 2026-1 §2.02(5) (reporting year 2025 deadline)",
+      "section": {
+        "after": ".02 EPA Regulations",
+        "before": ".02 Modification of Section 3 of Notice 2026-1"
+      },
+      "quote": "On February 27, 2026, the EPA issued a final rule extending the deadline for Annual Reports for reporting year 2025 to October 30, 2026.",
+      "class": "Measured"
+    },
+    {
+      "id": "R08",
+      "label": "Notice 2026-50 §3.02, restating Notice 2026-1 §3.01 (when the safe harbor applies)",
+      "section": {
+        "after": "SECTION 3. SAFE HARBOR FOR SECURE GEOLOGICAL STORAGE OCCURRING ON OR AFTER JANUARY 1, 2025",
+        "before": ".02 Safe Harbor for Secure Geological Storage"
+      },
+      "quote": "in the event the EPA does not launch the e-GGRT by March 31 of the calendar year immediately following the relevant reporting year (e-GGRT Unavailability). The Safe Harbor does not apply in the event the EPA launches the e-GGRT for the relevant reporting year by March 31 of the calendar year immediately following the relevant reporting year.",
+      "class": "Measured"
+    },
+    {
+      "id": "R09",
+      "label": "Notice 2026-50 §3.02, restating Notice 2026-1 §3.02(2)(i)",
+      "section": {
+        "after": ".02 Safe Harbor for Secure Geological Storage",
+        "before": ".03 Timely reporting"
+      },
+      "quote": "(i) such storage complies with the applicable requirements of subpart RR as in effect on December 31, 2025;",
+      "class": "Measured"
+    },
+    {
+      "id": "R10",
+      "label": "Notice 2026-50 §3.02, restating Notice 2026-1 §3.02(2)(ii)",
+      "section": {
+        "after": ".02 Safe Harbor for Secure Geological Storage",
+        "before": ".03 Timely reporting"
+      },
+      "quote": "(ii) the taxpayer received an EPA-approved MRV plan for such project and the MRV plan is applicable to the dates of such storage;",
+      "class": "Measured"
+    },
+    {
+      "id": "R11",
+      "label": "Notice 2026-50 §3.02, restating Notice 2026-1 §3.02(2)(iii)",
+      "section": {
+        "after": ".02 Safe Harbor for Secure Geological Storage",
+        "before": ".03 Timely reporting"
+      },
+      "quote": "the taxpayer prepares and submits the Annual Report to an independent engineer or geologist, who certifies the Annual Report, in the manner specified in section 3.02(3)(A) and (B) of this notice.",
+      "class": "Measured"
+    },
+    {
+      "id": "R12",
+      "label": "Notice 2026-50 §3.02, restating Notice 2026-1 §3.02(3)(A)",
+      "section": {
+        "after": ".02 Safe Harbor for Secure Geological Storage",
+        "before": ".03 Timely reporting"
+      },
+      "quote": "The qualified independent engineer or geologist certifying the information must be duly registered or certified in any State.",
+      "class": "Measured"
+    },
+    {
+      "id": "R13",
+      "label": "Notice 2026-50 §3.02, restating Notice 2026-1 §3.02(3)(B)",
+      "section": {
+        "after": ".02 Safe Harbor for Secure Geological Storage",
+        "before": ".03 Timely reporting"
+      },
+      "quote": "The certification must contain an affidavit from the certifying engineer or geologist stating that he or she is independent from the taxpayer",
+      "class": "Measured"
+    },
+    {
+      "id": "R14",
+      "label": "Notice 2026-50 §3.02, restating Notice 2026-1 §3.02(3)(B)",
+      "section": {
+        "after": ".02 Safe Harbor for Secure Geological Storage",
+        "before": ".03 Timely reporting"
+      },
+      "quote": "The certification must be made under penalties of perjury.",
+      "class": "Measured"
+    },
+    {
+      "id": "R15",
+      "label": "Notice 2026-50 §3.02, restating Notice 2026-1 §3.02(4) (recapture)",
+      "section": {
+        "after": ".02 Safe Harbor for Secure Geological Storage",
+        "before": ".03 Timely reporting"
+      },
+      "quote": "a taxpayer will be considered to have satisfied the Recapture Requirements with respect to any secure geological storage subject to the Recapture Requirements if the Annual Report for reporting year 2025 or later, certified in the manner specified in section 3.02(3) of this notice, includes the following determinations",
+      "class": "Measured"
+    },
+    {
+      "id": "R16",
+      "label": "Notice 2026-50 §3.02, restating Notice 2026-1 §3.03 (timing)",
+      "section": {
+        "after": ".03 Timely reporting",
+        "before": ".03 Modification of Section 5 of Notice 2026-1"
+      },
+      "quote": "To rely upon the Safe Harbor, a taxpayer must complete all documentation and obtain the certification described in section 3.02(2) and (3) of this notice by the time it",
+      "class": "Measured"
+    },
+    {
+      "id": "R17",
+      "label": "Notice 2026-50 §3.03, restating Notice 2026-1 §5 (applicability)",
+      "section": {
+        "after": "SECTION 5. APPLICABILITY DATE",
+        "before": "SECTION 4. REQUEST FOR COMMENTS"
+      },
+      "quote": "This notice applies to secure geological storage occurring on or after January 1, 2025, and on or before December 31 of the calendar year in which the Treasury Department and the IRS publish further interim guidance in the Internal Revenue Bulletin or forthcoming proposed regulations in the Federal Register addressing compliance with requirements under § 45Q for secure geological storage.",
+      "class": "Measured"
+    },
+    {
+      "id": "R18",
+      "label": "Notice 2026-50 §4.01 (request for comments)",
+      "section": {
+        "after": "SECTION 4. REQUEST FOR COMMENTS",
+        "before": "SECTION 5. EFFECT ON OTHER DOCUMENTS"
+      },
+      "quote": "request comments on whether the International Organization for Standardization’s standard 27914:2026—Carbon dioxide capture, transportation and storage—Geological storage (Ed. 2, 2026), which was published in March 2026, could be used as an alternative",
+      "class": "Measured"
+    },
+    {
+      "id": "R19",
+      "label": "Notice 2026-50 §5 (effect on other documents)",
+      "section": {
+        "after": "SECTION 5. EFFECT ON OTHER DOCUMENTS",
+        "before": "SECTION 6. DRAFTING INFORMATION"
+      },
+      "quote": "This notice modifies and amplifies Notice 2026-1.",
+      "class": "Measured"
+    }
+  ],
+  "routes": [
+    {
+      "id": "SUBPART-RR",
+      "kind": "Primary",
+      "what": "Storage reported to the EPA under subpart RR through e-GGRT (§ 1.45Q-3(b)(1)(ii) and (b)(2)(ii)); subpart RR volumes from an EOR project may be self-certified (§ 1.45Q-3(d)).",
+      "notice_effect": "Unchanged. The notice restates the regulation. Its safe harbor does not apply to a reporting year for which the EPA launches e-GGRT by March 31 of the following year, so this route stays the default.",
+      "conditions": [
+        {
+          "id": "RR-1",
+          "text": "storage in compliance with the applicable requirements of subpart RR",
+          "readings": [
+            "R02",
+            "R03"
+          ],
+          "input": "taxpayer fact: subpart RR compliance for the storage"
+        },
+        {
+          "id": "RR-2",
+          "text": "the EPA launches e-GGRT for the reporting year by March 31 of the next year",
+          "readings": [
+            "R08"
+          ],
+          "input": "EvidenceAbsent: the EPA's e-GGRT launch date for each reporting year is not pinned"
+        }
+      ],
+      "watch": "R06: the EPA's 2025 proposal (90 FR 44591; FR 2025-17923) would remove subpart RR obligations for reporting years after 2024. R07: reporting year 2025 is due 2026-10-30. A proposal never changes binds (ADR-REG-02); GATE-REG-02 owns that test.",
+      "class": "Assertion"
+    },
+    {
+      "id": "IRS-SAFE-HARBOR",
+      "kind": "AlternateVerification",
+      "what": "Notice 2026-1's safe harbor as Notice 2026-50 restates it: an Annual Report certified by a qualified independent engineer or geologist stands in for e-GGRT reporting under subpart RR. Notice 2026-50 extends it to EOR storage and to recapture determinations.",
+      "notice_effect": "Defined by this notice (R01, R19). Every condition below must hold (AND within the route), and each needs facts about a taxpayer and a reporting year, so for any site it is Indeterminate until those facts exist.",
+      "conditions": [
+        {
+          "id": "SH-1",
+          "text": "e-GGRT Unavailability: the EPA does not launch e-GGRT for the reporting year by March 31 of the following year",
+          "readings": [
+            "R08"
+          ],
+          "input": "EvidenceAbsent: the EPA's e-GGRT launch date for each reporting year is not pinned"
+        },
+        {
+          "id": "SH-2",
+          "text": "the storage occurs on or after 2025-01-01 and on or before December 31 of the year further interim guidance or proposed regulations are published",
+          "readings": [
+            "R17"
+          ],
+          "input": "storage dates (taxpayer fact); the window's end is open until that guidance is published"
+        },
+        {
+          "id": "SH-3",
+          "text": "the storage complies with subpart RR as in effect on 2025-12-31",
+          "readings": [
+            "R09"
+          ],
+          "input": "taxpayer fact"
+        },
+        {
+          "id": "SH-4",
+          "text": "an EPA-approved MRV plan covers the project and the dates of storage",
+          "readings": [
+            "R10"
+          ],
+          "input": "taxpayer fact: MRV plan approval and its dates"
+        },
+        {
+          "id": "SH-5",
+          "text": "the Annual Report goes to a qualified independent engineer or geologist, duly registered or certified in any State, who certifies it with an affidavit of independence under penalties of perjury",
+          "readings": [
+            "R11",
+            "R12",
+            "R13",
+            "R14"
+          ],
+          "input": "taxpayer fact: the certification and affidavit"
+        },
+        {
+          "id": "SH-6",
+          "text": "the documentation and certification are complete by the time the relevant tax return is timely filed",
+          "readings": [
+            "R16"
+          ],
+          "input": "taxpayer fact: filing date"
+        },
+        {
+          "id": "SH-7",
+          "text": "for recapture, the certified Annual Report (reporting year 2025 or later) states the quantity securely stored and the quantity leaked",
+          "readings": [
+            "R15"
+          ],
+          "input": "taxpayer fact; applies only to storage subject to recapture"
+        }
+      ],
+      "watch": "R18: comments are requested on replacing subpart RR (ISO 27914:2026 named); no replacement is adopted.",
+      "class": "Assertion"
+    },
+    {
+      "id": "ISO-27916-EOR",
+      "kind": "AlternateVerification",
+      "what": "For EOR storage only: volumes determined under CSA/ANSI ISO 27916:2019, documented and certified by a qualified independent engineer or geologist (§ 1.45Q-3(b)(2), § 1.45Q-3(d)).",
+      "notice_effect": "Unchanged. The notice restates this existing regulatory route (R03, R05) and does not modify it. Its source is T.D. 9944, which is not pinned here, so this fixture records the notice's restatement only.",
+      "conditions": [
+        {
+          "id": "ISO-1",
+          "text": "an EOR project whose stored volumes are determined under CSA/ANSI ISO 27916:2019",
+          "readings": [
+            "R03"
+          ],
+          "input": "taxpayer fact"
+        },
+        {
+          "id": "ISO-2",
+          "text": "its documentation is certified by a qualified independent engineer or geologist",
+          "readings": [
+            "R05"
+          ],
+          "input": "taxpayer fact"
+        }
+      ],
+      "watch": "",
+      "class": "Assertion"
+    },
+    {
+      "id": "ISO-27914-2026",
+      "kind": "NotARoute",
+      "what": "ISO 27914:2026 (geological storage, Ed. 2).",
+      "notice_effect": "Not a verification route under this notice: comments are requested on whether it could serve as an alternative (R18).",
+      "conditions": [],
+      "watch": "a later notice or proposed regulation that adopts it",
+      "class": "Assertion"
+    }
+  ]
+}
