@@ -60,6 +60,10 @@ impl Cas {
         CasRef { root: level[0], len: bytes.len() as u64 }
     }
 
+    pub(crate) fn encoded(&self, key: ContentHash) -> Option<&[u8]> {
+        self.objects.get(&key).map(Vec::as_slice)
+    }
+
     /// Iterate encoded objects for transport, ordered by digest.
     pub fn objects(&self) -> impl Iterator<Item = (ContentHash, &[u8])> {
         self.objects.iter().map(|(k, v)| (*k, v.as_slice()))

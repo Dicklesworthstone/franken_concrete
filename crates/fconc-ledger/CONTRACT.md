@@ -55,3 +55,33 @@ Known-answer and property tests cover boundary probabilities, full distributions
 translation and scale, and Brier propriety over the registered 1,326-point probability grid. This arithmetic
 does not authenticate outcomes, count skill, implement registration or resolution, or provide log score, CRPS,
 calibration or inference. BD-058 and GATE-SCORE-01 remain open.
+
+## Publish and restore an immutable checkpoint
+
+`archive::publish(directory, &journal)` stores a snapshot of one cell's prefix in an existing local directory.
+The caller retains the returned checkpoint independently. Opening the archive requires all four fields of that
+checkpoint (cell, sequence, journal head and MMR root). The directory must support atomic same-filesystem hard
+links and directory fsync. After publishing a verified tape, a second process can recover its exact JSONL:
+
+```sh
+cargo run --locked -p fconc-ledger --example replay_preledger -- TAPE EXPECTED_SHA256 --publish DIR
+cargo run --locked -p fconc-ledger --example replay_preledger -- --restore DIR ROWS JOURNAL_HEAD MMR_ROOT > recovered.jsonl
+```
+
+The forecast example uses cell 1. Its publish report supplies the three restore arguments. Restore needs only
+the checkpoint and archive, and emits bodies in original journal order. It rebuilds and checks the entire index
+before output. Journal service identity and Replay world are checked for all rows.
+
+The FCLA v1 file starts with `FCLA` and version byte 1, cell and sequence as little-endian u64, then the two
+32-byte digests (head, MMR root). Exactly `sequence` journal row frames follow. Reachable CAS object frames
+follow in depth-first, left-to-right, first-reference order from those rows; every distinct address occurs once.
+Each frame starts with a little-endian u32 byte length. The reader checks the header, each frame and implied
+object address, all reachable trees, the chain, the MMR and EOF. Malformed and truncated published files refuse
+with DigestMismatch (222, exit 8). An absent published name is a file-not-found error.
+
+The writer flushes and syncs the complete private staging file before linking the immutable checkpoint name,
+then syncs the containing directory. Readers open only the exact checkpoint name. A crash before linking can
+leave a private staging file. A crash between link and directory sync can leave either outcome; every visible
+checkpoint is complete. A retry verifies an existing destination and syncs the directory before acknowledging
+success. Older published prefixes remain independently readable. This operation archives a sealed in-memory
+prefix. Live append leases, head selection, staged-file recovery, signing and outbox reconciliation remain open.

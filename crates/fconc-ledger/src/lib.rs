@@ -5,3 +5,4 @@ pub mod cas;
 pub mod forecast_registry;
 pub mod journal;
 mod mmr;
+pub mod archive;
