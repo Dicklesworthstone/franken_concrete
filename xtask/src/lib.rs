@@ -42,6 +42,7 @@ pub mod anchor_gate;
 pub mod fcst_gate;
 pub mod reg_notice_gate;
 pub mod cons_gate;
+pub mod kiln_gate;
 pub mod post_gate;
 pub mod toml;
 pub mod units_gate;

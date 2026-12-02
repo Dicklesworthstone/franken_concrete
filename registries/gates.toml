@@ -335,6 +335,19 @@ kill = "the PR is refused"
 fallback = "plan §27.22 names no kill for this leg: the identity is an integrity check, so a failure blocks the PR (P6 PM-CON-09: a discount split rewards the wrong policy)"
 
 [[gate]]
+id = "GATE-KILN-SPECIES-01"
+leg = "M0"
+from = "M0"
+section = "§14.9"
+commands = ["check-kiln"]
+pass_rule = "fconc_core::kiln against the plan. IR-22: every statement of Eq. H-3 in P2.md, P3A.md (§14.4) and APP_D_lead.md parses to one expression tree; on 10⁴ seeded clinker assays the tree gives h3_factor's two terms and total exactly; its constants are CO₂/CaO and CO₂/MgO on the §32.5 atomic-weight table to three places (0.784799 → 0.785, 1.09193 → 1.092; Ca 40.08's 0.784771 fails). On the same assays carbonate_model equals xtask's molar arithmetic. 10⁴ seeded carbonate feeds, extents and capture fractions through calcine_and_capture: Ca, Mg, C, O, mass and carbon close exactly, every field equals xtask's, and capture changes only the stack/storage split. 10 planted impossible assays and feeds are refused 184. Known answers: KAT-KILN-03 (SRM 2686a 555.63 → 544.71 kg/t at 1% ncMgO, Δ −0.01092 codified and −0.010919 molar; 0.3% residual carbonate emits 2.354 kg/t less and counts in ncCaO); KAT-KILN-04 (feeds A and B: 2.038 and 1.834 GJ/t, 0.50298 and 0.45268 physical, 0.50311 and 0.45280 codified; the plan's M1 KAT, run on kiln.rs); KA-CON-21 (0.52663 codified, 0.52650 molar); FX-KILN-CALC-01 and FX-KILN-CAPTURE-01 through kiln.rs (560.29 kg CaO + 439.71 kg CO₂, carbon 120.003 kg; capture 0.9 stores 395.74 kg and the stack falls by as much); and the ledger halves of FX-KILN-CALC-01, -CAPTURE-01 and -BIAS-01, which are GATE-CONS-01's FX-CONS-CALC-01, -CAPTURE-01 and -SCALE-01 rerun. Not built: the SpeciesMass and ElementalCarbon export records and their P3C §24.4 schema (no such types), and the M1 leg on the kiln kernel (ADR-KILN-09)."
+prerequisites = ["crates/fconc-core/src/kiln.rs", "crates/fconc-ledger/src/conservation.rs"]
+data_clock = "M0; then every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: P3A §14.9 states no fallback; Eq. H-3 and the species balance do not ship without it (GATE-MAT-BAL-01 includes its fixtures)"
+
+[[gate]]
 id = "GATE-FLAGS-01"
 leg = "M0"
 from = "M0"

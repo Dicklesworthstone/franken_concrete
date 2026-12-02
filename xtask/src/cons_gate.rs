@@ -636,6 +636,14 @@ fn closes(got: &TransitionAudit) -> Outcome {
     Ok(())
 }
 
+/// The ledger halves of GATE-KILN-SPECIES-01's FX-KILN-CALC-01, -CAPTURE-01 and -BIAS-01: P3A §14.9 names the same
+/// fixtures as FX-CONS-CALC-01, -CAPTURE-01 and -SCALE-01, so the kiln gate runs them again through this.
+pub(crate) fn kiln_ledger_fixtures(lines: &mut Vec<String>) -> Outcome {
+    let state = calc_01(lines)?;
+    capture_01(&state, lines)?;
+    scale_01(lines)
+}
+
 /// The calcination state shared by CALC, CAPTURE and the plug plants: 1,000 kg CaCO₃ calcined in the kiln.
 struct Calcined {
     ledger: ConservedLedger,

@@ -604,6 +604,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-REG-06", "M0", "check-reg-notice"),
         ("GATE-CONS-01", "M0", "check-cons"),
         ("GATE-POST-01", "M0", "check-post"),
+        ("GATE-KILN-SPECIES-01", "M0", "check-kiln"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -2578,4 +2579,69 @@ fn gate_post_01_identity_and_discount_fixtures() {
     let disc = neg.violations.iter().find(|v| v.name == "KnownAnswerMismatch").map(|v| v.detail.clone());
     assert!(disc.is_some_and(|d| d.contains("FX-DISC-01: NPV $190.9091")), "{:?}", neg.violations);
     record_pair("GATE-POST-01", "gate-post-01", &SOURCES, &run, &neg);
+}
+
+/// GATE-KILN-SPECIES-01, M0 leg (P3A §14.4, §14.9; IR-22): Eq. H-3 as P2, P3A and App D state it, against
+/// fconc_core::kiln; KAT-KILN-03/04; the element-closure fuzz. Three planted records are each named: App D's MgO
+/// constant drifting to the molar 1.0919, Eq. H-3 computed on the molar path, and a capture that deletes its CO₂.
+#[test]
+fn gate_kiln_species_01_formula_kats_and_closure() {
+    use fconc_core::kiln::{Calcination, CarbonateFeed, ClinkerChemistry, H3Factor};
+    use fconc_core::units::Rational;
+    use xtask::kiln_gate::{FORMULA_SOURCES, Kiln, SEED, SOURCES, check_kiln, check_kiln_with};
+    let texts: Vec<(&str, String)> =
+        FORMULA_SOURCES.iter().map(|p| (*p, std::fs::read_to_string(root().join(p)).unwrap())).collect();
+    let run = check_kiln(SEED, 1_000, &texts);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "parses to one tree: EF_cli = (CaO − ncCaO) × 0.785 + (MgO − ncMgO) × 1.092",
+        "CO₂/CaO 0.784799 → 0.785, CO₂/MgO 1.09193 → 1.092",
+        "Ca 40.08 gives 0.784771 and fails",
+        "Eq. H-3 0.52663 t/t, the molar path 0.52650 t/t",
+        "SRM 2686a Eq. H-3 555.63 kg/t; 1 mass-% ncMgO gives 544.71 kg/t, Δ −0.01092 t/t codified, exactly, and \
+         −0.010919 t/t molar",
+        "the physical path emits 2.354 kg CO₂/t less",
+        "feed A 2.038 GJ/t calcite-derived duty, 0.50298 t/t physical calcite CO₂, H-3 CaO term 0.50311",
+        "feed B (ncCaO 6.409%) 1.834 GJ/t, 0.45268 physical, 0.45280 regulatory",
+        "1000 kg CaCO₃ at extent 1 to 560.29 kg CaO + 439.71 kg CO₂, carbon 120.003 kg",
+        "capture 0.9 stores 395.74 kg CO₂ and the stack falls by 395.74 kg",
+        "planted impossible inputs of 10 kinds: accepted 0, refused with another code 0",
+        "FX-CONS-SCALE-01: 1007 in, 1000 out kept raw",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let names = |r: &CheckRun| r.violations.iter().map(|v| v.name).collect::<std::collections::BTreeSet<&str>>();
+    let calcine = |f: CarbonateFeed, a: Rational, b: Rational, c: Rational| f.calcine_and_capture(a, b, c);
+    let real = Kiln { h3: &ClinkerChemistry::h3_factor, model: &ClinkerChemistry::carbonate_model, calcine: &calcine };
+
+    // App D's MgO constant drifts to the molar 1.0919: the formula identity names it, and nothing else fails.
+    let mut drifted = texts.clone();
+    for (p, t) in &mut drifted {
+        if p.ends_with("APP_D_lead.md") {
+            *t = t.replace("ncMgO)·1.092", "ncMgO)·1.0919");
+        }
+    }
+    assert_ne!(drifted, texts);
+    let neg = check_kiln_with(SEED, 100, &drifted, &real);
+    assert_eq!(names(&neg), ["H3FormulaDiverges"].into_iter().collect(), "{:?}", neg.violations);
+    assert!(neg.violations[0].detail.contains("APP_D_lead.md:75"), "{:?}", neg.violations);
+
+    // Eq. H-3 computed on the molar path (the two routes mixed, ADR-KILN-06): the fuzz and KA-CON-21 name it.
+    let molar = |c: ClinkerChemistry| {
+        c.carbonate_model().map(|m| H3Factor { cao_term: m.calcite_co2, mgo_term: m.magnesite_co2, total: m.gross_co2 })
+    };
+    let neg = check_kiln_with(SEED, 100, &texts, &Kiln { h3: &molar, model: real.model, calcine: real.calcine });
+    let want = ["H3FormulaDiverges", "KnownAnswerMismatch"].into_iter().collect();
+    assert_eq!(names(&neg), want, "{:?}", neg.violations);
+
+    // A capture that deletes the CO₂ it stores: the oracle, the element closure and FX-KILN-CAPTURE-01 name it.
+    let deleting = |f: CarbonateFeed, a: Rational, b: Rational, c: Rational| {
+        f.calcine_and_capture(a, b, c)
+            .map(|k| Calcination { stored_co2_kg: Rational::ZERO, stored_carbon_kg: Rational::ZERO, ..k })
+    };
+    let neg = check_kiln_with(SEED, 100, &texts, &Kiln { h3: real.h3, model: real.model, calcine: &deleting });
+    let want = ["ElementBalanceBroken", "KilnDiffersFromOracle", "KnownAnswerMismatch"].into_iter().collect();
+    assert_eq!(names(&neg), want, "{:?}", neg.violations);
+    record_pair("GATE-KILN-SPECIES-01", "gate-kiln-species-01", &SOURCES, &run, &neg);
 }
