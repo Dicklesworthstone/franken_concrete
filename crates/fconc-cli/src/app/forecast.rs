@@ -1,6 +1,6 @@
 //! Hypothetical proper-score calculators, delegated to the canonical forecast registry arithmetic.
 
-use super::{CliError, Options, integer, options};
+use super::{CliError, Options, decimal, integer, options};
 use fconc_core::refusal::RefusalCode;
 use fconc_core::units::{Rational, UnitError};
 use fconc_ledger::forecast_registry::{
@@ -124,11 +124,6 @@ pub(super) fn score(args: &[String]) -> Result<VerbOutput, CliError> {
 
 fn domain(error: UnitError) -> CliError {
     CliError::domain(error.refusal_code(), error.to_string())
-}
-
-fn decimal(text: &str, name: &str) -> Result<Rational, CliError> {
-    Rational::parse_decimal(text)
-        .map_err(|error| CliError::domain(error.refusal_code(), format!("--{name}: {error}")))
 }
 
 fn target_unit(options: &Options) -> Result<String, CliError> {

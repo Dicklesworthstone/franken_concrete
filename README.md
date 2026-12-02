@@ -121,6 +121,20 @@ This implements the individual-deficiency branch of BD-015/BD-059. It does not a
 interpret arbitrary graph editions, persist cases, or implement statistical uncertainty and economic exposure.
 The CLI runs the core arithmetic; the investigation state machine is available through the Rust API and example.
 
+## Calculate kiln reactions and batch water
+
+`fconc kiln clinker` accepts the dry-clinker CaO and MgO percentages. For each oxide, supply the residual-carbonate equivalent and the noncarbonate contribution on that same basis. Select `h3` for the process factor or `carbonate-model` for the physical reaction terms. To start from a weighed feed, use `kiln calcine` with a separate conversion fraction for each mineral and a capture fraction for the generated gas.
+
+```bash
+fconc kiln calcine --calcite-kg 100.0869 --magnesite-kg 0 \
+  --calcite-extent 1 --magnesite-extent 0 --capture-fraction 0.5
+fconc batch water --cementitious-kg 400 --metered-kg 160 --ice-kg 0 \
+  --admixture-water-kg 0 --wash-water-kg 0 --wash-solids-kg 0 \
+  --aggregates 1000:0.04:0.02 --uptake immediate --events 'bind:10'
+```
+
+The first example releases 44.0095 kg of process CO₂ and splits it equally between stack and modeled storage. In the second, 1,000 kg of oven-dry aggregate at 4% moisture and 2% absorption contributes 20 kg to dosage water. The batch starts with 180 kg of dosage water and a w/cm of 0.45. Binding 10 kg leaves 170 kg mobile and preserves the dosage ratio. Use `--uptake delayed` and an event such as `uptake:1:6` to transfer 6 kg to an undersaturated first aggregate lot. Field additions use `field:record:authority:kg` and contribute once per distinct record.
+
 ## Check a simulated load ticket
 
 A purchaser-specified 60-minute ticket has 50 minutes on its physical clock. The remaining trip takes nine minutes,

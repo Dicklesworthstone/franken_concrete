@@ -1,8 +1,10 @@
 //! Read-only canonical handlers for Sim arithmetic and local ledger integrity diagnostics.
 mod cores;
 mod forecast;
+mod kiln;
 mod ledger;
 mod load;
+mod water;
 
 use fconc_core::acceptance::{
     AcceptanceError, AcceptanceProtocol, CalculationMode, Cure, FcrBasis, ProtocolSpec, Psi, SeriesKey,
@@ -43,6 +45,17 @@ impl CliError {
         Self { exit: code.exit(), code: Some(code), what: what.into() }
     }
 }
+impl From<fconc_core::units::UnitError> for CliError {
+    fn from(error: fconc_core::units::UnitError) -> Self {
+        Self::domain(error.refusal_code(), error.to_string())
+    }
+}
+
+fn decimal(value: &str, name: &str) -> Result<Rational, CliError> {
+    Rational::parse_decimal(value)
+        .map_err(|error| CliError::domain(error.refusal_code(), format!("--{name}: {error}")))
+}
+
 impl From<IdError> for CliError {
     fn from(error: IdError) -> Self {
         match error.refusal() {
@@ -187,6 +200,9 @@ impl Options {
     fn optional(&self, name: &str) -> Option<&str> {
         self.values.get(name).map(String::as_str)
     }
+    fn quantity(&self, name: &str) -> Result<Rational, CliError> {
+        decimal(self.required(name)?, name)
+    }
     fn switch(&self, name: &str) -> bool {
         self.switches.contains(name)
     }
@@ -330,6 +346,8 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str(
                             "fconc quality evaluate --fc-psi 4000 --tests '3950,3950;3950,3950;3950,3950' --specimen 6x12 --age-days 28 --protocol-age-days 28",
                         ),
+                        Json::str(Verb::KilnClinker.spec().examples[0]),
+                        Json::str(Verb::BatchWater.spec().examples[0]),
                         Json::str(Verb::LoadCheck.spec().examples[0]),
                         Json::str(Verb::ForecastScore.spec().examples[0]),
                         Json::str(Verb::ForecastLanes.spec().examples[0]),
@@ -407,6 +425,8 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("exact three-core assessment arithmetic"),
                         Json::str("evidence-class derivation"),
                         Json::str("load ticket limit checks"),
+                        Json::str("clinker process factors and carbonate calcination with capture"),
+                        Json::str("batch water dosage and phase balances"),
                         Json::str("exact quantile, interval and Brier forecast scores"),
                         Json::str("local durable ledger verification and recovery preview"),
                         Json::str("verified public forecast lane inventory"),
@@ -571,6 +591,9 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
             no_options(args)?;
             VerbOutput::ForecastLanes(ForecastLanes)
         }
+        Verb::KilnClinker => kiln::clinker(args)?,
+        Verb::KilnCalcine => kiln::calcine(args)?,
+        Verb::BatchWater => water::balance(args)?,
         Verb::LoadCheck => load::check(args)?,
         Verb::QualityFcr => quality_fcr(args)?,
         Verb::QualityEvaluate => quality_evaluate(args)?,
