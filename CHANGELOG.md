@@ -45,6 +45,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | conservation ledger as a gate (GATE-CONS-01, M0) | 2026-12-02 | — | `xtask check-cons`: 10⁶ seeded commits against `fconc_ledger::conservation` and an independent oracle in 1/2520-mol ticks (364,280 balanced accepted, 635,720 refused 226, 0 audit differences); FX-CONS-CALC/CAPTURE/SCALE, FX-WATER-01..03 and FX-QTY-ALLOC/MOIST answered by the real ledger | [`15917f4`](https://github.com/Dicklesworthstone/franken_concrete/commit/15917f4266e06d43860f23a88ae2209c5708437f) |
 | exposure postings as a gate (GATE-POST-01, M0 toy) | 2026-12-02 | — | `xtask check-post`: `fconc_core::econ`'s exposure book on 4 outcome-family profiles × 10⁴ seeded paths against an integer oracle (140,154 exposures, 480,321 events, 0 differences); FX-POST-IDENT-01 pathwise, recognition-date twins, 16 planted invalid-event kinds refused atomically; FX-DISC-01 $181.8182 | [`9f65d81`](https://github.com/Dicklesworthstone/franken_concrete/commit/9f65d814fbb18399b81d8f2bf5155a0e6cedfa64) |
 | Eq. H-3 and kiln species as a gate (GATE-KILN-SPECIES-01, M0) | 2026-12-02 | — | `xtask check-kiln`: Eq. H-3 parsed from P2, P3A §14.4 and App D to one tree that equals `fconc_core::kiln::h3_factor` on 10⁴ seeded assays (IR-22); 10⁴ seeded feeds close Ca, Mg, C, O exactly; KAT-KILN-03/04, KA-CON-21 and FX-KILN-CALC/CAPTURE/BIAS | [`150d636`](https://github.com/Dicklesworthstone/franken_concrete/commit/150d636e400361d9d1253d873a6c2a782372dcae) |
+| Proper scores as a gate (GATE-SCORE-01, M0 in part) | 2026-12-02 | — | `xtask check-score`: the Brier score is proper on the step-0.02 grids, the quantile score converges to CRPS (FX-SCORE-CRPS-01's three values), 20 improper registrations refused 244, 10⁴ seeded quantile/WIS/categorical scores equal xtask's arithmetic; the log score is not built | [`8f072f7`](https://github.com/Dicklesworthstone/franken_concrete/commit/8f072f743b9677e7a75d2c06b3a972b43f9a377a) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -905,6 +906,52 @@ Not built:
 - the M1 leg on the kiln kernel's reaction-extent ledger (ADR-KILN-09).
 
 Representative commit: [`150d636`](https://github.com/Dicklesworthstone/franken_concrete/commit/150d636e400361d9d1253d873a6c2a782372dcae). Bead: fcb-00v.27.1 (in progress).
+
+## 20. Proper scores under a gate: GATE-SCORE-01, M0 leg in part (2026-12-02)
+
+**GATE-SCORE-01 (P2 §10.3, §10.7; ADR-FCST-03; GPR EM-10; IR-19).** `fconc_ledger::forecast_registry` had its own tests
+but no gate. It holds the exact quantile, interval, WIS and Brier scores behind the paired-forecast replay.
+`xtask check-score` now runs the part of the gate's M0 leg that this code can answer, in `check-all`.
+
+FX-SCORE-PROPER-01, Brier half:
+- The grids are the 1,326-point step-0.02 grid of 3-outcome forecasts and the 51-point binary grid.
+- Every grid truth, including `gpr_P2/nums.py`'s four registered truths, must be the unique minimizer of its
+  expected Brier score.
+- Every Brier value must equal xtask's integer arithmetic.
+
+FX-SCORE-CRPS-01:
+- N(0,1) quantiles are placed at levels k/(K+1) and scored with unit weights. At y = 0, twice the mean pinball is
+  0.2467282, 0.2359120 and 0.2339273 for K = 9, 99 and 999, falling to the analytic CRPS 0.2336950. At y = 1 it falls
+  to 0.6024414.
+- The unfactored mean is 0.5005 of the CRPS.
+- xtask has its own five N(μ, σ) forecasters. Their ranking is the same at K = 99, at K = 999 and analytically.
+
+Registration: 20 planted improper forms must each be refused 244. They are grids, intervals (α 0 or 1 among them),
+WIS forecasts and probability forecasts.
+
+Fuzz: 10⁴ seeded quantile grids, WIS forecasts with their intervals' Winkler scores, and categorical forecasts. Each
+must equal xtask's arithmetic. Two identities must also hold: WIS = 2/(2K+1) × the pinball sum on its 2K+1
+quantiles, and a two-outcome categorical Brier is twice the binary one. All counts were 0.
+
+Verification: the xtask test runs two planted records, and each is named.
+- A linear score, 1 − p(y), is named ScoreNotProper and ScoreDiffersFromOracle.
+- Quantile scores halved (the factor-2 convention lost) are named KnownAnswerMismatch (FX-SCORE-CRPS-01) and
+  ScoreDiffersFromOracle.
+
+Build on the rch Linux worker: clippy clean, 457 tests passed, check-all 30/30 Pass (GATE-SCORE-01 record
+22e1c416b0a228db). Verified by this session only.
+
+Delivered capability:
+- each `check-all` re-proves that the Brier score the replay uses is proper on the plan's grids;
+- the quantile score converges to CRPS with the plan's convention;
+- an improper forecast or grid cannot be registered.
+
+Not built:
+- the log score, which `forecast_registry` does not implement. FX-SCORE-FLOOR-01 (the floored rule and its refusal
+  at registration; the genuine log score's known answers) and the log and clipped halves of FX-SCORE-PROPER-01
+  therefore stay open.
+
+Representative commit: [`8f072f7`](https://github.com/Dicklesworthstone/franken_concrete/commit/8f072f743b9677e7a75d2c06b3a972b43f9a377a). Bead: fcb-00v.23.1 (in progress).
 
 ## Repository
 
