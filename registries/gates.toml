@@ -361,6 +361,19 @@ kill = "the PR is refused"
 fallback = "none: P2 §7.9 states no fallback; a class, origin or availability that fails these rules is refused"
 
 [[gate]]
+id = "GATE-LEDGER-01"
+leg = "M0"
+from = "M0"
+section = "§12.5"
+commands = ["check-ledger"]
+pass_rule = "The journal, CAS and MMR of fconc_ledger, rebuilt by a verifier xtask writes from crates/fconc-ledger/CONTRACT.md. On 2,000 seeded journals (four principal kinds, four worlds, three segments, empty, repeated and 4 MiB-boundary bodies, writer rotations), every checkpoint the module returns equals the verifier's (entry digests chained, MMR root from perfect subtrees), every row re-encodes to itself at 163 or 227 bytes, every body reads back from the exported objects with the contract's tree shape, and the module's index equals the verifier's. The projection rebuilt after an export and import, through the durable store (create, append, reopen, verify, restore_verify) and through the archive (publish, restore) equals the live one. Planted breaks are refused 222 (exit 8) by the module and refused by the verifier: a flipped bit, a dropped row, swapped rows, a trailing byte, a stale checkpoint, another cell's checkpoint, a missing object, and four forgeries with a recomputed chain (a lower epoch, a sequence gap, a row from another cell, a broken previous-digest link); a tampered object refuses 222 at import, a fenced writer token 224 (exit 6) before anything is stored, a rolled-back durable checkpoint 239, and a flipped bit in a durable row, a durable object or an archive file 222. The conserved Sim projection: GATE-CONS-01's seeded commits accepted and refused alike by a durable conserved journal and a live ledger, the rebuilt ledger equal to the live one after each reopen, every record round-tripping, and five planted stores and two planted records refused 222. Not built: the 100 registered certificates (no certificate code), the second ISA, fconc-verify itself, and the M1 fsqlite projection."
+prerequisites = ["crates/fconc-ledger/src/journal.rs", "crates/fconc-ledger/src/durable/mod.rs", "crates/fconc-ledger/src/archive.rs", "crates/fconc-ledger/src/conservation/persistence.rs"]
+data_clock = "M0; then every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: P2 §12.5 states no fallback; a journal, store or archive that fails these checks is refused"
+
+[[gate]]
 id = "GATE-SCORE-01"
 leg = "M0"
 from = "M0"

@@ -103,7 +103,10 @@ const OTHER_WEIGHTS: (i128, i128, i128) = (400_780, 120_110, 159_990);
 const AT_PLANT: Support = Support { spatial: Spatial::Plant, temporal: Temporal::Period };
 
 type Outcome = Result<(), String>;
-type Key = (usize, usize);
+/// A stock as (compartment, species) indices into the fuzz registry.
+pub(crate) type Key = (usize, usize);
+/// A commit's closing stocks, in ticks.
+pub(crate) type Closing = Vec<(Key, i128)>;
 
 fn x<T>(v: fconc_core::units::Result<T>) -> Result<T, String> {
     v.map_err(|e| format!("refused {}: {}", e.code.number(), e.detail))
@@ -157,6 +160,12 @@ fn flow(compartment: &str, species: &str, direction: Direction, moles: Rational)
 
 /// The fuzz chemistry (also the calcination and capture fixtures' registry).
 fn chemistry() -> Result<Chemistry, String> {
+    let (species, reactions) = registry();
+    x(Chemistry::new(species, reactions))
+}
+
+/// The fuzz registry's species and reactions, also GATE-LEDGER-01's persisted opening.
+pub(crate) fn registry() -> (Vec<Species>, Vec<Reaction>) {
     let species = SPECIES
         .iter()
         .map(|(id, atoms)| Species { id: (*id).to_owned(), atoms: atoms.iter().copied().collect() })
@@ -169,7 +178,7 @@ fn chemistry() -> Result<Chemistry, String> {
             enthalpy_claim: hash(0xE0, 1),
         })
         .collect();
-    x(Chemistry::new(species, reactions))
+    (species, reactions)
 }
 
 /// A rational rounded half-up to `places` decimals (the value must be nonnegative).
@@ -431,7 +440,8 @@ fn compare(inv: &BTreeMap<Key, i128>, after: &BTreeMap<Key, i128>, m: &Moves, go
     None
 }
 
-fn nonzero(stocks: &[Stock]) -> Option<BTreeMap<Key, i128>> {
+/// A ledger's nonzero stocks in ticks by key, or `None` off the tick grid or outside the registry.
+pub(crate) fn nonzero(stocks: &[Stock]) -> Option<BTreeMap<Key, i128>> {
     let mut out = BTreeMap::new();
     for s in stocks {
         let n = ticks(s.moles)?;
@@ -463,6 +473,12 @@ impl Tally {
 }
 
 fn fresh(rng: &mut Rng, chem: &Chemistry) -> Result<(ConservedLedger, BTreeMap<Key, i128>), String> {
+    let (stocks, inv) = opening(rng)?;
+    Ok((x(ConservedLedger::new(chem.clone(), stocks))?, inv))
+}
+
+/// A seeded opening inventory, drawn as the fuzz draws it, with its nonzero stocks by key.
+pub(crate) fn opening(rng: &mut Rng) -> Result<(Vec<Stock>, BTreeMap<Key, i128>), String> {
     let mut inv = BTreeMap::new();
     let mut opening = Vec::new();
     for (c, compartment) in COMPARTMENTS.iter().enumerate().take(PLUG) {
@@ -476,7 +492,13 @@ fn fresh(rng: &mut Rng, chem: &Chemistry) -> Result<(ConservedLedger, BTreeMap<K
             }
         }
     }
-    Ok((x(ConservedLedger::new(chem.clone(), opening))?, inv))
+    Ok((opening, inv))
+}
+
+/// One seeded commit as the fuzz draws it, balanced or not, with its closing stocks; `n` names its cause.
+pub(crate) fn seeded(rng: &mut Rng, inv: &BTreeMap<Key, i128>, n: u64) -> Result<(Transition, Closing), String> {
+    let (ops, closing, _) = commit(rng, inv);
+    Ok((transition(hash(0xC0, n + 1), &ops, &closing)?, closing))
 }
 
 /// The fuzz runs as this many fixed chunks, one thread each, so the record does not depend on the core count.
