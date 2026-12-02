@@ -48,6 +48,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | Proper scores as a gate (GATE-SCORE-01, M0 in part) | 2026-12-02 | — | `xtask check-score`: the Brier score is proper on the step-0.02 grids, the quantile score converges to CRPS (FX-SCORE-CRPS-01's three values), 20 improper registrations refused 244, 10⁴ seeded quantile/WIS/categorical scores equal xtask's arithmetic; the log score is not built | [`8f072f7`](https://github.com/Dicklesworthstone/franken_concrete/commit/8f072f743b9677e7a75d2c06b3a972b43f9a377a) |
 | No-laundering rules as a gate (GATE-CLAIM-01, M0 in part) | 2026-12-02 | — | `xtask check-claim`: the ADR-CLAIM-03 order on all pairs and triples; NL-1/NL-2 on 10⁵ generated provenance DAGs; NL-9 admission (208/407/404/206/202); INV-ENV-1's decision-grade floor and reason order; FX-EVID-NL1, FX-ORIGIN and FX-ENV-EPI-01's reasons; NL-3/FX-VERIFY not built | [`8341045`](https://github.com/Dicklesworthstone/franken_concrete/commit/8341045d39137906c05bb346315ee00e10793abb) |
 | The ledger rebuilt by a second verifier (GATE-LEDGER-01, M0 in part) | 2026-12-02 | — | `xtask check-ledger`: journal, CAS and MMR rebuilt by xtask's verifier from CONTRACT.md on 2,000 seeded journals; export/import, durable and archive rebuilds equal the live projection; 12 planted breaks (4 forgeries) refused 222; fenced writers 224; rolled-back checkpoint 239; conserved Sim projection rebuilt after each reopen; certificates and the second ISA not built | [`33e17ae`](https://github.com/Dicklesworthstone/franken_concrete/commit/33e17ae672f6cb8d8bf023b9c29838016979a797) |
+| A writer killed mid-publish (GATE-CRASH-01, M0 journal and CAS in part) | 2026-12-02 | — | `xtask check-crash`: 400 SIGKILLs of a real durable-store writer at random times; every state Clean or interrupted (0 false Corruption), the prior or the new frontier, recovery verified, half the recoveries killed too; planted root and row flips 222, older checkpoint 239; per-boundary kills need the private observer | [`df12eaa`](https://github.com/Dicklesworthstone/franken_concrete/commit/df12eaa277557efe45145e52ac4de051cdd48496) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -1116,6 +1117,81 @@ Not built:
 
 Representative commit: [`33e17ae`](https://github.com/Dicklesworthstone/franken_concrete/commit/33e17ae672f6cb8d8bf023b9c29838016979a797). Bead:
 fcb-00v.9.1 (in progress).
+
+## 23. A writer killed mid-publish: GATE-CRASH-01, M0 journal-and-CAS leg in part (2026-12-02)
+
+**GATE-CRASH-01 (P2 §12.5, P2.md:1835; GPR A20; IR-23).** FX-CRASH-01 asks that a writer killed at any point of
+the durable publish recovers to the prior or the new frontier, never a mix, and that every such state is classified
+as interrupted or clean, never as corruption. `fconc_ledger::durable` tested this with error injections inside one
+process, and its contract says these "do not establish ... the full plan's 1,000 process kills per boundary".
+`xtask check-crash` now kills a real writer process, in `check-all`.
+
+The harness:
+- The module's boundary observer (`append_with`) is private, so xtask cannot stop a writer at a named boundary. It
+  kills a real one at seeded random times instead.
+- `xtask crash-writer DIR SEED` opens the store, prints `ready`, then appends seeded bodies of 0–8 KiB until it is
+  killed, printing each acknowledged checkpoint.
+- Two kills in three come 0–20 ms after `ready`. The third comes 0–20 ms after the spawn, during start-up or `open`'s
+  own epoch publication.
+
+After each kill:
+- `recovery_plan` must classify the store as Clean or interrupted, and never refuse it (0 false Corruption).
+- An interrupted store must refuse `DurableJournal::open` with 240 (exit 6).
+- The checkpoint must be the last acknowledged one, or the single append after it whose prefix is that checkpoint.
+- Recovery must leave a store that `verify`, `restore_verify` and a reopen accept.
+- Half of the interrupted stores' recoveries (`xtask crash-recover DIR`) are themselves killed. The checkpoint must
+  survive, and recovery must succeed on retry.
+- At least one kill must leave an interrupted publication, or the run exercised nothing.
+
+The record holds only what the pass rule fixes. On every run:
+- 400 kills, with 0 states not classified Clean or interrupted, 0 frontiers that were neither the prior nor the new
+  one, 0 refused recoveries, verifies or reopens, and 0 interrupted stores that opened.
+- At least one kill left an interrupted publication.
+- The final store rebuilt in GATE-LEDGER-01's verifier.
+- Planted on copies of the final store, 3/3 refused:
+  - a flipped bit in the last row's body root object: 222 (exit 8) at `recovery_plan`, as Corruption;
+  - a flipped bit in a committed row: 222 (exit 8), likewise;
+  - recovery against an older checkpoint: 239 (exit 8).
+
+What the kills left depends on timing, so it is printed with the run and not recorded. In the first run on the rch
+worker, 400 kills found 54 acknowledged appends. 339 stores were interrupted, and every one refused `open` with 240;
+167 of their recoveries were themselves killed. The kills reached most phases of the publish:
+
+| State after the kill | Frontier | Kills |
+|---|---|---|
+| clean | prior | 29 |
+| pending marker | prior | 93 |
+| pending marker + staged object | prior | 85 |
+| pending marker + unreferenced object | prior | 34 |
+| journal tail + pending marker + unreferenced object | prior | 40 |
+| HEAD.next + journal tail + pending marker + unreferenced object | prior | 42 |
+| HEAD.next (`open`'s epoch publication) | prior | 21 |
+| pending marker | new | 24 |
+| clean | new | 32 |
+
+Every store lives for 10 kills and is then replaced by an empty one, so each full-store verification stays small.
+
+A busy writer lock (224) is retried for up to a second. In the first test-suite run, a kill's writer found its store's
+lock held: the test binary forks processes from other threads, and a forked child shares a lock's file description
+until it execs. Only a lock held longer than a second now counts. GATE-LEDGER-01's durable and conserved legs, which
+run in the same binary, take the same retry.
+
+Verification: the xtask test runs one planted record, and it is named. A recovery that quarantines nothing is named
+RecoveryFailed once the first interrupted store fails to verify.
+
+Build on the rch Linux worker: clippy clean, 462 tests passed, check-all 33/33 Pass (GATE-CRASH-01 record
+13de8409725a7235, byte-identical across runs with different kill timings). Verified by this session only.
+
+Delivered capability: each `check-all` kills a real ledger writer hundreds of times. It re-proves that recovery
+never loses an acknowledged append, never mixes two frontiers, and never mistakes an interruption for corruption.
+
+Not built:
+- Kills at each named boundary, 10³ per boundary. They need the module's boundary observer, which is private.
+- Power loss: a killed process keeps the page cache.
+- FX-RESTORE-01: no certificates, sealed keys or FA frontier exist.
+
+Representative commit: [`df12eaa`](https://github.com/Dicklesworthstone/franken_concrete/commit/df12eaa277557efe45145e52ac4de051cdd48496). Bead:
+fcb-00v.22.1 (in progress).
 
 ## Repository
 
