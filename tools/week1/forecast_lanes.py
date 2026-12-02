@@ -10,6 +10,7 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import day1_testspec
 import witness
 
 ARCHIVE = HERE.parents[1] / "archive/forecasts"
@@ -64,17 +65,25 @@ def catalog(directory):
         raise ValueError(f"witness sidecar has no tape: {min(orphaned).name}")
 
     groups = defaultdict(list)
+    designs = {}
     inputs = []
     seen = set()
     epoch = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
     through = epoch
     for tape in tapes:
-        rows = witness.tape_rows(tape)
+        is_day1 = tape.name == day1_testspec.TAPE.name
+        if is_day1:
+            root = directory.resolve().parent.parent
+            if root / day1_testspec.TAPE != tape.resolve():
+                raise ValueError("Day-1 evidence must be under archive/forecasts with its bound inputs")
+            rows = day1_testspec.read_tape(tape, root=root)
+            if any("size_receipt" in row["registration"] for row in rows.values()):
+                if day1_testspec.sha((root / day1_testspec.HARNESS).read_bytes()) != day1_testspec.HARNESS_SHA256:
+                    raise ValueError("Day-1 size harness differs from its sealed digest")
+        else:
+            rows = witness.tape_rows(tape)
         if not rows:
             raise ValueError(f"empty tape: {tape.name}")
-        if {row["registration"].get("schema") for row in rows.values()} & set(witness.SCHEMAS):
-            # Day-1 TestSpec records (day1_testspec.py), not forecast registrations; that script verifies them.
-            continue
         sidecar = witness.witness_path(tape)
         records = witness.read_records(sidecar)
         statuses = witness.status(tape, rows=rows, records=records)
@@ -87,6 +96,16 @@ def catalog(directory):
         })
         for row in rows.values():
             reg = row["registration"]
+            through = max(through, witness.utc(reg["recorded_at"]))
+            if is_day1:
+                status, t_hi = statuses[row["sha256"]]
+                design = designs.setdefault(reg["lane"], {"record": None, "amendment": None})
+                design["amendment" if "amends" in reg else "record"] = {
+                    "registration": reg, "sha256": row["sha256"], "witness_status": status, "t_hi": t_hi,
+                }
+                continue
+            if reg.get("schema") in witness.SCHEMAS:
+                raise ValueError(f"unexpected {reg['schema']} tape: {tape.name}")
             lane, protocol = reg["lane"], reg["learning_protocol"]
             key = (lane, protocol, reg["target_period"], reg["series"])
             if key in seen:
@@ -94,7 +113,6 @@ def catalog(directory):
             seen.add(key)
             if lane not in LANES or reg["counted"] not in {"Unwitnessed", "Late"}:
                 raise ValueError(f"unsupported lane or inference evidence on {tape.name}; review the catalog reader")
-            through = max(through, witness.utc(reg["recorded_at"]))
             receipt, spec = reg["size_receipt"], reg.get("test_spec")
             if (receipt is None) != (spec is None) or (spec is not None and lane != "RL-CON-03"):
                 raise ValueError(f"unsupported inference evidence on {tape.name}")
@@ -115,11 +133,13 @@ def catalog(directory):
                     "counted": "0" if receipt is None else None,
                     "size_receipt": receipt, "test": spec, "verdict": None,
                 })
-        lanes.append({"lane": lane, "role": role, "subject": subject, "versions": versions})
+        lanes.append({"lane": lane, "role": role, "subject": subject, "day1": designs.get(lane), "versions": versions})
     return {
-        "scope": "Committed public pre-ledger tapes; source replay and before-cutoff timestamp verification",
+        "scope": "Committed public forecasts and Day-1 designs with source replay and timestamp verification",
         "last_evidence_us": str((through - epoch) // dt.timedelta(microseconds=1)),
-        "counting_basis": "Unsealed rows count zero. Rows carrying a size receipt await admission; null means unassessed.",
+        "counting_basis": "A lane's Day-1 record and amendment each have their own witness status. "
+                          "Registrations without a bound test and size receipt count zero. "
+                          "Bound registrations await admission. A null count or verdict means unassessed.",
         "inputs": inputs, "lanes": lanes,
     }
 

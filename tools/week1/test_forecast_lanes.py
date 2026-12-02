@@ -14,7 +14,9 @@ class CatalogTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.directory = Path(tmp.name)
+        self.root = Path(tmp.name)
+        self.directory = self.root / "archive/forecasts"
+        self.directory.mkdir(parents=True)
         self.tape = self.directory / "rl-con-03.jsonl"
         rows = [json.loads(line) for line in (lanes.ARCHIVE / self.tape.name).read_bytes().splitlines()]
         batch = [row for row in rows if row["registration"]["target_period"] == "2026-11"]
@@ -35,11 +37,70 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(verified["inputs"][0]["witness_sha256"], hashlib.sha256(sidecar.read_bytes()).hexdigest())
         expected = len(self.tape.read_text().splitlines())
         for doc, witnessed in [(bare, 0), (verified, expected)]:
+            self.assertTrue(all(lane["day1"] is None for lane in doc["lanes"]))
             versions = next(x["versions"] for x in doc["lanes"] if x["lane"] == "RL-CON-03")
             periods = [target for v in versions for target in v["targets"]]
             self.assertEqual(sum(int(p["registrations"]) for p in periods), expected)
             self.assertEqual(sum(int(p["witnessed_before_cutoff"]) for p in periods), witnessed)
             self.assertTrue(all(v["counted"] == "0" and v["verdict"] is None for v in versions))
+
+    def stage_day1(self):
+        """Copy just the BLS design and its real signed timestamps into this archive."""
+        d = lanes.day1_testspec
+        shutil.copy(lanes.ARCHIVE / self.tape.name, self.tape)
+        receipt = d.RECEIPTS / "RL-CON-03.size.json"
+        for path in (receipt, d.HARNESS):
+            (self.root / path).parent.mkdir(parents=True)
+            shutil.copy(d.ROOT / path, self.root / path)
+        tape = self.root / d.TAPE
+        rows = [json.loads(line) for line in (d.ROOT / d.TAPE).read_bytes().splitlines()]
+        rows = [row for row in rows if row["registration"]["lane"] == "RL-CON-03"]
+        tape.write_bytes(b"".join(lanes.witness.canonical(row) + b"\n" for row in rows))
+        digests = {row["sha256"] for row in rows}
+        records = lanes.witness.witness_path(d.ROOT / d.TAPE).read_bytes().splitlines(keepends=True)
+        sidecar = lanes.witness.witness_path(tape)
+        sidecar.write_bytes(b"".join(line for line in records if json.loads(line)["registration_sha256"] in digests))
+        return tape, sidecar, self.root / receipt
+
+    def test_day1_records_and_amendments_have_independent_clocks(self):
+        tape, sidecar, _ = self.stage_day1()
+        doc = lanes.catalog(self.directory)
+        bls = next(lane for lane in doc["lanes"] if lane["lane"] == "RL-CON-03")
+        base, amendment = bls["day1"]["record"], bls["day1"]["amendment"]
+        self.assertEqual([base["witness_status"], amendment["witness_status"]], ["Witnessed", "Witnessed"])
+        self.assertEqual(amendment["registration"]["amends"], base["sha256"])
+        self.assertTrue(base["registration"]["power_shortfall"])
+        self.assertEqual(base["registration"]["test_family"], {"FixedSingleLook": {"analysis_month": 24}})
+        self.assertTrue(all(v["counted"] == "0" and v["test"] is None for v in bls["versions"]))
+        source = next(i for i in doc["inputs"] if i["tape"] == tape.name)
+        self.assertEqual(source["tape_sha256"], hashlib.sha256(tape.read_bytes()).hexdigest())
+        self.assertEqual(source["witness_sha256"], hashlib.sha256(sidecar.read_bytes()).hexdigest())
+        end = lanes.witness.utc(amendment["t_hi"]) + lanes.witness.GEN_RESOLUTION
+        self.assertEqual(int(doc["last_evidence_us"]), int(end.timestamp()) * 1_000_000)
+
+        records = sidecar.read_bytes().splitlines(keepends=True)
+        sidecar.write_bytes(b"".join(line for line in records if json.loads(line)["registration_sha256"] == base["sha256"]))
+        snapshot = next(l for l in lanes.catalog(self.directory)["lanes"] if l["lane"] == "RL-CON-03")["day1"]
+        self.assertEqual(snapshot["record"], base)
+        self.assertEqual(snapshot["amendment"]["witness_status"], "Unwitnessed")
+        self.assertIsNone(snapshot["amendment"]["t_hi"])
+        tape.write_bytes(tape.read_bytes().splitlines(keepends=True)[0])
+        snapshot = next(l for l in lanes.catalog(self.directory)["lanes"] if l["lane"] == "RL-CON-03")["day1"]
+        self.assertIsNone(snapshot["amendment"])
+
+    def test_day1_uses_only_the_archives_bound_inputs(self):
+        tape, sidecar, receipt = self.stage_day1()
+        harness = self.root / lanes.day1_testspec.HARNESS
+        for path in (self.tape, receipt, harness, sidecar):
+            with self.subTest(path=path.name):
+                original = path.read_bytes()
+                path.write_bytes(b"{}\n")
+                with self.assertRaises(ValueError):
+                    lanes.catalog(self.directory)
+                path.write_bytes(original)
+        shutil.copy(tape, self.directory / "second-design.jsonl")
+        with self.assertRaisesRegex(ValueError, "unexpected FCST-DAY1-1 tape"):
+            lanes.catalog(self.directory)
 
     def test_duplicate_across_tapes_and_orphaned_witness_are_errors(self):
         duplicate = self.directory / "copy.jsonl"

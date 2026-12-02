@@ -213,10 +213,14 @@ has its own target periods, information cutoffs, input snapshot digests and coun
 the compiled archive contains no registration for that lane. The command works offline from any directory.
 
 The December 1 archive contains 392 registrations in six lanes. All 392 have a verified timestamp before their
-cutoff. None carries a sealed inference design and size receipt, so the skill count is zero. The catalog
-includes SHA-256 digests for the source tapes and witness sidecars. Rebuild it with
-`python3 -I tools/week1/forecast_lanes.py --write` after adding a tape or witness. Use `--check` to verify
-the catalog against the original bytes, source snapshots and signed timestamps.
+cutoff. The three primary lanes also have witnessed Day-1 designs for a single skill test at month 24. Each
+design reports a power shortfall at the registered effect size. Each amendment has its own timestamp and
+specifies how to re-estimate dependence at months 12 and 18. The MSHA lane has a witnessed `NoSkillClaim`.
+The 392 registrations still contribute zero to the skill count.
+
+Each lane's `day1` field contains its original record and any amendment, with their digests and witness status.
+Rebuild the catalog with `python3 -I tools/week1/forecast_lanes.py --write`. Use `--check` to verify it against
+the source snapshots, registration tape prefixes, size receipts, frozen harness and signed timestamps.
 
 ## Replay the first public forecast batch
 

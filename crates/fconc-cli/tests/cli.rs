@@ -329,6 +329,19 @@ fn forecast_lanes_exposes_the_verified_build_snapshot() {
     let Json::Arr(lanes) = data.get("lanes").unwrap() else { panic!("expected lane list") };
     assert_eq!(lanes.len(), 8);
     assert_eq!(lanes[0].get("lane"), Some(&Json::str("RL-CON-01")));
+    for lane in &lanes[..3] {
+        let day1 = lane.get("day1").unwrap();
+        let record = day1.get("record").unwrap();
+        let design = record.get("registration").unwrap();
+        assert_eq!(record.get("witness_status"), Some(&Json::str("Witnessed")));
+        assert_eq!(design.get("test"), Some(&Json::str("DM-HAC")));
+        assert_eq!(design.get("power_shortfall"), Some(&Json::Bool(true)));
+        let amendment = day1.get("amendment").unwrap();
+        assert_eq!(amendment.get("witness_status"), Some(&Json::str("Witnessed")));
+        assert_eq!(amendment.get("registration").unwrap().get("amends"), record.get("sha256"));
+    }
+    let msha = lanes[7].get("day1").unwrap().get("record").unwrap().get("registration").unwrap();
+    assert_eq!(msha.get("claim"), Some(&Json::str("NoSkillClaim")));
     let guide = invoke(&["robot-docs", "schema", "FMT-FORECAST-LANES-OUT-1"], 0);
     assert!(contains_string(&guide, "forecast lanes"));
     invoke(&["forecast", "lanes", "--unexpected"], 2);
