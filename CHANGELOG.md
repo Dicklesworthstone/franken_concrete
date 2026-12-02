@@ -725,8 +725,8 @@ The routes are an agent's reading, so they are Assertion until counsel or the ow
 `reg_notice.py --refetch` re-reads the live page. It reports Current when only markup changed and Stale when the
 notice text changed. It runs by hand.
 
-Verification: the 8 Python tests killed 11 of 11 mutants against an unmutated control. The xtask test plants 19
-broken fixtures, receipts, manifests and pinned bytes, and each one is named. Each quote was also found in the
+Verification: the 8 Python tests killed 11 of 11 mutants against an unmutated control. The xtask test plants 18
+broken fixtures, receipts, manifests and pinned bytes, plus two failed script runs, and each one is named. Each quote was also found in the
 notice PDF's text; the bulletin PDF matched 18 of 19 exactly, the other differing only by a line break. Build on the
 rch Linux worker: clippy clean, 447 tests passed, check-all 26/26 Pass (GATE-REG-06 record a8662c7b1f0e323c).
 Verified by this session only.
