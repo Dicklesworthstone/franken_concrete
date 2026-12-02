@@ -169,6 +169,15 @@ impl AdjustmentProtocol {
     }
 }
 
+/// Evidence linking representative sampling to the increment after which it occurred.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RepresentativeSample {
+    /// Unique sampling observation reference.
+    pub record: String,
+    /// Measured increment to which the post-adjustment sample applies.
+    pub after_increment: String,
+}
+
 /// Authorized observation transcript for one load.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AdjustmentBook {
@@ -179,7 +188,7 @@ pub struct AdjustmentBook {
     cumulative_kg: Rational,
     revs_due: u32,
     sample_due: bool,
-    samples: Vec<String>,
+    samples: Vec<RepresentativeSample>,
 }
 
 impl AdjustmentBook {
@@ -269,20 +278,42 @@ impl AdjustmentBook {
 
     /// Read the cumulative mixing-speed counter since the identified adjustment. A duplicate reading gives no extra credit.
     pub fn record_mixing_revolutions(&mut self, record: &str, revolutions: u32) -> Result<()> {
-        if !self.increments.last().is_some_and(|e| e.record == record) {
+        if self.increments.last().is_none_or(|e| e.record != record) {
             return Err(refused("mixing evidence belongs to a different increment"));
         }
         self.revs_due = self.revs_due.min(self.protocol.min_mixing_revs.saturating_sub(revolutions));
         Ok(())
     }
 
-    /// Register a distinct representative sample after mixing completes.
+    /// Representative sampling evidence, in accepted order.
+    pub fn representative_samples(&self) -> &[RepresentativeSample] {
+        &self.samples
+    }
+
+    /// Register a representative sample taken after the currently active adjustment.
     pub fn representative_sample(&mut self, record: &str) -> Result<()> {
-        if self.revs_due > 0 || !self.sample_due || record.trim().is_empty() || self.samples.iter().any(|s| s == record)
-        {
-            return Err(refused("expected a new representative sample after required mixing"));
+        let increment = self.increments.last().ok_or_else(|| refused("no increment to sample"))?.record.clone();
+        self.record_sample_for(&increment, record)
+    }
+
+    /// Register a sample for its stated increment. Replaying an identical receipt cannot clear a
+    /// later increment's obligation. An unrecognized, stale or conflicting receipt refuses atomically.
+    pub fn record_sample_for(&mut self, increment: &str, record: &str) -> Result<()> {
+        if let Some(prior) = self.samples.iter().find(|s| s.record == record) {
+            return if prior.after_increment == increment {
+                Ok(())
+            } else {
+                Err(refused("conflicting sample receipt"))
+            };
         }
-        self.samples.push(record.to_owned());
+        if record.trim().is_empty()
+            || self.revs_due > 0
+            || !self.sample_due
+            || self.increments.last().is_none_or(|e| e.record != increment)
+        {
+            return Err(refused("expected a new representative sample after this increment's required mixing"));
+        }
+        self.samples.push(RepresentativeSample { record: record.to_owned(), after_increment: increment.to_owned() });
         self.sample_due = false;
         Ok(())
     }

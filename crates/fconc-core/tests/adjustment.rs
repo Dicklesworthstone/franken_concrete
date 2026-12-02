@@ -77,6 +77,12 @@ fn two_increments_mix_and_resample_against_the_remaining_allowance() {
     assert_eq!(book.mixing_revs_due(), 30);
     book.record_mixing_revolutions("measurement/1", 30).unwrap();
     assert!(book.representative_sample("post/0").is_err());
+    let pending = book.clone();
+    book.record_sample_for("measurement/0", "post/0").unwrap();
+    assert_eq!(book, pending);
+    assert!(book.record_sample_for("measurement/0", "late-prior-sample").is_err());
+    assert_eq!(book, pending);
+    assert_eq!(book.representative_samples()[0].after_increment, "measurement/0");
     assert!(book.discharge_mixed(kg(1010)).is_err());
     book.discharge_mixed(kg(1)).unwrap();
     assert!(book.sample_due());
