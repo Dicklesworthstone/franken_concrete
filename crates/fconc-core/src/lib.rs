@@ -34,6 +34,7 @@ pub mod money;
 pub mod refusal;
 pub mod time;
 pub mod units;
+pub mod water;
 
 /// Immutable claim limits.
 pub mod noclaim;
