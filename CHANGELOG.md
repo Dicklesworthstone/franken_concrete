@@ -44,6 +44,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | Notice 2026-50 pinned and read (GATE-REG-06) | 2026-12-02 | — | IRB 2026-36 pinned in `archive/regulatory/`; `FX-REG-NOTICE-01.json` records a `VerifyAgainstSource` reading (19 verbatim quotes with section anchors) and the §45Q routes (Subpart RR; the IRS safe harbor's seven conditions; ISO 27916 EOR; ISO 27914 comments only); `xtask check-reg-notice` re-proves every quote and pin | [`f5b787b`](https://github.com/Dicklesworthstone/franken_concrete/commit/f5b787b172f5b0ba9652fd1cfa86b7f1b60c78b7) |
 | conservation ledger as a gate (GATE-CONS-01, M0) | 2026-12-02 | — | `xtask check-cons`: 10⁶ seeded commits against `fconc_ledger::conservation` and an independent oracle in 1/2520-mol ticks (364,280 balanced accepted, 635,720 refused 226, 0 audit differences); FX-CONS-CALC/CAPTURE/SCALE, FX-WATER-01..03 and FX-QTY-ALLOC/MOIST answered by the real ledger | [`15917f4`](https://github.com/Dicklesworthstone/franken_concrete/commit/15917f4266e06d43860f23a88ae2209c5708437f) |
 | exposure postings as a gate (GATE-POST-01, M0 toy) | 2026-12-02 | — | `xtask check-post`: `fconc_core::econ`'s exposure book on 4 outcome-family profiles × 10⁴ seeded paths against an integer oracle (140,154 exposures, 480,321 events, 0 differences); FX-POST-IDENT-01 pathwise, recognition-date twins, 16 planted invalid-event kinds refused atomically; FX-DISC-01 $181.8182 | [`9f65d81`](https://github.com/Dicklesworthstone/franken_concrete/commit/9f65d814fbb18399b81d8f2bf5155a0e6cedfa64) |
+| Eq. H-3 and kiln species as a gate (GATE-KILN-SPECIES-01, M0) | 2026-12-02 | — | `xtask check-kiln`: Eq. H-3 parsed from P2, P3A §14.4 and App D to one tree that equals `fconc_core::kiln::h3_factor` on 10⁴ seeded assays (IR-22); 10⁴ seeded feeds close Ca, Mg, C, O exactly; KAT-KILN-03/04, KA-CON-21 and FX-KILN-CALC/CAPTURE/BIAS | [`150d636`](https://github.com/Dicklesworthstone/franken_concrete/commit/150d636e400361d9d1253d873a6c2a782372dcae) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -851,6 +852,59 @@ Not built:
 - an outcome-family field in the kernel.
 
 Representative commit: [`9f65d81`](https://github.com/Dicklesworthstone/franken_concrete/commit/9f65d814fbb18399b81d8f2bf5155a0e6cedfa64). Bead: fcb-00v.19.2 (in progress).
+
+## 19. Eq. H-3 and the kiln species balance under a gate: GATE-KILN-SPECIES-01, M0 leg (2026-12-02)
+
+**GATE-KILN-SPECIES-01 (P3A §14.4, §14.9; ADR-KILN-06; IR-22; GPR D05, D09, D10, R11).** `fconc_core::kiln` had its own
+tests but no gate. It computes Eq. H-3 with both nc terms, the molar carbonate path, and calcination with capture.
+`xtask check-kiln` now runs the gate's M0 leg in `check-all`.
+
+The formula check (IR-22): the plan states Eq. H-3 three times, at P2.md:601, P3A.md:445 (§14.4) and
+APP_D_lead.md:75. The gate parses each statement into an expression tree; the trees must be identical.
+- On 10⁴ seeded clinker assays, the tree must give `h3_factor`'s two terms and its total exactly.
+- Its constants must be CO₂/CaO and CO₂/MgO to three places on the §32.5 atomic-weight table: 0.784799 → 0.785 and
+  1.09193 → 1.092. Ca 40.08's 0.784771 fails.
+
+The fuzz:
+- On the same assays, `carbonate_model` must equal xtask's own molar arithmetic.
+- 10⁴ seeded carbonate feeds, extents and capture fractions run through `calcine_and_capture`. Ca, Mg, C, O, total
+  mass and carbon must close exactly, every field must equal xtask's, and capture may change only the stack/storage
+  split.
+- 10 planted impossible assays and feeds must each be refused 184.
+
+On the seeded run, all counts were 0.
+
+Known answers:
+- KAT-KILN-03: SRM 2686a gives 555.63 kg/t. With 1% ncMgO it gives 544.71 kg/t, Δ −0.01092 t/t codified (exactly)
+  and −0.010919 molar. 0.3% residual carbonate means the physical path emits 2.354 kg/t less, and Eq. H-3 counts it
+  in ncCaO.
+- KAT-KILN-04: feeds A and B give 2.038 and 1.834 GJ/t, 0.50298 and 0.45268 t/t physical, and 0.50311 and 0.45280
+  codified. This is the plan's M1 KAT, computed here on kiln.rs.
+- KA-CON-21: 0.52663 codified, 0.52650 molar.
+- FX-KILN-CALC-01 and FX-KILN-CAPTURE-01 through kiln.rs: 560.29 kg CaO + 439.71 kg CO₂, carbon 120.003 kg. Capture
+  0.9 stores 395.74 kg, and the stack falls by the same amount.
+- The ledger halves of FX-KILN-CALC-01, -CAPTURE-01 and -BIAS-01 are GATE-CONS-01's fixtures, rerun.
+
+Verification: the xtask test runs three planted records, and each is named.
+- App D's MgO constant drifting to the molar 1.0919 is named H3FormulaDiverges, at APP_D_lead.md:75, and nothing
+  else.
+- Eq. H-3 computed on the molar path (the two routes mixed) is named H3FormulaDiverges and KnownAnswerMismatch.
+- A capture that deletes the CO₂ it stores is named KilnDiffersFromOracle, ElementBalanceBroken and
+  KnownAnswerMismatch.
+
+Build on the rch Linux worker: clippy clean, 455 tests passed, 0 failed, check-all 29/29 Pass (GATE-KILN-SPECIES-01 record
+0832035411dd54ef). Verified by this session only.
+
+Delivered capability:
+- each `check-all` re-proves that the three statements of Eq. H-3 in the plan are one formula, and that kiln.rs
+  computes exactly that formula;
+- kiln.rs's carbonate path and calcination conserve every element.
+
+Not built:
+- the `SpeciesMass` and `ElementalCarbon` export records and their P3C §24.4 schema (no such types exist);
+- the M1 leg on the kiln kernel's reaction-extent ledger (ADR-KILN-09).
+
+Representative commit: [`150d636`](https://github.com/Dicklesworthstone/franken_concrete/commit/150d636e400361d9d1253d873a6c2a782372dcae). Bead: fcb-00v.27.1 (in progress).
 
 ## Repository
 
