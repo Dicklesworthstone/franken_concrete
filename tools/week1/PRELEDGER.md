@@ -233,3 +233,14 @@ comes from the runner clock. A GitHub run supplies no external witness token or 
 
 For subsequent requests, pin the SHA-256 of the currently committed tape in `prior_tape_sha256`.
 The recorder checks this pin before appending or accepting an idempotent retry.
+
+
+A request for an explicitly selected BLS test also supplies `test_spec_sha256` and `size_receipt_sha256`.
+Place the exact pinned JSON files in `archive/forecasts/test-specs/<test_spec_sha256>.json` and
+`archive/forecasts/inference-size/<size_receipt_sha256>.json`. The workflow stages the prior tape with its
+referenced receipts and reviewed harnesses, verifies the selection and uploads the resulting tape together
+with its portable `inference-size/` directory. Replay the complete bundle locally with the same request:
+
+```sh
+python3 -I -S tools/week1/record_ppi_request.py /path/to/empty-output
+```
