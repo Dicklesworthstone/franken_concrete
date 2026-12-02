@@ -14,14 +14,17 @@ committed: the digests then prove what was fetched, and BD-003's mirror decides 
 Only T1 (US public domain) and T2-OPEN (Open Government Licence - Canada) sources are cached, as BD-002 requires
 until BD-003's per-operation SourceRights exist. Stdlib only; BLAKE3 comes from the `b3sum` binary.
 
-Usage:  python3 -I tools/week1/capture.py [--only SOURCE_ID ...] [--register-r6]
+Usage:  python3 -I tools/week1/capture.py [--only SOURCE_ID ... | --register-r6]
+An incomplete poll keeps the observations, names the failed sources and exits 4.
 """
 
+import argparse
 import datetime as dt
 import email.utils
 import errno
 import fcntl
 import hashlib
+from html.parser import HTMLParser
 import importlib.util
 import json
 import os
@@ -319,6 +322,10 @@ def inspect_payload(source, name, path):
     """Classify the payload and extract the latest reporting period (per series for APIs)."""
     if not path.stat().st_size:
         return "QueryOrApiFailure", "empty body", None
+    if source in {"CEN-08", "USGS-14"} and name == "landing.html":
+        if not release_links(source, path):
+            return "QueryOrApiFailure", "publisher listing has no recognized release link", None
+        return "Records", None, None
     if source == "BLS-01..08,14":
         return json_check(bls_ok)(path)
     if source in STATCAN_VECTORS:
@@ -330,48 +337,87 @@ def inspect_payload(source, name, path):
             return "Records", None, {"valid_period": workbook_period(source, name, path)}
         except (ValueError, KeyError, IndexError, TypeError, AttributeError, ET.ParseError, zipfile.BadZipFile) as e:
             return "QueryOrApiFailure", f"invalid release workbook: {e}", None
+    if name.lower().endswith((".pdf", ".xls")):
+        with path.open("rb") as stream:
+            header = stream.read(8)
+        signature = b"%PDF-" if name.lower().endswith(".pdf") else bytes.fromhex("d0 cf 11 e0 a1 b1 1a e1")
+        if not header.startswith(signature):
+            return "QueryOrApiFailure", "response lacks the expected document signature", None
     if name.lower().endswith((".zip", ".xlsx")) and not zipfile.is_zipfile(path):
         return "QueryOrApiFailure", "response is not a ZIP container", None
     return "Records", None, None
 
 
-def links(html_path, pattern, base):
-    html = html_path.read_text(encoding="utf-8", errors="replace")
-    found = sorted({urllib.parse.urljoin(base, m) for m in re.findall(r'href="([^"]+)"', html) if re.search(pattern, m)})
-    return found
+class ListingParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = set()
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            href = dict(attrs).get("href")
+            if href:
+                self.links.add(href.strip())
+
+
+def release_links(source, path):
+    parser = ListingParser()
+    parser.feed(path.read_text(encoding="utf-8", errors="replace"))
+    parser.close()
+    found = []
+    for href in sorted(parser.links):
+        try:
+            url = urllib.parse.urlsplit(href)
+        except ValueError:
+            continue
+        if url.scheme and url.scheme.lower() not in {"http", "https"}:
+            continue
+        name = pathlib.PurePosixPath(url.path).name
+        if source == "CEN-08":
+            if name.lower() in {"release.xlsx", "release.xls"}:
+                found.append(("", href))
+        else:
+            match = re.fullmatch(r"mis-([0-9]{4}(?:0[1-9]|1[0-2]))-cemen\.(?:xlsx|pdf)", name)
+            if match:
+                found.append((match[1], href))
+    newest = max((period for period, _ in found), default=None)
+    return [href for period, href in found if period == newest]
+
+
+def poll_source(source_id, lane, tl, kind, target):
+    if kind == "url":
+        name = ("H_SUBPART_LEVEL_INFORMATION_RY2023.json" if source_id == "EPA-09"
+                else target.rstrip("/").split("/")[-1])
+        yield record(source_id, lane, tl, target, name)
+    elif kind == "bls_v1":
+        body = json.dumps({"seriesid": BLS_SERIES, "startyear": "2024", "endyear": "2026"}).encode()
+        yield record(source_id, lane, tl, target, "bls_v1_ppi_2024_2026.json", body, "application/json")
+    elif kind == "statcan":
+        body = json.dumps([{"vectorId": v, "latestN": 36} for v in STATCAN_VECTORS[source_id]]).encode()
+        yield record(source_id, lane, tl, target, f"statcan_{source_id}_latest36.json", body, "application/json")
+    elif kind in ("usgs_mis", "census_c30"):
+        page = record(source_id, lane, tl, target, "landing.html",
+                      note="the listing page, kept as evidence of what the poll found")
+        yield page
+        if page["fetch_outcome"] == "Records":
+            page_path = (ROOT / page["path"] if page["store"] == "repo" else
+                         LOCAL_ROOT / page["path"].removeprefix("$BIG_SCRATCH/franken_concrete/first-print/"))
+            for href in release_links(source_id, page_path):
+                url = urllib.parse.urljoin(page["final_url"], href)
+                yield record(source_id, lane, tl, url, pathlib.PurePosixPath(urllib.parse.urlsplit(url).path).name)
+    else:
+        raise ValueError(f"unsupported Week-1 source kind {kind}")
 
 
 def capture(only):
     ARCHIVE.mkdir(parents=True, exist_ok=True)
-    for source_id, lane, tl, kind, target in SOURCES:
-        if only and source_id not in only:
-            continue
-        if kind == "url":
-            record(source_id, lane, tl, target, target.rstrip("/").split("/")[-1] if "efservice" not in target
-                   else "H_SUBPART_LEVEL_INFORMATION_RY2023.json")
-        elif kind == "bls_v1":
-            body = json.dumps({"seriesid": BLS_SERIES, "startyear": "2024", "endyear": "2026"}).encode()
-            record(source_id, lane, tl, target, "bls_v1_ppi_2024_2026.json", body, "application/json")
-        elif kind == "statcan":
-            body = json.dumps([{"vectorId": v, "latestN": 36} for v in STATCAN_VECTORS[source_id]]).encode()
-            record(source_id, lane, tl, target, f"statcan_{source_id}_latest36.json", body, "application/json")
-        elif kind in ("usgs_mis", "census_c30"):
-            page = record(source_id, lane, tl, target, "landing.html",
-                          note="the listing page, kept as evidence of what the poll found")
-            if page["fetch_outcome"] != "Records":
-                continue
-            page_path = (ROOT / page["path"] if page["store"] == "repo" else
-                         LOCAL_ROOT / page["path"].removeprefix("$BIG_SCRATCH/franken_concrete/first-print/"))
-            if kind == "usgs_mis":
-                files = links(page_path, r"mis-\d{6}-cemen\.(xlsx|pdf)$", page["final_url"])
-                newest = max((re.search(r"mis-(\d{6})", u).group(1) for u in files), default=None)
-                files = [u for u in files if newest and f"mis-{newest}-" in u]
-                if not files:
-                    print(f"{source_id}: no MIS file linked; first print absent at this poll")
-            else:
-                files = [u for u in links(page_path, r"\.xlsx?$", page["final_url"])]
-            for u in files:
-                record(source_id, lane, tl, u, u.split("/")[-1])
+    failed = set()
+    for source in SOURCES:
+        if not only or source[0] in only:
+            for row in poll_source(*source):
+                if row["fetch_outcome"] != "Records":
+                    failed.add(source[0])
+    return failed
 
 
 def register_r6():
@@ -397,11 +443,23 @@ def register_r6():
         print(f"{sid:14} registered {rel} ({row['captured_at']})")
 
 
-if __name__ == "__main__":
-    args = sys.argv[1:]
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Capture Week-1 publisher releases and identity sources.")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--only", nargs="+", choices=[s[0] for s in SOURCES], metavar="SOURCE_ID",
+                       help="poll only the named Week-1 sources")
+    group.add_argument("--register-r6", action="store_true", help="register the dated R6 research samples")
+    args = parser.parse_args(argv)
     subprocess.run(["b3sum", "--version"], capture_output=True, check=True)
-    if "--register-r6" in args:
+    if args.register_r6:
         register_r6()
-    else:
-        only = set(args[args.index("--only") + 1:]) if "--only" in args else set()
-        capture(only)
+        return 0
+    failed = capture(set(args.only or []))
+    if failed:
+        print("Incomplete poll; see manifest outcomes for " + ", ".join(sorted(failed)), file=sys.stderr)
+        return 4
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

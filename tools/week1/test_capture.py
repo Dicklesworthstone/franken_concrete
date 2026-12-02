@@ -63,7 +63,8 @@ class CaptureTests(unittest.TestCase):
 
     def test_invalid_publisher_payloads_are_recorded_as_failures(self):
         for body in (b"", b"service temporarily unavailable"):
-            self.assertEqual(self.poll(body, "release.xlsx")["fetch_outcome"], "QueryOrApiFailure")
+            for name in ["release.xlsx", "release.xls", "mis-202608-cemen.pdf"]:
+                self.assertEqual(self.poll(body, name)["fetch_outcome"], "QueryOrApiFailure")
         parser = capture.json_check(lambda j: capture.statcan_ok(j, [1, 2]))
         vector = {"status": "SUCCESS", "object": {"vectorId": 1, "vectorDataPoint": [{"refPer": "2026-11"}]}}
         for invalid in [[], [vector, vector], [{"status": "SUCCESS"}]]:
@@ -82,6 +83,54 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual((r["fetch_outcome"], r["valid_period"]), ("Records", "2023"))
         self.assertIsNone(r["published_at"])
         self.assertIsNone(r["refreshed_at"])
+
+    def test_incomplete_poll_persists_discovery_and_download_failures_and_finishes_other_sources(self):
+        calls = []
+
+        def fetch(url, _body, _type, dest):
+            calls.append(url)
+            if "usgs.gov" in url:
+                raw = b'<a href="archive.xlsx">all minerals</a>'
+            elif "index.html" in url:
+                raw = b"<A HREF='../release.xlsx?version=2'>current</A>"
+            elif "release.xlsx" in url:
+                return {"final_url": url, "http_status": 503}, "HTTP 503"
+            else:
+                raw = b'[{"facility_id":12,"reporting_year":2023,"ghg_name":"CO2"}]'
+            dest.write_bytes(raw)
+            return {"final_url": url, "http_status": 200}, None
+
+        with patch.object(capture, "fetch", side_effect=fetch), patch.object(capture.subprocess, "run"), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            result = capture.main(["--only", "USGS-14", "CEN-08", "EPA-09"])
+        self.assertEqual(result, 4)
+        self.assertIn("CEN-08, USGS-14", err.getvalue())
+        rows = [json.loads(line) for line in self.manifest.read_text().splitlines()]
+        self.assertEqual([(r["source_id"], r["fetch_outcome"]) for r in rows],
+                         [("USGS-14", "QueryOrApiFailure"), ("CEN-08", "Records"),
+                          ("CEN-08", "QueryOrApiFailure"), ("EPA-09", "Records")])
+        self.assertTrue((self.root / rows[0]["path"]).is_file())
+        self.assertIn("no recognized release link", rows[0]["detail"])
+        self.assertEqual(len(calls), 4)
+
+    def test_invalid_source_selection_never_starts_a_poll(self):
+        with patch.object(capture, "fetch") as fetch, patch.object(capture.subprocess, "run") as preflight, \
+                contextlib.redirect_stderr(io.StringIO()):
+            for args in [["--only"], ["--only", "CEN-08", "typo"], ["--register-r6", "--only", "CEN-08"]]:
+                with self.assertRaises(SystemExit) as exc:
+                    capture.main(args)
+                self.assertEqual(exc.exception.code, 2)
+            fetch.assert_not_called()
+            preflight.assert_not_called()
+        self.assertFalse(self.manifest.exists())
+
+    def test_latest_mis_release_respects_anchor_markup_and_ignores_unrelated_workbooks(self):
+        path = self.root / "list.html"
+        path.write_text("""<a href="/mis-202607-cemen.xlsx">Old</a>
+          <a HREF='/mis-202608-cemen.xlsx?v=2&amp;x=3'>Current</a>
+          <a href="/mis-202608-cemen.pdf">Text</a><a href="other.xlsx">Other</a>""")
+        self.assertEqual(capture.release_links("USGS-14", path),
+                         ["/mis-202608-cemen.pdf", "/mis-202608-cemen.xlsx?v=2&x=3"])
 
 
 class PublisherClockTests(unittest.TestCase):
