@@ -42,6 +42,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | planted backdates, BLS calendar (GATE-ANCHOR-01) | 2026-12-02 | — | `tools/week1/anchor_gate.py` and `xtask check-anchor`: 392 of 392 registrations re-verified and counted before their cutoffs, 30/30 planted backdates uncounted, 12/12 controls counted; `preledger.RELEASES` pins BLS PPI release times, closing a self-chosen-cutoff gap on RL-CON-03 | [`9434a7b`](https://github.com/Dicklesworthstone/franken_concrete/commit/9434a7b01c46174b42e8da2fa44e8c3cccb5dd35) |
 | Day-1 tests as a gate (GATE-FCST-01) | 2026-12-02 | — | `tools/week1/fcst_gate.py` and `xtask check-fcst`: the three primary lanes and RL-CON-08 registered with baselines and witnesses, 0 late; each Day-1 TestSpec's test, α family (Σ = 1/40), δ_min, futility, re-estimation and size receipt checked, every Day-1 row witnessed before its lane's earliest cutoff | [`0877d2d`](https://github.com/Dicklesworthstone/franken_concrete/commit/0877d2d6d754931795b943f839443fdfc5979a6b) |
 | Notice 2026-50 pinned and read (GATE-REG-06) | 2026-12-02 | — | IRB 2026-36 pinned in `archive/regulatory/`; `FX-REG-NOTICE-01.json` records a `VerifyAgainstSource` reading (19 verbatim quotes with section anchors) and the §45Q routes (Subpart RR; the IRS safe harbor's seven conditions; ISO 27916 EOR; ISO 27914 comments only); `xtask check-reg-notice` re-proves every quote and pin | [`f5b787b`](https://github.com/Dicklesworthstone/franken_concrete/commit/f5b787b172f5b0ba9652fd1cfa86b7f1b60c78b7) |
+| conservation ledger as a gate (GATE-CONS-01, M0) | 2026-12-02 | — | `xtask check-cons`: 10⁶ seeded commits against `fconc_ledger::conservation` and an independent oracle in 1/2520-mol ticks (364,280 balanced accepted, 635,720 refused 226, 0 audit differences); FX-CONS-CALC/CAPTURE/SCALE, FX-WATER-01..03 and FX-QTY-ALLOC/MOIST answered by the real ledger | [`15917f4`](https://github.com/Dicklesworthstone/franken_concrete/commit/15917f4266e06d43860f23a88ae2209c5708437f) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -743,6 +744,57 @@ Not built:
   year, MRV plan approvals).
 
 Representative commit: [`f5b787b`](https://github.com/Dicklesworthstone/franken_concrete/commit/f5b787b172f5b0ba9652fd1cfa86b7f1b60c78b7). Bead: fcb-00v.27.3 (in progress).
+
+## 17. The conservation ledger under a gate: GATE-CONS-01, M0 leg (2026-12-02)
+
+**GATE-CONS-01 (P2 §12.5; ADR-CONS-01..03; INV-CONS-1..3).** `fconc_ledger::conservation` was built and unit-tested
+but no gate checked it. `xtask check-cons` now does, and it runs in `check-all`. xtask depends on `fconc-ledger` for
+this; the atlas row and the lock file say so.
+
+The fuzz runs 10⁶ seeded commits against `ConservedLedger`, on 16 fixed chunks so the record does not depend on the
+core count:
+- About half are broken one way: a closing moved, a residual parked in a plug stock, a draw on an empty plug, a
+  closing dropped or duplicated, or a reaction product left at its opening. About one commit in nine overdraws a
+  stock instead.
+- xtask keeps its own inventory in integer ticks of 1/2520 mol, so its oracle shares no arithmetic with the ledger.
+- The oracle refuses a commit unless its closings cover exactly the touched stocks, once each, and each equals
+  opening + in − out + Σ coefficient × extent and is nonnegative.
+- For each accepted commit, xtask recomputes every species and element balance and compares them with the ledger's
+  audit.
+
+On the seeded run, the oracle found 364,280 commits balanced and 635,720 not. The ledger accepted every balanced
+one and refused every other with 226. No refusal moved the inventory, and no audit differed.
+
+Known answers, each against the real ledger:
+- FX-CONS-CALC-01. 1,000 kg CaCO₃ gives 560.29 kg CaO and 439.71 kg CO₂, with carbon 120.003 kg before and after
+  and CO₂/CaO 0.784799. The ledger's moles at the plan's atomic weights equal `fconc_core::kiln`'s masses exactly.
+  The second table (C 12.011, O 15.999) gives 120.007 kg and fails.
+- FX-CONS-CAPTURE-01. CO₂ moves kiln → Gas → Captured → Stored with carbon unchanged at every step. A planted
+  capture that deletes CO₂ is refused 226.
+- The planted plug-account commits are refused 226.
+- FX-CONS-SCALE-01. A +0.7% scale bias is kept raw as a 7-unit physical residual. Attributing it is refused 213,
+  and booking the bias as a transition is refused 226.
+- FX-WATER-01..03, and the runtime half of FX-CONS-WATERDIM-01 (W ≤ r_max × M_cm in mass).
+- FX-QTY-ALLOC-01 and FX-QTY-MOIST-01 run through the observation audit with no physical residual. With one
+  receipt unlinked, the audit is refused 227.
+
+Verification: the xtask test plants three sabotaged ledgers, and each is named: one accepts every commit, one
+refuses every commit, and one drops its element rows. Build on the rch Linux worker: clippy clean, 450 tests
+passed, check-all 27/27 Pass (GATE-CONS-01 record e9446306d24a36a3). Verified by this session only.
+
+Delivered capability:
+- each `check-all` now checks that the conservation ledger refuses unbalanced and plugged commits and accepts
+  balanced ones;
+- the ledger's reported species and element balances are checked against an independent oracle;
+- the kiln masses and the ledger's moles are tied to the plan's one atomic-weight table.
+
+Not built:
+- FX-CONS-WATERDIM-01's compile-time half (a mass compared with a ratio must not type-check), which needs a
+  compile-fail harness;
+- P3C's `ElementalCarbon` states (no `CarbonState` type exists yet; the capture compartments carry the names);
+- the M1 kernel leg (BD-085).
+
+Representative commit: [`15917f4`](https://github.com/Dicklesworthstone/franken_concrete/commit/15917f4266e06d43860f23a88ae2209c5708437f). Bead: fcb-00v.9.2 (in progress).
 
 ## Repository
 
