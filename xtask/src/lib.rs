@@ -44,6 +44,7 @@ pub mod reg_notice_gate;
 pub mod claim_gate;
 pub mod ledger_gate;
 pub mod cons_gate;
+pub mod crash_gate;
 pub mod kiln_gate;
 pub mod post_gate;
 pub mod score_gate;

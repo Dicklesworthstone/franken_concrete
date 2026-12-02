@@ -102,14 +102,14 @@ const FRONTIER: &str = "org.frankenconcrete.mmr.frontier.v1";
 const OBJECT: &str = "org.frankenconcrete.cas.object.v1";
 const FANOUT: usize = 16;
 
-type H = [u8; 32];
+pub(crate) type H = [u8; 32];
 /// Forged rows and the checkpoint xtask computes over them.
 type Forged = (Vec<Vec<u8>>, Checkpoint);
 /// One row a planted conserved store is built from.
 type StoredRow<'a> = (Stream, &'a [u8]);
-type Objects = BTreeMap<H, Vec<u8>>;
+pub(crate) type Objects = BTreeMap<H, Vec<u8>>;
 /// The verifier's index: (world tag, segment) to (sequence, body root, body length) in order.
-type Index = BTreeMap<(u8, H), Vec<(u64, H, u64)>>;
+pub(crate) type Index = BTreeMap<(u8, H), Vec<(u64, H, u64)>>;
 
 /// One journal row as CONTRACT.md lays it out.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -128,14 +128,14 @@ struct Row {
 
 /// A checkpoint as plain values.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Cp {
+pub(crate) struct Cp {
     cell: u64,
     seq: u64,
     last: H,
     root: H,
 }
 
-fn cp(c: Checkpoint) -> Cp {
+pub(crate) fn cp(c: Checkpoint) -> Cp {
     Cp { cell: c.cell.get(), seq: c.seq, last: c.last.0, root: c.root.0 }
 }
 
@@ -281,7 +281,7 @@ fn body_root(bytes: &[u8]) -> H {
 }
 
 /// Each exported object, checked against its address once.
-fn objects(cas: &Cas) -> Result<Objects, String> {
+pub(crate) fn objects(cas: &Cas) -> Result<Objects, String> {
     let mut out = Objects::new();
     for (key, object) in cas.objects() {
         if object_key(object) != key.0 {
@@ -329,7 +329,7 @@ fn node(objects: &Objects, key: H, len: u128, capacity: u128, out: &mut Vec<u8>)
 
 /// xtask's replay: every row parsed, chained, in its cell and sequence, with non-decreasing epochs and a readable
 /// body; then the last digest and the MMR root against the expected checkpoint.
-fn verify(expected: Cp, rows: &[Vec<u8>], objects: &Objects) -> Result<Index, String> {
+pub(crate) fn verify(expected: Cp, rows: &[Vec<u8>], objects: &Objects) -> Result<Index, String> {
     if rows.len() as u64 != expected.seq {
         return Err(format!("{} rows for a checkpoint of {}", rows.len(), expected.seq));
     }
@@ -352,7 +352,7 @@ fn verify(expected: Cp, rows: &[Vec<u8>], objects: &Objects) -> Result<Index, St
 }
 
 /// The checkpoint xtask computes over `rows`, for `cell`.
-fn own_checkpoint(cell: u64, rows: &[Vec<u8>]) -> Cp {
+pub(crate) fn own_checkpoint(cell: u64, rows: &[Vec<u8>]) -> Cp {
     let leaves: Vec<H> = rows.iter().map(|r| digest(r)).collect();
     Cp { cell, seq: rows.len() as u64, last: leaves.last().copied().unwrap_or([0; 32]), root: mmr_root(&leaves) }
 }
@@ -392,13 +392,44 @@ fn same_index(index: &Index, p: &Projection, rows: usize) -> bool {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// A busy writer lock.
+
+/// Busy-lock retries taken so far in this process (each 5 ms), for the printed account.
+pub(crate) static BUSY_RETRIES: AtomicU64 = AtomicU64::new(0);
+
+/// `f`, retried while it reports a busy writer lock (224), for up to one second. A test binary forks processes from
+/// other threads, and a forked child shares the lock's file description until it execs, so a lock this run just
+/// released can look held for a few milliseconds. Only a lock held for longer than a second counts.
+pub(crate) fn settled<T, E>(mut f: impl FnMut() -> Result<T, E>, busy: impl Fn(&E) -> bool) -> Result<T, E> {
+    for _ in 0..200 {
+        match f() {
+            Err(e) if busy(&e) => {
+                BUSY_RETRIES.fetch_add(1, Ordering::Relaxed);
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            other => return other,
+        }
+    }
+    f()
+}
+
+/// A durable store's refusal 224: its writer lock is held.
+pub(crate) fn store_busy(e: &StoreError) -> bool {
+    e.refusal().map(RefusalCode::number) == Some(WRITER_FENCED.0)
+}
+
+fn persist_busy(e: &persistence::Error) -> bool {
+    e.refusal().map(RefusalCode::number) == Some(WRITER_FENCED.0)
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Scratch storage for the durable and archive legs.
 
 /// A directory this run creates under the system temp directory and removes when dropped.
-struct Scratch(PathBuf);
+pub(crate) struct Scratch(pub(crate) PathBuf);
 
 impl Scratch {
-    fn new() -> Result<Self, String> {
+    pub(crate) fn new() -> Result<Self, String> {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let n = NEXT.fetch_add(1, Ordering::Relaxed);
         let path = std::env::temp_dir().join(format!("fconc-gate-ledger-{}-{n}", std::process::id()));
@@ -413,7 +444,7 @@ impl Drop for Scratch {
     }
 }
 
-fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
+pub(crate) fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
     fs::create_dir(to).map_err(|e| format!("{}: {e}", to.display()))?;
     for entry in fs::read_dir(from).map_err(|e| format!("{}: {e}", from.display()))? {
         let entry = entry.map_err(|e| e.to_string())?;
@@ -427,7 +458,7 @@ fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn flip(path: &Path, at: usize, bit: u8) -> Result<(), String> {
+pub(crate) fn flip(path: &Path, at: usize, bit: u8) -> Result<(), String> {
     let mut bytes = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let i = at % bytes.len().max(1);
     if let Some(b) = bytes.get_mut(i) {
@@ -519,7 +550,7 @@ fn h(rng: &mut Rng) -> ContentHash {
     ContentHash(b)
 }
 
-fn bytes(rng: &mut Rng, n: usize) -> Vec<u8> {
+pub(crate) fn bytes(rng: &mut Rng, n: usize) -> Vec<u8> {
     let mut out = Vec::with_capacity(n + 8);
     while out.len() < n {
         out.extend_from_slice(&rng.next_u64().to_le_bytes());
@@ -793,7 +824,7 @@ fn durable_leg(rng: &mut Rng, c: &Ctx<'_>, t: &mut Tally, dir: &Path, b: &Built)
         match step {
             Step::Rotate => {
                 drop(d);
-                d = DurableJournal::open(&path).map_err(store_err("reopen"))?;
+                d = settled(|| DurableJournal::open(&path), store_busy).map_err(store_err("reopen"))?;
             }
             Step::Append(author, stream, body) => {
                 let got = d.append(d.writer(), *author, *stream, body).map_err(store_err("append"))?;
@@ -807,17 +838,17 @@ fn durable_leg(rng: &mut Rng, c: &Ctx<'_>, t: &mut Tally, dir: &Path, b: &Built)
     let last = d.checkpoint().map_err(store_err("checkpoint"))?;
     drop(d);
     t.stores += 1;
-    let verified = durable::verify(&path).map_err(store_err("verify"))?;
-    durable::restore_verify(&path, last).map_err(store_err("restore_verify"))?;
+    let verified = settled(|| durable::verify(&path), store_busy).map_err(store_err("verify"))?;
+    settled(|| durable::restore_verify(&path, last), store_busy).map_err(store_err("restore_verify"))?;
     if verified != last || last != b.journal.checkpoint() {
         t.problem(STORAGE, format!("journal {}: the durable store's checkpoint differs from the journal's", c.j));
     }
     if b.cps.len() > 1 {
-        let got = durable::restore_verify(&path, b.cps[0]).err().as_ref().and_then(store_code);
+        let got = settled(|| durable::restore_verify(&path, b.cps[0]), store_busy).err().as_ref().and_then(store_code);
         let ok = t.expect(&format!("journal {}: a rolled-back durable checkpoint", c.j), got, FRONTIER_MISMATCH);
         t.disk.entry("a rolled-back durable checkpoint").or_default()[usize::from(ok)] += 1;
     }
-    let d = DurableJournal::open(&path).map_err(store_err("reopen"))?;
+    let d = settled(|| DurableJournal::open(&path), store_busy).map_err(store_err("reopen"))?;
     let live = d.journal().map_err(store_err("journal"))?;
     if live.rows() != b.journal.rows() || live.projection() != b.journal.projection() || live.checkpoint() != last {
         t.problem(STORAGE, format!("journal {}: the reopened store's rows or projection differ", c.j));
@@ -833,7 +864,7 @@ fn durable_leg(rng: &mut Rng, c: &Ctx<'_>, t: &mut Tally, dir: &Path, b: &Built)
     let k = rng.range(0, rows.len() as i128 - 1) as usize;
     let offset: usize = rows[..k].iter().map(|r| 4 + r.len()).sum::<usize>() + 4;
     flip(&copy.join("journal"), offset + rng.range(0, rows[k].len() as i128 - 1) as usize, rng.range(0, 7) as u8)?;
-    let got = durable::verify(&copy).err().as_ref().and_then(store_code);
+    let got = settled(|| durable::verify(&copy), store_busy).err().as_ref().and_then(store_code);
     let ok = t.expect(&format!("journal {}: a flipped bit in a durable row", c.j), got, DIGEST_MISMATCH);
     t.disk.entry("a flipped bit in a durable row").or_default()[usize::from(ok)] += 1;
     // A flipped bit in one stored object of another copy.
@@ -842,7 +873,7 @@ fn durable_leg(rng: &mut Rng, c: &Ctx<'_>, t: &mut Tally, dir: &Path, b: &Built)
     let keys: Vec<ContentHash> = b.journal.cas().objects().map(|(k, _)| k).collect();
     let key = keys[rng.range(0, keys.len() as i128 - 1) as usize];
     flip(&copy.join("objects").join(key.to_hex()), rng.range(0, 1 << 20) as usize, rng.range(0, 7) as u8)?;
-    let got = durable::verify(&copy).err().as_ref().and_then(store_code);
+    let got = settled(|| durable::verify(&copy), store_busy).err().as_ref().and_then(store_code);
     let ok = t.expect(&format!("journal {}: a flipped bit in a durable object", c.j), got, DIGEST_MISMATCH);
     t.disk.entry("a flipped bit in a durable object").or_default()[usize::from(ok)] += 1;
     Ok(())
@@ -979,10 +1010,10 @@ fn reopened(
     segment: ContentHash,
     live: &ConservedLedger,
 ) -> Result<ConservedJournal, String> {
-    let d = DurableJournal::open(path).map_err(|e| e.to_string())?;
+    let d = settled(|| DurableJournal::open(path), store_busy).map_err(|e| e.to_string())?;
     let rebuilt = persistence::rebuild(d.journal().map_err(|e| e.to_string())?, segment).map_err(|e| e.to_string())?;
     drop(d);
-    let store = ConservedJournal::open(path, segment).map_err(|e| e.to_string())?;
+    let store = settled(|| ConservedJournal::open(path, segment), persist_busy).map_err(|e| e.to_string())?;
     if rebuilt != *live || store.inventory().map_err(|e| e.to_string())? != live.inventory() {
         t.problem(CONSERVED, format!("conserved journal {k}: the rebuilt ledger differs from the live one"));
     }
@@ -1015,7 +1046,8 @@ fn conserved_plants(rng: &mut Rng, t: &mut Tally, dir: &Path) -> Result<(), Stri
             d.append(d.writer(), author, stream, body).map_err(|e| e.to_string())?;
         }
         drop(d);
-        let got = ConservedJournal::open(&path, open_as).err().as_ref().and_then(persist_code);
+        let got =
+            settled(|| ConservedJournal::open(&path, open_as), persist_busy).err().as_ref().and_then(persist_code);
         let ok = t.expect(&format!("conserved plant: {what}"), got, DIGEST_MISMATCH);
         t.conserved_plants[usize::from(ok)] += 1;
     }

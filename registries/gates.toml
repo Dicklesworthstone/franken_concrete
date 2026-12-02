@@ -374,6 +374,19 @@ kill = "the PR is refused"
 fallback = "none: P2 §12.5 states no fallback; a journal, store or archive that fails these checks is refused"
 
 [[gate]]
+id = "GATE-CRASH-01"
+leg = "M0"
+from = "M0"
+section = "§12.5"
+commands = ["check-crash"]
+pass_rule = "FX-CRASH-01 for the durable journal and CAS, with a real writer process killed mid-publish (the module's boundary observer is private, so kills come at seeded random times, not at named boundaries). 400 SIGKILLs of xtask crash-writer, two in three 0–20 ms into appending and one in three 0–20 ms after the spawn: after each, recovery_plan classifies the store as Clean or interrupted and never refuses it (0 false Corruption); an interrupted store refuses DurableJournal::open with 240; the checkpoint is the last acknowledged one or the single append after it whose prefix is that checkpoint (prior or new frontier, never a mix or a lost acknowledged append); recover, verify, restore_verify and a reopen succeed. Half the interrupted stores' recoveries are killed too, and the checkpoint survives and recovery succeeds on retry. At least one kill leaves an interrupted publication. The final store rebuilds in GATE-LEDGER-01's verifier. Planted: a flipped bit in the last row's body root object and in a committed row each refuse 222 (exit 8) at recovery_plan; recovery against an older checkpoint refuses 239. Not built: kills at each named boundary, 10^3 per boundary (they need the module's boundary observer), power loss, and FX-RESTORE-01."
+prerequisites = ["crates/fconc-ledger/src/durable/mod.rs", "crates/fconc-ledger/src/durable/recovery.rs"]
+data_clock = "M0; then every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: P2 §12.5 states no fallback; a store that a killed writer leaves unrecoverable, mixed or misclassified is refused"
+
+[[gate]]
 id = "GATE-SCORE-01"
 leg = "M0"
 from = "M0"

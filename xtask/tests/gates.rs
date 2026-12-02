@@ -608,6 +608,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-SCORE-01", "M0", "check-score"),
         ("GATE-CLAIM-01", "M0", "check-claim"),
         ("GATE-LEDGER-01", "M0", "check-ledger"),
+        ("GATE-CRASH-01", "M0", "check-crash"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -2807,4 +2808,30 @@ fn gate_ledger_01_rebuilt_projection_matches_and_planted_breaks_exit_8() {
         assert!(neg.violations.iter().any(|v| v.detail.contains(what)), "{what}: {:?}", neg.violations);
     }
     record_pair("GATE-LEDGER-01", "gate-ledger-01", &SOURCES, &run, &neg);
+}
+
+/// GATE-CRASH-01, M0 journal-and-CAS leg in part (P2.md:1835; GPR A20; IR-23): a real writer process killed
+/// mid-publish, then classified, recovered and verified. The planted record is a recovery that quarantines nothing:
+/// the first interrupted store then fails to verify, and is named.
+#[test]
+fn gate_crash_01_killed_writer_recovers_to_the_prior_or_new_frontier() {
+    use xtask::crash_gate::{SEED, SOURCES, check_crash, check_crash_with};
+    let exe = std::path::Path::new(env!("CARGO_BIN_EXE_xtask"));
+    let (run, seen) = check_crash(SEED, 60, exe);
+    assert!(run.violations.is_empty(), "{:?}\n{seen}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "60 kills (SIGKILL) of `xtask crash-writer`",
+        "(false Corruption) 0, frontiers neither the last acknowledged nor its successor 0",
+        "recoveries, verifies or reopens refused 0",
+        "at least one kill left an interrupted publication: yes",
+        "GATE-LEDGER-01's verifier: refused 0",
+        "refused 239 (exit 8): 3/3",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}\n{seen}");
+    }
+    let names = |r: &CheckRun| r.violations.iter().map(|v| v.name).collect::<std::collections::BTreeSet<&str>>();
+    let (neg, seen) = check_crash_with(SEED, 60, exe, &|_, _| Ok(()));
+    assert!(names(&neg).contains("RecoveryFailed"), "{:?}\n{seen}", neg.violations);
+    record_pair("GATE-CRASH-01", "gate-crash-01", &SOURCES, &run, &neg);
 }
