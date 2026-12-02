@@ -122,6 +122,7 @@ fn complete_archive_files(path: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
 
 #[test]
 fn every_recovery_boundary_preserves_committed_state_and_all_uncommitted_evidence() {
+    let _guard = crate::FILE_PROCESS_TEST_LOCK.lock().unwrap();
     let reference = Fixture::new();
     let mut boundaries = Vec::new();
     recover_with(&reference.path, reference.checkpoint, &mut |point| {
@@ -177,6 +178,7 @@ fn every_recovery_boundary_preserves_committed_state_and_all_uncommitted_evidenc
 
 #[test]
 fn damaged_archive_from_an_interrupted_attempt_never_authorizes_removing_originals() {
+    let _guard = crate::FILE_PROCESS_TEST_LOCK.lock().unwrap();
     let fixture = Fixture::new();
     let error = recover_with(&fixture.path, fixture.checkpoint, &mut |point| {
         if point == Boundary::CopyRenamed { Err(io::Error::other("stop before archive receipt")) } else { Ok(()) }

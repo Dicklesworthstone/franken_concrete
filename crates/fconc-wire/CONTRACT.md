@@ -29,8 +29,14 @@ explanations read those generated definitions; tools/gen_verbs.py --check detect
 - The synthetic calculators use a fixture clock of zero. For the compiled forecast inventory, the anchor and
   clock give the latest archive evidence time, including the timestamp witnesses' upper bounds. Its input hash
   binds both the invocation and the inventory. Its Derived/ObservedPublic origin describes the registration
-  metadata. Both paths have zero charged latency, and the build hash identifies the running binary.
-- Status follows refusal/exit. Exit 1 is never emitted. A read-only command cannot emit an effect-bearing refusal.
+  metadata. Ledger diagnostics bind the invocation and their complete canonical inspection output under a
+  separate domain separator, so changes to checkpoints or recovery previews change the data hash. They retain
+  the zero fixture clock and conservative Synthetic/Assumed summary. All these paths have zero charged latency,
+  and the build hash identifies the running binary.
+- Status follows refusal/exit. Exit 1 is never emitted. Calculator failures cannot emit an effect-bearing refusal.
+  Ledger verify and restore-verify may describe an existing interrupted publication with code 240, exit 6 and
+  partial_recoverable, as declared in their compiled verb contracts; the diagnostic itself performs no durable
+  write. Recovery preview does not declare this refusal and cannot emit it through the diagnostic constructor.
   An explanation of an exit-9 refusal is still an ordinary successful read with no effect.
 - Refusal exits and effects occupy one location, at the envelope top level. There are no receipts or real effects.
 - All eight claim-limit names come from the core zero-sized type.
@@ -43,7 +49,13 @@ explanations read those generated definitions; tools/gen_verbs.py --check detect
 
 Exact-value syntax and noncanonical components use the existing core NonCanonicalExactInteger code; unit
 mismatch uses BasisMismatch; arithmetic retains UnitError's code. NoEffect domain codes keep their registry exit.
-The read-only envelope constructor converts an attempted effect-bearing failure to a verification failure.
+The ordinary read-only envelope constructor converts an attempted effect-bearing failure to a verification
+failure. The separate ledger-diagnostic constructor admits a partial-recoverable failure only when the compiled
+ledger verb declares both that refusal and its registered exit. The current declarations admit the existing
+interrupted-publication code 240 for verify and restore-verify: exit 6 and partial_recoverable describe the
+inspected store's incomplete publication. The formatter does not originate ledger-domain refusals or depend
+on the ledger crate. It does not admit writes, unknown effects or undeclared effect-bearing refusals. Recovery
+preview retains effect state none; it performs no recovery itself.
 
 ## What it does not claim
 

@@ -1,6 +1,7 @@
-//! Read-only canonical handlers for the Sim toy arithmetic surface.
+//! Read-only canonical handlers for Sim arithmetic and local ledger integrity diagnostics.
 mod cores;
 mod forecast;
+mod ledger;
 mod load;
 
 use fconc_core::acceptance::{
@@ -90,7 +91,7 @@ pub fn run(args: &[String]) -> (String, u8) {
             verb.spec().name,
             CliError::domain(
                 RefusalCode::VerbNotAllowed,
-                format!("This build provides Sim toy calculations only; requested world was {world:?}."),
+                format!("This build provides the Sim read-only surface only; requested world was {world:?}."),
             ),
             &build,
             &input,
@@ -106,6 +107,11 @@ fn finish(envelope: Envelope) -> (String, u8) {
     (envelope.encode(), envelope.exit())
 }
 fn failure(verb: &str, error: CliError, build: &str, input: &[u8]) -> (String, u8) {
+    if let Some(ledger_verb) = fconc_wire::verbs::lookup(verb)
+        && matches!(ledger_verb, Verb::LedgerVerify | Verb::LedgerRestoreVerify | Verb::LedgerRecover)
+    {
+        return finish(Envelope::ledger_failure(ledger_verb, error.exit, error.code, &error.what, build, input));
+    }
     finish(Envelope::failure(verb, error.exit, error.code, &error.what, build, input))
 }
 
@@ -316,7 +322,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
             no_options(args)?;
             VerbOutput::Triage(JsonDocument(Json::obj(vec![
                 ("status", Json::str("M0ArithmeticAvailable")),
-                ("scope", Json::str("Sim toy calculations; no operational release")),
+                ("scope", Json::str("Sim calculations and local ledger integrity diagnostics; no operational release")),
                 (
                     "start",
                     Json::Arr(vec![
@@ -335,7 +341,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     Json::Arr(
                         [
                             "runtime integration",
-                            "persistent ledger and CAS integration",
+                            "runtime-backed ledger integration",
                             "sealed scorer",
                             "operational dispatch",
                             "skill-counted forecast registrations",
@@ -374,8 +380,13 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                 (
                     "ledger",
                     Json::obj(vec![
-                        ("state", Json::str("NotIntegrated")),
-                        ("reason", Json::str("No persisted event ledger or CAS is connected.")),
+                        ("state", Json::str("LocalDurableStoreAvailable")),
+                        (
+                            "reason",
+                            Json::str(
+                                "Local journal/CAS/MMR verification, retained-checkpoint restore checks and read-only recovery preview are available. Runtime integration remains open; recovery apply is a Rust API.",
+                            ),
+                        ),
                     ]),
                 ),
                 (
@@ -397,13 +408,16 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("evidence-class derivation"),
                         Json::str("load ticket limit checks"),
                         Json::str("exact quantile, interval and Brier forecast scores"),
+                        Json::str("local durable ledger verification and recovery preview"),
                         Json::str("verified public forecast lane inventory"),
                     ]),
                 ),
             ]);
             return Ok((
                 VerbOutput::Doctor(JsonDocument(document)),
-                Some("Runtime integration, ledger/CAS and the sealed scorer remain unavailable in this build."),
+                Some(
+                    "Runtime integration and the sealed scorer remain unavailable; local durable ledger diagnostics are available.",
+                ),
             ));
         }
         Verb::RobotDocs => {
@@ -494,6 +508,41 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     ]),
                 ),
                 (
+                    "ledger_inputs",
+                    Json::Arr(vec![
+                        Json::str(
+                            "Create the documented disposable Sim fixture with: cargo run --locked -p fconc-ledger --example durable_journal -- ./toy-ledger. The directory must not already exist.",
+                        ),
+                        Json::str(
+                            "ledger verify --store PATH reads a local cell under a shared lock, rebuilds its committed journal/CAS/MMR and refuses uncommitted bytes. It never opens a writer or advances the writer epoch.",
+                        ),
+                        Json::str(
+                            "ledger restore-verify requires --store PATH --cell N --seq N --last HASH --root HASH. Use all four components of an independently retained checkpoint; do not obtain the expected checkpoint from the backup being checked.",
+                        ),
+                        Json::str(
+                            "Cell is a nonzero u64, sequence is a u64 including zero, and both hashes have exactly 64 hex digits. Counts are canonical decimal strings in JSON; output hashes are lowercase.",
+                        ),
+                        Json::str(
+                            "ledger recover --store PATH is a read-only preview. It reports the committed checkpoint, uncommitted journal tail and orphan filenames; --apply is not implemented and is rejected before store access.",
+                        ),
+                        Json::str(
+                            "Apply is available only through fconc_ledger::durable::recover(path, expected_checkpoint). It rechecks the complete checkpoint under an exclusive writer lock and archives interrupted bytes with a receipt before removal.",
+                        ),
+                        Json::str(
+                            "An interrupted store makes verify/restore-verify refuse FCONC-REF-240, exit 6, with partial_recoverable describing the existing publication. Recovery preview itself succeeds without performing that recovery.",
+                        ),
+                        Json::str(
+                            "Committed corruption refuses 222/exit 8, a held writer lock refuses 224/exit 6, and a restored frontier mismatch refuses 239/exit 8. Missing/unreadable store paths are foundation I/O failures.",
+                        ),
+                        Json::str(
+                            "Orphan paths are relative to the store. relative_path is null for non-UTF-8 names; encoded_path_hex preserves their platform OsStr bytes. Path strings are data, never generated shell commands.",
+                        ),
+                        Json::str(
+                            "These checks do not execute domain certificates, authenticate principals, verify witness anchors, reconcile external systems or authorize operational activity.",
+                        ),
+                    ]),
+                ),
+                (
                     "limits",
                     Json::Arr(vec![
                         Json::str("Finite-record factors and the no-record table remain FACT[U], pending OPEN-QUAL-3."),
@@ -528,6 +577,9 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::QualityCores => cores::check(args)?,
         Verb::EvidenceDerive => evidence_derive(args)?,
         Verb::ForecastScore => forecast::score(args)?,
+        Verb::LedgerVerify => ledger::check(args)?,
+        Verb::LedgerRestoreVerify => ledger::restore(args)?,
+        Verb::LedgerRecover => ledger::preview(args)?,
     };
     Ok((output, None))
 }

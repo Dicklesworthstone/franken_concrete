@@ -6,7 +6,7 @@ use crate::{
 };
 use fconc_core::refusal::RefusalCode;
 
-/// A discovery document; physical quality outputs use their own typed structures.
+/// A discovery or read-only diagnostic document; physical quality outputs use their own typed structures.
 #[derive(Clone, Debug)]
 pub struct JsonDocument(pub Json);
 
@@ -78,7 +78,12 @@ pub fn refusal_json(code: RefusalCode) -> Json {
 pub fn registry_json() -> Json {
     Json::obj(vec![
         ("milestone", Json::str("M0")),
-        ("scope", Json::str("Read-only Sim calculators and a compiled public forecast archive.")),
+        (
+            "scope",
+            Json::str(
+                "Read-only Sim calculators, a compiled public forecast archive, and local ledger integrity diagnostics; runtime, sealer and operational simulations are pending.",
+            ),
+        ),
         (
             "verbs",
             Json::Arr(
@@ -162,6 +167,35 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "minimum_meets_threshold",
         ],
         "FMT-FORECAST-SCORE-IN-1" => Verb::ForecastScore.spec().arguments,
+        "FMT-LEDGER-VERIFY-IN-1" => Verb::LedgerVerify.spec().arguments,
+        "FMT-LEDGER-RESTORE-VERIFY-IN-1" => Verb::LedgerRestoreVerify.spec().arguments,
+        "FMT-LEDGER-RECOVER-IN-1" => Verb::LedgerRecover.spec().arguments,
+        "FMT-LEDGER-VERIFY-OUT-1" | "FMT-LEDGER-RESTORE-VERIFY-OUT-1" => &[
+            "scope",
+            "store",
+            "store_state",
+            "writes_performed",
+            "checkpoint",
+            "expected_checkpoint",
+            "checks",
+            "limitation",
+        ],
+        "FMT-LEDGER-RECOVER-OUT-1" => &[
+            "scope",
+            "store",
+            "store_state",
+            "preview_only",
+            "writes_performed",
+            "checkpoint",
+            "committed_journal_bytes",
+            "tail_bytes",
+            "orphan_files",
+            "path_encoding",
+            "needs_recovery",
+            "apply_via",
+            "recovery_scope",
+            "limitation",
+        ],
         "FMT-FORECAST-SCORE-OUT-1" => &[
             "scope",
             "maturity",
@@ -237,7 +271,12 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "integers",
             Json::str("Exact counts and microseconds are canonical decimal strings; v and exit are JSON u8 numbers."),
         ),
-        ("scope", Json::str("Read-only SimToy; no decision-grade, acceptance, authority, or real effects.")),
+        (
+            "scope",
+            Json::str(
+                "Read-only Sim calculators and local ledger diagnostics; no decision-grade or operational authority.",
+            ),
+        ),
         (
             "commands",
             Json::Arr(

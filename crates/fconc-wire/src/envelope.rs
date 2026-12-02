@@ -1,6 +1,9 @@
 //! The read-only M0 subset of FMT-ENV-1. Status, exits and limits are computed here.
 
-use crate::{Json, output, verbs::VerbOutput};
+use crate::{
+    Json, output,
+    verbs::{Verb, VerbOutput},
+};
 use fconc_core::blake3::hash_bytes;
 use fconc_core::claim::{
     AssessedEvidence, CalibrationStatus, EpistemicSummary, Evidence, EvidenceClassKind, EvidenceOrigin, ExecutionMode,
@@ -10,7 +13,8 @@ use fconc_core::noclaim::NoClaimFlags;
 use fconc_core::refusal::{EffectState, RefusalCode};
 use fconc_core::time::ConcreteTime;
 
-/// An immutable response with no effect and no authority-bearing receipt.
+/// An immutable read-only response with no authority-bearing receipt.
+/// Ledger diagnostics may report an interrupted publication already present in the inspected store.
 #[derive(Clone, Debug)]
 pub struct Envelope {
     verb: String,
@@ -45,6 +49,15 @@ impl Envelope {
                 false,
             );
             (as_of, hash_bytes(&anchored).to_hex(), summary)
+        } else if matches!(
+            output,
+            VerbOutput::LedgerVerify(_) | VerbOutput::LedgerRestoreVerify(_) | VerbOutput::LedgerRecover(_)
+        ) {
+            // The same path and argv can inspect a different checkpoint or interruption on a later call.
+            let mut anchored = input.to_vec();
+            anchored.extend_from_slice(b"\0fconc-ledger-diagnostic-v1\0");
+            anchored.extend_from_slice(data.encode().as_bytes());
+            (ConcreteTime::EPOCH, hash_bytes(&anchored).to_hex(), calculator_summary(false))
         } else {
             (ConcreteTime::EPOCH, hash_bytes(input).to_hex(), calculator_summary(false))
         };
@@ -94,6 +107,35 @@ impl Envelope {
             as_of: ConcreteTime::EPOCH,
             epistemic: calculator_summary(code.is_some()),
         }
+    }
+
+    /// A local ledger diagnostic may describe an existing partial publication declared by its verb.
+    ///
+    /// The compiled verb contract controls the admitted refusal and exit; this formatter does not originate
+    /// a ledger-domain refusal. This does not admit writes or unknown effects. Ordinary calculator failures
+    /// keep the stricter constructor above; undeclared effects still become verification failures.
+    #[must_use]
+    pub fn ledger_failure(
+        verb: Verb,
+        exit: u8,
+        code: Option<RefusalCode>,
+        what: &str,
+        build: &str,
+        input: &[u8],
+    ) -> Self {
+        if let Some(refusal) = code
+            && matches!(verb, Verb::LedgerVerify | Verb::LedgerRestoreVerify | Verb::LedgerRecover)
+            && refusal.effect_state() == EffectState::PartialRecoverable
+            && verb.spec().refusals.contains(&refusal.number())
+            && verb.spec().exits.contains(&refusal.exit())
+        {
+            let mut result = Self::failure(verb.spec().name, refusal.exit(), None, what, build, input);
+            result.exit = refusal.exit();
+            result.refusal = Some(refusal);
+            result.epistemic = calculator_summary(true);
+            return result;
+        }
+        Self::failure(verb.spec().name, exit, code, what, build, input)
     }
 
     /// The exact process exit class; never 1.
@@ -188,7 +230,13 @@ impl Envelope {
                     ("no_claim", NoClaimFlags.to_json()),
                 ]),
             ),
-            ("effect_state", Json::obj(vec![("occurrence", Json::Null), ("state", Json::str("none"))])),
+            (
+                "effect_state",
+                Json::obj(vec![
+                    ("occurrence", Json::Null),
+                    ("state", Json::str(self.refusal.map_or(EffectState::NoEffect, RefusalCode::effect_state).wire())),
+                ]),
+            ),
             ("refusal", refusal),
             (
                 "next_actions",

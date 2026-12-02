@@ -7,3 +7,8 @@ pub mod durable;
 pub mod forecast_registry;
 pub mod journal;
 mod mmr;
+
+// Fork/exec briefly inherits other threads' file locks. Serialize subprocess
+// tests with tests that close and immediately reopen a durable cell.
+#[cfg(test)]
+static FILE_PROCESS_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());

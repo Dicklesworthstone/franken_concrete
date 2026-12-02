@@ -912,6 +912,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
+forwarded_by = ["fconc-ledger", "fconc-cli"]
 fix_cmd = "fconc units explain"
 fix_hint = "rescale the unit, or split the operation (`fconc units explain`)"
 fix_source = "plan:2291"
@@ -1642,6 +1643,8 @@ section = "§11.6"
 status = "active"
 exit = 8
 effect_state = "NoEffect"
+crate = "fconc-ledger"
+forwarded_by = ["fconc-cli"]
 fix_hint = "restore from another verified backup"
 fix_source = "plan:2304"
 
@@ -1653,6 +1656,8 @@ section = "§11.6"
 status = "active"
 exit = 6
 effect_state = "PartialRecoverable"
+crate = "fconc-ledger"
+forwarded_by = ["fconc-cli"]
 fix_cmd = "fconc ledger recover"
 fix_source = "plan:2305"
 
@@ -1698,6 +1703,8 @@ section = "§11.6"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
+crate = "fconc-ledger"
+forwarded_by = ["fconc-cli"]
 fix_hint = "register a proper `ScoreSpec`"
 fix_source = "plan:2309"
 

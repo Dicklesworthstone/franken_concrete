@@ -18,6 +18,7 @@ fn stream() -> Stream { Stream { world: crate::journal::WorldKind::Sim, segment:
 
 #[test]
 fn every_publish_boundary_preserves_exactly_one_committed_frontier() {
+    let _guard = crate::FILE_PROCESS_TEST_LOCK.lock().unwrap();
     // Two distinct chunks exercise leaf/root publication, dedup and each fsync/rename.
     let mut payload = vec![11; CHUNK_SIZE + 37];
     payload[CHUNK_SIZE..].fill(29);
@@ -65,6 +66,7 @@ fn every_publish_boundary_preserves_exactly_one_committed_frontier() {
 
 #[test]
 fn root_is_published_after_every_child() {
+    let _guard = crate::FILE_PROCESS_TEST_LOCK.lock().unwrap();
     let fixture = Fixture::new();
     let mut journal = DurableJournal::create(&fixture.0, CellId::MIN).unwrap();
     let bytes = vec![5; CHUNK_SIZE + 17];
@@ -81,6 +83,7 @@ fn root_is_published_after_every_child() {
 
 #[test]
 fn exhausted_epoch_does_not_modify_the_store() {
+    let _guard = crate::FILE_PROCESS_TEST_LOCK.lock().unwrap();
     let fixture = Fixture::new();
     let journal = DurableJournal::create(&fixture.0, CellId::MIN).unwrap();
     let mut head = journal.head;
@@ -95,6 +98,7 @@ fn exhausted_epoch_does_not_modify_the_store() {
 
 #[test]
 fn generation_cannot_precede_an_existing_row() {
+    let _guard = crate::FILE_PROCESS_TEST_LOCK.lock().unwrap();
     let fixture = Fixture::new();
     drop(DurableJournal::create(&fixture.0, CellId::MIN).unwrap());
     let mut journal = DurableJournal::open(&fixture.0).unwrap();

@@ -235,6 +235,7 @@ mod tests {
 
     #[test]
     fn exit_at_publication_boundaries() {
+        let _guard = crate::FILE_PROCESS_TEST_LOCK.lock().unwrap();
         let mut journal = Journal::new(CellId::MIN);
         let stream = Stream { world: WorldKind::Replay, segment: hash_bytes(b"crash-test") };
         let cp = journal.append(journal.writer(), Principal::Service(hash_bytes(b"import")), stream, b"test").unwrap();

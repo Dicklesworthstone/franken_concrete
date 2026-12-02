@@ -1,8 +1,8 @@
 # fconc-cli CONTRACT (read-only M0 calculators)
 
 The canonical fconc binary exposes executable quality calculations and discovery. It is a partial BD-013 surface.
-The asupersync integration, ledger/CAS, sealer and operational simulation are not connected; doctor reports that
-explicitly and exits degraded.
+The asupersync integration, sealer and operational simulation are not connected; doctor reports that explicitly
+and exits degraded. Local durable journal/CAS/MMR verification, restore checks and recovery preview are available.
 
 ## Inputs
 
@@ -19,11 +19,14 @@ specimen assignment, and delegates assembly and criteria to the canonical accept
 ## Outputs
 
 Exactly one fconc-wire JSON envelope on stdout and its matching process exit. Actual executable bytes determine
-the build digest. The input digest binds a domain-separated canonical argument array and, for forecast lanes, the compiled lane inventory. Low test outcomes
+the build digest. The input digest binds a domain-separated canonical argument array and, for forecast lanes,
+the compiled lane inventory. Ledger diagnostics additionally bind their complete canonical inspection output
+under a separate domain separator; identical path arguments do not hide a changed checkpoint or recovery plan. Low test outcomes
 remain successful calculations and carry typed triggers, initial obligations and overlapping trend episodes.
 
 Registered commands: triage (also the bare invocation), capabilities, doctor, robot-docs,
-refusal explain, quality fcr, quality evaluate, quality cores, load check, evidence derive, forecast score and forecast lanes. The single registry generates their metadata
+refusal explain, quality fcr, quality evaluate, quality cores, load check, evidence derive, forecast score,
+forecast lanes, ledger verify, ledger restore-verify and ledger recover (preview). The single registry generates their metadata
 and typed outputs. Evidence requests name a transform and comma-separated canonical evidence-class names; the
 core computes their partial-order meet and ceiling. These declarations are hypothetical algebra inputs and are
 never admitted as observations, calibration or source verification.
@@ -38,7 +41,8 @@ never admitted as observations, calibration or source verification.
   or silently promotes a toy result into a real claim.
 - Standard output contains envelope JSON only. Diagnostic write failures use foundation I/O exit 5.
 - Doctor distinguishes absent integrations from working calculations and reports the compiler actually used.
-- Every advertised example is executable in the initial read-only surface.
+- Every advertised calculator example is self-contained. Ledger examples use the documented disposable
+  durable_journal fixture; they never create or change that store themselves.
 
 ## Refusals
 
@@ -99,3 +103,30 @@ normalization and exact score. Probability scores are dimensionless; scalar scor
 
 This is the read-only scoring slice of BD-058. It does not close GATE-SCORE-01, which also requires complete
 distribution/log/CRPS fixtures, and it does not register, witness, resolve or infer skill from forecasts.
+
+
+### Durable ledger diagnostics
+
+`ledger verify --store PATH` takes a shared lock and checks the complete committed journal, referenced CAS
+objects and MMR checkpoint. It refuses interrupted publication with code 240/exit 6 and committed corruption
+with code 222/exit 8. It never opens a writer or changes the writer epoch. `ledger restore-verify` additionally
+requires the exact independently retained cell, sequence, last-entry digest and MMR root; any mismatch is
+239/exit 8. A held writer lock refuses 224/exit 6. Foundation I/O failures retain exit 5.
+
+`ledger recover --store PATH` is a successful read-only preview for either a clean or interrupted store. It
+reports the committed checkpoint, committed journal byte count, tail byte count and every relative orphan
+filename. It does not create an archive, truncate a suffix, remove a file or apply recovery; `--apply` is a usage
+error before opening the store. Apply is exposed by `fconc_ledger::durable::recover(path, expected_checkpoint)`,
+which rechecks the complete checkpoint while exclusively locked and archives bytes with a receipt.
+
+All checkpoint integers and byte counts are decimal strings. Hashes are lowercase hex. Non-UTF-8 orphan names
+have `relative_path: null` and retain their exact platform OsStr bytes in `encoded_path_hex`. Paths are output
+data, never interpolated into shell commands. The diagnostic envelope remains nondecision; code 240 describes
+the inspected store's existing interrupted publication with `partial_recoverable`, not a new write by this CLI.
+No unknown effect, authority-bearing receipt or successful application is claimed.
+
+The registry examples use the disposable fixture created by:
+`cargo run --locked -p fconc-ledger --example durable_journal -- ./toy-ledger`.
+It must be a new directory. The example's separately printed checkpoint can then be retained to check a backup.
+These commands do not replay domain certificates, authenticate principals, verify anchors or reconcile newer
+external state. Doctor reports the local durable capability separately from the unimplemented runtime/sealer.
