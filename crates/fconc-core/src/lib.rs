@@ -39,6 +39,8 @@ pub mod money;
 // Generated from registries/refusals.toml; `xtask check-refusals` compares its bytes with a fresh generation.
 #[rustfmt::skip]
 pub mod refusal;
+/// Three-valued regulatory applicability: Kleene paths, bitemporal conditions, `watch` and enforcement.
+pub mod status;
 pub mod time;
 pub mod units;
 pub mod water;

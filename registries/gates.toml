@@ -400,6 +400,19 @@ kill = "the PR is refused"
 fallback = "none: P2 §7.9 states no fallback; a label join or lowering that breaks these laws is refused"
 
 [[gate]]
+id = "GATE-REG-05"
+leg = "M0"
+from = "M0"
+section = "§23.9"
+commands = ["check-reg-tri"]
+pass_rule = "The M0 toy of fconc_core::status (ADR-REG-02, INV-REG-3/4). and3 and or3 agree with min and max over No < Indeterminate < Yes on all 9 value pairs and keep the first Indeterminate operand's reason. binds_of agrees with the maximum over paths of the minimum over conditions on every assignment of every shape of 1–3 paths × 1–3 conditions, the 3 × 3 table's 3^9 = 19,683 included. FX-REG-TRI-01's five cases, each at valid dates 2026-01-15 and 2026-09-15 and record times 2026-02-01 and 2026-12-01, give ADR-REG-02's values: every path inactive No; one live path Yes, with a proposed repeal in watch only; a missing verification plan Indeterminate (missing_facts); a repeal with a savings clause Yes for the accrued period and No after it once recorded; an enforcement pause binds as before and sets enforcement = Paused where known and in effect. Zero mismatches. The registry rows are M1."
+prerequisites = ["crates/fconc-core/src/status.rs"]
+data_clock = "M0; then every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: P3C §23.9 states no fallback; a binding that breaks Kleene logic or the five cases is refused"
+
+[[gate]]
 id = "GATE-SCORE-01"
 leg = "M0"
 from = "M0"

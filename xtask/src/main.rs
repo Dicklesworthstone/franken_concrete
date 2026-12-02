@@ -14,7 +14,8 @@
 //! the no-laundering rules on generated provenance DAGs), `check-ledger` (GATE-LEDGER-01's M0 leg, the journal
 //! rebuilt by xtask's own verifier), `check-crash` (GATE-CRASH-01's M0 journal-and-CAS leg, a writer process killed
 //! mid-publish; it runs this binary's hidden `crash-writer DIR SEED` and `crash-recover DIR`), `check-conf`
-//! (GATE-CONF-LATTICE-01, the product confidentiality label) and `check-all`. `registries/gates.toml` says
+//! (GATE-CONF-LATTICE-01, the product confidentiality label), `check-reg-tri` (GATE-REG-05's M0 toy, three-valued
+//! regulatory applicability) and `check-all`. `registries/gates.toml` says
 //! which leg of each gate is in force at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
 //! `FCONC-REF` code, and exits with the largest exit class found: 0 clean, 4 warning, 8 failure; 2 bad usage, 5 when
@@ -37,7 +38,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-all|gen-refusals> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -103,6 +104,7 @@ fn run() -> Result<i32, String> {
         "check-ledger" => &["check-ledger"],
         "check-crash" => &["check-crash"],
         "check-conf" => &["check-conf"],
+        "check-reg-tri" => &["check-reg-tri"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -138,6 +140,7 @@ fn run() -> Result<i32, String> {
             "check-ledger",
             "check-crash",
             "check-conf",
+            "check-reg-tri",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -220,6 +223,7 @@ fn run() -> Result<i32, String> {
             "check-ledger" => "GATE-LEDGER-01",
             "check-crash" => "GATE-CRASH-01",
             "check-conf" => "GATE-CONF-LATTICE-01",
+            "check-reg-tri" => "GATE-REG-05",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -535,6 +539,14 @@ fn run() -> Result<i32, String> {
                     inputs.push(input(&root, &root.join(p))?);
                 }
                 check_conf(SEED, PAIRS)
+            }
+            ("check-reg-tri", _) => {
+                use xtask::reg_gate::{SOURCES, check_reg_tri};
+                // The verified bytes: the three-valued status module.
+                for p in SOURCES {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                check_reg_tri()
             }
             ("check-flags", _) => {
                 use xtask::flags_gate::{check_flags, product_verify, sample_envelopes, scanned_files};

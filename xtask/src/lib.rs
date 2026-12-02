@@ -48,6 +48,7 @@ pub mod cons_gate;
 pub mod crash_gate;
 pub mod kiln_gate;
 pub mod post_gate;
+pub mod reg_gate;
 pub mod score_gate;
 pub mod toml;
 pub mod units_gate;

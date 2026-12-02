@@ -610,6 +610,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-LEDGER-01", "M0", "check-ledger"),
         ("GATE-CRASH-01", "M0", "check-crash"),
         ("GATE-CONF-LATTICE-01", "M0", "check-conf"),
+        ("GATE-REG-05", "M0", "check-reg-tri"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -2885,4 +2886,32 @@ fn gate_conf_lattice_01_union_join_never_adds_a_reader() {
         assert!(names(&neg).contains(want), "{want}: {:?}", neg.violations);
     }
     record_pair("GATE-CONF-LATTICE-01", "gate-conf-lattice-01", &SOURCES, &run, &neg);
+}
+
+/// GATE-REG-05, M0 toy (P3C.md:833; ADR-REG-02; GPR R09): Kleene tables, the exhaustive 3^9 table against a min/max
+/// reference, and FX-REG-TRI-01's five cases at two valid dates and two record times. The planted record is the rule
+/// ADR-REG-02 withdrew, which grouped repealed paths with unverified ones and never produced No.
+#[test]
+fn gate_reg_05_kleene_paths_and_the_five_cases() {
+    use fconc_core::status::{IndeterminateReason, Tri, binds_of};
+    use xtask::reg_gate::{SOURCES, check_reg_tri, check_reg_tri_with};
+    let run = check_reg_tri();
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "and3 and or3 on all 9 value pairs against min and max, reasons included: mismatches 0",
+        "19683 of them the 3 × 3 table (3⁹)",
+        "the minimum over conditions: mismatches 0",
+        "5 cases × 2 valid dates × 2 record times = 20 bindings against ADR-REG-02's expected values: mismatches 0",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let never_no = |paths: &[Vec<Tri>]| match binds_of(paths) {
+        Tri::No => Tri::Indeterminate(IndeterminateReason::MissingFacts),
+        other => other,
+    };
+    let neg = check_reg_tri_with(&never_no);
+    let names: std::collections::BTreeSet<&str> = neg.violations.iter().map(|v| v.name).collect();
+    assert_eq!(names, ["KleeneTableMismatch"].into_iter().collect(), "{:?}", neg.violations);
+    record_pair("GATE-REG-05", "gate-reg-05", &SOURCES, &run, &neg);
 }

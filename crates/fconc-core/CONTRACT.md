@@ -297,6 +297,23 @@ references, a reason string and a set of principal references. This toy does not
 receipts, enforce them at ingest or release, verify that a `Declassify` authority holds that power, refuse 211 or
 212 at release, or keep P3C's release ledger.
 
+## Three-valued regulatory applicability (P3C §23.3–23.5 ADR-REG-02; GATE-REG-05 toy)
+
+`status` holds the closed `IndeterminateReason`, the Kleene `Tri` with `and3` and `or3` (of two Indeterminate
+operands, the first one's reason is kept), and `binds_of`: the OR over paths of the AND over each path's
+conditions, Indeterminate (`missing_facts`) for an empty path or no path. `Obligation::binding_at(valid, record)` is
+a pure function of the obligation and both times. A `Condition` reads only the inputs recorded at or before the
+record time and keeps them distinct: a repeal or vacatur is false from its effective date; a verified stay is false
+within its period and an unverified one is Indeterminate (`stay_scope_unverified`); absent evidence is
+Indeterminate (`missing_facts`); the latest recorded effective or final stage is true from its date and false
+before it; planned and proposed stages never make a condition true and enter `watch`. An `AccruedDuty` path is false
+outside its period. An enforcement pause sets `enforcement` only. Dates in another calendar are incomparable and
+give `missing_facts`.
+
+This toy folds each `StatusFact`'s validity into its input's date, reads a stay's scope as its period and uses
+opaque instrument references. The instrument registry, the bitemporal fact store, modifiers, jurisdiction claims,
+obligation classes and `EvidenceState` are M1 work (P3C §23). It emits no refusal.
+
 ## Exact economic exposure lifecycles (BD-054)
 
 `econ::ExposureBook` replays additive contingent losses through recognize, remeasure, settle and release.
