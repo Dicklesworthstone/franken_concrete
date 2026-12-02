@@ -35,7 +35,7 @@ def generate():
             raise ValueError("invalid Rust variant")
         if row["worlds"] != ["Sim"] or row["kind"] != "read" or row["conduit"] != "None":
             raise ValueError("this generator admits only read-only Sim calculator commands")
-        if row["output_type"] not in {"crate::output::JsonDocument", "crate::output::RefusalOutput",
+        if row["output_type"] not in {"crate::output::JsonDocument", "crate::output::RefusalOutput", "crate::output::ForecastLanes",
                                       "crate::quality::FcrOutput", "crate::quality::EvaluateOutput",
                                       "crate::evidence::DeriveOutput", "crate::core_assessment::CoreOutput",
                                       "crate::forecast::ScoreOutput"}:

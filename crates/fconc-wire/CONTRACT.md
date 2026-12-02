@@ -26,8 +26,10 @@ explanations read those generated definitions; tools/gen_verbs.py --check detect
   decision_grade false and every claim limit false. No persisted Claim bodies are emitted, so claim/state
   pairs remain empty rather than inventing identities. The full claim/evidence system is not simulated by
   inventing higher evidence grades.
-- The clock is a fixed fixture clock at zero, with zero charged latency. It is not an observation timestamp,
-  executed simulation season, or authority to act. The input hash binds the invocation and build binds the binary.
+- The synthetic calculators use a fixture clock of zero. For the compiled forecast inventory, the anchor and
+  clock give the latest archive evidence time, including the timestamp witnesses' upper bounds. Its input hash
+  binds both the invocation and the inventory. Its Derived/ObservedPublic origin describes the registration
+  metadata. Both paths have zero charged latency, and the build hash identifies the running binary.
 - Status follows refusal/exit. Exit 1 is never emitted. A read-only command cannot emit an effect-bearing refusal.
   An explanation of an exit-9 refusal is still an ordinary successful read with no effect.
 - Refusal exits and effects occupy one location, at the envelope top level. There are no receipts or real effects.

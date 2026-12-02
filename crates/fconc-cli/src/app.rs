@@ -21,7 +21,7 @@ use fconc_core::time::{ConcreteTime, Span};
 use fconc_core::units::Rational;
 use fconc_wire::envelope::Envelope;
 use fconc_wire::evidence::DeriveOutput;
-use fconc_wire::output::{JsonDocument, RefusalOutput, refusal_json, registry_json, schema_json};
+use fconc_wire::output::{ForecastLanes, JsonDocument, RefusalOutput, refusal_json, registry_json, schema_json};
 use fconc_wire::quality::{EvaluateOutput, FcrOutput};
 use fconc_wire::verbs::{ALL, Verb, VerbOutput};
 use std::collections::{BTreeMap, BTreeSet};
@@ -326,6 +326,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         ),
                         Json::str(Verb::LoadCheck.spec().examples[0]),
                         Json::str(Verb::ForecastScore.spec().examples[0]),
+                        Json::str(Verb::ForecastLanes.spec().examples[0]),
                         Json::str("fconc robot-docs"),
                     ]),
                 ),
@@ -337,7 +338,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                             "persistent ledger and CAS integration",
                             "sealed scorer",
                             "operational dispatch",
-                            "witnessed forecast lanes",
+                            "skill-counted forecast registrations",
                         ]
                         .iter()
                         .map(|value| Json::str(value))
@@ -396,6 +397,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("evidence-class derivation"),
                         Json::str("load ticket limit checks"),
                         Json::str("exact quantile, interval and Brier forecast scores"),
+                        Json::str("verified public forecast lane inventory"),
                     ]),
                 ),
             ]);
@@ -515,6 +517,10 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
             let code = RefusalCode::from_number(number)
                 .ok_or_else(|| CliError::usage(format!("No active refusal is registered as FCONC-REF-{number}")))?;
             VerbOutput::RefusalExplain(RefusalOutput(code))
+        }
+        Verb::ForecastLanes => {
+            no_options(args)?;
+            VerbOutput::ForecastLanes(ForecastLanes)
         }
         Verb::LoadCheck => load::check(args)?,
         Verb::QualityFcr => quality_fcr(args)?,

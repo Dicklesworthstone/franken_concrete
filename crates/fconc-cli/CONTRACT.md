@@ -19,11 +19,11 @@ specimen assignment, and delegates assembly and criteria to the canonical accept
 ## Outputs
 
 Exactly one fconc-wire JSON envelope on stdout and its matching process exit. Actual executable bytes determine
-the build digest; a domain-separated canonical argument array determines the input digest. Low test outcomes
+the build digest. The input digest binds a domain-separated canonical argument array and, for forecast lanes, the compiled lane inventory. Low test outcomes
 remain successful calculations and carry typed triggers, initial obligations and overlapping trend episodes.
 
 Registered commands: triage (also the bare invocation), capabilities, doctor, robot-docs,
-refusal explain, quality fcr, quality evaluate, quality cores, load check, evidence derive and forecast score. The single registry generates their metadata
+refusal explain, quality fcr, quality evaluate, quality cores, load check, evidence derive, forecast score and forecast lanes. The single registry generates their metadata
 and typed outputs. Evidence requests name a transform and comma-separated canonical evidence-class names; the
 core computes their partial-order meet and ceiling. These declarations are hypothetical algebra inputs and are
 never admitted as observations, calibration or source verification.

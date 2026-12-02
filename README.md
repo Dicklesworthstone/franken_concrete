@@ -160,11 +160,23 @@ This is the exact-arithmetic slice of BD-058. These Sim calculations do not regi
 authenticate an observed outcome, count skill, or implement CRPS, log score or inference. The eight claim-limit
 flags remain false. All five complete command examples are available through `fconc robot-docs`.
 
+## Inspect the public forecast lanes
+
+`fconc forecast lanes --json` lists the eight planned public lanes. Each recorded protocol and forecaster build
+has its own target periods, information cutoffs, input snapshot digests and counts. An empty version list means
+the compiled archive contains no registration for that lane. The command works offline from any directory.
+
+The December 1 archive contains 392 registrations in six lanes. All 392 have a verified timestamp before their
+cutoff. None carries a sealed inference design and size receipt, so the skill count is zero. The catalog
+includes SHA-256 digests for the source tapes and witness sidecars. Rebuild it with
+`python3 -I tools/week1/forecast_lanes.py --write` after adding a tape or witness. Use `--check` to verify
+the catalog against the original bytes, source snapshots and signed timestamps.
+
 ## Replay the first public forecast batch
 
 The November 2026 PPI tape contains twelve forecasts across six BLS producer price series. It was recorded
 on November 30 from the archived October release. Each series has an empirical forecast and a seasonal-naive
-comparison. All twelve rows are `Unwitnessed` and contribute zero to the skill count.
+comparison. The twelve rows retain their original `Unwitnessed` field. Their sidecar now verifies all twelve timestamps. They contribute zero to the skill count.
 
 ```bash
 python3 -I tools/week1/preledger.py verify archive/forecasts/rl-con-03.jsonl

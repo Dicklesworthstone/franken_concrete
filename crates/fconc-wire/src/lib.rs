@@ -1,7 +1,7 @@
 //! Lossless output for the registered M0 command surface.
 //!
-//! Physical quantities are exact rationals with decimal-string components. Every envelope records synthetic,
-//! assumption-grade scope and immutable claim limits. This slice does not admit observed claims, issue
+//! Physical quantities are exact rationals with decimal-string components. Calculator envelopes carry synthetic fixture scope. The forecast catalog describes
+//! archived public registrations. Both carry immutable claim limits. This slice does not issue
 //! permissions, or implement the complete evidence DAG planned in BD-006.
 
 pub mod core_assessment;

@@ -18,6 +18,18 @@ impl JsonDocument {
     }
 }
 
+/// Reproducible inventory compiled from replayed forecast tapes and verified RFC 3161 sidecars.
+#[derive(Clone, Debug)]
+pub struct ForecastLanes;
+
+impl ForecastLanes {
+    /// The offline catalog ships with the binary. The workspace tests rebuild it from the source records.
+    #[must_use]
+    pub fn to_json(&self) -> Json {
+        Json::parse(include_str!("../../../archive/forecasts/lanes.json")).expect("validated forecast lane catalog")
+    }
+}
+
 /// An explanation of a code, not an occurrence of that refusal.
 #[derive(Clone, Debug)]
 pub struct RefusalOutput(pub RefusalCode);
@@ -66,7 +78,7 @@ pub fn refusal_json(code: RefusalCode) -> Json {
 pub fn registry_json() -> Json {
     Json::obj(vec![
         ("milestone", Json::str("M0")),
-        ("scope", Json::str("Read-only synthetic calculators; runtime, ledger, sealer and simulations are pending.")),
+        ("scope", Json::str("Read-only Sim calculators and a compiled public forecast archive.")),
         (
             "verbs",
             Json::Arr(
@@ -111,6 +123,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
         return None;
     }
     let descriptions: &[&str] = match id {
+        "FMT-FORECAST-LANES-OUT-1" => &["scope", "last_evidence_us", "counting_basis", "inputs", "lanes"],
         "FMT-QUALITY-FCR-OUT-1" => &[
             "scope",
             "maturity",

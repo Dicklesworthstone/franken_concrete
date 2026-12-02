@@ -313,3 +313,31 @@ fn evidence_algebra_explains_ceilings_without_admitting_user_declared_sources() 
     }
     invoke(&["robot-docs", "schema", "FMT-EVIDENCE-DERIVE-OUT-1"], 0);
 }
+
+#[test]
+fn forecast_lanes_exposes_the_verified_build_snapshot() {
+    let response = invoke(&["forecast", "lanes", "--json"], 0);
+    let data = response.value.get("data").unwrap();
+    let archived = include_str!("../../../archive/forecasts/lanes.json");
+    assert_eq!(data, &Json::parse(archived).unwrap());
+    assert_eq!(response.value.get("anchor").unwrap().get("as_of"), data.get("last_evidence_us"));
+    assert_eq!(response.value.get("world").unwrap().get("clock").unwrap().get("now"), data.get("last_evidence_us"));
+    assert_eq!(
+        response.value.get("epistemic").unwrap().get("origins"),
+        Some(&Json::Arr(vec![Json::str("ObservedPublic")]))
+    );
+    let Json::Arr(lanes) = data.get("lanes").unwrap() else { panic!("expected lane list") };
+    assert_eq!(lanes.len(), 8);
+    assert_eq!(lanes[0].get("lane"), Some(&Json::str("RL-CON-01")));
+    let guide = invoke(&["robot-docs", "schema", "FMT-FORECAST-LANES-OUT-1"], 0);
+    assert!(contains_string(&guide, "forecast lanes"));
+    invoke(&["forecast", "lanes", "--unexpected"], 2);
+    assert_refusal(&["--world", "Real", "forecast", "lanes"], 320, 2);
+}
+
+#[test]
+fn compiled_forecast_inventory_reproduces_from_pinned_source_records() {
+    let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tools/week1/forecast_lanes.py");
+    let status = Command::new("python3").arg("-I").arg(script).arg("--check").status().unwrap();
+    assert!(status.success(), "rebuild the lane inventory after verifying tape or witness changes");
+}

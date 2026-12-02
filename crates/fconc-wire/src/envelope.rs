@@ -20,6 +20,7 @@ pub struct Envelope {
     what: Option<String>,
     build: String,
     input_hash: String,
+    as_of: ConcreteTime,
     epistemic: EpistemicSummary,
 }
 
@@ -27,15 +28,36 @@ impl Envelope {
     /// A successful calculation or discovery result for a registered verb.
     #[must_use]
     pub fn success(output: VerbOutput, build: &str, input: &[u8]) -> Self {
+        let data = output.to_json();
+        let (as_of, input_hash, epistemic) = if matches!(output, VerbOutput::ForecastLanes(_)) {
+            let Some(Json::Str(through)) = data.get("last_evidence_us") else {
+                unreachable!("validated archive view carries its evidence clock")
+            };
+            let as_of = ConcreteTime::from_micros(through.parse().expect("validated archive timestamp"));
+            let mut anchored = input.to_vec();
+            anchored.extend_from_slice(b"\0fconc-compiled-lanes-v1\0");
+            anchored.extend_from_slice(data.encode().as_bytes());
+            let summary = descriptive_summary(
+                EvidenceClassKind::Derived,
+                EvidenceOrigin::ObservedPublic,
+                KnowledgeState::Known,
+                as_of,
+                false,
+            );
+            (as_of, hash_bytes(&anchored).to_hex(), summary)
+        } else {
+            (ConcreteTime::EPOCH, hash_bytes(input).to_hex(), calculator_summary(false))
+        };
         Self {
             verb: output.verb().spec().name.to_owned(),
-            data: output.to_json(),
+            data,
             exit: 0,
             refusal: None,
             what: None,
             build: build.to_owned(),
-            input_hash: hash_bytes(input).to_hex(),
-            epistemic: calculator_summary(false),
+            input_hash,
+            as_of,
+            epistemic,
         }
     }
 
@@ -69,6 +91,7 @@ impl Envelope {
             what: Some(what.to_owned()),
             build: build.to_owned(),
             input_hash: hash_bytes(input).to_hex(),
+            as_of: ConcreteTime::EPOCH,
             epistemic: calculator_summary(code.is_some()),
         }
     }
@@ -123,7 +146,7 @@ impl Envelope {
                     (
                         "clock",
                         Json::obj(vec![
-                            ("now", Json::str("0")),
+                            ("now", Json::Str(self.as_of.micros().to_string())),
                             ("mode", Json::str("paced")),
                             ("charged_us", Json::str("0")),
                             (
@@ -137,7 +160,7 @@ impl Envelope {
             (
                 "anchor",
                 Json::obj(vec![
-                    ("as_of", Json::str("0")),
+                    ("as_of", Json::Str(self.as_of.micros().to_string())),
                     ("build", Json::str(&self.build)),
                     ("data_hash", Json::str(&self.input_hash)),
                     ("freshness", Json::str("current")),
@@ -192,8 +215,24 @@ impl Envelope {
 /// canonical floor even here, so a refusal or future state change cannot drift from the core rules.
 /// These calculators do not persist Claim bodies; do not invent ClaimId/state pairs in FMT-ENV-1.
 fn calculator_summary(refusal_fired: bool) -> EpistemicSummary {
-    let evidence = Evidence::leaf(EvidenceClassKind::Assumed, EvidenceOrigin::Synthetic, ConcreteTime::EPOCH, None);
-    let assessment = AssessedEvidence::new(&evidence, KnowledgeState::Estimated, CalibrationStatus::NotAssessed, None);
+    descriptive_summary(
+        EvidenceClassKind::Assumed,
+        EvidenceOrigin::Synthetic,
+        KnowledgeState::Estimated,
+        ConcreteTime::EPOCH,
+        refusal_fired,
+    )
+}
+
+fn descriptive_summary(
+    class: EvidenceClassKind,
+    origin: EvidenceOrigin,
+    state: KnowledgeState,
+    as_of: ConcreteTime,
+    refusal_fired: bool,
+) -> EpistemicSummary {
+    let evidence = Evidence::leaf(class, origin, as_of, None);
+    let assessment = AssessedEvidence::new(&evidence, state, CalibrationStatus::NotAssessed, None);
     EpistemicSummary::evaluate(
         &[assessment],
         SummaryContext {
