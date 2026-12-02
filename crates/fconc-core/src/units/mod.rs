@@ -14,6 +14,7 @@
 //! basis as a type parameter is not built (see `CONTRACT.md`); KILL-UNIT-1 measures what the basis check catches
 //! beyond dimensions.
 
+pub mod balance;
 pub mod bridge;
 pub mod exact;
 pub mod measure;

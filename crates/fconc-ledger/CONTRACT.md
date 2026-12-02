@@ -91,6 +91,44 @@ source snapshot and status at recording. External timestamp tokens live in witne
 compares each recovered body to the original bytes in sequence. The JSON report contains the tape digest,
 journal head, MMR root and counts. This is an in-memory replay with zero contribution to forecast skill.
 
+## Conserved model replay and raw observations (BD-008)
+
+`conservation::Chemistry` validates a supplied, immutable formula and reaction registry. Molecular amounts are
+exact moles; atomic balances are exact moles of each element. Every reaction consumes and produces species,
+and every element in every participating formula must close, including unused registered reaction rows.
+The shared `fconc_core::units::balance` vocabulary keeps element, species, energy, quantity reconciliation,
+double-entry and quantization semantics distinct.
+
+`ConservedLedger` applies whole transitions atomically. Each transition names external physical flows with
+provenance references, paired internal transfers, and registered stoichiometry times reaction extents.
+Closing assertions must cover exactly every touched compartment/species stock. All species close, then all
+elements in each affected compartment close over the complete inventory, including untouched species.
+Negative stocks, omitted reaction products and fabricated closing adjustments refuse 226. Transition causes
+cannot be replayed twice. Failed validation or arithmetic leaves inventory and every identity/continuity
+registry unchanged.
+
+Additional checks close energy on one declared HHV/LHV basis and preserve account continuity across events;
+reconcile ticketed minus rejected minus returned mass to delivered mass; and require equal debits and credits
+on a stated currency/year basis. Delivery and posting identities cannot be reused. These are arithmetic
+identities, not a physical-feasibility, payment-authentication or settlement claim. A reaction's enthalpy
+reference does not automatically create a heat flow; thermodynamic sufficiency remains a separate model.
+
+`audit` also retains complete raw observed opening, input, output and closing readings. Nonclosure is reported
+without changing those readings. Only a verified half-even arithmetic receipt that produced the exact cited
+reading on the same unit may account for its quantization contribution; each receipt is used once. Linked
+physical readings cannot have a negative exact pre-round amount. When observations are supplied, all supplied
+nonzero arithmetic receipts are in scope and must be linked; receipt-only audits remain supported. Raw residual,
+arithmetic contribution and remaining physical residual are separately returned. A receipt cannot serve as a
+freely supplied physical correction. Attribution without a separating-measurement model refuses 213; an
+unattributed raw residual remains available without such a request.
+
+Fourteen behavioral tests cover the plan's single-table calcination answer, carbon-preserving capture/storage,
+omitted products, nonclosing oxygen, false stocks, mixed energy bases, discontinuous accounts, duplicate events,
+delivery/posting identities, late refusal and overflow atomicity, 200 fractional transfers, raw +0.7% scale bias,
+and forged/reused/misapplied rounding evidence. This is supplied Sim arithmetic with no source admission,
+sealer authority or completed million-case/cross-ISA gate. The ordinary opaque journal API does not infer
+conservation semantics from arbitrary event bytes.
+
 ## Exact forecast scores (BD-058 slice)
 
 The `forecast_registry` module accepts a complete immutable numeric forecast and one observed outcome.
@@ -109,6 +147,31 @@ Known-answer and property tests cover boundary probabilities, full distributions
 translation and scale, and Brier propriety over the registered 1,326-point probability grid. This arithmetic
 does not authenticate outcomes, count skill, implement registration or resolution, or provide log score, CRPS,
 calibration or inference. BD-058 and GATE-SCORE-01 remain open.
+
+## Paired supplied forecast scorecards (BD-009/BD-058)
+
+`forecast_registry::scorecard` freezes caller-supplied registration metadata and complete quantile grids,
+then validates a complete declared candidate/baseline panel. Every expected series/period cell needs both
+registrations, including an explicit unresolved outcome. Input availability, registration before cutoff,
+matched cutoff/horizon/score specification, source/vintage/target-label equality and publication/capture order
+are checked before scoring. Revisions, reused registration hashes, undeclared cells, missing registrations,
+changed protocol identities and mixed lanes/frequencies are refused. Builds may change without rewriting
+the protocol identity or original registration metadata.
+
+Exact losses and baseline-minus-candidate differences are retained for every resolved pair. Original SHA-256
+registration, build and source references remain distinct from any BLAKE3 replay identity. Series average
+within a calendar period; incomplete periods retain their expected denominator and explicitly named resolved
+subset mean. Complete-period means require every expected series, and the complete-panel mean requires every
+declared period. Nineteen series over eight months remain eight calendar units. Means first try an exact sum,
+then a divide-first fallback on sum overflow, preserving both tiny equal rational losses and maximum-size
+integer losses within the bounded arithmetic contract.
+
+Thirteen behavioral tests cover known answers, complete and partial panels, deterministic input permutations,
+every target axis, revisions, chronology, protocol/weight/frequency mismatches, original hash/build retention,
+calendar aggregation and exact size boundaries. These are unverified supplied replay labels and timestamps;
+matching them does not authenticate sources, witnesses, first-print status or physical measurand/support
+compatibility. The report provides no inference, independent-sample assertion or contribution to forecast skill.
+The live-tape adapter needs a declared mapping for horizon and support, which existing tape rows do not supply.
 
 ## Publish and restore an immutable checkpoint
 

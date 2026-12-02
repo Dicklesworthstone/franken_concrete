@@ -11,6 +11,8 @@
 use fconc_core::refusal::RefusalCode;
 use fconc_core::units::{Rational, Result, UnitError};
 
+pub mod scorecard;
+
 fn improper(detail: &str) -> UnitError {
     UnitError::new(RefusalCode::ImproperScore, detail)
 }
