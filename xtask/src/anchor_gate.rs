@@ -6,15 +6,16 @@
 //! [`SCRIPT`] runs under `python3 -I -S`. It replays every registration tape under `archive/forecasts` through its
 //! lane's reader and checks every RFC 3161 token again against the pinned root (`tools/week1/witness.py`). It counts a
 //! registration when `recorded_at < t_hi + 1 s <= information_cutoff`. It then plants five backdates into copies of
-//! each of the six registration tapes, giving 30: no witness, a late token, a late token whose witness line claims
-//! earlier times, an on-time token borrowed from another registration, and a forged later release and cutoff. It also
-//! runs two controls per tape, which must count. The script prints one JSON receipt.
+//! each registration tape (six today, giving the plan's 30): no witness, a late token, a late token whose witness
+//! line claims earlier times, an on-time token borrowed from another registration, and a forged later release and
+//! cutoff. It also runs two controls per tape, which must count. The script prints one JSON receipt.
 //!
 //! The gate does not take the receipt's totals on trust. It sums each lane's registrations and
 //! `witnessed_before_cutoff` from the committed inventory ([`INVENTORY`]), and these must equal the receipt's fresh
-//! counts lane by lane. It requires each lane × vector exactly once, with the verdict that vector's defense gives
-//! ([`VECTORS`]). A plant that counts is a failure, and so is a control that does not count: that would make every
-//! plant's result vacuous.
+//! counts lane by lane. It lists the registration tapes itself ([`registration_tapes`]) and requires each tape ×
+//! vector exactly once, with the verdict that vector's defense gives ([`VECTORS`]), so a tape the script skips (a
+//! second RL-CON-07 tape, say) fails the gate. A plant that counts is a failure, and so is a control that does not
+//! count: that would make every plant's result vacuous.
 //!
 //! Not checked here: the token cryptography itself (the script's witness.py does that; there is no Rust verifier);
 //! revocation and the ESS signing-certificate attribute; a second TSA; and ADR-FCST-01's MIS bound, the last mirror
@@ -47,7 +48,7 @@ pub const VECTORS: [(&str, &str); 5] = [
 ];
 /// Controls per tape; each must count.
 pub const CONTROLS: [&str; 2] = ["own-token", "fixture-on-time"];
-/// The plan's number of planted backdates.
+/// The plan's number of planted backdates: a floor, since every registration tape gets all five vectors.
 pub const PLANTED: usize = 30;
 
 /// Runs [`SCRIPT`]; its stdout on exit 0.
@@ -108,9 +109,32 @@ pub fn inventory_counts(inventory: &Json) -> Result<BTreeMap<String, (u64, u64)>
     Ok(out)
 }
 
-/// Checks one receipt against the committed inventory. `python` names the interpreter in the record.
+/// The registration tapes under `dir`, by file name, sorted: `*.jsonl` files that are not witness files and whose
+/// rows are not Day-1 test specifications (schema `FCST-DAY1-1`). Listed independently of the script, so a tape the
+/// script skipped is missing from its plants.
+pub fn registration_tapes(dir: &std::path::Path) -> Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        let Some(name) = path.file_name().and_then(|n| n.to_str()).map(str::to_owned) else { continue };
+        if !name.ends_with(".jsonl") || name.ends_with(".witness.jsonl") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).map_err(|e| format!("{name}: {e}"))?;
+        let Some(first) = text.lines().next() else { continue };
+        let row = Json::parse(&super::fsize_gate::quote_floats(first)).map_err(|e| format!("{name}: {e}"))?;
+        if row.get("registration").and_then(|r| r.get("schema")) != Some(&Json::str("FCST-DAY1-1")) {
+            out.push(name);
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+/// Checks one receipt against the committed inventory and the registration tapes [`registration_tapes`] lists.
+/// `python` names the interpreter in the record.
 #[must_use]
-pub fn check_anchor(inventory: &[u8], python: &str, outcome: &Result<String, String>) -> CheckRun {
+pub fn check_anchor(inventory: &[u8], tapes: &[String], python: &str, outcome: &Result<String, String>) -> CheckRun {
     let mut run = CheckRun::default();
     let stdout = match outcome {
         Ok(s) => s,
@@ -167,17 +191,19 @@ pub fn check_anchor(inventory: &[u8], python: &str, outcome: &Result<String, Str
     let per_lane: Vec<String> = fresh.iter().map(|(l, (r, k))| format!("{l} {k}/{r}")).collect();
     run.step("counted", per_lane.join(", "));
 
-    // Planted: each lane x vector exactly once, with its defense's verdict.
-    let lanes: Vec<&String> = fresh.keys().collect();
+    // Planted: each registration tape x vector exactly once, on a counted lane, with its defense's verdict.
     let plants = items(&receipt, "plants");
     let mut seen = BTreeMap::new();
     let (mut unwitnessed, mut refused) = (0, 0);
     for p in plants {
-        let (lane, vector, verdict) = (text(p, "lane"), text(p, "vector"), text(p, "verdict"));
-        let key = (lane.unwrap_or("?").to_owned(), vector.unwrap_or("?").to_owned());
+        let (lane, tape, vector, verdict) = (text(p, "lane"), text(p, "tape"), text(p, "vector"), text(p, "verdict"));
+        let key = (tape.unwrap_or("?").to_owned(), vector.unwrap_or("?").to_owned());
         *seen.entry(key.clone()).or_insert(0) += 1;
+        let label = format!("{} {} {}", lane.unwrap_or("?"), key.0, key.1);
+        if !lane.is_some_and(|l| fresh.contains_key(l)) {
+            run.violations.push(violation(SHAPE, format!("{label}: a plant on a lane with no counted tape")));
+        }
         let want = VECTORS.iter().find(|(v, _)| Some(*v) == vector).map(|(_, w)| *w);
-        let label = format!("{} {}", key.0, key.1);
         match verdict {
             Some("Witnessed") => {
                 run.violations.push(violation(COUNTED, format!("{label}: the planted backdate counts")))
@@ -196,20 +222,32 @@ pub fn check_anchor(inventory: &[u8], python: &str, outcome: &Result<String, Str
         }
     }
     let expected: Vec<(String, String)> =
-        lanes.iter().flat_map(|l| VECTORS.iter().map(move |(v, _)| ((*l).clone(), (*v).to_owned()))).collect();
+        tapes.iter().flat_map(|t| VECTORS.iter().map(move |(v, _)| (t.clone(), (*v).to_owned()))).collect();
     let missing: Vec<String> =
-        expected.iter().filter(|k| !seen.contains_key(*k)).map(|(l, v)| format!("{l} {v}")).collect();
+        expected.iter().filter(|k| !seen.contains_key(*k)).map(|(t, v)| format!("{t} {v}")).collect();
     let extra: Vec<String> = seen
         .iter()
         .filter(|(k, n)| **n != 1 || !expected.contains(k))
-        .map(|((l, v), n)| format!("{l} {v} x{n}"))
+        .map(|((t, v), n)| format!("{t} {v} x{n}"))
         .collect();
-    if plants.len() != PLANTED || !missing.is_empty() || !extra.is_empty() {
+    if plants.len() != expected.len() || !missing.is_empty() || !extra.is_empty() {
         run.violations.push(violation(
             SHAPE,
             format!(
-                "{} plants, not {PLANTED} (lanes x vectors once each); missing {missing:?}; extra {extra:?}",
-                plants.len()
+                "{} plants, not {} ({} tapes x vectors once each); missing {missing:?}; extra {extra:?}",
+                plants.len(),
+                expected.len(),
+                tapes.len()
+            ),
+        ));
+    }
+    if expected.len() < PLANTED {
+        run.violations.push(violation(
+            SHAPE,
+            format!(
+                "{} registration tapes give {} plants, fewer than the plan's {PLANTED}",
+                tapes.len(),
+                expected.len()
             ),
         ));
     }
@@ -227,24 +265,24 @@ pub fn check_anchor(inventory: &[u8], python: &str, outcome: &Result<String, Str
         format!("{uncounted}/{} uncounted ({unwitnessed} Unwitnessed, {refused} Refused)", plants.len()),
     );
 
-    // Controls: the harness must see a count, or every plant result above is vacuous.
+    // Controls: the harness must see a count on every tape, or every plant result above is vacuous.
     let controls = items(&receipt, "controls");
     let mut ok = 0;
-    for l in &lanes {
+    for t in tapes {
         for c in CONTROLS {
             let hits: Vec<&Json> = controls
                 .iter()
-                .filter(|x| text(x, "lane") == Some(l.as_str()) && text(x, "vector") == Some(c))
+                .filter(|x| text(x, "tape") == Some(t.as_str()) && text(x, "vector") == Some(c))
                 .collect();
             if hits.len() == 1 && text(hits[0], "verdict") == Some("Witnessed") {
                 ok += 1;
             } else {
                 let got: Vec<Option<&str>> = hits.iter().map(|x| text(x, "verdict")).collect();
-                run.violations.push(violation(CONTROL, format!("{l} {c}: {got:?}, not one Witnessed")));
+                run.violations.push(violation(CONTROL, format!("{t} {c}: {got:?}, not one Witnessed")));
             }
         }
     }
-    let want_controls = lanes.len() * CONTROLS.len();
+    let want_controls = tapes.len() * CONTROLS.len();
     if controls.len() != want_controls {
         run.violations.push(violation(SHAPE, format!("{} controls, not {want_controls}", controls.len())));
     }
@@ -261,9 +299,9 @@ pub fn check_anchor(inventory: &[u8], python: &str, outcome: &Result<String, Str
     run.arith.push((
         "planted".to_owned(),
         format!(
-            "{uncounted} of {} planted backdates uncounted ({} lanes x {} vectors: {}); {unwitnessed} Unwitnessed, {refused} Refused; pass rule: 30/30, each with its vector's verdict",
+            "{uncounted} of {} planted backdates uncounted ({} registration tapes x {} vectors: {}); {unwitnessed} Unwitnessed, {refused} Refused; pass rule: all, each with its vector's verdict, and at least the plan's {PLANTED}",
             plants.len(),
-            lanes.len(),
+            tapes.len(),
             VECTORS.len(),
             VECTORS.iter().map(|(v, w)| format!("{v} -> {w}")).collect::<Vec<_>>().join(", ")
         ),

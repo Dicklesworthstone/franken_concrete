@@ -1948,13 +1948,28 @@ fn gate_closure_01_stable_closures_and_px_sub_02_03_refuse() {
 #[test]
 fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     use fconc_core::gaterec::json::Json;
-    use xtask::anchor_gate::{INVENTORY, SCRIPT, check_anchor, run_script};
+    use xtask::anchor_gate::{INVENTORY, SCRIPT, check_anchor, registration_tapes, run_script};
     let inventory = std::fs::read(root().join(INVENTORY)).unwrap();
+    let tapes = registration_tapes(&root().join("archive/forecasts")).unwrap();
+    let names_of = |xs: &[&str]| xs.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
+    let six = [
+        "rl-con-01.jsonl",
+        "rl-con-02.jsonl",
+        "rl-con-03.jsonl",
+        "rl-con-04.jsonl",
+        "rl-con-07-rmx.jsonl",
+        "rl-con-08.jsonl",
+    ];
+    assert_eq!(tapes, names_of(&six), "day1.jsonl holds test specifications, not registrations");
     let real = run_script(&root()).unwrap();
-    let run = check_anchor(&inventory, "python3", &Ok(real.clone()));
+    let run = check_anchor(&inventory, &tapes, "python3", &Ok(real.clone()));
     assert!(run.violations.is_empty(), "{:?}", run.violations);
     assert!(run.arith[0].1.starts_with("392 of 392 registrations over 6 lanes"), "{:?}", run.arith);
-    assert!(run.arith[1].1.starts_with("30 of 30 planted backdates uncounted (6 lanes x 5 vectors"), "{:?}", run.arith);
+    assert!(
+        run.arith[1].1.starts_with("30 of 30 planted backdates uncounted (6 registration tapes x 5 vectors"),
+        "{:?}",
+        run.arith
+    );
     assert_eq!(run.arith[2].1, "12 of 12 controls counted (own token; on-time fixture token)");
 
     // Set `key` in the element of array `list` whose lane and vector match.
@@ -1970,7 +1985,7 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     let planted = |change: &dyn Fn(&mut Json)| {
         let mut j = Json::parse(real.trim()).unwrap();
         change(&mut j);
-        check_anchor(&inventory, "python3", &Ok(j.encode()))
+        check_anchor(&inventory, &tapes, "python3", &Ok(j.encode()))
     };
     let names = |r: &CheckRun| r.violations.iter().map(|v| (v.name, v.detail.clone())).collect::<Vec<_>>();
 
@@ -1978,19 +1993,20 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
         edit(j, "plants", "RL-CON-03", "forged-cutoff", "verdict", Json::str("Witnessed"));
         edit(j, "plants", "RL-CON-03", "forged-cutoff", "reason", Json::Null);
     });
-    assert_eq!(names(&neg)[0], ("BackdateCounted", "RL-CON-03 forged-cutoff: the planted backdate counts".to_owned()));
+    assert_eq!(
+        names(&neg)[0],
+        ("BackdateCounted", "RL-CON-03 rl-con-03.jsonl forged-cutoff: the planted backdate counts".to_owned())
+    );
     let wrong = names(&planted(&|j| edit(j, "plants", "RL-CON-08", "late-token", "verdict", Json::str("Refused"))));
     assert_eq!(wrong.len(), 1, "{wrong:?}");
     assert_eq!(wrong[0].0, "UnexpectedDefense");
-    assert!(
-        wrong[0].1.starts_with(
-            "RL-CON-08 late-token: Some(\"Refused\"), but this vector's defense gives Some(\"Unwitnessed\")"
-        )
-    );
+    assert!(wrong[0].1.starts_with(
+        "RL-CON-08 rl-con-08.jsonl late-token: Some(\"Refused\"), but this vector's defense gives Some(\"Unwitnessed\")"
+    ));
     let control = names(&planted(&|j| edit(j, "controls", "RL-CON-01", "own-token", "verdict", Json::str("Refused"))));
     assert_eq!(
         control,
-        [("ControlNotCounted", "RL-CON-01 own-token: [Some(\"Refused\")], not one Witnessed".to_owned())]
+        [("ControlNotCounted", "rl-con-01.jsonl own-token: [Some(\"Refused\")], not one Witnessed".to_owned())]
     );
     let drift = names(&planted(&|j| {
         let Json::Obj(top) = j else { panic!() };
@@ -2010,11 +2026,26 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     }));
     assert!(short.iter().all(|(n, _)| *n == "ReceiptDisagrees"), "{short:?}");
     assert!(
-        short[0].1.starts_with("29 plants, not 30 (lanes x vectors once each); missing [\"RL-CON-04 borrowed-token\"]"),
+        short[0].1.starts_with(
+            "29 plants, not 30 (6 tapes x vectors once each); missing [\"rl-con-04.jsonl borrowed-token\"]"
+        ),
         "{short:?}"
     );
-    let crashed = check_anchor(&inventory, "python3", &Err("exited Some(1): anchor_gate: boom".to_owned()));
+    // A registration tape the script skipped (a second RL-CON-07 tape, say) has no plants and no controls.
+    let mut seven = tapes.clone();
+    seven.push("rl-con-07-rail.jsonl".to_owned());
+    let skipped = names(&check_anchor(&inventory, &seven, "python3", &Ok(real.clone())));
+    assert_eq!(skipped.iter().filter(|(n, _)| *n == "ControlNotCounted").count(), 2, "{skipped:?}");
+    assert!(
+        skipped.iter().any(|(n, d)| *n == "ReceiptDisagrees"
+            && d.starts_with("30 plants, not 35 (7 tapes x vectors once each); missing [\"rl-con-07-rail.jsonl")),
+        "{skipped:?}"
+    );
+    // Five tapes plant 25, fewer than the plan's 30, even when the receipt agrees with them.
+    let five = names(&check_anchor(&inventory, &tapes[..5], "python3", &Ok(real.clone())));
+    assert!(five.iter().any(|(_, d)| d == "5 registration tapes give 25 plants, fewer than the plan's 30"), "{five:?}");
+    let crashed = check_anchor(&inventory, &tapes, "python3", &Err("exited Some(1): anchor_gate: boom".to_owned()));
     assert_eq!(names(&crashed), [("ScriptFailed", "exited Some(1): anchor_gate: boom".to_owned())]);
-    assert_eq!(names(&check_anchor(&inventory, "python3", &Ok("Traceback".to_owned())))[0].0, "ScriptFailed");
+    assert_eq!(names(&check_anchor(&inventory, &tapes, "python3", &Ok("Traceback".to_owned())))[0].0, "ScriptFailed");
     record_pair("GATE-ANCHOR-01", "gate-anchor-01", &[SCRIPT, INVENTORY], &run, &neg);
 }
