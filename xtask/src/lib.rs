@@ -42,6 +42,7 @@ pub mod anchor_gate;
 pub mod fcst_gate;
 pub mod reg_notice_gate;
 pub mod claim_gate;
+pub mod conf_gate;
 pub mod ledger_gate;
 pub mod cons_gate;
 pub mod crash_gate;

@@ -387,6 +387,19 @@ kill = "the PR is refused"
 fallback = "none: P2 §12.5 states no fallback; a store that a killed writer leaves unrecoverable, mixed or misclassified is refused"
 
 [[gate]]
+id = "GATE-CONF-LATTICE-01"
+leg = "M0"
+from = "M0"
+section = "§7.9"
+commands = ["check-conf"]
+pass_rule = "The product ConfLabel of fconc_core::conf (ADR-CLAIM-08). FX-CONF-LATTICE-01: on the plan's 6-atom domain (64 labels, 4,096 pairs, 262,144 triples) the join equals xtask's bitmask union and flows_to its subset order; the join is commutative, associative, idempotent and the least upper bound; over an 8-principal universe readers equal the intersection of the atoms' members and readers(a ∨ b) = readers(a) ∩ readers(b); restricted_population is true on exactly 62 labels (false on {} and {Mnpi}) and preserved by every join. On 10^5 seeded pairs over an 18-atom domain and 16 principals no join adds a reader, and join_fenced refuses 702 exactly when the join holds two firms' private compartments. FX-CONF-JOIN-01: Cbi(A) ∨ DeskPrivate(B, D), Cbi(A) ∨ Cbi(B), two desks of one firm and customer secrecy ∨ MNPI are representable with intersected readers, and an empty intersection is representable. FX-CONF-FENCE-01: FirmPrivate(A) ∨ FirmPrivate(B) refuses 702; a lowering with no Declassify act, another label's act or a blank reason refuses 408; a matching act lowers and a raise needs none."
+prerequisites = ["crates/fconc-core/src/conf.rs"]
+data_clock = "M0; then every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: P2 §7.9 states no fallback; a label join or lowering that breaks these laws is refused"
+
+[[gate]]
 id = "GATE-SCORE-01"
 leg = "M0"
 from = "M0"

@@ -13,7 +13,8 @@
 //! `check-score` (GATE-SCORE-01's M0 leg, Brier and quantile scores), `check-claim` (GATE-CLAIM-01's M0 leg,
 //! the no-laundering rules on generated provenance DAGs), `check-ledger` (GATE-LEDGER-01's M0 leg, the journal
 //! rebuilt by xtask's own verifier), `check-crash` (GATE-CRASH-01's M0 journal-and-CAS leg, a writer process killed
-//! mid-publish; it runs this binary's hidden `crash-writer DIR SEED` and `crash-recover DIR`) and `check-all`. `registries/gates.toml` says
+//! mid-publish; it runs this binary's hidden `crash-writer DIR SEED` and `crash-recover DIR`), `check-conf`
+//! (GATE-CONF-LATTICE-01, the product confidentiality label) and `check-all`. `registries/gates.toml` says
 //! which leg of each gate is in force at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
 //! `FCONC-REF` code, and exits with the largest exit class found: 0 clean, 4 warning, 8 failure; 2 bad usage, 5 when
@@ -36,7 +37,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-all|gen-refusals> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -101,6 +102,7 @@ fn run() -> Result<i32, String> {
         "check-claim" => &["check-claim"],
         "check-ledger" => &["check-ledger"],
         "check-crash" => &["check-crash"],
+        "check-conf" => &["check-conf"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -135,6 +137,7 @@ fn run() -> Result<i32, String> {
             "check-claim",
             "check-ledger",
             "check-crash",
+            "check-conf",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -216,6 +219,7 @@ fn run() -> Result<i32, String> {
             "check-claim" => "GATE-CLAIM-01",
             "check-ledger" => "GATE-LEDGER-01",
             "check-crash" => "GATE-CRASH-01",
+            "check-conf" => "GATE-CONF-LATTICE-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -523,6 +527,14 @@ fn run() -> Result<i32, String> {
                 let (run, seen) = check_crash(SEED, KILLS, &exe);
                 println!("GATE-CRASH-01 check-crash (timing-dependent, not recorded): {seen}");
                 run
+            }
+            ("check-conf", _) => {
+                use xtask::conf_gate::{PAIRS, SEED, SOURCES, check_conf};
+                // The verified bytes: the confidentiality label module.
+                for p in SOURCES {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                check_conf(SEED, PAIRS)
             }
             ("check-flags", _) => {
                 use xtask::flags_gate::{check_flags, product_verify, sample_envelopes, scanned_files};

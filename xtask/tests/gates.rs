@@ -609,6 +609,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-CLAIM-01", "M0", "check-claim"),
         ("GATE-LEDGER-01", "M0", "check-ledger"),
         ("GATE-CRASH-01", "M0", "check-crash"),
+        ("GATE-CONF-LATTICE-01", "M0", "check-conf"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -2834,4 +2835,54 @@ fn gate_crash_01_killed_writer_recovers_to_the_prior_or_new_frontier() {
     let (neg, seen) = check_crash_with(SEED, 60, exe, &|_, _| Ok(()));
     assert!(names(&neg).contains("RecoveryFailed"), "{:?}\n{seen}", neg.violations);
     record_pair("GATE-CRASH-01", "gate-crash-01", &SOURCES, &run, &neg);
+}
+
+/// GATE-CONF-LATTICE-01 (P2.md:329; ADR-CLAIM-08; GPR EM-07): the product confidentiality label against xtask's
+/// bitmask model, a 10^5-pair property test, FX-CONF-JOIN-01 and FX-CONF-FENCE-01. Two planted joins are each named:
+/// one that keeps only the left side's restrictions, and MNPI treated as a universal top (the alternative ADR-CLAIM-08
+/// rejects, because it drops the desk and tenant compartments).
+#[test]
+fn gate_conf_lattice_01_union_join_never_adds_a_reader() {
+    use fconc_core::conf::{ConfLabel, RestrictionTag};
+    use xtask::conf_gate::{Lattice, SEED, SOURCES, check_conf, check_conf_with};
+    let run = check_conf(SEED, 20_000);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "joins or orders differing from xtask's bitmask model 0, broken commutativity, associativity, idempotence or \
+         least upper bound 0",
+        "readers(a ∨ b) ≠ readers(a) ∩ readers(b) 0; restricted_population true on 62 labels",
+        "20000 seeded label pairs",
+        "joins that add a reader 0, readers differing from the members' intersection 0",
+        "each representable with intersected readers: 4/4; an empty intersection represented: true",
+        "blank reason refused 408 (exit 7): 4/4; a matching act lowers: true; a raise needs no act: true",
+        "fixture mismatches 0",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let names = |r: &CheckRun| r.violations.iter().map(|v| v.name).collect::<std::collections::BTreeSet<&str>>();
+    let left_only = |a: &ConfLabel, b: &ConfLabel| {
+        let mut j = a.join(b);
+        if !a.compartments.is_empty() {
+            j.restrictions.clone_from(&a.restrictions);
+        }
+        j
+    };
+    let neg = check_conf_with(SEED, 2_000, &Lattice { join: &left_only, readers: &ConfLabel::readers });
+    for want in ["JoinDiffersFromModel", "LatticeLawBroken", "JoinAddedReader"] {
+        assert!(names(&neg).contains(want), "{want}: {:?}", neg.violations);
+    }
+    let mnpi_top = |a: &ConfLabel, b: &ConfLabel| {
+        let j = a.join(b);
+        if j.restrictions.iter().any(|r| matches!(r, RestrictionTag::Mnpi { .. })) {
+            ConfLabel::of([], j.restrictions.iter().copied())
+        } else {
+            j
+        }
+    };
+    let neg = check_conf_with(SEED, 2_000, &Lattice { join: &mnpi_top, readers: &ConfLabel::readers });
+    for want in ["JoinDiffersFromModel", "JoinAddedReader", "RestrictedPopulationWrong"] {
+        assert!(names(&neg).contains(want), "{want}: {:?}", neg.violations);
+    }
+    record_pair("GATE-CONF-LATTICE-01", "gate-conf-lattice-01", &SOURCES, &run, &neg);
 }

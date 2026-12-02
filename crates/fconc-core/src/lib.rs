@@ -25,6 +25,8 @@ pub mod blake3;
 pub mod acceptance;
 pub mod adjustment;
 pub mod conduct;
+/// Confidentiality as a product label: union join, intersected readers, the Fence's join and `Declassify`.
+pub mod conf;
 
 pub mod claim;
 pub mod det;

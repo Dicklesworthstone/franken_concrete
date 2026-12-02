@@ -2447,6 +2447,7 @@ exit = 7
 effect_state = "NoEffect"
 fix_hint = "a human `Declassify` with authority and reason"
 fix_source = "plan:2315"
+crate = "fconc-core"
 
 [[refusal]]
 code = "FCONC-REF-409"
@@ -3962,6 +3963,7 @@ exit = 7
 effect_state = "NoEffect"
 fix_hint = "rebuild from one firm's data"
 fix_source = "plan:6989"
+crate = "fconc-core"
 
 [[refusal]]
 code = "FCONC-REF-703"

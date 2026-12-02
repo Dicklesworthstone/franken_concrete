@@ -276,6 +276,27 @@ admission, global case deduplication, durable case storage, arbitrary graph inte
 intervals, consequence draws or automatic economic exposure posting. It does not close the complete BD-015/BD-059 gates. The example
 `strength_investigation` exercises both calculation-supported no-core closure and the explicit core route.
 
+## Confidentiality labels (P2 §7.3 ADR-CLAIM-08; GATE-CONF-LATTICE-01 toy)
+
+`conf::ConfLabel` is a product label: a set of compartments (tenant, firm, desk, a desk's customer) and a set of
+restriction tags (MNPI of an issuer in a window, CBI of a source, personal data, an embargo), plus the origins it
+was joined from. `flows_to` is the order (both sets subsets) and `join` is set union, so every pair of labels has a
+least upper bound and `readers(a ∨ b) = readers(a) ∩ readers(b)`: no join adds a reader. `readers` is computed
+against a caller-supplied `Directory` of compartment members and restriction clearances over a principal
+universe; a compartment or restriction the directory does not list admits nobody, and the empty label admits
+the whole universe. `restricted_population` is P3C ADR-FENCE-08's predicate: any tenant, desk or customer
+compartment, or any CBI restriction.
+
+`join_fenced` is the Fence's join (P3C §22.6) and refuses 702 when the result holds two firms' private compartments.
+`lower` raises a label freely (it is a join) and lowers it only under a `Declassify` act whose `from` and `to` carry
+the same compartments and restrictions and whose reason is not blank; otherwise it refuses 408. Refusals 408 and 702
+belong to this slice.
+
+The plan names `LabelOrigin`, `ReasonId`, `DeclassifyScope` and `ReaderSet` without fields; here they are opaque
+references, a reason string and a set of principal references. This toy does not attach labels to claims or
+receipts, enforce them at ingest or release, verify that a `Declassify` authority holds that power, refuse 211 or
+212 at release, or keep P3C's release ledger.
+
 ## Exact economic exposure lifecycles (BD-054)
 
 `econ::ExposureBook` replays additive contingent losses through recognize, remeasure, settle and release.
