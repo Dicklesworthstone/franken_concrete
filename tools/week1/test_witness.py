@@ -64,7 +64,7 @@ class CommittedTokenTests(unittest.TestCase):
 
     def test_the_other_lane_tapes_are_witnessed_before_their_cutoffs(self):
         for lane, n in (("rl-con-01", 76), ("rl-con-02", 118), ("rl-con-04", 14), ("rl-con-07-rmx", 6),
-                        ("rl-con-08", 166)):
+                        ("rl-con-08", 166), ("day1", 7)):  # day1: the Day-1 TestSpecs, replayed by their schema
             result = w.status(TAPE.with_name(f"{lane}.jsonl"))
             self.assertEqual(len(result), n)
             self.assertEqual({s for s, _ in result.values()}, {"Witnessed"})

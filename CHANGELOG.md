@@ -579,15 +579,31 @@ have issued a TSA certificate. The PKI test catches that mutant.
 
 **StatCan (BD-002a).** `tools/week1/statcan_preledger.py` registers RL-CON-07 as year-over-year log changes, one tape per table. It uses only values graded normal or A to E. October 2026 ready-mix sales (16-10-0048) are registered for Quebec, Ontario and British Columbia; Alberta's cells are suppressed. The 6 rows are witnessed before the 2026-12-12T13:30Z cutoff. Rail carloadings (23-10-0216) is refused: StatCan has not posted the October release time. While checking the vectors, the CA-01 capture turned out not to be national (16-10-0048 has no Canada row), and its comment in `capture.py` is corrected.
 
-**MSHA (BD-002a).** `tools/week1/msha_preledger.py` registers RL-CON-08, the fourth lane GATE-FCST-01 requires with the three primary lanes. `capture.py` now fetches MinesProdQuarterly.zip (`MSHA-02`, 54 MB, local store). A committed extract is recorded in the manifest as `first-print-derived/1` with its parents' digests. It holds the byte-exact subunit-30 lines of the 83 active cement facilities, the plan's count, reproduced from Mines.zip. The measurand is year-over-year log change of quarterly mill hours. 2026-Q4 is registered for all 83 facilities: cutoff 2027-01-15T00:00Z, 166 rows, witnessed. The extract rebuilds byte-for-byte from its parents. With this, all four lanes GATE-FCST-01 names are registered with baselines and witnesses, with 0 late. The gate's Day-1 TestSpec and size receipt are not done.
+**MSHA (BD-002a).** `tools/week1/msha_preledger.py` registers RL-CON-08, the fourth lane GATE-FCST-01 requires with the three primary lanes. `capture.py` now fetches MinesProdQuarterly.zip (`MSHA-02`, 54 MB, local store). A committed extract is recorded in the manifest as `first-print-derived/1` with its parents' digests. It holds the byte-exact subunit-30 lines of the 83 active cement facilities, the plan's count, reproduced from Mines.zip. The measurand is year-over-year log change of quarterly mill hours. 2026-Q4 is registered for all 83 facilities: cutoff 2027-01-15T00:00Z, 166 rows, witnessed. The extract rebuilds byte-for-byte from its parents. With this, all four lanes GATE-FCST-01 names are registered with baselines and witnesses, with 0 late. The gate's Day-1 TestSpecs and size receipts followed (below).
 
 **A witness fix.** The counting rule first compared `recorded_at` with genTime. DigiCert truncates genTime to the second, so a token requested 0.25 s after its registration was recorded stated an earlier time and was refused. The token was made before genTime + accuracy + 1 s, and the rule now uses that bound on both sides. That is stricter at the cutoff. The stored `t_hi` values are unchanged, and the 220 earlier tokens count as before.
 
-The skill count stays 0. No inference-size receipt is sealed with any registration (GATE-FCST-SIZE-01).
+**Day-1 TestSpecs (GATE-FCST-01, GATE-FCST-SIZE-01).** The owner ruled on 2026-12-01 to seal as the plan sets out (FCST-DAY1-SEAL, a fifth row in `registries/owner_decisions.toml`). `tools/week1/day1_testspec.py` writes `archive/forecasts/day1.jsonl` with one record per lane. RL-CON-01, 02 and 03 each register:
+- a one-sided DM-HAC test on the cross-series mean loss differential (forecaster against its baseline protocol);
+- one look at month 24, α_i = 1/120 and δ_min = 0.3 SD;
+- no futility rule, and re-estimation at months 12 and 18.
+
+Each carries its own FX-INF-NULL-01 receipt, made by `forecast_size.py` with `--months`, `--districts` and `--lag` added (digest ff601859…). Its default receipt, the one `check-fcst-size` gates, was identical apart from the script digest. A parallel session meanwhile replaced that interface with `--design` (5ebb57f). The sealed harness is therefore frozen at `archive/forecasts/inference-size/ff601859….py`, following that session's convention, and `day1_testspec.py` makes and re-runs receipts only from it. All three receipts reject the normal critical value (246 to 1,154 screen rejections in 10,000 against a band of 111), so each registers the calibrated 5.861. Power at δ_min is 0.0047 to 0.041, labelled as a shortfall. In plain terms, a 24-month test at this α cannot detect a 0.3 SD edge, so a skill verdict at month 24 is effectively out of reach for these lanes. RL-CON-08 records `NoSkillClaim`. A record binds the registration-tape prefix and the receipt by SHA-256, and `verify --rerun` rebuilds each record and re-runs each receipt from its seed.
+
+The first records gave the re-estimation months but not the procedure. Three amendments add it: ρ_d, φ, n_eff and n_req, used as planning labels only. An amendment binds its record's digest and may add only absent fields. All 7 rows were witnessed by DigiCert on 2026-12-01 before the earliest cutoff (2026-12-13T13:30Z), and `openssl ts -verify` accepts all 7. `witness.py` replays this tape by its schema.
+
+The tests are 12, with 25 planted mutants killed against an unmutated control. A first mutation run was void: under `python3 -I` the test module did not import, so every mutant "failed". The control caught it. Writing the mutants also exposed a real bug: `verify --rerun` raised KeyError on amendment rows. It is fixed and covered.
+
+Two more effects of the merge with that session's work:
+- Its lane inventory (`forecast_lanes.py`, compiled into `fconc forecast lanes`) read `day1.jsonl` as forecast registrations and failed its `--check`. It now skips tapes whose rows use a Day-1 schema; `lanes.json` is unchanged.
+- Its `preledger.py record --test-spec` binds a design to new RL-CON-03 rows but does not yet check it against the lane's sealed Day-1 record.
+
+On the Linux build worker the RL-CON-01 receipt did not re-run byte for byte. It re-runs exactly on macOS under Python 3.12, 3.13 and 3.15, so the cause is the platform: the harness's Gaussian draws go through libm's log, cos and sin. A re-run now must match every count, flag and string exactly and every float to 1e-9 relative. The refusal names each field that departs.
+
+The skill count stays 0. Skill is claimed only by a lane's sealed test at its analysis month (GATE-FCST-03).
 
 **Not done.**
 - RL-CON-07 rail is not registered; it waits for StatCan to post the October release time.
-- No Day-1 TestSpec and no size receipts. RL-CON-03's first resolution is the November PPI at 2026-12-15T13:30Z, and GATE-FCST-01 wants both sealed before any resolution exists.
 - No second TSA. FreeTSA signs with ECDSA P-384, which this verifier does not check.
 - Revocation and the ESS signing-certificate attribute are not checked.
 - The fconc-ledger import with GATE-ANCHOR-01's 30 planted backdates (fcb-00v.10.1).

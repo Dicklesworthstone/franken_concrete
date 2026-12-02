@@ -250,6 +250,9 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
     does not finish with 0 or 4 or prints no JSON fails `ScriptFailed`, and a receipt that disagrees with the
     recomputation fails `ReceiptDisagrees`. That covers the script digest, band, calibration flag, power,
     shortfall label, exit code and FX-INF-SMALLT-01's 8 time units. Power below 0.80 is reported, not failed.
+    The gate runs the script's defaults (24 months, 19 districts, lag 3). The lanes' sealed Day-1 receipts come
+    from a frozen copy of the script (`archive/forecasts/inference-size/ff601859…py`), which
+    `tools/week1/day1_testspec.py` re-runs itself; this gate does not.
 24. **GATE-FLAGS-01** (`check-flags`) reads the eight claim-limit names from `NoClaimFlags::NAMES`, so no gate
     source holds them. Every file under `crates/`, `xtask/`, `tools/`, `registries/` and `.github/` that holds one
     fails `FlagLiteralOutsideNoclaim`, except `fconc-core/src/noclaim.rs`, which must hold each exactly once

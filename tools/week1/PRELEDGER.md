@@ -22,7 +22,7 @@ The script evaluates the log ratio with 50-digit decimal arithmetic and rounds p
 
 The entire twelve-row batch is published atomically. Repeating a registration preserves the original timestamps and bytes. Changing the snapshot or release time for the same target is refused. Verification replays the forecast from captured bytes and checks the wire encoding, digest, batch completeness and derived fields. Proof of when a row existed comes from the external witness below, not from the tape.
 
-Each row's `counted` field records its state when it was written: `Unwitnessed` on time, `Late` at or beyond cutoff. The tape is never rewritten, so a later witness does not change that field. The existing public registrations contribute zero to skill counts. The first 12 BLS rows were written without an inference specification or size receipt.
+Each row's `counted` field records its state when it was written: `Unwitnessed` on time, `Late` at or beyond cutoff. The tape is never rewritten, so a later witness does not change that field. The existing public registrations contribute zero to skill counts. The first 12 BLS rows were written without an inference specification or size receipt. The lane-level Day-1 TestSpecs sealed on 2026-12-01 are described under Day-1 TestSpecs below.
 
 ## Rehearse a monthly primary-lane test
 
@@ -219,9 +219,36 @@ Each record stores t_hi = genTime + accuracy. RFC 3161 states genTime to whole s
 
 DigiCert (`http://timestamp.digicert.com`, root DigiCert Trusted Root G4) is the only TSA configured. FreeTSA's 2026 signing key is ECDSA P-384, which this RSA-only verifier does not check. Revocation is not checked, and neither is the ESS signing-certificate attribute that `openssl ts -verify` requires. A witness is necessary for a registration to count, but not sufficient.
 
-The 12 RL-CON-03 registrations were stamped on 2026-12-01; their cutoff is 2026-12-13T13:30Z. The 194 RL-CON-01/02 registrations were stamped the same day; their cutoff is 2026-12-15T00:00Z. The 14 RL-CON-04 registrations followed; their cutoff is 2027-01-02T15:00Z. The 6 RL-CON-07 ready-mix registrations came next; their cutoff is 2026-12-12T13:30Z. The 166 RL-CON-08 registrations followed; their cutoff is 2027-01-15T00:00Z. `openssl ts -verify` against the same pinned root accepts all 392 tokens.
+The 12 RL-CON-03 registrations were stamped on 2026-12-01; their cutoff is 2026-12-13T13:30Z. The 194 RL-CON-01/02 registrations were stamped the same day; their cutoff is 2026-12-15T00:00Z. The 14 RL-CON-04 registrations followed; their cutoff is 2027-01-02T15:00Z. The 6 RL-CON-07 ready-mix registrations came next; their cutoff is 2026-12-12T13:30Z. The 166 RL-CON-08 registrations followed; their cutoff is 2027-01-15T00:00Z. The 7 Day-1 rows (below) followed; the earliest cutoff among them is 2026-12-13T13:30Z. `openssl ts -verify` against the same pinned root accepts all 399 tokens.
 
-The first rule compared `recorded_at` with t_hi itself. The ready-mix batch was stamped within a second of being recorded, and a token requested 0.25 s after its registration stated an earlier whole-second genTime. The rule was then corrected to the end of that second. The stored t_hi values are unchanged. `witness.py` replays each tape with its lane's script (`READERS`).
+The first rule compared `recorded_at` with t_hi itself. The ready-mix batch was stamped within a second of being recorded, and a token requested 0.25 s after its registration stated an earlier whole-second genTime. The rule was then corrected to the end of that second. The stored t_hi values are unchanged. `witness.py` replays each tape with its lane's script (`READERS`), or by its rows' schema (`SCHEMAS`) for the Day-1 tape.
+
+## Day-1 TestSpecs (GATE-FCST-01)
+
+GATE-FCST-01 wants each lane's efficacy test fixed before any of its resolutions exist, together with the lane's FX-INF-NULL-01 size receipt. On 2026-12-01 the owner ruled to seal as the plan sets out (`registries/owner_decisions.toml`, FCST-DAY1-SEAL). `day1_testspec.py` writes one record per lane to `archive/forecasts/day1.jsonl`:
+
+```
+python3 -I tools/week1/day1_testspec.py seal
+python3 -I tools/week1/day1_testspec.py verify --rerun
+python3 -I tools/week1/witness.py verify archive/forecasts/day1.jsonl
+```
+
+RL-CON-01, 02 and 03 register:
+- a one-sided DM-HAC test (Bartlett, lag 3) on d_t, the mean over the lane's series of baseline minus forecaster quantile score. The calendar month is the sample unit;
+- one look at month 24 and α_i = 1/120 (0.025/3, ADR-FCST-05);
+- δ_min = 0.3 SD of d_t, no interim futility rule, and nuisance re-estimation at months 12 and 18.
+
+A record binds the length and SHA-256 of the registration-tape prefix it read, so later registrations do not disturb it, and its receipt by path and SHA-256. `verify` rebuilds every record from those, and `--rerun` re-runs each receipt from seed 1. Every count, flag and string must match, and every float must agree to 1e-9 relative. The harness draws Gaussians through the platform's libm, so the receipts, sealed on macOS, do not re-run byte for byte on the Linux build workers.
+
+Each receipt was made at 24 months, the lane's own series count (38, 59 and 6) and lag 3, by the harness frozen at `archive/forecasts/inference-size/ff601859….py`. That is `forecast_size.py` as it stood at the seal, before its `--design` interface. `day1_testspec.py` refuses to run a copy that does not hash to its name. In all three, the normal critical value 2.394 over-rejects in every regime: 246 to 1,154 screen rejections in 10,000, where the exact band allows 111. Each registers the calibrated value 5.861, the worst regime's (1 − α_i) null quantile, and the fresh null runs stay within the band. Power at δ_min is 0.0047 to 0.041, and every record carries `power_shortfall: true`. With 24 months, a forecaster that is better by 0.3 SD would almost never be detected. The lanes are scored and published regardless, but a skill verdict at month 24 is effectively out of reach. The three receipts differ only in the common-factor regime's counts, because the harness standardizes each month's cross-sectional mean. The series count barely matters; T = 24 and the HAC lag decide the result.
+
+RL-CON-08 is an activity covariate lane. Its record says `NoSkillClaim` and spends no α.
+
+`preledger.py record --test-spec` (above) can bind a design to new RL-CON-03 rows. It does not yet check that design against the lane's sealed Day-1 record, so the two must be kept consistent by hand until it does.
+
+The records sealed at 23:51Z fixed the re-estimation months but not the procedure the gate also names. A sealed record is never rewritten, so each tested lane got one amendment at 23:57Z. An amendment binds its record's digest, adds only a field the record lacks, and is sealed and witnessed before the lane's cutoff. The procedure re-estimates ρ_d (the cross-sectional correlation of the loss differentials), φ (their lag-1 autocorrelation), n_eff and n_req from witnessed first prints. These are planning labels only and never change the sealed test (plan App. D; GATE-DATA-RHO-01).
+
+All 7 rows were stamped by DigiCert before RL-CON-03's 2026-12-13T13:30Z cutoff, the earliest of the four lanes.
 
 ## Record a public batch on GitHub
 

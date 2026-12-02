@@ -72,6 +72,9 @@ def catalog(directory):
         rows = witness.tape_rows(tape)
         if not rows:
             raise ValueError(f"empty tape: {tape.name}")
+        if {row["registration"].get("schema") for row in rows.values()} & set(witness.SCHEMAS):
+            # Day-1 TestSpec records (day1_testspec.py), not forecast registrations; that script verifies them.
+            continue
         sidecar = witness.witness_path(tape)
         records = witness.read_records(sidecar)
         statuses = witness.status(tape, rows=rows, records=records)

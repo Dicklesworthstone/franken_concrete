@@ -370,12 +370,17 @@ def stamp(d):
 # The script that reads and replays each lane's tape.
 READERS = {"RL-CON-03": "preledger.py", "RL-CON-01": "mis_preledger.py", "RL-CON-02": "mis_preledger.py",
            "RL-CON-04": "c30_preledger.py", "RL-CON-07": "statcan_preledger.py", "RL-CON-08": "msha_preledger.py"}
+SCHEMAS = {"FCST-DAY1-1": "day1_testspec.py"}  # tapes whose rows are not forecast registrations
 
 
-def reader(lane):
-    if lane not in READERS:
+def reader(lane, schema=None):
+    """The module that replays a tape: by its rows' schema when SCHEMAS names it, otherwise by lane."""
+    if schema in SCHEMAS:
+        name = SCHEMAS[schema]
+    elif lane in READERS:
+        name = READERS[lane]
+    else:
         raise WitnessError(f"no tape reader for lane {lane!r}")
-    name = READERS[lane]
     spec = importlib.util.spec_from_file_location(name.removesuffix(".py"), HERE / name)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -421,7 +426,8 @@ def tape_rows(tape):
         first = stream.readline()
     if not first:
         return {}
-    module = reader(json.loads(first)["registration"]["lane"])
+    registration = json.loads(first)["registration"]
+    module = reader(registration["lane"], registration.get("schema"))
     return module.read_tape(tape, functools.lru_cache(maxsize=16)(module.load_snapshot))
 
 
@@ -518,7 +524,8 @@ def main():
         tokens = read_records(witness_path(args.tape))
         result = status(args.tape, rows=rows, records=tokens)
         witnessed = sum(1 for s, _ in result.values() if s == "Witnessed")
-        bound = sum(row["registration"]["size_receipt"] is not None for row in rows.values())
+        # Day-1 rows carry a receipt only for a tested lane's record; a covariate lane and an amendment have none.
+        bound = sum(row["registration"].get("size_receipt") is not None for row in rows.values())
         print(json.dumps({"registrations": len(result), "witnessed_before_cutoff": witnessed, "tokens": len(tokens),
                           "size_bound_registrations": bound, "skill_count": 0,
                           "skill_count_reason": "skill requires prospective resolution and a registered assessment"}))
