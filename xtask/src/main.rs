@@ -7,7 +7,7 @@
 //! `check-ot-crates` (GATE-OT-01), `check-core-closure` (GATE-CORE-01), `check-ticket-limit` (GATE-TICKET-LIMIT-01), `check-atlas-dag`
 //! (GATE-ATLAS-DAG-01), `check-fa-link` (GATE-FA-02), `check-capsule`
 //! (GATE-CAPSULE-01's reproduction half), `check-closure` (GATE-CLOSURE-01's production and test legs), `check-fcst-size`
-//! (GATE-FCST-SIZE-01's M0 leg on simulated lanes), `check-flags` (GATE-FLAGS-01), and
+//! (GATE-FCST-SIZE-01's M0 leg on simulated lanes), `check-flags` (GATE-FLAGS-01), `check-anchor` (GATE-ANCHOR-01), and
 //! `check-all`. `registries/gates.toml` says which leg of each gate is in force
 //! at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
@@ -31,7 +31,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-all|gen-refusals> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -77,6 +77,7 @@ fn run() -> Result<i32, String> {
         "check-closure" => &["check-closure"],
         "check-fcst-size" => &["check-fcst-size"],
         "check-flags" => &["check-flags"],
+        "check-anchor" => &["check-anchor"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -101,6 +102,7 @@ fn run() -> Result<i32, String> {
             "check-closure",
             "check-fcst-size",
             "check-flags",
+            "check-anchor",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -172,6 +174,7 @@ fn run() -> Result<i32, String> {
             "check-closure" => "GATE-CLOSURE-01",
             "check-fcst-size" => "GATE-FCST-SIZE-01",
             "check-flags" => "GATE-FLAGS-01",
+            "check-anchor" => "GATE-ANCHOR-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -346,6 +349,26 @@ fn run() -> Result<i32, String> {
                 let runs: Vec<_> = ALPHAS.iter().map(|&d| (d, run_script(&root, d))).collect();
                 let run = check_fcst_size(&script.1, &xtask::capsule_gate::python_version(), &runs);
                 inputs.push(script);
+                run
+            }
+            ("check-anchor", _) => {
+                use xtask::anchor_gate::{INVENTORY, SCRIPT, check_anchor, run_script};
+                let inventory = input(&root, &root.join(INVENTORY))?;
+                let run = check_anchor(&inventory.1, &xtask::capsule_gate::python_version(), &run_script(&root));
+                // The verified bytes: the gate script and its verifier, then every tape and witness file.
+                for p in [SCRIPT, "tools/week1/witness.py", "tools/week1/fixture_pki.py"] {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                inputs.push(inventory);
+                let mut tapes: Vec<PathBuf> = std::fs::read_dir(root.join("archive/forecasts"))
+                    .map_err(|e| format!("archive/forecasts: {e}"))?
+                    .filter_map(|e| e.ok().map(|e| e.path()))
+                    .filter(|p| p.extension().is_some_and(|x| x == "jsonl"))
+                    .collect();
+                tapes.sort();
+                for p in tapes {
+                    inputs.push(input(&root, &p)?);
+                }
                 run
             }
             ("check-flags", _) => {

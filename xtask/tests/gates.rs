@@ -1940,3 +1940,81 @@ fn gate_closure_01_stable_closures_and_px_sub_02_03_refuse() {
         &neg,
     );
 }
+
+/// GATE-ANCHOR-01 (PX-FCST-01): every registration in the committed archive is re-verified and counted only before
+/// its cutoff, and the fresh counts equal `lanes.json`; 30 planted backdates (6 tapes x 5 vectors) are uncounted
+/// with their vector's verdict, and the 12 controls count. Planted receipts name a counted backdate, the wrong
+/// defense, a control that does not count, an inventory that disagrees, a missing plant and a failed script.
+#[test]
+fn gate_anchor_01_counted_registrations_and_planted_backdates() {
+    use fconc_core::gaterec::json::Json;
+    use xtask::anchor_gate::{INVENTORY, SCRIPT, check_anchor, run_script};
+    let inventory = std::fs::read(root().join(INVENTORY)).unwrap();
+    let real = run_script(&root()).unwrap();
+    let run = check_anchor(&inventory, "python3", &Ok(real.clone()));
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    assert!(run.arith[0].1.starts_with("392 of 392 registrations over 6 lanes"), "{:?}", run.arith);
+    assert!(run.arith[1].1.starts_with("30 of 30 planted backdates uncounted (6 lanes x 5 vectors"), "{:?}", run.arith);
+    assert_eq!(run.arith[2].1, "12 of 12 controls counted (own token; on-time fixture token)");
+
+    // Set `key` in the element of array `list` whose lane and vector match.
+    fn edit(j: &mut Json, list: &str, lane: &str, vector: &str, key: &str, v: Json) {
+        let Json::Obj(top) = j else { panic!("not an object") };
+        let Json::Arr(items) = &mut top.iter_mut().find(|(k, _)| k == list).unwrap().1 else { panic!("{list}") };
+        let hit = items
+            .iter_mut()
+            .find(|x| x.get("lane") == Some(&Json::str(lane)) && x.get("vector") == Some(&Json::str(vector)));
+        let Some(Json::Obj(fields)) = hit else { panic!("no {lane} {vector}") };
+        fields.iter_mut().find(|(k, _)| k == key).unwrap().1 = v;
+    }
+    let planted = |change: &dyn Fn(&mut Json)| {
+        let mut j = Json::parse(real.trim()).unwrap();
+        change(&mut j);
+        check_anchor(&inventory, "python3", &Ok(j.encode()))
+    };
+    let names = |r: &CheckRun| r.violations.iter().map(|v| (v.name, v.detail.clone())).collect::<Vec<_>>();
+
+    let neg = planted(&|j| {
+        edit(j, "plants", "RL-CON-03", "forged-cutoff", "verdict", Json::str("Witnessed"));
+        edit(j, "plants", "RL-CON-03", "forged-cutoff", "reason", Json::Null);
+    });
+    assert_eq!(names(&neg)[0], ("BackdateCounted", "RL-CON-03 forged-cutoff: the planted backdate counts".to_owned()));
+    let wrong = names(&planted(&|j| edit(j, "plants", "RL-CON-08", "late-token", "verdict", Json::str("Refused"))));
+    assert_eq!(wrong.len(), 1, "{wrong:?}");
+    assert_eq!(wrong[0].0, "UnexpectedDefense");
+    assert!(
+        wrong[0].1.starts_with(
+            "RL-CON-08 late-token: Some(\"Refused\"), but this vector's defense gives Some(\"Unwitnessed\")"
+        )
+    );
+    let control = names(&planted(&|j| edit(j, "controls", "RL-CON-01", "own-token", "verdict", Json::str("Refused"))));
+    assert_eq!(
+        control,
+        [("ControlNotCounted", "RL-CON-01 own-token: [Some(\"Refused\")], not one Witnessed".to_owned())]
+    );
+    let drift = names(&planted(&|j| {
+        let Json::Obj(top) = j else { panic!() };
+        let Json::Obj(lanes) = &mut top.iter_mut().find(|(k, _)| k == "lanes").unwrap().1 else { panic!() };
+        let Json::Obj(c) = &mut lanes.iter_mut().find(|(k, _)| k == "RL-CON-03").unwrap().1 else { panic!() };
+        c.iter_mut().find(|(k, _)| k == "counted").unwrap().1 = Json::str("11");
+    }));
+    assert_eq!(drift.len(), 1, "{drift:?}");
+    assert_eq!(drift[0].0, "InventoryDisagrees");
+    assert!(drift[0].1.contains("\"RL-CON-03\": (12, 11)"), "{drift:?}");
+    let short = names(&planted(&|j| {
+        let Json::Obj(top) = j else { panic!() };
+        let Json::Arr(items) = &mut top.iter_mut().find(|(k, _)| k == "plants").unwrap().1 else { panic!() };
+        items.retain(|x| {
+            x.get("vector") != Some(&Json::str("borrowed-token")) || x.get("lane") != Some(&Json::str("RL-CON-04"))
+        });
+    }));
+    assert!(short.iter().all(|(n, _)| *n == "ReceiptDisagrees"), "{short:?}");
+    assert!(
+        short[0].1.starts_with("29 plants, not 30 (lanes x vectors once each); missing [\"RL-CON-04 borrowed-token\"]"),
+        "{short:?}"
+    );
+    let crashed = check_anchor(&inventory, "python3", &Err("exited Some(1): anchor_gate: boom".to_owned()));
+    assert_eq!(names(&crashed), [("ScriptFailed", "exited Some(1): anchor_gate: boom".to_owned())]);
+    assert_eq!(names(&check_anchor(&inventory, "python3", &Ok("Traceback".to_owned())))[0].0, "ScriptFailed");
+    record_pair("GATE-ANCHOR-01", "gate-anchor-01", &[SCRIPT, INVENTORY], &run, &neg);
+}

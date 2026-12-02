@@ -38,6 +38,7 @@ pub mod fa_gate;
 pub mod flags_gate;
 pub mod capsule_gate;
 pub mod fsize_gate;
+pub mod anchor_gate;
 pub mod toml;
 pub mod units_gate;
 

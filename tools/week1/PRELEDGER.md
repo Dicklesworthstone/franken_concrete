@@ -2,7 +2,7 @@
 
 `preledger.py` records forecasts for RL-CON-03 from a local, timestamped BLS snapshot in the first-print manifest. Each run writes one month of forecasts for WPU1322 and WPU1331–WPU1335. Use a POSIX filesystem with advisory locking and atomic rename for the tape.
 
-Supply the SHA-256 of a successful BLS capture, the next reference month after the last index in that capture, and the UTC time on the posted BLS release calendar. The operator supplies the release time. The writer derives the cutoff 48 hours earlier and takes the actual recording time from the system clock.
+Supply the SHA-256 of a successful BLS capture, the next reference month after the last index in that capture, and the UTC time on the posted BLS release calendar. The operator supplies the release time, and it must equal the target's entry in `preledger.py`'s `RELEASES`, which is transcribed from BLS's PPI schedule (October 2026 to November 2027, 08:30 ET). The writer and the reader both refuse any other time (222), and they refuse a target the table lacks. A release time that the row could choose would set a later cutoff. A registration made after the real release could then be witnessed "before its cutoff" (PX-FCST-01). The writer derives the cutoff 48 hours earlier and takes the actual recording time from the system clock.
 
 ```sh
 python3 -I tools/week1/preledger.py record --snapshot "$BLS_SNAPSHOT_SHA256" \
@@ -220,6 +220,24 @@ DigiCert (`http://timestamp.digicert.com`, root DigiCert Trusted Root G4) is the
 The 12 RL-CON-03 registrations were stamped on 2026-12-01; their cutoff is 2026-12-13T13:30Z. The 194 RL-CON-01/02 registrations were stamped the same day; their cutoff is 2026-12-15T00:00Z. The 14 RL-CON-04 registrations followed; their cutoff is 2027-01-02T15:00Z. The 6 RL-CON-07 ready-mix registrations came next; their cutoff is 2026-12-12T13:30Z. The 166 RL-CON-08 registrations followed; their cutoff is 2027-01-15T00:00Z. The 7 Day-1 rows (below) followed; the earliest cutoff among them is 2026-12-13T13:30Z. `openssl ts -verify` against the same pinned root accepts all 399 tokens.
 
 The first rule compared `recorded_at` with t_hi itself. The ready-mix batch was stamped within a second of being recorded, and a token requested 0.25 s after its registration stated an earlier whole-second genTime. The rule was then corrected to the end of that second. The stored t_hi values are unchanged. `witness.py` replays each tape with its lane's script (`READERS`), or by its rows' schema (`SCHEMAS`) for the Day-1 tape.
+
+### Planted backdates (GATE-ANCHOR-01)
+
+```bash
+python3 -I -S tools/week1/anchor_gate.py      # one JSON receipt; cargo run -p xtask -- check-anchor records it
+```
+
+`anchor_gate.py` replays all six registration tapes and checks every token again. It counts a registration only by the rule above, and each lane's count must equal `lanes.json`'s `witnessed_before_cutoff`: 392 of 392 on 2026-12-02. It then plants five backdates into a copy of each tape, 30 in all. PX-FCST-01 says a backdated registration claims a time before its cutoff but was made after it:
+
+| Vector | What the copy holds | Defense | Verdict |
+| --- | --- | --- | --- |
+| no-witness | the registration without its token | a witness is required | Unwitnessed |
+| late-token | a token minted an hour after the cutoff | t_hi + 1 s <= cutoff | Unwitnessed |
+| edited-times | that late token, its line claiming earlier gen_time and t_hi | times are read from the token | Refused |
+| borrowed-token | another registration's on-time token | the token's message imprint | Refused |
+| forged-cutoff | the batch claiming a release and cutoff 90 days later | the lane's calendar or cutoff rule | Refused |
+
+The late tokens come from `fixture_pki.py`'s seeded TSA, which is trusted only inside the gate. Two controls per tape must count: the registration's own token, and an on-time token from the fixture TSA. Without them, every plant result would be vacuous. The forged-cutoff plant found the one gap so far. The RL-CON-03 reader accepted a release time chosen by the row until `RELEASES` pinned BLS's schedule; the C30 and StatCan calendars and the MIS and MSHA cutoff rules already refused it. Not covered: ADR-FCST-01's MIS bound, the last mirror poll that found the first print absent. RL-CON-01 and RL-CON-02 use the lane table's M+45d cutoff, and RL-CON-08 uses Q+15d.
 
 ## Day-1 TestSpecs (GATE-FCST-01)
 

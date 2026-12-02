@@ -270,6 +270,19 @@ kill = "the PR is refused"
 fallback = "register the small-T calibrated critical value (the worst regime's 1 - alpha_i quantile), re-checked on fresh seeds (plan §10.7 failure path)"
 
 [[gate]]
+id = "GATE-ANCHOR-01"
+leg = "M0"
+from = "M0"
+section = "§10.7"
+commands = ["check-anchor"]
+pass_rule = "tools/week1/anchor_gate.py under python3 -I -S replays every registration tape under archive/forecasts through its lane's reader and re-verifies every RFC 3161 token against the pinned root (tools/week1/witness.py). A registration counts when recorded_at < t_hi + 1 s <= information_cutoff, and each lane's fresh (registrations, counted) must equal archive/forecasts/lanes.json's registrations and witnessed_before_cutoff. PX-FCST-01: 30 planted backdates, 6 registration tapes x 5 vectors (no witness and a late token: Unwitnessed; a late token with edited times, an on-time token borrowed from another registration, and a forged later release and cutoff: Refused), are uncounted 30/30, each with its vector's verdict. Two controls per tape (its own token; an on-time fixture token) must count. This leg never returns InsufficientEvidence. Not built: a Rust token verifier, revocation and ESS, a second TSA, and ADR-FCST-01's MIS bound (the last mirror poll that found the first print absent; RL-CON-01/02 use M+45d)."
+prerequisites = ["tools/week1/anchor_gate.py", "tools/week1/witness.py", "tools/week1/fixture_pki.py", "archive/forecasts/lanes.json", "python3"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused; a counted backdate is KILL-FCST-1's ProhibitedAction integrity branch (plan §10.7)"
+fallback = "none: the breached registrations are uncounted and every claim built on them is quarantined"
+
+[[gate]]
 id = "GATE-FLAGS-01"
 leg = "M0"
 from = "M0"
