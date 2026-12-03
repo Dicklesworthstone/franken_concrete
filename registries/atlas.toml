@@ -94,7 +94,7 @@ layer = "shell"
 milestone = "M0"
 maturity = ["M0:AP"]
 deps = ["fconc-core", "fconc-wire", "fconc-ledger"]
-external = []   # asupersync =0.7.0 (ADR-PROG-13), once its closure is reviewed
+external = ["asupersync"]   # asupersync =0.7.0 (ADR-PROG-13, ADR-SUB-01, ADR-SUB-03)
 
 [[crate]]
 name = "fconc-cli"

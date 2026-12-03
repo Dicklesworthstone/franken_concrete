@@ -1,0 +1,19 @@
+[package]
+name = "fconc-runtime"
+description = "Structured concurrency runtime shell for FrankenConcrete built on asupersync =0.7.0"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+asupersync = { version = "=0.7.0", default-features = false, features = ["runtime-core", "native-runtime", "process"] }
+fconc-core = { path = "../fconc-core" }
+fconc-ledger = { path = "../fconc-ledger" }
+fconc-wire = { path = "../fconc-wire" }
+
+[lints]
+workspace = true

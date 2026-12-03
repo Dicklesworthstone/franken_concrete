@@ -4,9 +4,11 @@
 //! timestamp or register a forecast, authenticate a resolution, or establish forecast skill.
 //! A registry must separately bind the target's measurand, units, support, source and vintage.
 //!
-//! Quantile, interval and WIS scores have the target's units; Brier scores are dimensionless.
-//! All outputs are exact reduced rationals. A finite quantile grid is a QuantileScore, never CRPS.
-//! This module does not implement log scores, CRPS, calibration or statistical inference.
+//! Quantile, interval and WIS scores have the target's units; Brier and log scores are dimensionless.
+//! Quantile/interval/WIS/Brier outputs are exact reduced rationals. Genuine unclipped log scores return
+//! `-ln(p_obs)` in `f64` (returning `+inf` when a realized outcome was assigned probability 0); registering
+//! any probability floor or clipping rule refuses `FCONC-REF-244` (`ImproperScore`; `FX-SCORE-FLOOR-01`).
+//! A finite quantile grid is a QuantileScore, never CRPS.
 
 use fconc_core::refusal::RefusalCode;
 use fconc_core::units::{Rational, Result, UnitError};
@@ -325,6 +327,8 @@ impl BinaryForecast {
         error.checked_mul(error)
     }
 }
+
+pub use crate::log_score::LogScoreRule;
 
 /// A complete categorical distribution with an exact probability sum of one.
 #[derive(Clone, Debug, Eq, PartialEq)]

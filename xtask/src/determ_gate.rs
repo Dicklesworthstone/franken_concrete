@@ -55,7 +55,7 @@ fn key(n: u8) -> Key {
 }
 
 /// 00:00Z on a date of 2026 or 2027, in microseconds (days from 1970-01-01 counted directly).
-fn day(y: i64, m: i64, d: i64) -> ConcreteTime {
+pub(crate) fn day(y: i64, m: i64, d: i64) -> ConcreteTime {
     let (y, m) = if m <= 2 { (y - 1, m + 9) } else { (y, m - 3) };
     let era = y.div_euclid(400);
     let yoe = y - era * 400;

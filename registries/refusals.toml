@@ -915,7 +915,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
-forwarded_by = ["fconc-ledger", "fconc-cli"]
+forwarded_by = ["fconc-ledger", "fconc-wire", "fconc-sealer", "fconc-cli"]
 fix_cmd = "fconc units explain"
 fix_hint = "rescale the unit, or split the operation (`fconc units explain`)"
 fix_source = "plan:2291"
@@ -948,7 +948,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
-forwarded_by = ["fconc-wire", "fconc-cli"]
+forwarded_by = ["fconc-wire", "fconc-sealer", "fconc-cli"]
 fix_hint = "re-encode as a canonical decimal string"
 fix_source = "plan:2294"
 
@@ -1465,7 +1465,7 @@ fix_source = "authored:2026-11-29"
 [[refusal]]
 code = "FCONC-REF-222"
 crate = "fconc-core"
-forwarded_by = ["fconc-ledger", "fconc-cli"]
+forwarded_by = ["fconc-ledger", "fconc-verify", "fconc-sealer", "fconc-cli"]
 name = "DigestMismatch"
 meaning = "hash chain or CAS; exit 8"
 section = "§11.6"
@@ -2966,6 +2966,7 @@ fix_source = "plan:11542"
 
 [[refusal]]
 code = "FCONC-REF-513"
+crate = "fconc-wire"
 name = "CxOutsideRuntime"
 meaning = "a Cx in a core crate, wire type or kernel signature (exit 8)"
 section = "§30.9"
@@ -3115,6 +3116,7 @@ crate = "xtask"
 
 [[refusal]]
 code = "FCONC-REF-526"
+crate = "fconc-verify"
 name = "WorkflowOrForeignRelease"
 meaning = "a .github/workflows file, or an artifact released outside DSR (exit 8)"
 section = "§30.9"
@@ -3126,6 +3128,7 @@ fix_source = "plan:11556"
 
 [[refusal]]
 code = "FCONC-REF-527"
+crate = "fconc-verify"
 name = "RequiredCheckMissing"
 meaning = "a foundational gate not in required_checks, or no DSR receipt (exit 8)"
 section = "§30.9"
@@ -3137,6 +3140,7 @@ fix_source = "plan:11557"
 
 [[refusal]]
 code = "FCONC-REF-528"
+crate = "fconc-verify"
 name = "ReleaseBindingMismatch"
 meaning = "receipts bind different source, toolchain or closure hashes (exit 8)"
 section = "§30.9"
@@ -3407,6 +3411,7 @@ fix_source = "plan:14246"
 
 [[refusal]]
 code = "FCONC-REF-562"
+crate = "fconc-wire"
 name = "AggPropertyRefUnresolved"
 meaning = "a reference resolves to no pinned pack row (exit 8)"
 section = "§35.7"
@@ -3474,6 +3479,7 @@ fix_source = "plan:14252"
 
 [[refusal]]
 code = "FCONC-REF-568"
+crate = "fconc-wire"
 name = "AdapterFieldMissing"
 meaning = "a derived adapter field or the clock map is missing (exit 3)"
 section = "§35.7"
@@ -3485,6 +3491,7 @@ fix_source = "plan:14253"
 
 [[refusal]]
 code = "FCONC-REF-569"
+crate = "fconc-wire"
 name = "RetiredMassRepresentation"
 meaning = "MassLb or another non-canonical mass type in a seam or schema (exit 8)"
 section = "§35.7"
@@ -3496,6 +3503,7 @@ fix_source = "plan:14254"
 
 [[refusal]]
 code = "FCONC-REF-570"
+crate = "fconc-wire"
 name = "MoistureRatioDomain"
 meaning = "a moisture ratio out of domain, or a ratio bridge applied to a mass (exit 3)"
 section = "§35.7"
@@ -3529,6 +3537,7 @@ fix_source = "plan:14257"
 
 [[refusal]]
 code = "FCONC-REF-575"
+crate = "fconc-wire"
 name = "SchemaCompatUndeclared"
 meaning = "a suite schema changes without compatibility class and migration (exit 8)"
 section = "§35.7"
@@ -3551,6 +3560,7 @@ fix_source = "plan:14259"
 
 [[refusal]]
 code = "FCONC-REF-601"
+crate = "fconc-sealer"
 name = "SealedTruthOutsideSealer"
 name_authored = true
 meaning = "Sealed-truth access outside the sealer (exit 7)"
@@ -3722,6 +3732,7 @@ fix_source = "plan:9892"
 
 [[refusal]]
 code = "FCONC-REF-618"
+crate = "fconc-sealer"
 name = "SealerSeparationAbsent"
 name_authored = true
 meaning = "Sealer separation absent (exit 7)"
@@ -3783,6 +3794,7 @@ fix_source = "plan:9897"
 
 [[refusal]]
 code = "FCONC-REF-625"
+crate = "fconc-sealer"
 name = "RequestKeyDigestChanged"
 name_authored = true
 meaning = "Request key reused with a changed digest (exit 6)"
@@ -3809,6 +3821,7 @@ fix_source = "plan:9899"
 
 [[refusal]]
 code = "FCONC-REF-627"
+crate = "fconc-sealer"
 name = "ScoredBeforeCommit"
 name_authored = true
 meaning = "Scored before commit, or stale or invalid quote (exit 6)"
@@ -3906,6 +3919,7 @@ fix_source = "plan:9907"
 
 [[refusal]]
 code = "FCONC-REF-639"
+crate = "fconc-core"
 name = "CacheKeyIncomplete"
 meaning = "a consequence-cache key misses a semantic dependency (exit 8)"
 section = "§27.19"

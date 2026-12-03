@@ -76,24 +76,89 @@ class RealManifestTests(unittest.TestCase):
         actual = self.cli("--snapshot", digest, "--require-dates")
         self.assertEqual(actual.returncode, 0, actual.stderr)
         row = json.loads(actual.stdout)
-        self.assertEqual((row["sha256"], row["valid_period"], row["refreshed_at"]),
-                         (digest, "2026-10", "2026-12-01T15:00:00Z"))
+        self.assertEqual((row["sha256"], row["valid_period"], row["refreshed_at"], row["refreshed_at_basis"]),
+                         (digest, "2026-10", "2026-12-01T15:00:00Z", "http_last_modified"))
         missing = self.cli("--snapshot", "0" * 64)
         self.assertEqual(missing.returncode, 8)
         self.assertIn("FCONC-REF-272", missing.stderr)
 
-    def test_legacy_statcan_replay_separates_three_clocks(self):
-        row = next(r for r in map(json.loads, verifier.capture.MANIFEST.read_text().splitlines())
-                   if r["source_id"] == "CA-01" and r["captured_at"].startswith("2026-11-30T"))
-        replay = self.cli("--snapshot", row["sha256"])
-        self.assertEqual(replay.returncode, 0, replay.stderr)
-        fields = json.loads(replay.stdout)
-        self.assertEqual(fields["valid_period"]["803591"], "2026-09-01")
-        self.assertEqual(fields["published_at"]["803591"], "2026-11-13T13:30:00Z")
-        self.assertIsNone(fields["refreshed_at"])
-        strict = self.cli("--snapshot", row["sha256"], "--require-dates")
-        self.assertEqual(strict.returncode, 3)
-        self.assertIn("FCONC-REF-273", json.loads(strict.stdout)["error"])
+    def test_legacy_statcan_and_bls_replay_use_data02_api_refresh_basis(self):
+        manifest_rows = [json.loads(line) for line in verifier.capture.MANIFEST.read_text().splitlines()]
+        ca01 = next(r for r in manifest_rows if r["source_id"] == "CA-01" and r["captured_at"].startswith("2026-11-30T"))
+        strict_ca = self.cli("--snapshot", ca01["sha256"], "--require-dates")
+        self.assertEqual(strict_ca.returncode, 0, strict_ca.stderr)
+        ca_fields = json.loads(strict_ca.stdout)
+        self.assertEqual(ca_fields["valid_period"]["803591"], "2026-09-01")
+        self.assertEqual(ca_fields["published_at"]["803591"], "2026-11-13T13:30:00Z")
+        self.assertIsNone(ca_fields["published_at"]["803590"])
+        self.assertEqual(ca_fields["refreshed_at"], "2026-11-13T13:30:00Z")
+        self.assertEqual(ca_fields["refreshed_at_basis"], "statcan_release_time")
+
+        bls = next(r for r in manifest_rows
+                   if r["source_id"] == "BLS-01..08,14" and r["captured_at"].startswith("2026-11-30T"))
+        strict_bls = self.cli("--snapshot", bls["sha256"], "--require-dates")
+        self.assertEqual(strict_bls.returncode, 0, strict_bls.stderr)
+        bls_fields = json.loads(strict_bls.stdout)
+        self.assertEqual(bls_fields["valid_period"]["WPU1322"], "2026-10")
+        self.assertEqual(bls_fields["published_at"]["WPU1322"], "2026-11-13T13:30:00Z")
+        self.assertEqual(bls_fields["refreshed_at"], "2026-11-13T13:30:00Z")
+        self.assertEqual(bls_fields["refreshed_at_basis"], "bls_ppi_release_schedule")
+
+        # EPA-09 has no Last-Modified and is outside DATA02-API-REFRESH; it must still fail closed.
+        epa09 = next(r for r in manifest_rows if r["source_id"] == "EPA-09")
+        strict_epa = self.cli("--snapshot", epa09["sha256"], "--require-dates")
+        self.assertEqual(strict_epa.returncode, 3)
+        self.assertIn("FCONC-REF-273", json.loads(strict_epa.stdout)["error"])
+
+    def test_unpinned_bls_month_and_suppressed_statcan_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = root / "archive/first-print"
+            archive.mkdir(parents=True)
+            # BLS response for an unpinned month (2029-M01) must have refreshed_at=None.
+            bls_payload = {
+                "status": "REQUEST_SUCCEEDED",
+                "Results": {
+                    "series": [
+                        {"seriesID": sid, "data": [{"year": "2029", "period": "M01", "value": "100.0", "footnotes": []}]}
+                        for sid in verifier.capture.BLS_SERIES
+                    ]
+                },
+            }
+            bls_file = archive / "bls_unpinned.json"
+            bls_file.write_text(json.dumps(bls_payload))
+            row = {
+                "schema": verifier.capture.SCHEMA,
+                "source_id": "BLS-01..08,14",
+                "fetch_outcome": "Records",
+                "captured_at": "2026-12-02T00:00:00.000000Z",
+                "captured_unix_us": 1796169600000000,
+                "sha256": verifier.capture.sha256(bls_file),
+                "bytes": bls_file.stat().st_size,
+                "store": "repo",
+                "path": "archive/first-print/bls_unpinned.json",
+                "last_modified": None,
+            }
+            with patch.multiple(verifier.capture, ROOT=root, ARCHIVE=archive):
+                with self.assertRaisesRegex(verifier.MetadataError, "FCONC-REF-273"):
+                    verifier.verify(row, require_dates=True)
+            # StatCan response where every vector's releaseTime is None must also fail closed.
+            sc_payload = [
+                {"status": "SUCCESS", "object": {"vectorId": vid, "vectorDataPoint": [{"refPer": "2026-09-01", "releaseTime": None}]}}
+                for vid in verifier.capture.STATCAN_VECTORS["CA-01"]
+            ]
+            sc_file = archive / "statcan_none.json"
+            sc_file.write_text(json.dumps(sc_payload))
+            sc_row = {
+                **row,
+                "source_id": "CA-01",
+                "sha256": verifier.capture.sha256(sc_file),
+                "bytes": sc_file.stat().st_size,
+                "path": "archive/first-print/statcan_none.json",
+            }
+            with patch.multiple(verifier.capture, ROOT=root, ARCHIVE=archive):
+                with self.assertRaisesRegex(verifier.MetadataError, "FCONC-REF-273"):
+                    verifier.verify(sc_row, require_dates=True)
 
 
 if __name__ == "__main__":

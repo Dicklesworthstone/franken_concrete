@@ -1,7 +1,18 @@
 # FrankenConcrete workspace (plan §31). Main and core build on stable Rust 1.95, edition 2024 (ADR-SUB-02, P-5).
 [workspace]
 resolver = "3"
-members = ["crates/fconc-core", "crates/fconc-ledger", "crates/fconc-wire", "crates/fconc-cli", "xtask"]
+members = [
+    "crates/fconc-core",
+    "crates/fconc-ledger",
+    "crates/fconc-wire",
+    "crates/fconc-verify",
+    "crates/fconc-sealer",
+    "crates/fconc-mirror",
+    "crates/fconc-ingest",
+    "crates/fconc-runtime",
+    "crates/fconc-cli",
+    "xtask",
+]
 
 [workspace.package]
 version = "0.0.1"

@@ -1,0 +1,32 @@
+//! Live offline ingestion verification against the committed `registries/sources.toml` and
+//! `archive/first-print/MANIFEST.jsonl` (`BD-003`, `GATE-DATA-02`, `INV-DATA-5`, `INV-DATA-6`).
+
+use fconc_ingest::{SourceRegistry, verify_manifest_rows};
+use std::path::Path;
+
+#[test]
+fn real_manifest_verifies_against_sources_registry_and_negative_controls_refuse() {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().parent().unwrap();
+    let sources_text = std::fs::read_to_string(repo_root.join("registries/sources.toml")).unwrap();
+    let manifest_text = std::fs::read_to_string(repo_root.join("archive/first-print/MANIFEST.jsonl")).unwrap();
+    let registry = SourceRegistry::parse_toml(&sources_text);
+    assert!(registry.source_ids.len() >= 15, "expected Week-1 and rights fixture sources");
+
+    let rows = verify_manifest_rows(&manifest_text, &registry, repo_root)
+        .expect("committed MANIFEST.jsonl must validate against registries/sources.toml");
+    assert_eq!(rows.len(), 24, "expected all 24 committed first-print-capture/1 rows");
+
+    // Unknown source_id refuses FCONC-REF-250.
+    let bad_source = r#"{"schema":"first-print-capture/1","source_id":"UNKNOWN-99","fetch_outcome":"Records","bytes":10,"store":"local","path":"$BIG_SCRATCH/x"}"#;
+    assert_eq!(verify_manifest_rows(bad_source, &registry, repo_root).unwrap_err().code, 250);
+
+    // Missing repo object refuses FCONC-REF-272 (INV-DATA-5: no silent stand-in fallback).
+    let missing_obj = r#"{"schema":"first-print-capture/1","source_id":"USGS-01","fetch_outcome":"Records","bytes":10,"store":"repo","path":"archive/first-print/does-not-exist.xlsx"}"#;
+    assert_eq!(verify_manifest_rows(missing_obj, &registry, repo_root).unwrap_err().code, 272);
+
+    // Unproven TrueZeroRecords and 0-byte Records refuse FCONC-REF-276 (INV-DATA-6).
+    let bad_zero = r#"{"schema":"first-print-capture/1","source_id":"EPA-09","fetch_outcome":"TrueZeroRecords","bytes":2,"store":"local","path":"$BIG_SCRATCH/x"}"#;
+    assert_eq!(verify_manifest_rows(bad_zero, &registry, repo_root).unwrap_err().code, 276);
+    let empty_rec = r#"{"schema":"first-print-capture/1","source_id":"EPA-09","fetch_outcome":"Records","bytes":0,"store":"local","path":"$BIG_SCRATCH/x"}"#;
+    assert_eq!(verify_manifest_rows(empty_rec, &registry, repo_root).unwrap_err().code, 276);
+}

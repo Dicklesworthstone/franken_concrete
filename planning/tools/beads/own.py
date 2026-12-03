@@ -83,7 +83,7 @@ for n in SPECS:
             idseed[i].add(k)
             if i in R:
                 secs[k].add(norm(R[i]['sec']))
-    elif '/GATE-' in k or k.startswith('kill/'):
+    elif '/GATE-' in k or '/INT-' in k or k.startswith('kill/'):
         seed = n['parent'] if k.startswith('kill/') else k.split('/')[0]
         i = k[5:] if k.startswith('kill/') else k.split('/')[1].split('#')[0]
         idseed[i].add(seed)

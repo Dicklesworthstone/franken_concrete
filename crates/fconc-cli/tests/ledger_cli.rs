@@ -338,7 +338,10 @@ fn all_ledger_schemas_and_doctor_truthfully_describe_the_bounded_surface() {
     assert!(data(&guide).get("ledger_inputs").is_some());
     let doctor = run(&["doctor"], 4);
     assert_eq!(data(&doctor).get("ledger").unwrap().get("state"), Some(&Json::str("LocalDurableStoreAvailable")));
-    assert_eq!(data(&doctor).get("runtime").unwrap().get("state"), Some(&Json::str("NotIntegrated")));
+    let runtime = data(&doctor).get("runtime").unwrap();
+    assert_eq!(runtime.get("state"), Some(&Json::str("Integrated")));
+    assert_eq!(runtime.get("asupersync_version"), Some(&Json::str("0.7.0")));
+    assert_eq!(runtime.get("cx_checkpoint_ok"), Some(&Json::Bool(true)));
     assert_eq!(data(&doctor).get("sealer").unwrap().get("state"), Some(&Json::str("NotIntegrated")));
 }
 

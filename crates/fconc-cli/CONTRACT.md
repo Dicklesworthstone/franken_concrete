@@ -1,9 +1,11 @@
 # fconc-cli CONTRACT (read-only M0 calculators and supplied replays)
 
-The canonical fconc binary exposes executable quality calculations and discovery. It is a partial BD-013 surface.
-The asupersync integration, sealer and operational simulation are not connected; doctor reports that explicitly
-and exits degraded. Local durable journal/CAS/MMR verification, restore checks and recovery preview are available.
-Supplied scenarios can replay exact economic lifecycles, conserved physical transitions and paired forecasts.
+The canonical fconc binary exposes executable quality calculations, strict envelope verification, and discovery.
+It is a partial BD-013 surface wired to `fconc-runtime` (`asupersync = "=0.7.0"` current-thread `Cx` probe reached
+by `fconc doctor`). Separate-OS-user sealer isolation and operational simulation remain unattached; `doctor` reports
+that explicitly and exits degraded. Local durable journal/CAS/MMR verification, restore checks and recovery preview
+are available. Supplied scenarios can replay exact economic lifecycles, conserved physical transitions and paired
+forecasts.
 
 ## Inputs
 
@@ -30,10 +32,10 @@ remain successful calculations and carry typed triggers, initial obligations and
 Registered commands: triage (also the bare invocation), capabilities, doctor, robot-docs,
 refusal explain, quality fcr, quality evaluate, quality cores, quality investigate, load check, evidence derive, forecast score,
 forecast lanes, kiln clinker, kiln calcine, batch water, econ replay, ledger audit, forecast replay,
-sources audit, sources availability, ledger verify, ledger restore-verify and ledger recover (preview). The single registry generates their metadata
-and typed outputs. Evidence requests name a transform and comma-separated canonical evidence-class names; the
-core computes their partial-order meet and ceiling. These declarations are hypothetical algebra inputs and are
-never admitted as observations, calibration or source verification.
+sources audit, sources availability, ledger verify, ledger restore-verify, ledger recover (preview), and envelope verify.
+The single registry generates their metadata and typed outputs. Evidence requests name a transform and comma-separated
+canonical evidence-class names; the core computes their partial-order meet and ceiling. These declarations are
+hypothetical algebra inputs and are never admitted as observations, calibration or source verification.
 
 ## Invariants
 

@@ -64,10 +64,29 @@ preview retains effect state none; it performs no recovery itself.
 
 ## What it does not claim
 
-Full FMT-ENV-1 decoding, generic dynamic extensions, observed evidence admission, decision-grade claims, input
-authorization, source verification, sealed scorer receipts, authenticity of externally supplied envelope bytes,
-or the completed envelope gate. The raw JSON subset deliberately has no floating estimate type; these commands
-produce exact values only. Discovery documents are machine-readable shape notes, not complete JSON Schema.
+Generic dynamic extensions, observed evidence admission, decision-grade claims, input authorization, source
+verification, sealed scorer receipts, authenticity of externally supplied envelope bytes, sibling-side
+conformance legs (FQ/FA/fsim), or the M2 MCP sidecar. The raw JSON subset deliberately has no floating estimate
+type; these commands produce exact values only. Discovery documents are machine-readable shape notes, not
+complete JSON Schema.
+
+## M0 Wire Decoder, Exchange Schemas, and Seams
+
+- `decode`: strict, zero-dependency `FMT-ENV-1` envelope and `Epistemic` fragment decoder enforcing all 14
+  normative top-level keys in wire order, one location per field (IR-26 L1), canonical decimal-string exact
+  integers (refusing JSON numbers, `-0`, leading zeros, or duplicate keys with `FCONC-REF-175`), closed exit
+  classes (never 1; exit 9 iff `effect_state.state == "unknown"`; `partial_recoverable` only for 240), and
+  `NoClaimFlags::verify` (`FCONC-REF-400`). Wired into the CLI as `fconc envelope verify`.
+- `exchange`: `ExactInt(i128)` canonical decimal codec (`FX-WIRE-INT-01`, `FX-WIRE-MCP-01`, `FX-WIRE-MCP-02`)
+  and `SuiteSchema` (`FMT-SUITE-1`) validator refusing retired `MassLb` (`FCONC-REF-569`), runtime/`Cx` tokens
+  (`FCONC-REF-513`), and undeclared compatibility classes (`FCONC-REF-575`).
+- `agg`: FQ exchange objects (`SeamMass`, `SourceQuantity`, `WaterTerm`, `MoistureBasisBridge` refusing 570,
+  `AggPropertyRef`, `AggCustodyReceipt`, `AggOffer`, `AggSupplyEvent`) with zero `MassLb` types and exact
+  conservation / quantization receipts (`FX-FQ-MASS-01`, `-02`, `FX-FQ-MOIST-01`, `FX-FQ-CONS-01`, `PX-SEAM-02`).
+- `fa_intent`: Cx-free FA intent/outbox exchange types (`IdemKey`, `SlotKey`, `FaOutcome`, `CommitState`,
+  `Retry`, `FaFailureKind`, `EnvKind`, `FaCode`, `FaReceiptRef`).
+- `records`: mass-first `FMT-LOADEV-1` (`LoadEvent`) and `FMT-TICKET-1` (`DeliveryTicket`) with revisions
+  and load genealogy.
 
 `evidence::DeriveOutput` is a typed explanation of hypothetical class inputs. Its constructor computes the
 result from the exact supplied inputs and transform; callers cannot substitute a different computed label.

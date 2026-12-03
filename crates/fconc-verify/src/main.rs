@@ -1,0 +1,88 @@
+//! Standalone offline verifier binary (`fconc-verify`, plan §31.4, `M0:IV`).
+
+use fconc_core::gaterec::json::Json;
+use fconc_verify::release::{QualificationReceipt, ReleaseReceipt, verify_release_binding};
+use fconc_verify::{VerifyError, verify_envelope_str, verify_gate_record, verify_ledger_store};
+use std::collections::BTreeSet;
+use std::process::ExitCode;
+
+fn run(args: &[String]) -> Result<Json, VerifyError> {
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    match words.as_slice() {
+        ["ledger", path] => {
+            let cp = verify_ledger_store(path)?;
+            Ok(Json::obj(vec![
+                ("verified", Json::Bool(true)),
+                ("kind", Json::str("ledger")),
+                ("cell", Json::Str(cp.cell.get().to_string())),
+                ("seq", Json::Str(cp.seq.to_string())),
+                ("last", Json::str(&cp.last.to_hex())),
+                ("root", Json::str(&cp.root.to_hex())),
+            ]))
+        }
+        ["envelope", path] => {
+            let raw = std::fs::read_to_string(path).map_err(|e| VerifyError::io(format!("read {path}: {e}")))?;
+            let decoded = verify_envelope_str(&raw)?;
+            Ok(Json::obj(vec![
+                ("verified", Json::Bool(true)),
+                ("kind", Json::str("envelope")),
+                ("verb", Json::str(&decoded.verb)),
+                ("status", Json::str(&decoded.status)),
+                ("exit", Json::Int(i128::from(decoded.exit))),
+                ("weakest_class", Json::str(&decoded.epistemic.weakest_class)),
+            ]))
+        }
+        ["gaterec", rec_path, log_path] => {
+            let rec = std::fs::read(rec_path).map_err(|e| VerifyError::io(format!("read {rec_path}: {e}")))?;
+            let log = std::fs::read(log_path).map_err(|e| VerifyError::io(format!("read {log_path}: {e}")))?;
+            let verified = verify_gate_record(&rec, &log)?;
+            Ok(Json::obj(vec![
+                ("verified", Json::Bool(true)),
+                ("kind", Json::str("gaterec")),
+                ("gate", Json::str(&verified.gate)),
+                ("leg", Json::str(&verified.leg)),
+                ("verdict", Json::str(verified.verdict.kind())),
+                ("digest", Json::str(&verified.digest().to_hex())),
+            ]))
+        }
+        ["release", qual_path, rel_path, rest @ ..] => {
+            let q_raw = std::fs::read_to_string(qual_path).map_err(|e| VerifyError::io(format!("read {qual_path}: {e}")))?;
+            let r_raw = std::fs::read_to_string(rel_path).map_err(|e| VerifyError::io(format!("read {rel_path}: {e}")))?;
+            let qual = QualificationReceipt::decode_json(&q_raw)?;
+            let rel = ReleaseReceipt::decode_json(&r_raw)?;
+            let req: Vec<&str> = rest.to_vec();
+            verify_release_binding(&qual, &rel, &req, &BTreeSet::new())?;
+            Ok(Json::obj(vec![
+                ("verified", Json::Bool(true)),
+                ("kind", Json::str("release")),
+                ("source_commit", Json::str(&rel.source_commit)),
+                ("artifact_sha256", Json::str(&rel.artifact_sha256)),
+            ]))
+        }
+        _ => Err(VerifyError {
+            refusal: None,
+            exit: 2,
+            detail: "usage: fconc-verify <ledger PATH | envelope PATH | gaterec RECORD LOG | release QUAL REL [REQUIRED_GATE...]>".to_owned(),
+        }),
+    }
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match run(&args) {
+        Ok(json) => {
+            println!("{}", json.encode());
+            ExitCode::from(0)
+        }
+        Err(err) => {
+            let out = Json::obj(vec![
+                ("verified", Json::Bool(false)),
+                ("exit", Json::Int(i128::from(err.exit))),
+                ("refusal", err.refusal.map_or(Json::Null, |c| Json::Str(c.to_string()))),
+                ("error", Json::str(&err.detail)),
+            ]);
+            println!("{}", out.encode());
+            ExitCode::from(err.exit)
+        }
+    }
+}

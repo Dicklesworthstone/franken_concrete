@@ -60,14 +60,22 @@ def verify(row, require_dates):
     outcome, detail, fields = capture.inspect_payload(source, path.name, path)
     if row["fetch_outcome"] != outcome:
         raise MetadataError(f"FCONC-REF-276: recorded {row['fetch_outcome']}, observed {outcome}: {detail}")
-    refreshed = capture.refresh_time(row.get("last_modified"))
-    dates = {"valid_period": None, "published_at": None, "refreshed_at": refreshed, **(fields or {})}
+    refreshed, refreshed_basis = capture.refresh_time_with_basis(source, row.get("last_modified"), fields)
+    dates = {
+        "valid_period": None,
+        "published_at": None,
+        "refreshed_at": refreshed,
+        "refreshed_at_basis": refreshed_basis,
+        **(fields or {}),
+    }
     # Legacy rows may contain a combined period/flag or period/release string. Derive those views
     # from the archived bytes. For the newer writer the separated fields must agree on replay.
-    if "refreshed_at" in row and any(dates[k] != row.get(k) for k in dates):
-        raise MetadataError("FCONC-REF-273: manifest clocks or period metadata differ from archived evidence")
-    if require_dates and (not dates["valid_period"] or refreshed is None):
-        raise MetadataError("FCONC-REF-273: reporting period or HTTP refresh time unavailable")
+    if "refreshed_at" in row:
+        check_keys = [k for k in dates if k != "refreshed_at_basis" or "refreshed_at_basis" in row]
+        if any(dates[k] != row.get(k) for k in check_keys):
+            raise MetadataError("FCONC-REF-273: manifest clocks or period metadata differ from archived evidence")
+    if require_dates and (not dates["valid_period"] or refreshed is None or refreshed_basis is None):
+        raise MetadataError("FCONC-REF-273: reporting period or publisher/HTTP refresh time unavailable")
 
     micros = row.get("captured_unix_us")
     recorded, capture_date = None, None

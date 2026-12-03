@@ -362,6 +362,19 @@ the exact identities and `[0, capacity]` (vertex enumeration). `contraction(c, p
 Disclosures from one cluster are fitted once, and two that disagree are `TwinError::ClusterConflict`. The EnSRF,
 `CapacityEstimate`, `EmpiricalCalibration` and the rendering guard are later work. It emits no refusal.
 
+## The consequence-cache key (P4 §27.9, GPR EM-04; GATE-POST-03 toy)
+
+`cachekey::ConsequenceLaw` is the complete conditional law and evaluation contract behind a money-valued consequence:
+outcome-family version, exposure state, policy continuation, ICC, tail family, serial dependence, cure conditions,
+lab-bias member, time basis, discount, currency, specification and rule editions, cap and coverage terms, consequence
+cost, μ, s, N, and the Monte Carlo algorithm and accuracy contract (structured parts as opaque references, scalars as
+exact rationals). `key()` is the domain-separated digest of all twenty fields; `trigger_key()` digests only the
+thirteen a trigger count depends on. `TriggerCountCache` holds `TriggerCounts`, never money, and
+`ConsequenceCache::value_counts` turns counts into money only under the full key of the law being valued.
+`ConsequenceCache::get` under a key other than the law's full key, counts from another trigger-count law, and a
+second different value under one full key each refuse 639 and quarantine the receipt. Refusal 639 belongs to this
+slice. It values nothing itself: the caller supplies E[L].
+
 ## Exact economic exposure lifecycles (BD-054)
 
 `econ::ExposureBook` replays additive contingent losses through recognize, remeasure, settle and release.

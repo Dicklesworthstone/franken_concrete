@@ -4,12 +4,17 @@
 //! archived public registrations. Both carry immutable claim limits. This slice does not issue
 //! permissions, or implement the complete evidence DAG planned in BD-006.
 
+pub mod agg;
 pub mod core_assessment;
+pub mod decode;
 pub mod envelope;
 pub mod evidence;
+pub mod exchange;
+pub mod fa_intent;
 pub mod forecast;
 pub mod output;
 pub mod quality;
+pub mod records;
 #[rustfmt::skip]
 pub mod verbs;
 

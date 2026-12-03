@@ -18,7 +18,10 @@
 //! regulatory applicability), `check-uu` (GATE-UU-01's M0 toy, the UnmodeledRisk wrapper and Good–Turing admission),
 //! `check-determ` (GATE-DETERM-01's M0 toy, recorded external determinations), `check-id-conf` (GATE-ID-CONF-01,
 //! the identity evidence score), `check-twin-ident` (GATE-TWIN-IDENT-01's M0 toy, identifiability is not
-//! contraction) and `check-all`. `registries/gates.toml` says
+//! contraction), `check-qc-prot` (GATE-QC-PROT-01's M0 toy algebra, the protocol run-out), `check-post-03`
+//! (GATE-POST-03's M0 toy, exposure identity and the consequence-cache key), `check-stack` (GATE-STACK-01's M0
+//! scan leg, no verdict types in `fconc-wire`) and `check-all`.
+//! `registries/gates.toml` says
 //! which leg of each gate is in force at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
 //! `FCONC-REF` code, and exits with the largest exit class found: 0 clean, 4 warning, 8 failure; 2 bad usage, 5 when
@@ -41,7 +44,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-all|gen-refusals> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -112,6 +115,9 @@ fn run() -> Result<i32, String> {
         "check-determ" => &["check-determ"],
         "check-id-conf" => &["check-id-conf"],
         "check-twin-ident" => &["check-twin-ident"],
+        "check-qc-prot" => &["check-qc-prot"],
+        "check-post-03" => &["check-post-03"],
+        "check-stack" => &["check-stack"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -152,6 +158,9 @@ fn run() -> Result<i32, String> {
             "check-determ",
             "check-id-conf",
             "check-twin-ident",
+            "check-qc-prot",
+            "check-post-03",
+            "check-stack",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -239,6 +248,9 @@ fn run() -> Result<i32, String> {
             "check-determ" => "GATE-DETERM-01",
             "check-id-conf" => "GATE-ID-CONF-01",
             "check-twin-ident" => "GATE-TWIN-IDENT-01",
+            "check-qc-prot" => "GATE-QC-PROT-01",
+            "check-post-03" => "GATE-POST-03",
+            "check-stack" => "GATE-STACK-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -594,6 +606,33 @@ fn run() -> Result<i32, String> {
                     inputs.push(input(&root, &root.join(p))?);
                 }
                 check_twin_ident()
+            }
+            ("check-qc-prot", _) => {
+                use xtask::qcprot_gate::{DATES, SEED, SOURCES, check_qc_prot};
+                // The verified bytes: the acceptance module and its toy protocol algebra.
+                for p in SOURCES {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                check_qc_prot(SEED, DATES)
+            }
+            ("check-post-03", _) => {
+                use xtask::post03_gate::{SOURCES, check_post_03};
+                // The verified bytes: the consequence-cache key and the exposure book.
+                for p in SOURCES {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                check_post_03()
+            }
+            ("check-stack", _) => {
+                use xtask::stack_gate::{check_stack, wire_files};
+                // The verified bytes: every fconc-wire source file, which is also what the scan reads.
+                let mut files = Vec::new();
+                for p in wire_files(&root) {
+                    let x = input(&root, &p)?;
+                    files.push((rel(&root, &p), x.1.clone()));
+                    inputs.push(x);
+                }
+                check_stack(&files)
             }
             ("check-flags", _) => {
                 use xtask::flags_gate::{check_flags, product_verify, sample_envelopes, scanned_files};

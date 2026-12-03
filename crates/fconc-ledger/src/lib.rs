@@ -7,6 +7,7 @@ pub mod conservation;
 pub mod durable;
 pub mod forecast_registry;
 pub mod journal;
+pub mod log_score;
 mod mmr;
 
 // Fork/exec briefly inherits other threads' file locks. Serialize subprocess

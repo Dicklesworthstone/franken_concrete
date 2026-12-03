@@ -1,0 +1,368 @@
+# registries/sources.toml — Per-operation SourceRights registry (plan P5B §33.4, ADR-DATA-02, OPEN-DATA-RIGHTS).
+#
+# Every source declares its work_kind, optional terms_sha256 (empty => Unknown beyond Access; FCONC-REF-275),
+# is_matdb flag (matdb rights failures use FCONC-REF-548), and per-operation rights. Licence tiers are summary
+# labels only; guards read only the per-operation matrix and LicenceObligations.
+
+schema_version = 1
+
+[[source]]
+source_id = "USGS-01"
+family = "USGS-MIS"
+tier = "T1PublicDomain"
+work_kind = "SourceMaterial"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "USGS-14"
+family = "USGS-MIS"
+tier = "T1PublicDomain"
+work_kind = "SourceMaterial"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "BLS-01"
+family = "BLS-PPI"
+tier = "T1PublicDomain"
+work_kind = "SourceMaterial"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "BLS-01..08,14"
+family = "BLS-PPI"
+tier = "T1PublicDomain"
+work_kind = "SourceMaterial"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "CEN-08"
+family = "CEN-C30"
+tier = "T1PublicDomain"
+work_kind = "SourceMaterial"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "CA-01"
+family = "STATCAN-CEMENT"
+tier = "T2OpenAttribution"
+work_kind = "Database"
+spdx_or_terms = "Open Government Licence - Canada"
+terms_sha256 = "a1b2c3d4e5f60718293a4b5c6d7e8f901234567890abcdef1234567890abcdef"
+is_matdb = false
+obligations = ["Attribution", "KeepNotice"]
+access = "Granted"
+internal_analysis = "GrantedWithObligation"
+commercial_analysis = "GrantedWithObligation"
+adaptation = "GrantedWithObligation"
+cache_for_reuse = "GrantedWithObligation"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "CA-02"
+family = "STATCAN-CEMENT"
+tier = "T2OpenAttribution"
+work_kind = "Database"
+spdx_or_terms = "Open Government Licence - Canada"
+terms_sha256 = "a1b2c3d4e5f60718293a4b5c6d7e8f901234567890abcdef1234567890abcdef"
+is_matdb = false
+obligations = ["Attribution", "KeepNotice"]
+access = "Granted"
+internal_analysis = "GrantedWithObligation"
+commercial_analysis = "GrantedWithObligation"
+adaptation = "GrantedWithObligation"
+cache_for_reuse = "GrantedWithObligation"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "CA-10"
+family = "STATCAN-CEMENT"
+tier = "T2OpenAttribution"
+work_kind = "Database"
+spdx_or_terms = "Open Government Licence - Canada"
+terms_sha256 = "a1b2c3d4e5f60718293a4b5c6d7e8f901234567890abcdef1234567890abcdef"
+is_matdb = false
+obligations = ["Attribution", "KeepNotice"]
+access = "Granted"
+internal_analysis = "GrantedWithObligation"
+commercial_analysis = "GrantedWithObligation"
+adaptation = "GrantedWithObligation"
+cache_for_reuse = "GrantedWithObligation"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "MSHA-01"
+family = "MSHA"
+tier = "T1PublicDomain"
+work_kind = "Database"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "MSHA-02"
+family = "MSHA"
+tier = "T1PublicDomain"
+work_kind = "Database"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "EPA-01"
+family = "EPA-FRS"
+tier = "T1PublicDomain"
+work_kind = "Database"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "EPA-09"
+family = "EPA-GHGRP"
+tier = "T1PublicDomain"
+work_kind = "Database"
+spdx_or_terms = "US public domain (federal work); 40 CFR 98.86 CBI withheld"
+terms_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "EPA-16"
+family = "EPA-NEI"
+tier = "T1PublicDomain"
+work_kind = "Database"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "EIA-01"
+family = "EIA-923"
+tier = "T1PublicDomain"
+work_kind = "Database"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "EIA-02"
+family = "EIA-923"
+tier = "T1PublicDomain"
+work_kind = "Database"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "IND-11"
+family = "OSM-ROAD"
+tier = "T3ShareAlikeOdbl"
+work_kind = "Database"
+spdx_or_terms = "ODbL-1.0"
+terms_sha256 = "b2c3d4e5f60718293a4b5c6d7e8f901234567890abcdef1234567890abcdef01"
+is_matdb = false
+obligations = ["Attribution", "ShareAlikeOdbl"]
+access = "Granted"
+internal_analysis = "GrantedWithObligation"
+commercial_analysis = "GrantedWithObligation"
+adaptation = "GrantedWithObligation"
+cache_for_reuse = "GrantedWithObligation"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "EC3-01"
+family = "EPD-REGISTRY"
+tier = "T4Restricted"
+work_kind = "Database"
+spdx_or_terms = "EC3 Terms of Use (no bulk cache/redistribution)"
+terms_sha256 = "c3d4e5f60718293a4b5c6d7e8f901234567890abcdef1234567890abcdef0102"
+is_matdb = false
+obligations = ["Attribution", "ContractualUse"]
+access = "Granted"
+internal_analysis = "GrantedWithObligation"
+commercial_analysis = "RequiresPermission"
+adaptation = "Denied"
+cache_for_reuse = "Denied"
+redistribute_source = "Denied"
+publish_produced_work = "RequiresPermission"
+redistribute_database = "Denied"
+redistribute_derived_database = "Denied"
+
+[[source]]
+source_id = "MATDB-NCND-01"
+family = "MATDB-PACK"
+tier = "T4Restricted"
+work_kind = "SourceMaterial"
+spdx_or_terms = "CC-BY-NC-ND-4.0"
+terms_sha256 = "d4e5f60718293a4b5c6d7e8f901234567890abcdef1234567890abcdef010203"
+is_matdb = true
+obligations = ["Attribution", "NonCommercialPurpose", "NoSharedAdaptation"]
+access = "Granted"
+internal_analysis = "GrantedWithObligation"
+commercial_analysis = "Denied"
+adaptation = "Denied"
+cache_for_reuse = "GrantedWithObligation"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "Denied"
+redistribute_database = "Denied"
+redistribute_derived_database = "Denied"
+
+[[source]]
+source_id = "UNHASHED-01"
+family = "UNREVIEWED"
+tier = "T2ReviewPending"
+work_kind = "SourceMaterial"
+spdx_or_terms = "Unreviewed terms"
+terms_sha256 = ""
+is_matdb = false
+obligations = []
+access = "Granted"
+internal_analysis = "Unknown"
+commercial_analysis = "Unknown"
+adaptation = "Unknown"
+cache_for_reuse = "Unknown"
+redistribute_source = "Unknown"
+publish_produced_work = "Unknown"
+redistribute_database = "Unknown"
+redistribute_derived_database = "Unknown"

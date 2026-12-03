@@ -1,0 +1,637 @@
+//! FrankenQuarries (`franken_aggregates`) exchange types and `SeamMass` (`GATE-FQ-MASS-01`, P5A §35.4–§35.6).
+//!
+//! All masses cross this seam in `fconc_core::units::Mass` (micrograms, `i128`) via [`SeamMass`], retaining
+//! the sibling's exact [`SourceQuantity`] and receipted [`QuantizationEvent`]s. `MassLb` is absent by design
+//! (code 569). Moisture ratio conversions use the shared [`MoistureBasisBridge`] (code 570).
+
+use crate::Json;
+use crate::decode::{WireDecodeError, parse_exact_i64, parse_exact_i128, parse_strict_json};
+use crate::exchange::ExactInt;
+use fconc_core::blake3::ContentHash;
+use fconc_core::refusal::RefusalCode;
+use fconc_core::time::ConcreteTime;
+use fconc_core::units::bridge;
+use fconc_core::units::measure::{FractionBasis, MoistureFraction};
+use fconc_core::units::rational::{QuantRule, QuantizationEvent, Rational, Resolution, quantize_half_even};
+use fconc_core::units::{Mass, MassBasis, Material, MoistureState, Quantity, Support};
+
+/// Exact mass quantum counts per unit (in µg; international 1959 pound = 0.45359237 kg exact).
+pub const UG_PER_KG: i128 = 1_000_000_000;
+/// Exact µg per metric tonne (1,000 kg).
+pub const UG_PER_METRIC_TONNE: i128 = 1_000_000_000_000;
+/// Exact µg per international pound (0.45359237 kg).
+pub const UG_PER_POUND: i128 = 453_592_370;
+/// Exact µg per US short ton (2,000 lb).
+pub const UG_PER_SHORT_TON: i128 = 907_184_740_000;
+
+/// The four FQ seam object kinds (P5A §35.7).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SeamObjectKind {
+    /// Delivered aggregate custody receipt.
+    AggCustodyReceipt,
+    /// Reference to a pinned FQ aggregate property row.
+    AggPropertyRef,
+    /// Aggregate commercial offer.
+    AggOffer,
+    /// Aggregate supply disruption or schedule event.
+    AggSupplyEvent,
+}
+
+impl SeamObjectKind {
+    /// Canonical wire name.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::AggCustodyReceipt => "AggCustodyReceipt",
+            Self::AggPropertyRef => "AggPropertyRef",
+            Self::AggOffer => "AggOffer",
+            Self::AggSupplyEvent => "AggSupplyEvent",
+        }
+    }
+}
+
+/// Source mass unit preserved verbatim in [`SourceQuantity`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TonUnit {
+    /// Microgram (`ug`).
+    Microgram,
+    /// Gram (`g`).
+    Gram,
+    /// Kilogram (`kg`).
+    Kilogram,
+    /// International pound (`lb`).
+    Pound,
+    /// US short ton (`st`).
+    ShortTon,
+    /// Metric tonne (`t`).
+    MetricTonne,
+}
+
+impl TonUnit {
+    /// Exact µg per 1 unit.
+    #[must_use]
+    pub const fn ug_per_unit(self) -> i128 {
+        match self {
+            Self::Microgram => 1,
+            Self::Gram => 1_000_000,
+            Self::Kilogram => UG_PER_KG,
+            Self::Pound => UG_PER_POUND,
+            Self::ShortTon => UG_PER_SHORT_TON,
+            Self::MetricTonne => UG_PER_METRIC_TONNE,
+        }
+    }
+
+    /// Canonical wire symbol.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Microgram => "ug",
+            Self::Gram => "g",
+            Self::Kilogram => "kg",
+            Self::Pound => "lb",
+            Self::ShortTon => "st",
+            Self::MetricTonne => "t",
+        }
+    }
+
+    /// Parses a wire unit symbol.
+    pub fn parse(s: &str) -> Result<Self, WireDecodeError> {
+        match s {
+            "ug" => Ok(Self::Microgram),
+            "g" => Ok(Self::Gram),
+            "kg" => Ok(Self::Kilogram),
+            "lb" => Ok(Self::Pound),
+            "st" => Ok(Self::ShortTon),
+            "t" => Ok(Self::MetricTonne),
+            other => Err(WireDecodeError::refused(
+                RefusalCode::RetiredMassRepresentation,
+                format!("unsupported seam mass unit {other:?}"),
+            )),
+        }
+    }
+}
+
+/// Exact rational quantity in the sibling's native unit, preserved byte for byte (`SeamMass.source`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SourceQuantity {
+    /// Reduced numerator.
+    pub value: Rational,
+    /// Sibling's stated unit.
+    pub unit: TonUnit,
+}
+
+impl SourceQuantity {
+    /// Constructs a source quantity from exact reduced rational and unit.
+    #[must_use]
+    pub const fn new(value: Rational, unit: TonUnit) -> Self {
+        Self { value, unit }
+    }
+
+    /// Canonical JSON projection.
+    #[must_use]
+    pub fn to_json(self) -> Json {
+        Json::obj(vec![
+            ("numerator", ExactInt(self.value.num()).to_json()),
+            ("denominator", ExactInt(self.value.den()).to_json()),
+            ("unit", Json::str(self.unit.as_str())),
+        ])
+    }
+
+    /// Strict JSON decode.
+    pub fn from_json(value: &Json, path: &str) -> Result<Self, WireDecodeError> {
+        let Json::Obj(_) = value else {
+            return Err(WireDecodeError::verification(format!("{path}: expected object")));
+        };
+        let num = parse_exact_i128(
+            value.get("numerator").ok_or_else(|| WireDecodeError::verification(format!("{path}: missing numerator")))?,
+            &format!("{path}.numerator"),
+        )?;
+        let den = parse_exact_i128(
+            value.get("denominator").ok_or_else(|| WireDecodeError::verification(format!("{path}: missing denominator")))?,
+            &format!("{path}.denominator"),
+        )?;
+        let unit_str = match value.get("unit") {
+            Some(Json::Str(s)) => s.as_str(),
+            _ => return Err(WireDecodeError::verification(format!("{path}: missing unit string"))),
+        };
+        let unit = TonUnit::parse(unit_str)?;
+        let rational = Rational::new(num, den).map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
+        Ok(Self { value: rational, unit })
+    }
+}
+
+/// Canonical seam mass (`Mass` in µg) preserving exact source quantity and optional quantization receipt.
+///
+/// Rejects lossy pre-rounding (e.g. rounding a metric-tonne source to whole pounds, `PX-SEAM-02`) via
+/// [`SeamMass::verify_no_lossy_rounding`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SeamMass {
+    /// Canonical µg mass with explicit material/moisture/support basis.
+    pub mass: Quantity<Mass>,
+    /// Sibling's exact source value and unit.
+    pub source: SourceQuantity,
+    /// Optional source measurement representation (e.g., `"scale:10lb"`).
+    pub measurement: Option<String>,
+    /// Quantization receipt when `source` does not lie exactly on the 1 µg lattice.
+    pub quantization: Option<QuantizationEvent>,
+}
+
+impl SeamMass {
+    /// Converts an exact sibling [`SourceQuantity`] into canonical [`SeamMass`] on the 1 µg lattice.
+    ///
+    /// Exact values land with `quantization: None`; values off the µg lattice (such as `1/3 st`) emit a
+    /// receipted half-even [`QuantizationEvent`].
+    pub fn from_source(
+        source: SourceQuantity,
+        basis: MassBasis,
+        measurement: Option<String>,
+    ) -> Result<Self, WireDecodeError> {
+        let exact_ug = source
+            .value
+            .checked_mul(Rational::integer(source.unit.ug_per_unit()))
+            .map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
+        if exact_ug.is_integer() {
+            Ok(Self {
+                mass: Quantity::from_quanta(exact_ug.num(), basis),
+                source,
+                measurement,
+                quantization: None,
+            })
+        } else {
+            let ev = quantize_half_even(exact_ug, Resolution { quantum: 1 })
+                .map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
+            Ok(Self {
+                mass: Quantity::from_quanta(ev.output, basis),
+                source,
+                measurement,
+                quantization: Some(ev),
+            })
+        }
+    }
+
+    /// Reconstructs a `SeamMass` from an explicit µg count and source, rejecting silent lossy rounding (`PX-SEAM-02`).
+    pub fn from_declared_ug(
+        ug: i128,
+        source: SourceQuantity,
+        basis: MassBasis,
+        measurement: Option<String>,
+    ) -> Result<Self, WireDecodeError> {
+        let expected = Self::from_source(source, basis, measurement)?;
+        if expected.mass.quanta() != ug {
+            return Err(WireDecodeError::refused(
+                RefusalCode::RetiredMassRepresentation,
+                format!(
+                    "declared mass {} ug disagrees with exact source conversion {} ug (lossy intermediate rounding refused)",
+                    ug,
+                    expected.mass.quanta()
+                ),
+            ));
+        }
+        Ok(expected)
+    }
+
+    /// Splits `self` into `n` equal shares on the µg lattice, conserving the exact total via receipted quantization
+    /// events (`FX-FQ-MASS-02`: e.g. 1 µg three-way split).
+    pub fn split_equal(&self, n: usize) -> Result<(Vec<Quantity<Mass>>, Vec<QuantizationEvent>), WireDecodeError> {
+        if n == 0 {
+            return Err(WireDecodeError::verification("split count must be >= 1"));
+        }
+        let n_i128 = i128::try_from(n).map_err(|_| WireDecodeError::verification("split count overflow"))?;
+        let total = self.mass.quanta();
+        let exact_share = Rational::new(total, n_i128).map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
+        let mut shares = Vec::with_capacity(n);
+        let mut events = Vec::new();
+        let mut allocated = 0i128;
+        for idx in 0..n {
+            if idx + 1 == n {
+                let rem = total
+                    .checked_sub(allocated)
+                    .ok_or_else(|| WireDecodeError::refused(RefusalCode::QuantityOverflow, "split remainder overflow"))?;
+                let residual = exact_share
+                    .checked_sub(Rational::integer(rem))
+                    .map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
+                if residual.num() != 0 {
+                    events.push(QuantizationEvent {
+                        resolution: Resolution { quantum: 1 },
+                        rule: QuantRule::HalfEven,
+                        input: exact_share,
+                        output: rem,
+                        residual,
+                    });
+                }
+                shares.push(Quantity::from_quanta(rem, self.mass.basis().clone()));
+            } else {
+                let ev = quantize_half_even(exact_share, Resolution { quantum: 1 })
+                    .map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
+                let out = ev.output;
+                allocated = allocated
+                    .checked_add(out)
+                    .ok_or_else(|| WireDecodeError::refused(RefusalCode::QuantityOverflow, "split sum overflow"))?;
+                if ev.residual.num() != 0 {
+                    events.push(ev);
+                }
+                shares.push(Quantity::from_quanta(out, self.mass.basis().clone()));
+            }
+        }
+        Ok((shares, events))
+    }
+
+    /// Canonical JSON projection (mass in µg as canonical decimal string + exact source).
+    #[must_use]
+    pub fn to_json(&self) -> Json {
+        Json::obj(vec![
+            ("mass_ug", ExactInt(self.mass.quanta()).to_json()),
+            ("source", self.source.to_json()),
+            ("measurement", self.measurement.as_deref().map_or(Json::Null, Json::str)),
+            ("quantized", Json::Bool(self.quantization.is_some())),
+        ])
+    }
+}
+
+/// Water term carried on an FQ custody receipt: either an explicit water mass or a moisture ratio.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WaterTerm {
+    /// Explicit water mass (cannot be fed into [`MoistureBasisBridge`]; refuses code 570).
+    Mass(Box<SeamMass>),
+    /// Dimensionless moisture fraction on wet or dry basis.
+    Ratio(MoistureFraction),
+}
+
+/// Shared moisture ratio bridge (`ADR-FQ-03`, `FX-FQ-MOIST-01`): converts ratios only, refusing code 570
+/// on out-of-domain inputs (`m_w >= 1`, `m_w < 0`, `m_d < 0`) or when applied to a [`WaterTerm::Mass`].
+pub struct MoistureBasisBridge;
+
+impl MoistureBasisBridge {
+    /// Converts a [`WaterTerm`] between wet and dry moisture ratio bases; refuses code 570 on mass inputs or
+    /// invalid ratio domains.
+    pub fn convert(term: &WaterTerm, to: FractionBasis) -> Result<MoistureFraction, WireDecodeError> {
+        let frac = match term {
+            WaterTerm::Mass(_) => {
+                return Err(WireDecodeError::refused(
+                    RefusalCode::MoistureRatioDomain,
+                    "MoistureBasisBridge converts dimensionless ratios only, never masses",
+                ));
+            }
+            WaterTerm::Ratio(f) => *f,
+        };
+        if frac.value.num() < 0 {
+            return Err(WireDecodeError::refused(
+                RefusalCode::MoistureRatioDomain,
+                format!("moisture ratio {} cannot be negative", frac.value),
+            ));
+        }
+        if frac.basis == FractionBasis::WetBasis && frac.value.num() >= frac.value.den() {
+            return Err(WireDecodeError::refused(
+                RefusalCode::MoistureRatioDomain,
+                format!("wet-basis moisture ratio {} must be strictly below 1", frac.value),
+            ));
+        }
+        bridge::moisture_fraction(frac, to).map_err(|e| WireDecodeError::refused(RefusalCode::MoistureRatioDomain, e.detail))
+    }
+}
+
+/// Reference to a pinned FQ aggregate property row (`AggPropertyRef`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AggPropertyRef {
+    /// Stable pack row identifier.
+    pub row_id: String,
+    /// Pinned pack digest.
+    pub pack_digest: ContentHash,
+}
+
+impl AggPropertyRef {
+    /// Canonical JSON projection.
+    #[must_use]
+    pub fn to_json(&self) -> Json {
+        Json::obj(vec![
+            ("kind", Json::str(SeamObjectKind::AggPropertyRef.as_str())),
+            ("row_id", Json::str(&self.row_id)),
+            ("pack_digest", Json::str(&self.pack_digest.to_hex())),
+        ])
+    }
+}
+
+/// Delivered aggregate custody receipt crossing the FQ → FC seam (`AggCustodyReceipt`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AggCustodyReceipt {
+    /// Receipt identifier.
+    pub receipt_id: String,
+    /// Reference to the aggregate product's properties.
+    pub property_ref: AggPropertyRef,
+    /// Delivered mass in canonical `SeamMass` (µg, never `MassLb`).
+    pub delivered: SeamMass,
+    /// Delivered moisture or water term.
+    pub water: WaterTerm,
+    /// Mapped occurrence timestamp (`ConcreteTime` in µs).
+    pub occurred_at: ConcreteTime,
+    /// Registered bridge id used for basis alignment.
+    pub bridge_id: String,
+}
+
+impl AggCustodyReceipt {
+    /// Canonical JSON projection.
+    #[must_use]
+    pub fn to_json(&self) -> Json {
+        let water_json = match &self.water {
+            WaterTerm::Mass(m) => Json::obj(vec![("kind", Json::str("Mass")), ("mass", m.to_json())]),
+            WaterTerm::Ratio(r) => Json::obj(vec![
+                ("kind", Json::str("Ratio")),
+                ("numerator", ExactInt(r.value.num()).to_json()),
+                ("denominator", ExactInt(r.value.den()).to_json()),
+                (
+                    "basis",
+                    Json::str(match r.basis {
+                        FractionBasis::DryBasis => "DryBasis",
+                        FractionBasis::WetBasis => "WetBasis",
+                    }),
+                ),
+            ]),
+        };
+        Json::obj(vec![
+            ("kind", Json::str(SeamObjectKind::AggCustodyReceipt.as_str())),
+            ("receipt_id", Json::str(&self.receipt_id)),
+            ("property_ref", self.property_ref.to_json()),
+            ("delivered", self.delivered.to_json()),
+            ("water", water_json),
+            ("occurred_at_us", ExactInt(i128::from(self.occurred_at.micros())).to_json()),
+            ("bridge_id", Json::str(&self.bridge_id)),
+        ])
+    }
+
+    /// Decodes a receipt JSON string, enforcing canonical µg strings and rejecting `MassLb` / lossy rounding.
+    pub fn decode_json(raw: &str, support: Support) -> Result<Self, WireDecodeError> {
+        let parsed = parse_strict_json(raw)?;
+        let Json::Obj(_) = &parsed else {
+            return Err(WireDecodeError::verification("AggCustodyReceipt must be a JSON object"));
+        };
+        if parsed.get("mass_lb").is_some() || parsed.get("MassLb").is_some() {
+            return Err(WireDecodeError::refused(
+                RefusalCode::RetiredMassRepresentation,
+                "AggCustodyReceipt carries retired MassLb field",
+            ));
+        }
+        let receipt_id = match parsed.get("receipt_id") {
+            Some(Json::Str(s)) if !s.is_empty() => s.clone(),
+            _ => return Err(WireDecodeError::refused(RefusalCode::AdapterFieldMissing, "missing receipt_id")),
+        };
+        let prop = parsed
+            .get("property_ref")
+            .ok_or_else(|| WireDecodeError::refused(RefusalCode::AdapterFieldMissing, "missing property_ref"))?;
+        let row_id = match prop.get("row_id") {
+            Some(Json::Str(s)) if !s.is_empty() => s.clone(),
+            _ => return Err(WireDecodeError::refused(RefusalCode::AggPropertyRefUnresolved, "missing property_ref.row_id")),
+        };
+        let pack_hex = match prop.get("pack_digest") {
+            Some(Json::Str(s)) => s.as_str(),
+            _ => return Err(WireDecodeError::refused(RefusalCode::AggPropertyRefUnresolved, "missing property_ref.pack_digest")),
+        };
+        let pack_digest = ContentHash::from_hex(pack_hex).ok_or_else(|| {
+            WireDecodeError::refused(RefusalCode::AggPropertyRefUnresolved, "invalid property_ref.pack_digest hex")
+        })?;
+        let deliv = parsed
+            .get("delivered")
+            .ok_or_else(|| WireDecodeError::refused(RefusalCode::AdapterFieldMissing, "missing delivered"))?;
+        let ug = parse_exact_i128(
+            deliv.get("mass_ug").ok_or_else(|| WireDecodeError::refused(RefusalCode::AdapterFieldMissing, "missing mass_ug"))?,
+            "delivered.mass_ug",
+        )?;
+        let source = SourceQuantity::from_json(
+            deliv.get("source").ok_or_else(|| WireDecodeError::refused(RefusalCode::AdapterFieldMissing, "missing source"))?,
+            "delivered.source",
+        )?;
+        let measurement = match deliv.get("measurement") {
+            Some(Json::Str(s)) => Some(s.clone()),
+            Some(Json::Null) | None => None,
+            _ => return Err(WireDecodeError::verification("delivered.measurement must be string or null")),
+        };
+        let basis = MassBasis::new(Material::Aggregate, MoistureState::AsBatched, support)
+            .map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
+        let delivered = SeamMass::from_declared_ug(ug, source, basis, measurement)?;
+        let occurred_us = parse_exact_i64(
+            parsed.get("occurred_at_us").ok_or_else(|| WireDecodeError::refused(RefusalCode::AdapterFieldMissing, "missing occurred_at_us"))?,
+            "occurred_at_us",
+        )?;
+        let bridge_id = match parsed.get("bridge_id") {
+            Some(Json::Str(s)) if !s.is_empty() => s.clone(),
+            _ => return Err(WireDecodeError::refused(RefusalCode::AdapterFieldMissing, "missing bridge_id")),
+        };
+        let water_obj = parsed
+            .get("water")
+            .ok_or_else(|| WireDecodeError::refused(RefusalCode::AdapterFieldMissing, "missing water"))?;
+        let water = match water_obj.get("kind") {
+            Some(Json::Str(k)) if k == "Ratio" => {
+                let n = parse_exact_i128(
+                    water_obj.get("numerator").ok_or_else(|| WireDecodeError::verification("water.numerator missing"))?,
+                    "water.numerator",
+                )?;
+                let d = parse_exact_i128(
+                    water_obj.get("denominator").ok_or_else(|| WireDecodeError::verification("water.denominator missing"))?,
+                    "water.denominator",
+                )?;
+                let b = match water_obj.get("basis") {
+                    Some(Json::Str(s)) if s == "DryBasis" => FractionBasis::DryBasis,
+                    Some(Json::Str(s)) if s == "WetBasis" => FractionBasis::WetBasis,
+                    _ => return Err(WireDecodeError::refused(RefusalCode::MoistureRatioDomain, "invalid water.basis")),
+                };
+                let r = Rational::new(n, d).map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
+                WaterTerm::Ratio(MoistureFraction { value: r, basis: b })
+            }
+            Some(Json::Str(k)) if k == "Mass" => {
+                let mobj = water_obj.get("mass").ok_or_else(|| WireDecodeError::verification("water.mass missing"))?;
+                let w_ug = parse_exact_i128(
+                    mobj.get("mass_ug").ok_or_else(|| WireDecodeError::verification("water.mass.mass_ug missing"))?,
+                    "water.mass.mass_ug",
+                )?;
+                let w_src = SourceQuantity::from_json(
+                    mobj.get("source").ok_or_else(|| WireDecodeError::verification("water.mass.source missing"))?,
+                    "water.mass.source",
+                )?;
+                let w_basis = MassBasis::new(Material::Water, MoistureState::AsBatched, support)
+                    .map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
+                WaterTerm::Mass(Box::new(SeamMass::from_declared_ug(w_ug, w_src, w_basis, None)?))
+            }
+            _ => return Err(WireDecodeError::verification("water.kind must be Ratio or Mass")),
+        };
+        Ok(Self {
+            receipt_id,
+            property_ref: AggPropertyRef { row_id, pack_digest },
+            delivered,
+            water,
+            occurred_at: ConcreteTime::from_micros(occurred_us),
+            bridge_id,
+        })
+    }
+}
+
+/// Aggregate commercial offer crossing the FQ → FC seam (`AggOffer`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AggOffer {
+    /// Offer identifier.
+    pub offer_id: String,
+    /// Reference to the offered aggregate product.
+    pub property_ref: AggPropertyRef,
+    /// Offered mass quantity.
+    pub quantity: SeamMass,
+    /// Unit price in minor currency quanta (canonical integer).
+    pub price_minor_per_unit: ExactInt,
+    /// Offer expiry instant.
+    pub valid_until: ConcreteTime,
+}
+
+/// Aggregate supply event crossing the FQ → FC seam (`AggSupplyEvent`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AggSupplyEvent {
+    /// Event identifier.
+    pub event_id: String,
+    /// Affected aggregate product.
+    pub property_ref: AggPropertyRef,
+    /// Signed mass delta on the canonical µg lattice.
+    pub mass_delta: SeamMass,
+    /// Occurrence instant.
+    pub occurred_at: ConcreteTime,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use fconc_core::blake3::hash_bytes;
+    use fconc_core::units::{Spatial, Temporal};
+
+    fn agg_basis() -> MassBasis {
+        MassBasis::new(
+            Material::Aggregate,
+            MoistureState::AsBatched,
+            Support { spatial: Spatial::Load, temporal: Temporal::Instant },
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn fx_fq_mass_01_round_trips_sub_pound_and_billion_short_tons() {
+        let cases = [
+            (SourceQuantity::new(Rational::integer(1), TonUnit::Microgram), 1i128),
+            (SourceQuantity::new(Rational::integer(1), TonUnit::Gram), 1_000_000),
+            (SourceQuantity::new(Rational::new(1, 2).unwrap(), TonUnit::Pound), UG_PER_POUND / 2),
+            (SourceQuantity::new(Rational::integer(1), TonUnit::Kilogram), UG_PER_KG),
+            (SourceQuantity::new(Rational::integer(1), TonUnit::MetricTonne), UG_PER_METRIC_TONNE),
+            (SourceQuantity::new(Rational::integer(1_000_000_000), TonUnit::ShortTon), 907_184_740_000_000_000_000),
+        ];
+        for (src, want_ug) in cases {
+            let sm = SeamMass::from_source(src, agg_basis(), None).unwrap();
+            assert_eq!(sm.mass.quanta(), want_ug);
+            assert!(sm.quantization.is_none());
+            // Exceeds u64::MAX for 10^9 st without precision loss.
+            if src.unit == TonUnit::ShortTon {
+                assert!(sm.mass.quanta() > i128::from(u64::MAX));
+            }
+            let rt = SourceQuantity::from_json(&sm.source.to_json(), "source").unwrap();
+            assert_eq!(rt, src);
+        }
+    }
+
+    #[test]
+    fn fx_fq_mass_02_third_short_ton_and_three_way_ug_split_conserve_total() {
+        // 1/3 st lands off the µg lattice and emits a QuantizationEvent.
+        let third_st = SourceQuantity::new(Rational::new(1, 3).unwrap(), TonUnit::ShortTon);
+        let sm = SeamMass::from_source(third_st, agg_basis(), None).unwrap();
+        assert!(sm.quantization.is_some());
+
+        // 1 µg three-way split emits QuantizationEvents and sums strictly to 1 µg.
+        let one_ug = SeamMass::from_source(SourceQuantity::new(Rational::integer(1), TonUnit::Microgram), agg_basis(), None).unwrap();
+        let (shares, events) = one_ug.split_equal(3).unwrap();
+        assert_eq!(shares.len(), 3);
+        assert!(!events.is_empty());
+        let sum: i128 = shares.iter().map(Quantity::quanta).sum();
+        assert_eq!(sum, 1);
+    }
+
+    #[test]
+    fn fx_fq_moist_01_wet_dry_round_trip_and_570_refusals() {
+        let dry = MoistureFraction { value: Rational::new(1, 20).unwrap(), basis: FractionBasis::DryBasis };
+        let wet = MoistureBasisBridge::convert(&WaterTerm::Ratio(dry), FractionBasis::WetBasis).unwrap();
+        assert_eq!(wet.value, Rational::new(1, 21).unwrap());
+        let back = MoistureBasisBridge::convert(&WaterTerm::Ratio(wet), FractionBasis::DryBasis).unwrap();
+        assert_eq!(back, dry);
+
+        // m_w = 1 refuses 570.
+        let mw1 = WaterTerm::Ratio(MoistureFraction { value: Rational::ONE, basis: FractionBasis::WetBasis });
+        assert_eq!(MoistureBasisBridge::convert(&mw1, FractionBasis::DryBasis).unwrap_err().refusal, Some(RefusalCode::MoistureRatioDomain));
+        // m_w < 0 refuses 570.
+        let mw_neg = WaterTerm::Ratio(MoistureFraction { value: Rational::new(-1, 100).unwrap(), basis: FractionBasis::WetBasis });
+        assert_eq!(MoistureBasisBridge::convert(&mw_neg, FractionBasis::DryBasis).unwrap_err().refusal, Some(RefusalCode::MoistureRatioDomain));
+        // Ratio bridge applied to a mass refuses 570.
+        let water_mass = WaterTerm::Mass(Box::new(SeamMass::from_source(SourceQuantity::new(Rational::integer(10), TonUnit::Kilogram), agg_basis(), None).unwrap()));
+        assert_eq!(MoistureBasisBridge::convert(&water_mass, FractionBasis::DryBasis).unwrap_err().refusal, Some(RefusalCode::MoistureRatioDomain));
+    }
+
+    #[test]
+    fn fx_fq_cons_01_and_px_seam_02_lossy_pound_rounding_refused() {
+        let support = Support { spatial: Spatial::Load, temporal: Temporal::Instant };
+        // Dispatch 20 metric tonnes -> silo receipt -> return 3 metric tonnes -> residual == 0.
+        let dispatched = SeamMass::from_source(SourceQuantity::new(Rational::integer(20), TonUnit::MetricTonne), agg_basis(), None).unwrap();
+        let receipt = AggCustodyReceipt {
+            receipt_id: "FQ-REC-001".to_owned(),
+            property_ref: AggPropertyRef { row_id: "AGG-57".to_owned(), pack_digest: hash_bytes(b"pack-v1") },
+            delivered: dispatched.clone(),
+            water: WaterTerm::Ratio(MoistureFraction { value: Rational::new(3, 100).unwrap(), basis: FractionBasis::DryBasis }),
+            occurred_at: ConcreteTime::from_micros(1_796_000_000_000_000),
+            bridge_id: "exact-st-t".to_owned(),
+        };
+        let encoded = receipt.to_json().encode();
+        let decoded = AggCustodyReceipt::decode_json(&encoded, support).unwrap();
+        assert_eq!(decoded.delivered.mass.quanta(), dispatched.mass.quanta());
+        let returned = SeamMass::from_source(SourceQuantity::new(Rational::integer(3), TonUnit::MetricTonne), agg_basis(), None).unwrap();
+        let net_silo = decoded.delivered.mass.quanta() - returned.mass.quanta();
+        assert_eq!(net_silo + returned.mass.quanta() - dispatched.mass.quanta(), 0);
+
+        // PX-SEAM-02: rounding a metric-tonne source (1 t = 2204.62262... lb) to whole pounds (2205 lb) refuses 569.
+        let rounded_to_2205_lb_ug = 2205 * UG_PER_POUND;
+        let px = SeamMass::from_declared_ug(
+            rounded_to_2205_lb_ug,
+            SourceQuantity::new(Rational::integer(1), TonUnit::MetricTonne),
+            agg_basis(),
+            None,
+        );
+        assert_eq!(px.unwrap_err().refusal, Some(RefusalCode::RetiredMassRepresentation));
+    }
+}

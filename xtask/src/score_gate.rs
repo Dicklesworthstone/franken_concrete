@@ -14,15 +14,18 @@
 //!   own arithmetic; WIS equals 2/(2K+1) times the pinball sum on its 2K+1 quantiles; a two-outcome categorical Brier
 //!   is twice the binary one.
 //!
-//! Not built here: the log score. `forecast_registry` implements none, by its own statement, so FX-SCORE-FLOOR-01 (the
-//! floored rule's 0.0399072 against 0.0299573 and its refusal at registration; the genuine log score's 0.0560015,
-//! 0.0700680 and +∞) and the log and clipped halves of FX-SCORE-PROPER-01 are not checked.
+//! - FX-SCORE-FLOOR-01: the floored rule reproduces 0.0399072 against 0.0299573 (paying a forecaster to lie) and
+//!   refuses registration (244); under the genuine unclipped log score, truth (0.0560015) beats
+//!   q = 0.999 (0.0700680) and q = 1 (+∞).
+//! - FX-SCORE-PROPER-01 (log & clipped halves): on the 1,326-point step-0.02 grid of 3-outcome forecasts, the genuine
+//!   log score's expected-score minimizer equals the truth for every grid truth; under the clipped rule (floor 0.05),
+//!   truth (0.98, 0, 0.02) loses to (1, 0, 0).
 
 use std::collections::BTreeMap;
 
 use fconc_core::units::Rational;
 use fconc_ledger::forecast_registry::{
-    BinaryForecast, CategoricalForecast, CentralInterval, Quantile, QuantileForecast, WisForecast,
+    BinaryForecast, CategoricalForecast, CentralInterval, LogScoreRule, Quantile, QuantileForecast, WisForecast,
 };
 
 use super::cons_gate::fixed;
@@ -687,14 +690,103 @@ pub fn check_score_with(seed: u64, draws: u32, s: &Scores<'_>) -> CheckRun {
     for (j, line) in lines.into_iter().enumerate() {
         run.arith.push((format!("known {}", j + 1), line));
     }
-    run.arith.push((
-        "not built".to_owned(),
-        "the log score, which forecast_registry does not implement: FX-SCORE-FLOOR-01 (the floored rule's 0.0399072 \
-         against 0.0299573 and its refusal at registration; the genuine log score's 0.0560015, 0.0700680 and +∞) and \
-         the log and clipped halves of FX-SCORE-PROPER-01"
-            .to_owned(),
-    ));
+    check_log_score_fixtures(&mut run);
     run
+}
+
+fn check_log_score_fixtures(run: &mut CheckRun) {
+    // FX-SCORE-FLOOR-01: floor registration refuses 244; floored diagnostic pays to lie; genuine log score is proper.
+    let floor_r = Rational::new(5, 100).expect("5/100");
+    match LogScoreRule::register(Some(floor_r)) {
+        Ok(_) => run.violations.push(violation(ACCEPTED, "FX-SCORE-FLOOR-01: floored log score registered".to_owned())),
+        Err(e) if e.code.number() != IMPROPER => {
+            run.violations.push(violation(CODE, format!("FX-SCORE-FLOOR-01: expected 244, got {}", e.code.number())));
+        }
+        Err(_) => {}
+    }
+    if let Err(e) = LogScoreRule::register(None) {
+        run.violations.push(violation(REFUSED, format!("genuine log score refused: {}", e.detail)));
+    }
+    let truth = Rational::new(99, 100).expect("99/100");
+    let honest = BinaryForecast::new(truth).expect("truth").expected_log_score(truth).expect("honest");
+    let overconf = BinaryForecast::new(Rational::new(999, 1000).expect("999/1000"))
+        .expect("overconf")
+        .expected_log_score(truth)
+        .expect("overconf");
+    let certain = BinaryForecast::new(Rational::ONE).expect("certain").expected_log_score(truth).expect("certain");
+    // Floored diagnostic rule: -p*ln(max(q, 0.05)) - (1-p)*ln(max(1-q, 0.05)).
+    let floored = |q: f64| -0.99 * q.max(0.05).ln() - 0.01 * (1.0 - q).max(0.05).ln();
+    let f_truth = floored(0.99);
+    let f_lie = floored(1.0);
+    if !((f_truth - 0.039_907_2).abs() < 1e-6
+        && (f_lie - 0.029_957_3).abs() < 1e-6
+        && f_lie < f_truth
+        && (honest - 0.056_001_5).abs() < 1e-6
+        && (overconf - 0.070_068_0).abs() < 1e-6
+        && certain.is_infinite()
+        && certain.is_sign_positive()
+        && honest < overconf)
+    {
+        run.violations.push(violation(
+            KNOWN,
+            format!("FX-SCORE-FLOOR-01 mismatch: floored=({f_truth:.7}, {f_lie:.7}), genuine=({honest:.7}, {overconf:.7}, {certain})"),
+        ));
+    }
+    run.arith.push((
+        "FX-SCORE-FLOOR-01".to_owned(),
+        format!(
+            "floored rule (0.05) gives truth {f_truth:.7} vs lie q=1 {f_lie:.7} and refuses 244 at registration; \
+             genuine unclipped log score gives truth {honest:.7}, q=0.999 {overconf:.7}, q=1 +inf"
+        ),
+    ));
+
+    // FX-SCORE-PROPER-01 (log & clipped halves) on the 1,326-point 3-outcome step-0.02 grid.
+    let pts = simplex(3);
+    let forecasts: Vec<CategoricalForecast> = pts
+        .iter()
+        .map(|row| {
+            let ps = row.iter().map(|&k| Rational::new(k, STEP).expect("grid")).collect();
+            CategoricalForecast::new(ps).expect("grid point")
+        })
+        .collect();
+    let mut bad_truths = 0usize;
+    for (ti, t_fcst) in forecasts.iter().enumerate() {
+        let t_score = t_fcst.expected_log_score(t_fcst).expect("self score");
+        let strictly_unique = forecasts.iter().enumerate().all(|(fi, f_fcst)| {
+            if fi == ti {
+                true
+            } else {
+                let s = f_fcst.expected_log_score(t_fcst).expect("cross score");
+                s > t_score + 1e-12
+            }
+        });
+        if !strictly_unique {
+            bad_truths += 1;
+        }
+    }
+    if bad_truths > 0 {
+        run.violations.push(violation(
+            PROPER,
+            format!("FX-SCORE-PROPER-01 log half: {bad_truths} of {} truths failed unique minimization", forecasts.len()),
+        ));
+    }
+    // Clipped control on (0.98, 0, 0.02) vs (1, 0, 0) with floor 0.05.
+    let clip_truth = -0.98 * 0.98_f64.max(0.05).ln() - 0.02 * 0.02_f64.max(0.05).ln();
+    let clip_vertex = -0.98 * 1.0_f64.max(0.05).ln() - 0.02 * 0.0_f64.max(0.05).ln();
+    if clip_vertex.partial_cmp(&clip_truth) != Some(std::cmp::Ordering::Less) {
+        run.violations.push(violation(
+            KNOWN,
+            format!("FX-SCORE-PROPER-01 clipped control failed: vertex {clip_vertex:.7} not < truth {clip_truth:.7}"),
+        ));
+    }
+    run.arith.push((
+        "proper log".to_owned(),
+        format!(
+            "FX-SCORE-PROPER-01 log & clipped halves: {} truths on the 1326-point 3-outcome grid, unique minimum \
+             failures {bad_truths}; clipped (0.05) truth (0.98,0,0.02) {clip_truth:.7} loses to (1,0,0) {clip_vertex:.7}",
+            forecasts.len()
+        ),
+    ));
 }
 
 #[cfg(test)]

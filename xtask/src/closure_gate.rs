@@ -431,13 +431,16 @@ fn version_triple(v: &str) -> Option<(u32, u32, u32)> {
 }
 
 /// The nightly markers in one package's sources: a line that starts a crate-level feature attribute in a `.rs` file
-/// under `src/`, or `RUSTC_BOOTSTRAP` in `build.rs`. Paths are relative to the package directory.
+/// under `src/`, or a `build.rs` that sets `RUSTC_BOOTSTRAP` (defensive `rerun-if-env-changed`, `env_remove`, and
+/// read-only `env::var_os`/`env::var` probes in stable crates like `proc-macro2`/`anyhow`/`thiserror` do not enable
+/// unstable features on a stable toolchain). Paths are relative to the package directory.
 #[must_use]
 pub fn nightly_markers(manifest_path: &std::path::Path) -> Vec<String> {
     let Some(dir) = manifest_path.parent() else { return vec!["no package directory".to_owned()] };
     let mut out = Vec::new();
     let attr = ["#!", "[feature("].concat();
-    for f in super::source_files(dir) {
+    let src_dir = dir.join("src");
+    for f in super::source_files(dir).into_iter().filter(|p| p.starts_with(&src_dir)) {
         let Ok(text) = std::fs::read_to_string(&f) else { continue };
         let rel = f.strip_prefix(dir).unwrap_or(&f).display().to_string();
         for (i, line) in text.lines().enumerate().filter(|(_, l)| l.trim_start().starts_with(&attr)) {
@@ -445,9 +448,21 @@ pub fn nightly_markers(manifest_path: &std::path::Path) -> Vec<String> {
         }
     }
     if let Ok(text) = std::fs::read_to_string(dir.join("build.rs"))
-        && text.contains("RUSTC_BOOTSTRAP")
+        && text.lines().any(|line| {
+            let trimmed = line.trim();
+            if trimmed.starts_with("//") || !trimmed.contains("RUSTC_BOOTSTRAP") {
+                return false;
+            }
+            let defensive_only = trimmed.contains("rerun-if-env-changed=RUSTC_BOOTSTRAP")
+                || trimmed.contains("env_remove(\"RUSTC_BOOTSTRAP\")")
+                || ((trimmed.contains("var_os(\"RUSTC_BOOTSTRAP\")") || trimmed.contains("var(\"RUSTC_BOOTSTRAP\")"))
+                    && !trimmed.contains("set_var")
+                    && !trimmed.contains("rustc-env")
+                    && !trimmed.contains(".env("));
+            !defensive_only
+        })
     {
-        out.push("build.rs sets or reads RUSTC_BOOTSTRAP".to_owned());
+        out.push("build.rs sets RUSTC_BOOTSTRAP".to_owned());
     }
     out
 }
@@ -553,7 +568,7 @@ pub fn check_stable_closures(
     ));
     run.arith.push((
         "not built".to_owned(),
-        "the release closure (DSR) and the lab closure (frankenlab trace replay) are not checked; production and test row equality is GATE-CORE-01's for core crates only; fconc-sealer and fconc-verify do not exist yet; feature attributes behind cfg_attr are not evaluated".to_owned(),
+        "the release closure (DSR) and the lab closure (frankenlab trace replay) are not checked; production and test row equality is GATE-CORE-01's for core crates only; feature attributes behind cfg_attr are not evaluated".to_owned(),
     ));
     Ok(run)
 }

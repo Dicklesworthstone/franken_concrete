@@ -61,7 +61,7 @@ report('ids used but not explained in their bead', unexplained)
 # 3. every (gate, milestone) pair in §41 has a gate bead; a recurring bead's leg counts for any milestone
 have = collections.defaultdict(set)
 for n in S:
-    if '/GATE-' in n['key']:
+    if '/GATE-' in n['key'] or '/INT-' in n['key']:
         g = n['key'].split('/')[1].split('#')[0]
         have[g] |= {lab.upper() for lab in n['labels'] if re.fullmatch(r'm\d|recurring', lab)}
 pairs = [f'{g}@{ms}' for g, v in G.items() for ms in (v.get('ms41') or [])

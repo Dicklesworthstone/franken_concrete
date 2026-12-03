@@ -396,20 +396,24 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
             no_options(args)?;
             let pin = ToolchainPin::current();
             let pin_matches = pin.channel == ToolchainChannel::Stable && pin.version == "1.95.0";
+            let (runtime_json, runtime_ok) = match fconc_runtime::doctor_probe() {
+                Ok(report) => (report.to_json(), true),
+                Err(err) => (
+                    Json::obj(vec![
+                        ("state", Json::str("Degraded")),
+                        ("reason", Json::str(&err.detail)),
+                    ]),
+                    false,
+                ),
+            };
             let document = Json::obj(vec![
                 ("status", Json::str("Degraded")),
-                (
-                    "runtime",
-                    Json::obj(vec![
-                        ("state", Json::str("NotIntegrated")),
-                        ("reason", Json::str("This command surface does not yet invoke asupersync.")),
-                    ]),
-                ),
+                ("runtime", runtime_json),
                 (
                     "sealer",
                     Json::obj(vec![
                         ("state", Json::str("NotIntegrated")),
-                        ("reason", Json::str("No sealed scorer or separate-user isolation is provided by this build.")),
+                        ("reason", Json::str("No separate-OS-user fconc-sealer daemon is attached to this CLI session.")),
                     ]),
                 ),
                 (
@@ -419,7 +423,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         (
                             "reason",
                             Json::str(
-                                "Local journal/CAS/MMR verification, retained-checkpoint restore checks and read-only recovery preview are available. Runtime integration remains open; recovery apply is a Rust API.",
+                                "Local journal/CAS/MMR verification, retained-checkpoint restore checks and read-only recovery preview are available; recovery apply is a Rust API.",
                             ),
                         ),
                     ]),
@@ -437,6 +441,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                 (
                     "available",
                     Json::Arr(vec![
+                        Json::str("asupersync =0.7.0 current-thread runtime probe (reached Cx call site)"),
                         Json::str("exact fcr arithmetic"),
                         Json::str("exact criterion evaluation"),
                         Json::str("exact three-core assessment arithmetic"),
@@ -444,7 +449,8 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("load ticket limit checks"),
                         Json::str("clinker process factors and carbonate calcination with capture"),
                         Json::str("batch water dosage and phase balances"),
-                        Json::str("exact quantile, interval and Brier forecast scores"),
+                        Json::str("exact quantile, interval, Brier and unclipped log forecast scores"),
+                        Json::str("strict FMT-ENV-1 envelope and epistemic fragment verification"),
                         Json::str("local durable ledger verification and recovery preview"),
                         Json::str("verified public forecast lane inventory"),
                         Json::str("exact additive economic exposure and dated cash replay"),
@@ -454,12 +460,12 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     ]),
                 ),
             ]);
-            return Ok((
-                VerbOutput::Doctor(JsonDocument(document)),
-                Some(
-                    "Runtime integration and the sealed scorer remain unavailable; local durable ledger diagnostics are available.",
-                ),
-            ));
+            let reason = if runtime_ok {
+                "Runtime shell (asupersync =0.7.0) and local durable ledger diagnostics are active; separate-OS-user sealer isolation remains unattached."
+            } else {
+                "Runtime probe failed and separate-OS-user sealer isolation remains unattached."
+            };
+            return Ok((VerbOutput::Doctor(JsonDocument(document)), Some(reason)));
         }
         Verb::RobotDocs => {
             if !(args.is_empty() || args.len() == 1 && args[0] == "guide") {
@@ -770,8 +776,75 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::LedgerVerify => ledger::check(args)?,
         Verb::LedgerRestoreVerify => ledger::restore(args)?,
         Verb::LedgerRecover => ledger::preview(args)?,
+        Verb::EnvelopeVerify => envelope_verify(args)?,
     };
     Ok((output, None))
+}
+
+fn envelope_verify(args: &[String]) -> Result<VerbOutput, CliError> {
+    let opts = options(args, &["file", "json-input"], &["epistemic-fragment"])?;
+    let raw = match (opts.optional("file"), opts.optional("json-input")) {
+        (Some(path), None) => {
+            let bytes = std::fs::read(path)
+                .map_err(|err| CliError { exit: 5, code: None, what: format!("Cannot read {path:?}: {err}") })?;
+            if bytes.len() > 4 * 1024 * 1024 {
+                return Err(CliError::usage("Envelope input exceeds 4 MiB verification limit"));
+            }
+            String::from_utf8(bytes)
+                .map_err(|err| CliError { exit: 8, code: None, what: format!("Input {path:?} is not valid UTF-8: {err}") })?
+        }
+        (None, Some(text)) => text.to_owned(),
+        (Some(_), Some(_)) => return Err(CliError::usage("Supply either --file or --json-input, not both")),
+        (None, None) => return Err(CliError::usage("envelope verify requires --file PATH or --json-input JSON")),
+    };
+    let input_digest = hash_bytes(raw.as_bytes()).to_hex();
+    if opts.switch("epistemic-fragment") {
+        let ep = fconc_wire::decode::decode_epistemic_fragment(&raw).map_err(|err| CliError {
+            exit: err.exit,
+            code: err.refusal,
+            what: err.detail,
+        })?;
+        return Ok(VerbOutput::EnvelopeVerify(JsonDocument(Json::obj(vec![
+            ("verified", Json::Bool(true)),
+            ("mode", Json::str("epistemic_fragment")),
+            ("input_digest", Json::str(&input_digest)),
+            ("v", Json::Null),
+            ("contract_version", Json::Null),
+            ("verb", Json::Null),
+            ("status", Json::Null),
+            ("exit", Json::Null),
+            ("world_kind", Json::Null),
+            ("effect_state", Json::Null),
+            ("refusal_code", Json::Null),
+            ("weakest_class", Json::str(&ep.weakest_class)),
+            ("next_actions_count", Json::str("0")),
+            ("receipts_count", Json::str("0")),
+        ]))));
+    }
+    let decoded = fconc_wire::decode::decode_envelope(&raw).map_err(|err| CliError {
+        exit: err.exit,
+        code: err.refusal,
+        what: err.detail,
+    })?;
+    Ok(VerbOutput::EnvelopeVerify(JsonDocument(Json::obj(vec![
+        ("verified", Json::Bool(true)),
+        ("mode", Json::str("envelope")),
+        ("input_digest", Json::str(&input_digest)),
+        ("v", Json::Int(i128::from(decoded.v))),
+        ("contract_version", Json::str(&decoded.contract_version)),
+        ("verb", Json::str(&decoded.verb)),
+        ("status", Json::str(&decoded.status)),
+        ("exit", Json::Int(i128::from(decoded.exit))),
+        ("world_kind", Json::str(&decoded.world_kind)),
+        ("effect_state", Json::str(decoded.effect_state.wire())),
+        (
+            "refusal_code",
+            decoded.refusal_code.map_or(Json::Null, |code| Json::Str(code.to_string())),
+        ),
+        ("weakest_class", Json::str(&decoded.epistemic.weakest_class)),
+        ("next_actions_count", Json::Str(decoded.next_actions_count.to_string())),
+        ("receipts_count", Json::Str(decoded.receipts_count.to_string())),
+    ]))))
 }
 
 fn evidence_derive(args: &[String]) -> Result<VerbOutput, CliError> {

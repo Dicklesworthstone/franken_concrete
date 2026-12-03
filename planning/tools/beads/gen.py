@@ -15,7 +15,7 @@ APPH = (PLAN / 'plan_parts' / 'APP_H_lead.md').read_text().split('\n')
 P01 = (PLAN / 'plan_parts' / 'P01_lead.md').read_text().split('\n')
 OUT = STATE
 (OUT / 'desc').mkdir(parents=True, exist_ok=True)
-GID = r'GATE-[A-Z0-9]+(?:-[A-Z0-9]+)*'
+GID = r'\b(?:GATE-[A-Z0-9]+(?:-[A-Z0-9]+)*|INT-[A-Z]+-\d{3})\b'
 ANYID = r'\b(?:FCONC-REF-\d{3}|[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+)\b'
 MS_TITLE = {}
 for k, (a, b) in M['msrng'].items():
@@ -615,7 +615,7 @@ def kill_node(k, seed, why):
 
 def deliver_node(b, title, prio):
     r = ROWS[b]
-    clause = [c.strip() for c in re.split(r';\s*', r['done']) if not re.search(r'GATE-[A-Z0-9]', c) and len(c) > 10]
+    clause = [c.strip() for c in re.split(r';\s*', r['done']) if not re.search(r'(?:GATE|INT)-[A-Z0-9]', c) and len(c) > 10]
     txt = clause[0] if clause else title
     if b == 'BD-054':
         txt = 'FX-POST-IDENT-01 and FX-DISC-01 pass (from "done when": ' + r['done'] + ')'

@@ -24,6 +24,8 @@
 pub mod blake3;
 pub mod acceptance;
 pub mod adjustment;
+/// The consequence-cache key: the complete conditional law, trigger counts named as such, and refusal 639.
+pub mod cachekey;
 pub mod conduct;
 /// Confidentiality as a product label: union join, intersected readers, the Fence's join and `Declassify`.
 pub mod conf;

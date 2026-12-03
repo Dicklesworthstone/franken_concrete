@@ -1,0 +1,17 @@
+[package]
+name = "fconc-verify"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[dependencies]
+fconc-core = { path = "../fconc-core" }
+fconc-ledger = { path = "../fconc-ledger" }
+fconc-wire = { path = "../fconc-wire" }
+
+[lints]
+workspace = true

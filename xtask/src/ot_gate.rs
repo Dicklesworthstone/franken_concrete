@@ -210,8 +210,11 @@ pub fn check_ot_crates(lock: &str, files: &[(String, String)]) -> CheckRun {
     let mut uses = 0;
     for (path, text) in files.iter().filter(|(p, _)| p.contains("/src/")) {
         scanned += 1;
+        let allow_local_unix_ipc = path == "crates/fconc-sealer/src/ipc.rs" || path == "crates/fconc-sealer/src/main.rs";
         for (n, line) in production_lines(text) {
-            if let Some(api) = NET_APIS.iter().find(|a| line.contains(**a)) {
+            if let Some(api) = NET_APIS.iter().find(|a| {
+                !(allow_local_unix_ipc && (**a == "UnixStream" || **a == "UnixListener")) && line.contains(**a)
+            }) {
                 uses += 1;
                 run.violations.push(violation(NET, format!("{path}:{n}: `{api}` (a network API in production code)")));
             }

@@ -245,7 +245,7 @@
 "why": "15 ids near its mentions in the plan belong to it; it owns other DATA ids"
 },
 "ADR-DATA-03": {
-"score": 20.79,
+"score": 20.61,
 "seed": "BD-010",
 "why": "2 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: archiveavailability, archive, source"
 },
@@ -285,7 +285,7 @@
 "why": "10 ids near its mentions in the plan belong to it; shared terms: matrix, maturity, capability, evidence"
 },
 "ADR-FCST-02": {
-"score": 6.89,
+"score": 6.71,
 "seed": "BD-058",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: source"
 },
@@ -995,9 +995,9 @@
 "why": "6 ids near its mentions in the plan belong to it; it owns other SILO ids"
 },
 "ADR-SUB-01": {
-"score": 15.21,
+"score": 17.92,
 "seed": "BD-011",
-"why": "2 ids near its mentions in the plan belong to it; shared terms: main, crates"
+"why": "2 ids near its mentions in the plan belong to it; shared terms: main, crates, source"
 },
 "ADR-SUB-02": {
 "score": 86.82,
@@ -1005,9 +1005,9 @@
 "why": "18 ids near its mentions in the plan belong to it; shared terms: rust, main, stable, core"
 },
 "ADR-SUB-03": {
-"score": 64.5,
+"score": 60.5,
 "seed": "BD-011",
-"why": "15 ids near its mentions in the plan belong to it; shared terms: runtime"
+"why": "14 ids near its mentions in the plan belong to it; shared terms: runtime"
 },
 "ADR-SUB-04": {
 "score": 12.91,
@@ -1050,7 +1050,7 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other SUITE ids"
 },
 "ADR-SURF-01": {
-"score": 49.12,
+"score": 49.02,
 "seed": "BD-032",
 "why": "10 ids near its mentions in the plan belong to it; shared terms: robot, docs, registry"
 },
@@ -1065,7 +1065,7 @@
 "why": "2 ids near its mentions in the plan belong to it; shared terms: flags, states, effect"
 },
 "ADR-SURF-04": {
-"score": 24.2,
+"score": 24.1,
 "seed": "BD-013",
 "why": "5 ids near its mentions in the plan belong to it; shared terms: registry"
 },
@@ -2365,9 +2365,9 @@
 "why": "shared terms: signal, timeout, pair, pinned"
 },
 "FCONC-REF-509": {
-"score": 3.81,
+"score": 7.61,
 "seed": "BD-047",
-"why": "shared terms: intent"
+"why": "shared terms: bytes, intent"
 },
 "FCONC-REF-510": {
 "score": 6.51,
@@ -2375,9 +2375,9 @@
 "why": "shared terms: main, closure"
 },
 "FCONC-REF-511": {
-"score": 3.81,
+"score": 6.51,
 "seed": "BD-011",
-"why": "shared terms: main"
+"why": "shared terms: main, source"
 },
 "FCONC-REF-512": {
 "score": 7.61,
@@ -2419,11 +2419,6 @@
 "seed": "BD-011",
 "why": "it is the primary bead for plan \u00a730"
 },
-"FCONC-REF-520": {
-"score": 13.5,
-"seed": "BD-011",
-"why": "shared terms: call, reached, site"
-},
 "FCONC-REF-521": {
 "score": 2.71,
 "seed": "BD-061",
@@ -2445,9 +2440,9 @@
 "why": "8 ids near its mentions in the plan belong to it; shared terms: production, unstable, closure, release"
 },
 "FCONC-REF-525": {
-"score": 41.01,
+"score": 43.72,
 "seed": "BD-011",
-"why": "7 ids near its mentions in the plan belong to it; shared terms: reviewed, feature, target"
+"why": "7 ids near its mentions in the plan belong to it; shared terms: reviewed, feature, source, target"
 },
 "FCONC-REF-526": {
 "score": 99,
@@ -2460,9 +2455,9 @@
 "why": "3 ids near its mentions in the plan belong to it; shared terms: required, checks, receipt"
 },
 "FCONC-REF-528": {
-"score": 2.71,
+"score": 5.42,
 "seed": "BD-011",
-"why": "shared terms: closure"
+"why": "shared terms: closure, source"
 },
 "FCONC-REF-531": {
 "score": 8.5,
@@ -3505,7 +3500,7 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other DATA ids"
 },
 "G-DATA-CLOCK": {
-"score": 29.39,
+"score": 29.21,
 "seed": "BD-010",
 "why": "5 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: classification, source"
 },
@@ -3725,7 +3720,7 @@
 "why": "5 ids near its mentions in the plan belong to it; it owns other CAP ids"
 },
 "INV-CAP-5": {
-"score": 35.24,
+"score": 35.06,
 "seed": "BD-050",
 "why": "5 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: capital, ranking, transfer, identical"
 },
@@ -3750,7 +3745,7 @@
 "why": "2 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: positive, control"
 },
 "INV-CLAIM-1": {
-"score": 32.8,
+"score": 32.11,
 "seed": "BD-006",
 "why": "5 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: bytes, claim"
 },
@@ -4430,7 +4425,7 @@
 "why": "7 ids near its mentions in the plan belong to it; shared terms: effect"
 },
 "INV-SURF-4": {
-"score": 29.31,
+"score": 29.22,
 "seed": "BD-032",
 "why": "6 ids near its mentions in the plan belong to it; shared terms: docs, registry"
 },

@@ -66,6 +66,7 @@ impl Envelope {
                 | VerbOutput::SourcesAudit(_)
                 | VerbOutput::QualityInvestigate(_)
                 | VerbOutput::SourcesAvailability(_)
+                | VerbOutput::EnvelopeVerify(_)
         ) {
             // A supplied file may change while its path and command line remain identical.
             // Each result retains the input-byte digest and its complete replayed output.
@@ -253,15 +254,7 @@ impl Envelope {
                 ]),
             ),
             ("refusal", refusal),
-            (
-                "next_actions",
-                Json::Arr(vec![Json::obj(vec![
-                    ("verb", Json::str("robot-docs")),
-                    ("argv", Json::Arr(vec![Json::str("guide")])),
-                    ("why", Json::str("Inspect the implemented commands, exact units, and toy scope.")),
-                    ("unlocks", Json::Arr(Vec::new())),
-                ])]),
-            ),
+            ("next_actions", contextual_next_actions(&self.verb, self.refusal)),
             ("receipts", Json::Arr(Vec::new())),
             ("x-fconc-untrusted", Json::Obj(Vec::new())),
         ])
@@ -272,6 +265,35 @@ impl Envelope {
     pub fn encode(&self) -> String {
         self.to_json().encode()
     }
+}
+
+fn contextual_next_actions(verb: &str, refusal: Option<RefusalCode>) -> Json {
+    if let Some(code) = refusal {
+        return Json::Arr(vec![Json::obj(vec![
+            ("verb", Json::str("refusal explain")),
+            ("argv", Json::Arr(vec![Json::Str(code.to_string())])),
+            ("why", Json::str("Inspect the registered refusal semantics, exit class, and remediation guidance.")),
+            ("unlocks", Json::Arr(Vec::new())),
+        ])]);
+    }
+    if let Some(registered) = crate::verbs::lookup(verb) {
+        let next = registered.spec().next_action;
+        let parts: Vec<&str> = next.split_whitespace().collect();
+        if let Some((first, rest)) = parts.split_first() {
+            return Json::Arr(vec![Json::obj(vec![
+                ("verb", Json::str(first)),
+                ("argv", Json::Arr(rest.iter().map(|arg| Json::str(arg)).collect())),
+                ("why", Json::str("Follow the verb's registered next discovery step.")),
+                ("unlocks", Json::Arr(Vec::new())),
+            ])]);
+        }
+    }
+    Json::Arr(vec![Json::obj(vec![
+        ("verb", Json::str("robot-docs")),
+        ("argv", Json::Arr(vec![Json::str("guide")])),
+        ("why", Json::str("Inspect the implemented commands, exact units, and toy scope.")),
+        ("unlocks", Json::Arr(Vec::new())),
+    ])])
 }
 
 /// Fixture inputs have declared assumptions, synthetic origin and no admitted risk wrapper. Use the

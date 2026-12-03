@@ -555,9 +555,9 @@ fn e2e_xtask_check_all_binary() {
         "GATE-QTY-EXACT-01 check-qty: 0 f64 rounding calls and 0 floating-point lines outside kernels in",
         registered_verbs.as_str(),
         compiled_routes.as_str(),
-        "GATE-OT-01 check-ot-crates: 5 packages in Cargo.lock (fconc-cli, fconc-core, fconc-ledger, fconc-wire, xtask); 0 carry",
+        "0 carry one of 15 OT protocol names; pass rule: 0",
         "GATE-OT-01 check-ot-crates: 0 network API uses in",
-        "GATE-CORE-01 check-core-closure: 2 targets x 3 core crates present (fconc-core, fconc-wire, fconc-ledger) x 2 closures; 0 external packages reached; 0 reviewed rows, 0 unreached",
+        "GATE-CORE-01 check-core-closure: 2 targets x 5 core crates present (fconc-core, fconc-wire, fconc-ledger, fconc-sealer, fconc-verify) x 2 closures; 0 external packages reached; 0 reviewed rows, 0 unreached",
         "GATE-CORE-01 check-core-closure: 0 never-admitted, links-key or native-build packages in a core closure",
         "GATE-TICKET-LIMIT-01 check-ticket-limit: 0 default DischargeTerm constructions in",
         "GATE-TICKET-LIMIT-01 check-ticket-limit: 5 of 5 cases: no limit refuses 102",
@@ -565,7 +565,7 @@ fn e2e_xtask_check_all_binary() {
         "GATE-ATLAS-DAG-01 check-atlas-dag: 16 of 16 rows state contract maturity",
         "GATE-FA-02 check-fa-link: 1 FC lock(s) read (Cargo.lock)",
         "GATE-CAPSULE-01 check-capsule: 10 of 10 recompute-set scripts",
-        "GATE-CLOSURE-01 check-closure: 2 targets x 2 closures (production roots: fconc-cli;",
+        "GATE-CLOSURE-01 check-closure: 2 targets x 2 closures (production roots: fconc-cli, fconc-sealer, fconc-verify;",
         "GATE-CLOSURE-01 check-closure: unstable = a resolved feature in registries/unstable_features.toml (nightly-outcome-try)",
         "GATE-FCST-SIZE-01 check-fcst-size: K_i = the smallest k with exact Binomial(10^4, alpha_i) CDF^6 >= 0.99, recomputed: 1/120: K = 111 (P = 0.9909;",
         "GATE-FCST-SIZE-01 check-fcst-size: 12 regime-alpha pairs from seed 1 under python3",
@@ -622,6 +622,9 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-DETERM-01", "M0", "check-determ"),
         ("GATE-ID-CONF-01", "M0", "check-id-conf"),
         ("GATE-TWIN-IDENT-01", "M0", "check-twin-ident"),
+        ("GATE-QC-PROT-01", "M0", "check-qc-prot"),
+        ("GATE-POST-03", "M0", "check-post-03"),
+        ("GATE-STACK-01", "M0", "check-stack"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -1888,7 +1891,7 @@ fn gate_closure_01_stable_closures_and_px_sub_02_03_refuse() {
     let docs: Vec<(String, String)> = targets.iter().map(|t| (t.clone(), metadata_for(&root, t).unwrap())).collect();
     let run = check_stable_closures(&unstable, "1.95.0", &docs, |m| nightly_markers(std::path::Path::new(m))).unwrap();
     assert!(run.violations.is_empty(), "{:?}", run.violations);
-    assert!(run.arith[0].1.contains("production roots: fconc-cli;"), "{:?}", run.arith);
+    assert!(run.arith[0].1.contains("production roots: fconc-cli, fconc-sealer, fconc-verify;"), "{:?}", run.arith);
 
     let pkgs: &[(&str, &str, &[&str])] = &[
         ("fconc-cli", "0.1.0", &[]),
@@ -3067,4 +3070,137 @@ fn gate_twin_ident_01_identifiability_is_not_contraction() {
     let names: std::collections::BTreeSet<&str> = neg.violations.iter().map(|v| v.name).collect();
     assert!(names.contains("StatusMovedByPrior"), "{:?}", neg.violations);
     record_pair("GATE-TWIN-IDENT-01", "gate-twin-ident-01", &SOURCES, &run, &neg);
+}
+
+/// GATE-QC-PROT-01, M0 toy algebra (P3B.md:1808; IR-18; GPR D02): FX-QC-AGE-01..03 and the run-out at every registered
+/// age. The planted record truncates the run-out at the season end. A second negative, a fixed 28-day run-out (the
+/// superseded chain's assumption), is checked here and not recorded.
+#[test]
+fn gate_qc_prot_01_runout_comes_from_the_protocol() {
+    use fconc_core::acceptance::{AcceptanceError, AcceptanceProtocol};
+    use fconc_core::time::{ConcreteTime, Span};
+    use xtask::qcprot_gate::{DATES, SEED, SOURCES, check_qc_prot, check_qc_prot_with};
+    let run = check_qc_prot(SEED, DATES);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "broken 2027-02-28, reported 2027-03-02, horizon 2027-03-02; the test assembles and the criterion evaluates it \
+         (single_ok, no trigger) after the season end and inside the horizon: true",
+        "horizons by age: 7 d 2026-12-09, 28 d 2026-12-30, 56 d 2027-01-27, 90 d 2027-03-02 (season end 2026-12-01)",
+        "exposures truncated 0; horizons other than the later of the protocol's latest report and the season end 0; \
+         the latest break accepted and 1 µs later refused 132 (exit 3): 4000/4000",
+        "refused 132 (exit 3): at assignment true, at break true",
+        "fires IndividualTestDeficiency: true",
+        "under the new pin true and when its sample is registered again under it true; under the original protocol \
+         the deficiency still fires: true",
+        "mismatches 0; pass rule: 0",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let names = |r: &CheckRun| r.violations.iter().map(|v| v.name).collect::<std::collections::BTreeSet<&str>>();
+    let truncating = |p: &AcceptanceProtocol, c: ConcreteTime, s: ConcreteTime| {
+        p.report_horizon(c, s).map(|h| h.min(s)).map_err(AcceptanceError::refusal_code)
+    };
+    let neg = check_qc_prot_with(SEED, 250, &truncating);
+    assert!(names(&neg).contains("ExposureTruncated"), "{:?}", neg.violations);
+    let fixed = |p: &AcceptanceProtocol, c: ConcreteTime, s: ConcreteTime| {
+        let end = c.checked_add(Span::from_days(28).unwrap()).unwrap().checked_add(p.spec().reporting_lag).unwrap();
+        Ok(end.max(s))
+    };
+    let neg2 = check_qc_prot_with(SEED, 250, &fixed);
+    let got = names(&neg2);
+    assert!(got.contains("ExposureTruncated") && got.contains("HorizonNotFromProtocol"), "{:?}", neg2.violations);
+    record_pair("GATE-QC-PROT-01", "gate-qc-prot-01", &SOURCES, &run, &neg);
+}
+
+/// GATE-POST-03, M0 toy (P4.md:1219; IR-14; GPR EM-03, EM-04): FX-EXPO-CHAIN-01, -CLAIM-01 and -PROJ-01 on the
+/// exposure book, and FX-CACHE-MUT-01 on the consequence-cache key. The planted record keys money by the retired key
+/// (μ, s, N, rule edition, lab-bias member). A second negative, a book that swallows 633, is checked here and not
+/// recorded.
+#[test]
+fn gate_post_03_exposure_identity_and_the_cache_key() {
+    use fconc_core::blake3::hash_domain;
+    use fconc_core::cachekey::{ConsequenceCacheKey, ConsequenceLaw};
+    use fconc_core::econ::{EconomicEvent, ExposureBook};
+    use xtask::post03_gate::{SOURCES, check_post_03, check_post_03_with};
+    let run = check_post_03();
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "3 exposures (one remediation, remeasured 5 times; delay and churn separate, additive); the remediation key \
+         again and an overlapping lifetime refused 633 (exit 8) with the book unchanged: 2/2",
+        "1 exposure, 3 postings (recognize, remeasure, settle), settled true; the second break's recognition refused \
+         633: true",
+        "2 exposures, distinct true; a second recognition on one refused 633: true",
+        "8 lifecycles (settled and open in each of four families): valid events refused 0",
+        "changes the key: 20/20; the trigger-count key moves exactly for the 13 trigger fields: 20/20; the retired \
+         key (μ, s, N, rule edition, lab-bias member) is unchanged by 15 of the 20 mutations",
+        "get different keys: true",
+        "refused 639 (exit 8) and the receipt quarantined: true; the 100× law's own key misses: true",
+        "valued under its own full key at 150000: true",
+        "refused 639 and quarantined: true; a second value under one full key refused 639 and quarantined: true",
+        "mismatches 0 (0 valid events refused); pass rule: 0",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let names = |r: &CheckRun| r.violations.iter().map(|v| v.name).collect::<std::collections::BTreeSet<&str>>();
+    let retired = |l: &ConsequenceLaw| {
+        let mut b = Vec::new();
+        for v in [l.mean, l.sd, l.lab_bias] {
+            b.extend_from_slice(&v.num().to_le_bytes());
+            b.extend_from_slice(&v.den().to_le_bytes());
+        }
+        b.extend_from_slice(&l.tests.to_le_bytes());
+        b.extend_from_slice(l.rule_edition.0.as_bytes());
+        ConsequenceCacheKey(hash_domain("planted-retired-key", &b))
+    };
+    let neg = check_post_03_with(&|book, e| book.apply(e), &retired);
+    assert!(names(&neg).contains("CacheKeyIncomplete"), "{:?}", neg.violations);
+    let swallow = |book: &mut ExposureBook, e: EconomicEvent| match book.apply(e) {
+        Err(err) if err.code.number() == 633 => Ok(book.exposures().next().map(|x| x.id()).unwrap()),
+        other => other,
+    };
+    let neg2 = check_post_03_with(&swallow, &ConsequenceLaw::key);
+    assert!(names(&neg2).contains("DoubleCountNotRefused"), "{:?}", neg2.violations);
+    record_pair("GATE-POST-03", "gate-post-03", &SOURCES, &run, &neg);
+}
+
+/// GATE-STACK-01, M0 scan leg (P2.md:1593; ADR-GUARD-02, G-STACK-1): no fconc-wire declaration states a verdict. A
+/// clean synthetic file with verdict words only in comments, strings, raw strings and nested comments must pass;
+/// the planted record adds `enum Verdict { Compliant, NonCompliant }` and a field `approved`.
+#[test]
+fn gate_stack_01_no_verdict_types_in_wire() {
+    use xtask::stack_gate::{check_stack, wire_files};
+    let root = root();
+    let paths: Vec<String> =
+        wire_files(&root).iter().map(|p| p.strip_prefix(&root).unwrap().display().to_string()).collect();
+    let files: Vec<(String, Vec<u8>)> =
+        paths.iter().map(|p| (p.clone(), std::fs::read(root.join(p)).unwrap())).collect();
+    assert!(files.len() >= 5, "{paths:?}");
+    let run = check_stack(&files);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    assert!(all.contains("names stating a verdict (25 words): 0"), "{all}");
+    let clean = "/// A compliant mix is approved by its engineer, not by FC.\n\
+                 /* nested /* enum Certified { Cleared } */ still a comment */\n\
+                 const S: &str = \"enum Verdict { Compliant }\";\n\
+                 const R: &str = r#\"struct S { approved: bool }\"#;\n\
+                 const Q: char = '\"';\n\
+                 pub struct Holder<'a> { pub note: &'a str, pub checked_at: u64 }\n\
+                 pub enum CheckOutcome { Pass, Fail(String), Indeterminate { missing: Vec<String> } }\n";
+    let mut with_clean = files.clone();
+    with_clean.push(("crates/fconc-wire/src/clean.rs".to_owned(), clean.as_bytes().to_vec()));
+    let ok = check_stack(&with_clean);
+    assert!(ok.violations.is_empty(), "{:?}", ok.violations);
+    let planted = "pub enum Verdict { Compliant, NonCompliant }\npub struct Mix { pub approved: bool, pub id: u64 }\n";
+    let mut with_planted = with_clean.clone();
+    with_planted.push(("crates/fconc-wire/src/planted.rs".to_owned(), planted.as_bytes().to_vec()));
+    let neg = check_stack(&with_planted);
+    let named: Vec<String> = neg.violations.iter().map(|v| v.detail.clone()).collect();
+    assert_eq!(named.len(), 4, "{named:?}");
+    for want in ["enum `Verdict`", "variant `Compliant`", "variant `NonCompliant`", "field `approved`"] {
+        assert!(named.iter().any(|d| d.contains(want) && d.contains("planted.rs")), "{want}: {named:?}");
+    }
+    let sources: Vec<&str> = paths.iter().map(String::as_str).collect();
+    record_pair("GATE-STACK-01", "gate-stack-01", &sources, &run, &neg);
 }

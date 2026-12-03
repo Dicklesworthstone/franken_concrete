@@ -10,7 +10,7 @@ PARTS = ['P01_lead', 'P2', 'P3A', 'P3B', 'P3C', 'P4', 'P5A', 'P5B', 'P6_lead', '
          'APP_A_lead', 'APP_B_lead', 'APP_D_lead', 'APP_G_lead', 'APP_H_lead']
 OUT = (_ROOT / 'planning/integrate/beads') / 'model.json'
 ID = r'[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+'
-GID = r'GATE-[A-Z0-9]+(?:-[A-Z0-9]+)*'
+GID = r'\b(?:GATE-[A-Z0-9]+(?:-[A-Z0-9]+)*|INT-[A-Z]+-\d{3})\b'
 
 
 def load():
@@ -232,7 +232,7 @@ def main():
     docs = load()
     reg = registers(docs)
     sec = sections(docs)
-    gdef = definitions(docs, reg, sec, 'GATE-')
+    gdef = definitions(docs, reg, sec, '(?:GATE|INT)-')
     kdef = definitions(docs, reg, sec, 'KILL-')
     ms, msrng = ms41(docs)
     rows, order, wps = seed(docs)
@@ -258,7 +258,7 @@ def main():
             gates.setdefault(g, [])
             if b not in gates[g]:
                 gates[g].append(b)
-    allgates = sorted({k for k in reg if k.startswith('GATE-')} | set(gdef) | set(ms))
+    allgates = sorted({k for k in reg if k.startswith(('GATE-', 'INT-'))} | set(gdef) | set(ms))
     gm = {}
     for g in allgates:
         own = secnum(reg.get(g, {}).get('sec'))

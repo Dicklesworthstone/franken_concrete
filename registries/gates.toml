@@ -465,6 +465,45 @@ kill = "the PR is refused"
 fallback = "none at M0: a status that a prior can move is refused"
 
 [[gate]]
+id = "GATE-QC-PROT-01"
+leg = "M0"
+from = "M0"
+section = "§20.14"
+commands = ["check-qc-prot"]
+pass_rule = "M0 toy algebra of fconc_core::acceptance, the season end a parameter of AcceptanceProtocol::report_horizon (IR-18; IR-27 F05; GPR D02). FX-QC-AGE-01: a 90-day mix committed on the last day of a Quality season is broken at 90 days, reported within its lag and evaluated by the criterion after the season end, inside the run-out horizon. For each registered age (7, 28, 56, 90 d), over 10^3 seeded commit dates in the 120 days before a season end with seeded tolerances and lags, the horizon is the later of the protocol's latest report (the latest break the assembler accepts, plus the lag) and the season end: 0 exposures truncated and 0 horizons not from the protocol. FX-QC-AGE-02: a 28-day cylinder against a 56-day contract refuses 132 at assignment and at break. FX-QC-AGE-03: re-pinning from 28 to 56 days after a failing 28-day result refuses 860, and the deficiency stays under the original protocol. The M1 leg (the fconc-gym season fuzz) is not built."
+prerequisites = ["crates/fconc-core/src/acceptance/protocol.rs"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "none: a failure is an ImplementationDefect fixed in place"
+fallback = "none: the M0 acceptance toy fixtures do not ship without it"
+
+[[gate]]
+id = "GATE-POST-03"
+leg = "M0"
+from = "M0"
+section = "§27.22"
+commands = ["check-post-03"]
+pass_rule = "M0 toy (IR-14; GPR EM-03, EM-04). On fconc_core::econ's exposure book: FX-EXPO-CHAIN-01 (mix commit, batching, dispatch, field-water addition, test plan and investigation give one remediation exposure with five dated remeasurements, plus separate delay and churn exposures; the key recognized again and an overlapping lifetime refuse 633 with the book unchanged), FX-EXPO-CLAIM-01 (two low breaks of one claim remeasure one exposure, which settles) and FX-EXPO-PROJ-01 (two projects sharing a mix version keep two exposures); 633 never fires on a settled and an open lifecycle in each of four families. FX-CACHE-MUT-01 on fconc_core::cachekey: each of the law's 20 dependencies mutated alone changes ConsequenceCacheKey; consequence costs 100x apart never share a cached value; a TriggerCountKey hit is valued under the full key; a foreign key, foreign counts and a second value under one key refuse 639 and quarantine the receipt. The kernel's relations are additive only and it has no caps; Allocate, Supersede and DisjointProof are not built, nor is the M1 leg."
+prerequisites = ["crates/fconc-core/src/cachekey.rs", "crates/fconc-core/src/econ.rs"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "none: a failure is an ImplementationDefect fixed in place"
+fallback = "none: P4 §27.22 states no fallback; a lookup missing a dependency is a harness defect (639)"
+
+[[gate]]
+id = "GATE-STACK-01"
+leg = "M0"
+from = "M0"
+section = "§11.7"
+commands = ["check-stack"]
+pass_rule = "M0 scan leg (ADR-GUARD-02, G-STACK-1; GPR R01; IR-15). Every fconc-wire source file is lexed with comments and literals skipped (prose is not banned, R-10); no declared enum, struct, variant or named field states, as FC's own act, compliance, acceptance, qualification, verification, adequacy, clearance, sign-off, authorization, approval or certification, nor is named a verdict. A planted enum Verdict { Compliant, .. } fails. Not built: B3's #[sim_only] GateState and its serializer refusing every world but Sim (401), and the Shadow/Real renderer-output leg (M1). The FX-DETERM-01 leg is shared with GATE-DETERM-01 (check-determ)."
+prerequisites = ["crates/fconc-wire/src"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: a software-issued verdict type does not ship"
+
+[[gate]]
 id = "GATE-SCORE-01"
 leg = "M0"
 from = "M0"

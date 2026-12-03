@@ -177,15 +177,19 @@ def record(source_id, lane, tierlic, url, name, body=None, content_type=None, ch
                "url": url, "method": "POST" if body is not None else "GET",
                "request_sha256": hashlib.sha256(body).hexdigest() if body is not None else None,
                "captured_at": iso, "captured_unix_us": us, **meta}
-        row.update({"valid_period": None, "published_at": None, "refreshed_at": refresh_time(meta.get("last_modified"))})
+        row.update({"valid_period": None, "published_at": None, "refreshed_at": None, "refreshed_at_basis": None})
         if err:
-            row.update({"fetch_outcome": "QueryOrApiFailure", "detail": err, "store": None})
+            refreshed, basis = refresh_time_with_basis(source_id, meta.get("last_modified"), None)
+            row.update({"refreshed_at": refreshed, "refreshed_at_basis": basis,
+                        "fetch_outcome": "QueryOrApiFailure", "detail": err, "store": None})
         else:
             size = staged.stat().st_size
             digest = sha256(staged)
             row.update({"bytes": size, "sha256": digest, "blake3": b3(staged)})
             outcome, detail, fields = check(staged) if check and size else inspect_payload(source_id, name, staged)
-            row.update({"fetch_outcome": outcome, "detail": detail, **(fields or {})})
+            refreshed, basis = refresh_time_with_basis(source_id, meta.get("last_modified"), fields)
+            row.update({"fetch_outcome": outcome, "detail": detail, **(fields or {}),
+                        "refreshed_at": refreshed, "refreshed_at_basis": basis})
             source = re.sub(r"[^A-Za-z0-9._-]", "_", source_id)
             rel = pathlib.Path(t.date().isoformat(), source, digest, name)
             if size <= GIT_LIMIT:
@@ -226,7 +230,7 @@ def bls_ok(j):
 
 
 def bls_periods(series):
-    periods, preliminary = {}, {}
+    periods, preliminary, published = {}, {}, {}
     for s in series:
         months = {}
         for point in s["data"]:
@@ -245,7 +249,8 @@ def bls_periods(series):
         sid = s["seriesID"]
         periods[sid] = last
         preliminary[sid] = any(fn.get("code") == "P" for fn in months[last].get("footnotes", []) if fn)
-    return {"valid_period": periods, "preliminary": preliminary}
+        published[sid] = mis.pl.RELEASES.get(last)
+    return {"valid_period": periods, "preliminary": preliminary, "published_at": published}
 
 
 def statcan_ok(j, vectors):
@@ -296,6 +301,29 @@ def refresh_time(header):
         except (ValueError, TypeError, OverflowError):
             pass
     return None
+
+
+def refresh_time_with_basis(source, header, fields):
+    """Resolve refreshed_at and its provenance basis (DATA02-API-REFRESH, 2026-12-02).
+
+    HTTP Last-Modified is authoritative when present. For BLS PPI and StatCan APIs, which omit
+    Last-Modified, the owner ruling DATA02-API-REFRESH authorizes the publisher's own release
+    timestamp recorded with its explicit basis. Other sources without Last-Modified fail closed.
+    """
+    http_ts = refresh_time(header)
+    if http_ts is not None:
+        return http_ts, "http_last_modified"
+    if not fields:
+        return None, None
+    published = fields.get("published_at")
+    if source in STATCAN_VECTORS and isinstance(published, dict):
+        releases = [ts for ts in published.values() if isinstance(ts, str)]
+        if releases:
+            return max(releases), "statcan_release_time"
+    if source == "BLS-01..08,14" and isinstance(published, dict) and published:
+        if all(isinstance(ts, str) for ts in published.values()):
+            return max(published.values()), "bls_ppi_release_schedule"
+    return None, None
 
 
 def workbook_period(source, name, path):
