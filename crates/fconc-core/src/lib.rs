@@ -43,6 +43,8 @@ pub mod money;
 // Generated from registries/refusals.toml; `xtask check-refusals` compares its bytes with a fresh generation.
 #[rustfmt::skip]
 pub mod refusal;
+/// Per-operation source rights, retained ancestor obligations and independent confidentiality admission.
+pub mod source_rights;
 /// Three-valued regulatory applicability: Kleene paths, bitemporal conditions, `watch` and enforcement.
 pub mod status;
 pub mod time;

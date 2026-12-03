@@ -397,3 +397,38 @@ This is a supplied-input Sim kernel. It does not authenticate economic facts, gr
 consequence law, compute enterprise/equity value, or automatically connect the acceptance graph to exposures.
 Allocation, supersession, alternative/nested losses, shared caps, partial settlements and signed recoveries
 remain outside this additive lifecycle contract. BD-054 and the full economic gates remain open.
+
+## Source-rights admission (BD-003 bounded slice)
+
+`source_rights` implements the nine-operation matrix and inherited obligations from plan section 33.
+A `SourceRights` record freezes one supplied catalog key, complete operation matrix, work kind, terms
+SHA-256 reference and confidentiality label. Omitted operations remain Unknown. Missing terms make
+permissions beyond Access Unknown; explicit denials remain denials. Catalog keys are distinct from
+ledger-admitted SourceIds and do not claim real source identity.
+
+`LicenceObligations::derive` retains the complete transitive ancestry, unions obligations by original
+source and joins confidentiality labels. Exact repeated sources are idempotent; conflicting records
+under the same key refuse 222. The operation-specific meet preserves every permission requirement:
+one ancestor's grant never satisfies another's. Grants bind source, operation, terms and their
+reference. A permission does not turn Unknown or Denied into Granted.
+
+`audit` returns a structured report containing all violations. It checks use purpose, the matching
+publication kind, notice preservation, share-alike scope, declared cache age, credential names,
+contract acknowledgments and confidentiality independently. Produced-work publication does not
+inherit a derived-database-only ODbL requirement, but still carries its notice. A commercial internal
+analysis remains commercial. No tier is accepted as authorization. Grants and all supporting
+references are supplied declarations, not authenticated authorities.
+
+Invalid declarations/derivations use 172 (bounded size), 204 (empty ancestry), 222 (conflicting source
+identity), 250 (invalid source key) or 253 (malformed terms/obligations). Audit findings use 211/212 for
+confidentiality/CBI flow, 253 for prohibited or ungranted use, 254 for incompatible ODbL derived
+publication, 256 for an absent declared credential, 274 for a dropped inherited notice and 275 for an
+unknown operation. The report distinguishes a successful audit from an admitted use; neither runs
+the requested source operation.
+
+Tests cover all 125 three-ancestor meet combinations, transitive and duplicate lineage, distinct
+permission requirements, exact permission scope, independent confidentiality, operation-specific
+denials, missing terms, ODbL produced-work and derived-database cases, commercial purpose, notice
+loss, cache boundaries and input validation. This is the reusable admission kernel. It does not fetch
+sources, authenticate terms/grants, enforce a mirror or export boundary, manage credentials, verify
+complete real ancestry, or close BD-003 and its full integration gates.
