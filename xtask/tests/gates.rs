@@ -636,6 +636,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-DATA-AVAIL-01", "M0", "check-data-avail"),
         ("GATE-DATA-01", "M0", "check-data-rights"),
         ("GATE-PROV-01", "M0", "check-prov"),
+        ("GATE-TWIN-CAPM-01", "M0", "check-twin-capm"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -3435,4 +3436,83 @@ fn gate_data_avail_data_rights_ref_envelope_and_prov_positive_and_negative() {
     let pr_neg = check_prov(&bad_files);
     assert!(pr_neg.violations.iter().any(|v| v.name == "ProvenanceReadInGateOrCode"), "{:?}", pr_neg.violations);
     record_pair("GATE-PROV-01", "gate-prov-01", &["crates/fconc-verify/src/release.rs"], &pr_pos, &pr_neg);
+}
+
+/// GATE-TWIN-CAPM-01, M0 (P5B.md:1223; ADR-UNIT-08; GPR A06; IR-20, IR-22): FX-TWIN-CAPM-01..04 on the twin's ingest,
+/// export and identify paths and the registry. The planted record's identify path drops the slot check, so a
+/// short-ton total enters the twin as if metric; a second negative exports an annual total at 8,760 calendar hours
+/// when no operating calendar is stated, and a third renames a field in P2's block. The last two are checked here and
+/// not recorded.
+#[test]
+fn gate_twin_capm_01_capacity_measure_on_twin_paths() {
+    use fconc_core::capest::{CapacityEstimate, IdentifyError, identify, ingest};
+    use fconc_core::twin::{DataIdentifiability, Disclosure, Problem};
+    use fconc_core::units::measure::PeriodSpec;
+    use xtask::twincapm_gate::{Paths, SOURCES, Texts, check_twin_capm, check_twin_capm_with};
+    let read = |p: &str| std::fs::read_to_string(root().join(p)).unwrap();
+    let (p2, measure, p5b, capest) = (
+        read("planning/plan_parts/P2.md"),
+        read("crates/fconc-core/src/units/measure.rs"),
+        read("planning/plan_parts/P5B.md"),
+        read("crates/fconc-core/src/capest.rs"),
+    );
+    let texts = Texts { p2: &p2, measure: &measure, p5b: &p5b, capest: &capest };
+    let run = check_twin_capm(&texts);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "point estimate: true; the cement capacity offered for it refused 166, a permit ceiling offered as nameplate \
+         refused 166",
+        "with no operating calendar, refused 171; with the source's 8,000 operating hours: 125 t/h",
+        "is IdentifiedFunctional: true; the total disclosed in short tons refused 162 before the twin saw it, and a \
+         plant bound in short tons refused 162",
+        "has 8 fields and the code's 8, the same names in the same order: true",
+        "both carry measure: CapacityMeasure: true and true; field types differing from P2's block: source_scope \
+         (String in the code, SourceScope in P2)",
+        "mismatches 0; pass rule: 0",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let unchecked = |plants: &[fconc_core::units::measure::Capacity],
+                     ds: &[fconc_core::capest::CapacityDisclosure],
+                     _: &fconc_core::units::measure::CapacityMeasure,
+                     c: &[fconc_core::units::Rational]|
+     -> Result<(Problem, DataIdentifiability), IdentifyError> {
+        let problem = Problem {
+            capacities: plants.iter().map(|p| p.value.into()).collect(),
+            disclosures: ds
+                .iter()
+                .map(|d| Disclosure {
+                    coefficients: d.coefficients.iter().map(|x| (*x).into()).collect(),
+                    value: d.figure.value.into(),
+                    noise_var: d.noise_var.into(),
+                    cluster: d.cluster,
+                })
+                .collect(),
+        };
+        let exact: Vec<fconc_core::units::exact::Rational> = c.iter().map(|x| (*x).into()).collect();
+        let status = problem.identifiability(&exact).map_err(IdentifyError::Twin)?;
+        Ok((problem, status))
+    };
+    let neg = check_twin_capm_with(
+        &Paths { ingest: &ingest, export: &CapacityEstimate::export, identify: &unchecked },
+        &texts,
+    );
+    let details: Vec<&str> = neg.violations.iter().map(|v| v.detail.as_str()).collect();
+    assert_eq!(details.len(), 1, "{details:?}");
+    assert!(details[0].starts_with("FX-TWIN-CAPM-03"), "{details:?}");
+    let calendar_hours = |e: &CapacityEstimate, want: &fconc_core::units::measure::CapacityMeasure| {
+        let total = matches!(e.measure.reference_period, PeriodSpec::PeriodTotal { .. });
+        if total && want.reference_period == PeriodSpec::InstantRate {
+            let f = fconc_core::units::Rational::new(1, 8_760).unwrap();
+            return Ok((e.lo.checked_mul(f).unwrap(), e.hi.checked_mul(f).unwrap()));
+        }
+        e.export(want)
+    };
+    let neg2 = check_twin_capm_with(&Paths { ingest: &ingest, export: &calendar_hours, identify: &identify }, &texts);
+    assert!(neg2.violations.iter().any(|v| v.detail.starts_with("FX-TWIN-CAPM-02")), "{:?}", neg2.violations);
+    let renamed = p2.replacen("pub operating_calendar: OperatingCalendar", "pub calendar: OperatingCalendar", 1);
+    let neg3 = check_twin_capm(&Texts { p2: &renamed, measure: &measure, p5b: &p5b, capest: &capest });
+    assert!(neg3.violations.iter().any(|v| v.name == "CapacityMeasureRegistryMismatch"), "{:?}", neg3.violations);
+    record_pair("GATE-TWIN-CAPM-01", "gate-twin-capm-01", &SOURCES, &run, &neg);
 }

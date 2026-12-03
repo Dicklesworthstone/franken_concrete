@@ -65,6 +65,7 @@ pub mod score_gate;
 pub mod stack_gate;
 pub mod toml;
 pub mod twin_gate;
+pub mod twincapm_gate;
 pub mod units_gate;
 pub mod uu_gate;
 pub mod wire_gate;

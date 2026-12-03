@@ -28,6 +28,8 @@ pub mod adjustment;
 pub mod boundary;
 /// The consequence-cache key: the complete conditional law, trigger counts named as such, and refusal 639.
 pub mod cachekey;
+/// The twin's capacity estimate: P2's CapacityMeasure enforced on the ingest, export and identify paths.
+pub mod capest;
 pub mod conduct;
 /// Confidentiality as a product label: union join, intersected readers, the Fence's join and `Declassify`.
 pub mod conf;
