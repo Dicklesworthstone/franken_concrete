@@ -65,6 +65,7 @@ impl Envelope {
                 | VerbOutput::ForecastReplay(_)
                 | VerbOutput::SourcesAudit(_)
                 | VerbOutput::QualityInvestigate(_)
+                | VerbOutput::SourcesAvailability(_)
         ) {
             // A supplied file may change while its path and command line remain identical.
             // Each result retains the input-byte digest and its complete replayed output.

@@ -1,0 +1,130 @@
+{
+  "schema": "fconc.sources.availability.v1",
+  "source": "synthetic-public-source",
+  "as_of_us": "100",
+  "clocks": {
+    "regulatory_effective_us": "1",
+    "reporting_deadline_us": "10",
+    "publication_policy": {
+      "registered_at_us": "5",
+      "window": {
+        "start_us": "20",
+        "end_us": "30"
+      },
+      "evidence": "1111111111111111111111111111111111111111111111111111111111111111"
+    }
+  },
+  "events": [
+    {
+      "kind": "Fetch",
+      "at_us": "12",
+      "response": {
+        "status": "200",
+        "api_error": false,
+        "schema_valid": true,
+        "records": "0",
+        "zero_evidence": null,
+        "withheld": false
+      },
+      "published_at_us": null
+    },
+    {
+      "kind": "ExpirePublicationWindow",
+      "at_us": "30"
+    },
+    {
+      "kind": "Fetch",
+      "at_us": "31",
+      "response": {
+        "status": "200",
+        "api_error": true,
+        "schema_valid": true,
+        "records": "0",
+        "zero_evidence": "2222222222222222222222222222222222222222222222222222222222222222",
+        "withheld": false
+      },
+      "published_at_us": null
+    },
+    {
+      "kind": "Fetch",
+      "at_us": "35",
+      "response": {
+        "status": "200",
+        "api_error": false,
+        "schema_valid": true,
+        "records": "7",
+        "zero_evidence": null,
+        "withheld": false
+      },
+      "published_at_us": "34"
+    }
+  ],
+  "archive": {
+    "kind": "Partial",
+    "coverage": {
+      "start_us": "0",
+      "end_us": "30"
+    },
+    "gaps": [
+      {
+        "start_us": "10",
+        "end_us": "20"
+      }
+    ],
+    "audited_at_us": "40",
+    "evidence": "3333333333333333333333333333333333333333333333333333333333333333"
+  },
+  "support_requests": [
+    {
+      "support": {
+        "start_us": "0",
+        "end_us": "10"
+      },
+      "as_of_us": "100",
+      "capture": null
+    },
+    {
+      "support": {
+        "start_us": "9",
+        "end_us": "21"
+      },
+      "as_of_us": "100",
+      "capture": null
+    },
+    {
+      "support": {
+        "start_us": "20",
+        "end_us": "30"
+      },
+      "as_of_us": "100",
+      "capture": null
+    }
+  ],
+  "assertions": [
+    {
+      "facet": "RealizedProduction",
+      "claim": "NoComprehensiveSeriesFound",
+      "catalog_digest": "4444444444444444444444444444444444444444444444444444444444444444",
+      "searched_at_us": "50",
+      "exclusions": [
+        "paid databases outside this supplied catalog"
+      ],
+      "coverage": "0.2",
+      "supersedes": null
+    },
+    {
+      "facet": "RealizedProduction",
+      "claim": {
+        "kind": "SparseOnly",
+        "count": "3"
+      },
+      "catalog_digest": "5555555555555555555555555555555555555555555555555555555555555555",
+      "searched_at_us": "60",
+      "exclusions": [
+        "paid databases outside this supplied catalog"
+      ],
+      "coverage": "0.3",
+      "supersedes": "previous"
+    }
+  ]
+}

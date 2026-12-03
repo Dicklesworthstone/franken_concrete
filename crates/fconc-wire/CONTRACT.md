@@ -107,3 +107,12 @@ metadata, computed graph branches, the complete event trace, pending obligations
 assessment. The full result and input-byte BLAKE3 digest participate in the scenario envelope binding.
 Synthetic references and supplied determinations remain unverified; all nondecision and no-effect limits
 remain in force. An open case is a successful replay with explicit pending mandatory branches.
+
+## Source availability output
+
+`SourcesAvailability` uses `JsonDocument` and `FMT-SOURCES-AVAILABILITY-OUT-1`. It keeps all five source
+clocks distinct, identifies the history cutoff, preserves every support decision and reports immutable
+assertion bytes with their domain-separated BLAKE3 identity. The full parsed input is retained. The scenario
+envelope binds all output and exact input-file bytes, while retaining Synthetic/Assumed and no-effect limits.
+Individual refused archive-support rows are successful audit data; they cannot be interpreted as permission
+for those rows. No publisher, archive, capture, policy registration or evidence reference is authenticated.

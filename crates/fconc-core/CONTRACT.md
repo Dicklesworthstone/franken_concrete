@@ -432,3 +432,33 @@ denials, missing terms, ODbL produced-work and derived-database cases, commercia
 loss, cache boundaries and input validation. This is the reusable admission kernel. It does not fetch
 sources, authenticate terms/grants, enforce a mirror or export boundary, manage credentials, verify
 complete real ancestry, or close BD-003 and its full integration gates.
+
+## Source availability, clocks and first-print support
+
+`source_availability` checks one supplied source reporting cycle with separate regulatory-effective,
+reporting-deadline, expected-publication, successful-fetch and observed-release clocks. Publication-delay
+policies must be recorded before the deadline and history cannot predate that policy. A deadline alone
+changes neither publication nor lifecycle. Failed HTTP/API/schema responses never prove zero; a true zero
+requires explicit evidence. Ordered history retains missing publications, failures, window expiry, confirmed
+access changes and late releases. Confirmed discontinuation or an effective recorded repeal stays retired;
+late publication can recover a window-expiry retirement without deleting its history. Historical reads use
+only events recorded by the requested time and the effective date of a repeal.
+
+Archive availability is AuthenticVintages, bounded Partial coverage with explicit ordered gaps, or
+ProspectiveOnly with an exact start. Support is nonempty half-open UTC intervals. Historical coverage cannot
+exceed the audit date; an audit must be available by the requested cutoff. Supplied captures always undergo
+support, first-print and publication/capture/cutoff checks, even with an authentic historical archive.
+Prospective support additionally requires an actual first-print capture published since collection began.
+Source retirement never deletes historical archive support.
+
+Availability assertions retain the source, facet, searched catalog digest, search time, exclusions and exact
+coverage in [0,1]. A NoComprehensiveSeriesFound or SparseOnly claim is confined to that search scope.
+Canonical immutable bytes use domain-separated BLAKE3. Revisions must supersede the current source/facet
+head with a nondecreasing search time; exact retries retain the original bytes and cannot roll the head back.
+History and assertion collections are bounded at 4096 records.
+
+These checks emit 276 for invalid clocks or misclassified responses, 277 for an unscoped or invalid assertion,
+and 278 for archive overclaim. All proof, policy-registration, capture and source metadata is supplied;
+cryptographic authentication, network retrieval, durable source catalogs and forecast-skill admission remain
+outside this kernel. Core fixtures exercise clock separation, error/zero precedence, ordered recovery,
+repeal timing, partial-gap boundaries, prospective capture and immutable scoped supersession.

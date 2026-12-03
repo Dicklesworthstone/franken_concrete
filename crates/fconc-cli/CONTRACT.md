@@ -30,7 +30,7 @@ remain successful calculations and carry typed triggers, initial obligations and
 Registered commands: triage (also the bare invocation), capabilities, doctor, robot-docs,
 refusal explain, quality fcr, quality evaluate, quality cores, quality investigate, load check, evidence derive, forecast score,
 forecast lanes, kiln clinker, kiln calcine, batch water, econ replay, ledger audit, forecast replay,
-sources audit, ledger verify, ledger restore-verify and ledger recover (preview). The single registry generates their metadata
+sources audit, sources availability, ledger verify, ledger restore-verify and ledger recover (preview). The single registry generates their metadata
 and typed outputs. Evidence requests name a transform and comma-separated canonical evidence-class names; the
 core computes their partial-order meet and ceiling. These declarations are hypothetical algebra inputs and are
 never admitted as observations, calibration or source verification.
@@ -217,3 +217,23 @@ the exact input bytes and complete result. This is a supplied Sim replay without
 report verification or engineering authority. Arbitrary graph execution and a persistent case store remain
 outside this command. Tests exercise all three complete routes, open cases, retry and scope behavior,
 mandatory obligations, specimen reuse, wrong ages, malformed exact input and changed-byte anchors.
+
+## Source availability audit
+
+`sources availability --input PATH` replays strict `fconc.sources.availability.v1` metadata through
+`fconc_core::source_availability`. It reports five independent clocks, complete ordered history, lifecycle,
+normalized archive coverage, every requested first-print support decision, immutable scoped assertions and
+the current assertion head for each facet. The complete supplied input remains visible and its exact-byte
+digest binds the envelope. No source, archive, policy, assertion or ledger is modified.
+
+All supplied history, policy registration, archive audits and assertion searches must be known by the
+scenario cutoff. Support requests independently check their own cutoff. Unsupported archive intervals or
+invalid first-print captures are retained as refused rows (278) alongside the other results; an otherwise
+valid audit still exits 0. Invalid clock history, assertion scope or malformed input refuses the command.
+A reporting deadline alone cannot expire a publication window, and failed or empty queries cannot prove zero.
+
+The executable fixture demonstrates explicit publication-window expiry, a failed query, late recovery,
+admitted/refused/admitted partial-archive supports and a superseded production-availability assertion.
+Regression tests also cover future information, prospective capture, repeal with preserved historical support,
+strict JSON, scoped claim limits, canonical assertion digests and changed-file anchors. All metadata remains
+supplied and unverified, and neither archive admission nor a claimed series establishes counted forecast skill.

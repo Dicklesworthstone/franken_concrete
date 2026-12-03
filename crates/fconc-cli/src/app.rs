@@ -9,6 +9,7 @@ mod ledger;
 mod load;
 mod scenario;
 mod scorecard;
+mod source_availability;
 mod sources;
 mod water;
 
@@ -364,6 +365,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str(Verb::EconReplay.spec().examples[0]),
                         Json::str(Verb::LedgerAudit.spec().examples[0]),
                         Json::str(Verb::SourcesAudit.spec().examples[0]),
+                        Json::str(Verb::SourcesAvailability.spec().examples[0]),
                         Json::str(Verb::QualityInvestigate.spec().examples[0]),
                         Json::str(Verb::ForecastReplay.spec().examples[0]),
                         Json::str("fconc robot-docs"),
@@ -646,6 +648,44 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     ]),
                 ),
                 (
+                    "availability_inputs",
+                    Json::Arr(vec![
+                        Json::str(
+                            "sources availability --input PATH accepts fconc.sources.availability.v1 with source, as_of_us, clocks, events, archive, support_requests and assertions. The complete example is fixtures/sources/availability.json.",
+                        ),
+                        Json::str(
+                            "clocks requires regulatory_effective_us, reporting_deadline_us and publication_policy, with explicit nulls when absent. A publication policy is {registered_at_us,window,evidence}; its registration must precede the reporting deadline. Every window is {start_us,end_us}, an exact half-open UTC interval.",
+                        ),
+                        Json::str(
+                            "Events use kind and at_us. Fetch additionally requires response {status,api_error,schema_valid,records,zero_evidence,withheld} and published_at_us. Status and record counts are canonical integer strings; evidence is a lowercase 64-digit content reference or null where permitted.",
+                        ),
+                        Json::str(
+                            "ExpirePublicationWindow is an explicit event and requires a preregistered elapsed window. TemporarilyUnavailable, AccessRegression and Discontinued require evidence. FormallyRepealed additionally requires rule and effective_us. A deadline alone never retires a source.",
+                        ),
+                        Json::str(
+                            "Fetch failures take precedence over purported zeros. An empty successful response is NotYetPublished unless it carries true-zero evidence or a withholding marker. An observed release needs its publication timestamp. Late recovery is retained without erasing expiry; repeal or discontinuation remains retired.",
+                        ),
+                        Json::str(
+                            "archive has kind, audited_at_us and evidence. AuthenticVintages adds coverage; Partial adds coverage and ordered nonoverlapping gaps; ProspectiveOnly adds since_us. Historical coverage cannot extend beyond the audit, and an audit cannot postdate the scenario cutoff.",
+                        ),
+                        Json::str(
+                            "Each support request is {support,as_of_us,capture}. A capture is null or {support,published_at_us,captured_at_us,first_print,evidence}. All supplied captures must support the requested interval, be first prints, and satisfy publication <= capture <= as-of. Prospective-only admission requires an actual capture published since collection began.",
+                        ),
+                        Json::str(
+                            "Each assertion requires facet, claim, catalog_digest, searched_at_us, exclusions, coverage and supersedes. Facets are Identity, Capacity, RealizedProduction, Flows and OwnershipStatus. Claim is NoComprehensiveSeriesFound, SeriesAvailable or {kind:SparseOnly,count:positive integer string}. Coverage is exact and between zero and one.",
+                        ),
+                        Json::str(
+                            "Assertions are scoped to the source, facet, searched catalog, search date and exclusions; they never establish universal absence. supersedes is null, an exact current-head digest or previous. Revisions retain immutable prior bytes and cannot move search time backwards. Exact retries never roll back a current head.",
+                        ),
+                        Json::str(
+                            "Every supplied event, policy registration, archive audit and assertion search must be available by as_of_us. Individual support failures remain visible as admitted=false with refusal 278 while a complete audit exits 0. The output preserves the input and reports all five clocks, history, archive checks and assertion hashes.",
+                        ),
+                        Json::str(
+                            "This command does not fetch, write, verify evidence, register a policy or establish forecast skill. Metadata and references remain supplied and unverified. Its exact file digest and complete result bind the conservative Sim envelope.",
+                        ),
+                    ]),
+                ),
+                (
                     "source_inputs",
                     Json::Arr(vec![
                         Json::str(
@@ -725,6 +765,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::ForecastReplay => scorecard::replay(args)?,
         Verb::EconReplay => econ::replay(args)?,
         Verb::SourcesAudit => sources::audit(args)?,
+        Verb::SourcesAvailability => source_availability::inspect(args)?,
         Verb::LedgerAudit => conservation::audit(args)?,
         Verb::LedgerVerify => ledger::check(args)?,
         Verb::LedgerRestoreVerify => ledger::restore(args)?,

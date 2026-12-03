@@ -381,6 +381,27 @@ does not authenticate them or establish that real ancestry is complete. The comp
 bound to the response digest. This advances BD-003's admission kernel and canonical CLI;
 mirror/export enforcement, authenticated permissions and the full integration gates remain open.
 
+## Check source clocks and historical archive support
+
+`sources availability` makes the source-availability checks executable:
+
+```bash
+cargo run --locked -p fconc-cli -- sources availability --input fixtures/sources/availability.json
+```
+
+It separates regulatory effective time, reporting deadline, expected publication, successful fetch and
+observed release. Failed queries and unpublished or withheld responses remain distinct from an evidenced
+true zero. The fixture retains a missed publication, explicit window expiry, an API failure and late recovery.
+Confirmed discontinuation or an effective repeal stays retired even when historical data remains accessible.
+
+Archive checks use exact half-open support intervals, explicit partial gaps and first-print capture times.
+Prospective collection cannot manufacture a historical first print. Every requested support receives a result,
+including refused rows, so check each row's `admitted` field. Scoped availability assertions retain their
+searched catalog, exclusions, coverage and immutable supersession history; they do not claim universal absence.
+
+This advances the source-clock and archive-admission prerequisites of BD-058/BD-010. Supplied metadata remains
+unverified, no network request or durable write occurs, and these checks do not establish forecast skill.
+
 ## Inspect evidence derivations
 
 The canonical `fconc-core::claim` module now computes the evidence partial order, transform ceilings,
