@@ -695,3 +695,36 @@ dry_run = "n/a"
 confirm_digest_required = false
 release_contract = "None: read-only toy arithmetic"
 mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
+rust_name = "SourcesAudit"
+name = "sources audit"
+cluster = "sources"
+summary = "Audit supplied source ancestry for operation rights, inherited obligations and independent confidentiality."
+input_schema = "FMT-SOURCES-AUDIT-IN-1"
+output_schema = "FMT-SOURCES-AUDIT-OUT-1"
+output_type = "crate::output::JsonDocument"
+arguments = ["--input PATH (regular UTF-8 fconc.sources.rights.v1 JSON, at most 4 MiB)"]
+examples = ["fconc sources audit --input fixtures/sources/attribution.json","fconc sources audit --input fixtures/sources/unhashed_terms.json"]
+mistakes = ["Treating an audit with admitted=false as permission to perform the requested operation.","Substituting a licence tier for operation-specific rights or dropping an ancestor's notice.","Treating supplied terms or permission references as authenticated legal authority.","Assuming a licence grant removes a tenant or CBI confidentiality restriction."]
+next_action = "robot-docs schema FMT-SOURCES-AUDIT-OUT-1"
+refusals = ["172","175","204","222","250","253","320"]
+exits = ["0","2","3","5","8"]
+aliases = []
+milestone = "M0"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "supplied catalog keys and synthetic labels; no identity or source admission"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure audit of supplied bytes; no access, cache or publication"
+dry_run = "always read-only"
+confirm_digest_required = false
+release_contract = "None: supplied source-rights audit"
+mcp_excluded = "MCP is not implemented at M0"

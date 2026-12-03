@@ -90,3 +90,11 @@ categorical scores use ratio. A binary outcome is a JSON boolean; a categorical 
 zero-based integer string. Rule and normalization are explicit, including the difference between binary and
 summed categorical Brier scores. The enclosing envelope retains Synthetic/Assumed and all nondecision limits.
 This serialization does not authenticate caller-supplied records or create forecast, witness or skill claims.
+
+## Source admission output
+
+The generated `SourcesAudit` verb uses `JsonDocument` with schema `FMT-SOURCES-AUDIT-OUT-1`.
+It retains supplied source/request metadata, terms and grant SHA-256 references, the distinct BLAKE3
+input digest, operation-specific meets, source-tagged obligations and complete violation records.
+The enclosing Sim response stays non-decision-grade with no effects and no authority-bearing receipt.
+An inner `admitted: false` is a completed audit result, not a failed command or permission to proceed.

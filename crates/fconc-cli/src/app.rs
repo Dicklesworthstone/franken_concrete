@@ -8,6 +8,7 @@ mod ledger;
 mod load;
 mod scenario;
 mod scorecard;
+mod sources;
 mod water;
 
 use fconc_core::acceptance::{
@@ -361,6 +362,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str(Verb::ForecastLanes.spec().examples[0]),
                         Json::str(Verb::EconReplay.spec().examples[0]),
                         Json::str(Verb::LedgerAudit.spec().examples[0]),
+                        Json::str(Verb::SourcesAudit.spec().examples[0]),
                         Json::str(Verb::ForecastReplay.spec().examples[0]),
                         Json::str("fconc robot-docs"),
                     ]),
@@ -444,6 +446,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("exact additive economic exposure and dated cash replay"),
                         Json::str("conserved molecular transitions and raw observational residuals"),
                         Json::str("paired forecast scorecards with complete declared denominators"),
+                        Json::str("operation-specific source rights, inherited notices and confidentiality audits"),
                     ]),
                 ),
             ]);
@@ -606,6 +609,22 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     ]),
                 ),
                 (
+                    "source_inputs",
+                    Json::Arr(vec![
+                        Json::str("sources audit --input PATH accepts schema fconc.sources.rights.v1, sources, output_work_kind and request. Complete examples are fixtures/sources/attribution.json and unhashed_terms.json."),
+                        Json::str("Every sources item has source (a supplied ASCII catalog key), work_kind, terms_sha256 (64 lowercase SHA-256 hex digits or null), matrix and conf. All supplied sources are treated as ancestors; missing real ancestry is not authenticated."),
+                        Json::str("work_kind and output_work_kind are SourceMaterial, Database, DerivedDatabase, CollectiveDatabase or ProducedWork. The requested sharing operation must match the output kind."),
+                        Json::str("Matrix keys are Access, InternalAnalysis, CommercialAnalysis, Adaptation, CacheForReuse, RedistributeSource, PublishProducedWork, RedistributeDatabase and RedistributeDerivedDatabase. Missing operations are Unknown; missing terms makes permissive non-Access rights Unknown."),
+                        Json::str("A right is the string Granted or Unknown, or an object with kind. GrantedWith needs obligations; RequiresPermission needs grant (SHA-256 reference or null); Denied needs basis. Granted and Unknown objects accept only kind."),
+                        Json::str("Each obligation is an object with kind and operands: Attribution {notice}, ShareAlike {licence,scope}, NonCommercialPurpose, NoSharedAdaptation, CacheLimit {max_age_us}, KeyHolderOnly {env}, ContractualUse {contract}, KeepNotice {text}. Digests are lowercase SHA-256 references; cache ages are canonical u64 decimal strings."),
+                        Json::str("request requires operation, purpose (Commercial or NonCommercial) and destination. Commercial internal analysis must select CommercialAnalysis, not InternalAnalysis. Optional fields are output_licence, notice, grants, cache_age_us, available_credentials, accepted_contracts and shared_adaptation. No credential values are read."),
+                        Json::str("notice is an array of {source,obligation}. grants is an array of {reference,source,operation,terms_sha256,waived_obligations}; each permission is scoped to one source, operation and terms. available_credentials lists names, and accepted_contracts lists contract digests."),
+                        Json::str("conf and destination are Public or objects with optional tenants, firms, cbi_sources (arrays of labels), personal_data (boolean) and embargo_until_us (i64 decimal string or null). CBI source names must occur in sources. Labels are synthetic fixture references, not identity admission."),
+                        Json::str("A successful audit exits 0 even when admitted is false: inspect violations for every blocked ancestor and operation_rights for all nine meets. No requested access, cache or publication is executed. Parser or invalid-ancestry errors use the enclosing refusal."),
+                        Json::str("All source rights, grants, terms, ancestry and labels are supplied and unverified. Repeated identical ancestors deduplicate; conflicting records under the same key refuse. The output retains the input digest and every inherited obligation."),
+                    ]),
+                ),
+                (
                     "limits",
                     Json::Arr(vec![
                         Json::str("Finite-record factors and the no-record table remain FACT[U], pending OPEN-QUAL-3."),
@@ -645,6 +664,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::ForecastScore => forecast::score(args)?,
         Verb::ForecastReplay => scorecard::replay(args)?,
         Verb::EconReplay => econ::replay(args)?,
+        Verb::SourcesAudit => sources::audit(args)?,
         Verb::LedgerAudit => conservation::audit(args)?,
         Verb::LedgerVerify => ledger::check(args)?,
         Verb::LedgerRestoreVerify => ledger::restore(args)?,

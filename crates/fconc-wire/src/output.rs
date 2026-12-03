@@ -81,7 +81,7 @@ pub fn registry_json() -> Json {
         (
             "scope",
             Json::str(
-                "Read-only Sim calculators and supplied economic, conservation and paired forecast replays, a compiled public forecast archive, and local ledger integrity diagnostics; runtime and sealer integration are pending.",
+                "Read-only Sim calculators and supplied economic, conservation and paired forecast replays, a compiled public forecast archive, source-rights admission audits, and local ledger integrity diagnostics; runtime and sealer integration are pending.",
             ),
         ),
         (
@@ -128,6 +128,12 @@ pub fn schema_json(id: &str) -> Option<Json> {
         return None;
     }
     let descriptions: &[&str] = match id {
+        "FMT-SOURCES-AUDIT-IN-1" => Verb::SourcesAudit.spec().arguments,
+        "FMT-SOURCES-AUDIT-OUT-1" => &[
+            "schema", "scope", "provenance_status", "input_digest", "input_digest_algorithm",
+            "writes_performed", "source_count", "sources", "request", "output_work_kind", "requested_operation",
+            "admitted", "effective_right", "operation_rights", "obligations", "violations", "limitations",
+        ],
         "FMT-ECON-REPLAY-IN-1" => Verb::EconReplay.spec().arguments,
         "FMT-LEDGER-AUDIT-IN-1" => Verb::LedgerAudit.spec().arguments,
         "FMT-FORECAST-REPLAY-1" => Verb::ForecastReplay.spec().arguments,

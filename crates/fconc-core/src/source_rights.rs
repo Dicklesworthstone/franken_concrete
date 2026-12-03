@@ -507,6 +507,13 @@ impl LicenceObligations {
             report.push(None, RefusalCode::QuantityOverflow, "request exceeds its declared item budget");
             return report;
         }
+        if request.operation == Operation::InternalAnalysis && request.purpose == Purpose::Commercial {
+            report.push(
+                None,
+                RefusalCode::LicenceScreenFailed,
+                "commercial analysis, including internal simulation, must request CommercialAnalysis",
+            );
+        }
         let conflicts = grant_conflicts(&request.grants);
         for (source, operation, _) in &conflicts {
             if *operation == request.operation {
@@ -555,7 +562,11 @@ impl LicenceObligations {
             if missing_cbi {
                 report.push(Some(key), RefusalCode::CbiField, "destination would expose a source CBI restriction");
             }
-            if !source.conf.flows_to(&request.destination) && !missing_cbi {
+            let missing_other = !source.conf.compartments.is_subset(&request.destination.compartments)
+                || source.conf.restrictions.iter().any(|tag| {
+                    !matches!(tag, RestrictionTag::Cbi { .. }) && !request.destination.restrictions.contains(tag)
+                });
+            if missing_other {
                 report.push(
                     Some(key),
                     RefusalCode::ConfidentialityDowngrade,

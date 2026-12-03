@@ -329,6 +329,35 @@ The second command verifies the tape against the supplied SHA-256, imports the o
 twelve from the journal's content store. It reports the journal head and Merkle root. Replay runs in memory.
 [Forecast protocol and recording instructions](tools/week1/PRELEDGER.md) · [Original recording and replay](https://github.com/Dicklesworthstone/franken_concrete/actions/runs/46479352535)
 
+
+## Audit source rights before using data
+
+The source-admission kernel checks each operation separately and retains the obligations of every
+supplied ancestor. Run a complete source-rights audit from the repository root:
+
+```bash
+cargo run --locked -p fconc-cli -- sources audit --input fixtures/sources/attribution.json
+cargo run --locked -p fconc-cli -- sources audit --input fixtures/sources/unhashed_terms.json
+cargo run --locked -p fconc-cli -- robot-docs guide
+```
+
+The first example admits the declared produced-work publication with its inherited attribution.
+The second reports unknown analysis rights because the terms are unhashed. A completed audit exits
+0 in both cases; inspect `admitted` and `violations` before using the result. No access, cache,
+export or publication is performed.
+
+The report includes all nine operation rights, every inherited source-tagged obligation and all
+blocking findings. Permissions bind one source, operation, terms digest and permission reference;
+one grant cannot satisfy another ancestor. Notices, commercial purpose, shared adaptations,
+cache limits, credentials and contractual restrictions are checked in their applicable contexts.
+An ODbL derived-database obligation is distinguished from produced-work publication.
+Tenant and CBI confidentiality remain separate from licence permissions.
+
+Inputs declare the source metadata, permission references and intended destination; the audit
+does not authenticate them or establish that real ancestry is complete. The complete input is
+bound to the response digest. This advances BD-003's admission kernel and canonical CLI;
+mirror/export enforcement, authenticated permissions and the full integration gates remain open.
+
 ## Inspect evidence derivations
 
 The canonical `fconc-core::claim` module now computes the evidence partial order, transform ceilings,

@@ -1,0 +1,58 @@
+{
+  "schema": "fconc.sources.rights.v1",
+  "sources": [
+    {
+      "source": "open-table",
+      "work_kind": "SourceMaterial",
+      "terms_sha256": null,
+      "conf": "Public",
+      "matrix": {
+        "Access": "Granted",
+        "InternalAnalysis": "Granted",
+        "CommercialAnalysis": "Granted",
+        "Adaptation": "Granted",
+        "CacheForReuse": "Granted",
+        "RedistributeSource": {
+          "kind": "GrantedWith",
+          "obligations": [
+            {
+              "kind": "Attribution",
+              "notice": "2222222222222222222222222222222222222222222222222222222222222222"
+            }
+          ]
+        },
+        "PublishProducedWork": {
+          "kind": "GrantedWith",
+          "obligations": [
+            {
+              "kind": "Attribution",
+              "notice": "2222222222222222222222222222222222222222222222222222222222222222"
+            }
+          ]
+        },
+        "RedistributeDatabase": "Granted",
+        "RedistributeDerivedDatabase": "Granted"
+      }
+    }
+  ],
+  "output_work_kind": "ProducedWork",
+  "request": {
+    "operation": "InternalAnalysis",
+    "purpose": "NonCommercial",
+    "destination": "Public",
+    "output_licence": "CC-BY-4.0",
+    "notice": [
+      {
+        "source": "open-table",
+        "obligation": {
+          "kind": "Attribution",
+          "notice": "2222222222222222222222222222222222222222222222222222222222222222"
+        }
+      }
+    ],
+    "grants": [],
+    "accepted_contracts": [],
+    "available_credentials": [],
+    "shared_adaptation": false
+  }
+}

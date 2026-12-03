@@ -226,7 +226,8 @@ fn fx_data_rights_02_internal_simulation_is_not_a_noncommercial_exemption() {
     assert!(item.audit(&request).admitted());
     request.purpose = Purpose::Commercial;
     assert!(has(&item.audit(&request), RefusalCode::LicenceScreenFailed));
-    let mut permission = grant("NC", Operation::InternalAnalysis, h(1));
+    request.operation = Operation::CommercialAnalysis;
+    let mut permission = grant("NC", Operation::CommercialAnalysis, h(1));
     request.grants.push(permission.clone());
     assert!(!item.audit(&request).admitted(), "an unspecified permission does not waive an obligation");
     permission.waived_obligations.insert(Obligation::NonCommercialPurpose);
@@ -481,4 +482,37 @@ fn small_domain_meet_and_union_laws_hold_for_every_three_source_combination() {
             }
         }
     }
+}
+
+#[test]
+fn commercial_internal_analysis_cannot_bypass_a_denied_commercial_right() {
+    let matrix = BTreeMap::from([
+        (Operation::Access, Right::Granted),
+        (Operation::InternalAnalysis, Right::Granted),
+        (Operation::CommercialAnalysis, Right::Denied { basis: "commercial use denied".into() }),
+    ]);
+    let item = LicenceObligations::from_source(
+        SourceRights::new(key("source"), matrix, WorkKind::Database, Some(h(7)), ConfLabel::public()).unwrap(),
+    );
+    let mut request = UseRequest::new(Operation::InternalAnalysis);
+    assert!(item.audit(&request).admitted());
+    request.purpose = Purpose::Commercial;
+    assert!(has(&item.audit(&request), RefusalCode::LicenceScreenFailed));
+    request.operation = Operation::CommercialAnalysis;
+    assert!(has(&item.audit(&request), RefusalCode::LicenceScreenFailed));
+    request.operation = Operation::Access;
+    assert!(item.audit(&request).admitted(), "commercial intent does not redefine source access");
+}
+
+#[test]
+fn losing_both_a_tenant_compartment_and_cbi_reports_both_boundaries() {
+    let mut mint = IdMint::new(1).unwrap();
+    let label = ConfLabel::of(
+        [Compartment::Tenant(TenantRef(ContentHash(h(1))))],
+        [RestrictionTag::Cbi { source: mint.mint().unwrap() }],
+    );
+    let item = declared("restricted", Right::Granted, Some(h(7)), label);
+    let report = item.audit(&UseRequest::new(Operation::InternalAnalysis));
+    assert!(has(&report, RefusalCode::ConfidentialityDowngrade));
+    assert!(has(&report, RefusalCode::CbiField));
 }

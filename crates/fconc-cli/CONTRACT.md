@@ -171,3 +171,27 @@ The registry examples use the disposable fixture created by:
 It must be a new directory. The example's separately printed checkpoint can then be retained to check a backup.
 These commands do not replay domain certificates, authenticate principals, verify anchors or reconcile newer
 external state. Doctor reports the local durable capability separately from the unimplemented runtime/sealer.
+
+## Source-rights audit
+
+`sources audit --input PATH` evaluates the complete supplied source ancestry through
+`fconc_core::source_rights`. The strict `fconc.sources.rights.v1` input includes source matrices, source
+terms SHA-256 references, work kinds, confidentiality labels and the requested use context. Limits
+are the existing 4 MiB file/4096-element bounds; exact cache ages and times use decimal strings.
+
+The response reports the nine per-operation rights meets, all source-tagged obligations, the original
+source and request declarations, and every violation for the selected operation. A valid audit exits
+0 even when `admitted` is false: this command evaluates the metadata and never executes the requested
+access, analysis, cache or publication. Invalid records refuse at the envelope level. Denied or
+Unknown ancestors cannot be repaired by another source's permission. Missing notice entries retain
+their source identity in the findings, even when two sources share identical notice bytes.
+
+The parser supports Public labels and tenant, firm, CBI, personal-data and embargo restrictions;
+catalog source names used in CBI labels are mapped to deterministic synthetic fixture IDs for this
+audit. It does not read credentials or authenticate source identity, terms, grants, metadata, actual
+purpose or completeness of ancestry. All claim limits remain false. Successful envelopes bind the
+complete response and exact file bytes, so editing a file at the same path changes the result anchor.
+
+The registered examples and robot guide explain every input variant. Black-box tests cover successful
+attribution, dropped/relabelled notices, unknown terms, independent Access and explicit Denied rights,
+tenant/CBI boundaries, conflicting ancestry, exact JSON rejection and source-byte anchor changes.
