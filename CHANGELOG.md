@@ -51,6 +51,10 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | A writer killed mid-publish (GATE-CRASH-01, M0 journal and CAS in part) | 2026-12-02 | — | `xtask check-crash`: 400 SIGKILLs of a real durable-store writer at random times; every state Clean or interrupted (0 false Corruption), the prior or the new frontier, recovery verified, half the recoveries killed too; planted root and row flips 222, older checkpoint 239; per-boundary kills need the private observer | [`df12eaa`](https://github.com/Dicklesworthstone/franken_concrete/commit/df12eaa277557efe45145e52ac4de051cdd48496) |
 | The confidentiality label (GATE-CONF-LATTICE-01) | 2026-12-02 | — | new `fconc_core::conf` (product ConfLabel, union join, readers, 702 fence, 408 Declassify) under the owner's new-module ruling; `xtask check-conf`: 64 labels exhaustively, 10⁵ property pairs, FX-CONF-JOIN/FENCE | [`25f0d94`](https://github.com/Dicklesworthstone/franken_concrete/commit/25f0d942d8e43f2874d86141f5a7a8c47e2e1f77) |
 | Three-valued regulatory logic (GATE-REG-05, M0 toy) | 2026-12-02 | — | new `fconc_core::status` (Kleene paths, bitemporal conditions, watch, enforcement); `xtask check-reg-tri`: 3⁹ table and every smaller shape, FX-REG-TRI-01's 20 bindings | [`78807d3`](https://github.com/Dicklesworthstone/franken_concrete/commit/78807d3ab3a9754a91e29189a6193326f36c6e80) |
+| The UnmodeledRisk wrapper and Good–Turing (GATE-UU-01, M0 toy) | 2026-12-02 | — | new `fconc_core::uu`; `xtask check-uu`: FX-UU-GT-01..03 and FX-UU-COMBO-01; 235/236/402 | [`d61e4df`](https://github.com/Dicklesworthstone/franken_concrete/commit/d61e4df2970c1313f6c1ff06a01fd10a46fd7291) |
+| Recorded determinations (GATE-DETERM-01, M0 toy) | 2026-12-02 | — | new `fconc_core::determ`; `xtask check-determ`: FX-DETERM-01, 233/234, bitemporal revocation, flags false | [`d61e4df`](https://github.com/Dicklesworthstone/franken_concrete/commit/d61e4df2970c1313f6c1ff06a01fd10a46fd7291) |
+| The identity evidence score (GATE-ID-CONF-01) | 2026-12-02 | — | new `fconc_core::identity`, a registered float kernel; `xtask check-id-conf`: 10⁵ sets against xtask's formula, FX-ID-CONF-01..06 | [`248f3c6`](https://github.com/Dicklesworthstone/franken_concrete/commit/248f3c6d53b9ba8ff33cb67ea3cce2aa25c852c3) |
+| Identifiability is not contraction (GATE-TWIN-IDENT-01, M0 toy) | 2026-12-02 | — | new `fconc_core::twin`; `xtask check-twin-ident`: FX-TWIN-IDENT-01..06 under six priors | [`248f3c6`](https://github.com/Dicklesworthstone/franken_concrete/commit/248f3c6d53b9ba8ff33cb67ea3cce2aa25c852c3) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -1272,6 +1276,143 @@ obligation classes and `EvidenceState`.
 
 Representative commit: [`78807d3`](https://github.com/Dicklesworthstone/franken_concrete/commit/78807d3ab3a9754a91e29189a6193326f36c6e80). Bead:
 fcb-00v.27.2 (in progress).
+
+## 26. The UnmodeledRisk wrapper and Good–Turing admission: GATE-UU-01, M0 toy (2026-12-02)
+
+**GATE-UU-01 (P2 §7.3 ADR-CLAIM-06, §7.9; GPR EM-08; OPEN-CLAIM-2).**
+
+The new module, `fconc_core::uu`:
+- `UnmodeledRisk` holds one or more typed components under a combination rule.
+  - An empty wrapper refuses 402.
+  - A `NotDecisionRelevant` whose robustness check did not run and pass refuses 236.
+  - A rendering that drops any component refuses 402.
+- `UnionBound` adds the contamination masses, capped at 1; `MaxOf` takes the largest.
+- `admit_missing_mass` admits a Good–Turing `MissingMass` only when all of these hold; otherwise it refuses 235:
+  - a registration for its taxonomy (OPEN-CLAIM-2's fail-closed default, so none is admitted until one is
+    registered);
+  - a stationarity check that ran and passed;
+  - one taxonomy edition across the sample;
+  - at least the registered n_min observations.
+
+`xtask check-uu`, in `check-all`:
+- FX-UU-GT-01 reproduces the plan's E[GT] 0.044814, E[M₀] 0.044370 and bias 0.000444 (≤ 1/n) for geometric
+  categories at n = 100. In 10⁴ seeded samples, both means fall within 4 standard errors.
+- FX-UU-GT-02 and -03: a failed or unrun stationarity check, a regrouped taxonomy, an unregistered taxonomy, and one
+  draw below n_min each refuse 235. One draw's singleton fraction of 1 stands against E[M₀] 0.888889.
+- FX-UU-COMBO-01: a climate stress bound, a legal flip margin, a sensor ε and an unknown-chemistry set all survive
+  rendering; dropping any one refuses 402. 236 is refused as stated.
+
+Verification: two planted records are named. One is an admission that ignores the stationarity check; the other is a
+renderer that drops the last component.
+
+Not built: the wrapper attached to claims, and a registered bound or n_min. References are opaque, and the stress
+bound is carried as text.
+
+Representative commit: [`d61e4df`](https://github.com/Dicklesworthstone/franken_concrete/commit/d61e4df2970c1313f6c1ff06a01fd10a46fd7291). Bead: fcb-00v.20.3
+(in progress).
+
+## 27. Recorded external determinations: GATE-DETERM-01, M0 toy (2026-12-02)
+
+**GATE-DETERM-01 (P2 §7.3 ADR-CLAIM-11, INV-CLAIM-7; GPR R01).** FC records a determination that a party with
+authority issued; it never issues one.
+
+The new module, `fconc_core::determ`:
+- `ExternalDetermination::record` refuses 233 for an agent or service issuer and for an unverified source, so a
+  model's suggestion cannot mint a determination.
+- `Recorded::applies(use, at, record)` refuses 234 outside the determination's exact scope, subject version,
+  conditions or validity, and for any dispatch. A revocation ends applicability from its effective time, as known
+  from its record time. The historically valid record survives.
+- Every rendering says the act is not FC's, and carries the eight hard-false flags.
+
+`xtask check-determ`, in `check-all`, runs FX-DETERM-01 on a signed DOT source approval:
+- It is rendered with its exact scope.
+- Six out-of-scope uses refuse 234: a mix, another source version, a missed condition, an EPD verification, a
+  dispatch, and the expired approval.
+- Three would-be mints refuse 233: an agent issuer, a service issuer, and an unverified source.
+- A revocation is read at three (valid, record) points.
+- The flags verify false in every rendering.
+
+Verification: a record that launders an agent's suggestion into an organization's is planted and named.
+
+Not built: signature checking and `VerifyAgainstSource` (both are referenced only), and P3B's submittals and P3A's
+source approvals (M1).
+
+Representative commit: [`d61e4df`](https://github.com/Dicklesworthstone/franken_concrete/commit/d61e4df2970c1313f6c1ff06a01fd10a46fd7291). Bead: fcb-00v.20.2
+(in progress).
+
+## 28. The identity evidence score: GATE-ID-CONF-01 (2026-12-02)
+
+**GATE-ID-CONF-01 (P2 §9.6 ADR-ID-08, §9.7; GPR EM-22, A01; IR-20).**
+
+The new module, `fconc_core::identity`, is P2's one normative identity formula:
+- Supporting items decay from their original observation. Contradicting items do not decay until a reviewer's
+  disposition.
+- Within a provenance cluster, only the strongest item counts.
+- score = c_for·(1 − c_against).
+- The state is `Conflicted` at c_against ≥ 0.40, and `Stale{since}` once a decaying score is below 0.30.
+- `claim` is registered to leave fconc-core at M2, so the module has its own `FacetState` and does not use
+  `claim::KnowledgeState`. GATE-CONTRACT-01's module check caught the first version, which did.
+- It is a registered float kernel (INV-UNIT-2, P2 §12.2). The weights, strengths and τ are exact inputs, and
+  `c_against` is exact, so `Conflicted` is decided exactly.
+  - `exp` forces f64 for `c_for` and the score, which leave as `QuantizationEvent`s at 12 places.
+  - A score within 10⁻⁹ of θ_stale is `Indeterminate`.
+  - The first version returned raw f64 and failed GATE-QTY-EXACT-01's float scan. The module was reworked to meet the
+    kernel list's condition before `identity.rs` was added to that list in `xtask/src/qty_gate.rs`.
+
+`xtask check-id-conf`, in `check-all`:
+- On 10⁵ seeded evidence sets, the module equals xtask's own implementation of the formula within 10⁻¹². Aging
+  never raises a score, and a stronger supporting item never lowers one.
+- FX-ID-CONF-02..06 reproduce the plan's worked numbers:
+  - 0.78, 0.89 and 0.956 as clusters are added; an ECHO copy leaves 0.956;
+  - the 0.42 contradiction gives `Conflicted` at 0.5545;
+  - the Link score is 0.933 at 10 y and 0.920 at 50 y;
+  - a lone MSHA status record goes `Stale` ln 2 years after its observation;
+  - aged 10 y with no disposition, the score is 0.5413 and still `Conflicted`, until a disposition lifts it.
+
+Verification: copies counted as independent clusters are planted and named, with the ECHO detail.
+
+Not built: `IdLink`, `IdResolution`, Tier A shipping, and calibration (GATE-ID-CAL-01, M2). The weights are the plan's
+ASSUMED values.
+
+Build for sections 26–28, on the rch Linux worker: clippy clean, 471 tests passed, check-all 39/39 Pass (records 586d69d593bb5a39, 520c950494e2abad, bb9afd33b34dc1e6, 38370ecd11801409). Verified
+by this session only.
+
+Representative commit: [`248f3c6`](https://github.com/Dicklesworthstone/franken_concrete/commit/248f3c6d53b9ba8ff33cb67ea3cce2aa25c852c3). Bead: fcb-00v.23.3
+(in progress).
+
+## 29. Identifiability is not contraction: GATE-TWIN-IDENT-01, M0 toy (2026-12-02)
+
+**GATE-TWIN-IDENT-01 (P5B §34, §34.9, INV-TWIN-7; GPR A02; IR-20).** The twin reads plants only through public
+disclosures. Whether a quantity is identified must come from those operators alone, never from how narrow a prior
+makes the posterior.
+
+The new module, `fconc_core::twin`, works in exact rationals:
+- A functional in the operators' row space is `IdentifiedFunctional`.
+- One that every operator annihilates is an `UnidentifiedDirection`, with a nullspace basis.
+- Anything else is a `PartiallyIdentifiedSet`, with the exact bounds of the capacity polytope under the exact
+  identities, found by vertex enumeration.
+- Disclosures from one provenance cluster are fitted once.
+- `PosteriorContraction`, Var(post)/Var(prior) under a Gaussian prior, is a separate diagnostic. It is a registered
+  float kernel: exact inputs, a matrix inverse in f64, and outputs quantized at 9 places.
+
+`xtask check-twin-ident`, in `check-all`, runs FX-TWIN-IDENT-01..06 on two plants under an exact 2,000 kt total plus a
+plant with its own disclosure, under six priors:
+- The sum is identified, and A − B is an unidentified direction.
+- A ∈ [800, 1,500] and B ∈ [500, 1,200]; no prior moves a status. A ±1% share prior narrows A to sd 20 kt and changes
+  nothing.
+- Short tons and shares of T scale the bounds exactly.
+- Three defensible priors give one feasible set and three intervals.
+- A copied disclosure is fitted once.
+- A plant with an audited prior and its own disclosure is identified at var_ratio 19/20.
+
+Verification: the rule P5B amends, variance shrinkage read as identification, is planted and named StatusMovedByPrior.
+
+Not built: the EnSRF, `CapacityEstimate`, `EmpiricalCalibration`, the rendering guard, and real operators (M1).
+The Gaussian posterior intervals are not truncated to the identified set, so a printed interval can lie
+partly outside it (uniform-share [434, 1,566] against [800, 1,500]).
+
+Representative commit: [`248f3c6`](https://github.com/Dicklesworthstone/franken_concrete/commit/248f3c6d53b9ba8ff33cb67ea3cce2aa25c852c3). Bead: fcb-00v.28.2
+(in progress).
 
 ## Repository
 
