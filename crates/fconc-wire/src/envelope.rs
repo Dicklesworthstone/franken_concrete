@@ -60,7 +60,11 @@ impl Envelope {
             (ConcreteTime::EPOCH, hash_bytes(&anchored).to_hex(), calculator_summary(false))
         } else if matches!(
             output,
-            VerbOutput::EconReplay(_) | VerbOutput::LedgerAudit(_) | VerbOutput::ForecastReplay(_) | VerbOutput::SourcesAudit(_)
+            VerbOutput::EconReplay(_)
+                | VerbOutput::LedgerAudit(_)
+                | VerbOutput::ForecastReplay(_)
+                | VerbOutput::SourcesAudit(_)
+                | VerbOutput::QualityInvestigate(_)
         ) {
             // A supplied file may change while its path and command line remain identical.
             // Each result retains the input-byte digest and its complete replayed output.

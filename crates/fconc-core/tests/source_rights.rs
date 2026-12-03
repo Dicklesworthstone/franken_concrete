@@ -1,3 +1,4 @@
+//! Supplied source-rights admission, ancestry and operation-specific regression tests.
 use fconc_core::blake3::ContentHash;
 use fconc_core::conf::{Compartment, ConfLabel, RestrictionTag, TenantRef};
 use fconc_core::ids::IdMint;
@@ -36,13 +37,7 @@ fn join(inputs: &[&LicenceObligations], kind: WorkKind) -> LicenceObligations {
 }
 
 fn grant(name: &str, operation: Operation, reference: [u8; 32]) -> PermissionGrant {
-    PermissionGrant {
-        reference,
-        source: key(name),
-        operation,
-        terms_sha256: h(7),
-        waived_obligations: BTreeSet::new(),
-    }
+    PermissionGrant { reference, source: key(name), operation, terms_sha256: h(7), waived_obligations: BTreeSet::new() }
 }
 
 fn has(report: &AuditReport, code: RefusalCode) -> bool {
@@ -77,8 +72,7 @@ fn rights_are_operation_specific_and_omitted_cells_stay_unknown() {
         (Operation::CommercialAnalysis, Right::Denied { basis: "terms section 2".into() }),
     ]);
     let item = LicenceObligations::from_source(
-        SourceRights::new(key("private"), matrix, WorkKind::SourceMaterial, Some(h(7)), ConfLabel::public())
-            .unwrap(),
+        SourceRights::new(key("private"), matrix, WorkKind::SourceMaterial, Some(h(7)), ConfLabel::public()).unwrap(),
     );
     assert!(item.audit(&UseRequest::new(Operation::InternalAnalysis)).admitted());
     assert_eq!(item.effective(Operation::CacheForReuse).kind, RightKind::Unknown);
@@ -101,12 +95,8 @@ fn missing_terms_never_grant_beyond_access_and_do_not_erase_denial() {
         assert!(has(&report, RefusalCode::RightUnknownForOperation));
     }
     assert_eq!(item.sources()[&key("unhashed")].matrix()[&Operation::CommercialAnalysis], Right::Granted);
-    let denied = declared(
-        "denied",
-        Right::Denied { basis: "explicit denying terms".into() },
-        None,
-        ConfLabel::public(),
-    );
+    let denied =
+        declared("denied", Right::Denied { basis: "explicit denying terms".into() }, None, ConfLabel::public());
     assert_eq!(denied.effective(Operation::CommercialAnalysis).kind, RightKind::Denied);
 }
 
@@ -114,10 +104,7 @@ fn missing_terms_never_grant_beyond_access_and_do_not_erase_denial() {
 fn fx_data_rights_01_retains_four_ancestors_and_every_obligation() {
     let public = with("USGS-01", Obligation::KeepNotice { text: h(1) });
     let canada = with("CA-10", Obligation::Attribution { notice: h(2) });
-    let osm = with(
-        "IND-11",
-        Obligation::ShareAlike { licence: "ODbL-1.0".into(), scope: WorkKind::DerivedDatabase },
-    );
+    let osm = with("IND-11", Obligation::ShareAlike { licence: "ODbL-1.0".into(), scope: WorkKind::DerivedDatabase });
     let contract = with("contract", Obligation::ContractualUse { contract: h(4) });
     let intermediate = join(&[&public, &canada], WorkKind::CollectiveDatabase);
     let output = join(&[&intermediate, &osm, &contract], WorkKind::DerivedDatabase);
@@ -433,10 +420,8 @@ fn matching_permission_waivers_still_require_the_entire_publication_notice() {
     let result = report.audit(&request);
     assert_eq!(result.violations.len(), 1);
     assert!(has(&result, RefusalCode::ObligationDropped));
-    request.notice = BTreeSet::from([InheritedObligation {
-        source: key("a"),
-        obligation: Obligation::NonCommercialPurpose,
-    }]);
+    request.notice =
+        BTreeSet::from([InheritedObligation { source: key("a"), obligation: Obligation::NonCommercialPurpose }]);
     assert!(report.audit(&request).admitted());
 }
 

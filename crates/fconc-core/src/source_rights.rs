@@ -384,10 +384,12 @@ impl LicenceObligations {
         let mut obligations = BTreeSet::new();
         for right in source.matrix.values() {
             if let Right::GrantedWith(items) = right {
-                obligations.extend(items.iter().cloned().map(|obligation| InheritedObligation {
-                    source: source.source.clone(),
-                    obligation,
-                }));
+                obligations.extend(
+                    items
+                        .iter()
+                        .cloned()
+                        .map(|obligation| InheritedObligation { source: source.source.clone(), obligation }),
+                );
             }
         }
         Self {
@@ -853,11 +855,7 @@ fn validate_obligation(obligation: &Obligation) -> Result<(), RightsError> {
         }
         _ => true,
     };
-    if valid {
-        Ok(())
-    } else {
-        Err(RightsError::new(RefusalCode::LicenceScreenFailed, "malformed source obligation"))
-    }
+    if valid { Ok(()) } else { Err(RightsError::new(RefusalCode::LicenceScreenFailed, "malformed source obligation")) }
 }
 
 fn budget() -> RightsError {

@@ -487,6 +487,7 @@ fix_source = "plan:7428"
 [[refusal]]
 code = "FCONC-REF-130"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "TestAssemblyInvalid"
 meaning = "kept B6 code (IR-02); exit 3"
 section = "§20.11"
@@ -512,6 +513,7 @@ fix_source = "plan:6215"
 [[refusal]]
 code = "FCONC-REF-132"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "AgeNotProtocolAge"
 meaning = "other-age result as protocol-age test (was EarlyAgeAsTwentyEight; B6); exit 3"
 section = "§20.11"
@@ -1255,8 +1257,8 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-204"
-forwarded_by = ["fconc-cli"]
-crate = "fconc-ledger"
+crate = "fconc-core"
+forwarded_by = ["fconc-ledger", "fconc-cli"]
 name = "MissingProvenance"
 meaning = "exit 3"
 section = "§11.6"
@@ -1338,6 +1340,8 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-211"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "ConfidentialityDowngrade"
 meaning = "exit 7"
 section = "§11.6"
@@ -1349,6 +1353,8 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-212"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "CbiField"
 meaning = "exposed; exit 7"
 section = "§11.6"
@@ -1458,7 +1464,8 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-222"
-crate = "fconc-ledger"
+crate = "fconc-core"
+forwarded_by = ["fconc-ledger", "fconc-cli"]
 name = "DigestMismatch"
 meaning = "hash chain or CAS; exit 8"
 section = "§11.6"
@@ -1791,6 +1798,8 @@ fix_source = "plan:2314"
 
 [[refusal]]
 code = "FCONC-REF-250"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "UnknownSourceId"
 meaning = "(exit 3): source_id absent from registries/sources.toml"
 section = "§33.6"
@@ -1819,6 +1828,8 @@ status = "retired"
 
 [[refusal]]
 code = "FCONC-REF-253"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "LicenceScreenFailed"
 meaning = "(exit 3): non-matdb data-lane source's met right Denied or ungranted (matdb: P5A 548)"
 section = "§33.6"
@@ -1830,6 +1841,8 @@ fix_source = "plan:12686"
 
 [[refusal]]
 code = "FCONC-REF-254"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "OdblContamination"
 meaning = "(exit 3): ODbL leaf joined into a non-ODbL derived-database export"
 section = "§33.6"
@@ -1852,6 +1865,8 @@ fix_source = "plan:12688"
 
 [[refusal]]
 code = "FCONC-REF-256"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "MissingOperatorCredential"
 meaning = "(exit 5): keyed API invoked without operator env var"
 section = "§33.6"
@@ -1941,6 +1956,8 @@ fix_source = "plan:12696"
 
 [[refusal]]
 code = "FCONC-REF-274"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "ObligationDropped"
 meaning = "(exit 8): export lacks an obligation inherited from an ancestor"
 section = "§33.6"
@@ -1953,6 +1970,8 @@ fix_source = "plan:12697"
 
 [[refusal]]
 code = "FCONC-REF-275"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "RightUnknownForOperation"
 meaning = "(exit 3): met right for the requested operation is Unknown"
 section = "§33.6"
@@ -1964,6 +1983,8 @@ fix_source = "plan:12698"
 
 [[refusal]]
 code = "FCONC-REF-276"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "EmptyResultMisclassified"
 meaning = "(exit 3): failure/unpublished read as zero or retirement; deadline misused"
 section = "§33.6"
@@ -1975,6 +1996,8 @@ fix_source = "plan:12699"
 
 [[refusal]]
 code = "FCONC-REF-277"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "UnscopedAvailabilityClaim"
 meaning = "(exit 3): negative availability lacks facet, catalog, date, exclusions"
 section = "§33.6"
@@ -1987,6 +2010,8 @@ fix_source = "plan:12700"
 
 [[refusal]]
 code = "FCONC-REF-278"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "ArchiveOverclaim"
 meaning = "(exit 3): first-print claim outside ArchiveAvailability, gaps included; plan-wide code"
 section = "§33.6"

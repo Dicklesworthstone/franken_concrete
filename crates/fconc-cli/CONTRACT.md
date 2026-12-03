@@ -28,9 +28,9 @@ so changed file contents at the same path change the envelope input hash. Low te
 remain successful calculations and carry typed triggers, initial obligations and overlapping trend episodes.
 
 Registered commands: triage (also the bare invocation), capabilities, doctor, robot-docs,
-refusal explain, quality fcr, quality evaluate, quality cores, load check, evidence derive, forecast score,
+refusal explain, quality fcr, quality evaluate, quality cores, quality investigate, load check, evidence derive, forecast score,
 forecast lanes, kiln clinker, kiln calcine, batch water, econ replay, ledger audit, forecast replay,
-ledger verify, ledger restore-verify and ledger recover (preview). The single registry generates their metadata
+sources audit, ledger verify, ledger restore-verify and ledger recover (preview). The single registry generates their metadata
 and typed outputs. Evidence requests name a transform and comma-separated canonical evidence-class names; the
 core computes their partial-order meet and ceiling. These declarations are hypothetical algebra inputs and are
 never admitted as observations, calibration or source verification.
@@ -65,7 +65,7 @@ discovery; it does not claim an admitted runtime closure.
 
 ## Supplied scenario replays
 
-All three commands accept exactly one `--input PATH`. The shared reader requires a regular UTF-8 file of at most
+Supplied scenario and source-audit commands accept exactly one `--input PATH`. The shared reader requires a regular UTF-8 file of at most
 4 MiB, checks its type before and after opening, and bounds actual reads. Collections are bounded at 4096 entries.
 The strict JSON parser rejects duplicate keys, floating numbers and exponent notation; each input object also
 rejects unknown fields. Exact quantities accept decimal strings or reduced rational objects with canonical
@@ -117,7 +117,7 @@ exact mean, minimum, 85% mean threshold and 75% minimum threshold through `CoreA
 inclusive predicates independently; a failed inequality is still a successful calculation. Input validation
 retains core refusal codes. In-place core observations have a distinct measurand and synthetic fixture IDs.
 Neither passing arithmetic nor the presence of report references implies acceptance, source verification or
-permission to act. Investigation transitions are exposed through the core API, not a persisted CLI case store.
+permission to act. Investigation transitions are exposed through the core API and the supplied `quality investigate` replay; a persisted CLI case store remains open.
 
 
 ### Proper forecast-score calculations
@@ -195,3 +195,25 @@ complete response and exact file bytes, so editing a file at the same path chang
 The registered examples and robot guide explain every input variant. Black-box tests cover successful
 attribution, dropped/relabelled notices, unknown terms, independent Access and explicit Denied rights,
 tenant/CBI boundaries, conflicting ancestry, exact JSON rejection and source-byte anchor changes.
+
+## Complete supplied strength investigations
+
+`quality investigate --input PATH` opens the individual-deficiency case from a complete supplied
+acceptance test and applies ordered validity, structural, comparative-NDT, core, additional-testing,
+remediation, skip and closure events through `StrengthInvestigation`. Three executable fixtures cover
+closure without cores, inclusive passing core thresholds, and additional testing followed by remediation.
+The strict input marker is `FMT-QUALITY-INVESTIGATION-1`; the robot guide documents every operand.
+
+Protocol, graph, test, element, specimen, evidence and determination labels map to deterministic file-local
+synthetic IDs with their kinds preserved. Every supplied determination must match all case-scope axes and
+its branch, and retains its evidence and rationale. Original specimens cannot become in-place cores.
+The built-in graph requires the appropriate follow-up and an explicit closure determination. Core numerical
+predicates do not decide an engineering disposition. Exact event retries are idempotent, including after
+closure, while replacements and skipped mandatory branches refuse.
+
+The output preserves the original test even when it is invalidated, all supplied input, the synthetic ID map,
+findings, exact core assessment, pending obligations and an event-by-event trace. Successful responses bind
+the exact input bytes and complete result. This is a supplied Sim replay without durable writes, external
+report verification or engineering authority. Arbitrary graph execution and a persistent case store remain
+outside this command. Tests exercise all three complete routes, open cases, retry and scope behavior,
+mandatory obligations, specimen reuse, wrong ages, malformed exact input and changed-byte anchors.

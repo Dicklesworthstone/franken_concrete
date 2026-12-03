@@ -119,7 +119,8 @@ observations remain visible, and an acceptance specimen cannot be reused as a co
 
 This implements the individual-deficiency branch of BD-015/BD-059. It does not authenticate outside authorities,
 interpret arbitrary graph editions, persist cases, or implement statistical uncertainty and economic exposure.
-The CLI runs the core arithmetic; the investigation state machine is available through the Rust API and example.
+The CLI exposes both the core arithmetic and the complete supplied `quality investigate` replay described below;
+the same investigation state machine remains available through the Rust API and example.
 
 ## Calculate kiln reactions and batch water
 
@@ -329,6 +330,28 @@ The second command verifies the tape against the supplied SHA-256, imports the o
 twelve from the journal's content store. It reports the journal head and Merkle root. Replay runs in memory.
 [Forecast protocol and recording instructions](tools/week1/PRELEDGER.md) · [Original recording and replay](https://github.com/Dicklesworthstone/franken_concrete/actions/runs/46479352535)
 
+
+## Replay a complete low-strength investigation
+
+`quality investigate` carries a supplied individual-deficiency case through the existing acceptance engine:
+validity review, structural findings, optional comparative NDT, three-core assessment, additional testing,
+remediation and explicit closure. Try the three complete routes from the repository root:
+
+```bash
+cargo run --locked -p fconc-cli -- quality investigate --input fixtures/quality/investigation_no_core.json
+cargo run --locked -p fconc-cli -- quality investigate --input fixtures/quality/investigation_cores.json
+cargo run --locked -p fconc-cli -- quality investigate --input fixtures/quality/investigation_follow_up.json
+```
+
+The result shows the original acceptance test, exact core mean and minimum when present, all findings,
+pending mandatory branches and every event's effect on the case. Invalidating a test preserves its original
+observations. Determinations must match the protocol version, graph, test, element and branch; changed
+findings cannot overwrite earlier ones. Exact retries remain idempotent.
+
+These files demonstrate supplied Sim cases. Their references do not authenticate engineering reports or
+confer acceptance authority, and the command does not persist a case or perform remediation. The complete
+input and output bind to the result digest. This exposes the substantive BD-015/BD-059 investigation path;
+authenticated determinations, arbitrary graph execution and durable case storage remain open.
 
 ## Audit source rights before using data
 

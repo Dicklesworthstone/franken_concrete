@@ -6,8 +6,8 @@ use fconc_core::conf::{Compartment, ConfLabel, FirmRef, RestrictionTag, TenantRe
 use fconc_core::gaterec::json::Json;
 use fconc_core::ids::{IdMint, Source, SourceId};
 use fconc_core::source_rights::{
-    EffectiveRight, InheritedObligation, LicenceObligations, Obligation, Operation, PermissionGrant,
-    Purpose, Right, RightsError, SourceKey, SourceRights, UseRequest, WorkKind,
+    EffectiveRight, InheritedObligation, LicenceObligations, Obligation, Operation, PermissionGrant, Purpose, Right,
+    RightsError, SourceKey, SourceRights, UseRequest, WorkKind,
 };
 use fconc_core::time::ConcreteTime;
 use fconc_wire::output::JsonDocument;
@@ -47,9 +47,8 @@ pub(super) fn audit(args: &[String]) -> Result<VerbOutput, CliError> {
             matrix.insert(operation(name)?, right(value)?);
         }
         let conf = confidentiality(required(source, "conf")?, &ids)?;
-        leaves.push(LicenceObligations::from_source(
-            SourceRights::new(key, matrix, kind, terms, conf).map_err(domain)?,
-        ));
+        leaves
+            .push(LicenceObligations::from_source(SourceRights::new(key, matrix, kind, terms, conf).map_err(domain)?));
     }
     let kind = work_kind(required(value, "output_work_kind")?)?;
     let refs: Vec<_> = leaves.iter().collect();
@@ -97,9 +96,15 @@ pub(super) fn audit(args: &[String]) -> Result<VerbOutput, CliError> {
         (
             "limitations",
             Json::Arr(vec![
-                Json::str("Admission is a calculation over supplied metadata, not verification of terms, grants, identity or complete ancestry."),
-                Json::str("A successful audit command can report admitted=false. No source access, cache, export or publication is performed."),
-                Json::str("Confidentiality labels are synthetic scoped references; no authority or declassification is conferred."),
+                Json::str(
+                    "Admission is a calculation over supplied metadata, not verification of terms, grants, identity or complete ancestry.",
+                ),
+                Json::str(
+                    "A successful audit command can report admitted=false. No source access, cache, export or publication is performed.",
+                ),
+                Json::str(
+                    "Confidentiality labels are synthetic scoped references; no authority or declassification is conferred.",
+                ),
             ]),
         ),
     ]))))
@@ -114,7 +119,10 @@ fn source_key(value: &Json) -> Result<SourceKey, CliError> {
 }
 
 fn operation(value: &str) -> Result<Operation, CliError> {
-    Operation::ALL.iter().copied().find(|operation| operation.as_str() == value)
+    Operation::ALL
+        .iter()
+        .copied()
+        .find(|operation| operation.as_str() == value)
         .ok_or_else(|| CliError::usage(format!("Unknown source operation {value:?}")))
 }
 
@@ -252,17 +260,21 @@ fn labels(value: Option<&Json>, context: &str) -> Result<BTreeSet<String>, CliEr
 }
 
 fn confidentiality(value: &Json, ids: &BTreeMap<String, SourceId>) -> Result<ConfLabel, CliError> {
-    if value == &Json::str("Public") { return Ok(ConfLabel::public()); }
+    if value == &Json::str("Public") {
+        return Ok(ConfLabel::public());
+    }
     object(value, "conf", &["tenants", "firms", "cbi_sources", "personal_data", "embargo_until_us"])?;
     let mut result = ConfLabel::public();
     for name in labels(value.get("tenants"), "tenants")? {
         result.compartments.insert(Compartment::Tenant(TenantRef(hash_domain(
-            "org.frankenconcrete.source-audit.tenant.v1", name.as_bytes(),
+            "org.frankenconcrete.source-audit.tenant.v1",
+            name.as_bytes(),
         ))));
     }
     for name in labels(value.get("firms"), "firms")? {
         result.compartments.insert(Compartment::Firm(FirmRef(hash_domain(
-            "org.frankenconcrete.source-audit.firm.v1", name.as_bytes(),
+            "org.frankenconcrete.source-audit.firm.v1",
+            name.as_bytes(),
         ))));
     }
     for name in labels(value.get("cbi_sources"), "cbi_sources")? {
@@ -285,10 +297,22 @@ fn confidentiality(value: &Json, ids: &BTreeMap<String, SourceId>) -> Result<Con
 }
 
 fn use_request(value: &Json, ids: &BTreeMap<String, SourceId>) -> Result<UseRequest, CliError> {
-    object(value, "request", &[
-        "operation", "purpose", "destination", "output_licence", "notice", "grants", "cache_age_us",
-        "available_credentials", "accepted_contracts", "shared_adaptation",
-    ])?;
+    object(
+        value,
+        "request",
+        &[
+            "operation",
+            "purpose",
+            "destination",
+            "output_licence",
+            "notice",
+            "grants",
+            "cache_age_us",
+            "available_credentials",
+            "accepted_contracts",
+            "shared_adaptation",
+        ],
+    )?;
     let mut request = UseRequest::new(operation(text(required(value, "operation")?, "operation")?)?);
     request.purpose = match text(required(value, "purpose")?, "purpose")? {
         "NonCommercial" => Purpose::NonCommercial,
@@ -323,8 +347,10 @@ fn use_request(value: &Json, ids: &BTreeMap<String, SourceId>) -> Result<UseRequ
     }
     request.available_credentials = labels(value.get("available_credentials"), "available_credentials")?;
     if let Some(contracts) = value.get("accepted_contracts") {
-        request.accepted_contracts = array(contracts, "accepted_contracts")?.iter()
-            .map(|value| digest(value, "accepted_contracts")).collect::<Result<_, _>>()?;
+        request.accepted_contracts = array(contracts, "accepted_contracts")?
+            .iter()
+            .map(|value| digest(value, "accepted_contracts"))
+            .collect::<Result<_, _>>()?;
     }
     if let Some(shared) = value.get("shared_adaptation") {
         request.shared_adaptation = boolean(shared, "shared_adaptation")?;
@@ -332,18 +358,31 @@ fn use_request(value: &Json, ids: &BTreeMap<String, SourceId>) -> Result<UseRequ
     Ok(request)
 }
 
-fn hex(bytes: &[u8; 32]) -> Json { Json::str(&ContentHash(*bytes).to_hex()) }
+fn hex(bytes: &[u8; 32]) -> Json {
+    Json::str(&ContentHash(*bytes).to_hex())
+}
 
 fn effective(right: &EffectiveRight) -> Json {
     Json::obj(vec![
         ("kind", Json::str(right.kind.as_str())),
         ("denied_sources", Json::Arr(right.denied.iter().map(|s| Json::str(s.as_str())).collect())),
         ("unknown_sources", Json::Arr(right.unknown.iter().map(|s| Json::str(s.as_str())).collect())),
-        ("permissions", Json::Arr(right.permissions.iter().map(|p| Json::obj(vec![
-            ("source", Json::str(p.source.as_str())),
-            ("operation", Json::str(p.operation.as_str())),
-            ("grant", p.grant.as_ref().map_or(Json::Null, hex)),
-        ])).collect())),
+        (
+            "permissions",
+            Json::Arr(
+                right
+                    .permissions
+                    .iter()
+                    .map(|p| {
+                        Json::obj(vec![
+                            ("source", Json::str(p.source.as_str())),
+                            ("operation", Json::str(p.operation.as_str())),
+                            ("grant", p.grant.as_ref().map_or(Json::Null, hex)),
+                        ])
+                    })
+                    .collect(),
+            ),
+        ),
     ])
 }
 
@@ -353,17 +392,25 @@ fn inherited_json(value: &InheritedObligation) -> Json {
 
 fn obligation_json(value: &Obligation) -> Json {
     match value {
-        Obligation::Attribution { notice } => Json::obj(vec![("kind", Json::str("Attribution")), ("notice", hex(notice))]),
+        Obligation::Attribution { notice } => {
+            Json::obj(vec![("kind", Json::str("Attribution")), ("notice", hex(notice))])
+        }
         Obligation::ShareAlike { licence, scope } => Json::obj(vec![
-            ("kind", Json::str("ShareAlike")), ("licence", Json::str(licence)), ("scope", Json::str(scope.as_str())),
+            ("kind", Json::str("ShareAlike")),
+            ("licence", Json::str(licence)),
+            ("scope", Json::str(scope.as_str())),
         ]),
         Obligation::NonCommercialPurpose => Json::obj(vec![("kind", Json::str("NonCommercialPurpose"))]),
         Obligation::NoSharedAdaptation => Json::obj(vec![("kind", Json::str("NoSharedAdaptation"))]),
-        Obligation::CacheLimit { max_age_us } => Json::obj(vec![
-            ("kind", Json::str("CacheLimit")), ("max_age_us", Json::str(&max_age_us.to_string())),
-        ]),
-        Obligation::KeyHolderOnly { env } => Json::obj(vec![("kind", Json::str("KeyHolderOnly")), ("env", Json::str(env))]),
-        Obligation::ContractualUse { contract } => Json::obj(vec![("kind", Json::str("ContractualUse")), ("contract", hex(contract))]),
+        Obligation::CacheLimit { max_age_us } => {
+            Json::obj(vec![("kind", Json::str("CacheLimit")), ("max_age_us", Json::str(&max_age_us.to_string()))])
+        }
+        Obligation::KeyHolderOnly { env } => {
+            Json::obj(vec![("kind", Json::str("KeyHolderOnly")), ("env", Json::str(env))])
+        }
+        Obligation::ContractualUse { contract } => {
+            Json::obj(vec![("kind", Json::str("ContractualUse")), ("contract", hex(contract))])
+        }
         Obligation::KeepNotice { text } => Json::obj(vec![("kind", Json::str("KeepNotice")), ("text", hex(text))]),
     }
 }

@@ -98,3 +98,12 @@ It retains supplied source/request metadata, terms and grant SHA-256 references,
 input digest, operation-specific meets, source-tagged obligations and complete violation records.
 The enclosing Sim response stays non-decision-grade with no effects and no authority-bearing receipt.
 An inner `admitted: false` is a completed audit result, not a failed command or permission to proceed.
+
+## Supplied investigation output
+
+The generated `QualityInvestigate` verb uses `JsonDocument` and schema
+`FMT-QUALITY-INVESTIGATION-OUT-1`. It retains original strength observations, supplied case and determination
+metadata, computed graph branches, the complete event trace, pending obligations and any exact core
+assessment. The full result and input-byte BLAKE3 digest participate in the scenario envelope binding.
+Synthetic references and supplied determinations remain unverified; all nondecision and no-effect limits
+remain in force. An open case is a successful replay with explicit pending mandatory branches.

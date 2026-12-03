@@ -3,6 +3,7 @@ mod conservation;
 mod cores;
 mod econ;
 mod forecast;
+mod investigation;
 mod kiln;
 mod ledger;
 mod load;
@@ -363,6 +364,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str(Verb::EconReplay.spec().examples[0]),
                         Json::str(Verb::LedgerAudit.spec().examples[0]),
                         Json::str(Verb::SourcesAudit.spec().examples[0]),
+                        Json::str(Verb::QualityInvestigate.spec().examples[0]),
                         Json::str(Verb::ForecastReplay.spec().examples[0]),
                         Json::str("fconc robot-docs"),
                     ]),
@@ -609,19 +611,76 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     ]),
                 ),
                 (
+                    "investigation_inputs",
+                    Json::Arr(vec![
+                        Json::str(
+                            "quality investigate --input PATH accepts the FMT-QUALITY-INVESTIGATION-1 marker with protocol, test and ordered events. Complete examples are fixtures/quality/investigation_no_core.json, investigation_cores.json and investigation_follow_up.json.",
+                        ),
+                        Json::str(
+                            "protocol requires label, version (u16 decimal string), graph, specified_psi, age_days and specimen (6x12 or 4x8). test requires label, element, age_days and specimens, each with label and strength_psi. Quantities are exact decimal strings or canonical rational objects.",
+                        ),
+                        Json::str(
+                            "The supplied graph label is a case-scope reference; the implementation executes the bounded individual-deficiency graph. IDs are file-local synthetic references. Protocol pin time is zero; sampling and assignment time is one microsecond; curing is standard, with zero age tolerance and reporting lag.",
+                        ),
+                        Json::str(
+                            "Every event has action and only the operands for that action: validity {finding,determination}; structural {finding,evidence,determination}; ndt {evidence,determination}; cores {cores,disposition,determination}; additional_tests {disposition,evidence,determination}; remediation {evidence,determination}; skip {branch}; close {determination}.",
+                        ),
+                        Json::str(
+                            "Element evidence is {element,claim}. A cores event needs exactly three {specimen,strength_psi,evidence} observations, distinct from the original acceptance specimens. Each supplied label is retained in the complete input and synthetic identity map.",
+                        ),
+                        Json::str(
+                            "Each determination is null or {id,scope,branch,evidence,rationale}. scope requires protocol, version, graph, test and element. evidence is an array of claim labels. Missing or empty determinations refuse 871; mismatched case scope refuses 234. References are supplied, not authenticated authority.",
+                        ),
+                        Json::str(
+                            "Branches are ValidityReview, StructuralCalc, ComparativeNdt, Cores, AdditionalTests, Remediation and Closure. Validity finding is LowStrengthConfirmed or TestInvalidated; structural finding is AdequacyNotSignificantlyReduced or SignificantlyReduced.",
+                        ),
+                        Json::str(
+                            "Core disposition is NoFurtherAction, AdditionalTestsRequired or RemediationRequired. Additional-testing disposition is NoFurtherAction or RemediationRequired. Core arithmetic alone does not select a disposition, close a branch or authorize acceptance.",
+                        ),
+                        Json::str(
+                            "The output retains the original test, every case finding, exact core assessment, ordered trace, pending mandatory branches and complete supplied input. An invalidated test remains visible. Exact repeated events are idempotent, while changed findings and skipped mandatory obligations refuse.",
+                        ),
+                        Json::str(
+                            "This is a read-only supplied Sim replay. It opens no durable case, authenticates no engineering report and does not execute remediation. Successful envelopes bind the exact file bytes and complete result; all decision and operational claim limits remain false.",
+                        ),
+                    ]),
+                ),
+                (
                     "source_inputs",
                     Json::Arr(vec![
-                        Json::str("sources audit --input PATH accepts schema fconc.sources.rights.v1, sources, output_work_kind and request. Complete examples are fixtures/sources/attribution.json and unhashed_terms.json."),
-                        Json::str("Every sources item has source (a supplied ASCII catalog key), work_kind, terms_sha256 (64 lowercase SHA-256 hex digits or null), matrix and conf. All supplied sources are treated as ancestors; missing real ancestry is not authenticated."),
-                        Json::str("work_kind and output_work_kind are SourceMaterial, Database, DerivedDatabase, CollectiveDatabase or ProducedWork. The requested sharing operation must match the output kind."),
-                        Json::str("Matrix keys are Access, InternalAnalysis, CommercialAnalysis, Adaptation, CacheForReuse, RedistributeSource, PublishProducedWork, RedistributeDatabase and RedistributeDerivedDatabase. Missing operations are Unknown; missing terms makes permissive non-Access rights Unknown."),
-                        Json::str("A right is the string Granted or Unknown, or an object with kind. GrantedWith needs obligations; RequiresPermission needs grant (SHA-256 reference or null); Denied needs basis. Granted and Unknown objects accept only kind."),
-                        Json::str("Each obligation is an object with kind and operands: Attribution {notice}, ShareAlike {licence,scope}, NonCommercialPurpose, NoSharedAdaptation, CacheLimit {max_age_us}, KeyHolderOnly {env}, ContractualUse {contract}, KeepNotice {text}. Digests are lowercase SHA-256 references; cache ages are canonical u64 decimal strings."),
-                        Json::str("request requires operation, purpose (Commercial or NonCommercial) and destination. Commercial internal analysis must select CommercialAnalysis, not InternalAnalysis. Optional fields are output_licence, notice, grants, cache_age_us, available_credentials, accepted_contracts and shared_adaptation. No credential values are read."),
-                        Json::str("notice is an array of {source,obligation}. grants is an array of {reference,source,operation,terms_sha256,waived_obligations}; each permission is scoped to one source, operation and terms. available_credentials lists names, and accepted_contracts lists contract digests."),
-                        Json::str("conf and destination are Public or objects with optional tenants, firms, cbi_sources (arrays of labels), personal_data (boolean) and embargo_until_us (i64 decimal string or null). CBI source names must occur in sources. Labels are synthetic fixture references, not identity admission."),
-                        Json::str("A successful audit exits 0 even when admitted is false: inspect violations for every blocked ancestor and operation_rights for all nine meets. No requested access, cache or publication is executed. Parser or invalid-ancestry errors use the enclosing refusal."),
-                        Json::str("All source rights, grants, terms, ancestry and labels are supplied and unverified. Repeated identical ancestors deduplicate; conflicting records under the same key refuse. The output retains the input digest and every inherited obligation."),
+                        Json::str(
+                            "sources audit --input PATH accepts schema fconc.sources.rights.v1, sources, output_work_kind and request. Complete examples are fixtures/sources/attribution.json and unhashed_terms.json.",
+                        ),
+                        Json::str(
+                            "Every sources item has source (a supplied ASCII catalog key), work_kind, terms_sha256 (64 lowercase SHA-256 hex digits or null), matrix and conf. All supplied sources are treated as ancestors; missing real ancestry is not authenticated.",
+                        ),
+                        Json::str(
+                            "work_kind and output_work_kind are SourceMaterial, Database, DerivedDatabase, CollectiveDatabase or ProducedWork. The requested sharing operation must match the output kind.",
+                        ),
+                        Json::str(
+                            "Matrix keys are Access, InternalAnalysis, CommercialAnalysis, Adaptation, CacheForReuse, RedistributeSource, PublishProducedWork, RedistributeDatabase and RedistributeDerivedDatabase. Missing operations are Unknown; missing terms makes permissive non-Access rights Unknown.",
+                        ),
+                        Json::str(
+                            "A right is the string Granted or Unknown, or an object with kind. GrantedWith needs obligations; RequiresPermission needs grant (SHA-256 reference or null); Denied needs basis. Granted and Unknown objects accept only kind.",
+                        ),
+                        Json::str(
+                            "Each obligation is an object with kind and operands: Attribution {notice}, ShareAlike {licence,scope}, NonCommercialPurpose, NoSharedAdaptation, CacheLimit {max_age_us}, KeyHolderOnly {env}, ContractualUse {contract}, KeepNotice {text}. Digests are lowercase SHA-256 references; cache ages are canonical u64 decimal strings.",
+                        ),
+                        Json::str(
+                            "request requires operation, purpose (Commercial or NonCommercial) and destination. Commercial internal analysis must select CommercialAnalysis, not InternalAnalysis. Optional fields are output_licence, notice, grants, cache_age_us, available_credentials, accepted_contracts and shared_adaptation. No credential values are read.",
+                        ),
+                        Json::str(
+                            "notice is an array of {source,obligation}. grants is an array of {reference,source,operation,terms_sha256,waived_obligations}; each permission is scoped to one source, operation and terms. available_credentials lists names, and accepted_contracts lists contract digests.",
+                        ),
+                        Json::str(
+                            "conf and destination are Public or objects with optional tenants, firms, cbi_sources (arrays of labels), personal_data (boolean) and embargo_until_us (i64 decimal string or null). CBI source names must occur in sources. Labels are synthetic fixture references, not identity admission.",
+                        ),
+                        Json::str(
+                            "A successful audit exits 0 even when admitted is false: inspect violations for every blocked ancestor and operation_rights for all nine meets. No requested access, cache or publication is executed. Parser or invalid-ancestry errors use the enclosing refusal.",
+                        ),
+                        Json::str(
+                            "All source rights, grants, terms, ancestry and labels are supplied and unverified. Repeated identical ancestors deduplicate; conflicting records under the same key refuse. The output retains the input digest and every inherited obligation.",
+                        ),
                     ]),
                 ),
                 (
@@ -632,7 +691,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                             "Low results emit mathematical triggers; they do not issue acceptance or structural sign-off.",
                         ),
                         Json::str(
-                            "The core API supports a bounded Sim individual-deficiency investigation and additive exposure accounting. Source/authority verification, general graph execution and automatic linkage between those domains remain unimplemented.",
+                            "The core API and supplied case replay support a bounded Sim individual-deficiency investigation and additive exposure accounting. Source/authority verification, general graph execution and automatic linkage between those domains remain unimplemented.",
                         ),
                     ]),
                 ),
@@ -660,6 +719,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::QualityFcr => quality_fcr(args)?,
         Verb::QualityEvaluate => quality_evaluate(args)?,
         Verb::QualityCores => cores::check(args)?,
+        Verb::QualityInvestigate => investigation::replay(args)?,
         Verb::EvidenceDerive => evidence_derive(args)?,
         Verb::ForecastScore => forecast::score(args)?,
         Verb::ForecastReplay => scorecard::replay(args)?,

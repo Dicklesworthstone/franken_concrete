@@ -1,0 +1,148 @@
+{
+  "schema": "FMT-QUALITY-INVESTIGATION-1",
+  "protocol": {
+    "label": "protocol-1",
+    "version": "1",
+    "graph": "individual-deficiency-v1",
+    "specified_psi": "4000",
+    "age_days": "28",
+    "specimen": "6x12"
+  },
+  "test": {
+    "label": "test-1",
+    "element": "element-A",
+    "age_days": "28",
+    "specimens": [
+      {
+        "label": "cylinder-1",
+        "strength_psi": "3499"
+      },
+      {
+        "label": "cylinder-2",
+        "strength_psi": "3499"
+      }
+    ]
+  },
+  "events": [
+    {
+      "action": "validity",
+      "finding": "LowStrengthConfirmed",
+      "determination": {
+        "id": "validity-review-1",
+        "scope": {
+          "protocol": "protocol-1",
+          "version": "1",
+          "graph": "individual-deficiency-v1",
+          "test": "test-1",
+          "element": "element-A"
+        },
+        "branch": "ValidityReview",
+        "evidence": [
+          "lab-review-1"
+        ],
+        "rationale": "Synthetic validity review confirms the individual low test; every original observation is retained."
+      }
+    },
+    {
+      "action": "structural",
+      "finding": "SignificantlyReduced",
+      "evidence": {
+        "element": "element-A",
+        "claim": "calculation-1"
+      },
+      "determination": {
+        "id": "structural-review-1",
+        "scope": {
+          "protocol": "protocol-1",
+          "version": "1",
+          "graph": "individual-deficiency-v1",
+          "test": "test-1",
+          "element": "element-A"
+        },
+        "branch": "StructuralCalc",
+        "evidence": [
+          "calculation-1"
+        ],
+        "rationale": "Supplied synthetic calculation finding for element-A; this program does not make an engineering determination."
+      }
+    },
+    {
+      "action": "ndt",
+      "evidence": {
+        "element": "element-A",
+        "claim": "ndt-report-1"
+      },
+      "determination": {
+        "id": "ndt-review-1",
+        "scope": {
+          "protocol": "protocol-1",
+          "version": "1",
+          "graph": "individual-deficiency-v1",
+          "test": "test-1",
+          "element": "element-A"
+        },
+        "branch": "ComparativeNdt",
+        "evidence": [
+          "ndt-report-1"
+        ],
+        "rationale": "Synthetic comparative NDT record; it does not replace the mandatory cores."
+      }
+    },
+    {
+      "action": "cores",
+      "cores": [
+        {
+          "specimen": "core-1",
+          "strength_psi": "3000",
+          "evidence": "core-report-1"
+        },
+        {
+          "specimen": "core-2",
+          "strength_psi": "3600",
+          "evidence": "core-report-2"
+        },
+        {
+          "specimen": "core-3",
+          "strength_psi": "3600",
+          "evidence": "core-report-3"
+        }
+      ],
+      "disposition": "NoFurtherAction",
+      "determination": {
+        "id": "cores-review-1",
+        "scope": {
+          "protocol": "protocol-1",
+          "version": "1",
+          "graph": "individual-deficiency-v1",
+          "test": "test-1",
+          "element": "element-A"
+        },
+        "branch": "Cores",
+        "evidence": [
+          "core-report-1",
+          "core-report-2",
+          "core-report-3"
+        ],
+        "rationale": "Synthetic outside disposition after review of the complete three-core set; the arithmetic alone does not select this finding."
+      }
+    },
+    {
+      "action": "close",
+      "determination": {
+        "id": "closure-1",
+        "scope": {
+          "protocol": "protocol-1",
+          "version": "1",
+          "graph": "individual-deficiency-v1",
+          "test": "test-1",
+          "element": "element-A"
+        },
+        "branch": "Closure",
+        "evidence": [
+          "closing-record-1"
+        ],
+        "rationale": "Synthetic outside record closes the procedure after all mandatory branches have been completed."
+      }
+    }
+  ]
+}
