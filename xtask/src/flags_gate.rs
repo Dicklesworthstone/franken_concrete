@@ -4,17 +4,17 @@
 //! golden file, which pins their wire bytes. Any other file under [`ROOTS`] that holds one fails
 //! `FlagLiteralOutsideNoclaim`. The names come from `NoClaimFlags::NAMES`, so this module holds none.
 //!
-//! Envelope leg: for each real `fconc-wire` envelope given, each flag is set true, and then each flag is dropped, in
-//! `epistemic.no_claim`. The envelope is encoded and parsed again, and the verifier must refuse every variant with
-//! exit 8 while admitting the unmodified flags, so a verifier that refuses everything fails too. No envelope decoder
-//! exists yet (FMT-ENV-1), so this leg checks the flags verifier on envelope bytes, not the refusal of a whole
-//! envelope.
+//! Envelope leg: for each real `fconc-wire` envelope given, each flag is set true, each flag is dropped, and the
+//! flags object is moved out of `epistemic.no_claim` to top-level `flags`. Both `NoClaimFlags::verify` and the
+//! full `FMT-ENV-1` envelope decoder (`fconc_wire::decode::decode_envelope`) must refuse every variant with exit 8
+//! while admitting the unmodified envelopes, so a verifier that refuses everything fails too.
 
 use std::path::{Path, PathBuf};
 
 use fconc_core::gaterec::json::Json;
 use fconc_core::noclaim::NoClaimFlags;
 use fconc_core::refusal::{EffectState, RefusalCode};
+use fconc_wire::decode::decode_envelope;
 
 use super::{CheckRun, violation};
 
@@ -95,6 +95,22 @@ fn with_no_claim(env: &Json, flags: Vec<(String, Json)>) -> Json {
     )
 }
 
+fn with_moved_flags(env: &Json, flags: Vec<(String, Json)>) -> Json {
+    let Json::Obj(top) = env else { return env.clone() };
+    let mut out: Vec<(String, Json)> = top
+        .iter()
+        .map(|(k, v)| match (k.as_str(), v) {
+            ("epistemic", Json::Obj(e)) => (
+                k.clone(),
+                Json::Obj(e.iter().filter(|(ek, _)| ek != "no_claim").cloned().collect()),
+            ),
+            _ => (k.clone(), v.clone()),
+        })
+        .collect();
+    out.push(("flags".to_owned(), Json::Obj(flags)));
+    Json::Obj(out)
+}
+
 /// GATE-FLAGS-01 over `(repo-relative path, bytes)` files and `(label, encoded envelope)` envelopes. `verify` is the
 /// flags verifier under test: `Ok` admits, `Err(exit)` refuses.
 pub fn check_flags(
@@ -167,7 +183,7 @@ pub fn check_flags(
         ),
     ));
 
-    let (mut refused, mut total) = (0, 0);
+    let (mut refused, mut total, mut whole_refused, mut whole_total) = (0, 0, 0, 0);
     if envelopes.is_empty() {
         run.violations.push(violation(UNREADABLE, "no envelopes were given, so no variant was checked".to_owned()));
     }
@@ -178,6 +194,12 @@ pub fn check_flags(
                 .push(violation(UNREADABLE, format!("{label}: no epistemic.no_claim object in the encoded envelope")));
             continue;
         };
+        if let Err(err) = decode_envelope(text.trim()) {
+            run.violations.push(violation(
+                ENCODED_REFUSED,
+                format!("{label}: unmodified envelope failed decode_envelope ({err})"),
+            ));
+        }
         if let Err(exit) = verify(&Json::Obj(flags.clone())) {
             run.violations.push(violation(
                 ENCODED_REFUSED,
@@ -194,6 +216,7 @@ pub fn check_flags(
             dropped.remove(i);
             for (how, variant) in [("set true", set), ("missing", dropped)] {
                 total += 1;
+                whole_total += 1;
                 let bytes = with_no_claim(env, variant).encode();
                 let back = Json::parse(&bytes).ok();
                 let result = back.as_ref().and_then(no_claim).map(|f| verify(&Json::Obj(f.clone())));
@@ -212,16 +235,33 @@ pub fn check_flags(
                         ),
                     )),
                 }
+                match decode_envelope(&bytes) {
+                    Err(err) if err.exit == 8 => whole_refused += 1,
+                    other => run.violations.push(violation(
+                        ACCEPTED,
+                        format!("{label}: whole-envelope decode for flag {} {how}: got {other:?}, want Err(exit 8)", flags[i].0),
+                    )),
+                }
             }
         }
-        run.step(label, format!("{} flags", flags.len()));
+        // Moving flags out of epistemic.no_claim to a top-level `flags` object must also exit 8 on whole-envelope decode.
+        whole_total += 1;
+        let moved_bytes = with_moved_flags(env, flags.clone()).encode();
+        match decode_envelope(&moved_bytes) {
+            Err(err) if err.exit == 8 => whole_refused += 1,
+            other => run.violations.push(violation(
+                ACCEPTED,
+                format!("{label}: whole-envelope decode with moved top-level flags: got {other:?}, want Err(exit 8)"),
+            )),
+        }
+        run.step(label, format!("{} flags + moved-flags whole-envelope check", flags.len()));
     }
     run.arith.push((
         "envelopes".to_owned(),
         format!(
             "{} real fconc-wire envelope(s) ({}), each encoded and parsed again: one flag set true and one flag \
-             missing, per flag: {refused}/{total} refused with exit 8; no envelope decoder exists, so this checks \
-             the flags verifier on envelope bytes",
+             missing, per flag: {refused}/{total} refused with exit 8 by NoClaimFlags::verify; whole-envelope \
+             decode_envelope (incl. moved top-level flags): {whole_refused}/{whole_total} refused with exit 8",
             envelopes.len(),
             envelopes.iter().map(|e| e.0.as_str()).collect::<Vec<_>>().join(", "),
         ),

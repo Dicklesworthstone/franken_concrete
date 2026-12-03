@@ -70,7 +70,7 @@ pub struct SourceRegistry {
 }
 
 impl SourceRegistry {
-    /// Parses `source_id = "..."` rows from `registries/sources.toml`.
+    /// Parses `source_id = "..."` rows from `registries/sources.toml` (ignoring trailing `#` comments).
     #[must_use]
     pub fn parse_toml(toml_text: &str) -> Self {
         let mut source_ids = BTreeSet::new();
@@ -79,10 +79,14 @@ impl SourceRegistry {
                 && let Some(eq) = rest.trim_start().strip_prefix('=')
             {
                 let val = eq.trim();
-                if let Some(inner) = val.strip_prefix('"').and_then(|s| s.strip_suffix('"'))
-                    && !inner.is_empty()
+                if let Some(after_open) = val.strip_prefix('"')
+                    && let Some(end_quote) = after_open.find('"')
                 {
-                    source_ids.insert(inner.to_owned());
+                    let inner = &after_open[..end_quote];
+                    let trailing = after_open[end_quote + 1..].trim();
+                    if !inner.is_empty() && (trailing.is_empty() || trailing.starts_with('#')) {
+                        source_ids.insert(inner.to_owned());
+                    }
                 }
             }
         }
@@ -119,7 +123,7 @@ pub struct VerifiedManifestRow {
 }
 
 fn is_hex64(s: &str) -> bool {
-    s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
+    s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 fn is_safe_repo_relative_path(path: &str) -> bool {
@@ -219,18 +223,27 @@ impl<'a> JsonParser<'a> {
                         b'r' => out.push('\r'),
                         b't' => out.push('\t'),
                         b'u' => {
-                            if self.pos + 4 > self.bytes.len() {
-                                return Err(self.malformed("truncated \\u escape"));
-                            }
-                            let hex = std::str::from_utf8(&self.bytes[self.pos..self.pos + 4])
-                                .map_err(|_| self.malformed("invalid \\u UTF-8"))?;
-                            let code = u32::from_str_radix(hex, 16)
-                                .map_err(|_| self.malformed("invalid \\u hex"))?;
-                            self.pos += 4;
-                            if let Some(ch) = char::from_u32(code) {
+                            let code = self.parse_hex4()?;
+                            if (0xD800..=0xDBFF).contains(&code) {
+                                // High surrogate must be followed immediately by \u<low surrogate>.
+                                if self.bytes.get(self.pos..self.pos + 2) != Some(b"\\u") {
+                                    return Err(self.malformed("unpaired high UTF-16 surrogate in \\u escape"));
+                                }
+                                self.pos += 2;
+                                let low = self.parse_hex4()?;
+                                if !(0xDC00..=0xDFFF).contains(&low) {
+                                    return Err(self.malformed("invalid low UTF-16 surrogate in \\u escape"));
+                                }
+                                let scalar = 0x10000 + (((code - 0xD800) << 10) | (low - 0xDC00));
+                                let ch = char::from_u32(scalar)
+                                    .ok_or_else(|| self.malformed("invalid Unicode scalar from surrogate pair"))?;
                                 out.push(ch);
+                            } else if (0xDC00..=0xDFFF).contains(&code) {
+                                return Err(self.malformed("unpaired low UTF-16 surrogate in \\u escape"));
                             } else {
-                                out.push('\u{FFFD}');
+                                let ch = char::from_u32(code)
+                                    .ok_or_else(|| self.malformed("invalid Unicode scalar in \\u escape"))?;
+                                out.push(ch);
                             }
                         }
                         _ => return Err(self.malformed("unknown JSON escape")),
@@ -301,6 +314,17 @@ impl<'a> JsonParser<'a> {
         }
     }
 
+    fn parse_hex4(&mut self) -> Result<u32, IngestRefusal> {
+        if self.pos + 4 > self.bytes.len() {
+            return Err(self.malformed("truncated \\u escape"));
+        }
+        let hex = std::str::from_utf8(&self.bytes[self.pos..self.pos + 4])
+            .map_err(|_| self.malformed("invalid \\u UTF-8"))?;
+        let code = u32::from_str_radix(hex, 16).map_err(|_| self.malformed("invalid \\u hex"))?;
+        self.pos += 4;
+        Ok(code)
+    }
+
     fn parse_num(&mut self) -> Result<MiniJson, IngestRefusal> {
         let start = self.pos;
         if self.peek() == Some(b'-') {
@@ -312,6 +336,9 @@ impl<'a> JsonParser<'a> {
         }
         if self.pos == digit_start {
             return Err(self.malformed("invalid number"));
+        }
+        if self.bytes[digit_start] == b'0' && self.pos - digit_start > 1 {
+            return Err(self.malformed("leading zero in JSON number"));
         }
         let mut is_float = false;
         if self.peek() == Some(b'.') {
@@ -430,8 +457,12 @@ pub fn verify_manifest_rows(
             .get("schema")
             .and_then(MiniJson::as_str)
             .ok_or_else(|| IngestRefusal::new(272, 8, format!("line {line_no}: missing schema")))?;
-        if schema != "first-print-capture/1" {
-            continue;
+        if !matches!(schema, "first-print-capture/1" | "first-print-derived/1") {
+            return Err(IngestRefusal::new(
+                272,
+                8,
+                format!("line {line_no}: unrecognized manifest schema {schema:?}"),
+            ));
         }
         let source_id = obj
             .get("source_id")
@@ -441,33 +472,10 @@ pub fn verify_manifest_rows(
             .to_owned();
         registry.require_registered(&source_id)?;
 
-        let outcome_s = obj
-            .get("fetch_outcome")
-            .and_then(MiniJson::as_str)
-            .ok_or_else(|| IngestRefusal::new(276, 3, format!("line {line_no}: missing fetch_outcome")))?;
-        let outcome = FetchOutcome::parse(outcome_s)
-            .ok_or_else(|| IngestRefusal::new(276, 3, format!("line {line_no}: unknown fetch_outcome {outcome_s:?}")))?;
         let bytes = obj
             .get("bytes")
             .and_then(MiniJson::as_u64)
             .ok_or_else(|| IngestRefusal::new(272, 8, format!("line {line_no}: missing non-negative bytes")))?;
-        if outcome == FetchOutcome::Records && bytes == 0 {
-            return Err(IngestRefusal::new(
-                276,
-                3,
-                format!("line {line_no}: empty body (0 bytes) cannot be classified as Records"),
-            ));
-        }
-        if outcome == FetchOutcome::TrueZeroRecords {
-            let ev = obj.get("evidence_sha256").and_then(MiniJson::as_str);
-            if !ev.is_some_and(is_hex64) {
-                return Err(IngestRefusal::new(
-                    276,
-                    3,
-                    format!("line {line_no}: TrueZeroRecords requires valid 64-hex evidence_sha256"),
-                ));
-            }
-        }
         if let Some(sha_val) = obj.get("sha256")
             && !matches!(sha_val, MiniJson::Null)
             && !sha_val.as_str().is_some_and(is_hex64)
@@ -513,6 +521,57 @@ pub fn verify_manifest_rows(
                     272,
                     8,
                     format!("line {line_no}: archived object {path:?} length {} != manifest {bytes}", meta.len()),
+                ));
+            }
+        }
+        if schema == "first-print-derived/1" {
+            // Derived rows must still carry a valid sha256 and non-empty derived_from parent map.
+            if !obj.get("sha256").and_then(MiniJson::as_str).is_some_and(is_hex64) {
+                return Err(IngestRefusal::new(
+                    272,
+                    8,
+                    format!("line {line_no}: first-print-derived/1 requires valid 64-hex sha256"),
+                ));
+            }
+            let Some(MiniJson::Obj(parents)) = obj.get("derived_from") else {
+                return Err(IngestRefusal::new(
+                    272,
+                    8,
+                    format!("line {line_no}: first-print-derived/1 requires derived_from object"),
+                ));
+            };
+            if parents.is_empty()
+                || parents.iter().any(|(_, v)| !v.as_str().is_some_and(is_hex64))
+            {
+                return Err(IngestRefusal::new(
+                    272,
+                    8,
+                    format!("line {line_no}: first-print-derived/1 derived_from entries must map to 64-hex digests"),
+                ));
+            }
+            continue;
+        }
+
+        let outcome_s = obj
+            .get("fetch_outcome")
+            .and_then(MiniJson::as_str)
+            .ok_or_else(|| IngestRefusal::new(276, 3, format!("line {line_no}: missing fetch_outcome")))?;
+        let outcome = FetchOutcome::parse(outcome_s)
+            .ok_or_else(|| IngestRefusal::new(276, 3, format!("line {line_no}: unknown fetch_outcome {outcome_s:?}")))?;
+        if outcome == FetchOutcome::Records && bytes == 0 {
+            return Err(IngestRefusal::new(
+                276,
+                3,
+                format!("line {line_no}: empty body (0 bytes) cannot be classified as Records"),
+            ));
+        }
+        if outcome == FetchOutcome::TrueZeroRecords {
+            let ev = obj.get("evidence_sha256").and_then(MiniJson::as_str);
+            if !ev.is_some_and(is_hex64) {
+                return Err(IngestRefusal::new(
+                    276,
+                    3,
+                    format!("line {line_no}: TrueZeroRecords requires valid 64-hex evidence_sha256"),
                 ));
             }
         }

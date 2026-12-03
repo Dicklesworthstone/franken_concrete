@@ -10,13 +10,20 @@ use std::process::ExitCode;
 
 #[cfg(unix)]
 fn serve(socket_path: &Path, secret_dir: &Path, separated: bool) -> Result<(), (u8, String)> {
+    use std::os::unix::fs::FileTypeExt;
+
     // Verify directory and key-file custody BEFORE reading any secret material (code 601, exit 7).
     verify_secret_dir_permissions(secret_dir).map_err(|e| (e.exit, e.to_string()))?;
     let secret_file = secret_dir.join("sealer.key");
     verify_secret_file_permissions(&secret_file).map_err(|e| (e.exit, e.to_string()))?;
+    let key_meta = std::fs::symlink_metadata(&secret_file)
+        .map_err(|e| (5u8, format!("cannot stat sealer.key: {e}")))?;
+    if key_meta.len() == 0 || key_meta.len() > 65_536 {
+        return Err((7u8, format!("sealer.key inside {:?} must be 1..=65536 bytes", secret_dir)));
+    }
     let bytes = std::fs::read(&secret_file).map_err(|e| (5u8, format!("cannot read sealer.key: {e}")))?;
-    if bytes.is_empty() {
-        return Err((7u8, format!("sealer.key inside {:?} must be non-empty", secret_dir)));
+    if bytes.is_empty() || bytes.len() > 65_536 {
+        return Err((7u8, format!("sealer.key inside {:?} must be 1..=65536 bytes", secret_dir)));
     }
     let secret = *hash_bytes(&bytes).as_bytes();
     let config = SealerConfig::from_secret_dir(
@@ -28,8 +35,16 @@ fn serve(socket_path: &Path, secret_dir: &Path, separated: bool) -> Result<(), (
     )
     .map_err(|e| (e.exit, e.to_string()))?;
     let mut engine = SealerEngine::new(config);
-    if socket_path.exists() {
-        let _ = std::fs::remove_file(socket_path);
+    if let Ok(meta) = std::fs::symlink_metadata(socket_path) {
+        if meta.file_type().is_socket() {
+            std::fs::remove_file(socket_path)
+                .map_err(|e| (5u8, format!("cannot remove stale unix socket {:?}: {e}", socket_path)))?;
+        } else {
+            return Err((
+                5u8,
+                format!("refusing to overwrite non-socket path {:?}", socket_path),
+            ));
+        }
     }
     let listener = std::os::unix::net::UnixListener::bind(socket_path)
         .map_err(|e| (5u8, format!("cannot bind unix socket {:?}: {e}", socket_path)))?;

@@ -48,4 +48,16 @@ fn real_manifest_verifies_against_sources_registry_and_negative_controls_refuse(
     // Non-64-hex evidence_sha256 on TrueZeroRecords refuses FCONC-REF-276.
     let bad_ev = r#"{"schema":"first-print-capture/1","source_id":"EPA-09","fetch_outcome":"TrueZeroRecords","bytes":2,"evidence_sha256":"short","store":"local","path":"$BIG_SCRATCH/x"}"#;
     assert_eq!(verify_manifest_rows(bad_ev, &registry, repo_root).unwrap_err().code, 276);
+
+    // Unrecognized schema, RFC 8259 leading-zero numbers, and lone UTF-16 surrogates refuse FCONC-REF-272.
+    let bad_schema = r#"{"schema":"first-print-capture/99","source_id":"USGS-01","fetch_outcome":"Records","bytes":10,"store":"local","path":"$BIG_SCRATCH/x"}"#;
+    assert_eq!(verify_manifest_rows(bad_schema, &registry, repo_root).unwrap_err().code, 272);
+    let leading_zero = r#"{"schema":"first-print-capture/1","source_id":"USGS-01","fetch_outcome":"Records","bytes":010,"store":"local","path":"$BIG_SCRATCH/x"}"#;
+    assert_eq!(verify_manifest_rows(leading_zero, &registry, repo_root).unwrap_err().code, 272);
+    let lone_surrogate = "{\"schema\":\"first-print-capture/1\",\"source_id\":\"USGS-01\",\"note\":\"\\uD800\",\"fetch_outcome\":\"Records\",\"bytes\":10,\"store\":\"local\",\"path\":\"$BIG_SCRATCH/x\"}";
+    assert_eq!(verify_manifest_rows(lone_surrogate, &registry, repo_root).unwrap_err().code, 272);
+
+    // Inline TOML comments after source_id parse cleanly.
+    let commented = SourceRegistry::parse_toml("source_id = \"USGS-01\" # primary MIS\n");
+    assert!(commented.source_ids.contains("USGS-01"));
 }

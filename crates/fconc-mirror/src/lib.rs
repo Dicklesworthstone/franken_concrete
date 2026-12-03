@@ -131,6 +131,7 @@ impl Right {
     }
 
     /// Per-operation lattice meet across provenance ancestors (`Denied < Unknown < RequiresPermission < Granted*`).
+    /// Strictly commutative and associative across equal-rank variants.
     #[must_use]
     pub fn meet(&self, other: &Self) -> Self {
         match (self, other) {
@@ -139,7 +140,21 @@ impl Right {
                 merged.extend(b.iter().cloned());
                 Self::GrantedWith(merged)
             }
-            (a, b) if a.rank() <= b.rank() => a.clone(),
+            (Self::Denied { basis: a }, Self::Denied { basis: b }) => {
+                if a <= b {
+                    Self::Denied { basis: a.clone() }
+                } else {
+                    Self::Denied { basis: b.clone() }
+                }
+            }
+            (Self::RequiresPermission { grant: Some(a) }, Self::RequiresPermission { grant: Some(b) }) => {
+                if a <= b {
+                    Self::RequiresPermission { grant: Some(a.clone()) }
+                } else {
+                    Self::RequiresPermission { grant: Some(b.clone()) }
+                }
+            }
+            (a, b) if a.rank() < b.rank() => a.clone(),
             (_, b) => b.clone(),
         }
     }
@@ -161,7 +176,7 @@ pub struct SourceRights {
 }
 
 fn is_hex64(s: &str) -> bool {
-    s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
+    s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 impl SourceRights {
@@ -435,16 +450,25 @@ pub fn check_firewall(
         ));
     }
 
-    // 3. Export-specific ShareAlike (ODbL) and NOTICE preservation checks (INV-DATA-2).
+    // 3. Export-specific ShareAlike and NOTICE preservation checks (INV-DATA-2).
     if let ExportTarget::PublicOrGymExport { work_kind, output_is_odbl } = target {
-        let has_odbl_sharealike = obligations.obligations.iter().any(|(_, ob)| {
-            matches!(ob, Obligation::ShareAlike { licence, scope } if licence.starts_with("ODbL") && *scope == WorkKind::DerivedDatabase)
+        let blocking_sharealike = obligations.obligations.iter().find_map(|(_, ob)| match ob {
+            Obligation::ShareAlike { licence, scope } if *scope == work_kind => {
+                if licence.starts_with("ODbL") && output_is_odbl {
+                    None
+                } else {
+                    Some(licence.as_str())
+                }
+            }
+            _ => None,
         });
-        if has_odbl_sharealike && work_kind == WorkKind::DerivedDatabase && !output_is_odbl {
+        if let Some(licence) = blocking_sharealike {
             return Err(FirewallRefusal::new(
                 254,
                 3,
-                "ODbL ShareAlike ancestor blocks non-ODbL DerivedDatabase export (use ODbL licence or PublishProducedWork)",
+                format!(
+                    "ShareAlike ({licence}) ancestor blocks non-compliant {work_kind:?} export (match ShareAlike licence or use PublishProducedWork)"
+                ),
             ));
         }
         let required = obligations.required_notice_sources();

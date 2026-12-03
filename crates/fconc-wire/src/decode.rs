@@ -511,7 +511,18 @@ pub fn decode_epistemic(value: &Json) -> Result<DecodedEpistemic, WireDecodeErro
         origins.push(s.to_owned());
     }
     let validity_ok = require_bool(&pairs[3].1, "epistemic.validity_ok")?;
-    let _states = require_arr(&pairs[4].1, "epistemic.states")?;
+    let states = require_arr(&pairs[4].1, "epistemic.states")?;
+    for (i, item) in states.iter().enumerate() {
+        match item {
+            Json::Str(s) if !s.is_empty() => {}
+            Json::Obj(sp) if !sp.is_empty() => {}
+            _ => {
+                return Err(WireDecodeError::verification(format!(
+                    "epistemic.states[{i}]: expected non-empty string or object"
+                )));
+            }
+        }
+    }
     let uu_present = decode_uu(&pairs[5].1, "epistemic.uu")?;
 
     let cal_pairs = require_obj(&pairs[6].1, "epistemic.calibration")?;
@@ -547,28 +558,36 @@ pub fn decode_epistemic(value: &Json) -> Result<DecodedEpistemic, WireDecodeErro
         non_decision_reasons.push(s.to_owned());
     }
 
-    // INV-ENV-1 cross-field epistemic invariants.
+    // Bidirectional INV-ENV-1 cross-field epistemic invariants (parity with fconc_core::claim::EpistemicSummary).
     let has_reason = |r: &str| non_decision_reasons.iter().any(|x| x == r);
-    if !uu_present && !has_reason("unmodeled_risk_missing") {
+    if !states.is_empty() && !has_reason("claim_not_known_or_estimated") {
         return Err(WireDecodeError::verification(
-            "epistemic: uu=null requires \"unmodeled_risk_missing\" in non_decision_reasons (INV-ENV-1)",
+            "epistemic: non-empty states requires \"claim_not_known_or_estimated\" in non_decision_reasons (INV-ENV-1)",
         ));
     }
-    if !validity_ok && !has_reason("outside_validity_support") {
+    if uu_present == has_reason("unmodeled_risk_missing") {
         return Err(WireDecodeError::verification(
-            "epistemic: validity_ok=false requires \"outside_validity_support\" in non_decision_reasons (INV-ENV-1)",
+            "epistemic: \"unmodeled_risk_missing\" must appear iff uu is null (INV-ENV-1)",
         ));
     }
-    if !parsed_class.at_least(EvidenceClassKind::ModelledCalibrated)
-        && !has_reason("class_below_modelled_calibrated")
-    {
+    if validity_ok == has_reason("outside_validity_support") {
+        return Err(WireDecodeError::verification(
+            "epistemic: \"outside_validity_support\" must appear iff validity_ok is false (INV-ENV-1)",
+        ));
+    }
+    if parsed_class.at_least(EvidenceClassKind::ModelledCalibrated) == has_reason("class_below_modelled_calibrated") {
         return Err(WireDecodeError::verification(format!(
-            "epistemic: weakest_class={weakest_class:?} below ModelledCalibrated requires \"class_below_modelled_calibrated\" (INV-ENV-1)"
+            "epistemic: \"class_below_modelled_calibrated\" must appear iff weakest_class ({weakest_class:?}) < ModelledCalibrated (INV-ENV-1)"
         )));
     }
-    if cal_kind == "Miscalibrated" && !has_reason("miscalibrated_in_stratum") {
+    if (cal_kind == "Miscalibrated") != has_reason("miscalibrated_in_stratum") {
         return Err(WireDecodeError::verification(
-            "epistemic: calibration.kind=\"Miscalibrated\" requires \"miscalibrated_in_stratum\" (INV-ENV-1)",
+            "epistemic: \"miscalibrated_in_stratum\" must appear iff calibration.kind == \"Miscalibrated\" (INV-ENV-1)",
+        ));
+    }
+    if !origins.iter().any(|o| o == "Synthetic") && has_reason("synthetic_origin") {
+        return Err(WireDecodeError::verification(
+            "epistemic: \"synthetic_origin\" cannot appear when origins does not contain \"Synthetic\" (INV-ENV-1)",
         ));
     }
     if decision_grade != non_decision_reasons.is_empty() {
@@ -906,9 +925,9 @@ pub fn decode_envelope(input: &str) -> Result<DecodedEnvelope, WireDecodeError> 
     }
 
     // Envelope-level INV-ENV-1 cross-checks between world, refusal, and epistemic.
-    if refusal_code.is_some() && !epistemic.non_decision_reasons.iter().any(|r| r == "refusal_fired") {
+    if refusal_code.is_some() != epistemic.non_decision_reasons.iter().any(|r| r == "refusal_fired") {
         return Err(WireDecodeError::verification(
-            "envelope: non-null refusal requires \"refusal_fired\" in epistemic.non_decision_reasons (INV-ENV-1)",
+            "envelope: \"refusal_fired\" must appear in epistemic.non_decision_reasons iff refusal is non-null (INV-ENV-1)",
         ));
     }
     if world_kind == "Real"

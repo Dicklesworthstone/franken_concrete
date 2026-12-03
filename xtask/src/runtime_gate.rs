@@ -16,6 +16,9 @@ use crate::qty_gate::production_lines;
 
 use super::{CheckRun, violation};
 
+/// Canonical crates.io registry source string in `cargo metadata`.
+pub const CRATES_IO_SOURCE: &str = "registry+https://github.com/rust-lang/crates.io-index";
+
 /// Required pinned `asupersync` version (`ADR-SUB-01`).
 pub const REQUIRED_VERSION: &str = "0.7.0";
 
@@ -62,10 +65,11 @@ fn leaks_runtime_or_cx(line: &str) -> Option<&'static str> {
     if code.contains("asupersync::") || code.contains("use asupersync") || code.contains("extern crate asupersync") {
         return Some("asupersync import/path outside fconc-runtime");
     }
-    for pat in [": &Cx", ": &mut Cx", ": Cx", "-> Cx", "<Cx", "Cx>", ", Cx", "(Cx"] {
-        if code.contains(pat) {
-            return Some("Cx type outside fconc-runtime");
-        }
+    if code
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
+        .any(|tok| tok == "Cx")
+    {
+        return Some("Cx identifier outside fconc-runtime");
     }
     None
 }
@@ -102,11 +106,11 @@ pub fn check_runtime_ids(metadata: &[(String, String)], files: &[(String, String
                     format!("{triple}: asupersync version {version:?} != required {REQUIRED_VERSION:?}"),
                 ));
             }
-            if !source.starts_with("registry+") {
+            if source != CRATES_IO_SOURCE {
                 this_ok = false;
                 run.violations.push(violation(
                     SOURCE,
-                    format!("{triple}: asupersync source {source:?} is not crates.io registry (path/git/patch refused)"),
+                    format!("{triple}: asupersync source {source:?} is not crates.io registry ({CRATES_IO_SOURCE})"),
                 ));
             }
             for f in features.iter().filter(|f| BANNED_FEATURES.contains(&f.as_str())) {
@@ -115,6 +119,13 @@ pub fn check_runtime_ids(metadata: &[(String, String)], files: &[(String, String
                 run.violations.push(violation(FEAT, format!("{triple}: asupersync resolves banned feature {f:?}")));
             }
             let deps = md.workspace_dependents_of(id);
+            if !deps.iter().any(|d| d == "fconc-runtime") {
+                this_ok = false;
+                run.violations.push(violation(
+                    CONFINE,
+                    format!("{triple}: fconc-runtime does not depend directly on asupersync"),
+                ));
+            }
             for dep in deps.iter().filter(|d| d.as_str() != "fconc-runtime") {
                 this_ok = false;
                 run.violations.push(violation(
@@ -142,7 +153,9 @@ pub fn check_runtime_ids(metadata: &[(String, String)], files: &[(String, String
                 leaks += 1;
                 run.violations.push(violation(CONFINE, format!("{path}:{line_no}: {reason}")));
             }
-            if path == "crates/fconc-cli/src/app.rs" && line.contains("fconc_runtime::doctor_probe(") {
+            if path == "crates/fconc-cli/src/app.rs"
+                && strip_string_literals(line).contains("fconc_runtime::doctor_probe(")
+            {
                 doctor_call_sites += 1;
             }
         }

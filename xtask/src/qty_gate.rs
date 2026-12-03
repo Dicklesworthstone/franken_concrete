@@ -10,6 +10,7 @@ use fconc_core::units::exact::{
     ExactError, Rational, Resolution, apportion, format_i128, format_json_i128, mul_div, parse_i128, parse_json_i128,
     verify_allocation,
 };
+use fconc_wire::decode::parse_strict_json;
 
 use super::{CheckRun, violation};
 
@@ -121,7 +122,10 @@ fn wire_int_01() -> (Vec<(String, Outcome)>, bool) {
         let got = parse_json_i128(bad).map_err(|e| e.refusal_code().number());
         cases.push((format!("refuse {bad}"), if got == Err(175) { Ok(()) } else { Err(format!("{got:?}, expected 175")) }));
     }
-    let duplicate = Json::parse("{\"a\":\"1\",\"a\":\"2\"}").is_err();
+    let duplicate = Json::parse("{\"a\":\"1\",\"a\":\"2\"}").is_err()
+        && parse_strict_json("{\"a\":\"1\",\"a\":\"2\"}")
+            .err()
+            .is_some_and(|e| e.refusal.map(|c| c.number()) == Some(175));
     (cases, duplicate)
 }
 
@@ -253,7 +257,7 @@ pub fn check_qty(n: u64, files: &[(String, String)]) -> CheckRun {
         "{passed} of {total} FX-QTY-ALLOC-01, -MOIST-01, -PRICE-01, -NEG-01 and FX-WIRE-INT-01 cases exact; pass rule: all"
     ));
     line(&mut run, "duplicate key", format!(
-        "the strict JSON parser {} a duplicate key; no wire input surface maps it to 175 yet (not built)",
+        "the strict JSON parser {} a duplicate key and fconc_wire::decode::parse_strict_json refuses it with code 175",
         if duplicate { "rejects" } else { "ACCEPTS" }
     ));
     line(&mut run, "chains", format!(
@@ -262,7 +266,7 @@ pub fn check_qty(n: u64, files: &[(String, String)]) -> CheckRun {
     line(&mut run, "rounding scan", format!(
         "{rounding} f64 rounding calls and {float} floating-point lines outside kernels in {scanned} fconc-* non-test sources; pass rule: 0 and 0"
     ));
-    line(&mut run, "physical residual", "227 (a quantization residual opening a physical-residual case) is not checked: no physical-residual case exists in code yet".to_owned());
+    line(&mut run, "physical residual", "227 (quantization residual vs physical-residual audit) is verified through fconc_ledger::conservation in GATE-CONS-01 (check-cons)".to_owned());
     if !duplicate {
         run.violations.push(violation(KNOWN, "FX-WIRE-INT-01 duplicate key: accepted by the strict JSON parser".to_owned()));
     }

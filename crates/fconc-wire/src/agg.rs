@@ -138,11 +138,17 @@ impl SourceQuantity {
         ])
     }
 
-    /// Strict JSON decode.
+    /// Strict JSON decode (rejects unknown keys and non-canonical integers).
     pub fn from_json(value: &Json, path: &str) -> Result<Self, WireDecodeError> {
-        let Json::Obj(_) = value else {
+        let Json::Obj(pairs) = value else {
             return Err(WireDecodeError::verification(format!("{path}: expected object")));
         };
+        const SOURCE_KEYS: [&str; 3] = ["numerator", "denominator", "unit"];
+        for (k, _) in pairs {
+            if !SOURCE_KEYS.contains(&k.as_str()) {
+                return Err(WireDecodeError::verification(format!("{path}: unexpected key {k:?}")));
+            }
+        }
         let num = parse_exact_i128(
             value.get("numerator").ok_or_else(|| WireDecodeError::verification(format!("{path}: missing numerator")))?,
             &format!("{path}.numerator"),
@@ -427,6 +433,19 @@ impl AggCustodyReceipt {
         let prop = parsed
             .get("property_ref")
             .ok_or_else(|| WireDecodeError::refused(RefusalCode::AdapterFieldMissing, "missing property_ref"))?;
+        let Json::Obj(prop_pairs) = prop else {
+            return Err(WireDecodeError::refused(RefusalCode::AggPropertyRefUnresolved, "property_ref must be an object"));
+        };
+        for (k, _) in prop_pairs {
+            if !matches!(k.as_str(), "kind" | "row_id" | "pack_digest") {
+                return Err(WireDecodeError::verification(format!("property_ref: unexpected key {k:?}")));
+            }
+        }
+        if let Some(kind_v) = prop.get("kind")
+            && kind_v != &Json::str(SeamObjectKind::AggPropertyRef.as_str())
+        {
+            return Err(WireDecodeError::verification("property_ref.kind must be AggPropertyRef"));
+        }
         let row_id = match prop.get("row_id") {
             Some(Json::Str(s)) if !s.is_empty() => s.clone(),
             _ => return Err(WireDecodeError::refused(RefusalCode::AggPropertyRefUnresolved, "missing property_ref.row_id")),
@@ -441,6 +460,14 @@ impl AggCustodyReceipt {
         let deliv = parsed
             .get("delivered")
             .ok_or_else(|| WireDecodeError::refused(RefusalCode::AdapterFieldMissing, "missing delivered"))?;
+        let Json::Obj(deliv_pairs) = deliv else {
+            return Err(WireDecodeError::verification("delivered must be a JSON object"));
+        };
+        for (k, _) in deliv_pairs {
+            if !matches!(k.as_str(), "mass_ug" | "source" | "measurement" | "quantized") {
+                return Err(WireDecodeError::verification(format!("delivered: unexpected key {k:?}")));
+            }
+        }
         let ug = parse_exact_i128(
             deliv.get("mass_ug").ok_or_else(|| WireDecodeError::refused(RefusalCode::AdapterFieldMissing, "missing mass_ug"))?,
             "delivered.mass_ug",
@@ -457,6 +484,18 @@ impl AggCustodyReceipt {
         let basis = MassBasis::new(Material::Aggregate, MoistureState::AsBatched, support)
             .map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
         let delivered = SeamMass::from_declared_ug(ug, source, basis, measurement)?;
+        if let Some(q_val) = deliv.get("quantized") {
+            match q_val {
+                Json::Bool(b) if *b == delivered.quantization.is_some() => {}
+                Json::Bool(_) => {
+                    return Err(WireDecodeError::refused(
+                        RefusalCode::RetiredMassRepresentation,
+                        "delivered.quantized flag disagrees with source lattice exactness",
+                    ));
+                }
+                _ => return Err(WireDecodeError::verification("delivered.quantized must be a boolean")),
+            }
+        }
         let occurred_us = parse_exact_i64(
             parsed.get("occurred_at_us").ok_or_else(|| WireDecodeError::refused(RefusalCode::AdapterFieldMissing, "missing occurred_at_us"))?,
             "occurred_at_us",
@@ -468,8 +507,16 @@ impl AggCustodyReceipt {
         let water_obj = parsed
             .get("water")
             .ok_or_else(|| WireDecodeError::refused(RefusalCode::AdapterFieldMissing, "missing water"))?;
+        let Json::Obj(water_pairs) = water_obj else {
+            return Err(WireDecodeError::verification("water must be a JSON object"));
+        };
         let water = match water_obj.get("kind") {
             Some(Json::Str(k)) if k == "Ratio" => {
+                for (wk, _) in water_pairs {
+                    if !matches!(wk.as_str(), "kind" | "numerator" | "denominator" | "basis") {
+                        return Err(WireDecodeError::verification(format!("water: unexpected key {wk:?}")));
+                    }
+                }
                 let n = parse_exact_i128(
                     water_obj.get("numerator").ok_or_else(|| WireDecodeError::verification("water.numerator missing"))?,
                     "water.numerator",
@@ -493,7 +540,20 @@ impl AggCustodyReceipt {
                 WaterTerm::Ratio(MoistureFraction { value: r, basis: b })
             }
             Some(Json::Str(k)) if k == "Mass" => {
+                for (wk, _) in water_pairs {
+                    if !matches!(wk.as_str(), "kind" | "mass") {
+                        return Err(WireDecodeError::verification(format!("water: unexpected key {wk:?}")));
+                    }
+                }
                 let mobj = water_obj.get("mass").ok_or_else(|| WireDecodeError::verification("water.mass missing"))?;
+                let Json::Obj(mpairs) = mobj else {
+                    return Err(WireDecodeError::verification("water.mass must be a JSON object"));
+                };
+                for (mk, _) in mpairs {
+                    if !matches!(mk.as_str(), "mass_ug" | "source" | "measurement" | "quantized") {
+                        return Err(WireDecodeError::verification(format!("water.mass: unexpected key {mk:?}")));
+                    }
+                }
                 let w_ug = parse_exact_i128(
                     mobj.get("mass_ug").ok_or_else(|| WireDecodeError::verification("water.mass.mass_ug missing"))?,
                     "water.mass.mass_ug",
@@ -509,7 +569,20 @@ impl AggCustodyReceipt {
                 };
                 let w_basis = MassBasis::new(Material::Water, MoistureState::AsBatched, support)
                     .map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
-                WaterTerm::Mass(Box::new(SeamMass::from_declared_ug(w_ug, w_src, w_basis, w_meas)?))
+                let water_mass = SeamMass::from_declared_ug(w_ug, w_src, w_basis, w_meas)?;
+                if let Some(q_val) = mobj.get("quantized") {
+                    match q_val {
+                        Json::Bool(b) if *b == water_mass.quantization.is_some() => {}
+                        Json::Bool(_) => {
+                            return Err(WireDecodeError::refused(
+                                RefusalCode::RetiredMassRepresentation,
+                                "water.mass.quantized flag disagrees with source lattice exactness",
+                            ));
+                        }
+                        _ => return Err(WireDecodeError::verification("water.mass.quantized must be a boolean")),
+                    }
+                }
+                WaterTerm::Mass(Box::new(water_mass))
             }
             _ => return Err(WireDecodeError::verification("water.kind must be Ratio or Mass")),
         };

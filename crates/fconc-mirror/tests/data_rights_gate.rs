@@ -366,4 +366,39 @@ fn mirror_regression_guards_denied_preservation_matdb_per_op_routing_and_obligat
             .code,
         253
     );
+
+    // 5. Right::meet is strictly commutative for equal-rank Denied and RequiresPermission(Some).
+    let d1 = Right::Denied { basis: "a-terms".to_owned() };
+    let d2 = Right::Denied { basis: "z-terms".to_owned() };
+    assert_eq!(d1.meet(&d2), d2.meet(&d1));
+    let p1 = Right::RequiresPermission { grant: Some("G-1".to_owned()) };
+    let p2 = Right::RequiresPermission { grant: Some("G-9".to_owned()) };
+    assert_eq!(p1.meet(&p2), p2.meet(&p1));
+
+    // 6. Non-ODbL ShareAlike (e.g. CC-BY-SA) fails closed with 254 on matching scope even when output_is_odbl=true.
+    let sa_obs = obs([Obligation::ShareAlike { licence: "CC-BY-SA-4.0".to_owned(), scope: WorkKind::DerivedDatabase }]);
+    let mut sa_matrix = BTreeMap::new();
+    for op in Operation::ALL {
+        sa_matrix.insert(op, Right::GrantedWith(sa_obs.clone()));
+    }
+    let sa_src = SourceRights {
+        source_id: "CC-SA".to_owned(),
+        work_kind: WorkKind::DerivedDatabase,
+        terms_sha256: Some("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855".to_owned()),
+        is_matdb: false,
+        matrix: sa_matrix,
+    };
+    let notice: BTreeSet<String> = ["CC-SA".to_owned()].into_iter().collect();
+    assert_eq!(
+        check_firewall(
+            &sa_src.to_obligations(),
+            &ConfLabel::public(),
+            Operation::RedistributeDerivedDatabase,
+            ExportTarget::PublicOrGymExport { work_kind: WorkKind::DerivedDatabase, output_is_odbl: true },
+            &notice,
+        )
+        .unwrap_err()
+        .code,
+        254
+    );
 }

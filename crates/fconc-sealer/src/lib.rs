@@ -231,6 +231,8 @@ pub struct AdmissionReceipt {
     pub policy_digest: ContentHash,
     /// Quote id consumed by this admission.
     pub quote_id: String,
+    /// Whether this admission is confirmation-grade (immutable on idempotent retries).
+    pub confirmation: bool,
     /// Transcript sequence of this admission.
     pub transcript_seq: u64,
     /// Transcript head root after this admission.
@@ -480,12 +482,13 @@ impl SealerEngine {
             if existing.campaign_id == campaign_id
                 && existing.policy_digest == policy_digest
                 && existing.quote_id == quote_id
+                && existing.confirmation == confirmation
             {
                 return Ok(existing.clone());
             }
             return Err(SealerError::refused(
                 RefusalCode::RequestKeyDigestChanged,
-                format!("admission request_key {request_key} already used with different digest or campaign"),
+                format!("admission request_key {request_key} already used with different digest, campaign, or confirmation flag"),
             ));
         }
         self.check_head_rollback(expected_head)?;
@@ -526,6 +529,7 @@ impl SealerEngine {
             campaign_id: campaign_id.to_owned(),
             policy_digest,
             quote_id: quote_id.to_owned(),
+            confirmation,
             transcript_seq: entry.seq,
             transcript_root: entry.root,
         };
@@ -670,6 +674,7 @@ impl AdmissionReceipt {
             ("campaign_id", Json::str(&self.campaign_id)),
             ("policy_digest", Json::str(&self.policy_digest.to_hex())),
             ("quote_id", Json::str(&self.quote_id)),
+            ("confirmation", Json::Bool(self.confirmation)),
             ("transcript_seq", ExactInt(i128::from(self.transcript_seq)).to_json()),
             ("transcript_root", Json::str(&self.transcript_root.to_hex())),
         ])

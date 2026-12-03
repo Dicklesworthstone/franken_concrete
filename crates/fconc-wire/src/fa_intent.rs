@@ -299,12 +299,24 @@ impl FaOutcome {
         }
     }
 
-    /// Verifies that a serialized `Retryable` outcome encodes `kind="Retryable"` and non-negative `after_us`
-    /// as a canonical decimal string.
+    /// Verifies that a serialized `Retryable` outcome encodes exact keys `["kind", "failure", "after_us"]`,
+    /// `kind="Retryable"`, non-empty `failure`, and non-negative `after_us` as a canonical decimal string.
     pub fn verify_retryable_json(raw: &str) -> Result<Span, WireDecodeError> {
         let parsed = parse_strict_json(raw)?;
+        let Json::Obj(pairs) = &parsed else {
+            return Err(WireDecodeError::verification("FaOutcome must be a JSON object"));
+        };
+        for (k, _) in pairs {
+            if !matches!(k.as_str(), "kind" | "failure" | "after_us") {
+                return Err(WireDecodeError::verification(format!("FaOutcome: unexpected key {k:?}")));
+            }
+        }
         if parsed.get("kind") != Some(&Json::str("Retryable")) {
             return Err(WireDecodeError::verification("FaOutcome.kind must be \"Retryable\""));
+        }
+        match parsed.get("failure") {
+            Some(Json::Str(s)) if !s.is_empty() => {}
+            _ => return Err(WireDecodeError::verification("FaOutcome.failure must be a non-empty string")),
         }
         let us = parse_exact_i64(
             parsed.get("after_us").ok_or_else(|| WireDecodeError::verification("missing after_us"))?,

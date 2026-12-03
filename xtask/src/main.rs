@@ -24,7 +24,9 @@
 //! `check-runtime-ids` (INT-AS-001, single crates.io `asupersync =0.7.0` + `Cx` confinement + doctor call site),
 //! `check-env` (GATE-ENV-01, strict `FMT-ENV-1` envelope/epistemic verification), `check-wire-lossless`
 //! (GATE-WIRE-LOSSLESS-01 leg a), `check-fq-mass` (GATE-FQ-MASS-01 FC side), `check-suite-conf`
-//! (GATE-SUITE-CONF-01 FC side), `check-rel-dsr` (GATE-REL-DSR-01 M0 repo hygiene) and `check-all`.
+//! (GATE-SUITE-CONF-01 FC side), `check-rel-dsr` (GATE-REL-DSR-01 M0 repo hygiene),
+//! `check-data-avail` (GATE-DATA-AVAIL-01), `check-data-rights` (GATE-DATA-01),
+//! `check-ref-envelope` (GATE-REF-01 envelope leg), `check-prov` (GATE-PROV-01) and `check-all`.
 //! `registries/gates.toml` says
 //! which leg of each gate is in force at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
@@ -48,7 +50,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-suite-conf|check-rel-dsr|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-prov|check-all|gen-refusals> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -85,6 +87,7 @@ fn run() -> Result<i32, String> {
         "check-layers" => &["check-layers"],
         "check-modules" => &["check-modules"],
         "check-refusals" => &["check-refusals"],
+        "check-ref-envelope" => &["check-ref-envelope"],
         "check-lifts" => &["check-lifts"],
         "check-units" => &["check-units"],
         "check-stable" => &["check-stable"],
@@ -129,12 +132,16 @@ fn run() -> Result<i32, String> {
         "check-fq-mass" => &["check-fq-mass"],
         "check-suite-conf" => &["check-suite-conf"],
         "check-rel-dsr" => &["check-rel-dsr"],
+        "check-data-avail" => &["check-data-avail"],
+        "check-data-rights" => &["check-data-rights"],
+        "check-prov" => &["check-prov"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
             "check-layers",
             "check-modules",
             "check-refusals",
+            "check-ref-envelope",
             "check-lifts",
             "check-units",
             "check-stable",
@@ -179,6 +186,9 @@ fn run() -> Result<i32, String> {
             "check-fq-mass",
             "check-suite-conf",
             "check-rel-dsr",
+            "check-data-avail",
+            "check-data-rights",
+            "check-prov",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -232,7 +242,7 @@ fn run() -> Result<i32, String> {
     for &cmd in wanted {
         let gate = match cmd {
             "check-scope" => "GATE-SCOPE-01",
-            "check-refusals" => "GATE-REF-01",
+            "check-refusals" | "check-ref-envelope" => "GATE-REF-01",
             "check-lifts" => "GATE-LIFT-01",
             "check-units" => "GATE-UNIT-01",
             "check-stable" => "GATE-MAIN-STABLE-01",
@@ -276,6 +286,9 @@ fn run() -> Result<i32, String> {
             "check-fq-mass" => "GATE-FQ-MASS-01",
             "check-suite-conf" => "GATE-SUITE-CONF-01",
             "check-rel-dsr" => "GATE-REL-DSR-01",
+            "check-data-avail" => "GATE-DATA-AVAIL-01",
+            "check-data-rights" => "GATE-DATA-01",
+            "check-prov" => "GATE-PROV-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -728,6 +741,41 @@ fn run() -> Result<i32, String> {
                     None
                 };
                 check_rel_dsr(&workflow_files(&root), src.as_deref())
+            }
+            ("check-data-avail", _) => {
+                use xtask::data_avail_gate::{SOURCES, check_data_avail};
+                for p in SOURCES {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                check_data_avail()
+            }
+            ("check-data-rights", _) => {
+                use xtask::data_rights_gate::{SOURCES, check_data_rights};
+                for p in SOURCES {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                check_data_rights()
+            }
+            ("check-ref-envelope", _) => {
+                use xtask::ref_envelope_gate::{SOURCES, check_ref_envelope};
+                for p in SOURCES {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                inputs.push(input(&root, &root.join("fixtures/env/fx-env-ex-01.json"))?);
+                let epi_raw = String::from_utf8_lossy(&read_bytes(&root.join("fixtures/env/fx-env-epi-01.json"))?).into_owned();
+                let ex_raw = String::from_utf8_lossy(&read_bytes(&root.join("fixtures/env/fx-env-ex-01.json"))?).into_owned();
+                check_ref_envelope(&epi_raw, &ex_raw)
+            }
+            ("check-prov", _) => {
+                let mut files = Vec::new();
+                for m in members.iter().filter(|m| m.name.starts_with("fconc-")) {
+                    for p in source_files(&m.dir) {
+                        let x = input(&root, &p)?;
+                        files.push((rel(&root, &p), String::from_utf8_lossy(&x.1).into_owned()));
+                        inputs.push(x);
+                    }
+                }
+                xtask::prov_gate::check_prov(&files)
             }
             ("check-flags", _) => {
                 use xtask::flags_gate::{check_flags, product_verify, sample_envelopes, scanned_files};

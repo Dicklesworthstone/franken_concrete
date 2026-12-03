@@ -324,4 +324,24 @@ fn fresh_eyes_regression_guards_for_wire_agg_exchange_fa_and_records() {
             .refusal,
         Some(RefusalCode::MoistureRatioDomain)
     );
+    // Pass 2 guards: nested unknown keys, forged `quantized` boolean, extra fields on SuiteSchema/FaOutcome,
+    // and bidirectional INV-ENV-1 spurious-reason rejections.
+    assert!(AggCustodyReceipt::decode_json(&r_json.replace("\"row_id\":\"A1\"", "\"row_id\":\"A1\",\"bogus\":1"), support).is_err());
+    assert_eq!(
+        AggCustodyReceipt::decode_json(&r_json.replace("\"quantized\":false", "\"quantized\":true"), support)
+            .unwrap_err()
+            .refusal,
+        Some(RefusalCode::RetiredMassRepresentation)
+    );
+    let schema_json = m0_suite_schemas()[0].to_json().encode();
+    assert!(SuiteSchema::decode_json(&schema_json.replace("\"type\":\"String\"", "\"type\":\"String\",\"extra\":1")).is_err());
+    let retry_json = FaOutcome::Retryable { kind: FaFailureKind::Conflict, after: Span::from_micros(5) }.to_json().encode();
+    assert!(FaOutcome::verify_retryable_json(&retry_json.replace("\"after_us\":\"5\"", "\"after_us\":\"5\",\"extra\":1")).is_err());
+    let epi_raw = include_str!("../../../fixtures/env/fx-env-epi-01.json");
+    assert!(decode_epistemic_fragment(&epi_raw.replace(
+        "\"class_below_modelled_calibrated\",\"world_not_real\"",
+        "\"unmodeled_risk_missing\",\"class_below_modelled_calibrated\",\"world_not_real\""
+    ))
+    .is_err());
+    assert!(decode_epistemic_fragment(&epi_raw.replace("\"states\":[]", "\"states\":[\"Missing\"]")).is_err());
 }

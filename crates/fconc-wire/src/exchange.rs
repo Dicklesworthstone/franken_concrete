@@ -231,6 +231,16 @@ impl SuiteSchema {
         };
         let mut fields = Vec::with_capacity(raw_fields.len());
         for (idx, item) in raw_fields.iter().enumerate() {
+            let Json::Obj(fpairs) = item else {
+                return Err(WireDecodeError::verification(format!(
+                    "SuiteSchema.fields[{idx}] must be a JSON object"
+                )));
+            };
+            if fpairs.len() != 2 || fpairs.iter().any(|(k, _)| !matches!(k.as_str(), "name" | "type")) {
+                return Err(WireDecodeError::verification(format!(
+                    "SuiteSchema.fields[{idx}] must contain only \"name\" and \"type\""
+                )));
+            }
             let (Some(Json::Str(name)), Some(Json::Str(ty))) = (item.get("name"), item.get("type")) else {
                 return Err(WireDecodeError::verification(format!(
                     "SuiteSchema.fields[{idx}] requires string name and type"

@@ -65,9 +65,25 @@ fn run(args: &[String]) -> Result<Json, VerifyError> {
                     };
                     let rev_raw = std::fs::read_to_string(rev_path)
                         .map_err(|e| VerifyError::io(format!("read {rev_path}: {e}")))?;
-                    for line in rev_raw.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+                    for (line_idx, raw_line) in rev_raw.lines().enumerate() {
+                        let line = raw_line.trim();
+                        if line.is_empty() || line.starts_with('#') {
+                            continue;
+                        }
+                        if line.len() != 64 || !line.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
+                            return Err(VerifyError::failed(format!(
+                                "{rev_path}:{}: malformed SHA-256 revocation digest {line:?} (expected 64 lowercase hex chars)",
+                                line_idx + 1
+                            )));
+                        }
                         revoked.insert(line.to_owned());
                     }
+                } else if rest[idx].starts_with('-') {
+                    return Err(VerifyError {
+                        refusal: None,
+                        exit: 2,
+                        detail: format!("unrecognized flag {:?}", rest[idx]),
+                    });
                 } else {
                     req.push(rest[idx]);
                 }

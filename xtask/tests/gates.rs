@@ -590,6 +590,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-CONTRACT-01", "M0", "check-layers"),
         ("GATE-CONTRACT-01", "M0", "check-modules"),
         ("GATE-REF-01", "registry", "check-refusals"),
+        ("GATE-REF-01", "envelope", "check-ref-envelope"),
         ("GATE-LIFT-01", "M0", "check-lifts"),
         ("GATE-UNIT-01", "M0", "check-units"),
         ("GATE-MAIN-STABLE-01", "M0", "check-stable"),
@@ -632,6 +633,9 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-FQ-MASS-01", "M0", "check-fq-mass"),
         ("GATE-SUITE-CONF-01", "M0", "check-suite-conf"),
         ("GATE-REL-DSR-01", "M0", "check-rel-dsr"),
+        ("GATE-DATA-AVAIL-01", "M0", "check-data-avail"),
+        ("GATE-DATA-01", "M0", "check-data-rights"),
+        ("GATE-PROV-01", "M0", "check-prov"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -3337,4 +3341,98 @@ fn gate_wire_lossless_fq_mass_suite_conf_and_rel_dsr_positive_and_negative() {
     let dsr_neg = check_rel_dsr(&[".github/workflows/ci.yml".to_owned()], Some(&rel_src));
     assert!(dsr_neg.violations.iter().any(|v| v.name == "WorkflowOrForeignRelease"), "{:?}", dsr_neg.violations);
     record_pair("GATE-REL-DSR-01", "gate-rel-dsr-01", &["crates/fconc-verify/src/release.rs"], &dsr_pos, &dsr_neg);
+}
+
+#[test]
+fn gate_data_avail_data_rights_ref_envelope_and_prov_positive_and_negative() {
+    use fconc_core::blake3::hash_bytes;
+    use fconc_core::refusal::EffectState;
+    use fconc_core::source_availability::FetchOutcome;
+    use fconc_core::source_rights::{AuditReport, EffectiveRight, RightKind};
+    use xtask::data_avail_gate::{SOURCES as AVAIL_SOURCES, check_data_avail, check_data_avail_with};
+    use xtask::data_rights_gate::{SOURCES as RIGHTS_SOURCES, check_data_rights, check_data_rights_with};
+    use xtask::prov_gate::check_prov;
+    use xtask::ref_envelope_gate::{SOURCES as REF_ENV_SOURCES, check_ref_envelope, check_ref_envelope_with};
+    let root = root();
+
+    // 1. GATE-DATA-AVAIL-01: positive + planted negative (classifying HTTP error as TrueZeroRecords).
+    let av_pos = check_data_avail();
+    assert!(av_pos.violations.is_empty(), "{:?}", av_pos.violations);
+    let av_neg = check_data_avail_with(&|resp| {
+        if resp.status == 503 {
+            Ok(FetchOutcome::TrueZeroRecords { evidence: hash_bytes(b"forged-zero") })
+        } else {
+            FetchOutcome::classify(resp)
+        }
+    });
+    assert!(av_neg.violations.iter().any(|v| v.detail.contains("FX-DATA-CLOCK-02")), "{:?}", av_neg.violations);
+    record_pair("GATE-DATA-AVAIL-01", "gate-data-avail-01", &AVAIL_SOURCES, &av_pos, &av_neg);
+
+    // 2. GATE-DATA-01: positive + planted negative (admitting every request with zero violations).
+    let dr_pos = check_data_rights();
+    assert!(dr_pos.violations.is_empty(), "{:?}", dr_pos.violations);
+    let dr_neg = check_data_rights_with(&|_obs, req| AuditReport {
+        operation: req.operation,
+        effective: EffectiveRight {
+            kind: RightKind::Granted,
+            denied: Vec::new(),
+            unknown: Vec::new(),
+            permissions: Vec::new(),
+        },
+        violations: Vec::new(),
+    });
+    assert!(dr_neg.violations.iter().any(|v| v.name == "NegativeControlAdmitted"), "{:?}", dr_neg.violations);
+    record_pair("GATE-DATA-01", "gate-data-01", &RIGHTS_SOURCES, &dr_pos, &dr_neg);
+
+    // 3. GATE-REF-01 (envelope leg): positive + planted negative (reporting exit 1 on a refusal code).
+    let epi_raw = std::fs::read_to_string(root.join("fixtures/env/fx-env-epi-01.json")).unwrap();
+    let ex_raw = std::fs::read_to_string(root.join("fixtures/env/fx-env-ex-01.json")).unwrap();
+    let re_pos = check_ref_envelope(&epi_raw, &ex_raw);
+    assert!(re_pos.violations.is_empty(), "{:?}", re_pos.violations);
+    let re_neg = check_ref_envelope_with(&epi_raw, &ex_raw, &|c| {
+        if c.number() == 131 {
+            (1, EffectState::NoEffect)
+        } else {
+            (c.exit(), c.effect_state())
+        }
+    });
+    assert!(re_neg.violations.iter().any(|v| v.name == "ExitOneObserved"), "{:?}", re_neg.violations);
+    let re_spec = GateSpec {
+        gate: "GATE-REF-01".to_owned(),
+        leg: "envelope".to_owned(),
+        command: vec!["cargo".into(), "run".into(), "-p".into(), "xtask".into(), "--".into(), "check-ref-envelope".into()],
+        toolchain: ToolchainPin::current(),
+    };
+    let re_inputs: Vec<(String, Vec<u8>)> = REF_ENV_SOURCES
+        .iter()
+        .map(|p| (format!("repo:{p}"), std::fs::read(root.join(p)).unwrap()))
+        .collect();
+    let re_pair = run_pair(
+        &out_dir("gate-ref-01-envelope"),
+        &re_spec,
+        |r| feed(r, &re_inputs, &re_pos),
+        |r| feed(r, &re_inputs, &re_neg),
+    )
+    .unwrap();
+    assert_records(&re_pair.positive.record_path, &re_pair.positive.log_path);
+    assert_records(&re_pair.negative.record_path, &re_pair.negative.log_path);
+
+    // 4. GATE-PROV-01: positive + planted negative (reading AgentProvenance in fconc-wire).
+    let mut files = Vec::new();
+    for m in load_members(&root).unwrap().into_iter().filter(|m| m.name.starts_with("fconc-")) {
+        for p in source_files(&m.dir) {
+            let rel = p.strip_prefix(&root).unwrap().display().to_string();
+            files.push((rel, std::fs::read_to_string(&p).unwrap()));
+        }
+    }
+    let pr_pos = check_prov(&files);
+    assert!(pr_pos.violations.is_empty(), "{:?}", pr_pos.violations);
+    let mut bad_files = files.clone();
+    bad_files.push((
+        "crates/fconc-wire/src/planted_prov.rs".to_owned(),
+        "pub fn gate(p: &AgentProvenance) -> bool { p.provider.is_some() }\n".to_owned(),
+    ));
+    let pr_neg = check_prov(&bad_files);
+    assert!(pr_neg.violations.iter().any(|v| v.name == "ProvenanceReadInGateOrCode"), "{:?}", pr_neg.violations);
+    record_pair("GATE-PROV-01", "gate-prov-01", &["crates/fconc-verify/src/release.rs"], &pr_pos, &pr_neg);
 }

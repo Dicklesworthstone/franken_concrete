@@ -217,6 +217,19 @@ fn sealer_regression_guards_commit_retry_double_finalize_ipc_types_and_key_custo
     assert_eq!(fin1.admission_key, "ADM-1");
     let dbl_fin = engine.finalize("FIN-2", "ADM-1", None).unwrap_err();
     assert_eq!(dbl_fin.code.number(), 625);
+    // Changing confirmation flag on an idempotent admission retry refuses 625.
+    let conf_flip = engine
+        .admit(AdmitRequest {
+            request_key: "ADM-1",
+            campaign_id: "CAMP-A",
+            policy_digest: pol,
+            quote_id: &q.quote_id,
+            now_us: 200,
+            confirmation: false,
+            expected_head: None,
+        })
+        .unwrap_err();
+    assert_eq!(conf_flip.code.number(), 625);
 
     // 3. IPC rejects non-boolean `confirmation` and unknown extra fields instead of silently coercing.
     let q2 = engine.quote("CAMP-B", 100, 500, None).unwrap();

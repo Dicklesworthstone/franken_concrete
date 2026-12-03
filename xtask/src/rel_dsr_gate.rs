@@ -12,12 +12,15 @@ use super::{CheckRun, violation};
 const WORKFLOW: (&str, &str, i32) = ("GATE-REL-DSR-01", "WorkflowOrForeignRelease", 8);
 const VERIFIER: (&str, &str, i32) = ("GATE-REL-DSR-01", "ReleaseVerifierMissing", 8);
 
-/// Recursively collects sorted repo-relative paths under `.github/workflows` (empty when absent).
+/// Recursively collects sorted repo-relative paths (files or symlinks) under `.github/workflows` (empty when absent).
 #[must_use]
 pub fn workflow_files(root: &Path) -> Vec<String> {
     let dir = root.join(".github/workflows");
-    if !dir.exists() {
+    let Ok(dir_meta) = std::fs::symlink_metadata(&dir) else {
         return Vec::new();
+    };
+    if dir_meta.file_type().is_symlink() || !dir_meta.is_dir() {
+        return vec![dir.strip_prefix(root).unwrap_or(&dir).display().to_string()];
     }
     let mut out = Vec::new();
     let mut stack = vec![dir];
@@ -25,9 +28,12 @@ pub fn workflow_files(root: &Path) -> Vec<String> {
         let Ok(entries) = std::fs::read_dir(&d) else { continue };
         for entry in entries.flatten() {
             let p = entry.path();
-            if p.is_dir() {
+            let Ok(meta) = std::fs::symlink_metadata(&p) else { continue };
+            if meta.file_type().is_symlink() {
+                out.push(p.strip_prefix(root).unwrap_or(&p).display().to_string());
+            } else if meta.is_dir() {
                 stack.push(p);
-            } else if p.is_file() {
+            } else {
                 out.push(p.strip_prefix(root).unwrap_or(&p).display().to_string());
             }
         }

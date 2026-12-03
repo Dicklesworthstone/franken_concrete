@@ -187,10 +187,20 @@ fn dispatch(engine: &mut SealerEngine, req: &Json) -> Result<Json, SealerError> 
 /// Serves one request on a connected `UnixStream` and closes cleanly.
 #[cfg(unix)]
 pub fn serve_connection(engine: &mut SealerEngine, stream: &mut std::os::unix::net::UnixStream) -> std::io::Result<()> {
-    let mut limited = stream.try_clone()?.take((MAX_FRAME_BYTES + 2) as u64);
+    // Allow up to MAX_FRAME_BYTES payload plus optional CRLF framing (\r\n) plus 1 sentinel byte to detect oversize.
+    let mut limited = stream.try_clone()?.take((MAX_FRAME_BYTES + 3) as u64);
     let mut raw = Vec::new();
     let mut reader = BufReader::new(&mut limited);
-    let _ = reader.read_until(b'\n', &mut raw)?;
+    let n = reader.read_until(b'\n', &mut raw)?;
+    if n == 0 {
+        return Ok(());
+    }
+    if raw.last() == Some(&b'\n') {
+        raw.pop();
+        if raw.last() == Some(&b'\r') {
+            raw.pop();
+        }
+    }
     let resp = if raw.len() > MAX_FRAME_BYTES {
         error_json(&SealerError::refused(
             RefusalCode::NonCanonicalExactInteger,
