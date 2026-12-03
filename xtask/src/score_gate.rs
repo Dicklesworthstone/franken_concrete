@@ -46,8 +46,11 @@ pub const DRAWS: u32 = 10_000;
 /// The fixed seed of the fuzz, so a rerun writes the same record.
 pub const SEED: u64 = 0x5C0E_0001_5EED_0001;
 /// The code whose behaviour this gate checks; the record lists these files among its inputs.
-pub const SOURCES: [&str; 2] =
-    ["crates/fconc-ledger/src/forecast_registry.rs", "crates/fconc-core/src/units/rational.rs"];
+pub const SOURCES: [&str; 3] = [
+    "crates/fconc-ledger/src/forecast_registry.rs",
+    "crates/fconc-ledger/src/log_score.rs",
+    "crates/fconc-core/src/units/rational.rs",
+];
 
 /// The grid step of FX-SCORE-PROPER-01 is 1/STEP.
 const STEP: i128 = 50;

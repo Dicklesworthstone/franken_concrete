@@ -242,12 +242,32 @@ impl DeliveryTicket {
         ])
     }
 
-    /// Strictly decodes a `FMT-TICKET-1` JSON document.
+    /// Strictly decodes a `FMT-TICKET-1` JSON document, enforcing exact keys, positive mass, and monotonic clocks.
     pub fn decode_json(raw: &str) -> Result<Self, WireDecodeError> {
         let parsed = parse_strict_json(raw)?;
-        let Json::Obj(_) = &parsed else {
+        let Json::Obj(pairs) = &parsed else {
             return Err(WireDecodeError::verification("FMT-TICKET-1 must be a JSON object"));
         };
+        const TICKET_KEYS: [&str; 13] = [
+            "schema",
+            "ticket_id",
+            "rev",
+            "supersedes",
+            "load_genealogy",
+            "mass_ug",
+            "first_contact_us",
+            "departed_us",
+            "arrived_us",
+            "discharged_us",
+            "revolutions",
+            "e_ticket_ref",
+            "source_digest",
+        ];
+        for (k, _) in pairs {
+            if !TICKET_KEYS.contains(&k.as_str()) {
+                return Err(WireDecodeError::verification(format!("FMT-TICKET-1: unexpected key {k:?}")));
+            }
+        }
         if parsed.get("schema") != Some(&Json::str("FMT-TICKET-1")) {
             return Err(WireDecodeError::verification("FMT-TICKET-1 schema mismatch"));
         }
@@ -268,7 +288,7 @@ impl DeliveryTicket {
             _ => return Err(WireDecodeError::verification("supersedes must be hex string or null")),
         };
         let load_genealogy = match parsed.get("load_genealogy") {
-            Some(Json::Arr(items)) => {
+            Some(Json::Arr(items)) if !items.is_empty() => {
                 let mut out = Vec::with_capacity(items.len());
                 for item in items {
                     match item {
@@ -278,12 +298,15 @@ impl DeliveryTicket {
                 }
                 out
             }
-            _ => return Err(WireDecodeError::verification("missing load_genealogy array")),
+            _ => return Err(WireDecodeError::verification("missing or empty load_genealogy array")),
         };
         let mass_ug = parse_exact_i128(
             parsed.get("mass_ug").ok_or_else(|| WireDecodeError::verification("missing mass_ug"))?,
             "mass_ug",
         )?;
+        if mass_ug <= 0 {
+            return Err(WireDecodeError::verification("FMT-TICKET-1 mass_ug must be strictly positive"));
+        }
         let first_contact_us = parse_exact_i64(
             parsed.get("first_contact_us").ok_or_else(|| WireDecodeError::verification("missing first_contact_us"))?,
             "first_contact_us",
@@ -298,14 +321,30 @@ impl DeliveryTicket {
         let departed_us = opt_time("departed_us")?;
         let arrived_us = opt_time("arrived_us")?;
         let discharged_us = opt_time("discharged_us")?;
+        // Monotonic lifecycle clock invariant: first_contact <= departed <= arrived <= discharged (when present).
+        let mut last_t = first_contact_us;
+        for (label, maybe_t) in [
+            ("departed_us", departed_us),
+            ("arrived_us", arrived_us),
+            ("discharged_us", discharged_us),
+        ] {
+            if let Some(t) = maybe_t {
+                if t < last_t {
+                    return Err(WireDecodeError::verification(format!(
+                        "FMT-TICKET-1 {label} ({t}) precedes prior lifecycle timestamp ({last_t})"
+                    )));
+                }
+                last_t = t;
+            }
+        }
         let revolutions = parse_exact_u32(
             parsed.get("revolutions").ok_or_else(|| WireDecodeError::verification("missing revolutions"))?,
             "revolutions",
         )?;
         let e_ticket_ref = match parsed.get("e_ticket_ref") {
             Some(Json::Null) => None,
-            Some(Json::Str(s)) => Some(s.clone()),
-            _ => return Err(WireDecodeError::verification("e_ticket_ref must be string or null")),
+            Some(Json::Str(s)) if !s.is_empty() => Some(s.clone()),
+            _ => return Err(WireDecodeError::verification("e_ticket_ref must be non-empty string or null")),
         };
         let source_digest = match parsed.get("source_digest") {
             Some(Json::Str(h)) => ContentHash::from_hex(h)

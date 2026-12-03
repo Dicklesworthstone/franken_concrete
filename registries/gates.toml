@@ -504,13 +504,26 @@ kill = "the PR is refused"
 fallback = "none: a software-issued verdict type does not ship"
 
 [[gate]]
+id = "GATE-ECON-01"
+leg = "M0"
+from = "M0"
+section = "§27.22"
+commands = ["check-econ"]
+pass_rule = "M0 toy (ADR-GYM-22; IR-14; GPR EM-19). On fconc_core::boundary's group ledger, one discount curve (1, 4/5 at day 180, 3/4 at the horizon), values worked by hand: FX-ECON-BORROW-01 (borrowing and repaying on the curve moves each view by exactly the fee), FX-ECON-CONSUME-01 (a purchase then consumed counts once), FX-ECON-ATCOST-01 (sold at cost: operating surplus 0, value 0 the same day and the carrying cost later), FX-ECON-ENDDRAW-01 (a draw at the horizon leaves both views unchanged), FX-ECON-RECON-01 (EnterpriseValue = EquityValue exactly with on-curve loans and a tax shield; off the curve their difference is the loan's NPV) and FX-ECON-ENTITY-01 (an intra-group transfer moves entity cash, never group cash or value); EquityValue - EnterpriseValue equals the debt's NPV on every fixture; refusals 641, 606, 606, 161 and 169 fire. Not built: tax computation, accrued interest, the M1 leg, and P3C's company-tier FX-CAP-EVEQ-01 and FX-CAP-BOUNDARY-01 (GATE-CAP-05)."
+prerequisites = ["crates/fconc-core/src/boundary.rs", "crates/fconc-core/src/econ.rs"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "none: a failure is an ImplementationDefect fixed in place"
+fallback = "none: P4 §27.22 states no fallback; a boundary fixture that does not hold exactly is a defect"
+
+[[gate]]
 id = "GATE-SCORE-01"
 leg = "M0"
 from = "M0"
 section = "§10.7"
 commands = ["check-score"]
-pass_rule = "Proper-score fixtures on fconc_ledger::forecast_registry, the Brier and quantile half. FX-SCORE-PROPER-01 (Brier half): on the 1,326-point step-0.02 grid of 3-outcome forecasts and the 51-point binary grid, every grid truth (gpr_P2/nums.py's four registered truths among them) is the unique minimizer of its expected Brier score, and every Brier value equals xtask's integer arithmetic. FX-SCORE-CRPS-01: N(0,1) quantiles at levels k/(K+1) scored with unit weights give twice the mean pinball 0.2467282, 0.2359120 and 0.2339273 at y = 0 for K = 9, 99 and 999, falling to the analytic CRPS 0.2336950 (at y = 1, falling to 0.6024414); the unfactored mean is about half; on xtask's five N(μ, σ) forecasters the ranking at K = 99 equals K = 999's and the analytic one. Registration: 20 planted improper grids, intervals (α 0 or 1 among them), WIS forecasts and probability forecasts are refused 244. Fuzz: 10⁴ seeded quantile grids, WIS forecasts with their intervals' Winkler scores, and categorical forecasts equal xtask's arithmetic; WIS equals 2/(2K+1) times the pinball sum on its 2K+1 quantiles; a two-outcome categorical Brier is twice the binary one. Not built: the log score (forecast_registry has none), so FX-SCORE-FLOOR-01 and the log and clipped halves of FX-SCORE-PROPER-01 are not checked."
-prerequisites = ["crates/fconc-ledger/src/forecast_registry.rs"]
+pass_rule = "Proper-score fixtures on fconc_ledger::forecast_registry and registered float kernel fconc_ledger::log_score. FX-SCORE-PROPER-01 (Brier, genuine unclipped log, and clipped halves): on the 1,326-point step-0.02 grid of 3-outcome forecasts and the 51-point binary grid, every grid truth (gpr_P2/nums.py's four registered truths among them) is the unique minimizer of its expected Brier and genuine unclipped log score, every Brier value equals xtask's integer arithmetic, and the clipped (floor 0.05) control pays to lie at (0.98, 0, 0.02) vs (1, 0, 0). FX-SCORE-FLOOR-01: floored log-score registration refuses 244; genuine unclipped log score gives truth 0.0560015 < q=0.999 0.0700680 < q=1 +inf. FX-SCORE-CRPS-01: N(0,1) quantiles at levels k/(K+1) scored with unit weights give twice the mean pinball 0.2467282, 0.2359120 and 0.2339273 at y = 0 for K = 9, 99 and 999, falling to the analytic CRPS 0.2336950 (at y = 1, falling to 0.6024414); the unfactored mean is about half; on xtask's five N(μ, σ) forecasters the ranking at K = 99 equals K = 999's and the analytic one. Registration: 20 planted improper grids, intervals (α 0 or 1 among them), WIS forecasts and probability forecasts are refused 244. Fuzz: 10⁴ seeded quantile grids, WIS forecasts with their intervals' Winkler scores, and categorical forecasts equal xtask's arithmetic; WIS equals 2/(2K+1) times the pinball sum on its 2K+1 quantiles; a two-outcome categorical Brier is twice the binary one."
+prerequisites = ["crates/fconc-ledger/src/forecast_registry.rs", "crates/fconc-ledger/src/log_score.rs"]
 data_clock = "M0; then every PR"
 ie_allowed = false
 kill = "the PR is refused"
@@ -541,3 +554,81 @@ data_clock = "none: every PR"
 ie_allowed = false
 kill = "the PR is refused (FCONC-REF-524)"
 fallback = "none: isolate the unstable closure (the lab or a sidecar workspace)"
+
+[[gate]]
+id = "INT-AS-001"
+leg = "M0"
+from = "M0"
+section = "§30.11"
+commands = ["check-runtime-ids"]
+pass_rule = "On every target in registries/closure.toml: asupersync resolves to exactly 1 crates.io registry package identity pinned to 0.7.0 (510/511), 0 banned features (slim-runtime-profile, sqlite, kafka, nightly-outcome-try; 512), fconc-runtime is the sole workspace crate directly depending on asupersync and 0 non-runtime fconc-* production sources import asupersync or expose Cx (513), and crates/fconc-cli/src/app.rs invokes fconc_runtime::doctor_probe() (520)."
+prerequisites = ["crates/fconc-runtime/Cargo.toml", "crates/fconc-runtime/src/lib.rs", "crates/fconc-cli/src/app.rs", "registries/closure.toml"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "KILL-AS (pinned asupersync =0.7.0 cannot resolve cleanly on stable 1.95.0)"
+fallback = "none without firing KILL-AS in registries/kills.toml"
+
+[[gate]]
+id = "GATE-ENV-01"
+leg = "M0"
+from = "M0"
+section = "§11.7"
+commands = ["check-env"]
+pass_rule = "Committed FX-ENV-EX-01 and FX-ENV-EPI-01 fixtures and real emitted fconc-wire envelopes (success and refusal) decode cleanly through fconc_wire::decode::decode_envelope / decode_epistemic_fragment; all 12 normative FX-ENV-EX-01 corruptions + INV-ENV-1 + whole-envelope no_claim flip (400), all 11 FX-ENV-EPI-01 corruptions + empty uu.components (402), and refusal second-location fields (exit, effect_state) are refused with exact codes (175/400/402/exit-8)."
+prerequisites = ["fixtures/env/fx-env-ex-01.json", "fixtures/env/fx-env-epi-01.json", "crates/fconc-wire/src/decode.rs"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: no envelope ships without passing strict FMT-ENV-1 decoding"
+
+[[gate]]
+id = "GATE-WIRE-LOSSLESS-01"
+leg = "M0"
+from = "M0"
+section = "§35.10"
+commands = ["check-wire-lossless"]
+pass_rule = "M0 leg (a): all 8 FX-WIRE-MCP-01 exact integer extremes (2^53+1, 2^64, i128::MIN/MAX, -1, 1 st, 10^9 st, 0) round-trip byte-identically as canonical decimal strings; IEEE-754 JSON-number control refuses 175; all 8 FX-WIRE-MCP-02 non-canonical strings and duplicate JSON keys refuse 175. Live Node.js round-trip is checked in fconc-wire tests. Not built: leg (b) live fastmcp_rust stdio hop (M1)."
+prerequisites = ["crates/fconc-wire/src/exchange.rs", "crates/fconc-wire/src/decode.rs"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: exact integers never cross JSON as numbers"
+
+[[gate]]
+id = "GATE-FQ-MASS-01"
+leg = "M0"
+from = "M0"
+section = "§35.10"
+commands = ["check-fq-mass"]
+pass_rule = "M0 FC side: FX-FQ-MASS-01 (1 ug through 10^9 short tons exact on ug lattice, exceeding u64::MAX), FX-FQ-MASS-02 (1/3 st receipted quantization and 4 ug / 10 balanced Hamilton apportionment), FX-FQ-MOIST-01 (DryBasis <-> WetBasis round-trip and out-of-domain/mass 570 refusals), FX-FQ-CONS-01 (AggCustodyReceipt JSON round-trip with 0 residual), and PX-SEAM-02 (2205 lb pre-rounded metric tonne refuses 569). Not built: sibling franken_aggregates end-to-end fixture exchange."
+prerequisites = ["crates/fconc-wire/src/agg.rs", "crates/fconc-core/src/units/exact.rs"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: MassLb and unreceipted seam rounding are forbidden"
+
+[[gate]]
+id = "GATE-SUITE-CONF-01"
+leg = "M0"
+from = "M0"
+section = "§35.10"
+commands = ["check-suite-conf"]
+pass_rule = "M0 FC side: all FC M0 FMT-SUITE-1 schemas validate and round-trip decode_json; FX-SUITE-CONF-01 (missing compat refuses 575), FX-SUITE-CONF-02 (MassLb refuses 569), FX-SUITE-CONF-03 (Cx refuses 513). Not built: sibling repository schema bundle check."
+prerequisites = ["crates/fconc-wire/src/exchange.rs"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: suite schemas require compat, runtime-free, and MassLb-free invariants"
+
+[[gate]]
+id = "GATE-REL-DSR-01"
+leg = "M0"
+from = "M0"
+section = "§30.11"
+commands = ["check-rel-dsr"]
+pass_rule = "M0 repo-hygiene leg: 0 files under .github/workflows/ (ADR-SUB-13, INV-SUB-9, PX-REL-01 refuses FCONC-REF-526) and standalone offline verifier crates/fconc-verify/src/release.rs provides QualificationReceipt, ReleaseReceipt, AgentProvenance (FMT-PROV-1), and verify_release_binding (526/527/528 verified in fconc-verify unit tests). Not built: live dsr release cutting and minisign verification."
+prerequisites = ["crates/fconc-verify/src/release.rs"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused (FCONC-REF-526)"
+fallback = "none: releases run through local dsr only"

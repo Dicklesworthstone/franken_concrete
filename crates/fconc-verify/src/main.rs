@@ -50,8 +50,30 @@ fn run(args: &[String]) -> Result<Json, VerifyError> {
             let r_raw = std::fs::read_to_string(rel_path).map_err(|e| VerifyError::io(format!("read {rel_path}: {e}")))?;
             let qual = QualificationReceipt::decode_json(&q_raw)?;
             let rel = ReleaseReceipt::decode_json(&r_raw)?;
-            let req: Vec<&str> = rest.to_vec();
-            verify_release_binding(&qual, &rel, &req, &BTreeSet::new())?;
+            let mut revoked = BTreeSet::new();
+            let mut req: Vec<&str> = Vec::new();
+            let mut idx = 0;
+            while idx < rest.len() {
+                if rest[idx] == "--revocations" {
+                    idx += 1;
+                    let Some(rev_path) = rest.get(idx) else {
+                        return Err(VerifyError {
+                            refusal: None,
+                            exit: 2,
+                            detail: "--revocations requires a file path".to_owned(),
+                        });
+                    };
+                    let rev_raw = std::fs::read_to_string(rev_path)
+                        .map_err(|e| VerifyError::io(format!("read {rev_path}: {e}")))?;
+                    for line in rev_raw.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+                        revoked.insert(line.to_owned());
+                    }
+                } else {
+                    req.push(rest[idx]);
+                }
+                idx += 1;
+            }
+            verify_release_binding(&qual, &rel, &req, &revoked)?;
             Ok(Json::obj(vec![
                 ("verified", Json::Bool(true)),
                 ("kind", Json::str("release")),
@@ -62,7 +84,7 @@ fn run(args: &[String]) -> Result<Json, VerifyError> {
         _ => Err(VerifyError {
             refusal: None,
             exit: 2,
-            detail: "usage: fconc-verify <ledger PATH | envelope PATH | gaterec RECORD LOG | release QUAL REL [REQUIRED_GATE...]>".to_owned(),
+            detail: "usage: fconc-verify <ledger PATH | envelope PATH | gaterec RECORD LOG | release QUAL REL [--revocations FILE] [REQUIRED_GATE...]>".to_owned(),
         }),
     }
 }

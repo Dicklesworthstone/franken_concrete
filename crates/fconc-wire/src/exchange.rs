@@ -113,14 +113,30 @@ const FORBIDDEN_RUNTIME_TOKENS: [&str; 6] = [
     "asupersync",
 ];
 
-/// Retired mass representation tokens forbidden in any suite schema (code 569, `FX-SUITE-CONF-02`).
-const FORBIDDEN_MASS_TOKENS: [&str; 2] = ["MassLb", "mass_lb"];
+/// Retired mass representation tokens forbidden in any suite schema (code 569, `FX-SUITE-CONF-02`, case-insensitive).
+const FORBIDDEN_MASS_TOKENS: [&str; 2] = ["masslb", "mass_lb"];
+
+fn is_valid_semver(v: &str) -> bool {
+    let mut parts = v.split('.');
+    let Some(major) = parts.next() else { return false };
+    let Some(minor) = parts.next() else { return false };
+    let Some(patch) = parts.next() else { return false };
+    if parts.next().is_some() {
+        return false;
+    }
+    [major, minor, patch]
+        .iter()
+        .all(|p| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit()) && (p.len() == 1 || !p.starts_with('0')))
+}
 
 impl SuiteSchema {
     /// Validates a suite schema against `GATE-SUITE-CONF-01` rules (`FX-SUITE-CONF-01..03`).
     pub fn validate(&self) -> Result<ContentHash, WireDecodeError> {
-        if self.concept.trim().is_empty() || self.version.trim().is_empty() {
-            return Err(WireDecodeError::verification("suite schema concept and version must be non-empty"));
+        if self.concept.trim().is_empty() || !is_valid_semver(&self.version) {
+            return Err(WireDecodeError::verification(format!(
+                "suite schema concept must be non-empty and version must be canonical major.minor.patch, got {}@{}",
+                self.concept, self.version
+            )));
         }
         let compat = self.compat.ok_or_else(|| {
             WireDecodeError::refused(
@@ -140,8 +156,23 @@ impl SuiteSchema {
                 format!("schema {}@{} is not marked runtime_free", self.concept, self.version),
             ));
         }
+        let mut seen_fields = std::collections::BTreeSet::new();
         for field in &self.fields {
-            if FORBIDDEN_MASS_TOKENS.iter().any(|tok| field.ty.contains(tok) || field.name.contains(tok)) {
+            if field.name.trim().is_empty() || field.ty.trim().is_empty() {
+                return Err(WireDecodeError::verification(format!(
+                    "schema {} field name and type must be non-empty",
+                    self.concept
+                )));
+            }
+            if !seen_fields.insert(field.name.as_str()) {
+                return Err(WireDecodeError::verification(format!(
+                    "schema {} declares duplicate field {:?}",
+                    self.concept, field.name
+                )));
+            }
+            let lower_ty = field.ty.to_ascii_lowercase();
+            let lower_name = field.name.to_ascii_lowercase();
+            if FORBIDDEN_MASS_TOKENS.iter().any(|tok| lower_ty.contains(tok) || lower_name.contains(tok)) {
                 return Err(WireDecodeError::refused(
                     RefusalCode::RetiredMassRepresentation,
                     format!("schema {} field `{}: {}` uses retired MassLb representation", self.concept, field.name, field.ty),
@@ -155,6 +186,59 @@ impl SuiteSchema {
             }
         }
         Ok(self.digest())
+    }
+
+    /// Strictly decodes a `SuiteSchema` from canonical JSON.
+    pub fn decode_json(raw: &str) -> Result<Self, WireDecodeError> {
+        let parsed = parse_strict_json(raw)?;
+        let Json::Obj(pairs) = &parsed else {
+            return Err(WireDecodeError::verification("SuiteSchema must be a JSON object"));
+        };
+        const KEYS: [&str; 6] = ["concept", "version", "compat", "migration", "runtime_free", "fields"];
+        for (k, _) in pairs {
+            if !KEYS.contains(&k.as_str()) {
+                return Err(WireDecodeError::verification(format!("SuiteSchema: unexpected key {k:?}")));
+            }
+        }
+        let req_str = |key: &str| match parsed.get(key) {
+            Some(Json::Str(s)) => Ok(s.clone()),
+            _ => Err(WireDecodeError::verification(format!("SuiteSchema: missing string {key:?}"))),
+        };
+        let concept = req_str("concept")?;
+        let version = req_str("version")?;
+        let compat = match parsed.get("compat") {
+            Some(Json::Null) => None,
+            Some(Json::Str(s)) => Some(
+                Compat::parse(s)
+                    .ok_or_else(|| WireDecodeError::verification(format!("SuiteSchema: unknown compat {s:?}")))?,
+            ),
+            _ => return Err(WireDecodeError::verification("SuiteSchema: missing compat")),
+        };
+        let migration = match parsed.get("migration") {
+            Some(Json::Null) => None,
+            Some(Json::Str(s)) => Some(s.clone()),
+            _ => return Err(WireDecodeError::verification("SuiteSchema: missing migration")),
+        };
+        let runtime_free = match parsed.get("runtime_free") {
+            Some(Json::Bool(b)) => *b,
+            _ => return Err(WireDecodeError::verification("SuiteSchema: missing boolean runtime_free")),
+        };
+        let Json::Arr(raw_fields) = parsed
+            .get("fields")
+            .ok_or_else(|| WireDecodeError::verification("SuiteSchema: missing fields array"))?
+        else {
+            return Err(WireDecodeError::verification("SuiteSchema.fields must be an array"));
+        };
+        let mut fields = Vec::with_capacity(raw_fields.len());
+        for (idx, item) in raw_fields.iter().enumerate() {
+            let (Some(Json::Str(name)), Some(Json::Str(ty))) = (item.get("name"), item.get("type")) else {
+                return Err(WireDecodeError::verification(format!(
+                    "SuiteSchema.fields[{idx}] requires string name and type"
+                )));
+            };
+            fields.push(SchemaField { name: name.clone(), ty: ty.clone() });
+        }
+        Ok(Self { concept, version, compat, migration, fields, runtime_free })
     }
 
     /// Canonical JSON projection of the schema (deterministic, byte-identical across platforms).

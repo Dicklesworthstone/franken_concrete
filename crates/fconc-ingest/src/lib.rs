@@ -118,40 +118,300 @@ pub struct VerifiedManifestRow {
     pub outcome: FetchOutcome,
 }
 
-fn extract_json_str(line: &str, key: &str) -> Option<String> {
-    let needle = format!("\"{key}\":");
-    let start = line.find(&needle)? + needle.len();
-    let rest = line[start..].trim_start();
-    let after_quote = rest.strip_prefix('"')?;
-    let mut out = String::new();
-    let mut escaped = false;
-    for ch in after_quote.chars() {
-        if escaped {
-            out.push(ch);
-            escaped = false;
-        } else if ch == '\\' {
-            escaped = true;
-        } else if ch == '"' {
-            return Some(out);
-        } else {
-            out.push(ch);
-        }
-    }
-    None
+fn is_hex64(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-fn extract_json_u64(line: &str, key: &str) -> Option<u64> {
-    let needle = format!("\"{key}\":");
-    let start = line.find(&needle)? + needle.len();
-    let rest = line[start..].trim_start();
-    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
-    if digits.is_empty() { None } else { digits.parse().ok() }
+fn is_safe_repo_relative_path(path: &str) -> bool {
+    if path.is_empty() {
+        return false;
+    }
+    let p = Path::new(path);
+    if p.is_absolute() {
+        return false;
+    }
+    p.components()
+        .all(|c| matches!(c, std::path::Component::Normal(_)))
+}
+
+#[derive(Debug)]
+enum MiniJson {
+    Null,
+    Bool,
+    UInt(u64),
+    OtherNum,
+    Str(String),
+    Arr,
+    Obj(Vec<(String, MiniJson)>),
+}
+
+impl MiniJson {
+    fn get(&self, key: &str) -> Option<&Self> {
+        match self {
+            Self::Obj(pairs) => pairs.iter().find(|(k, _)| k == key).map(|(_, v)| v),
+            _ => None,
+        }
+    }
+
+    fn as_str(&self) -> Option<&str> {
+        match self {
+            Self::Str(s) => Some(s.as_str()),
+            _ => None,
+        }
+    }
+
+    fn as_u64(&self) -> Option<u64> {
+        match self {
+            Self::UInt(n) => Some(*n),
+            _ => None,
+        }
+    }
+}
+
+const MAX_JSON_DEPTH: usize = 64;
+
+struct JsonParser<'a> {
+    bytes: &'a [u8],
+    pos: usize,
+    line_no: usize,
+    depth: usize,
+}
+
+impl<'a> JsonParser<'a> {
+    fn new(input: &'a str, line_no: usize) -> Self {
+        Self { bytes: input.as_bytes(), pos: 0, line_no, depth: 0 }
+    }
+
+    fn skip_ws(&mut self) {
+        while self.pos < self.bytes.len() && matches!(self.bytes[self.pos], b' ' | b'\t' | b'\r' | b'\n') {
+            self.pos += 1;
+        }
+    }
+
+    fn peek(&self) -> Option<u8> {
+        self.bytes.get(self.pos).copied()
+    }
+
+    fn malformed(&self, msg: &str) -> IngestRefusal {
+        IngestRefusal::new(272, 8, format!("line {}: malformed manifest JSON: {msg}", self.line_no))
+    }
+
+    fn parse_str(&mut self) -> Result<String, IngestRefusal> {
+        if self.peek() != Some(b'"') {
+            return Err(self.malformed("expected '\"'"));
+        }
+        self.pos += 1;
+        let mut out = String::new();
+        while let Some(b) = self.peek() {
+            self.pos += 1;
+            match b {
+                b'"' => return Ok(out),
+                b'\\' => {
+                    let esc = self.peek().ok_or_else(|| self.malformed("unterminated escape"))?;
+                    self.pos += 1;
+                    match esc {
+                        b'"' => out.push('"'),
+                        b'\\' => out.push('\\'),
+                        b'/' => out.push('/'),
+                        b'b' => out.push('\u{0008}'),
+                        b'f' => out.push('\u{000C}'),
+                        b'n' => out.push('\n'),
+                        b'r' => out.push('\r'),
+                        b't' => out.push('\t'),
+                        b'u' => {
+                            if self.pos + 4 > self.bytes.len() {
+                                return Err(self.malformed("truncated \\u escape"));
+                            }
+                            let hex = std::str::from_utf8(&self.bytes[self.pos..self.pos + 4])
+                                .map_err(|_| self.malformed("invalid \\u UTF-8"))?;
+                            let code = u32::from_str_radix(hex, 16)
+                                .map_err(|_| self.malformed("invalid \\u hex"))?;
+                            self.pos += 4;
+                            if let Some(ch) = char::from_u32(code) {
+                                out.push(ch);
+                            } else {
+                                out.push('\u{FFFD}');
+                            }
+                        }
+                        _ => return Err(self.malformed("unknown JSON escape")),
+                    }
+                }
+                b if b < 0x20 => return Err(self.malformed("unescaped control character in string")),
+                b if b < 0x80 => out.push(char::from(b)),
+                _ => {
+                    // Multi-byte UTF-8 sequence starting at self.pos - 1.
+                    let start = self.pos - 1;
+                    let rest = std::str::from_utf8(&self.bytes[start..])
+                        .map_err(|_| self.malformed("invalid UTF-8 in string"))?;
+                    let ch = rest.chars().next().ok_or_else(|| self.malformed("truncated UTF-8"))?;
+                    out.push(ch);
+                    self.pos = start + ch.len_utf8();
+                }
+            }
+        }
+        Err(self.malformed("unterminated string"))
+    }
+
+    fn parse_value(&mut self) -> Result<MiniJson, IngestRefusal> {
+        self.skip_ws();
+        let b = self.peek().ok_or_else(|| self.malformed("unexpected end of input"))?;
+        match b {
+            b'"' => self.parse_str().map(MiniJson::Str),
+            b'{' => self.parse_obj(),
+            b'[' => {
+                if self.depth >= MAX_JSON_DEPTH {
+                    return Err(self.malformed("JSON nesting depth exceeds 64"));
+                }
+                self.depth += 1;
+                self.pos += 1;
+                self.skip_ws();
+                if self.peek() == Some(b']') {
+                    self.pos += 1;
+                    self.depth -= 1;
+                    return Ok(MiniJson::Arr);
+                }
+                loop {
+                    let _ = self.parse_value()?;
+                    self.skip_ws();
+                    match self.peek() {
+                        Some(b',') => self.pos += 1,
+                        Some(b']') => {
+                            self.pos += 1;
+                            self.depth -= 1;
+                            return Ok(MiniJson::Arr);
+                        }
+                        _ => return Err(self.malformed("expected ',' or ']' in array")),
+                    }
+                }
+            }
+            b't' => self.expect_lit(b"true").map(|()| MiniJson::Bool),
+            b'f' => self.expect_lit(b"false").map(|()| MiniJson::Bool),
+            b'n' => self.expect_lit(b"null").map(|()| MiniJson::Null),
+            b'-' | b'0'..=b'9' => self.parse_num(),
+            _ => Err(self.malformed("unexpected JSON token")),
+        }
+    }
+
+    fn expect_lit(&mut self, lit: &[u8]) -> Result<(), IngestRefusal> {
+        if self.bytes.get(self.pos..self.pos + lit.len()) == Some(lit) {
+            self.pos += lit.len();
+            Ok(())
+        } else {
+            Err(self.malformed("invalid JSON literal"))
+        }
+    }
+
+    fn parse_num(&mut self) -> Result<MiniJson, IngestRefusal> {
+        let start = self.pos;
+        if self.peek() == Some(b'-') {
+            self.pos += 1;
+        }
+        let digit_start = self.pos;
+        while self.peek().is_some_and(|c| c.is_ascii_digit()) {
+            self.pos += 1;
+        }
+        if self.pos == digit_start {
+            return Err(self.malformed("invalid number"));
+        }
+        let mut is_float = false;
+        if self.peek() == Some(b'.') {
+            is_float = true;
+            self.pos += 1;
+            let frac_start = self.pos;
+            while self.peek().is_some_and(|c| c.is_ascii_digit()) {
+                self.pos += 1;
+            }
+            if self.pos == frac_start {
+                return Err(self.malformed("invalid fractional number"));
+            }
+        }
+        if matches!(self.peek(), Some(b'e' | b'E')) {
+            is_float = true;
+            self.pos += 1;
+            if matches!(self.peek(), Some(b'+' | b'-')) {
+                self.pos += 1;
+            }
+            let exp_start = self.pos;
+            while self.peek().is_some_and(|c| c.is_ascii_digit()) {
+                self.pos += 1;
+            }
+            if self.pos == exp_start {
+                return Err(self.malformed("invalid exponent"));
+            }
+        }
+        let slice = std::str::from_utf8(&self.bytes[start..self.pos])
+            .map_err(|_| self.malformed("invalid number UTF-8"))?;
+        if !is_float && !slice.starts_with('-')
+            && let Ok(n) = slice.parse::<u64>()
+        {
+            return Ok(MiniJson::UInt(n));
+        }
+        Ok(MiniJson::OtherNum)
+    }
+
+    fn parse_obj(&mut self) -> Result<MiniJson, IngestRefusal> {
+        if self.depth >= MAX_JSON_DEPTH {
+            return Err(self.malformed("JSON nesting depth exceeds 64"));
+        }
+        self.depth += 1;
+        self.pos += 1;
+        self.skip_ws();
+        let mut pairs = Vec::new();
+        let mut seen = BTreeSet::new();
+        if self.peek() == Some(b'}') {
+            self.pos += 1;
+            self.depth -= 1;
+            return Ok(MiniJson::Obj(pairs));
+        }
+        loop {
+            self.skip_ws();
+            let key = self.parse_str()?;
+            if !seen.insert(key.clone()) {
+                return Err(IngestRefusal::new(
+                    175,
+                    3,
+                    format!("line {}: duplicate JSON key {key:?} in manifest row", self.line_no),
+                ));
+            }
+            self.skip_ws();
+            if self.peek() != Some(b':') {
+                return Err(self.malformed("expected ':' after object key"));
+            }
+            self.pos += 1;
+            let val = self.parse_value()?;
+            pairs.push((key, val));
+            self.skip_ws();
+            match self.peek() {
+                Some(b',') => self.pos += 1,
+                Some(b'}') => {
+                    self.pos += 1;
+                    self.depth -= 1;
+                    return Ok(MiniJson::Obj(pairs));
+                }
+                _ => return Err(self.malformed("expected ',' or '}' in object")),
+            }
+        }
+    }
+
+    fn parse_root_obj(mut self) -> Result<MiniJson, IngestRefusal> {
+        let val = self.parse_value()?;
+        self.skip_ws();
+        if self.pos != self.bytes.len() {
+            return Err(self.malformed("trailing bytes after JSON object"));
+        }
+        if !matches!(val, MiniJson::Obj(_)) {
+            return Err(self.malformed("manifest line must be a JSON object"));
+        }
+        Ok(val)
+    }
 }
 
 /// Validates every `first-print-capture/1` row in `manifest_text` against `registry` and `repo_root`.
 ///
+/// - Malformed JSON lines refuse code 272 (exit 8); duplicate keys refuse code 175 (exit 3).
 /// - Unknown `source_id` -> refuses code 250 (exit 3).
-/// - Missing repo-stored file or mismatched byte size -> refuses code 272 (exit 8, `INV-DATA-5`).
+/// - Invalid `store`, path traversal outside `repo_root`, missing repo-stored file, or mismatched byte size ->
+///   refuses code 272 (exit 8, `INV-DATA-5`).
 /// - `Records` with `bytes == 0` or unproven `TrueZeroRecords` -> refuses code 276 (exit 3, `INV-DATA-6`).
 pub fn verify_manifest_rows(
     manifest_text: &str,
@@ -164,48 +424,95 @@ pub fn verify_manifest_rows(
         if line.is_empty() {
             continue;
         }
-        let Some(schema) = extract_json_str(line, "schema") else { continue };
+        let line_no = idx + 1;
+        let obj = JsonParser::new(line, line_no).parse_root_obj()?;
+        let schema = obj
+            .get("schema")
+            .and_then(MiniJson::as_str)
+            .ok_or_else(|| IngestRefusal::new(272, 8, format!("line {line_no}: missing schema")))?;
         if schema != "first-print-capture/1" {
             continue;
         }
-        let source_id = extract_json_str(line, "source_id")
-            .ok_or_else(|| IngestRefusal::new(250, 3, format!("line {}: missing source_id", idx + 1)))?;
+        let source_id = obj
+            .get("source_id")
+            .and_then(MiniJson::as_str)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| IngestRefusal::new(250, 3, format!("line {line_no}: missing source_id")))?
+            .to_owned();
         registry.require_registered(&source_id)?;
 
-        let outcome_s = extract_json_str(line, "fetch_outcome")
-            .ok_or_else(|| IngestRefusal::new(276, 3, format!("line {}: missing fetch_outcome", idx + 1)))?;
-        let outcome = FetchOutcome::parse(&outcome_s)
-            .ok_or_else(|| IngestRefusal::new(276, 3, format!("line {}: unknown fetch_outcome {outcome_s:?}", idx + 1)))?;
-        let bytes = extract_json_u64(line, "bytes")
-            .ok_or_else(|| IngestRefusal::new(272, 8, format!("line {}: missing bytes", idx + 1)))?;
+        let outcome_s = obj
+            .get("fetch_outcome")
+            .and_then(MiniJson::as_str)
+            .ok_or_else(|| IngestRefusal::new(276, 3, format!("line {line_no}: missing fetch_outcome")))?;
+        let outcome = FetchOutcome::parse(outcome_s)
+            .ok_or_else(|| IngestRefusal::new(276, 3, format!("line {line_no}: unknown fetch_outcome {outcome_s:?}")))?;
+        let bytes = obj
+            .get("bytes")
+            .and_then(MiniJson::as_u64)
+            .ok_or_else(|| IngestRefusal::new(272, 8, format!("line {line_no}: missing non-negative bytes")))?;
         if outcome == FetchOutcome::Records && bytes == 0 {
             return Err(IngestRefusal::new(
                 276,
                 3,
-                format!("line {}: empty body (0 bytes) cannot be classified as Records", idx + 1),
+                format!("line {line_no}: empty body (0 bytes) cannot be classified as Records"),
             ));
         }
-        if outcome == FetchOutcome::TrueZeroRecords && extract_json_str(line, "evidence_sha256").is_none() {
+        if outcome == FetchOutcome::TrueZeroRecords {
+            let ev = obj.get("evidence_sha256").and_then(MiniJson::as_str);
+            if !ev.is_some_and(is_hex64) {
+                return Err(IngestRefusal::new(
+                    276,
+                    3,
+                    format!("line {line_no}: TrueZeroRecords requires valid 64-hex evidence_sha256"),
+                ));
+            }
+        }
+        if let Some(sha_val) = obj.get("sha256")
+            && !matches!(sha_val, MiniJson::Null)
+            && !sha_val.as_str().is_some_and(is_hex64)
+        {
             return Err(IngestRefusal::new(
-                276,
-                3,
-                format!("line {}: TrueZeroRecords requires explicit evidence_sha256", idx + 1),
+                272,
+                8,
+                format!("line {line_no}: invalid 64-hex sha256 digest"),
             ));
         }
-        let store = extract_json_str(line, "store")
-            .ok_or_else(|| IngestRefusal::new(272, 8, format!("line {}: missing store", idx + 1)))?;
-        let path = extract_json_str(line, "path")
-            .ok_or_else(|| IngestRefusal::new(272, 8, format!("line {}: missing path", idx + 1)))?;
+        let store = obj
+            .get("store")
+            .and_then(MiniJson::as_str)
+            .ok_or_else(|| IngestRefusal::new(272, 8, format!("line {line_no}: missing store")))?
+            .to_owned();
+        if !matches!(store.as_str(), "repo" | "local") {
+            return Err(IngestRefusal::new(
+                272,
+                8,
+                format!("line {line_no}: invalid store {store:?} (must be \"repo\" or \"local\")"),
+            ));
+        }
+        let path = obj
+            .get("path")
+            .and_then(MiniJson::as_str)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| IngestRefusal::new(272, 8, format!("line {line_no}: missing path")))?
+            .to_owned();
         if store == "repo" {
+            if !is_safe_repo_relative_path(&path) {
+                return Err(IngestRefusal::new(
+                    272,
+                    8,
+                    format!("line {line_no}: repo path {path:?} escapes repository root"),
+                ));
+            }
             let full = repo_root.join(&path);
             let meta = std::fs::metadata(&full).map_err(|_| {
-                IngestRefusal::new(272, 8, format!("line {}: missing archived object {path:?}", idx + 1))
+                IngestRefusal::new(272, 8, format!("line {line_no}: missing archived object {path:?}"))
             })?;
             if meta.len() != bytes {
                 return Err(IngestRefusal::new(
                     272,
                     8,
-                    format!("line {}: archived object {path:?} length {} != manifest {bytes}", idx + 1, meta.len()),
+                    format!("line {line_no}: archived object {path:?} length {} != manifest {bytes}", meta.len()),
                 ));
             }
         }

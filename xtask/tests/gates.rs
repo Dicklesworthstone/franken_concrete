@@ -625,6 +625,13 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-QC-PROT-01", "M0", "check-qc-prot"),
         ("GATE-POST-03", "M0", "check-post-03"),
         ("GATE-STACK-01", "M0", "check-stack"),
+        ("GATE-ECON-01", "M0", "check-econ"),
+        ("INT-AS-001", "M0", "check-runtime-ids"),
+        ("GATE-ENV-01", "M0", "check-env"),
+        ("GATE-WIRE-LOSSLESS-01", "M0", "check-wire-lossless"),
+        ("GATE-FQ-MASS-01", "M0", "check-fq-mass"),
+        ("GATE-SUITE-CONF-01", "M0", "check-suite-conf"),
+        ("GATE-REL-DSR-01", "M0", "check-rel-dsr"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -3203,4 +3210,131 @@ fn gate_stack_01_no_verdict_types_in_wire() {
     }
     let sources: Vec<&str> = paths.iter().map(String::as_str).collect();
     record_pair("GATE-STACK-01", "gate-stack-01", &sources, &run, &neg);
+}
+
+/// GATE-ECON-01, M0 toy (P4.md:1225; ADR-GYM-22; IR-14; GPR EM-19): FX-ECON-BORROW-01, -CONSUME-01, -ATCOST-01,
+/// -ENDDRAW-01, -RECON-01 and -ENTITY-01 hold exactly on `fconc_core::boundary`. The planted record values the ledger
+/// with the debt outstanding at the horizon left off, so a draw at the window's end raises value: it must fail
+/// ENDDRAW-01 and RECON-01 and nothing else. A second negative, every payment counted as value, is checked here
+/// and not recorded.
+#[test]
+fn gate_econ_01_the_economic_boundary() {
+    use fconc_core::boundary::{EconomicBoundary, GroupLedger};
+    use fconc_core::econ::ExactMoney;
+    use fconc_core::refusal::RefusalCode;
+    use xtask::econ_gate::{Continuation, SOURCES, check_econ, check_econ_with};
+    let run = check_econ();
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "on the curve and a $500 fee: EnterpriseValue -100, EquityValue -100 (each −$500, the fee)",
+        "consumed on day 180: EnterpriseValue -20000, EquityValue -20000 (counted once)",
+        "sold at cost the same day: operating surplus 0, value 0; sold at cost on day 180: operating surplus 0, value \
+         -4000 (the carrying cost)",
+        "drawn at the horizon: EnterpriseValue 400, EquityValue 400",
+        "on day 180: EnterpriseValue 400, EquityValue 400, group cash 58000 (base 58000), A's cash −$30,000 and B's \
+         +$30,000: true",
+        "the principal outstanding: EnterpriseValue 700, EquityValue 700; with $3,000 interest instead, \
+         EnterpriseValue 700, EquityValue -50, the loan's NPV -750",
+        "a payment after the horizon 169: 5/5",
+        "mismatches 0; pass rule: 0",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let code = |e: fconc_core::units::UnitError| e.code;
+    type Valued = Result<ExactMoney, RefusalCode>;
+    let owed_left_off = move |l: &GroupLedger, b: EconomicBoundary, c: &Continuation| -> Valued {
+        let owed = l.terminal(c)?.debt_outstanding.checked_scale(l.horizon().factor()).map_err(code)?;
+        l.value(b, c)?.checked_add(&owed).map_err(code)
+    };
+    let neg = check_econ_with(&owed_left_off);
+    let details: Vec<&str> = neg.violations.iter().map(|v| v.detail.as_str()).collect();
+    assert!(neg.violations.iter().all(|v| v.name == "BoundaryFixtureFailed"), "{details:?}");
+    assert_eq!(details.len(), 3, "{details:?}");
+    for want in ["FX-ECON-ENDDRAW-01: EnterpriseValue 750400", "FX-ECON-RECON-01:", "(off-curve loan)"] {
+        assert!(details.iter().any(|d| d.contains(want)), "{want}: {details:?}");
+    }
+    let every_payment = move |l: &GroupLedger, _: EconomicBoundary, c: &Continuation| -> Valued {
+        let t = l.terminal(c)?;
+        let d = l.horizon().factor();
+        t.cash_forward.checked_add(&t.operating_assets).and_then(|x| x.checked_scale(d)).map_err(code)
+    };
+    let neg2 = check_econ_with(&every_payment);
+    assert!(neg2.violations.iter().any(|v| v.detail.contains("FX-ECON-ENDDRAW-01")), "{:?}", neg2.violations);
+    record_pair("GATE-ECON-01", "gate-econ-01", &SOURCES, &run, &neg);
+}
+
+#[test]
+fn int_as_001_runtime_identities_confinement_and_call_site() {
+    use xtask::closure_gate::{metadata_for, parse_rows};
+    use xtask::runtime_gate::check_runtime_ids;
+    let root = root();
+    let closures = std::fs::read_to_string(root.join("registries/closure.toml")).unwrap();
+    let (targets, _) = parse_rows(&closures).unwrap();
+    let metadata: Vec<(String, String)> = targets.iter().map(|t| (t.clone(), metadata_for(&root, t).unwrap())).collect();
+    let mut files = Vec::new();
+    for m in load_members(&root).unwrap().into_iter().filter(|m| m.name.starts_with("fconc-")) {
+        for p in source_files(&m.dir) {
+            let rel = p.strip_prefix(&root).unwrap().display().to_string();
+            files.push((rel, std::fs::read_to_string(&p).unwrap()));
+        }
+    }
+    let pos = check_runtime_ids(&metadata, &files).unwrap();
+    assert!(pos.violations.is_empty(), "{:?}", pos.violations);
+
+    // Planted negative: leak `Cx` into fconc-wire production source -> refuses FCONC-REF-513.
+    let mut bad_files = files.clone();
+    bad_files.push(("crates/fconc-wire/src/planted_leak.rs".to_owned(), "pub fn bad(cx: &Cx) {}\n".to_owned()));
+    let neg = check_runtime_ids(&metadata, &bad_files).unwrap();
+    assert!(neg.violations.iter().any(|v| v.code == "FCONC-REF-513"), "{:?}", neg.violations);
+    record_pair("INT-AS-001", "int-as-001", &["crates/fconc-runtime/src/lib.rs", "crates/fconc-cli/src/app.rs"], &pos, &neg);
+}
+
+#[test]
+fn gate_env_01_strict_fmt_env_1_positive_and_planted_negative() {
+    use xtask::env_gate::{SOURCES, check_env, check_env_with};
+    let root = root();
+    let ex_raw = std::fs::read_to_string(root.join("fixtures/env/fx-env-ex-01.json")).unwrap();
+    let epi_raw = std::fs::read_to_string(root.join("fixtures/env/fx-env-epi-01.json")).unwrap();
+    let pos = check_env(&ex_raw, &epi_raw);
+    assert!(pos.violations.is_empty(), "{:?}", pos.violations);
+    // Planted negative: permissive decoder that always accepts (admits every corruption).
+    let neg = check_env_with(&ex_raw, &epi_raw, &|_| Ok(7));
+    assert!(neg.violations.iter().any(|v| v.name == "CorruptedEnvelopeAdmitted"), "{:?}", neg.violations);
+    record_pair("GATE-ENV-01", "gate-env-01", &SOURCES, &pos, &neg);
+}
+
+#[test]
+fn gate_wire_lossless_fq_mass_suite_conf_and_rel_dsr_positive_and_negative() {
+    use xtask::rel_dsr_gate::{check_rel_dsr, workflow_files};
+    use xtask::wire_gate::{
+        FQ_MASS_SOURCES, LOSSLESS_SOURCES, SUITE_CONF_SOURCES, check_fq_mass, check_fq_mass_with, check_suite_conf,
+        check_suite_conf_with, check_wire_lossless, check_wire_lossless_with,
+    };
+    let root = root();
+
+    let wl_pos = check_wire_lossless();
+    assert!(wl_pos.violations.is_empty(), "{:?}", wl_pos.violations);
+    let wl_neg = check_wire_lossless_with(&|_| Ok(()), &|_| Ok(0));
+    assert!(!wl_neg.violations.is_empty());
+    record_pair("GATE-WIRE-LOSSLESS-01", "gate-wire-lossless-01", &LOSSLESS_SOURCES, &wl_pos, &wl_neg);
+
+    let fq_pos = check_fq_mass();
+    assert!(fq_pos.violations.is_empty(), "{:?}", fq_pos.violations);
+    let fq_neg = check_fq_mass_with(&|_, _, _| Ok(()));
+    assert!(!fq_neg.violations.is_empty());
+    record_pair("GATE-FQ-MASS-01", "gate-fq-mass-01", &FQ_MASS_SOURCES, &fq_pos, &fq_neg);
+
+    let sc_pos = check_suite_conf();
+    assert!(sc_pos.violations.is_empty(), "{:?}", sc_pos.violations);
+    let sc_neg = check_suite_conf_with(&|_| Ok(()));
+    assert!(!sc_neg.violations.is_empty());
+    record_pair("GATE-SUITE-CONF-01", "gate-suite-conf-01", &SUITE_CONF_SOURCES, &sc_pos, &sc_neg);
+
+    let rel_src = std::fs::read_to_string(root.join("crates/fconc-verify/src/release.rs")).unwrap();
+    let dsr_pos = check_rel_dsr(&workflow_files(&root), Some(&rel_src));
+    assert!(dsr_pos.violations.is_empty(), "{:?}", dsr_pos.violations);
+    let dsr_neg = check_rel_dsr(&[".github/workflows/ci.yml".to_owned()], Some(&rel_src));
+    assert!(dsr_neg.violations.iter().any(|v| v.name == "WorkflowOrForeignRelease"), "{:?}", dsr_neg.violations);
+    record_pair("GATE-REL-DSR-01", "gate-rel-dsr-01", &["crates/fconc-verify/src/release.rs"], &dsr_pos, &dsr_neg);
 }

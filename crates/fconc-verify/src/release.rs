@@ -73,11 +73,17 @@ impl AgentProvenance {
         ])
     }
 
-    /// Structural decode only (never inspects values for gating).
+    /// Structural decode only (never inspects values for gating); rejects unknown keys.
     pub fn from_json(value: &Json, path: &str) -> Result<Self, VerifyError> {
-        let Json::Obj(_) = value else {
+        let Json::Obj(pairs) = value else {
             return Err(VerifyError::failed(format!("{path}: expected AgentProvenance object")));
         };
+        const PROV_KEYS: [&str; 4] = ["class", "provider", "model", "session_id"];
+        for (k, _) in pairs {
+            if !PROV_KEYS.contains(&k.as_str()) {
+                return Err(VerifyError::failed(format!("{path}: unexpected key {k:?}")));
+            }
+        }
         let class_s = match value.get("class") {
             Some(Json::Str(s)) => s.as_str(),
             _ => return Err(VerifyError::failed(format!("{path}.class: expected string"))),
@@ -146,11 +152,39 @@ fn require_hex64(value: Option<&Json>, field: &str) -> Result<ContentHash, Verif
     }
 }
 
-fn require_nonempty_str(value: Option<&Json>, field: &str) -> Result<String, VerifyError> {
+fn require_sha256_hex(value: Option<&Json>, field: &str) -> Result<String, VerifyError> {
     match value {
-        Some(Json::Str(s)) if !s.is_empty() => Ok(s.clone()),
-        _ => Err(VerifyError::failed(format!("{field}: expected non-empty string"))),
+        Some(Json::Str(s))
+            if s.len() == 64 && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) =>
+        {
+            Ok(s.clone())
+        }
+        _ => Err(VerifyError::failed(format!("{field}: expected 64-char lowercase hex SHA-256"))),
     }
+}
+
+fn require_commit_hex(value: Option<&Json>, field: &str) -> Result<String, VerifyError> {
+    match value {
+        Some(Json::Str(s))
+            if (7..=40).contains(&s.len())
+                && s.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) =>
+        {
+            Ok(s.clone())
+        }
+        _ => Err(VerifyError::failed(format!("{field}: expected 7..=40 lowercase hex commit SHA"))),
+    }
+}
+
+fn check_allowed_obj_keys(parsed: &Json, allowed: &[&str], label: &str) -> Result<(), VerifyError> {
+    let Json::Obj(pairs) = parsed else {
+        return Err(VerifyError::failed(format!("{label} must be a JSON object")));
+    };
+    for (k, _) in pairs {
+        if !allowed.contains(&k.as_str()) {
+            return Err(VerifyError::failed(format!("{label}: unexpected key {k:?}")));
+        }
+    }
+    Ok(())
 }
 
 fn parse_authors(value: Option<&Json>, field: &str) -> Result<Vec<AgentProvenance>, VerifyError> {
@@ -182,6 +216,19 @@ impl QualificationReceipt {
     /// Strictly decodes from JSON text.
     pub fn decode_json(raw: &str) -> Result<Self, VerifyError> {
         let parsed = parse_strict_json(raw)?;
+        check_allowed_obj_keys(
+            &parsed,
+            &[
+                "source_commit",
+                "toolchain_hash",
+                "closure_digest",
+                "numeric_profile_digest",
+                "passed_gates",
+                "runner",
+                "authors",
+            ],
+            "QualificationReceipt",
+        )?;
         let passed_gates = match parsed.get("passed_gates") {
             Some(Json::Arr(items)) => {
                 let mut set = BTreeSet::new();
@@ -198,7 +245,7 @@ impl QualificationReceipt {
             _ => return Err(VerifyError::failed("missing passed_gates array")),
         };
         Ok(Self {
-            source_commit: require_nonempty_str(parsed.get("source_commit"), "source_commit")?,
+            source_commit: require_commit_hex(parsed.get("source_commit"), "source_commit")?,
             toolchain_hash: require_hex64(parsed.get("toolchain_hash"), "toolchain_hash")?,
             closure_digest: require_hex64(parsed.get("closure_digest"), "closure_digest")?,
             numeric_profile_digest: require_hex64(parsed.get("numeric_profile_digest"), "numeric_profile_digest")?,
@@ -230,12 +277,25 @@ impl ReleaseReceipt {
     /// Strictly decodes from JSON text.
     pub fn decode_json(raw: &str) -> Result<Self, VerifyError> {
         let parsed = parse_strict_json(raw)?;
+        check_allowed_obj_keys(
+            &parsed,
+            &[
+                "source_commit",
+                "toolchain_hash",
+                "closure_digest",
+                "numeric_profile_digest",
+                "artifact_sha256",
+                "runner",
+                "authors",
+            ],
+            "ReleaseReceipt",
+        )?;
         Ok(Self {
-            source_commit: require_nonempty_str(parsed.get("source_commit"), "source_commit")?,
+            source_commit: require_commit_hex(parsed.get("source_commit"), "source_commit")?,
             toolchain_hash: require_hex64(parsed.get("toolchain_hash"), "toolchain_hash")?,
             closure_digest: require_hex64(parsed.get("closure_digest"), "closure_digest")?,
             numeric_profile_digest: require_hex64(parsed.get("numeric_profile_digest"), "numeric_profile_digest")?,
-            artifact_sha256: require_nonempty_str(parsed.get("artifact_sha256"), "artifact_sha256")?,
+            artifact_sha256: require_sha256_hex(parsed.get("artifact_sha256"), "artifact_sha256")?,
             runner: AgentProvenance::from_json(
                 parsed.get("runner").ok_or_else(|| VerifyError::failed("missing runner provenance"))?,
                 "runner",
@@ -362,5 +422,11 @@ mod tests {
             verify_release_binding(&qual_rt, &rel_rt, &req, &revoked).unwrap_err().refusal,
             Some(RefusalCode::WorkflowOrForeignRelease)
         );
+
+        // Unknown fields, invalid commit hex, and non-64-hex artifact_sha256 are rejected on decode.
+        let rel_json = rel.to_json().encode();
+        assert!(ReleaseReceipt::decode_json(&rel_json.replace("\"source_commit\":\"1150df1\"", "\"source_commit\":\"not-a-sha\"")).is_err());
+        assert!(ReleaseReceipt::decode_json(&rel_json.replace(&rel.artifact_sha256, "shorthex")).is_err());
+        assert!(ReleaseReceipt::decode_json(&rel_json.replace("\"authors\":[", "\"bogus\":1,\"authors\":[")).is_err());
     }
 }

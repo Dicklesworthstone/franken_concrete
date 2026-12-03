@@ -149,6 +149,19 @@ impl IdemKey {
         let part_s = parts[7]
             .strip_prefix('p')
             .ok_or_else(|| WireDecodeError::verification("IdemKey part segment must start with 'p'"))?;
+        let is_canonical_uint = |s: &str| {
+            !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()) && (s.len() == 1 || !s.starts_with('0'))
+        };
+        if !is_canonical_uint(gen_s) {
+            return Err(WireDecodeError::verification(format!(
+                "IdemKey generation must be canonical non-negative decimal digits without '+' or leading zeros, got {gen_s:?}"
+            )));
+        }
+        if !is_canonical_uint(part_s) {
+            return Err(WireDecodeError::verification(format!(
+                "IdemKey part must be canonical non-negative decimal digits without '+' or leading zeros, got {part_s:?}"
+            )));
+        }
         let generation = gen_s
             .parse::<u32>()
             .map_err(|_| WireDecodeError::verification("invalid IdemKey generation integer"))?;
@@ -286,13 +299,20 @@ impl FaOutcome {
         }
     }
 
-    /// Verifies that a serialized `Retryable` outcome encodes `after_us` as a canonical decimal string.
+    /// Verifies that a serialized `Retryable` outcome encodes `kind="Retryable"` and non-negative `after_us`
+    /// as a canonical decimal string.
     pub fn verify_retryable_json(raw: &str) -> Result<Span, WireDecodeError> {
         let parsed = parse_strict_json(raw)?;
+        if parsed.get("kind") != Some(&Json::str("Retryable")) {
+            return Err(WireDecodeError::verification("FaOutcome.kind must be \"Retryable\""));
+        }
         let us = parse_exact_i64(
             parsed.get("after_us").ok_or_else(|| WireDecodeError::verification("missing after_us"))?,
             "after_us",
         )?;
+        if us < 0 {
+            return Err(WireDecodeError::verification("Retryable after_us backoff cannot be negative"));
+        }
         Ok(Span::from_micros(us))
     }
 }

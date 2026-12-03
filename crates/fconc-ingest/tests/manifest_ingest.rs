@@ -29,4 +29,23 @@ fn real_manifest_verifies_against_sources_registry_and_negative_controls_refuse(
     assert_eq!(verify_manifest_rows(bad_zero, &registry, repo_root).unwrap_err().code, 276);
     let empty_rec = r#"{"schema":"first-print-capture/1","source_id":"EPA-09","fetch_outcome":"Records","bytes":0,"store":"local","path":"$BIG_SCRATCH/x"}"#;
     assert_eq!(verify_manifest_rows(empty_rec, &registry, repo_root).unwrap_err().code, 276);
+
+    // Duplicate JSON key refuses FCONC-REF-175.
+    let dup_key = r#"{"schema":"first-print-capture/1","source_id":"USGS-01","source_id":"USGS-01","fetch_outcome":"Records","bytes":10,"store":"local","path":"$BIG_SCRATCH/x"}"#;
+    assert_eq!(verify_manifest_rows(dup_key, &registry, repo_root).unwrap_err().code, 175);
+
+    // Malformed JSON line refuses FCONC-REF-272 (never silently skipped).
+    assert_eq!(verify_manifest_rows("{not valid json", &registry, repo_root).unwrap_err().code, 272);
+
+    // Path traversal outside repo root refuses FCONC-REF-272.
+    let traversal = r#"{"schema":"first-print-capture/1","source_id":"USGS-01","fetch_outcome":"Records","bytes":10,"store":"repo","path":"../../etc/passwd"}"#;
+    assert_eq!(verify_manifest_rows(traversal, &registry, repo_root).unwrap_err().code, 272);
+
+    // Invalid store value refuses FCONC-REF-272.
+    let bad_store = r#"{"schema":"first-print-capture/1","source_id":"USGS-01","fetch_outcome":"Records","bytes":10,"store":"s3","path":"bucket/x"}"#;
+    assert_eq!(verify_manifest_rows(bad_store, &registry, repo_root).unwrap_err().code, 272);
+
+    // Non-64-hex evidence_sha256 on TrueZeroRecords refuses FCONC-REF-276.
+    let bad_ev = r#"{"schema":"first-print-capture/1","source_id":"EPA-09","fetch_outcome":"TrueZeroRecords","bytes":2,"evidence_sha256":"short","store":"local","path":"$BIG_SCRATCH/x"}"#;
+    assert_eq!(verify_manifest_rows(bad_ev, &registry, repo_root).unwrap_err().code, 276);
 }

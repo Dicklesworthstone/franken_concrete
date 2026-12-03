@@ -2,19 +2,23 @@
 
 use fconc_core::blake3::hash_bytes;
 use fconc_core::gaterec::json::Json;
-use fconc_sealer::{SealerConfig, SealerEngine, SeparationStatus};
+use fconc_sealer::{
+    SealerConfig, SealerEngine, SeparationStatus, verify_secret_dir_permissions, verify_secret_file_permissions,
+};
 use std::path::Path;
 use std::process::ExitCode;
 
 #[cfg(unix)]
 fn serve(socket_path: &Path, secret_dir: &Path, separated: bool) -> Result<(), (u8, String)> {
+    // Verify directory and key-file custody BEFORE reading any secret material (code 601, exit 7).
+    verify_secret_dir_permissions(secret_dir).map_err(|e| (e.exit, e.to_string()))?;
     let secret_file = secret_dir.join("sealer.key");
-    let secret = if secret_file.exists() {
-        let bytes = std::fs::read(&secret_file).map_err(|e| (5u8, format!("cannot read sealer.key: {e}")))?;
-        *hash_bytes(&bytes).as_bytes()
-    } else {
-        return Err((7u8, format!("missing sealer.key inside {:?}", secret_dir)));
-    };
+    verify_secret_file_permissions(&secret_file).map_err(|e| (e.exit, e.to_string()))?;
+    let bytes = std::fs::read(&secret_file).map_err(|e| (5u8, format!("cannot read sealer.key: {e}")))?;
+    if bytes.is_empty() {
+        return Err((7u8, format!("sealer.key inside {:?} must be non-empty", secret_dir)));
+    }
+    let secret = *hash_bytes(&bytes).as_bytes();
     let config = SealerConfig::from_secret_dir(
         secret_dir,
         secret,

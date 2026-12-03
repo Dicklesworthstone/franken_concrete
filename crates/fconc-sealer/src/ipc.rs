@@ -88,11 +88,44 @@ pub fn handle_request_line(engine: &mut SealerEngine, line: &str) -> String {
     }
 }
 
+fn check_allowed_keys(req: &Json, allowed: &[&str]) -> Result<(), SealerError> {
+    let Json::Obj(pairs) = req else {
+        return Err(SealerError::refused(
+            RefusalCode::NonCanonicalExactInteger,
+            "sealer request must be a JSON object",
+        ));
+    };
+    for (k, _) in pairs {
+        if !allowed.contains(&k.as_str()) {
+            return Err(SealerError::refused(
+                RefusalCode::NonCanonicalExactInteger,
+                format!("unexpected request field {k:?}"),
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn opt_bool(obj: &Json, key: &str) -> Result<bool, SealerError> {
+    match obj.get(key) {
+        None => Ok(false),
+        Some(Json::Bool(b)) => Ok(*b),
+        _ => Err(SealerError::refused(
+            RefusalCode::NonCanonicalExactInteger,
+            format!("field {key:?} must be a JSON boolean"),
+        )),
+    }
+}
+
 fn dispatch(engine: &mut SealerEngine, req: &Json) -> Result<Json, SealerError> {
     let op = req_str(req, "op")?;
     match op {
-        "status" => Ok(engine.status().to_json()),
+        "status" => {
+            check_allowed_keys(req, &["op"])?;
+            Ok(engine.status().to_json())
+        }
         "commit" => {
+            check_allowed_keys(req, &["op", "campaign_id", "spec_digest", "expected_head"])?;
             let campaign_id = req_str(req, "campaign_id")?;
             let spec_digest = req_hex(req, "spec_digest")?;
             let expected_head = opt_hex(req, "expected_head")?;
@@ -104,6 +137,7 @@ fn dispatch(engine: &mut SealerEngine, req: &Json) -> Result<Json, SealerError> 
             ]))
         }
         "quote" => {
+            check_allowed_keys(req, &["op", "campaign_id", "now_us", "ttl_us", "expected_head"])?;
             let campaign_id = req_str(req, "campaign_id")?;
             let now_us = req_i64(req, "now_us")?;
             let ttl_us = req_i64(req, "ttl_us")?;
@@ -112,12 +146,16 @@ fn dispatch(engine: &mut SealerEngine, req: &Json) -> Result<Json, SealerError> 
             Ok(quote.to_json())
         }
         "admit" => {
+            check_allowed_keys(
+                req,
+                &["op", "request_key", "campaign_id", "policy_digest", "quote_id", "now_us", "confirmation", "expected_head"],
+            )?;
             let request_key = req_str(req, "request_key")?;
             let campaign_id = req_str(req, "campaign_id")?;
             let policy_digest = req_hex(req, "policy_digest")?;
             let quote_id = req_str(req, "quote_id")?;
             let now_us = req_i64(req, "now_us")?;
-            let confirmation = matches!(req.get("confirmation"), Some(Json::Bool(true)));
+            let confirmation = opt_bool(req, "confirmation")?;
             let expected_head = opt_hex(req, "expected_head")?;
             let receipt = engine.admit(crate::AdmitRequest {
                 request_key,
@@ -131,6 +169,7 @@ fn dispatch(engine: &mut SealerEngine, req: &Json) -> Result<Json, SealerError> 
             Ok(receipt.to_json())
         }
         "finalize" => {
+            check_allowed_keys(req, &["op", "request_key", "admission_key", "expected_head"])?;
             let request_key = req_str(req, "request_key")?;
             let admission_key = req_str(req, "admission_key")?;
             let expected_head = opt_hex(req, "expected_head")?;
@@ -149,10 +188,25 @@ fn dispatch(engine: &mut SealerEngine, req: &Json) -> Result<Json, SealerError> 
 #[cfg(unix)]
 pub fn serve_connection(engine: &mut SealerEngine, stream: &mut std::os::unix::net::UnixStream) -> std::io::Result<()> {
     let mut limited = stream.try_clone()?.take((MAX_FRAME_BYTES + 2) as u64);
-    let mut buf = String::new();
+    let mut raw = Vec::new();
     let mut reader = BufReader::new(&mut limited);
-    let _ = reader.read_line(&mut buf)?;
-    let resp = handle_request_line(engine, &buf);
+    let _ = reader.read_until(b'\n', &mut raw)?;
+    let resp = if raw.len() > MAX_FRAME_BYTES {
+        error_json(&SealerError::refused(
+            RefusalCode::NonCanonicalExactInteger,
+            "request frame exceeds 64 KiB limit",
+        ))
+        .encode()
+    } else {
+        match std::str::from_utf8(&raw) {
+            Ok(line) => handle_request_line(engine, line),
+            Err(_) => error_json(&SealerError::refused(
+                RefusalCode::NonCanonicalExactInteger,
+                "request frame is not valid UTF-8",
+            ))
+            .encode(),
+        }
+    };
     stream.write_all(resp.as_bytes())?;
     stream.write_all(b"\n")?;
     stream.flush()

@@ -11,6 +11,7 @@
 //! - `epistemic.no_claim` must pass [`NoClaimFlags::verify`] (all 8 flags present and false, else code 400).
 
 use crate::Json;
+use fconc_core::claim::{EvidenceClassKind, EvidenceOrigin};
 use fconc_core::noclaim::NoClaimFlags;
 use fconc_core::refusal::{EffectState, RefusalCode};
 use fconc_core::units::wire::parse_exact;
@@ -79,25 +80,14 @@ pub const REFUSAL_KEYS: [&str; 12] = [
     "docs",
 ];
 
-/// Closed wire names for `EvidenceClassKind` (P2 §7.4; `"Modelled"` is intentionally absent).
-const EVIDENCE_CLASSES: [&str; 8] = [
-    "Observed",
-    "Measured",
-    "Derived",
-    "ModelledCalibrated",
-    "ModelledUncalibrated",
-    "Assumed",
-    "Extrapolated",
-    "Unverified",
-];
-
-/// Closed wire names for `EvidenceOrigin`.
-const EVIDENCE_ORIGINS: [&str; 5] = [
-    "ObservedTenant",
-    "ObservedPublic",
-    "ObservedVendor",
-    "Synthetic",
-    "Hybrid",
+/// Closed wire names for `EvidenceOrigin` (single-source-of-truth parity with `fconc_core::claim::EvidenceOrigin`).
+const EVIDENCE_ORIGINS: [&str; 6] = [
+    EvidenceOrigin::Synthetic.name(),
+    EvidenceOrigin::ObservedPublic.name(),
+    EvidenceOrigin::ObservedTenant.name(),
+    EvidenceOrigin::Experiment.name(),
+    EvidenceOrigin::HistoricalObservation.name(),
+    EvidenceOrigin::CounterfactualInference.name(),
 ];
 
 /// Closed wire names for `Reason` in declaration order (P2 §11.3, INV-ENV-1).
@@ -120,8 +110,21 @@ const CALIBRATION_KINDS: [&str; 4] = [
     "Miscalibrated",
 ];
 
-/// Closed wire names for `WorldKind`.
-const WORLD_KINDS: [&str; 3] = ["Sim", "Shadow", "Real"];
+/// Closed wire names for `WorldKind` (parity with `fconc_core::claim::ExecutionMode`).
+const WORLD_KINDS: [&str; 4] = ["Sim", "Replay", "Shadow", "Real"];
+
+/// Closed wire names for `UuComponent` `kind` tag (parity with `fconc_core::uu::UuComponent`).
+const UU_COMPONENT_KINDS: [&str; 6] = [
+    "RefClass",
+    "MissingMass",
+    "StressBound",
+    "SetValued",
+    "FlipMargin",
+    "NotDecisionRelevant",
+];
+
+/// Closed wire names for `CombineRule` (parity with `fconc_core::uu::CombineRule`).
+const UU_COMBINE_RULES: [&str; 4] = ["UnionBound", "MaxOf", "JointWorstCase", "NotCombinable"];
 
 /// Closed wire exit classes (never 1).
 const VALID_EXITS: [u8; 10] = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -236,46 +239,64 @@ pub fn parse_exact_i128(value: &Json, field: &str) -> Result<i128, WireDecodeErr
     }
 }
 
-/// Parses a JSON value as a canonical decimal-string `i64`.
+/// Parses a JSON value as a canonical decimal-string `i64` (overflow refuses code 172).
 pub fn parse_exact_i64(value: &Json, field: &str) -> Result<i64, WireDecodeError> {
     let v = parse_exact_i128(value, field)?;
     i64::try_from(v).map_err(|_| {
         WireDecodeError::refused(
-            RefusalCode::NonCanonicalExactInteger,
-            format!("{field}: {v} does not fit i64"),
+            RefusalCode::QuantityOverflow,
+            format!("{field}: {v} overflows i64"),
         )
     })
 }
 
-/// Parses a JSON value as a canonical decimal-string `u64`.
+/// Parses a JSON value as a canonical decimal-string `u64` (negative refuses 175, overflow refuses 172).
 pub fn parse_exact_u64(value: &Json, field: &str) -> Result<u64, WireDecodeError> {
     let v = parse_exact_i128(value, field)?;
+    if v < 0 {
+        return Err(WireDecodeError::refused(
+            RefusalCode::NonCanonicalExactInteger,
+            format!("{field}: unsigned integer cannot be negative ({v})"),
+        ));
+    }
     u64::try_from(v).map_err(|_| {
         WireDecodeError::refused(
-            RefusalCode::NonCanonicalExactInteger,
-            format!("{field}: {v} does not fit u64"),
+            RefusalCode::QuantityOverflow,
+            format!("{field}: {v} overflows u64"),
         )
     })
 }
 
-/// Parses a JSON value as a canonical decimal-string `u32`.
+/// Parses a JSON value as a canonical decimal-string `u32` (negative refuses 175, overflow refuses 172).
 pub fn parse_exact_u32(value: &Json, field: &str) -> Result<u32, WireDecodeError> {
     let v = parse_exact_i128(value, field)?;
+    if v < 0 {
+        return Err(WireDecodeError::refused(
+            RefusalCode::NonCanonicalExactInteger,
+            format!("{field}: unsigned integer cannot be negative ({v})"),
+        ));
+    }
     u32::try_from(v).map_err(|_| {
         WireDecodeError::refused(
-            RefusalCode::NonCanonicalExactInteger,
-            format!("{field}: {v} does not fit u32"),
+            RefusalCode::QuantityOverflow,
+            format!("{field}: {v} overflows u32"),
         )
     })
 }
 
-/// Parses a JSON value as a canonical decimal-string `u16`.
+/// Parses a JSON value as a canonical decimal-string `u16` (negative refuses 175, overflow refuses 172).
 pub fn parse_exact_u16(value: &Json, field: &str) -> Result<u16, WireDecodeError> {
     let v = parse_exact_i128(value, field)?;
+    if v < 0 {
+        return Err(WireDecodeError::refused(
+            RefusalCode::NonCanonicalExactInteger,
+            format!("{field}: unsigned integer cannot be negative ({v})"),
+        ));
+    }
     u16::try_from(v).map_err(|_| {
         WireDecodeError::refused(
-            RefusalCode::NonCanonicalExactInteger,
-            format!("{field}: {v} does not fit u16"),
+            RefusalCode::QuantityOverflow,
+            format!("{field}: {v} overflows u16"),
         )
     })
 }
@@ -399,17 +420,28 @@ fn decode_fix_cmd(value: &Json, path: &str) -> Result<(), WireDecodeError> {
     Ok(())
 }
 
-fn decode_uu(value: &Json, path: &str) -> Result<(), WireDecodeError> {
+fn decode_uu(value: &Json, path: &str) -> Result<bool, WireDecodeError> {
     if matches!(value, Json::Null) {
-        return Ok(());
+        return Ok(false);
     }
     let pairs = require_obj(value, path)?;
     require_exact_keys(pairs, &["components", "combine"], path)?;
     let comps = require_arr(&pairs[0].1, &format!("{path}.components"))?;
+    if comps.is_empty() {
+        return Err(WireDecodeError::refused(
+            RefusalCode::UuMissing,
+            format!("{path}.components must contain at least one UuComponent"),
+        ));
+    }
     for (i, comp) in comps.iter().enumerate() {
         let cp = format!("{path}.components[{i}]");
         let cpairs = require_obj(comp, &cp)?;
         let kind = require_str(get_field(cpairs, "kind", &cp)?, &format!("{cp}.kind"))?;
+        if !UU_COMPONENT_KINDS.contains(&kind) {
+            return Err(WireDecodeError::verification(format!(
+                "{cp}.kind: invalid UuComponent kind {kind:?}"
+            )));
+        }
         if kind == "FlipMargin" {
             let flips = require_obj(get_field(cpairs, "flips_if", &cp)?, &format!("{cp}.flips_if"))?;
             require_exact_keys(flips, &["input", "threshold_q", "decision"], &format!("{cp}.flips_if"))?;
@@ -419,10 +451,12 @@ fn decode_uu(value: &Json, path: &str) -> Result<(), WireDecodeError> {
         }
     }
     let combine = require_str(&pairs[1].1, &format!("{path}.combine"))?;
-    if combine.is_empty() {
-        return Err(WireDecodeError::verification(format!("{path}.combine must be non-empty")));
+    if !UU_COMBINE_RULES.contains(&combine) {
+        return Err(WireDecodeError::verification(format!(
+            "{path}.combine: invalid CombineRule {combine:?}"
+        )));
     }
-    Ok(())
+    Ok(true)
 }
 
 fn decode_determinations(value: &Json, path: &str) -> Result<(), WireDecodeError> {
@@ -460,11 +494,11 @@ pub fn decode_epistemic(value: &Json) -> Result<DecodedEpistemic, WireDecodeErro
 
     let decision_grade = require_bool(&pairs[0].1, "epistemic.decision_grade")?;
     let weakest_class = require_str(&pairs[1].1, "epistemic.weakest_class")?;
-    if !EVIDENCE_CLASSES.contains(&weakest_class) {
-        return Err(WireDecodeError::verification(format!(
+    let parsed_class = EvidenceClassKind::from_name(weakest_class).ok_or_else(|| {
+        WireDecodeError::verification(format!(
             "epistemic.weakest_class: invalid EvidenceClassKind {weakest_class:?}"
-        )));
-    }
+        ))
+    })?;
     let origins_arr = require_arr(&pairs[2].1, "epistemic.origins")?;
     let mut origins = Vec::with_capacity(origins_arr.len());
     for (i, item) in origins_arr.iter().enumerate() {
@@ -478,7 +512,7 @@ pub fn decode_epistemic(value: &Json) -> Result<DecodedEpistemic, WireDecodeErro
     }
     let validity_ok = require_bool(&pairs[3].1, "epistemic.validity_ok")?;
     let _states = require_arr(&pairs[4].1, "epistemic.states")?;
-    decode_uu(&pairs[5].1, "epistemic.uu")?;
+    let uu_present = decode_uu(&pairs[5].1, "epistemic.uu")?;
 
     let cal_pairs = require_obj(&pairs[6].1, "epistemic.calibration")?;
     let cal_kind = require_str(get_field(cal_pairs, "kind", "epistemic.calibration")?, "epistemic.calibration.kind")?;
@@ -513,9 +547,33 @@ pub fn decode_epistemic(value: &Json) -> Result<DecodedEpistemic, WireDecodeErro
         non_decision_reasons.push(s.to_owned());
     }
 
-    if decision_grade && !non_decision_reasons.is_empty() {
+    // INV-ENV-1 cross-field epistemic invariants.
+    let has_reason = |r: &str| non_decision_reasons.iter().any(|x| x == r);
+    if !uu_present && !has_reason("unmodeled_risk_missing") {
         return Err(WireDecodeError::verification(
-            "epistemic: decision_grade=true is incompatible with non-empty non_decision_reasons",
+            "epistemic: uu=null requires \"unmodeled_risk_missing\" in non_decision_reasons (INV-ENV-1)",
+        ));
+    }
+    if !validity_ok && !has_reason("outside_validity_support") {
+        return Err(WireDecodeError::verification(
+            "epistemic: validity_ok=false requires \"outside_validity_support\" in non_decision_reasons (INV-ENV-1)",
+        ));
+    }
+    if !parsed_class.at_least(EvidenceClassKind::ModelledCalibrated)
+        && !has_reason("class_below_modelled_calibrated")
+    {
+        return Err(WireDecodeError::verification(format!(
+            "epistemic: weakest_class={weakest_class:?} below ModelledCalibrated requires \"class_below_modelled_calibrated\" (INV-ENV-1)"
+        )));
+    }
+    if cal_kind == "Miscalibrated" && !has_reason("miscalibrated_in_stratum") {
+        return Err(WireDecodeError::verification(
+            "epistemic: calibration.kind=\"Miscalibrated\" requires \"miscalibrated_in_stratum\" (INV-ENV-1)",
+        ));
+    }
+    if decision_grade != non_decision_reasons.is_empty() {
+        return Err(WireDecodeError::verification(
+            "epistemic: decision_grade must equal non_decision_reasons.is_empty() (INV-ENV-1)",
         ));
     }
 
@@ -733,8 +791,14 @@ pub fn decode_envelope(input: &str) -> Result<DecodedEnvelope, WireDecodeError> 
     let anchor_pairs = require_obj(get_field(pairs, "anchor", "envelope")?, "anchor")?;
     require_exact_keys(anchor_pairs, &["as_of", "build", "data_hash", "freshness", "stale_parents"], "anchor")?;
     let _ = parse_exact_i64(&anchor_pairs[0].1, "anchor.as_of")?;
-    let _ = require_str(&anchor_pairs[1].1, "anchor.build")?;
-    let _ = require_str(&anchor_pairs[2].1, "anchor.data_hash")?;
+    let build = require_str(&anchor_pairs[1].1, "anchor.build")?;
+    if build.is_empty() {
+        return Err(WireDecodeError::verification("anchor.build must be non-empty"));
+    }
+    let data_hash = require_str(&anchor_pairs[2].1, "anchor.data_hash")?;
+    if data_hash.is_empty() {
+        return Err(WireDecodeError::verification("anchor.data_hash must be non-empty"));
+    }
     let freshness = require_str(&anchor_pairs[3].1, "anchor.freshness")?;
     let stale_parents = require_arr(&anchor_pairs[4].1, "anchor.stale_parents")?;
     for (i, sp) in stale_parents.iter().enumerate() {
@@ -841,6 +905,28 @@ pub fn decode_envelope(input: &str) -> Result<DecodedEnvelope, WireDecodeError> 
         _ => unreachable!(),
     }
 
+    // Envelope-level INV-ENV-1 cross-checks between world, refusal, and epistemic.
+    if refusal_code.is_some() && !epistemic.non_decision_reasons.iter().any(|r| r == "refusal_fired") {
+        return Err(WireDecodeError::verification(
+            "envelope: non-null refusal requires \"refusal_fired\" in epistemic.non_decision_reasons (INV-ENV-1)",
+        ));
+    }
+    if world_kind == "Real"
+        && epistemic.origins.iter().any(|o| o == "Synthetic")
+        && !epistemic.non_decision_reasons.iter().any(|r| r == "synthetic_origin")
+    {
+        return Err(WireDecodeError::verification(
+            "envelope: Synthetic origin in Real world requires \"synthetic_origin\" in epistemic.non_decision_reasons (INV-ENV-1)",
+        ));
+    }
+    if matches!(world_kind, "Shadow" | "Replay")
+        && !epistemic.non_decision_reasons.iter().any(|r| r == "world_not_real")
+    {
+        return Err(WireDecodeError::verification(format!(
+            "envelope: world.kind={world_kind:?} requires \"world_not_real\" in epistemic.non_decision_reasons (INV-ENV-1)"
+        )));
+    }
+
     // next_actions
     let next_actions = require_arr(get_field(pairs, "next_actions", "envelope")?, "next_actions")?;
     for (i, action) in next_actions.iter().enumerate() {
@@ -849,6 +935,9 @@ pub fn decode_envelope(input: &str) -> Result<DecodedEnvelope, WireDecodeError> 
 
     // receipts
     let receipts = require_arr(get_field(pairs, "receipts", "envelope")?, "receipts")?;
+    for (i, receipt) in receipts.iter().enumerate() {
+        let _ = require_obj(receipt, &format!("receipts[{i}]"))?;
+    }
 
     // x-fconc-untrusted
     let _ = require_obj(get_field(pairs, "x-fconc-untrusted", "envelope")?, "x-fconc-untrusted")?;

@@ -24,6 +24,8 @@
 pub mod blake3;
 pub mod acceptance;
 pub mod adjustment;
+/// The economic boundary: one group ledger of classified cash, EnterpriseValue and EquityValue, and their identity.
+pub mod boundary;
 /// The consequence-cache key: the complete conditional law, trigger counts named as such, and refusal 639.
 pub mod cachekey;
 pub mod conduct;

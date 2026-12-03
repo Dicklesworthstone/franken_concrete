@@ -302,3 +302,68 @@ fn gate_data_01_fifty_of_fifty_controls_and_cbi_firewall() {
     }
     assert_eq!(positive_pass + negative_caught, 50);
 }
+
+#[test]
+fn mirror_regression_guards_denied_preservation_matdb_per_op_routing_and_obligations() {
+    // 1. Explicit Denied remains Denied even when terms_sha256 is None (never upgraded to Unknown).
+    let mut unhashed_denied = unhashed_source("U-DENY");
+    unhashed_denied.matrix.insert(Operation::CacheForReuse, Right::Denied { basis: "explicit-ban".to_owned() });
+    let ob = unhashed_denied.to_obligations();
+    assert_eq!(
+        check_firewall(&ob, &ConfLabel::public(), Operation::CacheForReuse, ExportTarget::Internal, &BTreeSet::new())
+            .unwrap_err()
+            .code,
+        253
+    );
+
+    // 2. Empty or malformed terms_sha256 is treated identically to unhashed (refuses 275 beyond Access).
+    let mut bad_hash = pd_source("BAD-HASH");
+    bad_hash.terms_sha256 = Some("not-64-hex".to_owned());
+    assert_eq!(
+        check_firewall(&bad_hash.to_obligations(), &ConfLabel::public(), Operation::CacheForReuse, ExportTarget::Internal, &BTreeSet::new())
+            .unwrap_err()
+            .code,
+        275
+    );
+
+    // 3. Joining a matdb source that GRANTS CacheForReuse with non-matdb EC3 that DENIES CacheForReuse
+    // must refuse 253 (EC3's denial), NOT falsely blame matdb with 548!
+    let mixed = LicenceObligations::join_all(&[
+        matdb_ncnd_source("MATDB-1").to_obligations(),
+        ec3_no_cache_source("EC3-1").to_obligations(),
+    ])
+    .unwrap();
+    assert_eq!(
+        check_firewall(&mixed, &ConfLabel::public(), Operation::CacheForReuse, ExportTarget::Internal, &BTreeSet::new())
+            .unwrap_err()
+            .code,
+        253
+    );
+    // Whereas CommercialAnalysis (denied by MATDB-1) still routes to 548.
+    assert_eq!(
+        check_firewall(&mixed, &ConfLabel::public(), Operation::CommercialAnalysis, ExportTarget::Internal, &BTreeSet::new())
+            .unwrap_err()
+            .code,
+        548
+    );
+
+    // 4. Inherited NonCommercialPurpose blocks CommercialAnalysis even if matrix entry is GrantedWith.
+    let nc_obs = obs([Obligation::NonCommercialPurpose]);
+    let mut nc_matrix = BTreeMap::new();
+    for op in Operation::ALL {
+        nc_matrix.insert(op, Right::GrantedWith(nc_obs.clone()));
+    }
+    let nc_src = SourceRights {
+        source_id: "NC-ONLY".to_owned(),
+        work_kind: WorkKind::SourceMaterial,
+        terms_sha256: Some("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855".to_owned()),
+        is_matdb: false,
+        matrix: nc_matrix,
+    };
+    assert_eq!(
+        check_firewall(&nc_src.to_obligations(), &ConfLabel::public(), Operation::CommercialAnalysis, ExportTarget::Internal, &BTreeSet::new())
+            .unwrap_err()
+            .code,
+        253
+    );
+}

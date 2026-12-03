@@ -2407,6 +2407,7 @@ effect_state = "NoEffect"
 fix_hint = "attach exactly one UnmodeledRisk with at least one component to the decision-facing claim (G-UU)"
 fix_source = "authored:2026-11-29"
 crate = "fconc-core"
+forwarded_by = ["fconc-wire"]
 
 [[refusal]]
 code = "FCONC-REF-403"
@@ -2941,6 +2942,7 @@ exit = 8
 effect_state = "NoEffect"
 fix_hint = "isolate the dep"
 fix_source = "plan:11540"
+crate = "xtask"
 
 [[refusal]]
 code = "FCONC-REF-511"
@@ -2952,6 +2954,7 @@ exit = 8
 effect_state = "NoEffect"
 fix_hint = "registry only"
 fix_source = "plan:11541"
+crate = "xtask"
 
 [[refusal]]
 code = "FCONC-REF-512"
@@ -2963,10 +2966,12 @@ exit = 8
 effect_state = "NoEffect"
 fix_hint = "remove (ADR-SUB-03)"
 fix_source = "plan:11542"
+crate = "xtask"
 
 [[refusal]]
 code = "FCONC-REF-513"
 crate = "fconc-wire"
+forwarded_by = ["xtask"]
 name = "CxOutsideRuntime"
 meaning = "a Cx in a core crate, wire type or kernel signature (exit 8)"
 section = "§30.9"
@@ -3056,6 +3061,7 @@ exit = 8
 effect_state = "NoEffect"
 fix_hint = "route `doctor` via a region"
 fix_source = "plan:11550"
+crate = "xtask"
 
 [[refusal]]
 code = "FCONC-REF-521"
@@ -3931,6 +3937,7 @@ fix_source = "plan:9908"
 
 [[refusal]]
 code = "FCONC-REF-641"
+crate = "fconc-core"
 name = "TerminalInventoryIncomplete"
 meaning = "a held class has no continuation contract (exit 3)"
 section = "§27.19"

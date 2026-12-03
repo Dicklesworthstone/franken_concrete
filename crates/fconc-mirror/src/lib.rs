@@ -160,16 +160,27 @@ pub struct SourceRights {
     pub matrix: BTreeMap<Operation, Right>,
 }
 
+fn is_hex64(s: &str) -> bool {
+    s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 impl SourceRights {
-    /// Normalizes the matrix: if `terms_sha256` is `None`, every operation beyond `Access` becomes `Right::Unknown`.
+    /// Normalizes the matrix: if `terms_sha256` is absent or not a valid 64-hex digest, every permissive
+    /// operation beyond `Access` becomes `Right::Unknown`, while explicit `Right::Denied` remains `Denied`
+    /// (`Denied < Unknown`, never upgraded to `Unknown`).
     #[must_use]
     pub fn normalized_matrix(&self) -> BTreeMap<Operation, Right> {
+        let terms_hashed = self.terms_sha256.as_deref().is_some_and(is_hex64);
         let mut out = BTreeMap::new();
         for op in Operation::ALL {
-            let right = if self.terms_sha256.is_none() && op != Operation::Access {
-                Right::Unknown
+            let declared = self.matrix.get(&op).cloned().unwrap_or(Right::Unknown);
+            let right = if !terms_hashed && op != Operation::Access {
+                match declared {
+                    Right::Denied { .. } => declared,
+                    _ => Right::Unknown,
+                }
             } else {
-                self.matrix.get(&op).cloned().unwrap_or(Right::Unknown)
+                declared
             };
             out.insert(op, right);
         }
@@ -181,18 +192,35 @@ impl SourceRights {
     pub fn to_obligations(&self) -> LicenceObligations {
         let matrix = self.normalized_matrix();
         let mut obligations = BTreeSet::new();
-        for right in matrix.values() {
+        let mut matdb_blocked_ops = BTreeSet::new();
+        for (&op, right) in &matrix {
             if let Right::GrantedWith(obs) = right {
                 for ob in obs {
                     obligations.insert((self.source_id.clone(), ob.clone()));
                 }
+            }
+            if self.is_matdb
+                && !matches!(
+                    right,
+                    Right::Granted | Right::GrantedWith(_) | Right::RequiresPermission { grant: Some(_) }
+                )
+            {
+                matdb_blocked_ops.insert(op);
+            }
+        }
+        if self.is_matdb {
+            if obligations.iter().any(|(_, ob)| matches!(ob, Obligation::NonCommercialPurpose)) {
+                matdb_blocked_ops.insert(Operation::CommercialAnalysis);
+            }
+            if obligations.iter().any(|(_, ob)| matches!(ob, Obligation::NoSharedAdaptation)) {
+                matdb_blocked_ops.insert(Operation::RedistributeDerivedDatabase);
             }
         }
         let mut matdb_sources = BTreeSet::new();
         if self.is_matdb {
             matdb_sources.insert(self.source_id.clone());
         }
-        LicenceObligations { obligations, rights: matrix, matdb_sources }
+        LicenceObligations { obligations, rights: matrix, matdb_sources, matdb_blocked_ops }
     }
 }
 
@@ -205,6 +233,8 @@ pub struct LicenceObligations {
     pub rights: BTreeMap<Operation, Right>,
     /// Ancestor source ids originating from matdb packs (`IR-27 F09`).
     pub matdb_sources: BTreeSet<String>,
+    /// Operations explicitly blocked by at least one matdb ancestor (routes only those ops to code 548).
+    pub matdb_blocked_ops: BTreeSet<Operation>,
 }
 
 impl LicenceObligations {
@@ -221,7 +251,9 @@ impl LicenceObligations {
         }
         let mut matdb_sources = self.matdb_sources.clone();
         matdb_sources.extend(other.matdb_sources.iter().cloned());
-        Self { obligations, rights, matdb_sources }
+        let mut matdb_blocked_ops = self.matdb_blocked_ops.clone();
+        matdb_blocked_ops.extend(other.matdb_blocked_ops.iter().copied());
+        Self { obligations, rights, matdb_sources, matdb_blocked_ops }
     }
 
     /// Joins a non-empty slice of ancestor `LicenceObligations`.
@@ -338,13 +370,13 @@ pub fn check_firewall(
         }
     }
 
-    // 2. Per-operation right check. Matdb sources route all rights refusals to 548 (IR-27 F09).
+    // 2. Per-operation right check. Only operations actually blocked by a matdb ancestor route to 548 (IR-27 F09).
     let right = obligations.rights.get(&op).cloned().unwrap_or(Right::Unknown);
-    let is_matdb = !obligations.matdb_sources.is_empty();
+    let op_blocked_by_matdb = obligations.matdb_blocked_ops.contains(&op);
     match right {
         Right::Granted | Right::GrantedWith(_) | Right::RequiresPermission { grant: Some(_) } => {}
         Right::Unknown => {
-            if is_matdb {
+            if op_blocked_by_matdb {
                 return Err(FirewallRefusal::new(
                     548,
                     3,
@@ -358,7 +390,7 @@ pub fn check_firewall(
             ));
         }
         Right::RequiresPermission { grant: None } => {
-            let code = if is_matdb { 548 } else { 253 };
+            let code = if op_blocked_by_matdb { 548 } else { 253 };
             return Err(FirewallRefusal::new(
                 code,
                 3,
@@ -366,13 +398,41 @@ pub fn check_firewall(
             ));
         }
         Right::Denied { basis } => {
-            let code = if is_matdb { 548 } else { 253 };
+            let code = if op_blocked_by_matdb { 548 } else { 253 };
             return Err(FirewallRefusal::new(
                 code,
                 3,
                 format!("operation {op:?} denied by terms ({basis})"),
             ));
         }
+    }
+
+    // 2b. Inherited purpose & shared-adaptation obligations cannot be bypassed by a permissive matrix entry.
+    if op == Operation::CommercialAnalysis
+        && obligations.obligations.iter().any(|(_, ob)| matches!(ob, Obligation::NonCommercialPurpose))
+    {
+        let code = if op_blocked_by_matdb { 548 } else { 253 };
+        return Err(FirewallRefusal::new(
+            code,
+            3,
+            "ancestor NonCommercialPurpose obligation blocks CommercialAnalysis",
+        ));
+    }
+    let sharing_derived = op == Operation::RedistributeDerivedDatabase
+        || matches!(target, ExportTarget::PublicOrGymExport { work_kind: WorkKind::DerivedDatabase, .. });
+    if sharing_derived
+        && obligations.obligations.iter().any(|(_, ob)| matches!(ob, Obligation::NoSharedAdaptation))
+    {
+        let code = if obligations.matdb_blocked_ops.contains(&Operation::RedistributeDerivedDatabase) {
+            548
+        } else {
+            253
+        };
+        return Err(FirewallRefusal::new(
+            code,
+            3,
+            "ancestor NoSharedAdaptation obligation blocks derived-database sharing",
+        ));
     }
 
     // 3. Export-specific ShareAlike (ODbL) and NOTICE preservation checks (INV-DATA-2).

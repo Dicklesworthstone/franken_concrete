@@ -375,9 +375,8 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     "unimplemented",
                     Json::Arr(
                         [
-                            "runtime integration",
-                            "runtime-backed ledger integration",
-                            "sealed scorer",
+                            "runtime-backed ledger supervision",
+                            "attached separate-OS-user sealer daemon",
                             "operational dispatch",
                             "skill-counted forecast registrations",
                         ]
@@ -793,7 +792,12 @@ fn envelope_verify(args: &[String]) -> Result<VerbOutput, CliError> {
             String::from_utf8(bytes)
                 .map_err(|err| CliError { exit: 8, code: None, what: format!("Input {path:?} is not valid UTF-8: {err}") })?
         }
-        (None, Some(text)) => text.to_owned(),
+        (None, Some(text)) => {
+            if text.len() > 4 * 1024 * 1024 {
+                return Err(CliError::usage("Envelope input exceeds 4 MiB verification limit"));
+            }
+            text.to_owned()
+        }
         (Some(_), Some(_)) => return Err(CliError::usage("Supply either --file or --json-input, not both")),
         (None, None) => return Err(CliError::usage("envelope verify requires --file PATH or --json-input JSON")),
     };

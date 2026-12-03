@@ -375,6 +375,22 @@ thirteen a trigger count depends on. `TriggerCountCache` holds `TriggerCounts`, 
 second different value under one full key each refuse 639 and quarantine the receipt. Refusal 639 belongs to this
 slice. It values nothing itself: the caller supplies E[L].
 
+## The economic boundary (P4 §27.9, ADR-GYM-22, GPR EM-19; GATE-ECON-01 toy)
+
+`boundary::GroupLedger` holds one group's actual payments, each with its date, discount factor, entity and class
+(`Flow`: operating, investing, unlevered tax, the registered tax shield, debt draw and repayment, interest, fees, owner
+contributions and distributions, intra-group transfers), and its non-cash inventory movements. `value` reads it at the
+anchor (d = 1) under `EconomicBoundary::EnterpriseValue`, the default objective: the present value of operating,
+investing, tax, tax-shield and fee payments plus the terminal holdings at their continuation values; or under
+`EquityValue`, the reconciliation view: terminal equity after all liabilities (group cash carried forward on the curve,
+plus holdings, less the debt principal outstanding), less the present value of owner flows. Borrowing adds cash and an
+equal liability, never value; a purchase then consumed counts once; an intra-group transfer moves entity cash and
+never group cash. `reconcile` gives both views and the debt's NPV on the ledger's curve, which is exactly their
+difference (0 for debt priced on the curve). A date outside [anchor, horizon] or before an earlier event refuses 169;
+a second factor for one date or another monetary basis, 161; a payment whose sign contradicts its class or a holding
+driven below zero, 606; a holding with no continuation value, 641 (no caller-supplied terminal value). Refusal 641
+belongs to this slice. It does not compute tax, accrue unpaid interest or value options.
+
 ## Exact economic exposure lifecycles (BD-054)
 
 `econ::ExposureBook` replays additive contingent losses through recognize, remeasure, settle and release.

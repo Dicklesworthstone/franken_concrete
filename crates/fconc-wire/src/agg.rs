@@ -11,8 +11,9 @@ use fconc_core::blake3::ContentHash;
 use fconc_core::refusal::RefusalCode;
 use fconc_core::time::ConcreteTime;
 use fconc_core::units::bridge;
+use fconc_core::units::exact::{self, QuantizationEvent as ExactQuantizationEvent, apportion};
 use fconc_core::units::measure::{FractionBasis, MoistureFraction};
-use fconc_core::units::rational::{QuantRule, QuantizationEvent, Rational, Resolution, quantize_half_even};
+use fconc_core::units::rational::{QuantizationEvent, Rational, Resolution, quantize_half_even};
 use fconc_core::units::{Mass, MassBasis, Material, MoistureState, Quantity, Support};
 
 /// Exact mass quantum counts per unit (in µg; international 1959 pound = 0.45359237 kg exact).
@@ -230,48 +231,26 @@ impl SeamMass {
         Ok(expected)
     }
 
-    /// Splits `self` into `n` equal shares on the µg lattice, conserving the exact total via receipted quantization
-    /// events (`FX-FQ-MASS-02`: e.g. 1 µg three-way split).
-    pub fn split_equal(&self, n: usize) -> Result<(Vec<Quantity<Mass>>, Vec<QuantizationEvent>), WireDecodeError> {
+    /// Splits `self` into `n` equal shares on the µg lattice via largest-remainder Hamilton apportionment
+    /// (`fconc_core::units::exact::apportion`), ensuring every share is within 1 quantum of the exact share and
+    /// all receipts conserve the exact total with zero net residual (`FX-FQ-MASS-02`).
+    pub fn split_equal(&self, n: usize) -> Result<(Vec<Quantity<Mass>>, Vec<ExactQuantizationEvent>), WireDecodeError> {
         if n == 0 {
             return Err(WireDecodeError::verification("split count must be >= 1"));
         }
         let n_i128 = i128::try_from(n).map_err(|_| WireDecodeError::verification("split count overflow"))?;
-        let total = self.mass.quanta();
-        let exact_share = Rational::new(total, n_i128).map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
+        let weight = exact::Rational::new(1, n_i128).map_err(|e| {
+            WireDecodeError::refused(e.refusal_code(), format!("split weight: {e}"))
+        })?;
+        let weights: Vec<(String, exact::Rational)> = (0..n).map(|idx| (format!("part-{idx:06}"), weight)).collect();
+        let parts = apportion(self.mass.quanta(), &weights, "SeamMass::split_equal").map_err(|e| {
+            WireDecodeError::refused(e.refusal_code(), format!("split apportion: {e}"))
+        })?;
         let mut shares = Vec::with_capacity(n);
-        let mut events = Vec::new();
-        let mut allocated = 0i128;
-        for idx in 0..n {
-            if idx + 1 == n {
-                let rem = total
-                    .checked_sub(allocated)
-                    .ok_or_else(|| WireDecodeError::refused(RefusalCode::QuantityOverflow, "split remainder overflow"))?;
-                let residual = exact_share
-                    .checked_sub(Rational::integer(rem))
-                    .map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
-                if residual.num() != 0 {
-                    events.push(QuantizationEvent {
-                        resolution: Resolution { quantum: 1 },
-                        rule: QuantRule::HalfEven,
-                        input: exact_share,
-                        output: rem,
-                        residual,
-                    });
-                }
-                shares.push(Quantity::from_quanta(rem, self.mass.basis().clone()));
-            } else {
-                let ev = quantize_half_even(exact_share, Resolution { quantum: 1 })
-                    .map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
-                let out = ev.output;
-                allocated = allocated
-                    .checked_add(out)
-                    .ok_or_else(|| WireDecodeError::refused(RefusalCode::QuantityOverflow, "split sum overflow"))?;
-                if ev.residual.num() != 0 {
-                    events.push(ev);
-                }
-                shares.push(Quantity::from_quanta(out, self.mass.basis().clone()));
-            }
+        let mut events = Vec::with_capacity(n);
+        for part in parts {
+            shares.push(Quantity::from_quanta(part.event.output, self.mass.basis().clone()));
+            events.push(part.event);
         }
         Ok((shares, events))
     }
@@ -398,17 +377,48 @@ impl AggCustodyReceipt {
         ])
     }
 
-    /// Decodes a receipt JSON string, enforcing canonical µg strings and rejecting `MassLb` / lossy rounding.
+    /// Decodes a receipt JSON string, enforcing canonical µg strings and rejecting `MassLb`, unknown keys,
+    /// invalid moisture ratio domains, or lossy rounding.
     pub fn decode_json(raw: &str, support: Support) -> Result<Self, WireDecodeError> {
         let parsed = parse_strict_json(raw)?;
-        let Json::Obj(_) = &parsed else {
+        let Json::Obj(pairs) = &parsed else {
             return Err(WireDecodeError::verification("AggCustodyReceipt must be a JSON object"));
         };
-        if parsed.get("mass_lb").is_some() || parsed.get("MassLb").is_some() {
+        if has_forbidden_mass_key(&parsed) {
             return Err(WireDecodeError::refused(
                 RefusalCode::RetiredMassRepresentation,
                 "AggCustodyReceipt carries retired MassLb field",
             ));
+        }
+        const ALLOWED_RECEIPT_KEYS: [&str; 7] = [
+            "kind",
+            "receipt_id",
+            "property_ref",
+            "delivered",
+            "water",
+            "occurred_at_us",
+            "bridge_id",
+        ];
+        for (k, _) in pairs {
+            if !ALLOWED_RECEIPT_KEYS.contains(&k.as_str()) {
+                return Err(WireDecodeError::verification(format!(
+                    "AggCustodyReceipt: unexpected key {k:?}"
+                )));
+            }
+        }
+        match parsed.get("kind") {
+            Some(Json::Str(k)) if k == SeamObjectKind::AggCustodyReceipt.as_str() => {}
+            Some(Json::Str(other)) => {
+                return Err(WireDecodeError::verification(format!(
+                    "AggCustodyReceipt.kind mismatch: expected AggCustodyReceipt, got {other:?}"
+                )));
+            }
+            _ => {
+                return Err(WireDecodeError::refused(
+                    RefusalCode::AdapterFieldMissing,
+                    "missing AggCustodyReceipt.kind",
+                ));
+            }
         }
         let receipt_id = match parsed.get("receipt_id") {
             Some(Json::Str(s)) if !s.is_empty() => s.clone(),
@@ -474,6 +484,12 @@ impl AggCustodyReceipt {
                     _ => return Err(WireDecodeError::refused(RefusalCode::MoistureRatioDomain, "invalid water.basis")),
                 };
                 let r = Rational::new(n, d).map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
+                if r < Rational::ZERO || (b == FractionBasis::WetBasis && r >= Rational::ONE) {
+                    return Err(WireDecodeError::refused(
+                        RefusalCode::MoistureRatioDomain,
+                        format!("moisture ratio {r} outside valid {b:?} domain"),
+                    ));
+                }
                 WaterTerm::Ratio(MoistureFraction { value: r, basis: b })
             }
             Some(Json::Str(k)) if k == "Mass" => {
@@ -486,9 +502,14 @@ impl AggCustodyReceipt {
                     mobj.get("source").ok_or_else(|| WireDecodeError::verification("water.mass.source missing"))?,
                     "water.mass.source",
                 )?;
+                let w_meas = match mobj.get("measurement") {
+                    Some(Json::Str(s)) => Some(s.clone()),
+                    Some(Json::Null) | None => None,
+                    _ => return Err(WireDecodeError::verification("water.mass.measurement must be string or null")),
+                };
                 let w_basis = MassBasis::new(Material::Water, MoistureState::AsBatched, support)
                     .map_err(|e| WireDecodeError::refused(e.code, e.detail))?;
-                WaterTerm::Mass(Box::new(SeamMass::from_declared_ug(w_ug, w_src, w_basis, None)?))
+                WaterTerm::Mass(Box::new(SeamMass::from_declared_ug(w_ug, w_src, w_basis, w_meas)?))
             }
             _ => return Err(WireDecodeError::verification("water.kind must be Ratio or Mass")),
         };
@@ -500,6 +521,17 @@ impl AggCustodyReceipt {
             occurred_at: ConcreteTime::from_micros(occurred_us),
             bridge_id,
         })
+    }
+}
+
+fn has_forbidden_mass_key(value: &Json) -> bool {
+    match value {
+        Json::Obj(pairs) => pairs.iter().any(|(k, v)| {
+            let lower = k.to_ascii_lowercase();
+            lower == "mass_lb" || lower == "masslb" || has_forbidden_mass_key(v)
+        }),
+        Json::Arr(items) => items.iter().any(has_forbidden_mass_key),
+        _ => false,
     }
 }
 

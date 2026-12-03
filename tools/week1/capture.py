@@ -317,12 +317,12 @@ def refresh_time_with_basis(source, header, fields):
         return None, None
     published = fields.get("published_at")
     if source in STATCAN_VECTORS and isinstance(published, dict):
-        releases = [ts for ts in published.values() if isinstance(ts, str)]
+        releases = [ts.strip() for ts in published.values() if isinstance(ts, str) and ts.strip()]
         if releases:
             return max(releases), "statcan_release_time"
     if source == "BLS-01..08,14" and isinstance(published, dict) and published:
-        if all(isinstance(ts, str) for ts in published.values()):
-            return max(published.values()), "bls_ppi_release_schedule"
+        if all(isinstance(ts, str) and ts.strip() for ts in published.values()):
+            return max(ts.strip() for ts in published.values()), "bls_ppi_release_schedule"
     return None, None
 
 

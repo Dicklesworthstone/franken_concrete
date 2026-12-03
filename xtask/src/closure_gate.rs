@@ -132,6 +132,34 @@ impl Metadata {
         self.nodes.iter().find(|n| n.id == id)
     }
 
+    /// Returns `(id, version, source, resolved_features)` for every package with the exact name `name`.
+    #[must_use]
+    pub fn packages_named(&self, name: &str) -> Vec<(String, String, String, Vec<String>)> {
+        let mut out = Vec::new();
+        for p in self.pkgs.iter().filter(|p| p.name == name) {
+            let feats = self.node(&p.id).map(|n| n.features.clone()).unwrap_or_default();
+            out.push((p.id.clone(), p.version.clone(), p.source.clone(), feats));
+        }
+        out.sort();
+        out
+    }
+
+    /// Returns sorted names of workspace packages that directly depend (normal or build) on `pkg_id`.
+    #[must_use]
+    pub fn workspace_dependents_of(&self, pkg_id: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        for p in self.pkgs.iter().filter(|p| p.workspace) {
+            if let Some(n) = self.node(&p.id)
+                && n.edges.iter().any(|e| (e.normal || e.build) && e.to == pkg_id)
+            {
+                out.push(p.name.clone());
+            }
+        }
+        out.sort();
+        out.dedup();
+        out
+    }
+
     /// `(package id, reached through a normal path)` for every package in `root`'s closure, `root` excluded.
     fn walk(&self, root: &str, test: bool) -> Vec<(String, bool)> {
         let mut seen: Vec<(String, bool)> = Vec::new();

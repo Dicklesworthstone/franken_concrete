@@ -187,3 +187,141 @@ fn gate_fq_mass_01_and_suite_conf_01_fc_side() {
     };
     assert_eq!(bad_cx.validate().unwrap_err().refusal, Some(RefusalCode::CxOutsideRuntime));
 }
+
+#[test]
+fn fresh_eyes_regression_guards_for_wire_agg_exchange_fa_and_records() {
+    use fconc_wire::decode::{parse_exact_i64, parse_exact_u64};
+    use fconc_wire::fa_intent::{FaFailureKind, FaOutcome, IdemKey};
+    use fconc_wire::records::DeliveryTicket;
+    use fconc_core::time::Span;
+
+    // 1. SeamMass::split_equal uses balanced Hamilton apportionment (4 ug / 10 -> [1,1,1,1,0,0,0,0,0,0], never [0,..,4]).
+    let support = Support { spatial: Spatial::Load, temporal: Temporal::Instant };
+    let basis = MassBasis::new(Material::Aggregate, MoistureState::AsBatched, support).unwrap();
+    let four_ug = SeamMass::from_source(SourceQuantity::new(Rational::integer(4), TonUnit::Microgram), basis, None).unwrap();
+    let (shares, events) = four_ug.split_equal(10).unwrap();
+    let quanta: Vec<i128> = shares.iter().map(fconc_core::units::Quantity::quanta).collect();
+    assert_eq!(quanta, vec![1, 1, 1, 1, 0, 0, 0, 0, 0, 0]);
+    assert_eq!(events.len(), 10);
+
+    // 2. parse_exact_i64 / parse_exact_u64 map range overflow to 172 (QuantityOverflow), not 175.
+    let too_big = Json::str("999999999999999999999999999999");
+    assert_eq!(parse_exact_i64(&too_big, "t").unwrap_err().refusal, Some(RefusalCode::QuantityOverflow));
+    assert_eq!(parse_exact_u64(&too_big, "u").unwrap_err().refusal, Some(RefusalCode::QuantityOverflow));
+    assert_eq!(parse_exact_u64(&Json::str("-1"), "u").unwrap_err().refusal, Some(RefusalCode::NonCanonicalExactInteger));
+
+    // 3. decode_envelope supports real fconc_core classes (Assertion, Transferred, Elicited), Replay world, and INV-ENV-1.
+    let ex_raw = include_str!("../../../fixtures/env/fx-env-ex-01.json");
+    let replay_ok = ex_raw
+        .replace("\"kind\":\"Sim\"", "\"kind\":\"Replay\"")
+        .replace("\"Derived\"", "\"Assertion\"")
+        .replace("\"Synthetic\"", "\"Experiment\"")
+        .replace(
+            "[\"refusal_fired\",\"unmodeled_risk_missing\",\"synthetic_origin\",\"world_not_real\"]",
+            "[\"refusal_fired\",\"unmodeled_risk_missing\",\"class_below_modelled_calibrated\",\"world_not_real\"]",
+        );
+    assert!(decode_envelope(&replay_ok).is_ok());
+
+    // Dropping unmodeled_risk_missing when uu=null or refusal_fired when refusal!=null must fail INV-ENV-1.
+    let missing_uu_reason = ex_raw.replace(",\"unmodeled_risk_missing\"", "");
+    assert!(decode_envelope(&missing_uu_reason).is_err());
+    let missing_ref_reason = ex_raw.replace("\"refusal_fired\",", "");
+    assert!(decode_envelope(&missing_ref_reason).is_err());
+
+    // Empty uu.components refuses 402 (UnmodeledRiskOmitted).
+    let epi_raw = include_str!("../../../fixtures/env/fx-env-epi-01.json");
+    let empty_uu = epi_raw.replace(
+        r#"[{"kind":"FlipMargin","flips_if":{"input":"wcm","threshold_q":"900000000","decision":"rebatch"}}]"#,
+        "[]",
+    );
+    assert_eq!(decode_epistemic_fragment(&empty_uu).unwrap_err().refusal, Some(RefusalCode::UuMissing));
+
+    // 4. SuiteSchema rejects non-semver, duplicate fields, and uppercase MASS_LB; round-trips decode_json.
+    for schema in m0_suite_schemas() {
+        let rt = SuiteSchema::decode_json(&schema.to_json().encode()).unwrap();
+        assert_eq!(rt, schema);
+    }
+    let bad_ver = SuiteSchema {
+        concept: "X".to_owned(),
+        version: "v1.0".to_owned(),
+        compat: Some(Compat::Full),
+        migration: None,
+        runtime_free: true,
+        fields: vec![SchemaField { name: "a".to_owned(), ty: "ExactInt".to_owned() }],
+    };
+    assert!(bad_ver.validate().is_err());
+    let dup_field = SuiteSchema {
+        concept: "X".to_owned(),
+        version: "1.0.0".to_owned(),
+        compat: Some(Compat::Full),
+        migration: None,
+        runtime_free: true,
+        fields: vec![
+            SchemaField { name: "a".to_owned(), ty: "ExactInt".to_owned() },
+            SchemaField { name: "a".to_owned(), ty: "String".to_owned() },
+        ],
+    };
+    assert!(dup_field.validate().is_err());
+    let upper_lb = SuiteSchema {
+        concept: "X".to_owned(),
+        version: "1.0.0".to_owned(),
+        compat: Some(Compat::Full),
+        migration: None,
+        runtime_free: true,
+        fields: vec![SchemaField { name: "MASS_LB".to_owned(), ty: "ExactInt".to_owned() }],
+    };
+    assert_eq!(upper_lb.validate().unwrap_err().refusal, Some(RefusalCode::RetiredMassRepresentation));
+
+    // 5. IdemKey::parse rejects non-canonical '+' or leading zeros; FaOutcome rejects negative backoff.
+    assert!(IdemKey::parse("fconc1:main:delivery:p1:rmx:2026-12:g+3:p1").is_err());
+    assert!(IdemKey::parse("fconc1:main:delivery:p1:rmx:2026-12:g03:p1").is_err());
+    assert!(IdemKey::parse("fconc1:main:delivery:p1:rmx:2026-12:g3:p01").is_err());
+    assert!(IdemKey::parse("fconc1:main:delivery:p1:rmx:2026-12:g0:p0").is_ok());
+    let neg_retry = FaOutcome::Retryable { kind: FaFailureKind::Conflict, after: Span::from_micros(-5) };
+    assert!(FaOutcome::verify_retryable_json(&neg_retry.to_json().encode()).is_err());
+
+    // 6. DeliveryTicket rejects extra keys, non-positive mass, and reversed lifecycle clocks.
+    let good_t = DeliveryTicket {
+        ticket_id: "ticket:001".to_owned(),
+        rev: 1,
+        supersedes: None,
+        load_genealogy: vec!["load:1".to_owned()],
+        mass_ug: 1_000,
+        first_contact_us: 100,
+        departed_us: Some(200),
+        arrived_us: Some(300),
+        discharged_us: Some(400),
+        revolutions: 10,
+        e_ticket_ref: None,
+        source_digest: hash_bytes(b"src"),
+    };
+    let good_json = good_t.to_json().encode();
+    assert!(DeliveryTicket::decode_json(&good_json).is_ok());
+    assert!(DeliveryTicket::decode_json(&good_json.replace("\"rev\":\"1\"", "\"rev\":\"1\",\"extra\":1")).is_err());
+    assert!(DeliveryTicket::decode_json(&good_json.replace("\"mass_ug\":\"1000\"", "\"mass_ug\":\"0\"")).is_err());
+    assert!(DeliveryTicket::decode_json(&good_json.replace("\"arrived_us\":\"300\"", "\"arrived_us\":\"150\"")).is_err());
+
+    // 7. AggCustodyReceipt rejects nested mass_lb, wrong kind, and invalid wet moisture >= 1 (570).
+    let receipt = AggCustodyReceipt {
+        receipt_id: "R1".to_owned(),
+        property_ref: AggPropertyRef { row_id: "A1".to_owned(), pack_digest: hash_bytes(b"p") },
+        delivered: four_ug,
+        water: WaterTerm::Ratio(MoistureFraction { value: Rational::new(1, 20).unwrap(), basis: FractionBasis::WetBasis }),
+        occurred_at: ConcreteTime::from_micros(1000),
+        bridge_id: "b1".to_owned(),
+    };
+    let r_json = receipt.to_json().encode();
+    assert_eq!(
+        AggCustodyReceipt::decode_json(&r_json.replace("\"quantized\":false", "\"quantized\":false,\"mass_lb\":\"1\""), support)
+            .unwrap_err()
+            .refusal,
+        Some(RefusalCode::RetiredMassRepresentation)
+    );
+    assert!(AggCustodyReceipt::decode_json(&r_json.replace("AggCustodyReceipt", "AggOffer"), support).is_err());
+    assert_eq!(
+        AggCustodyReceipt::decode_json(&r_json.replace("\"numerator\":\"1\",\"denominator\":\"20\"", "\"numerator\":\"1\",\"denominator\":\"1\""), support)
+            .unwrap_err()
+            .refusal,
+        Some(RefusalCode::MoistureRatioDomain)
+    );
+}

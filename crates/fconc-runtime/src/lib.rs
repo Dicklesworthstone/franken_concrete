@@ -159,8 +159,10 @@ pub fn doctor_probe() -> Result<DoctorProbeReport, RuntimeError> {
             .map_err(|err| RuntimeError::checkpoint(format!("doctor Cx checkpoint failed: {err}")))?;
         let child_budget = Budget::new().with_poll_quota(DOCTOR_POLL_QUOTA / 2);
         let scope = cx.scope_with_budget(child_budget);
-        let child_scope_opened = scope.region_id() == cx.region_id();
         let observed = cx.budget();
+        let child_scope_opened = scope.region_id() == cx.region_id()
+            && scope.budget().remaining_polls() <= observed.remaining_polls()
+            && scope.budget().remaining_polls() == DOCTOR_POLL_QUOTA / 2;
         let _region_id = cx.region_id();
         let _task_id = cx.task_id();
         Ok(DoctorProbeReport {

@@ -181,3 +181,69 @@ fn gate_seal_01_m0_twenty_two_attacks_zero_successes() {
     server.join().unwrap();
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn sealer_regression_guards_commit_retry_double_finalize_ipc_types_and_key_custody() {
+    use fconc_sealer::{AdmitRequest, verify_secret_file_permissions};
+    use fconc_sealer::ipc::handle_request_line;
+
+    // 1. Commit idempotent retry after a second campaign commit returns the FIRST campaign's original TranscriptEntry.
+    let mut engine = SealerEngine::new(SealerConfig::for_test([5u8; 32], true));
+    let spec_a = hash_bytes(b"pack-a");
+    let spec_b = hash_bytes(b"pack-b");
+    let genesis = engine.status().transcript_root;
+    let first_a = engine.commit("CAMP-A", spec_a, Some(genesis)).unwrap();
+    let first_b = engine.commit("CAMP-B", spec_b, Some(first_a.root)).unwrap();
+    assert_ne!(first_a.seq, first_b.seq);
+    // Crash-retry of CAMP-A with original pre-commit expected_head must return first_a verbatim.
+    let retry_a = engine.commit("CAMP-A", spec_a, Some(genesis)).unwrap();
+    assert_eq!(retry_a, first_a);
+
+    // 2. Double-finalization of the same admission_key under a different request_key refuses 625.
+    let q = engine.quote("CAMP-A", 100, 500, None).unwrap();
+    let pol = hash_bytes(b"policy-1");
+    let _adm = engine
+        .admit(AdmitRequest {
+            request_key: "ADM-1",
+            campaign_id: "CAMP-A",
+            policy_digest: pol,
+            quote_id: &q.quote_id,
+            now_us: 200,
+            confirmation: true,
+            expected_head: None,
+        })
+        .unwrap();
+    let fin1 = engine.finalize("FIN-1", "ADM-1", None).unwrap();
+    assert_eq!(fin1.admission_key, "ADM-1");
+    let dbl_fin = engine.finalize("FIN-2", "ADM-1", None).unwrap_err();
+    assert_eq!(dbl_fin.code.number(), 625);
+
+    // 3. IPC rejects non-boolean `confirmation` and unknown extra fields instead of silently coercing.
+    let q2 = engine.quote("CAMP-B", 100, 500, None).unwrap();
+    let bad_bool = handle_request_line(
+        &mut engine,
+        &format!(
+            r#"{{"op":"admit","request_key":"ADM-B","campaign_id":"CAMP-B","policy_digest":"{}","quote_id":"{}","now_us":"200","confirmation":"true"}}"#,
+            pol.to_hex(),
+            q2.quote_id
+        ),
+    );
+    let parsed_bool = Json::parse(&bad_bool).unwrap();
+    assert_eq!(parsed_bool.get("ok"), Some(&Json::Bool(false)));
+    assert_eq!(parsed_bool.get("refusal"), Some(&Json::str("FCONC-REF-175")));
+
+    let extra_key = handle_request_line(&mut engine, r#"{"op":"status","smuggled":1}"#);
+    assert_eq!(Json::parse(&extra_key).unwrap().get("ok"), Some(&Json::Bool(false)));
+
+    // 4. World-readable sealer.key (0644) refuses FCONC-REF-601.
+    let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let dir = std::env::temp_dir().join(format!("fconc-seal-key-custody-{unique}"));
+    std::fs::create_dir_all(&dir).unwrap();
+    let key_path = dir.join("sealer.key");
+    std::fs::write(&key_path, b"secret-key-bytes").unwrap();
+    std::fs::set_permissions(&key_path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    assert_eq!(verify_secret_file_permissions(&key_path).unwrap_err().code.number(), 601);
+    std::fs::set_permissions(&key_path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    verify_secret_file_permissions(&key_path).unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}

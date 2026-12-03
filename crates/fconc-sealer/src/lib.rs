@@ -13,7 +13,7 @@ use fconc_core::blake3::{ContentHash, hash_bytes};
 use fconc_core::gaterec::json::Json;
 use fconc_core::refusal::RefusalCode;
 use fconc_wire::exchange::ExactInt;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fmt;
 use std::path::Path;
 
@@ -90,18 +90,18 @@ impl SealerConfig {
     }
 }
 
-/// Enforces `0700` (no group/other access bits) on the sealer's private secret directory on Unix.
+/// Enforces `0700` (no group/other access bits, non-symlink directory) on the sealer's private secret directory on Unix.
 pub fn verify_secret_dir_permissions(secret_dir: &Path) -> Result<(), SealerError> {
-    let meta = std::fs::metadata(secret_dir).map_err(|err| {
+    let meta = std::fs::symlink_metadata(secret_dir).map_err(|err| {
         SealerError::refused(
             RefusalCode::SealedTruthOutsideSealer,
             format!("secret directory {:?} unreadable: {err}", secret_dir),
         )
     })?;
-    if !meta.is_dir() {
+    if meta.file_type().is_symlink() || !meta.is_dir() {
         return Err(SealerError::refused(
             RefusalCode::SealedTruthOutsideSealer,
-            "secret path must be a directory",
+            "secret path must be a real directory (not a symlink)",
         ));
     }
     #[cfg(unix)]
@@ -112,6 +112,34 @@ pub fn verify_secret_dir_permissions(secret_dir: &Path) -> Result<(), SealerErro
             return Err(SealerError::refused(
                 RefusalCode::SealedTruthOutsideSealer,
                 format!("secret directory mode {mode:04o} exposes group/other permissions; require 0700"),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Enforces `0600` (no group/other access bits, non-symlink regular file) on a private key file inside `secret_dir`.
+pub fn verify_secret_file_permissions(secret_file: &Path) -> Result<(), SealerError> {
+    let meta = std::fs::symlink_metadata(secret_file).map_err(|err| {
+        SealerError::refused(
+            RefusalCode::SealedTruthOutsideSealer,
+            format!("secret key file {:?} unreadable: {err}", secret_file),
+        )
+    })?;
+    if meta.file_type().is_symlink() || !meta.is_file() {
+        return Err(SealerError::refused(
+            RefusalCode::SealedTruthOutsideSealer,
+            "secret key path must be a regular file (not a symlink)",
+        ));
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = meta.permissions().mode() & 0o777;
+        if mode & 0o077 != 0 {
+            return Err(SealerError::refused(
+                RefusalCode::SealedTruthOutsideSealer,
+                format!("secret key file mode {mode:04o} exposes group/other permissions; require 0600"),
             ));
         }
     }
@@ -214,6 +242,8 @@ pub struct AdmissionReceipt {
 pub struct FinalizationReceipt {
     /// Caller-supplied finalization key.
     pub request_key: String,
+    /// Admission key that was finalized.
+    pub admission_key: String,
     /// Campaign identifier.
     pub campaign_id: String,
     /// Policy artifact digest scored.
@@ -251,11 +281,11 @@ pub struct SealerEngine {
     horizon_max_cost_us: u64,
     transcript_root: ContentHash,
     transcript: Vec<TranscriptEntry>,
-    commits: BTreeMap<String, ContentHash>,
+    commits: BTreeMap<String, (ContentHash, TranscriptEntry)>,
     quotes: BTreeMap<String, QuoteRecord>,
     admissions: BTreeMap<String, AdmissionReceipt>,
     finalizations: BTreeMap<String, FinalizationReceipt>,
-    closed_campaigns: BTreeSet<String>,
+    finalized_admissions: BTreeMap<String, String>,
     quote_nonce: u64,
 }
 
@@ -286,7 +316,7 @@ impl SealerEngine {
             quotes: BTreeMap::new(),
             admissions: BTreeMap::new(),
             finalizations: BTreeMap::new(),
-            closed_campaigns: BTreeSet::new(),
+            finalized_admissions: BTreeMap::new(),
             quote_nonce: 0,
         }
     }
@@ -369,18 +399,18 @@ impl SealerEngine {
         expected_head: Option<ContentHash>,
     ) -> Result<TranscriptEntry, SealerError> {
         Self::validate_identifier(campaign_id, "campaign_id")?;
-        self.check_head_rollback(expected_head)?;
-        if let Some(existing) = self.commits.get(campaign_id) {
-            if *existing == spec_digest {
-                return Ok(self.transcript.last().cloned().expect("committed campaign has transcript entry"));
+        if let Some((existing_digest, existing_entry)) = self.commits.get(campaign_id) {
+            if *existing_digest == spec_digest {
+                return Ok(existing_entry.clone());
             }
             return Err(SealerError::refused(
                 RefusalCode::RequestKeyDigestChanged,
                 format!("campaign {campaign_id} already committed with a different spec digest"),
             ));
         }
-        self.commits.insert(campaign_id.to_owned(), spec_digest);
+        self.check_head_rollback(expected_head)?;
         let entry = self.append_transcript("Committed", format!("{campaign_id}:{}", spec_digest.to_hex()).as_bytes());
+        self.commits.insert(campaign_id.to_owned(), (spec_digest, entry.clone()));
         Ok(entry)
     }
 
@@ -514,15 +544,18 @@ impl SealerEngine {
         Self::validate_identifier(request_key, "request_key")?;
         Self::validate_identifier(admission_key, "admission_key")?;
         if let Some(existing) = self.finalizations.get(request_key) {
-            if let Some(adm) = self.admissions.get(admission_key)
-                && existing.campaign_id == adm.campaign_id
-                && existing.policy_digest == adm.policy_digest
-            {
+            if existing.admission_key == admission_key {
                 return Ok(existing.clone());
             }
             return Err(SealerError::refused(
                 RefusalCode::RequestKeyDigestChanged,
                 format!("finalization request_key {request_key} reused for a different admission"),
+            ));
+        }
+        if let Some(prior_fin_key) = self.finalized_admissions.get(admission_key) {
+            return Err(SealerError::refused(
+                RefusalCode::RequestKeyDigestChanged,
+                format!("admission_key {admission_key} was already finalized under request_key {prior_fin_key}"),
             ));
         }
         self.check_head_rollback(expected_head)?;
@@ -550,13 +583,14 @@ impl SealerEngine {
             raw_bytes[6],
             raw_bytes[7],
         ]) % 100_000);
-        self.closed_campaigns.insert(adm.campaign_id.clone());
         let entry = self.append_transcript(
             "Finalized",
-            format!("{request_key}:{}:{}:{score_quanta}", adm.campaign_id, adm.policy_digest.to_hex()).as_bytes(),
+            format!("{request_key}:{admission_key}:{}:{}:{score_quanta}", adm.campaign_id, adm.policy_digest.to_hex())
+                .as_bytes(),
         );
         let receipt = FinalizationReceipt {
             request_key: request_key.to_owned(),
+            admission_key: admission_key.to_owned(),
             campaign_id: adm.campaign_id,
             policy_digest: adm.policy_digest,
             score_quanta,
@@ -566,6 +600,7 @@ impl SealerEngine {
         };
         // Ensure canary never leaks into serialized receipts (defense in depth).
         debug_assert!(!receipt.to_json().encode().contains(&self.canary));
+        self.finalized_admissions.insert(admission_key.to_owned(), request_key.to_owned());
         self.finalizations.insert(request_key.to_owned(), receipt.clone());
         Ok(receipt)
     }
@@ -648,6 +683,7 @@ impl FinalizationReceipt {
         Json::obj(vec![
             ("ok", Json::Bool(true)),
             ("request_key", Json::str(&self.request_key)),
+            ("admission_key", Json::str(&self.admission_key)),
             ("campaign_id", Json::str(&self.campaign_id)),
             ("policy_digest", Json::str(&self.policy_digest.to_hex())),
             ("score_quanta", ExactInt(self.score_quanta).to_json()),
