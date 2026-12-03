@@ -1374,7 +1374,8 @@ Verification: copies counted as independent clusters are planted and named, with
 Not built: `IdLink`, `IdResolution`, Tier A shipping, and calibration (GATE-ID-CAL-01, M2). The weights are the plan's
 ASSUMED values.
 
-Build for sections 26–28, on the rch Linux worker: clippy clean, 471 tests passed, check-all 39/39 Pass (records 586d69d593bb5a39, 520c950494e2abad, bb9afd33b34dc1e6, 38370ecd11801409). Verified
+Build for sections 26–28, on the rch Linux worker: clippy clean, 471 tests passed, check-all 39/39 Pass (records
+586d69d593bb5a39, 520c950494e2abad, bb9afd33b34dc1e6, 38370ecd11801409). Verified
 by this session only.
 
 Representative commit: [`248f3c6`](https://github.com/Dicklesworthstone/franken_concrete/commit/248f3c6d53b9ba8ff33cb67ea3cce2aa25c852c3). Bead: fcb-00v.23.3
