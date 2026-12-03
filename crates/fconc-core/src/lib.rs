@@ -30,6 +30,8 @@ pub mod conf;
 
 pub mod claim;
 pub mod det;
+/// Recorded external determinations: scope, revocation, and never issued by FC.
+pub mod determ;
 pub mod econ;
 pub mod gaterec;
 pub mod ids;
@@ -43,6 +45,8 @@ pub mod refusal;
 pub mod status;
 pub mod time;
 pub mod units;
+/// The `UnmodeledRisk` wrapper and Good–Turing admission.
+pub mod uu;
 pub mod water;
 
 /// Immutable claim limits.

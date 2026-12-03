@@ -413,6 +413,32 @@ kill = "the PR is refused"
 fallback = "none: P3C §23.9 states no fallback; a binding that breaks Kleene logic or the five cases is refused"
 
 [[gate]]
+id = "GATE-UU-01"
+leg = "M0"
+from = "M0"
+section = "§7.9"
+commands = ["check-uu"]
+pass_rule = "The M0 toy of fconc_core::uu (ADR-CLAIM-06; OPEN-CLAIM-2). FX-UU-GT-01: for geometric categories p_k = 0.2·0.8^k at n = 100, E[GT] = 0.044814, E[M0] = 0.044370 and the bias 0.000444 ≤ 1/n; 10^4 seeded samples, with estimates from good_turing(n, n1), reproduce both means within 4 standard errors. FX-UU-GT-02: a registered, stationary, single-edition sample is admitted at n1/n with its registered bound; a failed or unrun stationarity check, a regrouped taxonomy and an unregistered taxonomy refuse 235. FX-UU-GT-03: one draw gives 1 against E[M0] = 0.888889 and refuses 235 below the registered n_min. FX-UU-COMBO-01: a climate StressBound, a legal FlipMargin, a sensor RefClass ε and an unknown-chemistry SetValued all survive into the rendered wrapper; a rendering without any one refuses 402; no component refuses 402; NotDecisionRelevant without a run and passed robustness check refuses 236. UnionBound sums ε and bounds capped at 1; MaxOf takes the largest."
+prerequisites = ["crates/fconc-core/src/uu.rs"]
+data_clock = "M0; then every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: P2 §7.9 states no fallback; an inadmissible MissingMass or a wrapper that drops a gap is refused"
+
+[[gate]]
+id = "GATE-DETERM-01"
+leg = "M0"
+from = "M0"
+section = "§7.9"
+commands = ["check-determ"]
+pass_rule = "The M0 toy of fconc_core::determ (ADR-CLAIM-11; INV-CLAIM-7). FX-DETERM-01 on a signed DOT source approval: recorded and rendered with its exact issuer, scope, subject version and conditions as the issuer's act; it applies within its own scope, subject, conditions and validity, and refuses 234 for a mix, another source version, a missed condition, an EPD verification, a dispatch and the expired approval; an agent's or service's suggestion and an unverified source refuse 233; a revocation ends applicability from its effective time as known from its record time, and the historically valid record survives; the eight hard-false flags verify false in every rendering (400 otherwise)."
+prerequisites = ["crates/fconc-core/src/determ.rs"]
+data_clock = "M0; then every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: P2 §7.9 states no fallback; a determination recorded from software or applied outside its scope is refused"
+
+[[gate]]
 id = "GATE-SCORE-01"
 leg = "M0"
 from = "M0"

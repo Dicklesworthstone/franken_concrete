@@ -1597,6 +1597,7 @@ effect_state = "NoEffect"
 fix_cmd = "fconc determination record --source"
 fix_hint = "`fconc determination record --source` and a human verification"
 fix_source = "plan:2298"
+crate = "fconc-core"
 
 [[refusal]]
 code = "FCONC-REF-234"
@@ -1620,6 +1621,7 @@ exit = 3
 effect_state = "NoEffect"
 fix_hint = "carry the gap as `StressBound`, `SetValued` or `FlipMargin`"
 fix_source = "plan:2300"
+crate = "fconc-core"
 
 [[refusal]]
 code = "FCONC-REF-236"
@@ -1631,6 +1633,7 @@ exit = 3
 effect_state = "NoEffect"
 fix_hint = "run the registered robustness check"
 fix_source = "plan:2301"
+crate = "fconc-core"
 
 [[refusal]]
 code = "FCONC-REF-237"
@@ -2378,6 +2381,7 @@ exit = 3
 effect_state = "NoEffect"
 fix_hint = "attach exactly one UnmodeledRisk with at least one component to the decision-facing claim (G-UU)"
 fix_source = "authored:2026-11-29"
+crate = "fconc-core"
 
 [[refusal]]
 code = "FCONC-REF-403"

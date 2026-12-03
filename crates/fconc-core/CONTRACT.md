@@ -314,6 +314,28 @@ This toy folds each `StatusFact`'s validity into its input's date, reads a stay'
 opaque instrument references. The instrument registry, the bitemporal fact store, modifiers, jurisdiction claims,
 obligation classes and `EvidenceState` are M1 work (P3C §23). It emits no refusal.
 
+## The UnmodeledRisk wrapper and Good–Turing admission (P2 §7.3 ADR-CLAIM-06; GATE-UU-01 toy)
+
+`uu::UnmodeledRisk` holds one or more typed components (`RefClass` ε, `MissingMass`, `StressBound`, `SetValued`,
+`FlipMargin`, `NotDecisionRelevant`) under a `CombineRule`. A wrapper with no component refuses 402, and a
+`NotDecisionRelevant` whose robustness check did not run and pass refuses 236. `render` gives one line per component
+after the rule, and `verify_rendered` refuses 402 for a rendering that drops one. `mass` sums ε and registered bounds
+capped at 1 under `UnionBound`, takes the largest under `MaxOf`, and gives none otherwise. `good_turing(n, n1)` is
+n1/n. `admit_missing_mass` admits a `MissingMass` only with a registration for its taxonomy (OPEN-CLAIM-2: none is
+registered by default, so none is admitted), a stationarity check that ran and passed, every observation under the
+declared taxonomy edition, and at least the registered `n_min`; otherwise it refuses 235. Refusals 235, 236 and 402
+belong to this slice. References are opaque and a stress bound is text; the wrapper is not yet attached to claims.
+
+## Recorded external determinations (P2 §7.3 ADR-CLAIM-11, INV-CLAIM-7; GATE-DETERM-01 toy)
+
+`determ::ExternalDetermination::record` records an approval, qualification, acceptance or clearance issued by a party
+with that authority; an agent or service issuer, an unverified source or an empty validity refuses 233, so a model's
+suggestion cannot mint one (`ModelAssessment` is a separate type). `Recorded::applies(use, at, record)` refuses 234
+outside the exact scope, subject version and conditions, outside the validity, for any `Dispatch` use, and after a
+revocation that is effective at `at` and recorded by `record`; the historically valid record survives. Every
+`to_json` rendering states `issued_by_fc: false` and carries the eight hard-false flags. Refusal 233 belongs to this
+slice; 234 is shared with the acceptance slice. Signatures and `VerifyAgainstSource` acts are referenced, not checked.
+
 ## Exact economic exposure lifecycles (BD-054)
 
 `econ::ExposureBook` replays additive contingent losses through recognize, remeasure, settle and release.

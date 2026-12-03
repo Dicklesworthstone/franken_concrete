@@ -611,6 +611,8 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-CRASH-01", "M0", "check-crash"),
         ("GATE-CONF-LATTICE-01", "M0", "check-conf"),
         ("GATE-REG-05", "M0", "check-reg-tri"),
+        ("GATE-UU-01", "M0", "check-uu"),
+        ("GATE-DETERM-01", "M0", "check-determ"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -2914,4 +2916,74 @@ fn gate_reg_05_kleene_paths_and_the_five_cases() {
     let names: std::collections::BTreeSet<&str> = neg.violations.iter().map(|v| v.name).collect();
     assert_eq!(names, ["KleeneTableMismatch"].into_iter().collect(), "{:?}", neg.violations);
     record_pair("GATE-REG-05", "gate-reg-05", &SOURCES, &run, &neg);
+}
+
+/// GATE-UU-01, M0 toy (P2.md:338; ADR-CLAIM-06; OPEN-CLAIM-2): FX-UU-GT-01's expectations and seeded samples,
+/// FX-UU-GT-02/03's admissions and FX-UU-COMBO-01's wrapper. Two planted records are named: an admission that ignores
+/// the stationarity check, and a renderer that drops the last component.
+#[test]
+fn gate_uu_01_good_turing_admission_and_the_wrapper() {
+    use fconc_core::uu::{GoodTuringAdmission, GtRegistration, Outcome, UnmodeledRisk, admit_missing_mass};
+    use xtask::uu_gate::{SEED, SOURCES, Uu, check_uu, check_uu_with};
+    let run = check_uu(SEED, 2_000);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "E[GT] 0.044814, E[M0] 0.044370, bias 0.000444",
+        "unregistered taxonomy refused 235 (exit 3): 4/4",
+        "one draw gives 1 against E[M0] 0.888889; refused 235 below n_min 30: true",
+        "all in the rendered wrapper: true; a rendering without any one refused 402 (exit 3): 4/4",
+        "236: 3/3; with a passed check accepted: true",
+        "UnionBound of ε 1/100 and bound 1/10 = 11/100, of 3/4 and 1/2 = 1 (capped); MaxOf = 1/10",
+        "known answers differing 0",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let names = |r: &CheckRun| r.violations.iter().map(|v| v.name).collect::<std::collections::BTreeSet<&str>>();
+    let lax = |gt: &GoodTuringAdmission, reg: &[GtRegistration]| {
+        let mut g = gt.clone();
+        g.stationarity.outcome = Outcome::Passed;
+        admit_missing_mass(&g, reg)
+    };
+    let neg = check_uu_with(SEED, 500, &Uu { admit: &lax, render: &UnmodeledRisk::render });
+    assert!(names(&neg).contains("AdmissionMisjudged"), "{:?}", neg.violations);
+    let terse = |w: &UnmodeledRisk| {
+        let mut lines = w.render();
+        lines.pop();
+        lines
+    };
+    let neg2 = check_uu_with(SEED, 500, &Uu { admit: &admit_missing_mass, render: &terse });
+    assert!(names(&neg2).contains("RenderedWrapperDropsComponent"), "{:?}", neg2.violations);
+    record_pair("GATE-UU-01", "gate-uu-01", &SOURCES, &run, &neg);
+}
+
+/// GATE-DETERM-01, M0 toy (P2.md:347; ADR-CLAIM-11; INV-CLAIM-7): FX-DETERM-01 on a signed DOT source approval. The
+/// planted record launders a model's suggestion by relabelling an agent or service issuer as an organization.
+#[test]
+fn gate_determ_01_recorded_never_issued() {
+    use fconc_core::determ::{ExternalDetermination, Issuer, Recorded};
+    use xtask::determ_gate::{Determ, SOURCES, check_determ, check_determ_with};
+    let run = check_determ();
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "as the issuer's act: true; it applies to its own scope, subject and conditions: true",
+        "the expired approval refused 234: 6/6",
+        "an unverified source refused 233: 3/3",
+        "still as known before the record time: 3/3; the eight flags verified false in every rendering: 2/2",
+        "mismatches 0",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let laundered = |mut d: ExternalDetermination| {
+        if let Issuer::Agent(k) | Issuer::Service(k) = d.issuer {
+            d.issuer = Issuer::Organization(k);
+        }
+        d.record()
+    };
+    let neg = check_determ_with(&Determ { record: &laundered, applies: &Recorded::applies });
+    let names: std::collections::BTreeSet<&str> = neg.violations.iter().map(|v| v.name).collect();
+    assert_eq!(names, ["DeterminationMisjudged"].into_iter().collect(), "{:?}", neg.violations);
+    assert!(neg.violations.iter().any(|v| v.detail.contains("an agent's suggestion")), "{:?}", neg.violations);
+    record_pair("GATE-DETERM-01", "gate-determ-01", &SOURCES, &run, &neg);
 }

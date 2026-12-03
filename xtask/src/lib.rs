@@ -46,12 +46,14 @@ pub mod conf_gate;
 pub mod ledger_gate;
 pub mod cons_gate;
 pub mod crash_gate;
+pub mod determ_gate;
 pub mod kiln_gate;
 pub mod post_gate;
 pub mod reg_gate;
 pub mod score_gate;
 pub mod toml;
 pub mod units_gate;
+pub mod uu_gate;
 
 use fconc_core::gaterec::harness::{CaseOutcome, GateSpec, HarnessError, run_case};
 use fconc_core::gaterec::json::Json;
