@@ -55,6 +55,10 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | Recorded determinations (GATE-DETERM-01, M0 toy) | 2026-12-02 | — | new `fconc_core::determ`; `xtask check-determ`: FX-DETERM-01, 233/234, bitemporal revocation, flags false | [`d61e4df`](https://github.com/Dicklesworthstone/franken_concrete/commit/d61e4df2970c1313f6c1ff06a01fd10a46fd7291) |
 | The identity evidence score (GATE-ID-CONF-01) | 2026-12-02 | — | new `fconc_core::identity`, a registered float kernel; `xtask check-id-conf`: 10⁵ sets against xtask's formula, FX-ID-CONF-01..06 | [`248f3c6`](https://github.com/Dicklesworthstone/franken_concrete/commit/248f3c6d53b9ba8ff33cb67ea3cce2aa25c852c3) |
 | Identifiability is not contraction (GATE-TWIN-IDENT-01, M0 toy) | 2026-12-02 | — | new `fconc_core::twin`; `xtask check-twin-ident`: FX-TWIN-IDENT-01..06 under six priors | [`248f3c6`](https://github.com/Dicklesworthstone/franken_concrete/commit/248f3c6d53b9ba8ff33cb67ea3cce2aa25c852c3) |
+| The protocol run-out (GATE-QC-PROT-01, M0 toy algebra) | 2026-12-03 | — | `xtask check-qc-prot`: FX-QC-AGE-01..03 and 4 × 1,000 seeded run-outs on `fconc_core::acceptance`'s `report_horizon`; 132 and 860 | [`c1fa4e4`](https://github.com/Dicklesworthstone/franken_concrete/commit/c1fa4e4b92e279267573019781e2ec78e697b1be) |
+| Exposure identity and the cache key (GATE-POST-03, M0 toy) | 2026-12-03 | — | new `fconc_core::cachekey` (20-field ConsequenceCacheKey, TriggerCountKey, 639); `xtask check-post-03`: FX-EXPO-CHAIN/CLAIM/PROJ-01 and FX-CACHE-MUT-01 | [`c1fa4e4`](https://github.com/Dicklesworthstone/franken_concrete/commit/c1fa4e4b92e279267573019781e2ec78e697b1be) |
+| No verdict types in the wire (GATE-STACK-01, M0 scan leg) | 2026-12-03 | — | `xtask check-stack`: every `fconc-wire` declaration lexed against 25 verdict words; planted `enum Verdict` caught | [`c1fa4e4`](https://github.com/Dicklesworthstone/franken_concrete/commit/c1fa4e4b92e279267573019781e2ec78e697b1be) |
+| The economic boundary (GATE-ECON-01, M0 toy) | 2026-12-03 | — | new `fconc_core::boundary` (group ledger, EnterpriseValue, EquityValue, debt NPV); `xtask check-econ`: FX-ECON-BORROW/CONSUME/ATCOST/ENDDRAW/RECON/ENTITY-01, 641 | [`3295d5d`](https://github.com/Dicklesworthstone/franken_concrete/commit/3295d5d1cb439d1b174895ea60b7d0943d1746cd) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -1414,6 +1418,155 @@ partly outside it (uniform-share [434, 1,566] against [800, 1,500]).
 
 Representative commit: [`248f3c6`](https://github.com/Dicklesworthstone/franken_concrete/commit/248f3c6d53b9ba8ff33cb67ea3cce2aa25c852c3). Bead: fcb-00v.28.2
 (in progress).
+
+## 30. The protocol run-out: GATE-QC-PROT-01, M0 toy algebra (2026-12-03)
+
+**GATE-QC-PROT-01 (P3B §20.7, §20.14; IR-18, IR-27 F05; GPR D02).** A mix committed late in a season is tested after
+the season ends. Its exposure must run out to the protocol's own last report, not stop at the season end or a fixed
+age.
+
+`AcceptanceProtocol::report_horizon(last_contact, season_end)` in `fconc_core::acceptance` gives the horizon.
+`xtask check-qc-prot`, in `check-all`, checks it on that module's toy protocol algebra:
+- FX-QC-AGE-01 is a 90-day high-SCM mix committed 2026-11-30, in a Quality season ending 2026-12-01.
+  - It is broken 2027-02-28 and reported 2027-03-02, inside its 2-day lag.
+  - The horizon is 2027-03-02. The test assembles and the criterion evaluates it.
+- For each registered age, the horizon is the last report: 7 d → 2026-12-09, 28 d → 2026-12-30, 56 d → 2027-01-27,
+  90 d → 2027-03-02.
+- A seeded sweep runs 4 ages × 1,000 commit dates in the 120 days before a season end, with seeded tolerances and
+  lags.
+  - The latest break the assembler accepts, plus the lag, is the exposure's end. One microsecond later, the
+    assembler refuses 132.
+  - The horizon equals the later of that end and the season end.
+- FX-QC-AGE-02: a 28-day cylinder offered against a 56-day contract refuses 132, at assignment and at break.
+- FX-QC-AGE-03: re-pinning from 28 to 56 days after a failing 28-day result refuses 860. That happens both when the
+  failing test is evaluated under the new pin and when its sample is registered again. Under the original protocol,
+  the deficiency still fires.
+
+Verification: two planted run-outs are caught:
+- a horizon truncated at the season end (recorded), named ExposureTruncated;
+- a fixed 28-day run-out, named both ExposureTruncated and HorizonNotFromProtocol.
+
+Not built: the M1 leg on `fconc-gym::{season, runout}`, and the cash-settlement and investigation clocks after a
+report. "Resolves" here means the test resolves; cash settlement is not modelled.
+
+Representative commit: [`c1fa4e4`](https://github.com/Dicklesworthstone/franken_concrete/commit/c1fa4e4b92e279267573019781e2ec78e697b1be),
+the parallel session's combined M0 commit, which carried this session's then-uncommitted files.
+Bead: fcb-00v.24.1 (closed in `3295d5d` by the parallel session).
+
+## 31. Exposure identity and the consequence-cache key: GATE-POST-03, M0 toy (2026-12-03)
+
+**GATE-POST-03 (P4 §27.9, §27.22; IR-14; GPR EM-03, EM-04).** One economic consequence is one exposure, however many
+acts touch it. A money-valued cache is keyed by everything the money depends on.
+
+The new module, `fconc_core::cachekey`, keys the cache by `ConsequenceCacheKey`:
+- the key is the digest of the complete conditional law: twenty fields, from the outcome-family version to the Monte
+  Carlo accuracy contract;
+- `TriggerCountKey` digests only the thirteen fields a trigger count depends on. Its cache holds counts, never money;
+- `ConsequenceCache::value_counts` turns counts into money under the full key of the law being valued;
+- refusal 639 (with the asking receipt quarantined) on a foreign key, on counts from another trigger-count law, and on a
+  second different value under one key.
+
+`xtask check-post-03`, in `check-all`, runs:
+- On `fconc_core::econ`'s exposure book:
+  - FX-EXPO-CHAIN-01: commit, batch, dispatch, field-water addition, test plan and investigation give one remediation
+    exposure with five dated remeasurements, plus separate delay and churn exposures. The key recognized again, and an
+    overlapping lifetime, refuse 633 with the book unchanged.
+  - FX-EXPO-CLAIM-01: two low breaks of one claim remeasure one exposure, which settles.
+  - FX-EXPO-PROJ-01: two projects sharing a mix version keep two exposures.
+  - 633 never fires on a settled and an open lifecycle in each of four families.
+- FX-CACHE-MUT-01:
+  - each of the 20 dependencies, mutated alone, changes the key;
+  - the trigger-count key moves for exactly the 13 trigger fields;
+  - the retired key (μ, s, N, rule edition, lab-bias member) is unchanged by 15 of the 20 mutations;
+  - costs 100× apart never share a value.
+
+Verification: two planted negatives are caught:
+- money keyed by the retired key (recorded), named CacheKeyIncomplete;
+- a book that swallows 633, named DoubleCountNotRefused.
+
+Not built: caps, the `Allocate`, `Supersede` and `DisjointProof` relations (the kernel is additive only), the gym's
+consequence model, and the M1 leg. The cache checks value with this gate's own toy (expected count × cost).
+
+Representative commit: [`c1fa4e4`](https://github.com/Dicklesworthstone/franken_concrete/commit/c1fa4e4b92e279267573019781e2ec78e697b1be),
+the parallel session's combined M0 commit, which carried this session's then-uncommitted files.
+Bead: fcb-00v.19.3 (in progress).
+
+## 32. No verdict types in the wire: GATE-STACK-01, M0 scan leg (2026-12-03)
+
+**GATE-STACK-01 (P2 §11.7, ADR-GUARD-02, G-STACK-1; GPR R01; IR-15).** FC records other parties' determinations and
+never issues its own. So no `fconc-wire` type may state compliance, acceptance, qualification, verification,
+adequacy, clearance, sign-off, authorization, approval or certification as FC's act, or be named a verdict.
+
+`xtask check-stack`, in `check-all`, lexes every `.rs` file under `crates/fconc-wire/src`:
+- comments (nested too), strings, raw strings, byte strings and character literals are skipped, so prose is not
+  banned (R-10);
+- it reads enum and struct names, variants and named fields, and fails any whose words, alone or as an adjacent pair,
+  are one of 25 verdict words.
+
+On the wire crate as of `c1fa4e4` it reads 13 files, 9,419 identifiers and 336 declared names; 0 state a verdict.
+
+Verification:
+- A clean synthetic file, with verdict words only in comments, strings, raw strings and a nested comment, passes.
+- The planted `enum Verdict { Compliant, NonCompliant }` with a field `approved` yields exactly those four violations
+  (recorded).
+
+Not built: B3's `#[sim_only]` `GateState` with a serializer that refuses every world but Sim (401), and the Shadow and
+Real renderer-output leg (M1).
+
+Representative commit: [`c1fa4e4`](https://github.com/Dicklesworthstone/franken_concrete/commit/c1fa4e4b92e279267573019781e2ec78e697b1be),
+the parallel session's combined M0 commit, which carried this session's then-uncommitted files.
+Bead: fcb-00v.7.3 (in progress).
+
+## 33. The economic boundary: GATE-ECON-01, M0 toy (2026-12-03)
+
+**GATE-ECON-01 (P4 §27.9, §27.22, ADR-GYM-22; IR-14; GPR EM-19).** The gym's objective is enterprise value. Borrowing
+must not look like value, a purchase must count once, and moving cash inside the group must change nothing.
+
+The new module, `fconc_core::boundary`, holds one group ledger: dated, discounted, classified payments and non-cash
+inventory movements.
+- `EnterpriseValue`, the default objective: the present value of operating, investing, unlevered tax, tax-shield and
+  fee payments, plus the terminal holdings at their continuation values.
+- `EquityValue`, the reconciliation view: terminal equity after all liabilities, less the present value of owner flows.
+- `reconcile` returns both views and the debt's NPV on the ledger's curve, which is exactly their difference.
+- Refusals: a holding with no continuation value 641; a wrong-sign payment or a holding below zero 606; a second
+  factor for one date 161; a date outside the window 169.
+
+`xtask check-econ`, in `check-all`, runs on one curve (1; 4/5 at day 180; 3/4 at day 365). Every value was worked by
+hand from the plan's definitions; a base group is worth $400 in both views:
+- FX-ECON-BORROW-01: $50,000 borrowed and repaid on the curve with a $500 fee: −$100 (the fee).
+- FX-ECON-CONSUME-01: −$20,000, counted once.
+- FX-ECON-ATCOST-01: sold at cost the same day, surplus 0 and value 0; sold at cost on day 180, value −$4,000 (the
+  carrying cost).
+- FX-ECON-ENDDRAW-01: $1,000,000 drawn at the horizon: still $400.
+- FX-ECON-RECON-01: on-curve loans and a $1,000 tax shield give $700 in both views. With $3,000 interest instead,
+  EquityValue is −$50, and the gap is the loan's NPV, −$750.
+- FX-ECON-ENTITY-01: $30,000 and 20 t moved from A to B: values and group cash unchanged; A −$30,000, B +$30,000.
+- The five refusals fire.
+
+Verification: a valuation that leaves the debt outstanding at the horizon off (recorded) fails exactly ENDDRAW-01 and
+both RECON-01 cases. A second negative, every payment counted as value, also fails.
+
+Not built: tax computation, accrued interest, the M1 leg, and P3C's company-tier FX-CAP-EVEQ-01 and
+FX-CAP-BOUNDARY-01 (GATE-CAP-05).
+
+Build for sections 30–33: this session's own runs do not cover all four gates at one revision.
+- `xtask check-all`, on `c1fa4e4` plus the ECON files that `3295d5d` commits unchanged: 43/43 Pass (records
+  2ea1c62504a65745 QC-PROT-01, 7e86ff6415c3830f POST-03, fe4fffdf605d50ec STACK-01, ef2635f1cbfdc529 ECON-01).
+  Clippy on that tree reports 0 warnings.
+- Workspace tests:
+  - QC-PROT-01's ran green here (472 passed).
+  - A run here failed POST-03's test, check-contracts' planted negative and the check-all e2e test. The causes were
+    duplicate arithmetic labels and `xtask` naming a refusal variant. Both were fixed before `c1fa4e4`.
+  - This session's runs of the fixed tree did not complete, because the rch queue timed out for hours.
+- `3295d5d`'s own message reports `cargo test --workspace` on rch with 571 passed and 0 failed. That run was the
+  parallel session's, not this one's.
+
+Verified by this session only, as above.
+
+Representative commit: [`3295d5d`](https://github.com/Dicklesworthstone/franken_concrete/commit/3295d5d1cb439d1b174895ea60b7d0943d1746cd),
+the parallel session's commit, which integrated this session's `boundary.rs`, `econ_gate.rs`, test and registry row
+unchanged.
+Bead: fcb-00v.19.1 (closed in `3295d5d` by the parallel session).
 
 ## Repository
 
