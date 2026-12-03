@@ -336,6 +336,32 @@ revocation that is effective at `at` and recorded by `record`; the historically 
 `to_json` rendering states `issued_by_fc: false` and carries the eight hard-false flags. Refusal 233 belongs to this
 slice; 234 is shared with the acceptance slice. Signatures and `VerifyAgainstSource` acts are referenced, not checked.
 
+## Identity evidence scoring (P2 §9.3 ADR-ID-08, §9.6; GATE-ID-CONF-01)
+
+`identity::score(items, facet, at, dispositions)` is P2 §9.6's one normative formula. A supporting item contributes
+`w·s·exp(−age/τ)`, aged from its original observation, or `w·s` with no τ; a contradicting item contributes `w·s`,
+undecayed, until a reviewer's `Disposition` recorded by `at` supersedes it. Within a provenance cluster only the
+strongest item counts. `c_for` and `c_against` are `1 − Π(1 − ε_k)` over supporting and contradicting clusters, and
+`score = c_for·(1 − c_against)`. Inputs are exact (rational weights and strengths, τ a `Span`); `c_against` is exact,
+so `Conflicted` (`c_against ≥ 2/5`) is decided exactly. The decay needs `exp`, so the module is a registered float
+kernel (INV-UNIT-2): `c_for` and the score are computed in f64 and leave as half-even `QuantizationEvent`s at 12
+places. A decaying score more than 10⁻⁹ below 0.30 is `Stale{since}` (since found by bisection), one within 10⁻⁹ of it
+`Indeterminate`, and otherwise the facet is `Known`. Scores are `Heuristic`, never probabilities, until
+GATE-ID-CAL-01. Weights, strengths and τ are the caller's (the plan's ASSUMED values). `IdLink`, `IdResolution`, Tier A
+shipping and calibration are later work. It emits no refusal.
+
+## Twin identifiability (P5B §34, INV-TWIN-7; GATE-TWIN-IDENT-01 toy)
+
+`twin::Problem` holds plant capacities and public disclosures (linear operators with a value, a noise standard
+deviation, 0 for an exact identity, and a provenance cluster). `identifiability(c)` comes from the operators alone,
+in exact rationals: `IdentifiedFunctional` when `c` is in their row space, `UnidentifiedDirection` with a nullspace
+basis when every operator annihilates `c`, and otherwise `PartiallyIdentifiedSet` with the exact bounds of `c·x` over
+the exact identities and `[0, capacity]` (vertex enumeration). `contraction(c, prior)` is the separate diagnostic
+`Var(post)/Var(prior)` under a Gaussian prior and the disclosures' noise variances: a registered float kernel
+(INV-UNIT-2) computed in f64 from exact inputs and leaving quantized; no prior reaches the status.
+Disclosures from one cluster are fitted once, and two that disagree are `TwinError::ClusterConflict`. The EnSRF,
+`CapacityEstimate`, `EmpiricalCalibration` and the rendering guard are later work. It emits no refusal.
+
 ## Exact economic exposure lifecycles (BD-054)
 
 `econ::ExposureBook` replays additive contingent losses through recognize, remeasure, settle and release.

@@ -18,8 +18,14 @@ const CHAIN: (&str, &str, i32) = ("GATE-QTY-EXACT-01", "ConservationBroken", 8);
 const ROUNDING: (&str, &str, i32) = ("GATE-QTY-EXACT-01", "UnreceiptedRounding", 8);
 const FLOAT: (&str, &str, i32) = ("GATE-QTY-EXACT-01", "FloatOutsideKernel", 8);
 
-/// Files that may hold `f64` arithmetic: kernels whose results leave through a `QuantizationEvent`.
-pub const KERNELS: [&str; 1] = ["crates/fconc-core/src/acceptance/stats.rs"];
+/// Files that may hold `f64` arithmetic: kernels whose results leave through a `QuantizationEvent`. The identity
+/// score (P2 §9.6) needs `exp`; its inputs and `c_against` are exact, and `c_for` and the score leave quantized.
+/// The twin contraction (P5B §34) needs a matrix inverse; its inputs are exact and it leaves quantized.
+pub const KERNELS: [&str; 3] = [
+    "crates/fconc-core/src/acceptance/stats.rs",
+    "crates/fconc-core/src/identity.rs",
+    "crates/fconc-core/src/twin.rs",
+];
 /// The pass rule's number of fuzzed chains.
 pub const CHAINS: u64 = 1_000_000;
 /// The fixed seed of the chains, so a rerun writes the same record.

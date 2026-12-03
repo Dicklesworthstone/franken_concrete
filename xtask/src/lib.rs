@@ -38,6 +38,7 @@ pub mod fa_gate;
 pub mod flags_gate;
 pub mod capsule_gate;
 pub mod fsize_gate;
+pub mod id_gate;
 pub mod anchor_gate;
 pub mod fcst_gate;
 pub mod reg_notice_gate;
@@ -52,6 +53,7 @@ pub mod post_gate;
 pub mod reg_gate;
 pub mod score_gate;
 pub mod toml;
+pub mod twin_gate;
 pub mod units_gate;
 pub mod uu_gate;
 

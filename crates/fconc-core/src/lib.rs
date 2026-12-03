@@ -34,6 +34,8 @@ pub mod det;
 pub mod determ;
 pub mod econ;
 pub mod gaterec;
+/// Identity evidence scoring: the plan's one normative formula, per facet, with clusters and contradictions.
+pub mod identity;
 pub mod ids;
 /// Exact carbonate calcination, capture and clinker process CO₂ factors (plan §14).
 pub mod kiln;
@@ -44,6 +46,8 @@ pub mod refusal;
 /// Three-valued regulatory applicability: Kleene paths, bitemporal conditions, `watch` and enforcement.
 pub mod status;
 pub mod time;
+/// Twin identifiability from observation operators alone, apart from prior-relative contraction.
+pub mod twin;
 pub mod units;
 /// The `UnmodeledRisk` wrapper and Good–Turing admission.
 pub mod uu;

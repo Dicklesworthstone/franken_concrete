@@ -613,6 +613,8 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-REG-05", "M0", "check-reg-tri"),
         ("GATE-UU-01", "M0", "check-uu"),
         ("GATE-DETERM-01", "M0", "check-determ"),
+        ("GATE-ID-CONF-01", "M0", "check-id-conf"),
+        ("GATE-TWIN-IDENT-01", "M0", "check-twin-ident"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -2986,4 +2988,76 @@ fn gate_determ_01_recorded_never_issued() {
     assert_eq!(names, ["DeterminationMisjudged"].into_iter().collect(), "{:?}", neg.violations);
     assert!(neg.violations.iter().any(|v| v.detail.contains("an agent's suggestion")), "{:?}", neg.violations);
     record_pair("GATE-DETERM-01", "gate-determ-01", &SOURCES, &run, &neg);
+}
+
+/// GATE-ID-CONF-01 (P2.md:891; ADR-ID-08; GPR EM-22): the identity evidence score against xtask's formula on random
+/// sets, and FX-ID-CONF-01..06's worked answers. The planted record counts every copy as its own cluster, the error
+/// ADR-ID-08 names ("copies of one disclosure multiplied certainty").
+#[test]
+fn gate_id_conf_01_identity_evidence_score() {
+    use fconc_core::blake3::ContentHash;
+    use fconc_core::identity::{ClusterId, Disposition, IdentityEvidence, IdentityFacet, score};
+    use fconc_core::time::ConcreteTime;
+    use xtask::id_gate::{SEED, SOURCES, check_id_conf, check_id_conf_with};
+    let run = check_id_conf(SEED, 20_000);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "scores or states differing from xtask's formula 0;",
+        "a stronger supporting item that lowered one 0;",
+        "+ DOT id 0.89, + GHGRP id 0.956; an ECHO copy in the GHGRP cluster leaves 0.956",
+        "Conflicted at 0.5545; FX-ID-CONF-06: aged 10 y with no disposition Conflicted, c_against 0.42, score 0.5413",
+        "lifts it to Known",
+        "Link at 10 y 0.933 and at 50 y 0.920 (≥ 0.90); a lone MSHA status record 0.60 at 0 y and 0.22 at 1 y",
+        "fixture mismatches 0",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let independent = |items: &[IdentityEvidence], facet: IdentityFacet, at: ConcreteTime, d: &[Disposition]| {
+        let apart: Vec<IdentityEvidence> = items
+            .iter()
+            .enumerate()
+            .map(|(i, e)| IdentityEvidence { cluster: ClusterId(ContentHash([200 - i as u8; 32])), ..*e })
+            .collect();
+        score(&apart, facet, at, d)
+    };
+    let neg = check_id_conf_with(SEED, 2_000, &independent);
+    let names: std::collections::BTreeSet<&str> = neg.violations.iter().map(|v| v.name).collect();
+    assert!(names.contains("ScoreDiffersFromFormula") && names.contains("KnownAnswerMismatch"), "{:?}", neg.violations);
+    assert!(neg.violations.iter().any(|v| v.detail.contains("ECHO")), "{:?}", neg.violations);
+    record_pair("GATE-ID-CONF-01", "gate-id-conf-01", &SOURCES, &run, &neg);
+}
+
+/// GATE-TWIN-IDENT-01, M0 toy (P5B.md:1232; INV-TWIN-7; GPR A02): FX-TWIN-IDENT-01..06. The planted record is the rule
+/// P5B amends: variance shrinkage read as identifiability (a posterior under 1% of the diffuse prior's variance
+/// upgraded to IdentifiedFunctional), so a tight prior on A's share moves A's status.
+#[test]
+fn gate_twin_ident_01_identifiability_is_not_contraction() {
+    use fconc_core::twin::{DataIdentifiability, GaussianPrior, PosteriorContraction, Problem};
+    use fconc_core::units::exact::Rational;
+    use xtask::twin_gate::{SOURCES, check_twin_ident, check_twin_ident_with};
+    let run = check_twin_ident();
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "A + B IdentifiedFunctional, A − B UnidentifiedDirection (-1, 1, 0), A PartiallyIdentifiedSet [800, 1500]",
+        "the ±1% share prior narrows A's posterior to sd 20.0 kt, Var(post) against the diffuse prior's Var 0.0016",
+        "every status unchanged and every bound scaled exactly: 4/4",
+        "and an independent second cluster does not: true",
+        "is IdentifiedFunctional with var_ratio 19/20",
+        "mismatches 0; pass rule: 0 (6/6 fixtures)",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let shrinkage = |p: &Problem, c: &[Rational], prior: &GaussianPrior| {
+        let s = p.identifiability(c).ok()?;
+        let post = p.contraction(c, prior).ok()?;
+        let sd = PosteriorContraction::value(&post.sd);
+        let sd = sd.numerator() as f64 / sd.denominator() as f64;
+        if sd * sd / 250_000.0 < 0.01 { Some(DataIdentifiability::IdentifiedFunctional) } else { Some(s) }
+    };
+    let neg = check_twin_ident_with(&shrinkage);
+    let names: std::collections::BTreeSet<&str> = neg.violations.iter().map(|v| v.name).collect();
+    assert!(names.contains("StatusMovedByPrior"), "{:?}", neg.violations);
+    record_pair("GATE-TWIN-IDENT-01", "gate-twin-ident-01", &SOURCES, &run, &neg);
 }

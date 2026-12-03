@@ -439,6 +439,32 @@ kill = "the PR is refused"
 fallback = "none: P2 §7.9 states no fallback; a determination recorded from software or applied outside its scope is refused"
 
 [[gate]]
+id = "GATE-ID-CONF-01"
+leg = "M0"
+from = "M0"
+section = "§9.7"
+commands = ["check-id-conf"]
+pass_rule = "fconc_core::identity's score is P2 §9.6's formula: on 10^5 seeded evidence sets its c_for, c_against and score equal xtask's implementation within 1e-12 and its state follows θ_conflict 0.40 and θ_stale 0.30; aging alone never raises a score (FX-ID-CONF-01) and raising a supporting item's strength never lowers one (FX-ID-CONF-05). No evidence scores 0. FX-ID-CONF-02: 0.78, 0.89 and 0.956 as clusters are added, and an ECHO copy in the GHGRP cluster leaves 0.956. FX-ID-CONF-03: the 0.42 contradiction sets Conflicted at 0.5545. FX-ID-CONF-04: the Link score is 0.933 at 10 y and 0.920 at 50 y; a lone MSHA status record scores 0.60 and 0.22 and goes Stale ln 2 years after its observation. FX-ID-CONF-06: aged 10 y with no disposition it stays Conflicted at c_against 0.42 and 0.5413; a reviewer's disposition lifts it."
+prerequisites = ["crates/fconc-core/src/identity.rs"]
+data_clock = "M0; then every PR"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none: P2 §9.7 states no fallback; an identity score that departs from the formula or its properties is refused"
+
+[[gate]]
+id = "GATE-TWIN-IDENT-01"
+leg = "M0"
+from = "M0"
+section = "§34.9"
+commands = ["check-twin-ident"]
+pass_rule = "The M0 toy of fconc_core::twin (INV-TWIN-7). Two plants (capacities 1,500 and 1,200 kt) under an exact total T = 2,000 kt and a third with its own noisy disclosure, under six priors: the sum is IdentifiedFunctional, A − B an UnidentifiedDirection, A and B PartiallyIdentifiedSets [800, 1,500] and [500, 1,200], and no prior moves a status (FX-TWIN-IDENT-01, -02); a ±1% share prior narrows A's posterior to sd ≈ 20 kt and changes nothing. Rescaling to short tons and to shares keeps every status and scales every bound exactly (-03). Three defensible priors give one feasible set and three printed intervals (-04). One cluster through two distributors is fitted once (-05). A plant with an audited prior and its own disclosure is IdentifiedFunctional with var_ratio 0.95 (-06). 6/6."
+prerequisites = ["crates/fconc-core/src/twin.rs"]
+data_clock = "M0 toy; real operators at M1"
+ie_allowed = false
+kill = "the PR is refused"
+fallback = "none at M0: a status that a prior can move is refused"
+
+[[gate]]
 id = "GATE-SCORE-01"
 leg = "M0"
 from = "M0"
