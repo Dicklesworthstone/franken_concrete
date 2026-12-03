@@ -519,6 +519,13 @@ fn e2e_xtask_check_all_binary() {
     let (dir, again) = (out_dir("xtask-check-all"), out_dir("xtask-check-all-again"));
     let ((so, se), _) = (check_all(&dir), check_all(&again));
     assert!(!se.contains("(exit "), "no violation lines: {se}");
+    let verb_count = fconc_wire::verbs::ALL.len();
+    let registered_verbs = format!(
+        "GATE-OT-01 check-ot-verbs: {verb_count} verb rows and 1 action classes; 0 pair a reach at or below L2"
+    );
+    let compiled_routes = format!(
+        "GATE-OT-01 check-ot-verbs: {verb_count} of {verb_count} compiled routes (fconc_wire::verbs::ALL) have a registry row"
+    );
     for line in [
         "GATE-REF-01 check-refusals: active codes by exit: 2:5 3:276 4:4 5:1 6:24 7:51 8:56 9:2",
         "GATE-REF-01 check-refusals: 2 EffectUnknown codes; 2 exit-9 codes; equal by rule",
@@ -546,8 +553,8 @@ fn e2e_xtask_check_all_binary() {
         "GATE-QTY-EXACT-01 check-qty: the strict JSON parser rejects a duplicate key",
         "GATE-QTY-EXACT-01 check-qty: 1000000 of 1000000 seeded allocation, moisture and price chains conserve",
         "GATE-QTY-EXACT-01 check-qty: 0 f64 rounding calls and 0 floating-point lines outside kernels in",
-        "GATE-OT-01 check-ot-verbs: 21 verb rows and 1 action classes; 0 pair a reach at or below L2",
-        "GATE-OT-01 check-ot-verbs: 21 of 21 compiled routes (fconc_wire::verbs::ALL) have a registry row",
+        registered_verbs.as_str(),
+        compiled_routes.as_str(),
         "GATE-OT-01 check-ot-crates: 5 packages in Cargo.lock (fconc-cli, fconc-core, fconc-ledger, fconc-wire, xtask); 0 carry",
         "GATE-OT-01 check-ot-crates: 0 network API uses in",
         "GATE-CORE-01 check-core-closure: 2 targets x 3 core crates present (fconc-core, fconc-wire, fconc-ledger) x 2 closures; 0 external packages reached; 0 reviewed rows, 0 unreached",
