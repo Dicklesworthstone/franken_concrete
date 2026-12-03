@@ -59,6 +59,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | Exposure identity and the cache key (GATE-POST-03, M0 toy) | 2026-12-03 | — | new `fconc_core::cachekey` (20-field ConsequenceCacheKey, TriggerCountKey, 639); `xtask check-post-03`: FX-EXPO-CHAIN/CLAIM/PROJ-01 and FX-CACHE-MUT-01 | [`c1fa4e4`](https://github.com/Dicklesworthstone/franken_concrete/commit/c1fa4e4b92e279267573019781e2ec78e697b1be) |
 | No verdict types in the wire (GATE-STACK-01, M0 scan leg) | 2026-12-03 | — | `xtask check-stack`: every `fconc-wire` declaration lexed against 25 verdict words; planted `enum Verdict` caught | [`c1fa4e4`](https://github.com/Dicklesworthstone/franken_concrete/commit/c1fa4e4b92e279267573019781e2ec78e697b1be) |
 | The economic boundary (GATE-ECON-01, M0 toy) | 2026-12-03 | — | new `fconc_core::boundary` (group ledger, EnterpriseValue, EquityValue, debt NPV); `xtask check-econ`: FX-ECON-BORROW/CONSUME/ATCOST/ENDDRAW/RECON/ENTITY-01, 641 | [`3295d5d`](https://github.com/Dicklesworthstone/franken_concrete/commit/3295d5d1cb439d1b174895ea60b7d0943d1746cd) |
+| The capacity measure on the twin's paths (GATE-TWIN-CAPM-01) | 2026-12-03 | — | new `fconc_core::capest` (CapacityEstimate; ingest, export, identify); `xtask check-twin-capm`: FX-TWIN-CAPM-01..04, 166/171/162 and the P2 §8.7 registry check | [`7de1c4b`](https://github.com/Dicklesworthstone/franken_concrete/commit/7de1c4b2eab215633148d99ad2bfcc302ca0a433) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -1567,6 +1568,56 @@ Representative commit: [`3295d5d`](https://github.com/Dicklesworthstone/franken_
 the parallel session's commit, which integrated this session's `boundary.rs`, `econ_gate.rs`, test and registry row
 unchanged.
 Bead: fcb-00v.19.1 (closed in `3295d5d` by the parallel session).
+
+## 34. The capacity measure on the twin's paths: GATE-TWIN-CAPM-01 (2026-12-03)
+
+**GATE-TWIN-CAPM-01 (P5B §34.9, ADR-UNIT-08; GPR A06; IR-20, IR-22).** A plant capacity is meaningless without its
+measure. P2 §8.7's own example: five raked estimates score 6.8% MAE if a company's figure is clinker and 25.6% if it
+is cement. P2 already refuses a cement capacity read as clinker, an annual total read as a rate, and short tons read
+as metric in the units layer (FX-CAP-MEAS-01). This gate refuses them
+where the twin takes capacities in and hands estimates out.
+
+The new module, `fconc_core::capest`, holds P5B §34.4's `CapacityEstimate`:
+- P2 §8.7's one `CapacityMeasure`;
+- an exact interval in that measure's units, with its `IntervalSemantics`;
+- the posterior digest, kept apart from the definition;
+- the twin's `DataIdentifiability`, and an optional `PosteriorContraction` (none without a prior);
+- `EmpiricalCalibration` and the vintage span.
+
+Three twin paths check the measure:
+- `ingest`: a disclosed figure entering a plant's slot.
+- `CapacityEstimate::export`: a period total becomes an instantaneous rate only through the source's stated operating
+  calendar.
+- `identify`: plant bounds and disclosures entering `twin::Problem`.
+
+The refusals are 166 (product or kind), 162 (ton basis, never silently scaled) and 171 (period, calendar or scope).
+
+`xtask check-twin-capm`, in `check-all`, runs 4/4:
+- FX-TWIN-CAPM-01: a cement capacity offered for a clinker slot, and a permit ceiling offered as nameplate, refuse
+  166. The clinker figure enters as a disclosed point estimate.
+- FX-TWIN-CAPM-02: 1,000,000 t of clinker output in a calendar year, exported as a rate with no operating calendar,
+  refuses 171. With the source's 8,000 operating hours it is exactly 125 t/h.
+- FX-TWIN-CAPM-03: under an exact 2,000 kt total, the sum of two plants is IdentifiedFunctional. The total disclosed
+  in short tons, and a plant bound in short tons, refuse 162 before the twin sees them.
+- FX-TWIN-CAPM-04: P2 §8.7's `CapacityMeasure` and the code's have the same 8 field names in the same order. P5B's and
+  `capest`'s `CapacityEstimate` both carry `measure: CapacityMeasure`. One field type differs from P2's block and is
+  reported, not failed: `source_scope` is a `String` in the code and a `SourceScope` in P2.
+
+Verification:
+- An identify path that drops the slot check, so short tons enter as metric, is caught as CapacityMeasureNotEnforced
+  (recorded).
+- So is an export at 8,760 calendar hours when no calendar is stated.
+- A field renamed in P2's block is caught as CapacityMeasureRegistryMismatch.
+
+Not built: the sealed-world path, the EnSRF posterior export, FMT-TWIN-1, and the estimate's `evidence_class` (its
+type lives in `claim`, which leaves fconc-core at M2).
+
+Build, on rch in job mode at `385e8c0` plus this change: clippy `-D warnings` clean; 573 tests passed, 0 failed,
+1 ignored, including the check-all e2e test. `xtask check-all` on the pre-rebase tree: 50/50 Pass (record
+332747f102a5c041). Verified by this session only.
+
+Representative commit: [`7de1c4b`](https://github.com/Dicklesworthstone/franken_concrete/commit/7de1c4b2eab215633148d99ad2bfcc302ca0a433).
+Bead: fcb-00v.28.1 (in progress).
 
 ## Repository
 
