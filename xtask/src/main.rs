@@ -28,7 +28,7 @@
 //! `check-data-avail` (GATE-DATA-AVAIL-01), `check-data-rights` (GATE-DATA-01),
 //! `check-ref-envelope` (GATE-REF-01 envelope leg), `check-prov` (GATE-PROV-01), `check-twin-capm`
 //! (GATE-TWIN-CAPM-01, the capacity measure on the twin's paths), `check-qc-recomp` (GATE-QC-RECOMP-01's M0
-//! toy in part, the review capsule of the old-chain optima), `check-spec-exec` (GATE-SPEC-EXEC-01),
+//! toy, the review capsule of the old-chain optima), `check-spec-exec` (GATE-SPEC-EXEC-01),
 //! `check-ms-dag` (GATE-MS-DAG-01), `check-kill-coherence` (GATE-KILL-COHERENCE-01), `check-numprof`
 //! (GATE-NUMPROF-01 M0 toy), `check-fq-schema` (GATE-FQ-IFACE-00 M0), `check-sealer-isolation`
 //! (GATE-SEAL-01 M0 isolation/custody leg) and `check-all`.
@@ -819,13 +819,15 @@ fn run() -> Result<i32, String> {
                 check_twin_capm(&Texts { p2: &texts[3], measure: &texts[1], p5b: &texts[4], capest: &texts[0] })
             }
             ("check-qc-recomp", _) => {
-                use xtask::qcrecomp_gate::{SOURCES, check_qc_recomp, run_capsule};
+                use xtask::qcrecomp_gate::{KILLS, SOURCES, check_qc_recomp, run_capsule};
                 let python = xtask::capsule_gate::python_version();
-                let run = check_qc_recomp(&python, &run_capsule(&root));
-                // The verified bytes: the capsule and the source models it reproduces.
+                let kills = input(&root, &root.join(KILLS))?;
+                let run = check_qc_recomp(&python, &run_capsule(&root), &String::from_utf8_lossy(&kills.1));
+                // The verified bytes: the capsule, the source models it reproduces, and the kill registry.
                 for p in SOURCES {
                     inputs.push(input(&root, &root.join(p))?);
                 }
+                inputs.push(kills);
                 run
             }
             ("check-spec-exec", _) => {

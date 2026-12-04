@@ -61,6 +61,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | The economic boundary (GATE-ECON-01, M0 toy) | 2026-12-03 | — | new `fconc_core::boundary` (group ledger, EnterpriseValue, EquityValue, debt NPV); `xtask check-econ`: FX-ECON-BORROW/CONSUME/ATCOST/ENDDRAW/RECON/ENTITY-01, 641 | [`3295d5d`](https://github.com/Dicklesworthstone/franken_concrete/commit/3295d5d1cb439d1b174895ea60b7d0943d1746cd) |
 | The capacity measure on the twin's paths (GATE-TWIN-CAPM-01) | 2026-12-03 | — | new `fconc_core::capest` (CapacityEstimate; ingest, export, identify); `xtask check-twin-capm`: FX-TWIN-CAPM-01..04, 166/171/162 and the P2 §8.7 registry check | [`7de1c4b`](https://github.com/Dicklesworthstone/franken_concrete/commit/7de1c4b2eab215633148d99ad2bfcc302ca0a433) |
 | The old-chain optima recomputed (GATE-QC-RECOMP-01, M0 toy in part) | 2026-12-03 | — | `tools/recomp/qc_recomp.py` and `xtask check-qc-recomp`: 30/30 stylized numbers reproduced under superseded_chain, each recomputed under the corrected contract's toy; floor binds 4/12 cells (was 1/12); three items pending | [`7d8a40e`](https://github.com/Dicklesworthstone/franken_concrete/commit/7d8a40ef1d0684f3bc3a68316281a32c6adf9c8d) |
+| The recompute completed (GATE-QC-RECOMP-01, M0 toy) | 2026-12-03 | — | all nine scope items, 37/37 reproduced: KILL-QUAL-1 flip margin, EM-24 ranges under dependence, 30-test probabilities under bias and AR(1); FX-QC-BRANCH-03, FX-EXPO-CHAIN-01; kill-threshold citations | [`915ef82`](https://github.com/Dicklesworthstone/franken_concrete/commit/915ef821d658a5fa03f8a2dbdc16de1805e0981f) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -1679,6 +1680,38 @@ check-all e2e test. Clippy `-D warnings` was clean after a collapsible-if fix ma
 not change behaviour. Verified by this session only.
 
 Representative commit: [`7d8a40e`](https://github.com/Dicklesworthstone/franken_concrete/commit/7d8a40ef1d0684f3bc3a68316281a32c6adf9c8d).
+Bead: fcb-00v.24.2 (in progress).
+
+## 36. The recompute completed: GATE-QC-RECOMP-01, M0 toy (2026-12-03)
+
+**GATE-QC-RECOMP-01** now covers all nine P3B §20.14 scope items: 37 numbers, all reproduced under
+`superseded_chain`. Section 35 covered six items; this adds the other three:
+- **(6) KILL-QUAL-1's flip margin**, the C per event above which 1,525 psi beats the f′cr floor:
+  - the old chain's "flips upward above $64k" reproduces at ICC 0 ($64,099);
+  - it falls to $48k / $38k / $30k at ICC 0.1 / 0.2 / 0.3;
+  - under the corrected toy it is $95k–$165k.
+- **(8) The EM-24 ranges.** The confidence set for σ (422.65–655.21 psi) and the sampling interval of s
+  (400.09–620.24 psi), with their margin and cement ranges, reproduce from χ²(29) quantiles computed in the
+  standard library. Under registered dependence (ICC in clusters of 10; AR(1) φ 0.3 / 0.5) they widen and shift: the
+  σ set becomes 419–720 psi at ICC 0.3 and 417–718 psi at AR(1) 0.5.
+- **(9) The 30-test failure probabilities** reproduce within a point:
+  - 35.2 / 54.4 / 74.5 / 89.7% at f′c + 1.34s under lab bias 0 / −100 / −200 / −300;
+  - 34.0 / 53.0 / 73.2 / 88.9% at the governing f′cr;
+  - 43.8 / 48.1% and 42.5 / 47.0% under AR(1).
+
+  They are trigger probabilities, so they survive any chain. The corrected contract's typed split (trend vs
+  individual) is reported.
+
+FX-QC-BRANCH-03 and a toy FX-EXPO-CHAIN-01 now run inside the capsule (8/8 fixtures). `xtask check-qc-recomp` also
+fails any kill row in `registries/kills.toml` that states a stylized number without citing GATE-QC-RECOMP-01. Seven
+rows are scanned today, none uncited. Promotion receipts and DecisionCards do not exist yet. The M1 leg on
+`Micro-Drum-01` is not built.
+
+Build, on rch in job mode at `9ff918f` plus this change: clippy `-D warnings` clean; 578 tests passed, 0 failed,
+1 ignored, including the check-all e2e test. An earlier run was killed at rch's deadline after 488 passing tests and
+is not counted. Verified by this session only.
+
+Representative commit: [`915ef82`](https://github.com/Dicklesworthstone/franken_concrete/commit/915ef821d658a5fa03f8a2dbdc16de1805e0981f).
 Bead: fcb-00v.24.2 (in progress).
 
 ## Repository
