@@ -60,6 +60,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | No verdict types in the wire (GATE-STACK-01, M0 scan leg) | 2026-12-03 | — | `xtask check-stack`: every `fconc-wire` declaration lexed against 25 verdict words; planted `enum Verdict` caught | [`c1fa4e4`](https://github.com/Dicklesworthstone/franken_concrete/commit/c1fa4e4b92e279267573019781e2ec78e697b1be) |
 | The economic boundary (GATE-ECON-01, M0 toy) | 2026-12-03 | — | new `fconc_core::boundary` (group ledger, EnterpriseValue, EquityValue, debt NPV); `xtask check-econ`: FX-ECON-BORROW/CONSUME/ATCOST/ENDDRAW/RECON/ENTITY-01, 641 | [`3295d5d`](https://github.com/Dicklesworthstone/franken_concrete/commit/3295d5d1cb439d1b174895ea60b7d0943d1746cd) |
 | The capacity measure on the twin's paths (GATE-TWIN-CAPM-01) | 2026-12-03 | — | new `fconc_core::capest` (CapacityEstimate; ingest, export, identify); `xtask check-twin-capm`: FX-TWIN-CAPM-01..04, 166/171/162 and the P2 §8.7 registry check | [`7de1c4b`](https://github.com/Dicklesworthstone/franken_concrete/commit/7de1c4b2eab215633148d99ad2bfcc302ca0a433) |
+| The old-chain optima recomputed (GATE-QC-RECOMP-01, M0 toy in part) | 2026-12-03 | — | `tools/recomp/qc_recomp.py` and `xtask check-qc-recomp`: 30/30 stylized numbers reproduced under superseded_chain, each recomputed under the corrected contract's toy; floor binds 4/12 cells (was 1/12); three items pending | [`7d8a40e`](https://github.com/Dicklesworthstone/franken_concrete/commit/7d8a40ef1d0684f3bc3a68316281a32c6adf9c8d) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -1618,6 +1619,67 @@ Build, on rch in job mode at `385e8c0` plus this change: clippy `-D warnings` cl
 
 Representative commit: [`7de1c4b`](https://github.com/Dicklesworthstone/franken_concrete/commit/7de1c4b2eab215633148d99ad2bfcc302ca0a433).
 Bead: fcb-00v.28.1 (in progress).
+
+## 35. The old-chain optima recomputed: GATE-QC-RECOMP-01, M0 toy in part (2026-12-03)
+
+**GATE-QC-RECOMP-01 (P3B §20.14; IR-18, IR-21, IR-22; GPR D01, EM-01, EM-03).** Many of the plan's margin optima
+and break-evens were derived under a superseded linear chain, which:
+- priced every trigger as one investigation-and-cores event;
+- posted afresh at every act.
+
+IR-18 replaced that chain with typed triggers and one remeasured exposure per episode. The plan keeps the old numbers
+labelled "stylized" until a recompute says whether each changed, survived or is unsupported.
+
+The review capsule, `tools/recomp/qc_recomp.py`, is stdlib-only (`python3 -I -S`) and carries its own toy exposure
+algebra at IR-21 maturity `ToyFixture`. Under its `superseded_chain` flag, it first reproduces every number it covers
+from that number's source model, at the printed rounding:
+- the §20.3 M* table: all 12 cells, from B6 T1b plus X7's ICC, rebuilt as an exact project-random-effect law;
+- ≈ 310 psi per decade;
+- B6 T1c/T1d's $4.59M / $712k / $117k and ≈ $64k;
+- B3 S7's 1,075 / 450 / 550 psi, with its seeded draws replayed;
+- B6 T1a's ≈ 1,594 / 1,726 psi, from a stdlib Monte Carlo (1,599 / 1,742, within ±25 psi);
+- C089's 444 / 686 / 882 psi.
+
+That is 30 of 30. It then recomputes each under the corrected contract's toy:
+- **Typed triggers:** a failing average of three is process correction; a test below f′c − 500 is an investigation.
+- **Exposures:** one per trend episode (failing windows that share tests) and one per project claim.
+- **Costs:** process correction is priced at declared toy ratios r = ½, ¼ and 1/10 of the investigation price,
+  because the families' costs are sealed (OPEN-QUAL-1).
+- **Counts:** exact expected counts, from Gauss–Legendre normal orthant probabilities. They match a seeded
+  Monte Carlo of the same toy within 0.2%.
+
+Findings, all in the toy:
+- Every optimum falls or stays at the floor. The f′cr floor binds in 4/12 cells instead of 1/12, which supports
+  P3B §20.3's hypothesis.
+- ≈ 310 psi per decade becomes 249–276.
+- The break-even rises from ≈ $64k to $101k–$130k.
+- The S7 gate still binds: every corrected optimum stays below the floor.
+- The chain-independent numbers survive: $0.00964 per psi per yd³, $394,717, the f′cr floors, and the one-for-one
+  movement with lab bias.
+- Several corrected optima reach the search's lower bound of 0 psi, and the output marks them so. That is a
+  consequence of the toy pricing one investigation per project, however many low breaks there are. The direction is
+  the finding; the magnitudes are fixed at M1 from `ACC-CONSEQ-F` on `Micro-Drum-01`.
+
+FX-QC-BRANCH-01, -02 and -04 and the toy's FX-EXPO-CLAIM-01 and -PROJ-01 pass inside the capsule.
+
+`xtask check-qc-recomp`, in `check-all`, runs the capsule. It fails on any of:
+- a missing item;
+- a number not reproduced;
+- a missing status;
+- a failed fixture.
+
+Verification: a flipped reproduction (recorded), a dropped item and a failed fixture are each caught.
+
+Pending and named in the record: KILL-QUAL-1's flip margins, the EM-24 margin and cement ranges, and the 30-test
+probabilities under lab bias and AR(1). Not built: the check that no stylized number appears in a promotion receipt,
+DecisionCard or kill threshold without its recompute receipt id, and the M1 leg.
+
+Build, on rch in job mode at `169d048` plus this change: 574 tests passed, 0 failed, 1 ignored, including the
+check-all e2e test. Clippy `-D warnings` was clean after a collapsible-if fix made after that test run, which does
+not change behaviour. Verified by this session only.
+
+Representative commit: [`7d8a40e`](https://github.com/Dicklesworthstone/franken_concrete/commit/7d8a40ef1d0684f3bc3a68316281a32c6adf9c8d).
+Bead: fcb-00v.24.2 (in progress).
 
 ## Repository
 
