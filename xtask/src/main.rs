@@ -56,7 +56,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-all|gen-refusals|gen-closure-table> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -230,6 +230,28 @@ fn run() -> Result<i32, String> {
                 refusals::GENERATED,
                 reg.entries.iter().filter(|e| e.active).count()
             );
+            return Ok(0);
+        }
+        "gen-closure-table" => {
+            let reg_text = String::from_utf8_lossy(&read_bytes(&root.join("registries/closure.toml"))?).into_owned();
+            let rendered = xtask::closure_gate::render_closure_table(&reg_text)
+                .map_err(|e| format!("registries/closure.toml: {e}"))?;
+            if args.iter().any(|a| a == "--stdout") {
+                print!("{rendered}");
+                return Ok(0);
+            }
+            let out = root.join(xtask::closure_gate::CLOSURE_TABLE_PATH);
+            if args.iter().any(|a| a == "--check") {
+                let on_disk = std::fs::read_to_string(&out).ok();
+                if on_disk.as_deref() == Some(rendered.as_str()) {
+                    println!("gen-closure-table: {} matches registries/closure.toml", xtask::closure_gate::CLOSURE_TABLE_PATH);
+                    return Ok(0);
+                }
+                eprintln!("gen-closure-table: {} drifted from registries/closure.toml", xtask::closure_gate::CLOSURE_TABLE_PATH);
+                return Ok(8);
+            }
+            std::fs::write(&out, rendered).map_err(|e| format!("{}: {e}", out.display()))?;
+            println!("gen-closure-table: wrote {}", xtask::closure_gate::CLOSURE_TABLE_PATH);
             return Ok(0);
         }
         _ => {
@@ -996,14 +1018,26 @@ fn run() -> Result<i32, String> {
                         inputs.push(input(&root, &p)?);
                     }
                 }
-                check_capsule_full(
+                let mut read_extra: std::collections::BTreeMap<String, Vec<u8>> = std::collections::BTreeMap::new();
+                let run = check_capsule_full(
                     &text,
                     &manifest_text,
                     &concl_text,
                     &python_version(),
                     |s| run_script(&root, s),
-                    |rel_path| std::fs::read(root.join(rel_path)).ok(),
-                )?
+                    |rel_path| {
+                        let bytes = std::fs::read(root.join(rel_path)).ok()?;
+                        read_extra.entry(rel_path.to_owned()).or_insert_with(|| bytes.clone());
+                        Some(bytes)
+                    },
+                )?;
+                for (rel_path, bytes) in read_extra {
+                    let key = format!("repo:{rel_path}");
+                    if !inputs.iter().any(|(k, _)| k == &key) {
+                        inputs.push((key, bytes));
+                    }
+                }
+                run
             }
             ("check-fa-link", _) => {
                 let mut locks: Vec<(String, String)> = Vec::new();
@@ -1042,6 +1076,9 @@ fn run() -> Result<i32, String> {
             ("check-core-closure", _) => {
                 let registry = input(&root, &root.join("registries/closure.toml"))?;
                 let lock = input(&root, &root.join("Cargo.lock"))?;
+                let table_path = root.join(xtask::closure_gate::CLOSURE_TABLE_PATH);
+                let table_bytes = std::fs::read(&table_path).ok();
+                let table_text = table_bytes.as_deref().map(|b| String::from_utf8_lossy(b).into_owned());
                 let text = String::from_utf8_lossy(&registry.1).into_owned();
                 let (targets, _) = xtask::closure_gate::parse_rows(&text).map_err(|e| format!("registries/closure.toml: {e}"))?;
                 let mut docs = Vec::new();
@@ -1050,15 +1087,22 @@ fn run() -> Result<i32, String> {
                 }
                 let cores: Vec<String> =
                     atlas.crates.iter().filter(|c| c.layer == xtask::Layer::Core).map(|c| c.name.clone()).collect();
-                let run = xtask::closure_gate::check_core_closure(
+                let ingests: Vec<String> =
+                    atlas.crates.iter().filter(|c| c.layer == xtask::Layer::Ingest).map(|c| c.name.clone()).collect();
+                let run = xtask::closure_gate::check_core_closure_full(
                     &text,
                     &String::from_utf8_lossy(&lock.1),
                     &cores,
+                    &ingests,
                     atlas.current,
                     &docs,
+                    table_text.as_deref(),
                 )?;
                 inputs.push(registry);
                 inputs.push(lock);
+                if let Some(tb) = table_bytes {
+                    inputs.push((format!("repo:{}", xtask::closure_gate::CLOSURE_TABLE_PATH), tb));
+                }
                 run
             }
             ("check-modules", _) => {

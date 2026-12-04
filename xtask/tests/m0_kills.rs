@@ -212,6 +212,11 @@ fn kill_core_trip_no_trip_expired_525_live_fallback_and_bd090() {
     assert!(!notrip.fired);
     assert_bd090_record_and_determinism(row, "no-trip", &notrip, GateVerdict::Pass, &kills_raw, &gates_raw);
 
+    // Large-u64 exactness: u64::MAX / 5 of u64::MAX is 20% (> 10%) and must NOT silently saturate.
+    let huge_trip = evaluate_kill_core(row, u64::MAX / 5, u64::MAX, false, false).unwrap();
+    assert!(huge_trip.fired, "20% of u64::MAX must fire BudgetExceeded without saturation");
+    assert_eq!(huge_trip.failure_class.as_deref(), Some("BudgetExceeded"));
+
     // Expired exception row MUST refuse FCONC-REF-525 (exit 8), never a warning!
     match evaluate_kill_core(row, 5, 100, false, true).unwrap_err() {
         KillCoreError::ExpiredException(e) => {
@@ -498,7 +503,15 @@ fn kill_gym_seal_trip_no_trip_live_fallback_and_bd090() {
         main_rs: &std::fs::read_to_string(root().join("crates/fconc-sealer/src/main.rs")).unwrap(),
         battery_rs: &std::fs::read_to_string(root().join("crates/fconc-sealer/tests/seal_battery.rs")).unwrap(),
     };
-    let seal_ok = check_sealer_isolation(&meta_json, &[], &files).unwrap();
+    let members = load_members(&root()).unwrap();
+    let mut non_sealer_sources = Vec::new();
+    for m in members.iter().filter(|m| m.name.starts_with("fconc-") && m.name != "fconc-sealer") {
+        for p in source_files(&m.dir) {
+            let rel = p.strip_prefix(root()).unwrap_or(&p).display().to_string();
+            non_sealer_sources.push((rel, std::fs::read_to_string(&p).unwrap()));
+        }
+    }
+    let seal_ok = check_sealer_isolation(&meta_json, &non_sealer_sources, &files).unwrap();
     assert!(seal_ok.violations.is_empty(), "{:?}", seal_ok.violations);
     let notrip = evaluate_kill_gym_seal(row, seal_ok.violations.len(), "fconc-sealer-0.1.0");
     assert!(!notrip.fired);

@@ -311,6 +311,13 @@ pub fn check_capsule_ledger(
     if let (Some(ri_path), Some(ri_sha)) =
         (str_field(&manifest.top, "run_index"), str_field(&manifest.top, "run_index_sha256"))
     {
+        let expected_index = format!("{SCRIPTS}/RUN_INDEX.md");
+        if ri_path != expected_index {
+            out.violations.push(violation(
+                SCHEMA,
+                format!("{CAPSULE_MANIFEST}: run_index must be {expected_index:?}, got {ri_path:?}"),
+            ));
+        }
         if !hex64_lower(ri_sha) {
             out.violations.push(violation(SCHEMA, format!("{CAPSULE_MANIFEST}: invalid run_index_sha256 {ri_sha:?}")));
         } else {
@@ -333,6 +340,7 @@ pub fn check_capsule_ledger(
 
     // 2. Verify all 8 GPR disposition files in manifest.toml.
     let mut seen_parts = BTreeSet::new();
+    let mut seen_disp_paths = BTreeSet::new();
     for (table, keys) in &manifest.tables {
         if table != "disposition" {
             out.violations.push(violation(SCHEMA, format!("{CAPSULE_MANIFEST}: unexpected table [[{table}]]")));
@@ -352,6 +360,9 @@ pub fn check_capsule_ledger(
         };
         if !seen_parts.insert(part.to_owned()) {
             out.violations.push(violation(SCHEMA, format!("{CAPSULE_MANIFEST}: duplicate disposition part {part}")));
+        }
+        if !seen_disp_paths.insert(path.to_owned()) {
+            out.violations.push(violation(SCHEMA, format!("{CAPSULE_MANIFEST}: duplicate disposition path {path}")));
         }
         if !hex64_lower(sha) {
             out.violations.push(violation(SCHEMA, format!("{CAPSULE_MANIFEST}: disposition {part} bad sha256 {sha:?}")));
@@ -466,6 +477,17 @@ pub fn check_capsule_ledger(
             ));
         }
         if !script.is_empty() {
+            if let Some(src) = str_field(keys, "source") {
+                let prefix = format!("{SCRIPTS}/");
+                if let Some(rel_script) = src.strip_prefix(&prefix)
+                    && rel_script != script
+                {
+                    out.violations.push(violation(
+                        SCHEMA,
+                        format!("{id}: source {src:?} does not match script {script:?}"),
+                    ));
+                }
+            }
             match pinned_by_script.get(script) {
                 None => out.violations.push(violation(
                     SCHEMA,

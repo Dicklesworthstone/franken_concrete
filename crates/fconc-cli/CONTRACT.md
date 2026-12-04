@@ -239,3 +239,15 @@ admitted/refused/admitted partial-archive supports and a superseded production-a
 Regression tests also cover future information, prospective capture, repeal with preserved historical support,
 strict JSON, scoped claim limits, canonical assertion digests and changed-file anchors. All metadata remains
 supplied and unverified, and neither archive admission nor a claimed series establishes counted forecast skill.
+
+
+## Pinned civil-time projection (`time project`, `GATE-TZ-01`)
+
+`time project --input PATH` projects UTC instants to civil dates/months or resolves local wall readings through
+`fconc_core::time::SiteCivilTime` over a caller-supplied pinned transition table (`fconc.time.project.v1`), never
+consulting the host OS timezone database. All exact timestamps, offsets, and site namespaces cross JSON strictly
+as canonical decimal strings (`parse_strict_json` + `ExactInt`, refusing `175` on JSON numbers or duplicate keys).
+Missing/blank `tzdb` or zone pins refuse `237`, spring-forward gaps or ambiguous fall-back folds under strict policy
+refuse `238`, and out-of-support instants refuse `171`. The executable fixture `fixtures/time/chicago_dst_projection.json`
+exercises the Chicago 2026 fall-back fold under `earlier` policy, and `tests/time_project.rs` exercises UTC<->civil
+round-trip plus `238`, `237`, and `175` refusals.

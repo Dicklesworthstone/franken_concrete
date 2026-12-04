@@ -244,7 +244,8 @@ pub fn evaluate_kill_core(
             "KILL-CORE denominator total_m0_hours must be strictly positive",
         ));
     }
-    let over_budget = review_hours.saturating_mul(10) > total_m0_hours;
+    assert_eq!(row.id, "KILL-CORE", "evaluate_kill_core requires the KILL-CORE registry row");
+    let over_budget = u128::from(review_hours) * 10 > u128::from(total_m0_hours);
     if over_budget || blocks_m0_exit {
         Ok(fired_row(
             row,
@@ -272,6 +273,7 @@ pub fn evaluate_kill_as(
     int_as_001_passed: bool,
     fix_cycles_failed: u32,
 ) -> (KillDisposition, RuntimeFallbackMode) {
+    assert_eq!(row.id, "KILL-AS", "evaluate_kill_as requires the KILL-AS registry row");
     if !int_as_001_passed && fix_cycles_failed >= 1 {
         (
             fired_row(
@@ -302,6 +304,7 @@ pub fn evaluate_kill_as(
 /// [`ProjectionHome::Ingest`].
 #[must_use]
 pub fn evaluate_kill_fsql_main(row: &Kill, asupersync_ids_in_main: usize) -> (KillDisposition, ProjectionHome) {
+    assert_eq!(row.id, "KILL-FSQL-MAIN", "evaluate_kill_fsql_main requires the KILL-FSQL-MAIN registry row");
     if asupersync_ids_in_main > 1 {
         (
             fired_row(
@@ -336,6 +339,7 @@ pub fn evaluate_kill_data_lic(
     data_01_violations: usize,
     affected_cas_roots: &[&str],
 ) -> KillDisposition {
+    assert_eq!(row.id, "KILL-DATA-LIC", "evaluate_kill_data_lic requires the KILL-DATA-LIC registry row");
     if data_01_violations > 0 {
         let roots = if affected_cas_roots.is_empty() {
             "all unverified third-party CAS roots".to_owned()
@@ -374,6 +378,7 @@ pub fn evaluate_kill_data_ghgrp(
     history: &SourceHistory,
     as_of: ConcreteTime,
 ) -> (KillDisposition, Option<GhgrpFallbackState>) {
+    assert_eq!(row.id, "KILL-DATA-GHGRP", "evaluate_kill_data_ghgrp requires the KILL-DATA-GHGRP registry row");
     let mut trigger_reason: Option<String> = None;
     for rec in history.records().iter().filter(|r| r.at <= as_of) {
         match &rec.event {
@@ -453,6 +458,8 @@ pub fn evaluate_kill_cons_1_row(
     row: &Kill,
     input: Option<&TenantQualificationInput>,
 ) -> Result<(KillDisposition, KillCons1Verdict), UnitError> {
+    assert_eq!(row.id, "KILL-CONS-1", "evaluate_kill_cons_1_row requires the KILL-CONS-1 registry row");
+    assert!(row.ie_only, "KILL-CONS-1 registry row must set ie_only = true");
     let verdict = evaluate_kill_cons_1(input)?;
     let disp = match &verdict {
         KillCons1Verdict::NotRun { reason } => no_trip(
@@ -503,6 +510,7 @@ pub fn evaluate_kill_gym_seal(
     seal_01_violations: usize,
     breached_sealer_version: &str,
 ) -> KillDisposition {
+    assert_eq!(row.id, "KILL-GYM-SEAL", "evaluate_kill_gym_seal requires the KILL-GYM-SEAL registry row");
     if seal_01_violations > 0 {
         fired_row(
             row,
@@ -543,6 +551,7 @@ pub fn evaluate_kill_kiln_1(
     any_axis_flipped: bool,
     decision_loss_ub_below_materiality: bool,
 ) -> KillDisposition {
+    assert_eq!(row.id, "KILL-KILN-1", "evaluate_kill_kiln_1 requires the KILL-KILN-1 registry row");
     if !kat_kiln_02_passed {
         return fired_row(
             row,

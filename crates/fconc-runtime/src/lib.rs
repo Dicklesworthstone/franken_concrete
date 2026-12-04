@@ -220,21 +220,35 @@ impl RuntimeShell {
 }
 
 /// Cooperative cancellation token for [`StdFallbackShell`] (`KILL-AS` std-backed vocabulary).
+///
+/// Supports structured downward-only propagation via [`child`](Self::child): cancelling a parent
+/// token cancels every descendant region, while cancelling a child region never cancels its parent
+/// shell or future sibling regions.
 #[derive(Clone, Debug, Default)]
 pub struct FallbackCancelToken {
-    cancelled: Arc<AtomicBool>,
+    parent: Option<Arc<AtomicBool>>,
+    local: Arc<AtomicBool>,
 }
 
 impl FallbackCancelToken {
-    /// Requests cooperative cancellation across every worker sharing this token.
-    pub fn cancel(&self) {
-        self.cancelled.store(true, Ordering::SeqCst);
+    /// Creates a child token that observes cancellation of `self` without propagating its own
+    /// cancellation upward to `self`.
+    #[must_use]
+    pub fn child(&self) -> Self {
+        let local = Arc::new(AtomicBool::new(self.is_cancelled()));
+        Self { parent: Some(Arc::clone(&self.local)), local }
     }
 
-    /// Returns `true` once cancellation has been requested.
+    /// Requests cooperative cancellation across every worker sharing this token.
+    pub fn cancel(&self) {
+        self.local.store(true, Ordering::SeqCst);
+    }
+
+    /// Returns `true` once cancellation has been requested on this token or its parent shell.
     #[must_use]
     pub fn is_cancelled(&self) -> bool {
-        self.cancelled.load(Ordering::SeqCst)
+        self.local.load(Ordering::SeqCst)
+            || self.parent.as_ref().is_some_and(|p| p.load(Ordering::SeqCst))
     }
 
     /// Cooperative cancellation checkpoint returning exit `8` when cancelled.
@@ -427,7 +441,7 @@ impl StdFallbackShell {
         let counters = Arc::new(ObligationCounters::default());
         let scope = FallbackScope {
             region,
-            cancel: self.cancel.clone(),
+            cancel: self.cancel.child(),
             counters: Arc::clone(&counters),
         };
         scope.checkpoint()?;
@@ -580,10 +594,13 @@ mod tests {
         assert_eq!(cancel_err.exit, 8);
         assert!(cancel_err.detail.contains("cancelled"));
 
-        // 3. Worker failure triggers cooperative cancellation and still joins every sibling cleanly.
+        // 3. Worker failure triggers cooperative cancellation of its region (joining every sibling cleanly)
+        //    WITHOUT poisoning subsequent unrelated regions on the same StdFallbackShell.
         let sibling_shell = StdFallbackShell::new();
         let sibling_done = Arc::new(AtomicUsize::new(0));
         let sibling_done_ref = Arc::clone(&sibling_done);
+        let region_cancelled = Arc::new(AtomicBool::new(false));
+        let region_cancelled_ref = Arc::clone(&region_cancelled);
         let worker_err = sibling_shell
             .run_region("kill-as-worker-cancel", |scope| {
                 let tasks: Vec<WorkerTask<()>> = vec![
@@ -593,12 +610,25 @@ mod tests {
                         Ok(())
                     }),
                 ];
-                scope.run_scoped_workers(tasks)
+                let res = scope.run_scoped_workers(tasks);
+                region_cancelled_ref.store(scope.is_cancelled(), Ordering::SeqCst);
+                res
             })
             .unwrap_err();
         assert_eq!(worker_err.exit, 8);
-        assert!(sibling_shell.cancel_token().is_cancelled());
+        assert!(region_cancelled.load(Ordering::SeqCst), "failing worker must cancel its own region");
+        assert!(
+            !sibling_shell.cancel_token().is_cancelled(),
+            "region-local cancellation must not poison the parent StdFallbackShell"
+        );
         assert_eq!(sibling_done.load(Ordering::SeqCst), 1, "sibling thread must be joined even on peer error");
+        let (followup, _) = sibling_shell
+            .run_region("kill-as-followup-clean", |scope| {
+                scope.checkpoint()?;
+                Ok(77_u32)
+            })
+            .expect("subsequent region on same shell must succeed");
+        assert_eq!(followup, 77);
 
         // 4. Leaked obligation refuses region close with exit 8.
         let leak_err = shell
@@ -610,7 +640,7 @@ mod tests {
         assert_eq!(leak_err.exit, 8);
         assert!(leak_err.detail.contains("leaked obligation"));
 
-        // 4. Doctor fallback JSON explicitly prints runtime: "std-fallback" and withdraws asupersync claim.
+        // 5. Doctor fallback JSON explicitly prints runtime: "std-fallback" and withdraws asupersync claim.
         let report = DoctorProbeReport::std_fallback("INT-AS-001 failed after one fix cycle");
         assert_eq!(report.state, RuntimeState::StdFallback);
         assert!(report.cx_checkpoint_ok);

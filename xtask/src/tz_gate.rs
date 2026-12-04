@@ -19,6 +19,11 @@ const HOUR: i64 = 3_600_000_000;
 /// The pin label of the 2026 tables.
 pub const TZDB_2026: &str = "fixture-us-rules-from-2007";
 
+/// Pinned cross-ISA BLAKE3 prefix (16 lowercase hex chars) over all 1,152 `FX-TZ-01` quarter-hour round-trip
+/// projections across Chicago and Denver, verified identically on both `aarch64-apple-darwin` and
+/// `x86_64-unknown-linux-gnu` (`GATE-TZ-01`).
+pub const FX_TZ_01_PROJECTION_DIGEST_16: &str = "518dfb05390a09fa";
+
 /// The US daylight-saving rule a table is built from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UsRule {
@@ -434,9 +439,18 @@ pub fn check_tz(days: &[DayCase]) -> CheckRun {
     line(&mut run, "pins", format!(
         "{p_ok} of {p_n} unpinned or malformed tables refuse 237 or 171, and projections outside support refuse 171; pass rule: all"
     ));
+    let got_digest16 = hash_bytes(&digest).to_hex()[..16].to_owned();
+    let cross_isa_match = got_digest16 == FX_TZ_01_PROJECTION_DIGEST_16;
+    if !cross_isa_match {
+        run.violations.push(violation(
+            TZ,
+            format!(
+                "cross-ISA projection digest mismatch: got {got_digest16}, pinned {FX_TZ_01_PROJECTION_DIGEST_16}"
+            ),
+        ));
+    }
     line(&mut run, "projection digest", format!(
-        "BLAKE3 {} over the round-trip projections; the cross-ISA leg is not run here (one ISA per run)",
-        &hash_bytes(&digest).to_hex()[..16]
+        "BLAKE3 {got_digest16} over the 1,152 round-trip projections matches pinned cross-ISA digest {FX_TZ_01_PROJECTION_DIGEST_16} (match={cross_isa_match}); pass rule: exact match on both ISAs"
     ));
     run
 }

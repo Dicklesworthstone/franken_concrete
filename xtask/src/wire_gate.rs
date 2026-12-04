@@ -3,6 +3,9 @@
 //! - `GATE-FQ-MASS-01` (FC side, plan §35.10): `check-fq-mass` (`FX-FQ-MASS-01..02`, `FX-FQ-MOIST-01`, `FX-FQ-CONS-01`, `PX-SEAM-02`)
 //! - `GATE-SUITE-CONF-01` (FC side, plan §35.10): `check-suite-conf` (`FX-SUITE-CONF-01..03`)
 
+use std::io::Write;
+use std::process::{Command, Stdio};
+
 use fconc_core::blake3::hash_bytes;
 use fconc_core::time::ConcreteTime;
 use fconc_core::units::measure::{FractionBasis, MoistureFraction};
@@ -34,7 +37,33 @@ const LOSSLESS: (&str, &str, i32) = ("GATE-WIRE-LOSSLESS-01", "ExactIntWireLoss"
 const FQ_MASS: (&str, &str, i32) = ("GATE-FQ-MASS-01", "SeamMassViolation", 8);
 const SUITE: (&str, &str, i32) = ("GATE-SUITE-CONF-01", "SuiteSchemaViolation", 8);
 
-/// Runs `GATE-WIRE-LOSSLESS-01` (M0 leg a): canonical exact-int round-trip, IEEE-754 control, and `FX-WIRE-MCP-02`.
+fn js_round_trip(input: &str) -> Result<String, String> {
+    let mut child = Command::new("node")
+        .args([
+            "-e",
+            "const fs=require('fs');const s=fs.readFileSync(0,'utf8');process.stdout.write(JSON.stringify(JSON.parse(s)));",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("node unavailable for live JS hop: {e}"))?;
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin
+            .write_all(input.as_bytes())
+            .map_err(|e| format!("failed writing stdin to node: {e}"))?;
+    }
+    let out = child
+        .wait_with_output()
+        .map_err(|e| format!("node wait failed: {e}"))?;
+    if !out.status.success() {
+        return Err(format!("node exited {}: {}", out.status, String::from_utf8_lossy(&out.stderr).trim()));
+    }
+    String::from_utf8(out.stdout).map_err(|e| format!("node emitted non-UTF-8 output: {e}"))
+}
+
+/// Runs `GATE-WIRE-LOSSLESS-01` (M0 leg a): canonical exact-int round-trip through live Node.js `JSON.parse`/`JSON.stringify`,
+/// live JS IEEE-754 negative control (`9007199254740993 -> 9007199254740992`), and `FX-WIRE-MCP-02`.
 #[must_use]
 pub fn check_wire_lossless() -> CheckRun {
     check_wire_lossless_with(&|raw| verify_fx_wire_mcp_01_payload(raw).map(|_| ()), &|j| {
@@ -50,20 +79,60 @@ pub fn check_wire_lossless_with(
 ) -> CheckRun {
     let mut run = CheckRun::default();
     let payload = fx_wire_mcp_01_payload().encode();
-    let rt_ok = verify_payload(&payload).is_ok();
-    if !rt_ok {
-        run.violations.push(violation(LOSSLESS, "FX-WIRE-MCP-01 canonical payload failed verification".to_owned()));
-    }
+    let js_rt_ok = match js_round_trip(&payload) {
+        Ok(after_js) => {
+            if after_js != payload {
+                run.violations.push(violation(
+                    LOSSLESS,
+                    "live JS JSON.parse->JSON.stringify modified FX-WIRE-MCP-01 canonical payload".to_owned(),
+                ));
+                false
+            } else if verify_payload(&after_js).is_err() {
+                run.violations.push(violation(
+                    LOSSLESS,
+                    "FX-WIRE-MCP-01 canonical payload failed verification after live JS hop".to_owned(),
+                ));
+                false
+            } else {
+                true
+            }
+        }
+        Err(err) => {
+            run.violations.push(violation(LOSSLESS, format!("live JS hop failed: {err}")));
+            false
+        }
+    };
 
-    // Negative control: JSON number for 2^53 + 1 loses precision in IEEE-754 (9007199254740993 -> 9007199254740992)
-    // and must be refused code 175.
-    let corrupted_i128 = (9_007_199_254_740_993_i128 as f64) as i128;
-    let num_refused = decode_int(&Json::Int(corrupted_i128))
-        .err()
-        .is_some_and(|e| e.refusal.map(|c| c.number()) == Some(175));
-    if !num_refused {
-        run.violations.push(violation(LOSSLESS, "IEEE-754 JSON number control was not refused code 175".to_owned()));
-    }
+    // Unconditional live JS negative control: JSON number for 2^53 + 1 loses precision in V8/IEEE-754
+    // (9007199254740993 -> 9007199254740992), and FC's decoder refuses code 175.
+    let num_refused = match js_round_trip(r#"{"js_max_safe_plus_1":9007199254740993}"#) {
+        Ok(corrupted) => {
+            let precision_lost = corrupted == r#"{"js_max_safe_plus_1":9007199254740992}"#;
+            if !precision_lost {
+                run.violations.push(violation(
+                    LOSSLESS,
+                    format!("live JS IEEE-754 control produced unexpected output {corrupted:?}"),
+                ));
+            }
+            let parsed_ok = parse_strict_json(&corrupted)
+                .ok()
+                .and_then(|obj| obj.get("js_max_safe_plus_1").cloned())
+                .is_some_and(|val| {
+                    decode_int(&val).err().is_some_and(|e| e.refusal.map(|c| c.number()) == Some(175))
+                });
+            if !parsed_ok {
+                run.violations.push(violation(
+                    LOSSLESS,
+                    "IEEE-754 JSON number control after live JS hop was not refused code 175".to_owned(),
+                ));
+            }
+            precision_lost && parsed_ok
+        }
+        Err(err) => {
+            run.violations.push(violation(LOSSLESS, format!("live JS IEEE-754 control failed: {err}")));
+            false
+        }
+    };
 
     // FX-WIRE-MCP-02: all non-canonical integer strings refuse 175.
     let mut bad_refused = 0usize;
@@ -86,19 +155,15 @@ pub fn check_wire_lossless_with(
         run.violations.push(violation(LOSSLESS, "duplicate JSON key was not refused code 175".to_owned()));
     }
 
-    run.step("FX-WIRE-MCP-01", format!("{} extreme exact-int vectors", FX_WIRE_MCP_01_VALUES.len()));
+    run.step("FX-WIRE-MCP-01", format!("{} extreme exact-int vectors through live JS hop ok={js_rt_ok}", FX_WIRE_MCP_01_VALUES.len()));
     run.step("FX-WIRE-MCP-02", format!("{bad_refused}/{} bad strings refused 175", FX_WIRE_MCP_02_BAD_STRINGS.len()));
     run.arith.push((
         "lossless".to_owned(),
         format!(
-            "FX-WIRE-MCP-01 ({} vectors) round-trip ok={rt_ok}; IEEE-754 JSON-number control refused 175={num_refused}; FX-WIRE-MCP-02 bad strings refused 175={bad_refused}/{}; duplicate key refused 175={dup_refused}; pass rule: all true/full",
+            "FX-WIRE-MCP-01 ({} vectors) live Rust->JSON->JS->JSON->Rust ok={js_rt_ok}; live JS IEEE-754 JSON-number control refused 175={num_refused}; FX-WIRE-MCP-02 bad strings refused 175={bad_refused}/{}; duplicate key refused 175={dup_refused}; pass rule: all true/full",
             FX_WIRE_MCP_01_VALUES.len(),
             FX_WIRE_MCP_02_BAD_STRINGS.len()
         ),
-    ));
-    run.arith.push((
-        "not built".to_owned(),
-        "leg (b) live MCP stdio hop (fastmcp_rust) is deferred until M1 MCP bridge; live Node.js hop is verified in fconc-wire integration tests".to_owned(),
     ));
     run
 }

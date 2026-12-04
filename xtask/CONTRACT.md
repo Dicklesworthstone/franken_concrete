@@ -11,7 +11,8 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
 `check-closure` (GATE-CLOSURE-01's production and test legs), `check-spec-exec` (GATE-SPEC-EXEC-01),
 `check-ms-dag` (GATE-MS-DAG-01), `check-kill-coherence` (GATE-KILL-COHERENCE-01), `check-numprof`
 (GATE-NUMPROF-01), `check-fq-schema` (GATE-FQ-IFACE-00), `check-sealer-isolation` (GATE-SEAL-01 M0 leg),
-`gen-refusals` and `check-all`. `check-atlas-dag` also checks `registries/solvers.toml` (`ADR-ATLAS-04`).
+`gen-refusals`, `gen-closure-table` (byte-identical `registries/closure_table.md`, enforced by `check-core-closure`),
+and `check-all`. `check-atlas-dag` also checks `registries/solvers.toml` (`ADR-ATLAS-04`).
 `sha256` is lifted from franken_mining; `sha1` is original.
 
 ## Inputs

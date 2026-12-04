@@ -30,6 +30,15 @@ fn abs_rational(x: Rational) -> Result<Rational> {
     if x < Rational::ZERO { x.checked_neg() } else { Ok(x) }
 }
 
+/// Converts an exact non-negative basis-point gap bound (`registries/solvers.toml` `max_verified_gap_bps`)
+/// into an exact [`Rational`] fraction (`bps / 10_000`).
+///
+/// # Errors
+/// Returns `FCONC-REF-172` (`QuantityOverflow`) only if conversion fails (unreachable for `u64`).
+pub fn max_gap_from_bps(bps: u64) -> Result<Rational> {
+    Rational::new(i128::from(bps), 10_000)
+}
+
 /// Verifies that an exact relative gap between `incumbent` and `verified_bound` does not exceed `max_gap`.
 ///
 /// The denominator is `max(|verified_bound|, 1)` so zero-objective instances stay exact without division by zero.

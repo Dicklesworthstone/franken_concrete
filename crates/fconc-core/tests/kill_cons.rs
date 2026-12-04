@@ -113,10 +113,19 @@ fn fx_kill_cons_01_rejects_malformed_inputs() {
     let mut blank = sample_input(1000, 12_000, 11_000);
     blank.separating_measurement = "   ".to_owned();
     assert_eq!(evaluate_kill_cons_1(Some(&blank)).unwrap_err().code, RefusalCode::SupportMismatch);
+    let mut untrimmed = sample_input(1000, 12_000, 11_000);
+    untrimmed.tenant = " tenant-alpha ".to_owned();
+    assert_eq!(evaluate_kill_cons_1(Some(&untrimmed)).unwrap_err().code, RefusalCode::SupportMismatch);
+    let mut ctrl = sample_input(1000, 12_000, 11_000);
+    ctrl.plant = "plant\n01".to_owned();
+    assert_eq!(evaluate_kill_cons_1(Some(&ctrl)).unwrap_err().code, RefusalCode::SupportMismatch);
 }
 
 #[test]
 fn solver_verified_gap_enforces_exact_bound_and_refuses_452() {
+    use fconc_core::solver::max_gap_from_bps;
+    assert_eq!(max_gap_from_bps(200).unwrap(), rat(2, 100));
+    assert_eq!(max_gap_from_bps(0).unwrap(), Rational::ZERO);
     // 2% max gap (200 bps): incumbent 102, verified bound 100 -> gap = 2/100 == max -> passes.
     let ok = check_verified_gap(Sense::Minimize, rat(102, 1), rat(100, 1), rat(2, 100)).unwrap();
     assert_eq!(ok.relative_gap, rat(1, 50));

@@ -3890,6 +3890,69 @@ fn gate_capsule_01_ledger_and_solvers_registry_adr_atlas_04() {
         "{:?}",
         s_crate_neg.violations
     );
+    // Wire registries/solvers.toml exact max_verified_gap_bps directly through fconc_core::solver::check_verified_gap.
+    let doc = xtask::toml::parse(&solvers_raw).unwrap();
+    for (_, keys) in doc.tables.iter().filter(|(t, _)| t == "family") {
+        let Some(xtask::toml::Value::Str(raw_bps)) = xtask::toml::get(keys, "max_verified_gap_bps") else {
+            panic!("missing max_verified_gap_bps");
+        };
+        let bps = u64::try_from(fconc_core::units::wire::parse_exact(raw_bps).unwrap()).unwrap();
+        let bound = fconc_core::solver::max_gap_from_bps(bps).unwrap();
+        let exact_bound = fconc_core::units::Rational::integer(10_000);
+        let at_bound = fconc_core::units::Rational::integer(10_000 + i128::from(bps));
+        fconc_core::solver::check_verified_gap(fconc_core::solver::Sense::Minimize, at_bound, exact_bound, bound).unwrap();
+        let over_bound = fconc_core::units::Rational::integer(10_000 + i128::from(bps) + 1);
+        let err = fconc_core::solver::check_verified_gap(fconc_core::solver::Sense::Minimize, over_bound, exact_bound, bound)
+            .unwrap_err();
+        assert_eq!(err.code, fconc_core::refusal::RefusalCode::GapAboveBound);
+        assert_eq!(err.code.exit(), 4);
+    }
+}
+
+/// GATE-CORE-01 complete check: core + ingest (`fconc-mirror`, `fconc-ingest`) + release + lab isolation +
+/// byte-identical `registries/closure_table.md` (`xtask gen-closure-table`), plus planted table drift (525).
+#[test]
+fn gate_core_01_full_ingest_release_lab_and_closure_table_parity() {
+    use xtask::closure_gate::{
+        CLOSURE_TABLE_PATH, check_core_closure_full, metadata_for, parse_rows, render_closure_table,
+    };
+
+    let root = root();
+    let reg = std::fs::read_to_string(root.join("registries/closure.toml")).unwrap();
+    let lock = std::fs::read_to_string(root.join("Cargo.lock")).unwrap();
+    let table = std::fs::read_to_string(root.join(CLOSURE_TABLE_PATH)).unwrap();
+    assert_eq!(table, render_closure_table(&reg).unwrap(), "registries/closure_table.md must match render_closure_table");
+
+    let atlas = Atlas::parse(&std::fs::read_to_string(root.join("registries/atlas.toml")).unwrap()).unwrap();
+    let cores: Vec<String> = atlas.crates.iter().filter(|c| c.layer == Layer::Core).map(|c| c.name.clone()).collect();
+    let ingests: Vec<String> = atlas.crates.iter().filter(|c| c.layer == Layer::Ingest).map(|c| c.name.clone()).collect();
+    let (targets, _) = parse_rows(&reg).unwrap();
+    let docs: Vec<(String, String)> = targets.iter().map(|t| (t.clone(), metadata_for(&root, t).unwrap())).collect();
+
+    let pos = check_core_closure_full(&reg, &lock, &cores, &ingests, atlas.current, &docs, Some(&table)).unwrap();
+    assert!(pos.violations.is_empty(), "{:?}", pos.violations);
+    assert!(
+        pos.arith.iter().any(|(k, v)| k == "ingest_release_lab" && v.contains("closure table byte-identical: true")),
+        "{:?}",
+        pos.arith
+    );
+    assert!(pos.arith.iter().all(|(k, _)| k != "not built"), "{:?}", pos.arith);
+
+    // Planted negative: drifted closure table refuses FCONC-REF-525 (exit 8).
+    let drifted = format!("{table}\n| drifted | x | 0.1.0 | Normal | src | — | all | fconc-core | none |\n");
+    let neg_drift = check_core_closure_full(&reg, &lock, &cores, &ingests, atlas.current, &docs, Some(&drifted)).unwrap();
+    assert!(
+        neg_drift.violations.iter().any(|v| v.code == "FCONC-REF-525" && v.detail.contains("drifted")),
+        "{:?}",
+        neg_drift.violations
+    );
+    record_pair(
+        "GATE-CORE-01",
+        "gate-core-01-full",
+        &["registries/closure.toml", CLOSURE_TABLE_PATH, "Cargo.lock"],
+        &pos,
+        &neg_drift,
+    );
 }
 
 /// GATE-DATA-RHO-01, M0 in part (P2.md:1198; P5B §33.4; App. D.2; IR-19): the lane planning record re-derives from

@@ -1,0 +1,26 @@
+{
+  "schema": "fconc.time.project.v1",
+  "site_namespace": "11",
+  "zone": "America/Chicago",
+  "tzdb": "fixture-us-rules-from-2007",
+  "support_start_us": "1767225600000000",
+  "support_end_us": "1798761600000000",
+  "initial_offset_s": "-21600",
+  "fold_rule": "earlier",
+  "gap_rule": "refuse",
+  "transitions": [
+    { "at_us": "1772956800000000", "offset_after_s": "-18000" },
+    { "at_us": "1793516400000000", "offset_after_s": "-21600" }
+  ],
+  "mode": "civil_to_utc",
+  "local": {
+    "year": "2026",
+    "month": "11",
+    "day": "1",
+    "hour": "1",
+    "minute": "30",
+    "second": "0",
+    "microsecond": "0"
+  },
+  "stated_offset_s": null
+}

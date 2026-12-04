@@ -77,6 +77,10 @@ pub enum KillCons1Verdict {
     },
 }
 
+fn valid_label(s: &str) -> bool {
+    !s.is_empty() && s.trim() == s && !s.chars().any(char::is_control)
+}
+
 /// Evaluates `KILL-CONS-1` (`FX-KILL-CONS-01`) over an optional tenant qualification window.
 ///
 /// - `None` -> [`KillCons1Verdict::NotRun`] with `reason: "no_tenant"`.
@@ -86,20 +90,20 @@ pub enum KillCons1Verdict {
 ///
 /// # Errors
 /// Returns `FCONC-REF-172` (`QuantityOverflow`) or `FCONC-REF-171` (`SupportMismatch`) if inputs are invalid
-/// (blank labels, non-positive usage, negative noise, or `noise_lcb_90 > noise_point_estimate`).
+/// (blank/untrimmed/control labels, non-positive usage, negative noise, or `noise_lcb_90 > noise_point_estimate`).
 pub fn evaluate_kill_cons_1(input: Option<&TenantQualificationInput>) -> Result<KillCons1Verdict> {
     let Some(inp) = input else {
         return Ok(KillCons1Verdict::NotRun { reason: "no_tenant" });
     };
-    if inp.tenant.trim().is_empty()
-        || inp.plant.trim().is_empty()
-        || inp.period.trim().is_empty()
-        || inp.next_period.trim().is_empty()
-        || inp.separating_measurement.trim().is_empty()
+    if !valid_label(&inp.tenant)
+        || !valid_label(&inp.plant)
+        || !valid_label(&inp.period)
+        || !valid_label(&inp.next_period)
+        || !valid_label(&inp.separating_measurement)
     {
         return Err(UnitError::new(
             RefusalCode::SupportMismatch,
-            "tenant, plant, period, next_period, and separating_measurement must be non-empty",
+            "tenant, plant, period, next_period, and separating_measurement must be non-empty, trimmed, and control-free",
         ));
     }
     if inp.monthly_cement_usage <= Rational::ZERO {

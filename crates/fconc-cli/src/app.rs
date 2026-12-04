@@ -11,6 +11,7 @@ mod scenario;
 mod scorecard;
 mod source_availability;
 mod sources;
+mod time;
 mod water;
 
 use fconc_core::acceptance::{
@@ -453,6 +454,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("conserved molecular transitions and raw observational residuals"),
                         Json::str("paired forecast scorecards with complete declared denominators"),
                         Json::str("operation-specific source rights, inherited notices and confidentiality audits"),
+                        Json::str("pinned civil-time projection with DST gap/fold rules"),
                     ]),
                 ),
             ]);
@@ -773,6 +775,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::LedgerRestoreVerify => ledger::restore(args)?,
         Verb::LedgerRecover => ledger::preview(args)?,
         Verb::EnvelopeVerify => envelope_verify(args)?,
+        Verb::TimeProject => time::project(args)?,
     };
     Ok((output, None))
 }

@@ -82,8 +82,8 @@ fn fixtures_fx_env_ex_01_and_epi_01_decode_cleanly() {
 fn gate_wire_lossless_01_leg_a_rust_js_rust_and_control() {
     let payload = fx_wire_mcp_01_payload().encode();
 
-    // If `node` is installed on the test host, run the literal JavaScript JSON.parse -> JSON.stringify hop.
-    if let Ok(mut child) = Command::new("node")
+    // Live JavaScript JSON.parse -> JSON.stringify round-trip (unconditional; fails if node is absent or corrupts).
+    let mut child = Command::new("node")
         .args([
             "-e",
             "const fs=require('fs');const s=fs.readFileSync(0,'utf8');process.stdout.write(JSON.stringify(JSON.parse(s)));",
@@ -91,35 +91,35 @@ fn gate_wire_lossless_01_leg_a_rust_js_rust_and_control() {
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
-    {
-        child.stdin.as_mut().unwrap().write_all(payload.as_bytes()).unwrap();
-        let output = child.wait_with_output().unwrap();
-        assert!(output.status.success(), "node round-trip failed");
-        let after_js = String::from_utf8(output.stdout).unwrap();
-        assert_eq!(after_js, payload, "Rust -> JSON -> JS -> JSON -> Rust must be byte-identical");
-        verify_fx_wire_mcp_01_payload(&after_js).expect("decoded post-JS payload must match exactly");
+        .expect("GATE-WIRE-LOSSLESS-01 requires `node` for the unconditional live JS round-trip hop");
+    child.stdin.as_mut().unwrap().write_all(payload.as_bytes()).unwrap();
+    let output = child.wait_with_output().unwrap();
+    assert!(output.status.success(), "node round-trip failed: {}", String::from_utf8_lossy(&output.stderr));
+    let after_js = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(after_js, payload, "Rust -> JSON -> JS -> JSON -> Rust must be byte-identical");
+    verify_fx_wire_mcp_01_payload(&after_js).expect("decoded post-JS payload must match exactly");
 
-        // Negative control through JS: sending 2^53 + 1 as a JSON number loses precision in JS Number
-        // (9007199254740993 -> 9007199254740992), and FC's decoder refuses FCONC-REF-175.
-        let control_in = r#"{"js_max_safe_plus_1":9007199254740993}"#;
-        let mut c2 = Command::new("node")
-            .args([
-                "-e",
-                "const fs=require('fs');const s=fs.readFileSync(0,'utf8');process.stdout.write(JSON.stringify(JSON.parse(s)));",
-            ])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .unwrap();
-        c2.stdin.as_mut().unwrap().write_all(control_in.as_bytes()).unwrap();
-        let out2 = c2.wait_with_output().unwrap();
-        let corrupted = String::from_utf8(out2.stdout).unwrap();
-        assert_eq!(corrupted, r#"{"js_max_safe_plus_1":9007199254740992}"#);
-        let parsed = parse_strict_json(&corrupted).unwrap();
-        let err = ExactInt::from_json(parsed.get("js_max_safe_plus_1").unwrap(), "js_max_safe_plus_1").unwrap_err();
-        assert_eq!(err.refusal, Some(RefusalCode::NonCanonicalExactInteger));
-        assert_eq!(err.exit, 3);
-    }
+    // Negative control through JS: sending 2^53 + 1 as a JSON number loses precision in JS Number
+    // (9007199254740993 -> 9007199254740992), and FC's decoder refuses FCONC-REF-175.
+    let control_in = r#"{"js_max_safe_plus_1":9007199254740993}"#;
+    let mut c2 = Command::new("node")
+        .args([
+            "-e",
+            "const fs=require('fs');const s=fs.readFileSync(0,'utf8');process.stdout.write(JSON.stringify(JSON.parse(s)));",
+        ])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("GATE-WIRE-LOSSLESS-01 requires `node` for the live JS IEEE-754 negative control");
+    c2.stdin.as_mut().unwrap().write_all(control_in.as_bytes()).unwrap();
+    let out2 = c2.wait_with_output().unwrap();
+    assert!(out2.status.success(), "node negative-control hop failed");
+    let corrupted = String::from_utf8(out2.stdout).unwrap();
+    assert_eq!(corrupted, r#"{"js_max_safe_plus_1":9007199254740992}"#);
+    let parsed = parse_strict_json(&corrupted).unwrap();
+    let err = ExactInt::from_json(parsed.get("js_max_safe_plus_1").unwrap(), "js_max_safe_plus_1").unwrap_err();
+    assert_eq!(err.refusal, Some(RefusalCode::NonCanonicalExactInteger));
+    assert_eq!(err.exit, 3);
 
     // Pure-Rust IEEE-754 control check (runs on every host regardless of node presence).
     let js_num_corrupted = (9_007_199_254_740_993_i128 as f64) as i128;

@@ -160,6 +160,9 @@ pub fn check_solvers_registry(text: &str) -> Result<CheckRun, String> {
     if s(&doc.top, "schema") != Some("FMT-SOLVERS-1") {
         run.violations.push(violation(SOLVER_REG, format!("{SOLVERS_TOML}: schema must be \"FMT-SOLVERS-1\"")));
     }
+    if !matches!(get(&doc.top, "schema_version"), Some(Value::Int(1))) {
+        run.violations.push(violation(SOLVER_REG, format!("{SOLVERS_TOML}: schema_version must be 1")));
+    }
     let oracle_only: Vec<String> = match get(&doc.top, "oracle_only_solvers") {
         Some(Value::Arr(v)) => v.clone(),
         _ => {
@@ -202,7 +205,14 @@ pub fn check_solvers_registry(text: &str) -> Result<CheckRun, String> {
             run.violations.push(violation(SOLVER_REG, format!("{SOLVERS_TOML}: family {id} empty production_solver")));
         }
         let prod_low = prod_solver.to_ascii_lowercase();
-        for forbidden in &oracle_only {
+        let mut forbidden_set = std::collections::BTreeSet::new();
+        for f in ORACLE_ONLY_SOLVERS {
+            forbidden_set.insert(f.to_owned());
+        }
+        for f in &oracle_only {
+            forbidden_set.insert(f.clone());
+        }
+        for forbidden in &forbidden_set {
             if prod_low.contains(&forbidden.to_ascii_lowercase())
                 || prod_crate.eq_ignore_ascii_case(forbidden)
             {
@@ -214,8 +224,24 @@ pub fn check_solvers_registry(text: &str) -> Result<CheckRun, String> {
                 ));
             }
         }
+        if s(keys, "section").is_none_or(|v| v.trim().is_empty()) {
+            run.violations.push(violation(SOLVER_REG, format!("{SOLVERS_TOML}: family {id} missing section")));
+        }
+        if s(keys, "certificate_kind").is_none_or(|v| v.trim().is_empty()) {
+            run.violations.push(violation(SOLVER_REG, format!("{SOLVERS_TOML}: family {id} missing certificate_kind")));
+        }
         match get(keys, "oracles") {
-            Some(Value::Arr(oracles)) if !oracles.is_empty() => {}
+            Some(Value::Arr(oracles)) if !oracles.is_empty() => {
+                let mut seen_oracles = std::collections::BTreeSet::new();
+                for o in oracles {
+                    if o.is_empty() || o.trim() != o || !seen_oracles.insert(o.as_str()) {
+                        run.violations.push(violation(
+                            SOLVER_REG,
+                            format!("{SOLVERS_TOML}: family {id} has blank, untrimmed, or duplicate oracle {o:?}"),
+                        ));
+                    }
+                }
+            }
             _ => run.violations.push(violation(
                 SOLVER_REG,
                 format!("{SOLVERS_TOML}: family {id} must list at least one oracle"),
