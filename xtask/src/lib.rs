@@ -50,6 +50,7 @@ pub mod cons_gate;
 pub mod crash_gate;
 pub mod data_avail_gate;
 pub mod data_rights_gate;
+pub mod datarho_gate;
 pub mod determ_gate;
 pub mod econ_gate;
 pub mod env_gate;

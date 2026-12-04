@@ -1,0 +1,230 @@
+{
+ "schema": "DATA-RHO-PLAN-1",
+ "gate": "GATE-DATA-RHO-01",
+ "note": "Planning quantities only (IR-19): none of them can change a lane's Day-1 test, critical value, alpha_i, delta_min or analysis month (GATE-FCST-01).",
+ "lanes": [
+  {
+   "lane": "RL-CON-01",
+   "sources": [
+    {
+     "source": "USGS Mineral Industry Surveys, cement (monthly)",
+     "archive": {
+      "kind": "Pending",
+      "blocker": "the USGS NMIC cement page (the Mineral Industry Surveys issue archive) returned HTTP 504 and then 'Site under maintenance' on 2026-12-03; the audit runs when it is back"
+     }
+    }
+   ],
+   "rho_basis": "Stress",
+   "scenarios": {
+    "rho_d": [
+     "0.3",
+     "0.35"
+    ],
+    "phi": "0.3"
+   },
+   "k": 38,
+   "alpha_i": "1/120",
+   "delta_min": "0.3",
+   "power": "0.8",
+   "n_req": 117,
+   "n_eff_per_year": {
+    "lower": "17.601",
+    "upper": "20.292"
+   },
+   "n_eff_at_analysis": {
+    "months": 24,
+    "lower": "35.203",
+    "upper": "40.585"
+   },
+   "horizon_months_at_lower": 80,
+   "analysis_month": 24,
+   "label": "DescriptiveOnly{InsufficientEvidence}",
+   "label_basis": "the conservative plan (rho_d 0.35) reaches n_req 117 by month 24: false"
+  },
+  {
+   "lane": "RL-CON-02",
+   "sources": [
+    {
+     "source": "USGS Mineral Industry Surveys, cement (monthly)",
+     "archive": {
+      "kind": "Pending",
+      "blocker": "the USGS NMIC cement page (the Mineral Industry Surveys issue archive) returned HTTP 504 and then 'Site under maintenance' on 2026-12-03; the audit runs when it is back"
+     }
+    }
+   ],
+   "rho_basis": "Stress",
+   "scenarios": {
+    "rho_d": [
+     "0.3",
+     "0.35"
+    ],
+    "phi": "0.3"
+   },
+   "k": 59,
+   "alpha_i": "1/120",
+   "delta_min": "0.3",
+   "power": "0.8",
+   "n_req": 117,
+   "n_eff_per_year": {
+    "lower": "17.898",
+    "upper": "20.719"
+   },
+   "n_eff_at_analysis": {
+    "months": 24,
+    "lower": "35.796",
+    "upper": "41.438"
+   },
+   "horizon_months_at_lower": 79,
+   "analysis_month": 24,
+   "label": "DescriptiveOnly{InsufficientEvidence}",
+   "label_basis": "the conservative plan (rho_d 0.35) reaches n_req 117 by month 24: false"
+  },
+  {
+   "lane": "RL-CON-03",
+   "sources": [
+    {
+     "source": "BLS PPI WPU1322 first prints in ALFRED (FRED API)",
+     "archive": {
+      "kind": "Partial",
+      "coverage": {
+       "from_month": "2015-03",
+       "to_month": "2026-10"
+      },
+      "gaps": [
+       "2015-04",
+       "2025-10"
+      ],
+      "audited_at": "2026-12-04T03:23:39Z",
+      "evidence": {
+       "path": "archive/forecasts/data_rho/alfred_rl-con-03.json",
+       "sha256": "d7efb55329f0396a56acd505672142579b89be03645c9b5afbf4308d3ca8f49f"
+      }
+     }
+    },
+    {
+     "source": "BLS PPI WPU1331 first prints in ALFRED (FRED API)",
+     "archive": {
+      "kind": "Partial",
+      "coverage": {
+       "from_month": "2015-03",
+       "to_month": "2026-10"
+      },
+      "gaps": [
+       "2015-04",
+       "2025-10"
+      ],
+      "audited_at": "2026-12-04T03:23:39Z",
+      "evidence": {
+       "path": "archive/forecasts/data_rho/alfred_rl-con-03.json",
+       "sha256": "d7efb55329f0396a56acd505672142579b89be03645c9b5afbf4308d3ca8f49f"
+      }
+     }
+    },
+    {
+     "source": "BLS PPI WPU1332 first prints in ALFRED (FRED API)",
+     "archive": {
+      "kind": "Partial",
+      "coverage": {
+       "from_month": "2015-03",
+       "to_month": "2026-10"
+      },
+      "gaps": [
+       "2015-04",
+       "2025-10"
+      ],
+      "audited_at": "2026-12-04T03:23:39Z",
+      "evidence": {
+       "path": "archive/forecasts/data_rho/alfred_rl-con-03.json",
+       "sha256": "d7efb55329f0396a56acd505672142579b89be03645c9b5afbf4308d3ca8f49f"
+      }
+     }
+    },
+    {
+     "source": "BLS PPI WPU1333 first prints in ALFRED (FRED API)",
+     "archive": {
+      "kind": "Partial",
+      "coverage": {
+       "from_month": "2015-03",
+       "to_month": "2026-10"
+      },
+      "gaps": [
+       "2015-04",
+       "2025-10"
+      ],
+      "audited_at": "2026-12-04T03:23:39Z",
+      "evidence": {
+       "path": "archive/forecasts/data_rho/alfred_rl-con-03.json",
+       "sha256": "d7efb55329f0396a56acd505672142579b89be03645c9b5afbf4308d3ca8f49f"
+      }
+     }
+    },
+    {
+     "source": "BLS PPI WPU1334 first prints in ALFRED (FRED API)",
+     "archive": {
+      "kind": "Partial",
+      "coverage": {
+       "from_month": "2015-03",
+       "to_month": "2026-10"
+      },
+      "gaps": [
+       "2015-04",
+       "2025-10"
+      ],
+      "audited_at": "2026-12-04T03:23:39Z",
+      "evidence": {
+       "path": "archive/forecasts/data_rho/alfred_rl-con-03.json",
+       "sha256": "d7efb55329f0396a56acd505672142579b89be03645c9b5afbf4308d3ca8f49f"
+      }
+     }
+    },
+    {
+     "source": "BLS PPI WPU1335 first prints in ALFRED (FRED API)",
+     "archive": {
+      "kind": "Partial",
+      "coverage": {
+       "from_month": "2015-03",
+       "to_month": "2026-10"
+      },
+      "gaps": [
+       "2015-04",
+       "2015-08",
+       "2016-08",
+       "2025-10"
+      ],
+      "audited_at": "2026-12-04T03:23:39Z",
+      "evidence": {
+       "path": "archive/forecasts/data_rho/alfred_rl-con-03.json",
+       "sha256": "d7efb55329f0396a56acd505672142579b89be03645c9b5afbf4308d3ca8f49f"
+      }
+     }
+    }
+   ],
+   "rho_basis": "Stress",
+   "scenarios": {
+    "rho_d": [
+     "0.3",
+     "0.35"
+    ],
+    "phi": "0.3"
+   },
+   "k": 6,
+   "alpha_i": "1/120",
+   "delta_min": "0.3",
+   "power": "0.8",
+   "n_req": 117,
+   "n_eff_per_year": {
+    "lower": "14.098",
+    "upper": "15.508"
+   },
+   "n_eff_at_analysis": {
+    "months": 24,
+    "lower": "28.196",
+    "upper": "31.015"
+   },
+   "horizon_months_at_lower": 100,
+   "analysis_month": 24,
+   "label": "DescriptiveOnly{InsufficientEvidence}",
+   "label_basis": "the conservative plan (rho_d 0.35) reaches n_req 117 by month 24: false"
+  }
+ ]
+}

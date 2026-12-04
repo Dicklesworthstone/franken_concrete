@@ -1,0 +1,246 @@
+{
+ "schema": "DATA-RHO-ALFRED-1",
+ "lane": "RL-CON-03",
+ "captured_at": "2026-12-04T03:23:39Z",
+ "notice": "This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Underlying data: U.S. Bureau of Labor Statistics Producer Price Indexes.",
+ "raw_store": "local only ($BIG_SCRATCH/franken_concrete/alfred); FRED API output is not committed",
+ "late_days": 60,
+ "series": [
+  {
+   "series": "WPU1322",
+   "captures": {
+    "vintagedates": {
+     "url": "https://api.stlouisfed.org/fred/series/vintagedates?series_id=WPU1322&file_type=json",
+     "local_path": "/Volumes/SANDISK_SSD/scratch/franken_concrete/alfred/2026-12-04/WPU1322.vintagedates.json",
+     "bytes": 2005,
+     "sha256": "27ace679836d1e6c3214e28fa6122f9cca78ff3562c3721772b64a588edfae94"
+    },
+    "initial_release": {
+     "url": "https://api.stlouisfed.org/fred/series/observations?series_id=WPU1322&realtime_start=1776-07-04&realtime_end=9999-12-31&output_type=4&file_type=json",
+     "local_path": "/Volumes/SANDISK_SSD/scratch/franken_concrete/alfred/2026-12-04/WPU1322.initial_release.json",
+     "bytes": 13839,
+     "sha256": "6596d4da287179090291323a5a681c70da4b536e39d074eb985f502439818977"
+    }
+   },
+   "derived": {
+    "vintages": 142,
+    "first_vintage": "2015-03-13",
+    "last_vintage": "2026-11-13",
+    "coverage": {
+     "from_month": "2015-03",
+     "to_month": "2026-10"
+    },
+    "months_covered": 138,
+    "gaps": [
+     {
+      "month": "2015-04",
+      "reason": "first released with 2015-05 on 2015-06-12; not separately archived"
+     },
+     {
+      "month": "2025-10",
+      "reason": "first released with 2025-11 on 2026-01-14; not separately archived"
+     }
+    ],
+    "late_first_prints": []
+   }
+  },
+  {
+   "series": "WPU1331",
+   "captures": {
+    "vintagedates": {
+     "url": "https://api.stlouisfed.org/fred/series/vintagedates?series_id=WPU1331&file_type=json",
+     "local_path": "/Volumes/SANDISK_SSD/scratch/franken_concrete/alfred/2026-12-04/WPU1331.vintagedates.json",
+     "bytes": 2005,
+     "sha256": "27ace679836d1e6c3214e28fa6122f9cca78ff3562c3721772b64a588edfae94"
+    },
+    "initial_release": {
+     "url": "https://api.stlouisfed.org/fred/series/observations?series_id=WPU1331&realtime_start=1776-07-04&realtime_end=9999-12-31&output_type=4&file_type=json",
+     "local_path": "/Volumes/SANDISK_SSD/scratch/franken_concrete/alfred/2026-12-04/WPU1331.initial_release.json",
+     "bytes": 13839,
+     "sha256": "456a15755e0bbf1e4d3f2ea5d903a720a6e9286d9566511058ce10dbb0154764"
+    }
+   },
+   "derived": {
+    "vintages": 142,
+    "first_vintage": "2015-03-13",
+    "last_vintage": "2026-11-13",
+    "coverage": {
+     "from_month": "2015-03",
+     "to_month": "2026-10"
+    },
+    "months_covered": 138,
+    "gaps": [
+     {
+      "month": "2015-04",
+      "reason": "first released with 2015-05 on 2015-06-12; not separately archived"
+     },
+     {
+      "month": "2025-10",
+      "reason": "first released with 2025-11 on 2026-01-14; not separately archived"
+     }
+    ],
+    "late_first_prints": []
+   }
+  },
+  {
+   "series": "WPU1332",
+   "captures": {
+    "vintagedates": {
+     "url": "https://api.stlouisfed.org/fred/series/vintagedates?series_id=WPU1332&file_type=json",
+     "local_path": "/Volumes/SANDISK_SSD/scratch/franken_concrete/alfred/2026-12-04/WPU1332.vintagedates.json",
+     "bytes": 2018,
+     "sha256": "b23fe0c44b670914245296b420a567de5df865f902dfe7d30f21d8db62e8346e"
+    },
+    "initial_release": {
+     "url": "https://api.stlouisfed.org/fred/series/observations?series_id=WPU1332&realtime_start=1776-07-04&realtime_end=9999-12-31&output_type=4&file_type=json",
+     "local_path": "/Volumes/SANDISK_SSD/scratch/franken_concrete/alfred/2026-12-04/WPU1332.initial_release.json",
+     "bytes": 13839,
+     "sha256": "422051ff4987297d5060d6846f327d8899a445fb9ac3aec0e92a0068ad1de5ba"
+    }
+   },
+   "derived": {
+    "vintages": 143,
+    "first_vintage": "2015-03-13",
+    "last_vintage": "2026-11-13",
+    "coverage": {
+     "from_month": "2015-03",
+     "to_month": "2026-10"
+    },
+    "months_covered": 138,
+    "gaps": [
+     {
+      "month": "2015-04",
+      "reason": "first released with 2015-05 on 2015-06-12; not separately archived"
+     },
+     {
+      "month": "2025-10",
+      "reason": "first released with 2025-11 on 2026-01-14; not separately archived"
+     }
+    ],
+    "late_first_prints": []
+   }
+  },
+  {
+   "series": "WPU1333",
+   "captures": {
+    "vintagedates": {
+     "url": "https://api.stlouisfed.org/fred/series/vintagedates?series_id=WPU1333&file_type=json",
+     "local_path": "/Volumes/SANDISK_SSD/scratch/franken_concrete/alfred/2026-12-04/WPU1333.vintagedates.json",
+     "bytes": 2018,
+     "sha256": "b23fe0c44b670914245296b420a567de5df865f902dfe7d30f21d8db62e8346e"
+    },
+    "initial_release": {
+     "url": "https://api.stlouisfed.org/fred/series/observations?series_id=WPU1333&realtime_start=1776-07-04&realtime_end=9999-12-31&output_type=4&file_type=json",
+     "local_path": "/Volumes/SANDISK_SSD/scratch/franken_concrete/alfred/2026-12-04/WPU1333.initial_release.json",
+     "bytes": 13839,
+     "sha256": "5d0d46362c1b978823f561562d400632ef9788b57d88a93d94fb7fb33c01f9fe"
+    }
+   },
+   "derived": {
+    "vintages": 143,
+    "first_vintage": "2015-03-13",
+    "last_vintage": "2026-11-13",
+    "coverage": {
+     "from_month": "2015-03",
+     "to_month": "2026-10"
+    },
+    "months_covered": 138,
+    "gaps": [
+     {
+      "month": "2015-04",
+      "reason": "first released with 2015-05 on 2015-06-12; not separately archived"
+     },
+     {
+      "month": "2025-10",
+      "reason": "first released with 2025-11 on 2026-01-14; not separately archived"
+     }
+    ],
+    "late_first_prints": []
+   }
+  },
+  {
+   "series": "WPU1334",
+   "captures": {
+    "vintagedates": {
+     "url": "https://api.stlouisfed.org/fred/series/vintagedates?series_id=WPU1334&file_type=json",
+     "local_path": "/Volumes/SANDISK_SSD/scratch/franken_concrete/alfred/2026-12-04/WPU1334.vintagedates.json",
+     "bytes": 2005,
+     "sha256": "d134dc64681a890823e0dd4edae6e79986e95870f73091ece1a0e2e3935a5cba"
+    },
+    "initial_release": {
+     "url": "https://api.stlouisfed.org/fred/series/observations?series_id=WPU1334&realtime_start=1776-07-04&realtime_end=9999-12-31&output_type=4&file_type=json",
+     "local_path": "/Volumes/SANDISK_SSD/scratch/franken_concrete/alfred/2026-12-04/WPU1334.initial_release.json",
+     "bytes": 13839,
+     "sha256": "31bf543a384df02857c996ec9016c2af7c5599257b5999af53c01f2af0f7a506"
+    }
+   },
+   "derived": {
+    "vintages": 142,
+    "first_vintage": "2015-03-13",
+    "last_vintage": "2026-11-13",
+    "coverage": {
+     "from_month": "2015-03",
+     "to_month": "2026-10"
+    },
+    "months_covered": 138,
+    "gaps": [
+     {
+      "month": "2015-04",
+      "reason": "first released with 2015-05 on 2015-06-12; not separately archived"
+     },
+     {
+      "month": "2025-10",
+      "reason": "first released with 2025-11 on 2026-01-14; not separately archived"
+     }
+    ],
+    "late_first_prints": []
+   }
+  },
+  {
+   "series": "WPU1335",
+   "captures": {
+    "vintagedates": {
+     "url": "https://api.stlouisfed.org/fred/series/vintagedates?series_id=WPU1335&file_type=json",
+     "local_path": "/Volumes/SANDISK_SSD/scratch/franken_concrete/alfred/2026-12-04/WPU1335.vintagedates.json",
+     "bytes": 1966,
+     "sha256": "3e6cb77b92b26deeb45c7ebd8e81e419759743b9b1235b2a3e226b298e27afce"
+    },
+    "initial_release": {
+     "url": "https://api.stlouisfed.org/fred/series/observations?series_id=WPU1335&realtime_start=1776-07-04&realtime_end=9999-12-31&output_type=4&file_type=json",
+     "local_path": "/Volumes/SANDISK_SSD/scratch/franken_concrete/alfred/2026-12-04/WPU1335.initial_release.json",
+     "bytes": 13829,
+     "sha256": "e8d84438ab99e1e1941fb6a44e1b346f0a139394894c217d524af0751e2b5210"
+    }
+   },
+   "derived": {
+    "vintages": 139,
+    "first_vintage": "2015-03-13",
+    "last_vintage": "2026-11-13",
+    "coverage": {
+     "from_month": "2015-03",
+     "to_month": "2026-10"
+    },
+    "months_covered": 136,
+    "gaps": [
+     {
+      "month": "2015-04",
+      "reason": "first released with 2015-05 on 2015-06-12; not separately archived"
+     },
+     {
+      "month": "2015-08",
+      "reason": "no numeric initial release"
+     },
+     {
+      "month": "2016-08",
+      "reason": "no numeric initial release"
+     },
+     {
+      "month": "2025-10",
+      "reason": "first released with 2025-11 on 2026-01-14; not separately archived"
+     }
+    ],
+    "late_first_prints": []
+   }
+  }
+ ]
+}

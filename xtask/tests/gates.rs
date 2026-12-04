@@ -641,6 +641,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-PROV-01", "M0", "check-prov"),
         ("GATE-TWIN-CAPM-01", "M0", "check-twin-capm"),
         ("GATE-QC-RECOMP-01", "M0", "check-qc-recomp"),
+        ("GATE-DATA-RHO-01", "M0", "check-data-rho"),
         ("GATE-SPEC-EXEC-01", "M0", "check-spec-exec"),
         ("GATE-MS-DAG-01", "M0", "check-ms-dag"),
         ("GATE-KILL-COHERENCE-01", "M0", "check-kill-coherence"),
@@ -3889,4 +3890,53 @@ fn gate_capsule_01_ledger_and_solvers_registry_adr_atlas_04() {
         "{:?}",
         s_crate_neg.violations
     );
+}
+
+/// GATE-DATA-RHO-01, M0 in part (P2.md:1198; P5B §33.4; App. D.2; IR-19): the lane planning record re-derives from
+/// the Day-1 records, and each audited source's availability builds through fconc_core::source_availability with its
+/// evidence pinned. The planted record raises RL-CON-01's label to SkillCandidate; further negatives change an
+/// evidence digest and put a gap outside coverage. Those are checked here and not recorded.
+#[test]
+fn gate_data_rho_01_lane_planning_record() {
+    use xtask::datarho_gate::{LANES, RECORD, check_data_rho, normal_quantile};
+    let pins =
+        [(0.975, 1.959_963_984_540_053_4), (0.8, 0.841_621_233_572_914_4), (1.0 - 1.0 / 120.0, 2.393_979_799_818_51)];
+    for (p, want) in pins {
+        assert!((normal_quantile(p) - want).abs() < 1e-8, "{p}: {}", normal_quantile(p));
+    }
+    let root = root();
+    let record = std::fs::read_to_string(root.join(RECORD)).unwrap();
+    let lanes = std::fs::read_to_string(root.join(LANES)).unwrap();
+    let read = |p: &str| std::fs::read(root.join(p)).ok();
+    let run = check_data_rho(&record, &lanes, &read);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "RL-CON-01: k 38, n_req 117, n_eff at month 24 35.203-40.585, horizon 80 months",
+        "RL-CON-02: k 59, n_req 117, n_eff at month 24 35.796-41.438, horizon 79 months",
+        "RL-CON-03: k 6, n_req 117, n_eff at month 24 28.196-31.015, horizon 100 months",
+        "DescriptiveOnly{InsufficientEvidence}; archive: Partial 2015-03..2026-10, 2 gaps",
+        "sources audited 6; pending (M0 in part) 2",
+        "mismatches 0; pass rule: 0",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let low = "\"label\": \"DescriptiveOnly{InsufficientEvidence}\"";
+    let raised = record.replacen(low, "\"label\": \"SkillCandidate\"", 1);
+    let neg = check_data_rho(&raised, &lanes, &read);
+    let named: Vec<String> = neg.violations.iter().map(|v| format!("{} {}", v.name, v.detail)).collect();
+    assert_eq!(named.len(), 1, "{named:?}");
+    assert!(named[0].starts_with("LanePlanMismatch RL-CON-01: label"), "{named:?}");
+    let digest = record.split("\"sha256\": \"").nth(1).unwrap().split('"').next().unwrap().to_owned();
+    let forged = record.replacen(&digest, &"0".repeat(64), 1);
+    let neg2 = check_data_rho(&forged, &lanes, &read);
+    assert!(neg2.violations.iter().any(|v| v.name == "ArchiveEvidenceMismatch"), "{:?}", neg2.violations);
+    let outside = record.replacen("\"2015-04\"", "\"2014-01\"", 1);
+    let neg3 = check_data_rho(&outside, &lanes, &read);
+    assert!(
+        neg3.violations.iter().any(|v| v.name == "ArchiveAvailabilityInvalid" && v.detail.contains("refused 278")),
+        "{:?}",
+        neg3.violations
+    );
+    record_pair("GATE-DATA-RHO-01", "gate-data-rho-01", &[RECORD, LANES], &run, &neg);
 }

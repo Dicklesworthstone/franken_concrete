@@ -1,0 +1,3 @@
+# Never sync local secrets to rch build workers (rch's own excludes do not read .gitignore).
+.env
+.env.*
