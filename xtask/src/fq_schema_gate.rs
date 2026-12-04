@@ -40,6 +40,7 @@ fn parse_fq_pin(pin_toml: &str) -> Result<FqPin, String> {
         _ => return Err("fq_schema_pin.toml: missing top-level `plan_block_sha256`".to_owned()),
     };
     let mut objects = Vec::new();
+    let mut seen_objects = std::collections::BTreeSet::new();
     let mut deferred_count = 0usize;
     for (table, keys) in &doc.tables {
         if table != "object" {
@@ -49,6 +50,9 @@ fn parse_fq_pin(pin_toml: &str) -> Result<FqPin, String> {
             Some(Value::Str(s)) => s.clone(),
             _ => return Err("fq_schema_pin.toml: [[object]] missing string `name`".to_owned()),
         };
+        if !seen_objects.insert(name.clone()) {
+            return Err(format!("fq_schema_pin.toml: duplicate [[object]] {name:?}"));
+        }
         let raw_fields = match get(keys, "fields") {
             Some(Value::Arr(a)) => a,
             _ => return Err(format!("fq_schema_pin.toml: {name}: missing `fields` array")),

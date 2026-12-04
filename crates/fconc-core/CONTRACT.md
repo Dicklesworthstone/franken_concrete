@@ -520,3 +520,22 @@ inconsistent `BitwisePortable` profiles (FMA enabled, platform libm, non-portabl
 claimed class exceeding its profile refuse `FCONC-REF-220` (`DeterminismClassExceeded`, exit 8). A
 `DeterministicPerIsa` profile replayed on a different target returns `DifferentIsaNotRelabelled` and is never
 relabelled `BitwisePortable` or `Exact`. M1 `fconc-world` kernel profiles remain later work (BD-069).
+
+
+## CI-10 leakage-reconciler qualification (`KILL-CONS-1`, `FX-KILL-CONS-01`; P2 §12.5)
+
+`kill_cons` evaluates `FX-KILL-CONS-01` using pure exact [`units::Rational`] arithmetic (zero floats).
+Absence of a tenant qualification export returns `KillCons1Verdict::NotRun { reason: "no_tenant" }`
+(`IR-27 F24`, `IR-28 G08`). When the 90% LCB of CI-10 residual noise exceeds `1/100` of monthly cement usage,
+`evaluate_kill_cons_1` returns `KillCons1Verdict::InsufficientEvidenceRecord` (`ie_only = true`,
+`kills_fired = 0`, `other_quarantines = 0`), refusing attribution for `(tenant, plant, period)` while shipping
+the money chain and raw unattributed residuals with a separating measurement in `next_action`. When the 90% LCB
+is at or below `1/100` (even if the point estimate exceeds `1/100`), it returns
+`KillCons1Verdict::NoRecordNextPeriod`. `assert_reconciler_conclusion` refuses `FCONC-REF-409`
+(`NoValueFromInconclusive`, exit 3) if any receipt asserts "no value" from an inconclusive or IE outcome.
+
+## Solver verified-gap admission (`ADR-ATLAS-04`, `FCONC-REF-452`; P5A §31.6; BD-060)
+
+`solver::check_verified_gap` verifies exact rational relative optimality gaps (`|incumbent - verified_bound| / max(|verified_bound|, 1)`)
+against a problem family's registered maximum gap bound. Verified gaps strictly above the bound refuse
+`FCONC-REF-452` (`GapAboveBound`, exit 4), directing the caller to label the incumbent `heuristic`.

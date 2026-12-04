@@ -108,3 +108,33 @@ fallback_gates = ["GATE-KILL-COHERENCE-01", "GATE-CLAIM-01"]
 residual_exit = "integrity kill (IR-28 G01.3): breach recorded, every gym claim resting on the breached sealer quarantined, GATE-KILL-COHERENCE-01 and GATE-CLAIM-01 green"
 reentry = "a new sealer version passes GATE-SEAL-01 (and GATE-GYM-OA-01 seal leg at M1+)"
 ie_only = false
+
+[[kill]]
+id = "KILL-DATA-GHGRP"
+section = "§33.9"
+milestone = "M0"
+reads = "GATE-DATA-AVAIL-01"
+trigger = "confirmed formal repeal (effective <= as_of), confirmed discontinuation, or expiration of the registered RY2025 publication-delay window; NEVER fires on the 2027-03-10 reporting deadline, NotYetPublished, or QueryOrApiFailure (IR-20)"
+class = "MissingAccess"
+bound = ""
+quarantine = "current-year GHGRP Subpart H plant-level emissions observations after RY2023 only; historical RY2019-RY2023 archive baseline survives"
+fallback = "freeze GHGRP operators at RY2023 retaining RY2019-RY2023 archive baseline, shift active-status evidence to MSHA/NEI/Title V/DOT/SEC, and apply AgingStress::LinearWiden10ppYr as stress-only (never base calibration)"
+fallback_gates = ["GATE-DATA-01"]
+residual_exit = "default"
+reentry = "new confirmed RY2025+ GHGRP Subpart H publication or replacement regulatory emissions dataset recorded on fresh SourceHistory"
+ie_only = false
+
+[[kill]]
+id = "KILL-KILN-1"
+section = "§14.9"
+milestone = "M2"
+reads = "GATE-GYM-OA-01"
+trigger = "(a) KAT-KILN-02 CEMCAP stage balance fails its band after basis reconciliation (ModelInvalid integrity kill); or (b) no axis flips a registered Campaign probe after foldover and held-out tiers at registered n with paired decision-loss UB below materiality (NoMaterialBenefitAtPrecision; straddle at registered n stays GATE-GYM-OA-01 probe-leg InsufficientEvidence keeping multi-member array; probe below registered n fires BudgetExceeded)"
+class = "ModelInvalid"
+bound = ""
+quarantine = "(a) rung-1 stage balances as a scored comparator plus all fuel, heat, specific-fuel, stage and rung-1 FC-2 rank claims; (b) that family's multi-member slate only"
+fallback = "FC-2 stays scenario-only, one member plus a tripwire registered on every scored world (on probe-leg InsufficientEvidence, multi-member array stays scored and nothing is quarantined)"
+fallback_gates = ["GATE-KILL-COHERENCE-01", "GATE-CLAIM-01"]
+residual_exit = "integrity kill (IR-28 G01): disposition recorded, every dependent rung-1 claim quarantined, GATE-KILL-COHERENCE-01 and GATE-CLAIM-01 green"
+reentry = "(a) OPEN-KILN-4 basis reconciliation or model revision passing KAT-KILN-02; (b) tripwire fires and reopens versioned probe qualification"
+ie_only = false

@@ -133,4 +133,31 @@ fn fx_num_profile_01_all_five_failure_modes_and_portable_float_rules() {
     // Repeated runs yield byte-identical portable digest.
     let rep2 = run_fx_num_profile_01().unwrap();
     assert_eq!(rep.portable_digest, rep2.portable_digest);
+
+    // Fresh-eyes regressions: DefiniteBelow / DefiniteAbove / above_1ulp, Exact rejecting float math, blank runner_target.
+    assert_eq!(decide_threshold(4500.0, 4552.08, 1e-9, Some(|| true)).unwrap(), ThresholdDecision::DefiniteBelow);
+    assert_eq!(decide_threshold(4600.0, 4552.08, 1e-9, Some(|| false)).unwrap(), ThresholdDecision::DefiniteAbove);
+    let above_1ulp = f64::from_bits(4552.08_f64.to_bits() + 1);
+    assert_eq!(
+        decide_threshold(above_1ulp, 4552.08, 1e-9, Some(|| true)).unwrap(),
+        ThresholdDecision::ThresholdAdjacentExact { exact_meets_or_exceeds: true }
+    );
+    let bad_exact = NumericProfile {
+        class: DeterminismClass::Exact,
+        math: MathImplId::new(MathImplId::STD_PINNED_V1).unwrap(),
+        toolchain: pin("x86_64-unknown-linux-gnu"),
+        target_features: vec![],
+        fma: FmaPolicy::Forbidden,
+        reduction: ReductionOrder::Sequential,
+        nan_zero_subnormal: FloatRules::portable(),
+        threshold_eps: Rational::from_integer(0),
+    };
+    assert_eq!(bad_exact.validate().unwrap_err().code, RefusalCode::DeterminismClassExceeded);
+    let ok_exact = NumericProfile::exact(pin("x86_64-unknown-linux-gnu"));
+    assert_eq!(
+        verify_certificate_profile(DeterminismClass::Exact, Some(&ok_exact), Some(ok_exact.digest()), "   ")
+            .unwrap_err()
+            .code,
+        RefusalCode::DeterminismClassExceeded
+    );
 }

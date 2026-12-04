@@ -6,7 +6,7 @@
 //! (GATE-QC-LB-01, M0 toy), `check-tz` (GATE-TZ-01), `check-qty` (GATE-QTY-EXACT-01), `check-ot-verbs` and
 //! `check-ot-crates` (GATE-OT-01), `check-core-closure` (GATE-CORE-01), `check-ticket-limit` (GATE-TICKET-LIMIT-01), `check-atlas-dag`
 //! (GATE-ATLAS-DAG-01), `check-fa-link` (GATE-FA-02), `check-capsule`
-//! (GATE-CAPSULE-01's reproduction half), `check-closure` (GATE-CLOSURE-01's production and test legs), `check-fcst-size`
+//! (GATE-CAPSULE-01: reproduction + FMT-CAPSULE-1 ledger), `check-closure` (GATE-CLOSURE-01's production and test legs), `check-fcst-size`
 //! (GATE-FCST-SIZE-01's M0 leg on simulated lanes), `check-flags` (GATE-FLAGS-01), `check-anchor` (GATE-ANCHOR-01),
 //! `check-fcst` (GATE-FCST-01), `check-reg-notice` (GATE-REG-06), `check-cons` (GATE-CONS-01's M0 leg), `check-post`
 //! (GATE-POST-01's M0 toy leg), `check-kiln` (GATE-KILN-SPECIES-01's M0 leg),
@@ -958,17 +958,33 @@ fn run() -> Result<i32, String> {
                 run
             }
             ("check-capsule", _) => {
-                use xtask::capsule_gate::{SCRIPTS, check_capsule, python_version, recompute_set, run_script};
+                use xtask::capsule_gate::{
+                    CAPSULE_CONCLUSIONS, CAPSULE_MANIFEST, SCRIPTS, check_capsule_full, python_version, recompute_set,
+                    run_script,
+                };
                 let idx = input(&root, &root.join(SCRIPTS).join("RUN_INDEX.md"))?;
                 let text = String::from_utf8_lossy(&idx.1).into_owned();
                 inputs.push(idx);
+                let manifest_in = input(&root, &root.join(CAPSULE_MANIFEST))?;
+                let manifest_text = String::from_utf8_lossy(&manifest_in.1).into_owned();
+                inputs.push(manifest_in);
+                let concl_in = input(&root, &root.join(CAPSULE_CONCLUSIONS))?;
+                let concl_text = String::from_utf8_lossy(&concl_in.1).into_owned();
+                inputs.push(concl_in);
                 for row in recompute_set(&text)? {
                     let p = root.join(SCRIPTS).join(&row.script);
                     if p.is_file() {
                         inputs.push(input(&root, &p)?);
                     }
                 }
-                check_capsule(&text, &python_version(), |s| run_script(&root, s))?
+                check_capsule_full(
+                    &text,
+                    &manifest_text,
+                    &concl_text,
+                    &python_version(),
+                    |s| run_script(&root, s),
+                    |rel_path| std::fs::read(root.join(rel_path)).ok(),
+                )?
             }
             ("check-fa-link", _) => {
                 let mut locks: Vec<(String, String)> = Vec::new();
@@ -980,9 +996,18 @@ fn run() -> Result<i32, String> {
                 xtask::fa_gate::check_fa_link(&locks)
             }
             ("check-atlas-dag", _) => {
-                // The atlas is already among every record's inputs.
-                xtask::atlas_gate::check_atlas_dag(&String::from_utf8_lossy(&atlas_in.1))
-                    .map_err(|e| format!("registries/atlas.toml: {e}"))?
+                // The atlas is already among every record's inputs; also verify registries/solvers.toml (ADR-ATLAS-04).
+                let mut run = xtask::atlas_gate::check_atlas_dag(&String::from_utf8_lossy(&atlas_in.1))
+                    .map_err(|e| format!("registries/atlas.toml: {e}"))?;
+                let solvers_in = input(&root, &root.join(xtask::atlas_gate::SOLVERS_TOML))?;
+                let solvers_run =
+                    xtask::atlas_gate::check_solvers_registry(&String::from_utf8_lossy(&solvers_in.1))
+                        .map_err(|e| format!("registries/solvers.toml: {e}"))?;
+                inputs.push(solvers_in);
+                run.steps.extend(solvers_run.steps);
+                run.arith.extend(solvers_run.arith);
+                run.violations.extend(solvers_run.violations);
+                run
             }
             ("check-ticket-limit", _) => {
                 let mut files: Vec<(String, String)> = Vec::new();

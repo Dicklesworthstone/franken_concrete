@@ -398,10 +398,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
             let (runtime_json, runtime_ok) = match fconc_runtime::doctor_probe() {
                 Ok(report) => (report.to_json(), true),
                 Err(err) => (
-                    Json::obj(vec![
-                        ("state", Json::str("Degraded")),
-                        ("reason", Json::str(&err.detail)),
-                    ]),
+                    fconc_runtime::DoctorProbeReport::std_fallback(err.detail).to_json(),
                     false,
                 ),
             };

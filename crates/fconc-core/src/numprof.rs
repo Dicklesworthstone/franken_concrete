@@ -286,10 +286,26 @@ impl NumericProfile {
                 "numeric profile toolchain version and target must be non-empty",
             ));
         }
+        if self
+            .target_features
+            .iter()
+            .any(|f| f.is_empty() || f.trim() != f || f.chars().any(char::is_control))
+        {
+            return Err(NumProfError::new(
+                RefusalCode::DeterminismClassExceeded,
+                "numeric profile target_features entries must be non-empty trimmed non-control strings",
+            ));
+        }
         if self.threshold_eps.numerator() < 0 {
             return Err(NumProfError::new(
                 RefusalCode::DeterminismClassExceeded,
                 "threshold_eps must be non-negative",
+            ));
+        }
+        if self.class == DeterminismClass::Exact && self.math.as_str() != MathImplId::EXACT_ONLY {
+            return Err(NumProfError::new(
+                RefusalCode::DeterminismClassExceeded,
+                "Exact profiles allow no floating-point math implementation (must use exact-rational-v1)",
             ));
         }
         if matches!(self.class, DeterminismClass::Exact | DeterminismClass::BitwisePortable) {
@@ -427,6 +443,12 @@ pub fn verify_certificate_profile(
     recorded_digest: Option<ContentHash>,
     runner_target: &str,
 ) -> Result<ProfileReplayStatus, NumProfError> {
+    if runner_target.trim().is_empty() || runner_target.trim() != runner_target {
+        return Err(NumProfError::new(
+            RefusalCode::DeterminismClassExceeded,
+            "runner_target must be a non-empty trimmed target triple",
+        ));
+    }
     let Some(digest) = recorded_digest else {
         return Err(NumProfError::new(
             RefusalCode::NumericProfileMissing,

@@ -36,12 +36,16 @@ const CUSTODY: (&str, &str, i32) = ("GATE-SEAL-01", "SealerCustodyViolation", 8)
 /// Minimum number of deterministic attacks required by P4 §27.22 (`GATE-SEAL-01`).
 pub const MIN_ATTACK_COUNT: usize = 20;
 
-/// Counts numbered deterministic attack entries (`Attack N` / `Attacks A-B`) in `seal_battery.rs`.
+/// Counts numbered deterministic attack entries (`Attack N` / `Attacks A-B`) in `//` comment lines of `seal_battery.rs`.
 fn count_numbered_attacks(battery_rs: &str) -> usize {
     let mut ids = BTreeSet::new();
     for line in battery_rs.lines() {
-        let Some(pos) = line.find("Attack") else { continue };
-        let rest = &line[pos + "Attack".len()..];
+        let trimmed = line.trim_start();
+        if !trimmed.starts_with("//") {
+            continue;
+        }
+        let Some(pos) = trimmed.find("Attack") else { continue };
+        let rest = &trimmed[pos + "Attack".len()..];
         if let Some(after_s) = rest.strip_prefix("s ") {
             let token: String = after_s.chars().take_while(|c| c.is_ascii_digit() || *c == '-').collect();
             if let Some((a, b)) = token.split_once('-')
@@ -61,6 +65,34 @@ fn count_numbered_attacks(battery_rs: &str) -> usize {
         }
     }
     ids.len()
+}
+
+fn third_party_in_closure(
+    start_id: &str,
+    ws_set: &BTreeSet<String>,
+    id_to_name: &BTreeMap<String, String>,
+    edges: &BTreeMap<String, Vec<String>>,
+) -> Vec<String> {
+    let mut visited = BTreeSet::new();
+    let mut queue = VecDeque::new();
+    let mut foreign = Vec::new();
+    visited.insert(start_id.to_owned());
+    queue.push_back(start_id.to_owned());
+    while let Some(curr) = queue.pop_front() {
+        if let Some(nexts) = edges.get(&curr) {
+            for next in nexts {
+                if !ws_set.contains(next) {
+                    foreign.push(id_to_name.get(next).cloned().unwrap_or_else(|| next.clone()));
+                }
+                if visited.insert(next.clone()) {
+                    queue.push_back(next.clone());
+                }
+            }
+        }
+    }
+    foreign.sort();
+    foreign.dedup();
+    foreign
 }
 
 struct ResolveGraph {
@@ -180,17 +212,12 @@ pub fn check_sealer_isolation(
         let name = id_to_name.get(id).map(String::as_str).unwrap_or("");
         if name == "fconc-sealer" {
             sealer_present = true;
-            // Verify fconc-sealer has zero third-party deps (only workspace members reachable).
-            if let Some(direct) = edges.get(id) {
-                for dep_id in direct {
-                    if !ws_set.contains(dep_id) {
-                        let dep_name = id_to_name.get(dep_id).map(String::as_str).unwrap_or(dep_id);
-                        run.violations.push(violation(
-                            CUSTODY,
-                            format!("fconc-sealer links non-workspace dependency {dep_name:?} (must stay std-only)"),
-                        ));
-                    }
-                }
+            // Verify fconc-sealer has zero third-party deps across its entire transitive closure.
+            for dep_name in third_party_in_closure(id, &ws_set, &id_to_name, &edges) {
+                run.violations.push(violation(
+                    CUSTODY,
+                    format!("fconc-sealer closure links non-workspace dependency {dep_name:?} (must stay std-only)"),
+                ));
             }
             continue;
         }
@@ -241,23 +268,30 @@ pub fn check_sealer_isolation(
     let lib_symlink_meta = sealer.lib_rs.matches("symlink_metadata").count();
     let dir_call = sealer.main_rs.find("verify_secret_dir_permissions(");
     let file_call = sealer.main_rs.find("verify_secret_file_permissions(");
-    let read_call = sealer.main_rs.find("std::fs::read(&secret_file)");
-    let checked_before_read = matches!((dir_call, file_call, read_call), (Some(d), Some(f), Some(r)) if d < r && f < r);
+    let earliest_read = sealer
+        .main_rs
+        .find("fs::read(")
+        .into_iter()
+        .chain(sealer.main_rs.find("File::open("))
+        .min();
+    let checked_before_read = matches!((dir_call, file_call, earliest_read), (Some(d), Some(f), Some(r)) if d < r && f < r);
     if perm_checks < 2 || lib_symlink_meta < 2 || !checked_before_read {
         run.violations.push(violation(
             CUSTODY,
             format!(
-                "fconc-sealer must enforce 0o077 via symlink_metadata on dir and key file before reading sealer.key (perm_checks={perm_checks}, lib_symlink_meta={lib_symlink_meta}, checked_before_read={checked_before_read})"
+                "fconc-sealer must enforce 0o077 via symlink_metadata on dir and key file before any secret read (perm_checks={perm_checks}, lib_symlink_meta={lib_symlink_meta}, checked_before_read={checked_before_read})"
             ),
         ));
     }
     let has_battery_test = sealer.battery_rs.contains("#[test]");
+    let exercises_ipc_and_codes = sealer.battery_rs.contains("send_request(")
+        && ["601", "618", "625", "627", "222", "175"].iter().all(|c| sealer.battery_rs.contains(c));
     let attacks_counted = count_numbered_attacks(sealer.battery_rs);
-    if !has_battery_test || attacks_counted < MIN_ATTACK_COUNT {
+    if !has_battery_test || !exercises_ipc_and_codes || attacks_counted < MIN_ATTACK_COUNT {
         run.violations.push(violation(
             CUSTODY,
             format!(
-                "fconc-sealer/tests/seal_battery.rs has {attacks_counted} numbered attacks (has_test={has_battery_test}); GATE-SEAL-01 requires >= {MIN_ATTACK_COUNT}"
+                "fconc-sealer/tests/seal_battery.rs has {attacks_counted} numbered attacks (has_test={has_battery_test}, ipc_and_codes={exercises_ipc_and_codes}); GATE-SEAL-01 requires >= {MIN_ATTACK_COUNT}"
             ),
         ));
     }

@@ -56,7 +56,10 @@ fn the_gate_registry_picks_the_leg_in_force() {
     for c in ["check-contracts", "check-layers", "check-modules"] {
         assert_eq!(leg_in_force(&g, "GATE-CONTRACT-01", c, 4).unwrap().leg, "M0");
     }
-    assert!(g.iter().all(|r| !r.ie_allowed), "neither gate allows InsufficientEvidence (App. H)");
+    assert!(
+        g.iter().filter(|r| r.from == 0).all(|r| !r.ie_allowed),
+        "no M0 gate allows InsufficientEvidence (App. H; GATE-GYM-OA-01 probe leg opens at M1)"
+    );
     let e = leg_in_force(&g, "GATE-SCOPE-01", "check-layers", 0).unwrap_err();
     assert!(e.contains("no leg of GATE-SCOPE-01 produced by check-layers"), "{e}");
     let one = "[[gate]]\nid = \"G-X\"\nleg = \"a\"\nfrom = \"M0\"\nsection = \"s\"\ncommands = [\"c\"]\n\
@@ -3784,4 +3787,106 @@ fn gate_numprof_fq_schema_and_sealer_isolation_positive_and_negative() {
         seal_custody_neg.violations
     );
     record_pair("GATE-SEAL-01", "gate-seal-01", &SEAL_SOURCES, &seal_pos, &seal_neg);
+}
+
+/// GATE-CAPSULE-01 complete FMT-CAPSULE-1 ledger (`registries/capsule/`) + ADR-ATLAS-04 (`registries/solvers.toml`):
+/// - verifies the real checkout's `manifest.toml` and `conclusions.toml` against all 10 `RUN_INDEX.md` scripts,
+///   all 8 GPR disposition SHA-256s, all 12 §36.5 counterexample fixtures, and all 22 required old conclusions;
+/// - proves unlisted conclusions, tampered source digests, invalid status/evidence kinds, and uncovered scripts fail;
+/// - verifies `registries/solvers.toml` (`ADR-ATLAS-04`) admits only `fconc-solve` production solvers and rejects
+///   oracle-only solvers (`HiGHS`, `fsci`, `fnx-algorithms`) in production slots.
+#[test]
+fn gate_capsule_01_ledger_and_solvers_registry_adr_atlas_04() {
+    use xtask::atlas_gate::{SOLVERS_TOML, check_solvers_registry};
+    use xtask::capsule_gate::{
+        CAPSULE_CONCLUSIONS, CAPSULE_MANIFEST, SCRIPTS, check_capsule_full, check_capsule_ledger, python_version,
+        run_script,
+    };
+
+    let root = root();
+    let index = std::fs::read_to_string(root.join(SCRIPTS).join("RUN_INDEX.md")).unwrap();
+    let manifest = std::fs::read_to_string(root.join(CAPSULE_MANIFEST)).unwrap();
+    let conclusions = std::fs::read_to_string(root.join(CAPSULE_CONCLUSIONS)).unwrap();
+    let read_file = |rel: &str| std::fs::read(root.join(rel)).ok();
+
+    // 1. Positive full GATE-CAPSULE-01 run (reproduction + FMT-CAPSULE-1 ledger).
+    let full = check_capsule_full(&index, &manifest, &conclusions, &python_version(), |s| run_script(&root, s), read_file)
+        .unwrap();
+    assert!(full.violations.is_empty(), "{:?}", full.violations);
+    assert!(full.arith.iter().any(|(k, v)| k == "ledger" && v.contains("22/22 required conclusions listed")), "{:?}", full.arith);
+    assert!(full.arith.iter().any(|(k, v)| k == "ledger" && v.contains("10/10 RUN_INDEX scripts covered")), "{:?}", full.arith);
+    assert!(full.arith.iter().all(|(k, _)| k != "not built"), "{:?}", full.arith);
+
+    // 2. Negative: removing one required conclusion fails CapsuleConclusionUnlisted.
+    let missing_one = conclusions.replacen("id = \"CAP-DISC-01\"", "id = \"CAP-OTHER-01\"", 1);
+    assert_ne!(missing_one, conclusions);
+    let neg_unlisted = check_capsule_ledger(&index, &manifest, &missing_one, read_file).unwrap();
+    assert!(
+        neg_unlisted.violations.iter().any(|v| v.name == "CapsuleConclusionUnlisted" && v.detail.contains("CAP-DISC-01")),
+        "{:?}",
+        neg_unlisted.violations
+    );
+
+    // 3. Negative: tampering a source SHA-256 fails CapsuleSourceDigestMismatch.
+    let bad_sha = conclusions.replacen(
+        "source_sha256 = \"ea9f3f3f86f132364cf15d5ff84a4e70f9714ec9b640637c6cb2c36d65ede106\"",
+        "source_sha256 = \"0000000000000000000000000000000000000000000000000000000000000000\"",
+        1,
+    );
+    assert_ne!(bad_sha, conclusions);
+    let neg_sha = check_capsule_ledger(&index, &manifest, &bad_sha, read_file).unwrap();
+    assert!(
+        neg_sha.violations.iter().any(|v| v.name == "CapsuleSourceDigestMismatch"),
+        "{:?}",
+        neg_sha.violations
+    );
+
+    // 4. Negative: invalid status or evidence_kind fails CapsuleSchemaInvalid.
+    let bad_kind = conclusions.replacen("evidence_kind = \"Deductive\"", "evidence_kind = \"Guesswork\"", 1);
+    assert_ne!(bad_kind, conclusions);
+    let neg_kind = check_capsule_ledger(&index, &manifest, &bad_kind, read_file).unwrap();
+    assert!(
+        neg_kind.violations.iter().any(|v| v.name == "CapsuleSchemaInvalid" && v.detail.contains("evidence_kind")),
+        "{:?}",
+        neg_kind.violations
+    );
+
+    // 5. Negative: RUN_INDEX script uncovered by any NumericallyReproduced entry fails CapsuleScriptUncovered.
+    let uncovered = conclusions.replacen("script = \"P5A/nums.py\"", "script = \"\"", 1);
+    assert_ne!(uncovered, conclusions);
+    let neg_uncov = check_capsule_ledger(&index, &manifest, &uncovered, read_file).unwrap();
+    assert!(
+        neg_uncov.violations.iter().any(|v| v.name == "CapsuleScriptUncovered" && v.detail.contains("P5A/nums.py")),
+        "{:?}",
+        neg_uncov.violations
+    );
+
+    record_pair(
+        "GATE-CAPSULE-01",
+        "gate-capsule-01-ledger",
+        &["planning/integrate/gpr/scripts/RUN_INDEX.md", CAPSULE_MANIFEST, CAPSULE_CONCLUSIONS],
+        &full,
+        &neg_unlisted,
+    );
+
+    // 6. ADR-ATLAS-04: registries/solvers.toml positive + planted oracle-in-production negative.
+    let solvers_raw = std::fs::read_to_string(root.join(SOLVERS_TOML)).unwrap();
+    let s_pos = check_solvers_registry(&solvers_raw).unwrap();
+    assert!(s_pos.violations.is_empty(), "{:?}", s_pos.violations);
+    let bad_solver = solvers_raw.replacen("production_solver = \"lifted-integer-network-simplex\"", "production_solver = \"fnx-algorithms\"", 1);
+    assert_ne!(bad_solver, solvers_raw);
+    let s_neg = check_solvers_registry(&bad_solver).unwrap();
+    assert!(
+        s_neg.violations.iter().any(|v| v.name == "SolverAdmissionViolation" && v.detail.contains("fnx-algorithms")),
+        "{:?}",
+        s_neg.violations
+    );
+    let bad_crate = solvers_raw.replacen("production_crate = \"fconc-solve\"", "production_crate = \"fsci\"", 1);
+    assert_ne!(bad_crate, solvers_raw);
+    let s_crate_neg = check_solvers_registry(&bad_crate).unwrap();
+    assert!(
+        s_crate_neg.violations.iter().any(|v| v.name == "SolverAdmissionViolation" && v.detail.contains("fsci")),
+        "{:?}",
+        s_crate_neg.violations
+    );
 }

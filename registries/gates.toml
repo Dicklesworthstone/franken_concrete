@@ -775,3 +775,29 @@ data_clock = "none: every PR"
 ie_allowed = false
 kill = "KILL-GYM-SEAL reads this gate (integrity kill)"
 fallback = "scores ship unsealed for discovery only with no receipt and no claim; unfixed by M2 -> DSW"
+
+[[gate]]
+id = "GATE-GYM-OA-01"
+leg = "probe"
+from = "M1"
+section = "§27.22"
+commands = ["check-gym-oa"]
+pass_rule = "members admitted, strength 2 verified, foldover and held-out sets sealed; axis leaves on equivalence bound at registered n; probe leg may exit InsufficientEvidence keeping the multi-member array scored (IR-28 G02)"
+prerequisites = ["fconc-core", "fconc-gym", "fconc-sealer", "GATE-SEAL-01"]
+data_clock = "none: Sim probe qualification at registered n"
+ie_allowed = true
+kill = "KILL-KILN-1 (leg b) / KILL-GYM-4 (NoMaterialBenefitAtPrecision at registered n, BudgetExceeded below n_req, ImplementationDefect on admission/strength leg)"
+fallback = "keep multi-member orthogonal array scored and refuse the simplification claim on probe-leg InsufficientEvidence; one member plus tripwire when NoMaterialBenefitAtPrecision fires"
+
+[[gate]]
+id = "GATE-MAT-BAL-01"
+leg = "FC-2"
+from = "M2"
+section = "§14.9"
+commands = ["check-mat-bal"]
+pass_rule = "B2 KATs 2, 4, 5, 6, 7, 8, 9 plus KAT-KILN-02 (CEMCAP stage balances 3.197 and 3.135 GJ/t preserving 0.017 GJ/t gap) pass within their registered bands"
+prerequisites = ["fconc-core", "fconc-world", "fconc-materials"]
+data_clock = "none: deterministic Sim known-answer tests"
+ie_allowed = false
+kill = "KILL-KILN-1 (leg a): ModelInvalid integrity kill quarantining rung-1 stage balances and every dependent fuel, heat and rank claim"
+fallback = "FC-2 stays scenario-only (one member plus tripwire); GATE-KILL-COHERENCE-01 green"

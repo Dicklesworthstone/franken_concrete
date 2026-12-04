@@ -45,12 +45,16 @@ pub mod identity;
 pub mod ids;
 /// Exact carbonate calcination, capture and clinker process CO₂ factors (plan §14).
 pub mod kiln;
+/// Exact rational CI-10 reconciler noise qualification (`KILL-CONS-1`, `FX-KILL-CONS-01`; plan §12.5).
+pub mod kill_cons;
 pub mod money;
 /// Numeric profiles (`FMT-NUMPROF-1`), determinism classes, and `FX-NUM-PROFILE-01` cross-ISA fixtures (plan §12.4–§12.5).
 pub mod numprof;
 // Generated from registries/refusals.toml; `xtask check-refusals` compares its bytes with a fresh generation.
 #[rustfmt::skip]
 pub mod refusal;
+/// Exact rational verified-gap admission (`ADR-ATLAS-04`, `FCONC-REF-452`; plan §31.6).
+pub mod solver;
 /// Supplied source clocks, first-print archive coverage and immutable scoped availability assertions.
 pub mod source_availability;
 /// Per-operation source rights, retained ancestor obligations and independent confidentiality admission.

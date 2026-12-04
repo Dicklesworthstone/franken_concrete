@@ -2492,6 +2492,8 @@ exit = 3
 effect_state = "NoEffect"
 fix_hint = "report the IR-21 `FailureClass`"
 fix_source = "plan:2316"
+crate = "fconc-core"
+forwarded_by = ["xtask"]
 
 [[refusal]]
 code = "FCONC-REF-410"
@@ -2668,6 +2670,8 @@ exit = 4
 effect_state = "NoEffect"
 fix_hint = "label `heuristic`"
 fix_source = "plan:11914"
+crate = "fconc-core"
+forwarded_by = ["xtask"]
 
 [[refusal]]
 code = "FCONC-REF-453"

@@ -39,8 +39,10 @@ fn execute_m0_smoke_record() -> (Vec<u8>, Vec<u8>) {
     assert_eq!(rt.get("state"), Some(&Json::str("Integrated")), "doctor runtime must report Integrated: {doc_out}");
     assert_eq!(rt.get("asupersync_version"), Some(&Json::str("0.7.0")));
     assert_eq!(rt.get("cx_checkpoint_ok"), Some(&Json::Bool(true)));
+    let tc = doc_json.get("data").and_then(|d| d.get("toolchain")).expect("doctor data.toolchain");
+    assert_eq!(tc.get("matches_pin"), Some(&Json::Bool(true)), "doctor toolchain pin must match stable 1.95.0");
     run.input("stdout:fconc-doctor", doc_out.as_bytes(), 0);
-    run.step("doctor", &format!("exit={doc_exit}, FMT-ENV-1 decoded, runtime.state=Integrated (asupersync 0.7.0)"));
+    run.step("doctor", &format!("exit={doc_exit}, FMT-ENV-1 decoded, runtime.state=Integrated (asupersync 0.7.0), toolchain_pin=true"));
 
     // 2. `fconc robot-docs`
     let (rd_exit, rd_out) = run_fconc(&["robot-docs"]);
@@ -65,11 +67,25 @@ fn execute_m0_smoke_record() -> (Vec<u8>, Vec<u8>) {
     assert_eq!(fl_dec.v, 1);
     assert_eq!(fl_dec.exit, 0);
     assert_eq!(fl_dec.verb, "forecast lanes");
-    for lane_id in ["RL-CON-01", "RL-CON-02", "RL-CON-03", "RL-CON-08"] {
-        assert!(fl_out.contains(lane_id), "forecast lanes output missing registered lane {lane_id}");
+    let fl_json = Json::parse(fl_out.trim()).expect("forecast lanes JSON");
+    let lanes = match fl_json.get("data").and_then(|d| d.get("lanes")) {
+        Some(Json::Arr(items)) => items,
+        other => panic!("forecast lanes missing data.lanes array: {other:?}"),
+    };
+    for (lane_id, want_role) in [
+        ("RL-CON-01", "primary"),
+        ("RL-CON-02", "primary"),
+        ("RL-CON-03", "primary"),
+        ("RL-CON-08", "activity_covariate"),
+    ] {
+        let entry = lanes
+            .iter()
+            .find(|item| item.get("lane") == Some(&Json::str(lane_id)))
+            .unwrap_or_else(|| panic!("forecast lanes data.lanes missing {lane_id}"));
+        assert_eq!(entry.get("role"), Some(&Json::str(want_role)), "unexpected role for {lane_id}: {entry:?}");
     }
     run.input("stdout:fconc-forecast-lanes", fl_out.as_bytes(), 0);
-    run.step("forecast-lanes", "exit=0, FMT-ENV-1 decoded, primary lanes RL-CON-01..03 + RL-CON-08 present");
+    run.step("forecast-lanes", &format!("exit=0, FMT-ENV-1 decoded, {} structured lanes verified (RL-CON-01..03 primary, RL-CON-08 covariate)", lanes.len()));
 
     run.arith(
         "m0_smoke",

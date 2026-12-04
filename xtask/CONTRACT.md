@@ -7,10 +7,12 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
 `check-criterion` (GATE-QUAL-CRIT-01), `check-obligations` (GATE-QC-LB-01's M0 toy leg), `check-tz`
 (GATE-TZ-01), `check-qty` (GATE-QTY-EXACT-01), `check-ot-verbs` and `check-ot-crates` (GATE-OT-01's M0 leg),
 `check-core-closure` (GATE-CORE-01), `check-ticket-limit` (GATE-TICKET-LIMIT-01), `check-atlas-dag` (GATE-ATLAS-DAG-01),
-`check-fa-link` (GATE-FA-02), `check-capsule` (GATE-CAPSULE-01's reproduction half), `check-closure` (GATE-CLOSURE-01's production
-and test legs), `gen-refusals` and `check-all`. The other §31.5 checks (`gen-verbs`, `gen-flags`,
-`gen-closure-table` and the rest) are not built and are not claimed. `sha256` is lifted from franken_mining;
-`sha1` is original.
+`check-fa-link` (GATE-FA-02), `check-capsule` (GATE-CAPSULE-01: reproduction + `FMT-CAPSULE-1` conclusion ledger),
+`check-closure` (GATE-CLOSURE-01's production and test legs), `check-spec-exec` (GATE-SPEC-EXEC-01),
+`check-ms-dag` (GATE-MS-DAG-01), `check-kill-coherence` (GATE-KILL-COHERENCE-01), `check-numprof`
+(GATE-NUMPROF-01), `check-fq-schema` (GATE-FQ-IFACE-00), `check-sealer-isolation` (GATE-SEAL-01 M0 leg),
+`gen-refusals` and `check-all`. `check-atlas-dag` also checks `registries/solvers.toml` (`ADR-ATLAS-04`).
+`sha256` is lifted from franken_mining; `sha1` is original.
 
 ## Inputs
 
@@ -44,7 +46,9 @@ and test legs), `gen-refusals` and `check-all`. The other §31.5 checks (`gen-ve
 - `registries/kills.toml` (§36.4): one `[[kill]]` row per kill with `id`, `section`, `milestone`, `reads`,
   `trigger`, `class`, `bound`, `quarantine`, `fallback`, `fallback_gates`, `residual_exit`, `reentry` and `ie_only`.
   The reader refuses an unknown or `InsufficientEvidence` class, a `NoMaterialBenefitAtPrecision` row without a
-  bound, an empty `fallback_gates` and a repeated id. Only KILL-UNIT-1 has a row today.
+  bound, an empty `fallback_gates` and a repeated id. `xtask::kills` also hosts the typed IR-21 evaluators for
+  every M0 kill (`KILL-UNIT-1`, `KILL-CORE`, `KILL-AS`, `KILL-FSQL-MAIN`, `KILL-DATA-LIC`, `KILL-DATA-GHGRP`,
+  `KILL-CONS-1`, `KILL-GYM-SEAL`) and `KILL-KILN-1`.
 - For `check-units`, the planted-error corpus and controls in `src/units_gate.rs`, and a fixed round-trip seed
   (`0x00c0ffeef0c00001`) and count (10⁶ per pair) in `main.rs`.
 - For `check-stable`, `rust-toolchain.toml`, the sources of every `fconc-*` crate, and the `ToolchainPin` that
@@ -353,7 +357,8 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
   caught. The canonicaliser matches text, so a number glued to a letter, digit, `.` or `_` is compared exactly.
 - **That the atlas maturity is the plan's table in full.** It is crate-level. Module-level entries (fconc-wire's
   `fa_intent` at DI, fconc-runtime's `fa_bridge` at DI) are not encoded, and the required level for every crate
-  edge is DeclaredInterface. Gates' and verbs' prerequisites (GATE-MS-DAG-01) are not checked.
+  edge is DeclaredInterface. Gate, kill, and verb milestone availability and acyclicity are checked by
+  `check-ms-dag` (GATE-MS-DAG-01).
 - **That every closure is checked.** GATE-CORE-01 walks the core crates' production and test closures only.
   The release, lab, ingest, mcp and worker closures are not checked. `gen-closure-table`, which regenerates the
   plan's closure table from `registries/closure.toml`, is not built.
@@ -364,8 +369,9 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
   `ot: read-only-exports` line are BD-031's, and are not built.
 - **That the fixture tables are a tzdb release.** They follow the US statutory rule dates, which Python's
   `zoneinfo` confirms for both zones in 2006, 2007 and 2026. Their pin labels name fixtures, not tzdb editions.
-- **That a fired kill's quarantine is enforced.** The disposition names the withdrawn claim. Checking that no
-  advertised claim still cites it is GATE-KILL-COHERENCE-01, which is not built.
+- **That a fired kill's quarantine is enforced at runtime everywhere.** `check-kill-coherence` (GATE-KILL-COHERENCE-01)
+  simulates firing every kill, every `ie_only` record, and every `ie_allowed` gate against `registries/gates.toml`,
+  while runtime claim-store enforcement remains M1+ work.
 - **That the planted errors are a sample of real ones.** The 59 cases were written for this gate over the plan's
   families (ton, price, capacity, moisture, material, specimen, CO₂, population, water, support, volume). They
   were not drawn from field errors. A checker that catches these 59 can still miss an error of a kind not
@@ -376,8 +382,9 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **That the authored entries are right.** The 37 authored names and 76 authored fix hints are drafts written
   from each code's meaning and the rule it enforces. No domain reviewer has read them, and the check only tests
   that they exist.
-- **GATE-REF-01's envelope leg.** It covers robot docs, the never-exit-1 property test, FX-ENV-EPI-01 and
-  FX-REF-EFFECT-01. It belongs to BD-013 (IR-30), and its `gates.toml` row has no command yet.
+- **GATE-REF-01's M1 live effect-timeout leg.** The M0 envelope leg (`check-ref-envelope`) covers robot-docs
+  parity, the never-exit-1 invariant, exit-9/EffectUnknown bijection, `FX-ENV-EPI-01`, and single-location refusal
+  decoding; live effect-timeout `FX-REF-EFFECT-01` waits on M1 effect-bearing verbs.
 - **The module scan is textual.** It reads paths, not resolved names: a `use` through a re-export or a macro is
   not seen, and a comment naming `crate::m` counts. Modules under `src/` only; `super::super::m` is not followed.
 - **The WIP leg has not run on this repository's history.** It is not in force until M2; its tests use synthetic

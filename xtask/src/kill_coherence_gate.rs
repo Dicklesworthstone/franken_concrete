@@ -26,7 +26,7 @@ const COHERENCE: (&str, &str, i32) = ("GATE-KILL-COHERENCE-01", "KillCoherenceVi
 
 /// Integrity, conservation, known-answer, seal, accounting, and specification gate prefixes that may NEVER exit with
 /// `InsufficientEvidence` (§36.2 rule 8, §41, IR-28 G01).
-const NEVER_IE_PREFIXES: [&str; 56] = [
+const NEVER_IE_PREFIXES: [&str; 57] = [
     "GATE-SCOPE-",
     "GATE-CONTRACT-",
     "GATE-REF-",
@@ -81,6 +81,7 @@ const NEVER_IE_PREFIXES: [&str; 56] = [
     "GATE-TWIN-CAPM-",
     "GATE-TWIN-IDENT-",
     "GATE-NUMPROF-",
+    "GATE-MAT-BAL-",
     "GATE-SUB-DRIFT-",
     "GATE-DOC-",
 ];

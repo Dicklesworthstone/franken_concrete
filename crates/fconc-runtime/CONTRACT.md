@@ -19,6 +19,10 @@ and budget enforcement inside the shell layer so every core crate remains 100% s
   `INT-AS-001`), never exposing `asupersync::Cx` across crate or wire boundaries.
 - `RuntimeShell`: single-threaded current-thread runtime wrapper offering budgeted, checkpointed execution
   via `CancelGate` (`INV-SUB-4`).
+- `RuntimeState::{Integrated, StdFallback}` and `StdFallbackShell` (`KILL-AS` fallback, plan P5A §30.11):
+  std-only structured region, cooperative cancellation (`FallbackCancelToken`), orderly `std::thread::scope`
+  teardown, linear obligation-leak accounting (`FallbackObligation`, refusing exit `8` on leak), and
+  `DoctorProbeReport::std_fallback` printing `runtime: "std-fallback"` with `asupersync_claim_withdrawn: true`.
 
 ## Invariants
 

@@ -1,0 +1,53 @@
+# registries/capsule/manifest.toml (FMT-CAPSULE-1; plan P6 §36.5; IR-22; GPR R16).
+#
+# Machine-checked manifest of the review capsule: pins the reproduction run index,
+# the closed evidence-kind and conclusion-status vocabularies, the eight GPR
+# disposition records by exact SHA-256 digest, and the conclusion ledger.
+
+schema = "FMT-CAPSULE-1"
+schema_version = 1
+run_index = "planning/integrate/gpr/scripts/RUN_INDEX.md"
+run_index_sha256 = "0c1ff2466cdca720342c51376e03095250c63e3d63b6caf4bcb09b3991412189"
+conclusions = "registries/capsule/conclusions.toml"
+evidence_kinds = ["SourceSupported", "Deductive", "NumericallyReproduced", "ExperimentallyObserved", "TargetValidated"]
+statuses = ["changed", "survived", "unsupported"]
+
+[[disposition]]
+part = "LEAD"
+path = "planning/integrate/gpr/DISPOSITION_LEAD.md"
+sha256 = "121d3186ab5b753138152d73fdc00b42b701c1576a758a279eeb5e0a8f1cfd20"
+
+[[disposition]]
+part = "P2"
+path = "planning/integrate/gpr/DISPOSITION_P2.md"
+sha256 = "935f61940322fbf507b25a0bf29c8744c9244c46e5a8a5a87dda1256f216e0cb"
+
+[[disposition]]
+part = "P3A"
+path = "planning/integrate/gpr/DISPOSITION_P3A.md"
+sha256 = "684d4dbd491c188c3d7e33603efe751a855d5d7e4ea5ba61bcd50650ba51b503"
+
+[[disposition]]
+part = "P3B"
+path = "planning/integrate/gpr/DISPOSITION_P3B.md"
+sha256 = "7bc65f572f454c2a434fbf94f17b5997f3021b42a914482712f240c0941244bc"
+
+[[disposition]]
+part = "P3C"
+path = "planning/integrate/gpr/DISPOSITION_P3C.md"
+sha256 = "5cf8c152545d51c55f816814b4bbc6808cea6c7561d190c1276b66b092f5078d"
+
+[[disposition]]
+part = "P4"
+path = "planning/integrate/gpr/DISPOSITION_P4.md"
+sha256 = "2f4f115cac094af903ff6d8485a79242d56be45ae67fc89f9bfa5eb5d393c66a"
+
+[[disposition]]
+part = "P5A"
+path = "planning/integrate/gpr/DISPOSITION_P5A.md"
+sha256 = "f877132032c8bcaa9a7e0d38482c087647d69e2c67dc514221ea687e7d72a996"
+
+[[disposition]]
+part = "P5B"
+path = "planning/integrate/gpr/DISPOSITION_P5B.md"
+sha256 = "5da07b3a8b49213223c5dd813dc2cd238bbc5e697730c96a25fa7e8724850e2a"

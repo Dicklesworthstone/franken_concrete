@@ -12,6 +12,22 @@ use crate::toml::{self, Value, get};
 use super::{Atlas, CheckRun, milestone, violation};
 
 const UNAVAILABLE: (&str, &str, i32) = ("FCONC-REF-535", "MilestonePrerequisiteUnavailable", 8);
+const SOLVER_REG: (&str, &str, i32) = ("GATE-ATLAS-DAG-01", "SolverAdmissionViolation", 8);
+
+/// Solver admission registry path (`ADR-ATLAS-04`; plan P5A §31.3, §31.6; BD-060).
+pub const SOLVERS_TOML: &str = "registries/solvers.toml";
+
+/// Required problem families from plan P5A §31.6.
+pub const REQUIRED_SOLVER_FAMILIES: [&str; 5] = [
+    "raw-mix-and-mix-proportioning",
+    "fc2-campaign",
+    "silos-vessels-beds-siting",
+    "replenishment-and-national-flow",
+    "fc1-dispatch",
+];
+
+/// Oracle-only solvers forbidden from production slots (`ADR-ATLAS-04`, R-02).
+pub const ORACLE_ONLY_SOLVERS: [&str; 3] = ["HiGHS", "fsci", "fnx-algorithms"];
 
 /// A row's maturity entries: `(from milestone, index into LEVELS)`, ascending.
 pub type Maturity = Vec<(u8, usize)>;
@@ -117,6 +133,135 @@ pub fn check_atlas_dag(text: &str) -> Result<CheckRun, String> {
         format!(
             "{stated} of {} rows state contract maturity; crates with a contract by milestone: {counts}; the plan table's module-level entries (such as fconc-wire's fa_intent at DI) are not encoded",
             atlas.crates.len()
+        ),
+    ));
+    Ok(run)
+}
+
+fn solver_str<'a>(keys: &'a [(String, Value)], k: &str) -> Option<&'a str> {
+    match get(keys, k) {
+        Some(Value::Str(v)) => Some(v.as_str()),
+        _ => None,
+    }
+}
+
+/// Validates `registries/solvers.toml` (`ADR-ATLAS-04`, plan P5A §31.3 & §31.6; BD-060):
+/// - every required §31.6 problem family is registered once;
+/// - every production solver resides in `fconc-solve` and never names an oracle-only solver (`HiGHS`, `fsci`, `fnx-algorithms`);
+/// - every `max_verified_gap_bps` is a canonical non-negative exact base-10 integer string (`INV-UNIT-5`).
+///
+/// # Errors
+/// Returns an error if `registries/solvers.toml` fails strict TOML parsing.
+pub fn check_solvers_registry(text: &str) -> Result<CheckRun, String> {
+    let doc = toml::parse(text)?;
+    let mut run = CheckRun::default();
+
+    let s = solver_str;
+    if s(&doc.top, "schema") != Some("FMT-SOLVERS-1") {
+        run.violations.push(violation(SOLVER_REG, format!("{SOLVERS_TOML}: schema must be \"FMT-SOLVERS-1\"")));
+    }
+    let oracle_only: Vec<String> = match get(&doc.top, "oracle_only_solvers") {
+        Some(Value::Arr(v)) => v.clone(),
+        _ => {
+            run.violations.push(violation(SOLVER_REG, format!("{SOLVERS_TOML}: missing oracle_only_solvers array")));
+            Vec::new()
+        }
+    };
+    for req_oracle in ORACLE_ONLY_SOLVERS {
+        if !oracle_only.iter().any(|o| o == req_oracle) {
+            run.violations.push(violation(
+                SOLVER_REG,
+                format!("{SOLVERS_TOML}: oracle_only_solvers must include {req_oracle} (ADR-ATLAS-04)"),
+            ));
+        }
+    }
+
+    let mut seen = std::collections::BTreeSet::new();
+    for (table, keys) in &doc.tables {
+        if table != "family" {
+            run.violations.push(violation(SOLVER_REG, format!("{SOLVERS_TOML}: unexpected table [[{table}]]")));
+            continue;
+        }
+        let id = s(keys, "id").unwrap_or("<missing>");
+        if id == "<missing>" || id.trim().is_empty() {
+            run.violations.push(violation(SOLVER_REG, format!("{SOLVERS_TOML}: [[family]] missing id")));
+            continue;
+        }
+        if !seen.insert(id.to_owned()) {
+            run.violations.push(violation(SOLVER_REG, format!("{SOLVERS_TOML}: duplicate family {id}")));
+        }
+        let prod_crate = s(keys, "production_crate").unwrap_or("");
+        let prod_solver = s(keys, "production_solver").unwrap_or("");
+        if prod_crate != "fconc-solve" {
+            run.violations.push(violation(
+                SOLVER_REG,
+                format!("{SOLVERS_TOML}: family {id} production_crate must be \"fconc-solve\", got {prod_crate:?}"),
+            ));
+        }
+        if prod_solver.trim().is_empty() {
+            run.violations.push(violation(SOLVER_REG, format!("{SOLVERS_TOML}: family {id} empty production_solver")));
+        }
+        let prod_low = prod_solver.to_ascii_lowercase();
+        for forbidden in &oracle_only {
+            if prod_low.contains(&forbidden.to_ascii_lowercase())
+                || prod_crate.eq_ignore_ascii_case(forbidden)
+            {
+                run.violations.push(violation(
+                    SOLVER_REG,
+                    format!(
+                        "{SOLVERS_TOML}: family {id} puts oracle-only solver {forbidden} in production slot (ADR-ATLAS-04)"
+                    ),
+                ));
+            }
+        }
+        match get(keys, "oracles") {
+            Some(Value::Arr(oracles)) if !oracles.is_empty() => {}
+            _ => run.violations.push(violation(
+                SOLVER_REG,
+                format!("{SOLVERS_TOML}: family {id} must list at least one oracle"),
+            )),
+        }
+        if s(keys, "gate").is_none_or(|g| g.trim().is_empty()) {
+            run.violations.push(violation(SOLVER_REG, format!("{SOLVERS_TOML}: family {id} missing gate")));
+        }
+        match s(keys, "max_verified_gap_bps") {
+            Some(raw) => match fconc_core::units::wire::parse_exact(raw) {
+                Ok(n) if n >= 0 => {}
+                _ => run.violations.push(violation(
+                    SOLVER_REG,
+                    format!("{SOLVERS_TOML}: family {id} invalid non-negative exact max_verified_gap_bps {raw:?}"),
+                )),
+            },
+            None => run.violations.push(violation(
+                SOLVER_REG,
+                format!("{SOLVERS_TOML}: family {id} missing string max_verified_gap_bps"),
+            )),
+        }
+    }
+    for req in REQUIRED_SOLVER_FAMILIES {
+        if !seen.contains(req) {
+            run.violations.push(violation(
+                SOLVER_REG,
+                format!("{SOLVERS_TOML}: required §31.6 problem family {req} missing"),
+            ));
+        }
+    }
+    run.step(
+        "solvers",
+        format!(
+            "{} problem families validated against ADR-ATLAS-04 ({} oracle-only solvers segregated)",
+            seen.len(),
+            oracle_only.len()
+        ),
+    );
+    run.arith.push((
+        "solvers".to_owned(),
+        format!(
+            "ADR-ATLAS-04 registries/solvers.toml: {}/{} required families admitted in fconc-solve; {} oracle-only solvers kept out of production; violations: {}; pass rule: 0",
+            REQUIRED_SOLVER_FAMILIES.iter().filter(|f| seen.contains(**f)).count(),
+            REQUIRED_SOLVER_FAMILIES.len(),
+            oracle_only.len(),
+            run.violations.len()
         ),
     ));
     Ok(run)

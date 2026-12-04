@@ -837,6 +837,28 @@ pub struct FqFieldDrift {
 /// or any field names the retired `MassLb` representation.
 pub fn diff_fq_schema(pinned: &[(String, Vec<(String, String)>)]) -> Result<(), (WireDecodeError, Vec<FqFieldDrift>)> {
     let mut diffs = Vec::new();
+    let mut seen_objects = std::collections::BTreeSet::new();
+    for (pin_obj, pin_fields) in pinned {
+        if !seen_objects.insert(pin_obj.as_str()) {
+            diffs.push(FqFieldDrift {
+                object: pin_obj.clone(),
+                field: "*".to_owned(),
+                kind: "duplicate_object",
+                detail: format!("pinned object {pin_obj} is declared more than once"),
+            });
+        }
+        let mut seen_fields = std::collections::BTreeSet::new();
+        for (pin_name, _) in pin_fields {
+            if !seen_fields.insert(pin_name.as_str()) {
+                diffs.push(FqFieldDrift {
+                    object: pin_obj.clone(),
+                    field: pin_name.clone(),
+                    kind: "duplicate_field",
+                    detail: format!("pinned field {pin_obj}.{pin_name} is declared more than once"),
+                });
+            }
+        }
+    }
     for obj in FQ_SCHEMA_COPY {
         for f in obj.fields {
             if f.name.eq_ignore_ascii_case("mass_lb") || f.ty.contains("MassLb") {
