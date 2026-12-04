@@ -362,6 +362,20 @@ the exact identities and `[0, capacity]` (vertex enumeration). `contraction(c, p
 Disclosures from one cluster are fitted once, and two that disagree are `TwinError::ClusterConflict`. The EnSRF,
 `CapacityEstimate`, `EmpiricalCalibration` and the rendering guard are later work. It emits no refusal.
 
+## The twin's capacity estimate (P5B §34.4, ADR-UNIT-08, GPR A06; GATE-TWIN-CAPM-01)
+
+`capest::CapacityEstimate` is never a bare number: P2 §8.7's one `CapacityMeasure`, an interval of exact rationals in
+that measure's units, its `IntervalSemantics` (PosteriorCredible, IdentifiedSet, Frequentist, Disclosed), the
+posterior digest kept apart from the definition, the twin's `DataIdentifiability`, an optional
+`PosteriorContraction` (none without a prior), `EmpiricalCalibration` and the vintage span. Three twin paths check the
+measure where a figure enters or leaves: `ingest` (a disclosed figure into a plant's slot), `CapacityEstimate::export`
+(a period total becomes an instantaneous rate only through the source's stated operating calendar) and `identify`
+(plant bounds and disclosures into `twin::Problem`, then the twin's identifiability). A figure that cannot stand
+where the slot requires refuses 166 (another product or kind), 162 (another ton basis, never silently scaled) or 171
+(another period, operating calendar or source scope, or a period total offered as a rate with no calendar); `identify`
+returns the twin's own `TwinError` apart from these. It emits no new refusal. Not built: the EnSRF posterior, sealed
+worlds, FMT-TWIN-1 and `evidence_class` (its type lives in `claim`, which leaves this crate at M2).
+
 ## The consequence-cache key (P4 §27.9, GPR EM-04; GATE-POST-03 toy)
 
 `cachekey::ConsequenceLaw` is the complete conditional law and evaluation contract behind a money-valued consequence:

@@ -636,6 +636,8 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-DATA-AVAIL-01", "M0", "check-data-avail"),
         ("GATE-DATA-01", "M0", "check-data-rights"),
         ("GATE-PROV-01", "M0", "check-prov"),
+        ("GATE-TWIN-CAPM-01", "M0", "check-twin-capm"),
+        ("GATE-QC-RECOMP-01", "M0", "check-qc-recomp"),
         ("GATE-SPEC-EXEC-01", "M0", "check-spec-exec"),
         ("GATE-MS-DAG-01", "M0", "check-ms-dag"),
         ("GATE-KILL-COHERENCE-01", "M0", "check-kill-coherence"),
@@ -3511,4 +3513,123 @@ fn gate_spec_exec_ms_dag_and_kill_coherence_positive_and_negative() {
     let kc_circ = check_kill_coherence(&circular_kills, &gates_raw).unwrap();
     assert!(kc_circ.violations.iter().any(|v| v.detail.contains("circular residual exit")), "{:?}", kc_circ.violations);
     record_pair("GATE-KILL-COHERENCE-01", "gate-kill-coherence-01", &KC_SOURCES, &kc_pos, &kc_neg);
+}
+
+/// GATE-TWIN-CAPM-01, M0 (P5B.md:1223; ADR-UNIT-08; GPR A06; IR-20, IR-22): FX-TWIN-CAPM-01..04 on the twin's ingest,
+/// export and identify paths and the registry. The planted record's identify path drops the slot check, so a
+/// short-ton total enters the twin as if metric; a second negative exports an annual total at 8,760 calendar hours
+/// when no operating calendar is stated, and a third renames a field in P2's block. The last two are checked here and
+/// not recorded.
+#[test]
+fn gate_twin_capm_01_capacity_measure_on_twin_paths() {
+    use fconc_core::capest::{CapacityEstimate, IdentifyError, identify, ingest};
+    use fconc_core::twin::{DataIdentifiability, Disclosure, Problem};
+    use fconc_core::units::measure::PeriodSpec;
+    use xtask::twincapm_gate::{Paths, SOURCES, Texts, check_twin_capm, check_twin_capm_with};
+    let read = |p: &str| std::fs::read_to_string(root().join(p)).unwrap();
+    let (p2, measure, p5b, capest) = (
+        read("planning/plan_parts/P2.md"),
+        read("crates/fconc-core/src/units/measure.rs"),
+        read("planning/plan_parts/P5B.md"),
+        read("crates/fconc-core/src/capest.rs"),
+    );
+    let texts = Texts { p2: &p2, measure: &measure, p5b: &p5b, capest: &capest };
+    let run = check_twin_capm(&texts);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "point estimate: true; the cement capacity offered for it refused 166, a permit ceiling offered as nameplate \
+         refused 166",
+        "with no operating calendar, refused 171; with the source's 8,000 operating hours: 125 t/h",
+        "is IdentifiedFunctional: true; the total disclosed in short tons refused 162 before the twin saw it, and a \
+         plant bound in short tons refused 162",
+        "has 8 fields and the code's 8, the same names in the same order: true",
+        "both carry measure: CapacityMeasure: true and true; field types differing from P2's block: source_scope \
+         (String in the code, SourceScope in P2)",
+        "mismatches 0; pass rule: 0",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let unchecked = |plants: &[fconc_core::units::measure::Capacity],
+                     ds: &[fconc_core::capest::CapacityDisclosure],
+                     _: &fconc_core::units::measure::CapacityMeasure,
+                     c: &[fconc_core::units::Rational]|
+     -> Result<(Problem, DataIdentifiability), IdentifyError> {
+        let problem = Problem {
+            capacities: plants.iter().map(|p| p.value.into()).collect(),
+            disclosures: ds
+                .iter()
+                .map(|d| Disclosure {
+                    coefficients: d.coefficients.iter().map(|x| (*x).into()).collect(),
+                    value: d.figure.value.into(),
+                    noise_var: d.noise_var.into(),
+                    cluster: d.cluster,
+                })
+                .collect(),
+        };
+        let exact: Vec<fconc_core::units::exact::Rational> = c.iter().map(|x| (*x).into()).collect();
+        let status = problem.identifiability(&exact).map_err(IdentifyError::Twin)?;
+        Ok((problem, status))
+    };
+    let neg = check_twin_capm_with(
+        &Paths { ingest: &ingest, export: &CapacityEstimate::export, identify: &unchecked },
+        &texts,
+    );
+    let details: Vec<&str> = neg.violations.iter().map(|v| v.detail.as_str()).collect();
+    assert_eq!(details.len(), 1, "{details:?}");
+    assert!(details[0].starts_with("FX-TWIN-CAPM-03"), "{details:?}");
+    let calendar_hours = |e: &CapacityEstimate, want: &fconc_core::units::measure::CapacityMeasure| {
+        let total = matches!(e.measure.reference_period, PeriodSpec::PeriodTotal { .. });
+        if total && want.reference_period == PeriodSpec::InstantRate {
+            let f = fconc_core::units::Rational::new(1, 8_760).unwrap();
+            return Ok((e.lo.checked_mul(f).unwrap(), e.hi.checked_mul(f).unwrap()));
+        }
+        e.export(want)
+    };
+    let neg2 = check_twin_capm_with(&Paths { ingest: &ingest, export: &calendar_hours, identify: &identify }, &texts);
+    assert!(neg2.violations.iter().any(|v| v.detail.starts_with("FX-TWIN-CAPM-02")), "{:?}", neg2.violations);
+    let renamed = p2.replacen("pub operating_calendar: OperatingCalendar", "pub calendar: OperatingCalendar", 1);
+    let neg3 = check_twin_capm(&Texts { p2: &renamed, measure: &measure, p5b: &p5b, capest: &capest });
+    assert!(neg3.violations.iter().any(|v| v.name == "CapacityMeasureRegistryMismatch"), "{:?}", neg3.violations);
+    record_pair("GATE-TWIN-CAPM-01", "gate-twin-capm-01", &SOURCES, &run, &neg);
+}
+
+/// GATE-QC-RECOMP-01, M0 toy in part (P3B.md:1824; IR-18, IR-21, IR-22): the review capsule reproduces every
+/// stylized number it covers under superseded_chain and gives each a corrected-contract status; the branch and
+/// exposure fixtures pass inside it. The planted record flips one reproduction to NO; a second negative drops an
+/// item, and a third fails a fixture. The last two are checked here and not recorded.
+#[test]
+fn gate_qc_recomp_01_review_capsule() {
+    use xtask::qcrecomp_gate::{SOURCES, check_qc_recomp, run_capsule};
+    let outcome = run_capsule(&root());
+    let run = check_qc_recomp("python3", &outcome);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "stylized numbers reproduced under superseded_chain: 30/30 built (33 items in scope)",
+        "every optimum falls or stays: True; survived (supported in the toy)",
+        "fixtures inside the recompute: 6/6 pass",
+        "pending, not yet recomputed (M0 in part): 6-KILL-QUAL-1-flip",
+        "mismatches 0; pass rule: 0",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let (code, text) = outcome.unwrap();
+    for line in ["ITEM\tM*[C=1e+05,ICC=0.3]\t1,137\t1,137\tyes\t", "ITEM\tbreak-even\t\u{2248} $64k\t$64,099\tyes\t",
+                 "ITEM\tS7-opt[s=700,C=20000]\t1,075\t1,075\tyes\t", "ITEM\tP4-toy-opt[C=10000]\t686\t686\tyes\t"] {
+        assert!(text.contains(line), "{line}");
+    }
+    let good = "ITEM\tbreak-even\t\u{2248} $64k\t$64,099\tyes";
+    let flipped = text.replacen(good, "ITEM\tbreak-even\t\u{2248} $64k\t$64,099\tNO", 1);
+    assert_ne!(flipped, text);
+    let neg = check_qc_recomp("python3", &Ok((code, flipped)));
+    let names: Vec<&str> = neg.violations.iter().map(|v| v.name).collect();
+    assert_eq!(names, ["StylizedNumberNotReproduced"], "{:?}", neg.violations);
+    let dropped = text.lines().filter(|l| !l.starts_with("ITEM\tpsi-per-decade\t")).collect::<Vec<_>>().join("\n");
+    let neg2 = check_qc_recomp("python3", &Ok((code, dropped)));
+    assert!(neg2.violations.iter().any(|v| v.name == "RecomputeItemMissing"), "{:?}", neg2.violations);
+    let failing = text.replacen("  ok  FX-QC-BRANCH-02", "  FAIL FX-QC-BRANCH-02", 1);
+    let neg3 = check_qc_recomp("python3", &Ok((1, failing)));
+    assert!(neg3.violations.iter().any(|v| v.name == "RecomputeFixtureFailed"), "{:?}", neg3.violations);
+    record_pair("GATE-QC-RECOMP-01", "gate-qc-recomp-01", &SOURCES, &run, &neg);
 }
