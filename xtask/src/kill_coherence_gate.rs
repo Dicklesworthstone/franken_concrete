@@ -12,7 +12,7 @@
 //! - setting every `ie_allowed = true` gate in turn to `InsufficientEvidence` requires a non-"none" fallback and
 //!   never allows an integrity gate to exit via IE.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::kills::{Kill, parse_kills};
 use crate::toml::{self, Value, get};
@@ -24,9 +24,9 @@ pub const SOURCES: [&str; 2] = ["registries/kills.toml", "registries/gates.toml"
 
 const COHERENCE: (&str, &str, i32) = ("GATE-KILL-COHERENCE-01", "KillCoherenceViolation", 8);
 
-/// Integrity, conservation, known-answer, seal, and specification gate prefixes that may NEVER exit with
+/// Integrity, conservation, known-answer, seal, accounting, and specification gate prefixes that may NEVER exit with
 /// `InsufficientEvidence` (§36.2 rule 8, §41, IR-28 G01).
-const NEVER_IE_PREFIXES: [&str; 28] = [
+const NEVER_IE_PREFIXES: [&str; 56] = [
     "GATE-SCOPE-",
     "GATE-CONTRACT-",
     "GATE-REF-",
@@ -55,6 +55,34 @@ const NEVER_IE_PREFIXES: [&str; 28] = [
     "GATE-FA-",
     "GATE-PROV-",
     "GATE-REL-DSR-",
+    "GATE-QTY-EXACT-",
+    "GATE-TZ-",
+    "GATE-TICKET-LIMIT-",
+    "GATE-FQ-",
+    "GATE-SUITE-CONF-",
+    "GATE-CAPSULE-",
+    "GATE-QUAL-FCR-",
+    "GATE-QUAL-CRIT-",
+    "GATE-QC-LB-",
+    "GATE-QC-PROT-",
+    "GATE-QC-RECOMP-",
+    "GATE-KILN-SPECIES-",
+    "GATE-ANCHOR-",
+    "GATE-FCST-01",
+    "GATE-FCST-SIZE-",
+    "GATE-POST-",
+    "GATE-ECON-",
+    "GATE-SCORE-",
+    "GATE-REG-05",
+    "GATE-REG-06",
+    "GATE-UU-",
+    "GATE-DETERM-",
+    "GATE-ID-CONF-",
+    "GATE-TWIN-CAPM-",
+    "GATE-TWIN-IDENT-",
+    "GATE-NUMPROF-",
+    "GATE-SUB-DRIFT-",
+    "GATE-DOC-",
 ];
 
 fn is_integrity_gate(gate_id: &str) -> bool {
@@ -80,6 +108,7 @@ impl GateMeta {
 fn parse_gate_meta(gates_toml: &str) -> Result<Vec<GateMeta>, String> {
     let doc = toml::parse(gates_toml)?;
     let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
     for (table, keys) in &doc.tables {
         if table != "gate" {
             return Err(format!("gates.toml: unexpected table [[{table}]]"));
@@ -90,6 +119,9 @@ fn parse_gate_meta(gates_toml: &str) -> Result<Vec<GateMeta>, String> {
         };
         let id = s("id")?;
         let leg = s("leg")?;
+        if !seen.insert((id.clone(), leg.clone())) {
+            return Err(format!("gates.toml: duplicate gate leg ({id}, {leg})"));
+        }
         let from = milestone(&s("from")?)?;
         let until = match get(keys, "until") {
             None => None,
@@ -112,9 +144,10 @@ fn gate_active_at(gates: &[GateMeta], id: &str, m: u8) -> bool {
 }
 
 fn is_reduced_mode_same_gate_kill(kill: &Kill) -> bool {
-    // Only non-integrity precision/budget kills whose fallback explicitly runs a reduced scope of the same gate
-    // (KILL-UNIT-1 runtime-only basis checks; KILL-CORE reviewed-plus-exception rows) may name `reads` in `fallback_gates`.
-    matches!(kill.class.as_str(), "NoMaterialBenefitAtPrecision" | "BudgetExceeded")
+    // Only explicitly named reduced-scope same-gate fallbacks (KILL-UNIT-1 runtime-only basis checks;
+    // KILL-CORE reviewed-plus-exception rows) may name `reads` in `fallback_gates`. All other kills —
+    // including precision kills like KILL-FCST-1 — must name an independent fallback gate.
+    matches!(kill.id.as_str(), "KILL-UNIT-1" | "KILL-CORE")
 }
 
 /// Runs `GATE-KILL-COHERENCE-01` (`FX-KILL-COHERENCE-01`) over `registries/kills.toml` and `registries/gates.toml`.
@@ -193,16 +226,27 @@ pub fn check_kill_coherence(kills_toml: &str, gates_toml: &str) -> Result<CheckR
             ));
         }
 
-        // Check every fallback gate is registered and active at every milestone where the kill applies (km..=4 where reads is active).
+        // Check every fallback gate is registered and active at every milestone in km..=4 where `reads` is active.
         let mut fallback_ok = true;
+        let active_milestones: Vec<u8> = (km..=4).filter(|&m| gate_active_at(&gates, &kill.reads, m)).collect();
+        let check_milestones: Vec<u8> = if active_milestones.is_empty() { vec![km] } else { active_milestones };
         for fg in &kill.fallback_gates {
-            if !gate_active_at(&gates, fg, km) {
-                fallback_ok = false;
-                run.violations.push(violation(
-                    COHERENCE,
-                    format!("{}: fallback gate {fg} is not active in registries/gates.toml at M{km}", kill.id),
-                ));
+            for &m in &check_milestones {
+                if !gate_active_at(&gates, fg, m) {
+                    fallback_ok = false;
+                    run.violations.push(violation(
+                        COHERENCE,
+                        format!("{}: fallback gate {fg} is not active in registries/gates.toml at M{m}", kill.id),
+                    ));
+                }
             }
+        }
+
+        if kill.fallback.trim().eq_ignore_ascii_case("none") {
+            run.violations.push(violation(
+                COHERENCE,
+                format!("{}: kill must name a shippable fallback, never \"none\"", kill.id),
+            ));
         }
 
         if kill.ie_only {
@@ -237,12 +281,6 @@ pub fn check_kill_coherence(kills_toml: &str, gates_toml: &str) -> Result<CheckR
                         "{} ({}): circular residual exit — fallback_gates {:?} cites its own failed gate {}",
                         kill.id, kill.class, kill.fallback_gates, kill.reads
                     ),
-                ));
-            }
-            if kill.fallback.trim().eq_ignore_ascii_case("none") {
-                run.violations.push(violation(
-                    COHERENCE,
-                    format!("{}: fired kill must name a shippable fallback, never \"none\"", kill.id),
                 ));
             }
             // Integrity kills (ImplementationDefect / ProhibitedAction) must explicitly quarantine dependent claims.

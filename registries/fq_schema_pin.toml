@@ -1,0 +1,41 @@
+# registries/fq_schema_pin.toml: pinned FQ seam schema copy (P5A §35.4–§35.8; GATE-FQ-IFACE-00).
+#
+# `xtask check-fq-schema` diffs FC's compiled `fconc_wire::agg::FQ_SCHEMA_COPY` against this pin field-by-field
+# (refusing FCONC-REF-560 on mismatch) and checks the pinned sibling design block in `planning/plan_parts/P5A.md`
+# against `plan_block_sha256` (warning on upstream sibling plan drift per P5A §35.8).
+
+schema_version = 1
+plan_source = "planning/plan_parts/P5A.md"
+plan_section = "§35.4"
+plan_block_sha256 = "c82baa44544045608b44f261554c7b0ab18e11ebeb4df86c904a0cdbeba0a2d8"
+seam_mode = "ByReference"
+
+[[object]]
+name = "AggCustodyReceipt"
+fields = ["receipt_id:String", "property_ref:AggPropertyRef", "delivered:SeamMass", "water:WaterTerm", "occurred_at:ConcreteTime", "bridge_id:String"]
+deferred_m1_plan_fields = ["event_id:ExchangeId", "ticket_id:Option<String>", "lot_id:String", "origin_entity_id:String", "from_node:String", "to_node:String", "product_id:String", "destination_site:SiteId", "internal_transfer:bool", "as_weighed_wet:Option<SeamMass>", "dry_matter:Option<SeamMass>", "moisture_claim:MoistureClaimRef", "end_use_class:Option<String>"]
+
+[[object]]
+name = "AggPropertyRef"
+fields = ["row_id:String", "pack_digest:ContentHash"]
+deferred_m1_plan_fields = []
+
+[[object]]
+name = "AggOffer"
+fields = ["offer_id:String", "property_ref:AggPropertyRef", "quantity:SeamMass", "price_minor_per_unit:ExactInt", "valid_until:ConcreteTime"]
+deferred_m1_plan_fields = []
+
+[[object]]
+name = "AggSupplyEvent"
+fields = ["event_id:String", "property_ref:AggPropertyRef", "mass_delta:SeamMass", "occurred_at:ConcreteTime"]
+deferred_m1_plan_fields = []
+
+[[object]]
+name = "SeamMass"
+fields = ["mass:Quantity<Mass>", "source:SourceQuantity", "measurement:Option<String>", "quantization:Option<QuantizationEvent>"]
+deferred_m1_plan_fields = []
+
+[[object]]
+name = "WaterTerm"
+fields = ["Mass:Box<SeamMass>", "Ratio:MoistureFraction"]
+deferred_m1_plan_fields = []

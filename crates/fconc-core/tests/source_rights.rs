@@ -545,6 +545,11 @@ fn matdb_pack_routes_all_rights_refusals_to_548_without_blaming_non_matdb_ancest
     let unhash_rep = unhashed_matdb.audit(&UseRequest::new(Operation::InternalAnalysis));
     assert!(has(&unhash_rep, RefusalCode::MatdbRightNotPermitted));
     assert!(!has(&unhash_rep, RefusalCode::RightUnknownForOperation));
+
+    // Work-kind mismatch on a pure matdb pack also routes exclusively to 548 (never 253).
+    let kind_mismatch = matdb.audit(&UseRequest::new(Operation::RedistributeDerivedDatabase));
+    assert!(has(&kind_mismatch, RefusalCode::MatdbRightNotPermitted));
+    assert!(!has(&kind_mismatch, RefusalCode::LicenceScreenFailed));
 }
 
 #[test]

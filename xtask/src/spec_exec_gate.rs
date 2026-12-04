@@ -1,8 +1,9 @@
 //! `GATE-SPEC-EXEC-01` (plan P6 §36.2, IR-22, IR-29): `check-spec-exec`.
 //!
 //! Verifies that the executable specification holds end-to-end:
-//! 1. `FX-ENV-EX-01` and `FX-ENV-EPI-01` decode strictly through `fconc_wire::decode::decode_envelope` and refuse
-//!    planted corruptions (`top-level flags`, duplicate keys `175`, forged `decision_grade`, non-string `age_s`).
+//! 1. `FX-ENV-EX-01` decodes strictly through `fconc_wire::decode::decode_envelope` and `FX-ENV-EPI-01` through
+//!    `fconc_wire::decode::decode_epistemic_fragment`, refusing planted corruptions (`top-level flags`, duplicate keys
+//!    `175`, forged `decision_grade`, non-string `age_s`).
 //! 2. `FX-GATEREC-01`: a `GateRecord` recomputes byte-identically from its JSON-lines run log alone, and an edited
 //!    record or edited log fails `fconc_core::gaterec::verify`.
 //! 3. `FMT-VERBS-1` parity: `registries/verbs.toml` agrees row-for-row with compiled `fconc_wire::verbs::ALL`
@@ -10,6 +11,8 @@
 //!    exits 1, and every listed refusal is registered with its exit in `exits`.
 //! 4. `FX-SPEC-MUT-01`: planted mutations (drifted `verbs.toml` example unit, dropped exit class, swapped output
 //!    schema) fail the exact same parity check that the unmutated registry passes.
+
+use std::collections::BTreeSet;
 
 use fconc_core::det::ToolchainPin;
 use fconc_core::gaterec::{GateRecError, GateRecord, GateRun, GateVerdict, verify as verify_gaterec};
@@ -88,6 +91,7 @@ fn parse_registry_verbs(verbs_toml: &str) -> Result<Vec<RegistryVerbRow>, String
 
 fn compare_registry_and_compiled(rows: &[RegistryVerbRow], compiled: &[&VerbSpec]) -> Vec<String> {
     let mut problems = Vec::new();
+    let mut seen_names = BTreeSet::new();
     if rows.len() != compiled.len() {
         problems.push(format!(
             "registries/verbs.toml has {} verbs but fconc_wire::verbs::ALL has {}",
@@ -96,6 +100,9 @@ fn compare_registry_and_compiled(rows: &[RegistryVerbRow], compiled: &[&VerbSpec
         ));
     }
     for (idx, row) in rows.iter().enumerate() {
+        if !seen_names.insert(row.name.as_str()) {
+            problems.push(format!("{}: duplicate verb row in registries/verbs.toml", row.name));
+        }
         if row.examples.is_empty() {
             problems.push(format!("{}: has zero examples", row.name));
         }
@@ -225,18 +232,23 @@ pub fn check_spec_exec(verbs_toml: &str, fx_ex: &str, fx_epi: &str) -> CheckRun 
                         .unwrap_or_default()
                         .replacen("FX-ENV-EX-01 decoded", "FX-ENV-EX-01 forged", 1)
                         .into_bytes();
-                    let rec_caught =
-                        matches!(verify_gaterec(&forged_rec, &finished.log), Err(GateRecError::RecordMismatch { .. }));
-                    let log_caught = matches!(
-                        verify_gaterec(&finished.record_bytes, &forged_log),
-                        Err(GateRecError::LogDigestMismatch { .. })
-                    );
+                    let rec_mutated = forged_rec != finished.record_bytes;
+                    let log_mutated = forged_log != finished.log;
+                    let rec_caught = rec_mutated
+                        && matches!(verify_gaterec(&forged_rec, &finished.log), Err(GateRecError::RecordMismatch { .. }));
+                    let log_caught = log_mutated
+                        && matches!(
+                            verify_gaterec(&finished.record_bytes, &forged_log),
+                            Err(GateRecError::LogDigestMismatch { .. })
+                        );
                     if rec_caught && log_caught {
                         gaterec_ok = true;
                     } else {
                         run.violations.push(violation(
                             GATEREC_FIX,
-                            format!("FX-GATEREC-01 tamper checks failed: rec_caught={rec_caught}, log_caught={log_caught}"),
+                            format!(
+                                "FX-GATEREC-01 tamper checks failed: rec_mutated={rec_mutated} rec_caught={rec_caught}, log_mutated={log_mutated} log_caught={log_caught}"
+                            ),
                         ));
                     }
                 }
@@ -273,11 +285,12 @@ pub fn check_spec_exec(verbs_toml: &str, fx_ex: &str, fx_epi: &str) -> CheckRun 
     // 4. FX-SPEC-MUT-01: three planted registry mutations must each be caught by the exact same check.
     let mut mut_caught = 0usize;
     if !rows.is_empty() {
-        // Mutation 1: rename unit flag in an example (`--fc-psi` -> `--fc-mpa`, or append `--bogus-unit`).
+        // Mutation 1: rename unit flag in an example (`--fc-psi` -> `--fc-mpa`, or append `--mutated-unit`).
         let mut m1 = rows.clone();
         if let Some(fcr) = m1.iter_mut().find(|r| r.name == "quality fcr") {
             fcr.examples = fcr.examples.iter().map(|e| e.replace("--fc-psi", "--fc-mpa")).collect();
-        } else {
+        }
+        if m1.iter().zip(rows.iter()).all(|(a, b)| a.examples == b.examples) {
             m1[0].examples[0].push_str(" --mutated-unit");
         }
         if !compare_registry_and_compiled(&m1, &compiled).is_empty() {

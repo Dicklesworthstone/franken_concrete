@@ -507,3 +507,16 @@ and 278 for archive overclaim. All proof, policy-registration, capture and sourc
 cryptographic authentication, network retrieval, durable source catalogs and forecast-skill admission remain
 outside this kernel. Core fixtures exercise clock separation, error/zero precedence, ordered recovery,
 repeal timing, partial-gap boundaries, prospective capture and immutable scoped supersession.
+
+## Numeric profiles and cross-ISA fixtures (P2 §12.2–§12.5; GATE-NUMPROF-01 toy)
+
+`numprof` owns `DeterminismClass` (`Exact`, `BitwisePortable`, `DeterministicPerIsa`, `ThreadVariant`),
+`NumericProfile` (`FMT-NUMPROF-1`), canonical profile digest verification (`verify_certificate_profile`),
+portable float canonicalization/reduction helpers (`canonicalize_float`, `sum_sequential`, `sum_pairwise`),
+threshold-adjacent exact re-checks (`decide_threshold`), and the `FX-NUM-PROFILE-01` failure-mode fixture suite
+(`run_fx_num_profile_01`). Missing or all-zero profile digests refuse `FCONC-REF-241` (`NumericProfileMissing`,
+exit 8), profile digest mismatches refuse `FCONC-REF-222` (`DigestMismatch`, exit 8), and `ThreadVariant`,
+inconsistent `BitwisePortable` profiles (FMA enabled, platform libm, non-portable float rules), `NaN`, or a
+claimed class exceeding its profile refuse `FCONC-REF-220` (`DeterminismClassExceeded`, exit 8). A
+`DeterministicPerIsa` profile replayed on a different target returns `DifferentIsaNotRelabelled` and is never
+relabelled `BitwisePortable` or `Exact`. M1 `fconc-world` kernel profiles remain later work (BD-069).

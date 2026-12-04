@@ -542,9 +542,14 @@ impl LicenceObligations {
             }
         }
         if !self.operation_matches_kind(request.operation) {
+            let code = if self.sources.values().all(SourceRights::is_matdb_pack) {
+                RefusalCode::MatdbRightNotPermitted
+            } else {
+                RefusalCode::LicenceScreenFailed
+            };
             report.push(
                 None,
-                RefusalCode::LicenceScreenFailed,
+                code,
                 "sharing operation does not match the output work kind",
             );
         }

@@ -34,7 +34,7 @@ pub(super) fn audit(args: &[String]) -> Result<VerbOutput, CliError> {
     }
     let mut leaves = Vec::new();
     for source in sources {
-        object(source, "source", &["source", "matrix", "work_kind", "terms_sha256", "conf"])?;
+        object(source, "source", &["source", "matrix", "work_kind", "terms_sha256", "conf", "matdb_pack"])?;
         let key = source_key(required(source, "source")?)?;
         let kind = work_kind(required(source, "work_kind")?)?;
         let terms = optional_digest(required(source, "terms_sha256")?, "terms_sha256")?;
@@ -47,8 +47,12 @@ pub(super) fn audit(args: &[String]) -> Result<VerbOutput, CliError> {
             matrix.insert(operation(name)?, right(value)?);
         }
         let conf = confidentiality(required(source, "conf")?, &ids)?;
-        leaves
-            .push(LicenceObligations::from_source(SourceRights::new(key, matrix, kind, terms, conf).map_err(domain)?));
+        let matdb_pack = match source.get("matdb_pack") {
+            Some(flag) => boolean(flag, "matdb_pack")?,
+            None => false,
+        };
+        let rights = SourceRights::new(key, matrix, kind, terms, conf).map_err(domain)?.with_matdb_pack(matdb_pack);
+        leaves.push(LicenceObligations::from_source(rights));
     }
     let kind = work_kind(required(value, "output_work_kind")?)?;
     let refs: Vec<_> = leaves.iter().collect();

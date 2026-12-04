@@ -641,6 +641,9 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-SPEC-EXEC-01", "M0", "check-spec-exec"),
         ("GATE-MS-DAG-01", "M0", "check-ms-dag"),
         ("GATE-KILL-COHERENCE-01", "M0", "check-kill-coherence"),
+        ("GATE-NUMPROF-01", "M0", "check-numprof"),
+        ("GATE-FQ-IFACE-00", "M0", "check-fq-schema"),
+        ("GATE-SEAL-01", "M0", "check-sealer-isolation"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -3512,6 +3515,49 @@ fn gate_spec_exec_ms_dag_and_kill_coherence_positive_and_negative() {
     assert_ne!(circular_kills, kills_raw);
     let kc_circ = check_kill_coherence(&circular_kills, &gates_raw).unwrap();
     assert!(kc_circ.violations.iter().any(|v| v.detail.contains("circular residual exit")), "{:?}", kc_circ.violations);
+    // Regression checks from Pass 1/2 fresh-eyes review:
+    // (a) A future precision kill (KILL-FCST-1) naming its own reads gate in fallback_gates IS circular.
+    let circular_fcst = format!(
+        "{kills_raw}\n\n[[kill]]\nid = \"KILL-FCST-1\"\nsection = \"§10.7\"\nmilestone = \"M2\"\nreads = \"GATE-FCST-03\"\ntrigger = \"no skill gain\"\nclass = \"NoMaterialBenefitAtPrecision\"\nbound = \"DM-HAC p > 0.05 at n=24\"\nquarantine = \"skill claims\"\nfallback = \"descriptive proper-score calibration\"\nfallback_gates = [\"GATE-FCST-03\"]\nresidual_exit = \"default\"\nreentry = \"new registered design\"\nie_only = false\n"
+    );
+    let kc_fcst_circ = check_kill_coherence(&circular_fcst, &with_valid_ie).unwrap();
+    assert!(
+        kc_fcst_circ.violations.iter().any(|v| v.detail.contains("circular residual exit")),
+        "{:?}",
+        kc_fcst_circ.violations
+    );
+    // (b) A fallback gate retiring at M0 while reads stays active through M4 is caught across km..=4.
+    let retiring_fallback_gates = format!(
+        "{gates_raw}\n\n[[gate]]\nid = \"GATE-M0-ONLY-FB\"\nleg = \"M0\"\nfrom = \"M0\"\nuntil = \"M0\"\nsection = \"§36.4\"\ncommands = []\npass_rule = \"m0 only\"\nprerequisites = []\ndata_clock = \"none\"\nie_allowed = false\nkill = \"none\"\nfallback = \"none\"\n"
+    );
+    let retiring_kills = kills_raw.replacen(
+        "fallback_gates = [\"GATE-DATA-AVAIL-01\"]",
+        "fallback_gates = [\"GATE-M0-ONLY-FB\"]",
+        1,
+    );
+    assert_ne!(retiring_kills, kills_raw);
+    let kc_retire = check_kill_coherence(&retiring_kills, &retiring_fallback_gates).unwrap();
+    assert!(
+        kc_retire.violations.iter().any(|v| v.detail.contains("GATE-M0-ONLY-FB is not active in registries/gates.toml at M1")),
+        "{:?}",
+        kc_retire.violations
+    );
+    // (c) Known-answer/exact gates (GATE-QTY-EXACT-01) must never set ie_allowed = true.
+    let qty_pos = gates_raw.find("id = \"GATE-QTY-EXACT-01\"").unwrap();
+    let qty_tail = gates_raw[qty_pos..].replacen("\nie_allowed = false\n", "\nie_allowed = true\n", 1);
+    let qty_ie = format!("{}{qty_tail}", &gates_raw[..qty_pos]);
+    let kc_qty_ie = check_kill_coherence(&kills_raw, &qty_ie).unwrap();
+    assert!(
+        kc_qty_ie.violations.iter().any(|v| v.detail.contains("GATE-QTY-EXACT-01")),
+        "{:?}",
+        kc_qty_ie.violations
+    );
+    // (d) Duplicate (id, leg) in gates.toml is rejected by both check_ms_dag and check_kill_coherence.
+    let dup_gate = format!(
+        "{gates_raw}\n\n[[gate]]\nid = \"GATE-MS-DAG-01\"\nleg = \"M0\"\nfrom = \"M0\"\nsection = \"§41\"\ncommands = []\npass_rule = \"dup\"\nprerequisites = []\ndata_clock = \"none\"\nie_allowed = false\nkill = \"none\"\nfallback = \"none\"\n"
+    );
+    assert!(check_ms_dag(&dup_gate, &atlas_raw, &kills_raw, &verbs_raw).is_err());
+    assert!(check_kill_coherence(&kills_raw, &dup_gate).is_err());
     record_pair("GATE-KILL-COHERENCE-01", "gate-kill-coherence-01", &KC_SOURCES, &kc_pos, &kc_neg);
 }
 
@@ -3632,4 +3678,101 @@ fn gate_qc_recomp_01_review_capsule() {
     let neg3 = check_qc_recomp("python3", &Ok((1, failing)));
     assert!(neg3.violations.iter().any(|v| v.name == "RecomputeFixtureFailed"), "{:?}", neg3.violations);
     record_pair("GATE-QC-RECOMP-01", "gate-qc-recomp-01", &SOURCES, &run, &neg);
+}
+
+#[test]
+fn gate_numprof_fq_schema_and_sealer_isolation_positive_and_negative() {
+    use xtask::fq_schema_gate::{SOURCES as FQ_SOURCES, check_fq_schema};
+    use xtask::numprof_gate::{SOURCES as NP_SOURCES, check_numprof, check_numprof_with};
+    use xtask::sealer_gate::{SOURCES as SEAL_SOURCES, SealerFiles, check_sealer_isolation};
+    let root = root();
+
+    // 1. GATE-NUMPROF-01 (M0 toy): positive + planted negative (accepting missing profile digest without 241).
+    let np_pos = check_numprof();
+    assert!(np_pos.violations.is_empty(), "{:?}", np_pos.violations);
+    let lax_verify = |_class: fconc_core::numprof::DeterminismClass,
+                      prof: Option<&fconc_core::numprof::NumericProfile>,
+                      digest: Option<fconc_core::blake3::ContentHash>,
+                      target: &str| {
+        if digest.is_none() {
+            return Ok(fconc_core::numprof::ProfileReplayStatus::BitwisePortable {
+                profile_digest: fconc_core::blake3::ContentHash([7u8; 32]),
+            });
+        }
+        fconc_core::numprof::verify_certificate_profile(_class, prof, digest, target)
+    };
+    let np_neg = check_numprof_with(&lax_verify, &fconc_core::numprof::run_fx_num_profile_01);
+    assert!(
+        np_neg.violations.iter().any(|v| v.detail.contains("did not refuse 241")),
+        "{:?}",
+        np_neg.violations
+    );
+    record_pair("GATE-NUMPROF-01", "gate-numprof-01", &NP_SOURCES, &np_pos, &np_neg);
+
+    // 2. GATE-FQ-IFACE-00 (M0): positive + planted negative (drifted field type -> FCONC-REF-560 Fail)
+    //    + warning check (upstream P5A.md plan block move -> exit 4 warning while verdict stays Pass).
+    let pin_raw = std::fs::read_to_string(root.join("registries/fq_schema_pin.toml")).unwrap();
+    let p5a_raw = std::fs::read_to_string(root.join("planning/plan_parts/P5A.md")).unwrap();
+    let fq_pos = check_fq_schema(&pin_raw, &p5a_raw).unwrap();
+    assert!(fq_pos.violations.is_empty(), "{:?}", fq_pos.violations);
+    let drifted_pin = pin_raw.replacen("\"delivered:SeamMass\"", "\"delivered:MassLb\"", 1);
+    assert_ne!(drifted_pin, pin_raw);
+    let fq_neg = check_fq_schema(&drifted_pin, &p5a_raw).unwrap();
+    assert!(fq_neg.violations.iter().any(|v| v.code == "FCONC-REF-560" && v.exit == 8), "{:?}", fq_neg.violations);
+    let moved_p5a = p5a_raw.replacen("pub bridge: UnitBridgeId,", "pub bridge_v2: UnitBridgeId,", 1);
+    assert_ne!(moved_p5a, p5a_raw);
+    let fq_warn = check_fq_schema(&pin_raw, &moved_p5a).unwrap();
+    assert_eq!(fq_warn.exit(), WARN_EXIT, "{:?}", fq_warn.violations);
+    assert_eq!(fq_warn.verdict(), GateVerdict::Pass);
+    record_pair("GATE-FQ-IFACE-00", "gate-fq-iface-00", &FQ_SOURCES, &fq_pos, &fq_neg);
+
+    // 3. GATE-SEAL-01 (M0 isolation & custody leg): positive on live cargo metadata + planted negative
+    //    (non-sealer source referencing `fconc_sealer` -> FCONC-REF-532 LayerViolation).
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
+    let meta_out = std::process::Command::new(cargo)
+        .args(["metadata", "--format-version", "1", "--offline", "--locked", "--manifest-path"])
+        .arg(root.join("Cargo.toml"))
+        .output()
+        .unwrap();
+    assert!(meta_out.status.success(), "{}", String::from_utf8_lossy(&meta_out.stderr));
+    let meta_json = String::from_utf8_lossy(&meta_out.stdout).into_owned();
+    let members = load_members(&root).unwrap();
+    let mut non_sealer_sources = Vec::new();
+    for m in members.iter().filter(|m| m.name.starts_with("fconc-") && m.name != "fconc-sealer") {
+        for p in source_files(&m.dir) {
+            let rel_path = p.strip_prefix(&root).unwrap_or(&p).display().to_string();
+            non_sealer_sources.push((rel_path, std::fs::read_to_string(&p).unwrap()));
+        }
+    }
+    let cargo_toml = std::fs::read_to_string(root.join("crates/fconc-sealer/Cargo.toml")).unwrap();
+    let lib_rs = std::fs::read_to_string(root.join("crates/fconc-sealer/src/lib.rs")).unwrap();
+    let main_rs = std::fs::read_to_string(root.join("crates/fconc-sealer/src/main.rs")).unwrap();
+    let battery_rs = std::fs::read_to_string(root.join("crates/fconc-sealer/tests/seal_battery.rs")).unwrap();
+    let files = SealerFiles { cargo_toml: &cargo_toml, lib_rs: &lib_rs, main_rs: &main_rs, battery_rs: &battery_rs };
+    let seal_pos = check_sealer_isolation(&meta_json, &non_sealer_sources, &files).unwrap();
+    assert!(seal_pos.violations.is_empty(), "{:?}", seal_pos.violations);
+
+    let mut breached_sources = non_sealer_sources;
+    breached_sources.push(("crates/fconc-cli/src/planted_leak.rs".to_owned(), "use fconc_sealer::SealerEngine;".to_owned()));
+    let seal_neg = check_sealer_isolation(&meta_json, &breached_sources, &files).unwrap();
+    assert!(
+        seal_neg.violations.iter().any(|v| v.code == "FCONC-REF-532" && v.detail.contains("ADR-ATLAS-03")),
+        "{:?}",
+        seal_neg.violations
+    );
+    // Also verify missing key-file custody check before secret read fails GATE-SEAL-01.
+    let bad_main = main_rs.replacen("verify_secret_file_permissions(&secret_file)", "// removed", 1);
+    assert_ne!(bad_main, main_rs);
+    let seal_custody_neg = check_sealer_isolation(
+        &meta_json,
+        &[],
+        &SealerFiles { cargo_toml: &cargo_toml, lib_rs: &lib_rs, main_rs: &bad_main, battery_rs: &battery_rs },
+    )
+    .unwrap();
+    assert!(
+        seal_custody_neg.violations.iter().any(|v| v.name == "SealerCustodyViolation"),
+        "{:?}",
+        seal_custody_neg.violations
+    );
+    record_pair("GATE-SEAL-01", "gate-seal-01", &SEAL_SOURCES, &seal_pos, &seal_neg);
 }

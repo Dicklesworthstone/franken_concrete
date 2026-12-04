@@ -46,6 +46,8 @@ pub mod ids;
 /// Exact carbonate calcination, capture and clinker process CO₂ factors (plan §14).
 pub mod kiln;
 pub mod money;
+/// Numeric profiles (`FMT-NUMPROF-1`), determinism classes, and `FX-NUM-PROFILE-01` cross-ISA fixtures (plan §12.4–§12.5).
+pub mod numprof;
 // Generated from registries/refusals.toml; `xtask check-refusals` compares its bytes with a fresh generation.
 #[rustfmt::skip]
 pub mod refusal;

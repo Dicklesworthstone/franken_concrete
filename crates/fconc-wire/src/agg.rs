@@ -7,7 +7,7 @@
 use crate::Json;
 use crate::decode::{WireDecodeError, parse_exact_i64, parse_exact_i128, parse_strict_json};
 use crate::exchange::ExactInt;
-use fconc_core::blake3::ContentHash;
+use fconc_core::blake3::{ContentHash, hash_domain};
 use fconc_core::refusal::RefusalCode;
 use fconc_core::time::ConcreteTime;
 use fconc_core::units::bridge;
@@ -634,6 +634,287 @@ pub struct AggSupplyEvent {
     pub mass_delta: SeamMass,
     /// Occurrence instant.
     pub occurred_at: ConcreteTime,
+}
+
+/// Provenance attached to every aggregate value held locally under [`SeamMode::Copied`] (`KILL-FQ-BYREF`, P5A §35.8).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CopiedProvenance {
+    /// Sibling revisions exist but their IDs churned; values are copied with sibling revision and row provenance.
+    CopiedFrom {
+        /// Sibling revision identifier (e.g. git commit SHA).
+        sibling_rev: String,
+        /// Row identifier in the sibling corpus.
+        row: String,
+    },
+    /// No sibling code exists by M3; values enter from FC's own evidence with no sibling references.
+    FcSourced {
+        /// Evidence source identifier (e.g. supplier submittal or public dataset).
+        source: String,
+        /// Receipt digest authenticating the local evidence entry.
+        receipt: ContentHash,
+    },
+}
+
+impl CopiedProvenance {
+    /// Validates that provenance fields are non-empty and non-zero.
+    ///
+    /// # Errors
+    /// Refuses `FCONC-REF-560` if required provenance identifiers are empty or all-zero.
+    pub fn validate(&self) -> Result<(), WireDecodeError> {
+        match self {
+            Self::CopiedFrom { sibling_rev, row } => {
+                if sibling_rev.trim().is_empty() || row.trim().is_empty() {
+                    return Err(WireDecodeError::refused(
+                        RefusalCode::AggSchemaDrift,
+                        "CopiedFrom provenance requires non-empty sibling_rev and row",
+                    ));
+                }
+            }
+            Self::FcSourced { source, receipt } => {
+                if source.trim().is_empty() || *receipt == ContentHash([0u8; 32]) {
+                    return Err(WireDecodeError::refused(
+                        RefusalCode::AggSchemaDrift,
+                        "FcSourced provenance requires non-empty source and non-zero receipt digest",
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Canonical JSON projection.
+    #[must_use]
+    pub fn to_json(&self) -> Json {
+        match self {
+            Self::CopiedFrom { sibling_rev, row } => Json::obj(vec![
+                ("kind", Json::str("CopiedFrom")),
+                ("sibling_rev", Json::str(sibling_rev)),
+                ("row", Json::str(row)),
+            ]),
+            Self::FcSourced { source, receipt } => Json::obj(vec![
+                ("kind", Json::str("FcSourced")),
+                ("source", Json::str(source)),
+                ("receipt", Json::str(&receipt.to_hex())),
+            ]),
+        }
+    }
+}
+
+/// FQ seam operating mode (`KILL-FQ-BYREF`, P5A §35.8).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SeamMode {
+    /// Normal mode: FC resolves sibling properties via [`AggPropertyRef`].
+    ByReference,
+    /// Fallback mode after `KILL-FQ-BYREF`: values are held locally in `cemdb/agg/` with explicit provenance.
+    Copied(CopiedProvenance),
+}
+
+/// One field entry in FC's compiled FQ seam schema copy (`GATE-FQ-IFACE-00`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FqSchemaField {
+    /// Field name.
+    pub name: &'static str,
+    /// Canonical type spelling.
+    pub ty: &'static str,
+}
+
+/// One object schema in FC's compiled FQ seam schema copy (`GATE-FQ-IFACE-00`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FqObjectSchema {
+    /// Object or supporting seam type name.
+    pub name: &'static str,
+    /// Ordered field declarations.
+    pub fields: &'static [FqSchemaField],
+}
+
+/// Compiled M0 FQ seam schema copy (`fconc-wire::agg`, diffed by `GATE-FQ-IFACE-00` / `check-fq-schema`).
+pub const FQ_SCHEMA_COPY: &[FqObjectSchema] = &[
+    FqObjectSchema {
+        name: "AggCustodyReceipt",
+        fields: &[
+            FqSchemaField { name: "receipt_id", ty: "String" },
+            FqSchemaField { name: "property_ref", ty: "AggPropertyRef" },
+            FqSchemaField { name: "delivered", ty: "SeamMass" },
+            FqSchemaField { name: "water", ty: "WaterTerm" },
+            FqSchemaField { name: "occurred_at", ty: "ConcreteTime" },
+            FqSchemaField { name: "bridge_id", ty: "String" },
+        ],
+    },
+    FqObjectSchema {
+        name: "AggPropertyRef",
+        fields: &[
+            FqSchemaField { name: "row_id", ty: "String" },
+            FqSchemaField { name: "pack_digest", ty: "ContentHash" },
+        ],
+    },
+    FqObjectSchema {
+        name: "AggOffer",
+        fields: &[
+            FqSchemaField { name: "offer_id", ty: "String" },
+            FqSchemaField { name: "property_ref", ty: "AggPropertyRef" },
+            FqSchemaField { name: "quantity", ty: "SeamMass" },
+            FqSchemaField { name: "price_minor_per_unit", ty: "ExactInt" },
+            FqSchemaField { name: "valid_until", ty: "ConcreteTime" },
+        ],
+    },
+    FqObjectSchema {
+        name: "AggSupplyEvent",
+        fields: &[
+            FqSchemaField { name: "event_id", ty: "String" },
+            FqSchemaField { name: "property_ref", ty: "AggPropertyRef" },
+            FqSchemaField { name: "mass_delta", ty: "SeamMass" },
+            FqSchemaField { name: "occurred_at", ty: "ConcreteTime" },
+        ],
+    },
+    FqObjectSchema {
+        name: "SeamMass",
+        fields: &[
+            FqSchemaField { name: "mass", ty: "Quantity<Mass>" },
+            FqSchemaField { name: "source", ty: "SourceQuantity" },
+            FqSchemaField { name: "measurement", ty: "Option<String>" },
+            FqSchemaField { name: "quantization", ty: "Option<QuantizationEvent>" },
+        ],
+    },
+    FqObjectSchema {
+        name: "WaterTerm",
+        fields: &[
+            FqSchemaField { name: "Mass", ty: "Box<SeamMass>" },
+            FqSchemaField { name: "Ratio", ty: "MoistureFraction" },
+        ],
+    },
+];
+
+/// Canonical JSON representation of [`FQ_SCHEMA_COPY`].
+#[must_use]
+pub fn fq_schema_manifest_json() -> Json {
+    Json::obj(vec![(
+        "objects",
+        Json::Arr(
+            FQ_SCHEMA_COPY
+                .iter()
+                .map(|obj| {
+                    Json::obj(vec![
+                        ("name", Json::str(obj.name)),
+                        (
+                            "fields",
+                            Json::Arr(
+                                obj.fields
+                                    .iter()
+                                    .map(|f| Json::obj(vec![("name", Json::str(f.name)), ("type", Json::str(f.ty))]))
+                                    .collect(),
+                            ),
+                        ),
+                    ])
+                })
+                .collect(),
+        ),
+    )])
+}
+
+/// Domain-separated BLAKE3 digest of FC's compiled FQ seam schema copy (`GATE-FQ-IFACE-00`).
+#[must_use]
+pub fn fq_schema_digest() -> ContentHash {
+    hash_domain("org.frankenconcrete.fq-schema-copy.v1", fq_schema_manifest_json().encode().as_bytes())
+}
+
+/// One field-level drift entry reported by [`diff_fq_schema`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FqFieldDrift {
+    /// Affected object name.
+    pub object: String,
+    /// Affected field name (or `"*"` for object-level mismatch).
+    pub field: String,
+    /// Drift category (`missing_object`, `extra_object`, `missing_field`, `extra_field`, `type_changed`, `forbidden_mass_lb`).
+    pub kind: &'static str,
+    /// Human-readable field-level detail.
+    pub detail: String,
+}
+
+/// Compares FC's compiled [`FQ_SCHEMA_COPY`] against a pinned object/field table (`GATE-FQ-IFACE-00`).
+///
+/// # Errors
+/// Returns `FCONC-REF-560` (`AggSchemaDrift`, exit 8) plus every field-level drift entry when the schemas differ
+/// or any field names the retired `MassLb` representation.
+pub fn diff_fq_schema(pinned: &[(String, Vec<(String, String)>)]) -> Result<(), (WireDecodeError, Vec<FqFieldDrift>)> {
+    let mut diffs = Vec::new();
+    for obj in FQ_SCHEMA_COPY {
+        for f in obj.fields {
+            if f.name.eq_ignore_ascii_case("mass_lb") || f.ty.contains("MassLb") {
+                diffs.push(FqFieldDrift {
+                    object: obj.name.to_owned(),
+                    field: f.name.to_owned(),
+                    kind: "forbidden_mass_lb",
+                    detail: format!("compiled field {}.{} references retired MassLb ({})", obj.name, f.name, f.ty),
+                });
+            }
+        }
+        match pinned.iter().find(|(name, _)| name == obj.name) {
+            None => diffs.push(FqFieldDrift {
+                object: obj.name.to_owned(),
+                field: "*".to_owned(),
+                kind: "extra_object",
+                detail: format!("compiled object {} is absent from pinned schema table", obj.name),
+            }),
+            Some((_, pin_fields)) => {
+                for f in obj.fields {
+                    match pin_fields.iter().find(|(n, _)| n == f.name) {
+                        None => diffs.push(FqFieldDrift {
+                            object: obj.name.to_owned(),
+                            field: f.name.to_owned(),
+                            kind: "extra_field",
+                            detail: format!("compiled field {}.{} ({}) is absent from pin", obj.name, f.name, f.ty),
+                        }),
+                        Some((_, pin_ty)) if pin_ty != f.ty => diffs.push(FqFieldDrift {
+                            object: obj.name.to_owned(),
+                            field: f.name.to_owned(),
+                            kind: "type_changed",
+                            detail: format!("field {}.{} has compiled type {} vs pinned {}", obj.name, f.name, f.ty, pin_ty),
+                        }),
+                        Some(_) => {}
+                    }
+                }
+                for (pin_name, pin_ty) in pin_fields {
+                    if pin_name.eq_ignore_ascii_case("mass_lb") || pin_ty.contains("MassLb") {
+                        diffs.push(FqFieldDrift {
+                            object: obj.name.to_owned(),
+                            field: pin_name.clone(),
+                            kind: "forbidden_mass_lb",
+                            detail: format!("pinned field {}.{pin_name} references retired MassLb ({pin_ty})", obj.name),
+                        });
+                    }
+                    if !obj.fields.iter().any(|f| f.name == pin_name) {
+                        diffs.push(FqFieldDrift {
+                            object: obj.name.to_owned(),
+                            field: pin_name.clone(),
+                            kind: "missing_field",
+                            detail: format!("pinned field {}.{pin_name} ({pin_ty}) is absent from compiled copy", obj.name),
+                        });
+                    }
+                }
+            }
+        }
+    }
+    for (pin_obj, _) in pinned {
+        if !FQ_SCHEMA_COPY.iter().any(|o| o.name == pin_obj) {
+            diffs.push(FqFieldDrift {
+                object: pin_obj.clone(),
+                field: "*".to_owned(),
+                kind: "missing_object",
+                detail: format!("pinned object {pin_obj} is absent from compiled FQ_SCHEMA_COPY"),
+            });
+        }
+    }
+    if diffs.is_empty() {
+        Ok(())
+    } else {
+        Err((
+            WireDecodeError::refused(
+                RefusalCode::AggSchemaDrift,
+                format!("FQ schema copy drifted from pinned table ({} field-level differences)", diffs.len()),
+            ),
+            diffs,
+        ))
+    }
 }
 
 #[cfg(test)]

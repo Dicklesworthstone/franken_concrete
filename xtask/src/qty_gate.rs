@@ -19,13 +19,14 @@ const CHAIN: (&str, &str, i32) = ("GATE-QTY-EXACT-01", "ConservationBroken", 8);
 const ROUNDING: (&str, &str, i32) = ("GATE-QTY-EXACT-01", "UnreceiptedRounding", 8);
 const FLOAT: (&str, &str, i32) = ("GATE-QTY-EXACT-01", "FloatOutsideKernel", 8);
 
-/// Files that may hold `f64` arithmetic: kernels whose results leave through a `QuantizationEvent` or are
-/// transcendental proper-scoring rules (`-ln(p)` in `log_score.rs`). The identity score (P2 §9.6) needs `exp`;
-/// its inputs and `c_against` are exact, and `c_for` and the score leave quantized. The twin contraction (P5B §34)
-/// needs a matrix inverse; its inputs are exact and it leaves quantized.
-pub const KERNELS: [&str; 4] = [
+/// Files that may hold `f64` arithmetic: kernels whose results leave through a `QuantizationEvent`, transcendental
+/// proper-scoring rules (`-ln(p)` in `log_score.rs`), or `ADR-LEDGER-04` numeric-profile fixtures (`numprof.rs`).
+/// The identity score (P2 §9.6) needs `exp`; its inputs and `c_against` are exact, and `c_for` and the score leave
+/// quantized. The twin contraction (P5B §34) needs a matrix inverse; its inputs are exact and it leaves quantized.
+pub const KERNELS: [&str; 5] = [
     "crates/fconc-core/src/acceptance/stats.rs",
     "crates/fconc-core/src/identity.rs",
+    "crates/fconc-core/src/numprof.rs",
     "crates/fconc-core/src/twin.rs",
     "crates/fconc-ledger/src/log_score.rs",
 ];

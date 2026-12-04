@@ -201,7 +201,7 @@ pass_rule = "For every core crate, registered target (x86_64-unknown-linux-gnu, 
 prerequisites = ["registries/closure.toml", "Cargo.lock", "cargo metadata --filter-platform"]
 data_clock = "none: every PR"
 ie_allowed = false
-kill = "the PR is refused (FCONC-REF-514 or FCONC-REF-525); BET-6 names this gate with INT-AS-001 as KILL-AS's falsifier, which is not in registries/kills.toml yet"
+kill = "KILL-CORE (reviewed closure plus M1-expiring owner-signed exception rows) and KILL-AS (with INT-AS-001) read this gate in registries/kills.toml; an unreviewed closure is refused (FCONC-REF-514 or FCONC-REF-525)"
 fallback = "none: a core closure off its rows does not ship"
 
 [[gate]]
@@ -736,3 +736,42 @@ data_clock = "none: every PR"
 ie_allowed = false
 kill = "the PR is refused; an incoherent fallback or illegal IE exit blocks release"
 fallback = "none: complete the kill disposition or quarantine scope in registries/kills.toml"
+
+[[gate]]
+id = "GATE-NUMPROF-01"
+leg = "M0"
+from = "M0"
+section = "§12.5"
+commands = ["check-numprof"]
+pass_rule = "M0 toy leg (ADR-LEDGER-04, INV-LEDGER-5, GPR A09, IR-23): FX-NUM-PROFILE-01 passes all 5 failure modes on fconc_core::numprof (1-ulp threshold-adjacent E242/E243 f′cr floor 4552.08 psi resolved via exact rational re-check, catastrophic cancellation, overflow/subnormal preservation/-0 canonicalization/NaN refusal 220, ill-conditioned 2x2 exact [1,1] vs cross-ISA pinned non-FMA float bits 0x3ff3333333333333/0x3fe999999999999a, reduction-order permutation); missing/zero certificate profile digest refuses 241 (exit 8), class exceeding profile or ThreadVariant refuses 220 (exit 8), digest mismatch refuses 222 (exit 8), and DeterministicPerIsa replayed on another ISA reports DifferentIsaNotRelabelled without relabelling. M1 fconc-world kernels are BD-069."
+prerequisites = ["crates/fconc-core/src/numprof.rs", "crates/fconc-core/src/det.rs"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused (FCONC-REF-220, 222, or 241)"
+fallback = "none: certificates without a valid NumericProfile or portable class integrity do not ship"
+
+[[gate]]
+id = "GATE-FQ-IFACE-00"
+leg = "M0"
+from = "M0"
+section = "§35.8"
+commands = ["check-fq-schema"]
+pass_rule = "M0 leg: fconc_wire::agg::FQ_SCHEMA_COPY matches registries/fq_schema_pin.toml field-for-field across all 6 FQ seam types (AggCustodyReceipt, AggPropertyRef, AggOffer, AggSupplyEvent, SeamMass, WaterTerm) with 0 MassLb fields (refusing FCONC-REF-560 on schema copy drift); planning/plan_parts/P5A.md §35.4 FQ design block matches pinned plan_block_sha256 (warning exit 4 on upstream sibling plan drift); SeamMode::Copied provenance variants (CopiedFrom, FcSourced) validate cleanly. M1 leg (BD-035) and sibling 40-row GATE-FQ-IFACE-01 are later work."
+prerequisites = ["registries/fq_schema_pin.toml", "crates/fconc-wire/src/agg.rs", "planning/plan_parts/P5A.md"]
+data_clock = "each milestone, warn"
+ie_allowed = false
+kill = "KILL-FQ-BYREF reads this gate's fallback diff (M1-M3)"
+fallback = "SeamMode::Copied (CopiedFrom on sibling churn or FcSourced if no sibling code by M3)"
+
+[[gate]]
+id = "GATE-SEAL-01"
+leg = "M0"
+from = "M0"
+section = "§27.22"
+commands = ["check-sealer-isolation"]
+pass_rule = "M0 leg (ADR-ATLAS-03, INV-P1, BD-014): 0 non-sealer workspace crates reach fconc-sealer in cargo metadata (normal/build edges) and 0 non-sealer fconc-* production sources reference fconc_sealer; fconc-sealer stays std-only with 0 third-party dependencies, compile_fail secret-privacy doctest, redacted Debug impls, 0o077 symlink_metadata custody checks on both secret dir and key file before reading sealer.key, and >= 20 numbered deterministic attacks in crates/fconc-sealer/tests/seal_battery.rs (22 live UnixStream IPC attacks passing in fconc-sealer tests). Not proved in CI: host separate OS-user UID provisioning (operator-provisioned) and M1 FX-NONINT-01 / VoiLedger / differencing attacks (BD-064)."
+prerequisites = ["crates/fconc-sealer/Cargo.toml", "crates/fconc-sealer/src/lib.rs", "crates/fconc-sealer/src/main.rs", "crates/fconc-sealer/tests/seal_battery.rs"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "KILL-GYM-SEAL reads this gate (integrity kill)"
+fallback = "scores ship unsealed for discovery only with no receipt and no claim; unfixed by M2 -> DSW"

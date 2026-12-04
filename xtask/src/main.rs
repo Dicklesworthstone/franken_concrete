@@ -29,7 +29,9 @@
 //! `check-ref-envelope` (GATE-REF-01 envelope leg), `check-prov` (GATE-PROV-01), `check-twin-capm`
 //! (GATE-TWIN-CAPM-01, the capacity measure on the twin's paths), `check-qc-recomp` (GATE-QC-RECOMP-01's M0
 //! toy in part, the review capsule of the old-chain optima), `check-spec-exec` (GATE-SPEC-EXEC-01),
-//! `check-ms-dag` (GATE-MS-DAG-01), `check-kill-coherence` (GATE-KILL-COHERENCE-01) and `check-all`.
+//! `check-ms-dag` (GATE-MS-DAG-01), `check-kill-coherence` (GATE-KILL-COHERENCE-01), `check-numprof`
+//! (GATE-NUMPROF-01 M0 toy), `check-fq-schema` (GATE-FQ-IFACE-00 M0), `check-sealer-isolation`
+//! (GATE-SEAL-01 M0 isolation/custody leg) and `check-all`.
 //! `registries/gates.toml` says
 //! which leg of each gate is in force at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
@@ -53,7 +55,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-all|gen-refusals> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -143,6 +145,9 @@ fn run() -> Result<i32, String> {
         "check-spec-exec" => &["check-spec-exec"],
         "check-ms-dag" => &["check-ms-dag"],
         "check-kill-coherence" => &["check-kill-coherence"],
+        "check-numprof" => &["check-numprof"],
+        "check-fq-schema" => &["check-fq-schema"],
+        "check-sealer-isolation" => &["check-sealer-isolation"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -202,6 +207,9 @@ fn run() -> Result<i32, String> {
             "check-spec-exec",
             "check-ms-dag",
             "check-kill-coherence",
+            "check-numprof",
+            "check-fq-schema",
+            "check-sealer-isolation",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -307,6 +315,9 @@ fn run() -> Result<i32, String> {
             "check-spec-exec" => "GATE-SPEC-EXEC-01",
             "check-ms-dag" => "GATE-MS-DAG-01",
             "check-kill-coherence" => "GATE-KILL-COHERENCE-01",
+            "check-numprof" => "GATE-NUMPROF-01",
+            "check-fq-schema" => "GATE-FQ-IFACE-00",
+            "check-sealer-isolation" => "GATE-SEAL-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -848,6 +859,63 @@ fn run() -> Result<i32, String> {
                 )?;
                 inputs.push(kills_in);
                 run
+            }
+            ("check-numprof", _) => {
+                for p in xtask::numprof_gate::SOURCES {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                xtask::numprof_gate::check_numprof()
+            }
+            ("check-fq-schema", _) => {
+                let pin_in = input(&root, &root.join("registries/fq_schema_pin.toml"))?;
+                let agg_in = input(&root, &root.join("crates/fconc-wire/src/agg.rs"))?;
+                let p5a_in = input(&root, &root.join("planning/plan_parts/P5A.md"))?;
+                let run = xtask::fq_schema_gate::check_fq_schema(
+                    &String::from_utf8_lossy(&pin_in.1),
+                    &String::from_utf8_lossy(&p5a_in.1),
+                )?;
+                inputs.push(pin_in);
+                inputs.push(agg_in);
+                inputs.push(p5a_in);
+                run
+            }
+            ("check-sealer-isolation", _) => {
+                use xtask::sealer_gate::{SOURCES, SealerFiles, check_sealer_isolation};
+                let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
+                let meta_out = std::process::Command::new(cargo)
+                    .args(["metadata", "--format-version", "1", "--offline", "--locked", "--manifest-path"])
+                    .arg(root.join("Cargo.toml"))
+                    .output()
+                    .map_err(|e| format!("cargo metadata: {e}"))?;
+                if !meta_out.status.success() {
+                    return Err(format!("cargo metadata failed: {}", String::from_utf8_lossy(&meta_out.stderr)));
+                }
+                let metadata_json = String::from_utf8_lossy(&meta_out.stdout).into_owned();
+                let mut non_sealer_sources = Vec::new();
+                for m in members.iter().filter(|m| m.name.starts_with("fconc-") && m.name != "fconc-sealer") {
+                    for p in source_files(&m.dir) {
+                        let x = input(&root, &p)?;
+                        non_sealer_sources.push((rel(&root, &p), String::from_utf8_lossy(&x.1).into_owned()));
+                        if !inputs.iter().chain(manifests.iter()).any(|i| i.0 == x.0) {
+                            inputs.push(x);
+                        }
+                    }
+                }
+                for p in SOURCES {
+                    let x = input(&root, &root.join(p))?;
+                    if !inputs.iter().chain(manifests.iter()).any(|i| i.0 == x.0) {
+                        inputs.push(x);
+                    }
+                }
+                let cargo_toml = String::from_utf8_lossy(&read_bytes(&root.join("crates/fconc-sealer/Cargo.toml"))?).into_owned();
+                let lib_rs = String::from_utf8_lossy(&read_bytes(&root.join("crates/fconc-sealer/src/lib.rs"))?).into_owned();
+                let main_rs = String::from_utf8_lossy(&read_bytes(&root.join("crates/fconc-sealer/src/main.rs"))?).into_owned();
+                let battery_rs = String::from_utf8_lossy(&read_bytes(&root.join("crates/fconc-sealer/tests/seal_battery.rs"))?).into_owned();
+                check_sealer_isolation(
+                    &metadata_json,
+                    &non_sealer_sources,
+                    &SealerFiles { cargo_toml: &cargo_toml, lib_rs: &lib_rs, main_rs: &main_rs, battery_rs: &battery_rs },
+                )?
             }
             ("check-flags", _) => {
                 use xtask::flags_gate::{check_flags, product_verify, sample_envelopes, scanned_files};

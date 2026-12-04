@@ -81,7 +81,8 @@ complete JSON Schema.
   and `SuiteSchema` (`FMT-SUITE-1`) validator refusing retired `MassLb` (`FCONC-REF-569`), runtime/`Cx` tokens
   (`FCONC-REF-513`), and undeclared compatibility classes (`FCONC-REF-575`).
 - `agg`: FQ exchange objects (`SeamMass`, `SourceQuantity`, `WaterTerm`, `MoistureBasisBridge` refusing 570,
-  `AggPropertyRef`, `AggCustodyReceipt`, `AggOffer`, `AggSupplyEvent`) with zero `MassLb` types and exact
+  `AggPropertyRef`, `AggCustodyReceipt`, `AggOffer`, `AggSupplyEvent`, `SeamMode`/`CopiedProvenance`, and
+  `FQ_SCHEMA_COPY`/`diff_fq_schema` refusing `FCONC-REF-560` on schema drift) with zero `MassLb` types and exact
   conservation / quantization receipts (`FX-FQ-MASS-01`, `-02`, `FX-FQ-MOIST-01`, `FX-FQ-CONS-01`, `PX-SEAM-02`).
 - `fa_intent`: Cx-free FA intent/outbox exchange types (`IdemKey`, `SlotKey`, `FaOutcome`, `CommitState`,
   `Retry`, `FaFailureKind`, `EnvKind`, `FaCode`, `FaReceiptRef`).

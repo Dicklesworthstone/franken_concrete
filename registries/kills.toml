@@ -93,3 +93,18 @@ fallback_gates = ["GATE-CONS-01", "GATE-POST-01"]
 residual_exit = "kill-only IE record (ie_only): fires nothing, quarantines nothing, attribution claims stay refused, fallback ships with GATE-CONS-01 and GATE-POST-01 green"
 reentry = "new versioned qualification on fresh periods after adding a separating measurement or lowering noise LCB below 1%"
 ie_only = true
+
+[[kill]]
+id = "KILL-GYM-SEAL"
+section = "§27.22"
+milestone = "M0"
+reads = "GATE-SEAL-01"
+trigger = "a GATE-SEAL-01 breach (or M1+ failed GATE-GYM-OA-01 seal leg)"
+class = "ImplementationDefect"
+bound = ""
+quarantine = "every receipt the breached sealer version issued (since its last pass at least) and every claim citing one; no dependent claim survives the breach"
+fallback = "scores ship unsealed for discovery only, with no receipt and no claim; unfixed by M2 -> Decision-Support Workbench (DSW)"
+fallback_gates = ["GATE-KILL-COHERENCE-01", "GATE-CLAIM-01"]
+residual_exit = "integrity kill (IR-28 G01.3): breach recorded, every gym claim resting on the breached sealer quarantined, GATE-KILL-COHERENCE-01 and GATE-CLAIM-01 green"
+reentry = "a new sealer version passes GATE-SEAL-01 (and GATE-GYM-OA-01 seal leg at M1+)"
+ie_only = false

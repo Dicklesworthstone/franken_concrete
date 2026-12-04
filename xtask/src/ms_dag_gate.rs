@@ -214,6 +214,7 @@ struct ParsedGate {
     from: u8,
     until: Option<u8>,
     section: String,
+    pass_rule: String,
     data_clock: String,
     prerequisites: Vec<String>,
 }
@@ -221,6 +222,7 @@ struct ParsedGate {
 fn parse_gate_rows(gates_toml: &str) -> Result<Vec<ParsedGate>, String> {
     let doc = toml::parse(gates_toml)?;
     let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
     for (table, keys) in &doc.tables {
         if table != "gate" {
             return Err(format!("gates.toml: unexpected table [[{table}]]"));
@@ -231,6 +233,9 @@ fn parse_gate_rows(gates_toml: &str) -> Result<Vec<ParsedGate>, String> {
         };
         let id = s("id")?;
         let leg = s("leg")?;
+        if !seen.insert((id.clone(), leg.clone())) {
+            return Err(format!("gates.toml: duplicate gate leg ({id}, {leg})"));
+        }
         let from = milestone(&s("from")?)?;
         let until = match get(keys, "until") {
             None => None,
@@ -238,13 +243,14 @@ fn parse_gate_rows(gates_toml: &str) -> Result<Vec<ParsedGate>, String> {
             Some(_) => return Err(format!("gates.toml: {id}/{leg}: `until` must be a string")),
         };
         let section = s("section")?;
+        let pass_rule = s("pass_rule")?;
         let data_clock = s("data_clock")?;
         let prerequisites = match get(keys, "prerequisites") {
             Some(Value::Arr(a)) => a.clone(),
             None => Vec::new(),
             Some(_) => return Err(format!("gates.toml: {id}/{leg}: `prerequisites` must be an array")),
         };
-        out.push(ParsedGate { id, leg, from, until, section, data_clock, prerequisites });
+        out.push(ParsedGate { id, leg, from, until, section, pass_rule, data_clock, prerequisites });
     }
     Ok(out)
 }
@@ -305,10 +311,12 @@ pub fn check_ms_dag(
         run.violations.push(violation(UNAVAILABLE, format!("atlas dependency cycle: {}", cycle.join(" -> "))));
     }
 
-    // Index earliest milestone for each registered gate id.
+    // Index earliest milestone and active [from, until] spans for each registered gate id.
     let mut gate_earliest: BTreeMap<String, u8> = BTreeMap::new();
+    let mut gate_spans: BTreeMap<String, Vec<(u8, Option<u8>)>> = BTreeMap::new();
     for g in &gates {
         gate_earliest.entry(g.id.clone()).and_modify(|m| *m = (*m).min(g.from)).or_insert(g.from);
+        gate_spans.entry(g.id.clone()).or_default().push((g.from, g.until));
     }
 
     // 2. Check every gate row's milestone bounds, crate prerequisites, and gate-to-gate edges.
@@ -326,10 +334,10 @@ pub fn check_ms_dag(
                 format!("{} leg {}: until M{u} precedes from M{}", g.id, g.leg, g.from),
             ));
         }
-        if g.section.trim().is_empty() || g.data_clock.trim().is_empty() {
+        if g.section.trim().is_empty() || g.pass_rule.trim().is_empty() || g.data_clock.trim().is_empty() {
             run.violations.push(violation(
                 UNAVAILABLE,
-                format!("{} leg {}: section and data_clock must be non-empty", g.id, g.leg),
+                format!("{} leg {}: section, pass_rule, and data_clock must be non-empty", g.id, g.leg),
             ));
         }
         for pre in &g.prerequisites {
@@ -396,7 +404,7 @@ pub fn check_ms_dag(
         run.violations.push(violation(UNAVAILABLE, format!("gate prerequisite cycle: {}", cycle.join(" -> "))));
     }
 
-    // 3. Check kill milestone availability against registries/gates.toml.
+    // 3. Check kill milestone availability against registries/gates.toml (active at km, not merely registered earlier).
     let mut kill_edges_checked = 0usize;
     for kill in &kills {
         let km = milestone(&kill.milestone)?;
@@ -404,16 +412,22 @@ pub fn check_ms_dag(
             .chain(kill.fallback_gates.iter().map(|fg| ("fallback_gate", fg)))
         {
             kill_edges_checked += 1;
-            match gate_earliest.get(gate_id).copied() {
+            match gate_spans.get(gate_id) {
                 None => run.violations.push(violation(
                     UNAVAILABLE,
                     format!("{} at M{km}: {role} {gate_id} is not registered in registries/gates.toml", kill.id),
                 )),
-                Some(gm) if gm > km => run.violations.push(violation(
-                    UNAVAILABLE,
-                    format!("{} at M{km}: {role} {gate_id} is not available until M{gm}", kill.id),
-                )),
-                Some(_) => {}
+                Some(spans) if spans.iter().any(|(from, until)| *from <= km && until.is_none_or(|u| km <= u)) => {}
+                Some(_) => {
+                    let gm = gate_earliest[gate_id];
+                    run.violations.push(violation(
+                        UNAVAILABLE,
+                        format!(
+                            "{} at M{km}: {role} {gate_id} is not active at M{km} (earliest M{gm})",
+                            kill.id
+                        ),
+                    ));
+                }
             }
         }
     }

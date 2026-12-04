@@ -1442,6 +1442,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-220"
+crate = "fconc-core"
 name = "DeterminismClassExceeded"
 meaning = "exit 8"
 section = "§11.6"
@@ -1694,6 +1695,7 @@ fix_source = "plan:2305"
 
 [[refusal]]
 code = "FCONC-REF-241"
+crate = "fconc-core"
 name = "NumericProfileMissing"
 meaning = "certificate without a profile digest; exit 8"
 section = "§11.6"
@@ -3397,6 +3399,8 @@ fix_source = "plan:12289"
 
 [[refusal]]
 code = "FCONC-REF-560"
+crate = "fconc-wire"
+forwarded_by = ["xtask"]
 name = "AggSchemaDrift"
 meaning = "FC's schema copy differs from the pinned sibling digest (exit 8)"
 section = "§35.7"
