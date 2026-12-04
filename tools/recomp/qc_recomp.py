@@ -26,7 +26,10 @@ The corrected contract's toy (P3B §20.3, §20.9):
 
 Status rules. survived: the corrected value equals the printed one at its printed rounding, or the number does not
 depend on the consequence chain. changed: it differs for every r in R_GRID. unsupported: it cannot be recomputed in
-this toy. Items not yet built print as pending.
+this toy. All nine scope items of P3B §20.14 are built: (1) the M* table and 310 psi per decade, (2) the break-even,
+(3) the rationalizing costs, (4) the gate-binding optima, (5) the outcome-gate margins, (6) KILL-QUAL-1's flip
+margin, (7) P4's toy optima, (8) the EM-24 ranges under registered dependence, (9) the 30-test failure
+probabilities under lab bias and AR(1).
 
 Output: human-readable sections, then one machine line per number:
   ITEM<TAB>id<TAB>printed<TAB>superseded<TAB>reproduced<TAB>corrected<TAB>status
@@ -188,6 +191,86 @@ def scan_min(f, lo, hi, step=1.0):
     return best[0]
 
 
+def gamma_p(a, x):
+    """Regularized lower incomplete gamma P(a, x)."""
+    if x <= 0.0:
+        return 0.0
+    if x < a + 1.0:
+        term = total = 1.0 / a
+        k = a
+        while abs(term) > 1e-17 * abs(total):
+            k += 1.0
+            term *= x / k
+            total += term
+        return total * math.exp(-x + a * math.log(x) - math.lgamma(a))
+    b = x + 1.0 - a
+    c, d = 1.0 / 1e-300, 1.0 / b
+    h = d
+    i = 1
+    while True:
+        an = -i * (i - a)
+        b += 2.0
+        d = an * d + b
+        d = 1e-300 if abs(d) < 1e-300 else d
+        c = b + an / c
+        c = 1e-300 if abs(c) < 1e-300 else c
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < 1e-16:
+            break
+        i += 1
+    return 1.0 - h * math.exp(-x + a * math.log(x) - math.lgamma(a))
+
+
+def chi2_quantile(p, df):
+    lo, hi = 0.0, 10.0 * df + 100.0
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        if gamma_p(df / 2.0, mid / 2.0) < p:
+            lo = mid
+        else:
+            hi = mid
+    return 0.5 * (lo + hi)
+
+
+def draw_project(rng, n, dependence):
+    """One project's standardized tests (marginal variance 1): i.i.d., ('icc', rho) in clusters of 10, or
+    ('ar1', phi)."""
+    kind, val = dependence
+    if kind == "iid":
+        return [rng.gauss(0.0, 1.0) for _ in range(n)]
+    if kind == "icc":
+        out = []
+        for start in range(0, n, 10):
+            u = rng.gauss(0.0, 1.0) * math.sqrt(val)
+            out.extend(u + rng.gauss(0.0, 1.0) * math.sqrt(1.0 - val) for _ in range(min(10, n - start)))
+        return out
+    z = [rng.gauss(0.0, 1.0)]
+    for _ in range(n - 1):
+        z.append(val * z[-1] + math.sqrt(1.0 - val * val) * rng.gauss(0.0, 1.0))
+    return z
+
+
+def thresholds(z, s):
+    """The margins below which one project's tests trigger: (individual, trend window, either)."""
+    ti = max(-500.0 - s * x for x in z)
+    tw = max(-s * (z[k] + z[k - 1] + z[k - 2]) / 3.0 for k in range(2, len(z)))
+    return ti, tw, max(ti, tw)
+
+
+def share_above(sorted_values, m):
+    """Fraction of values strictly above m."""
+    lo, hi = 0, len(sorted_values)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if sorted_values[mid] <= m:
+            lo = mid + 1
+        else:
+            hi = mid
+    return (len(sorted_values) - lo) / len(sorted_values)
+
+
 def fmt_r(values, floor_at=None):
     """Values over R_GRID; a value at the search's lower bound is marked, since it is a boundary, not an interior
     optimum."""
@@ -209,6 +292,32 @@ def toy_triggers(tests, fc=FC):
     return episodes, individual
 
 
+def toy_investigation(determination):
+    """FX-QC-BRANCH-03's branch: a calculation-supported determination that adequacy is not significantly reduced
+    closes the investigation; cores are one conditional branch, never compulsory."""
+    if determination == "calc-adequate":
+        return "closed", 0
+    if determination == "reduced-adequacy":
+        return "cores", 3
+    return "open", 0
+
+
+class ToyBook:
+    """The capsule's own exposure algebra: one exposure per key, recognized once and remeasured after."""
+
+    def __init__(self):
+        self.exposures = {}
+
+    def recognize(self, key, value):
+        if key in self.exposures:
+            return False                                   # a second recognition would double count
+        self.exposures[key] = [value]
+        return True
+
+    def remeasure(self, key, value):
+        self.exposures[key].append(value)
+
+
 def fixtures():
     e, i = toy_triggers([3950.0, 3950.0, 3950.0])
     check("FX-QC-BRANCH-01: three tests at 3,950 on f'c 4,000 give one trend nonconformance (process correction), "
@@ -220,6 +329,18 @@ def fixtures():
           (e, i) == (1, 0))
     e1, _ = toy_triggers([3800.0, 3800.0, 3800.0, 4600.0, 4600.0, 4600.0, 3800.0, 3800.0, 3800.0])
     check("FX-QC-BRANCH-04 (separate): failing windows with no shared test are two episodes", e1 == 2)
+    state, cores = toy_investigation("calc-adequate")
+    check("FX-QC-BRANCH-03: a calculation-supported adequacy determination closes the investigation with no core",
+          (state, cores) == ("closed", 0) and toy_investigation("reduced-adequacy")[0] == "cores")
+    book = ToyBook()
+    key = ("project P-1, element E-1", "remediation", "2026-Q4", "customer K")
+    book.recognize(key, 1.0)
+    for value in (1.1, 1.2, 1.4, 1.5, 1.6):              # batch, dispatch, field water, test plan, investigation
+        book.remeasure(key, value)
+    again = book.recognize(key, 9.9)
+    check("FX-EXPO-CHAIN-01 (toy): commit then batch, dispatch, field water, test plan and investigation give one "
+          "remediation exposure with five remeasurements; recognizing it again is refused",
+          len(book.exposures) == 1 and len(book.exposures[key]) == 6 and not again)
     # FX-EXPO-CLAIM-01 and -PROJ-01 on the toy: per project, any number of low tests is one investigation exposure.
     one = 1 if toy_triggers([3400.0, 4600.0, 3450.0])[1] > 0 else 0
     two = sum(1 if toy_triggers(p)[1] > 0 else 0 for p in ([3400.0, 4600.0, 4600.0], [3450.0, 4600.0, 4600.0]))
@@ -367,14 +488,15 @@ def main():
     # Carlo with the same N, trial count and seed, so it reproduces within Monte Carlo tolerance, not bit for bit.
     rng = random.Random(SEED)
     trials = 400_000
-    need = []
+    need, need_i, need_w = [], [], []
     for _ in range(trials):
-        z = [rng.gauss(0.0, 1.0) for _ in range(30)]
-        t = max(-500.0 - 512.0 * x for x in z)
-        for k in range(2, 30):
-            t = max(t, -512.0 * (z[k] + z[k - 1] + z[k - 2]) / 3.0)
-        need.append(t)
+        ti, tw, t_ = thresholds([rng.gauss(0.0, 1.0) for _ in range(30)], 512.0)
+        need.append(t_)
+        need_i.append(ti)
+        need_w.append(tw)
     need.sort()
+    need_i.sort()
+    need_w.sort()
     for k_, want in ((80, 1594), (242, 1726)):
         p_star = 1.0 - 0.95 ** (1.0 / k_)
         idx = int(math.ceil((1.0 - p_star) * trials)) - 1
@@ -393,11 +515,88 @@ def main():
         item(f"P4-toy-opt[C={c_:.0f}]", f"{want:,}", f"{old:,.0f}", round(old) == want, f"{fmt_r(new, 0)} (N 30)",
              "changed" if all(round(x) != want for x in new) else "survived")
 
-    # Items not yet built.
-    for iid, what in (("6-KILL-QUAL-1-flip", "KILL-QUAL-1's flip margins"),
-                      ("8-EM-24-ranges", "the EM-24 margin and cement ranges under registered dependence"),
-                      ("9-30-test-probabilities", "the §20.3 30-test failure probabilities under lab bias and AR(1)")):
-        item(iid, what, "-", True, "-", "pending")
+    # (6) KILL-QUAL-1's flip margin: the C per event above which 1,525 psi beats the f'cr floor (its DecisionCard's
+    # flip point; "flips upward above $64k" is the stylized example), per registered ICC member and chain.
+    def flip_c(g):
+        return extra / ((g(floor) - g(nrmca)) * season / vol)
+
+    olds, news = [], []
+    for icc in (0.0, 0.1, 0.2, 0.3):
+        olds.append(flip_c(lambda m, icc=icc: superseded_events(m, s, n, icc)))
+        news.append([flip_c(lambda m, icc=icc, r=r: corrected_cost(m, s, n, icc, r)) for r in R_GRID])
+    shown_new = "; ".join(f"ICC {icc}: ${fmt_r(v)}" for icc, v in zip((0.0, 0.1, 0.2, 0.3), news))
+    item("KILL-QUAL-1-flip", "flips upward above $64k per event (ICC 0)",
+         "$" + " / ".join(f"{v:,.0f}" for v in olds) + " (ICC 0 / 0.1 / 0.2 / 0.3)", round(olds[0] / 1000.0) == 64,
+         shown_new + " (r=0.5/0.25/0.1)",
+         "changed" if all(all(abs(x - o) > 0.005 * o for x in v) for o, v in zip(olds, news)) else "survived")
+
+    # (8) The EM-24 ranges: s from 30 tests. Confidence set for sigma given s = 512, and the sampling interval of s
+    # given sigma = 512, each with its governing margin and cement range (8 psi per lb), i.i.d. (chi-square, df 29)
+    # and under registered dependence (ICC 0.1 / 0.2 / 0.3 in clusters of 10; AR(1) phi 0.3 / 0.5), by quantiles of
+    # s / sigma.
+    def margin_of(sd):
+        return fcr_margin(sd)
+
+    def ranges(q_lo, q_hi):
+        ci = (512.0 / q_hi, 512.0 / q_lo)
+        samp = (512.0 * q_lo, 512.0 * q_hi)
+        m_ci = (margin_of(ci[0]), margin_of(ci[1]))
+        m_samp = (margin_of(samp[0]), margin_of(samp[1]))
+        return ci, m_ci, samp, m_samp
+
+    q05, q95 = math.sqrt(chi2_quantile(0.05, 29) / 29.0), math.sqrt(chi2_quantile(0.95, 29) / 29.0)
+    ci, m_ci, samp, m_samp = ranges(q05, q95)
+    lb = lambda m: (m - floor) / 8.0                       # noqa: E731 - cement lb/yd3 relative to the floor
+    shown_ci = (f"{ci[0]:.2f}-{ci[1]:.2f}; margin {m_ci[0]:.2f}-{m_ci[1]:.2f}; cement {lb(m_ci[0]):+.1f} to "
+                f"{lb(m_ci[1]):+.1f}")
+    shown_samp = (f"{samp[0]:.2f}-{samp[1]:.2f}; margin {m_samp[0]:.2f}-{m_samp[1]:.2f}; cement "
+                  f"{lb(m_samp[0]):+.1f} to {lb(m_samp[1]):+.1f}")
+    rng = random.Random(SEED + 2)
+    dep_ci, dep_samp = [], []
+    for dep in (("icc", 0.1), ("icc", 0.2), ("icc", 0.3), ("ar1", 0.3), ("ar1", 0.5)):
+        ratios = []
+        for _ in range(100_000):
+            z = draw_project(rng, 30, dep)
+            mu = sum(z) / 30.0
+            ratios.append(math.sqrt(sum((x - mu) ** 2 for x in z) / 29.0))
+        ratios.sort()
+        d_ci, d_mci, d_samp, d_msamp = ranges(ratios[int(0.05 * len(ratios))], ratios[int(0.95 * len(ratios))])
+        label = f"{'ICC' if dep[0] == 'icc' else 'AR(1)'} {dep[1]}"
+        dep_ci.append(f"{label}: {d_ci[0]:.0f}-{d_ci[1]:.0f}, cement {lb(d_mci[0]):+.1f} to {lb(d_mci[1]):+.1f}")
+        dep_samp.append(f"{label}: {d_samp[0]:.0f}-{d_samp[1]:.0f}, cement {lb(d_msamp[0]):+.1f} to "
+                        f"{lb(d_msamp[1]):+.1f}")
+    want_ci = "422.65-655.21; margin 566.35-1026.64; cement -15.8 to +41.7"
+    want_samp = "400.09-620.24; margin 536.12-945.15; cement -19.6 to +31.5"
+    item("EM-24-sigma-CI", want_ci, shown_ci, shown_ci == want_ci, "; ".join(dep_ci) + " (Monte Carlo, 100,000 "
+         "projects each)", "changed (widens and shifts under registered dependence)")
+    item("EM-24-s-sampling", want_samp, shown_samp, shown_samp == want_samp, "; ".join(dep_samp),
+         "changed (widens and shifts under registered dependence)")
+
+    # (9) The §20.3 30-test failure probabilities (P(any trigger in 30 tests)) at f'c + 1.34s (686.08) and at the
+    # governing f'cr (692.96), i.i.d. with lab bias 0 / -100 / -200 / -300 psi (item 5's 400,000 projects) and under
+    # AR(1) phi 0.3 / 0.5 (100,000 projects each, seeded). A trigger probability does not depend on the consequence
+    # chain, so it survives; the corrected contract reads it as two typed families, reported here as the split.
+    k134 = 1.34 * 512.0
+    ar_need = {}
+    rng = random.Random(SEED + 3)
+    for phi_ in (0.3, 0.5):
+        vals = [thresholds(draw_project(rng, 30, ("ar1", phi_)), 512.0)[2] for _ in range(100_000)]
+        vals.sort()
+        ar_need[phi_] = vals
+    for margin, label, want_bias, want_ar in ((k134, "f'c+1.34s", (35, 55, 74, 90), (43.8, 47.9)),
+                                              (floor, "f'cr", (34, 53, 73, 89), (42, 47))):
+        got_bias = [100.0 * share_above(need, margin - b) for b in (0.0, 100.0, 200.0, 300.0)]
+        ok_bias = all(abs(g - w) <= 1.0 for g, w in zip(got_bias, want_bias))
+        split = (f"trend {100.0 * share_above(need_w, margin):.1f}% / individual "
+                 f"{100.0 * share_above(need_i, margin):.1f}% (i.i.d., bias 0)")
+        item(f"30-test-p-bias[{label}]", " / ".join(f"{w}%" for w in want_bias) + " (bias 0/-100/-200/-300)",
+             " / ".join(f"{g:.1f}%" for g in got_bias) + " (±1 point)", ok_bias, split,
+             "survived (a trigger probability, not a consequence price)")
+        got_ar = [100.0 * share_above(ar_need[p_], margin) for p_ in (0.3, 0.5)]
+        ok_ar = all(abs(g - w) <= 1.5 for g, w in zip(got_ar, want_ar))
+        item(f"30-test-p-AR1[{label}]", " / ".join(f"{w}%" for w in want_ar) + " (phi 0.3/0.5)",
+             " / ".join(f"{g:.1f}%" for g in got_ar) + " (±1.5 points; the source ran 20,000 trials)", ok_ar,
+             "unchanged by the chain", "survived (a trigger probability, not a consequence price)")
 
     print("\nfixtures inside the recompute")
     for name, ok in CHECKS:

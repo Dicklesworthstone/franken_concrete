@@ -1,4 +1,4 @@
-//! GATE-QC-RECOMP-01, M0 toy in part (plan P3B §20.14; IR-18, IR-21, IR-22; GPR D01, EM-01, EM-03, EM-24): the
+//! GATE-QC-RECOMP-01, M0 toy (plan P3B §20.14; IR-18, IR-21, IR-22; GPR D01, EM-01, EM-03, EM-24): the
 //! review capsule `tools/recomp/qc_recomp.py`, run under `python3 -I -S`.
 //!
 //! The capsule reproduces every stylized number it covers from its source model under the `superseded_chain`
@@ -7,23 +7,25 @@
 //! - the ≈ $64k break-even and the $4.59M / $712k / $117k rationalizing costs (B6 T1c, T1d);
 //! - the gate-binding optima 1,075 / 450 / 550 psi (B3 S7, its seeded draws replayed);
 //! - the ≈ 1,594 / 1,726 psi outcome-gate margins (B6 T1a; a stdlib Monte Carlo, within ±25 psi);
-//! - P4 §27.9's toy optima 444 / 686 / 882 psi (C089's rule B).
+//! - P4 §27.9's toy optima 444 / 686 / 882 psi (C089's rule B);
+//! - KILL-QUAL-1's flip margin ("flips upward above $64k"), per registered ICC member;
+//! - the EM-24 ranges (the confidence set for σ and the sampling interval of s, with their margin and cement
+//!   ranges), then recomputed under registered dependence (ICC in clusters of 10, AR(1));
+//! - the §20.3 30-test failure probabilities under lab bias and AR(1).
 //!
 //! It then recomputes each under the corrected contract's toy exposure algebra (typed triggers, one exposure per trend
 //! episode and per project claim, process correction at declared toy price ratios) and gives it a status: changed,
-//! survived or unsupported. FX-QC-BRANCH-01, -02 and -04 and the toy's FX-EXPO-CLAIM-01 and -PROJ-01 run inside it.
+//! survived or unsupported. FX-QC-BRANCH-01…04 and the toy's FX-EXPO-CHAIN-01, -CLAIM-01 and -PROJ-01 run inside it.
 //!
 //! The gate fails when:
 //! - the capsule does not run;
 //! - a covered number is not reproduced;
 //! - an item is missing or carries no status;
-//! - a fixture fails.
+//! - a fixture fails;
+//! - a kill row in `registries/kills.toml` states a stylized number ([`STYLIZED`]) without citing GATE-QC-RECOMP-01.
 //!
-//! Items the capsule marks `pending` are counted and named in the record, not failed. They are KILL-QUAL-1's flip
-//! margins, the EM-24 ranges, and the 30-test probabilities under lab bias and AR(1), so this leg is M0 in part.
-//!
-//! Not built: the promotion-receipt, DecisionCard and kill-threshold check that every stylized number cites its
-//! recompute receipt (no such receipts exist yet), and the M1 leg on `Micro-Drum-01`.
+//! Not built: the same citation check on promotion receipts and DecisionCards, which do not exist yet, and the M1
+//! leg on `Micro-Drum-01`.
 
 use std::path::Path;
 
@@ -36,6 +38,30 @@ const NOT_REPRODUCED: Kind = ("GATE-QC-RECOMP-01", "StylizedNumberNotReproduced"
 const NO_STATUS: Kind = ("GATE-QC-RECOMP-01", "RecomputeStatusMissing", 8);
 const MISSING: Kind = ("GATE-QC-RECOMP-01", "RecomputeItemMissing", 8);
 const FIXTURE: Kind = ("GATE-QC-RECOMP-01", "RecomputeFixtureFailed", 8);
+const UNCITED: Kind = ("GATE-QC-RECOMP-01", "StylizedNumberUncited", 8);
+
+/// The kill registry, scanned for stylized numbers.
+pub const KILLS: &str = "registries/kills.toml";
+
+/// Stylized numbers, with their units, that may appear in a kill threshold only beside a GATE-QC-RECOMP-01
+/// citation.
+pub const STYLIZED: [&str; 15] = [
+    "$64k",
+    "$4.59M",
+    "$712k",
+    "$117k",
+    "1,594 psi",
+    "1,726 psi",
+    "1,617 psi",
+    "1,742 psi",
+    "1,075 psi",
+    "444 psi",
+    "686 psi",
+    "882 psi",
+    "310 psi per decade",
+    "1,003 psi",
+    "1,322 psi",
+];
 
 /// The capsule script, relative to the checkout.
 pub const SCRIPT: &str = "tools/recomp/qc_recomp.py";
@@ -50,7 +76,7 @@ pub const SOURCES: [&str; 5] = [
 ];
 
 /// Every item in the recompute scope, by the capsule's id: the gate fails if one is missing.
-pub const ITEMS: [&str; 33] = [
+pub const ITEMS: [&str; 37] = [
     "margin-cost",
     "fcr-floors",
     "season-spend",
@@ -81,9 +107,13 @@ pub const ITEMS: [&str; 33] = [
     "P4-toy-opt[C=2500]",
     "P4-toy-opt[C=10000]",
     "P4-toy-opt[C=40000]",
-    "6-KILL-QUAL-1-flip",
-    "8-EM-24-ranges",
-    "9-30-test-probabilities",
+    "KILL-QUAL-1-flip",
+    "EM-24-sigma-CI",
+    "EM-24-s-sampling",
+    "30-test-p-bias[f'c+1.34s]",
+    "30-test-p-AR1[f'c+1.34s]",
+    "30-test-p-bias[f'cr]",
+    "30-test-p-AR1[f'cr]",
 ];
 
 /// Runs the capsule under `python3 -I -S` from `root`: its exit code and stdout, whatever the exit.
@@ -138,11 +168,35 @@ fn rows(stdout: &str) -> Vec<Row<'_>> {
         .collect()
 }
 
-/// Judges a capsule run. `python` names the interpreter for the record.
+/// Kill rows (each [[kill]] table's text) that state a stylized number without citing GATE-QC-RECOMP-01.
+fn uncited(kills: &str) -> (usize, usize, Vec<String>) {
+    let (mut rows, mut cited, mut bad) = (0usize, 0usize, Vec::new());
+    for row in kills.split("[[kill]]").skip(1) {
+        rows += 1;
+        let id = row.lines().find_map(|l| l.trim().strip_prefix("id = ")).unwrap_or("?").trim_matches('"');
+        let found: Vec<&str> = STYLIZED.iter().copied().filter(|s| row.contains(s)).collect();
+        if found.is_empty() {
+            continue;
+        }
+        if row.contains("GATE-QC-RECOMP-01") {
+            cited += 1;
+        } else {
+            bad.push(format!("{id}: states {found:?} without citing GATE-QC-RECOMP-01"));
+        }
+    }
+    (rows, cited, bad)
+}
+
+/// Judges a capsule run and the kill registry. `python` names the interpreter for the record.
 #[must_use]
-pub fn check_qc_recomp(python: &str, outcome: &Result<(i32, String), String>) -> CheckRun {
+pub fn check_qc_recomp(python: &str, outcome: &Result<(i32, String), String>, kills: &str) -> CheckRun {
     let mut run = CheckRun::default();
     run.steps.push(("capsule".to_owned(), format!("{SCRIPT} under {python} -I -S")));
+    run.steps.push(("citations".to_owned(), format!("{KILLS}; promotion receipts and DecisionCards: none exist")));
+    let (kill_rows, cited, uncited_rows) = uncited(kills);
+    for detail in &uncited_rows {
+        run.violations.push(violation(UNCITED, detail.clone()));
+    }
     let (code, stdout) = match outcome {
         Ok((c, s)) => (*c, s.as_str()),
         Err(e) => {
@@ -151,7 +205,7 @@ pub fn check_qc_recomp(python: &str, outcome: &Result<(i32, String), String>) ->
         }
     };
     let found = rows(stdout);
-    let mut problems = 0usize;
+    let mut problems = uncited_rows.len();
     for id in ITEMS {
         if !found.iter().any(|r| r.id == id) {
             run.violations.push(violation(MISSING, format!("{id}: no ITEM line")));
@@ -216,8 +270,15 @@ pub fn check_qc_recomp(python: &str, outcome: &Result<(i32, String), String>) ->
     run.arith.push((
         "pending".to_owned(),
         format!(
-            "pending, not yet recomputed (M0 in part): {}",
+            "pending, not yet recomputed: {}",
             if pending.is_empty() { "none".to_owned() } else { pending.join("; ") }
+        ),
+    ));
+    run.arith.push((
+        "citations".to_owned(),
+        format!(
+            "{KILLS}: {kill_rows} kill rows, {cited} citing GATE-QC-RECOMP-01 beside a stylized number, {} uncited",
+            uncited_rows.len()
         ),
     ));
     run.arith.push(("known".to_owned(), format!("mismatches {problems}; pass rule: 0")));
