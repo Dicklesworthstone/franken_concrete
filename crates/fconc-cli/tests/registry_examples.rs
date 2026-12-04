@@ -14,10 +14,12 @@
 //! mutations are made to the generated `VerbSpec` in memory; that `registries/verbs.toml` and the generated
 //! `verbs.rs` agree is checked separately (`tools/gen_verbs.py --check`, run by `xtask/tests/python_tools.rs` and CI).
 //!
-//! The three ledger verbs' examples need a store on disk; `ledger_cli.rs` runs them against its fixture. FX-ENV-EX-01
-//! and FX-ENV-EPI-01 need an envelope decoder, which fconc-wire does not have yet, so this file does not cover them.
+//! The three ledger verbs' examples need a store on disk; `ledger_cli.rs` runs them against its fixture. Every live
+//! example response and the committed `FX-ENV-EX-01` / `FX-ENV-EPI-01` fixtures are also strictly decoded through
+//! `fconc_wire::decode::decode_envelope` (`FMT-ENV-1`).
 
 use fconc_core::gaterec::json::Json;
+use fconc_wire::decode::decode_envelope;
 use fconc_wire::verbs::{ALL, Verb, VerbSpec};
 use std::collections::BTreeSet;
 use std::process::Command;
@@ -94,6 +96,9 @@ fn departures(
         return vec!["stdout is not one JSON value".to_owned()];
     };
     let mut out = Vec::new();
+    if let Err(err) = decode_envelope(stdout.trim()) {
+        out.push(format!("FMT-ENV-1 strict decode failed: {err}"));
+    }
     let got = keys(Some(&value));
     if got.as_ref() != Some(envelope) {
         out.push(format!("envelope fields {got:?}; FMT-ENV-1 documents {envelope:?}"));
@@ -241,4 +246,22 @@ fn fx_spec_mut_01_a_mutated_registry_row_fails_the_release_check() {
         let hits = problems.iter().filter(|p| p.contains(needle)).count();
         assert!(ran > 0 && hits >= 1 && (!all || hits == ran), "{name}: {needle:?} in {hits} of {ran}: {problems:?}");
     }
+}
+
+#[test]
+fn fx_env_ex_01_and_fx_env_epi_01_decode_as_fixtures() {
+    let root = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
+    let ex = std::fs::read_to_string(root.join("fixtures/env/fx-env-ex-01.json")).unwrap();
+    let decoded = decode_envelope(&ex).unwrap_or_else(|e| panic!("fx-env-ex-01 failed strict decode: {e}"));
+    assert_eq!(decoded.v, 1);
+    assert_ne!(decoded.exit, 1);
+
+    let epi = std::fs::read_to_string(root.join("fixtures/env/fx-env-epi-01.json")).unwrap();
+    let dec_epi = fconc_wire::decode::decode_epistemic_fragment(&epi)
+        .unwrap_or_else(|e| panic!("fx-env-epi-01 failed strict decode: {e}"));
+    assert!(!dec_epi.decision_grade);
+
+    let bad_flags = ex.replacen("\"data\":", "\"flags\":{},\"data\":", 1);
+    assert_ne!(bad_flags, ex);
+    assert!(decode_envelope(&bad_flags).is_err(), "top-level flags must be rejected");
 }

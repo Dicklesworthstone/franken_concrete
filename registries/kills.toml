@@ -1,7 +1,8 @@
 # Kills (plan §36.4, §38; IR-21; IR-22: this registry is normative). One [[kill]] row per kill, added by the bead
 # that builds it. Each row states every §36.4 column: class, quarantine scope, shippable fallback with its gates,
 # residual exit ("default" is IR-28 G01's: disposition recorded, quarantine in force, fallback gates green) and
-# reentry evidence. `xtask check-units` reads KILL-UNIT-1; GATE-KILL-COHERENCE-01 over all rows is not built yet.
+# reentry evidence. `xtask check-units` reads KILL-UNIT-1; `xtask check-kill-coherence` (GATE-KILL-COHERENCE-01)
+# checks every row and simulates firing each kill and setting each ie_allowed / ie_only record.
 
 [[kill]]
 id = "KILL-UNIT-1"
@@ -17,3 +18,78 @@ fallback_gates = ["GATE-UNIT-01"]
 residual_exit = "default"
 reentry = "a new versioned planted-error corpus on which basis typing catches an error dimensional units miss; the failed record is kept"
 ie_only = false
+
+[[kill]]
+id = "KILL-CORE"
+section = "§30.11"
+milestone = "M0"
+reads = "GATE-CORE-01"
+trigger = "reviewing the core closure costs > 10% of M0 bead agent-hours or blocks M0 exit"
+class = "BudgetExceeded"
+bound = ""
+quarantine = "scoring authority of any core crate reaching an unreviewed exception package (sealer refuses 525)"
+fallback = "reviewed core closure plus owner-signed M1-expiring exception rows printed on every receipt; stable toolchain and INV-SUB-4 stay binding"
+fallback_gates = ["GATE-CORE-01", "GATE-MAIN-STABLE-01"]
+residual_exit = "GATE-CORE-01 green on reviewed rows plus listed non-expired exceptions and GATE-MAIN-STABLE-01 green"
+reentry = "each exception row closes by a fresh GATE-CORE-01 record without it; an expired exception refuses 525"
+ie_only = false
+
+[[kill]]
+id = "KILL-AS"
+section = "§30.11"
+milestone = "M0"
+reads = "INT-AS-001"
+trigger = "INT-AS-001 fails after one fix cycle at M0"
+class = "ImplementationDefect"
+bound = ""
+quarantine = "the 'built on asupersync' claim (ADR-SUB-06) and region-tree features; doctor prints runtime: std-fallback"
+fallback = "RuntimeState::StdFallback on std threads and sockets keeping region/obligation vocabulary types with cancellation, teardown and obligation-accounting tests"
+fallback_gates = ["GATE-CLOSURE-01", "GATE-MAIN-STABLE-01"]
+residual_exit = "M0 exits with the failure recorded, RuntimeState::StdFallback green on closure and stable checks, and the asupersync claim withdrawn from robot-docs"
+reentry = "a passing INT-AS-001 record at the next asupersync release or FC fix"
+ie_only = false
+
+[[kill]]
+id = "KILL-FSQL-MAIN"
+section = "§30.11"
+milestone = "M0"
+reads = "GATE-CLOSURE-01"
+trigger = "BET-B1-1 fails because a second asupersync package identity in main breaks INV-SUB-2"
+class = "PolicyIneligible"
+bound = ""
+quarantine = "fsqlite in the main workspace only"
+fallback = "ProjectionHome::Ingest: fconc-projection in the ingest workspace on crates.io fsqlite =0.5.1, rebuilt through exchange files and verified by GATE-LEDGER-01"
+fallback_gates = ["GATE-LEDGER-01"]
+residual_exit = "GATE-LEDGER-01 green with projections homed in ingest and zero duplicate runtime identities in main"
+reentry = "UA-FSQL-1 lands and BET-B1-1 passes as a new versioned record"
+ie_only = false
+
+[[kill]]
+id = "KILL-DATA-LIC"
+section = "§33.9"
+milestone = "M0"
+reads = "GATE-DATA-01"
+trigger = "GATE-DATA-01 detects a licence/rights/CBI leak, dropped obligation, or planted negative control bypass"
+class = "ImplementationDefect"
+bound = ""
+quarantine = "affected CAS roots and every derived output, bundle, and claim downstream of them; no dependent claim survives"
+fallback = "synthetic-only fixtures carrying no third-party rights while unaffected roots remain governed by source-clock availability"
+fallback_gates = ["GATE-DATA-AVAIL-01"]
+residual_exit = "integrity kill (IR-28 G01.3): breach recorded, affected roots and dependent claims quarantined, GATE-KILL-COHERENCE-01 green, synthetic-only fixtures active"
+reentry = "a fresh GATE-DATA-01 pass on a new planted control set: 0 leaks, 0 dropped obligations, 50/50 controls, FX-DATA-RIGHTS-01..05 5/5"
+ie_only = false
+
+[[kill]]
+id = "KILL-CONS-1"
+section = "§12.5"
+milestone = "M0"
+reads = "GATE-CONS-01"
+trigger = "90% lower confidence bound of CI-10 noise exceeds 1% of monthly cement usage on registered tenant qualification period (tested at M0 via FX-KILL-CONS-01)"
+class = "NoMaterialBenefitAtPrecision"
+bound = "90% LCB of CI-10 residual noise > 1% of monthly cement usage over registered qualification period"
+quarantine = "no kill and no quarantine: residual-attribution claims for that tenant, plant and period stay refused"
+fallback = "money chain plus raw unattributed residual claims with separating measurement named in next_actions; GATE-CONS-01 and INV-CONS-1 stay binding"
+fallback_gates = ["GATE-CONS-01", "GATE-POST-01"]
+residual_exit = "kill-only IE record (ie_only): fires nothing, quarantines nothing, attribution claims stay refused, fallback ships with GATE-CONS-01 and GATE-POST-01 green"
+reentry = "new versioned qualification on fresh periods after adding a separating measurement or lowering noise LCB below 1%"
+ie_only = true

@@ -4,8 +4,8 @@ use fconc_core::conf::{Compartment, ConfLabel, RestrictionTag, TenantRef};
 use fconc_core::ids::IdMint;
 use fconc_core::refusal::RefusalCode;
 use fconc_core::source_rights::{
-    AuditReport, InheritedObligation, LicenceObligations, Obligation, Operation, PermissionGrant, Purpose, Right,
-    RightKind, SourceKey, SourceRights, UseRequest, WorkKind,
+    AuditReport, CellValue, InheritedObligation, LicenceObligations, Obligation, Operation, PermissionGrant, Purpose,
+    Right, RightKind, SourceKey, SourceRights, UseRequest, WorkKind,
 };
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -500,4 +500,58 @@ fn losing_both_a_tenant_compartment_and_cbi_reports_both_boundaries() {
     let report = item.audit(&UseRequest::new(Operation::InternalAnalysis));
     assert!(has(&report, RefusalCode::ConfidentialityDowngrade));
     assert!(has(&report, RefusalCode::CbiField));
+}
+
+#[test]
+fn matdb_pack_routes_all_rights_refusals_to_548_without_blaming_non_matdb_ancestors() {
+    let mut matdb_matrix: BTreeMap<Operation, Right> =
+        Operation::ALL.into_iter().map(|op| (op, Right::Granted)).collect();
+    matdb_matrix.insert(Operation::CommercialAnalysis, Right::RequiresPermission { grant: Some(h(9)) });
+    let matdb = LicenceObligations::from_source(
+        SourceRights::new(key("MATDB-PACK"), matdb_matrix, WorkKind::SourceMaterial, Some(h(7)), ConfLabel::public())
+            .unwrap()
+            .with_matdb_pack(true),
+    );
+    let mut ec3_matrix: BTreeMap<Operation, Right> =
+        Operation::ALL.into_iter().map(|op| (op, Right::Granted)).collect();
+    ec3_matrix.insert(Operation::CacheForReuse, Right::Denied { basis: "EC3 free tier".into() });
+    let ec3 = LicenceObligations::from_source(
+        SourceRights::new(key("EC3"), ec3_matrix, WorkKind::SourceMaterial, Some(h(7)), ConfLabel::public()).unwrap(),
+    );
+    let mixed = join(&[&matdb, &ec3], WorkKind::Database);
+
+    // CommercialAnalysis is blocked only by matdb -> 548, never 253.
+    let comm = mixed.audit(&UseRequest::new(Operation::CommercialAnalysis));
+    assert!(has(&comm, RefusalCode::MatdbRightNotPermitted));
+    assert!(!has(&comm, RefusalCode::LicenceScreenFailed));
+
+    // CacheForReuse is blocked only by EC3 -> 253, never 548.
+    let cache = mixed.audit(&UseRequest::new(Operation::CacheForReuse));
+    assert!(has(&cache, RefusalCode::LicenceScreenFailed));
+    assert!(!has(&cache, RefusalCode::MatdbRightNotPermitted));
+
+    // Unhashed matdb pack beyond Access also refuses 548 (sole matdb rights code per IR-27 F09).
+    let unhashed_matdb = LicenceObligations::from_source(
+        SourceRights::new(
+            key("MATDB-UNHASHED"),
+            Operation::ALL.into_iter().map(|op| (op, Right::Granted)).collect(),
+            WorkKind::SourceMaterial,
+            None,
+            ConfLabel::public(),
+        )
+        .unwrap()
+        .with_matdb_pack(true),
+    );
+    let unhash_rep = unhashed_matdb.audit(&UseRequest::new(Operation::InternalAnalysis));
+    assert!(has(&unhash_rep, RefusalCode::MatdbRightNotPermitted));
+    assert!(!has(&unhash_rep, RefusalCode::RightUnknownForOperation));
+}
+
+#[test]
+fn suppressed_and_cbi_cells_refuse_258_when_coerced_to_observed() {
+    assert_eq!(CellValue::Observed(123_i64).require_observed(), Ok(&123_i64));
+    let sup = CellValue::<i64>::Suppressed { reason: "(D)".into() }.require_observed().unwrap_err();
+    assert_eq!((sup.code, sup.code.number(), sup.code.exit()), (RefusalCode::SuppressedOrCbiImputed, 258, 3));
+    let cbi = CellValue::<i64>::CbiWithheld { tag: "EPA-CBI".into() }.require_observed().unwrap_err();
+    assert_eq!((cbi.code, cbi.code.number(), cbi.code.exit()), (RefusalCode::SuppressedOrCbiImputed, 258, 3));
 }

@@ -450,10 +450,12 @@ references are supplied declarations, not authenticated authorities.
 
 Invalid declarations/derivations use 172 (bounded size), 204 (empty ancestry), 222 (conflicting source
 identity), 250 (invalid source key) or 253 (malformed terms/obligations). Audit findings use 211/212 for
-confidentiality/CBI flow, 253 for prohibited or ungranted use, 254 for incompatible ODbL derived
-publication, 256 for an absent declared credential, 274 for a dropped inherited notice and 275 for an
-unknown operation. The report distinguishes a successful audit from an admitted use; neither runs
-the requested source operation.
+confidentiality/CBI flow, 253 for prohibited or ungranted non-matdb use, 548 (`MatdbRightNotPermitted`,
+`IR-27 F09`) as the sole rights refusal for matdb packs (`is_matdb_pack = true`), 254 for incompatible
+ODbL derived publication, 256 for an absent declared credential, 258 (`SuppressedOrCbiImputed`) when a
+`CellValue::Suppressed` or `CellValue::CbiWithheld` cell is coerced to `Observed`, 274 for a dropped
+inherited notice and 275 for an unknown non-matdb operation. The report distinguishes a successful audit
+from an admitted use; neither runs the requested source operation.
 
 Tests cover all 125 three-ancestor meet combinations, transitive and duplicate lineage, distinct
 permission requirements, exact permission scope, independent confidentiality, operation-specific

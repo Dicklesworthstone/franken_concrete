@@ -218,6 +218,7 @@ pub struct SourceRights {
     work_kind: WorkKind,
     terms_sha256: Option<[u8; 32]>,
     conf: ConfLabel,
+    is_matdb_pack: bool,
 }
 
 impl SourceRights {
@@ -254,7 +255,20 @@ impl SourceRights {
         for operation in Operation::ALL {
             matrix.entry(operation).or_insert(Right::Unknown);
         }
-        Ok(Self { source, matrix, work_kind, terms_sha256, conf })
+        Ok(Self { source, matrix, work_kind, terms_sha256, conf, is_matdb_pack: false })
+    }
+
+    /// Mark whether this source is a matdb pack (routes all rights refusals to `FCONC-REF-548` per `IR-27 F09`).
+    #[must_use]
+    pub const fn with_matdb_pack(mut self, is_matdb_pack: bool) -> Self {
+        self.is_matdb_pack = is_matdb_pack;
+        self
+    }
+
+    /// Whether this source is a matdb pack (`IR-27 F09`).
+    #[must_use]
+    pub const fn is_matdb_pack(&self) -> bool {
+        self.is_matdb_pack
     }
 
     /// Catalogue identity retained by every derived object.
@@ -510,9 +524,14 @@ impl LicenceObligations {
             return report;
         }
         if request.operation == Operation::InternalAnalysis && request.purpose == Purpose::Commercial {
+            let code = if self.sources.values().all(SourceRights::is_matdb_pack) {
+                RefusalCode::MatdbRightNotPermitted
+            } else {
+                RefusalCode::LicenceScreenFailed
+            };
             report.push(
                 None,
-                RefusalCode::LicenceScreenFailed,
+                code,
                 "commercial analysis, including internal simulation, must request CommercialAnalysis",
             );
         }
@@ -532,12 +551,22 @@ impl LicenceObligations {
         for (key, source) in &self.sources {
             match source.effective_kind(request.operation) {
                 RightKind::Denied => {
-                    report.push(Some(key), RefusalCode::LicenceScreenFailed, "source terms deny this operation");
+                    let code = if source.is_matdb_pack {
+                        RefusalCode::MatdbRightNotPermitted
+                    } else {
+                        RefusalCode::LicenceScreenFailed
+                    };
+                    report.push(Some(key), code, "source terms deny this operation");
                 }
                 RightKind::Unknown => {
+                    let code = if source.is_matdb_pack {
+                        RefusalCode::MatdbRightNotPermitted
+                    } else {
+                        RefusalCode::RightUnknownForOperation
+                    };
                     report.push(
                         Some(key),
-                        RefusalCode::RightUnknownForOperation,
+                        code,
                         "right is unknown or the requested operation lacks a terms digest",
                     );
                 }
@@ -549,9 +578,14 @@ impl LicenceObligations {
                         _ => false,
                     };
                     if !permission {
+                        let code = if source.is_matdb_pack {
+                            RefusalCode::MatdbRightNotPermitted
+                        } else {
+                            RefusalCode::LicenceScreenFailed
+                        };
                         report.push(
                             Some(key),
-                            RefusalCode::LicenceScreenFailed,
+                            code,
                             "required permission is absent or has different source, operation or terms",
                         );
                     }
@@ -615,26 +649,31 @@ impl LicenceObligations {
                     && g.waived_obligations.contains(&inherited.obligation)
             })
         };
+        let rights_code = |fallback: RefusalCode| {
+            if source.is_matdb_pack { RefusalCode::MatdbRightNotPermitted } else { fallback }
+        };
         let failure = match &inherited.obligation {
             Obligation::NonCommercialPurpose
                 if (request.purpose == Purpose::Commercial || request.operation == Operation::CommercialAnalysis)
                     && !waived() =>
             {
-                Some((RefusalCode::LicenceScreenFailed, "commercial purpose lacks an explicit permission"))
+                Some((rights_code(RefusalCode::LicenceScreenFailed), "commercial purpose lacks an explicit permission"))
             }
             Obligation::NoSharedAdaptation
                 if request.operation.is_sharing()
                     && (request.shared_adaptation || self.work_kind == WorkKind::DerivedDatabase)
                     && !waived() =>
             {
-                Some((RefusalCode::LicenceScreenFailed, "sharing adapted material lacks an explicit permission"))
+                Some((rights_code(RefusalCode::LicenceScreenFailed), "sharing adapted material lacks an explicit permission"))
             }
             Obligation::ShareAlike { licence, scope }
                 if request.operation.is_sharing()
                     && self.work_kind == *scope
                     && request.output_licence.as_ref() != Some(licence) =>
             {
-                let code = if licence == "ODbL-1.0" && *scope == WorkKind::DerivedDatabase {
+                let code = if source.is_matdb_pack {
+                    RefusalCode::MatdbRightNotPermitted
+                } else if licence == "ODbL-1.0" && *scope == WorkKind::DerivedDatabase {
                     RefusalCode::OdblContamination
                 } else {
                     RefusalCode::LicenceScreenFailed
@@ -645,7 +684,7 @@ impl LicenceObligations {
                 if request.operation == Operation::CacheForReuse
                     && request.cache_age_us.is_none_or(|age| age > *max_age_us) =>
             {
-                Some((RefusalCode::LicenceScreenFailed, "cache age is absent or exceeds the declared maximum"))
+                Some((rights_code(RefusalCode::LicenceScreenFailed), "cache age is absent or exceeds the declared maximum"))
             }
             Obligation::KeyHolderOnly { env }
                 if request.operation == Operation::Access && !request.available_credentials.contains(env) =>
@@ -653,7 +692,7 @@ impl LicenceObligations {
                 Some((RefusalCode::MissingOperatorCredential, "required operator credential is not declared"))
             }
             Obligation::ContractualUse { contract } if !request.accepted_contracts.contains(contract) => {
-                Some((RefusalCode::LicenceScreenFailed, "required contract has not been acknowledged"))
+                Some((rights_code(RefusalCode::LicenceScreenFailed), "required contract has not been acknowledged"))
             }
             _ => None,
         };
@@ -780,6 +819,44 @@ impl AuditReport {
 
     fn push(&mut self, source: Option<&SourceKey>, code: RefusalCode, detail: &str) {
         self.violations.push(Violation { source: source.cloned(), code, detail: detail.to_owned() });
+    }
+}
+
+/// A data cell that distinguishes directly observed values from statistically suppressed or
+/// CBI-withheld entries (§33.6, §34).
+///
+/// Suppressed and CBI-withheld cells can never be written or imputed as `Observed` (`FCONC-REF-258`, exit 3).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum CellValue<T> {
+    /// Directly observed value.
+    Observed(T),
+    /// Statistically suppressed cell (for example Census/USGS disclosure avoidance `"(D)"`).
+    Suppressed {
+        /// Non-empty suppression marker or reason.
+        reason: String,
+    },
+    /// Confidential Business Information withheld by the source authority.
+    CbiWithheld {
+        /// Non-empty CBI tag or source locator.
+        tag: String,
+    },
+}
+
+impl<T> CellValue<T> {
+    /// Extracts the observed value, or refuses `FCONC-REF-258` (`SuppressedOrCbiImputed`, exit 3)
+    /// when the cell is suppressed or CBI-withheld.
+    pub fn require_observed(&self) -> Result<&T, RightsError> {
+        match self {
+            Self::Observed(value) => Ok(value),
+            Self::Suppressed { reason } => Err(RightsError::new(
+                RefusalCode::SuppressedOrCbiImputed,
+                format!("suppressed cell cannot be written or imputed as Observed ({reason})"),
+            )),
+            Self::CbiWithheld { tag } => Err(RightsError::new(
+                RefusalCode::SuppressedOrCbiImputed,
+                format!("CBI-withheld cell cannot be written or imputed as Observed ({tag})"),
+            )),
+        }
     }
 }
 

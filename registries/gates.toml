@@ -652,7 +652,7 @@ leg = "M0"
 from = "M0"
 section = "§33.9"
 commands = ["check-data-rights"]
-pass_rule = "All 5 rights/CBI firewall fixtures (FX-DATA-RIGHTS-01..05) and 50/50 deterministic planted negative controls across all 9 operations, unhashed terms (275), denied/ungranted rights (253), Tenant/CBI compartments (211/212), dropped NOTICE (274), ODbL ShareAlike (254), and missing credentials (256) pass on fconc_core::source_rights (0 leaks, 0 dropped obligations)."
+pass_rule = "All 5 rights/CBI firewall fixtures (FX-DATA-RIGHTS-01..05, including CC BY-NC-ND matdb pack 548 vs EC3 data-lane 253) and 50/50 deterministic planted negative controls across all 9 operations, unhashed terms (275), denied/ungranted non-matdb rights (253), matdb rights (548), suppressed/CBI cell coercion (258), Tenant/CBI compartments (211/212), dropped NOTICE (274), ODbL ShareAlike (254), and missing credentials (256) pass on fconc_core::source_rights (0 leaks, 0 dropped obligations)."
 prerequisites = ["crates/fconc-core/src/source_rights.rs", "crates/fconc-core/src/conf.rs"]
 data_clock = "none: every PR"
 ie_allowed = false
@@ -671,3 +671,42 @@ data_clock = "none: every PR"
 ie_allowed = false
 kill = "the PR is refused"
 fallback = "none: provenance is descriptive only and never gates admission or scoring"
+
+[[gate]]
+id = "GATE-SPEC-EXEC-01"
+leg = "M0"
+from = "M0"
+section = "§36.2"
+commands = ["check-spec-exec"]
+pass_rule = "FX-ENV-EX-01 and FX-ENV-EPI-01 decode strictly via fconc_wire::decode and reject planted corruptions (top-level flags, duplicate keys 175, non-string age_s 175, forged decision_grade); FX-GATEREC-01 recomputes byte-identically from its run log and catches record/log tampering; registries/verbs.toml matches fconc_wire::verbs::ALL row-for-row with valid exits/refusals/examples; FX-SPEC-MUT-01 detects 3/3 planted registry mutations (live CLI example execution runs in crates/fconc-cli/tests/registry_examples.rs)."
+prerequisites = ["registries/verbs.toml", "crates/fconc-wire/src/verbs.rs", "crates/fconc-wire/src/decode.rs", "fixtures/env/fx-env-ex-01.json", "fixtures/env/fx-env-epi-01.json"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused; specification drift blocks release"
+fallback = "none: regenerate verbs or repair the registry before release"
+
+[[gate]]
+id = "GATE-MS-DAG-01"
+leg = "M0"
+from = "M0"
+section = "§41"
+commands = ["check-ms-dag"]
+pass_rule = "0 unsatisfiable milestone prerequisites across registries/{gates,atlas,kills,verbs}.toml: every gate crate/gate prerequisite and kill reads/fallback_gates entry is available at <= its milestone with 0 cycles; FX-MS-DAG-01 replays all 10 historical unsatisfiable edges (A13, IR-27, IR-28 G06) and refuses 10/10 with FCONC-REF-535."
+prerequisites = ["registries/gates.toml", "registries/atlas.toml", "registries/kills.toml", "registries/verbs.toml"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused (FCONC-REF-535)"
+fallback = "none: stage the prerequisite or move the gate leg to a later milestone"
+
+[[gate]]
+id = "GATE-KILL-COHERENCE-01"
+leg = "M0"
+from = "M0"
+section = "§36.4"
+commands = ["check-kill-coherence"]
+pass_rule = "Every [[kill]] row in registries/kills.toml satisfies IR-21/§36.4 (never InsufficientEvidence as kill class, non-circular residual exit, active reads and fallback_gates); 0 integrity/conservation/registry gates set ie_allowed = true; simulating every fired kill, every ie_only kill record, and every ie_allowed gate leaves a coherent residual product (FX-KILL-COHERENCE-01)."
+prerequisites = ["registries/kills.toml", "registries/gates.toml"]
+data_clock = "none: every PR"
+ie_allowed = false
+kill = "the PR is refused; an incoherent fallback or illegal IE exit blocks release"
+fallback = "none: complete the kill disposition or quarantine scope in registries/kills.toml"

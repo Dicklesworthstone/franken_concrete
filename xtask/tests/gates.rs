@@ -636,6 +636,9 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-DATA-AVAIL-01", "M0", "check-data-avail"),
         ("GATE-DATA-01", "M0", "check-data-rights"),
         ("GATE-PROV-01", "M0", "check-prov"),
+        ("GATE-SPEC-EXEC-01", "M0", "check-spec-exec"),
+        ("GATE-MS-DAG-01", "M0", "check-ms-dag"),
+        ("GATE-KILL-COHERENCE-01", "M0", "check-kill-coherence"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -3435,4 +3438,77 @@ fn gate_data_avail_data_rights_ref_envelope_and_prov_positive_and_negative() {
     let pr_neg = check_prov(&bad_files);
     assert!(pr_neg.violations.iter().any(|v| v.name == "ProvenanceReadInGateOrCode"), "{:?}", pr_neg.violations);
     record_pair("GATE-PROV-01", "gate-prov-01", &["crates/fconc-verify/src/release.rs"], &pr_pos, &pr_neg);
+}
+
+#[test]
+fn gate_spec_exec_ms_dag_and_kill_coherence_positive_and_negative() {
+    use xtask::kill_coherence_gate::{SOURCES as KC_SOURCES, check_kill_coherence};
+    use xtask::ms_dag_gate::{SOURCES as DAG_SOURCES, check_ms_dag};
+    use xtask::spec_exec_gate::{SOURCES as SE_SOURCES, check_spec_exec};
+    let root = root();
+
+    let verbs_raw = std::fs::read_to_string(root.join("registries/verbs.toml")).unwrap();
+    let ex_raw = std::fs::read_to_string(root.join("fixtures/env/fx-env-ex-01.json")).unwrap();
+    let epi_raw = std::fs::read_to_string(root.join("fixtures/env/fx-env-epi-01.json")).unwrap();
+    let gates_raw = std::fs::read_to_string(root.join("registries/gates.toml")).unwrap();
+    let atlas_raw = std::fs::read_to_string(root.join("registries/atlas.toml")).unwrap();
+    let kills_raw = std::fs::read_to_string(root.join("registries/kills.toml")).unwrap();
+
+    // 1. GATE-SPEC-EXEC-01: positive + planted negative (drifted output_schema in verbs.toml).
+    let se_pos = check_spec_exec(&verbs_raw, &ex_raw, &epi_raw);
+    assert!(se_pos.violations.is_empty(), "{:?}", se_pos.violations);
+    let bad_verbs = verbs_raw.replacen("FMT-EVIDENCE-DERIVE-OUT-1", "FMT-DRIFTED-999", 1);
+    assert_ne!(bad_verbs, verbs_raw);
+    let se_neg = check_spec_exec(&bad_verbs, &ex_raw, &epi_raw);
+    assert!(se_neg.violations.iter().any(|v| v.name == "VerbRegistryDrift"), "{:?}", se_neg.violations);
+    record_pair("GATE-SPEC-EXEC-01", "gate-spec-exec-01", &SE_SOURCES, &se_pos, &se_neg);
+
+    // 2. GATE-MS-DAG-01: positive (10/10 FX-MS-DAG-01 edges refused) + planted negatives (M0 gate citing M1 crate
+    // fconc-gym, and a gate-prerequisite cycle).
+    let dag_pos = check_ms_dag(&gates_raw, &atlas_raw, &kills_raw, &verbs_raw).unwrap();
+    assert!(dag_pos.violations.is_empty(), "{:?}", dag_pos.violations);
+    let bad_prereq_gates = format!(
+        "{gates_raw}\n\n[[gate]]\nid = \"GATE-PLANTED-M0-GYM\"\nleg = \"M0\"\nfrom = \"M0\"\nsection = \"§41\"\ncommands = []\npass_rule = \"planted\"\nprerequisites = [\"fconc-gym\"]\ndata_clock = \"none\"\nie_allowed = false\nkill = \"none\"\nfallback = \"none\"\n"
+    );
+    let dag_neg = check_ms_dag(&bad_prereq_gates, &atlas_raw, &kills_raw, &verbs_raw).unwrap();
+    assert!(
+        dag_neg.violations.iter().any(|v| v.code == "FCONC-REF-535" && v.detail.contains("fconc-gym")),
+        "{:?}",
+        dag_neg.violations
+    );
+    let cyclic_gates = format!(
+        "{gates_raw}\n\n[[gate]]\nid = \"GATE-CYC-A\"\nleg = \"M0\"\nfrom = \"M0\"\nsection = \"§41\"\ncommands = []\npass_rule = \"a\"\nprerequisites = [\"GATE-CYC-B\"]\ndata_clock = \"none\"\nie_allowed = false\nkill = \"none\"\nfallback = \"none\"\n\n[[gate]]\nid = \"GATE-CYC-B\"\nleg = \"M0\"\nfrom = \"M0\"\nsection = \"§41\"\ncommands = []\npass_rule = \"b\"\nprerequisites = [\"GATE-CYC-A\"]\ndata_clock = \"none\"\nie_allowed = false\nkill = \"none\"\nfallback = \"none\"\n"
+    );
+    let dag_cyc = check_ms_dag(&cyclic_gates, &atlas_raw, &kills_raw, &verbs_raw).unwrap();
+    assert!(dag_cyc.violations.iter().any(|v| v.detail.contains("cycle")), "{:?}", dag_cyc.violations);
+    record_pair("GATE-MS-DAG-01", "gate-ms-dag-01", &DAG_SOURCES, &dag_pos, &dag_neg);
+
+    // 3. GATE-KILL-COHERENCE-01: positive + valid non-integrity ie_allowed gate simulation + planted negatives
+    // (integrity gate with ie_allowed=true, and circular fallback on KILL-AS).
+    let kc_pos = check_kill_coherence(&kills_raw, &gates_raw).unwrap();
+    assert!(kc_pos.violations.is_empty(), "{:?}", kc_pos.violations);
+    let with_valid_ie = format!(
+        "{gates_raw}\n\n[[gate]]\nid = \"GATE-FCST-03\"\nleg = \"M2\"\nfrom = \"M2\"\nsection = \"§10.7\"\ncommands = []\npass_rule = \"registered design: n=24 months, alpha=0.05, margin delta_min, power>=0.80\"\nprerequisites = [\"GATE-FCST-01\"]\ndata_clock = \"Month 24\"\nie_allowed = true\nkill = \"KILL-FCST-1\"\nfallback = \"descriptive proper-score calibration reports and witnessed tape\"\n"
+    );
+    let kc_ie_ok = check_kill_coherence(&kills_raw, &with_valid_ie).unwrap();
+    assert!(kc_ie_ok.violations.is_empty(), "{:?}", kc_ie_ok.violations);
+    // Plant ie_allowed = true on GATE-SCOPE-01 (the very first integrity gate row, matching start-of-line key).
+    let integrity_ie = gates_raw.replacen("\nie_allowed = false\n", "\nie_allowed = true\n", 1);
+    assert_ne!(integrity_ie, gates_raw);
+    let kc_neg = check_kill_coherence(&kills_raw, &integrity_ie).unwrap();
+    assert!(
+        kc_neg.violations.iter().any(|v| v.detail.contains("must never set ie_allowed = true")),
+        "{:?}",
+        kc_neg.violations
+    );
+    // Plant a circular fallback on KILL-AS (ImplementationDefect naming its own reads gate INT-AS-001).
+    let circular_kills = kills_raw.replacen(
+        "fallback_gates = [\"GATE-CLOSURE-01\", \"GATE-MAIN-STABLE-01\"]",
+        "fallback_gates = [\"INT-AS-001\"]",
+        1,
+    );
+    assert_ne!(circular_kills, kills_raw);
+    let kc_circ = check_kill_coherence(&circular_kills, &gates_raw).unwrap();
+    assert!(kc_circ.violations.iter().any(|v| v.detail.contains("circular residual exit")), "{:?}", kc_circ.violations);
+    record_pair("GATE-KILL-COHERENCE-01", "gate-kill-coherence-01", &KC_SOURCES, &kc_pos, &kc_neg);
 }

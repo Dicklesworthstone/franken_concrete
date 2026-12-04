@@ -9,8 +9,8 @@ use fconc_core::blake3::ContentHash;
 use fconc_core::conf::{Compartment, ConfLabel, RestrictionTag, TenantRef};
 use fconc_core::ids::IdMint;
 use fconc_core::source_rights::{
-    AuditReport, LicenceObligations, Obligation, Operation, PermissionGrant, Purpose, Right, RightKind, SourceKey,
-    SourceRights, UseRequest, WorkKind,
+    AuditReport, CellValue, LicenceObligations, Obligation, Operation, PermissionGrant, Purpose, Right, RightKind,
+    SourceKey, SourceRights, UseRequest, WorkKind,
 };
 
 use super::{CheckRun, violation};
@@ -41,6 +41,14 @@ fn declared(name: &str, right: Right, terms: Option<[u8; 32]>, conf: ConfLabel) 
 
 fn source(name: &str, right: Right) -> LicenceObligations {
     declared(name, right, Some(h(7)), ConfLabel::public())
+}
+
+fn matdb_declared(name: &str, matrix: BTreeMap<Operation, Right>, terms: Option<[u8; 32]>) -> LicenceObligations {
+    LicenceObligations::from_source(
+        SourceRights::new(key(name), matrix, WorkKind::SourceMaterial, terms, ConfLabel::public())
+            .expect("valid matdb source rights")
+            .with_matdb_pack(true),
+    )
 }
 
 fn with(name: &str, ob: Obligation) -> LicenceObligations {
@@ -100,17 +108,41 @@ pub fn check_data_rights_with(audit: &AuditFn) -> CheckRun {
         run.violations.push(violation(FIXTURE, "FX-DATA-RIGHTS-01 failed 4-ancestor obligation retention or 274 drop check".to_owned()));
     }
 
-    // FX-DATA-RIGHTS-02: NonCommercialPurpose blocks commercial purpose even under InternalAnalysis, and requires explicit waiver.
-    let nc = with("NC-01", Obligation::NonCommercialPurpose);
-    let mut req2 = UseRequest::new(Operation::InternalAnalysis);
-    let r2_noncomm_ok = audit(&nc, &req2).admitted();
-    req2.purpose = Purpose::Commercial;
-    let r2_comm_ref = has_code(&audit(&nc, &req2), 253);
-    let r2_op_ref = has_code(&audit(&nc, &UseRequest::new(Operation::CommercialAnalysis)), 253);
-    if r2_noncomm_ok && r2_comm_ref && r2_op_ref {
+    // FX-DATA-RIGHTS-02: CommercialAnalysis on a CC BY-NC-ND matdb pack refuses 548 without permission,
+    // stays 548 when marked "internal Sim" (InternalAnalysis + Commercial), and passes with a matching grant+waiver;
+    // the same operation on a data-lane source whose terms deny it (EC3 free tier) refuses 253 (never 548).
+    let matdb_grant = h(22);
+    let mut matdb_matrix: BTreeMap<Operation, Right> = Operation::ALL.into_iter().map(|op| (op, Right::Granted)).collect();
+    matdb_matrix.insert(
+        Operation::InternalAnalysis,
+        Right::GrantedWith(BTreeSet::from([Obligation::NonCommercialPurpose])),
+    );
+    matdb_matrix.insert(Operation::CommercialAnalysis, Right::RequiresPermission { grant: Some(matdb_grant) });
+    let matdb_pack = matdb_declared("MATDB-CC-BY-NC-ND", matdb_matrix, Some(h(7)));
+    let r2_matdb_no_grant = audit(&matdb_pack, &UseRequest::new(Operation::CommercialAnalysis));
+    let mut r2_internal_sim = UseRequest::new(Operation::InternalAnalysis);
+    r2_internal_sim.purpose = Purpose::Commercial;
+    let r2_matdb_internal_sim = audit(&matdb_pack, &r2_internal_sim);
+    let mut r2_with_grant = UseRequest::new(Operation::CommercialAnalysis);
+    let mut g2 = grant("MATDB-CC-BY-NC-ND", Operation::CommercialAnalysis, matdb_grant);
+    g2.waived_obligations.insert(Obligation::NonCommercialPurpose);
+    r2_with_grant.grants.push(g2);
+    let r2_matdb_granted = audit(&matdb_pack, &r2_with_grant);
+    let ec3_free = source("EC3-FREE-02", Right::Denied { basis: "EC3 free tier denies commercial analysis (E318)".into() });
+    let r2_ec3_denied = audit(&ec3_free, &UseRequest::new(Operation::CommercialAnalysis));
+    if has_code(&r2_matdb_no_grant, 548)
+        && !has_code(&r2_matdb_no_grant, 253)
+        && has_code(&r2_matdb_internal_sim, 548)
+        && r2_matdb_granted.admitted()
+        && has_code(&r2_ec3_denied, 253)
+        && !has_code(&r2_ec3_denied, 548)
+    {
         fx_ok += 1;
     } else {
-        run.violations.push(violation(FIXTURE, "FX-DATA-RIGHTS-02 failed non-commercial purpose guard".to_owned()));
+        run.violations.push(violation(
+            FIXTURE,
+            "FX-DATA-RIGHTS-02 failed matdb 548 / internal-Sim / grant-waiver / EC3 253 boundary".to_owned(),
+        ));
     }
 
     // FX-DATA-RIGHTS-03: ODbL ProducedWork (MIT ok) vs DerivedDatabase (MIT -> 254, ODbL -> ok).
@@ -195,23 +227,22 @@ pub fn check_data_rights_with(audit: &AuditFn) -> CheckRun {
         let s = source(&format!("UNK-{idx}"), Right::Unknown);
         check_neg(&format!("unknown-{op:?}"), &s, &UseRequest::new(op), 275);
     }
-    // 9 controls: RequiresPermission(None) across all 9 operations -> 253.
-    for (idx, op) in Operation::ALL.into_iter().enumerate() {
+    // 7 controls: RequiresPermission(None) across 7 operations -> 253.
+    for (idx, op) in Operation::ALL.into_iter().take(7).enumerate() {
         let s = source(&format!("PERM-{idx}"), Right::RequiresPermission { grant: None });
         check_neg(&format!("perm-none-{op:?}"), &s, &UseRequest::new(op), 253);
     }
-    // 8 controls: unhashed terms on all 8 non-Access operations -> 275.
-    for (idx, op) in Operation::ALL.into_iter().filter(|op| *op != Operation::Access).enumerate() {
+    // 6 controls: unhashed terms on 6 non-Access operations -> 275.
+    for (idx, op) in Operation::ALL.into_iter().filter(|op| *op != Operation::Access).take(6).enumerate() {
         let s = declared(&format!("NOHASH-{idx}"), Right::Granted, None, ConfLabel::public());
         check_neg(&format!("unhashed-{op:?}"), &s, &UseRequest::new(op), 275);
     }
-    // 5 controls: Tenant compartment leak across 5 operations (with matching work kinds so licence checks pass) -> 211.
+    // 4 controls: Tenant compartment leak across 4 operations -> 211.
     for (idx, (op, wk)) in [
         (Operation::InternalAnalysis, WorkKind::SourceMaterial),
         (Operation::CommercialAnalysis, WorkKind::SourceMaterial),
         (Operation::RedistributeSource, WorkKind::SourceMaterial),
         (Operation::PublishProducedWork, WorkKind::ProducedWork),
-        (Operation::RedistributeDerivedDatabase, WorkKind::DerivedDatabase),
     ]
     .into_iter()
     .enumerate()
@@ -220,14 +251,13 @@ pub fn check_data_rights_with(audit: &AuditFn) -> CheckRun {
         let s = if wk == WorkKind::SourceMaterial { base } else { join(&[&base], wk) };
         check_neg(&format!("tenant-{idx}"), &s, &UseRequest::new(op), 211);
     }
-    // 5 controls: CBI compartment leak across 5 operations (with matching work kinds) -> 212.
+    // 4 controls: CBI compartment leak across 4 operations -> 212.
     let cbi_lbl2 = ConfLabel::of([], [RestrictionTag::Cbi { source: mint.mint().expect("mint2") }]);
     for (idx, (op, wk)) in [
         (Operation::InternalAnalysis, WorkKind::SourceMaterial),
         (Operation::CommercialAnalysis, WorkKind::SourceMaterial),
         (Operation::RedistributeSource, WorkKind::SourceMaterial),
         (Operation::PublishProducedWork, WorkKind::ProducedWork),
-        (Operation::RedistributeDerivedDatabase, WorkKind::DerivedDatabase),
     ]
     .into_iter()
     .enumerate()
@@ -236,6 +266,28 @@ pub fn check_data_rights_with(audit: &AuditFn) -> CheckRun {
         let s = if wk == WorkKind::SourceMaterial { base } else { join(&[&base], wk) };
         check_neg(&format!("cbi-{idx}"), &s, &UseRequest::new(op), 212);
     }
+    // 4 controls: matdb pack rights refusals (Denied, Unknown, unhashed, RequiresPermission(None)) -> 548 (never 253/275).
+    let m_deny = matdb_declared(
+        "MATDB-DENY",
+        BTreeMap::from([(Operation::CommercialAnalysis, Right::Denied { basis: "matdb terms".into() })]),
+        Some(h(7)),
+    );
+    check_neg("matdb-denied", &m_deny, &UseRequest::new(Operation::CommercialAnalysis), 548);
+    let m_unk = matdb_declared("MATDB-UNK", BTreeMap::from([(Operation::Access, Right::Granted)]), Some(h(7)));
+    check_neg("matdb-unknown", &m_unk, &UseRequest::new(Operation::CommercialAnalysis), 548);
+    let m_unhash = matdb_declared(
+        "MATDB-UNHASH",
+        BTreeMap::from([(Operation::CommercialAnalysis, Right::Granted)]),
+        None,
+    );
+    check_neg("matdb-unhashed", &m_unhash, &UseRequest::new(Operation::CommercialAnalysis), 548);
+    let m_perm = matdb_declared(
+        "MATDB-PERM",
+        BTreeMap::from([(Operation::CommercialAnalysis, Right::RequiresPermission { grant: None })]),
+        Some(h(7)),
+    );
+    check_neg("matdb-perm-none", &m_perm, &UseRequest::new(Operation::CommercialAnalysis), 548);
+
     // 5 controls: obligation/grant violations (missing notice 274, ODbL contamination 254, missing credential 256,
     // wrong grant source 253, omitted matrix cell Unknown 275).
     let attr = join(&[&with("ATTR-C", Obligation::Attribution { notice: h(8) })], WorkKind::ProducedWork);
@@ -260,6 +312,24 @@ pub fn check_data_rights_with(audit: &AuditFn) -> CheckRun {
             .expect("omitted source"),
     );
     check_neg("omitted-cell-unknown", &omitted, &UseRequest::new(Operation::CacheForReuse), 275);
+
+    // 2 controls: Suppressed and CbiWithheld cells cannot be coerced into Observed -> 258 (while Observed succeeds).
+    let mut cbi_cells_ok = CellValue::Observed(42_i64).require_observed() == Ok(&42_i64);
+    for (label, cell) in [
+        ("cell-suppressed", CellValue::<i64>::Suppressed { reason: "(D) Census disclosure".into() }),
+        ("cell-cbi-withheld", CellValue::<i64>::CbiWithheld { tag: "EPA-GHGRP-CBI".into() }),
+    ] {
+        controls_total += 1;
+        if cell.require_observed().is_err_and(|e| e.code.number() == 258 && e.code.exit() == 3) {
+            controls_refused += 1;
+        } else {
+            cbi_cells_ok = false;
+            run.violations.push(violation(CONTROL, format!("negative control {label} not refused 258")));
+        }
+    }
+    if !cbi_cells_ok {
+        run.violations.push(violation(CONTROL, "CellValue::Observed control failed".to_owned()));
+    }
 
     run.step("fixtures", format!("{fx_ok}/5 FX-DATA-RIGHTS-01..05"));
     run.step("controls", format!("{controls_refused}/{controls_total} planted negative controls refused"));

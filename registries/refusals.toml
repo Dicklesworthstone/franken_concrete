@@ -1889,6 +1889,7 @@ fix_source = "plan:12690"
 
 [[refusal]]
 code = "FCONC-REF-258"
+crate = "fconc-core"
 name = "SuppressedOrCbiImputed"
 meaning = "(exit 3): suppressed or CBI cell written as Observed"
 section = "§33.6"
@@ -3318,6 +3319,7 @@ fix_source = "plan:12282"
 
 [[refusal]]
 code = "FCONC-REF-548"
+crate = "fconc-core"
 name = "MatdbRightNotPermitted"
 meaning = "a matdb pack's met right is Denied, Unknown or ungranted; sole matdb rights code (exit 3)"
 section = "§32.8"
