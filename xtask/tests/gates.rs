@@ -637,6 +637,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-DATA-01", "M0", "check-data-rights"),
         ("GATE-PROV-01", "M0", "check-prov"),
         ("GATE-TWIN-CAPM-01", "M0", "check-twin-capm"),
+        ("GATE-QC-RECOMP-01", "M0", "check-qc-recomp"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));
@@ -3515,4 +3516,44 @@ fn gate_twin_capm_01_capacity_measure_on_twin_paths() {
     let neg3 = check_twin_capm(&Texts { p2: &renamed, measure: &measure, p5b: &p5b, capest: &capest });
     assert!(neg3.violations.iter().any(|v| v.name == "CapacityMeasureRegistryMismatch"), "{:?}", neg3.violations);
     record_pair("GATE-TWIN-CAPM-01", "gate-twin-capm-01", &SOURCES, &run, &neg);
+}
+
+/// GATE-QC-RECOMP-01, M0 toy in part (P3B.md:1824; IR-18, IR-21, IR-22): the review capsule reproduces every
+/// stylized number it covers under superseded_chain and gives each a corrected-contract status; the branch and
+/// exposure fixtures pass inside it. The planted record flips one reproduction to NO; a second negative drops an
+/// item, and a third fails a fixture. The last two are checked here and not recorded.
+#[test]
+fn gate_qc_recomp_01_review_capsule() {
+    use xtask::qcrecomp_gate::{SOURCES, check_qc_recomp, run_capsule};
+    let outcome = run_capsule(&root());
+    let run = check_qc_recomp("python3", &outcome);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
+    for want in [
+        "stylized numbers reproduced under superseded_chain: 30/30 built (33 items in scope)",
+        "every optimum falls or stays: True; survived (supported in the toy)",
+        "fixtures inside the recompute: 6/6 pass",
+        "pending, not yet recomputed (M0 in part): 6-KILL-QUAL-1-flip",
+        "mismatches 0; pass rule: 0",
+    ] {
+        assert!(all.contains(want), "{want}\n{all}");
+    }
+    let (code, text) = outcome.unwrap();
+    for line in ["ITEM\tM*[C=1e+05,ICC=0.3]\t1,137\t1,137\tyes\t", "ITEM\tbreak-even\t\u{2248} $64k\t$64,099\tyes\t",
+                 "ITEM\tS7-opt[s=700,C=20000]\t1,075\t1,075\tyes\t", "ITEM\tP4-toy-opt[C=10000]\t686\t686\tyes\t"] {
+        assert!(text.contains(line), "{line}");
+    }
+    let good = "ITEM\tbreak-even\t\u{2248} $64k\t$64,099\tyes";
+    let flipped = text.replacen(good, "ITEM\tbreak-even\t\u{2248} $64k\t$64,099\tNO", 1);
+    assert_ne!(flipped, text);
+    let neg = check_qc_recomp("python3", &Ok((code, flipped)));
+    let names: Vec<&str> = neg.violations.iter().map(|v| v.name).collect();
+    assert_eq!(names, ["StylizedNumberNotReproduced"], "{:?}", neg.violations);
+    let dropped = text.lines().filter(|l| !l.starts_with("ITEM\tpsi-per-decade\t")).collect::<Vec<_>>().join("\n");
+    let neg2 = check_qc_recomp("python3", &Ok((code, dropped)));
+    assert!(neg2.violations.iter().any(|v| v.name == "RecomputeItemMissing"), "{:?}", neg2.violations);
+    let failing = text.replacen("  ok  FX-QC-BRANCH-02", "  FAIL FX-QC-BRANCH-02", 1);
+    let neg3 = check_qc_recomp("python3", &Ok((1, failing)));
+    assert!(neg3.violations.iter().any(|v| v.name == "RecomputeFixtureFailed"), "{:?}", neg3.violations);
+    record_pair("GATE-QC-RECOMP-01", "gate-qc-recomp-01", &SOURCES, &run, &neg);
 }

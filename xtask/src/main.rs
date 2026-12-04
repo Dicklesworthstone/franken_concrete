@@ -27,7 +27,8 @@
 //! (GATE-SUITE-CONF-01 FC side), `check-rel-dsr` (GATE-REL-DSR-01 M0 repo hygiene),
 //! `check-data-avail` (GATE-DATA-AVAIL-01), `check-data-rights` (GATE-DATA-01),
 //! `check-ref-envelope` (GATE-REF-01 envelope leg), `check-prov` (GATE-PROV-01), `check-twin-capm`
-//! (GATE-TWIN-CAPM-01, the capacity measure on the twin's paths) and `check-all`.
+//! (GATE-TWIN-CAPM-01, the capacity measure on the twin's paths), `check-qc-recomp` (GATE-QC-RECOMP-01's M0
+//! toy in part, the review capsule of the old-chain optima) and `check-all`.
 //! `registries/gates.toml` says
 //! which leg of each gate is in force at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
@@ -51,7 +52,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-prov|check-twin-capm|check-all|gen-refusals> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-prov|check-twin-capm|check-qc-recomp|check-all|gen-refusals> \
     [--records DIR] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -137,6 +138,7 @@ fn run() -> Result<i32, String> {
         "check-data-rights" => &["check-data-rights"],
         "check-prov" => &["check-prov"],
         "check-twin-capm" => &["check-twin-capm"],
+        "check-qc-recomp" => &["check-qc-recomp"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -192,6 +194,7 @@ fn run() -> Result<i32, String> {
             "check-data-rights",
             "check-prov",
             "check-twin-capm",
+            "check-qc-recomp",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -293,6 +296,7 @@ fn run() -> Result<i32, String> {
             "check-data-rights" => "GATE-DATA-01",
             "check-prov" => "GATE-PROV-01",
             "check-twin-capm" => "GATE-TWIN-CAPM-01",
+            "check-qc-recomp" => "GATE-QC-RECOMP-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -792,6 +796,16 @@ fn run() -> Result<i32, String> {
                 }
                 // SOURCES order: capest, measure, twin, P2, P5B.
                 check_twin_capm(&Texts { p2: &texts[3], measure: &texts[1], p5b: &texts[4], capest: &texts[0] })
+            }
+            ("check-qc-recomp", _) => {
+                use xtask::qcrecomp_gate::{SOURCES, check_qc_recomp, run_capsule};
+                let python = xtask::capsule_gate::python_version();
+                let run = check_qc_recomp(&python, &run_capsule(&root));
+                // The verified bytes: the capsule and the source models it reproduces.
+                for p in SOURCES {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                run
             }
             ("check-flags", _) => {
                 use xtask::flags_gate::{check_flags, product_verify, sample_envelopes, scanned_files};

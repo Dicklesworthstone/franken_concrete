@@ -57,6 +57,7 @@ pub mod post03_gate;
 pub mod post_gate;
 pub mod prov_gate;
 pub mod qcprot_gate;
+pub mod qcrecomp_gate;
 pub mod ref_envelope_gate;
 pub mod reg_gate;
 pub mod rel_dsr_gate;
