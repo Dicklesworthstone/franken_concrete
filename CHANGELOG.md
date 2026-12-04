@@ -62,6 +62,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | The capacity measure on the twin's paths (GATE-TWIN-CAPM-01) | 2026-12-03 | — | new `fconc_core::capest` (CapacityEstimate; ingest, export, identify); `xtask check-twin-capm`: FX-TWIN-CAPM-01..04, 166/171/162 and the P2 §8.7 registry check | [`7de1c4b`](https://github.com/Dicklesworthstone/franken_concrete/commit/7de1c4b2eab215633148d99ad2bfcc302ca0a433) |
 | The old-chain optima recomputed (GATE-QC-RECOMP-01, M0 toy in part) | 2026-12-03 | — | `tools/recomp/qc_recomp.py` and `xtask check-qc-recomp`: 30/30 stylized numbers reproduced under superseded_chain, each recomputed under the corrected contract's toy; floor binds 4/12 cells (was 1/12); three items pending | [`7d8a40e`](https://github.com/Dicklesworthstone/franken_concrete/commit/7d8a40ef1d0684f3bc3a68316281a32c6adf9c8d) |
 | The recompute completed (GATE-QC-RECOMP-01, M0 toy) | 2026-12-03 | — | all nine scope items, 37/37 reproduced: KILL-QUAL-1 flip margin, EM-24 ranges under dependence, 30-test probabilities under bias and AR(1); FX-QC-BRANCH-03, FX-EXPO-CHAIN-01; kill-threshold citations | [`915ef82`](https://github.com/Dicklesworthstone/franken_concrete/commit/915ef821d658a5fa03f8a2dbdc16de1805e0981f) |
+| The lane planning record (GATE-DATA-RHO-01, M0 in part) | 2026-12-04 | — | ALFRED first-print audit of RL-CON-03's six PPI series (2015-03..2026-10, gaps named); n_req 117, planning n_eff 28-41 at month 24; all three lanes DescriptiveOnly{InsufficientEvidence}; USGS audit pending | [`89ecd3b`](https://github.com/Dicklesworthstone/franken_concrete/commit/89ecd3b440c789ece6ef647abc30c0582f1ff993) |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -1713,6 +1714,70 @@ is not counted. Verified by this session only.
 
 Representative commit: [`915ef82`](https://github.com/Dicklesworthstone/franken_concrete/commit/915ef821d658a5fa03f8a2dbdc16de1805e0981f).
 Bead: fcb-00v.24.2 (in progress).
+
+## 37. The lane planning record: GATE-DATA-RHO-01, M0 in part (2026-12-04)
+
+**GATE-DATA-RHO-01 (P2 §10.7; P5B §33.4, OPEN-DATA-RHO; App. D.2; IR-19).** This is a report gate. For each
+primary forecast lane it must record:
+- the archive availability of the lane's sources;
+- the conservative covariance scenarios;
+- n_req;
+- a planning label, which can never change the lane's Day-1 test.
+
+**The ALFRED audit (RL-CON-03).** `tools/data_rho/alfred_capture.py` captures, through the FRED API, the vintage
+dates and the initial-release observations of the lane's six BLS PPI series (WPU1322 and WPU1331–1335).
+- **Storage.** The raw API responses stay in the local store and are not committed, because FRED's terms claim
+  rights in API output. The committed manifest, `archive/forecasts/data_rho/alfred_rl-con-03.json`, pins each
+  response by sha256 and records the derived coverage. The API key is read from the environment or an ignored
+  `.env`; it is never written, and a response that contains it is refused.
+- **Coverage.** First prints are archived from 2015-03 to 2026-10.
+- **Gaps.** 2015-04: ALFRED has no May 2015 vintage. 2025-10: October 2025 was first released together with
+  November on 2026-01-14. WPU1335 adds 2015-08 and 2016-08. A month first released together with its successor is
+  counted as a gap: the audit cannot tell a missed vintage from a combined release, and counting it understates
+  coverage rather than overstating it.
+
+**The record.** `tools/data_rho/lane_plans.py` writes `archive/forecasts/data_rho/lane_plans.json` from each lane's
+Day-1 record and the audit:
+- the stress scenarios (ρ_d 0.30 and 0.35, φ 0.30);
+- n_req 117 (α_i 1/120, δ_min 0.3, power 0.8);
+- App. D.2's planning n_eff at month 24:
+  - RL-CON-01: 35.2–40.6, reaching 117 only after 80 months at the conservative bound;
+  - RL-CON-02: 35.8–41.4, after 79 months;
+  - RL-CON-03: 28.2–31.0, after 100 months;
+- the label: all three plan `DescriptiveOnly{InsufficientEvidence}`, consistent with the Day-1 records'
+  `power_shortfall`.
+
+**The gate.** `xtask check-data-rho`, in `check-all`:
+- re-derives k, α_i, δ_min and the analysis month from the Day-1 records;
+- recomputes n_req (Acklam's normal quantile, pinned against Python to 10⁻⁸), n_eff, the horizon and the label;
+- builds each audited source's availability through `fconc_core::source_availability`, which refuses an
+  overclaim with 278;
+- checks each evidence sha256.
+
+Verification: three negatives are caught:
+- a label raised to SkillCandidate (recorded);
+- a forged evidence digest;
+- a gap outside coverage, refused 278.
+
+**Pending.** RL-CON-01/02's USGS Mineral Industry Surveys audit: the USGS site was under maintenance on 2026-12-03.
+The record names the blocker.
+
+Not built: vintage estimates of ρ_d and φ, and the Month-12 and Month-18 re-estimations. A new `.rchignore` keeps
+`.env` off the rch build workers.
+
+Build, on rch in job mode:
+- at `d0eea3e` plus this change: clippy `-D warnings` clean; `cargo test --workspace` 585 passed, 0 failed,
+  1 ignored, including the check-all e2e test;
+- rebased onto `5cfd4a2`, with conflicts only in list unions in `gates.toml` and `gates.rs`: clippy
+  `-D warnings` clean; `cargo test -p xtask` 113 passed, 0 failed.
+
+**Correction.** The commit message of `89ecd3b` says "cargo test -p xtask 106 passed". That figure was typed
+before the run finished and is wrong; the completed run reported 113 passed, 0 failed.
+
+Verified by this session only.
+
+Representative commit: [`89ecd3b`](https://github.com/Dicklesworthstone/franken_concrete/commit/89ecd3b440c789ece6ef647abc30c0582f1ff993).
+Bead: fcb-00v.11.1 (in progress).
 
 ## Repository
 
