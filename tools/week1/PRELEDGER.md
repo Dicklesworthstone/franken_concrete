@@ -260,7 +260,11 @@ Each receipt was made at 24 months, the lane's own series count (38, 59 and 6) a
 
 RL-CON-08 is an activity covariate lane. Its record says `NoSkillClaim` and spends no α.
 
-`preledger.py record --day1` binds new RL-CON-03 rows to the witnessed specification effective at their registration clock.
+For new primary-lane forecasts, pass `--day1` to `mis_preledger.py record` (RL-CON-01 and RL-CON-02) or
+`preledger.py record` (RL-CON-03). Each row carries its lane's witnessed specification effective at registration
+and the SHA-256 of the sealed size receipt. Replay verifies that binding against the authority's witness times,
+including for batches recorded between the original seal and its amendment. An existing target retains its
+original binding on retry. The new registrations still require their own timestamp witnesses and admission.
 
 The records sealed at 23:51Z fixed the re-estimation months but not the procedure the gate also names. A sealed record is never rewritten, so each tested lane got one amendment at 23:57Z. An amendment binds its record's digest, adds only a field the record lacks, and is sealed and witnessed before the lane's cutoff. The procedure re-estimates ρ_d (the cross-sectional correlation of the loss differentials), φ (their lag-1 autocorrelation), n_eff and n_req from witnessed first prints. These are planning labels only and never change the sealed test (plan App. D; GATE-DATA-RHO-01).
 

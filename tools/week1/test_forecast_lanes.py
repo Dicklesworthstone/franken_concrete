@@ -44,6 +44,21 @@ class CatalogTest(unittest.TestCase):
             self.assertEqual(sum(int(p["witnessed_before_cutoff"]) for p in periods), witnessed)
             self.assertTrue(all(v["counted"] == "0" and v["verdict"] is None for v in versions))
 
+    def test_bound_mis_forecasts_keep_the_lane_receipt_and_await_admission(self):
+        mis = lanes.witness.reader("RL-CON-01")
+        snapshot = "1b3039d2c193495b81f37a4cd70ee47008094a7e524607fcbe14ae0541f79a69"
+        for lane in mis.LANES:
+            path = self.directory / f"{lane.lower()}.jsonl"
+            mis.append(path, lane, snapshot, "2026-11", lambda: mis.instant("2026-12-02T00:00:00Z"), day1=True)
+        catalog = lanes.catalog(self.directory)
+        for row in (row for row in catalog["lanes"] if row["lane"] in mis.LANES):
+            self.assertEqual(len(row["versions"]), 2)
+            for version in row["versions"]:
+                self.assertEqual(version["test"]["lane"], row["lane"])
+                self.assertEqual(version["test"]["size_receipt"]["sha256"], version["size_receipt"])
+                self.assertIsNone(version["counted"])
+                self.assertIsNone(version["verdict"])
+
     def stage_day1(self):
         """Copy just the BLS design and its real signed timestamps into this archive."""
         d = lanes.day1_testspec

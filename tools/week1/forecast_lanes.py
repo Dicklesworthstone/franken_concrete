@@ -114,7 +114,7 @@ def catalog(directory):
             if lane not in LANES or reg["counted"] not in {"Unwitnessed", "Late"}:
                 raise ValueError(f"unsupported lane or inference evidence on {tape.name}; review the catalog reader")
             receipt, spec = reg["size_receipt"], reg.get("test_spec")
-            if (receipt is None) != (spec is None) or (spec is not None and lane != "RL-CON-03"):
+            if (receipt is None) != (spec is None) or (spec is not None and lane not in day1_testspec.TESTED):
                 raise ValueError(f"unsupported inference evidence on {tape.name}")
             # Different procedures may reference the same size rehearsal. Keep their registrations separate.
             groups[(lane, protocol, reg["build_sha256"], witness.canonical([receipt, spec]))].append(

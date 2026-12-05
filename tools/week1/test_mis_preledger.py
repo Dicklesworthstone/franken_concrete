@@ -143,6 +143,57 @@ class MisTests(unittest.TestCase):
                 m.append(tape, "RL-CON-02", "ab" * 32, "2026-10", clock, load=fake)
             self.assertEqual(len(m.read_tape(tape, fake)), 118)
 
+    def test_day1_appends_to_the_original_lane_and_retries_at_its_original_clock(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for lane, count in (("RL-CON-01", 76), ("RL-CON-02", 118)):
+                with self.subTest(lane=lane):
+                    path = Path(tmp) / TAPES[lane].name
+                    shutil.copyfile(TAPES[lane], path)
+                    prefix = path.read_bytes()
+                    (base_at, base), (amended_at, _) = m.pl.day1_timeline(lane)
+                    # The earlier, already recorded target cannot be upgraded on retry.
+                    with self.assertRaisesRegex(m.Refusal, "different inputs or Day-1"):
+                        m.append(path, lane, SNAP, "2026-10", lambda: amended_at, day1=True)
+                    self.assertEqual(path.read_bytes(), prefix)
+                    self.assertEqual(m.append(path, lane, SNAP, "2026-11", lambda: base_at, day1=True), count)
+                    original = path.read_bytes()
+                    self.assertTrue(original.startswith(prefix))
+                    self.assertEqual(m.append(path, lane, SNAP, "2026-11", lambda: amended_at, day1=True), 0)
+                    self.assertEqual(path.read_bytes(), original)
+                    rows = list(m.read_tape(path, m.load_snapshot).values())
+                    self.assertEqual(len(rows), count * 2)
+                    for row in rows[count:]:
+                        reg = row["registration"]
+                        self.assertEqual(reg["test_spec"], base)
+                        self.assertEqual(reg["size_receipt"], base["size_receipt"]["sha256"])
+                        self.assertEqual(reg["counted"], "Unwitnessed")
+
+    def test_day1_refuses_early_late_and_mismatched_binding(self):
+        lane = "RL-CON-01"
+        (base_at, base), (amended_at, amended) = m.pl.day1_timeline(lane)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "test.jsonl"
+            for at in (base_at - dt.timedelta(microseconds=1), m.cutoff("2026-10")):
+                with self.assertRaises(m.Refusal):
+                    m.append(path, lane, SNAP, "2026-10", lambda: at, day1=True)
+                self.assertFalse(path.exists())
+            self.assertEqual(m.append(path, lane, SNAP, "2026-10", lambda: amended_at, day1=True), 76)
+            original = path.read_bytes()
+            first, rest = original.split(b"\n", 1)
+            reg = m.parse_json(first)["registration"]
+            self.assertEqual(reg["test_spec"], amended)
+            with self.assertRaisesRegex(m.Refusal, "preserve"):
+                m.append(path, lane, SNAP, "2026-11", lambda: amended_at)
+            self.assertEqual(path.read_bytes(), original)
+            other = m.pl.day1_timeline("RL-CON-02")[-1][1]
+            for spec, digest in ((base, reg["size_receipt"]), (other, other["size_receipt"]["sha256"]),
+                                 (amended, "0" * 64)):
+                changed = {**reg, "test_spec": spec, "size_receipt": digest}
+                row = {"registration": changed, "sha256": m.sha(m.canonical(changed))}
+                path.write_bytes(m.canonical(row) + b"\n" + rest)
+                with self.assertRaisesRegex(m.Refusal, "FCONC-REF-222"):
+                    m.read_tape(path, m.load_snapshot)
+
     def test_cli_verifies_the_committed_tapes(self):
         for lane, n in (("RL-CON-01", 76), ("RL-CON-02", 118)):
             out = subprocess.run([sys.executable, "-I", str(Path(m.__file__)), "verify", str(TAPES[lane])],
