@@ -128,9 +128,10 @@ class CaptureTests(unittest.TestCase):
         path = self.root / "list.html"
         path.write_text("""<a href="/mis-202607-cemen.xlsx">Old</a>
           <a HREF='/mis-202608-cemen.xlsx?v=2&amp;x=3'>Current</a>
-          <a href="/mis-202608-cemen.pdf">Text</a><a href="other.xlsx">Other</a>""")
+          <a href="/mis-202608-cemen_0.pdf">Text</a><a href="other.xlsx">Other</a>
+          <a href="/mis-202609-cemen_x.xlsx">Unrecognized attachment name</a>""")
         self.assertEqual(capture.release_links("USGS-14", path),
-                         ["/mis-202608-cemen.pdf", "/mis-202608-cemen.xlsx?v=2&x=3"])
+                         ["/mis-202608-cemen.xlsx?v=2&x=3", "/mis-202608-cemen_0.pdf"])
 
 
 class PublisherClockTests(unittest.TestCase):
@@ -152,8 +153,12 @@ class PublisherClockTests(unittest.TestCase):
         self.assertEqual(self.payload("CEN-08", "release.xlsx")[1][2], {"valid_period": "2026-09"})
         row, (_, _, fields) = self.payload("USGS-14", "mis-202608-cemen.xlsx")
         self.assertEqual(fields, {"valid_period": "2026-08"})
-        outcome, _, _ = capture.inspect_payload("USGS-14", "mis-202609-cemen.xlsx", capture.ROOT / row["path"])
-        self.assertEqual(outcome, "QueryOrApiFailure")
+        workbook = capture.ROOT / row["path"]
+        outcome, _, fields = capture.inspect_payload("USGS-14", "mis-202608-cemen_1.xlsx", workbook)
+        self.assertEqual((outcome, fields), ("Records", {"valid_period": "2026-08"}))
+        for name in ("mis-202609-cemen.xlsx", "mis-202609-cemen_1.xlsx"):
+            outcome, _, _ = capture.inspect_payload("USGS-14", name, workbook)
+            self.assertEqual(outcome, "QueryOrApiFailure")
 
     def test_api_reporting_periods_do_not_absorb_release_times_or_preliminary_flags(self):
         _, (_, _, fields) = self.payload("BLS-01..08,14", "bls_v1_ppi_2024_2026.json")

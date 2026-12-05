@@ -11,6 +11,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import day1_testspec
+import mis_poll
 import witness
 
 ARCHIVE = HERE.parents[1] / "archive/forecasts"
@@ -65,6 +66,7 @@ def catalog(directory):
         raise ValueError(f"witness sidecar has no tape: {min(orphaned).name}")
 
     groups = defaultdict(list)
+    mis_rows, mis_states = [], {}
     designs = {}
     inputs = []
     seen = set()
@@ -86,7 +88,7 @@ def catalog(directory):
             raise ValueError(f"empty tape: {tape.name}")
         sidecar = witness.witness_path(tape)
         records = witness.read_records(sidecar)
-        statuses = witness.status(tape, rows=rows, records=records)
+        statuses = witness.status(tape, rows=rows, records=sorted(records, key=lambda r: witness.utc(r["t_hi"])))
         for record in records:
             through = max(through, witness.utc(record["t_hi"]) + witness.GEN_RESOLUTION)
         inputs.append({
@@ -107,6 +109,9 @@ def catalog(directory):
             if reg.get("schema") in witness.SCHEMAS:
                 raise ValueError(f"unexpected {reg['schema']} tape: {tape.name}")
             lane, protocol = reg["lane"], reg["learning_protocol"]
+            if lane in mis_poll.mis.LANES:
+                mis_rows.append(row)
+                mis_states[row["sha256"]] = statuses[row["sha256"]]
             key = (lane, protocol, reg["target_period"], reg["series"])
             if key in seen:
                 raise ValueError(f"duplicate registration across tapes: {key}")
@@ -121,6 +126,13 @@ def catalog(directory):
                 (reg, statuses[row["sha256"]][0])
             )
 
+    manifest = directory.resolve().parent / "first-print/MANIFEST.jsonl"
+    polls = mis_poll.observations(manifest) if mis_rows and manifest.is_file() else []
+    for poll in polls:
+        through = max(through, witness.utc(poll["captured_at"]))
+    timings = defaultdict(list)
+    for result in mis_poll.summarize(mis_rows, mis_states, polls)["targets"]:
+        timings[result["lane"]].append(result)
     lanes = []
     for lane, (role, subject) in LANES.items():
         versions = []
@@ -133,13 +145,17 @@ def catalog(directory):
                     "counted": "0" if receipt is None else None,
                     "size_receipt": receipt, "test": spec, "verdict": None,
                 })
-        lanes.append({"lane": lane, "role": role, "subject": subject, "day1": designs.get(lane), "versions": versions})
+        summary = {"lane": lane, "role": role, "subject": subject, "day1": designs.get(lane), "versions": versions}
+        if lane in mis_poll.mis.LANES:
+            summary["registration_timing"] = timings[lane]
+        lanes.append(summary)
     return {
         "scope": "Committed public forecasts and Day-1 designs with source replay and timestamp verification",
         "last_evidence_us": str((through - epoch) // dt.timedelta(microseconds=1)),
         "counting_basis": "A lane's Day-1 record and amendment each have their own witness status. "
                           "Registrations without a bound test and size receipt count zero. "
                           "Bound registrations await admission. A null count or verdict means unassessed.",
+        "mis_listing_source": mis_poll.LISTING if polls else None,
         "inputs": inputs, "lanes": lanes,
     }
 

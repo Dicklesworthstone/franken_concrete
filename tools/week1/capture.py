@@ -349,6 +349,14 @@ def refresh_time_with_basis(source, header, fields):
     return None, None
 
 
+def mis_release(name):
+    """Return the reporting month and format, including USGS's numbered attachment variants."""
+    match = re.fullmatch(r"mis-([0-9]{4})(0[1-9]|1[0-2])-cemen(?:_[0-9]+)?\.(xlsx|pdf)", name)
+    if match:
+        return f"{match[1]}-{match[2]}", match[3]
+    return None
+
+
 def workbook_period(source, name, path):
     book = mis.sheets(path.read_bytes())
     if source == "CEN-08":
@@ -363,7 +371,7 @@ def workbook_period(source, name, path):
             if title:
                 month = mis.MONTHS.index(title[1]) + 1
                 period = f"{title[2]}-{month:02d}"
-                if name != f"mis-{title[2]}{month:02d}-cemen.xlsx":
+                if mis_release(name) != (period, "xlsx"):
                     raise ValueError("MIS workbook title and filename disagree")
                 return period
     raise ValueError("missing reporting period in workbook")
@@ -428,9 +436,9 @@ def release_links(source, path):
             if name.lower() in {"release.xlsx", "release.xls"}:
                 found.append(("", href))
         else:
-            match = re.fullmatch(r"mis-([0-9]{4}(?:0[1-9]|1[0-2]))-cemen\.(?:xlsx|pdf)", name)
-            if match:
-                found.append((match[1], href))
+            release = mis_release(name)
+            if release:
+                found.append((release[0], href))
     newest = max((period for period, _ in found), default=None)
     return [href for period, href in found if period == newest]
 

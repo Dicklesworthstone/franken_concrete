@@ -115,6 +115,20 @@ Recorded on 2026-12-01 from the August 2026 report (captured 2026-11-30), target
 All 194 rows are witnessed. Register the next target when the September report is captured: November 2026, cutoff
 2027-01-14.
 
+Check the additional timing rule for an unscheduled MIS release with the registration tape and its witness sidecar.
+
+```sh
+python3 -I tools/week1/mis_poll.py archive/forecasts/rl-con-01.jsonl
+```
+
+`fconc forecast lanes` exposes the same counts and poll evidence in `registration_timing` for each MIS lane.
+The report verifies the archived USGS cement listings and compares each valid on-time witness's upper bound with
+the last listing that still showed an earlier reporting period. It includes the times and SHA-256 digests of
+that listing and the first listing at or past the target. Registrations between those polls are `HindcastOnly`.
+If the witness is later than the last absent poll and the target has yet to appear, it reports `AwaitingAbsentPoll`.
+This check uses the publisher listing and local capture clock. Timestamping a registration by M+45d, passing this
+listing check, and admitting a forecast for a skill test are separate decisions.
+
 ## RL-CON-04 (Census C30)
 
 `c30_preledger.py` writes RL-CON-04 from a captured C30 release workbook (`CEN-08`). It reuses `mis_preledger.py`'s
@@ -237,7 +251,7 @@ python3 -I -S tools/week1/anchor_gate.py      # one JSON receipt; cargo run -p x
 | borrowed-token | another registration's on-time token | the token's message imprint | Refused |
 | forged-cutoff | the batch claiming a release and cutoff 90 days later | the lane's calendar or cutoff rule | Refused |
 
-The late tokens come from `fixture_pki.py`'s seeded TSA, which is trusted only inside the gate. Two controls per tape must count: the registration's own token, and an on-time token from the fixture TSA. Without them, every plant result would be vacuous. The forged-cutoff plant found the one gap so far. The RL-CON-03 reader accepted a release time chosen by the row until `RELEASES` pinned BLS's schedule; the C30 and StatCan calendars and the MIS and MSHA cutoff rules already refused it. Not covered: ADR-FCST-01's MIS bound, the last mirror poll that found the first print absent. RL-CON-01 and RL-CON-02 use the lane table's M+45d cutoff, and RL-CON-08 uses Q+15d.
+The late tokens come from `fixture_pki.py`'s seeded TSA, which is trusted only inside the gate. Two controls per tape must count: the registration's own token, and an on-time token from the fixture TSA. Without them, every plant result would be vacuous. The forged-cutoff plant found the one gap so far. The RL-CON-03 reader accepted a release time chosen by the row until `RELEASES` pinned BLS's schedule; the C30 and StatCan calendars and the MIS and MSHA cutoff rules already refused it. The anchor gate uses the lane table's M+45d cutoff for RL-CON-01/02 and Q+15d for RL-CON-08. Run `mis_poll.py` on a MIS tape to check the additional last-absent-poll condition.
 
 ## Day-1 TestSpecs (GATE-FCST-01)
 

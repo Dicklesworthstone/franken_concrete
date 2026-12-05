@@ -59,6 +59,39 @@ class CatalogTest(unittest.TestCase):
                 self.assertIsNone(version["counted"])
                 self.assertIsNone(version["verdict"])
 
+    def test_mis_listing_timing_uses_only_this_archive_and_keeps_token_counts(self):
+        source = lanes.ARCHIVE / "rl-con-01.jsonl"
+        for path in (source, lanes.witness.witness_path(source)):
+            shutil.copy(path, self.directory / path.name)
+
+        def october():
+            doc = lanes.catalog(self.directory)
+            lane = next(item for item in doc["lanes"] if item["lane"] == "RL-CON-01")
+            versions = [target for v in lane["versions"] for target in v["targets"] if target["target_period"] == "2026-10"]
+            self.assertEqual(sum(int(target["witnessed_before_cutoff"]) for target in versions), 76)
+            return next(row for row in lane["registration_timing"] if row["target_period"] == "2026-10")
+
+        missing = october()
+        self.assertIsNone(missing["last_absent_poll"])
+        self.assertEqual(missing["timing"], {"AwaitingAbsentPoll": "76"})
+        archive = lanes.mis_poll.capture
+        original = next(row for row in map(json.loads, archive.MANIFEST.read_bytes().splitlines())
+                        if row.get("sha256") == "f803d91bfcc58136a9e7404bd3bd075bc60d9a043a10ea0cbf1367adf7a9c109")
+        local = self.root / original["path"]
+        local.parent.mkdir(parents=True)
+        shutil.copy(archive.ROOT / original["path"], local)
+        manifest = self.root / "archive/first-print/MANIFEST.jsonl"
+        # A fixture poll of the same listing after the real on-time tokens demonstrates the other decision.
+        repeated = {**original, "captured_at": "2026-12-02T00:00:00.000000Z", "captured_unix_us": 1796169600000000}
+        manifest.write_text(json.dumps(repeated) + "\n")
+        after = october()
+        self.assertEqual(after["timing"], {"WitnessedBeforeAbsentPoll": "76"})
+        self.assertEqual(after["last_absent_poll"]["sha256"], repeated["sha256"])
+        self.assertEqual(after["last_absent_poll"]["captured_at"], repeated["captured_at"])
+        local.write_bytes(b"changed listing")
+        with self.assertRaisesRegex(ValueError, "USGS listing differs"):
+            lanes.catalog(self.directory)
+
     def stage_day1(self):
         """Copy just the BLS design and its real signed timestamps into this archive."""
         d = lanes.day1_testspec
