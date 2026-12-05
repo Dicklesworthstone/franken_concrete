@@ -25,6 +25,35 @@ class VerifiedExportTests(unittest.TestCase):
                 verifier.export(path, hashlib.sha256(source).hexdigest(), output)
                 self.assertEqual(output.getvalue(), source)
 
+    def test_witnessed_export_binds_both_files_and_counts_distinct_registrations(self):
+        src = FORECASTS / "rl-con-03.jsonl"
+        source = src.read_bytes()
+        sidecar = verifier.witness_path(src).read_bytes()
+        records = sidecar.splitlines(keepends=True)
+        with tempfile.TemporaryDirectory() as directory:
+            tape = Path(directory) / src.name
+            tape.write_bytes(source)
+            witnesses = verifier.witness_path(tape)
+            # Partial coverage and repeated valid evidence must survive byte-for-byte.
+            subset = records[0] * 2 + records[-1]
+            witnesses.write_bytes(subset)
+            output = io.BytesIO()
+            pin = hashlib.sha256(source).hexdigest()
+            witness_pin = hashlib.sha256(subset).hexdigest()
+            verifier.export(tape, pin, output, witness_pin)
+            header, body = output.getvalue().split(b"\n", 1)
+            self.assertEqual(json.loads(header), {"witness_bytes": str(len(subset)), "witness_records": "3",
+                                                  "witnessed_before_cutoff": "2"})
+            self.assertEqual(body, subset + source)
+            unrelated = verifier.witness_path(FORECASTS / "rl-con-01.jsonl").read_bytes().splitlines(True)[0]
+            for data, expected in [(records[0], witness_pin), (unrelated, hashlib.sha256(unrelated).hexdigest()),
+                                   (b'{}\n', hashlib.sha256(b'{}\n').hexdigest()), (b'', hashlib.sha256(b'').hexdigest())]:
+                witnesses.write_bytes(data)
+                output = io.BytesIO()
+                with self.assertRaises(verifier.Refusal):
+                    verifier.export(tape, pin, output, expected)
+                self.assertEqual(output.getvalue(), b"")
+
     def test_pinning_tampered_bytes_cannot_bypass_lane_verification(self):
         source = (FORECASTS / "rl-con-01.jsonl").read_bytes()
         lines = source.splitlines(keepends=True)

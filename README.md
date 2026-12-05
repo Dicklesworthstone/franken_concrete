@@ -327,7 +327,10 @@ cargo run --locked -p fconc-ledger --example replay_preledger -- \
 ```
 
 The second command verifies the tape against the supplied SHA-256, imports the original lines and rebuilds all
-twelve from the journal's content store. It reports the journal head and Merkle root. Replay runs in memory.
+twelve from the journal's content store. It reports the journal head and Merkle root. Add
+`--witness-sha256 a136a3265799fac685ecd6d7700b76d0a2fac750e8519741ac8abe21c503046c --publish DIR`
+to archive these forecasts together with their twelve signed timestamp records. With the reported checkpoint,
+`--restore` recovers the tape and `--restore-witness` recovers the timestamp sidecar.
 [Forecast protocol and recording instructions](tools/week1/PRELEDGER.md) · [Original recording and replay](https://github.com/Dicklesworthstone/franken_concrete/actions/runs/46479352535)
 
 
