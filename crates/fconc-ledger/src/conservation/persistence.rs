@@ -171,6 +171,23 @@ pub fn rebuild(journal: &Journal, segment: ContentHash) -> Result<ConservedLedge
     ledger.ok_or_else(corrupt)
 }
 
+/// Verify a clean durable snapshot and replay the complete dedicated Sim inventory without
+/// advancing its writer epoch. An optional independently held checkpoint binds all four
+/// frontier fields. A mismatch refuses 239 before domain replay.
+pub fn verify_store(
+    path: impl AsRef<Path>,
+    segment: ContentHash,
+    expected: Option<Checkpoint>,
+) -> Result<(Checkpoint, Vec<Stock>)> {
+    let journal = crate::durable::verified_snapshot(path.as_ref())?;
+    let checkpoint = journal.checkpoint();
+    if expected.is_some_and(|expected| expected != checkpoint) {
+        return Err(RefusalCode::RestoreFrontierMismatch.into());
+    }
+    let ledger = rebuild(&journal, segment)?;
+    Ok((checkpoint, ledger.inventory()))
+}
+
 /// Successful durable event, pairing its acknowledged checkpoint with checked balances.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PublishedTransition {

@@ -255,7 +255,21 @@ fn durable_append_reopens_to_exact_inventory_and_preserves_writer_fencing() {
     assert_eq!(published.checkpoint.seq, 2);
     assert_eq!(published.audit.additional_checks, [1, 1, 1]);
     let before = journal.inventory().unwrap();
+    assert_eq!(verify_store(&fixture.0, segment(), None).unwrap_err().refusal(), Some(RefusalCode::WriterFenced));
     drop(journal);
+    let head = fs::read(fixture.0.join("HEAD")).unwrap();
+    assert_eq!(verify_store(&fixture.0, segment(), None).unwrap(), (published.checkpoint, before.clone()));
+    assert_eq!(
+        verify_store(&fixture.0, segment(), Some(published.checkpoint)).unwrap(),
+        (published.checkpoint, before.clone()),
+    );
+    let stale = Checkpoint { seq: 1, ..published.checkpoint };
+    assert_eq!(
+        verify_store(&fixture.0, segment(), Some(stale)).unwrap_err().refusal(),
+        Some(RefusalCode::RestoreFrontierMismatch)
+    );
+    assert_eq!(verify_store(&fixture.0, hash(99), None).unwrap_err().refusal(), Some(RefusalCode::DigestMismatch));
+    assert_eq!(fs::read(fixture.0.join("HEAD")).unwrap(), head);
     let mut reopened = ConservedJournal::open(&fixture.0, segment()).unwrap();
     assert_eq!(reopened.inventory().unwrap(), before);
     assert_eq!(reopened.checkpoint().unwrap(), published.checkpoint);
@@ -331,6 +345,10 @@ fn uncertain_append_disables_projection_and_checkpoint_until_reopen() {
         ConservedJournal::open(&fixture.0, segment()).unwrap_err().refusal(),
         Some(RefusalCode::InterruptedPublishUnrecovered)
     );
+    assert_eq!(
+        verify_store(&fixture.0, segment(), Some(checkpoint)).unwrap_err().refusal(),
+        Some(RefusalCode::InterruptedPublishUnrecovered)
+    );
     let plan = crate::durable::recovery_plan(&fixture.0).unwrap();
     assert_eq!(plan.checkpoint, checkpoint);
     let recovery = crate::durable::recover(&fixture.0, plan.checkpoint).unwrap();
@@ -353,7 +371,13 @@ fn domain_tampering_through_opaque_api_is_refused_on_typed_reopen() {
     let bytes = Record::Transition(bad).encode().unwrap();
     opaque.append(opaque.writer(), author(), stream(segment()), &bytes).unwrap();
     drop(opaque);
-    crate::durable::verify(&fixture.0).unwrap(); // Hash/MMR integrity alone cannot validate conservation.
+    let checkpoint = crate::durable::verify(&fixture.0).unwrap();
+    let head = fs::read(fixture.0.join("HEAD")).unwrap();
+    assert_eq!(
+        verify_store(&fixture.0, segment(), Some(checkpoint)).unwrap_err().refusal(),
+        Some(RefusalCode::ConservationViolation),
+    );
+    assert_eq!(fs::read(fixture.0.join("HEAD")).unwrap(), head);
     assert_eq!(
         ConservedJournal::open(&fixture.0, segment()).unwrap_err().refusal(),
         Some(RefusalCode::ConservationViolation),

@@ -7,6 +7,7 @@ records and run logs, `FMT-ENV-1` wire envelopes, and DSR qualification/release 
 ## Inputs
 
 - A local durable ledger store directory (`ledger` subcommand / `verify_ledger_store`).
+- A dedicated durable conserved Sim store and its segment digest (`conserved` subcommand).
 - A `FMT-GATEREC-1` gate record JSON file paired with its JSON-lines run log (`gaterec` / `verify_gate_record`).
 - A `FMT-ENV-1` envelope JSON file (`envelope` / `verify_envelope_bytes`).
 - A qualification receipt JSON file, a release receipt JSON file, optional required-check list, and optional
@@ -18,6 +19,21 @@ Structured verification results in canonical JSON; exit `0` on verified pass, `2
 wire exact-integer / duplicate-key refusal (`175`), `5` on unreadable input I/O, `6` on unrecovered
 interrupted ledger publication (`240`), `8` on verification / binding / revocation / missing-check failure
 (`222`, `400`, `527`, `528`). Never exits `1`.
+
+## Offline conservation replay
+
+Run `fconc-verify conserved PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT]`. The
+`conserved_journal` example reports all five identities. Supply an independently
+retained checkpoint to detect a valid but unexpected prefix (239, exit 8).
+The verifier takes a shared lock, checks the clean durable store, and replays
+the opening chemistry and every transition from that same snapshot. A writer lock
+conflict refuses 224. Mixed streams and malformed records refuse 222. A physical
+balance violation retains its domain refusal (226), even if all journal hashes match.
+
+The JSON report identifies the Sim world, segment, actual frontier, whether it
+matched a supplied checkpoint, and the final molecular inventory in exact rational
+moles for every compartment/species, including zero balances. The replay checks
+supplied model records. The caller supplies the segment and checkpoint trust.
 
 ## Invariants
 

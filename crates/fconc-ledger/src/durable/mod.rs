@@ -215,11 +215,18 @@ impl DurableJournal {
 
 /// Verify a clean store without modifying its epoch, journal, objects or files.
 pub fn verify(path: impl AsRef<Path>) -> Result<Checkpoint, StoreError> {
-    let path = path.as_ref();
+    Ok(verified_snapshot(path.as_ref())?.checkpoint())
+}
+
+// Keep the verified, in-memory bytes together so a domain verifier never needs to
+// reopen a path that another writer could already have changed.
+pub(crate) fn verified_snapshot(path: &Path) -> Result<Journal, StoreError> {
     let _lock = lock_store(path, false)?;
     let Loaded { head, journal } = load(path)?;
-    if !scan(path, &head, &journal)?.is_clean() { return Err(interrupted()); }
-    Ok(head.checkpoint)
+    if !scan(path, &head, &journal)?.is_clean() {
+        return Err(interrupted());
+    }
+    Ok(journal)
 }
 
 /// Verify all committed bytes and compare against an independently retained checkpoint.
