@@ -1,6 +1,7 @@
 """Offline Week-1 replay uses only stored bytes and keeps missing clocks and objects visible."""
 import contextlib
 import hashlib
+import http.client
 import io
 import json
 from pathlib import Path
@@ -57,6 +58,48 @@ class ReaderTests(unittest.TestCase):
         (self.archive / "obj").write_bytes(self.raw)
         code, rows = self.read(dict(self.row, refreshed_at="2026-11-28"))
         self.assertEqual((code, rows[0]["error"].split(":")[0]), (3, "FCONC-REF-273"))
+
+    def test_interrupted_http_stream_is_a_failed_poll_and_later_capture_replays(self):
+        capture = verifier.capture
+        class Response(io.BytesIO):
+            status = 200
+            headers = {"Content-Length": "8"}
+            def geturl(self):
+                return "https://example.test/data"
+
+        class BrokenResponse(Response):
+            def read(self, size):
+                raise http.client.IncompleteRead(b"prefix")
+
+        with patch.object(capture.urllib.request, "urlopen", side_effect=[
+            Response(b"prefix"), BrokenResponse(), Response(self.raw),
+        ]), patch.object(capture, "b3", return_value="a" * 64), contextlib.redirect_stdout(io.StringIO()):
+            for _ in range(3):
+                capture.record("MSHA-01", "identity", capture.PD, "https://example.test/data", "obj")
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(verifier.run(), 0)
+        failures = [json.loads(line) for line in out.getvalue().splitlines()]
+        self.assertEqual([r["fetch_outcome"] for r in failures], ["QueryOrApiFailure"] * 2 + ["Records"])
+        for failure in failures[:2]:
+            self.assertIsNone(failure["sha256"])
+            self.assertIsNone(failure["path"])
+            self.assertIsNone(failure["valid_period"])
+            self.assertIsNotNone(failure["recorded_at"])
+        self.assertEqual(failures[-1]["sha256"], self.digest)
+        self.assertEqual(len(list(self.archive.rglob("obj"))), 1)
+        self.assertEqual(list(self.local.rglob("*.partial")), [])
+
+    def test_no_object_failure_cannot_claim_records_bytes_or_publication(self):
+        failure = {"source_id": "CEN-08", "store": None, "fetch_outcome": "QueryOrApiFailure",
+                   "captured_at": "1970-01-01T00:00:01Z", "captured_unix_us": 1000000, "detail": "HTTP 503"}
+        self.assertEqual(verifier.verify(failure, False)["fetch_outcome"], "QueryOrApiFailure")
+        for fields, code in [({"fetch_outcome": "Records"}, 276), ({"detail": " "}, 276),
+                             ({"bytes": 0}, 272), ({"captured_unix_us": None}, 273),
+                             ({"valid_period": "2026-10"}, 273), ({"captured_unix_us": 42}, 273)]:
+            with self.subTest(fields=fields), self.assertRaisesRegex(ValueError, f"FCONC-REF-{code}"):
+                verifier.verify(failure | fields, False)
+        with self.assertRaisesRegex(ValueError, "FCONC-REF-273"):
+            verifier.verify(failure, True)
 
     def test_legacy_unproven_true_zero_refused_on_replay(self):
         path = self.archive / "obj"

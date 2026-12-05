@@ -1,7 +1,7 @@
 //! Live offline ingestion verification against the committed `registries/sources.toml` and
 //! `archive/first-print/MANIFEST.jsonl` (`BD-003`, `GATE-DATA-02`, `INV-DATA-5`, `INV-DATA-6`).
 
-use fconc_ingest::{SourceRegistry, verify_manifest_rows};
+use fconc_ingest::{SourceRegistry, VerifiedObservation, verify_capture_observations, verify_manifest_rows};
 use std::path::Path;
 
 #[test]
@@ -60,4 +60,25 @@ fn real_manifest_verifies_against_sources_registry_and_negative_controls_refuse(
     // Inline TOML comments after source_id parse cleanly.
     let commented = SourceRegistry::parse_toml("source_id = \"USGS-01\" # primary MIS\n");
     assert!(commented.source_ids.contains("USGS-01"));
+}
+
+
+#[test]
+fn interrupted_poll_keeps_its_diagnostic_and_does_not_hide_the_next_response() {
+    let registry = SourceRegistry::parse_toml("source_id = \"MSHA-01\"");
+    let failure = r#"{"schema":"first-print-capture/1","source_id":"MSHA-01","store":null,"captured_at":"2026-12-01T16:18:33Z","captured_unix_us":1796141913000000,"detail":"HTTP 503","fetch_outcome":"QueryOrApiFailure"}"#;
+    let response = r#"{"schema":"first-print-capture/1","source_id":"MSHA-01","fetch_outcome":"Records","store":"local","path":"$BIG_SCRATCH/object","bytes":30}"#;
+    let manifest = format!("{failure}\n{response}\n");
+    let root = Path::new(".");
+    let observations = verify_capture_observations(&manifest, &registry, root).unwrap();
+    assert!(matches!(&observations[..], [VerifiedObservation::TransportFailure { detail, .. }, VerifiedObservation::Stored(_)] if detail == "HTTP 503"));
+    assert_eq!(verify_manifest_rows(&manifest, &registry, root).unwrap().len(), 1);
+    for (mutant, code) in [
+        (failure.replace("QueryOrApiFailure", "TrueZeroRecords"), 276),
+        (failure.replace("HTTP 503", ""), 276),
+        (failure.replace(r#""store":null"#, r#""store":null,"path":"lost.zip""#), 272),
+        (failure.replace(r#""store":null"#, r#""store":null,"valid_period":"2026-10""#), 273),
+    ] {
+        assert_eq!(verify_capture_observations(&mutant, &registry, root).unwrap_err().code, code);
+    }
 }

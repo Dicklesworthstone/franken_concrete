@@ -24,6 +24,7 @@ import email.utils
 import errno
 import fcntl
 import hashlib
+import http.client
 from html.parser import HTMLParser
 import importlib.util
 import json
@@ -111,22 +112,44 @@ def fetch(url, body=None, content_type=None, dest=None):
     if content_type:
         headers["Content-Type"] = content_type
     req = urllib.request.Request(url, data=body, headers=headers, method="POST" if body is not None else "GET")
+    transport_errors = (urllib.error.URLError, OSError, http.client.HTTPException)
     try:
-        with urllib.request.urlopen(req, timeout=600) as r:
-            meta = {"http_status": r.status, "final_url": r.geturl(),
-                    "last_modified": r.headers.get("Last-Modified"), "etag": r.headers.get("ETag"),
-                    "content_type": r.headers.get("Content-Type")}
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            tmp = dest.with_name(dest.name + ".partial")
-            with open(tmp, "wb") as f:
-                for chunk in iter(lambda: r.read(1 << 20), b""):
-                    f.write(chunk)
-            tmp.replace(dest)
-            return meta, None
+        response = urllib.request.urlopen(req, timeout=600)
     except urllib.error.HTTPError as e:
-        return {"http_status": e.code, "final_url": url}, f"HTTP {e.code} {e.reason}"
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        e.close()
+        return {"http_status": e.code, "final_url": e.geturl()}, f"HTTP {e.code} {e.reason}"
+    except transport_errors as e:
         return {"http_status": None, "final_url": url}, f"network: {e}"
+
+    with response as r:
+        meta = {"http_status": r.status, "final_url": r.geturl(),
+                "last_modified": r.headers.get("Last-Modified"), "etag": r.headers.get("ETag"),
+                "content_type": r.headers.get("Content-Type")}
+        # A bounded read can return EOF without raising IncompleteRead even when
+        # Content-Length promised more bytes. Never publish a partial response.
+        expected = r.headers.get("Content-Length") if not r.headers.get("Transfer-Encoding") else None
+        if expected is not None and not re.fullmatch(r"[0-9]+", expected):
+            return meta, "invalid response Content-Length"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        partial = dest.with_name(dest.name + ".partial")
+        try:
+            with partial.open("wb") as f:
+                size = 0
+                while True:
+                    try:
+                        chunk = r.read(1 << 20)
+                    except transport_errors as e:
+                        return meta, f"response interrupted: {e}"
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    size += len(chunk)
+            if expected is not None and (expected.lstrip("0") or "0") != str(size):
+                return meta, f"response length {size} differs from Content-Length {expected}"
+            partial.replace(dest)
+        finally:
+            partial.unlink(missing_ok=True)
+        return meta, None
 
 
 def publish(staged, dest, digest):

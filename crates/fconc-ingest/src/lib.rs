@@ -107,7 +107,7 @@ impl SourceRegistry {
     }
 }
 
-/// Summary of one validated `first-print-capture/1` manifest row.
+/// Summary of one stored `first-print-capture/1` response.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VerifiedManifestRow {
     /// Source id registered in `registries/sources.toml`.
@@ -120,6 +120,22 @@ pub struct VerifiedManifestRow {
     pub bytes: u64,
     /// Classified fetch outcome.
     pub outcome: FetchOutcome,
+}
+
+/// A verified archive entry distinguishes a stored response from a failed transport observation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum VerifiedObservation {
+    /// The response has archived bytes, including malformed API responses.
+    Stored(VerifiedManifestRow),
+    /// The poll ended before a complete response body arrived.
+    TransportFailure {
+        /// Registered source that was polled.
+        source_id: String,
+        /// UTC capture timestamp recorded by the poller.
+        captured_at: String,
+        /// Diagnostic recorded at capture.
+        detail: String,
+    },
 }
 
 fn is_hex64(s: &str) -> bool {
@@ -433,7 +449,7 @@ impl<'a> JsonParser<'a> {
     }
 }
 
-/// Validates every `first-print-capture/1` row in `manifest_text` against `registry` and `repo_root`.
+/// Returns the stored response rows after validating every `first-print-capture/1` row in `manifest_text` against `registry` and `repo_root`.
 ///
 /// - Malformed JSON lines refuse code 272 (exit 8); duplicate keys refuse code 175 (exit 3).
 /// - Unknown `source_id` -> refuses code 250 (exit 3).
@@ -445,6 +461,22 @@ pub fn verify_manifest_rows(
     registry: &SourceRegistry,
     repo_root: &Path,
 ) -> Result<Vec<VerifiedManifestRow>, IngestRefusal> {
+    Ok(verify_capture_observations(manifest_text, registry, repo_root)?
+        .into_iter()
+        .filter_map(|observation| match observation {
+            VerifiedObservation::Stored(row) => Some(row),
+            VerifiedObservation::TransportFailure { .. } => None,
+        })
+        .collect())
+}
+
+/// Reads both stored responses and failed poll observations in manifest order. An unstored poll
+/// must carry its failure diagnostic and capture clock and must not name an archived object.
+pub fn verify_capture_observations(
+    manifest_text: &str,
+    registry: &SourceRegistry,
+    repo_root: &Path,
+) -> Result<Vec<VerifiedObservation>, IngestRefusal> {
     let mut rows = Vec::new();
     for (idx, raw_line) in manifest_text.lines().enumerate() {
         let line = raw_line.trim();
@@ -471,6 +503,30 @@ pub fn verify_manifest_rows(
             .ok_or_else(|| IngestRefusal::new(250, 3, format!("line {line_no}: missing source_id")))?
             .to_owned();
         registry.require_registered(&source_id)?;
+
+        if schema == "first-print-capture/1" && matches!(obj.get("store"), Some(MiniJson::Null)) {
+            if obj.get("fetch_outcome").and_then(MiniJson::as_str) != Some("QueryOrApiFailure") {
+                return Err(IngestRefusal::new(276, 3, format!("line {line_no}: no response object for claimed outcome")));
+            }
+            if ["path", "bytes", "sha256", "blake3"].iter().any(|key| !matches!(obj.get(key), None | Some(MiniJson::Null))) {
+                return Err(IngestRefusal::new(272, 8, format!("line {line_no}: unstored poll claims archived bytes")));
+            }
+            let detail = obj.get("detail").and_then(MiniJson::as_str).filter(|s| !s.trim().is_empty())
+                .ok_or_else(|| IngestRefusal::new(276, 3, format!("line {line_no}: poll failure has no diagnostic")))?;
+            let captured_at = obj.get("captured_at").and_then(MiniJson::as_str).filter(|s| !s.trim().is_empty())
+                .ok_or_else(|| IngestRefusal::new(273, 3, format!("line {line_no}: missing poll observation time")))?;
+            if obj.get("captured_unix_us").and_then(MiniJson::as_u64).is_none()
+                || ["valid_period", "published_at"].iter().any(|key| !matches!(obj.get(key), None | Some(MiniJson::Null)))
+            {
+                return Err(IngestRefusal::new(273, 3, format!("line {line_no}: failed poll must carry an observation clock only, without a release period or publication time")));
+            }
+            rows.push(VerifiedObservation::TransportFailure {
+                source_id,
+                captured_at: captured_at.to_owned(),
+                detail: detail.to_owned(),
+            });
+            continue;
+        }
 
         let bytes = obj
             .get("bytes")
@@ -575,7 +631,7 @@ pub fn verify_manifest_rows(
                 ));
             }
         }
-        rows.push(VerifiedManifestRow { source_id, store, path, bytes, outcome });
+        rows.push(VerifiedObservation::Stored(VerifiedManifestRow { source_id, store, path, bytes, outcome }));
     }
     Ok(rows)
 }

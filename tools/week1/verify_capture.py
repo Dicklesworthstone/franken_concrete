@@ -5,7 +5,7 @@
     python3 -I tools/week1/verify_capture.py --all [--require-dates]
 
 Writes one JSON line per raw capture, including repeat observations of identical bytes. SHA-256 and
-byte length are checked against the manifest. The result separates the publisher period, publisher
+byte length are checked against the manifest. Poll failures without a response retain their diagnostic and observation time. The result separates the publisher period, publisher
 release, HTTP refresh, and actual capture instant. A date-only R6 sample has no capture instant.
 No network is used. Local-store objects require the same BIG_SCRATCH layout used by capture.py.
 --require-dates additionally requires an evidenced reporting period and HTTP refresh time.
@@ -51,15 +51,26 @@ class MetadataError(ValueError):
 
 
 def verify(row, require_dates):
-    path = object_path(row)
-    digest = row["sha256"]
-    if not pl.DIGEST.fullmatch(digest) or path.stat().st_size != row["bytes"] or capture.sha256(path) != digest:
-        raise pl.Refusal(222, "capture bytes differ from the length or SHA-256 in the manifest")
-
     source = row["source_id"]
-    outcome, detail, fields = capture.inspect_payload(source, path.name, path)
-    if row["fetch_outcome"] != outcome:
-        raise MetadataError(f"FCONC-REF-276: recorded {row['fetch_outcome']}, observed {outcome}: {detail}")
+    if "store" in row and row["store"] is None:
+        if row.get("fetch_outcome") != "QueryOrApiFailure":
+            raise MetadataError("FCONC-REF-276: a poll without a response object cannot establish this outcome")
+        if any(row.get(key) is not None for key in ("path", "bytes", "sha256", "blake3")):
+            raise pl.Refusal(272, "unstored failure claims an archived object")
+        detail = row.get("detail")
+        if not isinstance(detail, str) or not detail.strip():
+            raise MetadataError("FCONC-REF-276: unstored poll failure has no diagnostic")
+        if row.get("captured_unix_us") is None:
+            raise MetadataError("FCONC-REF-273: poll failure is missing its observation time")
+        outcome, fields = "QueryOrApiFailure", {}
+    else:
+        path = object_path(row)
+        digest = row["sha256"]
+        if not pl.DIGEST.fullmatch(digest) or path.stat().st_size != row["bytes"] or capture.sha256(path) != digest:
+            raise pl.Refusal(222, "capture bytes differ from the length or SHA-256 in the manifest")
+        outcome, detail, fields = capture.inspect_payload(source, path.name, path)
+        if row["fetch_outcome"] != outcome:
+            raise MetadataError(f"FCONC-REF-276: recorded {row['fetch_outcome']}, observed {outcome}: {detail}")
     refreshed, refreshed_basis = capture.refresh_time_with_basis(source, row.get("last_modified"), fields)
     dates = {
         "valid_period": None,
@@ -70,7 +81,7 @@ def verify(row, require_dates):
     }
     # Legacy rows may contain a combined period/flag or period/release string. Derive those views
     # from the archived bytes. For the newer writer the separated fields must agree on replay.
-    if "refreshed_at" in row:
+    if "refreshed_at" in row or row["store"] is None:
         check_keys = [k for k in dates if k != "refreshed_at_basis" or "refreshed_at_basis" in row]
         if any(dates[k] != row.get(k) for k in check_keys):
             raise MetadataError("FCONC-REF-273: manifest clocks or period metadata differ from archived evidence")
@@ -87,7 +98,7 @@ def verify(row, require_dates):
         epoch = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
         if type(micros) is not int or micros != (t - epoch) // dt.timedelta(microseconds=1):
             raise MetadataError("FCONC-REF-273: capture timestamps disagree")
-    return {"sha256": digest, "bytes": row["bytes"], "source_id": source, "path": row["path"],
+    return {"sha256": row.get("sha256"), "bytes": row.get("bytes"), "source_id": source, "path": row.get("path"),
             "store": row["store"], "fetch_outcome": outcome, "detail": detail, **dates,
             "recorded_at": recorded, "capture_date": capture_date}
 
