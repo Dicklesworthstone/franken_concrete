@@ -17,6 +17,7 @@ mod time;
 mod yield_audit;
 mod dispatch_plan;
 mod rawmix;
+mod maturity;
 mod water;
 
 use fconc_core::acceptance::{
@@ -767,6 +768,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::YieldAudit => yield_audit::replay(args)?,
         Verb::DispatchPlan => dispatch_plan::plan(args)?,
         Verb::RawmixSolve => rawmix::solve(args)?,
+        Verb::MaturityApplicability => maturity::replay(args)?,
         Verb::MarketReserve => market_reserve::compare(args)?,
         Verb::DispatchReservations => reservations::replay(args)?,
         Verb::LoadCheck => load::check(args)?,

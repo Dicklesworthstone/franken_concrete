@@ -292,3 +292,9 @@ All stated LSF, SM and AM windows and denominator floors are imposed on each sim
 Output reports the verified minimum cost, draws, achieved ratios, finite support, and named dual multipliers.
 Insufficient stock or incompatible rows return a verified Farkas explanation (454). Exhaustion returns 451.
 The fixture is `fixtures/rawmix/finite.json`.
+
+## Maturity applicability
+
+`maturity applicability --input PATH` accepts `fconc.maturity.applicability.v1` and reports the thermal clock,
+individual exposures and an applicability decision for the supplied mix calibration. A scoped claim refusal
+withholds the estimate while retaining the clock and its observations.

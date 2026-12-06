@@ -1,0 +1,21 @@
+{
+  "schema": "fconc.maturity.applicability.v1",
+  "mix_version": "mix-A:r2",
+  "dosage_w_cm": "0.45",
+  "first_contact_us": "0",
+  "as_of_us": "86400000000",
+  "clock": {"kind":"NurseSaul","datum_c":"-10","reference_c":"23"},
+  "history": [
+    {"start_us":"0","end_us":"43200000000","logger":"logger-A/1","temperature_c":"35","curing":{"record":"curing-A/1","regime":"protected-moist","internal_rh":"0.97"}},
+    {"start_us":"43200000000","end_us":"86400000000","logger":"logger-A/2","temperature_c":"35","curing":{"record":"curing-A/2","regime":"protected-moist","internal_rh":"0.95"}}
+  ],
+  "calibration": {
+    "kind":"Hyperbolic","evidence":"synthetic-mix-A-fit-2","mix_version":"mix-A:r2",
+    "clock":{"kind":"NurseSaul","datum_c":"-10","reference_c":"23"},
+    "w_cm":{"low":"0.44","high":"0.46"},
+    "age_hours":{"low":"12","high":"72"},"equivalent_hours":{"low":"12","high":"96"},
+    "temperature_c":{"low":"10","high":"35"},
+    "regime":"protected-moist","internal_rh":{"low":"0.9","high":"1"},
+    "ultimate_psi":"6000","tau_hours":"24","error_psi":"120"
+  }
+}

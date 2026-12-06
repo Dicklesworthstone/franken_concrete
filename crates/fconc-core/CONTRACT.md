@@ -588,3 +588,10 @@ reports search truncation and a residual gap when the exact comparator is availa
 inverse curve, instrument error bounds and elapsed-time drift. A replacement curve supersedes its predecessor.
 Readings outside the active curve's load or effective-time range retain their raw evidence and prevent a
 period-wide calibrated estimate. Independent weighing remains a separate comparison.
+
+## Thermal maturity and curing applicability
+
+`maturity` integrates a contiguous, logged thermal history by the exact Nurse–Saul relation. A calibrated
+hyperbolic strength estimate requires supported mix, dosage, age, temperatures and moisture evidence throughout
+the history. Elapsed thermal age remains observable when strength inference is refused. The estimate carries
+the supplied calibration residual bound and cannot authorize a structural action.

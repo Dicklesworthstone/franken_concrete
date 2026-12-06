@@ -148,6 +148,14 @@ fconc batch water --cementitious-kg 400 --metered-kg 160 --ice-kg 0 \
 
 The first example releases 44.0095 kg of process CO₂ and splits it equally between stack and modeled storage. In the second, 1,000 kg of oven-dry aggregate at 4% moisture and 2% absorption contributes 20 kg to dosage water. The batch starts with 180 kg of dosage water and a w/cm of 0.45. Binding 10 kg leaves 170 kg mobile and preserves the dosage ratio. Use `--uptake delayed` and an event such as `uptake:1:6` to transfer 6 kg to an undersaturated first aggregate lot. Field additions use `field:record:authority:kg` and contribute once per distinct record.
 
+## Evaluate a supplied curing history
+
+`fconc maturity applicability --input fixtures/quality/curing_applicability.json` integrates a temperature
+history from first contact to the observation time and checks whether the supplied mix calibration covers the
+whole curing history. In the example, 24 h at 35 °C accumulates 360/11 reference hours. A dry or undocumented
+interval can leave the thermal clock calculable while withholding a strength estimate, including after rewetting.
+Results describe a simulated mix and its supplied calibration.
+
 ## Reconcile measured batch yield
 
 `fconc yield audit --input fixtures/batch/yield_audit.json` compares truck net weight with the summed component
