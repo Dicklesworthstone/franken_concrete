@@ -4,6 +4,8 @@
 //! several pools over the same half-open service interval. An outstanding option
 //! holds those slots until its deadline, even if service starts much later.
 
+pub mod market;
+
 use crate::refusal::RefusalCode;
 use crate::time::{ConcreteTime, Interval};
 use crate::units::{Result, UnitError};
@@ -25,7 +27,7 @@ pub enum Holder {
         /// Exclusive conversion deadline.
         expires: ConcreteTime,
     },
-    /// A firm order; its original identity is retained after cancellation.
+    /// The firm order this allocation serves. A multi-load pour may own several allocations.
     Order(String),
 }
 
@@ -166,12 +168,9 @@ impl ReservationBook {
         u64::try_from(i128::from(*capacity) - peak).map_err(|_| conflict("committed capacity exceeds pool"))
     }
 
-    fn check_order(&self, order: &str) -> Result<()> {
+    fn check_order(order: &str) -> Result<()> {
         if order.trim().is_empty() {
             return Err(invalid("order identity is empty"));
-        }
-        if self.entries.values().any(|entry| matches!(&entry.allocation.holder, Holder::Order(id) if id == order)) {
-            return Err(conflict(format!("order {order} already owns an allocation")));
         }
         Ok(())
     }
@@ -204,7 +203,7 @@ impl ReservationBook {
                     Holder::Reservation { expires } if *expires <= at || expires > allocation.service.start() => {
                         return Err(invalid("option deadline must follow booking and precede or equal service start"));
                     }
-                    Holder::Order(order) => self.check_order(order)?,
+                    Holder::Order(order) => Self::check_order(order)?,
                     _ => {}
                 }
                 for (resource, slots) in &allocation.slots {
@@ -218,7 +217,7 @@ impl ReservationBook {
                 self.entries.insert(allocation.id.clone(), Entry { allocation: allocation.clone(), cancelled: false });
             }
             Operation::Convert { allocation, order } => {
-                self.check_order(order)?;
+                Self::check_order(order)?;
                 let entry = self.entries.get_mut(allocation).ok_or_else(|| invalid("unknown allocation"))?;
                 if entry.status(at) != Status::Reserved {
                     return Err(conflict("conversion requires an unexpired reservation"));

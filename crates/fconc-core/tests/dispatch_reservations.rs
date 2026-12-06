@@ -46,6 +46,33 @@ fn conversion_preserves_the_bundle_past_expiry_and_conflicts_are_atomic() {
 }
 
 #[test]
+fn one_pour_can_book_and_convert_distinct_loads_without_exceeding_capacity() {
+    let mut book = book();
+    let order = Holder::Order("pour".into());
+    let pump = &[("pump", 1)];
+    for (id, start, end) in [("load-1", 10, 20), ("load-2", 20, 30)] {
+        book.apply(event(id, 0, booking(id, start, end, pump, order.clone()))).unwrap();
+    }
+    for (id, start, end) in [("load-3", 30, 40), ("load-4", 40, 50)] {
+        book.apply(event(id, 0, booking(id, start, end, pump, Holder::Reservation { expires: T(5) }))).unwrap();
+    }
+    for (at, allocation) in [(1, "load-3"), (2, "load-4")] {
+        let convert = Operation::Convert { allocation: allocation.into(), order: "pour".into() };
+        book.apply(event(&format!("convert-{allocation}"), at, convert)).unwrap();
+    }
+
+    let occupied = Interval::new(T(10), T(50)).unwrap();
+    assert_eq!(book.available("pump", occupied).unwrap(), 0);
+    assert_eq!(book.allocations().count(), 4);
+    assert!(book.allocations().all(|(allocation, status)| allocation.holder == order && status == Status::Ordered));
+    let overlap = booking("load-5", 15, 25, pump, order);
+    assert_eq!(book.apply(event("overlap", 3, overlap)).unwrap_err().code, RefusalCode::CapacityDoubleAllocated);
+    let reused = Operation::Convert { allocation: "load-3".into(), order: "other-pour".into() };
+    assert_eq!(book.apply(event("reuse", 3, reused)).unwrap_err().code, RefusalCode::CapacityDoubleAllocated);
+    assert_eq!(book.clock(), T(2));
+}
+
+#[test]
 fn peak_uses_overlapping_service_only_and_a_deadline_is_exclusive() {
     let mut b = book();
     for (id, start, end) in [("a", 10, 20), ("b", 20, 30)] {

@@ -552,3 +552,15 @@ leave the clock and capacity unchanged.
 
 This simulation covers firm orders and binding options. Soft-hold priority, economic settlement,
 probabilistic demand and consumable material inventory require separate models.
+
+## Paid reservation economics
+
+`reservation::market` runs the reservation, award, expiry and competing firm job through the shared
+`ReservationBook` on separate simulated paths for the same indivisible plant window. A non-refundable
+option fee is cash collected at booking. Delivered revenue at booking is zero. If the contract credits
+the fee, the projected delivery invoice balance falls by that amount upon fulfillment. If the option
+expires, the entire window becomes available at the exclusive deadline.
+
+The comparison reports exact expected margins at the supplied probabilities and the set of break-even
+probabilities in [0, 1]. It supports endpoint ties, identical payoffs, and a conversion margin on either
+side of the expiry margin. Monetary arithmetic respects the registered currency, basis and price year.
