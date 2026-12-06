@@ -564,3 +564,10 @@ expires, the entire window becomes available at the exclusive deadline.
 The comparison reports exact expected margins at the supplied probabilities and the set of break-even
 probabilities in [0, 1]. It supports endpoint ties, identical payoffs, and a conversion margin on either
 side of the expiry margin. Monetary arithmetic respects the registered currency, basis and price year.
+
+## Yield and cement reconciliation
+
+`yield_audit` reconciles raw gross, tare and component weights, measured and reference densities and ticket volume.
+Opening and closing stock uncertainty propagates through the period cement balance. Independent cement weights
+must match the instrument-separation, plant, silo, period and exact load-coverage requirements. Missing independent
+measurements leave the cause unidentified. All calculations use checked rationals.

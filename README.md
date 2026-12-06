@@ -136,6 +136,14 @@ fconc batch water --cementitious-kg 400 --metered-kg 160 --ice-kg 0 \
 
 The first example releases 44.0095 kg of process CO₂ and splits it equally between stack and modeled storage. In the second, 1,000 kg of oven-dry aggregate at 4% moisture and 2% absorption contributes 20 kg to dosage water. The batch starts with 180 kg of dosage water and a w/cm of 0.45. Binding 10 kg leaves 170 kg mobile and preserves the dosage ratio. Use `--uptake delayed` and an event such as `uptake:1:6` to transfer 6 kg to an undersaturated first aggregate lot. Field additions use `field:record:authority:kg` and contribute once per distinct record.
 
+## Reconcile measured batch yield
+
+`fconc yield audit --input fixtures/batch/yield_audit.json` compares truck net weight with the summed component
+weights and calculates cubic yards using measured and reference concrete densities. It reconciles the loads with
+opening stock, receipts, other withdrawals and closing stock for the declared plant, silo and period.
+An independently weighed cement sample with matching coverage can distinguish scale indication error from actual
+overbatch. Without that evidence the command reports the unresolved discrepancy.
+
 ## Check a simulated load ticket
 
 A purchaser-specified 60-minute ticket has 50 minutes on its physical clock. The remaining trip takes nine minutes,

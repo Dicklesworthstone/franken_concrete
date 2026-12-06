@@ -14,6 +14,7 @@ mod scorecard;
 mod source_availability;
 mod sources;
 mod time;
+mod yield_audit;
 mod water;
 
 use fconc_core::acceptance::{
@@ -761,6 +762,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::KilnClinker => kiln::clinker(args)?,
         Verb::KilnCalcine => kiln::calcine(args)?,
         Verb::BatchWater => water::balance(args)?,
+        Verb::YieldAudit => yield_audit::replay(args)?,
         Verb::MarketReserve => market_reserve::compare(args)?,
         Verb::DispatchReservations => reservations::replay(args)?,
         Verb::LoadCheck => load::check(args)?,

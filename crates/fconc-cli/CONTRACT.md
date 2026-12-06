@@ -273,3 +273,8 @@ rule, projected delivery invoice and fulfillment cost, salvage margin, and alter
 Every amount shares a nominal USD price year. The command returns the four capacity positions, cash
 collected at booking, projected invoice and margins, exact break-even probability, and the preferred
 choice at each supplied award probability. The worked scenario is `fixtures/market/reservation.json`.
+
+## Batch yield audit
+
+`yield audit --input PATH` reads `fconc.yield.audit.v1` and returns the exact input digest, supplied observations,
+load mass residuals, volumetric yields, and the scoped cement reconciliation. The fixture is `fixtures/batch/yield_audit.json`.

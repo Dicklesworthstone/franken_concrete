@@ -72,3 +72,5 @@ pub mod water;
 
 /// Immutable claim limits.
 pub mod noclaim;
+
+pub mod yield_audit;
