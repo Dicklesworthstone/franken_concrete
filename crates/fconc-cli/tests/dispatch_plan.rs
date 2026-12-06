@@ -39,3 +39,29 @@ fn continuous_pour_goes_first_and_oracle_finds_a_better_assignment() {
     std::fs::write(&invalid, bytes).unwrap();
     assert!(run(&invalid, 3).get("refusal").unwrap().encode().contains("606"));
 }
+
+#[test]
+fn route_and_shift_clocks_generate_a_continuous_two_load_schedule() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/dispatch/routes.json");
+    let result = run(&path, 0);
+    let data = result.get("data").unwrap();
+    let generation = data.get("generation").unwrap();
+    for (name, n) in [
+        ("generated", "3"),
+        ("before_decision", "1"),
+        ("outside_shift", "3"),
+        ("outside_site_window", "1"),
+        ("above_payload", "2"),
+    ] {
+        assert_eq!(generation.get(name), Some(&Json::str(n)), "{name}");
+    }
+    assert_eq!(data.get("served_yd3"), Some(&Json::str("15")));
+    let Json::Arr(pours) = data.get("pours").unwrap() else { panic!("pours") };
+    let Json::Arr(trips) = pours[0].get("trips").unwrap() else { panic!("trips") };
+    assert_eq!(trips[0].get("route"), Some(&Json::str("North-road")));
+    assert_eq!(trips[0].get("arrive_site_us"), Some(&Json::str("1560000000")));
+    assert_eq!(trips[0].get("finish_us"), trips[1].get("discharge_us"));
+    assert_eq!(trips[1].get("added_site_hold_us"), Some(&Json::str("60000000")));
+    assert_eq!(trips[1].get("back_at_plant_us"), Some(&Json::str("3180000000")));
+    assert_eq!(trips[1].get("return_us"), Some(&Json::str("3360000000")));
+}

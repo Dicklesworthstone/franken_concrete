@@ -1,0 +1,139 @@
+{
+  "schema": "fconc.dispatch.routes.v1",
+  "as_of_us": "0",
+  "resources": [
+    {
+      "id": "Central",
+      "kind": "plant",
+      "slots": "1"
+    },
+    {
+      "id": "North",
+      "kind": "pump",
+      "slots": "1"
+    },
+    {
+      "id": "T1",
+      "kind": "truck",
+      "slots": "1"
+    },
+    {
+      "id": "T2",
+      "kind": "truck",
+      "slots": "1"
+    }
+  ],
+  "commitments": [
+    {
+      "resource": "T1",
+      "start_us": "-600000000",
+      "end_us": "900000000",
+      "slots": "1"
+    }
+  ],
+  "routes": [
+    {
+      "id": "North-road",
+      "plant": "Central",
+      "pump": "North",
+      "outbound_us": "480000000",
+      "inbound_us": "540000000"
+    }
+  ],
+  "shifts": [
+    {
+      "truck": "T1",
+      "plant": "Central",
+      "end_us": "3300000000",
+      "turnaround_us": "180000000",
+      "batch_starts_us": [
+        "-60000000",
+        "900000000",
+        "2400000000",
+        "3300000000"
+      ]
+    },
+    {
+      "truck": "T2",
+      "plant": "Central",
+      "end_us": "3360000000",
+      "turnaround_us": "180000000",
+      "batch_starts_us": [
+        "1440000000",
+        "1800000000"
+      ]
+    }
+  ],
+  "pours": [
+    {
+      "id": "deck",
+      "pump": "North",
+      "opens_us": "1800000000",
+      "closes_us": "2880000000",
+      "max_gap_us": "0",
+      "loads": [
+        {
+          "id": "lead",
+          "volume_yd3": "8",
+          "batching_us": "180000000",
+          "unloading_us": "360000000",
+          "washout_us": "120000000",
+          "site_holds_us": [
+            "0"
+          ],
+          "eligible": [
+            {
+              "route": "North-road",
+              "truck": "T1",
+              "max_yd3": "8"
+            }
+          ]
+        },
+        {
+          "id": "follow",
+          "volume_yd3": "7",
+          "batching_us": "180000000",
+          "unloading_us": "360000000",
+          "washout_us": "120000000",
+          "site_holds_us": [
+            "0",
+            "60000000"
+          ],
+          "eligible": [
+            {
+              "route": "North-road",
+              "truck": "T2",
+              "max_yd3": "8"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "too-large-for-truck",
+      "pump": "North",
+      "opens_us": "1800000000",
+      "closes_us": "2880000000",
+      "max_gap_us": null,
+      "loads": [
+        {
+          "id": "one",
+          "volume_yd3": "10",
+          "batching_us": "180000000",
+          "unloading_us": "360000000",
+          "washout_us": "120000000",
+          "site_holds_us": [
+            "0"
+          ],
+          "eligible": [
+            {
+              "route": "North-road",
+              "truck": "T2",
+              "max_yd3": "8"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

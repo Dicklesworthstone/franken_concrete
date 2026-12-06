@@ -2,6 +2,7 @@
 //! A truck is occupied through return, a plant bay through departure, and a pump through discharge.
 
 mod repair;
+pub mod routes;
 pub use repair::{Exchange, Repair};
 
 use crate::refusal::RefusalCode;
@@ -63,7 +64,7 @@ pub struct Load {
 }
 
 /// A tender that must be scheduled completely, in the stated load order.
-pub struct Pour {
+pub struct Pour<L = Load> {
     /// Stable customer-order identity.
     pub id: String,
     /// Shared site pump.
@@ -73,11 +74,11 @@ pub struct Pour {
     /// Maximum idle microseconds between consecutive discharges; absent for a non-continuous pour.
     pub max_gap_us: Option<u64>,
     /// Customer's required discharge sequence.
-    pub loads: Vec<Load>,
+    pub loads: Vec<L>,
 }
 
 /// Complete finite dispatch decision instance.
-pub struct Instance {
+pub struct Instance<L = Load> {
     /// Decision time.
     pub as_of: Time,
     /// Resource identity, physical class and slot capacity.
@@ -85,7 +86,7 @@ pub struct Instance {
     /// Hard capacity the planner must preserve.
     pub commitments: Vec<Commitment>,
     /// Stable priority within continuous and ordinary tenders.
-    pub pours: Vec<Pour>,
+    pub pours: Vec<Pour<L>>,
 }
 
 /// An index into each ordered load's alternatives. A missing selection waitlists the whole pour.
@@ -207,7 +208,9 @@ impl Instance {
         }
         Ok(book)
     }
+}
 
+impl<L> Instance<L> {
     fn require(&self, id: &str, kind: Kind) -> Result<()> {
         if self.resources.get(id).is_some_and(|(k, _)| *k == kind) {
             Ok(())

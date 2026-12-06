@@ -595,3 +595,9 @@ period-wide calibrated estimate. Independent weighing remains a separate compari
 hyperbolic strength estimate requires supported mix, dosage, age, temperatures and moisture evidence throughout
 the history. Elapsed thermal age remains observable when strength inference is refused. The estimate carries
 the supplied calibration residual bound and cannot authorize a structural action.
+
+## Route-to-trip expansion
+
+`dispatch::routes` expands declared route durations, truck availability and load qualifications into finite trip
+alternatives. It enforces payload, home-plant and shift limits and uses checked microsecond arithmetic for each
+service phase. Trace records preserve generated times and filtering counts.

@@ -204,6 +204,11 @@ returns its best schedule and the difference in served cubic yards. A bounded re
 and can move one previously accepted pour while keeping frozen bookings in place. In the example it moves the deck
 to later trips, fits the 7 yd³ footing, and raises served volume from 16 yd³ to the exact optimum of 23 yd³.
 
+Use `fconc dispatch plan --input fixtures/dispatch/routes.json` to generate the trips themselves. Supply
+plant-to-site travel times, truck shift bounds and batch starts, payload qualifications and service durations.
+The result traces departure, site arrival, discharge, washout, plant return and readiness for the next trip.
+Generated trips enter the same whole-pour capacity and continuity checks as explicitly timed trips.
+
 ## Compare a paid reservation with a firm job
 
 `fconc market reserve --input fixtures/market/reservation.json` compares two uses of a 100 yd³ plant window.

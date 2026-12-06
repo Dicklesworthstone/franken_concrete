@@ -1,5 +1,8 @@
 //! Plan complete simulated pours from a supplied finite set of qualified trip alternatives.
+mod routes;
+
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
+use fconc_core::dispatch::routes::Trace;
 use fconc_core::dispatch::{self, Commitment, Instance, Kind, Load, Pour, Selection, Trip, WaitReason};
 use fconc_core::time::{ConcreteTime as Time, Interval};
 use fconc_core::units::Rational;
@@ -55,7 +58,7 @@ fn load(row: &Json) -> Result<Load, CliError> {
     })
 }
 
-fn pour(row: &Json) -> Result<Pour, CliError> {
+fn pour<L>(row: &Json, read_load: impl Fn(&Json) -> Result<L, CliError>) -> Result<Pour<L>, CliError> {
     s::object(row, "pour", &["id", "pump", "opens_us", "closes_us", "max_gap_us", "loads"])?;
     let max_gap_us = match s::required(row, "max_gap_us")? {
         Json::Null => None,
@@ -66,7 +69,7 @@ fn pour(row: &Json) -> Result<Pour, CliError> {
         pump: string(row, "pump")?,
         window: window(row, "opens_us", "closes_us")?,
         max_gap_us,
-        loads: rows(row, "loads", load)?,
+        loads: rows(row, "loads", read_load)?,
     })
 }
 
@@ -79,11 +82,7 @@ fn commitment(row: &Json) -> Result<Commitment, CliError> {
     })
 }
 
-fn instance(doc: &Json) -> Result<Instance, CliError> {
-    s::object(doc, "dispatch plan", &["schema", "as_of_us", "resources", "commitments", "pours"])?;
-    if string(doc, "schema")? != "fconc.dispatch.plan.v1" {
-        return Err(CliError::usage("expected fconc.dispatch.plan.v1"));
-    }
+fn instance<L>(doc: &Json, read_load: impl Fn(&Json) -> Result<L, CliError>) -> Result<Instance<L>, CliError> {
     let mut resources = BTreeMap::new();
     for row in s::array(s::required(doc, "resources")?, "resources")? {
         s::object(row, "resource", &["id", "kind", "slots"])?;
@@ -102,13 +101,13 @@ fn instance(doc: &Json) -> Result<Instance, CliError> {
         as_of: instant(doc, "as_of_us")?,
         resources,
         commitments: rows(doc, "commitments", commitment)?,
-        pours: rows(doc, "pours", pour)?,
+        pours: rows(doc, "pours", |p| pour(p, &read_load))?,
     })
 }
 
-fn itinerary(load: &Load, idx: usize) -> Json {
+fn itinerary(load: &Load, idx: usize, trace: Option<&Trace>) -> Json {
     let t = &load.alternatives[idx];
-    Json::obj(vec![
+    let mut fields = vec![
         ("load", Json::str(&load.id)),
         ("volume_yd3", Json::Str(load.volume_yd3.to_string())),
         ("alternative", Json::str(&t.id)),
@@ -119,10 +118,23 @@ fn itinerary(load: &Load, idx: usize) -> Json {
         ("discharge_us", Json::Str(t.discharge.0.to_string())),
         ("finish_us", Json::Str(t.finish.0.to_string())),
         ("return_us", Json::Str(t.returned.0.to_string())),
-    ])
+    ];
+    if let Some(t) = trace {
+        fields.push(("route", Json::str(&t.route)));
+        fields.push(("arrive_site_us", Json::Str(t.arrived.0.to_string())));
+        fields.push(("added_site_hold_us", Json::Str(t.added_hold.0.to_string())));
+        fields.push(("washout_done_us", Json::Str(t.washed.0.to_string())));
+        fields.push(("back_at_plant_us", Json::Str(t.back.0.to_string())));
+    }
+    Json::obj(fields)
 }
 
-fn schedule(input: &Instance, picks: &Selection, waits: Option<&[Option<WaitReason>]>) -> Json {
+fn schedule(
+    input: &Instance,
+    picks: &Selection,
+    waits: Option<&[Option<WaitReason>]>,
+    traces: Option<&[Vec<Vec<Trace>>]>,
+) -> Json {
     Json::Arr(
         input
             .pours
@@ -135,7 +147,14 @@ fn schedule(input: &Instance, picks: &Selection, waits: Option<&[Option<WaitReas
                     fields.push(("status", Json::str("Scheduled")));
                     fields.push((
                         "trips",
-                        Json::Arr(pour.loads.iter().zip(trips).map(|(l, t)| itinerary(l, *t)).collect()),
+                        Json::Arr(
+                            pour.loads
+                                .iter()
+                                .zip(trips)
+                                .enumerate()
+                                .map(|(j, (l, t))| itinerary(l, *t, traces.map(|c| &c[i][j][*t])))
+                                .collect(),
+                        ),
                     ));
                 } else {
                     fields.push(("status", Json::str("Waitlisted")));
@@ -157,7 +176,19 @@ fn schedule(input: &Instance, picks: &Selection, waits: Option<&[Option<WaitReas
 
 pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
     let input = s::load(args)?;
-    let model = instance(&input.value)?;
+    let doc = &input.value;
+    let (model, generation) = match string(doc, "schema")?.as_str() {
+        "fconc.dispatch.plan.v1" => {
+            s::object(doc, "dispatch plan", &["schema", "as_of_us", "resources", "commitments", "pours"])?;
+            (instance(doc, load)?, None)
+        }
+        "fconc.dispatch.routes.v1" => {
+            let expansion = routes::read(doc)?;
+            (expansion.instance, Some((expansion.traces, expansion.counts)))
+        }
+        _ => return Err(CliError::usage("expected fconc.dispatch.plan.v1 or fconc.dispatch.routes.v1")),
+    };
+    let traces = generation.as_ref().map(|(v, _)| v.as_slice());
     let report = dispatch::plan(&model)?;
     let oracle = if let Some(opt) = &report.optimum {
         let diff = opt.volume_yd3 - report.volume_yd3;
@@ -175,7 +206,7 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
                     ("denominator", Json::Str(gap.den().to_string())),
                 ]),
             ),
-            ("pours", schedule(&model, &opt.selection, None)),
+            ("pours", schedule(&model, &opt.selection, None, traces)),
         ])
     } else {
         Json::obj(vec![("status", Json::str("OutsideEnumerationBudget"))])
@@ -205,15 +236,28 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
         ),
         ("budget_limited", Json::Bool(repair.budget_limited)),
         ("exchanges", Json::Arr(moves)),
-        ("pours", schedule(&model, &repair.selection, None)),
+        ("pours", schedule(&model, &repair.selection, None, traces)),
     ]);
-    Ok(VerbOutput::DispatchPlan(JsonDocument(Json::obj(vec![
+    let mut fields = vec![
         ("scope", Json::str("Sim")),
         ("input_digest", Json::Str(input.digest.to_hex())),
         ("objective", Json::str("MaximizeWholePourVolumeYd3")),
         ("served_yd3", Json::Str(report.volume_yd3.to_string())),
-        ("pours", schedule(&model, &report.selection, Some(&report.wait))),
+        ("pours", schedule(&model, &report.selection, Some(&report.wait), traces)),
         ("oracle", oracle),
         ("repair", repair_json),
-    ]))))
+    ];
+    if let Some((_, c)) = generation {
+        fields.push((
+            "generation",
+            Json::obj(vec![
+                ("generated", Json::Str(c.generated.to_string())),
+                ("above_payload", Json::Str(c.payload.to_string())),
+                ("before_decision", Json::Str(c.past.to_string())),
+                ("outside_shift", Json::Str(c.shift.to_string())),
+                ("outside_site_window", Json::Str(c.site.to_string())),
+            ]),
+        ));
+    }
+    Ok(VerbOutput::DispatchPlan(JsonDocument(Json::obj(fields))))
 }
