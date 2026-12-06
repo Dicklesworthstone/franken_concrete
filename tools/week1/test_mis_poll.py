@@ -34,7 +34,7 @@ class PollTests(unittest.TestCase):
         october = [states[row["sha256"]] for row in rows.values() if row["registration"]["target_period"] == "2026-10"]
         ends = [poll.mis.instant(t) + poll.witness.GEN_RESOLUTION for status, t in october if status == "Witnessed"]
         latest = max(ends)
-        absent = {"captured_at": poll.mis.stamp(latest), "sha256": "a" * 64, "latest_listed_period": "2026-09"}
+        absent = {"captured_at": poll.mis.stamp(latest), "absence_bound_at": poll.mis.stamp(latest), "sha256": "a" * 64, "latest_listed_period": "2026-09"}
         positive = {**absent, "captured_at": poll.mis.stamp(latest + dt.timedelta(days=1)),
                     "latest_listed_period": "2026-10"}
         regressed = {**absent, "captured_at": poll.mis.stamp(latest + dt.timedelta(days=2))}
@@ -42,11 +42,27 @@ class PollTests(unittest.TestCase):
             target, = [r for r in poll.report(tape)["targets"] if r["target_period"] == "2026-10"]
         self.assertEqual(target["timing"], {"WitnessedBeforeAbsentPoll": str(len(ends))})
         self.assertEqual(target["last_absent_poll"], absent)
-        earlier = {**absent, "captured_at": poll.mis.stamp(latest - dt.timedelta(microseconds=1))}
+        earlier = {**absent, "absence_bound_at": poll.mis.stamp(latest - dt.timedelta(microseconds=1))}
         with patch.object(poll, "observations", return_value=[earlier, positive, regressed]):
             target, = [r for r in poll.report(tape)["targets"] if r["target_period"] == "2026-10"]
         self.assertEqual(target["timing"]["HindcastOnly"], str(ends.count(latest)))
         self.assertEqual(target["last_absent_poll"], earlier)
+
+    def test_http_cache_cannot_advance_a_witness_boundary(self):
+        captured = poll.mis.instant("2026-12-06T04:48:29.246478Z")
+        row = {"http_date": "Sun, 06 Dec 2026 04:46:08 GMT", "http_age": "140", "request_cache_control": "no-cache"}
+        self.assertEqual(poll.absence_bound(row, captured), "2026-12-06T04:46:08.000000Z")
+        self.assertEqual(poll.absence_bound({**row, "http_age": "400"}, captured), "2026-12-06T04:41:48.246478Z")
+        for change in ({"http_date": None}, {"http_age": "-1"}, {"http_date": "Sun, 06 Dec 2026 05:00:00 GMT"}):
+            self.assertIsNone(poll.absence_bound({**row, **change}, captured))
+        good = {"captured_at": poll.mis.stamp(captured), "absence_bound_at": poll.absence_bound(row, captured),
+                "latest_listed_period": "2026-08"}
+        stale = {**good, "captured_at": "2026-12-06T05:00:00.000000Z", "absence_bound_at": "2026-11-30T00:00:00.000000Z"}
+        unknown = {**stale, "absence_bound_at": None}
+        self.assertEqual(poll.bounds([good, stale, unknown], "2026-10"), (good, None))
+        # A listing that shows the target still ends the search even when its HTTP clock is unusable.
+        positive = {**unknown, "latest_listed_period": "2026-10"}
+        self.assertEqual(poll.bounds([good, positive, stale], "2026-10"), (good, positive))
 
     def test_manifest_replay_refuses_bad_source_or_changed_listing(self):
         with tempfile.TemporaryDirectory() as tmp:

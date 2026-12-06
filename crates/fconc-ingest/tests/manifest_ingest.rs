@@ -14,7 +14,12 @@ fn real_manifest_verifies_against_sources_registry_and_negative_controls_refuse(
 
     let rows = verify_manifest_rows(&manifest_text, &registry, repo_root)
         .expect("committed MANIFEST.jsonl must validate against registries/sources.toml");
-    assert_eq!(rows.len(), 24, "expected all 24 committed first-print-capture/1 rows");
+    // The original archive ends with its 25th entry, the derived MSHA extract.
+    // Later operator polls append to this known-answer prefix.
+    let original = manifest_text.lines().take(25).collect::<Vec<_>>().join("\n");
+    let baseline = verify_manifest_rows(&original, &registry, repo_root).unwrap();
+    assert_eq!(baseline.len(), 24);
+    assert!(rows.starts_with(&baseline));
 
     // Unknown source_id refuses FCONC-REF-250.
     let bad_source = r#"{"schema":"first-print-capture/1","source_id":"UNKNOWN-99","fetch_outcome":"Records","bytes":10,"store":"local","path":"$BIG_SCRATCH/x"}"#;

@@ -147,7 +147,11 @@ The report verifies the archived USGS cement listings and compares each valid on
 the last listing that still showed an earlier reporting period. It includes the times and SHA-256 digests of
 that listing and the first listing at or past the target. Registrations between those polls are `HindcastOnly`.
 If the witness is later than the last absent poll and the target has yet to appear, it reports `AwaitingAbsentPoll`.
-This check uses the publisher listing and local capture clock. Timestamping a registration by M+45d, passing this
+For polls carrying HTTP clocks, `last_absent_poll.absence_bound_at` is the conservative time of the
+listing, bounded by its HTTP Date, Age and local capture time. Missing or inconsistent HTTP clocks on these
+polls exclude them as absence evidence. Legacy polls retain their original local-clock basis. The Dec 6
+UTC poll observed the August listing after all 194 October witnesses (76 origin and 118 destination).
+It supplies their timing evidence while October outcomes are pending. Timestamping a registration by M+45d, passing this
 listing check, and admitting a forecast for a skill test are separate decisions.
 
 ## RL-CON-04 (Census C30)

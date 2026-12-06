@@ -17,7 +17,7 @@ import capture
 import witness
 
 mis = capture.mis
-LISTING = next(url for source, _, _, kind, url in capture.SOURCES if source == mis.SOURCE and kind == "usgs_mis")
+LISTING = capture.MIS_LISTING
 
 
 class MonthlyListing(HTMLParser):
@@ -86,6 +86,26 @@ def latest_period(raw):
     return max(max(run) for run in periods.values())
 
 
+def absence_bound(row, captured):
+    """Latest usable absence time, conservatively bounded by the HTTP representation's age."""
+    if "http_date" not in row and "http_age" not in row and "request_cache_control" not in row:
+        # Legacy polls predate the HTTP clock fields and retain the original local-clock basis.
+        return mis.stamp(captured)
+    if row.get("request_cache_control") != "no-cache":
+        return None
+    date = capture.refresh_time(row.get("http_date"))
+    if date is None or mis.instant(date) > captured:
+        return None
+    bound = mis.instant(date)
+    age = row.get("http_age")
+    if age is not None:
+        if not isinstance(age, str) or not re.fullmatch(r"[0-9]{1,10}", age):
+            return None
+        # Age is in whole seconds. Use the older edge of the reported second.
+        bound = min(bound, captured - dt.timedelta(seconds=int(age) + 1))
+    return mis.stamp(bound)
+
+
 def observations(manifest):
     """Use only complete, successful GETs of the registered USGS cement listing."""
     with manifest.open("rb") as stream:
@@ -117,7 +137,8 @@ def observations(manifest):
                 or row["captured_unix_us"] != (captured - epoch) // dt.timedelta(microseconds=1)):
             raise ValueError("USGS listing poll requires consistent capture timestamps")
         polls.append({"captured_at": mis.stamp(captured), "sha256": row["sha256"],
-                      "latest_listed_period": latest_period(raw)})
+                      "latest_listed_period": latest_period(raw),
+                      "absence_bound_at": absence_bound(row, captured)})
     polls.sort(key=lambda poll: (poll["captured_at"], poll["sha256"]))
     return polls
 
@@ -126,11 +147,16 @@ def bounds(polls, target):
     """Stop at the first listing reaching or passing target, even if a later listing regresses."""
     first = next((poll for poll in polls if poll["latest_listed_period"] >= target), None)
     absent = None
+    furthest_period = ""
     for poll in polls:
         if first and poll["captured_at"] >= first["captured_at"]:
             break
         # A regressed index can be a partial listing. Keep the last usable observation.
-        if absent is None or poll["latest_listed_period"] >= absent["latest_listed_period"]:
+        if poll["latest_listed_period"] < furthest_period:
+            continue
+        furthest_period = poll["latest_listed_period"]
+        bound = poll["absence_bound_at"]
+        if bound is not None and (absent is None or bound >= absent["absence_bound_at"]):
             absent = poll
     return absent, first
 
@@ -164,7 +190,7 @@ def summarize(rows, states, polls):
         else:
             end = mis.instant(upper) + witness.GEN_RESOLUTION
             absent = group["last_absent_poll"]
-            if absent is not None and end <= mis.instant(absent["captured_at"]):
+            if absent is not None and end <= mis.instant(absent["absence_bound_at"]):
                 disposition = "WitnessedBeforeAbsentPoll"
             elif group["first_poll_at_or_past_target"] is not None:
                 disposition = "HindcastOnly"

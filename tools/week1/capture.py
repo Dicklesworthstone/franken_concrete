@@ -68,9 +68,9 @@ STATCAN_VECTORS = {  # the vectors R6 sampled (planning/research/R6_samples/STAT
 }
 
 # (source_id, lane, (tier, licence), kind, target)
+MIS_LISTING = "https://www.usgs.gov/centers/national-minerals-information-center/cement-statistics-and-information"
 SOURCES = [
-    ("USGS-14", "RL-CON-01/02", PD, "usgs_mis",
-     "https://www.usgs.gov/centers/national-minerals-information-center/cement-statistics-and-information"),
+    ("USGS-14", "RL-CON-01/02", PD, "usgs_mis", MIS_LISTING),
     ("BLS-01..08,14", "RL-CON-03", PD, "bls_v1", "https://api.bls.gov/publicAPI/v1/timeseries/data/"),
     ("CEN-08", "RL-CON-04", PD, "census_c30", "https://www.census.gov/construction/c30/current/index.html"),
     ("CA-01", "RL-CON-07", OGL, "statcan", "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods"),
@@ -109,6 +109,8 @@ def sha256(path):
 def fetch(url, body=None, content_type=None, dest=None):
     """GET or POST; stream to `dest`. Returns (meta, error_text)."""
     headers = {"User-Agent": UA, "Accept": "*/*"}
+    if url == MIS_LISTING:
+        headers["Cache-Control"] = "no-cache"
     if content_type:
         headers["Content-Type"] = content_type
     req = urllib.request.Request(url, data=body, headers=headers, method="POST" if body is not None else "GET")
@@ -125,6 +127,9 @@ def fetch(url, body=None, content_type=None, dest=None):
         meta = {"http_status": r.status, "final_url": r.geturl(),
                 "last_modified": r.headers.get("Last-Modified"), "etag": r.headers.get("ETag"),
                 "content_type": r.headers.get("Content-Type")}
+        if url == MIS_LISTING:
+            meta.update(http_date=r.headers.get("Date"), http_age=r.headers.get("Age"),
+                        request_cache_control=headers["Cache-Control"])
         # A bounded read can return EOF without raising IncompleteRead even when
         # Content-Length promised more bytes. Never publish a partial response.
         expected = r.headers.get("Content-Length") if not r.headers.get("Transfer-Encoding") else None
