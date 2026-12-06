@@ -80,30 +80,93 @@ def observations(raw, target, release, captured, pairs, states):
     return result
 
 
-def api_vintages(target, release, pairs, states):
+def archive_rows():
     with capture.MANIFEST.open("rb") as stream:
         fcntl.flock(stream, fcntl.LOCK_SH)
         manifest = stream.read()
+    rows = [pl.parse_json(line) for line in manifest.splitlines()]
+    return pl.sha(manifest), [row for row in rows
+                              if row.get("schema") == capture.SCHEMA and row.get("source_id") == SOURCE
+                              and row.get("lane") == pl.LANE and row.get("captured_unix_us") is not None]
+
+
+def verified_bytes(row, *, url, method):
+    verified = verify_capture.verify(row, require_dates=False)
+    if verified["fetch_outcome"] != "Records":
+        return None
+    if (row.get("method") != method or row.get("url") != url or row.get("final_url") != url
+            or row.get("http_status") != 200 or (method == "GET" and row.get("request_sha256") is not None)):
+        raise ValueError("unexpected source for a BLS PPI response")
+    raw = verify_capture.object_path(row).read_bytes()
+    if pl.sha(raw) != verified["sha256"]:
+        raise pl.Refusal(222, "BLS snapshot changed after verification")
+    return raw
+
+
+def api_vintages(rows, target, release, pairs, states):
     vintages = []
-    for line in manifest.splitlines():
-        row = pl.parse_json(line)
-        if (row.get("schema") != capture.SCHEMA or row.get("source_id") != SOURCE
-                or row.get("lane") != pl.LANE or row.get("captured_unix_us") is None):
+    for row in rows:
+        if row.get("url") != ENDPOINT:
             continue
-        # A transport failure supplies no observed indices. All eligible stored rows replay.
-        verified = verify_capture.verify(row, require_dates=False)
-        if verified["fetch_outcome"] != "Records":
+        raw = verified_bytes(row, url=ENDPOINT, method="POST")
+        if raw is not None:
+            captured = pl.instant(row["captured_at"])
+            vintages.append({"captured_at": pl.stamp(captured), "snapshot_sha256": row["sha256"],
+                             "series": observations(raw, target, release, captured, pairs, states)})
+    return sorted(vintages, key=lambda v: (v["captured_at"], v["snapshot_sha256"]))
+
+
+def original_edition(rows, target, release):
+    """Reconstruct the dated report and its matching release notice from verified archive objects."""
+    workbook_url, notice_url = capture.edition.urls(target, release)
+    notices, workbooks = {}, {}
+    excluded = []
+    for row in sorted(rows, key=lambda r: (pl.instant(r["captured_at"]), r.get("sha256") or "")):
+        url = row.get("url")
+        if url not in (workbook_url, notice_url):
             continue
-        if (row.get("method") != "POST" or row.get("url") != ENDPOINT or row.get("final_url") != ENDPOINT
-                or row.get("http_status") != 200):
-            raise ValueError("unexpected source for a BLS PPI response")
-        raw = verify_capture.object_path(row).read_bytes()
-        if pl.sha(raw) != verified["sha256"]:
-            raise pl.Refusal(222, "BLS snapshot changed after verification")
-        captured = pl.instant(verified["recorded_at"])
-        vintages.append({"captured_at": pl.stamp(captured), "snapshot_sha256": verified["sha256"],
-                         "series": observations(raw, target, release, captured, pairs, states)})
-    return pl.sha(manifest), sorted(vintages, key=lambda v: (v["captured_at"], v["snapshot_sha256"]))
+        raw = verified_bytes(row, url=url, method="GET")
+        if raw is None:
+            continue
+        captured = pl.instant(row["captured_at"])
+        if captured < release:
+            raise ValueError("dated PPI edition captured before its publication clock")
+        evidence = {"snapshot_sha256": row["sha256"], "captured_at": pl.stamp(captured), "url": url}
+        if url == notice_url:
+            capture.edition.check_notice(raw, target, release)
+            notices.setdefault(row["sha256"], evidence)
+            continue
+        # A dated URL can serve corrected bytes. Require release-day publisher version evidence.
+        refreshed = capture.refresh_time(row.get("last_modified"))
+        if (refreshed is None or pl.instant(refreshed) > captured or
+                pl.instant(refreshed).astimezone(capture.edition.NY).date() != release.astimezone(capture.edition.NY).date()):
+            excluded.append({**evidence, "reason": "WorkbookVersionOutsideReleaseDayOrUnknown"})
+            continue
+        values = capture.edition.indices(capture.mis.sheets(raw), target, release, pl.SERIES)
+        workbooks.setdefault(row["sha256"], {**evidence, "last_modified": refreshed, "series": values})
+
+    # The HTML container itself may change; every accepted notice independently states the same
+    # title and clock. Conflicting eligible workbook bytes have no automatic first-version ordering.
+    notice = next(iter(notices.values()), None)
+    if len(workbooks) > 1:
+        return {"status": "ConflictingEditionVersions", "notice": notice,
+                "workbooks": list(workbooks.values()), "excluded": excluded}, {}
+    workbook = next(iter(workbooks.values()), None)
+    evidence = {"status": "VerifiedEdition" if workbook and notice else "PendingOriginalRelease",
+                "notice": notice, "workbook": workbook, "excluded": excluded}
+    outcomes = {}
+    if workbook and notice:
+        if pl.instant(workbook["captured_at"]).astimezone(capture.edition.NY).date() != release.astimezone(capture.edition.NY).date():
+            evidence["status"] = "RetrospectiveEdition"
+            return evidence, {}
+        available = workbook["captured_at"]
+        for series, pair in workbook["series"].items():
+            if None not in (pair["index"], pair["previous_index"]):
+                outcomes[series] = {"status": "Resolved", "snapshot_sha256": workbook["snapshot_sha256"],
+                                    "published_at_us": str(ppi_panel._micros(pl.stamp(release))),
+                                    "captured_at_us": str(ppi_panel._micros(available)),
+                                    "outcome": change(pair["index"], pair["previous_index"])}
+    return evidence, outcomes
 
 
 def assess(path, tape_sha256, target, *, replay=False):
@@ -116,11 +179,15 @@ def assess(path, tape_sha256, target, *, replay=False):
     records = witness.read_records(witness.witness_path(path))
     states = witness.status(path, rows=rows, records=records)
     release = pl.instant(selected[0]["registration"]["posted_release_at"])
-    manifest_sha, vintages = api_vintages(target, release, panel["pairs"], states)
-    # An API response has no immutable original-release identifier. A preliminary flag and a
-    # matching release calendar are insufficient to promote any observation to FirstPrint.
+    manifest_sha, archived = archive_rows()
+    edition, outcomes = original_edition(archived, target, release)
+    eligible = {pair["candidate"]["target"]["series"] for pair in panel["pairs"]
+                if all(states[pair[role]["registration_sha256"]][0] == "Witnessed"
+                       for role in ("candidate", "baseline"))}
+    paired = {key: value for key, value in outcomes.items() if key in eligible}
     if replay:
-        return panel
+        return ppi_panel.build_panel(selected, paired)
+    vintages = api_vintages(archived, target, release, panel["pairs"], states)
     return {
         "lane": pl.LANE, "target_period": target, "scheduled_release_at": pl.stamp(release),
         "forecast_tape_sha256": tape_sha256, "manifest_sha256": manifest_sha,
@@ -128,8 +195,10 @@ def assess(path, tape_sha256, target, *, replay=False):
         "registrations": [{"registration_sha256": row["sha256"], "series": row["registration"]["series"],
                            "protocol": row["registration"]["learning_protocol"], "witness": states[row["sha256"]][0],
                            "witness_t_hi": states[row["sha256"]][1]} for row in selected],
-        "settlement": "PendingOriginalRelease", "expected_pairs": str(len(panel["pairs"])),
-        "settled_pairs": "0", "skill_count": "0", "api_vintages": vintages,
+        "settlement": ("Resolved" if len(paired) == len(panel["pairs"]) else
+                       "PartialOrUnwitnessed" if edition["status"] == "VerifiedEdition" else edition["status"]),
+        "expected_pairs": str(len(panel["pairs"])), "settled_pairs": str(len(paired)),
+        "first_print": edition, "resolved_outcomes": paired, "skill_count": "0", "api_vintages": vintages,
     }
 
 

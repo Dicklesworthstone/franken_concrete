@@ -58,6 +58,10 @@ _spec = importlib.util.spec_from_file_location("mis_preledger", pathlib.Path(__f
 mis = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mis)
 
+_spec = importlib.util.spec_from_file_location("ppi_edition", pathlib.Path(__file__).with_name("ppi_edition.py"))
+edition = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(edition)
+
 PD = ("T1", "US public domain (federal work); cite publisher")
 OGL = ("T2-OPEN", "Open Government Licence - Canada")
 
@@ -400,6 +404,20 @@ def inspect_payload(source, name, path):
                 latest[kind] = period
             return "Records", None, {"latest_listed_periods": latest}
         return "Records", None, None
+    if source == "BLS-01..08,14" and name.endswith((".xlsx", ".htm")):
+        try:
+            for target, stamp in mis.pl.RELEASES.items():
+                release = mis.instant(stamp)
+                workbook, notice = edition.urls(target, release)
+                if name == workbook.rsplit("/", 1)[1]:
+                    edition.indices(mis.sheets(path.read_bytes()), target, release, mis.pl.SERIES)
+                    return "Records", None, {"valid_period": target}
+                if name == notice.rsplit("/", 1)[1]:
+                    edition.check_notice(path.read_bytes(), target, release)
+                    return "Records", None, {"valid_period": target, "published_at": stamp}
+            raise ValueError("unknown dated PPI edition")
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError, ET.ParseError, zipfile.BadZipFile) as err:
+            return "QueryOrApiFailure", f"invalid PPI edition: {err}", None
     if source == "BLS-01..08,14":
         return json_check(bls_ok)(path)
     if source in STATCAN_VECTORS:
@@ -496,14 +514,27 @@ def mis_capture_history():
     return min(periods, default=None), stored
 
 
+def poll_ppi_edition(target):
+    """Capture the period-specific release and workbook, including independent failures."""
+    for url in edition.urls(target, mis.instant(mis.pl.RELEASES[target])):
+        yield record("BLS-01..08,14", "RL-CON-03", PD, url, url.rsplit("/", 1)[1],
+                     note="Source: U.S. Bureau of Labor Statistics, dated PPI release archive")
+
+
 def poll_source(source_id, lane, tl, kind, target):
     if kind == "url":
         name = ("H_SUBPART_LEVEL_INFORMATION_RY2023.json" if source_id == "EPA-09"
                 else target.rstrip("/").split("/")[-1])
         yield record(source_id, lane, tl, target, name)
     elif kind == "bls_v1":
-        body = json.dumps({"seriesid": BLS_SERIES, "startyear": "2024", "endyear": "2026"}).encode()
-        yield record(source_id, lane, tl, target, "bls_v1_ppi_2024_2026.json", body, "application/json")
+        year = now()[0].year
+        body = json.dumps({"seriesid": BLS_SERIES, "startyear": str(year - 2), "endyear": str(year)}).encode()
+        row = record(source_id, lane, tl, target, f"bls_v1_ppi_{year - 2}_{year}.json", body, "application/json")
+        yield row
+        if row["fetch_outcome"] == "Records":
+            latest = max(row["valid_period"][sid] for sid in mis.pl.SERIES)
+            if latest in mis.pl.RELEASES:
+                yield from poll_ppi_edition(latest)
     elif kind == "statcan":
         body = json.dumps([{"vectorId": v, "latestN": 36} for v in STATCAN_VECTORS[source_id]]).encode()
         yield record(source_id, lane, tl, target, f"statcan_{source_id}_latest36.json", body, "application/json")
@@ -561,9 +592,14 @@ def main(argv=None):
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--only", nargs="+", choices=[s[0] for s in SOURCES], metavar="SOURCE_ID",
                        help="poll only the named Week-1 sources")
+    group.add_argument("--ppi-edition", choices=sorted(mis.pl.RELEASES), metavar="YYYY-MM",
+                       help="capture the official BLS release and detailed workbook for a registered reference month")
     group.add_argument("--register-r6", action="store_true", help="register the dated R6 research samples")
     args = parser.parse_args(argv)
     subprocess.run(["b3sum", "--version"], capture_output=True, check=True)
+    if args.ppi_edition:
+        results = list(poll_ppi_edition(args.ppi_edition))
+        return 0 if all(row["fetch_outcome"] == "Records" for row in results) else 4
     if args.register_r6:
         register_r6()
         return 0

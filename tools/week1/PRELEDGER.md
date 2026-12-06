@@ -90,9 +90,26 @@ computes the log change from that response and rounds half-even to twelve decima
 before cutoff it also reports exact candidate and baseline weighted pinball losses. Later captures keep their own
 digest, operands and losses so revisions can be inspected.
 
-The November batch currently has six outstanding pairs. The BLS API provides no immutable first-publication
-identifier for its monthly index values. An API observation, including one marked preliminary, is descriptive.
-The replay panel retains its registrations and unresolved rows until the original release can be established.
+A BLS poll also captures the official monthly Detailed Report workbook and its dated news release for the
+latest registered reference month in the API. To retrieve a particular edition independently of the API, run
+
+```sh
+python3 -I tools/week1/capture.py --ppi-edition 2026-11
+```
+
+The original-edition resolver checks the news release's reference month and embargo time against the
+registered schedule. It verifies the workbook cover, link to that news release, Table 9's NSA commodity
+codes and adjacent month headers. The two displayed index levels come from the same workbook. On the
+published October 2026 edition, for example, ready-mix concrete goes from 395.309 to 394.843.
+Source: U.S. Bureau of Labor Statistics, [PPI Detailed Report archive](https://www.bls.gov/ppi/detailed-report/).
+
+For paired settlement the workbook must have been captured on release day in New York, with a release-day
+HTTP Last-Modified timestamp and one unambiguous edition digest. A later first retrieval stays
+`RetrospectiveEdition`. Conflicting eligible versions, missing indices or a missing on-time witness keep
+affected pairs open. In the audit, `first_print` contains the publisher evidence, and
+`resolved_outcomes` binds each eligible outcome to the workbook digest. The replay exports those same
+outcomes as `FirstPrint`; claims of skill require separate inference evidence. The November tape currently
+has six outstanding pairs. API responses continue to support descriptive revision comparisons.
 
 ## RL-CON-01 and RL-CON-02 (USGS MIS)
 
