@@ -152,6 +152,18 @@ Use `--stage discharge` with actual readings to check an observed discharge. A t
 revolutions or both. A later clock origin can change the ticket reading while physical age still runs from first
 cement–water contact. All inputs here describe a synthetic ticket. The command has no dispatch effect.
 
+## Reserve dispatch capacity in simulation
+
+`fconc dispatch reservations --input fixtures/dispatch/reservations.json` replays a supplied schedule of
+hard commitments. An allocation can require a pump and several trucks together. A booking succeeds only when
+every pool can cover the entire service window. Converting a live option transfers its existing slots to the
+order. Another booking can claim an unconverted option's slots at its expiry tick.
+
+In the fixture, the first pour converts and holds three of four trucks and the only pump. The second option
+expires. The final queries return one free truck during the first pour, zero free pumps, and all four trucks
+during the later window. Exact retries leave these counts unchanged. The command simulates reusable slots
+and does not dispatch equipment or calculate fees.
+
 ## Score a complete hypothetical forecast
 
 `fconc forecast score` now computes exact weighted quantile, Winkler interval, WIS, binary Brier and

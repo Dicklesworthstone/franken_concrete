@@ -251,3 +251,16 @@ Missing/blank `tzdb` or zone pins refuse `237`, spring-forward gaps or ambiguous
 refuse `238`, and out-of-support instants refuse `171`. The executable fixture `fixtures/time/chicago_dst_projection.json`
 exercises the Chicago 2026 fall-back fold under `earlier` policy, and `tests/time_project.rs` exercises UTC<->civil
 round-trip plus `238`, `237`, and `175` refusals.
+
+## Dispatch reservations
+
+`dispatch reservations --input PATH` replays a supplied `fconc.dispatch.reservations.v1` schedule.
+Resources declare positive whole-slot capacities. Bookings identify every resource they need and a half-open
+service window. Use `reserve` with an exclusive conversion deadline, or `book_order` with a firm order ID.
+A `convert` event transfers the reserved slots to the order in place. A `cancel` event releases a cancellable
+booking before service, and `tick` advances the simulation clock. Event IDs identify exact retries.
+
+Queries report the minimum number of free slots throughout each requested window as of the final event.
+The result includes the input digest, allocation states, order IDs, claims and replay counts.
+A conflicting claim or an expired conversion returns `FCONC-REF-866` (exit 3).
+The executable scenario in `fixtures/dispatch/reservations.json` covers a pump, four trucks and two pours.

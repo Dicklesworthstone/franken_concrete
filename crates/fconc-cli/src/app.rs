@@ -7,6 +7,7 @@ mod investigation;
 mod kiln;
 mod ledger;
 mod load;
+mod reservations;
 mod scenario;
 mod scorecard;
 mod source_availability;
@@ -759,6 +760,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::KilnClinker => kiln::clinker(args)?,
         Verb::KilnCalcine => kiln::calcine(args)?,
         Verb::BatchWater => water::balance(args)?,
+        Verb::DispatchReservations => reservations::replay(args)?,
         Verb::LoadCheck => load::check(args)?,
         Verb::QualityFcr => quality_fcr(args)?,
         Verb::QualityEvaluate => quality_evaluate(args)?,

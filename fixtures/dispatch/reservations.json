@@ -1,0 +1,88 @@
+{
+  "schema": "fconc.dispatch.reservations.v1",
+  "initial_us": "0",
+  "resources": [
+    {
+      "resource": "pump",
+      "slots": "1"
+    },
+    {
+      "resource": "truck",
+      "slots": "4"
+    }
+  ],
+  "events": [
+    {
+      "kind": "reserve",
+      "id": "e1",
+      "at_us": "0",
+      "allocation": "pour-a",
+      "start_us": "20",
+      "end_us": "40",
+      "expires_us": "10",
+      "claims": [
+        {
+          "resource": "pump",
+          "slots": "1"
+        },
+        {
+          "resource": "truck",
+          "slots": "3"
+        }
+      ],
+      "cancellable": true
+    },
+    {
+      "kind": "reserve",
+      "id": "e2",
+      "at_us": "0",
+      "allocation": "pour-b",
+      "start_us": "40",
+      "end_us": "50",
+      "expires_us": "10",
+      "claims": [
+        {
+          "resource": "truck",
+          "slots": "4"
+        }
+      ],
+      "cancellable": true
+    },
+    {
+      "kind": "convert",
+      "id": "e3",
+      "at_us": "8",
+      "allocation": "pour-a",
+      "order": "confirmed-a"
+    },
+    {
+      "kind": "tick",
+      "id": "e4",
+      "at_us": "10"
+    },
+    {
+      "kind": "convert",
+      "id": "e3",
+      "at_us": "8",
+      "allocation": "pour-a",
+      "order": "confirmed-a"
+    }
+  ],
+  "queries": [
+    {
+      "resource": "truck",
+      "start_us": "20",
+      "end_us": "40"
+    },
+    {
+      "resource": "pump",
+      "start_us": "20",
+      "end_us": "40"
+    },
+    {
+      "resource": "truck",
+      "start_us": "40",
+      "end_us": "50"
+    }
+  ]
+}

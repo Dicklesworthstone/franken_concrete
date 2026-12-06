@@ -340,6 +340,17 @@ pub fn schema_json(id: &str) -> Option<Json> {
         "FMT-KILN-CLINKER-OUT-1" => &["scope", "route", "basis", "result", "limitation"],
         "FMT-KILN-CALCINE-IN-1" => Verb::KilnCalcine.spec().arguments,
         "FMT-KILN-CALCINE-OUT-1" => &["scope", "solids", "co2", "carbon", "limitation"],
+        "FMT-DISPATCH-RESERVATIONS-IN-1" => Verb::DispatchReservations.spec().arguments,
+        "FMT-DISPATCH-RESERVATIONS-OUT-1" => &[
+            "scope",
+            "input_digest",
+            "as_of_us",
+            "applied_events",
+            "duplicate_events",
+            "allocations",
+            "availability",
+            "limitation",
+        ],
         "FMT-BATCH-WATER-IN-1" => Verb::BatchWater.spec().arguments,
         "FMT-BATCH-WATER-OUT-1" => &[
             "scope",
