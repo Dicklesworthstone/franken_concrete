@@ -1,4 +1,6 @@
 //! Exact read-only batch yield and period cement reconciliation (§§12.2–12.5, 18.6).
+pub mod calibration;
+
 use crate::refusal::RefusalCode;
 use crate::units::{Rational, Result, UnitError};
 use std::collections::{BTreeMap, BTreeSet};

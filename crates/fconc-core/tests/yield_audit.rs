@@ -142,3 +142,129 @@ fn invalid_loads_and_periods_cannot_enter_a_supported_total() {
     bad.gross_lb = bad.tare_lb;
     assert!(check(&[bad]).is_err());
 }
+
+mod checkweights {
+    use super::*;
+    use fconc_core::yield_audit::calibration::{CheckPoint, Estimate, ScaleCurve, reconcile_with_curves};
+
+    fn curve(id: &str, start: i64, end: i64) -> ScaleCurve {
+        ScaleCurve {
+            id: id.into(),
+            plant: "A".into(),
+            scale: "hopper".into(),
+            checked_us: 0,
+            valid_from_us: start,
+            valid_until_us: end,
+            capacity_lb: n(10000),
+            test_weights_lb: n(1000),
+            error_lb: n(0),
+            drift_lb_per_day: n(0),
+            points: vec![
+                CheckPoint { applied_lb: n(0), indicated_lb: n(0), substitution_ref: None },
+                CheckPoint { applied_lb: n(5000), indicated_lb: n(5035), substitution_ref: Some("strain-1".into()) },
+                CheckPoint { applied_lb: n(10000), indicated_lb: n(10070), substitution_ref: Some("strain-2".into()) },
+            ],
+        }
+    }
+
+    #[test]
+    fn piecewise_inverse_interpolates_between_the_bracketing_steps_only() {
+        let mut c = curve("old", 0, 8);
+        c.points[1].indicated_lb = n(5100);
+        let mut a = load();
+        a.components_lb.insert("cement".into(), n(7585));
+        let independent = independent(point(7300));
+        let (raw, calibration) =
+            reconcile_with_curves(&scope(), "hopper", &[a], &stock(), Some(&independent), &[c]).unwrap();
+        let p = calibration.period.unwrap();
+        assert_eq!(raw.indicated_cement_lb, n(7585));
+        assert_eq!(p.cement_lb, point(7500));
+        assert_eq!(p.indicated_minus_calibrated_lb, point(85));
+        assert_eq!(p.weighed_minus_calibrated_lb, Some(point(-200)));
+        assert_eq!(raw.separated.unwrap().weighed_minus_design_lb, point(1700));
+    }
+
+    #[test]
+    fn drift_grows_with_time_and_the_error_of_one_scale_accumulates_for_every_load() {
+        let day = 86_400_000_000;
+        let mut s = scope();
+        s.start_us = 0;
+        s.end_us = 3 * day;
+        let mut c = curve("check-at-zero", 0, s.end_us);
+        c.error_lb = n(2);
+        c.drift_lb_per_day = n(1);
+        let mut a = load();
+        a.batched_us = day;
+        let mut b = load();
+        b.batched_us = 2 * day;
+        b.id = "ticket-2".into();
+        let (_, corrected) = reconcile_with_curves(&s, "hopper", &[a, b], &stock(), None, &[c]).unwrap();
+        assert_eq!(corrected.period.unwrap().cement_lb, Bounds { low: n(11193), high: n(11207) });
+    }
+
+    #[test]
+    fn prospective_revision_never_backfills_a_load_or_revives_a_superseded_curve() {
+        let mut old = curve("original", 3, 100);
+        old.points[2].indicated_lb = n(10000);
+        let mut new = curve("replacement", 5, 7);
+        new.checked_us = 5;
+        let loads: Vec<_> = (2..8)
+            .map(|t| {
+                let mut l = load();
+                l.id = t.to_string();
+                l.batched_us = t;
+                l
+            })
+            .collect();
+        let (_, audit) = reconcile_with_curves(&scope(), "hopper", &loads, &stock(), None, &[new, old]).unwrap();
+        assert!(audit.period.is_none());
+        assert!(matches!(audit.loads[0].estimate, Estimate::Unverified("NoEffectiveCurve")));
+        assert_eq!(audit.loads[1].curve.as_deref(), Some("original"));
+        assert_eq!(audit.loads[3].curve.as_deref(), Some("replacement"));
+        assert!(matches!(audit.loads[3].estimate,Estimate::Supported{nominal_lb,..} if nominal_lb==n(5600)));
+        assert!(matches!(audit.loads[5].estimate, Estimate::Unverified("Expired")));
+    }
+
+    #[test]
+    fn exact_endpoints_are_supported_but_neither_end_is_extrapolated() {
+        let mut c = curve("curve", 0, 8);
+        c.points[0].applied_lb = n(100);
+        c.points[0].indicated_lb = n(111);
+        let loads: Vec<_> = [n(110), n(111), n(10070), q(100701, 10)]
+            .into_iter()
+            .enumerate()
+            .map(|(i, r)| {
+                let mut l = load();
+                l.id = i.to_string();
+                l.components_lb.insert("cement".into(), r);
+                l
+            })
+            .collect();
+        let (_, report) = reconcile_with_curves(&scope(), "hopper", &loads, &stock(), None, &[c]).unwrap();
+        assert!(report.period.is_none());
+        assert!(matches!(report.loads[0].estimate, Estimate::Unverified("OutsideIndicatedRange")));
+        assert!(matches!(report.loads[1].estimate, Estimate::Supported{nominal_lb,..} if nominal_lb==n(100)));
+        assert!(matches!(report.loads[2].estimate, Estimate::Supported{nominal_lb,..} if nominal_lb==n(10000)));
+        assert!(matches!(report.loads[3].estimate, Estimate::Unverified("OutsideIndicatedRange")));
+    }
+
+    #[test]
+    fn certificate_load_and_evidence_failures_refuse_110() {
+        let check = |rows: &[ScaleCurve]| {
+            reconcile_with_curves(&scope(), "hopper", &[load()], &stock(), None, rows).err().unwrap().code
+        };
+        let mut c = curve("c", 0, 8);
+        c.test_weights_lb = n(999);
+        assert_eq!(check(&[c]), RefusalCode::BatchToleranceExceeded);
+        let mut c = curve("c", 0, 8);
+        c.points[2].substitution_ref = None;
+        assert_eq!(check(&[c]), RefusalCode::BatchToleranceExceeded);
+        let mut c = curve("c", 0, 8);
+        c.points[2].indicated_lb = c.points[1].indicated_lb;
+        assert_eq!(check(&[c]), RefusalCode::BatchToleranceExceeded);
+        let mut c = curve("c", 0, 8);
+        c.checked_us = 3;
+        assert_eq!(check(&[c]), RefusalCode::BatchToleranceExceeded);
+        assert_eq!(check(&[curve("a", 0, 8), curve("b", 0, 8)]), RefusalCode::BatchToleranceExceeded);
+    }
+}

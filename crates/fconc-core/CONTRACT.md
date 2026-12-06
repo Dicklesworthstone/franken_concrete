@@ -581,3 +581,10 @@ The bounded small-instance oracle compares complete schedules on served volume i
 The bounded repair pass starts from the insertion result. It may rearrange one previously accepted complete pour
 to admit a waitlisted pour. Each accepted move preserves immutable commitments and all prior admissions. The result
 reports search truncation and a residual gap when the exact comparator is available.
+
+## Scale checkweights
+
+`yield_audit::calibration` estimates weighed cement from recorded indications using a scoped multipoint
+inverse curve, instrument error bounds and elapsed-time drift. A replacement curve supersedes its predecessor.
+Readings outside the active curve's load or effective-time range retain their raw evidence and prevent a
+period-wide calibrated estimate. Independent weighing remains a separate comparison.

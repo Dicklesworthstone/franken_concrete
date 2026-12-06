@@ -154,7 +154,10 @@ The first example releases 44.0095 kg of process CO₂ and splits it equally bet
 weights and calculates cubic yards using measured and reference concrete densities. It reconciles the loads with
 opening stock, receipts, other withdrawals and closing stock for the declared plant, silo and period.
 An independently weighed cement sample with matching coverage can distinguish scale indication error from actual
-overbatch. Without that evidence the command reports the unresolved discrepancy.
+overbatch. The optional `calibrations` input also accepts dated multipoint scale checkweights and their uncertainty.
+`fixtures/batch/checkweight_audit.json` shows how a supported scale correction changes the inferred cement use.
+The report preserves raw indications, flags batches outside calibration support, and exposes disagreement
+between the calibrated result and an independent weighing.
 
 ## Check a simulated load ticket
 

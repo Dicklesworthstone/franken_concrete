@@ -57,3 +57,34 @@ fn same_instrument_and_scope_errors_refuse_and_a_json_number_is_not_an_exact_mas
         assert!(result.get("refusal").unwrap().encode().contains(code));
     }
 }
+
+const CHECKS: &str = include_str!("../../../fixtures/batch/checkweight_audit.json");
+
+#[test]
+fn checkweights_preserve_independent_evidence_and_expose_uncovered_batches() {
+    let result = run("calibration", CHECKS, 0);
+    let p = field(&result, &["data", "period"]);
+    assert_eq!(field(p, &["calibration", "totals", "cement_lb", "low"]), &ratio("11199", "2"));
+    assert_eq!(field(p, &["separation", "weighed_minus_design", "direction"]), &Json::str("Equal"));
+    let out =
+        run("expired-curve", &CHECKS.replace("\"valid_until_us\": \"1000000\"", "\"valid_until_us\": \"500000\""), 0);
+    let c = field(&out, &["data", "period", "calibration"]);
+    assert_eq!(field(c, &["totals"]), &Json::Null);
+    let Json::Arr(rows) = field(c, &["loads"]) else { panic!("loads") };
+    assert_eq!(field(&rows[0], &["result", "refusal"]), &Json::str("FCONC-REF-110"));
+    let invalid =
+        run("short-checkweights", &CHECKS.replace("\"test_weights_lb\": \"1000\"", "\"test_weights_lb\": \"999\""), 3);
+    assert!(invalid.get("refusal").unwrap().encode().contains("110"));
+}
+
+#[test]
+fn calibration_can_separate_a_scale_discrepancy_with_no_second_batch_weighing() {
+    let mut input = Json::parse(CHECKS).unwrap();
+    let Json::Obj(fields) = &mut input else { unreachable!() };
+    fields.retain(|(k, _)| k != "weighed_cement");
+    let result = run("checkweights-only", &input.encode(), 0);
+    let separation = field(&result, &["data", "period", "separation"]);
+    assert_eq!(field(separation, &["state"]), &Json::str("CheckweightEstimate"));
+    assert_eq!(field(separation, &["indicated_minus_calibrated", "direction"]), &Json::str("Above"));
+    assert_eq!(field(separation, &["calibrated_minus_design", "direction"]), &Json::str("NonIdentifiable"));
+}
