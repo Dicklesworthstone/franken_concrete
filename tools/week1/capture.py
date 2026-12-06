@@ -15,6 +15,9 @@ Only T1 (US public domain) and T2-OPEN (Open Government Licence - Canada) source
 until BD-003's per-operation SourceRights exist. Stdlib only; BLAKE3 comes from the `b3sum` binary.
 
 Usage:  python3 -I tools/week1/capture.py [--only SOURCE_ID ... | --register-r6]
+MIS polls refresh the latest workbook and PDF separately. After collection begins, each poll also fetches
+still-listed documents in the collection window that have no successful capture, including versioned URLs.
+A catch-up records its actual receipt time. It cannot reconstruct a missing earlier observation.
 An incomplete poll keeps the observations, names the failed sources and exits 4.
 """
 
@@ -387,8 +390,15 @@ def inspect_payload(source, name, path):
     if not path.stat().st_size:
         return "QueryOrApiFailure", "empty body", None
     if source in {"CEN-08", "USGS-14"} and name == "landing.html":
-        if not release_links(source, path):
+        links = release_links(source, path)
+        if not links:
             return "QueryOrApiFailure", "publisher listing has no recognized release link", None
+        if source == "USGS-14":
+            latest = {}
+            for href in links:
+                period, kind = mis_release(pathlib.PurePosixPath(urllib.parse.urlsplit(href).path).name)
+                latest[kind] = period
+            return "Records", None, {"latest_listed_periods": latest}
         return "Records", None, None
     if source == "BLS-01..08,14":
         return json_check(bls_ok)(path)
@@ -424,7 +434,7 @@ class ListingParser(HTMLParser):
                 self.links.add(href.strip())
 
 
-def release_links(source, path):
+def release_links(source, path, *, since=None, stored=(), base_url=MIS_LISTING):
     parser = ListingParser()
     parser.feed(path.read_text(encoding="utf-8", errors="replace"))
     parser.close()
@@ -439,13 +449,51 @@ def release_links(source, path):
         name = pathlib.PurePosixPath(url.path).name
         if source == "CEN-08":
             if name.lower() in {"release.xlsx", "release.xls"}:
-                found.append(("", href))
+                found.append(("", "census", href))
         else:
             release = mis_release(name)
             if release:
-                found.append((release[0], href))
-    newest = max((period for period, _ in found), default=None)
-    return [href for period, href in found if period == newest]
+                found.append((*release, href))
+    newest = {}
+    for period, kind, _ in found:
+        newest[kind] = max(period, newest.get(kind, ""))
+    return [href for period, kind, href in found
+            if period == newest[kind]
+            or (since is not None and period >= since and urllib.parse.urljoin(base_url, href) not in stored)]
+
+
+def mis_capture_history():
+    """Return the beginning of prospective collection and URLs with a stored, successful response."""
+    periods, stored = set(), set()
+    try:
+        stream = MANIFEST.open("rb")
+    except FileNotFoundError:
+        return None, stored
+    with stream:
+        fcntl.flock(stream, fcntl.LOCK_SH)
+        for row in map(mis.parse_json, stream):
+            if row.get("schema") != SCHEMA or row.get("source_id") != "USGS-14" or row.get("method") != "GET":
+                continue
+            url = row["url"]
+            if url == MIS_LISTING and row.get("fetch_outcome") == "Records":
+                # The listing is durable before the first download, including on an interrupted initial poll.
+                listing = row.get("latest_listed_periods", {})
+                if not isinstance(listing, dict) or any(
+                        kind not in {"pdf", "xlsx"} or not isinstance(period, str)
+                        or not re.fullmatch(r"[0-9]{4}-(?:0[1-9]|1[0-2])", period)
+                        for kind, period in listing.items()):
+                    raise ValueError("invalid latest_listed_periods on archived MIS listing")
+                periods.update(listing.values())
+                continue
+            release = mis_release(pathlib.PurePosixPath(urllib.parse.urlsplit(url).path).name)
+            if release:
+                # Legacy manifests have only the document requests to establish their collection window.
+                periods.add(release[0])
+                digest = row.get("sha256")
+                if (row.get("fetch_outcome") == "Records" and row.get("store") in {"repo", "local"}
+                        and isinstance(digest, str) and mis.pl.DIGEST.fullmatch(digest)):
+                    stored.add(url)
+    return min(periods, default=None), stored
 
 
 def poll_source(source_id, lane, tl, kind, target):
@@ -460,13 +508,14 @@ def poll_source(source_id, lane, tl, kind, target):
         body = json.dumps([{"vectorId": v, "latestN": 36} for v in STATCAN_VECTORS[source_id]]).encode()
         yield record(source_id, lane, tl, target, f"statcan_{source_id}_latest36.json", body, "application/json")
     elif kind in ("usgs_mis", "census_c30"):
+        since, stored = mis_capture_history() if kind == "usgs_mis" else (None, ())
         page = record(source_id, lane, tl, target, "landing.html",
                       note="the listing page, kept as evidence of what the poll found")
         yield page
         if page["fetch_outcome"] == "Records":
             page_path = (ROOT / page["path"] if page["store"] == "repo" else
                          LOCAL_ROOT / page["path"].removeprefix("$BIG_SCRATCH/franken_concrete/first-print/"))
-            for href in release_links(source_id, page_path):
+            for href in release_links(source_id, page_path, since=since, stored=stored, base_url=page["final_url"]):
                 url = urllib.parse.urljoin(page["final_url"], href)
                 yield record(source_id, lane, tl, url, pathlib.PurePosixPath(urllib.parse.urlsplit(url).path).name)
     else:

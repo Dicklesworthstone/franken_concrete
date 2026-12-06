@@ -82,7 +82,7 @@ def verify(row, require_dates):
     # Legacy rows may contain a combined period/flag or period/release string. Derive those views
     # from the archived bytes. For the newer writer the separated fields must agree on replay.
     if "refreshed_at" in row or row["store"] is None:
-        check_keys = [k for k in dates if k != "refreshed_at_basis" or "refreshed_at_basis" in row]
+        check_keys = [k for k in dates if k not in {"refreshed_at_basis", "latest_listed_periods"} or k in row]
         if any(dates[k] != row.get(k) for k in check_keys):
             raise MetadataError("FCONC-REF-273: manifest clocks or period metadata differ from archived evidence")
     if require_dates and (not dates["valid_period"] or refreshed is None or refreshed_basis is None):

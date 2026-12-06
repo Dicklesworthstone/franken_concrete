@@ -113,6 +113,50 @@ class CaptureTests(unittest.TestCase):
         self.assertIn("no recognized release link", rows[0]["detail"])
         self.assertEqual(len(calls), 4)
 
+    def test_mis_polls_catch_up_each_format_and_retry_an_intervening_failed_release(self):
+        source = next(s for s in capture.SOURCES if s[0] == "USGS-14")
+        workbook = "mis-202608-cemen.xlsx"
+        def pdf(month):
+            return f"mis-2026{month:02d}-cemen.pdf"
+
+        latest = [pdf(7), pdf(8), workbook]
+        failed = set()
+        requested = []
+        raw_book = pathlib.Path(capture.__file__).resolve().parents[2].joinpath(
+            "archive/first-print/2026-11-30/USGS-14", workbook).read_bytes()
+
+        def fetch(url, _body, _content_type, dest):
+            name = url.rsplit("/", 1)[-1]
+            if url == capture.MIS_LISTING:
+                dest.write_text("".join(f'<a href="/{item}">release</a>' for item in latest))
+            else:
+                requested.append(name)
+                if name in failed:
+                    return {"http_status": 503, "final_url": url}, "HTTP 503"
+                dest.write_bytes(raw_book if name == workbook else b"%PDF-1.4")
+            return {"http_status": 200, "final_url": url}, None
+
+        with patch.object(capture, "fetch", side_effect=fetch):
+            # The operator stopped immediately after the first listing was durably archived.
+            poll = capture.poll_source(*source)
+            page = next(poll)
+            poll.close()
+            self.assertEqual(page["latest_listed_periods"], {"pdf": "2026-08", "xlsx": "2026-08"})
+            self.assertFalse(requested)
+
+            latest.extend([pdf(9), pdf(10)])
+            failed.add(pdf(9))
+            self.assertEqual(capture.capture({"USGS-14"}), {"USGS-14"})
+            self.assertCountEqual(requested, [pdf(8), pdf(9), pdf(10), workbook])
+            requested.clear()
+            failed.clear()
+            latest.append("mis-202608-cemen_1.pdf")
+            self.assertFalse(capture.capture({"USGS-14"}))
+            self.assertCountEqual(requested, [pdf(9), pdf(10), workbook, "mis-202608-cemen_1.pdf"])
+            requested.clear()
+            self.assertFalse(capture.capture({"USGS-14"}))
+            self.assertCountEqual(requested, [pdf(10), workbook])
+
     def test_invalid_source_selection_never_starts_a_poll(self):
         with patch.object(capture, "fetch") as fetch, patch.object(capture.subprocess, "run") as preflight, \
                 contextlib.redirect_stderr(io.StringIO()):
