@@ -73,6 +73,27 @@ pre-seal rehearsal from the sibling `inference-size/` directory. Its archived fi
 Independent reruns require exact counts, decisions and field types, with relative tolerance of 1e-9 for
 floating-point results.
 
+## Replay the PPI batch and inspect incoming observations
+
+```sh
+tape=archive/forecasts/rl-con-03.jsonl
+pin=d02e3247a00b9c71d8c4ba32adc512276b51413a88fe4296763bb8dff4b8a472
+python3 -I tools/week1/ppi_observations.py "$tape" "$pin" --target 2026-11
+python3 -I tools/week1/ppi_observations.py "$tape" "$pin" --target 2026-11 --replay > /tmp/ppi-panel.json
+fconc forecast replay --input /tmp/ppi-panel.json
+```
+
+The pin identifies the twelve-row tape recorded on November 30. For an extended tape use its independently
+retained SHA-256. The audit verifies registrations, their timestamp sidecar and archived BLS API responses.
+For each successful dated poll it shows which target indices were visible. When both indices are present, it
+computes the log change from that response and rounds half-even to twelve decimal places. For a pair witnessed
+before cutoff it also reports exact candidate and baseline weighted pinball losses. Later captures keep their own
+digest, operands and losses so revisions can be inspected.
+
+The November batch currently has six outstanding pairs. The BLS API provides no immutable first-publication
+identifier for its monthly index values. An API observation, including one marked preliminary, is descriptive.
+The replay panel retains its registrations and unresolved rows until the original release can be established.
+
 ## RL-CON-01 and RL-CON-02 (USGS MIS)
 
 `mis_preledger.py` writes the two MIS lanes from a captured MIS workbook (`USGS-14` in the capture manifest):
