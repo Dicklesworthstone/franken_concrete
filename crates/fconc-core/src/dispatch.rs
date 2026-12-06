@@ -3,6 +3,7 @@
 
 mod repair;
 pub mod routes;
+pub mod tickets;
 pub use repair::{Exchange, Repair};
 
 use crate::refusal::RefusalCode;

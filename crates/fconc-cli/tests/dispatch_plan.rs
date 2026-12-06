@@ -65,3 +65,26 @@ fn route_and_shift_clocks_generate_a_continuous_two_load_schedule() {
     assert_eq!(trips[1].get("back_at_plant_us"), Some(&Json::str("3180000000")));
     assert_eq!(trips[1].get("return_us"), Some(&Json::str("3360000000")));
 }
+
+#[test]
+fn planned_discharge_gate_filters_stale_expired_and_incomplete_forecasts_before_scheduling() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/dispatch/ticketed_routes.json");
+    let result = run(&path, 0);
+    let data = result.get("data").unwrap();
+    assert_eq!(data.get("conduct_scope"), Some(&Json::str("SuppliedTicketForecastAtPlannedDeparture")));
+    let qual = data.get("ticket_qualification").unwrap();
+    for (key, val) in [("admitted", "1"), ("overrun_101", "2"), ("unsupported_102", "2")] {
+        assert_eq!(qual.get(key), Some(&Json::str(val)));
+    }
+    let Json::Arr(pours) = data.get("pours").unwrap() else { panic!("pours") };
+    let Json::Arr(trips) = pours[0].get("trips").unwrap() else { panic!("trips") };
+    let proof = trips[0].get("ticket_forecast").unwrap();
+    assert_eq!(trips[0].get("batch_us"), Some(&Json::str("900000000")));
+    assert_eq!(proof.get("remaining_us"), Some(&Json::str("0")));
+    assert_eq!(proof.get("remaining_revolutions"), Some(&Json::str("0")));
+    assert_eq!(proof.get("assessment"), Some(&Json::str("finish")));
+    let raw = std::fs::read_to_string(&path).unwrap();
+    let bad = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("dispatch-undated-term.json");
+    std::fs::write(&bad, raw.replace("C94-21", "C94")).unwrap();
+    assert!(run(&bad, 3).get("refusal").unwrap().encode().contains("102"));
+}

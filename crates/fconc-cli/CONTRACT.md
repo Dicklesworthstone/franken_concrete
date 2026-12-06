@@ -309,3 +309,10 @@ assay support or an independent oxide box. It reports the signed slack of each o
 nonnegativity bounds and the exact cost. A well-formed candidate outside a limit returns a completed audit with
 `feasible_on_set: false`. When given a successful solver envelope it also checks the scenario byte digest
 and the original primal/dual proof. A mismatched or inconsistent certificate refuses with 453.
+
+## Ticket-qualified planning
+
+`fconc.dispatch.ticketed-routes.v1` adds one dated discharge term per pour and first-contact evidence per load.
+The generator filters candidates through the existing Sim forecast conduct check at the supplied start or finish
+of discharge. Output includes the conduct scope, withheld reasons, and margins of selected trips.
+Older timing inputs retain their existing behavior and identify their timing-only scope.

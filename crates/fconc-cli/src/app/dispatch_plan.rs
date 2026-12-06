@@ -1,5 +1,6 @@
 //! Plan complete simulated pours from a supplied finite set of qualified trip alternatives.
 mod routes;
+mod tickets;
 
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
 use fconc_core::dispatch::routes::Trace;
@@ -120,6 +121,9 @@ fn itinerary(load: &Load, idx: usize, trace: Option<&Trace>) -> Json {
         ("return_us", Json::Str(t.returned.0.to_string())),
     ];
     if let Some(t) = trace {
+        if let Some(check) = &t.ticket {
+            fields.push(("ticket_forecast", tickets::evidence(check)));
+        }
         fields.push(("route", Json::str(&t.route)));
         fields.push(("arrive_site_us", Json::Str(t.arrived.0.to_string())));
         fields.push(("added_site_hold_us", Json::Str(t.added_hold.0.to_string())));
@@ -177,16 +181,32 @@ fn schedule(
 pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
     let input = s::load(args)?;
     let doc = &input.value;
+    let mut ticket_report = None;
     let (model, generation) = match string(doc, "schema")?.as_str() {
         "fconc.dispatch.plan.v1" => {
             s::object(doc, "dispatch plan", &["schema", "as_of_us", "resources", "commitments", "pours"])?;
             (instance(doc, load)?, None)
         }
-        "fconc.dispatch.routes.v1" => {
-            let expansion = routes::read(doc)?;
+        schema @ ("fconc.dispatch.routes.v1" | "fconc.dispatch.ticketed-routes.v1") => {
+            let is_ticketed = schema == "fconc.dispatch.ticketed-routes.v1";
+            let mut fields = vec!["schema", "as_of_us", "resources", "commitments", "routes", "shifts", "pours"];
+            if is_ticketed {
+                fields.push("tickets");
+            }
+            s::object(doc, "route dispatch", &fields)?;
+            let mut expansion = routes::read(doc)?;
+            if is_ticketed {
+                let (qualified, report) = fconc_core::dispatch::tickets::qualify(expansion, tickets::read(doc)?)?;
+                expansion = qualified;
+                ticket_report = Some(report);
+            }
             (expansion.instance, Some((expansion.traces, expansion.counts)))
         }
-        _ => return Err(CliError::usage("expected fconc.dispatch.plan.v1 or fconc.dispatch.routes.v1")),
+        _ => {
+            return Err(CliError::usage(
+                "expected fconc.dispatch.plan.v1, fconc.dispatch.routes.v1 or fconc.dispatch.ticketed-routes.v1",
+            ));
+        }
     };
     let traces = generation.as_ref().map(|(v, _)| v.as_slice());
     let report = dispatch::plan(&model)?;
@@ -247,6 +267,17 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
         ("oracle", oracle),
         ("repair", repair_json),
     ];
+    fields.push((
+        "conduct_scope",
+        Json::str(if ticket_report.is_some() {
+            "SuppliedTicketForecastAtPlannedDeparture"
+        } else {
+            "TimingAndCapacityOnly"
+        }),
+    ));
+    if let Some(ticket) = ticket_report {
+        fields.push(("ticket_qualification", tickets::summary(&ticket)));
+    }
     if let Some((_, c)) = generation {
         fields.push((
             "generation",

@@ -58,6 +58,8 @@ pub struct LoadRequest {
 
 /// Derived clocks identifying the route and the timing consequences of a chosen alternative.
 pub struct Trace {
+    /// The plan-time conduct gate result when a ticketed scenario supplied one.
+    pub ticket: Option<super::tickets::Evidence>,
     /// Loaded and empty travel route.
     pub route: String,
     /// Physical arrival at site, before waiting for the order opening or additional hold.
@@ -215,6 +217,7 @@ pub fn expand(
                             returned,
                         });
                         selected_traces.push(Trace {
+                            ticket: None,
                             route: q.route.clone(),
                             arrived,
                             added_hold: Span(hold),

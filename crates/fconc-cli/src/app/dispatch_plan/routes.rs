@@ -37,7 +37,6 @@ fn request(row: &Json) -> Result<LoadRequest, CliError> {
 }
 
 pub(super) fn read(doc: &Json) -> Result<Expanded, CliError> {
-    s::object(doc, "route dispatch", &["schema", "as_of_us", "resources", "commitments", "routes", "shifts", "pours"])?;
     let input = instance(doc, request)?;
     let mut routes = BTreeMap::new();
     for row in s::array(s::required(doc, "routes")?, "routes")? {

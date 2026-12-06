@@ -358,7 +358,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
             &["schema", "support", "batch_scale", "stock", "loads", "weighed_cement", "calibrations"]
         }
         "FMT-YIELD-AUDIT-OUT-1" => &["scope", "input_digest", "loads", "period", "limitation"],
-        "FMT-DISPATCH-PLAN-IN-1" => &["schema", "as_of_us", "resources", "commitments", "pours", "routes", "shifts"],
+        "FMT-DISPATCH-PLAN-IN-1" => {
+            &["schema", "as_of_us", "resources", "commitments", "pours", "routes", "shifts", "tickets"]
+        }
         "FMT-DISPATCH-PLAN-OUT-1" => {
             &["scope", "input_digest", "objective", "served_yd3", "pours", "oracle", "repair", "generation"]
         }
@@ -374,6 +376,8 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "members",
             "outer_box",
             "max_pivots",
+            "conduct_scope",
+            "ticket_qualification",
         ],
         "FMT-RAWMIX-SOLVE-OUT-1" => &[
             "scope",

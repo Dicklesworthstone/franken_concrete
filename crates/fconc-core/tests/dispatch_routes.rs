@@ -108,3 +108,103 @@ fn expansion_refuses_excessive_input_work_and_materialized_candidates_without_tr
     assert_eq!(err.code, RefusalCode::InfeasibleAction);
     assert!(err.detail.contains("2048"));
 }
+
+fn ticket(
+    anchor: fconc_core::conduct::ClockAnchor,
+    assessment: fconc_core::dispatch::tickets::Assessment,
+    contact: fconc_core::dispatch::tickets::Contact,
+    limit_min: Option<u16>,
+    limit_revs: Option<u16>,
+    until: i64,
+) -> BTreeMap<String, fconc_core::dispatch::tickets::Ticket> {
+    use fconc_core::conduct::{DischargeTerm, TermSource};
+    use fconc_core::dispatch::tickets::{Material, Ticket};
+    use fconc_core::ids::{IdMint, RuleEdition};
+    let mut mint = IdMint::new(1).unwrap();
+    let term = DischargeTerm::new(
+        TermSource::Purchaser,
+        mint.mint::<RuleEdition>().unwrap(),
+        Interval::new(T(-99_000_000), T(until)).unwrap(),
+        anchor,
+        limit_min,
+        limit_revs,
+    )
+    .unwrap();
+    BTreeMap::from([(
+        "order".into(),
+        Ticket {
+            edition: "C94-21".into(),
+            term,
+            assessment,
+            materials: BTreeMap::from([("load".into(), Material { contact, turns: BTreeMap::new() })]),
+        },
+    )])
+}
+
+#[test]
+fn changing_contract_clock_never_changes_physical_material_age_and_valid_until_is_exclusive() {
+    use fconc_core::conduct::{AnchorEvent, ClockAnchor};
+    use fconc_core::dispatch::tickets::{Assessment, Contact, qualify};
+    let observed = Contact::Observed(T(-60_000_000));
+    let run = |anchor, when, limit, until| {
+        let (input, routes, shifts) = setup();
+        qualify(expand(input, routes, shifts).unwrap(), ticket(anchor, when, observed, Some(limit), None, until))
+            .unwrap()
+    };
+    let (e, s) = run(ClockAnchor::Stated(AnchorEvent::PourStarted), Assessment::Start, 0, 100);
+    assert_eq!(s.admitted, 2);
+    let proof = e.traces[0][0][0].ticket.as_ref().unwrap();
+    assert_eq!(proof.check.physical_age, Span(60_000_010));
+    assert_eq!(proof.check.term_age, Span(0));
+    let (_, s) = run(ClockAnchor::FirstContact, Assessment::Start, 1, 100);
+    assert_eq!(s.overrun, 2);
+    let (_, s) = run(ClockAnchor::Stated(AnchorEvent::PourStarted), Assessment::Finish, 0, 29);
+    assert_eq!((s.overrun, s.unsupported), (1, 1)); // 29 is precisely outside the validity interval.
+}
+
+#[test]
+fn declared_turn_limit_requires_matching_candidate_specific_evidence() {
+    use fconc_core::conduct::{AnchorEvent, ClockAnchor};
+    use fconc_core::dispatch::tickets::{Assessment, Contact, Turns, qualify};
+    let (input, routes, shifts) = setup();
+    let mut tickets = ticket(
+        ClockAnchor::Stated(AnchorEvent::Arrived),
+        Assessment::Start,
+        Contact::FreshBatchStart,
+        None,
+        Some(0),
+        100,
+    );
+    let history = tickets.get_mut("order").unwrap().materials.get_mut("load").unwrap();
+    // At batch 20, arrival and discharge are coincident. Both readings must be 50 turns.
+    history.turns.insert(
+        ("road".into(), "truck".into(), T(20), Span(0)),
+        Turns { departed: 20, stated_anchor: Some(50), to_assessment: 30 },
+    );
+    let (e, s) = qualify(expand(input, routes, shifts).unwrap(), tickets).unwrap();
+    assert_eq!((s.admitted, s.unsupported, s.overrun), (1, 1, 0));
+    assert_eq!(e.instance.pours[0].loads[0].alternatives[0].batch, T(20));
+    assert_eq!(e.traces[0][0][0].ticket.as_ref().unwrap().check.remaining_revolutions, Some(0));
+    assert_eq!(s.withheld[0].error.code, RefusalCode::DischargeTermUnmet);
+}
+
+#[test]
+fn ticketed_scenario_rejects_missing_order_history_and_unmatched_turn_forecasts() {
+    use fconc_core::conduct::ClockAnchor;
+    use fconc_core::dispatch::tickets::{Assessment, Contact, Turns, qualify};
+    let expand_case = || {
+        let (input, routes, shifts) = setup();
+        expand(input, routes, shifts).unwrap()
+    };
+    assert_eq!(qualify(expand_case(), BTreeMap::new()).err().unwrap().code, RefusalCode::DischargeTermUnmet);
+    let mut incomplete = expand_case();
+    incomplete.traces.clear();
+    assert_eq!(qualify(incomplete, BTreeMap::new()).err().unwrap().code, RefusalCode::InfeasibleAction);
+    let mut tickets =
+        ticket(ClockAnchor::FirstContact, Assessment::Start, Contact::FreshBatchStart, Some(5), None, 100);
+    tickets.get_mut("order").unwrap().materials.get_mut("load").unwrap().turns.insert(
+        ("road".into(), "truck".into(), T(99), Span(0)),
+        Turns { departed: 0, stated_anchor: None, to_assessment: 0 },
+    );
+    assert_eq!(qualify(expand_case(), tickets).err().unwrap().code, RefusalCode::InfeasibleAction);
+}

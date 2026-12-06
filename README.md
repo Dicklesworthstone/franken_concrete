@@ -219,6 +219,12 @@ plant-to-site travel times, truck shift bounds and batch starts, payload qualifi
 The result traces departure, site arrival, discharge, washout, plant return and readiness for the next trip.
 Generated trips enter the same whole-pour capacity and continuity checks as explicitly timed trips.
 
+In `fixtures/dispatch/ticketed_routes.json`, candidate trips must also meet the supplied order's discharge terms.
+The checker retains the original cement–water contact time when a load moves, uses the declared contractual clock,
+and requires a matching revolution forecast when the term limits drum turns. Of five timing-feasible starts in
+the fixture, one reaches the planned discharge exactly at both limits and is admitted. The result identifies the
+term or evidence issue for each withheld alternative.
+
 ## Compare a paid reservation with a firm job
 
 `fconc market reserve --input fixtures/market/reservation.json` compares two uses of a 100 yd³ plant window.
