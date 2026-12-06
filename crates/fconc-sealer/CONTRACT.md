@@ -29,6 +29,33 @@ Standalone, std-only sealer engine and `UnixStream` IPC server (`ADR-GYM-02`, `I
 - Transcript payloads hash ordered JSON fields, including quote issue time and cost, the admission instant and confirmation flag, and the final charged cost. Heads from the earlier in-memory payload encoding differ.
 - Transcript head rollback refuses `FCONC-REF-222` (exit 8).
 
+## Restarting the private service
+
+The standalone `serve` command owns one durable journal at `SECRET_DIR/journal-v1`.
+It takes the journal's exclusive writer lock before serving. Each accepted state
+change commits one CAS body before the socket response is written. A status
+request, a refusal, or an idempotent retry appends no row. After a restart,
+admission and finalization retries return the original receipts, quote numbers
+continue, and previously consumed quotes stay consumed.
+
+Each private FCSJ v1 body contains five header bytes (`FCSJ` and version 1),
+the 32-byte resulting transcript root, the 32-byte BLAKE3 digest of the canonical
+response, and the validated request JSON with sorted object keys. Journal author
+and stream references bind the configured key, horizon charge and separation
+setting. Opening checks every committed row through the same service dispatcher.
+The operation must advance the transcript exactly once and reproduce both digests.
+The store stays under the private directory. The public socket does not export its rows.
+
+An uncertain write withholds the receipt and disables the live service (240).
+Stop the process, inspect the committed checkpoint with the durable-ledger tools,
+recover interrupted publication if necessary, then reopen and retry with the
+same admission or finalization key. A wrong key/configuration or inconsistent
+nonempty history refuses 222. The service starts a fresh history when this
+directory has no journal. Detecting removal or rollback of an entire valid store
+requires an independently retained checkpoint. Earlier in-memory sessions have
+no durable history to import. The current server takes its separation setting
+from the operator. The journal does not authenticate peer OS accounts.
+
 ## Refusals
 
 Owns `FCONC-REF-601` (`SealedTruthOutsideSealer`), `FCONC-REF-618` (`SealerSeparationAbsent`),

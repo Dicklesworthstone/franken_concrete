@@ -3,7 +3,7 @@
 use fconc_core::blake3::hash_bytes;
 use fconc_core::gaterec::json::Json;
 use fconc_sealer::{
-    SealerConfig, SealerEngine, SeparationStatus, verify_secret_dir_permissions, verify_secret_file_permissions,
+    SealerConfig, SeparationStatus, verify_secret_dir_permissions, verify_secret_file_permissions,
 };
 use std::path::Path;
 use std::process::ExitCode;
@@ -34,7 +34,8 @@ fn serve(socket_path: &Path, secret_dir: &Path, separated: bool) -> Result<(), (
         300_000_000,
     )
     .map_err(|e| (e.exit, e.to_string()))?;
-    let mut engine = SealerEngine::new(config);
+    let mut engine = fconc_sealer::ipc::DurableSealer::open(secret_dir, config)
+        .map_err(|err| (err.exit(), err.to_string()))?;
     if let Ok(meta) = std::fs::symlink_metadata(socket_path) {
         if meta.file_type().is_socket() {
             std::fs::remove_file(socket_path)
@@ -49,7 +50,7 @@ fn serve(socket_path: &Path, secret_dir: &Path, separated: bool) -> Result<(), (
     let listener = std::os::unix::net::UnixListener::bind(socket_path)
         .map_err(|e| (5u8, format!("cannot bind unix socket {:?}: {e}", socket_path)))?;
     for mut stream in listener.incoming().flatten() {
-        let _ = fconc_sealer::ipc::serve_connection(&mut engine, &mut stream);
+        let _ = engine.serve_connection(&mut stream);
     }
     Ok(())
 }
