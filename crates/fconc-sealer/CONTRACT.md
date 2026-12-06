@@ -25,6 +25,8 @@ Standalone, std-only sealer engine and `UnixStream` IPC server (`ADR-GYM-02`, `I
 - Confirmation requires proven OS-user separation; absent separation refuses `FCONC-REF-618` (exit 7).
 - Request-key reuse with a changed digest refuses `FCONC-REF-625` (exit 6); identical retries are idempotent.
 - Missing commit, unknown/consumed/expired/cross-campaign quotes refuse `FCONC-REF-627` (exit 6).
+- New admissions require a simulated instant inside the inclusive quote interval. Identical retries recover the original receipt even after expiry.
+- Transcript payloads hash ordered JSON fields, including quote issue time and cost, the admission instant and confirmation flag, and the final charged cost. Heads from the earlier in-memory payload encoding differ.
 - Transcript head rollback refuses `FCONC-REF-222` (exit 8).
 
 ## Refusals

@@ -193,6 +193,8 @@ pub struct QuoteRecord {
     pub quote_id: String,
     /// Campaign id bound to this quote.
     pub campaign_id: String,
+    /// Issue instant in simulated µs.
+    pub issued_at_us: i64,
     /// Expiry instant in simulated µs.
     pub expires_at_us: i64,
     /// Horizon-max charged cost in µs (fixed regardless of wall-clock run time).
@@ -348,16 +350,16 @@ impl SealerEngine {
         hash_bytes(&buf)
     }
 
-    fn validate_identifier(id: &str, label: &str) -> Result<(), SealerError> {
+    fn validate_identifier(id: &str, label: &str, max_len: usize) -> Result<(), SealerError> {
         if id.is_empty()
-            || id.len() > 128
+            || id.len() > max_len
             || !id
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b':'))
         {
             return Err(SealerError::refused(
                 RefusalCode::NonCanonicalExactInteger,
-                format!("invalid {label}: must match [A-Za-z0-9._:-]{{1,128}}"),
+                format!("invalid {label}: must match [A-Za-z0-9._:-]{{1,{max_len}}}"),
             ));
         }
         Ok(())
@@ -375,9 +377,9 @@ impl SealerEngine {
         Ok(())
     }
 
-    fn append_transcript(&mut self, kind: &str, payload: &[u8]) -> TranscriptEntry {
+    fn append_transcript(&mut self, kind: &str, fields: Vec<(&str, Json)>) -> TranscriptEntry {
         let seq = (self.transcript.len() as u64) + 1;
-        let entry_digest = hash_bytes(payload);
+        let entry_digest = hash_bytes(Json::obj(fields).encode().as_bytes());
         let mut chain = Vec::with_capacity(96 + kind.len());
         chain.extend_from_slice(self.transcript_root.as_bytes());
         chain.push(0);
@@ -400,7 +402,7 @@ impl SealerEngine {
         spec_digest: ContentHash,
         expected_head: Option<ContentHash>,
     ) -> Result<TranscriptEntry, SealerError> {
-        Self::validate_identifier(campaign_id, "campaign_id")?;
+        Self::validate_identifier(campaign_id, "campaign_id", 128)?;
         if let Some((existing_digest, existing_entry)) = self.commits.get(campaign_id) {
             if *existing_digest == spec_digest {
                 return Ok(existing_entry.clone());
@@ -411,7 +413,10 @@ impl SealerEngine {
             ));
         }
         self.check_head_rollback(expected_head)?;
-        let entry = self.append_transcript("Committed", format!("{campaign_id}:{}", spec_digest.to_hex()).as_bytes());
+        let entry = self.append_transcript("Committed", vec![
+            ("campaign_id", Json::str(campaign_id)),
+            ("spec_digest", Json::Str(spec_digest.to_hex())),
+        ]);
         self.commits.insert(campaign_id.to_owned(), (spec_digest, entry.clone()));
         Ok(entry)
     }
@@ -424,7 +429,7 @@ impl SealerEngine {
         ttl_us: i64,
         expected_head: Option<ContentHash>,
     ) -> Result<QuoteRecord, SealerError> {
-        Self::validate_identifier(campaign_id, "campaign_id")?;
+        Self::validate_identifier(campaign_id, "campaign_id", 128)?;
         self.check_head_rollback(expected_head)?;
         if !self.commits.contains_key(campaign_id) {
             return Err(SealerError::refused(
@@ -441,17 +446,25 @@ impl SealerEngine {
         let expires_at_us = now_us
             .checked_add(ttl_us)
             .ok_or_else(|| SealerError::refused(RefusalCode::QuantityOverflow, "quote expiry overflow"))?;
-        self.quote_nonce += 1;
+        self.quote_nonce = self.quote_nonce.checked_add(1)
+            .ok_or_else(|| SealerError::refused(RefusalCode::QuantityOverflow, "quote sequence exhausted"))?;
         let quote_id = format!("Q-{}-{:06}", campaign_id, self.quote_nonce);
         let rec = QuoteRecord {
             quote_id: quote_id.clone(),
             campaign_id: campaign_id.to_owned(),
+            issued_at_us: now_us,
             expires_at_us,
             cost_us: self.horizon_max_cost_us,
             consumed: false,
         };
         self.quotes.insert(quote_id.clone(), rec.clone());
-        let _ = self.append_transcript("Quoted", format!("{quote_id}:{campaign_id}:{expires_at_us}").as_bytes());
+        self.append_transcript("Quoted", vec![
+            ("campaign_id", Json::str(campaign_id)),
+            ("quote_id", Json::Str(quote_id)),
+            ("issued_at_us", ExactInt(i128::from(now_us)).to_json()),
+            ("expires_at_us", ExactInt(i128::from(expires_at_us)).to_json()),
+            ("cost_us", ExactInt(i128::from(rec.cost_us)).to_json()),
+        ]);
         Ok(rec)
     }
 
@@ -469,9 +482,9 @@ impl SealerEngine {
             confirmation,
             expected_head,
         } = req;
-        Self::validate_identifier(request_key, "request_key")?;
-        Self::validate_identifier(campaign_id, "campaign_id")?;
-        Self::validate_identifier(quote_id, "quote_id")?;
+        Self::validate_identifier(request_key, "request_key", 128)?;
+        Self::validate_identifier(campaign_id, "campaign_id", 128)?;
+        Self::validate_identifier(quote_id, "quote_id", 2 + 128 + 1 + 20)?;
         if confirmation && self.separation != SeparationStatus::Separated {
             return Err(SealerError::refused(
                 RefusalCode::SealerSeparationAbsent,
@@ -513,16 +526,23 @@ impl SealerEngine {
                 format!("quote {quote_id} has already been consumed"),
             ));
         }
-        if now_us > quote.expires_at_us {
+        if now_us < quote.issued_at_us || now_us > quote.expires_at_us {
             return Err(SealerError::refused(
                 RefusalCode::ScoredBeforeCommit,
-                format!("quote {quote_id} expired at {}", quote.expires_at_us),
+                format!("quote {quote_id} is outside its validity interval"),
             ));
         }
         quote.consumed = true;
         let entry = self.append_transcript(
             "Admitted",
-            format!("{request_key}:{campaign_id}:{}:{quote_id}", policy_digest.to_hex()).as_bytes(),
+            vec![
+                ("request_key", Json::str(request_key)),
+                ("campaign_id", Json::str(campaign_id)),
+                ("policy_digest", Json::Str(policy_digest.to_hex())),
+                ("quote_id", Json::str(quote_id)),
+                ("now_us", ExactInt(i128::from(now_us)).to_json()),
+                ("confirmation", Json::Bool(confirmation)),
+            ],
         );
         let receipt = AdmissionReceipt {
             request_key: request_key.to_owned(),
@@ -545,8 +565,8 @@ impl SealerEngine {
         admission_key: &str,
         expected_head: Option<ContentHash>,
     ) -> Result<FinalizationReceipt, SealerError> {
-        Self::validate_identifier(request_key, "request_key")?;
-        Self::validate_identifier(admission_key, "admission_key")?;
+        Self::validate_identifier(request_key, "request_key", 128)?;
+        Self::validate_identifier(admission_key, "admission_key", 128)?;
         if let Some(existing) = self.finalizations.get(request_key) {
             if existing.admission_key == admission_key {
                 return Ok(existing.clone());
@@ -589,8 +609,14 @@ impl SealerEngine {
         ]) % 100_000);
         let entry = self.append_transcript(
             "Finalized",
-            format!("{request_key}:{admission_key}:{}:{}:{score_quanta}", adm.campaign_id, adm.policy_digest.to_hex())
-                .as_bytes(),
+            vec![
+                ("request_key", Json::str(request_key)),
+                ("admission_key", Json::str(admission_key)),
+                ("campaign_id", Json::str(&adm.campaign_id)),
+                ("policy_digest", Json::Str(adm.policy_digest.to_hex())),
+                ("score_quanta", ExactInt(score_quanta).to_json()),
+                ("charged_cost_us", ExactInt(i128::from(self.horizon_max_cost_us)).to_json()),
+            ],
         );
         let receipt = FinalizationReceipt {
             request_key: request_key.to_owned(),
