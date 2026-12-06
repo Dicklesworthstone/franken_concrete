@@ -7,6 +7,7 @@ members = [
     "crates/fconc-wire",
     "crates/fconc-verify",
     "crates/fconc-sealer",
+    "crates/fconc-solve",
     "crates/fconc-mirror",
     "crates/fconc-ingest",
     "crates/fconc-runtime",
