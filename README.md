@@ -128,7 +128,9 @@ the same investigation state machine remains available through the Rust API and 
 LSF, silica modulus and alumina modulus windows across every supplied joint assay. Positive denominator floors
 prevent an empty oxide denominator from satisfying a modulus. The result includes lot draws, the achieved
 chemistry of each member and an exact dual lower bound on cost. An impossible blend returns refusal 454
-with the participating constraint rows. Pivot budget exhaustion returns 451.
+with the participating constraint rows. If the pivot budget expires after a feasible draw is found, exit 4
+returns that draw, its verified cost, a lower bound and the remaining gap. If no feasible draw was verified,
+exit 4 returns refusal 451.
 
 The worked example needs 100 dry tonnes. The first assay alone allows 50 tonnes from each lot for $1,200.
 Satisfying both assays requires 25 tonnes of limestone and 75 tonnes of corrective for a minimum of $1,300
@@ -142,7 +144,8 @@ To audit an existing recipe, run `fconc rawmix check --input fixtures/rawmix/fin
 The supplied 50/50 recipe costs $1,200 and fails the second assay's upper LSF limit. The report shows the signed
 slack of each constraint. Passing all constraints establishes feasibility. To reverify optimality, pass the saved
 JSON response from `rawmix solve` as the recipe. The checker binds it to the original scenario bytes and rechecks
-the primal draws, objective and dual multipliers independently.
+the primal draws, objective and dual multipliers independently. It also accepts an interrupted solve's
+saved result and checks the draw, cost, lower bound and gap against the original lots and assay constraints.
 
 ## Calculate kiln reactions and batch water
 

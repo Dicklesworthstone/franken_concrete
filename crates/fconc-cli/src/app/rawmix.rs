@@ -1,10 +1,11 @@
 //! Solve an exact, finite-support pre-fuel raw-mix scenario in the Sim world.
+mod budget;
 mod outer;
 
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
 use fconc_core::solver::lp::rawmix::outer::OuterBox;
 use fconc_core::solver::lp::{
-    Certificate,
+    Certificate, SolveOutcome,
     rawmix::{Assay, Band, Blend, Lot, MODULI, Member},
 };
 use fconc_core::{refusal::RefusalCode, units::Rational as R};
@@ -127,15 +128,38 @@ pub(super) fn parse(d: &Json) -> Result<(Blend, Option<OuterBox>, u16, u32), Cli
     Ok((blend, outer, year, budget))
 }
 
-pub(super) fn solve(args: &[String]) -> Result<VerbOutput, CliError> {
+fn draws(blend: &Blend, point: &[R]) -> Json {
+    let values = blend
+        .lots
+        .iter()
+        .zip(point)
+        .map(|(lot, draw)| {
+            Json::obj(vec![
+                ("lot", Json::str(&lot.id)),
+                ("dry_tonnes", exact(*draw)),
+                ("custody", Json::str(&lot.custody)),
+                ("loi_ref", Json::str(&lot.loi_ref)),
+            ])
+        })
+        .collect();
+    Json::Arr(values)
+}
+
+pub(super) fn solve(args: &[String]) -> Result<(VerbOutput, Option<&'static str>), CliError> {
     let input = s::load(args)?;
     let d = &input.value;
     let (blend, outer_box, year, budget) = parse(d)?;
     let (certificate, rows, finite_checks, box_report) = if let Some(ref domain) = outer_box {
-        let solved = blend.solve_outer(domain, budget)?;
+        let solved = match blend.solve_outer_with_budget(domain, budget)? {
+            SolveOutcome::Complete(solution) => solution,
+            SolveOutcome::Budget(point) => return budget::report(&blend, point, &input.digest.to_hex(), year, true),
+        };
         (solved.certificate, solved.rows, Vec::new(), Some(outer::evidence(domain, solved.checks)))
     } else {
-        let solved = blend.solve(budget)?;
+        let solved = match blend.solve_with_budget(budget)? {
+            SolveOutcome::Complete(solution) => solution,
+            SolveOutcome::Budget(point) => return budget::report(&blend, point, &input.digest.to_hex(), year, false),
+        };
         (solved.certificate, solved.rows, solved.checks, None)
     };
     let (point, multipliers, cost) = match certificate {
@@ -158,19 +182,6 @@ pub(super) fn solve(args: &[String]) -> Result<VerbOutput, CliError> {
             ));
         }
     };
-    let draws = blend
-        .lots
-        .iter()
-        .zip(point)
-        .map(|(lot, draw)| {
-            Json::obj(vec![
-                ("lot", Json::str(&lot.id)),
-                ("dry_tonnes", exact(draw)),
-                ("custody", Json::str(&lot.custody)),
-                ("loi_ref", Json::str(&lot.loi_ref)),
-            ])
-        })
-        .collect();
     let members = blend
         .members
         .iter()
@@ -201,7 +212,7 @@ pub(super) fn solve(args: &[String]) -> Result<VerbOutput, CliError> {
         ("nominal_usd_year", Json::Str(year.to_string())),
         ("total_dry_t", exact(blend.tonnes)),
         ("minimum_cost_usd", exact(cost)),
-        ("draws", Json::Arr(draws)),
+        ("draws", draws(&blend, &point)),
         evidence,
         (
             "certificate",
@@ -221,5 +232,5 @@ pub(super) fn solve(args: &[String]) -> Result<VerbOutput, CliError> {
             }),
         ),
     ];
-    Ok(VerbOutput::RawmixSolve(JsonDocument(Json::obj(fields))))
+    Ok((VerbOutput::RawmixSolve(JsonDocument(Json::obj(fields))), None))
 }

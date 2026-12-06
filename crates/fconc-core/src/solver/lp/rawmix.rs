@@ -1,7 +1,8 @@
 //! Least-cost pre-fuel blending on supplied dry-basis joint assay scenarios (§13).
 pub mod outer;
+mod stock_bound;
 
-use super::{Certificate, Program, Row, input};
+use super::{Certificate, Program, Row, SolveOutcome, input};
 use crate::refusal::RefusalCode;
 use crate::units::{Rational as R, Result, UnitError};
 use std::collections::{BTreeMap, BTreeSet};
@@ -234,8 +235,16 @@ impl Blend {
 
     /// Optimize a single set of draws across all declared assay members.
     pub fn solve(&self, pivots: u32) -> Result<Solved> {
+        self.solve_with_budget(pivots)?.complete()
+    }
+
+    /// Retain a verified feasible draw and its independently checked cost bound when the budget expires.
+    pub fn solve_with_budget(&self, pivots: u32) -> Result<SolveOutcome<Solved>> {
         let (model, chemistry) = self.finite_model()?;
-        let certificate = model.program.solve(pivots)?;
+        let certificate = match model.optimize(self, pivots)? {
+            SolveOutcome::Complete(proof) => proof,
+            SolveOutcome::Budget(point) => return Ok(SolveOutcome::Budget(point)),
+        };
         let mut checks = Vec::new();
         if let Certificate::Optimal { point, .. } = &certificate {
             for assays in chemistry {
@@ -247,6 +256,6 @@ impl Blend {
                 checks.push(values);
             }
         }
-        Ok(Solved { rows: model.names, certificate, checks })
+        Ok(SolveOutcome::Complete(Solved { rows: model.names, certificate, checks }))
     }
 }

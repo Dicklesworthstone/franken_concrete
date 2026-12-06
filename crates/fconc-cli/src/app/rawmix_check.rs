@@ -1,4 +1,4 @@
-//! Audit a supplied recipe or independently verify the primal/dual result in a rawmix solve envelope.
+//! Audit a supplied recipe or independently verify the cost claims in a rawmix solve envelope.
 use super::{CliError, Json, JsonDocument, VerbOutput, options, rawmix, scenario as s};
 use fconc_core::solver::lp::{Certificate, rawmix::Blend};
 use fconc_core::{refusal::RefusalCode, units::Rational as R};
@@ -18,6 +18,23 @@ fn rejected(s: &str) -> CliError {
 }
 fn load_file(path: &str) -> Result<s::ScenarioInput, CliError> {
     s::load(&["--input".into(), path.into()])
+}
+
+// Independently price the cheapest stock that meets demand before applying chemistry constraints.
+fn stock_cost_floor(blend: &Blend) -> Result<R, CliError> {
+    let mut lots: Vec<_> = blend.lots.iter().collect();
+    lots.sort_by_key(|lot| lot.cost);
+    let mut remaining = blend.tonnes;
+    let mut cost = R::ZERO;
+    for lot in lots {
+        let draw = remaining.min(lot.tonnes);
+        cost = cost.checked_add(draw.checked_mul(lot.cost)?)?;
+        remaining = remaining.checked_sub(draw)?;
+        if remaining == R::ZERO {
+            return Ok(cost);
+        }
+    }
+    Err(rejected("reported incumbent requires more stock than the original lots contain"))
 }
 
 fn draws(blend: &Blend, rows: &Json, from_solver: bool) -> Result<Vec<R>, CliError> {
@@ -89,20 +106,23 @@ pub(super) fn check(args: &[String]) -> Result<VerbOutput, CliError> {
         Some(set) => blend.outer_constraints(set)?,
         None => blend.constraints()?,
     };
-    let (point, optimal) = if recipe.value.get("schema").is_some() {
+    let (point, optimal, budget_range) = if recipe.value.get("schema").is_some() {
         s::object(&recipe.value, "candidate recipe", &["schema", "draws"])?;
         if text(&recipe.value, "schema")? != "fconc.rawmix.recipe.v1" {
             return Err(CliError::usage("unknown candidate recipe schema"));
         }
-        (draws(&blend, s::required(&recipe.value, "draws")?, false)?, false)
+        (draws(&blend, s::required(&recipe.value, "draws")?, false)?, false, None)
     } else {
         let envelope = fconc_wire::decode::decode_envelope(&recipe.value.encode()).map_err(|e| CliError {
             exit: e.exit,
             code: e.refusal,
             what: e.detail,
         })?;
-        if envelope.verb != "rawmix solve" || envelope.status != "ok" || envelope.world_kind != "Sim" {
-            return Err(rejected("expected a successful Sim rawmix solve envelope"));
+        if envelope.verb != "rawmix solve"
+            || !matches!(envelope.status.as_str(), "ok" | "degraded")
+            || envelope.world_kind != "Sim"
+        {
+            return Err(rejected("expected a Sim rawmix solve result with a recipe"));
         }
         let data = s::required(&envelope.raw, "data")?;
         if text(data, "input_digest")? != input.digest.to_hex() {
@@ -119,10 +139,32 @@ pub(super) fn check(args: &[String]) -> Result<VerbOutput, CliError> {
             return Err(rejected("solution scope, basis, year or tonnage differs from the bound scenario"));
         }
         let point = draws(&blend, s::required(data, "draws")?, true)?;
-        verify_proof(&program, &names, &point, data)?;
-        (point, true)
+        if envelope.status == "ok" {
+            verify_proof(&program, &names, &point, data)?;
+            (point, true, None)
+        } else {
+            if text(data, "solve_status")? != "FeasibleIncumbent"
+                || text(data, "budget_code")? != RefusalCode::SolveBudgetExhausted.to_string()
+                || data.get("verified_optimal") != Some(&Json::Bool(false))
+                || data.get("minimum_cost_usd").is_some()
+                || data.get("certificate").is_some()
+            {
+                return Err(rejected("inconsistent budget or optimality claim on interrupted solve"));
+            }
+            let lower = qty(data, "dual_lower_bound_usd")?;
+            let cost = qty(data, "incumbent_cost_usd")?;
+            if lower != stock_cost_floor(&blend)? || cost < lower || qty(data, "gap_usd")? != cost.checked_sub(lower)? {
+                return Err(rejected("reported budget bound or gap differs from the original lot prices and stocks"));
+            }
+            (point, false, Some((lower, cost)))
+        }
     };
     let audit = program.inspect(&point)?;
+    if let Some((_, cost)) = budget_range
+        && (!audit.feasible || audit.objective != cost)
+    {
+        return Err(rejected("interrupted solve supplied an infeasible draw or incorrect cost"));
+    }
     let mut rows = Vec::new();
     for (name, slack) in names
         .into_iter()
@@ -136,7 +178,7 @@ pub(super) fn check(args: &[String]) -> Result<VerbOutput, CliError> {
         ]));
     }
     let scope = if outer.is_some() { "ConservativeOuter" } else { "TestedMembers" };
-    Ok(VerbOutput::RawmixCheck(JsonDocument(Json::obj(vec![
+    let mut fields = vec![
         ("scope", Json::str("Sim")),
         ("input_digest", Json::Str(input.digest.to_hex())),
         ("recipe_digest", Json::Str(recipe.digest.to_hex())),
@@ -146,5 +188,10 @@ pub(super) fn check(args: &[String]) -> Result<VerbOutput, CliError> {
         ("verified_optimal", Json::Bool(optimal)),
         ("draw_cost_usd", exact(audit.objective)),
         ("constraints", Json::Arr(rows)),
-    ]))))
+    ];
+    if let Some((lower, cost)) = budget_range {
+        fields.push(("dual_lower_bound_usd", exact(lower)));
+        fields.push(("gap_usd", exact(cost.checked_sub(lower)?)));
+    }
+    Ok(VerbOutput::RawmixCheck(JsonDocument(Json::obj(fields))))
 }

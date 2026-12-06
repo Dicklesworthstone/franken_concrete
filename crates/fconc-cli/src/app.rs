@@ -768,7 +768,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::BatchWater => water::balance(args)?,
         Verb::YieldAudit => yield_audit::replay(args)?,
         Verb::DispatchPlan => dispatch_plan::plan(args)?,
-        Verb::RawmixSolve => rawmix::solve(args)?,
+        Verb::RawmixSolve => return rawmix::solve(args),
         Verb::MaturityApplicability => maturity::replay(args)?,
         Verb::RawmixCheck => rawmix_check::check(args)?,
         Verb::MarketReserve => market_reserve::compare(args)?,

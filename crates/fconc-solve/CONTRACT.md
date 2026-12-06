@@ -14,6 +14,11 @@ carries nonnegative Farkas multipliers. Unboundedness carries a feasible origin 
 recession direction. A point audit returns its objective and signed constraint slacks. Raw blends
 report achieved moduli, positive denominator margins and multipliers against the original model rows.
 
+`Program::solve_with_budget` can also return a feasible incumbent with its recomputed objective and an
+independently verified dual bound when available. Raw-mix calls verify the cost of the cheapest available inventory, using the marginal
+unit price on the dry-tonnage lower row and discounts on cheaper stock caps. The original certificate-only solve methods retain their
+refusal on interruption.
+
 ## Invariants
 
 This public interface reexports the implementation in `fconc_core::solver::lp`. The M0 CLI uses this

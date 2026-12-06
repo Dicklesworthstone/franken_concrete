@@ -1,5 +1,5 @@
 //! Robust pre-fuel blends over independent lot/oxide intervals (ADR-RAW-02).
-use super::{Assay, Blend, Certificate, Model, Moduli, Program, R, Result, input, weighted};
+use super::{Assay, Blend, Certificate, Model, Moduli, Program, R, Result, SolveOutcome, input, weighted};
 use std::collections::BTreeMap;
 
 /// Independent dry-basis bounds for one lot.
@@ -74,8 +74,16 @@ impl Blend {
     /// Draws are nonnegative, and each ratio's numerator and denominator use disjoint oxides.
     /// Their opposing extreme faces are therefore attained simultaneously for each individual row.
     pub fn solve_outer(&self, outer: &OuterBox, pivots: u32) -> Result<OuterSolution> {
+        self.solve_outer_with_budget(outer, pivots)?.complete()
+    }
+
+    /// Retain a draw verified against every admitted box face when the pivot budget expires.
+    pub fn solve_outer_with_budget(&self, outer: &OuterBox, pivots: u32) -> Result<SolveOutcome<OuterSolution>> {
         let (model, lows, highs) = self.outer_model(outer)?;
-        let certificate = model.program.solve(pivots)?;
+        let certificate = match model.optimize(self, pivots)? {
+            SolveOutcome::Complete(proof) => proof,
+            SolveOutcome::Budget(point) => return Ok(SolveOutcome::Budget(point)),
+        };
         let checks = if let Certificate::Optimal { point, .. } = &certificate {
             let face = |j| -> Result<FaceCheck> {
                 let (min_num, min_den) = weighted(&lows, point, j)?;
@@ -90,6 +98,6 @@ impl Blend {
         } else {
             None
         };
-        Ok(OuterSolution { rows: model.names, certificate, checks })
+        Ok(SolveOutcome::Complete(OuterSolution { rows: model.names, certificate, checks }))
     }
 }

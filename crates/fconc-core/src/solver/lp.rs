@@ -122,8 +122,14 @@ impl Program {
         Ok(())
     }
 
-    /// Solve with an explicit pivot limit shared by both phases and artificial-variable cleanup.
+    /// Solve to a certificate. Budget exhaustion is an error for this compatibility entry point.
     pub fn solve(&self, max_pivots: u32) -> Result<Certificate> {
+        self.solve_with_budget(max_pivots)?.complete()
+    }
+
+    /// Solve with one pivot limit. Return the current basic point only after independently checking feasibility.
+    /// A budget hit before any verified feasible primal remains a refusal.
+    pub fn solve_with_budget(&self, max_pivots: u32) -> Result<SolveOutcome<Certificate>> {
         self.validate()?;
         let n = self.cost.len();
         let m = self.rows.len();
@@ -151,7 +157,11 @@ impl Program {
         let mut phase_one = vec![R::ZERO; width];
         phase_one[slack_end..].fill(R::ONE);
         let proof = if width > slack_end {
-            if tb.minimize(&phase_one, width)?.is_some() {
+            let phase = tb.minimize(&phase_one, width);
+            if budget_hit(&phase) {
+                return self.interrupted(&tb, width);
+            }
+            if phase?.is_some() {
                 return Err(UnitError::new(
                     RefusalCode::CertificateRejected,
                     "negative unbounded artificial objective",
@@ -173,6 +183,9 @@ impl Program {
                         let j = (0..slack_end)
                             .find(|&j| tb.rows[i][j] != R::ZERO)
                             .ok_or_else(|| UnitError::new(RefusalCode::CertificateRejected, "dependent slack basis"))?;
+                        if tb.remaining == 0 {
+                            return self.interrupted(&tb, width);
+                        }
                         tb.pivot(i, j)?;
                     }
                 }
@@ -186,13 +199,12 @@ impl Program {
             None => {
                 let mut cost = vec![R::ZERO; width];
                 cost[..n].copy_from_slice(&self.cost);
-                let ray = tb.minimize(&cost, slack_end)?;
-                let mut point = vec![R::ZERO; n];
-                for (r, &b) in tb.rows.iter().zip(&tb.basis) {
-                    if b < n {
-                        point[b] = r[width];
-                    }
+                let phase = tb.minimize(&cost, slack_end);
+                if budget_hit(&phase) {
+                    return self.interrupted(&tb, width);
                 }
+                let ray = phase?;
+                let point = tb.point(n, width);
                 if let Some(j) = ray {
                     let mut direction = vec![R::ZERO; n];
                     if j < n {
@@ -210,7 +222,7 @@ impl Program {
             }
         };
         self.verify(&proof)?;
-        Ok(proof)
+        Ok(SolveOutcome::Complete(proof))
     }
 }
 
@@ -287,4 +299,7 @@ impl Tableau {
 }
 
 pub mod audit;
+mod budget;
+use budget::budget_hit;
+pub use budget::{DualBound, Incumbent, SolveOutcome};
 pub mod rawmix;

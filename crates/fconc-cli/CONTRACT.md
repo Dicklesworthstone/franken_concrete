@@ -290,7 +290,10 @@ See `fixtures/dispatch/plan.json` for a complete schedule with a continuous pour
 `rawmix solve --input PATH` reads a finite dry-lot scenario, costs in a common nominal USD year, and a pivot budget.
 All stated LSF, SM and AM windows and denominator floors are imposed on each simultaneous assay.
 Output reports the verified minimum cost, draws, achieved ratios, finite support, and named dual multipliers.
-Insufficient stock or incompatible rows return a verified Farkas explanation (454). Exhaustion returns 451.
+Insufficient stock or incompatible rows return a verified Farkas explanation (454). A pivot limit before any
+feasible point returns refusal 451. After a feasible draw exists, exit 4 carries a degraded Sim result with its
+lot quantities, exact cost, independently verified stock-only lower bound, absolute gap and budget code
+451. The incumbent has `verified_optimal = false` even if its objective already matches the bound.
 The fixture is `fixtures/rawmix/finite.json`.
 
 ## Maturity applicability
@@ -308,7 +311,8 @@ truck/route payload qualifications, and allowed site holds. `fixtures/dispatch/r
 assay support or an independent oxide box. It reports the signed slack of each original row, implicit
 nonnegativity bounds and the exact cost. A well-formed candidate outside a limit returns a completed audit with
 `feasible_on_set: false`. When given a successful solver envelope it also checks the scenario byte digest
-and the original primal/dual proof. A mismatched or inconsistent certificate refuses with 453.
+and the original primal/dual proof. For a budget-limited solve the checker recomputes feasibility, cost,
+the cheapest stock-only lower bound and the gap. A mismatched or inconsistent certificate refuses with 453.
 
 ## Ticket-qualified planning
 

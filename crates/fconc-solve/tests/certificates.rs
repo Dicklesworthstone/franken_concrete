@@ -1,6 +1,6 @@
 use fconc_core::refusal::RefusalCode;
 use fconc_core::units::Rational as R;
-use fconc_solve::{Certificate, Program, Row};
+use fconc_solve::{Certificate, Program, Row, SolveOutcome};
 
 fn r(n: i128) -> R {
     R::new(n, 1).unwrap()
@@ -81,4 +81,31 @@ fn bounded_two_column_programs_match_an_independent_vertex_enumeration() {
             other => panic!("oracle mismatch {other:?}"),
         }
     }
+}
+
+#[test]
+fn a_pivot_limit_retains_only_independently_verified_feasible_points_and_bounds() {
+    let program = Program { cost: vec![r(-2)], rows: vec![row(&[2], 6)] };
+    let SolveOutcome::Budget(partial) = program.solve_with_budget(0).unwrap() else { panic!() };
+    assert_eq!(partial.point, vec![R::ZERO]);
+    let independent = program.inspect(&partial.point).unwrap();
+    assert!(independent.feasible);
+    assert_eq!(partial.cost, independent.objective);
+    let bound = partial.lower_bound.unwrap();
+    assert_eq!(bound.value, r(-6));
+    assert_eq!(program.verified_lower_bound(bound.weights.clone()).unwrap(), Some(bound));
+    assert!(program.verified_lower_bound(vec![r(-1)]).unwrap().is_none());
+    assert!(program.verified_lower_bound(vec![R::ZERO]).unwrap().is_none());
+    assert_eq!(program.solve(0).unwrap_err().code, RefusalCode::SolveBudgetExhausted);
+    assert!(
+        matches!(program.solve_with_budget(1).unwrap(), SolveOutcome::Complete(Certificate::Optimal { cost, .. }) if cost == r(-6))
+    );
+
+    let phase_one = Program { cost: vec![r(1)], rows: vec![row(&[-1], -5)] };
+    assert_eq!(phase_one.solve_with_budget(0).unwrap_err().code, RefusalCode::SolveBudgetExhausted);
+    // Bounded together; neither variable has a singleton upper row. No valid dual bound is known here.
+    let coupled = Program { cost: vec![r(-1), r(-2)], rows: vec![row(&[1, 1], 3)] };
+    let SolveOutcome::Budget(partial) = coupled.solve_with_budget(0).unwrap() else { panic!() };
+    assert!(coupled.inspect(&partial.point).unwrap().feasible);
+    assert!(partial.lower_bound.is_none());
 }

@@ -2661,6 +2661,7 @@ fix_source = "plan:11912"
 [[refusal]]
 code = "FCONC-REF-451"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "SolveBudgetExhausted"
 meaning = "WorkBudget hit; incumbent and bound returned (exit 4)"
 section = "§31.6"

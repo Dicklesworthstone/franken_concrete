@@ -77,3 +77,34 @@ fn zero_denominators_and_insufficient_inventory_cannot_certify_a_blend() {
     b.members.clear();
     assert_eq!(b.solve(100).err().unwrap().code, RefusalCode::FeasibilitySetUnstated);
 }
+
+#[test]
+fn scarce_or_empty_cheap_stock_tightens_the_verified_incumbent_bound() {
+    for (available, expected) in [(15, 1340), (0, 1400)] {
+        let mut blend = example();
+        blend.lots[0].tonnes = r(available);
+        let (names, original) = blend.constraints().unwrap();
+        let partial = (0..64)
+            .find_map(|budget| match blend.solve_with_budget(budget) {
+                Ok(fconc_solve::SolveOutcome::Budget(partial)) => Some(partial),
+                Ok(_) => None,
+                Err(e) => {
+                    assert_eq!(e.code, RefusalCode::SolveBudgetExhausted);
+                    None
+                }
+            })
+            .expect("at least one budget interrupts after primal feasibility");
+        assert!(original.inspect(&partial.point).unwrap().feasible);
+        let bound = partial.lower_bound.unwrap();
+        assert_eq!(bound.value, r(expected));
+        assert!(bound.value <= partial.cost);
+        let named: Vec<_> = names
+            .iter()
+            .zip(&bound.weights)
+            .filter(|(_, w)| **w != R::ZERO)
+            .map(|(name, w)| (name.as_str(), *w))
+            .collect();
+        assert_eq!(named, [("dry_tonnes.min", r(14)), ("lot[0].available", r(4))]);
+        assert_eq!(original.verified_lower_bound(bound.weights.clone()).unwrap(), Some(bound));
+    }
+}

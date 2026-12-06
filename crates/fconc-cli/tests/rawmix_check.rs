@@ -71,3 +71,29 @@ fn both_solver_scopes_roundtrip_and_changed_proof_or_scenario_bytes_refuse() {
     let path = tmp("forged.json", &altered);
     assert!(run("check", &input, Some(&path), 8).0.get("refusal").unwrap().encode().contains("453"));
 }
+
+#[test]
+fn saved_budget_incumbents_verify_cost_range_without_claiming_optimality() {
+    for (name, pivots, expected_gap) in [("finite.json", "9", "300"), ("outer_box.json", "2", "0")] {
+        let body = std::fs::read_to_string(fixture(name))
+            .unwrap()
+            .replace("\"max_pivots\": \"128\"", &format!("\"max_pivots\": \"{pivots}\""));
+        let input = tmp(&format!("budget-scenario-{name}"), &body);
+        let (_, raw) = run("solve", &input, None, 4);
+        let recipe = tmp(&format!("budget-result-{name}"), &raw);
+        let (checked, _) = run("check", &input, Some(&recipe), 0);
+        let data = checked.get("data").unwrap();
+        assert_eq!(data.get("verified_optimal"), Some(&Json::Bool(false)));
+        assert_eq!(data.get("feasible_on_set"), Some(&Json::Bool(true)));
+        assert_eq!(data.get("gap_usd").unwrap().get("numerator"), Some(&Json::str(expected_gap)));
+        for (from, to) in [
+            ("\"numerator\":\"1000\"", "\"numerator\":\"1001\""),
+            ("\"verified_optimal\":false", "\"verified_optimal\":true"),
+        ] {
+            let forged = raw.replace(from, to);
+            assert_ne!(raw, forged);
+            let path = tmp(&format!("budget-forged-{name}"), &forged);
+            assert!(run("check", &input, Some(&path), 8).0.get("refusal").unwrap().encode().contains("453"));
+        }
+    }
+}
