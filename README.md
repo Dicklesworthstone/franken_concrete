@@ -138,6 +138,12 @@ For independently bounded assays, use `fixtures/rawmix/outer_box.json`. The solv
 oxide combinations for each modulus and denominator and reports their exact ranges. A failure applies to
 the declared outer box. Correlated physical assays can occupy a smaller, feasible region inside it.
 
+To audit an existing recipe, run `fconc rawmix check --input fixtures/rawmix/finite.json --recipe fixtures/rawmix/recipe.json`.
+The supplied 50/50 recipe costs $1,200 and fails the second assay's upper LSF limit. The report shows the signed
+slack of each constraint. Passing all constraints establishes feasibility. To reverify optimality, pass the saved
+JSON response from `rawmix solve` as the recipe. The checker binds it to the original scenario bytes and rechecks
+the primal draws, objective and dual multipliers independently.
+
 ## Calculate kiln reactions and batch water
 
 `fconc kiln clinker` accepts the dry-clinker CaO and MgO percentages. For each oxide, supply the residual-carbonate equivalent and the noncarbonate contribution on that same basis. Select `h3` for the process factor or `carbonate-model` for the physical reaction terms. To start from a weighed feed, use `kiln calcine` with a separate conversion fraction for each mineral and a capture fraction for the generated gas.

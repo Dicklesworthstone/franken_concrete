@@ -1,27 +1,34 @@
-# Small linear programs
+# Exact linear optimization
 
-`Program::solve` minimizes an exact linear objective on nonnegative variables subject to closed linear inequalities.
-The bounded two-phase simplex uses rational arithmetic, Bland's pivot rule and a caller-supplied pivot budget.
-The result is independently checkable with `Program::verify`. An optimum provides the primal point and matching dual lower bound.
-An empty feasible set provides nonnegative Farkas multipliers. An unbounded objective provides a feasible origin
-and improving recession direction. Variable bounds are implicit nonnegativity and explicit caller rows.
+## Inputs
 
-This exact solver accepts at most 32 columns and 128 rows. Budget exhaustion refuses with 451, malformed dimensions
-with 455 and a false certificate with 453. Arithmetic uses the core's checked rational size budget. Larger-scale and
-floating-point search remain outside this implementation.
+`Program::solve` accepts an exact linear objective on 1–32 nonnegative variables, up to 128 closed
+inequalities and a caller-supplied pivot budget. `Program::inspect` accepts a candidate vector in the
+original objective's column order. `rawmix::Blend` binds dry-tonnage targets, nominal cost, custody and
+loss-on-ignition references to the assay and modulus constraints.
 
-## Dry raw-meal blending
+## Outputs
 
-`rawmix::Blend::solve` chooses nonnegative dry metric tonnes from up to twelve stockpiled lots to meet a specified tonnage
-at minimum nominal cost. It enforces each supplied simultaneous assay member's LSF, SM and AM windows and a separate
-positive denominator floor for each ratio. Every lot carries supplied custody and loss-on-ignition references.
-Achieved moduli, denominator concentrations and row multipliers are reported against the original problem.
-The support is the declared finite set of up to twelve pre-fuel dry assay members. This scope excludes fuel ash,
-minor-species limits, and population-level tolerance or physical coverage claims.
+An optimum carries a feasible point and dual multipliers with equal exact objectives. Infeasibility
+carries nonnegative Farkas multipliers. Unboundedness carries a feasible origin and an improving
+recession direction. A point audit returns its objective and signed constraint slacks. Raw blends
+report achieved moduli, positive denominator margins and multipliers against the original model rows.
 
-## Independent oxide bounds
+## Invariants
 
-`Blend::solve_outer` optimizes on a supplied conservative outer box. For nonnegative dry draws, each ratio
-inequality reaches its limiting value at an explicit face of the independent oxide bounds. The result includes
-the attained ratio extrema and minimum denominator for each modulus. A contradiction applies to the box and
-cannot establish infeasibility on a narrower physical joint set.
+This public interface reexports the implementation in `fconc_core::solver::lp`. The M0 CLI uses this
+same core implementation directly. The two-phase simplex uses checked rational arithmetic, Bland's
+rule and one pivot budget across both phases and artificial-variable cleanup. `Program::verify`
+checks every returned proof against the original objective, constraints and implicit nonnegativity.
+
+## Refusals
+
+Malformed dimensions or model inputs refuse with 455, budget exhaustion with 451, a false certificate
+with 453, and an unrepresentable rational operation with 172. Raw-mix inputs additionally require
+declared feed custody, a loss-on-ignition basis and positive denominator floors.
+
+## What it does not claim
+
+The implementation covers bounded-size exact linear programs. A raw-meal result describes the supplied
+pre-fuel dry assays, costs, support and modulus windows. It carries no operational authority, physical
+coverage probability or claim about unmodeled fuel ash, plant conditions or minor species.

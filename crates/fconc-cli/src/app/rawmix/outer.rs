@@ -1,6 +1,6 @@
 //! Read the raw-mix outer-box support and report its tight per-modulus faces.
 use super::{Assay, CliError, Json, MODULI, array, exact, qty, s, text};
-use fconc_solve::rawmix::outer::{FaceCheck, LotBox, OuterBox};
+use fconc_core::solver::lp::rawmix::outer::{FaceCheck, LotBox, OuterBox};
 use std::collections::BTreeMap;
 
 fn endpoint(obj: &Json) -> Result<Assay, CliError> {

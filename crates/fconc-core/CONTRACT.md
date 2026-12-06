@@ -601,3 +601,10 @@ the supplied calibration residual bound and cannot authorize a structural action
 `dispatch::routes` expands declared route durations, truck availability and load qualifications into finite trip
 alternatives. It enforces payload, home-plant and shift limits and uses checked microsecond arithmetic for each
 service phase. Trace records preserve generated times and filtering counts.
+
+## Exact linear reference solver
+
+`solver::lp` owns the small exact linear reference model available to the M0 CLI. The same types
+back the public `fconc-solve` interface. Primal/dual equality, Farkas infeasibility and recession
+certificates are rechecked on the caller's original rows. `solver::lp::rawmix` uses these certificates
+for the declared dry-assay blend, and `Program::inspect` evaluates a supplied point independently of search.

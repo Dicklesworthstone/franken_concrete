@@ -301,3 +301,11 @@ withholds the estimate while retaining the clock and its observations.
 
 `dispatch plan` also accepts `fconc.dispatch.routes.v1` with route durations, shifts, offered plant starts,
 truck/route payload qualifications, and allowed site holds. `fixtures/dispatch/routes.json` exercises this form.
+
+## Raw-mix recipe audit
+
+`rawmix check --input SCENARIO --recipe RECIPE` evaluates a supplied quantity for each declared lot, on finite
+assay support or an independent oxide box. It reports the signed slack of each original row, implicit
+nonnegativity bounds and the exact cost. A well-formed candidate outside a limit returns a completed audit with
+`feasible_on_set: false`. When given a successful solver envelope it also checks the scenario byte digest
+and the original primal/dual proof. A mismatched or inconsistent certificate refuses with 453.

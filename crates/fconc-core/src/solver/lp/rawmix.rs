@@ -1,9 +1,9 @@
 //! Least-cost pre-fuel blending on supplied dry-basis joint assay scenarios (§13).
 pub mod outer;
 
-use crate::{Certificate, Program, Row, input};
-use fconc_core::refusal::RefusalCode;
-use fconc_core::units::{Rational as R, Result, UnitError};
+use super::{Certificate, Program, Row, input};
+use crate::refusal::RefusalCode;
+use crate::units::{Rational as R, Result, UnitError};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// An available oven-dry lot on a single cost basis.

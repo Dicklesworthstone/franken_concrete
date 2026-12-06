@@ -2,12 +2,12 @@
 mod outer;
 
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
-use fconc_core::{refusal::RefusalCode, units::Rational as R};
-use fconc_solve::rawmix::outer::OuterBox;
-use fconc_solve::{
+use fconc_core::solver::lp::rawmix::outer::OuterBox;
+use fconc_core::solver::lp::{
     Certificate,
     rawmix::{Assay, Band, Blend, Lot, MODULI, Member},
 };
+use fconc_core::{refusal::RefusalCode, units::Rational as R};
 use std::collections::BTreeMap;
 
 fn text<'a>(o: &'a Json, k: &str) -> Result<&'a str, CliError> {

@@ -17,7 +17,6 @@ path = "src/main.rs"
 fconc-core = { path = "../fconc-core" }
 fconc-ledger = { path = "../fconc-ledger" }
 fconc-runtime = { path = "../fconc-runtime" }
-fconc-solve = { path = "../fconc-solve" }
 fconc-wire = { path = "../fconc-wire" }
 
 [lints]

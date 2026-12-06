@@ -396,6 +396,18 @@ pub fn schema_json(id: &str) -> Option<Json> {
         "FMT-MATURITY-APPLICABILITY-OUT-1" => {
             &["scope", "input_digest", "clock", "exposures", "applicability", "limitation"]
         }
+        "FMT-RAWMIX-CHECK-IN-1" => &["scenario", "recipe"],
+        "FMT-RAWMIX-CHECK-OUT-1" => &[
+            "scope",
+            "input_digest",
+            "recipe_digest",
+            "certificate_scope",
+            "nominal_usd_year",
+            "feasible_on_set",
+            "verified_optimal",
+            "draw_cost_usd",
+            "constraints",
+        ],
         "FMT-DISPATCH-RESERVATIONS-IN-1" => Verb::DispatchReservations.spec().arguments,
         "FMT-DISPATCH-RESERVATIONS-OUT-1" => &[
             "scope",
