@@ -1,6 +1,9 @@
 //! Solve an exact, finite-support pre-fuel raw-mix scenario in the Sim world.
+mod outer;
+
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
 use fconc_core::{refusal::RefusalCode, units::Rational as R};
+use fconc_solve::rawmix::outer::OuterBox;
 use fconc_solve::{
     Certificate,
     rawmix::{Assay, Band, Blend, Lot, MODULI, Member},
@@ -55,9 +58,7 @@ fn weights(names: &[String], values: &[R]) -> Json {
     )
 }
 
-pub(super) fn solve(args: &[String]) -> Result<VerbOutput, CliError> {
-    let input = s::load(args)?;
-    let d = &input.value;
+pub(super) fn parse(d: &Json) -> Result<(Blend, Option<OuterBox>, u16, u32), CliError> {
     s::object(
         d,
         "rawmix solve",
@@ -71,6 +72,7 @@ pub(super) fn solve(args: &[String]) -> Result<VerbOutput, CliError> {
             "windows",
             "lots",
             "members",
+            "outer_box",
             "max_pivots",
         ],
     )?;
@@ -83,9 +85,16 @@ pub(super) fn solve(args: &[String]) -> Result<VerbOutput, CliError> {
             "expected oven-dry oxide mass percentages and the registered uncorrected 1.18 convention",
         ));
     }
-    if text(d, "set_kind")? != "AdmittedFinite" {
-        return Err(CliError::domain(RefusalCode::FeasibilitySetUnstated, "supply simultaneous AdmittedFinite assays"));
-    }
+    let outer = match text(d, "set_kind")? {
+        "AdmittedFinite" if d.get("outer_box").is_none() => None,
+        "ConservativeOuter" if d.get("members").is_none() => Some(outer::read(s::required(d, "outer_box")?)?),
+        _ => {
+            return Err(CliError::domain(
+                RefusalCode::FeasibilitySetUnstated,
+                "declare one finite assay set or one independent outer box",
+            ));
+        }
+    };
     let year = u16::try_from(s::integer(s::required(d, "nominal_usd_year")?, "nominal_usd_year")?)
         .ok()
         .filter(|v| *v > 0)
@@ -109,22 +118,44 @@ pub(super) fn solve(args: &[String]) -> Result<VerbOutput, CliError> {
         windows: bands,
         floor_pct: floors,
         lots: array(d, "lots")?.iter().map(lot).collect::<Result<_, _>>()?,
-        members: array(d, "members")?.iter().map(member).collect::<Result<_, _>>()?,
+        members: if outer.is_none() {
+            array(d, "members")?.iter().map(member).collect::<Result<_, _>>()?
+        } else {
+            Vec::new()
+        },
     };
-    let solved = blend.solve(budget)?;
-    let (point, multipliers, cost) = match solved.certificate {
+    Ok((blend, outer, year, budget))
+}
+
+pub(super) fn solve(args: &[String]) -> Result<VerbOutput, CliError> {
+    let input = s::load(args)?;
+    let d = &input.value;
+    let (blend, outer_box, year, budget) = parse(d)?;
+    let (certificate, rows, finite_checks, box_report) = if let Some(ref domain) = outer_box {
+        let solved = blend.solve_outer(domain, budget)?;
+        (solved.certificate, solved.rows, Vec::new(), Some(outer::evidence(domain, solved.checks)))
+    } else {
+        let solved = blend.solve(budget)?;
+        (solved.certificate, solved.rows, solved.checks, None)
+    };
+    let (point, multipliers, cost) = match certificate {
         Certificate::Optimal { point, weights, cost } => (point, weights, cost),
         Certificate::Infeasible { weights: y } => {
+            let scope = if outer_box.is_some() {
+                "ConservativeInfeasible: the supplied outer box and stocks admit no robust blend. Physical infeasibility is unproven."
+            } else {
+                "No blend satisfies the supplied members and stocks."
+            };
             return Err(CliError::domain(
                 RefusalCode::InfeasibleCertified,
-                format!(
-                    "No blend satisfies the supplied members and stocks. Verified Farkas multipliers (zero rows omitted): {}",
-                    weights(&solved.rows, &y).encode()
-                ),
+                format!("{scope} Verified Farkas multipliers (zero rows omitted): {}", weights(&rows, &y).encode()),
             ));
         }
         Certificate::Unbounded { .. } => {
-            return Err(CliError::domain(RefusalCode::CertificateRejected, "finite stock blend unexpectedly unbounded"));
+            return Err(CliError::domain(
+                RefusalCode::CertificateRejected,
+                "finite stock blend unexpectedly unbounded",
+            ));
         }
     };
     let draws = blend
@@ -143,7 +174,7 @@ pub(super) fn solve(args: &[String]) -> Result<VerbOutput, CliError> {
     let members = blend
         .members
         .iter()
-        .zip(solved.checks)
+        .zip(finite_checks)
         .map(|(m, vals)| {
             let moduli = MODULI
                 .iter()
@@ -157,31 +188,38 @@ pub(super) fn solve(args: &[String]) -> Result<VerbOutput, CliError> {
             ])
         })
         .collect();
-    Ok(VerbOutput::RawmixSolve(JsonDocument(Json::obj(vec![
+    let evidence = match box_report {
+        Some(report) => ("outer_box", report),
+        None => ("members", Json::Arr(members)),
+    };
+    let fields = vec![
         ("scope", Json::str("Sim")),
         ("input_digest", Json::Str(input.digest.to_hex())),
-        ("certificate_scope", Json::str("TestedMembers")),
+        ("certificate_scope", Json::str(if outer_box.is_some() { "ConservativeOuter" } else { "TestedMembers" })),
         ("basis", Json::str("OvenDryMassPercent")),
         ("lsf_convention", Json::str(text(d, "lsf_convention")?)),
         ("nominal_usd_year", Json::Str(year.to_string())),
         ("total_dry_t", exact(blend.tonnes)),
         ("minimum_cost_usd", exact(cost)),
         ("draws", Json::Arr(draws)),
-        ("members", Json::Arr(members)),
+        evidence,
         (
             "certificate",
             Json::obj(vec![
                 ("status", Json::str("VerifiedOptimal")),
                 ("dual_lower_bound_usd", exact(cost)),
                 ("gap_usd", exact(R::ZERO)),
-                ("row_multipliers", weights(&solved.rows, &multipliers)),
+                ("row_multipliers", weights(&rows, &multipliers)),
             ]),
         ),
         (
             "limitation",
-            Json::str(
-                "Pre-fuel dry blend for the supplied assay members. Fuel ash, minor species, population coverage and equipment control are outside this scenario.",
-            ),
+            Json::str(if outer_box.is_some() {
+                "Pre-fuel Sim result for the supplied independent bounds. Fuel ash, minor species, population coverage and equipment control are outside this scenario."
+            } else {
+                "Pre-fuel dry blend for the supplied assay members. Fuel ash, minor species, population coverage and equipment control are outside this scenario."
+            }),
         ),
-    ]))))
+    ];
+    Ok(VerbOutput::RawmixSolve(JsonDocument(Json::obj(fields))))
 }

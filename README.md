@@ -134,6 +134,10 @@ The worked example needs 100 dry tonnes. The first assay alone allows 50 tonnes 
 Satisfying both assays requires 25 tonnes of limestone and 75 tonnes of corrective for a minimum of $1,300
 in the example's nominal USD basis. The calculation describes the supplied pre-fuel assay members.
 
+For independently bounded assays, use `fixtures/rawmix/outer_box.json`. The solver checks the limiting
+oxide combinations for each modulus and denominator and reports their exact ranges. A failure applies to
+the declared outer box. Correlated physical assays can occupy a smaller, feasible region inside it.
+
 ## Calculate kiln reactions and batch water
 
 `fconc kiln clinker` accepts the dry-clinker CaO and MgO percentages. For each oxide, supply the residual-carbonate equivalent and the noncarbonate contribution on that same basis. Select `h3` for the process factor or `carbonate-model` for the physical reaction terms. To start from a weighed feed, use `kiln calcine` with a separate conversion fraction for each mineral and a capture fraction for the generated gas.

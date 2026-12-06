@@ -18,3 +18,10 @@ positive denominator floor for each ratio. Every lot carries supplied custody an
 Achieved moduli, denominator concentrations and row multipliers are reported against the original problem.
 The support is the declared finite set of up to twelve pre-fuel dry assay members. This scope excludes fuel ash,
 minor-species limits, and population-level tolerance or physical coverage claims.
+
+## Independent oxide bounds
+
+`Blend::solve_outer` optimizes on a supplied conservative outer box. For nonnegative dry draws, each ratio
+inequality reaches its limiting value at an explicit face of the independent oxide bounds. The result includes
+the attained ratio extrema and minimum denominator for each modulus. A contradiction applies to the box and
+cannot establish infeasibility on a narrower physical joint set.

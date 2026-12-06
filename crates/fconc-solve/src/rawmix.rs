@@ -1,4 +1,6 @@
 //! Least-cost pre-fuel blending on supplied dry-basis joint assay scenarios (§13).
+pub mod outer;
+
 use crate::{Certificate, Program, Row, input};
 use fconc_core::refusal::RefusalCode;
 use fconc_core::units::{Rational as R, Result, UnitError};
@@ -103,17 +105,34 @@ pub struct Solved {
     pub checks: Vec<[(R, R); 3]>,
 }
 
+type Moduli = [(R, R); 3];
+
+struct Model {
+    program: Program,
+    names: Vec<String>,
+}
+
+impl Model {
+    fn add(&mut self, name: String, a: Vec<R>, limit: R) {
+        self.names.push(name);
+        self.program.rows.push(Row { a, limit });
+    }
+}
+
+fn weighted(assays: &[Moduli], point: &[R], index: usize) -> Result<(R, R)> {
+    let mut num = R::ZERO;
+    let mut den = R::ZERO;
+    for (a, draw) in assays.iter().zip(point) {
+        num = num.checked_add(draw.checked_mul(a[index].0)?)?;
+        den = den.checked_add(draw.checked_mul(a[index].1)?)?;
+    }
+    Ok((num, den))
+}
+
 impl Blend {
-    /// Optimize a single set of draws across all declared assay members.
-    pub fn solve(&self, pivots: u32) -> Result<Solved> {
+    fn stock_model(&self) -> Result<Model> {
         if self.tonnes <= R::ZERO || self.lots.is_empty() || self.lots.len() > 12 {
             return Err(input("supply positive dry tonnes and 1..=12 lots"));
-        }
-        if self.members.is_empty() || self.members.len() > 12 {
-            return Err(UnitError::new(
-                RefusalCode::FeasibilitySetUnstated,
-                "declare 1..=12 joint finite assay members",
-            ));
         }
         for b in &self.windows {
             if b.low < R::ZERO || b.low > b.high {
@@ -127,15 +146,10 @@ impl Blend {
             ));
         }
         let mut ids = BTreeSet::new();
-        let mut p = Program { cost: Vec::new(), rows: Vec::new() };
-        let mut names = Vec::new();
-        let mut add = |name: String, a: Vec<R>, limit: R| {
-            names.push(name);
-            p.rows.push(Row { a, limit });
-        };
+        let mut model = Model { program: Program { cost: Vec::new(), rows: Vec::new() }, names: Vec::new() };
         let n = self.lots.len();
-        add("dry_tonnes.max".into(), vec![R::ONE; n], self.tonnes);
-        add("dry_tonnes.min".into(), vec![R::integer(-1); n], self.tonnes.checked_neg()?);
+        model.add("dry_tonnes.max".into(), vec![R::ONE; n], self.tonnes);
+        model.add("dry_tonnes.min".into(), vec![R::integer(-1); n], self.tonnes.checked_neg()?);
         for (i, lot) in self.lots.iter().enumerate() {
             if lot.id.trim().is_empty() || !ids.insert(&lot.id) || lot.tonnes < R::ZERO || lot.cost < R::ZERO {
                 return Err(input("invalid or duplicate lot, stock or cost"));
@@ -151,9 +165,45 @@ impl Blend {
             }
             let mut a = vec![R::ZERO; n];
             a[i] = R::ONE;
-            add(format!("lot[{i}].available"), a, lot.tonnes);
-            p.cost.push(lot.cost);
+            model.add(format!("lot[{i}].available"), a, lot.tonnes);
+            model.program.cost.push(lot.cost);
         }
+        Ok(model)
+    }
+
+    // For nonnegative draws and windows, the lower ratio row is tightest at
+    // low numerator/high denominator; the upper row uses the opposite faces.
+    // A fixed joint assay supplies the same point for both endpoints.
+    fn add_chemistry(&self, model: &mut Model, prefix: &str, lows: &[Moduli], highs: &[Moduli]) -> Result<()> {
+        for (j, &name) in MODULI.iter().enumerate() {
+            let mut lower = Vec::new();
+            let mut upper = Vec::new();
+            let mut denominator = Vec::new();
+            for (low, high) in lows.iter().zip(highs) {
+                lower.push(self.windows[j].low.checked_mul(high[j].1)?.checked_sub(low[j].0)?);
+                upper.push(high[j].0.checked_sub(self.windows[j].high.checked_mul(low[j].1)?)?);
+                denominator.push(low[j].1.checked_neg()?);
+            }
+            model.add(format!("{prefix}.{name}.min"), lower, R::ZERO);
+            model.add(format!("{prefix}.{name}.max"), upper, R::ZERO);
+            model.add(
+                format!("{prefix}.{name}.denominator"),
+                denominator,
+                self.floor_pct[j].checked_mul(self.tonnes)?.checked_neg()?,
+            );
+        }
+        Ok(())
+    }
+
+    fn finite_model(&self) -> Result<(Model, Vec<Vec<Moduli>>)> {
+        let mut model = self.stock_model()?;
+        if self.members.is_empty() || self.members.len() > 12 {
+            return Err(UnitError::new(
+                RefusalCode::FeasibilitySetUnstated,
+                "declare 1..=12 joint finite assay members",
+            ));
+        }
+        let n = self.lots.len();
         let mut member_ids = BTreeSet::new();
         let mut chemistry = Vec::new();
         for (i, m) in self.members.iter().enumerate() {
@@ -170,43 +220,33 @@ impl Blend {
                     a.ratios()
                 })
                 .collect::<Result<Vec<_>>>()?;
-            for (j, &name) in MODULI.iter().enumerate() {
-                let mut lower = Vec::new();
-                let mut upper = Vec::new();
-                let mut denominator = Vec::new();
-                for lot in &ratios {
-                    let (num, den) = lot[j];
-                    lower.push(self.windows[j].low.checked_mul(den)?.checked_sub(num)?);
-                    upper.push(num.checked_sub(self.windows[j].high.checked_mul(den)?)?);
-                    denominator.push(den.checked_neg()?);
-                }
-                add(format!("member[{i}].{name}.min"), lower, R::ZERO);
-                add(format!("member[{i}].{name}.max"), upper, R::ZERO);
-                add(
-                    format!("member[{i}].{name}.denominator"),
-                    denominator,
-                    self.floor_pct[j].checked_mul(self.tonnes)?.checked_neg()?,
-                );
-            }
+            self.add_chemistry(&mut model, &format!("member[{i}]"), &ratios, &ratios)?;
             chemistry.push(ratios);
         }
-        let certificate = p.solve(pivots)?;
+        Ok((model, chemistry))
+    }
+
+    /// Named inequalities and objective in original lot order. Draws are implicitly nonnegative.
+    pub fn constraints(&self) -> Result<(Vec<String>, Program)> {
+        let (model, _) = self.finite_model()?;
+        Ok((model.names, model.program))
+    }
+
+    /// Optimize a single set of draws across all declared assay members.
+    pub fn solve(&self, pivots: u32) -> Result<Solved> {
+        let (model, chemistry) = self.finite_model()?;
+        let certificate = model.program.solve(pivots)?;
         let mut checks = Vec::new();
         if let Certificate::Optimal { point, .. } = &certificate {
             for assays in chemistry {
                 let mut values = [(R::ZERO, R::ZERO); 3];
                 for (j, v) in values.iter_mut().enumerate() {
-                    let mut num = R::ZERO;
-                    let mut den = R::ZERO;
-                    for (a, draw) in assays.iter().zip(point) {
-                        num = num.checked_add(draw.checked_mul(a[j].0)?)?;
-                        den = den.checked_add(draw.checked_mul(a[j].1)?)?;
-                    }
+                    let (num, den) = weighted(&assays, point, j)?;
                     *v = (num.checked_div(den)?, den.checked_div(self.tonnes)?);
                 }
                 checks.push(values);
             }
         }
-        Ok(Solved { rows: names, certificate, checks })
+        Ok(Solved { rows: model.names, certificate, checks })
     }
 }

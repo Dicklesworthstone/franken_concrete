@@ -372,6 +372,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "windows",
             "lots",
             "members",
+            "outer_box",
             "max_pivots",
         ],
         "FMT-RAWMIX-SOLVE-OUT-1" => &[
@@ -385,6 +386,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "minimum_cost_usd",
             "draws",
             "members",
+            "outer_box",
             "certificate",
             "limitation",
         ],
