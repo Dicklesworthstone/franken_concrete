@@ -577,3 +577,7 @@ measurements leave the cause unidentified. All calculations use checked rational
 `dispatch::plan` allocates complete pours from caller-supplied trip choices against plant, truck and pump
 calendars. Frozen commitments consume the same book. Partial allocations roll back if later loads cannot be placed.
 The bounded small-instance oracle compares complete schedules on served volume in cubic yards.
+
+The bounded repair pass starts from the insertion result. It may rearrange one previously accepted complete pour
+to admit a waitlisted pour. Each accepted move preserves immutable commitments and all prior admissions. The result
+reports search truncation and a residual gap when the exact comparator is available.

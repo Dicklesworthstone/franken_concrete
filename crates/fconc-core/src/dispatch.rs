@@ -1,6 +1,9 @@
 //! Whole-pour insertion and an exhaustive small-instance oracle over supplied Sim trips (plan §19.6).
 //! A truck is occupied through return, a plant bay through departure, and a pump through discharge.
 
+mod repair;
+pub use repair::{Exchange, Repair};
+
 use crate::refusal::RefusalCode;
 use crate::reservation::{Allocation, Event, Holder, Operation, ReservationBook};
 use crate::time::{ConcreteTime as Time, Interval};
@@ -115,6 +118,8 @@ pub struct Report {
     pub wait: Vec<Option<WaitReason>>,
     /// Total served volume of complete pours.
     pub volume_yd3: u128,
+    /// Bounded rerouting benchmark that retains every initially admitted pour.
+    pub repair: Repair,
     /// None when the precomputed enumeration work bound exceeds the small-instance budget.
     pub optimum: Option<Optimum>,
 }
@@ -247,10 +252,12 @@ fn place(
     Ok(Some(next))
 }
 
+// A joint search can restore one displaced tender while admitting another. Each new pour starts
+// its own continuity chain; the book is shared by all of the loads searched so far.
 struct Insertion<'a> {
-    id: usize,
-    pour: &'a Pour,
-    order: Vec<Vec<usize>>,
+    input: &'a Instance,
+    sequence: Vec<(usize, usize)>,
+    order: &'a [Vec<Vec<usize>>],
     budget: usize,
     exhausted: bool,
 }
@@ -262,20 +269,20 @@ impl Insertion<'_> {
         chosen: &mut Vec<usize>,
         previous: Option<Time>,
     ) -> Result<Option<ReservationBook>> {
-        let load = chosen.len();
-        if load == self.pour.loads.len() {
+        let Some(&(p, load)) = self.sequence.get(chosen.len()) else {
             return Ok(Some(book.clone()));
-        }
-        for i in 0..self.order[load].len() {
+        };
+        let pour = &self.input.pours[p];
+        let previous = if load == 0 { None } else { previous };
+        for &candidate in &self.order[p][load] {
             if self.budget == 0 {
                 self.exhausted = true;
                 break;
             }
             self.budget -= 1;
-            let candidate = self.order[load][i];
-            if let Some(next) = place(book, self.id, self.pour, load, candidate, previous)? {
+            if let Some(next) = place(book, p, pour, load, candidate, previous)? {
                 chosen.push(candidate);
-                let finish = self.pour.loads[load].alternatives[candidate].finish;
+                let finish = pour.loads[load].alternatives[candidate].finish;
                 if let Some(finished) = self.search(&next, chosen, Some(finish))? {
                     return Ok(Some(finished));
                 }
@@ -284,6 +291,27 @@ impl Insertion<'_> {
         }
         Ok(None)
     }
+}
+
+struct Attempt {
+    fit: Option<(ReservationBook, Vec<usize>)>,
+    exhausted: bool,
+}
+
+fn insert(
+    input: &Instance,
+    book: &ReservationBook,
+    pours: &[usize],
+    order: &[Vec<Vec<usize>>],
+    remaining: &mut usize,
+) -> Result<Attempt> {
+    let sequence = pours.iter().flat_map(|&p| (0..input.pours[p].loads.len()).map(move |l| (p, l))).collect();
+    let budget = (*remaining).min(2_048);
+    let mut search = Insertion { input, sequence, order, budget, exhausted: false };
+    let mut chosen = Vec::new();
+    let fit = search.search(book, &mut chosen, None)?.map(|book| (book, chosen));
+    *remaining -= budget - search.budget;
+    Ok(Attempt { fit, exhausted: search.exhausted })
 }
 
 fn volume(pour: &Pour) -> u128 {
@@ -363,32 +391,34 @@ pub fn plan(input: &Instance) -> Result<Report> {
     let mut wait = vec![None; input.pours.len()];
     let mut volume_yd3 = 0;
     let mut total_budget = 16_384;
-    for p in priority {
-        let pour = &input.pours[p];
-        let order = pour
-            .loads
-            .iter()
-            .map(|l| {
-                let mut ids: Vec<_> = (0..l.alternatives.len()).collect();
-                ids.sort_by_key(|i| {
-                    let t = &l.alternatives[*i];
-                    (t.discharge, t.returned, &t.id)
-                });
-                ids
-            })
-            .collect();
-        let budget = total_budget.min(2_048);
-        let mut search = Insertion { id: p, pour, order, budget, exhausted: false };
-        let mut chosen = Vec::new();
-        if let Some(next) = search.search(&book, &mut chosen, None)? {
-            volume_yd3 += volume(pour);
+    let order: Vec<_> = input
+        .pours
+        .iter()
+        .map(|pour| {
+            pour.loads
+                .iter()
+                .map(|l| {
+                    let mut ids: Vec<_> = (0..l.alternatives.len()).collect();
+                    ids.sort_by_key(|i| {
+                        let t = &l.alternatives[*i];
+                        (t.discharge, t.returned, &t.id)
+                    });
+                    ids
+                })
+                .collect()
+        })
+        .collect();
+    for &p in &priority {
+        let attempt = insert(input, &book, &[p], &order, &mut total_budget)?;
+        if let Some((next, chosen)) = attempt.fit {
+            volume_yd3 += volume(&input.pours[p]);
             selection[p] = Some(chosen);
             book = next;
         } else {
             wait[p] =
-                Some(if search.exhausted { WaitReason::SearchLimit } else { WaitReason::InfeasibleWithPriorBookings });
+                Some(if attempt.exhausted { WaitReason::SearchLimit } else { WaitReason::InfeasibleWithPriorBookings });
         }
-        total_budget -= budget - search.budget;
     }
-    Ok(Report { selection, wait, volume_yd3, optimum: oracle(input, &frozen)? })
+    let repair = repair::improve(input, &frozen, book, &priority, &order, &selection, volume_yd3)?;
+    Ok(Report { selection, wait, volume_yd3, repair, optimum: oracle(input, &frozen)? })
 }

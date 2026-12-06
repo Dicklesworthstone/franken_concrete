@@ -189,7 +189,9 @@ and does not dispatch equipment or calculate fees.
 `fconc dispatch plan --input fixtures/dispatch/plan.json` chooses among supplied trips for each load.
 Plant, truck and pump occupancy, frozen bookings, delivery windows and continuity between loads constrain the choice.
 The result lists every selected trip and explains each waitlisted pour. On small scenarios an exact search also
-returns its best schedule and the difference in served cubic yards.
+returns its best schedule and the difference in served cubic yards. A bounded repair pass retries waitlisted pours
+and can move one previously accepted pour while keeping frozen bookings in place. In the example it moves the deck
+to later trips, fits the 7 yd³ footing, and raises served volume from 16 yd³ to the exact optimum of 23 yd³.
 
 ## Compare a paid reservation with a firm job
 

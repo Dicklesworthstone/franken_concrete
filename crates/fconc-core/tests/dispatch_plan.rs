@@ -95,6 +95,9 @@ fn truncated_search_never_reports_infeasibility_or_an_exact_bound() {
     assert_eq!(out.selection, [None]);
     assert_eq!(out.wait, [Some(WaitReason::SearchLimit)]);
     assert!(out.optimum.is_none());
+    assert!(out.repair.budget_limited);
+    assert!(out.repair.exchanges.is_empty());
+    assert_eq!(out.repair.volume_yd3, 0);
 }
 
 #[test]
@@ -150,9 +153,40 @@ fn exhaustive_schedule_matches_independent_per_tick_capacity_oracle() {
         }
         let actual = plan(&input).unwrap();
         assert_eq!(evaluate(&actual.selection), Some(actual.volume_yd3));
+        assert_eq!(evaluate(&actual.repair.selection), Some(actual.repair.volume_yd3));
+        assert!(actual.volume_yd3 <= actual.repair.volume_yd3 && actual.repair.volume_yd3 <= best);
+        for (prior, final_route) in actual.selection.iter().zip(&actual.repair.selection) {
+            assert!(prior.is_none() || final_route.is_some());
+        }
         let optimum = actual.optimum.unwrap();
         assert_eq!(optimum.combinations, 81);
         assert_eq!(optimum.volume_yd3, best);
         assert_eq!(evaluate(&optimum.selection), Some(best));
     }
+}
+
+#[test]
+fn joint_probe_backtracks_on_target_and_retains_frozen_and_promised_work() {
+    let incumbent =
+        pour("promised", Some(0), vec![load("l", 8, vec![trip("immediate", "A", 0), trip("later", "A", 6)])]);
+    let mut long = trip("tempting", "A", 0);
+    long.returned = T(13);
+    let mut short = trip("fits-both", "A", 0);
+    short.discharge = T(3);
+    short.finish = T(5);
+    let target = pour("new", None, vec![load("l", 7, vec![long, short])]);
+    let mut input = instance(vec![incumbent, target]);
+    let out = plan(&input).unwrap();
+    assert_eq!(out.selection, [Some(vec![0]), None]);
+    assert_eq!(out.repair.selection, [Some(vec![1]), Some(vec![1])]);
+    assert_eq!(out.repair.volume_yd3, 15);
+    assert_eq!(out.repair.exchanges.len(), 1);
+    assert_eq!(out.repair.exchanges[0].admitted, 1);
+    assert_eq!(out.repair.exchanges[0].rerouted, Some(0));
+
+    input.commitments.push(Commitment { resource: "A".into(), window: window(6, 7), slots: 1 });
+    let out = plan(&input).unwrap();
+    assert_eq!(out.repair.selection, out.selection);
+    assert_eq!(out.repair.volume_yd3, 8);
+    assert!(out.repair.exchanges.is_empty());
 }

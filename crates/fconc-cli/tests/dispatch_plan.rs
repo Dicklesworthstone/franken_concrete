@@ -27,6 +27,13 @@ fn continuous_pour_goes_first_and_oracle_finds_a_better_assignment() {
     let Json::Arr(trips) = exact[1].get("trips").unwrap() else { panic!("trips") };
     assert_eq!(trips[0].get("alternative"), Some(&Json::str("late")));
     assert_eq!(trips[1].get("alternative"), Some(&Json::str("late")));
+    let repaired = data.get("repair").unwrap();
+    assert_eq!(repaired.get("served_yd3"), Some(&Json::str("23")));
+    assert_eq!(repaired.get("gain_yd3"), Some(&Json::str("7")));
+    assert_eq!(repaired.get("oracle_gap_yd3"), Some(&Json::str("0")));
+    let Json::Arr(exchanges) = repaired.get("exchanges").unwrap() else { panic!("exchanges") };
+    assert_eq!(exchanges[0].get("admitted"), Some(&Json::str("single-footing")));
+    assert_eq!(exchanges[0].get("rerouted"), Some(&Json::str("continuous-deck")));
     let invalid = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("dispatch-unknown-plant.json");
     let bytes = std::fs::read_to_string(fixture).unwrap().replace("\"plant\": \"Central\"", "\"plant\": \"missing\"");
     std::fs::write(&invalid, bytes).unwrap();

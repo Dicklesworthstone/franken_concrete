@@ -180,6 +180,33 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
     } else {
         Json::obj(vec![("status", Json::str("OutsideEnumerationBudget"))])
     };
+    let repair = &report.repair;
+    let moves = repair
+        .exchanges
+        .iter()
+        .map(|exchange| {
+            Json::obj(vec![
+                ("admitted", Json::str(&model.pours[exchange.admitted].id)),
+                ("rerouted", exchange.rerouted.map(|p| Json::str(&model.pours[p].id)).unwrap_or(Json::Null)),
+            ])
+        })
+        .collect();
+    let repair_json = Json::obj(vec![
+        ("policy", Json::str("BoundedWholePourExchange")),
+        ("served_yd3", Json::Str(repair.volume_yd3.to_string())),
+        ("gain_yd3", Json::Str((repair.volume_yd3 - report.volume_yd3).to_string())),
+        (
+            "oracle_gap_yd3",
+            report
+                .optimum
+                .as_ref()
+                .map(|opt| Json::Str((opt.volume_yd3 - repair.volume_yd3).to_string()))
+                .unwrap_or(Json::Null),
+        ),
+        ("budget_limited", Json::Bool(repair.budget_limited)),
+        ("exchanges", Json::Arr(moves)),
+        ("pours", schedule(&model, &repair.selection, None)),
+    ]);
     Ok(VerbOutput::DispatchPlan(JsonDocument(Json::obj(vec![
         ("scope", Json::str("Sim")),
         ("input_digest", Json::Str(input.digest.to_hex())),
@@ -187,5 +214,6 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
         ("served_yd3", Json::Str(report.volume_yd3.to_string())),
         ("pours", schedule(&model, &report.selection, Some(&report.wait))),
         ("oracle", oracle),
+        ("repair", repair_json),
     ]))))
 }
