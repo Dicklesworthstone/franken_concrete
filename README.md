@@ -164,6 +164,17 @@ expires. The final queries return one free truck during the first pour, zero fre
 during the later window. Exact retries leave these counts unchanged. The command simulates reusable slots
 and does not dispatch equipment or calculate fees.
 
+## Compare a paid reservation with a firm job
+
+`fconc market reserve --input fixtures/market/reservation.json` compares two uses of a 100 yd³ plant window.
+In the example, taking the option collects $600 immediately and records $0 of delivered concrete revenue.
+An award credits that payment against the delivery invoice and yields a projected $6,000 margin. Expiry frees
+the entire window and leaves $1,600 including salvage. The competing firm job yields $4,000.
+
+The two choices have equal expected margin at an award probability of exactly 6/11. At 50% the firm job wins
+($4,000 versus $3,800). At 60% the reservation wins ($4,240 versus $4,000). The example's probabilities,
+prices and costs are supplied assumptions.
+
 ## Score a complete hypothetical forecast
 
 `fconc forecast score` now computes exact weighted quantile, Winkler interval, WIS, binary Brier and

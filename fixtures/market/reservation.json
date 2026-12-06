@@ -1,0 +1,22 @@
+{
+  "schema": "fconc.market.reserve.v1",
+  "plant_window": {
+    "resource": "plant-A",
+    "volume_yd3": "100",
+    "offered_at_us": "0",
+    "exercise_at_us": "3600000000",
+    "expires_us": "43200000000",
+    "start_us": "86400000000",
+    "end_us": "172800000000"
+  },
+  "terms": {
+    "nominal_usd_year": "2026",
+    "option_fee": "600",
+    "credit_on_conversion": true,
+    "gross_delivery_invoice": "10000",
+    "fulfillment_cost": "4000",
+    "salvage_margin": "1000",
+    "firm_margin": "4000"
+  },
+  "award_probabilities": ["0.5", {"numerator": "6", "denominator": "11"}, "0.6"]
+}

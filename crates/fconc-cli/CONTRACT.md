@@ -264,3 +264,12 @@ Queries report the minimum number of free slots throughout each requested window
 The result includes the input digest, allocation states, order IDs, claims and replay counts.
 A conflicting claim or an expired conversion returns `FCONC-REF-866` (exit 3).
 The executable scenario in `fixtures/dispatch/reservations.json` covers a pump, four trucks and two pours.
+
+## Market reservation comparison
+
+`market reserve --input PATH` accepts `fconc.market.reserve.v1`. The plant window supplies volume, resource
+identity, offer, exercise and expiry times, and the service interval. Terms define the fee, invoice credit
+rule, projected delivery invoice and fulfillment cost, salvage margin, and alternative firm margin.
+Every amount shares a nominal USD price year. The command returns the four capacity positions, cash
+collected at booking, projected invoice and margins, exact break-even probability, and the preferred
+choice at each supplied award probability. The worked scenario is `fixtures/market/reservation.json`.
