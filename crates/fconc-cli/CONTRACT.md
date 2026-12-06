@@ -278,3 +278,9 @@ choice at each supplied award probability. The worked scenario is `fixtures/mark
 
 `yield audit --input PATH` reads `fconc.yield.audit.v1` and returns the exact input digest, supplied observations,
 load mass residuals, volumetric yields, and the scoped cement reconciliation. The fixture is `fixtures/batch/yield_audit.json`.
+
+## Dispatch plan
+
+`dispatch plan --input PATH` accepts `fconc.dispatch.plan.v1`. The output retains selected trip identities,
+waitlist reasons, total served volume and the exact comparison when the finite search fits its bound.
+See `fixtures/dispatch/plan.json` for a complete schedule with a continuous pour and competing work.

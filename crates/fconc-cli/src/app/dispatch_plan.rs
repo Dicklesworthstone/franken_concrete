@@ -1,0 +1,191 @@
+//! Plan complete simulated pours from a supplied finite set of qualified trip alternatives.
+use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
+use fconc_core::dispatch::{self, Commitment, Instance, Kind, Load, Pour, Selection, Trip, WaitReason};
+use fconc_core::time::{ConcreteTime as Time, Interval};
+use fconc_core::units::Rational;
+use std::collections::BTreeMap;
+
+fn string(row: &Json, field: &str) -> Result<String, CliError> {
+    Ok(s::text(s::required(row, field)?, field)?.to_owned())
+}
+
+fn count(value: &Json, field: &str) -> Result<u64, CliError> {
+    u64::try_from(s::integer(value, field)?).map_err(|_| CliError::usage(format!("{field} must fit a u64")))
+}
+
+fn instant(row: &Json, field: &str) -> Result<Time, CliError> {
+    i64::try_from(s::integer(s::required(row, field)?, field)?)
+        .map(Time)
+        .map_err(|_| CliError::usage(format!("{field} must fit i64 microseconds")))
+}
+
+fn window(row: &Json, start: &str, end: &str) -> Result<Interval<Time>, CliError> {
+    Interval::new(instant(row, start)?, instant(row, end)?)
+        .map_err(|_| CliError::usage(format!("expected {start} < {end}")))
+}
+
+fn rows<T>(row: &Json, field: &str, read: impl Fn(&Json) -> Result<T, CliError>) -> Result<Vec<T>, CliError> {
+    s::array(s::required(row, field)?, field)?.iter().map(read).collect()
+}
+
+fn trip(row: &Json) -> Result<Trip, CliError> {
+    s::object(
+        row,
+        "trip",
+        &["id", "plant", "truck", "batch_us", "depart_us", "discharge_us", "finish_us", "return_us"],
+    )?;
+    Ok(Trip {
+        id: string(row, "id")?,
+        plant: string(row, "plant")?,
+        truck: string(row, "truck")?,
+        batch: instant(row, "batch_us")?,
+        depart: instant(row, "depart_us")?,
+        discharge: instant(row, "discharge_us")?,
+        finish: instant(row, "finish_us")?,
+        returned: instant(row, "return_us")?,
+    })
+}
+
+fn load(row: &Json) -> Result<Load, CliError> {
+    s::object(row, "load", &["id", "volume_yd3", "alternatives"])?;
+    Ok(Load {
+        id: string(row, "id")?,
+        volume_yd3: count(s::required(row, "volume_yd3")?, "volume_yd3")?,
+        alternatives: rows(row, "alternatives", trip)?,
+    })
+}
+
+fn pour(row: &Json) -> Result<Pour, CliError> {
+    s::object(row, "pour", &["id", "pump", "opens_us", "closes_us", "max_gap_us", "loads"])?;
+    let max_gap_us = match s::required(row, "max_gap_us")? {
+        Json::Null => None,
+        v => Some(count(v, "max_gap_us")?),
+    };
+    Ok(Pour {
+        id: string(row, "id")?,
+        pump: string(row, "pump")?,
+        window: window(row, "opens_us", "closes_us")?,
+        max_gap_us,
+        loads: rows(row, "loads", load)?,
+    })
+}
+
+fn commitment(row: &Json) -> Result<Commitment, CliError> {
+    s::object(row, "commitment", &["resource", "start_us", "end_us", "slots"])?;
+    Ok(Commitment {
+        resource: string(row, "resource")?,
+        window: window(row, "start_us", "end_us")?,
+        slots: count(s::required(row, "slots")?, "slots")?,
+    })
+}
+
+fn instance(doc: &Json) -> Result<Instance, CliError> {
+    s::object(doc, "dispatch plan", &["schema", "as_of_us", "resources", "commitments", "pours"])?;
+    if string(doc, "schema")? != "fconc.dispatch.plan.v1" {
+        return Err(CliError::usage("expected fconc.dispatch.plan.v1"));
+    }
+    let mut resources = BTreeMap::new();
+    for row in s::array(s::required(doc, "resources")?, "resources")? {
+        s::object(row, "resource", &["id", "kind", "slots"])?;
+        let kind = match string(row, "kind")?.as_str() {
+            "plant" => Kind::Plant,
+            "truck" => Kind::Truck,
+            "pump" => Kind::Pump,
+            _ => return Err(CliError::usage("resource kind must be plant, truck or pump")),
+        };
+        let slots = count(s::required(row, "slots")?, "slots")?;
+        if resources.insert(string(row, "id")?, (kind, slots)).is_some() {
+            return Err(CliError::usage("duplicate resource id"));
+        }
+    }
+    Ok(Instance {
+        as_of: instant(doc, "as_of_us")?,
+        resources,
+        commitments: rows(doc, "commitments", commitment)?,
+        pours: rows(doc, "pours", pour)?,
+    })
+}
+
+fn itinerary(load: &Load, idx: usize) -> Json {
+    let t = &load.alternatives[idx];
+    Json::obj(vec![
+        ("load", Json::str(&load.id)),
+        ("volume_yd3", Json::Str(load.volume_yd3.to_string())),
+        ("alternative", Json::str(&t.id)),
+        ("plant", Json::str(&t.plant)),
+        ("truck", Json::str(&t.truck)),
+        ("batch_us", Json::Str(t.batch.0.to_string())),
+        ("depart_us", Json::Str(t.depart.0.to_string())),
+        ("discharge_us", Json::Str(t.discharge.0.to_string())),
+        ("finish_us", Json::Str(t.finish.0.to_string())),
+        ("return_us", Json::Str(t.returned.0.to_string())),
+    ])
+}
+
+fn schedule(input: &Instance, picks: &Selection, waits: Option<&[Option<WaitReason>]>) -> Json {
+    Json::Arr(
+        input
+            .pours
+            .iter()
+            .zip(picks)
+            .enumerate()
+            .map(|(i, (pour, selected))| {
+                let mut fields = vec![("pour", Json::str(&pour.id)), ("pump", Json::str(&pour.pump))];
+                if let Some(trips) = selected {
+                    fields.push(("status", Json::str("Scheduled")));
+                    fields.push((
+                        "trips",
+                        Json::Arr(pour.loads.iter().zip(trips).map(|(l, t)| itinerary(l, *t)).collect()),
+                    ));
+                } else {
+                    fields.push(("status", Json::str("Waitlisted")));
+                    if let Some(reason) = waits.and_then(|w| w[i]) {
+                        fields.push((
+                            "wait_reason",
+                            Json::str(match reason {
+                                WaitReason::InfeasibleWithPriorBookings => "InfeasibleWithPriorBookings",
+                                WaitReason::SearchLimit => "SearchLimit",
+                            }),
+                        ));
+                    }
+                }
+                Json::obj(fields)
+            })
+            .collect(),
+    )
+}
+
+pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
+    let input = s::load(args)?;
+    let model = instance(&input.value)?;
+    let report = dispatch::plan(&model)?;
+    let oracle = if let Some(opt) = &report.optimum {
+        let diff = opt.volume_yd3 - report.volume_yd3;
+        // At most 256 u64 load volumes fit comfortably in the exact i128 representation.
+        let gap = Rational::new(diff as i128, opt.volume_yd3.max(1) as i128)?;
+        Json::obj(vec![
+            ("status", Json::str("Exact")),
+            ("combinations", Json::Str(opt.combinations.to_string())),
+            ("served_yd3", Json::Str(opt.volume_yd3.to_string())),
+            ("gap_yd3", Json::Str(diff.to_string())),
+            (
+                "relative_gap",
+                Json::obj(vec![
+                    ("numerator", Json::Str(gap.num().to_string())),
+                    ("denominator", Json::Str(gap.den().to_string())),
+                ]),
+            ),
+            ("pours", schedule(&model, &opt.selection, None)),
+        ])
+    } else {
+        Json::obj(vec![("status", Json::str("OutsideEnumerationBudget"))])
+    };
+    Ok(VerbOutput::DispatchPlan(JsonDocument(Json::obj(vec![
+        ("scope", Json::str("Sim")),
+        ("input_digest", Json::Str(input.digest.to_hex())),
+        ("objective", Json::str("MaximizeWholePourVolumeYd3")),
+        ("served_yd3", Json::Str(report.volume_yd3.to_string())),
+        ("pours", schedule(&model, &report.selection, Some(&report.wait))),
+        ("oracle", oracle),
+    ]))))
+}

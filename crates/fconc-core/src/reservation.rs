@@ -108,7 +108,7 @@ impl Entry {
 }
 
 /// In-memory Sim book of hard commitments, with monotone event time and atomic multiresource booking.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct ReservationBook {
     capacity: BTreeMap<String, u64>,
     entries: BTreeMap<String, Entry>,

@@ -172,6 +172,13 @@ expires. The final queries return one free truck during the first pour, zero fre
 during the later window. Exact retries leave these counts unchanged. The command simulates reusable slots
 and does not dispatch equipment or calculate fees.
 
+## Schedule complete pours
+
+`fconc dispatch plan --input fixtures/dispatch/plan.json` chooses among supplied trips for each load.
+Plant, truck and pump occupancy, frozen bookings, delivery windows and continuity between loads constrain the choice.
+The result lists every selected trip and explains each waitlisted pour. On small scenarios an exact search also
+returns its best schedule and the difference in served cubic yards.
+
 ## Compare a paid reservation with a firm job
 
 `fconc market reserve --input fixtures/market/reservation.json` compares two uses of a 100 yd³ plant window.

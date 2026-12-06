@@ -356,6 +356,8 @@ pub fn schema_json(id: &str) -> Option<Json> {
         ],
         "FMT-YIELD-AUDIT-IN-1" => &["schema", "support", "batch_scale", "stock", "loads", "weighed_cement"],
         "FMT-YIELD-AUDIT-OUT-1" => &["scope", "input_digest", "loads", "period", "limitation"],
+        "FMT-DISPATCH-PLAN-IN-1" => &["schema", "as_of_us", "resources", "commitments", "pours"],
+        "FMT-DISPATCH-PLAN-OUT-1" => &["scope", "input_digest", "objective", "served_yd3", "pours", "oracle"],
         "FMT-DISPATCH-RESERVATIONS-IN-1" => Verb::DispatchReservations.spec().arguments,
         "FMT-DISPATCH-RESERVATIONS-OUT-1" => &[
             "scope",

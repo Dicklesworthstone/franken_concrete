@@ -571,3 +571,9 @@ side of the expiry margin. Monetary arithmetic respects the registered currency,
 Opening and closing stock uncertainty propagates through the period cement balance. Independent cement weights
 must match the instrument-separation, plant, silo, period and exact load-coverage requirements. Missing independent
 measurements leave the cause unidentified. All calculations use checked rationals.
+
+## Whole-pour scheduling
+
+`dispatch::plan` allocates complete pours from caller-supplied trip choices against plant, truck and pump
+calendars. Frozen commitments consume the same book. Partial allocations roll back if later loads cannot be placed.
+The bounded small-instance oracle compares complete schedules on served volume in cubic yards.

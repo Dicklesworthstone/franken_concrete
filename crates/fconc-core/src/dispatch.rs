@@ -1,0 +1,394 @@
+//! Whole-pour insertion and an exhaustive small-instance oracle over supplied Sim trips (plan §19.6).
+//! A truck is occupied through return, a plant bay through departure, and a pump through discharge.
+
+use crate::refusal::RefusalCode;
+use crate::reservation::{Allocation, Event, Holder, Operation, ReservationBook};
+use crate::time::{ConcreteTime as Time, Interval};
+use crate::units::{Result, UnitError};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Resource class used to validate the three independently occupied trip phases.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Kind {
+    /// A plant's interchangeable batching bays.
+    Plant,
+    /// One identified mixer truck.
+    Truck,
+    /// One identified site pump.
+    Pump,
+}
+
+/// A hard occupancy observed at the decision, including work already in progress.
+pub struct Commitment {
+    /// Identity of the occupied resource.
+    pub resource: String,
+    /// Full service interval, which can straddle the decision.
+    pub window: Interval<Time>,
+    /// Simultaneous capacity taken during the interval.
+    pub slots: u64,
+}
+
+/// A fully timed alternative for a single load. Route and qualification evidence are supplied assumptions.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Trip {
+    /// Scenario identity, unique within this load.
+    pub id: String,
+    /// Qualified batching plant.
+    pub plant: String,
+    /// Qualified mixer truck returning to service after this trip.
+    pub truck: String,
+    /// Start of batching and truck occupation.
+    pub batch: Time,
+    /// Plant bay released.
+    pub depart: Time,
+    /// Pump occupation starts.
+    pub discharge: Time,
+    /// Pump released.
+    pub finish: Time,
+    /// Truck available for another trip.
+    pub returned: Time,
+}
+
+/// A requested load in the customer's discharge sequence.
+pub struct Load {
+    /// Identity within this pour.
+    pub id: String,
+    /// Whole cubic yards delivered by any alternative for this load.
+    pub volume_yd3: u64,
+    /// Candidate trips with their own plant, truck and absolute phase times.
+    pub alternatives: Vec<Trip>,
+}
+
+/// A tender that must be scheduled completely, in the stated load order.
+pub struct Pour {
+    /// Stable customer-order identity.
+    pub id: String,
+    /// Shared site pump.
+    pub pump: String,
+    /// All discharges must fit inside this interval.
+    pub window: Interval<Time>,
+    /// Maximum idle microseconds between consecutive discharges; absent for a non-continuous pour.
+    pub max_gap_us: Option<u64>,
+    /// Customer's required discharge sequence.
+    pub loads: Vec<Load>,
+}
+
+/// Complete finite dispatch decision instance.
+pub struct Instance {
+    /// Decision time.
+    pub as_of: Time,
+    /// Resource identity, physical class and slot capacity.
+    pub resources: BTreeMap<String, (Kind, u64)>,
+    /// Hard capacity the planner must preserve.
+    pub commitments: Vec<Commitment>,
+    /// Stable priority within continuous and ordinary tenders.
+    pub pours: Vec<Pour>,
+}
+
+/// An index into each ordered load's alternatives. A missing selection waitlists the whole pour.
+pub type Selection = Vec<Option<Vec<usize>>>;
+
+/// Why insertion left a whole pour unallocated.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WaitReason {
+    /// No feasible combination for this pour given previously inserted pours and frozen capacity.
+    InfeasibleWithPriorBookings,
+    /// The bounded insertion search ended before all alternatives could be checked.
+    SearchLimit,
+}
+
+/// Exact benchmark for the supplied finite alternatives.
+pub struct Optimum {
+    /// Best all-or-nothing plan found by enumerating every combination.
+    pub selection: Selection,
+    /// Cubic yards served.
+    pub volume_yd3: u128,
+    /// Number of combinations in the finite search space, including waitlisting.
+    pub combinations: u64,
+}
+
+/// A feasible insertion schedule and its optional exact small-instance benchmark.
+pub struct Report {
+    /// Chosen alternatives, indexed in original input order.
+    pub selection: Selection,
+    /// Waitlist reason per pour, absent for accepted pours.
+    pub wait: Vec<Option<WaitReason>>,
+    /// Total served volume of complete pours.
+    pub volume_yd3: u128,
+    /// None when the precomputed enumeration work bound exceeds the small-instance budget.
+    pub optimum: Option<Optimum>,
+}
+
+fn invalid(message: impl Into<String>) -> UnitError {
+    UnitError::new(RefusalCode::InfeasibleAction, message)
+}
+
+fn unique(names: &mut BTreeSet<String>, id: &str, kind: &str) -> Result<()> {
+    if id.trim().is_empty() || !names.insert(id.into()) {
+        return Err(invalid(format!("{kind} requires a nonblank unique id: {id:?}")));
+    }
+    Ok(())
+}
+
+fn occupy(book: &mut ReservationBook, id: String, resource: &str, interval: Interval<Time>, slots: u64) -> Result<()> {
+    let allocation = Allocation {
+        id: id.clone(),
+        service: interval,
+        slots: BTreeMap::from([(resource.to_owned(), slots)]),
+        cancellable: false,
+        holder: Holder::Order(id.clone()),
+    };
+    book.apply(Event { id, at: book.clock(), operation: Operation::Book(allocation) })?;
+    Ok(())
+}
+
+impl Instance {
+    fn validate(&self) -> Result<ReservationBook> {
+        if self.commitments.len() > 512 || self.resources.len() > 512 || self.pours.len() > 128 {
+            return Err(invalid("dispatch instance exceeds 512 resources, 512 commitments or 128 pours"));
+        }
+        for (kind, slots) in self.resources.values() {
+            if *kind != Kind::Plant && *slots != 1 {
+                return Err(invalid("each identified truck and pump has one slot"));
+            }
+        }
+        let capacity = self.resources.iter().map(|(r, (_, n))| (r.clone(), *n)).collect();
+        let mut book = ReservationBook::new(self.as_of, capacity)?;
+        for (i, claim) in self.commitments.iter().enumerate() {
+            let cap = self.resources.get(&claim.resource).ok_or_else(|| invalid("unknown committed resource"))?.1;
+            if claim.slots == 0 || claim.slots > cap {
+                return Err(invalid("invalid frozen slot count"));
+            }
+            if *claim.window.end() > self.as_of {
+                let start = self.as_of.max(*claim.window.start());
+                let remaining = Interval::new(start, *claim.window.end()).expect("nonempty future occupancy");
+                occupy(&mut book, format!("frozen:{i}"), &claim.resource, remaining, claim.slots)?;
+            }
+        }
+        let mut pours = BTreeSet::new();
+        let mut total_loads = 0;
+        let mut total_trips = 0;
+        for p in &self.pours {
+            unique(&mut pours, &p.id, "pour")?;
+            self.require(&p.pump, Kind::Pump)?;
+            if p.loads.is_empty() || p.loads.len() > 64 {
+                return Err(invalid("each pour requires 1..=64 loads"));
+            }
+            total_loads += p.loads.len();
+            let mut loads = BTreeSet::new();
+            for l in &p.loads {
+                unique(&mut loads, &l.id, "load")?;
+                if l.volume_yd3 == 0 {
+                    return Err(invalid("load volume must be positive"));
+                }
+                total_trips += l.alternatives.len();
+                if total_loads > 256 || total_trips > 2048 {
+                    return Err(invalid("dispatch instance exceeds 256 loads or 2048 alternatives"));
+                }
+                let mut choices = BTreeSet::new();
+                for t in &l.alternatives {
+                    unique(&mut choices, &t.id, "alternative")?;
+                    self.require(&t.plant, Kind::Plant)?;
+                    self.require(&t.truck, Kind::Truck)?;
+                    if !(t.batch < t.depart
+                        && t.depart <= t.discharge
+                        && t.discharge < t.finish
+                        && t.finish <= t.returned)
+                    {
+                        return Err(invalid(format!("invalid trip chronology for {}/{}/{}", p.id, l.id, t.id)));
+                    }
+                }
+            }
+        }
+        Ok(book)
+    }
+
+    fn require(&self, id: &str, kind: Kind) -> Result<()> {
+        if self.resources.get(id).is_some_and(|(k, _)| *k == kind) {
+            Ok(())
+        } else {
+            Err(invalid(format!("expected a registered {kind:?} named {id:?}")))
+        }
+    }
+}
+
+fn place(
+    book: &ReservationBook,
+    pour_index: usize,
+    pour: &Pour,
+    load: usize,
+    candidate: usize,
+    previous: Option<Time>,
+) -> Result<Option<ReservationBook>> {
+    let trip = &pour.loads[load].alternatives[candidate];
+    if trip.batch < book.clock() || trip.discharge < *pour.window.start() || trip.finish > *pour.window.end() {
+        return Ok(None);
+    }
+    if let Some(finish) = previous {
+        let gap = i128::from(trip.discharge.0) - i128::from(finish.0);
+        if gap < 0 || pour.max_gap_us.is_some_and(|max| gap > i128::from(max)) {
+            return Ok(None);
+        }
+    }
+    let phases = [
+        (&trip.plant, trip.batch, trip.depart),
+        (&trip.truck, trip.batch, trip.returned),
+        (&pour.pump, trip.discharge, trip.finish),
+    ];
+    let mut next = book.clone();
+    for (phase, (resource, start, end)) in phases.into_iter().enumerate() {
+        let window = Interval::new(start, end).expect("validated positive trip phase");
+        match occupy(&mut next, format!("trip:{pour_index}:{load}:{phase}"), resource, window, 1) {
+            Ok(()) => {}
+            Err(e) if e.code == RefusalCode::CapacityDoubleAllocated => return Ok(None),
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(Some(next))
+}
+
+struct Insertion<'a> {
+    id: usize,
+    pour: &'a Pour,
+    order: Vec<Vec<usize>>,
+    budget: usize,
+    exhausted: bool,
+}
+
+impl Insertion<'_> {
+    fn search(
+        &mut self,
+        book: &ReservationBook,
+        chosen: &mut Vec<usize>,
+        previous: Option<Time>,
+    ) -> Result<Option<ReservationBook>> {
+        let load = chosen.len();
+        if load == self.pour.loads.len() {
+            return Ok(Some(book.clone()));
+        }
+        for i in 0..self.order[load].len() {
+            if self.budget == 0 {
+                self.exhausted = true;
+                break;
+            }
+            self.budget -= 1;
+            let candidate = self.order[load][i];
+            if let Some(next) = place(book, self.id, self.pour, load, candidate, previous)? {
+                chosen.push(candidate);
+                let finish = self.pour.loads[load].alternatives[candidate].finish;
+                if let Some(finished) = self.search(&next, chosen, Some(finish))? {
+                    return Ok(Some(finished));
+                }
+                chosen.pop();
+            }
+        }
+        Ok(None)
+    }
+}
+
+fn volume(pour: &Pour) -> u128 {
+    pour.loads.iter().map(|l| u128::from(l.volume_yd3)).sum()
+}
+
+// A radix per pour: zero waits, the other digits select a Cartesian product of trip alternatives.
+// This enumeration is independent of the insertion traversal and its candidate ordering.
+fn oracle(input: &Instance, frozen: &ReservationBook) -> Result<Option<Optimum>> {
+    let mut radices = Vec::new();
+    let mut combinations = 1u64;
+    let loads: usize = input.pours.iter().map(|p| p.loads.len()).sum();
+    for p in &input.pours {
+        let mut choices = if p.loads.iter().any(|l| l.alternatives.is_empty()) { 0u64 } else { 1u64 };
+        for l in &p.loads {
+            choices = choices.saturating_mul(l.alternatives.len() as u64);
+        }
+        let radix = choices.saturating_add(1);
+        combinations = combinations.saturating_mul(radix);
+        radices.push(radix);
+    }
+    let effort = combinations
+        .saturating_mul(loads.max(1) as u64)
+        .saturating_mul((1 + input.commitments.len() + 3 * loads) as u64);
+    if effort > 1_000_000 {
+        return Ok(None);
+    }
+    let mut best = Optimum { selection: vec![None; input.pours.len()], volume_yd3: 0, combinations };
+    for mut code in 1..combinations {
+        let mut book = frozen.clone();
+        let mut selected = vec![None; input.pours.len()];
+        let mut served = 0;
+        let mut feasible = true;
+        for (p, pour) in input.pours.iter().enumerate() {
+            let digit = code % radices[p];
+            code /= radices[p];
+            if digit == 0 {
+                continue;
+            }
+            let mut trip_code = digit - 1;
+            let mut chain = Vec::new();
+            let mut previous = None;
+            for (l, load) in pour.loads.iter().enumerate() {
+                let n = load.alternatives.len() as u64;
+                let t = (trip_code % n) as usize;
+                trip_code /= n;
+                let Some(next) = place(&book, p, pour, l, t, previous)? else {
+                    feasible = false;
+                    break;
+                };
+                book = next;
+                previous = Some(load.alternatives[t].finish);
+                chain.push(t);
+            }
+            if !feasible {
+                break;
+            }
+            served += volume(pour);
+            selected[p] = Some(chain);
+        }
+        if feasible && served > best.volume_yd3 {
+            best.volume_yd3 = served;
+            best.selection = selected;
+        }
+    }
+    Ok(Some(best))
+}
+
+/// Insert continuous pours first and backtrack within each pour to find its first complete feasible chain.
+/// The exhaustive oracle maximizes completed cubic yards over exactly the same supplied alternatives.
+pub fn plan(input: &Instance) -> Result<Report> {
+    let frozen = input.validate()?;
+    let mut book = frozen.clone();
+    let mut priority: Vec<_> = (0..input.pours.len()).collect();
+    priority.sort_by_key(|i| input.pours[*i].max_gap_us.is_none());
+    let mut selection = vec![None; input.pours.len()];
+    let mut wait = vec![None; input.pours.len()];
+    let mut volume_yd3 = 0;
+    let mut total_budget = 16_384;
+    for p in priority {
+        let pour = &input.pours[p];
+        let order = pour
+            .loads
+            .iter()
+            .map(|l| {
+                let mut ids: Vec<_> = (0..l.alternatives.len()).collect();
+                ids.sort_by_key(|i| {
+                    let t = &l.alternatives[*i];
+                    (t.discharge, t.returned, &t.id)
+                });
+                ids
+            })
+            .collect();
+        let budget = total_budget.min(2_048);
+        let mut search = Insertion { id: p, pour, order, budget, exhausted: false };
+        let mut chosen = Vec::new();
+        if let Some(next) = search.search(&book, &mut chosen, None)? {
+            volume_yd3 += volume(pour);
+            selection[p] = Some(chosen);
+            book = next;
+        } else {
+            wait[p] =
+                Some(if search.exhausted { WaitReason::SearchLimit } else { WaitReason::InfeasibleWithPriorBookings });
+        }
+        total_budget -= budget - search.budget;
+    }
+    Ok(Report { selection, wait, volume_yd3, optimum: oracle(input, &frozen)? })
+}
