@@ -53,6 +53,7 @@ pub mod numprof;
 // Generated from registries/refusals.toml; `xtask check-refusals` compares its bytes with a fresh generation.
 #[rustfmt::skip]
 pub mod refusal;
+pub mod reservation;
 /// Exact rational verified-gap admission (`ADR-ATLAS-04`, `FCONC-REF-452`; plan §31.6).
 pub mod solver;
 /// Supplied source clocks, first-print archive coverage and immutable scoped availability assertions.

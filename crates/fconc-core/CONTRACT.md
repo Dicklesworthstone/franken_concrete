@@ -539,3 +539,16 @@ is at or below `1/100` (even if the point estimate exceeds `1/100`), it returns
 `solver::check_verified_gap` verifies exact rational relative optimality gaps (`|incumbent - verified_bound| / max(|verified_bound|, 1)`)
 against a problem family's registered maximum gap bound. Verified gaps strictly above the bound refuse
 `FCONC-REF-452` (`GapAboveBound`, exit 4), directing the caller to label the incumbent `heuristic`.
+
+## Sim dispatch reservations (BD-067, §19.3 and §22.4)
+
+`reservation::ReservationBook` models hard commitments on fixed pools of reusable slots.
+Each booking reserves its entire resource bundle across a half-open service interval. Admission
+checks the peak simultaneous commitment in each pool. A contractual reservation can convert to
+one order strictly before its deadline. Its allocation ID, quantities and service interval
+survive conversion. Expiry releases all slots at the deadline. Cancellable allocations can
+release their bundle before service starts. Exact event retries are idempotent. Failed actions
+leave the clock and capacity unchanged.
+
+This simulation covers firm orders and binding options. Soft-hold priority, economic settlement,
+probabilistic demand and consumable material inventory require separate models.
