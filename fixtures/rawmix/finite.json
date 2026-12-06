@@ -1,0 +1,84 @@
+{
+  "schema": "fconc.rawmix.solve.v1",
+  "basis": "OvenDryMassPercent",
+  "lsf_convention": "Uncorrected_2.8S_1.18A_0.65F",
+  "set_kind": "AdmittedFinite",
+  "nominal_usd_year": "2026",
+  "dry_tonnes": "100",
+  "max_pivots": "128",
+  "windows": {
+    "lsf": {
+      "low": "60",
+      "high": "100",
+      "min_denominator_pct": "1"
+    },
+    "sm": {
+      "low": "0.5",
+      "high": "1",
+      "min_denominator_pct": "1"
+    },
+    "am": {
+      "low": "2",
+      "high": "3",
+      "min_denominator_pct": "1"
+    }
+  },
+  "lots": [
+    {
+      "id": "limestone",
+      "available_dry_t": "100",
+      "usd_per_dry_t": "10",
+      "custody": "sim-receipt-limestone",
+      "loi_ref": "sim-dry-assay-limestone"
+    },
+    {
+      "id": "corrective",
+      "available_dry_t": "100",
+      "usd_per_dry_t": "14",
+      "custody": "sim-receipt-corrective",
+      "loi_ref": "sim-dry-assay-corrective"
+    }
+  ],
+  "members": [
+    {
+      "id": "A",
+      "support": "sim-composite-A",
+      "assays": [
+        {
+          "lot": "limestone",
+          "cao": "52.4",
+          "sio2": "10",
+          "al2o3": "10",
+          "fe2o3": "4"
+        },
+        {
+          "lot": "corrective",
+          "cao": "32.4",
+          "sio2": "10",
+          "al2o3": "10",
+          "fe2o3": "4"
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "support": "sim-composite-B",
+      "assays": [
+        {
+          "lot": "limestone",
+          "cao": "55.9",
+          "sio2": "10",
+          "al2o3": "10",
+          "fe2o3": "4"
+        },
+        {
+          "lot": "corrective",
+          "cao": "37.9",
+          "sio2": "10",
+          "al2o3": "10",
+          "fe2o3": "4"
+        }
+      ]
+    }
+  ]
+}

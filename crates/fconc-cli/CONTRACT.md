@@ -284,3 +284,11 @@ load mass residuals, volumetric yields, and the scoped cement reconciliation. Th
 `dispatch plan --input PATH` accepts `fconc.dispatch.plan.v1`. The output retains selected trip identities,
 waitlist reasons, total served volume and the exact comparison when the finite search fits its bound.
 See `fixtures/dispatch/plan.json` for a complete schedule with a continuous pour and competing work.
+
+## Raw-mix optimization
+
+`rawmix solve --input PATH` reads a finite dry-lot scenario, costs in a common nominal USD year, and a pivot budget.
+All stated LSF, SM and AM windows and denominator floors are imposed on each simultaneous assay.
+Output reports the verified minimum cost, draws, achieved ratios, finite support, and named dual multipliers.
+Insufficient stock or incompatible rows return a verified Farkas explanation (454). Exhaustion returns 451.
+The fixture is `fixtures/rawmix/finite.json`.

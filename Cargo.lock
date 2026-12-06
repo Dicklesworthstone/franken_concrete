@@ -471,6 +471,7 @@ dependencies = [
  "fconc-core",
  "fconc-ledger",
  "fconc-runtime",
+ "fconc-solve",
  "fconc-wire",
 ]
 

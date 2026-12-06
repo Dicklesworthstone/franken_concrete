@@ -122,6 +122,18 @@ interpret arbitrary graph editions, persist cases, or implement statistical unce
 The CLI exposes both the core arithmetic and the complete supplied `quality investigate` replay described below;
 the same investigation state machine remains available through the Rust API and example.
 
+## Find a least-cost dry raw-meal blend
+
+`fconc rawmix solve --input fixtures/rawmix/finite.json` selects dry tonnes from stockpiled lots, enforcing
+LSF, silica modulus and alumina modulus windows across every supplied joint assay. Positive denominator floors
+prevent an empty oxide denominator from satisfying a modulus. The result includes lot draws, the achieved
+chemistry of each member and an exact dual lower bound on cost. An impossible blend returns refusal 454
+with the participating constraint rows. Pivot budget exhaustion returns 451.
+
+The worked example needs 100 dry tonnes. The first assay alone allows 50 tonnes from each lot for $1,200.
+Satisfying both assays requires 25 tonnes of limestone and 75 tonnes of corrective for a minimum of $1,300
+in the example's nominal USD basis. The calculation describes the supplied pre-fuel assay members.
+
 ## Calculate kiln reactions and batch water
 
 `fconc kiln clinker` accepts the dry-clinker CaO and MgO percentages. For each oxide, supply the residual-carbonate equivalent and the noncarbonate contribution on that same basis. Select `h3` for the process factor or `carbonate-model` for the physical reaction terms. To start from a weighed feed, use `kiln calcine` with a separate conversion fraction for each mineral and a capture fraction for the generated gas.

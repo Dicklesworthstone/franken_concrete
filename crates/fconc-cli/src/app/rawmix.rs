@@ -1,0 +1,187 @@
+//! Solve an exact, finite-support pre-fuel raw-mix scenario in the Sim world.
+use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
+use fconc_core::{refusal::RefusalCode, units::Rational as R};
+use fconc_solve::{
+    Certificate,
+    rawmix::{Assay, Band, Blend, Lot, MODULI, Member},
+};
+use std::collections::BTreeMap;
+
+fn text<'a>(o: &'a Json, k: &str) -> Result<&'a str, CliError> {
+    s::text(s::required(o, k)?, k)
+}
+fn qty(o: &Json, k: &str) -> Result<R, CliError> {
+    s::rational(s::required(o, k)?, k)
+}
+fn array<'a>(o: &'a Json, k: &str) -> Result<&'a [Json], CliError> {
+    s::array(s::required(o, k)?, k)
+}
+fn exact(r: R) -> Json {
+    Json::obj(vec![("numerator", Json::Str(r.num().to_string())), ("denominator", Json::Str(r.den().to_string()))])
+}
+
+fn lot(o: &Json) -> Result<Lot, CliError> {
+    s::object(o, "lot", &["id", "available_dry_t", "usd_per_dry_t", "custody", "loi_ref"])?;
+    Ok(Lot {
+        id: text(o, "id")?.into(),
+        tonnes: qty(o, "available_dry_t")?,
+        cost: qty(o, "usd_per_dry_t")?,
+        custody: text(o, "custody")?.into(),
+        loi_ref: text(o, "loi_ref")?.into(),
+    })
+}
+fn member(o: &Json) -> Result<Member, CliError> {
+    s::object(o, "member", &["id", "support", "assays"])?;
+    let mut assays = BTreeMap::new();
+    for a in array(o, "assays")? {
+        s::object(a, "dry assay", &["lot", "cao", "sio2", "al2o3", "fe2o3"])?;
+        let assay =
+            Assay { cao: qty(a, "cao")?, sio2: qty(a, "sio2")?, al2o3: qty(a, "al2o3")?, fe2o3: qty(a, "fe2o3")? };
+        if assays.insert(text(a, "lot")?.to_string(), assay).is_some() {
+            return Err(CliError::usage("duplicate lot in joint assay member"));
+        }
+    }
+    Ok(Member { id: text(o, "id")?.into(), support: text(o, "support")?.into(), assays })
+}
+
+fn weights(names: &[String], values: &[R]) -> Json {
+    Json::Arr(
+        names
+            .iter()
+            .zip(values)
+            .filter(|(_, v)| **v != R::ZERO)
+            .map(|(name, v)| Json::obj(vec![("row", Json::str(name)), ("multiplier", exact(*v))]))
+            .collect(),
+    )
+}
+
+pub(super) fn solve(args: &[String]) -> Result<VerbOutput, CliError> {
+    let input = s::load(args)?;
+    let d = &input.value;
+    s::object(
+        d,
+        "rawmix solve",
+        &[
+            "schema",
+            "basis",
+            "lsf_convention",
+            "set_kind",
+            "nominal_usd_year",
+            "dry_tonnes",
+            "windows",
+            "lots",
+            "members",
+            "max_pivots",
+        ],
+    )?;
+    if text(d, "schema")? != "fconc.rawmix.solve.v1" {
+        return Err(CliError::usage("expected fconc.rawmix.solve.v1"));
+    }
+    if text(d, "basis")? != "OvenDryMassPercent" || text(d, "lsf_convention")? != "Uncorrected_2.8S_1.18A_0.65F" {
+        return Err(CliError::domain(
+            RefusalCode::OxideBasisUndeclared,
+            "expected oven-dry oxide mass percentages and the registered uncorrected 1.18 convention",
+        ));
+    }
+    if text(d, "set_kind")? != "AdmittedFinite" {
+        return Err(CliError::domain(RefusalCode::FeasibilitySetUnstated, "supply simultaneous AdmittedFinite assays"));
+    }
+    let year = u16::try_from(s::integer(s::required(d, "nominal_usd_year")?, "nominal_usd_year")?)
+        .ok()
+        .filter(|v| *v > 0)
+        .ok_or_else(|| CliError::usage("nominal_usd_year must be a positive year"))?;
+    let budget = u32::try_from(s::integer(s::required(d, "max_pivots")?, "max_pivots")?)
+        .ok()
+        .filter(|v| *v <= 2048)
+        .ok_or_else(|| CliError::usage("max_pivots must be in 0..=2048"))?;
+    let windows = s::required(d, "windows")?;
+    s::object(windows, "windows", &MODULI)?;
+    let mut bands = [Band { low: R::ZERO, high: R::ZERO }; 3];
+    let mut floors = [R::ZERO; 3];
+    for (i, name) in MODULI.iter().enumerate() {
+        let w = s::required(windows, name)?;
+        s::object(w, name, &["low", "high", "min_denominator_pct"])?;
+        bands[i] = Band { low: qty(w, "low")?, high: qty(w, "high")? };
+        floors[i] = qty(w, "min_denominator_pct")?;
+    }
+    let blend = Blend {
+        tonnes: qty(d, "dry_tonnes")?,
+        windows: bands,
+        floor_pct: floors,
+        lots: array(d, "lots")?.iter().map(lot).collect::<Result<_, _>>()?,
+        members: array(d, "members")?.iter().map(member).collect::<Result<_, _>>()?,
+    };
+    let solved = blend.solve(budget)?;
+    let (point, multipliers, cost) = match solved.certificate {
+        Certificate::Optimal { point, weights, cost } => (point, weights, cost),
+        Certificate::Infeasible { weights: y } => {
+            return Err(CliError::domain(
+                RefusalCode::InfeasibleCertified,
+                format!(
+                    "No blend satisfies the supplied members and stocks. Verified Farkas multipliers (zero rows omitted): {}",
+                    weights(&solved.rows, &y).encode()
+                ),
+            ));
+        }
+        Certificate::Unbounded { .. } => {
+            return Err(CliError::domain(RefusalCode::CertificateRejected, "finite stock blend unexpectedly unbounded"));
+        }
+    };
+    let draws = blend
+        .lots
+        .iter()
+        .zip(point)
+        .map(|(lot, draw)| {
+            Json::obj(vec![
+                ("lot", Json::str(&lot.id)),
+                ("dry_tonnes", exact(draw)),
+                ("custody", Json::str(&lot.custody)),
+                ("loi_ref", Json::str(&lot.loi_ref)),
+            ])
+        })
+        .collect();
+    let members = blend
+        .members
+        .iter()
+        .zip(solved.checks)
+        .map(|(m, vals)| {
+            let moduli = MODULI
+                .iter()
+                .zip(vals)
+                .map(|(name, (v, den))| (*name, Json::obj(vec![("value", exact(v)), ("denominator_pct", exact(den))])))
+                .collect();
+            Json::obj(vec![
+                ("member", Json::str(&m.id)),
+                ("support", Json::str(&m.support)),
+                ("moduli", Json::obj(moduli)),
+            ])
+        })
+        .collect();
+    Ok(VerbOutput::RawmixSolve(JsonDocument(Json::obj(vec![
+        ("scope", Json::str("Sim")),
+        ("input_digest", Json::Str(input.digest.to_hex())),
+        ("certificate_scope", Json::str("TestedMembers")),
+        ("basis", Json::str("OvenDryMassPercent")),
+        ("lsf_convention", Json::str(text(d, "lsf_convention")?)),
+        ("nominal_usd_year", Json::Str(year.to_string())),
+        ("total_dry_t", exact(blend.tonnes)),
+        ("minimum_cost_usd", exact(cost)),
+        ("draws", Json::Arr(draws)),
+        ("members", Json::Arr(members)),
+        (
+            "certificate",
+            Json::obj(vec![
+                ("status", Json::str("VerifiedOptimal")),
+                ("dual_lower_bound_usd", exact(cost)),
+                ("gap_usd", exact(R::ZERO)),
+                ("row_multipliers", weights(&solved.rows, &multipliers)),
+            ]),
+        ),
+        (
+            "limitation",
+            Json::str(
+                "Pre-fuel dry blend for the supplied assay members. Fuel ash, minor species, population coverage and equipment control are outside this scenario.",
+            ),
+        ),
+    ]))))
+}
