@@ -636,3 +636,19 @@ This is supplied-property proportioning. It does not predict strength, workabili
 source qualifications, adopt project specifications, mint approved mix versions, or authorize batching.
 Admixtures and other water sources must first be represented on the declared dosage basis; delayed aggregate
 uptake and evolving water compartments remain in the separate water kernel.
+
+## Rolling dispatch and retained partial pours (BD-023 bounded slice)
+
+`dispatch::replan` verifies a supplied prior schedule before using it, retains exact completed, started,
+imminent and explicitly frozen trip identities and times, and reserves remaining occupancy once. Feasible
+whole pours are warm-started; bounded insertion and one-incumbent exchange repair tentative work around
+revised alternatives and hard capacity. Started loads keep their original physical clock.
+
+Results distinguish Scheduled, Completed, Held partial pours and Waitlisted orders. Conflicting fixed
+occupancy withholds all new dispatch. A private report checkpoint supports `resume` across subsequent
+decisions, including a held pour with only some loads executed; editing the public report cannot alter
+that history. Withheld future starts do not silently become completed history as the clock advances.
+
+Inputs remain supplied finite Sim alternatives, not authenticated execution, route, HOS, axle-load or
+qualification evidence. There is no real dispatch effect, traffic world, persisted checkpoint decoder
+or claim that a bounded unsuccessful search proves infeasibility.

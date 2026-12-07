@@ -2,6 +2,7 @@
 //! A truck is occupied through return, a plant bay through departure, and a pump through discharge.
 
 mod repair;
+pub mod replan;
 pub mod routes;
 pub mod tickets;
 pub use repair::{Exchange, Repair};
@@ -24,6 +25,7 @@ pub enum Kind {
 }
 
 /// A hard occupancy observed at the decision, including work already in progress.
+#[derive(Clone)]
 pub struct Commitment {
     /// Identity of the occupied resource.
     pub resource: String,
@@ -55,6 +57,7 @@ pub struct Trip {
 }
 
 /// A requested load in the customer's discharge sequence.
+#[derive(Clone)]
 pub struct Load {
     /// Identity within this pour.
     pub id: String,
@@ -65,6 +68,7 @@ pub struct Load {
 }
 
 /// A tender that must be scheduled completely, in the stated load order.
+#[derive(Clone)]
 pub struct Pour<L = Load> {
     /// Stable customer-order identity.
     pub id: String,
@@ -79,6 +83,7 @@ pub struct Pour<L = Load> {
 }
 
 /// Complete finite dispatch decision instance.
+#[derive(Clone)]
 pub struct Instance<L = Load> {
     /// Decision time.
     pub as_of: Time,
