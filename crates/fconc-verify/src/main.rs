@@ -1,5 +1,7 @@
 //! Standalone offline verifier binary (`fconc-verify`, plan §31.4, `M0:IV`).
 
+mod economic;
+
 use fconc_core::blake3::ContentHash;
 use fconc_core::gaterec::json::Json;
 use fconc_ledger::conservation::persistence::verify_store;
@@ -63,6 +65,7 @@ fn verify_conserved(path: &str, segment: &str, rest: &[&str]) -> Result<Json, Ve
 fn run(args: &[String]) -> Result<Json, VerifyError> {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     match words.as_slice() {
+        ["economic", path, segment, rest @ ..] => economic::verify(path, segment, rest),
         ["conserved", path, segment, rest @ ..] => verify_conserved(path, segment, rest),
         ["ledger", path] => {
             let cp = verify_ledger_store(path)?;
@@ -155,7 +158,7 @@ fn run(args: &[String]) -> Result<Json, VerifyError> {
         _ => Err(VerifyError {
             refusal: None,
             exit: 2,
-            detail: "usage: fconc-verify <ledger PATH | conserved PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT] | envelope PATH | gaterec RECORD LOG | release QUAL REL [--revocations FILE] [REQUIRED_GATE...]>".to_owned(),
+            detail: "usage: fconc-verify <ledger PATH | conserved PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT] | economic PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT] | envelope PATH | gaterec RECORD LOG | release QUAL REL [--revocations FILE] [REQUIRED_GATE...]>".to_owned(),
         }),
     }
 }

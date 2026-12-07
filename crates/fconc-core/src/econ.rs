@@ -335,6 +335,13 @@ impl ExposureKey {
 pub struct ExposureId(ContentHash);
 
 impl ExposureId {
+    /// Read a persisted reference. The book still requires its matching immutable economic key
+    /// to have been recognized before any transition can use this identity.
+    #[must_use]
+    pub const fn from_content_hash(hash: ContentHash) -> Self {
+        Self(hash)
+    }
+
     /// Stable content hash for persistence or display.
     #[must_use]
     pub const fn content_hash(self) -> ContentHash {
@@ -489,6 +496,24 @@ impl EconomicEvent {
     #[must_use]
     pub const fn new(dated: DatedDiscount, cause: DatedCause, transition: ExposureTransition) -> Self {
         Self { dated, cause, transition }
+    }
+
+    /// Event instant and anchor-normalized discount factor, retained by canonical persistence.
+    #[must_use]
+    pub const fn dated(&self) -> DatedDiscount {
+        self.dated
+    }
+
+    /// Supplied causal reference and its actual date.
+    #[must_use]
+    pub const fn cause(&self) -> DatedCause {
+        self.cause
+    }
+
+    /// Immutable transition operands; validation still occurs in [`ExposureBook::apply`].
+    #[must_use]
+    pub const fn transition(&self) -> &ExposureTransition {
+        &self.transition
     }
 }
 

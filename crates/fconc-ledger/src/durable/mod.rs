@@ -68,6 +68,15 @@ impl From<RefusalCode> for StoreError {
 fn corrupt() -> StoreError { StoreError::Refused(RefusalCode::DigestMismatch) }
 fn interrupted() -> StoreError { RefusalCode::InterruptedPublishUnrecovered.into() }
 
+// Domain readers can refuse oversized histories before materializing their CAS bodies.
+// The generic journal remains unrestricted; these limits apply only when requested.
+#[derive(Clone, Copy)]
+pub(crate) struct LoadLimits {
+    pub(crate) rows: u64,
+    pub(crate) body_bytes: u64,
+    pub(crate) history_bytes: u64,
+}
+
 /// One live writer for a cell. The OS lock remains held until this value is dropped.
 #[derive(Debug)]
 pub struct DurableJournal {
@@ -103,9 +112,33 @@ impl DurableJournal {
 
     /// Verify a clean store and durably advance its writer epoch before issuing a token.
     pub fn open(path: impl AsRef<Path>) -> Result<Self, StoreError> {
-        let path = path.as_ref();
+        Self::open_impl(path.as_ref(), None)
+    }
+
+    // Keep the exclusive lock through domain validation and epoch publication. A rejected
+    // projection cannot leave a changed HEAD or race another writer between the two steps.
+    pub(crate) fn open_bounded_validated<T, E>(
+        path: &Path,
+        limits: LoadLimits,
+        validate: impl FnOnce(&Journal) -> Result<T, E>,
+    ) -> Result<(Self, T), E>
+    where
+        E: From<StoreError>,
+    {
         let lock = lock_store(path, true)?;
-        let Loaded { mut head, mut journal } = load(path)?;
+        let Loaded { mut head, mut journal } = load_with_limits(path, Some(limits))?;
+        if !scan(path, &head, &journal)?.is_clean() { return Err(interrupted().into()); }
+        let projection = validate(&journal)?;
+        head.epoch = head.epoch.checked_add(1).ok_or(StoreError::Refused(RefusalCode::WriterFenced))?;
+        journal.rotate_writer().map_err(StoreError::from)?;
+        publish_head(path, head, &mut |_| Ok(()))?;
+        let store = Self { path: path.to_owned(), _lock: lock, journal, head, poisoned: false };
+        Ok((store, projection))
+    }
+
+    fn open_impl(path: &Path, limits: Option<LoadLimits>) -> Result<Self, StoreError> {
+        let lock = lock_store(path, true)?;
+        let Loaded { mut head, mut journal } = load_with_limits(path, limits)?;
         if !scan(path, &head, &journal)?.is_clean() { return Err(interrupted()); }
         head.epoch = head.epoch.checked_add(1).ok_or(RefusalCode::WriterFenced)?;
         journal.rotate_writer()?;
@@ -221,8 +254,16 @@ pub fn verify(path: impl AsRef<Path>) -> Result<Checkpoint, StoreError> {
 // Keep the verified, in-memory bytes together so a domain verifier never needs to
 // reopen a path that another writer could already have changed.
 pub(crate) fn verified_snapshot(path: &Path) -> Result<Journal, StoreError> {
+    verified_snapshot_impl(path, None)
+}
+
+pub(crate) fn verified_snapshot_bounded(path: &Path, limits: LoadLimits) -> Result<Journal, StoreError> {
+    verified_snapshot_impl(path, Some(limits))
+}
+
+fn verified_snapshot_impl(path: &Path, limits: Option<LoadLimits>) -> Result<Journal, StoreError> {
     let _lock = lock_store(path, false)?;
-    let Loaded { head, journal } = load(path)?;
+    let Loaded { head, journal } = load_with_limits(path, limits)?;
     if !scan(path, &head, &journal)?.is_clean() {
         return Err(interrupted());
     }
@@ -309,13 +350,25 @@ struct Loaded {
 }
 
 fn load(path: &Path) -> Result<Loaded, StoreError> {
+    load_with_limits(path, None)
+}
+
+fn load_with_limits(path: &Path, limits: Option<LoadLimits>) -> Result<Loaded, StoreError> {
     let head = Head::decode(&read_bounded(&path.join("HEAD"), HEAD_SIZE)?)?;
+    if let Some(limits) = limits {
+        if head.checkpoint.seq > limits.rows { return Err(corrupt()); }
+        // Every accepted row is at most 227 bytes, plus its four-byte frame length.
+        // Bound the committed file span before reading rows or allocating body storage.
+        let max_journal_bytes = head.checkpoint.seq.checked_mul(231).ok_or_else(corrupt)?;
+        if head.journal_len > max_journal_bytes { return Err(corrupt()); }
+    }
     let mut file = File::open(path.join("journal")).map_err(committed_io)?;
     if file.metadata()?.len() < head.journal_len { return Err(corrupt()); }
     let mut remaining = head.journal_len;
     let mut rows = Vec::new();
     let mut cas = Cas::default();
     let mut seen = BTreeSet::new();
+    let mut history_bytes = 0u64;
     for _ in 0..head.checkpoint.seq {
         let mut length = [0; 4];
         file.read_exact(&mut length).map_err(committed_io)?;
@@ -325,6 +378,12 @@ fn load(path: &Path) -> Result<Loaded, StoreError> {
         let mut row = vec![0; length];
         file.read_exact(&mut row).map_err(committed_io)?;
         let entry = JournalEntry::decode(&row)?;
+        if let Some(limits) = limits {
+            history_bytes = history_bytes.checked_add(entry.body.len).ok_or_else(corrupt)?;
+            if entry.body.len > limits.body_bytes || history_bytes > limits.history_bytes {
+                return Err(corrupt());
+            }
+        }
         load_body(path, entry.body, &mut cas, &mut seen)?;
         rows.push(row);
     }

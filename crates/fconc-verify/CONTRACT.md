@@ -55,3 +55,13 @@ Owns `FCONC-REF-526` (`WorkflowOrForeignRelease`), `FCONC-REF-527` (`RequiredChe
 Minisign cryptographic signature verification over external public keys (handled alongside `dsr release verify`
 until signature primitives are admitted to the core closure), external TSA network checks, or M1+ solver/world
 replay beyond `FMT-GATEREC-1` log recomputation.
+
+## Economic history verification
+
+`fconc-verify economic PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT]` independently loads a dedicated
+supplied-Sim economic stream, verifies journal/CAS/MMR integrity and replays every domain transition.
+It reports the retained monetary basis, exact quanta totals, exposure states and reconciliation residual.
+An optional complete independent checkpoint must match exactly. A hash-valid journal containing invalid
+economic transitions refuses. Inspection is read-only and cannot create, recover or advance an epoch.
+Source identities, principals and checkpoint trust are caller supplied; verification does not confer
+sealer truth or operational accounting authority.
