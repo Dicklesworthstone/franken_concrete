@@ -456,6 +456,12 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "wash_solids",
             "limitation",
         ],
+        "FMT-LOAD-ADJUST-IN-1" => &["schema", "protocol", "measured", "physical", "events"],
+        "FMT-LOAD-ADJUST-OUT-1" => &[
+            "scope", "input_digest", "evaluation", "permission_to_actuate", "protocol", "initial",
+            "unique_events", "duplicate_events", "refused_measured_events", "events", "measured",
+            "physical", "admitted_records", "sample_receipts", "actual_additions", "limitation",
+        ],
         "FMT-LOAD-CHECK-IN-1" => Verb::LoadCheck.spec().arguments,
         "FMT-LOAD-CHECK-OUT-1" => &[
             "scope",

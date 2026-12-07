@@ -369,3 +369,35 @@ Ten CLI regressions cover those paths plus capacity conflicts, explicit frozen i
 bounded continuation search, unconfirmed future starts, reordered identities, malformed inputs,
 original-timetable verification and deterministic byte provenance. The scope is supplied Sim
 timing/capacity, with no route/ticket integration or claim of BD-023 gate completion.
+
+## Load-water adjustment replay
+
+`load adjust --input PATH` reads `fconc.load.adjust.v1` with a versioned protocol, independent measured and
+physical initial quantities, and ordered event receipts. It uses the existing core `AdjustmentBook`
+and `DeliveryWaterTruth` without combining their information paths. Admission modes, authority, location,
+channel, time windows, increment/cumulative limits and remaining-load w/cm are enforced by the measured
+book. Mixing counters and representative sample receipts explicitly name their adjustment.
+
+Measured admission, mixing, sampling and discharge refusals with code 107 become per-event audit results.
+Actual addition/discharge observations update physical truth independently, including unauthorized water.
+Structural errors, contradictory receipt reuse, impossible physical operations and arithmetic failures
+still refuse the complete replay. The wrapper's success means `CompletedAudit`, never permission;
+`permission_to_actuate` is always false. The replay has no persistent or operational effects.
+
+Global semantic receipts make exact retries idempotent across all six event kinds, including refused
+requests and physical/measured discharges. Retries retain their first outcome and the current unchanged
+state; conflicting id reuse refuses 107. Event identifiers are nonblank and at most 1024 UTF-8 bytes.
+Physical water-source quantities require explicit known values; missing or null values refuse 198.
+All counts and exact quantities use the existing canonical string/rational wire representation.
+An empty load reports null w/cm while retaining cumulative water and receipts.
+
+Outputs retain the protocol, initial and per-event/final measured and physical balances, w/cm and allowance
+margins, remaining mixing/sample obligations, source-byte digest and receipt identities. Physical mobile
+water remains distinct from dosage water. The episode assumes homogeneous discharge and supplies no
+phase-evolution, strength, source-authentication or field-qualification claim.
+
+Four fixtures under `fixtures/adjustment/` cover incremental additions, partial discharge, forbidden
+water and single-before-discharge rules. Nine integration cases include twenty cumulative-excess sequences,
+physical/measured noninterference, stale mixing/samples, duplicate and conflicting receipts, complete
+discharge, protocol boundaries, strict inputs and deterministic source-byte binding. This exposes a
+bounded BD-067/GATE-RMX-WATER-01 capability; broader qualification gates remain open.

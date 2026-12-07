@@ -231,6 +231,48 @@ Use `--stage discharge` with actual readings to check an observed discharge. A t
 revolutions or both. A later clock origin can change the ticket reading while physical age still runs from first
 cement–water contact. All inputs here describe a synthetic ticket. The command has no dispatch effect.
 
+## Replay load-water adjustments and physical observations
+
+`load adjust` evaluates a supplied order's water-adjustment rules against a measured load while tracking
+actual water additions and discharge independently. It exposes cumulative allowances, remaining-binder
+limits, mixing obligations and representative sampling through one strict replay command.
+
+```bash
+fconc load adjust --input fixtures/adjustment/incremental.json
+fconc load adjust --input fixtures/adjustment/partial_discharge.json
+fconc load adjust --input fixtures/adjustment/forbidden.json
+fconc load adjust --input fixtures/adjustment/single_before_discharge.json
+```
+
+The `fconc.load.adjust.v1` document supplies a sourced protocol, independent `measured` and `physical`
+starting quantities, and ordered `events`. Protocols support `Forbidden`, `SingleBeforeDischarge` and
+`Incremental` modes. Admission checks the authorizer, location, manual or automated channel, inclusive
+elapsed-time window, per-increment cap, cumulative allowance, permitted discharge fraction and w/cm
+against the remaining cementitious mass.
+
+`admit`, `mixing`, `sample` and `measured_discharge` affect only measured evidence and its obligations.
+`actual_add` and `actual_discharge` affect only physical truth. An unauthorized actual addition still changes
+physical water and w/cm; it cannot grant measured admission. Mixing counters are cumulative since a named
+increment, and representative samples explicitly identify their increment. Identical semantic receipt
+retries preserve the original outcome without redosing or discharging again. Conflicting id reuse refuses
+107. IDs are nonblank and bounded to 1,024 UTF-8 bytes.
+
+The incremental fixture admits two 5 kg additions, records the required mixing and samples, then discharges
+101 kg. Both final states contain 909 kg of load, 90 kg of binder and 45 kg of dosage water, for w/cm
+`1/2`; duplicate discharge receipts leave those balances unchanged. The forbidden fixture retains a refused
+request and an observed unauthorized hose addition in separate measured and physical histories.
+
+Every event reports its outcome, refusal reason when applicable, and both resulting states. Final output
+includes remaining mass, binder, dosage water, physical mobile water, cumulative admitted water, allowance
+margins, mixing/sample obligations and immutable receipt identities. All quantities are exact; an empty
+load has `wcm: null`. Every physical water source must be quantified, including explicit zero for known
+absence; missing sources refuse 198.
+
+A protocol refusal is retained inside a completed audit so subsequent physical observations remain visible.
+Top-level success means only that the supplied replay was evaluated, and `permission_to_actuate` is always
+false. The episode assumes homogeneous discharge and supports water addition/discharge; it establishes no
+source authentication, field qualification, strength prediction or permission to operate equipment.
+
 ## Reserve dispatch capacity in simulation
 
 `fconc dispatch reservations --input fixtures/dispatch/reservations.json` replays a supplied schedule of

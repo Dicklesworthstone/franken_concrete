@@ -7,6 +7,7 @@ mod investigation;
 mod kiln;
 mod ledger;
 mod load;
+mod adjustment;
 mod market_reserve;
 mod reservations;
 mod scenario;
@@ -452,6 +453,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("exact three-core assessment arithmetic"),
                         Json::str("evidence-class derivation"),
                         Json::str("load ticket limit checks"),
+                        Json::str("order-bound load-water admission replay with independent physical water observations"),
                         Json::str("clinker process factors and carbonate calcination with capture"),
                         Json::str("batch water dosage and phase balances"),
                         Json::str("exact absolute-volume concrete mix optimization and independent recipe/proof checks"),
@@ -489,6 +491,18 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("--world Sim is optional; every other world is refused"),
                         Json::str("duplicate and unknown options are usage errors"),
                         Json::str("--name=value and --name value are both supported"),
+                    ]),
+                ),
+                (
+                    "load_adjust_inputs",
+                    Json::Arr(vec![
+                        Json::str("load adjust --input PATH accepts fconc.load.adjust.v1 with a versioned protocol, independent measured/physical starting quantities and an ordered receipt stream."),
+                        Json::str("Protocols are Forbidden, SingleBeforeDischarge or Incremental with an inclusive discharged-fraction bound. Authorizers, location/channel/time windows, per-increment caps, cumulative water, remaining binder and w/cm are checked independently."),
+                        Json::str("admit, mixing, sample and measured_discharge update only the measured book. actual_add and actual_discharge update only physical truth, even when an addition was unauthorized."),
+                        Json::str("Mixing revolutions are cumulative since the named increment. Representative samples name their increment. Repeated semantic receipts preserve the first outcome without changing either state; conflicting receipt reuse refuses 107."),
+                        Json::str("Every event id is a nonblank stable reference of at most 1024 UTF-8 bytes. Physical water sources require explicit quantities, including zero for known absence; missing or null sources refuse 198."),
+                        Json::str("Per-event protocol refusals remain visible in a completed audit alongside actual physical changes. Top-level success means the supplied replay completed; permission_to_actuate is always false."),
+                        Json::str("Discharge is homogeneous. Empty-load w/cm is null. The command adds no phase-evolution, strength, source-authentication or field-qualification claims."),
                     ]),
                 ),
                 (
@@ -804,6 +818,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::MarketReserve => market_reserve::compare(args)?,
         Verb::DispatchReservations => reservations::replay(args)?,
         Verb::LoadCheck => load::check(args)?,
+        Verb::LoadAdjust => adjustment::run(args)?,
         Verb::QualityFcr => quality_fcr(args)?,
         Verb::QualityEvaluate => quality_evaluate(args)?,
         Verb::QualityCores => cores::check(args)?,
