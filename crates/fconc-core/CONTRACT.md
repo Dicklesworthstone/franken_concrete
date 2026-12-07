@@ -608,3 +608,31 @@ service phase. Trace records preserve generated times and filtering counts.
 back the public `fconc-solve` interface. Primal/dual equality, Farkas infeasibility and recession
 certificates are rechecked on the caller's original rows. `solver::lp::rawmix` uses these certificates
 for the declared dry-assay blend, and `Program::inspect` evaluates a supplied point independently of search.
+
+## Absolute-volume concrete mix proportions (BD-020 bounded slice)
+
+`solver::lp::mix::Mix` compiles supplied batch volume, air fraction, dosage water, particle densities,
+nominal costs, dry/oven-dry source inventory, minimum cementitious mass, maximum w/cm and the combined SCM
+fraction into a bounded exact LP. It supports 1–31 source lots plus one nonnegative metered-water variable.
+Cement and caller-qualified SCM enter the cementitious denominator; filler does not.
+
+Powder densities are on a dry-particle basis. Aggregate densities are SSD, while inventory, cost, total
+moisture and absorption use oven-dry mass. The explicit full-deficit absorption model gives dosage water
+`metered + Σ D(m − a)`; the aggregate absolute volume is `D(1 + a)/density_SSD`. Powder volumes,
+aggregate SSD volumes, effective-water volume and supplied air close the requested volume exactly.
+Wet aggregate and its absorbed water therefore cannot be counted twice.
+
+Every completed result carries an independently checked optimum or Farkas certificate against the original
+rows. A pivot limit may return a verified feasible incumbent and a verified dual lower bound; it never
+claims optimality from interruption. `Mix::batch` independently checks a recipe and recomputes dry and
+as-batched masses, SSD masses, signed free water, total carried water, dosage w/cm, SCM fraction, volume and cost.
+
+Invalid source definitions and dimensions use 455, unsupported exact arithmetic 172, interrupted search
+without a verified feasible recipe 451, and false recipe/certificate claims 453. Synthetic known answers
+cover a one-m³ 300-kg-binder mix, wet/SSD/dry aggregate equivalence, tightened w/cm, combined SCM limits,
+source stock infeasibility, excess water, filler exclusion and corrupted proofs.
+
+This is supplied-property proportioning. It does not predict strength, workability or durability, authenticate
+source qualifications, adopt project specifications, mint approved mix versions, or authorize batching.
+Admixtures and other water sources must first be represented on the declared dosage basis; delayed aggregate
+uptake and evolving water compartments remain in the separate water kernel.

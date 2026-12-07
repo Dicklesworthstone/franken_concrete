@@ -37,3 +37,13 @@ declared feed custody, a loss-on-ignition basis and positive denominator floors.
 The implementation covers bounded-size exact linear programs. A raw-meal result describes the supplied
 pre-fuel dry assays, costs, support and modulus windows. It carries no operational authority, physical
 coverage probability or claim about unmodeled fuel ash, plant conditions or minor species.
+
+## Concrete mix proportions
+
+The reexported `mix` module provides the concrete-mix half of the bounded BD-020 solver slice:
+minimum-cost absolute-volume proportions over supplied dry powders and oven-dry aggregates, with SSD
+aggregate densities and explicit full-deficit water uptake. The model enforces inventory, source minima,
+cementitious mass, dosage w/cm and combined SCM limits. It returns the same independently verified
+LP certificates and feasible budget outcomes as the raw-meal model. Its batch reconstruction checks
+moisture-corrected scale masses, total/dosage water, volume and cost. No strength prediction or material
+qualification is inferred from a feasible LP.

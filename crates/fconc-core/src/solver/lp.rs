@@ -303,3 +303,4 @@ mod budget;
 use budget::budget_hit;
 pub use budget::{DualBound, Incumbent, SolveOutcome};
 pub mod rawmix;
+pub mod mix;
