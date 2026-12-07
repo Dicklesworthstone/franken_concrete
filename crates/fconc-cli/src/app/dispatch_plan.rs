@@ -1,5 +1,6 @@
 //! Plan complete simulated pours from a supplied finite set of qualified trip alternatives.
 mod routes;
+mod replan;
 mod tickets;
 
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
@@ -107,10 +108,13 @@ fn instance<L>(doc: &Json, read_load: impl Fn(&Json) -> Result<L, CliError>) -> 
 }
 
 fn itinerary(load: &Load, idx: usize, trace: Option<&Trace>) -> Json {
-    let t = &load.alternatives[idx];
+    trip_output(&load.id, load.volume_yd3, &load.alternatives[idx], trace)
+}
+
+fn trip_output(load: &str, volume_yd3: u64, t: &Trip, trace: Option<&Trace>) -> Json {
     let mut fields = vec![
-        ("load", Json::str(&load.id)),
-        ("volume_yd3", Json::Str(load.volume_yd3.to_string())),
+        ("load", Json::str(load)),
+        ("volume_yd3", Json::Str(volume_yd3.to_string())),
         ("alternative", Json::str(&t.id)),
         ("plant", Json::str(&t.plant)),
         ("truck", Json::str(&t.truck)),
@@ -291,4 +295,8 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
         ));
     }
     Ok(VerbOutput::DispatchPlan(JsonDocument(Json::obj(fields))))
+}
+
+pub(super) fn replan(args: &[String]) -> Result<VerbOutput, CliError> {
+    replan::run(args)
 }

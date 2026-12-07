@@ -263,6 +263,40 @@ and requires a matching revolution forecast when the term limits drum turns. Of 
 the fixture, one reaches the planned discharge exactly at both limits and is admitted. The result identifies the
 term or evidence issue for each withheld alternative.
 
+## Replan dispatch through disruptions and partial-pour recovery
+
+`dispatch replan` evaluates a supplied timetable followed by up to 32 complete finite-scenario revisions.
+The initial selection names every pour and its selected load/alternative identities; explicitly waitlisted
+pours use `trips: null`. Each revision supplies its own decision time, freeze horizon and optional explicit
+frozen load identities. The initial timetable is verified before any revision is applied.
+
+```bash
+cargo run --locked -p fconc-cli -- dispatch replan --input fixtures/dispatch/replan.json
+cargo run --locked -p fconc-cli -- dispatch replan --input fixtures/dispatch/replan_recovery.json
+```
+
+Started and completed trips preserve their exact original phases even when later snapshots remove their
+offered alternatives. Imminent and explicitly frozen trips also retain their commitments. Unfrozen future
+loads can move to another plant or truck; changes report both the old and replacement trips. A partially
+delivered pour with no feasible continuation is held with its history and remaining resource occupancy
+intact, and can resume when a later revision restores a viable continuation.
+
+The outage fixture reroutes the second deck load around plant downtime and admits another pour exactly
+when the first truck returns. Its three revisions retain 24 yd³ of complete-pour service while discharged
+volume advances from 0 to 16 to 24 yd³. The recovery fixture first holds an 8 yd³ partial delivery, then
+recovers all 24 yd³ of planned service without double-booking the retained truck.
+
+Reports distinguish `complete_pour_yd3` from `discharged_yd3`, and include frozen reasons, holds, waitlist
+reasons, warm starts, changes and search-limit flags. Conflicting retained capacity withholds new dispatch.
+Search exhaustion is reported as a limit, never an infeasibility proof. A withdrawn future start does not
+become executed history merely because its scheduled time has passed.
+
+Every snapshot uses `fconc.dispatch.plan.v1` finite alternatives; route expansion and ticket qualification
+remain separate commands. Commitments describe downtime and other work, excluding retained trips that the
+replanner books itself. Checkpoints are produced internally during this replay and cannot be supplied by
+the caller. Results describe timing and capacity on a supplied Sim timetable, not authenticated execution
+or permission to dispatch.
+
 ## Compare a paid reservation with a firm job
 
 `fconc market reserve --input fixtures/market/reservation.json` compares two uses of a 100 yd³ plant window.

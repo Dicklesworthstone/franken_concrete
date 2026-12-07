@@ -343,3 +343,29 @@ Fixtures: `fixtures/mix/absolute_volume.json` and `fixtures/mix/recipe.json`.
 CLI regressions cover known-answer masses/cost, moisture and project-limit changes, independent recipe
 and saved-proof checks, infeasibility, pivot-budget outcomes, tampering and strict wire/provenance rules.
 This is a bounded CLI integration of BD-020, not closure of its broader solver qualification gates.
+
+## Rolling dispatch revisions
+
+`dispatch replan --input PATH` accepts `fconc.dispatch.replan.v1`: an initial finite
+`fconc.dispatch.plan.v1` snapshot, an explicit initial selection by stable pour/load/alternative names,
+and 1..=32 complete revisions. Each revision has a unique id, a complete finite snapshot,
+`freeze_until_us`, and a set of explicit frozen pour/load identities. Unknown or duplicate selection
+identities refuse; exact clocks and duplicate JSON members follow the shared strict wire contract.
+
+The core verifies the original selection and derives the first checkpoint. Later revisions use only
+that private checkpoint through `resume`; caller-authored internal checkpoints are not decoded.
+The output retains original trips for completed, started, explicit and imminent commitments, including
+when current alternative lists are reordered or emptied. Held partial pours keep their discharged
+history and occupied capacity and may later recover. Unconfirmed withdrawn starts never become
+executed history through clock progression alone. Retained-capacity conflicts withhold new dispatch.
+
+Reports include complete-pour volume, discharged volume, warm-start count, budget flags, global
+withholding, exact frozen trips, status/hold/wait reasons and old/replacement trips. Current snapshots
+describe external commitments, excluding the retained trips the core books itself. The complete
+result and exact source bytes are bound into the envelope.
+
+Fixtures cover plant outage, exact truck return, full completion and partial-pour recovery.
+Ten CLI regressions cover those paths plus capacity conflicts, explicit frozen identities,
+bounded continuation search, unconfirmed future starts, reordered identities, malformed inputs,
+original-timetable verification and deterministic byte provenance. The scope is supplied Sim
+timing/capacity, with no route/ticket integration or claim of BD-023 gate completion.
