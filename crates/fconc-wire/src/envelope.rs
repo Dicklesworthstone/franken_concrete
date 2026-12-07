@@ -30,9 +30,21 @@ pub struct Envelope {
 
 impl Envelope {
     /// A successful calculation or discovery result for a registered verb.
+    /// Supplied-file outputs carry `input_digest`; their full emitted data binds the anchor
+    /// automatically, including any additional input digests or certificates.
     #[must_use]
     pub fn success(output: VerbOutput, build: &str, input: &[u8]) -> Self {
-        let data = output.to_json();
+        Self::from_output(output, build, input, None)
+    }
+
+    fn from_output(output: VerbOutput, build: &str, input: &[u8], degraded_reason: Option<&str>) -> Self {
+        let mut data = output.to_json();
+        if let Some(reason) = degraded_reason
+            && let Json::Obj(fields) = &mut data
+        {
+            fields.retain(|(name, _)| name != "degraded_reason");
+            fields.push(("degraded_reason".to_owned(), Json::str(reason)));
+        }
         let (as_of, input_hash, epistemic) = if matches!(output, VerbOutput::ForecastLanes(_)) {
             let Some(Json::Str(through)) = data.get("last_evidence_us") else {
                 unreachable!("validated archive view carries its evidence clock")
@@ -58,19 +70,11 @@ impl Envelope {
             anchored.extend_from_slice(b"\0fconc-ledger-diagnostic-v1\0");
             anchored.extend_from_slice(data.encode().as_bytes());
             (ConcreteTime::EPOCH, hash_bytes(&anchored).to_hex(), calculator_summary(false))
-        } else if matches!(
-            output,
-            VerbOutput::EconReplay(_)
-                | VerbOutput::LedgerAudit(_)
-                | VerbOutput::ForecastReplay(_)
-                | VerbOutput::SourcesAudit(_)
-                | VerbOutput::QualityInvestigate(_)
-                | VerbOutput::SourcesAvailability(_)
-                | VerbOutput::EnvelopeVerify(_)
-                | VerbOutput::TimeProject(_)
-        ) {
+        } else if data.get("input_digest").is_some() {
             // A supplied file may change while its path and command line remain identical.
-            // Each result retains the input-byte digest and its complete replayed output.
+            // Every supplied-file result carries this marker. Binding by that contract keeps
+            // newly registered scenario verbs covered without a second, stale verb allowlist.
+            // Bind the complete emitted data, including extra file digests and degraded reasons.
             let mut anchored = input.to_vec();
             anchored.extend_from_slice(b"\0fconc-scenario-replay-v1\0");
             anchored.extend_from_slice(data.encode().as_bytes());
@@ -81,9 +85,9 @@ impl Envelope {
         Self {
             verb: output.verb().spec().name.to_owned(),
             data,
-            exit: 0,
+            exit: if degraded_reason.is_some() { 4 } else { 0 },
             refusal: None,
-            what: None,
+            what: degraded_reason.map(str::to_owned),
             build: build.to_owned(),
             input_hash,
             as_of,
@@ -92,16 +96,10 @@ impl Envelope {
     }
 
     /// A useful but incomplete diagnostic. Partial output is distinct from an unknown effect.
+    /// On output-bound paths, `degraded_reason` is included before computing the anchor hash.
     #[must_use]
     pub fn degraded(output: VerbOutput, build: &str, input: &[u8], reason: &str) -> Self {
-        let mut result = Self::success(output, build, input);
-        result.exit = 4;
-        result.what = Some(reason.to_owned());
-        if let Json::Obj(fields) = &mut result.data {
-            fields.retain(|(name, _)| name != "degraded_reason");
-            fields.push(("degraded_reason".to_owned(), Json::str(reason)));
-        }
-        result
+        Self::from_output(output, build, input, Some(reason))
     }
 
     /// A usage, foundation or registered domain failure. Read-only commands cannot report unknown effects.
@@ -328,4 +326,139 @@ fn descriptive_summary(
             risk_present: false,
         },
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::output::{ForecastLanes, JsonDocument};
+
+    const BUILD: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+    const ARGV: &[u8] = b"same verb and input path";
+
+    fn scenario(source: &[u8], result: &str) -> JsonDocument {
+        JsonDocument(Json::obj(vec![
+            ("input_digest", Json::Str(hash_bytes(source).to_hex())),
+            ("result", Json::str(result)),
+        ]))
+    }
+
+    fn anchored_hash(input: &[u8], domain: &[u8], data: &Json) -> String {
+        hash_bytes(&[input, domain, data.encode().as_bytes()].concat()).to_hex()
+    }
+
+    #[test]
+    fn supplied_file_outputs_bind_changed_bytes_and_results_at_the_same_path() {
+        let variants: [fn(JsonDocument) -> VerbOutput; 15] = [
+            VerbOutput::EconReplay,
+            VerbOutput::LedgerAudit,
+            VerbOutput::ForecastReplay,
+            VerbOutput::SourcesAudit,
+            VerbOutput::QualityInvestigate,
+            VerbOutput::SourcesAvailability,
+            VerbOutput::EnvelopeVerify,
+            VerbOutput::TimeProject,
+            VerbOutput::DispatchReservations,
+            VerbOutput::MarketReserve,
+            VerbOutput::YieldAudit,
+            VerbOutput::DispatchPlan,
+            VerbOutput::RawmixSolve,
+            VerbOutput::MaturityApplicability,
+            VerbOutput::RawmixCheck,
+        ];
+        for wrap in variants {
+            let original = Envelope::success(wrap(scenario(b"{}", "same calculation")), BUILD, ARGV);
+            let repeat = Envelope::success(wrap(scenario(b"{}", "same calculation")), BUILD, ARGV);
+            // Whitespace changes the file's bytes but not its parsed scenario or computed result.
+            let recaptured = Envelope::success(wrap(scenario(b"{ }\n", "same calculation")), BUILD, ARGV);
+            let recomputed = Envelope::success(wrap(scenario(b"{}", "changed calculation")), BUILD, ARGV);
+            assert_eq!(original.input_hash, repeat.input_hash, "{}", original.verb);
+            assert_ne!(original.input_hash, recaptured.input_hash, "{} omitted source bytes", original.verb);
+            assert_ne!(original.input_hash, recomputed.input_hash, "{} omitted result", original.verb);
+            assert_eq!(
+                original.input_hash,
+                anchored_hash(ARGV, b"\0fconc-scenario-replay-v1\0", &original.data),
+                "{} must retain the existing scenario domain",
+                original.verb
+            );
+        }
+    }
+
+    #[test]
+    fn a_digest_marker_binds_a_result_without_enumerating_its_verb() {
+        // This variant has no special scenario branch. New verbs with the same field
+        // must be covered by the output contract without edits to the envelope formatter.
+        let first = Envelope::success(VerbOutput::LoadCheck(scenario(b"first input", "result")), BUILD, ARGV);
+        let second = Envelope::success(VerbOutput::LoadCheck(scenario(b"second input", "result")), BUILD, ARGV);
+        assert_ne!(first.input_hash, second.input_hash);
+        assert_eq!(first.input_hash, anchored_hash(ARGV, b"\0fconc-scenario-replay-v1\0", &first.data));
+    }
+
+    #[test]
+    fn a_second_input_file_and_nested_certificate_are_bound() {
+        let output = |recipe: &[u8], multiplier: &str| {
+            VerbOutput::RawmixCheck(JsonDocument(Json::obj(vec![
+                ("input_digest", Json::Str(hash_bytes(b"fixed scenario").to_hex())),
+                ("recipe_digest", Json::Str(hash_bytes(recipe).to_hex())),
+                ("certificate", Json::obj(vec![("dual", Json::Arr(vec![Json::str(multiplier)]))])),
+            ])))
+        };
+        let first = Envelope::success(output(b"first recipe", "3"), BUILD, ARGV);
+        let recipe = Envelope::success(output(b"second recipe", "3"), BUILD, ARGV);
+        let certificate = Envelope::success(output(b"first recipe", "4"), BUILD, ARGV);
+        assert_ne!(first.input_hash, recipe.input_hash);
+        assert_ne!(first.input_hash, certificate.input_hash);
+    }
+
+    #[test]
+    fn degraded_scenarios_bind_the_final_emitted_reason_and_replace_stale_reasons() {
+        let output = || VerbOutput::RawmixSolve(scenario(b"scenario", "feasible incumbent"));
+        let complete = Envelope::success(output(), BUILD, ARGV);
+        let first = Envelope::degraded(output(), BUILD, ARGV, "pivot budget exhausted");
+        let repeat = Envelope::degraded(output(), BUILD, ARGV, "pivot budget exhausted");
+        let changed = Envelope::degraded(output(), BUILD, ARGV, "different stopping reason");
+        assert_ne!(first.input_hash, complete.input_hash);
+        assert_eq!(first.input_hash, repeat.input_hash);
+        assert_ne!(first.input_hash, changed.input_hash);
+        assert_eq!(first.input_hash, anchored_hash(ARGV, b"\0fconc-scenario-replay-v1\0", &first.data));
+
+        let mut stale = scenario(b"scenario", "feasible incumbent").0;
+        let Json::Obj(fields) = &mut stale else { unreachable!() };
+        fields.push(("degraded_reason".to_owned(), Json::str("stale reason")));
+        let replaced =
+            Envelope::degraded(VerbOutput::RawmixSolve(JsonDocument(stale)), BUILD, ARGV, "pivot budget exhausted");
+        assert_eq!(replaced.input_hash, first.input_hash);
+        assert_eq!(replaced.data, first.data);
+        let wire = replaced.to_json();
+        assert_eq!(wire.get("status"), Some(&Json::str("degraded")));
+        assert_eq!(wire.get("exit"), Some(&Json::Int(4)));
+        assert_eq!(wire.get("effect_state").unwrap().get("state"), Some(&Json::str("none")));
+        assert_eq!(wire.get("epistemic").unwrap().get("decision_grade"), Some(&Json::Bool(false)));
+    }
+
+    #[test]
+    fn existing_inventory_and_ledger_domains_keep_precedence() {
+        let inventory = Envelope::success(VerbOutput::ForecastLanes(ForecastLanes), BUILD, ARGV);
+        assert_eq!(inventory.input_hash, anchored_hash(ARGV, b"\0fconc-compiled-lanes-v1\0", &inventory.data));
+        let diagnostics: [fn(JsonDocument) -> VerbOutput; 3] =
+            [VerbOutput::LedgerVerify, VerbOutput::LedgerRestoreVerify, VerbOutput::LedgerRecover];
+        for wrap in diagnostics {
+            // A future ledger diagnostic may expose a digest too; its established domain wins.
+            let result = Envelope::success(wrap(scenario(b"stored snapshot", "checkpoint")), BUILD, ARGV);
+            assert_eq!(result.input_hash, anchored_hash(ARGV, b"\0fconc-ledger-diagnostic-v1\0", &result.data));
+            let degraded =
+                Envelope::degraded(wrap(scenario(b"stored snapshot", "checkpoint")), BUILD, ARGV, "incomplete");
+            assert_eq!(degraded.input_hash, anchored_hash(ARGV, b"\0fconc-ledger-diagnostic-v1\0", &degraded.data));
+            assert_ne!(degraded.input_hash, result.input_hash);
+        }
+    }
+
+    #[test]
+    fn pure_invocations_keep_their_existing_hash_scheme() {
+        let output = || VerbOutput::LoadCheck(JsonDocument(Json::obj(vec![("remaining_us", Json::str("1"))])));
+        let first = Envelope::success(output(), BUILD, ARGV);
+        let second = Envelope::success(output(), BUILD, b"different explicit arguments");
+        assert_eq!(first.input_hash, hash_bytes(ARGV).to_hex());
+        assert_ne!(first.input_hash, second.input_hash);
+    }
 }
