@@ -147,6 +147,41 @@ JSON response from `rawmix solve` as the recipe. The checker binds it to the ori
 the primal draws, objective and dual multipliers independently. It also accepts an interrupted solve's
 saved result and checks the draw, cost, lower bound and gap against the original lots and assay constraints.
 
+## Optimize concrete proportions and verify saved recipes
+
+`mix solve` turns supplied material stocks, moisture, particle densities and project limits into exact,
+least-cost absolute-volume proportions. `mix check` independently audits a proposed recipe or verifies a saved
+solver result against the original constraints, reconstructed physical batch and cost certificate.
+
+```bash
+cargo run --locked -p fconc-cli -- mix solve --input fixtures/mix/absolute_volume.json
+cargo run --locked -p fconc-cli -- mix check --input fixtures/mix/absolute_volume.json --recipe fixtures/mix/recipe.json
+# Recheck the solver's proof without running optimization again:
+cargo run --locked -p fconc-cli -- mix solve --input fixtures/mix/absolute_volume.json > /tmp/fconc-mix-solve.json
+cargo run --locked -p fconc-cli -- mix check --input fixtures/mix/absolute_volume.json --recipe /tmp/fconc-mix-solve.json
+```
+
+The scenario pins `FullDeficitAbsorption`, a common nominal USD year, target volume and air fraction, dosage
+water, finite dry stocks, minimum cementitious content, maximum water/cementitious ratio and maximum SCM
+fraction. Cement, SCM and filler use dry-particle density. Aggregate stock is oven-dry mass, density is SSD,
+and moisture and absorption are fractions of oven-dry mass. Exact input quantities are decimal strings or
+objects with canonical string `numerator` and `denominator`; integer counts are strings.
+
+The worked one-cubic-metre fixture yields 150 kg cement, 150 kg SCM and 1,800 kg oven-dry stone. The stone
+contributes 1,836 kg SSD mass, 1,872 kg wet batch mass and 36 kg free water. Metered water is 114 kg, dosage
+water is 150 kg, total water is 186 kg, and batch mass is 2,286 kg. Both dosage w/cm and SCM fraction are
+exactly `1/2`; the certified cost is `11307/250` USD in the supplied price year.
+
+A completed optimum includes named original-row dual multipliers. Certified infeasibility returns refusal
+454 with a Farkas explanation. If the pivot budget expires after finding a feasible batch, exit 4 retains that
+batch with `verified_optimal: false` and a checked lower bound and gap only when a valid proof is available.
+A budget exhausted before a feasible point returns refusal 451. A well-formed but infeasible plain recipe
+is a completed audit with `feasible: false`, signed constraint slacks and no reconstructed batch. Altered
+saved scenario bytes, physical fields or certificates are rejected.
+
+These commands evaluate supplied Sim material properties and project constraints. They establish neither
+strength, workability or durability nor source authentication, material qualification or permission to batch.
+
 ## Calculate kiln reactions and batch water
 
 `fconc kiln clinker` accepts the dry-clinker CaO and MgO percentages. For each oxide, supply the residual-carbonate equivalent and the noncarbonate contribution on that same basis. Select `h3` for the process factor or `carbonate-model` for the physical reaction terms. To start from a weighed feed, use `kiln calcine` with a separate conversion fraction for each mineral and a capture fraction for the generated gas.

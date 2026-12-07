@@ -1,0 +1,48 @@
+{
+  "schema": "fconc.mix.solve.v1",
+  "water_model": "FullDeficitAbsorption",
+  "nominal_usd_year": "2026",
+  "volume_m3": "1",
+  "air_fraction": "0.02",
+  "dosage_water_kg": "150",
+  "water_density_kg_m3": "1000",
+  "water_usd_per_kg": "0.002",
+  "minimum_cementitious_kg": "300",
+  "max_water_cementitious_ratio": "0.5",
+  "max_scm_fraction": "0.5",
+  "max_pivots": "256",
+  "materials": [
+    {
+      "id": "cement",
+      "source": "sim/cement/v1",
+      "kind": "Cement",
+      "density_basis": "DryParticle",
+      "density_kg_m3": "3000",
+      "minimum_dry_kg": "0",
+      "available_dry_kg": "10000",
+      "usd_per_dry_kg": "0.12"
+    },
+    {
+      "id": "scm",
+      "source": "sim/scm/v1",
+      "kind": "Scm",
+      "density_basis": "DryParticle",
+      "density_kg_m3": "2500",
+      "minimum_dry_kg": "0",
+      "available_dry_kg": "10000",
+      "usd_per_dry_kg": "0.06"
+    },
+    {
+      "id": "stone",
+      "source": "sim/stone/v1",
+      "kind": "Aggregate",
+      "density_basis": "SSD",
+      "density_kg_m3": "2550",
+      "minimum_dry_kg": "0",
+      "available_dry_kg": "10000",
+      "usd_per_dry_kg": "0.01",
+      "moisture": "0.04",
+      "absorption": "0.02"
+    }
+  ]
+}

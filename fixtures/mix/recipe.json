@@ -1,0 +1,18 @@
+{
+  "schema": "fconc.mix.recipe.v1",
+  "draws": [
+    {
+      "material": "cement",
+      "dry_kg": "150"
+    },
+    {
+      "material": "scm",
+      "dry_kg": "150"
+    },
+    {
+      "material": "stone",
+      "dry_kg": "1800"
+    }
+  ],
+  "metered_water_kg": "114"
+}

@@ -358,6 +358,23 @@ pub fn schema_json(id: &str) -> Option<Json> {
             &["schema", "support", "batch_scale", "stock", "loads", "weighed_cement", "calibrations"]
         }
         "FMT-YIELD-AUDIT-OUT-1" => &["scope", "input_digest", "loads", "period", "limitation"],
+        "FMT-MIX-SOLVE-IN-1" => &[
+            "schema", "water_model", "nominal_usd_year", "volume_m3", "air_fraction",
+            "dosage_water_kg", "water_density_kg_m3", "water_usd_per_kg",
+            "minimum_cementitious_kg", "max_water_cementitious_ratio", "max_scm_fraction",
+            "materials", "max_pivots",
+        ],
+        "FMT-MIX-SOLVE-OUT-1" => &[
+            "scope", "input_digest", "nominal_usd_year", "water_model", "limits",
+            "solve_status", "verified_optimal", "batch", "minimum_cost_usd", "certificate",
+            "incumbent_cost_usd", "budget_code", "lower_bound", "gap_usd", "degraded_reason", "limitation",
+        ],
+        "FMT-MIX-CHECK-IN-1" => Verb::MixCheck.spec().arguments,
+        "FMT-MIX-CHECK-OUT-1" => &[
+            "scope", "input_digest", "recipe_digest", "nominal_usd_year", "water_model", "limits",
+            "feasible", "verified_optimal", "candidate_cost_usd", "verified_lower_bound_usd",
+            "gap_usd", "batch", "constraints", "limitation",
+        ],
         "FMT-DISPATCH-PLAN-IN-1" => {
             &["schema", "as_of_us", "resources", "commitments", "pours", "routes", "shifts", "tickets"]
         }

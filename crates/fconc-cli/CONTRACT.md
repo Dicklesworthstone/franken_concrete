@@ -320,3 +320,26 @@ the cheapest stock-only lower bound and the gap. A mismatched or inconsistent ce
 The generator filters candidates through the existing Sim forecast conduct check at the supplied start or finish
 of discharge. Output includes the conduct scope, withheld reasons, and margins of selected trips.
 Older timing inputs retain their existing behavior and identify their timing-only scope.
+
+## Exact concrete mix proportions and independent audit
+
+`mix solve --input PATH` reads `fconc.mix.solve.v1` through the strict, bounded scenario decoder.
+It exposes the core moisture-aware absolute-volume LP without adding dependencies or alternate numerical
+solvers. Every material retains its source, dry-stock basis, density basis, moisture and absorption.
+`FullDeficitAbsorption` is required; delayed uptake belongs to the separate water kernel.
+The output reconstructs the batch and rechecks the original-row certificate and cost. Finite stock
+infeasibility returns verified Farkas multipliers (454); a budget stop before feasibility refuses 451,
+while a checked incumbent uses degraded exit 4 with an optional verified dual lower bound and exact gap.
+
+`mix check --input SCENARIO --recipe RECIPE` accepts `fconc.mix.recipe.v1` or a complete successful/degraded
+solve envelope. A plain recipe names every material exactly once; order does not affect its interpretation.
+The checker evaluates all original constraints and implicit nonnegativity bounds without rerunning the
+solver. An infeasible candidate returns `feasible: false`. A saved solve must additionally match exact
+scenario bytes, all source properties and physical batch fields, optimality or budget status, and any
+claimed original-row proof. Malformed exact values retain refusal 175; altered proofs refuse 453.
+The envelope binds both scenario and recipe digests and the full emitted result.
+
+Fixtures: `fixtures/mix/absolute_volume.json` and `fixtures/mix/recipe.json`.
+CLI regressions cover known-answer masses/cost, moisture and project-limit changes, independent recipe
+and saved-proof checks, infeasibility, pivot-budget outcomes, tampering and strict wire/provenance rules.
+This is a bounded CLI integration of BD-020, not closure of its broader solver qualification gates.

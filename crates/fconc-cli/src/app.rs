@@ -17,6 +17,7 @@ mod time;
 mod yield_audit;
 mod dispatch_plan;
 mod rawmix;
+mod mix;
 mod maturity;
 mod rawmix_check;
 mod water;
@@ -453,6 +454,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("load ticket limit checks"),
                         Json::str("clinker process factors and carbonate calcination with capture"),
                         Json::str("batch water dosage and phase balances"),
+                        Json::str("exact absolute-volume concrete mix optimization and independent recipe/proof checks"),
                         Json::str("exact quantile, interval, Brier and unclipped log forecast scores"),
                         Json::str("strict FMT-ENV-1 envelope and epistemic fragment verification"),
                         Json::str("local durable ledger verification and recovery preview"),
@@ -486,6 +488,18 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("--world Sim is optional; every other world is refused"),
                         Json::str("duplicate and unknown options are usage errors"),
                         Json::str("--name=value and --name value are both supported"),
+                    ]),
+                ),
+                (
+                    "mix_inputs",
+                    Json::Arr(vec![
+                        Json::str("mix solve --input PATH accepts fconc.mix.solve.v1; mix check additionally requires --recipe PATH with fconc.mix.recipe.v1 or a saved solve envelope."),
+                        Json::str("Pin FullDeficitAbsorption and a nominal USD year. Use exact decimal strings or numerator/denominator string objects for quantities."),
+                        Json::str("Cement, Scm and Filler use DryParticle density. Aggregate uses SSD density, oven-dry stock, and oven-dry moisture/absorption fractions."),
+                        Json::str("The solver checks absolute volume, dosage water, finite stocks, minimum cementitious content, maximum water/cementitious ratio and maximum SCM fraction."),
+                        Json::str("A complete optimum includes an independently verified original-row dual certificate. Budget exit 4 keeps a checked feasible batch and only a verified lower bound/gap when available."),
+                        Json::str("The checker does not rerun optimization. It reports every original row and nonnegativity slack; a well-formed infeasible recipe is a completed audit with feasible=false."),
+                        Json::str("Saved results must match exact scenario bytes, complete reconstructed masses and source properties, and their original-row proof. These supplied Sim results confer no material qualification or batching permission."),
                     ]),
                 ),
                 (
@@ -769,6 +783,8 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::YieldAudit => yield_audit::replay(args)?,
         Verb::DispatchPlan => dispatch_plan::plan(args)?,
         Verb::RawmixSolve => return rawmix::solve(args),
+        Verb::MixSolve => return mix::solve(args),
+        Verb::MixCheck => mix::check(args)?,
         Verb::MaturityApplicability => maturity::replay(args)?,
         Verb::RawmixCheck => rawmix_check::check(args)?,
         Verb::MarketReserve => market_reserve::compare(args)?,
