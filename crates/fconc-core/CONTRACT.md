@@ -620,7 +620,7 @@ Insertion, bounded whole-pour exchanges and the exact oracle share this complete
 Each resulting driver audit retains the actual reconstructed clock. An unused driver with unknown history
 does not poison another driver's assignments, while invalid immutable future driving cannot be hidden by
 waitlisting new work. All source and eligibility declarations remain supplied Sim evidence. There is no
-operational release, jurisdiction discovery, general intrastate engine or rolling driver-history replay.
+operational release, jurisdiction discovery or general intrastate engine. Rolling continuity is described below.
 
 ## Scale checkweights
 
@@ -700,6 +700,38 @@ checkpoint, so editable public reporting fields cannot mint historical assignmen
 Inputs remain supplied finite Sim alternatives, not authenticated execution, route, HOS, axle-load or
 qualification evidence. There is no real dispatch effect, traffic world, persisted checkpoint decoder
 or claim that a bounded unsuccessful search proves infeasibility.
+
+## Continuous driver and custody history in rolling dispatch
+
+`dispatch::drivers::rolling::History::start` establishes both physical feasibility and the complete initial
+driver audit. `rolling::prepare` binds each revision to that opaque history before independent candidate
+filters run. The previous effective timeline is immutable through the new decision: elapsed duty, radius
+and evidence must agree piecewise, with equivalent interval splitting and segment renaming permitted.
+The original coverage start, existing roster, rule/cycle/carrier-day basis and eligibility declarations
+remain; new drivers may join with complete clocks. Short-haul declarations are append-only for newly
+starting tours. A decision beyond the preceding coverage or an elapsed-history rewrite refuses 606.
+
+The joint rolling constraint includes started and completed duties even when their whole pour is held or
+their original route is no longer offered. It preserves the original driver, assignment evidence, radius
+and every driving-phase boundary. A retained future start that was withheld never creates elapsed driving.
+Recovery exactly at its start still requires current availability. Started remainders must match retained
+phase evidence or explicitly available OnDuty; contradictory fixed work withholds continuation. Every
+candidate consumes the same complete driver timeline and million-unit joint-search budget. Its audit
+retains the actual clock, conflicts and assignments; bad fixed conduct preserves physical history under
+`FrozenConductConflict`. Initial unsupported driver admission refuses 105.
+
+`dispatch::returns::prepare` seals original custody assessments before ticket/load filtering. Its opaque
+`History` retains exact admitted trips and phase evidence, allowing progressing started/completed batches
+to retain their original admission while active stock continues to block new batching. `Prepared::start`
+checks the initial qualified selection physically; `Prepared::advance` reads the private replan checkpoint.
+Public summary edits, omitted immutable trips, changed phase evidence and unconfirmed past starts cannot
+mint history. A previously held trip recovering exactly at its start needs current custody admission.
+The core token binds trip history; the CLI additionally binds the complete return-input transcript.
+
+These are bounded supplied-Sim continuations, with no authentication of field execution, persisted
+checkpoint decoder or operational release. Driver clocks retain their fixed supported rule profile.
+The CLI return transcript retains its opening inventory; intake of additional newly returned loads is
+not implemented by this replay mode.
 
 ## Supplied load-limit arithmetic (BD-022 bounded slice)
 
@@ -845,7 +877,7 @@ Trip and trace filtering is aligned and retains ticket evidence, natural candida
 generation diagnostics. Shared per-truck witnesses retain active genealogy, source/job/ticket, wet mass,
 contained water, first contact, freshness, cumulative reading and status. Qualifiers do not trust edited
 public summaries as permission. Malformed shapes, unknown resources, clock mismatches and any pre-decision
-batch start refuse 606. This API grants no route-history exception and does not bind rolling inventory history,
+batch start refuse 606. These snapshot APIs grant no route-history exception and do not bind rolling inventory history,
 authenticate inventory completeness, mix returned material into a new batch or authorize operational release.
 
 An explicitly empty opening inventory is valid, closes at zero wet mass, water and carrying cost, and cannot

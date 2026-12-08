@@ -5,7 +5,11 @@
 //! Run [`audit`] on the original expansion to retain independent custody reasons, then run the existing
 //! ticket/load qualifiers, and finally [`qualify`] their surviving expansion. All scheduling paths must
 //! consume that final instance. This module neither authenticates inventory completeness nor authorizes
-//! release, models blending, or accepts the past candidates used by rolling history.
+//! release or models blending. The separate opaque [`History`] binds retained rolling trips to their
+//! original admission and phase timing; current custody never retroactively changes an executed trip.
+
+mod history;
+pub use history::{History, Prepared, prepare};
 
 use super::load_limits::{CandidateKey, candidate_key};
 use super::routes::Expanded;
@@ -60,6 +64,8 @@ pub struct CandidateResult {
     pub key: CandidateKey,
     /// Original generated alternative id, independent of filtered array positions.
     pub alternative: String,
+    /// Exact previously admitted, progressing trip whose batch has already begun in the supplied Sim history.
+    pub retained_history: bool,
     /// Passed this custody check only; ticket, load and all other checks remain independent.
     pub admitted: bool,
     /// Occupied supplied truck capacity refuses 866.
@@ -150,6 +156,10 @@ fn custody(expanded: &Expanded, book: &Book) -> Result<BTreeMap<String, TruckCus
 /// report is required. Missing/mismatched clocks, resources, trace shapes or natural keys refuse 606.
 /// Any pre-decision batch start refuses 606: this snapshot API grants no verified-history exception.
 pub fn audit(expanded: &Expanded, book: &Book) -> Result<Summary> {
+    audit_inner(expanded, book, None)
+}
+
+fn audit_inner(expanded: &Expanded, book: &Book, history: Option<&History>) -> Result<Summary> {
     expanded.instance.validate()?;
     let custody = custody(expanded, book)?;
     if expanded.instance.pours.len() != expanded.traces.len() {
@@ -166,7 +176,11 @@ pub fn audit(expanded: &Expanded, book: &Book) -> Result<Summary> {
                 return Err(invalid("custody audit requires an aligned route trace for every candidate"));
             }
             for (trip, trace) in load.alternatives.iter().zip(traces) {
-                if trip.batch < expanded.instance.as_of {
+                let retained_history = match history {
+                    Some(history) => history.retained(&pour.id, &load.id, trip, trace, expanded.instance.as_of)?,
+                    None => false,
+                };
+                if trip.batch < expanded.instance.as_of && history.is_none() {
                     return Err(invalid(
                         "return custody qualification supports new batching only; past history requires a separate bound replay",
                     ));
@@ -185,12 +199,18 @@ pub fn audit(expanded: &Expanded, book: &Book) -> Result<Summary> {
                 if !keys.insert(key.clone()) {
                     return Err(invalid("custody audit received duplicate natural candidate identities"));
                 }
-                let occupied = custody.contains_key(&trip.truck);
+                let unconfirmed = trip.batch < expanded.instance.as_of && !retained_history;
+                let occupied = !retained_history && custody.contains_key(&trip.truck);
                 candidates.push(CandidateResult {
                     key,
                     alternative: trip.id.clone(),
-                    admitted: !occupied,
-                    refusal: occupied.then_some(RefusalCode::CapacityDoubleAllocated),
+                    retained_history,
+                    admitted: !occupied && !unconfirmed,
+                    refusal: if unconfirmed {
+                        Some(RefusalCode::InfeasibleAction)
+                    } else {
+                        occupied.then_some(RefusalCode::CapacityDoubleAllocated)
+                    },
                     custody_truck: occupied.then(|| trip.truck.clone()),
                 });
             }

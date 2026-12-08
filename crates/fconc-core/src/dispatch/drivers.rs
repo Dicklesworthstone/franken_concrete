@@ -16,6 +16,8 @@ use crate::time::{ConcreteTime as Time, Interval};
 use crate::units::{Rational, Result, UnitError};
 use std::collections::{BTreeMap, BTreeSet};
 
+pub mod rolling;
+
 /// Maximum roster size in one finite joint decision.
 pub const MAX_DRIVERS: usize = 128;
 /// Aggregate baseline status, availability and exception records across the complete roster.
@@ -101,6 +103,7 @@ pub struct SelectionAudit {
 
 type Identity = (String, String, String);
 
+#[derive(Clone)]
 struct Candidate {
     ordinal: usize,
     key: CandidateKey,
@@ -138,7 +141,8 @@ fn future_driving(clock: &DriverClock) -> bool {
 }
 
 fn available_covers(available: &[Interval<Time>], start: Time, end: Time) -> bool {
-    available.iter().any(|span| *span.start() <= start && end <= *span.end())
+    let after = available.partition_point(|span| *span.start() <= start);
+    after > 0 && end <= *available[after - 1].end()
 }
 
 fn normalize_available(plan: &mut DriverPlan) -> Result<()> {
@@ -179,7 +183,10 @@ fn normalize_available(plan: &mut DriverPlan) -> Result<()> {
     Ok(())
 }
 
-fn original_candidates(expanded: &Expanded) -> Result<(Vec<Candidate>, BTreeMap<Identity, usize>)> {
+fn original_candidates(
+    expanded: &Expanded,
+    history: Option<&BTreeMap<Identity, Candidate>>,
+) -> Result<(Vec<Candidate>, BTreeMap<Identity, usize>)> {
     if expanded.instance.pours.len() != expanded.traces.len() {
         return Err(invalid("driver binding requires original route evidence for every pour"));
     }
@@ -195,8 +202,7 @@ fn original_candidates(expanded: &Expanded) -> Result<(Vec<Candidate>, BTreeMap<
                 return Err(invalid("driver binding requires an aligned trace for every original candidate"));
             }
             for (trip, trace) in load.alternatives.iter().zip(traces) {
-                if trip.batch < expanded.instance.as_of
-                    || trace.route.trim().is_empty()
+                if trace.route.trim().is_empty()
                     || trace.added_hold.0 < 0
                     || trace.arrived < trip.depart
                     || trace.arrived > trip.discharge
@@ -207,6 +213,13 @@ fn original_candidates(expanded: &Expanded) -> Result<(Vec<Candidate>, BTreeMap<
                     return Err(invalid("driver assignment requires a consistent new-batch route timing trace"));
                 }
                 let key = candidate_key(&pour.id, &load.id, trip, trace);
+                if trip.batch < expanded.instance.as_of
+                    && !history.is_some_and(|history| {
+                        history.get(&identity(&pour.id, &load.id, &trip.id)).is_some_and(|old| old.key == key)
+                    })
+                {
+                    return Err(invalid("past driver candidates require a verified retained route identity"));
+                }
                 if !keys.insert(key.clone()) {
                     return Err(invalid("driver binding received duplicate natural candidate identities"));
                 }
@@ -239,7 +252,16 @@ fn original_candidates(expanded: &Expanded) -> Result<(Vec<Candidate>, BTreeMap<
 /// remain inspectable; fixed future driving that already fails HOS makes planning refuse `HosLimit`.
 /// The planner's separate million-unit joint-work budget may refuse a roster whose worst-case audit
 /// alone exceeds that bound, or report a search limit when too few further joint probes remain.
-pub fn prepare(expanded: &Expanded, mut drivers: Vec<DriverPlan>, assignments: Vec<Assignment>) -> Result<Prepared> {
+pub fn prepare(expanded: &Expanded, drivers: Vec<DriverPlan>, assignments: Vec<Assignment>) -> Result<Prepared> {
+    prepare_inner(expanded, drivers, assignments, None)
+}
+
+fn prepare_inner(
+    expanded: &Expanded,
+    mut drivers: Vec<DriverPlan>,
+    assignments: Vec<Assignment>,
+    history: Option<&BTreeMap<Identity, Candidate>>,
+) -> Result<Prepared> {
     expanded.instance.validate()?;
     if drivers.len() > MAX_DRIVERS || assignments.len() > MAX_ASSIGNMENTS {
         return Err(invalid("driver decision exceeds 128 drivers or 2048 assignments"));
@@ -264,7 +286,7 @@ pub fn prepare(expanded: &Expanded, mut drivers: Vec<DriverPlan>, assignments: V
         normalize_available(plan)?;
         baseline.push(DriverAudit { clock: plan.clock.clone(), audit });
     }
-    let (mut candidates, identities) = original_candidates(expanded)?;
+    let (mut candidates, identities) = original_candidates(expanded, history)?;
     let keys: BTreeMap<_, _> = candidates.iter().enumerate().map(|(i, c)| (c.key.clone(), i)).collect();
     let mut driver_loads = vec![BTreeSet::new(); drivers.len()];
     for assignment in assignments {
