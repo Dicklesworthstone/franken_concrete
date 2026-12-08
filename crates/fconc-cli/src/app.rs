@@ -519,6 +519,18 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     ]),
                 ),
                 (
+                    "dispatch_return_qualification_inputs",
+                    Json::Arr(vec![
+                        Json::str("dispatch plan also accepts fconc.dispatch.return-qualified-routes.v1: every load-qualified-route field plus returned_inventory containing a complete fconc.load.returns.v1 replay."),
+                        Json::str("The final return-book clock must equal the dispatch as_of_us. Every original source truck, including terminal source history, must be an exact registered one-slot truck."),
+                        Json::str("Active Returned, Quarantined and Reassigned material withholds every fresh-batch candidate on its source truck with 866. Expiry, partial cleanup and refused disposal keep the remaining material in custody; no future cleanup time is inferred."),
+                        Json::str("All original candidates retain independent custody, load and ticket outcomes. Only their intersection reaches insertion, repair and the exact comparator. Selected trips link both load_audit_ref and return_audit_ref by unchanged identities."),
+                        Json::str("return_qualification retains per-truck lot witnesses, combined candidate verdicts and the full inventory replay. The embedded inventory digest identifies the containing dispatch input bytes, not a separately encoded nested object."),
+                        Json::str("Use fixtures/dispatch/return_qualified_routes.json and return_cleared_routes.json to compare a truck carrying expired material with an explicitly permitted and source-job-charged cleanup. Clearance removes only this custody exclusion; shifts, routes and other commitments remain binding."),
+                        Json::str("This is supplied Sim custody at one new-batch decision. Past candidate starts and rolling use are rejected; inventory completeness, execution, legal authority and driver HOS are not established, and permission_to_release remains false."),
+                    ]),
+                ),
+                (
                     "load_limits_inputs",
                     Json::Arr(vec![
                         Json::str("load limits --input PATH accepts fconc.load.limits.v1 with units, context, gross components, required_constraints and every supplied constraint."),

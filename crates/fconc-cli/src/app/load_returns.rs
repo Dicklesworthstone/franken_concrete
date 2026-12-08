@@ -9,7 +9,13 @@ const LIMITATION: &str = "Supplied Sim declarations and handoff receipts only. S
 
 pub(super) fn run(args: &[String]) -> Result<VerbOutput, CliError> {
     let source = s::load(args)?;
-    let scenario = input::parse(&source.value)?;
+    let (_, output) = evaluate(&source.value, &source.digest.to_hex(), "ExactContainingInputBytes")?;
+    Ok(VerbOutput::LoadReturns(JsonDocument(output)))
+}
+
+/// Replay the same complete inventory for a standalone audit or a containing supplied dispatch snapshot.
+pub(super) fn evaluate(value: &Json, digest: &str, digest_scope: &str) -> Result<(Book, Json), CliError> {
+    let scenario = input::parse(value)?;
     let mut book = Book::new(scenario.as_of, scenario.basis, scenario.opening)?;
     let mut events = Vec::new();
     let mut unique = 0_usize;
@@ -41,14 +47,14 @@ pub(super) fn run(args: &[String]) -> Result<VerbOutput, CliError> {
             ])
         })
         .collect();
-    let money = s::required(&source.value, "money")?.clone();
-    Ok(VerbOutput::LoadReturns(JsonDocument(Json::obj(vec![
+    let money = s::required(value, "money")?.clone();
+    let output = Json::obj(vec![
         ("scope", Json::str("Sim")),
-        ("input_digest", Json::Str(source.digest.to_hex())),
-        ("input_digest_scope", Json::str("ExactContainingInputBytes")),
+        ("input_digest", Json::str(digest)),
+        ("input_digest_scope", Json::str(digest_scope)),
         ("evaluation", Json::str("CompletedReplayAudit")),
         ("permission_to_release", Json::Bool(false)),
-        ("supplied", source.value),
+        ("supplied", value.clone()),
         ("as_of_us", Json::Str(scenario.as_of.0.to_string())),
         ("last_observed_us", Json::Str(book.clock().0.to_string())),
         ("money", money),
@@ -63,5 +69,6 @@ pub(super) fn run(args: &[String]) -> Result<VerbOutput, CliError> {
         ("wash_water", Json::Arr(book.water().iter().map(render::water).collect())),
         ("authorities", Json::Arr(authorities)),
         ("limitation", Json::str(LIMITATION)),
-    ]))))
+    ]);
+    Ok((book, output))
 }

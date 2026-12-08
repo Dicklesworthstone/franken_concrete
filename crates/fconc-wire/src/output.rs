@@ -392,6 +392,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "tickets",
             "route_segments",
             "load_evidence",
+            "returned_inventory",
         ],
         "FMT-DISPATCH-PLAN-OUT-1" => &[
             "scope",
@@ -405,6 +406,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "conduct_scope",
             "ticket_qualification",
             "load_qualification",
+            "return_qualification",
             "permission_to_release",
         ],
         "FMT-RAWMIX-SOLVE-IN-1" => &[

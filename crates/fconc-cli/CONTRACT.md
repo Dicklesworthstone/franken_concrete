@@ -581,3 +581,34 @@ contributions, not modeled finished products or younger complete batches. Source
 authenticated, and no operational persistence, cash settlement, legal-load admission, HOS or field actuation
 is established. `fixtures/returns/lifecycle.json` exercises split, reassignment, actual delivery, fresh
 contribution, expired reuse refusal, permitted cleanup and exact retries.
+
+## Returned-inventory-qualified dispatch planning
+
+`dispatch plan --input PATH` also accepts `fconc.dispatch.return-qualified-routes.v1`. It requires every
+ticketed and measured-load-qualified route field plus `returned_inventory`, a complete `fconc.load.returns.v1`
+scenario. The adapter runs the same returned-lot decoder and replay as `load returns`, then requires its final
+clock to equal the dispatch decision. Every original source truck remains bound to a registered one-slot
+truck even after all its lots become terminal. Unknown or ambiguous resources and clock mismatches refuse 606.
+An explicit empty `opening_lots` array is a valid supplied empty inventory, retaining exact zero balances and
+the same clock/basis rules. The field remains required and cannot be replaced by null. Empty custody does not
+bypass the ticket or measured-load qualification.
+
+Custody is audited before any candidate filtering. All original ticket forecasts and load evidence are then
+consumed and retained, followed by a recomputed custody filter on their survivors. An occupied source truck
+withholds a fresh-batch candidate with 866. Expiry, quarantine, reassignment, partial handoff and refused
+cleanup cannot free the truck's remaining inventory. The adapter infers neither a future disposal nor a
+return to the home plant. Recorded terminal handoff removes this one exclusion; route timing, shifts and
+other commitments still determine whether the candidate can be scheduled.
+
+`return_qualification` contains separate custody/load/ticket verdicts and their conjunction for every
+original candidate, shared per-truck active-lot witnesses and the complete inventory replay. The nested
+`input_digest_scope` is `ContainingDispatchInputFile`; its digest binds the original complete file bytes.
+Insertion, exchange repair and the oracle use the final common candidate set. Selected trips retain stable
+`return_audit_ref` and `load_audit_ref` identities instead of relying on filtered array positions.
+
+The top-level `conduct_scope` is `SuppliedReturnCustodyAtDecisionAndTicketLoadChecksAtPlannedDeparture`, with
+`permission_to_release: false`. This new-batch snapshot schema is rejected by both rolling replan formats;
+there is no implicit downgrade or bound inventory history. Past batch starts are rejected by the core
+qualifier. Inventory completeness and authority remain supplied, and no HOS or operational release is
+established. `return_qualified_routes.json` and `return_cleared_routes.json` under `fixtures/dispatch/` compare
+expired/quarantined material still on the only otherwise eligible truck with explicit permitted cleanup.

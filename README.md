@@ -493,6 +493,36 @@ This is a bounded supplied-input Sim audit with `permission_to_release: false`. 
 purchasers or permits, model a complete blended batch or processing yield, predict recovered-product quality,
 post an operational ledger, evaluate driver HOS or authorize field release.
 
+## Keep occupied return trucks out of new dispatch
+
+Returned material now also constrains `dispatch plan`. The schema `fconc.dispatch.return-qualified-routes.v1`
+adds a complete `returned_inventory` replay to the existing ticket and measured-load route inputs. Its final
+inventory clock must exactly match the planning decision, and source truck identities must match registered
+individual trucks. An explicit empty `opening_lots` array represents a supplied empty inventory while keeping
+the same qualification schema and every ticket/load check; omitting the array is an input error.
+
+```bash
+fconc dispatch plan --input fixtures/dispatch/return_qualified_routes.json
+fconc dispatch plan --input fixtures/dispatch/return_cleared_routes.json
+```
+
+In the first fixture, one truck fails measured-load checks, a second fails its ticket, and the otherwise
+eligible truck still holds **5,000 kg** of expired, quarantined return stock. All three scheduling paths
+therefore waitlist the pour and serve **0 yd³**. The second fixture adds an explicitly permitted disposal
+charged to the original job. That removes the return-custody exclusion, allowing the otherwise qualified
+truck to serve **8 yd³**. Partial disposal, an unpermitted cleanup or merely advancing past material expiry
+cannot create an empty truck.
+
+The result keeps every original candidate's independent custody, load and ticket verdicts, plus their combined
+decision. Selected trips link to both load and return audits by stable identities. The full return replay and
+per-truck active lot witnesses remain inspectable and bound to the containing input file's exact-byte digest.
+Insertion, repair and the exact comparator all use the same filtered candidates.
+
+This decision snapshot assumes no future cleanup time. Recorded clearance removes the custody exclusion;
+ordinary route, shift and booking constraints still apply. It does not imply travel back to the plant,
+authenticated inventory completeness, rolling execution history or operational permission. Both rolling replan
+formats reject this schema until return-history continuity has its own binding contract.
+
 ## Compare a paid reservation with a firm job
 
 `fconc market reserve --input fixtures/market/reservation.json` compares two uses of a 100 yd³ plant window.

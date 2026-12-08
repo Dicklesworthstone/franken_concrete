@@ -1,6 +1,7 @@
 //! Plan complete simulated pours from a supplied finite set of qualified trip alternatives.
 mod load_limits;
 mod replan;
+mod returns;
 mod routes;
 mod tickets;
 
@@ -190,6 +191,7 @@ struct PreparedSnapshot {
     generation: Option<(Vec<Vec<Vec<Trace>>>, Counts)>,
     ticket_report: Option<fconc_core::dispatch::tickets::Summary>,
     load_report: Option<Json>,
+    return_report: Option<Json>,
     original_trips: BTreeMap<TripIdentity, Trip>,
 }
 
@@ -210,6 +212,7 @@ fn original_trips(model: &Instance) -> BTreeMap<TripIdentity, Trip> {
 fn prepare_snapshot(doc: &Json, digest: &str, history: Option<&History>) -> Result<PreparedSnapshot, CliError> {
     let mut ticket_report = None;
     let mut load_report = None;
+    let mut return_report = None;
     let original;
     let (model, generation) = match string(doc, "schema")?.as_str() {
         "fconc.dispatch.plan.v1" => {
@@ -220,8 +223,10 @@ fn prepare_snapshot(doc: &Json, digest: &str, history: Option<&History>) -> Resu
         }
         schema @ ("fconc.dispatch.routes.v1"
         | "fconc.dispatch.ticketed-routes.v1"
-        | "fconc.dispatch.load-qualified-routes.v1") => {
-            let is_load_qualified = schema == "fconc.dispatch.load-qualified-routes.v1";
+        | "fconc.dispatch.load-qualified-routes.v1"
+        | "fconc.dispatch.return-qualified-routes.v1") => {
+            let is_return_qualified = schema == "fconc.dispatch.return-qualified-routes.v1";
+            let is_load_qualified = is_return_qualified || schema == "fconc.dispatch.load-qualified-routes.v1";
             let is_ticketed = schema != "fconc.dispatch.routes.v1";
             let mut fields = vec!["schema", "as_of_us", "resources", "commitments", "routes", "shifts", "pours"];
             if is_ticketed {
@@ -230,12 +235,30 @@ fn prepare_snapshot(doc: &Json, digest: &str, history: Option<&History>) -> Resu
             if is_load_qualified {
                 fields.extend(["route_segments", "load_evidence"]);
             }
+            if is_return_qualified {
+                if history.is_some() {
+                    return Err(CliError::usage(
+                        "returned-custody qualification is a new-batch snapshot, not a rolling history replay",
+                    ));
+                }
+                fields.push("returned_inventory");
+            }
             s::object(doc, "route dispatch", &fields)?;
             let mut expansion = routes::read(doc, history)?;
             original = original_trips(&expansion.instance);
+            let inventory = if is_return_qualified {
+                Some(returns::prepare(&expansion, s::required(doc, "returned_inventory")?, digest)?)
+            } else {
+                None
+            };
             if is_load_qualified {
                 let (qualified, ticket, load) = load_limits::qualify(expansion, tickets::read(doc)?, doc, digest)?;
                 expansion = qualified;
+                if let Some(inventory) = inventory {
+                    let (qualified, report) = returns::qualify(expansion, inventory, &load)?;
+                    expansion = qualified;
+                    return_report = Some(report);
+                }
                 ticket_report = Some(ticket);
                 load_report = Some(load);
             } else if is_ticketed {
@@ -247,23 +270,25 @@ fn prepare_snapshot(doc: &Json, digest: &str, history: Option<&History>) -> Resu
         }
         _ => {
             return Err(CliError::usage(
-                "expected fconc.dispatch.plan.v1, fconc.dispatch.routes.v1, fconc.dispatch.ticketed-routes.v1 or fconc.dispatch.load-qualified-routes.v1",
+                "expected fconc.dispatch.plan.v1, fconc.dispatch.routes.v1, fconc.dispatch.ticketed-routes.v1, fconc.dispatch.load-qualified-routes.v1 or fconc.dispatch.return-qualified-routes.v1",
             ));
         }
     };
-    Ok(PreparedSnapshot { model, generation, ticket_report, load_report, original_trips: original })
+    Ok(PreparedSnapshot { model, generation, ticket_report, load_report, return_report, original_trips: original })
 }
 
 pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
     let input = s::load(args)?;
-    let PreparedSnapshot { model, generation, ticket_report, load_report, .. } =
+    let PreparedSnapshot { model, generation, ticket_report, load_report, return_report, .. } =
         prepare_snapshot(&input.value, &input.digest.to_hex(), None)?;
     let traces = generation.as_ref().map(|(v, _)| v.as_slice());
     let report = dispatch::plan(&model)?;
     let load_qualified = load_report.is_some();
+    let return_qualified = return_report.is_some();
     let render_schedule = |picks: &Selection, waits: Option<&[Option<WaitReason>]>| {
         let result = schedule(&model, picks, waits, traces);
-        if load_qualified { load_limits::link_schedule(result) } else { result }
+        let result = if load_qualified { load_limits::link_schedule(result) } else { result };
+        if return_qualified { returns::link_schedule(result) } else { result }
     };
     let oracle = if let Some(opt) = &report.optimum {
         let diff = opt.volume_yd3 - report.volume_yd3;
@@ -324,7 +349,9 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
     ];
     fields.push((
         "conduct_scope",
-        Json::str(if load_qualified {
+        Json::str(if return_qualified {
+            "SuppliedReturnCustodyAtDecisionAndTicketLoadChecksAtPlannedDeparture"
+        } else if load_qualified {
             "SuppliedTicketAndLoadChecksAtPlannedDeparture"
         } else if ticket_report.is_some() {
             "SuppliedTicketForecastAtPlannedDeparture"
@@ -338,6 +365,9 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
     if let Some(load) = load_report {
         fields.push(("permission_to_release", Json::Bool(false)));
         fields.push(("load_qualification", load));
+    }
+    if let Some(inventory) = return_report {
+        fields.push(("return_qualification", inventory));
     }
     if let Some((_, c)) = generation {
         fields.push((
