@@ -5,6 +5,7 @@ use std::process::Command;
 
 const BLOCKED: &str = include_str!("../../../fixtures/dispatch/return_qualified_routes.json");
 const CLEARED: &str = include_str!("../../../fixtures/dispatch/return_cleared_routes.json");
+const INTAKE: &str = include_str!("../../../fixtures/dispatch/return_intake_replan.json");
 
 fn get<'a>(value: &'a Json, name: &str) -> &'a Json {
     value.get(name).unwrap_or_else(|| panic!("missing {name}: {}", value.encode()))
@@ -43,6 +44,8 @@ fn fixture() -> Json {
     array(field(&mut initial, "load_evidence")).retain(|row| get(row, "truck") != &Json::str("T-heavy"));
     let load = &mut array(field(&mut array(field(&mut initial, "pours"))[0], "loads"))[0];
     array(field(load, "eligible")).retain(|row| get(row, "truck") != &Json::str("T-heavy"));
+    let material = &mut array(field(&mut array(field(&mut initial, "tickets"))[0], "materials"))[0];
+    array(field(material, "turn_forecasts")).retain(|row| get(row, "truck") != &Json::str("T-heavy"));
     *field(&mut initial, "as_of_us") = Json::str("30000000");
     events(&mut initial).push(advance("observe-opening", 30_000_000));
     let mut current = initial.clone();
@@ -90,6 +93,42 @@ fn refuse(name: &str, doc: &Json) {
 
 fn report(output: &Json) -> &Json {
     &items(get(get(output, "data"), "revisions"))[0]
+}
+
+#[test]
+fn a_new_return_received_after_opening_blocks_its_truck_until_recorded_disposal() {
+    let output = run("intake-during-replay", &Json::parse(INTAKE).unwrap(), 0);
+    let reports = items(get(get(&output, "data"), "revisions"));
+    assert_eq!(get(&reports[0], "complete_pour_yd3"), &Json::str("0"));
+    let occupied = get(&reports[0], "return_qualification");
+    assert_eq!(get(&items(get(occupied, "trucks"))[0], "mass_ug"), &Json::str("5000000000000"));
+    let received = get(get(get(occupied, "inventory"), "balances"), "received");
+    assert_eq!(get(received, "mass_ug"), &Json::str("5000000000000"));
+    assert_eq!(get(&reports[1], "complete_pour_yd3"), &Json::str("8"));
+    let cleared = get(&reports[1], "return_qualification");
+    assert!(items(get(cleared, "trucks")).is_empty());
+    assert_eq!(get(get(get(cleared, "inventory"), "balances"), "received"), received);
+    let trip = &items(get(&items(get(&reports[1], "pours"))[0], "trips"))[0];
+    assert_eq!(get(trip, "truck"), &Json::str("T-ok"));
+    assert_eq!(get(get(get(trip, "return_audit_ref"), "snapshot"), "id"), &Json::str("truck-cleared"));
+}
+
+#[test]
+fn a_failed_new_intake_cannot_leave_an_apparently_empty_truck_dispatchable() {
+    let mut doc = Json::parse(INTAKE).unwrap();
+    array(field(&mut doc, "revisions")).truncate(1);
+    let received = &mut events(revision(&mut doc))[1];
+    *field(field(received, "lot"), "source_mass_ug") = Json::str("1");
+    let output = run("failed-intake-refuses-dispatch", &doc, 3);
+    assert_ne!(get(&output, "refusal"), &Json::Null);
+}
+
+#[test]
+fn an_accepted_intake_cannot_be_deleted_from_the_next_revision() {
+    let mut doc = Json::parse(INTAKE).unwrap();
+    let next = field(&mut array(field(&mut doc, "revisions"))[1], "scenario");
+    events(next).remove(1);
+    refuse("drop-recorded-intake", &doc);
 }
 
 #[test]

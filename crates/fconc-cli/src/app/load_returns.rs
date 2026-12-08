@@ -3,9 +3,9 @@ mod input;
 mod render;
 
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
-use fconc_core::returns::Book;
+use fconc_core::returns::{Book, Operation};
 
-const LIMITATION: &str = "Supplied Sim declarations and handoff receipts only. Source, purchaser, custody, freshness and permit authority are not authenticated. Terminal batch/processor/reclaimer contributions are not modeled finished products, younger complete batches, salvage revenue or operational releases. Physical water is distinct from dosage water. No blending, reaction/phase evolution, strength, driver HOS, legal-load admission, durable execution, cash settlement or authority to actuate is established.";
+const LIMITATION: &str = "Supplied Sim opening inventory, explicit subsequent intake and handoff receipts only. A refused intake invalidates the containing replay; a completed intake history establishes consistency of the supplied declarations, not completeness of real inventory. Source, purchaser, custody, freshness and permit authority are not authenticated. Terminal batch/processor/reclaimer contributions are not modeled finished products, younger complete batches, salvage revenue or operational releases. Physical water is distinct from dosage water. No blending, reaction/phase evolution, strength, driver HOS, legal-load admission, durable execution, cash settlement or authority to actuate is established.";
 
 pub(super) fn run(args: &[String]) -> Result<VerbOutput, CliError> {
     let source = s::load(args)?;
@@ -23,6 +23,14 @@ pub(super) fn evaluate(value: &Json, digest: &str, digest_scope: &str) -> Result
     let mut refused = 0_usize;
     for event in scenario.events {
         let application = book.apply(event.clone())?;
+        if matches!(&event.operation, Operation::Receive { .. })
+            && let Err(error) = &application.outcome
+        {
+            return Err(CliError::domain(
+                error.code,
+                format!("returned-material intake {:?} failed: {}", event.id, error.detail),
+            ));
+        }
         if application.replayed {
             duplicates += 1;
         } else {
@@ -31,6 +39,7 @@ pub(super) fn evaluate(value: &Json, digest: &str, digest_scope: &str) -> Result
         }
         events.push(render::event(&event, &application));
     }
+    book.check_intake_history()?;
     let lots = book.lots().values().map(|lot| render::lot(&book, lot, &scenario.terms)).collect::<Result<_, _>>()?;
     let custody = book
         .occupied_trucks()?
@@ -54,6 +63,9 @@ pub(super) fn evaluate(value: &Json, digest: &str, digest_scope: &str) -> Result
         ("input_digest_scope", Json::str(digest_scope)),
         ("evaluation", Json::str("CompletedReplayAudit")),
         ("permission_to_release", Json::Bool(false)),
+        ("custody_history_complete", Json::Bool(!book.has_failed_receives())),
+        ("custody_history_scope", Json::str("SuppliedOpeningLotsAndRecordedIntakes")),
+        ("inventory_completeness_authenticated", Json::Bool(false)),
         ("supplied", value.clone()),
         ("as_of_us", Json::Str(scenario.as_of.0.to_string())),
         ("last_observed_us", Json::Str(book.clock().0.to_string())),

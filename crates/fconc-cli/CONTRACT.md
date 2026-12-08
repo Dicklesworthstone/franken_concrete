@@ -502,8 +502,9 @@ Return-qualified chains pin the opening inventory schema, opening clock, money a
 require the entire previous event array as an unchanged ordered prefix. Canonical object-key order is
 ignored; event order is significant. New events cannot precede the previous dispatch clock, and the
 replayed inventory must finish exactly at the current dispatch clock. A permitted complete handoff can
-release a truck; clock advancement, expiry, partial cleanup and deleting old inputs cannot. Intake of new
-opening lots after the initial boundary refuses 606. Exact previously admitted progressing trips retain
+release a truck; clock advancement, expiry, partial cleanup and deleting old inputs cannot. Editing or adding
+opening lots after the initial boundary refuses 606; newly returned material requires an explicit `receive`
+event carrying its complete source declaration. Exact previously admitted progressing trips retain
 historical custody admission, while future starts still require current clearance. Output carries
 `SuppliedRollingReturnCustodyTicketAndLoadChecks`, scoped return audits and original `return_audit_ref` links.
 
@@ -599,12 +600,19 @@ Opening declarations retain source load, original ticket, source job, truck, SCM
 addition records, original first contact, cumulative turns, material deadline and source reuse authority.
 Included additions are provenance within the supplied opening balance, not a second material inflow.
 
-The adapter delegates to `fconc_core::returns::Book`. Events advance the clock, observe turns, split,
+The adapter delegates to `fconc_core::returns::Book`. Events receive a new source, advance the clock, observe turns, split,
 quarantine, reassign, deliver or transfer a complete available parent. Partial uses require a conserving
 split first. Consumed ancestors remain in the genealogy and are unavailable for further use. Every child
 inherits physical age and the source material's freshness and turn bounds. Active siblings still aboard
 one truck share valid cumulative observations. One opening source per truck avoids implying an unmodeled
 relationship between different source-relative drum counters.
+
+A `receive` event has exactly `id`, `at_us`, `kind: "receive"` and `lot`, where `lot` uses the complete
+opening-lot shape. The book records an independent received mass, physical-water and carrying-cost inflow;
+it does not change the opening balance or reset the source's first contact, turn count or freshness. Each
+source load may enter once across opening and received sources. A different source can enter a truck only
+after all its prior returned material is terminal. A successful receipt exposes its source/root/truck/job,
+amount and carrying cost; exact retries repeat none of those incoming legs.
 
 Reassignment supplies scoped purchaser acceptance, an independent destination `DischargeTerm` and a complete
 assessment forecast. A named anchor must already have occurred and agree with known monotone source readings.
@@ -625,9 +633,13 @@ First-seen event outcomes are recorded, including refusals. Exact semantic retri
 outcome; conflicting reuse refuses 231. Valid observations of time and cumulative turns survive an action
 refusal, while parent consumption, children, permit-budget spending and charges commit together only on
 success. An expired fresh-use attempt cannot mint a child, create salvage or release truck custody. The
-command bounds opening lots, first-seen events, total material/stream identities and split fanout using the
+command bounds combined opening/received source records, first-seen events, total material/stream identities and split fanout using the
 core's limits. Structural parser failures and invalid/reused event identities refuse the whole replay;
-domain action refusals remain inspectable per-event results.
+disposition action refusals remain inspectable per-event results. A refused `receive` instead refuses the
+entire containing replay, including a dispatch snapshot, so failed intake cannot present an empty truck as
+available. The unaccepted suffix never advances a rolling checkpoint and can be corrected against the
+preceding accepted event prefix. `custody_history_complete` states consistency of the supplied opening and
+intake transcript only; `inventory_completeness_authenticated` remains false.
 
 The output binds the exact containing input bytes and retains the full supplied scenario, per-event deltas,
 final genealogy, occupied trucks, independent conservation balances, once-only charges, separate water
@@ -637,6 +649,9 @@ contributions, not modeled finished products or younger complete batches. Source
 authenticated, and no operational persistence, cash settlement, legal-load admission, HOS or field actuation
 is established. `fixtures/returns/lifecycle.json` exercises split, reassignment, actual delivery, fresh
 contribution, expired reuse refusal, permitted cleanup and exact retries.
+`fixtures/returns/intake.json` starts empty, records newly received expired material, then clears it through
+an explicitly permitted disposal while preserving its received balance. The same transition during rolling
+dispatch appears in `fixtures/dispatch/return_intake_replan.json`.
 
 ## Returned-inventory-qualified dispatch planning
 

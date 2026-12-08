@@ -7,7 +7,7 @@ use fconc_core::returns::LotStatus;
 use fconc_core::time::ConcreteTime as Time;
 use std::collections::BTreeMap;
 
-const LIMITATION: &str = "Supplied Sim return inventory only. Active returned material withholds every new-batch alternative on its original truck throughout this snapshot; no future cleanup time is inferred. Rolling replay pins the opening inventory and prior event prefix, and preserves exact previously admitted progressing trip history. New returned-load intake after the opening boundary is not modeled. Inventory completeness, source custody and authority are not authenticated. Terminal receipts are supplied handoffs, not modeled blending, new-product quality or field execution. This custody assessment does not evaluate driver HOS or authorize operational release.";
+const LIMITATION: &str = "Supplied Sim return inventory only. Active returned material withholds every new-batch alternative on its original truck throughout this snapshot; no future cleanup time is inferred. Rolling replay pins the opening inventory and prior event prefix, and preserves exact previously admitted progressing trip history. Additional returned loads require explicit conserved receive events; changing the opening inventory is not intake. Inventory completeness, source custody and authority are not authenticated. Terminal receipts are supplied handoffs, not modeled blending, new-product quality or field execution. This custody assessment does not evaluate driver HOS or authorize operational release.";
 
 pub(super) struct PreparedInventory {
     inventory: Json,
@@ -119,6 +119,7 @@ pub(super) fn prepare_rolling(
         ("previous_observed_us", previous.map_or(Json::Null, |old| number(old.observed.0))),
         ("retained_events", retained_events.map_or(Json::Null, number)),
         ("opening_intake", Json::str("FixedForReplay")),
+        ("subsequent_intake", Json::str("ExplicitConservedReceiveEvents")),
     ]);
     Ok(PreparedInventory { inventory, original, source, supplied, continuity })
 }

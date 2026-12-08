@@ -4,8 +4,8 @@ use fconc_core::conduct::{AnchorEvent, ClockAnchor, DischargeCheck, DischargeTer
 use fconc_core::ids::RuleEditionId;
 use fconc_core::refusal::RefusalCode;
 use fconc_core::returns::{
-    Amount, Application, Authority, Balance, Book, Event, JobCharge, Lot, LotStatus, Operation, Purpose, Receipt,
-    WaterReceipt,
+    Amount, Application, Authority, Balance, Book, Event, IntakeReceipt, JobCharge, Lot, LotStatus, Operation, Purpose,
+    Receipt, WaterReceipt,
 };
 use fconc_core::units::Rational;
 use std::collections::BTreeMap;
@@ -133,12 +133,24 @@ fn discharge(value: DischargeCheck) -> Json {
     ])
 }
 
+fn intake(value: &IntakeReceipt) -> Json {
+    Json::obj(vec![
+        ("lot", Json::str(&value.lot)),
+        ("source_load", Json::str(&value.source_load)),
+        ("truck", Json::str(&value.truck)),
+        ("job", Json::str(&value.job)),
+        ("amount", amount(value.amount)),
+        ("carrying_cost_quanta", exact(value.carrying_cost.quanta())),
+    ])
+}
+
 fn receipt(value: &Receipt) -> Json {
     Json::obj(vec![
         ("event", Json::str(&value.event)),
         ("at_us", number(value.at.0)),
         ("consumed", Json::Arr(value.consumed.iter().map(|id| Json::str(id)).collect())),
         ("created", Json::Arr(value.created.iter().map(|id| Json::str(id)).collect())),
+        ("received", value.received.as_ref().map_or(Json::Null, intake)),
         ("discharge", value.discharge.map_or(Json::Null, discharge)),
         ("charge", value.charge.as_ref().map_or(Json::Null, charge)),
         ("wash_water", value.wash_water.as_ref().map_or(Json::Null, water)),
@@ -148,6 +160,7 @@ fn receipt(value: &Receipt) -> Json {
 pub(super) fn event(value: &Event, application: &Application) -> Json {
     let kind = match &value.operation {
         Operation::Advance => "advance",
+        Operation::Receive { .. } => "receive",
         Operation::Observe { .. } => "observe",
         Operation::Split { .. } => "split",
         Operation::Quarantine { .. } => "quarantine",
@@ -231,38 +244,51 @@ pub(super) fn lot(
     ]))
 }
 
-fn residual(opening: i128, active: i128, terminal: i128) -> Result<i128, CliError> {
+fn residual(opening: i128, received: i128, active: i128, terminal: i128) -> Result<i128, CliError> {
     opening
-        .checked_sub(active)
+        .checked_add(received)
+        .and_then(|value| value.checked_sub(active))
         .and_then(|value| value.checked_sub(terminal))
         .ok_or_else(|| CliError::domain(RefusalCode::QuantityOverflow, "return balance residual exceeds i128"))
 }
 
 pub(super) fn balance(value: &Balance) -> Result<Json, CliError> {
-    let carrying = value.opening_cost.checked_sub(&value.active_cost)?.checked_sub(&value.terminal_cost)?;
+    let carrying = value
+        .opening_cost
+        .checked_add(&value.received_cost)?
+        .checked_sub(&value.active_cost)?
+        .checked_sub(&value.terminal_cost)?;
     Ok(Json::obj(vec![
         ("opening", amount(value.opening)),
+        ("received", amount(value.received)),
         ("active", amount(value.active)),
         ("terminal", amount(value.terminal)),
         (
             "concrete_mass_residual_ug",
-            number(residual(value.opening.mass_ug, value.active.mass_ug, value.terminal.mass_ug)?),
+            number(residual(
+                value.opening.mass_ug,
+                value.received.mass_ug,
+                value.active.mass_ug,
+                value.terminal.mass_ug,
+            )?),
         ),
         (
             "contained_water_residual_ug",
             number(residual(
                 value.opening.physical_water_ug,
+                value.received.physical_water_ug,
                 value.active.physical_water_ug,
                 value.terminal.physical_water_ug,
             )?),
         ),
         ("opening_carrying_cost_quanta", exact(value.opening_cost.quanta())),
+        ("received_carrying_cost_quanta", exact(value.received_cost.quanta())),
         ("active_carrying_cost_quanta", exact(value.active_cost.quanta())),
         ("terminal_carrying_cost_quanta", exact(value.terminal_cost.quanta())),
         ("carrying_cost_residual_quanta", exact(carrying.quanta())),
         ("wash_water_in_ug", number(value.wash_water_in_ug)),
         ("wash_water_out_ug", number(value.wash_water_out_ug)),
-        ("wash_water_residual_ug", number(residual(value.wash_water_in_ug, 0, value.wash_water_out_ug)?)),
+        ("wash_water_residual_ug", number(residual(value.wash_water_in_ug, 0, 0, value.wash_water_out_ug)?)),
         ("incurred_cost_quanta", exact(value.incurred_cost.quanta())),
     ]))
 }

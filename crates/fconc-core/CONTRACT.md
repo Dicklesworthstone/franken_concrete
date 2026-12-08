@@ -730,8 +730,8 @@ The core token binds trip history; the CLI additionally binds the complete retur
 
 These are bounded supplied-Sim continuations, with no authentication of field execution, persisted
 checkpoint decoder or operational release. Driver clocks retain their fixed supported rule profile.
-The CLI return transcript retains its opening inventory; intake of additional newly returned loads is
-not implemented by this replay mode.
+The return transcript retains its opening inventory; additional returned loads enter only through explicit
+conserved intake events, described below.
 
 ## Supplied load-limit arithmetic (BD-022 bounded slice)
 
@@ -816,6 +816,22 @@ integer micrograms; water is part of wet mass, not additional mass or SSD dosage
 derives volume without replacing the mass balance. Opening source/job/truck references, first cement-water
 contact, SCM lots and original addition records remain immutable provenance through every descendant.
 
+`Operation::Receive` introduces a newly returned source through a boxed `OpeningLot` declaration at the
+event clock. It uses the same source, amount, density, age, turn, addition and authority validator as the
+opening boundary. The opening amounts and costs remain immutable; `Balance::received` and `received_cost`
+record the additional incoming legs, so opening plus received equals active plus terminal material and
+carrying cost. An intake receipt identifies the new source, root, truck, job, amount and carrying cost.
+Expired or over-turn material still enters physical custody; receiving it does not renew its fresh-use limits.
+The combined opening and received source registry is bounded at 256 complete provenance records.
+
+The same source load cannot be captured again under another root or event, and a truck cannot receive a
+different source while any old returned descendants remain active. Once all old material is terminal, a
+new source on that truck starts its own original source-relative readings. Exact retries reuse the original
+receipt without repeating intake, mass, water or cost. Invalid intake makes no partial material or quota
+change. Its recorded refusal remains in the event history: `check_intake_history` refuses 606 and custody
+qualification refuses to assert available trucks from that unresolved transcript. Caller errors and invalid
+event identities must still be propagated. An accepted later intake cannot erase an earlier recorded failure.
+
 Every consuming event replaces its whole parent with named children. Splits conserve wet mass, physical water
 and exact carrying cost, using the existing economic arithmetic without silently rounding fractional carrying
 cost to cash. Consumed parents remain genealogy and cannot be used again. Missing source reuse authority
@@ -865,7 +881,7 @@ from an expansion already qualified by ticket and measured-load checks. The orig
 independent custody refusals even for candidates that those other checks withhold. Scheduling, bounded
 repair and the exact comparator consume the same final filtered instance.
 
-Book and dispatch decision clocks must be identical. Every opening source truck, including a fully terminal
+Book and dispatch decision clocks must be identical. Every opening or subsequently received source truck, including a fully terminal
 source, must match a registered one-slot truck resource. Returned, quarantined and reassigned material remains
 active custody; any positive active mass excludes new batching on that truck with 866. Expiry and partial
 cleanup do not release its remaining custody. A recorded complete terminal handoff or delivery removes this

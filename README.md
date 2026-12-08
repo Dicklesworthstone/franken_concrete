@@ -489,6 +489,21 @@ The replay admits one opening residual per source load and one opening source pe
 different source-relative drum counters. A named destination clock anchor must already be observed and
 consistent with recorded material readings.
 
+New returns can enter after the opening snapshot through explicit `receive` events:
+
+```bash
+fconc load returns --input fixtures/returns/intake.json
+fconc dispatch replan --input fixtures/dispatch/return_intake_replan.json
+```
+
+Each event carries a complete returned-lot declaration, including its original source, job, first contact,
+reading and freshness bounds. Incoming mass, physical water and carrying cost remain separate from the
+opening balance. A receipt cannot capture the same source twice under another name, and a truck cannot
+receive a second source while old returned material remains aboard. Expired material still occupies the
+truck. The rolling example receives **5,000 kg** after an empty opening snapshot, withholds new batching,
+then admits **8 yd³** only after a recorded permitted disposal. An invalid intake refuses the containing
+replay instead of treating the truck as empty.
+
 This is a bounded supplied-input Sim audit with `permission_to_release: false`. It does not authenticate
 purchasers or permits, model a complete blended batch or processing yield, predict recovered-product quality,
 post an operational ledger, evaluate driver HOS or authorize field release.
@@ -611,11 +626,11 @@ interval cannot become rest, an existing driver cannot disappear, and a clock ca
 coverage. Started trips retain their original driver and every driving phase; held future starts remain
 unconfirmed. Warm starts and repair searches check cumulative driver hours and overlapping assignments together.
 
-Returned inventory keeps the original opening lots, monetary basis and complete event prefix. Append disposal,
-delivery or other supported lifecycle events to the existing transcript, finishing at the new decision time.
+Returned inventory keeps the original opening lots, monetary basis and complete event prefix. Append explicit
+receives, disposal, delivery or other supported lifecycle events, finishing at the new decision time.
 Only a valid complete disposition frees the occupied truck; deleting a lot or an earlier event does not.
-Object-key reordering is harmless, while event reordering and backdating are rejected. This bounded mode does
-not introduce newly returned loads after its opening boundary.
+Object-key reordering is harmless, while event reordering and backdating are rejected. Newly returned loads
+enter through their own conserved receipts; adding them to a later opening-lot array is rejected.
 
 All of these results remain supplied-input Sim calculations with `permission_to_release: false`. They do not
 authenticate driver records, inventory completeness, legal applicability or operational execution.

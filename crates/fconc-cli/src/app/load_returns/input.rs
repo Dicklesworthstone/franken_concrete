@@ -318,6 +318,10 @@ impl Parser {
                 s::object(value, "clock advance", &["id", "at_us", "kind"])?;
                 Operation::Advance
             }
+            "receive" => {
+                s::object(value, "returned-material intake", &["id", "at_us", "kind", "lot"])?;
+                Operation::Receive { lot: Box::new(opening(s::required(value, "lot")?, money)?) }
+            }
             "observe" => {
                 s::object(value, "material turn observation", &["id", "at_us", "kind", "lot", "revolutions"])?;
                 Operation::Observe { lot: text(value, "lot")?, revolutions: count(value, "revolutions")? }

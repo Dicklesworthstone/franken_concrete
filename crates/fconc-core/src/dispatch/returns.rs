@@ -111,9 +111,10 @@ fn custody(expanded: &Expanded, book: &Book) -> Result<BTreeMap<String, TruckCus
     if book.clock() != expanded.instance.as_of {
         return Err(invalid("returned inventory and dispatch must have exactly the same decision clock"));
     }
+    book.check_intake_history()?;
     // Bind every declared source truck, including a terminal source, before asserting
     // that a supplied inventory has no active custody. Unknown resources are not aliases.
-    for opening in book.opening().values() {
+    for opening in book.sources() {
         if expanded.instance.resources.get(&opening.truck) != Some(&(Kind::Truck, 1)) {
             return Err(invalid(format!(
                 "returned source truck {:?} is not an exact registered one-slot dispatch truck",
@@ -126,8 +127,7 @@ fn custody(expanded: &Expanded, book: &Book) -> Result<BTreeMap<String, TruckCus
         if !matches!(lot.status, LotStatus::Returned | LotStatus::Quarantined | LotStatus::Reassigned { .. }) {
             continue;
         }
-        let source =
-            book.opening().get(&lot.root).ok_or_else(|| invalid("active returned lot lost its source root"))?;
+        let source = book.source(&lot.root).ok_or_else(|| invalid("active returned lot lost its source root"))?;
         let witness = result.entry(source.truck.clone()).or_insert_with(|| TruckCustody {
             truck: source.truck.clone(),
             amount: Amount { mass_ug: 0, physical_water_ug: 0 },

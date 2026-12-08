@@ -15,6 +15,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// Maximum supplied opening return balances.
 pub const MAX_OPENING_LOTS: usize = 256;
+/// Maximum full source-provenance records across the opening boundary and later accepted receipts.
+pub const MAX_SOURCE_LOTS: usize = 256;
 /// Maximum concrete and separate wash-water child identities in a replay.
 pub const MAX_LOTS: usize = 4096;
 /// Maximum first-seen event receipts, including refused attempts.
@@ -209,6 +211,14 @@ pub struct WashWater {
 pub enum Operation {
     /// Advance observation time without creating children, value or costs.
     Advance,
+    /// Record one newly observed complete residual from a previously unreceived source load.
+    ///
+    /// This is an external material inflow, not a new opening balance or a fresh batch. The source's
+    /// original contact, cumulative turns, material bounds, job and provenance remain unchanged.
+    Receive {
+        /// Full measured residual and source declaration, validated at this event's observation time.
+        lot: Box<OpeningLot>,
+    },
     /// Record actual cumulative turns without changing quantity, custody or carrying cost.
     Observe {
         /// Active lot identifying the source-relative shared truck reading.
@@ -341,9 +351,9 @@ pub struct Assignment {
 pub struct Lot {
     /// Stable child identity.
     pub id: String,
-    /// Opening lot holding immutable source/job/custody/provenance declarations.
+    /// Opening or received root holding immutable source/job/custody/provenance declarations.
     pub root: String,
-    /// Direct parent; none only for an opening lot.
+    /// Direct parent; none for an opening or independently received source root.
     pub parent: Option<String>,
     /// Creation event; none only for an opening lot.
     pub created_by: Option<String>,
@@ -399,6 +409,23 @@ pub struct WaterReceipt {
     pub authority: String,
 }
 
+/// Exact external returned-material inflow recorded by one successful receive event.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct IntakeReceipt {
+    /// New root lot retaining the complete supplied source provenance.
+    pub lot: String,
+    /// Original source load, accepted at most once across opening and later receipts.
+    pub source_load: String,
+    /// Truck whose prior active returned material must already have cleared.
+    pub truck: String,
+    /// Original source job; later disposition charges retain this attribution.
+    pub job: String,
+    /// Measured external wet mass and contained physical water.
+    pub amount: Amount,
+    /// Supplied incoming carrying cost, separate from incurred costs, cash and salvage revenue.
+    pub carrying_cost: ExactMoney,
+}
+
 /// Material/cost effects of one successful event, not a claim of operational execution.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Receipt {
@@ -410,6 +437,8 @@ pub struct Receipt {
     pub consumed: Vec<String>,
     /// Minted concrete and optional separate water-stream children.
     pub created: Vec<String>,
+    /// External intake, present only for a successful receive; no earlier opening total is rewritten.
+    pub received: Option<IntakeReceipt>,
     /// Destination-term check for an accepted reassignment.
     pub discharge: Option<DischargeCheck>,
     /// Independently incurred job charge, if any.
@@ -445,12 +474,16 @@ pub struct AuthorityUsage {
 pub struct Balance {
     /// Supplied opening concrete inventory.
     pub opening: Amount,
+    /// Independently recorded returned-material inflows after the opening boundary.
+    pub received: Amount,
     /// Live concrete inventory still occupying trucks.
     pub active: Amount,
     /// Recorded external concrete transfers.
     pub terminal: Amount,
     /// Original carrying cost.
     pub opening_cost: ExactMoney,
+    /// Supplied carrying cost of subsequent accepted external returned-material inflows.
+    pub received_cost: ExactMoney,
     /// Cost attached to active material.
     pub active_cost: ExactMoney,
     /// Cost attached to terminal material contributions.
@@ -469,6 +502,7 @@ pub struct Book {
     clock: Time,
     basis: MonetaryBasis,
     opening: BTreeMap<String, OpeningLot>,
+    received: BTreeMap<String, OpeningLot>,
     lots: BTreeMap<String, Lot>,
     water: Vec<WaterReceipt>,
     charges: Vec<JobCharge>,
@@ -557,6 +591,7 @@ impl Book {
             clock: as_of,
             basis,
             opening: BTreeMap::new(),
+            received: BTreeMap::new(),
             lots: BTreeMap::new(),
             water: Vec::new(),
             charges: Vec::new(),
@@ -709,6 +744,47 @@ impl Book {
         &self.opening
     }
 
+    /// Later accepted source residuals, distinct from the immutable opening boundary.
+    #[must_use]
+    pub const fn received(&self) -> &BTreeMap<String, OpeningLot> {
+        &self.received
+    }
+
+    /// Immutable provenance of an opening or received source root.
+    #[must_use]
+    pub fn source(&self, root: &str) -> Option<&OpeningLot> {
+        self.opening.get(root).or_else(|| self.received.get(root))
+    }
+
+    /// All immutable source declarations: opening roots followed by received roots, each in id order.
+    pub fn sources(&self) -> impl Iterator<Item = &OpeningLot> {
+        self.opening.values().chain(self.received.values())
+    }
+
+    /// Whether an identified receive observation failed to enter the conserved material book.
+    ///
+    /// A failed receive leaves quantities, costs and source allowances unchanged, while its recorded
+    /// outcome remains an unresolved intake observation. Later retries or successful events cannot
+    /// silently erase that evidence. Check [`Self::check_intake_history`] before asserting availability.
+    #[must_use]
+    pub fn has_failed_receives(&self) -> bool {
+        self.events.values().any(|(event, application)| {
+            matches!(event.operation, Operation::Receive { .. }) && application.outcome.is_err()
+        })
+    }
+
+    /// Refuse availability claims when a recorded receive lacks an accepted material balance.
+    ///
+    /// This checks the supplied transcript only; it does not authenticate completeness outside it.
+    /// A refused proposed replay suffix must be corrected against the preceding accepted checkpoint.
+    /// Material balances remain inspectable, but their known zero is not proof of empty custody.
+    pub fn check_intake_history(&self) -> Result<()> {
+        if self.has_failed_receives() {
+            return Err(invalid("a recorded failed return receive prevents asserting complete supplied custody"));
+        }
+        Ok(())
+    }
+
     /// Complete concrete genealogy, including consumed ancestors and terminal material handoffs.
     #[must_use]
     pub const fn lots(&self) -> &BTreeMap<String, Lot> {
@@ -736,7 +812,8 @@ impl Book {
     /// Exact mass-derived volume on the immutable supplied source unit-weight basis.
     pub fn volume_m3(&self, lot: &str) -> Result<Rational> {
         let lot = self.lot(lot)?;
-        Rational::new(lot.amount.mass_ug, 1_000_000_000)?.checked_div(self.opening[&lot.root].density_kg_m3)
+        Rational::new(lot.amount.mass_ug, 1_000_000_000)?
+            .checked_div(self.source(&lot.root).expect("registered source root").density_kg_m3)
     }
 
     /// Material age from original first contact; neither splitting nor reassignment resets it.
@@ -744,11 +821,14 @@ impl Book {
         self.clock.since(self.lot(lot)?.first_contact)
     }
 
-    /// Active wet concrete mass by original truck; expiry, quarantine and refusals do not free it.
+    /// Known active wet concrete mass by original truck; expiry and quarantine do not free it.
+    ///
+    /// This is a quantity projection, not an availability decision. [`Self::check_intake_history`]
+    /// must also pass because a refused receive may leave an unresolved incoming material observation.
     pub fn occupied_trucks(&self) -> Result<BTreeMap<String, i128>> {
         let mut trucks = BTreeMap::new();
         for lot in self.lots.values().filter(|lot| active(&lot.status)) {
-            let truck = self.opening[&lot.root].truck.clone();
+            let truck = self.source(&lot.root).expect("registered source root").truck.clone();
             let entry = trucks.entry(truck).or_insert(0);
             *entry = sum(*entry, lot.amount.mass_ug)?;
         }
@@ -760,9 +840,11 @@ impl Book {
         let zero = Amount { mass_ug: 0, physical_water_ug: 0 };
         let mut result = Balance {
             opening: zero,
+            received: zero,
             active: zero,
             terminal: zero,
             opening_cost: self.zero_cost(),
+            received_cost: self.zero_cost(),
             active_cost: self.zero_cost(),
             terminal_cost: self.zero_cost(),
             wash_water_in_ug: 0,
@@ -773,6 +855,10 @@ impl Book {
             result.opening = result.opening.add(root.amount)?;
             result.opening_cost = result.opening_cost.checked_add(&root.carrying_cost)?;
         }
+        for root in self.received.values() {
+            result.received = result.received.add(root.amount)?;
+            result.received_cost = result.received_cost.checked_add(&root.carrying_cost)?;
+        }
         for lot in self.lots.values() {
             if active(&lot.status) {
                 result.active = result.active.add(lot.amount)?;
@@ -782,8 +868,9 @@ impl Book {
                 result.terminal_cost = result.terminal_cost.checked_add(&lot.carrying_cost)?;
             }
         }
-        if result.active.add(result.terminal)? != result.opening
-            || result.active_cost.checked_add(&result.terminal_cost)? != result.opening_cost
+        if result.active.add(result.terminal)? != result.opening.add(result.received)?
+            || result.active_cost.checked_add(&result.terminal_cost)?
+                != result.opening_cost.checked_add(&result.received_cost)?
         {
             return Err(conservation(
                 "return inventory failed wet mass, physical water or exact carrying-cost closure",
@@ -820,6 +907,42 @@ impl Book {
             return Err(invalid("return book exceeds 4096 concrete and water-stream identities"));
         }
         Ok(())
+    }
+
+    fn receive(&mut self, source: &OpeningLot, event: &Event) -> Result<IntakeReceipt> {
+        self.new_id(&source.id)?;
+        if self.opening.len() + self.received.len() >= MAX_SOURCE_LOTS {
+            return Err(invalid("return book exceeds 256 combined opening and received source records"));
+        }
+        if self.sources().any(|prior| prior.source_load == source.source_load) {
+            return Err(identity(
+                "one source load can enter returned inventory only once across opening and received residuals",
+            ));
+        }
+        if self.occupied_trucks()?.contains_key(&source.truck) {
+            return Err(error(
+                RefusalCode::CapacityDoubleAllocated,
+                "received source truck still carries active returned material from an earlier source",
+            ));
+        }
+        // Reuse exactly the opening-source validation: measured amount, source allowance, money axes,
+        // original first contact, freshness, cumulative readings, SCM and included additions. This
+        // temporary boundary validates one external receipt; it never changes this book's opening.
+        let mut validated = Self::new(event.at, self.basis.clone(), vec![source.clone()])?;
+        let mut root = validated.lots.remove(&source.id).expect("validated intake root");
+        root.created_by = Some(event.id.clone());
+        let readings = validated.readings.remove(&source.id).expect("validated intake readings");
+        self.received.insert(source.id.clone(), source.clone());
+        self.lots.insert(root.id.clone(), root);
+        self.readings.insert(source.id.clone(), readings);
+        Ok(IntakeReceipt {
+            lot: source.id.clone(),
+            source_load: source.source_load.clone(),
+            truck: source.truck.clone(),
+            job: source.job.clone(),
+            amount: source.amount,
+            carrying_cost: source.carrying_cost.clone(),
+        })
     }
 
     fn child(
@@ -961,7 +1084,7 @@ impl Book {
                 "quarantined material may only be transferred to an allowed cleanup path",
             ));
         }
-        let root = &self.opening[&lot.root];
+        let root = self.source(&lot.root).expect("registered source root");
         if finish > lot.fresh_until {
             return Err(error(overrun, "fresh disposition or assessment exceeds the inherited material deadline"));
         }
@@ -1058,12 +1181,17 @@ impl Book {
             at: event.at,
             consumed: vec![],
             created: vec![],
+            received: None,
             discharge: None,
             charge: None,
             wash_water: None,
         };
         match &event.operation {
             Operation::Advance | Operation::Observe { .. } => {}
+            Operation::Receive { lot } => {
+                receipt.received = Some(self.receive(lot, event)?);
+                receipt.created.push(lot.id.clone());
+            }
             Operation::Split { lot, children } => {
                 let parent = self.available(lot)?;
                 if !(2..=MAX_SPLIT_CHILDREN).contains(&children.len()) {
@@ -1130,7 +1258,7 @@ impl Book {
                     },
                 )
                 .map_err(|failure| error(failure.code, failure.reason))?;
-                let root = self.opening[&parent.root].clone();
+                let root = self.source(&parent.root).expect("registered source root").clone();
                 let accepted = self.authorize(
                     authority,
                     &root,
@@ -1169,7 +1297,7 @@ impl Book {
                 let assignment =
                     parent.assignment.as_ref().ok_or_else(|| invalid("reassigned lot lost its stored acceptance"))?;
                 self.fresh(&parent, event.at, event.at, revolutions.map(u64::from), RefusalCode::DischargeTermUnmet)?;
-                let root = &self.opening[&parent.root];
+                let root = self.source(&parent.root).expect("registered source root");
                 self.check_authority(&assignment.authority, root, Purpose::Reassign, order, event.at, event.at)?;
                 let check = check_sim_discharge(
                     Some(&assignment.term),
@@ -1209,7 +1337,7 @@ impl Book {
                 if wash_water.is_some() && !matches!(purpose, Purpose::Reclaim | Purpose::Disposal) {
                     return Err(invalid("separate cleanup wash water belongs only to a disposal or reclaim transfer"));
                 }
-                let root = self.opening[&parent.root].clone();
+                let root = self.source(&parent.root).expect("registered source root").clone();
                 self.authorize(authority, &root, *purpose, destination, parent.amount.mass_ug, (event.at, event.at))?;
                 self.child(
                     &parent,
@@ -1318,6 +1446,7 @@ impl Book {
                         clock: self.clock,
                         basis: self.basis.clone(),
                         opening: self.opening.clone(),
+                        received: self.received.clone(),
                         lots: self.lots.clone(),
                         water: self.water.clone(),
                         charges: self.charges.clone(),
@@ -1328,10 +1457,12 @@ impl Book {
                     match trial.effect(&event) {
                         Err(failure) => Err(failure),
                         Ok(receipt) => {
+                            self.received = trial.received;
                             self.lots = trial.lots;
                             self.water = trial.water;
                             self.charges = trial.charges;
                             self.authorities = trial.authorities;
+                            self.readings = trial.readings;
                             Ok(receipt)
                         }
                     }
