@@ -5,6 +5,8 @@
 pub mod load_limits;
 mod repair;
 pub mod replan;
+/// Supplied returned-inventory custody qualification for fresh dispatch snapshots.
+pub mod returns;
 pub mod routes;
 pub mod tickets;
 pub use repair::{Exchange, Repair};

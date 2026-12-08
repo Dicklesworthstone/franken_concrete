@@ -620,3 +620,34 @@ fn concrete_transfer_cannot_bypass_reassignment_or_masquerade_as_separate_wash_w
         assert_eq!(book.lots().len(), 1);
     }
 }
+
+#[test]
+fn explicitly_empty_inventory_preserves_its_clock_basis_and_exact_zero_balances() {
+    let mut book = Book::new(t(3), basis(), vec![]).unwrap();
+    assert_eq!(book.clock(), t(3));
+    assert_eq!(book.basis(), &basis());
+    assert!(book.opening().is_empty());
+    assert!(book.lots().is_empty());
+    assert!(book.occupied_trucks().unwrap().is_empty());
+    assert!(book.charges().is_empty());
+    assert!(book.water().is_empty());
+    assert!(book.authorities().is_empty());
+    let zero = ExactMoney::from_quanta(Rational::ZERO, basis());
+    let balance = book.balance().unwrap();
+    assert_eq!(balance.opening, amount(0, 0));
+    assert_eq!(balance.active, amount(0, 0));
+    assert_eq!(balance.terminal, amount(0, 0));
+    assert_eq!((balance.wash_water_in_ug, balance.wash_water_out_ug), (0, 0));
+    for cost in [&balance.opening_cost, &balance.active_cost, &balance.terminal_cost, &balance.incurred_cost] {
+        assert_eq!(cost, &zero);
+    }
+    accepted(&mut book, event("empty-clock-observation", 4, Operation::Advance));
+    refused(
+        &mut book,
+        event("no-unsupplied-stock", 5, Operation::Observe { lot: "invented".into(), revolutions: 0 }),
+        RefusalCode::InfeasibleAction,
+    );
+    assert_eq!(book.clock(), t(5));
+    assert_eq!(book.balance().unwrap(), balance);
+    assert!(book.lots().is_empty());
+}

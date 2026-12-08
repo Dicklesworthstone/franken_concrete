@@ -776,3 +776,31 @@ reports separate active and terminal concrete, physical water, carrying cost, ex
 job charges. This is a supplied Sim inventory boundary. It does not authenticate source balances or authorities,
 establish concrete quality, simulate processing or chemical evolution, post an operational ledger, evaluate HOS,
 or grant permission to dispatch equipment.
+
+## Returned-inventory qualification of new dispatch
+
+`dispatch::returns::audit` inspects an original route expansion against a supplied return book.
+`dispatch::returns::qualify` recomputes that decision from the book and removes conflicting alternatives
+from an expansion already qualified by ticket and measured-load checks. The original audit preserves
+independent custody refusals even for candidates that those other checks withhold. Scheduling, bounded
+repair and the exact comparator consume the same final filtered instance.
+
+Book and dispatch decision clocks must be identical. Every opening source truck, including a fully terminal
+source, must match a registered one-slot truck resource. Returned, quarantined and reassigned material remains
+active custody; any positive active mass excludes new batching on that truck with 866. Expiry and partial
+cleanup do not release its remaining custody. A recorded complete terminal handoff or delivery removes this
+exclusion without asserting home-plant arrival, an unmodeled cleanup duration or availability under other
+commitments and shifts. The snapshot supplies no future cleanup time, so all new-batch alternatives on an
+occupied truck remain withheld throughout that snapshot.
+
+Trip and trace filtering is aligned and retains ticket evidence, natural candidate identities and original
+generation diagnostics. Shared per-truck witnesses retain active genealogy, source/job/ticket, wet mass,
+contained water, first contact, freshness, cumulative reading and status. Qualifiers do not trust edited
+public summaries as permission. Malformed shapes, unknown resources, clock mismatches and any pre-decision
+batch start refuse 606. This API grants no route-history exception and does not bind rolling inventory history,
+authenticate inventory completeness, mix returned material into a new batch or authorize operational release.
+
+An explicitly empty opening inventory is valid, closes at zero wet mass, water and carrying cost, and cannot
+mint material through later events. It retains its supplied observation clock and monetary basis. This allows
+the same qualification path for a declared empty fleet; it does not authenticate that declaration or remove
+the independent ticket/load checks.

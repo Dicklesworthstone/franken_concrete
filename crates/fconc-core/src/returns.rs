@@ -548,9 +548,10 @@ fn authority_error(purpose: Purpose, detail: impl Into<String>) -> UnitError {
 
 impl Book {
     /// Establish an explicit supplied opening-return boundary, with one residual per original source load.
+    /// An explicitly empty vector represents zero supplied returned inventory on the stated clock and basis.
     pub fn new(as_of: Time, basis: MonetaryBasis, opening: Vec<OpeningLot>) -> Result<Self> {
-        if opening.is_empty() || opening.len() > MAX_OPENING_LOTS {
-            return Err(invalid("return book requires 1..=256 supplied opening lots"));
+        if opening.len() > MAX_OPENING_LOTS {
+            return Err(invalid("return book permits at most 256 supplied opening lots"));
         }
         let mut book = Self {
             clock: as_of,
