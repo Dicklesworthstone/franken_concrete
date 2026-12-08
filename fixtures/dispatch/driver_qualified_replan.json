@@ -1,0 +1,2294 @@
+{
+  "schema": "fconc.dispatch.qualified-replan.v1",
+  "initial": {
+    "schema": "fconc.dispatch.driver-qualified-routes.v1",
+    "as_of_us": "0",
+    "resources": [
+      {
+        "id": "plant",
+        "kind": "plant",
+        "slots": "1"
+      },
+      {
+        "id": "pump",
+        "kind": "pump",
+        "slots": "1"
+      },
+      {
+        "id": "A",
+        "kind": "truck",
+        "slots": "1"
+      },
+      {
+        "id": "B",
+        "kind": "truck",
+        "slots": "1"
+      }
+    ],
+    "commitments": [],
+    "routes": [
+      {
+        "id": "road",
+        "plant": "plant",
+        "pump": "pump",
+        "outbound_us": "60000000",
+        "inbound_us": "60000000"
+      }
+    ],
+    "shifts": [
+      {
+        "truck": "A",
+        "plant": "plant",
+        "end_us": "6000000000",
+        "turnaround_us": "0",
+        "batch_starts_us": [
+          "60000000"
+        ]
+      },
+      {
+        "truck": "B",
+        "plant": "plant",
+        "end_us": "6000000000",
+        "turnaround_us": "0",
+        "batch_starts_us": [
+          "600000000"
+        ]
+      }
+    ],
+    "pours": [
+      {
+        "id": "deck",
+        "pump": "pump",
+        "opens_us": "0",
+        "closes_us": "3600000000",
+        "max_gap_us": "600000000",
+        "loads": [
+          {
+            "id": "first",
+            "volume_yd3": "8",
+            "batching_us": "60000000",
+            "unloading_us": "120000000",
+            "washout_us": "0",
+            "site_holds_us": [
+              "0"
+            ],
+            "eligible": [
+              {
+                "route": "road",
+                "truck": "A",
+                "max_yd3": "8"
+              }
+            ]
+          },
+          {
+            "id": "second",
+            "volume_yd3": "8",
+            "batching_us": "60000000",
+            "unloading_us": "120000000",
+            "washout_us": "0",
+            "site_holds_us": [
+              "0"
+            ],
+            "eligible": [
+              {
+                "route": "road",
+                "truck": "B",
+                "max_yd3": "8"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "tickets": [
+      {
+        "pour": "deck",
+        "source": "purchaser",
+        "edition": "C94-21",
+        "anchor": "first-contact",
+        "assessment": "finish",
+        "limit_min": "30",
+        "limit_revs": null,
+        "valid_from_us": "0",
+        "valid_until_us": "6000000000",
+        "materials": [
+          {
+            "load": "first",
+            "first_contact": "batch_start",
+            "turn_forecasts": []
+          },
+          {
+            "load": "second",
+            "first_contact": "batch_start",
+            "turn_forecasts": []
+          }
+        ]
+      }
+    ],
+    "route_segments": [
+      {
+        "route": "road",
+        "segments": [
+          "state-A:segment-1",
+          "state-A:segment-2"
+        ]
+      }
+    ],
+    "load_evidence": [
+      {
+        "pour": "deck",
+        "load": "first",
+        "route": "road",
+        "truck": "A",
+        "batch_us": "60000000",
+        "added_site_hold_us": "0",
+        "volume_yd3": "8",
+        "audit": {
+          "schema": "fconc.load.limits.v1",
+          "units": {
+            "mass": "lb",
+            "spacing": "ft",
+            "volume": "yd3"
+          },
+          "context": {
+            "vehicle": "A",
+            "route_segments": [
+              "state-A:segment-1",
+              "state-A:segment-2"
+            ],
+            "at_us": "120000000",
+            "axle_count": "5",
+            "route_rule": {
+              "id": "sim/route-rule",
+              "edition": "sim-v1",
+              "source": "supplied/simulation-only",
+              "precedence": [
+                "sim/route-rule"
+              ]
+            }
+          },
+          "gross": {
+            "tare": {
+              "value": "30000",
+              "uncertainty": "20",
+              "evidence": "sim/A/tare"
+            },
+            "batches": [
+              {
+                "value": "39000",
+                "uncertainty": "20",
+                "evidence": "sim/A/batch"
+              }
+            ],
+            "retained": {
+              "value": "600",
+              "uncertainty": "5",
+              "evidence": "sim/A/retained"
+            },
+            "fuel_water": {
+              "value": "350",
+              "uncertainty": "5",
+              "evidence": "sim/A/fuel-water"
+            }
+          },
+          "required_constraints": [
+            "outer-bridge",
+            "vehicle-gvwr",
+            "route-posting",
+            "scoped-permit",
+            "drum-capacity"
+          ],
+          "constraints": [
+            {
+              "id": "outer-bridge",
+              "kind": "Bridge",
+              "scope": {
+                "kind": "Gross"
+              },
+              "rule": {
+                "id": "sim/bridge-arithmetic",
+                "edition": "sim-v1",
+                "source": "supplied/simulation-only",
+                "precedence": [
+                  "sim/bridge-arithmetic"
+                ]
+              },
+              "limit": {
+                "kind": "Bridge",
+                "spacing_ft": {
+                  "value": "35",
+                  "uncertainty": "0",
+                  "evidence": "sim/A/axle-spacing"
+                },
+                "rounding": {
+                  "tie": "HalfUp",
+                  "table_edition": "sim-nearest-500-v1"
+                },
+                "spacing_convention": {
+                  "kind": "MeasuredInterval"
+                }
+              },
+              "observation": null,
+              "permit": null
+            },
+            {
+              "id": "vehicle-gvwr",
+              "kind": "GVWR",
+              "scope": {
+                "kind": "Gross"
+              },
+              "rule": {
+                "id": "sim/vehicle-gvwr",
+                "edition": "sim-v1",
+                "source": "supplied/simulation-only",
+                "precedence": [
+                  "sim/vehicle-gvwr"
+                ]
+              },
+              "limit": {
+                "kind": "Fixed",
+                "value": "76000"
+              },
+              "observation": null,
+              "permit": null
+            },
+            {
+              "id": "route-posting",
+              "kind": "Posting",
+              "scope": {
+                "kind": "Gross"
+              },
+              "rule": {
+                "id": "sim/route-posting",
+                "edition": "sim-v1",
+                "source": "supplied/simulation-only",
+                "precedence": [
+                  "sim/route-posting"
+                ]
+              },
+              "limit": {
+                "kind": "Fixed",
+                "value": "72000"
+              },
+              "observation": null,
+              "permit": null
+            },
+            {
+              "id": "scoped-permit",
+              "kind": "Permit",
+              "scope": {
+                "kind": "Gross"
+              },
+              "rule": {
+                "id": "sim/scoped-permit",
+                "edition": "sim-v1",
+                "source": "supplied/simulation-only",
+                "precedence": [
+                  "sim/scoped-permit"
+                ]
+              },
+              "limit": {
+                "kind": "Fixed",
+                "value": "74000"
+              },
+              "observation": null,
+              "permit": {
+                "evidence": "sim/A/permit-observation",
+                "vehicle": "A",
+                "route_segments": [
+                  "state-A:segment-1",
+                  "state-A:segment-2"
+                ],
+                "valid_from_us": "0",
+                "valid_until_us": "6000000000"
+              }
+            },
+            {
+              "id": "drum-capacity",
+              "kind": "Drum",
+              "scope": {
+                "kind": "DrumVolume"
+              },
+              "rule": {
+                "id": "sim/drum-capacity",
+                "edition": "sim-v1",
+                "source": "supplied/simulation-only",
+                "precedence": [
+                  "sim/drum-capacity"
+                ]
+              },
+              "limit": {
+                "kind": "Fixed",
+                "value": "9"
+              },
+              "observation": {
+                "value": "8",
+                "uncertainty": "0",
+                "evidence": "sim/A/drum-volume"
+              },
+              "permit": null
+            }
+          ]
+        }
+      },
+      {
+        "pour": "deck",
+        "load": "second",
+        "route": "road",
+        "truck": "B",
+        "batch_us": "600000000",
+        "added_site_hold_us": "0",
+        "volume_yd3": "8",
+        "audit": {
+          "schema": "fconc.load.limits.v1",
+          "units": {
+            "mass": "lb",
+            "spacing": "ft",
+            "volume": "yd3"
+          },
+          "context": {
+            "vehicle": "B",
+            "route_segments": [
+              "state-A:segment-1",
+              "state-A:segment-2"
+            ],
+            "at_us": "660000000",
+            "axle_count": "5",
+            "route_rule": {
+              "id": "sim/route-rule",
+              "edition": "sim-v1",
+              "source": "supplied/simulation-only",
+              "precedence": [
+                "sim/route-rule"
+              ]
+            }
+          },
+          "gross": {
+            "tare": {
+              "value": "30000",
+              "uncertainty": "20",
+              "evidence": "sim/B/tare"
+            },
+            "batches": [
+              {
+                "value": "39000",
+                "uncertainty": "20",
+                "evidence": "sim/B/batch"
+              }
+            ],
+            "retained": {
+              "value": "600",
+              "uncertainty": "5",
+              "evidence": "sim/B/retained"
+            },
+            "fuel_water": {
+              "value": "350",
+              "uncertainty": "5",
+              "evidence": "sim/B/fuel-water"
+            }
+          },
+          "required_constraints": [
+            "outer-bridge",
+            "vehicle-gvwr",
+            "route-posting",
+            "scoped-permit",
+            "drum-capacity"
+          ],
+          "constraints": [
+            {
+              "id": "outer-bridge",
+              "kind": "Bridge",
+              "scope": {
+                "kind": "Gross"
+              },
+              "rule": {
+                "id": "sim/bridge-arithmetic",
+                "edition": "sim-v1",
+                "source": "supplied/simulation-only",
+                "precedence": [
+                  "sim/bridge-arithmetic"
+                ]
+              },
+              "limit": {
+                "kind": "Bridge",
+                "spacing_ft": {
+                  "value": "35",
+                  "uncertainty": "0",
+                  "evidence": "sim/B/axle-spacing"
+                },
+                "rounding": {
+                  "tie": "HalfUp",
+                  "table_edition": "sim-nearest-500-v1"
+                },
+                "spacing_convention": {
+                  "kind": "MeasuredInterval"
+                }
+              },
+              "observation": null,
+              "permit": null
+            },
+            {
+              "id": "vehicle-gvwr",
+              "kind": "GVWR",
+              "scope": {
+                "kind": "Gross"
+              },
+              "rule": {
+                "id": "sim/vehicle-gvwr",
+                "edition": "sim-v1",
+                "source": "supplied/simulation-only",
+                "precedence": [
+                  "sim/vehicle-gvwr"
+                ]
+              },
+              "limit": {
+                "kind": "Fixed",
+                "value": "76000"
+              },
+              "observation": null,
+              "permit": null
+            },
+            {
+              "id": "route-posting",
+              "kind": "Posting",
+              "scope": {
+                "kind": "Gross"
+              },
+              "rule": {
+                "id": "sim/route-posting",
+                "edition": "sim-v1",
+                "source": "supplied/simulation-only",
+                "precedence": [
+                  "sim/route-posting"
+                ]
+              },
+              "limit": {
+                "kind": "Fixed",
+                "value": "72000"
+              },
+              "observation": null,
+              "permit": null
+            },
+            {
+              "id": "scoped-permit",
+              "kind": "Permit",
+              "scope": {
+                "kind": "Gross"
+              },
+              "rule": {
+                "id": "sim/scoped-permit",
+                "edition": "sim-v1",
+                "source": "supplied/simulation-only",
+                "precedence": [
+                  "sim/scoped-permit"
+                ]
+              },
+              "limit": {
+                "kind": "Fixed",
+                "value": "74000"
+              },
+              "observation": null,
+              "permit": {
+                "evidence": "sim/B/permit-observation",
+                "vehicle": "B",
+                "route_segments": [
+                  "state-A:segment-1",
+                  "state-A:segment-2"
+                ],
+                "valid_from_us": "0",
+                "valid_until_us": "6000000000"
+              }
+            },
+            {
+              "id": "drum-capacity",
+              "kind": "Drum",
+              "scope": {
+                "kind": "DrumVolume"
+              },
+              "rule": {
+                "id": "sim/drum-capacity",
+                "edition": "sim-v1",
+                "source": "supplied/simulation-only",
+                "precedence": [
+                  "sim/drum-capacity"
+                ]
+              },
+              "limit": {
+                "kind": "Fixed",
+                "value": "9"
+              },
+              "observation": {
+                "value": "8",
+                "uncertainty": "0",
+                "evidence": "sim/B/drum-volume"
+              },
+              "permit": null
+            }
+          ]
+        }
+      }
+    ],
+    "returned_inventory": {
+      "schema": "fconc.load.returns.v1",
+      "as_of_us": "0",
+      "money": {
+        "currency": "USD",
+        "nominal_year": 2026,
+        "basis": "delivered"
+      },
+      "opening_lots": [],
+      "events": []
+    },
+    "driver_clocks": [
+      {
+        "clock": {
+          "schema": "fconc.driver.clocks.v1",
+          "driver": "driver-ana",
+          "as_of_us": "0",
+          "coverage": {
+            "start_us": "-122400000000",
+            "end_us": "6000000000"
+          },
+          "rule": {
+            "id": "federal-property-carrier",
+            "source": "49 CFR 395.1, 395.2 and 395.3",
+            "edition": "2025",
+            "valid_from_us": "-2592000000000",
+            "valid_until_us": "2592000000000"
+          },
+          "cycle": "SixtyInSeven",
+          "carrier_day_origin_us": "0",
+          "records_evidence": "supplied-contiguous-duty-records-and-planned-suffix",
+          "reporting_location": "Central",
+          "segments": [
+            {
+              "id": "restart",
+              "start_us": "-122400000000",
+              "end_us": "0",
+              "duty": {
+                "kind": "OffDuty"
+              },
+              "max_air_miles": null,
+              "evidence": "supplied-complete-clock-restart"
+            },
+            {
+              "id": "available-0",
+              "start_us": "0",
+              "end_us": "6000000000",
+              "duty": {
+                "kind": "OnDuty"
+              },
+              "max_air_miles": null,
+              "evidence": "supplied-staffed-driver-availability"
+            }
+          ],
+          "short_haul": [],
+          "ready_mixed": true,
+          "construction_restart": null
+        },
+        "available": [
+          {
+            "start_us": "0",
+            "end_us": "6000000000"
+          }
+        ]
+      }
+    ],
+    "driver_assignments": [
+      {
+        "pour": "deck",
+        "load": "first",
+        "route": "road",
+        "truck": "A",
+        "batch_us": "60000000",
+        "added_site_hold_us": "0",
+        "driver": "driver-ana",
+        "max_air_miles": null,
+        "evidence": "supplied-driver-ana-first"
+      },
+      {
+        "pour": "deck",
+        "load": "second",
+        "route": "road",
+        "truck": "B",
+        "batch_us": "600000000",
+        "added_site_hold_us": "0",
+        "driver": "driver-ana",
+        "max_air_miles": null,
+        "evidence": "supplied-driver-ana-second"
+      }
+    ]
+  },
+  "selection": [
+    {
+      "pour": "deck",
+      "trips": [
+        {
+          "load": "first",
+          "alternative": "4:road|1:A@60000000+0"
+        },
+        {
+          "load": "second",
+          "alternative": "4:road|1:B@600000000+0"
+        }
+      ]
+    }
+  ],
+  "revisions": [
+    {
+      "id": "load-held",
+      "scenario": {
+        "schema": "fconc.dispatch.driver-qualified-routes.v1",
+        "as_of_us": "180000000",
+        "resources": [
+          {
+            "id": "plant",
+            "kind": "plant",
+            "slots": "1"
+          },
+          {
+            "id": "pump",
+            "kind": "pump",
+            "slots": "1"
+          },
+          {
+            "id": "A",
+            "kind": "truck",
+            "slots": "1"
+          },
+          {
+            "id": "B",
+            "kind": "truck",
+            "slots": "1"
+          }
+        ],
+        "commitments": [],
+        "routes": [
+          {
+            "id": "road",
+            "plant": "plant",
+            "pump": "pump",
+            "outbound_us": "60000000",
+            "inbound_us": "60000000"
+          }
+        ],
+        "shifts": [
+          {
+            "truck": "A",
+            "plant": "plant",
+            "end_us": "6000000000",
+            "turnaround_us": "0",
+            "batch_starts_us": [
+              "60000000"
+            ]
+          },
+          {
+            "truck": "B",
+            "plant": "plant",
+            "end_us": "6000000000",
+            "turnaround_us": "0",
+            "batch_starts_us": [
+              "600000000"
+            ]
+          }
+        ],
+        "pours": [
+          {
+            "id": "deck",
+            "pump": "pump",
+            "opens_us": "0",
+            "closes_us": "3600000000",
+            "max_gap_us": "600000000",
+            "loads": [
+              {
+                "id": "first",
+                "volume_yd3": "8",
+                "batching_us": "60000000",
+                "unloading_us": "120000000",
+                "washout_us": "0",
+                "site_holds_us": [
+                  "0"
+                ],
+                "eligible": [
+                  {
+                    "route": "road",
+                    "truck": "A",
+                    "max_yd3": "8"
+                  }
+                ]
+              },
+              {
+                "id": "second",
+                "volume_yd3": "8",
+                "batching_us": "60000000",
+                "unloading_us": "120000000",
+                "washout_us": "0",
+                "site_holds_us": [
+                  "0"
+                ],
+                "eligible": [
+                  {
+                    "route": "road",
+                    "truck": "B",
+                    "max_yd3": "8"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "tickets": [
+          {
+            "pour": "deck",
+            "source": "purchaser",
+            "edition": "C94-21",
+            "anchor": "first-contact",
+            "assessment": "finish",
+            "limit_min": "30",
+            "limit_revs": null,
+            "valid_from_us": "0",
+            "valid_until_us": "6000000000",
+            "materials": [
+              {
+                "load": "first",
+                "first_contact": "batch_start",
+                "turn_forecasts": []
+              },
+              {
+                "load": "second",
+                "first_contact": "batch_start",
+                "turn_forecasts": []
+              }
+            ]
+          }
+        ],
+        "route_segments": [
+          {
+            "route": "road",
+            "segments": [
+              "state-A:segment-1",
+              "state-A:segment-2"
+            ]
+          }
+        ],
+        "load_evidence": [
+          {
+            "pour": "deck",
+            "load": "first",
+            "route": "road",
+            "truck": "A",
+            "batch_us": "60000000",
+            "added_site_hold_us": "0",
+            "volume_yd3": "8",
+            "audit": {
+              "schema": "fconc.load.limits.v1",
+              "units": {
+                "mass": "lb",
+                "spacing": "ft",
+                "volume": "yd3"
+              },
+              "context": {
+                "vehicle": "A",
+                "route_segments": [
+                  "state-A:segment-1",
+                  "state-A:segment-2"
+                ],
+                "at_us": "120000000",
+                "axle_count": "5",
+                "route_rule": {
+                  "id": "sim/route-rule",
+                  "edition": "sim-v1",
+                  "source": "supplied/simulation-only",
+                  "precedence": [
+                    "sim/route-rule"
+                  ]
+                }
+              },
+              "gross": {
+                "tare": {
+                  "value": "30000",
+                  "uncertainty": "20",
+                  "evidence": "sim/A/tare"
+                },
+                "batches": [
+                  {
+                    "value": "39000",
+                    "uncertainty": "20",
+                    "evidence": "sim/A/batch"
+                  }
+                ],
+                "retained": {
+                  "value": "600",
+                  "uncertainty": "5",
+                  "evidence": "sim/A/retained"
+                },
+                "fuel_water": {
+                  "value": "350",
+                  "uncertainty": "5",
+                  "evidence": "sim/A/fuel-water"
+                }
+              },
+              "required_constraints": [
+                "outer-bridge",
+                "vehicle-gvwr",
+                "route-posting",
+                "scoped-permit",
+                "drum-capacity"
+              ],
+              "constraints": [
+                {
+                  "id": "outer-bridge",
+                  "kind": "Bridge",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/bridge-arithmetic",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/bridge-arithmetic"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Bridge",
+                    "spacing_ft": {
+                      "value": "35",
+                      "uncertainty": "0",
+                      "evidence": "sim/A/axle-spacing"
+                    },
+                    "rounding": {
+                      "tie": "HalfUp",
+                      "table_edition": "sim-nearest-500-v1"
+                    },
+                    "spacing_convention": {
+                      "kind": "MeasuredInterval"
+                    }
+                  },
+                  "observation": null,
+                  "permit": null
+                },
+                {
+                  "id": "vehicle-gvwr",
+                  "kind": "GVWR",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/vehicle-gvwr",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/vehicle-gvwr"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "76000"
+                  },
+                  "observation": null,
+                  "permit": null
+                },
+                {
+                  "id": "route-posting",
+                  "kind": "Posting",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/route-posting",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/route-posting"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "72000"
+                  },
+                  "observation": null,
+                  "permit": null
+                },
+                {
+                  "id": "scoped-permit",
+                  "kind": "Permit",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/scoped-permit",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/scoped-permit"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "74000"
+                  },
+                  "observation": null,
+                  "permit": {
+                    "evidence": "sim/A/permit-observation",
+                    "vehicle": "A",
+                    "route_segments": [
+                      "state-A:segment-1",
+                      "state-A:segment-2"
+                    ],
+                    "valid_from_us": "0",
+                    "valid_until_us": "6000000000"
+                  }
+                },
+                {
+                  "id": "drum-capacity",
+                  "kind": "Drum",
+                  "scope": {
+                    "kind": "DrumVolume"
+                  },
+                  "rule": {
+                    "id": "sim/drum-capacity",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/drum-capacity"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "9"
+                  },
+                  "observation": {
+                    "value": "8",
+                    "uncertainty": "0",
+                    "evidence": "sim/A/drum-volume"
+                  },
+                  "permit": null
+                }
+              ]
+            }
+          },
+          {
+            "pour": "deck",
+            "load": "second",
+            "route": "road",
+            "truck": "B",
+            "batch_us": "600000000",
+            "added_site_hold_us": "0",
+            "volume_yd3": "8",
+            "audit": {
+              "schema": "fconc.load.limits.v1",
+              "units": {
+                "mass": "lb",
+                "spacing": "ft",
+                "volume": "yd3"
+              },
+              "context": {
+                "vehicle": "B",
+                "route_segments": [
+                  "state-A:segment-1",
+                  "state-A:segment-2"
+                ],
+                "at_us": "660000000",
+                "axle_count": "5",
+                "route_rule": {
+                  "id": "sim/route-rule",
+                  "edition": "sim-v1",
+                  "source": "supplied/simulation-only",
+                  "precedence": [
+                    "sim/route-rule"
+                  ]
+                }
+              },
+              "gross": {
+                "tare": {
+                  "value": "30000",
+                  "uncertainty": "20",
+                  "evidence": "sim/B/tare"
+                },
+                "batches": [
+                  {
+                    "value": "39000",
+                    "uncertainty": "20",
+                    "evidence": "sim/B/batch"
+                  }
+                ],
+                "retained": {
+                  "value": "600",
+                  "uncertainty": "5",
+                  "evidence": "sim/B/retained"
+                },
+                "fuel_water": {
+                  "value": "350",
+                  "uncertainty": "5",
+                  "evidence": "sim/B/fuel-water"
+                }
+              },
+              "required_constraints": [
+                "outer-bridge",
+                "vehicle-gvwr",
+                "route-posting",
+                "scoped-permit",
+                "drum-capacity"
+              ],
+              "constraints": [
+                {
+                  "id": "outer-bridge",
+                  "kind": "Bridge",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/bridge-arithmetic",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/bridge-arithmetic"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Bridge",
+                    "spacing_ft": {
+                      "value": "35",
+                      "uncertainty": "0",
+                      "evidence": "sim/B/axle-spacing"
+                    },
+                    "rounding": {
+                      "tie": "HalfUp",
+                      "table_edition": "sim-nearest-500-v1"
+                    },
+                    "spacing_convention": {
+                      "kind": "MeasuredInterval"
+                    }
+                  },
+                  "observation": null,
+                  "permit": null
+                },
+                {
+                  "id": "vehicle-gvwr",
+                  "kind": "GVWR",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/vehicle-gvwr",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/vehicle-gvwr"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "76000"
+                  },
+                  "observation": null,
+                  "permit": null
+                },
+                {
+                  "id": "route-posting",
+                  "kind": "Posting",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/route-posting",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/route-posting"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "68000"
+                  },
+                  "observation": null,
+                  "permit": null
+                },
+                {
+                  "id": "scoped-permit",
+                  "kind": "Permit",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/scoped-permit",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/scoped-permit"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "74000"
+                  },
+                  "observation": null,
+                  "permit": {
+                    "evidence": "sim/B/permit-observation",
+                    "vehicle": "B",
+                    "route_segments": [
+                      "state-A:segment-1",
+                      "state-A:segment-2"
+                    ],
+                    "valid_from_us": "0",
+                    "valid_until_us": "6000000000"
+                  }
+                },
+                {
+                  "id": "drum-capacity",
+                  "kind": "Drum",
+                  "scope": {
+                    "kind": "DrumVolume"
+                  },
+                  "rule": {
+                    "id": "sim/drum-capacity",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/drum-capacity"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "9"
+                  },
+                  "observation": {
+                    "value": "8",
+                    "uncertainty": "0",
+                    "evidence": "sim/B/drum-volume"
+                  },
+                  "permit": null
+                }
+              ]
+            }
+          }
+        ],
+        "returned_inventory": {
+          "schema": "fconc.load.returns.v1",
+          "as_of_us": "0",
+          "money": {
+            "currency": "USD",
+            "nominal_year": 2026,
+            "basis": "delivered"
+          },
+          "opening_lots": [],
+          "events": [
+            {
+              "id": "inventory-load-held",
+              "at_us": "180000000",
+              "kind": "advance"
+            }
+          ]
+        },
+        "driver_clocks": [
+          {
+            "clock": {
+              "schema": "fconc.driver.clocks.v1",
+              "driver": "driver-ana",
+              "as_of_us": "180000000",
+              "coverage": {
+                "start_us": "-122400000000",
+                "end_us": "6000000000"
+              },
+              "rule": {
+                "id": "federal-property-carrier",
+                "source": "49 CFR 395.1, 395.2 and 395.3",
+                "edition": "2025",
+                "valid_from_us": "-2592000000000",
+                "valid_until_us": "2592000000000"
+              },
+              "cycle": "SixtyInSeven",
+              "carrier_day_origin_us": "0",
+              "records_evidence": "supplied-contiguous-duty-records-and-planned-suffix",
+              "reporting_location": "Central",
+              "segments": [
+                {
+                  "id": "restart",
+                  "start_us": "-122400000000",
+                  "end_us": "0",
+                  "duty": {
+                    "kind": "OffDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-complete-clock-restart"
+                },
+                {
+                  "id": "available-0",
+                  "start_us": "0",
+                  "end_us": "60000000",
+                  "duty": {
+                    "kind": "OnDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-staffed-driver-availability"
+                },
+                {
+                  "id": "first-phase-0",
+                  "start_us": "60000000",
+                  "end_us": "120000000",
+                  "duty": {
+                    "kind": "OnDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-driver-ana-first"
+                },
+                {
+                  "id": "first-phase-1",
+                  "start_us": "120000000",
+                  "end_us": "180000000",
+                  "duty": {
+                    "kind": "Driving"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-driver-ana-first"
+                },
+                {
+                  "id": "available-180000000",
+                  "start_us": "180000000",
+                  "end_us": "6000000000",
+                  "duty": {
+                    "kind": "OnDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-staffed-driver-availability"
+                }
+              ],
+              "short_haul": [],
+              "ready_mixed": true,
+              "construction_restart": null
+            },
+            "available": [
+              {
+                "start_us": "180000000",
+                "end_us": "6000000000"
+              }
+            ]
+          }
+        ],
+        "driver_assignments": [
+          {
+            "pour": "deck",
+            "load": "first",
+            "route": "road",
+            "truck": "A",
+            "batch_us": "60000000",
+            "added_site_hold_us": "0",
+            "driver": "driver-ana",
+            "max_air_miles": null,
+            "evidence": "supplied-driver-ana-first"
+          },
+          {
+            "pour": "deck",
+            "load": "second",
+            "route": "road",
+            "truck": "B",
+            "batch_us": "600000000",
+            "added_site_hold_us": "0",
+            "driver": "driver-ana",
+            "max_air_miles": null,
+            "evidence": "supplied-driver-ana-second"
+          }
+        ]
+      },
+      "freeze_until_us": "180000000",
+      "frozen": []
+    },
+    {
+      "id": "load-recovered",
+      "scenario": {
+        "schema": "fconc.dispatch.driver-qualified-routes.v1",
+        "as_of_us": "240000000",
+        "resources": [
+          {
+            "id": "plant",
+            "kind": "plant",
+            "slots": "1"
+          },
+          {
+            "id": "pump",
+            "kind": "pump",
+            "slots": "1"
+          },
+          {
+            "id": "A",
+            "kind": "truck",
+            "slots": "1"
+          },
+          {
+            "id": "B",
+            "kind": "truck",
+            "slots": "1"
+          }
+        ],
+        "commitments": [],
+        "routes": [
+          {
+            "id": "road",
+            "plant": "plant",
+            "pump": "pump",
+            "outbound_us": "60000000",
+            "inbound_us": "60000000"
+          }
+        ],
+        "shifts": [
+          {
+            "truck": "A",
+            "plant": "plant",
+            "end_us": "6000000000",
+            "turnaround_us": "0",
+            "batch_starts_us": [
+              "60000000"
+            ]
+          },
+          {
+            "truck": "B",
+            "plant": "plant",
+            "end_us": "6000000000",
+            "turnaround_us": "0",
+            "batch_starts_us": [
+              "660000000"
+            ]
+          }
+        ],
+        "pours": [
+          {
+            "id": "deck",
+            "pump": "pump",
+            "opens_us": "0",
+            "closes_us": "3600000000",
+            "max_gap_us": "600000000",
+            "loads": [
+              {
+                "id": "first",
+                "volume_yd3": "8",
+                "batching_us": "60000000",
+                "unloading_us": "120000000",
+                "washout_us": "0",
+                "site_holds_us": [
+                  "0"
+                ],
+                "eligible": [
+                  {
+                    "route": "road",
+                    "truck": "A",
+                    "max_yd3": "8"
+                  }
+                ]
+              },
+              {
+                "id": "second",
+                "volume_yd3": "8",
+                "batching_us": "60000000",
+                "unloading_us": "120000000",
+                "washout_us": "0",
+                "site_holds_us": [
+                  "0"
+                ],
+                "eligible": [
+                  {
+                    "route": "road",
+                    "truck": "B",
+                    "max_yd3": "8"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "tickets": [
+          {
+            "pour": "deck",
+            "source": "purchaser",
+            "edition": "C94-21",
+            "anchor": "first-contact",
+            "assessment": "finish",
+            "limit_min": "30",
+            "limit_revs": null,
+            "valid_from_us": "0",
+            "valid_until_us": "6000000000",
+            "materials": [
+              {
+                "load": "first",
+                "first_contact": "batch_start",
+                "turn_forecasts": []
+              },
+              {
+                "load": "second",
+                "first_contact": "batch_start",
+                "turn_forecasts": []
+              }
+            ]
+          }
+        ],
+        "route_segments": [
+          {
+            "route": "road",
+            "segments": [
+              "state-A:segment-1",
+              "state-A:segment-2"
+            ]
+          }
+        ],
+        "load_evidence": [
+          {
+            "pour": "deck",
+            "load": "first",
+            "route": "road",
+            "truck": "A",
+            "batch_us": "60000000",
+            "added_site_hold_us": "0",
+            "volume_yd3": "8",
+            "audit": {
+              "schema": "fconc.load.limits.v1",
+              "units": {
+                "mass": "lb",
+                "spacing": "ft",
+                "volume": "yd3"
+              },
+              "context": {
+                "vehicle": "A",
+                "route_segments": [
+                  "state-A:segment-1",
+                  "state-A:segment-2"
+                ],
+                "at_us": "120000000",
+                "axle_count": "5",
+                "route_rule": {
+                  "id": "sim/route-rule",
+                  "edition": "sim-v1",
+                  "source": "supplied/simulation-only",
+                  "precedence": [
+                    "sim/route-rule"
+                  ]
+                }
+              },
+              "gross": {
+                "tare": {
+                  "value": "30000",
+                  "uncertainty": "20",
+                  "evidence": "sim/A/tare"
+                },
+                "batches": [
+                  {
+                    "value": "39000",
+                    "uncertainty": "20",
+                    "evidence": "sim/A/batch"
+                  }
+                ],
+                "retained": {
+                  "value": "600",
+                  "uncertainty": "5",
+                  "evidence": "sim/A/retained"
+                },
+                "fuel_water": {
+                  "value": "350",
+                  "uncertainty": "5",
+                  "evidence": "sim/A/fuel-water"
+                }
+              },
+              "required_constraints": [
+                "outer-bridge",
+                "vehicle-gvwr",
+                "route-posting",
+                "scoped-permit",
+                "drum-capacity"
+              ],
+              "constraints": [
+                {
+                  "id": "outer-bridge",
+                  "kind": "Bridge",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/bridge-arithmetic",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/bridge-arithmetic"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Bridge",
+                    "spacing_ft": {
+                      "value": "35",
+                      "uncertainty": "0",
+                      "evidence": "sim/A/axle-spacing"
+                    },
+                    "rounding": {
+                      "tie": "HalfUp",
+                      "table_edition": "sim-nearest-500-v1"
+                    },
+                    "spacing_convention": {
+                      "kind": "MeasuredInterval"
+                    }
+                  },
+                  "observation": null,
+                  "permit": null
+                },
+                {
+                  "id": "vehicle-gvwr",
+                  "kind": "GVWR",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/vehicle-gvwr",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/vehicle-gvwr"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "76000"
+                  },
+                  "observation": null,
+                  "permit": null
+                },
+                {
+                  "id": "route-posting",
+                  "kind": "Posting",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/route-posting",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/route-posting"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "72000"
+                  },
+                  "observation": null,
+                  "permit": null
+                },
+                {
+                  "id": "scoped-permit",
+                  "kind": "Permit",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/scoped-permit",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/scoped-permit"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "74000"
+                  },
+                  "observation": null,
+                  "permit": {
+                    "evidence": "sim/A/permit-observation",
+                    "vehicle": "A",
+                    "route_segments": [
+                      "state-A:segment-1",
+                      "state-A:segment-2"
+                    ],
+                    "valid_from_us": "0",
+                    "valid_until_us": "6000000000"
+                  }
+                },
+                {
+                  "id": "drum-capacity",
+                  "kind": "Drum",
+                  "scope": {
+                    "kind": "DrumVolume"
+                  },
+                  "rule": {
+                    "id": "sim/drum-capacity",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/drum-capacity"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "9"
+                  },
+                  "observation": {
+                    "value": "8",
+                    "uncertainty": "0",
+                    "evidence": "sim/A/drum-volume"
+                  },
+                  "permit": null
+                }
+              ]
+            }
+          },
+          {
+            "pour": "deck",
+            "load": "second",
+            "route": "road",
+            "truck": "B",
+            "batch_us": "660000000",
+            "added_site_hold_us": "0",
+            "volume_yd3": "8",
+            "audit": {
+              "schema": "fconc.load.limits.v1",
+              "units": {
+                "mass": "lb",
+                "spacing": "ft",
+                "volume": "yd3"
+              },
+              "context": {
+                "vehicle": "B",
+                "route_segments": [
+                  "state-A:segment-1",
+                  "state-A:segment-2"
+                ],
+                "at_us": "720000000",
+                "axle_count": "5",
+                "route_rule": {
+                  "id": "sim/route-rule",
+                  "edition": "sim-v1",
+                  "source": "supplied/simulation-only",
+                  "precedence": [
+                    "sim/route-rule"
+                  ]
+                }
+              },
+              "gross": {
+                "tare": {
+                  "value": "30000",
+                  "uncertainty": "20",
+                  "evidence": "sim/B/tare"
+                },
+                "batches": [
+                  {
+                    "value": "39000",
+                    "uncertainty": "20",
+                    "evidence": "sim/B/batch"
+                  }
+                ],
+                "retained": {
+                  "value": "600",
+                  "uncertainty": "5",
+                  "evidence": "sim/B/retained"
+                },
+                "fuel_water": {
+                  "value": "350",
+                  "uncertainty": "5",
+                  "evidence": "sim/B/fuel-water"
+                }
+              },
+              "required_constraints": [
+                "outer-bridge",
+                "vehicle-gvwr",
+                "route-posting",
+                "scoped-permit",
+                "drum-capacity"
+              ],
+              "constraints": [
+                {
+                  "id": "outer-bridge",
+                  "kind": "Bridge",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/bridge-arithmetic",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/bridge-arithmetic"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Bridge",
+                    "spacing_ft": {
+                      "value": "35",
+                      "uncertainty": "0",
+                      "evidence": "sim/B/axle-spacing"
+                    },
+                    "rounding": {
+                      "tie": "HalfUp",
+                      "table_edition": "sim-nearest-500-v1"
+                    },
+                    "spacing_convention": {
+                      "kind": "MeasuredInterval"
+                    }
+                  },
+                  "observation": null,
+                  "permit": null
+                },
+                {
+                  "id": "vehicle-gvwr",
+                  "kind": "GVWR",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/vehicle-gvwr",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/vehicle-gvwr"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "76000"
+                  },
+                  "observation": null,
+                  "permit": null
+                },
+                {
+                  "id": "route-posting",
+                  "kind": "Posting",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/route-posting",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/route-posting"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "72000"
+                  },
+                  "observation": null,
+                  "permit": null
+                },
+                {
+                  "id": "scoped-permit",
+                  "kind": "Permit",
+                  "scope": {
+                    "kind": "Gross"
+                  },
+                  "rule": {
+                    "id": "sim/scoped-permit",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/scoped-permit"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "74000"
+                  },
+                  "observation": null,
+                  "permit": {
+                    "evidence": "sim/B/permit-observation",
+                    "vehicle": "B",
+                    "route_segments": [
+                      "state-A:segment-1",
+                      "state-A:segment-2"
+                    ],
+                    "valid_from_us": "0",
+                    "valid_until_us": "6000000000"
+                  }
+                },
+                {
+                  "id": "drum-capacity",
+                  "kind": "Drum",
+                  "scope": {
+                    "kind": "DrumVolume"
+                  },
+                  "rule": {
+                    "id": "sim/drum-capacity",
+                    "edition": "sim-v1",
+                    "source": "supplied/simulation-only",
+                    "precedence": [
+                      "sim/drum-capacity"
+                    ]
+                  },
+                  "limit": {
+                    "kind": "Fixed",
+                    "value": "9"
+                  },
+                  "observation": {
+                    "value": "8",
+                    "uncertainty": "0",
+                    "evidence": "sim/B/drum-volume"
+                  },
+                  "permit": null
+                }
+              ]
+            }
+          }
+        ],
+        "returned_inventory": {
+          "schema": "fconc.load.returns.v1",
+          "as_of_us": "0",
+          "money": {
+            "currency": "USD",
+            "nominal_year": 2026,
+            "basis": "delivered"
+          },
+          "opening_lots": [],
+          "events": [
+            {
+              "id": "inventory-load-held",
+              "at_us": "180000000",
+              "kind": "advance"
+            },
+            {
+              "id": "inventory-load-recovered",
+              "at_us": "240000000",
+              "kind": "advance"
+            }
+          ]
+        },
+        "driver_clocks": [
+          {
+            "clock": {
+              "schema": "fconc.driver.clocks.v1",
+              "driver": "driver-ana",
+              "as_of_us": "240000000",
+              "coverage": {
+                "start_us": "-122400000000",
+                "end_us": "6000000000"
+              },
+              "rule": {
+                "id": "federal-property-carrier",
+                "source": "49 CFR 395.1, 395.2 and 395.3",
+                "edition": "2025",
+                "valid_from_us": "-2592000000000",
+                "valid_until_us": "2592000000000"
+              },
+              "cycle": "SixtyInSeven",
+              "carrier_day_origin_us": "0",
+              "records_evidence": "supplied-contiguous-duty-records-and-planned-suffix",
+              "reporting_location": "Central",
+              "segments": [
+                {
+                  "id": "restart",
+                  "start_us": "-122400000000",
+                  "end_us": "0",
+                  "duty": {
+                    "kind": "OffDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-complete-clock-restart"
+                },
+                {
+                  "id": "available-0",
+                  "start_us": "0",
+                  "end_us": "60000000",
+                  "duty": {
+                    "kind": "OnDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-staffed-driver-availability"
+                },
+                {
+                  "id": "first-phase-0",
+                  "start_us": "60000000",
+                  "end_us": "120000000",
+                  "duty": {
+                    "kind": "OnDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-driver-ana-first"
+                },
+                {
+                  "id": "first-phase-1",
+                  "start_us": "120000000",
+                  "end_us": "180000000",
+                  "duty": {
+                    "kind": "Driving"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-driver-ana-first"
+                },
+                {
+                  "id": "first-phase-2",
+                  "start_us": "180000000",
+                  "end_us": "240000000",
+                  "duty": {
+                    "kind": "OnDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-driver-ana-first"
+                },
+                {
+                  "id": "available-240000000",
+                  "start_us": "240000000",
+                  "end_us": "6000000000",
+                  "duty": {
+                    "kind": "OnDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-staffed-driver-availability"
+                }
+              ],
+              "short_haul": [],
+              "ready_mixed": true,
+              "construction_restart": null
+            },
+            "available": [
+              {
+                "start_us": "240000000",
+                "end_us": "6000000000"
+              }
+            ]
+          }
+        ],
+        "driver_assignments": [
+          {
+            "pour": "deck",
+            "load": "first",
+            "route": "road",
+            "truck": "A",
+            "batch_us": "60000000",
+            "added_site_hold_us": "0",
+            "driver": "driver-ana",
+            "max_air_miles": null,
+            "evidence": "supplied-driver-ana-first"
+          },
+          {
+            "pour": "deck",
+            "load": "second",
+            "route": "road",
+            "truck": "B",
+            "batch_us": "660000000",
+            "added_site_hold_us": "0",
+            "driver": "driver-ana",
+            "max_air_miles": null,
+            "evidence": "supplied-driver-ana-second"
+          }
+        ]
+      },
+      "freeze_until_us": "240000000",
+      "frozen": []
+    },
+    {
+      "id": "all-completed",
+      "scenario": {
+        "schema": "fconc.dispatch.driver-qualified-routes.v1",
+        "as_of_us": "1200000000",
+        "resources": [
+          {
+            "id": "plant",
+            "kind": "plant",
+            "slots": "1"
+          },
+          {
+            "id": "pump",
+            "kind": "pump",
+            "slots": "1"
+          },
+          {
+            "id": "A",
+            "kind": "truck",
+            "slots": "1"
+          },
+          {
+            "id": "B",
+            "kind": "truck",
+            "slots": "1"
+          }
+        ],
+        "commitments": [],
+        "routes": [
+          {
+            "id": "road",
+            "plant": "plant",
+            "pump": "pump",
+            "outbound_us": "60000000",
+            "inbound_us": "60000000"
+          }
+        ],
+        "shifts": [
+          {
+            "truck": "A",
+            "plant": "plant",
+            "end_us": "6000000000",
+            "turnaround_us": "0",
+            "batch_starts_us": []
+          },
+          {
+            "truck": "B",
+            "plant": "plant",
+            "end_us": "6000000000",
+            "turnaround_us": "0",
+            "batch_starts_us": []
+          }
+        ],
+        "pours": [
+          {
+            "id": "deck",
+            "pump": "pump",
+            "opens_us": "0",
+            "closes_us": "3600000000",
+            "max_gap_us": "600000000",
+            "loads": [
+              {
+                "id": "first",
+                "volume_yd3": "8",
+                "batching_us": "60000000",
+                "unloading_us": "120000000",
+                "washout_us": "0",
+                "site_holds_us": [
+                  "0"
+                ],
+                "eligible": [
+                  {
+                    "route": "road",
+                    "truck": "A",
+                    "max_yd3": "8"
+                  }
+                ]
+              },
+              {
+                "id": "second",
+                "volume_yd3": "8",
+                "batching_us": "60000000",
+                "unloading_us": "120000000",
+                "washout_us": "0",
+                "site_holds_us": [
+                  "0"
+                ],
+                "eligible": [
+                  {
+                    "route": "road",
+                    "truck": "B",
+                    "max_yd3": "8"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "tickets": [
+          {
+            "pour": "deck",
+            "source": "purchaser",
+            "edition": "C94-21",
+            "anchor": "first-contact",
+            "assessment": "finish",
+            "limit_min": "30",
+            "limit_revs": null,
+            "valid_from_us": "0",
+            "valid_until_us": "6000000000",
+            "materials": [
+              {
+                "load": "first",
+                "first_contact": "batch_start",
+                "turn_forecasts": []
+              },
+              {
+                "load": "second",
+                "first_contact": "batch_start",
+                "turn_forecasts": []
+              }
+            ]
+          }
+        ],
+        "route_segments": [
+          {
+            "route": "road",
+            "segments": [
+              "state-A:segment-1",
+              "state-A:segment-2"
+            ]
+          }
+        ],
+        "load_evidence": [],
+        "returned_inventory": {
+          "schema": "fconc.load.returns.v1",
+          "as_of_us": "0",
+          "money": {
+            "currency": "USD",
+            "nominal_year": 2026,
+            "basis": "delivered"
+          },
+          "opening_lots": [],
+          "events": [
+            {
+              "id": "inventory-load-held",
+              "at_us": "180000000",
+              "kind": "advance"
+            },
+            {
+              "id": "inventory-load-recovered",
+              "at_us": "240000000",
+              "kind": "advance"
+            },
+            {
+              "id": "inventory-all-completed",
+              "at_us": "1200000000",
+              "kind": "advance"
+            }
+          ]
+        },
+        "driver_clocks": [
+          {
+            "clock": {
+              "schema": "fconc.driver.clocks.v1",
+              "driver": "driver-ana",
+              "as_of_us": "1200000000",
+              "coverage": {
+                "start_us": "-122400000000",
+                "end_us": "6000000000"
+              },
+              "rule": {
+                "id": "federal-property-carrier",
+                "source": "49 CFR 395.1, 395.2 and 395.3",
+                "edition": "2025",
+                "valid_from_us": "-2592000000000",
+                "valid_until_us": "2592000000000"
+              },
+              "cycle": "SixtyInSeven",
+              "carrier_day_origin_us": "0",
+              "records_evidence": "supplied-contiguous-duty-records-and-planned-suffix",
+              "reporting_location": "Central",
+              "segments": [
+                {
+                  "id": "restart",
+                  "start_us": "-122400000000",
+                  "end_us": "0",
+                  "duty": {
+                    "kind": "OffDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-complete-clock-restart"
+                },
+                {
+                  "id": "available-0",
+                  "start_us": "0",
+                  "end_us": "60000000",
+                  "duty": {
+                    "kind": "OnDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-staffed-driver-availability"
+                },
+                {
+                  "id": "first-phase-0",
+                  "start_us": "60000000",
+                  "end_us": "120000000",
+                  "duty": {
+                    "kind": "OnDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-driver-ana-first"
+                },
+                {
+                  "id": "first-phase-1",
+                  "start_us": "120000000",
+                  "end_us": "180000000",
+                  "duty": {
+                    "kind": "Driving"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-driver-ana-first"
+                },
+                {
+                  "id": "first-phase-2",
+                  "start_us": "180000000",
+                  "end_us": "300000000",
+                  "duty": {
+                    "kind": "OnDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-driver-ana-first"
+                },
+                {
+                  "id": "first-phase-3",
+                  "start_us": "300000000",
+                  "end_us": "360000000",
+                  "duty": {
+                    "kind": "Driving"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-driver-ana-first"
+                },
+                {
+                  "id": "available-360000000",
+                  "start_us": "360000000",
+                  "end_us": "660000000",
+                  "duty": {
+                    "kind": "OnDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-staffed-driver-availability"
+                },
+                {
+                  "id": "second-phase-0",
+                  "start_us": "660000000",
+                  "end_us": "720000000",
+                  "duty": {
+                    "kind": "OnDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-driver-ana-second"
+                },
+                {
+                  "id": "second-phase-1",
+                  "start_us": "720000000",
+                  "end_us": "780000000",
+                  "duty": {
+                    "kind": "Driving"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-driver-ana-second"
+                },
+                {
+                  "id": "second-phase-2",
+                  "start_us": "780000000",
+                  "end_us": "900000000",
+                  "duty": {
+                    "kind": "OnDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-driver-ana-second"
+                },
+                {
+                  "id": "second-phase-3",
+                  "start_us": "900000000",
+                  "end_us": "960000000",
+                  "duty": {
+                    "kind": "Driving"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-driver-ana-second"
+                },
+                {
+                  "id": "available-960000000",
+                  "start_us": "960000000",
+                  "end_us": "6000000000",
+                  "duty": {
+                    "kind": "OnDuty"
+                  },
+                  "max_air_miles": null,
+                  "evidence": "supplied-staffed-driver-availability"
+                }
+              ],
+              "short_haul": [],
+              "ready_mixed": true,
+              "construction_restart": null
+            },
+            "available": [
+              {
+                "start_us": "1200000000",
+                "end_us": "6000000000"
+              }
+            ]
+          }
+        ],
+        "driver_assignments": []
+      },
+      "freeze_until_us": "1200000000",
+      "frozen": []
+    }
+  ]
+}

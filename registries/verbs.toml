@@ -1162,13 +1162,13 @@ mcp_excluded = "MCP is not implemented at M0"
 rust_name = "DispatchReplan"
 name = "dispatch replan"
 cluster = "dispatch"
-summary = "Replan rolling dispatch revisions with current ticket and measured-load checks while preserving frozen history and recovering held partial pours."
+summary = "Replan rolling dispatch with continuous driver hours and returned custody, current ticket/load checks, and immutable started history."
 input_schema = "FMT-DISPATCH-REPLAN-IN-1"
 output_schema = "FMT-DISPATCH-REPLAN-OUT-1"
 arguments = ["--input PATH (regular UTF-8 fconc.dispatch.replan.v1 or fconc.dispatch.qualified-replan.v1 JSON, at most 4 MiB; 1..=32 revisions)"]
-examples = ["fconc dispatch replan --input fixtures/dispatch/replan.json","fconc dispatch replan --input fixtures/dispatch/replan_recovery.json","fconc dispatch replan --input fixtures/dispatch/qualified_replan.json"]
-mistakes = ["Reconstructing retained trips from current alternative indices.","Counting a held or search-limited partial pour as fully served.","Treating a withdrawn future start as executed after its scheduled time.","Booking frozen trips again as external commitments.","Downgrading a qualified replay to timing-only snapshots.","Replacing a historical admitting audit with a later requalification of the same candidate."]
-refusals = ["101","102","103","104","169","172","175","320","606","866"]
+examples = ["fconc dispatch replan --input fixtures/dispatch/replan.json","fconc dispatch replan --input fixtures/dispatch/replan_recovery.json","fconc dispatch replan --input fixtures/dispatch/qualified_replan.json","fconc dispatch replan --input fixtures/dispatch/driver_qualified_replan.json"]
+mistakes = ["Reconstructing retained trips from current alternative indices.","Counting a held or search-limited partial pour as fully served.","Treating a withdrawn future start as executed after its scheduled time.","Booking frozen trips again as external commitments.","Downgrading a qualified replay to timing-only snapshots.","Replacing a historical admitting audit with a later requalification of the same candidate.","Erasing elapsed driver work or changing its duty, radius, evidence or clock basis.","Dropping returned inventory or rewriting its previously replayed event prefix.","Treating candidate ticket/load/custody admission as a joint driver-hours verdict."]
+refusals = ["101","102","103","104","105","169","172","175","320","606","866"]
 exits = ["0","2","3","5"]
 release_contract = "None: read-only Sim rolling dispatch replay"
 output_type = "crate::output::JsonDocument"

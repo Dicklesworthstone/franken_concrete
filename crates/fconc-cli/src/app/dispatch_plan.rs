@@ -193,6 +193,7 @@ struct PreparedSnapshot {
     ticket_report: Option<fconc_core::dispatch::tickets::Summary>,
     load_report: Option<Json>,
     return_report: Option<Json>,
+    return_state: Option<returns::PreparedInventory>,
     drivers: Option<drivers::Prepared>,
     original_trips: BTreeMap<TripIdentity, Trip>,
 }
@@ -211,10 +212,17 @@ fn original_trips(model: &Instance) -> BTreeMap<TripIdentity, Trip> {
         .collect()
 }
 
-fn prepare_snapshot(doc: &Json, digest: &str, history: Option<&History>) -> Result<PreparedSnapshot, CliError> {
+fn prepare_snapshot(
+    doc: &Json,
+    digest: &str,
+    history: Option<&History>,
+    driver_history: Option<&drivers::History>,
+    return_history: Option<&returns::History>,
+) -> Result<PreparedSnapshot, CliError> {
     let mut ticket_report = None;
     let mut load_report = None;
     let mut return_report = None;
+    let mut return_state = None;
     let mut drivers = None;
     let original;
     let (model, generation) = match string(doc, "schema")?.as_str() {
@@ -241,24 +249,35 @@ fn prepare_snapshot(doc: &Json, digest: &str, history: Option<&History>) -> Resu
                 fields.extend(["route_segments", "load_evidence"]);
             }
             if is_return_qualified {
-                if history.is_some() {
+                if history.is_some() && return_history.is_none() {
                     return Err(CliError::usage(
-                        "returned-custody qualification is a new-batch snapshot, not a rolling history replay",
+                        "rolling returned custody requires its verified inventory and trip history",
                     ));
                 }
                 fields.push("returned_inventory");
             }
             if is_driver_qualified {
+                if history.is_some() && driver_history.is_none() {
+                    return Err(CliError::usage("rolling staffed dispatch requires its verified driver history"));
+                }
                 fields.extend(["driver_clocks", "driver_assignments"]);
             }
             s::object(doc, "route dispatch", &fields)?;
             let mut expansion = routes::read(doc, history)?;
             original = original_trips(&expansion.instance);
             if is_driver_qualified {
-                drivers = Some(drivers::prepare(&expansion, doc, digest)?);
+                drivers = Some(match driver_history {
+                    None => drivers::prepare(&expansion, doc, digest)?,
+                    Some(_) => drivers::prepare_with_history(&expansion, doc, digest, driver_history)?,
+                });
             }
             let inventory = if is_return_qualified {
-                Some(returns::prepare(&expansion, s::required(doc, "returned_inventory")?, digest)?)
+                Some(returns::prepare_rolling(
+                    &expansion,
+                    s::required(doc, "returned_inventory")?,
+                    digest,
+                    return_history,
+                )?)
             } else {
                 None
             };
@@ -266,9 +285,10 @@ fn prepare_snapshot(doc: &Json, digest: &str, history: Option<&History>) -> Resu
                 let (qualified, ticket, load) = load_limits::qualify(expansion, tickets::read(doc)?, doc, digest)?;
                 expansion = qualified;
                 if let Some(inventory) = inventory {
-                    let (qualified, report) = returns::qualify(expansion, inventory, &load)?;
+                    let (qualified, report) = returns::qualify_ref(expansion, &inventory, &load)?;
                     expansion = qualified;
                     return_report = Some(report);
+                    return_state = Some(inventory);
                 }
                 ticket_report = Some(ticket);
                 load_report = Some(load);
@@ -291,6 +311,7 @@ fn prepare_snapshot(doc: &Json, digest: &str, history: Option<&History>) -> Resu
         ticket_report,
         load_report,
         return_report,
+        return_state,
         drivers,
         original_trips: original,
     })
@@ -299,10 +320,10 @@ fn prepare_snapshot(doc: &Json, digest: &str, history: Option<&History>) -> Resu
 pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
     let input = s::load(args)?;
     let PreparedSnapshot { model, generation, ticket_report, load_report, return_report, drivers, .. } =
-        prepare_snapshot(&input.value, &input.digest.to_hex(), None)?;
+        prepare_snapshot(&input.value, &input.digest.to_hex(), None, None, None)?;
     let traces = generation.as_ref().map(|(v, _)| v.as_slice());
     let report = match &drivers {
-        Some(prepared) => dispatch::plan_with_constraint(&model, &prepared.constraint)?,
+        Some(prepared) => drivers::plan(prepared, &model)?,
         None => dispatch::plan(&model)?,
     };
     let load_qualified = load_report.is_some();

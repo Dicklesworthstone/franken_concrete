@@ -78,8 +78,8 @@ fixed work refuses 105 even if all requested pours wait; new assignments cannot 
 `driver_qualification` retains all original bindings and baseline audits, independently of load, ticket
 and return filtering. Initial, repaired and exact schedules each expose `driver_schedule` with the exact
 reconstructed clocks that were evaluated and stable driver references on selected trips. One declared
-driver per generated timing is supported. Both rolling replan schemas reject staffed snapshots pending
-retained-duty continuity. All evidence remains supplied Sim data and permission to release is false.
+driver per generated timing is supported. The qualified rolling replay also accepts staffed snapshots
+with the continuous-history rules below. All evidence remains supplied Sim data and permission to release is false.
 
 ## What it does not claim
 
@@ -451,8 +451,9 @@ timing/capacity. The qualified schema below adds route, ticket and load checks w
 ## Qualified rolling dispatch revisions
 
 `dispatch replan --input PATH` also accepts `fconc.dispatch.qualified-replan.v1`. It uses the same outer
-`initial`, `selection` and ordered `revisions` structure, requiring `fconc.dispatch.load-qualified-routes.v1`
-for the initial snapshot and every revision's scenario. A finite, route-only or ticket-only snapshot refuses
+`initial`, `selection` and ordered `revisions` structure. The initial snapshot selects
+`fconc.dispatch.load-qualified-routes.v1`, `fconc.dispatch.return-qualified-routes.v1` or
+`fconc.dispatch.driver-qualified-routes.v1`; every revision retains that exact schema. A finite, route-only or ticket-only snapshot refuses
 the qualified replay; no revision can downgrade the qualification scope. All snapshots use the same prepared
 route expansion and ticket/load qualifier as `dispatch plan`.
 
@@ -491,11 +492,43 @@ combinations, 32,768 supplied constraints and 131,072 counted evidence items acr
 all revisions. Per-snapshot qualifier limits, at most 32 revisions and the 4 MiB strict input limit remain in
 force. All exact timestamps, volumes and counts retain canonical string encoding and duplicate-key refusal.
 
-The result uses `history_basis: SuppliedQualifiedSimTimetable`,
-`conduct_scope: SuppliedTicketAndLoadChecksAtEachSnapshot` and `permission_to_release: false`.
+The result uses `history_basis: SuppliedQualifiedSimTimetable` and `permission_to_release: false`.
+Load-only chains retain `conduct_scope: SuppliedTicketAndLoadChecksAtEachSnapshot`.
 Sources, observation availability, permit authority and manifest completeness remain supplied declarations;
-the replay does not authenticate execution, evaluate driver HOS or authorize dispatch.
+the replay does not authenticate execution or authorize dispatch.
 The worked scenario is `fixtures/dispatch/qualified_replan.json`.
+
+Return-qualified chains pin the opening inventory schema, opening clock, money and opening lots, and
+require the entire previous event array as an unchanged ordered prefix. Canonical object-key order is
+ignored; event order is significant. New events cannot precede the previous dispatch clock, and the
+replayed inventory must finish exactly at the current dispatch clock. A permitted complete handoff can
+release a truck; clock advancement, expiry, partial cleanup and deleting old inputs cannot. Intake of new
+opening lots after the initial boundary refuses 606. Exact previously admitted progressing trips retain
+historical custody admission, while future starts still require current clearance. Output carries
+`SuppliedRollingReturnCustodyTicketAndLoadChecks`, scoped return audits and original `return_audit_ref` links.
+
+Driver-qualified chains add immutable elapsed driver history and joint staffed continuation, with
+`conduct_scope: SuppliedRollingDriverHoursReturnCustodyTicketAndLoadChecks`. The explicit initial selection
+must pass the complete driver audit before any history is created. Each subsequent clock retains the
+previous verified effective timeline through the new decision, including elapsed baseline work and rest.
+Changing duty, radius or evidence, dropping an existing driver, changing its established clock basis or
+jumping beyond prior coverage refuses 606. Equivalent interval splitting and segment renaming are allowed.
+The future suffix may change, and new drivers may join with independently complete histories.
+
+Warm starts, insertion and joint repair check all selected and retained duties together. Started trips
+keep their original driver and driving-phase boundaries even when the pour is held. Held future trips do
+not become executed history by the passage of time, and recovery at the exact start requires current
+availability. Conflicting fixed duty retains history and withholds new work as `FrozenConductConflict`.
+Every snapshot exposes original driver bindings and baseline audits; its `driver_schedule` exposes the
+actual checkpoint-derived clocks, which can be sent to `driver clocks` for a separate audit. Selected and
+retained trips link to the original driver binding and the current driver clock. Candidate assignability
+remains distinct from the joint schedule's HOS admission.
+
+The preflight additionally caps 131,072 aggregate driver records/bindings and 131,072 replayed return events.
+The supplied profile and source declarations retain their existing limits. This is neither a new rule
+engine nor observed operational execution. `fixtures/dispatch/driver_qualified_replan.json` demonstrates
+a two-load pour held after its first trip starts, recovered with a later second trip, and completed with
+both original driver histories intact.
 
 ## Load-water adjustment replay
 
@@ -630,8 +663,9 @@ Insertion, exchange repair and the oracle use the final common candidate set. Se
 `return_audit_ref` and `load_audit_ref` identities instead of relying on filtered array positions.
 
 The top-level `conduct_scope` is `SuppliedReturnCustodyAtDecisionAndTicketLoadChecksAtPlannedDeparture`, with
-`permission_to_release: false`. This new-batch snapshot schema is rejected by both rolling replan formats;
-there is no implicit downgrade or bound inventory history. Past batch starts are rejected by the core
-qualifier. Inventory completeness and authority remain supplied, and no HOS or operational release is
-established. `return_qualified_routes.json` and `return_cleared_routes.json` under `fixtures/dispatch/` compare
+`permission_to_release: false`. Qualified rolling replay accepts the same schema with the bound history
+described above; finite timing-only replay still rejects it. Unbound past batch starts are rejected by the core
+qualifier. Inventory completeness and authority remain supplied; this custody check alone establishes
+neither driver HOS nor operational release. `return_qualified_routes.json` and `return_cleared_routes.json`
+under `fixtures/dispatch/` compare
 expired/quarantined material still on the only otherwise eligible truck with explicit permitted cleanup.

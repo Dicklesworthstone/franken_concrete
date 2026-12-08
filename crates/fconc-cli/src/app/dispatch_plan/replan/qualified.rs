@@ -1,12 +1,16 @@
 //! Qualification at every rolling snapshot, with immutable historical admission provenance.
-use super::super::{PreparedSnapshot, Trip, TripIdentity, prepare_snapshot};
+use super::super::{PreparedSnapshot, Trip, TripIdentity, drivers, prepare_snapshot, returns};
 use super::{CliError, Json, JsonDocument, Selection, VerbOutput, instant, replan, s, string};
 use fconc_core::blake3::hash_domain;
 use fconc_core::dispatch::routes::{Counts, History};
 use fconc_core::refusal::RefusalCode;
 use std::collections::{BTreeMap, BTreeSet};
 
-const SCHEMA: &str = "fconc.dispatch.load-qualified-routes.v1";
+const SCHEMAS: &[&str] = &[
+    "fconc.dispatch.load-qualified-routes.v1",
+    "fconc.dispatch.return-qualified-routes.v1",
+    "fconc.dispatch.driver-qualified-routes.v1",
+];
 const MAX_CANDIDATES: usize = 8192;
 const MAX_CONSTRAINTS: usize = 32_768;
 const MAX_EVIDENCE_ITEMS: usize = 131_072;
@@ -29,13 +33,15 @@ struct Work {
     candidates: usize,
     constraints: usize,
     evidence: usize,
+    driver_records: usize,
+    return_events: usize,
 }
 
 impl Work {
-    fn snapshot(&mut self, doc: &Json) -> Result<(), CliError> {
-        if string(doc, "schema")? != SCHEMA {
+    fn snapshot(&mut self, doc: &Json, schema: &str) -> Result<(), CliError> {
+        if string(doc, "schema")? != schema || !SCHEMAS.contains(&schema) {
             return Err(CliError::usage(
-                "every qualified replay snapshot must use fconc.dispatch.load-qualified-routes.v1",
+                "every qualified replay snapshot must retain the initial load-, return- or driver-qualified schema",
             ));
         }
         let mut starts = BTreeMap::new();
@@ -89,6 +95,33 @@ impl Work {
                 }
             }
         }
+        if schema == "fconc.dispatch.driver-qualified-routes.v1" {
+            for row in s::array(s::required(doc, "driver_clocks")?, "driver clocks")? {
+                let clock = crate::app::driver_clocks::parse_input(s::required(row, "clock")?)?;
+                let available = s::array(s::required(row, "available")?, "driver availability")?.len();
+                add(
+                    &mut self.driver_records,
+                    clock.segments.len() + clock.short_haul.len() + available,
+                    MAX_EVIDENCE_ITEMS,
+                    "driver records",
+                )?;
+            }
+            add(
+                &mut self.driver_records,
+                s::array(s::required(doc, "driver_assignments")?, "driver assignments")?.len(),
+                MAX_EVIDENCE_ITEMS,
+                "driver records",
+            )?;
+        }
+        if schema != SCHEMAS[0] {
+            let inventory = s::required(doc, "returned_inventory")?;
+            add(
+                &mut self.return_events,
+                s::array(s::required(inventory, "events")?, "return events")?.len(),
+                MAX_EVIDENCE_ITEMS,
+                "return events",
+            )?;
+        }
         Ok(())
     }
 
@@ -97,6 +130,8 @@ impl Work {
             ("candidate_combinations", Json::Str(self.candidates.to_string())),
             ("constraints", Json::Str(self.constraints.to_string())),
             ("evidence_items", Json::Str(self.evidence.to_string())),
+            ("driver_records", Json::Str(self.driver_records.to_string())),
+            ("return_events", Json::Str(self.return_events.to_string())),
         ])
     }
 }
@@ -172,9 +207,27 @@ struct Snapshot {
     descriptor: Json,
 }
 
+fn scope_candidates(report: &Json, scope: &Json, digest: &str) -> Result<Json, CliError> {
+    let mut report = report.clone();
+    let mut candidates = s::array(s::required(&report, "candidates")?, "candidate audits")?.to_vec();
+    for candidate in &mut candidates {
+        let reference = scoped_reference(s::required(candidate, "identity")?, scope, digest)?;
+        replace(candidate, "identity", reference)?;
+    }
+    replace(&mut report, "candidates", Json::Arr(candidates))?;
+    Ok(report)
+}
+
 impl Snapshot {
-    fn prepare(doc: &Json, file_digest: &str, id: Option<&str>, history: Option<&History>) -> Result<Self, CliError> {
-        let prepared = prepare_snapshot(doc, file_digest, history)?;
+    fn prepare(
+        doc: &Json,
+        file_digest: &str,
+        id: Option<&str>,
+        history: Option<&History>,
+        driver_history: Option<&drivers::History>,
+        return_history: Option<&returns::History>,
+    ) -> Result<Self, CliError> {
+        let prepared = prepare_snapshot(doc, file_digest, history, driver_history, return_history)?;
         let scope = scope(id);
         let digest =
             hash_domain("org.frankenconcrete.dispatch.snapshot-json.v1", canonical(doc).encode().as_bytes()).to_hex();
@@ -196,19 +249,36 @@ impl Snapshot {
             scoped.push(candidate);
         }
         replace(&mut load_report, "candidates", Json::Arr(scoped))?;
+        let return_report =
+            prepared.return_report.as_ref().map(|report| scope_candidates(report, &scope, &digest)).transpose()?;
+        if let Some(report) = &return_report {
+            for candidate in s::array(s::required(report, "candidates")?, "return candidates")? {
+                let identity = s::required(candidate, "identity")?;
+                let key = (string(identity, "pour")?, string(identity, "load")?, string(identity, "alternative")?);
+                let current = references.get_mut(&key).ok_or_else(|| invalid("return audit lost its load identity"))?;
+                current.admitted = matches!(candidate.get("admitted"), Some(Json::Bool(true)));
+            }
+        }
         let (_, counts) =
             prepared.generation.as_ref().ok_or_else(|| invalid("qualified snapshot requires route traces"))?;
         let tickets =
             prepared.ticket_report.as_ref().ok_or_else(|| invalid("qualified snapshot requires ticket results"))?;
-        let descriptor = Json::obj(vec![
-            ("snapshot", scope),
-            ("snapshot_digest", Json::Str(digest)),
+        let mut fields = vec![
+            ("snapshot", scope.clone()),
+            ("snapshot_digest", Json::Str(digest.clone())),
             ("snapshot_digest_encoding", Json::str(DIGEST_ENCODING)),
-            ("source_schema", Json::str(SCHEMA)),
+            ("source_schema", Json::Str(string(doc, "schema")?)),
             ("generation", generation(counts)),
             ("ticket_qualification", super::super::tickets::summary(tickets)),
             ("load_qualification", load_report),
-        ]);
+        ];
+        if let Some(report) = return_report {
+            fields.push(("return_qualification", report));
+        }
+        if let Some(drivers) = &prepared.drivers {
+            fields.push(("driver_qualification", scope_candidates(&drivers::summary(drivers)?, &scope, &digest)?));
+        }
+        let descriptor = Json::obj(fields);
         Ok(Self { prepared, references, descriptor })
     }
 }
@@ -219,6 +289,8 @@ struct Origin {
     volume_yd3: u64,
     rendered: Json,
     reference: Json,
+    driver: Option<fconc_core::dispatch::drivers::Assignment>,
+    returned: bool,
 }
 
 #[derive(Default)]
@@ -229,6 +301,7 @@ impl Origins {
         self.0
             .get(key)?
             .iter()
+            .rev()
             .find(|origin| &origin.trip == trip && origin.pump == context.0 && origin.volume_yd3 == context.1)
     }
 
@@ -240,8 +313,11 @@ impl Origins {
             model.pours[p].loads.iter().position(|l| l.id == load).ok_or_else(|| invalid("selected load is absent"))?;
         let selected = &model.pours[p].loads[l];
         let context = (model.pours[p].pump.as_str(), selected.volume_yd3);
-        if self.find(&key, trip, context).is_some() {
-            return Ok(());
+        let driver = snapshot.prepared.drivers.as_ref().and_then(|value| drivers::binding(value, &key)).cloned();
+        if let Some(origin) = self.find(&key, trip, context) {
+            if origin.driver == driver || trip.batch < model.as_of {
+                return Ok(());
+            }
         }
         let audit = snapshot
             .references
@@ -261,6 +337,8 @@ impl Origins {
             volume_yd3: context.1,
             rendered,
             reference: audit.reference.clone(),
+            driver,
+            returned: snapshot.prepared.return_state.is_some(),
         });
         Ok(())
     }
@@ -321,11 +399,40 @@ impl Origins {
                 ("current_load_audit_ref", reference),
                 ("current_candidate_admitted", Json::Bool(current.is_some_and(|audit| audit.admitted))),
                 (
+                    "current_candidate_admission_scope",
+                    Json::str(if origin.returned {
+                        "IndependentTicketLoadAndCustodyChecks"
+                    } else {
+                        "IndependentTicketAndLoadChecks"
+                    }),
+                ),
+                (
                     "current_candidate_matches_trip",
                     Json::Bool(context_matches && snapshot.prepared.original_trips.get(&key) == Some(trip)),
                 ),
             ],
         )?;
+        if origin.returned {
+            append(
+                &mut rendered,
+                vec![
+                    ("return_audit_ref", origin.reference.clone()),
+                    ("current_return_audit_ref", current.map_or(Json::Null, |audit| audit.reference.clone())),
+                ],
+            )?;
+        }
+        if let Some(driver) = &origin.driver {
+            let current_driver = snapshot.prepared.drivers.as_ref().and_then(|value| drivers::binding(value, &key));
+            append(
+                &mut rendered,
+                vec![
+                    ("driver", Json::str(&driver.driver)),
+                    ("driver_binding_ref", origin.reference.clone()),
+                    ("driver_audit_ref", Json::obj(vec![("driver", Json::str(&driver.driver))])),
+                    ("current_driver_binding_matches", Json::Bool(current_driver == Some(driver))),
+                ],
+            )?;
+        }
         Ok(rendered)
     }
 }
@@ -410,7 +517,8 @@ pub(super) fn run(doc: &Json, digest: &str) -> Result<VerbOutput, CliError> {
         return Err(CliError::usage("expected 1..=32 qualified dispatch revisions"));
     }
     let mut work = Work::default();
-    work.snapshot(initial_doc)?;
+    let schema = string(initial_doc, "schema")?;
+    work.snapshot(initial_doc, &schema)?;
     let mut ids = BTreeSet::new();
     for revision in revisions {
         s::object(revision, "revision", &["id", "scenario", "freeze_until_us", "frozen"])?;
@@ -418,11 +526,23 @@ pub(super) fn run(doc: &Json, digest: &str) -> Result<VerbOutput, CliError> {
         if id.trim().is_empty() || !ids.insert(id) {
             return Err(CliError::usage("revision ids must be nonempty and unique"));
         }
-        work.snapshot(s::required(revision, "scenario")?)?;
+        work.snapshot(s::required(revision, "scenario")?, &schema)?;
     }
-    let initial = Snapshot::prepare(initial_doc, digest, None, None)?;
+    let initial = Snapshot::prepare(initial_doc, digest, None, None, None, None)?;
     let selected = super::selection(s::required(doc, "selection")?, &initial.prepared.model)?;
     let mut history = replan::route_history(&initial.prepared.model, &selected)?;
+    let mut driver_history = initial
+        .prepared
+        .drivers
+        .as_ref()
+        .map(|drivers| drivers::start(drivers, &initial.prepared.model, &selected))
+        .transpose()?;
+    let mut return_history = initial
+        .prepared
+        .return_state
+        .as_ref()
+        .map(|inventory| inventory.start(&initial.prepared.model, &selected))
+        .transpose()?;
     let mut origins = Origins::default();
     origins.selected(&initial, &selected)?;
     let initial_pours = initial_pours(&initial, &selected, &origins)?;
@@ -430,34 +550,82 @@ pub(super) fn run(doc: &Json, digest: &str) -> Result<VerbOutput, CliError> {
     let mut reports = Vec::new();
     for revision in revisions {
         let id = string(revision, "id")?;
-        let current = Snapshot::prepare(s::required(revision, "scenario")?, digest, Some(&id), Some(&history))?;
+        let current = Snapshot::prepare(
+            s::required(revision, "scenario")?,
+            digest,
+            Some(&id),
+            Some(&history),
+            driver_history.as_ref(),
+            return_history.as_ref(),
+        )?;
         let freeze_until = instant(revision, "freeze_until_us")?;
         let frozen = super::frozen(revision)?;
-        let next = match &previous {
-            None => replan::replan(&initial.prepared.model, &selected, &current.prepared.model, freeze_until, &frozen)?,
-            Some(previous) => replan::resume(previous, &current.prepared.model, freeze_until, &frozen)?,
+        let next = match (&previous, &current.prepared.drivers) {
+            (None, None) => {
+                replan::replan(&initial.prepared.model, &selected, &current.prepared.model, freeze_until, &frozen)?
+            }
+            (Some(previous), None) => replan::resume(previous, &current.prepared.model, freeze_until, &frozen)?,
+            (None, Some(drivers)) => replan::replan_with_constraint(
+                &initial.prepared.model,
+                &selected,
+                &current.prepared.model,
+                freeze_until,
+                &frozen,
+                drivers::rolling_constraint(drivers)?,
+            )?,
+            (Some(previous), Some(drivers)) => replan::resume_with_constraint(
+                previous,
+                &current.prepared.model,
+                freeze_until,
+                &frozen,
+                drivers::rolling_constraint(drivers)?,
+            )?,
         };
         origins.revision(&current, &next)?;
-        reports.push(report(&id, &next, &current, &origins)?);
+        let mut rendered = report(&id, &next, &current, &origins)?;
+        if let Some(drivers) = &current.prepared.drivers {
+            append(&mut rendered, vec![("driver_schedule", drivers::report_audit(drivers, &next)?)])?;
+            driver_history = Some(drivers::advance(drivers, &next)?);
+        }
+        if let Some(inventory) = &current.prepared.return_state {
+            return_history = Some(inventory.advance(&next)?);
+        }
+        reports.push(rendered);
         history = next.route_history();
         previous = Some(next);
+    }
+    let mut initial_snapshot = initial.descriptor;
+    if let Some(drivers) = &initial.prepared.drivers {
+        append(
+            &mut initial_snapshot,
+            vec![("driver_schedule", drivers::selection_audit(drivers, &initial.prepared.model, &selected)?)],
+        )?;
     }
     Ok(VerbOutput::DispatchReplan(JsonDocument(Json::obj(vec![
         ("scope", Json::str("Sim")),
         ("input_digest", Json::str(digest)),
         ("input_digest_scope", Json::str("ExactContainingReplayFileBytes")),
         ("history_basis", Json::str("SuppliedQualifiedSimTimetable")),
-        ("conduct_scope", Json::str("SuppliedTicketAndLoadChecksAtEachSnapshot")),
+        (
+            "conduct_scope",
+            Json::str(if driver_history.is_some() {
+                "SuppliedRollingDriverHoursReturnCustodyTicketAndLoadChecks"
+            } else if return_history.is_some() {
+                "SuppliedRollingReturnCustodyTicketAndLoadChecks"
+            } else {
+                "SuppliedTicketAndLoadChecksAtEachSnapshot"
+            }),
+        ),
         ("permission_to_release", Json::Bool(false)),
         ("replay_work", work.json()),
         ("initial_as_of_us", Json::Str(initial.prepared.model.as_of.0.to_string())),
         ("initial_pours", initial_pours),
-        ("initial_snapshot", initial.descriptor),
+        ("initial_snapshot", initial_snapshot),
         ("revisions", Json::Arr(reports)),
         (
             "limitation",
             Json::str(
-                "Supplied qualified Sim timetable and per-snapshot observations only. Historical admission is retained separately from current requalification; elapsed time cannot confirm a withheld future start. Observation availability, source authenticity, legal completeness and driver HOS are not established. No operational dispatch or release is performed.",
+                "Supplied qualified Sim timetable and per-snapshot observations only. Historical admission is retained separately from current requalification; elapsed time cannot confirm a withheld future start. Return-qualified chains preserve the opening inventory and append-only replay; driver-qualified chains preserve the previous effective clock through each new decision and evaluate the complete retained and selected duties. Observation availability, source authenticity and legal completeness are not established. No operational dispatch or release is performed.",
             ),
         ),
     ]))))

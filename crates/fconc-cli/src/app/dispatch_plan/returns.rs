@@ -1,17 +1,83 @@
 //! Bind complete returned-lot replay to fresh-batch dispatch capacity at one supplied decision.
-use super::{CliError, Json, TripIdentity, s, string};
+use super::{CliError, Json, TripIdentity, instant, s, string};
 use crate::app::load_returns;
-use fconc_core::dispatch::{returns as q, routes::Expanded};
+use fconc_core::dispatch::{Instance, Selection, replan, returns as q, routes::Expanded};
 use fconc_core::refusal::RefusalCode;
-use fconc_core::returns::{Book, LotStatus};
+use fconc_core::returns::LotStatus;
+use fconc_core::time::ConcreteTime as Time;
 use std::collections::BTreeMap;
 
-const LIMITATION: &str = "Supplied Sim return inventory at this decision only. Active returned material withholds every new-batch alternative on its original truck throughout this snapshot; no future cleanup time is inferred. Inventory completeness, source custody and authority are not authenticated. Terminal receipts are supplied handoffs, not modeled blending, new-product quality or field execution. This mode does not bind rolling inventory history, evaluate driver HOS or authorize operational release.";
+const LIMITATION: &str = "Supplied Sim return inventory only. Active returned material withholds every new-batch alternative on its original truck throughout this snapshot; no future cleanup time is inferred. Rolling replay pins the opening inventory and prior event prefix, and preserves exact previously admitted progressing trip history. New returned-load intake after the opening boundary is not modeled. Inventory completeness, source custody and authority are not authenticated. Terminal receipts are supplied handoffs, not modeled blending, new-product quality or field execution. This custody assessment does not evaluate driver HOS or authorize operational release.";
 
 pub(super) struct PreparedInventory {
-    book: Book,
     inventory: Json,
     original: q::Summary,
+    source: q::Prepared,
+    supplied: Json,
+    continuity: Json,
+}
+
+/// Private inventory prefix and exact trip admission advanced together after each verified revision.
+pub(super) struct History {
+    core: q::History,
+    supplied: Json,
+    observed: Time,
+}
+
+fn canonical(value: &Json) -> Json {
+    match value {
+        Json::Obj(fields) => {
+            let mut fields: Vec<_> = fields.iter().map(|(key, value)| (key.clone(), canonical(value))).collect();
+            fields.sort_by(|a, b| a.0.cmp(&b.0));
+            Json::Obj(fields)
+        }
+        Json::Arr(values) => Json::Arr(values.iter().map(canonical).collect()),
+        _ => value.clone(),
+    }
+}
+
+impl History {
+    fn verify(&self, value: &Json, now: Time) -> Result<usize, CliError> {
+        if now < self.observed {
+            return Err(invalid("returned-inventory history cannot move to an earlier dispatch decision"));
+        }
+        for field in ["schema", "as_of_us", "money", "opening_lots"] {
+            if s::required(value, field)? != s::required(&self.supplied, field)? {
+                return Err(invalid(format!("rolling returned inventory must retain its original {field}")));
+            }
+        }
+        let old = s::array(s::required(&self.supplied, "events")?, "prior returned events")?;
+        let current = s::array(s::required(value, "events")?, "returned events")?;
+        if !current.starts_with(old) {
+            return Err(invalid("rolling returned inventory must retain the complete ordered event prefix"));
+        }
+        for event in &current[old.len()..] {
+            if instant(event, "at_us")? < self.observed {
+                return Err(invalid("new return events cannot precede the prior dispatch observation"));
+            }
+        }
+        Ok(old.len())
+    }
+}
+
+impl PreparedInventory {
+    /// Bind the initial supplied timetable to the exact opening inventory and event history.
+    pub(super) fn start(&self, model: &Instance, selection: &Selection) -> Result<History, CliError> {
+        Ok(History {
+            core: self.source.start(model, selection)?,
+            supplied: self.supplied.clone(),
+            observed: self.original.as_of,
+        })
+    }
+
+    /// Carry continuity from the rolling report's opaque checkpoint, ignoring mutable output fields.
+    pub(super) fn advance(&self, report: &replan::Report) -> Result<History, CliError> {
+        Ok(History {
+            core: self.source.advance(report)?,
+            supplied: self.supplied.clone(),
+            observed: self.original.as_of,
+        })
+    }
 }
 
 fn invalid(detail: impl Into<String>) -> CliError {
@@ -33,11 +99,28 @@ fn boolean(value: &Json, key: &str) -> Result<bool, CliError> {
     }
 }
 
-/// Audit the unfiltered expansion so ticket/load failures cannot hide independent occupied custody.
-pub(super) fn prepare(expanded: &Expanded, value: &Json, digest: &str) -> Result<PreparedInventory, CliError> {
+/// Extend a validated inventory prefix before auditing current candidates and retained Sim history.
+pub(super) fn prepare_rolling(
+    expanded: &Expanded,
+    value: &Json,
+    digest: &str,
+    previous: Option<&History>,
+) -> Result<PreparedInventory, CliError> {
+    let supplied = canonical(value);
+    let retained_events = previous.map(|old| old.verify(&supplied, expanded.instance.as_of)).transpose()?;
     let (book, inventory) = load_returns::evaluate(value, digest, "ContainingDispatchInputFile")?;
-    let original = q::audit(expanded, &book)?;
-    Ok(PreparedInventory { book, inventory, original })
+    let source = q::prepare(expanded, &book, previous.map(|old| &old.core))?;
+    let original = source.summary().clone();
+    let continuity = Json::obj(vec![
+        (
+            "basis",
+            Json::str(if previous.is_some() { "AppendOnlySuppliedReturnReplay" } else { "InitialSuppliedInventory" }),
+        ),
+        ("previous_observed_us", previous.map_or(Json::Null, |old| number(old.observed.0))),
+        ("retained_events", retained_events.map_or(Json::Null, number)),
+        ("opening_intake", Json::str("FixedForReplay")),
+    ]);
+    Ok(PreparedInventory { inventory, original, source, supplied, continuity })
 }
 
 fn lot(value: &q::LotCustody) -> Result<Json, CliError> {
@@ -79,13 +162,13 @@ fn truck(value: &q::TruckCustody) -> Result<Json, CliError> {
     ]))
 }
 
-/// Recompute the final filter from the book after all original ticket/load evidence has been consumed.
-pub(super) fn qualify(
+/// Preserve the private original assessment for subsequent initial-selection or revision checkpointing.
+pub(super) fn qualify_ref(
     expanded: Expanded,
-    prepared: PreparedInventory,
+    prepared: &PreparedInventory,
     load_report: &Json,
 ) -> Result<(Expanded, Json), CliError> {
-    let (expanded, final_custody) = q::qualify(expanded, &prepared.book)?;
+    let (expanded, final_custody) = prepared.source.qualify(expanded)?;
     let mut load_results = BTreeMap::<TripIdentity, &Json>::new();
     // This is an internally generated, core-bounded report rather than a caller-supplied input array.
     let Json::Arr(original_candidates) = s::required(load_report, "candidates")? else {
@@ -114,6 +197,7 @@ pub(super) fn qualify(
         candidates.push(Json::obj(vec![
             ("identity", reference(&custody.key.pour, &custody.key.load, &custody.alternative)),
             ("candidate", s::required(load, "candidate")?.clone()),
+            ("retained_history", Json::Bool(custody.retained_history)),
             ("custody_admitted", Json::Bool(custody.admitted)),
             ("load_admitted", Json::Bool(load_admitted)),
             ("ticket_admitted", Json::Bool(ticket_admitted)),
@@ -139,7 +223,8 @@ pub(super) fn qualify(
         ("withheld", number(candidates.len() - admitted)),
         ("candidates", Json::Arr(candidates)),
         ("trucks", Json::Arr(trucks)),
-        ("inventory", prepared.inventory),
+        ("inventory", prepared.inventory.clone()),
+        ("continuity", prepared.continuity.clone()),
         ("limitation", Json::str(LIMITATION)),
     ]);
     Ok((expanded, output))

@@ -520,8 +520,8 @@ Insertion, repair and the exact comparator all use the same filtered candidates.
 
 This decision snapshot assumes no future cleanup time. Recorded clearance removes the custody exclusion;
 ordinary route, shift and booking constraints still apply. It does not imply travel back to the plant,
-authenticated inventory completeness, rolling execution history or operational permission. Both rolling replan
-formats reject this schema until return-history continuity has its own binding contract.
+authenticated inventory completeness or operational permission. The qualified rolling replay accepts this
+schema with the continuous inventory transcript described below.
 
 ## Audit driver hours from complete supplied histories
 
@@ -589,8 +589,36 @@ remaining hours. A repair can change a prior assignment even when no truck, plan
 
 `driver_qualification` keeps the original candidate bindings and baseline audits. Every reported schedule
 has its own `driver_schedule` with assignments, reconstructed duty clocks and findings; selected trips name
-their driver and link to that audit. The checks establish only the supplied Sim snapshot. Both rolling
-replan formats reject this schema until retained driver-history continuity has a binding implementation.
+their driver and link to that audit. Snapshot checks can be continued through the qualified rolling replay.
+
+## Keep staffed dispatch and returned custody continuous across revisions
+
+```bash
+fconc dispatch replan --input fixtures/dispatch/driver_qualified_replan.json
+```
+
+The worked replay starts with a two-load, **16 yd³** pour. At the first revision, the lead truck has already
+started and a new load restriction holds the remaining trip. The next revision recovers the pour with a later
+second trip; the final revision records both completed trips. The first driver's elapsed work survives every
+revision, including the held partial pour. Each result exposes the actual reconstructed clock for a separate
+`driver clocks` audit, alongside the original driver, ticket, load and custody references.
+
+The outer schema remains `fconc.dispatch.qualified-replan.v1`. Its initial snapshot chooses load-, return-, or
+driver-qualified routes, and every revision keeps that same schema. A staffed revision supplies a complete
+clock whose elapsed duty, radius and evidence match the previous verified timetable through the **new**
+decision time. It may change the future suffix and explicitly available on-duty windows. An elapsed driving
+interval cannot become rest, an existing driver cannot disappear, and a clock cannot jump beyond the preceding
+coverage. Started trips retain their original driver and every driving phase; held future starts remain
+unconfirmed. Warm starts and repair searches check cumulative driver hours and overlapping assignments together.
+
+Returned inventory keeps the original opening lots, monetary basis and complete event prefix. Append disposal,
+delivery or other supported lifecycle events to the existing transcript, finishing at the new decision time.
+Only a valid complete disposition frees the occupied truck; deleting a lot or an earlier event does not.
+Object-key reordering is harmless, while event reordering and backdating are rejected. This bounded mode does
+not introduce newly returned loads after its opening boundary.
+
+All of these results remain supplied-input Sim calculations with `permission_to_release: false`. They do not
+authenticate driver records, inventory completeness, legal applicability or operational execution.
 
 ## Compare a paid reservation with a firm job
 

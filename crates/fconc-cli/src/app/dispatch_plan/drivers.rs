@@ -1,19 +1,43 @@
 //! Bind supplied complete driver clocks to the same joint schedule checked by every planner.
 use super::{CliError, Json, TripIdentity, count, instant, rows, s, string, window};
 use crate::app::driver_clocks as audit_cli;
-use fconc_core::dispatch::{Instance, Selection, drivers as q, load_limits::CandidateKey, routes::Expanded};
+use fconc_core::dispatch::{Instance, Selection, drivers as q, load_limits::CandidateKey, replan, routes::Expanded};
 use fconc_core::refusal::RefusalCode;
 use fconc_core::time::Span;
 use std::collections::BTreeMap;
 
-const LIMITATION: &str = "Supplied Sim driver identities, contiguous duty histories, fixed future work and rest, staffed availability, candidate assignments and geodesic radii only. Candidate assignability establishes an explicit binding and covered availability; hours of service are evaluated on each complete selected driver timeline. Fixed future driving must already pass its independent baseline audit; a proposed trip cannot repair missing exception support for that fixed work. Original bindings remain visible even when ticket, measured-load or return-custody checks remove their candidates. No inferred rest, driver substitution, authentication of records or legal applicability, rolling duty-history continuity or operational release is established.";
+const LIMITATION: &str = "Supplied Sim driver identities, contiguous duty histories, fixed future work and rest, staffed availability, candidate assignments and geodesic radii only. Candidate assignability establishes an explicit binding; new work additionally needs covered availability, while rolling history retains verified assignments; hours of service are evaluated on each complete selected driver timeline. Fixed future driving must already pass its independent baseline audit; a proposed trip cannot repair missing exception support for that fixed work. Original bindings remain visible even when ticket, measured-load or return-custody checks remove their candidates. No inferred rest, driver substitution, authentication of records or legal applicability, or operational release is established. Historical continuity is stated separately by the containing rolling replay.";
 
 pub(super) struct Prepared {
-    pub(super) constraint: q::Prepared,
+    constraint: Constraint,
     digest: String,
     supplied: Json,
     links: BTreeMap<TripIdentity, (String, bool)>,
+    bindings: BTreeMap<TripIdentity, q::Assignment>,
 }
+
+enum Constraint {
+    Snapshot(q::Prepared),
+    Rolling(q::rolling::Prepared),
+}
+
+impl Constraint {
+    fn baseline(&self) -> &[q::DriverAudit] {
+        match self {
+            Self::Snapshot(value) => value.baseline(),
+            Self::Rolling(value) => value.baseline(),
+        }
+    }
+
+    fn candidates(&self) -> &[q::CandidateBinding] {
+        match self {
+            Self::Snapshot(value) => value.candidates(),
+            Self::Rolling(value) => value.candidates(),
+        }
+    }
+}
+
+pub(super) use q::rolling::History;
 
 fn invalid(detail: impl Into<String>) -> CliError {
     CliError::domain(RefusalCode::InfeasibleAction, detail)
@@ -90,9 +114,22 @@ fn assignment(row: &Json) -> Result<q::Assignment, CliError> {
 
 /// Bind the original candidate universe before any independent qualifier removes alternatives.
 pub(super) fn prepare(expanded: &Expanded, doc: &Json, digest: &str) -> Result<Prepared, CliError> {
+    prepare_with_history(expanded, doc, digest, None)
+}
+
+pub(super) fn prepare_with_history(
+    expanded: &Expanded,
+    doc: &Json,
+    digest: &str,
+    history: Option<&History>,
+) -> Result<Prepared, CliError> {
     let plans = rows(doc, "driver_clocks", driver_plan)?;
     let assignments = rows(doc, "driver_assignments", assignment)?;
-    let constraint = q::prepare(expanded, plans, assignments)?;
+    let declared: BTreeMap<_, _> = assignments.iter().map(|a| (a.key.clone(), a.clone())).collect();
+    let constraint = match history {
+        None => Constraint::Snapshot(q::prepare(expanded, plans, assignments)?),
+        Some(previous) => Constraint::Rolling(q::rolling::prepare(expanded, plans, assignments, previous)?),
+    };
     let links = constraint
         .candidates()
         .iter()
@@ -105,11 +142,23 @@ pub(super) fn prepare(expanded: &Expanded, doc: &Json, digest: &str) -> Result<P
             })
         })
         .collect();
+    let bindings = constraint
+        .candidates()
+        .iter()
+        .filter_map(|candidate| {
+            declared.get(&candidate.key).map(|binding| {
+                (
+                    (candidate.key.pour.clone(), candidate.key.load.clone(), candidate.alternative.clone()),
+                    binding.clone(),
+                )
+            })
+        })
+        .collect();
     let supplied = Json::obj(vec![
         ("driver_clocks", s::required(doc, "driver_clocks")?.clone()),
         ("driver_assignments", s::required(doc, "driver_assignments")?.clone()),
     ]);
-    Ok(Prepared { constraint, digest: digest.to_owned(), supplied, links })
+    Ok(Prepared { constraint, digest: digest.to_owned(), supplied, links, bindings })
 }
 
 fn driver_audit(value: &q::DriverAudit, digest: &str) -> Result<Json, CliError> {
@@ -145,7 +194,14 @@ pub(super) fn summary(value: &Prepared) -> Result<Json, CliError> {
         ("input_digest", Json::str(&value.digest)),
         ("input_digest_scope", Json::str("ContainingDispatchInputFile")),
         ("binding_scope", Json::str("OriginalRoutedCandidatesBeforeTicketLoadAndCustodyFilters")),
-        ("binding_interpretation", Json::str("DeclaredDriverAndCoveredOnDutyAvailabilityOnly")),
+        (
+            "binding_interpretation",
+            Json::str(if matches!(&value.constraint, Constraint::Rolling(_)) {
+                "VerifiedRetainedAssignmentOrDeclaredDriverWithCoveredNewAvailability"
+            } else {
+                "DeclaredDriverAndCoveredOnDutyAvailabilityOnly"
+            }),
+        ),
         ("hos_scope", Json::str("CompleteSelectedSchedule")),
         ("generated", number(candidates.len())),
         ("assignable", number(assignable)),
@@ -169,7 +225,13 @@ pub(super) fn summary(value: &Prepared) -> Result<Json, CliError> {
 
 /// Retain the reconstructed chronology, its complete audit, and every stable selected assignment.
 pub(super) fn selection_audit(value: &Prepared, input: &Instance, selection: &Selection) -> Result<Json, CliError> {
-    let report = value.constraint.audit_selection(input, selection)?;
+    let Constraint::Snapshot(constraint) = &value.constraint else {
+        return Err(invalid("rolling driver audits require the private replan checkpoint"));
+    };
+    render_selection(&constraint.audit_selection(input, selection)?, &value.digest, false)
+}
+
+fn render_selection(report: &q::SelectionAudit, digest: &str, rolling: bool) -> Result<Json, CliError> {
     let assignments = report
         .assignments
         .iter()
@@ -185,20 +247,64 @@ pub(super) fn selection_audit(value: &Prepared, input: &Instance, selection: &Se
         .collect();
     Ok(Json::obj(vec![
         ("evaluation", Json::str("CompletedSelectedDriverAudit")),
-        ("scope", Json::str("SuppliedCompleteSelectedDriverTimeline")),
+        (
+            "scope",
+            Json::str(if rolling {
+                "SuppliedRetainedAndSelectedDriverTimeline"
+            } else {
+                "SuppliedCompleteSelectedDriverTimeline"
+            }),
+        ),
         ("permission_to_release", Json::Bool(false)),
         ("admissible", Json::Bool(report.admissible)),
         ("admission_refusal", refusal(report.refusal)),
         (
             "drivers",
-            Json::Arr(
-                report.drivers.iter().map(|driver| driver_audit(driver, &value.digest)).collect::<Result<_, _>>()?,
-            ),
+            Json::Arr(report.drivers.iter().map(|driver| driver_audit(driver, digest)).collect::<Result<_, _>>()?),
         ),
         ("assignments", Json::Arr(assignments)),
         ("conflicts", Json::Arr(report.conflicts.iter().map(|detail| Json::str(detail)).collect())),
         ("limitation", Json::str(LIMITATION)),
     ]))
+}
+
+pub(super) fn plan(value: &Prepared, input: &Instance) -> Result<fconc_core::dispatch::Report, CliError> {
+    let Constraint::Snapshot(constraint) = &value.constraint else {
+        return Err(invalid("rolling driver snapshots require dispatch replan"));
+    };
+    Ok(constraint.plan(input)?)
+}
+
+pub(super) fn start(value: &Prepared, input: &Instance, selection: &Selection) -> Result<History, CliError> {
+    let Constraint::Snapshot(constraint) = &value.constraint else {
+        return Err(invalid("driver history must start from an initial qualified snapshot"));
+    };
+    Ok(History::start(constraint, input, selection)?)
+}
+
+pub(super) fn rolling_constraint(value: &Prepared) -> Result<&dyn replan::ReplanConstraint, CliError> {
+    match &value.constraint {
+        Constraint::Rolling(constraint) => Ok(constraint),
+        Constraint::Snapshot(_) => Err(invalid("rolling driver snapshot lost its verified history")),
+    }
+}
+
+pub(super) fn report_audit(value: &Prepared, report: &replan::Report) -> Result<Json, CliError> {
+    match &value.constraint {
+        Constraint::Rolling(constraint) => render_selection(&constraint.audit_report(report)?, &value.digest, true),
+        Constraint::Snapshot(_) => Err(invalid("rolling driver audit lost its verified history")),
+    }
+}
+
+pub(super) fn advance(value: &Prepared, report: &replan::Report) -> Result<History, CliError> {
+    match &value.constraint {
+        Constraint::Rolling(constraint) => Ok(constraint.advance(report)?),
+        Constraint::Snapshot(_) => Err(invalid("rolling driver checkpoint lost its verified history")),
+    }
+}
+
+pub(super) fn binding<'a>(value: &'a Prepared, key: &TripIdentity) -> Option<&'a q::Assignment> {
+    value.bindings.get(key)
 }
 
 /// Resolve selected driver links by original natural identity, never a filtered array position.
