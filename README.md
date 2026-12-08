@@ -409,11 +409,49 @@ reasons, warm starts, changes and search-limit flags. Conflicting retained capac
 Search exhaustion is reported as a limit, never an infeasibility proof. A withdrawn future start does not
 become executed history merely because its scheduled time has passed.
 
-Every snapshot uses `fconc.dispatch.plan.v1` finite alternatives; route expansion and ticket qualification
-remain separate commands. Commitments describe downtime and other work, excluding retained trips that the
+These finite replay examples use `fconc.dispatch.plan.v1` alternatives. Commitments describe downtime and other work, excluding retained trips that the
 replanner books itself. Checkpoints are produced internally during this replay and cannot be supplied by
 the caller. Results describe timing and capacity on a supplied Sim timetable, not authenticated execution
 or permission to dispatch.
+
+## Keep load qualification through rolling revisions
+
+Use qualified replay when revised measurements, route permits and discharge-ticket terms must remain
+binding throughout the schedule:
+
+```bash
+fconc dispatch replan --input fixtures/dispatch/qualified_replan.json
+```
+
+The fixture starts with two 8 yd³ loads. Its first revision holds the second load after revised weight
+evidence fails, preserving the first truck's started work and occupancy. The next revision restores a
+qualified second load at a later start, and the final revision retains both completed loads after all
+current alternatives and load-evidence entries have been removed.
+
+The outer schema is `fconc.dispatch.qualified-replan.v1`. Its `initial` snapshot and every revision's
+`scenario` must use `fconc.dispatch.load-qualified-routes.v1`, including the complete ticket and measured-load
+evidence. The initial selection must name alternatives that passed both checks. Each revision regenerates
+the applicable candidates and applies the same qualification before replanning; a finite or ticket-only
+snapshot is rejected in this mode.
+
+A tentative trip that loses qualification can move to a qualified alternative. A started, imminent or
+explicitly frozen trip retains its exact history and remaining occupied capacity when revised evidence
+withholds it, and the affected pour is held. A later valid continuation can recover the held pour through
+the controller's private checkpoint. Elapsed time cannot turn an unconfirmed withdrawn start into a delivery.
+
+Only identities from the verified initial selection or an internally verified prior checkpoint can regenerate
+past starts. Ordinary new candidates remain subject to the current decision clock. Current evidence must
+match the regenerated candidates, including retained history and valid future alternatives.
+
+Audit references identify both the candidate and its snapshot. Historical admitting evidence remains attached
+to the original trip, while current eligibility is reported separately. Each snapshot has a tagged initial or
+revision identity and a digest over recursively key-sorted JSON; the outer `input_digest` still binds the exact
+replay file bytes. All per-candidate refusals and complete supplied audit inputs remain inspectable.
+
+The entire replay is bounded before qualification by 8,192 attempted candidate combinations, 32,768 supplied
+constraints and 131,072 counted evidence items, in addition to the 32-revision and 4 MiB input limits. The scope
+is supplied Sim ticket and load checks at each snapshot, with `permission_to_release: false`. Evidence
+authentication, complete route-law discovery, driver HOS and operational dispatch remain outside this replay.
 
 ## Compare a paid reservation with a firm job
 

@@ -5,7 +5,7 @@ mod routes;
 mod tickets;
 
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
-use fconc_core::dispatch::routes::Trace;
+use fconc_core::dispatch::routes::{Counts, History, Trace};
 use fconc_core::dispatch::{self, Commitment, Instance, Kind, Load, Pour, Selection, Trip, WaitReason};
 use fconc_core::time::{ConcreteTime as Time, Interval};
 use fconc_core::units::Rational;
@@ -183,15 +183,40 @@ fn schedule(
     )
 }
 
-pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
-    let input = s::load(args)?;
-    let doc = &input.value;
+type TripIdentity = (String, String, String);
+
+struct PreparedSnapshot {
+    model: Instance,
+    generation: Option<(Vec<Vec<Vec<Trace>>>, Counts)>,
+    ticket_report: Option<fconc_core::dispatch::tickets::Summary>,
+    load_report: Option<Json>,
+    original_trips: BTreeMap<TripIdentity, Trip>,
+}
+
+fn original_trips(model: &Instance) -> BTreeMap<TripIdentity, Trip> {
+    model
+        .pours
+        .iter()
+        .flat_map(|pour| {
+            pour.loads.iter().flat_map(move |load| {
+                load.alternatives
+                    .iter()
+                    .map(move |trip| ((pour.id.clone(), load.id.clone(), trip.id.clone()), trip.clone()))
+            })
+        })
+        .collect()
+}
+
+fn prepare_snapshot(doc: &Json, digest: &str, history: Option<&History>) -> Result<PreparedSnapshot, CliError> {
     let mut ticket_report = None;
     let mut load_report = None;
+    let original;
     let (model, generation) = match string(doc, "schema")?.as_str() {
         "fconc.dispatch.plan.v1" => {
             s::object(doc, "dispatch plan", &["schema", "as_of_us", "resources", "commitments", "pours"])?;
-            (instance(doc, load)?, None)
+            let model = instance(doc, load)?;
+            original = original_trips(&model);
+            (model, None)
         }
         schema @ ("fconc.dispatch.routes.v1"
         | "fconc.dispatch.ticketed-routes.v1"
@@ -206,10 +231,10 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
                 fields.extend(["route_segments", "load_evidence"]);
             }
             s::object(doc, "route dispatch", &fields)?;
-            let mut expansion = routes::read(doc)?;
+            let mut expansion = routes::read(doc, history)?;
+            original = original_trips(&expansion.instance);
             if is_load_qualified {
-                let (qualified, ticket, load) =
-                    load_limits::qualify(expansion, tickets::read(doc)?, doc, &input.digest.to_hex())?;
+                let (qualified, ticket, load) = load_limits::qualify(expansion, tickets::read(doc)?, doc, digest)?;
                 expansion = qualified;
                 ticket_report = Some(ticket);
                 load_report = Some(load);
@@ -226,6 +251,13 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
             ));
         }
     };
+    Ok(PreparedSnapshot { model, generation, ticket_report, load_report, original_trips: original })
+}
+
+pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
+    let input = s::load(args)?;
+    let PreparedSnapshot { model, generation, ticket_report, load_report, .. } =
+        prepare_snapshot(&input.value, &input.digest.to_hex(), None)?;
     let traces = generation.as_ref().map(|(v, _)| v.as_slice());
     let report = dispatch::plan(&model)?;
     let load_qualified = load_report.is_some();

@@ -367,8 +367,8 @@ containing file's exact-byte digest, explicitly labelled
 `audit_digest_scope: "ContainingDispatchInputFile"`; the complete output remains bound into the envelope anchor.
 The conduct scope is `SuppliedTicketAndLoadChecksAtPlannedDeparture`, with `permission_to_release: false`.
 Observation availability, sources, permits and required-manifest completeness remain unauthenticated supplied
-declarations. This path does not evaluate driver HOS or perform operational dispatch, and it does not extend the
-finite-snapshot `dispatch replan` input. Older dispatch schemas retain their existing behavior and scopes.
+declarations. This path does not evaluate driver HOS or perform operational dispatch. The separate qualified
+rolling-replay schema is described below. Older dispatch schemas retain their existing behavior and scopes.
 
 Run `fconc dispatch plan --input fixtures/dispatch/load_qualified_routes.json`. Its overweight `T-heavy`
 candidate and ticket-refused `T-ticket` candidate remain visible while all three schedulers select `T-ok` for
@@ -423,7 +423,56 @@ Fixtures cover plant outage, exact truck return, full completion and partial-pou
 Ten CLI regressions cover those paths plus capacity conflicts, explicit frozen identities,
 bounded continuation search, unconfirmed future starts, reordered identities, malformed inputs,
 original-timetable verification and deterministic byte provenance. The scope is supplied Sim
-timing/capacity, with no route/ticket integration or claim of BD-023 gate completion.
+timing/capacity. The qualified schema below adds route, ticket and load checks without claiming BD-023 gate completion.
+
+## Qualified rolling dispatch revisions
+
+`dispatch replan --input PATH` also accepts `fconc.dispatch.qualified-replan.v1`. It uses the same outer
+`initial`, `selection` and ordered `revisions` structure, requiring `fconc.dispatch.load-qualified-routes.v1`
+for the initial snapshot and every revision's scenario. A finite, route-only or ticket-only snapshot refuses
+the qualified replay; no revision can downgrade the qualification scope. All snapshots use the same prepared
+route expansion and ticket/load qualifier as `dispatch plan`.
+
+The explicit initial selection is resolved against the qualified initial alternatives and verified by the
+core timetable replay. A withheld candidate cannot become original selected history. Initial verified route
+history and subsequent history derived from the core's private checkpoint allow only those exact natural
+candidate identities to regenerate before the current decision clock. The clock is never lowered, and the
+ordinary scheduling guard still excludes a past start for new work. Current route timing is regenerated
+independently, so a changed frozen trip is held rather than silently substituted.
+
+Each revision qualifies every regenerated candidate before calling core replan/resume. Revised weight,
+axle/group/posting limits, permit coverage and discharge-ticket terms remain binding. A failed tentative
+alternative can be replaced or waitlisted. A failed fixed alternative retains its historical phases and
+remaining occupancy with a hold. Later feasible evidence can recover a held partial pour through the private
+checkpoint. A withheld future start remains unconfirmed after its timestamp passes. Per-candidate load and
+ticket outcomes remain distinct even when both checks refuse.
+
+Historical admitting audit references and current qualification references are separate. References use
+tagged snapshot identities (`Initial` or `Revision` with its id), snapshot digests and stable pour/load/alternative
+identities. A withheld or changed current candidate cannot replace a trip's historical admitting reference.
+Origin lookup binds the exact trip, requested volume and pump, including after a wholly waitlisted pour
+is admitted again with changed order context. Current admission and exact-trip/context matching are reported
+separately. Historical rendered route traces remain unchanged; the current candidate's audit exposes its
+current departure and arrival forecast even when waiting at the site preserves the same discharge chronology.
+Complete old history remains inspectable
+when later snapshots omit completed candidates. An initial snapshot and a revision named `initial` have
+different tagged identities.
+
+The snapshot digest uses domain-separated BLAKE3 over `RecursiveKeySortedJsonV1`: object keys are sorted
+recursively and array order is preserved. It identifies parsed snapshot content, independently of the outer
+`input_digest` binding the exact replay file bytes. Nested load audits keep that containing-file digest scope.
+Each snapshot retains its generation counts, ticket qualification, full load qualification and supplied inputs.
+
+Preflight checks the complete replay before any expansion or load audit: at most 8,192 attempted candidate
+combinations, 32,768 supplied constraints and 131,072 counted evidence items across the initial snapshot and
+all revisions. Per-snapshot qualifier limits, at most 32 revisions and the 4 MiB strict input limit remain in
+force. All exact timestamps, volumes and counts retain canonical string encoding and duplicate-key refusal.
+
+The result uses `history_basis: SuppliedQualifiedSimTimetable`,
+`conduct_scope: SuppliedTicketAndLoadChecksAtEachSnapshot` and `permission_to_release: false`.
+Sources, observation availability, permit authority and manifest completeness remain supplied declarations;
+the replay does not authenticate execution, evaluate driver HOS or authorize dispatch.
+The worked scenario is `fixtures/dispatch/qualified_replan.json`.
 
 ## Load-water adjustment replay
 

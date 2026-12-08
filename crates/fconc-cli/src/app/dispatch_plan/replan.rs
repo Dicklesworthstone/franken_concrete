@@ -1,4 +1,5 @@
 //! Replay rolling revisions without accepting caller-authored internal checkpoints.
+mod qualified;
 
 use super::{CliError, Instance, Json, JsonDocument, Selection, VerbOutput, instant, s, string};
 use fconc_core::dispatch::WaitReason;
@@ -208,8 +209,11 @@ pub(super) fn run(args: &[String]) -> Result<VerbOutput, CliError> {
     let input = s::load(args)?;
     let doc = &input.value;
     s::object(doc, "dispatch replan", &["schema", "initial", "selection", "revisions"])?;
+    if string(doc, "schema")? == "fconc.dispatch.qualified-replan.v1" {
+        return qualified::run(doc, &input.digest.to_hex());
+    }
     if string(doc, "schema")? != "fconc.dispatch.replan.v1" {
-        return Err(CliError::usage("expected fconc.dispatch.replan.v1"));
+        return Err(CliError::usage("expected fconc.dispatch.replan.v1 or fconc.dispatch.qualified-replan.v1"));
     }
     let initial = snapshot(s::required(doc, "initial")?)?;
     let selected = selection(s::required(doc, "selection")?, &initial)?;

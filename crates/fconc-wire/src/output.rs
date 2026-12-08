@@ -378,7 +378,8 @@ pub fn schema_json(id: &str) -> Option<Json> {
         "FMT-DISPATCH-REPLAN-IN-1" => &["schema", "initial", "selection", "revisions"],
         "FMT-DISPATCH-REPLAN-OUT-1" => &[
             "scope", "input_digest", "history_basis", "conduct_scope", "initial_as_of_us",
-            "initial_pours", "revisions",
+            "initial_pours", "initial_snapshot", "permission_to_release", "input_digest_scope",
+            "replay_work", "revisions", "limitation",
         ],
         "FMT-DISPATCH-PLAN-IN-1" => &[
             "schema",

@@ -1,6 +1,8 @@
 //! Strict route/shift input form for dispatch planning.
 use super::{CliError, Json, count, instance, instant, rows, s, string};
-use fconc_core::dispatch::routes::{Expanded, LoadRequest, Qualification, Route, Shift, expand};
+use fconc_core::dispatch::routes::{
+    Expanded, History, LoadRequest, Qualification, Route, Shift, expand, expand_with_history,
+};
 use fconc_core::time::{ConcreteTime, Span};
 use std::collections::BTreeMap;
 
@@ -36,7 +38,7 @@ fn request(row: &Json) -> Result<LoadRequest, CliError> {
     })
 }
 
-pub(super) fn read(doc: &Json) -> Result<Expanded, CliError> {
+pub(super) fn read(doc: &Json, history: Option<&History>) -> Result<Expanded, CliError> {
     let input = instance(doc, request)?;
     let mut routes = BTreeMap::new();
     for row in s::array(s::required(doc, "routes")?, "routes")? {
@@ -64,5 +66,8 @@ pub(super) fn read(doc: &Json) -> Result<Expanded, CliError> {
             return Err(CliError::usage("duplicate truck shift"));
         }
     }
-    Ok(expand(input, routes, shifts)?)
+    Ok(match history {
+        Some(history) => expand_with_history(input, routes, shifts, history)?,
+        None => expand(input, routes, shifts)?,
+    })
 }

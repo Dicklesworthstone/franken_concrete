@@ -543,13 +543,15 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                 (
                     "dispatch_replan_inputs",
                     Json::Arr(vec![
-                        Json::str("dispatch replan --input PATH accepts fconc.dispatch.replan.v1 with initial, selection and 1..=32 ordered revisions."),
-                        Json::str("Every snapshot uses finite fconc.dispatch.plan.v1 alternatives. Each initial pour is explicitly selected by stable load/alternative names or waitlisted with trips=null."),
+                        Json::str("dispatch replan --input PATH accepts fconc.dispatch.replan.v1 or fconc.dispatch.qualified-replan.v1 with initial, selection and 1..=32 ordered revisions."),
+                        Json::str("Legacy replay uses finite fconc.dispatch.plan.v1 snapshots. Qualified replay requires fconc.dispatch.load-qualified-routes.v1 for the initial snapshot and every revision; qualification cannot be downgraded. Each initial pour is explicitly selected by stable load/alternative names or waitlisted with trips=null."),
                         Json::str("Each revision supplies a unique id, a complete scenario, an exact freeze_until_us string and explicit frozen pour/load identities. Decision clocks cannot move backward; each freeze horizon must be at or after its decision time."),
                         Json::str("Started, completed, imminent and explicitly frozen trips retain their original phases. Keep downtime and other work in commitments; do not book retained trips again."),
                         Json::str("A held partial pour retains discharged volume and occupied capacity and can resume when a feasible continuation returns. A withdrawn future start is never treated as executed just because the clock advances."),
                         Json::str("Outputs distinguish complete-pour volume from discharged volume, preserve hold/search-limit reasons, and globally withhold new dispatch when retained capacity conflicts."),
-                        Json::str("The command verifies the original timetable and uses only internally produced checkpoints between revisions. It does not accept caller-authored checkpoints or establish ticket qualification, actual execution or dispatch permission."),
+                        Json::str("Qualified replay applies all supplied ticket and measured-load checks before every revision. Only identities from the verified initial selection or private prior checkpoint can regenerate past starts; current evidence must match those historical candidates and the valid future candidates."),
+                        Json::str("Historical admitting audits remain distinct from current eligibility audits, with snapshot identities and canonical snapshot digests. A newly invalid fixed candidate holds its pour while its original occupancy and history remain recorded."),
+                        Json::str("The command verifies the original timetable and uses only internally produced checkpoints between revisions. It does not accept caller-authored checkpoints or establish evidence authenticity, complete route law, driver HOS, actual execution or dispatch permission."),
                     ]),
                 ),
                 (
