@@ -47,6 +47,37 @@ pub struct FrozenTrip {
     progresses: bool,
 }
 
+impl FrozenTrip {
+    /// Whether this retained Sim timetable is allowed to advance through its elapsed phases.
+    ///
+    /// During a search this describes the complete candidate selection being checked, and in a
+    /// report it describes the saved continuation. A future trip in a held pour does not progress.
+    /// Started and completed physical history continues to progress even when its pour is held.
+    #[must_use]
+    pub fn progresses(&self) -> bool {
+        self.progresses
+    }
+}
+
+/// A deterministic joint conduct check on a complete rolling continuation and all retained history.
+///
+/// `input` contains the original immutable trip for each frozen load, including completed loads that
+/// no longer have a current alternative. `selection` contains only whole pours. `frozen` independently
+/// retains every fixed load, including loads in held pours; selected frozen trips appear in both and
+/// must be counted once. Checks must not retain mutable state between probes or treat insertion order
+/// as chronology. The caller must separately establish the original supplied schedule's conduct.
+pub trait ReplanConstraint {
+    /// Whether this entire continuation is supported by the current conduct evidence.
+    ///
+    /// False for the frozen-only baseline withholds all new dispatch while preserving physical
+    /// history. Malformed evidence returns an error, rather than a false feasibility assertion.
+    fn allows(&self, input: &Instance, selection: &Selection, frozen: &[FrozenTrip]) -> Result<bool>;
+
+    /// Conservative work units for one complete check, including all fixed history and evidence.
+    /// Each check costs 1..=1,000,000 units against one shared million-unit bound per revision.
+    fn work_per_check(&self, input: &Instance) -> usize;
+}
+
 /// Why a pour cannot receive a complete revised dispatch plan.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HoldReason {
@@ -58,6 +89,8 @@ pub enum HoldReason {
     FrozenWindowViolation,
     /// New hard occupancy or capacity contradicts an immutable trip's remaining occupancy.
     FrozenCapacityConflict,
+    /// Current conduct evidence does not support the immutable/fixed baseline.
+    FrozenConductConflict,
     /// The remaining loads cannot be completed around the fixed history in this search.
     NoFeasibleContinuation,
     /// The bounded search ended before finding a complete continuation.
@@ -141,7 +174,7 @@ pub struct Report {
     pub warm_started_pours: usize,
     /// At least one insertion/exchange ended at its bound; this is not an infeasibility proof.
     pub budget_limited: bool,
-    /// Fixed occupancy conflicts with the current hard calendar; every new dispatch is withheld.
+    /// The fixed calendar or conduct baseline fails; every new dispatch is withheld.
     pub dispatch_withheld: bool,
     checkpoint: Checkpoint,
 }
@@ -155,6 +188,16 @@ impl Report {
     pub fn route_history(&self) -> super::routes::History {
         let prior = &self.checkpoint;
         history(&prior.input, &prior.selection, &prior.retained)
+    }
+
+    /// Assess the actual saved continuation and history, ignoring mutable presentation fields.
+    ///
+    /// The closure receives only shared references and cannot alter the opaque checkpoint. Frozen
+    /// future trips that this revision held have `progresses() == false`. This supports a final
+    /// evidence audit or an independently owned continuity token without trusting public report edits.
+    pub fn assess<T>(&self, assess: impl FnOnce(&Instance, &Selection, &[FrozenTrip]) -> Result<T>) -> Result<T> {
+        let prior = &self.checkpoint;
+        assess(&prior.input, &prior.selection, &prior.retained)
     }
 }
 
@@ -182,7 +225,7 @@ struct State {
     history: Vec<FrozenTrip>,
     holds: Vec<Vec<Hold>>,
     completed: Vec<bool>,
-    blocked: bool,
+    blocked: Option<HoldReason>,
 }
 
 fn replay_previous(previous: &Instance, selected: &Selection) -> Result<()> {
@@ -271,7 +314,7 @@ impl State {
             history: Vec::new(),
             holds: vec![Vec::new(); n],
             completed: vec![false; n],
-            blocked: false,
+            blocked: None,
         };
         for (prior, picks) in previous.pours.iter().zip(selected) {
             if picks.is_none() && !retained.iter().any(|f| f.pour == prior.id) {
@@ -381,7 +424,7 @@ impl State {
                     match occupy(&mut next, format!("retained:{p}:{l}:{phase}"), resource, window, 1) {
                         Ok(()) => {}
                         Err(error) if error.code == RefusalCode::CapacityDoubleAllocated => {
-                            state.blocked = true;
+                            state.blocked = Some(HoldReason::FrozenCapacityConflict);
                             state.holds[p].push(hold(
                                 HoldReason::FrozenCapacityConflict,
                                 Some(&now.loads[l].id),
@@ -463,6 +506,22 @@ impl State {
             .collect()
     }
 
+    fn retained(&self, selected: &Selection) -> Vec<FrozenTrip> {
+        let admitted: BTreeSet<_> = self
+            .input
+            .pours
+            .iter()
+            .zip(selected)
+            .filter_map(|(pour, picks)| picks.as_ref().map(|_| pour.id.as_str()))
+            .collect();
+        let mut retained = self.history.clone();
+        for frozen in &mut retained {
+            frozen.progresses = matches!(frozen.reason, FrozenReason::Started | FrozenReason::Completed)
+                || admitted.contains(frozen.pour.as_str());
+        }
+        retained
+    }
+
     fn could_free(&self, target: usize, incumbent: usize, selected: &[usize]) -> bool {
         let a = &self.input.pours[target];
         let b = &self.input.pours[incumbent];
@@ -481,15 +540,59 @@ impl State {
     }
 }
 
-struct Search<'a> {
+struct Constraint<'a> {
+    check: Option<&'a dyn ReplanConstraint>,
+    cost: usize,
+    remaining: usize,
+    verified: Option<Selection>,
+}
+
+impl<'a> Constraint<'a> {
+    fn new(check: Option<&'a dyn ReplanConstraint>, input: &Instance) -> Result<Self> {
+        let cost = check.map_or(0, |check| check.work_per_check(input));
+        if check.is_some() && !(1..=1_000_000).contains(&cost) {
+            return Err(invalid("rolling constraint work must be in 1..=1000000 units per check"));
+        }
+        Ok(Self { check, cost, remaining: 1_000_000, verified: None })
+    }
+
+    fn probe(&mut self, state: &State, selection: &Selection) -> Result<Option<bool>> {
+        if self.remaining < self.cost {
+            return Ok(None);
+        }
+        self.remaining -= self.cost;
+        let allowed = self.check.map_or(Ok(true), |check| {
+            // A future held trip must not inherit the preceding schedule's permission to advance.
+            // Use exactly the progress context that this selection would save in its checkpoint.
+            check.allows(&state.input, selection, &state.retained(selection))
+        })?;
+        if allowed {
+            self.verified = Some(selection.clone());
+        }
+        Ok(Some(allowed))
+    }
+
+    fn verify(&self, selection: &Selection) -> Result<()> {
+        // An accepted complete schedule is already checked. Failed later branches do not invalidate
+        // that proof, and cannot force an extra unbudgeted predicate evaluation at the end.
+        if self.verified.as_ref() != Some(selection) {
+            return Err(invalid("final rolling selection differs from its last successful joint check"));
+        }
+        Ok(())
+    }
+}
+
+struct Search<'a, 'c> {
     state: &'a State,
     sequence: Vec<(usize, usize)>,
     order: &'a [Vec<Vec<usize>>],
+    selected: &'a Selection,
+    constraint: &'a mut Constraint<'c>,
     remaining: usize,
     exhausted: bool,
 }
 
-impl Search<'_> {
+impl Search<'_, '_> {
     fn visit(
         &mut self,
         book: &ReservationBook,
@@ -497,7 +600,21 @@ impl Search<'_> {
         previous: Option<Time>,
     ) -> Result<Option<ReservationBook>> {
         let Some(&(p, l)) = self.sequence.get(chosen.len()) else {
-            return Ok(Some(book.clone()));
+            let mut selection = self.selected.clone();
+            for (&(p, l), &t) in self.sequence.iter().zip(chosen.iter()) {
+                if l == 0 {
+                    selection[p] = Some(Vec::new());
+                }
+                selection[p].as_mut().expect("complete search pour").push(t);
+            }
+            return match self.constraint.probe(self.state, &selection)? {
+                Some(true) => Ok(Some(book.clone())),
+                Some(false) => Ok(None),
+                None => {
+                    self.exhausted = true;
+                    Ok(None)
+                }
+            };
         };
         let previous = if l == 0 { None } else { previous };
         for &t in &self.order[p][l] {
@@ -513,6 +630,9 @@ impl Search<'_> {
                     return Ok(Some(result));
                 }
                 chosen.pop();
+                if self.exhausted {
+                    break;
+                }
             }
         }
         Ok(None)
@@ -530,12 +650,16 @@ fn insert(
     pours: &[usize],
     order: &[Vec<Vec<usize>>],
     budget: &mut usize,
+    selected: &Selection,
+    constraint: &mut Constraint<'_>,
 ) -> Result<Attempt> {
     let allowance = (*budget).min(2048);
     let mut search = Search {
         state,
         sequence: pours.iter().flat_map(|&p| (0..state.input.pours[p].loads.len()).map(move |l| (p, l))).collect(),
         order,
+        selected,
+        constraint,
         remaining: allowance,
         exhausted: false,
     };
@@ -563,7 +687,26 @@ pub fn replan(
     explicit_frozen: &BTreeSet<LoadKey>,
 ) -> Result<Report> {
     replay_previous(previous, selected)?;
-    run(previous, selected, &[], current, freeze_until, explicit_frozen)
+    run(previous, selected, &[], current, freeze_until, explicit_frozen, None)
+}
+
+/// Replan with joint conduct checks on warm starts, insertions and complete exchange combinations.
+///
+/// The initial selection receives the same physical replay as [`replan`]. The caller establishes its
+/// historical conduct evidence separately. Every current probe includes all immutable frozen history,
+/// even when its pour is held. A rejected frozen-only baseline retains the history and reports
+/// [`HoldReason::FrozenConductConflict`]; it cannot be repaired by waitlisting new work. Search has a
+/// separate shared million-unit conduct budget, whose exhaustion reports a search limit.
+pub fn replan_with_constraint(
+    previous: &Instance,
+    selected: &Selection,
+    current: &Instance,
+    freeze_until: Time,
+    explicit_frozen: &BTreeSet<LoadKey>,
+    constraint: &dyn ReplanConstraint,
+) -> Result<Report> {
+    replay_previous(previous, selected)?;
+    run(previous, selected, &[], current, freeze_until, explicit_frozen, Some(constraint))
 }
 
 /// Continue a verified replan without losing a held partial pour's immutable history.
@@ -579,7 +722,23 @@ pub fn resume(
     explicit_frozen: &BTreeSet<LoadKey>,
 ) -> Result<Report> {
     let prior = &previous.checkpoint;
-    run(&prior.input, &prior.selection, &prior.retained, current, freeze_until, explicit_frozen)
+    run(&prior.input, &prior.selection, &prior.retained, current, freeze_until, explicit_frozen, None)
+}
+
+/// Continue an opaque verified checkpoint with the current joint conduct constraint.
+///
+/// This preserves [`resume`]'s immutable history and unconfirmed-start semantics. The constraint must
+/// bind its own historical evidence to the verified checkpoint; editable public report fields are not
+/// an authority for either history or assignments. [`Report::assess`] exposes the saved inputs safely.
+pub fn resume_with_constraint(
+    previous: &Report,
+    current: &Instance,
+    freeze_until: Time,
+    explicit_frozen: &BTreeSet<LoadKey>,
+    constraint: &dyn ReplanConstraint,
+) -> Result<Report> {
+    let prior = &previous.checkpoint;
+    run(&prior.input, &prior.selection, &prior.retained, current, freeze_until, explicit_frozen, Some(constraint))
 }
 
 fn run(
@@ -589,8 +748,10 @@ fn run(
     current: &Instance,
     freeze_until: Time,
     explicit_frozen: &BTreeSet<LoadKey>,
+    check: Option<&dyn ReplanConstraint>,
 ) -> Result<Report> {
     let (mut state, base) = State::prepare(previous, selected, retained, current, freeze_until, explicit_frozen)?;
+    let mut constraint = Constraint::new(check, &state.input)?;
     let mut choices = vec![None; current.pours.len()];
     let mut waits = vec![None; current.pours.len()];
     let mut warm_started_pours = 0;
@@ -636,7 +797,10 @@ fn run(
             choices[p] = Some(vec![0; current.pours[p].loads.len()]);
         }
     }
-    if !state.blocked {
+    if constraint.probe(&state, &choices)? != Some(true) {
+        state.blocked = Some(HoldReason::FrozenConductConflict);
+    }
+    if state.blocked.is_none() {
         // Retain complete old itineraries before new requests consume their capacity.
         for &p in &priority {
             if state.completed[p] || !state.holds[p].is_empty() {
@@ -652,16 +816,27 @@ fn run(
                 budget -= 1;
             }
             if let Some(next) = next {
-                book = next;
-                choices[p] = Some(old);
-                warm_started_pours += 1;
+                let mut candidate = choices.clone();
+                candidate[p] = Some(old);
+                match constraint.probe(&state, &candidate)? {
+                    Some(true) => {
+                        book = next;
+                        choices = candidate;
+                        warm_started_pours += 1;
+                    }
+                    Some(false) => {}
+                    None => {
+                        budget_limited = true;
+                        waits[p] = Some(WaitReason::SearchLimit);
+                    }
+                }
             }
         }
         for &p in &priority {
             if choices[p].is_some() || !state.holds[p].is_empty() {
                 continue;
             }
-            let attempt = insert(&state, &book, &[p], &order, &mut budget)?;
+            let attempt = insert(&state, &book, &[p], &order, &mut budget, &choices, &mut constraint)?;
             budget_limited |= attempt.exhausted;
             if let Some((next, picks)) = attempt.fit {
                 choices[p] = Some(picks);
@@ -680,7 +855,7 @@ fn run(
                 continue;
             }
             // Earlier repairs can free capacity without requiring another displacement.
-            let direct = insert(&state, &book, &[target], &order, &mut budget)?;
+            let direct = insert(&state, &book, &[target], &order, &mut budget, &choices, &mut constraint)?;
             budget_limited |= direct.exhausted;
             if let Some((next, picks)) = direct.fit {
                 choices[target] = Some(picks);
@@ -693,7 +868,15 @@ fn run(
             }
             for &incumbent in &priority {
                 let Some(old) = choices[incumbent].as_ref() else { continue };
-                if state.completed[incumbent] || !state.could_free(target, incumbent, old) {
+                let can_reroute = state.input.pours[incumbent]
+                    .loads
+                    .iter()
+                    .enumerate()
+                    .any(|(l, load)| state.fixed[incumbent][l].is_none() && load.alternatives.len() > 1);
+                if state.completed[incumbent]
+                    || !can_reroute
+                    || (constraint.check.is_none() && !state.could_free(target, incumbent, old))
+                {
                     continue;
                 }
                 let cost = 1 + choices.iter().flatten().map(Vec::len).sum::<usize>();
@@ -704,7 +887,8 @@ fn run(
                 }
                 budget -= cost;
                 let retained = state.replay(&base, &choices, Some(incumbent))?;
-                let attempt = insert(&state, &retained, &[target, incumbent], &order, &mut budget)?;
+                let attempt =
+                    insert(&state, &retained, &[target, incumbent], &order, &mut budget, &choices, &mut constraint)?;
                 budget_limited |= attempt.exhausted;
                 if attempt.exhausted {
                     waits[target] = Some(WaitReason::SearchLimit);
@@ -721,6 +905,7 @@ fn run(
         }
         // Verify every complete schedule against the fixed calendar used by search.
         let _verified = state.replay(&base, &choices, None)?;
+        constraint.verify(&choices)?;
     }
     let mut outcomes = Vec::new();
     let mut changes = Vec::new();
@@ -730,12 +915,19 @@ fn run(
             choices[p].as_ref().map(|ts| pour.loads.iter().zip(ts).map(|(l, t)| l.alternatives[*t].clone()).collect());
         let status = if state.completed[p] {
             Status::Completed
-        } else if state.blocked {
-            if state.holds[p].is_empty() {
+        } else if let Some(reason) = state.blocked {
+            if state.holds[p].is_empty()
+                || (reason == HoldReason::FrozenConductConflict
+                    && !state.holds[p].iter().any(|hold| hold.reason == reason))
+            {
                 state.holds[p].push(hold(
-                    HoldReason::FrozenCapacityConflict,
+                    reason,
                     None,
-                    "all new dispatch is withheld because immutable occupancy conflicts with the current hard calendar",
+                    if reason == HoldReason::FrozenConductConflict {
+                        "all new dispatch is withheld because the immutable conduct baseline is not supported"
+                    } else {
+                        "all new dispatch is withheld because immutable occupancy conflicts with the current hard calendar"
+                    },
                 ));
             }
             Status::Held
@@ -789,23 +981,19 @@ fn run(
         .filter(|f| f.progresses && f.trip.finish <= current.as_of)
         .map(|f| u128::from(f.volume_yd3))
         .sum();
-    let mut retained = state.history.clone();
-    for f in &mut retained {
-        let p = current.pours.iter().position(|p| p.id == f.pour).expect("retained pour");
-        f.progresses = matches!(f.reason, FrozenReason::Started | FrozenReason::Completed) || choices[p].is_some();
-    }
-    let checkpoint = Checkpoint { input: state.input, selection: choices, retained };
+    let frozen = state.retained(&choices);
+    let checkpoint = Checkpoint { input: state.input, selection: choices, retained: frozen.clone() };
     Ok(Report {
         as_of: current.as_of,
         freeze_until,
-        frozen: state.history,
+        frozen,
         pours: outcomes,
         changes,
         complete_pour_yd3,
         discharged_yd3,
         warm_started_pours,
         budget_limited,
-        dispatch_withheld: state.blocked,
+        dispatch_withheld: state.blocked.is_some(),
         checkpoint,
     })
 }

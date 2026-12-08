@@ -689,6 +689,14 @@ occupancy withholds all new dispatch. A private report checkpoint supports `resu
 decisions, including a held pour with only some loads executed; editing the public report cannot alter
 that history. Withheld future starts do not silently become completed history as the clock advances.
 
+`replan_with_constraint` and `resume_with_constraint` add a bounded complete-selection conduct check
+to warm starts, insertion backtracking and joint exchanges. Each probe receives every immutable frozen
+load, independently of whether its partial pour has a complete itinerary. A rejected fixed baseline
+retains the physical history and withholds new work as `FrozenConductConflict`. Driver-only conflicts
+can trigger exchange even when plant, truck and pump calendars do not overlap. One shared million-unit
+conduct budget bounds the revision; exhaustion reports a search limit. `Report::assess` reads the private
+checkpoint, so editable public reporting fields cannot mint historical assignments or progress.
+
 Inputs remain supplied finite Sim alternatives, not authenticated execution, route, HOS, axle-load or
 qualification evidence. There is no real dispatch effect, traffic world, persisted checkpoint decoder
 or claim that a bounded unsuccessful search proves infeasibility.

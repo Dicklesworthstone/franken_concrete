@@ -88,6 +88,7 @@ fn hold_reason(reason: HoldReason) -> &'static str {
         HoldReason::FrozenAlternativeChanged => "FrozenAlternativeChanged",
         HoldReason::FrozenWindowViolation => "FrozenWindowViolation",
         HoldReason::FrozenCapacityConflict => "FrozenCapacityConflict",
+        HoldReason::FrozenConductConflict => "FrozenConductConflict",
         HoldReason::NoFeasibleContinuation => "NoFeasibleContinuation",
         HoldReason::ContinuationSearchLimit => "ContinuationSearchLimit",
         HoldReason::FrozenStartUnconfirmed => "FrozenStartUnconfirmed",
