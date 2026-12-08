@@ -523,6 +523,75 @@ ordinary route, shift and booking constraints still apply. It does not imply tra
 authenticated inventory completeness, rolling execution history or operational permission. Both rolling replan
 formats reject this schema until return-history continuity has its own binding contract.
 
+## Audit driver hours from complete supplied histories
+
+`driver clocks` evaluates one driver's recorded history and proposed duties against the supported **2025
+federal property-carrier** profile. It reports exact clocks at the decision and at the proposed end, with
+historical violations kept separate from future admission.
+
+```bash
+fconc driver clocks --input fixtures/hos/driver_clocks_ordinary.json
+fconc driver clocks --input fixtures/hos/driver_clocks_short_haul.json
+```
+
+The `fconc.driver.clocks.v1` input identifies the driver, decision, normal reporting location, rule source and
+edition, coverage, carrier's 60/7 or 70/8 cycle, and designated 24-hour day boundary. Every duty segment has
+exact microsecond endpoints, a status and evidence reference. Segments must partition the complete coverage;
+unknown history remains unknown. The rule thresholds are fixed in the engine:
+
+| Clock | Supported ordinary property-carrier rule |
+|---|---|
+| Daily rest | 10 consecutive hours off duty/sleeper before the next driving window |
+| Daily driving | At most 11 hours within that window |
+| Elapsed window | No driving beyond 14 hours after coming on duty |
+| Driving interruption | 30 consecutive non-driving minutes before driving beyond 8 accumulated hours |
+| Cumulative duty | 60 hours in 7 or 70 hours in 8 designated carrier days; ordinary restart after 34 consecutive hours off duty |
+
+The implementation follows the supplied-rule scope of [49 CFR Part 395, 2025 edition](https://www.govinfo.gov/content/pkg/CFR-2025-title49-vol5/xhtml/CFR-2025-title49-vol5-part395.html).
+It treats carrier days as designated 24-hour periods, independently of civil-midnight daylight-saving changes.
+Ordinary breaks may combine non-driving statuses, including other on-duty work. A separately reported
+ready-mix waiting claim requires the specific qualifying location and no other work.
+
+Short-haul eligibility requires supported reporting-location radius, return/release and retained-record
+declarations. Radius means **air miles**, not road miles. A failed short-haul claim can still pass under
+independently established ordinary rules. Construction-materials 24-hour restart eligibility is separately
+checked against its supplied scope, primary use, active-site, placarding and applicable radius evidence.
+Neither exception removes the other applicable clocks. Unsupported editions, missing support and planned
+violations retain refusal **105** in the completed audit.
+
+The result is a supplied Sim calculation: `permission_to_release` remains false. It authenticates no source,
+does not determine the governing jurisdiction, and does not implement split-sleeper extensions, emergency
+or adverse-condition relief, or a general intrastate rule engine.
+
+## Staff complete route schedules with jointly checked drivers
+
+The `fconc.dispatch.driver-qualified-routes.v1` schema extends return-qualified planning with `driver_clocks`
+and `driver_assignments`. It retains all ticket, measured-load and returned-custody checks.
+
+```bash
+fconc dispatch plan --input fixtures/dispatch/driver_qualified_routes.json
+```
+
+Each roster entry supplies a complete clock and explicit available intervals that are already recorded as
+on-duty time. Each assignment binds one driver to an original generated timing by pour, load, route, truck,
+batch start and added site hold. Missing bindings withhold affected schedules; duplicate, unmatched or
+rewritten identities refuse. This version uses one supplied driver per generated timing.
+
+The planner derives driving from both the outbound and return route legs. The driver remains occupied
+through batching, waiting, unloading, washout, return and turnaround. Only declared available on-duty
+intervals can be replaced; fixed work and recorded rest remain intact. It invents no off-duty gaps.
+Already fixed future driving must independently pass its baseline audit; proposed trips cannot repair
+missing eligibility evidence for that fixed work.
+
+Insertion, repair and the exact small-instance comparator evaluate complete chronological driver schedules.
+Two trips on different trucks cannot double-book the same driver or each independently spend that driver's
+remaining hours. A repair can change a prior assignment even when no truck, plant or pump conflicts.
+
+`driver_qualification` keeps the original candidate bindings and baseline audits. Every reported schedule
+has its own `driver_schedule` with assignments, reconstructed duty clocks and findings; selected trips name
+their driver and link to that audit. The checks establish only the supplied Sim snapshot. Both rolling
+replan formats reject this schema until retained driver-history continuity has a binding implementation.
+
 ## Compare a paid reservation with a firm job
 
 `fconc market reserve --input fixtures/market/reservation.json` compares two uses of a 100 yd³ plant window.

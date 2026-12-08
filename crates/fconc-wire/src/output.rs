@@ -407,6 +407,8 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "ticket_qualification",
             "load_qualification",
             "return_qualification",
+            "driver_qualification",
+            "driver_schedule",
             "permission_to_release",
         ],
         "FMT-RAWMIX-SOLVE-IN-1" => &[
@@ -492,6 +494,15 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "input_digest", "input_digest_scope", "evaluation", "permission_to_release", "supplied", "as_of_us",
             "last_observed_us", "money", "events", "lots", "custody", "balances", "charges",
             "wash_water", "authorities", "unique_events", "duplicate_events", "refused_events", "limitation",
+        ],
+        "FMT-DRIVER-CLOCKS-IN-1" => &[
+            "schema", "driver", "as_of_us", "coverage", "rule", "cycle", "carrier_day_origin_us",
+            "records_evidence", "reporting_location", "segments", "short_haul", "ready_mixed", "construction_restart",
+        ],
+        "FMT-DRIVER-CLOCKS-OUT-1" => &[
+            "scope", "input_digest", "input_digest_scope", "evaluation", "rule_scope", "permission_to_release",
+            "supplied", "driver", "as_of_us", "evaluated_through_us", "admissible", "admission_refusal",
+            "findings", "exceptions", "at_decision", "at_end", "limitation",
         ],
         "FMT-LOAD-ADJUST-IN-1" => &["schema", "protocol", "measured", "physical", "events"],
         "FMT-LOAD-ADJUST-OUT-1" => &[

@@ -1,4 +1,5 @@
 //! Plan complete simulated pours from a supplied finite set of qualified trip alternatives.
+mod drivers;
 mod load_limits;
 mod replan;
 mod returns;
@@ -192,6 +193,7 @@ struct PreparedSnapshot {
     ticket_report: Option<fconc_core::dispatch::tickets::Summary>,
     load_report: Option<Json>,
     return_report: Option<Json>,
+    drivers: Option<drivers::Prepared>,
     original_trips: BTreeMap<TripIdentity, Trip>,
 }
 
@@ -213,6 +215,7 @@ fn prepare_snapshot(doc: &Json, digest: &str, history: Option<&History>) -> Resu
     let mut ticket_report = None;
     let mut load_report = None;
     let mut return_report = None;
+    let mut drivers = None;
     let original;
     let (model, generation) = match string(doc, "schema")?.as_str() {
         "fconc.dispatch.plan.v1" => {
@@ -224,8 +227,10 @@ fn prepare_snapshot(doc: &Json, digest: &str, history: Option<&History>) -> Resu
         schema @ ("fconc.dispatch.routes.v1"
         | "fconc.dispatch.ticketed-routes.v1"
         | "fconc.dispatch.load-qualified-routes.v1"
-        | "fconc.dispatch.return-qualified-routes.v1") => {
-            let is_return_qualified = schema == "fconc.dispatch.return-qualified-routes.v1";
+        | "fconc.dispatch.return-qualified-routes.v1"
+        | "fconc.dispatch.driver-qualified-routes.v1") => {
+            let is_driver_qualified = schema == "fconc.dispatch.driver-qualified-routes.v1";
+            let is_return_qualified = is_driver_qualified || schema == "fconc.dispatch.return-qualified-routes.v1";
             let is_load_qualified = is_return_qualified || schema == "fconc.dispatch.load-qualified-routes.v1";
             let is_ticketed = schema != "fconc.dispatch.routes.v1";
             let mut fields = vec!["schema", "as_of_us", "resources", "commitments", "routes", "shifts", "pours"];
@@ -243,9 +248,15 @@ fn prepare_snapshot(doc: &Json, digest: &str, history: Option<&History>) -> Resu
                 }
                 fields.push("returned_inventory");
             }
+            if is_driver_qualified {
+                fields.extend(["driver_clocks", "driver_assignments"]);
+            }
             s::object(doc, "route dispatch", &fields)?;
             let mut expansion = routes::read(doc, history)?;
             original = original_trips(&expansion.instance);
+            if is_driver_qualified {
+                drivers = Some(drivers::prepare(&expansion, doc, digest)?);
+            }
             let inventory = if is_return_qualified {
                 Some(returns::prepare(&expansion, s::required(doc, "returned_inventory")?, digest)?)
             } else {
@@ -270,31 +281,46 @@ fn prepare_snapshot(doc: &Json, digest: &str, history: Option<&History>) -> Resu
         }
         _ => {
             return Err(CliError::usage(
-                "expected fconc.dispatch.plan.v1, fconc.dispatch.routes.v1, fconc.dispatch.ticketed-routes.v1, fconc.dispatch.load-qualified-routes.v1 or fconc.dispatch.return-qualified-routes.v1",
+                "expected fconc.dispatch.plan.v1, fconc.dispatch.routes.v1, fconc.dispatch.ticketed-routes.v1, fconc.dispatch.load-qualified-routes.v1, fconc.dispatch.return-qualified-routes.v1 or fconc.dispatch.driver-qualified-routes.v1",
             ));
         }
     };
-    Ok(PreparedSnapshot { model, generation, ticket_report, load_report, return_report, original_trips: original })
+    Ok(PreparedSnapshot {
+        model,
+        generation,
+        ticket_report,
+        load_report,
+        return_report,
+        drivers,
+        original_trips: original,
+    })
 }
 
 pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
     let input = s::load(args)?;
-    let PreparedSnapshot { model, generation, ticket_report, load_report, return_report, .. } =
+    let PreparedSnapshot { model, generation, ticket_report, load_report, return_report, drivers, .. } =
         prepare_snapshot(&input.value, &input.digest.to_hex(), None)?;
     let traces = generation.as_ref().map(|(v, _)| v.as_slice());
-    let report = dispatch::plan(&model)?;
+    let report = match &drivers {
+        Some(prepared) => dispatch::plan_with_constraint(&model, &prepared.constraint)?,
+        None => dispatch::plan(&model)?,
+    };
     let load_qualified = load_report.is_some();
     let return_qualified = return_report.is_some();
-    let render_schedule = |picks: &Selection, waits: Option<&[Option<WaitReason>]>| {
+    let render_schedule = |picks: &Selection, waits: Option<&[Option<WaitReason>]>| -> Result<Json, CliError> {
         let result = schedule(&model, picks, waits, traces);
         let result = if load_qualified { load_limits::link_schedule(result) } else { result };
-        if return_qualified { returns::link_schedule(result) } else { result }
+        let result = if return_qualified { returns::link_schedule(result) } else { result };
+        match &drivers {
+            Some(prepared) => drivers::link_schedule(prepared, result),
+            None => Ok(result),
+        }
     };
     let oracle = if let Some(opt) = &report.optimum {
         let diff = opt.volume_yd3 - report.volume_yd3;
         // At most 256 u64 load volumes fit comfortably in the exact i128 representation.
         let gap = Rational::new(diff as i128, opt.volume_yd3.max(1) as i128)?;
-        Json::obj(vec![
+        let mut fields = vec![
             ("status", Json::str("Exact")),
             ("combinations", Json::Str(opt.combinations.to_string())),
             ("served_yd3", Json::Str(opt.volume_yd3.to_string())),
@@ -306,8 +332,12 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
                     ("denominator", Json::Str(gap.den().to_string())),
                 ]),
             ),
-            ("pours", render_schedule(&opt.selection, None)),
-        ])
+            ("pours", render_schedule(&opt.selection, None)?),
+        ];
+        if let Some(prepared) = &drivers {
+            fields.push(("driver_schedule", drivers::selection_audit(prepared, &model, &opt.selection)?));
+        }
+        Json::obj(fields)
     } else {
         Json::obj(vec![("status", Json::str("OutsideEnumerationBudget"))])
     };
@@ -322,7 +352,7 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
             ])
         })
         .collect();
-    let repair_json = Json::obj(vec![
+    let mut repair_fields = vec![
         ("policy", Json::str("BoundedWholePourExchange")),
         ("served_yd3", Json::Str(repair.volume_yd3.to_string())),
         ("gain_yd3", Json::Str((repair.volume_yd3 - report.volume_yd3).to_string())),
@@ -336,20 +366,26 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
         ),
         ("budget_limited", Json::Bool(repair.budget_limited)),
         ("exchanges", Json::Arr(moves)),
-        ("pours", render_schedule(&repair.selection, None)),
-    ]);
+        ("pours", render_schedule(&repair.selection, None)?),
+    ];
+    if let Some(prepared) = &drivers {
+        repair_fields.push(("driver_schedule", drivers::selection_audit(prepared, &model, &repair.selection)?));
+    }
+    let repair_json = Json::obj(repair_fields);
     let mut fields = vec![
         ("scope", Json::str("Sim")),
         ("input_digest", Json::Str(input.digest.to_hex())),
         ("objective", Json::str("MaximizeWholePourVolumeYd3")),
         ("served_yd3", Json::Str(report.volume_yd3.to_string())),
-        ("pours", render_schedule(&report.selection, Some(&report.wait))),
+        ("pours", render_schedule(&report.selection, Some(&report.wait))?),
         ("oracle", oracle),
         ("repair", repair_json),
     ];
     fields.push((
         "conduct_scope",
-        Json::str(if return_qualified {
+        Json::str(if drivers.is_some() {
+            "SuppliedJointDriverHoursWithReturnCustodyTicketAndLoadChecks"
+        } else if return_qualified {
             "SuppliedReturnCustodyAtDecisionAndTicketLoadChecksAtPlannedDeparture"
         } else if load_qualified {
             "SuppliedTicketAndLoadChecksAtPlannedDeparture"
@@ -368,6 +404,10 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
     }
     if let Some(inventory) = return_report {
         fields.push(("return_qualification", inventory));
+    }
+    if let Some(prepared) = &drivers {
+        fields.push(("driver_qualification", drivers::summary(prepared)?));
+        fields.push(("driver_schedule", drivers::selection_audit(prepared, &model, &report.selection)?));
     }
     if let Some((_, c)) = generation {
         fields.push((

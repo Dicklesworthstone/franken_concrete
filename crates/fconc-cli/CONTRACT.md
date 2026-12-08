@@ -58,6 +58,29 @@ VerbNotAllowed. Negative/invalid strength, invalid specimens and wrong protocol 
 Missing binary provenance is an explicit I/O failure; no successful result uses a guessed build hash.
 No exit 1 or unknown-effect exit is produced by these read-only commands.
 
+## Supplied driver clocks and staffed dispatch
+
+`driver clocks --input PATH` parses one strict `fconc.driver.clocks.v1` document and delegates to the core
+2025 federal property-carrier HOS profile. Complete contiguous history, explicit unknown support, source
+edition, designated carrier-day boundary and the applicable 60/7 or 70/8 cycle remain visible. A completed
+audit returns decision and planned-end clocks, historical/planned findings and separate short-haul,
+ready-mix waiting and construction-restart eligibility. Failure to establish planned admission retains
+105 in the audit payload; malformed clocks refuse 606, invalid intervals retain 171 and exact-wire failures
+retain 175. No calculation authorizes a driver or discovers applicable law.
+
+`dispatch plan` also accepts `fconc.dispatch.driver-qualified-routes.v1`, requiring all return-qualified
+fields plus complete driver clocks with available OnDuty intervals and original-candidate assignments.
+The shared planner checks whole chronological selections, including both driving legs and full trip
+occupation. Missing bindings, unavailable time, shared-driver overlaps and accumulated-clock violations
+withhold a complete combination. Fixed future driving must pass its independent baseline audit. Invalid
+fixed work refuses 105 even if all requested pours wait; new assignments cannot cure that baseline.
+
+`driver_qualification` retains all original bindings and baseline audits, independently of load, ticket
+and return filtering. Initial, repaired and exact schedules each expose `driver_schedule` with the exact
+reconstructed clocks that were evaluated and stable driver references on selected trips. One declared
+driver per generated timing is supported. Both rolling replan schemas reject staffed snapshots pending
+retained-duty continuity. All evidence remains supplied Sim data and permission to release is false.
+
 ## What it does not claim
 
 BD-011 completion, the KILL-AS fallback, a completed BD-013 or M0, general evidence/provenance registries, full

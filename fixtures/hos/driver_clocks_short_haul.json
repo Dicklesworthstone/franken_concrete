@@ -1,0 +1,105 @@
+{
+  "schema": "fconc.driver.clocks.v1",
+  "driver": "driver-ana",
+  "as_of_us": "0",
+  "coverage": {
+    "start_us": "-122400000000",
+    "end_us": "54000000000"
+  },
+  "rule": {
+    "id": "federal-property-carrier",
+    "source": "49 CFR 395.1, 395.2 and 395.3",
+    "edition": "2025",
+    "valid_from_us": "-2592000000000",
+    "valid_until_us": "2592000000000"
+  },
+  "cycle": "SixtyInSeven",
+  "carrier_day_origin_us": "0",
+  "records_evidence": "supplied-contiguous-duty-records-and-planned-suffix",
+  "reporting_location": "plant-home",
+  "segments": [
+    {
+      "id": "restart",
+      "start_us": "-122400000000",
+      "end_us": "0",
+      "duty": {
+        "kind": "OffDuty"
+      },
+      "max_air_miles": null,
+      "evidence": "supplied-complete-clock-restart"
+    },
+    {
+      "id": "pre-trip",
+      "start_us": "0",
+      "end_us": "3600000000",
+      "duty": {
+        "kind": "OnDuty"
+      },
+      "max_air_miles": "149",
+      "evidence": "supplied-complete-clock-pre-trip"
+    },
+    {
+      "id": "outbound",
+      "start_us": "3600000000",
+      "end_us": "32400000000",
+      "duty": {
+        "kind": "Driving"
+      },
+      "max_air_miles": "149",
+      "evidence": "supplied-complete-clock-outbound"
+    },
+    {
+      "id": "site-wait",
+      "start_us": "32400000000",
+      "end_us": "34140000000",
+      "duty": {
+        "kind": "Waiting",
+        "location": "Jobsite",
+        "other_work": false
+      },
+      "max_air_miles": "149",
+      "evidence": "supplied-complete-clock-site-wait"
+    },
+    {
+      "id": "return",
+      "start_us": "34140000000",
+      "end_us": "44940000000",
+      "duty": {
+        "kind": "Driving"
+      },
+      "max_air_miles": "149",
+      "evidence": "supplied-complete-clock-return"
+    },
+    {
+      "id": "plant-work",
+      "start_us": "44940000000",
+      "end_us": "50400000000",
+      "duty": {
+        "kind": "OnDuty"
+      },
+      "max_air_miles": "149",
+      "evidence": "supplied-complete-clock-plant-work"
+    },
+    {
+      "id": "released",
+      "start_us": "50400000000",
+      "end_us": "54000000000",
+      "duty": {
+        "kind": "OffDuty"
+      },
+      "max_air_miles": null,
+      "evidence": "supplied-complete-clock-released"
+    }
+  ],
+  "short_haul": [
+    {
+      "duty_start_us": "0",
+      "returned_at_us": "46800000000",
+      "released_at_us": "50400000000",
+      "return_location": "plant-home",
+      "records_evidence": "supplied-tour-start-return-release-and-retained-time-records"
+    }
+  ],
+  "ready_mixed": true,
+  "construction_restart": null
+}

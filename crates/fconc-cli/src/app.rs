@@ -10,6 +10,7 @@ mod load;
 mod adjustment;
 mod load_limits;
 mod load_returns;
+mod driver_clocks;
 mod market_reserve;
 mod reservations;
 mod scenario;
@@ -555,6 +556,27 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     ]),
                 ),
                 (
+                    "dispatch_driver_qualification",
+                    Json::Arr(vec![
+                        Json::str("dispatch plan also accepts fconc.dispatch.driver-qualified-routes.v1: every return-qualified field plus driver_clocks and driver_assignments. Each roster entry holds a complete fconc.driver.clocks.v1 clock and explicit available on-duty intervals at the exact planning decision."),
+                        Json::str("Each assignment names an original generated candidate by pour, load, route, truck, batch_us and added_site_hold_us, plus driver, maximum air-mile radius and evidence. Duplicate, unmatched or rewritten identities refuse. Missing assignments withhold affected schedules."),
+                        Json::str("The generated outbound and return legs are driving; batching, site service and turnaround remain on-duty. Trips may replace only declared available OnDuty time; fixed work and rest remain unchanged. Every selected trip occupies its driver through complete return and turnaround."),
+                        Json::str("Insertion, repair and the exact comparator all audit complete chronological driver schedules. A driver can neither run overlapping trucks nor spend the same remaining duty allowance independently on multiple pours. Repair can reroute an incumbent even when its truck, plant and pump do not conflict."),
+                        Json::str("driver_qualification retains original candidate bindings and baseline clocks; driver_schedule contains selected assignments and reconstructed-clock audits separately for insertion, repair and oracle. Selected trips carry driver and stable driver_audit_ref links. One supplied driver is supported per generated timing."),
+                        Json::str("This mode is a supplied new-batch Sim decision. Driver records, applicable law, inventory completeness and actual execution are not authenticated; permission_to_release is false. Both rolling replan formats reject driver-qualified snapshots until duty-history continuity is bound."),
+                    ]),
+                ),
+                (
+                    "driver_clocks_inputs",
+                    Json::Arr(vec![
+                        Json::str("driver clocks --input PATH accepts fconc.driver.clocks.v1: one identified driver, exact decision and coverage, a supplied federal property-carrier rule pin, 60/7 or 70/8 cycle, carrier-day origin and complete ordered duty intervals. See fixtures/hos/driver_clocks_ordinary.json and driver_clocks_short_haul.json."),
+                        Json::str("Every instant and duration is a canonical integer string in microseconds. Segments partition coverage without gaps or overlap; missing support stays unknown. Fixed daily-rest, driving, elapsed-window, non-driving-break and cumulative-duty rules cannot be raised by input configuration."),
+                        Json::str("Carrier days are consecutive designated 24-hour periods. Air-mile radius is a supplied geodesic upper bound from the normal reporting location, independent of road travel time and distance. A short-haul claim includes return/release clocks and retained-record evidence."),
+                        Json::str("Ordinary thirty-minute breaks may combine non-driving statuses, including other on-duty work. The specific ready-mix waiting provision and construction restart have separate eligibility reports; an unproven exception never removes independent ordinary limits."),
+                        Json::str("CompletedAudit retains historical and planned findings, exception eligibility and exact clocks at the decision and planned end. Failed planned admission carries 105; a completed audit remains a successful calculation. Recorded evidence is supplied, not authenticated; permission_to_release is false. Split-sleeper extensions, adverse/emergency relief and general intrastate rules are outside this profile."),
+                    ]),
+                ),
+                (
                     "load_adjust_inputs",
                     Json::Arr(vec![
                         Json::str("load adjust --input PATH accepts fconc.load.adjust.v1 with a versioned protocol, independent measured/physical starting quantities and an ordered receipt stream."),
@@ -884,6 +906,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::LoadAdjust => adjustment::run(args)?,
         Verb::LoadLimits => load_limits::run(args)?,
         Verb::LoadReturns => load_returns::run(args)?,
+        Verb::DriverClocks => driver_clocks::run(args)?,
         Verb::QualityFcr => quality_fcr(args)?,
         Verb::QualityEvaluate => quality_evaluate(args)?,
         Verb::QualityCores => cores::check(args)?,
