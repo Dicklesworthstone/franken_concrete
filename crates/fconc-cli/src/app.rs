@@ -9,6 +9,7 @@ mod ledger;
 mod load;
 mod adjustment;
 mod load_limits;
+mod load_returns;
 mod market_reserve;
 mod reservations;
 mod scenario;
@@ -529,6 +530,19 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     ]),
                 ),
                 (
+                    "load_returns_inputs",
+                    Json::Arr(vec![
+                        Json::str("load returns --input PATH accepts fconc.load.returns.v1 with as_of_us, money, opening_lots and events. See fixtures/returns/lifecycle.json for a complete replay."),
+                        Json::str("Wet mass and contained physical_water_ug are canonical microgram integer strings; physical water is included in wet mass and is not SSD dosage. Density supplies derived volume only. Opening balances name unique source loads, original jobs, trucks, first contact, source evidence and exact carrying costs."),
+                        Json::str("Splits consume the entire parent into exact mass/water partitions and conserve carrying cost. Children retain source lineage, first contact, the inclusive fresh_until deadline and lifetime drum-turn limits. Expiry creates no children or money and preserves truck custody; explicit quarantine also preserves that custody in its child."),
+                        Json::str("Reassignment requires an independently accepting order and its explicit discharge term. Actual delivery checks the stored term and authority again without spending quantity twice. FirstContact and already observed named anchors are supported; an unconfirmed future named anchor refuses."),
+                        Json::str("Fresh reuse, stabilization and secondary-product transfers require source evidence plus destination-scoped authority. Disposal/reclaim remain available to expired or quarantined material under scoped permits. Every authority budget is shared across descendants; conflicting definitions refuse."),
+                        Json::str("Terminal batch/processor/reclaimer transfers are supplied material contributions, not modeled fresh batches or recovered-product yields. External wash water has a separate measured inflow and separately permitted terminal outflow. Incurred charges must name the original source job and remain separate from carrying cost."),
+                        Json::str("Exact semantic event retries preserve their first outcome without consuming inventory, authority budget or money twice. Refused requests preserve material/cost state while monotone time and valid cumulative-turn observations remain recorded. A changed event identity payload refuses 231."),
+                        Json::str("CompletedReplayAudit retains every event outcome, immutable genealogy, custody, conservation balances, job charges, water streams, authority use and full supplied input. permission_to_release is false; source authenticity, actual execution, material quality and operational ledger posting are outside this supplied Sim replay."),
+                    ]),
+                ),
+                (
                     "load_adjust_inputs",
                     Json::Arr(vec![
                         Json::str("load adjust --input PATH accepts fconc.load.adjust.v1 with a versioned protocol, independent measured/physical starting quantities and an ordered receipt stream."),
@@ -857,6 +871,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::LoadCheck => load::check(args)?,
         Verb::LoadAdjust => adjustment::run(args)?,
         Verb::LoadLimits => load_limits::run(args)?,
+        Verb::LoadReturns => load_returns::run(args)?,
         Verb::QualityFcr => quality_fcr(args)?,
         Verb::QualityEvaluate => quality_evaluate(args)?,
         Verb::QualityCores => cores::check(args)?,

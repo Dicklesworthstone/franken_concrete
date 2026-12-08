@@ -531,4 +531,53 @@ does not authenticate those declarations, discover applicable route law, establi
 or grant production release: `permission_to_release` is always false. Five fixtures cover four- and
 five-axle rounded limits, a half-increment tie, a binding inner group and a scoped permit. This is a bounded
 BD-022 arithmetic capability. The supplied dispatch integration is documented above; authenticated evidence,
-driver HOS, returned-load lifecycles and broader qualification gates remain open.
+driver HOS, operational return integration and broader qualification gates remain open.
+
+## Returned-concrete lifecycle replay
+
+`load returns --input PATH` accepts `fconc.load.returns.v1` with `as_of_us`, a shared monetary basis,
+`opening_lots` and ordered `events`. The strict regular UTF-8 file boundary, 4 MiB limit, duplicate-key
+refusal 175 and canonical exact-number encoding apply. Wet mass and contained physical water are integer
+microgram strings; supplied density derives volume. Physical water is independent of SSD dosage water.
+Opening declarations retain source load, original ticket, source job, truck, SCM references, included
+addition records, original first contact, cumulative turns, material deadline and source reuse authority.
+Included additions are provenance within the supplied opening balance, not a second material inflow.
+
+The adapter delegates to `fconc_core::returns::Book`. Events advance the clock, observe turns, split,
+quarantine, reassign, deliver or transfer a complete available parent. Partial uses require a conserving
+split first. Consumed ancestors remain in the genealogy and are unavailable for further use. Every child
+inherits physical age and the source material's freshness and turn bounds. Active siblings still aboard
+one truck share valid cumulative observations. One opening source per truck avoids implying an unmodeled
+relationship between different source-relative drum counters.
+
+Reassignment supplies scoped purchaser acceptance, an independent destination `DischargeTerm` and a complete
+assessment forecast. A named anchor must already have occurred and agree with known monotone source readings.
+The immutable accepted term and authority survive splits; `deliver` rechecks actual discharge, inherited
+material bounds and authority validity without spending the accepted quantity allowance a second time.
+Changing the original order cannot reset material age. Fresh reuse, stabilization and secondary-product
+handoffs require source and scoped destination authority. Missing source authority quarantines the opening
+lot. Reclaim and disposal require their own scoped permits and remain possible after material expiry.
+
+Authority ids have stable definitions and global quantity budgets across descendants. Disposal additionally
+requires an explicit evidenced nonnegative charge to the original source job, including any supplied zero.
+Other supplied charges use the same job and declared money axes. Carrying costs are exact rational monetary
+quanta allocated by wet mass and conserved independently of incurred `Money` charges. Neither becomes cash
+settlement or salvage revenue. Optional cleanup wash water is a separately measured external inflow and
+equal permitted handoff; it is not silently subtracted from the concrete's contained physical water.
+
+First-seen event outcomes are recorded, including refusals. Exact semantic retries return their original
+outcome; conflicting reuse refuses 231. Valid observations of time and cumulative turns survive an action
+refusal, while parent consumption, children, permit-budget spending and charges commit together only on
+success. An expired fresh-use attempt cannot mint a child, create salvage or release truck custody. The
+command bounds opening lots, first-seen events, total material/stream identities and split fanout using the
+core's limits. Structural parser failures and invalid/reused event identities refuse the whole replay;
+domain action refusals remain inspectable per-event results.
+
+The output binds the exact containing input bytes and retains the full supplied scenario, per-event deltas,
+final genealogy, occupied trucks, independent conservation balances, once-only charges, separate water
+handoffs and authority usage. Success means `CompletedReplayAudit`, including any refused requested actions;
+`permission_to_release` is always false. Terminal batch, processor and reclaimer entries are supplied material
+contributions, not modeled finished products or younger complete batches. Sources and authority are not
+authenticated, and no operational persistence, cash settlement, legal-load admission, HOS or field actuation
+is established. `fixtures/returns/lifecycle.json` exercises split, reassignment, actual delivery, fresh
+contribution, expired reuse refusal, permitted cleanup and exact retries.

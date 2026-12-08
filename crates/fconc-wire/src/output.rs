@@ -485,6 +485,12 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "verdict", "admissible", "admission_refusal", "gross_lb", "findings", "constraints",
             "supplied", "limitation",
         ],
+        "FMT-LOAD-RETURNS-IN-1" => &["schema", "as_of_us", "money", "opening_lots", "events"],
+        "FMT-LOAD-RETURNS-OUT-1" => &[
+            "scope", "input_digest", "input_digest_scope", "evaluation", "permission_to_release", "supplied", "as_of_us",
+            "last_observed_us", "money", "events", "lots", "custody", "balances", "charges",
+            "wash_water", "authorities", "unique_events", "duplicate_events", "refused_events", "limitation",
+        ],
         "FMT-LOAD-ADJUST-IN-1" => &["schema", "protocol", "measured", "physical", "events"],
         "FMT-LOAD-ADJUST-OUT-1" => &[
             "scope", "input_digest", "evaluation", "permission_to_actuate", "protocol", "initial",

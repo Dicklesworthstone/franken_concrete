@@ -453,6 +453,46 @@ constraints and 131,072 counted evidence items, in addition to the 32-revision a
 is supplied Sim ticket and load checks at each snapshot, with `permission_to_release: false`. Evidence
 authentication, complete route-law discovery, driver HOS and operational dispatch remain outside this replay.
 
+## Track returned concrete through delivery, reuse and cleanup
+
+`load returns` replays returned material as conserved lots with their original source load, job, truck,
+first-contact clock, physical water and carrying cost. A split consumes its parent and creates explicit
+children. Reassignment preserves material age and requires an independently accepting order; actual delivery
+checks the stored acceptance again. Fresh reuse, stabilization, secondary-product and reclaim destinations
+are recorded material contributions, with explicit destination authority.
+
+```bash
+fconc load returns --input fixtures/returns/lifecycle.json
+fconc robot-docs schema FMT-LOAD-RETURNS-IN-1
+```
+
+The worked fixture starts with **10,000 kg** of returned concrete, including **1,000 kg** of physical water,
+on one truck. It partitions the lot into **3,000 kg** accepted and delivered to another order, **2,000 kg**
+contributed to an authorized fresh batch, and **5,000 kg** retained for cleanup. An attempt to reuse the final
+lot one microsecond after its inherited freshness deadline is refused. A subsequent permitted disposal
+records that material, a separate **200 kg** external wash-water inflow and handoff, and the original-job
+charge. The supplied costs are **$1,000** of conserved carrying value and **$75** of additional incurred
+charges; these remain separate from revenue and cash settlement. Retrying three events adds no material,
+charges or authority consumption.
+
+Expiry does not create salvage, free the truck or consume a lot. Missing source reuse authority quarantines
+the material for permitted reclaim or disposal. All active split descendants still aboard the same truck
+share cumulative drum-turn observations, including valid observations on refused actions. A destination's
+quantity allowance is shared across descendants; delivery does not spend an accepted assignment twice.
+Disposal requires an explicit evidenced charge to the source job, including a supplied zero when applicable.
+
+The input schema is `fconc.load.returns.v1`. Exact quantities are integer microgram strings, density is a
+supplied exact rational, and carrying cost uses rational monetary quanta on one declared currency, price-year
+and delivery basis. The output includes event outcomes, immutable genealogy, remaining truck custody,
+authority usage, original-job charges and independent mass, contained-water and carrying-cost balances.
+The replay admits one opening residual per source load and one opening source per truck; it does not mix
+different source-relative drum counters. A named destination clock anchor must already be observed and
+consistent with recorded material readings.
+
+This is a bounded supplied-input Sim audit with `permission_to_release: false`. It does not authenticate
+purchasers or permits, model a complete blended batch or processing yield, predict recovered-product quality,
+post an operational ledger, evaluate driver HOS or authorize field release.
+
 ## Compare a paid reservation with a firm job
 
 `fconc market reserve --input fixtures/market/reservation.json` compares two uses of a 100 yd³ plant window.
