@@ -679,4 +679,29 @@ convention. Arithmetic overflow refuses 172.
 Results preserve every constraint and finding, including after a known refusal. `admit_sim` admits only a
 fully compliant supplied-input audit. It does not authenticate rules or observations, prove the caller's
 manifest contains every applicable legal bound, or grant operational release. Jurisdiction and exemption
-discovery, HOS, dispatch admission integration, sealed physical audits and returns remain separate work.
+discovery, HOS, sealed physical audits and returns remain separate work. Dispatch composition follows below.
+
+## Measured-load qualification of generated dispatch candidates
+
+`dispatch::load_limits::qualify` composes the measured load-limit engine with the existing discharge-ticket
+qualifier. It audits every original generated route candidate before ticket filtering, allowing the ticket
+qualifier to consume all supplied revolution forecasts. The returned finite instance retains only candidates
+that pass both checks; the existing insertion planner, exchange repair and exact comparator consume that
+same instance. Every original candidate keeps independent load and ticket outcomes, even when both refuse.
+
+Evidence keys contain pour, load, route, truck, batch start and additional site hold. The unmodified nested
+audit must describe the candidate's truck, complete declared route segment sequence, departure instant and
+requested whole-yard volume. An evidenced drum-volume envelope must include that volume. Known permits
+must cover the actual vehicle, route and loaded outbound interval `[depart, arrive_site)`; equality at arrival
+is valid, but a permit expired at departure is not. Candidate scope is checked independently of the supplied
+audit context, which is retained rather than rewritten.
+
+Missing evidence, mismatched bindings and indeterminate load limits withhold the candidate with 103; known
+invalid permit scope or validity uses 104. Core audit errors, including overflow 172, remain per-candidate
+results. Duplicate or unmatched evidence identities and malformed expansion shapes refuse the request with
+606. Aggregate work is limited to 8,192 constraints, 32,768 counted evidence items, 2,048 evidence entries and
+512 route mappings. Stable named trip lookup survives alternative-index remapping.
+
+This composes supplied Sim measurements and forecasts. It does not authenticate observation availability,
+discover complete applicable law, implement driver HOS or authorize a vehicle's release. The existing payload,
+capacity, shift, site-window, continuity and ticket constraints remain in force.
