@@ -79,7 +79,7 @@ pub struct Counts {
     pub generated: usize,
     /// Above the supplied payload limit.
     pub payload: usize,
-    /// Batch start precedes the decision time.
+    /// Batch start precedes the decision time and is not an allowed verified history identity.
     pub past: usize,
     /// Start is outside the remaining shift or ready time exceeds shift end.
     pub shift: usize,
@@ -97,11 +97,54 @@ pub struct Expanded {
     pub counts: Counts,
 }
 
+/// Opaque identities from a physically replayed original selection or a private replan checkpoint.
+///
+/// Obtain this through [`super::replan::route_history`] or [`super::replan::Report::route_history`].
+/// It permits a prior candidate to be regenerated for current qualification after its batch start;
+/// it neither changes its immutable history nor grants permission to schedule a past trip.
+#[derive(Clone, Debug)]
+pub struct History {
+    pub(super) as_of: Time,
+    // Generated alternative ids encode route/truck/batch/hold with length-prefixed names.
+    pub(super) candidates: BTreeSet<(String, String, String)>,
+}
+
 /// Construct all candidates defined by the supplied start and hold grids. Large expansions refuse atomically.
 pub fn expand(
     input: Instance<LoadRequest>,
     routes: BTreeMap<String, Route>,
     shifts: BTreeMap<String, Shift>,
+) -> Result<Expanded> {
+    expand_inner(input, routes, shifts, None)
+}
+
+/// Regenerate verified prior candidates as well as ordinary future route alternatives.
+///
+/// Only identities in the opaque history token may pass the before-decision filter. All current
+/// route, shift, payload and site checks still apply; downstream ticket/load qualification remains
+/// mandatory for a qualified replay. Changed timings are retained as current evidence, allowing the
+/// replan kernel to hold a changed frozen trip without rewriting its original chronology.
+pub fn expand_with_history(
+    input: Instance<LoadRequest>,
+    routes: BTreeMap<String, Route>,
+    shifts: BTreeMap<String, Shift>,
+    history: &History,
+) -> Result<Expanded> {
+    if input.as_of < history.as_of {
+        return Err(invalid("route expansion must not precede the verified history decision"));
+    }
+    expand_inner(input, routes, shifts, Some(history))
+}
+
+fn alternative_id(route: &str, truck: &str, start: Time, hold: i64) -> String {
+    format!("{}:{}|{}:{}@{}+{}", route.len(), route, truck.len(), truck, start.0, hold)
+}
+
+fn expand_inner(
+    input: Instance<LoadRequest>,
+    routes: BTreeMap<String, Route>,
+    shifts: BTreeMap<String, Shift>,
+    history: Option<&History>,
 ) -> Result<Expanded> {
     if routes.len() > 512 || shifts.len() > 512 || input.pours.len() > 128 {
         return Err(invalid("route instance exceeds 512 routes, 512 shifts or 128 pours"));
@@ -175,17 +218,31 @@ pub fn expand(
                     continue;
                 }
                 for &start in &shift.starts {
-                    if start < input.as_of {
-                        counts.past += distinct_holds.len();
+                    let included_holds: Vec<_> = distinct_holds
+                        .iter()
+                        .copied()
+                        .filter(|&hold| {
+                            start >= input.as_of
+                                || history.is_some_and(|h| {
+                                    h.candidates.contains(&(
+                                        p.id.clone(),
+                                        l.id.clone(),
+                                        alternative_id(&q.route, &q.truck, start, hold),
+                                    ))
+                                })
+                        })
+                        .collect();
+                    counts.past += distinct_holds.len() - included_holds.len();
+                    if included_holds.is_empty() {
                         continue;
                     }
                     if start >= shift.end {
-                        counts.shift += distinct_holds.len();
+                        counts.shift += included_holds.len();
                         continue;
                     }
                     let depart = start.checked_add(l.batching)?;
                     let arrived = depart.checked_add(route.outbound)?;
-                    for &hold in &distinct_holds {
+                    for hold in included_holds {
                         let discharge = arrived.max(*p.window.start()).checked_add(Span(hold))?;
                         let finish = discharge.checked_add(l.unloading)?;
                         if finish > *p.window.end() {
@@ -204,8 +261,7 @@ pub fn expand(
                             return Err(invalid("route expansion exceeds 2048 feasible timing alternatives"));
                         }
                         // Length prefixes preserve identity even when names contain separator characters.
-                        let id =
-                            format!("{}:{}|{}:{}@{}+{}", q.route.len(), q.route, q.truck.len(), q.truck, start.0, hold);
+                        let id = alternative_id(&q.route, &q.truck, start, hold);
                         alternatives.push(Trip {
                             id,
                             plant: route.plant.clone(),

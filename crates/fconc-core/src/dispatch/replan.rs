@@ -146,6 +146,18 @@ pub struct Report {
     checkpoint: Checkpoint,
 }
 
+impl Report {
+    /// Preserve prior candidate identities for route regeneration from the private checkpoint only.
+    ///
+    /// Public reporting fields are not trusted. Held trips retain their identities even when current
+    /// qualification removed them; their private progress flag continues to govern physical history.
+    #[must_use]
+    pub fn route_history(&self) -> super::routes::History {
+        let prior = &self.checkpoint;
+        history(&prior.input, &prior.selection, &prior.retained)
+    }
+}
+
 #[derive(Clone)]
 struct Checkpoint {
     input: Instance,
@@ -204,6 +216,29 @@ fn replay_previous(previous: &Instance, selected: &Selection) -> Result<()> {
         }
     }
     Ok(())
+}
+
+fn history(input: &Instance, selected: &Selection, retained: &[FrozenTrip]) -> super::routes::History {
+    let mut candidates = BTreeSet::new();
+    for (pour, choices) in input.pours.iter().zip(selected) {
+        if let Some(choices) = choices {
+            for (load, &choice) in pour.loads.iter().zip(choices) {
+                candidates.insert((pour.id.clone(), load.id.clone(), load.alternatives[choice].id.clone()));
+            }
+        }
+    }
+    candidates.extend(retained.iter().map(|f| (f.pour.clone(), f.load.clone(), f.trip.id.clone())));
+    super::routes::History { as_of: input.as_of, candidates }
+}
+
+/// Replay an original supplied selection before allowing its past route identities to be regenerated.
+///
+/// Pass the already ticket/load-qualified instance for a qualified replay. This checks its full physical
+/// timetable, not the authenticity or completeness of supplied qualification evidence. Later revisions
+/// should obtain their token from [`Report::route_history`], retaining held private checkpoint history.
+pub fn route_history(previous: &Instance, selected: &Selection) -> Result<super::routes::History> {
+    replay_previous(previous, selected)?;
+    Ok(history(previous, selected, &[]))
 }
 
 fn hold(reason: HoldReason, load: Option<&str>, detail: impl Into<String>) -> Hold {

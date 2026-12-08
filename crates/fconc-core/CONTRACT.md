@@ -705,3 +705,24 @@ results. Duplicate or unmatched evidence identities and malformed expansion shap
 This composes supplied Sim measurements and forecasts. It does not authenticate observation availability,
 discover complete applicable law, implement driver HOS or authorize a vehicle's release. The existing payload,
 capacity, shift, site-window, continuity and ticket constraints remain in force.
+
+## Verified route history during rolling replanning
+
+`replan::route_history` first replays the supplied initial selection against its qualified finite instance.
+Only a valid selection can produce an opaque `routes::History`. Later `Report::route_history` calls derive
+the token from the report's private checkpoint, including retained held trips. Editing the report's public
+presentation fields cannot add history identities. The token carries the prior decision clock and stable
+pour/load/alternative identities; generated alternative identities encode the complete route, truck, batch
+and additional-hold key independently of input array positions.
+
+`routes::expand_with_history` can regenerate a pre-decision start only for an identity in that verified token,
+and rejects a decision earlier than the token's clock. Ordinary `routes::expand` continues to discard every
+past start. Both paths keep the current decision clock and apply the same route, payload, shift and window
+checks. History permits current re-evaluation of an old candidate; it does not grant a new departure or alter
+the historical trip.
+
+Ticket and measured-load qualification run on the regenerated candidates before the existing replan/resume
+controller receives them. A changed or newly withheld frozen alternative still holds its pour and keeps its
+original remaining occupancy. The controller's unchanged past-start guard prevents new work from being
+scheduled in history. A previously withheld future trip retains its unconfirmed-start state after its planned
+start passes; a history token cannot turn elapsed time into physical execution.
