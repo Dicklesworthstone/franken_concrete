@@ -56,6 +56,8 @@ pub mod numprof;
 #[rustfmt::skip]
 pub mod refusal;
 pub mod reservation;
+/// Conserved returned-concrete lots, inherited material clocks and supplied disposition authority.
+pub mod returns;
 /// Exact rational verified-gap admission (`ADR-ATLAS-04`, `FCONC-REF-452`; plan §31.6).
 pub mod solver;
 /// Supplied source clocks, first-print archive coverage and immutable scoped availability assertions.

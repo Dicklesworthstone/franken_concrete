@@ -361,6 +361,8 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-118"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "WashoutUnpermitted"
 meaning = "wash water or disposal on an unpermitted path; exit 3"
 section = "§19.13"
@@ -372,6 +374,8 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-119"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "ReturnReuseUnauthorized"
 meaning = "fresh reuse without purchase authority or lot evidence; exit 3"
 section = "§19.13"

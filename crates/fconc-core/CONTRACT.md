@@ -726,3 +726,53 @@ controller receives them. A changed or newly withheld frozen alternative still h
 original remaining occupancy. The controller's unchanged past-start guard prevents new work from being
 scheduled in history. A previously withheld future trip retains its unconfirmed-start state after its planned
 start passes; a history token cannot turn elapsed time into physical execution.
+
+## Returned-concrete custody and disposition replay
+
+`returns::Book` evaluates a supplied opening return inventory and identified events. Each source load has at
+most one opening residual, bounded by its declared original wet mass, and each truck has one opening source.
+The latter bound avoids silently combining different source-relative drum counters. Mass and contained physical water are
+integer micrograms; water is part of wet mass, not additional mass or SSD dosage. Positive supplied density
+derives volume without replacing the mass balance. Opening source/job/truck references, first cement-water
+contact, SCM lots and original addition records remain immutable provenance through every descendant.
+
+Every consuming event replaces its whole parent with named children. Splits conserve wet mass, physical water
+and exact carrying cost, using the existing economic arithmetic without silently rounding fractional carrying
+cost to cash. Consumed parents remain genealogy and cannot be used again. Missing source reuse authority
+quarantines fresh uses; expiry, quarantine and refused actions leave the material in truck custody. Advancing
+the observation clock creates no material, salvage value, children or incurred charges.
+
+The inclusive `fresh_until` and optional cumulative lifetime-turn ceiling are source material bounds inherited
+unchanged by children. The original customer's ticket remains provenance. Reassignment independently checks
+the destination's explicit discharge term using the original first contact and observed cumulative turns,
+including the supplied travel/latency forecast. The stored assignment carries its term and scoped acceptance
+through splits. A later delivery rechecks the actual discharge and applicable authority validity, spends no
+second quantity allowance, and only then records a terminal delivered child and releases active custody.
+This bounded lifecycle supports first-contact terms and already observed named anchors. Future or unconfirmed
+named anchors refuse 102; no forecast is promoted into an actual anchor. Named anchors must also be consistent
+with known source-relative cumulative observations, including the zero counter at original first contact.
+
+Fresh-reuse, stabilization and secondary-product events record terminal contributions or handoffs to a named
+batch or processor. They establish no younger complete batch, transformed composition or recovered-product
+yield. Reclaim and disposal remain available to expired or quarantined lots with separately scoped permits.
+Optional wash water is an explicitly measured external physical-water inflow and matching separate permitted
+terminal outflow; it is never silently subtracted from the returned concrete.
+
+Source and destination authorities are supplied assertions with explicit identity, scope and validity.
+Destination quantity allowances apply globally across descendants. Inconsistent reused identities refuse 231;
+failed requests cannot partially consume inventory, budgets, carrying cost or incurred charges. Nonnegative
+incurred `Money` charges must retain the original job and the book's monetary basis, separately from the exact
+carrying-cost transfers. Disposal requires an explicit evidenced charge, including any supplied zero; omitted
+cost is not silently treated as free disposal. Every successful disposition records those supplied legs once.
+
+Global semantic event receipts include refused attempts. Exact retries return the original outcome without
+repeating material, budget or cost changes; conflicting reuse refuses 231. Observation time never moves backward.
+Valid cumulative-turn observations are retained independently of an action refusal and propagated to every
+active descendant still aboard the source truck. Terminal children retain their departure reading. A split or
+lower-count retry cannot avoid a previously observed lifetime limit. Material/cost transitions remain atomic.
+
+The implementation bounds opening lots, total child identities, split fan-out and event receipts. Conservation
+reports separate active and terminal concrete, physical water, carrying cost, external wash streams and incurred
+job charges. This is a supplied Sim inventory boundary. It does not authenticate source balances or authorities,
+establish concrete quality, simulate processing or chemical evolution, post an operational ledger, evaluate HOS,
+or grant permission to dispatch equipment.
