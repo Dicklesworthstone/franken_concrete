@@ -40,13 +40,15 @@ pub mod det;
 pub mod determ;
 pub mod econ;
 pub mod gaterec;
+/// Complete supplied federal property-carrier duty histories and planned hours-of-service clocks.
+pub mod hos;
 /// Identity evidence scoring: the plan's one normative formula, per facet, with clusters and contradictions.
 pub mod identity;
 pub mod ids;
-/// Exact carbonate calcination, capture and clinker process CO₂ factors (plan §14).
-pub mod kiln;
 /// Exact rational CI-10 reconciler noise qualification (`KILL-CONS-1`, `FX-KILL-CONS-01`; plan §12.5).
 pub mod kill_cons;
+/// Exact carbonate calcination, capture and clinker process CO₂ factors (plan §14).
+pub mod kiln;
 /// Exact measured-input audits of supplied Sim axle, gross, vehicle, route and permit bounds.
 pub mod load_limits;
 pub mod money;

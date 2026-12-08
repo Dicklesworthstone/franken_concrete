@@ -592,6 +592,36 @@ declared cost is included in the oracle's enumeration bound. Exhaustion reports 
 of infeasibility. Seven regressions include independent tick/cumulative-work enumeration and driver-only
 rerouting; the interface itself does not supply or authenticate a governing HOS rule.
 
+## Supplied driver hours and jointly staffed routes
+
+`hos::audit` evaluates a complete contiguous duty history and planned suffix using the fixed supported
+2025 federal property-carrier profile. The supplied rule pin, carrier-day origin and 60/7 or 70/8 cycle
+remain explicit; absent or unsupported evidence does not become a zero starting balance. Driving is checked
+against daily rest, eleven-hour driving, fourteen-hour elapsed, eight-hour driving interruption and
+carrier-day cumulative-duty clocks. Historical findings remain visible without permanently disqualifying
+later driving after a supported reset. The decision clock uses no future duty segments.
+
+Short-haul, ready-mix waiting and construction-restart eligibility are reported independently. Failure to
+establish an exception does not forbid an independently established ordinary-rule path. Thirty consecutive
+non-driving minutes can include other on-duty work under the ordinary break rule. Reporting-location radii
+are supplied geodesic upper bounds, never road travel distances. Fixed thresholds cannot be enlarged through
+input configuration; unmodeled rule editions and extensions do not silently receive relief.
+
+`dispatch::drivers::prepare` binds original generated candidates to complete driver clocks and explicit
+available OnDuty intervals before ticket/load/custody filtering. Stable natural identities retain the
+original trip and route trace, preventing filtered indices or changed trip times from reusing a binding.
+Selected trips replace only available on-duty work and preserve every fixed duty/rest interval. Both
+outbound and return legs are driving, and the driver is occupied through the full truck itinerary.
+Overlapping driver use and joint cumulative-clock failures withhold the complete combination. All selected
+clocks are rebuilt chronologically, independent of pour insertion priority; no per-candidate HOS filter
+assumes that exception eligibility is monotone.
+
+Insertion, bounded whole-pour exchanges and the exact oracle share this complete-selection constraint.
+Each resulting driver audit retains the actual reconstructed clock. An unused driver with unknown history
+does not poison another driver's assignments, while invalid immutable future driving cannot be hidden by
+waitlisting new work. All source and eligibility declarations remain supplied Sim evidence. There is no
+operational release, jurisdiction discovery, general intrastate engine or rolling driver-history replay.
+
 ## Scale checkweights
 
 `yield_audit::calibration` estimates weighed cement from recorded indications using a scoped multipoint

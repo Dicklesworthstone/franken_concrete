@@ -3005,7 +3005,7 @@ impl RefusalCode {
             Self::DischargeTermUnmet => Some("fconc order set-discharge-term <order>"),
             Self::LegalLoadExceeded => Some("fconc load-limit show --state <s> --axles <cfg>"),
             Self::LoadPermitInvalid => None,
-            Self::HosLimit => Some("fconc driver clocks --driver <d>"),
+            Self::HosLimit => Some("fconc driver clocks --input <path>"),
             Self::SpecimenSelectionPostHoc => Some("fconc qc specimens show --test <t>"),
             Self::UnauthorizedWater => Some("fconc load adjust --protocol <p>"),
             Self::WcmAboveSpecMax => None,

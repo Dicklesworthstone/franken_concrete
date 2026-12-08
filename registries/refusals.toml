@@ -210,14 +210,16 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-105"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "HosLimit"
 meaning = "§395 limit broken, or driver history or regime unknown; exit 3"
 section = "§19.13"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
-fix_cmd = "fconc driver clocks --driver <d>"
-fix_source = "plan:5513"
+fix_cmd = "fconc driver clocks --input <path>"
+fix_source = "authored:2026-12-08"
 
 [[refusal]]
 code = "FCONC-REF-106"

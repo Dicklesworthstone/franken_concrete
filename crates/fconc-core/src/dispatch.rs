@@ -1,6 +1,8 @@
 //! Whole-pour insertion and an exhaustive small-instance oracle over supplied Sim trips (plan §19.6).
 //! A truck is occupied through return, a plant bay through departure, and a pump through discharge.
 
+/// Shared driver assignments and complete joint hours-of-service histories for generated routes.
+pub mod drivers;
 /// Measured-load and complete-journey qualification of original ticketed route candidates.
 pub mod load_limits;
 mod repair;
