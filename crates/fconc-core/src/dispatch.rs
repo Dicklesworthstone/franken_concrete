@@ -102,6 +102,40 @@ pub struct Instance<L = Load> {
 /// An index into each ordered load's alternatives. A missing selection waitlists the whole pour.
 pub type Selection = Vec<Option<Vec<usize>>>;
 
+/// A deterministic feasibility check on a complete tentative schedule, including fixed external work.
+///
+/// Checks run only after whole pour itineraries have been assembled. Insertion order is not time order;
+/// implementations must evaluate the selected duties together and must not retain state between probes.
+/// Returning false withholds that combination. Malformed evidence must return an error instead.
+pub trait ScheduleConstraint {
+    /// Evaluate the entire supplied selection, including any fixed duties represented by this constraint.
+    fn allows(&self, input: &Instance, selection: &Selection) -> Result<bool>;
+
+    /// Conservative work units for one check, including all baseline and selected records visited.
+    /// The planner budgets these independently from capacity probes, and includes them in the oracle bound.
+    fn work_per_check(&self, input: &Instance) -> usize;
+}
+
+struct Constraint<'a> {
+    check: Option<&'a dyn ScheduleConstraint>,
+    cost: usize,
+    remaining: usize,
+}
+
+impl Constraint<'_> {
+    fn allows(&self, input: &Instance, selection: &Selection) -> Result<bool> {
+        self.check.map_or(Ok(true), |check| check.allows(input, selection))
+    }
+
+    fn probe(&mut self, input: &Instance, selection: &Selection) -> Result<Option<bool>> {
+        if self.remaining < self.cost {
+            return Ok(None);
+        }
+        self.remaining -= self.cost;
+        self.allows(input, selection).map(Some)
+    }
+}
+
 /// Why insertion left a whole pour unallocated.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WaitReason {
@@ -267,23 +301,43 @@ fn place(
 
 // A joint search can restore one displaced tender while admitting another. Each new pour starts
 // its own continuity chain; the book is shared by all of the loads searched so far.
-struct Insertion<'a> {
+struct Insertion<'a, 'c> {
     input: &'a Instance,
     sequence: Vec<(usize, usize)>,
     order: &'a [Vec<Vec<usize>>],
+    retained: &'a Selection,
+    constraint: &'a mut Constraint<'c>,
     budget: usize,
     exhausted: bool,
 }
 
-impl Insertion<'_> {
+impl Insertion<'_, '_> {
     fn search(
         &mut self,
         book: &ReservationBook,
         chosen: &mut Vec<usize>,
         previous: Option<Time>,
     ) -> Result<Option<ReservationBook>> {
+        if self.constraint.remaining < self.constraint.cost {
+            self.exhausted = true;
+            return Ok(None);
+        }
         let Some(&(p, load)) = self.sequence.get(chosen.len()) else {
-            return Ok(Some(book.clone()));
+            let mut selection = self.retained.clone();
+            for (&(p, load), &candidate) in self.sequence.iter().zip(chosen.iter()) {
+                if load == 0 {
+                    selection[p] = Some(Vec::new());
+                }
+                selection[p].as_mut().expect("each searched pour begins with its first load").push(candidate);
+            }
+            return match self.constraint.probe(self.input, &selection)? {
+                Some(true) => Ok(Some(book.clone())),
+                Some(false) => Ok(None),
+                None => {
+                    self.exhausted = true;
+                    Ok(None)
+                }
+            };
         };
         let pour = &self.input.pours[p];
         let previous = if load == 0 { None } else { previous };
@@ -317,10 +371,12 @@ fn insert(
     pours: &[usize],
     order: &[Vec<Vec<usize>>],
     remaining: &mut usize,
+    retained: &Selection,
+    constraint: &mut Constraint<'_>,
 ) -> Result<Attempt> {
     let sequence = pours.iter().flat_map(|&p| (0..input.pours[p].loads.len()).map(move |l| (p, l))).collect();
     let budget = (*remaining).min(2_048);
-    let mut search = Insertion { input, sequence, order, budget, exhausted: false };
+    let mut search = Insertion { input, sequence, order, retained, constraint, budget, exhausted: false };
     let mut chosen = Vec::new();
     let fit = search.search(book, &mut chosen, None)?.map(|book| (book, chosen));
     *remaining -= budget - search.budget;
@@ -333,7 +389,7 @@ fn volume(pour: &Pour) -> u128 {
 
 // A radix per pour: zero waits, the other digits select a Cartesian product of trip alternatives.
 // This enumeration is independent of the insertion traversal and its candidate ordering.
-fn oracle(input: &Instance, frozen: &ReservationBook) -> Result<Option<Optimum>> {
+fn oracle(input: &Instance, frozen: &ReservationBook, constraint: &Constraint<'_>) -> Result<Option<Optimum>> {
     let mut radices = Vec::new();
     let mut combinations = 1u64;
     let loads: usize = input.pours.iter().map(|p| p.loads.len()).sum();
@@ -346,9 +402,11 @@ fn oracle(input: &Instance, frozen: &ReservationBook) -> Result<Option<Optimum>>
         combinations = combinations.saturating_mul(radix);
         radices.push(radix);
     }
-    let effort = combinations
-        .saturating_mul(loads.max(1) as u64)
-        .saturating_mul((1 + input.commitments.len() + 3 * loads) as u64);
+    let effort = combinations.saturating_mul(
+        (loads.max(1) as u64)
+            .saturating_mul((1 + input.commitments.len() + 3 * loads) as u64)
+            .saturating_add(constraint.cost as u64),
+    );
     if effort > 1_000_000 {
         return Ok(None);
     }
@@ -385,7 +443,7 @@ fn oracle(input: &Instance, frozen: &ReservationBook) -> Result<Option<Optimum>>
             served += volume(pour);
             selected[p] = Some(chain);
         }
-        if feasible && served > best.volume_yd3 {
+        if feasible && served > best.volume_yd3 && constraint.allows(input, &selected)? {
             best.volume_yd3 = served;
             best.selection = selected;
         }
@@ -396,11 +454,31 @@ fn oracle(input: &Instance, frozen: &ReservationBook) -> Result<Option<Optimum>>
 /// Insert continuous pours first and backtrack within each pour to find its first complete feasible chain.
 /// The exhaustive oracle maximizes completed cubic yards over exactly the same supplied alternatives.
 pub fn plan(input: &Instance) -> Result<Report> {
+    plan_checked(input, None)
+}
+
+/// Plan with a joint schedule constraint applied to insertion, whole-pour repair and exact enumeration.
+/// The empty selection must satisfy the constraint: a fixed invalid itinerary cannot be repaired by
+/// pretending that waitlisting new work fixes it. The constraint has a separate million-unit work budget;
+/// exhausted checks report search limits, never proven infeasibility.
+pub fn plan_with_constraint(input: &Instance, constraint: &dyn ScheduleConstraint) -> Result<Report> {
+    plan_checked(input, Some(constraint))
+}
+
+fn plan_checked(input: &Instance, check: Option<&dyn ScheduleConstraint>) -> Result<Report> {
     let frozen = input.validate()?;
+    let cost = check.map_or(0, |check| check.work_per_check(input));
+    if check.is_some() && !(1..=1_000_000).contains(&cost) {
+        return Err(invalid("schedule constraint work must be in 1..=1000000 units per check"));
+    }
+    let mut constraint = Constraint { check, cost, remaining: 1_000_000 };
     let mut book = frozen.clone();
     let mut priority: Vec<_> = (0..input.pours.len()).collect();
     priority.sort_by_key(|i| input.pours[*i].max_gap_us.is_none());
     let mut selection = vec![None; input.pours.len()];
+    if constraint.probe(input, &selection)? != Some(true) {
+        return Err(invalid("fixed schedule violates the supplied joint constraint"));
+    }
     let mut wait = vec![None; input.pours.len()];
     let mut volume_yd3 = 0;
     let mut total_budget = 16_384;
@@ -422,7 +500,7 @@ pub fn plan(input: &Instance) -> Result<Report> {
         })
         .collect();
     for &p in &priority {
-        let attempt = insert(input, &book, &[p], &order, &mut total_budget)?;
+        let attempt = insert(input, &book, &[p], &order, &mut total_budget, &selection, &mut constraint)?;
         if let Some((next, chosen)) = attempt.fit {
             volume_yd3 += volume(&input.pours[p]);
             selection[p] = Some(chosen);
@@ -432,6 +510,6 @@ pub fn plan(input: &Instance) -> Result<Report> {
                 Some(if attempt.exhausted { WaitReason::SearchLimit } else { WaitReason::InfeasibleWithPriorBookings });
         }
     }
-    let repair = repair::improve(input, &frozen, book, &priority, &order, &selection, volume_yd3)?;
-    Ok(Report { selection, wait, volume_yd3, repair, optimum: oracle(input, &frozen)? })
+    let repair = repair::improve(input, &frozen, book, &priority, &order, &selection, &mut constraint)?;
+    Ok(Report { selection, wait, volume_yd3, repair, optimum: oracle(input, &frozen, &constraint)? })
 }

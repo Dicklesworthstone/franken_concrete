@@ -1,5 +1,5 @@
 //! Bounded whole-pour exchanges among tentative assignments. Hard occupancy is always replayed first.
-use super::{Instance, ReservationBook, Result, Selection, Time, insert, invalid, place, volume};
+use super::{Constraint, Instance, ReservationBook, Result, Selection, Time, insert, invalid, place, volume};
 
 /// A newly admitted pour and the incumbent whose tentative itinerary changed to admit it.
 pub struct Exchange {
@@ -73,8 +73,10 @@ pub(super) fn improve(
     priority: &[usize],
     order: &[Vec<Vec<usize>>],
     initial: &Selection,
-    initial_volume: u128,
+    constraint: &mut Constraint<'_>,
 ) -> Result<Repair> {
+    let initial_volume =
+        initial.iter().zip(&input.pours).filter(|(selected, _)| selected.is_some()).map(|(_, pour)| volume(pour)).sum();
     let mut result =
         Repair { selection: initial.clone(), volume_yd3: initial_volume, exchanges: Vec::new(), budget_limited: false };
     let mut remaining = 8_192usize;
@@ -84,7 +86,7 @@ pub(super) fn improve(
         }
         // Retry directly on the current calendar. A previous exchange may have opened a different slot,
         // or insertion may have consumed its overall budget on earlier tenders.
-        let direct = insert(input, &book, &[target], order, &mut remaining)?;
+        let direct = insert(input, &book, &[target], order, &mut remaining, &result.selection, constraint)?;
         result.budget_limited |= direct.exhausted;
         if let Some((next, picks)) = direct.fit {
             book = next;
@@ -97,7 +99,10 @@ pub(super) fn improve(
             let Some(old) = &result.selection[incumbent] else {
                 continue;
             };
-            if !could_free(input, target, incumbent, old) {
+            // Shared driver clocks can couple trips that occupy different trucks, plants and pumps.
+            // The physical overlap shortcut is valid only for an unconstrained capacity-only schedule.
+            let can_reroute = input.pours[incumbent].loads.iter().any(|load| load.alternatives.len() > 1);
+            if !can_reroute || (constraint.check.is_none() && !could_free(input, target, incumbent, old)) {
                 continue;
             }
             // Charge each retained load replay and each candidate probe, so even dense calendars terminate.
@@ -108,7 +113,8 @@ pub(super) fn improve(
             }
             remaining -= replay_cost;
             let base = retain_other_pours(input, frozen, &result.selection, incumbent)?;
-            let attempt = insert(input, &base, &[target, incumbent], order, &mut remaining)?;
+            let attempt =
+                insert(input, &base, &[target, incumbent], order, &mut remaining, &result.selection, constraint)?;
             result.budget_limited |= attempt.exhausted;
             if let Some((next, mut picks)) = attempt.fit {
                 let replacement = picks.split_off(input.pours[target].loads.len());

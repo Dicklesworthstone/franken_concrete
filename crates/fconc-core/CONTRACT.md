@@ -582,6 +582,16 @@ The bounded repair pass starts from the insertion result. It may rearrange one p
 to admit a waitlisted pour. Each accepted move preserves immutable commitments and all prior admissions. The result
 reports search truncation and a residual gap when the exact comparator is available.
 
+`dispatch::plan_with_constraint` checks the entire tentative selection after assembling each complete
+whole-pour chain. A refused combination backtracks to later alternatives. Retained pours participate in
+every check; a repair exchange replaces both affected itineraries together. A shared driver or cumulative
+duty constraint can therefore trigger a repair even when no plant, truck or pump occupancy overlaps.
+The independent exact oracle applies the same deterministic schedule predicate. Invalid fixed work refuses
+instead of being hidden by an empty selection. Constraint work has a separate bounded budget, and its
+declared cost is included in the oracle's enumeration bound. Exhaustion reports a search limit, not a proof
+of infeasibility. Seven regressions include independent tick/cumulative-work enumeration and driver-only
+rerouting; the interface itself does not supply or authenticate a governing HOS rule.
+
 ## Scale checkweights
 
 `yield_audit::calibration` estimates weighed cement from recorded indications using a scoped multipoint
