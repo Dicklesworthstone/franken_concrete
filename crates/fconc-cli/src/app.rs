@@ -495,6 +495,29 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     ]),
                 ),
                 (
+                    "dispatch_load_qualification_inputs",
+                    Json::Arr(vec![
+                        Json::str(
+                            "dispatch plan accepts fconc.dispatch.load-qualified-routes.v1 with the ticketed-route fields plus route_segments and load_evidence.",
+                        ),
+                        Json::str(
+                            "Each route_segments entry names a declared route and its segment sequence. Each load_evidence entry names pour, load, route, truck, batch_us, added_site_hold_us and volume_yd3, and contains an exact fconc.load.limits.v1 audit.",
+                        ),
+                        Json::str(
+                            "Audit vehicle, route sequence, departure time and requested volume must match the generated candidate. Permit scope must cover its truck, every declared segment and the whole loaded outbound interval; expiry exactly at arrival is allowed.",
+                        ),
+                        Json::str(
+                            "Every original candidate retains independent load and ticket outcomes. Only candidates passing both reach insertion, exchange repair and the exact comparator; a failed required load withholds the whole pour.",
+                        ),
+                        Json::str(
+                            "Selected trips carry stable load_audit_ref identities. The complete supplied input and all nested audits remain bound to the containing file's input_digest. At most 8192 load constraints are evaluated across all candidate evidence.",
+                        ),
+                        Json::str(
+                            "Missing evidence withholds the candidate; duplicate or unmatched evidence identities refuse the request. The supplied Sim audit does not authenticate evidence, establish complete route law or driver HOS, or grant operational release.",
+                        ),
+                    ]),
+                ),
+                (
                     "load_limits_inputs",
                     Json::Arr(vec![
                         Json::str("load limits --input PATH accepts fconc.load.limits.v1 with units, context, gross components, required_constraints and every supplied constraint."),

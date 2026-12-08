@@ -344,6 +344,43 @@ and requires a matching revolution forecast when the term limits drum turns. Of 
 the fixture, one reaches the planned discharge exactly at both limits and is admitted. The result identifies the
 term or evidence issue for each withheld alternative.
 
+## Schedule with measured load limits
+
+`dispatch plan` can also require each generated trip to pass supplied measured load limits and its discharge
+ticket before scheduling it:
+
+```bash
+fconc dispatch plan --input fixtures/dispatch/load_qualified_routes.json
+```
+
+The `fconc.dispatch.load-qualified-routes.v1` schema extends the ticketed-route input with `route_segments`
+and `load_evidence`. Each route mapping supplies its complete segment sequence. Each evidence entry names
+the pour, load, route, truck, batch start and additional site hold, declares the requested volume, and contains
+a complete `fconc.load.limits.v1` audit. The audit's vehicle, segment sequence and decision time must match
+the generated truck, route and departure. The evidence entry's declared volume must match the requested load;
+supplied drum observations must also contain that volume within their uncertainty envelope.
+
+In the fixture, `T-heavy` passes its ticket but exceeds the rounded four-axle bridge limit. `T-ticket` passes
+its load audit but exceeds its ticket's revolution limit. `T-ok` passes both checks and is selected for the
+8 yd³ pour by the insertion planner, bounded repair pass and exact oracle. Its permit expires exactly at site
+arrival, covering the whole loaded outbound interval `[departure, arrival)`. Expiry before arrival withholds
+the trip even when the standalone load audit passed at departure.
+
+All three schedulers receive the same qualified alternatives. Neither repair nor the oracle can bring back a
+withheld trip. If one required load has no admissible alternative, the whole pour remains waitlisted and its
+partial allocation does not consume capacity needed by other orders.
+
+The response retains every original candidate in `load_qualification.candidates`, including candidates refused
+by both checks. Each row carries its complete load audit or audit error, binding findings, separate load and
+ticket refusal codes, and combined admission result. `ticket_qualification` retains the ticket explanations.
+Selected trips carry `load_audit_ref: {pour, load, alternative}`, which identifies the same audit after filtering
+changes alternative indices. The full supplied input is retained. Every nested audit's `input_digest` binds the
+exact containing dispatch file, identified by `audit_digest_scope: "ContainingDispatchInputFile"`.
+
+These are supplied Sim measurements, rules, permit scopes and ticket forecasts. The command does not authenticate
+them, establish observation availability or legal completeness, evaluate driver HOS, or release a truck.
+`permission_to_release` remains false. Existing timing-only and ticket-only inputs keep their stated scopes.
+
 ## Replan dispatch through disruptions and partial-pour recovery
 
 `dispatch replan` evaluates a supplied timetable followed by up to 32 complete finite-scenario revisions.

@@ -380,12 +380,32 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "input_digest", "history_basis", "conduct_scope", "initial_as_of_us",
             "initial_pours", "revisions",
         ],
-        "FMT-DISPATCH-PLAN-IN-1" => {
-            &["schema", "as_of_us", "resources", "commitments", "pours", "routes", "shifts", "tickets"]
-        }
-        "FMT-DISPATCH-PLAN-OUT-1" => {
-            &["scope", "input_digest", "objective", "served_yd3", "pours", "oracle", "repair", "generation"]
-        }
+        "FMT-DISPATCH-PLAN-IN-1" => &[
+            "schema",
+            "as_of_us",
+            "resources",
+            "commitments",
+            "pours",
+            "routes",
+            "shifts",
+            "tickets",
+            "route_segments",
+            "load_evidence",
+        ],
+        "FMT-DISPATCH-PLAN-OUT-1" => &[
+            "scope",
+            "input_digest",
+            "objective",
+            "served_yd3",
+            "pours",
+            "oracle",
+            "repair",
+            "generation",
+            "conduct_scope",
+            "ticket_qualification",
+            "load_qualification",
+            "permission_to_release",
+        ],
         "FMT-RAWMIX-SOLVE-IN-1" => &[
             "schema",
             "basis",

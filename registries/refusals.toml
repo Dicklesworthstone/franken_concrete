@@ -184,6 +184,8 @@ fix_source = "plan:5512"
 
 [[refusal]]
 code = "FCONC-REF-103"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "LegalLoadExceeded"
 meaning = "measured gross ± U over the rounded LoadLimitRule, or Indeterminate; exit 3"
 section = "§19.13"
@@ -195,6 +197,8 @@ fix_source = "plan:5492, plan:5512"
 
 [[refusal]]
 code = "FCONC-REF-104"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "LoadPermitInvalid"
 meaning = "permit expired, wrong vehicle, or off-segment route; exit 3"
 section = "§19.13"
@@ -230,6 +234,7 @@ fix_source = "plan:6195"
 [[refusal]]
 code = "FCONC-REF-107"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "UnauthorizedWater"
 meaning = "addition outside its AdjustmentProtocol (total, place, time, authority); exit 3"
 section = "§19.13"
@@ -1698,7 +1703,7 @@ status = "active"
 exit = 6
 effect_state = "PartialRecoverable"
 crate = "fconc-ledger"
-forwarded_by = ["fconc-cli"]
+forwarded_by = ["fconc-cli", "fconc-sealer"]
 fix_cmd = "fconc ledger recover"
 fix_source = "plan:2305"
 
@@ -2713,6 +2718,7 @@ fix_source = "plan:11916, plan:11940"
 [[refusal]]
 code = "FCONC-REF-455"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "SolverInputRefused"
 meaning = "NaN, bad or missing weight, overflow or size cap (exit 3)"
 section = "§31.6"
@@ -3890,7 +3896,7 @@ fix_source = "plan:9902"
 
 [[refusal]]
 code = "FCONC-REF-633"
-forwarded_by = ["fconc-cli"]
+forwarded_by = ["fconc-cli", "fconc-ledger"]
 crate = "fconc-core"
 name = "ExposureDoubleCounted"
 name_authored = true
@@ -4982,6 +4988,8 @@ fix_source = "plan:4901"
 
 [[refusal]]
 code = "FCONC-REF-866"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "CapacityDoubleAllocated"
 meaning = "one allocation claimed twice by reservations or orders; exit 3"
 section = "§19.13"

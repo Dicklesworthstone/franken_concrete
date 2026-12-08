@@ -321,6 +321,61 @@ The generator filters candidates through the existing Sim forecast conduct check
 of discharge. Output includes the conduct scope, withheld reasons, and margins of selected trips.
 Older timing inputs retain their existing behavior and identify their timing-only scope.
 
+## Measured-load-qualified dispatch planning
+
+`dispatch plan --input PATH` accepts `fconc.dispatch.load-qualified-routes.v1`, retaining every field of the
+ticketed-route schema and adding two arrays. `route_segments` contains `{route, segments}` mappings for declared
+route identities. `load_evidence` entries contain `pour`, `load`, `route`, `truck`, `batch_us`,
+`added_site_hold_us`, `volume_yd3` and `audit`; the nested audit uses the complete `fconc.load.limits.v1` schema
+and the existing exact quantity decoder. Candidate times, counts and volumes use canonical integer strings.
+The input remains a regular UTF-8 file of at most 4 MiB, with strict object fields and duplicate-key rejection.
+
+Evidence keys match original generated candidates by all six identity fields, before any qualification removes
+alternatives. The declared volume must equal the requested indivisible load volume. The nested audit's vehicle,
+ordered route-segment sequence and decision time must match the candidate's truck, supplied route mapping and
+planned departure exactly; conflicting context is retained and refused, never rewritten to pass. Each evidenced
+drum-volume interval must contain the requested volume. No nominal-density conversion supplies a missing weight.
+The core also bounds aggregate evidence work across candidates, rather than applying independent per-audit limits
+without a combined bound.
+
+Every supplied load audit runs before ticket filtering, including audits whose candidates also fail their ticket.
+The ticket qualifier sees the original expansion so that revolution evidence for a load-refused candidate is
+still consumed and evaluated. Only candidates passing both checks enter the returned finite instance. Insertion,
+bounded repair and the exact oracle all use that same instance; no later scheduling pass can restore a refused
+candidate. A missing alternative for any required load leaves its entire pour waitlisted, with no partial
+capacity allocation.
+
+Permit scope is checked against the actual generated vehicle and declared route segments. Its validity must cover
+the complete loaded outbound interval `[departure, site arrival)` in addition to the standalone audit's check at
+departure. Expiry exactly at a later arrival passes; expiry before arrival or a known vehicle/route mismatch
+uses 104. Departure itself must still fall inside the permit's half-open validity interval.
+Missing candidate evidence, unknown measurements or scope, and uncertainty overlap fail closed with 103.
+Per-candidate core audit failures remain explicit `audit_error` results, including arithmetic overflow 172.
+Unmatched candidate evidence and exhausted aggregate work bounds refuse the complete request with 606.
+Duplicate evidence or route-mapping rows and unknown JSON fields are usage errors; malformed
+exact values and duplicate JSON members retain 175.
+
+`load_qualification` reports `CompletedAudit`, every original candidate's full load report or audit error,
+candidate-binding and journey findings, independent `load_refusal` and `ticket_refusal`, and combined admission.
+The existing `ticket_qualification` retains full ticket refusal explanations. An otherwise valid planning request
+still succeeds when every candidate is withheld and every pour is waitlisted. Selected trips in the insertion,
+repair and oracle schedules include `load_audit_ref: {pour, load, alternative}`, a stable named identity matching
+the candidate row's `identity`, independent of filtered array indices.
+
+The complete supplied dispatch document is retained in `load_qualification.supplied`. Nested audits reuse the
+containing file's exact-byte digest, explicitly labelled
+`audit_digest_scope: "ContainingDispatchInputFile"`; the complete output remains bound into the envelope anchor.
+The conduct scope is `SuppliedTicketAndLoadChecksAtPlannedDeparture`, with `permission_to_release: false`.
+Observation availability, sources, permits and required-manifest completeness remain unauthenticated supplied
+declarations. This path does not evaluate driver HOS or perform operational dispatch, and it does not extend the
+finite-snapshot `dispatch replan` input. Older dispatch schemas retain their existing behavior and scopes.
+
+Run `fconc dispatch plan --input fixtures/dispatch/load_qualified_routes.json`. Its overweight `T-heavy`
+candidate and ticket-refused `T-ticket` candidate remain visible while all three schedulers select `T-ok` for
+8 yd³. The fixture also exercises a permit expiring exactly at arrival. CLI regressions cover these independent
+checks, contradictory candidate bindings, missing evidence, per-candidate errors, whole-pour withholding with
+a competing order, stable audit links, exact decoding and deterministic source-byte provenance.
+
 ## Exact concrete mix proportions and independent audit
 
 `mix solve --input PATH` reads `fconc.mix.solve.v1` through the strict, bounded scenario decoder.
@@ -426,4 +481,5 @@ The `admissible` flag is relative to caller-supplied rules and the caller's requ
 does not authenticate those declarations, discover applicable route law, establish legal completeness,
 or grant production release: `permission_to_release` is always false. Five fixtures cover four- and
 five-axle rounded limits, a half-increment tie, a binding inner group and a scoped permit. This is a bounded
-BD-022 arithmetic capability; broader evidence, dispatch integration and qualification gates remain open.
+BD-022 arithmetic capability. The supplied dispatch integration is documented above; authenticated evidence,
+driver HOS, returned-load lifecycles and broader qualification gates remain open.

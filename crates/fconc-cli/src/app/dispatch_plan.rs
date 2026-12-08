@@ -1,6 +1,7 @@
 //! Plan complete simulated pours from a supplied finite set of qualified trip alternatives.
-mod routes;
+mod load_limits;
 mod replan;
+mod routes;
 mod tickets;
 
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
@@ -186,20 +187,33 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
     let input = s::load(args)?;
     let doc = &input.value;
     let mut ticket_report = None;
+    let mut load_report = None;
     let (model, generation) = match string(doc, "schema")?.as_str() {
         "fconc.dispatch.plan.v1" => {
             s::object(doc, "dispatch plan", &["schema", "as_of_us", "resources", "commitments", "pours"])?;
             (instance(doc, load)?, None)
         }
-        schema @ ("fconc.dispatch.routes.v1" | "fconc.dispatch.ticketed-routes.v1") => {
-            let is_ticketed = schema == "fconc.dispatch.ticketed-routes.v1";
+        schema @ ("fconc.dispatch.routes.v1"
+        | "fconc.dispatch.ticketed-routes.v1"
+        | "fconc.dispatch.load-qualified-routes.v1") => {
+            let is_load_qualified = schema == "fconc.dispatch.load-qualified-routes.v1";
+            let is_ticketed = schema != "fconc.dispatch.routes.v1";
             let mut fields = vec!["schema", "as_of_us", "resources", "commitments", "routes", "shifts", "pours"];
             if is_ticketed {
                 fields.push("tickets");
             }
+            if is_load_qualified {
+                fields.extend(["route_segments", "load_evidence"]);
+            }
             s::object(doc, "route dispatch", &fields)?;
             let mut expansion = routes::read(doc)?;
-            if is_ticketed {
+            if is_load_qualified {
+                let (qualified, ticket, load) =
+                    load_limits::qualify(expansion, tickets::read(doc)?, doc, &input.digest.to_hex())?;
+                expansion = qualified;
+                ticket_report = Some(ticket);
+                load_report = Some(load);
+            } else if is_ticketed {
                 let (qualified, report) = fconc_core::dispatch::tickets::qualify(expansion, tickets::read(doc)?)?;
                 expansion = qualified;
                 ticket_report = Some(report);
@@ -208,12 +222,17 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
         }
         _ => {
             return Err(CliError::usage(
-                "expected fconc.dispatch.plan.v1, fconc.dispatch.routes.v1 or fconc.dispatch.ticketed-routes.v1",
+                "expected fconc.dispatch.plan.v1, fconc.dispatch.routes.v1, fconc.dispatch.ticketed-routes.v1 or fconc.dispatch.load-qualified-routes.v1",
             ));
         }
     };
     let traces = generation.as_ref().map(|(v, _)| v.as_slice());
     let report = dispatch::plan(&model)?;
+    let load_qualified = load_report.is_some();
+    let render_schedule = |picks: &Selection, waits: Option<&[Option<WaitReason>]>| {
+        let result = schedule(&model, picks, waits, traces);
+        if load_qualified { load_limits::link_schedule(result) } else { result }
+    };
     let oracle = if let Some(opt) = &report.optimum {
         let diff = opt.volume_yd3 - report.volume_yd3;
         // At most 256 u64 load volumes fit comfortably in the exact i128 representation.
@@ -230,7 +249,7 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
                     ("denominator", Json::Str(gap.den().to_string())),
                 ]),
             ),
-            ("pours", schedule(&model, &opt.selection, None, traces)),
+            ("pours", render_schedule(&opt.selection, None)),
         ])
     } else {
         Json::obj(vec![("status", Json::str("OutsideEnumerationBudget"))])
@@ -260,20 +279,22 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
         ),
         ("budget_limited", Json::Bool(repair.budget_limited)),
         ("exchanges", Json::Arr(moves)),
-        ("pours", schedule(&model, &repair.selection, None, traces)),
+        ("pours", render_schedule(&repair.selection, None)),
     ]);
     let mut fields = vec![
         ("scope", Json::str("Sim")),
         ("input_digest", Json::Str(input.digest.to_hex())),
         ("objective", Json::str("MaximizeWholePourVolumeYd3")),
         ("served_yd3", Json::Str(report.volume_yd3.to_string())),
-        ("pours", schedule(&model, &report.selection, Some(&report.wait), traces)),
+        ("pours", render_schedule(&report.selection, Some(&report.wait))),
         ("oracle", oracle),
         ("repair", repair_json),
     ];
     fields.push((
         "conduct_scope",
-        Json::str(if ticket_report.is_some() {
+        Json::str(if load_qualified {
+            "SuppliedTicketAndLoadChecksAtPlannedDeparture"
+        } else if ticket_report.is_some() {
             "SuppliedTicketForecastAtPlannedDeparture"
         } else {
             "TimingAndCapacityOnly"
@@ -281,6 +302,10 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
     ));
     if let Some(ticket) = ticket_report {
         fields.push(("ticket_qualification", tickets::summary(&ticket)));
+    }
+    if let Some(load) = load_report {
+        fields.push(("permission_to_release", Json::Bool(false)));
+        fields.push(("load_qualification", load));
     }
     if let Some((_, c)) = generation {
         fields.push((
