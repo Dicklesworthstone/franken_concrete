@@ -8,6 +8,7 @@ mod kiln;
 mod ledger;
 mod load;
 mod adjustment;
+mod load_limits;
 mod market_reserve;
 mod reservations;
 mod scenario;
@@ -494,6 +495,17 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     ]),
                 ),
                 (
+                    "load_limits_inputs",
+                    Json::Arr(vec![
+                        Json::str("load limits --input PATH accepts fconc.load.limits.v1 with units, context, gross components, required_constraints and every supplied constraint."),
+                        Json::str("Units are explicit lb, ft and yd3. Gross adds certified tare, batch-scale observations, retained material and fuel/water exactly once, with conservative absolute uncertainties and evidence references."),
+                        Json::str("Every bridge, axle-group, gross, GVWR, posting, permit and drum constraint remains binding. Bridge limits use nearest-500-lb rounding with a pinned tie rule, table edition and measured-spacing convention."),
+                        Json::str("Missing required constraints, evidence, rule editions, route law, axle configuration or rounding policies remain Indeterminate and refuse admission with 103. Invalid vehicle, route or half-open time permit scope refuses 104."),
+                        Json::str("Independent axle-group observations must admit consistent nonnegative axle masses and composed gross. Measured bridge spans must fit one axle layout, and repeated drum volumes must intersect. Contradictory observations cannot produce admission."),
+                        Json::str("CompletedAudit preserves compliant, exceeded and indeterminate checks and every supplied input. Its admissible flag covers only the declared Sim rules and manifest; permission_to_release is always false."),
+                    ]),
+                ),
+                (
                     "load_adjust_inputs",
                     Json::Arr(vec![
                         Json::str("load adjust --input PATH accepts fconc.load.adjust.v1 with a versioned protocol, independent measured/physical starting quantities and an ordered receipt stream."),
@@ -819,6 +831,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::DispatchReservations => reservations::replay(args)?,
         Verb::LoadCheck => load::check(args)?,
         Verb::LoadAdjust => adjustment::run(args)?,
+        Verb::LoadLimits => load_limits::run(args)?,
         Verb::QualityFcr => quality_fcr(args)?,
         Verb::QualityEvaluate => quality_evaluate(args)?,
         Verb::QualityCores => cores::check(args)?,

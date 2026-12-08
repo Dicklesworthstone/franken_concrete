@@ -1,0 +1,117 @@
+{
+  "schema": "fconc.load.limits.v1",
+  "units": {
+    "mass": "lb",
+    "spacing": "ft",
+    "volume": "yd3"
+  },
+  "context": {
+    "vehicle": "sim/truck-5",
+    "route_segments": [
+      "sim/segment-A",
+      "sim/segment-B"
+    ],
+    "at_us": "1000",
+    "axle_count": "5",
+    "route_rule": {
+      "id": "sim/route-rule",
+      "edition": "sim-v1",
+      "source": "supplied/simulation-only",
+      "precedence": [
+        "sim/route-rule"
+      ]
+    }
+  },
+  "gross": {
+    "tare": {
+      "value": "30000",
+      "uncertainty": "20",
+      "evidence": "sim/certified-tare"
+    },
+    "batches": [
+      {
+        "value": "39000",
+        "uncertainty": "20",
+        "evidence": "sim/batch-scale"
+      }
+    ],
+    "retained": {
+      "value": "600",
+      "uncertainty": "5",
+      "evidence": "sim/retained-material"
+    },
+    "fuel_water": {
+      "value": "350",
+      "uncertainty": "5",
+      "evidence": "sim/fuel-water"
+    }
+  },
+  "required_constraints": [
+    "outer-bridge",
+    "scoped-permit"
+  ],
+  "constraints": [
+    {
+      "id": "outer-bridge",
+      "kind": "Bridge",
+      "scope": {
+        "kind": "Gross"
+      },
+      "rule": {
+        "id": "sim/bridge-arithmetic",
+        "edition": "sim-v1",
+        "source": "supplied/simulation-only",
+        "precedence": [
+          "sim/bridge-arithmetic"
+        ]
+      },
+      "limit": {
+        "kind": "Bridge",
+        "spacing_ft": {
+          "value": "35",
+          "uncertainty": "0",
+          "evidence": "sim/axle-spacing"
+        },
+        "rounding": {
+          "tie": "HalfUp",
+          "table_edition": "sim-nearest-500-v1"
+        },
+        "spacing_convention": {
+          "kind": "MeasuredInterval"
+        }
+      },
+      "observation": null,
+      "permit": null
+    },
+    {
+      "id": "scoped-permit",
+      "kind": "Permit",
+      "scope": {
+        "kind": "Gross"
+      },
+      "rule": {
+        "id": "sim/scoped-permit-rule",
+        "edition": "sim-v1",
+        "source": "supplied/simulation-only",
+        "precedence": [
+          "sim/scoped-permit-rule"
+        ]
+      },
+      "limit": {
+        "kind": "Fixed",
+        "value": "74000"
+      },
+      "observation": null,
+      "permit": {
+        "evidence": "sim/permit-observation",
+        "vehicle": "sim/truck-5",
+        "route_segments": [
+          "sim/segment-A",
+          "sim/segment-B"
+        ],
+        "valid_from_us": "0",
+        "valid_until_us": "2000"
+      }
+    }
+  ]
+}

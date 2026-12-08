@@ -401,3 +401,29 @@ water and single-before-discharge rules. Nine integration cases include twenty c
 physical/measured noninterference, stale mixing/samples, duplicate and conflicting receipts, complete
 discharge, protocol boundaries, strict inputs and deterministic source-byte binding. This exposes a
 bounded BD-067/GATE-RMX-WATER-01 capability; broader qualification gates remain open.
+
+## Supplied load-limit audit
+
+`load limits --input PATH` accepts `fconc.load.limits.v1` with explicit pounds, feet and cubic yards.
+It delegates exact arithmetic to `fconc_core::load_limits` and checks every declared bridge, axle-group,
+gross, GVWR, posting, permit and drum bound. Gross contains certified tare, batch observations, retained
+material and fuel/water, with conservative summed absolute uncertainty. Missing components and evidence
+remain unknown. Nominal payload density and sealed physical mass are not decoder inputs.
+
+A bridge bound retains the raw formula only as labelled arithmetic. Admission uses the nearest-500-lb
+limit interval under a supplied tie rule, table edition and spacing convention; spacing uncertainty is
+propagated through both endpoints. Axle-group observations require a feasible shared set of nonnegative
+axle masses consistent with composed gross. Measured bridge spans must describe one possible axle layout,
+and repeated drum-volume readings must intersect. A permissive outer bridge cannot hide another constraint.
+
+Every missing required-manifest entry, unknown rule, incomplete measurement or ambiguous uncertainty
+prevents admission with 103. Known vehicle, route or half-open validity mismatch of an evidenced permit
+uses 104. Structural and exact-wire errors refuse the whole command; a completed audit preserves all
+individual verdicts, evidence declarations, input-byte digest and rounding receipts. Top-level success
+means `CompletedAudit`, while `admission_refusal` carries the audit's refusal when applicable.
+
+The `admissible` flag is relative to caller-supplied rules and the caller's required manifest. The adapter
+does not authenticate those declarations, discover applicable route law, establish legal completeness,
+or grant production release: `permission_to_release` is always false. Five fixtures cover four- and
+five-axle rounded limits, a half-increment tie, a binding inner group and a scoped permit. This is a bounded
+BD-022 arithmetic capability; broader evidence, dispatch integration and qualification gates remain open.

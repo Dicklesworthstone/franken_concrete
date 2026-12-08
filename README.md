@@ -231,6 +231,45 @@ Use `--stage discharge` with actual readings to check an observed discharge. A t
 revolutions or both. A later clock origin can change the ticket reading while physical age still runs from first
 cement–water contact. All inputs here describe a synthetic ticket. The command has no dispatch effect.
 
+## Audit every supplied load limit
+
+`load limits` compares recorded load measurements with every supplied bridge, axle-group, gross, GVWR,
+posting, permit and drum constraint. It retains the individual results, so a permissive outer-bridge result
+cannot hide a tighter tandem, vehicle rating or route posting.
+
+```bash
+fconc load limits --input fixtures/load_limits/bridge_4_axle.json
+fconc load limits --input fixtures/load_limits/bridge_5_axle.json
+fconc load limits --input fixtures/load_limits/bridge_tie.json
+fconc load limits --input fixtures/load_limits/binding_group.json
+fconc load limits --input fixtures/load_limits/scoped_permit.json
+```
+
+The `fconc.load.limits.v1` document declares units (`lb`, `ft`, `yd3`), vehicle and route context,
+the recorded gross components, a `required_constraints` manifest and the supplied constraints. Each
+observation has an exact value, absolute uncertainty and evidence reference. Gross adds certified tare,
+batch-scale observations, retained material and separately accounted fuel/water, with uncertainties
+summed conservatively. Missing evidence remains unknown; nominal density cannot replace measured load.
+
+Bridge calculations preserve the exact raw formula and show how the supplied spacing convention and
+nearest-500-lb tie rule produce the binding limit interval. In the worked four-axle, 25-foot case, the
+raw result is `176000/3` lb and the rounded limit is 58,500 lb. A recorded 58,600 lb load with ±50 lb
+uncertainty is noncompliant. The five-axle, 35-foot case rounds 69,875 lb to 70,000 lb; 69,950 ±50 lb
+is compliant with that supplied constraint. The separate tie fixture requires an explicit policy.
+
+All declared requirements must be present. Unknown axle configuration, missing route/rule pins, missing
+observations and intervals that cannot establish compliance remain `Indeterminate` and refuse admission
+with 103. Evidence-backed permits must cover the vehicle, every declared route segment and the decision
+time within a half-open validity window; known scope failures use 104. Contradictory group measurements
+also prevent admission, including overlapping groups whose readings cannot describe the same load.
+Measured bridge spans must fit one possible axle layout, and repeated drum-volume readings must agree.
+
+The output is a `CompletedAudit` even when a constraint refuses: inspect `verdict`, `admissible` and
+`admission_refusal`, together with each constraint's measurements, limits, findings and rounding receipts.
+The entire decoded input and its byte digest remain attached. These results cover only the supplied Sim
+rules and manifest; they do not authenticate evidence or establish that all applicable law was supplied.
+`permission_to_release` is always false.
+
 ## Replay load-water adjustments and physical observations
 
 `load adjust` evaluates a supplied order's water-adjustment rules against a measured load while tracking
