@@ -47,6 +47,8 @@ pub mod ids;
 pub mod kiln;
 /// Exact rational CI-10 reconciler noise qualification (`KILL-CONS-1`, `FX-KILL-CONS-01`; plan §12.5).
 pub mod kill_cons;
+/// Exact measured-input audits of supplied Sim axle, gross, vehicle, route and permit bounds.
+pub mod load_limits;
 pub mod money;
 /// Numeric profiles (`FMT-NUMPROF-1`), determinism classes, and `FX-NUM-PROFILE-01` cross-ISA fixtures (plan §12.4–§12.5).
 pub mod numprof;

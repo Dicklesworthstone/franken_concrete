@@ -652,3 +652,31 @@ that history. Withheld future starts do not silently become completed history as
 Inputs remain supplied finite Sim alternatives, not authenticated execution, route, HOS, axle-load or
 qualification evidence. There is no real dispatch effect, traffic world, persisted checkpoint decoder
 or claim that a bounded unsuccessful search proves infeasibility.
+
+## Supplied load-limit arithmetic (BD-022 bounded slice)
+
+`load_limits::audit` evaluates every supplied constraint and a required-name manifest. Gross adds evidenced
+certified tare, batch-scale observations, retained material and separately accounted fuel/water with their
+conservative absolute uncertainty envelopes. Fixed and bridge constraints retain independently observed
+axle-group weights; drum constraints use independently observed volume.
+
+Raw bridge arithmetic never replaces the nearest-500-lb limit. The caller must pin the tie convention,
+table edition, source precedence and measured-spacing convention. Measurement uncertainty propagates
+through both endpoints. An observation's upper bound at or below the limit's lower bound is compliant;
+an observation's lower bound above the limit's upper bound is noncompliant; overlap is indeterminate.
+Missing measurements, evidence, route law, axle configuration, required constraints or policy pins also
+prevent admission. Exceeded and indeterminate bounds use 103; known vehicle, route or half-open validity
+violations of an evidenced permit use 104. A permissive permit never erases another supplied bound.
+
+Exact prefix-mass difference constraints require jointly feasible nonnegative axle masses across every
+supplied group and composed gross envelope. Contradictory measurements fail closed even when each
+individual constraint looks compliant. The original measured bridge spans must also admit a common
+nondecreasing axle layout before rounding, and repeated drum-volume observations must intersect.
+The arithmetic is bounded to 32 axles, 512 constraints and 1,024 batch entries. Rounding receipts retain
+input, output, increment, policy, cause and exact `residual = output - input`, matching the `units::exact`
+convention. Arithmetic overflow refuses 172.
+
+Results preserve every constraint and finding, including after a known refusal. `admit_sim` admits only a
+fully compliant supplied-input audit. It does not authenticate rules or observations, prove the caller's
+manifest contains every applicable legal bound, or grant operational release. Jurisdiction and exemption
+discovery, HOS, dispatch admission integration, sealed physical audits and returns remain separate work.
