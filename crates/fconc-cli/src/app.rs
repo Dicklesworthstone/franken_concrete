@@ -461,6 +461,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("batch water dosage and phase balances"),
                         Json::str("exact absolute-volume concrete mix optimization and independent recipe/proof checks"),
                         Json::str("rolling dispatch replanning with frozen trip history and partial-pour recovery"),
+                        Json::str("event-driven finite dispatch simulation with revealed orders, outages and executed-phase totals"),
                         Json::str("exact quantile, interval, Brier and unclipped log forecast scores"),
                         Json::str("strict FMT-ENV-1 envelope and epistemic fragment verification"),
                         Json::str("local durable ledger verification and recovery preview"),
@@ -600,6 +601,16 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("Qualified replay applies all supplied ticket and measured-load checks before every revision. Only identities from the verified initial selection or private prior checkpoint can regenerate past starts; current evidence must match those historical candidates and the valid future candidates."),
                         Json::str("Historical admitting audits remain distinct from current eligibility audits, with snapshot identities and canonical snapshot digests. A newly invalid fixed candidate holds its pour while its original occupancy and history remain recorded."),
                         Json::str("The command verifies the original timetable and uses only internally produced checkpoints between revisions. It does not accept caller-authored checkpoints or establish evidence authenticity, complete route law, driver HOS, actual execution or dispatch permission."),
+                    ]),
+                ),
+                (
+                    "dispatch_simulation_inputs",
+                    Json::Arr(vec![
+                        Json::str("dispatch simulate --input PATH accepts fconc.dispatch.simulate.v1: initial finite plan snapshot, until_us, budget and ordered events."),
+                        Json::str("budget requires exact max_records and max_decisions strings. Events carry unique id, at_us and kind: release_order with order, cancel_unstarted with pour, or block_resource with commitment."),
+                        Json::str("Completed resources release before same-time reveals; reveals revalidate the schedule before batch acquisition. Only acquired trips generate physical completion events."),
+                        Json::str("cancel_unstarted withdraws only unstarted loads. Acquired trips retain their supplied phases. This timing/capacity simulation does not dispose of returned material or provide load/HOS/quality admission."),
+                        Json::str("A complete clock horizon may still contain waitlisted orders. Exit 4 reports the last committed event tick when a record or decision budget ends the run."),
                     ]),
                 ),
                 (
@@ -895,6 +906,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::YieldAudit => yield_audit::replay(args)?,
         Verb::DispatchPlan => dispatch_plan::plan(args)?,
         Verb::DispatchReplan => dispatch_plan::replan(args)?,
+        Verb::DispatchSimulate => return dispatch_plan::simulate(args),
         Verb::RawmixSolve => return rawmix::solve(args),
         Verb::MixSolve => return mix::solve(args),
         Verb::MixCheck => mix::check(args)?,

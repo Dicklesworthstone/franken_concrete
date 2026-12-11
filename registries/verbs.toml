@@ -1159,6 +1159,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "DispatchSimulate"
+name = "dispatch simulate"
+cluster = "dispatch"
+summary = "Execute a bounded dispatch event scenario with order arrivals, cancellation of unstarted work, outages and exact completed-phase totals."
+input_schema = "FMT-DISPATCH-SIMULATE-IN-1"
+output_schema = "FMT-DISPATCH-SIMULATE-OUT-1"
+arguments = ["--input PATH (regular UTF-8 fconc.dispatch.simulate.v1 JSON, at most 4 MiB; initial finite fconc.dispatch.plan.v1 state, until_us, budget, ordered events)"]
+examples = ["fconc dispatch simulate --input fixtures/dispatch/simulate.json"]
+mistakes = ["Treating a planned trip or a held future start as executed work.", "Making a same-tick cancellation occur after batch acquisition.", "Treating cancel_unstarted as rerouting an already batched load or disposing of returned concrete.", "Passing qualified-route evidence to a timing/capacity-only simulator.", "Calling a complete clock horizon proof that every pour was served."]
+refusals = ["169", "172", "175", "320", "606", "866"]
+exits = ["0", "2", "3", "4", "8"]
+release_contract = "None: read-only finite timing/capacity Sim execution"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-DISPATCH-SIMULATE-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "supplied finite resource, pour, load, alternative and event identities"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure deterministic simulation of exact input bytes"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "DispatchReplan"
 name = "dispatch replan"
 cluster = "dispatch"

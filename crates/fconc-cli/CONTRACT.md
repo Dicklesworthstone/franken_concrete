@@ -422,6 +422,45 @@ CLI regressions cover known-answer masses/cost, moisture and project-limit chang
 and saved-proof checks, infeasibility, pivot-budget outcomes, tampering and strict wire/provenance rules.
 This is a bounded CLI integration of BD-020, not closure of its broader solver qualification gates.
 
+## Event-driven finite dispatch simulation
+
+`dispatch simulate --input PATH` accepts `fconc.dispatch.simulate.v1`. Required fields are `schema`,
+`initial`, `until_us`, `budget` and `events`. The initial snapshot must use finite `fconc.dispatch.plan.v1`
+alternatives; route, ticket, measured-load, driver and returned-inventory schemas are not silently downgraded.
+The budget has canonical string `max_records` and `max_decisions` counters, bounded at 16,384 and 64;
+zero is allowed and causes a degraded result before the first tick that needs the exhausted resource.
+There are at most 256 reveal events. All clocks and volumes retain
+the shared lossless integer encoding, unknown fields refuse, and duplicate JSON members refuse 175.
+
+Events have unique nonblank `id`, exact `at_us`, and a closed `kind`: `release_order` carries `order` in
+the existing pour shape; `cancel_unstarted` names a `pour`; `block_resource` carries a `commitment` in the
+existing resource-occupancy shape. Chronology and independent bounds are checked by the core simulator.
+Only revealed orders enter the planner. Cancellation withdraws unstarted loads; acquired trips continue
+their supplied timetable without claiming a returned-material disposition or new operational authority.
+
+The simulator orders releases, reveals, revalidation and acquisitions at each tick. Reveals at the same
+time use transcript order and produce one planning decision. Known commitment expiries cause replanning;
+while dispatch is withheld by a conflict with acquired work, physical resource releases also retry it.
+The core owns actual acquisitions, so a saved future selection cannot become completed history merely
+through elapsed time. Existing public rolling-replan timetable semantics remain unchanged.
+
+Results expose `started_at_us`, `as_of_us`, `until_us`, `stop`, `pending_at_us`, work counters, every decision, acquired-load
+phases and elapsed-since-batch clocks, cancelled pour names, and separate batched/discharged/returned
+volumes. The trace digest is BLAKE3 over `fconc-dispatch-trace-v1\0` followed by the canonical encoded trace.
+Exact source bytes and the complete output are bound into the enclosing envelope. `Stop::Complete` means
+the requested clock horizon was processed, not that all requested loads were delivered. Record or decision
+exhaustion returns degraded exit 4 at an atomic tick boundary, retaining only committed execution facts.
+`pending_at_us` identifies the first wholly unprocessed tick, including an initial tick that did not fit;
+it is null on completion. `as_of_us` remains the initial clock if no tick was committed.
+Scenario I/O errors use exit 8; usage and domain failures retain their registered classes.
+
+`fixtures/dispatch/simulate.json` exercises a same-tick cancellation, completed truck release, outage and
+new order. Its hand-derived result is 20 yd³ discharged and returned. Regression tests also cover repeat
+determinism, hidden future orders, partial work budgets, mid-discharge horizons, malformed exact clocks,
+unknown evidence fields and duplicate identities/JSON members. These tests do not close BD-021's full
+two-target, freshness, tenant-schema, identity-mixing or LabRuntime gates. The command is a timing/capacity
+Sim scenario with one native dispatcher and no permission to release equipment.
+
 ## Rolling dispatch revisions
 
 `dispatch replan --input PATH` accepts `fconc.dispatch.replan.v1`: an initial finite

@@ -4,6 +4,7 @@ mod load_limits;
 mod replan;
 mod returns;
 mod routes;
+mod simulate;
 mod tickets;
 
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
@@ -447,4 +448,8 @@ pub(super) fn plan(args: &[String]) -> Result<VerbOutput, CliError> {
 
 pub(super) fn replan(args: &[String]) -> Result<VerbOutput, CliError> {
     replan::run(args)
+}
+
+pub(super) fn simulate(args: &[String]) -> Result<(VerbOutput, Option<&'static str>), CliError> {
+    simulate::run(args)
 }

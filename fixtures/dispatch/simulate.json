@@ -1,0 +1,181 @@
+{
+  "schema": "fconc.dispatch.simulate.v1",
+  "initial": {
+    "schema": "fconc.dispatch.plan.v1",
+    "as_of_us": "0",
+    "resources": [
+      {
+        "id": "Central",
+        "kind": "plant",
+        "slots": "1"
+      },
+      {
+        "id": "T1",
+        "kind": "truck",
+        "slots": "1"
+      },
+      {
+        "id": "T2",
+        "kind": "truck",
+        "slots": "1"
+      },
+      {
+        "id": "Site-A",
+        "kind": "pump",
+        "slots": "1"
+      },
+      {
+        "id": "Site-B",
+        "kind": "pump",
+        "slots": "1"
+      },
+      {
+        "id": "Site-C",
+        "kind": "pump",
+        "slots": "1"
+      }
+    ],
+    "commitments": [],
+    "pours": [
+      {
+        "id": "first-pour",
+        "pump": "Site-A",
+        "opens_us": "0",
+        "closes_us": "9000000000",
+        "max_gap_us": null,
+        "loads": [
+          {
+            "id": "load-1",
+            "volume_yd3": "8",
+            "alternatives": [
+              {
+                "id": "morning",
+                "plant": "Central",
+                "truck": "T1",
+                "batch_us": "0",
+                "depart_us": "600000000",
+                "discharge_us": "1200000000",
+                "finish_us": "1800000000",
+                "return_us": "2400000000"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "withdrawn-pour",
+        "pump": "Site-A",
+        "opens_us": "0",
+        "closes_us": "9000000000",
+        "max_gap_us": null,
+        "loads": [
+          {
+            "id": "load-1",
+            "volume_yd3": "8",
+            "alternatives": [
+              {
+                "id": "planned",
+                "plant": "Central",
+                "truck": "T1",
+                "batch_us": "2400000000",
+                "depart_us": "3000000000",
+                "discharge_us": "3600000000",
+                "finish_us": "4200000000",
+                "return_us": "4800000000"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "recovered-pour",
+        "pump": "Site-B",
+        "opens_us": "0",
+        "closes_us": "9000000000",
+        "max_gap_us": null,
+        "loads": [
+          {
+            "id": "load-1",
+            "volume_yd3": "7",
+            "alternatives": [
+              {
+                "id": "early",
+                "plant": "Central",
+                "truck": "T1",
+                "batch_us": "2400000000",
+                "depart_us": "3000000000",
+                "discharge_us": "3600000000",
+                "finish_us": "4200000000",
+                "return_us": "4800000000"
+              },
+              {
+                "id": "after-outage",
+                "plant": "Central",
+                "truck": "T1",
+                "batch_us": "3600000000",
+                "depart_us": "4200000000",
+                "discharge_us": "4800000000",
+                "finish_us": "5400000000",
+                "return_us": "6000000000"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "until_us": "7200000000",
+  "budget": {
+    "max_records": "1000",
+    "max_decisions": "64"
+  },
+  "events": [
+    {
+      "id": "withdraw-before-batching",
+      "at_us": "2400000000",
+      "kind": "cancel_unstarted",
+      "pour": "withdrawn-pour"
+    },
+    {
+      "id": "plant-outage",
+      "at_us": "2400000000",
+      "kind": "block_resource",
+      "commitment": {
+        "resource": "Central",
+        "start_us": "2400000000",
+        "end_us": "3600000000",
+        "slots": "1"
+      }
+    },
+    {
+      "id": "new-order",
+      "at_us": "2400000000",
+      "kind": "release_order",
+      "order": {
+        "id": "arriving-pour",
+        "pump": "Site-C",
+        "opens_us": "0",
+        "closes_us": "9000000000",
+        "max_gap_us": null,
+        "loads": [
+          {
+            "id": "load-1",
+            "volume_yd3": "5",
+            "alternatives": [
+              {
+                "id": "afternoon",
+                "plant": "Central",
+                "truck": "T2",
+                "batch_us": "4200000000",
+                "depart_us": "4800000000",
+                "discharge_us": "5400000000",
+                "finish_us": "6000000000",
+                "return_us": "6600000000"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -95,7 +95,7 @@ fn hold_reason(reason: HoldReason) -> &'static str {
     }
 }
 
-fn report(id: &str, result: &Report, current: &Instance) -> Json {
+pub(super) fn report(id: &str, result: &Report, current: &Instance) -> Json {
     let pours = result
         .pours
         .iter()

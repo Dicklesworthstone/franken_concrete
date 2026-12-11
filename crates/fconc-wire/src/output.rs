@@ -375,6 +375,13 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "feasible", "verified_optimal", "candidate_cost_usd", "verified_lower_bound_usd",
             "gap_usd", "batch", "constraints", "limitation",
         ],
+        "FMT-DISPATCH-SIMULATE-IN-1" => &["schema", "initial", "until_us", "events", "budget"],
+        "FMT-DISPATCH-SIMULATE-OUT-1" => &[
+            "schema", "scope", "conduct_scope", "permission_to_release", "input_digest",
+            "started_at_us", "as_of_us", "until_us", "stop", "pending_at_us", "work", "batched_yd3",
+            "discharged_yd3", "returned_yd3", "cancelled_pours", "executions", "decisions",
+            "trace", "trace_digest", "trace_digest_algorithm", "limitations",
+        ],
         "FMT-DISPATCH-REPLAN-IN-1" => &["schema", "initial", "selection", "revisions"],
         "FMT-DISPATCH-REPLAN-OUT-1" => &[
             "scope", "input_digest", "history_basis", "conduct_scope", "initial_as_of_us",

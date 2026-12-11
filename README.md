@@ -344,6 +344,40 @@ and requires a matching revolution forecast when the term limits drum turns. Of 
 the fixture, one reaches the planned discharge exactly at both limits and is admitted. The result identifies the
 term or evidence issue for each withheld alternative.
 
+## Execute a supplied dispatch day
+
+`dispatch simulate` advances the existing finite scheduler through an ordered event scenario. The simulator
+owns which batches actually start and which discharge and return phases complete. Orders enter at their
+reveal time; planned future work remains distinct from executed Sim history.
+
+```bash
+./target/debug/fconc dispatch simulate --input fixtures/dispatch/simulate.json
+./target/debug/fconc robot-docs schema FMT-DISPATCH-SIMULATE-OUT-1
+```
+
+The scenario includes an initial `fconc.dispatch.plan.v1` snapshot, `until_us`, explicit record and decision
+budgets, and ordered events. `release_order` introduces a new pour, `block_resource` adds a supplied capacity
+closure, and `cancel_unstarted` withdraws the named pour's unstarted loads. Acquired trips retain their exact
+original phase times. Cancellation does not reroute a truck already in flight or dispose of its material.
+
+At a shared timestamp, completed resources release first, all reveals apply in input order, the planner
+revalidates the continuation, and new work acquires resources. A cancellation exactly at batch time therefore
+prevents that batch. Commitment expiry triggers another decision, and a resource release retries dispatch
+while a conflict holds it. The output includes the event trace and its BLAKE3 digest, every planning decision,
+execution phases and elapsed times, and separate batched, discharged and returned volumes.
+
+The worked scenario finishes 20 yd³: an initial 8 yd³ pour, a 7 yd³ pour scheduled after a plant outage, and a
+newly revealed 5 yd³ order. A separate 8 yd³ order is withdrawn at its planned start and never batches.
+If a work limit is reached, exit 4 returns the last complete event tick and its partial physical totals.
+`pending_at_us` identifies the first wholly unprocessed tick; it is null on completion. Unexecuted planned
+work contributes no discharged volume, and returned volume counts loads whose trucks completed their return,
+not returned-concrete inventory.
+
+This is a supplied-input timing and capacity simulation with one native dispatcher. It does not admit
+qualified-route schemas, establish load/HOS/quality permission, or implement sealed traffic, policy
+qualification, material genealogy or the complete Micro-Drum world. A completed simulation horizon does not
+mean every requested order was served.
+
 ## Schedule with measured load limits
 
 `dispatch plan` can also require each generated trip to pass supplied measured load limits and its discharge
