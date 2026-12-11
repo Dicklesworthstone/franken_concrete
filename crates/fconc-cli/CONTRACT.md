@@ -511,7 +511,7 @@ delivered volume. Retained volume includes every batched load that has not actua
 in-flight material at a horizon or budget stop. `selected_yd3` is an initial planning quantity.
 Its output discriminator is `fconc.dispatch.simulate.routes.report.v1`. The original finite schema and its
 `fconc.dispatch.simulation-report.v1` output retain their behavior. One registered command loads the input once
-and selects the adapter by its exact schema. Both variants appear in the existing input/output schema discovery
+and selects the adapter by its exact schema. These variants appear in the existing input/output schema discovery
 documents; their field sets and stop semantics remain separate.
 
 `Complete`, `Horizon` and `Blocked` are successful executions with explicit remaining state. `Complete` means
@@ -532,6 +532,86 @@ do not recheck shift ends, driver HOS, discharge terms, measured weights, permit
 The two fixtures under `fixtures/dispatch/simulation*.json` exercise real resource contention/outage timing and
 cancelled-material truck custody. CLI regressions additionally cover actual queued expiry, horizons, budgets,
 canonical integer/schema refusal, deterministic ordering and byte-versus-result provenance.
+
+## Actual discharge-ticket admission during route execution
+
+The same `dispatch simulate --input PATH` command also accepts `fconc.dispatch.simulate.ticketed.v1`.
+Its closed top-level object has exactly `schema`, `simulation` and `tickets`. The nested `simulation` is
+an unchanged `fconc.dispatch.simulate.routes.v1` document with an unqualified `fconc.dispatch.routes.v1`
+snapshot. The adapter reads the containing file once and retains its complete exact-byte digest.
+Planning remains timing/capacity selection; ticket admission occurs inside the physical executor.
+
+`tickets` contains exactly one row for every original requested pour/load, including waitlisted demand.
+Every row requires the following explicit fields; optional values use null rather than omitted members.
+
+| Fields | Meaning |
+|---|---|
+| `pour`, `load` | Original requested load identity; duplicate rows refuse usage. |
+| `edition` | Dated synthetic C94 label, such as `C94-21` or `C94-21a`; no edition is inferred. |
+| `source` | `purchaser`, `producer-set` or `specification`; no source authentication is implied. |
+| `anchor` | `first-contact`, `departed`, `arrived` or `pour-started`. |
+| `assessment` | `start`; a supplied `finish` explicitly refuses 102 in this bounded mode. |
+| `valid_from_us`, `valid_until_us` | Exact canonical microsecond strings for a nonempty half-open validity interval. |
+| `limit_min`, `limit_revs` | Explicit nonnegative canonical integer strings or null; at least one limit is required. |
+| `first_contact` | `batch_start` binds contact to actual batching; `{ "at_us": "..." }` fixes an observed contact permanently. |
+| `readings` | Null or a closed object with exact cumulative `departure_revs`, `arrival_revs`, `discharge_revs` strings. |
+| `release_forecast` | Null or a closed object with exact additional `to_discharge_revs` and nullable `stated_anchor_revs`. |
+
+Minute and revolution limits fit u16; actual and forecast counters fit u32. Actual counters must be
+monotone and are consumed only at the events they describe. A revolution-limited term requires both
+actual readings and a separate release forecast. A future arrival/start anchor additionally requires its
+forecast cumulative reading. Departure anchors agree with the actual departure count; first-contact
+revolution origin is zero; a forecast start anchor equals the forecast assessment count. Coincident
+events require consistent readings. No per-alternative planned forecast can replace an actual reading.
+
+After `BatchCompleted` releases plant capacity, the load enters `AwaitingRelease` with the material
+still in truck custody. Same-time cancellations and resource reveals occur before departure admission.
+The ticketed policy completes due phases, reveals changes, validates pending work, completes any newly
+due return transitions and then admits acquisitions, ordered by desk rank, pour and original load sequence.
+The shared conduct checker evaluates release at the actual decision clock. Predicted arrival equals
+actual release plus the nominal outbound duration; predicted start accounts for customer opening and
+the selected site hold. This prediction excludes future realized travel delay, unloading delay, pump
+queues and outages. Revolution forecasts are separately supplied, never copied from future actual
+arrival/discharge observations. A predicted limit overrun records 101 and `ReleaseRefused`; the already
+batched material remains at the plant, completes turnaround and becomes `Retained`, without departure.
+
+After actual travel, opening/hold, predecessor completion and pump availability, the shared checker
+evaluates `Discharge` using the actual clock and actual discharge reading. A failed limit records 102
+and `DischargeRefused`. That load returns carrying its concrete, emits no `DischargeStarted` or
+`Discharged`, and never emits `Ready`. The returned truck remains occupied. Successful admission starts
+the actual unloading phase. Only actual discharge completion counts delivered volume. Time and turn
+limits are inclusive, physical age always begins at immutable first contact, and a stated contractual
+anchor does not make the material younger.
+
+Output schema and result-digest domain are `fconc.dispatch.simulate.ticketed.report.v1`. The output retains
+the existing physical fields and adds `conduct_scope: TimingCapacityAndSuppliedDischargeTerms`,
+`ticket_assessment: DischargeStartOnly`, `release_prediction`, canonical `ticket_contracts` and ordered
+`ticket_checks`. Each check records original pour/load, `Release` or `Discharge`, actual `at_us`, its
+`source_event` index, immutable/stated clock, current reading, assessment time, nullable release prediction,
+accepted flag and either exact margins or a refusal/reason. A check owns a corresponding `Departed`,
+`DischargeStarted` or `Held` event with the same load and time. Refused action checks are successful
+simulation results, not whole-command errors, and remain inspectable beside the conserved state.
+
+The digest payload consists of the ordinary physical result fields in their existing order, followed by
+`conduct_scope`, `ticket_assessment`, `release_prediction`, `ticket_contracts`, `ticket_checks`. Declarations
+retain edition, source, limits, validity, anchor, contact and independent observations/forecasts, even if
+the event prefix never reaches a check. Ticket row order does not affect the canonical result. Input
+whitespace changes the exact-byte input binding separately. Original finite and unqualified route outputs
+retain their prior bytes and digest domains.
+
+Event/work limits retain only checks whose owning physical event committed, and preserve all batched
+volume without inventing completion; a stopped `AwaitingRelease` is still retained material. Planning
+search exhaustion is separately reported by `planning.budget_limited` and degraded exit 4. Malformed
+terms, missing ticket coverage, undated edition, unsupported finish assessment, missing revolution inputs
+or inconsistent counters refuse 102. Unknown extra load references refuse 606; unknown/missing object
+fields and duplicate load rows are usage errors; duplicate JSON keys and noncanonical exact numbers retain
+175. I/O uses exit 8. Actual 101/102 decisions do not turn a completed replay into an operational refusal.
+
+`permission_to_release` remains false, with supplied Synthetic/Assumed inputs, no effect and conservative
+epistemic metadata. This mode does not claim source authenticity, legal-load admission, driver HOS,
+actual shift-end qualification, operational release, finish-assessed acceptance, or returned-lot disposition.
+The release and queue fixtures under `fixtures/dispatch/simulation_ticketed_*.json` exercise plant retention
+after delayed batching and actual pump-queue expiry with independent causal gate records.
 
 ## Rolling dispatch revisions
 
@@ -799,10 +879,12 @@ expired/quarantined material still on the only otherwise eligible truck with exp
 ## Execution-derived dispatch economic replay
 
 `dispatch economics --input PATH` accepts `fconc.dispatch.economics.v1` with exactly `schema`,
-`simulation` and `contract`. The nested simulation uses the existing strict
-`fconc.dispatch.simulate.routes.v1` schema and its `fconc.dispatch.routes.v1` snapshot. Shared preparation
-preserves route expansion, insertion/repair selection, planning limits and physical execution behavior.
-Qualified ticket, load, driver or return snapshots remain refused; economic values grant no conduct admission.
+`simulation` and `contract`. The nested simulation uses either the existing strict
+`fconc.dispatch.simulate.routes.v1` schema or `fconc.dispatch.simulate.ticketed.v1` wrapper described above.
+Both preserve the strict unqualified `fconc.dispatch.routes.v1` snapshot. Shared preparation preserves route
+expansion, insertion/repair selection and planning limits. Ticketed economics invokes the same internally
+admitted physical run; it does not accept caller-authored execution/gate results. Qualified planned ticket,
+load, driver or return snapshots remain refused; economic values grant no conduct admission.
 
 The contract has exactly `project`, `period`, `money`, `discounts`, `terms` and `payments`.
 Project and payment/entity identities are content hashes. The fixed period has exact `start_us` and
@@ -828,7 +910,8 @@ payment inputs, so later payment cannot reopen it. Actual payment amounts can di
 and retain their exact settlement residual.
 
 The output is `fconc.dispatch.economics.report.v1`, with `scope: Sim`,
-`conduct_scope: TimingAndCapacityOnly`, `accounting_scope: SuppliedAdditiveLossContracts` and
+`conduct_scope: TimingAndCapacityOnly` for unqualified execution or
+`TimingCapacityAndSuppliedDischargeTerms` for ticketed execution, `accounting_scope: SuppliedAdditiveLossContracts` and
 `permission_to_release: false`. It preserves planning and actual execution, monetary basis, cash cutoff
 and inclusivity, every recognized/finalized outcome, source physical event indices, generated postings,
 exposure histories, cash flows, applied/deferred payments and all reconciliation totals. A complete physical
@@ -841,6 +924,9 @@ The result digest uses domain `fconc.dispatch.economics.report.v1` and the canon
 including the underlying execution, excluding exact input bytes and explanatory metadata. The separate
 `input_digest` binds exact source bytes, and the existing envelope anchor binds the full emitted result.
 Source whitespace can therefore change provenance without changing the economic result digest.
+Ticketed execution adds the full canonical ticket declarations and check records to that hashed execution.
+The underlying `Held` event finalizes service loss and `Retained` finalizes returned-material loss using
+the existing terms. Gate refusals do not create separate economic components or cash transactions.
 
 All exact amounts, counts, timestamps and event indexes are strings or reduced rational string objects.
 The bounded nominal-year field retains its existing JSON-integer exception. Unknown fields and duplicate
@@ -854,6 +940,9 @@ a USD 2026 $3/minute lateness contract. Its hand-derived final charges total $42
 against a $12 liability leaves a -$2 settlement residual and $30 open liability. The cancellation fixture
 retains eight yards, derives $10 service plus $16 returned-material loss, and settles service with $9 cash.
 Its remaining $16 material liability does not dispose of concrete or release the truck.
+`fixtures/dispatch/economics_ticketed_queue.json` supplies the ticketed pump-queue scenario with no payments.
+Its expected final open liability is $129: $12 and $3 delivery delay, $100 unserved service and $14 for seven
+retained yards. The shared execution retains fourteen delivered and seven retained yards, with no invented cash.
 
 This bounded BD-025 integration supplies no revenue, profit, calibrated consequence law, policy score,
 sealed continuation, source authentication, shared caps, alternative/nested losses or partial settlement.

@@ -650,11 +650,18 @@ pub fn schema_json(id: &str) -> Option<Json> {
     if let Some(variants) = dispatch_simulation_schema(id, descriptions) {
         fields.push(("variants", variants));
     }
+    if id == "FMT-DISPATCH-ECONOMICS-IN-1" {
+        fields.push(("simulation_variants", Json::Arr(vec![
+            Json::str("fconc.dispatch.simulate.routes.v1"),
+            Json::str("fconc.dispatch.simulate.ticketed.v1"),
+        ])));
+    }
     Some(Json::obj(fields))
 }
 
 fn dispatch_simulation_schema(id: &str, finite_fields: &[&str]) -> Option<Json> {
-    let (finite_schema, route_schema, route_fields): (&str, &str, &[&str]) = match id {
+    let (finite_schema, route_schema, route_fields, ticketed_schema, ticketed_fields):
+        (&str, &str, &[&str], &str, &[&str]) = match id {
         "FMT-DISPATCH-SIMULATE-IN-1" => (
             "fconc.dispatch.simulate.v1",
             "fconc.dispatch.simulate.routes.v1",
@@ -662,6 +669,8 @@ fn dispatch_simulation_schema(id: &str, finite_fields: &[&str]) -> Option<Json> 
                 "schema", "snapshot", "strategy", "until_us", "delays", "outages", "cancellations", "desk_ranks",
                 "max_events", "max_work",
             ],
+            "fconc.dispatch.simulate.ticketed.v1",
+            &["schema", "simulation", "tickets"],
         ),
         "FMT-DISPATCH-SIMULATE-OUT-1" => (
             "fconc.dispatch.simulation-report.v1",
@@ -670,6 +679,13 @@ fn dispatch_simulation_schema(id: &str, finite_fields: &[&str]) -> Option<Json> 
                 "schema", "scope", "conduct_scope", "permission_to_release", "execution_model", "input_digest",
                 "result_digest", "result_digest_domain", "planning", "execution_policy", "as_of_us", "until_us",
                 "stopped_at_us", "stop", "budget_limited", "work", "volume_balance", "loads", "events", "supplied",
+            ],
+            "fconc.dispatch.simulate.ticketed.report.v1",
+            &[
+                "schema", "scope", "conduct_scope", "permission_to_release", "execution_model", "input_digest",
+                "result_digest", "result_digest_domain", "planning", "execution_policy", "as_of_us", "until_us",
+                "stopped_at_us", "stop", "budget_limited", "work", "volume_balance", "loads", "events",
+                "ticket_assessment", "release_prediction", "ticket_contracts", "ticket_checks", "supplied",
             ],
         ),
         _ => return None,
@@ -680,5 +696,9 @@ fn dispatch_simulation_schema(id: &str, finite_fields: &[&str]) -> Option<Json> 
             ("fields", Json::Arr(fields.iter().map(|field| Json::str(field)).collect())),
         ])
     };
-    Some(Json::Arr(vec![variant(finite_schema, finite_fields), variant(route_schema, route_fields)]))
+    Some(Json::Arr(vec![
+        variant(finite_schema, finite_fields),
+        variant(route_schema, route_fields),
+        variant(ticketed_schema, ticketed_fields),
+    ]))
 }

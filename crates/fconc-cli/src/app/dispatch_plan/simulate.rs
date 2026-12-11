@@ -103,6 +103,9 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
     if matches!(input.value.get("schema"), Some(Json::Str(schema)) if schema == "fconc.dispatch.simulate.routes.v1") {
         return super::simulation::run_input(input);
     }
+    if matches!(input.value.get("schema"), Some(Json::Str(schema)) if schema == super::execution_tickets::INPUT_SCHEMA) {
+        return super::execution_tickets::run_input(input);
+    }
     let scenario = scenario(&input.value)?;
     let result = simulate::run(&scenario)?;
     let trace = Json::Arr(result.trace.iter().enumerate().map(|(i, row)| record(row, i)).collect());

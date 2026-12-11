@@ -617,6 +617,16 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     ]),
                 ),
                 (
+                    "dispatch_ticketed_simulation_inputs",
+                    Json::Arr(vec![
+                        Json::str("dispatch simulate --input PATH also accepts fconc.dispatch.simulate.ticketed.v1: an unchanged route-mode simulation document plus exactly one ticket per requested pour/load."),
+                        Json::str("Each ticket declares a dated edition, source, validity interval, clock anchor, start assessment, explicit minute/revolution limits, immutable observed first_contact or batch_start, and independent actual-event readings and release_forecast."),
+                        Json::str("Release admission uses actual batch completion and a nominal route forecast from that instant, without future realized disruptions. Pump admission uses actual arrival, queue and discharge-start clocks. Exact equality passes; failure 101 retains at the plant, and failure 102 returns undischarged material in truck custody."),
+                        Json::str("Revolution readings name actual departure_revs, arrival_revs and discharge_revs. Release forecasts separately supply to_discharge_revs and any future stated_anchor_revs; planned ticket alternatives are never substituted for actual readings."),
+                        Json::str("The report binds ticket contracts, gate decisions, exact clock/counter snapshots and causal physical event indices. Finish assessment refuses explicitly. TimingCapacityAndSuppliedDischargeTerms remains supplied Sim data with permission_to_release=false; measured-load, driver-hours and source authentication are outside this mode."),
+                    ]),
+                ),
+                (
                     "dispatch_simulation_inputs",
                     Json::Arr(vec![
                         Json::str("dispatch simulate --input PATH accepts fconc.dispatch.simulate.v1: initial finite plan snapshot, until_us, budget and ordered events."),
@@ -629,10 +639,11 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                 (
                     "dispatch_economics_inputs",
                     Json::Arr(vec![
-                        Json::str("dispatch economics --input PATH accepts fconc.dispatch.economics.v1 containing a route-mode simulation and a complete economic contract."),
+                        Json::str("dispatch economics --input PATH accepts fconc.dispatch.economics.v1 containing a route-mode or ticketed route simulation and a complete economic contract."),
                         Json::str("Every requested pour/load needs terms: promised_by_us, initial service/return valuations, delay quanta per microsecond, unserved/cancellation charges and retained-return quanta per cubic yard."),
                         Json::str("The contract preserves project, covered period and monetary axes. Positive discount knots start at the decision with factor one and use exact interpolation without extrapolation."),
                         Json::str("Actual lifecycle events drive the same exposure identities through recognition, remeasurement and release. Dated payments are explicit full settlements after final outcomes; a budget-limited boundary defers same-time cash."),
+                        Json::str("Ticketed execution uses the same internally admitted physical run. A ticket refusal affects losses through actual Held and Retained events; no refusal code is itself priced. The hashed execution includes the supplied ticket contracts and causal gate checks."),
                         Json::str("Outputs retain the execution, every causal posting, open obligations, actual cash and an exact zero-residual PV reconciliation. Supplied additive losses do not establish profit, a policy score, sealer qualification or dispatch permission."),
                     ]),
                 ),

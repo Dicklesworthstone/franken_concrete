@@ -1,6 +1,7 @@
 //! Plan complete simulated pours from a supplied finite set of qualified trip alternatives.
 mod drivers;
 mod economics;
+mod execution_tickets;
 mod load_limits;
 mod replan;
 mod returns;

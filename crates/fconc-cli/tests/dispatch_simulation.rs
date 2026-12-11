@@ -395,22 +395,22 @@ fn the_existing_finite_schema_keeps_its_known_answer_and_trace_digest() {
 }
 
 #[test]
-fn one_command_discovers_both_strict_input_and_output_schema_variants() {
+fn one_command_discovers_all_strict_input_and_output_schema_variants() {
     for (id, schemas) in [
         (
             "FMT-DISPATCH-SIMULATE-IN-1",
-            ["fconc.dispatch.simulate.v1", "fconc.dispatch.simulate.routes.v1"],
+            ["fconc.dispatch.simulate.v1", "fconc.dispatch.simulate.routes.v1", "fconc.dispatch.simulate.ticketed.v1"],
         ),
         (
             "FMT-DISPATCH-SIMULATE-OUT-1",
-            ["fconc.dispatch.simulation-report.v1", "fconc.dispatch.simulate.routes.report.v1"],
+            ["fconc.dispatch.simulation-report.v1", "fconc.dispatch.simulate.routes.report.v1", "fconc.dispatch.simulate.ticketed.report.v1"],
         ),
     ] {
         let out = discover(&["robot-docs", "schema", id]);
         let data = get(&out, "data");
         assert_eq!(get(data, "commands"), &Json::Arr(vec![Json::str("dispatch simulate")]));
         let variants = items(get(data, "variants"));
-        assert_eq!(variants.len(), 2);
+        assert_eq!(variants.len(), 3);
         for (variant, schema) in variants.iter().zip(schemas) {
             assert_eq!(get(variant, "schema"), &Json::str(schema));
             assert!(!items(get(variant, "fields")).is_empty());
@@ -423,6 +423,7 @@ fn one_command_discovers_both_strict_input_and_output_schema_variants() {
     let guide = get(&guide, "data");
     assert!(guide.get("dispatch_simulation_inputs").is_some());
     assert!(guide.get("dispatch_route_simulation_inputs").is_some());
+    assert!(guide.get("dispatch_ticketed_simulation_inputs").is_some());
 }
 
 #[test]

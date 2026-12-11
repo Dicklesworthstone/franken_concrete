@@ -330,6 +330,9 @@ fn machine_discovery_matches_the_emitted_contract_and_lists_one_economics_verb()
     assert_eq!(get(data, "commands"), &Json::Arr(vec![Json::str("dispatch economics")]));
     let input = discover(&["robot-docs", "schema", "FMT-DISPATCH-ECONOMICS-IN-1"]);
     assert_eq!(get(get(&input, "data"), "fields"), &Json::Arr(["schema", "simulation", "contract"].map(Json::str).to_vec()));
+    assert_eq!(get(get(&input, "data"), "simulation_variants"), &Json::Arr([
+        "fconc.dispatch.simulate.routes.v1", "fconc.dispatch.simulate.ticketed.v1",
+    ].map(Json::str).to_vec()));
     let caps = discover(&["capabilities"]);
     assert_eq!(items(get(get(&caps, "data"), "verbs")).iter()
         .filter(|verb| get(verb, "name") == &Json::str("dispatch economics")).count(), 1);

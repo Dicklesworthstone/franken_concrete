@@ -454,7 +454,7 @@ Retained volume includes material still batching, traveling or waiting, as well 
 An event or work limit returns exit 4 with the partial event log and conserved state. `result_digest` identifies
 the canonical execution result and policy; `input_digest` separately binds the exact supplied file bytes.
 Route-mode output identifies itself as `fconc.dispatch.simulate.routes.report.v1`; the finite revealed-order
-mode above retains `fconc.dispatch.simulation-report.v1`. Both input and output variants are listed by the
+mode above retains `fconc.dispatch.simulation-report.v1`. The input and output variants are listed by the
 existing `FMT-DISPATCH-SIMULATE-IN-1` and `FMT-DISPATCH-SIMULATE-OUT-1` discovery commands.
 
 The route mode accepts only `fconc.dispatch.routes.v1` snapshots and reports
@@ -462,6 +462,43 @@ The route mode accepts only `fconc.dispatch.routes.v1` snapshots and reports
 snapshots refuse. Planned shift bounds filter the initial alternatives, but actual delayed phases do not
 recheck shift ends, driver hours, discharge terms or legal-load evidence. Sealed traffic models, observed
 execution and operational release remain outside this command.
+
+## Check discharge tickets against actual simulated execution
+
+`dispatch simulate` also accepts `fconc.dispatch.simulate.ticketed.v1`. Wrap the existing route simulation
+in `simulation` and supply one explicit `tickets` row for every requested load. This mode checks a load
+when batching has actually completed and checks it again when the actual pump becomes available.
+
+```bash
+fconc dispatch simulate --input fixtures/dispatch/simulation_ticketed_release.json
+fconc dispatch simulate --input fixtures/dispatch/simulation_ticketed_queue.json
+```
+
+The release fixture adds five minutes to batching. The resulting departure decision occurs at minute 7;
+the nominal route predicts discharge at minute 9 against a six-minute term. Refusal 101 keeps all eight
+yards at the plant in truck custody. The queue fixture releases beta with a passing six-minute prediction,
+then checks again after the actual pump queue: its age is ten minutes against a seven-minute term.
+Refusal 102 returns those seven yards without a discharge event. The other fourteen yards are delivered.
+
+Each ticket names its dated C94 edition, source, validity interval, clock anchor and explicit minute and/or
+revolution limits. `first_contact` is either the actual `batch_start` or a fixed observed `at_us`; delays,
+changed anchors and cancellations never reset an observed contact. The initial execution slice supports
+discharge **start** assessment and explicitly refuses finish assessment.
+
+For revolution limits, `readings` declares cumulative `departure_revs`, `arrival_revs` and `discharge_revs`
+at the corresponding actual events. A separate `release_forecast` declares additional `to_discharge_revs`
+and any future `stated_anchor_revs`. The release time forecast uses the nominal remaining route, opening
+time and site hold from the actual departure decision; it does not use future realized delays or pump
+queues. Both time and revolution equality pass. Forecasts and actual observations remain visibly separate.
+
+The report uses `fconc.dispatch.simulate.ticketed.report.v1`. It retains all physical transitions, the
+complete declared terms and each gate's exact clock, reading, forecast, margin or refusal, with its owning
+physical event index. The distinct result digest binds those declarations and decisions, including in a
+budget-limited prefix. Refused concrete remains in the conserved material balance and occupies its truck.
+
+This is `TimingCapacityAndSuppliedDischargeTerms` in supplied Sim data, with `permission_to_release: false`.
+The wrapper does not authenticate terms or observations, admit measured legal loads or driver hours, or
+convert a planned qualified-route snapshot into actual evidence. Those snapshots continue to refuse.
 
 ## Connect dispatch outcomes to economic exposures
 
@@ -472,6 +509,7 @@ covered period, monetary basis, discount curve and any actual payment records.
 ```bash
 fconc dispatch economics --input fixtures/dispatch/economics.json
 fconc dispatch economics --input fixtures/dispatch/economics_cancellation.json
+fconc dispatch economics --input fixtures/dispatch/economics_ticketed_queue.json
 fconc robot-docs schema FMT-DISPATCH-ECONOMICS-OUT-1
 ```
 
@@ -495,6 +533,12 @@ in service consequences. The first obligation then settles with a separately sup
 The cancellation fixture retains eight yards on the truck. Its $10 service consequence and $16 material
 consequence remain distinct; the $9 payment settles service only. Valuing or settling returned material
 never clears the physical custody record.
+
+The nested `simulation` can also use the ticketed wrapper. Economics then consumes the same internally
+checked execution and binds its complete ticket checks and terms. The queue fixture produces $12 and $3
+of service delay for the two delivered loads, $100 of unserved service for beta, and $14 for its retained
+seven yards: $129 of open liability and zero cash. These consequences arise from the actual `Held` and
+`Retained` events; a refusal code is not a separate priced loss.
 
 The output includes the underlying execution, every exposure and causal posting, applied and deferred
 payments, and exact PV reconciliation. Amounts preserve monetary quanta and rational discounting. The

@@ -1,6 +1,6 @@
 //! Execution-derived additive loss exposures with explicit dated cash settlements.
 
-use super::{CliError, Json, JsonDocument, VerbOutput, instant, s, simulation, string, window};
+use super::{CliError, Json, JsonDocument, VerbOutput, execution_tickets, instant, s, simulation, string, window};
 use super::super::econ as wire;
 use fconc_core::blake3::hash_domain;
 use fconc_core::dispatch::economics::{self, Component, Contract, Outcome, Payment, PostingRecord, Terms, Trigger};
@@ -195,8 +195,32 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
         return Err(CliError::usage("expected fconc.dispatch.economics.v1"));
     }
     let supplied_contract = contract(s::required(&input.value, "contract")?)?;
-    let prepared = simulation::prepare(s::required(&input.value, "simulation")?, &input.digest.to_hex())?;
-    let report = economics::run(&prepared.expanded, &prepared.selection, &prepared.scenario, &supplied_contract)?;
+    let supplied_simulation = s::required(&input.value, "simulation")?;
+    let (prepared, tickets) = if matches!(
+        supplied_simulation.get("schema"),
+        Some(Json::Str(schema)) if schema == execution_tickets::INPUT_SCHEMA
+    ) {
+        let prepared = execution_tickets::prepare(supplied_simulation, &input.digest.to_hex())?;
+        (prepared.simulation, Some(prepared.tickets))
+    } else {
+        (simulation::prepare(supplied_simulation, &input.digest.to_hex())?, None)
+    };
+    let (report, checks) = if let Some(tickets) = &tickets {
+        let result = economics::run_with_tickets(
+            &prepared.expanded, &prepared.selection, &prepared.scenario, tickets, &supplied_contract,
+        )?;
+        (result.economic, result.checks)
+    } else {
+        (economics::run(&prepared.expanded, &prepared.selection, &prepared.scenario, &supplied_contract)?, Vec::new())
+    };
+    let (execution, conduct_scope) = if let Some(tickets) = &tickets {
+        (
+            execution_tickets::execution_fields(&report.physical, &prepared.strategy, tickets, &checks),
+            execution_tickets::CONDUCT_SCOPE,
+        )
+    } else {
+        (simulation::execution_fields(&report.physical, &prepared.strategy), "TimingAndCapacityOnly")
+    };
     let degraded = simulation::degraded(report.physical.stop).or(if prepared.planning_limited {
         Some("The dispatch planner reached its search budget; economic results describe only its supplied execution.")
     } else {
@@ -210,7 +234,7 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
     let cash = report.book.cash_flows().map(wire::cash_json).collect::<Result<Vec<_>, _>>()?;
     let mut economic_fields = vec![
         ("planning", prepared.planning),
-        ("execution", Json::obj(simulation::execution_fields(&report.physical, &prepared.strategy))),
+        ("execution", Json::obj(execution)),
         ("money", wire::basis_json(report.book.basis())),
         ("economic_horizon_us", Json::Str(report.economic_horizon.0.to_string())),
         ("payment_horizon_inclusive", Json::Bool(report.payment_horizon_inclusive)),
@@ -242,7 +266,7 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
     let mut fields = vec![
         ("schema", Json::str("fconc.dispatch.economics.report.v1")),
         ("scope", Json::str("Sim")),
-        ("conduct_scope", Json::str("TimingAndCapacityOnly")),
+        ("conduct_scope", Json::str(conduct_scope)),
         ("accounting_scope", Json::str("SuppliedAdditiveLossContracts")),
         ("permission_to_release", Json::Bool(false)),
         ("input_digest", Json::Str(input.digest.to_hex())),
