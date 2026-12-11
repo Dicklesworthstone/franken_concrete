@@ -5,6 +5,7 @@ mod replan;
 mod returns;
 mod routes;
 mod simulate;
+mod simulation;
 mod tickets;
 
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};

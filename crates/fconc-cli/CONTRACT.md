@@ -461,6 +461,78 @@ unknown evidence fields and duplicate identities/JSON members. These tests do no
 two-target, freshness, tenant-schema, identity-mixing or LabRuntime gates. The command is a timing/capacity
 Sim scenario with one native dispatcher and no permission to release equipment.
 
+## Supplied route-phase dispatch execution
+
+`dispatch simulate --input PATH` accepts `fconc.dispatch.simulate.routes.v1`. It uses the shared strict UTF-8 parser
+and exact byte digest, reuses route expansion and the existing insertion/repair planner, then runs the selected
+trips through `core::dispatch::simulation`. This is a bounded timing/capacity execution slice for BD-021; it does
+not complete the sealed world, gym or operational dispatch integrations.
+
+The outer document has these closed fields. Every integer, including ranks and budgets, is a canonical decimal
+string. Microsecond clocks fit signed i64; durations are nonnegative signed i64 values.
+
+| Field | Contract |
+|---|---|
+| `schema` | Exactly `fconc.dispatch.simulate.routes.v1`. |
+| `snapshot` | One complete `fconc.dispatch.routes.v1` snapshot, including offered shifts and route phase durations. |
+| `strategy` | Required `insertion` or `repair`; the original feasible selected timetable remains visible. |
+| `until_us` | Required inclusive horizon, at or after the snapshot's `as_of_us`. |
+| `delays` | Optional array of `{pour,load,batching_us,outbound_us,unloading_us,inbound_us}`; all four durations are required within each row. Omitted loads have zero extra delay. At most 256 rows. |
+| `outages` | Optional array of `{id,resource,start_us,end_us}`; each half-open interval closes the entire named plant, pump or truck. At most 512 rows. |
+| `cancellations` | Optional array of `{pour,at_us}`; at most one nonhistorical cancellation per known pour, at most 128 rows. |
+| `desk_ranks` | Optional array of `{pour,rank}`; at most one u32 rank per known pour, at most 128 rows. Missing ranks are zero. |
+| `max_events` | Optional positive budget, default and ceiling 16,384. |
+| `max_work` | Optional positive conservative work budget, default and ceiling 2,000,000. |
+
+Unknown fields, duplicate keyed-array identities, wrong schemas and negative delay syntax refuse with usage
+exit 2. Duplicate JSON members and noncanonical integer encodings retain refusal 175. Unknown domain identities,
+historical cancellations, reversed horizons and unsupported budgets retain the core domain refusal. Missing or
+unreadable `--input` files retain the existing command's I/O exit 8. Qualified ticket/load/return/driver schemas are
+rejected explicitly; no qualifying evidence is silently discarded.
+
+At each tick, completion events release resources before calendar/order reveals, pending-work validation and
+new acquisitions. Ascending desk rank and stable pour/load identity break acquisition ties independently of
+input array order; the original load sequence within a pour remains binding. Full-resource outages pause the
+affected phase and preserve its occupation. Half-open commitment and outage ends allow reuse at the exact end
+tick. Actual load sequence, order closing time and maximum continuity gap are checked during execution.
+Known unavoidable window failures withhold batching before material creation. A later queue-induced failure
+returns already batched concrete without pretending it was delivered or washed away.
+
+Cancellation before batching leaves the material unbatched. Once batching starts, cancellation preserves
+custody and already-started physical work. Undelivered concrete returns on its original truck, reaches
+`Retained`, and does not populate `actual.ready_us`; the truck remains occupied. A discharge already started
+finishes physically. External hard truck commitments conservatively defer a new batch until the last supplied
+truck claim ends, since a failed delivery has no supplied automatic custody release.
+
+The output preserves the full supplied document, exact input-byte digest, original selected timetable,
+planner search-limit flag, ordered actual events, per-load actual clocks/status/reason and conservation:
+`requested_yd3 = delivered_yd3 + retained_yd3 + unbatched_yd3`. Only an actual `Discharged` event contributes
+delivered volume. Retained volume includes every batched load that has not actually discharged, including
+in-flight material at a horizon or budget stop. `selected_yd3` is an initial planning quantity.
+Its output discriminator is `fconc.dispatch.simulate.routes.report.v1`. The original finite schema and its
+`fconc.dispatch.simulation-report.v1` output retain their behavior. One registered command loads the input once
+and selects the adapter by its exact schema. Both variants appear in the existing input/output schema discovery
+documents; their field sets and stop semantics remain separate.
+
+`Complete`, `Horizon` and `Blocked` are successful executions with explicit remaining state. `Complete` means
+all selected loads are terminal, not necessarily delivered. `EventLimit` and `WorkLimit` retain complete
+partial state and return degraded exit 4. The separate `planning.budget_limited` flag also records an insertion
+search limit, including when repair uses that initial result; a bounded search is not an infeasibility proof.
+
+`result_digest` uses BLAKE3 `hash_domain("fconc.dispatch.simulate.routes.report.v1", payload)` over the canonical JSON
+object containing these output fields in this order: `execution_policy`, `as_of_us`, `until_us`, `stopped_at_us`,
+`stop`, `budget_limited`, `work`, `volume_balance`, `loads`, `events`. The policy records the initial strategy,
+same-tick precedence and queue ordering. This digest excludes itself, the input bytes/digest, supplied metadata
+and the planner presentation. Whitespace-only input changes therefore alter `input_digest` and the enclosing
+anchor but preserve the actual-result digest. Neither digest is a sealed receipt or authentication claim.
+
+Scope remains `Sim`, `TimingAndCapacityOnly`, `permission_to_release: false`, Synthetic/Assumed, no effect and
+all eight no-claim flags false. Planned shift ends bound the original route alternatives; delayed actual phases
+do not recheck shift ends, driver HOS, discharge terms, measured weights, permits or returned-lot genealogy.
+The two fixtures under `fixtures/dispatch/simulation*.json` exercise real resource contention/outage timing and
+cancelled-material truck custody. CLI regressions additionally cover actual queued expiry, horizons, budgets,
+canonical integer/schema refusal, deterministic ordering and byte-versus-result provenance.
+
 ## Rolling dispatch revisions
 
 `dispatch replan --input PATH` accepts `fconc.dispatch.replan.v1`: an initial finite

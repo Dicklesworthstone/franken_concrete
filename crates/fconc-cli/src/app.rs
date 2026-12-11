@@ -462,6 +462,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("exact absolute-volume concrete mix optimization and independent recipe/proof checks"),
                         Json::str("rolling dispatch replanning with frozen trip history and partial-pour recovery"),
                         Json::str("event-driven finite dispatch simulation with revealed orders, outages and executed-phase totals"),
+                        Json::str("deterministic route-phase dispatch simulation with actual physical queues and retained truck custody"),
                         Json::str("exact quantile, interval, Brier and unclipped log forecast scores"),
                         Json::str("strict FMT-ENV-1 envelope and epistemic fragment verification"),
                         Json::str("local durable ledger verification and recovery preview"),
@@ -601,6 +602,17 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("Qualified replay applies all supplied ticket and measured-load checks before every revision. Only identities from the verified initial selection or private prior checkpoint can regenerate past starts; current evidence must match those historical candidates and the valid future candidates."),
                         Json::str("Historical admitting audits remain distinct from current eligibility audits, with snapshot identities and canonical snapshot digests. A newly invalid fixed candidate holds its pour while its original occupancy and history remain recorded."),
                         Json::str("The command verifies the original timetable and uses only internally produced checkpoints between revisions. It does not accept caller-authored checkpoints or establish evidence authenticity, complete route law, driver HOS, actual execution or dispatch permission."),
+                    ]),
+                ),
+                (
+                    "dispatch_route_simulation_inputs",
+                    Json::Arr(vec![
+                        Json::str("dispatch simulate --input PATH accepts fconc.dispatch.simulate.routes.v1 with a routes-only snapshot, insertion or repair strategy, and an exact until_us horizon."),
+                        Json::str("Optional delays add nonnegative batching, outbound, unloading and inbound microseconds per pour/load. Outages close complete resources over half-open intervals. Cancellations name a pour and at_us. desk_ranks orders simultaneous acquisitions by rank, then stable identities."),
+                        Json::str("The initial feasible schedule remains separate from actual batching, travel, pump service, washout and return events. Completed resources release before same-tick cancellations/outages and new acquisitions."),
+                        Json::str("Already batched undelivered material remains in truck custody; elapsed planned return times do not free that truck. requested_yd3 equals delivered_yd3 plus retained_yd3 plus unbatched_yd3 at every reported stop."),
+                        Json::str("EventLimit and WorkLimit produce degraded exit 4 with the complete partial state. Horizon and blocked states preserve unresolved loads. All exact quantities are canonical decimal strings, and the result binds the exact input bytes."),
+                        Json::str("This slice is TimingAndCapacityOnly with permission_to_release=false. Qualified ticket/load/return/driver snapshots refuse rather than silently losing their checks. Actual delayed phases do not recheck planned shift ends, driver hours, discharge terms or measured-load limits. It is not a sealed traffic world or operational release."),
                     ]),
                 ),
                 (

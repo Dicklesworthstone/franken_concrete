@@ -598,7 +598,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
         ],
         _ => &[],
     };
-    Some(Json::obj(vec![
+    let mut fields = vec![
         ("id", Json::str(id)),
         ("fields", Json::Arr(descriptions.iter().map(|v| Json::str(v)).collect())),
         (
@@ -638,5 +638,39 @@ pub fn schema_json(id: &str) -> Option<Json> {
                     .collect(),
             ),
         ),
-    ]))
+    ];
+    if let Some(variants) = dispatch_simulation_schema(id, descriptions) {
+        fields.push(("variants", variants));
+    }
+    Some(Json::obj(fields))
+}
+
+fn dispatch_simulation_schema(id: &str, finite_fields: &[&str]) -> Option<Json> {
+    let (finite_schema, route_schema, route_fields): (&str, &str, &[&str]) = match id {
+        "FMT-DISPATCH-SIMULATE-IN-1" => (
+            "fconc.dispatch.simulate.v1",
+            "fconc.dispatch.simulate.routes.v1",
+            &[
+                "schema", "snapshot", "strategy", "until_us", "delays", "outages", "cancellations", "desk_ranks",
+                "max_events", "max_work",
+            ],
+        ),
+        "FMT-DISPATCH-SIMULATE-OUT-1" => (
+            "fconc.dispatch.simulation-report.v1",
+            "fconc.dispatch.simulate.routes.report.v1",
+            &[
+                "schema", "scope", "conduct_scope", "permission_to_release", "execution_model", "input_digest",
+                "result_digest", "result_digest_domain", "planning", "execution_policy", "as_of_us", "until_us",
+                "stopped_at_us", "stop", "budget_limited", "work", "volume_balance", "loads", "events", "supplied",
+            ],
+        ),
+        _ => return None,
+    };
+    let variant = |schema: &str, fields: &[&str]| {
+        Json::obj(vec![
+            ("schema", Json::str(schema)),
+            ("fields", Json::Arr(fields.iter().map(|field| Json::str(field)).collect())),
+        ])
+    };
+    Some(Json::Arr(vec![variant(finite_schema, finite_fields), variant(route_schema, route_fields)]))
 }

@@ -415,6 +415,54 @@ These are supplied Sim measurements, rules, permit scopes and ticket forecasts. 
 them, establish observation availability or legal completeness, evaluate driver HOS, or release a truck.
 `permission_to_release` remains false. Existing timing-only and ticket-only inputs keep their stated scopes.
 
+## Execute dispatch events with queues and disruptions
+
+The `fconc.dispatch.simulate.routes.v1` mode of `dispatch simulate` takes a route-based planning snapshot,
+chooses its insertion or repair schedule, and executes
+the selected loads through batching, outbound travel, site queues, discharge, washout, return and turnaround.
+Actual phase events determine delivery and truck availability. The report keeps the original proposed trips
+beside the actual clocks, including phases that have not happened.
+
+```bash
+fconc dispatch simulate --input fixtures/dispatch/simulation.json
+fconc dispatch simulate --input fixtures/dispatch/simulation_cancellation.json
+```
+
+The `fconc.dispatch.simulate.routes.v1` document contains `snapshot`, `strategy` (`insertion` or `repair`) and `until_us`.
+Optional `delays` add explicit service and travel durations per load; `outages` close a complete plant, pump or
+truck over a half-open interval; `cancellations` withdraw orders; and `desk_ranks` order simultaneous resource
+requests. Completed resources release before same-tick cancellations and new acquisitions. Outages pause the
+affected physical phase while preserving its occupied resources.
+
+The first fixture uses small synthetic microsecond clocks to make every transition visible. A plant outage
+from 2 to 5 and a delayed outbound journey change the execution order:
+
+| Pour | Proposed batch | Actual batch | Actual discharge | Actual truck ready |
+|---|---:|---:|---:|---:|
+| alpha, 8 yd³ | 0 | 0 | 8–12 | 17 |
+| beta, 7 yd³ | 2 | 7 | 17–21 | 26 |
+| gamma, 6 yd³ | 4 | 5 | 13–17 | 22 |
+
+Gamma's lower desk rank wins the plant queue when the outage ends and the pump queue when both waiting loads
+become ready. All 21 yd³ are actually delivered. The cancellation fixture keeps 8 yd³ on its original truck
+after returning to the plant; the next 7 yd³ never batch because that truck remains occupied. Neither a
+cancelled order nor an elapsed planned return time erases concrete custody.
+
+`volume_balance` always partitions requested volume into delivered, retained and unbatched whole cubic yards.
+Retained volume includes material still batching, traveling or waiting, as well as returned undelivered loads.
+`Complete` means every selected load reached a terminal state; held and cancelled work can still be present.
+An event or work limit returns exit 4 with the partial event log and conserved state. `result_digest` identifies
+the canonical execution result and policy; `input_digest` separately binds the exact supplied file bytes.
+Route-mode output identifies itself as `fconc.dispatch.simulate.routes.report.v1`; the finite revealed-order
+mode above retains `fconc.dispatch.simulation-report.v1`. Both input and output variants are listed by the
+existing `FMT-DISPATCH-SIMULATE-IN-1` and `FMT-DISPATCH-SIMULATE-OUT-1` discovery commands.
+
+The route mode accepts only `fconc.dispatch.routes.v1` snapshots and reports
+`TimingAndCapacityOnly` with `permission_to_release: false`. Qualified ticket, measured-load, return and driver
+snapshots refuse. Planned shift bounds filter the initial alternatives, but actual delayed phases do not
+recheck shift ends, driver hours, discharge terms or legal-load evidence. Sealed traffic models, observed
+execution and operational release remain outside this command.
+
 ## Replan dispatch through disruptions and partial-pour recovery
 
 `dispatch replan` evaluates a supplied timetable followed by up to 32 complete finite-scenario revisions.
