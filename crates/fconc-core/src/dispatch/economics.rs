@@ -10,9 +10,8 @@ use super::simulation::{self, EventKind, LoadKey, Stop};
 use super::{Selection, invalid};
 use crate::blake3::{ContentHash, hash_domain};
 use crate::econ::{
-    CashClass, CashFlow, CashFlowId, DatedCause, DatedDiscount, EconomicEvent, ExactMoney,
-    ExposureBook, ExposureId, ExposureKey, ExposureTransition, LossComponent, MonetaryBasis,
-    PartyOrProject,
+    CashClass, CashFlow, CashFlowId, DatedCause, DatedDiscount, EconomicEvent, ExactMoney, ExposureBook, ExposureId,
+    ExposureKey, ExposureTransition, LossComponent, MonetaryBasis, PartyOrProject,
 };
 use crate::refusal::RefusalCode;
 use crate::time::{ConcreteTime as Time, Interval};
@@ -168,6 +167,18 @@ pub struct Report {
     pub payment_horizon_inclusive: bool,
 }
 
+/// Exact economic consequences of an internally executed ticket-admitted physical scenario.
+///
+/// Checks describe the admission decisions; they are not separate loss components or cash flows.
+/// Their event indices refer to the unchanged physical tape in [`Self::economic`].
+#[derive(Debug)]
+pub struct TicketedReport {
+    /// Existing service/material obligations derived from the actual gated execution.
+    pub economic: Report,
+    /// Release and discharge checks bound to their actual physical outcome events.
+    pub checks: Vec<simulation::tickets::Check>,
+}
+
 fn duplicate(detail: &str) -> UnitError {
     UnitError::new(RefusalCode::ExposureDoubleCounted, detail)
 }
@@ -223,9 +234,8 @@ fn discount(contract: &Contract, at: Time) -> Result<DatedDiscount> {
                 i128::from(at.0) - i128::from(left.at().0),
                 i128::from(right.at().0) - i128::from(left.at().0),
             )?;
-            let factor = left.factor().checked_add(
-                right.factor().checked_sub(left.factor())?.checked_mul(fraction)?,
-            )?;
+            let factor =
+                left.factor().checked_add(right.factor().checked_sub(left.factor())?.checked_mul(fraction)?)?;
             DatedDiscount::new(at, factor)
         }
         _ => Err(invalid("economic discount knots do not cover the required date; extrapolation is forbidden")),
@@ -237,28 +247,41 @@ fn validate_contract(expanded: &Expanded, scenario: &simulation::Scenario, contr
     if *contract.period.start() > anchor || *contract.period.end() <= scenario.until {
         return Err(invalid("economic period must cover the initial clock and inclusive simulation horizon"));
     }
-    if contract.discounts.is_empty() || contract.discounts.len() > MAX_DISCOUNTS
-        || contract.payments.len() > MAX_PAYMENTS || contract.terms.len() > 256
+    if contract.discounts.is_empty()
+        || contract.discounts.len() > MAX_DISCOUNTS
+        || contract.payments.len() > MAX_PAYMENTS
+        || contract.terms.len() > 256
     {
         return Err(invalid("dispatch economics requires bounded terms, at most 1024 discount knots and 512 payments"));
     }
-    if contract.discounts[0].at() != anchor || contract.discounts[0].factor() != Rational::ONE
+    if contract.discounts[0].at() != anchor
+        || contract.discounts[0].factor() != Rational::ONE
         || contract.discounts.windows(2).any(|pair| pair[0].at() >= pair[1].at())
         || contract.discounts.iter().any(|knot| knot.factor() <= Rational::ZERO)
     {
         return Err(invalid("discount knots must be positive, strictly time ordered and anchored at factor one"));
     }
-    let requested: BTreeSet<_> = expanded.instance.pours.iter().flat_map(|pour| {
-        pour.loads.iter().map(move |load| LoadKey { pour: pour.id.clone(), load: load.id.clone() })
-    }).collect();
+    let requested: BTreeSet<_> = expanded
+        .instance
+        .pours
+        .iter()
+        .flat_map(|pour| pour.loads.iter().map(move |load| LoadKey { pour: pour.id.clone(), load: load.id.clone() }))
+        .collect();
     if requested.len() != contract.terms.len() || contract.terms.keys().any(|load| !requested.contains(load)) {
         return Err(invalid("every requested load, including waitlisted work, requires exactly one economic contract"));
     }
     for terms in contract.terms.values() {
         if !contract.period.contains(&terms.promised_by)
-            || [terms.initial_service_quanta, terms.delay_quanta_per_us, terms.unserved_quanta,
-                terms.cancellation_quanta, terms.initial_return_quanta, terms.return_quanta_per_yd3]
-                .iter().any(|amount| *amount < Rational::ZERO)
+            || [
+                terms.initial_service_quanta,
+                terms.delay_quanta_per_us,
+                terms.unserved_quanta,
+                terms.cancellation_quanta,
+                terms.initial_return_quanta,
+                terms.return_quanta_per_yd3,
+            ]
+            .iter()
+            .any(|amount| *amount < Rational::ZERO)
         {
             return Err(invalid("economic terms require an in-period promise and nonnegative exact amounts and rates"));
         }
@@ -270,7 +293,9 @@ fn validate_contract(expanded: &Expanded, scenario: &simulation::Scenario, contr
             return Err(invalid("payments require known loads, nonnegative actual amounts and nonhistorical dates"));
         }
         if !cash_ids.insert(payment.id) || !settlements.insert((payment.load.clone(), payment.component)) {
-            return Err(duplicate("cash identities cannot repeat; each load/component permits only one full settlement"));
+            return Err(duplicate(
+                "cash identities cannot repeat; each load/component permits only one full settlement",
+            ));
         }
     }
     Ok(())
@@ -284,8 +309,13 @@ struct Derivation<'a> {
 
 impl Derivation<'_> {
     fn recognize(
-        &mut self, load: &LoadKey, component: Component, at: Time, value: Rational,
-        trigger: Trigger, source_event: Option<usize>,
+        &mut self,
+        load: &LoadKey,
+        component: Component,
+        at: Time,
+        value: Rational,
+        trigger: Trigger,
+        source_event: Option<usize>,
     ) -> Result<()> {
         let key = key(self.contract, load, component)?;
         let exposure = key.id();
@@ -293,16 +323,24 @@ impl Derivation<'_> {
             return Err(duplicate("a dispatch component cannot be recognized twice"));
         }
         let event = EconomicEvent::new(
-            discount(self.contract, at)?, cause(exposure, trigger, at, None),
-            ExposureTransition::Recognize {
-                key, value: ExactMoney::from_quanta(value, self.contract.basis.clone()),
-            },
+            discount(self.contract, at)?,
+            cause(exposure, trigger, at, None),
+            ExposureTransition::Recognize { key, value: ExactMoney::from_quanta(value, self.contract.basis.clone()) },
         );
         self.postings.push(PostingRecord { load: load.clone(), component, trigger, source_event, event });
-        self.outcomes.insert((load.clone(), component), Outcome {
-            load: load.clone(), component, exposure, recognized_at: at, finalized: false,
-            finalized_at: None, final_trigger: None, source_event: None,
-        });
+        self.outcomes.insert(
+            (load.clone(), component),
+            Outcome {
+                load: load.clone(),
+                component,
+                exposure,
+                recognized_at: at,
+                finalized: false,
+                finalized_at: None,
+                final_trigger: None,
+                source_event: None,
+            },
+        );
         Ok(())
     }
 
@@ -311,11 +349,18 @@ impl Derivation<'_> {
     }
 
     fn finalize(
-        &mut self, load: &LoadKey, component: Component, at: Time, value: Rational,
-        trigger: Trigger, source_event: Option<usize>,
+        &mut self,
+        load: &LoadKey,
+        component: Component,
+        at: Time,
+        value: Rational,
+        trigger: Trigger,
+        source_event: Option<usize>,
     ) -> Result<()> {
         let index = (load.clone(), component);
-        let outcome = self.outcomes.get(&index)
+        let outcome = self
+            .outcomes
+            .get(&index)
             .ok_or_else(|| invalid("an actual outcome has no recognized dispatch obligation"))?;
         if outcome.finalized {
             return Err(invalid("a dispatch obligation already has its final contractual outcome"));
@@ -327,12 +372,11 @@ impl Derivation<'_> {
             ExposureTransition::Release { exposure }
         } else {
             ExposureTransition::Remeasure {
-                exposure, value: ExactMoney::from_quanta(value, self.contract.basis.clone()),
+                exposure,
+                value: ExactMoney::from_quanta(value, self.contract.basis.clone()),
             }
         };
-        let event = EconomicEvent::new(
-            discount(self.contract, at)?, cause(exposure, trigger, at, None), transition,
-        );
+        let event = EconomicEvent::new(discount(self.contract, at)?, cause(exposure, trigger, at, None), transition);
         self.postings.push(PostingRecord { load: load.clone(), component, trigger, source_event, event });
         let outcome = self.outcomes.get_mut(&index).expect("recognized obligation");
         outcome.finalized = true;
@@ -357,21 +401,59 @@ impl Derivation<'_> {
 /// All accepted payments follow physical-derived postings at their date. This does not clear retained
 /// material custody, establish economic completeness, grant dispatch authority or supply a sealed score.
 pub fn run(
-    expanded: &Expanded, selection: &Selection, scenario: &simulation::Scenario, contract: &Contract,
+    expanded: &Expanded,
+    selection: &Selection,
+    scenario: &simulation::Scenario,
+    contract: &Contract,
 ) -> Result<Report> {
     validate_contract(expanded, scenario, contract)?;
     let physical = simulation::simulate(expanded, selection, scenario)?;
+    derive(scenario, contract, physical)
+}
+
+/// Execute explicit ticket checks before deriving consequences from the same physical event tape.
+///
+/// Missing or unsupported ticket evidence refuses before execution. A failed release or discharge
+/// admission does not create a fee for the check itself. The resulting actual `Held` and `Retained`
+/// events resolve the existing service and material obligations under their supplied contract.
+/// Retained-material recognition still requires batching, and final valuation still requires an
+/// actual return. Payments never clear truck custody. The timing-only [`run`] contract is unchanged.
+pub fn run_with_tickets(
+    expanded: &Expanded,
+    selection: &Selection,
+    scenario: &simulation::Scenario,
+    tickets: &simulation::tickets::TicketSet,
+    contract: &Contract,
+) -> Result<TicketedReport> {
+    validate_contract(expanded, scenario, contract)?;
+    let checked = simulation::simulate_with_tickets(expanded, selection, scenario, tickets)?;
+    Ok(TicketedReport { economic: derive(scenario, contract, checked.physical)?, checks: checked.checks })
+}
+
+fn derive(scenario: &simulation::Scenario, contract: &Contract, physical: simulation::Report) -> Result<Report> {
     let economic_horizon = if physical.stop == Stop::Complete { scenario.until } else { physical.stopped_at };
     let payment_horizon_inclusive = !matches!(physical.stop, Stop::EventLimit | Stop::WorkLimit);
     discount(contract, economic_horizon)?;
     let loads: BTreeMap<_, _> = physical.loads.iter().map(|load| (load.key.clone(), load)).collect();
     let mut derived = Derivation { contract, outcomes: BTreeMap::new(), postings: Vec::new() };
     for (load, terms) in &contract.terms {
-        derived.recognize(load, Component::Service, physical.as_of, terms.initial_service_quanta,
-            Trigger::Accepted, None)?;
+        derived.recognize(
+            load,
+            Component::Service,
+            physical.as_of,
+            terms.initial_service_quanta,
+            Trigger::Accepted,
+            None,
+        )?;
         if loads[load].planned.is_none() {
-            derived.finalize(load, Component::Service, physical.as_of, terms.unserved_quanta,
-                Trigger::Unselected, None)?;
+            derived.finalize(
+                load,
+                Component::Service,
+                physical.as_of,
+                terms.unserved_quanta,
+                Trigger::Unselected,
+                None,
+            )?;
         }
     }
     for (index, event) in physical.events.iter().enumerate() {
@@ -379,15 +461,25 @@ pub fn run(
         let terms = &contract.terms[load];
         match event.kind {
             EventKind::BatchStarted => derived.recognize(
-                load, Component::ReturnedMaterial, event.at, terms.initial_return_quanta,
-                Trigger::BatchStarted, Some(index),
+                load,
+                Component::ReturnedMaterial,
+                event.at,
+                terms.initial_return_quanta,
+                Trigger::BatchStarted,
+                Some(index),
             )?,
             EventKind::Discharged => {
                 let late = (i128::from(event.at.0) - i128::from(terms.promised_by.0)).max(0);
                 let charge = terms.delay_quanta_per_us.checked_mul(Rational::integer(late))?;
                 derived.finalize(load, Component::Service, event.at, charge, Trigger::Discharged, Some(index))?;
-                derived.finalize(load, Component::ReturnedMaterial, event.at, Rational::ZERO,
-                    Trigger::Discharged, Some(index))?;
+                derived.finalize(
+                    load,
+                    Component::ReturnedMaterial,
+                    event.at,
+                    Rational::ZERO,
+                    Trigger::Discharged,
+                    Some(index),
+                )?;
             }
             EventKind::Cancelled | EventKind::Held => {
                 let cancellation = event.detail.as_deref() == Some("Cancelled");
@@ -403,12 +495,21 @@ pub fn run(
                 if !derived.finalized(load, Component::Service) {
                     let charge = if event.detail.as_deref() == Some("Cancelled") {
                         terms.cancellation_quanta
-                    } else { terms.unserved_quanta };
+                    } else {
+                        terms.unserved_quanta
+                    };
                     derived.finalize(load, Component::Service, event.at, charge, Trigger::Retained, Some(index))?;
                 }
-                let charge = terms.return_quanta_per_yd3
-                    .checked_mul(Rational::integer(i128::from(loads[load].volume_yd3)))?;
-                derived.finalize(load, Component::ReturnedMaterial, event.at, charge, Trigger::Retained, Some(index))?;
+                let charge =
+                    terms.return_quanta_per_yd3.checked_mul(Rational::integer(i128::from(loads[load].volume_yd3)))?;
+                derived.finalize(
+                    load,
+                    Component::ReturnedMaterial,
+                    event.at,
+                    charge,
+                    Trigger::Retained,
+                    Some(index),
+                )?;
             }
             _ => {}
         }
@@ -422,22 +523,34 @@ pub fn run(
             deferred_payments.push(payment);
             continue;
         }
-        let outcome = derived.outcomes.get(&(payment.load.clone(), payment.component))
+        let outcome = derived
+            .outcomes
+            .get(&(payment.load.clone(), payment.component))
             .ok_or_else(|| invalid("an actual payment targets material or service with no recognized obligation"))?;
         if !outcome.finalized || outcome.finalized_at.is_none_or(|at| at > payment.at) {
             return Err(invalid("a full settlement cannot precede its actual final contractual outcome"));
         }
         let exposure = outcome.exposure;
         let dated = discount(contract, payment.at)?;
-        let cash = CashFlow::new(CashFlowId::new(payment.id), payment.class,
-            contract.basis.money(payment.quanta), dated, payment.entity, exposure)?;
+        let cash = CashFlow::new(
+            CashFlowId::new(payment.id),
+            payment.class,
+            contract.basis.money(payment.quanta),
+            dated,
+            payment.entity,
+            exposure,
+        )?;
         let event = EconomicEvent::new(
-            dated, cause(exposure, Trigger::Payment, payment.at, Some(payment.id)),
+            dated,
+            cause(exposure, Trigger::Payment, payment.at, Some(payment.id)),
             ExposureTransition::Settle { exposure, cash: vec![cash] },
         );
         derived.postings.push(PostingRecord {
-            load: payment.load.clone(), component: payment.component, trigger: Trigger::Payment,
-            source_event: None, event,
+            load: payment.load.clone(),
+            component: payment.component,
+            trigger: Trigger::Payment,
+            source_event: None,
+            event,
         });
         applied_payments.push(payment);
     }
@@ -449,7 +562,13 @@ pub fn run(
         book.apply(record.event.clone())?;
     }
     Ok(Report {
-        physical, book, outcomes: derived.outcomes.into_values().collect(), postings: derived.postings,
-        applied_payments, deferred_payments, economic_horizon, payment_horizon_inclusive,
+        physical,
+        book,
+        outcomes: derived.outcomes.into_values().collect(),
+        postings: derived.postings,
+        applied_payments,
+        deferred_payments,
+        economic_horizon,
+        payment_horizon_inclusive,
     })
 }

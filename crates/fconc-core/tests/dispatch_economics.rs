@@ -4,7 +4,7 @@ use fconc_core::blake3::{ContentHash, hash_bytes};
 use fconc_core::dispatch::economics::{self, Component, Contract, Payment, Report, Terms};
 use fconc_core::dispatch::routes::{Expanded, LoadRequest, Qualification, Route, Shift, expand};
 use fconc_core::dispatch::simulation::{
-    Cancellation, Delays, EventKind, LoadKey, Scenario, Status, Stop, MAX_EVENTS, MAX_WORK,
+    Cancellation, Delays, EventKind, LoadKey, MAX_EVENTS, MAX_WORK, Scenario, Status, Stop,
 };
 use fconc_core::dispatch::{Instance, Kind, Pour, Selection};
 use fconc_core::econ::{CashClass, DatedDiscount, EconomicEvent, Exposure, ExposureId, ExposureState};
@@ -29,48 +29,77 @@ fn key(pour: &str, load: &str) -> LoadKey {
 
 fn scenario(until: i64) -> Scenario {
     Scenario {
-        until: T(until), delays: BTreeMap::new(), outages: Vec::new(), cancellations: Vec::new(),
-        desk_ranks: BTreeMap::new(), max_events: MAX_EVENTS, max_work: MAX_WORK,
+        until: T(until),
+        delays: BTreeMap::new(),
+        outages: Vec::new(),
+        cancellations: Vec::new(),
+        desk_ranks: BTreeMap::new(),
+        max_events: MAX_EVENTS,
+        max_work: MAX_WORK,
     }
 }
 
 fn fixture(specs: &[Spec<'_>]) -> (Expanded, Selection) {
-    let mut resources = BTreeMap::from([
-        ("P".into(), (Kind::Plant, 1)), ("S".into(), (Kind::Pump, 1)),
-    ]);
+    let mut resources = BTreeMap::from([("P".into(), (Kind::Plant, 1)), ("S".into(), (Kind::Pump, 1))]);
     let mut shifts = BTreeMap::<String, Shift>::new();
     let mut pours = Vec::<Pour<LoadRequest>>::new();
     let mut starts = BTreeMap::new();
     for &(pour, load, truck, start, volume, hold) in specs {
         resources.insert(truck.into(), (Kind::Truck, 1));
         let shift = shifts.entry(truck.into()).or_insert_with(|| Shift {
-            plant: "P".into(), end: T(100), turnaround: Span(1), starts: Vec::new(),
+            plant: "P".into(),
+            end: T(100),
+            turnaround: Span(1),
+            starts: Vec::new(),
         });
         if !shift.starts.contains(&T(start)) {
             shift.starts.push(T(start));
         }
         let position = pours.iter().position(|p| p.id == pour).unwrap_or_else(|| {
             pours.push(Pour {
-                id: pour.into(), pump: "S".into(), window: Interval::new(T(0), T(60)).unwrap(),
-                max_gap_us: None, loads: Vec::new(),
+                id: pour.into(),
+                pump: "S".into(),
+                window: Interval::new(T(0), T(60)).unwrap(),
+                max_gap_us: None,
+                loads: Vec::new(),
             });
             pours.len() - 1
         });
         pours[position].loads.push(LoadRequest {
-            id: load.into(), volume_yd3: volume, batching: Span(2), unloading: Span(4), washout: Span(1),
+            id: load.into(),
+            volume_yd3: volume,
+            batching: Span(2),
+            unloading: Span(4),
+            washout: Span(1),
             site_holds: vec![Span(hold)],
             eligible: vec![Qualification { route: "road".into(), truck: truck.into(), max_yd3: 10 }],
         });
         starts.insert(key(pour, load), T(start));
     }
     let input = Instance { as_of: T(0), resources, commitments: Vec::new(), pours };
-    let routes = BTreeMap::from([("road".into(), Route {
-        plant: "P".into(), pump: "S".into(), outbound: Span(2), inbound: Span(3),
-    })]);
+    let routes = BTreeMap::from([(
+        "road".into(),
+        Route { plant: "P".into(), pump: "S".into(), outbound: Span(2), inbound: Span(3) },
+    )]);
     let expanded = expand(input, routes, shifts).unwrap();
-    let selection = expanded.instance.pours.iter().map(|pour| Some(pour.loads.iter().map(|load| {
-        load.alternatives.iter().position(|trip| trip.batch == starts[&key(&pour.id, &load.id)]).unwrap()
-    }).collect())).collect();
+    let selection = expanded
+        .instance
+        .pours
+        .iter()
+        .map(|pour| {
+            Some(
+                pour.loads
+                    .iter()
+                    .map(|load| {
+                        load.alternatives
+                            .iter()
+                            .position(|trip| trip.batch == starts[&key(&pour.id, &load.id)])
+                            .unwrap()
+                    })
+                    .collect(),
+            )
+        })
+        .collect();
     (expanded, selection)
 }
 
@@ -80,8 +109,12 @@ fn one() -> (Expanded, Selection) {
 
 fn terms(promised_by: i64) -> Terms {
     Terms {
-        promised_by: T(promised_by), initial_service_quanta: q(100, 1), delay_quanta_per_us: q(3, 1),
-        unserved_quanta: q(40, 1), cancellation_quanta: q(10, 1), initial_return_quanta: q(5, 1),
+        promised_by: T(promised_by),
+        initial_service_quanta: q(100, 1),
+        delay_quanta_per_us: q(3, 1),
+        unserved_quanta: q(40, 1),
+        cancellation_quanta: q(10, 1),
+        initial_return_quanta: q(5, 1),
         return_quanta_per_yd3: q(2, 1),
     }
 }
@@ -92,22 +125,33 @@ fn knot(at: i64, factor: Rational) -> DatedDiscount {
 
 fn contract(expanded: &Expanded) -> Contract {
     Contract {
-        project: hash("economic-project"), period: Interval::new(T(0), T(100)).unwrap(),
+        project: hash("economic-project"),
+        period: Interval::new(T(0), T(100)).unwrap(),
         basis: fconc_core::econ::MonetaryBasis::new(
-            Currency::Usd, PriceYear::Nominal { year: 2026 }, PriceBasis::Delivered,
+            Currency::Usd,
+            PriceYear::Nominal { year: 2026 },
+            PriceBasis::Delivered,
         ),
         discounts: vec![knot(0, Rational::ONE), knot(100, Rational::ONE)],
-        terms: expanded.instance.pours.iter().flat_map(|pour| {
-            pour.loads.iter().map(move |load| (key(&pour.id, &load.id), terms(8)))
-        }).collect(),
+        terms: expanded
+            .instance
+            .pours
+            .iter()
+            .flat_map(|pour| pour.loads.iter().map(move |load| (key(&pour.id, &load.id), terms(8))))
+            .collect(),
         payments: Vec::new(),
     }
 }
 
 fn payment(id: &str, component: Component, at: i64, quanta: i128) -> Payment {
     Payment {
-        id: hash(id), load: key("order", "load"), component, at: T(at), quanta,
-        entity: hash("producer-entity"), class: CashClass::Operating,
+        id: hash(id),
+        load: key("order", "load"),
+        component,
+        at: T(at),
+        quanta,
+        entity: hash("producer-entity"),
+        class: CashClass::Operating,
     }
 }
 
@@ -118,18 +162,27 @@ fn delayed() -> Scenario {
 }
 
 fn exposure<'a>(report: &'a Report, load: &LoadKey, component: Component) -> &'a Exposure {
-    let outcome = report.outcomes.iter().find(|outcome| outcome.load == *load && outcome.component == component).unwrap();
+    let outcome =
+        report.outcomes.iter().find(|outcome| outcome.load == *load && outcome.component == component).unwrap();
     report.book.exposure(outcome.exposure).unwrap()
 }
 
 fn service_ids(report: &Report) -> BTreeMap<LoadKey, ExposureId> {
-    report.outcomes.iter().filter(|outcome| outcome.component == Component::Service)
-        .map(|outcome| (outcome.load.clone(), outcome.exposure)).collect()
+    report
+        .outcomes
+        .iter()
+        .filter(|outcome| outcome.component == Component::Service)
+        .map(|outcome| (outcome.load.clone(), outcome.exposure))
+        .collect()
 }
 
 fn prefix(report: &Report, at: T) -> Vec<EconomicEvent> {
-    report.postings.iter().filter(|posting| posting.event.dated().at() <= at)
-        .map(|posting| posting.event.clone()).collect()
+    report
+        .postings
+        .iter()
+        .filter(|posting| posting.event.dated().at() <= at)
+        .map(|posting| posting.event.clone())
+        .collect()
 }
 
 fn reconciles(report: &Report) {
@@ -184,9 +237,7 @@ fn on_time_delivery_releases_both_liabilities_without_settlement() {
 
 #[test]
 fn declining_every_order_keeps_the_entire_requested_service_cost() {
-    let (expanded, mut selected) = fixture(&[
-        ("alpha", "load", "A", 0, 8, 0), ("beta", "load", "B", 2, 7, 2),
-    ]);
+    let (expanded, mut selected) = fixture(&[("alpha", "load", "A", 0, 8, 0), ("beta", "load", "B", 2, 7, 2)]);
     selected.fill(None);
     let report = economics::run(&expanded, &selected, &scenario(60), &contract(&expanded)).unwrap();
     assert_eq!((report.physical.requested_yd3, report.physical.unbatched_yd3), (15, 15));
@@ -199,9 +250,7 @@ fn declining_every_order_keeps_the_entire_requested_service_cost() {
 
 #[test]
 fn exposure_identity_survives_actual_delay_array_reordering_and_partial_horizons() {
-    let (expanded, selected) = fixture(&[
-        ("alpha", "load", "A", 0, 8, 0), ("beta", "load", "B", 2, 7, 2),
-    ]);
+    let (expanded, selected) = fixture(&[("alpha", "load", "A", 0, 8, 0), ("beta", "load", "B", 2, 7, 2)]);
     let prices = contract(&expanded);
     let baseline = economics::run(&expanded, &selected, &scenario(60), &prices).unwrap();
     let mut changed = scenario(60);
@@ -209,9 +258,8 @@ fn exposure_identity_survives_actual_delay_array_reordering_and_partial_horizons
     let delayed = economics::run(&expanded, &selected, &changed, &prices).unwrap();
     changed.until = T(9);
     let partial = economics::run(&expanded, &selected, &changed, &prices).unwrap();
-    let (mut reordered, mut reordered_selection) = fixture(&[
-        ("alpha", "load", "A", 0, 8, 0), ("beta", "load", "B", 2, 7, 2),
-    ]);
+    let (mut reordered, mut reordered_selection) =
+        fixture(&[("alpha", "load", "A", 0, 8, 0), ("beta", "load", "B", 2, 7, 2)]);
     reordered.instance.pours.reverse();
     reordered.traces.reverse();
     reordered_selection.reverse();
@@ -277,9 +325,7 @@ fn explicitly_dated_cash_settles_at_its_own_discount_and_preserves_the_residual(
     reconciles(&report);
 
     // A completed load's payment can precede another load's batch and final charge.
-    let (expanded, selected) = fixture(&[
-        ("alpha", "load", "A", 0, 8, 0), ("beta", "load", "B", 13, 7, 0),
-    ]);
+    let (expanded, selected) = fixture(&[("alpha", "load", "A", 0, 8, 0), ("beta", "load", "B", 13, 7, 0)]);
     let mut prices = contract(&expanded);
     prices.terms.get_mut(&key("alpha", "load")).unwrap().promised_by = T(4);
     let mut cash = payment("interleaved", Component::Service, 10, 12);
@@ -345,15 +391,11 @@ fn reused_cash_ids_and_multiple_settlements_of_one_component_refuse() {
     let mut sim = scenario(60);
     sim.cancellations.push(Cancellation { pour: "order".into(), at: T(3) });
     let mut prices = contract(&expanded);
-    prices.payments = vec![
-        payment("same-id", Component::Service, 20, 10),
-        payment("same-id", Component::ReturnedMaterial, 20, 16),
-    ];
+    prices.payments =
+        vec![payment("same-id", Component::Service, 20, 10), payment("same-id", Component::ReturnedMaterial, 20, 16)];
     assert!(economics::run(&expanded, &selected, &sim, &prices).is_err());
-    prices.payments = vec![
-        payment("first-id", Component::Service, 20, 5),
-        payment("second-id", Component::Service, 21, 5),
-    ];
+    prices.payments =
+        vec![payment("first-id", Component::Service, 20, 5), payment("second-id", Component::Service, 21, 5)];
     assert!(economics::run(&expanded, &selected, &sim, &prices).is_err());
 }
 
@@ -469,4 +511,240 @@ fn cancellation_after_discharge_started_preserves_delivery_and_releases_both_ris
     assert_eq!(report.book.totals().open_liability_pv().quanta(), Rational::ZERO);
     assert_eq!(report.book.totals().cash().quanta(), 0);
     reconciles(&report);
+}
+
+fn execution_tickets(
+    expanded: &Expanded,
+    contact: fconc_core::dispatch::tickets::Contact,
+) -> fconc_core::dispatch::simulation::tickets::TicketSet {
+    use fconc_core::conduct::{ClockAnchor, DischargeTerm, TermSource};
+    use fconc_core::dispatch::simulation::tickets::Ticket;
+    use fconc_core::dispatch::tickets::Assessment;
+    use fconc_core::ids::{IdMint, RuleEdition};
+    let mut mint = IdMint::new(1).unwrap();
+    let edition = mint.mint::<RuleEdition>().unwrap();
+    let term = DischargeTerm::new(
+        TermSource::Purchaser,
+        edition,
+        Interval::new(T(0), T(100)).unwrap(),
+        ClockAnchor::FirstContact,
+        Some(1),
+        None,
+    )
+    .unwrap();
+    let mut tickets = BTreeMap::new();
+    for pour in &expanded.instance.pours {
+        for load in &pour.loads {
+            tickets.insert(
+                key(&pour.id, &load.id),
+                Ticket {
+                    term,
+                    edition: "C94-21".into(),
+                    assessment: Assessment::Start,
+                    contact,
+                    readings: None,
+                    release_forecast: None,
+                },
+            );
+        }
+    }
+    tickets
+}
+
+#[test]
+fn ticket_release_refusal_prices_only_actual_unserved_and_retained_outcomes() {
+    use fconc_core::dispatch::simulation::tickets::Stage;
+    use fconc_core::dispatch::tickets::Contact;
+    let (expanded, selected) = one();
+    // Nominal discharge at 4 is exactly one minute after fixed first contact.
+    let tickets = execution_tickets(&expanded, Contact::Observed(T(-59_999_996)));
+    let mut sim = scenario(60);
+    sim.delays.insert(key("order", "load"), Delays { batching: Span(1), ..Delays::default() });
+    let checked = economics::run_with_tickets(&expanded, &selected, &sim, &tickets, &contract(&expanded)).unwrap();
+    let report = &checked.economic;
+    assert_eq!(checked.checks.len(), 1);
+    let check = &checked.checks[0];
+    assert_eq!(check.stage, Stage::Release);
+    assert_eq!(check.result.unwrap_err().code, fconc_core::refusal::RefusalCode::LoadPastSpecAge);
+    let source = &report.physical.events[check.event_index];
+    assert_eq!((source.kind, source.at), (EventKind::Held, T(3)));
+    assert_eq!((report.physical.delivered_yd3, report.physical.retained_yd3), (0, 8));
+    assert_eq!(report.physical.loads[0].actual.depart, None);
+    assert_eq!(report.physical.loads[0].actual.ready, None);
+    let service = report.outcomes.iter().find(|v| v.component == Component::Service).unwrap();
+    assert_eq!(service.source_event, Some(check.event_index));
+    assert_eq!(service.finalized_at, Some(T(3)));
+    let material = report.outcomes.iter().find(|v| v.component == Component::ReturnedMaterial).unwrap();
+    assert_eq!(report.physical.events[material.source_event.unwrap()].kind, EventKind::Retained);
+    assert_eq!(exposure(report, &key("order", "load"), Component::Service).value().quanta(), q(40, 1));
+    assert_eq!(exposure(report, &key("order", "load"), Component::ReturnedMaterial).value().quanta(), q(16, 1));
+    assert_eq!(report.book.exposures().count(), 2, "no extra loss component is created for refusing a gate");
+    assert_eq!(report.book.totals().open_liability_pv().quanta(), q(56, 1));
+    assert_eq!(report.book.totals().cash().quanta(), 0);
+    reconciles(report);
+}
+
+#[test]
+fn actual_lateness_after_a_valid_release_preserves_material_and_economic_identity() {
+    use fconc_core::dispatch::simulation::tickets::Stage;
+    use fconc_core::dispatch::tickets::Contact;
+    let (expanded, selected) = one();
+    let tickets = execution_tickets(&expanded, Contact::Observed(T(-59_999_996)));
+    let mut sim = scenario(60);
+    sim.delays.insert(key("order", "load"), Delays { outbound: Span(1), ..Delays::default() });
+    let checked = economics::run_with_tickets(&expanded, &selected, &sim, &tickets, &contract(&expanded)).unwrap();
+    let report = &checked.economic;
+    assert_eq!(checked.checks.len(), 2);
+    assert_eq!(checked.checks[0].stage, Stage::Release);
+    assert_eq!(checked.checks[0].assessment_at, T(4), "realized delay must not leak into the release forecast");
+    assert!(checked.checks[0].result.is_ok());
+    assert_eq!(checked.checks[1].stage, Stage::Discharge);
+    assert_eq!(checked.checks[1].at, T(5));
+    assert_eq!(checked.checks[1].result.unwrap_err().code, fconc_core::refusal::RefusalCode::DischargeTermUnmet);
+    assert!(!report.physical.events.iter().any(|event| event.kind == EventKind::Discharged));
+    assert_eq!(report.physical.loads[0].status, Status::Retained);
+    assert_eq!(report.physical.loads[0].actual.finish, None);
+    assert_eq!(report.book.totals().open_liability_pv().quanta(), q(56, 1));
+    let service = report.outcomes.iter().find(|v| v.component == Component::Service).unwrap();
+    assert_eq!(service.source_event, Some(checked.checks[1].event_index));
+    reconciles(report);
+}
+
+#[test]
+fn an_actual_pump_queue_keeps_rejected_volume_out_of_delivered_outcomes() {
+    use fconc_core::dispatch::simulation::tickets::Stage;
+    use fconc_core::dispatch::tickets::Contact;
+    let (expanded, selected) = fixture(&[("alpha", "load", "A", 0, 8, 0), ("beta", "load", "B", 2, 7, 2)]);
+    let mut tickets = execution_tickets(&expanded, Contact::FreshBatchStart);
+    tickets.get_mut(&key("beta", "load")).unwrap().contact = Contact::Observed(T(-59_999_990));
+    let mut sim = scenario(60);
+    sim.delays.insert(key("alpha", "load"), Delays { outbound: Span(4), ..Delays::default() });
+    let checked = economics::run_with_tickets(&expanded, &selected, &sim, &tickets, &contract(&expanded)).unwrap();
+    let report = &checked.economic;
+    let checks: Vec<_> = checked.checks.iter().filter(|check| check.load == key("beta", "load")).collect();
+    assert_eq!(checks.len(), 2);
+    assert!(checks[0].result.is_ok());
+    assert_eq!(checks[0].assessment_at, T(8));
+    assert_eq!((checks[1].stage, checks[1].at), (Stage::Discharge, T(12)));
+    assert!(checks[1].result.is_err());
+    assert_eq!((report.physical.delivered_yd3, report.physical.retained_yd3), (8, 7));
+    assert_eq!(exposure(report, &key("alpha", "load"), Component::Service).value().quanta(), q(12, 1));
+    assert_eq!(exposure(report, &key("beta", "load"), Component::Service).value().quanta(), q(40, 1));
+    assert_eq!(exposure(report, &key("beta", "load"), Component::ReturnedMaterial).value().quanta(), q(14, 1));
+    assert_eq!(report.book.totals().open_liability_pv().quanta(), q(66, 1));
+    reconciles(report);
+}
+
+#[test]
+fn successful_checks_do_not_create_extra_exposures_or_change_contractual_postings() {
+    use fconc_core::dispatch::tickets::Contact;
+    let (expanded, selected) = one();
+    let sim = scenario(60);
+    let economic_contract = contract(&expanded);
+    let plain = economics::run(&expanded, &selected, &sim, &economic_contract).unwrap();
+    let checked = economics::run_with_tickets(
+        &expanded,
+        &selected,
+        &sim,
+        &execution_tickets(&expanded, Contact::FreshBatchStart),
+        &economic_contract,
+    )
+    .unwrap();
+    assert_eq!(checked.checks.len(), 2);
+    assert!(checked.checks.iter().all(|check| check.result.is_ok()));
+    assert_eq!(plain.physical.delivered_yd3, checked.economic.physical.delivered_yd3);
+    assert_eq!(service_ids(&plain), service_ids(&checked.economic));
+    assert_eq!(
+        plain.postings.iter().map(|p| p.event.clone()).collect::<Vec<_>>(),
+        checked.economic.postings.iter().map(|p| p.event.clone()).collect::<Vec<_>>()
+    );
+    assert_eq!(plain.book.exposures().count(), checked.economic.book.exposures().count());
+    reconciles(&checked.economic);
+}
+
+#[test]
+fn a_cutoff_after_refusal_keeps_material_unresolved_and_same_tick_cash_deferred() {
+    use fconc_core::dispatch::tickets::Contact;
+    let (expanded, selected) = one();
+    let tickets = execution_tickets(&expanded, Contact::Observed(T(-59_999_996)));
+    let mut sim = scenario(60);
+    sim.delays.insert(key("order", "load"), Delays { batching: Span(1), ..Delays::default() });
+    let mut economic_contract = contract(&expanded);
+    let full = economics::run_with_tickets(&expanded, &selected, &sim, &tickets, &economic_contract).unwrap();
+    let check = &full.checks[0];
+    sim.max_events = check.event_index + 1;
+    economic_contract.payments.push(payment("same-tick-held-service", Component::Service, check.at.0, 40));
+    let partial = economics::run_with_tickets(&expanded, &selected, &sim, &tickets, &economic_contract).unwrap();
+    let report = &partial.economic;
+    assert_eq!(report.physical.stop, Stop::EventLimit);
+    assert_eq!(partial.checks.len(), 1);
+    assert!(partial.checks[0].result.is_err());
+    assert_eq!(report.physical.retained_yd3, 8);
+    assert!(!report.physical.events.iter().any(|event| event.kind == EventKind::Retained));
+    let material = report.outcomes.iter().find(|v| v.component == Component::ReturnedMaterial).unwrap();
+    assert!(!material.finalized);
+    assert_eq!(exposure(report, &key("order", "load"), Component::ReturnedMaterial).value().quanta(), q(5, 1));
+    assert_eq!(report.book.totals().open_liability_pv().quanta(), q(45, 1));
+    assert_eq!(report.deferred_payments.len(), 1);
+    assert!(report.applied_payments.is_empty());
+    assert_eq!(report.book.totals().cash().quanta(), 0);
+    reconciles(report);
+}
+
+#[test]
+fn settling_a_ticket_refusal_never_clears_the_concrete_from_its_truck() {
+    use fconc_core::dispatch::tickets::Contact;
+    let (expanded, selected) = one();
+    let tickets = execution_tickets(&expanded, Contact::Observed(T(-59_999_996)));
+    let mut sim = scenario(60);
+    sim.delays.insert(key("order", "load"), Delays { batching: Span(1), ..Delays::default() });
+    let mut economic_contract = contract(&expanded);
+    economic_contract.payments = vec![
+        payment("held-service-paid", Component::Service, 5, 40),
+        payment("held-material-paid", Component::ReturnedMaterial, 5, 16),
+    ];
+    let checked = economics::run_with_tickets(&expanded, &selected, &sim, &tickets, &economic_contract).unwrap();
+    let report = &checked.economic;
+    assert_eq!(report.book.totals().cash().quanta(), 56);
+    assert_eq!(report.book.totals().open_liability_pv().quanta(), Rational::ZERO);
+    assert_eq!(report.applied_payments.len(), 2);
+    assert_eq!(report.physical.loads[0].status, Status::Retained);
+    assert_eq!(report.physical.loads[0].actual.ready, None);
+    assert_eq!(report.physical.retained_yd3, 8);
+    reconciles(report);
+}
+
+#[test]
+fn economic_prices_cannot_change_or_bypass_ticket_admission() {
+    use fconc_core::dispatch::tickets::Contact;
+    let (expanded, selected) = one();
+    let tickets = execution_tickets(&expanded, Contact::Observed(T(-59_999_996)));
+    let mut sim = scenario(60);
+    sim.delays.insert(key("order", "load"), Delays { outbound: Span(1), ..Delays::default() });
+    let cheap = contract(&expanded);
+    let mut expensive = cheap.clone();
+    expensive.terms.get_mut(&key("order", "load")).unwrap().unserved_quanta = q(4_000_000, 1);
+    expensive.terms.get_mut(&key("order", "load")).unwrap().return_quanta_per_yd3 = q(200_000, 1);
+    let a = economics::run_with_tickets(&expanded, &selected, &sim, &tickets, &cheap).unwrap();
+    let b = economics::run_with_tickets(&expanded, &selected, &sim, &tickets, &expensive).unwrap();
+    assert_eq!(a.economic.physical.events, b.economic.physical.events);
+    assert_eq!(service_ids(&a.economic), service_ids(&b.economic));
+    assert_eq!(a.checks.len(), b.checks.len());
+    for (left, right) in a.checks.iter().zip(&b.checks) {
+        assert_eq!(
+            (left.stage, left.at, left.event_index, left.result),
+            (right.stage, right.at, right.event_index, right.result)
+        );
+    }
+    assert_ne!(a.economic.book.totals().open_liability_pv(), b.economic.book.totals().open_liability_pv());
+    reconciles(&a.economic);
+    reconciles(&b.economic);
+}
+
+#[test]
+fn missing_ticket_evidence_cannot_be_replaced_by_a_priced_unserved_outcome() {
+    let (expanded, selected) = one();
+    let result =
+        economics::run_with_tickets(&expanded, &selected, &scenario(60), &BTreeMap::new(), &contract(&expanded));
+    assert_eq!(result.unwrap_err().code, fconc_core::refusal::RefusalCode::DischargeTermUnmet);
 }

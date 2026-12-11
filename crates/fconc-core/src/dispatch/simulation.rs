@@ -1,8 +1,11 @@
-//! A bounded, timing-and-capacity-only discrete-event execution companion to route expansion.
+//! A bounded discrete-event execution companion to route expansion.
 //!
 //! Proposed clocks are never execution evidence. Actual phase starts schedule completion events
 //! using supplied durations, delays and outage calendars. Only those events advance the lifecycle.
-//! This is preparatory BD-021 work, not a sealed traffic world or a qualified release controller.
+//! Optional explicit tickets gate actual release and discharge start. This remains supplied Sim,
+//! not a sealed traffic world or a live release controller.
+
+pub mod tickets;
 
 use super::{Selection, Trip, invalid, routes::Expanded};
 use crate::time::{ConcreteTime as Time, Interval, Span};
@@ -105,6 +108,8 @@ pub enum Status {
     Waiting,
     /// Plant and truck occupied; batching has started.
     Batching,
+    /// Batch completed and plant released; truck and material await actual ticketed release.
+    AwaitingRelease,
     /// Loaded truck traveling to the site.
     Outbound,
     /// Loaded truck at the site, waiting for sequence, opening, hold or pump.
@@ -140,6 +145,10 @@ pub enum HoldReason {
     PredecessorUndelivered,
     /// Future hard truck occupancy prevents a promise of uninterrupted custody.
     ExternalCommitment,
+    /// The explicit ticket refused the actual release admission decision.
+    ReleaseRefused,
+    /// The explicit ticket refused actual discharge start after site and pump eligibility.
+    DischargeRefused,
 }
 
 /// Actual clocks are populated only by corresponding lifecycle events.
@@ -147,7 +156,7 @@ pub enum HoldReason {
 pub struct Actual {
     /// Batching began and concrete entered this truck's custody.
     pub batch: Option<Time>,
-    /// Batching completed and loaded travel began.
+    /// Loaded travel began; ticketed execution may wait after batching completes.
     pub depart: Option<Time>,
     /// Loaded travel completed at the site.
     pub arrived: Option<Time>,
@@ -157,7 +166,7 @@ pub struct Actual {
     pub finish: Option<Time>,
     /// Supplied site washout completed after delivery.
     pub washed: Option<Time>,
-    /// Actual return to the home plant, or batch completion when cancelled at that plant.
+    /// Actual return to the home plant, or retained material confirmed at its original plant.
     pub back: Option<Time>,
     /// Return and turnaround completed with no retained concrete; truck released.
     pub ready: Option<Time>,
@@ -185,7 +194,9 @@ pub struct LoadReport {
 pub enum EventKind {
     /// Plant and truck acquired; concrete enters custody.
     BatchStarted,
-    /// Batch completed and plant bay released.
+    /// Ticketed batch completed and plant released before reveals and release admission.
+    BatchCompleted,
+    /// Loaded travel began; legacy timing-only mode also releases the plant with this event.
     Departed,
     /// Loaded journey completed.
     Arrived,
@@ -275,6 +286,7 @@ struct Job {
     rank: u32,
     previous: Option<usize>,
     durations: Durations,
+    nominal_outbound: i64,
     due: Option<Time>,
     site_ready: Option<Time>,
     truck_barrier: Time,
@@ -293,6 +305,8 @@ struct Reveal {
 struct Engine<'a> {
     expanded: &'a Expanded,
     scenario: &'a Scenario,
+    tickets: Option<&'a tickets::TicketSet>,
+    checks: Vec<tickets::Check>,
     jobs: Vec<Job>,
     validation_order: Vec<usize>,
     reveals: Vec<Reveal>,
@@ -311,6 +325,8 @@ fn reason_name(reason: HoldReason) -> &'static str {
         HoldReason::ContinuityLost => "ContinuityLost",
         HoldReason::PredecessorUndelivered => "PredecessorUndelivered",
         HoldReason::ExternalCommitment => "ExternalCommitment",
+        HoldReason::ReleaseRefused => "ReleaseRefused",
+        HoldReason::DischargeRefused => "DischargeRefused",
     }
 }
 
@@ -331,10 +347,14 @@ fn validate(expanded: &Expanded, selected: &Selection, scenario: &Scenario) -> R
     super::replan::route_history(&expanded.instance, selected)?;
     let input = &expanded.instance;
     if scenario.until < input.as_of
-        || scenario.max_events == 0 || scenario.max_events > MAX_EVENTS
-        || scenario.max_work == 0 || scenario.max_work > MAX_WORK
-        || scenario.outages.len() > 512 || scenario.cancellations.len() > 128
-        || scenario.delays.len() > 256 || scenario.desk_ranks.len() > 128
+        || scenario.max_events == 0
+        || scenario.max_events > MAX_EVENTS
+        || scenario.max_work == 0
+        || scenario.max_work > MAX_WORK
+        || scenario.outages.len() > 512
+        || scenario.cancellations.len() > 128
+        || scenario.delays.len() > 256
+        || scenario.desk_ranks.len() > 128
     {
         return Err(invalid("simulation requires an ordered horizon and positive bounded budgets and scenario inputs"));
     }
@@ -360,16 +380,24 @@ fn validate(expanded: &Expanded, selected: &Selection, scenario: &Scenario) -> R
                 if trace.ticket.is_some() {
                     return Err(invalid("timing-and-capacity simulation refuses forecast-qualified ticket evidence"));
                 }
-                if trace.route.trim().is_empty() || trace.added_hold < Span::ZERO
-                    || trace.arrived < trip.depart || trace.arrived > trip.discharge
-                    || trace.washed < trip.finish || trace.back < trace.washed || trip.returned < trace.back
+                if trace.route.trim().is_empty()
+                    || trace.added_hold < Span::ZERO
+                    || trace.arrived < trip.depart
+                    || trace.arrived > trip.discharge
+                    || trace.washed < trip.finish
+                    || trace.back < trace.washed
+                    || trip.returned < trace.back
                     || trace.arrived.max(*pour.window.start()).checked_add(trace.added_hold)? != trip.discharge
                 {
                     return Err(invalid("simulation requires consistent nonnegative route trace chronology"));
                 }
                 for (later, earlier) in [
-                    (trip.depart, trip.batch), (trace.arrived, trip.depart), (trip.finish, trip.discharge),
-                    (trace.washed, trip.finish), (trace.back, trace.washed), (trip.returned, trace.back),
+                    (trip.depart, trip.batch),
+                    (trace.arrived, trip.depart),
+                    (trip.finish, trip.discharge),
+                    (trace.washed, trip.finish),
+                    (trace.back, trace.washed),
+                    (trip.returned, trace.back),
                 ] {
                     later.since(earlier)?;
                 }
@@ -385,7 +413,8 @@ fn validate(expanded: &Expanded, selected: &Selection, scenario: &Scenario) -> R
     }
     let mut ids = BTreeSet::new();
     for outage in &scenario.outages {
-        if outage.id.trim().is_empty() || !ids.insert(outage.id.clone())
+        if outage.id.trim().is_empty()
+            || !ids.insert(outage.id.clone())
             || !input.resources.contains_key(&outage.resource)
         {
             return Err(invalid("simulation outages require unique nonblank identities and registered resources"));
@@ -393,7 +422,8 @@ fn validate(expanded: &Expanded, selected: &Selection, scenario: &Scenario) -> R
     }
     let mut cancelled = BTreeSet::new();
     for cancellation in &scenario.cancellations {
-        if !pours.contains(&cancellation.pour) || !cancelled.insert(cancellation.pour.clone())
+        if !pours.contains(&cancellation.pour)
+            || !cancelled.insert(cancellation.pour.clone())
             || cancellation.at < input.as_of
         {
             return Err(invalid("simulation cancellations require a known unique order and a nonhistorical time"));
@@ -406,8 +436,16 @@ fn validate(expanded: &Expanded, selected: &Selection, scenario: &Scenario) -> R
 }
 
 impl<'a> Engine<'a> {
-    fn new(expanded: &'a Expanded, selected: &Selection, scenario: &'a Scenario) -> Result<Self> {
+    fn new(
+        expanded: &'a Expanded,
+        selected: &Selection,
+        scenario: &'a Scenario,
+        tickets: Option<&'a tickets::TicketSet>,
+    ) -> Result<Self> {
         validate(expanded, selected, scenario)?;
+        if let Some(tickets) = tickets {
+            self::tickets::validate(expanded, tickets)?;
+        }
         let input = &expanded.instance;
         let mut jobs = Vec::new();
         for (p, pour) in input.pours.iter().enumerate() {
@@ -416,10 +454,12 @@ impl<'a> Engine<'a> {
                 let choice = selected[p].as_ref().map(|picks| picks[l]);
                 let planned = choice.map(|c| load.alternatives[c].clone());
                 let mut durations = Durations::default();
+                let mut nominal_outbound = 0;
                 let mut truck_barrier = input.as_of;
                 if let (Some(trip), Some(c)) = (&planned, choice) {
                     let trace = &expanded.traces[p][l][c];
                     let delay = scenario.delays.get(&key).copied().unwrap_or_default();
+                    nominal_outbound = duration(trace.arrived, trip.depart, Span::ZERO)?;
                     durations = Durations {
                         batch: duration(trip.depart, trip.batch, delay.batching)?,
                         outbound: duration(trace.arrived, trip.depart, delay.outbound)?,
@@ -431,17 +471,31 @@ impl<'a> Engine<'a> {
                     };
                     // A retained load has no supplied future custody release. Never promise that a
                     // new trip will vacate a truck before a separate hard external commitment.
-                    truck_barrier = input.commitments.iter().filter(|claim| claim.resource == trip.truck)
-                        .map(|claim| *claim.window.end()).fold(input.as_of, Time::max);
+                    truck_barrier = input
+                        .commitments
+                        .iter()
+                        .filter(|claim| claim.resource == trip.truck)
+                        .map(|claim| *claim.window.end())
+                        .fold(input.as_of, Time::max);
                 }
                 jobs.push(Job {
                     report: LoadReport {
-                        key, volume_yd3: load.volume_yd3,
+                        key,
+                        volume_yd3: load.volume_yd3,
                         status: if planned.is_some() { Status::Waiting } else { Status::Unselected },
-                        reason: None, actual: Actual::default(), planned,
+                        reason: None,
+                        actual: Actual::default(),
+                        planned,
                     },
-                    pour: p, ordinal: l, rank: scenario.desk_ranks.get(&pour.id).copied().unwrap_or(0),
-                    previous: None, durations, due: None, site_ready: None, truck_barrier,
+                    pour: p,
+                    ordinal: l,
+                    rank: scenario.desk_ranks.get(&pour.id).copied().unwrap_or(0),
+                    previous: None,
+                    durations,
+                    nominal_outbound,
+                    due: None,
+                    site_ready: None,
+                    truck_barrier,
                 });
             }
         }
@@ -451,39 +505,85 @@ impl<'a> Engine<'a> {
             job.previous = job.ordinal.checked_sub(1).map(|l| positions[&(job.pour, l)]);
         }
         let mut validation_order: Vec<_> = (0..jobs.len()).collect();
-        validation_order.sort_by(|&a, &b| (jobs[a].rank, &jobs[a].report.key.pour, jobs[a].ordinal)
-            .cmp(&(jobs[b].rank, &jobs[b].report.key.pour, jobs[b].ordinal)));
+        validation_order.sort_by(|&a, &b| {
+            (jobs[a].rank, &jobs[a].report.key.pour, jobs[a].ordinal).cmp(&(
+                jobs[b].rank,
+                &jobs[b].report.key.pour,
+                jobs[b].ordinal,
+            ))
+        });
         let mut reveals = Vec::new();
         for outage in &scenario.outages {
             for (at, class, kind) in [
                 (*outage.window.end(), 0, EventKind::OutageEnded),
                 ((*outage.window.start()).max(input.as_of), 1, EventKind::OutageStarted),
             ] {
-                if *outage.window.end() <= input.as_of { continue; }
+                if *outage.window.end() <= input.as_of {
+                    continue;
+                }
                 reveals.push(Reveal {
-                    at, class, rank: 0, identity: outage.id.clone(), cancel: None,
-                    event: Event { at, kind, load: None, resource: Some(outage.resource.clone()), detail: Some(outage.id.clone()) },
+                    at,
+                    class,
+                    rank: 0,
+                    identity: outage.id.clone(),
+                    cancel: None,
+                    event: Event {
+                        at,
+                        kind,
+                        load: None,
+                        resource: Some(outage.resource.clone()),
+                        detail: Some(outage.id.clone()),
+                    },
                 });
             }
         }
         for cancellation in &scenario.cancellations {
             let p = input.pours.iter().position(|pour| pour.id == cancellation.pour).expect("validated order");
             reveals.push(Reveal {
-                at: cancellation.at, class: 1,
+                at: cancellation.at,
+                class: 1,
                 rank: scenario.desk_ranks.get(&cancellation.pour).copied().unwrap_or(0),
-                identity: cancellation.pour.clone(), cancel: Some(p),
-                event: Event { at: cancellation.at, kind: EventKind::OrderCancelled,
-                    load: None, resource: None, detail: Some(cancellation.pour.clone()) },
+                identity: cancellation.pour.clone(),
+                cancel: Some(p),
+                event: Event {
+                    at: cancellation.at,
+                    kind: EventKind::OrderCancelled,
+                    load: None,
+                    resource: None,
+                    detail: Some(cancellation.pour.clone()),
+                },
             });
         }
-        reveals.sort_by(|a, b| (a.at, a.class, a.rank, &a.identity, a.cancel.is_some())
-            .cmp(&(b.at, b.class, b.rank, &b.identity, b.cancel.is_some())));
-        Ok(Self { expanded, scenario, jobs, validation_order, reveals, next_reveal: 0, cancelled: BTreeSet::new(),
-            events: Vec::new(), now: input.as_of, work: 0, stopped: None })
+        reveals.sort_by(|a, b| {
+            (a.at, a.class, a.rank, &a.identity, a.cancel.is_some()).cmp(&(
+                b.at,
+                b.class,
+                b.rank,
+                &b.identity,
+                b.cancel.is_some(),
+            ))
+        });
+        Ok(Self {
+            expanded,
+            scenario,
+            tickets,
+            checks: Vec::new(),
+            jobs,
+            validation_order,
+            reveals,
+            next_reveal: 0,
+            cancelled: BTreeSet::new(),
+            events: Vec::new(),
+            now: input.as_of,
+            work: 0,
+            stopped: None,
+        })
     }
 
     fn charge(&mut self, units: usize) -> bool {
-        if self.stopped.is_some() { return false; }
+        if self.stopped.is_some() {
+            return false;
+        }
         if self.scenario.max_work - self.work < units {
             self.stopped = Some(Stop::WorkLimit);
             return false;
@@ -493,7 +593,9 @@ impl<'a> Engine<'a> {
     }
 
     fn emit(&mut self, event: Event) -> bool {
-        if self.stopped.is_some() { return false; }
+        if self.stopped.is_some() {
+            return false;
+        }
         if self.events.len() == self.scenario.max_events {
             self.stopped = Some(Stop::EventLimit);
             return false;
@@ -503,8 +605,13 @@ impl<'a> Engine<'a> {
     }
 
     fn load_event(&mut self, i: usize, kind: EventKind, resource: Option<String>, reason: Option<HoldReason>) -> bool {
-        self.emit(Event { at: self.now, kind, load: Some(self.jobs[i].report.key.clone()), resource,
-            detail: reason.map(|r| reason_name(r).to_owned()) })
+        self.emit(Event {
+            at: self.now,
+            kind,
+            load: Some(self.jobs[i].report.key.clone()),
+            resource,
+            detail: reason.map(|r| reason_name(r).to_owned()),
+        })
     }
 
     fn truck(&self, i: usize) -> &str {
@@ -526,25 +633,37 @@ impl<'a> Engine<'a> {
     // Exact service completion under the supplied calendar. This schedules a future event; it
     // does not record completion, expose an observation, or promote any ticket forecast to fact.
     fn due(&mut self, i: usize, status: Status, start: Time, duration: i64) -> Result<Option<Time>> {
-        if !self.charge(1 + self.scenario.outages.len()) { return Ok(None); }
-        if duration == 0 { return Ok(Some(start)); }
+        if !self.charge(1 + self.scenario.outages.len()) {
+            return Ok(None);
+        }
+        if duration == 0 {
+            return Ok(Some(start));
+        }
         let truck = self.truck(i);
         let extra = match status {
             Status::Batching => Some(self.plant(i)),
             Status::Discharging => Some(self.pump(i)),
             _ => None,
         };
-        let mut windows: Vec<_> = self.scenario.outages.iter()
+        let mut windows: Vec<_> = self
+            .scenario
+            .outages
+            .iter()
             .filter(|o| o.resource == truck || extra.is_some_and(|r| o.resource == r))
-            .map(|o| (*o.window.start(), *o.window.end())).collect();
+            .map(|o| (*o.window.start(), *o.window.end()))
+            .collect();
         windows.sort_unstable();
         let mut cursor = start;
         let mut remaining = duration;
         for (begin, end) in windows {
-            if end <= cursor { continue; }
+            if end <= cursor {
+                continue;
+            }
             if begin > cursor {
                 let available = i128::from(begin.0) - i128::from(cursor.0);
-                if available >= i128::from(remaining) { return cursor.checked_add(Span(remaining)).map(Some); }
+                if available >= i128::from(remaining) {
+                    return cursor.checked_add(Span(remaining)).map(Some);
+                }
                 remaining -= i64::try_from(available).expect("less than the positive remaining span");
             }
             cursor = cursor.max(end);
@@ -556,7 +675,9 @@ impl<'a> Engine<'a> {
         if !self.charge(1 + self.jobs.len() + self.expanded.instance.commitments.len() + self.scenario.outages.len()) {
             return false;
         }
-        if self.closed(resource) { return false; }
+        if self.closed(resource) {
+            return false;
+        }
         let (_, capacity) = self.expanded.instance.resources[resource];
         let mut boundaries = BTreeMap::<Time, i128>::new();
         boundaries.insert(start, 1);
@@ -570,7 +691,9 @@ impl<'a> Engine<'a> {
             }
         };
         for claim in &self.expanded.instance.commitments {
-            if claim.resource == resource { add(*claim.window.start(), *claim.window.end(), claim.slots); }
+            if claim.resource == resource {
+                add(*claim.window.start(), *claim.window.end(), claim.slots);
+            }
         }
         for (i, job) in self.jobs.iter().enumerate() {
             match job.report.status {
@@ -582,48 +705,68 @@ impl<'a> Engine<'a> {
         let mut occupied = 0;
         for delta in boundaries.values() {
             occupied += delta;
-            if occupied > i128::from(capacity) { return false; }
+            if occupied > i128::from(capacity) {
+                return false;
+            }
         }
         true
     }
 
     fn complete_one(&mut self, i: usize) -> Result<bool> {
-        if !self.charge(1) { return Ok(false); }
-        if self.jobs[i].due != Some(self.now) { return Ok(false); }
+        if !self.charge(1) {
+            return Ok(false);
+        }
+        if self.jobs[i].due != Some(self.now) {
+            return Ok(false);
+        }
         let status = self.jobs[i].report.status;
         let d = self.jobs[i].durations;
         let cancelled_batch = status == Status::Batching && self.jobs[i].report.reason.is_some();
         let (next, duration, kind) = match status {
+            Status::Batching if self.tickets.is_some() => (Status::AwaitingRelease, 0, EventKind::BatchCompleted),
             Status::Batching if cancelled_batch => (Status::Turnaround, d.turnaround, EventKind::Returned),
             Status::Batching => (Status::Outbound, d.outbound, EventKind::Departed),
+            Status::AwaitingRelease if self.jobs[i].report.reason.is_some() => {
+                (Status::Turnaround, d.turnaround, EventKind::Returned)
+            }
             Status::Outbound => (Status::AtSite, 0, EventKind::Arrived),
             Status::Discharging => (Status::Washout, d.washout, EventKind::Discharged),
             Status::Washout => (Status::Inbound, d.inbound, EventKind::Washed),
             Status::Inbound => (Status::Turnaround, d.turnaround, EventKind::Returned),
-            Status::Turnaround if self.jobs[i].report.actual.finish.is_some() => (Status::Delivered, 0, EventKind::Ready),
+            Status::Turnaround if self.jobs[i].report.actual.finish.is_some() => {
+                (Status::Delivered, 0, EventKind::Ready)
+            }
             Status::Turnaround => (Status::Retained, 0, EventKind::Retained),
             _ => return Err(invalid("simulation internal completion has no active physical phase")),
         };
-        let due = if matches!(next, Status::AtSite | Status::Delivered | Status::Retained) {
+        let due = if matches!(next, Status::AwaitingRelease | Status::AtSite | Status::Delivered | Status::Retained) {
             None
         } else {
-            let Some(due) = self.due(i, next, self.now, duration)? else { return Ok(false); };
+            let Some(due) = self.due(i, next, self.now, duration)? else {
+                return Ok(false);
+            };
             Some(due)
         };
         let site_ready = if next == Status::AtSite {
             let opening = *self.expanded.instance.pours[self.jobs[i].pour].window.start();
             Some(self.now.max(opening).checked_add(Span(d.hold))?)
-        } else { None };
+        } else {
+            None
+        };
         let resource = match status {
             Status::Batching => Some(self.plant(i).to_owned()),
             Status::Discharging => Some(self.pump(i).to_owned()),
             _ => Some(self.truck(i).to_owned()),
         };
-        if !self.load_event(i, kind, resource, self.jobs[i].report.reason) { return Ok(false); }
+        if !self.load_event(i, kind, resource, self.jobs[i].report.reason) {
+            return Ok(false);
+        }
         let job = &mut self.jobs[i];
         match status {
+            Status::Batching if next == Status::AwaitingRelease => {}
             Status::Batching if cancelled_batch => job.report.actual.back = Some(self.now),
             Status::Batching => job.report.actual.depart = Some(self.now),
+            Status::AwaitingRelease => job.report.actual.back = Some(self.now),
             Status::Outbound => job.report.actual.arrived = Some(self.now),
             Status::Discharging => job.report.actual.finish = Some(self.now),
             Status::Washout => job.report.actual.washed = Some(self.now),
@@ -643,21 +786,34 @@ impl<'a> Engine<'a> {
             let mut progressed = false;
             for i in 0..self.jobs.len() {
                 progressed |= self.complete_one(i)?;
-                if self.stopped.is_some() { return Ok(()); }
+                if self.stopped.is_some() {
+                    return Ok(());
+                }
             }
-            if !progressed { return Ok(()); }
+            if !progressed {
+                return Ok(());
+            }
         }
     }
 
     fn reveals(&mut self) {
         while self.next_reveal < self.reveals.len() && self.reveals[self.next_reveal].at == self.now {
-            if !self.charge(1) { return; }
+            if !self.charge(1) {
+                return;
+            }
             let reveal = self.reveals[self.next_reveal].clone();
-            if !self.emit(reveal.event) { return; }
+            if !self.emit(reveal.event) {
+                return;
+            }
             if let Some(p) = reveal.cancel {
                 self.cancelled.insert(p);
                 for job in &mut self.jobs {
-                    if job.pour == p && matches!(job.report.status, Status::Batching | Status::Outbound | Status::AtSite) {
+                    if job.pour == p
+                        && matches!(
+                            job.report.status,
+                            Status::Batching | Status::AwaitingRelease | Status::Outbound | Status::AtSite
+                        )
+                    {
                         job.report.reason = Some(HoldReason::Cancelled);
                     }
                 }
@@ -667,26 +823,60 @@ impl<'a> Engine<'a> {
     }
 
     fn predecessor_failed(&self, i: usize) -> bool {
-        self.jobs[i].previous.is_some_and(|previous| {
-            let report = &self.jobs[previous].report;
-            report.actual.finish.is_none()
-                && (report.reason.is_some() || matches!(report.status, Status::Held | Status::Cancelled | Status::Retained))
-        })
+        let mut previous = self.jobs[i].previous;
+        while let Some(index) = previous {
+            let previous_job = &self.jobs[index];
+            let report = &previous_job.report;
+            if report.actual.finish.is_none()
+                && (report.reason.is_some()
+                    || matches!(report.status, Status::Held | Status::Cancelled | Status::Retained))
+            {
+                return true;
+            }
+            // Preserve legacy timing-only work and behavior. Ticket gates can fail while an
+            // intervening successor is already outbound; the whole original prefix must then
+            // prevent a later unbatched suffix from acquiring custody in this same tick.
+            if self.tickets.is_none() {
+                return false;
+            }
+            previous = previous_job.previous;
+        }
+        false
     }
 
     fn hold(&mut self, i: usize, reason: HoldReason) -> Result<()> {
         let at_site = self.jobs[i].report.status == Status::AtSite;
+        let at_plant = self.jobs[i].report.status == Status::AwaitingRelease;
         let due = if at_site {
-            let Some(due) = self.due(i, Status::Inbound, self.now, self.jobs[i].durations.inbound)? else { return Ok(()); };
+            let Some(due) = self.due(i, Status::Inbound, self.now, self.jobs[i].durations.inbound)? else {
+                return Ok(());
+            };
             Some(due)
-        } else { None };
-        let kind = if !at_site && reason == HoldReason::Cancelled { EventKind::Cancelled } else { EventKind::Held };
-        let resource = at_site.then(|| self.truck(i).to_owned());
-        if !self.load_event(i, kind, resource, Some(reason)) { return Ok(()); }
+        } else if at_plant {
+            Some(self.now)
+        } else {
+            None
+        };
+        let kind = if !at_site && !at_plant && reason == HoldReason::Cancelled {
+            EventKind::Cancelled
+        } else {
+            EventKind::Held
+        };
+        let resource = (at_site || at_plant).then(|| self.truck(i).to_owned());
+        if !self.load_event(i, kind, resource, Some(reason)) {
+            return Ok(());
+        }
         let job = &mut self.jobs[i];
         job.report.reason = Some(reason);
-        job.report.status = if at_site { Status::Inbound }
-            else if reason == HoldReason::Cancelled { Status::Cancelled } else { Status::Held };
+        job.report.status = if at_site {
+            Status::Inbound
+        } else if at_plant {
+            Status::AwaitingRelease
+        } else if reason == HoldReason::Cancelled {
+            Status::Cancelled
+        } else {
+            Status::Held
+        };
         job.due = due;
         Ok(())
     }
@@ -697,10 +887,19 @@ impl<'a> Engine<'a> {
         let pour = &self.expanded.instance.pours[job.pour];
         let opening = *pour.window.start();
         let earliest = if job.report.status == Status::Waiting {
-            let start = self.now.max(job.truck_barrier)
-                .max(job.report.planned.as_ref().expect("selected waiting load").batch);
-            let Some(depart) = self.due(i, Status::Batching, start, durations.batch)? else { return Ok(None); };
-            let Some(arrive) = self.due(i, Status::Outbound, depart, durations.outbound)? else { return Ok(None); };
+            let start =
+                self.now.max(job.truck_barrier).max(job.report.planned.as_ref().expect("selected waiting load").batch);
+            let Some(depart) = self.due(i, Status::Batching, start, durations.batch)? else {
+                return Ok(None);
+            };
+            let Some(arrive) = self.due(i, Status::Outbound, depart, durations.outbound)? else {
+                return Ok(None);
+            };
+            arrive.max(opening).checked_add(Span(durations.hold))?
+        } else if job.report.status == Status::AwaitingRelease {
+            let Some(arrive) = self.due(i, Status::Outbound, self.now, durations.outbound)? else {
+                return Ok(None);
+            };
             arrive.max(opening).checked_add(Span(durations.hold))?
         } else {
             self.now.max(job.site_ready.expect("arrived load has a site-ready clock"))
@@ -712,54 +911,95 @@ impl<'a> Engine<'a> {
         // Walk sequence order as well as stable acquisition order so a held predecessor propagates
         // through the entire suffix before any new batch can start in this tick.
         for position in 0..self.validation_order.len() {
-                let i = self.validation_order[position];
-                if !self.charge(1) { return Ok(()); }
-                let status = self.jobs[i].report.status;
-                if !matches!(status, Status::Waiting | Status::AtSite) { continue; }
-                let p = self.jobs[i].pour;
-                let close = *self.expanded.instance.pours[p].window.end();
-                let mut reason = if self.cancelled.contains(&p) {
-                    Some(HoldReason::Cancelled)
-                } else if self.predecessor_failed(i) {
-                    Some(HoldReason::PredecessorUndelivered)
-                } else if self.now >= close {
-                    Some(if status == Status::Waiting && self.jobs[i].truck_barrier >= close {
-                        HoldReason::ExternalCommitment
-                    } else { HoldReason::WindowClosed })
-                } else if let Some(previous) = self.jobs[i].previous {
-                    let gap = self.jobs[previous].report.actual.finish
-                        .map(|finish| i128::from(self.now.0) - i128::from(finish.0));
-                    if gap.zip(self.expanded.instance.pours[p].max_gap_us)
-                        .is_some_and(|(gap, limit)| gap > i128::from(limit)) {
-                        Some(HoldReason::ContinuityLost)
-                    } else { None }
-                } else { None };
-                if reason.is_none() {
-                    let Some(finish) = self.earliest_finish(i)? else { return Ok(()); };
-                    if finish > close {
-                        reason = Some(if status == Status::Waiting && self.jobs[i].truck_barrier >= close {
-                            HoldReason::ExternalCommitment
-                        } else { HoldReason::WindowClosed });
-                    }
+            let i = self.validation_order[position];
+            if !self.charge(1) {
+                return Ok(());
+            }
+            let status = self.jobs[i].report.status;
+            if !matches!(status, Status::Waiting | Status::AwaitingRelease | Status::AtSite) {
+                continue;
+            }
+            if self.tickets.is_some() && !self.charge(self.jobs.len()) {
+                return Ok(());
+            }
+            let p = self.jobs[i].pour;
+            let close = *self.expanded.instance.pours[p].window.end();
+            let mut reason = if self.cancelled.contains(&p) {
+                Some(HoldReason::Cancelled)
+            } else if self.predecessor_failed(i) {
+                Some(HoldReason::PredecessorUndelivered)
+            } else if self.now >= close {
+                Some(if status == Status::Waiting && self.jobs[i].truck_barrier >= close {
+                    HoldReason::ExternalCommitment
+                } else {
+                    HoldReason::WindowClosed
+                })
+            } else if let Some(previous) = self.jobs[i].previous {
+                let gap = self.jobs[previous]
+                    .report
+                    .actual
+                    .finish
+                    .map(|finish| i128::from(self.now.0) - i128::from(finish.0));
+                if gap
+                    .zip(self.expanded.instance.pours[p].max_gap_us)
+                    .is_some_and(|(gap, limit)| gap > i128::from(limit))
+                {
+                    Some(HoldReason::ContinuityLost)
+                } else {
+                    None
                 }
-                if let Some(reason) = reason { self.hold(i, reason)?; }
-                if self.stopped.is_some() { return Ok(()); }
+            } else {
+                None
+            };
+            if reason.is_none() {
+                let Some(finish) = self.earliest_finish(i)? else {
+                    return Ok(());
+                };
+                if finish > close {
+                    reason = Some(if status == Status::Waiting && self.jobs[i].truck_barrier >= close {
+                        HoldReason::ExternalCommitment
+                    } else {
+                        HoldReason::WindowClosed
+                    });
+                }
+            }
+            if let Some(reason) = reason {
+                self.hold(i, reason)?;
+            }
+            if self.stopped.is_some() {
+                return Ok(());
+            }
         }
         Ok(())
     }
 
     fn acquire_batch(&mut self, i: usize) -> Result<()> {
         let trip = self.jobs[i].report.planned.as_ref().expect("selected waiting load");
-        if self.now < trip.batch || self.now < self.jobs[i].truck_barrier { return Ok(()); }
+        if self.now < trip.batch || self.now < self.jobs[i].truck_barrier {
+            return Ok(());
+        }
         let truck = trip.truck.clone();
         let plant = trip.plant.clone();
-        if !self.charge(self.jobs.len() + self.scenario.outages.len() + 1) { return Ok(()); }
-        if self.closed(&truck) || self.jobs.iter().any(|job| {
-            occupies_truck(job) && job.report.planned.as_ref().is_some_and(|t| t.truck == truck)
-        }) { return Ok(()); }
-        let Some(due) = self.due(i, Status::Batching, self.now, self.jobs[i].durations.batch)? else { return Ok(()); };
-        if !self.fits(&plant, self.now, due) { return Ok(()); }
-        if !self.load_event(i, EventKind::BatchStarted, Some(plant), None) { return Ok(()); }
+        if !self.charge(self.jobs.len() + self.scenario.outages.len() + 1) {
+            return Ok(());
+        }
+        if self.closed(&truck)
+            || self
+                .jobs
+                .iter()
+                .any(|job| occupies_truck(job) && job.report.planned.as_ref().is_some_and(|t| t.truck == truck))
+        {
+            return Ok(());
+        }
+        let Some(due) = self.due(i, Status::Batching, self.now, self.jobs[i].durations.batch)? else {
+            return Ok(());
+        };
+        if !self.fits(&plant, self.now, due) {
+            return Ok(());
+        }
+        if !self.load_event(i, EventKind::BatchStarted, Some(plant), None) {
+            return Ok(());
+        }
         let job = &mut self.jobs[i];
         job.report.status = Status::Batching;
         job.report.actual.batch = Some(self.now);
@@ -768,14 +1008,43 @@ impl<'a> Engine<'a> {
     }
 
     fn acquire_pump(&mut self, i: usize) -> Result<()> {
-        if self.jobs[i].site_ready.is_none_or(|ready| ready > self.now) { return Ok(()); }
+        if self.jobs[i].site_ready.is_none_or(|ready| ready > self.now) {
+            return Ok(());
+        }
         if self.jobs[i].previous.is_some_and(|previous| self.jobs[previous].report.actual.finish.is_none()) {
             return Ok(());
         }
-        let Some(due) = self.due(i, Status::Discharging, self.now, self.jobs[i].durations.unloading)? else { return Ok(()); };
+        let Some(due) = self.due(i, Status::Discharging, self.now, self.jobs[i].durations.unloading)? else {
+            return Ok(());
+        };
         let pump = self.pump(i).to_owned();
-        if self.closed(self.truck(i)) || !self.fits(&pump, self.now, due) { return Ok(()); }
-        if !self.load_event(i, EventKind::DischargeStarted, Some(pump), None) { return Ok(()); }
+        if self.closed(self.truck(i)) || !self.fits(&pump, self.now, due) {
+            return Ok(());
+        }
+        let check = if let Some(tickets) = self.tickets {
+            if !self.charge(1) {
+                return Ok(());
+            }
+            let job = &self.jobs[i];
+            Some(self::tickets::discharge(
+                &tickets[&job.report.key],
+                job.report.key.clone(),
+                &job.report.actual,
+                self.now,
+                self.events.len(),
+            ))
+        } else {
+            None
+        };
+        if check.as_ref().is_some_and(|check| check.result.is_err()) {
+            return self.refuse_ticket(i, HoldReason::DischargeRefused, check.expect("failed check"));
+        }
+        if !self.load_event(i, EventKind::DischargeStarted, Some(pump), None) {
+            return Ok(());
+        }
+        if let Some(check) = check {
+            self.checks.push(check);
+        }
         let job = &mut self.jobs[i];
         job.report.status = Status::Discharging;
         job.report.actual.discharge = Some(self.now);
@@ -783,26 +1052,107 @@ impl<'a> Engine<'a> {
         Ok(())
     }
 
+    fn refuse_ticket(&mut self, i: usize, reason: HoldReason, check: tickets::Check) -> Result<()> {
+        let event_index = self.events.len();
+        self.hold(i, reason)?;
+        // A proof is committed only if its Held event survived both work and event budgets.
+        if self.events.len() > event_index {
+            self.checks.push(check);
+        }
+        Ok(())
+    }
+
+    fn acquire_release(&mut self, i: usize) -> Result<()> {
+        if self.jobs[i].report.reason.is_some() || self.jobs[i].due.is_some() {
+            return Ok(());
+        }
+        if !self.charge(1 + self.scenario.outages.len()) {
+            return Ok(());
+        }
+        if self.closed(self.truck(i)) {
+            return Ok(());
+        }
+        let job = &self.jobs[i];
+        let tickets = self.tickets.expect("only ticketed batches await release");
+        let arrived = self.now.checked_add(Span(job.nominal_outbound))?;
+        let opening = *self.expanded.instance.pours[job.pour].window.start();
+        let discharge = arrived.max(opening).checked_add(Span(job.durations.hold))?;
+        let check = self::tickets::release(
+            &tickets[&job.report.key],
+            job.report.key.clone(),
+            job.report.actual.batch.expect("completed batch"),
+            self.now,
+            arrived,
+            discharge,
+            self.events.len(),
+        )?;
+        if check.result.is_err() {
+            return self.refuse_ticket(i, HoldReason::ReleaseRefused, check);
+        }
+        let Some(due) = self.due(i, Status::Outbound, self.now, self.jobs[i].durations.outbound)? else {
+            return Ok(());
+        };
+        if !self.load_event(i, EventKind::Departed, Some(self.truck(i).to_owned()), None) {
+            return Ok(());
+        }
+        self.checks.push(check);
+        let job = &mut self.jobs[i];
+        job.report.status = Status::Outbound;
+        job.report.actual.depart = Some(self.now);
+        job.due = Some(due);
+        Ok(())
+    }
+
     fn acquisitions(&mut self) -> Result<()> {
-        for i in 0..self.jobs.len() {
-            if !self.charge(1) { return Ok(()); }
+        for position in 0..self.jobs.len() {
+            // Ticket failures can arise during acquisitions. Respect original load sequence so
+            // failure propagates before any suffix load acquires new resources in this pass.
+            let i = if self.tickets.is_some() { self.validation_order[position] } else { position };
+            if !self.charge(1) {
+                return Ok(());
+            }
+            if self.tickets.is_some()
+                && matches!(self.jobs[i].report.status, Status::Waiting | Status::AwaitingRelease | Status::AtSite)
+            {
+                if !self.charge(self.jobs.len()) {
+                    return Ok(());
+                }
+                if self.predecessor_failed(i) {
+                    self.hold(i, HoldReason::PredecessorUndelivered)?;
+                    if self.stopped.is_some() {
+                        return Ok(());
+                    }
+                    continue;
+                }
+            }
             match self.jobs[i].report.status {
                 Status::Waiting => self.acquire_batch(i)?,
+                Status::AwaitingRelease => self.acquire_release(i)?,
                 Status::AtSite => self.acquire_pump(i)?,
                 _ => {}
             }
-            if self.stopped.is_some() { return Ok(()); }
+            if self.stopped.is_some() {
+                return Ok(());
+            }
         }
         Ok(())
     }
 
     fn next_tick(&mut self) -> Option<Time> {
-        if !self.charge(1 + self.jobs.len() * 4 + self.expanded.instance.commitments.len() * 2) { return None; }
+        if !self.charge(1 + self.jobs.len() * 4 + self.expanded.instance.commitments.len() * 2) {
+            return None;
+        }
         let mut next = self.reveals.get(self.next_reveal).map(|r| r.at);
-        let mut add = |at: Time| { if at > self.now { next = Some(next.map_or(at, |old| old.min(at))); } };
+        let mut add = |at: Time| {
+            if at > self.now {
+                next = Some(next.map_or(at, |old| old.min(at)));
+            }
+        };
         for job in &self.jobs {
             if let Some(due) = job.due {
-                if due == self.now { return Some(self.now); }
+                if due == self.now {
+                    return Some(self.now);
+                }
                 add(due);
             }
             if job.report.status == Status::Waiting {
@@ -810,15 +1160,19 @@ impl<'a> Engine<'a> {
                 add(job.truck_barrier);
             }
             if job.report.status == Status::AtSite {
-                if let Some(ready) = job.site_ready { add(ready); }
+                if let Some(ready) = job.site_ready {
+                    add(ready);
+                }
             }
-            if matches!(job.report.status, Status::Waiting | Status::AtSite) {
+            if matches!(job.report.status, Status::Waiting | Status::AwaitingRelease | Status::AtSite) {
                 let pour = &self.expanded.instance.pours[job.pour];
                 add(*pour.window.end());
                 if let Some(previous) = job.previous {
                     if let (Some(finish), Some(gap)) = (self.jobs[previous].report.actual.finish, pour.max_gap_us) {
                         let boundary = i128::from(finish.0) + i128::from(gap) + 1;
-                        if let Ok(at) = i64::try_from(boundary) { add(Time(at)); }
+                        if let Ok(at) = i64::try_from(boundary) {
+                            add(Time(at));
+                        }
                     }
                 }
             }
@@ -830,44 +1184,75 @@ impl<'a> Engine<'a> {
         next
     }
 
-    fn run(mut self) -> Result<Report> {
+    fn run(mut self) -> Result<tickets::Report> {
         let stop = loop {
             self.completions()?;
-            if let Some(stop) = self.stopped { break stop; }
+            if let Some(stop) = self.stopped {
+                break stop;
+            }
             self.reveals();
-            if let Some(stop) = self.stopped { break stop; }
+            if let Some(stop) = self.stopped {
+                break stop;
+            }
             self.validate_pending()?;
-            if let Some(stop) = self.stopped { break stop; }
+            if let Some(stop) = self.stopped {
+                break stop;
+            }
             // A held site load can have a zero-length return/turnaround. Drain those completions
             // before any newly freed capacity is considered for another action.
             self.completions()?;
-            if let Some(stop) = self.stopped { break stop; }
+            if let Some(stop) = self.stopped {
+                break stop;
+            }
             self.acquisitions()?;
-            if let Some(stop) = self.stopped { break stop; }
-            if self.jobs.iter().all(|job| terminal(job.report.status)) { break Stop::Complete; }
+            if let Some(stop) = self.stopped {
+                break stop;
+            }
+            if self.jobs.iter().all(|job| terminal(job.report.status)) {
+                break Stop::Complete;
+            }
             let next = self.next_tick();
-            if let Some(stop) = self.stopped { break stop; }
+            if let Some(stop) = self.stopped {
+                break stop;
+            }
             match next {
                 Some(at) if at <= self.scenario.until => self.now = at,
-                Some(_) => { self.now = self.scenario.until; break Stop::Horizon; }
+                Some(_) => {
+                    self.now = self.scenario.until;
+                    break Stop::Horizon;
+                }
                 None => break Stop::Blocked,
             }
         };
         let mut report = Report {
-            as_of: self.expanded.instance.as_of, until: self.scenario.until, stopped_at: self.now, stop,
-            events: self.events, loads: self.jobs.into_iter().map(|job| job.report).collect(),
-            requested_yd3: 0, selected_yd3: 0, delivered_yd3: 0, retained_yd3: 0, unbatched_yd3: 0,
+            as_of: self.expanded.instance.as_of,
+            until: self.scenario.until,
+            stopped_at: self.now,
+            stop,
+            events: self.events,
+            loads: self.jobs.into_iter().map(|job| job.report).collect(),
+            requested_yd3: 0,
+            selected_yd3: 0,
+            delivered_yd3: 0,
+            retained_yd3: 0,
+            unbatched_yd3: 0,
             work: self.work,
         };
         for load in &report.loads {
             let volume = u128::from(load.volume_yd3);
             report.requested_yd3 += volume;
-            if load.planned.is_some() { report.selected_yd3 += volume; }
-            if load.actual.finish.is_some() { report.delivered_yd3 += volume; }
-            else if load.actual.batch.is_some() { report.retained_yd3 += volume; }
-            else { report.unbatched_yd3 += volume; }
+            if load.planned.is_some() {
+                report.selected_yd3 += volume;
+            }
+            if load.actual.finish.is_some() {
+                report.delivered_yd3 += volume;
+            } else if load.actual.batch.is_some() {
+                report.retained_yd3 += volume;
+            } else {
+                report.unbatched_yd3 += volume;
+            }
         }
-        Ok(report)
+        Ok(tickets::Report { physical: report, checks: self.checks })
     }
 }
 
@@ -879,5 +1264,23 @@ impl<'a> Engine<'a> {
 /// External truck commitments are conservatively honored through their latest end before batching.
 /// Returned undelivered material remains in truck custody; no implicit cleanup or disposal exists.
 pub fn simulate(expanded: &Expanded, selected: &Selection, scenario: &Scenario) -> Result<Report> {
-    Engine::new(expanded, selected, scenario)?.run()
+    Ok(Engine::new(expanded, selected, scenario, None)?.run()?.physical)
+}
+
+/// Execute with explicit start-assessed discharge terms at actual release and pump admission.
+///
+/// Missing or malformed ticket inputs refuse before execution. Fresh first contact binds to the
+/// actual batch start; an observed contact remains unchanged. Release predicts only the selected
+/// nominal remaining route, customer opening and selected site hold with separate turn forecasts.
+/// Actual delays, outages, queues and stage observations are assessed again at discharge start.
+/// Failed admissions emit Held and retain material/truck custody through physical return. Checks
+/// appear only with their owning committed physical event; bounded prefixes create no future fact.
+/// This supplied-Sim checker does not confer live release authority, HOS or legal-load qualification.
+pub fn simulate_with_tickets(
+    expanded: &Expanded,
+    selected: &Selection,
+    scenario: &Scenario,
+    tickets: &tickets::TicketSet,
+) -> Result<tickets::Report> {
+    Engine::new(expanded, selected, scenario, Some(tickets))?.run()
 }

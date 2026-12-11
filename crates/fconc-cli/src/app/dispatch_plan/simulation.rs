@@ -112,6 +112,7 @@ fn status(value: Status) -> &'static str {
         Status::Unselected => "Unselected",
         Status::Waiting => "Waiting",
         Status::Batching => "Batching",
+        Status::AwaitingRelease => "AwaitingRelease",
         Status::Outbound => "Outbound",
         Status::AtSite => "AtSite",
         Status::Discharging => "Discharging",
@@ -132,6 +133,8 @@ fn reason(value: HoldReason) -> &'static str {
         HoldReason::ContinuityLost => "ContinuityLost",
         HoldReason::PredecessorUndelivered => "PredecessorUndelivered",
         HoldReason::ExternalCommitment => "ExternalCommitment",
+        HoldReason::ReleaseRefused => "ReleaseRefused",
+        HoldReason::DischargeRefused => "DischargeRefused",
     }
 }
 
@@ -157,6 +160,7 @@ fn load(value: &LoadReport) -> Json {
 fn event_kind(value: EventKind) -> &'static str {
     match value {
         EventKind::BatchStarted => "BatchStarted",
+        EventKind::BatchCompleted => "BatchCompleted",
         EventKind::Departed => "Departed",
         EventKind::Arrived => "Arrived",
         EventKind::DischargeStarted => "DischargeStarted",

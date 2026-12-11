@@ -1032,6 +1032,73 @@ overflow refuses `TimeOverflow`. This bounded executor does not simulate seeded 
 input, evaluate HOS/legal loads/discharge terms, grant release permission, freeze interpreted policies,
 resume a persisted checkpoint, or close the full BD-021 / Micro-Drum / sealed-gym gates.
 
+## Actual-execution discharge ticket gates
+
+`dispatch::simulation::simulate_with_tickets` adds explicit release and discharge-start gates to the
+physical executor. The existing `simulate` entry point preserves its timing-only event tape, actual
+clocks and work accounting. The new entry point requires exactly one `simulation::tickets::Ticket` for
+every original requested load, including unselected orders, with a dated C94 label, an explicit
+`DischargeTerm`, start assessment, and either fresh-at-batch or fixed observed first-contact provenance.
+There is no inferred 90-minute rule, default edition or implicit ticket. Missing coverage, undated
+editions, finish assessment and missing revolution-limited evidence refuse 102 before execution; an
+unknown load refuses 606. Finish assessment is explicitly unsupported: a future completion cannot be
+treated as an actual discharge observation.
+
+Fresh first contact binds to the actual `BatchStarted` clock, including resource-induced batching
+delays. An observed first contact is immutable even if batching, travel or pump admission moves later.
+The shared conduct checker retains physical age from that original contact independently of contractual
+FirstContact, Departed, Arrived or PourStarted anchors. The term's validity remains half-open and both
+minute and revolution limits are inclusive at their exact boundary.
+
+Ticketed batching completion emits `BatchCompleted`, releases the plant, and leaves truck and material
+in `AwaitingRelease`. Same-tick outage and cancellation reveals then occur before release admission.
+A cancellation at batch completion cannot start travel or create a release check. A truck outage can
+leave completed material waiting after the plant has been released. The actual departure decision
+invokes `check_sim_discharge` with `CheckStage::Release`; a limit overrun is 101 and unsupported term,
+validity or reading evidence remains 102. The release prediction uses actual decision time plus the
+selected route's **nominal** outbound duration, then the customer's opening and selected additional site
+hold. It is an earliest nominal prediction, not a promise of actual pump availability. Realized future
+travel delays, future outage effects and later actual drum observations are not included in that
+prediction. Every future clock and turn increment is separately labeled in `Prediction`.
+
+Actual release, arrival and discharge-start cumulative turn observations are separate from the explicit
+release forecast. Static cumulative readings must be monotone; malformed counters refuse before
+execution. Future contractual anchor counts come only from the release forecast, with departure/count
+chronology and coincident-event equality enforced. At actual discharge admission, sequence, customer
+opening, site hold, truck availability and pump capacity must first permit the action. Only then is the
+actual discharge observation consumed and `CheckStage::Discharge` evaluated using actual departure,
+arrival and attempted start clocks. Coincident actual event clocks require equal cumulative readings,
+and an observation at first contact must be zero. The discharge gate never substitutes the release
+forecast for an actual reading. Queueing, realized travel delay, term expiry or excess actual turns may
+therefore produce 102 after a successful release prediction.
+
+A refused gate emits a genuine `Held` event, with `ReleaseRefused` or `DischargeRefused`, and never emits
+`DischargeStarted` or `Discharged` for that load. At-plant material follows `Held` through `Returned` and
+supplied turnaround to `Retained` without an outbound journey. A site refusal completes the supplied
+return leg and turnaround with undelivered material. No `Ready` event clears the truck or its custody.
+Admission failures propagate in original customer sequence before a later suffix action acquires a
+resource in that pass. Volume remains in the existing exact physical conservation balance.
+
+The ticketed report wraps the unchanged physical report plus at most two typed checks per load. Each
+check identifies its original load, actual decision, current reading, contact/anchor, assessment time,
+separate optional prediction, registered result and the index of its owning physical event. A successful
+check belongs to `Departed` or `DischargeStarted`; a refused check belongs to `Held`. A check is appended
+only after that event fits the event and work budgets. A truncated prefix cannot contain an uncommitted
+check, a future actual clock or an invented terminal result. `BatchCompleted` is recorded as an event;
+the existing public `Actual` structure gains no inferred clock field.
+
+`dispatch::economics::run_with_tickets` runs this gated executor internally and applies the same actual
+event derivation as timing-only economics. A conduct calculation itself creates no fee, exposure or
+cash. Its actual `Held` event resolves the existing Service obligation; actual `Retained` resolves the
+existing ReturnedMaterial obligation. A prefix ending before those events keeps the corresponding
+obligations unresolved. The existing economic identities are unchanged, and payment does not clear
+physical material or truck custody.
+
+This remains a bounded supplied-Sim slice. Stage-addressed observations and explicit forecasts are
+scenario inputs, not authenticated sensor evidence. It does not implement finish-assessed terms, actual
+HOS/shift/legal-load requalification, return-inventory intake, policy observation filtering, live release
+authority or the full BD-021 / BD-025 gates.
+
 ## Economic consequences of actual dispatch (BD-025 bounded slice)
 
 `dispatch::economics::run` invokes the physical route executor internally and derives a supplied additive
