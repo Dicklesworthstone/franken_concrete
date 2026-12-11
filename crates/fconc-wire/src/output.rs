@@ -375,6 +375,14 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "feasible", "verified_optimal", "candidate_cost_usd", "verified_lower_bound_usd",
             "gap_usd", "batch", "constraints", "limitation",
         ],
+        "FMT-DISPATCH-ECONOMICS-IN-1" => &["schema", "simulation", "contract"],
+        "FMT-DISPATCH-ECONOMICS-OUT-1" => &[
+            "schema", "scope", "conduct_scope", "accounting_scope", "permission_to_release", "input_digest",
+            "result_digest", "result_digest_domain", "planning", "execution", "money", "economic_horizon_us",
+            "payment_horizon_inclusive", "exposure_count", "open_exposure_count", "unresolved_outcome_count",
+            "outcomes", "postings", "exposures", "cash_flows", "applied_payments", "deferred_payments",
+            "totals", "supplied", "limitations",
+        ],
         "FMT-DISPATCH-SIMULATE-IN-1" => &["schema", "initial", "until_us", "events", "budget"],
         "FMT-DISPATCH-SIMULATE-OUT-1" => &[
             "schema", "scope", "conduct_scope", "permission_to_release", "input_digest",

@@ -96,7 +96,7 @@ fn discount(source: &Json, time_name: &str) -> Result<DatedDiscount, CliError> {
     .map_err(failure)
 }
 
-fn monetary_basis(source: &Json) -> Result<MonetaryBasis, CliError> {
+pub(super) fn monetary_basis(source: &Json) -> Result<MonetaryBasis, CliError> {
     object(source, "money", &["currency", "nominal_year", "basis"])?;
     let currency = match text(required(source, "currency")?, "currency")? {
         "USD" => Currency::Usd,
@@ -265,14 +265,14 @@ fn payment(source: &Json, exposure: ExposureId, basis: &MonetaryBasis) -> Result
     .map_err(failure)
 }
 
-fn fraction(value: Rational) -> Json {
+pub(super) fn fraction(value: Rational) -> Json {
     Json::obj(vec![
         ("numerator", Json::Str(value.num().to_string())),
         ("denominator", Json::Str(value.den().to_string())),
     ])
 }
 
-fn amount_json(amount: &ExactMoney) -> Result<Json, CliError> {
+pub(super) fn amount_json(amount: &ExactMoney) -> Result<Json, CliError> {
     // A valid PV in rational quanta must not fail merely because scaling a supplementary display
     // to major units needs a larger denominator. The authoritative quanta remain complete.
     let major = match amount.major() {
@@ -283,7 +283,7 @@ fn amount_json(amount: &ExactMoney) -> Result<Json, CliError> {
     Ok(Json::obj(vec![("quanta", fraction(amount.quanta())), ("major", major)]))
 }
 
-fn basis_json(basis: &MonetaryBasis) -> Json {
+pub(super) fn basis_json(basis: &MonetaryBasis) -> Json {
     let currency = match basis.currency() {
         Currency::Usd => "USD",
         Currency::Cad => "CAD",
@@ -337,7 +337,7 @@ fn key_json(key: &ExposureKey) -> Json {
     ])
 }
 
-fn exposure_json(alias: &str, exposure: &Exposure) -> Result<Json, CliError> {
+pub(super) fn exposure_json(alias: &str, exposure: &Exposure) -> Result<Json, CliError> {
     let state = match exposure.state() {
         ExposureState::Open => "Open",
         ExposureState::Settled => "Settled",
@@ -382,7 +382,7 @@ fn posting_json(posting: &Posting) -> Result<Json, CliError> {
     ]))
 }
 
-fn cash_json(cash: &CashFlow) -> Result<Json, CliError> {
+pub(super) fn cash_json(cash: &CashFlow) -> Result<Json, CliError> {
     let class = match cash.class() {
         CashClass::Operating => "operating",
         CashClass::Investing => "investing",

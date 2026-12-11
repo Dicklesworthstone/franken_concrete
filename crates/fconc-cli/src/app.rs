@@ -463,6 +463,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("rolling dispatch replanning with frozen trip history and partial-pour recovery"),
                         Json::str("event-driven finite dispatch simulation with revealed orders, outages and executed-phase totals"),
                         Json::str("deterministic route-phase dispatch simulation with actual physical queues and retained truck custody"),
+                        Json::str("execution-derived service and returned-material loss exposures with exact dated cash settlement"),
                         Json::str("exact quantile, interval, Brier and unclipped log forecast scores"),
                         Json::str("strict FMT-ENV-1 envelope and epistemic fragment verification"),
                         Json::str("local durable ledger verification and recovery preview"),
@@ -623,6 +624,16 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("Completed resources release before same-time reveals; reveals revalidate the schedule before batch acquisition. Only acquired trips generate physical completion events."),
                         Json::str("cancel_unstarted withdraws only unstarted loads. Acquired trips retain their supplied phases. This timing/capacity simulation does not dispose of returned material or provide load/HOS/quality admission."),
                         Json::str("A complete clock horizon may still contain waitlisted orders. Exit 4 reports the last committed event tick when a record or decision budget ends the run."),
+                    ]),
+                ),
+                (
+                    "dispatch_economics_inputs",
+                    Json::Arr(vec![
+                        Json::str("dispatch economics --input PATH accepts fconc.dispatch.economics.v1 containing a route-mode simulation and a complete economic contract."),
+                        Json::str("Every requested pour/load needs terms: promised_by_us, initial service/return valuations, delay quanta per microsecond, unserved/cancellation charges and retained-return quanta per cubic yard."),
+                        Json::str("The contract preserves project, covered period and monetary axes. Positive discount knots start at the decision with factor one and use exact interpolation without extrapolation."),
+                        Json::str("Actual lifecycle events drive the same exposure identities through recognition, remeasurement and release. Dated payments are explicit full settlements after final outcomes; a budget-limited boundary defers same-time cash."),
+                        Json::str("Outputs retain the execution, every causal posting, open obligations, actual cash and an exact zero-residual PV reconciliation. Supplied additive losses do not establish profit, a policy score, sealer qualification or dispatch permission."),
                     ]),
                 ),
                 (
@@ -919,6 +930,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::DispatchPlan => dispatch_plan::plan(args)?,
         Verb::DispatchReplan => dispatch_plan::replan(args)?,
         Verb::DispatchSimulate => return dispatch_plan::simulate(args),
+        Verb::DispatchEconomics => return dispatch_plan::economics(args),
         Verb::RawmixSolve => return rawmix::solve(args),
         Verb::MixSolve => return mix::solve(args),
         Verb::MixCheck => mix::check(args)?,

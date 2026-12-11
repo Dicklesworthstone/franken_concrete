@@ -195,8 +195,17 @@ fn stop(value: Stop) -> &'static str {
     }
 }
 
-pub(super) fn run_input(input: s::ScenarioInput) -> Result<(VerbOutput, Option<&'static str>), CliError> {
-    let doc = &input.value;
+/// Shared, strictly decoded route execution inputs and the selected planning result.
+pub(super) struct Prepared {
+    pub(super) expanded: Expanded,
+    pub(super) scenario: Scenario,
+    pub(super) strategy: String,
+    pub(super) selection: super::Selection,
+    pub(super) planning: Json,
+    pub(super) planning_limited: bool,
+}
+
+pub(super) fn prepare(doc: &Json, input_digest: &str) -> Result<Prepared, CliError> {
     s::object(
         doc,
         "dispatch simulation",
@@ -220,7 +229,7 @@ pub(super) fn run_input(input: s::ScenarioInput) -> Result<(VerbOutput, Option<&
     }
     let scenario = scenario(doc)?;
     let PreparedSnapshot { model, generation, .. } =
-        prepare_snapshot(snapshot, &input.digest.to_hex(), None, None, None)?;
+        prepare_snapshot(snapshot, input_digest, None, None, None)?;
     let (traces, counts) = generation.ok_or_else(|| CliError::usage("simulation requires route phase traces"))?;
     let expanded = Expanded { instance: model, traces, counts };
     let planning = dispatch::plan(&expanded.instance)?;
@@ -235,17 +244,41 @@ pub(super) fn run_input(input: s::ScenarioInput) -> Result<(VerbOutput, Option<&
     } else {
         (&planning.selection, planning.volume_yd3, Some(planning.wait.as_slice()), insertion_limited)
     };
-    let report = simulation::simulate(&expanded, selection, &scenario)?;
-    let degraded = match report.stop {
+    let output = Json::obj(vec![
+        ("strategy", Json::str(&strategy)),
+        ("objective", Json::str("MaximizeWholePourVolumeYd3")),
+        ("scheduled_yd3", Json::Str(selected_yd3.to_string())),
+        ("budget_limited", Json::Bool(planning_limited)),
+        (
+            "exact_optimum_yd3",
+            planning.optimum.as_ref().map(|best| Json::Str(best.volume_yd3.to_string())).unwrap_or(Json::Null),
+        ),
+        ("pours", schedule(&expanded.instance, selection, waits, Some(&expanded.traces))),
+    ]);
+    Ok(Prepared {
+        expanded,
+        scenario,
+        strategy,
+        selection: selection.clone(),
+        planning: output,
+        planning_limited,
+    })
+}
+
+pub(super) fn degraded(stop: Stop) -> Option<&'static str> {
+    match stop {
         Stop::EventLimit => Some("The simulation event budget ended before the supplied horizon or terminal state."),
         Stop::WorkLimit => Some("The simulation work budget ended before the supplied horizon or terminal state."),
         _ => None,
-    };
-    let execution_fields = vec![
+    }
+}
+
+pub(super) fn execution_fields(report: &simulation::Report, strategy: &str) -> Vec<(&'static str, Json)> {
+    vec![
         (
             "execution_policy",
             Json::obj(vec![
-                ("strategy", Json::str(&strategy)),
+                ("strategy", Json::str(strategy)),
                 ("same_tick_precedence", Json::str("ReleaseThenRevealThenValidateThenAcquire")),
                 ("queue_order", Json::str("DeskRankThenPourAndLoadIdentity")),
             ]),
@@ -254,7 +287,7 @@ pub(super) fn run_input(input: s::ScenarioInput) -> Result<(VerbOutput, Option<&
         ("until_us", Json::Str(report.until.0.to_string())),
         ("stopped_at_us", Json::Str(report.stopped_at.0.to_string())),
         ("stop", Json::str(stop(report.stop))),
-        ("budget_limited", Json::Bool(degraded.is_some())),
+        ("budget_limited", Json::Bool(degraded(report.stop).is_some())),
         ("work", Json::Str(report.work.to_string())),
         (
             "volume_balance",
@@ -268,7 +301,14 @@ pub(super) fn run_input(input: s::ScenarioInput) -> Result<(VerbOutput, Option<&
         ),
         ("loads", Json::Arr(report.loads.iter().map(load).collect())),
         ("events", Json::Arr(report.events.iter().enumerate().map(|(i, value)| event(i, value)).collect())),
-    ];
+    ]
+}
+
+pub(super) fn run_input(input: s::ScenarioInput) -> Result<(VerbOutput, Option<&'static str>), CliError> {
+    let prepared = prepare(&input.value, &input.digest.to_hex())?;
+    let report = simulation::simulate(&prepared.expanded, &prepared.selection, &prepared.scenario)?;
+    let degraded = degraded(report.stop);
+    let execution_fields = execution_fields(&report, &prepared.strategy);
     let result_digest = hash_domain(
         "fconc.dispatch.simulate.routes.report.v1",
         Json::obj(execution_fields.clone()).encode().as_bytes(),
@@ -282,20 +322,7 @@ pub(super) fn run_input(input: s::ScenarioInput) -> Result<(VerbOutput, Option<&
         ("input_digest", Json::Str(input.digest.to_hex())),
         ("result_digest", Json::Str(result_digest.to_hex())),
         ("result_digest_domain", Json::str("fconc.dispatch.simulate.routes.report.v1")),
-        (
-            "planning",
-            Json::obj(vec![
-                ("strategy", Json::Str(strategy)),
-                ("objective", Json::str("MaximizeWholePourVolumeYd3")),
-                ("scheduled_yd3", Json::Str(selected_yd3.to_string())),
-                ("budget_limited", Json::Bool(planning_limited)),
-                (
-                    "exact_optimum_yd3",
-                    planning.optimum.as_ref().map(|best| Json::Str(best.volume_yd3.to_string())).unwrap_or(Json::Null),
-                ),
-                ("pours", schedule(&expanded.instance, selection, waits, Some(&expanded.traces))),
-            ]),
-        ),
+        ("planning", prepared.planning),
     ];
     fields.extend(execution_fields);
     fields.push(("supplied", input.value));

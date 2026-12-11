@@ -1159,6 +1159,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "DispatchEconomics"
+name = "dispatch economics"
+cluster = "dispatch"
+summary = "Execute a supplied route scenario and derive exact service and retained-material loss exposures with explicit dated settlements."
+input_schema = "FMT-DISPATCH-ECONOMICS-IN-1"
+output_schema = "FMT-DISPATCH-ECONOMICS-OUT-1"
+arguments = ["--input PATH (regular UTF-8 fconc.dispatch.economics.v1 JSON, at most 4 MiB; route simulation plus complete per-load loss terms, exact discount curve and dated payments)"]
+examples = ["fconc dispatch economics --input fixtures/dispatch/economics.json", "fconc dispatch economics --input fixtures/dispatch/economics_cancellation.json"]
+mistakes = ["Omitting economic terms for waitlisted demand.", "Treating planned completion as a realized consequence.", "Treating a calculated liability as actual cash.", "Using an execution digest as the economic identity.", "Settling before the component has reached its final outcome.", "Treating retained-material loss as disposal or truck clearance.", "Calling these supplied loss contracts profit, a policy score or sealed calibration."]
+refusals = ["169", "172", "175", "320", "606", "633", "866"]
+exits = ["0", "2", "3", "4", "8"]
+release_contract = "None: read-only supplied Sim execution and additive loss accounting"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-DISPATCH-ECONOMICS-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "supplied requested pour/load identities, project, covered period and payment hashes"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "deterministic execution and economic replay of exact supplied input"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "DispatchSimulate"
 name = "dispatch simulate"
 cluster = "dispatch"

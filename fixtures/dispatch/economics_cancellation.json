@@ -1,0 +1,137 @@
+{
+  "schema": "fconc.dispatch.economics.v1",
+  "simulation": {
+    "schema": "fconc.dispatch.simulate.routes.v1",
+    "snapshot": {
+      "schema": "fconc.dispatch.routes.v1",
+      "as_of_us": "0",
+      "resources": [
+        {
+          "id": "plant",
+          "kind": "plant",
+          "slots": "1"
+        },
+        {
+          "id": "pump",
+          "kind": "pump",
+          "slots": "1"
+        },
+        {
+          "id": "A",
+          "kind": "truck",
+          "slots": "1"
+        }
+      ],
+      "commitments": [],
+      "routes": [
+        {
+          "id": "road",
+          "plant": "plant",
+          "pump": "pump",
+          "outbound_us": "120000000",
+          "inbound_us": "180000000"
+        }
+      ],
+      "shifts": [
+        {
+          "truck": "A",
+          "plant": "plant",
+          "end_us": "6000000000",
+          "turnaround_us": "60000000",
+          "batch_starts_us": [
+            "0"
+          ]
+        }
+      ],
+      "pours": [
+        {
+          "id": "cancelled",
+          "pump": "pump",
+          "opens_us": "0",
+          "closes_us": "3600000000",
+          "max_gap_us": null,
+          "loads": [
+            {
+              "id": "load",
+              "volume_yd3": "8",
+              "batching_us": "120000000",
+              "unloading_us": "240000000",
+              "washout_us": "60000000",
+              "site_holds_us": [
+                "0"
+              ],
+              "eligible": [
+                {
+                  "route": "road",
+                  "truck": "A",
+                  "max_yd3": "8"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "strategy": "insertion",
+    "until_us": "3600000000",
+    "delays": [],
+    "outages": [],
+    "cancellations": [
+      {
+        "pour": "cancelled",
+        "at_us": "180000000"
+      }
+    ],
+    "desk_ranks": []
+  },
+  "contract": {
+    "project": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "period": {
+      "start_us": "0",
+      "end_us": "7260000000"
+    },
+    "money": {
+      "currency": "USD",
+      "nominal_year": 2026,
+      "basis": "delivered"
+    },
+    "discounts": [
+      {
+        "at_us": "0",
+        "factor": "1"
+      },
+      {
+        "at_us": "7200000000",
+        "factor": "1"
+      }
+    ],
+    "terms": [
+      {
+        "pour": "cancelled",
+        "load": "load",
+        "promised_by_us": "480000000",
+        "initial_service_quanta": "25000000",
+        "delay_quanta_per_us": {
+          "numerator": "1",
+          "denominator": "20"
+        },
+        "unserved_quanta": "100000000",
+        "cancellation_quanta": "10000000",
+        "initial_return_quanta": "5000000",
+        "return_quanta_per_yd3": "2000000"
+      }
+    ],
+    "payments": [
+      {
+        "id": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "pour": "cancelled",
+        "load": "load",
+        "component": "service",
+        "at_us": "600000000",
+        "quanta": "9000000",
+        "entity": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "class": "operating"
+      }
+    ]
+  }
+}

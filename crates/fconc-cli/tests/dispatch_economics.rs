@@ -1,0 +1,352 @@
+//! Public execution-derived economics: loss, custody, explicit cash, strict inputs and provenance.
+
+use fconc_core::blake3::{hash_bytes, hash_domain};
+use fconc_core::gaterec::json::Json;
+use fconc_wire::decode::decode_envelope;
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+use std::process::Command;
+
+fn fixture(name: &str) -> Json {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../../fixtures/dispatch/{name}.json"));
+    Json::parse(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+fn get<'a>(value: &'a Json, name: &str) -> &'a Json {
+    value.get(name).unwrap_or_else(|| panic!("missing {name}: {value:?}"))
+}
+
+fn field<'a>(value: &'a mut Json, name: &str) -> &'a mut Json {
+    let Json::Obj(fields) = value else { panic!("object") };
+    &mut fields.iter_mut().find(|(key, _)| key == name).unwrap().1
+}
+
+fn items(value: &Json) -> &[Json] {
+    let Json::Arr(items) = value else { panic!("array") };
+    items
+}
+
+fn array(value: &mut Json) -> &mut Vec<Json> {
+    let Json::Arr(items) = value else { panic!("array") };
+    items
+}
+
+fn text(value: &Json) -> &str {
+    let Json::Str(value) = value else { panic!("string") };
+    value
+}
+
+fn invoke(verb: &str, name: &str, bytes: &str, exit: i32) -> Json {
+    let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("dispatch-economics-{name}.json"));
+    std::fs::write(&path, bytes).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_fconc"))
+        .args(["dispatch", verb, "--input"]).arg(path).output().unwrap();
+    let stdout = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(exit), "{stdout}");
+    assert!(output.stderr.is_empty(), "{}", String::from_utf8_lossy(&output.stderr));
+    decode_envelope(stdout.trim()).expect("strict FMT-ENV-1 output");
+    Json::parse(stdout.trim()).unwrap()
+}
+
+fn run(name: &str, input: &Json, exit: i32) -> Json {
+    invoke("economics", name, &input.encode(), exit)
+}
+
+fn discover(args: &[&str]) -> Json {
+    let output = Command::new(env!("CARGO_BIN_EXE_fconc")).args(args).output().unwrap();
+    assert_eq!(output.status.code(), Some(0), "{}", String::from_utf8_lossy(&output.stdout));
+    assert!(output.stderr.is_empty());
+    Json::parse(std::str::from_utf8(&output.stdout).unwrap()).unwrap()
+}
+
+fn money(data: &Json, name: &str, dollars: i128) {
+    let amount = get(get(data, "totals"), name);
+    assert_eq!(get(get(amount, "quanta"), "numerator"), &Json::Str((dollars * 1_000_000).to_string()), "{name}");
+    assert_eq!(get(get(amount, "quanta"), "denominator"), &Json::str("1"), "{name}");
+    assert_eq!(get(get(amount, "major"), "numerator"), &Json::Str(dollars.to_string()), "{name}");
+    assert_eq!(get(get(amount, "major"), "denominator"), &Json::str("1"), "{name}");
+}
+
+fn outcome<'a>(data: &'a Json, pour: &str, component: &str) -> &'a Json {
+    items(get(data, "outcomes")).iter().find(|row| {
+        get(row, "pour") == &Json::str(pour) && get(row, "component") == &Json::str(component)
+    }).unwrap()
+}
+
+fn exposure<'a>(data: &'a Json, pour: &str, component: &str) -> &'a Json {
+    let id = get(outcome(data, pour, component), "exposure");
+    items(get(data, "exposures")).iter().find(|row| get(row, "id") == id).unwrap()
+}
+
+fn refusal(body: &Json, code: &str) {
+    assert!(get(body, "refusal").encode().contains(code), "{body:?}");
+}
+
+fn exact_values(value: &Json) {
+    match value {
+        Json::Int(_) => panic!("numeric JSON value in an exact amount, count or clock"),
+        Json::Arr(values) => values.iter().for_each(exact_values),
+        Json::Obj(fields) => {
+            for (name, value) in fields {
+                if name != "nominal_year" { exact_values(value); }
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn actual_delays_and_dated_cash_have_the_exact_forty_dollar_accounted_result() {
+    let input = fixture("economics");
+    let body = run("known-answer", &input, 0);
+    let data = get(&body, "data");
+    assert_eq!(get(data, "schema"), &Json::str("fconc.dispatch.economics.report.v1"));
+    for (name, dollars) in [
+        ("recognized_pv", 90), ("remeasurement_pv", -33), ("release_pv", -15),
+        ("settlement_residual_pv", -2), ("actual_cash", 10), ("actual_cash_pv", 10),
+        ("open_liability_pv", 30), ("accounted_pv", 40), ("reconciliation_residual", 0),
+    ] { money(data, name, dollars); }
+    assert_eq!(get(data, "exposure_count"), &Json::str("6"));
+    assert_eq!(get(data, "open_exposure_count"), &Json::str("2"));
+    assert_eq!(get(data, "unresolved_outcome_count"), &Json::str("0"));
+    let execution = get(data, "execution");
+    assert_eq!(get(get(execution, "volume_balance"), "delivered_yd3"), &Json::str("21"));
+    for (pour, finish) in [("alpha", "720000000"), ("beta", "1260000000"), ("gamma", "1020000000")] {
+        let load = items(get(execution, "loads")).iter().find(|row| get(row, "pour") == &Json::str(pour)).unwrap();
+        assert_eq!(get(get(load, "actual"), "finish_us"), &Json::str(finish));
+        assert_eq!(get(exposure(data, pour, "returned_material"), "state"), &Json::str("Released"));
+    }
+    assert_eq!(get(exposure(data, "alpha", "service"), "state"), &Json::str("Settled"));
+    assert_eq!(get(data, "permission_to_release"), &Json::Bool(false));
+    assert_eq!(get(data, "conduct_scope"), &Json::str("TimingAndCapacityOnly"));
+    assert_eq!(get(data, "accounting_scope"), &Json::str("SuppliedAdditiveLossContracts"));
+    assert_eq!(get(data, "supplied"), &input);
+    let events = items(get(execution, "events"));
+    for posting in items(get(data, "postings")) {
+        if let Json::Str(index) = get(posting, "source_event") {
+            let physical = &events[index.parse::<usize>().unwrap()];
+            for key in ["pour", "load", "at_us"] {
+                assert_eq!(get(posting, key), get(physical, key), "physical provenance {key}");
+            }
+        }
+    }
+    let cash = &items(get(data, "cash_flows"))[0];
+    assert_eq!(get(cash, "exposure"), get(outcome(data, "alpha", "service"), "exposure"));
+    assert_eq!(get(cash, "paid_at_us"), &Json::str("1800000000"));
+    exact_values(data);
+}
+
+#[test]
+fn cancellation_cash_does_not_clear_retained_concrete_or_truck_custody() {
+    let body = run("retained-cancellation", &fixture("economics_cancellation"), 0);
+    let data = get(&body, "data");
+    money(data, "actual_cash", 9);
+    money(data, "settlement_residual_pv", -1);
+    money(data, "open_liability_pv", 16);
+    money(data, "accounted_pv", 25);
+    money(data, "reconciliation_residual", 0);
+    let execution = get(data, "execution");
+    assert_eq!(get(get(execution, "volume_balance"), "delivered_yd3"), &Json::str("0"));
+    assert_eq!(get(get(execution, "volume_balance"), "retained_yd3"), &Json::str("8"));
+    let load = &items(get(execution, "loads"))[0];
+    assert_eq!(get(load, "status"), &Json::str("Retained"));
+    assert_eq!(get(get(load, "actual"), "ready_us"), &Json::Null);
+    assert_eq!(get(get(load, "actual"), "finish_us"), &Json::Null);
+    assert_eq!(get(exposure(data, "cancelled", "service"), "state"), &Json::str("Settled"));
+    assert_eq!(get(exposure(data, "cancelled", "returned_material"), "state"), &Json::str("Open"));
+}
+
+#[test]
+fn removing_payments_retains_all_forty_two_dollars_as_liability() {
+    let mut input = fixture("economics");
+    array(field(field(&mut input, "contract"), "payments")).clear();
+    let body = run("no-cash-inference", &input, 0);
+    let data = get(&body, "data");
+    money(data, "actual_cash", 0);
+    money(data, "actual_cash_pv", 0);
+    money(data, "settlement_residual_pv", 0);
+    money(data, "open_liability_pv", 42);
+    money(data, "accounted_pv", 42);
+    money(data, "reconciliation_residual", 0);
+    assert!(items(get(data, "cash_flows")).is_empty());
+    assert!(items(get(data, "applied_payments")).is_empty());
+    assert_eq!(get(data, "open_exposure_count"), &Json::str("3"));
+}
+
+#[test]
+fn partial_horizon_retains_every_requested_obligation_and_defers_future_payment() {
+    let mut input = fixture("economics");
+    *field(field(&mut input, "simulation"), "until_us") = Json::str("600000000");
+    let body = run("partial-horizon", &input, 0);
+    let data = get(&body, "data");
+    assert_eq!(get(get(data, "execution"), "stop"), &Json::str("Horizon"));
+    assert_eq!(get(data, "unresolved_outcome_count"), &Json::str("6"));
+    assert_eq!(get(data, "exposure_count"), &Json::str("6"));
+    assert_eq!(items(get(data, "deferred_payments")).len(), 1);
+    assert!(items(get(data, "applied_payments")).is_empty());
+    money(data, "actual_cash", 0);
+    money(data, "open_liability_pv", 90);
+    money(data, "reconciliation_residual", 0);
+    for pour in ["alpha", "beta", "gamma"] {
+        assert_eq!(get(outcome(data, pour, "service"), "finalized"), &Json::Bool(false));
+    }
+}
+
+#[test]
+fn event_budget_returns_a_degraded_economic_prefix_without_finalizing_future_cancellation() {
+    let mut input = fixture("economics_cancellation");
+    let Json::Obj(fields) = field(&mut input, "simulation") else { panic!("simulation") };
+    fields.push(("max_events".into(), Json::str("2")));
+    let body = run("event-budget", &input, 4);
+    let data = get(&body, "data");
+    assert_eq!(get(get(data, "execution"), "stop"), &Json::str("EventLimit"));
+    assert_eq!(get(data, "payment_horizon_inclusive"), &Json::Bool(false));
+    assert_eq!(get(data, "unresolved_outcome_count"), &Json::str("2"));
+    assert_eq!(items(get(data, "deferred_payments")).len(), 1);
+    assert!(data.get("degraded_reason").is_some());
+    money(data, "actual_cash", 0);
+    money(data, "open_liability_pv", 30);
+    money(data, "reconciliation_residual", 0);
+}
+
+#[test]
+fn numeric_exact_values_duplicate_members_and_unknown_fields_are_rejected() {
+    let original = fixture("economics");
+    let mut numeric = original.clone();
+    *field(&mut array(field(field(&mut numeric, "contract"), "payments"))[0], "quanta") = Json::Int(10_000_000);
+    refusal(&run("numeric-cash", &numeric, 3), "175");
+    let duplicate = original.encode().replacen("\"schema\":", "\"schema\":\"duplicate\",\"schema\":", 1);
+    assert_ne!(duplicate, original.encode());
+    refusal(&invoke("economics", "duplicate-member", &duplicate, 3), "175");
+    let mut unknown = original.clone();
+    let Json::Obj(fields) = field(&mut unknown, "contract") else { panic!("contract") };
+    fields.push(("authenticated".into(), Json::Bool(true)));
+    run("unknown-economic-evidence", &unknown, 2);
+    let mut duplicate_terms = original;
+    let terms = array(field(field(&mut duplicate_terms, "contract"), "terms"));
+    terms.push(terms[0].clone());
+    run("duplicate-terms", &duplicate_terms, 2);
+}
+
+#[test]
+fn complete_term_coverage_and_qualified_snapshot_boundaries_are_enforced() {
+    let mut missing = fixture("economics");
+    array(field(field(&mut missing, "contract"), "terms")).remove(1);
+    refusal(&run("missing-request-terms", &missing, 3), "606");
+    let mut unknown = fixture("economics");
+    *field(&mut array(field(field(&mut unknown, "contract"), "terms"))[0], "pour") = Json::str("unknown");
+    refusal(&run("unknown-load-terms", &unknown, 3), "606");
+    let mut qualified = fixture("economics");
+    *field(field(field(&mut qualified, "simulation"), "snapshot"), "schema") =
+        Json::str("fconc.dispatch.driver-qualified-routes.v1");
+    run("qualified-cannot-downgrade", &qualified, 2);
+}
+
+#[test]
+fn invalid_discount_coverage_negative_rates_and_wrong_periods_refuse() {
+    let mut missing_curve = fixture("economics");
+    *field(&mut array(field(field(&mut missing_curve, "contract"), "discounts"))[1], "at_us") = Json::str("600000000");
+    refusal(&run("discount-extrapolation", &missing_curve, 3), "606");
+    let mut negative = fixture("economics");
+    *field(&mut array(field(field(&mut negative, "contract"), "terms"))[0], "delay_quanta_per_us") = Json::str("-1");
+    refusal(&run("negative-rate", &negative, 3), "606");
+    let mut period = fixture("economics");
+    *field(field(field(&mut period, "contract"), "period"), "start_us") = Json::str("1");
+    refusal(&run("wrong-economic-period", &period, 3), "606");
+}
+
+#[test]
+fn duplicate_cash_uses_the_registered_safety_exit_and_premature_cash_remains_a_domain_refusal() {
+    let mut duplicate = fixture("economics");
+    let payments = array(field(field(&mut duplicate, "contract"), "payments"));
+    payments.push(payments[0].clone());
+    refusal(&run("duplicate-cash", &duplicate, 8), "633");
+    let mut early = fixture("economics");
+    *field(&mut array(field(field(&mut early, "contract"), "payments"))[0], "at_us") = Json::str("600000000");
+    refusal(&run("premature-cash", &early, 3), "606");
+}
+
+#[test]
+fn result_digest_binds_semantic_results_while_source_digest_preserves_original_bytes() {
+    let input = fixture("economics");
+    let bytes = input.encode();
+    let a = invoke("economics", "compact-source", &bytes, 0);
+    let b = invoke("economics", "spaced-source", &format!(" \n{bytes}\n"), 0);
+    let x = get(&a, "data");
+    let y = get(&b, "data");
+    assert_ne!(get(x, "input_digest"), get(y, "input_digest"));
+    assert_eq!(get(x, "input_digest"), &Json::Str(hash_bytes(bytes.as_bytes()).to_hex()));
+    assert_eq!(get(x, "result_digest"), get(y, "result_digest"));
+    assert_ne!(get(&a, "anchor"), get(&b, "anchor"));
+    let Json::Obj(fields) = x else { panic!("result") };
+    let included = [
+        "planning", "execution", "money", "economic_horizon_us", "payment_horizon_inclusive", "exposure_count",
+        "open_exposure_count", "unresolved_outcome_count", "outcomes", "postings", "exposures", "cash_flows",
+        "applied_payments", "deferred_payments", "totals",
+    ];
+    let core = Json::obj(fields.iter().filter(|(name, _)| included.contains(&name.as_str()))
+        .map(|(name, value)| (name.as_str(), value.clone())).collect());
+    assert_eq!(get(x, "result_digest"), &Json::Str(hash_domain(
+        "fconc.dispatch.economics.report.v1", core.encode().as_bytes(),
+    ).to_hex()));
+    let mut changed = input;
+    *field(&mut array(field(field(&mut changed, "contract"), "payments"))[0], "quanta") = Json::str("11000000");
+    let changed = run("different-actual-cash", &changed, 0);
+    assert_ne!(get(x, "result_digest"), get(get(&changed, "data"), "result_digest"));
+}
+
+#[test]
+fn waitlisting_every_order_preserves_all_requested_service_losses() {
+    let mut input = fixture("economics");
+    array(field(field(&mut input, "contract"), "payments")).clear();
+    let snapshot = field(field(&mut input, "simulation"), "snapshot");
+    array(field(snapshot, "commitments")).push(Json::obj(vec![
+        ("resource", Json::str("plant")), ("start_us", Json::str("0")),
+        ("end_us", Json::str("7200000000")), ("slots", Json::str("1")),
+    ]));
+    let body = run("decline-all", &input, 0);
+    let data = get(&body, "data");
+    assert_eq!(get(get(get(data, "execution"), "volume_balance"), "selected_yd3"), &Json::str("0"));
+    assert_eq!(get(get(get(data, "execution"), "volume_balance"), "requested_yd3"), &Json::str("21"));
+    assert_eq!(get(data, "exposure_count"), &Json::str("3"));
+    money(data, "actual_cash", 0);
+    money(data, "open_liability_pv", 300);
+    money(data, "accounted_pv", 300);
+    money(data, "reconciliation_residual", 0);
+    for pour in ["alpha", "beta", "gamma"] {
+        assert_eq!(get(outcome(data, pour, "service"), "final_trigger"), &Json::str("Unselected"));
+    }
+}
+
+#[test]
+fn machine_discovery_matches_the_emitted_contract_and_lists_one_economics_verb() {
+    let body = run("schema-result", &fixture("economics"), 0);
+    let Json::Obj(fields) = get(&body, "data") else { panic!("result") };
+    let emitted: BTreeSet<_> = fields.iter().map(|(name, _)| name.clone()).collect();
+    let schema = discover(&["robot-docs", "schema", "FMT-DISPATCH-ECONOMICS-OUT-1"]);
+    let data = get(&schema, "data");
+    let documented: BTreeSet<_> = items(get(data, "fields")).iter().map(|value| text(value).to_owned()).collect();
+    assert_eq!(emitted, documented);
+    assert_eq!(get(data, "commands"), &Json::Arr(vec![Json::str("dispatch economics")]));
+    let input = discover(&["robot-docs", "schema", "FMT-DISPATCH-ECONOMICS-IN-1"]);
+    assert_eq!(get(get(&input, "data"), "fields"), &Json::Arr(["schema", "simulation", "contract"].map(Json::str).to_vec()));
+    let caps = discover(&["capabilities"]);
+    assert_eq!(items(get(get(&caps, "data"), "verbs")).iter()
+        .filter(|verb| get(verb, "name") == &Json::str("dispatch economics")).count(), 1);
+    let guide = discover(&["robot-docs", "guide"]);
+    assert!(get(&guide, "data").get("dispatch_economics_inputs").is_some());
+}
+
+#[test]
+fn economic_replay_preserves_standalone_physical_simulation_output() {
+    let input = fixture("economics");
+    let economic = run("coupled-physical", &input, 0);
+    let physical = invoke("simulate", "standalone-physical", &get(&input, "simulation").encode(), 0);
+    let e = get(&economic, "data");
+    let p = get(&physical, "data");
+    assert_eq!(get(e, "planning"), get(p, "planning"));
+    let Json::Obj(fields) = get(e, "execution") else { panic!("execution") };
+    for (name, value) in fields {
+        assert_eq!(value, get(p, name), "physical field {name} changed through economic integration");
+    }
+}

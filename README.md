@@ -463,6 +463,48 @@ snapshots refuse. Planned shift bounds filter the initial alternatives, but actu
 recheck shift ends, driver hours, discharge terms or legal-load evidence. Sealed traffic models, observed
 execution and operational release remain outside this command.
 
+## Connect dispatch outcomes to economic exposures
+
+`dispatch economics` executes the route scenario and derives an additive loss lifecycle from its actual
+events. Supply explicit terms for every requested load, including waitlisted work, along with the project,
+covered period, monetary basis, discount curve and any actual payment records.
+
+```bash
+fconc dispatch economics --input fixtures/dispatch/economics.json
+fconc dispatch economics --input fixtures/dispatch/economics_cancellation.json
+fconc robot-docs schema FMT-DISPATCH-ECONOMICS-OUT-1
+```
+
+Each requested load recognizes a service obligation. Actual discharge completion determines its delay
+charge; cancelled or unserved work uses the corresponding supplied contract charge. A separate returned-material
+obligation begins only when batching actually starts. Delivery releases that obligation, while an actual
+retained return values the material still in truck custody. The same economic identity survives price,
+schedule and execution changes. A liability becomes cash only through an explicit dated full settlement.
+
+The first fixture supplies a USD 2026 contract charging $3 per minute of late completion. Its expected
+physical finish times are 12, 21 and 17 minutes against promises at 8, 12 and 16 minutes: $12 + $27 + $3
+in service consequences. The first obligation then settles with a separately supplied $10 payment.
+
+| Expected accounting result | Delivery-delay fixture | Cancellation fixture |
+|---|---:|---:|
+| Final contractual loss before cash settlement | $42 | $26 |
+| Actual supplied cash | $10 | $9 |
+| Settlement residual | −$2 | −$1 |
+| Remaining open liability | $30 | $16 |
+
+The cancellation fixture retains eight yards on the truck. Its $10 service consequence and $16 material
+consequence remain distinct; the $9 payment settles service only. Valuing or settling returned material
+never clears the physical custody record.
+
+The output includes the underlying execution, every exposure and causal posting, applied and deferred
+payments, and exact PV reconciliation. Amounts preserve monetary quanta and rational discounting. The
+supplied positive discount knots use exact linear interpolation with no extrapolation.
+
+Partial execution retains unresolved obligations and defers payments outside its safe event prefix.
+An unresolved obligation keeps its supplied initial valuation until an implemented outcome event; elapsed
+time alone does not supply a new mark. These are explicit additive loss contracts, with no revenue, profit,
+calibrated policy score, sealed valuation or operational release claim.
+
 ## Replan dispatch through disruptions and partial-pour recovery
 
 `dispatch replan` evaluates a supplied timetable followed by up to 32 complete finite-scenario revisions.

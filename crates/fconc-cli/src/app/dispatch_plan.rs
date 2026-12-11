@@ -1,5 +1,6 @@
 //! Plan complete simulated pours from a supplied finite set of qualified trip alternatives.
 mod drivers;
+mod economics;
 mod load_limits;
 mod replan;
 mod returns;
@@ -7,6 +8,10 @@ mod routes;
 mod simulate;
 mod simulation;
 mod tickets;
+
+pub(super) fn economics(args: &[String]) -> Result<(VerbOutput, Option<&'static str>), CliError> {
+    economics::run(args)
+}
 
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario as s};
 use fconc_core::dispatch::routes::{Counts, History, Trace};

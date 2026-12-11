@@ -795,3 +795,67 @@ qualifier. Inventory completeness and authority remain supplied; this custody ch
 neither driver HOS nor operational release. `return_qualified_routes.json` and `return_cleared_routes.json`
 under `fixtures/dispatch/` compare
 expired/quarantined material still on the only otherwise eligible truck with explicit permitted cleanup.
+
+## Execution-derived dispatch economic replay
+
+`dispatch economics --input PATH` accepts `fconc.dispatch.economics.v1` with exactly `schema`,
+`simulation` and `contract`. The nested simulation uses the existing strict
+`fconc.dispatch.simulate.routes.v1` schema and its `fconc.dispatch.routes.v1` snapshot. Shared preparation
+preserves route expansion, insertion/repair selection, planning limits and physical execution behavior.
+Qualified ticket, load, driver or return snapshots remain refused; economic values grant no conduct admission.
+
+The contract has exactly `project`, `period`, `money`, `discounts`, `terms` and `payments`.
+Project and payment/entity identities are content hashes. The fixed period has exact `start_us` and
+`end_us`, starts no later than the simulation decision and ends strictly after its inclusive horizon.
+Money uses the existing explicit currency, nominal year and delivery-basis decoder. Discount knots have
+`at_us` and exact `factor`; the first is the decision with factor one, dates strictly increase and factors
+are positive. Exact linear interpolation must cover every processed date and the economic horizon.
+
+Every requested pour/load requires exactly one terms row with `pour`, `load`, `promised_by_us`,
+`initial_service_quanta`, `delay_quanta_per_us`, `unserved_quanta`, `cancellation_quanta`,
+`initial_return_quanta` and `return_quanta_per_yd3`. All amounts/rates use nonnegative exact monetary
+quanta, as canonical decimal strings or already-reduced rational objects. The promise lies in the covered
+period. Declining or waitlisting work preserves its service obligation and explicit unserved charge.
+Material obligations arise only from actual batching and retain their original source load identity.
+
+Payments contain `id`, `pour`, `load`, `component`, `at_us`, `quanta`, `entity` and `class`.
+Component is `service` or `returned_material`; class uses the existing operating/investing/debt/owner/tax
+cash classification. Payment quanta are exact nonnegative cash-lattice integers, not a rational valuation.
+There is at most one full settlement per component and each payment identity is unique. A payment within
+the processed prefix must follow the actual final contractual outcome. Premature settlement refuses;
+beyond-prefix cash is explicitly deferred. A final zero charge releases the identity independently of
+payment inputs, so later payment cannot reopen it. Actual payment amounts can differ from the liability
+and retain their exact settlement residual.
+
+The output is `fconc.dispatch.economics.report.v1`, with `scope: Sim`,
+`conduct_scope: TimingAndCapacityOnly`, `accounting_scope: SuppliedAdditiveLossContracts` and
+`permission_to_release: false`. It preserves planning and actual execution, monetary basis, cash cutoff
+and inclusivity, every recognized/finalized outcome, source physical event indices, generated postings,
+exposure histories, cash flows, applied/deferred payments and all reconciliation totals. A complete physical
+run uses the requested horizon for supplied cash; partial runs use their physical stopping clock. Work/event
+budget cutoffs exclude same-time payments because that tick may be incomplete, while retaining already
+committed physical-derived postings. Unresolved obligations keep their supplied initial valuation until
+an implemented terminal event. No future outcome or payment silently closes an open liability.
+
+The result digest uses domain `fconc.dispatch.economics.report.v1` and the canonical economic output fields,
+including the underlying execution, excluding exact input bytes and explanatory metadata. The separate
+`input_digest` binds exact source bytes, and the existing envelope anchor binds the full emitted result.
+Source whitespace can therefore change provenance without changing the economic result digest.
+
+All exact amounts, counts, timestamps and event indexes are strings or reduced rational string objects.
+The bounded nominal-year field retains its existing JSON-integer exception. Unknown fields and duplicate
+terms refuse; duplicate JSON members retain 175. Missing load coverage, invalid rates, dates or curves
+refuse 606; duplicate payment/component identity retains 633 with exit 8. Scenario I/O uses exit 8.
+Physical event/work exhaustion or planning search exhaustion produces degraded exit 4 with inspectable
+partial state. Other usage/domain outcomes retain the registered closed exit classes.
+
+`fixtures/dispatch/economics.json` scales the existing queue/outage scenario into minute clocks and supplies
+a USD 2026 $3/minute lateness contract. Its hand-derived final charges total $42; an explicit $10 settlement
+against a $12 liability leaves a -$2 settlement residual and $30 open liability. The cancellation fixture
+retains eight yards, derives $10 service plus $16 returned-material loss, and settles service with $9 cash.
+Its remaining $16 material liability does not dispose of concrete or release the truck.
+
+This bounded BD-025 integration supplies no revenue, profit, calibrated consequence law, policy score,
+sealed continuation, source authentication, shared caps, alternative/nested losses or partial settlement.
+The additive relationship between the two components is a supplied contract assumption. It does not close
+BD-025 or grant operational accounting, material-disposition or dispatch authority.
