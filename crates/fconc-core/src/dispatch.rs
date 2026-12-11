@@ -12,6 +12,8 @@ pub mod simulate;
 /// Supplied returned-inventory custody qualification for fresh dispatch snapshots.
 pub mod returns;
 pub mod routes;
+/// Deterministic execution of finite supplied route scenarios, with actual lifecycle events.
+pub mod simulation;
 pub mod tickets;
 pub use repair::{Exchange, Repair};
 

@@ -940,3 +940,94 @@ admission, quality consequences, policy interpretation, sealer isolation or real
 complete the full BD-021/Micro-Drum gates. Fifteen regression cases specify exact event tapes, independent occupancy
 checks, same-tick ordering, delayed information, expiry/release recovery, no invented held starts, atomic budgets,
 in-flight horizons, malformed reveals, identity preservation and checked age arithmetic.
+
+## Supplied-Sim dispatch execution
+
+The companion `dispatch::simulate::run` above owns staged reveals and controller replanning while preserving
+acquired timetables. This separate `dispatch::simulation` executor models actual delayed service, physical
+queues and retained material for an already selected route scenario. Its actual clocks are not revised
+`replan::FrozenTrip` alternatives; neither entry point silently substitutes for the other.
+
+`dispatch::simulation::simulate` executes an existing `routes::Expanded` and an explicitly selected,
+physically replayed timetable. It does not rerun insertion, repair or the exact oracle. Public expansion
+shapes, selected alternatives, route trace chronology, resource identities and nonnegative duration
+assumptions are checked before execution. Selected starts before the decision refuse: this entry point has
+no initial actual-state checkpoint from which historical work could be reconstructed. Any ticket evidence
+in an expansion also refuses, including evidence on an unselected alternative. A forecast qualification
+must never silently stand in for actual release or discharge checks.
+
+This is a **TimingAndCapacityOnly** preparatory BD-021 slice. Inputs are the supplied route durations and
+site holds, additional per-load batching/outbound/unloading/inbound delays, full-resource outage calendars,
+order-cancellation reveal times, supplied desk ranks, an inclusive horizon, and explicit work/event budgets.
+The full supplied outage calendar is available to the timing kernel. It is not an observation-filtered,
+sealed world or a policy evaluation interface. All clocks are checked integer microseconds and every load
+is an indivisible positive whole number of cubic yards. Unrelated input-array permutations preserve the
+event transcript and load-state output; the customer's load sequence itself remains meaningful input.
+
+Planned clocks are preserved separately from actual clocks. Batching acquires a plant bay and an identified
+truck and puts that load's material in truck custody. Each actual phase start schedules a completion event
+from its supplied service duration. No elapsed planned clock creates an arrival, discharge or truck release.
+Batching, outbound travel, site waiting, discharge, site washout, inbound travel and plant turnaround have
+separate states. Site readiness is the later of actual arrival and the customer's opening, plus the supplied
+additional hold. A delayed or occupied pump queues arrived loads while keeping their trucks occupied.
+
+Outages are half-open full-resource closures. They prevent acquisition and pause work requiring the closed
+resource while preserving its occupation. Batching requires both plant and truck, discharge requires pump
+and truck, and travel/cleanup requires the truck. Overlapping closure intervals are unioned by elapsed time;
+they cannot count the same delay twice. Service completion at an outage's start occurs before the reveal,
+and acquisition at the outage's end is permitted. These assumptions model time/capacity consequences, not
+mechanical failure, chemical evolution or partial production rates.
+
+At each event clock, actual phase completions release their resources first, including causal zero-duration
+travel and cleanup successors. Outage endings precede new outage/cancellation reveals. Pending actions are
+validated before acquisition, then resource competition follows ascending supplied desk rank and stable
+order/load identity. A predecessor is validated before its load-sequence suffix. Pump service follows the
+original customer sequence, with continuity measured against the previous **actual** discharge completion.
+No load can discharge after a failed required predecessor. Window or continuity failure withholds unbatched
+work; already batched, undelivered loads return with their material intact. Future calendar assumptions may
+prove a load impossible before batching, but never populate actual-event clocks.
+
+Plant and pump acquisitions check their full prospective occupied interval against hard commitments and
+already active work, including future multi-bay capacity peaks. A zero-current-conflict test alone is not
+sufficient. Truck custody has no promised release when material is retained, so this finite executor uses
+an explicit conservative rule: batching on a truck waits until the latest end of every supplied external
+commitment on that truck. This can defer a nominal trip that fitted before a later commitment. An impossible
+window caused by that rule is reported as `ExternalCommitment`. It does not estimate a cleanup deadline or
+silently discard material to satisfy a future promise.
+
+Cancellation before acquisition prevents batching. Cancellation during batching completes the already
+started batch, retains it at the home plant and performs supplied turnaround. Cancellation during loaded
+travel completes that already started leg, then returns without discharge or site washout. Cancellation
+while waiting at site starts the supplied return leg. Once discharge has started, this indivisible-load
+model lets that service complete; it does not invent a physically precise partial pour. A discharge
+completion at the cancellation tick transfers delivered volume before the cancellation reveal. All
+completed history remains immutable. Later loads in the cancelled order are withheld.
+
+Only an actual discharge-completion event contributes delivered volume. A delivered truck remains occupied
+through washout, return and turnaround, and is released only by its `Ready` event. An undelivered returned
+load reaches `Retained` with no `Ready` event, preserving truck custody indefinitely under this scenario.
+Another selected load cannot reuse that truck. No implicit disposal, washout of concrete, fresh-use
+authority, return-inventory intake or operational ledger posting follows from the report.
+
+Every stopping report closes the exact balance:
+
+`requested_yd3 = delivered_yd3 + retained_yd3 + unbatched_yd3`.
+
+Retained volume includes all batched material whose discharge has not completed, whether at a plant, on
+the road, queued at site, being discharged, or returned. Unbatched volume includes unselected, cancelled,
+held and still-waiting loads. Selected volume is reported separately from physical delivery. This is a
+whole-volume lifecycle balance, not wet mass, composition, carrying value or a claim of complete-pour service.
+
+The executor stops when all selected loads reach terminal states, at the horizon, when no future transition
+exists, or when an event/work budget is exhausted. Terminal completion does not consume irrelevant later
+scenario reveals. Limits are at most 16,384 events and 2,000,000 conservative work units; validation is
+separately bounded by the existing instance limits and at most 512 outages. Event/work exhaustion preserves
+the exact partial state and transcript rather than reporting completion. A state-changing transition is
+applied only after its event is accepted into the output budget. An order-cancellation event is the shared
+witness for its affected in-progress loads. A horizon or exhausted budget never fills absent actual clocks.
+
+Malformed selection, shapes, chronology, unknown/duplicate scenario identities, historical selected starts,
+qualified traces, negative delays or out-of-range bounds refuse `InfeasibleAction` (606). Checked clock/span
+overflow refuses `TimeOverflow`. This bounded executor does not simulate seeded traffic, authenticate any
+input, evaluate HOS/legal loads/discharge terms, grant release permission, freeze interpreted policies,
+resume a persisted checkpoint, or close the full BD-021 / Micro-Drum / sealed-gym gates.
