@@ -7,6 +7,8 @@ pub mod drivers;
 pub mod load_limits;
 mod repair;
 pub mod replan;
+/// Event-driven execution of bounded, supplied timing/capacity Sim scenarios.
+pub mod simulate;
 /// Supplied returned-inventory custody qualification for fresh dispatch snapshots.
 pub mod returns;
 pub mod routes;

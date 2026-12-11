@@ -296,6 +296,7 @@ impl State {
         current: &Instance,
         freeze_until: Time,
         explicit: &BTreeSet<LoadKey>,
+        acquired: Option<&BTreeMap<LoadKey, Trip>>,
     ) -> Result<(Self, ReservationBook)> {
         if current.as_of < previous.as_of || freeze_until < current.as_of {
             return Err(invalid(
@@ -306,6 +307,7 @@ impl State {
         let by_id: BTreeMap<_, _> = current.pours.iter().enumerate().map(|(i, p)| (p.id.as_str(), i)).collect();
         let retained_by: BTreeMap<_, _> = retained.iter().map(|f| ((f.pour.clone(), f.load.clone()), f)).collect();
         let mut remaining_explicit = explicit.clone();
+        let mut remaining_acquired: BTreeSet<_> = acquired.into_iter().flat_map(|a| a.keys().cloned()).collect();
         let n = current.pours.len();
         let mut state = Self {
             input: current.clone(),
@@ -335,7 +337,7 @@ impl State {
             }
             let planned: Option<Vec<_>> =
                 picks.as_ref().map(|ts| prior.loads.iter().zip(ts).map(|(l, t)| l.alternatives[*t].clone()).collect());
-            let old: Vec<_> = prior
+            let mut old: Vec<_> = prior
                 .loads
                 .iter()
                 .enumerate()
@@ -347,6 +349,23 @@ impl State {
                     }
                 })
                 .collect();
+            if let Some(acquired) = acquired {
+                for (load, old) in prior.loads.iter().zip(&mut old) {
+                    let Some((trip, progresses, _)) = old else { continue };
+                    let key = (prior.id.clone(), load.id.clone());
+                    *progresses = match acquired.get(&key) {
+                        Some(actual) if actual == &*trip && actual.batch < current.as_of => {
+                            remaining_acquired.remove(&key);
+                            true
+                        }
+                        Some(_) => return Err(invalid("Sim acquisition differs from the private trip history")),
+                        None if picks.is_some() && trip.batch < current.as_of => {
+                            return Err(invalid("a selected past Sim start has no recorded acquisition"));
+                        }
+                        None => false,
+                    };
+                }
+            }
             state.completed[p] = old
                 .iter()
                 .all(|t| t.as_ref().is_some_and(|(t, progresses, _)| *progresses && t.returned <= current.as_of));
@@ -440,6 +459,9 @@ impl State {
         }
         if !remaining_explicit.is_empty() {
             return Err(invalid("every explicitly frozen load must belong to the verified previous selection"));
+        }
+        if !remaining_acquired.is_empty() {
+            return Err(invalid("Sim acquisition is absent from the private trip history"));
         }
         // Current input order is the registered tie-breaker, even if old orders were reordered.
         state.history.sort_by_key(|f| {
@@ -687,7 +709,7 @@ pub fn replan(
     explicit_frozen: &BTreeSet<LoadKey>,
 ) -> Result<Report> {
     replay_previous(previous, selected)?;
-    run(previous, selected, &[], current, freeze_until, explicit_frozen, None)
+    run(previous, selected, &[], current, freeze_until, explicit_frozen, RunMode::default())
 }
 
 /// Replan with joint conduct checks on warm starts, insertions and complete exchange combinations.
@@ -706,7 +728,15 @@ pub fn replan_with_constraint(
     constraint: &dyn ReplanConstraint,
 ) -> Result<Report> {
     replay_previous(previous, selected)?;
-    run(previous, selected, &[], current, freeze_until, explicit_frozen, Some(constraint))
+    run(
+        previous,
+        selected,
+        &[],
+        current,
+        freeze_until,
+        explicit_frozen,
+        RunMode { check: Some(constraint), acquired: None },
+    )
 }
 
 /// Continue a verified replan without losing a held partial pour's immutable history.
@@ -722,7 +752,15 @@ pub fn resume(
     explicit_frozen: &BTreeSet<LoadKey>,
 ) -> Result<Report> {
     let prior = &previous.checkpoint;
-    run(&prior.input, &prior.selection, &prior.retained, current, freeze_until, explicit_frozen, None)
+    run(
+        &prior.input,
+        &prior.selection,
+        &prior.retained,
+        current,
+        freeze_until,
+        explicit_frozen,
+        RunMode::default(),
+    )
 }
 
 /// Continue an opaque verified checkpoint with the current joint conduct constraint.
@@ -738,7 +776,47 @@ pub fn resume_with_constraint(
     constraint: &dyn ReplanConstraint,
 ) -> Result<Report> {
     let prior = &previous.checkpoint;
-    run(&prior.input, &prior.selection, &prior.retained, current, freeze_until, explicit_frozen, Some(constraint))
+    run(
+        &prior.input,
+        &prior.selection,
+        &prior.retained,
+        current,
+        freeze_until,
+        explicit_frozen,
+        RunMode { check: Some(constraint), acquired: None },
+    )
+}
+
+#[derive(Default)]
+struct RunMode<'a> {
+    check: Option<&'a dyn ReplanConstraint>,
+    acquired: Option<&'a BTreeMap<LoadKey, Trip>>,
+}
+
+// Only the event runner can supply this execution boundary. Pending starts at the current tick
+// remain mutable until every reveal has been applied and the complete selection revalidated.
+pub(super) fn event_decision(
+    previous: Option<&Report>,
+    current: &Instance,
+    acquired: &BTreeMap<LoadKey, Trip>,
+) -> Result<Report> {
+    let empty = vec![None; current.pours.len()];
+    let (old, selected, retained) = match previous {
+        Some(report) => {
+            let prior = &report.checkpoint;
+            (&prior.input, &prior.selection, prior.retained.as_slice())
+        }
+        None => (current, &empty, &[][..]),
+    };
+    run(
+        old,
+        selected,
+        retained,
+        current,
+        current.as_of,
+        &BTreeSet::new(),
+        RunMode { check: None, acquired: Some(acquired) },
+    )
 }
 
 fn run(
@@ -748,10 +826,11 @@ fn run(
     current: &Instance,
     freeze_until: Time,
     explicit_frozen: &BTreeSet<LoadKey>,
-    check: Option<&dyn ReplanConstraint>,
+    mode: RunMode<'_>,
 ) -> Result<Report> {
-    let (mut state, base) = State::prepare(previous, selected, retained, current, freeze_until, explicit_frozen)?;
-    let mut constraint = Constraint::new(check, &state.input)?;
+    let (mut state, base) =
+        State::prepare(previous, selected, retained, current, freeze_until, explicit_frozen, mode.acquired)?;
+    let mut constraint = Constraint::new(mode.check, &state.input)?;
     let mut choices = vec![None; current.pours.len()];
     let mut waits = vec![None; current.pours.len()];
     let mut warm_started_pours = 0;

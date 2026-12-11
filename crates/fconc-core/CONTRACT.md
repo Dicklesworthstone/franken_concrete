@@ -900,3 +900,43 @@ An explicitly empty opening inventory is valid, closes at zero wet mass, water a
 mint material through later events. It retains its supplied observation clock and monetary basis. This allows
 the same qualification path for a declared empty fleet; it does not authenticate that declaration or remove
 the independent ticket/load checks.
+
+## Event-driven finite dispatch simulation (BD-021 bounded slice)
+
+`dispatch::simulate::run` executes an initial finite timing/capacity instance and a supplied reveal transcript
+on an exact virtual microsecond clock. `ReleaseOrder` appends newly known demand in transcript priority order;
+`CancelUnstarted` withdraws only loads that have not acquired their truck and plant; `BlockResource` adds known
+external occupancy beginning no earlier than its reveal. Initial, revealed and cancelled order identities remain
+in one bounded identity spine. Invalid or oversized intermediate reveals cannot be hidden by a later cancellation.
+Future reveal contents never enter the planning instance before their registered time.
+
+At each shared tick the engine records completed plant, pump and truck releases, applies every reveal in input
+order, revalidates and replans once, then acquires discharge phases and selected batch starts. Controller decisions
+also occur when external occupancy expires, and on physical releases while a frozen conflict withholds new work,
+so a conflict can recover as soon as its acquired resource phase ends. Other physical phases reuse the checked
+continuation. Half-open calendars allow a returned truck to begin its next batch at the exact same tick.
+
+A selected future itinerary remains tentative. Only the engine's `BatchStarted` transition creates an execution.
+The private event-decision seam binds every advancing old trip to that exact acquisition; a planned time alone,
+a changed public report, a withdrawn candidate or a missed held start cannot mint physical history. The existing
+public `replan` and `resume` APIs retain their original inclusive supplied-timetable semantics. Cancelled unstarted
+work never becomes an acquired load, while already acquired trips preserve their supplied chronology and original
+batch clock. The report separately carries cancellation identities, acquired volume, completed discharge volume,
+returned-truck volume, in-flight phases, checked elapsed ages and every controller hold/wait/search limitation.
+
+Reveals must have unique nonblank IDs and nondecreasing clocks inside the inclusive run interval. Equal-time input
+order is meaningful. At most 256 reveals, 64 controller decisions and 16,384 trace records are admitted, along with
+the existing 128-pour, 256-load, 2,048-alternative and 512-resource/commitment bounds on the accumulated instance.
+Caller budgets may be smaller, including zero. A tick is staged atomically: record or decision exhaustion returns
+the last fully committed clock, `pending_at`, the unmodified prefix and a typed stop reason. It cannot commit half
+a reveal group or release a truck without the other events at that tick. `until` is inclusive; a batch started at
+the horizon is in flight rather than counted as discharged. Exact age subtraction refuses overflow with 169.
+
+This slice runs supplied finite Sim timetables and one existing insertion/repair controller. A conflicting new
+occupancy observation withholds new starts while preserving acquired timetables; the conflict remains visible and
+is not a claim of physical feasibility. Cancellation does not redirect in-flight concrete or model its disposition.
+The module does not supply stochastic traffic, observed travel, measured load/HOS qualification, discharge-term
+admission, quality consequences, policy interpretation, sealer isolation or real dispatch authority. It does not
+complete the full BD-021/Micro-Drum gates. Fifteen regression cases specify exact event tapes, independent occupancy
+checks, same-tick ordering, delayed information, expiry/release recovery, no invented held starts, atomic budgets,
+in-flight horizons, malformed reveals, identity preservation and checked age arithmetic.
