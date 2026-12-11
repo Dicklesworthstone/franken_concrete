@@ -1031,3 +1031,58 @@ qualified traces, negative delays or out-of-range bounds refuse `InfeasibleActio
 overflow refuses `TimeOverflow`. This bounded executor does not simulate seeded traffic, authenticate any
 input, evaluate HOS/legal loads/discharge terms, grant release permission, freeze interpreted policies,
 resume a persisted checkpoint, or close the full BD-021 / Micro-Drum / sealed-gym gates.
+
+## Economic consequences of actual dispatch (BD-025 bounded slice)
+
+`dispatch::economics::run` invokes the physical route executor internally and derives a supplied additive
+contract lifecycle from the resulting events. A caller cannot submit a fabricated execution report. The
+contract contains a stable project identity, immutable covered period, monetary axes, complete per-load terms,
+an exact discount curve and separately identified actual payments. Every requested load requires terms,
+including waitlisted work. Unknown or omitted load contracts refuse, so declining every order cannot erase
+the denominator or its service obligations.
+
+Every request recognizes one Service exposure at the initial decision with the supplied initial valuation.
+The immutable economic key uses a length-prefixed original pour/load identity, component, covered period and
+project; changes to prices, alternatives, input bytes, work budgets, runtime horizons or payment dates cannot
+create a second identity. Service is the contract's liquidated-damages component; ReturnedMaterial is its
+separate additive remediation component. Their additive relationship is an explicit input-model assumption,
+not evidence that a real contract permits both charges.
+
+Unselected work immediately resolves to its supplied unserved charge. Actual discharge completion resolves
+Service to `max(finish - promised_by, 0) * delay_quanta_per_us`. Per-load cancellation or failed delivery
+resolves to its cancellation or unserved charge. Cancellation during batching may return directly without a
+per-load hold; its actual Retained event resolves that service obligation. A whole-order cancellation after
+discharge begins does not overwrite the delivered outcome. ReturnedMaterial is recognized only at actual
+BatchStarted, released on actual Discharged, or remeasured at Retained to actual whole load volume times its
+supplied per-yard charge. Calculating or settling that charge never releases the truck's concrete custody.
+
+A zero final charge deterministically releases its exposure without cash. Positive final charges remain open
+until a separately supplied full actual settlement. Settlement amounts may differ from the prior valuation;
+the exact residual is recorded. Recognition and remeasurement never create cash. One payment may settle only
+one load/component, globally duplicate cash identities refuse 633, and partial settlements are unsupported.
+A payment before its final contractual outcome refuses. Released identities cannot be resurrected by a
+later payment, and the presence of a future payment never changes an earlier posting or zero-charge release.
+
+Knots start at the initial decision with discount factor one, have strictly increasing times and positive
+factors, and interpolate linearly using exact Rational arithmetic and i128 clock differences. Increasing
+factors are allowed; extrapolation refuses. The half-open economic period must start no later than the
+initial decision and end strictly after the inclusive requested simulation horizon. Promise clocks lie in
+that period. Limits are 256 complete load terms, 1,024 discount knots and 512 full payments, alongside the
+physical executor's bounds. Malformed bounds, periods, terms, dates and incomplete coverage refuse 606;
+duplicate payment/component identities refuse 633 and checked rational overflow retains 172.
+
+The output retains every recognized obligation, finalization clock and causal trigger, actual physical tape
+indices, the complete generated EconomicEvent sequence, the exact ExposureBook, and applied/deferred payment
+records. Economic postings follow physical event order at shared clocks; actual payments follow all physical
+postings at their date, even when other loads execute later. Every transition uses the existing book's exact
+PV reconciliation. Complete physical runs admit supplied payments through the requested horizon; other stops
+use the physical stopping clock. Event/work-budget stops may be mid-tick, so cash exactly at that cutoff is
+deferred while already committed physical-derived postings at that clock remain present. Truncated runs keep
+unresolved service and material obligations and never infer their future outcome, payment or disappearance.
+An unresolved obligation retains its supplied initial valuation until an implemented finalization event;
+elapsed time alone does not accrue a new delay mark or supply a calibrated terminal continuation.
+
+This is a supplied contract and valuation bridge, not revenue, profit, a complete economic boundary, a policy
+score, sealed consequence-law admission, actual source authentication or operational release authority.
+It does not implement shared caps, nested or alternative losses, partial settlements, signed recoveries,
+material disposal, quality consequences or the complete BD-025/sealed-gym gates.

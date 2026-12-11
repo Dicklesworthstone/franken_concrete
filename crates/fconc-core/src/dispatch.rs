@@ -3,6 +3,8 @@
 
 /// Shared driver assignments and complete joint hours-of-service histories for generated routes.
 pub mod drivers;
+/// Exact supplied contract consequences derived from actual dispatch execution.
+pub mod economics;
 /// Measured-load and complete-journey qualification of original ticketed route candidates.
 pub mod load_limits;
 mod repair;
