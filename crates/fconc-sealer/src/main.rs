@@ -77,8 +77,13 @@ fn serve(socket_path: &Path, secret_dir: &Path, separated: bool) -> Result<(), (
         std::fs::set_permissions(socket_path, std::fs::Permissions::from_mode(0o660))
             .map_err(|e| (8u8, format!("cannot restrict socket permissions {:?}: {e}", socket_path)))?;
     }
-    for mut stream in listener.incoming().flatten() {
-        let _ = engine.serve_connection(&mut stream);
+    for incoming in listener.incoming() {
+        let mut stream = incoming.map_err(|e| (8u8, format!("sealer socket accept failed: {e}")))?;
+        // A failed response may leave the client's commit outcome uncertain;
+        // the durable journal remains authoritative for idempotent retries.
+        if let Err(e) = engine.serve_connection(&mut stream) {
+            eprintln!("sealer connection closed without a complete response: {e}");
+        }
     }
     Ok(())
 }
@@ -132,5 +137,53 @@ fn main() -> ExitCode {
         let _ = words;
         eprintln!("fconc-sealer unix socket IPC requires a Unix host");
         ExitCode::from(5)
+    }
+}
+
+#[cfg(all(test, unix))]
+mod socket_security_tests {
+    use super::check_socket_parent;
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::PathBuf;
+
+    fn temporary_directory(label: &str) -> PathBuf {
+        static COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let id = COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("fconc-sealer-{label}-{}-{id}", std::process::id()));
+        std::fs::create_dir(&dir).expect("create fixture directory");
+        dir
+    }
+
+    #[test]
+    fn private_and_group_only_parents_are_allowed() {
+        let dir = temporary_directory("private");
+        for mode in [0o700, 0o750, 0o770] {
+            std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(mode)).unwrap();
+            assert!(check_socket_parent(&dir.join("sealer.sock")).is_ok());
+        }
+        std::fs::remove_dir(&dir).unwrap();
+    }
+
+    #[test]
+    fn world_accessible_parents_are_refused() {
+        let dir = temporary_directory("world");
+        for mode in [0o701, 0o704, 0o705, 0o755, 0o777] {
+            std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(mode)).unwrap();
+            let err = check_socket_parent(&dir.join("sealer.sock")).unwrap_err();
+            assert_eq!(err.0, 8);
+        }
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::remove_dir(&dir).unwrap();
+    }
+
+    #[test]
+    fn symlinked_parent_is_refused_even_when_target_is_private() {
+        let dir = temporary_directory("link");
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let link = dir.join("alias");
+        std::os::unix::fs::symlink(&dir, &link).unwrap();
+        assert_eq!(check_socket_parent(&link.join("sealer.sock")).unwrap_err().0, 8);
+        std::fs::remove_file(link).unwrap();
+        std::fs::remove_dir(dir).unwrap();
     }
 }
