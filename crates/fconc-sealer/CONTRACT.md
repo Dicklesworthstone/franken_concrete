@@ -21,6 +21,14 @@ Standalone, std-only sealer engine and `UnixStream` IPC server (`ADR-GYM-02`, `I
 
 - Zero third-party dependencies (`external = []`); no `asupersync` (`P5A §30.6`).
 - Secret directory permissions are enforced on Unix (`mode & 0o077 == 0`, else `FCONC-REF-601`).
+- The IPC socket's immediate parent must be a real, non-symlink directory with no
+  other-user mode bits (`mode & 0o007 == 0`). Start the daemon with a private
+  `0700` directory or a trusted `0770` group directory, **not** directly under
+  `/tmp` or another world-searchable directory. After bind the socket is set
+  to `0660`; provisioning the directory group controls which peer users can
+  connect. Failure to inspect the directory or restrict the socket is a
+  fail-closed exit `8`. This is local filesystem access control, **not** peer
+  authentication or proof of separate-OS-user isolation.
 - Any query for hidden seeds, members, packs, exposure states, or valuations refuses `FCONC-REF-601` (exit 7).
 - Confirmation requires proven OS-user separation; absent separation refuses `FCONC-REF-618` (exit 7).
 - Request-key reuse with a changed digest refuses `FCONC-REF-625` (exit 6); identical retries are idempotent.
@@ -54,7 +62,10 @@ nonempty history refuses 222. The service starts a fresh history when this
 directory has no journal. Detecting removal or rollback of an entire valid store
 requires an independently retained checkpoint. Earlier in-memory sessions have
 no durable history to import. The current server takes its separation setting
-from the operator. The journal does not authenticate peer OS accounts.
+from the operator. The journal does not authenticate peer OS accounts. An IPC
+accept failure stops serving rather than silently skipping a failed listener;
+individual client write failures are logged without repeating an already
+committed request.
 
 ## Refusals
 
