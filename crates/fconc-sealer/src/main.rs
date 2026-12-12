@@ -9,6 +9,25 @@ use std::path::Path;
 use std::process::ExitCode;
 
 #[cfg(unix)]
+fn check_socket_parent(socket_path: &Path) -> Result<(), (u8, String)> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let parent = socket_path.parent().filter(|p| !p.as_os_str().is_empty())
+        .ok_or_else(|| (8u8, "socket path must have an explicit parent directory".to_owned()))?;
+    let meta = std::fs::symlink_metadata(parent)
+        .map_err(|e| (8u8, format!("cannot inspect socket parent {:?}: {e}", parent)))?;
+    if meta.file_type().is_symlink() || !meta.is_dir() {
+        return Err((8u8, format!("socket parent {:?} must be a real directory", parent)));
+    }
+    // A world-searchable parent permits an unrelated local user to reach a
+    // newly bound socket before any post-bind chmod can take effect.
+    if meta.permissions().mode() & 0o007 != 0 {
+        return Err((8u8, format!("socket parent {:?} must deny all other-user permissions", parent)));
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
 fn serve(socket_path: &Path, secret_dir: &Path, separated: bool) -> Result<(), (u8, String)> {
     use std::os::unix::fs::FileTypeExt;
 
@@ -36,6 +55,7 @@ fn serve(socket_path: &Path, secret_dir: &Path, separated: bool) -> Result<(), (
     .map_err(|e| (e.exit, e.to_string()))?;
     let mut engine = fconc_sealer::ipc::DurableSealer::open(secret_dir, config)
         .map_err(|err| (err.exit(), err.to_string()))?;
+    check_socket_parent(socket_path)?;
     if let Ok(meta) = std::fs::symlink_metadata(socket_path) {
         if meta.file_type().is_socket() {
             std::fs::remove_file(socket_path)
@@ -49,6 +69,14 @@ fn serve(socket_path: &Path, secret_dir: &Path, separated: bool) -> Result<(), (
     }
     let listener = std::os::unix::net::UnixListener::bind(socket_path)
         .map_err(|e| (5u8, format!("cannot bind unix socket {:?}: {e}", socket_path)))?;
+    // Restrict group access to explicitly provisioned peers. The parent
+    // directory was checked before bind to close the pre-chmod exposure window.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(socket_path, std::fs::Permissions::from_mode(0o660))
+            .map_err(|e| (8u8, format!("cannot restrict socket permissions {:?}: {e}", socket_path)))?;
+    }
     for mut stream in listener.incoming().flatten() {
         let _ = engine.serve_connection(&mut stream);
     }
