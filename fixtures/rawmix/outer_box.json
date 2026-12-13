@@ -1,0 +1,55 @@
+{
+  "schema": "fconc.rawmix.solve.v1",
+  "basis": "OvenDryMassPercent",
+  "lsf_convention": "Uncorrected_2.8S_1.18A_0.65F",
+  "set_kind": "ConservativeOuter",
+  "nominal_usd_year": "2026",
+  "dry_tonnes": "100",
+  "max_pivots": "128",
+  "windows": {
+    "lsf": {
+      "low": "40",
+      "high": "125",
+      "min_denominator_pct": "50"
+    },
+    "sm": {
+      "low": "0.6",
+      "high": "2.1",
+      "min_denominator_pct": "12"
+    },
+    "am": {
+      "low": "1",
+      "high": "4",
+      "min_denominator_pct": "4"
+    }
+  },
+  "lots": [
+    {
+      "id": "limestone",
+      "available_dry_t": "100",
+      "usd_per_dry_t": "10",
+      "custody": "sim-receipt-limestone",
+      "loi_ref": "sim-dry-assay-limestone"
+    }
+  ],
+  "outer_box": {
+    "support": "sim-dry-oxide-envelope",
+    "assays": [
+      {
+        "lot": "limestone",
+        "low": {
+          "cao": "40",
+          "sio2": "15",
+          "al2o3": "8",
+          "fe2o3": "4"
+        },
+        "high": {
+          "cao": "65",
+          "sio2": "25",
+          "al2o3": "16",
+          "fe2o3": "8"
+        }
+      }
+    ]
+  }
+}

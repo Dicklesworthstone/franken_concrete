@@ -184,6 +184,8 @@ fix_source = "plan:5512"
 
 [[refusal]]
 code = "FCONC-REF-103"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "LegalLoadExceeded"
 meaning = "measured gross ± U over the rounded LoadLimitRule, or Indeterminate; exit 3"
 section = "§19.13"
@@ -195,6 +197,8 @@ fix_source = "plan:5492, plan:5512"
 
 [[refusal]]
 code = "FCONC-REF-104"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "LoadPermitInvalid"
 meaning = "permit expired, wrong vehicle, or off-segment route; exit 3"
 section = "§19.13"
@@ -206,14 +210,16 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-105"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "HosLimit"
 meaning = "§395 limit broken, or driver history or regime unknown; exit 3"
 section = "§19.13"
 status = "active"
 exit = 3
 effect_state = "NoEffect"
-fix_cmd = "fconc driver clocks --driver <d>"
-fix_source = "plan:5513"
+fix_cmd = "fconc driver clocks --input <path>"
+fix_source = "authored:2026-12-08"
 
 [[refusal]]
 code = "FCONC-REF-106"
@@ -230,6 +236,7 @@ fix_source = "plan:6195"
 [[refusal]]
 code = "FCONC-REF-107"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "UnauthorizedWater"
 meaning = "addition outside its AdjustmentProtocol (total, place, time, authority); exit 3"
 section = "§19.13"
@@ -263,6 +270,8 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-110"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "BatchToleranceExceeded"
 meaning = "outside C94 tolerance, or no calibration curve over the used range; exit 3"
 section = "§19.13"
@@ -354,6 +363,8 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-118"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "WashoutUnpermitted"
 meaning = "wash water or disposal on an unpermitted path; exit 3"
 section = "§19.13"
@@ -365,6 +376,8 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-119"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "ReturnReuseUnauthorized"
 meaning = "fresh reuse without purchase authority or lot evidence; exit 3"
 section = "§19.13"
@@ -954,6 +967,7 @@ fix_source = "plan:2294"
 
 [[refusal]]
 code = "FCONC-REF-176"
+crate = "fconc-core"
 name = "ModulusDenominatorFloor"
 meaning = "denominator ≤ d_min in an admitted scenario (exit 3)"
 section = "§13.6"
@@ -965,6 +979,8 @@ fix_source = "plan:2876"
 
 [[refusal]]
 code = "FCONC-REF-177"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "OxideBasisUndeclared"
 meaning = "basis, LOI claim or LSF convention missing or mixed (exit 3)"
 section = "§13.6"
@@ -976,6 +992,8 @@ fix_source = "plan:2877"
 
 [[refusal]]
 code = "FCONC-REF-178"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "FeasibilitySetUnstated"
 meaning = "point assays, no checked set or scope, or unscoped coverage (exit 3)"
 section = "§13.6"
@@ -987,6 +1005,7 @@ fix_source = "plan:2878"
 
 [[refusal]]
 code = "FCONC-REF-179"
+crate = "fconc-core"
 name = "KilnFeedWithoutCustody"
 meaning = "draw without custody into a kiln-feed node (exit 3)"
 section = "§13.6"
@@ -1121,6 +1140,7 @@ fix_source = "plan:4889"
 
 [[refusal]]
 code = "FCONC-REF-191"
+crate = "fconc-core"
 name = "MaturityUncalibrated"
 meaning = "strength from a clock without calibration; exit 3"
 section = "§18.11"
@@ -1689,7 +1709,7 @@ status = "active"
 exit = 6
 effect_state = "PartialRecoverable"
 crate = "fconc-ledger"
-forwarded_by = ["fconc-cli"]
+forwarded_by = ["fconc-cli", "fconc-sealer"]
 fix_cmd = "fconc ledger recover"
 fix_source = "plan:2305"
 
@@ -2651,6 +2671,8 @@ fix_source = "plan:11912"
 
 [[refusal]]
 code = "FCONC-REF-451"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "SolveBudgetExhausted"
 meaning = "WorkBudget hit; incumbent and bound returned (exit 4)"
 section = "§31.6"
@@ -2675,6 +2697,8 @@ forwarded_by = ["xtask"]
 
 [[refusal]]
 code = "FCONC-REF-453"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "CertificateRejected"
 meaning = "fconc-verify cannot re-check the certificate (exit 8)"
 section = "§31.6"
@@ -2686,6 +2710,7 @@ fix_source = "plan:11915"
 
 [[refusal]]
 code = "FCONC-REF-454"
+crate = "fconc-cli"
 name = "InfeasibleCertified"
 meaning = "empty feasible set proved by a verified Farkas ray, cut or closed tree (exit 3)"
 section = "§31.6"
@@ -2698,6 +2723,8 @@ fix_source = "plan:11916, plan:11940"
 
 [[refusal]]
 code = "FCONC-REF-455"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "SolverInputRefused"
 meaning = "NaN, bad or missing weight, overflow or size cap (exit 3)"
 section = "§31.6"
@@ -3879,7 +3906,7 @@ fix_source = "plan:9902"
 
 [[refusal]]
 code = "FCONC-REF-633"
-forwarded_by = ["fconc-cli"]
+forwarded_by = ["fconc-cli", "fconc-ledger"]
 crate = "fconc-core"
 name = "ExposureDoubleCounted"
 name_authored = true
@@ -4913,6 +4940,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-861"
+crate = "fconc-core"
 name = "CuringApplicabilityUnsupported"
 meaning = "curing outside the calibration's support; exit 3"
 section = "§18.11"
@@ -4970,6 +4998,8 @@ fix_source = "plan:4901"
 
 [[refusal]]
 code = "FCONC-REF-866"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "CapacityDoubleAllocated"
 meaning = "one allocation claimed twice by reservations or orders; exit 3"
 section = "§19.13"

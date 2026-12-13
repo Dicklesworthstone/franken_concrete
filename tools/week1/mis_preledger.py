@@ -19,8 +19,8 @@ Two protocols per series:
 A series is registered only when every month from January to the latest has a positive value in both years.
 Withheld (W) or missing cells drop the whole series, and the replay reproduces the same set. The information
 cutoff is 00:00 UTC on the 45th day after the target month's last day (the lane table's "M+45d"). MIS releases are
-not scheduled, so no posted release time is recorded. Every row is Unwitnessed or Late, with no size receipt, so
-the skill count is 0. witness.py adds the external witness beside the tape.
+not scheduled, so no posted release time is recorded. Rows may bind the witnessed Day-1 design and its size
+receipt before cutoff. witness.py adds the registration's own external witness beside the tape.
 """
 
 import argparse
@@ -295,7 +295,22 @@ def key(row):
     return p["lane"], p["target_period"], p["learning_protocol"], p["series"]
 
 
-def read_tape(path, load, regs=None):
+def bind_day1(rows, lane, recorded, timeline):
+    """Attach the exact sealed design that existed when this MIS batch was recorded."""
+    if lane not in LANES:
+        raise Refusal(222, f"{lane} has no MIS Day-1 test")
+    spec = pl.effective_spec(timeline(lane), recorded)
+    if spec is None:
+        raise Refusal(222, f"no witnessed Day-1 record effective at registration for {lane}")
+    registration = rows[0]["registration"]
+    if registration["target_period"] < spec["first_target"]:
+        raise Refusal(222, "target precedes the first registered Day-1 period")
+    if registration["counted"] == "Late":
+        raise Refusal(222, "test specification cannot be attached at or after the information cutoff")
+    return pl.bind(rows, spec, spec["size_receipt"]["sha256"])
+
+
+def read_tape(path, load, regs=None, *, authority=pl.day1_timeline):
     """Check canonical bytes, recompute every forecast and reject duplicate or incomplete batches. `regs` is the
     lane script's registrations function (this module's by default; c30_preledger.py passes its own)."""
     regs = registrations if regs is None else regs
@@ -303,19 +318,33 @@ def read_tape(path, load, regs=None):
     if not path.exists():
         return existing
 
+    timeline = functools.lru_cache(maxsize=len(LANES))(authority)
+
     @functools.lru_cache(maxsize=16)
-    def reproduce(lane, snapshot, target, recorded, build):
-        return {key(r): r for r in regs(lane, snapshot, target, instant(recorded), build, load)}
+    def reproduce(lane, snapshot, target, recorded, build, bound):
+        at = instant(recorded)
+        rows = regs(lane, snapshot, target, at, build, load)
+        if bound:
+            bind_day1(rows, lane, at, timeline)
+        return {key(row): row for row in rows}
 
     batches = {}
+    bound_lanes = set()
     with path.open("rb") as stream:
         for n, line in enumerate(stream, 1):
             try:
                 row = parse_json(line)
                 p = row["registration"]
-                batch = (p["lane"], p["input_snapshot_sha256"], p["target_period"], p["recorded_at"], p["build_sha256"])
+                bound = p["size_receipt"] is not None
+                if bound:
+                    bound_lanes.add(p["lane"])
+                elif p["lane"] in bound_lanes:
+                    raise ValueError("a continuing tape must preserve its registered inference design")
+                batch = (p["lane"], p["input_snapshot_sha256"], p["target_period"], p["recorded_at"],
+                         p["build_sha256"], bound)
                 k = key(row)
-                if canonical(row) + b"\n" != line or k in existing or row != reproduce(*batch).get(k):
+                expected = reproduce(*batch).get(k)
+                if expected is None or k in existing or line != canonical(expected) + b"\n":
                     raise ValueError("duplicate, noncanonical, or unreproducible row")
                 batches.setdefault(batch, set()).add(k)
                 existing[k] = row
@@ -333,23 +362,34 @@ def build_digest():
     return sha(Path(__file__).read_bytes() + (HERE / "preledger.py").read_bytes())
 
 
-def append(tape, lane, snapshot, target, now, *, load=load_snapshot, regs=None, build=None):
+def append(tape, lane, snapshot, target, now, *, load=load_snapshot, regs=None, build=None, day1=False):
     """Serialize writers and atomically publish one complete batch for a lane and target."""
     regs = registrations if regs is None else regs
     tape = tape.resolve()
     tape.parent.mkdir(parents=True, exist_ok=True)
     build = build_digest() if build is None else build
+    if day1:
+        build = sha(canonical({"mis_build": build, "day1_testspec.py": sha((HERE / "day1_testspec.py").read_bytes()),
+                               "witness.py": sha((HERE / "witness.py").read_bytes())}))
     load = functools.lru_cache(maxsize=16)(load)
+    timeline = functools.lru_cache(maxsize=len(LANES))(pl.day1_timeline)
     with tape.with_name(tape.name + ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        existing = read_tape(tape, load, regs)
-        rows = regs(lane, snapshot, target, now(), build, load)
+        existing = read_tape(tape, load, regs, authority=timeline)
         prior = [r for r in existing.values() if r["registration"]["lane"] == lane
                  and r["registration"]["target_period"] == target]
         if prior:
-            if any(r["registration"]["input_snapshot_sha256"] != snapshot for r in prior):
-                raise Refusal(222, "target already registered with different inputs")
+            if any(r["registration"]["input_snapshot_sha256"] != snapshot
+                   or (r["registration"]["size_receipt"] is not None) != day1 for r in prior):
+                raise Refusal(222, "target already registered with different inputs or Day-1 binding")
             return 0
+        if not day1 and any(r["registration"]["lane"] == lane and r["registration"]["size_receipt"] is not None
+                            for r in existing.values()):
+            raise Refusal(222, "a continuing tape must preserve its registered inference design")
+        recorded = now()
+        rows = regs(lane, snapshot, target, recorded, build, load)
+        if day1:
+            bind_day1(rows, lane, recorded, timeline)
         tmp = None
         try:
             with tempfile.NamedTemporaryFile(dir=tape.parent, prefix=".preledger-", delete=False) as stream:
@@ -379,6 +419,7 @@ def main():
     write.add_argument("--lane", required=True, choices=sorted(LANES))
     write.add_argument("--target", required=True, help="reference month to forecast (YYYY-MM)")
     write.add_argument("--snapshot", required=True, help="SHA-256 of an MIS workbook in the capture manifest")
+    write.add_argument("--day1", action="store_true", help="bind the witnessed lane test and its size receipt")
     write.add_argument("tape", type=Path)
     verify = sub.add_parser("verify", help="replay forecasts and verify hashes")
     verify.add_argument("tape", type=Path)
@@ -391,7 +432,8 @@ def main():
             raise Refusal(222, "empty forecast tape")
         print(json.dumps({"verified_rows": len(rows), "skill_count": 0}))
     else:
-        added = append(args.tape, args.lane, args.snapshot, args.target, lambda: dt.datetime.now(dt.timezone.utc))
+        added = append(args.tape, args.lane, args.snapshot, args.target, lambda: dt.datetime.now(dt.timezone.utc),
+                       day1=args.day1)
         print(json.dumps({"added_rows": added, "skill_count": 0}))
 
 

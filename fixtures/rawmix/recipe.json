@@ -1,0 +1,7 @@
+{
+  "schema": "fconc.rawmix.recipe.v1",
+  "draws": [
+    {"lot": "limestone", "dry_tonnes": "50"},
+    {"lot": "corrective", "dry_tonnes": "50"}
+  ]
+}

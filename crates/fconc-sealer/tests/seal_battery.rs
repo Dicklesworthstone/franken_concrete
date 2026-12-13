@@ -327,3 +327,32 @@ fn pin_move_in_campaign_refuses_519_and_receipt_binds_inv_sub_5_digests() {
     engine.bind_campaign_pin("CAMP-PIN", updated_pin, None).unwrap();
     assert!(engine.verify_transcript_chain());
 }
+
+#[test]
+fn admission_binds_confirmation_and_the_original_simulated_instant() {
+    let campaign = "c".repeat(128);
+    let receipt = |confirmation, now_us| {
+        let mut engine = SealerEngine::new(SealerConfig::for_test([7; 32], true));
+        engine.commit(&campaign, hash_bytes(b"world"), None).unwrap();
+        let quote = engine.quote(&campaign, 10, 5, None).unwrap();
+        let req = fconc_sealer::AdmitRequest {
+            request_key: "admission",
+            campaign_id: &campaign,
+            policy_digest: hash_bytes(b"policy"),
+            quote_id: &quote.quote_id,
+            now_us,
+            confirmation,
+            expected_head: None,
+        };
+        let quoted = engine.status().transcript_root;
+        for outside in [9, 16] {
+            assert_eq!(engine.admit(fconc_sealer::AdmitRequest { now_us: outside, ..req }).unwrap_err().code.number(), 627);
+            assert_eq!(engine.status().transcript_root, quoted);
+        }
+        let admitted = engine.admit(req).unwrap();
+        assert_eq!(engine.admit(fconc_sealer::AdmitRequest { now_us: 20, ..req }).unwrap(), admitted);
+        admitted.transcript_root
+    };
+    assert_ne!(receipt(false, 10), receipt(true, 10));
+    assert_ne!(receipt(false, 10), receipt(false, 15));
+}

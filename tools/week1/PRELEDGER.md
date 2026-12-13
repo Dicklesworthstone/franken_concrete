@@ -73,6 +73,44 @@ pre-seal rehearsal from the sibling `inference-size/` directory. Its archived fi
 Independent reruns require exact counts, decisions and field types, with relative tolerance of 1e-9 for
 floating-point results.
 
+## Replay the PPI batch and inspect incoming observations
+
+```sh
+tape=archive/forecasts/rl-con-03.jsonl
+pin=d02e3247a00b9c71d8c4ba32adc512276b51413a88fe4296763bb8dff4b8a472
+python3 -I tools/week1/ppi_observations.py "$tape" "$pin" --target 2026-11
+python3 -I tools/week1/ppi_observations.py "$tape" "$pin" --target 2026-11 --replay > /tmp/ppi-panel.json
+fconc forecast replay --input /tmp/ppi-panel.json
+```
+
+The pin identifies the twelve-row tape recorded on November 30. For an extended tape use its independently
+retained SHA-256. The audit verifies registrations, their timestamp sidecar and archived BLS API responses.
+For each successful dated poll it shows which target indices were visible. When both indices are present, it
+computes the log change from that response and rounds half-even to twelve decimal places. For a pair witnessed
+before cutoff it also reports exact candidate and baseline weighted pinball losses. Later captures keep their own
+digest, operands and losses so revisions can be inspected.
+
+A BLS poll also captures the official monthly Detailed Report workbook and its dated news release for the
+latest registered reference month in the API. To retrieve a particular edition independently of the API, run
+
+```sh
+python3 -I tools/week1/capture.py --ppi-edition 2026-11
+```
+
+The original-edition resolver checks the news release's reference month and embargo time against the
+registered schedule. It verifies the workbook cover, link to that news release, Table 9's NSA commodity
+codes and adjacent month headers. The two displayed index levels come from the same workbook. On the
+published October 2026 edition, for example, ready-mix concrete goes from 395.309 to 394.843.
+Source: U.S. Bureau of Labor Statistics, [PPI Detailed Report archive](https://www.bls.gov/ppi/detailed-report/).
+
+For paired settlement the workbook must have been captured on release day in New York, with a release-day
+HTTP Last-Modified timestamp and one unambiguous edition digest. A later first retrieval stays
+`RetrospectiveEdition`. Conflicting eligible versions, missing indices or a missing on-time witness keep
+affected pairs open. In the audit, `first_print` contains the publisher evidence, and
+`resolved_outcomes` binds each eligible outcome to the workbook digest. The replay exports those same
+outcomes as `FirstPrint`; claims of skill require separate inference evidence. The November tape currently
+has six outstanding pairs. API responses continue to support descriptive revision comparisons.
+
 ## RL-CON-01 and RL-CON-02 (USGS MIS)
 
 `mis_preledger.py` writes the two MIS lanes from a captured MIS workbook (`USGS-14` in the capture manifest):
@@ -114,6 +152,24 @@ Recorded on 2026-12-01 from the August 2026 report (captured 2026-11-30), target
 
 All 194 rows are witnessed. Register the next target when the September report is captured: November 2026, cutoff
 2027-01-14.
+
+Check the additional timing rule for an unscheduled MIS release with the registration tape and its witness sidecar.
+
+```sh
+python3 -I tools/week1/mis_poll.py archive/forecasts/rl-con-01.jsonl
+```
+
+`fconc forecast lanes` exposes the same counts and poll evidence in `registration_timing` for each MIS lane.
+The report verifies the archived USGS cement listings and compares each valid on-time witness's upper bound with
+the last listing that still showed an earlier reporting period. It includes the times and SHA-256 digests of
+that listing and the first listing at or past the target. Registrations between those polls are `HindcastOnly`.
+If the witness is later than the last absent poll and the target has yet to appear, it reports `AwaitingAbsentPoll`.
+For polls carrying HTTP clocks, `last_absent_poll.absence_bound_at` is the conservative time of the
+listing, bounded by its HTTP Date, Age and local capture time. Missing or inconsistent HTTP clocks on these
+polls exclude them as absence evidence. Legacy polls retain their original local-clock basis. The Dec 6
+UTC poll observed the August listing after all 194 October witnesses (76 origin and 118 destination).
+It supplies their timing evidence while October outcomes are pending. Timestamping a registration by M+45d, passing this
+listing check, and admitting a forecast for a skill test are separate decisions.
 
 ## RL-CON-04 (Census C30)
 
@@ -237,7 +293,7 @@ python3 -I -S tools/week1/anchor_gate.py      # one JSON receipt; cargo run -p x
 | borrowed-token | another registration's on-time token | the token's message imprint | Refused |
 | forged-cutoff | the batch claiming a release and cutoff 90 days later | the lane's calendar or cutoff rule | Refused |
 
-The late tokens come from `fixture_pki.py`'s seeded TSA, which is trusted only inside the gate. Two controls per tape must count: the registration's own token, and an on-time token from the fixture TSA. Without them, every plant result would be vacuous. The forged-cutoff plant found the one gap so far. The RL-CON-03 reader accepted a release time chosen by the row until `RELEASES` pinned BLS's schedule; the C30 and StatCan calendars and the MIS and MSHA cutoff rules already refused it. Not covered: ADR-FCST-01's MIS bound, the last mirror poll that found the first print absent. RL-CON-01 and RL-CON-02 use the lane table's M+45d cutoff, and RL-CON-08 uses Q+15d.
+The late tokens come from `fixture_pki.py`'s seeded TSA, which is trusted only inside the gate. Two controls per tape must count: the registration's own token, and an on-time token from the fixture TSA. Without them, every plant result would be vacuous. The forged-cutoff plant found the one gap so far. The RL-CON-03 reader accepted a release time chosen by the row until `RELEASES` pinned BLS's schedule; the C30 and StatCan calendars and the MIS and MSHA cutoff rules already refused it. The anchor gate uses the lane table's M+45d cutoff for RL-CON-01/02 and Q+15d for RL-CON-08. Run `mis_poll.py` on a MIS tape to check the additional last-absent-poll condition.
 
 ## Day-1 TestSpecs (GATE-FCST-01)
 
@@ -260,7 +316,11 @@ Each receipt was made at 24 months, the lane's own series count (38, 59 and 6) a
 
 RL-CON-08 is an activity covariate lane. Its record says `NoSkillClaim` and spends no α.
 
-`preledger.py record --day1` binds new RL-CON-03 rows to the witnessed specification effective at their registration clock.
+For new primary-lane forecasts, pass `--day1` to `mis_preledger.py record` (RL-CON-01 and RL-CON-02) or
+`preledger.py record` (RL-CON-03). Each row carries its lane's witnessed specification effective at registration
+and the SHA-256 of the sealed size receipt. Replay verifies that binding against the authority's witness times,
+including for batches recorded between the original seal and its amendment. An existing target retains its
+original binding on retry. The new registrations still require their own timestamp witnesses and admission.
 
 The records sealed at 23:51Z fixed the re-estimation months but not the procedure the gate also names. A sealed record is never rewritten, so each tested lane got one amendment at 23:57Z. An amendment binds its record's digest, adds only a field the record lacks, and is sealed and witnessed before the lane's cutoff. The procedure re-estimates ρ_d (the cross-sectional correlation of the loss differentials), φ (their lag-1 autocorrelation), n_eff and n_req from witnessed first prints. These are planning labels only and never change the sealed test (plan App. D; GATE-DATA-RHO-01).
 

@@ -4,6 +4,10 @@
 //! (`status`, `commit`, `quote`, `admit`, `finalize`) exist; any attempt to query hidden seeds, packs,
 //! members, or exposure valuations refuses code 601 (`SealedTruthOutsideSealer`, exit 7).
 
+mod durable;
+
+pub use durable::{DurableSealer, OpenError};
+
 use crate::{SealerEngine, SealerError};
 use fconc_core::blake3::ContentHash;
 use fconc_core::gaterec::json::Json;
@@ -64,28 +68,23 @@ fn req_i64(obj: &Json, key: &str) -> Result<i64, SealerError> {
 /// Processes one raw newline-delimited JSON request line against `engine`.
 #[must_use]
 pub fn handle_request_line(engine: &mut SealerEngine, line: &str) -> String {
-    if line.len() > MAX_FRAME_BYTES {
-        return error_json(&SealerError::refused(
-            RefusalCode::NonCanonicalExactInteger,
-            "request frame exceeds 64 KiB limit",
-        ))
-        .encode();
-    }
-    let parsed = match parse_strict_json(line.trim()) {
-        Ok(v) => v,
-        Err(err) => {
-            return error_json(&SealerError::refused(
-                err.refusal.unwrap_or(RefusalCode::NonCanonicalExactInteger),
-                err.detail,
-            ))
-            .encode();
-        }
-    };
-    let result = dispatch(engine, &parsed);
-    match result {
+    match parse_request(line).and_then(|req| dispatch(engine, &req)) {
         Ok(json) => json.encode(),
         Err(err) => error_json(&err).encode(),
     }
+}
+
+fn parse_request(line: &str) -> Result<Json, SealerError> {
+    if line.len() > MAX_FRAME_BYTES {
+        return Err(SealerError::refused(
+            RefusalCode::NonCanonicalExactInteger,
+            "request frame exceeds 64 KiB limit",
+        ));
+    }
+    parse_strict_json(line.trim()).map_err(|err| SealerError::refused(
+        err.refusal.unwrap_or(RefusalCode::NonCanonicalExactInteger),
+        err.detail,
+    ))
 }
 
 fn check_allowed_keys(req: &Json, allowed: &[&str]) -> Result<(), SealerError> {
@@ -187,6 +186,14 @@ fn dispatch(engine: &mut SealerEngine, req: &Json) -> Result<Json, SealerError> 
 /// Serves one request on a connected `UnixStream` and closes cleanly.
 #[cfg(unix)]
 pub fn serve_connection(engine: &mut SealerEngine, stream: &mut std::os::unix::net::UnixStream) -> std::io::Result<()> {
+    serve_line(stream, |line| handle_request_line(engine, line))
+}
+
+#[cfg(unix)]
+fn serve_line(
+    stream: &mut std::os::unix::net::UnixStream,
+    handle: impl FnOnce(&str) -> String,
+) -> std::io::Result<()> {
     // Allow up to MAX_FRAME_BYTES payload plus optional CRLF framing (\r\n) plus 1 sentinel byte to detect oversize.
     let mut limited = stream.try_clone()?.take((MAX_FRAME_BYTES + 3) as u64);
     let mut raw = Vec::new();
@@ -209,7 +216,7 @@ pub fn serve_connection(engine: &mut SealerEngine, stream: &mut std::os::unix::n
         .encode()
     } else {
         match std::str::from_utf8(&raw) {
-            Ok(line) => handle_request_line(engine, line),
+            Ok(line) => handle(line),
             Err(_) => error_json(&SealerError::refused(
                 RefusalCode::NonCanonicalExactInteger,
                 "request frame is not valid UTF-8",

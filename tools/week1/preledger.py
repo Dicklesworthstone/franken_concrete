@@ -217,28 +217,28 @@ def read_binding(directory, receipt_digest, spec_bytes):
     check_binding(parse_json(spec_bytes), data, source)
 
 
-def day1_timeline():
-    """Verified RL-CON-03 authority, ordered by the instant each TSA upper bound is available."""
+def day1_timeline(lane=LANE):
+    """Verified lane authority, ordered by the instant each TSA upper bound is available."""
     module = importlib.util.spec_from_file_location("witness", HERE / "witness.py")
     witness = importlib.util.module_from_spec(module)
     module.loader.exec_module(witness)
-    day1 = witness.reader(LANE, "FCST-DAY1-1")
+    day1 = witness.reader(lane, "FCST-DAY1-1")
     path = ROOT / day1.TAPE
     try:
         rows = day1.read_tape(path, root=ROOT)
         # If a seal has several valid tokens, use the earliest provable bound.
         records = sorted(witness.read_records(witness.witness_path(path)), key=lambda r: instant(r["t_hi"]))
         states = witness.status(path, rows=rows, records=records)
-        base, amendment = rows[(LANE,)], rows[(LANE, "amendment")]
+        base, amendment = rows[(lane,)], rows[(lane, "amendment")]
         times = []
         for row in (base, amendment):
             status, upper = states[row["sha256"]]
             if status != "Witnessed":
                 raise ValueError("missing pre-cutoff witness for Day-1 record or amendment")
             times.append(instant(upper) + witness.GEN_RESOLUTION)
-        return [(times[0], base["registration"]), (max(times), day1.testspec(rows, LANE))]
+        return [(times[0], base["registration"]), (max(times), day1.testspec(rows, lane))]
     except (ValueError, OSError, KeyError, TypeError) as err:
-        raise Refusal(222, f"invalid witnessed Day-1 authority for {LANE}: {err}") from err
+        raise Refusal(222, f"invalid witnessed Day-1 authority for {lane}: {err}") from err
 
 
 def effective_spec(timeline, recorded):

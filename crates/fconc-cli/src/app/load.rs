@@ -44,12 +44,7 @@ pub(super) fn check(args: &[String]) -> Result<VerbOutput, CliError> {
     };
     // The label pins which synthetic edition this invocation describes. No standards text is consulted.
     let edition = opts.optional("edition").ok_or_else(|| term_error("the order lacks a dated C94 edition"))?;
-    let pinned = edition.strip_prefix("C94-").is_some_and(|suffix| {
-        let bytes = suffix.as_bytes();
-        matches!(bytes, [a, b] if a.is_ascii_digit() && b.is_ascii_digit())
-            || matches!(bytes, [a, b, c] if a.is_ascii_digit() && b.is_ascii_digit() && c.is_ascii_lowercase())
-    });
-    if !pinned {
+    if !fconc_core::conduct::is_dated_c94_label(edition) {
         return Err(term_error("supply the dated toy edition label as C94-YY with an optional lowercase revision"));
     }
     let from = opts.optional("valid-from-us").map(|s| duration(s, "valid-from-us", 1, true)).transpose()?.unwrap_or(Span::ZERO);

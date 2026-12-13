@@ -226,8 +226,13 @@ impl RuntimeShell {
 /// shell or future sibling regions.
 #[derive(Clone, Debug, Default)]
 pub struct FallbackCancelToken {
+    state: Arc<FallbackCancelState>,
+}
+
+#[derive(Debug, Default)]
+struct FallbackCancelState {
     parent: Option<Arc<Self>>,
-    local: Arc<AtomicBool>,
+    cancelled: AtomicBool,
 }
 
 impl FallbackCancelToken {
@@ -235,27 +240,28 @@ impl FallbackCancelToken {
     /// without propagating its own cancellation upward to `self`.
     #[must_use]
     pub fn child(&self) -> Self {
-        let local = Arc::new(AtomicBool::new(self.is_cancelled()));
-        Self { parent: Some(Arc::new(self.clone())), local }
+        Self {
+            state: Arc::new(FallbackCancelState {
+                parent: Some(Arc::clone(&self.state)),
+                cancelled: AtomicBool::new(false),
+            }),
+        }
     }
 
     /// Requests cooperative cancellation across every worker sharing this token or its descendants.
     pub fn cancel(&self) {
-        self.local.store(true, Ordering::SeqCst);
+        self.state.cancelled.store(true, Ordering::SeqCst);
     }
 
-    /// Returns `true` once cancellation has been requested on this token or any ancestor token.
+    /// Returns `true` once cancellation has been requested on this token or any ancestor.
     #[must_use]
     pub fn is_cancelled(&self) -> bool {
-        if self.local.load(Ordering::SeqCst) {
-            return true;
-        }
-        let mut cursor = self.parent.as_deref();
-        while let Some(node) = cursor {
-            if node.local.load(Ordering::SeqCst) {
+        let mut state = Some(self.state.as_ref());
+        while let Some(current) = state {
+            if current.cancelled.load(Ordering::SeqCst) {
                 return true;
             }
-            cursor = node.parent.as_deref();
+            state = current.parent.as_deref();
         }
         false
     }
@@ -266,6 +272,21 @@ impl FallbackCancelToken {
             Err(RuntimeError::checkpoint("std-fallback region cancelled at checkpoint"))
         } else {
             Ok(())
+        }
+    }
+}
+
+// Cancels from the worker's own stack on an error or unwind. Waiting to observe a
+// failed JoinHandle can deadlock when an earlier handle is waiting for cancellation.
+struct WorkerCancelGuard {
+    cancel: FallbackCancelToken,
+    succeeded: bool,
+}
+
+impl Drop for WorkerCancelGuard {
+    fn drop(&mut self) {
+        if !self.succeeded {
+            self.cancel.cancel();
         }
     }
 }
@@ -373,7 +394,9 @@ impl FallbackScope {
     }
 
     /// Runs `tasks` concurrently on `std::thread::scope` and guarantees every spawned thread is joined before
-    /// returning (orderly scoped teardown), propagating cancellation and joining all remaining workers.
+    /// returning (orderly scoped teardown). A worker error or panic cancels its region immediately,
+    /// independently of join order. Every remaining worker is joined, and successful results retain
+    /// input order. Workers must cooperate with cancellation; an unresponsive worker cannot be preempted.
     pub fn run_scoped_workers<T, F>(&self, tasks: Vec<F>) -> Result<Vec<T>, RuntimeError>
     where
         T: Send,
@@ -385,7 +408,12 @@ impl FallbackScope {
                 .into_iter()
                 .map(|task| {
                     let tok = self.cancel.clone();
-                    s.spawn(move || task(tok))
+                    s.spawn(move || {
+                        let mut guard = WorkerCancelGuard { cancel: tok.clone(), succeeded: false };
+                        let result = task(tok);
+                        guard.succeeded = result.is_ok();
+                        result
+                    })
                 })
                 .collect();
             let mut results = Vec::with_capacity(handles.len());

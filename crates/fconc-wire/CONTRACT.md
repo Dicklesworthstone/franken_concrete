@@ -34,6 +34,10 @@ explanations read those generated definitions; tools/gen_verbs.py --check detect
   separate domain separator, so changes to checkpoints or recovery previews change the data hash. They retain
   the zero fixture clock and conservative Synthetic/Assumed summary. Supplied scenario replays use a distinct
   domain separator and bind their full canonical result, including the exact input file's BLAKE3 digest.
+  A top-level `input_digest` selects this binding automatically for every supplied-file output, including
+  additional input digests and certificate fields. Degraded results add or replace `degraded_reason` before
+  computing the hash, so the anchor binds the final emitted payload. Argument-only calculations retain their
+  invocation-only hash. The existing forecast-inventory and ledger-diagnostic domains take precedence.
   Changing file bytes or supplied metadata at the same path therefore changes the input hash. Supplied forecast
   SHA-256 reference strings retain their own labels and are never promoted to verified evidence by this binding.
   All these paths have zero charged latency,

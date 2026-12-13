@@ -1,7 +1,7 @@
 //! Live offline ingestion verification against the committed `registries/sources.toml` and
 //! `archive/first-print/MANIFEST.jsonl` (`BD-003`, `GATE-DATA-02`, `INV-DATA-5`, `INV-DATA-6`).
 
-use fconc_ingest::{SourceRegistry, verify_manifest_rows};
+use fconc_ingest::{SourceRegistry, VerifiedObservation, verify_capture_observations, verify_manifest_rows};
 use std::path::Path;
 
 #[test]
@@ -14,7 +14,12 @@ fn real_manifest_verifies_against_sources_registry_and_negative_controls_refuse(
 
     let rows = verify_manifest_rows(&manifest_text, &registry, repo_root)
         .expect("committed MANIFEST.jsonl must validate against registries/sources.toml");
-    assert_eq!(rows.len(), 24, "expected all 24 committed first-print-capture/1 rows");
+    // The original archive ends with its 25th entry, the derived MSHA extract.
+    // Later operator polls append to this known-answer prefix.
+    let original = manifest_text.lines().take(25).collect::<Vec<_>>().join("\n");
+    let baseline = verify_manifest_rows(&original, &registry, repo_root).unwrap();
+    assert_eq!(baseline.len(), 24);
+    assert!(rows.starts_with(&baseline));
 
     // Unknown source_id refuses FCONC-REF-250.
     let bad_source = r#"{"schema":"first-print-capture/1","source_id":"UNKNOWN-99","fetch_outcome":"Records","bytes":10,"store":"local","path":"$BIG_SCRATCH/x"}"#;
@@ -60,4 +65,25 @@ fn real_manifest_verifies_against_sources_registry_and_negative_controls_refuse(
     // Inline TOML comments after source_id parse cleanly.
     let commented = SourceRegistry::parse_toml("source_id = \"USGS-01\" # primary MIS\n");
     assert!(commented.source_ids.contains("USGS-01"));
+}
+
+
+#[test]
+fn interrupted_poll_keeps_its_diagnostic_and_does_not_hide_the_next_response() {
+    let registry = SourceRegistry::parse_toml("source_id = \"MSHA-01\"");
+    let failure = r#"{"schema":"first-print-capture/1","source_id":"MSHA-01","store":null,"captured_at":"2026-12-01T16:18:33Z","captured_unix_us":1796141913000000,"detail":"HTTP 503","fetch_outcome":"QueryOrApiFailure"}"#;
+    let response = r#"{"schema":"first-print-capture/1","source_id":"MSHA-01","fetch_outcome":"Records","store":"local","path":"$BIG_SCRATCH/object","bytes":30}"#;
+    let manifest = format!("{failure}\n{response}\n");
+    let root = Path::new(".");
+    let observations = verify_capture_observations(&manifest, &registry, root).unwrap();
+    assert!(matches!(&observations[..], [VerifiedObservation::TransportFailure { detail, .. }, VerifiedObservation::Stored(_)] if detail == "HTTP 503"));
+    assert_eq!(verify_manifest_rows(&manifest, &registry, root).unwrap().len(), 1);
+    for (mutant, code) in [
+        (failure.replace("QueryOrApiFailure", "TrueZeroRecords"), 276),
+        (failure.replace("HTTP 503", ""), 276),
+        (failure.replace(r#""store":null"#, r#""store":null,"path":"lost.zip""#), 272),
+        (failure.replace(r#""store":null"#, r#""store":null,"valid_period":"2026-10""#), 273),
+    ] {
+        assert_eq!(verify_capture_observations(&mutant, &registry, root).unwrap_err().code, code);
+    }
 }

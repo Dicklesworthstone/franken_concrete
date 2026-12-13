@@ -539,3 +539,617 @@ is at or below `1/100` (even if the point estimate exceeds `1/100`), it returns
 `solver::check_verified_gap` verifies exact rational relative optimality gaps (`|incumbent - verified_bound| / max(|verified_bound|, 1)`)
 against a problem family's registered maximum gap bound. Verified gaps strictly above the bound refuse
 `FCONC-REF-452` (`GapAboveBound`, exit 4), directing the caller to label the incumbent `heuristic`.
+
+## Sim dispatch reservations (BD-067, §19.3 and §22.4)
+
+`reservation::ReservationBook` models hard commitments on fixed pools of reusable slots.
+Each booking reserves its entire resource bundle across a half-open service interval. Admission
+checks the peak simultaneous commitment in each pool. A contractual reservation can convert to
+one order strictly before its deadline. Its allocation ID, quantities and service interval
+survive conversion. Expiry releases all slots at the deadline. Cancellable allocations can
+release their bundle before service starts. Exact event retries are idempotent. Failed actions
+leave the clock and capacity unchanged.
+
+This simulation covers firm orders and binding options. Soft-hold priority, economic settlement,
+probabilistic demand and consumable material inventory require separate models.
+
+## Paid reservation economics
+
+`reservation::market` runs the reservation, award, expiry and competing firm job through the shared
+`ReservationBook` on separate simulated paths for the same indivisible plant window. A non-refundable
+option fee is cash collected at booking. Delivered revenue at booking is zero. If the contract credits
+the fee, the projected delivery invoice balance falls by that amount upon fulfillment. If the option
+expires, the entire window becomes available at the exclusive deadline.
+
+The comparison reports exact expected margins at the supplied probabilities and the set of break-even
+probabilities in [0, 1]. It supports endpoint ties, identical payoffs, and a conversion margin on either
+side of the expiry margin. Monetary arithmetic respects the registered currency, basis and price year.
+
+## Yield and cement reconciliation
+
+`yield_audit` reconciles raw gross, tare and component weights, measured and reference densities and ticket volume.
+Opening and closing stock uncertainty propagates through the period cement balance. Independent cement weights
+must match the instrument-separation, plant, silo, period and exact load-coverage requirements. Missing independent
+measurements leave the cause unidentified. All calculations use checked rationals.
+
+## Whole-pour scheduling
+
+`dispatch::plan` allocates complete pours from caller-supplied trip choices against plant, truck and pump
+calendars. Frozen commitments consume the same book. Partial allocations roll back if later loads cannot be placed.
+The bounded small-instance oracle compares complete schedules on served volume in cubic yards.
+
+The bounded repair pass starts from the insertion result. It may rearrange one previously accepted complete pour
+to admit a waitlisted pour. Each accepted move preserves immutable commitments and all prior admissions. The result
+reports search truncation and a residual gap when the exact comparator is available.
+
+`dispatch::plan_with_constraint` checks the entire tentative selection after assembling each complete
+whole-pour chain. A refused combination backtracks to later alternatives. Retained pours participate in
+every check; a repair exchange replaces both affected itineraries together. A shared driver or cumulative
+duty constraint can therefore trigger a repair even when no plant, truck or pump occupancy overlaps.
+The independent exact oracle applies the same deterministic schedule predicate. Invalid fixed work refuses
+instead of being hidden by an empty selection. Constraint work has a separate bounded budget, and its
+declared cost is included in the oracle's enumeration bound. Exhaustion reports a search limit, not a proof
+of infeasibility. Seven regressions include independent tick/cumulative-work enumeration and driver-only
+rerouting; the interface itself does not supply or authenticate a governing HOS rule.
+
+## Supplied driver hours and jointly staffed routes
+
+`hos::audit` evaluates a complete contiguous duty history and planned suffix using the fixed supported
+2025 federal property-carrier profile. The supplied rule pin, carrier-day origin and 60/7 or 70/8 cycle
+remain explicit; absent or unsupported evidence does not become a zero starting balance. Driving is checked
+against daily rest, eleven-hour driving, fourteen-hour elapsed, eight-hour driving interruption and
+carrier-day cumulative-duty clocks. Historical findings remain visible without permanently disqualifying
+later driving after a supported reset. The decision clock uses no future duty segments.
+
+Short-haul, ready-mix waiting and construction-restart eligibility are reported independently. Failure to
+establish an exception does not forbid an independently established ordinary-rule path. Thirty consecutive
+non-driving minutes can include other on-duty work under the ordinary break rule. Reporting-location radii
+are supplied geodesic upper bounds, never road travel distances. Fixed thresholds cannot be enlarged through
+input configuration; unmodeled rule editions and extensions do not silently receive relief.
+
+`dispatch::drivers::prepare` binds original generated candidates to complete driver clocks and explicit
+available OnDuty intervals before ticket/load/custody filtering. Stable natural identities retain the
+original trip and route trace, preventing filtered indices or changed trip times from reusing a binding.
+Selected trips replace only available on-duty work and preserve every fixed duty/rest interval. Both
+outbound and return legs are driving, and the driver is occupied through the full truck itinerary.
+Overlapping driver use and joint cumulative-clock failures withhold the complete combination. All selected
+clocks are rebuilt chronologically, independent of pour insertion priority; no per-candidate HOS filter
+assumes that exception eligibility is monotone.
+
+Insertion, bounded whole-pour exchanges and the exact oracle share this complete-selection constraint.
+Each resulting driver audit retains the actual reconstructed clock. An unused driver with unknown history
+does not poison another driver's assignments, while invalid immutable future driving cannot be hidden by
+waitlisting new work. All source and eligibility declarations remain supplied Sim evidence. There is no
+operational release, jurisdiction discovery or general intrastate engine. Rolling continuity is described below.
+
+## Scale checkweights
+
+`yield_audit::calibration` estimates weighed cement from recorded indications using a scoped multipoint
+inverse curve, instrument error bounds and elapsed-time drift. A replacement curve supersedes its predecessor.
+Readings outside the active curve's load or effective-time range retain their raw evidence and prevent a
+period-wide calibrated estimate. Independent weighing remains a separate comparison.
+
+## Thermal maturity and curing applicability
+
+`maturity` integrates a contiguous, logged thermal history by the exact Nurse–Saul relation. A calibrated
+hyperbolic strength estimate requires supported mix, dosage, age, temperatures and moisture evidence throughout
+the history. Elapsed thermal age remains observable when strength inference is refused. The estimate carries
+the supplied calibration residual bound and cannot authorize a structural action.
+
+## Route-to-trip expansion
+
+`dispatch::routes` expands declared route durations, truck availability and load qualifications into finite trip
+alternatives. It enforces payload, home-plant and shift limits and uses checked microsecond arithmetic for each
+service phase. Trace records preserve generated times and filtering counts.
+
+## Exact linear reference solver
+
+`solver::lp` owns the small exact linear reference model available to the M0 CLI. The same types
+back the public `fconc-solve` interface. Primal/dual equality, Farkas infeasibility and recession
+certificates are rechecked on the caller's original rows. `solver::lp::rawmix` uses these certificates
+for the declared dry-assay blend, and `Program::inspect` evaluates a supplied point independently of search.
+
+## Absolute-volume concrete mix proportions (BD-020 bounded slice)
+
+`solver::lp::mix::Mix` compiles supplied batch volume, air fraction, dosage water, particle densities,
+nominal costs, dry/oven-dry source inventory, minimum cementitious mass, maximum w/cm and the combined SCM
+fraction into a bounded exact LP. It supports 1–31 source lots plus one nonnegative metered-water variable.
+Cement and caller-qualified SCM enter the cementitious denominator; filler does not.
+
+Powder densities are on a dry-particle basis. Aggregate densities are SSD, while inventory, cost, total
+moisture and absorption use oven-dry mass. The explicit full-deficit absorption model gives dosage water
+`metered + Σ D(m − a)`; the aggregate absolute volume is `D(1 + a)/density_SSD`. Powder volumes,
+aggregate SSD volumes, effective-water volume and supplied air close the requested volume exactly.
+Wet aggregate and its absorbed water therefore cannot be counted twice.
+
+Every completed result carries an independently checked optimum or Farkas certificate against the original
+rows. A pivot limit may return a verified feasible incumbent and a verified dual lower bound; it never
+claims optimality from interruption. `Mix::batch` independently checks a recipe and recomputes dry and
+as-batched masses, SSD masses, signed free water, total carried water, dosage w/cm, SCM fraction, volume and cost.
+
+Invalid source definitions and dimensions use 455, unsupported exact arithmetic 172, interrupted search
+without a verified feasible recipe 451, and false recipe/certificate claims 453. Synthetic known answers
+cover a one-m³ 300-kg-binder mix, wet/SSD/dry aggregate equivalence, tightened w/cm, combined SCM limits,
+source stock infeasibility, excess water, filler exclusion and corrupted proofs.
+
+This is supplied-property proportioning. It does not predict strength, workability or durability, authenticate
+source qualifications, adopt project specifications, mint approved mix versions, or authorize batching.
+Admixtures and other water sources must first be represented on the declared dosage basis; delayed aggregate
+uptake and evolving water compartments remain in the separate water kernel.
+
+## Rolling dispatch and retained partial pours (BD-023 bounded slice)
+
+`dispatch::replan` verifies a supplied prior schedule before using it, retains exact completed, started,
+imminent and explicitly frozen trip identities and times, and reserves remaining occupancy once. Feasible
+whole pours are warm-started; bounded insertion and one-incumbent exchange repair tentative work around
+revised alternatives and hard capacity. Started loads keep their original physical clock.
+
+Results distinguish Scheduled, Completed, Held partial pours and Waitlisted orders. Conflicting fixed
+occupancy withholds all new dispatch. A private report checkpoint supports `resume` across subsequent
+decisions, including a held pour with only some loads executed; editing the public report cannot alter
+that history. Withheld future starts do not silently become completed history as the clock advances.
+
+`replan_with_constraint` and `resume_with_constraint` add a bounded complete-selection conduct check
+to warm starts, insertion backtracking and joint exchanges. Each probe receives every immutable frozen
+load, independently of whether its partial pour has a complete itinerary. A rejected fixed baseline
+retains the physical history and withholds new work as `FrozenConductConflict`. Driver-only conflicts
+can trigger exchange even when plant, truck and pump calendars do not overlap. One shared million-unit
+conduct budget bounds the revision; exhaustion reports a search limit. `Report::assess` reads the private
+checkpoint, so editable public reporting fields cannot mint historical assignments or progress.
+
+Inputs remain supplied finite Sim alternatives, not authenticated execution, route, HOS, axle-load or
+qualification evidence. There is no real dispatch effect, traffic world, persisted checkpoint decoder
+or claim that a bounded unsuccessful search proves infeasibility.
+
+## Continuous driver and custody history in rolling dispatch
+
+`dispatch::drivers::rolling::History::start` establishes both physical feasibility and the complete initial
+driver audit. `rolling::prepare` binds each revision to that opaque history before independent candidate
+filters run. The previous effective timeline is immutable through the new decision: elapsed duty, radius
+and evidence must agree piecewise, with equivalent interval splitting and segment renaming permitted.
+The original coverage start, existing roster, rule/cycle/carrier-day basis and eligibility declarations
+remain; new drivers may join with complete clocks. Short-haul declarations are append-only for newly
+starting tours. A decision beyond the preceding coverage or an elapsed-history rewrite refuses 606.
+
+The joint rolling constraint includes started and completed duties even when their whole pour is held or
+their original route is no longer offered. It preserves the original driver, assignment evidence, radius
+and every driving-phase boundary. A retained future start that was withheld never creates elapsed driving.
+Recovery exactly at its start still requires current availability. Started remainders must match retained
+phase evidence or explicitly available OnDuty; contradictory fixed work withholds continuation. Every
+candidate consumes the same complete driver timeline and million-unit joint-search budget. Its audit
+retains the actual clock, conflicts and assignments; bad fixed conduct preserves physical history under
+`FrozenConductConflict`. Initial unsupported driver admission refuses 105.
+
+`dispatch::returns::prepare` seals original custody assessments before ticket/load filtering. Its opaque
+`History` retains exact admitted trips and phase evidence, allowing progressing started/completed batches
+to retain their original admission while active stock continues to block new batching. `Prepared::start`
+checks the initial qualified selection physically; `Prepared::advance` reads the private replan checkpoint.
+Public summary edits, omitted immutable trips, changed phase evidence and unconfirmed past starts cannot
+mint history. A previously held trip recovering exactly at its start needs current custody admission.
+The core token binds trip history; the CLI additionally binds the complete return-input transcript.
+
+These are bounded supplied-Sim continuations, with no authentication of field execution, persisted
+checkpoint decoder or operational release. Driver clocks retain their fixed supported rule profile.
+The return transcript retains its opening inventory; additional returned loads enter only through explicit
+conserved intake events, described below.
+
+## Supplied load-limit arithmetic (BD-022 bounded slice)
+
+`load_limits::audit` evaluates every supplied constraint and a required-name manifest. Gross adds evidenced
+certified tare, batch-scale observations, retained material and separately accounted fuel/water with their
+conservative absolute uncertainty envelopes. Fixed and bridge constraints retain independently observed
+axle-group weights; drum constraints use independently observed volume.
+
+Raw bridge arithmetic never replaces the nearest-500-lb limit. The caller must pin the tie convention,
+table edition, source precedence and measured-spacing convention. Measurement uncertainty propagates
+through both endpoints. An observation's upper bound at or below the limit's lower bound is compliant;
+an observation's lower bound above the limit's upper bound is noncompliant; overlap is indeterminate.
+Missing measurements, evidence, route law, axle configuration, required constraints or policy pins also
+prevent admission. Exceeded and indeterminate bounds use 103; known vehicle, route or half-open validity
+violations of an evidenced permit use 104. A permissive permit never erases another supplied bound.
+
+Exact prefix-mass difference constraints require jointly feasible nonnegative axle masses across every
+supplied group and composed gross envelope. Contradictory measurements fail closed even when each
+individual constraint looks compliant. The original measured bridge spans must also admit a common
+nondecreasing axle layout before rounding, and repeated drum-volume observations must intersect.
+The arithmetic is bounded to 32 axles, 512 constraints and 1,024 batch entries. Rounding receipts retain
+input, output, increment, policy, cause and exact `residual = output - input`, matching the `units::exact`
+convention. Arithmetic overflow refuses 172.
+
+Results preserve every constraint and finding, including after a known refusal. `admit_sim` admits only a
+fully compliant supplied-input audit. It does not authenticate rules or observations, prove the caller's
+manifest contains every applicable legal bound, or grant operational release. Jurisdiction and exemption
+discovery, HOS, sealed physical audits and returns remain separate work. Dispatch composition follows below.
+
+## Measured-load qualification of generated dispatch candidates
+
+`dispatch::load_limits::qualify` composes the measured load-limit engine with the existing discharge-ticket
+qualifier. It audits every original generated route candidate before ticket filtering, allowing the ticket
+qualifier to consume all supplied revolution forecasts. The returned finite instance retains only candidates
+that pass both checks; the existing insertion planner, exchange repair and exact comparator consume that
+same instance. Every original candidate keeps independent load and ticket outcomes, even when both refuse.
+
+Evidence keys contain pour, load, route, truck, batch start and additional site hold. The unmodified nested
+audit must describe the candidate's truck, complete declared route segment sequence, departure instant and
+requested whole-yard volume. An evidenced drum-volume envelope must include that volume. Known permits
+must cover the actual vehicle, route and loaded outbound interval `[depart, arrive_site)`; equality at arrival
+is valid, but a permit expired at departure is not. Candidate scope is checked independently of the supplied
+audit context, which is retained rather than rewritten.
+
+Missing evidence, mismatched bindings and indeterminate load limits withhold the candidate with 103; known
+invalid permit scope or validity uses 104. Core audit errors, including overflow 172, remain per-candidate
+results. Duplicate or unmatched evidence identities and malformed expansion shapes refuse the request with
+606. Aggregate work is limited to 8,192 constraints, 32,768 counted evidence items, 2,048 evidence entries and
+512 route mappings. Stable named trip lookup survives alternative-index remapping.
+
+This composes supplied Sim measurements and forecasts. It does not authenticate observation availability,
+discover complete applicable law, implement driver HOS or authorize a vehicle's release. The existing payload,
+capacity, shift, site-window, continuity and ticket constraints remain in force.
+
+## Verified route history during rolling replanning
+
+`replan::route_history` first replays the supplied initial selection against its qualified finite instance.
+Only a valid selection can produce an opaque `routes::History`. Later `Report::route_history` calls derive
+the token from the report's private checkpoint, including retained held trips. Editing the report's public
+presentation fields cannot add history identities. The token carries the prior decision clock and stable
+pour/load/alternative identities; generated alternative identities encode the complete route, truck, batch
+and additional-hold key independently of input array positions.
+
+`routes::expand_with_history` can regenerate a pre-decision start only for an identity in that verified token,
+and rejects a decision earlier than the token's clock. Ordinary `routes::expand` continues to discard every
+past start. Both paths keep the current decision clock and apply the same route, payload, shift and window
+checks. History permits current re-evaluation of an old candidate; it does not grant a new departure or alter
+the historical trip.
+
+Ticket and measured-load qualification run on the regenerated candidates before the existing replan/resume
+controller receives them. A changed or newly withheld frozen alternative still holds its pour and keeps its
+original remaining occupancy. The controller's unchanged past-start guard prevents new work from being
+scheduled in history. A previously withheld future trip retains its unconfirmed-start state after its planned
+start passes; a history token cannot turn elapsed time into physical execution.
+
+## Returned-concrete custody and disposition replay
+
+`returns::Book` evaluates a supplied opening return inventory and identified events. Each source load has at
+most one opening residual, bounded by its declared original wet mass, and each truck has one opening source.
+The latter bound avoids silently combining different source-relative drum counters. Mass and contained physical water are
+integer micrograms; water is part of wet mass, not additional mass or SSD dosage. Positive supplied density
+derives volume without replacing the mass balance. Opening source/job/truck references, first cement-water
+contact, SCM lots and original addition records remain immutable provenance through every descendant.
+
+`Operation::Receive` introduces a newly returned source through a boxed `OpeningLot` declaration at the
+event clock. It uses the same source, amount, density, age, turn, addition and authority validator as the
+opening boundary. The opening amounts and costs remain immutable; `Balance::received` and `received_cost`
+record the additional incoming legs, so opening plus received equals active plus terminal material and
+carrying cost. An intake receipt identifies the new source, root, truck, job, amount and carrying cost.
+Expired or over-turn material still enters physical custody; receiving it does not renew its fresh-use limits.
+The combined opening and received source registry is bounded at 256 complete provenance records.
+
+The same source load cannot be captured again under another root or event, and a truck cannot receive a
+different source while any old returned descendants remain active. Once all old material is terminal, a
+new source on that truck starts its own original source-relative readings. Exact retries reuse the original
+receipt without repeating intake, mass, water or cost. Invalid intake makes no partial material or quota
+change. Its recorded refusal remains in the event history: `check_intake_history` refuses 606 and custody
+qualification refuses to assert available trucks from that unresolved transcript. Caller errors and invalid
+event identities must still be propagated. An accepted later intake cannot erase an earlier recorded failure.
+
+Every consuming event replaces its whole parent with named children. Splits conserve wet mass, physical water
+and exact carrying cost, using the existing economic arithmetic without silently rounding fractional carrying
+cost to cash. Consumed parents remain genealogy and cannot be used again. Missing source reuse authority
+quarantines fresh uses; expiry, quarantine and refused actions leave the material in truck custody. Advancing
+the observation clock creates no material, salvage value, children or incurred charges.
+
+The inclusive `fresh_until` and optional cumulative lifetime-turn ceiling are source material bounds inherited
+unchanged by children. The original customer's ticket remains provenance. Reassignment independently checks
+the destination's explicit discharge term using the original first contact and observed cumulative turns,
+including the supplied travel/latency forecast. The stored assignment carries its term and scoped acceptance
+through splits. A later delivery rechecks the actual discharge and applicable authority validity, spends no
+second quantity allowance, and only then records a terminal delivered child and releases active custody.
+This bounded lifecycle supports first-contact terms and already observed named anchors. Future or unconfirmed
+named anchors refuse 102; no forecast is promoted into an actual anchor. Named anchors must also be consistent
+with known source-relative cumulative observations, including the zero counter at original first contact.
+
+Fresh-reuse, stabilization and secondary-product events record terminal contributions or handoffs to a named
+batch or processor. They establish no younger complete batch, transformed composition or recovered-product
+yield. Reclaim and disposal remain available to expired or quarantined lots with separately scoped permits.
+Optional wash water is an explicitly measured external physical-water inflow and matching separate permitted
+terminal outflow; it is never silently subtracted from the returned concrete.
+
+Source and destination authorities are supplied assertions with explicit identity, scope and validity.
+Destination quantity allowances apply globally across descendants. Inconsistent reused identities refuse 231;
+failed requests cannot partially consume inventory, budgets, carrying cost or incurred charges. Nonnegative
+incurred `Money` charges must retain the original job and the book's monetary basis, separately from the exact
+carrying-cost transfers. Disposal requires an explicit evidenced charge, including any supplied zero; omitted
+cost is not silently treated as free disposal. Every successful disposition records those supplied legs once.
+
+Global semantic event receipts include refused attempts. Exact retries return the original outcome without
+repeating material, budget or cost changes; conflicting reuse refuses 231. Observation time never moves backward.
+Valid cumulative-turn observations are retained independently of an action refusal and propagated to every
+active descendant still aboard the source truck. Terminal children retain their departure reading. A split or
+lower-count retry cannot avoid a previously observed lifetime limit. Material/cost transitions remain atomic.
+
+The implementation bounds opening lots, total child identities, split fan-out and event receipts. Conservation
+reports separate active and terminal concrete, physical water, carrying cost, external wash streams and incurred
+job charges. This is a supplied Sim inventory boundary. It does not authenticate source balances or authorities,
+establish concrete quality, simulate processing or chemical evolution, post an operational ledger, evaluate HOS,
+or grant permission to dispatch equipment.
+
+## Returned-inventory qualification of new dispatch
+
+`dispatch::returns::audit` inspects an original route expansion against a supplied return book.
+`dispatch::returns::qualify` recomputes that decision from the book and removes conflicting alternatives
+from an expansion already qualified by ticket and measured-load checks. The original audit preserves
+independent custody refusals even for candidates that those other checks withhold. Scheduling, bounded
+repair and the exact comparator consume the same final filtered instance.
+
+Book and dispatch decision clocks must be identical. Every opening or subsequently received source truck, including a fully terminal
+source, must match a registered one-slot truck resource. Returned, quarantined and reassigned material remains
+active custody; any positive active mass excludes new batching on that truck with 866. Expiry and partial
+cleanup do not release its remaining custody. A recorded complete terminal handoff or delivery removes this
+exclusion without asserting home-plant arrival, an unmodeled cleanup duration or availability under other
+commitments and shifts. The snapshot supplies no future cleanup time, so all new-batch alternatives on an
+occupied truck remain withheld throughout that snapshot.
+
+Trip and trace filtering is aligned and retains ticket evidence, natural candidate identities and original
+generation diagnostics. Shared per-truck witnesses retain active genealogy, source/job/ticket, wet mass,
+contained water, first contact, freshness, cumulative reading and status. Qualifiers do not trust edited
+public summaries as permission. Malformed shapes, unknown resources, clock mismatches and any pre-decision
+batch start refuse 606. These snapshot APIs grant no route-history exception and do not bind rolling inventory history,
+authenticate inventory completeness, mix returned material into a new batch or authorize operational release.
+
+An explicitly empty opening inventory is valid, closes at zero wet mass, water and carrying cost, and cannot
+mint material through later events. It retains its supplied observation clock and monetary basis. This allows
+the same qualification path for a declared empty fleet; it does not authenticate that declaration or remove
+the independent ticket/load checks.
+
+## Event-driven finite dispatch simulation (BD-021 bounded slice)
+
+`dispatch::simulate::run` executes an initial finite timing/capacity instance and a supplied reveal transcript
+on an exact virtual microsecond clock. `ReleaseOrder` appends newly known demand in transcript priority order;
+`CancelUnstarted` withdraws only loads that have not acquired their truck and plant; `BlockResource` adds known
+external occupancy beginning no earlier than its reveal. Initial, revealed and cancelled order identities remain
+in one bounded identity spine. Invalid or oversized intermediate reveals cannot be hidden by a later cancellation.
+Future reveal contents never enter the planning instance before their registered time.
+
+At each shared tick the engine records completed plant, pump and truck releases, applies every reveal in input
+order, revalidates and replans once, then acquires discharge phases and selected batch starts. Controller decisions
+also occur when external occupancy expires, and on physical releases while a frozen conflict withholds new work,
+so a conflict can recover as soon as its acquired resource phase ends. Other physical phases reuse the checked
+continuation. Half-open calendars allow a returned truck to begin its next batch at the exact same tick.
+
+A selected future itinerary remains tentative. Only the engine's `BatchStarted` transition creates an execution.
+The private event-decision seam binds every advancing old trip to that exact acquisition; a planned time alone,
+a changed public report, a withdrawn candidate or a missed held start cannot mint physical history. The existing
+public `replan` and `resume` APIs retain their original inclusive supplied-timetable semantics. Cancelled unstarted
+work never becomes an acquired load, while already acquired trips preserve their supplied chronology and original
+batch clock. The report separately carries cancellation identities, acquired volume, completed discharge volume,
+returned-truck volume, in-flight phases, checked elapsed ages and every controller hold/wait/search limitation.
+
+Reveals must have unique nonblank IDs and nondecreasing clocks inside the inclusive run interval. Equal-time input
+order is meaningful. At most 256 reveals, 64 controller decisions and 16,384 trace records are admitted, along with
+the existing 128-pour, 256-load, 2,048-alternative and 512-resource/commitment bounds on the accumulated instance.
+Caller budgets may be smaller, including zero. A tick is staged atomically: record or decision exhaustion returns
+the last fully committed clock, `pending_at`, the unmodified prefix and a typed stop reason. It cannot commit half
+a reveal group or release a truck without the other events at that tick. `until` is inclusive; a batch started at
+the horizon is in flight rather than counted as discharged. Exact age subtraction refuses overflow with 169.
+
+This slice runs supplied finite Sim timetables and one existing insertion/repair controller. A conflicting new
+occupancy observation withholds new starts while preserving acquired timetables; the conflict remains visible and
+is not a claim of physical feasibility. Cancellation does not redirect in-flight concrete or model its disposition.
+The module does not supply stochastic traffic, observed travel, measured load/HOS qualification, discharge-term
+admission, quality consequences, policy interpretation, sealer isolation or real dispatch authority. It does not
+complete the full BD-021/Micro-Drum gates. Fifteen regression cases specify exact event tapes, independent occupancy
+checks, same-tick ordering, delayed information, expiry/release recovery, no invented held starts, atomic budgets,
+in-flight horizons, malformed reveals, identity preservation and checked age arithmetic.
+
+## Supplied-Sim dispatch execution
+
+The companion `dispatch::simulate::run` above owns staged reveals and controller replanning while preserving
+acquired timetables. This separate `dispatch::simulation` executor models actual delayed service, physical
+queues and retained material for an already selected route scenario. Its actual clocks are not revised
+`replan::FrozenTrip` alternatives; neither entry point silently substitutes for the other.
+
+`dispatch::simulation::simulate` executes an existing `routes::Expanded` and an explicitly selected,
+physically replayed timetable. It does not rerun insertion, repair or the exact oracle. Public expansion
+shapes, selected alternatives, route trace chronology, resource identities and nonnegative duration
+assumptions are checked before execution. Selected starts before the decision refuse: this entry point has
+no initial actual-state checkpoint from which historical work could be reconstructed. Any ticket evidence
+in an expansion also refuses, including evidence on an unselected alternative. A forecast qualification
+must never silently stand in for actual release or discharge checks.
+
+This is a **TimingAndCapacityOnly** preparatory BD-021 slice. Inputs are the supplied route durations and
+site holds, additional per-load batching/outbound/unloading/inbound delays, full-resource outage calendars,
+order-cancellation reveal times, supplied desk ranks, an inclusive horizon, and explicit work/event budgets.
+The full supplied outage calendar is available to the timing kernel. It is not an observation-filtered,
+sealed world or a policy evaluation interface. All clocks are checked integer microseconds and every load
+is an indivisible positive whole number of cubic yards. Unrelated input-array permutations preserve the
+event transcript and load-state output; the customer's load sequence itself remains meaningful input.
+
+Planned clocks are preserved separately from actual clocks. Batching acquires a plant bay and an identified
+truck and puts that load's material in truck custody. Each actual phase start schedules a completion event
+from its supplied service duration. No elapsed planned clock creates an arrival, discharge or truck release.
+Batching, outbound travel, site waiting, discharge, site washout, inbound travel and plant turnaround have
+separate states. Site readiness is the later of actual arrival and the customer's opening, plus the supplied
+additional hold. A delayed or occupied pump queues arrived loads while keeping their trucks occupied.
+
+Outages are half-open full-resource closures. They prevent acquisition and pause work requiring the closed
+resource while preserving its occupation. Batching requires both plant and truck, discharge requires pump
+and truck, and travel/cleanup requires the truck. Overlapping closure intervals are unioned by elapsed time;
+they cannot count the same delay twice. Service completion at an outage's start occurs before the reveal,
+and acquisition at the outage's end is permitted. These assumptions model time/capacity consequences, not
+mechanical failure, chemical evolution or partial production rates.
+
+At each event clock, actual phase completions release their resources first, including causal zero-duration
+travel and cleanup successors. Outage endings precede new outage/cancellation reveals. Pending actions are
+validated before acquisition, then resource competition follows ascending supplied desk rank and stable
+order/load identity. A predecessor is validated before its load-sequence suffix. Pump service follows the
+original customer sequence, with continuity measured against the previous **actual** discharge completion.
+No load can discharge after a failed required predecessor. Window or continuity failure withholds unbatched
+work; already batched, undelivered loads return with their material intact. Future calendar assumptions may
+prove a load impossible before batching, but never populate actual-event clocks.
+
+Plant and pump acquisitions check their full prospective occupied interval against hard commitments and
+already active work, including future multi-bay capacity peaks. A zero-current-conflict test alone is not
+sufficient. Truck custody has no promised release when material is retained, so this finite executor uses
+an explicit conservative rule: batching on a truck waits until the latest end of every supplied external
+commitment on that truck. This can defer a nominal trip that fitted before a later commitment. An impossible
+window caused by that rule is reported as `ExternalCommitment`. It does not estimate a cleanup deadline or
+silently discard material to satisfy a future promise.
+
+Cancellation before acquisition prevents batching. Cancellation during batching completes the already
+started batch, retains it at the home plant and performs supplied turnaround. Cancellation during loaded
+travel completes that already started leg, then returns without discharge or site washout. Cancellation
+while waiting at site starts the supplied return leg. Once discharge has started, this indivisible-load
+model lets that service complete; it does not invent a physically precise partial pour. A discharge
+completion at the cancellation tick transfers delivered volume before the cancellation reveal. All
+completed history remains immutable. Later loads in the cancelled order are withheld.
+
+Only an actual discharge-completion event contributes delivered volume. A delivered truck remains occupied
+through washout, return and turnaround, and is released only by its `Ready` event. An undelivered returned
+load reaches `Retained` with no `Ready` event, preserving truck custody indefinitely under this scenario.
+Another selected load cannot reuse that truck. No implicit disposal, washout of concrete, fresh-use
+authority, return-inventory intake or operational ledger posting follows from the report.
+
+Every stopping report closes the exact balance:
+
+`requested_yd3 = delivered_yd3 + retained_yd3 + unbatched_yd3`.
+
+Retained volume includes all batched material whose discharge has not completed, whether at a plant, on
+the road, queued at site, being discharged, or returned. Unbatched volume includes unselected, cancelled,
+held and still-waiting loads. Selected volume is reported separately from physical delivery. This is a
+whole-volume lifecycle balance, not wet mass, composition, carrying value or a claim of complete-pour service.
+
+The executor stops when all selected loads reach terminal states, at the horizon, when no future transition
+exists, or when an event/work budget is exhausted. Terminal completion does not consume irrelevant later
+scenario reveals. Limits are at most 16,384 events and 2,000,000 conservative work units; validation is
+separately bounded by the existing instance limits and at most 512 outages. Event/work exhaustion preserves
+the exact partial state and transcript rather than reporting completion. A state-changing transition is
+applied only after its event is accepted into the output budget. An order-cancellation event is the shared
+witness for its affected in-progress loads. A horizon or exhausted budget never fills absent actual clocks.
+
+Malformed selection, shapes, chronology, unknown/duplicate scenario identities, historical selected starts,
+qualified traces, negative delays or out-of-range bounds refuse `InfeasibleAction` (606). Checked clock/span
+overflow refuses `TimeOverflow`. This bounded executor does not simulate seeded traffic, authenticate any
+input, evaluate HOS/legal loads/discharge terms, grant release permission, freeze interpreted policies,
+resume a persisted checkpoint, or close the full BD-021 / Micro-Drum / sealed-gym gates.
+
+## Actual-execution discharge ticket gates
+
+`dispatch::simulation::simulate_with_tickets` adds explicit release and discharge-start gates to the
+physical executor. The existing `simulate` entry point preserves its timing-only event tape, actual
+clocks and work accounting. The new entry point requires exactly one `simulation::tickets::Ticket` for
+every original requested load, including unselected orders, with a dated C94 label, an explicit
+`DischargeTerm`, start assessment, and either fresh-at-batch or fixed observed first-contact provenance.
+There is no inferred 90-minute rule, default edition or implicit ticket. Missing coverage, undated
+editions, finish assessment and missing revolution-limited evidence refuse 102 before execution; an
+unknown load refuses 606. Finish assessment is explicitly unsupported: a future completion cannot be
+treated as an actual discharge observation.
+
+Fresh first contact binds to the actual `BatchStarted` clock, including resource-induced batching
+delays. An observed first contact is immutable even if batching, travel or pump admission moves later.
+The shared conduct checker retains physical age from that original contact independently of contractual
+FirstContact, Departed, Arrived or PourStarted anchors. The term's validity remains half-open and both
+minute and revolution limits are inclusive at their exact boundary.
+
+Ticketed batching completion emits `BatchCompleted`, releases the plant, and leaves truck and material
+in `AwaitingRelease`. Same-tick outage and cancellation reveals then occur before release admission.
+A cancellation at batch completion cannot start travel or create a release check. A truck outage can
+leave completed material waiting after the plant has been released. The actual departure decision
+invokes `check_sim_discharge` with `CheckStage::Release`; a limit overrun is 101 and unsupported term,
+validity or reading evidence remains 102. The release prediction uses actual decision time plus the
+selected route's **nominal** outbound duration, then the customer's opening and selected additional site
+hold. It is an earliest nominal prediction, not a promise of actual pump availability. Realized future
+travel delays, future outage effects and later actual drum observations are not included in that
+prediction. Every future clock and turn increment is separately labeled in `Prediction`.
+
+Actual release, arrival and discharge-start cumulative turn observations are separate from the explicit
+release forecast. Static cumulative readings must be monotone; malformed counters refuse before
+execution. Future contractual anchor counts come only from the release forecast, with departure/count
+chronology and coincident-event equality enforced. At actual discharge admission, sequence, customer
+opening, site hold, truck availability and pump capacity must first permit the action. Only then is the
+actual discharge observation consumed and `CheckStage::Discharge` evaluated using actual departure,
+arrival and attempted start clocks. Coincident actual event clocks require equal cumulative readings,
+and an observation at first contact must be zero. The discharge gate never substitutes the release
+forecast for an actual reading. Queueing, realized travel delay, term expiry or excess actual turns may
+therefore produce 102 after a successful release prediction.
+
+A refused gate emits a genuine `Held` event, with `ReleaseRefused` or `DischargeRefused`, and never emits
+`DischargeStarted` or `Discharged` for that load. At-plant material follows `Held` through `Returned` and
+supplied turnaround to `Retained` without an outbound journey. A site refusal completes the supplied
+return leg and turnaround with undelivered material. No `Ready` event clears the truck or its custody.
+Admission failures propagate in original customer sequence before a later suffix action acquires a
+resource in that pass. Volume remains in the existing exact physical conservation balance.
+
+The ticketed report wraps the unchanged physical report plus at most two typed checks per load. Each
+check identifies its original load, actual decision, current reading, contact/anchor, assessment time,
+separate optional prediction, registered result and the index of its owning physical event. A successful
+check belongs to `Departed` or `DischargeStarted`; a refused check belongs to `Held`. A check is appended
+only after that event fits the event and work budgets. A truncated prefix cannot contain an uncommitted
+check, a future actual clock or an invented terminal result. `BatchCompleted` is recorded as an event;
+the existing public `Actual` structure gains no inferred clock field.
+
+`dispatch::economics::run_with_tickets` runs this gated executor internally and applies the same actual
+event derivation as timing-only economics. A conduct calculation itself creates no fee, exposure or
+cash. Its actual `Held` event resolves the existing Service obligation; actual `Retained` resolves the
+existing ReturnedMaterial obligation. A prefix ending before those events keeps the corresponding
+obligations unresolved. The existing economic identities are unchanged, and payment does not clear
+physical material or truck custody.
+
+This remains a bounded supplied-Sim slice. Stage-addressed observations and explicit forecasts are
+scenario inputs, not authenticated sensor evidence. It does not implement finish-assessed terms, actual
+HOS/shift/legal-load requalification, return-inventory intake, policy observation filtering, live release
+authority or the full BD-021 / BD-025 gates.
+
+## Economic consequences of actual dispatch (BD-025 bounded slice)
+
+`dispatch::economics::run` invokes the physical route executor internally and derives a supplied additive
+contract lifecycle from the resulting events. A caller cannot submit a fabricated execution report. The
+contract contains a stable project identity, immutable covered period, monetary axes, complete per-load terms,
+an exact discount curve and separately identified actual payments. Every requested load requires terms,
+including waitlisted work. Unknown or omitted load contracts refuse, so declining every order cannot erase
+the denominator or its service obligations.
+
+Every request recognizes one Service exposure at the initial decision with the supplied initial valuation.
+The immutable economic key uses a length-prefixed original pour/load identity, component, covered period and
+project; changes to prices, alternatives, input bytes, work budgets, runtime horizons or payment dates cannot
+create a second identity. Service is the contract's liquidated-damages component; ReturnedMaterial is its
+separate additive remediation component. Their additive relationship is an explicit input-model assumption,
+not evidence that a real contract permits both charges.
+
+Unselected work immediately resolves to its supplied unserved charge. Actual discharge completion resolves
+Service to `max(finish - promised_by, 0) * delay_quanta_per_us`. Per-load cancellation or failed delivery
+resolves to its cancellation or unserved charge. Cancellation during batching may return directly without a
+per-load hold; its actual Retained event resolves that service obligation. A whole-order cancellation after
+discharge begins does not overwrite the delivered outcome. ReturnedMaterial is recognized only at actual
+BatchStarted, released on actual Discharged, or remeasured at Retained to actual whole load volume times its
+supplied per-yard charge. Calculating or settling that charge never releases the truck's concrete custody.
+
+A zero final charge deterministically releases its exposure without cash. Positive final charges remain open
+until a separately supplied full actual settlement. Settlement amounts may differ from the prior valuation;
+the exact residual is recorded. Recognition and remeasurement never create cash. One payment may settle only
+one load/component, globally duplicate cash identities refuse 633, and partial settlements are unsupported.
+A payment before its final contractual outcome refuses. Released identities cannot be resurrected by a
+later payment, and the presence of a future payment never changes an earlier posting or zero-charge release.
+
+Knots start at the initial decision with discount factor one, have strictly increasing times and positive
+factors, and interpolate linearly using exact Rational arithmetic and i128 clock differences. Increasing
+factors are allowed; extrapolation refuses. The half-open economic period must start no later than the
+initial decision and end strictly after the inclusive requested simulation horizon. Promise clocks lie in
+that period. Limits are 256 complete load terms, 1,024 discount knots and 512 full payments, alongside the
+physical executor's bounds. Malformed bounds, periods, terms, dates and incomplete coverage refuse 606;
+duplicate payment/component identities refuse 633 and checked rational overflow retains 172.
+
+The output retains every recognized obligation, finalization clock and causal trigger, actual physical tape
+indices, the complete generated EconomicEvent sequence, the exact ExposureBook, and applied/deferred payment
+records. Economic postings follow physical event order at shared clocks; actual payments follow all physical
+postings at their date, even when other loads execute later. Every transition uses the existing book's exact
+PV reconciliation. Complete physical runs admit supplied payments through the requested horizon; other stops
+use the physical stopping clock. Event/work-budget stops may be mid-tick, so cash exactly at that cutoff is
+deferred while already committed physical-derived postings at that clock remain present. Truncated runs keep
+unresolved service and material obligations and never infer their future outcome, payment or disappearance.
+An unresolved obligation retains its supplied initial valuation until an implemented finalization event;
+elapsed time alone does not accrue a new delay mark or supply a calibrated terminal continuation.
+
+This is a supplied contract and valuation bridge, not revenue, profit, a complete economic boundary, a policy
+score, sealed consequence-law admission, actual source authentication or operational release authority.
+It does not implement shared caps, nested or alternative losses, partial settlements, signed recoveries,
+material disposal, quality consequences or the complete BD-025/sealed-gym gates.

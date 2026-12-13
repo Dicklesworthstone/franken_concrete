@@ -7,11 +7,23 @@ mod investigation;
 mod kiln;
 mod ledger;
 mod load;
+mod adjustment;
+mod load_limits;
+mod load_returns;
+mod driver_clocks;
+mod market_reserve;
+mod reservations;
 mod scenario;
 mod scorecard;
 mod source_availability;
 mod sources;
 mod time;
+mod yield_audit;
+mod dispatch_plan;
+mod rawmix;
+mod mix;
+mod maturity;
+mod rawmix_check;
 mod water;
 
 use fconc_core::acceptance::{
@@ -444,8 +456,14 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("exact three-core assessment arithmetic"),
                         Json::str("evidence-class derivation"),
                         Json::str("load ticket limit checks"),
+                        Json::str("order-bound load-water admission replay with independent physical water observations"),
                         Json::str("clinker process factors and carbonate calcination with capture"),
                         Json::str("batch water dosage and phase balances"),
+                        Json::str("exact absolute-volume concrete mix optimization and independent recipe/proof checks"),
+                        Json::str("rolling dispatch replanning with frozen trip history and partial-pour recovery"),
+                        Json::str("event-driven finite dispatch simulation with revealed orders, outages and executed-phase totals"),
+                        Json::str("deterministic route-phase dispatch simulation with actual physical queues and retained truck custody"),
+                        Json::str("execution-derived service and returned-material loss exposures with exact dated cash settlement"),
                         Json::str("exact quantile, interval, Brier and unclipped log forecast scores"),
                         Json::str("strict FMT-ENV-1 envelope and epistemic fragment verification"),
                         Json::str("local durable ledger verification and recovery preview"),
@@ -479,6 +497,166 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("--world Sim is optional; every other world is refused"),
                         Json::str("duplicate and unknown options are usage errors"),
                         Json::str("--name=value and --name value are both supported"),
+                    ]),
+                ),
+                (
+                    "dispatch_load_qualification_inputs",
+                    Json::Arr(vec![
+                        Json::str(
+                            "dispatch plan accepts fconc.dispatch.load-qualified-routes.v1 with the ticketed-route fields plus route_segments and load_evidence.",
+                        ),
+                        Json::str(
+                            "Each route_segments entry names a declared route and its segment sequence. Each load_evidence entry names pour, load, route, truck, batch_us, added_site_hold_us and volume_yd3, and contains an exact fconc.load.limits.v1 audit.",
+                        ),
+                        Json::str(
+                            "Audit vehicle, route sequence, departure time and requested volume must match the generated candidate. Permit scope must cover its truck, every declared segment and the whole loaded outbound interval; expiry exactly at arrival is allowed.",
+                        ),
+                        Json::str(
+                            "Every original candidate retains independent load and ticket outcomes. Only candidates passing both reach insertion, exchange repair and the exact comparator; a failed required load withholds the whole pour.",
+                        ),
+                        Json::str(
+                            "Selected trips carry stable load_audit_ref identities. The complete supplied input and all nested audits remain bound to the containing file's input_digest. At most 8192 load constraints are evaluated across all candidate evidence.",
+                        ),
+                        Json::str(
+                            "Missing evidence withholds the candidate; duplicate or unmatched evidence identities refuse the request. The supplied Sim audit does not authenticate evidence, establish complete route law or driver HOS, or grant operational release.",
+                        ),
+                    ]),
+                ),
+                (
+                    "dispatch_return_qualification_inputs",
+                    Json::Arr(vec![
+                        Json::str("dispatch plan also accepts fconc.dispatch.return-qualified-routes.v1: every load-qualified-route field plus returned_inventory containing a complete fconc.load.returns.v1 replay."),
+                        Json::str("The final return-book clock must equal the dispatch as_of_us. Every original source truck, including terminal source history, must be an exact registered one-slot truck."),
+                        Json::str("Active Returned, Quarantined and Reassigned material withholds every fresh-batch candidate on its source truck with 866. Expiry, partial cleanup and refused disposal keep the remaining material in custody; no future cleanup time is inferred."),
+                        Json::str("All original candidates retain independent custody, load and ticket outcomes. Only their intersection reaches insertion, repair and the exact comparator. Selected trips link both load_audit_ref and return_audit_ref by unchanged identities."),
+                        Json::str("return_qualification retains per-truck lot witnesses, combined candidate verdicts and the full inventory replay. The embedded inventory digest identifies the containing dispatch input bytes, not a separately encoded nested object."),
+                        Json::str("Use fixtures/dispatch/return_qualified_routes.json and return_cleared_routes.json to compare a truck carrying expired material with an explicitly permitted and source-job-charged cleanup. Clearance removes only this custody exclusion; shifts, routes and other commitments remain binding."),
+                        Json::str("This is supplied Sim custody at one new-batch decision. Past candidate starts and rolling use are rejected; inventory completeness, execution, legal authority and driver HOS are not established, and permission_to_release remains false."),
+                    ]),
+                ),
+                (
+                    "load_limits_inputs",
+                    Json::Arr(vec![
+                        Json::str("load limits --input PATH accepts fconc.load.limits.v1 with units, context, gross components, required_constraints and every supplied constraint."),
+                        Json::str("Units are explicit lb, ft and yd3. Gross adds certified tare, batch-scale observations, retained material and fuel/water exactly once, with conservative absolute uncertainties and evidence references."),
+                        Json::str("Every bridge, axle-group, gross, GVWR, posting, permit and drum constraint remains binding. Bridge limits use nearest-500-lb rounding with a pinned tie rule, table edition and measured-spacing convention."),
+                        Json::str("Missing required constraints, evidence, rule editions, route law, axle configuration or rounding policies remain Indeterminate and refuse admission with 103. Invalid vehicle, route or half-open time permit scope refuses 104."),
+                        Json::str("Independent axle-group observations must admit consistent nonnegative axle masses and composed gross. Measured bridge spans must fit one axle layout, and repeated drum volumes must intersect. Contradictory observations cannot produce admission."),
+                        Json::str("CompletedAudit preserves compliant, exceeded and indeterminate checks and every supplied input. Its admissible flag covers only the declared Sim rules and manifest; permission_to_release is always false."),
+                    ]),
+                ),
+                (
+                    "load_returns_inputs",
+                    Json::Arr(vec![
+                        Json::str("load returns --input PATH accepts fconc.load.returns.v1 with as_of_us, money, opening_lots and events. See fixtures/returns/lifecycle.json for a complete replay."),
+                        Json::str("Wet mass and contained physical_water_ug are canonical microgram integer strings; physical water is included in wet mass and is not SSD dosage. Density supplies derived volume only. Opening balances name unique source loads, original jobs, trucks, first contact, source evidence and exact carrying costs."),
+                        Json::str("Splits consume the entire parent into exact mass/water partitions and conserve carrying cost. Children retain source lineage, first contact, the inclusive fresh_until deadline and lifetime drum-turn limits. Expiry creates no children or money and preserves truck custody; explicit quarantine also preserves that custody in its child."),
+                        Json::str("Reassignment requires an independently accepting order and its explicit discharge term. Actual delivery checks the stored term and authority again without spending quantity twice. FirstContact and already observed named anchors are supported; an unconfirmed future named anchor refuses."),
+                        Json::str("Fresh reuse, stabilization and secondary-product transfers require source evidence plus destination-scoped authority. Disposal/reclaim remain available to expired or quarantined material under scoped permits. Every authority budget is shared across descendants; conflicting definitions refuse."),
+                        Json::str("Terminal batch/processor/reclaimer transfers are supplied material contributions, not modeled fresh batches or recovered-product yields. External wash water has a separate measured inflow and separately permitted terminal outflow. Incurred charges must name the original source job and remain separate from carrying cost."),
+                        Json::str("Exact semantic event retries preserve their first outcome without consuming inventory, authority budget or money twice. Refused requests preserve material/cost state while monotone time and valid cumulative-turn observations remain recorded. A changed event identity payload refuses 231."),
+                        Json::str("CompletedReplayAudit retains every event outcome, immutable genealogy, custody, conservation balances, job charges, water streams, authority use and full supplied input. permission_to_release is false; source authenticity, actual execution, material quality and operational ledger posting are outside this supplied Sim replay."),
+                    ]),
+                ),
+                (
+                    "dispatch_driver_qualification",
+                    Json::Arr(vec![
+                        Json::str("dispatch plan also accepts fconc.dispatch.driver-qualified-routes.v1: every return-qualified field plus driver_clocks and driver_assignments. Each roster entry holds a complete fconc.driver.clocks.v1 clock and explicit available on-duty intervals at the exact planning decision."),
+                        Json::str("Each assignment names an original generated candidate by pour, load, route, truck, batch_us and added_site_hold_us, plus driver, maximum air-mile radius and evidence. Duplicate, unmatched or rewritten identities refuse. Missing assignments withhold affected schedules."),
+                        Json::str("The generated outbound and return legs are driving; batching, site service and turnaround remain on-duty. Trips may replace only declared available OnDuty time; fixed work and rest remain unchanged. Every selected trip occupies its driver through complete return and turnaround."),
+                        Json::str("Insertion, repair and the exact comparator all audit complete chronological driver schedules. A driver can neither run overlapping trucks nor spend the same remaining duty allowance independently on multiple pours. Repair can reroute an incumbent even when its truck, plant and pump do not conflict."),
+                        Json::str("driver_qualification retains original candidate bindings and baseline clocks; driver_schedule contains selected assignments and reconstructed-clock audits separately for insertion, repair and oracle. Selected trips carry driver and stable driver_audit_ref links. One supplied driver is supported per generated timing."),
+                        Json::str("This mode is a supplied new-batch Sim decision. Driver records, applicable law, inventory completeness and actual execution are not authenticated; permission_to_release is false. Both rolling replan formats reject driver-qualified snapshots until duty-history continuity is bound."),
+                    ]),
+                ),
+                (
+                    "driver_clocks_inputs",
+                    Json::Arr(vec![
+                        Json::str("driver clocks --input PATH accepts fconc.driver.clocks.v1: one identified driver, exact decision and coverage, a supplied federal property-carrier rule pin, 60/7 or 70/8 cycle, carrier-day origin and complete ordered duty intervals. See fixtures/hos/driver_clocks_ordinary.json and driver_clocks_short_haul.json."),
+                        Json::str("Every instant and duration is a canonical integer string in microseconds. Segments partition coverage without gaps or overlap; missing support stays unknown. Fixed daily-rest, driving, elapsed-window, non-driving-break and cumulative-duty rules cannot be raised by input configuration."),
+                        Json::str("Carrier days are consecutive designated 24-hour periods. Air-mile radius is a supplied geodesic upper bound from the normal reporting location, independent of road travel time and distance. A short-haul claim includes return/release clocks and retained-record evidence."),
+                        Json::str("Ordinary thirty-minute breaks may combine non-driving statuses, including other on-duty work. The specific ready-mix waiting provision and construction restart have separate eligibility reports; an unproven exception never removes independent ordinary limits."),
+                        Json::str("CompletedAudit retains historical and planned findings, exception eligibility and exact clocks at the decision and planned end. Failed planned admission carries 105; a completed audit remains a successful calculation. Recorded evidence is supplied, not authenticated; permission_to_release is false. Split-sleeper extensions, adverse/emergency relief and general intrastate rules are outside this profile."),
+                    ]),
+                ),
+                (
+                    "load_adjust_inputs",
+                    Json::Arr(vec![
+                        Json::str("load adjust --input PATH accepts fconc.load.adjust.v1 with a versioned protocol, independent measured/physical starting quantities and an ordered receipt stream."),
+                        Json::str("Protocols are Forbidden, SingleBeforeDischarge or Incremental with an inclusive discharged-fraction bound. Authorizers, location/channel/time windows, per-increment caps, cumulative water, remaining binder and w/cm are checked independently."),
+                        Json::str("admit, mixing, sample and measured_discharge update only the measured book. actual_add and actual_discharge update only physical truth, even when an addition was unauthorized."),
+                        Json::str("Mixing revolutions are cumulative since the named increment. Representative samples name their increment. Repeated semantic receipts preserve the first outcome without changing either state; conflicting receipt reuse refuses 107."),
+                        Json::str("Every event id is a nonblank stable reference of at most 1024 UTF-8 bytes. Physical water sources require explicit quantities, including zero for known absence; missing or null sources refuse 198."),
+                        Json::str("Per-event protocol refusals remain visible in a completed audit alongside actual physical changes. Top-level success means the supplied replay completed; permission_to_actuate is always false."),
+                        Json::str("Discharge is homogeneous. Empty-load w/cm is null. The command adds no phase-evolution, strength, source-authentication or field-qualification claims."),
+                    ]),
+                ),
+                (
+                    "dispatch_replan_inputs",
+                    Json::Arr(vec![
+                        Json::str("dispatch replan --input PATH accepts fconc.dispatch.replan.v1 or fconc.dispatch.qualified-replan.v1 with initial, selection and 1..=32 ordered revisions."),
+                        Json::str("Legacy replay uses finite fconc.dispatch.plan.v1 snapshots. Qualified replay requires fconc.dispatch.load-qualified-routes.v1 for the initial snapshot and every revision; qualification cannot be downgraded. Each initial pour is explicitly selected by stable load/alternative names or waitlisted with trips=null."),
+                        Json::str("Each revision supplies a unique id, a complete scenario, an exact freeze_until_us string and explicit frozen pour/load identities. Decision clocks cannot move backward; each freeze horizon must be at or after its decision time."),
+                        Json::str("Started, completed, imminent and explicitly frozen trips retain their original phases. Keep downtime and other work in commitments; do not book retained trips again."),
+                        Json::str("A held partial pour retains discharged volume and occupied capacity and can resume when a feasible continuation returns. A withdrawn future start is never treated as executed just because the clock advances."),
+                        Json::str("Outputs distinguish complete-pour volume from discharged volume, preserve hold/search-limit reasons, and globally withhold new dispatch when retained capacity conflicts."),
+                        Json::str("Qualified replay applies all supplied ticket and measured-load checks before every revision. Only identities from the verified initial selection or private prior checkpoint can regenerate past starts; current evidence must match those historical candidates and the valid future candidates."),
+                        Json::str("Historical admitting audits remain distinct from current eligibility audits, with snapshot identities and canonical snapshot digests. A newly invalid fixed candidate holds its pour while its original occupancy and history remain recorded."),
+                        Json::str("The command verifies the original timetable and uses only internally produced checkpoints between revisions. It does not accept caller-authored checkpoints or establish evidence authenticity, complete route law, driver HOS, actual execution or dispatch permission."),
+                    ]),
+                ),
+                (
+                    "dispatch_route_simulation_inputs",
+                    Json::Arr(vec![
+                        Json::str("dispatch simulate --input PATH accepts fconc.dispatch.simulate.routes.v1 with a routes-only snapshot, insertion or repair strategy, and an exact until_us horizon."),
+                        Json::str("Optional delays add nonnegative batching, outbound, unloading and inbound microseconds per pour/load. Outages close complete resources over half-open intervals. Cancellations name a pour and at_us. desk_ranks orders simultaneous acquisitions by rank, then stable identities."),
+                        Json::str("The initial feasible schedule remains separate from actual batching, travel, pump service, washout and return events. Completed resources release before same-tick cancellations/outages and new acquisitions."),
+                        Json::str("Already batched undelivered material remains in truck custody; elapsed planned return times do not free that truck. requested_yd3 equals delivered_yd3 plus retained_yd3 plus unbatched_yd3 at every reported stop."),
+                        Json::str("EventLimit and WorkLimit produce degraded exit 4 with the complete partial state. Horizon and blocked states preserve unresolved loads. All exact quantities are canonical decimal strings, and the result binds the exact input bytes."),
+                        Json::str("This slice is TimingAndCapacityOnly with permission_to_release=false. Qualified ticket/load/return/driver snapshots refuse rather than silently losing their checks. Actual delayed phases do not recheck planned shift ends, driver hours, discharge terms or measured-load limits. It is not a sealed traffic world or operational release."),
+                    ]),
+                ),
+                (
+                    "dispatch_ticketed_simulation_inputs",
+                    Json::Arr(vec![
+                        Json::str("dispatch simulate --input PATH also accepts fconc.dispatch.simulate.ticketed.v1: an unchanged route-mode simulation document plus exactly one ticket per requested pour/load."),
+                        Json::str("Each ticket declares a dated edition, source, validity interval, clock anchor, start assessment, explicit minute/revolution limits, immutable observed first_contact or batch_start, and independent actual-event readings and release_forecast."),
+                        Json::str("Release admission uses actual batch completion and a nominal route forecast from that instant, without future realized disruptions. Pump admission uses actual arrival, queue and discharge-start clocks. Exact equality passes; failure 101 retains at the plant, and failure 102 returns undischarged material in truck custody."),
+                        Json::str("Revolution readings name actual departure_revs, arrival_revs and discharge_revs. Release forecasts separately supply to_discharge_revs and any future stated_anchor_revs; planned ticket alternatives are never substituted for actual readings."),
+                        Json::str("The report binds ticket contracts, gate decisions, exact clock/counter snapshots and causal physical event indices. Finish assessment refuses explicitly. TimingCapacityAndSuppliedDischargeTerms remains supplied Sim data with permission_to_release=false; measured-load, driver-hours and source authentication are outside this mode."),
+                    ]),
+                ),
+                (
+                    "dispatch_simulation_inputs",
+                    Json::Arr(vec![
+                        Json::str("dispatch simulate --input PATH accepts fconc.dispatch.simulate.v1: initial finite plan snapshot, until_us, budget and ordered events."),
+                        Json::str("budget requires exact max_records and max_decisions strings. Events carry unique id, at_us and kind: release_order with order, cancel_unstarted with pour, or block_resource with commitment."),
+                        Json::str("Completed resources release before same-time reveals; reveals revalidate the schedule before batch acquisition. Only acquired trips generate physical completion events."),
+                        Json::str("cancel_unstarted withdraws only unstarted loads. Acquired trips retain their supplied phases. This timing/capacity simulation does not dispose of returned material or provide load/HOS/quality admission."),
+                        Json::str("A complete clock horizon may still contain waitlisted orders. Exit 4 reports the last committed event tick when a record or decision budget ends the run."),
+                    ]),
+                ),
+                (
+                    "dispatch_economics_inputs",
+                    Json::Arr(vec![
+                        Json::str("dispatch economics --input PATH accepts fconc.dispatch.economics.v1 containing a route-mode or ticketed route simulation and a complete economic contract."),
+                        Json::str("Every requested pour/load needs terms: promised_by_us, initial service/return valuations, delay quanta per microsecond, unserved/cancellation charges and retained-return quanta per cubic yard."),
+                        Json::str("The contract preserves project, covered period and monetary axes. Positive discount knots start at the decision with factor one and use exact interpolation without extrapolation."),
+                        Json::str("Actual lifecycle events drive the same exposure identities through recognition, remeasurement and release. Dated payments are explicit full settlements after final outcomes; a budget-limited boundary defers same-time cash."),
+                        Json::str("Ticketed execution uses the same internally admitted physical run. A ticket refusal affects losses through actual Held and Retained events; no refusal code is itself priced. The hashed execution includes the supplied ticket contracts and causal gate checks."),
+                        Json::str("Outputs retain the execution, every causal posting, open obligations, actual cash and an exact zero-residual PV reconciliation. Supplied additive losses do not establish profit, a policy score, sealer qualification or dispatch permission."),
+                    ]),
+                ),
+                (
+                    "mix_inputs",
+                    Json::Arr(vec![
+                        Json::str("mix solve --input PATH accepts fconc.mix.solve.v1; mix check additionally requires --recipe PATH with fconc.mix.recipe.v1 or a saved solve envelope."),
+                        Json::str("Pin FullDeficitAbsorption and a nominal USD year. Use exact decimal strings or numerator/denominator string objects for quantities."),
+                        Json::str("Cement, Scm and Filler use DryParticle density. Aggregate uses SSD density, oven-dry stock, and oven-dry moisture/absorption fractions."),
+                        Json::str("The solver checks absolute volume, dosage water, finite stocks, minimum cementitious content, maximum water/cementitious ratio and maximum SCM fraction."),
+                        Json::str("A complete optimum includes an independently verified original-row dual certificate. Budget exit 4 keeps a checked feasible batch and only a verified lower bound/gap when available."),
+                        Json::str("The checker does not rerun optimization. It reports every original row and nonnegativity slack; a well-formed infeasible recipe is a completed audit with feasible=false."),
+                        Json::str("Saved results must match exact scenario bytes, complete reconstructed masses and source properties, and their original-row proof. These supplied Sim results confer no material qualification or batching permission."),
                     ]),
                 ),
                 (
@@ -759,7 +937,23 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::KilnClinker => kiln::clinker(args)?,
         Verb::KilnCalcine => kiln::calcine(args)?,
         Verb::BatchWater => water::balance(args)?,
+        Verb::YieldAudit => yield_audit::replay(args)?,
+        Verb::DispatchPlan => dispatch_plan::plan(args)?,
+        Verb::DispatchReplan => dispatch_plan::replan(args)?,
+        Verb::DispatchSimulate => return dispatch_plan::simulate(args),
+        Verb::DispatchEconomics => return dispatch_plan::economics(args),
+        Verb::RawmixSolve => return rawmix::solve(args),
+        Verb::MixSolve => return mix::solve(args),
+        Verb::MixCheck => mix::check(args)?,
+        Verb::MaturityApplicability => maturity::replay(args)?,
+        Verb::RawmixCheck => rawmix_check::check(args)?,
+        Verb::MarketReserve => market_reserve::compare(args)?,
+        Verb::DispatchReservations => reservations::replay(args)?,
         Verb::LoadCheck => load::check(args)?,
+        Verb::LoadAdjust => adjustment::run(args)?,
+        Verb::LoadLimits => load_limits::run(args)?,
+        Verb::LoadReturns => load_returns::run(args)?,
+        Verb::DriverClocks => driver_clocks::run(args)?,
         Verb::QualityFcr => quality_fcr(args)?,
         Verb::QualityEvaluate => quality_evaluate(args)?,
         Verb::QualityCores => cores::check(args)?,

@@ -11,7 +11,9 @@ Std-only, zero-dependency offline source-registry and first-print manifest inges
 
 ## Outputs
 
-- Parsed `SourceRegistry` and verified `ManifestRow` records with explicit `FetchOutcome` classification.
+- `verify_capture_observations` returns stored responses and transport failures in capture order. A failure
+  with `store: null` carries its registered source, capture time and diagnostic and has no snapshot bytes.
+  `verify_manifest_rows` validates the whole manifest and returns the stored response rows for object consumers.
 - Refusals with registered codes (`250` unknown `source_id`, `272` missing archived object, `276` unproven
   `TrueZeroRecords` / empty-body classification error).
 
@@ -21,6 +23,7 @@ Std-only, zero-dependency offline source-registry and first-print manifest inges
 - Every manifest row must cite a registered `source_id` in `registries/sources.toml` (`FCONC-REF-250`).
 - Every repo-stored manifest row must exist on disk with exact declared byte length (`FCONC-REF-272`, no
   silent stand-in fallback).
+- A failed poll can never supply a reporting period, publication time, or evidence of true zero.
 - Empty bodies (`bytes == 0`) or `TrueZeroRecords` without evidence refuse `FCONC-REF-276`.
 
 ## Refusals

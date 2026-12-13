@@ -1,0 +1,97 @@
+{
+  "schema": "fconc.driver.clocks.v1",
+  "driver": "driver-ana",
+  "as_of_us": "7200000000",
+  "coverage": {
+    "start_us": "-122400000000",
+    "end_us": "39600000000"
+  },
+  "rule": {
+    "id": "federal-property-carrier",
+    "source": "49 CFR 395.1, 395.2 and 395.3",
+    "edition": "2025",
+    "valid_from_us": "-2592000000000",
+    "valid_until_us": "2592000000000"
+  },
+  "cycle": "SixtyInSeven",
+  "carrier_day_origin_us": "0",
+  "records_evidence": "supplied-contiguous-duty-records-and-planned-suffix",
+  "reporting_location": "plant-home",
+  "segments": [
+    {
+      "id": "restart",
+      "start_us": "-122400000000",
+      "end_us": "0",
+      "duty": {
+        "kind": "OffDuty"
+      },
+      "max_air_miles": null,
+      "evidence": "supplied-complete-clock-restart"
+    },
+    {
+      "id": "pre-trip",
+      "start_us": "0",
+      "end_us": "3600000000",
+      "duty": {
+        "kind": "OnDuty"
+      },
+      "max_air_miles": null,
+      "evidence": "supplied-complete-clock-pre-trip"
+    },
+    {
+      "id": "outbound",
+      "start_us": "3600000000",
+      "end_us": "18000000000",
+      "duty": {
+        "kind": "Driving"
+      },
+      "max_air_miles": null,
+      "evidence": "supplied-complete-clock-outbound"
+    },
+    {
+      "id": "site-wait",
+      "start_us": "18000000000",
+      "end_us": "19800000000",
+      "duty": {
+        "kind": "Waiting",
+        "location": "Jobsite",
+        "other_work": true
+      },
+      "max_air_miles": null,
+      "evidence": "supplied-complete-clock-site-wait"
+    },
+    {
+      "id": "return",
+      "start_us": "19800000000",
+      "end_us": "34200000000",
+      "duty": {
+        "kind": "Driving"
+      },
+      "max_air_miles": null,
+      "evidence": "supplied-complete-clock-return"
+    },
+    {
+      "id": "plant-work",
+      "start_us": "34200000000",
+      "end_us": "36000000000",
+      "duty": {
+        "kind": "OnDuty"
+      },
+      "max_air_miles": null,
+      "evidence": "supplied-complete-clock-plant-work"
+    },
+    {
+      "id": "next-delivery",
+      "start_us": "36000000000",
+      "end_us": "39600000000",
+      "duty": {
+        "kind": "Driving"
+      },
+      "max_air_miles": null,
+      "evidence": "supplied-complete-clock-next-delivery"
+    }
+  ],
+  "short_haul": [],
+  "ready_mixed": true,
+  "construction_restart": null
+}

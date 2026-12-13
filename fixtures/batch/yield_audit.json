@@ -1,0 +1,21 @@
+{
+  "schema": "fconc.yield.audit.v1",
+  "support": {"plant":"plant-A","silo":"cement-1","start_us":"0","end_us":"1000000"},
+  "batch_scale": "hopper-1",
+  "stock": {
+    "opening_lb": {"low":"10000","high":"10000"},
+    "receipts_lb":"5000",
+    "closing_lb": {"low":"9200","high":"9200"},
+    "other_withdrawals_lb":"200"
+  },
+  "loads": [{
+    "id":"L1","batched_us":"500000","gross_lb":"69500","tare_lb":"30000",
+    "components":[{"id":"cement","lb":"5639.2"},{"id":"aggregates","lb":"30800"},{"id":"water","lb":"3100"}],
+    "design_cement_lb":"5600","ticketed_yd3":"10","measured_pcf":"148","reference_pcf":"146"
+  }],
+  "weighed_cement":{
+    "evidence":"check-bin-weighing-17","instrument":"independent-bin-2",
+    "support":{"plant":"plant-A","silo":"cement-1","start_us":"0","end_us":"1000000"},
+    "load_ids":["L1"],"net_lb":{"low":"5600","high":"5600"}
+  }
+}

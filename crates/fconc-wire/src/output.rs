@@ -340,6 +340,151 @@ pub fn schema_json(id: &str) -> Option<Json> {
         "FMT-KILN-CLINKER-OUT-1" => &["scope", "route", "basis", "result", "limitation"],
         "FMT-KILN-CALCINE-IN-1" => Verb::KilnCalcine.spec().arguments,
         "FMT-KILN-CALCINE-OUT-1" => &["scope", "solids", "co2", "carbon", "limitation"],
+        "FMT-MARKET-RESERVE-IN-1" => &["schema", "plant_window", "terms", "award_probabilities"],
+        "FMT-MARKET-RESERVE-OUT-1" => &[
+            "scope",
+            "input_digest",
+            "resource",
+            "volume_yd3",
+            "nominal_usd_year",
+            "reserved",
+            "converted",
+            "expired",
+            "firm",
+            "break_even",
+            "valuations",
+        ],
+        "FMT-YIELD-AUDIT-IN-1" => {
+            &["schema", "support", "batch_scale", "stock", "loads", "weighed_cement", "calibrations"]
+        }
+        "FMT-YIELD-AUDIT-OUT-1" => &["scope", "input_digest", "loads", "period", "limitation"],
+        "FMT-MIX-SOLVE-IN-1" => &[
+            "schema", "water_model", "nominal_usd_year", "volume_m3", "air_fraction",
+            "dosage_water_kg", "water_density_kg_m3", "water_usd_per_kg",
+            "minimum_cementitious_kg", "max_water_cementitious_ratio", "max_scm_fraction",
+            "materials", "max_pivots",
+        ],
+        "FMT-MIX-SOLVE-OUT-1" => &[
+            "scope", "input_digest", "nominal_usd_year", "water_model", "limits",
+            "solve_status", "verified_optimal", "batch", "minimum_cost_usd", "certificate",
+            "incumbent_cost_usd", "budget_code", "lower_bound", "gap_usd", "degraded_reason", "limitation",
+        ],
+        "FMT-MIX-CHECK-IN-1" => Verb::MixCheck.spec().arguments,
+        "FMT-MIX-CHECK-OUT-1" => &[
+            "scope", "input_digest", "recipe_digest", "nominal_usd_year", "water_model", "limits",
+            "feasible", "verified_optimal", "candidate_cost_usd", "verified_lower_bound_usd",
+            "gap_usd", "batch", "constraints", "limitation",
+        ],
+        "FMT-DISPATCH-ECONOMICS-IN-1" => &["schema", "simulation", "contract"],
+        "FMT-DISPATCH-ECONOMICS-OUT-1" => &[
+            "schema", "scope", "conduct_scope", "accounting_scope", "permission_to_release", "input_digest",
+            "result_digest", "result_digest_domain", "planning", "execution", "money", "economic_horizon_us",
+            "payment_horizon_inclusive", "exposure_count", "open_exposure_count", "unresolved_outcome_count",
+            "outcomes", "postings", "exposures", "cash_flows", "applied_payments", "deferred_payments",
+            "totals", "supplied", "limitations",
+        ],
+        "FMT-DISPATCH-SIMULATE-IN-1" => &["schema", "initial", "until_us", "events", "budget"],
+        "FMT-DISPATCH-SIMULATE-OUT-1" => &[
+            "schema", "scope", "conduct_scope", "permission_to_release", "input_digest",
+            "started_at_us", "as_of_us", "until_us", "stop", "pending_at_us", "work", "batched_yd3",
+            "discharged_yd3", "returned_yd3", "cancelled_pours", "executions", "decisions",
+            "trace", "trace_digest", "trace_digest_algorithm", "limitations",
+        ],
+        "FMT-DISPATCH-REPLAN-IN-1" => &["schema", "initial", "selection", "revisions"],
+        "FMT-DISPATCH-REPLAN-OUT-1" => &[
+            "scope", "input_digest", "history_basis", "conduct_scope", "initial_as_of_us",
+            "initial_pours", "initial_snapshot", "permission_to_release", "input_digest_scope",
+            "replay_work", "revisions", "limitation",
+        ],
+        "FMT-DISPATCH-PLAN-IN-1" => &[
+            "schema",
+            "as_of_us",
+            "resources",
+            "commitments",
+            "pours",
+            "routes",
+            "shifts",
+            "tickets",
+            "route_segments",
+            "load_evidence",
+            "returned_inventory",
+        ],
+        "FMT-DISPATCH-PLAN-OUT-1" => &[
+            "scope",
+            "input_digest",
+            "objective",
+            "served_yd3",
+            "pours",
+            "oracle",
+            "repair",
+            "generation",
+            "conduct_scope",
+            "ticket_qualification",
+            "load_qualification",
+            "return_qualification",
+            "driver_qualification",
+            "driver_schedule",
+            "permission_to_release",
+        ],
+        "FMT-RAWMIX-SOLVE-IN-1" => &[
+            "schema",
+            "basis",
+            "lsf_convention",
+            "set_kind",
+            "nominal_usd_year",
+            "dry_tonnes",
+            "windows",
+            "lots",
+            "members",
+            "outer_box",
+            "max_pivots",
+            "conduct_scope",
+            "ticket_qualification",
+        ],
+        "FMT-RAWMIX-SOLVE-OUT-1" => &[
+            "scope",
+            "input_digest",
+            "certificate_scope",
+            "basis",
+            "lsf_convention",
+            "nominal_usd_year",
+            "total_dry_t",
+            "minimum_cost_usd",
+            "draws",
+            "members",
+            "outer_box",
+            "certificate",
+            "limitation",
+        ],
+        "FMT-MATURITY-APPLICABILITY-IN-1" => {
+            &["schema", "mix_version", "dosage_w_cm", "first_contact_us", "as_of_us", "clock", "history", "calibration"]
+        }
+        "FMT-MATURITY-APPLICABILITY-OUT-1" => {
+            &["scope", "input_digest", "clock", "exposures", "applicability", "limitation"]
+        }
+        "FMT-RAWMIX-CHECK-IN-1" => &["scenario", "recipe"],
+        "FMT-RAWMIX-CHECK-OUT-1" => &[
+            "scope",
+            "input_digest",
+            "recipe_digest",
+            "certificate_scope",
+            "nominal_usd_year",
+            "feasible_on_set",
+            "verified_optimal",
+            "draw_cost_usd",
+            "constraints",
+        ],
+        "FMT-DISPATCH-RESERVATIONS-IN-1" => Verb::DispatchReservations.spec().arguments,
+        "FMT-DISPATCH-RESERVATIONS-OUT-1" => &[
+            "scope",
+            "input_digest",
+            "as_of_us",
+            "applied_events",
+            "duplicate_events",
+            "allocations",
+            "availability",
+            "limitation",
+        ],
         "FMT-BATCH-WATER-IN-1" => Verb::BatchWater.spec().arguments,
         "FMT-BATCH-WATER-OUT-1" => &[
             "scope",
@@ -350,6 +495,35 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "phases",
             "wash_solids",
             "limitation",
+        ],
+        "FMT-LOAD-LIMITS-IN-1" => &[
+            "schema", "units", "context", "gross", "required_constraints", "constraints",
+        ],
+        "FMT-LOAD-LIMITS-OUT-1" => &[
+            "scope", "input_digest", "evaluation", "rule_scope", "permission_to_release", "units",
+            "verdict", "admissible", "admission_refusal", "gross_lb", "findings", "constraints",
+            "supplied", "limitation",
+        ],
+        "FMT-LOAD-RETURNS-IN-1" => &["schema", "as_of_us", "money", "opening_lots", "events"],
+        "FMT-LOAD-RETURNS-OUT-1" => &[
+            "scope", "input_digest", "input_digest_scope", "evaluation", "permission_to_release", "supplied", "as_of_us",
+            "last_observed_us", "money", "events", "lots", "custody", "balances", "charges",
+            "wash_water", "authorities", "unique_events", "duplicate_events", "refused_events", "limitation",
+        ],
+        "FMT-DRIVER-CLOCKS-IN-1" => &[
+            "schema", "driver", "as_of_us", "coverage", "rule", "cycle", "carrier_day_origin_us",
+            "records_evidence", "reporting_location", "segments", "short_haul", "ready_mixed", "construction_restart",
+        ],
+        "FMT-DRIVER-CLOCKS-OUT-1" => &[
+            "scope", "input_digest", "input_digest_scope", "evaluation", "rule_scope", "permission_to_release",
+            "supplied", "driver", "as_of_us", "evaluated_through_us", "admissible", "admission_refusal",
+            "findings", "exceptions", "at_decision", "at_end", "limitation",
+        ],
+        "FMT-LOAD-ADJUST-IN-1" => &["schema", "protocol", "measured", "physical", "events"],
+        "FMT-LOAD-ADJUST-OUT-1" => &[
+            "scope", "input_digest", "evaluation", "permission_to_actuate", "protocol", "initial",
+            "unique_events", "duplicate_events", "refused_measured_events", "events", "measured",
+            "physical", "admitted_records", "sample_receipts", "actual_additions", "limitation",
         ],
         "FMT-LOAD-CHECK-IN-1" => Verb::LoadCheck.spec().arguments,
         "FMT-LOAD-CHECK-OUT-1" => &[
@@ -432,7 +606,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
         ],
         _ => &[],
     };
-    Some(Json::obj(vec![
+    let mut fields = vec![
         ("id", Json::str(id)),
         ("fields", Json::Arr(descriptions.iter().map(|v| Json::str(v)).collect())),
         (
@@ -472,5 +646,59 @@ pub fn schema_json(id: &str) -> Option<Json> {
                     .collect(),
             ),
         ),
+    ];
+    if let Some(variants) = dispatch_simulation_schema(id, descriptions) {
+        fields.push(("variants", variants));
+    }
+    if id == "FMT-DISPATCH-ECONOMICS-IN-1" {
+        fields.push(("simulation_variants", Json::Arr(vec![
+            Json::str("fconc.dispatch.simulate.routes.v1"),
+            Json::str("fconc.dispatch.simulate.ticketed.v1"),
+        ])));
+    }
+    Some(Json::obj(fields))
+}
+
+fn dispatch_simulation_schema(id: &str, finite_fields: &[&str]) -> Option<Json> {
+    let (finite_schema, route_schema, route_fields, ticketed_schema, ticketed_fields):
+        (&str, &str, &[&str], &str, &[&str]) = match id {
+        "FMT-DISPATCH-SIMULATE-IN-1" => (
+            "fconc.dispatch.simulate.v1",
+            "fconc.dispatch.simulate.routes.v1",
+            &[
+                "schema", "snapshot", "strategy", "until_us", "delays", "outages", "cancellations", "desk_ranks",
+                "max_events", "max_work",
+            ],
+            "fconc.dispatch.simulate.ticketed.v1",
+            &["schema", "simulation", "tickets"],
+        ),
+        "FMT-DISPATCH-SIMULATE-OUT-1" => (
+            "fconc.dispatch.simulation-report.v1",
+            "fconc.dispatch.simulate.routes.report.v1",
+            &[
+                "schema", "scope", "conduct_scope", "permission_to_release", "execution_model", "input_digest",
+                "result_digest", "result_digest_domain", "planning", "execution_policy", "as_of_us", "until_us",
+                "stopped_at_us", "stop", "budget_limited", "work", "volume_balance", "loads", "events", "supplied",
+            ],
+            "fconc.dispatch.simulate.ticketed.report.v1",
+            &[
+                "schema", "scope", "conduct_scope", "permission_to_release", "execution_model", "input_digest",
+                "result_digest", "result_digest_domain", "planning", "execution_policy", "as_of_us", "until_us",
+                "stopped_at_us", "stop", "budget_limited", "work", "volume_balance", "loads", "events",
+                "ticket_assessment", "release_prediction", "ticket_contracts", "ticket_checks", "supplied",
+            ],
+        ),
+        _ => return None,
+    };
+    let variant = |schema: &str, fields: &[&str]| {
+        Json::obj(vec![
+            ("schema", Json::str(schema)),
+            ("fields", Json::Arr(fields.iter().map(|field| Json::str(field)).collect())),
+        ])
+    };
+    Some(Json::Arr(vec![
+        variant(finite_schema, finite_fields),
+        variant(route_schema, route_fields),
+        variant(ticketed_schema, ticketed_fields),
     ]))
 }

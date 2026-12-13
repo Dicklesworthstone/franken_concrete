@@ -1,0 +1,293 @@
+{
+  "schema": "fconc.load.limits.v1",
+  "units": {
+    "mass": "lb",
+    "spacing": "ft",
+    "volume": "yd3"
+  },
+  "context": {
+    "vehicle": "sim/truck-5",
+    "route_segments": [
+      "sim/segment-A",
+      "sim/segment-B"
+    ],
+    "at_us": "1000",
+    "axle_count": "5",
+    "route_rule": {
+      "id": "sim/route-rule",
+      "edition": "sim-v1",
+      "source": "supplied/simulation-only",
+      "precedence": [
+        "sim/route-rule"
+      ]
+    }
+  },
+  "gross": {
+    "tare": {
+      "value": "30000",
+      "uncertainty": "20",
+      "evidence": "sim/certified-tare"
+    },
+    "batches": [
+      {
+        "value": "39000",
+        "uncertainty": "20",
+        "evidence": "sim/batch-scale"
+      }
+    ],
+    "retained": {
+      "value": "600",
+      "uncertainty": "5",
+      "evidence": "sim/retained-material"
+    },
+    "fuel_water": {
+      "value": "350",
+      "uncertainty": "5",
+      "evidence": "sim/fuel-water"
+    }
+  },
+  "required_constraints": [
+    "outer-bridge",
+    "scoped-permit",
+    "statutory-gross",
+    "vehicle-gvwr",
+    "route-posting",
+    "steer",
+    "inner-tandem",
+    "rear-tandem",
+    "drum-capacity"
+  ],
+  "constraints": [
+    {
+      "id": "outer-bridge",
+      "kind": "Bridge",
+      "scope": {
+        "kind": "Gross"
+      },
+      "rule": {
+        "id": "sim/bridge-arithmetic",
+        "edition": "sim-v1",
+        "source": "supplied/simulation-only",
+        "precedence": [
+          "sim/bridge-arithmetic"
+        ]
+      },
+      "limit": {
+        "kind": "Bridge",
+        "spacing_ft": {
+          "value": "35",
+          "uncertainty": "0",
+          "evidence": "sim/axle-spacing"
+        },
+        "rounding": {
+          "tie": "HalfUp",
+          "table_edition": "sim-nearest-500-v1"
+        },
+        "spacing_convention": {
+          "kind": "MeasuredInterval"
+        }
+      },
+      "observation": null,
+      "permit": null
+    },
+    {
+      "id": "scoped-permit",
+      "kind": "Permit",
+      "scope": {
+        "kind": "Gross"
+      },
+      "rule": {
+        "id": "sim/scoped-permit-rule",
+        "edition": "sim-v1",
+        "source": "supplied/simulation-only",
+        "precedence": [
+          "sim/scoped-permit-rule"
+        ]
+      },
+      "limit": {
+        "kind": "Fixed",
+        "value": "74000"
+      },
+      "observation": null,
+      "permit": {
+        "evidence": "sim/permit-observation",
+        "vehicle": "sim/truck-5",
+        "route_segments": [
+          "sim/segment-A",
+          "sim/segment-B"
+        ],
+        "valid_from_us": "0",
+        "valid_until_us": "2000"
+      }
+    },
+    {
+      "id": "statutory-gross",
+      "kind": "Gross",
+      "scope": {
+        "kind": "Gross"
+      },
+      "rule": {
+        "id": "sim/statutory-gross-rule",
+        "edition": "sim-v1",
+        "source": "supplied/simulation-only",
+        "precedence": [
+          "sim/statutory-gross-rule"
+        ]
+      },
+      "limit": {
+        "kind": "Fixed",
+        "value": "80000"
+      },
+      "observation": null,
+      "permit": null
+    },
+    {
+      "id": "vehicle-gvwr",
+      "kind": "GVWR",
+      "scope": {
+        "kind": "Gross"
+      },
+      "rule": {
+        "id": "sim/vehicle-gvwr-rule",
+        "edition": "sim-v1",
+        "source": "supplied/simulation-only",
+        "precedence": [
+          "sim/vehicle-gvwr-rule"
+        ]
+      },
+      "limit": {
+        "kind": "Fixed",
+        "value": "76000"
+      },
+      "observation": null,
+      "permit": null
+    },
+    {
+      "id": "route-posting",
+      "kind": "Posting",
+      "scope": {
+        "kind": "Gross"
+      },
+      "rule": {
+        "id": "sim/route-posting-rule",
+        "edition": "sim-v1",
+        "source": "supplied/simulation-only",
+        "precedence": [
+          "sim/route-posting-rule"
+        ]
+      },
+      "limit": {
+        "kind": "Fixed",
+        "value": "72000"
+      },
+      "observation": null,
+      "permit": null
+    },
+    {
+      "id": "steer",
+      "kind": "Axle",
+      "scope": {
+        "kind": "AxleGroup",
+        "first": "1",
+        "last": "1"
+      },
+      "rule": {
+        "id": "sim/steer-rule",
+        "edition": "sim-v1",
+        "source": "supplied/simulation-only",
+        "precedence": [
+          "sim/steer-rule"
+        ]
+      },
+      "limit": {
+        "kind": "Fixed",
+        "value": "12000"
+      },
+      "observation": {
+        "value": "11000",
+        "uncertainty": "0",
+        "evidence": "sim/steer-scale"
+      },
+      "permit": null
+    },
+    {
+      "id": "inner-tandem",
+      "kind": "Axle",
+      "scope": {
+        "kind": "AxleGroup",
+        "first": "2",
+        "last": "3"
+      },
+      "rule": {
+        "id": "sim/inner-tandem-rule",
+        "edition": "sim-v1",
+        "source": "supplied/simulation-only",
+        "precedence": [
+          "sim/inner-tandem-rule"
+        ]
+      },
+      "limit": {
+        "kind": "Fixed",
+        "value": "34000"
+      },
+      "observation": {
+        "value": "35000",
+        "uncertainty": "50",
+        "evidence": "sim/inner-group-scale"
+      },
+      "permit": null
+    },
+    {
+      "id": "rear-tandem",
+      "kind": "Axle",
+      "scope": {
+        "kind": "AxleGroup",
+        "first": "4",
+        "last": "5"
+      },
+      "rule": {
+        "id": "sim/rear-tandem-rule",
+        "edition": "sim-v1",
+        "source": "supplied/simulation-only",
+        "precedence": [
+          "sim/rear-tandem-rule"
+        ]
+      },
+      "limit": {
+        "kind": "Fixed",
+        "value": "34000"
+      },
+      "observation": {
+        "value": "23950",
+        "uncertainty": "0",
+        "evidence": "sim/rear-group-scale"
+      },
+      "permit": null
+    },
+    {
+      "id": "drum-capacity",
+      "kind": "Drum",
+      "scope": {
+        "kind": "DrumVolume"
+      },
+      "rule": {
+        "id": "sim/drum-capacity-rule",
+        "edition": "sim-v1",
+        "source": "supplied/simulation-only",
+        "precedence": [
+          "sim/drum-capacity-rule"
+        ]
+      },
+      "limit": {
+        "kind": "Fixed",
+        "value": "9"
+      },
+      "observation": {
+        "value": "8",
+        "uncertainty": "0.1",
+        "evidence": "sim/drum-volume"
+      },
+      "permit": null
+    }
+  ]
+}

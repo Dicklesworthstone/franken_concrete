@@ -1,0 +1,121 @@
+{
+  "schema": "fconc.load.adjust.v1",
+  "protocol": {
+    "source": "sim/order-A/water-clause",
+    "edition": "v1",
+    "mode": {
+      "kind": "Incremental",
+      "max_discharged_fraction": "0.1"
+    },
+    "max_wcm": "0.5",
+    "max_total_kg": "12",
+    "authorizers": [
+      "buyer"
+    ],
+    "permits": [
+      {
+        "location": "Site",
+        "automated": false,
+        "earliest_s": "5",
+        "latest_s": "100",
+        "increment_max_kg": "6"
+      }
+    ],
+    "min_mixing_revs": "30"
+  },
+  "measured": {
+    "mass_kg": "1000",
+    "cementitious_kg": "100",
+    "dosage_water_kg": "40"
+  },
+  "physical": {
+    "mass_kg": "1000",
+    "cementitious_kg": "100",
+    "metered_kg": "40",
+    "ice_kg": "0",
+    "admixture_water_kg": "0",
+    "wash_water_kg": "0",
+    "wash_solids_kg": "0",
+    "aggregates": [],
+    "uptake": "Delayed"
+  },
+  "events": [
+    {
+      "kind": "measured_discharge",
+      "id": "preliminary-measured",
+      "kg": "100"
+    },
+    {
+      "kind": "actual_discharge",
+      "id": "preliminary-actual",
+      "kg": "100"
+    },
+    {
+      "kind": "admit",
+      "id": "water-first",
+      "authority": "buyer",
+      "kg": "5",
+      "location": "Site",
+      "automated": false,
+      "elapsed_s": "10"
+    },
+    {
+      "kind": "actual_add",
+      "id": "hose-first",
+      "authority": "buyer",
+      "kg": "5"
+    },
+    {
+      "kind": "mixing",
+      "id": "mix-first",
+      "increment": "water-first",
+      "revolutions": "30"
+    },
+    {
+      "kind": "sample",
+      "id": "sample-first",
+      "increment": "water-first"
+    },
+    {
+      "kind": "admit",
+      "id": "water-excess",
+      "authority": "buyer",
+      "kg": "5",
+      "location": "Site",
+      "automated": false,
+      "elapsed_s": "20"
+    },
+    {
+      "kind": "actual_add",
+      "id": "hose-excess",
+      "authority": null,
+      "kg": "5"
+    },
+    {
+      "kind": "admit",
+      "id": "water-fits",
+      "authority": "buyer",
+      "kg": "4",
+      "location": "Site",
+      "automated": false,
+      "elapsed_s": "30"
+    },
+    {
+      "kind": "actual_add",
+      "id": "hose-fits",
+      "authority": "buyer",
+      "kg": "4"
+    },
+    {
+      "kind": "mixing",
+      "id": "mix-fits",
+      "increment": "water-fits",
+      "revolutions": "30"
+    },
+    {
+      "kind": "sample",
+      "id": "sample-fits",
+      "increment": "water-fits"
+    }
+  ]
+}

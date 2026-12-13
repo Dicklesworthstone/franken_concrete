@@ -1,0 +1,315 @@
+{
+  "schema": "fconc.load.returns.v1",
+  "as_of_us": "600000000",
+  "money": {
+    "currency": "USD",
+    "nominal_year": 2026,
+    "basis": "delivered"
+  },
+  "opening_lots": [
+    {
+      "id": "returned-root",
+      "source_load": "load-original",
+      "source_ticket": "ticket-original-v1",
+      "job": "job-original",
+      "truck": "truck-1",
+      "source_mass_ug": "24000000000000",
+      "mass_ug": "10000000000000",
+      "physical_water_ug": "1000000000000",
+      "density_kg_m3": "2400",
+      "density_evidence": "measured-density-return",
+      "first_contact_us": "0",
+      "reading": {
+        "at_us": "600000000",
+        "revolutions": "50"
+      },
+      "fresh_until_us": "3600000000",
+      "max_revolutions": "300",
+      "freshness_evidence": "supplied-material-freshness-v1",
+      "reason": "Leftover",
+      "source_evidence": "supplied-return-weighing-and-custody",
+      "scm_lots": [
+        "fly-ash-lot-1"
+      ],
+      "additions": [
+        {
+          "id": "original-water-observation",
+          "at_us": "300000000",
+          "mass_ug": "100000000000",
+          "physical_water_ug": "100000000000",
+          "evidence": "supplied-original-addition-record"
+        }
+      ],
+      "reuse_authority": {
+        "id": "source-reuse-record",
+        "source_load": "load-original",
+        "valid_from_us": "0",
+        "valid_until_us": "7200000000",
+        "evidence": "supplied-source-lot-assessment"
+      },
+      "carrying_cost_quanta": "1000000000"
+    }
+  ],
+  "events": [
+    {
+      "id": "split-three",
+      "at_us": "610000000",
+      "kind": "split",
+      "lot": "returned-root",
+      "children": [
+        {
+          "id": "for-order",
+          "mass_ug": "3000000000000",
+          "physical_water_ug": "300000000000"
+        },
+        {
+          "id": "for-batch",
+          "mass_ug": "2000000000000",
+          "physical_water_ug": "200000000000"
+        },
+        {
+          "id": "for-cleanup",
+          "mass_ug": "5000000000000",
+          "physical_water_ug": "500000000000"
+        }
+      ]
+    },
+    {
+      "id": "accept-order",
+      "at_us": "620000000",
+      "kind": "reassign",
+      "lot": "for-order",
+      "child": "reassigned-order",
+      "order": "order-independent",
+      "authority": {
+        "id": "independent-purchase",
+        "source_load": "load-original",
+        "purpose": "Reassign",
+        "destination": "order-independent",
+        "valid_from_us": "0",
+        "valid_until_us": "7200000000",
+        "max_mass_ug": "3000000000000",
+        "evidence": "supplied:independent-purchase"
+      },
+      "term": {
+        "source": "purchaser",
+        "source_ref": "independent-order-purchase-document",
+        "edition": "C94-24-supplied",
+        "anchor": "first-contact",
+        "valid_from_us": "0",
+        "valid_until_us": "7200000000",
+        "limit_min": "60",
+        "limit_revs": "300"
+      },
+      "stated_anchor": null,
+      "revolutions": "60",
+      "forecast": {
+        "to_discharge_us": "60000000",
+        "latency_us": "0",
+        "to_discharge_revs": "20",
+        "latency_revs": "0"
+      }
+    },
+    {
+      "id": "accept-order",
+      "at_us": "620000000",
+      "kind": "reassign",
+      "lot": "for-order",
+      "child": "reassigned-order",
+      "order": "order-independent",
+      "authority": {
+        "id": "independent-purchase",
+        "source_load": "load-original",
+        "purpose": "Reassign",
+        "destination": "order-independent",
+        "valid_from_us": "0",
+        "valid_until_us": "7200000000",
+        "max_mass_ug": "3000000000000",
+        "evidence": "supplied:independent-purchase"
+      },
+      "term": {
+        "source": "purchaser",
+        "source_ref": "independent-order-purchase-document",
+        "edition": "C94-24-supplied",
+        "anchor": "first-contact",
+        "valid_from_us": "0",
+        "valid_until_us": "7200000000",
+        "limit_min": "60",
+        "limit_revs": "300"
+      },
+      "stated_anchor": null,
+      "revolutions": "60",
+      "forecast": {
+        "to_discharge_us": "60000000",
+        "latency_us": "0",
+        "to_discharge_revs": "20",
+        "latency_revs": "0"
+      }
+    },
+    {
+      "id": "deliver-order",
+      "at_us": "680000000",
+      "kind": "deliver",
+      "lot": "reassigned-order",
+      "child": "delivered-contribution",
+      "revolutions": "80"
+    },
+    {
+      "id": "fresh-batch-contribution",
+      "at_us": "690000000",
+      "kind": "transfer",
+      "lot": "for-batch",
+      "child": "batch-contribution",
+      "purpose": "FreshReuse",
+      "destination": "batch-independent",
+      "authority": {
+        "id": "document-fresh-batch-contribution",
+        "source_load": "load-original",
+        "purpose": "FreshReuse",
+        "destination": "batch-independent",
+        "valid_from_us": "0",
+        "valid_until_us": "7200000000",
+        "max_mass_ug": "2000000000000",
+        "evidence": "supplied:document-fresh-batch-contribution"
+      },
+      "revolutions": "90",
+      "charge": {
+        "job": "job-original",
+        "quanta": "15000000",
+        "evidence": "supplied-batch-handoff-cost"
+      },
+      "wash_water": null
+    },
+    {
+      "id": "expired-salvage-attempt",
+      "at_us": "3600000001",
+      "kind": "transfer",
+      "lot": "for-cleanup",
+      "child": "forbidden-batch-contribution",
+      "purpose": "FreshReuse",
+      "destination": "batch-too-late",
+      "authority": {
+        "id": "document-expired-salvage-attempt",
+        "source_load": "load-original",
+        "purpose": "FreshReuse",
+        "destination": "batch-too-late",
+        "valid_from_us": "0",
+        "valid_until_us": "7200000000",
+        "max_mass_ug": "5000000000000",
+        "evidence": "supplied:document-expired-salvage-attempt"
+      },
+      "revolutions": "100",
+      "charge": null,
+      "wash_water": null
+    },
+    {
+      "id": "expired-salvage-attempt",
+      "at_us": "3600000001",
+      "kind": "transfer",
+      "lot": "for-cleanup",
+      "child": "forbidden-batch-contribution",
+      "purpose": "FreshReuse",
+      "destination": "batch-too-late",
+      "authority": {
+        "id": "document-expired-salvage-attempt",
+        "source_load": "load-original",
+        "purpose": "FreshReuse",
+        "destination": "batch-too-late",
+        "valid_from_us": "0",
+        "valid_until_us": "7200000000",
+        "max_mass_ug": "5000000000000",
+        "evidence": "supplied:document-expired-salvage-attempt"
+      },
+      "revolutions": "100",
+      "charge": null,
+      "wash_water": null
+    },
+    {
+      "id": "permitted-disposal",
+      "at_us": "3600000002",
+      "kind": "transfer",
+      "lot": "for-cleanup",
+      "child": "disposal-contribution",
+      "purpose": "Disposal",
+      "destination": "permitted-solid-path",
+      "authority": {
+        "id": "document-permitted-disposal",
+        "source_load": "load-original",
+        "purpose": "Disposal",
+        "destination": "permitted-solid-path",
+        "valid_from_us": "0",
+        "valid_until_us": "7200000000",
+        "max_mass_ug": "5000000000000",
+        "evidence": "supplied:document-permitted-disposal"
+      },
+      "revolutions": "100",
+      "charge": {
+        "job": "job-original",
+        "quanta": "60000000",
+        "evidence": "supplied-original-job-disposal-cost"
+      },
+      "wash_water": {
+        "child": "separate-wash-water",
+        "physical_water_ug": "200000000000",
+        "inflow_evidence": "measured-cleanup-water-inflow",
+        "destination": "permitted-water-path",
+        "authority": {
+          "id": "water-permit",
+          "source_load": "load-original",
+          "purpose": "WashWater",
+          "destination": "permitted-water-path",
+          "valid_from_us": "0",
+          "valid_until_us": "7200000000",
+          "max_mass_ug": "200000000000",
+          "evidence": "supplied:water-permit"
+        }
+      }
+    },
+    {
+      "id": "permitted-disposal",
+      "at_us": "3600000002",
+      "kind": "transfer",
+      "lot": "for-cleanup",
+      "child": "disposal-contribution",
+      "purpose": "Disposal",
+      "destination": "permitted-solid-path",
+      "authority": {
+        "id": "document-permitted-disposal",
+        "source_load": "load-original",
+        "purpose": "Disposal",
+        "destination": "permitted-solid-path",
+        "valid_from_us": "0",
+        "valid_until_us": "7200000000",
+        "max_mass_ug": "5000000000000",
+        "evidence": "supplied:document-permitted-disposal"
+      },
+      "revolutions": "100",
+      "charge": {
+        "job": "job-original",
+        "quanta": "60000000",
+        "evidence": "supplied-original-job-disposal-cost"
+      },
+      "wash_water": {
+        "child": "separate-wash-water",
+        "physical_water_ug": "200000000000",
+        "inflow_evidence": "measured-cleanup-water-inflow",
+        "destination": "permitted-water-path",
+        "authority": {
+          "id": "water-permit",
+          "source_load": "load-original",
+          "purpose": "WashWater",
+          "destination": "permitted-water-path",
+          "valid_from_us": "0",
+          "valid_until_us": "7200000000",
+          "max_mass_ug": "200000000000",
+          "evidence": "supplied:water-permit"
+        }
+      }
+    },
+    {
+      "id": "observe-final-clock",
+      "at_us": "3600000003",
+      "kind": "advance"
+    }
+  ]
+}

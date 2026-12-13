@@ -40,19 +40,26 @@ pub mod det;
 pub mod determ;
 pub mod econ;
 pub mod gaterec;
+/// Complete supplied federal property-carrier duty histories and planned hours-of-service clocks.
+pub mod hos;
 /// Identity evidence scoring: the plan's one normative formula, per facet, with clusters and contradictions.
 pub mod identity;
 pub mod ids;
-/// Exact carbonate calcination, capture and clinker process CO₂ factors (plan §14).
-pub mod kiln;
 /// Exact rational CI-10 reconciler noise qualification (`KILL-CONS-1`, `FX-KILL-CONS-01`; plan §12.5).
 pub mod kill_cons;
+/// Exact carbonate calcination, capture and clinker process CO₂ factors (plan §14).
+pub mod kiln;
+/// Exact measured-input audits of supplied Sim axle, gross, vehicle, route and permit bounds.
+pub mod load_limits;
 pub mod money;
 /// Numeric profiles (`FMT-NUMPROF-1`), determinism classes, and `FX-NUM-PROFILE-01` cross-ISA fixtures (plan §12.4–§12.5).
 pub mod numprof;
 // Generated from registries/refusals.toml; `xtask check-refusals` compares its bytes with a fresh generation.
 #[rustfmt::skip]
 pub mod refusal;
+pub mod reservation;
+/// Conserved returned-concrete lots, inherited material clocks and supplied disposition authority.
+pub mod returns;
 /// Exact rational verified-gap admission (`ADR-ATLAS-04`, `FCONC-REF-452`; plan §31.6).
 pub mod solver;
 /// Supplied source clocks, first-print archive coverage and immutable scoped availability assertions.
@@ -71,3 +78,9 @@ pub mod water;
 
 /// Immutable claim limits.
 pub mod noclaim;
+
+pub mod yield_audit;
+
+pub mod dispatch;
+
+pub mod maturity;

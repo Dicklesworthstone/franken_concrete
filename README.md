@@ -122,6 +122,66 @@ interpret arbitrary graph editions, persist cases, or implement statistical unce
 The CLI exposes both the core arithmetic and the complete supplied `quality investigate` replay described below;
 the same investigation state machine remains available through the Rust API and example.
 
+## Find a least-cost dry raw-meal blend
+
+`fconc rawmix solve --input fixtures/rawmix/finite.json` selects dry tonnes from stockpiled lots, enforcing
+LSF, silica modulus and alumina modulus windows across every supplied joint assay. Positive denominator floors
+prevent an empty oxide denominator from satisfying a modulus. The result includes lot draws, the achieved
+chemistry of each member and an exact dual lower bound on cost. An impossible blend returns refusal 454
+with the participating constraint rows. If the pivot budget expires after a feasible draw is found, exit 4
+returns that draw, its verified cost, a lower bound and the remaining gap. If no feasible draw was verified,
+exit 4 returns refusal 451.
+
+The worked example needs 100 dry tonnes. The first assay alone allows 50 tonnes from each lot for $1,200.
+Satisfying both assays requires 25 tonnes of limestone and 75 tonnes of corrective for a minimum of $1,300
+in the example's nominal USD basis. The calculation describes the supplied pre-fuel assay members.
+
+For independently bounded assays, use `fixtures/rawmix/outer_box.json`. The solver checks the limiting
+oxide combinations for each modulus and denominator and reports their exact ranges. A failure applies to
+the declared outer box. Correlated physical assays can occupy a smaller, feasible region inside it.
+
+To audit an existing recipe, run `fconc rawmix check --input fixtures/rawmix/finite.json --recipe fixtures/rawmix/recipe.json`.
+The supplied 50/50 recipe costs $1,200 and fails the second assay's upper LSF limit. The report shows the signed
+slack of each constraint. Passing all constraints establishes feasibility. To reverify optimality, pass the saved
+JSON response from `rawmix solve` as the recipe. The checker binds it to the original scenario bytes and rechecks
+the primal draws, objective and dual multipliers independently. It also accepts an interrupted solve's
+saved result and checks the draw, cost, lower bound and gap against the original lots and assay constraints.
+
+## Optimize concrete proportions and verify saved recipes
+
+`mix solve` turns supplied material stocks, moisture, particle densities and project limits into exact,
+least-cost absolute-volume proportions. `mix check` independently audits a proposed recipe or verifies a saved
+solver result against the original constraints, reconstructed physical batch and cost certificate.
+
+```bash
+cargo run --locked -p fconc-cli -- mix solve --input fixtures/mix/absolute_volume.json
+cargo run --locked -p fconc-cli -- mix check --input fixtures/mix/absolute_volume.json --recipe fixtures/mix/recipe.json
+# Recheck the solver's proof without running optimization again:
+cargo run --locked -p fconc-cli -- mix solve --input fixtures/mix/absolute_volume.json > /tmp/fconc-mix-solve.json
+cargo run --locked -p fconc-cli -- mix check --input fixtures/mix/absolute_volume.json --recipe /tmp/fconc-mix-solve.json
+```
+
+The scenario pins `FullDeficitAbsorption`, a common nominal USD year, target volume and air fraction, dosage
+water, finite dry stocks, minimum cementitious content, maximum water/cementitious ratio and maximum SCM
+fraction. Cement, SCM and filler use dry-particle density. Aggregate stock is oven-dry mass, density is SSD,
+and moisture and absorption are fractions of oven-dry mass. Exact input quantities are decimal strings or
+objects with canonical string `numerator` and `denominator`; integer counts are strings.
+
+The worked one-cubic-metre fixture yields 150 kg cement, 150 kg SCM and 1,800 kg oven-dry stone. The stone
+contributes 1,836 kg SSD mass, 1,872 kg wet batch mass and 36 kg free water. Metered water is 114 kg, dosage
+water is 150 kg, total water is 186 kg, and batch mass is 2,286 kg. Both dosage w/cm and SCM fraction are
+exactly `1/2`; the certified cost is `11307/250` USD in the supplied price year.
+
+A completed optimum includes named original-row dual multipliers. Certified infeasibility returns refusal
+454 with a Farkas explanation. If the pivot budget expires after finding a feasible batch, exit 4 retains that
+batch with `verified_optimal: false` and a checked lower bound and gap only when a valid proof is available.
+A budget exhausted before a feasible point returns refusal 451. A well-formed but infeasible plain recipe
+is a completed audit with `feasible: false`, signed constraint slacks and no reconstructed batch. Altered
+saved scenario bytes, physical fields or certificates are rejected.
+
+These commands evaluate supplied Sim material properties and project constraints. They establish neither
+strength, workability or durability nor source authentication, material qualification or permission to batch.
+
 ## Calculate kiln reactions and batch water
 
 `fconc kiln clinker` accepts the dry-clinker CaO and MgO percentages. For each oxide, supply the residual-carbonate equivalent and the noncarbonate contribution on that same basis. Select `h3` for the process factor or `carbonate-model` for the physical reaction terms. To start from a weighed feed, use `kiln calcine` with a separate conversion fraction for each mineral and a capture fraction for the generated gas.
@@ -135,6 +195,25 @@ fconc batch water --cementitious-kg 400 --metered-kg 160 --ice-kg 0 \
 ```
 
 The first example releases 44.0095 kg of process CO₂ and splits it equally between stack and modeled storage. In the second, 1,000 kg of oven-dry aggregate at 4% moisture and 2% absorption contributes 20 kg to dosage water. The batch starts with 180 kg of dosage water and a w/cm of 0.45. Binding 10 kg leaves 170 kg mobile and preserves the dosage ratio. Use `--uptake delayed` and an event such as `uptake:1:6` to transfer 6 kg to an undersaturated first aggregate lot. Field additions use `field:record:authority:kg` and contribute once per distinct record.
+
+## Evaluate a supplied curing history
+
+`fconc maturity applicability --input fixtures/quality/curing_applicability.json` integrates a temperature
+history from first contact to the observation time and checks whether the supplied mix calibration covers the
+whole curing history. In the example, 24 h at 35 °C accumulates 360/11 reference hours. A dry or undocumented
+interval can leave the thermal clock calculable while withholding a strength estimate, including after rewetting.
+Results describe a simulated mix and its supplied calibration.
+
+## Reconcile measured batch yield
+
+`fconc yield audit --input fixtures/batch/yield_audit.json` compares truck net weight with the summed component
+weights and calculates cubic yards using measured and reference concrete densities. It reconciles the loads with
+opening stock, receipts, other withdrawals and closing stock for the declared plant, silo and period.
+An independently weighed cement sample with matching coverage can distinguish scale indication error from actual
+overbatch. The optional `calibrations` input also accepts dated multipoint scale checkweights and their uncertainty.
+`fixtures/batch/checkweight_audit.json` shows how a supported scale correction changes the inferred cement use.
+The report preserves raw indications, flags batches outside calibration support, and exposes disagreement
+between the calibrated result and an independent weighing.
 
 ## Check a simulated load ticket
 
@@ -151,6 +230,589 @@ The response gives `remaining_us: "0"`. One additional microsecond refuses relea
 Use `--stage discharge` with actual readings to check an observed discharge. A ticket may specify minutes,
 revolutions or both. A later clock origin can change the ticket reading while physical age still runs from first
 cement–water contact. All inputs here describe a synthetic ticket. The command has no dispatch effect.
+
+## Audit every supplied load limit
+
+`load limits` compares recorded load measurements with every supplied bridge, axle-group, gross, GVWR,
+posting, permit and drum constraint. It retains the individual results, so a permissive outer-bridge result
+cannot hide a tighter tandem, vehicle rating or route posting.
+
+```bash
+fconc load limits --input fixtures/load_limits/bridge_4_axle.json
+fconc load limits --input fixtures/load_limits/bridge_5_axle.json
+fconc load limits --input fixtures/load_limits/bridge_tie.json
+fconc load limits --input fixtures/load_limits/binding_group.json
+fconc load limits --input fixtures/load_limits/scoped_permit.json
+```
+
+The `fconc.load.limits.v1` document declares units (`lb`, `ft`, `yd3`), vehicle and route context,
+the recorded gross components, a `required_constraints` manifest and the supplied constraints. Each
+observation has an exact value, absolute uncertainty and evidence reference. Gross adds certified tare,
+batch-scale observations, retained material and separately accounted fuel/water, with uncertainties
+summed conservatively. Missing evidence remains unknown; nominal density cannot replace measured load.
+
+Bridge calculations preserve the exact raw formula and show how the supplied spacing convention and
+nearest-500-lb tie rule produce the binding limit interval. In the worked four-axle, 25-foot case, the
+raw result is `176000/3` lb and the rounded limit is 58,500 lb. A recorded 58,600 lb load with ±50 lb
+uncertainty is noncompliant. The five-axle, 35-foot case rounds 69,875 lb to 70,000 lb; 69,950 ±50 lb
+is compliant with that supplied constraint. The separate tie fixture requires an explicit policy.
+
+All declared requirements must be present. Unknown axle configuration, missing route/rule pins, missing
+observations and intervals that cannot establish compliance remain `Indeterminate` and refuse admission
+with 103. Evidence-backed permits must cover the vehicle, every declared route segment and the decision
+time within a half-open validity window; known scope failures use 104. Contradictory group measurements
+also prevent admission, including overlapping groups whose readings cannot describe the same load.
+Measured bridge spans must fit one possible axle layout, and repeated drum-volume readings must agree.
+
+The output is a `CompletedAudit` even when a constraint refuses: inspect `verdict`, `admissible` and
+`admission_refusal`, together with each constraint's measurements, limits, findings and rounding receipts.
+The entire decoded input and its byte digest remain attached. These results cover only the supplied Sim
+rules and manifest; they do not authenticate evidence or establish that all applicable law was supplied.
+`permission_to_release` is always false.
+
+## Replay load-water adjustments and physical observations
+
+`load adjust` evaluates a supplied order's water-adjustment rules against a measured load while tracking
+actual water additions and discharge independently. It exposes cumulative allowances, remaining-binder
+limits, mixing obligations and representative sampling through one strict replay command.
+
+```bash
+fconc load adjust --input fixtures/adjustment/incremental.json
+fconc load adjust --input fixtures/adjustment/partial_discharge.json
+fconc load adjust --input fixtures/adjustment/forbidden.json
+fconc load adjust --input fixtures/adjustment/single_before_discharge.json
+```
+
+The `fconc.load.adjust.v1` document supplies a sourced protocol, independent `measured` and `physical`
+starting quantities, and ordered `events`. Protocols support `Forbidden`, `SingleBeforeDischarge` and
+`Incremental` modes. Admission checks the authorizer, location, manual or automated channel, inclusive
+elapsed-time window, per-increment cap, cumulative allowance, permitted discharge fraction and w/cm
+against the remaining cementitious mass.
+
+`admit`, `mixing`, `sample` and `measured_discharge` affect only measured evidence and its obligations.
+`actual_add` and `actual_discharge` affect only physical truth. An unauthorized actual addition still changes
+physical water and w/cm; it cannot grant measured admission. Mixing counters are cumulative since a named
+increment, and representative samples explicitly identify their increment. Identical semantic receipt
+retries preserve the original outcome without redosing or discharging again. Conflicting id reuse refuses
+107. IDs are nonblank and bounded to 1,024 UTF-8 bytes.
+
+The incremental fixture admits two 5 kg additions, records the required mixing and samples, then discharges
+101 kg. Both final states contain 909 kg of load, 90 kg of binder and 45 kg of dosage water, for w/cm
+`1/2`; duplicate discharge receipts leave those balances unchanged. The forbidden fixture retains a refused
+request and an observed unauthorized hose addition in separate measured and physical histories.
+
+Every event reports its outcome, refusal reason when applicable, and both resulting states. Final output
+includes remaining mass, binder, dosage water, physical mobile water, cumulative admitted water, allowance
+margins, mixing/sample obligations and immutable receipt identities. All quantities are exact; an empty
+load has `wcm: null`. Every physical water source must be quantified, including explicit zero for known
+absence; missing sources refuse 198.
+
+A protocol refusal is retained inside a completed audit so subsequent physical observations remain visible.
+Top-level success means only that the supplied replay was evaluated, and `permission_to_actuate` is always
+false. The episode assumes homogeneous discharge and supports water addition/discharge; it establishes no
+source authentication, field qualification, strength prediction or permission to operate equipment.
+
+## Reserve dispatch capacity in simulation
+
+`fconc dispatch reservations --input fixtures/dispatch/reservations.json` replays a supplied schedule of
+hard commitments. An allocation can require a pump and several trucks together. A booking succeeds only when
+every pool can cover the entire service window. Converting a live option transfers its existing slots to the
+order. Another booking can claim an unconverted option's slots at its expiry tick.
+
+In the fixture, the first pour converts and holds three of four trucks and the only pump. The second option
+expires. The final queries return one free truck during the first pour, zero free pumps, and all four trucks
+during the later window. Exact retries leave these counts unchanged. The command simulates reusable slots
+and does not dispatch equipment or calculate fees.
+
+## Schedule complete pours
+
+`fconc dispatch plan --input fixtures/dispatch/plan.json` chooses among supplied trips for each load.
+Plant, truck and pump occupancy, frozen bookings, delivery windows and continuity between loads constrain the choice.
+The result lists every selected trip and explains each waitlisted pour. On small scenarios an exact search also
+returns its best schedule and the difference in served cubic yards. A bounded repair pass retries waitlisted pours
+and can move one previously accepted pour while keeping frozen bookings in place. In the example it moves the deck
+to later trips, fits the 7 yd³ footing, and raises served volume from 16 yd³ to the exact optimum of 23 yd³.
+
+Use `fconc dispatch plan --input fixtures/dispatch/routes.json` to generate the trips themselves. Supply
+plant-to-site travel times, truck shift bounds and batch starts, payload qualifications and service durations.
+The result traces departure, site arrival, discharge, washout, plant return and readiness for the next trip.
+Generated trips enter the same whole-pour capacity and continuity checks as explicitly timed trips.
+
+In `fixtures/dispatch/ticketed_routes.json`, candidate trips must also meet the supplied order's discharge terms.
+The checker retains the original cement–water contact time when a load moves, uses the declared contractual clock,
+and requires a matching revolution forecast when the term limits drum turns. Of five timing-feasible starts in
+the fixture, one reaches the planned discharge exactly at both limits and is admitted. The result identifies the
+term or evidence issue for each withheld alternative.
+
+## Execute a supplied dispatch day
+
+`dispatch simulate` advances the existing finite scheduler through an ordered event scenario. The simulator
+owns which batches actually start and which discharge and return phases complete. Orders enter at their
+reveal time; planned future work remains distinct from executed Sim history.
+
+```bash
+./target/debug/fconc dispatch simulate --input fixtures/dispatch/simulate.json
+./target/debug/fconc robot-docs schema FMT-DISPATCH-SIMULATE-OUT-1
+```
+
+The scenario includes an initial `fconc.dispatch.plan.v1` snapshot, `until_us`, explicit record and decision
+budgets, and ordered events. `release_order` introduces a new pour, `block_resource` adds a supplied capacity
+closure, and `cancel_unstarted` withdraws the named pour's unstarted loads. Acquired trips retain their exact
+original phase times. Cancellation does not reroute a truck already in flight or dispose of its material.
+
+At a shared timestamp, completed resources release first, all reveals apply in input order, the planner
+revalidates the continuation, and new work acquires resources. A cancellation exactly at batch time therefore
+prevents that batch. Commitment expiry triggers another decision, and a resource release retries dispatch
+while a conflict holds it. The output includes the event trace and its BLAKE3 digest, every planning decision,
+execution phases and elapsed times, and separate batched, discharged and returned volumes.
+
+The worked scenario finishes 20 yd³: an initial 8 yd³ pour, a 7 yd³ pour scheduled after a plant outage, and a
+newly revealed 5 yd³ order. A separate 8 yd³ order is withdrawn at its planned start and never batches.
+If a work limit is reached, exit 4 returns the last complete event tick and its partial physical totals.
+`pending_at_us` identifies the first wholly unprocessed tick; it is null on completion. Unexecuted planned
+work contributes no discharged volume, and returned volume counts loads whose trucks completed their return,
+not returned-concrete inventory.
+
+This is a supplied-input timing and capacity simulation with one native dispatcher. It does not admit
+qualified-route schemas, establish load/HOS/quality permission, or implement sealed traffic, policy
+qualification, material genealogy or the complete Micro-Drum world. A completed simulation horizon does not
+mean every requested order was served.
+
+## Schedule with measured load limits
+
+`dispatch plan` can also require each generated trip to pass supplied measured load limits and its discharge
+ticket before scheduling it:
+
+```bash
+fconc dispatch plan --input fixtures/dispatch/load_qualified_routes.json
+```
+
+The `fconc.dispatch.load-qualified-routes.v1` schema extends the ticketed-route input with `route_segments`
+and `load_evidence`. Each route mapping supplies its complete segment sequence. Each evidence entry names
+the pour, load, route, truck, batch start and additional site hold, declares the requested volume, and contains
+a complete `fconc.load.limits.v1` audit. The audit's vehicle, segment sequence and decision time must match
+the generated truck, route and departure. The evidence entry's declared volume must match the requested load;
+supplied drum observations must also contain that volume within their uncertainty envelope.
+
+In the fixture, `T-heavy` passes its ticket but exceeds the rounded four-axle bridge limit. `T-ticket` passes
+its load audit but exceeds its ticket's revolution limit. `T-ok` passes both checks and is selected for the
+8 yd³ pour by the insertion planner, bounded repair pass and exact oracle. Its permit expires exactly at site
+arrival, covering the whole loaded outbound interval `[departure, arrival)`. Expiry before arrival withholds
+the trip even when the standalone load audit passed at departure.
+
+All three schedulers receive the same qualified alternatives. Neither repair nor the oracle can bring back a
+withheld trip. If one required load has no admissible alternative, the whole pour remains waitlisted and its
+partial allocation does not consume capacity needed by other orders.
+
+The response retains every original candidate in `load_qualification.candidates`, including candidates refused
+by both checks. Each row carries its complete load audit or audit error, binding findings, separate load and
+ticket refusal codes, and combined admission result. `ticket_qualification` retains the ticket explanations.
+Selected trips carry `load_audit_ref: {pour, load, alternative}`, which identifies the same audit after filtering
+changes alternative indices. The full supplied input is retained. Every nested audit's `input_digest` binds the
+exact containing dispatch file, identified by `audit_digest_scope: "ContainingDispatchInputFile"`.
+
+These are supplied Sim measurements, rules, permit scopes and ticket forecasts. The command does not authenticate
+them, establish observation availability or legal completeness, evaluate driver HOS, or release a truck.
+`permission_to_release` remains false. Existing timing-only and ticket-only inputs keep their stated scopes.
+
+## Execute dispatch events with queues and disruptions
+
+The `fconc.dispatch.simulate.routes.v1` mode of `dispatch simulate` takes a route-based planning snapshot,
+chooses its insertion or repair schedule, and executes
+the selected loads through batching, outbound travel, site queues, discharge, washout, return and turnaround.
+Actual phase events determine delivery and truck availability. The report keeps the original proposed trips
+beside the actual clocks, including phases that have not happened.
+
+```bash
+fconc dispatch simulate --input fixtures/dispatch/simulation.json
+fconc dispatch simulate --input fixtures/dispatch/simulation_cancellation.json
+```
+
+The `fconc.dispatch.simulate.routes.v1` document contains `snapshot`, `strategy` (`insertion` or `repair`) and `until_us`.
+Optional `delays` add explicit service and travel durations per load; `outages` close a complete plant, pump or
+truck over a half-open interval; `cancellations` withdraw orders; and `desk_ranks` order simultaneous resource
+requests. Completed resources release before same-tick cancellations and new acquisitions. Outages pause the
+affected physical phase while preserving its occupied resources.
+
+The first fixture uses small synthetic microsecond clocks to make every transition visible. A plant outage
+from 2 to 5 and a delayed outbound journey change the execution order:
+
+| Pour | Proposed batch | Actual batch | Actual discharge | Actual truck ready |
+|---|---:|---:|---:|---:|
+| alpha, 8 yd³ | 0 | 0 | 8–12 | 17 |
+| beta, 7 yd³ | 2 | 7 | 17–21 | 26 |
+| gamma, 6 yd³ | 4 | 5 | 13–17 | 22 |
+
+Gamma's lower desk rank wins the plant queue when the outage ends and the pump queue when both waiting loads
+become ready. All 21 yd³ are actually delivered. The cancellation fixture keeps 8 yd³ on its original truck
+after returning to the plant; the next 7 yd³ never batch because that truck remains occupied. Neither a
+cancelled order nor an elapsed planned return time erases concrete custody.
+
+`volume_balance` always partitions requested volume into delivered, retained and unbatched whole cubic yards.
+Retained volume includes material still batching, traveling or waiting, as well as returned undelivered loads.
+`Complete` means every selected load reached a terminal state; held and cancelled work can still be present.
+An event or work limit returns exit 4 with the partial event log and conserved state. `result_digest` identifies
+the canonical execution result and policy; `input_digest` separately binds the exact supplied file bytes.
+Route-mode output identifies itself as `fconc.dispatch.simulate.routes.report.v1`; the finite revealed-order
+mode above retains `fconc.dispatch.simulation-report.v1`. The input and output variants are listed by the
+existing `FMT-DISPATCH-SIMULATE-IN-1` and `FMT-DISPATCH-SIMULATE-OUT-1` discovery commands.
+
+The route mode accepts only `fconc.dispatch.routes.v1` snapshots and reports
+`TimingAndCapacityOnly` with `permission_to_release: false`. Qualified ticket, measured-load, return and driver
+snapshots refuse. Planned shift bounds filter the initial alternatives, but actual delayed phases do not
+recheck shift ends, driver hours, discharge terms or legal-load evidence. Sealed traffic models, observed
+execution and operational release remain outside this command.
+
+## Check discharge tickets against actual simulated execution
+
+`dispatch simulate` also accepts `fconc.dispatch.simulate.ticketed.v1`. Wrap the existing route simulation
+in `simulation` and supply one explicit `tickets` row for every requested load. This mode checks a load
+when batching has actually completed and checks it again when the actual pump becomes available.
+
+```bash
+fconc dispatch simulate --input fixtures/dispatch/simulation_ticketed_release.json
+fconc dispatch simulate --input fixtures/dispatch/simulation_ticketed_queue.json
+```
+
+The release fixture adds five minutes to batching. The resulting departure decision occurs at minute 7;
+the nominal route predicts discharge at minute 9 against a six-minute term. Refusal 101 keeps all eight
+yards at the plant in truck custody. The queue fixture releases beta with a passing six-minute prediction,
+then checks again after the actual pump queue: its age is ten minutes against a seven-minute term.
+Refusal 102 returns those seven yards without a discharge event. The other fourteen yards are delivered.
+
+Each ticket names its dated C94 edition, source, validity interval, clock anchor and explicit minute and/or
+revolution limits. `first_contact` is either the actual `batch_start` or a fixed observed `at_us`; delays,
+changed anchors and cancellations never reset an observed contact. The initial execution slice supports
+discharge **start** assessment and explicitly refuses finish assessment.
+
+For revolution limits, `readings` declares cumulative `departure_revs`, `arrival_revs` and `discharge_revs`
+at the corresponding actual events. A separate `release_forecast` declares additional `to_discharge_revs`
+and any future `stated_anchor_revs`. The release time forecast uses the nominal remaining route, opening
+time and site hold from the actual departure decision; it does not use future realized delays or pump
+queues. Both time and revolution equality pass. Forecasts and actual observations remain visibly separate.
+
+The report uses `fconc.dispatch.simulate.ticketed.report.v1`. It retains all physical transitions, the
+complete declared terms and each gate's exact clock, reading, forecast, margin or refusal, with its owning
+physical event index. The distinct result digest binds those declarations and decisions, including in a
+budget-limited prefix. Refused concrete remains in the conserved material balance and occupies its truck.
+
+This is `TimingCapacityAndSuppliedDischargeTerms` in supplied Sim data, with `permission_to_release: false`.
+The wrapper does not authenticate terms or observations, admit measured legal loads or driver hours, or
+convert a planned qualified-route snapshot into actual evidence. Those snapshots continue to refuse.
+
+## Connect dispatch outcomes to economic exposures
+
+`dispatch economics` executes the route scenario and derives an additive loss lifecycle from its actual
+events. Supply explicit terms for every requested load, including waitlisted work, along with the project,
+covered period, monetary basis, discount curve and any actual payment records.
+
+```bash
+fconc dispatch economics --input fixtures/dispatch/economics.json
+fconc dispatch economics --input fixtures/dispatch/economics_cancellation.json
+fconc dispatch economics --input fixtures/dispatch/economics_ticketed_queue.json
+fconc robot-docs schema FMT-DISPATCH-ECONOMICS-OUT-1
+```
+
+Each requested load recognizes a service obligation. Actual discharge completion determines its delay
+charge; cancelled or unserved work uses the corresponding supplied contract charge. A separate returned-material
+obligation begins only when batching actually starts. Delivery releases that obligation, while an actual
+retained return values the material still in truck custody. The same economic identity survives price,
+schedule and execution changes. A liability becomes cash only through an explicit dated full settlement.
+
+The first fixture supplies a USD 2026 contract charging $3 per minute of late completion. Its expected
+physical finish times are 12, 21 and 17 minutes against promises at 8, 12 and 16 minutes: $12 + $27 + $3
+in service consequences. The first obligation then settles with a separately supplied $10 payment.
+
+| Expected accounting result | Delivery-delay fixture | Cancellation fixture |
+|---|---:|---:|
+| Final contractual loss before cash settlement | $42 | $26 |
+| Actual supplied cash | $10 | $9 |
+| Settlement residual | −$2 | −$1 |
+| Remaining open liability | $30 | $16 |
+
+The cancellation fixture retains eight yards on the truck. Its $10 service consequence and $16 material
+consequence remain distinct; the $9 payment settles service only. Valuing or settling returned material
+never clears the physical custody record.
+
+The nested `simulation` can also use the ticketed wrapper. Economics then consumes the same internally
+checked execution and binds its complete ticket checks and terms. The queue fixture produces $12 and $3
+of service delay for the two delivered loads, $100 of unserved service for beta, and $14 for its retained
+seven yards: $129 of open liability and zero cash. These consequences arise from the actual `Held` and
+`Retained` events; a refusal code is not a separate priced loss.
+
+The output includes the underlying execution, every exposure and causal posting, applied and deferred
+payments, and exact PV reconciliation. Amounts preserve monetary quanta and rational discounting. The
+supplied positive discount knots use exact linear interpolation with no extrapolation.
+
+Partial execution retains unresolved obligations and defers payments outside its safe event prefix.
+An unresolved obligation keeps its supplied initial valuation until an implemented outcome event; elapsed
+time alone does not supply a new mark. These are explicit additive loss contracts, with no revenue, profit,
+calibrated policy score, sealed valuation or operational release claim.
+
+## Replan dispatch through disruptions and partial-pour recovery
+
+`dispatch replan` evaluates a supplied timetable followed by up to 32 complete finite-scenario revisions.
+The initial selection names every pour and its selected load/alternative identities; explicitly waitlisted
+pours use `trips: null`. Each revision supplies its own decision time, freeze horizon and optional explicit
+frozen load identities. The initial timetable is verified before any revision is applied.
+
+```bash
+cargo run --locked -p fconc-cli -- dispatch replan --input fixtures/dispatch/replan.json
+cargo run --locked -p fconc-cli -- dispatch replan --input fixtures/dispatch/replan_recovery.json
+```
+
+Started and completed trips preserve their exact original phases even when later snapshots remove their
+offered alternatives. Imminent and explicitly frozen trips also retain their commitments. Unfrozen future
+loads can move to another plant or truck; changes report both the old and replacement trips. A partially
+delivered pour with no feasible continuation is held with its history and remaining resource occupancy
+intact, and can resume when a later revision restores a viable continuation.
+
+The outage fixture reroutes the second deck load around plant downtime and admits another pour exactly
+when the first truck returns. Its three revisions retain 24 yd³ of complete-pour service while discharged
+volume advances from 0 to 16 to 24 yd³. The recovery fixture first holds an 8 yd³ partial delivery, then
+recovers all 24 yd³ of planned service without double-booking the retained truck.
+
+Reports distinguish `complete_pour_yd3` from `discharged_yd3`, and include frozen reasons, holds, waitlist
+reasons, warm starts, changes and search-limit flags. Conflicting retained capacity withholds new dispatch.
+Search exhaustion is reported as a limit, never an infeasibility proof. A withdrawn future start does not
+become executed history merely because its scheduled time has passed.
+
+These finite replay examples use `fconc.dispatch.plan.v1` alternatives. Commitments describe downtime and other work, excluding retained trips that the
+replanner books itself. Checkpoints are produced internally during this replay and cannot be supplied by
+the caller. Results describe timing and capacity on a supplied Sim timetable, not authenticated execution
+or permission to dispatch.
+
+## Keep load qualification through rolling revisions
+
+Use qualified replay when revised measurements, route permits and discharge-ticket terms must remain
+binding throughout the schedule:
+
+```bash
+fconc dispatch replan --input fixtures/dispatch/qualified_replan.json
+```
+
+The fixture starts with two 8 yd³ loads. Its first revision holds the second load after revised weight
+evidence fails, preserving the first truck's started work and occupancy. The next revision restores a
+qualified second load at a later start, and the final revision retains both completed loads after all
+current alternatives and load-evidence entries have been removed.
+
+The outer schema is `fconc.dispatch.qualified-replan.v1`. Its `initial` snapshot and every revision's
+`scenario` must use `fconc.dispatch.load-qualified-routes.v1`, including the complete ticket and measured-load
+evidence. The initial selection must name alternatives that passed both checks. Each revision regenerates
+the applicable candidates and applies the same qualification before replanning; a finite or ticket-only
+snapshot is rejected in this mode.
+
+A tentative trip that loses qualification can move to a qualified alternative. A started, imminent or
+explicitly frozen trip retains its exact history and remaining occupied capacity when revised evidence
+withholds it, and the affected pour is held. A later valid continuation can recover the held pour through
+the controller's private checkpoint. Elapsed time cannot turn an unconfirmed withdrawn start into a delivery.
+
+Only identities from the verified initial selection or an internally verified prior checkpoint can regenerate
+past starts. Ordinary new candidates remain subject to the current decision clock. Current evidence must
+match the regenerated candidates, including retained history and valid future alternatives.
+
+Audit references identify both the candidate and its snapshot. Historical admitting evidence remains attached
+to the original trip, while current eligibility is reported separately. Each snapshot has a tagged initial or
+revision identity and a digest over recursively key-sorted JSON; the outer `input_digest` still binds the exact
+replay file bytes. All per-candidate refusals and complete supplied audit inputs remain inspectable.
+
+The entire replay is bounded before qualification by 8,192 attempted candidate combinations, 32,768 supplied
+constraints and 131,072 counted evidence items, in addition to the 32-revision and 4 MiB input limits. The scope
+is supplied Sim ticket and load checks at each snapshot, with `permission_to_release: false`. Evidence
+authentication, complete route-law discovery, driver HOS and operational dispatch remain outside this replay.
+
+## Track returned concrete through delivery, reuse and cleanup
+
+`load returns` replays returned material as conserved lots with their original source load, job, truck,
+first-contact clock, physical water and carrying cost. A split consumes its parent and creates explicit
+children. Reassignment preserves material age and requires an independently accepting order; actual delivery
+checks the stored acceptance again. Fresh reuse, stabilization, secondary-product and reclaim destinations
+are recorded material contributions, with explicit destination authority.
+
+```bash
+fconc load returns --input fixtures/returns/lifecycle.json
+fconc robot-docs schema FMT-LOAD-RETURNS-IN-1
+```
+
+The worked fixture starts with **10,000 kg** of returned concrete, including **1,000 kg** of physical water,
+on one truck. It partitions the lot into **3,000 kg** accepted and delivered to another order, **2,000 kg**
+contributed to an authorized fresh batch, and **5,000 kg** retained for cleanup. An attempt to reuse the final
+lot one microsecond after its inherited freshness deadline is refused. A subsequent permitted disposal
+records that material, a separate **200 kg** external wash-water inflow and handoff, and the original-job
+charge. The supplied costs are **$1,000** of conserved carrying value and **$75** of additional incurred
+charges; these remain separate from revenue and cash settlement. Retrying three events adds no material,
+charges or authority consumption.
+
+Expiry does not create salvage, free the truck or consume a lot. Missing source reuse authority quarantines
+the material for permitted reclaim or disposal. All active split descendants still aboard the same truck
+share cumulative drum-turn observations, including valid observations on refused actions. A destination's
+quantity allowance is shared across descendants; delivery does not spend an accepted assignment twice.
+Disposal requires an explicit evidenced charge to the source job, including a supplied zero when applicable.
+
+The input schema is `fconc.load.returns.v1`. Exact quantities are integer microgram strings, density is a
+supplied exact rational, and carrying cost uses rational monetary quanta on one declared currency, price-year
+and delivery basis. The output includes event outcomes, immutable genealogy, remaining truck custody,
+authority usage, original-job charges and independent mass, contained-water and carrying-cost balances.
+The replay admits one opening residual per source load and one opening source per truck; it does not mix
+different source-relative drum counters. A named destination clock anchor must already be observed and
+consistent with recorded material readings.
+
+New returns can enter after the opening snapshot through explicit `receive` events:
+
+```bash
+fconc load returns --input fixtures/returns/intake.json
+fconc dispatch replan --input fixtures/dispatch/return_intake_replan.json
+```
+
+Each event carries a complete returned-lot declaration, including its original source, job, first contact,
+reading and freshness bounds. Incoming mass, physical water and carrying cost remain separate from the
+opening balance. A receipt cannot capture the same source twice under another name, and a truck cannot
+receive a second source while old returned material remains aboard. Expired material still occupies the
+truck. The rolling example receives **5,000 kg** after an empty opening snapshot, withholds new batching,
+then admits **8 yd³** only after a recorded permitted disposal. An invalid intake refuses the containing
+replay instead of treating the truck as empty.
+
+This is a bounded supplied-input Sim audit with `permission_to_release: false`. It does not authenticate
+purchasers or permits, model a complete blended batch or processing yield, predict recovered-product quality,
+post an operational ledger, evaluate driver HOS or authorize field release.
+
+## Keep occupied return trucks out of new dispatch
+
+Returned material now also constrains `dispatch plan`. The schema `fconc.dispatch.return-qualified-routes.v1`
+adds a complete `returned_inventory` replay to the existing ticket and measured-load route inputs. Its final
+inventory clock must exactly match the planning decision, and source truck identities must match registered
+individual trucks. An explicit empty `opening_lots` array represents a supplied empty inventory while keeping
+the same qualification schema and every ticket/load check; omitting the array is an input error.
+
+```bash
+fconc dispatch plan --input fixtures/dispatch/return_qualified_routes.json
+fconc dispatch plan --input fixtures/dispatch/return_cleared_routes.json
+```
+
+In the first fixture, one truck fails measured-load checks, a second fails its ticket, and the otherwise
+eligible truck still holds **5,000 kg** of expired, quarantined return stock. All three scheduling paths
+therefore waitlist the pour and serve **0 yd³**. The second fixture adds an explicitly permitted disposal
+charged to the original job. That removes the return-custody exclusion, allowing the otherwise qualified
+truck to serve **8 yd³**. Partial disposal, an unpermitted cleanup or merely advancing past material expiry
+cannot create an empty truck.
+
+The result keeps every original candidate's independent custody, load and ticket verdicts, plus their combined
+decision. Selected trips link to both load and return audits by stable identities. The full return replay and
+per-truck active lot witnesses remain inspectable and bound to the containing input file's exact-byte digest.
+Insertion, repair and the exact comparator all use the same filtered candidates.
+
+This decision snapshot assumes no future cleanup time. Recorded clearance removes the custody exclusion;
+ordinary route, shift and booking constraints still apply. It does not imply travel back to the plant,
+authenticated inventory completeness or operational permission. The qualified rolling replay accepts this
+schema with the continuous inventory transcript described below.
+
+## Audit driver hours from complete supplied histories
+
+`driver clocks` evaluates one driver's recorded history and proposed duties against the supported **2025
+federal property-carrier** profile. It reports exact clocks at the decision and at the proposed end, with
+historical violations kept separate from future admission.
+
+```bash
+fconc driver clocks --input fixtures/hos/driver_clocks_ordinary.json
+fconc driver clocks --input fixtures/hos/driver_clocks_short_haul.json
+```
+
+The `fconc.driver.clocks.v1` input identifies the driver, decision, normal reporting location, rule source and
+edition, coverage, carrier's 60/7 or 70/8 cycle, and designated 24-hour day boundary. Every duty segment has
+exact microsecond endpoints, a status and evidence reference. Segments must partition the complete coverage;
+unknown history remains unknown. The rule thresholds are fixed in the engine:
+
+| Clock | Supported ordinary property-carrier rule |
+|---|---|
+| Daily rest | 10 consecutive hours off duty/sleeper before the next driving window |
+| Daily driving | At most 11 hours within that window |
+| Elapsed window | No driving beyond 14 hours after coming on duty |
+| Driving interruption | 30 consecutive non-driving minutes before driving beyond 8 accumulated hours |
+| Cumulative duty | 60 hours in 7 or 70 hours in 8 designated carrier days; ordinary restart after 34 consecutive hours off duty |
+
+The implementation follows the supplied-rule scope of [49 CFR Part 395, 2025 edition](https://www.govinfo.gov/content/pkg/CFR-2025-title49-vol5/xhtml/CFR-2025-title49-vol5-part395.html).
+It treats carrier days as designated 24-hour periods, independently of civil-midnight daylight-saving changes.
+Ordinary breaks may combine non-driving statuses, including other on-duty work. A separately reported
+ready-mix waiting claim requires the specific qualifying location and no other work.
+
+Short-haul eligibility requires supported reporting-location radius, return/release and retained-record
+declarations. Radius means **air miles**, not road miles. A failed short-haul claim can still pass under
+independently established ordinary rules. Construction-materials 24-hour restart eligibility is separately
+checked against its supplied scope, primary use, active-site, placarding and applicable radius evidence.
+Neither exception removes the other applicable clocks. Unsupported editions, missing support and planned
+violations retain refusal **105** in the completed audit.
+
+The result is a supplied Sim calculation: `permission_to_release` remains false. It authenticates no source,
+does not determine the governing jurisdiction, and does not implement split-sleeper extensions, emergency
+or adverse-condition relief, or a general intrastate rule engine.
+
+## Staff complete route schedules with jointly checked drivers
+
+The `fconc.dispatch.driver-qualified-routes.v1` schema extends return-qualified planning with `driver_clocks`
+and `driver_assignments`. It retains all ticket, measured-load and returned-custody checks.
+
+```bash
+fconc dispatch plan --input fixtures/dispatch/driver_qualified_routes.json
+```
+
+Each roster entry supplies a complete clock and explicit available intervals that are already recorded as
+on-duty time. Each assignment binds one driver to an original generated timing by pour, load, route, truck,
+batch start and added site hold. Missing bindings withhold affected schedules; duplicate, unmatched or
+rewritten identities refuse. This version uses one supplied driver per generated timing.
+
+The planner derives driving from both the outbound and return route legs. The driver remains occupied
+through batching, waiting, unloading, washout, return and turnaround. Only declared available on-duty
+intervals can be replaced; fixed work and recorded rest remain intact. It invents no off-duty gaps.
+Already fixed future driving must independently pass its baseline audit; proposed trips cannot repair
+missing eligibility evidence for that fixed work.
+
+Insertion, repair and the exact small-instance comparator evaluate complete chronological driver schedules.
+Two trips on different trucks cannot double-book the same driver or each independently spend that driver's
+remaining hours. A repair can change a prior assignment even when no truck, plant or pump conflicts.
+
+`driver_qualification` keeps the original candidate bindings and baseline audits. Every reported schedule
+has its own `driver_schedule` with assignments, reconstructed duty clocks and findings; selected trips name
+their driver and link to that audit. Snapshot checks can be continued through the qualified rolling replay.
+
+## Keep staffed dispatch and returned custody continuous across revisions
+
+```bash
+fconc dispatch replan --input fixtures/dispatch/driver_qualified_replan.json
+```
+
+The worked replay starts with a two-load, **16 yd³** pour. At the first revision, the lead truck has already
+started and a new load restriction holds the remaining trip. The next revision recovers the pour with a later
+second trip; the final revision records both completed trips. The first driver's elapsed work survives every
+revision, including the held partial pour. Each result exposes the actual reconstructed clock for a separate
+`driver clocks` audit, alongside the original driver, ticket, load and custody references.
+
+The outer schema remains `fconc.dispatch.qualified-replan.v1`. Its initial snapshot chooses load-, return-, or
+driver-qualified routes, and every revision keeps that same schema. A staffed revision supplies a complete
+clock whose elapsed duty, radius and evidence match the previous verified timetable through the **new**
+decision time. It may change the future suffix and explicitly available on-duty windows. An elapsed driving
+interval cannot become rest, an existing driver cannot disappear, and a clock cannot jump beyond the preceding
+coverage. Started trips retain their original driver and every driving phase; held future starts remain
+unconfirmed. Warm starts and repair searches check cumulative driver hours and overlapping assignments together.
+
+Returned inventory keeps the original opening lots, monetary basis and complete event prefix. Append explicit
+receives, disposal, delivery or other supported lifecycle events, finishing at the new decision time.
+Only a valid complete disposition frees the occupied truck; deleting a lot or an earlier event does not.
+Object-key reordering is harmless, while event reordering and backdating are rejected. Newly returned loads
+enter through their own conserved receipts; adding them to a later opening-lot array is rejected.
+
+All of these results remain supplied-input Sim calculations with `permission_to_release: false`. They do not
+authenticate driver records, inventory completeness, legal applicability or operational execution.
+
+## Compare a paid reservation with a firm job
+
+`fconc market reserve --input fixtures/market/reservation.json` compares two uses of a 100 yd³ plant window.
+In the example, taking the option collects $600 immediately and records $0 of delivered concrete revenue.
+An award credits that payment against the delivery invoice and yields a projected $6,000 margin. Expiry frees
+the entire window and leaves $1,600 including salvage. The competing firm job yields $4,000.
+
+The two choices have equal expected margin at an award probability of exactly 6/11. At 50% the firm job wins
+($4,000 versus $3,800). At 60% the reservation wins ($4,240 versus $4,000). The example's probabilities,
+prices and costs are supplied assumptions.
 
 ## Score a complete hypothetical forecast
 
@@ -327,7 +989,10 @@ cargo run --locked -p fconc-ledger --example replay_preledger -- \
 ```
 
 The second command verifies the tape against the supplied SHA-256, imports the original lines and rebuilds all
-twelve from the journal's content store. It reports the journal head and Merkle root. Replay runs in memory.
+twelve from the journal's content store. It reports the journal head and Merkle root. Add
+`--witness-sha256 a136a3265799fac685ecd6d7700b76d0a2fac750e8519741ac8abe21c503046c --publish DIR`
+to archive these forecasts together with their twelve signed timestamp records. With the reported checkpoint,
+`--restore` recovers the tape and `--restore-witness` recovers the timestamp sidecar.
 [Forecast protocol and recording instructions](tools/week1/PRELEDGER.md) · [Original recording and replay](https://github.com/Dicklesworthstone/franken_concrete/actions/runs/46479352535)
 
 

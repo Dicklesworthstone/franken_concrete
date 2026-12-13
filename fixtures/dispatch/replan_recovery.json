@@ -1,0 +1,279 @@
+{
+  "schema": "fconc.dispatch.replan.v1",
+  "initial": {
+    "schema": "fconc.dispatch.plan.v1",
+    "as_of_us": "0",
+    "resources": [
+      {
+        "id": "plant",
+        "kind": "plant",
+        "slots": "1"
+      },
+      {
+        "id": "alternate",
+        "kind": "plant",
+        "slots": "1"
+      },
+      {
+        "id": "pump",
+        "kind": "pump",
+        "slots": "1"
+      },
+      {
+        "id": "A",
+        "kind": "truck",
+        "slots": "1"
+      },
+      {
+        "id": "B",
+        "kind": "truck",
+        "slots": "1"
+      }
+    ],
+    "commitments": [],
+    "pours": [
+      {
+        "id": "deck",
+        "pump": "pump",
+        "opens_us": "0",
+        "closes_us": "12000000000",
+        "max_gap_us": "1200000000",
+        "loads": [
+          {
+            "id": "first",
+            "volume_yd3": "8",
+            "alternatives": [
+              {
+                "id": "departed",
+                "plant": "plant",
+                "truck": "A",
+                "batch_us": "0",
+                "depart_us": "60000000",
+                "discharge_us": "120000000",
+                "finish_us": "240000000",
+                "return_us": "360000000"
+              }
+            ]
+          },
+          {
+            "id": "second",
+            "volume_yd3": "8",
+            "alternatives": [
+              {
+                "id": "original",
+                "plant": "plant",
+                "truck": "B",
+                "batch_us": "600000000",
+                "depart_us": "660000000",
+                "discharge_us": "720000000",
+                "finish_us": "840000000",
+                "return_us": "960000000"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "selection": [
+    {
+      "pour": "deck",
+      "trips": [
+        {
+          "load": "first",
+          "alternative": "departed"
+        },
+        {
+          "load": "second",
+          "alternative": "original"
+        }
+      ]
+    }
+  ],
+  "revisions": [
+    {
+      "id": "continuation-withdrawn",
+      "freeze_until_us": "240000000",
+      "frozen": [],
+      "scenario": {
+        "schema": "fconc.dispatch.plan.v1",
+        "as_of_us": "240000000",
+        "resources": [
+          {
+            "id": "plant",
+            "kind": "plant",
+            "slots": "1"
+          },
+          {
+            "id": "alternate",
+            "kind": "plant",
+            "slots": "1"
+          },
+          {
+            "id": "pump",
+            "kind": "pump",
+            "slots": "1"
+          },
+          {
+            "id": "A",
+            "kind": "truck",
+            "slots": "1"
+          },
+          {
+            "id": "B",
+            "kind": "truck",
+            "slots": "1"
+          }
+        ],
+        "commitments": [],
+        "pours": [
+          {
+            "id": "deck",
+            "pump": "pump",
+            "opens_us": "0",
+            "closes_us": "12000000000",
+            "max_gap_us": "1200000000",
+            "loads": [
+              {
+                "id": "first",
+                "volume_yd3": "8",
+                "alternatives": [
+                  {
+                    "id": "departed",
+                    "plant": "plant",
+                    "truck": "A",
+                    "batch_us": "0",
+                    "depart_us": "60000000",
+                    "discharge_us": "120000000",
+                    "finish_us": "240000000",
+                    "return_us": "360000000"
+                  }
+                ]
+              },
+              {
+                "id": "second",
+                "volume_yd3": "8",
+                "alternatives": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "continuation-restored",
+      "freeze_until_us": "300000000",
+      "frozen": [],
+      "scenario": {
+        "schema": "fconc.dispatch.plan.v1",
+        "as_of_us": "300000000",
+        "resources": [
+          {
+            "id": "plant",
+            "kind": "plant",
+            "slots": "1"
+          },
+          {
+            "id": "alternate",
+            "kind": "plant",
+            "slots": "1"
+          },
+          {
+            "id": "pump",
+            "kind": "pump",
+            "slots": "1"
+          },
+          {
+            "id": "A",
+            "kind": "truck",
+            "slots": "1"
+          },
+          {
+            "id": "B",
+            "kind": "truck",
+            "slots": "1"
+          }
+        ],
+        "commitments": [],
+        "pours": [
+          {
+            "id": "deck",
+            "pump": "pump",
+            "opens_us": "0",
+            "closes_us": "12000000000",
+            "max_gap_us": "1200000000",
+            "loads": [
+              {
+                "id": "first",
+                "volume_yd3": "8",
+                "alternatives": [
+                  {
+                    "id": "departed",
+                    "plant": "plant",
+                    "truck": "A",
+                    "batch_us": "0",
+                    "depart_us": "60000000",
+                    "discharge_us": "120000000",
+                    "finish_us": "240000000",
+                    "return_us": "360000000"
+                  }
+                ]
+              },
+              {
+                "id": "second",
+                "volume_yd3": "8",
+                "alternatives": [
+                  {
+                    "id": "recovered",
+                    "plant": "plant",
+                    "truck": "B",
+                    "batch_us": "600000000",
+                    "depart_us": "660000000",
+                    "discharge_us": "720000000",
+                    "finish_us": "840000000",
+                    "return_us": "960000000"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "footing",
+            "pump": "pump",
+            "opens_us": "0",
+            "closes_us": "12000000000",
+            "max_gap_us": null,
+            "loads": [
+              {
+                "id": "one",
+                "volume_yd3": "8",
+                "alternatives": [
+                  {
+                    "id": "overlap",
+                    "plant": "plant",
+                    "truck": "A",
+                    "batch_us": "300000000",
+                    "depart_us": "360000000",
+                    "discharge_us": "420000000",
+                    "finish_us": "540000000",
+                    "return_us": "660000000"
+                  },
+                  {
+                    "id": "after-return",
+                    "plant": "plant",
+                    "truck": "A",
+                    "batch_us": "360000000",
+                    "depart_us": "420000000",
+                    "discharge_us": "480000000",
+                    "finish_us": "600000000",
+                    "return_us": "720000000"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

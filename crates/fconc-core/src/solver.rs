@@ -5,6 +5,8 @@
 //! exact relative gap lies within the bound. A verified gap strictly above the registered bound
 //! refuses **`FCONC-REF-452` (`GapAboveBound`, exit 4)**.
 
+pub mod lp;
+
 use crate::refusal::RefusalCode;
 use crate::units::{Rational, Result, UnitError};
 

@@ -1,0 +1,137 @@
+{
+  "schema": "fconc.dispatch.plan.v1",
+  "as_of_us": "0",
+  "resources": [
+    {
+      "id": "Central",
+      "kind": "plant",
+      "slots": "1"
+    },
+    {
+      "id": "North",
+      "kind": "pump",
+      "slots": "1"
+    },
+    {
+      "id": "T1",
+      "kind": "truck",
+      "slots": "1"
+    },
+    {
+      "id": "T2",
+      "kind": "truck",
+      "slots": "1"
+    },
+    {
+      "id": "T3",
+      "kind": "truck",
+      "slots": "1"
+    }
+  ],
+  "commitments": [
+    {
+      "resource": "T3",
+      "start_us": "-600000000",
+      "end_us": "120000000",
+      "slots": "1"
+    }
+  ],
+  "pours": [
+    {
+      "id": "single-footing",
+      "pump": "North",
+      "opens_us": "300000000",
+      "closes_us": "6600000000",
+      "max_gap_us": null,
+      "loads": [
+        {
+          "id": "one",
+          "volume_yd3": "7",
+          "alternatives": [
+            {
+              "id": "only",
+              "plant": "Central",
+              "truck": "T1",
+              "batch_us": "0",
+              "depart_us": "300000000",
+              "discharge_us": "600000000",
+              "finish_us": "1200000000",
+              "return_us": "1800000000"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "continuous-deck",
+      "pump": "North",
+      "opens_us": "300000000",
+      "closes_us": "6600000000",
+      "max_gap_us": "0",
+      "loads": [
+        {
+          "id": "lead",
+          "volume_yd3": "8",
+          "alternatives": [
+            {
+              "id": "occupied",
+              "plant": "Central",
+              "truck": "T3",
+              "batch_us": "0",
+              "depart_us": "240000000",
+              "discharge_us": "540000000",
+              "finish_us": "1140000000",
+              "return_us": "1740000000"
+            },
+            {
+              "id": "early",
+              "plant": "Central",
+              "truck": "T1",
+              "batch_us": "0",
+              "depart_us": "300000000",
+              "discharge_us": "600000000",
+              "finish_us": "1200000000",
+              "return_us": "1800000000"
+            },
+            {
+              "id": "late",
+              "plant": "Central",
+              "truck": "T1",
+              "batch_us": "3600000000",
+              "depart_us": "3900000000",
+              "discharge_us": "4200000000",
+              "finish_us": "4800000000",
+              "return_us": "5400000000"
+            }
+          ]
+        },
+        {
+          "id": "follow",
+          "volume_yd3": "8",
+          "alternatives": [
+            {
+              "id": "early",
+              "plant": "Central",
+              "truck": "T2",
+              "batch_us": "600000000",
+              "depart_us": "900000000",
+              "discharge_us": "1200000000",
+              "finish_us": "1800000000",
+              "return_us": "2400000000"
+            },
+            {
+              "id": "late",
+              "plant": "Central",
+              "truck": "T2",
+              "batch_us": "4200000000",
+              "depart_us": "4500000000",
+              "discharge_us": "4800000000",
+              "finish_us": "5400000000",
+              "return_us": "6000000000"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

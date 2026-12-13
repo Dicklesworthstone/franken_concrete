@@ -89,7 +89,9 @@ the captured inputs and checks the expected tape digest before
 streaming exact canonical JSON lines to the journal. Each line retains its registration hash, information cutoff,
 source snapshot and status at recording. External timestamp tokens live in witness sidecars. Replay partitions by lane, series and protocol, rebuilds the index, and
 compares each recovered body to the original bytes in sequence. The JSON report contains the tape digest,
-journal head, MMR root and counts. This is an in-memory replay with zero contribution to forecast skill.
+journal head, MMR root and counts. Replay runs in memory by default. The optional immutable archive can preserve
+the verified tape and its signed witness sidecar together (see “Preserve forecast witnesses with the tape” below).
+Both modes contribute zero to forecast skill.
 
 ## Conserved model replay and raw observations (BD-008)
 
@@ -263,3 +265,42 @@ checkpoint is complete. A retry verifies an existing destination and syncs the d
 success. Older published prefixes remain independently readable. This operation archives a sealed in-memory
 prefix. The `durable` backend above separately provides local writer fencing, head selection and staged-file
 recovery for an appendable cell. Distributed leases, signing and outbox reconciliation remain open.
+
+### Preserve forecast witnesses with the tape
+
+Add `--witness-sha256 EXPECTED_SIDECAR_SHA256` to the replay or publish command to verify both pins and
+every signed timestamp against its registration. Partial coverage is supported. Repeated valid tokens stay in
+their original order and count once per registration in `witnessed_before_cutoff`. The original
+`unwitnessed` and `late` counts describe the markers at registration. Skill count stays zero.
+
+The sidecar occupies one additional journal entry in a separate Replay stream. The `registrations` field
+counts forecasts, and `rows` gives the checkpoint sequence required for restoration. With that checkpoint,
+`--restore` emits the original tape and `--restore-witness DIR ROWS JOURNAL_HEAD MMR_ROOT` emits the exact
+timestamp sidecar. Requesting witnesses from a registration-only checkpoint refuses with 222.
+
+For the November 2026 PPI tape the witness pin is
+`a136a3265799fac685ecd6d7700b76d0a2fac750e8519741ac8abe21c503046c`.
+
+## Durable supplied-Sim economic exposures (BD-008 / BD-025 bounded slice)
+
+`economic::EconomicJournal` persists one dedicated supplied-Sim stream. Its opening fixes the anchor and
+complete currency, price-year/deflator and delivery basis. Later canonical records retain exact dated
+recognize, remeasure, settle and release operands and distinct operation identities. Append checks domain
+rules and exact zero PV reconciliation before publication. Identical payload-and-author retries return
+the original acknowledgment across restart; changed identity reuse refuses 231.
+
+Reopening verifies the journal, CAS and MMR and replays the complete economic history under the writer lock
+before publishing a new writer epoch. It reconstructs exposure lifetimes, cash and original prefix receipts.
+A mixed stream, duplicate identity or invalid economic transition refuses even when byte hashes are valid.
+No partial projection or epoch update is exposed when semantic opening fails.
+
+Domain bounds are 4097 committed rows (one opening plus 4096 events), 4 MiB per body, 16 MiB aggregate
+body bytes, 4096 total cash flows and 256 UTF-8 bytes per deflator. Economic readers check storage limits
+before allocating oversized CAS bodies; generic journal APIs retain their previous behavior.
+Uncertain publication disables projection reads and even old retries until explicit durable recovery
+and reopen. Read-only `verify_store` checks a locked snapshot and can bind an independently retained
+exact checkpoint without advancing the epoch.
+
+The `economic_journal` example creates a fresh synthetic store, reopens it and demonstrates a surviving
+open warranty and exact settlement reconciliation. Stored source/principal identifiers are not authenticated;
+these are supplied simulation operands, not sealer truth, general accounting or full gym scoring.

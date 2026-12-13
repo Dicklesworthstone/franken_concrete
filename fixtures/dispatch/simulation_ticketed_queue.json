@@ -1,0 +1,238 @@
+{
+  "schema": "fconc.dispatch.simulate.ticketed.v1",
+  "simulation": {
+    "schema": "fconc.dispatch.simulate.routes.v1",
+    "snapshot": {
+      "schema": "fconc.dispatch.routes.v1",
+      "as_of_us": "0",
+      "resources": [
+        {
+          "id": "plant",
+          "kind": "plant",
+          "slots": "1"
+        },
+        {
+          "id": "pump",
+          "kind": "pump",
+          "slots": "1"
+        },
+        {
+          "id": "A",
+          "kind": "truck",
+          "slots": "1"
+        },
+        {
+          "id": "B",
+          "kind": "truck",
+          "slots": "1"
+        },
+        {
+          "id": "C",
+          "kind": "truck",
+          "slots": "1"
+        }
+      ],
+      "commitments": [],
+      "routes": [
+        {
+          "id": "road",
+          "plant": "plant",
+          "pump": "pump",
+          "outbound_us": "120000000",
+          "inbound_us": "180000000"
+        }
+      ],
+      "shifts": [
+        {
+          "truck": "A",
+          "plant": "plant",
+          "end_us": "6000000000",
+          "turnaround_us": "60000000",
+          "batch_starts_us": [
+            "0"
+          ]
+        },
+        {
+          "truck": "B",
+          "plant": "plant",
+          "end_us": "6000000000",
+          "turnaround_us": "60000000",
+          "batch_starts_us": [
+            "120000000"
+          ]
+        },
+        {
+          "truck": "C",
+          "plant": "plant",
+          "end_us": "6000000000",
+          "turnaround_us": "60000000",
+          "batch_starts_us": [
+            "240000000"
+          ]
+        }
+      ],
+      "pours": [
+        {
+          "id": "alpha",
+          "pump": "pump",
+          "opens_us": "0",
+          "closes_us": "3600000000",
+          "max_gap_us": null,
+          "loads": [
+            {
+              "id": "load",
+              "volume_yd3": "8",
+              "batching_us": "120000000",
+              "unloading_us": "240000000",
+              "washout_us": "60000000",
+              "site_holds_us": [
+                "0"
+              ],
+              "eligible": [
+                {
+                  "route": "road",
+                  "truck": "A",
+                  "max_yd3": "8"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "beta",
+          "pump": "pump",
+          "opens_us": "0",
+          "closes_us": "3600000000",
+          "max_gap_us": null,
+          "loads": [
+            {
+              "id": "load",
+              "volume_yd3": "7",
+              "batching_us": "120000000",
+              "unloading_us": "240000000",
+              "washout_us": "60000000",
+              "site_holds_us": [
+                "120000000"
+              ],
+              "eligible": [
+                {
+                  "route": "road",
+                  "truck": "B",
+                  "max_yd3": "8"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "gamma",
+          "pump": "pump",
+          "opens_us": "0",
+          "closes_us": "3600000000",
+          "max_gap_us": null,
+          "loads": [
+            {
+              "id": "load",
+              "volume_yd3": "6",
+              "batching_us": "120000000",
+              "unloading_us": "240000000",
+              "washout_us": "60000000",
+              "site_holds_us": [
+                "240000000"
+              ],
+              "eligible": [
+                {
+                  "route": "road",
+                  "truck": "C",
+                  "max_yd3": "8"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "strategy": "repair",
+    "until_us": "2400000000",
+    "delays": [
+      {
+        "pour": "alpha",
+        "load": "load",
+        "batching_us": "0",
+        "outbound_us": "240000000",
+        "unloading_us": "0",
+        "inbound_us": "0"
+      }
+    ],
+    "outages": [
+      {
+        "id": "plant-maintenance",
+        "resource": "plant",
+        "start_us": "120000000",
+        "end_us": "300000000"
+      }
+    ],
+    "cancellations": [],
+    "desk_ranks": [
+      {
+        "pour": "alpha",
+        "rank": "2"
+      },
+      {
+        "pour": "beta",
+        "rank": "1"
+      },
+      {
+        "pour": "gamma",
+        "rank": "0"
+      }
+    ]
+  },
+  "tickets": [
+    {
+      "pour": "alpha",
+      "load": "load",
+      "edition": "C94-21",
+      "source": "purchaser",
+      "anchor": "first-contact",
+      "assessment": "start",
+      "valid_from_us": "0",
+      "valid_until_us": "7200000000",
+      "limit_min": "30",
+      "limit_revs": null,
+      "first_contact": "batch_start",
+      "readings": null,
+      "release_forecast": null
+    },
+    {
+      "pour": "beta",
+      "load": "load",
+      "edition": "C94-21",
+      "source": "purchaser",
+      "anchor": "first-contact",
+      "assessment": "start",
+      "valid_from_us": "0",
+      "valid_until_us": "7200000000",
+      "limit_min": "7",
+      "limit_revs": null,
+      "first_contact": "batch_start",
+      "readings": null,
+      "release_forecast": null
+    },
+    {
+      "pour": "gamma",
+      "load": "load",
+      "edition": "C94-21",
+      "source": "purchaser",
+      "anchor": "first-contact",
+      "assessment": "start",
+      "valid_from_us": "0",
+      "valid_until_us": "7200000000",
+      "limit_min": "30",
+      "limit_revs": null,
+      "first_contact": "batch_start",
+      "readings": null,
+      "release_forecast": null
+    }
+  ]
+}

@@ -76,6 +76,7 @@ fn demonstrate(path: &Path) -> Result<Json, Error> {
         ("scope", Json::str("SuppliedSimConservation")),
         ("storage", Json::str("DurableLocal")),
         ("world", Json::str("Sim")),
+        ("segment", Json::Str(segment.to_hex())),
         ("origin", Json::str("Synthetic")),
         ("evidence_class", Json::str("Assumed")),
         ("writes_performed", Json::Bool(true)),

@@ -15,6 +15,9 @@ Only T1 (US public domain) and T2-OPEN (Open Government Licence - Canada) source
 until BD-003's per-operation SourceRights exist. Stdlib only; BLAKE3 comes from the `b3sum` binary.
 
 Usage:  python3 -I tools/week1/capture.py [--only SOURCE_ID ... | --register-r6]
+MIS polls refresh the latest workbook and PDF separately. After collection begins, each poll also fetches
+still-listed documents in the collection window that have no successful capture, including versioned URLs.
+A catch-up records its actual receipt time. It cannot reconstruct a missing earlier observation.
 An incomplete poll keeps the observations, names the failed sources and exits 4.
 """
 
@@ -24,6 +27,7 @@ import email.utils
 import errno
 import fcntl
 import hashlib
+import http.client
 from html.parser import HTMLParser
 import importlib.util
 import json
@@ -54,6 +58,10 @@ _spec = importlib.util.spec_from_file_location("mis_preledger", pathlib.Path(__f
 mis = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mis)
 
+_spec = importlib.util.spec_from_file_location("ppi_edition", pathlib.Path(__file__).with_name("ppi_edition.py"))
+edition = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(edition)
+
 PD = ("T1", "US public domain (federal work); cite publisher")
 OGL = ("T2-OPEN", "Open Government Licence - Canada")
 
@@ -67,9 +75,9 @@ STATCAN_VECTORS = {  # the vectors R6 sampled (planning/research/R6_samples/STAT
 }
 
 # (source_id, lane, (tier, licence), kind, target)
+MIS_LISTING = "https://www.usgs.gov/centers/national-minerals-information-center/cement-statistics-and-information"
 SOURCES = [
-    ("USGS-14", "RL-CON-01/02", PD, "usgs_mis",
-     "https://www.usgs.gov/centers/national-minerals-information-center/cement-statistics-and-information"),
+    ("USGS-14", "RL-CON-01/02", PD, "usgs_mis", MIS_LISTING),
     ("BLS-01..08,14", "RL-CON-03", PD, "bls_v1", "https://api.bls.gov/publicAPI/v1/timeseries/data/"),
     ("CEN-08", "RL-CON-04", PD, "census_c30", "https://www.census.gov/construction/c30/current/index.html"),
     ("CA-01", "RL-CON-07", OGL, "statcan", "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods"),
@@ -108,25 +116,52 @@ def sha256(path):
 def fetch(url, body=None, content_type=None, dest=None):
     """GET or POST; stream to `dest`. Returns (meta, error_text)."""
     headers = {"User-Agent": UA, "Accept": "*/*"}
+    if url == MIS_LISTING:
+        headers["Cache-Control"] = "no-cache"
     if content_type:
         headers["Content-Type"] = content_type
     req = urllib.request.Request(url, data=body, headers=headers, method="POST" if body is not None else "GET")
+    transport_errors = (urllib.error.URLError, OSError, http.client.HTTPException)
     try:
-        with urllib.request.urlopen(req, timeout=600) as r:
-            meta = {"http_status": r.status, "final_url": r.geturl(),
-                    "last_modified": r.headers.get("Last-Modified"), "etag": r.headers.get("ETag"),
-                    "content_type": r.headers.get("Content-Type")}
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            tmp = dest.with_name(dest.name + ".partial")
-            with open(tmp, "wb") as f:
-                for chunk in iter(lambda: r.read(1 << 20), b""):
-                    f.write(chunk)
-            tmp.replace(dest)
-            return meta, None
+        response = urllib.request.urlopen(req, timeout=600)
     except urllib.error.HTTPError as e:
-        return {"http_status": e.code, "final_url": url}, f"HTTP {e.code} {e.reason}"
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        e.close()
+        return {"http_status": e.code, "final_url": e.geturl()}, f"HTTP {e.code} {e.reason}"
+    except transport_errors as e:
         return {"http_status": None, "final_url": url}, f"network: {e}"
+
+    with response as r:
+        meta = {"http_status": r.status, "final_url": r.geturl(),
+                "last_modified": r.headers.get("Last-Modified"), "etag": r.headers.get("ETag"),
+                "content_type": r.headers.get("Content-Type")}
+        if url == MIS_LISTING:
+            meta.update(http_date=r.headers.get("Date"), http_age=r.headers.get("Age"),
+                        request_cache_control=headers["Cache-Control"])
+        # A bounded read can return EOF without raising IncompleteRead even when
+        # Content-Length promised more bytes. Never publish a partial response.
+        expected = r.headers.get("Content-Length") if not r.headers.get("Transfer-Encoding") else None
+        if expected is not None and not re.fullmatch(r"[0-9]+", expected):
+            return meta, "invalid response Content-Length"
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        partial = dest.with_name(dest.name + ".partial")
+        try:
+            with partial.open("wb") as f:
+                size = 0
+                while True:
+                    try:
+                        chunk = r.read(1 << 20)
+                    except transport_errors as e:
+                        return meta, f"response interrupted: {e}"
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    size += len(chunk)
+            if expected is not None and (expected.lstrip("0") or "0") != str(size):
+                return meta, f"response length {size} differs from Content-Length {expected}"
+            partial.replace(dest)
+        finally:
+            partial.unlink(missing_ok=True)
+        return meta, None
 
 
 def publish(staged, dest, digest):
@@ -326,6 +361,14 @@ def refresh_time_with_basis(source, header, fields):
     return None, None
 
 
+def mis_release(name):
+    """Return the reporting month and format, including USGS's numbered attachment variants."""
+    match = re.fullmatch(r"mis-([0-9]{4})(0[1-9]|1[0-2])-cemen(?:_[0-9]+)?\.(xlsx|pdf)", name)
+    if match:
+        return f"{match[1]}-{match[2]}", match[3]
+    return None
+
+
 def workbook_period(source, name, path):
     book = mis.sheets(path.read_bytes())
     if source == "CEN-08":
@@ -340,7 +383,7 @@ def workbook_period(source, name, path):
             if title:
                 month = mis.MONTHS.index(title[1]) + 1
                 period = f"{title[2]}-{month:02d}"
-                if name != f"mis-{title[2]}{month:02d}-cemen.xlsx":
+                if mis_release(name) != (period, "xlsx"):
                     raise ValueError("MIS workbook title and filename disagree")
                 return period
     raise ValueError("missing reporting period in workbook")
@@ -351,9 +394,30 @@ def inspect_payload(source, name, path):
     if not path.stat().st_size:
         return "QueryOrApiFailure", "empty body", None
     if source in {"CEN-08", "USGS-14"} and name == "landing.html":
-        if not release_links(source, path):
+        links = release_links(source, path)
+        if not links:
             return "QueryOrApiFailure", "publisher listing has no recognized release link", None
+        if source == "USGS-14":
+            latest = {}
+            for href in links:
+                period, kind = mis_release(pathlib.PurePosixPath(urllib.parse.urlsplit(href).path).name)
+                latest[kind] = period
+            return "Records", None, {"latest_listed_periods": latest}
         return "Records", None, None
+    if source == "BLS-01..08,14" and name.endswith((".xlsx", ".htm")):
+        try:
+            for target, stamp in mis.pl.RELEASES.items():
+                release = mis.instant(stamp)
+                workbook, notice = edition.urls(target, release)
+                if name == workbook.rsplit("/", 1)[1]:
+                    edition.indices(mis.sheets(path.read_bytes()), target, release, mis.pl.SERIES)
+                    return "Records", None, {"valid_period": target}
+                if name == notice.rsplit("/", 1)[1]:
+                    edition.check_notice(path.read_bytes(), target, release)
+                    return "Records", None, {"valid_period": target, "published_at": stamp}
+            raise ValueError("unknown dated PPI edition")
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError, ET.ParseError, zipfile.BadZipFile) as err:
+            return "QueryOrApiFailure", f"invalid PPI edition: {err}", None
     if source == "BLS-01..08,14":
         return json_check(bls_ok)(path)
     if source in STATCAN_VECTORS:
@@ -388,7 +452,7 @@ class ListingParser(HTMLParser):
                 self.links.add(href.strip())
 
 
-def release_links(source, path):
+def release_links(source, path, *, since=None, stored=(), base_url=MIS_LISTING):
     parser = ListingParser()
     parser.feed(path.read_text(encoding="utf-8", errors="replace"))
     parser.close()
@@ -403,13 +467,58 @@ def release_links(source, path):
         name = pathlib.PurePosixPath(url.path).name
         if source == "CEN-08":
             if name.lower() in {"release.xlsx", "release.xls"}:
-                found.append(("", href))
+                found.append(("", "census", href))
         else:
-            match = re.fullmatch(r"mis-([0-9]{4}(?:0[1-9]|1[0-2]))-cemen\.(?:xlsx|pdf)", name)
-            if match:
-                found.append((match[1], href))
-    newest = max((period for period, _ in found), default=None)
-    return [href for period, href in found if period == newest]
+            release = mis_release(name)
+            if release:
+                found.append((*release, href))
+    newest = {}
+    for period, kind, _ in found:
+        newest[kind] = max(period, newest.get(kind, ""))
+    return [href for period, kind, href in found
+            if period == newest[kind]
+            or (since is not None and period >= since and urllib.parse.urljoin(base_url, href) not in stored)]
+
+
+def mis_capture_history():
+    """Return the beginning of prospective collection and URLs with a stored, successful response."""
+    periods, stored = set(), set()
+    try:
+        stream = MANIFEST.open("rb")
+    except FileNotFoundError:
+        return None, stored
+    with stream:
+        fcntl.flock(stream, fcntl.LOCK_SH)
+        for row in map(mis.parse_json, stream):
+            if row.get("schema") != SCHEMA or row.get("source_id") != "USGS-14" or row.get("method") != "GET":
+                continue
+            url = row["url"]
+            if url == MIS_LISTING and row.get("fetch_outcome") == "Records":
+                # The listing is durable before the first download, including on an interrupted initial poll.
+                listing = row.get("latest_listed_periods", {})
+                if not isinstance(listing, dict) or any(
+                        kind not in {"pdf", "xlsx"} or not isinstance(period, str)
+                        or not re.fullmatch(r"[0-9]{4}-(?:0[1-9]|1[0-2])", period)
+                        for kind, period in listing.items()):
+                    raise ValueError("invalid latest_listed_periods on archived MIS listing")
+                periods.update(listing.values())
+                continue
+            release = mis_release(pathlib.PurePosixPath(urllib.parse.urlsplit(url).path).name)
+            if release:
+                # Legacy manifests have only the document requests to establish their collection window.
+                periods.add(release[0])
+                digest = row.get("sha256")
+                if (row.get("fetch_outcome") == "Records" and row.get("store") in {"repo", "local"}
+                        and isinstance(digest, str) and mis.pl.DIGEST.fullmatch(digest)):
+                    stored.add(url)
+    return min(periods, default=None), stored
+
+
+def poll_ppi_edition(target):
+    """Capture the period-specific release and workbook, including independent failures."""
+    for url in edition.urls(target, mis.instant(mis.pl.RELEASES[target])):
+        yield record("BLS-01..08,14", "RL-CON-03", PD, url, url.rsplit("/", 1)[1],
+                     note="Source: U.S. Bureau of Labor Statistics, dated PPI release archive")
 
 
 def poll_source(source_id, lane, tl, kind, target):
@@ -418,19 +527,26 @@ def poll_source(source_id, lane, tl, kind, target):
                 else target.rstrip("/").split("/")[-1])
         yield record(source_id, lane, tl, target, name)
     elif kind == "bls_v1":
-        body = json.dumps({"seriesid": BLS_SERIES, "startyear": "2024", "endyear": "2026"}).encode()
-        yield record(source_id, lane, tl, target, "bls_v1_ppi_2024_2026.json", body, "application/json")
+        year = now()[0].year
+        body = json.dumps({"seriesid": BLS_SERIES, "startyear": str(year - 2), "endyear": str(year)}).encode()
+        row = record(source_id, lane, tl, target, f"bls_v1_ppi_{year - 2}_{year}.json", body, "application/json")
+        yield row
+        if row["fetch_outcome"] == "Records":
+            latest = max(row["valid_period"][sid] for sid in mis.pl.SERIES)
+            if latest in mis.pl.RELEASES:
+                yield from poll_ppi_edition(latest)
     elif kind == "statcan":
         body = json.dumps([{"vectorId": v, "latestN": 36} for v in STATCAN_VECTORS[source_id]]).encode()
         yield record(source_id, lane, tl, target, f"statcan_{source_id}_latest36.json", body, "application/json")
     elif kind in ("usgs_mis", "census_c30"):
+        since, stored = mis_capture_history() if kind == "usgs_mis" else (None, ())
         page = record(source_id, lane, tl, target, "landing.html",
                       note="the listing page, kept as evidence of what the poll found")
         yield page
         if page["fetch_outcome"] == "Records":
             page_path = (ROOT / page["path"] if page["store"] == "repo" else
                          LOCAL_ROOT / page["path"].removeprefix("$BIG_SCRATCH/franken_concrete/first-print/"))
-            for href in release_links(source_id, page_path):
+            for href in release_links(source_id, page_path, since=since, stored=stored, base_url=page["final_url"]):
                 url = urllib.parse.urljoin(page["final_url"], href)
                 yield record(source_id, lane, tl, url, pathlib.PurePosixPath(urllib.parse.urlsplit(url).path).name)
     else:
@@ -476,9 +592,14 @@ def main(argv=None):
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--only", nargs="+", choices=[s[0] for s in SOURCES], metavar="SOURCE_ID",
                        help="poll only the named Week-1 sources")
+    group.add_argument("--ppi-edition", choices=sorted(mis.pl.RELEASES), metavar="YYYY-MM",
+                       help="capture the official BLS release and detailed workbook for a registered reference month")
     group.add_argument("--register-r6", action="store_true", help="register the dated R6 research samples")
     args = parser.parse_args(argv)
     subprocess.run(["b3sum", "--version"], capture_output=True, check=True)
+    if args.ppi_edition:
+        results = list(poll_ppi_edition(args.ppi_edition))
+        return 0 if all(row["fetch_outcome"] == "Records" for row in results) else 4
     if args.register_r6:
         register_r6()
         return 0

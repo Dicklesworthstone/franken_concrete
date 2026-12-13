@@ -8,6 +8,15 @@ use crate::ids::{RuleEditionId, SourceId};
 use crate::refusal::RefusalCode;
 use crate::time::{ConcreteTime, Interval, Span};
 
+/// Whether a supplied synthetic C94 edition label includes its year and optional revision.
+pub fn is_dated_c94_label(edition: &str) -> bool {
+    edition.strip_prefix("C94-").is_some_and(|suffix| {
+        let bytes = suffix.as_bytes();
+        matches!(bytes, [a, b] if a.is_ascii_digit() && b.is_ascii_digit())
+            || matches!(bytes, [a, b, c] if a.is_ascii_digit() && b.is_ascii_digit() && c.is_ascii_lowercase())
+    })
+}
+
 /// Party or document establishing the limits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TermSource {

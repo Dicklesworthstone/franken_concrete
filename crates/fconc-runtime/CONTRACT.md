@@ -34,6 +34,14 @@ and budget enforcement inside the shell layer so every core crate remains 100% s
   `fconc-verify`, or `fconc-sealer` signature or wire schema.
 - **Determinism**: `DoctorProbeReport` emits only deterministic capability, version, quota, and
   checkpoint status fields (no wall-clock timestamps or unseeded random identifiers).
+- **Fallback cancellation**: cancellation propagates through the full ancestor chain, including
+  descendants created before or after cancellation. Child cancellation never cancels an ancestor
+  or a sibling region. Intermediate handle drops do not break propagation.
+- **Fallback teardown**: a worker returning an error or unwinding after a panic cancels its region
+  from that worker, before the coordinator waits for its join handle. Every spawned worker is
+  joined before the region returns, independent of which worker failed. Successful results retain
+  input order. Cancellation is cooperative; a worker that never checks its token cannot be
+  preempted, and a process-aborting panic cannot run cleanup.
 
 ## Refusals
 

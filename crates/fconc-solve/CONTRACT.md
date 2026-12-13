@@ -1,0 +1,49 @@
+# Exact linear optimization
+
+## Inputs
+
+`Program::solve` accepts an exact linear objective on 1–32 nonnegative variables, up to 128 closed
+inequalities and a caller-supplied pivot budget. `Program::inspect` accepts a candidate vector in the
+original objective's column order. `rawmix::Blend` binds dry-tonnage targets, nominal cost, custody and
+loss-on-ignition references to the assay and modulus constraints.
+
+## Outputs
+
+An optimum carries a feasible point and dual multipliers with equal exact objectives. Infeasibility
+carries nonnegative Farkas multipliers. Unboundedness carries a feasible origin and an improving
+recession direction. A point audit returns its objective and signed constraint slacks. Raw blends
+report achieved moduli, positive denominator margins and multipliers against the original model rows.
+
+`Program::solve_with_budget` can also return a feasible incumbent with its recomputed objective and an
+independently verified dual bound when available. Raw-mix calls verify the cost of the cheapest available inventory, using the marginal
+unit price on the dry-tonnage lower row and discounts on cheaper stock caps. The original certificate-only solve methods retain their
+refusal on interruption.
+
+## Invariants
+
+This public interface reexports the implementation in `fconc_core::solver::lp`. The M0 CLI uses this
+same core implementation directly. The two-phase simplex uses checked rational arithmetic, Bland's
+rule and one pivot budget across both phases and artificial-variable cleanup. `Program::verify`
+checks every returned proof against the original objective, constraints and implicit nonnegativity.
+
+## Refusals
+
+Malformed dimensions or model inputs refuse with 455, budget exhaustion with 451, a false certificate
+with 453, and an unrepresentable rational operation with 172. Raw-mix inputs additionally require
+declared feed custody, a loss-on-ignition basis and positive denominator floors.
+
+## What it does not claim
+
+The implementation covers bounded-size exact linear programs. A raw-meal result describes the supplied
+pre-fuel dry assays, costs, support and modulus windows. It carries no operational authority, physical
+coverage probability or claim about unmodeled fuel ash, plant conditions or minor species.
+
+## Concrete mix proportions
+
+The reexported `mix` module provides the concrete-mix half of the bounded BD-020 solver slice:
+minimum-cost absolute-volume proportions over supplied dry powders and oven-dry aggregates, with SSD
+aggregate densities and explicit full-deficit water uptake. The model enforces inventory, source minima,
+cementitious mass, dosage w/cm and combined SCM limits. It returns the same independently verified
+LP certificates and feasible budget outcomes as the raw-meal model. Its batch reconstruction checks
+moisture-corrected scale masses, total/dosage water, volume and cost. No strength prediction or material
+qualification is inferred from a feasible LP.

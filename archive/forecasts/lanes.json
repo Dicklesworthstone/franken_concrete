@@ -2,6 +2,7 @@
   "scope": "Committed public forecasts and Day-1 designs with source replay and timestamp verification",
   "last_evidence_us": "1796169430000000",
   "counting_basis": "A lane's Day-1 record and amendment each have their own witness status. Registrations without a bound test and size receipt count zero. Bound registrations await admission. A null count or verdict means unassessed.",
+  "mis_listing_source": "https://www.usgs.gov/centers/national-minerals-information-center/cement-statistics-and-information",
   "inputs": [
     {
       "tape": "day1.jsonl",
@@ -177,6 +178,21 @@
           "test": null,
           "verdict": null
         }
+      ],
+      "registration_timing": [
+        {
+          "lane": "RL-CON-01",
+          "target_period": "2026-10",
+          "last_absent_poll": {
+            "captured_at": "2026-11-30T00:50:04.152006Z",
+            "sha256": "f803d91bfcc58136a9e7404bd3bd075bc60d9a043a10ea0cbf1367adf7a9c109",
+            "latest_listed_period": "2026-08"
+          },
+          "first_poll_at_or_past_target": null,
+          "timing": {
+            "AwaitingAbsentPoll": "76"
+          }
+        }
       ]
     },
     {
@@ -308,6 +324,21 @@
           "size_receipt": null,
           "test": null,
           "verdict": null
+        }
+      ],
+      "registration_timing": [
+        {
+          "lane": "RL-CON-02",
+          "target_period": "2026-10",
+          "last_absent_poll": {
+            "captured_at": "2026-11-30T00:50:04.152006Z",
+            "sha256": "f803d91bfcc58136a9e7404bd3bd075bc60d9a043a10ea0cbf1367adf7a9c109",
+            "latest_listed_period": "2026-08"
+          },
+          "first_poll_at_or_past_target": null,
+          "timing": {
+            "AwaitingAbsentPoll": "118"
+          }
         }
       ]
     },

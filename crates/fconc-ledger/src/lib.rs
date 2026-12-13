@@ -5,6 +5,7 @@ pub mod archive;
 pub mod cas;
 pub mod conservation;
 pub mod durable;
+pub mod economic;
 pub mod forecast_registry;
 pub mod journal;
 pub mod log_score;

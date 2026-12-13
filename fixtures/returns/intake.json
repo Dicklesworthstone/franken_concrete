@@ -1,0 +1,130 @@
+{
+  "schema": "fconc.load.returns.v1",
+  "as_of_us": "0",
+  "money": {
+    "currency": "USD",
+    "nominal_year": 2026,
+    "basis": "delivered"
+  },
+  "opening_lots": [],
+  "events": [
+    {
+      "id": "observe-before-arrival",
+      "at_us": "600000000",
+      "kind": "advance"
+    },
+    {
+      "id": "receive-return-1",
+      "at_us": "1200000000",
+      "kind": "receive",
+      "lot": {
+        "id": "received-return-1",
+        "source_load": "load-return-1",
+        "source_ticket": "ticket-return-1",
+        "job": "job-return-1",
+        "truck": "truck-return-1",
+        "source_mass_ug": "8000000000000",
+        "mass_ug": "4000000000000",
+        "physical_water_ug": "400000000000",
+        "density_kg_m3": "2400",
+        "density_evidence": "measured-return-density",
+        "first_contact_us": "300000000",
+        "reading": {
+          "at_us": "1200000000",
+          "revolutions": "60"
+        },
+        "fresh_until_us": "900000000",
+        "max_revolutions": "300",
+        "freshness_evidence": "supplied-original-freshness-limit",
+        "reason": "PastTerm",
+        "source_evidence": "recorded-arriving-return-custody",
+        "scm_lots": [
+          "scm-original-delivery"
+        ],
+        "additions": [
+          {
+            "id": "recorded-original-addition",
+            "at_us": "480000000",
+            "mass_ug": "100000000000",
+            "physical_water_ug": "100000000000",
+            "evidence": "included-original-water-observation"
+          }
+        ],
+        "reuse_authority": null,
+        "carrying_cost_quanta": "250000000"
+      }
+    },
+    {
+      "id": "receive-return-1",
+      "at_us": "1200000000",
+      "kind": "receive",
+      "lot": {
+        "id": "received-return-1",
+        "source_load": "load-return-1",
+        "source_ticket": "ticket-return-1",
+        "job": "job-return-1",
+        "truck": "truck-return-1",
+        "source_mass_ug": "8000000000000",
+        "mass_ug": "4000000000000",
+        "physical_water_ug": "400000000000",
+        "density_kg_m3": "2400",
+        "density_evidence": "measured-return-density",
+        "first_contact_us": "300000000",
+        "reading": {
+          "at_us": "1200000000",
+          "revolutions": "60"
+        },
+        "fresh_until_us": "900000000",
+        "max_revolutions": "300",
+        "freshness_evidence": "supplied-original-freshness-limit",
+        "reason": "PastTerm",
+        "source_evidence": "recorded-arriving-return-custody",
+        "scm_lots": [
+          "scm-original-delivery"
+        ],
+        "additions": [
+          {
+            "id": "recorded-original-addition",
+            "at_us": "480000000",
+            "mass_ug": "100000000000",
+            "physical_water_ug": "100000000000",
+            "evidence": "included-original-water-observation"
+          }
+        ],
+        "reuse_authority": null,
+        "carrying_cost_quanta": "250000000"
+      }
+    },
+    {
+      "id": "dispose-return-1",
+      "at_us": "1260000000",
+      "kind": "transfer",
+      "lot": "received-return-1",
+      "child": "disposed-return-1",
+      "purpose": "Disposal",
+      "destination": "permitted-solid-path",
+      "authority": {
+        "id": "permit-return-1",
+        "source_load": "load-return-1",
+        "purpose": "Disposal",
+        "destination": "permitted-solid-path",
+        "valid_from_us": "0",
+        "valid_until_us": "3600000000",
+        "max_mass_ug": "4000000000000",
+        "evidence": "supplied-disposal-permit"
+      },
+      "revolutions": "61",
+      "charge": {
+        "job": "job-return-1",
+        "quanta": "25000000",
+        "evidence": "incurred-original-job-disposal-charge"
+      },
+      "wash_water": null
+    },
+    {
+      "id": "observe-final-clock",
+      "at_us": "1320000000",
+      "kind": "advance"
+    }
+  ]
+}

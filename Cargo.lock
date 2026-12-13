@@ -513,6 +513,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "fconc-solve"
+version = "0.0.1"
+dependencies = [
+ "fconc-core",
+]
+
+[[package]]
 name = "fconc-verify"
 version = "0.0.1"
 dependencies = [
