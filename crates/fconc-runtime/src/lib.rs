@@ -226,29 +226,38 @@ impl RuntimeShell {
 /// shell or future sibling regions.
 #[derive(Clone, Debug, Default)]
 pub struct FallbackCancelToken {
-    parent: Option<Arc<AtomicBool>>,
+    parent: Option<Arc<Self>>,
     local: Arc<AtomicBool>,
 }
 
 impl FallbackCancelToken {
-    /// Creates a child token that observes cancellation of `self` without propagating its own
-    /// cancellation upward to `self`.
+    /// Creates a child token that observes cancellation of `self` (and any ancestor of `self`)
+    /// without propagating its own cancellation upward to `self`.
     #[must_use]
     pub fn child(&self) -> Self {
         let local = Arc::new(AtomicBool::new(self.is_cancelled()));
-        Self { parent: Some(Arc::clone(&self.local)), local }
+        Self { parent: Some(Arc::new(self.clone())), local }
     }
 
-    /// Requests cooperative cancellation across every worker sharing this token.
+    /// Requests cooperative cancellation across every worker sharing this token or its descendants.
     pub fn cancel(&self) {
         self.local.store(true, Ordering::SeqCst);
     }
 
-    /// Returns `true` once cancellation has been requested on this token or its parent shell.
+    /// Returns `true` once cancellation has been requested on this token or any ancestor token.
     #[must_use]
     pub fn is_cancelled(&self) -> bool {
-        self.local.load(Ordering::SeqCst)
-            || self.parent.as_ref().is_some_and(|p| p.load(Ordering::SeqCst))
+        if self.local.load(Ordering::SeqCst) {
+            return true;
+        }
+        let mut cursor = self.parent.as_deref();
+        while let Some(node) = cursor {
+            if node.local.load(Ordering::SeqCst) {
+                return true;
+            }
+            cursor = node.parent.as_deref();
+        }
+        false
     }
 
     /// Cooperative cancellation checkpoint returning exit `8` when cancelled.
@@ -629,6 +638,21 @@ mod tests {
             })
             .expect("subsequent region on same shell must succeed");
         assert_eq!(followup, 77);
+
+        // 3b. Multi-level cancellation tree (root -> child -> grandchild) propagates strictly downward.
+        let root_tok = FallbackCancelToken::default();
+        let child_tok = root_tok.child();
+        let sibling_tok = root_tok.child();
+        let grandchild_tok = child_tok.child();
+        grandchild_tok.cancel();
+        assert!(grandchild_tok.is_cancelled());
+        assert!(!child_tok.is_cancelled(), "grandchild cancel must not cancel parent");
+        assert!(!root_tok.is_cancelled(), "grandchild cancel must not cancel root");
+        let deep_gc = sibling_tok.child();
+        assert!(!deep_gc.is_cancelled());
+        root_tok.cancel();
+        assert!(sibling_tok.is_cancelled(), "root cancel must cancel child");
+        assert!(deep_gc.is_cancelled(), "root cancel must propagate to grandchild");
 
         // 4. Leaked obligation refuses region close with exit 8.
         let leak_err = shell

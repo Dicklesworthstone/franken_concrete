@@ -260,3 +260,70 @@ fn sealer_regression_guards_commit_retry_double_finalize_ipc_types_and_key_custo
     verify_secret_file_permissions(&key_path).unwrap();
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn pin_move_in_campaign_refuses_519_and_receipt_binds_inv_sub_5_digests() {
+    use fconc_sealer::CampaignPin;
+
+    let mut engine = SealerEngine::new(SealerConfig::for_test([55u8; 32], true));
+    let spec = hash_bytes(b"campaign-pin-spec-v1");
+    let pin = CampaignPin {
+        core_digest: hash_bytes(b"core-v1"),
+        spec_digest: spec,
+        closure_digest: hash_bytes(b"closure-v1"),
+        numeric_profile_digest: hash_bytes(b"numprof-v1"),
+    };
+    engine.commit("CAMP-PIN", spec, None).unwrap();
+    let bound_entry = engine.bind_campaign_pin("CAMP-PIN", pin, None).unwrap();
+    // Idempotent re-bind with identical pins returns the original transcript entry.
+    assert_eq!(engine.bind_campaign_pin("CAMP-PIN", pin, None).unwrap(), bound_entry);
+    engine.verify_campaign_pin("CAMP-PIN", &pin).unwrap();
+
+    // Attack 23: Moving ANY of the four pins while the confirmation campaign is open refuses FCONC-REF-519 (exit 6).
+    let moved_variants = [
+        CampaignPin { core_digest: hash_bytes(b"core-v2"), ..pin },
+        CampaignPin { spec_digest: hash_bytes(b"spec-v2"), ..pin },
+        CampaignPin { closure_digest: hash_bytes(b"closure-v2"), ..pin },
+        CampaignPin { numeric_profile_digest: hash_bytes(b"numprof-v2"), ..pin },
+    ];
+    for moved in moved_variants {
+        let e1 = engine.bind_campaign_pin("CAMP-PIN", moved, None).unwrap_err();
+        assert_eq!(e1.code.number(), 519);
+        assert_eq!(e1.exit, 6);
+        let e2 = engine.verify_campaign_pin("CAMP-PIN", &moved).unwrap_err();
+        assert_eq!(e2.code.number(), 519);
+        assert_eq!(e2.exit, 6);
+    }
+
+    // Finalization receipt carries all six INV-SUB-5 digests (core, spec, artifact, seed_commitment, closure, numeric_profile).
+    let q = engine.quote("CAMP-PIN", 10, 100, None).unwrap();
+    let pol = hash_bytes(b"policy-pin-v1");
+    engine
+        .admit(AdmitRequest {
+            request_key: "ADM-PIN-1",
+            campaign_id: "CAMP-PIN",
+            policy_digest: pol,
+            quote_id: &q.quote_id,
+            now_us: 20,
+            confirmation: true,
+            expected_head: None,
+        })
+        .unwrap();
+    let fin = engine.finalize("FIN-PIN-1", "ADM-PIN-1", None).unwrap();
+    let binding = fin.pin_binding.expect("INV-SUB-5 six-digest pin binding required");
+    assert_eq!(binding.core_digest, pin.core_digest);
+    assert_eq!(binding.spec_digest, pin.spec_digest);
+    assert_eq!(binding.artifact_digest, pol);
+    assert_eq!(binding.closure_digest, pin.closure_digest);
+    assert_eq!(binding.numeric_profile_digest, pin.numeric_profile_digest);
+    let json_text = fin.to_json().encode();
+    assert!(json_text.contains("\"pin_binding\":{"));
+    assert!(json_text.contains("\"seed_commitment\":"));
+    assert!(json_text.contains("\"numeric_profile_digest\":"));
+
+    // Closing/voiding the campaign releases the pin lock so a new pin may be bound cleanly.
+    engine.close_campaign("CAMP-PIN", None).unwrap();
+    let updated_pin = CampaignPin { core_digest: hash_bytes(b"core-v2"), ..pin };
+    engine.bind_campaign_pin("CAMP-PIN", updated_pin, None).unwrap();
+    assert!(engine.verify_transcript_chain());
+}

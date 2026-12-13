@@ -3046,9 +3046,11 @@ exit = 8
 effect_state = "NoEffect"
 fix_hint = "Data or the worker"
 fix_source = "plan:11548"
+crate = "xtask"
 
 [[refusal]]
 code = "FCONC-REF-519"
+crate = "fconc-sealer"
 name = "PinMoveInCampaign"
 meaning = "a pin moves during an open confirmation campaign (exit 6)"
 section = "§30.9"
@@ -3091,6 +3093,7 @@ exit = 8
 effect_state = "NoEffect"
 fix_hint = "use exchange files"
 fix_source = "plan:11552"
+crate = "xtask"
 
 [[refusal]]
 code = "FCONC-REF-523"
@@ -3102,6 +3105,7 @@ exit = 8
 effect_state = "NoEffect"
 fix_hint = "use the sealer socket"
 fix_source = "plan:11553"
+crate = "xtask"
 
 [[refusal]]
 code = "FCONC-REF-524"

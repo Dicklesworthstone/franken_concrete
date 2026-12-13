@@ -26,12 +26,16 @@ Standalone, std-only sealer engine and `UnixStream` IPC server (`ADR-GYM-02`, `I
 - Request-key reuse with a changed digest refuses `FCONC-REF-625` (exit 6); identical retries are idempotent.
 - Missing commit, unknown/consumed/expired/cross-campaign quotes refuse `FCONC-REF-627` (exit 6).
 - Transcript head rollback refuses `FCONC-REF-222` (exit 8).
+- Pin movement during an open confirmation campaign refuses `FCONC-REF-519` (exit 6); finalized receipts carry
+  the six-digest `INV-SUB-5` pin binding (`core_digest`, `spec_digest`, `artifact_digest`, `seed_commitment`,
+  `closure_digest`, `numeric_profile_digest`) without exposing the raw cluster seed.
 
 ## Refusals
 
-Owns `FCONC-REF-601` (`SealedTruthOutsideSealer`), `FCONC-REF-618` (`SealerSeparationAbsent`),
-`FCONC-REF-625` (`RequestKeyDigestChanged`), and `FCONC-REF-627` (`ScoredBeforeCommit`); forwards
-`FCONC-REF-172` and `FCONC-REF-175` from `fconc-core` and `FCONC-REF-222` from `fconc-ledger`.
+Owns `FCONC-REF-519` (`PinMoveInCampaign`), `FCONC-REF-601` (`SealedTruthOutsideSealer`),
+`FCONC-REF-618` (`SealerSeparationAbsent`), `FCONC-REF-625` (`RequestKeyDigestChanged`), and `FCONC-REF-627`
+(`ScoredBeforeCommit`); forwards `FCONC-REF-172` and `FCONC-REF-175` from `fconc-core` and `FCONC-REF-222` from
+`fconc-ledger`.
 
 ## What it does not claim
 

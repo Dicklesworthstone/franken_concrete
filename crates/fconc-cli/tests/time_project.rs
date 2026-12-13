@@ -21,6 +21,9 @@ fn run_time_project(input_path: &std::path::Path) -> (i32, Json) {
     let code = out.status.code().unwrap_or(-1);
     assert_ne!(code, 1, "CLI must never exit 1");
     let stdout = String::from_utf8(out.stdout).expect("UTF-8 stdout");
+    let decoded = fconc_wire::decode::decode_envelope(&stdout)
+        .unwrap_or_else(|e| panic!("strict FMT-ENV-1 decode failed: {e}\n{stdout}"));
+    assert_eq!(i32::from(decoded.exit), code, "envelope exit must match process exit");
     let parsed = Json::parse(&stdout).unwrap_or_else(|e| panic!("invalid JSON stdout: {e}\n{stdout}"));
     (code, parsed)
 }
@@ -131,4 +134,24 @@ fn fconc_time_project_golden_round_trip_and_refusals() {
     std::fs::write(&p_typo, typo_json).unwrap();
     let (code_t, _env_t) = run_time_project(&p_typo);
     assert_eq!(code_t, 2);
+
+    // 9. Zero site_namespace fails usage (exit 2); negative refuses 175 (exit 3); u64 overflow refuses 172 (exit 3).
+    let zero_ns = fixture_raw.replace("\"site_namespace\": \"11\"", "\"site_namespace\": \"0\"");
+    let p_zero = tmp_dir.join("zero_ns.json");
+    std::fs::write(&p_zero, zero_ns).unwrap();
+    assert_eq!(run_time_project(&p_zero).0, 2);
+
+    let neg_ns = fixture_raw.replace("\"site_namespace\": \"11\"", "\"site_namespace\": \"-1\"");
+    let p_neg = tmp_dir.join("neg_ns.json");
+    std::fs::write(&p_neg, neg_ns).unwrap();
+    let (code_neg, env_neg) = run_time_project(&p_neg);
+    assert_eq!(code_neg, 3, "{env_neg:?}");
+    assert_eq!(json_str(env_neg.get("refusal").unwrap().get("code").unwrap()), Some("FCONC-REF-175"));
+
+    let ovf_ns = fixture_raw.replace("\"site_namespace\": \"11\"", "\"site_namespace\": \"999999999999999999999\"");
+    let p_ovf = tmp_dir.join("ovf_ns.json");
+    std::fs::write(&p_ovf, ovf_ns).unwrap();
+    let (code_ovf, env_ovf) = run_time_project(&p_ovf);
+    assert_eq!(code_ovf, 3, "{env_ovf:?}");
+    assert_eq!(json_str(env_ovf.get("refusal").unwrap().get("code").unwrap()), Some("FCONC-REF-172"));
 }

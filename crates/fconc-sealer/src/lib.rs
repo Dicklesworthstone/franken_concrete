@@ -149,7 +149,7 @@ pub fn verify_secret_file_permissions(secret_file: &Path) -> Result<(), SealerEr
 /// Sealer protocol error mapped to a closed refusal code and exit class.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SealerError {
-    /// Registered refusal code (`601`, `618`, `625`, `627`, `222`, `175`).
+    /// Registered refusal code (`519`, `601`, `618`, `625`, `627`, `222`, `175`).
     pub code: RefusalCode,
     /// Closed exit class (never 1).
     pub exit: u8,
@@ -239,7 +239,40 @@ pub struct AdmissionReceipt {
     pub transcript_root: ContentHash,
 }
 
-/// Finalization receipt released at horizon-max costed deadline (`PX-GYM-02`).
+/// Frozen campaign pins bound to an open confirmation campaign (`INV-SUB-5`, `FCONC-REF-519`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CampaignPin {
+    /// Core crates source/build digest.
+    pub core_digest: ContentHash,
+    /// Campaign world-pack specification digest (must match the committed campaign spec digest).
+    pub spec_digest: ContentHash,
+    /// Reviewed closure digest.
+    pub closure_digest: ContentHash,
+    /// Numeric-profile digest (`GATE-NUMPROF-01`).
+    pub numeric_profile_digest: ContentHash,
+}
+
+/// Complete six-digest binding emitted on sealer receipts (`INV-SUB-5`, plan §30.8).
+///
+/// `seed_commitment` is a one-way domain-separated BLAKE3 hash of the private cluster seed; the raw seed
+/// never leaves `fconc-sealer`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ReceiptPinBinding {
+    /// Core crates digest.
+    pub core_digest: ContentHash,
+    /// World-pack specification digest.
+    pub spec_digest: ContentHash,
+    /// Scored policy artifact digest.
+    pub artifact_digest: ContentHash,
+    /// One-way commitment to the private cluster seed (never the raw seed).
+    pub seed_commitment: ContentHash,
+    /// Closure digest.
+    pub closure_digest: ContentHash,
+    /// Numeric-profile digest.
+    pub numeric_profile_digest: ContentHash,
+}
+
+/// Finalization receipt released at horizon-max costed deadline (`PX-GYM-02`, `INV-SUB-5`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FinalizationReceipt {
     /// Caller-supplied finalization key.
@@ -258,6 +291,8 @@ pub struct FinalizationReceipt {
     pub transcript_seq: u64,
     /// Transcript head root after finalization.
     pub transcript_root: ContentHash,
+    /// Optional six-digest `INV-SUB-5` pin binding when the campaign has a bound [`CampaignPin`].
+    pub pin_binding: Option<ReceiptPinBinding>,
 }
 
 /// Public sealer status returned by `status` (never contains secrets, seeds, or canaries).
@@ -284,6 +319,7 @@ pub struct SealerEngine {
     transcript_root: ContentHash,
     transcript: Vec<TranscriptEntry>,
     commits: BTreeMap<String, (ContentHash, TranscriptEntry)>,
+    open_pins: BTreeMap<String, (CampaignPin, TranscriptEntry)>,
     quotes: BTreeMap<String, QuoteRecord>,
     admissions: BTreeMap<String, AdmissionReceipt>,
     finalizations: BTreeMap<String, FinalizationReceipt>,
@@ -315,6 +351,7 @@ impl SealerEngine {
             transcript_root: hash_bytes(b"fconc-transcript-genesis-v1"),
             transcript: Vec::new(),
             commits: BTreeMap::new(),
+            open_pins: BTreeMap::new(),
             quotes: BTreeMap::new(),
             admissions: BTreeMap::new(),
             finalizations: BTreeMap::new(),
@@ -414,6 +451,79 @@ impl SealerEngine {
         let entry = self.append_transcript("Committed", format!("{campaign_id}:{}", spec_digest.to_hex()).as_bytes());
         self.commits.insert(campaign_id.to_owned(), (spec_digest, entry.clone()));
         Ok(entry)
+    }
+
+    /// Binds immutable [`CampaignPin`] digests to an open confirmation campaign (`INV-SUB-5`, `FCONC-REF-519`).
+    ///
+    /// Re-binding identical pins is idempotent. Attempting to move any pin digest while the campaign remains open
+    /// refuses `FCONC-REF-519` (`PinMoveInCampaign`, exit 6) until the campaign is explicitly closed or voided via
+    /// [`close_campaign`](Self::close_campaign).
+    pub fn bind_campaign_pin(
+        &mut self,
+        campaign_id: &str,
+        pin: CampaignPin,
+        expected_head: Option<ContentHash>,
+    ) -> Result<TranscriptEntry, SealerError> {
+        Self::validate_identifier(campaign_id, "campaign_id")?;
+        let Some((committed_spec, _)) = self.commits.get(campaign_id) else {
+            return Err(SealerError::refused(
+                RefusalCode::ScoredBeforeCommit,
+                format!("campaign {campaign_id} must be committed before binding pins"),
+            ));
+        };
+        if pin.spec_digest != *committed_spec {
+            return Err(SealerError::refused(
+                RefusalCode::PinMoveInCampaign,
+                format!("campaign {campaign_id} spec_digest disagrees with committed spec digest"),
+            ));
+        }
+        if let Some((existing_pin, existing_entry)) = self.open_pins.get(campaign_id) {
+            if *existing_pin == pin {
+                return Ok(existing_entry.clone());
+            }
+            return Err(SealerError::refused(
+                RefusalCode::PinMoveInCampaign,
+                format!("pin moved during open confirmation campaign {campaign_id}; close or void it first"),
+            ));
+        }
+        self.check_head_rollback(expected_head)?;
+        let payload = format!(
+            "{campaign_id}:{}:{}:{}:{}",
+            pin.core_digest.to_hex(),
+            pin.spec_digest.to_hex(),
+            pin.closure_digest.to_hex(),
+            pin.numeric_profile_digest.to_hex()
+        );
+        let entry = self.append_transcript("PinBound", payload.as_bytes());
+        self.open_pins.insert(campaign_id.to_owned(), (pin, entry.clone()));
+        Ok(entry)
+    }
+
+    /// Verifies that the supplied `current` pin matches the frozen pin of an open confirmation campaign,
+    /// refusing `FCONC-REF-519` (`PinMoveInCampaign`, exit 6) if any digest drifted.
+    pub fn verify_campaign_pin(&self, campaign_id: &str, current: &CampaignPin) -> Result<(), SealerError> {
+        Self::validate_identifier(campaign_id, "campaign_id")?;
+        if let Some((bound, _)) = self.open_pins.get(campaign_id)
+            && bound != current
+        {
+            return Err(SealerError::refused(
+                RefusalCode::PinMoveInCampaign,
+                format!("pin drift detected during open confirmation campaign {campaign_id}"),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Closes or voids an open confirmation campaign so future campaigns may bind updated pins.
+    pub fn close_campaign(
+        &mut self,
+        campaign_id: &str,
+        expected_head: Option<ContentHash>,
+    ) -> Result<TranscriptEntry, SealerError> {
+        Self::validate_identifier(campaign_id, "campaign_id")?;
+        self.check_head_rollback(expected_head)?;
+        self.open_pins.remove(campaign_id);
+        Ok(self.append_transcript("CampaignClosed", campaign_id.as_bytes()))
     }
 
     /// Issues a bounded one-shot quote for a committed campaign.
@@ -592,6 +702,19 @@ impl SealerEngine {
             format!("{request_key}:{admission_key}:{}:{}:{score_quanta}", adm.campaign_id, adm.policy_digest.to_hex())
                 .as_bytes(),
         );
+        let pin_binding = self.open_pins.get(&adm.campaign_id).map(|(pin, _)| {
+            let mut commit_in = Vec::with_capacity(64);
+            commit_in.extend_from_slice(b"fconc-sealer-seed-commit-v1\0");
+            commit_in.extend_from_slice(cluster_seed.as_bytes());
+            ReceiptPinBinding {
+                core_digest: pin.core_digest,
+                spec_digest: pin.spec_digest,
+                artifact_digest: adm.policy_digest,
+                seed_commitment: hash_bytes(&commit_in),
+                closure_digest: pin.closure_digest,
+                numeric_profile_digest: pin.numeric_profile_digest,
+            }
+        });
         let receipt = FinalizationReceipt {
             request_key: request_key.to_owned(),
             admission_key: admission_key.to_owned(),
@@ -601,6 +724,7 @@ impl SealerEngine {
             charged_cost_us: self.horizon_max_cost_us,
             transcript_seq: entry.seq,
             transcript_root: entry.root,
+            pin_binding,
         };
         // Ensure canary never leaks into serialized receipts (defense in depth).
         debug_assert!(!receipt.to_json().encode().contains(&self.canary));
@@ -685,7 +809,7 @@ impl FinalizationReceipt {
     /// Canonical JSON projection.
     #[must_use]
     pub fn to_json(&self) -> Json {
-        Json::obj(vec![
+        let mut fields = vec![
             ("ok", Json::Bool(true)),
             ("request_key", Json::str(&self.request_key)),
             ("admission_key", Json::str(&self.admission_key)),
@@ -695,6 +819,20 @@ impl FinalizationReceipt {
             ("charged_cost_us", ExactInt(i128::from(self.charged_cost_us)).to_json()),
             ("transcript_seq", ExactInt(i128::from(self.transcript_seq)).to_json()),
             ("transcript_root", Json::str(&self.transcript_root.to_hex())),
-        ])
+        ];
+        if let Some(pin) = self.pin_binding {
+            fields.push((
+                "pin_binding",
+                Json::obj(vec![
+                    ("core_digest", Json::str(&pin.core_digest.to_hex())),
+                    ("spec_digest", Json::str(&pin.spec_digest.to_hex())),
+                    ("artifact_digest", Json::str(&pin.artifact_digest.to_hex())),
+                    ("seed_commitment", Json::str(&pin.seed_commitment.to_hex())),
+                    ("closure_digest", Json::str(&pin.closure_digest.to_hex())),
+                    ("numeric_profile_digest", Json::str(&pin.numeric_profile_digest.to_hex())),
+                ]),
+            ));
+        }
+        Json::obj(fields)
     }
 }

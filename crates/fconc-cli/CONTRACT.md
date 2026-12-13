@@ -246,7 +246,8 @@ supplied and unverified, and neither archive admission nor a claimed series esta
 `time project --input PATH` projects UTC instants to civil dates/months or resolves local wall readings through
 `fconc_core::time::SiteCivilTime` over a caller-supplied pinned transition table (`fconc.time.project.v1`), never
 consulting the host OS timezone database. All exact timestamps, offsets, and site namespaces cross JSON strictly
-as canonical decimal strings (`parse_strict_json` + `ExactInt`, refusing `175` on JSON numbers or duplicate keys).
+as canonical decimal strings (`scenario::load` + `ExactInt` / `parse_exact_u64`, refusing `175` on JSON numbers,
+negative unsigned fields, or duplicate keys, and `172` on overflow).
 Missing/blank `tzdb` or zone pins refuse `237`, spring-forward gaps or ambiguous fall-back folds under strict policy
 refuse `238`, and out-of-support instants refuse `171`. The executable fixture `fixtures/time/chicago_dst_projection.json`
 exercises the Chicago 2026 fall-back fold under `earlier` policy, and `tests/time_project.rs` exercises UTC<->civil

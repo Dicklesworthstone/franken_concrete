@@ -1,8 +1,8 @@
 //! Read-only pinned civil-time projection (`fconc time project`; `GATE-TZ-01`, plan §8.10–§8.11).
 //!
 //! Uses `fconc_core::time::SiteCivilTime` directly with zero host-tzdb fallback. Every exact
-//! timestamp, namespace, and offset is parsed from canonical base-10 strings via strict JSON
-//! decoding (`parse_strict_json` + `ExactInt`).
+//! timestamp, namespace, and offset is parsed from canonical base-10 strings via bounded strict
+//! JSON loading (`scenario::load` + `ExactInt` / `parse_exact_u64`).
 
 use super::{CliError, Json, JsonDocument, VerbOutput, scenario};
 use fconc_core::ids::{IdMint, Plant};
@@ -10,7 +10,7 @@ use fconc_core::time::{
     CalendarRef, CivilRules, ConcreteTime, FoldRule, GapRule, Interval, LocalDateTime, OffsetTransition,
     SiteCivilTime, TimeError,
 };
-use fconc_wire::decode::WireDecodeError;
+use fconc_wire::decode::{WireDecodeError, parse_exact_u64};
 use fconc_wire::exchange::ExactInt;
 
 fn time_err(err: TimeError) -> CliError {
@@ -50,8 +50,8 @@ fn req_u32(obj: &Json, key: &str) -> Result<u32, CliError> {
 }
 
 fn req_u64(obj: &Json, key: &str) -> Result<u64, CliError> {
-    u64::try_from(req_exact(obj, key)?)
-        .map_err(|_| CliError::usage(format!("field {key:?} must be an unsigned 64-bit exact integer")))
+    let val = obj.get(key).ok_or_else(|| CliError::usage(format!("missing required exact integer field {key:?}")))?;
+    parse_exact_u64(val, key).map_err(wire_err)
 }
 
 const UTC_TO_CIVIL_FIELDS: &[&str] = &[
@@ -103,6 +103,9 @@ pub(super) fn project(args: &[String]) -> Result<VerbOutput, CliError> {
     }
 
     let site_ns = req_u64(root, "site_namespace")?;
+    if site_ns == 0 {
+        return Err(CliError::usage("field \"site_namespace\" must be a nonzero unsigned 64-bit exact integer"));
+    }
     let plant = IdMint::new(site_ns)?.mint::<Plant>()?;
     let zone = req_str(root, "zone")?;
     let tzdb = req_str(root, "tzdb")?;

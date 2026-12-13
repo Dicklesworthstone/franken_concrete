@@ -1,7 +1,80 @@
 //! The eight immutable claim limits (ADR-GUARD-01). No caller can turn one on.
 
+use crate::claim::ExecutionMode;
 use crate::gaterec::json::Json;
 use crate::refusal::RefusalCode;
+
+/// Type-level `#[sim_only]` boundary carrier (plan §11.6–§11.7, `G-STACK-1`, `GATE-STACK-01`).
+///
+/// Any attempt to serialize a [`SimOnly`] value outside [`ExecutionMode::Sim`] (including `Shadow`, `Real`,
+/// or `Replay`) refuses `FCONC-REF-401` (`TypedVerdictForbidden`, exit 3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct SimOnly<T>(T);
+
+impl<T> SimOnly<T> {
+    /// Wraps a simulation-only value so it cannot be serialized outside `Sim`.
+    #[must_use]
+    pub const fn new(value: T) -> Self {
+        Self(value)
+    }
+
+    /// Borrows the inner simulation-only value for in-memory simulation logic.
+    #[must_use]
+    pub const fn get(&self) -> &T {
+        &self.0
+    }
+
+    /// Serializes the wrapped value if and only if `mode == ExecutionMode::Sim`.
+    ///
+    /// # Errors
+    /// Refuses [`RefusalCode::TypedVerdictForbidden`] (`FCONC-REF-401`, exit 3) in `Shadow`, `Real`, and `Replay`.
+    pub fn serialize_for_world<F>(&self, mode: ExecutionMode, encode: F) -> Result<Json, RefusalCode>
+    where
+        F: FnOnce(&T) -> Json,
+    {
+        match mode {
+            ExecutionMode::Sim => Ok(encode(&self.0)),
+            ExecutionMode::Replay | ExecutionMode::Shadow | ExecutionMode::Real => {
+                Err(RefusalCode::TypedVerdictForbidden)
+            }
+        }
+    }
+}
+
+/// Mechanical simulation-only gate state carrier (`GATE-STACK-01`, `G-STACK-1`).
+///
+/// Always wrapped in [`SimOnly`] when crossing a serialization boundary so it can never be emitted in `Shadow` or `Real`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SimGateState {
+    /// Gate is open in the simulated world.
+    Open,
+    /// Gate is held in the simulated world.
+    Held,
+    /// Gate is closed in the simulated world.
+    Closed,
+}
+
+impl SimGateState {
+    /// Wire label used strictly inside `Sim` envelopes.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Open => "Open",
+            Self::Held => "Held",
+            Self::Closed => "Closed",
+        }
+    }
+
+    /// Serializes this gate state inside a `Sim` world via [`SimOnly::serialize_for_world`].
+    ///
+    /// # Errors
+    /// Refuses [`RefusalCode::TypedVerdictForbidden`] (`FCONC-REF-401`, exit 3) outside `Sim`.
+    pub fn serialize_sim_only(state: SimOnly<Self>, mode: ExecutionMode) -> Result<Json, RefusalCode> {
+        state.serialize_for_world(mode, |s| {
+            Json::obj(vec![("sim_only", Json::Bool(true)), ("gate_state", Json::str(s.as_str()))])
+        })
+    }
+}
 
 /// A zero-sized value whose only encoding has eight false flags.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -56,5 +129,21 @@ mod tests {
         let mut duplicate = fields.clone();
         duplicate[1] = duplicate[0].clone();
         assert!(NoClaimFlags::verify(&Json::Obj(duplicate)).is_err());
+    }
+
+    #[test]
+    fn sim_only_serializes_in_sim_and_refuses_401_in_shadow_real_and_replay() {
+        let state = SimOnly::new(SimGateState::Held);
+        assert_eq!(*state.get(), SimGateState::Held);
+        let sim_json = SimGateState::serialize_sim_only(state, ExecutionMode::Sim).unwrap();
+        assert_eq!(sim_json.get("sim_only"), Some(&Json::Bool(true)));
+        assert_eq!(sim_json.get("gate_state"), Some(&Json::str("Held")));
+
+        for mode in [ExecutionMode::Shadow, ExecutionMode::Real, ExecutionMode::Replay] {
+            let err = SimGateState::serialize_sim_only(state, mode).unwrap_err();
+            assert_eq!(err, RefusalCode::TypedVerdictForbidden);
+            assert_eq!(err.number(), 401);
+            assert_eq!(err.exit(), 3);
+        }
     }
 }

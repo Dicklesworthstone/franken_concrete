@@ -18,6 +18,9 @@ use super::{CheckRun, milestone, violation};
 
 const UNREVIEWED: (&str, &str, i32) = ("FCONC-REF-525", "ClosureRowUnreviewed", 8);
 const FORBIDDEN: (&str, &str, i32) = ("FCONC-REF-514", "CoreClosureViolation", 8);
+const FS_LINKED: (&str, &str, i32) = ("FCONC-REF-518", "FrankenSimLinked", 8);
+const CROSSING: (&str, &str, i32) = ("FCONC-REF-522", "ClosureCrossing", 8);
+const SEALER_LINKED: (&str, &str, i32) = ("FCONC-REF-523", "SealerLinked", 8);
 
 /// Never admitted to a core closure (INV-SUB-1): the runtime, SQL, MCP and TUI suites, data-parallel and linear
 /// algebra crates, and network or async-runtime crates. A name matches exactly or as a `-`/`_` prefix.
@@ -449,6 +452,7 @@ pub fn render_closure_table(registry: &str) -> Result<String, String> {
     if rows.is_empty() {
         out.push_str("| *(none — all core and ingest closures are std-only at M0)* | — | — | — | — | — | — | — | — |\n");
     } else {
+        let cell = |s: &str| s.replace('|', "\\|");
         for r in &rows {
             let feats = if r.features.is_empty() { "—".to_owned() } else { r.features.join(", ") };
             let tgs = r.targets.join(", ");
@@ -456,11 +460,91 @@ pub fn render_closure_table(registry: &str) -> Result<String, String> {
             let exp = r.expires.map_or_else(|| "none".to_owned(), |m| format!("M{m}"));
             out.push_str(&format!(
                 "| {} | {} | {} | {} | {} | {} | {} | {} | {} |\n",
-                r.closure, r.package, r.version, r.kind, r.source, feats, tgs, from, exp
+                cell(&r.closure),
+                cell(&r.package),
+                cell(&r.version),
+                cell(&r.kind),
+                cell(&r.source),
+                cell(&feats),
+                cell(&tgs),
+                cell(&from),
+                cell(&exp)
             ));
         }
     }
     Ok(out)
+}
+
+fn is_franken_sim_pkg(name: &str) -> bool {
+    name.starts_with("fs-") || name.starts_with("fs_")
+}
+
+fn is_crossed_closure_pkg(name: &str, ingests: &[String]) -> bool {
+    ingests.iter().any(|i| i == name)
+        || name == "mcp"
+        || name == "oracle"
+        || name.starts_with("fconc-mcp")
+        || name.starts_with("mcp-")
+        || name.starts_with("worker-")
+        || name.starts_with("fconc-worker")
+        || name.starts_with("oracle-")
+        || name.starts_with("fconc-oracle")
+}
+
+/// Checks `BD-011` cross-closure isolation invariants across every registered target's resolved graph:
+/// - `FCONC-REF-518` (`FrankenSimLinked`, exit 8): no `fs-*` package in any FC closure other than `worker-fsim`.
+/// - `FCONC-REF-522` (`ClosureCrossing`, exit 8): no main workspace crate depends on an ingest, mcp, worker, or oracle crate.
+/// - `FCONC-REF-523` (`SealerLinked`, exit 8): no non-sealer workspace crate's closure contains `fconc-sealer`.
+///
+/// # Errors
+/// Returns an error if any metadata document fails to parse.
+pub fn check_closure_boundaries(ingests: &[String], metadata: &[(String, String)]) -> Result<CheckRun, String> {
+    let mut run = CheckRun::default();
+    let (mut fs_hits, mut crossing_hits, mut sealer_hits) = (0usize, 0usize, 0usize);
+    for (triple, json) in metadata {
+        let m = parse_metadata(json)?;
+        for root in m.pkgs.iter().filter(|p| p.workspace) {
+            let is_main = !ingests.contains(&root.name)
+                && root.name != "fconc-sealer"
+                && root.name != "xtask"
+                && !root.name.starts_with("worker-");
+            for (id, _) in m.walk(&root.id, false) {
+                let Some(p) = m.pkg(&id) else { continue };
+                if root.name != "worker-fsim" && is_franken_sim_pkg(&p.name) {
+                    fs_hits += 1;
+                    run.violations.push(violation(
+                        FS_LINKED,
+                        format!("{triple} closure of {} links FrankenSim package {} {} (only worker-fsim may link fs-*)", root.name, p.name, p.version),
+                    ));
+                }
+                if is_main && is_crossed_closure_pkg(&p.name, ingests) {
+                    crossing_hits += 1;
+                    run.violations.push(violation(
+                        CROSSING,
+                        format!("{triple} main crate {} reaches isolated closure package {} {}", root.name, p.name, p.version),
+                    ));
+                }
+                if root.name != "fconc-sealer" && p.name == "fconc-sealer" {
+                    sealer_hits += 1;
+                    run.violations.push(violation(
+                        SEALER_LINKED,
+                        format!("{triple} agent-facing/non-sealer crate {} links fconc-sealer {}", root.name, p.version),
+                    ));
+                }
+            }
+        }
+    }
+    run.step(
+        "closure-boundaries",
+        format!("fs-* leaks={fs_hits}, closure crossings={crossing_hits}, sealer links={sealer_hits}"),
+    );
+    run.arith.push((
+        "boundaries".to_owned(),
+        format!(
+            "FCONC-REF-518 fs-* links: {fs_hits}; FCONC-REF-522 main->ingest/mcp/worker/oracle crossings: {crossing_hits}; FCONC-REF-523 non-sealer->fconc-sealer links: {sealer_hits}; pass rule: 0 each"
+        ),
+    ));
+    Ok(run)
 }
 
 /// Complete `GATE-CORE-01` check:
@@ -484,11 +568,12 @@ pub fn check_core_closure_full(
     let (targets, rows) = parse_rows(registry)?;
     let expected_table = render_closure_table(registry)?;
 
-    // 1. Verify ingest closures (normal/build + dev) and lab isolation across all registered targets.
+    // 1. Verify ingest closures (normal/build + dev), cross-closure boundaries (518/522/523), and lab isolation.
     let sums = lock_checksums(lock);
     let mut ingest_used = vec![false; rows.len()];
     let mut ingest_checked = 0usize;
     let mut ingest_ext = 0usize;
+    let mut ingest_forbidden = 0usize;
     let mut lab_leaks = 0usize;
     let mut release_checked = 0usize;
     for t in &targets {
@@ -570,6 +655,7 @@ pub fn check_core_closure_full(
                     .into_iter()
                     .flatten()
                     {
+                        ingest_forbidden += 1;
                         run.violations.push(violation(FORBIDDEN, format!("{at} {why}")));
                     }
                     let kind = if p.proc_macro {
@@ -586,11 +672,9 @@ pub fn check_core_closure_full(
                         .map(|s| s.2.as_str())
                         .unwrap_or("");
                     let Some(i) = rows.iter().position(|r| {
-                        (r.closure == "Ingest" || r.closure == closure)
-                            && r.package == p.name
-                            && r.version == p.version
+                        r.closure == "Ingest" && r.package == p.name && r.version == p.version
                     }) else {
-                        run.violations.push(violation(UNREVIEWED, format!("{at} has no reviewed row")));
+                        run.violations.push(violation(UNREVIEWED, format!("{at} has no reviewed Ingest row")));
                         continue;
                     };
                     ingest_used[i] = true;
@@ -625,13 +709,34 @@ pub fn check_core_closure_full(
             }
         }
     }
-    // Remove spurious unused-row violations from check_core_closure for rows explicitly reached by Ingest.
+    // Remove spurious unused-row violations from check_core_closure for rows explicitly reached by Ingest,
+    // and clarify message for genuinely unreached Ingest rows.
     for (r, used_in_ingest) in rows.iter().zip(&ingest_used) {
-        if *used_in_ingest && r.closure == "Ingest" {
-            let needle = format!("row {} {} {} is in no core crate's closure on any registered target", r.closure, r.package, r.version);
-            run.violations.retain(|v| v.detail != needle);
+        if r.closure == "Ingest" {
+            let needle = format!(
+                "row {} {} {} is in no core crate's closure on any registered target",
+                r.closure, r.package, r.version
+            );
+            if *used_in_ingest {
+                run.violations.retain(|v| v.detail != needle);
+            } else {
+                for v in &mut run.violations {
+                    if v.detail == needle {
+                        v.detail = format!(
+                            "row {} {} {} is in no ingest crate's closure on any registered target",
+                            r.closure, r.package, r.version
+                        );
+                    }
+                }
+            }
         }
     }
+
+    // 1b. Enforce BD-011 cross-closure boundary refusals (518, 522, 523).
+    let boundaries = check_closure_boundaries(ingests, metadata)?;
+    run.violations.extend(boundaries.violations);
+    run.steps.extend(boundaries.steps);
+    run.arith.extend(boundaries.arith);
 
     // 2. Verify generated closure table byte-for-byte (ADR-SUB-12 / GATE-CORE-01).
     let table_ok = match table_on_disk {
@@ -657,7 +762,7 @@ pub fn check_core_closure_full(
     run.arith.push((
         "ingest_release_lab".to_owned(),
         format!(
-            "ingest crate-closures checked: {ingest_checked} ({ingest_ext} external); release roots checked: {release_checked}; lab-only leaks: {lab_leaks}; closure table byte-identical: {table_ok}; pass rule: 0 violations and table exact"
+            "ingest crate-closures checked: {ingest_checked} ({ingest_ext} external, {ingest_forbidden} forbidden); release roots checked: {release_checked}; lab-only leaks: {lab_leaks}; closure table byte-identical: {table_ok}; pass rule: 0 violations and table exact"
         ),
     ));
     Ok(run)

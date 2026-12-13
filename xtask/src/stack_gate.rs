@@ -1,25 +1,30 @@
-//! GATE-STACK-01, M0 scan leg (plan P2.md:1593; ADR-GUARD-02, G-STACK-1; GPR R01; IR-15): no `fconc-wire` type
-//! asserts, as FC's own act, compliance, acceptance, qualification, verification, adequacy, clearance, sign-off or
-//! authorization.
-//!
-//! Every `.rs` file under `crates/fconc-wire/src` is lexed. Comments, string literals and character literals are
-//! skipped, so prose is not banned (R-10). The declarations are read from the tokens: the names of enums and structs,
-//! every enum variant, and every named field (in a struct or a struct-like variant). A declared name whose words
-//! (snake_case and CamelCase), alone or as an adjacent pair, are a verdict state fails `VerdictTypeInWire`: an enum
-//! `Verdict`, a variant `Compliant` or `NonCompliant`, a field `approved`, a type `SignedOff`. A function, a local
-//! or a type named only where it is used is not a declaration and is not read.
-//!
-//! Not built here: B3's `#[sim_only]` `GateState` and a serializer that refuses every world but Sim (401), since no
-//! such marker exists yet; and the renderer-output leg for Shadow and Real worlds, which needs the M1 envelopes. The
-//! FX-DETERM-01 leg (a recorded determination renders with its issuer and scope, all eight flags false) is shared
-//! with GATE-DETERM-01 and runs in `check-determ`.
+//! GATE-STACK-01 (plan P2.md:1593; ADR-GUARD-02, G-STACK-1; GPR R01; IR-15):
+//! 1. **Wire scan:** every `.rs` file under `crates/fconc-wire/src` is lexed; comments and string/char literals are
+//!    skipped, and every enum, struct, variant, and field declaration is checked against [`BANNED`] so no `fconc-wire`
+//!    type asserts compliance, acceptance, qualification, verification, adequacy, clearance, sign-off, authorization,
+//!    approval, certification, or a verdict as FC's own act.
+//! 2. **`SimOnly` world gate (code 401, exit 3):** [`SimOnly<SimGateState>`] serializes cleanly in `Sim` and
+//!    refuses code 401 (`TypedVerdictForbidden`, exit 3) in `Shadow`, `Real`, and `Replay`.
+//! 3. **`FX-DETERM-01` recorded determination rendering:** a recorded `ExternalDetermination` renders with explicit
+//!    `issuer`, `scope`, `issued_by_fc = false`, and all eight `no_claim` flags verified false (`NoClaimFlags::verify`).
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+
+use fconc_core::blake3::hash_bytes;
+use fconc_core::claim::ExecutionMode;
+use fconc_core::determ::{ExternalDetermination, Issuer, Key, Scope, Verification};
+use fconc_core::gaterec::json::Json;
+use fconc_core::noclaim::{NoClaimFlags, SimGateState, SimOnly};
+use fconc_core::refusal::RefusalCode;
+use fconc_core::time::ConcreteTime;
 
 use super::{CheckRun, violation};
 
 const VERDICT: (&str, &str, i32) = ("GATE-STACK-01", "VerdictTypeInWire", 8);
 const EMPTY: (&str, &str, i32) = ("GATE-STACK-01", "NothingScanned", 8);
+const SIM_LEAK: (&str, &str, i32) = ("GATE-STACK-01", "SimOnlyLeak", 8);
+const DETERM_RENDER: (&str, &str, i32) = ("GATE-STACK-01", "DeterminationRenderViolation", 8);
 
 /// The scanned tree.
 pub const ROOT: &str = "crates/fconc-wire/src";
@@ -268,9 +273,20 @@ fn banned(ident: &str) -> Option<String> {
     w.iter().cloned().chain(pairs).find(|x| BANNED.contains(&x.as_str()))
 }
 
-/// Scans `(path, source)` files.
+/// Runs all three M0 legs of `GATE-STACK-01`: wire verdict scan, `SimOnly` world guard (401 in Shadow/Real/Replay),
+/// and `FX-DETERM-01` recorded determination rendering with eight hard-false flags.
 #[must_use]
 pub fn check_stack(files: &[(String, Vec<u8>)]) -> CheckRun {
+    check_stack_with(files, &SimGateState::serialize_sim_only, &|rec| rec.to_json())
+}
+
+/// Pluggable variant of [`check_stack`] for planted-negative control records.
+#[must_use]
+pub fn check_stack_with(
+    files: &[(String, Vec<u8>)],
+    sim_serialize: &dyn Fn(SimOnly<SimGateState>, ExecutionMode) -> Result<Json, RefusalCode>,
+    render_determ: &dyn Fn(&fconc_core::determ::Recorded) -> Json,
+) -> CheckRun {
     let mut run = CheckRun::default();
     let (mut decls, mut idents) = (0, 0);
     for (path, bytes) in files {
@@ -288,7 +304,68 @@ pub fn check_stack(files: &[(String, Vec<u8>)]) -> CheckRun {
     if decls == 0 {
         run.violations.push(violation(EMPTY, "no declaration was read; the scan proves nothing".to_owned()));
     }
+
+    // Leg 2: #[sim_only] GateState serializes in Sim and refuses code 401 (exit 3) in Shadow, Real, and Replay.
+    let gate_state = SimOnly::new(SimGateState::Held);
+    let sim_ok = sim_serialize(gate_state, ExecutionMode::Sim).is_ok();
+    if !sim_ok {
+        run.violations.push(violation(SIM_LEAK, "SimOnly<SimGateState> failed to serialize in Sim".to_owned()));
+    }
+    let mut non_sim_refused = 0usize;
+    for mode in [ExecutionMode::Shadow, ExecutionMode::Real, ExecutionMode::Replay] {
+        match sim_serialize(gate_state, mode) {
+            Err(code) if code.number() == 401 && code.exit() == 3 => {
+                non_sim_refused += 1;
+            }
+            other => run.violations.push(violation(
+                SIM_LEAK,
+                format!("SimOnly<SimGateState> in {mode:?} did not refuse code 401 (exit 3): got {other:?}"),
+            )),
+        }
+    }
+
+    // Leg 3: FX-DETERM-01 recorded ExternalDetermination renders issuer, scope, issued_by_fc=false, and 8 false flags.
+    let determ = ExternalDetermination {
+        issuer: Issuer::Organization(Key(hash_bytes(b"fx-determ-01-dot-agency"))),
+        scope: Scope::SourceApproval,
+        subject_version: Key(hash_bytes(b"fx-determ-01-agg-pit-v1")),
+        conditions: BTreeSet::from([Key(hash_bytes(b"fx-determ-01-cond-gradation"))]),
+        valid_from: ConcreteTime::from_micros(1_767_225_600_000_000),
+        valid_to: ConcreteTime::from_micros(1_798_761_600_000_000),
+        source: Key(hash_bytes(b"fx-determ-01-signed-letter")),
+        verification: Verification::Signature(Key(hash_bytes(b"fx-determ-01-sig"))),
+    };
+    let determ_ok = match determ.record() {
+        Ok(recorded) => {
+            let rendered = render_determ(&recorded);
+            let issuer_ok = matches!(rendered.get("issuer"), Some(Json::Str(s)) if s.len() == 64);
+            let scope_ok = rendered.get("scope") == Some(&Json::str("SourceApproval"));
+            let not_fc = rendered.get("issued_by_fc") == Some(&Json::Bool(false));
+            let flags_ok = rendered.get("no_claim").is_some_and(|v| NoClaimFlags::verify(v).is_ok());
+            if !(issuer_ok && scope_ok && not_fc && flags_ok) {
+                run.violations.push(violation(
+                    DETERM_RENDER,
+                    format!(
+                        "FX-DETERM-01 rendering invalid (issuer={issuer_ok}, scope={scope_ok}, issued_by_fc_false={not_fc}, flags_false={flags_ok})"
+                    ),
+                ));
+                false
+            } else {
+                true
+            }
+        }
+        Err(code) => {
+            run.violations.push(violation(DETERM_RENDER, format!("FX-DETERM-01 record failed: {code}")));
+            false
+        }
+    };
+
     run.steps.push(("scan".to_owned(), format!("{} files under {ROOT}", files.len())));
+    run.steps.push((
+        "sim_only".to_owned(),
+        format!("Sim ok={sim_ok}; Shadow/Real/Replay refused 401={non_sim_refused}/3"),
+    ));
+    run.steps.push(("fx_determ_01".to_owned(), format!("scoped rendering + 8 false flags ok={determ_ok}")));
     run.arith.push((
         "scan".to_owned(),
         format!(
@@ -297,6 +374,12 @@ pub fn check_stack(files: &[(String, Vec<u8>)]) -> CheckRun {
             files.len(),
             BANNED.len(),
             run.violations.iter().filter(|v| v.name == VERDICT.1).count()
+        ),
+    ));
+    run.arith.push((
+        "sim_only_and_determ".to_owned(),
+        format!(
+            "SimOnly<SimGateState>: Sim ok={sim_ok}, Shadow/Real/Replay refused code 401={non_sim_refused}/3; FX-DETERM-01 issuer+scope+8-false-flags ok={determ_ok}; pass rule: all true and 3/3"
         ),
     ));
     run
