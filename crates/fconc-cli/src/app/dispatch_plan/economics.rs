@@ -2,12 +2,13 @@
 
 use super::super::econ as wire;
 use super::{
-    CliError, Json, JsonDocument, VerbOutput, execution_load_limits, execution_tickets, instant, s, simulation, string,
-    window,
+    CliError, Json, JsonDocument, VerbOutput, execution_drivers, execution_load_limits, execution_tickets, instant, s,
+    simulation, string, window,
 };
 use fconc_core::blake3::hash_domain;
 use fconc_core::dispatch::economics::{
-    self, Component, Contract, ExecutionAdmission, Outcome, PartialPayment, Payment, PostingRecord, Terms, Trigger,
+    self, Component, Contract, DriverAdmission, ExecutionAdmission, Outcome, PartialPayment, Payment, PostingRecord,
+    Terms, Trigger,
 };
 use fconc_core::dispatch::simulation::LoadKey;
 use fconc_core::econ::{CashClass, DatedDiscount, ExactMoney, ExposureState, ExposureTransition};
@@ -252,20 +253,37 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
     }
     let (supplied_contract, partial_payments) = contract(s::required(&input.value, "contract")?)?;
     let supplied_simulation = s::required(&input.value, "simulation")?;
-    let (prepared, tickets, load_evidence) = if matches!(
+    let (prepared, tickets, load_evidence, driver_evidence) = if matches!(
+        supplied_simulation.get("schema"),
+        Some(Json::Str(schema)) if schema == execution_drivers::INPUT_SCHEMA
+    ) {
+        let prepared = execution_drivers::prepare(supplied_simulation, &input.digest.to_hex())?;
+        let load_qualified = prepared.load_qualified;
+        (
+            load_qualified.ticketed.simulation,
+            Some(load_qualified.ticketed.tickets),
+            Some((load_qualified.evidence, load_qualified.supplied)),
+            Some(prepared.drivers),
+        )
+    } else if matches!(
         supplied_simulation.get("schema"),
         Some(Json::Str(schema)) if schema == execution_load_limits::INPUT_SCHEMA
     ) {
         let prepared = execution_load_limits::prepare(supplied_simulation, &input.digest.to_hex())?;
-        (prepared.ticketed.simulation, Some(prepared.ticketed.tickets), Some((prepared.evidence, prepared.supplied)))
+        (
+            prepared.ticketed.simulation,
+            Some(prepared.ticketed.tickets),
+            Some((prepared.evidence, prepared.supplied)),
+            None,
+        )
     } else if matches!(
         supplied_simulation.get("schema"),
         Some(Json::Str(schema)) if schema == execution_tickets::INPUT_SCHEMA
     ) {
         let prepared = execution_tickets::prepare(supplied_simulation, &input.digest.to_hex())?;
-        (prepared.simulation, Some(prepared.tickets), None)
+        (prepared.simulation, Some(prepared.tickets), None, None)
     } else {
-        (simulation::prepare(supplied_simulation, &input.digest.to_hex())?, None, None)
+        (simulation::prepare(supplied_simulation, &input.digest.to_hex())?, None, None, None)
     };
     let admission = match (&tickets, &load_evidence) {
         (Some(tickets), Some((evidence, _))) => ExecutionAdmission::LoadQualified { tickets, evidence },
@@ -273,14 +291,33 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
         (None, None) => ExecutionAdmission::TimingOnly,
         (None, Some(_)) => return Err(CliError::usage("actual load admission requires supplied ticket evidence")),
     };
-    let checked = economics::run_with_partial_payments(
-        &prepared.expanded,
-        &prepared.selection,
-        &prepared.scenario,
-        admission,
-        &supplied_contract,
-        &partial_payments,
-    )?;
+    let (checked, driver_checks, driver_states) = if let Some(driver_evidence) = &driver_evidence {
+        let (Some(tickets), Some((load_evidence, _))) = (&tickets, &load_evidence) else {
+            return Err(CliError::usage("actual driver admission requires supplied ticket and load evidence"));
+        };
+        let report = economics::run_with_drivers(
+            &prepared.expanded,
+            &prepared.selection,
+            &prepared.scenario,
+            DriverAdmission { tickets, load_evidence, driver_evidence },
+            &supplied_contract,
+            &partial_payments,
+        )?;
+        (report.load_qualified, report.checks, report.drivers)
+    } else {
+        (
+            economics::run_with_partial_payments(
+                &prepared.expanded,
+                &prepared.selection,
+                &prepared.scenario,
+                admission,
+                &supplied_contract,
+                &partial_payments,
+            )?,
+            Vec::new(),
+            Vec::new(),
+        )
+    };
     let report = checked.economic;
     let (execution, conduct_scope) = match (&tickets, &load_evidence) {
         (Some(tickets), Some((evidence, supplied))) => (
@@ -301,6 +338,14 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
         ),
         (None, None) => (simulation::execution_fields(&report.physical, &prepared.strategy), "TimingAndCapacityOnly"),
         (None, Some(_)) => return Err(CliError::usage("actual load admission requires supplied ticket evidence")),
+    };
+    let (execution, conduct_scope) = if let Some(evidence) = &driver_evidence {
+        (
+            execution_drivers::execution_fields(execution, evidence, &driver_checks, &driver_states),
+            execution_drivers::CONDUCT_SCOPE,
+        )
+    } else {
+        (execution, conduct_scope)
     };
     let degraded = simulation::degraded(report.physical.stop).or(if prepared.planning_limited {
         Some("The dispatch planner reached its search budget; economic results describe only its supplied execution.")

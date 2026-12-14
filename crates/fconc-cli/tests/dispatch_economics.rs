@@ -371,6 +371,7 @@ fn machine_discovery_matches_the_emitted_contract_and_lists_one_economics_verb()
                 "fconc.dispatch.simulate.routes.v1",
                 "fconc.dispatch.simulate.ticketed.v1",
                 "fconc.dispatch.simulate.load-qualified.v1",
+                "fconc.dispatch.simulate.driver-qualified.v1",
             ]
             .map(Json::str)
             .to_vec()
@@ -406,7 +407,7 @@ mod qualified_cash {
     use super::*;
     use fconc_core::units::Rational;
 
-    fn total(data: &Json, name: &str, numerator: i128, denominator: i128) {
+    pub(super) fn total(data: &Json, name: &str, numerator: i128, denominator: i128) {
         let amount = get(get(get(data, "totals"), name), "major");
         let actual = Rational::new(
             text(get(amount, "numerator")).parse().unwrap(),
@@ -612,5 +613,161 @@ mod qualified_cash {
         assert!(
             items(get(get(&explicit, "data"), "postings")).iter().any(|row| get(row, "kind") == &Json::str("settle"))
         );
+    }
+}
+
+mod driver_cash {
+    use super::qualified_cash::total;
+    use super::*;
+
+    fn physical(input: &mut Json) -> &mut Json {
+        field(field(field(field(input, "simulation"), "simulation"), "simulation"), "simulation")
+    }
+
+    fn window_left(input: &mut Json, minutes: i64) {
+        let driver = &mut array(field(field(input, "simulation"), "driver_clocks"))[0];
+        let segments = array(field(field(driver, "history"), "segments"));
+        let start = Json::Str((-14 * 3_600_000_000i64 + minutes * 60_000_000).to_string());
+        *field(&mut segments[0], "end_us") = start.clone();
+        *field(&mut segments[1], "start_us") = start;
+    }
+
+    #[test]
+    fn discharged_service_installments_preserve_stranded_driver_custody_and_exact_cash_dates() {
+        let input = fixture("economics_driver_installments");
+        let envelope = run("driver-installments", &input, 0);
+        let data = get(&envelope, "data");
+        assert_eq!(
+            get(data, "conduct_scope"),
+            &Json::str("TimingCapacitySuppliedDischargeTermsLoadLimitsAndActualDriverHours")
+        );
+        assert_eq!(get(data, "exposure_count"), &Json::str("2"));
+        assert_eq!(get(data, "open_exposure_count"), &Json::str("0"));
+        assert_eq!(get(data, "unresolved_outcome_count"), &Json::str("0"));
+        assert_eq!(get(exposure(data, "delivery", "service"), "state"), &Json::str("Settled"));
+        assert_eq!(get(exposure(data, "delivery", "returned_material"), "state"), &Json::str("Released"));
+        assert_eq!(get(outcome(data, "delivery", "service"), "final_trigger"), &Json::str("Discharged"));
+        assert_eq!(get(outcome(data, "delivery", "returned_material"), "final_trigger"), &Json::str("Discharged"));
+        total(data, "recognized_pv", 14, 1);
+        total(data, "remeasurement_pv", 161, 10);
+        total(data, "release_pv", -4, 1);
+        total(data, "settlement_residual_pv", 4, 1);
+        total(data, "actual_cash", 37, 1);
+        total(data, "actual_cash_pv", 301, 10);
+        total(data, "open_liability_pv", 0, 1);
+        total(data, "accounted_pv", 301, 10);
+        total(data, "reconciliation_residual", 0, 1);
+        assert_eq!(items(get(data, "applied_partial_payments")).len(), 1);
+        assert_eq!(items(get(data, "applied_payments")).len(), 1);
+        assert_eq!(get(data, "economic_horizon_us"), &Json::str("3600000000"));
+        let execution = get(data, "execution");
+        assert_eq!(get(execution, "stopped_at_us"), &Json::str("840000000"));
+        assert_eq!(get(get(execution, "volume_balance"), "delivered_yd3"), &Json::str("8"));
+        assert_eq!(get(get(execution, "volume_balance"), "retained_yd3"), &Json::str("0"));
+        let load = &items(get(execution, "loads"))[0];
+        assert_eq!(get(load, "status"), &Json::str("DriverHeld"));
+        assert_eq!(get(get(load, "actual"), "finish_us"), &Json::str("780000000"));
+        assert_eq!(get(get(load, "actual"), "back_at_plant_us"), &Json::Null);
+        assert_eq!(get(get(load, "actual"), "ready_us"), &Json::Null);
+        let checks = items(get(execution, "driver_checks"));
+        assert_eq!(checks.len(), 3);
+        assert_eq!(get(&checks[2], "stage"), &Json::str("Return"));
+        assert_eq!(get(&checks[2], "refusal"), &Json::str("FCONC-REF-105"));
+        let state = &items(get(execution, "driver_states"))[0];
+        assert_eq!(get(get(state, "occupied_by"), "pour"), &Json::str("delivery"));
+        assert_eq!(get(get(state, "observed_clock"), "as_of_us"), get(execution, "stopped_at_us"));
+        assert_eq!(get(get(get(state, "observed_clock"), "coverage"), "end_us"), get(execution, "stopped_at_us"));
+        let held_index = get(&checks[2], "source_event");
+        assert!(!items(get(data, "postings")).iter().any(|posting| get(posting, "source_event") == held_index));
+        exact_values(data);
+
+        let standalone = invoke("simulate", "driver-installments-physical", &get(&input, "simulation").encode(), 0);
+        let Json::Obj(fields) = execution else { panic!("execution") };
+        for (name, value) in fields {
+            assert_eq!(value, get(get(&standalone, "data"), name), "driver economic inputs changed physical {name}");
+        }
+    }
+
+    #[test]
+    fn incomplete_return_decision_defers_same_tick_cash_and_does_not_publish_a_driver_check() {
+        let mut input = fixture("economics_driver_installments");
+        let complete = run("driver-cutoff-complete", &input, 0);
+        let execution = get(get(&complete, "data"), "execution");
+        let check = &items(get(execution, "driver_checks"))[2];
+        let event_index: usize = text(get(check, "source_event")).parse().unwrap();
+        let at = get(check, "at_us").clone();
+        let Json::Obj(fields) = physical(&mut input) else { panic!("physical") };
+        fields.push(("max_events".into(), Json::Str(event_index.to_string())));
+        *field(&mut array(field(field(&mut input, "contract"), "partial_payments"))[0], "at_us") = at;
+        let prefix = run("driver-cutoff-prefix", &input, 4);
+        let data = get(&prefix, "data");
+        let execution = get(data, "execution");
+        assert_eq!(items(get(execution, "driver_checks")).len(), 2);
+        assert_eq!(get(&items(get(execution, "loads"))[0], "status"), &Json::str("AwaitingReturn"));
+        assert_eq!(get(data, "payment_horizon_inclusive"), &Json::Bool(false));
+        assert!(items(get(data, "applied_partial_payments")).is_empty());
+        assert_eq!(items(get(data, "deferred_partial_payments")).len(), 1);
+        assert_eq!(items(get(data, "deferred_payments")).len(), 1);
+        total(data, "actual_cash", 0, 1);
+        total(data, "open_liability_pv", 261, 10);
+        assert_eq!(get(exposure(data, "delivery", "returned_material"), "state"), &Json::str("Released"));
+        assert!(
+            !items(get(data, "postings")).iter().any(|posting| get(posting, "kind") == &Json::str("partial_settle"))
+        );
+    }
+
+    #[test]
+    fn loaded_driver_hold_keeps_material_unresolved_and_refuses_full_or_partial_material_cash() {
+        let mut input = fixture("economics_driver_installments");
+        window_left(&mut input, 10);
+        array(field(physical(&mut input), "cancellations"))
+            .push(Json::obj(vec![("pour", Json::str("delivery")), ("at_us", Json::str("540000000"))]));
+        let output = run("driver-loaded-stranded", &input, 0);
+        let data = get(&output, "data");
+        assert_eq!(get(data, "unresolved_outcome_count"), &Json::str("1"));
+        assert_eq!(get(exposure(data, "delivery", "returned_material"), "state"), &Json::str("Open"));
+        assert_eq!(get(outcome(data, "delivery", "returned_material"), "finalized"), &Json::Bool(false));
+        assert_eq!(get(outcome(data, "delivery", "service"), "final_trigger"), &Json::str("Cancelled"));
+        total(data, "open_liability_pv", 4, 1);
+        let execution = get(data, "execution");
+        assert_eq!(get(get(execution, "volume_balance"), "retained_yd3"), &Json::str("8"));
+        assert_eq!(get(&items(get(execution, "loads"))[0], "status"), &Json::str("DriverHeld"));
+        assert!(!items(get(execution, "events")).iter().any(|event| get(event, "kind") == &Json::str("Retained")));
+        for schedule in ["payments", "partial_payments"] {
+            let mut attacked = input.clone();
+            let rows = array(field(field(&mut attacked, "contract"), schedule));
+            let mut payment = rows[0].clone();
+            *field(&mut payment, "id") = Json::Str(hash_bytes(schedule.as_bytes()).to_hex());
+            *field(&mut payment, "component") = Json::str("returned_material");
+            rows.push(payment);
+            refusal(&run(&format!("driver-unresolved-{schedule}"), &attacked, 3), "606");
+        }
+    }
+
+    #[test]
+    fn driver_evidence_is_hashed_and_invalid_or_missing_assignments_cannot_be_priced_into_admission() {
+        let input = fixture("economics_driver_installments");
+        let original = run("driver-evidence-original", &input, 0);
+        let mut changed = input.clone();
+        let driver = &mut array(field(field(&mut changed, "simulation"), "driver_clocks"))[0];
+        *field(driver, "evidence") = Json::str("another-explicit-staffing-source");
+        let different = run("driver-evidence-changed", &changed, 0);
+        let a = get(&original, "data");
+        let b = get(&different, "data");
+        assert_ne!(get(a, "result_digest"), get(b, "result_digest"));
+        assert_eq!(get(get(a, "execution"), "events"), get(get(b, "execution"), "events"));
+        assert_eq!(get(a, "postings"), get(b, "postings"));
+        array(field(field(&mut changed, "simulation"), "driver_assignments")).clear();
+        let withheld = run("driver-unassigned", &changed, 0);
+        let data = get(&withheld, "data");
+        assert_eq!(get(data, "exposure_count"), &Json::str("1"));
+        assert_eq!(get(get(get(data, "execution"), "volume_balance"), "unbatched_yd3"), &Json::str("8"));
+        assert_eq!(items(get(get(data, "execution"), "driver_checks")).len(), 1);
+        assert_eq!(get(&items(get(get(data, "execution"), "driver_checks"))[0], "admitted"), &Json::Bool(false));
+        let assignment = array(field(field(&mut changed, "simulation"), "driver_assignments"));
+        let mut original_assignment = items(get(get(&input, "simulation"), "driver_assignments"))[0].clone();
+        *field(&mut original_assignment, "driver") = Json::str("unregistered-driver");
+        assignment.push(original_assignment);
+        refusal(&run("driver-unknown-identity", &changed, 3), "606");
     }
 }

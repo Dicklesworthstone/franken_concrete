@@ -696,6 +696,7 @@ fconc dispatch economics --input fixtures/dispatch/economics.json
 fconc dispatch economics --input fixtures/dispatch/economics_cancellation.json
 fconc dispatch economics --input fixtures/dispatch/economics_ticketed_queue.json
 fconc dispatch economics --input fixtures/dispatch/economics_load_installments.json
+fconc dispatch economics --input fixtures/dispatch/economics_driver_installments.json
 fconc robot-docs schema FMT-DISPATCH-ECONOMICS-OUT-1
 ```
 
@@ -721,7 +722,19 @@ The cancellation fixture retains eight yards on the truck. Its $10 service conse
 consequence remain distinct; the $9 payment settles service only. Valuing or settling returned material
 never clears the physical custody record.
 
-The nested `simulation` can also use the ticketed or measured-load-qualified wrapper. Economics then consumes the same internally
+Driver-qualified economic replay preserves a practical distinction: delivery, payment and truck readiness
+are separate events. If a delivered truck cannot start its return because of driver hours, its material
+exposure remains released and valid service installments can settle, while the driver and truck stay held
+at the site. If undelivered concrete is stranded, its material exposure remains unresolved until an actual
+implemented final outcome. Payments never dispose of concrete, free a driver or advance the observed
+physical clock. The `economics_driver_installments.json` fixture exercises the delivered-but-stranded case.
+
+That fixture delivers 8 yd³ and holds the truck and driver at minute 14. A $10 installment at minute 15
+records an explicit $25 unpaid estimate, followed by $27 final cash at minute 20. Its supplied discount
+curve gives $30.10 cash present value, $4 settlement residual and zero remaining liability. Financial
+settlement leaves the driver occupied and the observed physical clock at minute 14.
+
+The nested `simulation` can also use the ticketed, measured-load-qualified or driver-qualified wrapper. Economics then consumes the same internally
 checked execution and binds its complete ticket checks and terms. The queue fixture produces $12 and $3
 of service delay for the two delivered loads, $100 of unserved service for beta, and $14 for its retained
 seven yards: $129 of open liability and zero cash. These consequences arise from the actual `Held` and

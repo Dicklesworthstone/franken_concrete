@@ -1,0 +1,455 @@
+{
+  "schema": "fconc.dispatch.economics.v1",
+  "simulation": {
+    "schema": "fconc.dispatch.simulate.driver-qualified.v1",
+    "simulation": {
+      "schema": "fconc.dispatch.simulate.load-qualified.v1",
+      "simulation": {
+        "schema": "fconc.dispatch.simulate.ticketed.v1",
+        "simulation": {
+          "schema": "fconc.dispatch.simulate.routes.v1",
+          "snapshot": {
+            "schema": "fconc.dispatch.routes.v1",
+            "as_of_us": "0",
+            "resources": [
+              {
+                "id": "plant",
+                "kind": "plant",
+                "slots": "1"
+              },
+              {
+                "id": "pump",
+                "kind": "pump",
+                "slots": "1"
+              },
+              {
+                "id": "A",
+                "kind": "truck",
+                "slots": "1"
+              }
+            ],
+            "commitments": [],
+            "routes": [
+              {
+                "id": "road",
+                "plant": "plant",
+                "pump": "pump",
+                "outbound_us": "120000000",
+                "inbound_us": "180000000"
+              }
+            ],
+            "shifts": [
+              {
+                "truck": "A",
+                "plant": "plant",
+                "end_us": "6000000000",
+                "turnaround_us": "60000000",
+                "batch_starts_us": [
+                  "0"
+                ]
+              }
+            ],
+            "pours": [
+              {
+                "id": "delivery",
+                "pump": "pump",
+                "opens_us": "0",
+                "closes_us": "3600000000",
+                "max_gap_us": null,
+                "loads": [
+                  {
+                    "id": "load",
+                    "volume_yd3": "8",
+                    "batching_us": "120000000",
+                    "unloading_us": "240000000",
+                    "washout_us": "60000000",
+                    "site_holds_us": [
+                      "0"
+                    ],
+                    "eligible": [
+                      {
+                        "route": "road",
+                        "truck": "A",
+                        "max_yd3": "8"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "strategy": "insertion",
+          "until_us": "3600000000",
+          "delays": [
+            {
+              "pour": "delivery",
+              "load": "load",
+              "batching_us": "300000000",
+              "outbound_us": "0",
+              "unloading_us": "0",
+              "inbound_us": "0"
+            }
+          ],
+          "outages": [],
+          "cancellations": [],
+          "desk_ranks": []
+        },
+        "tickets": [
+          {
+            "pour": "delivery",
+            "load": "load",
+            "edition": "C94-21",
+            "source": "purchaser",
+            "anchor": "first-contact",
+            "assessment": "start",
+            "valid_from_us": "0",
+            "valid_until_us": "7200000000",
+            "limit_min": "60",
+            "limit_revs": null,
+            "first_contact": "batch_start",
+            "readings": null,
+            "release_forecast": null
+          }
+        ]
+      },
+      "route_segments": [
+        {
+          "route": "road",
+          "segments": [
+            "state-A:segment-1",
+            "state-A:segment-2"
+          ]
+        }
+      ],
+      "load_evidence": [
+        {
+          "pour": "delivery",
+          "load": "load",
+          "route": "road",
+          "volume_yd3": "8",
+          "observed_at_us": "420000000",
+          "available_at_us": "420000000",
+          "valid_until_us": "600000000",
+          "audit": {
+            "schema": "fconc.load.limits.v1",
+            "units": {
+              "mass": "lb",
+              "spacing": "ft",
+              "volume": "yd3"
+            },
+            "context": {
+              "vehicle": "A",
+              "route_segments": [
+                "state-A:segment-1",
+                "state-A:segment-2"
+              ],
+              "at_us": "420000000",
+              "axle_count": "5",
+              "route_rule": {
+                "id": "sim/route-rule",
+                "edition": "sim-v1",
+                "source": "supplied/simulation-only",
+                "precedence": [
+                  "sim/route-rule"
+                ]
+              }
+            },
+            "gross": {
+              "tare": {
+                "value": "30000",
+                "uncertainty": "20",
+                "evidence": "sim/T-ok/tare"
+              },
+              "batches": [
+                {
+                  "value": "39000",
+                  "uncertainty": "20",
+                  "evidence": "sim/T-ok/batch"
+                }
+              ],
+              "retained": {
+                "value": "600",
+                "uncertainty": "5",
+                "evidence": "sim/T-ok/retained"
+              },
+              "fuel_water": {
+                "value": "350",
+                "uncertainty": "5",
+                "evidence": "sim/T-ok/fuel-water"
+              }
+            },
+            "required_constraints": [
+              "outer-bridge",
+              "vehicle-gvwr",
+              "route-posting",
+              "scoped-permit",
+              "drum-capacity"
+            ],
+            "constraints": [
+              {
+                "id": "outer-bridge",
+                "kind": "Bridge",
+                "scope": {
+                  "kind": "Gross"
+                },
+                "rule": {
+                  "id": "sim/bridge-arithmetic",
+                  "edition": "sim-v1",
+                  "source": "supplied/simulation-only",
+                  "precedence": [
+                    "sim/bridge-arithmetic"
+                  ]
+                },
+                "limit": {
+                  "kind": "Bridge",
+                  "spacing_ft": {
+                    "value": "35",
+                    "uncertainty": "0",
+                    "evidence": "sim/T-ok/axle-spacing"
+                  },
+                  "rounding": {
+                    "tie": "HalfUp",
+                    "table_edition": "sim-nearest-500-v1"
+                  },
+                  "spacing_convention": {
+                    "kind": "MeasuredInterval"
+                  }
+                },
+                "observation": null,
+                "permit": null
+              },
+              {
+                "id": "vehicle-gvwr",
+                "kind": "GVWR",
+                "scope": {
+                  "kind": "Gross"
+                },
+                "rule": {
+                  "id": "sim/vehicle-gvwr",
+                  "edition": "sim-v1",
+                  "source": "supplied/simulation-only",
+                  "precedence": [
+                    "sim/vehicle-gvwr"
+                  ]
+                },
+                "limit": {
+                  "kind": "Fixed",
+                  "value": "76000"
+                },
+                "observation": null,
+                "permit": null
+              },
+              {
+                "id": "route-posting",
+                "kind": "Posting",
+                "scope": {
+                  "kind": "Gross"
+                },
+                "rule": {
+                  "id": "sim/route-posting",
+                  "edition": "sim-v1",
+                  "source": "supplied/simulation-only",
+                  "precedence": [
+                    "sim/route-posting"
+                  ]
+                },
+                "limit": {
+                  "kind": "Fixed",
+                  "value": "72000"
+                },
+                "observation": null,
+                "permit": null
+              },
+              {
+                "id": "scoped-permit",
+                "kind": "Permit",
+                "scope": {
+                  "kind": "Gross"
+                },
+                "rule": {
+                  "id": "sim/scoped-permit",
+                  "edition": "sim-v1",
+                  "source": "supplied/simulation-only",
+                  "precedence": [
+                    "sim/scoped-permit"
+                  ]
+                },
+                "limit": {
+                  "kind": "Fixed",
+                  "value": "74000"
+                },
+                "observation": null,
+                "permit": {
+                  "evidence": "sim/T-ok/permit-observation",
+                  "vehicle": "A",
+                  "route_segments": [
+                    "state-A:segment-1",
+                    "state-A:segment-2"
+                  ],
+                  "valid_from_us": "0",
+                  "valid_until_us": "600000000"
+                }
+              },
+              {
+                "id": "drum-capacity",
+                "kind": "Drum",
+                "scope": {
+                  "kind": "DrumVolume"
+                },
+                "rule": {
+                  "id": "sim/drum-capacity",
+                  "edition": "sim-v1",
+                  "source": "supplied/simulation-only",
+                  "precedence": [
+                    "sim/drum-capacity"
+                  ]
+                },
+                "limit": {
+                  "kind": "Fixed",
+                  "value": "9"
+                },
+                "observation": {
+                  "value": "8",
+                  "uncertainty": "0",
+                  "evidence": "sim/T-ok/drum-volume"
+                },
+                "permit": null
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "driver_clocks": [
+      {
+        "history": {
+          "schema": "fconc.driver.clocks.v1",
+          "driver": "driver-A",
+          "as_of_us": "0",
+          "coverage": {
+            "start_us": "-172800000000",
+            "end_us": "0"
+          },
+          "rule": {
+            "id": "sim/federal-property-carrier",
+            "source": "supplied/49-CFR-395",
+            "edition": "2025",
+            "valid_from_us": "-172800000000",
+            "valid_until_us": "86400000000"
+          },
+          "cycle": "SixtyInSeven",
+          "carrier_day_origin_us": "0",
+          "records_evidence": "sim/driver-A/complete-history",
+          "reporting_location": "plant",
+          "segments": [
+            {
+              "id": "rest",
+              "start_us": "-172800000000",
+              "end_us": "-49440000000",
+              "duty": {
+                "kind": "OffDuty"
+              },
+              "max_air_miles": "0",
+              "evidence": "sim/driver-A/rest"
+            },
+            {
+              "id": "work",
+              "start_us": "-49440000000",
+              "end_us": "0",
+              "duty": {
+                "kind": "OnDuty"
+              },
+              "max_air_miles": "0",
+              "evidence": "sim/driver-A/prior-on-duty"
+            }
+          ],
+          "short_haul": [],
+          "ready_mixed": true,
+          "construction_restart": null
+        },
+        "staffed_until_us": "3600000000",
+        "standby_max_air_miles": "0",
+        "evidence": "sim/driver-A/staffed-continuation"
+      }
+    ],
+    "driver_assignments": [
+      {
+        "pour": "delivery",
+        "load": "load",
+        "driver": "driver-A",
+        "truck": "A",
+        "route": "road",
+        "max_air_miles": "10",
+        "evidence": "sim/driver-A/delivery-binding"
+      }
+    ]
+  },
+  "contract": {
+    "project": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "period": {
+      "start_us": "0",
+      "end_us": "3600000001"
+    },
+    "money": {
+      "currency": "USD",
+      "nominal_year": 2026,
+      "basis": "delivered"
+    },
+    "discounts": [
+      {
+        "at_us": "0",
+        "factor": "1"
+      },
+      {
+        "at_us": "600000000",
+        "factor": "0.9"
+      },
+      {
+        "at_us": "1200000000",
+        "factor": "0.8"
+      },
+      {
+        "at_us": "3600000000",
+        "factor": "0.8"
+      }
+    ],
+    "terms": [
+      {
+        "pour": "delivery",
+        "load": "load",
+        "promised_by_us": "480000000",
+        "initial_service_quanta": "10000000",
+        "delay_quanta_per_us": "0.1",
+        "unserved_quanta": "100000000",
+        "cancellation_quanta": "10000000",
+        "initial_return_quanta": "4000000",
+        "return_quanta_per_yd3": "2000000"
+      }
+    ],
+    "payments": [
+      {
+        "id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "pour": "delivery",
+        "load": "load",
+        "component": "service",
+        "at_us": "1200000000",
+        "quanta": "27000000",
+        "entity": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "class": "operating"
+      }
+    ],
+    "partial_payments": [
+      {
+        "id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "pour": "delivery",
+        "load": "load",
+        "component": "service",
+        "at_us": "900000000",
+        "quanta": "10000000",
+        "entity": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "class": "operating",
+        "remaining_quanta": "25000000"
+      }
+    ]
+  }
+}

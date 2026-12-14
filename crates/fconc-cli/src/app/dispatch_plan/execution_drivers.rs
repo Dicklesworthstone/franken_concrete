@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 
 pub(super) const INPUT_SCHEMA: &str = "fconc.dispatch.simulate.driver-qualified.v1";
 const OUTPUT_SCHEMA: &str = "fconc.dispatch.simulate.driver-qualified.report.v1";
-const CONDUCT_SCOPE: &str = "TimingCapacitySuppliedDischargeTermsLoadLimitsAndActualDriverHours";
+pub(super) const CONDUCT_SCOPE: &str = "TimingCapacitySuppliedDischargeTermsLoadLimitsAndActualDriverHours";
 const LIMITATION: &str = "Supplied Sim observed initial duty records and explicit staffed-on-duty continuation, not authenticated driver records. No future planned rest is promoted to execution. Initial future short-haul return/release declarations are excluded; independently established ordinary rules remain available. Nominal next-driving predictions exclude future realized delays and outages. Active driving excursions are retained in observed clocks, not retrospectively prevented. Refused return driving leaves truck, driver and any material at the actual site; no relief driver, rest policy or custody handoff is invented. No intrastate rule discovery, source authentication or operational release authority.";
 
 fn radius(value: &Json, name: &str) -> Result<Option<Rational>, CliError> {
@@ -21,7 +21,7 @@ fn radius(value: &Json, name: &str) -> Result<Option<Rational>, CliError> {
     }
 }
 
-fn prepare(value: &Json) -> Result<EvidenceSet, CliError> {
+fn evidence(value: &Json) -> Result<EvidenceSet, CliError> {
     s::object(value, "driver-qualified simulation", &["schema", "simulation", "driver_clocks", "driver_assignments"])?;
     if string(value, "schema")? != INPUT_SCHEMA {
         return Err(CliError::usage(format!("expected {INPUT_SCHEMA}")));
@@ -56,6 +56,17 @@ fn prepare(value: &Json) -> Result<EvidenceSet, CliError> {
         }
     }
     Ok(EvidenceSet { drivers, assignments })
+}
+
+pub(super) struct Prepared {
+    pub(super) load_qualified: execution_load_limits::Prepared,
+    pub(super) drivers: EvidenceSet,
+}
+
+pub(super) fn prepare(value: &Json, digest: &str) -> Result<Prepared, CliError> {
+    let drivers = evidence(value)?;
+    let load_qualified = execution_load_limits::prepare(s::required(value, "simulation")?, digest)?;
+    Ok(Prepared { load_qualified, drivers })
 }
 
 fn number(value: impl ToString) -> Json {
@@ -167,9 +178,28 @@ fn state(value: &State) -> Json {
     ])
 }
 
+pub(super) fn execution_fields(
+    mut execution: Vec<(&'static str, Json)>,
+    evidence: &EvidenceSet,
+    checks: &[Check],
+    states: &[State],
+) -> Vec<(&'static str, Json)> {
+    execution.iter_mut().find(|(name, _)| *name == "conduct_scope").expect("load-qualified scope").1 =
+        Json::str(CONDUCT_SCOPE);
+    execution.extend([
+        ("driver_execution_model", Json::str("ObservedPhaseDutiesWithStaffedOnDutyContinuation")),
+        ("driver_prediction", Json::str("NominalNextDrivingLegWithoutFutureRealizedDisruptions")),
+        ("driver_audit_digest_scope", Json::str("ContainingDispatchInputFileAndCanonicalExecutionResult")),
+        ("driver_clocks", declarations(evidence)),
+        ("driver_assignments", assignments(evidence)),
+        ("driver_checks", Json::Arr(checks.iter().map(check).collect())),
+        ("driver_states", Json::Arr(states.iter().map(state).collect())),
+    ]);
+    execution
+}
+
 pub(super) fn run_input(input: s::ScenarioInput) -> Result<(VerbOutput, Option<&'static str>), CliError> {
-    let evidence = prepare(&input.value)?;
-    let prepared = execution_load_limits::prepare(s::required(&input.value, "simulation")?, &input.digest.to_hex())?;
+    let Prepared { load_qualified: prepared, drivers: evidence } = prepare(&input.value, &input.digest.to_hex())?;
     let route = prepared.ticketed.simulation;
     let report = simulate_with_drivers(
         &route.expanded,
@@ -185,26 +215,20 @@ pub(super) fn run_input(input: s::ScenarioInput) -> Result<(VerbOutput, Option<&
     } else {
         None
     });
-    let mut execution = execution_load_limits::execution_fields(
-        physical,
-        &route.strategy,
-        &prepared.ticketed.tickets,
-        &report.load_qualified.ticketed.checks,
-        &prepared.evidence,
-        &prepared.supplied,
-        &report.load_qualified.checks,
+    let execution = execution_fields(
+        execution_load_limits::execution_fields(
+            physical,
+            &route.strategy,
+            &prepared.ticketed.tickets,
+            &report.load_qualified.ticketed.checks,
+            &prepared.evidence,
+            &prepared.supplied,
+            &report.load_qualified.checks,
+        ),
+        &evidence,
+        &report.checks,
+        &report.drivers,
     );
-    execution.iter_mut().find(|(name, _)| *name == "conduct_scope").expect("load-qualified scope").1 =
-        Json::str(CONDUCT_SCOPE);
-    execution.extend([
-        ("driver_execution_model", Json::str("ObservedPhaseDutiesWithStaffedOnDutyContinuation")),
-        ("driver_prediction", Json::str("NominalNextDrivingLegWithoutFutureRealizedDisruptions")),
-        ("driver_audit_digest_scope", Json::str("ContainingDispatchInputFileAndCanonicalExecutionResult")),
-        ("driver_clocks", declarations(&evidence)),
-        ("driver_assignments", assignments(&evidence)),
-        ("driver_checks", Json::Arr(report.checks.iter().map(check).collect())),
-        ("driver_states", Json::Arr(report.drivers.iter().map(state).collect())),
-    ]);
     let digest = hash_domain(OUTPUT_SCHEMA, Json::obj(execution.clone()).encode().as_bytes());
     let mut fields = vec![
         ("schema", Json::str(OUTPUT_SCHEMA)),

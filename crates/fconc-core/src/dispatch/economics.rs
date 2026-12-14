@@ -227,6 +227,30 @@ pub struct QualifiedReport {
     pub load_checks: Vec<simulation::load_limits::Check>,
 }
 
+/// Complete supplied evidence for driver-qualified economic execution.
+///
+/// This additive entry point leaves the existing [`ExecutionAdmission`] variants unchanged.
+#[derive(Clone, Copy)]
+pub struct DriverAdmission<'a> {
+    /// Supplied release and discharge terms for every original request.
+    pub tickets: &'a simulation::tickets::TicketSet,
+    /// Supplied measured-load observations and selected route bindings.
+    pub load_evidence: &'a simulation::load_limits::EvidenceSet,
+    /// Observed initial histories, staffed support and exact driver assignments.
+    pub driver_evidence: &'a simulation::drivers::EvidenceSet,
+}
+
+/// One driver-qualified execution with the same additive service/material economic lifecycle.
+#[derive(Debug)]
+pub struct DriverQualifiedReport {
+    /// Existing economic report and independent ticket/measured-load checks.
+    pub load_qualified: QualifiedReport,
+    /// Driver checks whose source indices refer to the unchanged economic physical event tape.
+    pub checks: Vec<simulation::drivers::Check>,
+    /// Observed clocks and physical occupancy at the actual execution stop, independent of cash dates.
+    pub drivers: Vec<simulation::drivers::State>,
+}
+
 fn duplicate(detail: &str) -> UnitError {
     UnitError::new(RefusalCode::ExposureDoubleCounted, detail)
 }
@@ -531,6 +555,44 @@ pub fn run_with_load_limits(
     )
 }
 
+/// Execute actual driver admission once, then derive exact loss and cash from that same event tape.
+///
+/// Full settlements remain in [`Contract::payments`]; optional installments use their own explicit
+/// dates and remaining valuations. Driver checks add no charge or exposure. A refusal before batching
+/// resolves only the service obligation. A batched load stranded at site retains its unresolved
+/// material mark until an actual implemented final outcome; a delivered load keeps its material
+/// exposure released even if return driving is refused later. Neither payment nor a zero balance
+/// releases the physical truck or driver. No future driver clock is inferred from later cash dates.
+pub fn run_with_drivers(
+    expanded: &Expanded,
+    selection: &Selection,
+    scenario: &simulation::Scenario,
+    admission: DriverAdmission<'_>,
+    contract: &Contract,
+    partial_payments: &[PartialPayment],
+) -> Result<DriverQualifiedReport> {
+    validate_contract(expanded, scenario, contract, partial_payments)?;
+    let simulation::drivers::Report { load_qualified, checks, drivers } = simulation::simulate_with_drivers(
+        expanded,
+        selection,
+        scenario,
+        admission.tickets,
+        admission.load_evidence,
+        admission.driver_evidence,
+    )?;
+    let simulation::load_limits::Report { ticketed, checks: load_checks } = load_qualified;
+    let simulation::tickets::Report { physical, checks: ticket_checks } = ticketed;
+    Ok(DriverQualifiedReport {
+        load_qualified: QualifiedReport {
+            economic: derive(scenario, contract, partial_payments, physical)?,
+            ticket_checks,
+            load_checks,
+        },
+        checks,
+        drivers,
+    })
+}
+
 /// Execute the requested admission checks and account for explicit post-outcome installments.
 ///
 /// Existing [`Contract::payments`] remain full settlements. Every supplied installment records its
@@ -628,6 +690,8 @@ fn derive(
                 let cancellation = event.detail.as_deref() == Some("Cancelled");
                 let charge = if cancellation { terms.cancellation_quanta } else { terms.unserved_quanta };
                 let trigger = if cancellation { Trigger::Cancelled } else { Trigger::Held };
+                // A later driver refusal can strand an already delivered truck. Its existing
+                // service outcome and released material obligation must not be overwritten.
                 if !derived.finalized(load, Component::Service) {
                     derived.finalize(load, Component::Service, event.at, charge, trigger, Some(index))?;
                 }

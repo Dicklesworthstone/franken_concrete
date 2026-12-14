@@ -679,6 +679,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             Json::str("fconc.dispatch.simulate.routes.v1"),
             Json::str("fconc.dispatch.simulate.ticketed.v1"),
             Json::str("fconc.dispatch.simulate.load-qualified.v1"),
+            Json::str("fconc.dispatch.simulate.driver-qualified.v1"),
         ])));
         fields.push(("optional_contract_fields", Json::Arr(vec![Json::str("partial_payments")])));
         fields.push(("partial_payments", Json::str(

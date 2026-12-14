@@ -1045,11 +1045,21 @@ expired/quarantined material still on the only otherwise eligible truck with exp
 
 `dispatch economics --input PATH` accepts `fconc.dispatch.economics.v1` with exactly `schema`,
 `simulation` and `contract`. The nested simulation uses the existing strict
-`fconc.dispatch.simulate.routes.v1`, `fconc.dispatch.simulate.ticketed.v1` or
-`fconc.dispatch.simulate.load-qualified.v1` schema described above. All preserve the strict unqualified `fconc.dispatch.routes.v1` snapshot. Shared preparation preserves route
-expansion, insertion/repair selection and planning limits. Ticketed and load-qualified economics invoke the same internally
+`fconc.dispatch.simulate.routes.v1`, `fconc.dispatch.simulate.ticketed.v1`,
+`fconc.dispatch.simulate.load-qualified.v1` or `fconc.dispatch.simulate.driver-qualified.v1` schema described above. All preserve the strict unqualified `fconc.dispatch.routes.v1` snapshot. Shared preparation preserves route
+expansion, insertion/repair selection and planning limits. Ticketed, load-qualified and driver-qualified economics invoke the same internally
 admitted physical run; it does not accept caller-authored execution/gate results. Qualified planned ticket,
 load, driver or return snapshots remain refused; economic values grant no conduct admission.
+
+Driver-qualified economics reuses the standalone driver decoder and execution renderer, runs one physical
+simulation and includes the same checks, declarations and observed driver states in the canonical execution
+digest. Its conduct scope is `TimingCapacitySuppliedDischargeTermsLoadLimitsAndActualDriverHours`.
+A delivered load with a refused return preserves its released material and final service outcome; valid
+service installments can settle while the driver/truck remain held. A loaded truck stranded before delivery
+retains an unresolved material mark, and premature material settlement refuses. Neither cash dates nor
+a zero book balance advance the driver's observed clock or create readiness. No implicit driver, detention
+or stranded-truck charge is added. `fixtures/dispatch/economics_driver_installments.json` demonstrates this
+separation with a delivered but return-stranded load and explicit service installments.
 
 The contract requires `project`, `period`, `money`, `discounts`, `terms` and `payments`, and permits an
 optional `partial_payments` array.
@@ -1086,6 +1096,7 @@ The output is `fconc.dispatch.economics.report.v1`, with `scope: Sim`,
 `conduct_scope: TimingAndCapacityOnly` for unqualified execution or
 `TimingCapacityAndSuppliedDischargeTerms` for ticketed execution or
 `TimingCapacitySuppliedDischargeTermsAndActualReleaseLoadLimits` for load-qualified execution,
+`TimingCapacitySuppliedDischargeTermsLoadLimitsAndActualDriverHours` for driver-qualified execution,
 `accounting_scope: SuppliedAdditiveLossContracts` and
 `permission_to_release: false`. It preserves planning and actual execution, monetary basis, cash cutoff
 and inclusivity, every recognized/finalized outcome, source physical event indices, generated postings,
@@ -1123,7 +1134,7 @@ Its expected final open liability is $129: $12 and $3 delivery delay, $100 unser
 retained yards. The shared execution retains fourteen delivered and seven retained yards, with no invented cash.
 
 This bounded BD-025 integration supplies no revenue, profit, calibrated consequence law, policy score,
-sealed continuation, source authentication, shared caps, alternative/nested losses or partial settlement.
+sealed continuation, source authentication, shared caps or alternative/nested losses.
 The additive relationship between the two components is a supplied contract assumption. It does not close
 BD-025 or grant operational accounting, material-disposition or dispatch authority.
 

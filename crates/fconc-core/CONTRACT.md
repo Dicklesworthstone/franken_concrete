@@ -1324,5 +1324,18 @@ existing service and material finalization events without adding a priced refusa
 Applied and deferred installments retain their explicit remaining valuations, and a truncated physical
 tick cannot publish either the installment cash or its remaining-liability mark.
 
+The additive `DriverAdmission` and `DriverQualifiedReport` types expose `economics::run_with_drivers`
+without changing the existing admission enum or report field sets. It validates the same contract and
+optional installment schedule, runs driver-qualified simulation exactly once and derives the book from
+that unchanged physical tape. The report preserves all ticket, measured-load and driver checks and observed
+driver states. Economic prices and payment dates never grant HOS admission or advance the physical clock.
+
+Prebatch HOS refusal creates no batched-material exposure. A load stranded before delivery retains its
+unresolved material mark until an implemented physical finalization event; a horizon or cash record does
+not supply one. Once Discharged occurs, the material exposure stays released and the contractual service
+outcome stays final even if return driving later refuses. Valid service installments and full settlement
+therefore coexist with a physically held truck/driver, without adding implicit detention, driver or vehicle
+costs. Incomplete event ticks still defer cash and its remaining mark together.
+
 It does not implement shared caps, nested or alternative losses, signed recoveries,
 material disposal, quality consequences or the complete BD-025/sealed-gym gates.

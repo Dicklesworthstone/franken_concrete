@@ -762,11 +762,17 @@ mod qualified_cash {
     use fconc_core::refusal::RefusalCode;
     use fconc_core::units::exact::Rational as Exact;
 
-    fn installment(id: &str, component: Component, at: i64, cash: i128, remaining: Rational) -> PartialPayment {
+    pub(super) fn installment(
+        id: &str,
+        component: Component,
+        at: i64,
+        cash: i128,
+        remaining: Rational,
+    ) -> PartialPayment {
         PartialPayment { payment: payment(id, component, at, cash), remaining_quanta: remaining }
     }
 
-    fn load_evidence(permit_until: i64) -> EvidenceSet {
+    pub(super) fn load_evidence(permit_until: i64) -> EvidenceSet {
         let pin = RulePin {
             id: "supplied-rule".into(),
             edition: "sim-1".into(),
@@ -1169,5 +1175,317 @@ mod qualified_cash {
             .code,
             RefusalCode::InfeasibleAction
         );
+    }
+}
+
+mod driver_cash {
+    use super::qualified_cash::{installment, load_evidence};
+    use super::*;
+    use fconc_core::dispatch::economics::{DriverAdmission, DriverQualifiedReport, PartialPayment};
+    use fconc_core::dispatch::simulation::{self, drivers, load_limits};
+    use fconc_core::dispatch::tickets::Contact;
+    use fconc_core::hos::{Cycle, DriverClock, Duty, RulePin, Segment};
+    use fconc_core::refusal::RefusalCode;
+
+    const HOUR: i64 = 3_600_000_000;
+
+    fn drivers(window_left: i64) -> drivers::EvidenceSet {
+        let shift = -14 * HOUR + window_left;
+        let segment = |id: &str, start, end, duty| Segment {
+            id: id.into(),
+            interval: Interval::new(T(start), T(end)).unwrap(),
+            duty,
+            max_air_miles: Some(Rational::ZERO),
+            evidence: "observed-history".into(),
+        };
+        drivers::EvidenceSet {
+            drivers: vec![drivers::Driver {
+                history: DriverClock {
+                    driver: "driver".into(),
+                    as_of: T(0),
+                    coverage: Interval::new(T(-48 * HOUR), T(0)).unwrap(),
+                    rule: Some(RulePin {
+                        id: "federal".into(),
+                        source: "supplied-source".into(),
+                        edition: "2025".into(),
+                        valid: Interval::new(T(-48 * HOUR), T(HOUR)).unwrap(),
+                    }),
+                    cycle: Some(Cycle::SixtyInSeven),
+                    carrier_day_origin: Some(T(0)),
+                    records_evidence: Some("observed-records".into()),
+                    reporting_location: "P".into(),
+                    segments: vec![
+                        segment("rest", -48 * HOUR, shift, Duty::OffDuty),
+                        segment("work", shift, 0, Duty::OnDuty),
+                    ],
+                    short_haul: Vec::new(),
+                    ready_mixed: Some(true),
+                    construction_restart: None,
+                },
+                staffed_until: T(100),
+                standby_max_air_miles: Some(Rational::ZERO),
+                evidence: "staffed-support".into(),
+            }],
+            assignments: BTreeMap::from([(
+                key("order", "load"),
+                drivers::Assignment {
+                    driver: "driver".into(),
+                    truck: "A".into(),
+                    route: "road".into(),
+                    max_air_miles: Some(q(10, 1)),
+                    evidence: "actual-assignment".into(),
+                },
+            )]),
+        }
+    }
+
+    fn evaluate(
+        scene: &Scenario,
+        prices: &Contract,
+        drivers: &drivers::EvidenceSet,
+        loads: &load_limits::EvidenceSet,
+        partials: &[PartialPayment],
+    ) -> fconc_core::units::Result<DriverQualifiedReport> {
+        let (expanded, selected) = one();
+        let tickets = execution_tickets(&expanded, Contact::FreshBatchStart);
+        economics::run_with_drivers(
+            &expanded,
+            &selected,
+            scene,
+            DriverAdmission { tickets: &tickets, load_evidence: loads, driver_evidence: drivers },
+            prices,
+            partials,
+        )
+    }
+
+    fn causal(report: &DriverQualifiedReport) {
+        let economic = &report.load_qualified.economic;
+        for check in &report.checks {
+            let event = &economic.physical.events[check.event_index];
+            assert_eq!(event.at, check.at);
+            assert_eq!(event.load.as_ref(), Some(&check.load));
+            if !check.admitted {
+                assert_eq!(event.kind, EventKind::Held);
+            }
+        }
+        for state in &report.drivers {
+            assert_eq!(state.observed_clock.as_of, economic.physical.stopped_at);
+            assert_eq!(*state.observed_clock.coverage.end(), economic.physical.stopped_at);
+        }
+        reconciles(economic);
+    }
+
+    #[test]
+    fn prebatch_and_actual_release_driver_refusals_price_only_existing_contractual_outcomes() {
+        let (expanded, _) = one();
+        let prices = contract(&expanded);
+        let early = evaluate(&scenario(60), &prices, &drivers(3), &load_evidence(100), &[]).unwrap();
+        causal(&early);
+        let report = &early.load_qualified.economic;
+        assert_eq!(early.checks.len(), 1);
+        assert_eq!(early.checks[0].stage, drivers::Stage::Batch);
+        assert_eq!(early.checks[0].refusal, Some(RefusalCode::HosLimit));
+        assert_eq!(report.book.exposures().count(), 1);
+        assert_eq!(report.book.totals().open_liability_pv().quanta(), q(40, 1));
+        assert_eq!(report.physical.loads[0].actual.batch, None);
+        assert!(early.load_qualified.ticket_checks.is_empty());
+        assert!(early.load_qualified.load_checks.is_empty());
+        assert_eq!(early.drivers[0].occupied_by, None);
+
+        let mut scene = scenario(60);
+        scene.delays.insert(key("order", "load"), Delays { batching: Span(5), ..Delays::default() });
+        let mut loads = load_evidence(100);
+        let evidence = loads.loads.get_mut(&key("order", "load")).unwrap();
+        evidence.observed_at = T(7);
+        evidence.available_at = T(7);
+        evidence.audit.context.at_micros = 7;
+        let held = evaluate(&scene, &prices, &drivers(8), &loads, &[]).unwrap();
+        causal(&held);
+        let report = &held.load_qualified.economic;
+        assert_eq!(held.checks.len(), 2);
+        assert!(held.checks[0].admitted);
+        assert_eq!(held.checks[1].stage, drivers::Stage::Release);
+        assert_eq!(held.checks[1].refusal, Some(RefusalCode::HosLimit));
+        assert!(held.load_qualified.ticket_checks[0].result.is_ok());
+        assert!(held.load_qualified.load_checks[0].admitted);
+        assert_eq!(report.book.exposures().count(), 2);
+        assert_eq!(report.book.totals().open_liability_pv().quanta(), q(56, 1));
+        assert_eq!(exposure(report, &key("order", "load"), Component::Service).value().quanta(), q(40, 1));
+        assert_eq!(exposure(report, &key("order", "load"), Component::ReturnedMaterial).value().quanta(), q(16, 1));
+        assert_eq!(report.physical.loads[0].status, Status::Retained);
+        assert_eq!(report.physical.loads[0].actual.depart, None);
+        assert_eq!(held.drivers[0].occupied_by, Some(key("order", "load")));
+    }
+
+    #[test]
+    fn delivered_service_can_receive_installments_without_reopening_material_or_releasing_the_driver() {
+        let (expanded, selected) = one();
+        let mut prices = contract(&expanded);
+        prices.terms.get_mut(&key("order", "load")).unwrap().promised_by = T(6);
+        prices.discounts = vec![knot(0, Rational::ONE), knot(20, q(4, 5)), knot(100, q(4, 5))];
+        prices.payments.push(payment("driver-service-final", Component::Service, 20, 4));
+        let partials = [installment("driver-service-partial", Component::Service, 10, 2, q(5, 1))];
+        let scene = scenario(60);
+        let loads = load_evidence(100);
+        let driver_evidence = drivers(11);
+        let checked = evaluate(&scene, &prices, &driver_evidence, &loads, &partials).unwrap();
+        causal(&checked);
+        let report = &checked.load_qualified.economic;
+        assert_eq!(checked.checks.last().unwrap().stage, drivers::Stage::Return);
+        assert_eq!(checked.checks.last().unwrap().refusal, Some(RefusalCode::HosLimit));
+        assert_eq!(report.physical.loads[0].status, Status::DriverHeld);
+        assert_eq!(report.physical.loads[0].actual.finish, Some(T(8)));
+        assert_eq!(report.physical.loads[0].actual.back, None);
+        assert_eq!(report.physical.loads[0].actual.ready, None);
+        assert_eq!((report.physical.delivered_yd3, report.physical.retained_yd3), (8, 0));
+        assert_eq!(checked.drivers[0].occupied_by, Some(key("order", "load")));
+        assert_eq!(report.physical.stopped_at, T(9));
+        assert_eq!(report.economic_horizon, T(60), "later explicit cash does not extend observed driver history");
+        assert_eq!(exposure(report, &key("order", "load"), Component::Service).state(), ExposureState::Settled);
+        assert_eq!(
+            exposure(report, &key("order", "load"), Component::ReturnedMaterial).state(),
+            ExposureState::Released
+        );
+        assert_eq!(report.book.totals().cash().quanta(), 6);
+        assert_eq!(report.book.totals().cash_pv().quanta(), q(5, 1));
+        assert_eq!(report.book.totals().open_liability_pv().quanta(), Rational::ZERO);
+        assert_eq!(report.book.totals().settlement_residual_pv().quanta(), q(-13, 25));
+        assert_eq!(report.applied_partial_payments.len(), 1);
+        assert_eq!(report.applied_payments.len(), 1);
+        let refused_at = checked.checks.last().unwrap().event_index;
+        assert!(!report.postings.iter().any(|posting| posting.source_event == Some(refused_at)));
+
+        let tickets = execution_tickets(&expanded, Contact::FreshBatchStart);
+        let legacy = economics::run_with_partial_payments(
+            &expanded,
+            &selected,
+            &scene,
+            economics::ExecutionAdmission::LoadQualified { tickets: &tickets, evidence: &loads },
+            &prices,
+            &partials,
+        )
+        .unwrap();
+        assert_eq!(report.postings, legacy.economic.postings);
+        assert_eq!(report.book, legacy.economic.book);
+        assert_eq!(legacy.economic.physical.loads[0].actual.ready, Some(T(13)));
+    }
+
+    #[test]
+    fn stranded_loaded_material_remains_unfinalized_even_when_service_cash_is_permitted() {
+        let (expanded, _) = one();
+        let mut prices = contract(&expanded);
+        prices.payments.push(payment("stranded-service-final", Component::Service, 20, 8));
+        let partials = [installment("stranded-service-partial", Component::Service, 5, 4, q(7, 1))];
+        let mut scene = scenario(60);
+        scene.cancellations.push(Cancellation { pour: "order".into(), at: T(4) });
+        let loads = load_evidence(100);
+        let drivers = drivers(6);
+        let checked = evaluate(&scene, &prices, &drivers, &loads, &partials).unwrap();
+        causal(&checked);
+        let report = &checked.load_qualified.economic;
+        assert_eq!(report.physical.stop, Stop::Complete);
+        assert_eq!(report.physical.loads[0].status, Status::DriverHeld);
+        assert_eq!(report.physical.loads[0].actual.finish, None);
+        assert_eq!(report.physical.loads[0].actual.back, None);
+        assert_eq!(report.physical.retained_yd3, 8);
+        assert_eq!(report.book.totals().cash().quanta(), 12);
+        assert_eq!(report.book.totals().open_liability_pv().quanta(), q(5, 1));
+        let material = report.outcomes.iter().find(|outcome| outcome.component == Component::ReturnedMaterial).unwrap();
+        assert!(!material.finalized);
+        assert_eq!(material.finalized_at, None);
+        assert_eq!(exposure(report, &key("order", "load"), Component::ReturnedMaterial).state(), ExposureState::Open);
+        assert!(!report.physical.events.iter().any(|event| event.kind == EventKind::Retained));
+        let service = report.outcomes.iter().find(|outcome| outcome.component == Component::Service).unwrap();
+        assert_eq!(service.final_trigger, Some(economics::Trigger::Cancelled));
+        assert_eq!(checked.drivers[0].occupied_by, Some(key("order", "load")));
+
+        let mut paid_material = prices.clone();
+        paid_material.payments.push(payment("unresolved-material-final", Component::ReturnedMaterial, 20, 5));
+        assert_eq!(
+            evaluate(&scene, &paid_material, &drivers, &loads, &partials).unwrap_err().code,
+            RefusalCode::InfeasibleAction
+        );
+        let mut partial_material = partials.to_vec();
+        partial_material.push(installment("unresolved-material-partial", Component::ReturnedMaterial, 20, 1, q(4, 1)));
+        assert_eq!(
+            evaluate(&scene, &prices, &drivers, &loads, &partial_material).unwrap_err().code,
+            RefusalCode::InfeasibleAction
+        );
+    }
+
+    #[test]
+    fn driver_event_and_work_prefixes_never_publish_uncommitted_checks_or_same_tick_cash() {
+        let (expanded, _) = one();
+        let mut prices = contract(&expanded);
+        prices.terms.get_mut(&key("order", "load")).unwrap().promised_by = T(6);
+        prices.payments.push(payment("prefix-driver-final", Component::Service, 20, 4));
+        let partials = [installment("prefix-driver-partial", Component::Service, 9, 2, q(5, 1))];
+        let loads = load_evidence(100);
+        let drivers = drivers(11);
+        let full = evaluate(&scenario(60), &prices, &drivers, &loads, &partials).unwrap();
+        let full_report = &full.load_qualified.economic;
+        assert_eq!(full_report.applied_partial_payments.len(), 1);
+        for limit in 1..full_report.physical.events.len() {
+            let mut scene = scenario(60);
+            scene.max_events = limit;
+            let prefix = evaluate(&scene, &prices, &drivers, &loads, &partials).unwrap();
+            causal(&prefix);
+            let report = &prefix.load_qualified.economic;
+            assert_eq!(report.physical.stop, Stop::EventLimit);
+            assert_eq!(report.physical.events, full_report.physical.events[..report.physical.events.len()]);
+            assert!(report.applied_partial_payments.is_empty());
+            assert_eq!(report.deferred_partial_payments, partials);
+            assert_eq!(report.book.totals().cash().quanta(), 0);
+            assert!(!report.payment_horizon_inclusive);
+            assert!(
+                report
+                    .postings
+                    .iter()
+                    .all(|posting| { posting.source_event.is_none_or(|index| index < report.physical.events.len()) })
+            );
+        }
+        for budget in [1, full_report.physical.work - 1] {
+            let mut scene = scenario(60);
+            scene.max_work = budget;
+            let prefix = evaluate(&scene, &prices, &drivers, &loads, &partials).unwrap();
+            causal(&prefix);
+            let report = &prefix.load_qualified.economic;
+            assert_eq!(report.physical.stop, Stop::WorkLimit);
+            assert!(report.applied_partial_payments.is_empty());
+            assert_eq!(report.book.totals().cash().quanta(), 0);
+        }
+    }
+
+    #[test]
+    fn prices_and_later_cash_cannot_rewrite_driver_admission_or_observed_occupancy() {
+        let (expanded, selected) = one();
+        let mut prices = contract(&expanded);
+        prices.terms.get_mut(&key("order", "load")).unwrap().promised_by = T(6);
+        let scene = scenario(60);
+        let loads = load_evidence(100);
+        let drivers = drivers(11);
+        let tickets = execution_tickets(&expanded, Contact::FreshBatchStart);
+        let physical =
+            simulation::simulate_with_drivers(&expanded, &selected, &scene, &tickets, &loads, &drivers).unwrap();
+        let original = evaluate(&scene, &prices, &drivers, &loads, &[]).unwrap();
+        prices.terms.get_mut(&key("order", "load")).unwrap().delay_quanta_per_us = q(999, 1);
+        prices.payments.push(payment("repriced-final", Component::Service, 40, 500));
+        let partials = [installment("repriced-partial", Component::Service, 20, 100, q(300, 1))];
+        let repriced = evaluate(&scene, &prices, &drivers, &loads, &partials).unwrap();
+        causal(&repriced);
+        assert_eq!(repriced.load_qualified.economic.physical.events, physical.load_qualified.ticketed.physical.events);
+        assert_eq!(repriced.load_qualified.economic.physical.work, physical.load_qualified.ticketed.physical.work);
+        assert_eq!(original.checks.len(), repriced.checks.len());
+        for ((a, b), standalone) in original.checks.iter().zip(&repriced.checks).zip(&physical.checks) {
+            assert_eq!(
+                (a.stage, a.at, a.event_index, a.admitted, a.refusal),
+                (b.stage, b.at, b.event_index, b.admitted, b.refusal)
+            );
+            assert_eq!(b.clock, standalone.clock);
+            assert_eq!(b.audit, standalone.audit);
+        }
+        assert_eq!(repriced.drivers[0].observed_clock, physical.drivers[0].observed_clock);
+        assert_eq!(repriced.drivers[0].occupied_by, physical.drivers[0].occupied_by);
+        assert_eq!(service_ids(&original.load_qualified.economic), service_ids(&repriced.load_qualified.economic));
     }
 }
