@@ -381,6 +381,17 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "reference_kind", "matched_scope", "reference", "candidate", "difference_direction",
             "required_average_reduction_psi", "cement_equivalent", "limitations",
         ],
+        "FMT-MIX-MATCH-RISK-IN-1" => &[
+            "schema", "at", "target_probability", "reference", "candidate", "reference_law", "candidate_law",
+            "cement_response",
+        ],
+        "FMT-MIX-MATCH-RISK-OUT-1" => &[
+            "schema", "scope", "law_scope", "probability_semantics", "matching_rule", "input_digest",
+            "target_probability", "matched_scope", "series_test_count", "reference", "candidate",
+            "achieved_probabilities_equal", "difference_direction", "required_mean_reduction_psi",
+            "documented_floor_reduction_psi", "cement_equivalent", "empirical_calibration",
+            "generalizes_to_unlisted_paths", "limits", "limitations",
+        ],
         "FMT-TWIN-BOUNDS-IN-1" => &[
             "schema", "basis", "assets", "disclosures", "functionals", "max_pivots_per_endpoint",
         ],
@@ -707,6 +718,23 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("cement_equivalent", Json::str(
             "Optional supplied positive Cement response on YieldedConcreteYd3; optional nonnegative nominal USD price with explicit year. No implicit response, price or unit conversion. Derived quantities remain Assumed and actual_savings_established is false.",
+        )));
+    }
+    if matches!(id, "FMT-MIX-MATCH-RISK-IN-1" | "FMT-MIX-MATCH-RISK-OUT-1") {
+        fields.push(("matching", Json::str(
+            "at=AcceptanceProbability; both sides retain the exact documented acceptance scope from mix compare and share a strictly increasing sample schedule inside that support. Each finite joint law binds its mix version and a supplied evidence label.",
+        )));
+        fields.push(("joint_law", Json::str(
+            "Each law contains id, mix_version, evidence, sampled_at_us and paths. Each path contains id, a strictly positive exact probability and one signed offsets_psi value per sample. Weights sum exactly to one and each position has exactly zero expected offset. Paths preserve all supplied dependence and overlapping three-test windows; neither independence nor normality is inferred.",
+        )));
+        fields.push(("calculation", Json::str(
+            "The minimum mean is the maximum of the exact weighted path-threshold quantile, documented required-average floor and nonnegative physical-strength support bound. Both sides meet the same minimum target; achieved probabilities and overshoot remain explicit and need not be equal. Individual deficiencies, trend nonconformances and their intersection remain separate events.",
+        )));
+        fields.push(("bounded_input", Json::str(
+            "Per law: 1..=1024 positive-weight paths, 1..=128 chronological tests and at most 32768 path/test offsets. Oversized or incoherent laws refuse 111 with no partial probability. Canonical exact arithmetic is checked; no probability renormalization or distributional extrapolation occurs.",
+        )));
+        fields.push(("interpretation", Json::str(
+            "ExactConditionalOnSuppliedLaw in Sim. Dependence diagnostics and variance-equivalent effective counts do not authenticate records or count independent calibration units. Optional common Cement response and nominal USD price yield signed assumed equivalents; empirical calibration, unlisted paths, actual savings and operational acceptance remain unestablished.",
         )));
     }
     Some(Json::obj(fields))

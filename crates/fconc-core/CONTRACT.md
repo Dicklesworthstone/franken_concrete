@@ -267,6 +267,41 @@ does not acquire a default. No recipe, actual material savings, probability equa
 or protocol admission is inferred. This adds no dependencies or stochastic simulation and uses a fixed
 two-record workload. Full matched-probability/ICC evaluation and `GATE-QC-MATCH-01` remain open.
 
+## Exact matched risk under supplied finite joint laws
+
+`acceptance::match_acceptance_risk` accepts a `RiskMatchRequest` with two `RiskMix` values, each retaining
+the existing documented acceptance scope and dispersion record, plus a `FiniteJointLaw`. This Sim-only
+calculation matches the complete scope before comparing any probability. A non-Sim call refuses 401.
+Each law pins a supplied mix version, law identity, evidence reference and identical chronological sample
+schedule strictly inside the common half-open population support. Reusing one law identity with
+contradictory content refuses 111; path order alone does not change law identity or results.
+
+A `JointTestPath` is a complete series of signed psi offsets and a strictly positive exact probability.
+Each law contains 1–1024 paths, 1–128 tests and at most 32768 offsets. Weights must sum exactly to one,
+path labels must be unique, and each test position must have exactly zero expected offset. No
+renormalization, independent resampling, Gaussian approximation or unlisted-path extrapolation is allowed.
+Malformed or oversized laws and invalid probability targets refuse 111; checked arithmetic retains 172.
+
+Each path's critical mean is the maximum of its individual-test thresholds and all overlapping three-test
+average thresholds, using the same canonical individual criterion helper as ordinary acceptance. The
+weighted threshold quantile is the smallest location meeting the positive target probability, which must
+not exceed one. The returned mean is the maximum of that quantile, the existing documented required-average
+floor and the lower bound ensuring every supplied physical strength is nonnegative. Supplied model
+variability never substitutes for the documented sample standard deviation in that conduct floor.
+
+`FiniteRiskTarget` retains the quantile, probabilities immediately below and at it, physical bound, achieved
+probabilities, target overshoot, all binding bounds and stable path-label-ordered thresholds. Whole-series
+individual deficiency, rolling nonconformance and their intersection are retained separately, avoiding
+double counting. Dependence diagnostics retain per-position variances, variance of the series average and,
+when defined, average pair covariance/correlation and a variance-equivalent effective count. These model
+diagnostics neither assert exchangeability nor count independent calibration units.
+
+The two sides share a minimum target, not a guarantee that discrete achieved probabilities are equal.
+Optional common cement response and price assumptions apply to the signed required-mean difference,
+independently of the retained documented-floor difference. This bounded exact conditional calculation
+does not authenticate records, calibrate the supplied laws, qualify a mix, issue acceptance, establish
+actual savings or close the complete empirical/sealed-world `GATE-QC-MATCH-01` obligations.
+
 ## Individual low-strength investigations (BD-015/BD-059 slice)
 
 `acceptance::StrengthInvestigation` opens only for an individually deficient, validated immutable test in Sim.

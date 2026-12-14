@@ -96,6 +96,26 @@ pub struct CementResponseAssumption {
     pub price: Option<NominalCementPrice>,
 }
 
+impl CementResponseAssumption {
+    /// Converts a signed reference-minus-candidate strength reduction using only these supplied assumptions.
+    /// The caller must establish a common scope; the result does not establish an actual recipe or savings.
+    pub fn equivalent(self, reduction_psi: Rational) -> Result<CementEquivalent, AcceptanceError> {
+        if self.psi_per_lb_per_yd3.numerator() <= 0 {
+            return Err(unmatched("supplied cement response must be positive on the same psi and lb/yd3 basis"));
+        }
+        let intensity = reduction_psi.checked_div(self.psi_per_lb_per_yd3)?;
+        let cost = if let Some(price) = self.price {
+            if price.usd_per_lb.numerator() < 0 || !(1..=9999).contains(&price.year) {
+                return Err(unmatched("cement price requires nonnegative nominal USD/lb and an explicit price year"));
+            }
+            Some(intensity.checked_mul(price.usd_per_lb)?)
+        } else {
+            None
+        };
+        Ok(CementEquivalent { assumption: self, reduction_lb_per_yd3: intensity, reduction_usd_per_yd3: cost })
+    }
+}
+
 /// Equivalent signed intensity and price reductions under an explicit supplied linear response.
 /// These are not proposed mix recipes, actual savings, or material-performance predictions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -237,23 +257,7 @@ pub fn compare_at_acceptance(
     let candidate_result = required_average_strength(candidate.scope.specified_strength, candidate.dispersion, mode)?;
     let reduction =
         reference_result.required_average().value().checked_sub(candidate_result.required_average().value())?;
-    let cement = if let Some(assumption) = cement_response {
-        if assumption.psi_per_lb_per_yd3.numerator() <= 0 {
-            return Err(unmatched("supplied cement response must be positive on the same psi and lb/yd3 basis"));
-        }
-        let intensity = reduction.checked_div(assumption.psi_per_lb_per_yd3)?;
-        let cost = if let Some(price) = assumption.price {
-            if price.usd_per_lb.numerator() < 0 || !(1..=9999).contains(&price.year) {
-                return Err(unmatched("cement price requires nonnegative nominal USD/lb and an explicit price year"));
-            }
-            Some(intensity.checked_mul(price.usd_per_lb)?)
-        } else {
-            None
-        };
-        Some(CementEquivalent { assumption, reduction_lb_per_yd3: intensity, reduction_usd_per_yd3: cost })
-    } else {
-        None
-    };
+    let cement = cement_response.map(|assumption| assumption.equivalent(reduction)).transpose()?;
     Ok(MatchedAcceptanceComparison {
         scope: reference.scope.clone(),
         reference: reference_result,

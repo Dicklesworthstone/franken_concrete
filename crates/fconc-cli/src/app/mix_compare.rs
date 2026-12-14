@@ -16,17 +16,17 @@ const LIMITATION: &str = "Supplied Sim comparison of documented required-average
 const CRITERION: &str = "ACI318-19-26.12.3.1";
 const FCR_RULE: &str = "Plan20.3.FCR";
 
-struct LocalIds {
+pub(super) struct LocalIds {
     mint: IdMint,
     names: BTreeMap<(&'static str, String), u128>,
 }
 
 impl LocalIds {
-    fn new() -> Result<Self, CliError> {
+    pub(super) fn new() -> Result<Self, CliError> {
         Ok(Self { mint: IdMint::new(731)?, names: BTreeMap::new() })
     }
 
-    fn named<K: IdKind>(&mut self, value: &Json, key: &str) -> Result<Id<K>, CliError> {
+    pub(super) fn named<K: IdKind>(&mut self, value: &Json, key: &str) -> Result<Id<K>, CliError> {
         let label = label(value, key, 128)?;
         let key = (K::NAME, label);
         if let Some(raw) = self.names.get(&key) {
@@ -141,7 +141,7 @@ fn scope(value: &Json, ids: &mut LocalIds) -> Result<AcceptanceComparisonScope, 
     })
 }
 
-fn mix(value: &Json, ids: &mut LocalIds) -> Result<AcceptanceMix, CliError> {
+pub(super) fn mix(value: &Json, ids: &mut LocalIds) -> Result<AcceptanceMix, CliError> {
     s::object(value, "mix", &["mix", "mix_version", "scope", "dispersion", "mean_strength_psi"])?;
     if value.get("mean_strength_psi").is_some() {
         return Err(unmatched(
@@ -177,7 +177,7 @@ fn mix(value: &Json, ids: &mut LocalIds) -> Result<AcceptanceMix, CliError> {
     })
 }
 
-fn response(value: Option<&Json>, ids: &mut LocalIds) -> Result<Option<CementResponseAssumption>, CliError> {
+pub(super) fn response(value: Option<&Json>, ids: &mut LocalIds) -> Result<Option<CementResponseAssumption>, CliError> {
     let Some(value) = value.filter(|value| **value != Json::Null) else { return Ok(None) };
     s::object(value, "cement_response", &["material", "volume_basis", "psi_per_lb_per_yd3", "evidence", "price"])?;
     if text(value, "material")? != "Cement" || text(value, "volume_basis")? != "YieldedConcreteYd3" {
@@ -205,14 +205,14 @@ fn response(value: Option<&Json>, ids: &mut LocalIds) -> Result<Option<CementRes
     }))
 }
 
-fn exact(value: Rational) -> Json {
+pub(super) fn exact(value: Rational) -> Json {
     Json::obj(vec![
         ("numerator", Json::Str(value.numerator().to_string())),
         ("denominator", Json::Str(value.denominator().to_string())),
     ])
 }
 
-fn calculation(value: FcrResult, input: &Json) -> Result<Json, CliError> {
+pub(super) fn calculation(value: FcrResult, input: &Json) -> Result<Json, CliError> {
     let FcrRecord::Documented { standard_deviation, observations, .. } = value.basis().record() else {
         return Err(unmatched("comparison result unexpectedly lacks a documented record"));
     };
@@ -239,7 +239,7 @@ fn calculation(value: FcrResult, input: &Json) -> Result<Json, CliError> {
     ]))
 }
 
-fn cement(value: Option<CementEquivalent>, supplied: Option<&Json>) -> Json {
+pub(super) fn cement(value: Option<CementEquivalent>, supplied: Option<&Json>) -> Json {
     let Some(value) = value else { return Json::Null };
     Json::obj(vec![
         ("evidence_class", Json::str("Assumed")),

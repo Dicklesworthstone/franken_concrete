@@ -126,6 +126,40 @@ It does not establish equal stochastic acceptance probabilities, authenticate th
 a mix, issue acceptance or demonstrate actual savings. The full matched-probability and ICC evaluation in
 `GATE-QC-MATCH-01` remains open.
 
+
+## Compare acceptance risk with the full supplied dependence
+
+`mix match-risk` finds the minimum mean strength that meets a common probability target while retaining
+the documented required-average-strength floor. Supply complete weighted joint test-series paths: the
+calculation preserves their dependence and evaluates every individual test and overlapping three-test
+window with exact rational arithmetic.
+
+```sh
+fconc mix match-risk --input fixtures/quality/matched_risk_dependence.json
+fconc mix match-risk --input fixtures/quality/matched_risk_variance.json
+fconc robot-docs schema FMT-MIX-MATCH-RISK-IN-1
+```
+
+The fixtures make two different effects visible at a 99% minimum acceptance-probability target:
+
+| Supplied comparison | Reference mean | Candidate mean | Reference minus candidate |
+| --- | ---: | ---: | ---: |
+| Same marginal sd, 512 psi; independent paths versus perfectly common variation | 4692.96 psi | 5024 psi | −331.04 psi |
+| Common variation on both sides; sd falls from 512 to 412 psi | 5024 psi | 4824 psi | 200 psi |
+
+The first example shows why a floor-only or marginal-variance comparison can miss a meaningful change
+in whole-series risk. The second gives an assumed cement equivalent of 25 lb/yd³ and USD 1.925/yd³
+under the fixture's explicitly supplied response and nominal price. Signed adverse differences remain
+visible.
+
+Outputs retain the full laws, each path's critical mean, quantile brackets, achieved probabilities,
+target overshoot, trigger intersections, binding floors and dependence diagnostics. A shared minimum
+target can produce different achieved probabilities on finite supports. Every test position must have
+exactly zero expected offset, and probabilities must sum to one without automatic normalization.
+
+These probabilities are exact **conditional on the supplied finite laws**. They do not establish empirical
+calibration, behavior on unlisted paths, authenticated records, actual savings or operational acceptance.
+
 ## Investigate low-strength results and assess in-place cores
 
 The core API now has a complete **bounded Sim path for an individual deficient test**. It retains the original

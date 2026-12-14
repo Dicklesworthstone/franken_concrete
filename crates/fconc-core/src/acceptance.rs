@@ -14,6 +14,7 @@ mod case;
 mod fcr;
 mod matched;
 mod obligation;
+mod probability;
 mod protocol;
 pub mod stats;
 
@@ -30,6 +31,11 @@ pub use matched::{
 pub use obligation::{
     Applicability, Branch, ObligationNode, ObligationState, RecordedDeterminationRef, TrendEpisode,
     initial_obligations, trend_episodes,
+};
+pub use probability::{
+    FiniteJointLaw, FiniteRiskTarget, JointDependence, JointPathThreshold, JointTestPath, MAX_JOINT_PATHS,
+    MAX_PATH_TEST_VALUES, MAX_SERIES_TESTS, MatchedRiskComparison, RiskBinding, RiskMatchRequest, RiskMix,
+    SeriesProbabilities, match_acceptance_risk,
 };
 pub use protocol::{
     AcceptanceProtocol, CriterionResult, Cure, InvalidationReason, InvalidationRecord, ProtocolSpec, QualityTrigger,

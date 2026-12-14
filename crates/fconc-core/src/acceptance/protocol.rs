@@ -514,11 +514,7 @@ pub fn evaluate_criterion(
     let mut ordered: Vec<&StrengthTest> = tests.iter().collect();
     ordered.sort_by_key(|test| (test.plan.spec.sampled_at, test.id()));
     let specified = protocol.spec.series.specified_strength.value();
-    let threshold = if specified.checked_cmp(Rational::from_integer(5_000))? != Ordering::Greater {
-        specified.checked_sub(Rational::from_integer(500))?
-    } else {
-        specified.checked_mul(Rational::new(9, 10)?)?
-    };
+    let threshold = individual_test_threshold(protocol.spec.series.specified_strength)?;
     let mut output = Vec::with_capacity(ordered.len());
     for (index, test) in ordered.iter().enumerate() {
         let single_ok = test.mean.value().checked_cmp(threshold)? != Ordering::Less;
@@ -552,4 +548,15 @@ pub fn evaluate_criterion(
         });
     }
     Ok(output)
+}
+
+// The finite-law calculator uses the same individual criterion as specimen-based evaluation. This remains
+// a mathematical threshold, including for artificial low specified strengths, never an acceptance verdict.
+pub(super) fn individual_test_threshold(specified: Psi) -> Result<Rational, AcceptanceError> {
+    let specified = specified.value();
+    Ok(if specified.checked_cmp(Rational::from_integer(5_000))? != Ordering::Greater {
+        specified.checked_sub(Rational::from_integer(500))?
+    } else {
+        specified.checked_mul(Rational::new(9, 10)?)?
+    })
 }

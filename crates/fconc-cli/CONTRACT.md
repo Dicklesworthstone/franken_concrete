@@ -444,6 +444,47 @@ a completed valid calculation exit 0. This supplied Sim floor comparison does no
 probabilities, actual savings, record authenticity, mix qualification or acceptance, and does not close the
 full M1 matched-probability gate.
 
+## Matched acceptance probability under supplied joint laws
+
+`mix match-risk --input PATH` accepts a strict regular UTF-8 `fconc.mix.match-risk.v1` document of at
+most 4 MiB. Fields are `schema`, `at: AcceptanceProbability`, `target_probability`, `reference`,
+`candidate`, `reference_law`, `candidate_law` and optional `cement_response`. Both mix records and
+the optional response/price assumptions use the unchanged `mix compare` shapes and matching rules.
+
+Each law has `id`, the matching 64-hex `mix_version`, a supplied `evidence` label, `sampled_at_us`
+and `paths`. Sample times are canonical i64 microsecond strings, strictly increasing, identical between
+the two laws and inside the common support. A path has a unique `id`, a strictly positive exact
+`probability`, and signed exact `offsets_psi` at every sample time. Weights sum exactly to one and
+every test position has exactly zero expected offset. Limits per law are 1024 paths, 128 tests and 32768
+offsets. Empty, oversized, nonnormalized, noncentered, conflicting or misbound laws refuse 111.
+
+`FMT-MIX-MATCH-RISK-OUT-1` declares `law_scope: SuppliedFiniteJointLaw`,
+`probability_semantics: ExactConditionalOnSuppliedLaw` and
+`matching_rule: MinimumMeanAtOrAboveCommonProbability`. It binds original bytes with `input_digest`
+and retains both complete supplied laws and documented-floor calculations. For each side it reports
+the weighted path-threshold quantile, its cumulative probability bracket, the nonnegative physical
+support bound, final required mean, all binding constraints, whole-series criterion/trigger probabilities,
+overshoot, dependence diagnostics and exact path thresholds. The original floor and risk-matched mean
+differences remain separate and signed ReferenceMinusCandidate.
+
+Every individual test and overlapping three-test window is evaluated jointly. The final mean must also
+meet the documented required-average floor; probabilities at that floor are null if it would imply
+negative physical strengths. `achieved_probabilities_equal` exposes equality rather than inferring it
+from a shared minimum target. Effective test counts describe model variance and never independent
+calibration units. Optional response and price assumptions apply to the required-mean difference.
+
+Run `fixtures/quality/matched_risk_dependence.json` to see equal marginal dispersion but different
+dependence raise the candidate mean from 4692.96 to 5024 psi at a 99% target. Run
+`fixtures/quality/matched_risk_variance.json` to see a 512-to-412 psi dispersion change under common
+dependence lower the required mean from 5024 to 4824 psi. The latter fixture's explicit 8 psi per lb/yd³
+response and USD 0.077/lb nominal price produce assumed 25 lb/yd³ and USD 1.925/yd³ equivalents.
+
+Domain refusals retain 111, 115, 130, 169 and 172; malformed canonical encodings retain 175. Schema errors
+use exit 2, read errors exit 5, and a completed calculation exit 0. Results explicitly retain
+`empirical_calibration: NotAssessed` and `generalizes_to_unlisted_paths: false`. This supplied Sim
+calculation provides no record authentication, mix qualification, actual-savings finding or operational
+acceptance; empirical and sealed-world gate obligations remain open.
+
 ## Exact concrete mix proportions and independent audit
 
 `mix solve --input PATH` reads `fconc.mix.solve.v1` through the strict, bounded scenario decoder.

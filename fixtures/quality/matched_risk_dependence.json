@@ -1,0 +1,470 @@
+{
+  "schema": "fconc.mix.match-risk.v1",
+  "at": "AcceptanceProbability",
+  "reference": {
+    "mix": "synthetic-reference",
+    "mix_version": "1111111111111111111111111111111111111111111111111111111111111111",
+    "scope": {
+      "project": "synthetic-project",
+      "family": "synthetic-family",
+      "protocol": "synthetic-28-day-protocol",
+      "protocol_version": "1",
+      "criterion": "ACI318-19-26.12.3.1",
+      "fcr_rule": "Plan20.3.FCR",
+      "specified_psi": "4000",
+      "age_days": "28",
+      "age_tolerance_days": "0",
+      "specimen": {
+        "size": "6x12",
+        "cure": "StandardCured",
+        "lab": "synthetic-lab",
+        "method": "synthetic-C39-edition",
+        "sampling_point": "truck-discharge"
+      },
+      "support": {
+        "population": "synthetic-common-project-record-population",
+        "start_us": "0",
+        "end_us": "31536000000000"
+      }
+    },
+    "dispersion": {
+      "kind": "Documented",
+      "rule": "Plan20.3.FCR",
+      "standard_deviation_psi": "512",
+      "observations": "30",
+      "record": "synthetic-reference-sd-record"
+    }
+  },
+  "candidate": {
+    "mix": "synthetic-lower-variance-candidate",
+    "mix_version": "2222222222222222222222222222222222222222222222222222222222222222",
+    "scope": {
+      "project": "synthetic-project",
+      "family": "synthetic-family",
+      "protocol": "synthetic-28-day-protocol",
+      "protocol_version": "1",
+      "criterion": "ACI318-19-26.12.3.1",
+      "fcr_rule": "Plan20.3.FCR",
+      "specified_psi": "4000",
+      "age_days": "28",
+      "age_tolerance_days": "0",
+      "specimen": {
+        "size": "6x12",
+        "cure": "StandardCured",
+        "lab": "synthetic-lab",
+        "method": "synthetic-C39-edition",
+        "sampling_point": "truck-discharge"
+      },
+      "support": {
+        "population": "synthetic-common-project-record-population",
+        "start_us": "0",
+        "end_us": "31536000000000"
+      }
+    },
+    "dispersion": {
+      "kind": "Documented",
+      "rule": "Plan20.3.FCR",
+      "standard_deviation_psi": "512",
+      "observations": "30",
+      "record": "synthetic-candidate-sd-record"
+    }
+  },
+  "cement_response": {
+    "material": "Cement",
+    "volume_basis": "YieldedConcreteYd3",
+    "psi_per_lb_per_yd3": "8",
+    "evidence": "synthetic-common-response-assumption",
+    "price": {
+      "currency": "USD",
+      "basis": "Nominal",
+      "year": "2026",
+      "usd_per_lb": "0.077",
+      "evidence": "synthetic-common-price-assumption"
+    }
+  },
+  "target_probability": "0.99",
+  "reference_law": {
+    "id": "same-marginals-different-dependence-reference",
+    "mix_version": "1111111111111111111111111111111111111111111111111111111111111111",
+    "evidence": "supplied-assumption-same-marginals-different-dependence-reference",
+    "sampled_at_us": [
+      "1",
+      "86400000001",
+      "172800000001"
+    ],
+    "paths": [
+      {
+        "id": "path-000",
+        "probability": {
+          "numerator": "1",
+          "denominator": "512"
+        },
+        "offsets_psi": [
+          "-1024",
+          "-1024",
+          "-1024"
+        ]
+      },
+      {
+        "id": "path-001",
+        "probability": {
+          "numerator": "3",
+          "denominator": "256"
+        },
+        "offsets_psi": [
+          "-1024",
+          "-1024",
+          "0"
+        ]
+      },
+      {
+        "id": "path-002",
+        "probability": {
+          "numerator": "1",
+          "denominator": "512"
+        },
+        "offsets_psi": [
+          "-1024",
+          "-1024",
+          "1024"
+        ]
+      },
+      {
+        "id": "path-010",
+        "probability": {
+          "numerator": "3",
+          "denominator": "256"
+        },
+        "offsets_psi": [
+          "-1024",
+          "0",
+          "-1024"
+        ]
+      },
+      {
+        "id": "path-011",
+        "probability": {
+          "numerator": "9",
+          "denominator": "128"
+        },
+        "offsets_psi": [
+          "-1024",
+          "0",
+          "0"
+        ]
+      },
+      {
+        "id": "path-012",
+        "probability": {
+          "numerator": "3",
+          "denominator": "256"
+        },
+        "offsets_psi": [
+          "-1024",
+          "0",
+          "1024"
+        ]
+      },
+      {
+        "id": "path-020",
+        "probability": {
+          "numerator": "1",
+          "denominator": "512"
+        },
+        "offsets_psi": [
+          "-1024",
+          "1024",
+          "-1024"
+        ]
+      },
+      {
+        "id": "path-021",
+        "probability": {
+          "numerator": "3",
+          "denominator": "256"
+        },
+        "offsets_psi": [
+          "-1024",
+          "1024",
+          "0"
+        ]
+      },
+      {
+        "id": "path-022",
+        "probability": {
+          "numerator": "1",
+          "denominator": "512"
+        },
+        "offsets_psi": [
+          "-1024",
+          "1024",
+          "1024"
+        ]
+      },
+      {
+        "id": "path-100",
+        "probability": {
+          "numerator": "3",
+          "denominator": "256"
+        },
+        "offsets_psi": [
+          "0",
+          "-1024",
+          "-1024"
+        ]
+      },
+      {
+        "id": "path-101",
+        "probability": {
+          "numerator": "9",
+          "denominator": "128"
+        },
+        "offsets_psi": [
+          "0",
+          "-1024",
+          "0"
+        ]
+      },
+      {
+        "id": "path-102",
+        "probability": {
+          "numerator": "3",
+          "denominator": "256"
+        },
+        "offsets_psi": [
+          "0",
+          "-1024",
+          "1024"
+        ]
+      },
+      {
+        "id": "path-110",
+        "probability": {
+          "numerator": "9",
+          "denominator": "128"
+        },
+        "offsets_psi": [
+          "0",
+          "0",
+          "-1024"
+        ]
+      },
+      {
+        "id": "path-111",
+        "probability": {
+          "numerator": "27",
+          "denominator": "64"
+        },
+        "offsets_psi": [
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      {
+        "id": "path-112",
+        "probability": {
+          "numerator": "9",
+          "denominator": "128"
+        },
+        "offsets_psi": [
+          "0",
+          "0",
+          "1024"
+        ]
+      },
+      {
+        "id": "path-120",
+        "probability": {
+          "numerator": "3",
+          "denominator": "256"
+        },
+        "offsets_psi": [
+          "0",
+          "1024",
+          "-1024"
+        ]
+      },
+      {
+        "id": "path-121",
+        "probability": {
+          "numerator": "9",
+          "denominator": "128"
+        },
+        "offsets_psi": [
+          "0",
+          "1024",
+          "0"
+        ]
+      },
+      {
+        "id": "path-122",
+        "probability": {
+          "numerator": "3",
+          "denominator": "256"
+        },
+        "offsets_psi": [
+          "0",
+          "1024",
+          "1024"
+        ]
+      },
+      {
+        "id": "path-200",
+        "probability": {
+          "numerator": "1",
+          "denominator": "512"
+        },
+        "offsets_psi": [
+          "1024",
+          "-1024",
+          "-1024"
+        ]
+      },
+      {
+        "id": "path-201",
+        "probability": {
+          "numerator": "3",
+          "denominator": "256"
+        },
+        "offsets_psi": [
+          "1024",
+          "-1024",
+          "0"
+        ]
+      },
+      {
+        "id": "path-202",
+        "probability": {
+          "numerator": "1",
+          "denominator": "512"
+        },
+        "offsets_psi": [
+          "1024",
+          "-1024",
+          "1024"
+        ]
+      },
+      {
+        "id": "path-210",
+        "probability": {
+          "numerator": "3",
+          "denominator": "256"
+        },
+        "offsets_psi": [
+          "1024",
+          "0",
+          "-1024"
+        ]
+      },
+      {
+        "id": "path-211",
+        "probability": {
+          "numerator": "9",
+          "denominator": "128"
+        },
+        "offsets_psi": [
+          "1024",
+          "0",
+          "0"
+        ]
+      },
+      {
+        "id": "path-212",
+        "probability": {
+          "numerator": "3",
+          "denominator": "256"
+        },
+        "offsets_psi": [
+          "1024",
+          "0",
+          "1024"
+        ]
+      },
+      {
+        "id": "path-220",
+        "probability": {
+          "numerator": "1",
+          "denominator": "512"
+        },
+        "offsets_psi": [
+          "1024",
+          "1024",
+          "-1024"
+        ]
+      },
+      {
+        "id": "path-221",
+        "probability": {
+          "numerator": "3",
+          "denominator": "256"
+        },
+        "offsets_psi": [
+          "1024",
+          "1024",
+          "0"
+        ]
+      },
+      {
+        "id": "path-222",
+        "probability": {
+          "numerator": "1",
+          "denominator": "512"
+        },
+        "offsets_psi": [
+          "1024",
+          "1024",
+          "1024"
+        ]
+      }
+    ]
+  },
+  "candidate_law": {
+    "id": "same-marginals-different-dependence-candidate",
+    "mix_version": "2222222222222222222222222222222222222222222222222222222222222222",
+    "evidence": "supplied-assumption-same-marginals-different-dependence-candidate",
+    "sampled_at_us": [
+      "1",
+      "86400000001",
+      "172800000001"
+    ],
+    "paths": [
+      {
+        "id": "path-000",
+        "probability": {
+          "numerator": "1",
+          "denominator": "8"
+        },
+        "offsets_psi": [
+          "-1024",
+          "-1024",
+          "-1024"
+        ]
+      },
+      {
+        "id": "path-111",
+        "probability": {
+          "numerator": "3",
+          "denominator": "4"
+        },
+        "offsets_psi": [
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      {
+        "id": "path-222",
+        "probability": {
+          "numerator": "1",
+          "denominator": "8"
+        },
+        "offsets_psi": [
+          "1024",
+          "1024",
+          "1024"
+        ]
+      }
+    ]
+  }
+}

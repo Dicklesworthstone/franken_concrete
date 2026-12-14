@@ -24,6 +24,7 @@ mod dispatch_plan;
 mod rawmix;
 mod mix;
 mod mix_compare;
+mod mix_risk;
 mod maturity;
 mod rawmix_check;
 mod water;
@@ -689,6 +690,17 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     ]),
                 ),
                 (
+                    "mix_risk_inputs",
+                    Json::Arr(vec![
+                        Json::str("mix match-risk --input PATH accepts fconc.mix.match-risk.v1 with at=AcceptanceProbability, a common exact target_probability, the existing reference/candidate scope and dispersion records, and complete reference_law/candidate_law declarations."),
+                        Json::str("Each law binds id, mix_version, evidence and an identical strictly increasing sampled_at_us schedule. A path has id, positive exact probability and signed offsets_psi for every test. Weights sum exactly to one, and every position has zero expected offset; incoherent or oversized laws refuse 111."),
+                        Json::str("Every supplied whole-series path is checked against every individual-strength and overlapping three-test criterion. An exact weighted critical-mean quantile is combined with the documented required-average floor and nonnegative-strength support bound; no independence or normality is assumed."),
+                        Json::str("Outputs preserve the target, achieved probabilities, overshoot, trigger intersection, binding constraints, each path threshold and dependence diagnostics. Effective counts describe model variance only. Both sides meet a common minimum target; their achieved probabilities can differ."),
+                        Json::str("The dependence fixture keeps marginal sd at 512 psi but changes independent paths to common variation: at 99% target the required mean rises from 4692.96 to 5024 psi. The variance fixture retains common dependence while reducing sd to 412 psi and lowers the required mean from 5024 to 4824 psi."),
+                        Json::str("ExactConditionalOnSuppliedLaw remains a supplied Sim model, with empirical_calibration=NotAssessed and no generalization to unlisted paths. Optional explicit cement response and price assumptions derive signed equivalents; this result does not authenticate records, establish actual savings or issue operational acceptance."),
+                    ]),
+                ),
+                (
                     "mix_inputs",
                     Json::Arr(vec![
                         Json::str("mix solve --input PATH accepts fconc.mix.solve.v1; mix check additionally requires --recipe PATH with fconc.mix.recipe.v1 or a saved solve envelope."),
@@ -991,6 +1003,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::MixSolve => return mix::solve(args),
         Verb::MixCheck => mix::check(args)?,
         Verb::MixCompare => mix_compare::compare(args)?,
+        Verb::MixMatchRisk => mix_risk::match_risk(args)?,
         Verb::MaturityApplicability => maturity::replay(args)?,
         Verb::RawmixCheck => rawmix_check::check(args)?,
         Verb::MarketReserve => market_reserve::compare(args)?,
