@@ -98,13 +98,22 @@ integer strings and a positive denominator. Version and nominal-year fields use 
 Malformed JSON and noncanonical exact values retain 175; file access failures exit 5, while invalid command
 or scenario shapes exit 2.
 
-`econ replay` recognizes immutable exposure identities, remeasures them, and fully settles or releases them.
+`econ replay` recognizes immutable exposure identities, remeasures them, and partially or fully settles or
+releases them. A `partial_settle` event requires the usual exposure alias, `at_us`, `discount` and `cause`,
+a nonempty `cash` array, and exact `remaining_value_major` for the unpaid loss at that event date. The
+remainder excludes those payments and is supplied explicitly, not inferred by subtracting cash from a
+previous mark. It remains `Open`, including at a zero estimate, until a later full settlement or release.
 It preserves currency, nominal year and basis, and discounts each actual payment at its actual payment date.
 Every event is applied atomically. The result includes event and exposure detail, actual cash, open liability
 and the exact zero-residual PV reconciliation. Quanta are authoritative; a supplementary major-unit rational
 may be null if converting that representation alone overflows. Count fields are canonical integer strings.
+The `partial_settle` history row's delta is cash PV plus the remaining liability PV minus the prior liability
+PV and is included in `settlement_residual_pv`. Past payments remain cash after a later release; identities
+cannot be paid twice within or across partial/full settlements. Empty payments, invalid remaining losses,
+payment dates outside the previous-valuation/current-event interval and mismatched discounts refuse.
 The supplied kernel is additive: it does not implement caps, nesting, allocation or automatic physical-to-
-economic linkage. See `fixtures/econ/fx_disc_01.json` and `fixtures/econ/multi_exposure.json`.
+economic linkage. See `fixtures/econ/fx_disc_01.json`, `fixtures/econ/multi_exposure.json` and
+`fixtures/econ/partial_settlement.json`.
 
 `ledger audit` checks immutable species/reaction definitions, exact boundary flows, paired internal transfers,
 reaction extents and every touched closing stock. It reports species and element balances, distinct HHV/LHV

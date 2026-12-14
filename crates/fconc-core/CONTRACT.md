@@ -407,7 +407,8 @@ belongs to this slice. It does not compute tax, accrue unpaid interest or value 
 
 ## Exact economic exposure lifecycles (BD-054)
 
-`econ::ExposureBook` replays additive contingent losses through recognize, remeasure, settle and release.
+`econ::ExposureBook` replays additive contingent losses through recognize, remeasure, partial settlement,
+full settlement and release.
 An immutable `ExposureKey` binds the subject, typed loss component, nonempty half-open covered period and
 party/project scope. Its content identity excludes the recognition date, valuation, causal act and CLI alias.
 A second recognition of the same or overlapping subject/component/party period refuses 633, including after
@@ -426,19 +427,35 @@ Every accepted path maintains the exact identity:
 `recognized PV + remeasurement deltas + release deltas + settlement residuals = actual cash PV + open liability PV`.
 
 Recognition and remeasurement never create cash. Settlement posts actual cash PV minus the previous liability
-PV and closes the exposure; release reverses that liability without a payment. Complete histories retain the
+PV and closes the exposure; release reverses that liability without a payment. `PartiallySettle` records one
+or more actual payments together with an explicit `remaining_value` of the unpaid loss at the event date.
+Its posting is actual cash PV plus remaining liability PV minus previous liability PV, accumulated with the
+settlement residuals. The new estimate excludes the attached payments; it is never inferred by subtracting
+cash from an old estimate. The exposure keeps its original identity and stays `Open`, even at a zero current
+estimate: a conditional valuation of zero is not evidence that the economic lifetime has ended. Later
+partial payments, remeasurement, full settlement or release operate on that same identity. Release reverses
+only the remaining liability and preserves every already-recorded payment.
+
+Complete histories retain the
 before/after liability, delta, dated cause and actual cash links. Event chronology, future causal inputs, reused
 cash, wrong exposure ownership, monetary axes and arithmetic are checked before any book state changes. A
 refusal or overflow leaves exposures, cash, totals, causes and discount-factor registrations unchanged.
+Partial settlement applies the full settlement cash rules: at least one supplied payment, each dated from
+the previous valuation through the current event inclusively, unique cash identities, and matching monetary
+axes. A negative or incompatible remainder refuses before publication. An empty payment list must instead
+use remeasurement or release.
 
-Ten behavioral tests include 10,000 deterministic varied-date paths, multi-project lifecycles, recognition-date
+Behavioral tests include 10,000 deterministic varied-date paths, multi-project lifecycles, recognition-date
 invariance, multiple payment dates and atomic refusals. FX-DISC-01 gives exactly 2000/11 USD for a 200 USD payment
 discounted by 10/11, including its fractional monetary quanta; the erroneous 100 + 100/1.1 convention is rejected
-by the known answer.
+by the known answer. The installment known answer recognizes $100, records $30 at discount 0.95 while valuing
+the remaining $80 at discount 0.9, then closes with $90 paid at discount 0.85. It retains one exposure and
+exactly $120 cash, $105 cash PV and $5 settlement residual. A two-installment sweep confirms that changing
+interim remaining-loss estimates changes the posting decomposition, never fully settled cash value.
 
 This is a supplied-input Sim kernel. It does not authenticate economic facts, grant sealer access, infer a
 consequence law, compute enterprise/equity value, or automatically connect the acceptance graph to exposures.
-Allocation, supersession, alternative/nested losses, shared caps, partial settlements and signed recoveries
+Allocation, supersession, alternative/nested losses, shared caps and signed recoveries
 remain outside this additive lifecycle contract. BD-054 and the full economic gates remain open.
 
 ## Source-rights admission (BD-003 bounded slice)

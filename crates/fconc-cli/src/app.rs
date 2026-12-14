@@ -775,7 +775,10 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                             "Inputs are regular UTF-8 JSON files up to 4 MiB, with arrays up to 4096 items. Duplicate and unknown fields are refused. Exact amounts and times use canonical decimal strings; rationals may use already reduced numerator/denominator string objects.",
                         ),
                         Json::str(
-                            "econ replay version 1 takes anchor_us, money {currency,nominal_year,basis} and ordered events. Events recognize, remeasure, settle or release an exposure; actual payment IDs, dates and amounts remain separate from valuations.",
+                            "econ replay version 1 takes anchor_us, money {currency,nominal_year,basis} and ordered events. Events recognize, remeasure, partial_settle, settle or release an exposure; actual payment IDs, dates and amounts remain separate from valuations.",
+                        ),
+                        Json::str(
+                            "partial_settle requires a nonempty cash array and remaining_value_major, the explicit current valuation of the unpaid obligation excluding those payments. It preserves the original exposure identity and Open state, even when the remaining value is zero. A later settle or release closes the exposure. Each payment keeps its own date and discount; see fixtures/econ/partial_settlement.json.",
                         ),
                         Json::str(
                             "Economic version and nominal_year are bounded JSON integers. Present values retain rational monetary quanta; supplementary major-unit output can be null when only its display denominator exceeds the exact size budget.",

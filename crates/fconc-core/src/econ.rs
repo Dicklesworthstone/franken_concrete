@@ -11,7 +11,7 @@
 //! open liability PV. A rejected transition changes nothing, including the discount and causal registries.
 //!
 //! The implemented component relation is additive. Allocation, supersession, alternatives, nested losses,
-//! shared caps, partial settlements, signed recoveries and consequence-law admission need their own contracts;
+//! shared caps, signed recoveries and consequence-law admission need their own contracts;
 //! they cannot be represented as silently additive transitions here.
 
 use crate::blake3::{ContentHash, hash_domain};
@@ -476,6 +476,15 @@ pub enum ExposureTransition {
         /// Actual payments since the previous valuation, each dated no later than settlement.
         cash: Vec<CashFlow>,
     },
+    /// Record actual payments and explicitly revalue the unpaid loss without closing its identity.
+    PartiallySettle {
+        /// Existing economic identity, which remains open even when its current valuation is zero.
+        exposure: ExposureId,
+        /// Actual payments since the previous valuation, each dated no later than this event.
+        cash: Vec<CashFlow>,
+        /// Conditional value of the remaining unpaid loss at this event's date, excluding these payments.
+        remaining_value: ExactMoney,
+    },
     /// Fully reverse a liability with no cash flow.
     Release {
         /// Existing economic identity.
@@ -526,6 +535,8 @@ pub enum PostingKind {
     Remeasure,
     /// Actual cash PV less the reversed prior liability PV.
     Settle,
+    /// Actual cash PV plus the remaining liability PV less the previous liability PV.
+    PartiallySettle,
     /// Reversal of the prior liability without cash.
     Release,
 }
@@ -667,7 +678,7 @@ impl EconomicTotals {
         let term = match posting.kind {
             PostingKind::Recognize => &mut next.recognized_pv,
             PostingKind::Remeasure => &mut next.remeasurement_pv,
-            PostingKind::Settle => &mut next.settlement_residual_pv,
+            PostingKind::Settle | PostingKind::PartiallySettle => &mut next.settlement_residual_pv,
             PostingKind::Release => &mut next.release_pv,
         };
         *term = term.checked_add(&posting.delta_pv)?;
@@ -698,7 +709,7 @@ impl EconomicTotals {
     pub const fn release_pv(&self) -> &ExactMoney {
         &self.release_pv
     }
-    /// Actual payment PV less the liability reversed at settlement.
+    /// Actual payment PV plus the remaining liability PV less the previous liability at each settlement.
     #[must_use]
     pub const fn settlement_residual_pv(&self) -> &ExactMoney {
         &self.settlement_residual_pv
@@ -834,6 +845,40 @@ impl ExposureBook {
         Ok(exposure.clone())
     }
 
+    fn settlement_cash(
+        &self,
+        exposure: &Exposure,
+        cash: &[CashFlow],
+        at: ConcreteTime,
+        discounts: &mut BTreeMap<ConcreteTime, Rational>,
+    ) -> Result<(Money, ExactMoney)> {
+        if cash.is_empty() {
+            return Err(invalid("settlement requires actual payment records; use Remeasure or Release without cash"));
+        }
+        let mut paid = self.basis.money(0);
+        let mut cash_pv = ExactMoney::from_quanta(Rational::ZERO, self.basis.clone());
+        let mut seen = BTreeSet::new();
+        for payment in cash {
+            if payment.exposure != exposure.id {
+                return Err(duplicate("a payment cannot settle an exposure other than its immutable owner"));
+            }
+            if self.cash.contains_key(&payment.id) || !seen.insert(payment.id) {
+                return Err(duplicate("an actual cash identity cannot be used twice within or across settlements"));
+            }
+            if payment.paid.at < exposure.valued_at.at || payment.paid.at > at {
+                return Err(chronology(
+                    "actual settlement payments must follow the previous valuation and cannot follow settlement",
+                ));
+            }
+            self.basis.agree(&MonetaryBasis::of(&payment.amount))?;
+            self.check_discount(payment.paid, discounts)?;
+            paid = paid.checked_add(&payment.amount)?;
+            cash_pv =
+                cash_pv.checked_add(&ExactMoney::from_money(&payment.amount).checked_scale(payment.paid.factor)?)?;
+        }
+        Ok((paid, cash_pv))
+    }
+
     /// Apply one complete event or leave the entire book unchanged on any refusal or overflow.
     ///
     /// Distinct additive components, parties/projects, or nonoverlapping covered periods are structural
@@ -900,32 +945,7 @@ impl ExposureBook {
             }
             ExposureTransition::Settle { exposure: id, cash } => {
                 let mut exposure = self.open_exposure(id, true)?;
-                if cash.is_empty() {
-                    return Err(invalid(
-                        "settlement requires actual payment records; use Release to close without cash",
-                    ));
-                }
-                let mut seen = BTreeSet::new();
-                for payment in &cash {
-                    if payment.exposure != id {
-                        return Err(duplicate("a payment cannot settle an exposure other than its immutable owner"));
-                    }
-                    if self.cash.contains_key(&payment.id) || !seen.insert(payment.id) {
-                        return Err(duplicate(
-                            "an actual cash identity cannot be used twice within or across settlements",
-                        ));
-                    }
-                    if payment.paid.at < exposure.valued_at.at || payment.paid.at > event.dated.at {
-                        return Err(chronology(
-                            "actual settlement payments must follow the previous valuation and cannot follow settlement",
-                        ));
-                    }
-                    self.basis.agree(&MonetaryBasis::of(&payment.amount))?;
-                    self.check_discount(payment.paid, &mut discounts)?;
-                    paid = paid.checked_add(&payment.amount)?;
-                    cash_pv = cash_pv
-                        .checked_add(&ExactMoney::from_money(&payment.amount).checked_scale(payment.paid.factor)?)?;
-                }
+                (paid, cash_pv) = self.settlement_cash(&exposure, &cash, event.dated.at, &mut discounts)?;
                 let before = exposure.liability_pv.clone();
                 let delta = cash_pv.checked_sub(&before)?;
                 exposure.value = zero.clone();
@@ -933,6 +953,19 @@ impl ExposureBook {
                 exposure.state = ExposureState::Settled;
                 new_cash = cash;
                 (exposure, PostingKind::Settle, before, delta)
+            }
+            ExposureTransition::PartiallySettle { exposure: id, cash, remaining_value } => {
+                let mut exposure = self.open_exposure(id, true)?;
+                self.check_value(&remaining_value)?;
+                (paid, cash_pv) = self.settlement_cash(&exposure, &cash, event.dated.at, &mut discounts)?;
+                let before = exposure.liability_pv.clone();
+                let after = remaining_value.checked_scale(event.dated.factor)?;
+                // Subtract the prior liability before adding cash to avoid an unnecessary positive overflow.
+                let delta = after.checked_sub(&before)?.checked_add(&cash_pv)?;
+                exposure.value = remaining_value;
+                exposure.liability_pv = after;
+                new_cash = cash;
+                (exposure, PostingKind::PartiallySettle, before, delta)
             }
         };
 

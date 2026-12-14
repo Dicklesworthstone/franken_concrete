@@ -487,3 +487,236 @@ fn ten_thousand_supplied_paths_reconcile_with_varying_dates_and_overlapping_comp
         assert_eq!(book.totals().reconciliation_residual().unwrap().quanta(), Rational::ZERO, "path {seed}");
     }
 }
+
+#[test]
+fn partial_settlement_preserves_one_loss_and_values_each_cash_date_separately() {
+    let mut book = ExposureBook::new(ConcreteTime::EPOCH, basis());
+    let id = recognize(&mut book, key(LossComponent::Remediation, "project"), 100, 0, Rational::ONE);
+    let returned = book
+        .apply(event(
+            10,
+            ratio(9, 10),
+            "first-invoice",
+            ExposureTransition::PartiallySettle {
+                exposure: id,
+                cash: vec![payment("deposit", id, 30, 5, ratio(19, 20))],
+                remaining_value: value(80),
+            },
+        ))
+        .unwrap();
+    assert_eq!(returned, id);
+    assert_eq!(book.exposures().count(), 1);
+    let exposure = book.exposure(id).unwrap();
+    assert_eq!(exposure.state(), ExposureState::Open);
+    assert_eq!(major(exposure.value()), Rational::integer(80));
+    assert_eq!(major(exposure.liability_pv()), Rational::integer(72));
+    assert_eq!(exposure.history()[1].kind(), PostingKind::PartiallySettle);
+    assert_eq!(major(exposure.history()[1].delta_pv()), ratio(1, 2));
+    assert_eq!(exposure.history()[1].cash_ids(), [CashFlowId::new(hash("deposit"))]);
+    assert_eq!(major(book.totals().cash_pv()), ratio(57, 2));
+    assert_eq!(major(&book.totals().accounted_pv().unwrap()), ratio(201, 2));
+    assert_eq!(book.totals().reconciliation_residual().unwrap().quanta(), Rational::ZERO);
+
+    book.apply(event(
+        20,
+        ratio(4, 5),
+        "last-invoice",
+        ExposureTransition::Settle { exposure: id, cash: vec![payment("balance", id, 90, 15, ratio(17, 20))] },
+    ))
+    .unwrap();
+    assert_eq!(book.exposure(id).unwrap().state(), ExposureState::Settled);
+    assert_eq!(book.exposures().count(), 1);
+    assert_eq!(book.cash_flows().count(), 2);
+    assert_eq!(book.totals().cash().quanta(), 120_000_000);
+    assert_eq!(major(book.totals().cash_pv()), Rational::integer(105));
+    assert_eq!(major(book.totals().settlement_residual_pv()), Rational::integer(5));
+    assert_eq!(book.totals().open_liability_pv().quanta(), Rational::ZERO);
+    assert_eq!(book.totals().reconciliation_residual().unwrap().quanta(), Rational::ZERO);
+}
+
+#[test]
+fn zero_remaining_estimate_is_open_until_explicit_closure_and_release_keeps_paid_cash() {
+    let mut book = ExposureBook::new(ConcreteTime::EPOCH, basis());
+    let id = recognize(&mut book, key(LossComponent::Remediation, "project"), 100, 0, Rational::ONE);
+    book.apply(event(
+        10,
+        Rational::ONE,
+        "first-payment",
+        ExposureTransition::PartiallySettle {
+            exposure: id,
+            cash: vec![payment("deposit", id, 30, 10, Rational::ONE)],
+            remaining_value: value(0),
+        },
+    ))
+    .unwrap();
+    assert_eq!(book.exposure(id).unwrap().state(), ExposureState::Open);
+    assert_eq!(book.totals().open_liability_pv().quanta(), Rational::ZERO);
+    book.apply(event(
+        20,
+        Rational::ONE,
+        "new-damage",
+        ExposureTransition::Remeasure { exposure: id, value: value(20) },
+    ))
+    .unwrap();
+    assert_eq!(major(&book.totals().accounted_pv().unwrap()), Rational::integer(50));
+    book.apply(event(30, Rational::ONE, "warranty-ended", ExposureTransition::Release { exposure: id })).unwrap();
+    assert_eq!(book.exposure(id).unwrap().state(), ExposureState::Released);
+    assert_eq!(book.totals().cash().quanta(), 30_000_000);
+    assert_eq!(major(&book.totals().accounted_pv().unwrap()), Rational::integer(30));
+    assert_eq!(book.totals().reconciliation_residual().unwrap().quanta(), Rational::ZERO);
+    refusal(
+        &mut book,
+        event(
+            30,
+            Rational::ONE,
+            "cannot-reopen",
+            ExposureTransition::PartiallySettle {
+                exposure: id,
+                cash: vec![payment("new-cash", id, 1, 30, Rational::ONE)],
+                remaining_value: value(1),
+            },
+        ),
+        RefusalCode::ExposureDoubleCounted,
+    );
+}
+
+#[test]
+fn partial_settlement_cash_and_remainder_refusals_are_atomic() {
+    let mut book = ExposureBook::new(ConcreteTime::EPOCH, basis());
+    let id = recognize(&mut book, key(LossComponent::Remediation, "project"), 100, 0, Rational::ONE);
+    let deposit = payment("deposit", id, 30, 5, ratio(19, 20));
+    let partial = |cash, remaining_value| {
+        event(10, ratio(9, 10), "invoice", ExposureTransition::PartiallySettle { exposure: id, cash, remaining_value })
+    };
+    refusal(&mut book, partial(Vec::new(), value(80)), RefusalCode::InfeasibleAction);
+    refusal(&mut book, partial(vec![deposit.clone()], value(-1)), RefusalCode::InfeasibleAction);
+    for wrong_basis in [
+        MonetaryBasis::new(Currency::Cad, PriceYear::Nominal { year: 2026 }, PriceBasis::Delivered),
+        MonetaryBasis::new(Currency::Usd, PriceYear::Nominal { year: 2025 }, PriceBasis::Delivered),
+        MonetaryBasis::new(Currency::Usd, PriceYear::Nominal { year: 2026 }, PriceBasis::FobPlant),
+    ] {
+        refusal(
+            &mut book,
+            partial(vec![deposit.clone()], ExactMoney::from_quanta(Rational::ONE, wrong_basis)),
+            RefusalCode::BasisMismatch,
+        );
+    }
+    refusal(&mut book, partial(vec![deposit.clone(), deposit.clone()], value(80)), RefusalCode::ExposureDoubleCounted);
+    let stranger = key(LossComponent::Remediation, "other").id();
+    refusal(
+        &mut book,
+        partial(vec![payment("wrong-owner", stranger, 30, 5, ratio(19, 20))], value(80)),
+        RefusalCode::ExposureDoubleCounted,
+    );
+    refusal(
+        &mut book,
+        partial(vec![payment("future", id, 30, 11, ratio(9, 10))], value(80)),
+        RefusalCode::TimeOverflow,
+    );
+    refusal(
+        &mut book,
+        partial(vec![payment("conflicting-factor", id, 30, 10, Rational::ONE)], value(80)),
+        RefusalCode::BasisMismatch,
+    );
+    book.apply(partial(vec![deposit.clone()], value(80))).unwrap();
+    refusal(&mut book, partial(vec![deposit.clone()], value(80)), RefusalCode::ExposureDoubleCounted);
+    refusal(
+        &mut book,
+        event(10, ratio(9, 10), "double-final", ExposureTransition::Settle { exposure: id, cash: vec![deposit] }),
+        RefusalCode::ExposureDoubleCounted,
+    );
+    refusal(
+        &mut book,
+        partial(vec![payment("unbooked-past", id, 1, 9, ratio(9, 10))], value(80)),
+        RefusalCode::TimeOverflow,
+    );
+}
+
+#[test]
+fn partial_settlement_overflow_does_not_reserve_cash_or_discount_records() {
+    let mut book = ExposureBook::new(ConcreteTime::EPOCH, basis());
+    let id = recognize(&mut book, key(LossComponent::Remediation, "project"), 1, 0, Rational::ONE);
+    refusal(
+        &mut book,
+        event(
+            10,
+            Rational::integer(2),
+            "invoice",
+            ExposureTransition::PartiallySettle {
+                exposure: id,
+                cash: vec![payment("deposit", id, 10, 5, Rational::ONE)],
+                remaining_value: ExactMoney::from_quanta(Rational::integer(i128::MAX), basis()),
+            },
+        ),
+        RefusalCode::QuantityOverflow,
+    );
+    book.apply(event(
+        10,
+        Rational::integer(3),
+        "invoice",
+        ExposureTransition::PartiallySettle {
+            exposure: id,
+            cash: vec![payment("deposit", id, 10, 5, Rational::integer(4))],
+            remaining_value: value(2),
+        },
+    ))
+    .unwrap();
+    assert_eq!(major(book.totals().cash_pv()), Rational::integer(40));
+    assert_eq!(major(book.totals().open_liability_pv()), Rational::integer(6));
+    assert_eq!(major(&book.totals().accounted_pv().unwrap()), Rational::integer(46));
+    assert_eq!(book.totals().reconciliation_residual().unwrap().quanta(), Rational::ZERO);
+}
+
+#[test]
+fn varying_interim_loss_estimates_do_not_change_fully_settled_cash_value() {
+    for estimate in 0..200 {
+        let mut staged = ExposureBook::new(ConcreteTime::EPOCH, basis());
+        let id = recognize(&mut staged, key(LossComponent::Remediation, "project"), 100, 0, Rational::ONE);
+        let mut single = staged.clone();
+        let deposit = payment("deposit", id, 30, 5, ratio(19, 20));
+        let progress = payment("progress", id, 40, 12, ratio(22, 25));
+        let balance = payment("balance", id, 50, 18, ratio(41, 50));
+        staged
+            .apply(event(
+                10,
+                ratio(9, 10),
+                "partial",
+                ExposureTransition::PartiallySettle {
+                    exposure: id,
+                    cash: vec![deposit.clone()],
+                    remaining_value: value(estimate),
+                },
+            ))
+            .unwrap();
+        staged
+            .apply(event(
+                15,
+                ratio(17, 20),
+                "second-partial",
+                ExposureTransition::PartiallySettle {
+                    exposure: id,
+                    cash: vec![progress.clone()],
+                    remaining_value: value(estimate + 3),
+                },
+            ))
+            .unwrap();
+        staged
+            .apply(event(
+                20,
+                ratio(4, 5),
+                "final",
+                ExposureTransition::Settle { exposure: id, cash: vec![balance.clone()] },
+            ))
+            .unwrap();
+        single
+            .apply(event(
+                20,
+                ratio(4, 5),
+                "final",
+                ExposureTransition::Settle { exposure: id, cash: vec![deposit, progress, balance] },
+            ))
+            .unwrap();
+        assert_eq!(staged.totals(), single.totals());
+        assert_eq!(major(&staged.totals().accounted_pv().unwrap()), ratio(1047, 10));
+    }
+}

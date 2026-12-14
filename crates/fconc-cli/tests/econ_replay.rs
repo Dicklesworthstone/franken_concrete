@@ -264,3 +264,81 @@ fn valid_rational_quanta_survive_an_unrepresentable_supplementary_major_display(
     assert_eq!(liability.get("quanta").unwrap().get("numerator"), Some(&Json::str("1")));
     assert_eq!(liability.get("quanta").unwrap().get("denominator"), Some(&Json::Str(format!("2{}", "0".repeat(36)))));
 }
+
+#[test]
+fn installment_fixture_preserves_one_exposure_with_explicit_remaining_liability() {
+    let response = replay(&fixture_path("partial_settlement.json"), 0);
+    let data = data(&response);
+    assert_eq!(data.get("exposure_count"), Some(&Json::str("1")));
+    assert_eq!(data.get("cash_flow_count"), Some(&Json::str("2")));
+    let totals = data.get("totals").unwrap();
+    for (name, numerator) in [
+        ("recognized_pv", "100"),
+        ("settlement_residual_pv", "5"),
+        ("actual_cash", "120"),
+        ("actual_cash_pv", "105"),
+        ("open_liability_pv", "0"),
+        ("accounted_pv", "105"),
+        ("reconciliation_residual", "0"),
+    ] {
+        exact_major(totals.get(name).unwrap(), numerator, "1");
+    }
+    let Json::Arr(exposures) = data.get("exposures").unwrap() else { panic!("exposures") };
+    assert_eq!(exposures[0].get("state"), Some(&Json::str("Settled")));
+    let Json::Arr(history) = exposures[0].get("history").unwrap() else { panic!("history") };
+    assert_eq!(history.len(), 3);
+    assert_eq!(history[1].get("kind"), Some(&Json::str("partial_settle")));
+    exact_major(history[1].get("liability_before_pv").unwrap(), "100", "1");
+    exact_major(history[1].get("liability_after_pv").unwrap(), "72", "1");
+    exact_major(history[1].get("actual_cash_pv").unwrap(), "57", "2");
+    exact_major(history[1].get("delta_pv").unwrap(), "1", "2");
+    exact_major(history[2].get("actual_cash_pv").unwrap(), "153", "2");
+}
+
+#[test]
+fn partial_settlement_keeps_zero_or_positive_remaining_estimates_open() {
+    for remainder in ["80", "0"] {
+        let mut input = fixture("partial_settlement.json");
+        events(&mut input).truncate(2);
+        *get_mut(&mut events(&mut input)[1], "remaining_value_major") = Json::str(remainder);
+        let file = ScenarioFile::new(&input);
+        let response = replay(&file.0, 0);
+        let data = data(&response);
+        assert_eq!(data.get("exposure_count"), Some(&Json::str("1")));
+        assert_eq!(data.get("cash_flow_count"), Some(&Json::str("1")));
+        let Json::Arr(exposures) = data.get("exposures").unwrap() else { panic!("exposures") };
+        assert_eq!(exposures[0].get("state"), Some(&Json::str("Open")));
+        exact_major(exposures[0].get("value").unwrap(), remainder, "1");
+        exact_major(exposures[0].get("liability_pv").unwrap(), if remainder == "80" { "72" } else { "0" }, "1");
+        let totals = data.get("totals").unwrap();
+        exact_major(totals.get("actual_cash").unwrap(), "30", "1");
+        exact_major(totals.get("actual_cash_pv").unwrap(), "57", "2");
+        exact_major(totals.get("reconciliation_residual").unwrap(), "0", "1");
+    }
+}
+
+#[test]
+fn partial_settlement_requires_exact_remainder_and_fresh_correctly_dated_cash() {
+    let mut input = fixture("partial_settlement.json");
+    *get_mut(&mut events(&mut input)[1], "remaining_value_major") = Json::str("-1");
+    refuse(&input, 3, 606);
+    let mut input = fixture("partial_settlement.json");
+    *get_mut(&mut events(&mut input)[1], "remaining_value_major") = Json::Int(80);
+    refuse(&input, 3, 175);
+    let mut input = fixture("partial_settlement.json");
+    let Json::Obj(fields) = &mut events(&mut input)[1] else { panic!("event") };
+    fields.retain(|(key, _)| key != "remaining_value_major");
+    let file = ScenarioFile::new(&input);
+    assert!(replay(&file.0, 2).stdout.contains("remaining_value_major"));
+
+    let mut input = fixture("partial_settlement.json");
+    let Json::Arr(first_cash) = get_mut(&mut events(&mut input)[1], "cash") else { panic!("cash") };
+    let first_id = first_cash[0].get("id").unwrap().clone();
+    let Json::Arr(last_cash) = get_mut(&mut events(&mut input)[2], "cash") else { panic!("cash") };
+    *get_mut(&mut last_cash[0], "id") = first_id;
+    refuse(&input, 8, 633);
+    let mut input = fixture("partial_settlement.json");
+    let Json::Arr(cash) = get_mut(&mut events(&mut input)[2], "cash") else { panic!("cash") };
+    *get_mut(&mut cash[0], "paid_at_us") = Json::str("9999999");
+    refuse(&input, 3, 169);
+}

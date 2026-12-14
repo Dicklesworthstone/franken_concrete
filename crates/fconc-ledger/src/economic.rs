@@ -211,7 +211,7 @@ impl Projection {
             return Err(budget());
         }
         let added = match event.event.transition() {
-            ExposureTransition::Settle { cash, .. } => cash.len(),
+            ExposureTransition::Settle { cash, .. } | ExposureTransition::PartiallySettle { cash, .. } => cash.len(),
             _ => 0,
         };
         if added > MAX_CASH || self.book.cash_flows().count() > MAX_CASH - added {

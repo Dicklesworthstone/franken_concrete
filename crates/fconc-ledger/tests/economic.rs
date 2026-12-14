@@ -388,3 +388,91 @@ fn uncertain_append_hides_projection_and_old_retry_receipts_until_explicit_recov
     let next = reopened.append(reopened.writer(), author(), &source[1]).unwrap();
     assert_eq!(next.checkpoint.seq, original.checkpoint.seq + 1);
 }
+
+#[test]
+fn partial_cash_and_remaining_loss_survive_restart_without_double_payment() {
+    let directory = Directory::new();
+    let path = directory.store();
+    let mut disk = EconomicJournal::create(&path, CellId::MIN, segment(), author(), opening()).unwrap();
+    disk.append(disk.writer(), author(), &events()[0]).unwrap();
+    let repair = key(10, LossComponent::Remediation).id();
+    let cash = |n, amount, at, factor| {
+        CashFlow::new(
+            CashFlowId::new(hash(n)),
+            CashClass::Operating,
+            value(amount).to_money().unwrap(),
+            dated(at, factor),
+            hash(40),
+            repair,
+        )
+        .unwrap()
+    };
+    let first_cash = cash(51, 30, 250, Rational::new(19, 20).unwrap());
+    let partial = |remaining_value| {
+        event(
+            7,
+            500,
+            Rational::new(9, 10).unwrap(),
+            ExposureTransition::PartiallySettle { exposure: repair, cash: vec![first_cash.clone()], remaining_value },
+        )
+    };
+    let source = partial(value(80));
+    let receipt = disk.append(disk.writer(), author(), &source).unwrap();
+    let book = disk.book().unwrap().clone();
+    assert_eq!(book.exposure(repair).unwrap().state(), ExposureState::Open);
+    assert_eq!(book.totals().cash().quanta(), 30_000_000);
+    assert_eq!(book.totals().cash_pv().major().unwrap(), Rational::new(57, 2).unwrap());
+    assert_eq!(book.totals().open_liability_pv().major().unwrap(), Rational::integer(72));
+    assert_eq!(book.totals().reconciliation_residual().unwrap().quanta(), Rational::ZERO);
+    let before = snapshot(&path);
+    assert_eq!(disk.append(disk.writer(), author(), &source).unwrap(), receipt);
+    refused(disk.append(disk.writer(), author(), &partial(value(81))), RefusalCode::IdReuse);
+    let invalid = event(
+        8,
+        600,
+        Rational::new(4, 5).unwrap(),
+        ExposureTransition::PartiallySettle {
+            exposure: repair,
+            cash: vec![cash(52, 10, 550, Rational::new(17, 20).unwrap())],
+            remaining_value: value(-1),
+        },
+    );
+    refused(disk.append(disk.writer(), author(), &invalid), RefusalCode::InfeasibleAction);
+    assert_eq!(disk.book().unwrap(), &book);
+    assert_eq!(snapshot(&path), before);
+    drop(disk);
+
+    let before = snapshot(&path);
+    let (checkpoint, projected) = economic::verify_store(&path, segment(), Some(receipt.checkpoint)).unwrap();
+    assert_eq!(checkpoint, receipt.checkpoint);
+    assert_eq!(projected.book(), &book);
+    assert_eq!(projected.receipt(source.id), Some(receipt));
+    assert_eq!(snapshot(&path), before);
+    let mut reopened = EconomicJournal::open(&path, segment()).unwrap();
+    assert_eq!(reopened.book().unwrap(), &book);
+    assert_eq!(reopened.append(reopened.writer(), author(), &source).unwrap(), receipt);
+    let duplicated = event(
+        8,
+        1000,
+        Rational::new(4, 5).unwrap(),
+        ExposureTransition::Settle { exposure: repair, cash: vec![first_cash] },
+    );
+    refused(reopened.append(reopened.writer(), author(), &duplicated), RefusalCode::ExposureDoubleCounted);
+    let final_event = event(
+        8,
+        1000,
+        Rational::new(4, 5).unwrap(),
+        ExposureTransition::Settle { exposure: repair, cash: vec![cash(52, 90, 750, Rational::new(17, 20).unwrap())] },
+    );
+    let final_receipt = reopened.append(reopened.writer(), author(), &final_event).unwrap();
+    let final_book = reopened.book().unwrap().clone();
+    assert_eq!(final_book.exposure(repair).unwrap().state(), ExposureState::Settled);
+    assert_eq!(final_book.cash_flows().count(), 2);
+    assert_eq!(final_book.totals().cash().quanta(), 120_000_000);
+    assert_eq!(final_book.totals().accounted_pv().unwrap().major().unwrap(), Rational::integer(105));
+    assert_eq!(reopened.append(reopened.writer(), author(), &source).unwrap(), receipt);
+    assert_eq!(reopened.checkpoint().unwrap(), final_receipt.checkpoint);
+    drop(reopened);
+    let (_, projected) = economic::verify_store(&path, segment(), Some(final_receipt.checkpoint)).unwrap();
+    assert_eq!(projected.book(), &final_book);
+}

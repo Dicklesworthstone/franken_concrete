@@ -285,9 +285,23 @@ For the November 2026 PPI tape the witness pin is
 
 `economic::EconomicJournal` persists one dedicated supplied-Sim stream. Its opening fixes the anchor and
 complete currency, price-year/deflator and delivery basis. Later canonical records retain exact dated
-recognize, remeasure, settle and release operands and distinct operation identities. Append checks domain
+recognize, remeasure, partial/full settlement and release operands and distinct operation identities. Append checks domain
 rules and exact zero PV reconciliation before publication. Identical payload-and-author retries return
 the original acknowledgment across restart; changed identity reuse refuses 231.
+
+The partial-settlement record preserves the original exposure identity, every actual payment date and the
+explicit remaining unpaid valuation. Replaying it keeps the exposure open and checks exact cash PV plus
+remaining liability against the posting terms. A zero estimate does not imply closure. Original partial
+receipts remain retryable after later installments or final settlement, without recording cash twice.
+
+The canonical `FCECON`, NUL, version-1 body keeps all original record and transition bytes unchanged.
+Transition tags are recognize 0, remeasure 1, full settlement 2, release 3 and partial settlement 4.
+Tag 4 encodes the 32-byte exposure digest, remaining `ExactMoney` (reduced signed-i128 numerator,
+positive-i128 denominator and full monetary basis), then the same u32-length ordered cash vector as tag 2.
+Every cash record retains its identity, class, lattice amount and basis, payment time and exact discount,
+entity and exposure owner. Unknown tags, truncated fields, noncanonical fractions and trailing bytes refuse
+222. Negative remaining amounts can be represented canonically but refuse the economic rules on append
+or rebuild. Partial and full settlements share the 4096-payment bound across the entire history.
 
 Reopening verifies the journal, CAS and MMR and replays the complete economic history under the writer lock
 before publishing a new writer epoch. It reconstructs exposure lifetimes, cash and original prefix receipts.

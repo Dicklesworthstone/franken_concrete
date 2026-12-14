@@ -1,7 +1,7 @@
 //! Execution-derived additive loss exposures with explicit dated cash settlements.
 
-use super::{CliError, Json, JsonDocument, VerbOutput, execution_tickets, instant, s, simulation, string, window};
 use super::super::econ as wire;
+use super::{CliError, Json, JsonDocument, VerbOutput, execution_tickets, instant, s, simulation, string, window};
 use fconc_core::blake3::hash_domain;
 use fconc_core::dispatch::economics::{self, Component, Contract, Outcome, Payment, PostingRecord, Terms, Trigger};
 use fconc_core::dispatch::simulation::LoadKey;
@@ -74,8 +74,15 @@ fn contract(doc: &Json) -> Result<Contract, CliError> {
             row,
             "load terms",
             &[
-                "pour", "load", "promised_by_us", "initial_service_quanta", "delay_quanta_per_us",
-                "unserved_quanta", "cancellation_quanta", "initial_return_quanta", "return_quanta_per_yd3",
+                "pour",
+                "load",
+                "promised_by_us",
+                "initial_service_quanta",
+                "delay_quanta_per_us",
+                "unserved_quanta",
+                "cancellation_quanta",
+                "initial_return_quanta",
+                "return_quanta_per_yd3",
             ],
         )?;
         let term = Terms {
@@ -98,8 +105,8 @@ fn contract(doc: &Json) -> Result<Contract, CliError> {
             Ok(DatedDiscount::new(instant(row, "at_us")?, value(row, "factor")?)?)
         })
         .collect::<Result<Vec<_>, CliError>>()?;
-    let payments = s::array(s::required(doc, "payments")?, "payments")?
-        .iter().map(payment).collect::<Result<Vec<_>, _>>()?;
+    let payments =
+        s::array(s::required(doc, "payments")?, "payments")?.iter().map(payment).collect::<Result<Vec<_>, _>>()?;
     Ok(Contract {
         project: s::hash(s::required(doc, "project")?, "project")?,
         period: window(period, "start_us", "end_us")?,
@@ -144,10 +151,20 @@ fn outcome(value: &Outcome) -> Json {
 fn posting(value: &PostingRecord) -> Result<Json, CliError> {
     let (kind, exposure, amount, cash_ids) = match value.event.transition() {
         ExposureTransition::Recognize { key, value } => ("recognize", key.id(), wire::amount_json(value)?, Vec::new()),
-        ExposureTransition::Remeasure { exposure, value } => ("remeasure", *exposure, wire::amount_json(value)?, Vec::new()),
+        ExposureTransition::Remeasure { exposure, value } => {
+            ("remeasure", *exposure, wire::amount_json(value)?, Vec::new())
+        }
         ExposureTransition::Release { exposure } => ("release", *exposure, Json::Null, Vec::new()),
         ExposureTransition::Settle { exposure, cash } => (
-            "settle", *exposure, Json::Null,
+            "settle",
+            *exposure,
+            Json::Null,
+            cash.iter().map(|flow| Json::Str(flow.id().content_hash().to_hex())).collect(),
+        ),
+        ExposureTransition::PartiallySettle { exposure, cash, remaining_value } => (
+            "partial_settle",
+            *exposure,
+            wire::amount_json(remaining_value)?,
             cash.iter().map(|flow| Json::Str(flow.id().content_hash().to_hex())).collect(),
         ),
     };
@@ -161,10 +178,13 @@ fn posting(value: &PostingRecord) -> Result<Json, CliError> {
         ("exposure", Json::Str(exposure.content_hash().to_hex())),
         ("at_us", Json::Str(value.event.dated().at().0.to_string())),
         ("discount", wire::fraction(value.event.dated().factor())),
-        ("cause", Json::obj(vec![
-            ("id", Json::Str(value.event.cause().id().to_hex())),
-            ("at_us", Json::Str(value.event.cause().at().0.to_string())),
-        ])),
+        (
+            "cause",
+            Json::obj(vec![
+                ("id", Json::Str(value.event.cause().id().to_hex())),
+                ("at_us", Json::Str(value.event.cause().at().0.to_string())),
+            ]),
+        ),
         ("value", amount),
         ("cash_ids", Json::Arr(cash_ids)),
     ]))
@@ -207,7 +227,11 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
     };
     let (report, checks) = if let Some(tickets) = &tickets {
         let result = economics::run_with_tickets(
-            &prepared.expanded, &prepared.selection, &prepared.scenario, tickets, &supplied_contract,
+            &prepared.expanded,
+            &prepared.selection,
+            &prepared.scenario,
+            tickets,
+            &supplied_contract,
         )?;
         (result.economic, result.checks)
     } else {
@@ -227,7 +251,9 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
         None
     });
     let totals = report.book.totals();
-    let exposures = report.book.exposures()
+    let exposures = report
+        .book
+        .exposures()
         .map(|exposure| wire::exposure_json(&exposure.id().content_hash().to_hex(), exposure))
         .collect::<Result<Vec<_>, _>>()?;
     let open_count = report.book.exposures().filter(|exposure| exposure.state() == ExposureState::Open).count();
@@ -240,29 +266,33 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
         ("payment_horizon_inclusive", Json::Bool(report.payment_horizon_inclusive)),
         ("exposure_count", Json::Str(exposures.len().to_string())),
         ("open_exposure_count", Json::Str(open_count.to_string())),
-        ("unresolved_outcome_count", Json::Str(report.outcomes.iter().filter(|value| !value.finalized).count().to_string())),
+        (
+            "unresolved_outcome_count",
+            Json::Str(report.outcomes.iter().filter(|value| !value.finalized).count().to_string()),
+        ),
         ("outcomes", Json::Arr(report.outcomes.iter().map(outcome).collect())),
         ("postings", Json::Arr(report.postings.iter().map(posting).collect::<Result<Vec<_>, _>>()?)),
         ("exposures", Json::Arr(exposures)),
         ("cash_flows", Json::Arr(cash)),
         ("applied_payments", Json::Arr(report.applied_payments.iter().map(payment_json).collect())),
         ("deferred_payments", Json::Arr(report.deferred_payments.iter().map(payment_json).collect())),
-        ("totals", Json::obj(vec![
-            ("recognized_pv", wire::amount_json(totals.recognized_pv())?),
-            ("remeasurement_pv", wire::amount_json(totals.remeasurement_pv())?),
-            ("release_pv", wire::amount_json(totals.release_pv())?),
-            ("settlement_residual_pv", wire::amount_json(totals.settlement_residual_pv())?),
-            ("actual_cash", wire::amount_json(&ExactMoney::from_money(totals.cash()))?),
-            ("actual_cash_pv", wire::amount_json(totals.cash_pv())?),
-            ("open_liability_pv", wire::amount_json(totals.open_liability_pv())?),
-            ("accounted_pv", wire::amount_json(&totals.accounted_pv()?)?),
-            ("reconciliation_residual", wire::amount_json(&totals.reconciliation_residual()?)?),
-        ])),
+        (
+            "totals",
+            Json::obj(vec![
+                ("recognized_pv", wire::amount_json(totals.recognized_pv())?),
+                ("remeasurement_pv", wire::amount_json(totals.remeasurement_pv())?),
+                ("release_pv", wire::amount_json(totals.release_pv())?),
+                ("settlement_residual_pv", wire::amount_json(totals.settlement_residual_pv())?),
+                ("actual_cash", wire::amount_json(&ExactMoney::from_money(totals.cash()))?),
+                ("actual_cash_pv", wire::amount_json(totals.cash_pv())?),
+                ("open_liability_pv", wire::amount_json(totals.open_liability_pv())?),
+                ("accounted_pv", wire::amount_json(&totals.accounted_pv()?)?),
+                ("reconciliation_residual", wire::amount_json(&totals.reconciliation_residual()?)?),
+            ]),
+        ),
     ];
-    let digest = hash_domain(
-        "fconc.dispatch.economics.report.v1",
-        Json::obj(economic_fields.clone()).encode().as_bytes(),
-    );
+    let digest =
+        hash_domain("fconc.dispatch.economics.report.v1", Json::obj(economic_fields.clone()).encode().as_bytes());
     let mut fields = vec![
         ("schema", Json::str("fconc.dispatch.economics.report.v1")),
         ("scope", Json::str("Sim")),

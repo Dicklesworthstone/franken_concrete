@@ -155,6 +155,25 @@ fn all_monetary_axes_and_event_variants_round_trip_without_normalization() {
                         },
                     )),
                     Record::Event(event(4, 3, ExposureTransition::Release { exposure: key(11).id() })),
+                    Record::Event(event(
+                        5,
+                        4,
+                        ExposureTransition::PartiallySettle {
+                            exposure: key(10).id(),
+                            remaining_value: ExactMoney::from_quanta(Rational::new(1, 7).unwrap(), money_basis.clone()),
+                            cash: vec![
+                                CashFlow::new(
+                                    CashFlowId::new(hash(50)),
+                                    CashClass::Operating,
+                                    money_basis.money(3),
+                                    DatedDiscount::new(ConcreteTime::from_micros(4), Rational::ONE).unwrap(),
+                                    hash(40),
+                                    key(10).id(),
+                                )
+                                .unwrap(),
+                            ],
+                        },
+                    )),
                 ];
                 for record in records {
                     let encoded = record.encode().unwrap();
@@ -308,4 +327,124 @@ fn unrelated_world_segment_and_opaque_records_refuse_before_projection_escapes()
     let mut journal = memory(&[Record::Opening(opening())]);
     journal.append(journal.writer(), Principal::Service(hash(30)), stream(hash(31)), b"opaque").unwrap();
     refused(rebuild(&journal, hash(31)), RefusalCode::DigestMismatch);
+}
+
+fn installment(cash_id: ContentHash, remaining_value: ExactMoney) -> Record {
+    let cash = CashFlow::new(
+        CashFlowId::new(cash_id),
+        CashClass::Operating,
+        basis().money(1),
+        DatedDiscount::new(ConcreteTime::from_micros(1), Rational::ONE).unwrap(),
+        hash(40),
+        key(10).id(),
+    )
+    .unwrap();
+    Record::Event(event(
+        2,
+        1,
+        ExposureTransition::PartiallySettle { exposure: key(10).id(), cash: vec![cash], remaining_value },
+    ))
+}
+
+#[test]
+fn partial_settlement_has_a_distinct_canonical_tag_and_checks_its_remaining_value_encoding() {
+    let record = installment(hash(50), value(80));
+    let bytes = record.encode().unwrap();
+    assert_eq!(&bytes[..8], b"FCECON\0\x01");
+    assert_eq!(bytes[121], 4, "existing tags 0 through 3 keep their original meanings");
+    assert_eq!(&bytes[122..154], key(10).id().content_hash().as_bytes());
+    assert_eq!(&bytes[154..170], &80_000_000i128.to_le_bytes());
+    assert_eq!(&bytes[170..186], &1i128.to_le_bytes());
+    assert_eq!(&bytes[186..195], &[0, 0, 234, 7, 3, 1, 0, 0, 0]);
+    assert_eq!(Record::decode(&bytes).unwrap(), record);
+    for len in 0..bytes.len() {
+        refused(Record::decode(&bytes[..len]), RefusalCode::DigestMismatch);
+    }
+    let mut changed = bytes.clone();
+    changed[154..170].copy_from_slice(&2i128.to_le_bytes());
+    changed[170..186].copy_from_slice(&2i128.to_le_bytes());
+    refused(Record::decode(&changed), RefusalCode::DigestMismatch);
+    let mut changed = bytes.clone();
+    changed[191..195].copy_from_slice(&((MAX_CASH + 1) as u32).to_le_bytes());
+    refused(Record::decode(&changed), RefusalCode::DigestMismatch);
+    let mut changed = bytes;
+    changed.push(0);
+    refused(Record::decode(&changed), RefusalCode::DigestMismatch);
+}
+
+#[test]
+fn legacy_full_settlement_keeps_its_literal_version_one_bytes() {
+    let exposure = ExposureId::from_content_hash(hash(11));
+    let cash = CashFlow::new(
+        CashFlowId::new(hash(50)),
+        CashClass::Operating,
+        basis().money(1),
+        DatedDiscount::new(ConcreteTime::from_micros(1), Rational::ONE).unwrap(),
+        hash(40),
+        exposure,
+    )
+    .unwrap();
+    let record = Record::Event(event(2, 1, ExposureTransition::Settle { exposure, cash: vec![cash] }));
+    // Literal legacy FCECON v1 full-settlement layout; adding tag 4 must not rewrite old bytes.
+    let golden = concat!(
+        "464345434f4e000101020202020202020202020202020202020202020202020202020202020202020201000000000000",
+        "000100000000000000000000000000000001000000000000000000000000000000424242424242424242424242424242",
+        "42424242424242424242424242424242420100000000000000020b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+        "0b0b0b0b0b0b0b0b0b0b0100000032323232323232323232323232323232323232323232323232323232323232320001",
+        "0000000000000000000000000000000000ea070301000000000000000100000000000000000000000000000001000000",
+        "00000000000000000000000028282828282828282828282828282828282828282828282828282828282828280b0b0b0b",
+        "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b",
+    );
+    let bytes: Vec<_> =
+        (0..golden.len()).step_by(2).map(|at| u8::from_str_radix(&golden[at..at + 2], 16).unwrap()).collect();
+    assert_eq!(bytes.len(), 316);
+    assert_eq!(record.encode().unwrap(), bytes);
+    assert_eq!(Record::decode(&bytes).unwrap(), record);
+}
+
+#[test]
+fn hash_valid_partial_settlement_with_negative_remaining_loss_is_refused_by_replay() {
+    let journal = memory(&[Record::Opening(opening()), Record::Event(recognition()), installment(hash(50), value(-1))]);
+    refused(rebuild(&journal, hash(31)), RefusalCode::InfeasibleAction);
+}
+
+#[test]
+fn partial_settlements_share_the_global_cash_flow_budget_with_full_settlements() {
+    let exposure = key(10).id();
+    let payment = |index: usize| {
+        let mut id = [0; 32];
+        id[..8].copy_from_slice(&(index as u64).to_le_bytes());
+        CashFlow::new(
+            CashFlowId::new(ContentHash(id)),
+            CashClass::Operating,
+            basis().money(0),
+            DatedDiscount::new(ConcreteTime::from_micros(1), Rational::ONE).unwrap(),
+            hash(40),
+            exposure,
+        )
+        .unwrap()
+    };
+    let full_budget = event(
+        2,
+        1,
+        ExposureTransition::PartiallySettle {
+            exposure,
+            cash: (0..MAX_CASH).map(payment).collect(),
+            remaining_value: value(100),
+        },
+    );
+    let mut journal = memory(&[Record::Opening(opening()), Record::Event(recognition()), Record::Event(full_budget)]);
+    let projection = rebuild(&journal, hash(31)).unwrap();
+    assert_eq!(projection.book().cash_flows().count(), MAX_CASH);
+    let extra = event(
+        3,
+        1,
+        ExposureTransition::PartiallySettle { exposure, cash: vec![payment(MAX_CASH)], remaining_value: value(100) },
+    );
+    let body = Record::Event(extra.clone()).encode().unwrap();
+    refused(projection.candidate(&extra, body.len()), RefusalCode::QuantityOverflow);
+    let final_cash = event(3, 1, ExposureTransition::Settle { exposure, cash: vec![payment(MAX_CASH)] });
+    refused(projection.candidate(&final_cash, body.len()), RefusalCode::QuantityOverflow);
+    journal.append(journal.writer(), Principal::Service(hash(30)), stream(hash(31)), &body).unwrap();
+    refused(rebuild(&journal, hash(31)), RefusalCode::QuantityOverflow);
 }

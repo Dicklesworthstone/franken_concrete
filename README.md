@@ -846,6 +846,7 @@ Run these from the repository root after building the CLI:
 ```bash
 cargo run --locked -p fconc-cli -- econ replay --input fixtures/econ/multi_exposure.json
 cargo run --locked -p fconc-cli -- econ replay --input fixtures/econ/fx_disc_01.json
+cargo run --locked -p fconc-cli -- econ replay --input fixtures/econ/partial_settlement.json
 cargo run --locked -p fconc-cli -- ledger audit --input fixtures/conservation/calcination_capture.json
 cargo run --locked -p fconc-cli -- forecast replay --input fixtures/forecast/paired_replay.json
 ```
@@ -860,9 +861,24 @@ warranty open. It reports actual cash PV **2900/11**, open liability **25**, acc
 exactly zero reconciliation residual. Failed operations leave all core book state unchanged.
 
 The economic file has `version: 1`, `anchor_us`, `money {currency, nominal_year, basis}` and ordered `events`.
-Events use `recognize`, `remeasure`, `settle` or `release`; the complete fixtures show each operand and causal
-reference. The implemented relations are additive losses and full settlements. Shared caps, alternatives,
-nested losses, allocation, supersession, partial settlements and signed recoveries need separate contracts.
+Events use `recognize`, `remeasure`, `partial_settle`, `settle` or `release`; the complete fixtures show each
+operand and causal reference. `partial_settle` records actual payments while retaining the same exposure
+and an explicit `remaining_value_major` for the unpaid obligation. The remaining value excludes the new
+payments. Each payment is discounted at its own date, and the remaining liability is discounted at the
+event date. The resulting adjustment is cash PV plus remaining-liability PV minus the previous liability PV.
+Even a zero remaining valuation stays open until an explicit final `settle` or `release`.
+
+The partial-settlement fixture begins with a **$100** liability. It records **$30** of cash at a discount
+factor of 0.95 and an **$80** remaining liability valued later at 0.90. The exposure stays open with cash
+PV **$28.50**, liability PV **$72**, and a **$0.50** adjustment. A final **$90** payment at 0.85 closes the
+same exposure: total actual cash is **$120**, total cash PV is **$105**, settlement adjustments total **$5**,
+and the reconciliation residual is exactly zero.
+
+The durable economic journal stores partial settlements with the complete original operands, replays them
+after reopening, and returns the original acknowledgment on an exact operation retry. Failed payments or
+invalid remaining valuations change neither the book nor the committed journal. Existing full-settlement
+records retain their encoding. Shared caps, alternatives, nested losses, allocation, supersession and
+signed recoveries remain outside this additive contract.
 
 **Conservation.** `ledger audit` checks supplied species formulas and balanced reaction rows, derives production
 from reaction extents, and closes every affected species and element. Internal transfers have both endpoints:

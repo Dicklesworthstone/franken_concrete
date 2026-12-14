@@ -16,7 +16,7 @@ use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
 use std::collections::BTreeMap;
 
-const LIMITATION: &str = "Supplied simulation identities, causal acts, valuations, payments and discount factors only. No source admission, sealer access, hidden-truth observation, calibration claim or operational accounting authority. Additive nonnegative losses and full settlement only; shared caps, alternatives, nesting, allocation, supersession, partial settlements, recoveries and enterprise/equity valuation are outside this replay contract. Exact quanta are authoritative; the supplementary major-unit display is null when its rational denominator exceeds i128.";
+const LIMITATION: &str = "Supplied simulation identities, causal acts, valuations, payments and discount factors only. No source admission, sealer access, hidden-truth observation, calibration claim or operational accounting authority. Additive nonnegative losses with full or partial settlement; the remaining unpaid loss must be valued explicitly. Shared caps, alternatives, nesting, allocation, supersession, recoveries and enterprise/equity valuation are outside this replay contract. Exact quanta are authoritative; the supplementary major-unit display is null when its rational denominator exceeds i128.";
 
 pub(super) fn replay(args: &[String]) -> Result<VerbOutput, CliError> {
     let input = load(args)?;
@@ -174,8 +174,8 @@ fn economic_key(source: &Json) -> Result<ExposureKey, CliError> {
     .map_err(failure)
 }
 
-fn valuation(source: &Json, basis: &MonetaryBasis) -> Result<ExactMoney, CliError> {
-    ExactMoney::from_major(rational(required(source, "value_major")?, "value_major")?, basis.clone()).map_err(failure)
+fn valuation(source: &Json, name: &str, basis: &MonetaryBasis) -> Result<ExactMoney, CliError> {
+    ExactMoney::from_major(rational(required(source, name)?, name)?, basis.clone()).map_err(failure)
 }
 
 fn apply(book: &mut ExposureBook, aliases: &mut BTreeMap<String, ExposureId>, source: &Json) -> Result<(), CliError> {
@@ -195,8 +195,9 @@ fn apply(book: &mut ExposureBook, aliases: &mut BTreeMap<String, ExposureId>, so
         ],
         "remeasure" => &["kind", "exposure", "at_us", "discount", "cause", "value_major"],
         "settle" => &["kind", "exposure", "at_us", "discount", "cause", "cash"],
+        "partial_settle" => &["kind", "exposure", "at_us", "discount", "cause", "cash", "remaining_value_major"],
         "release" => &["kind", "exposure", "at_us", "discount", "cause"],
-        _ => return Err(CliError::usage("event.kind must be recognize, remeasure, settle or release")),
+        _ => return Err(CliError::usage("event.kind must be recognize, remeasure, partial_settle, settle or release")),
     };
     object(source, "event", fields)?;
     let alias = alias(source)?;
@@ -212,21 +213,34 @@ fn apply(book: &mut ExposureBook, aliases: &mut BTreeMap<String, ExposureId>, so
                 "an exposure alias cannot be recognized twice",
             ));
         }
-        ExposureTransition::Recognize { key: economic_key(source)?, value: valuation(source, book.basis())? }
+        ExposureTransition::Recognize {
+            key: economic_key(source)?,
+            value: valuation(source, "value_major", book.basis())?,
+        }
     } else {
         let id = *aliases.get(alias).ok_or_else(|| {
             CliError::domain(RefusalCode::InfeasibleAction, format!("unknown exposure alias {alias:?}"))
         })?;
         match kind {
-            "remeasure" => ExposureTransition::Remeasure { exposure: id, value: valuation(source, book.basis())? },
+            "remeasure" => {
+                ExposureTransition::Remeasure { exposure: id, value: valuation(source, "value_major", book.basis())? }
+            }
             "release" => ExposureTransition::Release { exposure: id },
-            "settle" => ExposureTransition::Settle {
-                exposure: id,
-                cash: array(required(source, "cash")?, "cash")?
+            "settle" | "partial_settle" => {
+                let cash = array(required(source, "cash")?, "cash")?
                     .iter()
                     .map(|cash| payment(cash, id, book.basis()))
-                    .collect::<Result<Vec<_>, _>>()?,
-            },
+                    .collect::<Result<Vec<_>, _>>()?;
+                if kind == "settle" {
+                    ExposureTransition::Settle { exposure: id, cash }
+                } else {
+                    ExposureTransition::PartiallySettle {
+                        exposure: id,
+                        cash,
+                        remaining_value: valuation(source, "remaining_value_major", book.basis())?,
+                    }
+                }
+            }
             _ => return Err(CliError::usage("unsupported economic transition")),
         }
     };
@@ -361,6 +375,7 @@ fn posting_json(posting: &Posting) -> Result<Json, CliError> {
         PostingKind::Recognize => "recognize",
         PostingKind::Remeasure => "remeasure",
         PostingKind::Settle => "settle",
+        PostingKind::PartiallySettle => "partial_settle",
         PostingKind::Release => "release",
     };
     Ok(Json::obj(vec![

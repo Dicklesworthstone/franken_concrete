@@ -129,6 +129,17 @@ impl Encoder {
         Ok(())
     }
 
+    fn payments(&mut self, cash: &[CashFlow]) -> Result<()> {
+        if cash.len() > MAX_CASH {
+            return Err(budget());
+        }
+        self.0.extend_from_slice(&(cash.len() as u32).to_le_bytes());
+        for payment in cash {
+            self.payment(payment)?;
+        }
+        Ok(())
+    }
+
     fn event(&mut self, source: &Event) -> Result<()> {
         self.hash(source.id);
         self.dated(source.event.dated());
@@ -146,19 +157,19 @@ impl Encoder {
                 self.exact_money(value)?;
             }
             ExposureTransition::Settle { exposure, cash } => {
-                if cash.len() > MAX_CASH {
-                    return Err(budget());
-                }
                 self.tag(2);
                 self.hash(exposure.content_hash());
-                self.0.extend_from_slice(&(cash.len() as u32).to_le_bytes());
-                for payment in cash {
-                    self.payment(payment)?;
-                }
+                self.payments(cash)?;
             }
             ExposureTransition::Release { exposure } => {
                 self.tag(3);
                 self.hash(exposure.content_hash());
+            }
+            ExposureTransition::PartiallySettle { exposure, cash, remaining_value } => {
+                self.tag(4);
+                self.hash(exposure.content_hash());
+                self.exact_money(remaining_value)?;
+                self.payments(cash)?;
             }
         }
         Ok(())
@@ -317,6 +328,20 @@ impl Decoder<'_> {
         CashFlow::new(id, class, amount, paid, entity, exposure).map_err(|_| corrupt())
     }
 
+    fn payments(&mut self) -> Result<Vec<CashFlow>> {
+        let length = u32::from_le_bytes(self.take()?) as usize;
+        // The shortest payment is 156 bytes. Check the declared count against the body
+        // before allocating, in addition to the independent global cash-flow limit.
+        if length > MAX_CASH || length > self.0.len() / 156 {
+            return Err(corrupt());
+        }
+        let mut cash = Vec::with_capacity(length);
+        for _ in 0..length {
+            cash.push(self.payment()?);
+        }
+        Ok(cash)
+    }
+
     fn event(&mut self) -> Result<Event> {
         let id = self.hash()?;
         let dated = self.dated()?;
@@ -324,21 +349,13 @@ impl Decoder<'_> {
         let transition = match self.tag()? {
             0 => ExposureTransition::Recognize { key: self.key()?, value: self.exact_money()? },
             1 => ExposureTransition::Remeasure { exposure: self.exposure()?, value: self.exact_money()? },
-            2 => {
-                let exposure = self.exposure()?;
-                let length = u32::from_le_bytes(self.take()?) as usize;
-                // The shortest payment is 156 bytes. Check the declared count against the body
-                // before allocating, in addition to the independent global cash-flow limit.
-                if length > MAX_CASH || length > self.0.len() / 156 {
-                    return Err(corrupt());
-                }
-                let mut cash = Vec::with_capacity(length);
-                for _ in 0..length {
-                    cash.push(self.payment()?);
-                }
-                ExposureTransition::Settle { exposure, cash }
-            }
+            2 => ExposureTransition::Settle { exposure: self.exposure()?, cash: self.payments()? },
             3 => ExposureTransition::Release { exposure: self.exposure()? },
+            4 => ExposureTransition::PartiallySettle {
+                exposure: self.exposure()?,
+                remaining_value: self.exact_money()?,
+                cash: self.payments()?,
+            },
             _ => return Err(corrupt()),
         };
         Ok(Event { id, event: EconomicEvent::new(dated, cause, transition) })
