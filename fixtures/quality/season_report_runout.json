@@ -1,0 +1,282 @@
+{
+  "schema": "FMT-QUALITY-SEASON-1",
+  "protocol": {
+    "id": "bridge-p7",
+    "version": "1",
+    "criterion": "aci-toy-criterion",
+    "graph": "toy-quality-graph",
+    "approval": "supplied-protocol-approval",
+    "project": "project-a",
+    "family": "mix-continuing-family",
+    "specified_psi": "4000",
+    "test_age_us": "604800000000",
+    "age_tolerance_us": "0",
+    "reporting_lag_us": "259200000000",
+    "specimen": "6x12",
+    "lab": "lab-a",
+    "method": "cylinder-method",
+    "invalidation_reasons": [
+      "DamagedSpecimen"
+    ],
+    "pinned_at_us": "0"
+  },
+  "season_start_us": "0",
+  "season_end_us": "691200000000",
+  "as_of_us": "1468800000000",
+  "roster": [
+    {
+      "test": "test-1",
+      "sample": "sample-1",
+      "first_contact_at_us": "86400000000",
+      "sampled_at_us": "86400000000",
+      "registered_at_us": "86400000000",
+      "assignments": [
+        {
+          "specimen": "cylinder-1-1",
+          "role": "Acceptance",
+          "age_us": "604800000000"
+        },
+        {
+          "specimen": "cylinder-1-2",
+          "role": "Acceptance",
+          "age_us": "604800000000"
+        }
+      ]
+    },
+    {
+      "test": "test-2",
+      "sample": "sample-2",
+      "first_contact_at_us": "172800000000",
+      "sampled_at_us": "172800000000",
+      "registered_at_us": "172800000000",
+      "assignments": [
+        {
+          "specimen": "cylinder-2-1",
+          "role": "Acceptance",
+          "age_us": "604800000000"
+        },
+        {
+          "specimen": "cylinder-2-2",
+          "role": "Acceptance",
+          "age_us": "604800000000"
+        }
+      ]
+    },
+    {
+      "test": "test-3",
+      "sample": "sample-3",
+      "first_contact_at_us": "259200000000",
+      "sampled_at_us": "259200000000",
+      "registered_at_us": "259200000000",
+      "assignments": [
+        {
+          "specimen": "cylinder-3-1",
+          "role": "Acceptance",
+          "age_us": "604800000000"
+        },
+        {
+          "specimen": "cylinder-3-2",
+          "role": "Acceptance",
+          "age_us": "604800000000"
+        }
+      ]
+    },
+    {
+      "test": "test-4",
+      "sample": "sample-4",
+      "first_contact_at_us": "345600000000",
+      "sampled_at_us": "345600000000",
+      "registered_at_us": "345600000000",
+      "assignments": [
+        {
+          "specimen": "cylinder-4-1",
+          "role": "Acceptance",
+          "age_us": "604800000000"
+        },
+        {
+          "specimen": "cylinder-4-2",
+          "role": "Acceptance",
+          "age_us": "604800000000"
+        }
+      ]
+    },
+    {
+      "test": "test-5",
+      "sample": "sample-5",
+      "first_contact_at_us": "432000000000",
+      "sampled_at_us": "432000000000",
+      "registered_at_us": "432000000000",
+      "assignments": [
+        {
+          "specimen": "cylinder-5-1",
+          "role": "Acceptance",
+          "age_us": "604800000000"
+        },
+        {
+          "specimen": "cylinder-5-2",
+          "role": "Acceptance",
+          "age_us": "604800000000"
+        }
+      ]
+    },
+    {
+      "test": "test-6",
+      "sample": "sample-6",
+      "first_contact_at_us": "518400000000",
+      "sampled_at_us": "518400000000",
+      "registered_at_us": "518400000000",
+      "assignments": [
+        {
+          "specimen": "cylinder-6-1",
+          "role": "Acceptance",
+          "age_us": "604800000000"
+        },
+        {
+          "specimen": "cylinder-6-2",
+          "role": "Acceptance",
+          "age_us": "604800000000"
+        }
+      ]
+    },
+    {
+      "test": "test-7",
+      "sample": "sample-7",
+      "first_contact_at_us": "604800000000",
+      "sampled_at_us": "604800000000",
+      "registered_at_us": "604800000000",
+      "assignments": [
+        {
+          "specimen": "cylinder-7-1",
+          "role": "Acceptance",
+          "age_us": "604800000000"
+        },
+        {
+          "specimen": "cylinder-7-2",
+          "role": "Acceptance",
+          "age_us": "604800000000"
+        }
+      ]
+    }
+  ],
+  "reports": [
+    {
+      "test": "test-1",
+      "specimens": [
+        {
+          "specimen": "cylinder-1-1",
+          "broken_at_us": "691200000000",
+          "reported_at_us": "691200000000",
+          "strength_psi": "3950"
+        },
+        {
+          "specimen": "cylinder-1-2",
+          "broken_at_us": "691200000000",
+          "reported_at_us": "691200000000",
+          "strength_psi": "3950"
+        }
+      ]
+    },
+    {
+      "test": "test-2",
+      "specimens": [
+        {
+          "specimen": "cylinder-2-1",
+          "broken_at_us": "777600000000",
+          "reported_at_us": "777600000000",
+          "strength_psi": "3950"
+        },
+        {
+          "specimen": "cylinder-2-2",
+          "broken_at_us": "777600000000",
+          "reported_at_us": "777600000000",
+          "strength_psi": "3950"
+        }
+      ]
+    },
+    {
+      "test": "test-3",
+      "specimens": [
+        {
+          "specimen": "cylinder-3-1",
+          "broken_at_us": "864000000000",
+          "reported_at_us": "864000000000",
+          "strength_psi": "3950"
+        },
+        {
+          "specimen": "cylinder-3-2",
+          "broken_at_us": "864000000000",
+          "reported_at_us": "864000000000",
+          "strength_psi": "3950"
+        }
+      ]
+    },
+    {
+      "test": "test-4",
+      "specimens": [
+        {
+          "specimen": "cylinder-4-1",
+          "broken_at_us": "950400000000",
+          "reported_at_us": "1468800000000",
+          "strength_psi": "3950"
+        },
+        {
+          "specimen": "cylinder-4-2",
+          "broken_at_us": "950400000000",
+          "reported_at_us": "1468800000000",
+          "strength_psi": "3950"
+        }
+      ]
+    },
+    {
+      "test": "test-5",
+      "specimens": [
+        {
+          "specimen": "cylinder-5-1",
+          "broken_at_us": "1036800000000",
+          "reported_at_us": "1036800000000",
+          "strength_psi": "3950"
+        },
+        {
+          "specimen": "cylinder-5-2",
+          "broken_at_us": "1036800000000",
+          "reported_at_us": "1036800000000",
+          "strength_psi": "3950"
+        }
+      ]
+    },
+    {
+      "test": "test-6",
+      "specimens": [
+        {
+          "specimen": "cylinder-6-1",
+          "broken_at_us": "1123200000000",
+          "reported_at_us": "1123200000000",
+          "strength_psi": "3950"
+        },
+        {
+          "specimen": "cylinder-6-2",
+          "broken_at_us": "1123200000000",
+          "reported_at_us": "1123200000000",
+          "strength_psi": "3950"
+        }
+      ]
+    },
+    {
+      "test": "test-7",
+      "specimens": [
+        {
+          "specimen": "cylinder-7-1",
+          "broken_at_us": "1209600000000",
+          "reported_at_us": "1209600000000",
+          "strength_psi": "3950"
+        },
+        {
+          "specimen": "cylinder-7-2",
+          "broken_at_us": "1209600000000",
+          "reported_at_us": "1209600000000",
+          "strength_psi": "3950"
+        }
+      ]
+    }
+  ]
+}

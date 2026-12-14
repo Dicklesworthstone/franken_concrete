@@ -1488,3 +1488,37 @@ idempotency = "pure exact finite-law quantile with checked path/test limits and 
 dry_run = "always read-only"
 confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
+
+
+[[verb]]
+rust_name = "QualitySeason"
+name = "quality season"
+cluster = "quality"
+summary = "Replay a complete preregistered quality series through delayed reports and merge overlapping trend cases without truncating at season end."
+input_schema = "FMT-QUALITY-SEASON-IN-1"
+output_schema = "FMT-QUALITY-SEASON-OUT-1"
+output_type = "crate::output::JsonDocument"
+arguments = ["--input PATH (regular UTF-8 FMT-QUALITY-SEASON-1 JSON, at most 4 MiB)", "protocol, season_start_us, season_end_us, as_of_us, complete roster and separately dated reports", "Exact counts, microseconds and strengths are canonical decimal strings; specimens retain break and report times."]
+examples = ["fconc quality season --input fixtures/quality/season_delayed_report.json", "fconc quality season --input fixtures/quality/season_report_runout.json"]
+mistakes = ["Dropping a registered test whose result has not arrived or replacing it with a favourable companion.", "Reordering tests by report time or splicing out an unreported middle test.", "Dropping late reports at season end or treating a reported-result deadline as an investigation settlement deadline.", "Counting overlapping low-trend windows as independent cases or using a merged case alias as another loss."]
+next_action = "robot-docs schema FMT-QUALITY-SEASON-OUT-1"
+refusals = ["106", "115", "117", "130", "132", "164", "169", "172", "175", "234", "320", "401", "860", "864"]
+exits = ["0", "2", "3", "5", "7"]
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "Supplied microseconds; reporting can continue beyond season end"
+id_discovery = "file-local labels minted as synthetic identities; no observed source or authority admission"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure deterministic replay of a complete registered roster at an explicit as-of instant"
+dry_run = "always read-only"
+confirm_digest_required = false
+release_contract = "None: supplied Sim series and case accounting only"
+mcp_excluded = "MCP is not implemented at M0"

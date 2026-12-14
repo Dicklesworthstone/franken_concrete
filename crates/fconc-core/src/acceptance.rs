@@ -16,6 +16,7 @@ mod matched;
 mod obligation;
 mod probability;
 mod protocol;
+pub mod season;
 pub mod stats;
 
 pub use case::{

@@ -4,6 +4,7 @@ mod cores;
 mod econ;
 mod forecast;
 mod investigation;
+mod quality_season;
 mod kiln;
 mod ledger;
 mod load;
@@ -383,8 +384,19 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str(Verb::SourcesAudit.spec().examples[0]),
                         Json::str(Verb::SourcesAvailability.spec().examples[0]),
                         Json::str(Verb::QualityInvestigate.spec().examples[0]),
+                        Json::str(Verb::QualitySeason.spec().examples[0]),
                         Json::str(Verb::ForecastReplay.spec().examples[0]),
                         Json::str("fconc robot-docs"),
+                    ]),
+                ),
+                (
+                    "quality_season",
+                    Json::Arr(vec![
+                        Json::str("quality season --input PATH accepts FMT-QUALITY-SEASON-1: an immutable protocol, season_start_us, season_end_us, as_of_us, the complete roster of preassigned TestPlans and separately dated reports. All exact times, counts and strengths are strings. See fixtures/quality/season_delayed_report.json and season_report_runout.json."),
+                        Json::str("Protocol fields: id, version, criterion, graph, approval, project, family, specified_psi, test_age_us, age_tolerance_us, reporting_lag_us, specimen (6x12 or 4x8), lab, method, invalidation_reasons and pinned_at_us. The bounded evaluator uses standard-cured specimens and records supplied authorities without authenticating them."),
+                        Json::str("Each roster entry has test, sample, first_contact_at_us, sampled_at_us, registered_at_us and assignments. An assignment has specimen, role (Acceptance, Reserve, Contingency or Companion) and age_us. A report has test and specimens; each observation has specimen, broken_at_us, reported_at_us and exactly one strength_psi or invalidation {reason,evidence,determination}. Unreported tests remain in the roster."),
+                        Json::str("Reports become visible only when their complete retained observation set is available at as_of_us. The three-test windows follow the complete sample-ordered roster; a missing middle report blocks its windows instead of splicing later tests together. Report deadlines remain explicit after season end and overdue results are retained."),
+                        Json::str("Individual deficiencies and low-trend episodes have separate cases and obligations. Late windows can join existing trend episodes; merge aliases preserve earlier case identities. One connected episode has one process-correction case. This reporting continuation does not settle investigations, infer economic losses, grant acceptance or supply a sealed-world promotion gate."),
                     ]),
                 ),
                 (
@@ -1031,6 +1043,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::QualityEvaluate => quality_evaluate(args)?,
         Verb::QualityCores => cores::check(args)?,
         Verb::QualityInvestigate => investigation::replay(args)?,
+        Verb::QualitySeason => quality_season::replay(args)?,
         Verb::EvidenceDerive => evidence_derive(args)?,
         Verb::ForecastScore => forecast::score(args)?,
         Verb::ForecastReplay => scorecard::replay(args)?,

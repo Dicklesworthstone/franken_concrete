@@ -252,6 +252,32 @@ report verification or engineering authority. Arbitrary graph execution and a pe
 outside this command. Tests exercise all three complete routes, open cases, retry and scope behavior,
 mandatory obligations, specimen reuse, wrong ages, malformed exact input and changed-byte anchors.
 
+## Registered quality-season reporting
+
+`quality season --input PATH` accepts `FMT-QUALITY-SEASON-1` and exposes the core reporting-season replay.
+The root fields are `schema`, `protocol`, `season_start_us`, `season_end_us`, `as_of_us`, `roster` and `reports`.
+Protocol identity, criterion/graph/approval, project/family, specified strength, exact test age, tolerance,
+reporting lag, geometry, laboratory, method, allowed invalidation reasons and pin time are all explicit.
+The complete roster contains test/sample identities, first-contact/sample/registration times and every
+specimen assignment, with its original role and age. Reports are separate and refer to registered tests.
+Each specimen observation retains break and report times and either an exact strength or a scoped
+invalidation reason, evidence and determination. Canonical exact strings and strict unknown/duplicate-key
+checks apply. Source labels mint synthetic identities in stable order before report values are decoded.
+
+Output `FMT-QUALITY-SEASON-OUT-1` preserves every registered position. Pending/overdue tests have no mean,
+criterion or future availability timestamp. Observed individual criteria remain usable while a three-test
+window waits for an intervening report. Every evaluated rolling window names its exact registered members.
+The report includes complete visible observations, retained invalidations, report deadlines and actual late
+arrivals, current cases with pending obligations, the chronological case tape and historical merge aliases.
+Protocol and roster identities remain available without exposing future report-only references.
+
+`fixtures/quality/season_delayed_report.json` stops on day 14 with a missing fourth result and two separate
+trend cases. `season_report_runout.json` advances the same input to day 17: the late result joins the two
+episodes into one case with five overlapping windows. Sampling ended on day 8; the reporting continuation
+does not discard later results. `ReportsComplete` leaves all case obligations unresolved, and no economic
+value, acceptance decision or physical execution is inferred. The command is read-only supplied Sim data
+with `decision_grade: false` and the normal eight false claim-limit flags.
+
 ## Source availability audit
 
 `sources availability --input PATH` replays strict `fconc.sources.availability.v1` metadata through

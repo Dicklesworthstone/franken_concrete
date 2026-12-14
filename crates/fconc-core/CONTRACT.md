@@ -535,6 +535,44 @@ consequence law, compute enterprise/equity value, or automatically connect the a
 Allocation, supersession, alternative/nested losses, shared caps and signed recoveries
 remain outside this additive lifecycle contract. BD-054 and the full economic gates remain open.
 
+## Registered quality-series reporting and case continuity (BD-066 / BD-030 bounded slice)
+
+`acceptance::season::replay` accepts one immutable Sim protocol, half-open sampling-season support, an
+explicit observation cutoff, the complete registered `TestPlan` roster, and any complete supplied reports.
+It admits at most 512 tests and 8192 assigned specimens. Every report must retain exactly its registered
+protocol and plan. Duplicate tests, samples or specimens, unsupported modes, changed protocols, out-of-support
+plans and overflowing report horizons refuse. The roster's authenticity and completeness are supplied
+assumptions; this pure replay does not establish an append-only external history.
+
+The replay orders the complete roster by sampling time and test identity. A test becomes observable when
+the last of its retained specimen reports arrives. Future outcomes and arrival timestamps are absent from
+observed results. Missing tests remain `Pending` through their inclusive report deadline and `Overdue`
+afterward. They are never assigned an outcome. Individual results may be evaluated while their three-test
+window remains pending. A rolling window always uses exactly three adjacent registered positions; removing
+an unreported middle test cannot make its neighbors consecutive.
+
+Report deadlines include the actual first-contact clock, protocol age, tolerance and reporting lag. The
+season's report horizon is the maximum of those deadlines and season end. It is a forecast bound, not a
+truncation rule: late reports remain admissible and retain `beyond_lag`. `ReportsComplete` means every
+registered report is visible, and does not close investigations or settle economic losses.
+
+Individual deficiencies and connected low-trend episodes have separate `QualityCase` records and initial
+obligation sets. Every trigger is dated by its actual report availability. An extending window preserves
+the original case identity. A newly observed window connecting existing trend cases keeps the oldest
+opening-time/identity, emits a merge event and preserves the retired identities as chronological aliases.
+`resolve_case` follows alias chains. A connected trend has one process-correction case, never one case per
+overlapping window; it does not acquire an investigation, cores or remediation merely because it is low.
+
+The seven-test known answer reports tests 1–3 and 5–7 first, producing two independent trend episodes. The
+late fourth report exposes the intervening registered windows, merges the episodes and leaves one case
+with five windows and seven tests. The former right-side case remains resolvable. Tests also compare 128
+complete-series scenarios with the existing criterion evaluator and batch episode builder, and exercise
+90-day reporting, missing reports, future-data independence, identity reuse and checked-clock overflow.
+
+This capability records initial procedural obligations only. It does not interpret arbitrary graph
+editions, authenticate authorities, resolve case branches, infer a consequence law, settle economic cash,
+provide sealed worlds or issue acceptance. The full quality-season promotion and exposure gates remain open.
+
 ## Source-rights admission (BD-003 bounded slice)
 
 `source_rights` implements the nine-operation matrix and inherited obligations from plan section 33.

@@ -128,6 +128,12 @@ pub fn schema_json(id: &str) -> Option<Json> {
         return None;
     }
     let descriptions: &[&str] = match id {
+        "FMT-QUALITY-SEASON-IN-1" => &["schema", "protocol", "season_start_us", "season_end_us", "as_of_us", "roster", "reports"],
+        "FMT-QUALITY-SEASON-OUT-1" => &[
+            "schema", "scope", "input_digest", "writes_performed", "season_start_us", "season_end_us",
+            "as_of_us", "report_horizon_us", "status", "protocol", "tests", "cases", "case_aliases",
+            "case_events", "synthetic_identity_map", "limitations",
+        ],
         "FMT-QUALITY-INVESTIGATION-IN-1" => Verb::QualityInvestigate.spec().arguments,
         "FMT-QUALITY-INVESTIGATION-OUT-1" => &[
             "scope",

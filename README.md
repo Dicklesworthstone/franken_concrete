@@ -194,6 +194,30 @@ interpret arbitrary graph editions, persist cases, or implement statistical unce
 The CLI exposes both the core arithmetic and the complete supplied `quality investigate` replay described below;
 the same investigation state machine remains available through the Rust API and example.
 
+## Follow quality results after the sampling season
+
+`quality season` keeps a complete registered test roster and evaluates results on their actual reporting
+clock. A missing middle report blocks the windows that need it; it cannot make nonconsecutive tests count
+as a new three-test window. Late results still enter their original sampling position after season end.
+
+```sh
+fconc quality season --input fixtures/quality/season_delayed_report.json
+fconc quality season --input fixtures/quality/season_report_runout.json
+fconc robot-docs schema FMT-QUALITY-SEASON-IN-1
+```
+
+The fixtures contain seven tests at 3950 psi against a 4000 psi specification. On day 14, tests 1–3 and
+5–7 form two separate low-trend cases while test 4 is still unreported. Its report arrives on day 17,
+after the sampling season ended on day 8. The new windows join the two episodes into one case containing
+all seven tests and five failing windows. The original surviving case ID remains unchanged, and an explicit
+alias preserves the retired case ID.
+
+The output distinguishes pending reports, overdue unknown outcomes, reported results and unresolved
+rolling windows. Individual deficiencies retain their own investigations; a low trend only creates its
+process-correction obligation. Complete reporting does not close those obligations or establish acceptance.
+This is a bounded supplied Sim replay, without authenticated roster completeness, sealed consequence laws
+or economic settlement.
+
 ## Find a least-cost dry raw-meal blend
 
 `fconc rawmix solve --input fixtures/rawmix/finite.json` selects dry tonnes from stockpiled lots, enforcing
