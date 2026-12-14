@@ -962,14 +962,15 @@ expired/quarantined material still on the only otherwise eligible truck with exp
 ## Execution-derived dispatch economic replay
 
 `dispatch economics --input PATH` accepts `fconc.dispatch.economics.v1` with exactly `schema`,
-`simulation` and `contract`. The nested simulation uses either the existing strict
-`fconc.dispatch.simulate.routes.v1` schema or `fconc.dispatch.simulate.ticketed.v1` wrapper described above.
-Both preserve the strict unqualified `fconc.dispatch.routes.v1` snapshot. Shared preparation preserves route
-expansion, insertion/repair selection and planning limits. Ticketed economics invokes the same internally
+`simulation` and `contract`. The nested simulation uses the existing strict
+`fconc.dispatch.simulate.routes.v1`, `fconc.dispatch.simulate.ticketed.v1` or
+`fconc.dispatch.simulate.load-qualified.v1` schema described above. All preserve the strict unqualified `fconc.dispatch.routes.v1` snapshot. Shared preparation preserves route
+expansion, insertion/repair selection and planning limits. Ticketed and load-qualified economics invoke the same internally
 admitted physical run; it does not accept caller-authored execution/gate results. Qualified planned ticket,
 load, driver or return snapshots remain refused; economic values grant no conduct admission.
 
-The contract has exactly `project`, `period`, `money`, `discounts`, `terms` and `payments`.
+The contract requires `project`, `period`, `money`, `discounts`, `terms` and `payments`, and permits an
+optional `partial_payments` array.
 Project and payment/entity identities are content hashes. The fixed period has exact `start_us` and
 `end_us`, starts no later than the simulation decision and ends strictly after its inclusive horizon.
 Money uses the existing explicit currency, nominal year and delivery-basis decoder. Discount knots have
@@ -992,9 +993,18 @@ beyond-prefix cash is explicitly deferred. A final zero charge releases the iden
 payment inputs, so later payment cannot reopen it. Actual payment amounts can differ from the liability
 and retain their exact settlement residual.
 
+Each optional partial payment has the full payment fields plus a nonnegative rational `remaining_quanta`
+valuation excluding its paid cash. The same immutable exposure remains open, even with zero remaining
+value. Both schedules share the 512-payment limit and globally unique cash identities. All records for
+one load/component require distinct dates; its full settlement must occur after every installment.
+Partial cash and remaining marks require the actual final outcome and defer together at a truncated
+physical-tick boundary. Existing payment records remain full settlements.
+
 The output is `fconc.dispatch.economics.report.v1`, with `scope: Sim`,
 `conduct_scope: TimingAndCapacityOnly` for unqualified execution or
-`TimingCapacityAndSuppliedDischargeTerms` for ticketed execution, `accounting_scope: SuppliedAdditiveLossContracts` and
+`TimingCapacityAndSuppliedDischargeTerms` for ticketed execution or
+`TimingCapacitySuppliedDischargeTermsAndActualReleaseLoadLimits` for load-qualified execution,
+`accounting_scope: SuppliedAdditiveLossContracts` and
 `permission_to_release: false`. It preserves planning and actual execution, monetary basis, cash cutoff
 and inclusivity, every recognized/finalized outcome, source physical event indices, generated postings,
 exposure histories, cash flows, applied/deferred payments and all reconciliation totals. A complete physical
@@ -1007,7 +1017,10 @@ The result digest uses domain `fconc.dispatch.economics.report.v1` and the canon
 including the underlying execution, excluding exact input bytes and explanatory metadata. The separate
 `input_digest` binds exact source bytes, and the existing envelope anchor binds the full emitted result.
 Source whitespace can therefore change provenance without changing the economic result digest.
-Ticketed execution adds the full canonical ticket declarations and check records to that hashed execution.
+Ticketed execution adds full canonical ticket declarations and check records to that hashed execution.
+Load-qualified execution additionally retains the unchanged measured-load audits, route bindings and
+actual release checks. Nonempty installment schedules add `applied_partial_payments` and
+`deferred_partial_payments`, each retaining its explicit `remaining_quanta`, to the economic report.
 The underlying `Held` event finalizes service loss and `Retained` finalizes returned-material loss using
 the existing terms. Gate refusals do not create separate economic components or cash transactions.
 

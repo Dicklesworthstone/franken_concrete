@@ -9,15 +9,15 @@ use std::collections::BTreeMap;
 
 pub(super) const INPUT_SCHEMA: &str = "fconc.dispatch.simulate.load-qualified.v1";
 const OUTPUT_SCHEMA: &str = "fconc.dispatch.simulate.load-qualified.report.v1";
-const CONDUCT_SCOPE: &str = "TimingCapacitySuppliedDischargeTermsAndActualReleaseLoadLimits";
+pub(super) const CONDUCT_SCOPE: &str = "TimingCapacitySuppliedDischargeTermsAndActualReleaseLoadLimits";
 
-struct Prepared {
-    ticketed: execution_tickets::Prepared,
-    evidence: EvidenceSet,
-    supplied: BTreeMap<LoadKey, Json>,
+pub(super) struct Prepared {
+    pub(super) ticketed: execution_tickets::Prepared,
+    pub(super) evidence: EvidenceSet,
+    pub(super) supplied: BTreeMap<LoadKey, Json>,
 }
 
-fn prepare(doc: &Json, digest: &str) -> Result<Prepared, CliError> {
+pub(super) fn prepare(doc: &Json, digest: &str) -> Result<Prepared, CliError> {
     s::object(doc, "actual-load-qualified simulation", &["schema", "simulation", "route_segments", "load_evidence"])?;
     if string(doc, "schema")? != INPUT_SCHEMA {
         return Err(CliError::usage(format!("expected {INPUT_SCHEMA}")));
@@ -147,6 +147,41 @@ fn declarations(evidence: &EvidenceSet, supplied: &BTreeMap<LoadKey, Json>) -> J
     )
 }
 
+pub(super) fn execution_fields(
+    physical: &fconc_core::dispatch::simulation::Report,
+    strategy: &str,
+    tickets: &fconc_core::dispatch::simulation::tickets::TicketSet,
+    ticket_checks: &[fconc_core::dispatch::simulation::tickets::Check],
+    evidence: &EvidenceSet,
+    supplied: &BTreeMap<LoadKey, Json>,
+    load_checks: &[Check],
+) -> Vec<(&'static str, Json)> {
+    let mut execution = execution_tickets::execution_fields(physical, strategy, tickets, ticket_checks);
+    execution.iter_mut().find(|(name, _)| *name == "conduct_scope").expect("ticket scope").1 = Json::str(CONDUCT_SCOPE);
+    execution.extend([
+        ("load_prediction", Json::str("NominalOutboundFromActualReleaseWithoutFutureRealizedDisruptions")),
+        ("load_audit_digest_scope", Json::str("ContainingDispatchInputFile")),
+        (
+            "route_segments",
+            Json::Arr(
+                evidence
+                    .route_segments
+                    .iter()
+                    .map(|(route, segments)| {
+                        Json::obj(vec![
+                            ("route", Json::str(route)),
+                            ("segments", Json::Arr(segments.iter().map(|segment| Json::str(segment)).collect())),
+                        ])
+                    })
+                    .collect(),
+            ),
+        ),
+        ("load_evidence", declarations(evidence, supplied)),
+        ("load_checks", Json::Arr(load_checks.iter().map(|row| check(row, supplied)).collect())),
+    ]);
+    execution
+}
+
 pub(super) fn run_input(input: s::ScenarioInput) -> Result<(VerbOutput, Option<&'static str>), CliError> {
     let prepared = prepare(&input.value, &input.digest.to_hex())?;
     let route = prepared.ticketed.simulation;
@@ -162,35 +197,15 @@ pub(super) fn run_input(input: s::ScenarioInput) -> Result<(VerbOutput, Option<&
     } else {
         None
     });
-    let mut execution = execution_tickets::execution_fields(
+    let execution = execution_fields(
         &report.ticketed.physical,
         &route.strategy,
         &prepared.ticketed.tickets,
         &report.ticketed.checks,
+        &prepared.evidence,
+        &prepared.supplied,
+        &report.checks,
     );
-    execution.iter_mut().find(|(name, _)| *name == "conduct_scope").expect("ticket scope").1 = Json::str(CONDUCT_SCOPE);
-    execution.extend([
-        ("load_prediction", Json::str("NominalOutboundFromActualReleaseWithoutFutureRealizedDisruptions")),
-        ("load_audit_digest_scope", Json::str("ContainingDispatchInputFile")),
-        (
-            "route_segments",
-            Json::Arr(
-                prepared
-                    .evidence
-                    .route_segments
-                    .iter()
-                    .map(|(route, segments)| {
-                        Json::obj(vec![
-                            ("route", Json::str(route)),
-                            ("segments", Json::Arr(segments.iter().map(|segment| Json::str(segment)).collect())),
-                        ])
-                    })
-                    .collect(),
-            ),
-        ),
-        ("load_evidence", declarations(&prepared.evidence, &prepared.supplied)),
-        ("load_checks", Json::Arr(report.checks.iter().map(|row| check(row, &prepared.supplied)).collect())),
-    ]);
     let digest = hash_domain(OUTPUT_SCHEMA, Json::obj(execution.clone()).encode().as_bytes());
     let mut fields = vec![
         ("schema", Json::str(OUTPUT_SCHEMA)),

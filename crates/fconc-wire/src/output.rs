@@ -667,7 +667,20 @@ pub fn schema_json(id: &str) -> Option<Json> {
         fields.push(("simulation_variants", Json::Arr(vec![
             Json::str("fconc.dispatch.simulate.routes.v1"),
             Json::str("fconc.dispatch.simulate.ticketed.v1"),
+            Json::str("fconc.dispatch.simulate.load-qualified.v1"),
         ])));
+        fields.push(("optional_contract_fields", Json::Arr(vec![Json::str("partial_payments")])));
+        fields.push(("partial_payments", Json::str(
+            "Each installment has the complete payment fields plus nonnegative exact remaining_quanta for unpaid loss, excluding its cash. A zero remainder stays open. Full and partial schedules share 512 records and unique cash IDs; one load/component has distinct dates and its full settlement follows all installments. Both require an actual final outcome and defer together at incomplete event ticks.",
+        )));
+    }
+    if id == "FMT-DISPATCH-ECONOMICS-OUT-1" {
+        fields.push(("conditional_fields", Json::Arr(vec![
+            Json::str("applied_partial_payments"), Json::str("deferred_partial_payments"),
+        ])));
+        fields.push(("conditional_fields_when", Json::str(
+            "Present only when contract.partial_payments is nonempty; each retains the original payment fields and explicit remaining_quanta. Legacy full-only outputs preserve their field set and result digest.",
+        )));
     }
     if matches!(id, "FMT-TWIN-BOUNDS-IN-1" | "FMT-TWIN-BOUNDS-OUT-1") {
         fields.push(("model", Json::str(

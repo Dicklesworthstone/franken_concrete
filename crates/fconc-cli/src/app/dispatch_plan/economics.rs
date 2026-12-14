@@ -1,9 +1,14 @@
 //! Execution-derived additive loss exposures with explicit dated cash settlements.
 
 use super::super::econ as wire;
-use super::{CliError, Json, JsonDocument, VerbOutput, execution_tickets, instant, s, simulation, string, window};
+use super::{
+    CliError, Json, JsonDocument, VerbOutput, execution_load_limits, execution_tickets, instant, s, simulation, string,
+    window,
+};
 use fconc_core::blake3::hash_domain;
-use fconc_core::dispatch::economics::{self, Component, Contract, Outcome, Payment, PostingRecord, Terms, Trigger};
+use fconc_core::dispatch::economics::{
+    self, Component, Contract, ExecutionAdmission, Outcome, PartialPayment, Payment, PostingRecord, Terms, Trigger,
+};
 use fconc_core::dispatch::simulation::LoadKey;
 use fconc_core::econ::{CashClass, DatedDiscount, ExactMoney, ExposureState, ExposureTransition};
 use fconc_core::time::ConcreteTime as Time;
@@ -45,6 +50,19 @@ fn class_name(class: CashClass) -> &'static str {
 
 fn payment(row: &Json) -> Result<Payment, CliError> {
     s::object(row, "payment", &["id", "pour", "load", "component", "at_us", "quanta", "entity", "class"])?;
+    payment_fields(row)
+}
+
+fn partial_payment(row: &Json) -> Result<PartialPayment, CliError> {
+    s::object(
+        row,
+        "partial payment",
+        &["id", "pour", "load", "component", "at_us", "quanta", "entity", "class", "remaining_quanta"],
+    )?;
+    Ok(PartialPayment { payment: payment_fields(row)?, remaining_quanta: value(row, "remaining_quanta")? })
+}
+
+fn payment_fields(row: &Json) -> Result<Payment, CliError> {
     let class = match string(row, "class")?.as_str() {
         "operating" => CashClass::Operating,
         "investing" => CashClass::Investing,
@@ -64,8 +82,12 @@ fn payment(row: &Json) -> Result<Payment, CliError> {
     })
 }
 
-fn contract(doc: &Json) -> Result<Contract, CliError> {
-    s::object(doc, "economic contract", &["project", "period", "money", "discounts", "terms", "payments"])?;
+fn contract(doc: &Json) -> Result<(Contract, Vec<PartialPayment>), CliError> {
+    s::object(
+        doc,
+        "economic contract",
+        &["project", "period", "money", "discounts", "terms", "payments", "partial_payments"],
+    )?;
     let period = s::required(doc, "period")?;
     s::object(period, "economic period", &["start_us", "end_us"])?;
     let mut terms = BTreeMap::new();
@@ -107,14 +129,22 @@ fn contract(doc: &Json) -> Result<Contract, CliError> {
         .collect::<Result<Vec<_>, CliError>>()?;
     let payments =
         s::array(s::required(doc, "payments")?, "payments")?.iter().map(payment).collect::<Result<Vec<_>, _>>()?;
-    Ok(Contract {
-        project: s::hash(s::required(doc, "project")?, "project")?,
-        period: window(period, "start_us", "end_us")?,
-        basis: wire::monetary_basis(s::required(doc, "money")?)?,
-        discounts,
-        terms,
-        payments,
-    })
+    let partial_payments = doc
+        .get("partial_payments")
+        .map(|rows| s::array(rows, "partial_payments")?.iter().map(partial_payment).collect::<Result<Vec<_>, _>>())
+        .transpose()?
+        .unwrap_or_default();
+    Ok((
+        Contract {
+            project: s::hash(s::required(doc, "project")?, "project")?,
+            period: window(period, "start_us", "end_us")?,
+            basis: wire::monetary_basis(s::required(doc, "money")?)?,
+            discounts,
+            terms,
+            payments,
+        },
+        partial_payments,
+    ))
 }
 
 fn clock(value: Option<Time>) -> Json {
@@ -203,6 +233,12 @@ fn payment_json(value: &Payment) -> Json {
     ])
 }
 
+fn partial_payment_json(value: &PartialPayment) -> Json {
+    let Json::Obj(mut fields) = payment_json(&value.payment) else { unreachable!("payment object") };
+    fields.push(("remaining_quanta".to_owned(), wire::fraction(value.remaining_quanta)));
+    Json::Obj(fields)
+}
+
 pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>), CliError> {
     let input = s::load(args).map_err(|mut error| {
         if error.exit == 5 {
@@ -214,36 +250,57 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
     if string(&input.value, "schema")? != "fconc.dispatch.economics.v1" {
         return Err(CliError::usage("expected fconc.dispatch.economics.v1"));
     }
-    let supplied_contract = contract(s::required(&input.value, "contract")?)?;
+    let (supplied_contract, partial_payments) = contract(s::required(&input.value, "contract")?)?;
     let supplied_simulation = s::required(&input.value, "simulation")?;
-    let (prepared, tickets) = if matches!(
+    let (prepared, tickets, load_evidence) = if matches!(
+        supplied_simulation.get("schema"),
+        Some(Json::Str(schema)) if schema == execution_load_limits::INPUT_SCHEMA
+    ) {
+        let prepared = execution_load_limits::prepare(supplied_simulation, &input.digest.to_hex())?;
+        (prepared.ticketed.simulation, Some(prepared.ticketed.tickets), Some((prepared.evidence, prepared.supplied)))
+    } else if matches!(
         supplied_simulation.get("schema"),
         Some(Json::Str(schema)) if schema == execution_tickets::INPUT_SCHEMA
     ) {
         let prepared = execution_tickets::prepare(supplied_simulation, &input.digest.to_hex())?;
-        (prepared.simulation, Some(prepared.tickets))
+        (prepared.simulation, Some(prepared.tickets), None)
     } else {
-        (simulation::prepare(supplied_simulation, &input.digest.to_hex())?, None)
+        (simulation::prepare(supplied_simulation, &input.digest.to_hex())?, None, None)
     };
-    let (report, checks) = if let Some(tickets) = &tickets {
-        let result = economics::run_with_tickets(
-            &prepared.expanded,
-            &prepared.selection,
-            &prepared.scenario,
-            tickets,
-            &supplied_contract,
-        )?;
-        (result.economic, result.checks)
-    } else {
-        (economics::run(&prepared.expanded, &prepared.selection, &prepared.scenario, &supplied_contract)?, Vec::new())
+    let admission = match (&tickets, &load_evidence) {
+        (Some(tickets), Some((evidence, _))) => ExecutionAdmission::LoadQualified { tickets, evidence },
+        (Some(tickets), None) => ExecutionAdmission::Ticketed(tickets),
+        (None, None) => ExecutionAdmission::TimingOnly,
+        (None, Some(_)) => return Err(CliError::usage("actual load admission requires supplied ticket evidence")),
     };
-    let (execution, conduct_scope) = if let Some(tickets) = &tickets {
-        (
-            execution_tickets::execution_fields(&report.physical, &prepared.strategy, tickets, &checks),
+    let checked = economics::run_with_partial_payments(
+        &prepared.expanded,
+        &prepared.selection,
+        &prepared.scenario,
+        admission,
+        &supplied_contract,
+        &partial_payments,
+    )?;
+    let report = checked.economic;
+    let (execution, conduct_scope) = match (&tickets, &load_evidence) {
+        (Some(tickets), Some((evidence, supplied))) => (
+            execution_load_limits::execution_fields(
+                &report.physical,
+                &prepared.strategy,
+                tickets,
+                &checked.ticket_checks,
+                evidence,
+                supplied,
+                &checked.load_checks,
+            ),
+            execution_load_limits::CONDUCT_SCOPE,
+        ),
+        (Some(tickets), None) => (
+            execution_tickets::execution_fields(&report.physical, &prepared.strategy, tickets, &checked.ticket_checks),
             execution_tickets::CONDUCT_SCOPE,
-        )
-    } else {
-        (simulation::execution_fields(&report.physical, &prepared.strategy), "TimingAndCapacityOnly")
+        ),
+        (None, None) => (simulation::execution_fields(&report.physical, &prepared.strategy), "TimingAndCapacityOnly"),
+        (None, Some(_)) => return Err(CliError::usage("actual load admission requires supplied ticket evidence")),
     };
     let degraded = simulation::degraded(report.physical.stop).or(if prepared.planning_limited {
         Some("The dispatch planner reached its search budget; economic results describe only its supplied execution.")
@@ -291,6 +348,18 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
             ]),
         ),
     ];
+    if !partial_payments.is_empty() {
+        economic_fields.extend([
+            (
+                "applied_partial_payments",
+                Json::Arr(report.applied_partial_payments.iter().map(partial_payment_json).collect()),
+            ),
+            (
+                "deferred_partial_payments",
+                Json::Arr(report.deferred_partial_payments.iter().map(partial_payment_json).collect()),
+            ),
+        ]);
+    }
     let digest =
         hash_domain("fconc.dispatch.economics.report.v1", Json::obj(economic_fields.clone()).encode().as_bytes());
     let mut fields = vec![
@@ -308,7 +377,8 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
     fields.push(("limitations", Json::Arr(vec![
         Json::str("Supplied additive loss contracts and initial valuations applied to an internally executed finite route scenario. No revenue, profit, policy score, calibrated consequence law or sealer qualification."),
         Json::str("Every requested load retains its service obligation, including unselected demand. Return exposures begin only when a batch actually acquires material."),
-        Json::str("Retained-material valuation does not dispose of concrete or free its truck. Economic finalization does not imply payment; cash comes only from explicit dated full settlements."),
+        Json::str("Retained-material valuation does not dispose of concrete or free its truck. Economic finalization does not imply payment; cash comes only from explicit dated full or partial payments after the actual contractual outcome."),
+        Json::str("Each partial payment carries an explicit unpaid-loss valuation excluding prior and attached cash. A zero remainder keeps the exposure open. Payment dates within one component must be distinct; future installments do not change earlier postings."),
         Json::str("Rates are exact monetary quanta per microsecond or per cubic yard. Discount factors use the supplied exact piecewise-linear curve; no extrapolation or discount-market inference."),
         Json::str("A partial execution retains unresolved liabilities and defers payments beyond its cash boundary. At an event/work-limit boundary, same-time payments are also deferred."),
     ])));

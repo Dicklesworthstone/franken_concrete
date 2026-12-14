@@ -634,6 +634,7 @@ covered period, monetary basis, discount curve and any actual payment records.
 fconc dispatch economics --input fixtures/dispatch/economics.json
 fconc dispatch economics --input fixtures/dispatch/economics_cancellation.json
 fconc dispatch economics --input fixtures/dispatch/economics_ticketed_queue.json
+fconc dispatch economics --input fixtures/dispatch/economics_load_installments.json
 fconc robot-docs schema FMT-DISPATCH-ECONOMICS-OUT-1
 ```
 
@@ -641,7 +642,8 @@ Each requested load recognizes a service obligation. Actual discharge completion
 charge; cancelled or unserved work uses the corresponding supplied contract charge. A separate returned-material
 obligation begins only when batching actually starts. Delivery releases that obligation, while an actual
 retained return values the material still in truck custody. The same economic identity survives price,
-schedule and execution changes. A liability becomes cash only through an explicit dated full settlement.
+schedule and execution changes. Actual cash comes only from explicit dated payments. Full settlement closes the exposure; an explicit
+installment records cash and separately values the unpaid balance while preserving its identity.
 
 The first fixture supplies a USD 2026 contract charging $3 per minute of late completion. Its expected
 physical finish times are 12, 21 and 17 minutes against promises at 8, 12 and 16 minutes: $12 + $27 + $3
@@ -658,14 +660,25 @@ The cancellation fixture retains eight yards on the truck. Its $10 service conse
 consequence remain distinct; the $9 payment settles service only. Valuing or settling returned material
 never clears the physical custody record.
 
-The nested `simulation` can also use the ticketed wrapper. Economics then consumes the same internally
+The nested `simulation` can also use the ticketed or measured-load-qualified wrapper. Economics then consumes the same internally
 checked execution and binds its complete ticket checks and terms. The queue fixture produces $12 and $3
 of service delay for the two delivered loads, $100 of unserved service for beta, and $14 for its retained
 seven yards: $129 of open liability and zero cash. These consequences arise from the actual `Held` and
 `Retained` events; a refusal code is not a separate priced loss.
 
+Optional `contract.partial_payments` records use the full payment fields plus `remaining_quanta`, an exact
+valuation of the unpaid loss excluding the recorded cash. Installments require actual finalized outcomes;
+a zero remainder stays open until a later final settlement. Cash identities are globally unique, each
+load/component has distinct payment dates, and its final settlement follows every installment.
+
+The load-and-installments fixture holds eight yards when a permit expires before nominal arrival. It
+records a $30 service installment with an $80 remainder at minute 10, a $5 material installment with a
+$10 remainder at minute 12, and a $90 final service payment at minute 20. Under its explicit discount
+curve, $125 cash has PV $103.40; the open material liability has PV $8.80. Accounted PV is exactly
+$112.20, with zero reconciliation residual. None of these payments clears the retained truck.
+
 The output includes the underlying execution, every exposure and causal posting, applied and deferred
-payments, and exact PV reconciliation. Amounts preserve monetary quanta and rational discounting. The
+full/partial payments, and exact PV reconciliation. Amounts preserve monetary quanta and rational discounting. The
 supplied positive discount knots use exact linear interpolation with no extrapolation.
 
 Partial execution retains unresolved obligations and defers payments outside its safe event prefix.

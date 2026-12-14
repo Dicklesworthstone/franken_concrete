@@ -748,3 +748,426 @@ fn missing_ticket_evidence_cannot_be_replaced_by_a_priced_unserved_outcome() {
         economics::run_with_tickets(&expanded, &selected, &scenario(60), &BTreeMap::new(), &contract(&expanded));
     assert_eq!(result.unwrap_err().code, fconc_core::refusal::RefusalCode::DischargeTermUnmet);
 }
+
+mod qualified_cash {
+    use super::*;
+    use fconc_core::dispatch::economics::{ExecutionAdmission, PartialPayment};
+    use fconc_core::dispatch::simulation::load_limits::{Evidence, EvidenceSet};
+    use fconc_core::dispatch::tickets::Contact;
+    use fconc_core::econ::ExposureTransition;
+    use fconc_core::load_limits::{
+        AuditContext, AuditInput, CheckKind, CheckScope, Constraint, GrossObservation, Limit, Observation, PermitScope,
+        RulePin,
+    };
+    use fconc_core::refusal::RefusalCode;
+    use fconc_core::units::exact::Rational as Exact;
+
+    fn installment(id: &str, component: Component, at: i64, cash: i128, remaining: Rational) -> PartialPayment {
+        PartialPayment { payment: payment(id, component, at, cash), remaining_quanta: remaining }
+    }
+
+    fn load_evidence(permit_until: i64) -> EvidenceSet {
+        let pin = RulePin {
+            id: "supplied-rule".into(),
+            edition: "sim-1".into(),
+            source: "supplied-source".into(),
+            precedence: vec!["supplied-rule".into()],
+        };
+        let observed = |value| Observation {
+            value: Exact::from_integer(value),
+            uncertainty: Exact::from_integer(0),
+            evidence: Some("supplied-scale-reading".into()),
+        };
+        let segments = vec!["segment".to_owned()];
+        let audit = AuditInput {
+            context: AuditContext {
+                vehicle: "A".into(),
+                route_segments: segments.clone(),
+                at_micros: 2,
+                axle_count: Some(4),
+                route_rule: Some(pin.clone()),
+            },
+            gross: GrossObservation {
+                tare: Some(observed(28_000)),
+                batches: vec![observed(30_000)],
+                retained: Some(observed(0)),
+                fuel_water: Some(observed(0)),
+            },
+            required_constraints: vec!["permit".into()],
+            constraints: vec![Constraint {
+                id: "permit".into(),
+                kind: CheckKind::Permit,
+                scope: CheckScope::Gross,
+                rule: Some(pin),
+                limit: Some(Limit::Fixed(Exact::from_integer(70_000))),
+                observation: None,
+                permit: Some(PermitScope {
+                    evidence: Some("supplied-permit".into()),
+                    vehicle: "A".into(),
+                    route_segments: segments.clone(),
+                    valid_from_micros: 0,
+                    valid_until_micros: permit_until,
+                }),
+            }],
+        };
+        EvidenceSet {
+            route_segments: BTreeMap::from([("road".into(), segments)]),
+            loads: BTreeMap::from([(
+                key("order", "load"),
+                Evidence {
+                    route: "road".into(),
+                    volume_yd3: 8,
+                    observed_at: T(2),
+                    available_at: T(2),
+                    valid_until: T(100),
+                    audit,
+                },
+            )]),
+        }
+    }
+
+    #[test]
+    fn two_installments_and_final_cash_use_their_own_dates_and_one_exposure() {
+        let (expanded, selected) = one();
+        let mut prices = contract(&expanded);
+        prices.discounts = vec![knot(0, Rational::ONE), knot(20, q(4, 5)), knot(100, q(4, 5))];
+        prices.payments.push(payment("final", Component::Service, 20, 6));
+        let installments = vec![
+            installment("second", Component::Service, 16, 3, q(5, 1)),
+            installment("first", Component::Service, 14, 4, q(9, 1)),
+        ];
+        let run = |partials: &[PartialPayment]| {
+            economics::run_with_partial_payments(
+                &expanded,
+                &selected,
+                &delayed(),
+                ExecutionAdmission::TimingOnly,
+                &prices,
+                partials,
+            )
+            .unwrap()
+        };
+        let checked = run(&installments);
+        let report = &checked.economic;
+        assert!(checked.ticket_checks.is_empty() && checked.load_checks.is_empty());
+        assert_eq!(report.book.cash_flows().count(), 3);
+        assert_eq!(report.book.totals().cash().quanta(), 13);
+        // 4*.86 + 3*.84 + 6*.80 = 10.76; the final contract charge was 12*.88 = 10.56.
+        assert_eq!(report.book.totals().cash_pv().quanta(), q(269, 25));
+        assert_eq!(report.book.totals().settlement_residual_pv().quanta(), q(1, 5));
+        assert_eq!(report.book.totals().open_liability_pv().quanta(), Rational::ZERO);
+        assert_eq!(
+            report.applied_partial_payments.iter().map(|p| p.payment.at).collect::<Vec<_>>(),
+            vec![T(14), T(16)]
+        );
+        assert_eq!(report.applied_payments.len(), 1);
+        let service = exposure(report, &key("order", "load"), Component::Service);
+        assert_eq!(service.state(), ExposureState::Settled);
+        assert!(report.book.cash_flows().all(|cash| cash.exposure() == service.id()));
+        let mut reversed = installments.clone();
+        reversed.reverse();
+        let reordered = run(&reversed);
+        assert_eq!(report.postings, reordered.economic.postings);
+        assert_eq!(report.book, reordered.economic.book);
+        let plain = economics::run(&expanded, &selected, &delayed(), &prices).unwrap();
+        assert_eq!(prefix(report, T(12)), prefix(&plain, T(12)), "future cash cannot change physical-derived marks");
+        assert_eq!(service_ids(report), service_ids(&plain));
+        reconciles(report);
+    }
+
+    #[test]
+    fn zero_unpaid_mark_keeps_identity_open_and_does_not_consume_a_future_payment() {
+        let (expanded, selected) = one();
+        let mut prices = contract(&expanded);
+        prices.payments.push(payment("later-final", Component::Service, 80, 6));
+        let installments = [
+            installment("first-zero", Component::Service, 14, 4, Rational::ZERO),
+            installment("later-remainder", Component::Service, 16, 3, q(5, 1)),
+        ];
+        let mut sim = delayed();
+        sim.until = T(15);
+        let short = economics::run_with_partial_payments(
+            &expanded,
+            &selected,
+            &sim,
+            ExecutionAdmission::TimingOnly,
+            &prices,
+            &installments,
+        )
+        .unwrap()
+        .economic;
+        let service = exposure(&short, &key("order", "load"), Component::Service);
+        assert_eq!(service.state(), ExposureState::Open);
+        assert_eq!(service.value().quanta(), Rational::ZERO);
+        assert_eq!(short.book.totals().cash().quanta(), 4);
+        assert_eq!((short.applied_partial_payments.len(), short.deferred_partial_payments.len()), (1, 1));
+        assert_eq!(short.deferred_payments.len(), 1);
+        let full = economics::run_with_partial_payments(
+            &expanded,
+            &selected,
+            &delayed(),
+            ExecutionAdmission::TimingOnly,
+            &prices,
+            &installments,
+        )
+        .unwrap()
+        .economic;
+        assert_eq!(prefix(&short, T(15)), prefix(&full, T(15)));
+        assert_eq!(exposure(&full, &key("order", "load"), Component::Service).id(), service.id());
+        assert_eq!(exposure(&full, &key("order", "load"), Component::Service).value().quanta(), q(5, 1));
+        assert_eq!(full.book.totals().cash().quanta(), 7);
+        assert_eq!(full.deferred_payments.len(), 1);
+        reconciles(&short);
+        reconciles(&full);
+    }
+
+    #[test]
+    fn load_refusal_prices_actual_service_and_retention_once_without_releasing_custody() {
+        let (expanded, selected) = one();
+        let tickets = execution_tickets(&expanded, Contact::FreshBatchStart);
+        let evidence = load_evidence(3); // Valid at departure 2, but expires before nominal arrival 4.
+        let mut prices = contract(&expanded);
+        prices.payments.push(payment("service-final", Component::Service, 10, 32));
+        let installments = [
+            installment("service-part", Component::Service, 5, 10, q(35, 1)),
+            installment("return-part", Component::ReturnedMaterial, 6, 4, q(12, 1)),
+        ];
+        let checked = economics::run_with_partial_payments(
+            &expanded,
+            &selected,
+            &scenario(60),
+            ExecutionAdmission::LoadQualified { tickets: &tickets, evidence: &evidence },
+            &prices,
+            &installments,
+        )
+        .unwrap();
+        let report = &checked.economic;
+        assert_eq!(checked.load_checks.len(), 1);
+        let check = &checked.load_checks[0];
+        assert_eq!(check.refusal, Some(RefusalCode::LoadPermitInvalid));
+        assert!(check.audit.as_ref().unwrap().admissible, "unchanged point audit alone would pass");
+        assert!(checked.ticket_checks[0].result.is_ok(), "ticket and load checks remain independent");
+        assert_eq!(report.physical.events[check.event_index].kind, EventKind::Held);
+        let service = report.outcomes.iter().find(|outcome| outcome.component == Component::Service).unwrap();
+        assert_eq!(service.source_event, Some(check.event_index));
+        let material = report.outcomes.iter().find(|outcome| outcome.component == Component::ReturnedMaterial).unwrap();
+        assert_eq!(report.physical.events[material.source_event.unwrap()].kind, EventKind::Retained);
+        assert_eq!(report.book.exposures().count(), 2, "there is no additional priced gate-refusal exposure");
+        assert_eq!(report.book.totals().cash().quanta(), 46);
+        assert_eq!(report.book.totals().open_liability_pv().quanta(), q(12, 1));
+        assert_eq!(report.book.totals().accounted_pv().unwrap().quanta(), q(58, 1));
+        assert_eq!((report.physical.delivered_yd3, report.physical.retained_yd3), (0, 8));
+        assert_eq!(report.physical.loads[0].status, Status::Retained);
+        assert_eq!(report.physical.loads[0].actual.ready, None);
+        // Even explicit full payment of the returned-material component cannot free its truck.
+        prices.payments.push(payment("return-final", Component::ReturnedMaterial, 10, 12));
+        let paid = economics::run_with_partial_payments(
+            &expanded,
+            &selected,
+            &scenario(60),
+            ExecutionAdmission::LoadQualified { tickets: &tickets, evidence: &evidence },
+            &prices,
+            &installments,
+        )
+        .unwrap()
+        .economic;
+        assert_eq!(paid.book.totals().open_liability_pv().quanta(), Rational::ZERO);
+        assert_eq!(paid.physical.events, report.physical.events);
+        assert_eq!(paid.physical.loads[0].actual.ready, None);
+        reconciles(report);
+        reconciles(&paid);
+    }
+
+    #[test]
+    fn load_checks_and_contract_prices_remain_independent_and_legacy_results_are_preserved() {
+        let (expanded, selected) = one();
+        let tickets = execution_tickets(&expanded, Contact::FreshBatchStart);
+        let mut prices = contract(&expanded);
+        let accepted =
+            economics::run_with_load_limits(&expanded, &selected, &scenario(60), &tickets, &load_evidence(4), &prices)
+                .unwrap();
+        let ticketed = economics::run_with_tickets(&expanded, &selected, &scenario(60), &tickets, &prices).unwrap();
+        assert!(accepted.load_checks[0].admitted);
+        assert_eq!(accepted.economic.postings, ticketed.economic.postings);
+        assert_eq!(accepted.economic.physical.events, ticketed.economic.physical.events);
+        let refused = economics::run_with_load_limits(
+            &expanded,
+            &selected,
+            &scenario(60),
+            &tickets,
+            &EvidenceSet::default(),
+            &prices,
+        )
+        .unwrap();
+        prices.terms.get_mut(&key("order", "load")).unwrap().unserved_quanta = q(40_000_000, 1);
+        let repriced = economics::run_with_load_limits(
+            &expanded,
+            &selected,
+            &scenario(60),
+            &tickets,
+            &EvidenceSet::default(),
+            &prices,
+        )
+        .unwrap();
+        assert_eq!(refused.load_checks[0].refusal, Some(RefusalCode::LegalLoadExceeded));
+        assert_eq!(refused.economic.physical.events, repriced.economic.physical.events);
+        assert_eq!(service_ids(&refused.economic), service_ids(&repriced.economic));
+        assert_eq!(refused.load_checks[0].refusal, repriced.load_checks[0].refusal);
+        assert_eq!(refused.load_checks[0].event_index, repriced.load_checks[0].event_index);
+        assert_ne!(refused.economic.book.totals(), repriced.economic.book.totals());
+        assert_eq!(
+            economics::run_with_load_limits(
+                &expanded,
+                &selected,
+                &scenario(60),
+                &BTreeMap::new(),
+                &load_evidence(4),
+                &prices,
+            )
+            .unwrap_err()
+            .code,
+            RefusalCode::DischargeTermUnmet
+        );
+    }
+
+    #[test]
+    fn incomplete_refusal_tick_defers_cash_and_its_remainder_without_ghost_postings() {
+        let (expanded, selected) = one();
+        let tickets = execution_tickets(&expanded, Contact::FreshBatchStart);
+        let evidence = load_evidence(3);
+        let prices = contract(&expanded);
+        let full =
+            economics::run_with_load_limits(&expanded, &selected, &scenario(60), &tickets, &evidence, &prices).unwrap();
+        let held = &full.load_checks[0];
+        let installment = installment("cutoff-cash", Component::Service, held.at.0, 10, q(20, 1));
+        let mut sim = scenario(60);
+        sim.max_events = held.event_index + 1;
+        let checked = economics::run_with_partial_payments(
+            &expanded,
+            &selected,
+            &sim,
+            ExecutionAdmission::LoadQualified { tickets: &tickets, evidence: &evidence },
+            &prices,
+            &[installment],
+        )
+        .unwrap();
+        let report = &checked.economic;
+        assert_eq!(report.physical.stop, Stop::EventLimit);
+        assert_eq!(report.book.totals().cash().quanta(), 0);
+        assert_eq!(report.book.totals().open_liability_pv().quanta(), q(45, 1));
+        assert!(report.applied_partial_payments.is_empty());
+        assert_eq!(report.deferred_partial_payments.len(), 1);
+        assert!(
+            !report
+                .postings
+                .iter()
+                .any(|posting| matches!(posting.event.transition(), ExposureTransition::PartiallySettle { .. }))
+        );
+        assert!(
+            !report.outcomes.iter().find(|outcome| outcome.component == Component::ReturnedMaterial).unwrap().finalized
+        );
+        assert_eq!(checked.load_checks[0].event_index, held.event_index);
+        for events in 1..=full.economic.physical.events.len() {
+            sim.max_events = events;
+            let prefix =
+                economics::run_with_load_limits(&expanded, &selected, &sim, &tickets, &evidence, &prices).unwrap();
+            for check in &prefix.load_checks {
+                let event = &prefix.economic.physical.events[check.event_index];
+                assert_eq!(event.load.as_ref(), Some(&check.load));
+                assert_eq!(event.at, check.at);
+            }
+            reconciles(&prefix.economic);
+        }
+        reconciles(report);
+    }
+
+    #[test]
+    fn invalid_installment_dates_remainders_and_reused_cash_fail_closed() {
+        let (expanded, selected) = one();
+        let prices = contract(&expanded);
+        let valid = installment("part", Component::Service, 14, 4, q(9, 1));
+        for variant in 0..9 {
+            let mut prices = prices.clone();
+            let mut partials = vec![valid.clone()];
+            let code = match variant {
+                0 => {
+                    partials[0].payment.at = T(11);
+                    RefusalCode::InfeasibleAction
+                }
+                1 => {
+                    partials[0].remaining_quanta = q(-1, 1);
+                    RefusalCode::InfeasibleAction
+                }
+                2 => {
+                    partials[0].payment.quanta = -1;
+                    RefusalCode::InfeasibleAction
+                }
+                3 => {
+                    partials[0].payment.component = Component::ReturnedMaterial;
+                    RefusalCode::ExposureDoubleCounted
+                }
+                4 => {
+                    partials.push(valid.clone());
+                    RefusalCode::ExposureDoubleCounted
+                }
+                5 => {
+                    prices.payments.push(payment("part", Component::Service, 20, 8));
+                    RefusalCode::ExposureDoubleCounted
+                }
+                6 => {
+                    partials.push(installment("same-date", Component::Service, 14, 1, q(8, 1)));
+                    RefusalCode::InfeasibleAction
+                }
+                7 => {
+                    prices.payments.push(payment("earlier-full", Component::Service, 13, 12));
+                    RefusalCode::ExposureDoubleCounted
+                }
+                8 => {
+                    partials[0].payment.load.load = "absent".into();
+                    RefusalCode::InfeasibleAction
+                }
+                _ => unreachable!(),
+            };
+            let error = economics::run_with_partial_payments(
+                &expanded,
+                &selected,
+                &delayed(),
+                ExecutionAdmission::TimingOnly,
+                &prices,
+                &partials,
+            )
+            .unwrap_err();
+            assert_eq!(error.code, code, "variant {variant}");
+        }
+        let mut prices = prices;
+        prices.discounts = vec![knot(0, Rational::ONE), knot(20, q(2, 1)), knot(100, q(2, 1))];
+        let overflow = installment("overflow", Component::Service, 20, 1, q(i128::MAX, 1));
+        assert_eq!(
+            economics::run_with_partial_payments(
+                &expanded,
+                &selected,
+                &delayed(),
+                ExecutionAdmission::TimingOnly,
+                &prices,
+                &[overflow],
+            )
+            .unwrap_err()
+            .code,
+            RefusalCode::QuantityOverflow
+        );
+        let too_many = vec![valid; economics::MAX_PAYMENTS + 1];
+        assert_eq!(
+            economics::run_with_partial_payments(
+                &expanded,
+                &selected,
+                &delayed(),
+                ExecutionAdmission::TimingOnly,
+                &prices,
+                &too_many,
+            )
+            .unwrap_err()
+            .code,
+            RefusalCode::InfeasibleAction
+        );
+    }
+}

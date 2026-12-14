@@ -669,11 +669,11 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                 (
                     "dispatch_economics_inputs",
                     Json::Arr(vec![
-                        Json::str("dispatch economics --input PATH accepts fconc.dispatch.economics.v1 containing a route-mode or ticketed route simulation and a complete economic contract."),
+                        Json::str("dispatch economics --input PATH accepts fconc.dispatch.economics.v1 containing a route-mode, ticketed or load-qualified route simulation and a complete economic contract."),
                         Json::str("Every requested pour/load needs terms: promised_by_us, initial service/return valuations, delay quanta per microsecond, unserved/cancellation charges and retained-return quanta per cubic yard."),
                         Json::str("The contract preserves project, covered period and monetary axes. Positive discount knots start at the decision with factor one and use exact interpolation without extrapolation."),
-                        Json::str("Actual lifecycle events drive the same exposure identities through recognition, remeasurement and release. Dated payments are explicit full settlements after final outcomes; a budget-limited boundary defers same-time cash."),
-                        Json::str("Ticketed execution uses the same internally admitted physical run. A ticket refusal affects losses through actual Held and Retained events; no refusal code is itself priced. The hashed execution includes the supplied ticket contracts and causal gate checks."),
+                        Json::str("Actual lifecycle events drive the same exposure identities through recognition, remeasurement and release. payments remain explicit full settlements after final outcomes. Optional partial_payments add remaining_quanta for the unpaid loss; zero remainder stays open. All payments for one load/component need distinct dates, and final settlement follows every installment. A budget-limited boundary defers same-time cash and remaining marks."),
+                        Json::str("Ticketed and load-qualified execution use the same internally admitted physical run. Ticket or measured-load refusal affects losses through actual Held and Retained events; no refusal code is itself priced. The hashed execution retains complete ticket/load declarations and causal gate checks, independently of every economic price or payment."),
                         Json::str("Outputs retain the execution, every causal posting, open obligations, actual cash and an exact zero-residual PV reconciliation. Supplied additive losses do not establish profit, a policy score, sealer qualification or dispatch permission."),
                     ]),
                 ),

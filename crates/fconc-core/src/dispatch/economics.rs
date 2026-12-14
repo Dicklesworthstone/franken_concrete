@@ -20,7 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 /// Maximum supplied discount knots for one bounded scenario.
 pub const MAX_DISCOUNTS: usize = 1_024;
-/// Maximum supplied full settlement records: two distinct components for each of 256 loads.
+/// Maximum combined supplied full and partial payment records for one bounded scenario.
 pub const MAX_PAYMENTS: usize = 512;
 
 /// Structurally distinct additive components under the supplied dispatch contract.
@@ -51,14 +51,17 @@ pub struct Terms {
     pub return_quanta_per_yd3: Rational,
 }
 
-/// A supplied, independently identified full settlement, never inferred from a calculated charge.
+/// Independently identified actual cash, never inferred from a calculated charge.
+///
+/// A record in [`Contract::payments`] is a full settlement. Wrapping it in [`PartialPayment`]
+/// explicitly records an installment instead without changing existing full-payment callers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Payment {
     /// Original immutable cash-source identity, globally unique within this contract.
     pub id: ContentHash,
     /// Original requested load.
     pub load: LoadKey,
-    /// The single additive obligation extinguished by this payment.
+    /// The single additive obligation to which this payment belongs.
     pub component: Component,
     /// Actual payment date. A payment outside the executed economic prefix remains deferred.
     pub at: Time,
@@ -68,6 +71,19 @@ pub struct Payment {
     pub entity: ContentHash,
     /// Actual cash classification; no enterprise/equity boundary is inferred.
     pub class: CashClass,
+}
+
+/// One actual installment and an explicit valuation of the unpaid remainder at its payment date.
+///
+/// The payment must follow the component's actual final contractual outcome. Its remaining value
+/// excludes this and all earlier payments; it is not inferred by subtracting cash from a prior mark.
+/// A zero remaining estimate keeps the same exposure open until a separate full settlement.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PartialPayment {
+    /// Separately identified actual cash, under the same identity/date/class rules as a full payment.
+    pub payment: Payment,
+    /// Nonnegative exact unpaid-loss valuation in the contract's monetary quanta and basis.
+    pub remaining_quanta: Rational,
 }
 
 /// Complete supplied economic assumptions, independent of the simulator's work budget and horizon.
@@ -84,7 +100,8 @@ pub struct Contract {
     pub discounts: Vec<DatedDiscount>,
     /// Exactly one contract for every requested load, including those waitlisted by the selection.
     pub terms: BTreeMap<LoadKey, Terms>,
-    /// At most one full settlement per load/component. No partial settlements or inferred cash.
+    /// At most one full settlement per load/component. Additional installments are supplied separately
+    /// to [`run_with_partial_payments`]; existing payment records always mean full settlement.
     pub payments: Vec<Payment>,
 }
 
@@ -105,7 +122,7 @@ pub enum Trigger {
     Held,
     /// Undelivered concrete completed its return and remains in custody.
     Retained,
-    /// A separately supplied full actual settlement.
+    /// A separately supplied actual full or partial payment.
     Payment,
 }
 
@@ -160,6 +177,10 @@ pub struct Report {
     pub applied_payments: Vec<Payment>,
     /// Supplied payments beyond the safe executed cash prefix; these create no cash or closure.
     pub deferred_payments: Vec<Payment>,
+    /// Actual installments applied at their dates while retaining the same exposure identity.
+    pub applied_partial_payments: Vec<PartialPayment>,
+    /// Installments beyond the safe cash prefix; neither their cash nor their remaining mark is applied.
+    pub deferred_partial_payments: Vec<PartialPayment>,
     /// Cash cutoff: requested horizon on complete execution, otherwise the physical stopping clock.
     pub economic_horizon: Time,
     /// Whether cash at the cutoff is processed. False on a possibly incomplete work/event-budget tick;
@@ -177,6 +198,33 @@ pub struct TicketedReport {
     pub economic: Report,
     /// Release and discharge checks bound to their actual physical outcome events.
     pub checks: Vec<simulation::tickets::Check>,
+}
+
+/// Supplied admission evidence used by the internally executed physical scenario.
+#[derive(Clone, Copy)]
+pub enum ExecutionAdmission<'a> {
+    /// Existing timing and capacity execution, without supplied conduct evidence.
+    TimingOnly,
+    /// Actual release and discharge checks under supplied ticket terms.
+    Ticketed(&'a simulation::tickets::TicketSet),
+    /// Independent ticket and measured-load admission at actual release.
+    LoadQualified {
+        /// Supplied release and discharge ticket evidence.
+        tickets: &'a simulation::tickets::TicketSet,
+        /// Supplied actual measured-load observations and route mappings.
+        evidence: &'a simulation::load_limits::EvidenceSet,
+    },
+}
+
+/// Economic consequences and independent admission checks on one internally generated event tape.
+#[derive(Debug)]
+pub struct QualifiedReport {
+    /// Actual execution, losses, explicit cash and remaining liabilities.
+    pub economic: Report,
+    /// Actual ticket checks, empty for timing-only execution.
+    pub ticket_checks: Vec<simulation::tickets::Check>,
+    /// Actual measured-load checks, empty when no load evidence was requested.
+    pub load_checks: Vec<simulation::load_limits::Check>,
 }
 
 fn duplicate(detail: &str) -> UnitError {
@@ -242,14 +290,19 @@ fn discount(contract: &Contract, at: Time) -> Result<DatedDiscount> {
     }
 }
 
-fn validate_contract(expanded: &Expanded, scenario: &simulation::Scenario, contract: &Contract) -> Result<()> {
+fn validate_contract(
+    expanded: &Expanded,
+    scenario: &simulation::Scenario,
+    contract: &Contract,
+    partial_payments: &[PartialPayment],
+) -> Result<()> {
     let anchor = expanded.instance.as_of;
     if *contract.period.start() > anchor || *contract.period.end() <= scenario.until {
         return Err(invalid("economic period must cover the initial clock and inclusive simulation horizon"));
     }
     if contract.discounts.is_empty()
         || contract.discounts.len() > MAX_DISCOUNTS
-        || contract.payments.len() > MAX_PAYMENTS
+        || contract.payments.len().checked_add(partial_payments.len()).is_none_or(|count| count > MAX_PAYMENTS)
         || contract.terms.len() > 256
     {
         return Err(invalid("dispatch economics requires bounded terms, at most 1024 discount knots and 512 payments"));
@@ -287,15 +340,42 @@ fn validate_contract(expanded: &Expanded, scenario: &simulation::Scenario, contr
         }
     }
     let mut cash_ids = BTreeSet::new();
-    let mut settlements = BTreeSet::new();
+    let mut settlements = BTreeMap::new();
+    let mut payment_dates = BTreeSet::new();
     for payment in &contract.payments {
         if !requested.contains(&payment.load) || payment.at < anchor || payment.quanta < 0 {
             return Err(invalid("payments require known loads, nonnegative actual amounts and nonhistorical dates"));
         }
-        if !cash_ids.insert(payment.id) || !settlements.insert((payment.load.clone(), payment.component)) {
+        if !cash_ids.insert(payment.id)
+            || settlements.insert((payment.load.clone(), payment.component), payment.at).is_some()
+        {
             return Err(duplicate(
                 "cash identities cannot repeat; each load/component permits only one full settlement",
             ));
+        }
+        payment_dates.insert((payment.load.clone(), payment.component, payment.at));
+    }
+    for partial in partial_payments {
+        let payment = &partial.payment;
+        if !requested.contains(&payment.load)
+            || payment.at < anchor
+            || payment.quanta < 0
+            || partial.remaining_quanta < Rational::ZERO
+        {
+            return Err(invalid(
+                "partial payments require known loads, nonhistorical dates and nonnegative cash and remaining valuations",
+            ));
+        }
+        if !cash_ids.insert(payment.id) {
+            return Err(duplicate("cash identities cannot repeat across full or partial payments"));
+        }
+        if !payment_dates.insert((payment.load.clone(), payment.component, payment.at)) {
+            return Err(invalid(
+                "payments for one load/component require distinct dates; same-date installment order is unspecified",
+            ));
+        }
+        if settlements.get(&(payment.load.clone(), payment.component)).is_some_and(|at| *at < payment.at) {
+            return Err(duplicate("a partial payment cannot follow the same component's full settlement"));
         }
     }
     Ok(())
@@ -406,9 +486,8 @@ pub fn run(
     scenario: &simulation::Scenario,
     contract: &Contract,
 ) -> Result<Report> {
-    validate_contract(expanded, scenario, contract)?;
-    let physical = simulation::simulate(expanded, selection, scenario)?;
-    derive(scenario, contract, physical)
+    Ok(run_with_partial_payments(expanded, selection, scenario, ExecutionAdmission::TimingOnly, contract, &[])?
+        .economic)
 }
 
 /// Execute explicit ticket checks before deriving consequences from the same physical event tape.
@@ -425,12 +504,76 @@ pub fn run_with_tickets(
     tickets: &simulation::tickets::TicketSet,
     contract: &Contract,
 ) -> Result<TicketedReport> {
-    validate_contract(expanded, scenario, contract)?;
-    let checked = simulation::simulate_with_tickets(expanded, selection, scenario, tickets)?;
-    Ok(TicketedReport { economic: derive(scenario, contract, checked.physical)?, checks: checked.checks })
+    let checked =
+        run_with_partial_payments(expanded, selection, scenario, ExecutionAdmission::Ticketed(tickets), contract, &[])?;
+    Ok(TicketedReport { economic: checked.economic, checks: checked.ticket_checks })
 }
 
-fn derive(scenario: &simulation::Scenario, contract: &Contract, physical: simulation::Report) -> Result<Report> {
+/// Execute ticket and measured-load admission before deriving the same service/material losses.
+///
+/// Gate checks are retained with their committed physical events. Refusal codes are never priced as
+/// independent losses, and monetary assumptions cannot change physical admission or truck custody.
+pub fn run_with_load_limits(
+    expanded: &Expanded,
+    selection: &Selection,
+    scenario: &simulation::Scenario,
+    tickets: &simulation::tickets::TicketSet,
+    evidence: &simulation::load_limits::EvidenceSet,
+    contract: &Contract,
+) -> Result<QualifiedReport> {
+    run_with_partial_payments(
+        expanded,
+        selection,
+        scenario,
+        ExecutionAdmission::LoadQualified { tickets, evidence },
+        contract,
+        &[],
+    )
+}
+
+/// Execute the requested admission checks and account for explicit post-outcome installments.
+///
+/// Existing [`Contract::payments`] remain full settlements. Every supplied installment records its
+/// actual cash and an explicit unpaid-loss mark at that date through `PartiallySettle`, preserving
+/// the same open exposure even at zero. Both full and partial payments require an actual finalized
+/// contractual outcome and follow physical postings at shared clocks. Cash outside a safe completed
+/// tick is deferred together with its remaining valuation. Neither valuation nor payment releases
+/// retained concrete, creates admission, or supplies a sealed continuation.
+pub fn run_with_partial_payments(
+    expanded: &Expanded,
+    selection: &Selection,
+    scenario: &simulation::Scenario,
+    admission: ExecutionAdmission<'_>,
+    contract: &Contract,
+    partial_payments: &[PartialPayment],
+) -> Result<QualifiedReport> {
+    validate_contract(expanded, scenario, contract, partial_payments)?;
+    let (physical, ticket_checks, load_checks) = match admission {
+        ExecutionAdmission::TimingOnly => {
+            (simulation::simulate(expanded, selection, scenario)?, Vec::new(), Vec::new())
+        }
+        ExecutionAdmission::Ticketed(tickets) => {
+            let report = simulation::simulate_with_tickets(expanded, selection, scenario, tickets)?;
+            (report.physical, report.checks, Vec::new())
+        }
+        ExecutionAdmission::LoadQualified { tickets, evidence } => {
+            let report = simulation::simulate_with_load_limits(expanded, selection, scenario, tickets, evidence)?;
+            (report.ticketed.physical, report.ticketed.checks, report.checks)
+        }
+    };
+    Ok(QualifiedReport {
+        economic: derive(scenario, contract, partial_payments, physical)?,
+        ticket_checks,
+        load_checks,
+    })
+}
+
+fn derive(
+    scenario: &simulation::Scenario,
+    contract: &Contract,
+    partial_payments: &[PartialPayment],
+    physical: simulation::Report,
+) -> Result<Report> {
     let economic_horizon = if physical.stop == Stop::Complete { scenario.until } else { physical.stopped_at };
     let payment_horizon_inclusive = !matches!(physical.stop, Stop::EventLimit | Stop::WorkLimit);
     discount(contract, economic_horizon)?;
@@ -514,13 +657,20 @@ fn derive(scenario: &simulation::Scenario, contract: &Contract, physical: simula
             _ => {}
         }
     }
-    let mut payments = contract.payments.clone();
-    payments.sort_by_key(|payment| (payment.at, payment.id));
+    let mut payments: Vec<_> = contract.payments.iter().map(|payment| (payment, None)).collect();
+    payments.extend(partial_payments.iter().map(|partial| (&partial.payment, Some(partial.remaining_quanta))));
+    payments.sort_by_key(|(payment, _)| (payment.at, payment.id));
     let mut applied_payments = Vec::new();
     let mut deferred_payments = Vec::new();
-    for payment in payments {
+    let mut applied_partial_payments = Vec::new();
+    let mut deferred_partial_payments = Vec::new();
+    for (payment, remaining_quanta) in payments {
         if payment.at > economic_horizon || (payment.at == economic_horizon && !payment_horizon_inclusive) {
-            deferred_payments.push(payment);
+            if let Some(remaining_quanta) = remaining_quanta {
+                deferred_partial_payments.push(PartialPayment { payment: payment.clone(), remaining_quanta });
+            } else {
+                deferred_payments.push(payment.clone());
+            }
             continue;
         }
         let outcome = derived
@@ -528,7 +678,7 @@ fn derive(scenario: &simulation::Scenario, contract: &Contract, physical: simula
             .get(&(payment.load.clone(), payment.component))
             .ok_or_else(|| invalid("an actual payment targets material or service with no recognized obligation"))?;
         if !outcome.finalized || outcome.finalized_at.is_none_or(|at| at > payment.at) {
-            return Err(invalid("a full settlement cannot precede its actual final contractual outcome"));
+            return Err(invalid("an actual payment cannot precede its actual final contractual outcome"));
         }
         let exposure = outcome.exposure;
         let dated = discount(contract, payment.at)?;
@@ -540,11 +690,17 @@ fn derive(scenario: &simulation::Scenario, contract: &Contract, physical: simula
             payment.entity,
             exposure,
         )?;
-        let event = EconomicEvent::new(
-            dated,
-            cause(exposure, Trigger::Payment, payment.at, Some(payment.id)),
-            ExposureTransition::Settle { exposure, cash: vec![cash] },
-        );
+        let transition = if let Some(remaining_quanta) = remaining_quanta {
+            ExposureTransition::PartiallySettle {
+                exposure,
+                cash: vec![cash],
+                remaining_value: ExactMoney::from_quanta(remaining_quanta, contract.basis.clone()),
+            }
+        } else {
+            ExposureTransition::Settle { exposure, cash: vec![cash] }
+        };
+        let event =
+            EconomicEvent::new(dated, cause(exposure, Trigger::Payment, payment.at, Some(payment.id)), transition);
         derived.postings.push(PostingRecord {
             load: payment.load.clone(),
             component: payment.component,
@@ -552,7 +708,11 @@ fn derive(scenario: &simulation::Scenario, contract: &Contract, physical: simula
             source_event: None,
             event,
         });
-        applied_payments.push(payment);
+        if let Some(remaining_quanta) = remaining_quanta {
+            applied_partial_payments.push(PartialPayment { payment: payment.clone(), remaining_quanta });
+        } else {
+            applied_payments.push(payment.clone());
+        }
     }
     // Stable sorting preserves causal order within a physical tick, including zero-duration phases.
     // Actual cash always follows all accepted physical-derived postings at the same date.
@@ -568,6 +728,8 @@ fn derive(scenario: &simulation::Scenario, contract: &Contract, physical: simula
         postings: derived.postings,
         applied_payments,
         deferred_payments,
+        applied_partial_payments,
+        deferred_partial_payments,
         economic_horizon,
         payment_horizon_inclusive,
     })

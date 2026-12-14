@@ -1216,7 +1216,12 @@ supplied per-yard charge. Calculating or settling that charge never releases the
 A zero final charge deterministically releases its exposure without cash. Positive final charges remain open
 until a separately supplied full actual settlement. Settlement amounts may differ from the prior valuation;
 the exact residual is recorded. Recognition and remeasurement never create cash. One payment may settle only
-one load/component, globally duplicate cash identities refuse 633, and partial settlements are unsupported.
+one load/component, and globally duplicate cash identities refuse 633. Existing `Payment` and `Contract`
+records keep their full-settlement meaning. `PartialPayment` explicitly adds a nonnegative rational
+`remaining_quanta` valuation of the unpaid loss, excluding its actual cash. `run_with_partial_payments`
+applies the existing `PartiallySettle` transition after actual finalization; zero remaining value stays
+open. Payments for one load/component have distinct dates, and its one full settlement must follow
+every installment. Input row order and cash hashes cannot choose between same-time valuations.
 A payment before its final contractual outcome refuses. Released identities cannot be resurrected by a
 later payment, and the presence of a future payment never changes an earlier posting or zero-charge release.
 
@@ -1224,7 +1229,7 @@ Knots start at the initial decision with discount factor one, have strictly incr
 factors, and interpolate linearly using exact Rational arithmetic and i128 clock differences. Increasing
 factors are allowed; extrapolation refuses. The half-open economic period must start no later than the
 initial decision and end strictly after the inclusive requested simulation horizon. Promise clocks lie in
-that period. Limits are 256 complete load terms, 1,024 discount knots and 512 full payments, alongside the
+that period. Limits are 256 complete load terms, 1,024 discount knots and 512 combined full/partial payments, alongside the
 physical executor's bounds. Malformed bounds, periods, terms, dates and incomplete coverage refuse 606;
 duplicate payment/component identities refuse 633 and checked rational overflow retains 172.
 
@@ -1241,5 +1246,12 @@ elapsed time alone does not accrue a new delay mark or supply a calibrated termi
 
 This is a supplied contract and valuation bridge, not revenue, profit, a complete economic boundary, a policy
 score, sealed consequence-law admission, actual source authentication or operational release authority.
-It does not implement shared caps, nested or alternative losses, partial settlements, signed recoveries,
+The `ExecutionAdmission` selector composes timing, ticketed or measured-load-qualified execution with
+the same economic derivation. `run_with_load_limits` retains actual ticket and load checks alongside the
+physical tape; neither loss terms nor payment schedules alter conduct admission. A load refusal feeds
+existing service and material finalization events without adding a priced refusal component.
+Applied and deferred installments retain their explicit remaining valuations, and a truncated physical
+tick cannot publish either the installment cash or its remaining-liability mark.
+
+It does not implement shared caps, nested or alternative losses, signed recoveries,
 material disposal, quality consequences or the complete BD-025/sealed-gym gates.
