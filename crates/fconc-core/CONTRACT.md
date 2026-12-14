@@ -1137,6 +1137,37 @@ scenario inputs, not authenticated sensor evidence. It does not implement finish
 HOS/shift/legal-load requalification, return-inventory intake, policy observation filtering, live release
 authority or the full BD-021 / BD-025 gates.
 
+## Actual-execution measured-load admission
+
+`dispatch::simulation::simulate_with_load_limits` composes explicit ticketed execution with independent
+measured-load checks at actual departure. `simulation::load_limits::EvidenceSet` holds route-to-segment
+mappings and stage-addressed evidence by original pour/load identity. Each evidence row supplies its selected
+route, whole requested volume, observation/availability/expiry clocks, and a complete unchanged
+`load_limits::AuditInput`. Missing rows fail closed when release is attempted; unknown load identities and
+oversized evidence refuse before execution with 606.
+
+The physical executor records batch completion before same-tick reveals. Release requires
+`batch_completed <= observed_at <= available_at <= actual_departure < valid_until`. The audit vehicle, ordered
+route segment sequence, declared volume and audit decision time must bind exactly to actual selected execution.
+Requested volume must lie inside any independently observed drum-volume envelope; no mass is inferred from
+volume. The existing exact auditor checks every supplied gross, axle, bridge, posting, GVWR, drum and permit
+constraint without rewriting its context. Permits must cover `[actual_departure, nominal_arrival)`; expiry
+exactly at nominal arrival passes, but an already expired permit cannot admit even a zero-duration journey.
+The prediction uses nominal outbound duration only, never future realized travel delay or outages.
+
+Ticket and measured-load outcomes remain independent. A failed load check emits the existing `ReleaseRefused`
+Held event and retains all completed concrete and truck custody at the plant through turnaround; no Departed
+or Ready event is invented. A passing ticket check may therefore share its owning Held event with a refused
+load check. Each check is committed only with that event within both event and work budgets. Unprocessed
+future checks and actual clocks never appear in a bounded prefix; refused predecessors still prevent suffix
+acquisitions.
+
+The new report wraps the existing ticketed physical report and at most one load check per selected load, with
+original identities, actual batch/release clocks, nominal arrival, source event index, standalone audit or
+error, binding findings and refusal. Availability, freshness, rule pins, manifests and permit authority remain
+supplied declarations. This does not prove actual later journey validity, authenticate sources, discover
+complete route law, evaluate driver HOS, release equipment or close BD-021/BD-022.
+
 ## Economic consequences of actual dispatch (BD-025 bounded slice)
 
 `dispatch::economics::run` invokes the physical route executor internally and derives a supplied additive

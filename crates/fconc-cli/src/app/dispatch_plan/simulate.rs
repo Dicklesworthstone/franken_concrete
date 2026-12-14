@@ -63,10 +63,7 @@ fn phase(phase: Phase) -> &'static str {
 }
 
 fn record(record: &Record, index: usize) -> Json {
-    let mut fields = vec![
-        ("sequence", Json::Str(index.to_string())),
-        ("at_us", Json::Str(record.at.0.to_string())),
-    ];
+    let mut fields = vec![("sequence", Json::Str(index.to_string())), ("at_us", Json::Str(record.at.0.to_string()))];
     let (name, load) = match &record.kind {
         RecordKind::Departed { pour, load } => ("Departed", Some((pour, load))),
         RecordKind::DischargeFinished { pour, load } => ("DischargeFinished", Some((pour, load))),
@@ -103,8 +100,13 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
     if matches!(input.value.get("schema"), Some(Json::Str(schema)) if schema == "fconc.dispatch.simulate.routes.v1") {
         return super::simulation::run_input(input);
     }
-    if matches!(input.value.get("schema"), Some(Json::Str(schema)) if schema == super::execution_tickets::INPUT_SCHEMA) {
+    if matches!(input.value.get("schema"), Some(Json::Str(schema)) if schema == super::execution_tickets::INPUT_SCHEMA)
+    {
         return super::execution_tickets::run_input(input);
+    }
+    if matches!(input.value.get("schema"), Some(Json::Str(schema)) if schema == super::execution_load_limits::INPUT_SCHEMA)
+    {
+        return super::execution_load_limits::run_input(input);
     }
     let scenario = scenario(&input.value)?;
     let result = simulate::run(&scenario)?;
@@ -114,9 +116,11 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
     let trace_digest = hash_bytes(&digest_bytes).to_hex();
     let mut decisions = Vec::new();
     for (index, decision) in result.decisions.iter().enumerate() {
-        decisions.push(decision.report.assess(|model, _, _| {
-            Ok(super::replan::report(&format!("decision:{index}"), &decision.report, model))
-        })?);
+        decisions.push(
+            decision.report.assess(|model, _, _| {
+                Ok(super::replan::report(&format!("decision:{index}"), &decision.report, model))
+            })?,
+        );
     }
     let executions = result
         .loads
@@ -127,10 +131,7 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
                 ("pump", Json::str(&execution.pump)),
                 ("phase", Json::str(phase(execution.phase))),
                 ("elapsed_since_batch_us", Json::Str(execution.age.0.to_string())),
-                (
-                    "trip",
-                    super::trip_output(&execution.load, execution.volume_yd3, &execution.trip, None),
-                ),
+                ("trip", super::trip_output(&execution.load, execution.volume_yd3, &execution.trip, None)),
             ])
         })
         .collect();
@@ -167,10 +168,7 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
         ("batched_yd3", Json::Str(result.batched_yd3.to_string())),
         ("discharged_yd3", Json::Str(result.discharged_yd3.to_string())),
         ("returned_yd3", Json::Str(result.returned_yd3.to_string())),
-        (
-            "cancelled_pours",
-            Json::Arr(result.cancelled_pours.iter().map(|pour| Json::str(pour)).collect()),
-        ),
+        ("cancelled_pours", Json::Arr(result.cancelled_pours.iter().map(|pour| Json::str(pour)).collect())),
         ("executions", Json::Arr(executions)),
         ("decisions", Json::Arr(decisions)),
         ("trace", trace),
@@ -179,11 +177,21 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
         (
             "limitations",
             Json::Arr(vec![
-                Json::str("A supplied finite timing/capacity simulation with one native dispatcher; no authenticated execution, traffic model, quality model or sealed policy qualification."),
-                Json::str("Only release_order events reveal new orders. Same-time event input order is the explicit reveal tie-break."),
-                Json::str("cancel_unstarted withdraws unstarted work only. Acquired trips continue their original supplied phases; returned-concrete disposition is not modeled."),
-                Json::str("Discharged and returned volumes count simulated phase events. A complete simulation clock does not imply every requested pour was served."),
-                Json::str("Batch time is a scheduling clock, not evidence of cement-water contact, material genealogy or a discharge-term admission."),
+                Json::str(
+                    "A supplied finite timing/capacity simulation with one native dispatcher; no authenticated execution, traffic model, quality model or sealed policy qualification.",
+                ),
+                Json::str(
+                    "Only release_order events reveal new orders. Same-time event input order is the explicit reveal tie-break.",
+                ),
+                Json::str(
+                    "cancel_unstarted withdraws unstarted work only. Acquired trips continue their original supplied phases; returned-concrete disposition is not modeled.",
+                ),
+                Json::str(
+                    "Discharged and returned volumes count simulated phase events. A complete simulation clock does not imply every requested pour was served.",
+                ),
+                Json::str(
+                    "Batch time is a scheduling clock, not evidence of cement-water contact, material genealogy or a discharge-term admission.",
+                ),
             ]),
         ),
     ]);

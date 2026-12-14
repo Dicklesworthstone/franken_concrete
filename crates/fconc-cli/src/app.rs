@@ -465,6 +465,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("rolling dispatch replanning with frozen trip history and partial-pour recovery"),
                         Json::str("event-driven finite dispatch simulation with revealed orders, outages and executed-phase totals"),
                         Json::str("deterministic route-phase dispatch simulation with actual physical queues and retained truck custody"),
+                        Json::str("actual-release measured-load and permit checks composed with independent discharge-ticket admission"),
                         Json::str("execution-derived service and returned-material loss exposures with exact dated cash settlement"),
                         Json::str("exact quantile, interval, Brier and unclipped log forecast scores"),
                         Json::str("strict FMT-ENV-1 envelope and epistemic fragment verification"),
@@ -638,6 +639,19 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("Release admission uses actual batch completion and a nominal route forecast from that instant, without future realized disruptions. Pump admission uses actual arrival, queue and discharge-start clocks. Exact equality passes; failure 101 retains at the plant, and failure 102 returns undischarged material in truck custody."),
                         Json::str("Revolution readings name actual departure_revs, arrival_revs and discharge_revs. Release forecasts separately supply to_discharge_revs and any future stated_anchor_revs; planned ticket alternatives are never substituted for actual readings."),
                         Json::str("The report binds ticket contracts, gate decisions, exact clock/counter snapshots and causal physical event indices. Finish assessment refuses explicitly. TimingCapacityAndSuppliedDischargeTerms remains supplied Sim data with permission_to_release=false; measured-load, driver-hours and source authentication are outside this mode."),
+                    ]),
+                ),
+                (
+                    "dispatch_actual_load_qualification_inputs",
+                    Json::Arr(vec![
+                        Json::str("dispatch simulate --input PATH also accepts fconc.dispatch.simulate.load-qualified.v1 with exactly schema, simulation, route_segments and load_evidence. simulation is the complete existing ticketed wrapper over an unqualified route snapshot."),
+                        Json::str("route_segments rows name a route and its ordered segments. Each load_evidence row names pour, load, route, volume_yd3, observed_at_us, available_at_us and valid_until_us, and contains an unchanged fconc.load.limits.v1 audit."),
+                        Json::str("Release requires batch_completed <= observed_at <= available_at <= actual_departure < valid_until. The audit time, selected truck, route sequence and requested volume must bind actual execution; planned context is never rewritten into passing evidence."),
+                        Json::str("The existing exact load auditor checks all supplied gross, axle, bridge, GVWR, posting, drum and permit constraints. Permits must cover the half-open journey from actual departure through nominal arrival; expiry exactly at arrival passes. Future realized travel delay or outages do not enter this prediction."),
+                        Json::str("Missing, stale, unavailable, misbound or noncompliant evidence holds the load at the plant, retains all completed material and truck custody, and creates no departure or ready event. Ticket and load verdicts remain independent; a passing ticket may share the Held event with a refused load check."),
+                        Json::str("load_checks preserve actual batch/release clocks, nominal arrival, source_event, unchanged standalone audit or error, binding findings and refusal. Checks appear only when their owning event commits within both budgets; bounded prefixes contain no future actual check."),
+                        Json::str("The containing input_digest binds every nested audit; load_audit_digest_scope is ContainingDispatchInputFile. A separate canonical result_digest binds normalized declarations and execution. The simulation_load_limits.json fixture retains all 8 cubic yards when release at minute 7 would reach nominal arrival at minute 9 after permit expiry at minute 8."),
+                        Json::str("This mode reports TimingCapacitySuppliedDischargeTermsAndActualReleaseLoadLimits and permission_to_release=false. Availability, freshness and legal scope remain supplied declarations; actual future journey validity, source authentication, complete route law and driver HOS remain outside this mode."),
                     ]),
                 ),
                 (

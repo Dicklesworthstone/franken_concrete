@@ -5,6 +5,8 @@
 //! Optional explicit tickets gate actual release and discharge start. This remains supplied Sim,
 //! not a sealed traffic world or a live release controller.
 
+/// Measured-load admission at actual release, with explicit observation availability.
+pub mod load_limits;
 pub mod tickets;
 
 use super::{Selection, Trip, invalid, routes::Expanded};
@@ -287,6 +289,8 @@ struct Job {
     previous: Option<usize>,
     durations: Durations,
     nominal_outbound: i64,
+    route: String,
+    batch_completed: Option<Time>,
     due: Option<Time>,
     site_ready: Option<Time>,
     truck_barrier: Time,
@@ -307,6 +311,8 @@ struct Engine<'a> {
     scenario: &'a Scenario,
     tickets: Option<&'a tickets::TicketSet>,
     checks: Vec<tickets::Check>,
+    load_evidence: Option<&'a load_limits::EvidenceSet>,
+    load_checks: Vec<load_limits::Check>,
     jobs: Vec<Job>,
     validation_order: Vec<usize>,
     reveals: Vec<Reveal>,
@@ -441,10 +447,14 @@ impl<'a> Engine<'a> {
         selected: &Selection,
         scenario: &'a Scenario,
         tickets: Option<&'a tickets::TicketSet>,
+        load_evidence: Option<&'a load_limits::EvidenceSet>,
     ) -> Result<Self> {
         validate(expanded, selected, scenario)?;
         if let Some(tickets) = tickets {
             self::tickets::validate(expanded, tickets)?;
+        }
+        if let Some(evidence) = load_evidence {
+            load_limits::validate(expanded, evidence)?;
         }
         let input = &expanded.instance;
         let mut jobs = Vec::new();
@@ -493,6 +503,8 @@ impl<'a> Engine<'a> {
                     previous: None,
                     durations,
                     nominal_outbound,
+                    route: choice.map(|c| expanded.traces[p][l][c].route.clone()).unwrap_or_default(),
+                    batch_completed: None,
                     due: None,
                     site_ready: None,
                     truck_barrier,
@@ -568,6 +580,8 @@ impl<'a> Engine<'a> {
             scenario,
             tickets,
             checks: Vec::new(),
+            load_evidence,
+            load_checks: Vec::new(),
             jobs,
             validation_order,
             reveals,
@@ -763,7 +777,7 @@ impl<'a> Engine<'a> {
         }
         let job = &mut self.jobs[i];
         match status {
-            Status::Batching if next == Status::AwaitingRelease => {}
+            Status::Batching if next == Status::AwaitingRelease => job.batch_completed = Some(self.now),
             Status::Batching if cancelled_batch => job.report.actual.back = Some(self.now),
             Status::Batching => job.report.actual.depart = Some(self.now),
             Status::AwaitingRelease => job.report.actual.back = Some(self.now),
@@ -1086,8 +1100,37 @@ impl<'a> Engine<'a> {
             discharge,
             self.events.len(),
         )?;
-        if check.result.is_err() {
-            return self.refuse_ticket(i, HoldReason::ReleaseRefused, check);
+        let load_check = if let Some(evidence) = self.load_evidence {
+            let work = load_limits::work(evidence, &job.report.key, &job.route);
+            if !self.charge(work) {
+                return Ok(());
+            }
+            let job = &self.jobs[i];
+            Some(load_limits::check(
+                evidence,
+                load_limits::Release {
+                    load: &job.report.key,
+                    truck: self.truck(i),
+                    route: &job.route,
+                    volume_yd3: job.report.volume_yd3,
+                    at: self.now,
+                    batch_completed: job.batch_completed.expect("actual completed batch event"),
+                    predicted_arrival: arrived,
+                    event_index: self.events.len(),
+                },
+            ))
+        } else {
+            None
+        };
+        if check.result.is_err() || load_check.as_ref().is_some_and(|check| !check.admitted) {
+            let event_index = self.events.len();
+            self.refuse_ticket(i, HoldReason::ReleaseRefused, check)?;
+            if self.events.len() > event_index
+                && let Some(load_check) = load_check
+            {
+                self.load_checks.push(load_check);
+            }
+            return Ok(());
         }
         let Some(due) = self.due(i, Status::Outbound, self.now, self.jobs[i].durations.outbound)? else {
             return Ok(());
@@ -1096,6 +1139,9 @@ impl<'a> Engine<'a> {
             return Ok(());
         }
         self.checks.push(check);
+        if let Some(load_check) = load_check {
+            self.load_checks.push(load_check);
+        }
         let job = &mut self.jobs[i];
         job.report.status = Status::Outbound;
         job.report.actual.depart = Some(self.now);
@@ -1184,7 +1230,7 @@ impl<'a> Engine<'a> {
         next
     }
 
-    fn run(mut self) -> Result<tickets::Report> {
+    fn run(mut self) -> Result<load_limits::Report> {
         let stop = loop {
             self.completions()?;
             if let Some(stop) = self.stopped {
@@ -1252,7 +1298,10 @@ impl<'a> Engine<'a> {
                 report.unbatched_yd3 += volume;
             }
         }
-        Ok(tickets::Report { physical: report, checks: self.checks })
+        Ok(load_limits::Report {
+            ticketed: tickets::Report { physical: report, checks: self.checks },
+            checks: self.load_checks,
+        })
     }
 }
 
@@ -1264,7 +1313,7 @@ impl<'a> Engine<'a> {
 /// External truck commitments are conservatively honored through their latest end before batching.
 /// Returned undelivered material remains in truck custody; no implicit cleanup or disposal exists.
 pub fn simulate(expanded: &Expanded, selected: &Selection, scenario: &Scenario) -> Result<Report> {
-    Ok(Engine::new(expanded, selected, scenario, None)?.run()?.physical)
+    Ok(Engine::new(expanded, selected, scenario, None, None)?.run()?.ticketed.physical)
 }
 
 /// Execute with explicit start-assessed discharge terms at actual release and pump admission.
@@ -1282,5 +1331,22 @@ pub fn simulate_with_tickets(
     scenario: &Scenario,
     tickets: &tickets::TicketSet,
 ) -> Result<tickets::Report> {
-    Engine::new(expanded, selected, scenario, Some(tickets))?.run()
+    Ok(Engine::new(expanded, selected, scenario, Some(tickets), None)?.run()?.ticketed)
+}
+
+/// Execute ticketed routes with independent measured-load admission at actual departure.
+///
+/// Supplied observation availability, selected truck/route/volume, unchanged audit decision context,
+/// and permit coverage of the nominal outbound journey must all pass. No future realized duration
+/// enters the release prediction. Refusals preserve material custody at the plant; each check is
+/// emitted only with its owning physical event. Missing evidence fails closed at attempted release.
+/// This remains supplied Sim data, without authenticated sources, driver HOS or operational authority.
+pub fn simulate_with_load_limits(
+    expanded: &Expanded,
+    selected: &Selection,
+    scenario: &Scenario,
+    tickets: &tickets::TicketSet,
+    evidence: &load_limits::EvidenceSet,
+) -> Result<load_limits::Report> {
+    Engine::new(expanded, selected, scenario, Some(tickets), Some(evidence))?.run()
 }

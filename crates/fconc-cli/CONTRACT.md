@@ -623,6 +623,44 @@ actual shift-end qualification, operational release, finish-assessed acceptance,
 The release and queue fixtures under `fixtures/dispatch/simulation_ticketed_*.json` exercise plant retention
 after delayed batching and actual pump-queue expiry with independent causal gate records.
 
+## Actual-release load qualification during simulated execution
+
+`dispatch simulate --input PATH` also accepts `fconc.dispatch.simulate.load-qualified.v1` with exactly `schema`,
+`simulation`, `route_segments` and `load_evidence`. `simulation` must use the existing ticketed wrapper, whose
+route snapshot stays unqualified. `route_segments` contains `{route, segments}` rows. `load_evidence` contains
+`{pour, load, route, volume_yd3, observed_at_us, available_at_us, valid_until_us, audit}`; the nested audit uses
+the existing strict `fconc.load.limits.v1` decoder. Exact counts and clocks are canonical decimal strings.
+Duplicate rows and unknown fields refuse with usage errors; duplicate JSON members retain 175. Missing
+evidence remains a runtime hold, while unknown load identities and oversized inputs refuse 606 before execution.
+
+Actual release requires `batch_completed <= observed_at <= available_at <= actual_departure < valid_until`.
+The unchanged audit's selected truck, ordered route segments, decision clock and volume must bind actual
+execution. The existing exact standalone audit and these independent binding checks must both pass. Every
+supplied permit covers the half-open loaded interval from actual departure to nominal arrival, with expiry
+exactly at arrival allowed. The nominal prediction excludes future realized travel delays and outages; a
+later physical journey may extend beyond that forecast. No planned audit is silently retimed or rewritten.
+
+The output schema is `fconc.dispatch.simulate.load-qualified.report.v1`, with conduct scope
+`TimingCapacitySuppliedDischargeTermsAndActualReleaseLoadLimits` and `permission_to_release: false`. It retains
+the physical and ticket reports plus normalized route mappings, original audit declarations and `load_checks`.
+Each check includes `batch_completed_us`, actual `at_us`, `predicted_arrival_us`, `source_event`, the standalone
+audit or error, independent binding findings and refusal. A load refusal keeps completed material and the
+truck at the plant; no departure or readiness is fabricated. Ticket and load predicates remain independent,
+so a passing ticket can share its source Held event with a failed load check.
+
+Only checks whose owning physical event committed appear in event/work-limited prefixes. The enclosing
+`input_digest` binds every nested audit; `load_audit_digest_scope` is `ContainingDispatchInputFile`, and nested
+audit renderings omit a misleading separately encoded input digest. A canonical result digest separately
+binds declarations and actual checks, preserving identity under source whitespace and object-member reordering.
+Simulation refusals are successful replay outcomes; event, work or planning exhaustion remains degraded exit 4.
+
+The `simulation_load_limits.json` fixture delays release to minute 7. Its 8 yd³ point audit and ticket pass,
+but the permit ends at minute 8 before nominal arrival at minute 9: 104 holds all 8 yd³. Extending the permit
+through minute 9 admits the exact boundary. Availability, freshness and legal scope remain supplied Sim
+declarations. No latent truth or planned evidence is promoted to an actual observation; driver HOS, source
+authentication, complete legal discovery, actual future journey validity and operational release are outside
+this bounded slice.
+
 ## Rolling dispatch revisions
 
 `dispatch replan --input PATH` accepts `fconc.dispatch.replan.v1`: an initial finite

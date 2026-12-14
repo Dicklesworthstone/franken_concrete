@@ -544,6 +544,48 @@ This is `TimingCapacityAndSuppliedDischargeTerms` in supplied Sim data, with `pe
 The wrapper does not authenticate terms or observations, admit measured legal loads or driver hours, or
 convert a planned qualified-route snapshot into actual evidence. Those snapshots continue to refuse.
 
+## Check measured loads at actual simulated release
+
+`dispatch simulate` accepts `fconc.dispatch.simulate.load-qualified.v1` to compose measured-load admission with
+the existing actual discharge-ticket gates. Its `simulation` field contains the complete ticketed wrapper;
+`route_segments` maps each selected route to an ordered segment sequence; `load_evidence` supplies one unchanged
+`fconc.load.limits.v1` audit per original pour/load, together with the route, requested volume and observation,
+availability and expiry clocks.
+
+```sh
+fconc dispatch simulate --input fixtures/dispatch/simulation_load_limits.json
+fconc robot-docs schema FMT-DISPATCH-SIMULATE-IN-1
+fconc robot-docs schema FMT-DISPATCH-SIMULATE-OUT-1
+```
+
+The fixture batches an 8 yd³ load with a five-minute delay. It reaches actual release at minute 7, with nominal
+arrival at minute 9. Its ticket and point-in-time load audit pass, but its permit expires at minute 8. The
+actual-release check refuses with 104, retains all 8 yd³ at the plant and keeps the truck occupied. No departure
+or ready event is invented. Extending that supplied permit through minute 9 admits the boundary: the required
+journey interval is half-open, so permit expiry exactly at nominal arrival passes.
+
+Release requires `batch_completed <= observed_at <= available_at <= actual_departure < valid_until`.
+The audit decision time, truck, ordered route segments and whole requested volume must match actual selected
+execution. Any observed drum-volume envelope must contain that requested volume. The auditor preserves the
+supplied gross, axle, bridge, GVWR, posting, permit and drum constraints; it does not infer mass from volume or
+rewrite a planned audit's context after a delay. Missing, stale, unavailable or misbound evidence fails closed.
+The permit prediction uses nominal outbound duration from actual departure and excludes future realized delays
+and outages.
+
+The output schema is `fconc.dispatch.simulate.load-qualified.report.v1`. `load_checks` links each decision to its
+owning physical `Held` or `Departed` event and retains actual batch/release clocks, nominal arrival, the original
+standalone audit or error, binding findings and refusal. Ticket and load checks are independent: a passing ticket
+can share a `Held` event with a refused load check. Event and work limits retain only committed checks and
+conserve all completed material, including a load stopped while awaiting release.
+
+`input_digest` binds the complete containing file and every nested audit; `load_audit_digest_scope` makes that
+binding explicit. A separate canonical `result_digest` covers normalized declarations and execution, remaining
+stable under source whitespace or object-member reordering. The report declares
+`TimingCapacitySuppliedDischargeTermsAndActualReleaseLoadLimits` with `permission_to_release: false`.
+Observation availability, freshness, legal rules and permit authority remain supplied Sim declarations.
+This does not establish the eventual actual journey's legality, authenticated sources, complete route law,
+driver HOS, returned-lot disposition or operational release, and does not close BD-021/BD-022.
+
 ## Connect dispatch outcomes to economic exposures
 
 `dispatch economics` executes the route scenario and derives an additive loss lifecycle from its actual
