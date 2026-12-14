@@ -64,15 +64,16 @@ fn load<'a>(data: &'a Json, pour: &str, load: &str) -> &'a Json {
 
 fn balance(data: &Json, expected: [&str; 5]) {
     let value = get(data, "volume_balance");
-    for (key, expected) in ["requested_yd3", "selected_yd3", "delivered_yd3", "retained_yd3", "unbatched_yd3"]
-        .into_iter()
-        .zip(expected)
+    for (key, expected) in
+        ["requested_yd3", "selected_yd3", "delivered_yd3", "retained_yd3", "unbatched_yd3"].into_iter().zip(expected)
     {
         assert_eq!(get(value, key), &Json::str(expected), "{key}");
     }
     assert_eq!(
         integer(get(value, "requested_yd3")),
-        integer(get(value, "delivered_yd3")) + integer(get(value, "retained_yd3")) + integer(get(value, "unbatched_yd3"))
+        integer(get(value, "delivered_yd3"))
+            + integer(get(value, "retained_yd3"))
+            + integer(get(value, "unbatched_yd3"))
     );
 }
 
@@ -102,8 +103,14 @@ fn delays_outages_and_ranked_queues_change_actual_phases_without_rewriting_the_p
         let row = load(data, pour, "load");
         assert_eq!(get(row, "status"), &Json::str("Delivered"));
         for (key, time) in [
-            "batch_us", "depart_us", "arrive_site_us", "discharge_us", "finish_us", "washout_done_us",
-            "back_at_plant_us", "ready_us",
+            "batch_us",
+            "depart_us",
+            "arrive_site_us",
+            "discharge_us",
+            "finish_us",
+            "washout_done_us",
+            "back_at_plant_us",
+            "ready_us",
         ]
         .into_iter()
         .zip(clocks)
@@ -160,9 +167,11 @@ fn cancelled_outbound_concrete_returns_without_freeing_its_truck_or_becoming_del
     for field in ["discharge_us", "finish_us", "washout_done_us", "ready_us"] {
         assert_eq!(get(actual, field), &Json::Null);
     }
-    assert!(items(get(data, "events")).iter().any(|event| {
-        get(event, "kind") == &Json::str("Retained") && get(event, "at_us") == &Json::str("8")
-    }));
+    assert!(
+        items(get(data, "events"))
+            .iter()
+            .any(|event| { get(event, "kind") == &Json::str("Retained") && get(event, "at_us") == &Json::str("8") })
+    );
     assert_eq!(get(get(cancelled, "planned"), "return_us"), &Json::str("13"));
     let next = load(data, "next-job", "load");
     assert_eq!(get(get(next, "actual"), "batch_us"), &Json::Null);
@@ -263,8 +272,16 @@ fn exact_source_binding_is_distinct_from_the_reproducible_actual_result_digest()
     assert_eq!(get(data, "result_digest"), get(get(&changed, "data"), "result_digest"));
     let payload = Json::obj(
         [
-            "execution_policy", "as_of_us", "until_us", "stopped_at_us", "stop", "budget_limited", "work",
-            "volume_balance", "loads", "events",
+            "execution_policy",
+            "as_of_us",
+            "until_us",
+            "stopped_at_us",
+            "stop",
+            "budget_limited",
+            "work",
+            "volume_balance",
+            "loads",
+            "events",
         ]
         .into_iter()
         .map(|key| (key, get(data, key).clone()))
@@ -346,8 +363,11 @@ fn unknown_scenario_references_invalid_horizons_and_oversized_budgets_refuse() {
 fn qualified_snapshots_cannot_be_silently_downgraded_and_both_supported_strategies_execute() {
     let original = fixture("simulation");
     for schema in [
-        "fconc.dispatch.plan.v1", "fconc.dispatch.ticketed-routes.v1", "fconc.dispatch.load-qualified-routes.v1",
-        "fconc.dispatch.return-qualified-routes.v1", "fconc.dispatch.driver-qualified-routes.v1",
+        "fconc.dispatch.plan.v1",
+        "fconc.dispatch.ticketed-routes.v1",
+        "fconc.dispatch.load-qualified-routes.v1",
+        "fconc.dispatch.return-qualified-routes.v1",
+        "fconc.dispatch.driver-qualified-routes.v1",
     ] {
         let mut doc = original.clone();
         *field(field(&mut doc, "snapshot"), "schema") = Json::str(schema);
@@ -396,24 +416,62 @@ fn the_existing_finite_schema_keeps_its_known_answer_and_trace_digest() {
 
 #[test]
 fn one_command_discovers_all_strict_input_and_output_schema_variants() {
-    for (id, schemas) in [
+    let cases = [
+        ("simulate", "fconc.dispatch.simulate.v1", "fconc.dispatch.simulation-report.v1"),
+        ("simulation", "fconc.dispatch.simulate.routes.v1", "fconc.dispatch.simulate.routes.report.v1"),
         (
-            "FMT-DISPATCH-SIMULATE-IN-1",
-            ["fconc.dispatch.simulate.v1", "fconc.dispatch.simulate.routes.v1", "fconc.dispatch.simulate.ticketed.v1"],
+            "simulation_ticketed_release",
+            "fconc.dispatch.simulate.ticketed.v1",
+            "fconc.dispatch.simulate.ticketed.report.v1",
         ),
         (
-            "FMT-DISPATCH-SIMULATE-OUT-1",
-            ["fconc.dispatch.simulation-report.v1", "fconc.dispatch.simulate.routes.report.v1", "fconc.dispatch.simulate.ticketed.report.v1"],
+            "simulation_load_limits",
+            "fconc.dispatch.simulate.load-qualified.v1",
+            "fconc.dispatch.simulate.load-qualified.report.v1",
         ),
-    ] {
+        (
+            "simulation_driver_hours",
+            "fconc.dispatch.simulate.driver-qualified.v1",
+            "fconc.dispatch.simulate.driver-qualified.report.v1",
+        ),
+    ];
+    let executions: Vec<_> = cases
+        .iter()
+        .map(|(name, input_schema, output_schema)| {
+            let input = fixture(name);
+            assert_eq!(get(&input, "schema"), &Json::str(input_schema));
+            let output = run(&format!("schema-discovery-{name}"), &input, 0);
+            let data = get(&output, "data").clone();
+            assert_eq!(get(&data, "schema"), &Json::str(output_schema));
+            (input, data)
+        })
+        .collect();
+    for (id, output) in [("FMT-DISPATCH-SIMULATE-IN-1", false), ("FMT-DISPATCH-SIMULATE-OUT-1", true)] {
         let out = discover(&["robot-docs", "schema", id]);
         let data = get(&out, "data");
         assert_eq!(get(data, "commands"), &Json::Arr(vec![Json::str("dispatch simulate")]));
         let variants = items(get(data, "variants"));
-        assert_eq!(variants.len(), 3);
-        for (variant, schema) in variants.iter().zip(schemas) {
+        assert_eq!(variants.len(), cases.len());
+        for ((variant, (_, input_schema, output_schema)), (input, result)) in
+            variants.iter().zip(&cases).zip(&executions)
+        {
+            let schema = if output { output_schema } else { input_schema };
             assert_eq!(get(variant, "schema"), &Json::str(schema));
-            assert!(!items(get(variant, "fields")).is_empty());
+            let declared: std::collections::BTreeSet<_> = items(get(variant, "fields"))
+                .iter()
+                .map(|name| {
+                    let Json::Str(name) = name else { panic!("schema field name must be a string") };
+                    name.as_str()
+                })
+                .collect();
+            assert_eq!(declared.len(), items(get(variant, "fields")).len(), "duplicate fields in {schema}");
+            let Json::Obj(fields) = (if output { result } else { input }) else { panic!("scenario/report object") };
+            let actual: std::collections::BTreeSet<_> = fields.iter().map(|(name, _)| name.as_str()).collect();
+            if output {
+                assert_eq!(declared, actual, "advertised fields must match emitted {schema}");
+            } else {
+                assert!(actual.is_subset(&declared), "fixture uses an undiscoverable field in {schema}");
+            }
         }
     }
     let out = discover(&["capabilities"]);
@@ -424,6 +482,8 @@ fn one_command_discovers_all_strict_input_and_output_schema_variants() {
     assert!(guide.get("dispatch_simulation_inputs").is_some());
     assert!(guide.get("dispatch_route_simulation_inputs").is_some());
     assert!(guide.get("dispatch_ticketed_simulation_inputs").is_some());
+    assert!(guide.get("dispatch_actual_load_qualification_inputs").is_some());
+    assert!(guide.get("dispatch_actual_driver_qualification_inputs").is_some());
 }
 
 #[test]
