@@ -1224,6 +1224,42 @@ error, binding findings and refusal. Availability, freshness, rule pins, manifes
 supplied declarations. This does not prove actual later journey validity, authenticate sources, discover
 complete route law, evaluate driver HOS, release equipment or close BD-021/BD-022.
 
+## Actual driver occupancy and hours-of-service admission
+
+`simulation::simulate_with_drivers` composes the existing supplied ticket and measured-load executor with
+`simulation::drivers::EvidenceSet`. Each driver history ends exactly at the initial dispatch decision;
+explicit staffed availability continues as OnDuty, not inferred rest. Stable per-load assignments bind
+the driver to the selected truck and route, with supplied radius/evidence declarations. Missing
+assignments refuse before batching, and conflicting identities or unsupported shapes refuse the request.
+
+Driver acquisition occurs with actual batching. The driver remains occupied until actual Ready and
+cannot occupy a second truck even when plant and pump capacity are available. Retained concrete or a
+refused site return keeps that occupancy. The new driver-qualified mode adds `AwaitingReturn`,
+`DriverHeld` and `ReturnStarted`; older simulator modes retain their event/status behavior.
+
+The executor checks batching, actual loaded departure and actual return-driving acquisition. Each
+effective clock contains observed duty to the gate plus only nominal batching/next-leg driving, as
+applicable. Actual elapsed outbound/return travel is Driving, elapsed truck outages are OnDuty, and
+unsupported unoccupied continuation is Unknown. Initial future short-haul return/release declarations
+are excluded and reported; independently established ordinary rules remain available. Future realized
+delays and outages do not enter admission predictions, and no planned rest becomes an observed fact.
+
+A refused departure keeps batched material at the plant. A refused return leaves the driver and truck
+at the actual site; no Returned, Ready, movement, relief driver or custody handoff is invented. If delivery
+already completed, its discharged quantity remains delivered. A nominally admitted active driving leg
+can subsequently overrun a limit; its realized duration remains visible in the observed clock.
+
+Checks preserve stage, actual decision, predicted driving interval, effective clock, shared HOS audit
+or error, independent binding findings and source event. They append only with the owning committed
+event and consume bounded work, so event/work prefixes never expose a future actual check. Final states
+retain observed clocks and occupancy at the reported stop. Bounds are 128 drivers, 256 assignments,
+8192 aggregate initial records and the existing per-clock HOS segment limit including possible phase
+and outage splits. Admission failure reports 105 without pricing the refusal.
+
+This is supplied Sim conduct evidence with no source authentication, automatic rest/recovery policy,
+full jurisdictional rule discovery or operational dispatch authority. The complete BD-022 and
+`GATE-RMX-HOS-01` obligations remain open.
+
 ## Economic consequences of actual dispatch (BD-025 bounded slice)
 
 `dispatch::economics::run` invokes the physical route executor internally and derives a supplied additive

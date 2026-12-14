@@ -6,8 +6,8 @@ use fconc_core::blake3::hash_domain;
 use fconc_core::dispatch::WaitReason;
 use fconc_core::dispatch::routes::Expanded;
 use fconc_core::dispatch::simulation::{
-    self, Actual, Cancellation, Delays, Event, EventKind, HoldReason, LoadKey, LoadReport, Outage, Scenario,
-    Status, Stop,
+    self, Actual, Cancellation, Delays, Event, EventKind, HoldReason, LoadKey, LoadReport, Outage, Scenario, Status,
+    Stop,
 };
 use fconc_core::time::{ConcreteTime as Time, Span};
 use std::collections::{BTreeMap, BTreeSet};
@@ -117,12 +117,14 @@ fn status(value: Status) -> &'static str {
         Status::AtSite => "AtSite",
         Status::Discharging => "Discharging",
         Status::Washout => "Washout",
+        Status::AwaitingReturn => "AwaitingReturn",
         Status::Inbound => "Inbound",
         Status::Turnaround => "Turnaround",
         Status::Delivered => "Delivered",
         Status::Retained => "Retained",
         Status::Cancelled => "Cancelled",
         Status::Held => "Held",
+        Status::DriverHeld => "DriverHeld",
     }
 }
 
@@ -135,6 +137,7 @@ fn reason(value: HoldReason) -> &'static str {
         HoldReason::ExternalCommitment => "ExternalCommitment",
         HoldReason::ReleaseRefused => "ReleaseRefused",
         HoldReason::DischargeRefused => "DischargeRefused",
+        HoldReason::DriverRefused => "DriverRefused",
     }
 }
 
@@ -166,6 +169,7 @@ fn event_kind(value: EventKind) -> &'static str {
         EventKind::DischargeStarted => "DischargeStarted",
         EventKind::Discharged => "Discharged",
         EventKind::Washed => "Washed",
+        EventKind::ReturnStarted => "ReturnStarted",
         EventKind::Returned => "Returned",
         EventKind::Ready => "Ready",
         EventKind::Retained => "Retained",
@@ -214,8 +218,16 @@ pub(super) fn prepare(doc: &Json, input_digest: &str) -> Result<Prepared, CliErr
         doc,
         "dispatch simulation",
         &[
-            "schema", "snapshot", "strategy", "until_us", "delays", "outages", "cancellations", "desk_ranks",
-            "max_events", "max_work",
+            "schema",
+            "snapshot",
+            "strategy",
+            "until_us",
+            "delays",
+            "outages",
+            "cancellations",
+            "desk_ranks",
+            "max_events",
+            "max_work",
         ],
     )?;
     if string(doc, "schema")? != "fconc.dispatch.simulate.routes.v1" {
@@ -232,8 +244,7 @@ pub(super) fn prepare(doc: &Json, input_digest: &str) -> Result<Prepared, CliErr
         return Err(CliError::usage("simulation strategy must be insertion or repair"));
     }
     let scenario = scenario(doc)?;
-    let PreparedSnapshot { model, generation, .. } =
-        prepare_snapshot(snapshot, input_digest, None, None, None)?;
+    let PreparedSnapshot { model, generation, .. } = prepare_snapshot(snapshot, input_digest, None, None, None)?;
     let (traces, counts) = generation.ok_or_else(|| CliError::usage("simulation requires route phase traces"))?;
     let expanded = Expanded { instance: model, traces, counts };
     let planning = dispatch::plan(&expanded.instance)?;
@@ -259,14 +270,7 @@ pub(super) fn prepare(doc: &Json, input_digest: &str) -> Result<Prepared, CliErr
         ),
         ("pours", schedule(&expanded.instance, selection, waits, Some(&expanded.traces))),
     ]);
-    Ok(Prepared {
-        expanded,
-        scenario,
-        strategy,
-        selection: selection.clone(),
-        planning: output,
-        planning_limited,
-    })
+    Ok(Prepared { expanded, scenario, strategy, selection: selection.clone(), planning: output, planning_limited })
 }
 
 pub(super) fn degraded(stop: Stop) -> Option<&'static str> {

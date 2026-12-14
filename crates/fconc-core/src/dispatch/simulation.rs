@@ -5,6 +5,8 @@
 //! Optional explicit tickets gate actual release and discharge start. This remains supplied Sim,
 //! not a sealed traffic world or a live release controller.
 
+/// Actual driver occupancy and next-driving HOS admission from observed execution prefixes.
+pub mod drivers;
 /// Measured-load admission at actual release, with explicit observation availability.
 pub mod load_limits;
 pub mod tickets;
@@ -120,6 +122,8 @@ pub enum Status {
     Discharging,
     /// Delivered truck completing supplied site washout.
     Washout,
+    /// Site work completed or delivery refused; driver-qualified execution awaits return-driving admission.
+    AwaitingReturn,
     /// Truck returning to its plant, possibly still carrying undelivered concrete.
     Inbound,
     /// Truck at its plant, completing the supplied turnaround.
@@ -132,6 +136,8 @@ pub enum Status {
     Cancelled,
     /// A timing, sequence or commitment condition prevented any batching.
     Held,
+    /// Driver admission refused after batching; truck, driver and any material remain at their actual location.
+    DriverHeld,
 }
 
 /// A concrete reason for withholding further work.
@@ -151,6 +157,8 @@ pub enum HoldReason {
     ReleaseRefused,
     /// The explicit ticket refused actual discharge start after site and pump eligibility.
     DischargeRefused,
+    /// The supplied driver identity, staffed availability or observed HOS clock did not admit the action.
+    DriverRefused,
 }
 
 /// Actual clocks are populated only by corresponding lifecycle events.
@@ -208,6 +216,8 @@ pub enum EventKind {
     Discharged,
     /// Delivered truck's site washout completed.
     Washed,
+    /// Driver-qualified return driving actually began after its independent HOS admission.
+    ReturnStarted,
     /// Truck physically reached the home plant.
     Returned,
     /// Delivered truck completed turnaround and was released.
@@ -288,9 +298,12 @@ struct Job {
     rank: u32,
     previous: Option<usize>,
     durations: Durations,
+    nominal_batch: i64,
     nominal_outbound: i64,
+    nominal_inbound: i64,
     route: String,
     batch_completed: Option<Time>,
+    return_started: Option<Time>,
     due: Option<Time>,
     site_ready: Option<Time>,
     truck_barrier: Time,
@@ -313,6 +326,8 @@ struct Engine<'a> {
     checks: Vec<tickets::Check>,
     load_evidence: Option<&'a load_limits::EvidenceSet>,
     load_checks: Vec<load_limits::Check>,
+    driver_evidence: Option<&'a drivers::EvidenceSet>,
+    driver_checks: Vec<drivers::Check>,
     jobs: Vec<Job>,
     validation_order: Vec<usize>,
     reveals: Vec<Reveal>,
@@ -333,11 +348,20 @@ fn reason_name(reason: HoldReason) -> &'static str {
         HoldReason::ExternalCommitment => "ExternalCommitment",
         HoldReason::ReleaseRefused => "ReleaseRefused",
         HoldReason::DischargeRefused => "DischargeRefused",
+        HoldReason::DriverRefused => "DriverRefused",
     }
 }
 
 fn terminal(status: Status) -> bool {
-    matches!(status, Status::Unselected | Status::Delivered | Status::Retained | Status::Cancelled | Status::Held)
+    matches!(
+        status,
+        Status::Unselected
+            | Status::Delivered
+            | Status::Retained
+            | Status::Cancelled
+            | Status::Held
+            | Status::DriverHeld
+    )
 }
 
 fn occupies_truck(job: &Job) -> bool {
@@ -448,6 +472,7 @@ impl<'a> Engine<'a> {
         scenario: &'a Scenario,
         tickets: Option<&'a tickets::TicketSet>,
         load_evidence: Option<&'a load_limits::EvidenceSet>,
+        driver_evidence: Option<&'a drivers::EvidenceSet>,
     ) -> Result<Self> {
         validate(expanded, selected, scenario)?;
         if let Some(tickets) = tickets {
@@ -455,6 +480,9 @@ impl<'a> Engine<'a> {
         }
         if let Some(evidence) = load_evidence {
             load_limits::validate(expanded, evidence)?;
+        }
+        if let Some(evidence) = driver_evidence {
+            drivers::validate(expanded, evidence, scenario.outages.len())?;
         }
         let input = &expanded.instance;
         let mut jobs = Vec::new();
@@ -464,12 +492,16 @@ impl<'a> Engine<'a> {
                 let choice = selected[p].as_ref().map(|picks| picks[l]);
                 let planned = choice.map(|c| load.alternatives[c].clone());
                 let mut durations = Durations::default();
+                let mut nominal_batch = 0;
                 let mut nominal_outbound = 0;
+                let mut nominal_inbound = 0;
                 let mut truck_barrier = input.as_of;
                 if let (Some(trip), Some(c)) = (&planned, choice) {
                     let trace = &expanded.traces[p][l][c];
                     let delay = scenario.delays.get(&key).copied().unwrap_or_default();
+                    nominal_batch = duration(trip.depart, trip.batch, Span::ZERO)?;
                     nominal_outbound = duration(trace.arrived, trip.depart, Span::ZERO)?;
+                    nominal_inbound = duration(trace.back, trace.washed, Span::ZERO)?;
                     durations = Durations {
                         batch: duration(trip.depart, trip.batch, delay.batching)?,
                         outbound: duration(trace.arrived, trip.depart, delay.outbound)?,
@@ -502,9 +534,12 @@ impl<'a> Engine<'a> {
                     rank: scenario.desk_ranks.get(&pour.id).copied().unwrap_or(0),
                     previous: None,
                     durations,
+                    nominal_batch,
                     nominal_outbound,
+                    nominal_inbound,
                     route: choice.map(|c| expanded.traces[p][l][c].route.clone()).unwrap_or_default(),
                     batch_completed: None,
+                    return_started: None,
                     due: None,
                     site_ready: None,
                     truck_barrier,
@@ -582,6 +617,8 @@ impl<'a> Engine<'a> {
             checks: Vec::new(),
             load_evidence,
             load_checks: Vec::new(),
+            driver_evidence,
+            driver_checks: Vec::new(),
             jobs,
             validation_order,
             reveals,
@@ -745,6 +782,7 @@ impl<'a> Engine<'a> {
             }
             Status::Outbound => (Status::AtSite, 0, EventKind::Arrived),
             Status::Discharging => (Status::Washout, d.washout, EventKind::Discharged),
+            Status::Washout if self.driver_evidence.is_some() => (Status::AwaitingReturn, 0, EventKind::Washed),
             Status::Washout => (Status::Inbound, d.inbound, EventKind::Washed),
             Status::Inbound => (Status::Turnaround, d.turnaround, EventKind::Returned),
             Status::Turnaround if self.jobs[i].report.actual.finish.is_some() => {
@@ -753,7 +791,10 @@ impl<'a> Engine<'a> {
             Status::Turnaround => (Status::Retained, 0, EventKind::Retained),
             _ => return Err(invalid("simulation internal completion has no active physical phase")),
         };
-        let due = if matches!(next, Status::AwaitingRelease | Status::AtSite | Status::Delivered | Status::Retained) {
+        let due = if matches!(
+            next,
+            Status::AwaitingRelease | Status::AwaitingReturn | Status::AtSite | Status::Delivered | Status::Retained
+        ) {
             None
         } else {
             let Some(due) = self.due(i, next, self.now, duration)? else {
@@ -783,7 +824,12 @@ impl<'a> Engine<'a> {
             Status::AwaitingRelease => job.report.actual.back = Some(self.now),
             Status::Outbound => job.report.actual.arrived = Some(self.now),
             Status::Discharging => job.report.actual.finish = Some(self.now),
-            Status::Washout => job.report.actual.washed = Some(self.now),
+            Status::Washout => {
+                job.report.actual.washed = Some(self.now);
+                if next == Status::Inbound {
+                    job.return_started = Some(self.now);
+                }
+            }
             Status::Inbound => job.report.actual.back = Some(self.now),
             Status::Turnaround if next == Status::Delivered => job.report.actual.ready = Some(self.now),
             _ => {}
@@ -861,7 +907,7 @@ impl<'a> Engine<'a> {
     fn hold(&mut self, i: usize, reason: HoldReason) -> Result<()> {
         let at_site = self.jobs[i].report.status == Status::AtSite;
         let at_plant = self.jobs[i].report.status == Status::AwaitingRelease;
-        let due = if at_site {
+        let due = if at_site && self.driver_evidence.is_none() {
             let Some(due) = self.due(i, Status::Inbound, self.now, self.jobs[i].durations.inbound)? else {
                 return Ok(());
             };
@@ -882,7 +928,10 @@ impl<'a> Engine<'a> {
         }
         let job = &mut self.jobs[i];
         job.report.reason = Some(reason);
-        job.report.status = if at_site {
+        job.report.status = if at_site && self.driver_evidence.is_some() {
+            Status::AwaitingReturn
+        } else if at_site {
+            job.return_started = Some(self.now);
             Status::Inbound
         } else if at_plant {
             Status::AwaitingRelease
@@ -1005,14 +1054,39 @@ impl<'a> Engine<'a> {
         {
             return Ok(());
         }
+        if let Some(evidence) = self.driver_evidence {
+            if !self.charge(self.jobs.len() * 16 + 1) {
+                return Ok(());
+            }
+            if drivers::occupied(evidence, &self.jobs[i].report.key, &self.jobs) {
+                return Ok(());
+            }
+        }
         let Some(due) = self.due(i, Status::Batching, self.now, self.jobs[i].durations.batch)? else {
             return Ok(());
         };
         if !self.fits(&plant, self.now, due) {
             return Ok(());
         }
+        let driver_check = if self.driver_evidence.is_some() {
+            let depart = self.now.checked_add(Span(self.jobs[i].nominal_batch))?;
+            let arrived = depart.checked_add(Span(self.jobs[i].nominal_outbound))?;
+            let Some(check) = self.driver_check(i, drivers::Stage::Batch, depart, arrived) else {
+                return Ok(());
+            };
+            if !check.admitted {
+                self.refuse_driver(i, check);
+                return Ok(());
+            }
+            Some(check)
+        } else {
+            None
+        };
         if !self.load_event(i, EventKind::BatchStarted, Some(plant), None) {
             return Ok(());
+        }
+        if let Some(check) = driver_check {
+            self.driver_checks.push(check);
         }
         let job = &mut self.jobs[i];
         job.report.status = Status::Batching;
@@ -1076,6 +1150,45 @@ impl<'a> Engine<'a> {
         Ok(())
     }
 
+    fn driver_check(
+        &mut self,
+        i: usize,
+        stage: drivers::Stage,
+        predicted_start: Time,
+        predicted_end: Time,
+    ) -> Option<drivers::Check> {
+        let evidence = self.driver_evidence.expect("driver-qualified action");
+        if !self.charge(drivers::work(evidence, &self.jobs[i].report.key, self.scenario.outages.len())) {
+            return None;
+        }
+        Some(drivers::check(
+            evidence,
+            &self.jobs,
+            &self.scenario.outages,
+            drivers::Request {
+                job: &self.jobs[i],
+                stage,
+                at: self.now,
+                predicted_start,
+                predicted_end,
+                event_index: self.events.len(),
+            },
+        ))
+    }
+
+    fn refuse_driver(&mut self, i: usize, check: drivers::Check) {
+        let batched = self.jobs[i].report.actual.batch.is_some();
+        let resource = batched.then(|| self.truck(i).to_owned());
+        if !self.load_event(i, EventKind::Held, resource, Some(HoldReason::DriverRefused)) {
+            return;
+        }
+        self.driver_checks.push(check);
+        let job = &mut self.jobs[i];
+        job.report.reason = Some(HoldReason::DriverRefused);
+        job.report.status = if batched { Status::DriverHeld } else { Status::Held };
+        job.due = None;
+    }
+
     fn acquire_release(&mut self, i: usize) -> Result<()> {
         if self.jobs[i].report.reason.is_some() || self.jobs[i].due.is_some() {
             return Ok(());
@@ -1122,13 +1235,29 @@ impl<'a> Engine<'a> {
         } else {
             None
         };
-        if check.result.is_err() || load_check.as_ref().is_some_and(|check| !check.admitted) {
+        let driver_check = if self.driver_evidence.is_some() {
+            let Some(check) = self.driver_check(i, drivers::Stage::Release, self.now, arrived) else {
+                return Ok(());
+            };
+            Some(check)
+        } else {
+            None
+        };
+        if check.result.is_err()
+            || load_check.as_ref().is_some_and(|check| !check.admitted)
+            || driver_check.as_ref().is_some_and(|check| !check.admitted)
+        {
             let event_index = self.events.len();
             self.refuse_ticket(i, HoldReason::ReleaseRefused, check)?;
             if self.events.len() > event_index
                 && let Some(load_check) = load_check
             {
                 self.load_checks.push(load_check);
+            }
+            if self.events.len() > event_index
+                && let Some(driver_check) = driver_check
+            {
+                self.driver_checks.push(driver_check);
             }
             return Ok(());
         }
@@ -1142,9 +1271,38 @@ impl<'a> Engine<'a> {
         if let Some(load_check) = load_check {
             self.load_checks.push(load_check);
         }
+        if let Some(driver_check) = driver_check {
+            self.driver_checks.push(driver_check);
+        }
         let job = &mut self.jobs[i];
         job.report.status = Status::Outbound;
         job.report.actual.depart = Some(self.now);
+        job.due = Some(due);
+        Ok(())
+    }
+
+    fn acquire_return(&mut self, i: usize) -> Result<()> {
+        if !self.charge(1 + self.scenario.outages.len()) || self.closed(self.truck(i)) {
+            return Ok(());
+        }
+        let predicted_end = self.now.checked_add(Span(self.jobs[i].nominal_inbound))?;
+        let Some(check) = self.driver_check(i, drivers::Stage::Return, self.now, predicted_end) else {
+            return Ok(());
+        };
+        if !check.admitted {
+            self.refuse_driver(i, check);
+            return Ok(());
+        }
+        let Some(due) = self.due(i, Status::Inbound, self.now, self.jobs[i].durations.inbound)? else {
+            return Ok(());
+        };
+        if !self.load_event(i, EventKind::ReturnStarted, Some(self.truck(i).to_owned()), self.jobs[i].report.reason) {
+            return Ok(());
+        }
+        self.driver_checks.push(check);
+        let job = &mut self.jobs[i];
+        job.return_started = Some(self.now);
+        job.report.status = Status::Inbound;
         job.due = Some(due);
         Ok(())
     }
@@ -1175,6 +1333,7 @@ impl<'a> Engine<'a> {
                 Status::Waiting => self.acquire_batch(i)?,
                 Status::AwaitingRelease => self.acquire_release(i)?,
                 Status::AtSite => self.acquire_pump(i)?,
+                Status::AwaitingReturn => self.acquire_return(i)?,
                 _ => {}
             }
             if self.stopped.is_some() {
@@ -1230,7 +1389,7 @@ impl<'a> Engine<'a> {
         next
     }
 
-    fn run(mut self) -> Result<load_limits::Report> {
+    fn run(mut self) -> Result<drivers::Report> {
         let stop = loop {
             self.completions()?;
             if let Some(stop) = self.stopped {
@@ -1270,6 +1429,9 @@ impl<'a> Engine<'a> {
                 None => break Stop::Blocked,
             }
         };
+        let driver_states = self
+            .driver_evidence
+            .map_or_else(Vec::new, |evidence| drivers::states(evidence, &self.jobs, &self.scenario.outages, self.now));
         let mut report = Report {
             as_of: self.expanded.instance.as_of,
             until: self.scenario.until,
@@ -1298,9 +1460,13 @@ impl<'a> Engine<'a> {
                 report.unbatched_yd3 += volume;
             }
         }
-        Ok(load_limits::Report {
-            ticketed: tickets::Report { physical: report, checks: self.checks },
-            checks: self.load_checks,
+        Ok(drivers::Report {
+            load_qualified: load_limits::Report {
+                ticketed: tickets::Report { physical: report, checks: self.checks },
+                checks: self.load_checks,
+            },
+            checks: self.driver_checks,
+            drivers: driver_states,
         })
     }
 }
@@ -1313,7 +1479,7 @@ impl<'a> Engine<'a> {
 /// External truck commitments are conservatively honored through their latest end before batching.
 /// Returned undelivered material remains in truck custody; no implicit cleanup or disposal exists.
 pub fn simulate(expanded: &Expanded, selected: &Selection, scenario: &Scenario) -> Result<Report> {
-    Ok(Engine::new(expanded, selected, scenario, None, None)?.run()?.ticketed.physical)
+    Ok(Engine::new(expanded, selected, scenario, None, None, None)?.run()?.load_qualified.ticketed.physical)
 }
 
 /// Execute with explicit start-assessed discharge terms at actual release and pump admission.
@@ -1331,7 +1497,7 @@ pub fn simulate_with_tickets(
     scenario: &Scenario,
     tickets: &tickets::TicketSet,
 ) -> Result<tickets::Report> {
-    Ok(Engine::new(expanded, selected, scenario, Some(tickets), None)?.run()?.ticketed)
+    Ok(Engine::new(expanded, selected, scenario, Some(tickets), None, None)?.run()?.load_qualified.ticketed)
 }
 
 /// Execute ticketed routes with independent measured-load admission at actual departure.
@@ -1348,5 +1514,25 @@ pub fn simulate_with_load_limits(
     tickets: &tickets::TicketSet,
     evidence: &load_limits::EvidenceSet,
 ) -> Result<load_limits::Report> {
-    Engine::new(expanded, selected, scenario, Some(tickets), Some(evidence))?.run()
+    Ok(Engine::new(expanded, selected, scenario, Some(tickets), Some(evidence), None)?.run()?.load_qualified)
+}
+
+/// Execute with independent driver acquisition, actual duty prefixes and next-driving HOS gates.
+///
+/// Initial histories end at the dispatch decision. Staffed gaps are on-duty, never invented rest;
+/// actual driving and elapsed truck outages reconstruct the observed prefix. Only nominal next-leg
+/// driving is forecast at batching, release and return. Unknown future short-haul return/release
+/// declarations cannot waive ordinary rules. Drivers remain occupied with retained trucks, and a
+/// refused return strands the truck at its actual location without fabricating Returned or Ready.
+/// Ticket and load checks remain independent. Every driver check belongs to a committed event;
+/// this supplied-Sim calculation does not authenticate records or authorize real dispatch.
+pub fn simulate_with_drivers(
+    expanded: &Expanded,
+    selected: &Selection,
+    scenario: &Scenario,
+    tickets: &tickets::TicketSet,
+    load_evidence: &load_limits::EvidenceSet,
+    driver_evidence: &drivers::EvidenceSet,
+) -> Result<drivers::Report> {
+    Engine::new(expanded, selected, scenario, Some(tickets), Some(load_evidence), Some(driver_evidence))?.run()
 }

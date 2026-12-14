@@ -658,6 +658,33 @@ Observation availability, freshness, legal rules and permit authority remain sup
 This does not establish the eventual actual journey's legality, authenticated sources, complete route law,
 driver HOS, returned-lot disposition or operational release, and does not close BD-021/BD-022.
 
+## Recheck driver hours against actual execution
+
+Driver-qualified simulation composes discharge tickets, measured-load admission and driver hours while
+tracking the driver's actual occupancy. The same driver cannot serve two trucks concurrently and remains
+attached until the truck is actually ready or custody is explicitly resolved.
+
+```sh
+fconc dispatch simulate --input fixtures/dispatch/simulation_driver_hours.json
+```
+
+This fixture starts with eight minutes left in the driver's fourteen-hour driving window. Nominal
+two-minute batching plus two-minute outbound driving pass at the initial decision. A five-minute actual
+batching delay moves departure to minute seven; the new two-minute next-leg forecast would finish at
+minute nine. Driver admission therefore refuses **105**, while ticket and measured-load checks both pass.
+All **eight yd³** stay on the truck at the plant, with the driver still occupied.
+
+The input `fconc.dispatch.simulate.driver-qualified.v1` wraps the complete load-qualified simulation
+and adds initial observed driver clocks, explicit staffed availability and per-load driver/truck/route
+assignments. Admission is checked at batching, actual departure and return-driving start. If a return
+cannot start, `DriverHeld` keeps the truck and driver at the site; completed deliveries remain delivered,
+and undisposed concrete remains retained.
+
+Reports preserve event-owned checks, effective clocks, independent HOS audits, excluded future short-haul
+claims and final observed occupancy. Predictions use only the nominal next driving leg. Future realized
+disruptions and planned rest cannot manufacture admission; later actual driving overruns remain visible.
+This supplied Sim mode confers no operational release authority or automatic relief/rest policy.
+
 ## Connect dispatch outcomes to economic exposures
 
 `dispatch economics` executes the route scenario and derives an additive loss lifecycle from its actual

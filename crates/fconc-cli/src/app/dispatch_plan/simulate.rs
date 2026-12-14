@@ -108,6 +108,10 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
     {
         return super::execution_load_limits::run_input(input);
     }
+    if matches!(input.value.get("schema"), Some(Json::Str(schema)) if schema == super::execution_drivers::INPUT_SCHEMA)
+    {
+        return super::execution_drivers::run_input(input);
+    }
     let scenario = scenario(&input.value)?;
     let result = simulate::run(&scenario)?;
     let trace = Json::Arr(result.trace.iter().enumerate().map(|(i, row)| record(row, i)).collect());

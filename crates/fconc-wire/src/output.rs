@@ -794,10 +794,30 @@ fn dispatch_simulation_schema(id: &str, finite_fields: &[&str]) -> Option<Json> 
         ),
         _ => return None,
     };
+    let (driver_schema, driver_fields): (&str, &[&str]) = match id {
+        "FMT-DISPATCH-SIMULATE-IN-1" => (
+            "fconc.dispatch.simulate.driver-qualified.v1",
+            &["schema", "simulation", "driver_clocks", "driver_assignments"],
+        ),
+        "FMT-DISPATCH-SIMULATE-OUT-1" => (
+            "fconc.dispatch.simulate.driver-qualified.report.v1",
+            &[
+                "schema", "scope", "conduct_scope", "permission_to_release", "execution_model", "input_digest",
+                "result_digest", "result_digest_domain", "planning", "execution_policy", "as_of_us", "until_us",
+                "stopped_at_us", "stop", "budget_limited", "work", "volume_balance", "loads", "events",
+                "ticket_assessment", "release_prediction", "ticket_contracts", "ticket_checks", "load_prediction",
+                "load_audit_digest_scope", "route_segments", "load_evidence", "load_checks",
+                "driver_execution_model", "driver_prediction", "driver_audit_digest_scope",
+                "driver_clocks", "driver_assignments", "driver_checks", "driver_states", "supplied", "limitation",
+            ],
+        ),
+        _ => return None,
+    };
     Some(Json::Arr(vec![
         variant(finite_schema, finite_fields),
         variant(route_schema, route_fields),
         variant(ticketed_schema, ticketed_fields),
         variant(load_schema, load_fields),
+        variant(driver_schema, driver_fields),
     ]))
 }

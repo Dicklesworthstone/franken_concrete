@@ -737,6 +737,47 @@ declarations. No latent truth or planned evidence is promoted to an actual obser
 authentication, complete legal discovery, actual future journey validity and operational release are outside
 this bounded slice.
 
+## Actual driver-hours admission during simulated execution
+
+`dispatch simulate --input PATH` also accepts `fconc.dispatch.simulate.driver-qualified.v1`, with exactly
+`schema`, `simulation`, `driver_clocks` and `driver_assignments`. The nested simulation is the complete
+existing measured-load-qualified wrapper. Existing modes preserve their own conduct scopes and behavior.
+
+Each `driver_clocks` row has `history`, an unchanged `fconc.driver.clocks.v1` declaration ending exactly
+at the initial decision; `staffed_until_us`; nullable `standby_max_air_miles`; and `evidence`. Each
+`driver_assignments` row has `pour`, `load`, `driver`, `truck`, `route`, nullable
+`max_air_miles` and `evidence`. Duplicate or unknown identities, contradictory bindings and invalid
+clocks are handled explicitly; no truck-to-driver identity inference occurs.
+
+The output marker is `fconc.dispatch.simulate.driver-qualified.report.v1`, and conduct scope is
+`TimingCapacitySuppliedDischargeTermsLoadLimitsAndActualDriverHours`. The report retains the complete
+physical/ticket/load output, normalized initial driver declarations, assignments, `driver_checks` and
+`driver_states`. A check retains Batch/Release/Return stage, actual gate time, nominal next driving
+interval, owning `source_event`, effective clock, HOS audit/error, independent binding findings,
+excluded future short-haul declarations and refusal. `driver_audit_digest_scope` declares
+`ContainingDispatchInputFileAndCanonicalExecutionResult`.
+
+Drivers are acquired with actual batching, remain occupied until actual Ready and cannot serve concurrent
+trucks. Staffed continuation and elapsed truck outages are OnDuty; unsupported idle time is Unknown.
+Observed travel is Driving. Future realized delays and initial future short-haul return/release claims
+cannot establish admission, and no planned rest, replacement driver or handoff is fabricated.
+A failed departure holds concrete at the plant. A failed site return produces `DriverHeld` without
+Returned/Ready or movement; completed delivery stays delivered and any undisposed material stays retained.
+Checks only appear with committed events within both budgets, and final driver states stop at the actual
+reported clock.
+
+The fixture `fixtures/dispatch/simulation_driver_hours.json` starts with eight minutes remaining in the
+driver's fourteen-hour driving window. Nominal batching and outbound driving take four minutes and pass.
+Five minutes of actual batch delay move departure to minute seven and nominal arrival to minute nine,
+so driver admission refuses 105 while independent ticket/load checks pass. All eight yd³ and the driver
+remain with the truck at the plant.
+
+A completed hold is a successful replay outcome, exit 0; shape/domain errors retain exit 2/3, bounded
+planning/execution retains degraded exit 4 and unreadable input retains exit 8. The declared
+`permission_to_release` remains false. Observed active-driving overruns remain visible; this mode
+does not authenticate records, discover all applicable rules, implement rest/relief policies or confer
+real dispatch authority.
+
 ## Rolling dispatch revisions
 
 `dispatch replan --input PATH` accepts `fconc.dispatch.replan.v1`: an initial finite

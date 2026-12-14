@@ -658,6 +658,19 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     ]),
                 ),
                 (
+                    "dispatch_actual_driver_qualification_inputs",
+                    Json::Arr(vec![
+                        Json::str("dispatch simulate --input PATH also accepts fconc.dispatch.simulate.driver-qualified.v1 with exactly schema, simulation, driver_clocks and driver_assignments. simulation is the complete measured-load-qualified wrapper."),
+                        Json::str("Each driver_clocks row supplies history as fconc.driver.clocks.v1 ending exactly at the initial decision, staffed_until_us, standby_max_air_miles (explicit null allowed), and evidence. Each driver_assignments row binds an original pour/load to driver, selected truck, route, max_air_miles and evidence."),
+                        Json::str("One driver is acquired with actual batching and stays occupied until actual Ready. Explicit staffed continuation is OnDuty; unsupported idle continuation is Unknown. Elapsed physical travel is Driving, while elapsed truck outages are OnDuty. No automatic rest, relief driver or handoff is invented."),
+                        Json::str("Batch, actual departure and actual site-return admission each audit the observed prefix plus only the nominal next driving leg. Future realized delays/outages and initial future short-haul return/release claims cannot establish admission. Ignored claims are reported, and ordinary rules remain independently available."),
+                        Json::str("A failed departure holds all batched material at the plant. A failed return creates DriverHeld at the site, retaining the driver, truck and any undisposed material without a fabricated Returned or Ready event. Already completed delivery remains delivered."),
+                        Json::str("driver_checks bind their effective clock, independent audit, stage and nominal leg to a committed source_event. Budget prefixes expose no check for an uncommitted event. Final driver_states retain observed clocks and current occupancy; input/result digests bind declarations and execution."),
+                        Json::str("The simulation_driver_hours.json fixture has eight minutes left in the driving window. Nominal batching and outbound travel pass initially, but a five-minute batch delay makes actual minute-seven departure project minute-nine arrival and refuse 105. Ticket/load checks pass and all eight cubic yards remain on the truck."),
+                        Json::str("TimingCapacitySuppliedDischargeTermsLoadLimitsAndActualDriverHours remains supplied Sim data with permission_to_release=false. Later realized driving excursions remain visible in observed clocks; source authentication, full rule discovery, relief policy and real dispatch remain outside this mode."),
+                    ]),
+                ),
+                (
                     "dispatch_simulation_inputs",
                     Json::Arr(vec![
                         Json::str("dispatch simulate --input PATH accepts fconc.dispatch.simulate.v1: initial finite plan snapshot, until_us, budget and ordered events."),
