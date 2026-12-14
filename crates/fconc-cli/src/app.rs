@@ -18,6 +18,7 @@ mod scorecard;
 mod source_availability;
 mod sources;
 mod time;
+mod twin;
 mod yield_audit;
 mod dispatch_plan;
 mod rawmix;
@@ -460,6 +461,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("clinker process factors and carbonate calcination with capture"),
                         Json::str("batch water dosage and phase balances"),
                         Json::str("exact absolute-volume concrete mix optimization and independent recipe/proof checks"),
+                        Json::str("exact supplied twin feasible-set bounds with independently verified endpoint or infeasibility certificates"),
                         Json::str("rolling dispatch replanning with frozen trip history and partial-pour recovery"),
                         Json::str("event-driven finite dispatch simulation with revealed orders, outages and executed-phase totals"),
                         Json::str("deterministic route-phase dispatch simulation with actual physical queues and retained truck custody"),
@@ -497,6 +499,18 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("--world Sim is optional; every other world is refused"),
                         Json::str("duplicate and unknown options are usage errors"),
                         Json::str("--name=value and --name value are both supported"),
+                    ]),
+                ),
+                (
+                    "twin_bounds_inputs",
+                    Json::Arr(vec![
+                        Json::str("twin bounds --input PATH accepts fconc.twin.bounds.v1 with a common PeriodOutput basis, finite nonnegative asset bounds, disclosures, requested linear functionals and max_pivots_per_endpoint."),
+                        Json::str("The basis pins Clinker or Cement, MetricTonne, a nonempty period and population. A disclosure supplies an exact operator, value, noise_variance, provenance_cluster and scope_evidence; these declarations do not authenticate physical support."),
+                        Json::str("Copies sharing a provenance cluster are fitted once and must agree on operator, value and noise. Only zero-noise disclosures constrain exact feasible-set bounds; positive-noise observations remain likelihood information."),
+                        Json::str("CertifiedBounds contains exact lower/upper endpoints and independently checked original-row optimal certificates for the functional and its negative. InfeasibleCertified carries a verified Farkas contradiction; neither a missing vertex nor a budget limit proves infeasibility."),
+                        Json::str("Incomplete queries report only verified endpoint or incumbent progress, no interval and no data-identifiability status, and degrade the command to exit 4. A certified infeasible supplied model is a completed audit with exit 0."),
+                        Json::str("Data identifiability describes the fitted observation operator and remains separate from physical interval width, posterior contraction and empirical calibration. No prior is accepted; a noisy observed coordinate can be statistically identified while its feasible-set interval stays wide."),
+                        Json::str("The district_bounds.json fixture bounds A at [800,1500], B at [500,1200], A+B at [2000,2000], A-B at [-400,1000] and noisy C at [0,1000] metric tonnes. This supplied Sim calculation is not an observed plant-output estimate, a sealed twin or permission to act."),
                     ]),
                 ),
                 (
@@ -945,6 +959,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::DispatchReplan => dispatch_plan::replan(args)?,
         Verb::DispatchSimulate => return dispatch_plan::simulate(args),
         Verb::DispatchEconomics => return dispatch_plan::economics(args),
+        Verb::TwinBounds => return twin::bounds(args),
         Verb::RawmixSolve => return rawmix::solve(args),
         Verb::MixSolve => return mix::solve(args),
         Verb::MixCheck => mix::check(args)?,

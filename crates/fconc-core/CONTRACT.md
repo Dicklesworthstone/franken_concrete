@@ -352,15 +352,36 @@ shipping and calibration are later work. It emits no refusal.
 
 ## Twin identifiability (P5B §34, INV-TWIN-7; GATE-TWIN-IDENT-01 toy)
 
-`twin::Problem` holds plant capacities and public disclosures (linear operators with a value, a noise standard
-deviation, 0 for an exact identity, and a provenance cluster). `identifiability(c)` comes from the operators alone,
-in exact rationals: `IdentifiedFunctional` when `c` is in their row space, `UnidentifiedDirection` with a nullspace
-basis when every operator annihilates `c`, and otherwise `PartiallyIdentifiedSet` with the exact bounds of `c·x` over
-the exact identities and `[0, capacity]` (vertex enumeration). `contraction(c, prior)` is the separate diagnostic
-`Var(post)/Var(prior)` under a Gaussian prior and the disclosures' noise variances: a registered float kernel
-(INV-UNIT-2) computed in f64 from exact inputs and leaving quantized; no prior reaches the status.
-Disclosures from one cluster are fitted once, and two that disagree are `TwinError::ClusterConflict`. The EnSRF,
-`CapacityEstimate`, `EmpiricalCalibration` and the rendering guard are later work. It emits no refusal.
+`twin::Problem` holds finite nonnegative plant bounds and supplied disclosures (linear operators with a value,
+a nonnegative noise variance, zero for an exact identity, and a provenance cluster). `bound_model(c)` compiles
+`0 <= x <= capacity` and exact disclosures into the existing zero-dependency exact linear solver. Positive-noise
+observations remain likelihood inputs; they never become exact physical equalities. The model supports 1–32
+plants, at most 128 supplied disclosures, and at most 128 inequalities after deduplication. Row origins name
+plant positions and provenance clusters, in deterministic order.
+
+`bounds_with_budget(c, max_pivots_per_endpoint)` uses at most two linear solves, each with its own explicit pivot
+limit. Completed bounds carry independently verified optimal certificates for `c` and `-c`. An inconsistent
+physical feasible set returns a verified Farkas proof and no identifiability status, including when `c` lies in
+the observation row space. Interruption retains certified endpoint progress and any independently verified
+feasible incumbent/dual bound; it never reports a complete interval or identified status. `verify_bounds` checks
+both proofs and all claimed values/status against the original problem without optimizing again.
+
+After certifying a nonempty feasible set, `identifiability(c)` comes from the operators alone, in exact rationals:
+`IdentifiedFunctional` when `c` is in their row space, `UnidentifiedDirection` with a nullspace basis when every
+operator annihilates `c`, and otherwise `PartiallyIdentifiedSet` with its exact feasible bounds. The compatibility
+entry point permits 4096 pivots per endpoint and reports `BudgetExhausted` rather than returning an unproved
+status. A noisy observation can identify a parameter statistically while its exact feasible-set interval stays
+wide; `IdentifiedFunctional` does not authorize rendering it as a measured point.
+
+`contraction(c, prior)` remains the separate prior-relative diagnostic `Var(post)/Var(prior)`: a registered float
+kernel (INV-UNIT-2) with quantized output and no influence on the data status or identified bounds. Its admission
+checks physical feasibility and exact covariance symmetry/positive semidefiniteness. It remains a Gaussian
+diagnostic, not a box-truncated posterior. Disclosures from one cluster are fitted once; conflicting coefficients,
+values **or noise variances** refuse with `TwinError::ClusterConflict`, independent of input order. Negative
+capacities/noise, malformed dimensions, exceeded model limits, invalid priors and arithmetic/proof failures have
+typed errors. The CLI maps malformed supplied models to 455, arithmetic overflow to 172 and bad proofs to 453.
+The EnSRF, authenticated source/scope admission, real observations, calibration and the rendering guard remain
+outside this bounded BD-063/BD-072 slice; the `capest` measure wrapper is documented separately below.
 
 ## The twin's capacity estimate (P5B §34.4, ADR-UNIT-08, GPR A06; GATE-TWIN-CAPM-01)
 

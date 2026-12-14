@@ -1,0 +1,50 @@
+{
+  "schema": "fconc.twin.bounds.v1",
+  "basis": {
+    "quantity": "PeriodOutput",
+    "product": "Clinker",
+    "unit": "MetricTonne",
+    "period_start_us": "0",
+    "period_end_us": "31536000000000",
+    "population": "synthetic-plants-A-B-C"
+  },
+  "assets": [
+    {"id": "A", "upper": "1500"},
+    {"id": "B", "upper": "1200"},
+    {"id": "C", "upper": "1000"}
+  ],
+  "disclosures": [
+    {
+      "id": "district-original",
+      "coefficients": ["1", "1", "0"],
+      "value": "2000",
+      "noise_variance": "0",
+      "provenance_cluster": "1111111111111111111111111111111111111111111111111111111111111111",
+      "scope_evidence": "fixture:district-is-exactly-A-and-B-in-the-common-period"
+    },
+    {
+      "id": "district-distributor-copy",
+      "coefficients": ["1", "1", "0"],
+      "value": "2000",
+      "noise_variance": "0",
+      "provenance_cluster": "1111111111111111111111111111111111111111111111111111111111111111",
+      "scope_evidence": "fixture:copy-of-district-original"
+    },
+    {
+      "id": "noisy-C",
+      "coefficients": ["0", "0", "1"],
+      "value": "600",
+      "noise_variance": "1900",
+      "provenance_cluster": "2222222222222222222222222222222222222222222222222222222222222222",
+      "scope_evidence": "fixture:noisy-plant-C-in-the-common-period"
+    }
+  ],
+  "functionals": [
+    {"id": "plant-A", "coefficients": ["1", "0", "0"]},
+    {"id": "plant-B", "coefficients": ["0", "1", "0"]},
+    {"id": "district-A-plus-B", "coefficients": ["1", "1", "0"]},
+    {"id": "plant-A-minus-B", "coefficients": ["1", "-1", "0"]},
+    {"id": "plant-C-noisy-only", "coefficients": ["0", "0", "1"]}
+  ],
+  "max_pivots_per_endpoint": "128"
+}

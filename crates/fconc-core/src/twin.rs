@@ -18,8 +18,12 @@
 //!
 //! Every input is exact (`units::exact::Rational`), and so is the identifiability. The contraction needs a matrix
 //! inverse, so this module is a registered float kernel (INV-UNIT-2, P2 §12.2): it is computed in `f64` and leaves only
-//! as half-even `QuantizationEvent`s at [`PLACES`] places. This toy holds no EnSRF, no `CapacityEstimate`, no
-//! `EmpiricalCalibration` and no rendering guard.
+//! as half-even `QuantizationEvent`s at [`PLACES`] places. Exact feasible-set bounds use the existing certified
+//! linear solver under explicit pivot limits, never exponential vertex enumeration. This is not an EnSRF,
+//! empirical calibration or a source-authentication service.
+
+mod bounds;
+pub use bounds::{BoundModel, BoundProgress, BoundRow, BoundsOutcome, CertifiedBounds, DEFAULT_MAX_PIVOTS};
 
 use std::collections::BTreeMap;
 
@@ -98,9 +102,11 @@ pub struct PosteriorContraction {
 /// Why a problem cannot be assessed.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TwinError {
-    /// A coefficient vector, capacity list or prior of the wrong size.
+    /// A coefficient vector, capacity list or prior of the wrong size, or a model beyond the bounded size limit.
     Shape,
-    /// Two disclosures from one cluster disagree.
+    /// A negative capacity or observation-error variance.
+    InvalidInput,
+    /// Two disclosures from one cluster disagree in coefficients, value or noise variance.
     ClusterConflict,
     /// The exact identities and capacities admit no quantities.
     Infeasible,
@@ -110,6 +116,12 @@ pub enum TwinError {
     DegeneratePrior,
     /// A result could not be quantized.
     Quantization,
+    /// A search reached its pivot limit before the requested result was certified.
+    BudgetExhausted,
+    /// A certificate or claimed bound does not match the original constraints.
+    CertificateRejected,
+    /// A Gaussian covariance is asymmetric or is not positive semidefinite.
+    InvalidPrior,
 }
 
 impl PosteriorContraction {
@@ -164,13 +176,22 @@ impl Problem {
     /// One disclosure per cluster (the first); refuses when two in one cluster disagree or sizes differ.
     fn fitted(&self) -> Result<Vec<&Disclosure>, TwinError> {
         let n = self.capacities.len();
+        if n == 0 || n > 32 || self.disclosures.len() > 128 {
+            return Err(TwinError::Shape);
+        }
+        if self.capacities.iter().any(|c| *c < q(0)) {
+            return Err(TwinError::InvalidInput);
+        }
         let mut by: BTreeMap<ContentHash, &Disclosure> = BTreeMap::new();
         for d in &self.disclosures {
             if d.coefficients.len() != n {
                 return Err(TwinError::Shape);
             }
+            if d.noise_var < q(0) {
+                return Err(TwinError::InvalidInput);
+            }
             match by.get(&d.cluster) {
-                Some(e) if e.coefficients != d.coefficients || e.value != d.value => {
+                Some(e) if **e != *d => {
                     return Err(TwinError::ClusterConflict);
                 }
                 Some(_) => {}
@@ -179,11 +200,24 @@ impl Problem {
                 }
             }
         }
+        if n + 2 * by.values().filter(|d| d.noise_var == q(0)).count() > 128 {
+            return Err(TwinError::Shape);
+        }
         Ok(by.into_values().collect())
     }
 
-    /// The functional's status from the operators and exact identities alone.
+    /// The functional's status from the operators and exact identities alone, after certifying the feasible set.
+    /// Uses [`DEFAULT_MAX_PIVOTS`] per endpoint. Call [`Self::bounds_with_budget`] to retain interrupted progress.
     pub fn identifiability(&self, functional: &[Rational]) -> Result<DataIdentifiability, TwinError> {
+        match self.bounds_with_budget(functional, DEFAULT_MAX_PIVOTS)? {
+            BoundsOutcome::Certified(bounds) => Ok(bounds.identifiability),
+            BoundsOutcome::Infeasible { .. } => Err(TwinError::Infeasible),
+            BoundsOutcome::Incomplete { .. } => Err(TwinError::BudgetExhausted),
+        }
+    }
+
+    // This is called only after both endpoints have independently verified feasible optimal witnesses.
+    fn classify(&self, functional: &[Rational], lo: Rational, hi: Rational) -> Result<DataIdentifiability, TwinError> {
         let n = self.capacities.len();
         if functional.len() != n {
             return Err(TwinError::Shape);
@@ -203,58 +237,7 @@ impl Problem {
         if annihilated {
             return Ok(DataIdentifiability::UnidentifiedDirection { nullspace: nullspace(&rows, n)? });
         }
-        let (lo, hi) = self.bounds(functional)?;
         Ok(DataIdentifiability::PartiallyIdentifiedSet { lo, hi })
-    }
-
-    /// The least and greatest `c·x` over `{exact identities hold, 0 ≤ x ≤ capacity}`, by vertex enumeration.
-    fn bounds(&self, c: &[Rational]) -> Result<(Rational, Rational), TwinError> {
-        let n = self.capacities.len();
-        let exact: Vec<&Disclosure> = self.fitted()?.into_iter().filter(|d| d.noise_var == q(0)).collect();
-        let mut best: Option<(Rational, Rational)> = None;
-        // Each plant is free, at 0, or at its capacity; a vertex fixes enough plants that the system is determined.
-        for code in 0..3_usize.pow(n as u32) {
-            let fixed: Vec<Option<Rational>> = (0..n)
-                .map(|i| match code / 3_usize.pow(i as u32) % 3 {
-                    0 => None,
-                    1 => Some(q(0)),
-                    _ => Some(self.capacities[i]),
-                })
-                .collect();
-            let free: Vec<usize> = (0..n).filter(|i| fixed[*i].is_none()).collect();
-            // Augmented system over the free plants.
-            let mut rows: Vec<Row> = Vec::new();
-            for d in &exact {
-                let mut rhs = d.value;
-                for (i, f) in fixed.iter().enumerate() {
-                    if let Some(v) = f {
-                        rhs = rhs
-                            .checked_sub(d.coefficients[i].checked_mul(*v).map_err(|_| TwinError::Overflow)?)
-                            .map_err(|_| TwinError::Overflow)?;
-                    }
-                }
-                let mut row: Row = free.iter().map(|&i| d.coefficients[i]).collect();
-                row.push(rhs);
-                rows.push(row);
-            }
-            let pivots = rref(&mut rows, free.len() + 1)?;
-            if pivots.contains(&free.len()) || pivots.len() != free.len() {
-                continue; // inconsistent, or not a vertex
-            }
-            let mut x: Vec<Rational> = fixed.iter().map(|f| f.unwrap_or(q(0))).collect();
-            for (k, &col) in pivots.iter().enumerate() {
-                x[free[col]] = rows[k][free.len()];
-            }
-            if x.iter().zip(&self.capacities).any(|(v, cap)| *v < q(0) || v > cap) {
-                continue;
-            }
-            let value = dot(c, &x)?;
-            best = Some(match best {
-                None => (value, value),
-                Some((lo, hi)) => (lo.min(value), hi.max(value)),
-            });
-        }
-        best.ok_or(TwinError::Infeasible)
     }
 
     /// `Var(post)/Var(prior)` of the functional under `prior` and the fitted disclosures' Gaussian noise.
@@ -268,6 +251,8 @@ impl Problem {
             return Err(TwinError::Shape);
         }
         let fitted = self.fitted()?;
+        self.check_feasible()?;
+        validate_covariance(&prior.covariance, n)?;
         let rows: Vec<Vec<f64>> = fitted.iter().map(|d| d.coefficients.iter().map(|r| to_f64(*r)).collect()).collect();
         let values: Vec<f64> = fitted.iter().map(|d| to_f64(d.value)).collect();
         let sigma = |i: usize, j: usize| to_f64(prior.covariance[i * n + j]);
@@ -293,6 +278,9 @@ impl Problem {
         let kc: Vec<f64> = (0..m).map(|l| (0..n).map(|i| k_gain[i][l] * c[i]).sum()).collect();
         let asc: Vec<f64> = (0..m).map(|l| (0..n).map(|i| sa[i][l] * c[i]).sum()).collect();
         let post_var = prior_var - kc.iter().zip(&asc).map(|(a, b)| a * b).sum::<f64>();
+        if !post_var.is_finite() || post_var < -1e-10 * prior_var || post_var > (1.0 + 1e-10) * prior_var {
+            return Err(TwinError::DegeneratePrior);
+        }
         let innovation: Vec<f64> =
             (0..m).map(|k| values[k] - (0..n).map(|i| rows[k][i] * mean_of(i)).sum::<f64>()).collect();
         let prior_mean: f64 = (0..n).map(|i| c[i] * mean_of(i)).sum();
@@ -310,6 +298,42 @@ impl Problem {
 
 fn to_f64(r: Rational) -> f64 {
     r.numerator() as f64 / r.denominator() as f64
+}
+
+// Exact symmetric elimination rejects invalid Gaussian covariance before float diagnostics can hide it.
+fn validate_covariance(covariance: &[Rational], n: usize) -> Result<(), TwinError> {
+    for i in 0..n {
+        for j in 0..n {
+            if covariance[i * n + j] != covariance[j * n + i] {
+                return Err(TwinError::InvalidPrior);
+            }
+        }
+    }
+    let mut schur = covariance.to_vec();
+    for k in 0..n {
+        let pivot = schur[k * n + k];
+        if pivot < q(0) {
+            return Err(TwinError::InvalidPrior);
+        }
+        if pivot == q(0) {
+            if (k + 1..n).any(|j| schur[k * n + j] != q(0)) {
+                return Err(TwinError::InvalidPrior);
+            }
+            continue;
+        }
+        for i in k + 1..n {
+            for j in i..n {
+                let correction = schur[i * n + k]
+                    .checked_mul(schur[k * n + j])
+                    .and_then(|x| x.checked_div(pivot))
+                    .map_err(|_| TwinError::Overflow)?;
+                let value = schur[i * n + j].checked_sub(correction).map_err(|_| TwinError::Overflow)?;
+                schur[i * n + j] = value;
+                schur[j * n + i] = value;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// A basis of `{v : rows·v = 0}`, from the reduced row echelon form.

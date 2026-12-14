@@ -182,6 +182,50 @@ saved scenario bytes, physical fields or certificates are rejected.
 These commands evaluate supplied Sim material properties and project constraints. They establish neither
 strength, workability or durability nor source authentication, material qualification or permission to batch.
 
+## Bound supplied plant output without inventing identified measurements
+
+`twin bounds` computes exact feasible-set bounds for linear functionals of a supplied plant population.
+The common basis names Clinker or Cement output in metric tonnes over an explicit period, with finite
+nonnegative bounds for every asset. Exact disclosures constrain the physical feasible set; noisy disclosures
+contribute to observation-operator identification without being converted into exact physical equalities.
+Copies from one provenance cluster are fitted once. Conflicting operators, values or noise within a cluster
+refuse the model.
+
+```sh
+fconc twin bounds --input fixtures/twin/district_bounds.json
+fconc robot-docs schema FMT-TWIN-BOUNDS-IN-1
+fconc robot-docs schema FMT-TWIN-BOUNDS-OUT-1
+```
+
+The fixture supplies upper bounds of 1500, 1200 and 1000 tonnes for A, B and C, an exact district total
+`A + B = 2000`, a copy of that same disclosure, and a noisy observation of C. Its results are:
+
+| Requested functional | Exact feasible-set interval, metric tonnes | Data identifiability |
+| --- | --- | --- |
+| A | [800, 1500] | `PartiallyIdentifiedSet` |
+| B | [500, 1200] | `PartiallyIdentifiedSet` |
+| A + B | [2000, 2000] | `IdentifiedFunctional` |
+| A − B | [−400, 1000] | `UnidentifiedDirection` |
+| C | [0, 1000] | `IdentifiedFunctional` from the noisy observation operator |
+
+The last row separates statistical identification from exact physical bounds: observing C through a noisy
+operator does not turn its supplied value of 600 into a measured point. No prior enters these bounds;
+`posterior_contraction` is null and `empirical_calibration` remains `NotAssessed`.
+
+Every `CertifiedBounds` result contains exact rational endpoints and independently checked optimality proofs
+against the original constraint rows. The upper-endpoint proof minimizes the **negative** functional.
+Contradictory exact disclosures return `InfeasibleCertified` with a verified Farkas certificate, no interval
+and no identifiability status. This is a completed audit with exit 0; inspect each result's state to determine
+whether the supplied model is feasible. A pivot-budget stop returns `Incomplete`, preserves only verified
+endpoint or incumbent progress, leaves interval and identifiability null, and produces degraded exit 4.
+It does not establish infeasibility.
+
+The command admits up to 32 assets, 128 supplied disclosures, 128 resulting inequalities and 32 requested
+functionals, with explicit per-endpoint and whole-request pivot limits. Exact input bytes, declared scope
+references, fitted provenance clusters and original constraint identities remain in the report. This is a
+supplied Sim calculation; source authentication, measured plant output, EnSRF inference, empirical calibration
+and qualification of real assets remain outside this slice of BD-063/BD-072.
+
 ## Calculate kiln reactions and batch water
 
 `fconc kiln clinker` accepts the dry-clinker CaO and MgO percentages. For each oxide, supply the residual-carbonate equivalent and the noncarbonate contribution on that same basis. Select `h3` for the process factor or `carbonate-model` for the physical reaction terms. To start from a weighed feed, use `kiln calcine` with a separate conversion fraction for each mineral and a capture fraction for the generated gas.

@@ -958,3 +958,42 @@ This bounded BD-025 integration supplies no revenue, profit, calibrated conseque
 sealed continuation, source authentication, shared caps, alternative/nested losses or partial settlement.
 The additive relationship between the two components is a supplied contract assumption. It does not close
 BD-025 or grant operational accounting, material-disposition or dispatch authority.
+
+
+## Exact twin feasible-set bounds (BD-063/BD-072 bounded slice)
+
+`twin bounds --input PATH` reads a regular UTF-8 file of at most 4 MiB under `fconc.twin.bounds.v1` and emits
+`FMT-TWIN-BOUNDS-OUT-1`. It is a read-only supplied-Sim audit. `basis` declares `quantity: PeriodOutput`,
+`product: Clinker|Cement`, `unit: MetricTonne`, one nonempty half-open i64 microsecond interval
+(`period_start_us`, `period_end_us`), and a named `population`. Asset `upper` values bound output in that same
+period; a nameplate rate cannot silently serve as period output. Every asset, disclosure and functional has a
+unique nonempty `id`. Coefficient vectors follow asset order.
+
+Inputs are `assets: [{id, upper}]`, `disclosures: [{id, coefficients, value, noise_variance,
+provenance_cluster, scope_evidence}]`, `functionals: [{id, coefficients}]`, and an explicit
+`max_pivots_per_endpoint`. Exact quantities are decimal strings or reduced numerator/positive-denominator
+objects; integer counts and clocks are canonical decimal strings. Duplicate JSON keys refuse 175. Unknown
+fields refuse usage. The parser requires the common basis and each disclosure's supplied scope-evidence
+reference; it does not authenticate them or construct a real ScopeCompatProof.
+
+The core permits 1–32 assets, at most 128 supplied disclosures and 128 resulting inequalities. This command
+permits 1–32 requested functionals, at most 4096 pivots per endpoint and at most 16384 requested pivots across
+the request. Equal provenance clusters fit once. Conflicting coefficients, values or noise variances in one
+cluster, negative upper bounds/noise, shape/size errors and excessive budgets refuse 455. Incompatible product
+or quantity basis uses 166, unsupported ton basis 162, invalid time support 171 and exact overflow 172.
+
+Every result preserves the original input digest, supplied basis and disclosure references, normalized
+constraint rows and their provenance. `CertifiedBounds` contains exact feasible-set endpoints and two original-row
+optimal certificates; the maximum certificate minimizes the **negative** functional. `InfeasibleCertified`
+contains Farkas multipliers and row refusal 454, with a null interval and null data-identifiability. This is a
+completed audit (exit 0); callers must inspect the result state rather than interpret exit 0 as feasibility.
+`Incomplete` carries row refusal 451, any verified endpoint/incumbent/dual-bound progress, and either
+`VerifiedFeasible` or `NotEstablished`. Its interval and identifiability remain null, and any incomplete query
+makes the envelope degraded (exit 4). No bound is invented when the pivot allowance is exhausted.
+
+Positive-noise observations contribute to operator rank but do not impose exact equalities. A functional may be
+statistically identified by its likelihood while its physical feasible-set interval is wide; no bare measured
+point is emitted. `posterior_contraction` is null and `empirical_calibration` is `NotAssessed`. No prior enters the
+bounds. EnSRF inference, observed source authentication, cross-source reconciliation, capacity-rate conversion,
+calibration, real-asset qualification and operational authority are not established. The complete response
+remains Synthetic/Assumed and non-decision-grade.

@@ -375,6 +375,13 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "feasible", "verified_optimal", "candidate_cost_usd", "verified_lower_bound_usd",
             "gap_usd", "batch", "constraints", "limitation",
         ],
+        "FMT-TWIN-BOUNDS-IN-1" => &[
+            "schema", "basis", "assets", "disclosures", "functionals", "max_pivots_per_endpoint",
+        ],
+        "FMT-TWIN-BOUNDS-OUT-1" => &[
+            "scope", "input_digest", "basis", "assets", "supplied_disclosures", "fitted_provenance_clusters",
+            "constraints", "implicit_nonnegativity", "max_pivots_per_endpoint", "results", "limitation",
+        ],
         "FMT-DISPATCH-ECONOMICS-IN-1" => &["schema", "simulation", "contract"],
         "FMT-DISPATCH-ECONOMICS-OUT-1" => &[
             "schema", "scope", "conduct_scope", "accounting_scope", "permission_to_release", "input_digest",
@@ -655,6 +662,22 @@ pub fn schema_json(id: &str) -> Option<Json> {
             Json::str("fconc.dispatch.simulate.routes.v1"),
             Json::str("fconc.dispatch.simulate.ticketed.v1"),
         ])));
+    }
+    if matches!(id, "FMT-TWIN-BOUNDS-IN-1" | "FMT-TWIN-BOUNDS-OUT-1") {
+        fields.push(("model", Json::str(
+            "Finite nonnegative PeriodOutput in MetricTonne on one supplied Clinker or Cement product, period and population. Only zero-noise disclosures become exact equalities. Matching provenance clusters fit once; conflicting coefficients, values or noise refuse.",
+        )));
+        fields.push(("limits", Json::str(
+            "1..=32 assets; at most 128 supplied disclosures and 128 resulting inequalities; 1..=32 functionals; at most 4096 pivots per endpoint and 16384 requested pivots across the command.",
+        )));
+        fields.push(("result_states", Json::Arr(vec![
+            Json::str("CertifiedBounds: exact lower and upper interval, data_identifiability and independently verified optimal certificates for the functional and its negative."),
+            Json::str("InfeasibleCertified: verified Farkas certificate and row refusal 454; interval and data_identifiability are null. Completed audit, exit 0."),
+            Json::str("Incomplete: row refusal 451 and verified endpoint/incumbent progress only; interval and data_identifiability are null. Any incomplete query degrades the envelope to exit 4."),
+        ])));
+        fields.push(("identifiability", Json::str(
+            "Observation-operator identification is separate from exact feasible-set width. Positive-noise observations may statistically identify a coordinate without a point-valued feasible set; posterior_contraction remains null and empirical_calibration is NotAssessed.",
+        )));
     }
     Some(Json::obj(fields))
 }

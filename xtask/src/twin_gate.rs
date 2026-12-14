@@ -33,7 +33,10 @@ const CLUSTER: (&str, &str, i32) = ("GATE-TWIN-IDENT-01", "ClusterFittedTwice", 
 const KNOWN: (&str, &str, i32) = ("GATE-TWIN-IDENT-01", "KnownAnswerMismatch", 8);
 
 /// The code whose behaviour this gate checks.
-pub const SOURCES: [&str; 1] = ["crates/fconc-core/src/twin.rs"];
+pub const SOURCES: [&str; 2] = [
+    "crates/fconc-core/src/twin.rs",
+    "crates/fconc-core/src/twin/bounds.rs",
+];
 
 /// The status under test; the prior is offered so that a rule which reads it can be planted.
 pub type StatusFn = dyn Fn(&Problem, &[Rational], &GaussianPrior) -> Option<DataIdentifiability>;

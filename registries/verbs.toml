@@ -1388,3 +1388,36 @@ idempotency = "pure audit of exact supplied bytes; no persistent effect"
 dry_run = "always read-only"
 confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
+rust_name = "TwinBounds"
+name = "twin bounds"
+cluster = "twin"
+summary = "Certify exact feasible-set bounds for supplied plant output functionals while keeping data identifiability separate from noisy observations and priors."
+input_schema = "FMT-TWIN-BOUNDS-IN-1"
+output_schema = "FMT-TWIN-BOUNDS-OUT-1"
+arguments = ["--input PATH (regular UTF-8 fconc.twin.bounds.v1 JSON, at most 4 MiB; common PeriodOutput basis, 1..=32 assets, at most 128 disclosures, 1..=32 functionals and explicit max_pivots_per_endpoint)"]
+examples = ["fconc twin bounds --input fixtures/twin/district_bounds.json"]
+mistakes = ["Treating noisy disclosures as exact equalities.", "Counting copies from one provenance cluster as independent information.", "Calling a statistically identified noisy coordinate a measured point.", "Treating a pivot-budget stop as an infeasibility proof or a complete identified interval.", "Reading exit 0 as feasibility without checking each result state.", "Substituting nameplate rates for output in the declared period.", "Treating supplied scope evidence as authenticated real-asset qualification."]
+refusals = ["162", "166", "171", "172", "175", "320", "451", "453", "454", "455"]
+exits = ["0", "2", "3", "4", "5", "8"]
+release_contract = "None: read-only Sim feasible-set and observation-operator audit"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-BOUNDS-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "supplied asset, disclosure, functional and provenance-cluster identities"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure exact audit of supplied model and explicit per-endpoint pivot limits"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
