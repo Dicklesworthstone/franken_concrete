@@ -12,6 +12,7 @@
 
 mod case;
 mod fcr;
+mod matched;
 mod obligation;
 mod protocol;
 pub mod stats;
@@ -22,6 +23,10 @@ pub use case::{
     ValidityFinding,
 };
 pub use fcr::{FcrBasis, FcrBranch, FcrRecord, FcrResult, Psi, required_average_strength};
+pub use matched::{
+    AcceptanceComparisonScope, AcceptanceMix, CementEquivalent, CementResponseAssumption, ComparisonAt,
+    ComparisonSupport, MatchedAcceptanceComparison, NominalCementPrice, compare_at_acceptance,
+};
 pub use obligation::{
     Applicability, Branch, ObligationNode, ObligationState, RecordedDeterminationRef, TrendEpisode,
     initial_obligations, trend_episodes,

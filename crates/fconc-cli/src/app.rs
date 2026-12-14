@@ -23,6 +23,7 @@ mod yield_audit;
 mod dispatch_plan;
 mod rawmix;
 mod mix;
+mod mix_compare;
 mod maturity;
 mod rawmix_check;
 mod water;
@@ -461,6 +462,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("clinker process factors and carbonate calcination with capture"),
                         Json::str("batch water dosage and phase balances"),
                         Json::str("exact absolute-volume concrete mix optimization and independent recipe/proof checks"),
+                        Json::str("matched acceptance-scope comparisons of documented required-average floors and explicitly assumed cement equivalents"),
                         Json::str("exact supplied twin feasible-set bounds with independently verified endpoint or infeasibility certificates"),
                         Json::str("rolling dispatch replanning with frozen trip history and partial-pour recovery"),
                         Json::str("event-driven finite dispatch simulation with revealed orders, outages and executed-phase totals"),
@@ -673,6 +675,17 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str("Actual lifecycle events drive the same exposure identities through recognition, remeasurement and release. Dated payments are explicit full settlements after final outcomes; a budget-limited boundary defers same-time cash."),
                         Json::str("Ticketed execution uses the same internally admitted physical run. A ticket refusal affects losses through actual Held and Retained events; no refusal code is itself priced. The hashed execution includes the supplied ticket contracts and causal gate checks."),
                         Json::str("Outputs retain the execution, every causal posting, open obligations, actual cash and an exact zero-residual PV reconciliation. Supplied additive losses do not establish profit, a policy score, sealer qualification or dispatch permission."),
+                    ]),
+                ),
+                (
+                    "mix_comparison_inputs",
+                    Json::Arr(vec![
+                        Json::str("mix compare --input PATH accepts fconc.mix.compare.v1 with at=Acceptance, reference and candidate documented dispersion records, and an optional cement_response assumption."),
+                        Json::str("Both scopes must match project, continuing family, protocol/version, criterion and fcr rule, specified strength, age/tolerance, specimen geometry/cure/lab/method, sampling point and common population/time support. File-local labels and supplied MixVersionId digests are not authenticated records."),
+                        Json::str("The existing exact required_average_strength calculation runs for each documented record and retains sample count/factor, both formula branches, governing branch, floor and margin. Mean-only comparisons, unmatched scopes and conflicting use of one record identity refuse 111."),
+                        Json::str("Differences are ReferenceMinusCandidate. The fixture changes sd from 512 to 412 psi with 30 observations, changes the governing branch from IndividualTest to ThreeTestAverage, and reduces the required-average floor from 4692.96 to 4552.08 psi, an exact 140.88 psi difference."),
+                        Json::str("Only a supplied positive Cement response per YieldedConcreteYd3 produces an equivalent cement delta. The fixture's 8 psi per lb/yd3 gives 17.61 lb/yd3; its supplied nominal 2026 USD 0.077/lb price gives USD 1.35597/yd3. Missing response or price leaves the corresponding quantity absent; increases remain negative deltas."),
+                        Json::str("The report declares MatchedRequiredAverageFloor, acceptance_probability_status=NotEvaluated and actual_savings_established=false. This supplied Sim floor comparison does not establish probability equality, authenticate dispersion records, qualify a mix, issue acceptance or close GATE-QC-MATCH-01."),
                     ]),
                 ),
                 (
@@ -977,6 +990,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::RawmixSolve => return rawmix::solve(args),
         Verb::MixSolve => return mix::solve(args),
         Verb::MixCheck => mix::check(args)?,
+        Verb::MixCompare => mix_compare::compare(args)?,
         Verb::MaturityApplicability => maturity::replay(args)?,
         Verb::RawmixCheck => rawmix_check::check(args)?,
         Verb::MarketReserve => market_reserve::compare(args)?,

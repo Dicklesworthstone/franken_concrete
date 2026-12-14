@@ -1,0 +1,85 @@
+{
+  "schema": "fconc.mix.compare.v1",
+  "at": "Acceptance",
+  "reference": {
+    "mix": "synthetic-reference",
+    "mix_version": "1111111111111111111111111111111111111111111111111111111111111111",
+    "scope": {
+      "project": "synthetic-project",
+      "family": "synthetic-family",
+      "protocol": "synthetic-28-day-protocol",
+      "protocol_version": "1",
+      "criterion": "ACI318-19-26.12.3.1",
+      "fcr_rule": "Plan20.3.FCR",
+      "specified_psi": "4000",
+      "age_days": "28",
+      "age_tolerance_days": "0",
+      "specimen": {
+        "size": "6x12",
+        "cure": "StandardCured",
+        "lab": "synthetic-lab",
+        "method": "synthetic-C39-edition",
+        "sampling_point": "truck-discharge"
+      },
+      "support": {
+        "population": "synthetic-common-project-record-population",
+        "start_us": "0",
+        "end_us": "31536000000000"
+      }
+    },
+    "dispersion": {
+      "kind": "Documented",
+      "rule": "Plan20.3.FCR",
+      "standard_deviation_psi": "512",
+      "observations": "30",
+      "record": "synthetic-reference-sd-record"
+    }
+  },
+  "candidate": {
+    "mix": "synthetic-lower-variance-candidate",
+    "mix_version": "2222222222222222222222222222222222222222222222222222222222222222",
+    "scope": {
+      "project": "synthetic-project",
+      "family": "synthetic-family",
+      "protocol": "synthetic-28-day-protocol",
+      "protocol_version": "1",
+      "criterion": "ACI318-19-26.12.3.1",
+      "fcr_rule": "Plan20.3.FCR",
+      "specified_psi": "4000",
+      "age_days": "28",
+      "age_tolerance_days": "0",
+      "specimen": {
+        "size": "6x12",
+        "cure": "StandardCured",
+        "lab": "synthetic-lab",
+        "method": "synthetic-C39-edition",
+        "sampling_point": "truck-discharge"
+      },
+      "support": {
+        "population": "synthetic-common-project-record-population",
+        "start_us": "0",
+        "end_us": "31536000000000"
+      }
+    },
+    "dispersion": {
+      "kind": "Documented",
+      "rule": "Plan20.3.FCR",
+      "standard_deviation_psi": "412",
+      "observations": "30",
+      "record": "synthetic-candidate-sd-record"
+    }
+  },
+  "cement_response": {
+    "material": "Cement",
+    "volume_basis": "YieldedConcreteYd3",
+    "psi_per_lb_per_yd3": "8",
+    "evidence": "synthetic-common-response-assumption",
+    "price": {
+      "currency": "USD",
+      "basis": "Nominal",
+      "year": "2026",
+      "usd_per_lb": "0.077",
+      "evidence": "synthetic-common-price-assumption"
+    }
+  }
+}

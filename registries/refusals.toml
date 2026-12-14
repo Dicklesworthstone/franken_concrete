@@ -283,6 +283,8 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-111"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "MixChangeUnmatched"
 meaning = "mix change on mean strength, not matched acceptance; exit 3"
 section = "§20.11"
@@ -807,6 +809,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 fix_hint = "state the ton basis (short, metric or long) on the quantity"
 fix_source = "authored:2026-11-29"
 
@@ -855,6 +858,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 fix_hint = "attach a CapacityMeasure of the same product and kind; never use capacity as demand"
 fix_source = "authored:2026-11-29"
 
@@ -916,6 +920,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 fix_hint = "align the reference period, operating calendar and source scope of both quantities, or bridge them"
 fix_source = "authored:2026-11-29"
 
@@ -3645,7 +3650,7 @@ fix_source = "plan:9881"
 
 [[refusal]]
 code = "FCONC-REF-606"
-forwarded_by = ["fconc-cli"]
+forwarded_by = ["fconc-cli", "fconc-ledger"]
 crate = "fconc-core"
 name = "InfeasibleAction"
 name_authored = true

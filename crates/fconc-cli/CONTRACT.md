@@ -409,6 +409,41 @@ candidate and ticket-refused `T-ticket` candidate remain visible while all three
 checks, contradictory candidate bindings, missing evidence, per-candidate errors, whole-pour withholding with
 a competing order, stable audit links, exact decoding and deterministic source-byte provenance.
 
+## Matched acceptance-scope mix comparison
+
+`mix compare --input PATH` accepts a strict regular UTF-8 `fconc.mix.compare.v1` document of at most 4 MiB.
+Top-level fields are `schema`, `at`, `reference`, `candidate` and optional `cement_response`; `at` must be
+`Acceptance`. Each side supplies `mix`, a hexadecimal `mix_version`, `scope` and a documented `dispersion`
+record. Labels are file-local synthetic identities and version digests are supplied `MixVersionId` values;
+neither authenticates a historical record.
+
+The common scope pins project, family, protocol/version, criterion `ACI318-19-26.12.3.1`, FCR rule
+`Plan20.3.FCR`, specified psi, age/tolerance, specimen geometry/cure/lab/method, sampling point, and one named
+population on a nonempty half-open microsecond interval. Both scopes must match exactly. Dispersion uses
+`kind: Documented`, the same rule, `standard_deviation_psi`, `observations` and a record label. The existing
+sample-factor table supports 15, 20, 25 and at least 30 observations; one record label cannot carry
+contradictory dispersion or counts. Exact quantities are decimal strings or reduced rational objects;
+counts, versions and clocks are canonical decimal strings.
+
+Optional `cement_response` declares `material: Cement`, `volume_basis: YieldedConcreteYd3`, a positive exact
+`psi_per_lb_per_yd3` and evidence label. Its optional price requires `currency: USD`, `basis: Nominal`, a
+canonical year in 1–9999, nonnegative exact `usd_per_lb` and its own evidence label. No response, price,
+currency, mass or volume conversion is inferred. Signed deltas preserve reference-minus-candidate direction.
+
+Output `FMT-MIX-COMPARE-OUT-1` binds original bytes through `input_digest` and records `matched_scope`,
+`comparison_kind: MatchedRequiredAverageFloor`, `acceptance_probability_status: NotEvaluated`, complete
+reference/candidate calculations and signed `required_average_reduction_psi`. Each calculation retains the
+record identity, sample count/factor, both formula branches, governing branch, floor, margin and source status.
+Optional `cement_equivalent` echoes supplied assumptions, marks them `Assumed`, and sets
+`actual_savings_established: false`; absent response or price leaves the corresponding result null.
+
+Mean-only, scope, record or assumption-basis mismatches refuse 111; unsupported sample factors remain 115;
+negative strength/dispersion retains 130, time overflow 169 and exact arithmetic overflow 172. Duplicate keys
+and invalid exact-number representations retain 175. Schema/shape errors use exit 2, read errors exit 5, and
+a completed valid calculation exit 0. This supplied Sim floor comparison does not prove equal acceptance
+probabilities, actual savings, record authenticity, mix qualification or acceptance, and does not close the
+full M1 matched-probability gate.
+
 ## Exact concrete mix proportions and independent audit
 
 `mix solve --input PATH` reads `fconc.mix.solve.v1` through the strict, bounded scenario decoder.

@@ -246,6 +246,27 @@ and dated durable assessments are still later work. The existing minted ClaimId 
 hash. Metadata validation alone does not close BD-006, BD-055 or GATE-CLAIM-01.
 
 
+## Matched acceptance-scope floor comparisons
+
+`acceptance::compare_at_acceptance` matches project, continuing family, protocol identity/version, criterion
+and FCR rule editions, specified strength, age/tolerance, specimen geometry/cure/lab/method, sampling point,
+and common population/time support before reusing `required_average_strength` for both documented records.
+It preserves original counts, sample factors, both formula branches, exact floors and margins, governing
+branches and the signed floor delta. Differences are always reference minus candidate, including negative
+results when the candidate requires a higher floor.
+
+Mean-only or no-record requests, contradictory use of a claim identity, invalid common scope and unmatched
+scopes refuse 111. Documented sample-count factors retain the existing 115 refusal for unsupported counts;
+strength admission and checked arithmetic retain their existing typed errors. Only the bounded Sim formula
+calculation is exposed; this function does not treat matching deterministic floors as equality of stochastic
+acceptance probabilities.
+
+An optional `CementResponseAssumption` derives exact signed equivalent lb/yd³ and nominal USD/yd³ only from a
+supplied positive common response and a coherent nonnegative nominal price/year. A missing response or price
+does not acquire a default. No recipe, actual material savings, probability equality, record authentication
+or protocol admission is inferred. This adds no dependencies or stochastic simulation and uses a fixed
+two-record workload. Full matched-probability/ICC evaluation and `GATE-QC-MATCH-01` remain open.
+
 ## Individual low-strength investigations (BD-015/BD-059 slice)
 
 `acceptance::StrengthInvestigation` opens only for an individually deficient, validated immutable test in Sim.

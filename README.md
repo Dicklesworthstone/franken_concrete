@@ -88,6 +88,44 @@ flags. They do not establish source adoption, protocol authority, structural acc
 The executable command metadata and examples come from [`registries/verbs.toml`](registries/verbs.toml).
 After changing that registry, run `python3 tools/gen_verbs.py`; use `--check` to detect generated-source drift.
 
+## Compare documented margins on the same acceptance scope
+
+`mix compare` compares two documented required-average-strength floors after matching their acceptance scope.
+It checks project, continuing family, protocol and edition, specified strength, age and tolerance, specimen
+geometry/cure/lab/method, sampling point and common population/time support. The existing exact FCR calculation
+then retains each record's sample count, sample factor, both formula branches, governing branch, floor and
+margin. Mean-only comparisons, different scopes and contradictory reuse of one record identity refuse 111.
+
+```sh
+fconc mix compare --input fixtures/quality/matched_comparison.json
+fconc robot-docs schema FMT-MIX-COMPARE-IN-1
+fconc robot-docs schema FMT-MIX-COMPARE-OUT-1
+```
+
+The 4000 psi fixture compares two records with 30 observations each:
+
+| Quantity | Reference | Candidate |
+| --- | ---: | ---: |
+| Documented standard deviation, psi | 512 | 412 |
+| Three-test-average branch, psi | 4686.08 | 4552.08 |
+| Individual-test branch, psi | 4692.96 | 4459.96 |
+| Required-average floor, psi | **4692.96** | **4552.08** |
+| Governing branch | `IndividualTest` | `ThreeTestAverage` |
+
+The exact floor reduction is **140.88 psi**. With the fixture's explicitly supplied linear response of
+8 psi per lb/yd³, the equivalent cement-intensity reduction is **17.61 lb/yd³**. At its explicitly supplied
+nominal 2026 price of USD 0.077/lb, the equivalent cost difference is **USD 1.35597/yd³**. All differences use
+`ReferenceMinusCandidate`, so a higher candidate floor gives a negative reduction. Omitting the response
+leaves cement equivalents absent; omitting its price leaves the cost equivalent absent. No response, price or
+mass/volume conversion is inferred.
+
+The report binds the exact input bytes and echoes the supplied scope and assumptions. It declares
+`comparison_kind: MatchedRequiredAverageFloor`, `acceptance_probability_status: NotEvaluated`, and
+`actual_savings_established: false`. This is a supplied Sim comparison using the documented toy formula basis.
+It does not establish equal stochastic acceptance probabilities, authenticate the dispersion records, qualify
+a mix, issue acceptance or demonstrate actual savings. The full matched-probability and ICC evaluation in
+`GATE-QC-MATCH-01` remains open.
+
 ## Investigate low-strength results and assess in-place cores
 
 The core API now has a complete **bounded Sim path for an individual deficient test**. It retains the original

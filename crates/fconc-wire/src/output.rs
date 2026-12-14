@@ -375,6 +375,12 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "feasible", "verified_optimal", "candidate_cost_usd", "verified_lower_bound_usd",
             "gap_usd", "batch", "constraints", "limitation",
         ],
+        "FMT-MIX-COMPARE-IN-1" => &["schema", "at", "reference", "candidate", "cement_response"],
+        "FMT-MIX-COMPARE-OUT-1" => &[
+            "schema", "scope", "maturity", "input_digest", "comparison_kind", "acceptance_probability_status",
+            "reference_kind", "matched_scope", "reference", "candidate", "difference_direction",
+            "required_average_reduction_psi", "cement_equivalent", "limitations",
+        ],
         "FMT-TWIN-BOUNDS-IN-1" => &[
             "schema", "basis", "assets", "disclosures", "functionals", "max_pivots_per_endpoint",
         ],
@@ -677,6 +683,17 @@ pub fn schema_json(id: &str) -> Option<Json> {
         ])));
         fields.push(("identifiability", Json::str(
             "Observation-operator identification is separate from exact feasible-set width. Positive-noise observations may statistically identify a coordinate without a point-valued feasible set; posterior_contraction remains null and empirical_calibration is NotAssessed.",
+        )));
+    }
+    if matches!(id, "FMT-MIX-COMPARE-IN-1" | "FMT-MIX-COMPARE-OUT-1") {
+        fields.push(("matching", Json::str(
+            "at=Acceptance; both sides share project, family, protocol/version, criterion/fcr rule, specified strength, age/tolerance, specimen geometry/cure/lab/method, sampling point and population/time support. Mean-only, unmatched or conflicting documented records refuse 111.",
+        )));
+        fields.push(("calculation", Json::str(
+            "Documented required-average floors use the existing exact sample factor and both formula branches. Outputs retain the governing branch and signed ReferenceMinusCandidate difference; acceptance_probability_status is NotEvaluated.",
+        )));
+        fields.push(("cement_equivalent", Json::str(
+            "Optional supplied positive Cement response on YieldedConcreteYd3; optional nonnegative nominal USD price with explicit year. No implicit response, price or unit conversion. Derived quantities remain Assumed and actual_savings_established is false.",
         )));
     }
     Some(Json::obj(fields))
