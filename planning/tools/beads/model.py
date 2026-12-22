@@ -45,12 +45,12 @@ def sections(docs):
             m = re.match(r'^(#{2,4}) ((?:\d+|[A-I])(?:\.\d+)*)\.? (.*)', ln)
             if m and m.group(2) not in sec:
                 sec[m.group(2)] = {'part': part, 'line': i, 'title': m.group(3).strip(), 'level': len(m.group(1))}
-    for k, v in sec.items():  # end line = next heading of same or higher level in the same part
+    for k, v in sec.items():  # end line = next heading of same or higher level, or the part's register block
         lines = docs[v['part']]
         end = len(lines)
         for j in range(v['line'] + 1, len(lines)):
             m = re.match(r'^(#{1,4}) ', lines[j])
-            if m and len(m.group(1)) <= v['level']:
+            if (m and len(m.group(1)) <= v['level']) or lines[j].endswith('PART-REGISTERS'):
                 end = j
                 break
         v['end'] = end
@@ -228,6 +228,39 @@ def gate_items(done):
     return items
 
 
+def plan_verbs(docs):
+    """Every command the plan's subsystem parts name: where it is first named, and whether verbs.toml has it.
+
+    The plan writes a command as a quoted `fconc group sub|sub`. §27.20 alone omits the `fconc gym` prefix.
+    """
+    have = set(re.findall(r'^name = "([^"]+)"', (_ROOT / 'registries' / 'verbs.toml').read_text(), re.M))
+    word, out = r'[a-z][a-z0-9-]*', {}
+
+    def add(group, subs, where, verbs):
+        for s in (subs or '').split('|'):
+            v = f'{group} {s}'.strip()
+            done = v in have or group in have or (not s and any(h.startswith(group + ' ') for h in have))
+            x = out.setdefault(v, {'at': where, 'registered': done, 'site': where, 'best': -1})
+            rank = 2 if verbs else 0 if where.startswith('P01') else 1  # a section headed "Verbs" says most
+            if rank > x['best']:
+                x['site'], x['best'] = where, rank
+
+    for part, lines in docs.items():
+        if not re.match(r'P\d', part):
+            continue
+        text = '\n'.join(lines)
+        for m in re.finditer(rf'`fconc\s+({word})(?:\s+({word}(?:\|{word})*))?(?![\w:-])', text):
+            head = text.rfind('\n### ', 0, m.start())
+            add(m.group(1), m.group(2), f'{part}.md:{text.count(chr(10), 0, m.start()) + 1}',
+                'Verbs' in text[head:text.find(chr(10), head + 1)])
+        at = text.find('\n### 27.20')
+        if at >= 0:
+            for m in re.finditer(rf'`({word})(?:\s+({word}(?:\|{word})*))?[^`]*`', text[at:text.index('\n### ', at + 5)]):
+                if m.group(1) != 'fconc' and (m.group(2) or m.group(1) == 'tasks'):
+                    add('gym ' + m.group(1), m.group(2), f'{part}.md:{text.count(chr(10), 0, at + m.start()) + 1}', True)
+    return out
+
+
 def main():
     docs = load()
     reg = registers(docs)
@@ -272,8 +305,9 @@ def main():
                      g in reg.get(k, {}).get('meaning', '') or g in kdef.get(k, {}).get('text', '')))}
     model = {'reg': reg, 'sec': {k: {x: v[x] for x in ('part', 'line', 'end', 'title')} for k, v in sec.items()},
              'gates': gm, 'kdef': kdef, 'rows': rows, 'order': order, 'wps': wps,
-             'msrng': msrng}
+             'msrng': msrng, 'verbs': plan_verbs(docs)}
     OUT.write_text(json.dumps(model, indent=1))
+    print('plan commands:', len(model['verbs']), 'not registered:', sum(not v['registered'] for v in model['verbs'].values()))
     # stats
     pref = {}
     for k in reg:

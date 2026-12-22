@@ -11,6 +11,7 @@ Signals, strongest first:
    meanings of its gates and kills), weighted by inverse document frequency;
 4. ties: deeper shared section number, earlier milestone, earlier §43 row.
 """
+import bisect
 import collections
 import json
 import math
@@ -70,7 +71,8 @@ vocab = collections.defaultdict(set)
 for n in SPECS:
     k = n['key']
     d = pathlib.Path(n['desc_path']).read_text()
-    for mark in (OWNED_MARK, '## Ids referenced above'):  # derived sections: neither counts as owning an id
+    for mark in (OWNED_MARK, '## Ids referenced above', '## Commands this bead registers', '## Source passages'):
+        # derived or quoted sections: none counts as owning an id
         if mark in d:
             h, r = d.split(mark, 1)
             d = h + (r[r.index('\n## '):] if '\n## ' in r else '')
@@ -129,15 +131,37 @@ for row in ALL:
     BYPART[row[0]].append(row)
 
 
+TEXT = {p: '\n'.join(r[2] for r in rows) for p, rows in BYPART.items()}
+STARTS = {}
+for _p, _t in TEXT.items():
+    STARTS[_p] = [0] + [m.end() for m in re.finditer('\n', _t)]
+
+
+def rows_with(lits):
+    """Every plan line that contains one of the literals, in plan order (a fast filter before the real pattern)."""
+    out = []
+    for p, t in TEXT.items():
+        hit = set()
+        for s in lits:
+            at = t.find(s)
+            while at >= 0:
+                hit.add(bisect.bisect_right(STARTS[p], at) - 1)
+                at = t.find(s, at + 1)
+        out += [BYPART[p][j] for j in sorted(hit)]
+    return out
+
+
 def mention_patterns(k):
-    pats = [re.escape(k) + r'\b']
+    pats, lits = [re.escape(k) + r'\b'], [k]
     m = re.match(r'FCONC-REF-(\d{3})$', k)
     if m:
         name = re.match(r'\s*([A-Z][A-Za-z0-9]+)', R[k]['meaning'])
         if name and len(name.group(1)) > 6:
             pats.append(r'\b' + re.escape(name.group(1)) + r'\b')
+            lits.append(name.group(1))
         pats.append(r'refus\w*\s+(?:code\s+)?(?:\d{3}\s*(?:,|and|or|/)\s*)*' + m.group(1) + r'\b')
-    return re.compile('|'.join(pats))
+        lits.append(m.group(1))
+    return re.compile('|'.join(pats)), lits
 
 
 # Lead judgment (round 8): the seeds that implement each plan chapter, primary first. An id is owned by one seed in
@@ -178,7 +202,7 @@ CHAPTER = {
     '35': ['BD-061', 'BD-082', 'BD-047', 'BD-048', 'BD-089', 'BD-074', 'BD-084', 'BD-085'],
     '36': ['BD-060', 'BD-090'],
     '44': ['BD-091', 'BD-092', 'BD-093', 'BD-094', 'BD-095', 'BD-096', 'BD-097', 'BD-098', 'BD-099', 'BD-100',
-           'BD-101', 'BD-102'],
+           'BD-101', 'BD-102', 'BD-103', 'BD-104', 'BD-105', 'BD-106', 'BD-107'],
 }
 # Lead judgment: ids checked by hand where the signals above disagree with the plan text.
 OVERRIDE = {
@@ -297,6 +321,48 @@ OVERRIDE = {
     'FCONC-REF-250': 'BD-003',
     'FCONC-REF-255': 'BD-003',
     'G-DATA-ATTR': 'BD-003',
+    # IR-31: BD-062 (M0) keeps the species balance and three-valued status. The regulatory registry and its poller are
+    # M1 work, and the kiln campaign is M2 work.
+    **dict.fromkeys(('ADR-REG-04', 'ADR-REG-06', 'ADR-REG-07', 'FCONC-REF-120', 'FCONC-REF-121', 'FCONC-REF-122',
+                     'FCONC-REF-124', 'FCONC-REF-125', 'FCONC-REF-126', 'FCONC-REF-127', 'FCONC-REF-128',
+                     'FCONC-REF-150', 'FCONC-REF-151', 'FMT-STATUS-1', 'G-REG-1', 'INV-REG-2', 'INV-REG-5', 'INV-REG-6',
+                     'INV-REG-7', 'OPEN-REG-4', 'PX-REG-02', 'PX-REG-03', 'PX-REG-04'), 'BD-035'),
+    **dict.fromkeys(('FCONC-REF-180', 'FCONC-REF-181', 'FCONC-REF-182', 'FCONC-REF-471', 'FCONC-REF-472',
+                     'FCONC-REF-473', 'FCONC-REF-474', 'FOIL-KILN-DEFER', 'FOIL-KILN-NAMEPLATE', 'G-HEADROOM',
+                     'INV-KILN-4', 'INV-KILN-5'), 'BD-038'),
+    'FMT-CERT-1': 'BD-008',      # GATE-LEDGER-01 replays 100 certificates at M0
+    'ADR-TWIN-02': 'BD-033',     # the linking pipeline is the M1 census
+    'FCONC-REF-626': 'BD-104',   # campaign, commit and live-bundle refusals are met on the first M1 confirmation
+    'FCONC-REF-627': 'BD-104',
+    'FCONC-REF-629': 'BD-104',
+    'INV-SURF-5': 'BD-087',      # MCP sidecar
+    'INV-SURF-7': 'BD-088',      # workbench
+    # §44's new beads and longer rows shift the signals again; these keep, or now get, the bead that builds them.
+    'ADR-PROG-12': 'BD-076', 'ADR-UNIT-12': 'BD-005', 'ADR-UNIT-13': 'BD-005', 'FCONC-REF-168': 'BD-005',
+    'FCONC-REF-172': 'BD-005', 'FCONC-REF-190': 'BD-018', 'FCONC-REF-234': 'BD-004', 'FCONC-REF-620': 'BD-028',
+    'G-MAT-DOMAIN': 'BD-067', 'INV-CAP-6': 'BD-050', 'INV-RMX-2': 'BD-021', 'OPEN-CO2-5': 'BD-035',
+    'INV-KILN-2': 'BD-062', 'INV-REG-4': 'BD-062',  # the M0 species balance and three-valued status
+    'INV-MKT-3': 'BD-035',       # price-book replay
+    # carbon accounts and EPD comparability (§24)
+    **dict.fromkeys(('ADR-CO2-02', 'ADR-CO2-06', 'FCONC-REF-141', 'FCONC-REF-142', 'FCONC-REF-143',
+                     'FCONC-REF-144', 'FCONC-REF-145', 'FCONC-REF-146', 'FCONC-REF-147',
+                     'FCONC-REF-148', 'FCONC-REF-149', 'G-CO2-1', 'INV-CO2-2',
+                     'INV-CO2-4', 'INV-CO2-5', 'INV-CO2-6', 'INV-CO2-7', 'OPEN-CO2-1',
+                     'OPEN-CO2-2', 'OPEN-CO2-4'), 'BD-043'),
+    'INV-SUB-5': 'BD-096',       # pins reach the live sealer over its socket (§44.7)
+    'FCONC-REF-229': 'BD-007',   # a ticket without a canonical mix version
+}
+# Ids that a later milestone's bead mentions in passing. Each is owned here by the bead that must build or answer it.
+HOME = {
+    'FMT-TICKET-1': 'BD-007', 'FMT-LOADEV-1': 'BD-007', 'FMT-SNAP-1': 'BD-106', 'OPEN-DATA-PUBLAG': 'BD-092',
+    'RL-CON-06': 'BD-092', 'RL-CON-BID-01': 'BD-106', 'RL-CON-AML-01': 'BD-106', 'RL-CON-ASH-01': 'BD-106',
+    'OPEN-DATA-TX': 'BD-107', 'OPEN-GYM-12': 'BD-097', 'OPEN-GYM-13': 'BD-097', 'OPEN-ID-1': 'BD-033',
+    'OPEN-SCM-7': 'BD-074', 'OPEN-PLACE-2': 'BD-073', 'OPEN-QUAL-8': 'BD-066',
+    # decisions due before the first bead that named them
+    'OPEN-FENCE-3': 'BD-035', 'OPEN-CAP-1': 'BD-083', 'OPEN-CAP-2': 'BD-083', 'OPEN-LOOP-01': 'BD-097',
+    # §44 quotes these in passing; they keep the bead that builds them
+    'ADR-DATA-01': 'BD-010', 'ADR-DATA-04': 'BD-003', 'ADR-RAW-02': 'BD-038', 'ADR-TWIN-02': 'BD-033',
+    'ADR-TWIN-03': 'BD-042', 'ADR-UNIT-03': 'BD-005', 'BL-C0': 'BD-099', 'INV-MKT-6': 'BD-078',
 }
 for _x, _v in list(CHAPTER.items()) + [('override', list(OVERRIDE.values()))]:
     assert all(b in ROWS and not ROWS[b].get('exit') for b in _v), _x
@@ -314,10 +380,10 @@ def assign():
     for k in lost:
         v = R[k]
         x = norm(v['sec'])
-        pat = mention_patterns(k)
+        pat, lits = mention_patterns(k)
         local = collections.Counter()
         whole = collections.Counter()
-        for part, j, ln, cur in ALL:
+        for part, j, ln, cur in rows_with(lits):
             if not pat.search(ln) or re.match(r'\s*\|?\s*' + re.escape(k) + r'\s*\|', ln):
                 continue
             rows = BYPART[part]
@@ -370,6 +436,9 @@ owners = assign()
 for _k, _b in OVERRIDE.items():
     if _k in owners:
         owners[_k] = {'seed': _b, 'why': 'lead judgment (OVERRIDE in own.py)', 'score': 99}
+for _k, _b in HOME.items():
+    if _k in R:
+        owners[_k] = {'seed': _b, 'why': 'lead judgment (HOME in own.py)', 'score': 99}
 (B / 'owners.json').write_text(json.dumps(owners, indent=0, sort_keys=True))
 c = collections.Counter(o['seed'] for o in owners.values())
 weak = sum(o['score'] < 2 for o in owners.values())

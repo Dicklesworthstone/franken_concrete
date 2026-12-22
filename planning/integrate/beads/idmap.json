@@ -463,5 +463,14 @@
 "BD-098/GATE-DSP-INVAR-01#0": "fcb-u4k.32.1",
 "BD-099/GATE-LOOP-01#0": "fcb-u4k.33.1",
 "BD-102/GATE-TWIN-TABLE-01#0": "fcb-u4k.34.1",
-"BD-101/GATE-M0-VERIFY-01#0": "fcb-00v.37.1"
+"BD-101/GATE-M0-VERIFY-01#0": "fcb-00v.37.1",
+"BD-103": "fcb-00v.38",
+"BD-104": "fcb-u4k.35",
+"BD-105": "fcb-u4k.36",
+"BD-106": "fcb-u4k.37",
+"BD-107": "fcb-u4k.38",
+"BD-104/GATE-GYM-ENTRY-01#0": "fcb-u4k.35.1",
+"BD-105/GATE-SEAL-PLAY-01#0": "fcb-u4k.36.1",
+"BD-106/GATE-SNAP-01#0": "fcb-u4k.37.1",
+"BD-107/GATE-TWIN-TERM-01#0": "fcb-u4k.38.1"
 }

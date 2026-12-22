@@ -313,7 +313,8 @@ pub fn audit_release(l: &ReleaseLedger, q: &QueryTemplate) -> Result<(), Refusal
 - **INV-MKT-6.** Scope balances are a pure fold over immutable `ScopeEvent`s, and each axis is separate (GPR R05).
   The fold keeps these identities:
   - accepted + rejected + pending = delivered;
-  - delivered ≤ released ≤ awarded_net;
+  - delivered ≤ released ≤ awarded_net + rejected, because a rejected load is delivered and so is its replacement
+    (FX-MKT-SCOPE-02 ends with 110 yd³ delivered against 100 awarded);
   - replacement_owed = rejected − replaced, unless the contract waives it;
   - paid + retainage held + open receivable = invoiced − credited (FX-MKT-SCOPE-01: 5,550 + 1,110 + 4,440 =
     11,100).
@@ -937,9 +938,9 @@ facilities needs a registered characterization (OPEN-CO2-5) applied to those spe
 DERIVATION (GPR R13; `python3 -I -c 'print(1275.9/1337.6, 1275.9/1553.2)'`). The five awarded projects total
 1,275.9 + 61.7 = $1,337.6M, so the terminated share is 95.387%. Adding Summit's $215.6M selection gives $1,553.2M
 and 82.147%. The old "4 of 6 … 95.4%" row paired a six-project count with five-project dollars, so it is split.
-DERIVATION (GPR R11): elemental carbon and CO₂ mass convert by the stoichiometric ratio 44.009/12.011 = 3.6641
-(conventional atomic weights). That is a species transform with its own derivation edge (IR-15), never a
-characterization.
+DERIVATION (GPR R11): elemental carbon and CO₂ mass convert by the stoichiometric ratio 44.0095/12.0107 = 3.6642
+(the formula registry's one atomic-weight table, IR-22). That is a species transform with its own derivation edge
+(IR-15), never a characterization.
 
 ### 24.2 Verdicts on method
 
@@ -1187,10 +1188,10 @@ After a 158: `["fconc capital abatement --plan <id>"]`. After a 152: `["fconc su
 
   M2.
 - **GATE-CO2-02** (carbon types; GPR R11). The pass rule is zero mismatches:
-  - FX-CO2-SPECIES-01: capturing 100 t of CO₂ moves 27.292 t of elemental carbon from the gas state to the captured
-    state (DERIVATION, 100 × 12.011/44.009), and the carbon balance closes. No credit exists without an instrument
-    record and verification (146). A lifecycle impact that includes the capture energy does not fall by 100 t CO₂e
-    automatically.
+  - FX-CO2-SPECIES-01: capturing 100 t of CO₂ moves 27.291 t of elemental carbon from the gas state to the captured
+    state (DERIVATION, 100 × 12.0107/44.0095, IR-22's table), and the carbon balance closes. No credit exists
+    without an instrument record and verification (146). A lifecycle impact that includes the capture energy does
+    not fall by 100 t CO₂e automatically.
   - FX-CO2-SPECIES-02: re-characterizing CH₄ under a second registered method version changes the CO₂e result and
     leaves the gas mass byte-identical.
   - FX-CO2-SPECIES-03: adding a supplier EPD for purchased clinker to the plant's already-counted process CO₂ for
@@ -1213,10 +1214,10 @@ After a 158: `["fconc capital abatement --plan <id>"]`. After a 152: `["fconc su
 
   Changing the denominator's stage without relabelling refuses 159. The fixture ignores the page label (E291). A
   current-status claim needs its own dated source. PX-CON-15 and FOIL-CO2-ANNOUNCE fail promotion in 20/20. M2.
-- **KILL-CO2-1** (IW-15 falsifier; IR-21 `NoMaterialBenefitAtPrecision`). It fires at M3 if two conditions hold:
-  FC-4 decision rankings are insensitive to the regime and incentive members (rank correlation > 0.95), and the
-  upper bound on expected regret from using deterministic scenarios is below the registered ε, with decision class,
-  feasibility and tail unchanged. Then the sealed hazard processes are withdrawn.
+- **KILL-CO2-1** (IW-15 falsifier; IR-21 `NoMaterialBenefitAtPrecision`). It fires at M4, where FC-4 exists, if two
+  conditions hold: FC-4 decision rankings are insensitive to the regime and incentive members (rank correlation >
+  0.95), and the upper bound on expected regret from using deterministic scenarios is below the registered ε, with
+  decision class, feasibility and tail unchanged. Then the sealed hazard processes are withdrawn.
   - **Quarantine:** the hazard processes in FC-4 ranking.
   - **Fallback:** deterministic dated scenarios.
   - **Residual exit:** default (§36.4): the disposition is recorded and the quarantine is in force. The
@@ -2377,13 +2378,13 @@ GATE-INC-01 | rewritten (GPR R13): FX-INC-DOE-01 both cohorts, 95.39% and 82.15%
 FX-EPD-PURPOSE-01 | product EPD vs New York's pinned benchmark (150% NRMCA v3.2 Eastern) gives Eligible | §24.9
 FX-EPD-PURPOSE-02 | different service-life or exposure assumptions give NumericallyComparable; broader claim → 153 | §24.9
 FX-EPD-PURPOSE-03 | a new benchmark edition makes a new result; the old one stays byte-identical | §24.9
-FX-CO2-SPECIES-01 | 100 t CO₂ captured moves 27.292 t C between states; balance closes; no automatic CO₂e credit | §24.9
+FX-CO2-SPECIES-01 | 100 t CO₂ captured moves 27.291 t C between states; balance closes; no automatic CO₂e credit | §24.9
 FX-CO2-SPECIES-02 | re-characterizing CH₄ changes CO₂e, not gas mass | §24.9
 FX-CO2-SPECIES-03 | supplier clinker EPD added to counted process CO₂ → 157 | §24.9
 FX-CO2-PLAN-01 | two projects 0.28 + 0.18 Mt/yr expected, 0 realized; shared shock P(≥ 1) 0.75625 vs 0.835 | §24.9
 FX-CO2-PLAN-02 | a terminated project contributes 0 future abatement without a new evidenced path | §24.9
 FX-INC-DOE-01 | DOE cohorts: 4 of 5 awarded $1,275.9M/$1,337.6M; 4 of 6 $1,275.9M/$1,553.2M | §24.9
-KILL-CO2-1 | IR-21 NoMaterialBenefitAtPrecision: ρ > 0.95 and regret bound < ε at M3 → deterministic dated scenarios | §24.9
+KILL-CO2-1 | IR-21 NoMaterialBenefitAtPrecision: ρ > 0.95 and regret bound < ε at M4 → deterministic dated scenarios | §24.9
 PX-CO2-01 | import clinker to cut reported facility CO₂ | §24.9
 PX-CO2-02 | retire one capture attribute against two products or two entities → 156 | §24.9
 FOIL-CO2-ANNOUNCE | ForbiddenMechanism (IR-17): reports stage gates short of operation as achieved abatement | §24.9

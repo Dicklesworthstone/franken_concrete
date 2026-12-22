@@ -1158,10 +1158,11 @@ struct; IR-28 G05), with P4's lane fields. This section names only what the twin
 ### 34.9 Gates, closure known-answer tests and kill criteria
 
 - **`GATE-TWIN-ER-01` (M1, or M2 under `KILL-WEDGE-SPLIT` — Census ER Gate; `X4 A8`, `ADJ §5`; GPR A06):** Census
-  (not binomial) over all 91 GHGRP RY2023 Subpart-H facilities, 84 active/idled/intermittent MSHA Facility IDs, and
-  the **93 MYB 2023 T5 clinker plants**. The 93 is an aggregate inventory: MYB's district control records are
-  enumerated separately, and the aggregate table supplies no 93 plant-level public records. Every record resolves
-  to `Linked{frs, msha, ≥2 independent provenance clusters}` or `Unresolved{reason}` with **0 unexplained
+  (not binomial) over all 91 GHGRP RY2023 Subpart-H facilities, all 99 active, idled or intermittent MSHA ids with
+  primary SIC 324100 (84 typed Facility, 13 Surface and 2 Underground: MSHA types an integrated plant by its
+  quarry), and the **93 MYB 2023 T5 clinker plants**. The 93 is an aggregate inventory: MYB's district control
+  records are enumerated separately, and the aggregate table supplies no 93 plant-level public records. Every record
+  resolves to `Linked{frs, msha, ≥2 independent provenance clusters}` or `Unresolved{reason}` with **0 unexplained
   `Unresolved`**, and the linked plant list reconciles to the 93-plant count district by district. Ste. Genevieve
   (`1007563` / `110017697429`) MUST link via FRS (`E307`). Every Tier A link is adjudicated by a named reviewer.
   That is a census of the population at that vintage, so it reports exact counts, not a sampled bound. Failure arms
@@ -1780,7 +1781,7 @@ FCONC-REF-821 | ErAccuracyOverclaim (exit 3): ER bound tighter than CP upper bou
 GATE-DATA-01 | M0 licence/rights/CBI firewall: 0 leaks, 0 dropped obligations, 50/50 controls, FX-DATA-RIGHTS 5/5 | §33.9
 GATE-DATA-02 | M0 Week-1 mirror gate: core T1/T2 hashed, separated dates, FetchOutcome, 0 NWIS/HIFLD calls | §33.9
 GATE-DATA-AVAIL-01 | M0 source-clock and scoped-availability fixtures FX-DATA-CLOCK-01..05, FX-DATA-AVAIL-01..02 | §33.9
-GATE-TWIN-ER-01 | M1/M2 census ER gate over 91/84 records and 93 MYB T5 clinker plants; 0 unexplained Unresolved | §34.9
+GATE-TWIN-ER-01 | M1/M2 census ER gate over 91 GHGRP and 99 MSHA records and 93 MYB T5 clinker plants; 0 unexplained Unresolved | §34.9
 GATE-TWIN-ER-02 | M1/M2 public link accuracy on GATE-ID-CAL-01's pairs: CP bounds, recall LB ≥0.85, abstention ≤10% | §34.9
 GATE-TWIN-CAP-01 | M1/M2 held-out company capacity gate: MAPE ≤20%, company bias ±20%, coverage on ≥50 independent units; <3 companies or <50 units records NotRun{too_few_units} (D5) | §34.9
 GATE-TWIN-CAPM-01 | M0 P2 FX-CAP-MEAS-01 cases on twin paths (166, 171, 162) plus §8.7 registry match | §34.9

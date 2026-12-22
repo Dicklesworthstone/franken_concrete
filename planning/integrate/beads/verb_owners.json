@@ -1,0 +1,1282 @@
+{
+"atlas check": {
+"at": "P5A.md:778",
+"seed": "BD-032",
+"site": "P5A.md:778"
+},
+"atlas list": {
+"at": "P5A.md:778",
+"seed": "BD-032",
+"site": "P5A.md:778"
+},
+"bed explain": {
+"at": "P3B.md:2118",
+"seed": "BD-046",
+"site": "P3B.md:2118"
+},
+"bed plan": {
+"at": "P3B.md:2118",
+"seed": "BD-046",
+"site": "P3B.md:2118"
+},
+"bogue": {
+"at": "P3A.md:1002",
+"seed": "BD-074",
+"site": "P3A.md:1002"
+},
+"books bridge": {
+"at": "P5A.md:1552",
+"seed": "BD-047",
+"site": "P5A.md:1552"
+},
+"books change": {
+"at": "P3C.md:1569",
+"seed": "BD-071",
+"site": "P3C.md:1581"
+},
+"books close": {
+"at": "P3C.md:1579",
+"seed": "BD-071",
+"site": "P3C.md:1579"
+},
+"books covenant": {
+"at": "P3C.md:1557",
+"seed": "BD-044",
+"site": "P3C.md:1582"
+},
+"books fa-matrix": {
+"at": "P3C.md:1573",
+"seed": "BD-082",
+"site": "P3C.md:1582"
+},
+"books fidelity": {
+"at": "P3C.md:1580",
+"seed": "BD-044",
+"site": "P3C.md:1580"
+},
+"books ic": {
+"at": "P3C.md:1559",
+"seed": "BD-044",
+"site": "P3C.md:1580"
+},
+"books invariance": {
+"at": "P01_lead.md:342",
+"seed": "BD-044",
+"site": "P3C.md:1579"
+},
+"books lane": {
+"at": "P3C.md:1583",
+"seed": "BD-077",
+"site": "P3C.md:1583"
+},
+"books outbox": {
+"at": "P5A.md:1553",
+"seed": "BD-047",
+"site": "P5A.md:1553"
+},
+"books policy": {
+"at": "P3C.md:1565",
+"seed": "BD-071",
+"site": "P3C.md:1579"
+},
+"books runoff": {
+"at": "P3C.md:1552",
+"seed": "BD-044",
+"site": "P3C.md:1580"
+},
+"books tax": {
+"at": "P3C.md:1570",
+"seed": "BD-077",
+"site": "P3C.md:1581"
+},
+"campaign certify": {
+"at": "P3A.md:609",
+"seed": "BD-038",
+"site": "P3A.md:609"
+},
+"campaign explain": {
+"at": "P3A.md:610",
+"seed": "BD-038",
+"site": "P3A.md:610"
+},
+"campaign solve": {
+"at": "P3A.md:609",
+"seed": "BD-038",
+"site": "P3A.md:609"
+},
+"capability ladder": {
+"at": "P4.md:1815",
+"seed": "BD-076",
+"site": "P4.md:1831"
+},
+"capability show": {
+"at": "P4.md:1814",
+"seed": "BD-076",
+"site": "P4.md:1829"
+},
+"capacity show": {
+"at": "P3A.md:1003",
+"seed": "BD-068",
+"site": "P3A.md:1003"
+},
+"capital abatement": {
+"at": "P3C.md:1148",
+"seed": "BD-050",
+"site": "P3C.md:1148"
+},
+"capital deal": {
+"at": "P3C.md:2068",
+"seed": "BD-050",
+"site": "P3C.md:2068"
+},
+"capital liquidity": {
+"at": "P3C.md:2050",
+"seed": "BD-083",
+"site": "P3C.md:2062"
+},
+"capital option": {
+"at": "P3C.md:2053",
+"seed": "BD-083",
+"site": "P3C.md:2061"
+},
+"capital plan": {
+"at": "P3C.md:2068",
+"seed": "BD-050",
+"site": "P3C.md:2068"
+},
+"capital share": {
+"at": "P3C.md:1137",
+"seed": "BD-050",
+"site": "P3C.md:1149"
+},
+"capital stagegate": {
+"at": "P3C.md:1123",
+"seed": "BD-050",
+"site": "P3C.md:1147"
+},
+"cas get": {
+"at": "P2.md:1816",
+"seed": "BD-085",
+"site": "P2.md:1816"
+},
+"cement claims": {
+"at": "P3A.md:1000",
+"seed": "BD-074",
+"site": "P3A.md:1000"
+},
+"cement designations": {
+"at": "P3A.md:1001",
+"seed": "BD-074",
+"site": "P3A.md:1001"
+},
+"charter issue": {
+"at": "P4.md:1825",
+"seed": "BD-076",
+"site": "P4.md:1825"
+},
+"charter show": {
+"at": "P4.md:1808",
+"seed": "BD-076",
+"site": "P4.md:1825"
+},
+"claim adopt": {
+"at": "P2.md:297",
+"seed": "BD-069",
+"site": "P2.md:297"
+},
+"claim assess": {
+"at": "P2.md:295",
+"seed": "BD-069",
+"site": "P2.md:295"
+},
+"claim show": {
+"at": "P2.md:293",
+"seed": "BD-069",
+"site": "P2.md:293"
+},
+"claim verify": {
+"at": "P2.md:296",
+"seed": "BD-069",
+"site": "P2.md:296"
+},
+"claim why": {
+"at": "P2.md:293",
+"seed": "BD-069",
+"site": "P2.md:293"
+},
+"clinker makebuy": {
+"at": "P3A.md:1003",
+"seed": "BD-038",
+"site": "P3A.md:1003"
+},
+"co2 explain": {
+"at": "P3A.md:612",
+"seed": "BD-038",
+"site": "P3A.md:612"
+},
+"company boundary": {
+"at": "P3C.md:2048",
+"seed": "BD-071",
+"site": "P3C.md:2064"
+},
+"company card": {
+"at": "P3C.md:2062",
+"seed": "BD-083",
+"site": "P3C.md:2062"
+},
+"company diverge": {
+"at": "P3C.md:1456",
+"seed": "BD-083",
+"site": "P3C.md:2065"
+},
+"company por": {
+"at": "P3C.md:2044",
+"seed": "BD-083",
+"site": "P3C.md:2063"
+},
+"company terminal": {
+"at": "P3C.md:2064",
+"seed": "BD-077",
+"site": "P3C.md:2064"
+},
+"config diff": {
+"at": "P4.md:1822",
+"seed": "BD-040",
+"site": "P4.md:1822"
+},
+"config distill": {
+"at": "P01_lead.md:326",
+"seed": "BD-040",
+"site": "P4.md:1824"
+},
+"config request-ratification": {
+"at": "P4.md:1824",
+"seed": "BD-046b",
+"site": "P4.md:1824"
+},
+"config show": {
+"at": "P4.md:1800",
+"seed": "BD-040",
+"site": "P4.md:1822"
+},
+"contract show": {
+"at": "P5A.md:779",
+"seed": "BD-032",
+"site": "P5A.md:779"
+},
+"cure plan": {
+"at": "P3B.md:2119",
+"seed": "BD-046",
+"site": "P3B.md:2119"
+},
+"demurrage explain": {
+"at": "P3A.md:1247",
+"seed": "BD-038",
+"site": "P3A.md:1247"
+},
+"determination record": {
+"at": "P2.md:297",
+"seed": "BD-069",
+"site": "P2.md:297"
+},
+"dispatch explain": {
+"at": "P3B.md:1055",
+"seed": "BD-023",
+"site": "P3B.md:1055"
+},
+"dispatch hold": {
+"at": "P3B.md:1055",
+"seed": "BD-023",
+"site": "P3B.md:1055"
+},
+"durability screen": {
+"at": "P3B.md:467",
+"seed": "BD-073",
+"site": "P3B.md:467"
+},
+"effect execute": {
+"at": "P4.md:1823",
+"seed": "BD-040",
+"site": "P4.md:1823"
+},
+"effect prepare": {
+"at": "P4.md:1821",
+"seed": "BD-040",
+"site": "P4.md:1821"
+},
+"effect reconcile": {
+"at": "P01_lead.md:179",
+"seed": "BD-040",
+"site": "P3C.md:1585"
+},
+"effect show": {
+"at": "P4.md:1791",
+"seed": "BD-040",
+"site": "P4.md:1791"
+},
+"exchange import": {
+"at": "P5A.md:1551",
+"seed": "BD-047",
+"site": "P5A.md:1551"
+},
+"exchange list": {
+"at": "P5A.md:1551",
+"seed": "BD-047",
+"site": "P5A.md:1551"
+},
+"exchange verify": {
+"at": "P5A.md:1551",
+"seed": "BD-047",
+"site": "P5A.md:1551"
+},
+"fence audit": {
+"at": "P3C.md:352",
+"seed": "BD-046a",
+"site": "P3C.md:384"
+},
+"fence contrast": {
+"at": "P3C.md:358",
+"seed": "BD-046a",
+"site": "P3C.md:385"
+},
+"fence ledger": {
+"at": "P3C.md:365",
+"seed": "BD-078",
+"site": "P3C.md:386"
+},
+"fleet size": {
+"at": "P3B.md:1057",
+"seed": "BD-037",
+"site": "P3B.md:1057"
+},
+"flip": {
+"at": "P3B.md:476",
+"seed": "BD-025",
+"site": "P4.md:1100"
+},
+"forecast import-preledger": {
+"at": "P2.md:1178",
+"seed": "BD-009",
+"site": "P2.md:1178"
+},
+"forecast monitor": {
+"at": "P2.md:1178",
+"seed": "BD-069",
+"site": "P2.md:1178"
+},
+"forecast register": {
+"at": "P01_lead.md:348",
+"seed": "BD-009",
+"site": "P5B.md:370"
+},
+"forensics residual": {
+"at": "P2.md:1818",
+"seed": "BD-041",
+"site": "P2.md:1818"
+},
+"fsim import": {
+"at": "P5A.md:1109",
+"seed": "BD-084",
+"site": "P5A.md:1109"
+},
+"fsim status": {
+"at": "P5A.md:1109",
+"seed": "BD-084",
+"site": "P5A.md:1109"
+},
+"fsim submit": {
+"at": "P5A.md:1109",
+"seed": "BD-084",
+"site": "P5A.md:1109"
+},
+"fuel show": {
+"at": "P3A.md:598",
+"seed": "BD-038",
+"site": "P3A.md:612"
+},
+"genealogy back": {
+"at": "P2.md:1926",
+"seed": "BD-069",
+"site": "P3C.md:1584"
+},
+"genealogy diverge": {
+"at": "P2.md:1928",
+"seed": "BD-069",
+"site": "P2.md:1928"
+},
+"genealogy forward": {
+"at": "P2.md:1926",
+"seed": "BD-069",
+"site": "P3C.md:1584"
+},
+"genealogy overlay": {
+"at": "P2.md:1927",
+"seed": "BD-069",
+"site": "P3C.md:1584"
+},
+"genealogy regenerate": {
+"at": "P2.md:1582",
+"seed": "BD-069",
+"site": "P2.md:1582"
+},
+"gym baseline list": {
+"at": "P4.md:1093",
+"seed": "BD-017a",
+"site": "P4.md:1093"
+},
+"gym baseline run": {
+"at": "P4.md:1093",
+"seed": "BD-017a",
+"site": "P4.md:1093"
+},
+"gym baseline show": {
+"at": "P4.md:1093",
+"seed": "BD-017a",
+"site": "P4.md:1093"
+},
+"gym campaign close": {
+"at": "P4.md:1101",
+"seed": "BD-104",
+"site": "P4.md:1101"
+},
+"gym campaign open": {
+"at": "P4.md:1101",
+"seed": "BD-104",
+"site": "P4.md:1101"
+},
+"gym campaign status": {
+"at": "P4.md:1098",
+"seed": "BD-104",
+"site": "P4.md:1098"
+},
+"gym cegis run": {
+"at": "P4.md:1098",
+"seed": "BD-065",
+"site": "P4.md:1098"
+},
+"gym detectors explain": {
+"at": "P4.md:1095",
+"seed": "BD-028",
+"site": "P4.md:1095"
+},
+"gym discover run": {
+"at": "P4.md:1093",
+"seed": "BD-099",
+"site": "P4.md:1093"
+},
+"gym env reset": {
+"at": "P4.md:1093",
+"seed": "BD-099",
+"site": "P4.md:1093"
+},
+"gym env step": {
+"at": "P4.md:1093",
+"seed": "BD-099",
+"site": "P4.md:1093"
+},
+"gym estimator show": {
+"at": "P4.md:1098",
+"seed": "BD-064",
+"site": "P4.md:1098"
+},
+"gym family show": {
+"at": "P4.md:1091",
+"seed": "BD-104",
+"site": "P4.md:1091"
+},
+"gym foil list": {
+"at": "P4.md:1094",
+"seed": "BD-026",
+"site": "P4.md:1094"
+},
+"gym foil run": {
+"at": "P4.md:1102",
+"seed": "BD-026",
+"site": "P4.md:1102"
+},
+"gym mark explain": {
+"at": "P4.md:1095",
+"seed": "BD-025",
+"site": "P4.md:1095"
+},
+"gym policy check": {
+"at": "P4.md:1091",
+"seed": "BD-017a",
+"site": "P4.md:1091"
+},
+"gym policy compile": {
+"at": "P4.md:1091",
+"seed": "BD-017a",
+"site": "P4.md:1091"
+},
+"gym power preflight": {
+"at": "P4.md:1094",
+"seed": "BD-027",
+"site": "P4.md:1094"
+},
+"gym qualify": {
+"at": "P4.md:1069",
+"seed": "BD-104",
+"site": "P4.md:1069"
+},
+"gym receipt show": {
+"at": "P4.md:1097",
+"seed": "BD-104",
+"site": "P4.md:1097"
+},
+"gym tasks": {
+"at": "P01_lead.md:312",
+"seed": "BD-104",
+"site": "P4.md:1091"
+},
+"gym world describe": {
+"at": "P4.md:1091",
+"seed": "BD-104",
+"site": "P4.md:1091"
+},
+"headroom show": {
+"at": "P3A.md:604",
+"seed": "BD-038",
+"site": "P3A.md:612"
+},
+"id aliases": {
+"at": "P2.md:870",
+"seed": "BD-033",
+"site": "P2.md:870"
+},
+"id evidence": {
+"at": "P2.md:870",
+"seed": "BD-033",
+"site": "P2.md:870"
+},
+"id show": {
+"at": "P2.md:870",
+"seed": "BD-033",
+"site": "P2.md:870"
+},
+"ingest export": {
+"at": "P4.md:1820",
+"seed": "BD-106",
+"site": "P4.md:1820"
+},
+"ingest normalize": {
+"at": "P5B.md:368",
+"seed": "BD-106",
+"site": "P5B.md:368"
+},
+"job result": {
+"at": "P4.md:2177",
+"seed": "BD-032",
+"site": "P4.md:2177"
+},
+"job status": {
+"at": "P4.md:2177",
+"seed": "BD-032",
+"site": "P4.md:2177"
+},
+"kat run": {
+"at": "P5A.md:1109",
+"seed": "BD-018",
+"site": "P5A.md:1109"
+},
+"kiln condition": {
+"at": "P3A.md:597",
+"seed": "BD-038",
+"site": "P3A.md:610"
+},
+"kiln inspect": {
+"at": "P3A.md:611",
+"seed": "BD-038",
+"site": "P3A.md:611"
+},
+"kiln plan-outage": {
+"at": "P3A.md:611",
+"seed": "BD-038",
+"site": "P3A.md:611"
+},
+"kinetics admit": {
+"at": "P3B.md:2113",
+"seed": "BD-046",
+"site": "P3B.md:2120"
+},
+"lab confirm": {
+"at": "P3B.md:1763",
+"seed": "BD-074",
+"site": "P3B.md:1763"
+},
+"lab next": {
+"at": "P3B.md:1763",
+"seed": "BD-074",
+"site": "P3B.md:1763"
+},
+"lab plan": {
+"at": "P3B.md:1754",
+"seed": "BD-074",
+"site": "P3B.md:1763"
+},
+"label explain": {
+"at": "P2.md:298",
+"seed": "BD-069",
+"site": "P2.md:298"
+},
+"landed explain": {
+"at": "P3A.md:1247",
+"seed": "BD-038",
+"site": "P3A.md:1247"
+},
+"lc3 screen": {
+"at": "P3A.md:1001",
+"seed": "BD-074",
+"site": "P3A.md:1001"
+},
+"load release": {
+"at": "P3B.md:1056",
+"seed": "BD-022",
+"site": "P3B.md:1056"
+},
+"load-limit show": {
+"at": "P3B.md:1049",
+"seed": "BD-022",
+"site": "P3B.md:1056"
+},
+"mandate derive": {
+"at": "P4.md:1825",
+"seed": "BD-076",
+"site": "P4.md:1825"
+},
+"mandate show": {
+"at": "P4.md:1790",
+"seed": "BD-076",
+"site": "P4.md:1825"
+},
+"market demand": {
+"at": "P3C.md:371",
+"seed": "BD-078",
+"site": "P3C.md:380"
+},
+"market pricebook": {
+"at": "P3C.md:383",
+"seed": "BD-035",
+"site": "P3C.md:383"
+},
+"market project": {
+"at": "P3C.md:379",
+"seed": "BD-078",
+"site": "P3C.md:379"
+},
+"market quote": {
+"at": "P3C.md:382",
+"seed": "BD-037",
+"site": "P3C.md:382"
+},
+"market rivals": {
+"at": "P3C.md:383",
+"seed": "BD-037",
+"site": "P3C.md:383"
+},
+"market scope": {
+"at": "P3C.md:381",
+"seed": "BD-078",
+"site": "P3C.md:381"
+},
+"matdb deps": {
+"at": "P5A.md:1112",
+"seed": "BD-018",
+"site": "P5A.md:1112"
+},
+"matdb packs": {
+"at": "P5A.md:1108",
+"seed": "BD-018",
+"site": "P5A.md:1108"
+},
+"matdb query": {
+"at": "P5A.md:1107",
+"seed": "BD-018",
+"site": "P5A.md:1107"
+},
+"matdb verify": {
+"at": "P5A.md:1108",
+"seed": "BD-018",
+"site": "P5A.md:1108"
+},
+"material evidence": {
+"at": "P3B.md:465",
+"seed": "BD-068",
+"site": "P3B.md:465"
+},
+"maturity calibrate": {
+"at": "P3B.md:466",
+"seed": "BD-067",
+"site": "P3B.md:466"
+},
+"maturity release-estimate": {
+"at": "P3B.md:466",
+"seed": "BD-067",
+"site": "P3B.md:466"
+},
+"mill explain": {
+"at": "P3A.md:999",
+"seed": "BD-038",
+"site": "P3A.md:999"
+},
+"mill schedule": {
+"at": "P3A.md:999",
+"seed": "BD-038",
+"site": "P3A.md:999"
+},
+"mirror availability": {
+"at": "P5B.md:350",
+"seed": "BD-106",
+"site": "P5B.md:366"
+},
+"mirror catalog": {
+"at": "P5B.md:360",
+"seed": "BD-106",
+"site": "P5B.md:360"
+},
+"mirror clocks": {
+"at": "P5B.md:364",
+"seed": "BD-106",
+"site": "P5B.md:364"
+},
+"mirror rights": {
+"at": "P5B.md:362",
+"seed": "BD-106",
+"site": "P5B.md:362"
+},
+"mirror sync": {
+"at": "P01_lead.md:347",
+"seed": "BD-106",
+"site": "P5B.md:355"
+},
+"mirror verify": {
+"at": "P5A.md:646",
+"seed": "BD-106",
+"site": "P5B.md:357"
+},
+"mix design": {
+"at": "P3B.md:1760",
+"seed": "BD-066",
+"site": "P3B.md:1760"
+},
+"mix version": {
+"at": "P2.md:873",
+"seed": "BD-024",
+"site": "P3B.md:1760"
+},
+"next": {
+"at": "P4.md:2161",
+"seed": "BD-032",
+"site": "P4.md:2161"
+},
+"numeric-profile show": {
+"at": "P2.md:1817",
+"seed": "BD-085",
+"site": "P2.md:1817"
+},
+"observe ledger": {
+"at": "P5B.md:1122",
+"seed": "BD-075",
+"site": "P5B.md:1122"
+},
+"observe plan": {
+"at": "P2.md:1820",
+"seed": "BD-075",
+"site": "P5B.md:1116"
+},
+"observe record": {
+"at": "P5B.md:1095",
+"seed": "BD-075",
+"site": "P5B.md:1119"
+},
+"order revise": {
+"at": "P3B.md:1055",
+"seed": "BD-022",
+"site": "P3B.md:1055"
+},
+"order set-discharge-term": {
+"at": "P3B.md:1055",
+"seed": "BD-022",
+"site": "P3B.md:1055"
+},
+"order show": {
+"at": "P3B.md:1055",
+"seed": "BD-022",
+"site": "P3B.md:1055"
+},
+"pack lot": {
+"at": "P3B.md:2119",
+"seed": "BD-046",
+"site": "P3B.md:2119"
+},
+"pack plan": {
+"at": "P3B.md:2119",
+"seed": "BD-046",
+"site": "P3B.md:2119"
+},
+"permission show": {
+"at": "P4.md:1813",
+"seed": "BD-070",
+"site": "P4.md:1829"
+},
+"permission verify": {
+"at": "P4.md:1829",
+"seed": "BD-070",
+"site": "P4.md:1829"
+},
+"physics balance": {
+"at": "P3B.md:475",
+"seed": "BD-024",
+"site": "P3B.md:475"
+},
+"physics state": {
+"at": "P3B.md:465",
+"seed": "BD-024",
+"site": "P3B.md:465"
+},
+"placement explain": {
+"at": "P3B.md:902",
+"seed": "BD-073",
+"site": "P3B.md:1058"
+},
+"placement plan": {
+"at": "P01_lead.md:461",
+"seed": "BD-073",
+"site": "P3B.md:1058"
+},
+"placement replay": {
+"at": "P3B.md:1058",
+"seed": "BD-073",
+"site": "P3B.md:1058"
+},
+"prepare submittal": {
+"at": "P3B.md:1764",
+"seed": "BD-069",
+"site": "P3B.md:1764"
+},
+"qc case": {
+"at": "P3B.md:1752",
+"seed": "BD-066",
+"site": "P3B.md:1762"
+},
+"qc components": {
+"at": "P3B.md:1760",
+"seed": "BD-086",
+"site": "P3B.md:1760"
+},
+"qc evidence": {
+"at": "P2.md:302",
+"seed": "BD-030",
+"site": "P3B.md:1761"
+},
+"qc specimens": {
+"at": "P3B.md:1752",
+"seed": "BD-066",
+"site": "P3B.md:1761"
+},
+"qc variance-price": {
+"at": "P3B.md:1760",
+"seed": "BD-086",
+"site": "P3B.md:1760"
+},
+"quality criterion": {
+"at": "P3B.md:1758",
+"seed": "BD-066",
+"site": "P3B.md:1758"
+},
+"quality forecast": {
+"at": "P3B.md:1759",
+"seed": "BD-041",
+"site": "P3B.md:1759"
+},
+"quality protocol": {
+"at": "P3B.md:1753",
+"seed": "BD-066",
+"site": "P3B.md:1759"
+},
+"quarry assay": {
+"at": "P3A.md:166",
+"seed": "BD-020",
+"site": "P3A.md:166"
+},
+"quarry lots": {
+"at": "P3A.md:165",
+"seed": "BD-020",
+"site": "P3A.md:165"
+},
+"rail fleet": {
+"at": "P3A.md:1248",
+"seed": "BD-038",
+"site": "P3A.md:1248"
+},
+"rawmix explain": {
+"at": "P3A.md:165",
+"seed": "BD-020",
+"site": "P3A.md:165"
+},
+"recon explain": {
+"at": "P3B.md:1058",
+"seed": "BD-041",
+"site": "P3B.md:1058"
+},
+"recon run": {
+"at": "P3B.md:1057",
+"seed": "BD-041",
+"site": "P3B.md:1057"
+},
+"reg binding": {
+"at": "P01_lead.md:353",
+"seed": "BD-035",
+"site": "P3C.md:800"
+},
+"reg fixtures": {
+"at": "P3C.md:787",
+"seed": "BD-035",
+"site": "P3C.md:803"
+},
+"reg jurisdiction": {
+"at": "P3C.md:794",
+"seed": "BD-035",
+"site": "P3C.md:803"
+},
+"reg paths": {
+"at": "P3C.md:792",
+"seed": "BD-035",
+"site": "P3C.md:800"
+},
+"reg propose": {
+"at": "P3C.md:783",
+"seed": "BD-035",
+"site": "P3C.md:801"
+},
+"reg status": {
+"at": "P3C.md:799",
+"seed": "BD-035",
+"site": "P3C.md:799"
+},
+"reg watch": {
+"at": "P3C.md:802",
+"seed": "BD-035",
+"site": "P3C.md:802"
+},
+"release check": {
+"at": "P3B.md:2113",
+"seed": "BD-046",
+"site": "P3B.md:2118"
+},
+"release requirement": {
+"at": "P3B.md:2114",
+"seed": "BD-046",
+"site": "P3B.md:2119"
+},
+"release status": {
+"at": "P5A.md:418",
+"seed": "BD-032",
+"site": "P5A.md:418"
+},
+"replay": {
+"at": "P2.md:1816",
+"seed": "BD-085",
+"site": "P2.md:1816"
+},
+"return dispose": {
+"at": "P3B.md:1057",
+"seed": "BD-022",
+"site": "P3B.md:1057"
+},
+"scale calibration": {
+"at": "P3B.md:1050",
+"seed": "BD-073",
+"site": "P3B.md:1058"
+},
+"scm flows": {
+"at": "P3A.md:1562",
+"seed": "BD-038",
+"site": "P3A.md:1562"
+},
+"scm harvest": {
+"at": "P3A.md:1563",
+"seed": "BD-074",
+"site": "P3A.md:1563"
+},
+"scm invest": {
+"at": "P3A.md:1564",
+"seed": "BD-081",
+"site": "P3A.md:1564"
+},
+"scm lists": {
+"at": "P3A.md:1565",
+"seed": "BD-038",
+"site": "P3A.md:1565"
+},
+"scm network": {
+"at": "P3A.md:1563",
+"seed": "BD-081",
+"site": "P3A.md:1563"
+},
+"scm supply": {
+"at": "P3A.md:1562",
+"seed": "BD-038",
+"site": "P3A.md:1562"
+},
+"score card": {
+"at": "P4.md:1822",
+"seed": "BD-040",
+"site": "P4.md:1822"
+},
+"score compare": {
+"at": "P4.md:1822",
+"seed": "BD-040",
+"site": "P4.md:1822"
+},
+"score explain": {
+"at": "P01_lead.md:489",
+"seed": "BD-025",
+"site": "P3C.md:2069"
+},
+"score variance": {
+"at": "P4.md:1825",
+"seed": "BD-040",
+"site": "P4.md:1825"
+},
+"seam fq": {
+"at": "P5A.md:1551",
+"seed": "BD-048",
+"site": "P5A.md:1551"
+},
+"silo plan": {
+"at": "P3A.md:1000",
+"seed": "BD-038",
+"site": "P3A.md:1000"
+},
+"silo show": {
+"at": "P3A.md:999",
+"seed": "BD-038",
+"site": "P3A.md:999"
+},
+"solve campaign": {
+"at": "P5A.md:780",
+"seed": "BD-038",
+"site": "P5A.md:780"
+},
+"solve explain": {
+"at": "P5A.md:781",
+"seed": "BD-020",
+"site": "P5A.md:781"
+},
+"solve flow": {
+"at": "P5A.md:780",
+"seed": "BD-042",
+"site": "P5A.md:780"
+},
+"solve rawmix": {
+"at": "P3A.md:167",
+"seed": "BD-020",
+"site": "P3A.md:167"
+},
+"solve site": {
+"at": "P5A.md:780",
+"seed": "BD-050",
+"site": "P5A.md:780"
+},
+"solve verify": {
+"at": "P5A.md:647",
+"seed": "BD-020",
+"site": "P5A.md:647"
+},
+"source qualify": {
+"at": "P3A.md:1561",
+"seed": "BD-038",
+"site": "P3A.md:1561"
+},
+"spec adopt": {
+"at": "P3B.md:1763",
+"seed": "BD-086",
+"site": "P3B.md:1763"
+},
+"spec compile": {
+"at": "P3B.md:1763",
+"seed": "BD-086",
+"site": "P3B.md:1763"
+},
+"spec extract": {
+"at": "P3B.md:1763",
+"seed": "BD-086",
+"site": "P3B.md:1763"
+},
+"spec verify": {
+"at": "P3B.md:1763",
+"seed": "BD-086",
+"site": "P3B.md:1763"
+},
+"substrate closure": {
+"at": "P5A.md:417",
+"seed": "BD-032",
+"site": "P5A.md:417"
+},
+"substrate drift": {
+"at": "P5A.md:416",
+"seed": "BD-032",
+"site": "P5A.md:416"
+},
+"substrate status": {
+"at": "P5A.md:415",
+"seed": "BD-032",
+"site": "P5A.md:415"
+},
+"suite conformance": {
+"at": "P5A.md:1553",
+"seed": "BD-079",
+"site": "P5A.md:1553"
+},
+"sustain attribute": {
+"at": "P3C.md:1134",
+"seed": "BD-043",
+"site": "P3C.md:1144"
+},
+"sustain comparable": {
+"at": "P3C.md:1121",
+"seed": "BD-043",
+"site": "P3C.md:1145"
+},
+"sustain eligibility": {
+"at": "P3C.md:1146",
+"seed": "BD-043",
+"site": "P3C.md:1146"
+},
+"sustain intensity": {
+"at": "P3C.md:1122",
+"seed": "BD-043",
+"site": "P3C.md:1144"
+},
+"sustain ledger": {
+"at": "P3C.md:1120",
+"seed": "BD-043",
+"site": "P3C.md:1143"
+},
+"switchback certify": {
+"at": "P3A.md:613",
+"seed": "BD-039",
+"site": "P3A.md:613"
+},
+"terminal replenish": {
+"at": "P3A.md:1246",
+"seed": "BD-038",
+"site": "P3A.md:1246"
+},
+"terminal show": {
+"at": "P3A.md:1246",
+"seed": "BD-038",
+"site": "P3A.md:1246"
+},
+"thermal screen": {
+"at": "P3B.md:466",
+"seed": "BD-073",
+"site": "P3B.md:466"
+},
+"ticket ingest": {
+"at": "P2.md:872",
+"seed": "BD-021",
+"site": "P2.md:872"
+},
+"ticket resolve": {
+"at": "P2.md:872",
+"seed": "BD-021",
+"site": "P2.md:872"
+},
+"twin build": {
+"at": "P5B.md:1101",
+"seed": "BD-033",
+"site": "P5B.md:1101"
+},
+"twin draw": {
+"at": "P5B.md:808",
+"seed": "BD-042",
+"site": "P5B.md:1132"
+},
+"twin fit": {
+"at": "P5B.md:1105",
+"seed": "BD-034",
+"site": "P5B.md:1105"
+},
+"twin identify": {
+"at": "P5B.md:1076",
+"seed": "BD-072",
+"site": "P5B.md:1107"
+},
+"twin plants": {
+"at": "P7_lead.md:654",
+"seed": "BD-102",
+"site": "P7_lead.md:654"
+},
+"twin reconcile": {
+"at": "P5B.md:1083",
+"seed": "BD-072",
+"site": "P5B.md:1103"
+},
+"twin reduce": {
+"at": "P5B.md:1093",
+"seed": "BD-079",
+"site": "P5B.md:1114"
+},
+"twin residuals": {
+"at": "P5B.md:1090",
+"seed": "BD-072",
+"site": "P5B.md:1110"
+},
+"twin rmx-frame": {
+"at": "P5B.md:803",
+"seed": "BD-072",
+"site": "P5B.md:1112"
+},
+"twin route": {
+"at": "P5B.md:1126",
+"seed": "BD-042",
+"site": "P5B.md:1126"
+},
+"twin scenario": {
+"at": "P3A.md:1248",
+"seed": "BD-042",
+"site": "P3A.md:1248"
+},
+"units bridges": {
+"at": "P2.md:656",
+"seed": "BD-032",
+"site": "P2.md:656"
+},
+"units convert": {
+"at": "P2.md:656",
+"seed": "BD-032",
+"site": "P2.md:656"
+},
+"units explain": {
+"at": "P2.md:657",
+"seed": "BD-032",
+"site": "P2.md:657"
+},
+"vessel plan": {
+"at": "P3A.md:1247",
+"seed": "BD-038",
+"site": "P3A.md:1247"
+},
+"workbench serve": {
+"at": "P4.md:2201",
+"seed": "BD-088",
+"site": "P4.md:2201"
+},
+"world list": {
+"at": "P4.md:1820",
+"seed": "BD-031",
+"site": "P4.md:1820"
+},
+"world open": {
+"at": "P4.md:1821",
+"seed": "BD-031",
+"site": "P4.md:1821"
+},
+"world show": {
+"at": "P4.md:1792",
+"seed": "BD-031",
+"site": "P4.md:1820"
+}
+}

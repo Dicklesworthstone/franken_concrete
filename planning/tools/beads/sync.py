@@ -1,5 +1,7 @@
 """Bring every bead in line with out/specs.json (title, type, priority, labels, description, acceptance).
-Only beads that differ are updated. Prints the count of updates per field."""
+Only beads that differ are updated. Prints the count of updates per field.
+
+A closed bead is a record: it keeps the text it was closed with. If it is reopened, the next run updates it."""
 import json
 import pathlib
 import subprocess
@@ -25,12 +27,16 @@ cur = {}
 for d in json.loads(br('list', '--json', '--all', '--limit', '0')).get('issues', []):
     cur[d['id']] = d
 counts = {}
+closed = 0
 for n in SPECS:
     i = idmap.get(n['key'])
     if not i:
         print('NOT CREATED', n['key'])
         continue
     c = cur.get(i) or json.loads(br('show', i, '--json'))[0]
+    if c.get('status') == 'closed':
+        closed += 1
+        continue
     if 'description' not in c:
         c = json.loads(br('show', i, '--json'))[0]
     desc = pathlib.Path(n['desc_path']).read_text()
@@ -71,5 +77,6 @@ for n in SPECS:
         br('dep', 'add', i, d, '--no-auto-flush')
     for d in sorted(have - want):
         br('dep', 'remove', i, d, '--no-auto-flush')
+print('closed beads left as they were:', closed)
 print('kill re-parents:', moves)
 print('updates by field:', counts or 'none')

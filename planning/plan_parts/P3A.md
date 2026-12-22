@@ -645,7 +645,7 @@ was computed, not its quality (IR-28 G04). The physical section of a `ConfigArti
   - **FX-KILN-BIAS-01:** a +0.7% bias on the clinker scale enters the evidence ledger raw and yields a typed
     discrepancy claim, not a rejection. An impossible synthetic transition that creates carbon is rejected by the
     sealer kernel;
-  - KAT-KILN-03 and KAT-KILN-04.
+  - KAT-KILN-03; KAT-KILN-04 joins at M1.
 
   Pass: every fixture dispositioned as stated, raw observation digests unchanged by reconciliation, and identical
   Eq. H-3 formula ASTs in this section and in the generated App D (IR-22). On FX-KILN-CALC-01 and

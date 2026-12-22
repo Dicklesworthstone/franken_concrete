@@ -48,6 +48,25 @@ owned = json.loads((B / 'owners.json').read_text()) if (B / 'owners.json').exist
 lost = [k for k in R if k not in primary and k not in owned and not R[k]['meaning'].lower().startswith('retired')]
 report('registered ids no bead owns', lost)
 
+# 1a. every command the plan names is registered or belongs to a seed (IR-31)
+verbs = json.loads((B / 'verb_owners.json').read_text())
+report('plan commands no bead registers', [v for v, x in verbs.items() if x['seed'] not in texts])
+
+# 1b. no decision falls due before the first bead that names or owns it
+level = {n['key']: min([int(x[1]) for x in n['labels'] if re.fullmatch(r'm\d', x)] or [9]) for n in S}
+first = {}
+for n in S:
+    for i in set(IDRE.findall(strip(texts[n['key']], GLOSS, OWNED) + ' ' + n['title'] + ' ' + n['acc'])):
+        first[i] = min(first.get(i, 9), level[n['key']])
+for i, x in owned.items():
+    first[i] = min(first.get(i, 9), level[x['seed']])
+late = []
+for k, v in R.items():
+    due = re.search(r'\bM([0-4])\b', v['meaning'])
+    if k.startswith('OPEN-') and due and first.get(k, 9) > int(due.group(1)):
+        late.append(f'{k}: due M{due.group(1)}, first bead M{first.get(k, 9)}')
+report('decisions due before any bead that names them', late)
+
 # 2. every registered id a bead's body uses is explained in that bead (bold definition or glossary)
 unexplained = []
 for n in S:
