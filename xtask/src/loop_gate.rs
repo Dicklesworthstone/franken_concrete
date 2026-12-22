@@ -1,0 +1,271 @@
+//! The first closed loop and its engine (plan §44.9, §44.10, §44.14).
+//!
+//! GATE-LOOP-01 (BD-099), `check-gym-loop`: two dispatchers play the 200 reported days of `fconc-world`, twice, and one
+//! of them plays them against itself. The gate compares the runs, matches the length of every phase that both
+//! dispatchers drew, and adds up each day's cents from its event log with its own code. Its record holds the reported
+//! comparison and one digest over every log.
+//!
+//! GATE-DSP-INVAR-01 (BD-098), `check-day-rules`: runs `crates/fconc-world/tests/rules.rs` and requires each of
+//! [`RULES`] by name, so a test that was renamed, ignored or filtered out fails the gate.
+//!
+//! Not checked here: that the days resemble a real plant's. The costs are assumptions and the days are `ToyFixture`.
+
+use std::collections::BTreeMap;
+use std::ops::Range;
+use std::path::Path;
+
+use fconc_world::compare::{Both, days as play_both, paired};
+use fconc_world::day::{Day, HOUR, MAX_GAP};
+use fconc_world::play::{Event, What};
+use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
+use fconc_world::score::{
+    COLD_JOINT, CREW_HOUR, DUMPING, MATERIAL, Money, OVERTIME_HOUR, PRICE, SHIFT, SHORT, TRUCK_HOUR, score,
+};
+
+use super::{CheckRun, violation};
+use crate::{lifts::hex, sha256::sha256};
+
+const MISSING: (&str, &str, i32) = ("GATE-LOOP-01", "ReportedDaysMissing", 8);
+const RERUN: (&str, &str, i32) = ("GATE-LOOP-01", "RerunDiffers", 8);
+const ITSELF: (&str, &str, i32) = ("GATE-LOOP-01", "DiffersFromItself", 8);
+const DRAWS: (&str, &str, i32) = ("GATE-LOOP-01", "ChoicesChangedTheWorld", 8);
+const MONEY: (&str, &str, i32) = ("GATE-LOOP-01", "MoneyNotInTheLog", 8);
+const BROKEN: (&str, &str, i32) = ("GATE-LOOP-01", "DayNotPlayed", 8);
+const NOT_RUN: (&str, &str, i32) = ("GATE-DSP-INVAR-01", "RuleNotChecked", 8);
+
+/// The days a comparison reports. Nothing is tuned on them (§44.10).
+pub const REPORTED: Range<u64> = 10_000..10_200;
+
+/// One dispatcher's finished day.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Played {
+    /// The day as the seed made it.
+    pub day: Day,
+    /// Every event.
+    pub log: Vec<Event>,
+    /// What `fconc_world::score` makes of it.
+    pub money: Money,
+}
+
+/// Plays each day with the nearest plant and with the rolling controller.
+///
+/// # Errors
+///
+/// The day and the first action that the rules do not allow.
+pub fn play_days(seeds: Range<u64>) -> Result<Vec<[Played; 2]>, String> {
+    let one = |seed: u64, dispatcher: &mut dyn Dispatcher| -> Result<Played, String> {
+        let game = play(Day::new(seed), dispatcher).map_err(|why| format!("day {seed}: {why}"))?;
+        Ok(Played { day: game.day().clone(), log: game.log().to_vec(), money: score(game.day(), game.log()) })
+    };
+    seeds.map(|seed| Ok([one(seed, &mut Nearest)?, one(seed, &mut Rolling::default())?])).collect()
+}
+
+/// Plays each day with the rolling controller against itself.
+///
+/// # Errors
+///
+/// The first action that the rules do not allow.
+pub fn play_itself(seeds: Range<u64>) -> Result<Vec<Both>, String> {
+    let rolling = || -> Box<dyn Dispatcher> { Box::new(Rolling::default()) };
+    play_both(seeds, [&rolling, &rolling]).map_err(|why| why.to_string())
+}
+
+/// Seconds of loading, yard work, pouring and washing, by order, load, phase and poured volume.
+fn lengths(log: &[Event]) -> BTreeMap<(usize, u64, &'static str, i64), i64> {
+    let mut last: BTreeMap<usize, Event> = BTreeMap::new();
+    let mut out = BTreeMap::new();
+    for event in log {
+        let (Some(truck), Some(order), Some(load)) = (event.truck, event.order, event.load) else { continue };
+        let Some(before) = last.insert(truck, *event) else { continue };
+        let (phase, volume) = match (before.what, event.what) {
+            (What::Loading, What::Loaded) => ("loading", 0),
+            (What::Loaded, What::Left) => ("yard", 0),
+            (What::Pouring, What::Poured) => ("pour", event.volume),
+            (What::Poured, What::Washed) => ("wash", 0),
+            _ => continue,
+        };
+        out.insert((order, load, phase, volume), event.at - before.at);
+    }
+    out
+}
+
+/// A day's cents, added up by kind, by truck and by order. `fconc_world::score` walks the log once instead.
+fn cents(day: &Day, log: &[Event]) -> i64 {
+    let volume = |what| log.iter().filter(|event| event.what == what).map(|event| event.volume).sum::<i64>();
+    let mut total = volume(What::Poured) * (PRICE / 2)
+        - volume(What::Loading) * (MATERIAL / 2)
+        - volume(What::Refused) * (DUMPING / 2);
+    for (number, truck) in day.trucks.iter().enumerate() {
+        let own: Vec<&Event> = log.iter().filter(|event| event.truck == Some(number)).collect();
+        for (n, start) in own.iter().enumerate().filter(|(_, event)| event.what == What::Loading) {
+            // The trip ends when the truck is empty at a plant: back, or after refused concrete is emptied.
+            let trip = own[n..].iter().take_while(|event| event.what != What::Sent);
+            let Some(end) = trip.filter(|event| matches!(event.what, What::Back | What::Disposed)).last() else {
+                continue;
+            };
+            total -= (end.at - start.at) * TRUCK_HOUR / HOUR;
+            total -= (end.at - start.at.max(truck.on_duty + SHIFT)).max(0) * OVERTIME_HOUR / HOUR;
+        }
+    }
+    for (number, order) in day.orders.iter().enumerate() {
+        let of = |what| log.iter().filter(move |event| event.what == what && event.order == Some(number));
+        let ends: Vec<i64> = of(What::Poured).map(|event| event.at).collect();
+        for (n, pour) in of(What::Pouring).enumerate() {
+            let free = if n == 0 { order.start } else { ends.get(n - 1).copied().unwrap_or(pour.at) };
+            total -= (pour.at - free) * CREW_HOUR / HOUR;
+            total -= if n > 0 && pour.at - free > MAX_GAP { COLD_JOINT } else { 0 };
+        }
+        if of(What::Cancelled).next().is_none() {
+            total -= (order.volume - of(What::Poured).map(|event| event.volume).sum::<i64>()) * (SHORT / 2);
+        }
+    }
+    total
+}
+
+/// GATE-LOOP-01 over the days, the same days played again, and one dispatcher against itself.
+#[must_use]
+pub fn check_gym_loop(days: &[[Played; 2]], again: &[[Played; 2]], itself: &[Both]) -> CheckRun {
+    let mut run = CheckRun::default();
+    let seeds: Vec<u64> = days.iter().map(|[first, _]| first.day.seed).collect();
+    if !REPORTED.eq(seeds.iter().copied()) {
+        let detail = format!("{} days were played; the report is of {REPORTED:?}", seeds.len());
+        run.violations.push(violation(MISSING, detail));
+    }
+    if days != again {
+        let at = days.iter().zip(again).position(|(one, other)| one != other);
+        let detail = format!("{} days, then {}; first difference: {:?}", days.len(), again.len(), at.map(|n| seeds[n]));
+        run.violations.push(violation(RERUN, detail));
+    }
+    let apart: Vec<u64> = itself.iter().filter(|(_, m)| m[0] != m[1]).map(|(seed, _)| *seed).collect();
+    if itself.len() != days.len() || !apart.is_empty() {
+        let detail = format!("{} of {} days compared; days with a difference: {apart:?}", itself.len(), days.len());
+        run.violations.push(violation(ITSELF, detail));
+    }
+    let mut matched = 0;
+    for [first, second] in days {
+        let seed = first.day.seed;
+        if first.day != second.day {
+            run.violations.push(violation(DRAWS, format!("day {seed}: the two dispatchers met different days")));
+        }
+        let (one, other) = (lengths(&first.log), lengths(&second.log));
+        let both: Vec<_> = one.iter().filter_map(|(key, took)| Some((key, took, other.get(key)?))).collect();
+        matched += both.len();
+        if let Some((key, one, other)) = both.into_iter().find(|(_, one, other)| one != other) {
+            run.violations.push(violation(DRAWS, format!("day {seed}, {key:?}: {one} s and {other} s")));
+        }
+        for played in [first, second] {
+            let (total, summed) = (played.money.total(), cents(&played.day, &played.log));
+            if total != summed {
+                run.violations
+                    .push(violation(MONEY, format!("day {seed}: {total} cents, but the log adds to {summed}")));
+            }
+        }
+    }
+    // Every load has four such phases, so almost all of them must have been matched.
+    let loads: usize =
+        days.iter().map(|[first, _]| first.log.iter().filter(|event| event.what == What::Poured).count()).sum();
+    if matched < 3 * loads || loads == 0 {
+        run.violations.push(violation(DRAWS, format!("only {matched} phases of {loads} poured loads were compared")));
+    }
+    run.arith.push(("draws".to_owned(), format!("{matched} phases drawn for both dispatchers, {loads} loads poured")));
+    let lines: String =
+        days.iter().flatten().flat_map(|played| &played.log).map(|event| format!("{event}\n")).collect();
+    run.arith.push((
+        "logs".to_owned(),
+        format!("{} events, sha256 {}", lines.lines().count(), hex(&sha256(lines.as_bytes()))),
+    ));
+    let both: Vec<Both> = days.iter().map(|[a, b]| (a.day.seed, [a.money, b.money])).collect();
+    if let Some(result) = paired(&both) {
+        let (low, high) = result.interval().unwrap_or((f64::NAN, f64::NAN));
+        run.arith.push((
+            "comparison".to_owned(),
+            format!(
+                "cents a day over {} days: nearest {:.2}, rolling {:.2}, rolling minus nearest {:.2} \
+                 (95% interval {low:.2} to {high:.2}, deviation {:.2}), pairing gain {:.2}",
+                result.days,
+                result.first,
+                result.second,
+                result.difference,
+                result.deviation,
+                result.gain.unwrap_or(f64::NAN),
+            ),
+        ));
+    }
+    run
+}
+
+/// The whole of GATE-LOOP-01: plays, plays again, and checks. `clock` gives seconds, for the run time of a day.
+#[must_use]
+pub fn play_and_check(clock: &dyn Fn() -> f64) -> CheckRun {
+    let began = clock();
+    let days = match play_days(REPORTED) {
+        Ok(days) => days,
+        Err(why) => return CheckRun { violations: vec![violation(BROKEN, why)], ..CheckRun::default() },
+    };
+    let took = clock() - began;
+    let mut run = match (play_days(REPORTED), play_itself(REPORTED)) {
+        (Ok(again), Ok(itself)) => check_gym_loop(&days, &again, &itself),
+        (Err(why), _) | (_, Err(why)) => CheckRun { violations: vec![violation(BROKEN, why)], ..CheckRun::default() },
+    };
+    let each = took / (2.0 * days.len() as f64);
+    run.arith.push(("time".to_owned(), format!("{:.1} ms for one dispatcher's day, in this build", 1_000.0 * each)));
+    run
+}
+
+/// The tests of `crates/fconc-world/tests/rules.rs` that GATE-DSP-INVAR-01 needs: the five properties on 10,000 random
+/// days, every small case under three dispatchers, the four limits of the finite engines, and the checks of the
+/// checkers.
+pub const RULES: [&str; 16] = [
+    "conservation_and_every_rule_the_log_shows",
+    "progress",
+    "time_shift",
+    "renaming",
+    "no_foresight_and_the_futures_do_differ",
+    "full_days_keep_the_rules",
+    "every_small_case_nearest",
+    "every_small_case_rolling",
+    "every_small_case_eager",
+    "fx_dsp_fit_02_a_stop_ahead_holds_nothing_back",
+    "fx_dsp_fit_03_trouble_at_one_plant_stays_there",
+    "fx_dsp_fit_04_refused_concrete_does_not_keep_its_truck",
+    "fx_dsp_fit_05_a_refused_action_changes_nothing",
+    "a_dispatcher_that_peeks_is_caught",
+    "the_auditor_and_the_finite_engine_refuse_changed_logs",
+    "a_failure_is_shrunk_to_its_smallest_day",
+];
+
+/// Runs the rules' test file: everything it printed, whether it passed or not.
+///
+/// # Errors
+///
+/// When cargo cannot start.
+pub fn run_rules(root: &Path) -> Result<String, String> {
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
+    let args = ["test", "--locked", "-j", "1", "-p", "fconc-world", "--test", "rules"];
+    let out = std::process::Command::new(cargo).args(args).current_dir(root).output();
+    let out = out.map_err(|e| format!("cargo could not start: {e}"))?;
+    Ok(format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
+}
+
+/// GATE-DSP-INVAR-01 over what the test run printed.
+#[must_use]
+pub fn check_day_rules(printed: &Result<String, String>) -> CheckRun {
+    let mut run = CheckRun::default();
+    let text = match printed {
+        Ok(text) => text,
+        Err(why) => {
+            run.violations.push(violation(NOT_RUN, why.clone()));
+            return run;
+        }
+    };
+    for rule in RULES {
+        let said = text.lines().find_map(|line| line.strip_prefix(&format!("test {rule} ... ")[..]));
+        match said {
+            Some("ok") => run.step(rule, "ok"),
+            _ => run.violations.push(violation(NOT_RUN, format!("{rule}: {}", said.unwrap_or("not in the output")))),
+        }
+    }
+    let passed = RULES.len() - run.violations.len();
+    run.arith.push(("rules".to_owned(), format!("{passed} of {} passed; pass rule: all", RULES.len())));
+    run
+}

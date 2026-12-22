@@ -44,7 +44,8 @@ impl Dispatcher for Nearest {
             }
         }
         for trucks in &mut idle {
-            trucks.sort_unstable_by(|a, b| b.cmp(a)); // the longest idle is taken from the end
+            trucks.sort_unstable();
+            trucks.reverse(); // the longest idle is taken from the end
         }
         let mut orders: Vec<_> = seen.orders().collect();
         orders.sort_by_key(|(number, order)| (order.called, *number));
@@ -89,6 +90,9 @@ enum Place {
     Site(Point),
 }
 
+/// Cost in cents times seconds an hour, when the truck reaches the plant (later first), truck, plant.
+type Key = (i64, i64, usize, usize);
+
 /// Where and when the plan has a truck free.
 #[derive(Clone, Copy)]
 struct Free {
@@ -114,12 +118,12 @@ impl Plan {
         for (number, truck) in seen.trucks().iter().enumerate() {
             plan.add(now, plants, number, truck, seen.site_of(truck));
         }
-        for plant in 0..plants.len() {
+        for (plant, at_plant) in plants.iter().enumerate() {
             for number in seen.line(plant) {
                 plan.bay[plant] += BATCH;
                 let truck = &seen.trucks()[number];
                 if let (Some(load), Some(site)) = (truck.load, seen.site_of(truck)) {
-                    let at = plan.bay[plant] + YARD + plants[plant].out_mean(site);
+                    let at = plan.bay[plant] + YARD + at_plant.out_mean(site);
                     plan.arriving.entry(load.order).or_default().push((at, pour_mean(load.volume), number));
                 }
             }
@@ -197,7 +201,7 @@ impl Dispatcher for Rolling {
         for (due, order) in wants {
             let site = sites[&order];
             let legs: Vec<_> = plants.iter().map(|plant| (plant.out_mean(site), plant.back_mean(site))).collect();
-            let mut best = None;
+            let mut best: Option<(Key, usize, i64, i64)> = None;
             for (at, free) in plan.free.iter().enumerate() {
                 let choices = match free.place {
                     Place::Plant(plant) => plant..plant + 1,

@@ -31,8 +31,11 @@ pub const ORACLE_ONLY_SOLVERS: [&str; 3] = ["HiGHS", "fsci", "fnx-algorithms"];
 
 /// The solvers that exist, each with a run on a problem whose answer is known. A registry row may say `built` only
 /// for one of these, so the registry cannot admit a solver that nobody has written.
-const BUILT_SOLVERS: [(&str, fn() -> Result<(), String>); 1] =
+const BUILT_SOLVERS: [(&str, KnownProblem); 1] =
     [("exact-rational-two-phase-simplex", simplex_solves_a_known_problem)];
+
+/// Solves a problem whose answer is known, or says what came out instead.
+type KnownProblem = fn() -> Result<(), String>;
 
 /// Minimize 2x + 3y with x + y ≥ 4 and x ≤ 3: the optimum is x = 3, y = 1, cost 9.
 fn simplex_solves_a_known_problem() -> Result<(), String> {

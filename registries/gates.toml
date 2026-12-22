@@ -866,3 +866,42 @@ data_clock = "every PR; a new MSHA or EPA file is a new table"
 ie_allowed = false
 kill = "none: a table that does not rebuild does not ship"
 fallback = "none: rebuild it from the archived files"
+
+[[gate]]
+id = "GATE-TAPE-SETTLE-01"
+leg = "M1"
+from = "M0"
+section = "§44.14"
+commands = ["check-tape-settle"]
+pass_rule = "tools/week1/settle.py verify recomputes every row of archive/forecasts/settlements from the archived first prints; tools/week1/test_settle.py settles a hand-computed month of each of the six tapes, names a planted revision, a withheld cell and a late capture, and accounts for every registered row; at least 20 tests pass and none is skipped. An M1 gate, enforced from M0 because the first results are recorded"
+prerequisites = ["tools/week1/settle.py", "archive/forecasts/settlements", "archive/first-print/MANIFEST.jsonl", "python3"]
+data_clock = "every PR; each settlement is recomputed from the evidence that existed when it was recorded"
+ie_allowed = false
+kill = "none: a settlement that does not recompute is not a result"
+fallback = "none: the pair stays open"
+
+[[gate]]
+id = "GATE-LOOP-01"
+leg = "M1"
+from = "M0"
+section = "§44.14"
+commands = ["check-gym-loop"]
+pass_rule = "The nearest-plant and the rolling dispatcher play days 10000 to 10199 of fconc-world: a rerun is identical, the rolling dispatcher against itself differs by 0 on every day, both meet the same day and the same length of every phase that both draw, and each day's cents equal a second sum over its event log. Everything is ToyFixture with assumed costs. An M1 gate, enforced from M0 under OPEN-LOOP-01"
+prerequisites = ["crates/fconc-world"]
+data_clock = "every change to fconc-world"
+ie_allowed = false
+kill = "none: a loop that fails reports no comparison"
+fallback = "none"
+
+[[gate]]
+id = "GATE-DSP-INVAR-01"
+leg = "M1"
+from = "M0"
+section = "§44.14"
+commands = ["check-day-rules"]
+pass_rule = "crates/fconc-world/tests/rules.rs: conservation, progress, time shift, renaming and no foresight each hold on 10,000 random days; every small case (35,640 days) keeps the rules under three dispatchers; FX-DSP-FIT-02 to 05 pass; the finite planner accepts every day as played; a peeking dispatcher and changed logs are caught. Each of the 16 tests must report ok by name"
+prerequisites = ["crates/fconc-world/tests/rules.rs", "cargo"]
+data_clock = "every change to fconc-world"
+ie_allowed = false
+kill = "none: an engine that breaks a property scores nobody"
+fallback = "none"

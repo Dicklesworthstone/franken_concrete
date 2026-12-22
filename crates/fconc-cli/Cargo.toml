@@ -18,6 +18,7 @@ fconc-core = { path = "../fconc-core" }
 fconc-ledger = { path = "../fconc-ledger" }
 fconc-runtime = { path = "../fconc-runtime" }
 fconc-wire = { path = "../fconc-wire" }
+fconc-world = { path = "../fconc-world" }
 
 [lints]
 workspace = true

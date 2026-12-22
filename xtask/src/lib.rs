@@ -74,6 +74,8 @@ pub mod sealer_gate;
 pub mod spec_exec_gate;
 pub mod stack_gate;
 pub mod tape_gate;
+pub mod loop_gate;
+pub mod settle_gate;
 pub mod toml;
 pub mod twin_gate;
 pub mod twincapm_gate;

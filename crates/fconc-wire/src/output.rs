@@ -409,6 +409,16 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "sources", "plants_in_table", "plants", "nearest", "kilns_closed",
             "limitation",
         ],
+        "FMT-GYM-PLAY-OUT-1" => &[
+            "scope", "seed", "dispatcher", "rules", "opens", "closes", "plants", "trucks", "orders", "stops", "log",
+            "money", "limitation",
+        ],
+        "FMT-GYM-COMPARE-OUT-1" => &[
+            "scope", "first", "second", "seeds", "seeds_are_for", "days", "mean_first", "mean_second",
+            "mean_difference", "interval_95", "deviation", "pairing_gain", "second_worse_on", "lines", "each_day",
+            "rules", "limitation",
+        ],
+        "FMT-GYM-ENV-OUT-1" => &["scope", "days", "rules", "limitation"],
         "FMT-DISPATCH-ECONOMICS-IN-1" => &["schema", "simulation", "contract"],
         "FMT-DISPATCH-ECONOMICS-OUT-1" => &[
             "schema", "scope", "conduct_scope", "accounting_scope", "permission_to_release", "input_digest",
@@ -729,6 +739,39 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("nearest", Json::str(
             "Only with --id: every other plant and its distance in whole metres on the WGS84 ellipsoid, nearest first. Null metres means two ids share one spot, so one published position is wrong.",
+        )));
+    }
+    if id == "FMT-GYM-PLAY-OUT-1" {
+        fields.push(("log", Json::str(
+            "One row per event: [second, event, truck, order, load, plant, half cubic yards], with null for a column that does not apply.",
+        )));
+        fields.push(("money", Json::str(
+            "Whole cents. Sales are positive, costs are negative, and total is the sum of the other lines.",
+        )));
+        fields.push(("orders", Json::str(
+            "`called` is when the order became known and `cancelled` when it was called off, or null. `road_m` is the road distance to each plant.",
+        )));
+    }
+    if id == "FMT-GYM-COMPARE-OUT-1" {
+        fields.push(("means", Json::str(
+            "Cents a day. mean_difference, interval_95 and deviation are of second minus first on the same days. The interval is 1.96 standard errors each way, and null below 30 days.",
+        )));
+        fields.push(("pairing_gain", Json::str(
+            "How many times larger the variance of the difference would be if the two dispatchers had played different days. Null when their difference never varies.",
+        )));
+        fields.push(("rows", Json::str(
+            "`each_day` is [seed, first, second] and `lines` is [line, first, second] summed over the days, all in whole cents.",
+        )));
+    }
+    if id == "FMT-GYM-ENV-OUT-1" {
+        fields.push(("replies", Json::str(
+            "{\"seen\":VIEW} at a decision, {\"refused\":WHY} when the rules forbid the actions, {\"error\":WHY} for a line that is not a request, {\"done\":DAY} at the end of a day. Only seen and done follow a change.",
+        )));
+        fields.push(("seen", Json::str(
+            "VIEW has now, closes, plants (x, y, stopped, line), trucks (phase, since, plant, on_duty, full, load) and orders (order, x, y, volume, start, called, cancelled, sent, poured, wanted, pouring). It holds only what has happened. Whole numbers are strings: seconds since midnight, metres and half cubic yards.",
+        )));
+        fields.push(("decisions", Json::str(
+            "A step's actions are taken together or not at all. An empty step waits. A truck that is leaving a site and is not mentioned drives back to the plant it came from.",
         )));
     }
     if matches!(id, "FMT-MIX-COMPARE-IN-1" | "FMT-MIX-COMPARE-OUT-1") {

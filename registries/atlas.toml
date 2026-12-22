@@ -102,7 +102,7 @@ name = "fconc-cli"
 layer = "shell"
 milestone = "M0"
 maturity = ["M0:AP"]
-deps = ["fconc-runtime", "fconc-core", "fconc-wire", "fconc-ledger", "fconc-materials", "fconc-verify", "M1:fconc-solve", "M1:fconc-world", "M1:fconc-gym"]
+deps = ["fconc-runtime", "fconc-core", "fconc-wire", "fconc-ledger", "fconc-materials", "fconc-verify", "M1:fconc-solve", "fconc-world", "M1:fconc-gym"]
 external = []
 
 [[crate]]
@@ -137,7 +137,7 @@ name = "xtask"
 layer = "dev"
 milestone = "M0"
 maturity = ["M0:AP"]
-deps = ["fconc-core", "fconc-wire", "fconc-ledger"]
+deps = ["fconc-core", "fconc-wire", "fconc-ledger", "fconc-world"]
 external = []
 
 [[crate]]

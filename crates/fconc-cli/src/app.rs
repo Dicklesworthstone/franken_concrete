@@ -3,6 +3,7 @@ mod conservation;
 mod cores;
 mod econ;
 mod forecast;
+mod gym;
 mod investigation;
 mod quality_season;
 mod kiln;
@@ -1027,6 +1028,9 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::DispatchEconomics => return dispatch_plan::economics(args),
         Verb::TwinBounds => return twin::bounds(args),
         Verb::TwinPlants => plants::plants(args)?,
+        Verb::GymPlay => gym::play(args)?,
+        Verb::GymCompare => gym::compare(args)?,
+        Verb::GymEnv => gym::env(args, &mut std::io::stdin().lock(), &mut std::io::stdout().lock())?,
         Verb::RawmixSolve => return rawmix::solve(args),
         Verb::MixSolve => return mix::solve(args),
         Verb::MixCheck => mix::check(args)?,

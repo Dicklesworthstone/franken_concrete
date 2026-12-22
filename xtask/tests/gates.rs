@@ -649,6 +649,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-FQ-IFACE-00", "M0", "check-fq-schema"),
         ("GATE-SEAL-01", "M0", "check-sealer-isolation"),
         ("GATE-TWIN-TABLE-01", "M1", "check-twin-table"),
+        ("GATE-TAPE-SETTLE-01", "M1", "check-tape-settle"),
     ] {
         let stem = dir.join(format!("{gate}__{leg}__{case}"));
         assert_records(&stem.with_extension("gaterec.json"), &stem.with_extension("runlog.jsonl"));

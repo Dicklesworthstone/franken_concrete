@@ -59,8 +59,8 @@ def steps(commit):
     for package in [pathlib.PurePath(m).name for m in re.findall(r'"([^"]+)"', members)]:
         out.append((f"test-{package}", package,
                     ["cargo", "test", "--locked", "--no-fail-fast", "-j", "1", "-p", package]))
-    out.append(("clippy", "", ["cargo", "clippy", "--locked", "--workspace", "--all-targets", "-j", "1", "--",
-                               "-D", "warnings"]))
+    out.append(("clippy", "", ["cargo", "clippy", "--locked", "--workspace", "--all-targets", "--keep-going", "-j", "1",
+                               "--", "-D", "warnings"]))
     out.append(("check-all", "", [*XTASK, "check-all", "--commit", commit, "--records", f"{OUT}/gate-records"]))
     out.append(("generated-files", "", ["python3", "-I", "tools/gen_verbs.py", "--check"]))
     out.append(("forecast-lanes", "", ["python3", "-I", "tools/week1/forecast_lanes.py", "--check"]))

@@ -4,9 +4,9 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 
 ## Scope and method
 
-- **Scope window:** from the first input (the deep-research brief, 2026-11-27) to the public repository (2026-11-29).
-- **This is a design repository.** No code exists, so the "versions" below are versions of the plan and its issue
-  graph, not software releases.
+- **Scope window:** from the first input (the deep-research brief, 2026-11-27).
+- **The "versions" below** are versions of the plan and its issue graph, then rows of code by the bead that brought
+  them. None is a software release.
 - **No git history before publication.** The work happened in one directory with no repository, and the first commit
   imports it whole (see [Repository](#repository)). **No git tags and no GitHub Releases exist.**
 - **Evidence used, in order of trust:**

@@ -54,7 +54,7 @@ fn text<'a>(j: &'a Json, key: &str) -> &'a str {
 }
 
 /// `(ran, skipped)` of a `unittest` run that ended `OK`.
-fn tests_run(output: &str) -> Option<(usize, usize)> {
+pub(crate) fn tests_run(output: &str) -> Option<(usize, usize)> {
     let number = |s: &str| s.split(|c: char| !c.is_ascii_digit()).find(|n| !n.is_empty())?.parse().ok();
     let ran = number(output.lines().find(|l| l.starts_with("Ran "))?)?;
     let end = output.lines().rev().find(|l| l.starts_with("OK"))?;

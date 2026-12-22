@@ -1165,6 +1165,27 @@ The additive relationship between the two components is a supplied contract assu
 BD-025 or grant operational accounting, material-disposition or dispatch authority.
 
 
+## Simulated dispatch days (BD-099)
+
+`gym play`, `gym compare` and `gym env` run `fconc-world` and emit `FMT-GYM-PLAY-OUT-1`, `FMT-GYM-COMPARE-OUT-1` and
+`FMT-GYM-ENV-OUT-1`. Everything is `ToyFixture`, costs are assumptions, and nothing is written. Whole numbers are decimal
+strings both ways.
+
+- `gym play --seed SEED [--dispatcher nearest|rolling]` prints one finished day with its log and its cents.
+- `gym compare --days COUNT [--from SEED] [--first D] [--second D]` plays 2 to 5,000 days with both dispatchers. It says
+  whether the seeds are for tuning (below 10,000) or reporting. The answer holds no clock, so a rerun gives the same
+  bytes.
+- `gym env` reads `{"reset":"SEED"}` and `{"step":[ACTION, ...]}` lines of at most 1 MiB and answers each with one line:
+  `seen`, `refused`, `error` or `done`. A refused step or a bad line changes nothing. The envelope follows when stdin
+  ends, with every day played, its decisions and its refused steps. A broken pipe exits 5.
+- A view holds only what has happened. Seeds are public, though, so a program could look a day up with `gym play` first.
+  `limitation` says so; hidden seeds wait for the sealer (GATE-SEAL-PLAY-01).
+- An unknown dispatcher, a missing option or a count out of range is a usage error (exit 2). A number that is not a
+  canonical decimal refuses 172 or 175 (exit 3).
+
+`tests/outside/dispatcher.py` is a program outside the process that plays a day through the pipe and must earn exactly
+what `gym play --dispatcher nearest` reports.
+
 ## The plant table (BD-102)
 
 `twin plants [--state XX | --id MSHA_ID]` selects from `archive/twin/plants.json`, compiled in, and emits

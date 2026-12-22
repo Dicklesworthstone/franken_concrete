@@ -154,7 +154,7 @@ impl Leg {
 }
 
 /// One day.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Day {
     /// The seed of its random numbers.
     pub seed: u64,

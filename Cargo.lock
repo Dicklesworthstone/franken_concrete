@@ -472,6 +472,7 @@ dependencies = [
  "fconc-ledger",
  "fconc-runtime",
  "fconc-wire",
+ "fconc-world",
 ]
 
 [[package]]
@@ -1710,6 +1711,7 @@ dependencies = [
  "fconc-core",
  "fconc-ledger",
  "fconc-wire",
+ "fconc-world",
 ]
 
 [[package]]

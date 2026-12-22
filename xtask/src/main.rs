@@ -32,10 +32,13 @@
 //! `check-ms-dag` (GATE-MS-DAG-01), `check-kill-coherence` (GATE-KILL-COHERENCE-01), `check-numprof`
 //! (GATE-NUMPROF-01 M0 toy), `check-fq-schema` (GATE-FQ-IFACE-00 M0), `check-sealer-isolation`
 //! (GATE-SEAL-01 M0 isolation/custody leg), `check-data-rho`
-//! (GATE-DATA-RHO-01's M0 lane planning record, in part) and `check-all`. Three checks are not part of `check-all`:
+//! (GATE-DATA-RHO-01's M0 lane planning record, in part), `check-twin-table` (GATE-TWIN-TABLE-01), `check-tape-settle`
+//! (GATE-TAPE-SETTLE-01) and `check-all`. Five checks are not part of `check-all`:
 //! `check-head-green --run FILE --commit SHA` (GATE-HEAD-GREEN-01) judges a whole run that `tools/head_green.py`
-//! made, `check-all` included; `check-rec-keep` (GATE-REC-KEEP-01) checks the records kept from such runs; and
-//! `check-tape-ops [--now UTC]` (GATE-TAPE-OPS-01) checks what the forecast tapes owe, which changes with the clock.
+//! made, `check-all` included; `check-rec-keep` (GATE-REC-KEEP-01) checks the records kept from such runs;
+//! `check-tape-ops [--now UTC]` (GATE-TAPE-OPS-01) checks what the forecast tapes owe, which changes with the clock;
+//! `check-gym-loop` (GATE-LOOP-01) plays the 200 reported days of the first closed loop; and `check-day-rules`
+//! (GATE-DSP-INVAR-01) runs the day engine's property tests, which take minutes.
 //! `--commit SHA` writes the commit id into each record as an input, which a kept record needs.
 //! `registries/gates.toml` says
 //! which leg of each gate is in force at the atlas's milestone. Each
@@ -61,7 +64,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-all|gen-refusals|gen-closure-table> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-tape-settle|check-gym-loop|check-day-rules|check-all|gen-refusals|gen-closure-table> \
     [--records DIR] [--commit SHA] [--run FILE] [--now UTC] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -174,6 +177,9 @@ fn run() -> Result<i32, String> {
         "check-rec-keep" => &["check-rec-keep"],
         "check-tape-ops" => &["check-tape-ops"],
         "check-twin-table" => &["check-twin-table"],
+        "check-tape-settle" => &["check-tape-settle"],
+        "check-gym-loop" => &["check-gym-loop"],
+        "check-day-rules" => &["check-day-rules"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -238,6 +244,7 @@ fn run() -> Result<i32, String> {
             "check-sealer-isolation",
             "check-data-rho",
             "check-twin-table",
+            "check-tape-settle",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -373,6 +380,9 @@ fn run() -> Result<i32, String> {
             "check-rec-keep" => "GATE-REC-KEEP-01",
             "check-tape-ops" => "GATE-TAPE-OPS-01",
             "check-twin-table" => "GATE-TWIN-TABLE-01",
+            "check-tape-settle" => "GATE-TAPE-SETTLE-01",
+            "check-gym-loop" => "GATE-LOOP-01",
+            "check-day-rules" => "GATE-DSP-INVAR-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -954,6 +964,36 @@ fn run() -> Result<i32, String> {
                 }
                 inputs.push(table);
                 run
+            }
+            ("check-tape-settle", _) => {
+                use xtask::plants_gate::run_script;
+                use xtask::settle_gate::{LOGS, SCRIPT, TESTS, check_tape_settle};
+                let mut logs = Vec::new();
+                for p in files_in(&root.join(LOGS)) {
+                    let log = input(&root, &p)?;
+                    let tape = file_name(&p).trim_end_matches(".jsonl").to_owned();
+                    logs.push((tape, String::from_utf8_lossy(&log.1).lines().count()));
+                    inputs.push(log);
+                }
+                for p in [SCRIPT, TESTS, "archive/first-print/MANIFEST.jsonl"] {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                let verify = run_script(&root, &[SCRIPT, "verify"]);
+                check_tape_settle(&verify, &run_script(&root, &[TESTS]), &logs)
+            }
+            ("check-gym-loop" | "check-day-rules", _) => {
+                use xtask::loop_gate::{check_day_rules, play_and_check, run_rules};
+                for dir in ["crates/fconc-world/src", "crates/fconc-world/tests"] {
+                    for p in files_in(&root.join(dir)) {
+                        inputs.push(input(&root, &p)?);
+                    }
+                }
+                if cmd == "check-day-rules" {
+                    check_day_rules(&run_rules(&root))
+                } else {
+                    let began = std::time::Instant::now();
+                    play_and_check(&|| began.elapsed().as_secs_f64())
+                }
             }
             ("check-data-rho", _) => {
                 use xtask::datarho_gate::{LANES, RECORD, check_data_rho};

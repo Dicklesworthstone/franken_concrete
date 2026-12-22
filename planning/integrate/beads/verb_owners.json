@@ -464,16 +464,6 @@
 "seed": "BD-099",
 "site": "P4.md:1094"
 },
-"gym env reset": {
-"at": "P4.md:1094",
-"seed": "BD-099",
-"site": "P4.md:1094"
-},
-"gym env step": {
-"at": "P4.md:1094",
-"seed": "BD-099",
-"site": "P4.md:1094"
-},
 "gym estimator show": {
 "at": "P4.md:1099",
 "seed": "BD-064",
@@ -1203,11 +1193,6 @@
 "at": "P5B.md:1076",
 "seed": "BD-072",
 "site": "P5B.md:1107"
-},
-"twin plants": {
-"at": "P7_lead.md:679",
-"seed": "BD-102",
-"site": "P7_lead.md:679"
 },
 "twin reconcile": {
 "at": "P5B.md:1083",

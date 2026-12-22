@@ -322,6 +322,36 @@ references, fitted provenance clusters and original constraint identities remain
 supplied Sim calculation; source authentication, measured plant output, EnSRF inference, empirical calibration
 and qualification of real assets remain outside this slice of BD-063/BD-072.
 
+## Dispatch a simulated ready-mix day
+
+`fconc gym` is a closed loop: a seed makes a day, somebody dispatches the trucks, and the day ends in dollars. A day has
+3 plants, 35 trucks, 10 to 17 orders and about 110 loads, with traffic, plant stops, late orders and cancellations. Phase
+times are US averages. The costs, and most of the spread, are assumptions, so this is a toy: a result compares two
+dispatchers in a made-up world and is no evidence about a real plant.
+
+```sh
+fconc gym play --seed 3 --dispatcher nearest
+fconc gym compare --days 200
+fconc robot-docs schema FMT-GYM-ENV-OUT-1
+```
+
+`play` prints the whole day: every order, truck, event and cent. `compare` runs two built-in dispatchers over the same
+days, so both meet the same orders and traffic. `nearest` sends the plant nearest the site; `rolling` looks ahead and
+repairs its plan. Seeds below 10,000 are for tuning, and a comparison reports days from 10,000 up.
+
+`fconc gym env` lets any program be the dispatcher. It reads one JSON request a line and answers each with one line:
+
+```text
+{"reset":"3"}
+{"step":[{"load":{"truck":"0","order":"2"}}]}
+{"step":[]}
+```
+
+Each reply shows only what has happened so far. Orders that have not come in, coming plant stops and the length of a
+drive are not in it. [`crates/fconc-cli/tests/outside/dispatcher.py`](crates/fconc-cli/tests/outside/dispatcher.py) is a
+complete dispatcher in 67 lines of Python. The rules and every source are in
+[`crates/fconc-world/CONTRACT.md`](crates/fconc-world/CONTRACT.md).
+
 ## List the real US cement plants
 
 `twin plants` prints the plants of the national twin. They come from public files kept in this repository: MSHA's mine
@@ -1509,7 +1539,9 @@ dependency in the core (ADR-PROG-13).
 cargo test --workspace                          # unit, known-answer, golden and e2e tests
 cargo clippy --workspace --all-targets -- -D warnings
 python3 -I tools/head_green.py                  # all of this block at one commit, as one remote rch job (GATE-HEAD-GREEN-01); --keep saves its gate records
-cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry and envelope legs), -LIFT-01, -UNIT-01, -MAIN-STABLE-01, -QUAL-FCR-01, -QUAL-CRIT-01, -QC-LB-01 (M0), -TZ-01, -QTY-EXACT-01, -OT-01 (M0), -CORE-01, -TICKET-LIMIT-01, -ATLAS-DAG-01, -FA-02, -CAPSULE-01 (reproduction half), -CLOSURE-01 (production and test), -FCST-SIZE-01 (M0, simulated), -FLAGS-01, -ANCHOR-01, -FCST-01, -REG-06, -CONS-01 (M0), -POST-01 (M0 toy), -KILN-SPECIES-01 (M0), -SCORE-01 (M0, Brier, genuine log and quantile scores), -CLAIM-01 (M0, no-laundering rules), -LEDGER-01 (M0, the journal rebuilt by xtask's own verifier), -CRASH-01 (M0 in part, a writer process killed mid-publish), -CONF-LATTICE-01 (M0, the confidentiality label), -REG-05 (M0 toy, three-valued regulatory logic), -UU-01 (M0 toy, UnmodeledRisk and Good–Turing), -DETERM-01 (M0 toy, recorded determinations), -ID-CONF-01 (M0, the identity evidence score), -TWIN-IDENT-01 (M0 toy, identifiability), -QC-PROT-01 (M0 toy algebra, the protocol run-out), -POST-03 (M0 toy, exposure identity and the consequence-cache key), -STACK-01 (M0 scan leg, no verdict types in fconc-wire), -ECON-01 (M0 toy, economic boundary), INT-AS-001 (M0, runtime identity and Cx call site), -ENV-01 (M0, strict FMT-ENV-1 example/envelope decode), -WIRE-LOSSLESS-01 (M0 leg a), -FQ-MASS-01 (M0 FC side), -SUITE-CONF-01 (M0 FC side), -REL-DSR-01 (M0 repo hygiene), -DATA-AVAIL-01 (M0, source clock/availability), -DATA-01 (M0, source rights, matdb 548, and Tenant/CBI 211/212/258 firewall), -PROV-01 (M0, dual FMT-PROV-1 provenance and zero production readers), -TWIN-CAPM-01 (M0, the capacity measure on the twin's paths), -QC-RECOMP-01 (M0 toy, the old-chain optima recomputed), -DATA-RHO-01 (M0 in part, the lane planning record), -SPEC-EXEC-01 (M0, FX-ENV-EX/EPI, FX-GATEREC-01, FMT-VERBS-1 parity, FX-SPEC-MUT-01), -MS-DAG-01 (M0, milestone prerequisite DAG and 10/10 FX-MS-DAG-01 edges), -KILL-COHERENCE-01 (M0, FX-KILL-COHERENCE-01 kill/IE simulation); records in target/gate-records/
+cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry and envelope legs), -LIFT-01, -UNIT-01, -MAIN-STABLE-01, -QUAL-FCR-01, -QUAL-CRIT-01, -QC-LB-01 (M0), -TZ-01, -QTY-EXACT-01, -OT-01 (M0), -CORE-01, -TICKET-LIMIT-01, -ATLAS-DAG-01, -FA-02, -CAPSULE-01 (reproduction half), -CLOSURE-01 (production and test), -FCST-SIZE-01 (M0, simulated), -FLAGS-01, -ANCHOR-01, -FCST-01, -REG-06, -CONS-01 (M0), -POST-01 (M0 toy), -KILN-SPECIES-01 (M0), -SCORE-01 (M0, Brier, genuine log and quantile scores), -CLAIM-01 (M0, no-laundering rules), -LEDGER-01 (M0, the journal rebuilt by xtask's own verifier), -CRASH-01 (M0 in part, a writer process killed mid-publish), -CONF-LATTICE-01 (M0, the confidentiality label), -REG-05 (M0 toy, three-valued regulatory logic), -UU-01 (M0 toy, UnmodeledRisk and Good–Turing), -DETERM-01 (M0 toy, recorded determinations), -ID-CONF-01 (M0, the identity evidence score), -TWIN-IDENT-01 (M0 toy, identifiability), -QC-PROT-01 (M0 toy algebra, the protocol run-out), -POST-03 (M0 toy, exposure identity and the consequence-cache key), -STACK-01 (M0 scan leg, no verdict types in fconc-wire), -ECON-01 (M0 toy, economic boundary), INT-AS-001 (M0, runtime identity and Cx call site), -ENV-01 (M0, strict FMT-ENV-1 example/envelope decode), -WIRE-LOSSLESS-01 (M0 leg a), -FQ-MASS-01 (M0 FC side), -SUITE-CONF-01 (M0 FC side), -REL-DSR-01 (M0 repo hygiene), -DATA-AVAIL-01 (M0, source clock/availability), -DATA-01 (M0, source rights, matdb 548, and Tenant/CBI 211/212/258 firewall), -PROV-01 (M0, dual FMT-PROV-1 provenance and zero production readers), -TWIN-CAPM-01 (M0, the capacity measure on the twin's paths), -QC-RECOMP-01 (M0 toy, the old-chain optima recomputed), -DATA-RHO-01 (M0 in part, the lane planning record), -SPEC-EXEC-01 (M0, FX-ENV-EX/EPI, FX-GATEREC-01, FMT-VERBS-1 parity, FX-SPEC-MUT-01), -MS-DAG-01 (M0, milestone prerequisite DAG and 10/10 FX-MS-DAG-01 edges), -KILL-COHERENCE-01 (M0, FX-KILL-COHERENCE-01 kill/IE simulation), -TWIN-TABLE-01, -TAPE-SETTLE-01; records in target/gate-records/
+cargo run -p xtask -- check-gym-loop            # GATE-LOOP-01: the 200 reported dispatch days; its record holds the comparison
+cargo run -p xtask -- check-day-rules           # GATE-DSP-INVAR-01: the day engine's property tests, which take minutes
 ```
 
 `fconc-core` so far holds `gaterec` (gate records and run logs, FMT-GATEREC-1), `det::ToolchainPin`, BLAKE3
@@ -1555,7 +1587,7 @@ It prints the exact quantization receipts and hashes of its synthetic input fixt
 illustrative, not a current market quote.
 
 The core contract documents the remaining source-admission, durable-ledger and authority-verification work.
-These library slices do not close the plan's full capability gates or supply the registered `fconc` CLI.
+These library slices do not close the plan's full capability gates.
 
 The plan's register lacked names for 37 codes and fixes for 76. Those have been written into the registry and
 marked as not plan text.
@@ -1571,7 +1603,7 @@ marked as not plan text.
 | `planning/STATE.md` | Where the project stands: decisions, what blocks what, and standing duties |
 | `planning/PLAN_LOG_2026-11.md` | The dated operator log of how the plan was produced |
 | `planning/PLAN_SPINE.md`, `planning/plan_parts/` | The plan's sources |
-| `planning/research/` | Studies R2–R7, the public-data catalog (US and Canada) with samples, and the external deep review |
+| `planning/research/` | Studies R2–R9, the public-data catalog (US and Canada) with samples, and the external deep review. R8 holds the sources of the dispatch days, R9 those of the kilns |
 | `planning/mor_case_parts/`, `planning/idea_wizard/` | Sources of the evidence case; the idea-wizard pass (30 → 5 → 15) |
 | `planning/brenner/` | The Brenner hypothesis workspace: passes, cross-examinations, adjudication, distillations |
 | `planning/integrate/` | Review records: the deep-review disposition, two fresh-eyes rounds, the bead state |
@@ -1581,7 +1613,10 @@ marked as not plan text.
 | `registries/` | Normative registries: `atlas.toml` (crates, layers, allowed edges), `gates.toml`, `refusals.toml`, `bridges.toml` (basis bridges), `kills.toml` (kill dispositions), `lifts.toml` (files lifted from sibling repos) and `lift-proofs/` (the upstream git objects that bind each lift to its commit) |
 | `archive/first-print/` | The Week-1 first-print archive (BD-002): `MANIFEST.jsonl` holds each capture's digests and time; files over 8 MiB are kept outside git |
 | `archive/regulatory/` | Pinned regulatory sources (GATE-REG-06): IRB 2026-36 with IRS Notice 2026-50, `MANIFEST.jsonl` (each capture's URL, digest and time) and `FX-REG-NOTICE-01.json`, a verbatim reading of the notice's §45Q verification routes |
-| `tools/week1/` | `capture.py` (the first-print capture); the forecast pre-ledgers, witness and gate scripts (`PRELEDGER.md`); `reg_notice.py`, which pins and reads Notice 2026-50 |
+| `archive/forecasts/` | The registration tapes with their timestamps, `settlements/` (what each batch scored) and `tape-ops/` (what was missed) |
+| `archive/twin/` | `plants.json`, the US cement plants of the twin, with the MSHA and EPA lines behind it |
+| `tools/week1/` | `capture.py` (the first-print capture); the forecast pre-ledgers, witness, settlement and gate scripts (`PRELEDGER.md`); `reg_notice.py`, which pins and reads Notice 2026-50 |
+| `tools/twin/` | `plant_table.py`, which builds the plant table, and its tests |
 
 ## Related projects
 

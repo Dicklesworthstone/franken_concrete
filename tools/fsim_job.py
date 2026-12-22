@@ -29,7 +29,7 @@ import tomllib
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 WORKER = "workers/fsim"
 OUT = "out"
-SOLVED_WITH = "ConcreteWorks LOD 1"  # the inputs an engineer had before the pour; see the contract
+SOLVED_WITH = "LOD1"  # the inputs an engineer had before the pour; see the contract
 # What the two siblings' own manifests or sources read outside their crates' folders.
 ALSO = {
     "frankensim": ["Cargo.toml", "Cargo.lock", "data/matdb/GRADES.tsv", "data/matdb/PROPERTY_NAMES.tsv"],
@@ -122,7 +122,7 @@ def on_worker(pins):
             relative = str(case.relative_to(here))
             run(f"compare-{case.stem}", [str(program), "compare", relative], f"compare-{case.stem}.txt")
             run(f"solve-{case.stem}", [str(program), "solve", relative, "--inputs", SOLVED_WITH], f"{case.stem}.json")
-    run("clippy", ["cargo", "clippy", "--locked", "--all-targets", "-j", "1", "--", "-D", "warnings"])
+    run("clippy", ["cargo", "clippy", "--locked", "--all-targets", "--keep-going", "-j", "1", "--", "-D", "warnings"])
     run("fmt", ["cargo", "fmt", "--", "--check"])
     shutil.rmtree(build, ignore_errors=True)
     print(f"failed: {bad}" if bad else "every step passed", flush=True)
