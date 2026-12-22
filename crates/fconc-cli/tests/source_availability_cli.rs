@@ -361,3 +361,58 @@ fn unknown_duplicate_and_noncanonical_fields_refuse_without_input_effects() {
     set(&mut value, &["events", "0", "response", "records"], Json::Int(0));
     refuses(value, "FCONC-REF-175");
 }
+
+/// Days from 1970-01-01 to an ISO date (Gregorian).
+fn day(date: &Json) -> i64 {
+    let part = |i: usize| string(date).split('-').nth(i).unwrap().parse::<i64>().unwrap();
+    let (m, d) = (part(1), part(2));
+    let y = part(0) - i64::from(m <= 2);
+    365 * y + y / 4 - y / 100 + y / 400 + (153 * ((m + 9) % 12) + 2) / 5 + d - 1 - 719_468
+}
+
+/// The registered RY2025 policy for EPA's cement emissions file (OPEN-DATA-PUBLAG), on the committed files.
+#[test]
+fn the_ghgrp_delay_policy_follows_from_its_seven_dated_releases_and_only_its_window_end_retires_the_source() {
+    const HISTORY: &str = include_str!("../../../archive/regulatory/EPA-09-RY2025/release-history.json");
+    const POLICY: &str = include_str!("../../../archive/regulatory/EPA-09-RY2025/availability.json");
+    let (history, policy) = (Json::parse(HISTORY.trim()).unwrap(), Json::parse(POLICY.trim()).unwrap());
+
+    // The window is the shortest to the longest observed delay, from New York midnight (04:00 UTC in both months).
+    let Json::Arr(releases) = member(&history, &["releases"]) else { panic!("releases") };
+    let delays: Vec<i64> =
+        releases.iter().map(|r| day(member(r, &["released"])) - day(member(r, &["deadline"]))).collect();
+    assert_eq!(delays, [198, 185, 223, 189, 200, 188, 197]);
+    let due = day(member(&history, &["ry2025", "deadline"]));
+    let midnight = |d: i64, utc_hour: i64| ((d * 24 + utc_hour) * 3_600_000_000).to_string();
+    let window = ["clocks", "publication_policy", "window"];
+    assert_eq!(string(member(member(&policy, &window), &["start_us"])), midnight(due + 185, 4));
+    assert_eq!(string(member(member(&policy, &window), &["end_us"])), midnight(due + 223 + 1, 4));
+    assert_eq!(string(member(&policy, &["clocks", "reporting_deadline_us"])), midnight(due, 5));
+    assert_eq!(
+        string(member(&policy, &["clocks", "publication_policy", "evidence"])),
+        hash_bytes(HISTORY.as_bytes()).to_hex()
+    );
+
+    // An empty answer before the window is not a zero and does not retire the source.
+    let response = Input::raw(POLICY.to_owned()).run(&[], 0);
+    assert_eq!(member(&response, &["data", "lifecycle"]), &Json::str("Active"));
+    assert_eq!(member(&response, &["data", "clocks", "expected_publication"]), member(&policy, &window));
+    assert_eq!(history_kinds(&response), ["Fetch"]);
+
+    // The source retires at the end of the window and not one microsecond before.
+    let expire = |at: i64| {
+        let mut value = policy.clone();
+        set(&mut value, &["as_of_us"], Json::str(&at.to_string()));
+        let Json::Arr(mut events) = member(&value, &["events"]).clone() else { panic!("events") };
+        events.push(Json::obj(vec![
+            ("kind", Json::str("ExpirePublicationWindow")),
+            ("at_us", Json::str(&at.to_string())),
+        ]));
+        set(&mut value, &["events"], Json::Arr(events));
+        value
+    };
+    let end: i64 = string(member(member(&policy, &window), &["end_us"])).parse().unwrap();
+    refuses(expire(end - 1), "FCONC-REF-276");
+    let response = Input::new(expire(end)).run(&[], 0);
+    assert_eq!(member(&response, &["data", "lifecycle"]), &Json::str("Retired"));
+}

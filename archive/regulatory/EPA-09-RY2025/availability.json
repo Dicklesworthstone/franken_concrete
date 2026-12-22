@@ -1,0 +1,40 @@
+{
+  "schema": "fconc.sources.availability.v1",
+  "source": "EPA-09",
+  "as_of_us": "1797957039341823",
+  "clocks": {
+    "regulatory_effective_us": null,
+    "reporting_deadline_us": "1804654800000000",
+    "publication_policy": {
+      "registered_at_us": "1797957039340581",
+      "window": {
+        "start_us": "1820635200000000",
+        "end_us": "1824004800000000"
+      },
+      "evidence": "213d1e5ebd13886e0f386c1561a7c519dc41859396e8300aee7fa874f751297a"
+    }
+  },
+  "events": [
+    {
+      "kind": "Fetch",
+      "at_us": "1797957039340581",
+      "response": {
+        "status": "200",
+        "api_error": false,
+        "schema_valid": true,
+        "records": "0",
+        "zero_evidence": null,
+        "withheld": false
+      },
+      "published_at_us": null
+    }
+  ],
+  "archive": {
+    "kind": "ProspectiveOnly",
+    "since_us": "1795999808442189",
+    "audited_at_us": "1797957039341823",
+    "evidence": "d71674ddd554dbf703d403900c43340f8039b21afd91ec32f44e6b6272055df9"
+  },
+  "support_requests": [],
+  "assertions": []
+}

@@ -1,0 +1,92 @@
+{
+ "schema": "ghgrp-release-history/1",
+ "source": "EPA-09",
+ "read_on": "2026-12-22",
+ "rule": "The RY2025 window runs from the shortest to the longest delay seen from reporting deadline to public release, in whole days, New York midnight to New York midnight. If the eight years were exchangeable, the eighth delay would exceed the longest of seven once in eight, so an expired window means late, not ended.",
+ "releases": [
+  {
+   "reporting_year": 2017,
+   "deadline": "2018-04-02",
+   "deadline_url": "https://web.archive.org/web/20180320033731/https://www.epa.gov/ghgreporting",
+   "deadline_words": "Reports are due April 2nd.",
+   "released": "2018-10-17",
+   "release_url": "https://www.epa.gov/archive/epa/newsreleases/data-shows-decrease-us-greenhouse-gas-emissions-during-trumps-first-year-office.html",
+   "release_words": "dated 10/17/2018: \"Today, the U.S. Environmental Protection Agency (EPA) released 2017 greenhouse gas (GHG) data\"",
+   "days": 198
+  },
+  {
+   "reporting_year": 2018,
+   "deadline": "2019-04-01",
+   "deadline_url": "https://web.archive.org/web/20190417035906/https://www.epa.gov/ghgreporting/e-ggrt-news",
+   "deadline_words": "The deadline for submitting your facility's 2018 annual GHG report is April 1, 2019.",
+   "released": "2019-10-03",
+   "release_url": "https://web.archive.org/web/20191005000923/https://www.epa.gov/ghgreporting",
+   "release_words": "2018 GHGRP Data Now Available (as of October 3, 2019)",
+   "days": 185
+  },
+  {
+   "reporting_year": 2019,
+   "deadline": "2020-03-31",
+   "deadline_url": "https://19january2021snapshot.epa.gov/ghgreporting/e-ggrt-news_.html",
+   "deadline_words": "The deadline for submitting your facility's 2019 annual GHG report is March 31, 2020.",
+   "released": "2020-11-09",
+   "release_url": "https://www.epa.gov/newsreleases/greenhouse-gas-emissions-continue-decline-american-economy-flourishes-under-trump",
+   "release_words": "WASHINGTON (November 9, 2020) — Today, the U.S. Environmental Protection Agency (EPA) released 2019 greenhouse gas (GHG) data",
+   "days": 223
+  },
+  {
+   "reporting_year": 2020,
+   "deadline": "2021-03-31",
+   "deadline_url": "https://web.archive.org/web/20210318043508/https://www.epa.gov/ghgreporting/e-ggrt-news",
+   "deadline_words": "The deadline for submitting your facility's 2020 annual GHG report is March 31, 2021.",
+   "released": "2021-10-06",
+   "release_url": "https://www.epa.gov/newsreleases/epa-releases-2020-data-collected-under-greenhouse-gas-reporting-program",
+   "release_words": "WASHINGTON (Oct. 6, 2021) – Today, the U.S. Environmental Protection Agency (EPA) released 2020 greenhouse gas (GHG) data",
+   "days": 189
+  },
+  {
+   "reporting_year": 2021,
+   "deadline": "2022-03-31",
+   "deadline_url": "https://web.archive.org/web/20220809073254/https://ccdsupport.com/confluence/display/eggrtrss/2022/02",
+   "deadline_words": "2021 annual GHG report is Thursday, March 31, 2022.",
+   "released": "2022-10-17",
+   "release_url": "https://www.epa.gov/newsreleases/epa-releases-2021-data-collected-under-greenhouse-gas-reporting-program",
+   "release_words": "page metadata article:published_time 2022-10-17T09:56:43-04:00: \"Today, the U.S. Environmental Protection Agency (EPA) released 2021 greenhouse gas (GHG) data\"",
+   "days": 200
+  },
+  {
+   "reporting_year": 2022,
+   "deadline": "2023-03-31",
+   "deadline_url": "https://www.epa.gov/ghgreporting/ghgrp-newsletter-spring-2023",
+   "deadline_words": "GHGRP reports for Reporting Year 2022 are due March 31, 2023.",
+   "released": "2023-10-05",
+   "release_url": "https://www.epa.gov/newsreleases/greenhouse-gas-reporting-program-2022-data-publication",
+   "release_words": "page metadata DC.date.created 2023-10-05: \"Today, the U.S. Environmental Protection Agency (EPA) released 2022 greenhouse gas (GHG) data\"",
+   "days": 188
+  },
+  {
+   "reporting_year": 2023,
+   "deadline": "2024-04-01",
+   "deadline_url": "https://www.epa.gov/ghgreporting/ghgrp-newsletter-spring-2024",
+   "deadline_words": "GHGRP reports for Reporting Year 2023 were due April 1, 2024.",
+   "released": "2024-10-15",
+   "release_url": "https://www.epa.gov/newsreleases/epa-releases-2023-data-collected-under-greenhouse-gas-reporting-program",
+   "release_words": "\"Today, Oct. 15, the U.S. Environmental Protection Agency released 2023 greenhouse gas data\"; page metadata DC.date.created 2024-10-15",
+   "days": 197
+  }
+ ],
+ "unreleased": {
+  "reporting_year": 2024,
+  "deadline": "2025-05-30",
+  "deadline_url": "https://www.federalregister.gov/documents/2025/03/20/2025-04724/extending-the-reporting-deadline-under-the-greenhouse-gas-reporting-rule-for-2024-data",
+  "as_of": "2026-12-22",
+  "note": "EPA had not published RY2024 571 days after its deadline, so the past delays no longer describe EPA's practice well. It is left out of the rule because it has no release date."
+ },
+ "ry2025": {
+  "deadline": "2027-03-10",
+  "deadline_url": "https://www.federalregister.gov/documents/2026/10/14/2026-20982/extending-the-reporting-deadline-under-the-greenhouse-gas-reporting-rule-for-reporting-year-2025-to",
+  "window_first_day": "2027-09-11",
+  "window_last_day": "2027-10-19",
+  "query": "https://data.epa.gov/efservice/H_SUBPART_LEVEL_INFORMATION/REPORTING_YEAR/=/2025/COUNT/JSON"
+ }
+}
