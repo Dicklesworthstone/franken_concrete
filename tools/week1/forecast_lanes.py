@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import day1_testspec
 import mis_poll
+import settle
 import witness
 
 ARCHIVE = HERE.parents[1] / "archive/forecasts"
@@ -56,6 +57,23 @@ def summarize(registrations):
     return periods
 
 
+def settled(tape, rows, statuses):
+    """The recorded settlements of one tape, recomputed from the archive, as one summary per target."""
+    root = tape.resolve().parents[2]
+    where = {"forecasts": tape.parent, "root": root, "manifest": root / "archive/first-print/MANIFEST.jsonl"}
+    settle.verify(tape.stem, rows=rows, states=statuses, **where)
+    log = settle.read_log(tape.parent / "settlements" / tape.name).values()
+    out = []
+    for target in sorted({row["target_period"] for row in log}):
+        pairs = [row for row in log if row["target_period"] == target]
+        registered = sum(row["registration"]["target_period"] == target for row in rows.values()) // 2
+        doc = settle.summary(tape.stem, target, pairs)
+        del doc["pairs"]
+        out.append({**doc, "registered_pairs": str(registered), "open_pairs": str(registered - len(pairs)),
+                    "settled_at": max(row["settled_at"] for row in pairs)})
+    return out
+
+
 def catalog(directory):
     if not directory.is_dir():
         raise ValueError(f"forecast archive is missing: {directory}")
@@ -68,6 +86,7 @@ def catalog(directory):
     groups = defaultdict(list)
     mis_rows, mis_states = [], {}
     designs = {}
+    settlements = defaultdict(list)
     inputs = []
     seen = set()
     epoch = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
@@ -96,6 +115,10 @@ def catalog(directory):
             "witness_file": sidecar.name if sidecar.exists() else None,
             "witness_sha256": line_digest(records) if sidecar.exists() else None,
         })
+        if not is_day1 and (directory / "settlements" / tape.name).is_file():
+            for result in settled(tape, rows, statuses):
+                settlements[next(iter(rows.values()))["registration"]["lane"]].append(result)
+                through = max(through, witness.utc(result["settled_at"]))
         for row in rows.values():
             reg = row["registration"]
             through = max(through, witness.utc(reg["recorded_at"]))
@@ -145,7 +168,8 @@ def catalog(directory):
                     "counted": "0" if receipt is None else None,
                     "size_receipt": receipt, "test": spec, "verdict": None,
                 })
-        summary = {"lane": lane, "role": role, "subject": subject, "day1": designs.get(lane), "versions": versions}
+        summary = {"lane": lane, "role": role, "subject": subject, "day1": designs.get(lane), "versions": versions,
+                   "settlements": settlements.get(lane, [])}
         if lane in mis_poll.mis.LANES:
             summary["registration_timing"] = timings[lane]
         lanes.append(summary)

@@ -472,23 +472,29 @@ something the plan already promises, or keeps evidence that cannot be collected 
 
 ### 44.4 Settlement for every registered lane (BD-093)
 
-- **Why.** 392 rows are registered and settlement code exists for one lane, PPI, which holds 12 of them. The other
-  380 rows would reach their release date with nothing able to score them.
+- **Why.** At b4231ae, 392 rows were registered and settlement code existed for one lane, PPI, which held 12 of
+  them. The other 380 would have reached their release date with nothing able to score them.
 - **Order.** The captures of §44.3 cannot wait. This code depends on none of them: it is written and tested on the
   archive, so it can start now.
-- **What each lane needs.** One module per lane (USGS, C30, StatCan, MSHA) that reads an archived first print, finds
-  the registered series, and computes the outcome with the same transform the registration used. It uses the PPI
-  module's edition states (`VerifiedEdition`, `PendingOriginalRelease`, `RetrospectiveEdition`,
-  `ConflictingEditionVersions`) and adds `Missed`.
+- **What it is.** `tools/week1/settle.py`, with one reader per publisher. It finds the edition that first published
+  the target period, reads the registered cells, and applies the transform the registration used. Each pair gets one
+  status: `Resolved`, `PendingOriginalRelease`, `Missed`, `RetrospectiveEdition`, `ConflictingEditionVersions`,
+  `ValueUnavailable`, `SeriesAbsent`, `NotWitnessed` or `AbsenceAtCutoffNotShown`.
+- **How a first print is recognized.** PPI: the dated workbook captured on release day. C30 and USGS: the workbook
+  whose newest month is the target. StatCan: the release time it stamps on the target month. MSHA: the first file
+  captured after the cutoff. USGS posts no release time, so an archived listing must also lack the report at or
+  after the cutoff. For MSHA, the file's own date must not precede the cutoff.
 - **Scoring.** The registered score is the weighted quantile score, for the candidate and the baseline, in exact
   decimal arithmetic. The result is a per-row loss difference. It is never a skill claim: the lanes stay
   `DescriptiveOnly` until their registered analysis (§10.7).
-- **Known answers.** Each lane has a hand-computed settlement from an archived earlier month. A planted revision
-  (the same file with one changed cell) must come out as `RetrospectiveEdition` or `ConflictingEditionVersions`.
+- **Known answers.** Each lane has a hand-computed settlement from an archived month. A planted revision (the same
+  file with one changed cell) must come out as `RetrospectiveEdition` or `ConflictingEditionVersions`. For MSHA a
+  later file changes nothing, because the registered rule takes the first.
 - **Unavailable cells.** A suppressed, withheld or missing published value is its own outcome. It is not zero, and
   it does not remove the row from the denominator.
-- **Import.** Settlements are written as JSON lines that `fconc-ledger` can import with the registrations, so the
-  tape has one history. `lanes.json` is regenerated whenever a lane changes (first in §44.2).
+- **Where it goes.** Final statuses are appended to `archive/forecasts/settlements/` with the clock they were
+  settled at, and recompute from the evidence of that moment. `fconc forecast lanes` lists them, and
+  `fconc forecast replay` scores the same batch in Rust.
 
 ### 44.5 Durable first prints (BD-094)
 
@@ -627,14 +633,17 @@ something the plan already promises, or keeps evidence that cannot be collected 
 - **Seeds.** Seeds below 10,000 are for tuning a policy. The 200 days that a comparison reports start at 10,000 and
   are used for nothing else.
 - **Two policies.** BL-C0 (nearest plant, first come first served: the floor of §27.11) and BL-C3 (the rolling
-  repair controller). An outside policy plays through `fconc gym env reset|step`, as JSON lines over a pipe.
+  repair controller).
+- **Three commands.** `fconc gym play` plays one day and prints it whole: every truck, load, time and dollar.
+  `fconc gym compare` runs two dispatchers over the same days. `fconc gym env` lets an outside policy play, one JSON
+  line per request (`reset`, then `step`) over a pipe.
 - **Draws.** Each random number is keyed by seed, stream, entity and index, with BLAKE3. A policy that makes
   different choices still meets the same orders, traffic and pour rates. The report states the gain: the ratio of
   the unpaired to the paired variance.
 - **What it may say.** Costs are supplied assumptions, listed in the report. Everything is `ToyFixture`, labelled
   discovery, with no receipt and no frozen schema (ADR-PROG-11). It reports the paired mean difference, its
-  interval, the paired standard deviation and the run time per day. BD-027 sizes the first confirmation from that
-  deviation.
+  interval and the paired standard deviation, from which BD-027 sizes the first confirmation. An answer holds no
+  clock, so that a rerun gives the same bytes; the run time per day is in the gate's record.
 - **OPEN-LOOP-01, answered yes, as a toy.** The question was whether this may start before the M0 exit, since
   PM-CON-01 puts M0 first. The reality check recommended yes, because M0 also waits for a second account and a second
   disk, which engineers cannot supply. On 2026-12-22 the owner told the session to do everything it had recommended.
@@ -995,10 +1004,15 @@ something the plan already promises, or keeps evidence that cannot be collected 
   depend on the policy except through its times; and one seed gives the same bytes twice. FX-TWIN-LOAD-01: a slump
   asked for after the last measured minute, a drum speed the report did not test, and the cold-weather rule used in
   warm air each print `Unknown`.
-- **One named kiln (BD-111).** A real dry kiln whose shell temperatures were published. Step 1 is to find it and
-  archive the paper's numbers; if none can be found, the bead records the search and stays open. Step 2 solves gas,
+- **One named kiln (BD-111).** Step 1, finding a real dry kiln with published shell temperatures, was done on
+  2026-12-22 (`planning/research/R9_named_kiln_sources.md`). The kiln is Elizabeth Cimentos, Alhandra, Brazil: 60
+  shell temperatures, one per metre, with chemistry, air flows and a plant heat balance. The second is Mugher line 3,
+  Ethiopia, which prints slope, speed and fuel split. No US kiln with an open profile was found. Step 2 solves gas,
   bed and shell temperature, fill and residence time along the kiln, with `fs-conduction` for the refractory and
   shell. The heat of the reactions comes from `fconc-core`'s kiln balance, so mass is counted once.
+- **What the kiln data cannot show.** Neither source gives the brick. The resistance of brick and coating is
+  therefore fitted to the shell, and the report says so. A fit is not a test: the test is Mugher's profile, and the
+  heat balance of each plant.
 - **GATE-TWIN-KILN-01 (M1).** Heat in equals heat out to 0.1%. The residence time follows the published formula it
   cites. The error against each published shell temperature is printed. FX-TWIN-KILN-01: a kiln without its brick,
   and one with gas and bed flowing the same way, each break the balance or the published shape.

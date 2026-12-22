@@ -44,6 +44,35 @@ class CatalogTest(unittest.TestCase):
             self.assertEqual(sum(int(p["witnessed_before_cutoff"]) for p in periods), witnessed)
             self.assertTrue(all(v["counted"] == "0" and v["verdict"] is None for v in versions))
 
+    def test_a_recorded_settlement_is_recomputed_before_it_is_listed(self):
+        name, archive = "rl-con-07-rmx.jsonl", lanes.ARCHIVE.parent / "first-print"
+        for path in (lanes.ARCHIVE / name, lanes.witness.witness_path(lanes.ARCHIVE / name)):
+            shutil.copy(path, self.directory / path.name)
+        manifest = self.root / "archive/first-print/MANIFEST.jsonl"
+        manifest.parent.mkdir()
+        shutil.copy(archive / "MANIFEST.jsonl", manifest)
+        for source in archive.glob("2026-*/CA-02"):
+            shutil.copytree(source, manifest.parent / source.relative_to(archive))
+        log = self.directory / "settlements" / name
+        log.parent.mkdir()
+        october = [line for line in (lanes.ARCHIVE / "settlements" / name).read_bytes().splitlines(keepends=True)
+                   if json.loads(line)["target_period"] == "2026-10"]
+        log.write_bytes(b"".join(october))
+
+        def ready_mix():
+            return next(x["settlements"] for x in lanes.catalog(self.directory)["lanes"] if x["lane"] == "RL-CON-07")
+        [got] = ready_mix()
+        self.assertEqual((got["target_period"], got["statuses"], got["registered_pairs"], got["open_pairs"]),
+                         ("2026-10", {"Resolved": "3"}, "3", "0"))
+        self.assertEqual((got["candidate_better"], got["baseline_better"], got["skill_count"]), ("2", "1", "0"))
+        # The mean of 0.0945764409079, -0.1897710638569 and 0.0842705125857.
+        self.assertEqual(got["mean_difference"], {"numerator": "-36413701211", "denominator": "10000000000000"})
+        log.write_bytes(b"".join(october[:2]))
+        self.assertEqual([x["open_pairs"] for x in ready_mix()], ["1"])
+        log.write_bytes(b"".join(october).replace(b'"Resolved"', b'"Missed"'))
+        with self.assertRaisesRegex(ValueError, "does not recompute"):
+            ready_mix()
+
     def test_bound_mis_forecasts_keep_the_lane_receipt_and_await_admission(self):
         mis = lanes.witness.reader("RL-CON-01")
         snapshot = "1b3039d2c193495b81f37a4cd70ee47008094a7e524607fcbe14ae0541f79a69"

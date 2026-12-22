@@ -257,6 +257,9 @@ def acts(evidence, now, lanes=LANES):
                 if done is None and now >= opens:
                     note = ("posted; capture it now" if listed else
                             f"no release time is posted; last poll {pl.stamp(last)[:16] if last else 'never'}")
+                    if lane.lane == "RL-CON-08":
+                        # settle.py takes the first file captured after the cutoff and refuses one dated before it.
+                        note += "; first check that the file's Last-Modified date is not before the cutoff"
                 out.append(act(lane, "capture", target, status, opens, by, done, note))
             if here in ("Upcoming", "NotYetPosted"):
                 break

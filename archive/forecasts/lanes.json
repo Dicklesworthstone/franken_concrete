@@ -1,6 +1,6 @@
 {
   "scope": "Committed public forecasts and Day-1 designs with source replay and timestamp verification",
-  "last_evidence_us": "1797954699000000",
+  "last_evidence_us": "1797966353516177",
   "counting_basis": "A lane's Day-1 record and amendment each have their own witness status. Registrations without a bound test and size receipt count zero. Bound registrations await admission. A null count or verdict means unassessed.",
   "mis_listing_source": "https://www.usgs.gov/centers/national-minerals-information-center/cement-statistics-and-information",
   "inputs": [
@@ -179,6 +179,7 @@
           "verdict": null
         }
       ],
+      "settlements": [],
       "registration_timing": [
         {
           "lane": "RL-CON-01",
@@ -327,6 +328,7 @@
           "verdict": null
         }
       ],
+      "settlements": [],
       "registration_timing": [
         {
           "lane": "RL-CON-02",
@@ -642,6 +644,22 @@
           },
           "verdict": null
         }
+      ],
+      "settlements": [
+        {
+          "tape": "rl-con-03",
+          "target_period": "2026-11",
+          "registered_pairs": "6",
+          "statuses": {
+            "Missed": "6"
+          },
+          "candidate_better": "0",
+          "baseline_better": "0",
+          "mean_difference": null,
+          "skill_count": "0",
+          "open_pairs": "0",
+          "settled_at": "2026-12-22T19:05:53.516177Z"
+        }
       ]
     },
     {
@@ -694,21 +712,24 @@
           "test": null,
           "verdict": null
         }
-      ]
+      ],
+      "settlements": []
     },
     {
       "lane": "RL-CON-05",
       "role": "calibration",
       "subject": "Quarterly public cement issuer tons and price per ton",
       "day1": null,
-      "versions": []
+      "versions": [],
+      "settlements": []
     },
     {
       "lane": "RL-CON-06",
       "role": "calibration",
       "subject": "Annual facility greenhouse gas emissions",
       "day1": null,
-      "versions": []
+      "versions": [],
+      "settlements": []
     },
     {
       "lane": "RL-CON-07",
@@ -804,6 +825,25 @@
           "test": null,
           "verdict": null
         }
+      ],
+      "settlements": [
+        {
+          "tape": "rl-con-07-rmx",
+          "target_period": "2026-10",
+          "registered_pairs": "3",
+          "statuses": {
+            "Resolved": "3"
+          },
+          "candidate_better": "2",
+          "baseline_better": "1",
+          "mean_difference": {
+            "numerator": "-36413701211",
+            "denominator": "10000000000000"
+          },
+          "skill_count": "0",
+          "open_pairs": "0",
+          "settled_at": "2026-12-22T19:05:52.229723Z"
+        }
       ]
     },
     {
@@ -876,7 +916,8 @@
           "test": null,
           "verdict": null
         }
-      ]
+      ],
+      "settlements": []
     }
   ]
 }

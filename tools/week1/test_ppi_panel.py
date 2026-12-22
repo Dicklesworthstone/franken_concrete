@@ -69,7 +69,7 @@ class PanelTests(unittest.TestCase):
 
     def test_never_mix_batches_or_score_late_registrations(self):
         for field, value, error in [
-            ("input_snapshot_sha256", "a" * 64, "single PPI"),
+            ("input_snapshot_sha256", "a" * 64, "single RL-CON-03 "),
             ("recorded_at", "2026-12-13T13:30:00.000000Z", "strictly before"),
         ]:
             changed = deepcopy(self.november)

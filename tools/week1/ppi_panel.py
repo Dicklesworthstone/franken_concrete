@@ -1,5 +1,6 @@
-"""Translate one verified RL-CON-03 batch into a paired FMT-FORECAST-REPLAY-1 scenario."""
+"""Translate one verified registration batch of any lane into a paired FMT-FORECAST-REPLAY-1 scenario."""
 
+from collections import namedtuple
 import datetime as dt
 
 import preledger
@@ -7,13 +8,16 @@ import preledger
 
 EPOCH = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
 MICROSECOND = dt.timedelta(microseconds=1)
+# The two protocols a lane registers, its series in panel order, and the source id its outcomes come from.
+Design = namedtuple("Design", "lane candidate baseline series source")
+PPI = Design(preledger.LANE, preledger.EMPIRICAL, preledger.SEASONAL, tuple(preledger.SERIES), "BLS-01..08,14")
 
 
 def _micros(stamp):
     return (preledger.instant(stamp) - EPOCH) // MICROSECOND
 
 
-def _registration(row):
+def _registration(row, source):
     p = row["registration"]
     if row["sha256"] != preledger.sha(preledger.canonical(p)):
         raise preledger.Refusal(222, "registration differs from its original SHA-256")
@@ -34,49 +38,50 @@ def _registration(row):
             "measurand": p["measurand"],
             "unit": p["unit"],
             "support": p["basis"],
-            "source": "BLS-01..08,14",
+            "source": source,
             "vintage": p["resolution"],
         },
         "recorded_at_us": str(recorded),
         "information_cutoff_us": str(cutoff),
         "input_available_at_us": str(captured),
-        # Scheduled lead from original registration to publication, independent of actual capture.
-        "horizon_us": str(_micros(p["posted_release_at"]) - recorded),
+        # Lead from the original registration to the posted release, or to the cutoff where the publisher posts no
+        # release time. It never depends on when the outcome was captured.
+        "horizon_us": str(_micros(p["posted_release_at"] or p["information_cutoff"]) - recorded),
         "quantiles": [point.copy() for point in p["quantiles"]],
     }
 
 
-def build_panel(registrations, outcomes):
-    """Pair one period of verified tape envelopes with resolve_batch's per-series results.
+def build_panel(registrations, outcomes, design=PPI):
+    """Pair one period of verified tape envelopes with the per-series results of a settlement.
 
     Both readers verify source bytes upstream. The input snapshot is bound by the original
     registration hash. A resolution carries the SHA-256 of its own first-print source.
     """
-    roles = {preledger.EMPIRICAL: "candidate", preledger.SEASONAL: "baseline"}
-    pairs = {series: {} for series in preledger.SERIES}
+    roles = {design.candidate: "candidate", design.baseline: "baseline"}
+    pairs = {series: {} for series in design.series}
     batch = None
     for row in registrations:
         p = row["registration"]
         series, protocol = p["series"], p["learning_protocol"]
-        if p["lane"] != preledger.LANE or series not in pairs or protocol not in roles:
-            raise ValueError("unexpected PPI lane, series or protocol")
+        if p["lane"] != design.lane or series not in pairs or protocol not in roles:
+            raise ValueError(f"unexpected {design.lane} lane, series or protocol")
         identity = tuple(p[field] for field in (
             "target_period", "posted_release_at", "recorded_at", "information_cutoff",
             "input_snapshot_sha256", "input_captured_at", "build_sha256",
         ))
         if batch is not None and batch != identity:
-            raise ValueError("forecast replay requires a single PPI registration batch")
+            raise ValueError(f"forecast replay requires a single {design.lane} registration batch")
         batch = identity
         role = roles[protocol]
         if role in pairs[series]:
             raise ValueError(f"duplicate {role} registration for {series}")
-        pairs[series][role] = _registration(row)
+        pairs[series][role] = _registration(row, design.source)
 
     if set(outcomes) - pairs.keys():
-        raise ValueError("outcome for a series outside the PPI panel")
+        raise ValueError("outcome for a series outside the panel")
     for series, pair in pairs.items():
         if pair.keys() != {"candidate", "baseline"}:
-            raise ValueError(f"incomplete PPI registration pair for {series}")
+            raise ValueError(f"incomplete registration pair for {series}")
         target = pair["candidate"]["target"]
         if target != pair["baseline"]["target"]:
             raise ValueError(f"paired registration targets disagree for {series}")
@@ -95,10 +100,10 @@ def build_panel(registrations, outcomes):
 
     return {
         "schema": "FMT-FORECAST-REPLAY-1",
-        "lane": preledger.LANE,
-        "candidate_protocol": preledger.EMPIRICAL,
-        "baseline_protocol": preledger.SEASONAL,
-        "expected_series": list(preledger.SERIES),
+        "lane": design.lane,
+        "candidate_protocol": design.candidate,
+        "baseline_protocol": design.baseline,
+        "expected_series": list(design.series),
         "expected_periods": [batch[0]],
         "pairs": list(pairs.values()),
     }

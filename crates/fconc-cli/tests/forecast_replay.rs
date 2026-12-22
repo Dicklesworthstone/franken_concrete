@@ -173,6 +173,26 @@ fn fixture_replays_exact_pairs_and_incomplete_periods_without_counted_skill() {
 }
 
 #[test]
+fn the_first_real_batch_scores_as_the_settlement_tool_scored_it() {
+    // Statistics Canada's ready-mix sales for October 2026: registered 2026-12-01, released 2026-12-14. The rows are
+    // what `tools/week1/settle.py show rl-con-07-rmx 2026-10 --replay` prints, and the scores were worked by hand.
+    let input = include_str!("../../../fixtures/forecast/ready_mix_2026_10.json");
+    let response = Scenario::raw(input.to_owned()).run(0);
+    let data = member(&response, &["data"]);
+    assert_eq!(data.get("resolved_pairs"), Some(&Json::str("3")));
+    assert_eq!(data.get("unresolved_pairs"), Some(&Json::str("0")));
+    assert_eq!(data.get("skill_count"), Some(&Json::str("0")));
+    exact(member(data, &["rows", "0", "scores", "candidate_loss"]), "735674322941", "10000000000000");
+    exact(member(data, &["rows", "0", "scores", "baseline_loss"]), "84071936601", "500000000000");
+    exact(member(data, &["rows", "1", "scores", "baseline_minus_candidate"]), "-1897710638569", "10000000000000");
+    exact(
+        member(data, &["periods", "0", "complete_period_mean", "baseline_minus_candidate"]),
+        "-36413701211",
+        "10000000000000",
+    );
+}
+
+#[test]
 fn supplying_the_last_outcome_completes_the_declared_panel_but_still_counts_no_skill() {
     let mut input = fixture();
     let mut resolution = member(&input, &["pairs", "2", "resolution"]).clone();

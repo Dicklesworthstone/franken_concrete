@@ -1255,6 +1255,24 @@ design reports a power shortfall at the registered effect size. Each amendment h
 specifies how to re-estimate dependence at months 12 and 18. The MSHA lane has a witnessed `NoSkillClaim`.
 The registrations still contribute zero to the skill count.
 
+Each lane's `settlements` field lists the batches that were scored or lost. The first real one is Statistics Canada's
+ready-mix sales for October 2026, registered on December 1 and released on December 14:
+
+| Province | Year-on-year log change | Forecast's score | Persistence's score |
+|---|---:|---:|---:|
+| British Columbia | −0.0614 | 0.0736 | 0.1681 |
+| Ontario | 0.2315 | 0.4383 | 0.2485 |
+| Quebec | 0.0795 | 0.0561 | 0.1404 |
+| Mean | | 0.1893 | 0.1857 |
+
+Lower is better. The forecast won in two provinces and lost on average, because Ontario's sales rose 26%, far outside
+its range. One month of three series says nothing about skill. To settle a batch, and to replay that one exactly:
+
+```bash
+python3 -I tools/week1/settle.py show rl-con-07-rmx 2026-10
+cargo run --locked -p fconc-cli -- forecast replay --input fixtures/forecast/ready_mix_2026_10.json
+```
+
 Each lane's `day1` field contains its original record and any amendment, with their digests and witness status.
 Rebuild the catalog with `python3 -I tools/week1/forecast_lanes.py --write`. Use `--check` to verify it against
 the source snapshots, registration tape prefixes, size receipts, frozen harness and signed timestamps.

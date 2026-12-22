@@ -113,6 +113,29 @@ outcomes as `FirstPrint`; claims of skill require separate inference evidence. N
 on its release day, December 15, 2026, so that batch's six pairs stay open for good. The December edition is due on
 January 14, 2027: `python3 -I tools/week1/tape_due.py` lists this and every other act the tapes owe. API responses continue to support descriptive revision comparisons.
 
+## Settle a batch
+
+`settle.py` scores any lane's registrations against the first print they named:
+
+```sh
+python3 -I tools/week1/settle.py show rl-con-07-rmx 2026-10
+python3 -I tools/week1/settle.py record rl-con-07-rmx 2026-10
+python3 -I tools/week1/settle.py verify
+python3 -I tools/week1/settle.py show rl-con-07-rmx 2026-10 --replay > /tmp/panel.json
+fconc forecast replay --input /tmp/panel.json
+```
+
+Every registered pair gets a status, so none disappears. The head of the script lists the statuses and how each
+publisher's first print is recognized. `record` appends the final ones to `archive/forecasts/settlements/` with the
+clock it ran at, and `verify` recomputes them from the evidence that existed then. After recording, run
+`forecast_lanes.py --write`. The first scored batch is described in the README.
+
+Two captures need care:
+- MSHA: the first hours file captured after the cutoff is the one that counts. Before you capture, check that the
+  file's Last-Modified date is not before the cutoff, or the quarter cannot be scored.
+- USGS: the listing must have been polled at or after the cutoff while it still lacked the report. `tape_due.py`
+  asks for a poll every 7 days.
+
 ## RL-CON-01 and RL-CON-02 (USGS MIS)
 
 `mis_preledger.py` writes the two MIS lanes from a captured MIS workbook (`USGS-14` in the capture manifest):
