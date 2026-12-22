@@ -121,10 +121,12 @@ def envelope(text):
     return found
 
 
-def remote(commit, wanted, tree, dest, wait_s):
-    """Runs the worker half as one job in `tree`. Asks again only when rch says that nothing was started."""
-    cmd = ["rch", "exec", "--json", "--require-remote", "--job", "--result-dir", OUT, "--result-dest", str(dest), "--",
-           "python3", "-I", "tools/head_green.py", "--on-worker", commit, "--only", *wanted]
+def job(argv, out, tree, dest, wait_s):
+    """Runs `argv` as one job in `tree` and brings its folder `out` back to `dest`. Asks again only when rch says that
+    nothing was started. A job keeps its place in rch's queue for hours; a plain compilation loses it after 5 minutes.
+    """
+    cmd = ["rch", "exec", "--json", "--require-remote", "--job", "--result-dir", out, "--result-dest", str(dest), "--",
+           *argv]
     env = {**os.environ, "RCH_BUILD_TIMEOUT_SEC": str(JOB_LIMIT_S), "RCH_TEST_TIMEOUT_SEC": str(JOB_LIMIT_S)}
     log, give_up, tries = dest / "rch.log", time.monotonic() + wait_s, 0
     while True:
@@ -137,6 +139,9 @@ def remote(commit, wanted, tree, dest, wait_s):
                 raise
         e = envelope(log.read_text(errors="replace"))
         if e.get("outcome") != "refused" or time.monotonic() > give_up:
+            return e, code
+        if e.get("refusal", {}).get("disposition") == "permanent":
+            print(f"refused for good: {e.get('fallback_reason')}", flush=True)
             return e, code
         if tries % 100 == 1:
             print(f"try {tries}: {e.get('fallback_reason') or 'refused'}; asking again every {RETRY_S} s", flush=True)
@@ -171,7 +176,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="fconc-head-green-") as tree:
         tar = subprocess.run(["git", "archive", commit], cwd=ROOT, check=True, capture_output=True).stdout
         subprocess.run(["tar", "-x", "-m", "-C", tree], input=tar, check=True)
-        e, code = remote(commit, args.only, tree, dest, args.wait_hours * 3600)
+        argv = ["python3", "-I", "tools/head_green.py", "--on-worker", commit, "--only", *args.only]
+        e, code = job(argv, OUT, tree, dest, args.wait_hours * 3600)
     print(f"rch: {e.get('outcome', 'no result')} on {e.get('worker_id')}, exit {code}")
     print(f"logs in {dest.relative_to(ROOT)}")
     run = dest / OUT / "run.json"

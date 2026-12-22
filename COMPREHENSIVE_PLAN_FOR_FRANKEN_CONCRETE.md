@@ -11750,7 +11750,7 @@ The table is spine §S8. "Contract" lists what that crate's `CONTRACT.md` must c
 | 3 | `fconc-ledger` | core M0 | CAS plus hash chain; register before resolve; one writer; conservation; `genealogy` (`GenNode`, `GenEdge`; P2 §12.6, ADR-GEN-01) |
 | 4 | `fconc-materials` | core M0 | matdb reader and receipts; licence screen; rung-0 cards with validity (§32); the `carbon` module (P3C §24; → `fconc-carbon` M2) |
 | 5 | `fconc-solve` | core M1 | `SolveOutcome<S>` with certificates; `WorkBudget` only; no wall clock |
-| 6 | `fconc-world` | core M1 | kernels pure in (inputs, `KernelCtl`); no secret constants |
+| 6 | `fconc-world` | core M0 (toy day engine, §44.10), M1 | kernels pure in (inputs, `KernelCtl`); no secret constants |
 | 7 | `fconc-gym` | core M1 | interpreter, baselines, foils, exploit registry; no score outside the sealer |
 | 8 | `fconc-sealer` | core bin M0 | own OS user; std `UnixStream`; no network; holds seeds, truth, E[L] |
 | 9 | `fconc-verify` | core M0 | offline re-check of certificates, receipts, manifests, releases; no shell crate |
@@ -11771,7 +11771,7 @@ The table is spine §S8. "Contract" lists what that crate's `CONTRACT.md` must c
 | `fconc-sealer` | AP: admission, key custody, commitments, transcripts, receipts; TF: toy-world scoring | AP scoring via world, gym, solve | — |
 | `fconc-verify` | IV: receipts, manifests, replay, releases, in-memory projection rebuild | IV: §31.6 certificates | — |
 | `fconc-solve` | DI: `SolveOutcome` and certificate types in core | AP: raw mix, mix, network flow | AP: campaign, B&B |
-| `fconc-world`, `fconc-gym` | DI: traits in core; TF: toy kernels as sealer fixture data | AP | — |
+| `fconc-world`, `fconc-gym` | DI: traits in core; TF: toy kernels as sealer fixture data, and the day engine of §44.10 | AP | — |
 | `fconc-materials` | AP: the reader | AP: rung-0 cards; AP: `carbon` (P3C §24; the M1 `sustain` verbs are generated from it) | `carbon` splits into `fconc-carbon` and keeps AP (ADR-ATLAS-02) |
 | `fconc-runtime` | AP: `regions`, `budgets`, `supervise` (INT-AS-001); DI: `fa_bridge`, `fsim_bridge` | — | TF: `fa_bridge` against the scripted FA double (IR-28 G06); AP: `fsim_bridge`. At M3 `fa_bridge` splits into `fconc-fa-bridge`, whose row starts there |
 | `fconc-cli` | AP: the generated verbs of every module at its required level (`gen-verbs`), `robot-docs`, `doctor`; bins `fconc`, `fconcd` | — (verbs grow with their modules) | — |
@@ -14894,7 +14894,7 @@ Generated from the part registers: 236 gates. Each gate's arithmetic, inputs and
 | GATE-TWIN-LOAD-01 | M1: temperature, slump and drum turns of each load from cited measurements; Unknown outside the tested range | §44.24 |
 | GATE-TWIN-MSE-01 | M1/M2 multiple-systems simulation: nominal-90% coverage ≥85% per family or PI bounds ship | §34.9 |
 | GATE-TWIN-RECON-01 | M1 constraint-split and reconciliation fixtures FX-TWIN-RECON-01..05 | §34.9 |
-| GATE-TWIN-TABLE-01 | M1: 99 plant ids rebuilt byte-identically from the archived file, every cell traced, distances to 1 m | §44.14 |
+| GATE-TWIN-TABLE-01 | M1: 99 plant ids by code and Newberry rebuilt byte-identically from the archived files, every cell traced, every 2023 kiln report explained, distances to 1 m | §44.14 |
 | GATE-TWIN-TERM-01 | M1: every cement terminal cites its list and edition; duplicates merged; states without a list print Incomplete | §44.14 |
 | GATE-TZ-01 | DST fold/gap, rule-change and month-boundary civil-time fixtures; unpinned refuses (M0) | §8.11 |
 | GATE-UNIT-01 | 59/59 planted basis errors incl. FX-CAP-MEAS-01; Exact bridges round-trip on 10⁶ values (M0) | §8.11 |
@@ -15567,11 +15567,11 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-095 | Real rights evidence: archive the terms, then remove 18 placeholder digests, and check the real registry | — | GATE-RIGHTS-EV-01 (§44.6) |
 | BD-096 | The sealer under attack while it runs: measured separation, pins over the socket, its own clock, bounded feedback, no stalls | BD-091 | GATE-SEAL-LIVE-01; OPEN-SEAL-HOST answered or its default recorded (§44.7) |
 | BD-097 | Close M0: settle the scope of each open M0 gate, reopen what regressed, and build the M0 remainders | BD-091, BD-095 | each open §41.1 gate has a written M0 remainder and that remainder is built; no M1 text is left in an M0 bead; every M0 gate bead has a kept record; the unit-basis kill is reported honestly (§44.8) |
-| BD-098 | Dispatch engines fit for scoring: four documented simplifications, property tests, and every small case | BD-103 | GATE-DSP-INVAR-01; FX-DSP-FIT-02…05 fail before the change and pass after it (§44.9) |
+| BD-098 | A dispatch engine fit for scoring: a day engine in `fconc-world`, property tests, and every small case | BD-103 | GATE-DSP-INVAR-01; FX-DSP-FIT-02…05 pass on the day engine (§44.9) |
 | BD-099 | The first closed loop: a seeded day, a dispatcher interface, two policies, dollars, and a paired comparison | BD-098 | GATE-LOOP-01; an outside process plays one day through the same interface; it starts before the M0 exit, as a toy (OPEN-LOOP-01, answered 2026-12-22; §44.10) |
 | BD-100 | Surfaces that tell the truth: `doctor`, release verification, ledger recovery, status text and the README's examples | BD-091 | each of the six items of §44.11 is repaired, with a test that failed before the repair |
 | BD-103 | Seven confirmed defects: the dispatch deadlock, a rule that stops binding early, an identity score that reads later evidence, and four more | BD-091 | each of the seven items of §44.15 is repaired, with a test that failed before the repair; FX-DSP-FIT-01 passes |
-| BD-102 | The first plant table: the 99 US cement ids in the archived MSHA file that are not abandoned, traced cell by cell, with first links to EPA sites | — | GATE-TWIN-TABLE-01 (§44.13) |
+| BD-102 | The first plant table: the 99 US cement ids in the archived MSHA file that are not abandoned and the one kiln that MSHA codes otherwise, traced cell by cell, with links to EPA sites and the 2023 kiln reports | — | GATE-TWIN-TABLE-01 (§44.13) |
 | BD-104 | The gym entrance: the commands an outside agent uses, from the task list to its receipt | BD-099, BD-105 | GATE-GYM-ENTRY-01 (§44.16) |
 | BD-105 | The sealer plays the policy: its own worker runs the submitted bytes on hidden days and values them | BD-017a, BD-096, BD-099 | GATE-SEAL-PLAY-01 (§44.16) |
 | BD-106 | Source content read once: typed, traced `FMT-SNAP-1` snapshots of the archived files, reached by `fconc mirror` and `fconc ingest` | BD-094, BD-095, BD-102 | GATE-SNAP-01, on FMT-SNAP-1 as §33.4 defines it; the IW-11 lanes registered or dropped by the owner (§44.17) |
@@ -15602,9 +15602,10 @@ something the plan already promises, or keeps evidence that cannot be collected 
 - **Real and useful.** `fconc` compiles. It has 46 read-only verbs over exact calculators (mix, raw mix, acceptance,
   load limits, driver hours, economics), two dispatch replay engines and a crash-tested ledger. 392 public forecasts
   are registered, and each was witnessed before its cutoff.
-- **Not built.** No `fconc-world`, `fconc-gym` or `fconc-materials` crate exists. No code generates a day of orders,
-  no policy interface exists, no policy has been scored, and no plant record has been computed from real data. The
-  plan names 287 commands and 256 of them are not registered.
+- **Not built.** No `fconc-world`, `fconc-gym` or `fconc-materials` crate existed at b4231ae (`fconc-world` came
+  after, as the toy of §44.10). No code generated a day of orders, no policy interface existed, no policy had been
+  scored, and no plant record had been computed from real data. The plan named 287 commands, and 256 of them were not
+  registered.
 - **Broken.** `fconc-sealer` has not compiled since merge 276b06a (2026-12-13): five errors, seen in a remote build.
   `check-all` at b4231ae passes 58 of 62 checks. The four failures are in GATE-CONTRACT-01 and GATE-TICKET-LIMIT-01,
   both closed, and in GATE-OT-01. GATE-SEAL-01 passes: its check searches source text and never runs the sealer.
@@ -15789,24 +15790,36 @@ something the plan already promises, or keeps evidence that cannot be collected 
 
 ### 44.9 Dispatch engines fit for scoring (BD-098)
 
-- **Why.** Both engines follow CONTRACT.md, which was written to replay a supplied day. Scoring a policy needs more:
-  it may see only what has been revealed, and one bad event must not end the day. The one real defect is repaired
-  earlier, in §44.15.
-- **Four documented simplifications.** Change contract, tests and code together, or add a scoring mode.
-  1. Holds may use supplied delays and outages that have not happened yet (`earliest_finish`).
-  2. One fixed trip in conflict withholds all new dispatch (`replan.rs`, with a test). Keep that where occupancy is
-     unknown; otherwise withhold only the pours that share the resource.
-  3. Retained concrete keeps its truck for the rest of the run. Add a disposal step with a supplied time and cost.
-  4. A load audit must name the exact departure microsecond. Let the engine set it; keep the reading's own window.
+- **Why.** Both finite engines follow CONTRACT.md, which was written to replay a supplied plan. Scoring a policy
+  needs more: it may see only what has been revealed, and one bad event must not end the day. The one real defect in
+  them is repaired earlier, in §44.15.
+- **A new engine, not a repair.** One finite engine takes fixed timetables and at most 64 decisions; the other carries
+  out a plan it is given. Neither fits a day of 110 loads that a dispatcher decides as it goes. So `fconc-world` has
+  its own day engine: whole seconds, events in a queue, and a dispatcher asked whenever it could act. It imports
+  nothing from the finite engines, and they stay in `fconc-core` unchanged.
+- **Four limits of the finite engines that the day engine does not have.**
+  1. Their holds may use supplied delays and outages that have not happened yet. A dispatcher of the day engine gets
+     a view that cannot reach the future (FX-DSP-FIT-02).
+  2. One fixed trip in conflict withholds all new dispatch. In a day, trouble at one plant stays there
+     (FX-DSP-FIT-03).
+  3. Retained concrete keeps its truck for the rest of the run. In a day, the truck is emptied, at a cost, and carries
+     the next load (FX-DSP-FIT-04).
+  4. A caller must name the exact departure microsecond. In a day, the engine sets every time, and a refused list of
+     actions changes nothing (FX-DSP-FIT-05).
+- **Three checks of its answers.** An auditor reads the finished log without the engine's state. The finite planner
+  must accept each day as played: one use of a bay, truck or site at a time. A second implementation in Python,
+  `reference/day.py`, must give the same log to the second. All three have one author, so they catch slips, not wrong
+  assumptions.
 - **Properties that catch the whole class**, each run on 10⁴ seeded scenarios:
   - *Renaming*: changing load, truck or pour ids changes nothing but the names.
   - *No foresight*: two scenarios that agree on all that is revealed by time t give the same decisions up to t.
-  - *Progress*: a run ends with every load delivered, or with a named cause.
-  - *Conservation*: ordered yards = delivered + retained + unbatched, at every event.
+  - *Progress*: a day ends with every load poured, or its order cancelled, or no truck free before the plants closed.
+  - *Conservation*: what was ordered is poured, on its way, or still wanted, at every decision.
   - *Time shift*: moving every clock by the same amount moves every result by that amount.
 - **Every small case, not a sample.** Random days rarely build a deadlock. Also run every scenario with up to 3
-  loads, 2 pours, 2 trucks and one outage on a 5-point time grid, under every order of the ids. The known deadlock
-  needs only 2 loads, 1 truck and 1 outage, so this set contains it.
+  loads, 2 pours, 2 trucks, one outage and one cancellation on a 5-point time grid: 35,640 days, each under three
+  dispatchers and with its ids reversed. The finite engine's deadlock needed only 2 loads, 1 truck and 1 outage, so
+  this set contains such a case.
 - **Shrink every failure.** Remove loads, trucks, pours and outages one at a time while the run still fails, and keep
   the smallest case as a fixture. A 113-load failure explains nothing; a 2-load one names the bug.
 
@@ -15818,8 +15831,14 @@ something the plan already promises, or keeps evidence that cannot be collected 
 - **The loop.** A seed makes one `Micro-Drum-01` day (3 plants, 35 trucks, about 113 loads). A `Dispatcher` sees
   only what has been revealed and returns a decision. The engine plays the day. The economics module turns the
   result into dollars. A report compares two dispatchers over the same days.
-- **Where it lives.** `fconc-world` is created and the dispatch engines move there from `fconc-core` (about 8,300
-  lines), as spine §S8 already places them. One engine remains; the finite one becomes its test oracle.
+- **Where it lives.** `fconc-world` is created now, as a toy: its atlas row states ToyFixture at M0 and its admitted
+  form at M1. The finite engines stay in `fconc-core` and check its answers (§44.9). Moving those 8,300 lines, as
+  spine §S8 places them, can wait for M1; the loop does not need it.
+- **The day's numbers.** Phase means are US averages (MIT CSHub, NRMCA). No US source gives a spread or an order-size
+  distribution, so those come from Hong Kong, Colombia and one Saudi plant, and some are assumed. Each is listed with
+  its source in `crates/fconc-world/CONTRACT.md` and `planning/research/R8_ready_mix_operations_sources.md`.
+- **Seeds.** Seeds below 10,000 are for tuning a policy. The 200 days that a comparison reports start at 10,000 and
+  are used for nothing else.
 - **Two policies.** BL-C0 (nearest plant, first come first served: the floor of §27.11) and BL-C3 (the rolling
   repair controller). An outside policy plays through `fconc gym env reset|step`, as JSON lines over a pipe.
 - **Draws.** Each random number is keyed by seed, stream, entity and index, with BLAKE3. A policy that makes
@@ -15847,10 +15866,9 @@ something the plan already promises, or keeps evidence that cannot be collected 
   verifies. It must take the milestone's list from `registries/gates.toml`; the command line may only add gates.
 - **Ledger recovery** exists only as a Rust function, `durable::recover`. After a crash an operator can preview it
   and cannot run it. Add a write verb that takes the exact checkpoint printed by the preview, and refuses any other.
-- **`tools/week1/PRELEDGER.md`** still describes recording through a GitHub workflow. Workflows are forbidden and
-  that one does not exist. Replace the section with the calendar procedure of §44.3.
-- **Status text.** `planning/STATE.md` stops at 2026-11-29, and bead counts are typed by hand into two READMEs. A
-  small script writes the counts from `br`, and `tools/head_green.py` fails when they differ.
+- **Status text.** Bead counts are typed by hand into two READMEs. A small script writes the counts from `br`, and
+  `tools/head_green.py` fails when they differ. `planning/STATE.md` holds only what no command can tell, so it has
+  no counts to go stale.
 - **README examples.** The README shows 85 `fconc` commands, many with exact results, and nothing runs them. A
   script takes them from the README, runs each on the built binary and compares every result the text states.
 - **Tests.** Each item starts with a test that fails today. The doctor test runs against a live sealer process.
@@ -15881,26 +15899,35 @@ something the plan already promises, or keeps evidence that cannot be collected 
 
 ### 44.13 The first plant table (BD-102)
 
-- **Why.** The other half of the product is a national twin of real plants. Today it holds no plant, and nothing
-  before month 12 shows a user one real facility.
+- **Why.** The other half of the product is a national twin of real plants. Before this table it held no plant, and
+  nothing before month 12 showed a user one real facility.
 - **Which plants.** The 99 MSHA ids with primary SIC 324100 that are not abandoned: 96 active, 2 idled and 1
-  intermittent, in 34 states. Lane RL-CON-08 uses only the 83 that are active and typed `Facility`; that is right
-  for the lane and wrong for a census. MSHA types an integrated plant by its quarry, so 11 large plants are typed
-  `Surface` or `Underground`: Cape Girardeau, Selma, Sugar Creek and Hannibal MO, Mitchell IN, Fairborn OH, Ada and
-  Pryor OK, Drake AZ, Davenport IA and Redding CA. The 13 active ids outside the lane hold 10.8% of mill hours.
+  intermittent, in 34 states, counting Puerto Rico. Lane RL-CON-08 uses only the 83 that are active and typed
+  `Facility`; that is right for the lane and wrong for a census. MSHA types an integrated plant by its quarry, so 11
+  large plants are typed `Surface` or `Underground`: Cape Girardeau, Selma, Sugar Creek and Hannibal MO, Mitchell IN,
+  Fairborn OH, Ada and Pryor OK, Drake AZ, Davenport IA and Redding CA. The 13 active ids outside the lane hold 10.8%
+  of mill hours.
+- **The industry code misses a kiln.** Newberry FL (0801277) is coded as crushed limestone and reported 806,015.6 t of
+  kiln CO₂ for 2023, so the table has 100 rows. The rule is general: a live id with another code joins when its name
+  says cement and it is the only match for a kiln report that no coded plant explains. RL-CON-08 does not count
+  Newberry's hours either; its registered population stays as it is.
 - **The table.** One row per id: name, operator, state, coordinates, mine type, status, mill hours by quarter, and
-  for every cell the file digest, row and capture time. `fconc twin plants` prints it. Two ids with almost no mill
-  hours (Bennett's Lake TN, Strain TX) are shown as quarries.
+  for every cell the file digest, row and capture time. `fconc twin plants` prints it. Four ids typed as quarries with
+  almost no mill hours are shown as quarries: Kirkland AZ, Gem Hill CA, Bennett's Lake TN and Strain TX.
 - **Coordinates are checked, not trusted.** Two Harleyville SC ids with different operators are 26 m apart, and one
-  must be wrong. A pair closer than 1 km is flagged and its distances are withheld.
-- **First links, now.** The EPA samples in `planning/research/R6_samples` are enough to begin. 79 of the 96 active
-  ids match a different NEI site within 5 km, one to one, with 4 ambiguous groups. Assign all links at once at least
-  total cost, not nearest first. Distance alone can confuse two plants for 4 of the 96, so those need name and
-  operator evidence.
-- **What it says about itself.** `observed` for what MSHA publishes, `unknown` for the rest: clinker or grinding,
-  kilns, capacity, terminals. Distances are straight lines, a lower bound on road distance. Hours are activity, not
-  output.
-- **What follows.** BD-033 can start from this table. It needs the full FRS file of §44.5 only to finish.
+  must be wrong. A pair closer than 1 km is flagged and its distances are withheld. Where MSHA and EPA place a plant
+  more than 5 km apart, its position is `disputed` and the gap is shown: 12 plants, the largest 44 km (Ponce PR).
+- **Links to EPA.** They come from the whole FRS file of §44.5, for three programs: greenhouse gas reports (90),
+  the emissions inventory (91) and toxic releases (93). Nearness alone linked a hardware store and a landfill, so the
+  company's name must be in the program's own record. Then the place decides, within 5 km, one to one and all links at
+  once; then the town; then the county, only where the match is unique both ways. Each link states its evidence. An
+  owner with no listed names is refused, so a sale can't silently lose links.
+- **Kilns are observed.** All 91 Subpart H reports of 2023 are explained: 88 by plants in the table and 3 by plants
+  closed since (Speed IN, Thomaston ME, Glens Falls NY). Together they hold the published 65,269,611.0 t.
+- **What it says about itself.** `observed` for what MSHA and EPA publish, `none reported` for a kiln with no
+  report, and nothing on capacity, grinding or terminals. Distances are straight lines, a lower bound on road
+  distance. Hours are activity, not output.
+- **What follows.** BD-033 can start from this table.
 
 ### 44.14 Gates of the bridge
 
@@ -15931,15 +15958,15 @@ something the plan already promises, or keeps evidence that cannot be collected 
   clean checkout, with one pass and one failure on a planted break of the real artifact. Each integrity gate also
   catches 59 of 59 one-point changes drawn at random from the full list; survivors and the bound are reported.
 - **GATE-DSP-INVAR-01 (M1).** The five properties of §44.9 hold on 10⁴ seeded scenarios each and on every case of the
-  small exhaustive set; every failure found is kept as its smallest failing case. FX-DSP-FIT-02…05, one per
-  simplification listed there, fail at b4231ae and pass after the change.
+  small exhaustive set; every failure found is kept as its smallest failing case. FX-DSP-FIT-02…05, one per limit
+  listed there, pass on the day engine. The finite planner accepts every one of those days as played.
 - **GATE-LOOP-01 (M1).** Two policies play the same 200 seeded days; a rerun is byte-identical; a policy compared
   with itself gives a difference of exactly 0 on every day; changing one policy's choices changes no exogenous draw;
   the dollar total of each day reconciles to its event log with zero residual.
-- **GATE-TWIN-TABLE-01 (M1).** The table rebuilds byte-identically from the archived file; every cell traces to a
-  file row; 99 rows with their MSHA status, the 11 plants named in §44.13 among them; every distance shown equals an
-  independent computation to 1 m. FX-TWIN-TABLE-01: a swapped coordinate pair, a duplicated id, an abandoned id and
-  the 26 m Harleyville pair are each caught.
+- **GATE-TWIN-TABLE-01 (M1).** The table rebuilds byte-identically from the archived files; every cell traces to a
+  file row; 99 rows by MSHA code with their status, the 11 plants named in §44.13 among them, and Newberry; every 2023
+  kiln report is explained; every distance shown equals an independent computation to 1 m. FX-TWIN-TABLE-01: a swapped
+  coordinate pair, a duplicated id, an abandoned id and the 26 m Harleyville pair are each caught.
 - **GATE-GYM-ENTRY-01 (M1).** A process that has only the binary and `robot-docs` lists the tasks, reads a world,
   plays discovery days, compiles a policy, gets a quote, confirms it and reads its receipt, all through registered
   verbs. Refusals 626, 627, 629, 610 and 618 are each reached once by a wrong step. FX-GYM-ENTRY-01 is the recorded

@@ -344,25 +344,24 @@ python3 -I -S tools/week1/fcst_gate.py     # one JSON receipt; cargo run -p xtas
 
 At M0 the counting authority is this pre-ledger. Importing it into `fconc-ledger` (BD-009) is not built yet.
 
-## Record a public batch on GitHub
+## Record a PPI batch from a request file
 
-`archive/forecasts/request.toml` pins the target, posted release and snapshot. A change to this request on
-`main` runs the writer on GitHub. The workflow starts from the existing committed tape when present, verifies
-the complete batch, uploads the public JSONL, and checks that the Rust journal can replay the same bytes.
-It has read-only repository permissions. The workflow log includes the tape's SHA-256. The recording time
-comes from the runner clock. A GitHub run supplies no external witness token or skill credit.
-
-For subsequent requests, pin the SHA-256 of the currently committed tape in `prior_tape_sha256`.
-The recorder checks this pin before appending or accepting an idempotent retry.
-
-
-Set `day1 = true` in a new request to select the witnessed RL-CON-03 design. To supply explicit pins, set
-`test_spec_sha256` and `size_receipt_sha256` together and place the specification in
-`archive/forecasts/test-specs/<test_spec_sha256>.json`. The workflow resolves the witnessed receipt from
-the path sealed in the Day-1 record. For historical pre-seal designs the receipt resides in
-`archive/forecasts/inference-size/<size_receipt_sha256>.json`. The output bundle includes only the receipts
-used by its tape and their reviewed harnesses. Run the same request locally with:
+`archive/forecasts/request.toml` pins the target, the posted release time and the snapshot. `record_ppi_request.py`
+starts from the committed tape, verifies the complete batch and writes the public JSONL to an empty folder:
 
 ```sh
 python3 -I -S tools/week1/record_ppi_request.py /path/to/empty-output
 ```
+
+Someone has to run it. The repository has no GitHub Actions workflow and may not have one (ADR-SUB-13), so nothing
+records a batch by itself; `tape_due.py` lists what is due. The recording time comes from the machine's clock and
+earns no skill credit without an external witness.
+
+- **The tape's history.** For each new request, pin the SHA-256 of the committed tape in `prior_tape_sha256`. The
+  recorder checks it before it appends or accepts a repeat.
+- **The witnessed design.** `day1 = true` selects the witnessed RL-CON-03 design. To pin another, set
+  `test_spec_sha256` and `size_receipt_sha256` together and put the specification in
+  `archive/forecasts/test-specs/<test_spec_sha256>.json`. The script finds the witnessed receipt through the path
+  sealed in the Day-1 record. A design from before the seal keeps its receipt in
+  `archive/forecasts/inference-size/<size_receipt_sha256>.json`.
+- **The output** holds only the receipts its tape uses and their reviewed harnesses.

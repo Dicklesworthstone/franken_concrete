@@ -593,7 +593,7 @@ The table is spine §S8. "Contract" lists what that crate's `CONTRACT.md` must c
 | 3 | `fconc-ledger` | core M0 | CAS plus hash chain; register before resolve; one writer; conservation; `genealogy` (`GenNode`, `GenEdge`; P2 §12.6, ADR-GEN-01) |
 | 4 | `fconc-materials` | core M0 | matdb reader and receipts; licence screen; rung-0 cards with validity (§32); the `carbon` module (P3C §24; → `fconc-carbon` M2) |
 | 5 | `fconc-solve` | core M1 | `SolveOutcome<S>` with certificates; `WorkBudget` only; no wall clock |
-| 6 | `fconc-world` | core M1 | kernels pure in (inputs, `KernelCtl`); no secret constants |
+| 6 | `fconc-world` | core M0 (toy day engine, §44.10), M1 | kernels pure in (inputs, `KernelCtl`); no secret constants |
 | 7 | `fconc-gym` | core M1 | interpreter, baselines, foils, exploit registry; no score outside the sealer |
 | 8 | `fconc-sealer` | core bin M0 | own OS user; std `UnixStream`; no network; holds seeds, truth, E[L] |
 | 9 | `fconc-verify` | core M0 | offline re-check of certificates, receipts, manifests, releases; no shell crate |
@@ -614,7 +614,7 @@ The table is spine §S8. "Contract" lists what that crate's `CONTRACT.md` must c
 | `fconc-sealer` | AP: admission, key custody, commitments, transcripts, receipts; TF: toy-world scoring | AP scoring via world, gym, solve | — |
 | `fconc-verify` | IV: receipts, manifests, replay, releases, in-memory projection rebuild | IV: §31.6 certificates | — |
 | `fconc-solve` | DI: `SolveOutcome` and certificate types in core | AP: raw mix, mix, network flow | AP: campaign, B&B |
-| `fconc-world`, `fconc-gym` | DI: traits in core; TF: toy kernels as sealer fixture data | AP | — |
+| `fconc-world`, `fconc-gym` | DI: traits in core; TF: toy kernels as sealer fixture data, and the day engine of §44.10 | AP | — |
 | `fconc-materials` | AP: the reader | AP: rung-0 cards; AP: `carbon` (P3C §24; the M1 `sustain` verbs are generated from it) | `carbon` splits into `fconc-carbon` and keeps AP (ADR-ATLAS-02) |
 | `fconc-runtime` | AP: `regions`, `budgets`, `supervise` (INT-AS-001); DI: `fa_bridge`, `fsim_bridge` | — | TF: `fa_bridge` against the scripted FA double (IR-28 G06); AP: `fsim_bridge`. At M3 `fa_bridge` splits into `fconc-fa-bridge`, whose row starts there |
 | `fconc-cli` | AP: the generated verbs of every module at its required level (`gen-verbs`), `robot-docs`, `doctor`; bins `fconc`, `fconcd` | — (verbs grow with their modules) | — |

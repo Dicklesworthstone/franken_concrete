@@ -371,7 +371,7 @@ The ids §9 must cover: plant, kiln line, mill, silo, terminal, truck, driver, o
 | 3 | `fconc-ledger` | core | M0 | `cas`, `journal`, `mmr`, `forecast_registry`, `conservation`, `genealogy` (`GenNode`; ADR-GEN-01) | the authority store; register-before-resolve |
 | 4 | `fconc-materials` (depends on `fconc-wire`; IR-28 G04) | core | M0 reader, M1 cards | `matdb` reader, `cemdb`, `licence_screen`, `agg_ref`, `cards::{bogue, maturity, strength_age, hydration, kiln_zone, fine_grind, durability, mix}` (→ `fconc-physics` M2), `carbon` (→ `fconc-carbon` M2) | material answers with receipts |
 | 5 | `fconc-solve` | core | M1 | `simplex` (f64 + exact verify), `pdlp`, `netsimplex`, `bnb`, `graph`, `assign`, `decomp::{outage_enum, fix_relax, siting}` | solvers under `WorkBudget`, with certificates |
-| 6 | `fconc-world` | core | M1 | `des`, `rmx`, `quality` (→ `fconc-quality` M2), `kiln`, `mill`, `silo`, `terminal`, `scm` (IR-09), `market`, `precast` (M3) | sealed-world kernels |
+| 6 | `fconc-world` | core | M0 toy day engine (§44.10), M1 | `des`, `rmx`, `quality` (→ `fconc-quality` M2), `kiln`, `mill`, `silo`, `terminal`, `scm` (IR-09), `market`, `precast` (M3) | sealed-world kernels |
 | 7 | `fconc-gym` | core | M1 | `season`, `policy` (interpreter), `score`, `baselines`, `foils`, `exploits`, `fence`, `runout`, `company` (→ `fconc-company` M4: `DecisionCard`, `PlanOfRecord`, the R4 pack, CAP-COMPANY fixtures; IR-27 F03) | scoring logic |
 | 8 | `fconc-sealer` | core (bin) | M0 | std-only; own OS user | sealed worlds, seeds, scorer secrets, E[L] |
 | 9 | `fconc-verify` | core | M0 | `certs`, `receipts`, `manifest`, `gates` | the std-only offline verifier |

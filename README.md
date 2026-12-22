@@ -322,6 +322,39 @@ references, fitted provenance clusters and original constraint identities remain
 supplied Sim calculation; source authentication, measured plant output, EnSRF inference, empirical calibration
 and qualification of real assets remain outside this slice of BD-063/BD-072.
 
+## List the real US cement plants
+
+`twin plants` prints the plants of the national twin. They come from public files kept in this repository: MSHA's mine
+file and quarterly hours, EPA's facility registry, and the kiln emissions reported to EPA for 2023. Nothing is
+estimated.
+
+```sh
+fconc twin plants --state TX
+fconc twin plants --id 2300284
+fconc robot-docs schema FMT-TWIN-PLANTS-OUT-1
+```
+
+The first command lists 12 Texas sites. `--id` shows one plant in full: its mill hours by quarter, its EPA links with
+the evidence for each, the line of the source file behind every cell, and the distance to every other plant. Ste.
+Genevieve, Missouri, reported 2,960,358.3 tonnes of cement-process CO₂ for 2023, and its nearest neighbour, Selma, is
+10.8 km away in a straight line.
+
+The table has 100 plants. MSHA codes 99 of them as cement. It codes the 100th, Newberry, Florida, as crushed limestone,
+but Newberry reported 806,015.6 tonnes from its kiln. All 91 kiln reports of 2023 are accounted for: 88 belong to plants
+in the table and 3 to plants that have since closed.
+
+| Field | What it means |
+| --- | --- |
+| `kiln` | `observed` for the 87 plants that reported kiln CO₂ above zero for 2023. `none reported` is not proof that a plant has none; one plant in Puerto Rico filed a report of 0. |
+| `position` | `disputed` for 12 plants where MSHA and EPA place the site more than 5 km apart; `position_doubt_m` gives the gap. |
+| `shown_as` | `quarry` for 4 sites that MSHA codes as cement and types as quarries, with almost no mill hours. |
+| `metres` | A straight line on the ground, never longer than the road. It is null for two ids that share one spot. |
+
+Mill hours measure activity, not tonnes. No plant publishes its clinker or cement output, so the table has none.
+
+`python3 -I tools/twin/plant_table.py --check` rebuilds the table and compares it byte for byte.
+`python3 -I tools/twin/test_plant_table.py` traces its cells to the source lines. `xtask check-twin-table` runs both.
+
 ## Calculate kiln reactions and batch water
 
 `fconc kiln clinker` accepts the dry-clinker CaO and MgO percentages. For each oxide, supply the residual-carbonate equivalent and the noncarbonate contribution on that same basis. Select `h3` for the process factor or `carbonate-model` for the physical reaction terms. To start from a weighed feed, use `kiln calcine` with a separate conversion fraction for each mineral and a capture fraction for the generated gas.
@@ -1364,7 +1397,7 @@ Calculator envelopes therefore do not invent persisted Claim IDs or claim/state 
 | Understand the product and its bets | [`COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md`](COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md), Parts 0 and I |
 | See what gets built first, and when each milestone exits | Plan §41 (milestones M0–M4) and §43 (bead table) |
 | Pick up work | The issue graph in [`.beads/`](.beads/) (below) |
-| Know how the plan was made and revised | [`CHANGELOG.md`](CHANGELOG.md) and [`planning/STATE.md`](planning/STATE.md) |
+| Know how the plan was made and revised | [`CHANGELOG.md`](CHANGELOG.md) and [`planning/PLAN_LOG_2026-11.md`](planning/PLAN_LOG_2026-11.md) |
 
 ## The plan
 
@@ -1517,7 +1550,8 @@ marked as not plan text.
 | `deep_research_prompt.md`, `deep-research-result-chatgpt.md` | The original research brief and its result: the program's first input |
 | `MOR_CASE.md`, `MOR_CLAIMS.jsonl`, `MODES_OF_REASONING_REPORT_AND_ANALYSIS_OF_PROJECT.md` | The modes-of-reasoning analysis: an evidence case (E-rows), 105 audited claims, and the report |
 | `.mor/` | That analysis's run directory: raw passes, audits, reproduction scripts, final snapshot |
-| `planning/STATE.md` | The dated operator log of how the plan was produced |
+| `planning/STATE.md` | Where the project stands: decisions, what blocks what, and standing duties |
+| `planning/PLAN_LOG_2026-11.md` | The dated operator log of how the plan was produced |
 | `planning/PLAN_SPINE.md`, `planning/plan_parts/` | The plan's sources |
 | `planning/research/` | Studies R2–R7, the public-data catalog (US and Canada) with samples, and the external deep review |
 | `planning/mor_case_parts/`, `planning/idea_wizard/` | Sources of the evidence case; the idea-wizard pass (30 → 5 → 15) |
