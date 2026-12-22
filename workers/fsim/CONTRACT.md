@@ -1,7 +1,11 @@
 # Heat in placed concrete, solved with FrankenSim
 
 `fconc-fsim-worker` computes how the temperature, equivalent age and strength of a placed concrete section change over
-its first days, from its mix, its shape and the weather around it. Plan §44.23, bead BD-109.
+its first days, from its mix, its shape and the weather around it. Plan §44.23, bead BD-109. The crate also holds a
+model of one named kiln, described in [`KILN.md`](KILN.md) (BD-111).
+
+> **Status, 2026-12-22: written, not yet compiled.** The first remote build is running. Every number below comes from
+> the numpy model in `reference/section2d.py`. The checks listed are the ones the tests make, and none has passed yet.
 
 ## Commands
 
@@ -50,13 +54,7 @@ report says that fly ash contaminated the cement samples behind `LOD2` to `LOD4`
 
 Input set LOD1, over the hours each thermometer worked. The name gives the sensor and the corner it was near.
 
-Column 8:
-
-TABLE8
-
-Column 9:
-
-TABLE9
+The table for each sensor waits for the first run of `compare`.
 
 - **The centre runs 17 to 19 °F too cold (mean).** ConcreteWorks, with the same inputs, is too cold by about as much.
   The library values for this cement and fly ash release too little heat, or release it too slowly. Do not use the
@@ -65,7 +63,7 @@ TABLE9
 - **Column 9's F sensors are 18 to 26 °F too cold.** They sit behind an inset 3 ft wide that was formed with insulation,
   and the model has plain faces.
 
-## Checked against
+## What the tests check
 
 - the adiabatic equation, integrated separately, and the exact series for a cooling block: both within 0.1 K;
 - `reference/section2d.py`, a finite-volume model in numpy that was written first and shares no code: every sensor of
