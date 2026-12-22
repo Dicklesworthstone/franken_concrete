@@ -177,6 +177,8 @@ CHAPTER = {
     '34': ['BD-034', 'BD-042', 'BD-063', 'BD-072', 'BD-079', 'BD-046c', 'BD-033'],
     '35': ['BD-061', 'BD-082', 'BD-047', 'BD-048', 'BD-089', 'BD-074', 'BD-084', 'BD-085'],
     '36': ['BD-060', 'BD-090'],
+    '44': ['BD-091', 'BD-092', 'BD-093', 'BD-094', 'BD-095', 'BD-096', 'BD-097', 'BD-098', 'BD-099', 'BD-100',
+           'BD-101', 'BD-102'],
 }
 # Lead judgment: ids checked by hand where the signals above disagree with the plan text.
 OVERRIDE = {
@@ -212,6 +214,14 @@ OVERRIDE = {
     'FCONC-REF-404': 'BD-006',
     'FCONC-REF-406': 'BD-006',
     'OPEN-KILN-6': 'BD-062',
+    # §44's text shifts the signals; these keep the owners they had before it (IR-31).
+    'ADR-CO2-04': 'BD-043',
+    'ADR-CO2-05': 'BD-043',
+    'ADR-GYM-12': 'BD-037',
+    'ADR-PROG-03': 'BD-003',
+    'FCONC-REF-854': 'BD-046',
+    'OPEN-CO2-3': 'BD-071',
+    'OPEN-DATA-TB23': 'BD-010',
     'FCONC-REF-104': 'BD-022',
     'FCONC-REF-108': 'BD-067',
     'FCONC-REF-622': 'BD-014',

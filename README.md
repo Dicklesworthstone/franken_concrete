@@ -1371,7 +1371,7 @@ It is organized around five flagship worlds:
 | FC-4 | Regional integrated company, with books through franken_accounting |
 | FC-5 | National network twin: every clinker and grinding plant and major terminal; imports by customs district |
 
-The plan defines 215 gates, each with a pass rule and its arithmetic, and 67 kill criteria, each with a fallback.
+The plan defines 226 gates, each with a pass rule and its arithmetic, and 67 kill criteria, each with a fallback.
 It spans five milestones:
 
 | Milestone | Month | Exit |
@@ -1399,22 +1399,23 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 - `planning/PLAN_SPINE.md` is binding on every part.
 - `planning/plan_parts/` holds the parts (P01_lead, P2, P3A–C, P4, P5A–B, P6_lead, P7_lead and appendices A, B, D, G
   and H).
-- Integration rulings IR-01 to IR-30 are recorded in plan §0.6.
+- Integration rulings IR-01 to IR-31 are recorded in plan §0.6. IR-31 is proposed and waits for the owner.
 
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 439 beads:
+issue graph in `.beads/` (prefix `fcb`). It has 466 beads: 465 generated from the plan,
+and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 95 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
-| Gate beads | 269 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
+| Seed beads | 107 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Gate beads | 283 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 657 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 706 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) is owned by exactly one bead. Every bead is meant to be
 readable without opening the plan.
 

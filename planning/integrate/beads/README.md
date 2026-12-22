@@ -3,10 +3,12 @@
 The workspace is `.beads/` at the repository root (prefix `fcb`). It was generated from the plan
 parts on 2026-11-29 and then polished in twelve rounds (IR-29 records the plan changes those rounds made).
 
-**What is in it** (439 beads):
+The reality check of 2026-12-22 added BD-091 to BD-102 and their gates (IR-31, plan §44).
+
+**What is in it** (465 generated beads, plus the hand-made follow-up `fcb-u4k.18.2`):
 - 5 milestone epics M0–M4;
-- 95 seed beads, one per plan §43 row; a seed with children is an epic;
-- 269 gate sub-beads, one per gate leg named in a seed's "done when";
+- 107 seed beads, one per plan §43 row; a seed with children is an epic;
+- 283 gate sub-beads, one per gate leg named in a seed's "done when";
 - 67 kill beads, one per registered kill;
 - 3 deliverable beads (the Day-1 tape, the M0 smoke run, BD-054's fixtures).
 

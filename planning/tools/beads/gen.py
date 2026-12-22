@@ -24,6 +24,8 @@ for k, (a, b) in M['msrng'].items():
     MS_TITLE[k] = t
 MS_PRIO = {'M0': 1, 'M1': 1, 'M2': 2, 'M3': 2, 'M4': 3}
 WEEK1 = {'BD-001', 'BD-002', 'BD-002a'}
+URGENT = {'BD-091', 'BD-092', 'BD-094'}  # §44: a broken HEAD, and data that is lost if it is late
+BRIDGE = {f'BD-{n:03d}' for n in range(91, 103)}  # §44: the steps are in the seed, but `br ready` lists the gate
 
 # §41 preamble (terminal records, calendar, exit discipline, data-conditional gates)
 pre_end = M['msrng']['M0'][0]
@@ -263,7 +265,10 @@ def gate_node(gid, qual, bead, idx):
     d.append(f'# {gid}{leg}\n')
     clause = [c.strip() for c in re.split(r';\s*', ROWS[bead]['done']) if gid in c]
     d.append('## This bead\n' + f'The {gid} work that seed bead {bead} owns' + (f' ({qual})' if qual else '') +
-             '. The seed\'s "done when" names it as: "' + (clause[0] if clause else ROWS[bead]['done']) + '".\n')
+             '. The seed\'s "done when" names it as: "' + (clause[0] if clause else ROWS[bead]['done']) + '".\n' +
+             (f'\n**Read the parent bead ({bead}) first**: `br show` names it as the parent. It holds the reasons, the steps '
+              'in order, the files to change and the open questions. This bead holds the pass rule.\n'
+              if bead in BRIDGE else ''))
     d.append('## What this gate checks\n' + (r.get('meaning') or '(no register meaning)') + '\n')
     d.append('## Where it sits')
     d.append(f'- Owning section: {sec_label(own) or r.get("sec", "")}.')
@@ -413,7 +418,7 @@ def seed_node(b):
         labels.append('exit')
     if b == 'BD-053':
         labels.append('recurring')
-    prio = 0 if b in WEEK1 else MS_PRIO.get(ms, 2)
+    prio = 0 if b in WEEK1 or b in URGENT else MS_PRIO.get(ms, 2)
     node = {'key': b, 'title': title, 'type': 'epic' if gates else 'task', 'labels': list(dict.fromkeys(labels)),
             'prio': prio,
             'parent': ms if ms else None, 'deps': list(r['deps']), 'ext': f'plan:{b}', 'desc': '', 'acc': acc}

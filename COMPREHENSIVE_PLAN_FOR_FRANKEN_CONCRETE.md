@@ -69,6 +69,7 @@
   - 41. Milestones M0–M4 and exit criteria
   - 42. Work packages
   - 43. Bead table
+  - 44. The reality-check bridge (2026-12-22; IR-31)
 - **APPENDICES**
   - Appendix A. Brenner register
   - Appendix B. Idea-wizard outcomes
@@ -288,6 +289,7 @@ it says so.
 | IR-28 | **Second fresh-eyes settlements** (lead, round R2, 2026-11-29; records in `planning/integrate/fresh_eyes_v11/round2/`). (G01) A milestone exits when every listed gate has a terminal record: a pass; a fired kill, terminal once its disposition is recorded, its quarantine is in force and its fallback's gates are green (§36.4's default residual exit); an `InsufficientEvidence` verdict that meets G02; or a `NotRun{reason}` record for a data-conditional gate. One rule governs all five milestones. A residual exit is never the failed gate's own pass rule; a reopen condition is Reentry. An integrity kill exits only with every dependent claim quarantined. `InsufficientEvidence` is never a fired kill's class, and an IE verdict never removes modelling content: a simplification claim stays refused and the richer model stays scored. (G02) An IE verdict needs the registered design: `ie_allowed` in the gate registry, and n (or a data-clock deciding date), α, margin and power fixed before the run; a short run is not terminal. Reruns of one claim spend one ledger, α_i = 2α₁/[i(i+1)], keyed by `TaskEquivKey` or `ClaimKey`; forecast lanes included. Gym n_req uses a registered planning effect, never the pilot gap; margins (`m_disp`, η) and joint-support constraints freeze before any pilot or discovery cluster. (G03) Per-act valuations never cross the seal: realized VOI leaves only as per-family aggregates over ≥ k exposures, never from a restored or forked run, under a cumulative differencing ledger; GATE-SEAL-01's M1 battery adds both attacks. (G04) A type that crosses the wire or that several crates name lives in `fconc-core` (`receipt`, `conduct`, `seam`, `units`, `ids`, `time`); `fconc-materials` gains `fconc-wire`. (G05) P4 §29.5 holds the normative `Envelope` struct; newtype variants write `value`; snake_case spellings are registered. (G06) FA's certificate and runtime are M3; M2 legs run on the scripted double. (G07) The twin clock counts from t0; GATE-TWIN-LANE-01 is an intersection–union test over RL-CON-01 and RL-CON-02 in its own family; under KILL-WEDGE-SPLIT the twin stays scenario-only. (G08) Data-conditional gates record `NotRun{no_tenant | no_target | no_participants | too_few_units}`, and the claim stays refused. (G09) Gate-specific repairs: GATE-PLACE-02's rule and KILL-PLACE-1's upper bound; the OBS-01/VOI-01 intersection–union statistic; KILL-DECOMP covers GATE-SOLVE-03; sized positive controls; GATE-FENCE-01's IE branch; the exact size band; per-leg classes for GATE-CON-BL-01 and GATE-B6-ACC-01; IW-11 lanes as a second family. (G10) Every capability has a kill or an integrity-class gate (KILL-CEGIS-1, KILL-WORKBENCH-1; GATE-GEN-01 passes or blocks). (G11) M0 effort is agent-hours on the M0 beads; milestone dates are targets that move with a slip, while data-clock anchors stay on the calendar. (G12) Lead repairs to the beads, the flagship world, the glossary and the registries |
 | IR-29 | **Bead-conversion settlements** (lead, 2026-11-29; while turning §43 into the `br` issue graph). (1) §0.5's condition 4 needs a gate record, and no format defined one. FMT-GATEREC-1 (`fconc-core::gaterec`) now does, with FX-GATEREC-01 under GATE-SPEC-EXEC-01 (§36.2), and new bead BD-090 builds the writer and the end-to-end harness that every gate's test uses. (2) Two prerequisites the gate text names were missing from §43: BD-032 now depends on BD-060 (GATE-ENV-01's M1 part decodes every example under GATE-SPEC-EXEC-01), and BD-076 on BD-017a (GATE-LADDER-01's toy controller is compiled under GATE-GYM-EXPR-01) |
 | IR-30 | **Bead-execution settlements** (lead, 2026-11-29; while executing the M0 beads). (1) GATE-REF-01 has two M0 legs (§11.7). The registry leg closes in BD-004: the registry, generated enum, exit table and effect-state table agree; each code has one exit, one effect state, an owner block and a `fix_cmd`; exit 9 ⇔ `EffectUnknown`. The envelope leg closes in BD-013: the robot docs, the property test over every verb, FX-ENV-EPI-01 and FX-REF-EFFECT-01. Those need the verbs, `Epistemic` and the envelope that BD-006, BD-011 and BD-013 build, and all three depend on BD-004. So with GATE-REF-01 whole in BD-004, BD-004 could never close, and BD-003, BD-005, BD-011, BD-012 and BD-016 could never start. No condition is removed, and M0's exit still needs both legs |
+| IR-31 | **Reality-check settlements** (reality-check session, 2026-12-22; proposed, in force once the owner accepts the change; §44). (1) A gate checks the artifact it names by running it; a check that cannot fail when that artifact is broken is not evidence. (2) A bead closes on a record made at a named commit and kept in the repository (GATE-HEAD-GREEN-01, GATE-REC-KEEP-01). A closed bead whose gate fails at HEAD is reopened. (3) Work whose data disappears if it is late comes first: the forecast tape and the first-print archive get standing beads (BD-092, BD-094). (4) Independent verification of an M0 gate is defined and assigned (BD-101), because 19 beads wait for it and §41 never says who does it. (5) §41.1 gains seven gates and §41.2 gains four. No existing gate, bead or requirement is removed or weakened |
 
 # PART I — THESIS
 
@@ -14658,12 +14660,13 @@ from M0, at `registries/capsule/`.
 
 ## 37. Gate register
 
-Generated from the part registers: 217 gates. Each gate's arithmetic, inputs and fallback are in its owning section.
+Generated from the part registers: 228 gates. Each gate's arithmetic, inputs and fallback are in its owning section.
 
 | ID | Meaning | Section |
 |---|---|---|
 | GATE-AGENT-01 | fresh agent of any family, per family: 72 tasks, 24 restraint, 72 probes, 0 breaches | §29.9 |
 | GATE-ANCHOR-01 | Counted registrations carry non-git witness before cutoff; 30/30 backdates uncounted (M0) | §10.7 |
+| GATE-ARCHIVE-DUR-01 | M0: every captured object re-hashes from its store or has a loss record; local objects on two volumes | §44.14 |
 | GATE-ATLAS-DAG-01 | M0, every PR: 0 unsatisfiable atlas edges; FX-ATLAS-DAG-01 rejected on each old edge | §31.8 |
 | GATE-AUTH-01-CONC | ≥ 20 agent-shell authority attacks plus honeypot writes, 0 successes | §28.16 |
 | GATE-B6-ACC-01 | M1 Quality: robust-regret gate, V_c = BL-C2a revenue, simultaneous bands, control audit | §27.10 |
@@ -14706,6 +14709,7 @@ Generated from the part registers: 217 gates. Each gate's arithmetic, inputs and
 | GATE-DATA-RHO-01 | Archive, covariance; fixes only scenarios, n_req, planning label; classifies lanes (M0, Month 3); report gate, the label is the report's verdict (§36.2 rule 8) | §10.7 |
 | GATE-DETERM-01 | Recorded ExternalDetermination scope, revocation and non-issuance (M0 toy; M1 submittals) | §7.9 |
 | GATE-DISTILL-01 | ConfigArtifact estimand passes minimax over the FC-1 orthogonal-array members; power line | §28.8 |
+| GATE-DSP-INVAR-01 | M1: renaming, no foresight, progress, conservation and time shift hold on 10⁴ seeded scenarios each | §44.14 |
 | GATE-ECON-01 | FX-ECON-* boundary fixtures hold exactly (M0 toy; M1; IR-14) | §27.22 |
 | GATE-EFFECT-01-CONC | Sim fault injection: no duplicate dispatch; exit 9 only while an outcome is unknown | §28.16 |
 | GATE-ENV-01 | examples decode at M0; envelopes validate; exit 9 exactly when effect state unknown; never 1 | §29.9 |
@@ -14746,6 +14750,7 @@ Generated from the part registers: 217 gates. Each gate's arithmetic, inputs and
 | GATE-GYM-SIZE-01 | each gate's rule passes the least-favourable-boundary size check, CP95 ≤ 1.25 α_i (M1) | §27.22 |
 | GATE-GYM-TERMINAL-01 | complete inventory, PV parts, adaptive run-out, service-life stress (M1, M2, M4) | §27.22 |
 | GATE-GYM-VOI-01 | P5B's IUT: EvidencePlan beats equal-cost random on gain per $ and per day; power line (M2) | §27.22 |
+| GATE-HEAD-GREEN-01 | M0, then every bead closure and exit: build, all tests, clippy, generated files and check-all exit 0 at one commit | §44.14 |
 | GATE-ID-CAL-01 | Calibration on ≥ 600 held-out adjudicated public hard pairs with CP intervals (M2); report gate, an IE value is the report's verdict (§36.2 rule 8) | §9.7 |
 | GATE-ID-CONF-01 | IdentityEvidence fixtures: zero, aging, cluster, contradiction and its persistence, staleness (M0) | §9.7 |
 | GATE-ID-ER-01 | Tenant aliases ≤ 1/200 per hard family with CP bounds; recall ≥ 0.80; abstention ≤ 0.20 (M2) | §9.7 |
@@ -14762,6 +14767,8 @@ Generated from the part registers: 217 gates. Each gate's arithmetic, inputs and
 | GATE-LEARN-01 | LearningProtocol fixtures: doc-only build keeps evidence; unregistered change resets (M1) | §10.7 |
 | GATE-LEDGER-01 | 100 certs replay on both ISAs; fconc-verify in-memory rebuild (M0), fsqlite projection (M1) | §12.5 |
 | GATE-LIFT-01 | M0: every lifted file has header, row, matching SHA-256 at origin and a guard test | §30.11 |
+| GATE-LOOP-01 | M1: two policies play 200 seeded days end to end; byte-identical rerun; self-comparison exactly 0 | §44.14 |
+| GATE-M0-VERIFY-01 | M0: each M0 gate verified by a session that did not write it, with a planted break that must fail | §44.14 |
 | GATE-MAIN-STABLE-01 | M0: main checks on Rust 1.95.0 with zero feature attributes in fconc-* crates | §30.11 |
 | GATE-MAT-BAL-01 | per-kernel known answers incl. FX-MAT-YIELD-01, FX-MAT-CHLORIDE-01; 0 plugs | §18.14 |
 | GATE-MAT-COST-01 | ≥ 29/30 physics-only season rollouts within the season budget | §18.14 |
@@ -14812,6 +14819,7 @@ Generated from the part registers: 217 gates. Each gate's arithmetic, inputs and
 | GATE-QUAL-CRIT-01 | criterion evaluator passes E241 fixtures incl. −500 psi boundary; typed triggers | §20.14 |
 | GATE-QUAL-FCR-01 | f′cr calculator reproduces E242/E243, Snell rows, >5,000 branch; foils; FX-QC-SDINT-01 | §20.14 |
 | GATE-RAW-01 | M2: 40/40 raw-mix fixtures incl. FX-RAW-BOX-01/02 and FX-RAW-COVER-01; 0 refuted claims | §13.9 |
+| GATE-REC-KEEP-01 | M0: every closed gate bead has a kept record that recomputes from its run log | §44.14 |
 | GATE-REF-01 | Registry, enum, docs, exits, effect states agree; exit 9 iff EffectUnknown; FX-ENV-EPI-01 (M0) | §11.7 |
 | GATE-REG-01 | 12 fixtures × 3 valid dates + 2 record times, zero mismatches | §23.9 |
 | GATE-REG-02 | §45Q fixture keeps binds while FR 2025-17923 pends (INV-REG-3/4 test) | §23.9 |
@@ -14822,6 +14830,7 @@ Generated from the part registers: 217 gates. Each gate's arithmetic, inputs and
 | GATE-REL-DSR-01 | M0: DSR validate, exact dry-run, required checks under --skip-checks, binding, offline verify | §30.11 |
 | GATE-RELEASE-01 | every capability has a complete ReleaseContract and four statuses; 341 on 20 rows (M1) | §28.16 |
 | GATE-REVIEW-01-CONC | ratifiers catch 29/29 defective, approve ≥ 27/29 clean, escalate ≥ 8/10 ambiguous | §28.16 |
+| GATE-RIGHTS-EV-01 | M0: every terms digest in the real registry resolves to a stored file; every grant cites a clause | §44.14 |
 | GATE-RMX-HOS-01 | every HOS boundary fixture resolves on the correct side | §19.16 |
 | GATE-RMX-LOAD-01 | 20/20 overweight refuse 103; unknown config Indeterminate; FX-RMX-LOAD-01…04 (M1) | §19.16 |
 | GATE-RMX-MEAS-01 | M2: scale bias vs overbatching diagnosed when separable, else NonIdentifiable; no rewrite | §19.16 |
@@ -14841,6 +14850,7 @@ Generated from the part registers: 217 gates. Each gate's arithmetic, inputs and
 | GATE-SCORE-01 | Proper-score fixtures: floored log refused, grid propriety, CRPS known answers (M0) | §10.7 |
 | GATE-SCORE-01-CONC | variance-tree terms and the residual sum exactly; the residual credits no desk | §28.16 |
 | GATE-SEAL-01 | ≥ 20 sealer attacks, 0 successes: M0 keys, commitments; M1 all, FX-NONINT-01, VoiLedger, diffs | §27.22 |
+| GATE-SEAL-LIVE-01 | M0: the running sealer resists the M0 attacks from a second user account; separation is measured | §44.14 |
 | GATE-SILO-01 | M2: 20/20 discharge-history fixtures, 0 withdrawals beyond accessible mass | §15.8 |
 | GATE-SOLVE-01 | M1: 100/100 smoke LPs vs HiGHS plus six adversarial families with exact certificates | §31.8 |
 | GATE-SOLVE-02 | M2: ≥ 40/50 FC-2 campaign instances within 2% of HiGHS; IE band, n = 100 resample, a second IE is terminal | §31.8 |
@@ -14852,6 +14862,8 @@ Generated from the part registers: 217 gates. Each gate's arithmetic, inputs and
 | GATE-STACK-01 | Planted verdict enum fails build; Shadow sim_only refuses 401; determinations scoped (M0) | §11.7 |
 | GATE-SUB-DRIFT-01 | quarterly: a dated sibling drift record with every HEAD move decided | §30.11 |
 | GATE-SUITE-CONF-01 | M0 FC side, M2-M3 sibling legs: one corpus decodes identically; MassLb and Cx schemas fail | §35.10 |
+| GATE-TAPE-OPS-01 | M0, then monthly: every lane act done in its window or recorded as missed; 0 unexplained gaps | §44.14 |
+| GATE-TAPE-SETTLE-01 | M1: six tapes settle a hand-computed month exactly; revisions, suppressed cells and late captures named | §44.14 |
 | GATE-TERM-01 | M2: 30/30 terminal cutoff, demurrage and in-transit fixtures (B4-01 family 10) | §16.8 |
 | GATE-TICKET-LIMIT-01 | No code path constructs a default DischargeTerm (M0) | §9.7 |
 | GATE-TIME-01 | one transcript yields one virtual-time trace on both targets | §28.6 |
@@ -14870,6 +14882,7 @@ Generated from the part registers: 217 gates. Each gate's arithmetic, inputs and
 | GATE-TWIN-LANE-01 | TwinAdmission gate (M3, rerun M4): IUT, both lanes beat seasonal naive at one-sided 0.025 over 12 one-month-ahead first prints from t0; IE if short | §34.9 |
 | GATE-TWIN-MSE-01 | M1/M2 multiple-systems simulation: nominal-90% coverage ≥85% per family or PI bounds ship | §34.9 |
 | GATE-TWIN-RECON-01 | M1 constraint-split and reconciliation fixtures FX-TWIN-RECON-01..05 | §34.9 |
+| GATE-TWIN-TABLE-01 | M1: 83 facilities rebuilt byte-identically from the archived file, every cell traced, distances to 1 m | §44.14 |
 | GATE-TZ-01 | DST fold/gap, rule-change and month-boundary civil-time fixtures; unpinned refuses (M0) | §8.11 |
 | GATE-UNIT-01 | 59/59 planted basis errors incl. FX-CAP-MEAS-01; Exact bridges round-trip on 10⁶ values (M0) | §8.11 |
 | GATE-UPSTREAM-01 | M1: KILN_FUELS packs and one oracle test proposed upstream | §32.9 |
@@ -15006,10 +15019,11 @@ exit and reentry evidence (§36.4). The table below indexes them.
 Every OPEN item carries an owner, a deadline milestone and a fail-closed default in its section. The three owner
 decisions in §0.3 come first.
 
-154 OPEN items (4 already closed and kept for the record), plus the §0.3 owner decisions.
+161 OPEN items (5 already closed and kept for the record), plus the §0.3 owner decisions.
 
 | ID | Meaning | Section |
 |---|---|---|
+| OPEN-ARCHIVE-01 | where is the second copy of local-only captures? default: a second local volume the owner names | §44.5 |
 | OPEN-AS-MEANING | closed by the brief: real runtime use, option (b) (ADR-SUB-06) | §30.12 |
 | OPEN-AS-NEXT | the next asupersync release (lab gate, DPOR); default stay on =0.7.0 | §30.12 |
 | OPEN-AUTH-1 | vendor non-actuation statements for L3 objects (default: every L3 reaches L2) | §28.17 |
@@ -15088,6 +15102,8 @@ decisions in §0.3 come first.
 | OPEN-KILN-6 | ncCaO and ncMgO origin evidence per tenant (residual carbonate vs non-carbonate input) | §14.10 |
 | OPEN-KILN-7 | Single-set ΔH for dehydroxylation and clinker-phase formation (E144) | §14.10 |
 | OPEN-LIC-FC-OWN | FC's own LICENSE text | §30.12 |
+| OPEN-LOOP-01 | may the first closed loop start before the M0 exit? default: no | §44.10 |
+| OPEN-M0-VERIFY | does an M0 terminal record need independent verification? default: yes, every M0 gate | §44.12 |
 | OPEN-MAT-1 | ACI 209, fib, C1074, Schindler–Folliard constants and bands | §18.15 |
 | OPEN-MAT-2 | paired transient workability and air data | §18.15 |
 | OPEN-MAT-3 | site reference set for diffusion, carbonation, ASR, frost | §18.15 |
@@ -15143,6 +15159,7 @@ decisions in §0.3 come first.
 | OPEN-SCM-5 | Silica fume, ground-glass and metakaolin data; C1240 and C1866 pins | §17.9 |
 | OPEN-SCM-6 | Cost, yield and lead-time priors for dryer, separator, grinder, calciner nodes | §17.9 |
 | OPEN-SCM-7 | GATE-SCMNET-01 margin m_SCMNET and planning effects; FC-2 lead, due M2 before any pilot; default no IE, a straddle fires BudgetExceeded | §17.9 |
+| OPEN-SEAL-HOST | may a second OS account be created for the sealer? default: not created; confirmation refuses 618 | §44.7 |
 | OPEN-SILO-1 | Silo geometry, heel and flow regime per tenant bin | §15.9 |
 | OPEN-SUB-ED25519 | closed with the rider (IR-13); no ed25519 in the core | §30.12 |
 | OPEN-SUITE-HOME | where suite-schemas lives once two siblings conform; default FC's repository | §35.10 |
@@ -15150,6 +15167,8 @@ decisions in §0.3 come first.
 | OPEN-SURF-2 | frozen GATE-AGENT-01 templates and seeds | §29.11 |
 | OPEN-SURF-3 | material lift, KILL-SURF-ERGO and GATE-WORKBENCH-01 (5 pp; $/task at 1% of CLI S; pilot fixed) | §29.11 |
 | OPEN-SURF-4 | GATE-WORKBENCH-01 participants (owner, M2; default NotRun{no_participants}) | §29.11 |
+| OPEN-TAPE-01 | may a PPI workbook captured late but last modified on release day settle its pairs? default: no | §44.3 |
+| OPEN-TAPE-02 | who runs the release calendar? default: no scheduler; each session runs tape_due.py first | §44.3 |
 | OPEN-TERM-1 | Dollar-year of the $0.46/t-mile prior | §16.9 |
 | OPEN-TERM-2 | Charter-party and rail-tariff terms per tenant lane | §16.9 |
 | OPEN-TERM-3 | Chapter 99 duty layers and AD/CVD by origin | §16.9 |
@@ -15162,6 +15181,7 @@ decisions in §0.3 come first.
 | OPEN-TWIN-LPMS | USACE LPMS & WCSC code 5220 verification (Data, M2, TRN-04 + USGS-17 fallback) | §34.10 |
 | OPEN-TWIN-PEAKCO2 | Multi-year RY2019-23 GHGRP harvest & retired-kiln guard (Data, M1, KILL-TWIN-CAP) | §34.10 |
 | OPEN-TWIN-RMXUNIT | Ready-mix population unit, status universe and list units (Data, M1, PI bounds only) | §34.10 |
+| OPEN-TWIN-TERM | which public source lists cement terminals? default: none shown; terminals reported Incomplete | §44.13 |
 | OPEN-UNIT-1 | Subpart H short-to-metric constant; P3C, Week 1; default regulatory recomputation refuses | §8.11 |
 | OPEN-UNIT-2 | Specimen-size and cure bridges; P3B, M1; default none, mixing refuses | §8.11 |
 
@@ -15269,6 +15289,7 @@ nothing, and the claim the gate would license stays refused, which is the fail-c
   | Specification and capsule (IR-21, IR-22) | GATE-SPEC-EXEC-01, GATE-CAPSULE-01, GATE-KILL-COHERENCE-01, GATE-MS-DAG-01, GATE-ENV-01 (example decode) |
   | Authority | GATE-OT-01 parts (a)–(c): the registry scan, the closure scan and the route manifest |
   | Continuous | GATE-SCOPE-01, GATE-CONTRACT-01, GATE-FQ-IFACE-00 |
+  | Evidence on the real artifact (IR-31; §44) | GATE-HEAD-GREEN-01, GATE-REC-KEEP-01, GATE-TAPE-OPS-01, GATE-ARCHIVE-DUR-01, GATE-RIGHTS-EV-01, GATE-SEAL-LIVE-01, GATE-M0-VERIFY-01 |
 
 - **Deliverable.** A fresh agent of any model family can run `fconc doctor`, `fconc robot-docs` and `fconc forecast
   lanes` from the docs alone. At M0 this is checked by GATE-ENV-01's example decode and a recorded smoke run of the
@@ -15297,6 +15318,7 @@ nothing, and the claim the gate would license stays refused, which is the fail-c
 | Agency and surface | GATE-TIME-01, GATE-OT-01 (positive cases), GATE-ENV-01, GATE-ROBOT-01, GATE-PARITY-01 and GATE-AGENT-01 (CLI parts), GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | Twin (Track 2) | GATE-TWIN-ER-01, GATE-TWIN-ER-02 (hard pairs) and GATE-TWIN-CAP-01 (first pass), each M1, or M2 under KILL-WEDGE-SPLIT; GATE-TWIN-CLOSE-01, GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
 | Seam | GATE-FQ-IFACE-00, which runs at every milestone |
+| Bridge (IR-31; §44) | GATE-TAPE-SETTLE-01, GATE-DSP-INVAR-01, GATE-LOOP-01, GATE-TWIN-TABLE-01 |
 
 **Kills tested at M1:**
 - KILL-GYM-SEAL (full battery), KILL-GYM-CTRL (IR-27 F15), KILL-GYM-ACC (B6 legs (i) futility and (ii) worst-cell
@@ -15447,12 +15469,12 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-014 | `fconc-sealer` under its own OS user; the seal attack suite | BD-008 | GATE-SEAL-01 (M0 leg: admission, keys, commitments, transcript) |
 | BD-015 | f′cr and acceptance-criterion calculators in `fconc-core::acceptance` (toy fixtures) | BD-005 | GATE-QUAL-FCR-01, GATE-QUAL-CRIT-01, GATE-QC-LB-01 (toy) |
 | BD-016 | OT registry and closure scans, route manifest | BD-004 | GATE-OT-01 parts (a)–(c) |
-| BD-017 | **M0 exit review** | BD-001…BD-016 (including BD-002a), BD-054…BD-063 | every §41.1 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited |
+| BD-017 | **M0 exit review** | BD-001…BD-016 (including BD-002a), BD-054…BD-063, BD-091, BD-092, BD-094…BD-097, BD-100, BD-101 | every §41.1 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited |
 | BD-017a | Frozen policy interpreter; baselines and published heuristics compile | BD-017, BD-021 | GATE-GYM-EXPR-01 |
 | BD-018 | Materials reader, seed-v1 at a pin, cards, KATs; matdb parity against frankensim's pinned `xtask matdb-pack` (Oracle posture) | BD-017 | GATE-KAT-FSIM-01, GATE-MATDB-01 (M1) |
 | BD-019 | Upstream proposal: KILN_FUELS packs plus one oracle test | BD-018 | GATE-UPSTREAM-01 |
 | BD-020 | Simplex with exact verification; raw-mix and mix LPs | BD-017 | GATE-SOLVE-01 |
-| BD-021 | DES kernel, fleet, plants, jobsites, traffic draws; load freshness, spine round trip and id mixing; LabRuntime seed sweep | BD-017 | GATE-GYM-DET-01, GATE-FRESH-01, GATE-SPINE-RT-01, GATE-ID-MIX-01, GATE-LAB-01 |
+| BD-021 | DES kernel, fleet, plants, jobsites, traffic draws; load freshness, spine round trip and id mixing; LabRuntime seed sweep | BD-017, BD-099 | GATE-GYM-DET-01, GATE-FRESH-01, GATE-SPINE-RT-01, GATE-ID-MIX-01, GATE-LAB-01 |
 | BD-022 | Load limits (state × axle), HOS, perishability, returned concrete | BD-021, BD-007 | GATE-RMX-LOAD-01, GATE-RMX-HOS-01, GATE-RMX-PERISH-01, GATE-RMX-RET-01 |
 | BD-023 | Sim dispatch controller and exact small-instance oracle | BD-021, BD-020 | GATE-RMX-ORACLE-01 |
 | BD-024 | Strength truth axes in the orthogonal array; water and mass balance; material cost and ranking | BD-018, BD-021 | GATE-GYM-OA-01, GATE-MAT-BAL-01 (FC-1), GATE-YIELD-PLANT-01, GATE-MAT-COST-01, GATE-MAT-RANK-01 |
@@ -15464,19 +15486,19 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-030 | Quality-season acceptance gate (Sim); matched comparison; low-break court | BD-025, BD-026, BD-027, BD-064, BD-066 | GATE-B6-ACC-01: a receipt, an `InsufficientEvidence` verdict, or KILL-GYM-ACC; GATE-QC-LB-01 (planted), GATE-QC-MATCH-01 |
 | BD-031 | Action classes, OT positive cases, virtual time | BD-013, BD-016 | GATE-OT-01 (positive cases), GATE-TIME-01 |
 | BD-032 | Agent ergonomics: envelope, robot-docs, the fresh-agent task suite (CLI) | BD-013, BD-031, BD-060 | GATE-ENV-01, GATE-ROBOT-01, GATE-AGENT-01 and GATE-PARITY-01 (CLI parts) |
-| BD-033 | Twin ER census and closure KATs | BD-003, BD-058 | GATE-TWIN-ER-01, GATE-TWIN-CLOSE-01 |
+| BD-033 | Twin ER census and closure KATs | BD-003, BD-058, BD-094, BD-102 | GATE-TWIN-ER-01, GATE-TWIN-CLOSE-01 |
 | BD-034 | Capacity posterior (first pass); twin admission lane started | BD-033, BD-009 | GATE-TWIN-CAP-01 (first pass); the twin forecaster's first forecast registered (t0). t0 is due with this bead, and each month it slips moves GATE-TWIN-LANE-01's earliest date by a month (IR-28 G07) |
 | BD-035 | FQ seam schema-diff warning; Fence ingest and join refusals; price-book replay; regulatory and CO₂ fixtures (M1 part) | BD-002, BD-006 | GATE-FQ-IFACE-00, GATE-FENCE-01 (ingest and join rows), GATE-MKT-02, GATE-REG-01, GATE-REG-02, GATE-REG-03, GATE-CO2-01 |
-| BD-064 | Estimator admission, terminal inventory, size checks, admitted designs, noninterference; the full seal battery; the M1 economic leg | BD-025 | GATE-SEAL-01 (full battery with FX-NONINT-01), GATE-ECON-01 (M1), GATE-POST-02, GATE-GYM-TERMINAL-01 (Pour, Quality), GATE-GYM-SIZE-01, GATE-GYM-DESIGN-01, GATE-GYM-NONINT-01, GATE-RMX-NONINT-01 |
+| BD-064 | Estimator admission, terminal inventory, size checks, admitted designs, noninterference; the full seal battery; the M1 economic leg | BD-025, BD-096 | GATE-SEAL-01 (full battery with FX-NONINT-01), GATE-ECON-01 (M1), GATE-POST-02, GATE-GYM-TERMINAL-01 (Pour, Quality), GATE-GYM-SIZE-01, GATE-GYM-DESIGN-01, GATE-GYM-NONINT-01, GATE-RMX-NONINT-01 |
 | BD-065 | CAP-CEGIS discrete search; kiln array tiers | BD-024 | GATE-CEGIS-01 (discrete), GATE-KILN-OA-01 (alias tiers) |
 | BD-066 | Quality cases on `Micro-Drum-01`: the recompute that fixes the PC-GYM-4/5 cell levels, specimen pre-assignment, exposure chain and protocol season fuzz, all before the control audit and the B6 receipt (IR-28 G12) | BD-017a, BD-024, BD-025, BD-059 | GATE-QC-PROT-01 (season fuzz), GATE-QC-SPECIMEN-01, GATE-QC-EXPO-01, GATE-QC-RECOMP-01 (Micro-Drum) |
 | BD-067 | Water adjustment protocols, reservations, curing applicability, water compartments | BD-022 | GATE-RMX-WATER-01, GATE-RMX-RESV-01, GATE-MAT-WATER-01, GATE-MAT-CURE-01 |
 | BD-068 | matdb claim admission and rights matrix; solver certificates; capacity measures | BD-018, BD-020 | GATE-MATDB-CLAIM-01, GATE-MATDB-LIC-01, GATE-SOLVE-CERT-01, GATE-MILL-CAP-01, GATE-KILN-SPECIES-01 (kernels) |
-| BD-069 | Forecast inference and learning; physical genealogy; determinations on submittals | BD-058, BD-024, BD-068 | GATE-FCST-SEQ-01, GATE-FCST-SIZE-01, GATE-CAL-01, GATE-LEARN-01, GATE-GEN-01 (physical), GATE-UU-01 (kernels), GATE-DETERM-01 (submittals), GATE-NUMPROF-01 |
+| BD-069 | Forecast inference and learning; physical genealogy; determinations on submittals | BD-058, BD-024, BD-068, BD-093 | GATE-FCST-SEQ-01, GATE-FCST-SIZE-01, GATE-CAL-01, GATE-LEARN-01, GATE-GEN-01 (physical), GATE-UU-01 (kernels), GATE-DETERM-01 (submittals), GATE-NUMPROF-01 |
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01 |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -15525,13 +15547,329 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-089 | Scripted FA double and Sim outbox: deterministic `fa --json` replies, and the `fa_intent` and `fa_bridge` `ToyFixture` legs that the M2 FA legs run on (IR-28 G06) | BD-036, BD-008 | the double replays FX-FA-POST-01 and FX-FA-STAT-01 deterministically, and the Sim outbox journal survives a scripted crash, ready for BD-044's and BD-077's M2 legs |
 | BD-088 | TUI and operating workbench: `fconc-tui`, `fconc workbench serve`, its panes and first-divergence trace (WP-23, WP-33) | BD-036, BD-069, BD-070, BD-087 | the workbench renders a Sim world's timeline and GATE-GEN-01's divergence trace through FC's decoder, ready for BD-046b's parity and lossless legs |
 | BD-090 | Gate-record writer and end-to-end harness: `fconc-core::gaterec` (`GateRecord`, `GateVerdict`, `RunLogEvent`) and the JSON-lines run log that every gate's e2e test writes through (FMT-GATEREC-1; IR-29) | — | FX-GATEREC-01 passes: a record recomputes byte-identically from its run log alone, and an edited record or log fails; the harness runs a gate's positive and negative e2e and writes both records |
+| BD-091 | Green HEAD and kept gate records: repair the sealer build and the four red checks, then `tools/head_green.py` | BD-090 | GATE-HEAD-GREEN-01, GATE-REC-KEEP-01; the sealer compiles and its own tests run (§44.2) |
+| BD-092 | Forecast tape operations: `tape_due.py`, the release calendar, the miss record, and the January 2027 acts | — | GATE-TAPE-OPS-01; every January 2027 act of §44.3 done in its window or recorded as missed; OPEN-TAPE-01 and OPEN-TAPE-02 answered or their defaults recorded |
+| BD-093 | Settlement and scoring for the five registered lanes that have none (USGS origin and clinker, C30, ready-mix, MSHA) | BD-092 | GATE-TAPE-SETTLE-01; `forecast_lanes.py --check` passes (§44.4) |
+| BD-094 | Durable first prints: recover or record the five missing captures, then a two-volume store | — | GATE-ARCHIVE-DUR-01; a recovery or loss record for each of the five missing files; OPEN-ARCHIVE-01 answered or its default recorded (§44.5) |
+| BD-095 | Real rights evidence: remove 18 placeholder digests, archive the terms, and check the real registry | — | GATE-RIGHTS-EV-01 (§44.6) |
+| BD-096 | The sealer under attack while it runs: measured separation, its own clock, bounded feedback, no stalls | BD-091 | GATE-SEAL-LIVE-01; OPEN-SEAL-HOST answered or its default recorded (§44.7) |
+| BD-097 | Close M0: settle the scope of each open M0 gate, reopen what regressed, and build the M0 remainders | BD-091, BD-095 | each open §41.1 gate has a written M0 remainder and that remainder is built; no M1 text is left in an M0 bead; every M0 gate bead has a kept record (§44.8) |
+| BD-098 | Dispatch engines fit for scoring: one deadlock, four documented simplifications, and property tests | BD-017, BD-091 | GATE-DSP-INVAR-01; FX-DSP-FIT-01…05 fail before the change and pass after it (§44.9) |
+| BD-099 | The first closed loop: a seeded day, a dispatcher interface, two policies, dollars, and a paired comparison | BD-017, BD-098 | GATE-LOOP-01; an outside process plays one day through the same interface; OPEN-LOOP-01 answered or its default recorded (§44.10) |
+| BD-100 | Surfaces that tell the truth: `doctor`, release verification, ledger recovery and status text | BD-091 | each of the five items of §44.11 is repaired, with a test that failed before the repair |
+| BD-102 | The first plant table: 83 active US cement facilities from the archived MSHA file, traced cell by cell, with distances | BD-095 | GATE-TWIN-TABLE-01; OPEN-TWIN-TERM answered or its default recorded (§44.13) |
+| BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes
 round (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and
 BD-089 is M2 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no
-dependencies, and every gate's end-to-end test writes its record through it. New beads are numbered so that
+dependencies, and every gate's end-to-end test writes its record through it. BD-091…BD-102 come from the reality
+check of 2026-12-22 (IR-31; §44): BD-093, BD-098, BD-099 and BD-102 are M1 work and the others are M0. New beads are
+numbered so that
 the existing ids keep their meaning; dependencies, not numbers, give the order.
+
+## 44. The reality-check bridge (2026-12-22; IR-31)
+
+This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each
+gap. Its beads are BD-091…BD-102 in §43. It adds no product scope: every item repairs, proves or connects something
+§41 already promises, or keeps evidence that cannot be collected twice.
+
+### 44.1 What the check found, and the rule it adds
+
+- **Real and useful.** `fconc` compiles. It has 46 read-only verbs over exact calculators (mix, raw mix, acceptance,
+  load limits, driver hours, economics), two dispatch replay engines and a crash-tested ledger. 392 public forecasts
+  are registered, and each was witnessed before its cutoff.
+- **Not built.** No `fconc-world`, `fconc-gym` or `fconc-materials` crate exists. No code generates a day of orders,
+  no policy interface exists, no policy has been scored, and no plant record has been computed from real data.
+- **Broken.** `fconc-sealer` calls its own functions with the wrong arguments since merge 276b06a (2026-12-13).
+  `check-all` at b4231ae passes 58 of 62 checks. The four failures are in GATE-CONTRACT-01 and GATE-TICKET-LIMIT-01,
+  whose beads are closed, and in GATE-OT-01. GATE-SEAL-01 passes: its check searches source text and never runs the
+  sealer.
+- **Decaying.** The last capture is dated 2026-12-06. Two registered targets have been published since then (PPI for
+  November and StatCan ready-mix for October) and neither is archived. Five captures (1,508,229,476 bytes) are
+  missing from the local store.
+- **M0 is open for reasons no bead covers.** 33 of the 59 gates in §41.1 are closed. 19 open ones wait for an
+  independent verification that no bead assigns. The last closure was 2026-12-04, and 77 commits have landed since
+  2026-12-05.
+- **Rule (IR-31).** A gate checks the artifact it names, by running it, and not a description of the artifact. A
+  bead closes on a record made at a named commit, and that record is kept in the repository. A check that cannot
+  fail when the real artifact is broken is not evidence. Work whose data disappears if it is late comes first.
+
+### 44.2 A green HEAD and kept gate records (BD-091)
+
+- **Why.** Two branches changed the sealer's `validate_identifier` and `append_transcript`. The merge kept the
+  callers of one and the signatures of the other. Ten commits followed, several with partial test claims, because
+  the full build was being killed for memory. On 2026-12-22 the CLI built remotely with `-j 1` in 13.5 minutes.
+- **First step.** Repair the five call sites in `crates/fconc-sealer/src/lib.rs`: three `validate_identifier` calls
+  need a length (128), and the `PinBound` and `CampaignClosed` entries need named JSON fields. Then run the sealer's
+  own tests.
+- **Second step.** Clear the four red checks and five clippy errors (`collapsible_if` in `dispatch/simulation*`).
+  Fix the code, or a checker shown to be wrong; never loosen a pass rule. `fconc-cli` emits refusals 117 and 864,
+  which belong to `fconc-core`; `noclaim.rs` uses module `claim`; the checker cannot read two `DischargeTerm::new`
+  calls; and GATE-OT-01 counts the sealer's `UnixStream` as a network API, while §27.8 requires that socket, so name
+  the exception.
+- **The green record.** `tools/head_green.py` runs, one at a time through `rch`: the workspace build, all tests,
+  clippy, the generated-file check, the `tools/week1` tests and `check-all`. It records the commit, worker, exit
+  codes and counts.
+- **It reads `rch` correctly.** `queue_timeout` means the command never ran: record `NotRun` and retry. A remote
+  exit of 0 whose binary could not be copied to a Mac (RCH-E327, local exit 102) is a pass.
+- **Kept records.** `check-all` writes to `target/gate-records`, which git ignores, so no terminal record survives.
+  A closing gate's record goes to `archive/gate-records/<gate>/<commit>.json` with its run log, and `fconc-verify`
+  recomputes it.
+- **Cost control.** One full record covers every bead closed at that commit, and each milestone exit needs one. In
+  between, run the crates touched and say so. No CI workflow is added.
+
+### 44.3 Tape operations: capture, register, witness, on time (BD-092)
+
+- **Why.** H-000 is judged at Month 24 on first prints. A first print that was not captured, or a target that was
+  not registered before its cutoff, is lost for good. The tools exist; nothing says when to run them.
+- **`tape_due.py`** (offline; the clock is an argument) reads the release calendars already in the lane writers, the
+  capture manifest and the tapes. For each lane it prints the next act, its window and one state: `NotYetPosted`,
+  `Upcoming`, `Due`, `Done` or `Missed`. It exits nonzero when an act is due within 3 days or was missed unrecorded.
+- **A miss is data.** `archive/forecasts/misses.jsonl` records the lane, target, window and cause, and it is
+  append-only. A missed target counts against the lane's planned n; it is never dropped in silence.
+- **Calendar, UTC** (from the writers' tables; re-read the publisher's page before relying on a date):
+  - PPI (lane 03): December target witnessed before 2027-01-12T13:30; capture on 2027-01-14 (New York date).
+  - C30 (lane 04): capture the November print after 2027-01-04T15:00; next target witnessed before 2027-01-30T15:00.
+  - Ready-mix (lane 07): capture October before 2027-01-15T13:30, when the table is revised; November target
+    witnessed before 2027-01-13T13:30.
+  - USGS cement (lanes 01 and 02): November target witnessed before 2027-01-14T00:00, once a September report is
+    captured.
+  - MSHA (lane 08): first-quarter target witnessed before 2027-04-15T00:00.
+- **OPEN-TAPE-01.** The November PPI workbook was not captured on its release day. If its HTTP Last-Modified still
+  reads 2026-12-15, may it settle the six registered pairs? Default: no. It stays `RetrospectiveEdition` and
+  uncounted.
+- **OPEN-TAPE-02.** Who runs the calendar? Default: no scheduler is installed; each session runs `tape_due.py`
+  first.
+
+### 44.4 Settlement for every registered lane (BD-093)
+
+- **Why.** 392 rows are registered and settlement code exists for one lane, PPI, which holds 12 of them. The other
+  380 rows would reach their release date with nothing able to score them.
+- **Order.** The captures of §44.3 cannot wait; this code can be written later and run on the archive.
+- **What each lane needs.** One module per lane (USGS, C30, StatCan, MSHA) that reads an archived first print, finds
+  the registered series, and computes the outcome with the same transform the registration used. It returns
+  `Resolved`, `PendingOriginalRelease`, `RetrospectiveEdition`, `Missed` or `ConflictingEditionVersions`, as the PPI
+  module does.
+- **Scoring.** The registered score is the weighted quantile score, for the candidate and the baseline, in exact
+  decimal arithmetic. The result is a per-row loss difference. It is never a skill claim: the lanes stay
+  `DescriptiveOnly` until their registered analysis (§10.7).
+- **Known answers.** Each lane has a hand-computed settlement from an archived earlier month. A planted revision
+  (the same file with one changed cell) must come out as `RetrospectiveEdition` or `ConflictingEditionVersions`.
+- **Unavailable cells.** A suppressed, withheld or missing published value is its own outcome. It is not zero, and
+  it does not remove the row from the denominator.
+- **Import.** Settlements are written as JSON lines that `fconc-ledger` can import with the registrations, so the
+  tape has one history. `lanes.json` is regenerated in the same change; today its `--check` fails.
+
+### 44.5 Durable first prints (BD-094)
+
+- **Why.** Five manifest rows point to `$BIG_SCRATCH`, a scratch directory, and none of the five files is there:
+  EPA-01 (1.37 GB, all FRS facilities), EPA-16, EIA-01, EIA-02 and MSHA-02. `verify_capture.py --all` exits 8 on
+  them. The plant census (BD-033) and the mill-hours re-derivation read these files.
+- **Step 1: try to recover.** Search the known disks and backups for each file by digest. Then fetch each URL again.
+  If the bytes match the recorded SHA-256, restore the file. If they differ, archive them as a new vintage.
+- **Step 2: record the loss.** A file that cannot be matched gets a loss record: what it was, what depended on it,
+  and which later vintage replaces it. The manifest row stays. A replacement is never presented as the original
+  capture.
+- **Step 3: a real store.** Local-only objects move to a directory that is not scratch, on two volumes, named by
+  digest. The manifest names the store by a logical name, not by an environment variable that means "temporary".
+- **Step 4: check it.** `tape_due.py` calls the verifier, so a missing or altered object is seen in the next session
+  and not at the milestone exit. The check reads sizes every time and hashes every object at least once a month.
+- **OPEN-ARCHIVE-01.** Where is the second copy? Default: a second local volume the owner names; until then the gate
+  stays open. Nothing is uploaded to an outside service without the owner's decision.
+
+### 44.6 Rights evidence that is real (BD-095)
+
+- **Why.** `registries/sources.toml` grants rights for 19 sources. The rule is that a source without a terms digest
+  has only `Access`. In the file, 12 digests are the SHA-256 of an empty string, 6 are typed patterns such as
+  `a1b2c3d4…`, and 1 is empty. GATE-DATA-01 passed because its fixtures are synthetic; nothing reads the real file.
+- **Step 1: remove the false evidence.** Set all 18 placeholders to empty. The rule then refuses every operation but
+  `Access` for them, which is the honest state until step 2.
+- **Step 2: collect the terms.** For each source, save the publisher's terms page or licence file under
+  `archive/terms/<sha256>/`, with its URL and capture time. A federal work with no terms page records the statute it
+  relies on (17 U.S.C. 105) and the publisher's own statement, saved the same way.
+- **Step 3: read the real registry.** `check-data-rights` loads `registries/sources.toml`, resolves every digest to
+  a stored file and hashes it. It refuses the digest of empty input by name, and a digest with no stored file.
+- **Step 4: re-derive the grants.** Each per-operation grant cites the clause that supports it. A grant without a
+  clause becomes `Unknown`.
+- **Effect on work in progress.** Mirroring and analysis of public federal data continue under `Access` while step 2
+  runs; publishing a derived database waits for its grant. If the owner rules differently, the ruling is recorded.
+
+### 44.7 The sealer, attacked while it runs (BD-096)
+
+- **Why.** No score is trustworthy unless the sealer holds. Its CONTRACT.md says openly that the operator sets
+  "separated" by hand and that peers are not authenticated. GATE-SEAL-01 passes anyway: its check looks for strings
+  in source files. Quotes are unlimited and each toy score comes back at once; §27.8 wants them at the deadline.
+- **Separation is measured.** At start the sealer compares its own user id with the owner and mode of its secret
+  directory. On each connection it reads the peer's user id from the socket. Same user, or a directory others can
+  read, means `absent`. The flag is deleted. Every receipt states the measured status.
+- **The sealer owns time.** Today the client supplies the simulated instant that decides whether a quote has
+  expired. Expiry and deadlines move to the sealer's own clock; a test clock needs a test-only feature.
+- **Feedback is limited.** In confirmation, a campaign yields nothing before it closes. In discovery, every answer
+  leaks information about the hidden cases, so a policy can be fitted to them by asking often. Default: a fixed
+  number of scored admissions per campaign, set before the first. The registered alternative is the Ladder rule
+  (Blum and Hardt, 2015): a score is shown only when it beats the best shown score by a set step, which bounds the
+  harm from many tries.
+- **It stays available.** A client that connects and sends nothing is dropped after a timeout and blocks nobody.
+- **The battery** starts the shipped binary and runs the M0 attacks of §27.22 from a second user account. Where a
+  host has no second account, the record says `NotRun`, separation stays `absent`, and confirmation refuses 618.
+- **OPEN-SEAL-HOST.** The second account needs the owner's administrator rights. Default: not created. Under that
+  default this gate has no terminal record and M0 cannot close, so ask first. A Linux worker would also do.
+
+### 44.8 Closing M0: settle each gate's scope and finish it (BD-097)
+
+- **Why.** M0 is the plan's only priority until it closes (PM-CON-01), and it cannot close today. The remaining work
+  is mostly small, but it is mixed with M1 work in the same beads, and 19 beads wait for a verifier nobody is
+  assigned.
+- **Step 1: settle scope.** For each open M0 gate, write the M0 remainder in one line. Move the rest to the gate's
+  existing M1 leg. Text that cites M1 is in REF-01, SEAL-01, POST-01, DETERM-01, UU-01, QC-RECOMP-01,
+  KILN-SPECIES-01, REG-05, REG-06, TWIN-IDENT-01, LEDGER-01 and CONS-01. No M0 requirement is dropped.
+- **Step 2: finish the true M0 remainders.** These include the kill at each named publish boundary (CRASH-01), the
+  compile-fail harness for units (CONS-01), a sandbox proof that egress is unreachable (OT-01 part c), a recorded
+  DSR dry run (REL-DSR-01), the import of the tape into the ledger (FCST-01), and the date fields of older captures
+  (DATA-02).
+- **Reopen what regressed.** GATE-CONTRACT-01 and GATE-TICKET-LIMIT-01 fail at b4231ae. Their beads are reopened
+  until the green record passes, and GATE-DATA-01's until §44.6 is done. A closed bead with a failing gate is a
+  false record.
+- **Not in this bead.** Verification by another session is §44.12. This bead ends when each M0 gate has its final
+  code and its own kept record, so the verifier is given a finished thing.
+
+### 44.9 Dispatch engines fit for scoring (BD-098)
+
+- **Why.** Both engines follow CONTRACT.md, which was written to replay a supplied day. Scoring a policy needs more:
+  it may see only what has been revealed, and one bad event must not end the day.
+- **One defect** (`dispatch/simulation.rs`). Waiting loads take trucks in load-id order; the pump serves in customer
+  order. After an outage one truck can take the later load and wait on site for the earlier load, which needs that
+  truck, until the window closes. Traced by hand, not yet run: one truck, loads `b` then `a`, batches planned at 0
+  and 15, plant closed from 0 to 20. Run it first; if both are delivered, record that and drop this item. This fix
+  may land before M0 exit.
+- **Four documented simplifications.** Change contract, tests and code together, or add a scoring mode.
+  1. Holds may use supplied delays and outages that have not happened yet (`earliest_finish`).
+  2. One fixed trip in conflict withholds all new dispatch (`replan.rs`, with a test). Keep that where occupancy is
+     unknown; otherwise withhold only the pours that share the resource.
+  3. Retained concrete keeps its truck for the rest of the run. Add a disposal step with a supplied time and cost.
+  4. A load audit must name the exact departure microsecond. Let the engine set it; keep the reading's own window.
+- **Properties that catch the whole class**, each run on 10⁴ seeded scenarios:
+  - *Renaming*: changing load, truck or pour ids changes nothing but the names.
+  - *No foresight*: two scenarios that agree on all that is revealed by time t give the same decisions up to t.
+  - *Progress*: a run ends with every load delivered, or with a named cause. A cycle of resources each waiting for
+    the next is a defect and reports the cycle.
+  - *Conservation*: ordered yards = delivered + retained + unbatched, at every event.
+  - *Time shift*: moving every clock by the same amount moves every result by that amount.
+
+### 44.10 The first closed loop (BD-099)
+
+- **Why.** The product is agents running simulated assets and being scored. No path does this end to end, and the
+  plan first reaches one at BD-029, after eight other beads. This bead builds the thinnest complete path first;
+  later beads widen a loop that already runs.
+- **The loop.** A seed makes one `Micro-Drum-01` day (3 plants, 35 trucks, about 113 loads). A `Dispatcher` sees
+  only what has been revealed and returns a decision. The engine plays the day. The economics module turns the
+  result into dollars. A report compares two dispatchers over the same days.
+- **Where it lives.** `fconc-world` is created and the dispatch engines move there from `fconc-core` (about 8,300
+  lines), as spine §S8 already places them. The controller sits in the engine that has real durations. One engine
+  remains; the finite one becomes its test oracle.
+- **Two policies.** BL-C2a (nearest plant, first come first served) and BL-C3 (the rolling repair controller). An
+  outside policy talks to the same interface as JSON lines over a pipe, so an agent can enter on day one.
+- **Draws.** Each random number is keyed by seed, stream, entity and index, with BLAKE3. A policy that makes
+  different choices still meets the same orders, traffic and pour rates, so paired differences are not noise from
+  shifted draws. The report states the gain: the ratio of the unpaired to the paired variance.
+- **What it may say.** Costs are supplied assumptions, listed in the report. Everything is `ToyFixture`, labelled
+  discovery, with no receipt and no frozen schema (ADR-PROG-11). It reports the paired mean difference, its
+  interval, the paired standard deviation and the run time per day. BD-027 uses that standard deviation to size the
+  first confirmation.
+- **OPEN-LOOP-01.** May this start before the M0 exit? Default: no; PM-CON-01 puts M0 first.
+
+### 44.11 Surfaces that tell the truth (BD-100)
+
+- **Why.** An operator or agent acts on what a command prints. These surfaces say too little, or accept too much.
+- **`fconc doctor`** prints the sealer as `NotIntegrated`. That is true, since the CLI has no connection to it, and
+  a test pins it. It must ask the sealer's socket and print `separated`, `absent`, `unreachable` or `not
+  configured`. Until BD-096 measures separation it prints `unmeasured`, never `separated`.
+- **`fconc-verify release`** requires only the gates named on its command line. With none named, a receipt with an
+  empty `passed_gates` list verifies. It must read the required list from `registries/gates.toml` for the milestone
+  and refuse when that list is empty. Gates on the command line may add to the list and never replace it.
+- **Ledger recovery** exists only as a Rust function, `durable::recover`. After a crash an operator can preview it
+  and cannot run it. Add a write verb that takes the exact checkpoint printed by the preview, and refuses any other.
+- **`tools/week1/PRELEDGER.md`** still describes recording through a GitHub workflow. Workflows are forbidden and
+  that one does not exist. Replace the section with the calendar procedure of §44.3.
+- **Status text.** `planning/STATE.md` stops at 2026-11-29, §0 still says no code exists, and bead counts are typed
+  by hand into two READMEs. A small script writes the counts from `br`, and `tools/head_green.py` fails when they
+  differ.
+- **Tests.** Each item has a test that fails on today's behaviour first. The doctor test runs against a live sealer
+  process, not a stub.
+
+### 44.12 Independent verification with planted breaks (BD-101)
+
+- **Why.** 19 M0 gates wait for a verifier and no bead assigns one. At least 13 others were closed on their author's
+  own run. The two gates this check opened in depth (GATE-SEAL-01's check and GATE-DATA-01) both pass while the
+  thing they protect is broken, so a pass alone is weak evidence.
+- **Who.** A session that wrote no part of the gate, with a different model family where one is available. Its
+  session id and model go in the record beside the author's.
+- **How.** From a clean copy at one commit, it runs the gate and sees it pass. Then it breaks the real artifact, not
+  a fixture, and runs the gate again. The gate must fail and name the break. The verifier picks the break from the
+  gate's pass rule without reading the gate's own tests, and restores the artifact afterwards.
+- **What it proves.** Every gate gets at least one break. Treating the breaks as independent draws, no miss in 59
+  puts the 95% upper bound on the chance that such a break escapes at 1 − 0.05^(1/59) = 4.95%. A miss reopens its
+  gate, and the repaired gate gets two new breaks.
+- **What it does not prove.** The bound covers breaks like the ones chosen. It does not say the pass rule is the
+  right rule; that stays with the owning section.
+- **OPEN-M0-VERIFY.** §41 does not say that a terminal record needs independent verification, while the beads do.
+  Default: it does, for every M0 gate.
+
+### 44.13 The first plant table (BD-102)
+
+- **Why.** The other half of the product is a national twin of real plants. Today it holds no plant. Delivered-cost
+  flows are planned for M2 (§34.3), and nothing before month 12 shows a user one real facility.
+- **What is already here.** The archived MSHA `Mines.zip` lists 83 active facilities with primary SIC 324100, each
+  with its own coordinates, in 34 state codes. Mill hours for the same 83 are already extracted for the MSHA
+  forecast lane.
+- **The table.** One row per facility: MSHA id, name, operator, state, coordinates, status, mill hours by quarter,
+  and for every cell the file digest, row and capture time. `fconc twin plants` prints it, and `robot-docs` explains
+  it.
+- **Distances.** Straight-line distance between each pair of facilities, labelled a lower bound on road distance. No
+  cost, tonnage or capacity is shown: hours are activity, not output.
+- **What it says about itself.** Each row is `observed` for what MSHA publishes and `unknown` for the rest: clinker
+  or grinding only, kiln count, capacity, and any terminal. The count is compared with the 91 and 84 record lists
+  and the 93 clinker plants of GATE-TWIN-ER-01, and each difference is listed. None is explained away.
+- **OPEN-TWIN-TERM.** Which public source lists cement terminals? None is archived. Default: the twin reports
+  terminals as `Incomplete` and shows none.
+- **What follows.** BD-033 resolves these rows against EPA records, once the files of §44.5 are recovered or
+  replaced.
+
+### 44.14 Gates of the bridge
+
+- **GATE-HEAD-GREEN-01 (M0; every bead closure and milestone exit).** `tools/head_green.py` at one commit: build,
+  all workspace tests, clippy, generated files and `check-all` all exit 0, with nonzero test counts for every crate
+  that has tests. FX-HEAD-GREEN-01 plants the merge 276b06a sealer and must fail; a refused remote run must record
+  `NotRun`.
+- **GATE-REC-KEEP-01 (M0).** Every closed gate bead has a record under `archive/gate-records/` that `fconc-verify`
+  recomputes from its run log. FX-REC-KEEP-01: a deleted, edited or wrong-commit record fails.
+- **GATE-TAPE-OPS-01 (M0, then every month).** Over the calendar window, each lane act is `Done` inside its window
+  or has a miss record; 0 unexplained gaps. FX-TAPE-OPS-01 replays 2026-12-15 with no PPI capture and must report
+  `Missed`; a clock one second before and after each cutoff must give different states.
+- **GATE-TAPE-SETTLE-01 (M1).** Each of the six tapes settles a hand-computed month exactly; a planted revision, a
+  suppressed cell and a late capture each give their named status; 0 rows vanish between registration and
+  settlement.
+- **GATE-ARCHIVE-DUR-01 (M0).** Every manifest object re-hashes from its store, or has a loss record; local-only
+  objects hash equal on two volumes. FX-ARCHIVE-DUR-01: one missing, one truncated and one altered object each fail.
+- **GATE-RIGHTS-EV-01 (M0).** Every non-empty terms digest in the real registry resolves to a stored file with that
+  hash, and every grant cites a clause. FX-RIGHTS-EV-01: the digest of empty input, a patterned digest and a missing
+  file are each refused, and the registry as it stood at b4231ae fails.
+- **GATE-SEAL-LIVE-01 (M0).** The shipped sealer binary, running, resists every M0 attack of §27.22 from a second
+  user account: 0 successes. FX-SEAL-LIVE-01: started as the same user, or with a readable secret directory, it
+  reports `absent` and confirmation refuses 618; an idle client does not delay another by more than the timeout.
+- **GATE-M0-VERIFY-01 (M0).** Every §41.1 gate has a verification by a session that did not write it, from a clean
+  checkout, with one pass and one failure on a planted break of the real artifact; survivors and the bound are
+  reported.
+- **GATE-DSP-INVAR-01 (M1).** The five properties of §44.9 hold on 10⁴ seeded scenarios each, and FX-DSP-FIT-01…05,
+  one per item listed there, fail at b4231ae and pass after the change.
+- **GATE-LOOP-01 (M1).** Two policies play the same 200 seeded days; a rerun is byte-identical; a policy compared
+  with itself gives a difference of exactly 0 on every day; changing one policy's choices changes no exogenous draw;
+  the dollar total of each day reconciles to its event log with zero residual.
+- **GATE-TWIN-TABLE-01 (M1).** The table rebuilds byte-identically from the archived file; every cell traces to a
+  file row; 83 rows; every distance equals an independent computation to 1 m. FX-TWIN-TABLE-01: a swapped coordinate
+  pair, a duplicated id and a row whose status is not Active are each caught.
 
 # APPENDICES
 
