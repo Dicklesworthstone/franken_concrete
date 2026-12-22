@@ -404,11 +404,20 @@ fn saved_optimal_results_reject_forged_physics_metadata_costs_and_dual_proofs() 
         *field_mut(&mut multipliers[0], "multiplier") = exact(-1, 1);
     });
 
+    // Key order inside `data` carries no meaning, so a reordered result still verifies.
     let mut reordered = solved.clone();
-    reverse_object_fields(&mut reordered);
+    reverse_object_fields(field_mut(&mut reordered, "data"));
     let saved = save("reordered-saved-objects", &reordered);
     let report = run("check", &input, Some(&saved), 0);
     assert_eq!(field(field(&report, "data"), "verified_optimal"), &Json::Bool(true));
+
+    // The envelope's own keys have one order (FMT-ENV-1), so reordering those is refused.
+    let mut envelope = solved.clone();
+    let Json::Obj(fields) = &mut envelope else { panic!("expected an envelope object") };
+    fields.reverse();
+    let saved = save("reordered-envelope", &envelope);
+    let refused = run("check", &input, Some(&saved), 8);
+    assert!(refused.encode().contains("is out of wire order"), "{}", refused.encode());
 }
 
 #[test]

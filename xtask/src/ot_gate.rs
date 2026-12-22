@@ -39,6 +39,12 @@ pub const NET_APIS: [&str; 8] = [
     "std::net", "TcpStream", "TcpListener", "UdpSocket", "UnixStream", "UnixListener", "UnixDatagram", "ToSocketAddrs",
 ];
 
+/// The files that may name `UnixStream` or `UnixListener`: the sealer's own socket (plan §27.8 puts the sealer in a
+/// separate process, reached over a local socket). Internet APIs stay forbidden in these files too.
+pub const LOCAL_IPC_FILES: [&str; 3] = [
+    "crates/fconc-sealer/src/ipc.rs", "crates/fconc-sealer/src/ipc/durable.rs", "crates/fconc-sealer/src/main.rs",
+];
+
 fn s<'a>(keys: &'a [(String, Value)], key: &str) -> Option<&'a str> {
     match get(keys, key) {
         Some(Value::Str(v)) => Some(v),
@@ -210,7 +216,7 @@ pub fn check_ot_crates(lock: &str, files: &[(String, String)]) -> CheckRun {
     let mut uses = 0;
     for (path, text) in files.iter().filter(|(p, _)| p.contains("/src/")) {
         scanned += 1;
-        let allow_local_unix_ipc = path == "crates/fconc-sealer/src/ipc.rs" || path == "crates/fconc-sealer/src/main.rs";
+        let allow_local_unix_ipc = LOCAL_IPC_FILES.contains(&path.as_str());
         for (n, line) in production_lines(text) {
             if let Some(api) = NET_APIS.iter().find(|a| {
                 !(allow_local_unix_ipc && (**a == "UnixStream" || **a == "UnixListener")) && line.contains(**a)

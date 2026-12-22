@@ -1398,6 +1398,20 @@ fn gate_ot_01_crates_pass_and_planted_packages_are_named() {
         ("NetworkApiInSource", "crates/fconc-ledger/src/sync.rs:2: `std::net` (a network API in production code)"),
     ]);
     record_pair("GATE-OT-01", "gate-ot-01-crates", &["Cargo.lock"], &run, &neg);
+
+    // The local-socket exception covers three named sealer files and Unix sockets only.
+    let socket = |path: &str, line: &str| {
+        let run = ot_gate::check_ot_crates(lock, &[(path.to_owned(), format!("{line}\n"))]);
+        run.violations.into_iter().map(|v| v.detail).collect::<Vec<_>>()
+    };
+    let unix = "use std::os::unix::net::UnixStream;";
+    for named in ot_gate::LOCAL_IPC_FILES {
+        assert!(socket(named, unix).is_empty(), "{named}");
+        assert_eq!(socket(named, "use std::net::TcpStream;"), [format!("{named}:1: `std::net` (a network API in production code)")]);
+    }
+    for other in ["crates/fconc-sealer/src/lib.rs", "crates/fconc-core/src/ipc.rs"] {
+        assert_eq!(socket(other, unix), [format!("{other}:1: `UnixStream` (a network API in production code)")]);
+    }
 }
 
 /// A `cargo metadata` document for GATE-CORE-01 fixtures. Package ids are `name version`; `fconc-*` packages are
@@ -1561,6 +1575,14 @@ fn gate_ticket_limit_01_passes_and_planted_defaults_are_named() {
                 pub fn f(o: &Opts) -> Result<DischargeTerm, E> {\n    DischargeTerm::new(source, edition, valid,\n        anchor, o.min, Some(o.revs))\n}\n";
     let run = ticket_gate::check_ticket_limit(&[("crates/fconc-core/src/conduct.rs".to_owned(), good.to_owned())]);
     assert!(run.violations.is_empty(), "{:?}", run.violations);
+    // rustfmt ends a multi-line call with a comma. Such a call still has six arguments, and a literal in it still counts.
+    let lines = |minutes: &str| {
+        let call = format!("pub fn g(o: &Opts) -> Result<DischargeTerm, E> {{\n    DischargeTerm::new(\n        source,\n        edition,\n        valid,\n        anchor,\n        {minutes},\n        o.revs,\n    )\n}}\n");
+        ticket_gate::scan(&[("crates/fconc-cli/src/app/load.rs".to_owned(), call)])
+    };
+    assert_eq!(lines("o.min"), (1, 1, vec![]));
+    let literal = "crates/fconc-cli/src/app/load.rs:2: DischargeTerm::new with a literal minute limit `Some(90)`".to_owned();
+    assert_eq!(lines("Some(90)"), (1, 1, vec![literal]));
     let bad = "// impl Default for DischargeTerm, in a comment\n#[derive(Clone, Default)]\npub struct DischargeTerm {\n    pub limit_min: Option<u16>,\n}\n\
                impl Default for DischargeTerm {\n    fn default() -> Self { DischargeTerm::new(TermSource::ProducerSet, e, v, a,\n        Some(90), None).unwrap() }\n}\n\
                pub const C94: DischargeTerm = x;\n#[cfg(test)]\nmod t { fn f() { DischargeTerm::new(s, e, v, a, Some(5), None); } }\n";

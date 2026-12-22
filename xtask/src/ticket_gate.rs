@@ -48,7 +48,11 @@ fn call_args(text: &str, open: usize) -> Option<Vec<String>> {
             ')' | ']' | '}' => {
                 depth -= 1;
                 if depth == 0 {
-                    args.push(cur.trim().to_owned());
+                    // A multi-line call ends with a comma, which starts no further argument.
+                    let last = cur.trim();
+                    if !last.is_empty() {
+                        args.push(last.to_owned());
+                    }
                     return Some(args);
                 }
                 cur.push(c);

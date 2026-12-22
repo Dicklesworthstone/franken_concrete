@@ -354,6 +354,7 @@ fix_source = "plan:6195, plan:6218"
 [[refusal]]
 code = "FCONC-REF-117"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "TestPlanUnregistered"
 meaning = "sample or lab assignment outside the registered plan; exit 3"
 section = "§20.11"
@@ -4981,6 +4982,7 @@ fix_source = "plan:4900"
 [[refusal]]
 code = "FCONC-REF-864"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "AcceptanceSeriesBroken"
 meaning = "series restarted, pooled or reordered outside its key; exit 3"
 section = "§20.11"
