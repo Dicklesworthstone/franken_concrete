@@ -1,0 +1,19 @@
+//! One ready-mix dispatch day, played by a dispatcher and scored in dollars (plan §44.9 and §44.10).
+//!
+//! [`day::Day`] is everything a dispatcher's choices cannot change: orders, traffic, pours, plant stops. It comes from
+//! a seed. [`play::Game`] plays it: it stops whenever the dispatcher could do something, shows what has been revealed
+//! so far ([`play::Seen`]), and takes [`play::Action`]s. [`score`] turns the event log into cents, and [`compare`]
+//! sets two dispatchers against each other on the same days.
+//!
+//! Time is in whole seconds since midnight, distance in metres, concrete in half cubic yards, money in cents.
+//! `reference/day.py` is a second implementation of the same rules, and `tests/reference.rs` requires equal logs.
+//!
+//! Everything here is a toy: the costs are assumptions, and no result is evidence about a real plant.
+#![forbid(unsafe_code)]
+
+pub mod compare;
+pub mod day;
+pub mod draws;
+pub mod play;
+pub mod policy;
+pub mod score;

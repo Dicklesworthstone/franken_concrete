@@ -1,0 +1,70 @@
+//! The Rust engine and `reference/day.py` play the same days to the same log, to the second and the cent.
+
+use fconc_world::day::Day;
+use fconc_world::play::Event;
+use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
+use fconc_world::score::score;
+use std::fmt::Write as _;
+use std::process::Command;
+
+/// FNV-1a, 64 bits, over the log's lines.
+fn digest(log: &[Event]) -> String {
+    let mut hash = 0xCBF2_9CE4_8422_2325_u64;
+    for event in log {
+        for byte in format!("{event}\n").bytes() {
+            hash = (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01B3);
+        }
+    }
+    format!("{hash:016x}")
+}
+
+fn dispatchers() -> [(&'static str, Box<dyn Dispatcher>); 2] {
+    [("nearest", Box::new(Nearest)), ("rolling", Box::new(Rolling::default()))]
+}
+
+fn reference(args: &[&str]) -> String {
+    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/reference/day.py");
+    let out = Command::new("python3").args(["-I", script]).args(args).output().expect("python3 runs");
+    assert!(out.status.success(), "day.py {args:?} failed:\n{}", String::from_utf8_lossy(&out.stderr));
+    String::from_utf8(out.stdout).expect("day.py prints text")
+}
+
+/// Every event of one day, so that a difference shows where the two part.
+#[test]
+fn one_day_is_equal_line_by_line() {
+    for (name, mut dispatcher) in dispatchers() {
+        let game = play(Day::new(1), dispatcher.as_mut()).expect("both dispatchers keep the rules");
+        let expected = reference(&["play", "1", name]);
+        let mut lines = expected.lines();
+        for event in game.log() {
+            assert_eq!(Some(event.to_string().as_str()), lines.next(), "{name}, day 1");
+        }
+        assert!(lines.next().is_some_and(|money| money.starts_with('{')), "{name}: the reference has more events");
+    }
+}
+
+/// 40 more days by digest and total, both dispatchers.
+#[test]
+fn forty_days_have_equal_digests_and_money() {
+    let mut ours = String::new();
+    for seed in 2..42 {
+        for (name, mut dispatcher) in dispatchers() {
+            let game = play(Day::new(seed), dispatcher.as_mut()).expect("both dispatchers keep the rules");
+            let cents = score(game.day(), game.log()).total();
+            writeln!(ours, "{seed} {name} {cents} {}", digest(game.log())).expect("a string takes text");
+        }
+    }
+    assert_eq!(ours, reference(&["digests", "2", "40"]));
+}
+
+/// The same day up to a second, then another: the reference makes the same twin.
+#[test]
+fn a_day_with_another_future_is_equal_too() {
+    for (time, other) in [(27_000, 7), (39_600, 8), (54_321, 9)] {
+        for (name, mut dispatcher) in dispatchers() {
+            let game = play(Day::with_other_future(3, time, other), dispatcher.as_mut()).expect("keeps the rules");
+            let expected = reference(&["fork", "3", &time.to_string(), &other.to_string(), name]);
+            assert_eq!(digest(game.log()), expected.trim(), "{name}, day 3 until {time}, then day {other}");
+        }
+    }
+}

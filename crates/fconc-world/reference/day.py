@@ -1,0 +1,672 @@
+#!/usr/bin/env python3
+"""One ready-mix dispatch day, played by a dispatcher: the reference for `fconc-world` (plan §44.10, BD-099).
+
+This file and the Rust crate were written to one specification, and `tests/reference.rs` requires equal event logs. It
+exists so that the engine has a second implementation, and so that a policy can be tried without a build.
+
+    python3 -I day.py play SEED [nearest|rolling]          the event log and the score of one day
+    python3 -I day.py compare FIRST COUNT                  both policies on the same days, paired
+    python3 -I day.py digests FIRST COUNT                  one line per day and policy, for tests/reference.rs
+    python3 -I day.py fork SEED TIME OTHER POLICY          the digest of SEED's day until TIME, then OTHER's
+
+Everything is a whole number: seconds since midnight, metres, half cubic yards and cents. Every random number is keyed
+by seed, stream, entity and index, so two policies meet the same orders, traffic and pours however they choose.
+"""
+
+import heapq
+import math
+import multiprocessing
+import sys
+
+# ---------------------------------------------------------------------------------------------------------- the world
+HOUR = 3600
+OPENS, CLOSES = 5 * HOUR + HOUR // 2, 20 * HOUR  # first shift; no truck is loaded from CLOSES on
+SWEEP = 300  # the dispatcher is asked at least this often while it could act
+CAPACITY = 17  # half cubic yards: 8.5 yd3 a load
+LIMIT = 90 * 60  # the purchaser refuses a load whose discharge has not begun this long after batching began
+MAX_GAP = 45 * 60  # a longer pause inside a pour makes a cold joint
+DISPOSE = 15 * 60  # emptying returned concrete at the plant
+SHIFT = 10 * HOUR
+TRUCKS = 35
+PLANTS = ((-13000, -7500), (13000, -7500), (0, 15000))  # metres
+REGION = 34000  # sites lie in a square, this far each way from the middle: with it, a load from the nearest plant
+# drives 24.6 minutes out and 28.4 back on days 1 to 60, against 25 and 29 in the US (MIT CSHub, 2023)
+DETOUR_PCT = 130  # road distance over straight distance
+OUT_MM_S, BACK_MM_S = 15020, 12950  # 14 miles in 25 minutes out and in 29 minutes back
+BATCH, YARD, POUR, WASH = 360, 660, 960, 480  # mean seconds; POUR is for a full load
+SPREAD = {"batch": 540_000, "yard": 360_000, "out": 300_000, "pour": 420_000, "wash": 670_000, "back": 300_000}  # ±ppm
+SIZES = ((0, 23), (100_000, 38), (200_000, 54), (300_000, 72), (400_000, 94), (500_000, 119), (600_000, 150),
+         (700_000, 190), (800_000, 246), (900_000, 342), (950_000, 400), (1_000_000, 400))  # ppm, half cubic yards
+STREAMS = ("orders", "site_x", "site_y", "size", "start", "same_day", "called", "cancels", "cancelled", "stops",
+           "stopped", "stop_length", "batch", "yard", "out", "pour", "wash", "back")
+
+IV = (0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A, 0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19)
+PERMUTE = (2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8)
+QUARTERS = ((0, 4, 8, 12), (1, 5, 9, 13), (2, 6, 10, 14), (3, 7, 11, 15),
+            (0, 5, 10, 15), (1, 6, 11, 12), (2, 7, 8, 13), (3, 4, 9, 14))
+
+
+def blake3_word(message):
+    """The first four bytes, little-endian, of the BLAKE3 hash of a message of at most 64 bytes."""
+    m = [int.from_bytes(message.ljust(64, b"\0")[i:i + 4], "little") for i in range(0, 64, 4)]
+    v = [*IV, *IV[:4], 0, 0, len(message), 1 | 2 | 8]  # chunk start, chunk end, root
+    for _ in range(7):
+        for k, (a, b, c, d) in enumerate(QUARTERS):
+            for x, r, s in ((m[2 * k], 16, 12), (m[2 * k + 1], 8, 7)):
+                v[a] = (v[a] + v[b] + x) & 0xFFFFFFFF
+                t = v[d] ^ v[a]
+                v[d] = (t >> r | t << 32 - r) & 0xFFFFFFFF
+                v[c] = (v[c] + v[d]) & 0xFFFFFFFF
+                t = v[b] ^ v[c]
+                v[b] = (t >> s | t << 32 - s) & 0xFFFFFFFF
+        m = [m[i] for i in PERMUTE]
+    return v[0] ^ v[8]
+
+
+def draw(seed, stream, entity, index=0):
+    """A whole number below 2**32, uniform, fixed by its key alone."""
+    key = b"fcworld1" + b"".join(n.to_bytes(8, "little") for n in (seed, STREAMS.index(stream), entity, index))
+    return blake3_word(key)
+
+
+def between(u, low, high):
+    """`low` to `high`, both included."""
+    return low + (u * (high - low + 1) >> 32)
+
+
+def around(u, mean, spread_ppm):
+    return between(u, mean * (1_000_000 - spread_ppm) // 1_000_000, mean * (1_000_000 + spread_ppm) // 1_000_000)
+
+
+def road(a, b):
+    """Metres by road between two points."""
+    return math.isqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) * DETOUR_PCT // 100
+
+
+def out_mean(plant, site):
+    return road(plant, site) * 1000 // OUT_MM_S
+
+
+def back_mean(plant, site):
+    return road(plant, site) * 1000 // BACK_MM_S
+
+
+def pour_mean(volume):
+    return POUR * volume // CAPACITY
+
+
+class Order:
+    def __init__(self, booking, site, volume, start, called, cancelled):
+        self.booking, self.site, self.volume = booking, site, volume
+        self.start, self.called, self.cancelled = start, called, cancelled
+
+
+class Day:
+    """Everything the dispatcher's choices cannot change."""
+
+    def __init__(self, seed, later=None):
+        """`later` = (time, seed2): the same day up to `time`, and another future after it."""
+        self.seed, self.later = seed, later
+        self.plants = list(PLANTS)
+        self.trucks = [(n, n % len(PLANTS), OPENS + n // 3 % 4 * HOUR // 2) for n in range(TRUCKS)]
+        self.orders = [self._order(b) for b in range(between(draw(seed, "orders", 0), 10, 17))]
+        self.stops = [s for p in range(len(PLANTS)) for s in self._stop(p)]
+
+    def _order(self, b):
+        def make(seed):
+            site = tuple(between(draw(seed, s, b), -REGION, REGION) for s in ("site_x", "site_y"))
+            u = draw(seed, "size", b)
+            ppm = u * 1_000_000 >> 32
+            for (q0, v0), (q1, v1) in zip(SIZES, SIZES[1:]):
+                if q0 <= ppm < q1:
+                    volume = v0 + (v1 - v0) * (ppm - q0) // (q1 - q0)
+            latest = max(7 * HOUR, min(14 * HOUR, 17 * HOUR - pour_mean(volume)))
+            start = between(draw(seed, "start", b), 7 * HOUR, latest) // 900 * 900
+            called = OPENS
+            if draw(seed, "same_day", b) * 100 >> 32 < 20 and start - 2 * HOUR > OPENS:
+                called = between(draw(seed, "called", b), OPENS, start - 2 * HOUR)
+            cancelled = None
+            if draw(seed, "cancels", b) * 100 >> 32 < 10:
+                cancelled = max(called, between(draw(seed, "cancelled", b), start - 3 * HOUR, start + HOUR))
+            return Order(b, site, volume, start, called, cancelled)
+
+        now = make(self.seed)
+        if self.later is None:
+            return now
+        time, other = self.later
+        then = make(other)
+        if now.called > time:  # not known yet, so the whole order may differ
+            return then if then.called > time else now
+        if now.cancelled is None or now.cancelled > time:
+            now.cancelled = then.cancelled if then.cancelled is not None and then.cancelled > time else None
+        return now
+
+    def _stop(self, p):
+        def make(seed):
+            if draw(seed, "stops", p) * 100 >> 32 >= 10:
+                return None
+            start = between(draw(seed, "stopped", p), 7 * HOUR, 15 * HOUR)
+            return p, start, start + between(draw(seed, "stop_length", p), HOUR // 2, 2 * HOUR)
+
+        now = make(self.seed)
+        if self.later is not None:
+            time, other = self.later
+            if now is None or now[1] > time:
+                then = make(other)
+                now = then if then is not None and then[1] > time else None
+            elif now[2] > time:
+                now = now[0], now[1], time + 1 + (draw(other, "stop_length", p) * HOUR >> 32)
+        return [] if now is None else [now]
+
+    def takes(self, leg, order, load, mean, begins):
+        """Seconds that one phase takes. It is fixed by the order, the load's number and the leg, not by the truck."""
+        spent = around(draw(self.seed, leg, order, load), mean, SPREAD[leg])
+        if self.later is not None:
+            time, other = self.later
+            if begins > time:
+                return around(draw(other, leg, order, load), mean, SPREAD[leg])
+            if begins + spent > time:
+                return time + 1 - begins + (draw(other, leg, order, load) * mean >> 32)
+        return spent
+
+
+# --------------------------------------------------------------------------------------------------------- the engine
+class Refused(Exception):
+    """An action the rules do not allow; nothing changed."""
+
+
+class Truck:
+    __slots__ = ("number", "phase", "since", "plant", "order", "load", "volume", "batched", "on_duty", "full")
+
+    def __init__(self, number, home, on_duty):
+        self.number, self.plant, self.on_duty = number, home, on_duty
+        self.phase, self.since = "off duty", OPENS
+        self.order = self.load = self.batched = None
+        self.volume, self.full = 0, False
+
+
+class Site:
+    """What has happened at one order."""
+    __slots__ = ("order", "known", "cancelled", "sent", "poured", "loads", "queue", "pouring")
+
+    def __init__(self, order):
+        self.order, self.known, self.cancelled = order, False, False
+        self.sent = 0  # half cubic yards assigned to trucks and not refused, the poured part included
+        self.poured, self.loads = 0, 0
+        self.queue, self.pouring = [], None
+
+
+class Game:
+    """`seen()` until it returns None; `act(actions)` after each."""
+
+    def __init__(self, day):
+        self.day, self.now, self.log = day, OPENS, []
+        self.trucks = {n: Truck(n, home, on_duty) for n, home, on_duty in day.trucks}
+        self.sites = {o.booking: Site(o) for o in day.orders}
+        self.bays = [None] * len(day.plants)
+        self.lines = [[] for _ in day.plants]
+        self.stopped = [False] * len(day.plants)
+        self.future = []
+        for t in self.trucks.values():
+            self._later(t.on_duty, "on duty", t.number)
+        for o in day.orders:
+            self._later(o.called, "called", o.booking)
+            self._later(o.start, "opens", o.booking)
+            if o.cancelled is not None:
+                self._later(o.cancelled, "cancelled", o.booking)
+        for p, start, end in day.stops:
+            self._later(start, "stopped", p)
+            self._later(end, "resumed", p)
+        for at in range(OPENS, CLOSES, SWEEP):
+            self._later(at, "sweep", 0)
+
+    ORDER = ("loaded", "left", "arrived", "poured", "washed", "back", "disposed", "resumed", "on duty", "called",
+             "cancelled", "stopped", "opens", "sweep")
+
+    def _later(self, at, what, key):
+        heapq.heappush(self.future, (at, self.ORDER.index(what), 0, 0, key))
+
+    def _ends(self, t, what, spent):
+        """Two trucks in the same second go in the order of their loads, so a truck's number decides nothing."""
+        heapq.heappush(self.future, (self.now + spent, self.ORDER.index(what), t.order, t.load, t.number))
+
+    def _note(self, what, truck=None, order=None, plant=None):
+        t = self.trucks[truck] if truck is not None else None
+        self.log.append((self.now, what, truck, order if t is None else t.order, None if t is None else t.load,
+                         plant, 0 if t is None else t.volume))
+
+    def seen(self):
+        """Runs to the next moment at which the dispatcher could do something, or to the end of the day (None)."""
+        while self.future:
+            self.now = self.future[0][0]
+            while self.future and self.future[0][0] == self.now:
+                _, what, _, _, key = heapq.heappop(self.future)
+                getattr(self, "_" + self.ORDER[what].replace(" ", "_"))(key)
+            self._start_everything()
+            if self._could_act():
+                return self
+        return None
+
+    def _could_act(self):
+        if any(t.phase == "leaving" for t in self.trucks.values()):
+            return True
+        return self.now < CLOSES and any(t.phase == "idle" for t in self.trucks.values()) \
+            and any(self.wanted(s) > 0 for s in self.sites.values())
+
+    @staticmethod
+    def wanted(site):
+        """Half cubic yards of a known order that no truck has been given yet."""
+        return site.order.volume - site.sent if site.known and not site.cancelled else 0
+
+    def act(self, actions):
+        """("load", truck, booking) or ("return", truck, plant). All of them are checked before any is applied."""
+        used, left = set(), {}
+        for kind, truck, what in actions:
+            t = self.trucks.get(truck)
+            if t is None or truck in used:
+                raise Refused(f"truck {truck} does not exist or was given two orders")
+            used.add(truck)
+            if kind == "load":
+                if t.phase != "idle":
+                    raise Refused(f"truck {truck} is {t.phase}, not idle")
+                if self.now >= CLOSES:
+                    raise Refused("the plants are closed")
+                s = self.sites.get(what)
+                left.setdefault(what, self.wanted(s) if s else 0)
+                if left[what] <= 0:
+                    raise Refused(f"order {what} needs no more concrete")
+                left[what] -= CAPACITY
+            elif kind == "return":
+                if t.phase != "leaving":
+                    raise Refused(f"truck {truck} is {t.phase}, not leaving a site")
+                if not 0 <= what < len(self.day.plants):
+                    raise Refused(f"there is no plant {what}")
+            else:
+                raise Refused(f"unknown action {kind}")
+        for kind, truck, what in actions:
+            if kind == "load":
+                self._send(self.trucks[truck], self.sites[what])
+            else:
+                self._drive_back(self.trucks[truck], what)
+        for t in self.trucks.values():
+            if t.phase == "leaving":
+                self._drive_back(t, t.plant)
+        self._start_everything()
+
+    def _set(self, t, phase):
+        t.phase, t.since = phase, self.now
+
+    # ------------------------------------------------------------------------------------ what a dispatcher starts
+    def _send(self, t, s):
+        t.order, t.load, t.volume = s.order.booking, s.loads, min(CAPACITY, self.wanted(s))
+        s.loads += 1
+        s.sent += t.volume
+        self._set(t, "in line")
+        self.lines[t.plant].append(t.number)
+        self._note("sent", t.number, plant=t.plant)
+
+    def _drive_back(self, t, plant):
+        t.plant = plant
+        self._set(t, "driving back")
+        self._note("returning", t.number, plant=plant)
+        site = self.sites[t.order].order.site
+        mean = back_mean(self.day.plants[plant], site)
+        self._ends(t, "back", self.day.takes("back", t.order, t.load, mean, self.now))
+
+    def _start_everything(self):
+        for p, line in enumerate(self.lines):
+            if line and self.bays[p] is None and not self.stopped[p]:
+                t = self.trucks[line.pop(0)]
+                self.bays[p], t.batched, t.full = t.number, self.now, True
+                self._set(t, "loading")
+                self._note("loading", t.number, plant=p)
+                self._ends(t, "loaded", self.day.takes("batch", t.order, t.load, BATCH, self.now))
+        for b in sorted(self.sites):
+            self._pour(self.sites[b])
+
+    def _pour(self, s):
+        while s.queue and s.pouring is None and (self.now >= s.order.start or s.cancelled):
+            t = self.trucks[s.queue.pop(0)]
+            if s.cancelled or self.now - t.batched > LIMIT:
+                s.sent -= t.volume
+                self._note("refused", t.number)
+                self._set(t, "leaving")
+                continue
+            s.pouring = t.number
+            self._set(t, "pouring")
+            self._note("pouring", t.number)
+            self._ends(t, "poured", self.day.takes("pour", t.order, t.load, pour_mean(t.volume), self.now))
+
+    # -------------------------------------------------------------------------------------------- what time brings
+    def _on_duty(self, n):
+        self._set(self.trucks[n], "idle")
+
+    def _called(self, b):
+        self.sites[b].known = True
+        self._note("called", order=b)
+
+    def _opens(self, b):
+        pass  # `_start_everything` looks at the clock
+
+    def _sweep(self, _):
+        pass
+
+    def _cancelled(self, b):
+        s = self.sites[b]
+        if s.poured >= s.order.volume:
+            return  # finished before the customer could cancel
+        s.cancelled = True
+        self._note("cancelled", order=b)
+        for p, line in enumerate(self.lines):  # nothing has been batched for a truck that is still in line
+            for n in [n for n in line if self.trucks[n].order == b]:
+                line.remove(n)
+                t = self.trucks[n]
+                s.sent -= t.volume
+                self._note("unsent", n, plant=p)
+                self._set(t, "idle")
+
+    def _stopped(self, p):
+        self.stopped[p] = True  # a load already in the bay is finished
+        self._note("stopped", plant=p)
+
+    def _resumed(self, p):
+        self.stopped[p] = False
+        self._note("resumed", plant=p)
+
+    def _loaded(self, n):
+        t = self.trucks[n]
+        self.bays[t.plant] = None
+        self._set(t, "in the yard")
+        self._note("loaded", n, plant=t.plant)
+        self._ends(t, "left", self.day.takes("yard", t.order, t.load, YARD, self.now))
+
+    def _left(self, n):
+        t = self.trucks[n]
+        s = self.sites[t.order]
+        if s.cancelled:  # it never leaves the plant, and its concrete is emptied there
+            s.sent -= t.volume
+            self._note("refused", n)
+            self._set(t, "disposing")
+            self._ends(t, "disposed", DISPOSE)
+            return
+        self._set(t, "driving out")
+        self._note("left", n, plant=t.plant)
+        mean = out_mean(self.day.plants[t.plant], s.order.site)
+        self._ends(t, "arrived", self.day.takes("out", t.order, t.load, mean, self.now))
+
+    def _arrived(self, n):
+        t = self.trucks[n]
+        self._set(t, "waiting")
+        self._note("arrived", n)
+        self.sites[t.order].queue.append(n)
+
+    def _poured(self, n):
+        t = self.trucks[n]
+        s = self.sites[t.order]
+        s.poured += t.volume
+        s.pouring, t.full = None, False
+        self._set(t, "washing")
+        self._note("poured", n)
+        self._ends(t, "washed", self.day.takes("wash", t.order, t.load, WASH, self.now))
+
+    def _washed(self, n):
+        self._set(self.trucks[n], "leaving")
+        self._note("washed", n)
+
+    def _back(self, n):
+        t = self.trucks[n]
+        self._note("back", n, plant=t.plant)
+        if t.full:
+            self._set(t, "disposing")
+            self._ends(t, "disposed", DISPOSE)
+        else:
+            self._set(t, "idle")
+
+    def _disposed(self, n):
+        t = self.trucks[n]
+        self._note("disposed", n, plant=t.plant)
+        t.full = False
+        self._set(t, "idle")
+
+
+# ----------------------------------------------------------------------------------------------------------- policies
+def nearest(game):
+    """BL-C0: the plant nearest the site, orders first come first served, on the clock the customer asked for."""
+    actions, idle = [], {}
+    for t in sorted(game.trucks.values(), key=lambda t: (t.since, t.number)):
+        if t.phase == "idle":
+            idle.setdefault(t.plant, []).append(t.number)
+    for s in sorted(game.sites.values(), key=lambda s: (s.order.called, s.order.booking)):
+        left, load = game.wanted(s), s.sent // CAPACITY
+        plants = game.day.plants
+        p = min(range(len(plants)), key=lambda p: (road(plants[p], s.order.site), p))
+        lead = BATCH + YARD + out_mean(plants[p], s.order.site)
+        while left > 0 and idle.get(p) and game.now >= s.order.start + load * POUR - lead and game.now < CLOSES:
+            actions.append(("load", idle[p].pop(0), s.order.booking))
+            left, load = left - CAPACITY, load + 1
+    return actions
+
+
+LOOK = 3 * HOUR
+EARLY = 6 * 60
+STOP_GUESS = 45 * 60
+TRUCK_CENTS_H, CREW_CENTS_H = 7800, 60000
+
+
+def rolling(game):
+    """BL-C3: at each decision, plan every load due in the next hours on expected durations, then start only what must
+    start now. Trucks at a site are planned back to the plant where the plan needs them."""
+    now, plants, sites = game.now, game.day.plants, game.sites
+    bay = [now + (STOP_GUESS if game.stopped[p] else 0) for p in range(len(plants))]
+    arriving = {}  # booking: [(expected arrival, expected pour)] of the loads already on their way
+    free = []  # (truck, when, plant or None, site) where the truck can next be loaded
+    for n in sorted(game.trucks):
+        t = game.trucks[n]
+        ends = lambda mean: max(now, t.since + mean)
+        site = sites[t.order].order.site if t.order is not None else None
+        if t.phase == "off duty":
+            free.append((n, t.on_duty, t.plant, None))
+        elif t.phase == "idle":
+            free.append((n, now, t.plant, None))
+        elif t.phase == "driving back":
+            free.append((n, ends(back_mean(plants[t.plant], site)) + (DISPOSE if t.full else 0), t.plant, None))
+        elif t.phase == "disposing":
+            free.append((n, ends(DISPOSE), t.plant, None))
+        elif t.phase in ("washing", "leaving"):
+            free.append((n, ends(WASH) if t.phase == "washing" else now, None, site))
+        elif t.phase == "pouring":
+            free.append((n, ends(pour_mean(t.volume)) + WASH, None, site))
+        else:
+            if t.phase == "loading":
+                bay[t.plant] = max(bay[t.plant], ends(BATCH))
+            out = out_mean(plants[t.plant], site)
+            arrives = {"loading": ends(BATCH) + YARD + out, "in the yard": ends(YARD) + out,
+                       "driving out": ends(out), "waiting": now}.get(t.phase)
+            if arrives is not None:
+                arriving.setdefault(t.order, []).append((arrives, pour_mean(t.volume), n))
+    for p, line in enumerate(game.lines):
+        for n in line:
+            t = game.trucks[n]
+            bay[p] += BATCH
+            arriving.setdefault(t.order, []).append(
+                (bay[p] + YARD + out_mean(plants[p], sites[t.order].order.site), pour_mean(t.volume), n))
+    want = []
+    for b in sorted(sites):
+        s = sites[b]
+        at = max(now, s.order.start)
+        if s.pouring is not None:
+            t = game.trucks[s.pouring]
+            at = max(at, t.since + pour_mean(t.volume))
+        for arrives, pour, n in sorted(arriving.get(b, ())):
+            at = max(at, arrives) + pour
+            free.append((n, at + WASH, None, s.order.site))
+        left = game.wanted(s)
+        while left > 0 and at <= now + LOOK:
+            want.append((at, b))
+            at += pour_mean(min(left, CAPACITY))
+            left -= CAPACITY
+    actions, going = [], {}
+    for due, b in sorted(want):
+        site, best = sites[b].order.site, None
+        for i, (n, when, where, last) in enumerate(free):
+            for p in range(len(plants)) if where is None else (where,):
+                there = when if where is not None else when + back_mean(plants[p], last)
+                lead = BATCH + YARD + out_mean(plants[p], site)
+                start = max(there, bay[p], due - lead - EARLY)
+                late = max(0, start + lead - due)
+                drive = lead + back_mean(plants[p], site) + (there - when)
+                cost = drive * TRUCK_CENTS_H + late * CREW_CENTS_H
+                key = cost, -there, n, p
+                if best is None or key < best[0]:
+                    best = key, i, start, p, lead
+        if best is None:
+            break
+        (_, _, n, p), i, start, _, lead = best
+        t = game.trucks[n]
+        if t.phase == "idle" and start <= now < CLOSES:
+            actions.append(("load", n, b))
+        if t.phase == "leaving" and n not in going:
+            going[n] = p
+        bay[p] = start + BATCH  # `start` is never before the bay is free
+        free[i] = n, max(due, start + lead) + POUR + WASH, None, site
+    for n in sorted(game.trucks):
+        t = game.trucks[n]
+        if t.phase == "leaving":
+            home = min(range(len(plants)), key=lambda p: (road(plants[p], sites[t.order].order.site), p))
+            actions.append(("return", n, going.get(n, home)))
+    return actions
+
+
+POLICIES = {"nearest": nearest, "rolling": rolling}
+
+
+def play(day, policy):
+    game = Game(day)
+    while game.seen() is not None:
+        game.act(policy(game))
+    return game
+
+
+# ---------------------------------------------------------------------------------------------------------- the score
+PRICE, MATERIAL = 18500, 11200  # cents per cubic yard
+OVERTIME_CENTS_H = 3900
+COLD_JOINT, DUMPING, SHORT = 250_000, 3000, 10_000  # cents each; per cubic yard; per cubic yard
+
+
+def score(day, log):
+    """Cents by line, from the event log alone."""
+    out = dict.fromkeys(("sales", "materials", "trucks", "overtime", "crew waiting", "cold joints", "dumping",
+                         "short"), 0)
+    began, free, poured, gone, cancelled = {}, {}, {}, {}, set()
+    on_duty = {n: at for n, _, at in day.trucks}
+    orders = {o.booking: o for o in day.orders}
+    refused = set()
+    for at, what, truck, order, load, plant, volume in log:
+        if what == "loading":
+            began[truck] = at
+            out["materials"] -= volume * MATERIAL // 2
+        elif what == "pouring":
+            idle = at - (free[order] if order in free else orders[order].start)
+            out["crew waiting"] -= idle * CREW_CENTS_H // HOUR
+            if order in free and idle > MAX_GAP:
+                out["cold joints"] -= COLD_JOINT
+        elif what == "poured":
+            free[order] = at
+            poured[order] = poured.get(order, 0) + volume
+            out["sales"] += volume * PRICE // 2
+        elif what == "refused":
+            refused.add(truck)
+            out["dumping"] -= volume * DUMPING // 2
+        elif what == "cancelled":
+            cancelled.add(order)
+        elif what in ("back", "disposed"):
+            if what == "back" and truck in refused:
+                continue
+            refused.discard(truck)
+            out["trucks"] -= (at - began[truck]) * TRUCK_CENTS_H // HOUR
+            late = at - max(began[truck], on_duty[truck] + SHIFT)
+            out["overtime"] -= max(0, late) * OVERTIME_CENTS_H // HOUR
+    for b, o in orders.items():
+        if b not in cancelled:
+            out["short"] -= (o.volume - poured.get(b, 0)) * SHORT // 2
+    return out
+
+
+def line(entry):
+    return " ".join("-" if x is None else str(x).replace(" ", "_") for x in entry)
+
+
+def digest(log):
+    """FNV-1a, 64 bits, over the log's lines."""
+    h = 0xCBF29CE484222325
+    for byte in "".join(line(e) + "\n" for e in log).encode():
+        h = (h ^ byte) * 0x100000001B3 & 0xFFFFFFFFFFFFFFFF
+    return f"{h:016x}"
+
+
+def both(seed):
+    day = Day(seed)
+    games = {name: play(day, policy) for name, policy in POLICIES.items()}
+    return seed, {name: (score(day, g.log), digest(g.log), facts(day, g.log)) for name, g in games.items()}
+
+
+def facts(day, log):
+    """What the day looked like, to set beside published averages."""
+    at, spent, loads = {}, {}, 0
+    for t, what, truck, order, load, plant, volume in log:
+        if truck is None:
+            continue
+        if what != "sent" and truck in at:
+            since, name = at[truck]
+            spent[name] = spent.get(name, 0) + t - since
+        at[truck] = t, what
+        loads += what == "poured"
+    return loads, len(day.orders), spent
+
+
+def main(args):
+    if args[0] == "play":
+        day = Day(int(args[1]))
+        game = play(day, POLICIES[args[2] if len(args) > 2 else "rolling"])
+        for e in game.log:
+            print(line(e))
+        lines = score(day, game.log)
+        print(lines, sum(lines.values()) / 100, digest(game.log))
+        return
+    if args[0] == "fork":
+        seed, time, other = (int(a) for a in args[1:4])
+        print(digest(play(Day(seed, (time, other)), POLICIES[args[4]]).log))
+        return
+    seeds = range(int(args[1]), int(args[1]) + int(args[2]))
+    with multiprocessing.Pool(4) as pool:
+        days = pool.map(both, seeds, chunksize=4)
+    if args[0] == "digests":
+        for seed, by in days:
+            for name, (lines, d, _) in by.items():
+                print(seed, name, sum(lines.values()), d)
+        return
+    n = len(days)
+    for name in POLICIES:
+        rows = [by[name] for _, by in days]
+        total = [sum(r[0].values()) / 100 for r in rows]
+        loads = sum(r[2][0] for r in rows) / n
+        spent = {}
+        for r in rows:
+            for k, v in r[2][2].items():
+                spent[k] = spent.get(k, 0) + v
+        trips = sum(r[2][0] for r in rows)
+        orders = sum(r[2][1] for r in rows) / n
+        print(name, f"mean ${sum(total) / n:,.0f} a day, {loads:.1f} loads, {orders:.1f} orders")
+        print("  dollars by line:", {k: round(sum(r[0][k] for r in rows) / n / 100) for k in rows[0][0]})
+        print("  minutes per load after each event:", {k: round(v / trips / 60, 1) for k, v in spent.items()})
+    a, b = ([sum(by[name][0].values()) / 100 for _, by in days] for name in ("nearest", "rolling"))
+    d = [y - x for x, y in zip(a, b)]
+    mean = sum(d) / n
+    var = lambda v: sum((x - sum(v) / n) ** 2 for x in v) / (n - 1)
+    print(f"rolling - nearest: ${mean:,.0f} a day, standard error {(var(d) / n) ** 0.5:,.0f}, sd {var(d) ** 0.5:,.0f};"
+          f" unpaired over paired variance {(var(a) + var(b)) / var(d):.2f};"
+          f" rolling worse on {sum(x < 0 for x in d)} of {n}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
