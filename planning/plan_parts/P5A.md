@@ -199,7 +199,7 @@ Every pin below names the commit it was read at. A HEAD move is a drift record, 
 | main (shell) | `franken_concrete/` | registry `=0.7.0` | stable 1.95 | core + `-runtime`, `-cli`, `-projection` |
 | ingest (permanent) | `ingest/` | 0.6.2 via `fsqlite =0.5.1`, if used | its own | `fconc-mirror`, `fconc-ingest` |
 | mcp (M2) | `mcp/` | `=0.6.2` via `fastmcp-rust =0.14.0` | `nightly-2026-08-25` | `fconc-mcp` → `fconc-wire` only |
-| worker-fsim (M2) | `workers/fsim/` | frankensim's own (path) | `nightly-2026-07-06` | `fconc-fsim-worker` |
+| worker-fsim (M1 heat, §44.23; M2 matdb) | `workers/fsim/` | frankensim's own (path) | `nightly-2026-07-06` | `fconc-fsim-worker` |
 | workers | none (binaries) | any (0.5.0 today) | any | `fa`/`fad`, focr, fw |
 | oracle (dev) | `oracle/` | any | any | HiGHS, fsci, fnx-algorithms, SciPy, NetworkX; frankensim's `xtask matdb-pack` is invoked as an external pinned binary, never a member (INV-SUB-6) |
 | lab (dev) | `lab/` | frankenlab's own (`0.7.0` tag, defaults on) | the tag's nightly | frankenlab binary |
@@ -622,7 +622,7 @@ The table is spine §S8. "Contract" lists what that crate's `CONTRACT.md` must c
 | `fconc-mirror`, `fconc-ingest` | AP: first-print archive, per-operation `SourceRights` screen (GATE-DATA-01, -02); TF: entity resolution on golden fixtures | AP: census compile and entity resolution (GATE-TWIN-ER-01; M2 under P5B's KILL-WEDGE-SPLIT) | — |
 | `xtask`, `fconc-labtests` | AP: `xtask` governance checks; DI: `fconc-labtests`, whose lab closure GATE-CLOSURE-01 checks | AP: `fconc-labtests` seed sweep (GATE-LAB-01) | — |
 | `fconc-gym::company` (module → `fconc-company` M4) | none | TF: `DecisionCard`, `PlanOfRecord` graph, R4 pack P1–P24, CAP-COMPANY fixtures | TF (IV M3; AP M4) |
-| `fconc-fsim-worker` | none | none (GATE-MATDB-01 uses the Oracle reference, §30.4; IR-27 F08) | AP: the worker |
+| `fconc-fsim-worker` | none | TF: heat in placed concrete, never consumed (§44.23). GATE-MATDB-01 uses the Oracle reference (§30.4; IR-27 F08) | AP: the worker |
 | M2–M4 crates (`fconc-claim`, `-authz`, `-authd`, `-physics`, `-quality`, `-carbon`, `-broker`, `-tui`, `fconc-mcp`; `fconc-fa-bridge`, `fconc-precast`; `fconc-capital`, `fconc-company`) | none (their source modules' rows) | none | each M2 crate keeps its source module's level when it splits (ADR-ATLAS-02); `fconc-mcp` AP on GATE-WIRE-LOSSLESS-01 leg (b). M3 and M4 crates have their own `atlas.toml` rows from their milestone |
 
 - The M0 sealer runs GATE-SEAL-01 and emits golden receipts on toy worlds loaded as fixture data, scored by a toy
@@ -632,7 +632,7 @@ The table is spine §S8. "Contract" lists what that crate's `CONTRACT.md` must c
   fsqlite projection is rebuilt and digest-compared too (INV-LEDGER-2).
 - GATE-MATDB-01 at M1 compares FC's reader with frankensim's own compiler at the P-9 pin, run as a pinned binary
   in frankensim's own checkout, outside every FC Cargo closure (Oracle posture, §30.4); from M2 the comparison
-  runs through `fconc-fsim-worker`, which exists only from M2.
+  runs through `fconc-fsim-worker`, whose matdb reader exists only from M2.
 - `fconc-gym::company` (IR-27 F03) is a module, so the M1 crate count is unchanged. It holds
   `DecisionCard`, the `PlanOfRecord` graph, the R4 pack computations P1–P24 (for GATE-BOOKS-KAT-01) and
   CAP-COMPANY's liquidity, financing and option fixtures. Its maturity is P01 §5.4's: ToyFixture at M1–M2,
@@ -937,8 +937,8 @@ and no crates.io reservation. "Implemented" is claimed only through `implemented
   `rights` is the digest of the pack's `LicenceObligations` and `SourceRights` (ADR-MATDB-05) and `origin` is
   `Upstream{pin}` or `CemdbLocal` (KILL-UPSTREAM).
 - **ADR-MATDB-03: the worker-fsim lane.** FrankenSim physics FC needs (conduction truth surfaces, solute
-  transport, rheology) runs in `fconc-fsim-worker` (`workers/fsim/`, M2) and returns signed exchange objects,
-  verified on import (550). Each object's certificate is a P2 FMT-CERT-1 with its determinism class and the
+  transport, rheology) runs in `fconc-fsim-worker` (`workers/fsim/`, M2; its first program, §44.23, is M1 and is
+  only shown, never consumed) and returns signed exchange objects, verified on import (550). Each object's certificate is a P2 FMT-CERT-1 with its determinism class and the
   digest of the `NumericProfile` it ran under; one without that digest refuses P2's 241 (P2 X8). Consume needs
   GATE-FC-FSIM-RECONV.
 - **ADR-MATDB-04: admission is per claim, and uncertainty composes** (GPR A18). Each claim carries an admission

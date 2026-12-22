@@ -123,7 +123,7 @@ nothing, and the claim the gate would license stays refused, which is the fail-c
 | Agency and surface | GATE-TIME-01, GATE-OT-01 (positive cases), GATE-ENV-01, GATE-ROBOT-01, GATE-PARITY-01 and GATE-AGENT-01 (CLI parts), GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | Twin (Track 2) | GATE-TWIN-ER-01, GATE-TWIN-ER-02 (hard pairs) and GATE-TWIN-CAP-01 (first pass), each M1, or M2 under KILL-WEDGE-SPLIT; GATE-TWIN-CLOSE-01, GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
 | Seam | GATE-FQ-IFACE-00, which runs at every milestone |
-| Bridge (IR-31; §44) | GATE-TAPE-SETTLE-01, GATE-DSP-INVAR-01, GATE-LOOP-01, GATE-DSP-CEIL-01, GATE-TWIN-TABLE-01, GATE-GYM-ENTRY-01, GATE-SEAL-PLAY-01, GATE-SNAP-01, GATE-TWIN-TERM-01 |
+| Bridge (IR-31; §44) | GATE-TAPE-SETTLE-01, GATE-DSP-INVAR-01, GATE-LOOP-01, GATE-DSP-CEIL-01, GATE-TWIN-TABLE-01, GATE-GYM-ENTRY-01, GATE-SEAL-PLAY-01, GATE-SNAP-01, GATE-TWIN-TERM-01, GATE-TWIN-HEAT-01, GATE-TWIN-LOAD-01, GATE-TWIN-KILN-01 |
 
 **Kills tested at M1:**
 - KILL-GYM-SEAL (full battery), KILL-GYM-CTRL (IR-27 F15), KILL-GYM-ACC (B6 legs (i) futility and (ii) worst-cell
@@ -300,7 +300,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-108 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-111 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -366,20 +366,23 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-106 | Source content read once: typed, traced `FMT-SNAP-1` snapshots of the archived files, reached by `fconc mirror` and `fconc ingest` | BD-094, BD-095, BD-102 | GATE-SNAP-01, on FMT-SNAP-1 as §33.4 defines it; the IW-11 lanes registered or dropped by the owner (§44.17) |
 | BD-107 | Cement terminals from the state approved-supplier lists | BD-095, BD-102 | GATE-TWIN-TERM-01; OPEN-DATA-TX answered or its default recorded (§44.17) |
 | BD-108 | The best any dispatcher could do: a floor on cost, a quieter paired score, and an alarm for hidden foresight | BD-099 | GATE-DSP-CEIL-01 (§44.21, §44.22) |
+| BD-109 | Heat in placed concrete: FrankenSim solves a real section through its real weather, checked against its thermometers | — | GATE-TWIN-HEAT-01 (§44.23) |
+| BD-110 | The load on its way: concrete temperature, slump, age and drum turns from batching to discharge, from published measurements | BD-099 | GATE-TWIN-LOAD-01 (§44.24) |
+| BD-111 | One named kiln: gas, bed and shell temperature along its length, checked against its published measurements | — | GATE-TWIN-KILN-01 (§44.24) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-108 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-108 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-111 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-111 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-108 in §43. Apart from BD-108 it adds no product scope: every item repairs, proves or connects
+Its beads are BD-091…BD-111 in §43. Apart from BD-108…BD-111 it adds no product scope: every item repairs, proves or connects
 something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -422,16 +425,15 @@ something the plan already promises, or keeps evidence that cannot be collected 
   `forecast_lanes.py --write`. `saved_optimal_results_reject_forged_physics_metadata_costs_and_dual_proofs` is wrong
   itself: all 11 forgeries are rejected, then it reorders the envelope's top-level keys and expects acceptance, which
   FMT-ENV-1 forbids. Reorder keys inside `data` only, and add a case where reordered top-level keys are refused.
-- **The green record.** `tools/head_green.py` runs, one at a time through `rch`: the workspace build, all tests,
-  clippy, the generated-file check, the `tools/week1` tests and `check-all`. It records the commit, worker, exit
-  codes and counts. The CLI's tests run in batches of about five files: in one job they pass the two-hour limit on
-  a slow worker, and a run cut off by a limit is `NotRun`, never a pass.
-- **It reads `rch` correctly.** `queue_timeout`, exit 103, or RCH-E330 with `started: false` (exit 120) means it
-  never ran: record `NotRun` and retry. A remote exit of 0 whose binary could not be copied to a Mac (RCH-E327,
-  local exit 102) is a pass.
+- **The green record.** `tools/head_green.py` exports the commit with `git archive` and sends it to one worker as one
+  `rch` job, so uncommitted files cannot help it pass. The job runs, in order: the workspace build, each package's
+  tests, clippy, `check-all`, the generated-file check and the `tools/week1` tests. It records each step's exit code,
+  test counts and log hash. `xtask check-head-green` then judges the whole record on the worker.
+- **It reads `rch` correctly.** Only the outcome `refused` means that nothing started; the tool then asks again. A job
+  cut off by a limit leaves its remaining steps `NotRun`, never a pass. Stopping the tool withdraws its request.
 - **Kept records.** `check-all` writes to `target/gate-records`, which git ignores, so no terminal record survives.
-  A closing gate's record goes to `archive/gate-records/<gate>/<commit>.json` with its run log, and `fconc-verify`
-  recomputes it.
+  `head_green.py --keep` copies a green run's records and run logs to `archive/gate-records/<commit>/`, only for a
+  commit on `main`, and `xtask check-rec-keep` recomputes them.
 - **Cost control.** One full record covers every bead closed at that commit, and each milestone exit needs one. In
   between, run the crates touched and say so. No CI workflow is added.
 
@@ -442,8 +444,12 @@ something the plan already promises, or keeps evidence that cannot be collected 
 - **`tape_due.py`** (offline; the clock is an argument) reads the writers' calendars, the manifest and the tapes.
   Per lane it prints the next act, its window and one state: `NotYetPosted`, `Upcoming`, `Due`, `Done` or `Missed`.
   It exits nonzero when an act is due within 3 days or was missed unrecorded. Misses go to the append-only
-  `archive/forecasts/misses.jsonl` with lane, target, window and cause, and count against the lane's planned n.
-- **Two captures settle 360 of the 392 rows:** the October USGS report settles 194 (poll until it posts), and the
+  `archive/forecasts/tape-ops/misses.jsonl` with lane, target, window and cause, and count against the lane's
+  planned n. (A subfolder, because three readers take every `archive/forecasts/*.jsonl` file for a tape.)
+- **Already missed.** The November PPI edition of 2026-12-15 was not captured on its day, so its six pairs cannot
+  settle. A second RL-CON-03 miss within six months fails GATE-TAPE-OPS-01, and bls.gov refused the capture tool
+  (HTTP 403) on 2026-12-22, so the capture due on 2027-01-14 is at risk.
+- **Two captures settle 360 of the first 392 rows:** the October USGS report settles 194 (poll until it posts), and the
   first MSHA hours file after 2027-01-15 that holds the fourth quarter settles 166. The first-quarter target needs
   that file too.
 - **Other acts, UTC** (writers' tables; re-read the publisher's page first): C30 November captured after
@@ -455,9 +461,13 @@ something the plan already promises, or keeps evidence that cannot be collected 
   allowed.
 - **What Month 24 can show** (DERIVATION). At the registered effect, 0.3 SD, the registered test has at most 4.1%
   power. Even a perfect test (independent months, known variance) has 17.8%; 80% needs 0.66 SD, or 117 months.
-- **Owed since Day 1:** the GHGRP `PublicationDelayPolicy`, before 2027-03-10; the IW-11 lanes (§44.17).
-- **OPEN-TAPE-01.** May the late November PPI workbook (Last-Modified 2026-12-15) settle its six pairs? Default: no.
-- **OPEN-TAPE-02.** Who runs the calendar? Default: no scheduler; each session starts with `tape_due.py`.
+- **GHGRP delay policy, registered 2026-12-22** in `archive/regulatory/EPA-09-RY2025/`. EPA released RY2017…RY2023
+  between 185 and 223 days after their deadlines, so the RY2025 window is 2027-09-11 to 2027-10-19. RY2024 is still
+  unpublished after 571 days, so an expired window means late, not ended. Still owed: the IW-11 lanes (§44.17).
+- **OPEN-TAPE-01.** May the late November PPI workbook (Last-Modified 2026-12-15) settle its six pairs? The default
+  stands since 2026-12-22: no.
+- **OPEN-TAPE-02.** Who runs the calendar? The default stands since 2026-12-22: no scheduler; each session starts
+  with `tape_due.py`.
 
 ### 44.4 Settlement for every registered lane (BD-093)
 
@@ -481,18 +491,20 @@ something the plan already promises, or keeps evidence that cannot be collected 
 
 ### 44.5 Durable first prints (BD-094)
 
-- **Why.** Five manifest rows point to `$BIG_SCRATCH`, a scratch directory, and none of the five files is there:
-  EPA-01 (1.37 GB, all FRS facilities), EPA-16, EIA-01, EIA-02 and MSHA-02. `verify_capture.py --all` exits 8 on
-  them. Finishing the plant census (BD-033) and re-deriving the mill hours both need these files.
-- **Step 1: try to recover.** Search the known disks and backups for each file by digest. Then fetch each URL again.
-  If the bytes match the recorded SHA-256, restore the file. If they differ, archive them as a new vintage.
-- **Step 2: record the loss.** A file that cannot be matched gets a loss record: what it was, what depended on it,
-  and which later vintage replaces it. The manifest row stays. A replacement is never presented as the original
-  capture.
-- **Step 3: a real store.** Local-only objects move to a directory that is not scratch, on two volumes, named by
-  digest. The manifest names the store by a logical name, not by an environment variable that means "temporary".
-- **Step 4: check it.** `tape_due.py` calls the verifier, so a missing or altered object is seen in the next session
-  and not at the milestone exit. The check reads sizes every time and hashes every object at least once a month.
+- **Why.** Five manifest rows pointed to `$BIG_SCRATCH`, a scratch directory, and by 2026-12-22 none of the five
+  files was there: EPA-01 (1.37 GB, all FRS facilities), EPA-16, EIA-01, EIA-02 and MSHA-02. Finishing the plant
+  census (BD-033) and re-deriving the mill hours both need these files.
+- **Steps 1 and 2, done 2026-12-22: recover, or record the loss.** Four files came back with the recorded digests:
+  EPA-16 and EIA-01 from their publishers, EIA-02 from the Wayback Machine and MSHA-02 from another disk. EPA-01's
+  first file was not found on the searched disks or in the Wayback Machine. EPA now serves the file of 2026-12-08,
+  archived as a new vintage; `archive/first-print/losses.jsonl` says what was lost and what replaces it. The old
+  manifest row stays, and a replacement is never presented as the original capture.
+- **Step 3: a real store.** Local-only objects live in `<store>/<sha256>/<name>`. `archive/first-print/stores.json`
+  lists the stores; today there is one, `~/.local/share/franken_concrete/objects`. A second one on another volume is
+  one more line in that file and one `objects.py put`.
+- **Step 4, done: check it.** `tools/week1/objects.py verify` reads every size each time and hashes every object at
+  least once a month, and `tape_due.py` calls it. A missing or altered object is seen in the next session and not at
+  the milestone exit.
 - **OPEN-ARCHIVE-01.** Where is the second copy? Default: a second local volume the owner names; until then the gate
   stays open. Nothing is uploaded to an outside service without the owner's decision.
 
@@ -683,8 +695,8 @@ something the plan already promises, or keeps evidence that cannot be collected 
   all workspace tests, clippy, generated files and `check-all` all exit 0, with nonzero test counts for every crate
   that has tests. FX-HEAD-GREEN-01 plants the merge 276b06a sealer and must fail; a refused remote run must record
   `NotRun`.
-- **GATE-REC-KEEP-01 (M0).** Every closed gate bead has a record under `archive/gate-records/` that `fconc-verify`
-  recomputes from its run log. FX-REC-KEEP-01: a deleted, edited or wrong-commit record fails.
+- **GATE-REC-KEEP-01 (M0).** Every closed gate bead has a record under `archive/gate-records/` that
+  `xtask check-rec-keep` recomputes from its run log. FX-REC-KEEP-01: a deleted, edited or wrong-commit record fails.
 - **GATE-TAPE-OPS-01 (M0, then every month).** Over the calendar window, each lane act is `Done` inside its window
   or has a miss record; 0 unexplained gaps; and no lane misses more than 1 act in any 6 months, however well
   recorded. FX-TAPE-OPS-01 replays the PPI release of 2026-12-15 with no capture and must report `Missed`; a clock
@@ -914,6 +926,56 @@ something the plan already promises, or keeps evidence that cannot be collected 
 - **Order.** Needs BD-099. The quieter score also waits for its admission under GATE-POST-02 (BD-064). BD-029 does not
   wait for this bead, and uses what is admitted by then; registering later never changes a finished receipt.
 
+### 44.23 Real physics for the twin: heat in placed concrete (BD-109)
+
+- **Why.** On 2026-12-22 the owner asked for twins with real physics from FrankenSim and real data from real
+  sources. Today the twin draws concrete, and no code computes how it warms or hardens. Strength in the structure,
+  form removal, thermal cracking and winter protection all follow from its temperature.
+- **What is built.** `workers/fsim/`, a program of its own (INV-SUB-6). It solves a quarter of a placed section in
+  3-D with `fs-conduction`: heat of hydration on local equivalent age, properties that change as cement hydrates,
+  and wind, sun and heat radiation at the forms. The equations are the ones ConcreteWorks publishes (FHWA/TX reports
+  0-1700-2 and 0-4563-1). Its `CONTRACT.md` cites each by page.
+- **The real cases.** Two bridge columns at IH 35 and SH 71 in Austin, cast in 2010, with 11 and 21 thermometer
+  records (FHWA/TX report 5-4563-01-1). Mix, section, placing temperature and quarter-hour weather are read from the
+  report, and its curves from the vector drawing, not from pixels. `cases/extract_austin.py` rebuilds both files.
+- **Never fitted.** No input is adjusted to the thermometers. The base case uses the input set that needs no
+  laboratory test, because the report says fly ash contaminated the samples behind the others. Errors are published
+  as they are, beside ConcreteWorks' own errors on the same columns.
+- **Four checks that do not come from the solver.** The adiabatic equation, the exact series for a cooling block, a
+  numpy model that shares no code, and ConcreteWorks' printed prediction. A fifth is the measurement itself.
+- **What comes out.** One JSON file: temperature, equivalent age and strength at each thermometer every hour, the
+  whole field every six hours, the heat account, the digest of the case and the FrankenSim revision. Strength is
+  read between the ages at which cylinders were broken and is unknown outside them. The 3-D view and the gym read
+  this file.
+- **Limits.** One mix family, one city, one autumn and one winter week. Sunlight is averaged over the compass, and
+  the insulated insets of the faces are left out. Nothing here is consumed, so GATE-FC-FSIM-RECONV is not touched.
+- **GATE-TWIN-HEAT-01 (M1).** Both exact answers within 0.1 K. Heat released equals heat stored plus heat lost to
+  one part in a million. Halving cells and steps moves no sensor by more than 0.25 K. Every sensor of both columns
+  within 0.5 °F (rms) of the numpy model. The errors in `CONTRACT.md` equal a fresh run's. FX-TWIN-HEAT-01:
+  conductivity read in the wrong unit, no sunlight, and width swapped with depth each break the agreement with the
+  numpy model.
+
+### 44.24 Real physics for the twin: the load and the kiln (BD-110, BD-111)
+
+- **The load on its way (BD-110).** For each load of the seeded day: concrete temperature, slump, age, added water
+  and drum turns from batching to discharge. The slump loss is the measured table of WSDOT report WA-RD 831.1, by
+  drum speed, with and without retarder. The temperature drop in cold weather is ACI 306R's for a revolving drum.
+  Yield stress is NISTIR 6094's equation for slumps above 100 mm. Viscosity is not a function of slump alone, so it
+  is left unknown. Batch weights are drawn inside ASTM C94's tolerances and marked as generated.
+- **Every number says where it comes from.** A value carries a source id, or the word `generated`. Outside the range
+  its source tested, it is `Unknown` and not the nearest end of the range.
+- **GATE-TWIN-LOAD-01 (M1).** Each formula reproduces a value printed in its source; a load's history does not
+  depend on the policy except through its times; and one seed gives the same bytes twice. FX-TWIN-LOAD-01: a slump
+  asked for after the last measured minute, a drum speed the report did not test, and the cold-weather rule used in
+  warm air each print `Unknown`.
+- **One named kiln (BD-111).** A real dry kiln whose shell temperatures were published. Step 1 is to find it and
+  archive the paper's numbers; if none can be found, the bead records the search and stays open. Step 2 solves gas,
+  bed and shell temperature, fill and residence time along the kiln, with `fs-conduction` for the refractory and
+  shell. The heat of the reactions comes from `fconc-core`'s kiln balance, so mass is counted once.
+- **GATE-TWIN-KILN-01 (M1).** Heat in equals heat out to 0.1%. The residence time follows the published formula it
+  cites. The error against each published shell temperature is printed. FX-TWIN-KILN-01: a kiln without its brick,
+  and one with gas and bed flowing the same way, each break the balance or the published shape.
+
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41
 GATE-HEAD-GREEN-01 | M0, then every bead closure and exit: build, all tests, clippy, generated files and check-all exit 0 at one commit | §44.14
@@ -930,6 +992,9 @@ GATE-TWIN-TABLE-01 | M1: 99 plant ids rebuilt byte-identically from the archived
 GATE-DSP-CEIL-01 | M1: a floor under every honest dispatcher, exact on two toy days; zero-mean surprise; foresight alarm within its limit | §44.14
 GATE-GYM-ENTRY-01 | M1: from robot-docs alone an outside process goes from task list to receipt; each refusal on the path reached once | §44.14
 GATE-SEAL-PLAY-01 | M1: every receipt score is computed by the sealer's worker from the submitted bytes; client scores ignored | §44.14
+GATE-TWIN-HEAT-01 | M1: a FrankenSim section matches two exact answers and an independent model; its errors against 32 thermometer records are published | §44.23
+GATE-TWIN-LOAD-01 | M1: temperature, slump and drum turns of each load from cited measurements; Unknown outside the tested range | §44.24
+GATE-TWIN-KILN-01 | M1: one named kiln's temperatures along its length; heat balances to 0.1%; errors against published shell temperatures | §44.24
 GATE-SNAP-01 | M1: one snapshot per archived family; every typed cell traced; 0 withheld cells become numbers | §44.14
 GATE-TWIN-TERM-01 | M1: every cement terminal cites its list and edition; duplicates merged; states without a list print Incomplete | §44.14
 FX-GYM-ENTRY-01 | recorded session of an outside process from task list to receipt, with refusals 626, 627, 629, 610 and 618 | §44.14
@@ -948,6 +1013,9 @@ FX-DSP-FIT-02 | a delay or outage not yet revealed does not change a hold decisi
 FX-DSP-FIT-03 | one fixed trip in conflict withholds only the pours that share its resource | §44.9
 FX-DSP-FIT-04 | a truck returning with concrete disposes of it and is available again | §44.9
 FX-DSP-FIT-05 | the engine sets the audit decision time; a reading inside its validity window counts | §44.9
+FX-TWIN-HEAT-01 | conductivity in the wrong unit, no sunlight, or width swapped with depth breaks the agreement with the numpy model | §44.23
+FX-TWIN-LOAD-01 | slump after the last measured minute, an untested drum speed and the cold rule in warm air print Unknown | §44.24
+FX-TWIN-KILN-01 | a kiln without brick, and one with gas and bed flowing the same way, fail | §44.24
 FX-DSP-CEIL-01 | odds the simulator does not use fail the zero-mean check; a rent floor that ignores shared hidden traffic is caught | §44.14
 FX-DSP-PEEK-01 | a dispatcher that reads every next travel time is caught by the alarm; its realized cost is below the floor | §44.14
 OPEN-TAPE-01 | may a PPI workbook captured late but last modified on release day settle its pairs? default: no | §44.3

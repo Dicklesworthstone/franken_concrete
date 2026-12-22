@@ -202,7 +202,8 @@ CHAPTER = {
     '35': ['BD-061', 'BD-082', 'BD-047', 'BD-048', 'BD-089', 'BD-074', 'BD-084', 'BD-085'],
     '36': ['BD-060', 'BD-090'],
     '44': ['BD-091', 'BD-092', 'BD-093', 'BD-094', 'BD-095', 'BD-096', 'BD-097', 'BD-098', 'BD-099', 'BD-100',
-           'BD-101', 'BD-102', 'BD-103', 'BD-104', 'BD-105', 'BD-106', 'BD-107', 'BD-108'],
+           'BD-101', 'BD-102', 'BD-103', 'BD-104', 'BD-105', 'BD-106', 'BD-107', 'BD-108',
+           'BD-109', 'BD-110', 'BD-111'],
 }
 # Lead judgment: ids checked by hand where the signals above disagree with the plan text.
 OVERRIDE = {
@@ -257,6 +258,12 @@ OVERRIDE = {
     'FCONC-REF-451': 'BD-020',
     'FCONC-REF-454': 'BD-020',
     'FCONC-REF-455': 'BD-020',
+    'ADR-FQ-01': 'BD-061',
+    'FCONC-REF-317': 'BD-046b',
+    'FCONC-REF-648': 'BD-066',
+    'INV-MAT-8': 'BD-067',
+    'OPEN-MKT-3': 'BD-035',
+    'OPEN-QUAL-6': 'BD-066',
     'FCONC-REF-456': 'BD-020',
     'FCONC-REF-541': 'BD-018',
     'FCONC-REF-542': 'BD-018',

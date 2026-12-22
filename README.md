@@ -1216,33 +1216,46 @@ for the API, canonical encoding, limits and recovery behavior.
 has its own target periods, information cutoffs, input snapshot digests and counts. An empty version list means
 the compiled archive contains no registration for that lane. The command works offline from any directory.
 
-The December 1 archive contains 392 registrations in six lanes. All 392 have a verified timestamp before their
-cutoff. The three primary lanes also have witnessed Day-1 designs for a single skill test at month 24. Each
+On December 22, 2026 the archive held 410 registrations in six lanes. All 410 have a verified timestamp before
+their cutoff. The three primary lanes also have witnessed Day-1 designs for a single skill test at month 24. Each
 design reports a power shortfall at the registered effect size. Each amendment has its own timestamp and
 specifies how to re-estimate dependence at months 12 and 18. The MSHA lane has a witnessed `NoSkillClaim`.
-The 392 registrations still contribute zero to the skill count.
+The registrations still contribute zero to the skill count.
 
 Each lane's `day1` field contains its original record and any amendment, with their digests and witness status.
 Rebuild the catalog with `python3 -I tools/week1/forecast_lanes.py --write`. Use `--check` to verify it against
 the source snapshots, registration tape prefixes, size receipts, frozen harness and signed timestamps.
 
-## Replay the first public forecast batch
-
-The November 2026 PPI tape contains twelve forecasts across six BLS producer price series. It was recorded
-on November 30 from the archived October release. Each series has an empirical forecast and a seasonal-naive
-comparison. The twelve rows retain their original `Unwitnessed` field. Their sidecar now verifies all twelve timestamps. They contribute zero to the skill count.
+The tapes owe work on fixed dates: each target must be registered before its cutoff, and some first prints must be
+captured on release day. List what is due and the window for each act:
 
 ```bash
-python3 -I tools/week1/preledger.py verify archive/forecasts/rl-con-03.jsonl
-cargo run --locked -p fconc-ledger --example replay_preledger -- \
-  archive/forecasts/rl-con-03.jsonl \
-  d02e3247a00b9c71d8c4ba32adc512276b51413a88fe4296763bb8dff4b8a472
+python3 -I tools/week1/tape_due.py
+cargo run --locked -p xtask -- check-tape-ops
 ```
 
-The second command verifies the tape against the supplied SHA-256, imports the original lines and rebuilds all
-twelve from the journal's content store. It reports the journal head and Merkle root. Add
-`--witness-sha256 a136a3265799fac685ecd6d7700b76d0a2fac750e8519741ac8abe21c503046c --publish DIR`
-to archive these forecasts together with their twelve signed timestamp records. With the reported checkpoint,
+The first command works offline and exits 4 when something is due within three days. A missed act cannot be done
+late, so it is recorded in `archive/forecasts/tape-ops/misses.jsonl`. One is recorded so far: nobody captured the
+November PPI edition on its release day, December 15, so that month's six pairs cannot be scored.
+
+## Replay the public PPI forecasts
+
+The PPI tape holds one batch of twelve forecasts per month across six BLS producer price series: November 2026,
+recorded on November 30, and December 2026, recorded on December 22. Each series has an empirical forecast and a
+seasonal-naive comparison. The rows keep their original `Unwitnessed` field; their sidecar holds a verified
+timestamp for each one. They contribute zero to the skill count.
+
+```bash
+tape=archive/forecasts/rl-con-03.jsonl
+python3 -I tools/week1/preledger.py verify $tape
+cargo run --locked -p fconc-ledger --example replay_preledger -- $tape $(shasum -a 256 $tape | cut -d' ' -f1)
+```
+
+The second command verifies the tape against the supplied SHA-256, imports the original lines and rebuilds every
+row from the journal's content store. The tape grows each month, so the example computes its digest; to detect a
+changed tape, pass a digest you kept yourself. The command reports the journal head and Merkle root. Add
+`--witness-sha256 SHA --publish DIR`, with the digest of `archive/forecasts/rl-con-03.witness.jsonl`, to archive
+these forecasts together with their signed timestamp records. With the reported checkpoint,
 `--restore` recovers the tape and `--restore-witness` recovers the timestamp sidecar.
 [Forecast protocol and recording instructions](tools/week1/PRELEDGER.md) · [Original recording and replay](https://github.com/Dicklesworthstone/franken_concrete/actions/runs/46479352535)
 
@@ -1371,7 +1384,7 @@ It is organized around five flagship worlds:
 | FC-4 | Regional integrated company, with books through franken_accounting |
 | FC-5 | National network twin: every clinker and grinding plant and major terminal; imports by customs district |
 
-The plan defines 231 gates, each with a pass rule and its arithmetic, and 67 kill criteria, each with a fallback.
+The plan defines 234 gates, each with a pass rule and its arithmetic, and 67 kill criteria, each with a fallback.
 It spans five milestones:
 
 | Milestone | Month | Exit |
@@ -1405,18 +1418,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 477 beads: 476 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 483 beads: 482 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 113 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
-| Gate beads | 288 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
+| Seed beads | 116 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Gate beads | 291 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 734 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 735 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 
@@ -1444,6 +1457,7 @@ dependency in the core (ADR-PROG-13).
 ```bash
 cargo test --workspace                          # unit, known-answer, golden and e2e tests
 cargo clippy --workspace --all-targets -- -D warnings
+python3 -I tools/head_green.py                  # all of this block at one commit, as one remote rch job (GATE-HEAD-GREEN-01); --keep saves its gate records
 cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry and envelope legs), -LIFT-01, -UNIT-01, -MAIN-STABLE-01, -QUAL-FCR-01, -QUAL-CRIT-01, -QC-LB-01 (M0), -TZ-01, -QTY-EXACT-01, -OT-01 (M0), -CORE-01, -TICKET-LIMIT-01, -ATLAS-DAG-01, -FA-02, -CAPSULE-01 (reproduction half), -CLOSURE-01 (production and test), -FCST-SIZE-01 (M0, simulated), -FLAGS-01, -ANCHOR-01, -FCST-01, -REG-06, -CONS-01 (M0), -POST-01 (M0 toy), -KILN-SPECIES-01 (M0), -SCORE-01 (M0, Brier, genuine log and quantile scores), -CLAIM-01 (M0, no-laundering rules), -LEDGER-01 (M0, the journal rebuilt by xtask's own verifier), -CRASH-01 (M0 in part, a writer process killed mid-publish), -CONF-LATTICE-01 (M0, the confidentiality label), -REG-05 (M0 toy, three-valued regulatory logic), -UU-01 (M0 toy, UnmodeledRisk and Good–Turing), -DETERM-01 (M0 toy, recorded determinations), -ID-CONF-01 (M0, the identity evidence score), -TWIN-IDENT-01 (M0 toy, identifiability), -QC-PROT-01 (M0 toy algebra, the protocol run-out), -POST-03 (M0 toy, exposure identity and the consequence-cache key), -STACK-01 (M0 scan leg, no verdict types in fconc-wire), -ECON-01 (M0 toy, economic boundary), INT-AS-001 (M0, runtime identity and Cx call site), -ENV-01 (M0, strict FMT-ENV-1 example/envelope decode), -WIRE-LOSSLESS-01 (M0 leg a), -FQ-MASS-01 (M0 FC side), -SUITE-CONF-01 (M0 FC side), -REL-DSR-01 (M0 repo hygiene), -DATA-AVAIL-01 (M0, source clock/availability), -DATA-01 (M0, source rights, matdb 548, and Tenant/CBI 211/212/258 firewall), -PROV-01 (M0, dual FMT-PROV-1 provenance and zero production readers), -TWIN-CAPM-01 (M0, the capacity measure on the twin's paths), -QC-RECOMP-01 (M0 toy, the old-chain optima recomputed), -DATA-RHO-01 (M0 in part, the lane planning record), -SPEC-EXEC-01 (M0, FX-ENV-EX/EPI, FX-GATEREC-01, FMT-VERBS-1 parity, FX-SPEC-MUT-01), -MS-DAG-01 (M0, milestone prerequisite DAG and 10/10 FX-MS-DAG-01 edges), -KILL-COHERENCE-01 (M0, FX-KILL-COHERENCE-01 kill/IE simulation); records in target/gate-records/
 ```
 

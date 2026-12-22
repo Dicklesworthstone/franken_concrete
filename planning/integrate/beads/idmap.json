@@ -474,5 +474,11 @@
 "BD-106/GATE-SNAP-01#0": "fcb-u4k.37.1",
 "BD-107/GATE-TWIN-TERM-01#0": "fcb-u4k.38.1",
 "BD-108": "fcb-u4k.39",
-"BD-108/GATE-DSP-CEIL-01#0": "fcb-u4k.39.1"
+"BD-108/GATE-DSP-CEIL-01#0": "fcb-u4k.39.1",
+"BD-109": "fcb-u4k.40",
+"BD-110": "fcb-u4k.41",
+"BD-111": "fcb-u4k.42",
+"BD-109/GATE-TWIN-HEAT-01#0": "fcb-u4k.40.1",
+"BD-110/GATE-TWIN-LOAD-01#0": "fcb-u4k.41.1",
+"BD-111/GATE-TWIN-KILN-01#0": "fcb-u4k.42.1"
 }
