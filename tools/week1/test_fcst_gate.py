@@ -27,8 +27,13 @@ class FcstGateTests(unittest.TestCase):
             baselines = [p for p in f["protocols"] if "-null0-" in p]
             self.assertEqual(len(baselines), 1, lane)
             self.assertEqual(set(f["protocols"].values()), {f["series"]}, lane)
+        tapes = {lane: fg.ag.lines(fg.ag.FORECASTS / f"{lane.lower()}.jsonl") for lane in NAMED}
         self.assertEqual({lane: lanes[lane]["registrations"] for lane in NAMED},
-                         {"RL-CON-01": "76", "RL-CON-02": "118", "RL-CON-03": "12", "RL-CON-08": "166"})
+                         {lane: str(len(rows)) for lane, rows in tapes.items()})
+        # The batches that stood when the Day-1 tests were sealed; the tapes are append-only, so these cannot change.
+        self.assertEqual({lane: sum(r["registration"]["recorded_at"] < "2026-12-03" for r in rows)
+                          for lane, rows in tapes.items()},
+                         {"RL-CON-01": 76, "RL-CON-02": 118, "RL-CON-03": 12, "RL-CON-08": 166})
 
     def test_every_day1_row_is_witnessed_before_its_lanes_earliest_cutoff(self):
         day1 = self.receipt["day1"]
@@ -73,7 +78,9 @@ class FcstGateTests(unittest.TestCase):
             out["RL-CON-03"] = {"registrations": "11", "counted": "11"}
             return out
 
-        with patch.object(fg.ag, "counted", short), self.assertRaisesRegex(fg.w.WitnessError, "12 rows replayed, 11"):
+        n = len(fg.ag.lines(fg.ag.FORECASTS / "rl-con-03.jsonl"))
+        with patch.object(fg.ag, "counted", short), \
+                self.assertRaisesRegex(fg.w.WitnessError, f"{n} rows replayed, 11 "):
             fg.registered()
 
     def test_a_day1_row_is_in_time_only_by_the_restated_rule(self):

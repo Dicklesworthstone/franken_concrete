@@ -29,7 +29,12 @@ class AnchorGateTests(unittest.TestCase):
                 want[lane["lane"]] = {"registrations": str(sum(int(t["registrations"]) for t in targets)),
                                       "counted": str(sum(int(t["witnessed_before_cutoff"]) for t in targets))}
         self.assertEqual(self.receipt["lanes"], want)
-        self.assertEqual(sum(int(c["counted"]) for c in want.values()), 392)
+        # Counted again without the readers: one registration per tape line, every one witnessed in time. The first
+        # batches are a known answer that cannot change, because the tapes are append-only.
+        tapes = [p for p in ag.FORECASTS.glob("rl-con-*.jsonl") if not p.name.endswith(".witness.jsonl")]
+        recorded = [row["registration"]["recorded_at"] for p in tapes for row in ag.lines(p)]
+        self.assertEqual(sum(int(c["counted"]) for c in want.values()), len(recorded))
+        self.assertEqual(sum(at < "2026-12-03" for at in recorded), 392)
 
     def test_thirty_planted_backdates_are_uncounted_and_every_control_counts(self):
         plants, controls = self.receipt["plants"], self.receipt["controls"]
@@ -78,11 +83,14 @@ class AnchorGateTests(unittest.TestCase):
     def test_an_unwitnessed_registration_is_listed_but_not_counted(self):
         tape = ag.FORECASTS / "rl-con-07-rmx.jsonl"
         records = ag.lines(ag.w.witness_path(tape))
+        n = len(ag.lines(tape))
+        self.assertEqual(len(records), n)
         with tempfile.TemporaryDirectory() as scratch:
             copy = Path(scratch) / tape.name
             copy.write_bytes(tape.read_bytes())
             ag.write(ag.w.witness_path(copy), records[1:])
-            self.assertEqual(ag.counted(Path(scratch)), {"RL-CON-07": {"registrations": "6", "counted": "5"}})
+            self.assertEqual(ag.counted(Path(scratch)),
+                             {"RL-CON-07": {"registrations": str(n), "counted": str(n - 1)}})
 
     def test_counted_restates_the_rule_rather_than_trusting_the_status(self):
         real = ag.w.status

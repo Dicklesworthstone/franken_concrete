@@ -1,7 +1,7 @@
 """Tests for the RL-CON-08 MSHA mill-hours forecast tape. Run with python3 -I; no test touches the network.
 
 The input is the committed extract of 2026-12-01 (archive/first-print/2026-12-01/MSHA-02/94ba6846...). Its parent
-MinesProdQuarterly.zip (54 MB) lives only in the local store, so the rebuild test runs where $BIG_SCRATCH holds it
+MinesProdQuarterly.zip (54 MB) lives only in the object store, so the rebuild test runs on the machine that has it
 and is skipped elsewhere. Known answers are extract lines read by hand.
 """
 
@@ -86,8 +86,7 @@ class MshaTests(unittest.TestCase):
     def test_the_committed_extract_rebuilds_from_its_parents(self):
         rows = m.manifest_rows(m.pl.MANIFEST)
         local = m.capture_row(rows, m.SOURCE, PRODQ)
-        path = Path(os.environ.get("BIG_SCRATCH", "/nonexistent")) / local["path"].removeprefix("$BIG_SCRATCH/")
-        if not path.is_file():
+        if m.objects.find(local) is None:
             self.skipTest("the 54 MB ProdQ capture is only in the local store of the machine that fetched it")
         self.assertEqual(m.rederive(EXTRACT), 8734)
 

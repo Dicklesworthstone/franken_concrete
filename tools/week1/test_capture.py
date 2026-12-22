@@ -22,7 +22,8 @@ class CaptureTests(unittest.TestCase):
         self.manifest = self.archive / "MANIFEST.jsonl"
         self.local = self.root / "scratch"
         self.stack.enter_context(patch.multiple(capture, ROOT=self.root, ARCHIVE=self.archive,
-                                                 MANIFEST=self.manifest, LOCAL_ROOT=self.local))
+                                                 MANIFEST=self.manifest))
+        self.stack.enter_context(patch.object(capture.objects, "roots", return_value=[self.local, self.root / "second"]))
         # Isolate storage from transport and the external b3sum executable.
         self.stack.enter_context(patch.object(capture, "b3", return_value="a" * 64))
         self.stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
@@ -45,8 +46,10 @@ class CaptureTests(unittest.TestCase):
                 for row, body in zip(rows, bodies):
                     self.assertEqual(row["store"], expected_store)
                     path = (self.root / row["path"] if expected_store == "repo" else
-                            self.local / row["path"].removeprefix("$BIG_SCRATCH/franken_concrete/first-print/"))
+                            self.local / row["path"].removeprefix("objects/"))
                     self.assertEqual(path.read_bytes(), body)
+                    if expected_store == "local":
+                        self.assertEqual((self.root / "second" / row["sha256"] / "release.json").read_bytes(), body)
                     self.assertEqual(capture.sha256(path), row["sha256"])
                 self.assertEqual(len({r["path"] for r in rows}), 2)
         self.assertEqual(len([json.loads(line) for line in self.manifest.read_text().splitlines()]), 24)

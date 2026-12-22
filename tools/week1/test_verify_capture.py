@@ -26,7 +26,8 @@ class ReaderTests(unittest.TestCase):
         self.local.mkdir()
         self.manifest = self.archive / "MANIFEST.jsonl"
         self.stack.enter_context(patch.multiple(verifier.capture, ROOT=root, ARCHIVE=self.archive,
-                                                LOCAL_ROOT=self.local, MANIFEST=self.manifest))
+                                                MANIFEST=self.manifest))
+        self.stack.enter_context(patch.object(verifier.capture.objects, "roots", return_value=[self.local]))
         self.raw = b"evidence"
         self.digest = hashlib.sha256(self.raw).hexdigest()
         self.row = {"schema": verifier.capture.SCHEMA, "source_id": "MSHA-01", "fetch_outcome": "Records",
@@ -46,10 +47,12 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual(code, 8)
         self.assertEqual(rows[1]["error"].split(":")[0], "FCONC-REF-272")
         self.assertEqual((rows[0]["recorded_at"], rows[0]["capture_date"]), (None, "2026-11-28"))
-        (self.local / "obj").write_bytes(self.raw)
-        code, rows = self.read(self.row, local_row)
+        (self.local / self.digest).mkdir()
+        (self.local / self.digest / "obj").write_bytes(self.raw)
+        code, rows = self.read(self.row, local_row, {**local_row, "path": f"objects/{self.digest}/obj"})
         self.assertEqual(code, 0)
-        self.assertEqual([r["store"] for r in rows], ["repo", "local"])
+        self.assertEqual([r["store"] for r in rows], ["repo", "local", "local"])
+        self.assertEqual(self.read({**local_row, "path": "/etc/obj"})[1][0]["error"].split(":")[0], "FCONC-REF-272")
 
     def test_corrupt_or_out_of_store_objects_and_conflated_dates_refused(self):
         (self.archive / "obj").write_bytes(b"tampered")

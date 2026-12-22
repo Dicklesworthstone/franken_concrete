@@ -8,8 +8,8 @@ archive/first-print/MANIFEST.jsonl: source id, tier, licence, URL, HTTP metadata
 capture time (UTC, with microseconds), a typed FetchOutcome and where the bytes are stored.
 
 Content digests in new paths preserve revisions under the same publisher filename. Files up to GIT_LIMIT bytes are stored in the repository under archive/first-print/<date>/<source>/. Larger
-files go to a local store ($BIG_SCRATCH/franken_concrete/first-print/...) and only their manifest row is
-committed: the digests then prove what was fetched, and BD-003's mirror decides where the bytes live.
+files go to the object store (objects.py: a folder that is not scratch, by digest) and only their manifest row is
+committed. Rows from before 2026-12-22 name that store `$BIG_SCRATCH/...`; it is read by digest all the same.
 
 Only T1 (US public domain) and T2-OPEN (Open Government Licence - Canada) sources are cached, as BD-002 requires
 until BD-003's per-operation SourceRights exist. Stdlib only; BLAKE3 comes from the `b3sum` binary.
@@ -49,7 +49,6 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 ARCHIVE = ROOT / "archive" / "first-print"
 MANIFEST = ARCHIVE / "MANIFEST.jsonl"
 GIT_LIMIT = 8 * 1024 * 1024
-LOCAL_ROOT = pathlib.Path(os.environ.get("BIG_SCRATCH") or os.environ.get("TMPDIR") or "/tmp") / "franken_concrete" / "first-print"
 UA = "Mozilla/5.0 (compatible; first-print-capture/0.1)"
 SCHEMA = "first-print-capture/1"
 
@@ -57,6 +56,10 @@ SCHEMA = "first-print-capture/1"
 _spec = importlib.util.spec_from_file_location("mis_preledger", pathlib.Path(__file__).with_name("mis_preledger.py"))
 mis = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mis)
+
+_spec = importlib.util.spec_from_file_location("objects", pathlib.Path(__file__).with_name("objects.py"))
+objects = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(objects)
 
 _spec = importlib.util.spec_from_file_location("ppi_edition", pathlib.Path(__file__).with_name("ppi_edition.py"))
 edition = importlib.util.module_from_spec(_spec)
@@ -203,8 +206,9 @@ def record(source_id, lane, tierlic, url, name, body=None, content_type=None, ch
     """Fetch one observation. Capture time is when the response has finished arriving."""
     if name in {"", ".", ".."} or pathlib.Path(name).name != name:
         raise ValueError(f"invalid archive filename: {name!r}")
-    LOCAL_ROOT.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=LOCAL_ROOT) as directory:
+    staging = objects.roots()[0]
+    staging.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=staging, prefix=".staging-") as directory:
         staged = pathlib.Path(directory) / "response"
         meta, err = fetch(url, body, content_type, staged)
         t, iso, us = now()
@@ -231,8 +235,8 @@ def record(source_id, lane, tierlic, url, name, body=None, content_type=None, ch
                 publish(staged, ARCHIVE / rel, digest)
                 row.update({"store": "repo", "path": str((ARCHIVE / rel).relative_to(ROOT))})
             else:
-                publish(staged, LOCAL_ROOT / rel, digest)
-                row.update({"store": "local", "path": f"$BIG_SCRATCH/franken_concrete/first-print/{rel}"})
+                objects.put(staged, digest, name)
+                row.update({"store": "local", "path": f"objects/{digest}/{name}"})
     if note:
         row["note"] = note
     append_manifest(row)
@@ -545,7 +549,7 @@ def poll_source(source_id, lane, tl, kind, target):
         yield page
         if page["fetch_outcome"] == "Records":
             page_path = (ROOT / page["path"] if page["store"] == "repo" else
-                         LOCAL_ROOT / page["path"].removeprefix("$BIG_SCRATCH/franken_concrete/first-print/"))
+                         objects.find(page))
             for href in release_links(source_id, page_path, since=since, stored=stored, base_url=page["final_url"]):
                 url = urllib.parse.urljoin(page["final_url"], href)
                 yield record(source_id, lane, tl, url, pathlib.PurePosixPath(urllib.parse.urlsplit(url).path).name)

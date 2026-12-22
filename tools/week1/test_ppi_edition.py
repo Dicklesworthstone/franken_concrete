@@ -148,3 +148,7 @@ class EditionTests(unittest.TestCase):
             obs.capture.edition.indices(book, NOV, RELEASE, obs.pl.SERIES)
         with self.assertRaisesRegex(ValueError, "publication clock"):
             obs.capture.edition.check_notice(self.notice().read_bytes().replace(b"8:30", b"8:31"), NOV, RELEASE)
+
+
+if __name__ == "__main__":
+    unittest.main()

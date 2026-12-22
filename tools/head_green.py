@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Run every check of GATE-HEAD-GREEN-01 on one commit and write down what happened (plan §44.2, §44.14; BD-091).
+
+    python3 -I tools/head_green.py [--commit HEAD] [--only STEP ...] [--keep] [--list]
+
+The steps are the workspace build, every package's tests, clippy, the generated-file checks, the tools/week1 tests and
+`xtask check-all`. They run one after another in one remote job, so a busy fleet is queued for once. The job is sent
+from a fresh export of the commit, so edits in the working tree cannot help or hurt, and no earlier build is reused.
+
+This script judges nothing. The worker writes `run.json` and one log per step; then `xtask check-head-green` applies the
+pass rule to `run.json` and writes the gate record. Everything comes back to `target/head-green/<commit>/`. A step has
+two outcomes:
+
+- `Ran`: the command ran to its end, and its exit code is recorded.
+- `NotRun`: it was refused, never started, or was cut off by a time limit. It is never a pass.
+
+`--keep` copies the gate records to `archive/gate-records/<commit>/`, only for a commit in the history of `main` whose
+head-green record is a pass. To test edits before committing them, give `--commit` a commit object that is on no branch
+(`git commit-tree`); its records cannot be kept.
+"""
+import argparse
+import hashlib
+import json
+import os
+import pathlib
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+OUT = "head-green-out"  # on the worker, and brought back
+RESULT = re.compile(r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;", re.M)
+PY_RAN = re.compile(r"^Ran (\d+) tests? in [\d.]+s\n\n(OK|FAILED)(?: \((.*)\))?$", re.M)
+BUILD = "head-green-build"  # on the worker, and deleted there at the end
+JOB_LIMIT_S = 6 * 3600  # one job for everything needs more than rch's 5 to 30 minute default limits
+RETRY_S = 8  # a place in a full queue opens about twice a minute and is taken within seconds
+XTASK = ["cargo", "run", "--locked", "-p", "xtask", "-j", "1", "--"]
+
+
+def unittest_counts(text):
+    """(passed, failed, skipped) of each Python unittest run in `text`."""
+    out = []
+    for ran, _, detail in PY_RAN.findall(text):
+        n = {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", detail)}
+        failed = n.get("failures", 0) + n.get("errors", 0)
+        out.append((max(0, int(ran) - failed - n.get("skipped", 0)), failed, n.get("skipped", 0)))
+    return out
+
+
+def steps(commit):
+    """(name, package or "", argv) for every step."""
+    out = [("build", "", ["cargo", "build", "--locked", "--workspace", "-j", "1"])]
+    members = re.search(r"^members = \[(.*?)\]", (ROOT / "Cargo.toml").read_text(), re.S | re.M).group(1)
+    # One package per step, so that a package whose tests all vanished shows up as a zero of its own.
+    for package in [pathlib.PurePath(m).name for m in re.findall(r'"([^"]+)"', members)]:
+        out.append((f"test-{package}", package,
+                    ["cargo", "test", "--locked", "--no-fail-fast", "-j", "1", "-p", package]))
+    out.append(("clippy", "", ["cargo", "clippy", "--locked", "--workspace", "--all-targets", "-j", "1", "--",
+                               "-D", "warnings"]))
+    out.append(("check-all", "", [*XTASK, "check-all", "--commit", commit, "--records", f"{OUT}/gate-records"]))
+    out.append(("generated-files", "", ["python3", "-I", "tools/gen_verbs.py", "--check"]))
+    out.append(("forecast-lanes", "", ["python3", "-I", "tools/week1/forecast_lanes.py", "--check"]))
+    for p in sorted((ROOT / "tools/week1").glob("test_*.py")):
+        out.append((f"week1-{p.stem}", "", ["python3", "-I", f"tools/week1/{p.name}"]))
+    return out
+
+
+def on_worker(commit, wanted):
+    """The remote half: runs the wanted steps, saves run.json after each one, then has xtask judge the whole."""
+    out = ROOT / OUT
+    out.mkdir(exist_ok=True)
+    # A job has to name its own build folder: a worker's default one is read-only inside a job.
+    build = os.environ.get("CARGO_TARGET_DIR") or str(ROOT / BUILD)
+    env = {**os.environ, "CARGO_TARGET_DIR": build, "CARGO_BUILD_BUILD_DIR": build,
+           "CARGO_PROFILE_DEV_DEBUG": "line-tables-only", "CARGO_PROFILE_TEST_DEBUG": "line-tables-only"}
+    print(f"building in {build} with {shutil.disk_usage(ROOT).free >> 30} GiB free", flush=True)
+    rows = [{"name": name, "package": package, "command": argv, "outcome": "NotRun", "reason": "not reached"}
+            for name, package, argv in steps(commit)]
+    for row in rows:
+        if wanted and row["name"] not in wanted:
+            row["reason"] = "not asked for"
+            continue
+        t0 = time.monotonic()
+        p = subprocess.run(row["command"], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           text=True, errors="replace")
+        log = p.stdout.encode()
+        (out / f"{row['name']}.log").write_bytes(log)
+        counts = [tuple(map(int, m)) for m in RESULT.findall(p.stdout)] + unittest_counts(p.stdout)
+        del row["reason"]
+        row.update(outcome="Ran", exit=str(p.returncode), passed=str(sum(c[0] for c in counts)),
+                   failed=str(sum(c[1] for c in counts)), ignored=str(sum(c[2] for c in counts)),
+                   test_binaries=str(len(counts)), log_sha256=hashlib.sha256(log).hexdigest())
+        print(f"{row['name']}: exit {p.returncode}, {row['passed']} passed, {row['failed']} failed, "
+              f"{time.monotonic() - t0:.0f} s", flush=True)
+        if p.returncode != 0:
+            print("\n".join("  | " + line[:300] for line in p.stdout.splitlines()[-12:]), flush=True)
+        (out / "run.json").write_text(json.dumps({"commit": commit, "steps": rows}, indent=1) + "\n")
+    judge = [*XTASK, "check-head-green", "--run", f"{OUT}/run.json", "--commit", commit, "--records",
+             f"{OUT}/gate-records"]
+    code = subprocess.run(judge, cwd=ROOT, env=env).returncode
+    shutil.rmtree(ROOT / BUILD, ignore_errors=True)
+    return code
+
+
+def envelope(text):
+    """rch's own JSON result: the last JSON object in `text` that has an `outcome`."""
+    decoder, at, found = json.JSONDecoder(), 0, {}
+    while (at := text.find("{", at)) >= 0:
+        try:
+            value, end = decoder.raw_decode(text, at)
+        except ValueError:
+            at += 1
+            continue
+        if isinstance(value, dict) and "outcome" in value and "api_version" in value:
+            found = value
+        at = end
+    return found
+
+
+def remote(commit, wanted, tree, dest, wait_s):
+    """Runs the worker half as one job in `tree`. Asks again only when rch says that nothing was started."""
+    cmd = ["rch", "exec", "--json", "--require-remote", "--job", "--result-dir", OUT, "--result-dest", str(dest), "--",
+           "python3", "-I", "tools/head_green.py", "--on-worker", commit, "--only", *wanted]
+    env = {**os.environ, "RCH_BUILD_TIMEOUT_SEC": str(JOB_LIMIT_S), "RCH_TEST_TIMEOUT_SEC": str(JOB_LIMIT_S)}
+    log, give_up, tries = dest / "rch.log", time.monotonic() + wait_s, 0
+    while True:
+        tries += 1
+        with open(log, "w") as f, subprocess.Popen(cmd, cwd=tree, env=env, stdout=f, stderr=subprocess.STDOUT) as p:
+            try:
+                code = p.wait()
+            except BaseException:
+                p.terminate()  # stopping this script withdraws its request, so that no build starts unattended
+                raise
+        e = envelope(log.read_text(errors="replace"))
+        if e.get("outcome") != "refused" or time.monotonic() > give_up:
+            return e, code
+        if tries % 100 == 1:
+            print(f"try {tries}: {e.get('fallback_reason') or 'refused'}; asking again every {RETRY_S} s", flush=True)
+        time.sleep(RETRY_S)
+
+
+def git(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def main():
+    a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    a.add_argument("--commit", default="HEAD")
+    a.add_argument("--only", nargs="*", default=[], metavar="STEP")
+    a.add_argument("--keep", action="store_true", help="copy a passing run's gate records to archive/gate-records/")
+    a.add_argument("--list", action="store_true", help="print the step names and stop")
+    a.add_argument("--wait-hours", type=float, default=12, help="how long to keep asking a full queue for a place")
+    a.add_argument("--on-worker", metavar="COMMIT", help=argparse.SUPPRESS)
+    args = a.parse_args()
+    if args.on_worker:
+        return on_worker(args.on_worker, args.only)
+    if args.list:
+        print("\n".join(name for name, _, _ in steps("COMMIT")))
+        return 0
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(4))  # unwinds, so the request and the export are cleaned up
+    commit = git("rev-parse", "--verify", args.commit + "^{commit}")
+    dest = ROOT / "target/head-green" / commit
+    if dest.exists():
+        # An earlier run of this commit stays readable, and can never be mistaken for this one.
+        dest.rename(dest.with_name(f"{commit}.{int(time.time())}"))
+    dest.mkdir(parents=True)
+    with tempfile.TemporaryDirectory(prefix="fconc-head-green-") as tree:
+        tar = subprocess.run(["git", "archive", commit], cwd=ROOT, check=True, capture_output=True).stdout
+        subprocess.run(["tar", "-x", "-m", "-C", tree], input=tar, check=True)
+        e, code = remote(commit, args.only, tree, dest, args.wait_hours * 3600)
+    print(f"rch: {e.get('outcome', 'no result')} on {e.get('worker_id')}, exit {code}")
+    print(f"logs in {dest.relative_to(ROOT)}")
+    run = dest / OUT / "run.json"
+    if not run.exists():
+        print("NotRun: the worker sent no run.json back")
+        return 3
+    rows = json.loads(run.read_text())["steps"]
+    good = [r for r in rows if r["outcome"] == "Ran" and r["exit"] == "0"]
+    print(f"{len(good)} of {len(rows)} steps ran and exited 0")
+    for r in rows:
+        if r not in good:
+            print(f"  {r['name']}: " + (r["reason"] if r["outcome"] == "NotRun" else
+                                        f"exit {r['exit']}, {r['passed']} passed, {r['failed']} failed"))
+    if args.keep:
+        if code != 0 or e.get("outcome") != "completed":
+            print("not kept: check-head-green did not pass")
+            return 8
+        git("merge-base", "--is-ancestor", commit, "main")
+        kept = ROOT / "archive/gate-records" / commit
+        shutil.copytree(dest / OUT / "gate-records", kept)
+        print(f"kept {len(list(kept.iterdir()))} files in {kept.relative_to(ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

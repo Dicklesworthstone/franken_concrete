@@ -119,7 +119,21 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(amendment["registration"]["amends"], base["sha256"])
         self.assertTrue(base["registration"]["power_shortfall"])
         self.assertEqual(base["registration"]["test_family"], {"FixedSingleLook": {"analysis_month": 24}})
-        self.assertTrue(all(v["counted"] == "0" and v["test"] is None for v in bls["versions"]))
+        # Batches registered before the seal carry no test and count 0. Later ones carry this design, and their count
+        # stays open until the test resolves.
+        unbound = [v for v in bls["versions"] if v["test"] is None]
+        bound = [v for v in bls["versions"] if v["test"] is not None]
+        self.assertEqual([(v["counted"], v["size_receipt"], [t["target_period"] for t in v["targets"]]) for v in unbound],
+                         [("0", None, ["2026-11"])] * 2)
+        self.assertEqual(len(bound), 2)
+        for v in bound:
+            self.assertEqual((v["counted"], v["verdict"]), (None, None))
+            self.assertEqual(v["size_receipt"], base["registration"]["size_receipt"]["sha256"])
+            self.assertEqual(v["test"]["amends"], base["sha256"])
+            self.assertGreaterEqual(min(t["target_period"] for t in v["targets"]), "2026-12")
+        # On the sealed prefix alone, the amendment's timestamp is the newest evidence.
+        self.tape.write_bytes(self.tape.read_bytes()[:base["registration"]["registrations_tape_bytes"]])
+        doc = lanes.catalog(self.directory)
         source = next(i for i in doc["inputs"] if i["tape"] == tape.name)
         self.assertEqual(source["tape_sha256"], hashlib.sha256(tape.read_bytes()).hexdigest())
         self.assertEqual(source["witness_sha256"], hashlib.sha256(sidecar.read_bytes()).hexdigest())

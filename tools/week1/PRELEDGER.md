@@ -77,14 +77,15 @@ floating-point results.
 
 ```sh
 tape=archive/forecasts/rl-con-03.jsonl
-pin=d02e3247a00b9c71d8c4ba32adc512276b51413a88fe4296763bb8dff4b8a472
+pin=$(shasum -a 256 "$tape" | cut -d' ' -f1)
 python3 -I tools/week1/ppi_observations.py "$tape" "$pin" --target 2026-11
 python3 -I tools/week1/ppi_observations.py "$tape" "$pin" --target 2026-11 --replay > /tmp/ppi-panel.json
 fconc forecast replay --input /tmp/ppi-panel.json
 ```
 
-The pin identifies the twelve-row tape recorded on November 30. For an extended tape use its independently
-retained SHA-256. The audit verifies registrations, their timestamp sidecar and archived BLS API responses.
+The tape grows by twelve rows a month, so the example computes the pin. To detect a changed tape, use a SHA-256 you
+kept yourself; the first batch alone, recorded on November 30, is
+`d02e3247a00b9c71d8c4ba32adc512276b51413a88fe4296763bb8dff4b8a472`. The audit verifies registrations, their timestamp sidecar and archived BLS API responses.
 For each successful dated poll it shows which target indices were visible. When both indices are present, it
 computes the log change from that response and rounds half-even to twelve decimal places. For a pair witnessed
 before cutoff it also reports exact candidate and baseline weighted pinball losses. Later captures keep their own
@@ -108,8 +109,9 @@ HTTP Last-Modified timestamp and one unambiguous edition digest. A later first r
 `RetrospectiveEdition`. Conflicting eligible versions, missing indices or a missing on-time witness keep
 affected pairs open. In the audit, `first_print` contains the publisher evidence, and
 `resolved_outcomes` binds each eligible outcome to the workbook digest. The replay exports those same
-outcomes as `FirstPrint`; claims of skill require separate inference evidence. The November tape currently
-has six outstanding pairs. API responses continue to support descriptive revision comparisons.
+outcomes as `FirstPrint`; claims of skill require separate inference evidence. Nobody captured the November edition
+on its release day, December 15, 2026, so that batch's six pairs stay open for good. The December edition is due on
+January 14, 2027: `python3 -I tools/week1/tape_due.py` lists this and every other act the tapes owe. API responses continue to support descriptive revision comparisons.
 
 ## RL-CON-01 and RL-CON-02 (USGS MIS)
 

@@ -176,25 +176,28 @@ class Day1Tests(unittest.TestCase):
         self.assertEqual(d.testspec(clash, "RL-CON-03")["extra"], 1)
 
     def test_build_refuses_a_tape_without_both_protocols_or_a_foreign_receipt(self):
-        tape = d.ROOT / d.TESTED["RL-CON-03"][0]
-        lines = tape.read_bytes().splitlines(keepends=True)
+        # The prefix the record sealed: later batches repeat every series, so they would hide a dropped row.
+        sealed = self.rows["RL-CON-03"]["registrations_tape_bytes"]
+        prefix = (d.ROOT / d.TESTED["RL-CON-03"][0]).read_bytes()[:sealed]
+        lines = prefix.splitlines(keepends=True)
+        self.assertEqual(len(lines), 12)
         receipt = (d.ROOT / self.rows["RL-CON-03"]["size_receipt"]["path"]).read_bytes()
         now = dt.datetime(2026, 12, 2, tzinfo=UTC)
         with self.assertRaisesRegex(ValueError, "forecaster and baseline"):
             d.build("RL-CON-03", b"".join(lines[1:]), receipt, now)
         other = (d.ROOT / self.rows["RL-CON-01"]["size_receipt"]["path"]).read_bytes()  # 38 series, not 6
         with self.assertRaisesRegex(ValueError, "not this lane's"):
-            d.build("RL-CON-03", tape.read_bytes(), other, now)
+            d.build("RL-CON-03", prefix, other, now)
         with self.assertRaisesRegex(ValueError, "no skill claim"):
             d.build("RL-CON-08", (d.ROOT / d.UNTESTED["RL-CON-08"]).read_bytes(), receipt, now)
         foreign = receipt.replace(d.HARNESS_SHA256.encode(), b"ab" * 32, 1)  # another harness made it
         self.assertNotEqual(foreign, receipt)
         with self.assertRaisesRegex(ValueError, "not this lane's"):
-            d.build("RL-CON-03", tape.read_bytes(), foreign, now)
+            d.build("RL-CON-03", prefix, foreign, now)
         oversized = receipt.replace(b'"fresh_null_within_band":true', b'"fresh_null_within_band":false', 1)
         self.assertNotEqual(oversized, receipt)
         with self.assertRaisesRegex(ValueError, "fails its band"):
-            d.build("RL-CON-03", tape.read_bytes(), oversized, now)
+            d.build("RL-CON-03", prefix, oversized, now)
 
     def test_the_seal_deadline_is_the_earliest_cutoff_on_the_tape(self):
         lines = (d.ROOT / d.TESTED["RL-CON-03"][0]).read_bytes().splitlines(keepends=True)

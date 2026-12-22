@@ -79,7 +79,7 @@ class ForecastTests(unittest.TestCase):
         self.path.write_bytes(b"".join(forged))
         with self.assertRaisesRegex(tape.Refusal, "not BLS's published time"):
             tape.read_tape(self.path, tape.load_snapshot)
-        self.assertEqual(len(tape.read_tape(committed, tape.load_snapshot)), 12)
+        self.assertEqual(len(tape.read_tape(committed, tape.load_snapshot)), len(committed.read_bytes().splitlines()))
 
     def test_exact_index_precision_model(self):
         # Positive indices beyond 2^53 with a known constant month-on-month log change.

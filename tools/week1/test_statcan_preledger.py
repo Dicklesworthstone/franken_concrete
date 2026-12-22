@@ -145,10 +145,10 @@ class StatCanTests(unittest.TestCase):
 
     def test_committed_tape_replays_and_tampering_is_refused(self):
         rows = s.read_tape(TAPE, s.load_snapshot)
-        self.assertEqual(len(rows), 6)
-        self.assertEqual({(r["registration"]["target_period"], r["registration"]["input_snapshot_sha256"])
-                          for r in rows.values()}, {("2026-10", RMX)})
         lines = TAPE.read_bytes().splitlines(keepends=True)
+        self.assertEqual(len(rows), len(lines))
+        batch = [r["registration"] for r in rows.values() if r["registration"]["target_period"] == "2026-10"]
+        self.assertEqual([r["input_snapshot_sha256"] for r in batch], [RMX] * 6)
         value = s.pl.parse_json(lines[0])["registration"]["quantiles"][0]["value"]
         changed = lines[0].replace(f'"value":"{value}"'.encode(), b'"value":"0"', 1)
         with tempfile.TemporaryDirectory() as tmp:
@@ -161,7 +161,7 @@ class StatCanTests(unittest.TestCase):
     def test_cli_verifies_the_committed_tape(self):
         out = subprocess.run([sys.executable, "-I", str(Path(s.__file__)), "verify", str(TAPE)],
                              capture_output=True, text=True)
-        want = (0, '{"verified_rows": 6, "skill_count": 0}')
+        want = (0, f'{{"verified_rows": {len(TAPE.read_bytes().splitlines())}, "skill_count": 0}}')
         self.assertEqual((out.returncode, out.stdout.strip()), want, out.stderr)
 
 

@@ -5,7 +5,7 @@ The lane (plan P5B lane table) is MSHA ProdQ subunit-30 mill hours at the 83 act
 activity covariate only, never tonnage (E281). The facilities are the Mines.zip rows with primary SIC 324100,
 status Active and type Facility (capture MSHA-01). Hours come from MinesProdQuarterly.zip (capture MSHA-02).
 
-MSHA-02 is about 54 MB, so `capture.py` keeps it in the local store and commits only its manifest row. The
+MSHA-02 is about 54 MB, so `capture.py` keeps it in the object store (objects.py) and commits only its manifest row. The
 `extract` command writes the committed input: the header and the byte-exact ProdQ lines for those facilities at
 subunit 30. It is recorded in the manifest as `first-print-derived/1` with both parents' digests. Tapes replay from
 the extract; `verify --rederive` rebuilds it from the parents where the local ProdQ zip exists.
@@ -48,6 +48,7 @@ def _load(name):
 
 
 mis = _load("mis_preledger")
+objects = _load("objects")
 pl = mis.pl
 Refusal, sha, canonical, instant, stamp = pl.Refusal, pl.sha, pl.canonical, pl.instant, pl.stamp
 
@@ -193,9 +194,9 @@ def stored_bytes(row, root):
         path = (root / row["path"]).resolve()
         if not path.is_relative_to(root.resolve()):
             raise ValueError("snapshot path outside capture repository")
-    elif row["store"] == "local" and row["path"].startswith("$BIG_SCRATCH/") and os.environ.get("BIG_SCRATCH"):
-        path = Path(os.environ["BIG_SCRATCH"]) / row["path"].removeprefix("$BIG_SCRATCH/")
     else:
+        path = objects.find(row) if row["store"] == "local" else None
+    if path is None:
         raise Refusal(272, f"bytes of {row['sha256'][:16]} are not available here")
     raw = path.read_bytes()
     if len(raw) != row["bytes"] or sha(raw) != row["sha256"]:

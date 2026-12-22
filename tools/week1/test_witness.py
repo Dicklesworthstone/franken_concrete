@@ -1,8 +1,8 @@
 """Tests for the RFC 3161 witness of the pre-ledger tape. Run with python3 -I; no test touches the network.
 
 Two sources of tokens:
-- archive/forecasts/rl-con-03.witness.jsonl holds real DigiCert tokens (2026-12-01). They are the evidence for the
-  12 registrations; the tests here check them and plant tampering into copies.
+- archive/forecasts/rl-con-03.witness.jsonl holds real DigiCert tokens (from 2026-12-01). They are the evidence for
+  that tape's registrations; the tests here check them and plant tampering into copies.
 - TestPKI builds a root, an intermediate and a TSA certificate with seeded RSA keys, so chain rules (CA flag,
   timestamping EKU, validity at genTime, pinned root) are tested on both sides without a TSA's private key.
 """
@@ -51,8 +51,8 @@ class CommittedTokenTests(unittest.TestCase):
         self.assertEqual(w.request(bytes(32), 1).hex(), want)
 
     def test_committed_tokens_witness_every_registration_before_its_cutoff(self):
-        self.assertEqual(len(self.rows), 12)
-        self.assertEqual(len(self.records), 12)
+        lines = len(TAPE.read_bytes().splitlines())
+        self.assertEqual((len(self.rows), len(self.records)), (lines, lines))
         result = w.status(TAPE)
         self.assertEqual(sorted(result), sorted(row["sha256"] for row in self.rows.values()))
         for row in self.rows.values():
@@ -63,10 +63,14 @@ class CommittedTokenTests(unittest.TestCase):
             self.assertTrue(w.utc(reg["recorded_at"]) < end <= w.utc(reg["information_cutoff"]))
 
     def test_the_other_lane_tapes_are_witnessed_before_their_cutoffs(self):
+        # n: the first batch, a known answer (the tapes are append-only). Every later line must be witnessed too.
         for lane, n in (("rl-con-01", 76), ("rl-con-02", 118), ("rl-con-04", 14), ("rl-con-07-rmx", 6),
                         ("rl-con-08", 166), ("day1", 7)):  # day1: the Day-1 TestSpecs, replayed by their schema
-            result = w.status(TAPE.with_name(f"{lane}.jsonl"))
-            self.assertEqual(len(result), n)
+            tape = TAPE.with_name(f"{lane}.jsonl")
+            recorded = [json.loads(line)["registration"]["recorded_at"] for line in tape.read_bytes().splitlines()]
+            self.assertEqual(sum(at < "2026-12-03" for at in recorded), n, lane)
+            result = w.status(tape)
+            self.assertEqual(len(result), len(recorded))
             self.assertEqual({s for s, _ in result.values()}, {"Witnessed"})
 
     def test_token_bound_to_another_digest_or_nonce_is_refused(self):
@@ -174,7 +178,7 @@ class CommittedTokenTests(unittest.TestCase):
         script = str(w.HERE / "witness.py")
         out = subprocess.run([sys.executable, "-I", script, "verify", str(TAPE)], capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertEqual(json.loads(out.stdout)["witnessed_before_cutoff"], 12)
+        self.assertEqual(json.loads(out.stdout)["witnessed_before_cutoff"], len(self.rows))
         missing = subprocess.run([sys.executable, "-I", script, "verify", str(TAPE.with_name("absent.jsonl"))],
                                  capture_output=True, text=True)
         self.assertEqual((missing.returncode, missing.stdout), (1, ""))
@@ -195,10 +199,10 @@ class CommittedTokenTests(unittest.TestCase):
             shutil.copyfile(TAPE, tape)
             nonces = iter(int(r["nonce"]) for r in self.records)
             with patch.object(w.secrets, "randbits", lambda bits: next(nonces)):
-                self.assertEqual(w.stamp_tape(tape, "digicert", send=send), 12)
+                self.assertEqual(w.stamp_tape(tape, "digicert", send=send), len(self.rows))
             self.assertEqual(sent, [(w.TSAS["digicert"][0], r["registration_sha256"]) for r in self.records])
             self.assertEqual(w.stamp_tape(tape, "digicert", send=send), 0)
-            self.assertEqual(len(w.read_records(w.witness_path(tape))), 12)
+            self.assertEqual(len(w.read_records(w.witness_path(tape))), len(self.rows))
             # A response carrying another request's nonce is refused, and nothing is appended.
             other = Path(tmp) / "other.jsonl"
             shutil.copyfile(TAPE, other)

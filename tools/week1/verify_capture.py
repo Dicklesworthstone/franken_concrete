@@ -7,7 +7,7 @@
 Writes one JSON line per raw capture, including repeat observations of identical bytes. SHA-256 and
 byte length are checked against the manifest. Poll failures without a response retain their diagnostic and observation time. The result separates the publisher period, publisher
 release, HTTP refresh, and actual capture instant. A date-only R6 sample has no capture instant.
-No network is used. Local-store objects require the same BIG_SCRATCH layout used by capture.py.
+No network is used. Files too large for git are read from the object store by digest (objects.py).
 --require-dates additionally requires an evidenced reporting period and HTTP refresh time.
 """
 import argparse
@@ -32,10 +32,13 @@ def object_path(row):
         root = capture.ROOT
         rel = Path(stored)
         prefixes = (capture.ARCHIVE, root / "planning/research/R6_samples")
-    elif row.get("store") == "local" and stored.startswith("$BIG_SCRATCH/franken_concrete/first-print/"):
-        root = capture.LOCAL_ROOT
-        rel = Path(stored.removeprefix("$BIG_SCRATCH/franken_concrete/first-print/"))
-        prefixes = (root,)
+    elif row.get("store") == "local" and stored.startswith(("objects/", "$BIG_SCRATCH/franken_concrete/first-print/")):
+        if not pl.DIGEST.fullmatch(str(row.get("sha256"))):
+            raise pl.Refusal(222, "capture has no SHA-256")
+        path = capture.objects.find(row)
+        if path is None:
+            raise pl.Refusal(272, f"object unavailable at {stored}")
+        return path
     else:
         raise pl.Refusal(272, "unrecognized capture store")
     path = (root / rel).resolve()
