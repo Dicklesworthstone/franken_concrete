@@ -11,8 +11,8 @@ Content digests in new paths preserve revisions under the same publisher filenam
 files go to the object store (objects.py: a folder that is not scratch, by digest) and only their manifest row is
 committed. Rows from before 2026-12-22 name that store `$BIG_SCRATCH/...`; it is read by digest all the same.
 
-Only T1 (US public domain) and T2-OPEN (Open Government Licence - Canada) sources are cached, as BD-002 requires
-until BD-003's per-operation SourceRights exist. Stdlib only; BLAKE3 comes from the `b3sum` binary.
+Each source's tier and licence come from registries/sources.toml, which cites the publisher's own terms. A source
+whose terms do not let us keep a copy is refused here (rights). Stdlib only; BLAKE3 comes from the `b3sum` binary.
 
 Usage:  python3 -I tools/week1/capture.py [--only SOURCE_ID ... | --register-r6]
 MIS polls refresh the latest workbook and PDF separately. After collection begins, each poll also fetches
@@ -38,6 +38,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 import zipfile
 import xml.etree.ElementTree as ET
 from zoneinfo import ZoneInfo
@@ -65,8 +66,28 @@ _spec = importlib.util.spec_from_file_location("ppi_edition", pathlib.Path(__fil
 edition = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(edition)
 
-PD = ("T1", "US public domain (federal work); cite publisher")
-OGL = ("T2-OPEN", "Open Government Licence - Canada")
+REGISTRY = ROOT / "registries" / "sources.toml"
+TIERS = {"T1PublicDomain": "T1", "T2OpenAttribution": "T2-OPEN"}  # the registry's name, the manifest's name
+PPI = "BLS-01..08,14"  # one BLS answer holds nine sources; the registry's [[label]] row lists them
+
+
+def rights(name, registry=None):
+    """(tier, licence) of the source or label `name`; ValueError if the registry does not let us keep a copy."""
+    doc = tomllib.loads(registry if registry is not None else REGISTRY.read_text())
+    ids = next((row["sources"] for row in doc.get("label", []) if row["label"] == name), [name])
+    rows = {row["source_id"]: row for row in doc["source"]}
+    found = set()
+    for sid in ids:
+        row = rows.get(sid)
+        if row is None:
+            raise ValueError(f"{sid} is not in registries/sources.toml (FCONC-REF-250)")
+        if not row["terms_sha256"] or not row["cache_for_reuse"].startswith("Granted") or row["tier"] not in TIERS:
+            raise ValueError(f"the terms of {sid} do not let us keep a copy (FCONC-REF-275)")
+        found.add((TIERS[row["tier"]], row["spdx_or_terms"]))
+    if len(found) != 1:
+        raise ValueError(f"the sources of {name} have different rights: {sorted(found)}")
+    return found.pop()
+
 
 BLS_SERIES = ["WPU1322", "WPU13220161", "WPU133", "WPU1331", "WPU1332", "WPU1333", "WPU1334", "WPU1335", "WPU1321"]
 STATCAN_VECTORS = {  # the vectors R6 sampled (planning/research/R6_samples/STATCAN-CEMENT)
@@ -77,24 +98,24 @@ STATCAN_VECTORS = {  # the vectors R6 sampled (planning/research/R6_samples/STAT
     "CA-10": [74911, 783548, 783691],                      # 23-10-0216-01 rail carloadings, cement
 }
 
-# (source_id, lane, (tier, licence), kind, target)
+# (source_id, lane, kind, target)
 MIS_LISTING = "https://www.usgs.gov/centers/national-minerals-information-center/cement-statistics-and-information"
 SOURCES = [
-    ("USGS-14", "RL-CON-01/02", PD, "usgs_mis", MIS_LISTING),
-    ("BLS-01..08,14", "RL-CON-03", PD, "bls_v1", "https://api.bls.gov/publicAPI/v1/timeseries/data/"),
-    ("CEN-08", "RL-CON-04", PD, "census_c30", "https://www.census.gov/construction/c30/current/index.html"),
-    ("CA-01", "RL-CON-07", OGL, "statcan", "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods"),
-    ("CA-02", "RL-CON-07", OGL, "statcan", "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods"),
-    ("CA-10", "RL-CON-07", OGL, "statcan", "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods"),
-    ("MSHA-01", "identity", PD, "url", "https://arlweb.msha.gov/OpenGovernmentData/DataSets/Mines.zip"),
+    ("USGS-14", "RL-CON-01/02", "usgs_mis", MIS_LISTING),
+    (PPI, "RL-CON-03", "bls_v1", "https://api.bls.gov/publicAPI/v1/timeseries/data/"),
+    ("CEN-08", "RL-CON-04", "census_c30", "https://www.census.gov/construction/c30/current/index.html"),
+    ("CA-01", "RL-CON-07", "statcan", "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods"),
+    ("CA-02", "RL-CON-07", "statcan", "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods"),
+    ("CA-10", "RL-CON-07", "statcan", "https://www150.statcan.gc.ca/t1/wds/rest/getDataFromVectorsAndLatestNPeriods"),
+    ("MSHA-01", "identity", "url", "https://arlweb.msha.gov/OpenGovernmentData/DataSets/Mines.zip"),
     # Quarterly employment and hours by mine and subunit, refreshed weekly; about 54 MB, so it goes to the local store.
-    ("MSHA-02", "RL-CON-08", PD, "url", "https://arlweb.msha.gov/OpenGovernmentData/DataSets/MinesProdQuarterly.zip"),
-    ("EPA-01", "identity", PD, "url", "https://ordsext.epa.gov/FLA/www3/state_files/national_combined.zip"),
-    ("EPA-09", "identity", PD, "url", "https://data.epa.gov/efservice/H_SUBPART_LEVEL_INFORMATION/REPORTING_YEAR/=/2023/JSON"),
-    ("EPA-16", "identity", PD, "url",
+    ("MSHA-02", "RL-CON-08", "url", "https://arlweb.msha.gov/OpenGovernmentData/DataSets/MinesProdQuarterly.zip"),
+    ("EPA-01", "identity", "url", "https://ordsext.epa.gov/FLA/www3/state_files/national_combined.zip"),
+    ("EPA-09", "identity", "url", "https://data.epa.gov/efservice/H_SUBPART_LEVEL_INFORMATION/REPORTING_YEAR/=/2023/JSON"),
+    ("EPA-16", "identity", "url",
      "https://gaftp.epa.gov/air/nei/2023/data_summaries/eis_report_38234_2023NEI_facility_summary_21jul2026.zip"),
-    ("EIA-02", "identity", PD, "url", "https://www.eia.gov/electricity/data/eia923/xls/f923_2025.zip"),
-    ("EIA-01", "identity", PD, "url", "https://www.eia.gov/electricity/data/eia923/xls/f923_2026.zip"),
+    ("EIA-02", "identity", "url", "https://www.eia.gov/electricity/data/eia923/xls/f923_2025.zip"),
+    ("EIA-01", "identity", "url", "https://www.eia.gov/electricity/data/eia923/xls/f923_2026.zip"),
 ]
 
 
@@ -202,17 +223,18 @@ def append_manifest(row):
         os.fsync(out.fileno())
 
 
-def record(source_id, lane, tierlic, url, name, body=None, content_type=None, check=None, note=None):
+def record(source_id, lane, url, name, body=None, content_type=None, check=None, note=None):
     """Fetch one observation. Capture time is when the response has finished arriving."""
     if name in {"", ".", ".."} or pathlib.Path(name).name != name:
         raise ValueError(f"invalid archive filename: {name!r}")
+    tier, licence = rights(source_id)
     staging = objects.roots()[0]
     staging.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=staging, prefix=".staging-") as directory:
         staged = pathlib.Path(directory) / "response"
         meta, err = fetch(url, body, content_type, staged)
         t, iso, us = now()
-        row = {"schema": SCHEMA, "source_id": source_id, "lane": lane, "tier": tierlic[0], "licence": tierlic[1],
+        row = {"schema": SCHEMA, "source_id": source_id, "lane": lane, "tier": tier, "licence": licence,
                "url": url, "method": "POST" if body is not None else "GET",
                "request_sha256": hashlib.sha256(body).hexdigest() if body is not None else None,
                "captured_at": iso, "captured_unix_us": us, **meta}
@@ -521,19 +543,19 @@ def mis_capture_history():
 def poll_ppi_edition(target):
     """Capture the period-specific release and workbook, including independent failures."""
     for url in edition.urls(target, mis.instant(mis.pl.RELEASES[target])):
-        yield record("BLS-01..08,14", "RL-CON-03", PD, url, url.rsplit("/", 1)[1],
+        yield record(PPI, "RL-CON-03", url, url.rsplit("/", 1)[1],
                      note="Source: U.S. Bureau of Labor Statistics, dated PPI release archive")
 
 
-def poll_source(source_id, lane, tl, kind, target):
+def poll_source(source_id, lane, kind, target):
     if kind == "url":
         name = ("H_SUBPART_LEVEL_INFORMATION_RY2023.json" if source_id == "EPA-09"
                 else target.rstrip("/").split("/")[-1])
-        yield record(source_id, lane, tl, target, name)
+        yield record(source_id, lane, target, name)
     elif kind == "bls_v1":
         year = now()[0].year
         body = json.dumps({"seriesid": BLS_SERIES, "startyear": str(year - 2), "endyear": str(year)}).encode()
-        row = record(source_id, lane, tl, target, f"bls_v1_ppi_{year - 2}_{year}.json", body, "application/json")
+        row = record(source_id, lane, target, f"bls_v1_ppi_{year - 2}_{year}.json", body, "application/json")
         yield row
         if row["fetch_outcome"] == "Records":
             latest = max(row["valid_period"][sid] for sid in mis.pl.SERIES)
@@ -541,10 +563,10 @@ def poll_source(source_id, lane, tl, kind, target):
                 yield from poll_ppi_edition(latest)
     elif kind == "statcan":
         body = json.dumps([{"vectorId": v, "latestN": 36} for v in STATCAN_VECTORS[source_id]]).encode()
-        yield record(source_id, lane, tl, target, f"statcan_{source_id}_latest36.json", body, "application/json")
+        yield record(source_id, lane, target, f"statcan_{source_id}_latest36.json", body, "application/json")
     elif kind in ("usgs_mis", "census_c30"):
         since, stored = mis_capture_history() if kind == "usgs_mis" else (None, ())
-        page = record(source_id, lane, tl, target, "landing.html",
+        page = record(source_id, lane, target, "landing.html",
                       note="the listing page, kept as evidence of what the poll found")
         yield page
         if page["fetch_outcome"] == "Records":
@@ -552,7 +574,7 @@ def poll_source(source_id, lane, tl, kind, target):
                          objects.find(page))
             for href in release_links(source_id, page_path, since=since, stored=stored, base_url=page["final_url"]):
                 url = urllib.parse.urljoin(page["final_url"], href)
-                yield record(source_id, lane, tl, url, pathlib.PurePosixPath(urllib.parse.urlsplit(url).path).name)
+                yield record(source_id, lane, url, pathlib.PurePosixPath(urllib.parse.urlsplit(url).path).name)
     else:
         raise ValueError(f"unsupported Week-1 source kind {kind}")
 
@@ -573,15 +595,16 @@ def register_r6():
     import csv
     ARCHIVE.mkdir(parents=True, exist_ok=True)
     cat = {r["source_id"]: r for r in csv.DictReader(open(ROOT / "planning/research/R6_public_data_catalog.csv"))}
-    samples = [("USGS-01", "RL-CON-01/02", PD, "USGS-MIS/mis-202608-cemen.xlsx"),
-               ("BLS-01", "RL-CON-03", PD, "BLS-PPI/bls_ppi_v1_2025_2026.json"),
-               ("CEN-08", "RL-CON-04", PD, "CEN-C30/release.xlsx"),
-               ("CA-01", "RL-CON-07", OGL, "STATCAN-CEMENT/statcan_16100048_msm_cement_readymix_latest12.json"),
-               ("CA-02", "RL-CON-07", OGL, "STATCAN-CEMENT/statcan_16100048_msm_cement_readymix_provinces_latest12.json"),
-               ("CA-10", "RL-CON-07", OGL, "STATCAN-CEMENT/statcan_23100216_cement_tonnes_latest24.json")]
-    for sid, lane, tl, rel in samples:
+    samples = [("USGS-01", "RL-CON-01/02", "USGS-MIS/mis-202608-cemen.xlsx"),
+               ("BLS-01", "RL-CON-03", "BLS-PPI/bls_ppi_v1_2025_2026.json"),
+               ("CEN-08", "RL-CON-04", "CEN-C30/release.xlsx"),
+               ("CA-01", "RL-CON-07", "STATCAN-CEMENT/statcan_16100048_msm_cement_readymix_latest12.json"),
+               ("CA-02", "RL-CON-07", "STATCAN-CEMENT/statcan_16100048_msm_cement_readymix_provinces_latest12.json"),
+               ("CA-10", "RL-CON-07", "STATCAN-CEMENT/statcan_23100216_cement_tonnes_latest24.json")]
+    for sid, lane, rel in samples:
+        tier, licence = rights(sid)
         p = ROOT / "planning/research/R6_samples" / rel
-        row = {"schema": SCHEMA, "source_id": sid, "lane": lane, "tier": tl[0], "licence": tl[1],
+        row = {"schema": SCHEMA, "source_id": sid, "lane": lane, "tier": tier, "licence": licence,
                "url": cat[sid]["url"], "method": None, "captured_at": cat[sid]["accessed"], "captured_unix_us": None,
                "bytes": p.stat().st_size, "sha256": sha256(p), "blake3": b3(p), "fetch_outcome": "Records",
                "store": "repo", "path": str(p.relative_to(ROOT)),

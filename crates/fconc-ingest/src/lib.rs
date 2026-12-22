@@ -2,7 +2,7 @@
 //!
 //! Std-only with zero crate dependencies (`deps = []`, `external = []` in `registries/atlas.toml`).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::Path;
 
@@ -67,35 +67,47 @@ impl std::error::Error for IngestRefusal {}
 pub struct SourceRegistry {
     /// Registered `source_id` values.
     pub source_ids: BTreeSet<String>,
+    /// `[[label]]` rows: the name that a capture of several sources goes by, and those sources.
+    pub labels: BTreeMap<String, Vec<String>>,
+}
+
+/// The value of `key = "value"`, ignoring a trailing `#` comment.
+fn quoted<'a>(line: &'a str, key: &str) -> Option<&'a str> {
+    let value = line.strip_prefix(key)?.trim_start().strip_prefix('=')?.trim().strip_prefix('"')?;
+    let (inner, trailing) = value.split_once('"')?;
+    let trailing = trailing.trim();
+    (!inner.is_empty() && (trailing.is_empty() || trailing.starts_with('#'))).then_some(inner)
 }
 
 impl SourceRegistry {
-    /// Parses `source_id = "..."` rows from `registries/sources.toml` (ignoring trailing `#` comments).
+    /// Parses the `source_id = "..."` lines of `registries/sources.toml`, and its `[[label]]` rows.
     #[must_use]
     pub fn parse_toml(toml_text: &str) -> Self {
         let mut source_ids = BTreeSet::new();
+        let mut labels = BTreeMap::new();
+        let mut label = None;
         for line in toml_text.lines().map(str::trim) {
-            if let Some(rest) = line.strip_prefix("source_id")
-                && let Some(eq) = rest.trim_start().strip_prefix('=')
+            if line.starts_with("[[") {
+                label = None;
+            } else if let Some(id) = quoted(line, "source_id") {
+                source_ids.insert(id.to_owned());
+            } else if let Some(name) = quoted(line, "label") {
+                label = Some(name.to_owned());
+            } else if let Some(name) = &label
+                && let Some(list) = line.strip_prefix("sources")
             {
-                let val = eq.trim();
-                if let Some(after_open) = val.strip_prefix('"')
-                    && let Some(end_quote) = after_open.find('"')
-                {
-                    let inner = &after_open[..end_quote];
-                    let trailing = after_open[end_quote + 1..].trim();
-                    if !inner.is_empty() && (trailing.is_empty() || trailing.starts_with('#')) {
-                        source_ids.insert(inner.to_owned());
-                    }
-                }
+                // A one-line array of strings: every second piece between quotation marks.
+                labels.insert(name.clone(), list.split('"').skip(1).step_by(2).map(str::to_owned).collect());
             }
         }
-        Self { source_ids }
+        Self { source_ids, labels }
     }
 
-    /// Requires that `source_id` exists in `registries/sources.toml`; else refuses code 250 (exit 3).
+    /// Requires that `source_id` is a source of `registries/sources.toml`, or a label of sources that all are; else
+    /// refuses code 250 (exit 3).
     pub fn require_registered(&self, source_id: &str) -> Result<(), IngestRefusal> {
-        if self.source_ids.contains(source_id) {
+        let all_known = |ids: &Vec<String>| !ids.is_empty() && ids.iter().all(|id| self.source_ids.contains(id));
+        if self.source_ids.contains(source_id) || self.labels.get(source_id).is_some_and(all_known) {
             Ok(())
         } else {
             Err(IngestRefusal::new(

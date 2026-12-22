@@ -5,7 +5,7 @@ Std-only, zero-dependency offline source-registry and first-print manifest inges
 
 ## Inputs
 
-- `registries/sources.toml` (`source_id` rows and per-operation rights).
+- `registries/sources.toml` (its `source_id` rows, and its `[[label]]` rows for a file that holds several sources).
 - `archive/first-print/MANIFEST.jsonl` (append-only first-print capture rows) and repository-stored capture
   files.
 
@@ -20,7 +20,8 @@ Std-only, zero-dependency offline source-registry and first-print manifest inges
 ## Invariants
 
 - Zero external dependencies and zero workspace dependencies (`deps = []`, `external = []` per `atlas.toml`).
-- Every manifest row must cite a registered `source_id` in `registries/sources.toml` (`FCONC-REF-250`).
+- Every manifest row must cite a `source_id` registered in `registries/sources.toml`, or a label whose sources all are
+  (`FCONC-REF-250`).
 - Every repo-stored manifest row must exist on disk with exact declared byte length (`FCONC-REF-272`, no
   silent stand-in fallback).
 - A failed poll can never supply a reporting period, publication time, or evidence of true zero.

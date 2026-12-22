@@ -68,6 +68,7 @@ pub mod qcrecomp_gate;
 pub mod ref_envelope_gate;
 pub mod reg_gate;
 pub mod rel_dsr_gate;
+pub mod rights_ev_gate;
 pub mod runtime_gate;
 pub mod score_gate;
 pub mod sealer_gate;

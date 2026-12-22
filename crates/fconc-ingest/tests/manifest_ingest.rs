@@ -10,7 +10,7 @@ fn real_manifest_verifies_against_sources_registry_and_negative_controls_refuse(
     let sources_text = std::fs::read_to_string(repo_root.join("registries/sources.toml")).unwrap();
     let manifest_text = std::fs::read_to_string(repo_root.join("archive/first-print/MANIFEST.jsonl")).unwrap();
     let registry = SourceRegistry::parse_toml(&sources_text);
-    assert!(registry.source_ids.len() >= 15, "expected Week-1 and rights fixture sources");
+    assert!(registry.source_ids.len() >= 23, "every source with archived terms");
 
     let rows = verify_manifest_rows(&manifest_text, &registry, repo_root)
         .expect("committed MANIFEST.jsonl must validate against registries/sources.toml");
@@ -65,6 +65,20 @@ fn real_manifest_verifies_against_sources_registry_and_negative_controls_refuse(
     // Inline TOML comments after source_id parse cleanly.
     let commented = SourceRegistry::parse_toml("source_id = \"USGS-01\" # primary MIS\n");
     assert!(commented.source_ids.contains("USGS-01"));
+}
+
+#[test]
+fn a_label_stands_for_registered_sources_only() {
+    let label = "[[label]]\nlabel = \"BLS-01..08,14\"\nsources = [\"BLS-01\", \"BLS-14\"]\n";
+    let both = SourceRegistry::parse_toml(&format!("source_id = \"BLS-01\"\nsource_id = \"BLS-14\"\n\n{label}"));
+    assert_eq!(both.labels["BLS-01..08,14"], ["BLS-01", "BLS-14"]);
+    assert!(both.require_registered("BLS-01..08,14").is_ok());
+    // One of its sources is missing, it names none, or it is no label at all.
+    let one = SourceRegistry::parse_toml(&format!("source_id = \"BLS-01\"\n\n{label}"));
+    assert_eq!(one.require_registered("BLS-01..08,14").unwrap_err().code, 250);
+    let none = SourceRegistry::parse_toml("[[label]]\nlabel = \"X\"\nsources = []\n");
+    assert_eq!(none.require_registered("X").unwrap_err().code, 250);
+    assert_eq!(both.require_registered("BLS-01..08").unwrap_err().code, 250);
 }
 
 

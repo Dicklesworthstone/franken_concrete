@@ -517,22 +517,26 @@ something the plan already promises, or keeps evidence that cannot be collected 
 
 ### 44.6 Rights evidence that is real (BD-095)
 
-- **Why.** `registries/sources.toml` grants rights for 19 rows. The rule is that a source without a terms digest has
-  only `Access`. In the file, 12 digests are the SHA-256 of an empty string, 6 are typed patterns such as
-  `a1b2c3d4…`, and 1 is empty. GATE-DATA-01 passed because its fixtures are synthetic; nothing reads the real file.
+- **Why.** `registries/sources.toml` granted rights for 19 rows. The rule is that a source without a terms digest has
+  only `Access`. At b4231ae, 12 digests were the SHA-256 of an empty string, 6 were typed patterns such as
+  `a1b2c3d4…`, and 1 was empty. GATE-DATA-01 passed because its fixtures are synthetic; nothing read the real file.
 - **Step 1: collect the terms first.** Save each publisher's terms page or licence under `archive/terms/<sha256>/`
   with its URL and capture time. A federal work with no terms page records 17 U.S.C. 105 and the publisher's own
-  statement. The federal and StatCan pages are short and cover every lane in use, so start there.
+  statement. The federal and StatCan pages are short and cover every lane in use, so start there. Where a publisher
+  refuses automated requests (BLS, Labor, EIA), the Internet Archive's copy is stored and its row says so.
 - **Step 2: then remove the false evidence.** Any row still without a stored file gets an empty digest. The rule
   then refuses everything but `Access` for it, analysis included, so doing this before step 1 would stop work in
   progress.
-- **Step 3: read the real registry.** `check-data-rights` loads the file, resolves every digest to a stored file and
-  hashes it. `capture.py`, which hard-codes its tiers today, reads them from the same file.
-- **Step 4: re-derive the grants.** Each per-operation grant cites the clause that supports it. A grant without a
-  clause becomes `Unknown`. EIA-01 is `T4` in the plan's licence table and `T1` in the registry: its terms decide.
-- **Step 5: clean the list.** EC3-01, MATDB-NCND-01 and UNHASHED-01 are test cases; move them to fixtures. Split the
-  row `BLS-01..08,14` into real source ids. A source that is not listed refuses, so rows for the plan's other
-  sources are added when each is first used, not in bulk.
+- **Step 3: read the real registry.** `check-rights-ev` loads the file, resolves every digest to a stored file and
+  hashes it. `capture.py` reads its tiers from the same file, and refuses a source it may not keep before it asks.
+- **Step 4: re-derive the grants.** Each per-operation grant cites a clause quoted from a stored page. A grant without
+  a clause becomes `Unknown`, and an obligation that a cited clause imposes must be on the row. What the terms
+  settled: EIA-01 was `T4` in Appendix F, and EIA puts all its data in the public domain, so it is `T1`. StatCan's
+  tables carry the Statistics Canada Open Licence, not OGL-Canada. That licence forbids linking its data with others
+  to identify a person or business, so a twin row may not infer a plant's output from a suppressed StatCan cell.
+- **Step 5: clean the list.** EC3-01, MATDB-NCND-01 and UNHASHED-01 were test cases, and stay only in the old
+  registry kept as a fixture. `BLS-01..08,14` is nine sources with one label, for the manifest rows that use it. A
+  source that is not listed refuses, so rows for the plan's other sources are added when each is first used.
 
 ### 44.7 The sealer, attacked while it runs (BD-096)
 

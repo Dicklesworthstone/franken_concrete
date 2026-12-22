@@ -79,7 +79,7 @@ class ReaderTests(unittest.TestCase):
             Response(b"prefix"), BrokenResponse(), Response(self.raw),
         ]), patch.object(capture, "b3", return_value="a" * 64), contextlib.redirect_stdout(io.StringIO()):
             for _ in range(3):
-                capture.record("MSHA-01", "identity", capture.PD, "https://example.test/data", "obj")
+                capture.record("MSHA-01", "identity", "https://example.test/data", "obj")
         with contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(verifier.run(), 0)
         failures = [json.loads(line) for line in out.getvalue().splitlines()]

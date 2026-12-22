@@ -25,7 +25,7 @@
 //! `check-env` (GATE-ENV-01, strict `FMT-ENV-1` envelope/epistemic verification), `check-wire-lossless`
 //! (GATE-WIRE-LOSSLESS-01 leg a), `check-fq-mass` (GATE-FQ-MASS-01 FC side), `check-suite-conf`
 //! (GATE-SUITE-CONF-01 FC side), `check-rel-dsr` (GATE-REL-DSR-01 M0 repo hygiene),
-//! `check-data-avail` (GATE-DATA-AVAIL-01), `check-data-rights` (GATE-DATA-01),
+//! `check-data-avail` (GATE-DATA-AVAIL-01), `check-data-rights` (GATE-DATA-01), `check-rights-ev` (GATE-RIGHTS-EV-01),
 //! `check-ref-envelope` (GATE-REF-01 envelope leg), `check-prov` (GATE-PROV-01), `check-twin-capm`
 //! (GATE-TWIN-CAPM-01, the capacity measure on the twin's paths), `check-qc-recomp` (GATE-QC-RECOMP-01's M0
 //! toy, the review capsule of the old-chain optima), `check-spec-exec` (GATE-SPEC-EXEC-01),
@@ -64,7 +64,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-tape-settle|check-gym-loop|check-day-rules|check-all|gen-refusals|gen-closure-table> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-tape-settle|check-gym-loop|check-day-rules|check-all|gen-refusals|gen-closure-table> \
     [--records DIR] [--commit SHA] [--run FILE] [--now UTC] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -178,6 +178,7 @@ fn run() -> Result<i32, String> {
         "check-tape-ops" => &["check-tape-ops"],
         "check-twin-table" => &["check-twin-table"],
         "check-tape-settle" => &["check-tape-settle"],
+        "check-rights-ev" => &["check-rights-ev"],
         "check-gym-loop" => &["check-gym-loop"],
         "check-day-rules" => &["check-day-rules"],
         "check-all" => &[
@@ -245,6 +246,7 @@ fn run() -> Result<i32, String> {
             "check-data-rho",
             "check-twin-table",
             "check-tape-settle",
+            "check-rights-ev",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -381,6 +383,7 @@ fn run() -> Result<i32, String> {
             "check-tape-ops" => "GATE-TAPE-OPS-01",
             "check-twin-table" => "GATE-TWIN-TABLE-01",
             "check-tape-settle" => "GATE-TAPE-SETTLE-01",
+            "check-rights-ev" => "GATE-RIGHTS-EV-01",
             "check-gym-loop" => "GATE-LOOP-01",
             "check-day-rules" => "GATE-DSP-INVAR-01",
             _ => "GATE-CONTRACT-01",
@@ -852,6 +855,22 @@ fn run() -> Result<i32, String> {
                     inputs.push(input(&root, &root.join(p))?);
                 }
                 check_data_rights()
+            }
+            ("check-rights-ev", _) => {
+                use xtask::rights_ev_gate::{MANIFEST, REGISTRY, STORE, check_rights_ev};
+                let (registry, manifest) = (input(&root, &root.join(REGISTRY))?, input(&root, &root.join(MANIFEST))?);
+                let read = |p: &str| std::fs::read(root.join(p)).ok();
+                let run = check_rights_ev(
+                    &String::from_utf8_lossy(&registry.1),
+                    &String::from_utf8_lossy(&manifest.1),
+                    &read,
+                );
+                for p in files_in(&root.join(STORE)).iter().flat_map(|dir| files_in(dir)) {
+                    inputs.push(input(&root, &p)?);
+                }
+                inputs.push(registry);
+                inputs.push(manifest);
+                run
             }
             ("check-ref-envelope", _) => {
                 use xtask::ref_envelope_gate::{SOURCES, check_ref_envelope};

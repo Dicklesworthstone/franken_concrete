@@ -35,7 +35,7 @@ class CaptureTests(unittest.TestCase):
         self.stack.enter_context(patch.object(capture, "fetch", side_effect=fetch))
 
     def poll(self, body, name="release.json", check=None):
-        return capture.record("sample", "test", capture.PD, "https://example.test", name, body, check=check)
+        return capture.record("MSHA-01", "test", "https://example.test", name, body, check=check)
 
     def test_revisions_and_retries_keep_their_own_bytes_in_both_stores(self):
         for threshold, expected_store in [(1000, "repo"), (0, "local")]:
@@ -53,6 +53,31 @@ class CaptureTests(unittest.TestCase):
                     self.assertEqual(capture.sha256(path), row["sha256"])
                 self.assertEqual(len({r["path"] for r in rows}), 2)
         self.assertEqual(len([json.loads(line) for line in self.manifest.read_text().splitlines()]), 24)
+
+    def test_rights_come_from_the_registry_and_refuse_before_any_fetch(self):
+        self.assertEqual(capture.rights("USGS-14"), ("T1", "US public domain (federal work); cite publisher"))
+        self.assertEqual(capture.rights("CA-10"), ("T2-OPEN", "Statistics Canada Open Licence"))
+        self.assertEqual(capture.rights(capture.PPI)[0], "T1")
+        for source in capture.SOURCES:
+            capture.rights(source[0])
+        text = capture.REGISTRY.read_text()
+        head, row = text.split('source_id = "MSHA-01"')
+        for old, new, code in [('cache_for_reuse = "Granted"', 'cache_for_reuse = "Unknown"', "275"),
+                               ('terms_sha256 = "', 'terms_sha256 = "" # "', "275"),
+                               ('tier = "T1PublicDomain"', 'tier = "T4Restricted"', "275")]:
+            with self.assertRaisesRegex(ValueError, "FCONC-REF-" + code):
+                capture.rights("MSHA-01", head + 'source_id = "MSHA-01"' + row.replace(old, new, 1))
+        with self.assertRaisesRegex(ValueError, "FCONC-REF-250"):
+            capture.rights(capture.PPI, text.replace('source_id = "BLS-14"', 'source_id = "BLS-13"'))
+        # Two sources of one file must have the same rights.
+        with self.assertRaisesRegex(ValueError, "different rights"):
+            capture.rights(capture.PPI, text.replace('sources = ["BLS-01"', 'sources = ["CA-01"'))
+        # OpenStreetMap's licence lets us keep a copy, but the archive has no share-alike rule for it.
+        for source, code in [("NOBODY-01", "250"), ("IND-11", "275")]:
+            with self.assertRaisesRegex(ValueError, "FCONC-REF-" + code):
+                capture.record(source, "test", "https://example.test", "release.json", b"first")
+        capture.fetch.assert_not_called()
+        self.assertFalse(self.manifest.exists())
 
     def test_incomplete_manifest_is_preserved_and_corrupt_objects_are_rejected(self):
         row = self.poll(b"first")
@@ -79,12 +104,12 @@ class CaptureTests(unittest.TestCase):
     def test_unconfirmed_or_malformed_ghgrp_results_never_mean_zero(self):
         for result in [[], {}, {"error": "unavailable"}, [{"reporting_year": 2024, "facility_id": 1,
                                                          "ghg_name": "CO2"}]]:
-            r = capture.record("EPA-09", "identity", capture.PD, "https://example.test", "ghgrp.json",
+            r = capture.record("EPA-09", "identity", "https://example.test", "ghgrp.json",
                                json.dumps(result).encode())
             self.assertEqual(r["fetch_outcome"], "QueryOrApiFailure")
             self.assertIsNone(r["valid_period"])
         body = b'[{"facility_id":12,"reporting_year":2023,"ghg_name":"CO2","ghg_quantity":"0"}]'
-        r = capture.record("EPA-09", "identity", capture.PD, "https://example.test", "ghgrp.json", body)
+        r = capture.record("EPA-09", "identity", "https://example.test", "ghgrp.json", body)
         self.assertEqual((r["fetch_outcome"], r["valid_period"]), ("Records", "2023"))
         self.assertIsNone(r["published_at"])
         self.assertIsNone(r["refreshed_at"])

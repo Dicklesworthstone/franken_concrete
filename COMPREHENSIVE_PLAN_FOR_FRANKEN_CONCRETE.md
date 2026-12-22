@@ -12397,10 +12397,10 @@ audited by `planning/brenner/deliverables/scripts/b5_empirical_probes.py`; FACT)
   release calendar and carries prior-month revisions (`E209`, `E329`). Each source therefore carries an
   `ArchiveAvailability` record (P2 §10.7 owns the gate; GPR EM-11; IR-19): authentic archived vintages are used
   where they exist, and a missing archive narrows the evidence label without halting the lane.
-- **Licence and disclosure constraints** (`E310`, `E318`, `E326`, `C036–C037` VERIFIED): 137 US federal
+- **Licence and disclosure constraints** (`E310`, `E318`, `E326`, `C036–C037` VERIFIED): 138 US federal
   public-domain rows (`T1`), 22 open-attribution/CC0 rows (`T2-OPEN`), 30 unratified
   public-record/provincial/directory rows (`T2-REVIEW`), 2 ODbL share-alike rows (`T3`: OSM, Overture
-  buildings/transport), and 7 restricted/paid/copyright rows (`T4`, including EC3 which bans commercial use,
+  buildings/transport), and 6 restricted/paid/copyright rows (`T4`, including EC3 which bans commercial use,
   caching for reuse and redistribution). QCEW suppresses 298/309 cement and 1,828/2,111 ready-mix (86.6%) private
   county rows (`E310`). Because FrankenSim's `matdb` compiler checks only `redistribution = permitted` and admitted
   two `CC BY-NC-ND 4.0` packs (`C036`), FrankenConcrete owns its own licence screen (`C037`). The five tiers are a
@@ -12452,12 +12452,12 @@ audited by `planning/brenner/deliverables/scripts/b5_empirical_probes.py`; FACT)
   of rights. Confidentiality is not a licence obligation; it travels in P2 §7's product `ConfLabel` (IR-15). Why:
   a one-chain maximum loses independent obligations, since one output can need attribution, carry ODbL terms and
   be contractually restricted at once. The tiers remain the catalog's summary column (Appendix F) and no guard
-  reads them. `T1` (137 US federal PD rows) and verified `T2-OPEN` (22 OGL-Canada/CC0 rows) grant redistribution
+  reads them. `T1` (138 US federal PD rows) and verified `T2-OPEN` (22 Canadian/CC0 rows) grant redistribution
   with generated `NOTICE` attribution. `T2-REVIEW` (30 state/provincial/association rows) holds `Unknown` for every
   operation beyond access and internal analysis until `terms_sha256` is ratified. `T3-ODBL` (2 rows: OSM, Overture
   buildings/transport) attaches `ShareAlike{ODbL-1.0, DerivedDatabase}`, so it can never join a non-ODbL derived
   database; a produced work reaches its own ODbL produced-work analysis rather than an undifferentiated ban
-  (FACT[U] (GPR A16: ODbL 1.0; Overture attribution guidance)). `T4-RESTRICTED` (7 rows, notably EC3, ACA, ACAA,
+  (FACT[U] (GPR A16: ODbL 1.0; Overture attribution guidance)). `T4-RESTRICTED` (6 rows, notably EC3, ACA, ACAA,
   NRMCA EPD, CAC) takes each source's own grant per operation: EC3's terms deny caching for reuse and
   redistribution (`E318`), but "paid" or "restricted" does not imply no-cache in general (`E326`, `C036–C037`).
   NonCommercial is a purpose restriction: commercial optimization run internally is still commercial, so a
@@ -12794,7 +12794,7 @@ section restates them in the revised IR-19 form and adds the data-lane gates.
   fail to grant redistribution for every ancestor; 0 dropped obligations; 0 imputed suppressed/CBI cells; 50/50
   planted negative controls refused (`b5_empirical_probes.py` §4D, deterministic pass 1.00 / defect 0.00). The
   rights fixtures pass 5/5:
-  - `FX-DATA-RIGHTS-01`: one output mixing `USGS-01` (PD), `CA-10` (OGL-Canada attribution), `IND-11` (OSM ODbL)
+  - `FX-DATA-RIGHTS-01`: one output mixing `USGS-01` (PD), `CA-10` (StatCan attribution), `IND-11` (OSM ODbL)
     and a contractual row retains all four obligations;
   - `FX-DATA-RIGHTS-02`: `CommercialAnalysis` on a `CC BY-NC-ND` matdb pack refuses P5A's `FCONC-REF-548` with no
     recorded permission and runs with one; marking the run "internal Sim" changes nothing; the same operation on
@@ -15730,22 +15730,26 @@ something the plan already promises, or keeps evidence that cannot be collected 
 
 ### 44.6 Rights evidence that is real (BD-095)
 
-- **Why.** `registries/sources.toml` grants rights for 19 rows. The rule is that a source without a terms digest has
-  only `Access`. In the file, 12 digests are the SHA-256 of an empty string, 6 are typed patterns such as
-  `a1b2c3d4…`, and 1 is empty. GATE-DATA-01 passed because its fixtures are synthetic; nothing reads the real file.
+- **Why.** `registries/sources.toml` granted rights for 19 rows. The rule is that a source without a terms digest has
+  only `Access`. At b4231ae, 12 digests were the SHA-256 of an empty string, 6 were typed patterns such as
+  `a1b2c3d4…`, and 1 was empty. GATE-DATA-01 passed because its fixtures are synthetic; nothing read the real file.
 - **Step 1: collect the terms first.** Save each publisher's terms page or licence under `archive/terms/<sha256>/`
   with its URL and capture time. A federal work with no terms page records 17 U.S.C. 105 and the publisher's own
-  statement. The federal and StatCan pages are short and cover every lane in use, so start there.
+  statement. The federal and StatCan pages are short and cover every lane in use, so start there. Where a publisher
+  refuses automated requests (BLS, Labor, EIA), the Internet Archive's copy is stored and its row says so.
 - **Step 2: then remove the false evidence.** Any row still without a stored file gets an empty digest. The rule
   then refuses everything but `Access` for it, analysis included, so doing this before step 1 would stop work in
   progress.
-- **Step 3: read the real registry.** `check-data-rights` loads the file, resolves every digest to a stored file and
-  hashes it. `capture.py`, which hard-codes its tiers today, reads them from the same file.
-- **Step 4: re-derive the grants.** Each per-operation grant cites the clause that supports it. A grant without a
-  clause becomes `Unknown`. EIA-01 is `T4` in the plan's licence table and `T1` in the registry: its terms decide.
-- **Step 5: clean the list.** EC3-01, MATDB-NCND-01 and UNHASHED-01 are test cases; move them to fixtures. Split the
-  row `BLS-01..08,14` into real source ids. A source that is not listed refuses, so rows for the plan's other
-  sources are added when each is first used, not in bulk.
+- **Step 3: read the real registry.** `check-rights-ev` loads the file, resolves every digest to a stored file and
+  hashes it. `capture.py` reads its tiers from the same file, and refuses a source it may not keep before it asks.
+- **Step 4: re-derive the grants.** Each per-operation grant cites a clause quoted from a stored page. A grant without
+  a clause becomes `Unknown`, and an obligation that a cited clause imposes must be on the row. What the terms
+  settled: EIA-01 was `T4` in Appendix F, and EIA puts all its data in the public domain, so it is `T1`. StatCan's
+  tables carry the Statistics Canada Open Licence, not OGL-Canada. That licence forbids linking its data with others
+  to identify a person or business, so a twin row may not infer a plant's output from a suppressed StatCan cell.
+- **Step 5: clean the list.** EC3-01, MATDB-NCND-01 and UNHASHED-01 were test cases, and stay only in the old
+  registry kept as a fixture. `BLS-01..08,14` is nine sources with one label, for the manifest rows that use it. A
+  source that is not listed refuses, so rows for the plan's other sources are added when each is first used.
 
 ### 44.7 The sealer, attacked while it runs (BD-096)
 
@@ -16698,7 +16702,7 @@ generated directly from this CSV (`R6:854`). All 28 saved files across 21 non-em
 | **EPA** | `EPA-01..26` | 26 (26/0) | Facility / unit / permit / rule | FRS 2026-11-04; ECHO/ICIS/NPDES 2026-11-22; GHGRP RY2023 (91); NEI 2023; TRI RY2024 | `entity_resolution`, `national_twin`, `regulatory_evidence` | GHGRP clinker CBI (`E275`), RY2024 `[]` (`E273`, `NotYetPublished`), RY2025 reporting deadline 2027-03-10, a filing deadline and not a release date (`E271`; GPR A17), Subpart H proposed repeal (`E269`); 19/91 absent from ECHO 327310 (`E307`); LEC label 404 (`E286`). |
 | **MSHA** | `MSHA-01..11` | 11 (11/0) | Mine / facility / subunit | `Mines.zip` 2026-11-27 (201 SIC 324100 IDs); ProdQ 2026 Q3 | `entity_resolution`, `national_twin`, `real_lane` | `COAL_PRODUCTION = 0` for all cement rows (`E281`); hours covariate only (`R² = 0.295`); no shared EPA key (`E312`); DOL API v4 needs key (`E317`). |
 | **OSHA** | `OSHA-01..04` | 4 (4/0) | Establishment (≥20 emp) | ITA 300A CY2024 (40 cement, 1,139 RMX); CY2025 posted | `entity_resolution`, `national_twin`, `regulatory_evidence` | Only 40 cement establishments (kilns under MSHA per 1979 MOU, `E280–E281`); ≥20 emp threshold omits small yards (`E309`). |
-| **EIA** | `EIA-01..10` | 10 (9/1) | Power plant / state / NAICS | EIA-923 monthly Sep 2026; 2025 Final Sched 8A; EIA-860M Oct 2026; MECS 2022 | `national_twin`, `real_lane`, `gym_calibration` | Sched 8A reports fly-ash tonnage (`10,931.2 kt` sold by 119 plants) but NO ASTM C618 quality (`E304–E305`); `EIA-01` carries partial copyright note (`T4`). |
+| **EIA** | `EIA-01..10` | 10 (9/1) | Power plant / state / NAICS | EIA-923 monthly Sep 2026; 2025 Final Sched 8A; EIA-860M Oct 2026; MECS 2022 | `national_twin`, `real_lane`, `gym_calibration` | Sched 8A reports fly-ash tonnage (`10,931.2 kt` sold by 119 plants) but NO ASTM C618 quality (`E304–E305`); EIA's own terms put all its data in the public domain (§44.6). |
 | **SCM** | `SCM-01` | 1 (1/0) | National survey | ACAA 2024 CCP Survey (63.6 Mt CCP, 14.6 Mt concrete fly ash) | `gym_calibration` | Image-only copyrighted PDF (`T4`); national aggregate only (`R6:292`). |
 | **Trade** | `TRD-01..05` | 5 (4/1) | HTS code / customs district | HTS 2026 Rev. 23 (2026-11-10: 2523/2618/2621 NTR Free); DataWeb Sep 2026 | `national_twin`, `regulatory_evidence` | Sec. 232/IEEPA surcharges sit in Ch. 99 (`FACT[U]`, `E323`); DataWeb API requires Login.gov token; AD/CVD orders `TRD-05` unverified (`N`). |
 | **Transport** | `TRN-01..15` | 15 (13/2) | Link / port / lock / station | NTAD rail 2026-10-20; WCSC CY2024; PUWS 2024; FAF6 2026-07-31; GHCN 2026-11-27 | `national_twin`, `gym_calibration` | HIFLD ended 2025-08-26 (`E317`); PUWS geography/revenue masked (`R6:299`); FAF SCTG 31 lumps cement/glass/lime (`R6:300`); LPMS unreachable (`TRN-05`, `N`). |
@@ -16802,11 +16806,11 @@ separate axis (F.3, P2 §7 `ConfLabel`).
 
 | Tier | Rows | Source IDs / families | Observed terms | Redistribution / gym rule | Guard & refusal |
 |---|---:|---|---|---|---|
-| **T1 — Public Domain** | **137** | `USGS-01..18` (18), `CEN-01..16` (16), `BLS-01..18` (18), `EPA-01..14,16..26` (25), `MSHA-01..11` (11), `OSHA-01..04` (4), `EIA-02..10` (9), `TRD-01..05` (5), `TRN-01..12,14..15` (14), `DOT-02..04` (3), `SEC-01..10` (10), `IND-09..10,13..14` (4) | US federal public domain; cite publisher (`E326`). | **Permitted** in raw CAS snapshots, derived twins and public fixtures with publisher attribution. | `G-DATA-LIC` (`FCONC-REF-250`) |
-| **T2-OPEN — Open Attribution / CC0** | **22** | `CA-01..18,27,29` (20, OGL-Canada 2.0), `CA-19` (1, Canada.ca terms), `DOT-01` (1, NBI CC0 DataHub) | Open Government Licence – Canada 2.0, Canada.ca terms, CC0 (`E326`). | **Permitted** with machine-generated `NOTICE` attribution bundle. | `G-DATA-ATTR` (`FCONC-REF-250`) |
+| **T1 — Public Domain** | **138** | `USGS-01..18` (18), `CEN-01..16` (16), `BLS-01..18` (18), `EPA-01..14,16..26` (25), `MSHA-01..11` (11), `OSHA-01..04` (4), `EIA-01..10` (10), `TRD-01..05` (5), `TRN-01..12,14..15` (14), `DOT-02..04` (3), `SEC-01..10` (10), `IND-09..10,13..14` (4) | US federal public domain; cite publisher (`E326`). | **Permitted** in raw CAS snapshots, derived twins and public fixtures with publisher attribution. | `G-DATA-LIC` (`FCONC-REF-250`) |
+| **T2-OPEN — Open Attribution / CC0** | **22** | `CA-01..15` (15, Statistics Canada Open Licence), `CA-16..18,27,29` (5, OGL-Canada 2.0), `CA-19` (1, Canada.ca terms), `DOT-01` (1, NBI CC0 DataHub) | Statistics Canada Open Licence (forbids linking its data to identify a business; §44.6), Open Government Licence – Canada 2.0, Canada.ca terms, CC0 (`E326`). | **Permitted** with machine-generated `NOTICE` attribution bundle. | `G-DATA-ATTR` (`FCONC-REF-250`) |
 | **T2-REVIEW — Unratified Public Record / Provincial / Directory** | **30** | `DOT-05..15` (11 state DOT AML/bid tabs), `IND-01,02,04,05,15..20` (10 NRMCA/NPCA/PCI dirs & state Buy Clean), `CA-20..26` (7 ON/QC/BC/AB registries & MTO DSM), `EPA-15` (1 EIP FOIA copy), `TRN-13` (1 HIFLD archive, varies by agency) | `"public record"`, `"no licence stated"`, provincial terms, `"not stated (FOIA)"`, or `"varies"`. | **Ingest-only** until primary terms text is fetched and `terms_sha256` ratified in `registries/sources.toml`. | `G-DATA-LIC` (`FCONC-REF-275`, exit 3; 252 withdrawn) |
 | **T3-ODBL — Share-Alike** | **2** | `IND-11` (OSM Overpass, `ODbL 1.0`), `IND-12` (Overture Maps: Places `CDLA-Permissive-2.0`; Buildings & Transport `ODbL 1.0`) | ODbL 1.0 share-alike for derived databases (`E317`, `E326`). | **Never merged** into a non-ODbL derived database or fixture; an ODbL derived database ships only as the isolated `--overlay-odbl` layer. A produced work (a map, a route-distance table in a report) goes to its own ODbL produced-work analysis with notice (GPR A16). (Overture Places `CDLA-Permissive-2.0` split to `T2-OPEN` on ingest.) | `G-DATA-ODBL` (`FCONC-REF-254`, exit 3) |
-| **T4-RESTRICTED — Paid / Copyright / Contract ToS** | **7** | `IND-06` (EC3 API/DB), `IND-07,08` (ACA Plant Info Summary & Market Intel), `IND-03` (NRMCA EPD v4), `SCM-01` (ACAA CCP PDF), `CA-28` (CAC), `EIA-01` (EIA-923 copyrighted subsets) | EC3 bans commercial use & caching on free tier and resale/redistribution on all tiers (`E318`); ACA paid (`E325`); copyrighted PDFs (`E326`). | **Never redistributed or linked into public/gym bundles.** Caching and commercial analysis follow each source's own grant (EC3: denied, `E318`); "paid" or "restricted" alone implies neither (GPR A16). Human/private L3 calibration cross-check where access is granted. | `G-DATA-PRIV` (`FCONC-REF-255`, exit 7, for a denied cache or redistribution; `FCONC-REF-253` for a denied analysis; `FCONC-REF-275` where a right is `Unknown`) |
+| **T4-RESTRICTED — Paid / Copyright / Contract ToS** | **6** | `IND-06` (EC3 API/DB), `IND-07,08` (ACA Plant Info Summary & Market Intel), `IND-03` (NRMCA EPD v4), `SCM-01` (ACAA CCP PDF), `CA-28` (CAC) | EC3 bans commercial use & caching on free tier and resale/redistribution on all tiers (`E318`); ACA paid (`E325`); copyrighted PDFs (`E326`). | **Never redistributed or linked into public/gym bundles.** Caching and commercial analysis follow each source's own grant (EC3: denied, `E318`); "paid" or "restricted" alone implies neither (GPR A16). Human/private L3 calibration cross-check where access is granted. | `G-DATA-PRIV` (`FCONC-REF-255`, exit 7, for a denied cache or redistribution; `FCONC-REF-253` for a denied analysis; `FCONC-REF-275` where a right is `Unknown`) |
 
 ### F.2 External benchmarks, tools and the `matdb` licence screen
 
@@ -16853,7 +16857,7 @@ matrix, and its refusals are P5A's 548 (§32.8; IR-27 F09): the NC/ND column's `
 versioned suite schema (P5A FMT-SUITE-1), so adding or splitting a row is a declared compatibility class with a
 migration. Nothing here is legal advice.
 
-| Operation | T1 (US federal PD) | T2-OPEN (OGL-Canada, CC0, CC BY) | T2-REVIEW | T3-ODBL | T4 (EC3 example) | NC/ND pack (matdb `CC BY-NC-ND`) |
+| Operation | T1 (US federal PD) | T2-OPEN (StatCan, OGL-Canada, CC0, CC BY) | T2-REVIEW | T3-ODBL | T4 (EC3 example) | NC/ND pack (matdb `CC BY-NC-ND`) |
 |---|---|---|---|---|---|---|
 | Access | G | G | G | G | G (key holder) | G |
 | InternalAnalysis (non-commercial purpose) | G | G | G | G | G (free tier: "research and pilots", `E318`) | G |

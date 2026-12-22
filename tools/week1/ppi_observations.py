@@ -18,8 +18,8 @@ import preledger as pl
 import verify_capture
 import witness
 
-SOURCE = "BLS-01..08,14"
-ENDPOINT = next(url for source, _, _, _, url in capture.SOURCES if source == SOURCE)
+SOURCE = capture.PPI
+ENDPOINT = next(url for source, _, _, url in capture.SOURCES if source == SOURCE)
 
 
 def change(current, previous):

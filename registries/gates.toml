@@ -660,6 +660,19 @@ kill = "KILL-DATA-LIC reads this gate"
 fallback = "quarantine affected CAS roots; synthetic-only continuation"
 
 [[gate]]
+id = "GATE-RIGHTS-EV-01"
+leg = "M0"
+from = "M0"
+section = "§44.14"
+commands = ["check-rights-ev"]
+pass_rule = "Every terms digest in registries/sources.toml is the SHA-256 of a page stored under archive/terms; every quoted clause stands in its page; every operation a source row grants beyond Access is granted by a clause the row cites, and every obligation those clauses impose is on the row; every source in archive/first-print/MANIFEST.jsonl may be analysed and kept under fconc_core::source_rights"
+prerequisites = ["registries/sources.toml", "archive/terms", "archive/first-print/MANIFEST.jsonl", "crates/fconc-core/src/source_rights.rs"]
+data_clock = "every PR; the stored pages keep their capture dates"
+ie_allowed = false
+kill = "none: a right without evidence is taken off the row"
+fallback = "empty the row's terms digest: only Access is left"
+
+[[gate]]
 id = "GATE-PROV-01"
 leg = "M0"
 from = "M0"
