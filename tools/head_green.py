@@ -127,7 +127,9 @@ def job(argv, out, tree, dest, wait_s):
     """
     cmd = ["rch", "exec", "--json", "--require-remote", "--job", "--result-dir", out, "--result-dest", str(dest), "--",
            *argv]
-    env = {**os.environ, "RCH_BUILD_TIMEOUT_SEC": str(JOB_LIMIT_S), "RCH_TEST_TIMEOUT_SEC": str(JOB_LIMIT_S)}
+    env = {**os.environ, "RCH_BUILD_TIMEOUT_SEC": str(JOB_LIMIT_S), "RCH_TEST_TIMEOUT_SEC": str(JOB_LIMIT_S),
+           # A queued job gives up after 6 hours unless told otherwise, and a busy fleet's queue can be longer.
+           "RCH_DAEMON_WAIT_RESPONSE_TIMEOUT_SECS": str(min(int(wait_s), 24 * 3600))}
     log, give_up, tries = dest / "rch.log", time.monotonic() + wait_s, 0
     while True:
         tries += 1
@@ -158,7 +160,7 @@ def main():
     a.add_argument("--only", nargs="*", default=[], metavar="STEP")
     a.add_argument("--keep", action="store_true", help="copy a passing run's gate records to archive/gate-records/")
     a.add_argument("--list", action="store_true", help="print the step names and stop")
-    a.add_argument("--wait-hours", type=float, default=12, help="how long to keep asking a full queue for a place")
+    a.add_argument("--wait-hours", type=float, default=24, help="how long to wait for a place and in the queue")
     a.add_argument("--on-worker", metavar="COMMIT", help=argparse.SUPPRESS)
     args = a.parse_args()
     if args.on_worker:

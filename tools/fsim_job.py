@@ -132,7 +132,7 @@ def on_worker(pins):
 def main():
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     a.add_argument("--commit", default="HEAD")
-    a.add_argument("--wait-hours", type=float, default=12, help="how long to keep asking a full queue for a place")
+    a.add_argument("--wait-hours", type=float, default=24, help="how long to wait for a place and in the queue")
     a.add_argument("--size", action="store_true", help="export, print what would be shipped, and stop")
     a.add_argument("--on-worker", metavar="PINS", help=argparse.SUPPRESS)
     args = a.parse_args()
