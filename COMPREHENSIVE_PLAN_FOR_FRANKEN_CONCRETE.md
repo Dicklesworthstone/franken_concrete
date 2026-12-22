@@ -15111,7 +15111,7 @@ decisions in §0.3 come first.
 | OPEN-KILN-6 | ncCaO and ncMgO origin evidence per tenant (residual carbonate vs non-carbonate input) | §14.10 |
 | OPEN-KILN-7 | Single-set ΔH for dehydroxylation and clinker-phase formation (E144) | §14.10 |
 | OPEN-LIC-FC-OWN | FC's own LICENSE text | §30.12 |
-| OPEN-LOOP-01 | may the first closed loop start before the M0 exit? default: no; recommended: yes, as a toy | §44.10 |
+| OPEN-LOOP-01 | may the first closed loop start before the M0 exit? answered 2026-12-22: yes, as a toy | §44.10 |
 | OPEN-M0-VERIFY | does an M0 terminal record need independent verification? default: yes, every M0 gate | §44.12 |
 | OPEN-MAT-1 | ACI 209, fib, C1074, Schindler–Folliard constants and bands | §18.15 |
 | OPEN-MAT-2 | paired transient workability and air data | §18.15 |
@@ -15563,8 +15563,8 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-095 | Real rights evidence: archive the terms, then remove 18 placeholder digests, and check the real registry | — | GATE-RIGHTS-EV-01 (§44.6) |
 | BD-096 | The sealer under attack while it runs: measured separation, pins over the socket, its own clock, bounded feedback, no stalls | BD-091 | GATE-SEAL-LIVE-01; OPEN-SEAL-HOST answered or its default recorded (§44.7) |
 | BD-097 | Close M0: settle the scope of each open M0 gate, reopen what regressed, and build the M0 remainders | BD-091, BD-095 | each open §41.1 gate has a written M0 remainder and that remainder is built; no M1 text is left in an M0 bead; every M0 gate bead has a kept record; the unit-basis kill is reported honestly (§44.8) |
-| BD-098 | Dispatch engines fit for scoring: four documented simplifications, property tests, and every small case | BD-017, BD-103 | GATE-DSP-INVAR-01; FX-DSP-FIT-02…05 fail before the change and pass after it (§44.9) |
-| BD-099 | The first closed loop: a seeded day, a dispatcher interface, two policies, dollars, and a paired comparison | BD-017, BD-098 | GATE-LOOP-01; an outside process plays one day through the same interface; OPEN-LOOP-01 answered or its default recorded (§44.10) |
+| BD-098 | Dispatch engines fit for scoring: four documented simplifications, property tests, and every small case | BD-103 | GATE-DSP-INVAR-01; FX-DSP-FIT-02…05 fail before the change and pass after it (§44.9) |
+| BD-099 | The first closed loop: a seeded day, a dispatcher interface, two policies, dollars, and a paired comparison | BD-098 | GATE-LOOP-01; an outside process plays one day through the same interface; it starts before the M0 exit, as a toy (OPEN-LOOP-01, answered 2026-12-22; §44.10) |
 | BD-100 | Surfaces that tell the truth: `doctor`, release verification, ledger recovery, status text and the README's examples | BD-091 | each of the six items of §44.11 is repaired, with a test that failed before the repair |
 | BD-103 | Seven confirmed defects: the dispatch deadlock, a rule that stops binding early, an identity score that reads later evidence, and four more | BD-091 | each of the seven items of §44.15 is repaired, with a test that failed before the repair; FX-DSP-FIT-01 passes |
 | BD-102 | The first plant table: the 99 US cement ids in the archived MSHA file that are not abandoned, traced cell by cell, with first links to EPA sites | — | GATE-TWIN-TABLE-01 (§44.13) |
@@ -15576,13 +15576,12 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
-(IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes
-round (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and
-BD-089 is M2 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no
-dependencies, and every gate's end-to-end test writes its record through it. BD-091…BD-108 come from the reality check
-of 2026-12-22 (IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-108 are M1 work and the others are M0. New
-beads are numbered so that
-the existing ids keep their meaning; dependencies, not numbers, give the order.
+(IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
+(IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
+work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
+every gate's end-to-end test writes its record through it. BD-091…BD-108 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-108 are M1 work and the others are M0. New beads are
+numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
@@ -15623,7 +15622,7 @@ something the plan already promises, or keeps evidence that cannot be collected 
   Fix the code, or a checker shown to be wrong; never loosen a pass rule. `fconc-cli` emits refusals 117 and 864,
   which belong to `fconc-core`; `noclaim.rs` uses module `claim`; the checker cannot read two `DischargeTerm::new`
   calls; and GATE-OT-01 counts a local Unix socket as a network API, while §27.8 requires one. Name the exception:
-  the sealer's two files and one client module in the CLI (§44.11), Unix sockets only.
+  the sealer's three socket files and one client module in the CLI (§44.11), Unix sockets only.
 - **Third step: four failing tests** (run at b4231ae). Two repeat the checks above:
   `e2e_gate_contract_01_positive_and_planted_negatives` and `e2e_xtask_check_all_binary`.
   `compiled_forecast_inventory_reproduces_from_pinned_source_records` fails because `lanes.json` is stale; run
@@ -15812,9 +15811,11 @@ something the plan already promises, or keeps evidence that cannot be collected 
   discovery, with no receipt and no frozen schema (ADR-PROG-11). It reports the paired mean difference, its
   interval, the paired standard deviation and the run time per day. BD-027 sizes the first confirmation from that
   deviation.
-- **OPEN-LOOP-01.** May this start before the M0 exit? Default: no; PM-CON-01 puts M0 first. Recommended answer:
-  yes, as a toy. By default M0 waits for a second account and a second disk, which engineers cannot supply. To act
-  on a yes, delete BD-017 from the BD-098 and BD-099 rows of §43 and rerun the bead tools.
+- **OPEN-LOOP-01, answered yes, as a toy.** The question was whether this may start before the M0 exit, since
+  PM-CON-01 puts M0 first. The reality check recommended yes, because M0 also waits for a second account and a second
+  disk, which engineers cannot supply. On 2026-12-22 the owner told the session to do everything it had recommended.
+  So BD-098 and BD-099 no longer depend on BD-017. Nothing else moves ahead of M0: the loop stays `ToyFixture`, earns
+  no receipt and closes no M0 gate.
 
 ### 44.11 Surfaces that tell the truth (BD-100)
 

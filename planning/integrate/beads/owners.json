@@ -815,7 +815,7 @@
 "why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: consequence, exposure, quality"
 },
 "ADR-QUAL-12": {
-"score": 39.06,
+"score": 38.97,
 "seed": "BD-066",
 "why": "7 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: series, before"
 },
@@ -1305,7 +1305,7 @@
 "why": "shared terms: scope"
 },
 "FCONC-REF-114": {
-"score": 2.38,
+"score": 2.28,
 "seed": "BD-066",
 "why": "shared terms: before"
 },
@@ -1750,7 +1750,7 @@
 "why": "1 ids near its mentions in the plan belong to it; shared terms: attribution"
 },
 "FCONC-REF-214": {
-"score": 11.05,
+"score": 10.96,
 "seed": "BD-009",
 "why": "shared terms: counted, registration, before"
 },
@@ -4760,9 +4760,9 @@
 "why": "12 ids near its mentions in the plan belong to it; it owns other FA ids"
 },
 "OPEN-FCST-2": {
-"score": 24.34,
+"score": 24.44,
 "seed": "BD-002a",
-"why": "2 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: fcst, lane, default"
+"why": "2 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: fcst, default, lane"
 },
 "OPEN-FCST-3": {
 "score": 21.19,
