@@ -10,7 +10,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 - **No git history before publication.** The work happened in one directory with no repository, and the first commit
   imports it whole (see [Repository](#repository)). **No git tags and no GitHub Releases exist.**
 - **Evidence used, in order of trust:**
-  1. the dated operator log [`planning/STATE.md`](planning/STATE.md);
+  1. the dated operator log [`planning/PLAN_LOG_2026-11.md`](planning/PLAN_LOG_2026-11.md);
   2. the integration rulings IR-01 to IR-29 in plan §0.6
      ([`planning/plan_parts/P01_lead.md`](planning/plan_parts/P01_lead.md));
   3. the review dispositions under [`planning/integrate/`](planning/integrate/);
@@ -24,7 +24,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 |---|---|---|---|---|
 | Inputs | 2026-11-27 | — | Deep-research brief and result for US cement and concrete | [`deep_research_prompt.md`](deep_research_prompt.md), [`deep-research-result-chatgpt.md`](deep-research-result-chatgpt.md) |
 | Research | 2026-11-28 | — | Scope ruling; studies R2–R7; public-data catalog; evidence case; Brenner passes; idea wizard; audited claims | [`planning/research/`](planning/research/), [`MOR_CASE.md`](MOR_CASE.md) |
-| v1.0 | 2026-11-28 | 9,498 lines | First assembled plan from the spine and parts; reviews R1–R2; IR-01–IR-12 | [`planning/STATE.md`](planning/STATE.md) |
+| v1.0 | 2026-11-28 | 9,498 lines | First assembled plan from the spine and parts; reviews R1–R2; IR-01–IR-12 | [`planning/PLAN_LOG_2026-11.md`](planning/PLAN_LOG_2026-11.md) |
 | v1.0 + IR-13 | 2026-11-28 | 9,394 lines | Owner correction: the licence-rider gate removed everywhere; agent provenance added | Plan §0.6 IR-13 |
 | v1.1-draft | 2026-11-29 | 16,065 lines | External deep review integrated: 98 findings, IR-14–IR-26; 122 → 215 gates | [`planning/integrate/gpr/DISPOSITION_LEAD.md`](planning/integrate/gpr/DISPOSITION_LEAD.md) |
 | v1.1-draft, fresh eyes 1 | 2026-11-29 | 16,416 lines | 107 findings; IR-27 F01–F27; one rule for insufficient evidence at an exit | [`planning/integrate/fresh_eyes_v11/DISPOSITION_FE.md`](planning/integrate/fresh_eyes_v11/DISPOSITION_FE.md) |

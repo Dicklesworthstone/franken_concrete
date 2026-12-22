@@ -405,6 +405,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "input_digest", "basis", "assets", "supplied_disclosures", "fitted_provenance_clusters",
             "constraints", "implicit_nonnegativity", "max_pivots_per_endpoint", "results", "limitation",
         ],
+        "FMT-TWIN-PLANTS-OUT-1" => &[
+            "scope", "last_evidence_us", "sources", "plants_in_table", "plants", "nearest", "kilns_closed",
+            "limitation",
+        ],
         "FMT-DISPATCH-ECONOMICS-IN-1" => &["schema", "simulation", "contract"],
         "FMT-DISPATCH-ECONOMICS-OUT-1" => &[
             "schema", "scope", "conduct_scope", "accounting_scope", "permission_to_release", "input_digest",
@@ -714,6 +718,17 @@ pub fn schema_json(id: &str) -> Option<Json> {
         ])));
         fields.push(("identifiability", Json::str(
             "Observation-operator identification is separate from exact feasible-set width. Positive-noise observations may statistically identify a coordinate without a point-valued feasible set; posterior_contraction remains null and empirical_calibration is NotAssessed.",
+        )));
+    }
+    if id == "FMT-TWIN-PLANTS-OUT-1" {
+        fields.push(("plants_fields", Json::str(
+            "Without --id each plant is a short row. With --id the one plant is its whole record: `row` is its line in Mines.txt; `mill_hours` rows are [quarter, hours, average employees, line in MinesProdQuarterly.txt]; each `epa` link names its EPA id, the evidence for it (company, place within 5 km, town, county, or the same EPA site as another link) and its lines in the EPA files; `co2_2023_t.row` counts rows of the greenhouse-gas file from 0.",
+        )));
+        fields.push(("listed_by", Json::str(
+            "`MSHA industry code`: primary SIC 324100 and not abandoned. `EPA kiln report`: MSHA codes the id as another industry, its name says cement, and it is the only match for a 2023 kiln report that no coded plant explains.",
+        )));
+        fields.push(("nearest", Json::str(
+            "Only with --id: every other plant and its distance in whole metres on the WGS84 ellipsoid, nearest first. Null metres means two ids share one spot, so one published position is wrong.",
         )));
     }
     if matches!(id, "FMT-MIX-COMPARE-IN-1" | "FMT-MIX-COMPARE-OUT-1") {

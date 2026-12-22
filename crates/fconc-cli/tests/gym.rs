@@ -1,0 +1,162 @@
+//! `fconc gym`: a day played, two dispatchers compared, and a program outside the process that dispatches a day.
+
+use fconc_core::gaterec::json::Json;
+use fconc_world::day::Day;
+use fconc_world::policy::{Nearest, play};
+use fconc_world::score::score;
+use std::io::Write;
+use std::process::{Command, Stdio};
+
+const FCONC: &str = env!("CARGO_BIN_EXE_fconc");
+
+fn envelope(raw: &str) -> Json {
+    fconc_wire::decode::decode_envelope(raw.trim()).unwrap();
+    Json::parse(raw.trim()).unwrap()
+}
+
+fn run(args: &[&str], expected: i32) -> (String, Json) {
+    let output = Command::new(FCONC).arg("gym").args(args).output().unwrap();
+    assert!(output.stderr.is_empty(), "{}", String::from_utf8_lossy(&output.stderr));
+    let raw = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(expected), "{raw}");
+    let value = envelope(&raw);
+    (raw, value)
+}
+
+/// Sends `lines` to `gym env` at once: its replies, and the envelope that ends them.
+fn talk(lines: &[&str]) -> (Vec<Json>, Json) {
+    let mut child =
+        Command::new(FCONC).args(["gym", "env"]).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+    let input = lines.join("\n") + "\n";
+    child.stdin.take().unwrap().write_all(input.as_bytes()).unwrap();
+    let output = child.wait_with_output().unwrap();
+    let raw = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(output.status.code(), Some(0), "{raw}");
+    let (replies, last) = raw.trim().rsplit_once('\n').unwrap();
+    (replies.lines().map(|line| Json::parse(line).unwrap()).collect(), envelope(last))
+}
+
+fn at<'a>(value: &'a Json, path: &[&str]) -> &'a Json {
+    path.iter().fold(value, |value, key| value.get(key).unwrap_or_else(|| panic!("no {key} in {}", value.encode())))
+}
+
+fn items(value: &Json) -> &[Json] {
+    let Json::Arr(values) = value else { panic!("array expected: {}", value.encode()) };
+    values
+}
+
+fn text(value: &Json) -> &str {
+    let Json::Str(value) = value else { panic!("string expected: {}", value.encode()) };
+    value
+}
+
+fn whole(value: &Json) -> i64 {
+    text(value).parse().unwrap()
+}
+
+#[test]
+fn a_played_day_is_the_log_and_money_of_the_engine() {
+    let (_, answer) = run(&["play", "--seed", "10000", "--dispatcher", "nearest"], 0);
+    let game = play(Day::new(10_000), &mut Nearest).unwrap();
+    let cell = |cell: &Json| if *cell == Json::Null { "-".to_owned() } else { text(cell).to_owned() };
+    let shown: Vec<String> = items(at(&answer, &["data", "log"]))
+        .iter()
+        .map(|row| items(row).iter().map(cell).collect::<Vec<_>>().join(" "))
+        .collect();
+    let played: Vec<String> = game.log().iter().map(ToString::to_string).collect();
+    assert!(played.len() > 500, "a day has about 100 loads");
+    assert_eq!(shown, played);
+    assert_eq!(whole(at(&answer, &["data", "money", "total"])), score(game.day(), game.log()).total());
+}
+
+#[test]
+fn a_dispatcher_compared_with_itself_differs_by_nothing_and_a_rerun_is_identical() {
+    let args = ["compare", "--days", "30", "--from", "1", "--first", "rolling", "--second", "rolling"];
+    let (raw, same) = run(&args, 0);
+    assert_eq!(run(&args, 0).0, raw);
+    for day in items(at(&same, &["data", "each_day"])) {
+        assert_eq!(items(day)[1], items(day)[2]);
+    }
+    assert_eq!(text(at(&same, &["data", "mean_difference"])), "0.00");
+    assert_eq!(at(&same, &["data", "pairing_gain"]), &Json::Null);
+    assert_eq!(text(at(&same, &["data", "seeds_are_for"])), "tuning");
+}
+
+#[test]
+fn a_comparison_adds_up_from_its_own_days() {
+    let (_, answer) = run(&["compare", "--days", "30"], 0);
+    let sum = |rows: &str, column: usize| -> i64 {
+        items(at(&answer, &["data", rows])).iter().map(|row| whole(&items(row)[column])).sum()
+    };
+    assert_eq!((sum("each_day", 1), sum("each_day", 2)), (sum("lines", 1), sum("lines", 2)));
+    let mean = (sum("each_day", 2) - sum("each_day", 1)) as f64 / 30.0;
+    assert_eq!(text(at(&answer, &["data", "mean_difference"])), format!("{mean:.2}"));
+    let interval = items(at(&answer, &["data", "interval_95"]));
+    let end = |end: usize| text(&interval[end]).parse::<f64>().unwrap();
+    assert!(end(0) < mean && mean < end(1));
+    assert_eq!(text(at(&answer, &["data", "seeds_are_for"])), "reporting");
+}
+
+#[test]
+fn a_program_outside_plays_a_day_through_the_pipe() {
+    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/outside/dispatcher.py");
+    for seed in ["3", "10001"] {
+        let output = Command::new("python3").args(["-I", script, FCONC, seed]).output().expect("python3 is needed");
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        let earned: i64 = String::from_utf8(output.stdout).unwrap().trim().parse().unwrap();
+        let (_, answer) = run(&["play", "--seed", seed, "--dispatcher", "nearest"], 0);
+        assert_eq!(earned, whole(at(&answer, &["data", "money", "total"])));
+    }
+}
+
+#[test]
+fn a_bad_line_or_a_forbidden_action_changes_nothing() {
+    let (replies, last) = talk(&[
+        r#"{"step":[]}"#,
+        r#"{"reset":"7"}"#,
+        "not json",
+        r#"{"reset":7}"#,
+        r#"{"step":[{"load":{"truck":"0","truck":"1","order":"0"}}]}"#,
+        r#"{"step":[{"load":{"truck":"-1","order":"0"}}]}"#,
+        r#"{"step":[{"return":{"truck":"0","plant":"0"}}]}"#,
+        r#"{"step":[{"load":{"truck":"0","order":"0"}},{"load":{"truck":"0","order":"0"}}]}"#,
+        r#"{"step":[{"load":{"truck":"99","order":"0"}}]}"#,
+        r#"{"step":[]}"#,
+    ]);
+    let kinds: Vec<&str> = replies.iter().map(|reply| reply.keys()[0]).collect();
+    let expected = ["error", "seen", "error", "error", "error", "error", "refused", "refused", "refused", "seen"];
+    assert_eq!(kinds, expected);
+    // The same day without the bad lines gives the same two views.
+    let (clean, _) = talk(&[r#"{"reset":"7"}"#, r#"{"step":[]}"#]);
+    assert_eq!((&replies[1], &replies[9]), (&clean[0], &clean[1]));
+    let day = &items(at(&last, &["data", "days"]))[0];
+    assert_eq!(at(day, &["finished"]), &Json::Bool(false));
+    assert_eq!((whole(at(day, &["decisions"])), whole(at(day, &["refused"]))), (1, 3));
+}
+
+#[test]
+fn a_view_names_nothing_that_has_not_happened() {
+    let (replies, _) = talk(&[r#"{"reset":"10002"}"#]);
+    let seen = at(&replies[0], &["seen"]);
+    for order in items(at(seen, &["orders"])) {
+        assert!(whole(at(order, &["called"])) <= whole(at(seen, &["now"])));
+        assert!(matches!(at(order, &["cancelled"]), Json::Bool(false)), "a cancellation to come has a time");
+    }
+    assert!(seen.get("stops").is_none());
+}
+
+#[test]
+fn wrong_arguments_are_refused() {
+    for args in [
+        &["play"][..],
+        &["play", "--seed", "1", "--dispatcher", "best"],
+        &["compare", "--days", "1"],
+        &["compare", "--days", "5001"],
+        &["compare", "--days", "2", "--from", "18446744073709551615"],
+        &["env", "--seed", "1"],
+    ] {
+        run(args, 2);
+    }
+    let (_, answer) = run(&["play", "--seed", "07"], 3);
+    assert_eq!(text(at(&answer, &["refusal", "code"])), "FCONC-REF-175");
+}

@@ -1165,6 +1165,22 @@ The additive relationship between the two components is a supplied contract assu
 BD-025 or grant operational accounting, material-disposition or dispatch authority.
 
 
+## The plant table (BD-102)
+
+`twin plants [--state XX | --id MSHA_ID]` selects from `archive/twin/plants.json`, compiled in, and emits
+`FMT-TWIN-PLANTS-OUT-1`. It reads no file and estimates nothing. `tools/twin/plant_table.py` builds the table from the
+archived MSHA and EPA files, and `GATE-TWIN-TABLE-01` (`xtask check-twin-table`) rebuilds it.
+
+- The envelope says `ObservedPublic`, dates the answer by `last_evidence_us` (the latest capture of the dated source
+  files) and is never decision grade. Its input hash covers the emitted data.
+- Without `--id`, `plants` holds a short row for each selected plant. A state without plants gives an empty list.
+- With `--id`, `plants` holds that plant's whole record and `nearest` every other plant by distance, in whole metres on
+  the WGS84 ellipsoid. `metres` is null for two ids within 1 km of each other: one published position is wrong.
+- An unknown id, a state that is not two capital letters, both options together, and any other argument are usage errors
+  (exit 2).
+- `limitation` states what the table can't say: no output in tonnes, no road distance, and no proof that a plant
+  without a kiln report has no kiln.
+
 ## Exact twin feasible-set bounds (BD-063/BD-072 bounded slice)
 
 `twin bounds --input PATH` reads a regular UTF-8 file of at most 4 MiB under `fconc.twin.bounds.v1` and emits

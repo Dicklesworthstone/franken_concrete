@@ -56,12 +56,13 @@ maturity = ["M1:AP"]
 deps = ["fconc-core"]
 external = []
 
+# At M0 it is a toy and nothing more: the closed loop of plan §44.10, allowed early by OPEN-LOOP-01 (2026-12-22).
 [[crate]]
 name = "fconc-world"
 layer = "core"
-milestone = "M1"
-maturity = ["M1:AP"]
-deps = ["fconc-core", "fconc-materials", "fconc-solve"]
+milestone = "M0"
+maturity = ["M0:TF", "M1:AP"]
+deps = ["fconc-core", "M1:fconc-materials", "M1:fconc-solve"]
 external = []
 
 [[crate]]

@@ -853,3 +853,16 @@ data_clock = "every bead closure"
 ie_allowed = false
 kill = "none: a closed gate bead without a kept record is reopened"
 fallback = "none: run tools/head_green.py --keep at the closing commit"
+
+[[gate]]
+id = "GATE-TWIN-TABLE-01"
+leg = "M1"
+from = "M0"
+section = "§44.14"
+commands = ["check-twin-table"]
+pass_rule = "archive/twin/plants.json rebuilds byte for byte from the archived MSHA and EPA files (tools/twin/plant_table.py --check); tools/twin/test_plant_table.py traces every cell to a raw source line, explains all 91 kiln reports of 2023, agrees with a second computation of the distances to 1 m, and catches FX-TWIN-TABLE-01: swapped coordinates, a duplicated id, an abandoned id and the 26 m Harleyville pair. 99 distinct ids by MSHA's industry code, the 11 plants of §44.13 that MSHA types by their quarry among them. An M1 gate, enforced from M0 because the table exists"
+prerequisites = ["tools/twin/plant_table.py", "archive/twin/extract", "archive/first-print/2026-12-01/MSHA-01", "python3"]
+data_clock = "every PR; a new MSHA or EPA file is a new table"
+ie_allowed = false
+kill = "none: a table that does not rebuild does not ship"
+fallback = "none: rebuild it from the archived files"

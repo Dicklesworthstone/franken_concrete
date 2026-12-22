@@ -19,6 +19,7 @@ mod scorecard;
 mod source_availability;
 mod sources;
 mod time;
+mod plants;
 mod twin;
 mod yield_audit;
 mod dispatch_plan;
@@ -1025,6 +1026,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::DispatchSimulate => return dispatch_plan::simulate(args),
         Verb::DispatchEconomics => return dispatch_plan::economics(args),
         Verb::TwinBounds => return twin::bounds(args),
+        Verb::TwinPlants => plants::plants(args)?,
         Verb::RawmixSolve => return rawmix::solve(args),
         Verb::MixSolve => return mix::solve(args),
         Verb::MixCheck => mix::check(args)?,

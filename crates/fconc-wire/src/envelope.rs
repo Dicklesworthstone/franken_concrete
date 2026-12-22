@@ -45,13 +45,18 @@ impl Envelope {
             fields.retain(|(name, _)| name != "degraded_reason");
             fields.push(("degraded_reason".to_owned(), Json::str(reason)));
         }
-        let (as_of, input_hash, epistemic) = if matches!(output, VerbOutput::ForecastLanes(_)) {
+        let compiled_domain: Option<&[u8]> = match output {
+            VerbOutput::ForecastLanes(_) => Some(b"\0fconc-compiled-lanes-v1\0"),
+            VerbOutput::TwinPlants(_) => Some(b"\0fconc-compiled-plants-v1\0"),
+            _ => None,
+        };
+        let (as_of, input_hash, epistemic) = if let Some(domain) = compiled_domain {
             let Some(Json::Str(through)) = data.get("last_evidence_us") else {
                 unreachable!("validated archive view carries its evidence clock")
             };
             let as_of = ConcreteTime::from_micros(through.parse().expect("validated archive timestamp"));
             let mut anchored = input.to_vec();
-            anchored.extend_from_slice(b"\0fconc-compiled-lanes-v1\0");
+            anchored.extend_from_slice(domain);
             anchored.extend_from_slice(data.encode().as_bytes());
             let summary = descriptive_summary(
                 EvidenceClassKind::Derived,

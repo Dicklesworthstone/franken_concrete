@@ -21,6 +21,7 @@ planning/integrate/beads/desc/
 
 # --- Rust ---
 /target/
+/workers/*/target/
 
 # --- Python ---
 __pycache__/

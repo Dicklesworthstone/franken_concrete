@@ -61,7 +61,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-all|gen-refusals|gen-closure-table> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-all|gen-refusals|gen-closure-table> \
     [--records DIR] [--commit SHA] [--run FILE] [--now UTC] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -173,6 +173,7 @@ fn run() -> Result<i32, String> {
         "check-head-green" => &["check-head-green"],
         "check-rec-keep" => &["check-rec-keep"],
         "check-tape-ops" => &["check-tape-ops"],
+        "check-twin-table" => &["check-twin-table"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -236,6 +237,7 @@ fn run() -> Result<i32, String> {
             "check-fq-schema",
             "check-sealer-isolation",
             "check-data-rho",
+            "check-twin-table",
         ],
         "gen-refusals" => {
             let reg = refusals::Registry::parse(&String::from_utf8_lossy(&read_bytes(
@@ -370,6 +372,7 @@ fn run() -> Result<i32, String> {
             "check-head-green" => "GATE-HEAD-GREEN-01",
             "check-rec-keep" => "GATE-REC-KEEP-01",
             "check-tape-ops" => "GATE-TAPE-OPS-01",
+            "check-twin-table" => "GATE-TWIN-TABLE-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -935,6 +938,21 @@ fn run() -> Result<i32, String> {
                 for p in files_in(&dir).iter().filter(|p| p.extension().is_some_and(|x| x == "jsonl")) {
                     inputs.push(input(&root, p)?);
                 }
+                run
+            }
+            ("check-twin-table", _) => {
+                use xtask::plants_gate::{BUILDER, TABLE, TESTS, check_twin_table, run_script};
+                let table = input(&root, &root.join(TABLE))?;
+                let rebuild = run_script(&root, &[BUILDER, "--check"]);
+                let run = check_twin_table(&rebuild, &run_script(&root, &[TESTS]), &table.1);
+                // The verified bytes: the table, the scripts and the source lines kept in the repository.
+                for p in [BUILDER, TESTS] {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                for p in files_in(&root.join("archive/twin/extract")) {
+                    inputs.push(input(&root, &p)?);
+                }
+                inputs.push(table);
                 run
             }
             ("check-data-rho", _) => {
