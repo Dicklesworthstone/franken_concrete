@@ -409,6 +409,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "sources", "plants_in_table", "plants", "nearest", "kilns_closed",
             "limitation",
         ],
+        "FMT-TWIN-TERMINALS-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "terminals_in_table", "terminals", "states", "left_out",
+            "limitation",
+        ],
         "FMT-GYM-PLAY-OUT-1" => &[
             "scope", "seed", "dispatcher", "rules", "opens", "closes", "plants", "trucks", "orders", "stops", "log",
             "money", "limitation",
@@ -739,6 +743,20 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("nearest", Json::str(
             "Only with --id: every other plant and its distance in whole metres on the WGS84 ellipsoid, nearest first. Null metres means two ids share one spot, so one published position is wrong.",
+        )));
+    }
+    if id == "FMT-TWIN-TERMINALS-OUT-1" {
+        fields.push(("terminals_fields", Json::str(
+            "Without --id each terminal is a short row. With --id the one terminal is its whole record: every name it has had, with the newest date of each, and `sources`, one per record behind the row. `row` is a line of EPA's facility file, or a place in Tennessee's list counted from 0; `joined` says why a second record is the same place.",
+        )));
+        fields.push(("status", Json::str(
+            "`closed`: the newest record that says so says the site is shut, and `status_from` names it. `reported`: no record says that. `last_reported` is the newest date any record gives; null means that none is dated.",
+        )));
+        fields.push(("states", Json::str(
+            "`coverage` is `Incomplete` for every state. `found` counts the rows here, and is null and not 0 where there are none. `own_list` says what the state's own list of approved cement would add and why it is not used.",
+        )));
+        fields.push(("left_out", Json::str(
+            "Records whose name looks like a cement terminal's and that are not in the table, each with the reason: a cement plant, another product, a duplicate name or a company that is no terminal.",
         )));
     }
     if id == "FMT-GYM-PLAY-OUT-1" {

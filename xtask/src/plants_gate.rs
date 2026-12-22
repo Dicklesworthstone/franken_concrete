@@ -15,10 +15,8 @@ use fconc_core::gaterec::json::Json;
 use super::{CheckRun, violation};
 use crate::{lifts::hex, sha256::sha256};
 
-const FAILED: (&str, &str, i32) = ("GATE-TWIN-TABLE-01", "ScriptFailed", 8);
-const STALE: (&str, &str, i32) = ("GATE-TWIN-TABLE-01", "TableNotRebuilt", 8);
-const ROWS: (&str, &str, i32) = ("GATE-TWIN-TABLE-01", "PlantRowsWrong", 8);
-const TOO_FEW: (&str, &str, i32) = ("GATE-TWIN-TABLE-01", "TestsDidNotRun", 8);
+const GATE: &str = "GATE-TWIN-TABLE-01";
+const ROWS: (&str, &str, i32) = (GATE, "PlantRowsWrong", 8);
 
 /// Rebuilds the table; with `--check` it compares and writes nothing.
 pub const BUILDER: &str = "tools/twin/plant_table.py";
@@ -46,7 +44,7 @@ pub fn run_script(root: &Path, args: &[&str]) -> Result<String, String> {
     }
 }
 
-fn text<'a>(j: &'a Json, key: &str) -> &'a str {
+pub(crate) fn text<'a>(j: &'a Json, key: &str) -> &'a str {
     match j.get(key) {
         Some(Json::Str(s)) => s,
         _ => "",
@@ -61,29 +59,44 @@ pub(crate) fn tests_run(output: &str) -> Option<(usize, usize)> {
     Some((ran, number(end).unwrap_or(0)))
 }
 
-/// The gate over what the two scripts printed and the table's bytes.
-#[must_use]
-pub fn check_twin_table(rebuild: &Result<String, String>, tests: &Result<String, String>, table: &[u8]) -> CheckRun {
+/// What the table gates share: the script rebuilt `table`, byte for byte, and at least `needed` of its tests passed.
+pub(crate) fn rebuilt_and_tested(
+    gate: &'static str,
+    path: &str,
+    needed: usize,
+    rebuild: &Result<String, String>,
+    tests: &Result<String, String>,
+    table: &[u8],
+) -> CheckRun {
+    let failed = (gate, "ScriptFailed", 8);
     let mut run = CheckRun::default();
     let digest = hex(&sha256(table));
     match rebuild {
         Ok(out) if out.contains(&format!("sha256 {digest}")) => run.step("rebuild", out.trim()),
         Ok(out) => {
-            run.violations.push(violation(STALE, format!("{TABLE} is {digest}; the rebuild gave: {}", out.trim())));
+            let detail = format!("{path} is {digest}; the rebuild gave: {}", out.trim());
+            run.violations.push(violation((gate, "TableNotRebuilt", 8), detail));
         }
-        Err(e) => run.violations.push(violation(FAILED, e.clone())),
+        Err(e) => run.violations.push(violation(failed, e.clone())),
     }
     match tests.as_ref().map(|out| tests_run(out)) {
-        Ok(Some((ran, skipped))) if ran - skipped.min(ran) >= TESTS_NEEDED => run.arith.push((
+        Ok(Some((ran, skipped))) if ran - skipped.min(ran) >= needed => run.arith.push((
             "tests".to_owned(),
-            format!("{} passed, {skipped} skipped; pass rule: at least {TESTS_NEEDED} pass", ran - skipped),
+            format!("{} passed, {skipped} skipped; pass rule: at least {needed} pass", ran - skipped),
         )),
         Ok(counts) => {
-            let detail = format!("(ran, skipped) = {counts:?}; at least {TESTS_NEEDED} must pass");
-            run.violations.push(violation(TOO_FEW, detail));
+            let detail = format!("(ran, skipped) = {counts:?}; at least {needed} must pass");
+            run.violations.push(violation((gate, "TestsDidNotRun", 8), detail));
         }
-        Err(e) => run.violations.push(violation(FAILED, e.clone())),
+        Err(e) => run.violations.push(violation(failed, e.clone())),
     }
+    run
+}
+
+/// The gate over what the two scripts printed and the table's bytes.
+#[must_use]
+pub fn check_twin_table(rebuild: &Result<String, String>, tests: &Result<String, String>, table: &[u8]) -> CheckRun {
+    let mut run = rebuilt_and_tested(GATE, TABLE, TESTS_NEEDED, rebuild, tests, table);
     let doc = Json::parse(&String::from_utf8_lossy(table));
     let plants: &[Json] = match doc.as_ref().map(|d| d.get("plants")) {
         Ok(Some(Json::Arr(plants))) => plants,

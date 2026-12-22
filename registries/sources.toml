@@ -96,6 +96,14 @@ captured_at = "2026-12-22T19:53:52Z"
 file = "archive/terms/85bc21fb2c00b2effb9202b2aa785934ce5a05df954e17cbd2a1f7c10c04c633/page.html"
 sha256 = "85bc21fb2c00b2effb9202b2aa785934ce5a05df954e17cbd2a1f7c10c04c633"
 
+[[terms]]
+id = "TN-LINKING"
+publisher = "State of Tennessee"
+url = "https://www.tn.gov/web-policies/linking-policy.html"
+captured_at = "2026-12-22T20:58:02Z"
+file = "archive/terms/b947c1a1306e35c833f95478830d13352cc41397a47fe08371672bfc1db4aef8/page.html"
+sha256 = "b947c1a1306e35c833f95478830d13352cc41397a47fe08371672bfc1db4aef8"
+
 [[clause]]
 id = "USC-105"
 terms = "USC-17-105"
@@ -235,6 +243,20 @@ terms = "ODBL-1.0"
 quote = "Any Derivative Database that You Publicly Use must be only under the terms"
 grants = []
 imposes = ["ShareAlikeOdbl"]
+
+[[clause]]
+id = "TN-COPY"
+terms = "TN-LINKING"
+quote = "The information posted on a TN.gov Web site may be copied so long as it is presented in a non-misleading way and does not imply that either the site owner or the information, as it is presented on the site owner's Web site, is endorsed by the State."
+grants = ["InternalAnalysis", "CacheForReuse", "RedistributeSource", "PublishProducedWork", "RedistributeDatabase", "RedistributeDerivedDatabase"]
+imposes = ["Attribution"]
+
+[[clause]]
+id = "TN-CREDIT"
+terms = "TN-LINKING"
+quote = "Use of the information must identify the state agency that is the source of the information, and the agency's Web address."
+grants = []
+imposes = ["Attribution"]
 
 [[source]]
 source_id = "USGS-01"
@@ -690,6 +712,26 @@ access = "Granted"
 internal_analysis = "GrantedWithObligation"
 commercial_analysis = "GrantedWithObligation"
 adaptation = "GrantedWithObligation"
+cache_for_reuse = "GrantedWithObligation"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "DOT-TN"
+family = "FHWA/States"
+tier = "T2OpenAttribution"
+work_kind = "Database"
+spdx_or_terms = "Tennessee: may be copied; name the agency and its web address, imply no endorsement"
+terms_sha256 = "b947c1a1306e35c833f95478830d13352cc41397a47fe08371672bfc1db4aef8"
+clauses = ["TN-COPY", "TN-CREDIT"]
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "GrantedWithObligation"
+commercial_analysis = "Unknown"
+adaptation = "Unknown"
 cache_for_reuse = "GrantedWithObligation"
 redistribute_source = "GrantedWithObligation"
 publish_produced_work = "GrantedWithObligation"

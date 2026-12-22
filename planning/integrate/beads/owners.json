@@ -1050,7 +1050,7 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other SUITE ids"
 },
 "ADR-SURF-01": {
-"score": 48.94,
+"score": 48.86,
 "seed": "BD-032",
 "why": "10 ids near its mentions in the plan belong to it; shared terms: robot, docs, registry"
 },
@@ -1060,12 +1060,12 @@
 "why": "9 ids near its mentions in the plan belong to it"
 },
 "ADR-SURF-03": {
-"score": 18.22,
+"score": 18.44,
 "seed": "BD-004",
-"why": "2 ids near its mentions in the plan belong to it; shared terms: flags, effect, states"
+"why": "2 ids near its mentions in the plan belong to it; shared terms: flags, states, effect"
 },
 "ADR-SURF-04": {
-"score": 24.22,
+"score": 24.14,
 "seed": "BD-013",
 "why": "5 ids near its mentions in the plan belong to it; shared terms: registry"
 },
@@ -1725,9 +1725,9 @@
 "why": "1 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-209": {
-"score": 4.02,
+"score": 99,
 "seed": "BD-056",
-"why": "shared terms: negative"
+"why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-210": {
 "score": 3.61,
@@ -3070,7 +3070,7 @@
 "why": "18 ids near its mentions in the plan belong to it; shared terms: operator, twin"
 },
 "FCONC-REF-805": {
-"score": 83.61,
+"score": 84.02,
 "seed": "BD-042",
 "why": "20 ids near its mentions in the plan belong to it; shared terms: without"
 },
@@ -3105,7 +3105,7 @@
 "why": "14 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-814": {
-"score": 73.61,
+"score": 74.02,
 "seed": "BD-042",
 "why": "17 ids near its mentions in the plan belong to it; shared terms: without"
 },
@@ -4440,7 +4440,7 @@
 "why": "6 ids near its mentions in the plan belong to it; shared terms: effect"
 },
 "INV-SURF-4": {
-"score": 30.03,
+"score": 29.95,
 "seed": "BD-032",
 "why": "5 ids near its mentions in the plan belong to it; shared terms: next, docs, registry"
 },
@@ -4745,7 +4745,7 @@
 "why": "12 ids near its mentions in the plan belong to it; it owns other FA ids"
 },
 "OPEN-FCST-2": {
-"score": 24.52,
+"score": 24.64,
 "seed": "BD-002a",
 "why": "2 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: fcst, default, lane"
 },

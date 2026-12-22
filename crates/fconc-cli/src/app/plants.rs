@@ -3,7 +3,7 @@
 //! `tools/twin/plant_table.py` builds `archive/twin/plants.json` from the archived MSHA and EPA files, and
 //! `tools/twin/test_plant_table.py` checks it against them. This module only selects from it.
 
-use super::{CliError, options};
+use super::{CliError, Options, options};
 use fconc_core::gaterec::json::Json;
 use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
@@ -27,17 +27,17 @@ const SUMMARY: [&str; 13] = [
     "co2_2023_t",
 ];
 
-fn field<'a>(value: &'a Json, key: &str) -> &'a Json {
-    value.get(key).unwrap_or_else(|| panic!("the compiled plant table has no {key}"))
+pub(super) fn field<'a>(value: &'a Json, key: &str) -> &'a Json {
+    value.get(key).unwrap_or_else(|| panic!("the compiled table has no {key}"))
 }
 
-fn items(value: &Json) -> &[Json] {
-    let Json::Arr(items) = value else { panic!("the compiled plant table should hold a list here") };
+pub(super) fn items(value: &Json) -> &[Json] {
+    let Json::Arr(items) = value else { panic!("the compiled table should hold a list here") };
     items
 }
 
-fn text(value: &Json) -> &str {
-    let Json::Str(text) = value else { panic!("the compiled plant table should hold text here") };
+pub(super) fn text(value: &Json) -> &str {
+    let Json::Str(text) = value else { panic!("the compiled table should hold text here") };
     text
 }
 
@@ -71,8 +71,8 @@ fn neighbours(table: &Json, id: &str) -> Vec<Json> {
         .collect()
 }
 
-pub(super) fn plants(args: &[String]) -> Result<VerbOutput, CliError> {
-    let opts = options(args, &["state", "id"], &[])?;
+/// `--state` or `--id` or neither, as both twin tables take them.
+pub(super) fn selection<'a>(opts: &'a Options) -> Result<(Option<&'a str>, Option<&'a str>), CliError> {
     let (state, id) = (opts.optional("state"), opts.optional("id"));
     if state.is_some() && id.is_some() {
         return Err(CliError::usage("Give --state or --id, not both"));
@@ -82,6 +82,12 @@ pub(super) fn plants(args: &[String]) -> Result<VerbOutput, CliError> {
     {
         return Err(CliError::usage("--state takes a two-letter code in capitals, such as TX"));
     }
+    Ok((state, id))
+}
+
+pub(super) fn plants(args: &[String]) -> Result<VerbOutput, CliError> {
+    let opts = options(args, &["state", "id"], &[])?;
+    let (state, id) = selection(&opts)?;
     let table = Json::parse(TABLE).expect("the compiled plant table is JSON");
     let all = items(field(&table, "plants"));
     let mut selected: Vec<Json> = all

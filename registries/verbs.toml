@@ -1456,6 +1456,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinTerminals"
+name = "twin terminals"
+cluster = "twin"
+summary = "List the US cement terminals that two public registers name, each traced to its source row."
+input_schema = "FMT-TWIN-TERMINALS-IN-1"
+output_schema = "FMT-TWIN-TERMINALS-OUT-1"
+arguments = ["--state XX (optional; a two-letter code in capitals)", "--id ID (optional; one terminal in full, with the records behind it)"]
+examples = ["fconc twin terminals --state TX", "fconc twin terminals --id EPA-01:110001670040"]
+mistakes = ["Reading a state with no rows as a state with no terminals.", "Reading `reported` as proof that a terminal still runs; look at last_reported.", "Looking for tonnage or capacity, which no source gives."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: read-only public facility records"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-TERMINALS-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "terminal ids listed by the command itself"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure read of compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "GymPlay"
 name = "gym play"
 cluster = "gym"

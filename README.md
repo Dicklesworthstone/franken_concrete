@@ -385,6 +385,37 @@ Mill hours measure activity, not tonnes. No plant publishes its clinker or cemen
 `python3 -I tools/twin/plant_table.py --check` rebuilds the table and compares it byte for byte.
 `python3 -I tools/twin/test_plant_table.py` traces its cells to the source lines. `xtask check-twin-table` runs both.
 
+## List the real US cement terminals
+
+A terminal takes cement in by ship, barge, rail or truck, stores it and loads it out. `twin terminals` prints the ones
+that two public registers name: EPA's facility registry and Tennessee's list of approved cement sources.
+
+```sh
+fconc twin terminals --state TX
+fconc twin terminals --id EPA-01:110001670040
+```
+
+The table has 212 terminals in 44 states and Puerto Rico. No public file lists them all, so every state is `Incomplete`.
+Six states have no row (Alaska, Delaware, New Hampshire, New Jersey, South Dakota and Vermont). They show no count
+rather than 0: New Jersey's own list, for one, names terminals.
+
+- **Status.** `closed` marks the 12 terminals that a record says are shut. `reported` means only that no record says so.
+  Look at `last_reported`: 25 records are from 2026, 19 stop in 2004 and 48 carry no date.
+- **Position.** EPA's own, with its word for how it was found. It is withheld for 18 terminals, for example where the
+  point lies more than 40 km from EPA's other sites in the same town.
+- **One place, one row.** EPA often holds two or three records for a terminal that changed hands. They become one row
+  with every name and record kept. Rivals side by side in a port stay apart: three stand within 200 m on Clinton Drive
+  in Houston.
+- **Left out.** 59 records only look like cement terminals. `left_out` gives the reason for each: a plant, fly ash,
+  asphalt, a drinks distributor.
+
+No source gives tonnage, capacity or which plant supplies which terminal, so the table has none of these. Other states
+publish lists that would add more. Seven say nothing about copying and seven forbid or limit it, so neither group is
+copied here. `states` names each list and why it is not used.
+
+`python3 -I tools/twin/terminal_table.py --check` rebuilds the table and compares it byte for byte, and
+`python3 -I tools/twin/test_terminal_table.py` tests it. `xtask check-twin-term` runs both.
+
 ## Calculate kiln reactions and batch water
 
 `fconc kiln clinker` accepts the dry-clinker CaO and MgO percentages. For each oxide, supply the residual-carbonate equivalent and the noncarbonate contribution on that same basis. Select `h3` for the process factor or `carbonate-model` for the physical reaction terms. To start from a weighed feed, use `kiln calcine` with a separate conversion fraction for each mineral and a capture fraction for the generated gas.
@@ -1386,7 +1417,7 @@ cache limits, credentials and contractual restrictions are checked in their appl
 An ODbL derived-database obligation is distinguished from produced-work publication.
 Tenant and CBI confidentiality remain separate from licence permissions.
 
-`registries/sources.toml` holds the real rights of the 23 sources this project uses. Each publisher's terms page is
+`registries/sources.toml` holds the real rights of the 24 sources this project uses. Each publisher's terms page is
 stored under `archive/terms/`, and every right beyond access cites a sentence quoted from one of those pages. Two
 findings from reading them: EIA puts all its data in the public domain, and Statistics Canada's licence forbids linking
 its data to identify a business. `cargo run -p xtask -- check-rights-ev` hashes the pages, finds each quote in its page
@@ -1546,7 +1577,7 @@ dependency in the core (ADR-PROG-13).
 cargo test --workspace                          # unit, known-answer, golden and e2e tests
 cargo clippy --workspace --all-targets -- -D warnings
 python3 -I tools/head_green.py                  # all of this block at one commit, as one remote rch job (GATE-HEAD-GREEN-01); --keep saves its gate records
-cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry and envelope legs), -LIFT-01, -UNIT-01, -MAIN-STABLE-01, -QUAL-FCR-01, -QUAL-CRIT-01, -QC-LB-01 (M0), -TZ-01, -QTY-EXACT-01, -OT-01 (M0), -CORE-01, -TICKET-LIMIT-01, -ATLAS-DAG-01, -FA-02, -CAPSULE-01 (reproduction half), -CLOSURE-01 (production and test), -FCST-SIZE-01 (M0, simulated), -FLAGS-01, -ANCHOR-01, -FCST-01, -REG-06, -CONS-01 (M0), -POST-01 (M0 toy), -KILN-SPECIES-01 (M0), -SCORE-01 (M0, Brier, genuine log and quantile scores), -CLAIM-01 (M0, no-laundering rules), -LEDGER-01 (M0, the journal rebuilt by xtask's own verifier), -CRASH-01 (M0 in part, a writer process killed mid-publish), -CONF-LATTICE-01 (M0, the confidentiality label), -REG-05 (M0 toy, three-valued regulatory logic), -UU-01 (M0 toy, UnmodeledRisk and Good–Turing), -DETERM-01 (M0 toy, recorded determinations), -ID-CONF-01 (M0, the identity evidence score), -TWIN-IDENT-01 (M0 toy, identifiability), -QC-PROT-01 (M0 toy algebra, the protocol run-out), -POST-03 (M0 toy, exposure identity and the consequence-cache key), -STACK-01 (M0 scan leg, no verdict types in fconc-wire), -ECON-01 (M0 toy, economic boundary), INT-AS-001 (M0, runtime identity and Cx call site), -ENV-01 (M0, strict FMT-ENV-1 example/envelope decode), -WIRE-LOSSLESS-01 (M0 leg a), -FQ-MASS-01 (M0 FC side), -SUITE-CONF-01 (M0 FC side), -REL-DSR-01 (M0 repo hygiene), -DATA-AVAIL-01 (M0, source clock/availability), -DATA-01 (M0, source rights, matdb 548, and Tenant/CBI 211/212/258 firewall), -PROV-01 (M0, dual FMT-PROV-1 provenance and zero production readers), -TWIN-CAPM-01 (M0, the capacity measure on the twin's paths), -QC-RECOMP-01 (M0 toy, the old-chain optima recomputed), -DATA-RHO-01 (M0 in part, the lane planning record), -SPEC-EXEC-01 (M0, FX-ENV-EX/EPI, FX-GATEREC-01, FMT-VERBS-1 parity, FX-SPEC-MUT-01), -MS-DAG-01 (M0, milestone prerequisite DAG and 10/10 FX-MS-DAG-01 edges), -KILL-COHERENCE-01 (M0, FX-KILL-COHERENCE-01 kill/IE simulation), -TWIN-TABLE-01, -TAPE-SETTLE-01, -RIGHTS-EV-01 (M0, the real source rights and the terms behind them); records in target/gate-records/
+cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry and envelope legs), -LIFT-01, -UNIT-01, -MAIN-STABLE-01, -QUAL-FCR-01, -QUAL-CRIT-01, -QC-LB-01 (M0), -TZ-01, -QTY-EXACT-01, -OT-01 (M0), -CORE-01, -TICKET-LIMIT-01, -ATLAS-DAG-01, -FA-02, -CAPSULE-01 (reproduction half), -CLOSURE-01 (production and test), -FCST-SIZE-01 (M0, simulated), -FLAGS-01, -ANCHOR-01, -FCST-01, -REG-06, -CONS-01 (M0), -POST-01 (M0 toy), -KILN-SPECIES-01 (M0), -SCORE-01 (M0, Brier, genuine log and quantile scores), -CLAIM-01 (M0, no-laundering rules), -LEDGER-01 (M0, the journal rebuilt by xtask's own verifier), -CRASH-01 (M0 in part, a writer process killed mid-publish), -CONF-LATTICE-01 (M0, the confidentiality label), -REG-05 (M0 toy, three-valued regulatory logic), -UU-01 (M0 toy, UnmodeledRisk and Good–Turing), -DETERM-01 (M0 toy, recorded determinations), -ID-CONF-01 (M0, the identity evidence score), -TWIN-IDENT-01 (M0 toy, identifiability), -QC-PROT-01 (M0 toy algebra, the protocol run-out), -POST-03 (M0 toy, exposure identity and the consequence-cache key), -STACK-01 (M0 scan leg, no verdict types in fconc-wire), -ECON-01 (M0 toy, economic boundary), INT-AS-001 (M0, runtime identity and Cx call site), -ENV-01 (M0, strict FMT-ENV-1 example/envelope decode), -WIRE-LOSSLESS-01 (M0 leg a), -FQ-MASS-01 (M0 FC side), -SUITE-CONF-01 (M0 FC side), -REL-DSR-01 (M0 repo hygiene), -DATA-AVAIL-01 (M0, source clock/availability), -DATA-01 (M0, source rights, matdb 548, and Tenant/CBI 211/212/258 firewall), -PROV-01 (M0, dual FMT-PROV-1 provenance and zero production readers), -TWIN-CAPM-01 (M0, the capacity measure on the twin's paths), -QC-RECOMP-01 (M0 toy, the old-chain optima recomputed), -DATA-RHO-01 (M0 in part, the lane planning record), -SPEC-EXEC-01 (M0, FX-ENV-EX/EPI, FX-GATEREC-01, FMT-VERBS-1 parity, FX-SPEC-MUT-01), -MS-DAG-01 (M0, milestone prerequisite DAG and 10/10 FX-MS-DAG-01 edges), -KILL-COHERENCE-01 (M0, FX-KILL-COHERENCE-01 kill/IE simulation), -TWIN-TABLE-01, -TWIN-TERM-01, -TAPE-SETTLE-01, -RIGHTS-EV-01 (M0, the real source rights and the terms behind them); records in target/gate-records/
 cargo run -p xtask -- check-gym-loop            # GATE-LOOP-01: the 200 reported dispatch days; its record holds the comparison
 cargo run -p xtask -- check-day-rules           # GATE-DSP-INVAR-01: the day engine's property tests, which take minutes
 ```
@@ -1621,9 +1652,10 @@ marked as not plan text.
 | `archive/first-print/` | The Week-1 first-print archive (BD-002): `MANIFEST.jsonl` holds each capture's digests and time; files over 8 MiB are kept outside git |
 | `archive/regulatory/` | Pinned regulatory sources (GATE-REG-06): IRB 2026-36 with IRS Notice 2026-50, `MANIFEST.jsonl` (each capture's URL, digest and time) and `FX-REG-NOTICE-01.json`, a verbatim reading of the notice's §45Q verification routes |
 | `archive/forecasts/` | The registration tapes with their timestamps, `settlements/` (what each batch scored) and `tape-ops/` (what was missed) |
-| `archive/twin/` | `plants.json`, the US cement plants of the twin, with the MSHA and EPA lines behind it |
+| `archive/twin/` | `plants.json` and `terminals.json`, the US cement plants and terminals of the twin; `extract/` and `extract-terminals/`, the source lines behind them; `state_lists.json`, what each state's own list would add |
+| `archive/terms/` | The publishers' terms of use behind every right in `registries/sources.toml`, one folder per page |
 | `tools/week1/` | `capture.py` (the first-print capture); the forecast pre-ledgers, witness, settlement and gate scripts (`PRELEDGER.md`); `reg_notice.py`, which pins and reads Notice 2026-50 |
-| `tools/twin/` | `plant_table.py`, which builds the plant table, and its tests |
+| `tools/twin/` | `plant_table.py` and `terminal_table.py`, which build the two tables, and their tests |
 
 ## Related projects
 

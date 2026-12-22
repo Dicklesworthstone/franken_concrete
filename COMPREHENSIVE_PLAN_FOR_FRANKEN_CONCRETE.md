@@ -14895,7 +14895,7 @@ Generated from the part registers: 236 gates. Each gate's arithmetic, inputs and
 | GATE-TWIN-MSE-01 | M1/M2 multiple-systems simulation: nominal-90% coverage ≥85% per family or PI bounds ship | §34.9 |
 | GATE-TWIN-RECON-01 | M1 constraint-split and reconciliation fixtures FX-TWIN-RECON-01..05 | §34.9 |
 | GATE-TWIN-TABLE-01 | M1: 99 plant ids by code and Newberry rebuilt byte-identically from the archived files, every cell traced, every 2023 kiln report explained, distances to 1 m | §44.14 |
-| GATE-TWIN-TERM-01 | M1: every cement terminal cites its list and edition; duplicates merged; states without a list print Incomplete | §44.14 |
+| GATE-TWIN-TERM-01 | M1: every cement terminal cites its list and edition; duplicates merged; every state prints Incomplete | §44.14 |
 | GATE-TZ-01 | DST fold/gap, rule-change and month-boundary civil-time fixtures; unpinned refuses (M0) | §8.11 |
 | GATE-UNIT-01 | 59/59 planted basis errors incl. FX-CAP-MEAS-01; Exact bridges round-trip on 10⁶ values (M0) | §8.11 |
 | GATE-UPSTREAM-01 | M1: KILN_FUELS packs and one oracle test proposed upstream | §32.9 |
@@ -15032,7 +15032,7 @@ exit and reentry evidence (§36.4). The table below indexes them.
 Every OPEN item carries an owner, a deadline milestone and a fail-closed default in its section. The three owner
 decisions in §0.3 come first.
 
-160 OPEN items (5 already closed and kept for the record), plus the §0.3 owner decisions.
+161 OPEN items (5 already closed and kept for the record), plus the §0.3 owner decisions.
 
 | ID | Meaning | Section |
 |---|---|---|
@@ -15067,6 +15067,7 @@ decisions in §0.3 come first.
 | OPEN-DATA-CA-RHO | Cross-border US-Canada rho and StatCan tonnage status (Stats/Data, M1, never pool) | §33.10 |
 | OPEN-DATA-GHGRP | EPA Subpart-H repeal & RY2024/25 release after the 2027-03-10 deadline (Data, M2, RY2023) | §33.10 |
 | OPEN-DATA-KINABLE | Licence terms of Kinable 2014 dispatch benchmark (Data, M0, rights Unknown, not T4) | §33.10 |
+| OPEN-DATA-LISTS | may the repository publish facts read from state lists whose terms are silent on copying? default: no | §44.17 |
 | OPEN-DATA-MO-USD | Miller-Osborne $0.46/t-mile dollar-year & DR workbook (Research, M1, +/-2x prior) | §34.10 |
 | OPEN-DATA-PUBLAG | GHGRP deadline-to-release history fixing the RY2025 PublicationDelayPolicy (Data, M0) | §33.10 |
 | OPEN-DATA-RHO | Per-source ArchiveAvailability and (rho_d, phi_d) from authentic vintages (Stats/Data, M0, stress) | §33.10 |
@@ -15575,7 +15576,7 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-104 | The gym entrance: the commands an outside agent uses, from the task list to its receipt | BD-099, BD-105 | GATE-GYM-ENTRY-01 (§44.16) |
 | BD-105 | The sealer plays the policy: its own worker runs the submitted bytes on hidden days and values them | BD-017a, BD-096, BD-099 | GATE-SEAL-PLAY-01 (§44.16) |
 | BD-106 | Source content read once: typed, traced `FMT-SNAP-1` snapshots of the archived files, reached by `fconc mirror` and `fconc ingest` | BD-094, BD-095, BD-102 | GATE-SNAP-01, on FMT-SNAP-1 as §33.4 defines it; the IW-11 lanes registered or dropped by the owner (§44.17) |
-| BD-107 | Cement terminals from the state approved-supplier lists | BD-095, BD-102 | GATE-TWIN-TERM-01; OPEN-DATA-TX answered or its default recorded (§44.17) |
+| BD-107 | Cement terminals from EPA's facility registry and the state lists that may be copied | BD-095, BD-102 | GATE-TWIN-TERM-01; OPEN-DATA-TX and OPEN-DATA-LISTS answered or their defaults recorded (§44.17) |
 | BD-108 | The best any dispatcher could do: a floor on cost, a quieter paired score, and an alarm for hidden foresight | BD-099 | GATE-DSP-CEIL-01 (§44.21, §44.22) |
 | BD-109 | Heat in placed concrete: FrankenSim solves a real section through its real weather, checked against its thermometers | — | GATE-TWIN-HEAT-01 (§44.23) |
 | BD-110 | The load on its way: concrete temperature, slump, age and drum turns from batching to discharge, from published measurements | BD-099 | GATE-TWIN-LOAD-01 (§44.24) |
@@ -15993,8 +15994,9 @@ something the plan already promises, or keeps evidence that cannot be collected 
   FX-SNAP-01: a missing local object refuses 272, and a file with a moved column or a renamed heading refuses and is
   never read by position.
 - **GATE-TWIN-TERM-01 (M1).** Every terminal row cites a list, its edition and its place in it; one terminal found
-  in two lists is one row with two sources; a state without a list prints `Incomplete`, never 0. FX-TWIN-TERM-01: a
-  plant listed as a supplier, a duplicate under two company names and a withdrawn entry are each handled as stated.
+  in two records is one row with two sources; a state where nothing was found prints `Incomplete`, never 0.
+  FX-TWIN-TERM-01: a plant listed as a supplier, a duplicate under two company names and a withdrawn entry are each
+  handled as stated. EPA's registry has no withdrawn entries, so the third case is a site that a later record shuts.
 
 - **GATE-DSP-CEIL-01 (M1).** (a) On the toy days of §44.22 the optima are 538.97 and 1,251.58 and the rent floor of
   the second is 864.10. No floor exceeds its optimum by more than 3 standard errors. With the exact value as the
@@ -16070,10 +16072,19 @@ something the plan already promises, or keeps evidence that cannot be collected 
   registered without them. Dropping a lane is the owner's decision.
 - **Why BD-107.** The README promises "every clinker and grinding plant and major terminal". §34.3 names the
   sources, the state transport departments' approved-supplier lists, and no bead collects them.
-- **What it builds.** Capture the public lists (Caltrans, Illinois, Pennsylvania, New York and Florida first) with
-  their terms. Extract each cement terminal with its list, edition and place in it. Merge duplicates by address and
-  operator. A state without a list is `Incomplete`. Tonnage and capacity stay `unknown`.
-- **OPEN-DATA-TX** stays open: Texas publishes a dashboard. Default: Texas terminals are `Incomplete`.
+- **What the lists turned out to hold.** This section first named the lists of Caltrans, Illinois, Pennsylvania, New
+  York and Florida. Read on 2026-12-22, California's and Illinois's name mills and no cement terminal. The lists of
+  Alabama, Indiana, Kentucky, Missouri, New Jersey, New York and Pennsylvania do name terminals, and those states say
+  nothing about copying. Georgia, Michigan, Mississippi, Ohio, South Carolina, Washington and Wisconsin name them too
+  and forbid or limit it. Tennessee allows copying with credit.
+- **What it builds.** The backbone is EPA's facility registry, which is public domain and names cement terminals in
+  most states with address, position and the dates of their permits. Tennessee's list is the second source. Each
+  terminal cites its record and line. Records join by street address, or by company within 500 m; nearness alone joins
+  nothing. Every state is `Incomplete`. Tonnage and capacity stay `unknown`. `fconc twin terminals` prints the table.
+- **OPEN-DATA-LISTS.** May the repository publish the facts in a state list (mill, terminal, town) when its terms are
+  silent? Default: no, and `archive/twin/state_lists.json` says what each list would add.
+- **OPEN-DATA-TX** keeps its default: Texas publishes a dashboard, so Texas terminals come from EPA's registry alone
+  and are `Incomplete`.
 
 ### 44.18 Goals that had no bead
 

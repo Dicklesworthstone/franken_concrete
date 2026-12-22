@@ -61,6 +61,7 @@ pub mod ms_dag_gate;
 pub mod numprof_gate;
 pub mod post03_gate;
 pub mod plants_gate;
+pub mod terminals_gate;
 pub mod post_gate;
 pub mod prov_gate;
 pub mod qcprot_gate;

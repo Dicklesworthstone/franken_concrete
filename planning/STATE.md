@@ -19,6 +19,7 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 | Is a commit good? | `tools/head_green.py` at that commit |
 | Which gates exist, and what must they show? | `registries/gates.toml` |
 | Which real plants does the twin know? | `archive/twin/plants.json`, built by `tools/twin/plant_table.py` |
+| Which real terminals? | `archive/twin/terminals.json`, built by `tools/twin/terminal_table.py` |
 | What was captured, when, and what was lost? | `archive/first-print/MANIFEST.jsonl` |
 
 ## Decisions by the owner
@@ -36,6 +37,9 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 - A second user account on the machine, for the live sealer test (BD-096).
 - Which second disk keeps the archive (OPEN-ARCHIVE-01, BD-094).
 - Who runs the capture calendar of §44.3.
+- May the repository publish facts (mill, terminal, town) read from state lists whose terms say nothing about copying?
+  Until then the terminal table uses only EPA's registry and Tennessee's list (§44.17). New York's list would add most:
+  it links each mill to the terminals it ships through.
 - Whether to reopen five closed gate beads that §44.8 questions: GATE-CONTRACT-01, GATE-TICKET-LIMIT-01, GATE-DATA-01,
   GATE-ECON-01 and KILL-CONS-1.
 

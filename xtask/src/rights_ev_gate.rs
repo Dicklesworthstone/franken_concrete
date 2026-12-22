@@ -76,7 +76,7 @@ pub fn words(page: &str) -> String {
     let mut at = 0;
     while at < page.len() {
         let tag = page[at..].find('<').map_or(page.len(), |i| at + i);
-        let seen = page[at..tag].replace("&nbsp;", " ").replace("&amp;", "&");
+        let seen = page[at..tag].replace("&nbsp;", " ").replace("&#39;", "'").replace("&amp;", "&");
         out.extend(seen.chars().filter(|c| !c.is_whitespace()));
         let rest = &lower[tag..];
         let blocks = [("<!--", "-->"), ("<script", "</script>"), ("<style", "</style>")];

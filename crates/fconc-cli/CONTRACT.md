@@ -1202,6 +1202,24 @@ archived MSHA and EPA files, and `GATE-TWIN-TABLE-01` (`xtask check-twin-table`)
 - `limitation` states what the table can't say: no output in tonnes, no road distance, and no proof that a plant
   without a kiln report has no kiln.
 
+## The terminal table (BD-107)
+
+`twin terminals [--state XX | --id ID]` selects from `archive/twin/terminals.json`, compiled in, and emits
+`FMT-TWIN-TERMINALS-OUT-1`. It reads no file and estimates nothing. `tools/twin/terminal_table.py` builds the table from
+lines of EPA's facility registry and from Tennessee's list of approved cement sources, and `GATE-TWIN-TERM-01`
+(`xtask check-twin-term`) rebuilds it.
+
+- The envelope says `ObservedPublic`, dates the answer by `last_evidence_us` and is never decision grade. `credit` names
+  Tennessee's transport department, as its terms ask.
+- Without `--id`, `terminals` holds a short row for each selected terminal, `states` the coverage of each selected state
+  and `left_out` the records that only look like terminals. With `--id`, `terminals` holds that terminal's whole record,
+  `states` its own state and `left_out` null.
+- Every state is `Incomplete`. `found` is null, never 0, for a state without rows.
+- An unknown id, a state that is not two capital letters, both options together, and any other argument are usage errors
+  (exit 2).
+- `limitation` states what the table can't say: that a state has no other terminals, that a `reported` terminal still
+  runs, and any tonnage, capacity or supplying plant.
+
 ## Exact twin feasible-set bounds (BD-063/BD-072 bounded slice)
 
 `twin bounds --input PATH` reads a regular UTF-8 file of at most 4 MiB under `fconc.twin.bounds.v1` and emits

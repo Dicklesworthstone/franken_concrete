@@ -649,6 +649,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-FQ-IFACE-00", "M0", "check-fq-schema"),
         ("GATE-SEAL-01", "M0", "check-sealer-isolation"),
         ("GATE-TWIN-TABLE-01", "M1", "check-twin-table"),
+        ("GATE-TWIN-TERM-01", "M1", "check-twin-term"),
         ("GATE-TAPE-SETTLE-01", "M1", "check-tape-settle"),
         ("GATE-RIGHTS-EV-01", "M0", "check-rights-ev"),
     ] {
