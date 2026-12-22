@@ -417,6 +417,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "seed", "dispatcher", "rules", "opens", "closes", "plants", "trucks", "orders", "stops", "log",
             "money", "limitation",
         ],
+        "FMT-GYM-LOADS-OUT-1" => &[
+            "scope", "seed", "dispatcher", "setting", "materials", "summary", "loads", "reasons", "sources",
+            "limitation",
+        ],
         "FMT-GYM-COMPARE-OUT-1" => &[
             "scope", "first", "second", "seeds", "seeds_are_for", "days", "mean_first", "mean_second",
             "mean_difference", "interval_95", "deviation", "pairing_gain", "second_worse_on", "lines", "each_day",
@@ -768,6 +772,17 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("orders", Json::str(
             "`called` is when the order became known and `cancelled` when it was called off, or null. `road_m` is the road distance to each plant.",
+        )));
+    }
+    if id == "FMT-GYM-LOADS-OUT-1" {
+        fields.push(("load", Json::str(
+            "`volume` is in half cubic yards. `wanted` and `weighed` are thousandths of a pound in the order of `materials`, `density` is g/m3, and `water_left` is the thousandths of a pound of water that the site may still add. `in_tolerance` is the slump when the pour began, or null.",
+        )));
+        fields.push(("readings", Json::str(
+            "[second, event or null, seconds since batching began, thousandths of a drum turn, slump in micrometres, temperature in thousandths of a degree F, yield stress in thousandths of a pascal]. A value its source does not cover is {\"unknown\":REASON}, with REASON explained in `reasons`.",
+        )));
+        fields.push(("temperature", Json::str(
+            "Needs --air-f and --concrete-f. Up to 40 F of air, --concrete-f is the concrete at the end of loading; above 90 F, it is the first reading on site, 15 minutes after batching. Between the two, no source was found.",
         )));
     }
     if id == "FMT-GYM-COMPARE-OUT-1" {

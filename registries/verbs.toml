@@ -1522,6 +1522,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "GymLoads"
+name = "gym loads"
+cluster = "gym"
+summary = "Show the concrete of every load of one simulated day: batch weights, age, drum turns, slump, temperature and yield stress."
+input_schema = "FMT-GYM-LOADS-IN-1"
+output_schema = "FMT-GYM-LOADS-OUT-1"
+arguments = ["--seed SEED (0 to 2^64 - 1; the day)", "--dispatcher nearest|rolling (default rolling)", "--drum-rpm RPM (1 to 30, default 4; slump is known at 4, 8 and 15)", "--retarder yes|no (default no)", "--air-f F (-60 to 130, whole degrees; with --concrete-f)", "--concrete-f F (32 to 120, whole degrees; with --air-f)"]
+examples = ["fconc gym loads --seed 3 --dispatcher nearest --air-f 20 --concrete-f 60"]
+mistakes = ["Reading an unknown value as 0: its source did not cover that time, speed or temperature.", "Reading the share of loads out of tolerance as a forecast: a plant can batch wetter to arrive on target."]
+refusals = ["172", "175", "320"]
+exits = ["0", "2", "3"]
+release_contract = "None: a toy day with published concrete measurements"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-GYM-LOADS-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "Simulated seconds since midnight"
+id_discovery = "orders and trucks are numbered from 0 in the answer, and loads from 0 within their order"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure replay: the same arguments and build give the same bytes"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "GymCompare"
 name = "gym compare"
 cluster = "gym"

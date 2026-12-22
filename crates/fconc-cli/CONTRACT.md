@@ -1167,11 +1167,15 @@ BD-025 or grant operational accounting, material-disposition or dispatch authori
 
 ## Simulated dispatch days (BD-099)
 
-`gym play`, `gym compare` and `gym env` run `fconc-world` and emit `FMT-GYM-PLAY-OUT-1`, `FMT-GYM-COMPARE-OUT-1` and
-`FMT-GYM-ENV-OUT-1`. Everything is `ToyFixture`, costs are assumptions, and nothing is written. Whole numbers are decimal
+`gym play`, `gym loads`, `gym compare` and `gym env` run `fconc-world` and emit `FMT-GYM-PLAY-OUT-1`,
+`FMT-GYM-LOADS-OUT-1`, `FMT-GYM-COMPARE-OUT-1` and `FMT-GYM-ENV-OUT-1`. Everything is `ToyFixture`, costs are assumptions, and nothing is written. Whole numbers are decimal
 strings both ways.
 
 - `gym play --seed SEED [--dispatcher nearest|rolling]` prints one finished day with its log and its cents.
+- `gym loads --seed SEED [--dispatcher D] [--drum-rpm 1..30] [--retarder yes|no] [--air-f F --concrete-f F]` prints the
+  batch ticket of every load of that day, and its concrete at each event and every 5 minutes (BD-110). `sources` names
+  the document behind each value, and what it covers. A value outside that is `{"unknown":REASON}`. The two temperatures
+  are given together or not at all.
 - `gym compare --days COUNT [--from SEED] [--first D] [--second D]` plays 2 to 5,000 days with both dispatchers. It says
   whether the seeds are for tuning (below 10,000) or reporting. The answer holds no clock, so a rerun gives the same
   bytes.

@@ -38,7 +38,7 @@ SPREAD = {"batch": 540_000, "yard": 360_000, "out": 300_000, "pour": 420_000, "w
 SIZES = ((0, 23), (100_000, 38), (200_000, 54), (300_000, 72), (400_000, 94), (500_000, 119), (600_000, 150),
          (700_000, 190), (800_000, 246), (900_000, 342), (950_000, 400), (1_000_000, 400))  # ppm, half cubic yards
 STREAMS = ("orders", "site_x", "site_y", "size", "start", "same_day", "called", "cancels", "cancelled", "stops",
-           "stopped", "stop_length", "batch", "yard", "out", "pour", "wash", "back")
+           "stopped", "stop_length", "batch", "yard", "out", "pour", "wash", "back", "slump", "weight")
 
 IV = (0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A, 0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19)
 PERMUTE = (2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8)

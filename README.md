@@ -339,6 +339,18 @@ fconc robot-docs schema FMT-GYM-ENV-OUT-1
 days, so both meet the same orders and traffic. `nearest` sends the plant nearest the site; `rolling` looks ahead and
 repairs its plan. Seeds below 10,000 are for tuning, and a comparison reports days from 10,000 up.
 
+`fconc gym loads` shows what happens to the concrete on the way:
+
+```sh
+fconc gym loads --seed 3 --dispatcher nearest --air-f 20 --concrete-f 60
+```
+
+Each load has a batch ticket, and readings of its age, drum turns, slump, temperature and yield stress until it pours.
+They follow published measurements: slump in a truck mixer (Washington State DOT), cooling in a turning drum (ACI), warming
+of 19 Texas loads, and yield stress from slump (NIST). A value outside what a source measured is `unknown`, with the
+reason. On that day 38 of 59 loads begin to pour more than an inch away from the 4 in slump ordered. That is what one
+plant's mix did in one report, and no forecast: a plant can batch wetter to arrive on target.
+
 `fconc gym env` lets any program be the dispatcher. It reads one JSON request a line and answers each with one line:
 
 ```text
@@ -1603,6 +1615,7 @@ python3 -I tools/head_green.py                  # all of this block at one commi
 cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry and envelope legs), -LIFT-01, -UNIT-01, -MAIN-STABLE-01, -QUAL-FCR-01, -QUAL-CRIT-01, -QC-LB-01 (M0), -TZ-01, -QTY-EXACT-01, -OT-01 (M0), -CORE-01, -TICKET-LIMIT-01, -ATLAS-DAG-01, -FA-02, -CAPSULE-01 (reproduction half), -CLOSURE-01 (production and test), -FCST-SIZE-01 (M0, simulated), -FLAGS-01, -ANCHOR-01, -FCST-01, -REG-06, -CONS-01 (M0), -POST-01 (M0 toy), -KILN-SPECIES-01 (M0), -SCORE-01 (M0, Brier, genuine log and quantile scores), -CLAIM-01 (M0, no-laundering rules), -LEDGER-01 (M0, the journal rebuilt by xtask's own verifier), -CRASH-01 (M0 in part, a writer process killed mid-publish), -CONF-LATTICE-01 (M0, the confidentiality label), -REG-05 (M0 toy, three-valued regulatory logic), -UU-01 (M0 toy, UnmodeledRisk and Good–Turing), -DETERM-01 (M0 toy, recorded determinations), -ID-CONF-01 (M0, the identity evidence score), -TWIN-IDENT-01 (M0 toy, identifiability), -QC-PROT-01 (M0 toy algebra, the protocol run-out), -POST-03 (M0 toy, exposure identity and the consequence-cache key), -STACK-01 (M0 scan leg, no verdict types in fconc-wire), -ECON-01 (M0 toy, economic boundary), INT-AS-001 (M0, runtime identity and Cx call site), -ENV-01 (M0, strict FMT-ENV-1 example/envelope decode), -WIRE-LOSSLESS-01 (M0 leg a), -FQ-MASS-01 (M0 FC side), -SUITE-CONF-01 (M0 FC side), -REL-DSR-01 (M0 repo hygiene), -DATA-AVAIL-01 (M0, source clock/availability), -DATA-01 (M0, source rights, matdb 548, and Tenant/CBI 211/212/258 firewall), -PROV-01 (M0, dual FMT-PROV-1 provenance and zero production readers), -TWIN-CAPM-01 (M0, the capacity measure on the twin's paths), -QC-RECOMP-01 (M0 toy, the old-chain optima recomputed), -DATA-RHO-01 (M0 in part, the lane planning record), -SPEC-EXEC-01 (M0, FX-ENV-EX/EPI, FX-GATEREC-01, FMT-VERBS-1 parity, FX-SPEC-MUT-01), -MS-DAG-01 (M0, milestone prerequisite DAG and 10/10 FX-MS-DAG-01 edges), -KILL-COHERENCE-01 (M0, FX-KILL-COHERENCE-01 kill/IE simulation), -TWIN-TABLE-01, -TWIN-TERM-01, -TAPE-SETTLE-01, -RIGHTS-EV-01 (M0, the real source rights and the terms behind them); records in target/gate-records/
 cargo run -p xtask -- check-gym-loop            # GATE-LOOP-01: the 200 reported dispatch days; its record holds the comparison
 cargo run -p xtask -- check-day-rules           # GATE-DSP-INVAR-01: the day engine's property tests, which take minutes
+cargo run -p xtask -- check-twin-load           # GATE-TWIN-LOAD-01: each load's concrete against its sources and the Python reference
 ```
 
 `fconc-core` so far holds `gaterec` (gate records and run logs, FMT-GATEREC-1), `det::ToolchainPin`, BLAKE3

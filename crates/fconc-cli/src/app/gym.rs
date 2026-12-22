@@ -1,7 +1,7 @@
 //! The dispatch day of `fconc-world` on the command line (plan §44.10, BD-099).
 //!
-//! `gym play` plays one day with a built-in dispatcher and shows all of it. `gym compare` sets two dispatchers against
-//! each other on the same days. `gym env` lets any program be the dispatcher: one JSON request a line on stdin, one
+//! `gym play` plays one day with a built-in dispatcher and shows all of it. `gym loads` shows the concrete of every load
+//! of that day (plan §44.24, BD-110). `gym compare` sets two dispatchers against each other on the same days. `gym env` lets any program be the dispatcher: one JSON request a line on stdin, one
 //! JSON reply a line on stdout, and the usual envelope last. Whole numbers are decimal strings, both ways.
 
 use super::{CliError, options};
@@ -11,7 +11,10 @@ use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
 use fconc_world::compare::{Both, days as play_days, paired};
 use fconc_world::day::{BATCH, CAPACITY, DISPOSE, Day, LIMIT, MAX_GAP, POUR, Point, WASH, YARD};
-use fconc_world::play::{Action, Event, Game, Seen};
+use fconc_world::load::{
+    EVERY, Known, Load, MIX, Reading, Setting, TARGET_UM, TOLERANCE_UM, Unknown, loads as read_loads,
+};
+use fconc_world::play::{Action, Event, Game, Seen, What};
 use fconc_world::policy::{Dispatcher, Nearest, Rolling, play as play_day};
 use fconc_world::score::{
     COLD_JOINT, CREW_HOUR, DUMPING, MATERIAL, Money, OVERTIME_HOUR, PRICE, SHIFT, SHORT, TRUCK_HOUR, score,
@@ -151,6 +154,154 @@ pub(super) fn play(args: &[String]) -> Result<VerbOutput, CliError> {
         ("limitation", Json::str(LIMITATION)),
     ];
     Ok(VerbOutput::GymPlay(JsonDocument(Json::obj(output))))
+}
+
+/// A whole number between two others, or the default when the option is absent.
+fn within(source: Option<&str>, what: &str, low: i64, high: i64) -> Result<Option<i64>, CliError> {
+    let Some(source) = source else { return Ok(None) };
+    let value = parse_exact_integer(source)
+        .map_err(|error| CliError::domain(error.refusal_code(), format!("{what}: {error}")))?;
+    let found = i64::try_from(value).ok().filter(|value| (low..=high).contains(value));
+    found.map(Some).ok_or_else(|| CliError::usage(format!("{what} takes a whole number from {low} to {high}")))
+}
+
+fn known(value: Known) -> Json {
+    value.map_or_else(|why| Json::obj(vec![("unknown", Json::str(why.word()))]), num)
+}
+
+fn reading(at: &Reading) -> Json {
+    Json::Arr(vec![
+        num(at.at),
+        at.what.map_or(Json::Null, |what| Json::str(what.word())),
+        num(at.age),
+        num(at.turns),
+        known(at.slump),
+        known(at.temperature),
+        known(at.yield_stress),
+    ])
+}
+
+/// Where each number of `gym loads` comes from: the field, the source, and what it covers.
+const LOAD_SOURCES: [(&str, &str, &str); 7] = [
+    (
+        "slump",
+        "WA-RD 831.1 (WSDOT, 2014), table 7-4, p. 268",
+        "One plant's Class 4000 concrete in a truck mixer, the mean of two tests: 5 to 120 minutes at 4 or 8 turns a minute, 5 to 90 at 15. Straight lines between the measured minutes.",
+    ),
+    (
+        "temperature, air up to 40 F",
+        "ACI 306R-88, eq. 3-6, p. 306R-7",
+        "Drop in an hour in a revolving drum: a quarter of the difference between the concrete at the job and the air.",
+    ),
+    (
+        "temperature, air above 90 F",
+        "FHWA/TX-89+1117-2, fig. 5.21, p. 177",
+        "Mean rise of 19 truck loads until 30, 60 and 90 minutes after batching; first reading 81 to 90 F.",
+    ),
+    (
+        "yield_stress",
+        "NISTIR 6094 (1998), eq. 19, p. 44",
+        "Slumps above 100 mm. It misses the report's own mixtures by 162 Pa on average.",
+    ),
+    (
+        "weights asked for",
+        "NRMCA Member National and Regional LCA Benchmark, V3.0 (Athena, 2019), table B5, p. 74",
+        "The Pacific Northwest's average 4000 psi concrete. The slump study's own mix is not printed.",
+    ),
+    (
+        "weights shown, first slump",
+        "generated",
+        "Drawn evenly inside the tolerances of ASTM C94/C94M-20: cement and water 1%, aggregate 2%, slump 1 in.",
+    ),
+    ("times", "generated", "The day's event log, as in gym play."),
+];
+const LOAD_LIMITATION: &str = "A toy day with measured concrete. One mix and one plant's slump tests. The first slump is drawn around the ordered 4 in; a plant can batch wetter to arrive on target, so the share of loads out of tolerance is not a forecast. No water is added on site, and no strength is claimed.";
+
+/// The concrete of every load of one day: `fconc gym loads`.
+pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
+    let opts = options(args, &["seed", "dispatcher", "drum-rpm", "retarder", "air-f", "concrete-f"], &[])?;
+    let seed = whole(opts.required("seed")?, "--seed")?;
+    let name = opts.optional("dispatcher").unwrap_or("rolling");
+    let setting = Setting {
+        rpm: within(opts.optional("drum-rpm"), "--drum-rpm", 1, 30)?.unwrap_or(4),
+        retarder: match opts.optional("retarder") {
+            None | Some("no") => false,
+            Some("yes") => true,
+            Some(_) => return Err(CliError::usage("--retarder takes yes or no")),
+        },
+        air: within(opts.optional("air-f"), "--air-f", -60, 130)?,
+        concrete: within(opts.optional("concrete-f"), "--concrete-f", 32, 120)?,
+    };
+    if setting.air.is_some() != setting.concrete.is_some() {
+        return Err(CliError::usage("--air-f and --concrete-f are given together or not at all"));
+    }
+    let game = play_day(Day::new(seed), dispatcher(name)?().as_mut())
+        .expect("a built-in dispatcher gives only actions that the rules allow");
+    let day = read_loads(seed, game.log(), &setting);
+    let count = |wanted: Option<bool>| num(day.iter().filter(|load| load.in_tolerance() == wanted).count());
+    let refused = |load: &&Load| load.readings.last().is_some_and(|last| last.what == Some(What::Refused));
+    let load = |load: &Load| {
+        Json::obj(vec![
+            ("order", num(load.order)),
+            ("load", num(load.number)),
+            ("truck", num(load.truck)),
+            ("volume", num(load.volume)),
+            ("wanted", list(load.wanted, num)),
+            ("weighed", list(load.weighed, num)),
+            ("density", num(load.density)),
+            ("water_left", num(load.water_left)),
+            ("in_tolerance", load.in_tolerance().map_or(Json::Null, Json::Bool)),
+            ("readings", list(&load.readings, reading)),
+        ])
+    };
+    let reasons = [
+        Unknown::Early,
+        Unknown::Late,
+        Unknown::Speed,
+        Unknown::NotGiven,
+        Unknown::Air,
+        Unknown::Concrete,
+        Unknown::Slump,
+        Unknown::Stiff,
+    ];
+    let output = vec![
+        ("scope", Json::str("ToyFixture")),
+        ("seed", num(seed)),
+        ("dispatcher", Json::str(name)),
+        (
+            "setting",
+            Json::obj(vec![
+                ("drum_rpm", num(setting.rpm)),
+                ("retarder", Json::Bool(setting.retarder)),
+                ("air_f", or_null(setting.air)),
+                ("concrete_f", or_null(setting.concrete)),
+                ("target_slump_um", num(TARGET_UM)),
+                ("slump_tolerance_um", num(TOLERANCE_UM)),
+                ("reading_every_s", num(EVERY)),
+            ]),
+        ),
+        ("materials", list(MIX, |(name, _, _)| Json::str(name))),
+        (
+            "summary",
+            Json::obj(vec![
+                ("loads", num(day.len())),
+                ("in_tolerance", count(Some(true))),
+                ("out_of_tolerance", count(Some(false))),
+                ("unknown_or_refused", count(None)),
+                ("refused", num(day.iter().filter(refused).count())),
+            ]),
+        ),
+        ("loads", list(&day, load)),
+        ("reasons", Json::obj(reasons.map(|why| (why.word(), Json::str(why.reason()))).to_vec())),
+        (
+            "sources",
+            list(LOAD_SOURCES, |(what, source, covers)| {
+                Json::obj(vec![("for", Json::str(what)), ("source", Json::str(source)), ("covers", Json::str(covers))])
+            }),
+        ),
+        ("limitation", Json::str(LOAD_LIMITATION)),
+    ];
+    Ok(VerbOutput::GymLoads(JsonDocument(Json::obj(output))))
 }
 
 /// Dollars of two dispatchers on the same days: `fconc gym compare`.

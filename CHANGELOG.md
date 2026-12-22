@@ -67,6 +67,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | Forecasts that owe work, and the first scores (BD-092, BD-093) | 2026-12-22 | — | `tape_due.py`, `settle.py`; Canadian ready-mix for October: the forecast beat its baseline in 2 of 3 provinces and lost on average; one BLS edition missed for good | §38 |
 | Durable captures and real rights (BD-094, BD-095) | 2026-12-22 | — | `objects.py`; five missing files recovered or recorded as lost; every right in `sources.toml` cites a stored terms page, and 18 made-up digests are gone | §38 |
 | The first closed loop, as a toy (BD-098, BD-099) | 2026-12-22 | — | `crates/fconc-world` and `fconc gym play\|compare\|env`: a ready-mix day that an outside program can run | §38 |
+| The concrete of each load on that day (BD-110) | 2026-12-22 | — | `fconc gym loads`: batch weights, slump, temperature and yield stress from published measurements, `unknown` outside them | §38 |
 | The twin meets real places and real physics (BD-102, BD-107, BD-109, BD-111) | 2026-12-22 | — | 100 cement plants, 212 terminals, one named kiln tested blind on another, two instrumented columns | §38 |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
@@ -1806,7 +1807,8 @@ there matched no document.
 
 **The gym's first loop.** `fconc gym play`, `compare` and `env` run a simulated ready-mix day. Its orders, travel and
 costs are toy values with sources, and an outside program can dispatch it over a pipe. It earns no receipt until the
-sealer holds hidden seeds.
+sealer holds hidden seeds. `fconc gym loads` adds the concrete: batch weights, slump, temperature and yield stress of each
+load, from measurements by Washington State, Texas, ACI and NIST.
 
 **The twin.**
 - `fconc twin plants`: 100 US cement plants from MSHA and EPA files.

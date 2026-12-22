@@ -14891,7 +14891,7 @@ Generated from the part registers: 236 gates. Each gate's arithmetic, inputs and
 | GATE-TWIN-IDENT-01 | M0/M1 identifiability fixtures: two plants one total; priors never change status (6/6) | §34.9 |
 | GATE-TWIN-KILN-01 | M1: one named kiln's temperatures along its length; heat balances to 0.1%; errors against published shell temperatures | §44.24 |
 | GATE-TWIN-LANE-01 | TwinAdmission gate (M3, rerun M4): IUT, both lanes beat seasonal naive at one-sided 0.025 over 12 one-month-ahead first prints from t0; IE if short | §34.9 |
-| GATE-TWIN-LOAD-01 | M1: temperature, slump and drum turns of each load from cited measurements; Unknown outside the tested range | §44.24 |
+| GATE-TWIN-LOAD-01 | M1: temperature, slump and drum turns of each load from cited measurements, equal in two programs; Unknown outside the tested range | §44.24 |
 | GATE-TWIN-MSE-01 | M1/M2 multiple-systems simulation: nominal-90% coverage ≥85% per family or PI bounds ship | §34.9 |
 | GATE-TWIN-RECON-01 | M1 constraint-split and reconciliation fixtures FX-TWIN-RECON-01..05 | §34.9 |
 | GATE-TWIN-TABLE-01 | M1: 99 plant ids by code and Newberry rebuilt byte-identically from the archived files, every cell traced, every 2023 kiln report explained, distances to 1 m | §44.14 |
@@ -16221,11 +16221,17 @@ something the plan already promises, or keeps evidence that cannot be collected 
 
 ### 44.24 Real physics for the twin: the load and the kiln (BD-110, BD-111)
 
-- **The load on its way (BD-110).** For each load of the seeded day: concrete temperature, slump, age, added water
+- **The load on its way (BD-110).** For each load of the seeded day: batch weights, concrete temperature, slump, age
   and drum turns from batching to discharge. The slump loss is the measured table of WSDOT report WA-RD 831.1, by
-  drum speed, with and without retarder. The temperature drop in cold weather is ACI 306R's for a revolving drum.
-  Yield stress is NISTIR 6094's equation for slumps above 100 mm. Viscosity is not a function of slump alone, so it
-  is left unknown. Batch weights are drawn inside ASTM C94's tolerances and marked as generated.
+  drum speed, with and without retarder. The temperature drop in cold weather is ACI 306R's for a revolving drum; the
+  rise in air above 90 °F is the mean of 19 Texas truck loads (FHWA/TX-89+1117-2). Yield stress is NISTIR 6094's
+  equation for slumps above 100 mm. Viscosity is not a function of slump alone, so it is left out. The mix is the
+  Pacific Northwest's average 4000 psi concrete (NRMCA, 2019). Batch weights and the first slump are drawn inside ASTM
+  C94's tolerances and marked as generated. Section 8 of
+  `planning/research/R8_ready_mix_operations_sources.md` has each page and what was checked on it.
+- **No water is added on site.** No source was found that measures slump after water is added, so the day adds none. A
+  ticket says how much C94 would still allow: what the scale left out.
+- **Command.** `fconc gym loads --seed SEED` prints a day's tickets and readings, with the source of every number.
 - **Every number says where it comes from.** A value carries a source id, or the word `generated`. Outside the range
   its source tested, it is `Unknown` and not the nearest end of the range.
 - **GATE-TWIN-LOAD-01 (M1).** Each formula reproduces a value printed in its source; a load's history does not

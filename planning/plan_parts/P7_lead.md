@@ -1007,11 +1007,17 @@ something the plan already promises, or keeps evidence that cannot be collected 
 
 ### 44.24 Real physics for the twin: the load and the kiln (BD-110, BD-111)
 
-- **The load on its way (BD-110).** For each load of the seeded day: concrete temperature, slump, age, added water
+- **The load on its way (BD-110).** For each load of the seeded day: batch weights, concrete temperature, slump, age
   and drum turns from batching to discharge. The slump loss is the measured table of WSDOT report WA-RD 831.1, by
-  drum speed, with and without retarder. The temperature drop in cold weather is ACI 306R's for a revolving drum.
-  Yield stress is NISTIR 6094's equation for slumps above 100 mm. Viscosity is not a function of slump alone, so it
-  is left unknown. Batch weights are drawn inside ASTM C94's tolerances and marked as generated.
+  drum speed, with and without retarder. The temperature drop in cold weather is ACI 306R's for a revolving drum; the
+  rise in air above 90 °F is the mean of 19 Texas truck loads (FHWA/TX-89+1117-2). Yield stress is NISTIR 6094's
+  equation for slumps above 100 mm. Viscosity is not a function of slump alone, so it is left out. The mix is the
+  Pacific Northwest's average 4000 psi concrete (NRMCA, 2019). Batch weights and the first slump are drawn inside ASTM
+  C94's tolerances and marked as generated. Section 8 of
+  `planning/research/R8_ready_mix_operations_sources.md` has each page and what was checked on it.
+- **No water is added on site.** No source was found that measures slump after water is added, so the day adds none. A
+  ticket says how much C94 would still allow: what the scale left out.
+- **Command.** `fconc gym loads --seed SEED` prints a day's tickets and readings, with the source of every number.
 - **Every number says where it comes from.** A value carries a source id, or the word `generated`. Outside the range
   its source tested, it is `Unknown` and not the nearest end of the range.
 - **GATE-TWIN-LOAD-01 (M1).** Each formula reproduces a value printed in its source; a load's history does not
@@ -1050,7 +1056,7 @@ GATE-DSP-CEIL-01 | M1: a floor under every honest dispatcher, exact on two toy d
 GATE-GYM-ENTRY-01 | M1: from robot-docs alone an outside process goes from task list to receipt; each refusal on the path reached once | §44.14
 GATE-SEAL-PLAY-01 | M1: every receipt score is computed by the sealer's worker from the submitted bytes; client scores ignored | §44.14
 GATE-TWIN-HEAT-01 | M1: a FrankenSim section matches two exact answers and an independent model; its errors against 32 thermometer records are published | §44.23
-GATE-TWIN-LOAD-01 | M1: temperature, slump and drum turns of each load from cited measurements; Unknown outside the tested range | §44.24
+GATE-TWIN-LOAD-01 | M1: temperature, slump and drum turns of each load from cited measurements, equal in two programs; Unknown outside the tested range | §44.24
 GATE-TWIN-KILN-01 | M1: one named kiln's temperatures along its length; heat balances to 0.1%; errors against published shell temperatures | §44.24
 GATE-SNAP-01 | M1: one snapshot per archived family; every typed cell traced; 0 withheld cells become numbers | §44.14
 GATE-TWIN-TERM-01 | M1: every cement terminal cites its list and edition; duplicates merged; every state prints Incomplete | §44.14

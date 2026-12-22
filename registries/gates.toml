@@ -931,3 +931,16 @@ data_clock = "every change to fconc-world"
 ie_allowed = false
 kill = "none: an engine that breaks a property scores nobody"
 fallback = "none"
+
+[[gate]]
+id = "GATE-TWIN-LOAD-01"
+leg = "M1"
+from = "M0"
+section = "§44.24"
+commands = ["check-twin-load"]
+pass_rule = "crates/fconc-world/tests/loads.rs: every ticket and reading of a day under five settings and two dispatchers equals reference/load.py, and the digests of eight more days do; each formula gives a number printed in its source; FX-TWIN-LOAD-01: a slump after the last measured minute, a drum speed the report did not test and the cold-weather rule in warm air are each Unknown; the dispatcher changes a load's times and nothing else; one seed gives the same bytes twice. Each of the 6 tests must report ok by name"
+prerequisites = ["crates/fconc-world/tests/loads.rs", "crates/fconc-world/reference/load.py", "cargo", "python3"]
+data_clock = "every change to fconc-world"
+ie_allowed = false
+kill = "none: a load that fails shows no concrete"
+fallback = "none"

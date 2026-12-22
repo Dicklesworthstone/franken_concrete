@@ -41,6 +41,10 @@ pub enum Stream {
     Wash,
     /// Seconds from site to plant.
     Back,
+    /// A load's slump five minutes after loading.
+    Slump,
+    /// What the scale shows for one material of a load.
+    Weight,
 }
 
 /// A whole number below 2^32, uniform, fixed by its key.

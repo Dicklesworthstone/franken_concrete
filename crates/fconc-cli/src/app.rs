@@ -1031,6 +1031,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::TwinPlants => plants::plants(args)?,
         Verb::TwinTerminals => terminals::terminals(args)?,
         Verb::GymPlay => gym::play(args)?,
+        Verb::GymLoads => gym::loads(args)?,
         Verb::GymCompare => gym::compare(args)?,
         Verb::GymEnv => gym::env(args, &mut std::io::stdin().lock(), &mut std::io::stdout().lock())?,
         Verb::RawmixSolve => return rawmix::solve(args),

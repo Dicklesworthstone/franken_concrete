@@ -1,7 +1,9 @@
 //! GATE-LOOP-01 on the 200 reported days, GATE-DSP-INVAR-01 on a test run's output, and each way they must fail.
 
 use fconc_world::play::What;
-use xtask::loop_gate::{REPORTED, RULES, check_day_rules, check_gym_loop, play_days, play_itself};
+use xtask::loop_gate::{
+    LOADS, REPORTED, RULES, check_day_rules, check_gym_loop, check_twin_load, play_days, play_itself,
+};
 
 fn failures(run: &xtask::CheckRun) -> Vec<&str> {
     run.violations.iter().map(|v| v.name).collect()
@@ -77,4 +79,22 @@ fn a_rule_that_failed_was_ignored_or_never_ran_is_named() {
     }
     assert_eq!(failures(&check_day_rules(&Ok("running 0 tests\n".to_owned()))).len(), RULES.len());
     assert_eq!(failures(&check_day_rules(&Err("cargo could not start".to_owned()))), ["RuleNotChecked"]);
+}
+
+#[test]
+fn a_load_test_that_failed_or_never_ran_is_named() {
+    let printed: String = LOADS.iter().map(|name| format!("test {name} ... ok\n")).collect();
+    let run = check_twin_load(&Ok(printed.clone()));
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let failed = printed.replace("test printed_numbers_come_back ... ok", "test printed_numbers_come_back ... FAILED");
+    let run = check_twin_load(&Ok(failed));
+    assert_eq!(failures(&run), ["LoadNotChecked"]);
+    assert!(run.violations[0].detail.starts_with("printed_numbers_come_back: FAILED"));
+    assert_eq!(failures(&check_twin_load(&Ok("running 0 tests\n".to_owned()))).len(), LOADS.len());
+
+    // The names are those of the test file, so a renamed test cannot leave the gate waiting for one that is gone.
+    let source = include_str!("../../crates/fconc-world/tests/loads.rs");
+    for name in LOADS {
+        assert!(source.contains(&format!("#[test]\nfn {name}() {{")), "{name}");
+    }
 }

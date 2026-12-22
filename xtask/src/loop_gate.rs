@@ -8,6 +8,9 @@
 //! GATE-DSP-INVAR-01 (BD-098), `check-day-rules`: runs `crates/fconc-world/tests/rules.rs` and requires each of
 //! [`RULES`] by name, so a test that was renamed, ignored or filtered out fails the gate.
 //!
+//! GATE-TWIN-LOAD-01 (plan §44.24, BD-110), `check-twin-load`: the same for `crates/fconc-world/tests/loads.rs` and
+//! [`LOADS`], on the concrete of each load.
+//!
 //! Not checked here: that the days resemble a real plant's. The costs are assumptions and the days are `ToyFixture`.
 
 use std::collections::BTreeMap;
@@ -32,6 +35,7 @@ const DRAWS: (&str, &str, i32) = ("GATE-LOOP-01", "ChoicesChangedTheWorld", 8);
 const MONEY: (&str, &str, i32) = ("GATE-LOOP-01", "MoneyNotInTheLog", 8);
 const BROKEN: (&str, &str, i32) = ("GATE-LOOP-01", "DayNotPlayed", 8);
 const NOT_RUN: (&str, &str, i32) = ("GATE-DSP-INVAR-01", "RuleNotChecked", 8);
+const LOAD_NOT_RUN: (&str, &str, i32) = ("GATE-TWIN-LOAD-01", "LoadNotChecked", 8);
 
 /// The days a comparison reports. Nothing is tuned on them (§44.10).
 pub const REPORTED: Range<u64> = 10_000..10_200;
@@ -234,14 +238,25 @@ pub const RULES: [&str; 16] = [
     "a_failure_is_shrunk_to_its_smallest_day",
 ];
 
-/// Runs the rules' test file: everything it printed, whether it passed or not.
+/// The tests of `crates/fconc-world/tests/loads.rs` that GATE-TWIN-LOAD-01 needs: equal output from the Python
+/// reference, the numbers the sources print, FX-TWIN-LOAD-01, the dispatcher's lack of influence, and a rerun.
+pub const LOADS: [&str; 6] = [
+    "tickets_and_readings_equal_the_reference",
+    "eight_more_days_have_equal_digests",
+    "printed_numbers_come_back",
+    "what_nobody_measured_is_unknown",
+    "a_dispatcher_changes_only_the_times",
+    "one_seed_gives_the_same_bytes_twice",
+];
+
+/// Runs one test file of `fconc-world`: everything it printed, whether it passed or not.
 ///
 /// # Errors
 ///
 /// When cargo cannot start.
-pub fn run_rules(root: &Path) -> Result<String, String> {
+pub fn run_tests(root: &Path, file: &str) -> Result<String, String> {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
-    let args = ["test", "--locked", "-j", "1", "-p", "fconc-world", "--test", "rules"];
+    let args = ["test", "--locked", "-j", "1", "-p", "fconc-world", "--test", file];
     let out = std::process::Command::new(cargo).args(args).current_dir(root).output();
     let out = out.map_err(|e| format!("cargo could not start: {e}"))?;
     Ok(format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
@@ -250,22 +265,38 @@ pub fn run_rules(root: &Path) -> Result<String, String> {
 /// GATE-DSP-INVAR-01 over what the test run printed.
 #[must_use]
 pub fn check_day_rules(printed: &Result<String, String>) -> CheckRun {
+    check_named(NOT_RUN, "rules", &RULES, printed)
+}
+
+/// GATE-TWIN-LOAD-01 over what the test run printed.
+#[must_use]
+pub fn check_twin_load(printed: &Result<String, String>) -> CheckRun {
+    check_named(LOAD_NOT_RUN, "loads", &LOADS, printed)
+}
+
+/// Requires `test NAME ... ok` for every name.
+fn check_named(
+    missing: (&'static str, &'static str, i32),
+    what: &str,
+    names: &[&'static str],
+    printed: &Result<String, String>,
+) -> CheckRun {
     let mut run = CheckRun::default();
     let text = match printed {
         Ok(text) => text,
         Err(why) => {
-            run.violations.push(violation(NOT_RUN, why.clone()));
+            run.violations.push(violation(missing, why.clone()));
             return run;
         }
     };
-    for rule in RULES {
-        let said = text.lines().find_map(|line| line.strip_prefix(&format!("test {rule} ... ")[..]));
+    for name in names {
+        let said = text.lines().find_map(|line| line.strip_prefix(&format!("test {name} ... ")[..]));
         match said {
-            Some("ok") => run.step(rule, "ok"),
-            _ => run.violations.push(violation(NOT_RUN, format!("{rule}: {}", said.unwrap_or("not in the output")))),
+            Some("ok") => run.step(name, "ok"),
+            _ => run.violations.push(violation(missing, format!("{name}: {}", said.unwrap_or("not in the output")))),
         }
     }
-    let passed = RULES.len() - run.violations.len();
-    run.arith.push(("rules".to_owned(), format!("{passed} of {} passed; pass rule: all", RULES.len())));
+    let passed = names.len() - run.violations.len();
+    run.arith.push((what.to_owned(), format!("{passed} of {} passed; pass rule: all", names.len())));
     run
 }

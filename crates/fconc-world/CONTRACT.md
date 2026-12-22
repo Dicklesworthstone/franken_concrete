@@ -24,6 +24,9 @@ two dispatchers are compared on the same days.
 | Cancelled orders | 10% | the same Saudi plant |
 | Refusal of a load | 90 minutes from the start of loading | a purchaser's term, assumed; ASTM C94 no longer sets it |
 
+- `load::loads(seed, log, setting)` takes a day's log and a `load::Setting`: drum speed, retarder, and the temperatures
+  of the air and the concrete.
+
 The sources are in `planning/research/R8_ready_mix_operations_sources.md`. No US source gives a spread or an order-size
 distribution. The region's size is set by the drives: on days 1 to 60 a load from the nearest plant drives 24.6 minutes
 out and 28.4 back, against 25 and 29 in the US. Its whole trip takes 109 minutes against the US 114, because it waits 11
@@ -34,6 +37,8 @@ minutes to pour and the US mean is 19.
 - `play::Game::log`: every event, with its second, truck, order, load, plant and volume.
 - `score::score`: cents by line, from the log alone. The rates are constants in `src/score.rs`: price, materials and
   truck hour are the owner's illustrative base case, and the other five are assumptions.
+- `load::loads`: for each load, its batch ticket and its concrete at every event and every 5 minutes, from the end of
+  loading to the pour: age, drum turns, slump, temperature and yield stress.
 - `compare::paired`: the mean difference between two dispatchers on the same days, its standard deviation, an
   approximate 95% interval from 30 days on, and how much the pairing reduced the variance.
 
@@ -54,6 +59,24 @@ Every random number is the BLAKE3 hash of its seed, stream, entity and index. A 
 meets the same orders, traffic and pours. `reference/day.py` is a second implementation of the same rules, and
 `tests/reference.rs` requires equal logs and equal cents on 41 days.
 
+## The concrete of a load (plan §44.24, BD-110)
+
+| Value | From | Tested range |
+|---|---|---|
+| Slump | WA-RD 831.1, table 7-4: a Class 4000 concrete in a truck mixer, two tests a row | 4 and 8 rpm, 5 to 120 minutes; 15 rpm, 5 to 90 |
+| Temperature, cold air | ACI 306R-88, eq. 3-6, for a revolving drum | air up to 40 °F |
+| Temperature, hot air | FHWA/TX-89+1117-2, fig. 5.21: 19 Texas loads | air above 90 °F, concrete 81 to 90 °F, 15 to 90 minutes |
+| Yield stress | NISTIR 6094, eq. 19, off by 162 Pa on average | slump above 100 mm |
+| Weights asked for | NRMCA's average 4000 psi mix of the Pacific Northwest (2019) | |
+| Weights shown, first slump | drawn evenly inside ASTM C94's tolerances | generated |
+
+- Outside a tested range the value is `load::Unknown` with the reason, and not the nearest measured one.
+- Between two measured minutes the slump lies on a straight line. The measured rows are scaled to the load's own first
+  slump.
+- A dispatcher changes when things happen to a load and nothing else about it.
+- `reference/load.py` is a second implementation. `tests/loads.rs` requires equal tickets and readings under five
+  settings, and equal digests on eight more days.
+
 ## Refusals
 
 `play::Game::act` checks a whole list of actions before it carries out any. A list with one bad action is refused, with
@@ -63,5 +86,7 @@ the reason, and nothing changes; the dispatcher may try again.
 
 Everything here is a toy (`ToyFixture`). The two implementations have one author, so they catch slips, not wrong
 assumptions. A result says how two dispatchers compare in this made-up world. It is no evidence about a real plant,
-carries no authority, and closes no M0 gate. The engine does not model axle limits, hours of service, mix designs, slump
-or temperature.
+carries no authority, and closes no M0 gate. The engine does not model axle limits or hours of service. A load's concrete
+does not change the day: slump refuses no load and costs nothing. There is one mix, no water is added on site, and
+strength, air content and viscosity are left out. The share of loads that arrive out of tolerance is no forecast, because a
+plant can batch wetter to arrive on target.

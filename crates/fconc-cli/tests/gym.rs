@@ -2,6 +2,7 @@
 
 use fconc_core::gaterec::json::Json;
 use fconc_world::day::Day;
+use fconc_world::load::{Setting, loads};
 use fconc_world::policy::{Nearest, play};
 use fconc_world::score::score;
 use std::io::Write;
@@ -67,6 +68,49 @@ fn a_played_day_is_the_log_and_money_of_the_engine() {
     assert!(played.len() > 500, "a day has about 100 loads");
     assert_eq!(shown, played);
     assert_eq!(whole(at(&answer, &["data", "money", "total"])), score(game.day(), game.log()).total());
+}
+
+#[test]
+fn the_concrete_of_a_day_is_the_engines_and_says_what_is_unknown() {
+    let args = ["loads", "--seed", "3", "--dispatcher", "nearest", "--air-f", "-5", "--concrete-f", "60"];
+    let (raw, answer) = run(&args, 0);
+    assert_eq!(run(&args, 0).0, raw);
+    let game = play(Day::new(3), &mut Nearest).unwrap();
+    let setting = Setting { air: Some(-5), concrete: Some(60), ..Setting::default() };
+    let engine = loads(3, game.log(), &setting);
+    let shown = items(at(&answer, &["data", "loads"]));
+    assert_eq!(shown.len(), engine.len());
+    let cell = |cell: &Json| match cell {
+        Json::Null => "-".to_owned(),
+        Json::Str(value) => value.clone(),
+        other => format!("?{}", text(at(other, &["unknown"]))),
+    };
+    for (load, expected) in shown.iter().zip(&engine) {
+        let mut lines = vec![["order", "load", "volume"].map(|key| text(at(load, &[key]))).join(" ")];
+        lines[0] = format!("load {}", lines[0]);
+        for weight in items(at(load, &["weighed"])) {
+            lines[0] += &format!(" {}", text(weight));
+        }
+        for reading in items(at(load, &["readings"])) {
+            lines.push(items(reading).iter().map(cell).collect::<Vec<_>>().join(" "));
+        }
+        let engine = expected.to_string();
+        for (line, engine) in lines.iter().zip(engine.lines()) {
+            assert!(engine.starts_with(line), "{line}\n{engine}");
+        }
+        assert_eq!(lines.len(), engine.lines().count());
+    }
+    let summary = |key| whole(at(&answer, &["data", "summary", key]));
+    let parts = ["in_tolerance", "out_of_tolerance", "unknown_or_refused"].map(summary);
+    assert_eq!(parts.iter().sum::<i64>(), summary("loads"));
+    assert!(raw.contains("{\"unknown\":\"early\"}") && raw.contains("{\"unknown\":\"stiff\"}"));
+
+    // A speed nobody tested leaves every slump unknown, and half a pair of temperatures is refused.
+    let (_, answer) = run(&["loads", "--seed", "3", "--dispatcher", "nearest", "--drum-rpm", "6"], 0);
+    assert_eq!(at(&answer, &["data", "summary", "unknown_or_refused"]), at(&answer, &["data", "summary", "loads"]));
+    for wrong in [["--air-f", "20"], ["--drum-rpm", "31"], ["--retarder", "maybe"]] {
+        run(&["loads", "--seed", "3", wrong[0], wrong[1]], 2);
+    }
 }
 
 #[test]

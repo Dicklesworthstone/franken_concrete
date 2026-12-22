@@ -3430,7 +3430,7 @@
 "why": "it owns other MAT ids; shared terms: fresh"
 },
 "FX-MAT-FRESH-03": {
-"score": 4.14,
+"score": 4.07,
 "seed": "BD-073",
 "why": "it owns other MAT ids; shared terms: equal"
 },

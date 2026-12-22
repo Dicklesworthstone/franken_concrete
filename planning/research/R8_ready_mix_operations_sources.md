@@ -264,3 +264,29 @@ several are copyrighted; the links are the record.
 - A 2022 Economic Census figure.
 - An ACI 305 temperature formula.
 - An in-truck heating rate tied to air temperature. F1 gives heating against time, with air known only as "above 90 °F".
+
+## 8. Checked on the printed pages for the load model (BD-110)
+
+Written by the session that built `crates/fconc-world/src/load.rs`, from page images and not from extracted text. Only
+what the model uses was checked. SHA-256 is that of the copy that was read.
+
+| Used for | Document and page | SHA-256 |
+|---|---|---|
+| Slump by minute, drum speed and retarder | [WA-RD 831.1](https://www.wsdot.wa.gov/research/reports/fullreports/831.1.pdf), table 7-4, p. 268 | `fb3bacbb362b50d40dfddacc61a1898b5ea623fe2b78530f6a063db2048b41c6` |
+| Yield stress | [NISTIR 6094](https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nistir6094.pdf), eq. 19, p. 44; its range, p. 50 | `8dc19770dfffaf905466828b2b6aa52f5614b93b098b7a717d8ad6934c9b48b2` |
+| Warming in hot air | [FHWA/TX-89+1117-2](https://library.ctr.utexas.edu/digitized/TexasArchive/phase2/1117-2.pdf), fig. 5.21, p. 177; pp. 48 and 178 | `e1d4f03859c7d9c62760d7622136cc9cb85c5846d9d3fa656ae079863fd2790f` |
+| Cooling in cold air | [ACI 306R-88, a hosted copy](https://www.sarjeants.com/wp-content/uploads/ACI-Cold-Weather-Concrete.pdf), eq. 3-6, p. 306R-7 | `aea2ae528657d5464cd0e9193ff41a895d0a3a94731e121280913e35ca3821b9` |
+| Weighing and slump tolerances | [ASTM C94/C94M-20 as reprinted by PACA](https://www.pacaweb.org/uploads/documents/SUB-CP1ACICMP_PACA-Apr-Jun-2022.pdf), 7.1.2, 9.1 to 9.4 | `0025400c72cb9a7448a2a7a11003208a2370bbbedb802fa77f6942d19f541ff2` |
+| The mix | [NRMCA regional benchmark, V3.0](https://www.nrmca.org/wp-content/uploads/2020/02/NRMCA_REGIONAL_BENCHMARK_Nov2019.pdf), table B5, p. 74, Pacific Northwest, 4000 psi | `6eb8cb78079078c786617641cd5f69b6fc69c43d10eb02711be673a495f653cf` |
+
+- **One row of the slump table contradicts itself.** At 8 rpm with retarder, the inches (F2 above) and the millimetres
+  (121, 70, 41, 16, 6) differ. The millimetres give the report's printed R² of 94%; the inches give 96%. The model uses
+  the millimetres. For the other five rows, the fits recomputed from the table give 97.8 to 99.9% against 99% printed.
+- **The retarder made slump loss faster**, not slower. The report says so itself.
+- **Equation 19 was recomputed** from the report's own mixtures (appendices IV to VI, 62 between 100 and 2,000 Pa). The
+  average error is 165 Pa against 162 printed.
+- **The Texas rise is counted from arrival.** The trucks arrived 10 to 15 minutes after batching. The report does not say
+  that its rise starts at that first reading; the steady rates that result (4.3 to 5.0 °F an hour) support it.
+- **The mix is an average, not the tested one.** The slump report does not print its field mix.
+- **Not found:** slump after water is added on site, and any temperature rule for air between 40 and 90 °F. The model
+  adds no water, and gives no temperature there.

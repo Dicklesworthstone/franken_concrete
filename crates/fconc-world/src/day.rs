@@ -1,7 +1,8 @@
 //! A day before anybody has dispatched a truck: everything the dispatcher's choices cannot change.
 //!
 //! The means are US averages (MIT CSHub 2023, NRMCA 2023). No US source gives a spread, so the spreads come from Hong
-//! Kong and Colombia, and the order sizes from one Saudi plant (`planning/research/R8_ready_mix_operations_sources.md`).
+//! Kong and Colombia, and the order sizes from one Saudi plant
+//! (`planning/research/R8_ready_mix_operations_sources.md`).
 
 use crate::draws::{Stream, around, between, draw, share};
 
