@@ -1,0 +1,222 @@
+{
+ "case": "kiln-elizabeth",
+ "what": "Elizabeth Cimentos, Alhandra, Paraiba, Brazil: a 4 by 60 m dry kiln with a calciner, measured on 15 February 2017",
+ "sources": [
+  {
+   "id": "UFPB2017",
+   "title": "V. de L. Mochizuki, Balanco termico do forno rotativo e do resfriador da fabrica Elizabeth Cimentos Ltda., UFPB, 2017",
+   "url": "https://repositorio.ufpb.br/jspui/bitstream/123456789/13534/1/VLM01122017.pdf",
+   "sha256": "d9838a6a1a8b2023313ccc289a982e75df021e7e4258983770b7681997f1452e"
+  },
+  {
+   "id": "UFPB2019",
+   "title": "V. M. da Silva, dissertation, UFPB, 2019 (same kiln, CC BY-ND 3.0 BR)",
+   "url": "https://repositorio.ufpb.br/jspui/bitstream/123456789/19279/1/VilmarManoelDaSilva_Dissert.pdf"
+  },
+  {
+   "id": "S25",
+   "title": "Svensen et al., Dynamical Simulation Model of the Pyro-Process in Cement Clinker Production, 2025",
+   "url": "https://arxiv.org/pdf/2504.02886"
+  },
+  {
+   "id": "S24",
+   "title": "Svensen et al., A Dynamical Simulation Model of a Cement Clinker Rotary Kiln, 2024",
+   "url": "https://arxiv.org/pdf/2405.03200"
+  },
+  {
+   "id": "CTH2019",
+   "title": "Burman and Engvall, MSc thesis on Slite kiln 8, Chalmers, 2019",
+   "url": "https://publications.lib.chalmers.se/records/fulltext/257463/257463.pdf"
+  }
+ ],
+ "caveats": [
+  "The source does not say which end point 1 is. Taken as the burner end: the hot, uneven stretch is at 7 to 29 m.",
+  "Brick, coating, slope and speed are not published for this kiln.",
+  "Points 1 to 5 are cooled by the nose ring and 56 to 60 all read exactly 200 C; point 47 is a one-point dip. They are not scored.",
+  "The kiln's share of the coke is not printed; it is what the thesis's own Eq. 41 implies for the air it prints."
+ ],
+ "inputs": [
+  {
+   "name": "length_m",
+   "value": "60",
+   "source": "UFPB2017 Table 19, p. 46"
+  },
+  {
+   "name": "shell_diameter_m",
+   "value": "4",
+   "source": "UFPB2017 Table 19, p. 46; taken as the outside"
+  },
+  {
+   "name": "slope_percent",
+   "value": "3.5",
+   "source": "assumed: the slope Mugher prints"
+  },
+  {
+   "name": "residence_min",
+   "value": "18.5",
+   "source": "UFPB2019 Fig. 15, p. 22: commonest class, 18 to 19 min, itself calculated; sets the speed"
+  },
+  {
+   "name": "clinker_t_h",
+   "value": "120.9",
+   "source": "UFPB2017 Table 6, p. 38: 2901.6 t/d"
+  },
+  {
+   "name": "calcined_at_inlet",
+   "value": "0.975",
+   "source": "UFPB2019 Fig. 14, p. 21: commonest class, 97 to 98 %"
+  },
+  {
+   "name": "meal_c",
+   "value": "895.74",
+   "source": "UFPB2017 Table 6, p. 38: gas at the bottom of the tower, which the meal cannot exceed"
+  },
+  {
+   "name": "clinker_cao_pct",
+   "value": "65.7",
+   "source": "UFPB2017 Table 7, p. 39"
+  },
+  {
+   "name": "clinker_sio2_pct",
+   "value": "20.8",
+   "source": "UFPB2017 Table 7, p. 39"
+  },
+  {
+   "name": "clinker_al2o3_pct",
+   "value": "4.9",
+   "source": "UFPB2017 Table 7, p. 39"
+  },
+  {
+   "name": "clinker_fe2o3_pct",
+   "value": "2.8",
+   "source": "UFPB2017 Table 7, p. 39"
+  },
+  {
+   "name": "clinker_mgo_pct",
+   "value": "3.1",
+   "source": "UFPB2017 Table 7, p. 39"
+  },
+  {
+   "name": "fuel_kg_h",
+   "value": "4504",
+   "source": "calculated: UFPB2017 Eq. 41 turned round: 61616.23 kg/h of air (Table 11) / (9.2007 x 1.2929 x 1.15)"
+  },
+  {
+   "name": "fuel_net_kj_kg",
+   "value": "35041",
+   "source": "UFPB2017 Table 6, p. 38: 8369.5 kcal/kg"
+  },
+  {
+   "name": "fuel_c_pct",
+   "value": "91.5",
+   "source": "UFPB2017 Table 9, p. 39"
+  },
+  {
+   "name": "fuel_h_pct",
+   "value": "3.7",
+   "source": "UFPB2017 Table 9, p. 39"
+  },
+  {
+   "name": "fuel_s_pct",
+   "value": "2.8",
+   "source": "UFPB2017 Table 9, p. 39"
+  },
+  {
+   "name": "excess_air",
+   "value": "0.15",
+   "source": "UFPB2017 Table 10, p. 40"
+  },
+  {
+   "name": "primary_air_kg_h",
+   "value": "5631",
+   "source": "UFPB2017 Tables 12 and 13, pp. 41-42: three burner channels and coke transport"
+  },
+  {
+   "name": "primary_air_c",
+   "value": "72",
+   "source": "UFPB2017 Tables 12 and 13: mean by mass"
+  },
+  {
+   "name": "secondary_air_c",
+   "value": "1133",
+   "source": "UFPB2017 Table 24, p. 50: from the plant's cooler balance, not measured"
+  },
+  {
+   "name": "ambient_c",
+   "value": "30",
+   "source": "UFPB2017 Table 19, p. 46"
+  },
+  {
+   "name": "wind_m_s",
+   "value": "3",
+   "source": "UFPB2017 Table 19, p. 46"
+  },
+  {
+   "name": "pressure_atm",
+   "value": "1",
+   "source": "assumed: the plant is near sea level"
+  },
+  {
+   "name": "discharge_c",
+   "value": "1450",
+   "source": "UFPB2017 Table 24, p. 50: assumed by the plant, not measured"
+  },
+  {
+   "name": "shell_thickness_m",
+   "value": "0.03",
+   "source": "assumed: neither plant prints it; steel is under 1 % of the wall's resistance"
+  },
+  {
+   "name": "brick_thickness_m",
+   "value": "0.20",
+   "source": "assumed: S25 Table 8, brick of a 51 m kiln (radii 1.98 and 2.18 m)"
+  },
+  {
+   "name": "repose_deg",
+   "value": "40",
+   "source": "assumed: S24, demonstration kiln"
+  },
+  {
+   "name": "bed_density_kg_m3",
+   "value": "1450",
+   "source": "assumed: CTH2019 Table 3.1"
+  },
+  {
+   "name": "bed_conductivity_w_mk",
+   "value": "0.27",
+   "source": "assumed: Barr's pilot kiln, as printed in TU Delft Report 13-09, Table 1"
+  },
+  {
+   "name": "surface_speed_m_s",
+   "value": "2",
+   "source": "assumed: how fast grains slide down the top of the bed"
+  },
+  {
+   "name": "flame_diameters",
+   "value": "4.81",
+   "source": "assumed: CTH2019, a 25 m flame in a kiln 5.2 m wide inside"
+  },
+  {
+   "name": "dust_kg_per_kg_clinker",
+   "value": "0.15",
+   "source": "UFPB2017 Table 24, p. 50: dust the air carries back from the cooler"
+  },
+  {
+   "name": "reaction_lag_s",
+   "value": "60",
+   "source": "assumed: time a reaction trails the published temperature window by"
+  }
+ ],
+ "shell": {
+  "source": "UFPB2017 Table 20, pp. 46-47: pyrometer, one point per metre",
+  "from_m": "0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59",
+  "to_m": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60",
+  "celsius": "100 103 133 165 171 200 307 278 249 244 244 229 220 258 244 276 262 284 267 268 256 244 255 267 307 236 309 309 283 239 238 237 237 236 238 238 232 235 234 216 220 212 211 200 212 214 158 210 209 207 207 203 207 203 206 200 200 200 200 200",
+  "unscored": "1 2 3 4 5 47 56 57 58 59 60",
+  "wall_zones_m": "0 10 20 30 40 50 60"
+ },
+ "inlet_o2_dry_pct": {
+  "value": "4",
+  "source": "UFPB2017 Table 11, p. 41"
+ }
+}

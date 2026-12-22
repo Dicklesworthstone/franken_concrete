@@ -16227,12 +16227,14 @@ something the plan already promises, or keeps evidence that cannot be collected 
   Ethiopia, which prints slope, speed and fuel split. No US kiln with an open profile was found. Step 2 solves gas,
   bed and shell temperature, fill and residence time along the kiln, with `fs-conduction` for the refractory and
   shell. The heat of the reactions comes from `fconc-core`'s kiln balance, so mass is counted once.
-- **What the kiln data cannot show.** Neither source gives the brick. The resistance of brick and coating is
-  therefore fitted to the shell, and the report says so. A fit is not a test: the test is Mugher's profile, and the
-  heat balance of each plant.
+- **What the kiln data cannot show.** Neither source gives the state of the lining. The resistance of coating and lost
+  brick is therefore fitted to the shell, and the report says so. A fit is not a test: the test is Mugher's profile
+  computed with Elizabeth's lining, and the heat balance of each plant. Nor can a shell show which way the bed moves:
+  with the same lining, a kiln whose gas and bed flow the same way has a shell within 13 °C of the right one.
 - **GATE-TWIN-KILN-01 (M1).** Heat in equals heat out to 0.1%. The residence time follows the published formula it
-  cites. The error against each published shell temperature is printed. FX-TWIN-KILN-01: a kiln without its brick,
-  and one with gas and bed flowing the same way, each break the balance or the published shape.
+  cites. The error against each published shell temperature is printed. Two streams of constant heat capacity cool as
+  the exact counterflow formula says. FX-TWIN-KILN-01: a kiln without its brick misses the published shell by more
+  than that shell's own spread, and one with gas and bed flowing the same way misses the exact counterflow answer.
 
 # APPENDICES
 

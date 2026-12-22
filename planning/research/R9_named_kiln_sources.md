@@ -24,7 +24,7 @@ are reserved or unknown. SHA-256 of the main one: `d9838a6a1a8b2023313ccc289a982
   - Record: https://repositorio.ufpb.br/jspui/handle/123456789/13534
   - PDF: https://repositorio.ufpb.br/jspui/bitstream/123456789/13534/1/VLM01122017.pdf
   - Rights: "Acesso aberto". The site footer reserves all rights unless indicated otherwise, and I found no CC licence.
-  -
+
 - **Same kiln, supplement 1:** Silva, V. M. da, *Avaliação do efeito de parâmetros de processos nas características microestruturais do cimento Portland*, master's dissertation, UFPB, 2019.
   - PDF: https://repositorio.ufpb.br/jspui/bitstream/123456789/19279/1/VilmarManoelDaSilva_Dissert.pdf
   - Rights: CC BY-ND 3.0 BR.
@@ -40,7 +40,7 @@ are reserved or unknown. SHA-256 of the main one: `d9838a6a1a8b2023313ccc289a982
 **3. Tuban**
 - Student field-work report, UPN "Veteran" Jawa Timur, chapter IX. Author not recorded and licence not found.
 - PDF: https://repository.upnjatim.ac.id/45940/9/21031010054-BAB%209.pdf
--
+
 
 **4. Minas Gerais**
 - P.H.G. da Silva et al., "Numerical analysis of the thermal profile inside the wall of a rotary cement kiln", *Cerâmica* 66 (2020) 496–506.

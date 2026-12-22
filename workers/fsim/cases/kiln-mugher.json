@@ -1,0 +1,222 @@
+{
+ "case": "kiln-mugher",
+ "what": "Mugher Cement, line 3, Ethiopia: a 4.4 by 66 m dry kiln with a calciner, audited in 2014",
+ "sources": [
+  {
+   "id": "AAU2014",
+   "title": "Feleke Bayu, Energy Audit in Mugher Cement Enterprise, MSc thesis, Addis Ababa University, 2014",
+   "url": "https://etd.aau.edu.et/bitstreams/a7bdd63b-cd23-484e-baba-7bd458f447b5/download"
+  },
+  {
+   "id": "UFPB2017",
+   "title": "V. de L. Mochizuki, Balanco termico do forno rotativo e do resfriador da fabrica Elizabeth Cimentos Ltda., UFPB, 2017",
+   "url": "https://repositorio.ufpb.br/jspui/bitstream/123456789/13534/1/VLM01122017.pdf",
+   "sha256": "d9838a6a1a8b2023313ccc289a982e75df021e7e4258983770b7681997f1452e"
+  },
+  {
+   "id": "S25",
+   "title": "Svensen et al., Dynamical Simulation Model of the Pyro-Process in Cement Clinker Production, 2025",
+   "url": "https://arxiv.org/pdf/2504.02886"
+  },
+  {
+   "id": "S24",
+   "title": "Svensen et al., A Dynamical Simulation Model of a Cement Clinker Rotary Kiln, 2024",
+   "url": "https://arxiv.org/pdf/2405.03200"
+  },
+  {
+   "id": "CTH2019",
+   "title": "Burman and Engvall, MSc thesis on Slite kiln 8, Chalmers, 2019",
+   "url": "https://publications.lib.chalmers.se/records/fulltext/257463/257463.pdf"
+  }
+ ],
+ "caveats": [
+  "Nothing here was fitted to this kiln: its wall comes from the fit to Elizabeth, matched by share of the length.",
+  "The thesis calls 45005 kJ/kg the calorific value. For 11.7 % hydrogen that is the gross value; the net one is used.",
+  "Its secondary air (40 % of 130,635 Nm3/h) would leave 7.5 % O2 at the kiln inlet, where 4.45 % was measured. The printed 24 % excess air is used.",
+  "Clinker output ran from 114 to 142 t/h at a constant feed, so its mean is soft."
+ ],
+ "inputs": [
+  {
+   "name": "length_m",
+   "value": "66",
+   "source": "AAU2014 Table 4.12, p. 36"
+  },
+  {
+   "name": "shell_diameter_m",
+   "value": "4.4",
+   "source": "AAU2014 Table 4.12, p. 36 (4.2 elsewhere); taken as the outside"
+  },
+  {
+   "name": "slope_percent",
+   "value": "3.5",
+   "source": "AAU2014 Table 4.12, p. 36"
+  },
+  {
+   "name": "rpm",
+   "value": "3.855",
+   "source": "AAU2014 Table 4.2, p. 24"
+  },
+  {
+   "name": "clinker_t_h",
+   "value": "130.8",
+   "source": "AAU2014 Table 4.2, p. 24: mean of five"
+  },
+  {
+   "name": "calcined_at_inlet",
+   "value": "0.95",
+   "source": "AAU2014 text: \"about 95%\""
+  },
+  {
+   "name": "meal_c",
+   "value": "856",
+   "source": "AAU2014 p. 37: material leaving cyclone 6"
+  },
+  {
+   "name": "clinker_cao_pct",
+   "value": "66.175",
+   "source": "AAU2014 Table 6.1, p. 80: mean of four"
+  },
+  {
+   "name": "clinker_sio2_pct",
+   "value": "22.31",
+   "source": "AAU2014 Table 6.1, p. 80: mean of four"
+  },
+  {
+   "name": "clinker_al2o3_pct",
+   "value": "5.0375",
+   "source": "AAU2014 Table 6.1, p. 80: mean of four"
+  },
+  {
+   "name": "clinker_fe2o3_pct",
+   "value": "3.465",
+   "source": "AAU2014 Table 6.1, p. 80: mean of four"
+  },
+  {
+   "name": "clinker_mgo_pct",
+   "value": "1.01",
+   "source": "AAU2014 Table 6.1, p. 80: mean of four"
+  },
+  {
+   "name": "fuel_kg_h",
+   "value": "3892",
+   "source": "AAU2014 Table 4.2, p. 24"
+  },
+  {
+   "name": "fuel_net_kj_kg",
+   "value": "42434",
+   "source": "calculated: 45005 kJ/kg gross (AAU2014 Table 4.4) less 9 x 0.117 kg of steam at 2442 kJ/kg"
+  },
+  {
+   "name": "fuel_c_pct",
+   "value": "86.5",
+   "source": "AAU2014 Table 4.4"
+  },
+  {
+   "name": "fuel_h_pct",
+   "value": "11.7",
+   "source": "AAU2014 Table 4.4"
+  },
+  {
+   "name": "fuel_s_pct",
+   "value": "1.35",
+   "source": "AAU2014 Table 4.4"
+  },
+  {
+   "name": "excess_air",
+   "value": "0.24",
+   "source": "AAU2014 section 4: 24 %"
+  },
+  {
+   "name": "primary_air_kg_h",
+   "value": "14819",
+   "source": "AAU2014 p. 55: 11,460.8 Nm3/h at 1.293 kg/Nm3"
+  },
+  {
+   "name": "primary_air_c",
+   "value": "48",
+   "source": "AAU2014 p. 55"
+  },
+  {
+   "name": "secondary_air_c",
+   "value": "711",
+   "source": "calculated: from its cooler: clinker 1400 to 310 C, 62,849.5 Nm3/h vented at 450 C, 130,635 Nm3/h recovered"
+  },
+  {
+   "name": "ambient_c",
+   "value": "25",
+   "source": "AAU2014 Table 4.13, p. 37"
+  },
+  {
+   "name": "wind_m_s",
+   "value": "1.5",
+   "source": "AAU2014 text"
+  },
+  {
+   "name": "pressure_atm",
+   "value": "0.730",
+   "source": "AAU2014 text: 0.74 bar at 2468 m"
+  },
+  {
+   "name": "discharge_c",
+   "value": "1400",
+   "source": "AAU2014 p. 36: the cooler's design temperature for entering clinker"
+  },
+  {
+   "name": "shell_thickness_m",
+   "value": "0.03",
+   "source": "assumed: neither plant prints it; steel is under 1 % of the wall's resistance"
+  },
+  {
+   "name": "brick_thickness_m",
+   "value": "0.20",
+   "source": "assumed: S25 Table 8, brick of a 51 m kiln (radii 1.98 and 2.18 m)"
+  },
+  {
+   "name": "repose_deg",
+   "value": "40",
+   "source": "assumed: S24, demonstration kiln"
+  },
+  {
+   "name": "bed_density_kg_m3",
+   "value": "1450",
+   "source": "assumed: CTH2019 Table 3.1"
+  },
+  {
+   "name": "bed_conductivity_w_mk",
+   "value": "0.27",
+   "source": "assumed: Barr's pilot kiln, as printed in TU Delft Report 13-09, Table 1"
+  },
+  {
+   "name": "surface_speed_m_s",
+   "value": "2",
+   "source": "assumed: how fast grains slide down the top of the bed"
+  },
+  {
+   "name": "flame_diameters",
+   "value": "4.81",
+   "source": "assumed: CTH2019, a 25 m flame in a kiln 5.2 m wide inside"
+  },
+  {
+   "name": "dust_kg_per_kg_clinker",
+   "value": "0.15",
+   "source": "UFPB2017 Table 24, p. 50: dust the air carries back from the cooler"
+  },
+  {
+   "name": "reaction_lag_s",
+   "value": "60",
+   "source": "assumed: time a reaction trails the published temperature window by"
+  }
+ ],
+ "shell": {
+  "source": "AAU2014 Table 4.15, p. 40: mean of three readings; distance from the kiln outlet",
+  "from_m": "0 6.58 16.05 26.55 35.25 44.53 53.53",
+  "to_m": "6.58 16.05 26.55 35.25 44.53 53.53 58.78",
+  "celsius": "311 404.67 366 374.33 306.67 307.67 258.67",
+  "unscored": "",
+  "wall_zones_m": "0 6.58 16.05 26.55 35.25 44.53 53.53 66"
+ },
+ "inlet_o2_dry_pct": {
+  "value": "4.45",
+  "source": "AAU2014 Table 4.5"
+ }
+}
