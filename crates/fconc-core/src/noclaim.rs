@@ -1,8 +1,20 @@
 //! The eight immutable claim limits (ADR-GUARD-01). No caller can turn one on.
 
-use crate::claim::ExecutionMode;
 use crate::gaterec::json::Json;
 use crate::refusal::RefusalCode;
+
+/// Execution mode controls effects; it does not determine observation origin (ADR-CLAIM-09).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ExecutionMode {
+    /// Synthetic execution.
+    Sim,
+    /// Replayed records of an earlier period.
+    Replay,
+    /// Read-only observation of real processes.
+    Shadow,
+    /// Real use; this type supplies no permission to perform an effect.
+    Real,
+}
 
 /// Type-level `#[sim_only]` boundary carrier (plan §11.6–§11.7, `G-STACK-1`, `GATE-STACK-01`).
 ///

@@ -1364,21 +1364,19 @@ impl<'a> Engine<'a> {
                 add(job.report.planned.as_ref().expect("selected waiting load").batch);
                 add(job.truck_barrier);
             }
-            if job.report.status == Status::AtSite {
-                if let Some(ready) = job.site_ready {
-                    add(ready);
-                }
+            if job.report.status == Status::AtSite
+                && let Some(ready) = job.site_ready
+            {
+                add(ready);
             }
             if matches!(job.report.status, Status::Waiting | Status::AwaitingRelease | Status::AtSite) {
                 let pour = &self.expanded.instance.pours[job.pour];
                 add(*pour.window.end());
-                if let Some(previous) = job.previous {
-                    if let (Some(finish), Some(gap)) = (self.jobs[previous].report.actual.finish, pour.max_gap_us) {
-                        let boundary = i128::from(finish.0) + i128::from(gap) + 1;
-                        if let Ok(at) = i64::try_from(boundary) {
-                            add(Time(at));
-                        }
-                    }
+                if let Some(previous) = job.previous
+                    && let (Some(finish), Some(gap)) = (self.jobs[previous].report.actual.finish, pour.max_gap_us)
+                    && let Ok(at) = i64::try_from(i128::from(finish.0) + i128::from(gap) + 1)
+                {
+                    add(Time(at));
                 }
             }
         }

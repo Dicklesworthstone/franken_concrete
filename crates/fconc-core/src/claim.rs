@@ -10,6 +10,7 @@
 //! report admission are later layers. The existing minted `ids::ClaimId` is not a content hash and is not used
 //! as one here. All calculations are std-only and use exact quantities and supplied times, never a host clock.
 
+pub use crate::noclaim::ExecutionMode;
 use crate::blake3::ContentHash;
 use crate::refusal::RefusalCode;
 use crate::time::ConcreteTime;
@@ -247,19 +248,6 @@ pub fn derive_class(transform: TransformKind, inputs: &[EvidenceClassKind]) -> R
         ClassConstraint::IncomparableMeet
     };
     Ok(DerivedClass { class, ceiling, weakest_input, binding })
-}
-
-/// Execution mode controls effects; it does not determine observation origin (ADR-CLAIM-09).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ExecutionMode {
-    /// Synthetic execution.
-    Sim,
-    /// Replayed records of an earlier period.
-    Replay,
-    /// Read-only observation of real processes.
-    Shadow,
-    /// Real use; this type supplies no permission to perform an effect.
-    Real,
 }
 
 /// Where evidence originates. Order is canonical presentation order, not a quality ranking.

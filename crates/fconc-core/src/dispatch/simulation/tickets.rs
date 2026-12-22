@@ -140,10 +140,10 @@ pub(super) fn validate(expanded: &Expanded, tickets: &TicketSet) -> Result<()> {
                     "revolution-limited execution requires actual stage readings and a separate release forecast",
                 ));
             }
-            if let Some(readings) = ticket.readings {
-                if readings.departure_revs > readings.arrival_revs || readings.arrival_revs > readings.discharge_revs {
-                    return Err(invalid_term("actual cumulative stage readings must be monotone"));
-                }
+            if let Some(readings) = ticket.readings
+                && (readings.departure_revs > readings.arrival_revs || readings.arrival_revs > readings.discharge_revs)
+            {
+                return Err(invalid_term("actual cumulative stage readings must be monotone"));
             }
             if let Some(forecast) = ticket.release_forecast {
                 let readings = ticket

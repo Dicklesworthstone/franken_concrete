@@ -469,7 +469,7 @@ impl SealerEngine {
         pin: CampaignPin,
         expected_head: Option<ContentHash>,
     ) -> Result<TranscriptEntry, SealerError> {
-        Self::validate_identifier(campaign_id, "campaign_id")?;
+        Self::validate_identifier(campaign_id, "campaign_id", 128)?;
         let Some((committed_spec, _)) = self.commits.get(campaign_id) else {
             return Err(SealerError::refused(
                 RefusalCode::ScoredBeforeCommit,
@@ -492,14 +492,13 @@ impl SealerEngine {
             ));
         }
         self.check_head_rollback(expected_head)?;
-        let payload = format!(
-            "{campaign_id}:{}:{}:{}:{}",
-            pin.core_digest.to_hex(),
-            pin.spec_digest.to_hex(),
-            pin.closure_digest.to_hex(),
-            pin.numeric_profile_digest.to_hex()
-        );
-        let entry = self.append_transcript("PinBound", payload.as_bytes());
+        let entry = self.append_transcript("PinBound", vec![
+            ("campaign_id", Json::str(campaign_id)),
+            ("closure_digest", Json::Str(pin.closure_digest.to_hex())),
+            ("core_digest", Json::Str(pin.core_digest.to_hex())),
+            ("numeric_profile_digest", Json::Str(pin.numeric_profile_digest.to_hex())),
+            ("spec_digest", Json::Str(pin.spec_digest.to_hex())),
+        ]);
         self.open_pins.insert(campaign_id.to_owned(), (pin, entry.clone()));
         Ok(entry)
     }
@@ -507,7 +506,7 @@ impl SealerEngine {
     /// Verifies that the supplied `current` pin matches the frozen pin of an open confirmation campaign,
     /// refusing `FCONC-REF-519` (`PinMoveInCampaign`, exit 6) if any digest drifted.
     pub fn verify_campaign_pin(&self, campaign_id: &str, current: &CampaignPin) -> Result<(), SealerError> {
-        Self::validate_identifier(campaign_id, "campaign_id")?;
+        Self::validate_identifier(campaign_id, "campaign_id", 128)?;
         if let Some((bound, _)) = self.open_pins.get(campaign_id)
             && bound != current
         {
@@ -525,10 +524,10 @@ impl SealerEngine {
         campaign_id: &str,
         expected_head: Option<ContentHash>,
     ) -> Result<TranscriptEntry, SealerError> {
-        Self::validate_identifier(campaign_id, "campaign_id")?;
+        Self::validate_identifier(campaign_id, "campaign_id", 128)?;
         self.check_head_rollback(expected_head)?;
         self.open_pins.remove(campaign_id);
-        Ok(self.append_transcript("CampaignClosed", campaign_id.as_bytes()))
+        Ok(self.append_transcript("CampaignClosed", vec![("campaign_id", Json::str(campaign_id))]))
     }
 
     /// Issues a bounded one-shot quote for a committed campaign.
