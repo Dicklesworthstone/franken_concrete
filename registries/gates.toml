@@ -814,3 +814,42 @@ data_clock = "M0, Month 3 (the record is due by then; re-run every PR)"
 ie_allowed = false
 kill = "none: a report gate; a missing or mismatched record is an ImplementationDefect fixed in place"
 fallback = "none: the lane's skill claims stay refused until GATE-FCST-03 decides them"
+
+[[gate]]
+id = "GATE-HEAD-GREEN-01"
+leg = "M0"
+from = "M0"
+section = "§44.14"
+commands = ["check-head-green"]
+pass_rule = "tools/head_green.py at one commit: the workspace build, every package's tests, clippy with -D warnings, the generated-file checks, the tools/week1 tests and check-all all ran and exited 0, and every package that has a #[test] ran at least one. A refused, unreached or cut-off step is NotRun and never a pass"
+prerequisites = ["tools/head_green.py", "fconc-core gaterec"]
+data_clock = "every bead closure and milestone exit"
+ie_allowed = false
+kill = "none: the commit is not green and no bead closes on it"
+fallback = "none: fix the red step and run again"
+
+[[gate]]
+id = "GATE-TAPE-OPS-01"
+leg = "M0"
+from = "M0"
+section = "§44.14"
+commands = ["check-tape-ops"]
+pass_rule = "tools/week1/tape_due.py, offline at one clock: every registration and capture the forecast tapes owe is Done inside its window, still open, or has a record in archive/forecasts/tape-ops/misses.jsonl; no lane missed more than 1 act in any 6 months; every registration tape on disk has a calendar. FX-TAPE-OPS-01: the PPI release of 2026-12-15, which nobody captured, is Due one second before release day ends in New York and Missed one second after"
+prerequisites = ["tools/week1/tape_due.py", "tools/week1/witness.py", "archive/first-print/MANIFEST.jsonl", "python3"]
+data_clock = "every session, and once a month; the clock is an argument"
+ie_allowed = false
+kill = "none: the lane is not on schedule and its planned months are not claimed"
+fallback = "record the miss with its cause; the act cannot be done late"
+
+[[gate]]
+id = "GATE-REC-KEEP-01"
+leg = "M0"
+from = "M0"
+section = "§44.14"
+commands = ["check-rec-keep"]
+pass_rule = "every closed gate bead has, for each of its legs in force, a passing record in archive/gate-records/<commit>/ that recomputes from the run log beside it and names that commit; no kept record fails to recompute"
+prerequisites = [".beads/issues.jsonl", "planning/integrate/beads/retired.json", "fconc-core gaterec"]
+data_clock = "every bead closure"
+ie_allowed = false
+kill = "none: a closed gate bead without a kept record is reopened"
+fallback = "none: run tools/head_green.py --keep at the closing commit"

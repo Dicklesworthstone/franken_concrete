@@ -353,6 +353,8 @@ pub fn controls() -> Vec<Control> {
         c("OK-MAT", || done(kg(1, Material::Clinker, OvenDry)?.checked_add(&kg(1, Material::Clinker, OvenDry)?))),
         c("OK-SPEC", || {
             STD28.pool(STD28)?;
+            StrengthMeasurand::Core.resolve_world()?;
+            StrengthMeasurand::MaturityEstimate.resolve_world()?;
             STD28.resolve_contract()
         }),
         c("OK-CO2", || done(ghgrp(CARBONATE).checked_add(&ghgrp(CARBONATE)))),

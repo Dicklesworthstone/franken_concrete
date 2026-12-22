@@ -4,7 +4,8 @@
 //! - The formula, twice: on 10⁵ seeded evidence sets (1–6 items over the five facets, both polarities, the plan's
 //!   ASSUMED weights and strengths, three clusters, τ of none, 1, 3 or 10 years, and some dispositions) the module's
 //!   exact c_against must equal xtask's exact product, its quantized c_for and score must equal xtask's within 10⁻¹²,
-//!   and its state must follow θ_conflict = 2/5 exactly and θ_stale = 0.30 with the 10⁻⁹ threshold-adjacent band.
+//!   and its state must follow θ_conflict = 2/5 exactly and θ_stale = 0.30 with the 10⁻⁹ threshold-adjacent band. A
+//!   third of the as-of dates come before some of the evidence, which must then change nothing.
 //! - FX-ID-CONF-01: no evidence scores 0, and on the same sets aging alone never raises a score.
 //! - FX-ID-CONF-02: MSHA id (0.6) + NEI ≤ 1 km name (0.45) gives 0.78, + DOT id 0.89, + GHGRP id 0.956; an ECHO row in
 //!   the GHGRP cluster leaves 0.956 (independently it would be 0.978).
@@ -169,7 +170,8 @@ fn sets(rng: &mut Rng, f: &ScoreFn, t: &mut Tally, n: u32, source: SourceId) -> 
     for k in 0..n {
         let (items, disp) = random_set(rng, source);
         let facet = items[0].facet;
-        let t1 = years(5.0 + rng.range(0, 10_000) as f64 / 1_000.0);
+        // Evidence is observed in the first five years, so a third of these dates come before some of it.
+        let t1 = years(rng.range(0, 15_000) as f64 / 1_000.0);
         let t2 = ConcreteTime(t1.0 + years(rng.range(1, 20_000) as f64 / 1_000.0).0);
         let Ok(got) = f(&items, facet, t1, &disp) else {
             t.problem(FORMULA, format!("set {k}: the module refused valid evidence"));
@@ -189,7 +191,8 @@ fn sets(rng: &mut Rng, f: &ScoreFn, t: &mut Tally, n: u32, source: SourceId) -> 
                 ),
             );
         }
-        let decays = items.iter().any(|e| e.facet == facet && e.polarity == Polarity::Supports && e.tau.is_some());
+        let seen = |e: &&IdentityEvidence| e.facet == facet && e.observed <= t1;
+        let decays = items.iter().filter(seen).any(|e| e.polarity == Polarity::Supports && e.tau.is_some());
         let conflict = c_against >= r(2, 5);
         let adjacent = decays && (want - 0.30).abs() <= 1e-9;
         let state_ok = match got.state {
@@ -202,10 +205,11 @@ fn sets(rng: &mut Rng, f: &ScoreFn, t: &mut Tally, n: u32, source: SourceId) -> 
             t.problem(FORMULA, format!("set {k}: state {:?} with c_against {c_against}, score {want}", got.state));
         }
         // FX-ID-CONF-01: aging alone (no new observation after t1) never raises the score.
-        let disposed_between = disp.iter().any(|d| d.at > t1 && d.at <= t2);
+        let between = |at: ConcreteTime| at > t1 && at <= t2;
+        let news = disp.iter().any(|d| between(d.at)) || items.iter().any(|e| between(e.observed));
         if let Ok(later) = f(&items, facet, t2, &disp)
             && val(&later) > val(&got) + 1e-12
-            && !disposed_between
+            && !news
         {
             t.problem(PROPERTY, format!("set {k}: aging raised the score from {} to {}", val(&got), val(&later)));
         }

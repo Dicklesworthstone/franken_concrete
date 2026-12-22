@@ -112,13 +112,14 @@ maturity = ["M1:AP"]
 deps = ["fconc-ledger", "fconc-runtime"]
 external = []   # fsqlite, once its closure is reviewed
 
-# Ingest talks to main only by exchange files, sockets or subprocess JSON (ADR-ATLAS-01), so no crate edges yet.
+# Main and ingest exchange data only by files, sockets or subprocess JSON (ADR-ATLAS-01). Ingest may use the core's
+# rules, an edge that points down; no main crate may depend on an ingest crate (522).
 [[crate]]
 name = "fconc-mirror"
 layer = "ingest"
 milestone = "M0"
 maturity = ["M0:AP"]
-deps = []
+deps = ["fconc-core"]
 external = []
 
 [[crate]]

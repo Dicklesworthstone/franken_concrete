@@ -278,7 +278,8 @@ counts forecasts, and `rows` gives the checkpoint sequence required for restorat
 `--restore` emits the original tape and `--restore-witness DIR ROWS JOURNAL_HEAD MMR_ROOT` emits the exact
 timestamp sidecar. Requesting witnesses from a registration-only checkpoint refuses with 222.
 
-For the November 2026 PPI tape the witness pin is
+The witness pin is the SHA-256 of the sidecar, which grows with each month's batch. For the November 2026 PPI batch
+alone (the first twelve lines of `archive/forecasts/rl-con-03.witness.jsonl`) it is
 `a136a3265799fac685ecd6d7700b76d0a2fac750e8519741ac8abe21c503046c`.
 
 ## Durable supplied-Sim economic exposures (BD-008 / BD-025 bounded slice)

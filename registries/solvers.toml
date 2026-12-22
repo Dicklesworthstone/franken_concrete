@@ -1,8 +1,11 @@
 # registries/solvers.toml (ADR-ATLAS-04; plan P5A §31.3, §31.6; BD-060).
 #
-# Admitted production solvers per problem family (`fconc-solve`), their external
+# The production solver of each problem family (`fconc-solve`), its external
 # oracles (Oracle-only, never admitted in main production closures; R-02),
 # qualifying gate, and maximum verified optimality gap in basis points (exact).
+# `status` says whether the solver exists: `built` solvers are run by
+# `check-atlas-dag` on a known problem, and `planned` ones are the plan's
+# design (§31.6), with nothing to run yet.
 # No world permits an agent to edit this registry (§31.7).
 
 schema = "FMT-SOLVERS-1"
@@ -13,7 +16,8 @@ oracle_only_solvers = ["HiGHS", "fsci", "fnx-algorithms"]
 id = "raw-mix-and-mix-proportioning"
 section = "§31.6"
 production_crate = "fconc-solve"
-production_solver = "f64-simplex-plus-exact-rational-basis-recheck"
+status = "built"
+production_solver = "exact-rational-two-phase-simplex"
 oracles = ["HiGHS", "fsci"]
 gate = "GATE-SOLVE-01"
 max_verified_gap_bps = "0"
@@ -23,6 +27,7 @@ certificate_kind = "LpOptimalOrFarkasOrRay"
 id = "fc2-campaign"
 section = "§31.6"
 production_crate = "fconc-solve"
+status = "planned"
 production_solver = "outage-enumeration-lifted-pdlp-fix-and-relax-bnb-residue"
 oracles = ["HiGHS"]
 gate = "GATE-SOLVE-02"
@@ -33,6 +38,7 @@ certificate_kind = "ClosedTreeOrVerifiedDualBound"
 id = "silos-vessels-beds-siting"
 section = "§31.6"
 production_crate = "fconc-solve"
+status = "planned"
 production_solver = "std-only-bounded-bnb-workbudget"
 oracles = ["HiGHS"]
 gate = "GATE-SOLVE-03"
@@ -43,6 +49,7 @@ certificate_kind = "ClosedTreeOrVerifiedDualBound"
 id = "replenishment-and-national-flow"
 section = "§31.6"
 production_crate = "fconc-solve"
+status = "planned"
 production_solver = "lifted-integer-network-simplex"
 oracles = ["fnx-algorithms", "HiGHS"]
 gate = "H-NS-SCALE-A"
@@ -53,6 +60,7 @@ certificate_kind = "NodePotentialsOrNetworkCut"
 id = "fc1-dispatch"
 section = "§19"
 production_crate = "fconc-solve"
+status = "planned"
 production_solver = "rolling-insertion-repair-assign"
 oracles = ["fsci"]
 gate = "GATE-SOLVE-01"

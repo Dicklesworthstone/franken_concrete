@@ -23,8 +23,8 @@
 //!   EnterpriseValue = EquityValue = $700 exactly (400 − 500 + 800). With $3,000 interest instead, EquityValue −
 //!   EnterpriseValue is exactly that loan's NPV, −$750.
 //! - On every fixture, EquityValue − EnterpriseValue equals the debt's NPV on the curve.
-//! - Refusals: a held item with no continuation value 641; a fee with the wrong sign and consuming more than is held
-//!   606; a second factor for one date 161; a payment after the horizon 169.
+//! - Refusals: a held item with no continuation value 641; a fee with the wrong sign, consuming more than is held and
+//!   repaying more than was drawn 606; a second factor for one date 161; a payment after the horizon 169.
 //!
 //! Not built: the M1 leg, tax computation, accrued interest, the company tier (P3C §26's FX-CAP-EVEQ-01 and
 //! FX-CAP-BOUNDARY-01, GATE-CAP-05).
@@ -328,12 +328,15 @@ fn fixtures(v: &ValueFn, problems: &mut Problems) -> Result<Vec<String>, String>
     let late = DatedDiscount::new(at(366), factor(365)).map_err(|e| format!("{e:?}"))?;
     let after = CashEvent { dated: late, entity: A, flow: Flow::Operating, amount: basis().money(QPM) };
     guards += usize::from(refused(l.record_cash(after), 169));
-    if guards != 5 {
-        problems.push((GUARD, format!("ledger guards {guards}/5")));
+    let mut borrower = ledger(&[Step::Cash(0, A, Flow::DebtDraw, 50_000)])?;
+    let overpaid = CashEvent { dated: dated(180)?, entity: A, flow: Flow::DebtRepay, amount: basis().money(-50_001 * QPM) };
+    guards += usize::from(refused(borrower.record_cash(overpaid), 606));
+    if guards != 6 {
+        problems.push((GUARD, format!("ledger guards {guards}/6")));
     }
     lines.push(format!(
-        "refused: a held item with no continuation value 641, a fee paid in, consuming more than is held 606, a \
-         second factor for one date 161, a payment after the horizon 169: {guards}/5"
+        "refused: a held item with no continuation value 641, a fee paid in, consuming more than is held and repaying \
+         more than was drawn 606, a second factor for one date 161, a payment after the horizon 169: {guards}/6"
     ));
     Ok(lines)
 }

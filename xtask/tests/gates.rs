@@ -2010,6 +2010,11 @@ fn gate_closure_01_stable_closures_and_px_sub_02_03_refuse() {
     );
 }
 
+/// Registrations on a committed forecast tape, counted as lines, without the reader the gates use.
+fn forecast_tape_rows(tape: &str) -> usize {
+    std::fs::read_to_string(root().join("archive/forecasts").join(tape)).unwrap().lines().count()
+}
+
 /// GATE-ANCHOR-01 (PX-FCST-01): every registration in the committed archive is re-verified and counted only before
 /// its cutoff, and the fresh counts equal `lanes.json`; 30 planted backdates (6 tapes x 5 vectors) are uncounted
 /// with their vector's verdict, and the 12 controls count. Planted receipts name a counted backdate, the wrong
@@ -2033,7 +2038,14 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     let real = run_script(&root()).unwrap();
     let run = check_anchor(&inventory, &tapes, "python3", &Ok(real.clone()));
     assert!(run.violations.is_empty(), "{:?}", run.violations);
-    assert!(run.arith[0].1.starts_with("392 of 392 registrations over 6 lanes"), "{:?}", run.arith);
+    // One registration per tape line, every one witnessed before its cutoff. The tapes are append-only.
+    let rows: usize = tapes.iter().map(|t| forecast_tape_rows(t)).sum();
+    assert!(rows >= 392, "{rows} registrations; the first batches alone held 392");
+    assert!(
+        run.arith[0].1.starts_with(&format!("{rows} of {rows} registrations over 6 lanes")),
+        "{:?}",
+        run.arith
+    );
     assert!(
         run.arith[1].1.starts_with("30 of 30 planted backdates uncounted (6 registration tapes x 5 vectors"),
         "{:?}",
@@ -2132,11 +2144,19 @@ fn gate_fcst_01_lanes_registered_and_day1_tests_fixed() {
     let run = check_fcst(&inventory, &read, "python3", &Ok(real.clone()));
     assert!(run.violations.is_empty(), "{:?}", run.violations);
     let arith = |name: &str| run.arith.iter().find(|(n, _)| n == name).unwrap().1.clone();
+    let n = |lane: &str| {
+        let rows = forecast_tape_rows(&format!("{}.jsonl", lane.to_lowercase()));
+        format!("{lane} {rows}/{rows}")
+    };
     assert!(
-        arith("registered").starts_with(
+        arith("registered").starts_with(&format!(
             "4 of 4 lanes registered with baselines and witnesses (RL-CON-01/02/03 primary, RL-CON-08 activity \
-             covariate): RL-CON-01 76/76, RL-CON-02 118/118, RL-CON-03 12/12, RL-CON-08 166/166 counted"
-        ),
+             covariate): {}, {}, {}, {} counted",
+            n("RL-CON-01"),
+            n("RL-CON-02"),
+            n("RL-CON-03"),
+            n("RL-CON-08")
+        )),
         "{run:?}"
     );
     assert!(arith("alpha").starts_with("sum of alpha_i over the primary lanes = 1/120 + 1/120 + 1/120 = 1/40 = FWER"));
@@ -3274,7 +3294,7 @@ fn gate_econ_01_the_economic_boundary() {
          +$30,000: true",
         "the principal outstanding: EnterpriseValue 700, EquityValue 700; with $3,000 interest instead, \
          EnterpriseValue 700, EquityValue -50, the loan's NPV -750",
-        "a payment after the horizon 169: 5/5",
+        "a payment after the horizon 169: 6/6",
         "mismatches 0; pass rule: 0",
     ] {
         assert!(all.contains(want), "{want}\n{all}");
@@ -3929,6 +3949,32 @@ fn gate_capsule_01_ledger_and_solvers_registry_adr_atlas_04() {
         assert_eq!(err.code, fconc_core::refusal::RefusalCode::GapAboveBound);
         assert_eq!(err.code.exit(), 4);
     }
+}
+
+/// ADR-ATLAS-04 (plan §44.15, item 6): a family's solver is `built` only if the gate can run it on a known problem, and
+/// every other solver is `planned`.
+#[test]
+fn a_solver_that_does_not_exist_cannot_be_registered_as_built() {
+    use xtask::atlas_gate::{SOLVERS_TOML, check_solvers_registry};
+    let raw = std::fs::read_to_string(root().join(SOLVERS_TOML)).unwrap();
+    let refused = |text: &str| -> Vec<String> {
+        let run = check_solvers_registry(text).unwrap();
+        assert!(run.violations.iter().all(|v| v.name == "SolverAdmissionViolation" && v.exit == 8), "{:?}", run.violations);
+        run.violations.into_iter().map(|v| v.detail).collect()
+    };
+    assert_eq!(refused(&raw), Vec::<String>::new());
+    let count = |text: &str, status: &str| text.lines().filter(|l| *l == format!("status = \"{status}\"")).count();
+    assert_eq!((count(&raw, "built"), count(&raw, "planned")), (1, 4));
+
+    let boast = refused(&raw.replace("status = \"planned\"", "status = \"built\""));
+    assert_eq!(boast.len(), 4, "{boast:?}");
+    for solver in ["pdlp", "bnb", "network-simplex", "repair"] {
+        assert!(boast.iter().any(|d| d.contains(solver) && d.contains("no such solver")), "{solver}: {boast:?}");
+    }
+    let unmarked = refused(&raw.replace("status = \"planned\"\n", ""));
+    assert_eq!(unmarked.len(), 4, "{unmarked:?}");
+    let unknown = refused(&raw.replacen("status = \"built\"", "status = \"admitted\"", 1));
+    assert_eq!(unknown.len(), 1, "{unknown:?}");
 }
 
 /// GATE-CORE-01 complete check: core + ingest (`fconc-mirror`, `fconc-ingest`) + release + lab isolation +

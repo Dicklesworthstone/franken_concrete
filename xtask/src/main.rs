@@ -32,7 +32,11 @@
 //! `check-ms-dag` (GATE-MS-DAG-01), `check-kill-coherence` (GATE-KILL-COHERENCE-01), `check-numprof`
 //! (GATE-NUMPROF-01 M0 toy), `check-fq-schema` (GATE-FQ-IFACE-00 M0), `check-sealer-isolation`
 //! (GATE-SEAL-01 M0 isolation/custody leg), `check-data-rho`
-//! (GATE-DATA-RHO-01's M0 lane planning record, in part) and `check-all`.
+//! (GATE-DATA-RHO-01's M0 lane planning record, in part) and `check-all`. Three checks are not part of `check-all`:
+//! `check-head-green --run FILE --commit SHA` (GATE-HEAD-GREEN-01) judges a whole run that `tools/head_green.py`
+//! made, `check-all` included; `check-rec-keep` (GATE-REC-KEEP-01) checks the records kept from such runs; and
+//! `check-tape-ops [--now UTC]` (GATE-TAPE-OPS-01) checks what the forecast tapes owe, which changes with the clock.
+//! `--commit SHA` writes the commit id into each record as an input, which a kept record needs.
 //! `registries/gates.toml` says
 //! which leg of each gate is in force at the atlas's milestone. Each
 //! check writes its gate record into DIR (default `target/gate-records`), prints one line per violation with its
@@ -41,11 +45,12 @@
 
 use fconc_core::det::ToolchainPin;
 use fconc_core::gaterec::harness::GateSpec;
+use fconc_core::gaterec::json::Json;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use xtask::{
     Atlas, CheckRun, check_contracts, check_layers, check_modules, check_scope, check_wip, leg_in_force, lifts,
-    acceptance_gate, kills, load_commits, load_members, parse_gates, parse_refusals, refusals, source_files, stable, units_gate, write_record,
+    acceptance_gate, head_gate, kills, load_commits, load_members, parse_gates, parse_refusals, refusals, source_files, stable, units_gate, write_record,
 };
 
 /// GATE-UNIT-01's round-trip seed and count per `Exact` bridge pair (plan §8.11: 10⁶ random quantities).
@@ -56,8 +61,8 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-all|gen-refusals|gen-closure-table> \
-    [--records DIR] [--upstream DIR]";
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-all|gen-refusals|gen-closure-table> \
+    [--records DIR] [--commit SHA] [--run FILE] [--now UTC] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
     std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))
@@ -71,12 +76,27 @@ fn input(root: &Path, p: &Path) -> Result<(String, Vec<u8>), String> {
     Ok((format!("repo:{}", rel(root, p)), read_bytes(p)?))
 }
 
+/// Everything directly inside `dir`, sorted; empty when `dir` is absent.
+fn files_in(dir: &Path) -> Vec<PathBuf> {
+    let mut out: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path()).collect();
+    out.sort();
+    out
+}
+
+fn file_name(p: &Path) -> String {
+    p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
 fn run() -> Result<i32, String> {
     let args: Vec<String> = std::env::args().collect();
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().ok_or("no workspace root")?.to_path_buf();
     let records = match args.iter().position(|a| a == "--records") {
         Some(i) => PathBuf::from(args.get(i + 1).ok_or("--records needs a directory")?),
         None => root.join("target/gate-records"),
+    };
+    let commit = match args.iter().position(|a| a == "--commit") {
+        Some(i) => Some(args.get(i + 1).filter(|c| head_gate::is_commit(c)).ok_or("--commit needs a full commit id")?),
+        None => None,
     };
     // GATE-CRASH-01's child processes, which check-crash starts and kills.
     match (args.get(1).map(String::as_str), args.get(2)) {
@@ -150,6 +170,9 @@ fn run() -> Result<i32, String> {
         "check-fq-schema" => &["check-fq-schema"],
         "check-sealer-isolation" => &["check-sealer-isolation"],
         "check-data-rho" => &["check-data-rho"],
+        "check-head-green" => &["check-head-green"],
+        "check-rec-keep" => &["check-rec-keep"],
+        "check-tape-ops" => &["check-tape-ops"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -344,10 +367,16 @@ fn run() -> Result<i32, String> {
             "check-fq-schema" => "GATE-FQ-IFACE-00",
             "check-sealer-isolation" => "GATE-SEAL-01",
             "check-data-rho" => "GATE-DATA-RHO-01",
+            "check-head-green" => "GATE-HEAD-GREEN-01",
+            "check-rec-keep" => "GATE-REC-KEEP-01",
+            "check-tape-ops" => "GATE-TAPE-OPS-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
         let mut inputs: Inputs = vec![atlas_in.clone(), gates_in.clone()];
+        if let Some(c) = commit {
+            inputs.push((head_gate::COMMIT_INPUT.to_owned(), c.as_bytes().to_vec()));
+        }
         let run: CheckRun = match (cmd, row.leg.as_str()) {
             ("check-scope", "after-M1") => {
                 let (commits, head) = load_commits(&root)?;
@@ -843,6 +872,70 @@ fn run() -> Result<i32, String> {
                 }
                 // SOURCES order: capest, measure, twin, P2, P5B.
                 check_twin_capm(&Texts { p2: &texts[3], measure: &texts[1], p5b: &texts[4], capest: &texts[0] })
+            }
+            ("check-head-green", _) => {
+                let path = args.iter().position(|a| a == "--run").and_then(|i| args.get(i + 1));
+                let path = path.ok_or("check-head-green needs --run FILE, the run.json of tools/head_green.py")?;
+                let commit = commit.ok_or("check-head-green needs --commit SHA")?;
+                let run_json = read_bytes(Path::new(path))?;
+                let has_test = |p: &Path| std::fs::read_to_string(p).is_ok_and(|s| s.contains("#[test]"));
+                let packages: Vec<(String, bool)> = members
+                    .iter()
+                    .map(|m| {
+                        let tests = files_in(&m.dir.join("tests"));
+                        (m.name.clone(), source_files(&m.dir).iter().chain(&tests).any(|p| has_test(p)))
+                    })
+                    .collect();
+                let week1: Vec<String> = files_in(&root.join("tools/week1"))
+                    .iter()
+                    .filter(|p| p.extension().is_some_and(|x| x == "py"))
+                    .filter_map(|p| p.file_stem()?.to_str().map(str::to_owned))
+                    .filter(|s| s.starts_with("test_"))
+                    .collect();
+                let run = head_gate::check_head_green(&String::from_utf8_lossy(&run_json), commit, &packages, &week1);
+                inputs.push(("run.json".to_owned(), run_json));
+                run
+            }
+            ("check-rec-keep", _) => {
+                let issues_in = input(&root, &root.join(".beads/issues.jsonl"))?;
+                let retired_in = input(&root, &root.join("planning/integrate/beads/retired.json"))?;
+                let retired: Vec<String> = match Json::parse(&String::from_utf8_lossy(&retired_in.1)) {
+                    Ok(Json::Obj(pairs)) => {
+                        pairs.into_iter().filter_map(|(_, v)| if let Json::Str(id) = v { Some(id) } else { None }).collect()
+                    }
+                    _ => Vec::new(),
+                };
+                let mut files = std::collections::BTreeMap::new();
+                for dir in files_in(&root.join(head_gate::KEPT)) {
+                    for p in files_in(&dir) {
+                        let name = format!("{}/{}", file_name(&dir), file_name(&p));
+                        let x = input(&root, &p)?;
+                        files.insert(name, x.1.clone());
+                        inputs.push(x);
+                    }
+                }
+                let issues = String::from_utf8_lossy(&issues_in.1).into_owned();
+                inputs.extend([issues_in, retired_in]);
+                head_gate::check_rec_keep(&issues, &retired, &gates, atlas.current, &files)
+            }
+            ("check-tape-ops", _) => {
+                use xtask::tape_gate::{FIXTURE_CLOCKS, MISSES, SCRIPT, check_tape_ops, run_script};
+                let now = match args.iter().position(|a| a == "--now") {
+                    Some(i) => Some(args.get(i + 1).ok_or("--now needs a UTC time")?.as_str()),
+                    None => None,
+                };
+                let dir = root.join("archive/forecasts");
+                let tapes = xtask::anchor_gate::registration_tapes(&dir)?;
+                let fixture = FIXTURE_CLOCKS.map(|t| run_script(&root, Some(t)));
+                let run = check_tape_ops(&run_script(&root, now), &fixture, &tapes);
+                // The verified bytes: the script, the captures it matched, the miss records and every tape.
+                for p in [SCRIPT, MISSES, "archive/first-print/MANIFEST.jsonl"] {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                for p in files_in(&dir).iter().filter(|p| p.extension().is_some_and(|x| x == "jsonl")) {
+                    inputs.push(input(&root, p)?);
+                }
+                run
             }
             ("check-data-rho", _) => {
                 use xtask::datarho_gate::{LANES, RECORD, check_data_rho};

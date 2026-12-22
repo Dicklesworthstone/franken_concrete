@@ -114,7 +114,7 @@ pub struct VerifiedManifestRow {
     pub source_id: String,
     /// Storage location (`repo` or `local`).
     pub store: String,
-    /// Repo-relative or `$BIG_SCRATCH`-prefixed path.
+    /// Repo-relative path, or for a `local` object its place in the object store (`objects/<sha256>/<name>`).
     pub path: String,
     /// Declared byte count.
     pub bytes: u64,

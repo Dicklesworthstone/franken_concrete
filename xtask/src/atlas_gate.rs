@@ -29,6 +29,29 @@ pub const REQUIRED_SOLVER_FAMILIES: [&str; 5] = [
 /// Oracle-only solvers forbidden from production slots (`ADR-ATLAS-04`, R-02).
 pub const ORACLE_ONLY_SOLVERS: [&str; 3] = ["HiGHS", "fsci", "fnx-algorithms"];
 
+/// The solvers that exist, each with a run on a problem whose answer is known. A registry row may say `built` only
+/// for one of these, so the registry cannot admit a solver that nobody has written.
+const BUILT_SOLVERS: [(&str, fn() -> Result<(), String>); 1] =
+    [("exact-rational-two-phase-simplex", simplex_solves_a_known_problem)];
+
+/// Minimize 2x + 3y with x + y ≥ 4 and x ≤ 3: the optimum is x = 3, y = 1, cost 9.
+fn simplex_solves_a_known_problem() -> Result<(), String> {
+    use fconc_core::solver::lp::{Certificate, Program, Row};
+    use fconc_core::units::Rational;
+    let r = Rational::integer;
+    let program = Program {
+        cost: vec![r(2), r(3)],
+        rows: vec![
+            Row { a: vec![r(-1), r(-1)], limit: r(-4) },
+            Row { a: vec![r(1), r(0)], limit: r(3) },
+        ],
+    };
+    match program.solve(100).map_err(|e| format!("{e:?}"))? {
+        Certificate::Optimal { point, cost, .. } if point == [r(3), r(1)] && cost == r(9) => Ok(()),
+        other => Err(format!("{other:?}")),
+    }
+}
+
 /// A row's maturity entries: `(from milestone, index into LEVELS)`, ascending.
 pub type Maturity = Vec<(u8, usize)>;
 
@@ -148,6 +171,7 @@ fn solver_str<'a>(keys: &'a [(String, Value)], k: &str) -> Option<&'a str> {
 /// Validates `registries/solvers.toml` (`ADR-ATLAS-04`, plan P5A §31.3 & §31.6; BD-060):
 /// - every required §31.6 problem family is registered once;
 /// - every production solver resides in `fconc-solve` and never names an oracle-only solver (`HiGHS`, `fsci`, `fnx-algorithms`);
+/// - every family says whether its solver is `built` or `planned`, and a `built` one solves its known problem here;
 /// - every `max_verified_gap_bps` is a canonical non-negative exact base-10 integer string (`INV-UNIT-5`).
 ///
 /// # Errors
@@ -180,6 +204,7 @@ pub fn check_solvers_registry(text: &str) -> Result<CheckRun, String> {
     }
 
     let mut seen = std::collections::BTreeSet::new();
+    let mut built = Vec::new();
     for (table, keys) in &doc.tables {
         if table != "family" {
             run.violations.push(violation(SOLVER_REG, format!("{SOLVERS_TOML}: unexpected table [[{table}]]")));
@@ -203,6 +228,26 @@ pub fn check_solvers_registry(text: &str) -> Result<CheckRun, String> {
         }
         if prod_solver.trim().is_empty() {
             run.violations.push(violation(SOLVER_REG, format!("{SOLVERS_TOML}: family {id} empty production_solver")));
+        }
+        match s(keys, "status") {
+            Some("planned") => {}
+            Some("built") => match BUILT_SOLVERS.iter().find(|(name, _)| *name == prod_solver) {
+                None => run.violations.push(violation(
+                    SOLVER_REG,
+                    format!("{SOLVERS_TOML}: family {id} says {prod_solver:?} is built, and there is no such solver"),
+                )),
+                Some((name, known_problem)) => match known_problem() {
+                    Ok(()) => built.push(format!("{id} by {name}")),
+                    Err(e) => run.violations.push(violation(
+                        SOLVER_REG,
+                        format!("{SOLVERS_TOML}: family {id}: {name} got its known problem wrong: {e}"),
+                    )),
+                },
+            },
+            other => run.violations.push(violation(
+                SOLVER_REG,
+                format!("{SOLVERS_TOML}: family {id} status must be \"built\" or \"planned\", got {other:?}"),
+            )),
         }
         let prod_low = prod_solver.to_ascii_lowercase();
         let mut forbidden_set = std::collections::BTreeSet::new();
@@ -283,9 +328,11 @@ pub fn check_solvers_registry(text: &str) -> Result<CheckRun, String> {
     run.arith.push((
         "solvers".to_owned(),
         format!(
-            "ADR-ATLAS-04 registries/solvers.toml: {}/{} required families admitted in fconc-solve; {} oracle-only solvers kept out of production; violations: {}; pass rule: 0",
+            "ADR-ATLAS-04 registries/solvers.toml: {}/{} required families registered; {} with a built solver, run here on a known problem ({}); the rest planned; {} oracle-only solvers kept out of production; violations: {}; pass rule: 0",
             REQUIRED_SOLVER_FAMILIES.iter().filter(|f| seen.contains(**f)).count(),
             REQUIRED_SOLVER_FAMILIES.len(),
+            built.len(),
+            built.join(", "),
             oracle_only.len(),
             run.violations.len()
         ),
