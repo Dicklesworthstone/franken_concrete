@@ -894,6 +894,19 @@ kill = "none: a table that does not rebuild does not ship"
 fallback = "none: rebuild it from the archived files"
 
 [[gate]]
+id = "GATE-SNAP-01"
+leg = "M1"
+from = "M0"
+section = "§44.14"
+commands = ["check-snap"]
+pass_rule = "In part: the EIA-923 family. archive/twin/ash.json rebuilds byte for byte from rows of EIA's 2025 workbooks and lines of EPA's registry and inventory (tools/twin/ash_table.py --check); tools/twin/test_ash_table.py traces every amount, fuel and position to its row, accounts for all 527 plants that EIA lists, keeps an empty cell apart from a zero, and catches FX-SNAP-01: a missing archive refuses 272, and a renamed heading or a moved column is refused and never read by position. The gate itself adds up the plants against the state and national totals. MSHA, FRS, NEI and GHGRP are read into the plant table under GATE-TWIN-TABLE-01. ECHO, USGS, PPI, C30 and StatCan have no table yet, so the whole gate stays open"
+prerequisites = ["tools/twin/ash_table.py", "tools/twin/plant_table.py", "archive/twin/extract-ash", "python3"]
+data_clock = "every PR; a new EIA or EPA file is a new table"
+ie_allowed = false
+kill = "none: a table that does not rebuild does not ship"
+fallback = "none: rebuild it from the archived files"
+
+[[gate]]
 id = "GATE-TAPE-SETTLE-01"
 leg = "M1"
 from = "M0"

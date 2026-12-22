@@ -413,6 +413,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "terminals_in_table", "terminals", "states", "left_out",
             "limitation",
         ],
+        "FMT-TWIN-ASH-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "year", "unit", "asked", "national", "states",
+            "plants_in_table", "plants", "limitation",
+        ],
         "FMT-GYM-PLAY-OUT-1" => &[
             "scope", "seed", "dispatcher", "rules", "opens", "closes", "plants", "trucks", "orders", "stops", "log",
             "money", "limitation",
@@ -740,7 +744,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
     }
     if id == "FMT-TWIN-PLANTS-OUT-1" {
         fields.push(("plants_fields", Json::str(
-            "Without --id each plant is a short row. With --id the one plant is its whole record: `row` is its line in Mines.txt; `mill_hours` rows are [quarter, hours, average employees, line in MinesProdQuarterly.txt]; each `epa` link names its EPA id, the evidence for it (company, place within 5 km, town, county, or the same EPA site as another link) and its lines in the EPA files; `co2_2023_t.row` counts rows of the greenhouse-gas file from 0.",
+            "Without --id each plant is a short row. With --id the one plant is its whole record: `row` is its line in Mines.txt; `mill_hours` rows are [quarter, hours, average employees, line in MinesProdQuarterly.txt]; each `epa` link names its EPA id, the evidence for it (toxics id, company, place within 5 km, town, county, or the same EPA site as another link) and its lines in the EPA files; `co2_2023_t.row` counts rows of the greenhouse-gas file from 0.",
+        )));
+        fields.push(("emissions_2023", Json::str(
+            "Only with --id: what EPA's 2023 National Emissions Inventory lists for the plant's EIS id, for ten pollutants, in the file's own digits and units (TON is a short ton, LB a pound). `row` is the line in the inventory. A pollutant without a row is not listed there and is not zero. `outlier` is EPA's own flag with the limit it used: `Low` and `High` for the range it gives that facility, `National` for its limit on every facility.",
         )));
         fields.push(("listed_by", Json::str(
             "`MSHA industry code`: primary SIC 324100 and not abandoned. `EPA kiln report`: MSHA codes the id as another industry, its name says cement, and it is the only match for a 2023 kiln report that no coded plant explains.",
@@ -761,6 +768,23 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("left_out", Json::str(
             "Records whose name looks like a cement terminal's and that are not in the table, each with the reason: a cement plant, another product, a duplicate name or a company that is no terminal.",
+        )));
+    }
+    if id == "FMT-TWIN-ASH-OUT-1" {
+        fields.push(("plants_fields", Json::str(
+            "Without --id each power plant is a short row; `sold` and `total` add its kinds of fly ash. With --id the one plant is its whole record: `ash` has one entry per kind (standard boilers, dry flue-gas scrubbing, fluidized beds) with where it went, `burned_mmbtu` the heat of each fuel by EIA's code, and `rows` the rows and lines behind it.",
+        )));
+        fields.push(("amounts", Json::str(
+            "Thousand short tons in the year shown. Null is a cell EIA left empty and is not zero. A negative `stored_onsite` or `stored_offsite` is ash taken back out of storage. `sold_or_used_offsite` is EIA's column `Used Offsite`.",
+        )));
+        fields.push(("main_coal", Json::str(
+            "The coal that gave the plant most heat that year: BIT bituminous, SUB subbituminous, LIG lignite, WC waste coal, RC refined coal. Null means it burned none, so its ash is from the fuels in `burned_mmbtu`, or from coal of earlier years.",
+        )));
+        fields.push(("asked", Json::str(
+            "How many plants EIA's schedule lists, and how the ones outside the table answered: no byproducts, only zeros, or nothing.",
+        )));
+        fields.push(("metres_from_inventory", Json::str(
+            "Only with --id: metres between the registry's position and the one in EPA's 2023 emissions inventory; null if the inventory does not hold the plant. Over 5 km the plant's `notes` say so, and one of the two is wrong.",
         )));
     }
     if id == "FMT-GYM-PLAY-OUT-1" {

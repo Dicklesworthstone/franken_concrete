@@ -20,6 +20,7 @@ mod scorecard;
 mod source_availability;
 mod sources;
 mod time;
+mod ash;
 mod plants;
 mod terminals;
 mod twin;
@@ -1030,6 +1031,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::TwinBounds => return twin::bounds(args),
         Verb::TwinPlants => plants::plants(args)?,
         Verb::TwinTerminals => terminals::terminals(args)?,
+        Verb::TwinAsh => ash::ash(args)?,
         Verb::GymPlay => gym::play(args)?,
         Verb::GymLoads => gym::loads(args)?,
         Verb::GymCompare => gym::compare(args)?,

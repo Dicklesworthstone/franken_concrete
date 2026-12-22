@@ -35,7 +35,7 @@ fn the_committed_table_passes_and_every_planted_failure_is_named() {
     assert!(run.violations[1].detail.contains("missing: [\"2300188\"]"), "{}", run.violations[1].detail);
 
     // A test file that runs nothing exits 0 too.
-    for empty in ["Ran 0 tests in 0.000s\n\nOK\n", "Ran 19 tests in 1.0s\n\nOK (skipped=2)\n", ""] {
+    for empty in ["Ran 0 tests in 0.000s\n\nOK\n", "Ran 27 tests in 1.0s\n\nOK (skipped=3)\n", ""] {
         let run = check_twin_table(&rebuild, &Ok(empty.to_owned()), &table);
         assert_eq!(failures(&run), ["TestsDidNotRun"], "{empty:?}");
     }

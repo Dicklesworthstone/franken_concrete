@@ -12,7 +12,8 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
 `check-ms-dag` (GATE-MS-DAG-01), `check-kill-coherence` (GATE-KILL-COHERENCE-01), `check-numprof`
 (GATE-NUMPROF-01), `check-fq-schema` (GATE-FQ-IFACE-00), `check-sealer-isolation` (GATE-SEAL-01 M0 leg),
 `gen-refusals`, `gen-closure-table` (byte-identical `registries/closure_table.md`, enforced by `check-core-closure`),
-`check-twin-table` (GATE-TWIN-TABLE-01), `check-tape-settle` (GATE-TAPE-SETTLE-01), and `check-all`. Outside
+`check-twin-table` (GATE-TWIN-TABLE-01), `check-twin-term` (GATE-TWIN-TERM-01), `check-snap` (GATE-SNAP-01, in part),
+`check-tape-settle` (GATE-TAPE-SETTLE-01), and `check-all`. Outside
 `check-all` are `check-head-green`, `check-rec-keep`, `check-tape-ops`, `check-gym-loop` (GATE-LOOP-01),
 `check-day-rules` (GATE-DSP-INVAR-01) and `check-twin-load` (GATE-TWIN-LOAD-01). `check-atlas-dag` also checks
 `registries/solvers.toml` (`ADR-ATLAS-04`).

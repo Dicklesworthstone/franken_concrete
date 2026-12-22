@@ -4,9 +4,10 @@
 //! source lines, checks its distances another way and plants the mistakes of `FX-TWIN-TABLE-01`. The gate runs both,
 //! checks that the file they agree on is the one the CLI compiles in, and counts the rows itself.
 //!
-//! Not checked here: the MSHA hours file and EPA's national file are too large for the repository, so the rebuild
-//! starts from unchanged lines copied out of them. One test compares the hours lines with the original; it runs only
-//! where the object store holds that file, and the record says when it was skipped.
+//! Not checked here: the MSHA hours file, EPA's national file and EPA's emissions inventory are too large for the
+//! repository, so the rebuild starts from unchanged lines copied out of them. Two tests compare the hours lines and
+//! the inventory's lines with the originals. They run only where the object store holds those files, and the record
+//! says how many were skipped.
 
 use std::path::Path;
 
@@ -24,8 +25,8 @@ pub const BUILDER: &str = "tools/twin/plant_table.py";
 pub const TESTS: &str = "tools/twin/test_plant_table.py";
 /// The table that `fconc twin plants` compiles in.
 pub const TABLE: &str = "archive/twin/plants.json";
-/// The tests [`TESTS`] holds, less the one that needs the object store.
-pub const TESTS_NEEDED: usize = 18;
+/// The tests [`TESTS`] holds, less the two that need the object store.
+pub const TESTS_NEEDED: usize = 25;
 /// Plants that MSHA types by their quarry and not as `Facility` (§44.13).
 pub const QUARRY_TYPED: [&str; 11] = [
     "2300134", "2300188", "2302171", "2302434", "1200063", "3300161", "3400023", "3401289", "0203243", "1300125",

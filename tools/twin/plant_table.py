@@ -8,8 +8,8 @@
 A plant is a row of MSHA's Mines file with primary SIC 324100 whose status does not start with "Abandoned". One more
 rule finds plants that MSHA files under another industry: a live id with "cement" in its name joins the table when it
 is the one match for a kiln that reported to EPA and that no other plant accounts for. Its `listed_by` says so. Hours
-are the mill rows (subunit 30) of MSHA's quarterly file. The two large files, MSHA-02 and EPA-01, stay in the object
-store; `archive/twin/extract` holds the lines used here, unchanged, each behind its line number in the original.
+are the mill rows (subunit 30) of MSHA's quarterly file. The large files, MSHA-02, EPA-01 and EPA-16, stay in the
+object store; `archive/twin/extract` holds the lines used here, unchanged, each behind its line number in the original.
 
 Links to EPA. Three EPA programs number these plants: greenhouse-gas reporting (E-GGRT), the emissions inventory (EIS)
 and the toxics inventory (TRIS). For each, an EPA site is linked to a plant in the same state on this evidence:
@@ -23,6 +23,10 @@ and the toxics inventory (TRIS). For each, an EPA site is linked to a plant in t
   and are reported as `ambiguous`;
 - or same site, last: EPA files the id under a site that is already linked through another program.
 
+EPA's 2023 inventory of emissions (EPA-16) names the toxics id of each facility. Where that is the plant's toxics id,
+the inventory's own word (`toxics id`) decides which EIS id is the plant's, before any name or distance. Where the two
+files disagree, the plant's notes say so.
+
 A link keeps its evidence. A plant's position is `confirmed` when a linked EPA site is at most 5 km away, `disputed`
 when it is linked but no such site is, and `unchecked` when it has no link to compare. `position_doubt_m` is the
 distance to the nearest linked site: how far the position may be off, never less.
@@ -31,6 +35,10 @@ A plant's `kiln` is `observed` when its greenhouse-gas report for 2023 holds CO2
 which covers kilns only), and `none reported` otherwise. Whether the plant grinds, what it can make and what it made
 are not in these files, so the table does not say. `kilns_closed` holds the 2023 reports of plants that MSHA has since
 listed as abandoned, and `kiln_reports_without_a_plant` the ones that nothing here explains.
+
+`emissions_2023` holds what the inventory lists for the plant's EIS id, in the file's own digits and units (short tons
+or pounds). A pollutant without a row is not in the inventory and is not zero. `outlier` is EPA's own flag with the
+limit it was held against: `Low` and `High` the range EPA gives for that facility, `National` its limit for them all.
 """
 
 import argparse
@@ -55,14 +63,20 @@ OBJECTS = Path.home() / ".local/share/franken_concrete/objects"
 MINES = "5dd42964cebb3b4865aa7a30760e0c09c7b66fdf8400686aa99aea623b2cf35c"
 HOURS = "707cc28b158bd041a656adc241640e0e18dbf7695d131c0d1cd0a7fce68478cc"
 SITES = "74df74f0bc89938e541b442b628adb41db84e0a6e43ddb37e3f32c56fd0dd1d7"
+INVENTORY = "b938b10ecb83acfac37ebefc1a4d86b383144ee6f473cd0902d6b0343d6cffcd"
 CARBON = "37d5aeed373cd6f17892e9df688beed708b264a5a747975d588e05df71dbf0c5"
 MINES_ZIP = ROOT / f"archive/first-print/2026-12-01/MSHA-01/{MINES}/Mines.zip"
 HOURS_ZIP = OBJECTS / HOURS / "MinesProdQuarterly.zip"
 SITES_ZIP = OBJECTS / SITES / "national_combined.zip"
+INVENTORY_ZIP = OBJECTS / INVENTORY / "eis_report_38234_2023NEI_facility_summary_21jul2026.zip"
+INVENTORY_CSV = "emis_sum_fac_38234.csv"
 CARBON_JSON = ROOT / "planning/research/R6_samples/EPA-GHGRP/envirofacts_H_SUBPART_LEVEL_INFORMATION_RY2023.json"
 
 FIRST_YEAR = 2023
 PROGRAMS = ("E-GGRT", "EIS", "TRIS")
+# The inventory's code of each pollutant shown: the common ones, then ammonia, mercury, hydrochloric acid and lead.
+POLLUTANTS = ("NOX", "SO2", "CO", "VOC", "PM10-PRI", "PM25-PRI", "NH3", "7439976", "7647010", "7439921")
+LIMITS = {"Low": "outlier minimum", "High": "outlier maximum", "National": "national maximum"}
 NEAR_M = 5_000
 SAME_SPOT_M = 1_000
 QUARRY_HOURS = 20_000
@@ -243,7 +257,7 @@ def link(plants, sites):
         for (mine, (_, m)), (key, s) in itertools.product(plants.items(), sites.items()):
             if s["program"] != program or s["state"] != m["STATE"]:
                 continue
-            if not any(words(n) in words(s["name"]) for n in COMPANIES.get(m["CURRENT_CONTROLLER_NAME"], ())):
+            if not named(m, s):
                 continue
             here = position(m["LATITUDE"], m["LONGITUDE"], mine)
             metres[mine, key] = apart = geodesic_m(here, s["position"]) if s["position"] else None
@@ -264,6 +278,16 @@ def link(plants, sites):
                 elif fact == "county":
                     ambiguous.setdefault(program, {}).setdefault(mine, []).append(sites[key]["id"])
         links[program] = found
+    stated = {s["toxics"]: key for key, s in sites.items() if s["toxics"]}
+    for mine, (toxic, _, _) in links["TRIS"].items():
+        key = stated.get(sites[toxic]["id"])
+        if key is None or any(key == k for other, (k, _, _) in links["EIS"].items() if other != mine):
+            continue
+        m, s = plants[mine][1], sites[key]
+        apart = geodesic_m(position(m["LATITUDE"], m["LONGITUDE"], mine), s["position"]) if s["position"] else None
+        links["EIS"][mine] = key, ["toxics id"] + (["company"] if named(m, s) else []) + (
+            ["place"] if apart is not None and apart <= NEAR_M else []) + shared(m, s), apart
+        ambiguous.get("EIS", {}).pop(mine, None)
     for key, s in sites.items():
         here = links[s["program"]]
         for mine in plants:
@@ -277,6 +301,11 @@ def link(plants, sites):
     return links, ambiguous
 
 
+def named(m, s):
+    """Whether the site's name in its own program holds a name of the plant's controlling company."""
+    return any(words(n) in words(s["name"]) for n in COMPANIES.get(m["CURRENT_CONTROLLER_NAME"], ()))
+
+
 def shared(m, s):
     """Which of the town and the county both files name alike."""
     return (["town"] if words(m["NEAREST_TOWN"]) == s["town"] else []) + (
@@ -284,10 +313,16 @@ def shared(m, s):
 
 
 def epa_sites():
-    """The cement-coded EPA sites that hold an id in one of PROGRAMS: {program:id -> facts}."""
+    """The cement-coded EPA sites that hold an id in one of PROGRAMS: {program:id -> facts}.
+
+    A toxics id that starts with TRI_OFFSITE_ stands for a place that received somebody's waste, and is no plant's own.
+    """
+    emitters = inventory()
     places = {r["REGISTRY_ID"]: (n, r) for n, r in read_rows(EXTRACT / "frs_facility.csv", ",")}
     sites = {}
     for n, r in read_rows(EXTRACT / "frs_program.csv", ","):
+        if r["PGM_SYS_ID"].startswith("TRI_OFFSITE_"):
+            continue
         line, place = places[r["REGISTRY_ID"]]
         key = f"{r['PGM_SYS_ACRNM']}:{r['PGM_SYS_ID']}"
         if key in sites:
@@ -298,9 +333,32 @@ def epa_sites():
             "state": place["STATE_CODE"], "name": r["PRIMARY_NAME"], "town": words(place["CITY_NAME"]),
             "counties": {county(x["COUNTY_NAME"]) for x in (place, r) if x["COUNTY_NAME"]},
             "at": at, "position": tuple(map(float, at)) if all(at) else None,
+            "toxics": emitters.get(r["PGM_SYS_ID"], {}).get("toxics", "") if r["PGM_SYS_ACRNM"] == "EIS" else "",
             "rows": {"facility": str(line), "program": str(n)},
         }
     return sites
+
+
+def inventory():
+    """{EIS id: its toxics id and what it emitted in 2023}, from EPA's inventory."""
+    found, owner = {}, {}
+    for n, r in read_rows(EXTRACT / "nei_facility.csv", ","):
+        eis, toxics = r["eis facility id"], r["tri facility id"]
+        if toxics and owner.setdefault(toxics, eis) != eis:
+            raise Refusal(f"the inventory gives the toxics id {toxics} to EIS {owner[toxics]} and to EIS {eis}")
+        site = found.setdefault(eis, {"toxics": toxics, "emissions": {}})
+        code, amount = r["pollutant code"], r["total emissions"]
+        if code in site["emissions"]:
+            raise Refusal(f"the inventory lists {code} of EIS {eis} twice; line {n} is the second")
+        if r["reporting period"] != "A" or r["data set"] != "2023NEI" or not re.fullmatch(r"\d*\.?\d+", amount):
+            raise Refusal(f"line {n} of the inventory is not a yearly amount for 2023: {amount!r}")
+        site["emissions"][code] = {
+            "pollutant": code, "name": r["pollutant desc"], "amount": "0" + amount if amount[0] == "." else amount,
+            "unit": r["emissions uom"], "row": str(n),
+            "outlier": None if r["outlier?"] == "No" else {
+                "flag": r["outlier?"], "limit": r[LIMITS[r["outlier?"]]]},
+        }
+    return found
 
 
 def carbon():
@@ -313,7 +371,7 @@ def carbon():
 
 def build(rows=None):
     """The table, from files in this repository only."""
-    rows, sites, co2 = mines() if rows is None else rows, epa_sites(), carbon()
+    rows, sites, co2, emitters = mines() if rows is None else rows, epa_sites(), carbon(), inventory()
     plants = census(rows, lambda r: coded(r) and live(r))
     renamed = census(rows, lambda r: not coded(r) and live(r) and r["LATITUDE"])
     shut = census(rows, lambda r: coded(r) and not live(r) and r["LATITUDE"])
@@ -350,7 +408,8 @@ def build(rows=None):
         "last_evidence_us": micros(max(s["captured_at"] for s in SOURCES.values() if s["captured_at"])),
         "sources": SOURCES,
         "extracts": {p.name: sha256(p) for p in sorted(EXTRACT.iterdir())},
-        "plants": [describe(i, plants, links, ambiguous, sites, co2, sorted(hours.get(i, [])), apart) for i in plants],
+        "plants": [describe(i, plants, links, ambiguous, sites, co2, emitters, sorted(hours.get(i, [])), apart)
+                   for i in plants],
         "kilns_closed": sorted(closed, key=lambda c: c["msha_id"]),
         "kiln_reports_without_a_plant": [
             {"ghgrp_id": i, "name": sites[f"E-GGRT:{i}"]["name"], "state": sites[f"E-GGRT:{i}"]["state"],
@@ -380,7 +439,7 @@ def shown(metres):
     return None if metres < SAME_SPOT_M else str(round(metres))
 
 
-def describe(mine, plants, links, ambiguous, sites, co2, quarters, apart):
+def describe(mine, plants, links, ambiguous, sites, co2, emitters, quarters, apart):
     line, m = plants[mine]
     epa, notes, off = {}, [], []
     for program in PROGRAMS:
@@ -397,6 +456,10 @@ def describe(mine, plants, links, ambiguous, sites, co2, quarters, apart):
             off.append(metres)
             if metres > NEAR_M:
                 notes.append(f"EPA {program} {s['id']} is {round(metres)} m away")
+    toxics = sites[links["EIS"][mine][0]]["toxics"] if mine in links["EIS"] else ""
+    if toxics and toxics != epa.get("TRIS", {}).get("id"):
+        notes.append(f"EPA's 2023 inventory gives EIS {epa['EIS']['id']} another toxics id, {toxics}")
+    emitted_by = emitters.get(epa["EIS"]["id"], {"emissions": {}})["emissions"] if "EIS" in epa else {}
     notes += [f"MSHA id {o} has the same position to within 1 km"
               for o in plants if o != mine and apart[frozenset((mine, o))] < SAME_SPOT_M]
     notes += [f"EPA {q} {' or '.join(ids[mine])} may be this plant" for q, ids in ambiguous.items() if mine in ids]
@@ -413,6 +476,7 @@ def describe(mine, plants, links, ambiguous, sites, co2, quarters, apart):
         "mine_type": m["CURRENT_MINE_TYPE"], "status": m["CURRENT_MINE_STATUS"], "status_date": m["CURRENT_STATUS_DT"],
         "shown_as": "quarry" if m["CURRENT_MINE_TYPE"] != "Facility" and recent < QUARRY_HOURS else "cement plant",
         "kiln": "observed" if emitted and float(emitted["tonnes"]) > 0 else "none reported", "co2_2023_t": emitted,
+        "emissions_2023": [emitted_by[code] for code in POLLUTANTS if code in emitted_by],
         "epa": epa, "mill_hours": quarters,
     }
 
@@ -429,6 +493,8 @@ SOURCES = {
     "EPA-01": source(SITES, "national_combined.zip", "NATIONAL_FACILITY_FILE.CSV and NATIONAL_PROGRAM_FILE.CSV",
                      "2026-12-22T16:52:06.761649Z",
                      "https://ordsext.epa.gov/FLA/www3/state_files/national_combined.zip"),
+    "EPA-16": source(INVENTORY, INVENTORY_ZIP.name, INVENTORY_CSV, "2026-11-30T00:50:09.463103Z",
+                     "https://gaftp.epa.gov/air/nei/2023/data_summaries/" + INVENTORY_ZIP.name),
     # The capture time of this file was not recorded; the first commit that holds it is the latest it can be.
     "EPA-09": source(CARBON, CARBON_JSON.name, "rows counted from 0", None,
                      "https://data.epa.gov/efservice/H_SUBPART_LEVEL_INFORMATION/REPORTING_YEAR/=/2023/JSON"),
@@ -450,7 +516,7 @@ def encode(table):
 
 
 def extract():
-    """Copy the lines this table needs out of the two large archives, unchanged, each behind its line number."""
+    """Copy the lines this table needs out of the large archives, unchanged, each behind its line number."""
     with multiprocessing.get_context("spawn").Pool(3) as pool:
         archives = HOURS_ZIP, SITES_ZIP
         for path, digest, found in zip(archives, (HOURS, SITES), pool.map(sha256, archives)):
@@ -484,6 +550,29 @@ def extract():
         text = header.decode("latin-1") + "".join(f"{n}\t{line.decode('latin-1')}" for n, line in lines)
         (EXTRACT / name).write_text(text, encoding="utf-8", newline="")
         print(f"{name}: {len(lines)} lines")
+    extract_inventory()
+
+
+def extract_inventory():
+    """The inventory's lines for every EIS id in frs_program.csv and for every facility coded as cement."""
+    if sha256(INVENTORY_ZIP) != INVENTORY:
+        raise Refusal(f"{INVENTORY_ZIP} is not the archived file")
+    program = read_rows(EXTRACT / "frs_program.csv", ",")
+    ids = {r["PGM_SYS_ID"] for _, r in program if r["PGM_SYS_ACRNM"] == "EIS"}
+    raw, kept = {i.encode() for i in ids}, 0
+    with zipfile.ZipFile(INVENTORY_ZIP) as z, z.open(INVENTORY_CSV) as f:
+        text = f.readline().decode("latin-1")
+        fields = next(csv.reader([text]))
+        for n, line in enumerate(f, 2):
+            # A cheap look first; a quoted comma before the id can only move it to the right.
+            if b",327310," not in line and raw.isdisjoint(line.split(b",", 10)[:10]):
+                continue
+            r = dict(zip(fields, next(csv.reader([line.decode("latin-1")])), strict=True))
+            ours = r["primary naics code"] == "327310" or r["eis facility id"] in ids
+            if ours and r["pollutant code"] in POLLUTANTS:
+                text, kept = text + f"{n}\t{line.decode('latin-1')}", kept + 1
+    (EXTRACT / "nei_facility.csv").write_text(text, encoding="utf-8", newline="")
+    print(f"nei_facility.csv: {kept} lines")
 
 
 def scan(archive, member, delimiter, column, wanted):

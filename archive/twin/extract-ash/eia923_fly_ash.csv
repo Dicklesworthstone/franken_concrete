@@ -1,0 +1,1271 @@
+Year,Plant ID,By Product Description,Disposal Landfill,Disposal Ponds,Disposal Offsite,Sold,Used Onsite,Used Offsite,Stored Onsite,Stored Offsite,Total,No Byproducts
+6	2025,3,Fly ash from standard boiler/PCD units,.,.,.,31.7,.,.,.,.,31.7,N
+7	2025,3,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+8	2025,3,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+16	2025,10,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+17	2025,10,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+18	2025,10,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+26	2025,26,Fly ash from standard boiler/PCD units,.,.,.,239,.,.,.,.,239,
+29	2025,59,Fly ash from standard boiler/PCD units,.,.,.,11.8,.,.,.,.,11.8,
+32	2025,60,Fly ash from standard boiler/PCD units,.,.,.,.,.,22,.,.,22,
+33	2025,60,Fly ash from units with dry FGD,.,.,.,24,.,.,.,.,24,
+36	2025,108,Fly ash from units with dry FGD,43.3,.,.,6.9,.,.,.,.,50.2,
+39	2025,113,Fly ash from standard boiler/PCD units,.,0,.,32.700000000000003,.,.,.,.,32.700000000000003,N
+40	2025,113,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+41	2025,113,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+49	2025,117,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+50	2025,117,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+51	2025,117,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+59	2025,126,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+60	2025,126,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+61	2025,126,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+69	2025,130,Fly ash from standard boiler/PCD units,167.4,.,.,204.9,.,.,8.8000000000000007,.,381.1,
+72	2025,136,Fly ash from standard boiler/PCD units,40,.,.,101.9,.,.,.,.,141.9,
+75	2025,141,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+76	2025,141,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+77	2025,141,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+85	2025,147,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+86	2025,147,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+87	2025,147,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+95	2025,160,Fly ash from standard boiler/PCD units,.,0,.,22,.,.,.,.,22,
+96	2025,160,Fly ash from units with dry FGD,.,0,.,.,.,.,.,.,0,
+97	2025,160,Fly ash from FBC units,.,0,.,.,.,.,.,.,0,
+104	2025,165,Fly ash from standard boiler/PCD units,18,.,.,42,.,9,.,.,69,
+107	2025,260,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+108	2025,260,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+109	2025,260,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+117	2025,298,Fly ash from standard boiler/PCD units,.,.,.,171.1,.,.,.,.,171.1,
+122	2025,315,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+123	2025,315,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+124	2025,315,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+132	2025,335,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+133	2025,335,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+134	2025,335,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+142	2025,350,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+143	2025,350,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+144	2025,350,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+152	2025,358,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+153	2025,358,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+154	2025,358,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+162	2025,389,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+163	2025,389,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+164	2025,389,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+172	2025,400,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+173	2025,400,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+174	2025,400,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+182	2025,404,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+183	2025,404,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+184	2025,404,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+192	2025,408,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+193	2025,408,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+194	2025,408,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+202	2025,469,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+203	2025,469,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+204	2025,469,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+212	2025,470,Fly ash from units with dry FGD,127.2,.,.,13.3,.,.,.,.,140.5,
+214	2025,525,Fly ash from units with dry FGD,162.69999999999999,.,.,.,.,.,.,.,162.69999999999999,
+216	2025,533,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+217	2025,533,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+218	2025,533,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+226	2025,546,Fly ash from standard boiler/PCD units,.,.,1,.,.,.,.,.,1,
+228	2025,562,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,0.1,.,0.1,
+230	2025,564,Fly ash from standard boiler/PCD units,104.3,.,.,82.6,.,.,.,.,186.9,
+233	2025,594,Fly ash from units with dry FGD,13,.,.,.,.,.,.,.,13,
+236	2025,602,Fly ash from standard boiler/PCD units,26.9,.,.,9.1,.,.,.,.,36,N
+237	2025,602,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+238	2025,602,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+246	2025,609,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+247	2025,609,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+248	2025,609,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+256	2025,612,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+257	2025,612,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+258	2025,612,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+266	2025,617,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+267	2025,617,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+268	2025,617,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+276	2025,619,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+277	2025,619,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+278	2025,619,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+286	2025,620,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+287	2025,620,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+288	2025,620,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+296	2025,621,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+297	2025,621,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+298	2025,621,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+306	2025,628,Fly ash from standard boiler/PCD units,11.8,.,.,125.2,.,.,.,.,137,
+311	2025,634,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+312	2025,634,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+313	2025,634,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+321	2025,641,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+322	2025,641,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+323	2025,641,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+331	2025,643,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+332	2025,643,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+333	2025,643,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+341	2025,645,Fly ash from standard boiler/PCD units,.,.,2.2999999999999998,.,.,.,.,.,2.2999999999999998,
+345	2025,663,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+346	2025,663,Fly ash from units with dry FGD,0.1,.,.,.,.,.,.,.,0.1,N
+347	2025,663,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+355	2025,667,Fly ash from FBC units,0,0,51.1,0,0,0,47.5,0,98.6,
+358	2025,676,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+359	2025,676,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+360	2025,676,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+368	2025,703,Fly ash from standard boiler/PCD units,0,.,.,359.6,.,.,.,.,359.6,
+371	2025,710,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+372	2025,710,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+373	2025,710,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+381	2025,765,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+382	2025,765,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+383	2025,765,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+391	2025,766,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+392	2025,766,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+393	2025,766,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+401	2025,876,Fly ash from units with dry FGD,.,.,43.5,.,.,.,.,.,43.5,
+403	2025,879,Fly ash from standard boiler/PCD units,.,.,96.8,.,.,.,.,.,96.8,
+405	2025,883,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+406	2025,883,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+407	2025,883,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+415	2025,889,Fly ash from FBC units,.,.,.,8.6999999999999993,75,0,.,.,83.7,
+418	2025,963,Fly ash from standard boiler/PCD units,.,.,32,9,.,.,.,.,41,
+421	2025,976,Fly ash from standard boiler/PCD units,.,.,17,.,.,.,.,.,17,
+423	2025,983,Fly ash from standard boiler/PCD units,107.8,.,.,77.400000000000006,.,.,.,.,185.2,
+427	2025,990,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+428	2025,990,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+429	2025,990,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+437	2025,991,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+438	2025,991,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+439	2025,991,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+450	2025,997,Fly ash from standard boiler/PCD units,.,.,58.9,.,.,.,.,.,58.9,N
+451	2025,997,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+452	2025,997,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+460	2025,1001,Fly ash from standard boiler/PCD units,.,.,.,114,.,.,.,.,114,
+467	2025,1012,Fly ash from standard boiler/PCD units,.,.,27,.,.,7.2,.,.,34.200000000000003,
+471	2025,1073,Fly ash from standard boiler/PCD units,.,.,2.2000000000000002,7.2,.,.,.,.,9.4,N
+472	2025,1073,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+473	2025,1073,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+481	2025,1082,Fly ash from standard boiler/PCD units,.,.,.,48.1,.,.,.,.,48.1,
+485	2025,1091,Fly ash from standard boiler/PCD units,0,.,.,30.7,.,.,.,.,30.7,
+488	2025,1104,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+489	2025,1104,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+490	2025,1104,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+498	2025,1122,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,0.5,.,0.5,
+500	2025,1167,Fly ash from standard boiler/PCD units,.,.,0.9,18.7,.,.,.,.,19.600000000000001,
+504	2025,1233,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+505	2025,1233,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+506	2025,1233,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+514	2025,1239,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+515	2025,1239,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+516	2025,1239,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+524	2025,1241,Fly ash from standard boiler/PCD units,151.80000000000001,.,.,53,.,.,.,.,204.8,N
+525	2025,1241,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+526	2025,1241,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+534	2025,1250,Fly ash from units with dry FGD,15.2,.,.,16.3,.,.,.,.,31.5,
+537	2025,1355,Fly ash from standard boiler/PCD units,46,.,.,.,.,.,.,.,46,
+540	2025,1356,Fly ash from standard boiler/PCD units,338,.,.,35,.,.,.,.,373,
+543	2025,1364,Fly ash from standard boiler/PCD units,112,.,.,149,.,.,.,.,261,
+547	2025,1378,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+548	2025,1378,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+549	2025,1378,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+557	2025,1379,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+558	2025,1379,Fly ash from units with dry FGD,258,.,.,.,.,.,.,.,258,N
+559	2025,1379,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+567	2025,1384,Fly ash from units with dry FGD,28.3,.,.,.,.,.,.,.,28.3,
+570	2025,1391,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+571	2025,1391,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+572	2025,1391,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+580	2025,1393,Fly ash from standard boiler/PCD units,0.8,.,.,24.5,.,.,.,.,25.3,
+583	2025,1402,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+584	2025,1402,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+585	2025,1402,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+593	2025,1403,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+594	2025,1403,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+595	2025,1403,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+603	2025,1507,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,0.1,.,0.1,N
+604	2025,1507,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+605	2025,1507,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+613	2025,1571,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+614	2025,1571,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+615	2025,1571,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+623	2025,1572,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+624	2025,1572,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+625	2025,1572,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+633	2025,1573,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+634	2025,1573,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+635	2025,1573,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+643	2025,1599,Fly ash from standard boiler/PCD units,.,.,204,0,.,.,112,.,316,N
+644	2025,1599,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+645	2025,1599,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+653	2025,1702,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+654	2025,1702,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+655	2025,1702,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+663	2025,1710,Fly ash from units with dry FGD,185.7,.,.,7.2,.,.,.,.,192.9,
+666	2025,1733,Fly ash from units with dry FGD,.,0,301.89999999999998,44.9,.,.,.,.,346.8,
+670	2025,1893,Fly ash from standard boiler/PCD units,.,.,.,37.700000000000003,.,.,.,.,37.700000000000003,
+671	2025,1893,Fly ash from units with dry FGD,126.6,.,.,.,.,.,.,.,126.6,
+674	2025,1915,Fly ash from units with dry FGD,.,.,20,.,.,.,.,.,20,
+676	2025,2049,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+677	2025,2049,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+678	2025,2049,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+686	2025,2079,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+687	2025,2079,Fly ash from units with dry FGD,.,.,62.1,.,.,.,.,.,62.1,N
+688	2025,2079,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+696	2025,2098,Fly ash from units with dry FGD,.,.,2.9,.,.,.,.,.,2.9,
+699	2025,2103,Fly ash from standard boiler/PCD units,10,0,0,258,5,0,0,0,273,
+701	2025,2107,Fly ash from standard boiler/PCD units,54,0,0,0,3,0,0,0,57,
+704	2025,2167,Fly ash from standard boiler/PCD units,76.400000000000006,0,0,0,0,1.5,0,0,77.900000000000006,
+706	2025,2168,Fly ash from standard boiler/PCD units,23.6,.,.,95.1,.,0,0,.,118.7,
+708	2025,2240,Fly ash from standard boiler/PCD units,.,.,.,3.1,.,.,13.9,.,17,
+711	2025,2277,Fly ash from standard boiler/PCD units,5.5,.,.,.,.,2.7,.,.,8.1999999999999993,
+713	2025,2291,Fly ash from standard boiler/PCD units,.,.,21.8,13.7,.,.,0,0,35.5,
+715	2025,2322,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+716	2025,2322,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+717	2025,2322,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+725	2025,2330,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+726	2025,2330,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+727	2025,2330,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+735	2025,2336,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+736	2025,2336,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+737	2025,2336,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+745	2025,2364,Fly ash from standard boiler/PCD units,5,.,.,.,.,.,.,.,5,
+749	2025,2367,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+750	2025,2367,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+751	2025,2367,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+759	2025,2398,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+760	2025,2398,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+761	2025,2398,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+769	2025,2406,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+770	2025,2406,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+771	2025,2406,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+779	2025,2411,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+780	2025,2411,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+781	2025,2411,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+789	2025,2442,Fly ash from standard boiler/PCD units,.,430.6,.,307.5,.,.,.,.,738.1,
+793	2025,2444,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+794	2025,2444,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+795	2025,2444,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+803	2025,2446,Fly ash from standard boiler/PCD units,0,0,0,0,0,0,0,0,0,Y
+804	2025,2446,Fly ash from units with dry FGD,0,0,0,0,0,0,0,0,0,Y
+805	2025,2446,Fly ash from FBC units,0,0,0,0,0,0,0,0,0,Y
+813	2025,2450,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+814	2025,2450,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+815	2025,2450,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+823	2025,2454,Fly ash from standard boiler/PCD units,0,0,0,0,0,0,0,0,0,Y
+824	2025,2454,Fly ash from units with dry FGD,0,0,0,0,0,0,0,0,0,Y
+825	2025,2454,Fly ash from FBC units,0,0,0,0,0,0,0,0,0,Y
+833	2025,2493,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+834	2025,2493,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+835	2025,2493,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+843	2025,2500,Fly ash from standard boiler/PCD units,0,0,0,0,0,0,0,0,0,N
+844	2025,2500,Fly ash from units with dry FGD,0,0,0,0,0,0,0,0,0,N
+845	2025,2500,Fly ash from FBC units,0,0,0,0,0,0,0,0,0,N
+853	2025,2511,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+854	2025,2511,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+855	2025,2511,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+863	2025,2516,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+864	2025,2516,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+865	2025,2516,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+873	2025,2517,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+874	2025,2517,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+875	2025,2517,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+883	2025,2539,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+884	2025,2539,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+885	2025,2539,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+893	2025,2594,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,0.4,.,0.4,
+895	2025,2625,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+896	2025,2625,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+897	2025,2625,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+905	2025,2706,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+906	2025,2706,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+907	2025,2706,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+915	2025,2712,Fly ash from standard boiler/PCD units,441,.,.,31.1,.,.,.,.,472.1,
+919	2025,2720,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+920	2025,2720,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+921	2025,2720,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+929	2025,2721,Fly ash from standard boiler/PCD units,137,.,.,.,.,.,.,.,137,
+933	2025,2723,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+934	2025,2723,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+935	2025,2723,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+943	2025,2727,Fly ash from standard boiler/PCD units,200,.,.,6.6,.,.,.,.,206.6,
+947	2025,2817,Fly ash from standard boiler/PCD units,.,.,89.5,2.6,.,.,.,.,92.1,
+950	2025,2823,Fly ash from standard boiler/PCD units,166.6,.,.,.,.,.,.,.,166.6,N
+951	2025,2823,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+952	2025,2823,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+960	2025,2828,Fly ash from standard boiler/PCD units,150.80000000000001,.,.,174.8,.,.,.,.,325.60000000000002,
+964	2025,2832,Fly ash from standard boiler/PCD units,.,33.5,.,165.3,.,.,.,.,198.8,
+968	2025,2876,Fly ash from standard boiler/PCD units,115,.,.,.,.,.,.,.,115,
+972	2025,2878,Fly ash from FBC units,.,.,98,.,.,12.7,.,.,110.7,
+976	2025,2952,Fly ash from standard boiler/PCD units,.,.,12.6,35.5,.,.,.,.,48.1,
+978	2025,2956,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+979	2025,2956,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+980	2025,2956,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+988	2025,2963,Fly ash from standard boiler/PCD units,0,.,.,20.7,10.7,.,.,.,31.4,
+990	2025,3118,Fly ash from standard boiler/PCD units,94,.,.,10,.,.,.,.,104,
+993	2025,3130,Fly ash from FBC units,.,.,.,.,.,2428,.,.,2428,
+995	2025,3131,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+996	2025,3131,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+997	2025,3131,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1005	2025,3136,Fly ash from standard boiler/PCD units,113,.,.,.,.,3,.,.,116,
+1009	2025,3140,Fly ash from standard boiler/PCD units,17.8,.,.,26.7,.,1.5,.,.,46,
+1014	2025,3148,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1015	2025,3148,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1016	2025,3148,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1024	2025,3149,Fly ash from standard boiler/PCD units,.,.,.,86.1,.,.,.,.,86.1,
+1026	2025,3236,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1027	2025,3236,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1028	2025,3236,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1036	2025,3264,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1037	2025,3264,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1038	2025,3264,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1046	2025,3287,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1047	2025,3287,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1048	2025,3287,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1056	2025,3297,Fly ash from standard boiler/PCD units,122.2,.,.,0.4,.,.,.,.,122.6,N
+1057	2025,3297,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+1058	2025,3297,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1066	2025,3298,Fly ash from standard boiler/PCD units,100.2,.,.,4.9000000000000004,.,.,.,.,105.1,N
+1067	2025,3298,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+1068	2025,3298,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1076	2025,3393,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1077	2025,3393,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1078	2025,3393,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1086	2025,3399,Fly ash from standard boiler/PCD units,182,.,.,111,.,.,.,.,293,
+1089	2025,3403,Fly ash from units with dry FGD,310,.,.,.,.,.,.,.,310,
+1092	2025,3405,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1093	2025,3405,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1094	2025,3405,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1102	2025,3407,Fly ash from standard boiler/PCD units,41,.,.,80,.,.,.,.,121,
+1105	2025,3441,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1106	2025,3441,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1107	2025,3441,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1115	2025,3457,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1116	2025,3457,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1117	2025,3457,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1125	2025,3459,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1126	2025,3459,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1127	2025,3459,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1135	2025,3460,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,0,Y
+1136	2025,3460,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,0,Y
+1137	2025,3460,Fly ash from FBC units,.,.,.,.,.,.,.,.,0,Y
+1145	2025,3469,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1146	2025,3469,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1147	2025,3469,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1155	2025,3470,Fly ash from standard boiler/PCD units,60.9,.,.,247.5,.,.,.,.,308.39999999999998,
+1159	2025,3484,Fly ash from standard boiler/PCD units,0,0,0,0,0,0,0,0,0,
+1160	2025,3484,Fly ash from units with dry FGD,0,0,0,0,0,0,0,0,0,
+1161	2025,3484,Fly ash from FBC units,0,0,0,0,0,0,0,0,0,
+1168	2025,3485,Fly ash from standard boiler/PCD units,0,0,0,0,0,0,0,0,0,
+1169	2025,3485,Fly ash from units with dry FGD,0,0,0,0,0,0,0,0,0,
+1170	2025,3485,Fly ash from FBC units,0,0,0,0,0,0,0,0,0,
+1177	2025,3491,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1178	2025,3491,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1179	2025,3491,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1188	2025,3612,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1189	2025,3612,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1190	2025,3612,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1198	2025,3628,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1199	2025,3628,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1200	2025,3628,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1208	2025,3648,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1209	2025,3648,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1210	2025,3648,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1218	2025,3775,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1219	2025,3775,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1220	2025,3775,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1228	2025,3804,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1229	2025,3804,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1230	2025,3804,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1238	2025,3845,Fly ash from standard boiler/PCD units,0,0,0,106.8,0,0,0,0,106.8,
+1241	2025,3935,Fly ash from standard boiler/PCD units,256.8,.,.,60,.,.,.,.,316.8,
+1244	2025,3943,Fly ash from standard boiler/PCD units,.,.,.,.,.,203.9,.,.,203.9,
+1247	2025,3944,Fly ash from standard boiler/PCD units,53.1,.,.,.,346.1,.,.,.,399.2,
+1250	2025,3948,Fly ash from standard boiler/PCD units,173.1,.,.,3.5,.,.,.,.,176.6,
+1253	2025,3954,Fly ash from standard boiler/PCD units,178.9,.,.,.,.,.,.,.,178.9,
+1256	2025,4040,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1257	2025,4040,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1258	2025,4040,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1266	2025,4041,Fly ash from standard boiler/PCD units,1.1000000000000001,.,.,33.9,.,.,.,.,35,
+1270	2025,4042,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1271	2025,4042,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1272	2025,4042,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1280	2025,4050,Fly ash from standard boiler/PCD units,.,.,0.2,45,.,.,.,.,45.2,N
+1281	2025,4050,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+1282	2025,4050,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1290	2025,4078,Fly ash from standard boiler/PCD units,.,.,.,23.5,.,.,.,.,23.5,N
+1291	2025,4078,Fly ash from units with dry FGD,.,.,61,.,.,68.3,59.3,.,188.6,N
+1292	2025,4078,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1300	2025,4125,Fly ash from FBC units,.,4.4000000000000004,.,0,.,.,.,.,4.4000000000000004,
+1302	2025,4158,Fly ash from standard boiler/PCD units,32.1,.,.,.,.,.,.,.,32.1,
+1303	2025,4158,Fly ash from units with dry FGD,82.2,.,.,.,.,.,.,.,82.2,
+1306	2025,4162,Fly ash from standard boiler/PCD units,.,.,.,30.8,.,.,.,.,30.8,
+1309	2025,4271,Fly ash from standard boiler/PCD units,0,0,9.1999999999999993,30.2,0,0,0,0,39.4,
+1310	2025,4271,Fly ash from units with dry FGD,0,0,0,0,0,0,0,0,0,
+1311	2025,4271,Fly ash from FBC units,0,0,0,0,0,0,0,0,0,
+1318	2025,4939,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1319	2025,4939,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1320	2025,4939,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1328	2025,4940,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1329	2025,4940,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1330	2025,4940,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1338	2025,6002,Fly ash from standard boiler/PCD units,.,.,2.1,405.3,.,.,.,.,407.4,
+1342	2025,6004,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,26.3,.,26.3,
+1346	2025,6009,Fly ash from standard boiler/PCD units,13.6,.,.,69.2,.,.,.,.,82.8,
+1348	2025,6017,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,0,
+1349	2025,6017,Fly ash from units with dry FGD,.,74.7,.,9.9,.,.,.,.,84.6,
+1354	2025,6021,Fly ash from standard boiler/PCD units,.,.,.,161,.,.,.,.,161,
+1355	2025,6021,Fly ash from units with dry FGD,.,.,48,.,.,.,.,.,48,
+1358	2025,6030,Fly ash from standard boiler/PCD units,0,.,.,532.70000000000005,24.4,1.2,37.700000000000003,.,596,
+1363	2025,6034,Fly ash from standard boiler/PCD units,55.5,.,.,58.6,.,.,.,.,114.1,
+1365	2025,6035,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1366	2025,6035,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1367	2025,6035,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1375	2025,6041,Fly ash from standard boiler/PCD units,181.8,.,.,.,.,.,.,.,181.8,
+1376	2025,6041,Fly ash from FBC units,670.4,.,.,.,.,.,.,.,670.4,
+1382	2025,6042,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1383	2025,6042,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1384	2025,6042,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1392	2025,6043,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1393	2025,6043,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1394	2025,6043,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1402	2025,6055,Fly ash from standard boiler/PCD units,.,.,25.1,22.9,.,.,.,.,48,
+1403	2025,6055,Fly ash from units with dry FGD,.,.,1.6,.,.,.,.,.,1.6,
+1406	2025,6064,Fly ash from units with dry FGD,.,.,15.3,.,.,23.6,.,.,38.9,
+1408	2025,6065,Fly ash from units with dry FGD,132.80000000000001,.,.,6,.,.,.,.,138.80000000000001,
+1411	2025,6068,Fly ash from units with dry FGD,110.3,.,.,108.6,.,.,.,.,218.9,
+1414	2025,6071,Fly ash from standard boiler/PCD units,92.1,.,.,147.30000000000001,2.7,.,.,.,242.1,
+1418	2025,6073,Fly ash from standard boiler/PCD units,1.8,.,.,38.9,.,.,.,.,40.700000000000003,
+1421	2025,6076,Fly ash from standard boiler/PCD units,.,334,.,.,.,.,.,.,334,N
+1422	2025,6076,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+1423	2025,6076,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1431	2025,6077,Fly ash from standard boiler/PCD units,26.5,.,.,135.1,.,.,.,.,161.6,
+1433	2025,6081,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1434	2025,6081,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1435	2025,6081,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1443	2025,6085,Fly ash from standard boiler/PCD units,66,.,.,2,.,.,.,.,68,
+1446	2025,6090,Fly ash from standard boiler/PCD units,.,58,.,.,.,.,.,.,58,
+1447	2025,6090,Fly ash from units with dry FGD,166,.,.,0,.,.,.,.,166,
+1450	2025,6095,Fly ash from units with dry FGD,.,.,1.1000000000000001,40.4,.,.,.,.,41.5,
+1453	2025,6096,Fly ash from standard boiler/PCD units,176.4,.,.,45.2,.,.,6,1.7,229.3,
+1456	2025,6098,Fly ash from standard boiler/PCD units,34,.,.,.,.,.,.,.,34,
+1457	2025,6098,Fly ash from units with dry FGD,14,.,.,.,.,.,.,.,14,
+1460	2025,6101,Fly ash from units with dry FGD,.,.,77,.,.,.,.,.,77,
+1463	2025,6112,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1464	2025,6112,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1465	2025,6112,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1476	2025,6138,Fly ash from standard boiler/PCD units,17.7,.,.,54.2,.,.,.,.,71.900000000000006,
+1479	2025,6139,Fly ash from standard boiler/PCD units,.,.,.,76.099999999999994,.,.,.,.,76.099999999999994,
+1481	2025,6146,Fly ash from standard boiler/PCD units,.,.,0,221.6,.,.,.,.,221.6,
+1484	2025,6156,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1485	2025,6156,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1486	2025,6156,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1494	2025,6165,Fly ash from standard boiler/PCD units,286.3,.,.,.,.,.,.,.,286.3,
+1498	2025,6166,Fly ash from standard boiler/PCD units,178.5,.,.,.,.,.,.,.,178.5,
+1500	2025,6177,Fly ash from standard boiler/PCD units,.,.,.,68.5,.,.,.,.,68.5,
+1504	2025,6178,Fly ash from standard boiler/PCD units,.,0.4,.,58.3,.,.,.,.,58.7,
+1506	2025,6179,Fly ash from standard boiler/PCD units,9.6999999999999993,0,0,220.3,0,0,6.8,0,236.8,
+1507	2025,6179,Fly ash from units with dry FGD,0,0,0,0,0,0,0,0,0,
+1508	2025,6179,Fly ash from FBC units,0,0,0,0,0,0,0,0,0,
+1515	2025,6180,Fly ash from standard boiler/PCD units,108.2,.,.,615.9,.,.,.,.,724.1,
+1518	2025,6183,Fly ash from standard boiler/PCD units,.,.,.,28.1,.,378.7,.,.,406.8,
+1521	2025,6190,Fly ash from standard boiler/PCD units,.,0,.,31.1,.,.,.,.,31.1,
+1522	2025,6190,Fly ash from FBC units,7.8,.,.,92.2,.,.,.,.,100,
+1526	2025,6193,Fly ash from standard boiler/PCD units,0,0,0,2.2000000000000002,0,0,0,0,2.2000000000000002,
+1527	2025,6193,Fly ash from units with dry FGD,0,0,0,0,0,0,0,0,0,
+1528	2025,6193,Fly ash from FBC units,0,0,0,0,0,0,0,0,0,
+1535	2025,6194,Fly ash from standard boiler/PCD units,0,0,0,39,0,0,16.5,0,55.5,
+1536	2025,6194,Fly ash from units with dry FGD,0,0,0,0,0,0,0,0,0,
+1537	2025,6194,Fly ash from FBC units,0,0,0,0,0,0,0,0,0,
+1544	2025,6195,Fly ash from standard boiler/PCD units,0,.,.,20.399999999999999,.,.,.,.,20.399999999999999,
+1545	2025,6195,Fly ash from units with dry FGD,34.200000000000003,.,.,0.4,.,.,.,.,34.6,
+1547	2025,6204,Fly ash from standard boiler/PCD units,148.6,.,.,49.7,.,.,.,.,198.3,
+1548	2025,6204,Fly ash from units with dry FGD,76,.,.,.,.,.,.,.,76,
+1551	2025,6213,Fly ash from standard boiler/PCD units,149.19999999999999,.,.,8.4,.,.,.,.,157.6,
+1554	2025,6248,Fly ash from units with dry FGD,58.4,.,.,.,.,.,.,.,58.4,
+1556	2025,6249,Fly ash from standard boiler/PCD units,460.2,.,.,119.6,.,.,.,.,579.79999999999995,
+1559	2025,6250,Fly ash from standard boiler/PCD units,85.4,.,.,.,.,.,.,.,85.4,
+1562	2025,6254,Fly ash from standard boiler/PCD units,.,.,.,54.5,.,.,.,.,54.5,
+1566	2025,6257,Fly ash from standard boiler/PCD units,6.9,.,.,203.8,.,.,0,.,210.7,
+1569	2025,6264,Fly ash from standard boiler/PCD units,156.1,.,.,72.599999999999994,.,.,.,.,228.7,
+1572	2025,6469,Fly ash from units with dry FGD,.,.,617.5,0,.,63.3,.,.,680.8,
+1574	2025,6481,Fly ash from standard boiler/PCD units,47.3,.,.,117,.,.,.,.,164.3,
+1577	2025,6639,Fly ash from standard boiler/PCD units,0,.,.,.,.,.,.,.,0,Y
+1578	2025,6639,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1579	2025,6639,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1587	2025,6641,Fly ash from standard boiler/PCD units,19.100000000000001,.,.,114,0,.,.,.,133.1,
+1590	2025,6664,Fly ash from standard boiler/PCD units,.,.,.,64.7,.,.,.,.,64.7,
+1593	2025,6705,Fly ash from standard boiler/PCD units,11,.,.,12.4,.,.,.,.,23.4,
+1596	2025,6761,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+1597	2025,6761,Fly ash from units with dry FGD,11,.,.,22.3,.,.,0.6,.,33.9,N
+1598	2025,6761,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1606	2025,6768,Fly ash from standard boiler/PCD units,.,.,.,36.5,.,.,.,.,36.5,
+1608	2025,6772,Fly ash from standard boiler/PCD units,7,.,.,24.9,0,.,1.4,.,33.299999999999997,
+1610	2025,6823,Fly ash from standard boiler/PCD units,70.8,.,.,5.6,.,.,.,.,76.400000000000006,N
+1611	2025,6823,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+1612	2025,6823,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1620	2025,7030,Fly ash from FBC units,104.7,.,.,201.1,.,.,.,.,305.8,
+1622	2025,7082,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1623	2025,7082,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1624	2025,7082,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1632	2025,7097,Fly ash from standard boiler/PCD units,.,.,.,130.69999999999999,.,.,10.9,.,141.6,
+1635	2025,7153,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1636	2025,7153,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1637	2025,7153,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1645	2025,7210,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+1646	2025,7210,Fly ash from units with dry FGD,30.3,.,.,.,.,.,.,.,30.3,N
+1647	2025,7210,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1655	2025,7213,Fly ash from standard boiler/PCD units,140.30000000000001,.,.,.,.,.,.,.,140.30000000000001,N
+1656	2025,7213,Fly ash from units with dry FGD,.,.,.,20.5,.,.,.,.,20.5,N
+1657	2025,7213,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1665	2025,7238,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1666	2025,7238,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1667	2025,7238,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1675	2025,7242,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1676	2025,7242,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1677	2025,7242,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1685	2025,7302,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1686	2025,7302,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1687	2025,7302,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1695	2025,7343,Fly ash from standard boiler/PCD units,0,.,.,26.4,.,.,.,.,26.4,
+1698	2025,7380,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1699	2025,7380,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1700	2025,7380,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1708	2025,7512,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1709	2025,7512,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1710	2025,7512,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1718	2025,7605,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1719	2025,7605,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1720	2025,7605,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1728	2025,7710,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1729	2025,7710,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1730	2025,7710,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1738	2025,7757,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1739	2025,7757,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1740	2025,7757,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1748	2025,7790,Fly ash from standard boiler/PCD units,38.200000000000003,.,.,118.9,.,.,.,.,157.1,
+1752	2025,7805,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1753	2025,7805,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1754	2025,7805,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1762	2025,7826,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1763	2025,7826,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1764	2025,7826,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1772	2025,7834,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1773	2025,7834,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1774	2025,7834,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1782	2025,7845,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1783	2025,7845,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1784	2025,7845,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1792	2025,7846,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1793	2025,7846,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1794	2025,7846,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1802	2025,7873,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1803	2025,7873,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1804	2025,7873,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1812	2025,7897,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1813	2025,7897,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1814	2025,7897,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1822	2025,7917,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1823	2025,7917,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1824	2025,7917,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1832	2025,8002,Fly ash from standard boiler/PCD units,.,.,0.1,.,.,.,.,.,0.1,N
+1833	2025,8002,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+1834	2025,8002,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1842	2025,8006,Fly ash from standard boiler/PCD units,.,.,0,.,.,.,12.8,.,12.8,
+1844	2025,8023,Fly ash from standard boiler/PCD units,6.1,.,.,110.1,.,.,.,.,116.2,
+1847	2025,8042,Fly ash from standard boiler/PCD units,53.1,.,.,51.9,.,.,.,.,105,
+1851	2025,8048,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1852	2025,8048,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1853	2025,8048,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1861	2025,8066,Fly ash from standard boiler/PCD units,21.8,.,.,221.6,.,.,.,.,243.4,
+1864	2025,8068,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1865	2025,8068,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1866	2025,8068,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1874	2025,8069,Fly ash from standard boiler/PCD units,107.7,.,.,57.2,.,.,.,.,164.9,
+1877	2025,8102,Fly ash from standard boiler/PCD units,380.6,0,0,0,0,0,0,0,380.6,
+1878	2025,8102,Fly ash from units with dry FGD,0,0,0,0,0,0,0,0,0,
+1879	2025,8102,Fly ash from FBC units,0,0,0,0,0,0,0,0,0,
+1886	2025,8219,Fly ash from units with dry FGD,8.3000000000000007,.,.,42.8,.,.,.,.,51.1,
+1888	2025,8222,Fly ash from units with dry FGD,90,.,.,20,.,.,.,.,110,
+1891	2025,8223,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+1892	2025,8223,Fly ash from units with dry FGD,330,.,.,.,.,.,.,.,330,N
+1893	2025,8223,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1901	2025,8224,Fly ash from standard boiler/PCD units,8.4,.,.,.,.,.,.,.,8.4,N
+1902	2025,8224,Fly ash from units with dry FGD,28.6,.,.,.,.,.,.,.,28.6,N
+1903	2025,8224,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1911	2025,10017,Fly ash from standard boiler/PCD units,10.4,.,.,.,.,.,.,.,10.4,
+1913	2025,10025,Fly ash from standard boiler/PCD units,0,0,0,0,0,0,0,0,0,N
+1914	2025,10025,Fly ash from units with dry FGD,0,0,0,0,0,0,0,0,0,N
+1915	2025,10025,Fly ash from FBC units,0,0,0,0,0,0,0,0,0,N
+1923	2025,10143,Fly ash from FBC units,.,.,.,.,30.2,345.2,.,.,375.4,
+1925	2025,10208,Fly ash from standard boiler/PCD units,13.2,.,.,.,.,.,.,.,13.2,
+1927	2025,10362,Fly ash from standard boiler/PCD units,1.2,.,.,.,1.3,.,.,.,2.5,
+1929	2025,10495,Fly ash from FBC units,11.3,.,.,.,.,21.7,.,.,33,
+1931	2025,10554,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+1932	2025,10554,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+1933	2025,10554,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1941	2025,10671,Fly ash from FBC units,.,.,45.7,.,.,.,.,.,45.7,
+1944	2025,10789,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+1945	2025,10789,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+1946	2025,10789,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1954	2025,10860,Fly ash from FBC units,.,70.8,.,.,.,.,.,.,70.8,
+1956	2025,10864,Fly ash from FBC units,.,.,.,.,114,.,.,.,114,
+1958	2025,10865,Fly ash from FBC units,.,.,251,23,.,.,.,.,274,
+1961	2025,50184,Fly ash from standard boiler/PCD units,39.5,.,.,.,.,.,.,.,39.5,
+1963	2025,50189,Fly ash from standard boiler/PCD units,.,.,.,.,.,0.3,.,.,3.3,
+1966	2025,50243,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+1967	2025,50243,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+1968	2025,50243,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+1976	2025,50397,Fly ash from FBC units,.,.,.,19.8,.,18.5,.,.,38.299999999999997,
+1978	2025,50398,Fly ash from standard boiler/PCD units,.,.,.,.,.,2.4,.,.,2.4,N
+1979	2025,50398,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+1980	2025,50398,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1988	2025,50406,Fly ash from standard boiler/PCD units,30.1,.,.,.,.,.,.,.,30.1,N
+1989	2025,50406,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+1990	2025,50406,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+1998	2025,50481,Fly ash from standard boiler/PCD units,19.8,.,.,.,.,.,.,.,19.8,
+1999	2025,50481,Fly ash from FBC units,37.9,.,.,.,.,.,.,.,37.9,
+2002	2025,50491,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2003	2025,50491,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2004	2025,50491,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2012	2025,50625,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2013	2025,50625,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2014	2025,50625,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2022	2025,50658,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+2023	2025,50658,Fly ash from units with dry FGD,82.2,.,.,.,.,.,.,.,82.2,N
+2024	2025,50658,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+2032	2025,50733,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2033	2025,50733,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2034	2025,50733,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2042	2025,50806,Fly ash from standard boiler/PCD units,12.4,.,.,.,.,.,.,.,12.4,N
+2043	2025,50806,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+2044	2025,50806,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+2052	2025,50815,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+2053	2025,50815,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+2054	2025,50815,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+2064	2025,50900,Fly ash from standard boiler/PCD units,7,.,.,.,.,.,.,.,7,N
+2065	2025,50900,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+2066	2025,50900,Fly ash from FBC units,33,.,.,.,.,.,.,.,33,N
+2074	2025,52019,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2075	2025,52019,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2076	2025,52019,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2084	2025,52088,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2085	2025,52088,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2086	2025,52088,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2094	2025,52120,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2095	2025,52120,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2096	2025,52120,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2104	2025,52151,Fly ash from standard boiler/PCD units,36.9,.,.,.,.,.,.,.,36.9,N
+2105	2025,52151,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+2106	2025,52151,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+2115	2025,54091,Fly ash from standard boiler/PCD units,22.7,0,0,0,0,0,0,0,22.7,
+2116	2025,54091,Fly ash from units with dry FGD,0,0,0,0,0,0,0,0,0,
+2117	2025,54091,Fly ash from FBC units,0,0,0,0,0,0,0,0,0,
+2124	2025,54101,Fly ash from standard boiler/PCD units,13,4.0999999999999996,0,0,0,0,17.100000000000001,0,34.200000000000003,N
+2125	2025,54101,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+2126	2025,54101,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+2134	2025,54104,Fly ash from standard boiler/PCD units,.,.,.,.,.,4.0999999999999996,.,.,4.0999999999999996,N
+2135	2025,54104,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+2136	2025,54104,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+2144	2025,54547,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+2145	2025,54547,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+2146	2025,54547,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+2154	2025,54627,Fly ash from standard boiler/PCD units,.,.,9.1999999999999993,.,.,6,.,.,15.2,
+2156	2025,54676,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2157	2025,54676,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2158	2025,54676,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2166	2025,54761,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2167	2025,54761,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2168	2025,54761,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2177	2025,55011,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2178	2025,55011,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2179	2025,55011,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2187	2025,55040,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2188	2025,55040,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2189	2025,55040,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2197	2025,55042,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2198	2025,55042,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2199	2025,55042,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2207	2025,55047,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2208	2025,55047,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2209	2025,55047,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2217	2025,55062,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2218	2025,55062,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2219	2025,55062,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2227	2025,55063,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2228	2025,55063,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2229	2025,55063,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2237	2025,55065,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2238	2025,55065,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2239	2025,55065,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2247	2025,55076,Fly ash from standard boiler/PCD units,0,0,0,0,0,0,0,0,0,
+2248	2025,55076,Fly ash from units with dry FGD,0,0,0,0,0,0,0,0,0,
+2249	2025,55076,Fly ash from FBC units,15,0,0,84,2,656,0,0,757,
+2256	2025,55077,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2257	2025,55077,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2258	2025,55077,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2266	2025,55084,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2267	2025,55084,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2268	2025,55084,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2276	2025,55086,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2277	2025,55086,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2278	2025,55086,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2286	2025,55087,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2287	2025,55087,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2288	2025,55087,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2296	2025,55088,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+2297	2025,55088,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+2298	2025,55088,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+2306	2025,55089,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2307	2025,55089,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2308	2025,55089,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2316	2025,55091,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2317	2025,55091,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2318	2025,55091,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2326	2025,55097,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2327	2025,55097,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2328	2025,55097,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2336	2025,55103,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+2337	2025,55103,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+2338	2025,55103,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+2346	2025,55112,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2347	2025,55112,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2348	2025,55112,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2356	2025,55117,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2357	2025,55117,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2358	2025,55117,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2366	2025,55124,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2367	2025,55124,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2368	2025,55124,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2376	2025,55126,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2377	2025,55126,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2378	2025,55126,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2386	2025,55129,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2387	2025,55129,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2388	2025,55129,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2396	2025,55132,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2397	2025,55132,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2398	2025,55132,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2406	2025,55137,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2407	2025,55137,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2408	2025,55137,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2416	2025,55139,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2417	2025,55139,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2418	2025,55139,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2426	2025,55144,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2427	2025,55144,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2428	2025,55144,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2436	2025,55146,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2437	2025,55146,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2438	2025,55146,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2446	2025,55149,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2447	2025,55149,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2448	2025,55149,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2456	2025,55151,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2457	2025,55151,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2458	2025,55151,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2466	2025,55154,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2467	2025,55154,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2468	2025,55154,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2476	2025,55168,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2477	2025,55168,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2478	2025,55168,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2486	2025,55170,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2487	2025,55170,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2488	2025,55170,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2496	2025,55173,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2497	2025,55173,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2498	2025,55173,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2507	2025,55177,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2508	2025,55177,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2509	2025,55177,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2517	2025,55182,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2518	2025,55182,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2519	2025,55182,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2527	2025,55187,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+2528	2025,55187,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+2529	2025,55187,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+2537	2025,55193,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2538	2025,55193,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2539	2025,55193,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2547	2025,55197,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2548	2025,55197,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2549	2025,55197,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2557	2025,55206,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+2558	2025,55206,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+2559	2025,55206,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+2567	2025,55210,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2568	2025,55210,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2569	2025,55210,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2577	2025,55212,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2578	2025,55212,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2579	2025,55212,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2587	2025,55215,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2588	2025,55215,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2589	2025,55215,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2597	2025,55217,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2598	2025,55217,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2599	2025,55217,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2607	2025,55218,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2608	2025,55218,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2609	2025,55218,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2617	2025,55220,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2618	2025,55220,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2619	2025,55220,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2627	2025,55225,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2628	2025,55225,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2629	2025,55225,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2637	2025,55226,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2638	2025,55226,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2639	2025,55226,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2647	2025,55230,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2648	2025,55230,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2649	2025,55230,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2657	2025,55231,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2658	2025,55231,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2659	2025,55231,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2667	2025,55239,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2668	2025,55239,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2669	2025,55239,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2677	2025,55259,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2678	2025,55259,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2679	2025,55259,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2687	2025,55269,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2688	2025,55269,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2689	2025,55269,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2697	2025,55271,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2698	2025,55271,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2699	2025,55271,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2707	2025,55282,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2708	2025,55282,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2709	2025,55282,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2717	2025,55283,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2718	2025,55283,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2719	2025,55283,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2727	2025,55295,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2728	2025,55295,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2729	2025,55295,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2737	2025,55297,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2738	2025,55297,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2739	2025,55297,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2747	2025,55298,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2748	2025,55298,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2749	2025,55298,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2757	2025,55299,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+2758	2025,55299,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+2759	2025,55299,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+2767	2025,55313,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2768	2025,55313,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2769	2025,55313,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2777	2025,55317,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2778	2025,55317,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2779	2025,55317,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2787	2025,55320,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2788	2025,55320,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2789	2025,55320,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2797	2025,55322,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2798	2025,55322,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2799	2025,55322,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2807	2025,55327,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+2808	2025,55327,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+2809	2025,55327,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+2817	2025,55328,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2818	2025,55328,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2819	2025,55328,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2827	2025,55333,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2828	2025,55333,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2829	2025,55333,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2837	2025,55337,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2838	2025,55337,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2839	2025,55337,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2847	2025,55343,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2848	2025,55343,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2849	2025,55343,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2857	2025,55345,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2858	2025,55345,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2859	2025,55345,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2867	2025,55350,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2868	2025,55350,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2869	2025,55350,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2877	2025,55357,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2878	2025,55357,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2879	2025,55357,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2887	2025,55358,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2888	2025,55358,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2889	2025,55358,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2897	2025,55364,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2898	2025,55364,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2899	2025,55364,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2907	2025,55372,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2908	2025,55372,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2909	2025,55372,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2917	2025,55375,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2918	2025,55375,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2919	2025,55375,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2927	2025,55380,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2928	2025,55380,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2929	2025,55380,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2937	2025,55382,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2938	2025,55382,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2939	2025,55382,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2947	2025,55386,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2948	2025,55386,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2949	2025,55386,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2957	2025,55393,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2958	2025,55393,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2959	2025,55393,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2967	2025,55397,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2968	2025,55397,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2969	2025,55397,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2977	2025,55400,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2978	2025,55400,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2979	2025,55400,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2988	2025,55405,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2989	2025,55405,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+2990	2025,55405,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+2998	2025,55411,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+2999	2025,55411,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3000	2025,55411,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3008	2025,55419,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3009	2025,55419,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3010	2025,55419,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3018	2025,55439,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3019	2025,55439,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3020	2025,55439,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3028	2025,55440,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3029	2025,55440,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3030	2025,55440,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3038	2025,55451,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3039	2025,55451,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3040	2025,55451,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3048	2025,55455,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3049	2025,55455,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3050	2025,55455,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3058	2025,55457,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3059	2025,55457,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3060	2025,55457,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3068	2025,55460,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3069	2025,55460,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3070	2025,55460,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3080	2025,55463,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3081	2025,55463,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3082	2025,55463,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3090	2025,55464,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+3091	2025,55464,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+3092	2025,55464,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+3100	2025,55467,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3101	2025,55467,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3102	2025,55467,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3110	2025,55470,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3111	2025,55470,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3112	2025,55470,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3120	2025,55480,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3121	2025,55480,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3122	2025,55480,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3130	2025,55481,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3131	2025,55481,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3132	2025,55481,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3140	2025,55501,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3141	2025,55501,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3142	2025,55501,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3150	2025,55502,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3151	2025,55502,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3152	2025,55502,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3160	2025,55503,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3161	2025,55503,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3162	2025,55503,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3170	2025,55514,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3171	2025,55514,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3172	2025,55514,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3180	2025,55516,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3181	2025,55516,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3182	2025,55516,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3190	2025,55518,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3191	2025,55518,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3192	2025,55518,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3200	2025,55524,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3201	2025,55524,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3202	2025,55524,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3210	2025,55620,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3211	2025,55620,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3212	2025,55620,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3220	2025,55641,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3221	2025,55641,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3222	2025,55641,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3230	2025,55656,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3231	2025,55656,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3232	2025,55656,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3240	2025,55661,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3241	2025,55661,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3242	2025,55661,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3250	2025,55662,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3251	2025,55662,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3252	2025,55662,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3260	2025,55667,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3261	2025,55667,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3262	2025,55667,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3270	2025,55687,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3271	2025,55687,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3272	2025,55687,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3280	2025,55690,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3281	2025,55690,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3282	2025,55690,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3290	2025,55706,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3291	2025,55706,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3292	2025,55706,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3300	2025,55708,Fly ash from FBC units,.,.,5,0,.,.,.,.,5,
+3302	2025,55710,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3303	2025,55710,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3304	2025,55710,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3312	2025,55736,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3313	2025,55736,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3314	2025,55736,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3322	2025,55748,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3323	2025,55748,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3324	2025,55748,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3332	2025,55749,Fly ash from standard boiler/PCD units,.,.,8.6999999999999993,.,.,.,.,.,8.6999999999999993,
+3333	2025,55749,Fly ash from units with dry FGD,0,0,0,0,0,0,0,0,0,
+3334	2025,55749,Fly ash from FBC units,.,.,.,.,.,.,.,.,0,
+3341	2025,55801,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3342	2025,55801,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3343	2025,55801,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3351	2025,55835,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3352	2025,55835,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3353	2025,55835,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3361	2025,55841,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3362	2025,55841,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3363	2025,55841,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3371	2025,55856,Fly ash from standard boiler/PCD units,142.9,.,.,1143.0999999999999,.,.,.,.,1286,
+3374	2025,55927,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3375	2025,55927,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3376	2025,55927,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3384	2025,55933,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3385	2025,55933,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3386	2025,55933,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3394	2025,55939,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3395	2025,55939,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3396	2025,55939,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3404	2025,55965,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3405	2025,55965,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3406	2025,55965,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3414	2025,55970,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3415	2025,55970,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3416	2025,55970,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3424	2025,55976,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3425	2025,55976,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3426	2025,55976,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3434	2025,55985,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3435	2025,55985,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3436	2025,55985,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3444	2025,56046,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3445	2025,56046,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3446	2025,56046,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3454	2025,56047,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3455	2025,56047,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3456	2025,56047,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3464	2025,56068,Fly ash from standard boiler/PCD units,0.3,.,.,148.9,.,.,.,.,149.19999999999999,
+3468	2025,56078,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3469	2025,56078,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3470	2025,56078,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3478	2025,56102,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3479	2025,56102,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3480	2025,56102,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3488	2025,56150,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3489	2025,56150,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3490	2025,56150,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3498	2025,56163,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3499	2025,56163,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3500	2025,56163,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3508	2025,56196,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3509	2025,56196,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3510	2025,56196,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3518	2025,56224,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+3519	2025,56224,Fly ash from units with dry FGD,14,.,.,.,.,14,.,.,28,N
+3520	2025,56224,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+3528	2025,56227,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3529	2025,56227,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3530	2025,56227,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3538	2025,56234,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3539	2025,56234,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3540	2025,56234,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3548	2025,56237,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3549	2025,56237,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3550	2025,56237,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3558	2025,56259,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3559	2025,56259,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3560	2025,56259,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3568	2025,56407,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3569	2025,56407,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3570	2025,56407,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3578	2025,56456,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+3579	2025,56456,Fly ash from units with dry FGD,133.6,.,.,.,.,.,.,.,133.6,N
+3580	2025,56456,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+3588	2025,56458,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3589	2025,56458,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3590	2025,56458,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3598	2025,56476,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3599	2025,56476,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3600	2025,56476,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3608	2025,56532,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3609	2025,56532,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3610	2025,56532,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3618	2025,56564,Fly ash from standard boiler/PCD units,41.9,.,.,.,.,.,.,.,41.9,
+3621	2025,56565,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3622	2025,56565,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3623	2025,56565,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3631	2025,56596,Fly ash from units with dry FGD,.,.,.,.,3.5,.,.,.,3.5,
+3635	2025,56609,Fly ash from units with dry FGD,.,.,62.9,.,.,.,.,.,62.9,
+3637	2025,56611,Fly ash from units with dry FGD,25.5,.,.,9.9,.,.,.,.,35.4,
+3640	2025,56671,Fly ash from standard boiler/PCD units,.,.,.,110.4,.,31.9,.,.,142.30000000000001,
+3643	2025,56786,Fly ash from FBC units,.,.,20.5,.,.,.,.,.,20.5,
+3647	2025,56798,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3648	2025,56798,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3649	2025,56798,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3657	2025,56807,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3658	2025,56807,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3659	2025,56807,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3667	2025,56808,Fly ash from standard boiler/PCD units,0,0,0,0,0,0,0,0,0,N
+3668	2025,56808,Fly ash from units with dry FGD,0,0,0,0,0,0,0,0,0,N
+3669	2025,56808,Fly ash from FBC units,450.2,0,0,0,0,0,0,0,450.2,N
+3677	2025,56846,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3678	2025,56846,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3679	2025,56846,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3687	2025,56940,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3688	2025,56940,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3689	2025,56940,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3697	2025,57037,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3698	2025,57037,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3699	2025,57037,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3707	2025,57185,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3708	2025,57185,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3709	2025,57185,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3717	2025,57241,Fly ash from FBC units,.,.,7.9,.,.,.,.,.,7.9,
+3719	2025,57664,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3720	2025,57664,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3721	2025,57664,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3729	2025,57794,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3730	2025,57794,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3731	2025,57794,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3739	2025,57901,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3740	2025,57901,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3741	2025,57901,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3749	2025,57978,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3750	2025,57978,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3751	2025,57978,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3759	2025,58001,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3760	2025,58001,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3761	2025,58001,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3769	2025,58215,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3770	2025,58215,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3771	2025,58215,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3779	2025,58236,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3780	2025,58236,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3781	2025,58236,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3789	2025,58260,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3790	2025,58260,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3791	2025,58260,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3799	2025,58557,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3800	2025,58557,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3801	2025,58557,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3809	2025,58697,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3810	2025,58697,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3811	2025,58697,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3819	2025,58933,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3820	2025,58933,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3821	2025,58933,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3829	2025,59004,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,0,Y
+3830	2025,59004,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3831	2025,59004,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3839	2025,59220,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,0,Y
+3840	2025,59220,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3841	2025,59220,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3849	2025,59325,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3850	2025,59325,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3851	2025,59325,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3859	2025,59326,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3860	2025,59326,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3861	2025,59326,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3869	2025,59338,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3870	2025,59338,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3871	2025,59338,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3879	2025,59764,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3880	2025,59764,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3881	2025,59764,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3889	2025,59773,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3890	2025,59773,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3891	2025,59773,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3899	2025,59784,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3900	2025,59784,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3901	2025,59784,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3909	2025,59812,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3910	2025,59812,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3911	2025,59812,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3919	2025,59906,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3920	2025,59906,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3921	2025,59906,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3929	2025,59913,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3930	2025,59913,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3931	2025,59913,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3939	2025,60122,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3940	2025,60122,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3941	2025,60122,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3949	2025,60302,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3950	2025,60302,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3951	2025,60302,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3959	2025,60356,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3960	2025,60356,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3961	2025,60356,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3969	2025,60357,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3970	2025,60357,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3971	2025,60357,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3979	2025,60368,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3980	2025,60368,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3981	2025,60368,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3989	2025,60376,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+3990	2025,60376,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+3991	2025,60376,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+3999	2025,60464,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+4000	2025,60464,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+4001	2025,60464,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+4009	2025,60589,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+4010	2025,60589,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+4011	2025,60589,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+4021	2025,60768,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+4022	2025,60768,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+4023	2025,60768,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+4031	2025,60903,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+4032	2025,60903,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+4033	2025,60903,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+4041	2025,60925,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+4042	2025,60925,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+4043	2025,60925,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+4051	2025,60926,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+4052	2025,60926,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+4053	2025,60926,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+4061	2025,60927,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+4062	2025,60927,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+4063	2025,60927,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+4071	2025,61028,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+4072	2025,61028,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+4073	2025,61028,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+4081	2025,61035,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+4082	2025,61035,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+4083	2025,61035,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+4091	2025,61322,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+4092	2025,61322,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+4093	2025,61322,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+4101	2025,62115,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+4102	2025,62115,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+4103	2025,62115,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+4111	2025,62192,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+4112	2025,62192,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+4113	2025,62192,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+4121	2025,62565,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,N
+4122	2025,62565,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,N
+4123	2025,62565,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,N
+4131	2025,62926,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+4132	2025,62926,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+4133	2025,62926,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+4141	2025,64020,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+4142	2025,64020,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+4143	2025,64020,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y
+4151	2025,65978,Fly ash from standard boiler/PCD units,.,.,.,.,.,.,.,.,.,Y
+4152	2025,65978,Fly ash from units with dry FGD,.,.,.,.,.,.,.,.,.,Y
+4153	2025,65978,Fly ash from FBC units,.,.,.,.,.,.,.,.,.,Y

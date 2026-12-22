@@ -1203,6 +1203,8 @@ archived MSHA and EPA files, and `GATE-TWIN-TABLE-01` (`xtask check-twin-table`)
   the WGS84 ellipsoid. `metres` is null for two ids within 1 km of each other: one published position is wrong.
 - An unknown id, a state that is not two capital letters, both options together, and any other argument are usage errors
   (exit 2).
+- `emissions_2023`, with `--id`, copies EPA's 2023 inventory rows for the plant's EIS id: amount, unit, line and EPA's
+  own outlier flag. A pollutant without a row is not listed; it is never shown as zero.
 - `limitation` states what the table can't say: no output in tonnes, no road distance, and no proof that a plant
   without a kiln report has no kiln.
 
@@ -1223,6 +1225,23 @@ lines of EPA's facility registry and from Tennessee's list of approved cement so
   (exit 2).
 - `limitation` states what the table can't say: that a state has no other terminals, that a `reported` terminal still
   runs, and any tonnage, capacity or supplying plant.
+
+## The fly ash table (BD-106)
+
+`twin ash [--state XX | --id EIA_ID]` selects from `archive/twin/ash.json`, compiled in, and emits
+`FMT-TWIN-ASH-OUT-1`. It reads no file and estimates nothing. `tools/twin/ash_table.py` builds the table from rows of
+EIA's 2025 Form EIA-923 workbooks and lines of EPA's registry and inventory, and `xtask check-snap` (GATE-SNAP-01, in
+part) rebuilds it.
+
+- The envelope says `ObservedPublic`, dates the answer by `last_evidence_us` and is never decision grade. `credit` names
+  the publisher.
+- Amounts are thousand short tons, as strings with EIA's one decimal. Null is a cell that EIA left empty, never 0.
+- Without `--id`, `plants` holds a short row for each selected plant and `states` the totals of each selected state. With
+  `--id`, `plants` holds that plant's whole record and `states` its own state. A state without plants gives empty lists.
+- An unknown id, a state that is not two capital letters, both options together, and any other argument are usage errors
+  (exit 2).
+- `limitation` states what the table can't say: what the ash was sold for, whether it met ASTM C618, and anything about
+  another year.
 
 ## Exact twin feasible-set bounds (BD-063/BD-072 bounded slice)
 

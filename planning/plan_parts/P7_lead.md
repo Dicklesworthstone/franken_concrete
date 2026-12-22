@@ -718,10 +718,13 @@ something the plan already promises, or keeps evidence that cannot be collected 
   must be wrong. A pair closer than 1 km is flagged and its distances are withheld. Where MSHA and EPA place a plant
   more than 5 km apart, its position is `disputed` and the gap is shown: 12 plants, the largest 44 km (Ponce PR).
 - **Links to EPA.** They come from the whole FRS file of §44.5, for three programs: greenhouse gas reports (90),
-  the emissions inventory (91) and toxic releases (93). Nearness alone linked a hardware store and a landfill, so the
+  the emissions inventory (93) and toxic releases (93). Nearness alone linked a hardware store and a landfill, so the
   company's name must be in the program's own record. Then the place decides, within 5 km, one to one and all links at
   once; then the town; then the county, only where the match is unique both ways. Each link states its evidence. An
-  owner with no listed names is refused, so a sale can't silently lose links.
+  owner with no listed names is refused, so a sale can't silently lose links. The inventory carries each site's toxics
+  id, and that beats a guess by name: it corrected five links, one of them to a quarry (Chanute KS).
+- **Emissions.** Each plant carries EPA's 2023 inventory rows for ten pollutants, with EPA's own outlier flags. All 87
+  kilns have rows: 97,942 short tons of NOx and 2,962 lb of mercury together.
 - **Kilns are observed.** All 91 Subpart H reports of 2023 are explained: 88 by plants in the table and 3 by plants
   closed since (Speed IN, Thomaston ME, Glens Falls NY). Together they hold the published 65,269,611.0 t.
 - **What it says about itself.** `observed` for what MSHA and EPA publish, `none reported` for a kiln with no
@@ -853,9 +856,13 @@ something the plan already promises, or keeps evidence that cannot be collected 
   it. A missing local object refuses 272; today `fconc-ingest` accepts a row marked `local` without looking for the
   file.
 - **Order.** Start with MSHA, NEI, ECHO and GHGRP, which BD-033 needs. FRS and EIA-923 wait for §44.5, which
-  recovers or replaces their missing files. EIA-923, bid tables and state material lists come next, because the
-  three IW-11 lanes (RL-CON-BID-01, RL-CON-AML-01, RL-CON-ASH-01) were promised for the first tape and cannot be
+  recovers or replaces their missing files. MSHA, FRS, NEI and GHGRP are now read into the plant table (§44.13): every
+  cell is traced, but the file isn't an `FMT-SNAP-1`. EIA-923, bid tables and state material lists come next, because
+  the three IW-11 lanes (RL-CON-BID-01, RL-CON-AML-01, RL-CON-ASH-01) were promised for the first tape and cannot be
   registered without them. Dropping a lane is the owner's decision.
+- **EIA-923 is read.** `fconc twin ash` shows where 206 power plants sent their 2025 fly ash, by kind of boiler and
+  main coal: 10.93 million of 31.21 million short tons were sold. EIA asks neither the use nor the C618 class. Still
+  to read: ECHO, which isn't archived, bid tables, and USGS, PPI, C30 and StatCan, which only the forecast scripts open.
 - **Why BD-107.** The README promises "every clinker and grinding plant and major terminal". §34.3 names the
   sources, the state transport departments' approved-supplier lists, and no bead collects them.
 - **What the lists turned out to hold.** This section first named the lists of Caltrans, Illinois, Pennsylvania, New

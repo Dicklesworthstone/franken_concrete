@@ -6,11 +6,16 @@ geodesic's equations instead of Vincenty's series.
 """
 
 import copy
+import csv
+from decimal import Decimal
 import importlib.util
 import json
 import math
 from pathlib import Path
+import shutil
+import tempfile
 import unittest
+from unittest import mock
 import zipfile
 
 HERE = Path(__file__).resolve().parent
@@ -140,6 +145,115 @@ class Trace(unittest.TestCase):
         with zipfile.ZipFile(pt.HOURS_ZIP) as z, z.open("MinesProdQuarterly.txt") as f:
             same = sum(line.decode("latin-1") == kept[n] for n, line in enumerate(f, 1) if n in kept)
         self.assertEqual(same, len(kept))
+
+
+    def test_emissions_cells(self):
+        with open(pt.EXTRACT / "nei_facility.csv", encoding="utf-8", newline="") as f:
+            head, lines = next(csv.reader([f.readline()])), dict(line.split("\t", 1) for line in f)
+        seen = 0
+        for p in TABLE["plants"]:
+            for e in p["emissions_2023"]:
+                r = dict(zip(head, next(csv.reader([lines[e["row"]]])), strict=True))
+                self.assertEqual((r["eis facility id"], r["pollutant code"], r["pollutant desc"], r["emissions uom"]),
+                                 (p["epa"]["EIS"]["id"], e["pollutant"], e["name"], e["unit"]))
+                self.assertEqual(Decimal(r["total emissions"]), Decimal(e["amount"]))
+                self.assertEqual((r["reporting period"], r["data set"]), ("A", "2023NEI"))
+                self.assertEqual(r["outlier?"], e["outlier"]["flag"] if e["outlier"] else "No")
+                seen += 1
+        self.assertEqual(seen, 895)
+
+    @unittest.skipUnless(pt.INVENTORY_ZIP.exists(), "EPA-16 is only in the object store (tools/week1/objects.py)")
+    def test_the_inventory_extract_is_every_line_of_the_original_for_cement(self):
+        with open(pt.EXTRACT / "nei_facility.csv", encoding="utf-8", newline="") as f:
+            kept = {int(n): line.encode("latin-1") for n, line in (x.split("\t", 1) for x in list(f)[1:])}
+        same = missed = 0
+        with zipfile.ZipFile(pt.INVENTORY_ZIP) as z, z.open(pt.INVENTORY_CSV) as f:
+            head = next(csv.reader([f.readline().decode("latin-1")]))
+            industry, pollutant = head.index("primary naics code"), head.index("pollutant code")
+            for n, line in enumerate(f, 2):
+                if n in kept:
+                    same += line == kept[n]
+                elif b"327310" in line:
+                    cells = next(csv.reader([line.decode("latin-1")]))
+                    missed += cells[industry] == "327310" and cells[pollutant] in pt.POLLUTANTS
+        self.assertEqual((same, missed), (len(kept), 0))
+
+
+class Inventory(unittest.TestCase):
+    """EPA's 2023 inventory: whose emissions a plant is given, and what happens when the file is wrong."""
+
+    def build_with(self, change):
+        """The plants by id, built with `change` made to every row of the inventory's extract."""
+        with tempfile.TemporaryDirectory(prefix="fconc-plants-") as folder:
+            shutil.copytree(pt.EXTRACT, folder, dirs_exist_ok=True)
+            path = Path(folder) / "nei_facility.csv"
+            with open(path, encoding="utf-8", newline="") as f:
+                first, lines = f.readline(), list(f)
+            head = next(csv.reader([first]))
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write(first)
+                for line in lines:
+                    number, _, text = line.partition("\t")
+                    r = dict(zip(head, next(csv.reader([text])), strict=True))
+                    change(r)
+                    f.write(number + "\t")
+                    csv.writer(f, lineterminator="\n").writerow(r.values())
+            with mock.patch.object(pt, "EXTRACT", Path(folder)):
+                return {p["msha_id"]: p for p in pt.build(ROWS)["plants"]}
+
+    def test_every_kiln_has_its_emissions(self):
+        kilns = [p for p in TABLE["plants"] if p["kiln"] == "observed"]
+        self.assertEqual(len(kilns), 87)
+        total = dict.fromkeys(("NOX", "SO2", "PM25-PRI", "7439976"), Decimal(0))
+        for p in kilns:
+            listed = {e["pollutant"]: Decimal(e["amount"]) for e in p["emissions_2023"]}
+            for code in total:
+                self.assertGreater(listed[code], 0, (p["name"], code))
+                total[code] += listed[code]
+        self.assertEqual([round(t) for t in total.values()], [97942, 28798, 10494, 2962])
+
+    def test_a_flagged_amount_is_outside_the_limit_shown(self):
+        flagged = [e for p in TABLE["plants"] for e in p["emissions_2023"] if e["outlier"]]
+        self.assertEqual(len(flagged), 17)
+        for e in flagged:
+            amount, limit = Decimal(e["amount"]), Decimal(e["outlier"]["limit"])
+            self.assertTrue(amount < limit if e["outlier"]["flag"] == "Low" else amount > limit, e)
+
+    def test_the_toxics_id_in_the_inventory_decides_four_links_that_names_got_wrong_or_missed(self):
+        decided = {"0500344": "1082911", "1400034": "8066411", "4100026": "4852711", "4100283": "4929011"}
+        for mine, eis in decided.items():
+            self.assertEqual(PLANTS[mine]["epa"]["EIS"]["id"], eis)
+            self.assertEqual(PLANTS[mine]["epa"]["EIS"]["evidence"][0], "toxics id")
+        others = [i for i, p in PLANTS.items() if i not in decided and "EIS" in p["epa"]]
+        self.assertEqual(sum("toxics id" in PLANTS[i]["epa"]["EIS"]["evidence"] for i in others), 85)
+
+        without = self.build_with(lambda r: r.update({"tri facility id": ""}))
+        self.assertEqual([without[i]["epa"].get("EIS", {}).get("id") for i in decided],
+                         ["794311", "16605411", None, None])
+        for i in others:  # confirmed by the toxics id, and found without it
+            self.assertEqual(without[i]["epa"]["EIS"]["id"], PLANTS[i]["epa"]["EIS"]["id"])
+
+    def test_a_place_that_only_received_waste_is_no_plants_toxics_id(self):
+        self.assertFalse([p["name"] for p in TABLE["plants"] if "OFFSITE" in p["epa"].get("TRIS", {}).get("id", "")])
+        self.assertEqual(PLANTS["3600006"]["epa"]["TRIS"]["id"], "18083HRCLS501CE")
+
+    def test_a_toxics_id_that_two_facilities_claim_is_refused(self):
+        def claim(r):
+            if r["eis facility id"] == "8066411":  # Chanute claims Midlothian's
+                r["tri facility id"] = "76065GFFRDPOBOX"
+
+        with self.assertRaisesRegex(pt.Refusal, "toxics id 76065GFFRDPOBOX to EIS 4852711 and to EIS 8066411"):
+            self.build_with(claim)
+
+    def test_a_pollutant_listed_twice_and_an_amount_of_another_year_are_refused(self):
+        def twice(r):
+            if r["pollutant code"] == "SO2" and r["eis facility id"] == "4852711":
+                r["pollutant code"] = "NOX"
+
+        with self.assertRaisesRegex(pt.Refusal, "lists NOX of EIS 4852711 twice"):
+            self.build_with(twice)
+        with self.assertRaisesRegex(pt.Refusal, "is not a yearly amount for 2023"):
+            self.build_with(lambda r: r.update({"data set": "2020NEI"}))
 
 
 class Distances(unittest.TestCase):

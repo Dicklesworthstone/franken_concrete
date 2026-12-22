@@ -1489,6 +1489,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinAsh"
+name = "twin ash"
+cluster = "twin"
+summary = "List the fly ash of each US power plant in EIA's 2025 file: how much, where it went and what the plant burned."
+input_schema = "FMT-TWIN-ASH-IN-1"
+output_schema = "FMT-TWIN-ASH-OUT-1"
+arguments = ["--state XX (optional; a two-letter code in capitals)", "--id EIA_ID (optional; one power plant in full)"]
+examples = ["fconc twin ash --state TX", "fconc twin ash --id 3"]
+mistakes = ["Reading `sold` as ash used in concrete; EIA does not ask what it was sold for.", "Reading a null amount as zero.", "Counting ash with a null `main_coal` as fresh coal fly ash.", "Reading thousand short tons as tonnes."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: read-only public facility records"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-ASH-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "EIA plant ids listed by the command itself"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure read of compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "GymPlay"
 name = "gym play"
 cluster = "gym"

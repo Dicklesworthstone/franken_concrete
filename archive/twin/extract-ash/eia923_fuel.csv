@@ -1,0 +1,770 @@
+Plant Id,Plant Name,Plant State,NAICS Code,Sector Name,Reported Prime Mover,Reported Fuel Type Code,Total Fuel Consumption MMBtu,YEAR
+10	3,Barry,AL,22,Electric Utility,CA,NG,2787461,2025
+11	3,Barry,AL,22,Electric Utility,CT,NG,75192884,2025
+12	3,Barry,AL,22,Electric Utility,ST,BIT,7274465,2025
+13	3,Barry,AL,22,Electric Utility,ST,NG,4953851,2025
+14	3,Barry,AL,22,Electric Utility,ST,SUB,0,2025
+33	26,E C Gaston,AL,22,Electric Utility,GT,DFO,2149,2025
+34	26,E C Gaston,AL,22,Electric Utility,ST,BIT,21461497,2025
+35	26,E C Gaston,AL,22,Electric Utility,ST,NG,20129848,2025
+53	59,Platte,NE,22,Electric Utility,ST,DFO,14634,2025
+54	59,Platte,NE,22,Electric Utility,ST,SUB,4426265,2025
+55	60,Whelan Energy Center,NE,22,Electric Utility,ST,DFO,23200,2025
+56	60,Whelan Energy Center,NE,22,Electric Utility,ST,RC,0,2025
+57	60,Whelan Energy Center,NE,22,Electric Utility,ST,SUB,14110369,2025
+94	108,Holcomb,KS,22,Electric Utility,ST,NG,121465,2025
+95	108,Holcomb,KS,22,Electric Utility,ST,SUB,19735952,2025
+97	113,Cholla,AZ,22,Electric Utility,ST,BIT,0,2025
+98	113,Cholla,AZ,22,Electric Utility,ST,DFO,1653,2025
+99	113,Cholla,AZ,22,Electric Utility,ST,NG,186,2025
+100	113,Cholla,AZ,22,Electric Utility,ST,SUB,4749251,2025
+121	130,Cross,SC,22,Electric Utility,ST,BIT,92658064,2025
+122	130,Cross,SC,22,Electric Utility,ST,DFO,397530,2025
+123	130,Cross,SC,22,Electric Utility,ST,PC,0,2025
+124	136,Seminole (FL),FL,22,Electric Utility,CA,NG,0,2025
+125	136,Seminole (FL),FL,22,Electric Utility,CT,NG,45823126,2025
+126	136,Seminole (FL),FL,22,Electric Utility,ST,BIT,30949536,2025
+127	136,Seminole (FL),FL,22,Electric Utility,ST,DFO,113569,2025
+150	160,Apache Station,AZ,22,Electric Utility,GT,DFO,0,2025
+151	160,Apache Station,AZ,22,Electric Utility,GT,NG,3471213,2025
+152	160,Apache Station,AZ,22,Electric Utility,ST,BIT,0,2025
+153	160,Apache Station,AZ,22,Electric Utility,ST,NG,15751129,2025
+154	160,Apache Station,AZ,22,Electric Utility,ST,SUB,4304673,2025
+157	165,GREC,OK,22,Electric Utility,CA,NG,0,2025
+158	165,GREC,OK,22,Electric Utility,CT,NG,17472753,2025
+159	165,GREC,OK,22,Electric Utility,ST,NG,690607,2025
+160	165,GREC,OK,22,Electric Utility,ST,SUB,16496541,2025
+245	298,Limestone,TX,22,NAICS-22 Non-Cogen,ST,LIG,0,2025
+246	298,Limestone,TX,22,NAICS-22 Non-Cogen,ST,NG,482311,2025
+247	298,Limestone,TX,22,NAICS-22 Non-Cogen,ST,PC,0,2025
+248	298,Limestone,TX,22,NAICS-22 Non-Cogen,ST,SUB,85777540,2025
+406	470,Comanche (CO),CO,22,Electric Utility,ST,NG,1218254,2025
+407	470,Comanche (CO),CO,22,Electric Utility,ST,SUB,40951916,2025
+453	525,Hayden,CO,22,Electric Utility,ST,BIT,24921004,2025
+454	525,Hayden,CO,22,Electric Utility,ST,DFO,16990,2025
+455	525,Hayden,CO,22,Electric Utility,ST,NG,12621,2025
+456	525,Hayden,CO,22,Electric Utility,ST,SUB,0,2025
+476	546,Montville Station,CT,22,NAICS-22 Non-Cogen,IC,DFO,1590,2025
+477	546,Montville Station,CT,22,NAICS-22 Non-Cogen,ST,DFO,14651,2025
+478	546,Montville Station,CT,22,NAICS-22 Non-Cogen,ST,NG,455192,2025
+479	546,Montville Station,CT,22,NAICS-22 Non-Cogen,ST,RFO,1342127,2025
+495	562,Middletown,CT,22,NAICS-22 Non-Cogen,GT,DFO,929,2025
+496	562,Middletown,CT,22,NAICS-22 Non-Cogen,ST,DFO,784,2025
+497	562,Middletown,CT,22,NAICS-22 Non-Cogen,ST,NG,463,2025
+498	562,Middletown,CT,22,NAICS-22 Non-Cogen,ST,RFO,1254629,2025
+499	564,Stanton Energy Center,FL,22,Electric Utility,CA,DFO,133,2025
+500	564,Stanton Energy Center,FL,22,Electric Utility,CA,NG,923479,2025
+501	564,Stanton Energy Center,FL,22,Electric Utility,CT,DFO,0,2025
+502	564,Stanton Energy Center,FL,22,Electric Utility,CT,NG,13150036,2025
+503	564,Stanton Energy Center,FL,22,Electric Utility,ST,ANT,0,2025
+504	564,Stanton Energy Center,FL,22,Electric Utility,ST,BIT,33871967,2025
+505	564,Stanton Energy Center,FL,22,Electric Utility,ST,LFG,333835,2025
+506	564,Stanton Energy Center,FL,22,Electric Utility,ST,NG,5004614,2025
+530	594,Indian River Generating Station,DE,22,NAICS-22 Non-Cogen,GT,BIT,0,2025
+531	594,Indian River Generating Station,DE,22,NAICS-22 Non-Cogen,GT,DFO,29420,2025
+532	594,Indian River Generating Station,DE,22,NAICS-22 Non-Cogen,GT,RFO,0,2025
+533	594,Indian River Generating Station,DE,22,NAICS-22 Non-Cogen,GT,SUB,0,2025
+534	594,Indian River Generating Station,DE,22,NAICS-22 Non-Cogen,ST,BIT,3075832,2025
+535	594,Indian River Generating Station,DE,22,NAICS-22 Non-Cogen,ST,DFO,19587,2025
+537	602,Brandon Shores,MD,22,NAICS-22 Non-Cogen,ST,BIT,27255313,2025
+538	602,Brandon Shores,MD,22,NAICS-22 Non-Cogen,ST,DFO,400352,2025
+539	602,Brandon Shores,MD,22,NAICS-22 Non-Cogen,ST,RC,0,2025
+578	628,Crystal River,FL,22,Electric Utility,CA,NG,3351231,2025
+579	628,Crystal River,FL,22,Electric Utility,CT,NG,74857513,2025
+580	628,Crystal River,FL,22,Electric Utility,ST,BIT,40721441,2025
+581	628,Crystal River,FL,22,Electric Utility,ST,DFO,300475,2025
+601	645,Big Bend,FL,22,Electric Utility,BA,MWH,0,2025
+602	645,Big Bend,FL,22,Electric Utility,CA,NG,0,2025
+603	645,Big Bend,FL,22,Electric Utility,CT,NG,43758643,2025
+604	645,Big Bend,FL,22,Electric Utility,GT,DFO,0,2025
+605	645,Big Bend,FL,22,Electric Utility,GT,NG,85915,2025
+606	645,Big Bend,FL,22,Electric Utility,PV,SUN,97528,2025
+607	645,Big Bend,FL,22,Electric Utility,ST,BIT,390360,2025
+608	645,Big Bend,FL,22,Electric Utility,ST,DFO,0,2025
+609	645,Big Bend,FL,22,Electric Utility,ST,NG,8131251,2025
+610	645,Big Bend,FL,22,Electric Utility,ST,PC,0,2025
+615	663,Deerhaven Generating Station,FL,22,Electric Utility,GT,DFO,134,2025
+616	663,Deerhaven Generating Station,FL,22,Electric Utility,GT,NG,52951,2025
+617	663,Deerhaven Generating Station,FL,22,Electric Utility,ST,BIT,164736,2025
+618	663,Deerhaven Generating Station,FL,22,Electric Utility,ST,NG,7808179,2025
+619	663,Deerhaven Generating Station,FL,22,Electric Utility,ST,RFO,99741,2025
+629	667,Northside Generating Station,FL,22,Electric Utility,GT,DFO,105751,2025
+630	667,Northside Generating Station,FL,22,Electric Utility,ST,BIT,3549278,2025
+631	667,Northside Generating Station,FL,22,Electric Utility,ST,LFG,0,2025
+632	667,Northside Generating Station,FL,22,Electric Utility,ST,NG,16518187,2025
+633	667,Northside Generating Station,FL,22,Electric Utility,ST,PC,11214018,2025
+634	667,Northside Generating Station,FL,22,Electric Utility,ST,RFO,36718,2025
+635	667,Northside Generating Station,FL,22,Electric Utility,ST,WDS,311307,2025
+680	703,Bowen,GA,22,Electric Utility,ST,BIT,120298787,2025
+681	703,Bowen,GA,22,Electric Utility,ST,DFO,215769,2025
+776	876,Kincaid Generation LLC,IL,22,NAICS-22 Non-Cogen,ST,NG,152485,2025
+777	876,Kincaid Generation LLC,IL,22,NAICS-22 Non-Cogen,ST,RC,0,2025
+778	876,Kincaid Generation LLC,IL,22,NAICS-22 Non-Cogen,ST,SUB,32439159,2025
+779	879,Powerton,IL,22,NAICS-22 Non-Cogen,ST,BIT,0,2025
+780	879,Powerton,IL,22,NAICS-22 Non-Cogen,ST,NG,81469,2025
+781	879,Powerton,IL,22,NAICS-22 Non-Cogen,ST,SUB,45143314,2025
+789	889,Baldwin Energy Complex,IL,22,NAICS-22 Non-Cogen,ST,DFO,168298,2025
+790	889,Baldwin Energy Complex,IL,22,NAICS-22 Non-Cogen,ST,OTH,0,2025
+791	889,Baldwin Energy Complex,IL,22,NAICS-22 Non-Cogen,ST,RC,0,2025
+792	889,Baldwin Energy Complex,IL,22,NAICS-22 Non-Cogen,ST,SUB,69322846,2025
+835	963,Dallman,IL,22,Electric Utility,ST,BIT,10437143,2025
+836	963,Dallman,IL,22,Electric Utility,ST,NG,33420,2025
+849	976,Marion,IL,22,Electric Utility,GT,DFO,1180,2025
+850	976,Marion,IL,22,Electric Utility,GT,NG,1205083,2025
+851	976,Marion,IL,22,Electric Utility,ST,BIT,11079542,2025
+852	976,Marion,IL,22,Electric Utility,ST,DFO,9812,2025
+853	976,Marion,IL,22,Electric Utility,ST,PC,0,2025
+854	983,Clifty Creek,IN,22,Electric Utility,ST,BIT,60618897,2025
+855	983,Clifty Creek,IN,22,Electric Utility,ST,DFO,94088,2025
+856	983,Clifty Creek,IN,22,Electric Utility,ST,SUB,1958036,2025
+875	997,Michigan City,IN,22,Electric Utility,ST,BIT,4221313,2025
+876	997,Michigan City,IN,22,Electric Utility,ST,NG,357177,2025
+877	997,Michigan City,IN,22,Electric Utility,ST,SUB,16171924,2025
+880	1001,Cayuga,IN,22,Electric Utility,GT,DFO,1248,2025
+881	1001,Cayuga,IN,22,Electric Utility,GT,NG,169006,2025
+882	1001,Cayuga,IN,22,Electric Utility,IC,DFO,7258,2025
+883	1001,Cayuga,IN,22,Electric Utility,ST,BIT,40784418,2025
+884	1001,Cayuga,IN,22,Electric Utility,ST,DFO,81785,2025
+894	1012,F B Culley,IN,22,Electric Utility,ST,BIT,10787492,2025
+895	1012,F B Culley,IN,22,Electric Utility,ST,NG,399951,2025
+913	1073,Prairie Creek,IA,22,Electric Utility,ST,NG,657559,2025
+914	1073,Prairie Creek,IA,22,Electric Utility,ST,SUB,1465943,2025
+916	1082,Walter Scott Jr Energy Center,IA,22,Electric Utility,ST,DFO,479599,2025
+917	1082,Walter Scott Jr Energy Center,IA,22,Electric Utility,ST,NG,111717,2025
+918	1082,Walter Scott Jr Energy Center,IA,22,Electric Utility,ST,RC,0,2025
+919	1082,Walter Scott Jr Energy Center,IA,22,Electric Utility,ST,SUB,61450585,2025
+921	1091,George Neal North,IA,22,Electric Utility,ST,NG,173218,2025
+922	1091,George Neal North,IA,22,Electric Utility,ST,RC,0,2025
+923	1091,George Neal North,IA,22,Electric Utility,ST,SUB,18892870,2025
+934	1122,Ames Electric Services Power Plant,IA,22,Electric Utility,ST,DFO,0,2025
+935	1122,Ames Electric Services Power Plant,IA,22,Electric Utility,ST,NG,3199565,2025
+936	1122,Ames Electric Services Power Plant,IA,22,Electric Utility,ST,OBS,318043,2025
+937	1122,Ames Electric Services Power Plant,IA,22,Electric Utility,ST,SUB,0,2025
+986	1167,Muscatine Plant #1,IA,22,Electric Utility,ST,DFO,9748,2025
+987	1167,Muscatine Plant #1,IA,22,Electric Utility,ST,NG,14498,2025
+988	1167,Muscatine Plant #1,IA,22,Electric Utility,ST,RC,0,2025
+989	1167,Muscatine Plant #1,IA,22,Electric Utility,ST,SUB,8787775,2025
+1056	1241,La Cygne,KS,22,Electric Utility,ST,BIT,0,2025
+1057	1241,La Cygne,KS,22,Electric Utility,ST,DFO,306390,2025
+1058	1241,La Cygne,KS,22,Electric Utility,ST,SUB,72778397,2025
+1062	1250,Lawrence Energy Center,KS,22,Electric Utility,ST,NG,829422,2025
+1063	1250,Lawrence Energy Center,KS,22,Electric Utility,ST,SUB,13337959,2025
+1170	1355,E W Brown,KY,22,Electric Utility,GT,DFO,2393,2025
+1171	1355,E W Brown,KY,22,Electric Utility,GT,NG,3610007,2025
+1172	1355,E W Brown,KY,22,Electric Utility,PV,SUN,53441,2025
+1173	1355,E W Brown,KY,22,Electric Utility,ST,BIT,15648088,2025
+1174	1355,E W Brown,KY,22,Electric Utility,ST,DFO,16611,2025
+1175	1356,Ghent,KY,22,Electric Utility,ST,BIT,115791678,2025
+1176	1356,Ghent,KY,22,Electric Utility,ST,DFO,113048,2025
+1177	1356,Ghent,KY,22,Electric Utility,ST,RC,0,2025
+1178	1356,Ghent,KY,22,Electric Utility,ST,SUB,0,2025
+1186	1364,Mill Creek (KY),KY,22,Electric Utility,ST,BIT,75026129,2025
+1187	1364,Mill Creek (KY),KY,22,Electric Utility,ST,NG,235176,2025
+1196	1379,Shawnee,KY,22,Electric Utility,ST,BIT,0,2025
+1197	1379,Shawnee,KY,22,Electric Utility,ST,DFO,103946,2025
+1198	1379,Shawnee,KY,22,Electric Utility,ST,SUB,76038748,2025
+1205	1384,Cooper,KY,22,Electric Utility,ST,BIT,5601003,2025
+1206	1384,Cooper,KY,22,Electric Utility,ST,DFO,37933,2025
+1212	1393,R S Nelson,LA,22,Electric Utility,ST,DFO,101504,2025
+1213	1393,R S Nelson,LA,22,Electric Utility,ST,NG,0,2025
+1214	1393,R S Nelson,LA,22,Electric Utility,ST,PC,0,2025
+1215	1393,R S Nelson,LA,22,Electric Utility,ST,SUB,22025381,2025
+1258	1507,William F Wyman Hybrid,ME,22,NAICS-22 Non-Cogen,BA,MWH,0,2025
+1259	1507,William F Wyman Hybrid,ME,22,NAICS-22 Non-Cogen,ST,DFO,14488,2025
+1260	1507,William F Wyman Hybrid,ME,22,NAICS-22 Non-Cogen,ST,RFO,1570214,2025
+1299	1599,Canal,MA,22,NAICS-22 Non-Cogen,GT,DFO,142001,2025
+1300	1599,Canal,MA,22,NAICS-22 Non-Cogen,GT,NG,1815609,2025
+1301	1599,Canal,MA,22,NAICS-22 Non-Cogen,ST,DFO,6470,2025
+1302	1599,Canal,MA,22,NAICS-22 Non-Cogen,ST,NG,351152,2025
+1303	1599,Canal,MA,22,NAICS-22 Non-Cogen,ST,RFO,1860261,2025
+1348	1710,J H Campbell,MI,22,Electric Utility,ST,BIT,0,2025
+1349	1710,J H Campbell,MI,22,Electric Utility,ST,DFO,163072,2025
+1350	1710,J H Campbell,MI,22,Electric Utility,ST,SUB,77853444,2025
+1361	1733,Monroe (MI),MI,22,Electric Utility,IC,DFO,3480,2025
+1362	1733,Monroe (MI),MI,22,Electric Utility,ST,BIT,26182970,2025
+1363	1733,Monroe (MI),MI,22,Electric Utility,ST,DFO,278694,2025
+1364	1733,Monroe (MI),MI,22,Electric Utility,ST,PC,14871530,2025
+1365	1733,Monroe (MI),MI,22,Electric Utility,ST,SUB,121904153,2025
+1450	1893,Clay Boswell,MN,22,Electric Utility,IC,DFO,0,2025
+1451	1893,Clay Boswell,MN,22,Electric Utility,ST,NG,156460,2025
+1452	1893,Clay Boswell,MN,22,Electric Utility,ST,RC,0,2025
+1453	1893,Clay Boswell,MN,22,Electric Utility,ST,SUB,62525610,2025
+1475	1915,Allen S King,MN,22,Electric Utility,ST,DFO,4619,2025
+1476	1915,Allen S King,MN,22,Electric Utility,ST,NG,70674,2025
+1477	1915,Allen S King,MN,22,Electric Utility,ST,SUB,9337000,2025
+1600	2079,Hawthorn,MO,22,Electric Utility,CA,NG,50027,2025
+1601	2079,Hawthorn,MO,22,Electric Utility,CT,NG,2220814,2025
+1602	2079,Hawthorn,MO,22,Electric Utility,GT,NG,1963854,2025
+1603	2079,Hawthorn,MO,22,Electric Utility,ST,NG,1628806,2025
+1604	2079,Hawthorn,MO,22,Electric Utility,ST,SUB,25678552,2025
+1610	2098,Lake Road (MO),MO,22,Electric Utility,GT,DFO,56271,2025
+1611	2098,Lake Road (MO),MO,22,Electric Utility,GT,NG,447875,2025
+1612	2098,Lake Road (MO),MO,22,Electric Utility,ST,DFO,64925,2025
+1613	2098,Lake Road (MO),MO,22,Electric Utility,ST,NG,2790857,2025
+1614	2098,Lake Road (MO),MO,22,Electric Utility,ST,PG,0,2025
+1615	2098,Lake Road (MO),MO,22,Electric Utility,ST,SUB,1186783,2025
+1616	2098,Lake Road (MO),MO,22,Electric Utility,ST,TDF,0,2025
+1618	2103,Labadie,MO,22,Electric Utility,ST,DFO,99246,2025
+1619	2103,Labadie,MO,22,Electric Utility,ST,RC,0,2025
+1620	2103,Labadie,MO,22,Electric Utility,ST,SUB,176550104,2025
+1622	2107,Sioux,MO,22,Electric Utility,ST,BIT,10048032,2025
+1623	2107,Sioux,MO,22,Electric Utility,ST,DFO,43064,2025
+1624	2107,Sioux,MO,22,Electric Utility,ST,RC,0,2025
+1625	2107,Sioux,MO,22,Electric Utility,ST,SUB,30475985,2025
+1677	2167,New Madrid,MO,22,Electric Utility,ST,DFO,36415,2025
+1678	2167,New Madrid,MO,22,Electric Utility,ST,RC,14284019,2025
+1679	2167,New Madrid,MO,22,Electric Utility,ST,SUB,52965277,2025
+1680	2168,Thomas Hill,MO,22,Electric Utility,ST,DFO,73699,2025
+1681	2168,Thomas Hill,MO,22,Electric Utility,ST,RC,9349187,2025
+1682	2168,Thomas Hill,MO,22,Electric Utility,ST,SUB,59618360,2025
+1731	2240,Lon Wright,NE,22,Electric Utility,GT,DFO,0,2025
+1732	2240,Lon Wright,NE,22,Electric Utility,GT,NG,262260,2025
+1733	2240,Lon Wright,NE,22,Electric Utility,PV,SUN,13319,2025
+1734	2240,Lon Wright,NE,22,Electric Utility,ST,NG,450320,2025
+1735	2240,Lon Wright,NE,22,Electric Utility,ST,SUB,4888506,2025
+1762	2277,Sheldon,NE,22,Electric Utility,ST,NG,23639,2025
+1763	2277,Sheldon,NE,22,Electric Utility,ST,SUB,8186452,2025
+1765	2291,North Omaha,NE,22,Electric Utility,ST,NG,1628972,2025
+1766	2291,North Omaha,NE,22,Electric Utility,ST,SUB,16085456,2025
+1816	2364,Merrimack,NH,22,NAICS-22 Non-Cogen,GT,JF,16473,2025
+1817	2364,Merrimack,NH,22,NAICS-22 Non-Cogen,GT,RFO,0,2025
+1818	2364,Merrimack,NH,22,NAICS-22 Non-Cogen,ST,BIT,2714661,2025
+1819	2364,Merrimack,NH,22,NAICS-22 Non-Cogen,ST,DFO,1777,2025
+1820	2364,Merrimack,NH,22,NAICS-22 Non-Cogen,ST,RFO,0,2025
+1873	2442,Four Corners,NM,22,Electric Utility,ST,BIT,80999262,2025
+1874	2442,Four Corners,NM,22,Electric Utility,ST,NG,577930,2025
+1875	2442,Four Corners,NM,22,Electric Utility,ST,SUB,0,2025
+1878	2446,Maddox,NM,22,Electric Utility,GT,NG,3436,2025
+1879	2446,Maddox,NM,22,Electric Utility,ST,NG,6017470,2025
+1883	2454,Cunningham,NM,22,Electric Utility,GT,NG,10154863,2025
+1884	2454,Cunningham,NM,22,Electric Utility,ST,NG,9720389,2025
+1905	2500,Ravenswood,NY,22,NAICS-22 Non-Cogen,CA,DFO,0,2025
+1906	2500,Ravenswood,NY,22,NAICS-22 Non-Cogen,CA,NG,0,2025
+1907	2500,Ravenswood,NY,22,NAICS-22 Non-Cogen,CT,DFO,166748,2025
+1908	2500,Ravenswood,NY,22,NAICS-22 Non-Cogen,CT,NG,13655328,2025
+1909	2500,Ravenswood,NY,22,NAICS-22 Non-Cogen,GT,KER,0,2025
+1910	2500,Ravenswood,NY,22,NAICS-22 Non-Cogen,GT,NG,0,2025
+1911	2500,Ravenswood,NY,22,NAICS-22 Non-Cogen,ST,DFO,469958,2025
+1912	2500,Ravenswood,NY,22,NAICS-22 Non-Cogen,ST,NG,10755669,2025
+1988	2594,Oswego Harbor Power,NY,22,NAICS-22 Non-Cogen,ST,DFO,0,2025
+1989	2594,Oswego Harbor Power,NY,22,NAICS-22 Non-Cogen,ST,NG,16093,2025
+1990	2594,Oswego Harbor Power,NY,22,NAICS-22 Non-Cogen,ST,RFO,1095721,2025
+2057	2712,Roxboro,NC,22,Electric Utility,ST,BIT,74743355,2025
+2058	2712,Roxboro,NC,22,Electric Utility,ST,DFO,330928,2025
+2069	2721,James E. Rogers Energy Complex,NC,22,Electric Utility,ST,BIT,30077209,2025
+2070	2721,James E. Rogers Energy Complex,NC,22,Electric Utility,ST,DFO,70922,2025
+2071	2721,James E. Rogers Energy Complex,NC,22,Electric Utility,ST,NG,30566951,2025
+2078	2727,Marshall (NC),NC,22,Electric Utility,ST,BIT,37244053,2025
+2079	2727,Marshall (NC),NC,22,Electric Utility,ST,DFO,2755,2025
+2080	2727,Marshall (NC),NC,22,Electric Utility,ST,NG,30993163,2025
+2106	2817,Leland Olds,ND,22,Electric Utility,ST,DFO,139157,2025
+2107	2817,Leland Olds,ND,22,Electric Utility,ST,LIG,28592139,2025
+2108	2817,Leland Olds,ND,22,Electric Utility,ST,RC,0,2025
+2109	2817,Leland Olds,ND,22,Electric Utility,ST,SUB,0,2025
+2110	2823,Milton R Young,ND,22,Electric Utility,ST,DFO,73917,2025
+2111	2823,Milton R Young,ND,22,Electric Utility,ST,LIG,45083399,2025
+2112	2823,Milton R Young,ND,22,Electric Utility,ST,RC,0,2025
+2113	2828,Cardinal,OH,22,NAICS-22 Non-Cogen,ST,BIT,108591428,2025
+2114	2828,Cardinal,OH,22,NAICS-22 Non-Cogen,ST,DFO,335103,2025
+2120	2832,Miami Fort,OH,22,NAICS-22 Non-Cogen,GT,DFO,15270,2025
+2121	2832,Miami Fort,OH,22,NAICS-22 Non-Cogen,ST,BIT,70568590,2025
+2122	2832,Miami Fort,OH,22,NAICS-22 Non-Cogen,ST,DFO,141491,2025
+2140	2876,Kyger Creek,OH,22,Electric Utility,ST,BIT,56773717,2025
+2141	2876,Kyger Creek,OH,22,Electric Utility,ST,DFO,85068,2025
+2142	2876,Kyger Creek,OH,22,Electric Utility,ST,SUB,1045496,2025
+2143	2878,FirstEnergy Bay Shore,OH,22,NAICS-22 Cogen,GT,DFO,5776,2025
+2144	2878,FirstEnergy Bay Shore,OH,22,NAICS-22 Cogen,ST,DFO,15909,2025
+2145	2878,FirstEnergy Bay Shore,OH,22,NAICS-22 Cogen,ST,PC,12780341,2025
+2146	2878,FirstEnergy Bay Shore,OH,22,NAICS-22 Cogen,ST,SUB,0,2025
+2180	2952,Muskogee,OK,22,Electric Utility,ST,NG,16134055,2025
+2181	2952,Muskogee,OK,22,Electric Utility,ST,SUB,17384746,2025
+2188	2963,Northeastern,OK,22,Electric Utility,CA,NG,0,2025
+2189	2963,Northeastern,OK,22,Electric Utility,CT,NG,17924760,2025
+2190	2963,Northeastern,OK,22,Electric Utility,IC,DFO,0,2025
+2191	2963,Northeastern,OK,22,Electric Utility,ST,DFO,0,2025
+2192	2963,Northeastern,OK,22,Electric Utility,ST,NG,12201068,2025
+2193	2963,Northeastern,OK,22,Electric Utility,ST,SUB,18025010,2025
+2274	3118,Conemaugh,PA,22,NAICS-22 Non-Cogen,IC,DFO,7304,2025
+2275	3118,Conemaugh,PA,22,NAICS-22 Non-Cogen,ST,BIT,40303766,2025
+2276	3118,Conemaugh,PA,22,NAICS-22 Non-Cogen,ST,NG,241028,2025
+2277	3118,Conemaugh,PA,22,NAICS-22 Non-Cogen,ST,RC,0,2025
+2280	3130,Seward (PA),PA,22,NAICS-22 Non-Cogen,ST,BIT,0,2025
+2281	3130,Seward (PA),PA,22,NAICS-22 Non-Cogen,ST,DFO,88199,2025
+2282	3130,Seward (PA),PA,22,NAICS-22 Non-Cogen,ST,WC,34288680,2025
+2289	3136,Keystone,PA,22,NAICS-22 Non-Cogen,IC,DFO,5695,2025
+2290	3136,Keystone,PA,22,NAICS-22 Non-Cogen,ST,BIT,47127336,2025
+2291	3136,Keystone,PA,22,NAICS-22 Non-Cogen,ST,DFO,0,2025
+2292	3136,Keystone,PA,22,NAICS-22 Non-Cogen,ST,RC,0,2025
+2293	3136,Keystone,PA,22,NAICS-22 Non-Cogen,ST,RFO,0,2025
+2294	3136,Keystone,PA,22,NAICS-22 Non-Cogen,ST,SC,0,2025
+2298	3140,Brunner Island,PA,22,NAICS-22 Non-Cogen,IC,DFO,0,2025
+2299	3140,Brunner Island,PA,22,NAICS-22 Non-Cogen,ST,BIT,20047482,2025
+2300	3140,Brunner Island,PA,22,NAICS-22 Non-Cogen,ST,DFO,0,2025
+2301	3140,Brunner Island,PA,22,NAICS-22 Non-Cogen,ST,NG,25914051,2025
+2302	3140,Brunner Island,PA,22,NAICS-22 Non-Cogen,ST,RC,0,2025
+2308	3149,TalenEnergy Montour,PA,22,NAICS-22 Non-Cogen,ST,BIT,0,2025
+2309	3149,TalenEnergy Montour,PA,22,NAICS-22 Non-Cogen,ST,DFO,16564,2025
+2310	3149,TalenEnergy Montour,PA,22,NAICS-22 Non-Cogen,ST,NG,47922303,2025
+2311	3149,TalenEnergy Montour,PA,22,NAICS-22 Non-Cogen,ST,RC,0,2025
+2387	3297,Wateree,SC,22,Electric Utility,ST,BIT,24696324,2025
+2388	3297,Wateree,SC,22,Electric Utility,ST,DFO,105707,2025
+2389	3298,Williams,SC,22,Electric Utility,GT,DFO,0,2025
+2390	3298,Williams,SC,22,Electric Utility,GT,NG,0,2025
+2391	3298,Williams,SC,22,Electric Utility,ST,BIT,25937243,2025
+2392	3298,Williams,SC,22,Electric Utility,ST,DFO,41792,2025
+2393	3298,Williams,SC,22,Electric Utility,ST,NG,41355,2025
+2394	3298,Williams,SC,22,Electric Utility,ST,RC,0,2025
+2426	3399,Cumberland (TN),TN,22,Electric Utility,ST,BIT,91370847,2025
+2427	3399,Cumberland (TN),TN,22,Electric Utility,ST,DFO,1015556,2025
+2428	3399,Cumberland (TN),TN,22,Electric Utility,ST,RC,1051592,2025
+2432	3403,Gallatin (TN),TN,22,Electric Utility,GT,DFO,38783,2025
+2433	3403,Gallatin (TN),TN,22,Electric Utility,GT,NG,1698349,2025
+2434	3403,Gallatin (TN),TN,22,Electric Utility,ST,BIT,0,2025
+2435	3403,Gallatin (TN),TN,22,Electric Utility,ST,DFO,97436,2025
+2436	3403,Gallatin (TN),TN,22,Electric Utility,ST,SUB,44390811,2025
+2443	3407,Kingston,TN,22,Electric Utility,ST,BIT,14018269,2025
+2444	3407,Kingston,TN,22,Electric Utility,ST,DFO,121285,2025
+2445	3407,Kingston,TN,22,Electric Utility,ST,SUB,29514577,2025
+2480	3460,Cedar Bayou,TX,22,NAICS-22 Non-Cogen,ST,NG,18547573,2025
+2485	3470,W A Parish,TX,22,NAICS-22 Non-Cogen,GT,NG,3979,2025
+2486	3470,W A Parish,TX,22,NAICS-22 Non-Cogen,ST,NG,29545402,2025
+2487	3470,W A Parish,TX,22,NAICS-22 Non-Cogen,ST,SUB,146617697,2025
+2496	3484,Nichols,TX,22,Electric Utility,ST,NG,17998315,2025
+2497	3485,Plant X,TX,22,Electric Utility,ST,DFO,2181,2025
+2498	3485,Plant X,TX,22,Electric Utility,ST,NG,5457961,2025
+2647	3845,Transalta Centralia Generation,WA,22,NAICS-22 Non-Cogen,ST,DFO,98724,2025
+2648	3845,Transalta Centralia Generation,WA,22,NAICS-22 Non-Cogen,ST,RC,0,2025
+2649	3845,Transalta Centralia Generation,WA,22,NAICS-22 Non-Cogen,ST,SUB,36633339,2025
+2650	3845,Transalta Centralia Generation,WA,22,NAICS-22 Non-Cogen,ST,WC,0,2025
+2681	3935,John E Amos,WV,22,Electric Utility,ST,BIT,93691622,2025
+2682	3935,John E Amos,WV,22,Electric Utility,ST,DFO,486433,2025
+2683	3943,FirstEnergy Fort Martin Power Station,WV,22,Electric Utility,ST,BIT,62428903,2025
+2684	3943,FirstEnergy Fort Martin Power Station,WV,22,Electric Utility,ST,DFO,207475,2025
+2685	3943,FirstEnergy Fort Martin Power Station,WV,22,Electric Utility,ST,SUB,0,2025
+2686	3944,FirstEnergy Harrison Power Station,WV,22,Electric Utility,ST,BIT,110215590,2025
+2687	3944,FirstEnergy Harrison Power Station,WV,22,Electric Utility,ST,NG,269958,2025
+2688	3944,FirstEnergy Harrison Power Station,WV,22,Electric Utility,ST,RC,0,2025
+2689	3948,Mitchell (WV),WV,22,Electric Utility,ST,BIT,41589858,2025
+2690	3948,Mitchell (WV),WV,22,Electric Utility,ST,DFO,452086,2025
+2691	3954,Mt Storm,WV,22,Electric Utility,GT,JF,4805,2025
+2692	3954,Mt Storm,WV,22,Electric Utility,ST,BIT,45198663,2025
+2693	3954,Mt Storm,WV,22,Electric Utility,ST,DFO,150295,2025
+2694	3954,Mt Storm,WV,22,Electric Utility,ST,WO,318,2025
+2742	4041,South Oak Creek,WI,22,Electric Utility,ST,NG,75953,2025
+2743	4041,South Oak Creek,WI,22,Electric Utility,ST,SUB,21327398,2025
+2753	4050,Edgewater,WI,22,Electric Utility,ST,DFO,27293,2025
+2754	4050,Edgewater,WI,22,Electric Utility,ST,SUB,21613120,2025
+2772	4078,Weston,WI,22,Electric Utility,GT,DFO,0,2025
+2773	4078,Weston,WI,22,Electric Utility,GT,NG,0,2025
+2774	4078,Weston,WI,22,Electric Utility,ST,DFO,0,2025
+2775	4078,Weston,WI,22,Electric Utility,ST,NG,263719,2025
+2776	4078,Weston,WI,22,Electric Utility,ST,SUB,47392070,2025
+2795	4125,Manitowoc,WI,22,Electric Utility,IC,NG,0,2025
+2796	4125,Manitowoc,WI,22,Electric Utility,ST,BIT,83923,2025
+2797	4125,Manitowoc,WI,22,Electric Utility,ST,NG,9836,2025
+2798	4125,Manitowoc,WI,22,Electric Utility,ST,PC,114970,2025
+2799	4125,Manitowoc,WI,22,Electric Utility,ST,SUB,0,2025
+2800	4125,Manitowoc,WI,22,Electric Utility,ST,WDS,2011425,2025
+2807	4158,Dave Johnston,WY,22,Electric Utility,ST,DFO,77234,2025
+2808	4158,Dave Johnston,WY,22,Electric Utility,ST,RC,0,2025
+2809	4158,Dave Johnston,WY,22,Electric Utility,ST,SUB,49866907,2025
+2810	4162,Naughton,WY,22,Electric Utility,ST,NG,7100298,2025
+2811	4162,Naughton,WY,22,Electric Utility,ST,SUB,20085501,2025
+2838	4271,John P Madgett,WI,22,Electric Utility,ST,DFO,42142,2025
+2839	4271,John P Madgett,WI,22,Electric Utility,ST,SUB,15174884,2025
+2855	6002,James H Miller Jr,AL,22,Electric Utility,ST,NG,1534911,2025
+2856	6002,James H Miller Jr,AL,22,Electric Utility,ST,SUB,189949435,2025
+2857	6004,Pleasants Power Station,WV,22,NAICS-22 Non-Cogen,ST,BIT,6107161,2025
+2858	6004,Pleasants Power Station,WV,22,NAICS-22 Non-Cogen,ST,NG,393997,2025
+2859	6004,Pleasants Power Station,WV,22,NAICS-22 Non-Cogen,ST,PC,0,2025
+2864	6009,White Bluff,AR,22,Electric Utility,ST,DFO,225049,2025
+2865	6009,White Bluff,AR,22,Electric Utility,ST,SUB,42326142,2025
+2873	6017,Newton,IL,22,NAICS-22 Non-Cogen,ST,BIT,0,2025
+2874	6017,Newton,IL,22,NAICS-22 Non-Cogen,ST,DFO,57239,2025
+2875	6017,Newton,IL,22,NAICS-22 Non-Cogen,ST,RC,0,2025
+2876	6017,Newton,IL,22,NAICS-22 Non-Cogen,ST,SUB,41841342,2025
+2880	6021,Craig (CO),CO,22,Electric Utility,ST,BIT,0,2025
+2881	6021,Craig (CO),CO,22,Electric Utility,ST,DFO,32994,2025
+2882	6021,Craig (CO),CO,22,Electric Utility,ST,NG,139216,2025
+2883	6021,Craig (CO),CO,22,Electric Utility,ST,SUB,43573027,2025
+2890	6030,Coal Creek,ND,22,Electric Utility,IC,DFO,0,2025
+2891	6030,Coal Creek,ND,22,Electric Utility,ST,DFO,68481,2025
+2892	6030,Coal Creek,ND,22,Electric Utility,ST,LIG,0,2025
+2893	6030,Coal Creek,ND,22,Electric Utility,ST,RC,88567783,2025
+2894	6034,Belle River,MI,22,Electric Utility,GT,NG,5385579,2025
+2895	6034,Belle River,MI,22,Electric Utility,IC,DFO,6987,2025
+2896	6034,Belle River,MI,22,Electric Utility,ST,DFO,275854,2025
+2897	6034,Belle River,MI,22,Electric Utility,ST,SUB,64359943,2025
+2909	6041,H L Spurlock,KY,22,Electric Utility,ST,BIT,92108694,2025
+2910	6041,H L Spurlock,KY,22,Electric Utility,ST,DFO,187188,2025
+2911	6041,H L Spurlock,KY,22,Electric Utility,ST,TDF,350860,2025
+2912	6041,H L Spurlock,KY,22,Electric Utility,ST,WC,0,2025
+2913	6041,H L Spurlock,KY,22,Electric Utility,ST,WDS,0,2025
+2933	6055,Big Cajun 2,LA,22,NAICS-22 Non-Cogen,ST,NG,7975054,2025
+2934	6055,Big Cajun 2,LA,22,NAICS-22 Non-Cogen,ST,RC,0,2025
+2935	6055,Big Cajun 2,LA,22,NAICS-22 Non-Cogen,ST,SUB,22408302,2025
+2947	6064,Nearman Creek,KS,22,Electric Utility,GT,DFO,80318,2025
+2948	6064,Nearman Creek,KS,22,Electric Utility,GT,NG,1250456,2025
+2949	6064,Nearman Creek,KS,22,Electric Utility,ST,DFO,62907,2025
+2950	6064,Nearman Creek,KS,22,Electric Utility,ST,SUB,14481186,2025
+2951	6065,Iatan,MO,22,Electric Utility,ST,DFO,568939,2025
+2952	6065,Iatan,MO,22,Electric Utility,ST,SUB,56817264,2025
+2953	6068,Jeffrey Energy Center,KS,22,Electric Utility,ST,DFO,160260,2025
+2954	6068,Jeffrey Energy Center,KS,22,Electric Utility,ST,SUB,94740659,2025
+2955	6071,Trimble County,KY,22,Electric Utility,GT,NG,12254344,2025
+2956	6071,Trimble County,KY,22,Electric Utility,ST,BIT,69737061,2025
+2957	6071,Trimble County,KY,22,Electric Utility,ST,DFO,0,2025
+2958	6071,Trimble County,KY,22,Electric Utility,ST,NG,221740,2025
+2959	6071,Trimble County,KY,22,Electric Utility,ST,PC,0,2025
+2960	6071,Trimble County,KY,22,Electric Utility,ST,RC,0,2025
+2961	6071,Trimble County,KY,22,Electric Utility,ST,SUB,10067127,2025
+2962	6071,Trimble County,KY,22,Electric Utility,ST,WC,0,2025
+2963	6071,Trimble County,KY,22,Electric Utility,ST,WO,0,2025
+2965	6073,Victor J Daniel Jr,MS,22,Electric Utility,CA,NG,1065165,2025
+2966	6073,Victor J Daniel Jr,MS,22,Electric Utility,CT,NG,56545454,2025
+2967	6073,Victor J Daniel Jr,MS,22,Electric Utility,ST,BIT,901605,2025
+2968	6073,Victor J Daniel Jr,MS,22,Electric Utility,ST,DFO,53129,2025
+2969	6073,Victor J Daniel Jr,MS,22,Electric Utility,ST,SUB,19086848,2025
+2973	6076,Colstrip,MT,22,NAICS-22 Non-Cogen,ST,DFO,124468,2025
+2974	6076,Colstrip,MT,22,NAICS-22 Non-Cogen,ST,SUB,99265906,2025
+2975	6076,Colstrip,MT,22,NAICS-22 Non-Cogen,ST,WO,0,2025
+2976	6077,Gerald Gentleman,NE,22,Electric Utility,ST,NG,338663,2025
+2977	6077,Gerald Gentleman,NE,22,Electric Utility,ST,SUB,68900626,2025
+2986	6085,R M Schahfer,IN,22,Electric Utility,GT,NG,1230231,2025
+2987	6085,R M Schahfer,IN,22,Electric Utility,ST,BIT,18690256,2025
+2988	6085,R M Schahfer,IN,22,Electric Utility,ST,NG,111000,2025
+2989	6085,R M Schahfer,IN,22,Electric Utility,ST,SUB,0,2025
+2997	6090,Sherburne County,MN,22,Electric Utility,ST,DFO,112841,2025
+2998	6090,Sherburne County,MN,22,Electric Utility,ST,SUB,74361522,2025
+3000	6095,Sooner,OK,22,Electric Utility,ST,DFO,332328,2025
+3001	6095,Sooner,OK,22,Electric Utility,ST,SUB,33804898,2025
+3002	6096,Nebraska City,NE,22,Electric Utility,ST,DFO,13335,2025
+3003	6096,Nebraska City,NE,22,Electric Utility,ST,NG,310371,2025
+3004	6096,Nebraska City,NE,22,Electric Utility,ST,SUB,69189281,2025
+3005	6098,Big Stone,SD,22,Electric Utility,IC,DFO,0,2025
+3006	6098,Big Stone,SD,22,Electric Utility,ST,AB,0,2025
+3007	6098,Big Stone,SD,22,Electric Utility,ST,DFO,38094,2025
+3008	6098,Big Stone,SD,22,Electric Utility,ST,SUB,22475091,2025
+3012	6101,Wyodak,WY,22,Electric Utility,ST,DFO,35999,2025
+3013	6101,Wyodak,WY,22,Electric Utility,ST,SUB,27390994,2025
+3045	6138,Flint Creek,AR,22,Electric Utility,ST,DFO,40083,2025
+3046	6138,Flint Creek,AR,22,Electric Utility,ST,SUB,31588803,2025
+3047	6139,Welsh,TX,22,Electric Utility,ST,DFO,88901,2025
+3048	6139,Welsh,TX,22,Electric Utility,ST,SUB,47153931,2025
+3055	6146,Martin Lake,TX,22,NAICS-22 Non-Cogen,ST,DFO,318112,2025
+3056	6146,Martin Lake,TX,22,NAICS-22 Non-Cogen,ST,LIG,0,2025
+3057	6146,Martin Lake,TX,22,NAICS-22 Non-Cogen,ST,SUB,97584698,2025
+3073	6165,Hunter,UT,22,Electric Utility,ST,BIT,72759551,2025
+3074	6165,Hunter,UT,22,Electric Utility,ST,DFO,120165,2025
+3075	6165,Hunter,UT,22,Electric Utility,ST,RC,0,2025
+3076	6166,Rockport,IN,22,Electric Utility,ST,BIT,2146489,2025
+3077	6166,Rockport,IN,22,Electric Utility,ST,DFO,394470,2025
+3078	6166,Rockport,IN,22,Electric Utility,ST,SUB,92653041,2025
+3087	6177,Coronado,AZ,22,Electric Utility,ST,DFO,106883,2025
+3088	6177,Coronado,AZ,22,Electric Utility,ST,SUB,32969469,2025
+3089	6178,Coleto Creek,TX,22,NAICS-22 Non-Cogen,ST,DFO,88457,2025
+3090	6178,Coleto Creek,TX,22,NAICS-22 Non-Cogen,ST,SUB,33383882,2025
+3091	6179,Fayette Power Project,TX,22,Electric Utility,ST,DFO,182758,2025
+3092	6179,Fayette Power Project,TX,22,Electric Utility,ST,RC,0,2025
+3093	6179,Fayette Power Project,TX,22,Electric Utility,ST,SUB,89817639,2025
+3094	6180,Oak Grove (TX),TX,22,NAICS-22 Non-Cogen,ST,LIG,125292271,2025
+3095	6180,Oak Grove (TX),TX,22,NAICS-22 Non-Cogen,ST,NG,1291579,2025
+3096	6183,San Miguel,TX,22,Electric Utility,ST,DFO,50149,2025
+3097	6183,San Miguel,TX,22,Electric Utility,ST,LIG,18414019,2025
+3100	6190,Brame Energy Center,LA,22,Electric Utility,ST,BIT,1955212,2025
+3101	6190,Brame Energy Center,LA,22,Electric Utility,ST,DFO,0,2025
+3102	6190,Brame Energy Center,LA,22,Electric Utility,ST,LIG,0,2025
+3103	6190,Brame Energy Center,LA,22,Electric Utility,ST,NG,9647469,2025
+3104	6190,Brame Energy Center,LA,22,Electric Utility,ST,PC,4861077,2025
+3105	6190,Brame Energy Center,LA,22,Electric Utility,ST,RFO,0,2025
+3106	6190,Brame Energy Center,LA,22,Electric Utility,ST,SUB,14828732,2025
+3107	6193,Harrington,TX,22,Electric Utility,ST,NG,22341268,2025
+3108	6193,Harrington,TX,22,Electric Utility,ST,SUB,0,2025
+3109	6194,Tolk,TX,22,Electric Utility,ST,NG,3972381,2025
+3110	6194,Tolk,TX,22,Electric Utility,ST,SUB,29167194,2025
+3111	6195,John Twitty Energy Center,MO,22,Electric Utility,GT,DFO,0,2025
+3112	6195,John Twitty Energy Center,MO,22,Electric Utility,GT,NG,698089,2025
+3113	6195,John Twitty Energy Center,MO,22,Electric Utility,ST,BIT,0,2025
+3114	6195,John Twitty Energy Center,MO,22,Electric Utility,ST,DFO,0,2025
+3115	6195,John Twitty Energy Center,MO,22,Electric Utility,ST,NG,257212,2025
+3116	6195,John Twitty Energy Center,MO,22,Electric Utility,ST,SUB,21079387,2025
+3120	6204,Laramie River Station,WY,22,Electric Utility,ST,DFO,296386,2025
+3121	6204,Laramie River Station,WY,22,Electric Utility,ST,RC,0,2025
+3122	6204,Laramie River Station,WY,22,Electric Utility,ST,SUB,96577997,2025
+3129	6213,Merom,IN,22,Electric Utility,ST,BIT,49182369,2025
+3130	6213,Merom,IN,22,Electric Utility,ST,DFO,147299,2025
+3141	6248,Pawnee,CO,22,Electric Utility,ST,NG,214444,2025
+3142	6248,Pawnee,CO,22,Electric Utility,ST,SUB,13420456,2025
+3143	6249,Winyah,SC,22,Electric Utility,ST,BIT,45798568,2025
+3144	6249,Winyah,SC,22,Electric Utility,ST,DFO,128313,2025
+3145	6249,Winyah,SC,22,Electric Utility,ST,WO,84146,2025
+3146	6250,Mayo,NC,22,Electric Utility,ST,BIT,13711426,2025
+3147	6250,Mayo,NC,22,Electric Utility,ST,DFO,191978,2025
+3152	6254,Ottumwa,IA,22,Electric Utility,ST,DFO,100183,2025
+3153	6254,Ottumwa,IA,22,Electric Utility,ST,SUB,30909744,2025
+3154	6257,Scherer,GA,22,Electric Utility,ST,DFO,201984,2025
+3155	6257,Scherer,GA,22,Electric Utility,ST,SUB,84726209,2025
+3158	6264,Mountaineer,WV,22,Electric Utility,ST,BIT,67589207,2025
+3159	6264,Mountaineer,WV,22,Electric Utility,ST,DFO,203031,2025
+3261	6469,Antelope Valley,ND,22,Electric Utility,ST,LIG,67438520,2025
+3262	6469,Antelope Valley,ND,22,Electric Utility,ST,NG,347871,2025
+3263	6469,Antelope Valley,ND,22,Electric Utility,ST,RC,0,2025
+3269	6481,Intermountain Power Project,UT,22,Electric Utility,CS,NG,3884000,2025
+3270	6481,Intermountain Power Project,UT,22,Electric Utility,ST,BIT,41589080,2025
+3271	6481,Intermountain Power Project,UT,22,Electric Utility,ST,DFO,133110,2025
+3272	6481,Intermountain Power Project,UT,22,Electric Utility,ST,NG,0,2025
+3273	6481,Intermountain Power Project,UT,22,Electric Utility,ST,SUB,1093677,2025
+3339	6639,R D Green,KY,22,Electric Utility,ST,BIT,0,2025
+3340	6639,R D Green,KY,22,Electric Utility,ST,DFO,0,2025
+3341	6639,R D Green,KY,22,Electric Utility,ST,NG,9510041,2025
+3342	6639,R D Green,KY,22,Electric Utility,ST,PC,0,2025
+3343	6641,Independence Steam Electric Station,AR,22,Electric Utility,ST,DFO,122000,2025
+3344	6641,Independence Steam Electric Station,AR,22,Electric Utility,ST,SUB,68101271,2025
+3352	6664,Louisa,IA,22,Electric Utility,ST,DFO,41,2025
+3353	6664,Louisa,IA,22,Electric Utility,ST,NG,302378,2025
+3354	6664,Louisa,IA,22,Electric Utility,ST,RC,0,2025
+3355	6664,Louisa,IA,22,Electric Utility,ST,SUB,47329770,2025
+3361	6705,Warrick,IN,22,NAICS-22 Cogen,ST,BIT,34607018,2025
+3362	6705,Warrick,IN,22,NAICS-22 Cogen,ST,NG,584115,2025
+3364	6761,Rawhide,CO,22,Electric Utility,GT,NG,1395568,2025
+3365	6761,Rawhide,CO,22,Electric Utility,ST,DFO,9655,2025
+3366	6761,Rawhide,CO,22,Electric Utility,ST,SUB,12438896,2025
+3367	6768,Sikeston Power Station,MO,22,Electric Utility,ST,DFO,18507,2025
+3368	6768,Sikeston Power Station,MO,22,Electric Utility,ST,SUB,15767083,2025
+3369	6772,Hugo,OK,22,Electric Utility,ST,DFO,54749,2025
+3370	6772,Hugo,OK,22,Electric Utility,ST,SUB,17500832,2025
+3375	6823,D B Wilson,KY,22,Electric Utility,ST,BIT,27290816,2025
+3376	6823,D B Wilson,KY,22,Electric Utility,ST,DFO,181947,2025
+3377	6823,D B Wilson,KY,22,Electric Utility,ST,PC,0,2025
+3388	7030,Major Oak Power,TX,22,NAICS-22 Non-Cogen,ST,LIG,26405212,2025
+3389	7030,Major Oak Power,TX,22,NAICS-22 Non-Cogen,ST,NG,49755,2025
+3390	7030,Major Oak Power,TX,22,NAICS-22 Non-Cogen,ST,PC,0,2025
+3391	7030,Major Oak Power,TX,22,NAICS-22 Non-Cogen,ST,SUB,0,2025
+3414	7097,J K Spruce,TX,22,Electric Utility,ST,NG,361327,2025
+3415	7097,J K Spruce,TX,22,Electric Utility,ST,SUB,62813410,2025
+3469	7210,Cope,SC,22,Electric Utility,ST,BIT,3978606,2025
+3470	7210,Cope,SC,22,Electric Utility,ST,DFO,3016,2025
+3471	7210,Cope,SC,22,Electric Utility,ST,NG,13930757,2025
+3472	7210,Cope,SC,22,Electric Utility,ST,RC,0,2025
+3475	7213,Clover,VA,22,Electric Utility,ST,BIT,18115203,2025
+3476	7213,Clover,VA,22,Electric Utility,ST,DFO,47312,2025
+3549	7343,George Neal South,IA,22,Electric Utility,ST,DFO,192982,2025
+3550	7343,George Neal South,IA,22,Electric Utility,ST,RC,0,2025
+3551	7343,George Neal South,IA,22,Electric Utility,ST,SUB,19749580,2025
+3731	7790,Bonanza,UT,22,Electric Utility,PV,SUN,91889,2025
+3732	7790,Bonanza,UT,22,Electric Utility,ST,BIT,25286019,2025
+3733	7790,Bonanza,UT,22,Electric Utility,ST,DFO,35688,2025
+3935	8002,Newington,NH,22,NAICS-22 Non-Cogen,ST,DFO,9570,2025
+3936	8002,Newington,NH,22,NAICS-22 Non-Cogen,ST,NG,692602,2025
+3937	8002,Newington,NH,22,NAICS-22 Non-Cogen,ST,RFO,969933,2025
+3940	8006,Roseton Generating Facility,NY,22,NAICS-22 Non-Cogen,ST,DFO,0,2025
+3941	8006,Roseton Generating Facility,NY,22,NAICS-22 Non-Cogen,ST,NG,6346517,2025
+3942	8006,Roseton Generating Facility,NY,22,NAICS-22 Non-Cogen,ST,RFO,1349172,2025
+3953	8023,Columbia (WI),WI,22,Electric Utility,ST,DFO,57629,2025
+3954	8023,Columbia (WI),WI,22,Electric Utility,ST,SUB,62999037,2025
+3969	8042,Belews Creek,NC,22,Electric Utility,ST,BIT,25272150,2025
+3970	8042,Belews Creek,NC,22,Electric Utility,ST,DFO,2175,2025
+3971	8042,Belews Creek,NC,22,Electric Utility,ST,NG,48714764,2025
+3991	8066,Jim Bridger,WY,22,Electric Utility,ST,DFO,114305,2025
+3992	8066,Jim Bridger,WY,22,Electric Utility,ST,NG,30355486,2025
+3993	8066,Jim Bridger,WY,22,Electric Utility,ST,SUB,55034330,2025
+3999	8069,Huntington,UT,22,Electric Utility,ST,BIT,44987824,2025
+4000	8069,Huntington,UT,22,Electric Utility,ST,DFO,19198,2025
+4013	8102,"Gavin Power, LLC",OH,22,NAICS-22 Non-Cogen,ST,BIT,127674621,2025
+4014	8102,"Gavin Power, LLC",OH,22,NAICS-22 Non-Cogen,ST,DFO,690347,2025
+4015	8102,"Gavin Power, LLC",OH,22,NAICS-22 Non-Cogen,ST,RC,0,2025
+4022	8219,Ray D Nixon,CO,22,Electric Utility,GT,NG,320293,2025
+4023	8219,Ray D Nixon,CO,22,Electric Utility,ST,DFO,19505,2025
+4024	8219,Ray D Nixon,CO,22,Electric Utility,ST,SUB,13337771,2025
+4025	8222,Coyote,ND,22,Electric Utility,ST,DFO,82884,2025
+4026	8222,Coyote,ND,22,Electric Utility,ST,LIG,25189179,2025
+4027	8223,Springerville,AZ,22,Electric Utility,PV,SUN,71734,2025
+4028	8223,Springerville,AZ,22,Electric Utility,ST,DFO,329022,2025
+4029	8223,Springerville,AZ,22,Electric Utility,ST,SUB,62387022,2025
+4030	8224,North Valmy,NV,22,Electric Utility,ST,BIT,13914009,2025
+4031	8224,North Valmy,NV,22,Electric Utility,ST,DFO,68071,2025
+4032	8224,North Valmy,NV,22,Electric Utility,ST,NG,63396,2025
+4033	8224,North Valmy,NV,22,Electric Utility,ST,SUB,2282280,2025
+4119	10017,WestRock-West Point Mill,VA,322,Industrial NAICS Cogen,ST,BIT,429846,2025
+4120	10017,WestRock-West Point Mill,VA,322,Industrial NAICS Cogen,ST,BLQ,7618622,2025
+4121	10017,WestRock-West Point Mill,VA,322,Industrial NAICS Cogen,ST,DFO,16643,2025
+4122	10017,WestRock-West Point Mill,VA,322,Industrial NAICS Cogen,ST,NG,6398109,2025
+4123	10017,WestRock-West Point Mill,VA,322,Industrial NAICS Cogen,ST,OBL,0,2025
+4124	10017,WestRock-West Point Mill,VA,322,Industrial NAICS Cogen,ST,RFO,11939,2025
+4125	10017,WestRock-West Point Mill,VA,322,Industrial NAICS Cogen,ST,SLW,242272,2025
+4126	10017,WestRock-West Point Mill,VA,322,Industrial NAICS Cogen,ST,WDS,2832609,2025
+4129	10025,"RED-Rochester, LLC",NY,339,Industrial NAICS Cogen,GT,NG,1424424,2025
+4130	10025,"RED-Rochester, LLC",NY,339,Industrial NAICS Cogen,HY,WAT,0,2025
+4131	10025,"RED-Rochester, LLC",NY,339,Industrial NAICS Cogen,ST,BIT,0,2025
+4132	10025,"RED-Rochester, LLC",NY,339,Industrial NAICS Cogen,ST,DFO,0,2025
+4133	10025,"RED-Rochester, LLC",NY,339,Industrial NAICS Cogen,ST,NG,5729048,2025
+4134	10025,"RED-Rochester, LLC",NY,339,Industrial NAICS Cogen,ST,RFO,0,2025
+4198	10143,Colver Green Energy,PA,22,NAICS-22 Non-Cogen,ST,PG,27,2025
+4199	10143,Colver Green Energy,PA,22,NAICS-22 Non-Cogen,ST,WC,8627061,2025
+4252	10208,Escanaba Mill,MI,322122,Industrial NAICS Cogen,ST,BIT,0,2025
+4253	10208,Escanaba Mill,MI,322122,Industrial NAICS Cogen,ST,BLQ,7539949,2025
+4254	10208,Escanaba Mill,MI,322122,Industrial NAICS Cogen,ST,NG,5117134,2025
+4255	10208,Escanaba Mill,MI,322122,Industrial NAICS Cogen,ST,RFO,123171,2025
+4256	10208,Escanaba Mill,MI,322122,Industrial NAICS Cogen,ST,SLW,14195,2025
+4257	10208,Escanaba Mill,MI,322122,Industrial NAICS Cogen,ST,TDF,0,2025
+4258	10208,Escanaba Mill,MI,322122,Industrial NAICS Cogen,ST,WDS,3803090,2025
+4371	10362,Georgia-Pacific Muskogee,OK,322,Industrial NAICS Cogen,ST,BIT,0,2025
+4372	10362,Georgia-Pacific Muskogee,OK,322,Industrial NAICS Cogen,ST,NG,5927490,2025
+4373	10362,Georgia-Pacific Muskogee,OK,322,Industrial NAICS Cogen,ST,SUB,1165067,2025
+4456	10495,Rumford Cogeneration,ME,22,NAICS-22 Cogen,ST,BIT,988997,2025
+4457	10495,Rumford Cogeneration,ME,22,NAICS-22 Cogen,ST,BLQ,6694096,2025
+4458	10495,Rumford Cogeneration,ME,22,NAICS-22 Cogen,ST,DFO,0,2025
+4459	10495,Rumford Cogeneration,ME,22,NAICS-22 Cogen,ST,RFO,239253,2025
+4460	10495,Rumford Cogeneration,ME,22,NAICS-22 Cogen,ST,SLW,105177,2025
+4461	10495,Rumford Cogeneration,ME,22,NAICS-22 Cogen,ST,TDF,2759310,2025
+4462	10495,Rumford Cogeneration,ME,22,NAICS-22 Cogen,ST,WDS,1990985,2025
+4595	10671,River Valley,OK,22,Electric Utility,ST,BIT,10837,2025
+4596	10671,River Valley,OK,22,Electric Utility,ST,NG,271018,2025
+4597	10671,River Valley,OK,22,Electric Utility,ST,RC,0,2025
+4598	10671,River Valley,OK,22,Electric Utility,ST,SUB,5359833,2025
+4599	10671,River Valley,OK,22,Electric Utility,ST,TDF,345391,2025
+4600	10671,River Valley,OK,22,Electric Utility,ST,WDS,0,2025
+4733	10860,Archer Daniels Midland Clinton,IA,311,Industrial NAICS Cogen,ST,BIT,745129,2025
+4734	10860,Archer Daniels Midland Clinton,IA,311,Industrial NAICS Cogen,ST,OBS,1417122,2025
+4735	10860,Archer Daniels Midland Clinton,IA,311,Industrial NAICS Cogen,ST,PC,0,2025
+4736	10860,Archer Daniels Midland Clinton,IA,311,Industrial NAICS Cogen,ST,SUB,16239835,2025
+4737	10860,Archer Daniels Midland Clinton,IA,311,Industrial NAICS Cogen,ST,TDF,0,2025
+4738	10860,Archer Daniels Midland Clinton,IA,311,Industrial NAICS Cogen,ST,WDS,0,2025
+4745	10864,Archer Daniels Midland Cedar Rapids,IA,311,Industrial NAICS Cogen,GT,NG,2933832,2025
+4746	10864,Archer Daniels Midland Cedar Rapids,IA,311,Industrial NAICS Cogen,ST,BIT,4293259,2025
+4747	10864,Archer Daniels Midland Cedar Rapids,IA,311,Industrial NAICS Cogen,ST,NG,15000,2025
+4748	10864,Archer Daniels Midland Cedar Rapids,IA,311,Industrial NAICS Cogen,ST,SLW,0,2025
+4749	10864,Archer Daniels Midland Cedar Rapids,IA,311,Industrial NAICS Cogen,ST,SUB,17430724,2025
+4750	10865,Archer Daniels Midland Decatur,IL,311,Industrial NAICS Cogen,ST,BIT,19508077,2025
+4751	10865,Archer Daniels Midland Decatur,IL,311,Industrial NAICS Cogen,ST,NG,82531,2025
+4752	10865,Archer Daniels Midland Decatur,IL,311,Industrial NAICS Cogen,ST,SUB,12302584,2025
+4753	10865,Archer Daniels Midland Decatur,IL,311,Industrial NAICS Cogen,ST,TDF,0,2025
+4754	10865,Archer Daniels Midland Decatur,IL,311,Industrial NAICS Cogen,ST,WDS,0,2025
+4900	50184,GCF US Holdings LLC Columbus Mill,MS,322,Industrial NAICS Cogen,ST,BIT,0,2025
+4901	50184,GCF US Holdings LLC Columbus Mill,MS,322,Industrial NAICS Cogen,ST,BLQ,11356651,2025
+4902	50184,GCF US Holdings LLC Columbus Mill,MS,322,Industrial NAICS Cogen,ST,DFO,145662,2025
+4903	50184,GCF US Holdings LLC Columbus Mill,MS,322,Industrial NAICS Cogen,ST,NG,1437208,2025
+4904	50184,GCF US Holdings LLC Columbus Mill,MS,322,Industrial NAICS Cogen,ST,WDS,977920,2025
+4917	50189,Domtar Paper Co LLC Plymouth NC,NC,322,Industrial NAICS Cogen,ST,BIT,0,2025
+4918	50189,Domtar Paper Co LLC Plymouth NC,NC,322,Industrial NAICS Cogen,ST,BLQ,10808945,2025
+4919	50189,Domtar Paper Co LLC Plymouth NC,NC,322,Industrial NAICS Cogen,ST,DFO,238727,2025
+4920	50189,Domtar Paper Co LLC Plymouth NC,NC,322,Industrial NAICS Cogen,ST,NG,1893594,2025
+4921	50189,Domtar Paper Co LLC Plymouth NC,NC,322,Industrial NAICS Cogen,ST,RFO,18,2025
+4922	50189,Domtar Paper Co LLC Plymouth NC,NC,322,Industrial NAICS Cogen,ST,WDS,7278960,2025
+5113	50397,Pixelle Specialty Solutions LLC - Spring,PA,322,Industrial NAICS Cogen,ST,BIT,2561078,2025
+5114	50397,Pixelle Specialty Solutions LLC - Spring,PA,322,Industrial NAICS Cogen,ST,BLQ,6277082,2025
+5115	50397,Pixelle Specialty Solutions LLC - Spring,PA,322,Industrial NAICS Cogen,ST,DFO,0,2025
+5116	50397,Pixelle Specialty Solutions LLC - Spring,PA,322,Industrial NAICS Cogen,ST,NG,3562776,2025
+5117	50397,Pixelle Specialty Solutions LLC - Spring,PA,322,Industrial NAICS Cogen,ST,RFO,81257,2025
+5118	50397,Pixelle Specialty Solutions LLC - Spring,PA,322,Industrial NAICS Cogen,ST,SLW,79537,2025
+5119	50397,Pixelle Specialty Solutions LLC - Spring,PA,322,Industrial NAICS Cogen,ST,WDS,499924,2025
+5120	50398,International Paper Savanna Mill,GA,32213,Industrial NAICS Cogen,ST,BIT,0,2025
+5121	50398,International Paper Savanna Mill,GA,32213,Industrial NAICS Cogen,ST,BLQ,9776464,2025
+5122	50398,International Paper Savanna Mill,GA,32213,Industrial NAICS Cogen,ST,DFO,0,2025
+5123	50398,International Paper Savanna Mill,GA,32213,Industrial NAICS Cogen,ST,NG,4734609,2025
+5124	50398,International Paper Savanna Mill,GA,32213,Industrial NAICS Cogen,ST,RFO,0,2025
+5125	50398,International Paper Savanna Mill,GA,32213,Industrial NAICS Cogen,ST,WDS,1079615,2025
+5128	50406,Somerset Plant,ME,322122,Industrial NAICS Cogen,ST,BLQ,8716398,2025
+5129	50406,Somerset Plant,ME,322122,Industrial NAICS Cogen,ST,DFO,29577,2025
+5130	50406,Somerset Plant,ME,322122,Industrial NAICS Cogen,ST,NG,1465213,2025
+5131	50406,Somerset Plant,ME,322122,Industrial NAICS Cogen,ST,OBL,16157,2025
+5132	50406,Somerset Plant,ME,322122,Industrial NAICS Cogen,ST,RFO,657312,2025
+5133	50406,Somerset Plant,ME,322122,Industrial NAICS Cogen,ST,SLW,134216,2025
+5134	50406,Somerset Plant,ME,322122,Industrial NAICS Cogen,ST,TDF,852362,2025
+5135	50406,Somerset Plant,ME,322122,Industrial NAICS Cogen,ST,WDS,7064896,2025
+5222	50481,Tennessee Eastman Operations,TN,325,Industrial NAICS Cogen,ST,BIT,13499543,2025
+5223	50481,Tennessee Eastman Operations,TN,325,Industrial NAICS Cogen,ST,NG,23076567,2025
+5224	50481,Tennessee Eastman Operations,TN,325,Industrial NAICS Cogen,ST,OG,356231,2025
+5225	50481,Tennessee Eastman Operations,TN,325,Industrial NAICS Cogen,ST,OTH,7166,2025
+5226	50481,Tennessee Eastman Operations,TN,325,Industrial NAICS Cogen,ST,SLW,269396,2025
+5386	50658,Covanta Fairfax Energy,VA,562212,Commercial NAICS Non-Cogen,ST,MSB,5412358,2025
+5387	50658,Covanta Fairfax Energy,VA,562212,Commercial NAICS Non-Cogen,ST,MSN,6615191,2025
+5388	50658,Covanta Fairfax Energy,VA,562212,Commercial NAICS Non-Cogen,ST,NG,117940,2025
+5466	50806,Florence Mill,SC,322122,Industrial NAICS Cogen,ST,BIT,1035500,2025
+5467	50806,Florence Mill,SC,322122,Industrial NAICS Cogen,ST,BLQ,7370489,2025
+5468	50806,Florence Mill,SC,322122,Industrial NAICS Cogen,ST,NG,956750,2025
+5469	50806,Florence Mill,SC,322122,Industrial NAICS Cogen,ST,RFO,153689,2025
+5470	50806,Florence Mill,SC,322122,Industrial NAICS Cogen,ST,WDS,5116137,2025
+5554	50900,Covington Facility,VA,32213,Industrial NAICS Cogen,ST,BIT,3185690,2025
+5555	50900,Covington Facility,VA,32213,Industrial NAICS Cogen,ST,BLQ,12028446,2025
+5556	50900,Covington Facility,VA,32213,Industrial NAICS Cogen,ST,DFO,5743,2025
+5557	50900,Covington Facility,VA,32213,Industrial NAICS Cogen,ST,NG,6884754,2025
+5558	50900,Covington Facility,VA,32213,Industrial NAICS Cogen,ST,RFO,148720,2025
+5559	50900,Covington Facility,VA,32213,Industrial NAICS Cogen,ST,WDS,5299896,2025
+5754	52151,Sylvamo Corporation Eastover Facility,SC,322122,Industrial NAICS Cogen,ST,BIT,0,2025
+5755	52151,Sylvamo Corporation Eastover Facility,SC,322122,Industrial NAICS Cogen,ST,BLQ,15062309,2025
+5756	52151,Sylvamo Corporation Eastover Facility,SC,322122,Industrial NAICS Cogen,ST,DFO,0,2025
+5757	52151,Sylvamo Corporation Eastover Facility,SC,322122,Industrial NAICS Cogen,ST,NG,1922992,2025
+5758	52151,Sylvamo Corporation Eastover Facility,SC,322122,Industrial NAICS Cogen,ST,RFO,0,2025
+5759	52151,Sylvamo Corporation Eastover Facility,SC,322122,Industrial NAICS Cogen,ST,TDF,0,2025
+5760	52151,Sylvamo Corporation Eastover Facility,SC,322122,Industrial NAICS Cogen,ST,WDS,3755460,2025
+5761	52151,Sylvamo Corporation Eastover Facility,SC,322122,Industrial NAICS Cogen,ST,WO,106811,2025
+5834	54091,Mansfield Mill,LA,32213,Industrial NAICS Cogen,GT,DFO,0,2025
+5835	54091,Mansfield Mill,LA,32213,Industrial NAICS Cogen,GT,NG,2799024,2025
+5836	54091,Mansfield Mill,LA,32213,Industrial NAICS Cogen,GT,RFO,0,2025
+5837	54091,Mansfield Mill,LA,32213,Industrial NAICS Cogen,ST,BIT,0,2025
+5838	54091,Mansfield Mill,LA,32213,Industrial NAICS Cogen,ST,BLQ,2469399,2025
+5839	54091,Mansfield Mill,LA,32213,Industrial NAICS Cogen,ST,DFO,0,2025
+5840	54091,Mansfield Mill,LA,32213,Industrial NAICS Cogen,ST,NG,1956400,2025
+5841	54091,Mansfield Mill,LA,32213,Industrial NAICS Cogen,ST,RFO,0,2025
+5842	54091,Mansfield Mill,LA,32213,Industrial NAICS Cogen,ST,TDF,128562,2025
+5843	54091,Mansfield Mill,LA,32213,Industrial NAICS Cogen,ST,WDS,879736,2025
+5844	54091,Mansfield Mill,LA,32213,Industrial NAICS Cogen,ST,WO,0,2025
+5876	54101,Georgia-Pacific Cedar Springs,GA,32213,Industrial NAICS Cogen,ST,BIT,1973675,2025
+5877	54101,Georgia-Pacific Cedar Springs,GA,32213,Industrial NAICS Cogen,ST,BLQ,3961230,2025
+5878	54101,Georgia-Pacific Cedar Springs,GA,32213,Industrial NAICS Cogen,ST,DFO,184197,2025
+5879	54101,Georgia-Pacific Cedar Springs,GA,32213,Industrial NAICS Cogen,ST,NG,1089365,2025
+5880	54101,Georgia-Pacific Cedar Springs,GA,32213,Industrial NAICS Cogen,ST,RFO,492657,2025
+5881	54101,Georgia-Pacific Cedar Springs,GA,32213,Industrial NAICS Cogen,ST,WDS,1967033,2025
+5885	54104,Ashdown,AR,322122,Industrial NAICS Cogen,ST,BIT,1501080,2025
+5886	54104,Ashdown,AR,322122,Industrial NAICS Cogen,ST,BLQ,16984097,2025
+5887	54104,Ashdown,AR,322122,Industrial NAICS Cogen,ST,NG,3062397,2025
+5888	54104,Ashdown,AR,322122,Industrial NAICS Cogen,ST,RFO,0,2025
+5889	54104,Ashdown,AR,322122,Industrial NAICS Cogen,ST,TDF,263252,2025
+5890	54104,Ashdown,AR,322122,Industrial NAICS Cogen,ST,WDS,2397787,2025
+6190	54627,Okeelanta Cogeneration,FL,22,NAICS-22 Cogen,ST,AB,7917941,2025
+6191	54627,Okeelanta Cogeneration,FL,22,NAICS-22 Cogen,ST,DFO,0,2025
+6192	54627,Okeelanta Cogeneration,FL,22,NAICS-22 Cogen,ST,NG,169662,2025
+6193	54627,Okeelanta Cogeneration,FL,22,NAICS-22 Cogen,ST,WDS,0,2025
+6529	55076,Red Hills Generating Facility,MS,22,NAICS-22 Non-Cogen,ST,LIG,28291115,2025
+6530	55076,Red Hills Generating Facility,MS,22,NAICS-22 Non-Cogen,ST,NG,115161,2025
+7065	55708,Nacogdoches Power,TX,22,Electric Utility,ST,OBS,0,2025
+7066	55708,Nacogdoches Power,TX,22,Electric Utility,ST,WDS,4062729,2025
+7085	55749,Hardin Generator Project,MT,22,NAICS-22 Non-Cogen,ST,BIT,0,2025
+7086	55749,Hardin Generator Project,MT,22,NAICS-22 Non-Cogen,ST,NG,6670,2025
+7087	55749,Hardin Generator Project,MT,22,NAICS-22 Non-Cogen,ST,SUB,2547682,2025
+7134	55856,Prairie State Generating Station,IL,22,NAICS-22 Non-Cogen,ST,BIT,114820830,2025
+7135	55856,Prairie State Generating Station,IL,22,NAICS-22 Non-Cogen,ST,NG,198655,2025
+7250	56068,Elm Road Generating Station,WI,22,Electric Utility,ST,BIT,12854991,2025
+7251	56068,Elm Road Generating Station,WI,22,Electric Utility,ST,NG,2074904,2025
+7252	56068,Elm Road Generating Station,WI,22,Electric Utility,ST,SUB,54114383,2025
+7366	56224,TS Power Plant,NV,22,NAICS-22 Non-Cogen,PV,SUN,1413810,2025
+7367	56224,TS Power Plant,NV,22,NAICS-22 Non-Cogen,ST,DFO,23167,2025
+7368	56224,TS Power Plant,NV,22,NAICS-22 Non-Cogen,ST,SUB,13225766,2025
+7562	56456,Plum Point Energy Station,AR,22,NAICS-22 Non-Cogen,ST,DFO,40666,2025
+7563	56456,Plum Point Energy Station,AR,22,NAICS-22 Non-Cogen,ST,SUB,36342731,2025
+7673	56564,John W Turk Jr Power Plant,AR,22,Electric Utility,ST,NG,158715,2025
+7674	56564,John W Turk Jr Power Plant,AR,22,Electric Utility,ST,SUB,30494877,2025
+7695	56596,Wygen III,WY,22,Electric Utility,ST,NG,13896,2025
+7696	56596,Wygen III,WY,22,Electric Utility,ST,SUB,1187109,2025
+7707	56609,Dry Fork Station,WY,22,Electric Utility,ST,SUB,26003629,2025
+7708	56609,Dry Fork Station,WY,22,Electric Utility,ST,WO,57531,2025
+7711	56611,Sandy Creek Energy Station,TX,22,NAICS-22 Non-Cogen,ST,NG,0,2025
+7712	56611,Sandy Creek Energy Station,TX,22,NAICS-22 Non-Cogen,ST,SUB,6941924,2025
+7755	56671,Longview Power Plant,WV,22,NAICS-22 Non-Cogen,ST,BIT,40460006,2025
+7756	56671,Longview Power Plant,WV,22,NAICS-22 Non-Cogen,ST,NG,134131,2025
+7825	56786,Spiritwood Station,ND,22,Electric Utility,ST,LIG,0,2025
+7826	56786,Spiritwood Station,ND,22,Electric Utility,ST,NG,2929834,2025
+7827	56786,Spiritwood Station,ND,22,Electric Utility,ST,PC,0,2025
+7828	56786,Spiritwood Station,ND,22,Electric Utility,ST,PG,720,2025
+7829	56786,Spiritwood Station,ND,22,Electric Utility,ST,RC,2273894,2025
+7856	56808,Virginia City Hybrid Energy Center,VA,22,Electric Utility,ST,BIT,20517693,2025
+7857	56808,Virginia City Hybrid Energy Center,VA,22,Electric Utility,ST,DFO,33212,2025
+7858	56808,Virginia City Hybrid Energy Center,VA,22,Electric Utility,ST,WC,0,2025
+7859	56808,Virginia City Hybrid Energy Center,VA,22,Electric Utility,ST,WDS,1739395,2025
+8234	57241,Deerhaven Renewable,FL,22,Electric Utility,ST,NG,12689,2025
+8235	57241,Deerhaven Renewable,FL,22,Electric Utility,ST,WDS,6547978,2025
+9826	59004,"Potomac Energy Center, LLC",VA,22,NAICS-22 Non-Cogen,CA,NG,985429,2025
+9827	59004,"Potomac Energy Center, LLC",VA,22,NAICS-22 Non-Cogen,CT,NG,31987078,2025
+10005	59220,Wildcat Point Generation Facility,MD,22,Electric Utility,CA,NG,1185144,2025
+10006	59220,Wildcat Point Generation Facility,MD,22,Electric Utility,CT,NG,22238970,2025

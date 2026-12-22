@@ -68,7 +68,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | Durable captures and real rights (BD-094, BD-095) | 2026-12-22 | — | `objects.py`; five missing files recovered or recorded as lost; every right in `sources.toml` cites a stored terms page, and 18 made-up digests are gone | §38 |
 | The first closed loop, as a toy (BD-098, BD-099) | 2026-12-22 | — | `crates/fconc-world` and `fconc gym play\|compare\|env`: a ready-mix day that an outside program can run | §38 |
 | The concrete of each load on that day (BD-110) | 2026-12-22 | — | `fconc gym loads`: batch weights, slump, temperature and yield stress from published measurements, `unknown` outside them | §38 |
-| The twin meets real places and real physics (BD-102, BD-107, BD-109, BD-111) | 2026-12-22 | — | 100 cement plants, 212 terminals, one named kiln tested blind on another, two instrumented columns | §38 |
+| The twin meets real places and real physics (BD-102, BD-106, BD-107, BD-109, BD-111) | 2026-12-22 | — | 100 cement plants with their 2023 emissions, 212 terminals, the fly ash of 206 power plants, one named kiln tested blind on another, two instrumented columns | §38 |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -1811,8 +1811,10 @@ sealer holds hidden seeds. `fconc gym loads` adds the concrete: batch weights, s
 load, from measurements by Washington State, Texas, ACI and NIST.
 
 **The twin.**
-- `fconc twin plants`: 100 US cement plants from MSHA and EPA files.
+- `fconc twin plants`: 100 US cement plants from MSHA and EPA files, with ten pollutants each from EPA's 2023 inventory.
+  Reading the inventory corrected five of the plants' EPA links.
 - `fconc twin terminals`: 212 cement terminals from EPA's registry and Tennessee's list.
+- `fconc twin ash`: where 206 power plants sent their fly ash in 2025, from EIA's Form EIA-923.
 - `workers/fsim/`: a kiln model with its lining fitted on one real kiln and tested blind on another (82 °C too cold at
   the shell), and the heat of two instrumented columns in Austin (centre peaks 17 to 20 °F too low).
 
