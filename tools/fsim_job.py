@@ -30,6 +30,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 WORKER = "workers/fsim"
 OUT = "out"
 SOLVED_WITH = "LOD1"  # the inputs an engineer had before the pour; see the contract
+KILN_FIT = "kiln-elizabeth"  # fitted to its own shell; every other kiln takes its lining and is computed blind
 # What the two siblings' own manifests or sources read outside their crates' folders.
 ALSO = {
     "frankensim": ["Cargo.toml", "Cargo.lock", "data/matdb/GRADES.tsv", "data/matdb/PROPERTY_NAMES.tsv"],
@@ -123,10 +124,19 @@ def on_worker(pins):
         version = run("rustc", ["rustc", "-vV"])
         digest = hashlib.sha256(program.read_bytes()).hexdigest()
         (out / "build.json").write_text(json.dumps({"pins": pins, "rustc": version, "sha256": digest}, indent=1) + "\n")
-        for case in sorted(here.glob("cases/*.json")):
+        for case in sorted(here.glob("cases/kiln-*.json")):
+            relative = str(case.relative_to(here))
+            blind = [] if case.stem == KILN_FIT else ["--fit", f"cases/{KILN_FIT}.json"]
+            for wall in ("solid", "radial"):
+                how = [str(program), "kiln", relative, *blind, "--wall", wall]
+                run(f"{case.stem}-{wall}", how, f"{case.stem}-{wall}.txt")
+                run(f"solve-{case.stem}-{wall}", [*how, "--json", "--made-with", pins["frankensim"]],
+                    f"{case.stem}-{wall}.json")
+        for case in sorted(here.glob("cases/austin-*.json")):
             relative = str(case.relative_to(here))
             run(f"compare-{case.stem}", [str(program), "compare", relative], f"compare-{case.stem}.txt")
-            run(f"solve-{case.stem}", [str(program), "solve", relative, "--inputs", SOLVED_WITH], f"{case.stem}.json")
+            run(f"solve-{case.stem}", [str(program), "solve", relative, "--inputs", SOLVED_WITH, "--made-with",
+                                       pins["frankensim"]], f"{case.stem}.json")
     run("clippy", ["cargo", "clippy", "--locked", "--all-targets", "--keep-going", "-j", "1", "--", "-D", "warnings"])
     run("fmt", ["cargo", "fmt", "--", "--check"])
     shutil.rmtree(build, ignore_errors=True)

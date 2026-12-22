@@ -1,0 +1,29 @@
+# The only FrankenConcrete crate that links FrankenSim (plan §30.4, INV-SUB-6). It has its own workspace, lockfile and
+# toolchain, and nothing in the main workspace depends on it: it is run as a program, and its results travel as files.
+[package]
+name = "fconc-fsim-worker"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Heat of hydration in placed concrete, solved in three dimensions by FrankenSim's fs-conduction."
+
+# The commits of the two sibling repositories that this worker is built from; tools/fsim_job.py reads them.
+[package.metadata.pins]
+frankensim = "8bf7fbe3e5cb24a54f1fd9a01fa92a5da32e0f7d"
+asupersync = "5454994594df23ad4addaad6ca018392a0d12546"
+
+[workspace]
+
+[dependencies]
+fconc-core = { path = "../../crates/fconc-core" }
+fs-alloc = { path = "../../../frankensim/crates/fs-alloc" }
+fs-conduction = { path = "../../../frankensim/crates/fs-conduction" }
+fs-exec = { path = "../../../frankensim/crates/fs-exec" }
+fs-math = { path = "../../../frankensim/crates/fs-math" }
+
+[profile.dev]
+opt-level = 2
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"

@@ -506,27 +506,27 @@ def errors(k):
 
 
 def record(k):
-    """The whole answer, for other programs. Temperatures in C, distances in m from the burner end."""
-    c = lambda row: [round(float(t) * 1e3 - 273.15, 3) for t in k.u[row]]
-    r = lambda a, d=6: [round(float(q), d) for q in a]
+    """The whole answer, for other programs: numbers as text, series with single spaces, as in the case files."""
+    r = lambda a, d=6: " ".join(f"{float(q):.{d}f}" for q in np.atleast_1d(a))
+    c = lambda row: r(k.u[row] * 1e3 - 273.15, 3)
     x0, x1, measured, scored = shell_points(k.case)
     q = k.exchange(k.u[0] * 1e3, k.u[1] * 1e3, k.u[2] * 1e3, k.u[8] * max(k.co2_left, 1.0), k.u[9] * 1e3)
     return {
-        "schema": "fconc-kiln-profile/1", "case": k.case["case"], "what": k.case["what"], "caveats": k.case["caveats"],
-        "inputs": [{**row, "value": str(k.v[row["name"]])} for row in k.case["inputs"]],
-        "x_m": r(k.x, 4), "gas_c": c(0), "bed_c": c(1), "wall_c": c(2), "shell_c": c(3), "bed_surface_c": c(9),
+        "schema": "fconc-kiln-profile/1", "computed_by": "reference/kiln1d.py", "case": k.case["case"],
+        "what": k.case["what"], "caveats": k.case["caveats"], "inputs": k.case["inputs"],
+        "wall": "radial", "wall_from": getattr(k, "first", k).case["case"],
+        "x_m": r(k.x, 4), "gas_c": c(0), "bed_c": c(1), "bed_surface_c": c(9), "wall_c": c(2), "shell_c": c(3),
         "bed_depth_m": r(k.depth), "fill": r(k.fill), "bed_m_s": r(k.speed), "gas_m_s": r(q["speed"], 4),
         "wall_resistance_m2k_w": r(k.wall),
         "reacted": dict(zip(("calcite", "belite", "aluminates", "alite"), (r(e) for e in k.u[4:8]))),
         "co2_mol_s": r(k.u[8] * max(k.co2_left, 1.0), 4),
-        "rpm": round(k.rpm, 4), "residence_min": round(k.minutes, 3),
-        "residence_saeman_min": round(k.saeman_minutes, 3),
-        "discharge_c": round(k.discharge(), 3), "o2_dry_pct": round(k.o2_dry(), 4),
-        "unexplained_share_of_fuel": round(k.unexplained, 6),
-        "heat_kj_per_kg": {n: round(w / k.clinker / 1e3, 3) for n, w in k.account().items()},
-        "heat_in_minus_out": k.balance(),
-        "shell": {"from_m": x0.tolist(), "to_m": x1.tolist(), "measured_c": measured.tolist(),
-                  "scored": scored.tolist(), "computed_c": r(k.shell_at(x0, x1), 2)},
+        "rpm": r(k.rpm, 4), "residence_min": r(k.minutes, 3), "residence_saeman_min": r(k.saeman_minutes, 3),
+        "discharge_c": r(k.discharge(), 3), "o2_dry_pct": r(k.o2_dry(), 4),
+        "unexplained_share_of_fuel": r(k.unexplained),
+        "heat_kj_per_kg": {n: r(w / k.clinker / 1e3, 3) for n, w in k.account().items()},
+        "heat_in_minus_out": f"{k.balance():.1e}",
+        "shell_points": {"from_m": r(x0, 2), "to_m": r(x1, 2), "measured_c": r(measured, 2),
+                         "scored": " ".join("1" if q else "0" for q in scored), "computed_c": r(k.shell_at(x0, x1), 2)},
     }
 
 
