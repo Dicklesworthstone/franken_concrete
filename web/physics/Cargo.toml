@@ -1,0 +1,45 @@
+[package]
+name = "fconc-motion"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "The moving parts of franken-concrete.com, stepped by FrankenSim: concrete tumbling in a mixer drum and the drive that turns it, a truck on its springs, a bridge under its axles, and trees in the wind."
+
+[workspace]
+
+[lib]
+name = "fconc_motion"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+fs-atmo = { path = "../../../frankensim/crates/fs-atmo" }
+fs-exec = { path = "../../../frankensim/crates/fs-exec" }
+fs-ga = { path = "../../../frankensim/crates/fs-ga" }
+fs-lbm = { path = "../../../frankensim/crates/fs-lbm" }
+fs-machine = { path = "../../../frankensim/crates/fs-machine" }
+fs-math = { path = "../../../frankensim/crates/fs-math" }
+fs-mbd = { path = "../../../frankensim/crates/fs-mbd" }
+fs-modal = { path = "../../../frankensim/crates/fs-modal" }
+fs-solid = { path = "../../../frankensim/crates/fs-solid" }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.128"
+asupersync = { path = "../../../asupersync", default-features = false, features = ["wasm-browser-prod"] }
+getrandom = { version = "0.4", features = ["wasm_js"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+debug = false
+
+# For tests: the same optimised code without the slow whole-program link.
+[profile.quick]
+inherits = "release"
+lto = false
+codegen-units = 16
+panic = "unwind"
+
+[lints.rust]
+unsafe_code = "forbid"

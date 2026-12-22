@@ -1,0 +1,29 @@
+/**
+ * Serves the built site locally the way the Worker does: index.html for a folder, the 404 page when there is nothing,
+ * and WebAssembly with its own content type. PORT picks the port.
+ */
+import { existsSync, statSync } from "node:fs";
+import { join, normalize, resolve } from "node:path";
+
+const out = resolve(import.meta.dir, "../out");
+
+const find = (path: string) => {
+  const target = normalize(join(out, decodeURIComponent(path)));
+  if (!target.startsWith(out)) return undefined;
+  if (existsSync(target) && statSync(target).isFile()) return target;
+  const index = join(target, "index.html");
+  return existsSync(index) ? index : undefined;
+};
+
+export const serve = (port: number) =>
+  Bun.serve({
+    port,
+    hostname: "localhost",
+    fetch(request) {
+      const found = find(new URL(request.url).pathname);
+      if (!found) return new Response(Bun.file(join(out, "404.html")), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+      return new Response(Bun.file(found), { headers: found.endsWith(".wasm") ? { "content-type": "application/wasm" } : undefined });
+    },
+  });
+
+if (import.meta.main) console.log(`serving ${out} at http://localhost:${serve(Number(process.env.PORT ?? 8863)).port}/`);

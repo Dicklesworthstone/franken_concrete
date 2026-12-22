@@ -1,0 +1,395 @@
+/**
+ * Uses the site the way a visitor would, in Chrome and in WebKit: works every control of every figure to both ends,
+ * breaks the morning, runs every command in the terminal, and looks for sideways scrolling, accessibility faults, idle
+ * animation and anything sent to another host.
+ *
+ *   bun run smoke                     the build in out/
+ *   bun run smoke https://…           a site that is already up
+ */
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { chromium, webkit, type Browser, type BrowserContextOptions, type Page } from "playwright-core";
+import { fixtures } from "./data";
+import { serve } from "./serve";
+
+const given = process.argv[2];
+const server = given ? undefined : serve(0);
+const base = given?.replace(/\/$/, "") ?? `http://localhost:${server!.port}`;
+const axe = readFileSync(join(import.meta.dir, "../node_modules/axe-core/axe.min.js"), "utf8");
+const faults: string[] = [];
+const notes: string[] = [];
+const expect = (ok: unknown, what: string) => void (ok || faults.push(what));
+
+const PHONE: BrowserContextOptions = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true };
+const DESK: BrowserContextOptions = { viewport: { width: 1440, height: 900 } };
+
+async function visit(browser: Browser, name: string, path: string, options: BrowserContextOptions) {
+  const context = await browser.newContext(options);
+  const page = await context.newPage();
+  page.setDefaultTimeout(30_000);
+  const asked: string[] = [];
+  page.on("pageerror", (e) => faults.push(`${name}: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && faults.push(`${name}: console: ${m.text().slice(0, 200)}`));
+  page.on("request", (r) => {
+    asked.push(r.url());
+    // Cloudflare adds its own visit counter to the live site. The build has none.
+    if (given && r.url().startsWith("https://static.cloudflareinsights.com/")) return;
+    if (!r.url().startsWith(base) && !/^(blob|data):/.test(r.url())) faults.push(`${name}: asked another host for ${r.url()}`);
+  });
+  await page.goto(base + path, { waitUntil: "load" });
+  return { page, asked, done: () => context.close() };
+}
+
+/** Works each control of a figure to both ends and checks what the figure says each time. */
+async function work(page: Page, name: string, id: string) {
+  const fig = page.locator(`#fig-${id}`);
+  await fig.scrollIntoViewIfNeeded();
+  await page.waitForSelector(`#fig-${id}[data-ready]`);
+  const settle = async (what: string) => {
+    // The class goes on in the same turn as the control's event, so its absence means the answer is in.
+    await page.waitForFunction((i) => !document.querySelector(`#fig-${i}`)!.classList.contains("busy"), id);
+    // Measured on what the frame holds: the ticks drawn at the frame's own corners stand outside it on purpose.
+    const seen = await fig.evaluate((el) => ({
+      failed: el.classList.contains("failed"),
+      text: el.textContent ?? "",
+      // A scene cuts off what is outside it, and hides any label that would cross its edge.
+      wide: Math.max(...[...el.children].map((c) => Math.max(c.matches(".stage3") ? 0 : c.scrollWidth - c.clientWidth, c.getBoundingClientRect().right - el.getBoundingClientRect().right))),
+      cut: [...el.querySelectorAll<HTMLElement>(".pin")]
+        .filter((p) => {
+          const [own, box] = [p.getBoundingClientRect(), p.closest(".stage3")!.getBoundingClientRect()];
+          return p.style.opacity === "1" && (own.left < box.left - 1 || own.right > box.right + 1 || own.top < box.top - 1);
+        })
+        .map((p) => p.textContent),
+    }));
+    expect(!seen.failed, `${name} ${id}: failed after ${what}`);
+    expect(!/undefined|NaN|\[object|Infinity/.test(seen.text), `${name} ${id}: a broken value after ${what}`);
+    expect(seen.wide <= 1, `${name} ${id}: ${seen.wide}px too wide after ${what}`);
+    expect(!seen.cut.length, `${name} ${id}: labels cut off after ${what}: ${seen.cut.join(", ")}`);
+  };
+  for (const range of await fig.locator("input[type=range]").all()) {
+    const label = await range.evaluate((el) => (el as HTMLInputElement).dataset.key);
+    const was = await range.inputValue();
+    await range.focus();
+    for (const key of ["Home", "End"]) {
+      await range.press(key);
+      await settle(`${label} ${key}`);
+    }
+    await range.evaluate((el, v) => (((el as HTMLInputElement).value = v), el.dispatchEvent(new Event("input", { bubbles: true }))), was);
+    await settle(`${label} back`);
+  }
+  for (const button of await fig.locator("button[data-key]").all()) {
+    await button.click();
+    await settle(`${await button.textContent()}`);
+  }
+  for (const select of await fig.locator("select").all())
+    for (const option of await select.locator("option").evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value))) {
+      await select.selectOption(option);
+      await settle(`choosing ${option}`);
+    }
+  expect(/ran here in/.test((await fig.locator("[data-exit]").textContent()) ?? ""), `${name} ${id}: the engine never ran in the page`);
+}
+
+const FIGURES = ["rescue", "bridges", "cubic", "country", "tape", "repair", "day", "bridge", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
+/** The ones with a scene to drag around in. */
+const LABS = ["bridges", "cubic", "country"];
+const third = (k: number) => FIGURES.filter((_, i) => i % 3 === k);
+const figures = (k: number) => async (browser: Browser, name: string) => {
+  const v = await visit(browser, name, "/", k === 1 ? PHONE : DESK);
+  for (const id of third(k)) await work(v.page, name, id);
+  await v.done();
+};
+
+async function morning(browser: Browser, name: string) {
+  const v = await visit(browser, name, "/", DESK);
+  const { page } = v;
+  await page.waitForSelector(".stage.live", { timeout: 20_000 }).catch(() => notes.push(`${name}: no WebGL here, so the picture stayed`));
+  expect(!v.asked.some((u) => u.endsWith(".wasm")), `${name}: the engine was fetched before anybody touched anything`);
+  const say = page.locator(".hero [data-say]");
+  const toggle = async (key: string) => {
+    await page.locator(`.hero button[data-key=${key}]`).click();
+    await page.waitForFunction(() => !document.querySelector(".hero")!.classList.contains("busy"));
+    // The sentence gives the yards and the tally above it gives the money.
+    return (await page.locator("[data-outcome]").textContent()) ?? "";
+  };
+  expect(/All 45 yards placed/.test((await say.textContent()) ?? ""), `${name}: the calm morning isn’t calm`);
+  for (const [key, placed, cost] of [["outage", 29, "2,520"], ["posted", 30, "2,220"], ["permit", 29, "2,280"], ["driver", 31, "1,800"]] as const) {
+    const said = await toggle(key);
+    expect(said.includes(`${placed} of 45`) && said.includes(`$${cost}`), `${name}: ${key} says “${said}”`);
+    await toggle(key);
+  }
+  const range = page.locator("[data-scrub]");
+  await range.focus();
+  await range.press("End");
+  expect((await page.locator("[data-clock]").textContent()) === "09:10", `${name}: the clock reads ${await page.locator("[data-clock]").textContent()} at the end`);
+  // Refusal search, by number, by word, and with nothing to find.
+  const search = page.locator("[data-refusal-search]");
+  const count = page.locator("[data-refusal-count]");
+  await search.fill("105");
+  await page.waitForFunction(() => /of \d+/.test(document.querySelector("[data-refusal-count]")!.textContent!));
+  expect(/FCONC-REF-105/.test((await page.locator("[data-refusal-list]").textContent()) ?? ""), `${name}: searching 105 misses it`);
+  await search.fill("zzzz");
+  await page.waitForFunction(() => /Nothing/.test(document.querySelector("[data-refusal-count]")!.textContent!));
+  await search.fill("");
+  await page.waitForFunction(() => /Six/.test(document.querySelector("[data-refusal-count]")!.textContent!));
+  expect(await count.isVisible(), `${name}: the refusal count went away`);
+  // A square of the atlas shows its refusal.
+  await page.locator("[data-atlas] [data-ref='104']").click();
+  await page.waitForFunction(() => /FCONC-REF-104/.test(document.querySelector("[data-refusal-list]")!.textContent!));
+  // The recorded session steps through with the arrow keys.
+  await page.locator("[data-session] [aria-selected=true]").focus();
+  await page.keyboard.press("ArrowDown");
+  expect(await page.locator("#turn-3-out").isVisible(), `${name}: the session doesn’t step on`);
+  // A square of the heat map sets the outage and the slow batches together.
+  await page.locator("#fig-day").scrollIntoViewIfNeeded();
+  await page.waitForSelector("#fig-day[data-ready]");
+  await page.locator("#fig-day [data-set]").first().click();
+  await page.waitForFunction(() => /All 45 yards placed/.test(document.querySelector("#fig-day [data-say]")!.textContent!));
+  // Dragging across a chart moves the control it stands for.
+  for (const [id, key] of [["bridge", "spacing"], ["reserve", "p"]] as const) {
+    const plot = page.locator(`#fig-${id} [data-drag]`);
+    await plot.scrollIntoViewIfNeeded();
+    await page.waitForSelector(`#fig-${id}[data-ready]`);
+    const range = page.locator(`#fig-${id} [data-key=${key}]`);
+    const was = await range.inputValue();
+    const box = (await plot.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.4, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.9, box.y + box.height / 2, { steps: 4 });
+    await page.mouse.up();
+    expect(Number(await range.inputValue()) > Number(was), `${name}: dragging across ${id} leaves ${key} at ${was}`);
+  }
+  // Saving a figure's input gives a file the command accepts.
+  await page.locator("#fig-margin").scrollIntoViewIfNeeded();
+  await page.waitForSelector("#fig-margin[data-ready]");
+  const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#fig-margin [data-do=save]").click()]);
+  expect(JSON.parse(readFileSync((await file.path())!, "utf8")), `${name}: the saved input isn’t JSON`);
+  await v.done();
+}
+
+/** The flagship figures: the numbers they open with, a scene that draws, and a press that changes the answer. */
+async function labs(browser: Browser, name: string) {
+  const v = await visit(browser, name, "/", DESK);
+  const { page } = v;
+  const said = async (id: string) => (await page.locator(`#fig-${id} [data-say]`).textContent()) ?? "";
+  const opens: [string, RegExp][] = [
+    ["rescue", /From \$2,220 lost to \$24/],
+    ["bridges", /51 of 204 bridges/],
+    ["cubic", /\$54\.76 is the least/],
+    ["country", /Bloomsdale, MO made 3\.57 to 3\.95/],
+  ];
+  for (const [id, text] of opens) {
+    await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
+    await page.waitForSelector(`#fig-${id}[data-ready]`);
+    expect(text.test(await said(id)), `${name} ${id}: opens with “${await said(id)}”`);
+    if (LABS.includes(id)) await page.waitForSelector(`#fig-${id} .stage3.live`, { timeout: 20_000 }).catch(() => notes.push(`${name} ${id}: no WebGL here, so the picture stayed`));
+  }
+  for (const [id, press] of [["rescue", ".tiles [data-set]"], ["bridges", ".spans [data-set]"]] as const) {
+    const was = await said(id);
+    await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
+    await page.locator(`#fig-${id} ${press}`).first().click();
+    await page.waitForFunction(([id, was]) => document.querySelector(`#fig-${id} [data-say]`)!.textContent !== was, [id, was] as const).catch(() => faults.push(`${name} ${id}: pressing one changes nothing`));
+  }
+  await v.done();
+}
+
+async function terminal(browser: Browser, name: string) {
+  const v = await visit(browser, name, "/terminal/", DESK);
+  const { page } = v;
+  const status = page.locator("[data-status]");
+  const answered = async () => {
+    await page.waitForFunction(() => /^(exit|The engine)/.test(document.querySelector("[data-status]")!.textContent!));
+    return (await status.textContent())!;
+  };
+  expect((await answered()).startsWith("exit 0"), `${name}: the first command says ${await status.textContent()}`);
+  const input = page.locator("#command");
+  // Every example the project documents, not only the first of each command.
+  let ran = 0;
+  const read = page.locator("[data-read]");
+  for (const b of await page.locator(".real [data-run]").all()) {
+    await b.click();
+    const said = await answered();
+    expect(/^exit 0/.test(said) && ((await read.textContent()) ?? "").length > 200, `${name}: “${await b.textContent()}” says ${said}`);
+  }
+  for (const b of await page.locator("[data-verb]").all()) {
+    await b.evaluate((el) => (el as HTMLElement).click());
+    const verb = (await b.getAttribute("data-verb"))!;
+    const said = await answered();
+    expect(/^exit 0/.test(said) || (verb === "doctor" && /^exit 4/.test(said)), `${name}: “${verb}” says ${said}`);
+    expect((await b.getAttribute("aria-current")) === "true", `${name}: “${verb}” isn’t marked as the one shown`);
+    for (const line of (JSON.parse((await b.getAttribute("data-more"))!) as string[]).slice(1)) {
+      await input.fill(line);
+      await input.press("Enter");
+      const more = await answered();
+      expect(/^exit [03]/.test(more), `${name}: “${line}” says ${more}`);
+      ran++;
+    }
+    ran++;
+  }
+  notes.push(`${name}: ${ran} documented examples ran in the terminal`);
+  const out = page.locator("[data-out]");
+  expect((await read.isVisible()) && !(await out.isVisible()), `${name}: the terminal doesn’t open on the readable answer`);
+  await page.locator("[data-part=json]").click();
+  expect((await out.isVisible()) && !(await read.isVisible()), `${name}: JSON doesn’t take the readable answer’s place`);
+  expect(JSON.parse((await out.textContent())!).data, `${name}: the JSON has no answer in it`);
+  await page.locator("[data-part=read]").click();
+  await input.fill("mix nonsense");
+  await input.press("Enter");
+  expect(/^exit 2/.test(await answered()), `${name}: a wrong command says ${await status.textContent()}`);
+  await input.press("ArrowUp");
+  await input.press("ArrowUp");
+  expect((await input.inputValue()) !== "mix nonsense", `${name}: the up arrow doesn’t go back`);
+  // A visitor's own file, used in a command.
+  const [path, text] = Object.entries(fixtures).find(([p]) => p.includes("dispatch/simulation_load_limits"))!;
+  await page.locator("[data-file]").setInputFiles({ name: "mine.json", mimeType: "application/json", buffer: Buffer.from(text) });
+  await page.waitForFunction(() => /mine\.json/.test(document.querySelector("[data-status]")!.textContent!));
+  await input.fill("dispatch simulate --input mine.json");
+  await input.press("Enter");
+  expect(/^exit 0/.test(await answered()), `${name}: a file like ${path} says ${await status.textContent()}`);
+  expect(!page.url().includes("?"), `${name}: the command is in the query string`);
+  await v.done();
+}
+
+/** Sideways scrolling, targets too small to tap, and the axe rules, at one size. */
+async function shape(browser: Browser, name: string, path: string, width: number, touch: boolean) {
+  const v = await visit(browser, `${name} ${path} ${width}`, path, { viewport: { width, height: 900 }, hasTouch: touch, reducedMotion: "reduce" });
+  const { page } = v;
+  await page.evaluate(() => document.fonts.ready);
+  const found = await page.evaluate(() => {
+    const root = document.documentElement;
+    const wide = [...document.querySelectorAll<HTMLElement>("main *")]
+      .filter((el) => el.getBoundingClientRect().right > root.clientWidth + 1 && !el.closest("pre,.stage,.stage3,.paths,.refusals ul,.cast,thead,.sheet"))
+      .slice(0, 3)
+      .map((el) => `${el.tagName}.${el.className}`);
+    const small = [...document.querySelectorAll<HTMLElement>("button,summary,select,input:not([hidden]),.btn,.chapters a,.menu a")]
+      .filter((el) => el.offsetParent && el.getBoundingClientRect().height < (el.closest(".hint,.tiles") ? 24 : 40))
+      .map((el) => `${el.tagName} “${(el.textContent || el.getAttribute("aria-label") || "").trim().slice(0, 24)}”`);
+    return { over: root.scrollWidth - root.clientWidth, wide, small };
+  });
+  expect(found.over <= 0, `${name} ${path} at ${width}: scrolls ${found.over}px sideways`);
+  expect(!found.wide.length, `${name} ${path} at ${width}: off the edge: ${found.wide.join(", ")}`);
+  if (touch) expect(!found.small.length, `${name} ${path} at ${width}: small targets: ${found.small.slice(0, 5).join(", ")}`);
+  if (name === "Chrome" && [390, 1440].includes(width)) {
+    await page.evaluate(axe);
+    const bad = await page.evaluate(async () => {
+      const r = await (window as any).axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"] });
+      return r.violations.map((x: any) => `${x.id} (${x.nodes.length}): ${x.nodes.slice(0, 2).map((n: any) => `${n.target.join(" ")} ${(n.any[0]?.message ?? "").slice(0, 140)}`).join(" | ")}`);
+    });
+    for (const b of bad) faults.push(`${name} ${path} at ${width}: axe ${b}`);
+  }
+  await v.done();
+}
+
+/** Without scripts the page still shows every figure's real result; with reduced motion nothing animates by itself. */
+async function quiet(browser: Browser, name: string) {
+  const bare = await visit(browser, `${name} without scripts`, "/", { ...DESK, javaScriptEnabled: false });
+  const says = await bare.page.locator(".fig [data-say]").allTextContents();
+  expect(says.length === FIGURES.length && says.every((s) => s.trim().length > 20), `${name}: without scripts a figure is empty`);
+  await bare.done();
+  const frames = async (page: Page) =>
+    page.evaluate(async () => {
+      let n = 0;
+      const raf = window.requestAnimationFrame;
+      window.requestAnimationFrame = (f) => (n++, raf(f));
+      await new Promise((r) => setTimeout(r, 1200));
+      window.requestAnimationFrame = raf;
+      return n;
+    });
+  const still = await visit(browser, `${name} reduced motion`, "/", { ...DESK, reducedMotion: "reduce" });
+  await still.page.waitForTimeout(2500);
+  expect((await frames(still.page)) <= 1, `${name}: something animates under reduced motion`);
+  await still.done();
+  const away = await visit(browser, `${name} scrolled away`, "/", DESK);
+  const clock = () => document.querySelector("[data-clock]")!.textContent!;
+  const first = await away.page.evaluate(clock);
+  await away.page.waitForFunction((was) => document.querySelector("[data-stage]")!.classList.contains("live") && document.querySelector("[data-clock]")!.textContent !== was, first);
+  const moving = await away.page.evaluate(clock);
+  await away.page.waitForFunction((was) => document.querySelector("[data-clock]")!.textContent !== was, moving);
+  await away.page.evaluate(() => document.querySelector("#market")!.scrollIntoView({ behavior: "instant" }));
+  await away.page.waitForTimeout(1500);
+  expect((await frames(away.page)) <= 1, `${name}: the morning keeps drawing out of sight`);
+  await away.done();
+}
+
+async function ways(browser: Browser, name: string) {
+  // A chapter's page and a link to a section both open where they say, once every height has settled.
+  await Promise.all(
+    [["/strength/", "strength", DESK] as const, ["/strength/", "strength", PHONE] as const, ["/#refuse", "refuse", PHONE] as const].map(async ([path, id, size]) => {
+      const deep = await visit(browser, `${name} ${path} ${size.viewport!.width}`, path, size);
+      await deep.page.waitForTimeout(2500);
+      const off = await deep.page.evaluate((id) => {
+        const was = scrollY;
+        document.getElementById(id)!.scrollIntoView({ block: "start", behavior: "instant" });
+        return Math.round(scrollY - was);
+      }, id);
+      expect(Math.abs(off) < 12, `${name}: ${path} at ${size.viewport!.width} opens ${off}px from its place`);
+      await deep.done();
+    }),
+  );
+  // Clearing the refusal search while its list is still on the way leaves it cleared.
+  const slow = await visit(browser, `${name} slow list`, "/", DESK);
+  await slow.page.route(/refusals\.[0-9a-f]+\.json/, async (r) => {
+    await new Promise((go) => setTimeout(go, 800));
+    await r.continue();
+  });
+  const late = slow.page.waitForResponse(/refusals\.[0-9a-f]+\.json/);
+  await slow.page.locator("[data-refusal-search]").fill("105");
+  await slow.page.locator("[data-refusal-search]").fill("");
+  await (await late).finished();
+  await slow.page.waitForTimeout(300);
+  const left = (await slow.page.locator("[data-refusal-count]").textContent()) ?? "";
+  expect(/Six/.test(left), `${name}: a cleared refusal search says “${left}”`);
+  await slow.done();
+  // The search opens on a key, finds a refusal by its number, and goes there.
+  const find = await visit(browser, `${name} search`, "/", DESK);
+  await find.page.keyboard.press("/");
+  await find.page.locator("[data-find-box]").fill("load limits");
+  await find.page.waitForFunction(() => /load limits/.test(document.querySelector("#found-0")?.textContent ?? ""));
+  await find.page.keyboard.press("Enter");
+  await find.page.waitForURL(/terminal\/#run=load/);
+  await find.page.waitForFunction(() => /^exit/.test(document.querySelector("[data-status]")!.textContent!));
+  expect((await find.page.locator("#command").inputValue()).startsWith("load limits"), `${name}: the search doesn’t open the command`);
+  await find.done();
+  const phone = await visit(browser, `${name} menu`, "/", PHONE);
+  await phone.page.locator(".menu summary").click();
+  expect(await phone.page.locator(".menu nav").isVisible(), `${name}: the menu doesn’t open`);
+  await phone.page.keyboard.press("Escape");
+  expect(!(await phone.page.locator(".menu nav").isVisible()), `${name}: Escape doesn’t close the menu`);
+  await phone.page.locator(".menu summary").click();
+  await phone.page.locator(".menu nav a", { hasText: "The kiln" }).click();
+  await phone.page.waitForTimeout(1500);
+  const kiln = await phone.page.evaluate(() => document.querySelector("#kiln")!.getBoundingClientRect().top);
+  expect(kiln > -20 && kiln < 200, `${name}: the menu leaves the kiln at ${Math.round(kiln)}px`);
+  await phone.done();
+}
+
+/* ---------- Everything at once, a few pages at a time ---------- */
+const cache = join(homedir(), "Library/Caches/ms-playwright");
+const kits = existsSync(cache) ? readdirSync(cache).filter((d) => d.startsWith("webkit-")).map((d) => join(cache, d, "pw_run.sh")) : [];
+const browsers: [string, Browser][] = [["Chrome", await chromium.launch({ channel: "chrome", args: ["--use-angle=metal"] })]];
+for (const executablePath of [undefined, ...kits]) {
+  if (browsers.length > 1) break;
+  await webkit
+    .launch({ executablePath })
+    .then((b) => browsers.push(["WebKit", b]))
+    .catch(() => {});
+}
+if (browsers.length < 2) notes.push("WebKit isn’t installed here, so only Chrome was tried");
+
+const began = performance.now();
+const jobs: [string, () => Promise<void>][] = [];
+for (const [name, b] of browsers) {
+  for (const k of [0, 1, 2]) jobs.push([`${name} figures ${k}`, () => figures(k)(b, name)]);
+  jobs.push([`${name} morning`, () => morning(b, name)], [`${name} labs`, () => labs(b, name)], [`${name} terminal`, () => terminal(b, name)], [`${name} quiet`, () => quiet(b, name)], [`${name} ways`, () => ways(b, name)]);
+  for (const path of ["/", "/terminal/", "/404.html"]) for (const width of [320, 390, 768, 1024, 1440]) jobs.push([`${name} ${path} ${width}`, () => shape(b, name, path, width, width < 800)]);
+}
+const lanes = Array.from({ length: 8 }, async () => {
+  for (let j; (j = jobs.shift()); ) await j[1]().catch((e) => faults.push(`${j![0]}: ${String(e.message).split("\n")[0]}`));
+});
+await Promise.all(lanes);
+await Promise.all(browsers.map(([, b]) => b.close()));
+await server?.stop(true);
+for (const n of notes) console.log(`  · ${n}`);
+if (faults.length) console.error([...new Set(faults)].map((f) => `  ✗ ${f}`).join("\n"));
+console.log(`smoke: ${base} in ${browsers.map(([n]) => n).join(" and ")}, ${((performance.now() - began) / 1000).toFixed(0)} s, ${new Set(faults).size} fault${new Set(faults).size === 1 ? "" : "s"}`);
+process.exit(faults.length ? 1 : 0);

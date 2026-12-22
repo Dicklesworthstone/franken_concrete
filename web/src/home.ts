@@ -1,0 +1,413 @@
+/** Every word on the home page, in reading order. */
+import { atlas, beside, chain, forecasts, ideas, next, questions, rules, session, tryIt, why } from "./boards";
+import country from "../data/country.json";
+import prices from "../data/prices.json";
+import tapes from "../data/tape.json";
+import { code, engine, lanes, refusals, registrations, verbs, witnessed } from "./data";
+import { lanes as lanesOf, summary, yardbar } from "./figures/day";
+import { CLASSES, VIA } from "./figures/evidence";
+import { placeName } from "./figures/tape";
+import { planUrl, repo } from "./layout";
+import { chapter, choose, figure, icon, lab, panel, pickOne, section, select, slide, title, toggle } from "./parts";
+import { refusalRow } from "./refusal";
+import { clock, type Played } from "./scenarios/day";
+import type { Worked } from "./tables";
+
+const n = (v: number) => v.toLocaleString("en-US");
+const lines = `${n(Math.round(code.lines / 1000))},000`;
+
+/** `blurb` is what search results and link previews say about a chapter's own page. */
+export const chapters = [
+  { id: "dispatch", label: "Dispatch", headline: "Fit the jobs in, then *break the day*.", blurb: "Post a bridge or stop the plant, and watch the engine play 96 mornings to find the one that saves the day." },
+  { id: "load", label: "The load", headline: "Check the truck and driver *before they move*.", blurb: "Send a loaded truck at 204 real Pittsburgh bridges, and see which ones are rated below it. One call, straight from the federal record." },
+  { id: "strength", label: "Strength", headline: "Steadier concrete *needs less cement*.", blurb: "Find the cheapest cubic yard at real cement prices, with a proof that nothing beats it. Then put a price on the scatter in your tests." },
+  { id: "kiln", label: "The kiln", headline: "The cheapest rock that *still makes clinker*.", blurb: "Find the cheapest raw mix that works on every assay, and account for every kilogram of carbon dioxide." },
+  { id: "market", label: "The market", headline: "Price the plant’s time. *Read the totals*.", blurb: "See what two federal tables prove about 90 real cement plants, and what an hour of plant time is worth." },
+  { id: "proof", label: "Proof", headline: "Check the answer *without trusting the solver*.", blurb: "Tamper with an answer and watch the checker catch it. Look up any refusal, then hand the whole thing to an agent." },
+] as const;
+const [dispatch, load, strength, kiln, market, proof] = chapters;
+export const nav = chapters.map((c) => `<a href="/#${c.id}" data-spy="${c.id}" data-chapter="${c.id}"><i class="joint"></i>${c.label}</a>`).join("") + '<a href="/terminal/"><i class="joint"></i>Terminal</a>';
+
+const embed = (id: string, data: unknown) => `<script type="application/json" id="${id}">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>`;
+
+/** The scene, the headline, and a morning the visitor can break. */
+function hero(calm: Played) {
+  const { data: _data, input: _input, ...day } = calm;
+  return `<section class="hero" id="top"><div class="stage" data-stage><picture><source media="(max-width: 960px)" srcset="/media/morning-narrow.webp"><img src="/media/morning-wide.webp" width="2160" height="1350" alt="" fetchpriority="high"></picture><canvas aria-hidden="true"></canvas><div class="tags" aria-hidden="true"></div></div>
+<div class="hero-copy"><p class="pill">Open source<i></i>Rust<i></i>Runs in this tab</p><h1>${title("Run the pour before the *truck leaves*.")}</h1>
+<p class="lede">FrankenConcrete takes your orders, trucks, permits and driver logs, and plays the morning forward. It prices what goes wrong and names the rule behind every load it holds.</p>
+<div class="cta"><a class="btn paint" href="#dispatch">See a day go wrong${icon("down")}</a><a class="btn" href="/terminal/">Open the terminal</a></div></div>
+<div class="console-wrap"><div class="wrap"><div class="console" id="morning">
+<div class="breaks" role="group" aria-label="Break the morning"><p class="micro">Break the morning</p><div class="set">${toggle("outage", "Plant down an hour", false)}${toggle("posted", "Bridge gets posted", false)}${toggle("permit", "Permit lapses 07:30", false)}${toggle("driver", "Driver short on hours", false)}</div></div>
+<div class="clock"><p class="micro">Six loads, four trucks, one plant</p><button type="button" class="play" data-play aria-label="Pause">${icon("pause")}</button><output data-clock>07:00</output><div class="lanes" data-lanes><div data-bars style="display:contents">${lanesOf(calm.trips, 0, 130)}</div><i class="head-line"></i><input type="range" data-scrub min="0" max="130" step="0.25" value="0" aria-label="Time of day" aria-valuetext="07:00"></div><div class="hours" aria-hidden="true">${[0, 30, 60, 90, 130].map((m) => `<span style="left:${((m / 130) * 100).toFixed(1)}%">${clock(m)}</span>`).join("")}</div></div>
+<div class="outcome" data-outcome><p class="micro">Placed<span data-ran>Live engine</span></p><p class="tally"><b data-placed>${calm.delivered}</b><span>of 45 yards</span><span class="lost" data-lost></span></p><div class="yardbar" data-yardbar aria-hidden="true">${yardbar(calm.trips)}</div><p class="say" data-say aria-live="polite">${summary(calm)}</p></div>
+</div><ul class="holds" data-held><li class="ok">Nothing held. Break something above and see what the engine refuses.</li></ul></div></div>
+${embed("morning-data", day)}</section>`;
+}
+
+const facts = () =>
+  `<section class="facts" aria-label="In numbers"><div class="wrap"><ul>${(
+    [
+      ["dispatch", String(verbs.length), "commands, all JSON in and JSON out"],
+      ["load", String(refusals.length), "numbered refusals, so every no has a name"],
+      ["strength", n(code.tests), `tests over ${lines} lines of Rust`],
+      ["kiln", "0", "rounding steps in the mix and raw mix solvers"],
+      ["market", String(registrations), "public forecasts, filed before the answers"],
+      ["proof", `${(engine.gzip / 1e6).toFixed(1)}<small> MB</small>`, "to download the engine into this page"],
+    ] as const
+  )
+    .map(([c, v, text]) => `<li data-chapter="${c}"><b>${v}</b><span>${text}</span></li>`)
+    .join("")}</ul></div></section>`;
+
+const refusalList = () => {
+  const first = ["101", "103", "104", "105", "107", "131"].map((c) => refusals.find((r) => r.code === `FCONC-REF-${c}`)!);
+  return `<div class="lookup">${atlas()}<div class="refusals" id="refusals"><label class="search"><span class="sr">Search all ${refusals.length} refusals</span>${icon("search")}<input type="search" data-refusal-search placeholder="Try water, permit or 105" autocomplete="off" spellcheck="false"></label><p class="count" data-refusal-count aria-live="polite">Six of the ones a dispatcher would meet first</p><ul data-refusal-list tabindex="0" aria-label="Refusals">${first.map((r) => refusalRow([r.code, r.name, r.meaning, r.fix, r.planned ? 1 : 0])).join("")}</ul></div></div>`;
+};
+
+export function home(calm: Played, broken: Played, worked: Worked) {
+  const series = lanes.filter((l) => l.registrations).length;
+  return `${hero(calm)}${facts()}
+<section class="band" id="why" data-chapter="dispatch"><div class="wrap"><h2>${title("An engine that can *prove it*.")}</h2><p class="lede">Ready-mix runs on phone calls, spreadsheets and a good dispatcher’s memory. FrankenConcrete puts the rules, the money and the chemistry into one program that shows its work.</p>${why()}</div></section>
+
+${chapter({
+  id: dispatch.id,
+  number: "1",
+  label: dispatch.label,
+  title: dispatch.headline,
+  lede: "Book whole pours against plants, pumps and trucks. Then add the outage, the slow batch and the lapsed permit, and see what the day costs.",
+  jumps: [["rescue", "Save the morning"], ["simulate", "The day, minute by minute"], ["schedule", "One trade that saves a pour"]],
+  sections:
+    section({
+      id: "rescue",
+      lead: true,
+      verb: "1.1 · dispatch economics",
+      title: "It played 96 mornings *to save this one*.",
+      text: "The county posts a bridge overnight, and the plan that was fine yesterday now loses two trucks’ worth of work. An agent can try every road, truck and start time against the real engine before the first batch drops. Press a button and watch it happen in this tab.",
+      to: tryIt("dispatch economics"),
+      body: figure({
+        name: "rescue",
+        across: true,
+        todo: "Choose what goes wrong, and the search runs again",
+        controls: choose("what", "What goes wrong", [["bridge", "Bridge posted"], ["plant", "And the plant down 20 min"], ["driver", "And a driver near 14 hours"]], "bridge"),
+        note: "Priced under an example contract: $3 a minute late, $900 for a load that never comes, and $40 plus $60 a yard for concrete brought back. Load in your own terms and it prices those.",
+      }),
+    }) +
+    section({
+      id: "simulate",
+      verb: "1.2 · dispatch economics",
+      title: "One held truck can *lose two pours*.",
+      text: "Post the bridge and Truck 2 never leaves with the footing. It is still full an hour later, when the deck needs it for a third load.",
+      to: tryIt("dispatch economics"),
+      body: figure({
+        name: "day",
+        across: true,
+        todo: "Drag the outage, add a problem, or pick a square on the map",
+        controls: `${slide("day", "outage", "Plant down", 0, 60, 5)}${slide("day", "slow", "Slow batching", 0, 12, 1)}<div class="toggles">${toggle("posted", "Posted bridge", false)}${toggle("permit", "Permit lapses 07:30", false)}${toggle("driver", "Driver near 14 hours", false)}</div>`,
+        note: "The driver check runs before batching, so a driver short on hours costs a trip and no concrete. Look for the bright row on the map: with 8 more minutes a batch, the plant stops between two batches and no truck is caught full.",
+      }),
+    }) +
+    section({
+      id: "schedule",
+      verb: "1.3 · dispatch plan",
+      title: "The first job booked can *block a better morning*.",
+      text: "Two jobs want the same truck and pump. Booked in order, the 16-yard deck takes the early slot and the 7-yard footing is turned away. The repair pass finds the one move that fits both.",
+      to: tryIt("dispatch plan"),
+      body: figure({
+        name: "repair",
+        todo: "Switch between the two schedules",
+        controls: choose("stage", "Schedule", [["booked", "Booked in order"], ["repaired", "After one exchange"]], "booked"),
+        note: "The engine also tried every combination on this board. The quick repair found the best one there is.",
+      }),
+    }),
+})}
+
+${chapter({
+  id: load.id,
+  number: "2",
+  label: load.label,
+  title: load.headline,
+  lede: "Audit the measured weight against every limit on that road, and the driver’s record against the federal rules. If the scale leaves any doubt, the load is held.",
+  jumps: [["bridges", "204 real bridges"], ["rules", "Six rules, one truck"], ["weight", "Weight and axles"], ["hours", "Driver hours"]],
+  sections:
+    section({
+      id: "bridges",
+      lead: true,
+      verb: "2.1 · load limits",
+      title: "One truck. 204 bridges. *One call*.",
+      text: "This is the middle of Pittsburgh, built from public records: the real ground, the real rivers and the federal ratings of 204 bridges. Load the truck and the engine checks it against all of them at once.",
+      to: tryIt("load limits"),
+      body: lab({
+        name: "bridges",
+        todo: "Load the truck, or press a bridge",
+        controls: `${slide("bridges", "yards", "Concrete aboard", 0, 11, 0.5)}${choose("by", "Hold the truck to", [["daily", "Everyday rating"], ["most", "Absolute most"]], "daily")}`,
+        source: "Bridges and ratings: Federal Highway Administration, National Bridge Inventory. Roads and rivers: US Census. Ground: USGS. Buildings: FEMA and Oak Ridge National Laboratory. The everyday rating is the load a bridge can carry for as long as it stands, and it is usually stricter than the posted sign. The truck is 30,000 lb empty and 4,000 lb a yard.",
+        alt: "The middle of Pittsburgh at night in 3D, with its rivers, roads and buildings. Bridges rated below the loaded truck glow red.",
+      }),
+    }) +
+    section({
+      id: "rules",
+      verb: "2.2 · six checks",
+      title: "A loaded truck answers to *six rules at once*.",
+      text: "The answers sit in a batch panel, a truck scale, a permit PDF and a driver’s log. The engine reads them together, at the minute the truck is ready to leave.",
+      body: panel({ todo: "Where each rule bites", chip: "Six questions, one truck", body: rules() }),
+    }) +
+    section({
+      id: "weight",
+      verb: "2.3 · load limits",
+      title: "Spread the axles and the same truck *is legal again*.",
+      text: "The federal bridge formula allows more weight when the axles stand further apart. If the scale’s error band crosses the limit, the load is held until somebody weighs it better.",
+      to: tryIt("load limits"),
+      body: figure({
+        name: "bridge",
+        todo: "Move the axles, change what’s in the drum, or drag across the chart",
+        controls: `${choose("axles", "Axles", [["3", "3 axles"], ["4", "4 axles"], ["5", "5 axles"]], "4")}${slide("bridge", "spacing", "First to last axle", 18, 50, 1)}${slide("bridge", "yards", "Concrete aboard", 4, 11, 0.5)}`,
+        note: "This chart is the outer-bridge rule. The same command takes axle, tandem, gross, posted, permit and drum limits, and reports every one that fails.",
+      }),
+    }) +
+    section({
+      id: "hours",
+      verb: "2.4 · driver clocks",
+      title: "Find out at breakfast that *the last run won’t fit*.",
+      text: "Eleven hours at the wheel, a 14-hour window, a break after eight, and 60 or 70 hours a week. The planned shift goes in first, and the answer names the limit and the minute it breaks.",
+      to: tryIt("driver clocks"),
+      body: figure({
+        name: "hours",
+        todo: "Give the driver a break, or a longer second run",
+        controls: `${slide("hours", "prior", "Yard work first", 1, 6, 0.5)}${slide("hours", "first", "First run", 1, 10, 0.5)}${slide("hours", "second", "Second run", 1, 6, 0.5)}<div class="toggles">${toggle("rest", "30-minute break between them", false)}</div>`,
+        note: "Ready-mix drivers have extra rules for waiting time and short-haul days. The command covers those too when the record supports them.",
+      }),
+    }),
+})}
+
+${chapter({
+  id: strength.id,
+  number: "3",
+  label: strength.label,
+  title: strength.headline,
+  lede: "A mix has to average well above its specified strength, because some tests always come in low. The more they scatter, the higher the target, and cement is what gets you there.",
+  jumps: [["yard", "One yard, taken apart"], ["margin", "What scatter costs"], ["drift", "Drift"], ["season", "Late lab reports"]],
+  sections:
+    section({
+      id: "yard",
+      lead: true,
+      verb: "3.1 · mix solve",
+      title: "The cheapest yard that passes, *with proof*.",
+      text: "Pick a district and the engine takes its real cement price, your quotes for slag and fly ash, and the water already sitting in your sand. It returns the least a yard can cost and a proof that nothing cheaper meets the specification.",
+      to: tryIt("mix solve"),
+      body: lab({
+        name: "cubic",
+        todo: "Move the market",
+        controls: `${pickOne("cubic", "where", "Cement at the price in", prices.map((p) => `${p[0]} · $${Number(p[1]).toFixed(0)}`))}${slide("cubic", "slag", "Slag", 60, 200, 5)}${slide("cubic", "ash", "Fly ash", 40, 200, 5)}${slide("cubic", "wet", "Sand pile", 0, 10, 0.5)}${slide("cubic", "wc", "Water to cement, at most", 38, 55, 1)}`,
+        source: "Cement prices: USGS Minerals Yearbook 2023, table 11, dollars a tonne at the mill. The slag price starts at the top of the range USGS gives for 2025. The specification asks for at least 529 lb of cementitious material and allows 40% of it to be slag or ash. Kiln CO₂ uses the national average from the EPA and USGS tables.",
+        alt: "A cubic yard of concrete taken apart into layers of stone, sand, cement, water and air, beside the same yard poured and cut open.",
+      }),
+    }) +
+    section({
+      id: "margin",
+      verb: "3.2 · mix compare",
+      title: "Put a price on *the scatter in your tests*.",
+      text: "In a [2026 industry benchmark](https://www.nrmca.org/wp-content/uploads/2026-NRMCA-Quality-benchmark-report.pdf), 51 companies averaged about 1,525 psi of margin where the ACI formula asked for about 693. Narrow the spread and the target falls, and the cement with it.",
+      to: tryIt("mix compare"),
+      body: figure({
+        name: "margin",
+        todo: "Set your scatter today, then what you think you could hold",
+        controls: `${slide("margin", "now", "Scatter today", 300, 900, 4)}${slide("margin", "then", "Steadier scatter", 300, 900, 4)}${slide("margin", "volume", "Concrete a year", 20, 1000, 20)}`,
+        note: "Scatter is the standard deviation of 30 tests. The dots show where 30 results would fall on each curve. Put your own strength per pound and cement price in `compare.json` to see your plant’s number.",
+      }),
+    }) +
+    section({
+      id: "drift",
+      verb: "3.3 · mix match-risk",
+      title: "The same scatter can hide *a very different risk*.",
+      text: "Same average, same spread, same number of tests. ACI 318 judges a running average of three, so the drifting plant fails far more often at the same target.",
+      to: tryIt("mix match-risk"),
+      body: figure({
+        name: "dependence",
+        across: true,
+        todo: "Choose how often a run of three tests has to pass",
+        controls: choose("target", "Pass rate", [["0.85", "85%"], ["0.95", "95%"], ["0.99", "99%"], ["0.999", "99.9%"]], "0.99"),
+        note: "Swap in the pattern from your own plant and the odds come back as exact fractions.",
+      }),
+    }) +
+    section({
+      id: "season",
+      verb: "3.4 · quality season",
+      title: "One late lab report can turn *two problems into one*.",
+      text: "Test 4 goes missing at the lab, and the results either side of it open two cases. On day 17 the report arrives and joins them. The engine merges the cases and keeps the history of both.",
+      to: tryIt("quality season"),
+      body: figure({
+        name: "season",
+        todo: "Step through the days",
+        controls: slide("season", "day", "Today is", 7, 18, 1),
+        note: "The season doesn’t close when casting stops. It stays open until every registered test has reported or is on record as overdue.",
+      }),
+    }),
+})}
+
+${chapter({
+  id: kiln.id,
+  number: "4",
+  label: kiln.label,
+  title: kiln.headline,
+  lede: "Blend quarry lots to the lowest cost that keeps the chemistry in its window on every assay. Then follow the carbon from the rock to the stack.",
+  jumps: [["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"]],
+  sections:
+    section({
+      id: "rawmix",
+      verb: "4.1 · rawmix solve",
+      title: "Some mornings *no blend works*, and it can prove it.",
+      text: "Two assays of one quarry rarely agree, so a blend has to land inside the window on both lines at once. When one does, you also get a proof that nothing cheaper exists.",
+      to: tryIt("rawmix solve"),
+      body: figure({
+        name: "rawmix",
+        todo: "Change the prices, then raise the floor until it breaks",
+        controls: `${slide("rawmix", "lime", "Limestone", 6, 20, 1)}${slide("rawmix", "corr", "Corrective", 6, 20, 1)}${slide("rawmix", "low", "Lime saturation", 60, 95, 1)}`,
+        note: "Load your own lots and assays. The window covers the silica and alumina ratios too.",
+      }),
+    }) +
+    section({
+      id: "calcine",
+      verb: "4.2 · kiln calcine",
+      title: "Most of the carbon *is in the rock*.",
+      text: "Heat limestone and it splits into lime and carbon dioxide. The gas is about 44% of the weight, whatever fuel you burn. What comes out adds up to what went in, down to the last digit.",
+      to: tryIt("kiln calcine"),
+      body: figure({
+        name: "calcine",
+        todo: "Feed the kiln",
+        controls: `${slide("calcine", "kg", "Limestone", 20, 200, 10)}${slide("calcine", "extent", "Converted", 50, 100, 5)}${slide("calcine", "capture", "Captured", 0, 100, 5)}`,
+        note: "Fuel comes on top, and at most plants it adds less than the rock does.",
+      }),
+    }),
+})}
+
+${chapter({
+  id: market.id,
+  number: "5",
+  label: market.label,
+  title: market.headline,
+  lede: "An idle hour at the plant can’t be sold later, so it has a price. And a published total says something exact about the plants inside it.",
+  jumps: [["country", "90 real plants"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
+  sections:
+    section({
+      id: "country",
+      lead: true,
+      verb: "5.1 · twin bounds",
+      title: "What two public tables *prove about 90 plants*.",
+      text: "USGS prints the clinker each district made in 2023. EPA prints the carbon dioxide each plant gave off. Neither says what one plant made. Put both into the engine and it works out exactly how far each plant can move, and where the two tables can’t both be right.",
+      to: tryIt("twin bounds"),
+      body: lab({
+        name: "country",
+        todo: "Press a plant, then raise the gas",
+        controls: `${pickOne("country", "district", "District", country.districts.map((d) => String(d[0])))}${slide("country", "gas", "CO₂ per tonne of clinker, at least", 51, 95, 1)}`,
+        source: "Clinker by district: USGS Minerals Yearbook 2023, table 5. Carbon dioxide by plant: EPA Greenhouse Gas Reporting Program, subpart H, 2023. Ground: USGS. The rock alone gives off about 0.51 tonnes, and the fuel adds the rest.",
+        alt: "A 3D map of the United States with 90 cement plants as columns. The solid part of each is the output the records prove. Florida’s are red, because its two records disagree.",
+      }),
+    }) +
+    section({
+      id: "reserve",
+      verb: "5.2 · market reserve",
+      title: "Hold the plant for the bid, or *take the firm job*?",
+      text: "A contractor offers $600 to keep 100 yards of capacity open for a job they may not win. A smaller job would take the slot today. Where the lines cross, the two are worth the same.",
+      to: tryIt("market reserve"),
+      body: figure({
+        name: "reserve",
+        todo: "How likely is the bid? Drag across the chart",
+        controls: `${slide("reserve", "p", "Chance the bid wins", 0, 100, 1)}${slide("reserve", "fee", "Fee to hold", 0, 2000, 50)}${slide("reserve", "firm", "Firm job’s margin", 1000, 6000, 100)}`,
+      }),
+    }) +
+    section({
+      id: "tape",
+      verb: "5.3 · forecast lanes",
+      title: `${registrations} forecasts, filed *before the answers came out*.`,
+      text: `Real forecasts of real government numbers, on the record. ${witnessed === registrations ? "An outside witness timestamped each one" : `An outside witness timestamped ${witnessed} of them`} before its cutoff, across ${series} series.`,
+      to: tryIt("forecast lanes"),
+      body:
+        figure({
+          name: "tape",
+          todo: "Drag the outcome up or down, and the engine scores both",
+          controls: `${pickOne("tape", "place", "Cement shipped to", Object.fromEntries(["Total shipments", ...Object.keys(tapes.series).filter((k) => k !== "Total shipments")].map((k) => [k, placeName(k)])))}${slide("tape", "change", "October 2026 comes in at", -40, 40, 1)}`,
+          note: "Shipments: USGS Mineral Industry Surveys, cement, August 2026. The forecast is three points on a range, the 10th, 50th and 90th percentiles, and the score adds up how far each one missed.",
+        }) +
+        panel({
+          todo: "One dot, one forecast",
+          chip: "Public archive",
+          cls: "gap",
+          body: forecasts(),
+          foot: `<p class="fine">The rules for scoring them were filed with the forecasts, so the goalposts stay where they are.</p>`,
+        }),
+    }),
+})}
+
+${chapter({
+  id: proof.id,
+  number: "6",
+  label: proof.label,
+  title: proof.headline,
+  lede: "The mix and raw mix solvers return a proof with every optimum. A separate checker goes over it in exact arithmetic and rejects anything that doesn’t add up.",
+  jumps: [["check", "Tamper with an answer"], ["evidence", "What a guess can become"], ["refuse", "Every refusal"], ["agents", "An agent’s session"]],
+  sections:
+    section({
+      id: "check",
+      verb: "6.1 · mix check",
+      title: "Change one number and *the checker finds it*.",
+      text: "This is a real answer from `mix solve`: the cheapest cubic meter that meets a specification. Edit it the way a typo or a helpful colleague might.",
+      to: tryIt("mix check"),
+      body: figure({
+        name: "tamper",
+        todo: "Pick what to change",
+        controls: choose("edit", "Change", [["none", "Nothing"], ["cost", "Shave $1 off the cost"], ["cement", "Drop 1 kg of cement"], ["water", "Add 10 kg of water"], ["proof", "Edit the proof"]], "cost"),
+      }),
+    }) +
+    section({
+      id: "evidence",
+      verb: "6.2 · evidence derive",
+      title: "A guess stays *a guess*, however much arithmetic follows.",
+      text: "Combine a scale reading with an assumption and the result is an assumption. No later step can promote it. The grid shows every pair.",
+      to: tryIt("evidence derive"),
+      body: figure({
+        name: "evidence",
+        todo: "Combine two numbers, or pick a square",
+        controls: `${select("a", "First number", CLASSES, "Measured")}${select("b", "Second number", CLASSES, "Assumed")}${select("via", "What you do with them", VIA, "arithmetic")}`,
+      }),
+    }) +
+    section({
+      id: "refuse",
+      verb: "6.3 · refusal explain",
+      title: "When the answer is no, it *names the rule*.",
+      text: `${refusals.length} refusals, each with its own number and name. A script can branch on the number, and a person can read the rule.`,
+      to: tryIt("refusal explain"),
+      body: panel({ todo: "Pick a square, or search", chip: `${refusals.length} in force`, body: refusalList() }),
+    }) +
+    section({
+      id: "agents",
+      verb: "6.4 · capabilities",
+      title: "Made for *an agent to drive*.",
+      text: "Every command prints one JSON object with the same 14 fields. The exit code separates a refusal from a mistake, and exact numbers travel as strings.",
+      to: tryIt("capabilities"),
+      body: panel({ todo: "Four turns, recorded from the engine", chip: "Answers shortened", body: session(worked.session) }),
+    }),
+})}
+
+<section class="band" id="ideas" data-chapter="proof"><div class="wrap"><h2>${title("Two centuries of good ideas, *poured into one engine*.")}</h2><p class="lede">Each of these lives in its own textbook, statute or software package. Here they share one set of units, one kind of exact number and one way of saying no.</p>${ideas()}</div></section>
+
+<section class="band" id="map" data-chapter="dispatch"><div class="wrap"><h2>${title("From the quarry to *the test lab*.")}</h2><p class="lede">All ${verbs.length} commands, at the place in the business where you’d reach for them. Press one and it runs in your browser.</p>
+${panel({ todo: "Pick a command", chip: `${verbs.length} commands`, cls: "gap", body: chain() })}</div></section>
+
+<section class="band" id="questions" data-chapter="market"><div class="wrap"><h2>${title("Bring it *a question* from work.")}</h2><p class="lede">Each answer below came out of the engine when this page was built.</p>${questions(broken)}</div></section>
+
+<section class="band" id="beside" data-chapter="dispatch"><div class="wrap"><h2>${title("What it adds to *the tools you have*.")}</h2>${panel({ todo: "Side by side", chip: "Keep them all", cls: "gap", body: beside() })}</div></section>
+
+<section class="band" id="next" data-chapter="proof"><div class="wrap"><h2>${title("Where it goes *next*.")}</h2><p class="lede">Everything above runs today. The <a href="${planUrl}">plan</a> is public, and it goes a long way further.</p>${next()}</div></section>
+
+<section class="band start" id="start" data-chapter="dispatch"><div class="wrap"><div class="two"><div><h2>${title("Try it on *your own bad morning*.")}</h2><p class="lede">Real bridges, real prices and real plants are already loaded in the terminal, with room for a file of yours. Everything stays on your machine.</p><div class="cta"><a class="btn paint" href="/terminal/">Open the terminal${icon("right")}</a><a class="btn" href="${repo}">Read the code${icon("out")}</a></div></div>
+${panel({
+  todo: "Or build it",
+  chip: "Rust 1.95",
+  cls: "shell",
+  body: `<pre tabindex="0" aria-label="Build commands"><code><i>$</i> git clone ${repo}
+<i>$</i> cd franken_concrete
+<i>$</i> cargo build --locked -p fconc-cli
+<i>$</i> ./target/debug/fconc</code></pre>`,
+  foot: `<p class="fine">This page runs commit <a href="${repo}/commit/${engine.commit}">${engine.commit.slice(0, 7)}</a>, compiled to WebAssembly. It downloads when you first touch a figure.</p>`,
+})}</div></div></section>`;
+}

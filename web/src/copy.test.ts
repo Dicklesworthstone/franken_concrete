@@ -1,0 +1,169 @@
+/** Holds the numbers written into the page's sentences to what the engine answers, and the model's trucks to the road. */
+import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { LENGTH, place } from "./client/yard";
+import { run } from "./client/wasi";
+import bridge, { allowed } from "./figures/bridge";
+import { CARDS } from "./cards";
+import bridges from "./figures/bridges";
+import calcine from "./figures/calcine";
+import country from "./figures/country";
+import cubic from "./figures/cubic";
+import dependence from "./figures/dependence";
+import type { Ask } from "./figures/lib";
+import rawmix, { saturation } from "./figures/rawmix";
+import repair from "./figures/repair";
+import rescue from "./figures/rescue";
+import season from "./figures/season";
+import { records } from "./records";
+import { calm, play, type Day } from "./scenarios/day";
+
+records.load = async (name) => JSON.parse(readFileSync(join(import.meta.dir, `../data/${name}.json`), "utf8"));
+
+const wasm = readFileSync(resolve(import.meta.dir, "../engine/dist/fconc.wasm"));
+const module = await WebAssembly.compile(wasm);
+const ask: Ask = async (args, files = {}) => {
+  const tree = new Map<string, Uint8Array>([["self/fconc.wasm", wasm]]);
+  for (const [k, v] of Object.entries(files)) tree.set(k, new TextEncoder().encode(typeof v === "string" ? v : JSON.stringify(v)));
+  const r = await run(module, args, tree);
+  const e = JSON.parse(r.stdout);
+  return { exit: r.exit, data: e.data, refusal: e.refusal, ms: r.ms, text: r.stdout };
+};
+const home = readFileSync(join(import.meta.dir, "home.ts"), "utf8");
+/** The sentence has to be on the page for its number to be worth checking. */
+const says = (text: string) => expect(home, `the page no longer says “${text}”`).toContain(text);
+
+const mornings: [string, Partial<Day>, yards: number, cost: number][] = [
+  ["calm", {}, 45, 0],
+  ["the plant down for an hour", { outage: 60 }, 29, 2520],
+  ["the bridge posted", { posted: true }, 30, 2220],
+  ["the permit lapsing", { permit: true }, 29, 2280],
+  ["the driver near 14 hours", { driver: true }, 31, 1800],
+];
+const played = new Map(await Promise.all(mornings.map(async ([name, change]) => [name, await play(ask, { ...calm, ...change })] as const)));
+
+test("each broken morning places the yards and costs the money it should", () => {
+  for (const [name, , yards, cost] of mornings) {
+    const p = played.get(name)!;
+    expect([p.delivered, Math.round(p.cost)], name).toEqual([yards, cost]);
+  }
+});
+
+test("posting the bridge holds Truck 2 with the footing, and the deck’s third load with it", () => {
+  says("Post the bridge and Truck 2 never leaves with the footing.");
+  const lost = played.get("the bridge posted")!.trips.filter((t) => t.status !== "Delivered");
+  expect(lost.map((t) => [t.truck, t.pour])).toEqual([
+    ["T2", "footing"],
+    ["T2", "tower"],
+  ]);
+});
+
+test("a driver short on hours costs a trip and no concrete", () => {
+  says("so a driver short on hours costs a trip and no concrete");
+  expect(played.get("the driver near 14 hours")!.held).toBe(0);
+});
+
+test("eight more minutes a batch saves the morning the outage would have cost", async () => {
+  says("with 8 more minutes a batch, the plant stops between two batches and no truck is caught full");
+  const p = await play(ask, { ...calm, outage: 60, slow: 8 });
+  expect([p.delivered, p.held]).toEqual([45, 0]);
+});
+
+test("the bridge chart’s curves are the limits the engine sets", async () => {
+  const points = [3, 4, 5].flatMap((axles) => [18, 25, 33, 41, 50].map((spacing) => ({ axles, spacing, yards: 7 })));
+  const engine = await Promise.all(points.map(async (s) => Number(((await bridge.run(ask, s)) as any).constraints[0].limit.upper.numerator)));
+  expect(points.map((s) => allowed(s.axles, s.spacing))).toEqual(engine);
+});
+
+test("the raw mix chart’s lines pass through what the engine says of the blend", async () => {
+  for (const low of [70, 80, 86]) {
+    const r: any = await rawmix.run(ask, { ...rawmix.state, low });
+    const part = r.data.draws.find((x: any) => x.lot === "limestone")!.dry_tonnes;
+    const lime = Number(part.numerator) / Number(part.denominator);
+    r.data.members.forEach((m: any, i: number) => {
+      const lsf = Number(m.moduli.lsf.value.numerator) / Number(m.moduli.lsf.value.denominator);
+      expect(saturation(i, lime)).toBeCloseTo(lsf, 6);
+      // Drawn as a straight line between its two ends.
+      expect(saturation(i, 0) + ((saturation(i, 100) - saturation(i, 0)) * lime) / 100).toBeCloseTo(lsf, 1);
+    });
+  }
+});
+
+test("the repair pass places the 7-yard footing beside the 16-yard deck", async () => {
+  says("the 16-yard deck takes the early slot and the 7-yard footing is turned away");
+  const d: any = await repair.run(ask, repair.state);
+  expect([Number(d.served_yd3), Number(d.repair.served_yd3), Number(d.oracle.served_yd3)]).toEqual([16, 23, 23]);
+});
+
+test("about 44% of limestone leaves as gas", async () => {
+  says("The gas is about 44% of the weight");
+  const d: any = await calcine.run(ask, { ...calcine.state, kg: 100, extent: 100 });
+  expect(Number(d.co2.gross.numerator) / Number(d.co2.gross.denominator)).toBeCloseTo(44, 0);
+});
+
+test("the late report joins two cases on day 17", async () => {
+  says("On day 17 the report arrives and joins them.");
+  const said = async (day: number) => season.say({ ...season.state, day }, await season.run(ask, { ...season.state, day }));
+  expect(await said(16)).toContain("Two open cases");
+  expect(await said(17)).toContain("One case, all seven tests");
+});
+
+test("the drifting plant never needs less than the steady one", async () => {
+  says("the drifting plant fails far more often at the same target");
+  const said = dependence.say(dependence.state, await dependence.run(ask, dependence.state));
+  expect(said).toContain("The drifting plant needs");
+});
+
+/* ---------- The numbers in the headlines and on the share cards, from the public records ---------- */
+const card = (name: keyof typeof CARDS, text: string) => expect([...CARDS[name].head, ...CARDS[name].facts].join(" ").replaceAll("*", ""), `the ${name} card no longer says “${text}”`).toContain(text);
+/** What a figure says as it stands on the page. */
+const opens = async (f: { state: any; run: any; say: any }) => String(f.say(f.state, await f.run(ask, f.state))).replace(/<[^>]+>/g, "");
+
+test("51 of 204 Pittsburgh bridges turn away ten yards", async () => {
+  says("One truck. 204 bridges. *One call*.");
+  card("load", "51 say no.");
+  card("load", "204 bridges.");
+  expect(await opens(bridges)).toContain("51 of 204 bridges are rated below this truck");
+});
+
+test("the cheapest Missouri yard costs $54.76, and the checker accepts its proof", async () => {
+  card("strength", "$54.76 of materials");
+  card("strength", "Gap to the minimum: 0");
+  const d: any = await cubic.run(ask, cubic.state);
+  expect(cubic.say(cubic.state, d)).toContain("$54.76 is the least it can cost.");
+  expect(d.verified_optimal).toBe(true);
+});
+
+test("96 mornings turn a $2,220 loss into $24, with every yard placed", async () => {
+  card("dispatch", "It played 96");
+  card("dispatch", "As booked: −$2,220");
+  card("dispatch", "Best plan: −$24");
+  card("dispatch", "All 45 yards placed");
+  const d: any = await rescue.run(ask, rescue.state);
+  expect(d.tried).toHaveLength(96);
+  expect([Math.round(d.before.cost), Math.round(d.tried[d.best].cost), d.tried[d.best].delivered]).toEqual([2220, 24, 45]);
+  // Nothing it tried does better, and doing nothing is the morning as booked.
+  expect(Math.min(...d.tried.map((t: any) => t.cost ?? Infinity))).toBe(d.tried[d.best].cost);
+}, 60_000);
+
+test("two federal tables bound 90 plants, and Florida’s clash", async () => {
+  card("market", "90 plants.");
+  card("market", "Florida’s records clash");
+  const d: any = await country.run(ask, country.state);
+  expect(d.c.plants).toHaveLength(90);
+  expect(country.say(country.state, d)).toContain("Bloomsdale, MO made 3.57 to 3.95 million tonnes.");
+  expect(d.found.flatMap((f: any, i: number) => (f.bounds ? [] : [d.c.districts[i][0]]))).toEqual(["Florida"]);
+});
+
+test("trucks in the model keep to the ground and don’t share a parking spot", () => {
+  for (const [name, p] of played)
+    for (let t = 0; t <= 130; t += 0.5) {
+      const at = [0, 1, 2, 3].map((i) => place(p.trips, i, t));
+      for (const a of at) expect(Math.abs(a.x) < 53 && Math.abs(a.z) < 26 && Number.isFinite(a.heading), `${name} at ${t}`).toBe(true);
+      // Trucks may cross for a moment; two standing in one place is a bug.
+      const still = at.map((a, i) => Math.hypot(a.x - place(p.trips, i, t + 0.5).x, a.z - place(p.trips, i, t + 0.5).z) < 0.01);
+      for (let i = 0; i < 4; i++)
+        for (let j = i + 1; j < 4; j++) if (still[i] && still[j]) expect(Math.hypot(at[i]!.x - at[j]!.x, at[i]!.z - at[j]!.z) > LENGTH / 4, `${name}: trucks ${i + 1} and ${j + 1} at ${t}`).toBe(true);
+    }
+});

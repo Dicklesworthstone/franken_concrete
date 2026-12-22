@@ -1,0 +1,13 @@
+[package]
+name = "fconc-runtime"
+version = "0.0.1"
+edition = "2024"
+license-file = "../../../LICENSE"
+description = "Browser stand-in for crates/fconc-runtime: it reports that the asupersync runtime is not in this build."
+publish = false
+
+[dependencies]
+fconc-core = { path = "../../../crates/fconc-core" }
+
+[lints.rust]
+unsafe_code = "forbid"

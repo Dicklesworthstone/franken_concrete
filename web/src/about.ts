@@ -1,0 +1,56 @@
+/** What each command does for you, in one plain sentence. The build stops if a command has none. */
+export const ABOUT: Record<string, string> = {
+  // Dispatch
+  "dispatch plan": "Fit whole pours onto your plants, pumps and trucks, then look for the trade that fits one more.",
+  "dispatch simulate": "Play a morning forward event by event, with queues, outages and trucks that come back late.",
+  "dispatch economics": "Play the day, then price every late, short or returned load under your contract.",
+  "dispatch replan": "Rebuild the rest of the day when something breaks, and leave what has already started alone.",
+  "dispatch reservations": "See which trucks, pumps and plant slots are still free after every hold and booking.",
+  // Loads and drivers
+  "load check": "Check a load’s age and drum turns against the limits printed on its ticket.",
+  "load limits": "Check one truck against every axle, bridge, posted, permit and drum limit in a single call.",
+  "load adjust": "Follow every gallon added on site, and see how much more the order allows.",
+  "load returns": "Track concrete that comes back: which truck has it, what it’s worth and where it may go.",
+  "driver clocks": "Lay a planned shift over a driver’s log and find the minute it breaks a federal limit.",
+  "batch water": "Follow the water from wet sand to drum to slump, and get the real water-cement ratio.",
+  "yield audit": "Weigh the load, measure the yield, and find where the cement in your silo went.",
+  // Strength and mixes
+  "quality fcr": "Turn your test scatter into the average strength the ACI formula asks for.",
+  "quality evaluate": "Run a set of cylinder breaks through the ACI strength rules.",
+  "quality cores": "Judge three cores against the 85% average and 75% minimum rules.",
+  "quality investigate": "Walk a low break from the first call to the last core, with every required step on record.",
+  "quality season": "Replay a season of tests in the order the reports arrived, late ones included.",
+  "mix solve": "Find the cheapest batch that meets your specification, and get the proof that nothing beats it.",
+  "mix check": "Hand over a recipe or somebody else’s answer, and have the proof checked from scratch.",
+  "mix compare": "Put a dollar figure on steadier test results.",
+  "mix match-risk": "Find the average each plant needs to pass equally often, drift and all.",
+  "maturity applicability": "Turn hours and temperatures into maturity, and see whether your calibration covers them.",
+  // Kiln
+  "rawmix solve": "Find the cheapest quarry blend that stays in the chemistry window on every assay.",
+  "rawmix check": "Test a raw mix, or a saved answer, against every chemistry limit.",
+  "kiln clinker": "Get the carbon dioxide a tonne of clinker gives off, straight from its oxides.",
+  "kiln calcine": "Burn the limestone on paper: lime, magnesia, gas up the stack and gas captured.",
+  // Market and forecasts
+  "market reserve": "Compare a paid hold on the plant with a firm job, and get the exact break-even chance.",
+  "twin bounds": "Work out what published totals prove about each plant inside them.",
+  "forecast lanes": "Browse every public forecast by series, method and month.",
+  "forecast score": "Score a forecast with the quantile, interval or Brier rule, in exact fractions.",
+  "forecast replay": "Put two forecasting methods through the same months and compare them fairly.",
+  // Records and money
+  "ledger audit": "Check that carbon, energy, deliveries and dollars all balance, to the last unit.",
+  "ledger verify": "Reread your journal end to end and prove that no entry has changed.",
+  "ledger restore-verify": "Prove that a restored backup matches the checkpoint you kept somewhere else.",
+  "ledger recover": "See what a crash left behind and what recovery will bring back.",
+  "econ replay": "Follow a liability from first estimate to last payment, in cash and present value.",
+  "evidence derive": "Combine two numbers and find out how far you can trust the result.",
+  "sources audit": "Trace a figure back to its sources, and learn what you’re free to publish.",
+  "sources availability": "Find out what a public source had said by any given moment.",
+  "envelope verify": "Check that a response is complete and well formed before a script relies on it.",
+  "time project": "Turn a clock reading into an exact instant, daylight saving included.",
+  // Finding your way
+  triage: "Start here: what the engine can do and what to try first.",
+  capabilities: "The full catalog, in JSON: every command, its inputs, its limits and working examples.",
+  doctor: "Check the build and its toolchain.",
+  "robot-docs": "The whole manual in one call, written for agents.",
+  "refusal explain": "Look up any refusal by number and get the rule and the next step.",
+};

@@ -1,0 +1,148 @@
+/**
+ * What the site says about the project, read from the project itself when the site is built: the registries, the
+ * fixtures, the forecast catalog and the crates. A number that changes in the repository changes here on the next
+ * build.
+ */
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { ABOUT } from "./about";
+
+export const repoRoot = resolve(import.meta.dir, "../..");
+const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
+const registry = (name: string) => Bun.TOML.parse(read(`registries/${name}.toml`)) as Record<string, any>;
+const walk = (dir: string): string[] =>
+  readdirSync(join(repoRoot, dir))
+    .sort()
+    .flatMap((name) => {
+      const path = `${dir}/${name}`;
+      if (name === "target" || name.startsWith(".")) return [];
+      return statSync(join(repoRoot, path)).isDirectory() ? walk(path) : [path];
+    });
+
+/* ---------- Commands ---------- */
+export interface Verb {
+  name: string;
+  cluster: string;
+  /** What it does for you, from `about.ts`. */
+  about: string;
+  examples: string[];
+  mistakes: string[];
+}
+export const verbs: Verb[] = registry("verbs").verb.map((v: any) => ({
+  name: v.name,
+  cluster: v.cluster,
+  about: ABOUT[v.name]!,
+  examples: v.examples,
+  mistakes: v.mistakes,
+}));
+
+const mute = verbs.filter((v) => !v.about).map((v) => v.name);
+if (mute.length) throw Error(`Commands without a line in about.ts: ${mute.join(", ")}`);
+
+/* ---------- Refusals ---------- */
+export interface Refusal {
+  code: string;
+  /** Its registry name in words. */
+  name: string;
+  meaning: string;
+  /** What to do next, and whether that is a command the project hasn't built yet. */
+  fix: string;
+  planned: boolean;
+}
+const spelled: [RegExp, string][] = [
+  [/\bhos\b/, "hours of service"],
+  [/\bwcm\b/, "w/cm"],
+  [/\bfcr\b/, "f′cr"],
+  [/\bepd\b/, "EPD"],
+  [/\bnaics\b/, "NAICS"],
+  [/\bco2/, "CO2 "],
+];
+/** `LegalLoadExceeded` as words. */
+export const words = (name: string) => {
+  let s = name.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Z])([A-Z][a-z])/g, "$1 $2").toLowerCase();
+  for (const [from, to] of spelled) s = s.replace(from, to);
+  return s[0]!.toUpperCase() + s.slice(1);
+};
+const built = (command: string) => {
+  const said = command.split(" ").slice(1);
+  return verbs.some((v) => v.name.split(" ").every((w, i) => said[i] === w));
+};
+/** A registry meaning without its exit number and its notes to the authors. In many rows that is all there is, and then nothing is left. */
+const sentence = (meaning: string) =>
+  meaning
+    .replace(/\s*\(exit \d+[^)]*\)[:;]?\s*/g, " ")
+    .replace(/(^|;)\s*exit \d+\.?(?=;|$)/g, "")
+    .replace(/(^|;)\s*kept B\d+ code \(IR-\d+\)/g, "")
+    .trim();
+export const refusals: Refusal[] = registry("refusals")
+  .refusal.filter((r: any) => r.status === "active")
+  .map((r: any) => ({
+    code: r.code,
+    name: words(r.name),
+    meaning: sentence(String(r.meaning)),
+    fix: r.fix_cmd ?? r.fix_hint ?? "",
+    planned: !!r.fix_cmd && !built(r.fix_cmd),
+  }));
+
+/* ---------- Fixtures ---------- */
+/** The repository's worked scenarios, by the path the documented commands use. Scratch files are left out. */
+export const fixtures: Record<string, string> = Object.fromEntries(
+  walk("fixtures")
+    .filter((p) => p.endsWith(".json") && !p.includes("/zz_tmp"))
+    .map((p) => [p, read(p)]),
+);
+
+/* ---------- The public forecast archive ---------- */
+export interface Lane {
+  id: string;
+  role: string;
+  subject: string;
+  registrations: number;
+  witnessed: number;
+  /** What is being forecast, and the moment after which no forecast of it counts. */
+  period: string;
+  cutoff: string;
+  /** Forecasts by method. Each series is also forecast by a simple baseline that the method has to beat. */
+  baseline: number;
+  method: number;
+}
+export const lanes: Lane[] = JSON.parse(read("archive/forecasts/lanes.json")).lanes.map((l: any) => {
+  const targets = l.versions.flatMap((v: any) => v.targets.map((t: any) => ({ ...t, plain: v.protocol.includes("null0") })));
+  const sum = (key: string, of: any[] = targets) => of.reduce((n: number, t: any) => n + Number(t[key]), 0);
+  return {
+    id: l.lane,
+    role: l.role,
+    subject: l.subject,
+    registrations: sum("registrations"),
+    witnessed: sum("witnessed_before_cutoff"),
+    period: targets[0]?.target_period ?? "",
+    cutoff: targets[0]?.information_cutoff ?? "",
+    baseline: sum("registrations", targets.filter((t: any) => t.plain)),
+    method: sum("registrations", targets.filter((t: any) => !t.plain)),
+  };
+});
+export const registrations = lanes.reduce((n, l) => n + l.registrations, 0);
+export const witnessed = lanes.reduce((n, l) => n + l.witnessed, 0);
+
+/* ---------- The code ---------- */
+const rust = ["crates", "xtask"].flatMap(walk).filter((p) => p.endsWith(".rs"));
+const sources = rust.map(read);
+export const code = {
+  files: rust.length,
+  lines: sources.reduce((n, s) => n + s.split("\n").length - 1, 0),
+  tests: sources.reduce((n, s) => n + (s.match(/^\s*#\[test\]/gm)?.length ?? 0), 0),
+  crates: new Set(rust.filter((p) => p.startsWith("crates/")).map((p) => p.split("/")[1])).size,
+};
+
+/* ---------- The engine this page runs ---------- */
+export const engineDir = resolve(import.meta.dir, "../engine/dist");
+export interface Engine {
+  commit: string;
+  date: string;
+  toolchain: string;
+  bytes: number;
+  gzip: number;
+  sha256: string;
+}
+export const engine: Engine = JSON.parse(readFileSync(join(engineDir, "engine.json"), "utf8"));
+export const inRepo = (path: string) => relative(repoRoot, path);

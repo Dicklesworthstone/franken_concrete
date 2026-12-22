@@ -1,0 +1,526 @@
+/* ---------- The morning ---------- */
+.hero {
+  position: relative;
+  display: grid;
+  grid-template: 1fr auto / minmax(0, 1fr);
+  overflow: clip;
+  background: var(--ink);
+}
+.stage {
+  position: relative;
+  overflow: clip;
+}
+.stage img,
+.stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.stage img {
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+.stage canvas {
+  opacity: 0;
+}
+.stage.live canvas {
+  opacity: 1;
+}
+.stage.live img {
+  visibility: hidden;
+}
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(74rem 46rem at -6% 34%, rgb(7 8 10 / 0.94) 24%, transparent 72%),
+    linear-gradient(to top, var(--ink) 3%, transparent 34%),
+    linear-gradient(to bottom, rgb(7 8 10 / 0.82), transparent 22%);
+}
+.tags {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: clip;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.stage.live .tags {
+  opacity: 1;
+}
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.28rem 0.6rem;
+  border: 1px solid var(--line-2);
+  border-radius: 0.6rem;
+  background: rgb(10 12 15 / 0.86);
+  font: 500 0.72rem/1.3 var(--mono);
+  white-space: nowrap;
+  color: var(--soft);
+  will-change: transform;
+}
+.tag i {
+  font-style: normal;
+  color: #fff;
+}
+.tag.job {
+  padding-bottom: 0.45rem;
+}
+.tag.job::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.6rem 0.26rem;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--paint) calc(var(--f, 0) * 100%), var(--line-2) 0);
+}
+.tag.done {
+  border-color: rgb(255 210 31 / 0.5);
+}
+.tag.done i {
+  color: var(--paint);
+}
+.tag.unit {
+  gap: 0.4rem;
+  padding: 0.18rem 0.5rem 0.18rem 0.2rem;
+  border-radius: 99rem;
+}
+.tag.unit b {
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: #333a44;
+  font-weight: 700;
+  color: #fff;
+}
+.tag.unit b:only-child {
+  margin-right: -0.3rem;
+}
+.tag.unit.live b {
+  background: var(--paint);
+  color: #151000;
+}
+.tag.hold,
+.tag.unit.hold {
+  z-index: 2;
+  border-color: var(--hold);
+  background: #3b1109;
+  color: #ffd2c8;
+}
+.tag.unit.hold b {
+  background: var(--hold);
+  color: #1f0500;
+}
+.hero-copy {
+  position: relative;
+  z-index: 2;
+  padding: calc(var(--bar) + 1.6rem) var(--gutter) 0;
+}
+.pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  padding: 0.5rem 0.95rem;
+  border: 1px solid rgb(255 210 31 / 0.24);
+  border-radius: 99rem;
+  background: rgb(14 15 14 / 0.72);
+  font: 500 0.6875rem/1.3 var(--mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.pill i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.hero h1 {
+  margin-top: 1.3rem;
+}
+.hero-copy .lede {
+  max-width: 33rem;
+  margin-top: 1.3rem;
+}
+.hero-copy .cta {
+  margin-top: 1.6rem;
+}
+@media (min-width: 961px) {
+  .hero {
+    min-height: max(46rem, 100svh);
+  }
+  .stage {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+  .hero-copy {
+    grid-area: 1 / 1;
+    width: 100%;
+    max-width: calc(var(--wide) + 2 * var(--gutter));
+    margin-inline: auto;
+    padding-top: calc(var(--bar) + clamp(1rem, 4.2vh, 4.6rem));
+    padding-bottom: 1.7rem;
+    pointer-events: none;
+  }
+  .hero-copy > * {
+    max-width: 44rem;
+    pointer-events: auto;
+  }
+  .hero h1 {
+    margin-top: 1.1rem;
+    font-size: clamp(3.4rem, min(5.9vw, 9.4vh), 6rem);
+  }
+  .hero-copy .lede {
+    max-width: 36rem;
+    margin-top: 1.1rem;
+  }
+}
+@media (max-width: 960px) {
+  .hero-copy {
+    order: -1;
+  }
+  .stage {
+    aspect-ratio: 1 / 0.86;
+    margin-top: -0.6rem;
+  }
+  .stage::after {
+    background:
+      linear-gradient(to bottom, var(--ink) 2%, transparent 24%),
+      linear-gradient(to top, var(--ink) 1%, transparent 22%);
+  }
+}
+@media (max-width: 479px) {
+  .hero-copy .cta {
+    flex-wrap: nowrap;
+    gap: 0.55rem;
+  }
+  .hero-copy .cta .btn {
+    flex: 1 1 auto;
+    gap: 0.4rem;
+    padding-inline: clamp(0.3rem, 2vw, 0.7rem);
+    font-size: clamp(0.8rem, 3.6vw, 0.87rem);
+  }
+  .tag {
+    font-size: 0.64rem;
+  }
+  .tag.unit span {
+    display: none;
+  }
+}
+
+/* ---------- The console under it ---------- */
+.console-wrap {
+  position: relative;
+  z-index: 3;
+  padding-bottom: 1.4rem;
+}
+@media (min-width: 961px) {
+  .console-wrap {
+    grid-area: 2 / 1;
+  }
+}
+.console {
+  display: grid;
+  border: 1px solid var(--line-2);
+  border-radius: 1.4rem;
+  background: linear-gradient(180deg, rgb(23 27 33 / 0.8), rgb(10 12 15 / 0.9));
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.07),
+    0 30px 80px -30px #000;
+}
+.console > * {
+  min-width: 0;
+  padding: 1.1rem 1.3rem 1.2rem;
+}
+.console > * + * {
+  border-top: 1px solid var(--line);
+}
+.console .micro {
+  display: flex;
+  white-space: nowrap;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+@media (min-width: 961px) {
+  .console {
+    grid-template-columns: minmax(16rem, 0.95fr) minmax(0, 1.5fr) minmax(17rem, 1fr);
+  }
+  .console > * + * {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+}
+.breaks .set {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.breaks .toggle {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 3rem;
+  padding-inline: 0.75rem;
+  text-align: left;
+  line-height: 1.2;
+}
+.clock {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 1rem;
+}
+.clock .micro {
+  grid-column: 1 / -1;
+}
+.clock output {
+  font: 700 1.7rem/1 var(--mono);
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.play {
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border: 0;
+  border-radius: 0.9rem;
+  background: var(--paint);
+  color: #151000;
+  transition: background-color 0.2s;
+}
+.play:hover {
+  background: #ffe05a;
+}
+.play .icon {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+/* Six loads over one clock. The range input lies on top, so the lanes are the scrubber. */
+.lanes {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding-block: 2px;
+}
+.lanes .lane {
+  position: relative;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(206 218 234 / 0.07);
+}
+.lanes u {
+  position: absolute;
+  inset-block: 0;
+  min-width: 2px;
+  border-radius: 3px;
+  transition:
+    left 0.45s var(--ease),
+    width 0.45s var(--ease);
+}
+.lanes .live {
+  background: rgb(255 210 31 / 0.38);
+}
+.lanes .work {
+  background: var(--paint);
+}
+.lanes .held {
+  background: var(--hold);
+}
+.lanes .lost {
+  background: repeating-linear-gradient(135deg, rgb(255 107 79 / 0.55) 0 2px, transparent 2px 5px);
+}
+.lanes .down {
+  inset-block: -4px;
+  z-index: 1;
+  border-radius: 0;
+  background: rgb(255 107 79 / 0.13);
+  border-inline: 1px solid rgb(255 107 79 / 0.6);
+}
+.lanes .head-line {
+  position: absolute;
+  z-index: 2;
+  inset-block: -5px;
+  left: var(--p, 0%);
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 12px rgb(255 255 255 / 0.7);
+}
+.lanes input[type="range"] {
+  position: absolute;
+  z-index: 3;
+  inset: -8px 0;
+  width: 100%;
+  height: calc(100% + 16px);
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.lanes:has(input:focus-visible) {
+  outline: 2px solid var(--sky);
+  outline-offset: 10px;
+  border-radius: 0.2rem;
+}
+.hours {
+  position: relative;
+  grid-column: 3;
+  height: 0.66rem;
+  margin-top: 0.55rem;
+  font: 500 0.66rem/1 var(--mono);
+  color: var(--faint);
+}
+.hours span {
+  position: absolute;
+  translate: -50% 0;
+}
+.hours span:first-child {
+  translate: 0 0;
+}
+.hours span:last-child {
+  translate: -100% 0;
+}
+@media (max-width: 420px) {
+  .hours span:nth-child(even) {
+    display: none;
+  }
+}
+.tally {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+.tally > b {
+  font-size: 2.7rem;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--paint);
+}
+.tally > span {
+  color: var(--soft);
+}
+.tally .lost {
+  margin-left: auto;
+  font: 600 0.95rem/1 var(--mono);
+  color: var(--hold);
+}
+.short .tally > b {
+  color: var(--hold);
+}
+.yardbar {
+  display: flex;
+  gap: 3px;
+  height: 0.6rem;
+  margin: 0.7rem 0 0.65rem;
+}
+.yardbar i {
+  flex: var(--y) 1 0;
+  border-radius: 3px;
+  background: var(--paint);
+  transition: background-color 0.4s;
+}
+.yardbar .held {
+  background: var(--hold);
+}
+.yardbar .lost {
+  background: repeating-linear-gradient(135deg, rgb(255 107 79 / 0.65) 0 2px, transparent 2px 5px);
+  box-shadow: inset 0 0 0 1px rgb(255 107 79 / 0.55);
+}
+.console .say {
+  min-height: 2.9em;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: var(--soft);
+}
+.console .say b {
+  color: #fff;
+}
+.holds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  margin-top: 0.7rem;
+  font-size: 0.84rem;
+  color: var(--soft);
+}
+.holds li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.55rem;
+}
+.holds .ok {
+  color: var(--muted);
+}
+.holds b {
+  color: #fff;
+}
+@media (min-width: 961px) {
+  .holds {
+    min-height: 3.2rem;
+    align-content: start;
+  }
+}
+.hero.busy .tally > b {
+  opacity: 0.6;
+}
+
+/* ---------- What it comes to ---------- */
+.facts {
+  border-block: 1px solid var(--line);
+  background: var(--raise);
+}
+.facts ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 44%), 1fr));
+}
+.facts li {
+  position: relative;
+  padding: 1.5rem 1rem 1.5rem 1.2rem;
+}
+.facts li::before {
+  content: "";
+  position: absolute;
+  inset: 1.7rem auto 1.7rem 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--c);
+}
+.facts b {
+  display: block;
+  font-size: clamp(1.7rem, 2.6vw, 2.3rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.facts b small {
+  font-size: 0.5em;
+  letter-spacing: -0.02em;
+  color: var(--soft);
+}
+.facts span {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  color: var(--muted);
+}
