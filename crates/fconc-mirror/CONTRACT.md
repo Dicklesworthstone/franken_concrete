@@ -1,38 +1,15 @@
 # fconc-mirror CONTRACT (`M0:AP`)
 
-Std-only, zero-dependency mirror rights, provenance-DAG obligation join, confidentiality separation, and
-CBI/suppression firewall (`P5B §33.4–§33.5`, `ADR-DATA-02`, `ADR-DATA-05`, `GATE-DATA-01`, `BD-003`).
+The public-data edge (plan P5B §33.3 to §33.5, `ADR-DATA-01`, `BD-003`). At M0 it holds no capture code: it gives the
+core's source-rights rules under this crate's name.
 
-## Inputs
+## Inputs, outputs, invariants and refusals
 
-- Per-source `SourceRights` matrices (9 operations, work kind, optional hashed terms digest, matdb flag).
-- Ancestor provenance lists and separate confidentiality labels (`Public`, `Tenant`, `Cbi`).
-- Raw cell values (`CellValue<T>`): `Observed`, `Preliminary`, `Suppressed`, `CbiWithheld`.
+Those of `fconc_core::source_rights` and `fconc_core::conf`, which this crate re-exports; see "Source-rights admission"
+in `crates/fconc-core/CONTRACT.md`. There is one copy of the rules. `GATE-DATA-01` (`xtask check-data-rights`) runs on it.
 
-## Outputs
-
-- Met `LicenceObligations` (union of all ancestor obligations; per-operation meet `Denied < Unknown <
-  RequiresPermission < GrantedWith < Granted`).
-- Pass/refusal decisions with exact registered refusal numbers (`211`, `212`, `250`, `253`, `254`, `258`,
-  `272`, `274`, `275`, `276`, `548`) and closed exit classes.
-
-## Invariants
-
-- Zero external dependencies and zero workspace dependencies (`deps = []`, `external = []` per `atlas.toml`).
-- A source without hashed primary terms (`terms_sha256: None`) forces every operation beyond `Access` to
-  `Right::Unknown` (refusing `275`, never silently `Denied` or a tier label).
-- Matdb-pack rights failures always refuse `548`, never `253` or `275` (`IR-27 F09`).
-- Confidentiality (`Tenant` -> `211`, `Cbi` -> `212`) is checked independently of licence rights (`IR-27 F10`).
-- `Suppressed` and `CbiWithheld` cells can never be coerced into `Observed` (`258`).
-- `ShareAlike(ODbL)` blocks non-ODbL `RedistributeDerivedDatabase` (`254`) while permitting `PublishProducedWork`
-  when attribution obligations are preserved in `NOTICE`.
-
-## Refusals
-
-Returns typed `FirewallRefusal` records carrying the plan's registered codes `211`, `212`, `253`, `254`,
-`258`, `274`, `275`, and `548` with closed exit classes.
+The only dependency is `fconc-core`. No crate of the main closure may depend on this one (522).
 
 ## What it does not claim
 
-Live HTTP polling or network transport (handled outside the Rust egress-free core/ingest builds by audited
-first-print capture scripts or dedicated offline mirrors).
+It fetches nothing. The scripts under `tools/week1/` capture first prints; they are Python and do not call this crate.

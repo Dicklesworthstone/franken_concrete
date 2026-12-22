@@ -250,14 +250,12 @@ pub(super) fn release(
         }
         if let Some((_, anchor)) = stated {
             same_instant(reading, anchor)?;
-            if anchor.at == discharge {
-                if let (Some(origin), Some(extra), Some(value)) =
+            if anchor.at == discharge
+                && let (Some(origin), Some(extra), Some(value)) =
                     (reading.revolutions, prediction.to_discharge_revs, anchor.revolutions)
-                {
-                    if u64::from(origin) + u64::from(extra) != u64::from(value) {
-                        return Err(error("coincident forecast anchor and assessment require the same turn reading"));
-                    }
-                }
+                && u64::from(origin) + u64::from(extra) != u64::from(value)
+            {
+                return Err(error("coincident forecast anchor and assessment require the same turn reading"));
             }
         }
         check_sim_discharge(Some(&ticket.term), clock, reading, stage)
