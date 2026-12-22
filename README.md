@@ -1355,7 +1355,7 @@ Calculator envelopes therefore do not invent persisted Claim IDs or claim/state 
 
 ## The plan
 
-The plan has 18,259 lines in seven parts. Part 0 is document control. Part I is the thesis. Part II is the epistemic
+The plan has 18,350 lines in seven parts. Part 0 is document control. Part I is the thesis. Part II is the epistemic
 core: claims and evidence, units and money, identity, forecasts, refusals and the ledger. Part III covers the chain
 from kiln-feed chemistry to markets, regulation, carbon, accounting and capital. Part IV is the gym, agency and the
 agent surface. Part V covers the substrate, sibling projects, FrankenSim and public data. Part VI covers
@@ -1371,7 +1371,7 @@ It is organized around five flagship worlds:
 | FC-4 | Regional integrated company, with books through franken_accounting |
 | FC-5 | National network twin: every clinker and grinding plant and major terminal; imports by customs district |
 
-The plan defines 230 gates, each with a pass rule and its arithmetic, and 67 kill criteria, each with a fallback.
+The plan defines 231 gates, each with a pass rule and its arithmetic, and 67 kill criteria, each with a fallback.
 It spans five milestones:
 
 | Milestone | Month | Exit |
@@ -1405,18 +1405,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 475 beads: 474 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 477 beads: 476 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 112 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
-| Gate beads | 287 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
+| Seed beads | 113 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Gate beads | 288 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 727 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 734 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

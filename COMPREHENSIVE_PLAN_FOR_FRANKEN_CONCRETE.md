@@ -290,7 +290,7 @@ it says so.
 | IR-28 | **Second fresh-eyes settlements** (lead, round R2, 2026-11-29; records in `planning/integrate/fresh_eyes_v11/round2/`). (G01) A milestone exits when every listed gate has a terminal record: a pass; a fired kill, terminal once its disposition is recorded, its quarantine is in force and its fallback's gates are green (§36.4's default residual exit); an `InsufficientEvidence` verdict that meets G02; or a `NotRun{reason}` record for a data-conditional gate. One rule governs all five milestones. A residual exit is never the failed gate's own pass rule; a reopen condition is Reentry. An integrity kill exits only with every dependent claim quarantined. `InsufficientEvidence` is never a fired kill's class, and an IE verdict never removes modelling content: a simplification claim stays refused and the richer model stays scored. (G02) An IE verdict needs the registered design: `ie_allowed` in the gate registry, and n (or a data-clock deciding date), α, margin and power fixed before the run; a short run is not terminal. Reruns of one claim spend one ledger, α_i = 2α₁/[i(i+1)], keyed by `TaskEquivKey` or `ClaimKey`; forecast lanes included. Gym n_req uses a registered planning effect, never the pilot gap; margins (`m_disp`, η) and joint-support constraints freeze before any pilot or discovery cluster. (G03) Per-act valuations never cross the seal: realized VOI leaves only as per-family aggregates over ≥ k exposures, never from a restored or forked run, under a cumulative differencing ledger; GATE-SEAL-01's M1 battery adds both attacks. (G04) A type that crosses the wire or that several crates name lives in `fconc-core` (`receipt`, `conduct`, `seam`, `units`, `ids`, `time`); `fconc-materials` gains `fconc-wire`. (G05) P4 §29.5 holds the normative `Envelope` struct; newtype variants write `value`; snake_case spellings are registered. (G06) FA's certificate and runtime are M3; M2 legs run on the scripted double. (G07) The twin clock counts from t0; GATE-TWIN-LANE-01 is an intersection–union test over RL-CON-01 and RL-CON-02 in its own family; under KILL-WEDGE-SPLIT the twin stays scenario-only. (G08) Data-conditional gates record `NotRun{no_tenant | no_target | no_participants | too_few_units}`, and the claim stays refused. (G09) Gate-specific repairs: GATE-PLACE-02's rule and KILL-PLACE-1's upper bound; the OBS-01/VOI-01 intersection–union statistic; KILL-DECOMP covers GATE-SOLVE-03; sized positive controls; GATE-FENCE-01's IE branch; the exact size band; per-leg classes for GATE-CON-BL-01 and GATE-B6-ACC-01; IW-11 lanes as a second family. (G10) Every capability has a kill or an integrity-class gate (KILL-CEGIS-1, KILL-WORKBENCH-1; GATE-GEN-01 passes or blocks). (G11) M0 effort is agent-hours on the M0 beads; milestone dates are targets that move with a slip, while data-clock anchors stay on the calendar. (G12) Lead repairs to the beads, the flagship world, the glossary and the registries |
 | IR-29 | **Bead-conversion settlements** (lead, 2026-11-29; while turning §43 into the `br` issue graph). (1) §0.5's condition 4 needs a gate record, and no format defined one. FMT-GATEREC-1 (`fconc-core::gaterec`) now does, with FX-GATEREC-01 under GATE-SPEC-EXEC-01 (§36.2), and new bead BD-090 builds the writer and the end-to-end harness that every gate's test uses. (2) Two prerequisites the gate text names were missing from §43: BD-032 now depends on BD-060 (GATE-ENV-01's M1 part decodes every example under GATE-SPEC-EXEC-01), and BD-076 on BD-017a (GATE-LADDER-01's toy controller is compiled under GATE-GYM-EXPR-01) |
 | IR-30 | **Bead-execution settlements** (lead, 2026-11-29; while executing the M0 beads). (1) GATE-REF-01 has two M0 legs (§11.7). The registry leg closes in BD-004: the registry, generated enum, exit table and effect-state table agree; each code has one exit, one effect state, an owner block and a `fix_cmd`; exit 9 ⇔ `EffectUnknown`. The envelope leg closes in BD-013: the robot docs, the property test over every verb, FX-ENV-EPI-01 and FX-REF-EFFECT-01. Those need the verbs, `Epistemic` and the envelope that BD-006, BD-011 and BD-013 build, and all three depend on BD-004. So with GATE-REF-01 whole in BD-004, BD-004 could never close, and BD-003, BD-005, BD-011, BD-012 and BD-016 could never start. No condition is removed, and M0's exit still needs both legs |
-| IR-31 | **Reality-check settlements** (reality-check session, 2026-12-22; proposed, in force once the owner accepts the change; §44). (1) A gate checks the artifact it names by running it; a check that cannot fail when that artifact is broken is not evidence. (2) A bead closes on a record made at a named commit and kept in the repository (GATE-HEAD-GREEN-01, GATE-REC-KEEP-01). A closed bead whose gate fails at HEAD is reopened. (3) Work whose data disappears if it is late comes first: the forecast tape and the first-print archive get standing beads (BD-092, BD-094). (4) Independent verification of an M0 gate is defined and assigned (BD-101), because 19 beads wait for it and §41 never says who does it. (5) §41.1 gains seven gates and §41.2 gains eight. (6) Goals the plan states and no bead covered now have one (§44.15–§44.18): the gym entrance, a sealer that plays the policy, source snapshots, cement terminals, seven confirmed defects, and nine additions to existing beads. Every command the plan names has an owning bead. (7) Contradictions settled: a rejected load counts twice against the award (INV-MKT-6); KILL-CO2-1 is tested at M4, where FC-4 exists; KAT-KILN-04 is an M1 fixture; the MSHA census covers all 99 non-abandoned ids and not only the 84 typed Facility. No existing gate, bead or requirement is removed or weakened |
+| IR-31 | **Reality-check settlements** (reality-check session, 2026-12-22; proposed, in force once the owner accepts the change; §44). (1) A gate checks the artifact it names by running it; a check that cannot fail when that artifact is broken is not evidence. (2) A bead closes on a record made at a named commit and kept in the repository (GATE-HEAD-GREEN-01, GATE-REC-KEEP-01). A closed bead whose gate fails at HEAD is reopened. (3) Work whose data disappears if it is late comes first: the forecast tape and the first-print archive get standing beads (BD-092, BD-094). (4) Independent verification of an M0 gate is defined and assigned (BD-101), because 19 beads wait for it and §41 never says who does it. (5) §41.1 gains seven gates and §41.2 gains nine. (6) Goals the plan states and no bead covered now have one (§44.15–§44.18): the gym entrance, a sealer that plays the policy, source snapshots, cement terminals, seven confirmed defects, and nine additions to existing beads. Every command the plan names has an owning bead. (7) Contradictions settled: a rejected load counts twice against the award (INV-MKT-6); KILL-CO2-1 is tested at M4, where FC-4 exists; KAT-KILN-04 is an M1 fixture; the MSHA census covers all 99 non-abandoned ids and not only the 84 typed Facility. (8) One bead adds scope: BD-108, a floor under dispatch cost with a quieter score and an alarm for hidden foresight (§44.21, §44.22). The M1 exit waits for it; the first confirmation does not. No existing gate, bead or requirement is removed or weakened |
 
 # PART I — THESIS
 
@@ -9354,7 +9354,8 @@ pub struct TriggerCountKey(pub Digest32);       // a trigger-count cache, named 
   investigation changes later test plans, a repair moves a schedule), it integrates the whole affected continuation
   by inner simulation on keyed Philox streams (E074), or the gate keeps `RealizedDiscounted`. `Analytic` is a
   registered closed form. `ControlVariate` needs a proof that its control has zero mean and a coefficient fitted on
-  disjoint seeds; adding the residual back at coefficient one is `RealizedDiscounted` relabelled and refuses 637.
+  disjoint seeds (dispatch's candidate control is the surprise of §44.21); adding the residual back at
+  coefficient one is `RealizedDiscounted` relabelled and refuses 637.
   Estimators compete on variance × compute (CPU-s per cluster), never on variance alone. Tail metrics (CVaR and the
   like) always come from the realized loss distribution, never from conditional means. **FX-CVAR-01**: a 4% chance
   of a $20M loss has CVaR95 = (0.04 × $20M)/0.05 = $16M; replacing the loss by its conditional mean, a constant
@@ -14663,7 +14664,7 @@ from M0, at `registries/capsule/`.
 
 ## 37. Gate register
 
-Generated from the part registers: 232 gates. Each gate's arithmetic, inputs and fallback are in its owning section.
+Generated from the part registers: 233 gates. Each gate's arithmetic, inputs and fallback are in its owning section.
 
 | ID | Meaning | Section |
 |---|---|---|
@@ -14712,6 +14713,7 @@ Generated from the part registers: 232 gates. Each gate's arithmetic, inputs and
 | GATE-DATA-RHO-01 | Archive, covariance; fixes only scenarios, n_req, planning label; classifies lanes (M0, Month 3); report gate, the label is the report's verdict (§36.2 rule 8) | §10.7 |
 | GATE-DETERM-01 | Recorded ExternalDetermination scope, revocation and non-issuance (M0 toy; M1 submittals) | §7.9 |
 | GATE-DISTILL-01 | ConfigArtifact estimand passes minimax over the FC-1 orthogonal-array members; power line | §28.8 |
+| GATE-DSP-CEIL-01 | M1: a floor under every honest dispatcher, exact on two toy days; zero-mean surprise; foresight alarm within its limit | §44.14 |
 | GATE-DSP-INVAR-01 | M1: five properties hold on 10⁴ seeded scenarios each and on every small case | §44.14 |
 | GATE-ECON-01 | FX-ECON-* boundary fixtures hold exactly (M0 toy; M1; IR-14) | §27.22 |
 | GATE-EFFECT-01-CONC | Sim fault injection: no duplicate dispatch; exit 9 only while an outcome is unknown | §28.16 |
@@ -15324,7 +15326,7 @@ nothing, and the claim the gate would license stays refused, which is the fail-c
 | Agency and surface | GATE-TIME-01, GATE-OT-01 (positive cases), GATE-ENV-01, GATE-ROBOT-01, GATE-PARITY-01 and GATE-AGENT-01 (CLI parts), GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | Twin (Track 2) | GATE-TWIN-ER-01, GATE-TWIN-ER-02 (hard pairs) and GATE-TWIN-CAP-01 (first pass), each M1, or M2 under KILL-WEDGE-SPLIT; GATE-TWIN-CLOSE-01, GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
 | Seam | GATE-FQ-IFACE-00, which runs at every milestone |
-| Bridge (IR-31; §44) | GATE-TAPE-SETTLE-01, GATE-DSP-INVAR-01, GATE-LOOP-01, GATE-TWIN-TABLE-01, GATE-GYM-ENTRY-01, GATE-SEAL-PLAY-01, GATE-SNAP-01, GATE-TWIN-TERM-01 |
+| Bridge (IR-31; §44) | GATE-TAPE-SETTLE-01, GATE-DSP-INVAR-01, GATE-LOOP-01, GATE-DSP-CEIL-01, GATE-TWIN-TABLE-01, GATE-GYM-ENTRY-01, GATE-SEAL-PLAY-01, GATE-SNAP-01, GATE-TWIN-TERM-01 |
 
 **Kills tested at M1:**
 - KILL-GYM-SEAL (full battery), KILL-GYM-CTRL (IR-27 F15), KILL-GYM-ACC (B6 legs (i) futility and (ii) worst-cell
@@ -15505,7 +15507,7 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-107 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-108 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -15554,7 +15556,7 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-089 | Scripted FA double and Sim outbox: deterministic `fa --json` replies, and the `fa_intent` and `fa_bridge` `ToyFixture` legs that the M2 FA legs run on (IR-28 G06) | BD-036, BD-008 | the double replays FX-FA-POST-01 and FX-FA-STAT-01 deterministically, and the Sim outbox journal survives a scripted crash, ready for BD-044's and BD-077's M2 legs |
 | BD-088 | TUI and operating workbench: `fconc-tui`, `fconc workbench serve`, its panes and first-divergence trace (WP-23, WP-33) | BD-036, BD-069, BD-070, BD-087 | the workbench renders a Sim world's timeline and GATE-GEN-01's divergence trace through FC's decoder, ready for BD-046b's parity and lossless legs |
 | BD-090 | Gate-record writer and end-to-end harness: `fconc-core::gaterec` (`GateRecord`, `GateVerdict`, `RunLogEvent`) and the JSON-lines run log that every gate's e2e test writes through (FMT-GATEREC-1; IR-29) | — | FX-GATEREC-01 passes: a record recomputes byte-identically from its run log alone, and an edited record or log fails; the harness runs a gate's positive and negative e2e and writes both records |
-| BD-091 | Green HEAD and kept gate records: repair the sealer build and the four red checks, then `tools/head_green.py` | BD-090 | GATE-HEAD-GREEN-01, GATE-REC-KEEP-01; the sealer compiles and its own tests run (§44.2) |
+| BD-091 | Green HEAD and kept gate records: repair the sealer build, the four red checks and the four failing tests, then `tools/head_green.py` | BD-090 | GATE-HEAD-GREEN-01, GATE-REC-KEEP-01; the sealer compiles and its own tests run (§44.2) |
 | BD-092 | Forecast tape operations: `tape_due.py`, the release calendar, the miss record, and the January 2027 acts | — | GATE-TAPE-OPS-01; every January 2027 act of §44.3 done in its window or recorded as missed; the GHGRP publication-delay policy fixed; OPEN-TAPE-01 and OPEN-TAPE-02 answered or their defaults recorded (§44.3) |
 | BD-093 | Settlement and scoring for the five registered lanes that have none (USGS origin and clinker, C30, ready-mix, MSHA) | — | GATE-TAPE-SETTLE-01; `forecast_lanes.py --check` passes (§44.4) |
 | BD-094 | Durable first prints: recover or record the five missing captures, then a two-volume store | — | GATE-ARCHIVE-DUR-01; a recovery or loss record for each of the five missing files; OPEN-ARCHIVE-01 answered or its default recorded (§44.5) |
@@ -15570,22 +15572,23 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-105 | The sealer plays the policy: its own worker runs the submitted bytes on hidden days and values them | BD-017a, BD-096, BD-099 | GATE-SEAL-PLAY-01 (§44.16) |
 | BD-106 | Source content read once: typed, traced `FMT-SNAP-1` snapshots of the archived files, reached by `fconc mirror` and `fconc ingest` | BD-094, BD-095, BD-102 | GATE-SNAP-01, on FMT-SNAP-1 as §33.4 defines it; the IW-11 lanes registered or dropped by the owner (§44.17) |
 | BD-107 | Cement terminals from the state approved-supplier lists | BD-095, BD-102 | GATE-TWIN-TERM-01; OPEN-DATA-TX answered or its default recorded (§44.17) |
+| BD-108 | The best any dispatcher could do: a floor on cost, a quieter paired score, and an alarm for hidden foresight | BD-099 | GATE-DSP-CEIL-01 (§44.21, §44.22) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes
 round (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and
 BD-089 is M2 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no
-dependencies, and every gate's end-to-end test writes its record through it. BD-091…BD-107 come from the reality check
-of 2026-12-22 (IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-107 are M1 work and the others are M0. New
+dependencies, and every gate's end-to-end test writes its record through it. BD-091…BD-108 come from the reality check
+of 2026-12-22 (IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-108 are M1 work and the others are M0. New
 beads are numbered so that
 the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
-This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each
-gap. Its beads are BD-091…BD-107 in §43. It adds no product scope: every item repairs, proves or connects something
-the plan already promises, or keeps evidence that cannot be collected twice.
+This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
+Its beads are BD-091…BD-108 in §43. Apart from BD-108 it adds no product scope: every item repairs, proves or connects
+something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
 
@@ -15595,13 +15598,13 @@ the plan already promises, or keeps evidence that cannot be collected twice.
 - **Not built.** No `fconc-world`, `fconc-gym` or `fconc-materials` crate exists. No code generates a day of orders,
   no policy interface exists, no policy has been scored, and no plant record has been computed from real data. The
   plan names 287 commands and 256 of them are not registered.
-- **Broken.** `fconc-sealer` calls its own functions with the wrong arguments since merge 276b06a (2026-12-13).
+- **Broken.** `fconc-sealer` has not compiled since merge 276b06a (2026-12-13): five errors, seen in a remote build.
   `check-all` at b4231ae passes 58 of 62 checks. The four failures are in GATE-CONTRACT-01 and GATE-TICKET-LIMIT-01,
   both closed, and in GATE-OT-01. GATE-SEAL-01 passes: its check searches source text and never runs the sealer.
 - **Decaying.** The last capture is dated 2026-12-06. Two registered targets have been published since then (PPI for
   November and StatCan ready-mix for October) and neither is archived. Five captures (1.5 GB) are missing.
-- **148 promised goals were checked.** 19 work on this check's evidence, 129 do not, and 20 of those had no bead
-  that must deliver them. The list is `planning/integrate/reality_check/VISION_CHECKLIST.md`.
+- **148 promised goals were checked.** 32 work, 116 do not or are unproven, and 20 had no bead that must deliver them.
+  The list is `planning/integrate/reality_check/VISION_CHECKLIST.md`.
 - **M0 is open for reasons no bead covered.** 33 of its 59 gates were closed. 19 open ones wait for an independent
   verification that no bead assigned. The last closure was 2026-12-04, and 77 commits have landed since 2026-12-05.
 - **Rule (IR-31).** A gate checks the artifact it names, by running it, and not a description of the artifact. A
@@ -15621,9 +15624,16 @@ the plan already promises, or keeps evidence that cannot be collected twice.
   which belong to `fconc-core`; `noclaim.rs` uses module `claim`; the checker cannot read two `DischargeTerm::new`
   calls; and GATE-OT-01 counts a local Unix socket as a network API, while §27.8 requires one. Name the exception:
   the sealer's two files and one client module in the CLI (§44.11), Unix sockets only.
+- **Third step: four failing tests** (run at b4231ae). Two repeat the checks above:
+  `e2e_gate_contract_01_positive_and_planted_negatives` and `e2e_xtask_check_all_binary`.
+  `compiled_forecast_inventory_reproduces_from_pinned_source_records` fails because `lanes.json` is stale; run
+  `forecast_lanes.py --write`. `saved_optimal_results_reject_forged_physics_metadata_costs_and_dual_proofs` is wrong
+  itself: all 11 forgeries are rejected, then it reorders the envelope's top-level keys and expects acceptance, which
+  FMT-ENV-1 forbids. Reorder keys inside `data` only, and add a case where reordered top-level keys are refused.
 - **The green record.** `tools/head_green.py` runs, one at a time through `rch`: the workspace build, all tests,
   clippy, the generated-file check, the `tools/week1` tests and `check-all`. It records the commit, worker, exit
-  codes and counts.
+  codes and counts. The CLI's tests run in batches of about five files: in one job they pass the two-hour limit on
+  a slow worker, and a run cut off by a limit is `NotRun`, never a pass.
 - **It reads `rch` correctly.** `queue_timeout`, exit 103, or RCH-E330 with `started: false` (exit 120) means it
   never ran: record `NotRun` and retry. A remote exit of 0 whose binary could not be copied to a Mac (RCH-E327,
   local exit 102) is a pass.
@@ -15675,7 +15685,7 @@ the plan already promises, or keeps evidence that cannot be collected twice.
 - **Unavailable cells.** A suppressed, withheld or missing published value is its own outcome. It is not zero, and
   it does not remove the row from the denominator.
 - **Import.** Settlements are written as JSON lines that `fconc-ledger` can import with the registrations, so the
-  tape has one history. `lanes.json` is regenerated in the same change; today its `--check` fails.
+  tape has one history. `lanes.json` is regenerated whenever a lane changes (first in §44.2).
 
 ### 44.5 Durable first prints (BD-094)
 
@@ -15780,6 +15790,8 @@ the plan already promises, or keeps evidence that cannot be collected twice.
 - **Every small case, not a sample.** Random days rarely build a deadlock. Also run every scenario with up to 3
   loads, 2 pours, 2 trucks and one outage on a 5-point time grid, under every order of the ids. The known deadlock
   needs only 2 loads, 1 truck and 1 outage, so this set contains it.
+- **Shrink every failure.** Remove loads, trucks, pours and outages one at a time while the run still fails, and keep
+  the smallest case as a fixture. A 113-load failure explains nothing; a 2-load one names the bug.
 
 ### 44.10 The first closed loop (BD-099)
 
@@ -15899,9 +15911,9 @@ the plan already promises, or keeps evidence that cannot be collected twice.
 - **GATE-M0-VERIFY-01 (M0).** Every other §41.1 gate has a verification by a session that did not write it, from a
   clean checkout, with one pass and one failure on a planted break of the real artifact. Each integrity gate also
   catches 59 of 59 one-point changes drawn at random from the full list; survivors and the bound are reported.
-- **GATE-DSP-INVAR-01 (M1).** The five properties of §44.9 hold on 10⁴ seeded scenarios each and on every case of
-  the small exhaustive set. FX-DSP-FIT-02…05, one per simplification listed there, fail at b4231ae and pass after
-  the change.
+- **GATE-DSP-INVAR-01 (M1).** The five properties of §44.9 hold on 10⁴ seeded scenarios each and on every case of the
+  small exhaustive set; every failure found is kept as its smallest failing case. FX-DSP-FIT-02…05, one per
+  simplification listed there, fail at b4231ae and pass after the change.
 - **GATE-LOOP-01 (M1).** Two policies play the same 200 seeded days; a rerun is byte-identical; a policy compared
   with itself gives a difference of exactly 0 on every day; changing one policy's choices changes no exogenous draw;
   the dollar total of each day reconciles to its event log with zero residual.
@@ -15924,6 +15936,17 @@ the plan already promises, or keeps evidence that cannot be collected twice.
 - **GATE-TWIN-TERM-01 (M1).** Every terminal row cites a list, its edition and its place in it; one terminal found
   in two lists is one row with two sources; a state without a list prints `Incomplete`, never 0. FX-TWIN-TERM-01: a
   plant listed as a supplier, a duplicate under two company names and a withdrawn entry are each handled as stated.
+
+- **GATE-DSP-CEIL-01 (M1).** (a) On the toy days of §44.22 the optima are 538.97 and 1,251.58 and the rent floor of
+  the second is 864.10. No floor exceeds its optimum by more than 3 standard errors. With the exact value as the
+  estimate, every single day gives the optimum, to rounding. A capped solve never exceeds the uncapped one. (b) At
+  every decision state of the toy days the expected surprise is 0 to rounding, for every action. (c) On 2,000
+  independent honest runs the alarm stays within its limit plus 3 standard errors, and FX-DSP-PEEK-01, which peeks at
+  every load, is caught within 200 days in each of 200 runs. (d) FX-DSP-CEIL-01 fails: expectations from odds the
+  simulator does not use break (b), and a rent floor that ignores shared hidden traffic gives 160 where the optimum is
+  80. (e) On `Micro-Drum-01`, on days not used to fit the estimate, the floor and the share captured are printed,
+  every baseline's mean realized cost is at or above the floor, and its mean surprise is within 3 standard errors of
+  0. No tightness is required.
 
 ### 44.15 Defects confirmed by reading or running (BD-103)
 
@@ -16021,6 +16044,13 @@ the plan already promises, or keeps evidence that cannot be collected twice.
   the exact solver takes 12. No larger solver is needed. An optimal vertex in d variables is fixed by at most d
   tight rows, so solve on a small working set, check all scenarios exactly, add the worst violated one and repeat.
   In seven generated cases of 257 scenarios it needed at most 3 working rows and 4 rounds. BD-038 builds it.
+- **Report the risk the solution shows.** The 5% promised before solving allows for 12 scenarios that bind. If only 3
+  of the 505 do, the same confidence supports 3.2% (Campi and Garatti 2018), and that figure is printed beside the 5%.
+  With 9 or more it is worse than 5%, and is printed too.
+- **Its condition.** That theorem excludes exact ties, so it needs lots drawn from the continuous mixture model.
+  Assays rounded to two decimals can tie. The version that allows ties gives 3.8%, 4.8% and 5.8% at 1, 2 and 3 (Campi,
+  Garatti and Ramponi 2018). Each figure holds at 99.9%, but the 5% and a second one together only at 99.8%.
+  Arithmetic: `planning/integrate/reality_check/scenario_bound.py`.
 
 ### 44.20 Two standing checks
 
@@ -16028,6 +16058,67 @@ the plan already promises, or keeps evidence that cannot be collected twice.
   lacks to one bead, which lists it. `check.py` fails if one has none.
 - **Check 2: no decision is due before its bead.** A mention in a later milestone used to count as coverage.
   `check.py` now fails when an OPEN decision's milestone comes before every bead that names it.
+
+### 44.21 The best any dispatcher could do (BD-108)
+
+- **Why.** The gym compares policies with each other. Nothing says how good a dispatcher could be, so nobody can tell
+  a weak agent from a family with nothing left to win, or see before a confirmation whether m_disp can be reached. The
+  oracle BL-C7 is no guide: in the first toy day below it pays a fifth of what the best honest dispatcher must pay.
+  The noninterference tests check the harness on chosen worlds; none watches how a submitted policy behaves.
+- **The idea.** When a random draw is revealed, compute the *surprise*: the cost of the step plus a value estimate of
+  where it leads, minus the exact expectation of that sum just before. Subtract the surprise from the policy's cost.
+  For a policy without foresight the surprises average exactly zero, whatever the estimate is. A bad estimate costs
+  precision, never truth.
+- **Use 1, a floor on cost.** Give a solver every draw in advance and subtract the surprises from its cost too. Good
+  luck it foresaw then earns nothing. Its mean is at most the cost of the best honest policy (Brown, Smith and Sun
+  2010), so it is a floor. A report then shows that at least this share is captured: (baseline − policy) / (baseline −
+  floor).
+- **Use 2, a quieter score.** The surprise has a known mean of zero, so it is the `ControlVariate` §27.9 has a place
+  for and nobody had named. Its coefficient is fitted on discovery days. It must beat `RealizedDiscounted` on variance
+  × compute in GATE-POST-02, or it is not used. Tail metrics still come from realized costs. For a policy that peeks
+  the mean is not zero, and the corrected score is worse than the realized one, so peeking does not pay.
+- **Use 3, an alarm for foresight.** Given all a policy may know, the keyed uniform behind a trip that has not left is
+  uniform. Bet against that from the policy's own timing: does it hold trucks back before slow trips? On average the
+  stake grows only if its choices predict the draws. Each bet is fixed when the truck leaves, settled in departure
+  order and read at the end of the day; settling on arrival would favour short trips and raise false alarms. It is a
+  registered `MonitorSpec` paid from the gym's share (OPEN-GYM-11). It quarantines and never promotes.
+- **Use 4, a check on every realized score.** A mean *realized* cost below the floor is evidence of a leak or a
+  defect, and the receipt is quarantined. The test takes its level from the same monitor share. Never use the
+  corrected score here: with the same estimate it cannot fall below the floor, even for a cheat.
+- **The value estimate.** Solve each pour alone and charge it rent for every truck-hour. That is one small problem per
+  pour, and with the fleet's rent refunded it is a floor by itself (Adelman and Mersereau 2008; joined to the surprise
+  by Ye, Zhu and Zhou 2014).
+- **What every expectation must know.** Tell each lone pour, and each expectation, every state the pours share:
+  member, traffic regime, outages, and anything a policy may observe or buy. Knowing more than the policy is always
+  safe; knowing less gives a false floor. Example: two one-load pours share hidden traffic, fast or slow at even odds.
+  Alone each costs 80, but the first truck reveals the traffic, so together they cost 80 and not 160.
+
+### 44.22 The dispatch floor: evidence, limits and order (BD-108)
+
+- **Toy evidence** (`planning/integrate/reality_check/dispatch_ceiling.py`; invented costs, days small enough to solve
+  exactly):
+
+| Toy day | Best honest cost | Foresight alone | Rent alone | Foresight, surprises subtracted |
+|---|---|---|---|---|
+| One pour, 4 trucks, 10 loads | 539 | 111 ± 10 | — | 511 ± 3 |
+| Two pours sharing 3 trucks, 8 loads | 1,252 | 1,009 ± 23 | 864 | 1,236 ± 3 |
+
+- **Score and alarm on the first day** (same script). Paired differences kept 1–2% of their variance with a good
+  estimate and 18–47% with a crude table. At a 1% limit the alarm fired in 16 of 2,100 honest runs. It caught a policy
+  that peeks at every load in 4 days (median), and one that peeks at a quarter of its decisions in 56. Peeking at
+  every load costs 481 realized, below the floor of 511, and 857 corrected.
+- **Not known.** How tight the floor is at 35 trucks and 113 loads. The crude table gave 337 instead of 511. A loose
+  floor is still true: print it with its interval and call it loose.
+- **Before campaign 1.** If the upper confidence bound on (BL-C2a − floor) is below m_disp in any one member,
+  GATE-CON-BL-01 cannot be expected to pass, and the owner may decide not to start. This spends no α and does not fire
+  KILL-VALUE-1, which reads that gate's own bound.
+- **Budget and fallback.** Cap the solver per day. When the cap is hit, use its best proven bound, which is still a
+  floor. A draw whose expectation cannot be computed exactly is left out of the surprise. If the gate fails, the gym
+  runs as it does without this bead: paired differences, `RealizedDiscounted` and no floor.
+- **Hidden days stay hidden.** One day's surprise tells what its draws were. On hidden days all four uses run inside
+  the sealer's worker (BD-105), and only totals over the whole campaign leave it.
+- **Order.** Needs BD-099. The quieter score also waits for its admission under GATE-POST-02 (BD-064). BD-029 does not
+  wait for this bead, and uses what is admitted by then; registering later never changes a finished receipt.
 
 # APPENDICES
 

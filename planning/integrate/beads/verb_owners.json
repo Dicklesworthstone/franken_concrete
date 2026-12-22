@@ -105,14 +105,14 @@
 "site": "P3A.md:609"
 },
 "capability ladder": {
-"at": "P4.md:1815",
+"at": "P4.md:1816",
 "seed": "BD-076",
-"site": "P4.md:1831"
+"site": "P4.md:1832"
 },
 "capability show": {
-"at": "P4.md:1814",
+"at": "P4.md:1815",
 "seed": "BD-076",
-"site": "P4.md:1829"
+"site": "P4.md:1830"
 },
 "capacity show": {
 "at": "P3A.md:1003",
@@ -170,14 +170,14 @@
 "site": "P3A.md:1001"
 },
 "charter issue": {
-"at": "P4.md:1825",
+"at": "P4.md:1826",
 "seed": "BD-076",
-"site": "P4.md:1825"
+"site": "P4.md:1826"
 },
 "charter show": {
-"at": "P4.md:1808",
+"at": "P4.md:1809",
 "seed": "BD-076",
-"site": "P4.md:1825"
+"site": "P4.md:1826"
 },
 "claim adopt": {
 "at": "P2.md:297",
@@ -240,24 +240,24 @@
 "site": "P3C.md:2064"
 },
 "config diff": {
-"at": "P4.md:1822",
+"at": "P4.md:1823",
 "seed": "BD-040",
-"site": "P4.md:1822"
+"site": "P4.md:1823"
 },
 "config distill": {
 "at": "P01_lead.md:326",
 "seed": "BD-040",
-"site": "P4.md:1824"
+"site": "P4.md:1825"
 },
 "config request-ratification": {
-"at": "P4.md:1824",
+"at": "P4.md:1825",
 "seed": "BD-046b",
-"site": "P4.md:1824"
+"site": "P4.md:1825"
 },
 "config show": {
-"at": "P4.md:1800",
+"at": "P4.md:1801",
 "seed": "BD-040",
-"site": "P4.md:1822"
+"site": "P4.md:1823"
 },
 "contract show": {
 "at": "P5A.md:779",
@@ -295,14 +295,14 @@
 "site": "P3B.md:467"
 },
 "effect execute": {
-"at": "P4.md:1823",
+"at": "P4.md:1824",
 "seed": "BD-040",
-"site": "P4.md:1823"
+"site": "P4.md:1824"
 },
 "effect prepare": {
-"at": "P4.md:1821",
+"at": "P4.md:1822",
 "seed": "BD-040",
-"site": "P4.md:1821"
+"site": "P4.md:1822"
 },
 "effect reconcile": {
 "at": "P01_lead.md:179",
@@ -310,9 +310,9 @@
 "site": "P3C.md:1585"
 },
 "effect show": {
-"at": "P4.md:1791",
+"at": "P4.md:1792",
 "seed": "BD-040",
-"site": "P4.md:1791"
+"site": "P4.md:1792"
 },
 "exchange import": {
 "at": "P5A.md:1551",
@@ -352,7 +352,7 @@
 "flip": {
 "at": "P3B.md:476",
 "seed": "BD-025",
-"site": "P4.md:1100"
+"site": "P4.md:1101"
 },
 "forecast import-preledger": {
 "at": "P2.md:1178",
@@ -420,119 +420,119 @@
 "site": "P2.md:1582"
 },
 "gym baseline list": {
-"at": "P4.md:1093",
+"at": "P4.md:1094",
 "seed": "BD-017a",
-"site": "P4.md:1093"
+"site": "P4.md:1094"
 },
 "gym baseline run": {
-"at": "P4.md:1093",
+"at": "P4.md:1094",
 "seed": "BD-017a",
-"site": "P4.md:1093"
+"site": "P4.md:1094"
 },
 "gym baseline show": {
-"at": "P4.md:1093",
+"at": "P4.md:1094",
 "seed": "BD-017a",
-"site": "P4.md:1093"
+"site": "P4.md:1094"
 },
 "gym campaign close": {
-"at": "P4.md:1101",
-"seed": "BD-104",
-"site": "P4.md:1101"
-},
-"gym campaign open": {
-"at": "P4.md:1101",
-"seed": "BD-104",
-"site": "P4.md:1101"
-},
-"gym campaign status": {
-"at": "P4.md:1098",
-"seed": "BD-104",
-"site": "P4.md:1098"
-},
-"gym cegis run": {
-"at": "P4.md:1098",
-"seed": "BD-065",
-"site": "P4.md:1098"
-},
-"gym detectors explain": {
-"at": "P4.md:1095",
-"seed": "BD-028",
-"site": "P4.md:1095"
-},
-"gym discover run": {
-"at": "P4.md:1093",
-"seed": "BD-099",
-"site": "P4.md:1093"
-},
-"gym env reset": {
-"at": "P4.md:1093",
-"seed": "BD-099",
-"site": "P4.md:1093"
-},
-"gym env step": {
-"at": "P4.md:1093",
-"seed": "BD-099",
-"site": "P4.md:1093"
-},
-"gym estimator show": {
-"at": "P4.md:1098",
-"seed": "BD-064",
-"site": "P4.md:1098"
-},
-"gym family show": {
-"at": "P4.md:1091",
-"seed": "BD-104",
-"site": "P4.md:1091"
-},
-"gym foil list": {
-"at": "P4.md:1094",
-"seed": "BD-026",
-"site": "P4.md:1094"
-},
-"gym foil run": {
 "at": "P4.md:1102",
-"seed": "BD-026",
+"seed": "BD-104",
 "site": "P4.md:1102"
 },
-"gym mark explain": {
-"at": "P4.md:1095",
-"seed": "BD-025",
-"site": "P4.md:1095"
+"gym campaign open": {
+"at": "P4.md:1102",
+"seed": "BD-104",
+"site": "P4.md:1102"
 },
-"gym policy check": {
-"at": "P4.md:1091",
-"seed": "BD-017a",
-"site": "P4.md:1091"
+"gym campaign status": {
+"at": "P4.md:1099",
+"seed": "BD-104",
+"site": "P4.md:1099"
 },
-"gym policy compile": {
-"at": "P4.md:1091",
-"seed": "BD-017a",
-"site": "P4.md:1091"
+"gym cegis run": {
+"at": "P4.md:1099",
+"seed": "BD-065",
+"site": "P4.md:1099"
 },
-"gym power preflight": {
+"gym detectors explain": {
+"at": "P4.md:1096",
+"seed": "BD-028",
+"site": "P4.md:1096"
+},
+"gym discover run": {
 "at": "P4.md:1094",
-"seed": "BD-027",
+"seed": "BD-099",
 "site": "P4.md:1094"
 },
-"gym qualify": {
-"at": "P4.md:1069",
+"gym env reset": {
+"at": "P4.md:1094",
+"seed": "BD-099",
+"site": "P4.md:1094"
+},
+"gym env step": {
+"at": "P4.md:1094",
+"seed": "BD-099",
+"site": "P4.md:1094"
+},
+"gym estimator show": {
+"at": "P4.md:1099",
+"seed": "BD-064",
+"site": "P4.md:1099"
+},
+"gym family show": {
+"at": "P4.md:1092",
 "seed": "BD-104",
-"site": "P4.md:1069"
+"site": "P4.md:1092"
+},
+"gym foil list": {
+"at": "P4.md:1095",
+"seed": "BD-026",
+"site": "P4.md:1095"
+},
+"gym foil run": {
+"at": "P4.md:1103",
+"seed": "BD-026",
+"site": "P4.md:1103"
+},
+"gym mark explain": {
+"at": "P4.md:1096",
+"seed": "BD-025",
+"site": "P4.md:1096"
+},
+"gym policy check": {
+"at": "P4.md:1092",
+"seed": "BD-017a",
+"site": "P4.md:1092"
+},
+"gym policy compile": {
+"at": "P4.md:1092",
+"seed": "BD-017a",
+"site": "P4.md:1092"
+},
+"gym power preflight": {
+"at": "P4.md:1095",
+"seed": "BD-027",
+"site": "P4.md:1095"
+},
+"gym qualify": {
+"at": "P4.md:1070",
+"seed": "BD-104",
+"site": "P4.md:1070"
 },
 "gym receipt show": {
-"at": "P4.md:1097",
+"at": "P4.md:1098",
 "seed": "BD-104",
-"site": "P4.md:1097"
+"site": "P4.md:1098"
 },
 "gym tasks": {
 "at": "P01_lead.md:312",
 "seed": "BD-104",
-"site": "P4.md:1091"
+"site": "P4.md:1092"
 },
 "gym world describe": {
-"at": "P4.md:1091",
+"at": "P4.md:1092",
 "seed": "BD-104",
-"site": "P4.md:1091"
+"site": "P4.md:1092"
 },
 "headroom show": {
 "at": "P3A.md:604",
@@ -555,9 +555,9 @@
 "site": "P2.md:870"
 },
 "ingest export": {
-"at": "P4.md:1820",
+"at": "P4.md:1821",
 "seed": "BD-106",
-"site": "P4.md:1820"
+"site": "P4.md:1821"
 },
 "ingest normalize": {
 "at": "P5B.md:368",
@@ -565,14 +565,14 @@
 "site": "P5B.md:368"
 },
 "job result": {
-"at": "P4.md:2177",
+"at": "P4.md:2178",
 "seed": "BD-032",
-"site": "P4.md:2177"
+"site": "P4.md:2178"
 },
 "job status": {
-"at": "P4.md:2177",
+"at": "P4.md:2178",
 "seed": "BD-032",
-"site": "P4.md:2177"
+"site": "P4.md:2178"
 },
 "kat run": {
 "at": "P5A.md:1109",
@@ -640,14 +640,14 @@
 "site": "P3B.md:1056"
 },
 "mandate derive": {
-"at": "P4.md:1825",
+"at": "P4.md:1826",
 "seed": "BD-076",
-"site": "P4.md:1825"
+"site": "P4.md:1826"
 },
 "mandate show": {
-"at": "P4.md:1790",
+"at": "P4.md:1791",
 "seed": "BD-076",
-"site": "P4.md:1825"
+"site": "P4.md:1826"
 },
 "market demand": {
 "at": "P3C.md:371",
@@ -765,9 +765,9 @@
 "site": "P3B.md:1760"
 },
 "next": {
-"at": "P4.md:2161",
+"at": "P4.md:2162",
 "seed": "BD-032",
-"site": "P4.md:2161"
+"site": "P4.md:2162"
 },
 "numeric-profile show": {
 "at": "P2.md:1817",
@@ -815,14 +815,14 @@
 "site": "P3B.md:2119"
 },
 "permission show": {
-"at": "P4.md:1813",
+"at": "P4.md:1814",
 "seed": "BD-070",
-"site": "P4.md:1829"
+"site": "P4.md:1830"
 },
 "permission verify": {
-"at": "P4.md:1829",
+"at": "P4.md:1830",
 "seed": "BD-070",
-"site": "P4.md:1829"
+"site": "P4.md:1830"
 },
 "physics balance": {
 "at": "P3B.md:475",
@@ -1020,14 +1020,14 @@
 "site": "P3A.md:1562"
 },
 "score card": {
-"at": "P4.md:1822",
+"at": "P4.md:1823",
 "seed": "BD-040",
-"site": "P4.md:1822"
+"site": "P4.md:1823"
 },
 "score compare": {
-"at": "P4.md:1822",
+"at": "P4.md:1823",
 "seed": "BD-040",
-"site": "P4.md:1822"
+"site": "P4.md:1823"
 },
 "score explain": {
 "at": "P01_lead.md:489",
@@ -1035,9 +1035,9 @@
 "site": "P3C.md:2069"
 },
 "score variance": {
-"at": "P4.md:1825",
+"at": "P4.md:1826",
 "seed": "BD-040",
-"site": "P4.md:1825"
+"site": "P4.md:1826"
 },
 "seam fq": {
 "at": "P5A.md:1551",
@@ -1205,9 +1205,9 @@
 "site": "P5B.md:1107"
 },
 "twin plants": {
-"at": "P7_lead.md:654",
+"at": "P7_lead.md:664",
 "seed": "BD-102",
-"site": "P7_lead.md:654"
+"site": "P7_lead.md:664"
 },
 "twin reconcile": {
 "at": "P5B.md:1083",
@@ -1260,23 +1260,23 @@
 "site": "P3A.md:1247"
 },
 "workbench serve": {
-"at": "P4.md:2201",
+"at": "P4.md:2202",
 "seed": "BD-088",
-"site": "P4.md:2201"
+"site": "P4.md:2202"
 },
 "world list": {
-"at": "P4.md:1820",
-"seed": "BD-031",
-"site": "P4.md:1820"
-},
-"world open": {
 "at": "P4.md:1821",
 "seed": "BD-031",
 "site": "P4.md:1821"
 },
-"world show": {
-"at": "P4.md:1792",
+"world open": {
+"at": "P4.md:1822",
 "seed": "BD-031",
-"site": "P4.md:1820"
+"site": "P4.md:1822"
+},
+"world show": {
+"at": "P4.md:1793",
+"seed": "BD-031",
+"site": "P4.md:1821"
 }
 }
