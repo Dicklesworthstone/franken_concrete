@@ -63,6 +63,11 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | The old-chain optima recomputed (GATE-QC-RECOMP-01, M0 toy in part) | 2026-12-03 | — | `tools/recomp/qc_recomp.py` and `xtask check-qc-recomp`: 30/30 stylized numbers reproduced under superseded_chain, each recomputed under the corrected contract's toy; floor binds 4/12 cells (was 1/12); three items pending | [`7d8a40e`](https://github.com/Dicklesworthstone/franken_concrete/commit/7d8a40ef1d0684f3bc3a68316281a32c6adf9c8d) |
 | The recompute completed (GATE-QC-RECOMP-01, M0 toy) | 2026-12-03 | — | all nine scope items, 37/37 reproduced: KILL-QUAL-1 flip margin, EM-24 ranges under dependence, 30-test probabilities under bias and AR(1); FX-QC-BRANCH-03, FX-EXPO-CHAIN-01; kill-threshold citations | [`915ef82`](https://github.com/Dicklesworthstone/franken_concrete/commit/915ef821d658a5fa03f8a2dbdc16de1805e0981f) |
 | The lane planning record (GATE-DATA-RHO-01, M0 in part) | 2026-12-04 | — | ALFRED first-print audit of RL-CON-03's six PPI series (2015-03..2026-10, gaps named); n_req 117, planning n_eff 28-41 at month 24; all three lanes DescriptiveOnly{InsufficientEvidence}; USGS audit pending | [`89ecd3b`](https://github.com/Dicklesworthstone/franken_concrete/commit/89ecd3b440c789ece6ef647abc30c0582f1ff993) |
+| Working toward one green commit (BD-091, BD-103) | 2026-12-22 | — | `tools/head_green.py` runs every check at one commit; seven confirmed defects repaired, each with a test; the sealer compiles again. No whole run is green yet | §38 |
+| Forecasts that owe work, and the first scores (BD-092, BD-093) | 2026-12-22 | — | `tape_due.py`, `settle.py`; Canadian ready-mix for October: the forecast beat its baseline in 2 of 3 provinces and lost on average; one BLS edition missed for good | §38 |
+| Durable captures and real rights (BD-094, BD-095) | 2026-12-22 | — | `objects.py`; five missing files recovered or recorded as lost; every right in `sources.toml` cites a stored terms page, and 18 made-up digests are gone | §38 |
+| The first closed loop, as a toy (BD-098, BD-099) | 2026-12-22 | — | `crates/fconc-world` and `fconc gym play\|compare\|env`: a ready-mix day that an outside program can run | §38 |
+| The twin meets real places and real physics (BD-102, BD-107, BD-109, BD-111) | 2026-12-22 | — | 100 cement plants, 212 terminals, one named kiln tested blind on another, two instrumented columns | §38 |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -1778,6 +1783,46 @@ Verified by this session only.
 
 Representative commit: [`89ecd3b`](https://github.com/Dicklesworthstone/franken_concrete/commit/89ecd3b440c789ece6ef647abc30c0582f1ff993).
 Bead: fcb-00v.11.1 (in progress).
+
+## 38. The bridge: from checked parts to a working whole (2026-12-22)
+
+A reality check compared the code with the vision and found parts that pass their gates but do not connect. Plan §44
+(ruling IR-31) and beads BD-091 to BD-111 are the answer. This section covers their first day. Every bead named here is
+still open.
+
+**Main had tests that failed or did not compile.** At `b4231ae`, `fconc-sealer`'s tests did not compile and four other
+tests failed. `tools/head_green.py` now runs build, tests, clippy, `check-all` and the Python tests at one commit and
+keeps the result (BD-091). Seven defects that sat under passing gates were traced to a line and repaired (BD-103), among
+them a dispatcher that could wait on itself for ever.
+
+**The forecasts.** `tape_due.py` lists what the registered tapes owe. It came too late for one act: nobody captured the
+November PPI edition on its release day, so six pairs can never be scored. `settle.py` scored the first real batch,
+October's Canadian ready-mix sales. The forecast beat its baseline in two of three provinces and lost on average, 0.1893
+against 0.1857 (lower is better).
+
+**The evidence.** Five captured files had gone missing; each is recovered or recorded as lost. Every right beyond access
+in `registries/sources.toml` now cites a sentence from a terms page kept in `archive/terms/`. Before, 18 of the digests
+there matched no document.
+
+**The gym's first loop.** `fconc gym play`, `compare` and `env` run a simulated ready-mix day. Its orders, travel and
+costs are toy values with sources, and an outside program can dispatch it over a pipe. It earns no receipt until the
+sealer holds hidden seeds.
+
+**The twin.**
+- `fconc twin plants`: 100 US cement plants from MSHA and EPA files.
+- `fconc twin terminals`: 212 cement terminals from EPA's registry and Tennessee's list.
+- `workers/fsim/`: a kiln model with its lining fitted on one real kiln and tested blind on another (82 °C too cold at
+  the shell), and the heat of two instrumented columns in Austin (centre peaks 17 to 20 °F too low).
+
+**Not verified yet.** No Rust written on this day had passed a remote build when this section was written; the README's
+results come from the Python programs. The same author wrote the models, their references and their tests.
+
+Representative commits:
+[`63246ce`](https://github.com/Dicklesworthstone/franken_concrete/commit/63246ce) (settlements),
+[`e2d3d9d`](https://github.com/Dicklesworthstone/franken_concrete/commit/e2d3d9d) (gym),
+[`483643d`](https://github.com/Dicklesworthstone/franken_concrete/commit/483643d) (rights),
+[`d096ccd`](https://github.com/Dicklesworthstone/franken_concrete/commit/d096ccd) (kiln),
+[`6f00946`](https://github.com/Dicklesworthstone/franken_concrete/commit/6f00946) (terminals).
 
 ## Repository
 

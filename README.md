@@ -416,6 +416,29 @@ copied here. `states` names each list and why it is not used.
 `python3 -I tools/twin/terminal_table.py --check` rebuilds the table and compares it byte for byte, and
 `python3 -I tools/twin/test_terminal_table.py` tests it. `xtask check-twin-term` runs both.
 
+## Compare a real kiln and real columns with physics
+
+[`workers/fsim/`](workers/fsim/) holds the twin's heat physics. Its results travel as files: nothing in the main
+workspace links it. Two numpy programs in it run today:
+
+```sh
+cd workers/fsim   # both need numpy
+python3 reference/kiln1d.py cases/kiln-mugher.json --fit cases/kiln-elizabeth.json
+python3 reference/section2d.py cases/austin-column-8.json --sun 0.45
+```
+
+- **A kiln from end to end** ([`KILN.md`](workers/fsim/KILN.md)): gas, bed, brick and shell temperature, the minerals as
+  they form, bed depth and residence time. The lining is fitted on one real kiln (Elizabeth, Brazil) and tested blind on
+  another (Mugher, Ethiopia). The blind shell comes out 82 °C too cold on average, so the model does not yet predict a
+  kiln it has not seen.
+- **A placed column in its real weather** ([`CONTRACT.md`](workers/fsim/CONTRACT.md)): two highway columns in Austin,
+  Texas, against the thermometers cast into them. With library values the centre peaks 20 °F below the measured 143.6 °F
+  in column 8, and 17 °F below 151.7 °F in column 9. That errs on the unsafe side, so do not use it to pass a
+  temperature limit.
+
+No input is adjusted to the measurements that a result is compared with. The Rust version, on FrankenSim's conduction
+solver, is written and has not been compiled yet.
+
 ## Calculate kiln reactions and batch water
 
 `fconc kiln clinker` accepts the dry-clinker CaO and MgO percentages. For each oxide, supply the residual-carbonate equivalent and the noncarbonate contribution on that same basis. Select `h3` for the process factor or `carbonate-model` for the physical reaction terms. To start from a weighed feed, use `kiln calcine` with a separate conversion fraction for each mineral and a capture fraction for the generated gas.
@@ -1641,15 +1664,16 @@ marked as not plan text.
 | `planning/STATE.md` | Where the project stands: decisions, what blocks what, and standing duties |
 | `planning/PLAN_LOG_2026-11.md` | The dated operator log of how the plan was produced |
 | `planning/PLAN_SPINE.md`, `planning/plan_parts/` | The plan's sources |
-| `planning/research/` | Studies R2–R9, the public-data catalog (US and Canada) with samples, and the external deep review. R8 holds the sources of the dispatch days, R9 those of the kilns |
+| `planning/research/` | Studies R2–R10, the public-data catalog (US and Canada) with samples, and the external deep review. R8 holds the sources of the dispatch days, R9 and R10 those of the kilns |
 | `planning/mor_case_parts/`, `planning/idea_wizard/` | Sources of the evidence case; the idea-wizard pass (30 → 5 → 15) |
 | `planning/brenner/` | The Brenner hypothesis workspace: passes, cross-examinations, adjudication, distillations |
 | `planning/integrate/` | Review records: the deep-review disposition, two fresh-eyes rounds, the bead state |
 | `planning/tools/` | Plan assembly and cross-reference checks, known-answer scripts, bead generation |
 | `.beads/` | The issue graph (`issues.jsonl` is the shared record) |
 | `Cargo.toml`, `crates/`, `xtask/` | The Rust workspace: shared core, lossless wire outputs, the `fconc` CLI and governance checks |
+| `workers/fsim/` | The twin's heat physics on FrankenSim, outside the workspace: a kiln and a placed column, their real cases and the numpy models that check them |
 | `registries/` | Normative registries: `atlas.toml` (crates, layers, allowed edges), `gates.toml`, `refusals.toml`, `bridges.toml` (basis bridges), `kills.toml` (kill dispositions), `lifts.toml` (files lifted from sibling repos) and `lift-proofs/` (the upstream git objects that bind each lift to its commit) |
-| `archive/first-print/` | The Week-1 first-print archive (BD-002): `MANIFEST.jsonl` holds each capture's digests and time; files over 8 MiB are kept outside git |
+| `archive/first-print/` | The Week-1 first-print archive (BD-002): `MANIFEST.jsonl` holds each capture's digests and time; files over 8 MiB are kept outside git, in a store that `tools/week1/objects.py verify` checks |
 | `archive/regulatory/` | Pinned regulatory sources (GATE-REG-06): IRB 2026-36 with IRS Notice 2026-50, `MANIFEST.jsonl` (each capture's URL, digest and time) and `FX-REG-NOTICE-01.json`, a verbatim reading of the notice's §45Q verification routes |
 | `archive/forecasts/` | The registration tapes with their timestamps, `settlements/` (what each batch scored) and `tape-ops/` (what was missed) |
 | `archive/twin/` | `plants.json` and `terminals.json`, the US cement plants and terminals of the twin; `extract/` and `extract-terminals/`, the source lines behind them; `state_lists.json`, what each state's own list would add |
