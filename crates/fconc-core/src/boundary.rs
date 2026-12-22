@@ -15,10 +15,10 @@
 //! 0 for debt priced on that curve.
 //!
 //! Refusals: a date outside [anchor, horizon], or before an earlier event, 169; a second discount factor for one
-//! date, or a payment in another monetary basis, 161; a payment whose sign contradicts its class, or a holding driven
-//! below zero, 606; a terminal holding with no continuation value, 641 (no caller-supplied terminal value). This toy
-//! does not compute tax, accrue unpaid interest, or value options; the caller records tax on an unlevered basis and
-//! the shield separately.
+//! date, or a payment in another monetary basis, 161; a payment whose sign contradicts its class, a repayment of more
+//! principal than the group owes, or a holding driven below zero, 606; a terminal holding with no continuation value,
+//! 641 (no caller-supplied terminal value). This toy does not compute tax, accrue unpaid interest, or value options;
+//! the caller records tax on an unlevered basis and the shield separately.
 
 use std::collections::BTreeMap;
 
@@ -201,6 +201,12 @@ impl GroupLedger {
         }
         if !e.flow.admits(e.amount.quanta()) {
             return Err(RefusalCode::InfeasibleAction);
+        }
+        if e.flow == Flow::DebtRepay {
+            let left = self.sum(Flow::principal)?.checked_add(&ExactMoney::from_money(&e.amount)).map_err(code)?;
+            if left.quanta() < Rational::ZERO {
+                return Err(RefusalCode::InfeasibleAction);
+            }
         }
         self.factors.insert(at, e.dated.factor());
         self.last = at;

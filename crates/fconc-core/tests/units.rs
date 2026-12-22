@@ -6,7 +6,7 @@ use fconc_core::money::{Currency, Money, PriceBasis, PricePerTon, PriceYear};
 use fconc_core::refusal::RefusalCode;
 use fconc_core::time::{ConcreteTime, QuadStamp, Span};
 use fconc_core::units::bridge::{self, UnitWeight};
-use fconc_core::units::measure::{FractionBasis, MoistureFraction};
+use fconc_core::units::measure::{Cure, FractionBasis, MoistureFraction, Specimen, StrengthMeasurand};
 use fconc_core::units::rational::{Rational, Resolution, mul_div, quantize_half_even};
 use fconc_core::units::wire::{format_exact, parse_exact};
 use fconc_core::units::{Mass, MassBasis, Material, MoistureState, Quantity, Spatial, Support, Temporal, UNITS, unit};
@@ -161,6 +161,27 @@ fn fx_wire_int_01_canonical_strings_round_trip() {
         assert_eq!(parse_exact(bad).expect_err(bad).code, RefusalCode::NonCanonicalExactInteger, "{bad:?}");
     }
     assert_eq!(parse_exact("170141183460469231731687303715884105728").expect_err("i128::MAX + 1").code, RefusalCode::QuantityOverflow);
+}
+
+/// G-MEAS-1 (plan §7.7, §44.15 item 4) in both directions: a contract result settles only a contract claim, a
+/// measurement of the element only a claim about the element, and a mix design neither.
+#[test]
+fn a_strength_result_settles_only_a_claim_of_its_own_family() {
+    let cylinder =
+        StrengthMeasurand::AcceptanceTest { specimen: Specimen::Cyl6x12, cure: Cure::StandardCured, age_days: 28 };
+    let cube = StrengthMeasurand::MortarCube { age_days: 28 };
+    let crossing = |r: Result<(), fconc_core::units::UnitError>| r.map_err(|e| e.code);
+    for (measurand, contract, world) in [
+        (cylinder, true, false),
+        (cube, true, false),
+        (StrengthMeasurand::Core, false, true),
+        (StrengthMeasurand::MaturityEstimate, false, true),
+        (StrengthMeasurand::MixDesign, false, false),
+    ] {
+        let want = |ok: bool| if ok { Ok(()) } else { Err(RefusalCode::MeasurandFamilyCrossing) };
+        assert_eq!(crossing(measurand.resolve_contract()), want(contract), "{measurand:?} for a contract claim");
+        assert_eq!(crossing(measurand.resolve_world()), want(world), "{measurand:?} for a world claim");
+    }
 }
 
 #[test]

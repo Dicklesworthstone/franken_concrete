@@ -499,6 +499,18 @@ impl StrengthMeasurand {
             f => Err(UnitError::new(RefusalCode::MeasurandFamilyCrossing, format!("a {f:?} measurand {self:?} resolving a Contract claim"))),
         }
     }
+
+    /// Checks this measurand can resolve a claim about the world: the strength of the concrete in the element. A passing
+    /// cylinder settles the contract and not that (G-MEAS-1).
+    ///
+    /// # Errors
+    /// 405 for a contract or claim measurand.
+    pub fn resolve_world(self) -> Result<()> {
+        match self.family() {
+            MeasurandFamily::World => Ok(()),
+            f => Err(UnitError::new(RefusalCode::MeasurandFamilyCrossing, format!("a {f:?} measurand {self:?} resolving a World claim"))),
+        }
+    }
 }
 
 /// Mixing-water dosage: a Contract measurand, every admitted water source over actual cementitious mass, cumulative

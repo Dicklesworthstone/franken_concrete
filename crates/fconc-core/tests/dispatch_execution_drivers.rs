@@ -22,8 +22,10 @@ use fconc_core::units::{Rational, exact::Rational as Exact};
 use std::collections::BTreeMap;
 
 const HOUR: i64 = 3_600_000_000;
-fn key(pour: &str) -> LoadKey {
-    LoadKey { pour: pour.into(), load: "load".into() }
+/// `pour` names the only load of a pour, and `pour/load` one of several.
+fn key(name: &str) -> LoadKey {
+    let (pour, load) = name.split_once('/').unwrap_or((name, "load"));
+    LoadKey { pour: pour.into(), load: load.into() }
 }
 fn interval(start: i64, end: i64) -> Interval<T> {
     Interval::new(T(start), T(end)).unwrap()
@@ -130,9 +132,10 @@ impl Input {
         let mut resources = BTreeMap::from([("P".into(), (Kind::Plant, 1)), ("S".into(), (Kind::Pump, 1))]);
         let mut routes = BTreeMap::new();
         let mut shifts = BTreeMap::<String, Shift>::new();
-        let mut pours = Vec::new();
+        let mut pours = Vec::<Pour<LoadRequest>>::new();
         let mut starts = BTreeMap::new();
-        for &(pour, truck, start) in specs {
+        for &(name, truck, start) in specs {
+            let LoadKey { pour, load } = key(name);
             let (pump, route) = if independent_pumps {
                 (format!("pump-{pour}"), format!("road-{pour}"))
             } else {
@@ -149,22 +152,21 @@ impl Input {
                 .or_insert_with(|| Shift { plant: "P".into(), end: T(100), turnaround: Span(1), starts: Vec::new() })
                 .starts
                 .push(T(start));
-            pours.push(Pour {
-                id: pour.into(),
-                pump,
-                window: interval(0, 60),
-                max_gap_us: None,
-                loads: vec![LoadRequest {
-                    id: "load".into(),
-                    volume_yd3: 8,
-                    batching: Span(2),
-                    unloading: Span(4),
-                    washout: Span(1),
-                    site_holds: vec![Span(0)],
-                    eligible: vec![Qualification { route, truck: truck.into(), max_yd3: 8 }],
-                }],
-            });
-            starts.insert(key(pour), T(start));
+            let request = LoadRequest {
+                id: load,
+                volume_yd3: 8,
+                batching: Span(2),
+                unloading: Span(4),
+                washout: Span(1),
+                site_holds: vec![Span(0)],
+                eligible: vec![Qualification { route, truck: truck.into(), max_yd3: 8 }],
+            };
+            if let Some(known) = pours.iter_mut().find(|known| known.id == pour) {
+                known.loads.push(request);
+            } else {
+                pours.push(Pour { id: pour, pump, window: interval(0, 60), max_gap_us: None, loads: vec![request] });
+            }
+            starts.insert(key(name), T(start));
         }
         let route_segments = routes.keys().map(|route| (route.clone(), vec!["segment".into()])).collect();
         let expanded =
@@ -178,7 +180,8 @@ impl Input {
                     pour.loads
                         .iter()
                         .map(|load| {
-                            load.alternatives.iter().position(|trip| trip.batch == starts[&key(&pour.id)]).unwrap()
+                            let key = LoadKey { pour: pour.id.clone(), load: load.id.clone() };
+                            load.alternatives.iter().position(|trip| trip.batch == starts[&key]).unwrap()
                         })
                         .collect(),
                 )
@@ -197,11 +200,18 @@ impl Input {
         let mut tickets = BTreeMap::new();
         let mut loads = BTreeMap::new();
         let mut assignments = BTreeMap::new();
+        let mut every = Vec::new();
         for (p, pour) in expanded.instance.pours.iter().enumerate() {
-            let trip = &pour.loads[0].alternatives[selected[p].as_ref().unwrap()[0]];
-            let route = &expanded.traces[p][0][selected[p].as_ref().unwrap()[0]].route;
+            for (l, load) in pour.loads.iter().enumerate() {
+                every.push((p, l, LoadKey { pour: pour.id.clone(), load: load.id.clone() }));
+            }
+        }
+        for (p, l, key) in every {
+            let choice = selected[p].as_ref().unwrap()[l];
+            let trip = &expanded.instance.pours[p].loads[l].alternatives[choice];
+            let route = &expanded.traces[p][l][choice].route;
             tickets.insert(
-                key(&pour.id),
+                key.clone(),
                 Ticket {
                     term: term.clone(),
                     edition: "C94-21".into(),
@@ -212,7 +222,7 @@ impl Input {
                 },
             );
             loads.insert(
-                key(&pour.id),
+                key.clone(),
                 LoadEvidence {
                     route: route.clone(),
                     volume_yd3: 8,
@@ -223,7 +233,7 @@ impl Input {
                 },
             );
             assignments.insert(
-                key(&pour.id),
+                key,
                 Assignment {
                     driver: "driver".into(),
                     truck: trip.truck.clone(),
@@ -378,6 +388,26 @@ fn one_driver_cannot_batch_two_trucks_and_is_reused_only_after_actual_ready() {
     assert_eq!(physical.loads[1].actual.depart, Some(T(15)));
     assert_eq!(physical.delivered_yd3, 16);
     assert_eq!(result.drivers[0].occupied_by, None);
+}
+
+/// One driver has both loads of a pour, on two trucks. Taking the second load first would strand the driver at the site,
+/// waiting for a first load that nobody is left to drive (plan §44.15).
+#[test]
+fn a_shared_driver_takes_the_load_the_customer_needs_first_whatever_the_ids() {
+    for (first, second) in [("order/a", "order/b"), ("order/b", "order/a")] {
+        let mut input = Input::new(&[(first, "A", 0), (second, "B", 4)], HOUR);
+        input.retime(first, 22);
+        input.retime(second, 35);
+        let mut assumptions = scenario();
+        assumptions.outages.push(Outage { id: "stop".into(), resource: "P".into(), window: interval(0, 20) });
+        let result = input.run(&assumptions);
+        causal(&result);
+        let physical = &result.load_qualified.ticketed.physical;
+        let batch: BTreeMap<_, _> = physical.loads.iter().map(|load| (load.key.clone(), load.actual.batch)).collect();
+        assert_eq!((batch[&key(first)], batch[&key(second)]), (Some(T(20)), Some(T(33))), "{first}, {second}");
+        assert_eq!(physical.delivered_yd3, 16);
+        assert_eq!(result.drivers[0].occupied_by, None);
+    }
 }
 
 #[test]

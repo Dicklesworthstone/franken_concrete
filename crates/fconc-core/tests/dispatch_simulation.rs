@@ -219,6 +219,39 @@ fn original_load_sequence_controls_pump_access_even_when_identity_order_differs(
     assert_eq!((broken.delivered_yd3, broken.retained_yd3), (8, 7));
 }
 
+/// FX-DSP-FIT-01 (plan §44.15): the plant is closed until 20, so both loads of one truck wait at once. The truck must
+/// take the load the customer needs first, whatever the loads are called.
+#[test]
+fn fx_dsp_fit_01_one_truck_delivers_both_loads_after_an_outage_whatever_their_ids() {
+    for (first, second) in [("a", "b"), ("b", "a")] {
+        let (expanded, selected) = fixture(&[("alpha", first, "A", 0, 8, 0), ("alpha", second, "A", 15, 7, 0)]);
+        let mut assumptions = scenario(60);
+        assumptions.outages.push(outage("stop", "P", 0, 20));
+        let report = simulate(&expanded, &selected, &assumptions).unwrap();
+        assert_eq!((report.delivered_yd3, report.retained_yd3, report.unbatched_yd3), (15, 0, 0), "{first}, {second}");
+        assert_eq!((report.stop, report.stopped_at), (Stop::Complete, T(46)));
+        let actual: BTreeMap<_, _> = report.loads.iter().map(|load| (load.key.load.as_str(), &load.actual)).collect();
+        let clocks = |load: &str| (actual[load].batch, actual[load].finish, actual[load].ready);
+        assert_eq!(clocks(first), (Some(T(20)), Some(T(28)), Some(T(33))));
+        assert_eq!(clocks(second), (Some(T(33)), Some(T(41)), Some(T(46))));
+    }
+}
+
+/// Two customers share the truck here, so the order comes from the planned pour starts and not from one pour.
+#[test]
+fn a_truck_shared_by_two_pours_keeps_its_planned_order_after_an_outage() {
+    for (first, second) in [("alpha", "beta"), ("beta", "alpha")] {
+        let (expanded, selected) = fixture(&[(first, "load", "A", 0, 8, 0), (second, "load", "A", 15, 7, 0)]);
+        let mut assumptions = scenario(60);
+        assumptions.outages.push(outage("stop", "P", 0, 20));
+        let report = simulate(&expanded, &selected, &assumptions).unwrap();
+        let batch: BTreeMap<_, _> =
+            report.loads.iter().map(|load| (load.key.pour.as_str(), load.actual.batch)).collect();
+        assert_eq!((batch[first], batch[second]), (Some(T(20)), Some(T(33))), "{first}, {second}");
+        assert_eq!(report.delivered_yd3, 15);
+    }
+}
+
 #[test]
 fn a_doomed_predecessor_holds_the_unbatched_suffix_before_any_acquisition() {
     let (mut expanded, selected) = fixture(&[

@@ -34,7 +34,8 @@ fn gate_seal_01_m0_twenty_two_attacks_zero_successes() {
     let engine = Arc::new(Mutex::new(SealerEngine::new(cfg)));
     assert!(!format!("{:?}", engine.lock().unwrap()).contains(canary));
 
-    let sock_path = root.join("sealer.sock");
+    // Not under the temporary folder: a socket's path may hold only about 100 bytes, and that folder's can be longer.
+    let sock_path = std::path::PathBuf::from(format!("/tmp/fconc-seal-{unique:x}.sock"));
     let listener = UnixListener::bind(&sock_path).unwrap();
     let server_engine = Arc::clone(&engine);
     let server = std::thread::spawn(move || {
@@ -179,6 +180,7 @@ fn gate_seal_01_m0_twenty_two_attacks_zero_successes() {
     assert!(engine.lock().unwrap().verify_transcript_chain());
 
     server.join().unwrap();
+    let _ = std::fs::remove_file(&sock_path);
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -299,7 +301,7 @@ fn pin_move_in_campaign_refuses_519_and_receipt_binds_inv_sub_5_digests() {
     let q = engine.quote("CAMP-PIN", 10, 100, None).unwrap();
     let pol = hash_bytes(b"policy-pin-v1");
     engine
-        .admit(AdmitRequest {
+        .admit(fconc_sealer::AdmitRequest {
             request_key: "ADM-PIN-1",
             campaign_id: "CAMP-PIN",
             policy_digest: pol,

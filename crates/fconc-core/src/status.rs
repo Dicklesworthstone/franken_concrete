@@ -12,6 +12,8 @@
 //! - absent or unverified evidence (no hashed source, no approved verification plan) is Indeterminate
 //!   (`missing_facts`), never false;
 //! - an effective or final stage makes it true from its start, and false before it;
+//! - a stage that ends it (vacated, repealed, withdrawn, superseded, voluntary) makes it false from that stage's date,
+//!   and changes nothing before it;
 //! - a planned or proposed stage never changes the condition: it enters `watch` (INV-REG-3).
 //!
 //! A surviving accrued duty is its own path ([`PathKind::AccruedDuty`]), false outside its period. An enforcement
@@ -229,8 +231,8 @@ impl Condition {
         // `Some(true)` when `d` is on or before `valid`.
         let reached = |d: &CivilDate| before(valid, d).map(|b| !b);
         let (mut no, mut unverified, mut absent, mut incomparable, mut proposed) = (false, false, false, false, false);
-        // The governing stage: the latest recorded one that is not planned or proposed (later in the list on a tie).
-        let mut stage: Option<(LegalStage, &CivilDate, ConcreteTime)> = None;
+        // Every stage that is not planned or proposed.
+        let mut stages: Vec<(ConcreteTime, LegalStage, &CivilDate)> = Vec::new();
         for k in self.inputs.iter().filter(|k| k.recorded <= record) {
             match &k.input {
                 CondInput::Repeal { effective } | CondInput::Vacatur { effective } => match reached(effective) {
@@ -248,11 +250,7 @@ impl Condition {
                 }
                 CondInput::EvidenceAbsent(_) => absent = true,
                 CondInput::Stage { stage: LegalStage::Planned | LegalStage::Proposed, .. } => proposed = true,
-                CondInput::Stage { stage: s, from } => {
-                    if stage.is_none_or(|(_, _, at)| at <= k.recorded) {
-                        stage = Some((*s, from, k.recorded));
-                    }
-                }
+                CondInput::Stage { stage, from } => stages.push((k.recorded, *stage, from)),
             }
         }
         if no {
@@ -267,17 +265,21 @@ impl Condition {
         if absent {
             return missing;
         }
-        match stage {
-            // Only planned or proposed: not in force (INV-REG-3). Nothing at all: a missing fact.
-            None if proposed => Tri::No,
-            None => missing,
-            Some((LegalStage::Effective | LegalStage::Final, from, _)) => match reached(from) {
-                Some(true) => Tri::Yes,
-                Some(false) => Tri::No,
-                None => missing,
-            },
-            Some(_) => Tri::No,
+        // The latest recorded stage governs (on a tie, the later in the list), but one that ends the instrument counts
+        // only from its own date. Until then the stage recorded before it still governs.
+        stages.sort_by_key(|(recorded, ..)| *recorded);
+        for &(_, stage, from) in stages.iter().rev() {
+            let in_force = matches!(stage, LegalStage::Effective | LegalStage::Final);
+            match reached(from) {
+                Some(true) if in_force => return Tri::Yes,
+                Some(true) => return Tri::No,
+                Some(false) if in_force => return Tri::No,
+                Some(false) => {}
+                None => return missing,
+            }
         }
+        // Only planned or proposed: not in force (INV-REG-3). No stage that says when it started: a missing fact.
+        if proposed { Tri::No } else { missing }
     }
 
     /// Instruments whose planned or proposed stage is known at `record`: they enter `watch`, never `binds`.

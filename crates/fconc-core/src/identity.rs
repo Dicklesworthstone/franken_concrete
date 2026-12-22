@@ -224,7 +224,7 @@ pub fn score(
     let against = c_against(items, facet, at, dispositions)?;
     let support = c_for(items, facet, at, dispositions);
     let value = support * (1.0 - f(against));
-    let decays = items.iter().any(|e| e.facet == facet && e.polarity == Polarity::Supports && e.tau.is_some());
+    let decays = counted(items, facet, at, dispositions).any(|e| e.polarity == Polarity::Supports && e.tau.is_some());
     let state = if against >= theta_conflict() {
         FacetState::Conflicted
     } else if decays && (value - THETA_STALE).abs() <= EPSILON {

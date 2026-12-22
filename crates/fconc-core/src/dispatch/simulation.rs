@@ -297,6 +297,8 @@ struct Job {
     ordinal: usize,
     rank: u32,
     previous: Option<usize>,
+    /// Place in the planned order of pour starts, which a truck and a driver follow.
+    turn: usize,
     durations: Durations,
     nominal_batch: i64,
     nominal_outbound: i64,
@@ -366,6 +368,11 @@ fn terminal(status: Status) -> bool {
 
 fn occupies_truck(job: &Job) -> bool {
     job.report.actual.batch.is_some() && job.report.actual.ready.is_none()
+}
+
+/// Whether `job` has, or must be given first, a truck or driver that the load at `turn` also wants.
+fn comes_before(job: &Job, turn: usize) -> bool {
+    occupies_truck(job) || (job.report.status == Status::Waiting && job.turn < turn)
 }
 
 fn duration(later: Time, earlier: Time, extra: Span) -> Result<i64> {
@@ -533,6 +540,7 @@ impl<'a> Engine<'a> {
                     ordinal: l,
                     rank: scenario.desk_ranks.get(&pour.id).copied().unwrap_or(0),
                     previous: None,
+                    turn: 0,
                     durations,
                     nominal_batch,
                     nominal_outbound,
@@ -550,6 +558,17 @@ impl<'a> Engine<'a> {
         let positions: BTreeMap<_, _> = jobs.iter().enumerate().map(|(i, j)| ((j.pour, j.ordinal), i)).collect();
         for job in &mut jobs {
             job.previous = job.ordinal.checked_sub(1).map(|l| positions[&(job.pour, l)]);
+        }
+        // A pump serves a pour's loads in order. If a truck or driver took its loads in any other order, two loads
+        // could wait for each other. Planned pour starts rise along a pour, so this one order agrees with every pour,
+        // and the first unfinished load in it never waits for a later one.
+        let mut planned: Vec<_> = (0..jobs.len()).filter(|&i| jobs[i].report.planned.is_some()).collect();
+        planned.sort_by_key(|&i| {
+            let (job, trip) = (&jobs[i], jobs[i].report.planned.as_ref().expect("selected load"));
+            (trip.discharge, trip.finish, job.rank, job.report.key.pour.clone(), job.ordinal)
+        });
+        for (turn, i) in planned.into_iter().enumerate() {
+            jobs[i].turn = turn;
         }
         let mut validation_order: Vec<_> = (0..jobs.len()).collect();
         validation_order.sort_by(|&a, &b| {
@@ -1043,6 +1062,7 @@ impl<'a> Engine<'a> {
         }
         let truck = trip.truck.clone();
         let plant = trip.plant.clone();
+        let turn = self.jobs[i].turn;
         if !self.charge(self.jobs.len() + self.scenario.outages.len() + 1) {
             return Ok(());
         }
@@ -1050,7 +1070,7 @@ impl<'a> Engine<'a> {
             || self
                 .jobs
                 .iter()
-                .any(|job| occupies_truck(job) && job.report.planned.as_ref().is_some_and(|t| t.truck == truck))
+                .any(|job| comes_before(job, turn) && job.report.planned.as_ref().is_some_and(|t| t.truck == truck))
         {
             return Ok(());
         }
@@ -1058,7 +1078,7 @@ impl<'a> Engine<'a> {
             if !self.charge(self.jobs.len() * 16 + 1) {
                 return Ok(());
             }
-            if drivers::occupied(evidence, &self.jobs[i].report.key, &self.jobs) {
+            if drivers::busy(evidence, &self.jobs[i], &self.jobs) {
                 return Ok(());
             }
         }

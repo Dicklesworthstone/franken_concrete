@@ -362,7 +362,9 @@ a pure function of the obligation and both times. A `Condition` reads only the i
 record time and keeps them distinct: a repeal or vacatur is false from its effective date; a verified stay is false
 within its period and an unverified one is Indeterminate (`stay_scope_unverified`); absent evidence is
 Indeterminate (`missing_facts`); the latest recorded effective or final stage is true from its date and false
-before it; planned and proposed stages never make a condition true and enter `watch`. An `AccruedDuty` path is false
+before it; a later recorded stage that ends the instrument (vacated, repealed, withdrawn, superseded, voluntary) is
+false from its own date and changes nothing before it; planned and proposed stages never make a condition true and
+enter `watch`. An `AccruedDuty` path is false
 outside its period. An enforcement pause sets `enforcement` only. Dates in another calendar are incomparable and
 give `missing_facts`.
 
@@ -478,9 +480,9 @@ plus holdings, less the debt principal outstanding), less the present value of o
 equal liability, never value; a purchase then consumed counts once; an intra-group transfer moves entity cash and
 never group cash. `reconcile` gives both views and the debt's NPV on the ledger's curve, which is exactly their
 difference (0 for debt priced on the curve). A date outside [anchor, horizon] or before an earlier event refuses 169;
-a second factor for one date or another monetary basis, 161; a payment whose sign contradicts its class or a holding
-driven below zero, 606; a holding with no continuation value, 641 (no caller-supplied terminal value). Refusal 641
-belongs to this slice. It does not compute tax, accrue unpaid interest or value options.
+a second factor for one date or another monetary basis, 161; a payment whose sign contradicts its class, a repayment
+of more principal than the group owes or a holding driven below zero, 606; a holding with no continuation value, 641
+(no caller-supplied terminal value). Refusal 641 belongs to this slice. It does not compute tax, accrue unpaid interest or value options.
 
 ## Exact economic exposure lifecycles (BD-054)
 
@@ -1112,9 +1114,12 @@ mechanical failure, chemical evolution or partial production rates.
 
 At each event clock, actual phase completions release their resources first, including causal zero-duration
 travel and cleanup successors. Outage endings precede new outage/cancellation reveals. Pending actions are
-validated before acquisition, then resource competition follows ascending supplied desk rank and stable
-order/load identity. A predecessor is validated before its load-sequence suffix. Pump service follows the
-original customer sequence, with continuity measured against the previous **actual** discharge completion.
+validated before acquisition, then competition between trucks for a plant or pump follows ascending supplied desk
+rank and stable order/load identity. A truck takes its own loads in planned order of pour start, and so does a driver
+who serves several trucks: neither takes a load while an earlier one of its own is still waiting to batch. Planned
+pour starts also rise along every customer sequence, so the two orders agree and no set of loads can wait for each
+other (FX-DSP-FIT-01). A predecessor is validated before its load-sequence suffix. Pump service follows the original
+customer sequence, with continuity measured against the previous **actual** discharge completion.
 No load can discharge after a failed required predecessor. Window or continuity failure withholds unbatched
 work; already batched, undelivered loads return with their material intact. Future calendar assumptions may
 prove a load impossible before batching, but never populate actual-event clocks.

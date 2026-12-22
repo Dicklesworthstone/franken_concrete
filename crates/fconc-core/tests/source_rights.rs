@@ -274,6 +274,44 @@ fn fx_data_rights_03_odbl_produced_work_and_derived_database_take_different_path
     assert!(database.audit(&redistribute).admitted());
 }
 
+/// A share-alike licence is met only by itself: ODbL output does not satisfy CC BY-SA, nor the reverse.
+#[test]
+fn one_share_alike_licence_does_not_satisfy_another() {
+    for (inherited, output, code) in [
+        ("CC-BY-SA-4.0", "ODbL-1.0", RefusalCode::LicenceScreenFailed),
+        ("ODbL-1.0", "CC-BY-SA-4.0", RefusalCode::OdblContamination),
+    ] {
+        let ob = Obligation::ShareAlike { licence: inherited.into(), scope: WorkKind::DerivedDatabase };
+        let database = join(&[&with("SA", ob)], WorkKind::DerivedDatabase);
+        let mut request = UseRequest::new(Operation::RedistributeDerivedDatabase);
+        request.notice = database.obligations().clone();
+        request.output_licence = Some(output.into());
+        assert!(has(&database.audit(&request), code), "{inherited} released as {output}");
+        request.output_licence = Some(inherited.into());
+        assert!(database.audit(&request).admitted(), "{inherited} released as itself");
+    }
+}
+
+/// The rules must also say yes: a public-domain source that asks only for attribution may be used in all nine ways.
+#[test]
+fn an_attributed_public_domain_source_may_be_used_for_every_operation() {
+    let base = with("USGS-01", Obligation::Attribution { notice: h(3) });
+    for operation in Operation::ALL {
+        let kind = match operation {
+            Operation::PublishProducedWork => WorkKind::ProducedWork,
+            Operation::RedistributeDatabase => WorkKind::Database,
+            Operation::RedistributeDerivedDatabase => WorkKind::DerivedDatabase,
+            _ => WorkKind::SourceMaterial,
+        };
+        let item = if kind == WorkKind::SourceMaterial { base.clone() } else { join(&[&base], kind) };
+        let mut request = UseRequest::new(operation);
+        request.purpose = Purpose::Commercial;
+        request.notice = item.obligations().clone();
+        let report = item.audit(&request);
+        assert!(report.admitted(), "{operation:?}: {:?}", report.violations);
+    }
+}
+
 #[test]
 fn fx_data_rights_04_cache_permission_is_per_source_and_age_is_exact() {
     let paid = with("paid", Obligation::CacheLimit { max_age_us: 100 });

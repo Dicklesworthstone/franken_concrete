@@ -192,10 +192,11 @@ pub(super) fn work(evidence: &EvidenceSet, key: &LoadKey, outages: usize) -> usi
         + hos::work_units_for(records, entry.history.short_haul.len())
 }
 
-pub(super) fn occupied(evidence: &EvidenceSet, key: &LoadKey, jobs: &[Job]) -> bool {
-    let Some(assignment) = evidence.assignments.get(key) else { return false };
+/// Whether the driver of `next` is out with a load, or has an earlier one to take first.
+pub(super) fn busy(evidence: &EvidenceSet, next: &Job, jobs: &[Job]) -> bool {
+    let Some(assignment) = evidence.assignments.get(&next.report.key) else { return false };
     jobs.iter().any(|job| {
-        super::occupies_truck(job)
+        super::comes_before(job, next.turn)
             && evidence.assignments.get(&job.report.key).is_some_and(|other| other.driver == assignment.driver)
     })
 }
