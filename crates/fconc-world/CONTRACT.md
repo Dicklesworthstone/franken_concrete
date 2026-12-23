@@ -44,6 +44,9 @@ minutes to pour and the US mean is 19.
   concrete dries in one of them.
 - `compare::paired`: the mean difference between two dispatchers on the same days, its standard deviation, an
   approximate 95% interval from 30 days on, and how much the pairing reduced the variance.
+- `ceiling::ceiling` and `ceiling::bad_luck`, in twelfths of a cent: the most that anybody can earn on a day with every
+  drawn time at its mean, and what the drawn times cost beyond their means. `compare::reach`: how far a dispatcher goes
+  from another one towards the mean ceiling (BD-108).
 
 ## Invariants
 
@@ -53,6 +56,9 @@ minutes to pour and the US mean is 19.
 - **Conservation.** At every decision, an order's volume is poured, on its way, or still wanted.
 - **No foresight.** Two days that agree on everything up to a second are played alike up to that second.
 - **Progress.** A day ends with every load poured, or its order cancelled, or no truck free before the plants closed.
+- **Ceiling.** Profit plus bad luck is at most the ceiling, whatever the dispatcher does and knows. The mean bad luck of
+  a dispatcher without foresight is zero. The ceiling leaves out all waiting, so it may lie above what is possible. Every
+  whole second of a drawn time counts as equally likely; with 32-bit draws that is so to within a millionth of a second.
 - **Time shift.** Moving every clock by an amount moves every event by that amount.
 - **Renaming.** Other numbers for the trucks and orders change nothing but the numbers.
 - **One use at a time.** One truck in a bay, one load on a truck, one pour at a site. `fconc_core::dispatch::plan`, which

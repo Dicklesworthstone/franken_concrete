@@ -4,7 +4,7 @@
 //! Kong and Colombia, and the order sizes from one Saudi plant
 //! (`planning/research/R8_ready_mix_operations_sources.md`).
 
-use crate::draws::{Stream, around, between, draw, share};
+use crate::draws::{Stream, around, between, draw, ends, share};
 
 /// Seconds in an hour.
 pub const HOUR: i64 = 3600;
@@ -151,6 +151,11 @@ impl Leg {
             Self::Wash => (Stream::Wash, 670_000),
             Self::Back => (Stream::Back, 300_000),
         }
+    }
+
+    /// The shortest and the longest time that can be drawn. Every whole second between them is as likely.
+    pub(crate) fn ends(self, mean: i64) -> [i64; 2] {
+        ends(mean, self.drawn().1)
     }
 }
 

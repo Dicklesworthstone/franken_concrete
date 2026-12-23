@@ -71,8 +71,15 @@ pub fn between(draw: u32, low: i64, high: i64) -> i64 {
     low + share(draw, high - low + 1)
 }
 
+/// The least and the most that [`around`] gives.
+#[must_use]
+pub fn ends(mean: i64, spread_ppm: i64) -> [i64; 2] {
+    [1_000_000 - spread_ppm, 1_000_000 + spread_ppm].map(|share| mean * share / 1_000_000)
+}
+
 /// A number within `spread_ppm` millionths of `mean`, either way.
 #[must_use]
 pub fn around(draw: u32, mean: i64, spread_ppm: i64) -> i64 {
-    between(draw, mean * (1_000_000 - spread_ppm) / 1_000_000, mean * (1_000_000 + spread_ppm) / 1_000_000)
+    let [low, high] = ends(mean, spread_ppm);
+    between(draw, low, high)
 }

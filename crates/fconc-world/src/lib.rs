@@ -3,7 +3,8 @@
 //! [`day::Day`] is everything a dispatcher's choices cannot change: orders, traffic, pours, plant stops. It comes from
 //! a seed. [`play::Game`] plays it: it stops whenever the dispatcher could do something, shows what has been revealed
 //! so far ([`play::Seen`]), and takes [`play::Action`]s. [`score`] turns the event log into cents, and [`compare`]
-//! sets two dispatchers against each other on the same days. [`load`] says what happens to each load's concrete on its
+//! sets two dispatchers against each other on the same days. [`ceiling`] says how much anybody could earn at most.
+//! [`load`] says what happens to each load's concrete on its
 //! way, from published measurements, and [`weather`] reads what a weather station measured.
 //!
 //! Time is in whole seconds since midnight, distance in metres, concrete in half cubic yards, money in cents.
@@ -14,6 +15,7 @@
 //! Everything here is a toy: the costs are assumptions, and no result is evidence about a real plant.
 #![forbid(unsafe_code)]
 
+pub mod ceiling;
 pub mod compare;
 pub mod day;
 pub mod draws;

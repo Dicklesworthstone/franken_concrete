@@ -1810,7 +1810,8 @@ there matched no document.
 **The gym's first loop.** `fconc gym play`, `compare` and `env` run a simulated ready-mix day. Its orders, travel and
 costs are toy values with sources, and an outside program can dispatch it over a pipe. It earns no receipt until the
 sealer holds hidden seeds. `fconc gym loads` adds the concrete: batch weights, slump, temperature and yield stress of each
-load, from measurements by Washington State, Texas, ACI and NIST.
+load, from measurements by Washington State, Texas, ACI and NIST. A ceiling says how much any dispatcher could earn at
+most: $53,981 a day on the 200 reported days, where the better of the two built-in ones earns $39,252 (BD-108, begun).
 
 **The twin.**
 - `fconc twin plants`: 100 US cement plants from MSHA and EPA files, with ten pollutants each from EPA's 2023 inventory.

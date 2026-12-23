@@ -16215,8 +16215,18 @@ connects something the plan already promises, or keeps evidence that cannot be c
   estimate and 18–47% with a crude table. At a 1% limit the alarm fired in 16 of 2,100 honest runs. It caught a policy
   that peeks at every load in 4 days (median), and one that peeks at a quarter of its decisions in 56. Peeking at
   every load costs 481 realized, below the floor of 511, and 857 corrected.
-- **Not known.** How tight the floor is at 35 trucks and 113 loads. The crude table gave 337 instead of 511. A loose
-  floor is still true: print it with its interval and call it loose.
+- **A first ceiling on the full toy day.** `fconc_world::ceiling` gives each load its margin less a truck at the mean
+  of every drawn time, to and from the nearest plant, and leaves out all waiting. The surprise here is what the drawn
+  times cost beyond those means (`bad_luck`). Profit plus bad luck is at most the ceiling on every single day,
+  whatever the dispatcher does or knows. By the Python reference, the 200 reported days have a mean ceiling of
+  $53,981. `rolling` earns $39,252, $14,729 less, and goes 48.2% of the way from `nearest` to the ceiling. The mean
+  bad luck is +5 and +4 dollars a day, ± 21.
+- **That surprise does not quiet a paired score.** The draws belong to the load and not to the truck, so two
+  dispatchers meet nearly the same bad luck, and the paired difference kept all of its variance on those days. Use 2
+  needs a value estimate that knows what a delay leads to.
+- **Not known.** How much of the rest any honest dispatcher could earn, and how tight a solved floor is at 35 trucks
+  and 113 loads. The crude table gave 337 instead of 511. A loose floor is still true: print it with its interval and
+  call it loose.
 - **Before campaign 1.** If the upper confidence bound on (BL-C2a − floor) is below m_disp in any one member,
   GATE-CON-BL-01 cannot be expected to pass, and the owner may decide not to start. This spends no α and does not fire
   KILL-VALUE-1, which reads that gate's own bound.

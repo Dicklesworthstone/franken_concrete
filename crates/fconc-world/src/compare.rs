@@ -1,7 +1,8 @@
-//! Two dispatchers on the same days.
+//! Two dispatchers on the same days, against each other and against the ceiling.
 
+use crate::ceiling::{TWELFTHS, bad_luck, ceiling};
 use crate::day::Day;
-use crate::play::Refused;
+use crate::play::{Game, Refused};
 use crate::policy::{Dispatcher, play};
 use crate::score::{Money, score};
 use std::cmp::Ordering;
@@ -10,7 +11,11 @@ use std::fmt;
 /// One day's money under each of two dispatchers.
 pub type Both = (u64, [Money; 2]);
 
-/// Hundredths of a cent, or of a plain number for [`Paired::gain`]: an exact figure rounded once, half to even.
+/// One day's ceiling, and the bad luck of two dispatchers on it: twelfths of a cent, all three.
+pub type Limits = (i64, [i64; 2]);
+
+/// Hundredths of a cent, of a percent for [`Reach::share`], or of a plain number for [`Paired::gain`]: an exact figure
+/// rounded once, half to even.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Hundredths(pub i128);
 
@@ -41,7 +46,52 @@ pub struct Paired {
     pub gain: Option<Hundredths>,
 }
 
-/// Plays the days `seeds` with both dispatchers. `make` returns fresh ones, so that no day remembers another.
+/// How two dispatchers did against the ceiling of the same days.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Reach {
+    /// Mean ceiling, in cents a day. No dispatcher that knows no draw in advance can earn more on average.
+    pub ceiling: Hundredths,
+    /// What the drawn times cost each of them beyond their means, in cents a day.
+    pub bad_luck: [Hundredths; 2],
+    /// The part of the way from the first dispatcher up to the ceiling that the second one goes, in percent, with every
+    /// drawn time at its mean. The best possible dispatcher is at or below the ceiling, so of the way up to that one the
+    /// second goes at least as far. None unless the second earns more than the first.
+    pub share: Option<Hundredths>,
+}
+
+/// Plays the days `seeds` with both dispatchers, and keeps what `keep` takes from the two finished games. `make`
+/// returns fresh dispatchers, so that no day remembers another.
+///
+/// # Errors
+///
+/// The first action that the rules do not allow, from either.
+pub fn each<T>(
+    seeds: impl IntoIterator<Item = u64>,
+    [first, second]: [&dyn Fn() -> Box<dyn Dispatcher>; 2],
+    mut keep: impl FnMut([&Game; 2]) -> T,
+) -> Result<Vec<T>, Refused> {
+    let mut out = Vec::new();
+    for seed in seeds {
+        let one = play(Day::new(seed), first().as_mut())?;
+        let two = play(Day::new(seed), second().as_mut())?;
+        out.push(keep([&one, &two]));
+    }
+    Ok(out)
+}
+
+/// The money of the same day, played twice.
+#[must_use]
+pub fn earned(games: [&Game; 2]) -> Both {
+    (games[0].day().seed, games.map(|game| score(game.day(), game.log())))
+}
+
+/// The ceiling and the bad luck of the same day, played twice.
+#[must_use]
+pub fn limits(games: [&Game; 2]) -> Limits {
+    (ceiling(games[0].day()), games.map(|game| bad_luck(game.day(), game.log())))
+}
+
+/// Plays the days `seeds` with both dispatchers for their money alone.
 ///
 /// # Errors
 ///
@@ -50,16 +100,24 @@ pub fn days(
     seeds: impl IntoIterator<Item = u64>,
     make: [&dyn Fn() -> Box<dyn Dispatcher>; 2],
 ) -> Result<Vec<Both>, Refused> {
-    let mut out = Vec::new();
-    for seed in seeds {
-        let mut money = [Money::default(); 2];
-        for (money, make) in money.iter_mut().zip(make) {
-            let game = play(Day::new(seed), make().as_mut())?;
-            *money = score(game.day(), game.log());
-        }
-        out.push((seed, money));
-    }
-    Ok(out)
+    each(seeds, make, earned)
+}
+
+/// Two dispatchers against the ceiling. `limits` are of the same days as `days`. None without days.
+#[must_use]
+pub fn reach(days: &[Both], limits: &[Limits]) -> Option<Reach> {
+    let n = i128::try_from(days.len()).ok().filter(|n| *n > 0 && days.len() == limits.len())?;
+    let twelfths = i128::from(TWELFTHS);
+    let mean = |sum: i128| nearest(100 * sum, twelfths * n);
+    let top: i128 = limits.iter().map(|(ceiling, _)| i128::from(*ceiling)).sum();
+    let luck = [0, 1].map(|who: usize| limits.iter().map(|(_, luck)| i128::from(luck[who])).sum::<i128>());
+    let [first, second] =
+        [0, 1].map(|who| twelfths * days.iter().map(|(_, m)| i128::from(m[who].total())).sum::<i128>() + luck[who]);
+    Some(Reach {
+        ceiling: mean(top),
+        bad_luck: luck.map(mean),
+        share: (second > first && top > first).then(|| nearest(100 * 100 * (second - first), top - first)),
+    })
 }
 
 /// `over / under`, rounded half to even. `under` is above zero.

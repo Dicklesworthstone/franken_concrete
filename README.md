@@ -346,6 +346,11 @@ Over the 200 reported days `nearest` earns $25,536 a day and `rolling` $39,252. 
 with a 95% interval of $11,447 to $15,986. These are toy dollars: the costs are sourced, and the plants, orders and
 traffic are made up.
 
+`compare` also prints a ceiling, an average that no dispatcher can pass without knowing the day in advance. On these days
+it is $53,981, so `rolling` goes 48.2% of the way from `nearest` to the ceiling. The ceiling leaves out all
+waiting, so the best dispatcher possible is probably below it, and `rolling` is closer to that one. `play` shows the
+ceiling of its day, and `env` shows it when the day is over.
+
 `fconc gym loads` shows what happens to the concrete on the way:
 
 ```sh

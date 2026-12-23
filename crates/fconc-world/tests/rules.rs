@@ -3,6 +3,7 @@
 
 use fconc_core::dispatch::{Commitment, Instance, Kind, Load, Pour, Trip, plan};
 use fconc_core::time::{ConcreteTime, Interval};
+use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
 use fconc_world::day::{BATCH, CAPACITY, DISPOSE, Day, HOUR, LIMIT, Order, Point, Shift, Stop, WASH, YARD, pour_mean};
 use fconc_world::play::{Action, Event, Game, Phase, Seen, What};
 use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
@@ -435,6 +436,14 @@ fn progresses(day: &Day) -> Result<(), String> {
     Ok(())
 }
 
+/// Nobody earns more than the ceiling once every drawn time is put at its mean. Returns what is left below it.
+fn below_the_ceiling(day: &Day) -> Result<i64, String> {
+    let game = played(day);
+    let (top, luck) = (ceiling(day), bad_luck(day, game.log()));
+    let left = top - luck - TWELFTHS * score(day, game.log()).total();
+    if left < 0 { Err(format!("{left} twelfths of a cent left below {top}, with bad luck {luck}")) } else { Ok(left) }
+}
+
 /// Moving every clock by the same amount moves every event by that amount.
 fn shifts(day: &Day) -> Result<(), String> {
     let by = 12_345;
@@ -573,6 +582,26 @@ fn no_foresight_and_the_futures_do_differ() {
     assert!(differ > 700, "only {differ} of 1,000 pairs differ at all, so the test sees little");
 }
 
+/// A third of these orders are cancelled, and a quarter of the days have a dispatcher that does anything it may.
+#[test]
+fn no_dispatcher_beats_the_ceiling() {
+    holds((0..SCENARIOS).map(scenario), &|day| below_the_ceiling(day).map(|_| ()));
+    for seed in 0..60 {
+        let left = below_the_ceiling(&Day::new(seed)).unwrap_or_else(|why| panic!("day {seed}: {why}"));
+        assert!(left > 0, "day {seed}: nobody runs a full day without waiting");
+    }
+}
+
+/// The mean of what no dispatcher could know is zero: within 4 standard errors, over the days on which times are drawn.
+#[test]
+fn bad_luck_averages_nothing() {
+    let luck: Vec<f64> = varying().map(|day| bad_luck(&day, played(&day).log()) as f64).collect();
+    let n = luck.len() as f64;
+    let mean = luck.iter().sum::<f64>() / n;
+    let error = (luck.iter().map(|luck| (luck - mean).powi(2)).sum::<f64>() / (n - 1.0) / n).sqrt();
+    assert!(error > 0.0 && mean.abs() < 4.0 * error, "{mean} twelfths of a cent a day, standard error {error}");
+}
+
 /// The seeded full-size day is under the same rules, and its other-future twin agrees with it.
 #[test]
 fn full_days_keep_the_rules() {
@@ -647,6 +676,13 @@ fn every_small_case_rolling() {
 fn every_small_case_eager() {
     assert_eq!(small_days().count(), (3 * 5 + 3 * 25) * 6 * 11 * 6);
     holds(small_days_for(2), &|day| lawful(day).and_then(|()| renames(day)).and_then(|()| progresses(day)));
+}
+
+#[test]
+fn every_small_case_stays_below_the_ceiling() {
+    for dispatcher in 0..3 {
+        holds(small_days_for(dispatcher), &|day| below_the_ceiling(day).map(|_| ()));
+    }
 }
 
 // ------------------------------------------------------------------------------------------- what the old engine did

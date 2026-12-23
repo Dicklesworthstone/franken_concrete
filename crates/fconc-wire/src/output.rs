@@ -435,7 +435,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
         ],
         "FMT-GYM-PLAY-OUT-1" => &[
             "scope", "seed", "dispatcher", "rules", "opens", "closes", "plants", "trucks", "orders", "stops", "log",
-            "money", "limitation",
+            "money", "ceiling", "bad_luck", "limitation",
         ],
         "FMT-GYM-LOADS-OUT-1" => &[
             "scope", "seed", "dispatcher", "setting", "materials", "summary", "loads", "reasons", "sources",
@@ -443,8 +443,8 @@ pub fn schema_json(id: &str) -> Option<Json> {
         ],
         "FMT-GYM-COMPARE-OUT-1" => &[
             "scope", "first", "second", "seeds", "seeds_are_for", "days", "mean_first", "mean_second",
-            "mean_difference", "interval_95", "deviation", "pairing_gain", "second_worse_on", "lines", "each_day",
-            "rules", "limitation",
+            "mean_difference", "interval_95", "deviation", "pairing_gain", "mean_ceiling", "mean_bad_luck",
+            "share_of_the_way", "second_worse_on", "lines", "each_day", "rules", "limitation",
         ],
         "FMT-GYM-ENV-OUT-1" => &["scope", "days", "rules", "limitation"],
         "FMT-DISPATCH-ECONOMICS-IN-1" => &["schema", "simulation", "contract"],
@@ -811,6 +811,11 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "`called` is when the order became known and `cancelled` when it was called off, or null. `road_m` is the road distance to each plant.",
         )));
     }
+    if matches!(id, "FMT-GYM-PLAY-OUT-1" | "FMT-GYM-ENV-OUT-1") {
+        fields.push(("ceiling", Json::str(
+            "Whole cents. `bad_luck` is what the day's drawn times cost its trucks beyond their means; below zero, the day was lucky. total plus bad_luck is at most `ceiling` for every dispatcher, so over many days nobody without foresight averages more than the ceiling. It may lie above what is possible.",
+        )));
+    }
     if id == "FMT-GYM-LOADS-OUT-1" {
         fields.push(("load", Json::str(
             "`volume` is in half cubic yards. `wanted` and `weighed` are thousandths of a pound in the order of `materials`, `density` is g/m3, and `water_left` is the thousandths of a pound of water that the site may still add. `air` is the air when loading ended, in thousandths of a degree F, or null. `in_tolerance` is the slump when the pour began, or null.",
@@ -829,13 +834,16 @@ pub fn schema_json(id: &str) -> Option<Json> {
         fields.push(("pairing_gain", Json::str(
             "How many times larger the variance of the difference would be if the two dispatchers had played different days. Null when their difference never varies.",
         )));
+        fields.push(("share_of_the_way", Json::str(
+            "`mean_ceiling` is a mean that no dispatcher without foresight can pass, in cents a day, and `mean_bad_luck` is what the drawn times cost [first, second] beyond their means. share_of_the_way is how far the second goes from the first towards the ceiling, in percent, with the bad luck taken out. The best dispatcher possible may lie below the ceiling, so the share of what is possible is this or more. Null unless the second earns more.",
+        )));
         fields.push(("rows", Json::str(
             "`each_day` is [seed, first, second] and `lines` is [line, first, second] summed over the days, all in whole cents.",
         )));
     }
     if id == "FMT-GYM-ENV-OUT-1" {
         fields.push(("replies", Json::str(
-            "{\"seen\":VIEW} at a decision, {\"refused\":WHY} when the rules forbid the actions, {\"error\":WHY} for a line that is not a request, {\"done\":DAY} at the end of a day. Only seen and done follow a change.",
+            "{\"seen\":VIEW} at a decision, {\"refused\":WHY} when the rules forbid the actions, {\"error\":WHY} for a line that is not a request, {\"done\":DAY} at the end of a day, with its money, `ceiling` and `bad_luck`. Only seen and done follow a change.",
         )));
         fields.push(("seen", Json::str(
             "VIEW has now, closes, plants (x, y, stopped, line), trucks (phase, since, plant, on_duty, full, load) and orders (order, x, y, volume, start, called, cancelled, sent, poured, wanted, pouring). It holds only what has happened. Whole numbers are strings: seconds since midnight, metres and half cubic yards.",

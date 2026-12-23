@@ -1,6 +1,7 @@
 //! `fconc gym`: a day played, two dispatchers compared, and a program outside the process that dispatches a day.
 
 use fconc_core::gaterec::json::Json;
+use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
 use fconc_world::day::Day;
 use fconc_world::load::{Setting, loads};
 use fconc_world::policy::{Nearest, play};
@@ -67,7 +68,13 @@ fn a_played_day_is_the_log_and_money_of_the_engine() {
     let played: Vec<String> = game.log().iter().map(ToString::to_string).collect();
     assert!(played.len() > 500, "a day has about 100 loads");
     assert_eq!(shown, played);
-    assert_eq!(whole(at(&answer, &["data", "money", "total"])), score(game.day(), game.log()).total());
+    let total = whole(at(&answer, &["data", "money", "total"]));
+    assert_eq!(total, score(game.day(), game.log()).total());
+    let [most, luck] = ["ceiling", "bad_luck"].map(|key| whole(at(&answer, &["data", key])));
+    let engine = [ceiling(game.day()), bad_luck(game.day(), game.log())];
+    assert!((0..TWELFTHS).contains(&(TWELFTHS * most - engine[0])), "rounded up");
+    assert!((0..TWELFTHS).contains(&(engine[1] - TWELFTHS * luck)), "rounded down");
+    assert!(total + luck < most);
 }
 
 #[test]
@@ -123,6 +130,9 @@ fn a_dispatcher_compared_with_itself_differs_by_nothing_and_a_rerun_is_identical
     }
     assert_eq!(text(at(&same, &["data", "mean_difference"])), "0.00");
     assert_eq!(at(&same, &["data", "pairing_gain"]), &Json::Null);
+    assert_eq!(at(&same, &["data", "share_of_the_way"]), &Json::Null);
+    let luck = items(at(&same, &["data", "mean_bad_luck"]));
+    assert_eq!(luck[0], luck[1]);
     assert_eq!(text(at(&same, &["data", "seeds_are_for"])), "tuning");
 }
 
@@ -138,6 +148,14 @@ fn a_comparison_adds_up_from_its_own_days() {
     let interval = items(at(&answer, &["data", "interval_95"]));
     let end = |end: usize| text(&interval[end]).parse::<f64>().unwrap();
     assert!(end(0) < mean && mean < end(1));
+    let part = |keys: &[&str]| text(at(&answer, keys)).parse::<f64>().unwrap();
+    let [first, second, most] = ["mean_first", "mean_second", "mean_ceiling"].map(|key| part(&["data", key]));
+    let luck: Vec<f64> =
+        items(at(&answer, &["data", "mean_bad_luck"])).iter().map(|cents| text(cents).parse().unwrap()).collect();
+    let (first, second) = (first + luck[0], second + luck[1]);
+    assert!(first < second && second < most);
+    let share = 100.0 * (second - first) / (most - first);
+    assert!((part(&["data", "share_of_the_way"]) - share).abs() < 0.0051, "{share}");
     assert_eq!(text(at(&answer, &["data", "seeds_are_for"])), "reporting");
 }
 
@@ -150,6 +168,7 @@ fn a_program_outside_plays_a_day_through_the_pipe() {
         let earned: i64 = String::from_utf8(output.stdout).unwrap().trim().parse().unwrap();
         let (_, answer) = run(&["play", "--seed", seed, "--dispatcher", "nearest"], 0);
         assert_eq!(earned, whole(at(&answer, &["data", "money", "total"])));
+        assert!(earned + whole(at(&answer, &["data", "bad_luck"])) < whole(at(&answer, &["data", "ceiling"])));
     }
 }
 
@@ -176,6 +195,10 @@ fn a_bad_line_or_a_forbidden_action_changes_nothing() {
     let day = &items(at(&last, &["data", "days"]))[0];
     assert_eq!(at(day, &["finished"]), &Json::Bool(false));
     assert_eq!((whole(at(day, &["decisions"])), whole(at(day, &["refused"]))), (1, 3));
+    // The ceiling of a day that is still being played would tell what is to come.
+    for key in ["money", "ceiling", "bad_luck"] {
+        assert_eq!(at(day, &[key]), &Json::Null);
+    }
 }
 
 #[test]

@@ -10,7 +10,8 @@ use fconc_core::gaterec::json::Json;
 use fconc_core::units::parse_exact_integer;
 use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
-use fconc_world::compare::{Both, days as play_days, paired};
+use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
+use fconc_world::compare::{Both, each as play_each, earned, limits, paired, reach};
 use fconc_world::day::{BATCH, CAPACITY, DISPOSE, Day, LIMIT, MAX_GAP, POUR, Point, WASH, YARD};
 use fconc_world::load::{
     EVERY, Known, Load, MIX, Reading, Setting, TARGET_UM, TOLERANCE_UM, Unknown, loads as read_loads,
@@ -72,6 +73,17 @@ fn money(money: &Money) -> Json {
     Json::obj(lines)
 }
 
+/// A finished day's money, and the most that anybody could have earned on it (plan §44.21). Both extra numbers are whole
+/// cents: the ceiling rounded up and the bad luck down, so that total plus bad luck stays at or below the ceiling.
+fn result(game: &Game) -> [(&'static str, Json); 3] {
+    let (day, log) = (game.day(), game.log());
+    [
+        ("money", money(&score(day, log))),
+        ("ceiling", num(-(-ceiling(day)).div_euclid(TWELFTHS))),
+        ("bad_luck", num(bad_luck(day, log).div_euclid(TWELFTHS))),
+    ]
+}
+
 /// What every day has in common, in the units of the answers.
 fn rules() -> Json {
     Json::obj(vec![
@@ -131,7 +143,7 @@ pub(super) fn play(args: &[String]) -> Result<VerbOutput, CliError> {
         ]);
         Json::obj(fields)
     });
-    let output = vec![
+    let mut output = vec![
         ("scope", Json::str("ToyFixture")),
         ("seed", num(seed)),
         ("dispatcher", Json::str(name)),
@@ -151,9 +163,9 @@ pub(super) fn play(args: &[String]) -> Result<VerbOutput, CliError> {
             }),
         ),
         ("log", list(game.log(), event)),
-        ("money", money(&score(day, game.log()))),
         ("limitation", Json::str(LIMITATION)),
     ];
+    output.extend(result(&game));
     Ok(VerbOutput::GymPlay(JsonDocument(Json::obj(output))))
 }
 
@@ -351,9 +363,11 @@ pub(super) fn compare(args: &[String]) -> Result<VerbOutput, CliError> {
     let end = from.checked_add(count).ok_or_else(|| CliError::usage("--from plus --days must stay below 2^64"))?;
     let names = [opts.optional("first").unwrap_or("nearest"), opts.optional("second").unwrap_or("rolling")];
     let [first, second] = [dispatcher(names[0])?, dispatcher(names[1])?];
-    let days =
-        play_days(from..end, [&first, &second]).expect("a built-in dispatcher gives only actions that the rules allow");
+    let played = play_each(from..end, [&first, &second], |games| (earned(games), limits(games)))
+        .expect("a built-in dispatcher gives only actions that the rules allow");
+    let (days, limits): (Vec<Both>, Vec<_>) = played.into_iter().unzip();
     let result = paired(&days).expect("two days or more, each of ordinary money");
+    let reach = reach(&days, &limits).expect("as many limits as days");
     let sum = |line: usize, who: usize| days.iter().map(|(_, m)| m[who].lines()[line].1).sum::<i64>();
     let lines = Money::default().lines();
     let output = vec![
@@ -369,6 +383,9 @@ pub(super) fn compare(args: &[String]) -> Result<VerbOutput, CliError> {
         ("interval_95", result.interval.map_or(Json::Null, |ends| list(ends, num))),
         ("deviation", num(result.deviation)),
         ("pairing_gain", result.gain.map_or(Json::Null, num)),
+        ("mean_ceiling", num(reach.ceiling)),
+        ("mean_bad_luck", list(reach.bad_luck, num)),
+        ("share_of_the_way", or_null(reach.share)),
         ("second_worse_on", num(days.iter().filter(|(_, m)| m[1].total() < m[0].total()).count())),
         (
             "lines",
@@ -485,7 +502,8 @@ struct Played {
     seed: u64,
     decisions: u64,
     refused: u64,
-    money: Option<Money>,
+    /// How it ended: none while it is being played.
+    result: Option<[(&'static str, Json); 3]>,
 }
 
 /// Runs to the next decision, or to the end of the day.
@@ -493,21 +511,23 @@ fn go_on(game: &mut Game, day: &mut Played) -> (&'static str, Json) {
     if game.advance() {
         return ("seen", seen(game.seen()));
     }
-    let earned = score(game.day(), game.log());
-    day.money = Some(earned);
-    ("done", Json::obj(vec![("seed", num(day.seed)), ("decisions", num(day.decisions)), ("money", money(&earned))]))
+    let ended = result(game);
+    day.result = Some(ended.clone());
+    let mut done = vec![("seed", num(day.seed)), ("decisions", num(day.decisions))];
+    done.extend(ended);
+    ("done", Json::obj(done))
 }
 
 fn answer(line: &str, game: &mut Option<Game>, days: &mut Vec<Played>) -> (&'static str, Json) {
     match request(line) {
         Err(why) => ("error", Json::Str(why)),
         Ok(Request::Reset(seed)) => {
-            days.push(Played { seed, decisions: 0, refused: 0, money: None });
+            days.push(Played { seed, decisions: 0, refused: 0, result: None });
             let day = days.last_mut().expect("one was just added");
             go_on(game.insert(Game::new(Day::new(seed))), day)
         }
         Ok(Request::Step(actions)) => match (game.as_mut(), days.last_mut()) {
-            (Some(game), Some(day)) if day.money.is_none() => {
+            (Some(game), Some(day)) if day.result.is_none() => {
                 if let Err(why) = game.act(&actions) {
                     day.refused += 1;
                     return ("refused", Json::Str(why.to_string()));
@@ -542,14 +562,15 @@ pub(super) fn env(args: &[String], input: &mut impl BufRead, output: &mut impl W
         let reply = answer(&line, &mut game, &mut days);
         writeln!(output, "{}", Json::obj(vec![reply]).encode()).and_then(|()| output.flush()).map_err(broken)?;
     }
-    let played = list(&days, |day| {
-        Json::obj(vec![
+    let played = list(days, |day| {
+        let mut fields = vec![
             ("seed", num(day.seed)),
-            ("finished", Json::Bool(day.money.is_some())),
+            ("finished", Json::Bool(day.result.is_some())),
             ("decisions", num(day.decisions)),
             ("refused", num(day.refused)),
-            ("money", day.money.as_ref().map_or(Json::Null, money)),
-        ])
+        ];
+        fields.extend(day.result.unwrap_or(["money", "ceiling", "bad_luck"].map(|key| (key, Json::Null))));
+        Json::obj(fields)
     });
     Ok(VerbOutput::GymEnv(JsonDocument(Json::obj(vec![
         ("scope", Json::str("ToyFixture")),

@@ -1181,7 +1181,8 @@ BD-025 or grant operational accounting, material-disposition or dispatch authori
 `FMT-GYM-LOADS-OUT-1`, `FMT-GYM-COMPARE-OUT-1` and `FMT-GYM-ENV-OUT-1`. Everything is `ToyFixture`, costs are assumptions, and nothing is written. Whole numbers are decimal
 strings both ways.
 
-- `gym play --seed SEED [--dispatcher nearest|rolling]` prints one finished day with its log and its cents.
+- `gym play --seed SEED [--dispatcher nearest|rolling]` prints one finished day with its log and its cents, its `ceiling`
+  and its `bad_luck` (BD-108). The total plus the bad luck is at most the ceiling, whoever dispatched.
 - `gym loads --seed SEED [--dispatcher D] [--drum-rpm 1..30] [--retarder yes|no] [AIR --concrete-f F]` prints the
   batch ticket of every load of that day, and its concrete at each event and every 5 minutes (BD-110). `sources` names
   the document behind each value, and what it covers. A value outside that is `{"unknown":REASON}`. AIR is `--air-f F` or a
@@ -1189,10 +1190,12 @@ strings both ways.
   `input_digest`. AIR and `--concrete-f` are given together or not at all.
 - `gym compare --days COUNT [--from SEED] [--first D] [--second D]` plays 2 to 5,000 days with both dispatchers. It says
   whether the seeds are for tuning (below 10,000) or reporting. The answer holds no clock, so a rerun gives the same
-  bytes.
+  bytes. `mean_ceiling` is a mean that no dispatcher without foresight can pass, and `share_of_the_way` says how far the
+  second goes from the first towards it.
 - `gym env` reads `{"reset":"SEED"}` and `{"step":[ACTION, ...]}` lines of at most 1 MiB and answers each with one line:
   `seen`, `refused`, `error` or `done`. A refused step or a bad line changes nothing. The envelope follows when stdin
-  ends, with every day played, its decisions and its refused steps. A broken pipe exits 5.
+  ends, with every day played, its decisions and its refused steps. A finished day shows its `ceiling` and `bad_luck`; for
+  an unfinished one they are null, because they would tell what is to come. A broken pipe exits 5.
 - A view holds only what has happened. Seeds are public, though, so a program could look a day up with `gym play` first.
   `limitation` says so; hidden seeds wait for the sealer (GATE-SEAL-PLAY-01).
 - An unknown dispatcher, a missing option or a count out of range is a usage error (exit 2). A number that is not a
