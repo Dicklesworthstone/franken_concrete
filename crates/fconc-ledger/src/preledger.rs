@@ -176,6 +176,10 @@ fn sorted(value: &Json) -> bool {
 
 /// The cutoff that a line's own rule gives for its target or release.
 fn cutoff(rule: Option<&str>, target: &str, release: Option<i64>) -> Option<i64> {
+    // A number's reader would also take a sign, and one month would then have two names.
+    if target.contains('+') {
+        return None;
+    }
     let (year, part) = target.split_once('-')?;
     let year: i64 = year.parse().ok().filter(|_| year.len() == 4)?;
     let (first, last) = match (part.strip_prefix('Q'), part.len()) {
@@ -469,7 +473,9 @@ mod tests {
         assert_eq!(cutoff(None, "2026-11", None), None);
         assert_eq!(cutoff(Some("M+45d"), "2026-10", release), None);
         assert_eq!(cutoff(Some("M+60d"), "2026-10", None), None);
-        for target in ["2026", "2026-13", "2026-Q5", "26-10", "2026-1", "2026-Q", "2026-010"] {
+        for target in
+            ["2026", "2026-13", "2026-Q5", "26-10", "2026-1", "2026-Q", "2026-010", "2026-+1", "+026-01", "2026-Q+"]
+        {
             assert_eq!(cutoff(Some("M+45d"), target, None), None, "{target}");
         }
     }

@@ -3033,7 +3033,7 @@ fn gate_crash_01_killed_writer_recovers_to_the_prior_or_new_frontier() {
         "at least one kill left an interrupted publication: yes",
         "GATE-LEDGER-01's verifier: refused 0",
         "refused 239 (exit 8): 3/3",
-        "at least 20 after each of the 16 kinds of step",
+        "at least 23 after each of the 16 kinds of step",
         "recovery is not what the step implies 0; pass rule: at least 20, 0",
         "without an uncommitted byte 0; pass rule: 0",
         "some state fails: 9 of 9; pass rule: all",

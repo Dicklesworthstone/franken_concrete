@@ -967,7 +967,7 @@ status = "active"
 exit = 3
 effect_state = "NoEffect"
 crate = "fconc-core"
-forwarded_by = ["fconc-wire", "fconc-sealer", "fconc-cli"]
+forwarded_by = ["fconc-wire", "fconc-sealer", "fconc-cli", "fconc-ledger"]
 fix_hint = "re-encode as a canonical decimal string"
 fix_source = "plan:2294"
 

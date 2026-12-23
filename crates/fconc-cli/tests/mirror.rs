@@ -166,7 +166,9 @@ fn a_file_is_in_hand_from_its_capture_on() {
         let file = files.iter().find(|file| text(field(file, "captured")) == stamp).unwrap();
         assert_eq!(text(field(file, "at_that_time")) == "InHand", us <= then, "{stamp}");
     }
-    let stamps: Vec<&str> = files.iter().map(|file| text(field(file, "captured"))).collect();
+    // A date without a time counts from the end of its day.
+    let end = |stamp: &str| if stamp.len() == 10 { format!("{stamp}T24") } else { stamp.to_owned() };
+    let stamps: Vec<String> = files.iter().map(|file| end(text(field(file, "captured")))).collect();
     assert!(stamps.is_sorted(), "{stamps:?}");
     // Failed fetches brought nothing that anybody could have had.
     let failed: Vec<&Json> = files.iter().filter(|file| text(field(file, "kind")) == "FailedFetch").collect();

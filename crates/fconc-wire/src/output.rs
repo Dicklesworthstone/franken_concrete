@@ -78,7 +78,7 @@ pub fn registry_json() -> Json {
         (
             "scope",
             Json::str(
-                "Read-only Sim calculators and supplied economic, conservation and paired forecast replays, a compiled public forecast archive, source-rights and availability audits, complete supplied quality investigations, local ledger integrity diagnostics, and one command that repairs an interrupted local ledger; sealer integration is pending.",
+                "Read-only Sim calculators and supplied economic, conservation and paired forecast replays, a compiled public forecast archive, source-rights and availability audits, complete supplied quality investigations, local ledger integrity diagnostics, one command that repairs an interrupted local ledger, and one that keeps the project's real forecasts in one; sealer integration is pending.",
             ),
         ),
         (
@@ -706,7 +706,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
         (
             "scope",
             Json::str(
-                "Read-only Sim calculations, supplied scenario replays, local ledger diagnostics and one local repair (kind `write`); no decision-grade or operational authority.",
+                "Read-only Sim calculations, supplied scenario replays, local ledger diagnostics, one local repair and one local import (both of kind `write`); no decision-grade or operational authority.",
             ),
         ),
         (
