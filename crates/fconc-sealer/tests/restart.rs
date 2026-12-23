@@ -176,6 +176,37 @@ fn restored_store_checks_configuration_and_replays_domain_receipts() {
     assert!(matches!(try_open(dir, 17, 0), Err(OpenError::Store(StoreError::Refused(RefusalCode::DigestMismatch)))));
 }
 
+/// `\b` takes two bytes in a request and six in the journal, whose reader allows a record only so much.
+#[test]
+fn a_token_that_grows_in_the_journal_is_refused_and_the_journal_opens_again() {
+    let fixture = Fixture::new();
+    let mut service = open(&fixture.0);
+    checked(&mut service, COMMIT);
+    checked(&mut service, QUOTE);
+    let with_token = |token: &str| ADMIT.replacen('{', &format!(r#"{{"token":"{token}","#), 1);
+    for token in ["\\b".repeat(12_000), "a".repeat(63), "A".repeat(64), String::new()] {
+        refused(&mut service, &with_token(&token), "FCONC-REF-175");
+    }
+    // A token of the right form that nobody gave out is recorded, and the admission is a discovery.
+    let admitted = checked(&mut service, &with_token(&"a".repeat(64)));
+    assert_eq!(Json::parse(&admitted).unwrap().get("separation"), Some(&Json::str("unknown-challenge")));
+    drop(service);
+    assert_eq!(checked(&mut open(&fixture.0), ADMIT), admitted);
+}
+
+/// A refusal repeats words of the request. It must fit into a socket's smallest usual buffer of 8 KiB.
+#[test]
+fn an_answer_stays_short_however_long_the_question_is() {
+    let fixture = Fixture::new();
+    let mut service = open(&fixture.0);
+    let long = "\\b".repeat(30_000);
+    for request_line in [format!(r#"{{"op":"{long}"}}"#), format!(r#"{{"op":"status","{long}":"x"}}"#)] {
+        let answer = request(&mut service, &request_line);
+        assert_eq!(Json::parse(&answer).unwrap().get("ok"), Some(&Json::Bool(false)));
+        assert!(answer.len() < 8 * 1024, "{} bytes", answer.len());
+    }
+}
+
 /// Changes one word inside the recorded request, with the storage layer's own digests made right again.
 #[test]
 fn a_changed_observation_in_a_well_formed_store_is_refused() {

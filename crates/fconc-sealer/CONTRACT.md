@@ -21,7 +21,8 @@ Standalone, std-only sealer engine and `UnixStream` IPC server (`ADR-GYM-02`, `I
 | `close` | `campaign_id` | the transcript entry |
 
 The four pins are `spec_digest`, `core_digest`, `closure_digest` and `numeric_profile_digest`. All requests that change
-the state also take `expected_head`.
+the state also take `expected_head`. A `token` is 64 lowercase hexadecimal digits; anything else refuses `175`. A
+refusal repeats at most 512 bytes of text.
 
 - `serve --socket PATH --secret-dir DIR [--horizon-us N]` runs it. `--horizon-us` (default 300 s) is how long a result
   is held back after its admission, and what it is charged.
@@ -40,43 +41,52 @@ the state also take `expected_head`.
 Nothing sets it: the old `--separated` flag is gone, and a request that names it refuses `175`.
 
 1. The client asks for a `challenge`: a random file name, random content and a token.
-2. It creates that file in the folder `drop` beside the socket, which the sealer made (`1770`).
+2. It creates that file in the folder `drop` beside the socket, which the sealer made (`1770`, in the group of the
+   folder around it).
 3. It sends the token with one `status` or `admit`. The token is never in the file, so whoever reads the file cannot
-   use it. A challenge serves once and lasts 30 seconds.
+   use it. A challenge serves once and lasts 30 seconds. The sealer makes challenges from a random number of its own
+   and keeps no list of open ones, so a client that asks for many takes nobody else's.
 4. The sealer opens the file once, without following a link or waiting on a pipe, and judges that one handle.
 
 `separated` needs a plain file with one link that only its owner may write, the right content, and an owner that is
-neither the sealer's user nor the administrator; and the secret directory and key must still be the sealer's own and
-closed to others. Everything else is `absent`, with the finding in one word: `no-proof`, `unknown-challenge`,
-`no-file`, `not-a-plain-file`, `shared-file`, `wrong-content`, `same-user`, `administrator`, `secrets-exposed` or
-`unsupported-system`.
+neither the sealer's user, nor the administrator, nor an id that `/etc/subuid` lends to users for containers; and the
+secret directory and key must still be the sealer's own and closed to others. Everything else is `absent`, with the
+finding in one word: `no-proof`, `unknown-challenge`, `no-file`, `not-a-plain-file`, `shared-file`, `wrong-content`,
+`same-user`, `administrator`, `lent-id`, `secrets-exposed` or `unsupported-system`.
 
-It cannot see a person who uses both accounts, a client who later becomes the administrator, or access that an ACL
-grants. It says who wrote a file, not who is behind that user.
+On macOS `drop` must be on the same volume as the secrets, else the start refuses `601`. A volume mounted with
+`noowners` shows every user as the owner of every file, so `0700` keeps nobody out. On that same volume the clients'
+files look like the sealer's own, and the finding is `same-user`.
+
+It cannot see a person who uses both accounts, a client who later becomes the administrator, access that an ACL grants,
+or ids lent by a directory service instead of `/etc/subuid`. It says who wrote a file, not who is behind that user.
 
 ## Invariants
 
 - Zero third-party dependencies (`external = []`); no `asupersync` (`P5A §30.6`).
 - Secret directory permissions are enforced (`mode & 0o077 == 0`, else `FCONC-REF-601`).
-- The IPC socket's immediate parent must be a real, non-symlink directory with no other-user mode bits
-  (`mode & 0o007 == 0`), so **not** `/tmp`. Use `0750` with the clients' group: they need to enter it, and if they could
-  write in it they could put another program in the sealer's place. The socket is `0660`. A failure to inspect the
-  directory or restrict the socket is a fail-closed exit `8`.
+- The IPC socket's immediate parent must be a real, non-symlink directory that others cannot enter and its group cannot
+  change (`mode & 0o027 == 0`), so **not** `/tmp`. Use `2750` with the clients' group: they need to enter it, and if
+  they could write in it they could put another program in the sealer's place. The socket (`0660`) and `drop` get that
+  directory's group: macOS and the `2` see to it, and without them the sealer's user must be a member. A failure to
+  inspect the directory or restrict the socket is a fail-closed exit `8`.
 - Any query for hidden seeds, members, packs, exposure states, or valuations refuses `FCONC-REF-601` (exit 7).
 - Confirmation requires a client measured as `separated`; else it refuses `FCONC-REF-618` (exit 7).
-- Request-key reuse with a changed digest refuses `FCONC-REF-625` (exit 6); identical retries are idempotent and need
-  no new proof.
+- Request-key reuse with a changed digest refuses `FCONC-REF-625` (exit 6); identical retries under the campaign's pins
+  are idempotent and need no new proof.
 - Missing commit, unknown/consumed/expired/cross-campaign quotes refuse `FCONC-REF-627` (exit 6).
 - **The sealer owns time.** No request carries an instant. Issue, expiry and release use the sealer's clock, which never
   falls behind the latest instant in its own history, even when the machine's clock is set back.
 - **Results wait.** `finalize` refuses `FCONC-REF-610` (exit 6) before the admission's deadline and, for a confirmation,
   until the campaign is closed. The refusal names the deadline and nothing else.
+- **A confirmation has hidden cases of its own.** Discovery results of the same campaign come out while it is open, so
+  they rest on other cases and tell nothing about it.
 - **A closed campaign stays closed.** It takes no quote, admission or new pin again (`FCONC-REF-626`, exit 6): whoever
   has read results must not choose what is scored next on the same hidden cases.
 - **A campaign allows 16 scored admissions.** An open quote holds one until it expires. The best of 16 candidates of
   equal worth looks about 1.8 standard errors better than it is. The number is a toy value.
-- Every admission repeats the campaign's four pins. A moved pin refuses `FCONC-REF-519` (exit 6), at commit and at
-  admission; another specification under the same campaign name refuses `625`.
+- Every admission repeats the campaign's four pins. A moved pin refuses `FCONC-REF-519` (exit 6), at commit, at
+  admission and at its retry; another specification under the same campaign name refuses `625`.
 - Transcript payloads hash ordered JSON fields, including the pins, quote issue time and cost, the admission instant and
   deadline, the confirmation flag, the measured separation, and the final charged cost.
 - Transcript head rollback refuses `FCONC-REF-222` (exit 8).
@@ -129,4 +139,6 @@ Owns `FCONC-REF-519` (`PinMoveInCampaign`), `FCONC-REF-601` (`SealedTruthOutside
 - A real score. The result is a number derived from the hidden seed and the policy's digest: nobody plays the policy
   yet (`BD-105`).
 - Limits on how many campaigns, quotes or status requests a trusted client makes, or on the journal's size.
+- Protection of one client from another. Campaigns have no owner: whoever may use the socket may quote, admit, read and
+  close under any campaign's name, and a close is final.
 - M1+ quality/RMX worlds (`FX-NONINT-01`) or `VoiLedger` privacy-budget differential queries.

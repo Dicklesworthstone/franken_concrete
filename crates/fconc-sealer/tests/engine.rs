@@ -9,7 +9,7 @@ use fconc_sealer::{
     verify_secret_dir_permissions, verify_secret_file_permissions,
 };
 use std::fs::Permissions;
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{MetadataExt, PermissionsExt};
 
 const HORIZON_US: i64 = 1_000;
 
@@ -87,6 +87,8 @@ fn a_quote_admits_only_inside_its_interval_and_the_history_binds_the_instant() {
         let retry = AdmitRequest { now_us: 20, separation: Separation::NoProof, ..request };
         assert_eq!(engine.admit(retry).unwrap(), admitted);
         assert_eq!(code(engine.admit(AdmitRequest { confirmation: !confirmation, ..request })), 625);
+        let moved = CampaignPin { core_digest: hash_bytes(b"moved"), ..pin(&campaign) };
+        assert_eq!(code(engine.admit(AdmitRequest { pin: moved, ..request })), 519, "a retry under another pin");
         admitted.transcript_root
     };
     assert_ne!(head(false, 10), head(true, 10));
@@ -143,9 +145,13 @@ fn a_result_waits_for_its_deadline_and_a_confirmation_for_the_close_too() {
     // An earlier question about a result that is out gives the same receipt.
     assert_eq!(engine.finalize("f-open", "open", 0, None).unwrap(), open);
     assert_eq!((open.confirmation, sealed.confirmation), (false, true));
+    // Both scored the same policy. The one that came out early must tell nothing about the one that waited.
+    assert_eq!(open.policy_digest, sealed.policy_digest);
+    assert_ne!(open.pin_binding.seed_commitment, sealed.pin_binding.seed_commitment, "the same hidden cases");
+    assert_ne!(open.score_quanta, sealed.score_quanta);
     assert_eq!(sealed.pin_binding.core_digest, pin("A").core_digest);
     assert_eq!(sealed.pin_binding.artifact_digest, hash_bytes(b"policy"));
-    assert_eq!(code(engine.close("never committed", None)), 627);
+    assert_eq!(code(engine.close("never-committed", None)), 627);
     assert!(engine.verify_transcript_chain());
 }
 
@@ -209,11 +215,19 @@ fn others_must_not_read_the_secret_folder_or_the_key() {
         assert_eq!(checked.err().map(|e| (e.code.number(), e.exit)), open.then_some((601, 7)), "{mode:o}");
     }
     std::fs::remove_dir_all(&dir).unwrap();
+    // A key of this user's in a folder of the administrator's.
+    let key = std::path::PathBuf::from(format!("/tmp/fconc-key-{}", std::process::id()));
+    std::fs::write(&key, b"secret-key-bytes").unwrap();
+    std::fs::set_permissions(&key, Permissions::from_mode(0o600)).unwrap();
+    let (own, folder) = (std::fs::metadata(&key).unwrap().uid(), std::fs::symlink_metadata("/tmp").unwrap().uid());
+    let checked = verify_secret_file_permissions(&key);
+    std::fs::remove_file(&key).unwrap();
+    assert_eq!(checked.err().map(|e| (e.code.number(), e.exit)), (own != folder).then_some((601, 7)));
 }
 
 #[test]
 fn printing_the_engine_shows_no_secret() {
     let config = SealerConfig::for_test([5; 32], 0);
     let shown = format!("{config:?} {:?}", SealerEngine::new(config.clone()));
-    assert!(shown.contains("[REDACTED]") && !shown.contains("CANARY") && !shown.contains("5, 5"), "{shown}");
+    assert!(shown.contains("[REDACTED]") && !shown.contains("5, 5"), "{shown}");
 }

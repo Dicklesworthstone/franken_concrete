@@ -3,6 +3,7 @@
 use fconc_core::blake3::hash_bytes;
 use fconc_core::gaterec::json::Json;
 use fconc_sealer::ipc::{DurableSealer, drop_dir, prove, send_request, serve as serve_clients};
+use fconc_sealer::separation::share;
 use fconc_sealer::{SealerConfig, verify_secret_dir_permissions, verify_secret_file_permissions};
 use std::convert::Infallible;
 use std::path::Path;
@@ -23,10 +24,10 @@ fn check_socket_parent(socket_path: &Path) -> Result<(), (u8, String)> {
     if meta.file_type().is_symlink() || !meta.is_dir() {
         return Err((8u8, format!("socket parent {:?} must be a real directory", parent)));
     }
-    // A world-searchable parent permits an unrelated local user to reach a
-    // newly bound socket before any post-bind chmod can take effect.
-    if meta.permissions().mode() & 0o007 != 0 {
-        return Err((8u8, format!("socket parent {:?} must deny all other-user permissions", parent)));
+    // A world-searchable parent permits an unrelated local user to reach a newly bound socket before any post-bind
+    // chmod can take effect. A client who may write in it can put another program in the sealer's place.
+    if meta.permissions().mode() & 0o027 != 0 {
+        return Err((8u8, format!("socket parent {parent:?} must be closed to others, and to writing by its group")));
     }
     Ok(())
 }
@@ -48,8 +49,7 @@ fn serve(socket_path: &Path, secret_dir: &Path, horizon_us: u64) -> Result<Infal
         return Err((7u8, format!("sealer.key inside {:?} must be 1..=65536 bytes", secret_dir)));
     }
     let secret = *hash_bytes(&bytes).as_bytes();
-    let config = SealerConfig::from_secret_dir(secret_dir, secret, "CANARY-SEALER-BIN-NEVER-EXPOSE", horizon_us)
-        .map_err(|e| (e.exit, e.to_string()))?;
+    let config = SealerConfig::from_secret_dir(secret_dir, secret, horizon_us).map_err(|e| (e.exit, e.to_string()))?;
     check_socket_parent(socket_path)?;
     let service =
         DurableSealer::open(secret_dir, &drop_dir(socket_path), config).map_err(|err| (err.exit(), err.to_string()))?;
@@ -65,9 +65,7 @@ fn serve(socket_path: &Path, secret_dir: &Path, horizon_us: u64) -> Result<Infal
         .map_err(|e| (5u8, format!("cannot bind unix socket {:?}: {e}", socket_path)))?;
     // Restrict group access to explicitly provisioned peers. The parent
     // directory was checked before bind to close the pre-chmod exposure window.
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(socket_path, std::fs::Permissions::from_mode(0o660))
-        .map_err(|e| (8u8, format!("cannot restrict socket permissions {:?}: {e}", socket_path)))?;
+    share(socket_path, 0o660).map_err(|e| (8u8, format!("cannot share the socket {socket_path:?}: {e}")))?;
     Err((8, format!("sealer socket accept failed: {}", serve_clients(&listener, service))))
 }
 
@@ -138,7 +136,7 @@ mod socket_security_tests {
     #[test]
     fn private_and_group_only_parents_are_allowed() {
         let dir = temporary_directory("private");
-        for mode in [0o700, 0o750, 0o770] {
+        for mode in [0o700, 0o710, 0o750] {
             std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(mode)).unwrap();
             assert!(check_socket_parent(&dir.join("sealer.sock")).is_ok());
         }
@@ -146,9 +144,9 @@ mod socket_security_tests {
     }
 
     #[test]
-    fn world_accessible_parents_are_refused() {
+    fn parents_that_others_may_enter_or_the_group_may_change_are_refused() {
         let dir = temporary_directory("world");
-        for mode in [0o701, 0o704, 0o705, 0o755, 0o777] {
+        for mode in [0o701, 0o704, 0o705, 0o755, 0o777, 0o770, 0o720] {
             std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(mode)).unwrap();
             let err = check_socket_parent(&dir.join("sealer.sock")).unwrap_err();
             assert_eq!(err.0, 8);

@@ -122,12 +122,25 @@ fn doctor_lets_the_running_sealer_measure_it_and_calls_its_own_user_absent() {
 #[test]
 fn doctor_does_not_believe_a_claim_that_the_sockets_owner_contradicts() {
     let status = r#"{"ok":true,"sealer":"separated","separation":"separated"}"#;
-    for (file, shown) in [("proof-1", "unmeasured"), ("../escaped", "unreachable"), ("", "unreachable")] {
-        let folder = Folder::new(&format!("liar{}", file.len()));
+    let digits = "0123456789abcdef".repeat(4);
+    let digits = digits.as_str();
+    let proof = format!("proof-{}", &digits[..32]);
+    let proof = proof.as_str();
+    for (n, (file, content, shown)) in [
+        (proof, digits, "unmeasured"),
+        ("../escaped", digits, "unreachable"),
+        ("", digits, "unreachable"),
+        ("authorized-keys", digits, "unreachable"),
+        (proof, "words of its own", "unreachable"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let folder = Folder::new(&format!("liar{n}"));
         let socket = folder.0.join("liar.sock");
         fs::create_dir(folder.0.join("drop")).unwrap();
         let listener = UnixListener::bind(&socket).unwrap();
-        let asked = format!(r#"{{"ok":true,"file":"{file}","content":"c0","token":"t0"}}"#);
+        let asked = format!(r#"{{"ok":true,"file":"{file}","content":"{content}","token":"{digits}"}}"#);
         let replies = if shown == "unmeasured" { vec![asked, status.to_owned()] } else { vec![asked] };
         let liar = std::thread::spawn(move || {
             for reply in replies {
@@ -136,7 +149,7 @@ fn doctor_does_not_believe_a_claim_that_the_sockets_owner_contradicts() {
                 std::io::Write::write_all(&mut stream, format!("{reply}\n").as_bytes()).unwrap();
             }
         });
-        assert_eq!(state(&doctor(Some(&socket))), shown, "{file:?}");
+        assert_eq!(state(&doctor(Some(&socket))), shown, "{file:?} {content:?}");
         liar.join().unwrap();
         assert!(!folder.0.join("escaped").exists(), "the other program chose where doctor writes");
         assert_eq!(fs::read_dir(folder.0.join("drop")).unwrap().count(), 0);

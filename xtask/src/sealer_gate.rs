@@ -46,17 +46,21 @@ pub const SOCKET: &str = "FCONC_SEAL_SOCKET";
 pub const SECRET_DIR: &str = "FCONC_SEAL_SECRET_DIR";
 
 /// The attacks and measurements that need only one user.
-pub const OWN_USER: [&str; 11] = [
+pub const OWN_USER: [&str; 15] = [
     "the_sealers_own_user_gets_nothing_sealed",
     "a_receipt_over_the_socket_carries_six_pins_and_not_the_seed",
     "silent_and_slow_clients_delay_nobody",
     "a_full_house_of_silent_clients_delays_the_next_by_the_limit_at_most",
     "the_program_refuses_exposed_secrets_and_the_old_flag",
     "separation::tests::a_correct_answer_by_the_sealers_own_user_is_absent_and_serves_once",
-    "separation::tests::a_challenge_that_is_too_old_or_pushed_out_serves_nobody",
+    "separation::tests::a_challenge_that_is_too_old_or_invented_serves_nobody",
+    "separation::tests::a_client_that_asks_for_many_challenges_takes_nobodys",
+    "separation::tests::an_id_that_a_user_can_borrow_shows_nobody",
+    "separation::tests::exposed_secrets_undo_only_a_separated_finding",
     "separation::tests::a_link_a_pipe_a_shared_file_or_other_words_are_absent_whoever_owns_them",
     "separation::tests::secrets_that_others_may_read_or_that_have_a_second_name_are_exposed",
     "a_closed_campaign_never_opens_again",
+    "a_token_that_grows_in_the_journal_is_refused_and_the_journal_opens_again",
     "a_changed_observation_in_a_well_formed_store_is_refused",
 ];
 /// The attack from a second user.

@@ -42,13 +42,17 @@ pub struct Observed {
     pub separation: Separation,
 }
 
+/// The most of a refusal's text that is sent. A refusal can repeat words of the request, and an answer must fit into
+/// the system's buffer for the socket, or a client that reads slowly holds its place long after its time.
+const DETAIL: usize = 512;
+
 fn error_json(err: &SealerError) -> Json {
     Json::obj(vec![
         ("ok", Json::Bool(false)),
         ("exit", Json::Int(i128::from(err.exit))),
         ("refusal", Json::Str(err.code.to_string())),
         ("name", Json::str(err.code.name())),
-        ("error", Json::str(&err.detail)),
+        ("error", Json::str(&err.detail[..err.detail.floor_char_boundary(DETAIL)])),
     ])
 }
 
@@ -61,6 +65,20 @@ fn opt_str<'a>(obj: &'a Json, key: &str) -> Result<Option<&'a str>, SealerError>
         None => Ok(None),
         Some(Json::Str(s)) => Ok(Some(s.as_str())),
         _ => Err(malformed(format!("field {key:?} must be a string"))),
+    }
+}
+
+/// Whether `text` is what the sealer writes for a random number: `len` hexadecimal digits in lower case.
+fn is_hex(text: &str, len: usize) -> bool {
+    text.len() == len && text.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// The token of a request, if it has one. Only the form of a real token is taken: the request is recorded with it, and
+/// a record must stay as small as the journal's reader expects.
+fn opt_token(req: &Json) -> Result<Option<&str>, SealerError> {
+    match opt_str(req, "token")? {
+        Some(token) if !is_hex(token, 64) => Err(malformed("field \"token\" must be 64 lowercase hexadecimal digits")),
+        token => Ok(token),
     }
 }
 
@@ -340,11 +358,16 @@ pub fn prove(socket_path: &Path) -> std::io::Result<Proof> {
     else {
         return Err(odd());
     };
-    // Whoever answers on the socket must not choose where this process writes.
-    if file.is_empty() || !file.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+    // Whoever answers on the socket must not choose where this process writes, or what: only a new file with random
+    // digits for a name and for its content, in a real folder beside the socket.
+    if !file.strip_prefix("proof-").is_some_and(|name| is_hex(name, 32)) || !is_hex(content, 64) || !is_hex(token, 64) {
         return Err(odd());
     }
-    let path = drop_dir(socket_path).join(file);
+    let folder = drop_dir(socket_path);
+    if !std::fs::symlink_metadata(&folder)?.is_dir() {
+        return Err(Error::new(ErrorKind::NotADirectory, format!("{folder:?} is not a folder")));
+    }
+    let path = folder.join(file);
     let mut made = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o644).open(&path)?;
     let proof = Proof { token: token.to_owned(), path };
     // The sealer must be able to read it, whatever this process's own mask is.

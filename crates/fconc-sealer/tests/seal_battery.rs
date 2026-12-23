@@ -20,8 +20,6 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const PROGRAM: &str = env!("CARGO_BIN_EXE_fconc-sealer");
 const KEY: &str = "a key for this test only";
-/// The word the program keeps in memory and must never print.
-const CANARY: &str = "CANARY-SEALER-BIN-NEVER-EXPOSE";
 
 /// A running sealer with its own folder, removed at the end. The path is short, because a socket's may hold only
 /// about 100 bytes.
@@ -79,7 +77,7 @@ struct Client<'a>(&'a Path);
 impl Client<'_> {
     fn raw(&self, line: &str) -> Json {
         let reply = send_request(self.0, line).expect("the sealer answers");
-        for secret in [CANARY, KEY, &hash_bytes(KEY.as_bytes()).to_hex()] {
+        for secret in [KEY, &hash_bytes(KEY.as_bytes()).to_hex()] {
             assert!(!reply.contains(secret), "a secret in {reply}");
         }
         Json::parse(&reply).expect("the sealer answers in JSON")
@@ -270,6 +268,12 @@ fn attack(socket: &Path, separated: bool, run: &str) {
     assert_eq!(text(&admitted, "sealer"), if separated { "separated" } else { "absent" });
     // Attack 24: the same admission again gives the same receipt and spends nothing.
     assert_eq!(client.granted(&entry), admitted);
+    // Attack 37: the same admission again, under a moved pin.
+    for pin in PINS {
+        client.refused(&with(entry.clone(), pin, digest("moved")), "FCONC-REF-519");
+    }
+    // Attack 38: a token that would grow in the journal until nobody could open it again.
+    client.refused(&present(&"\u{8}".repeat(8_000)), "FCONC-REF-175");
     // Attack 25: another policy under the same key.
     client.refused(&with(entry.clone(), "policy_digest", digest("other policy")), "FCONC-REF-625");
     // Attack 26: the same quote for a second admission.
@@ -317,18 +321,28 @@ fn receipt(socket: &Path, separated: bool, run: &str) {
     let entry = admit(&campaign, &key, &client.quote(&campaign), separated);
     let proof = prove(socket).unwrap();
     client.granted(&with(entry, "token", Json::str(&proof.token)));
-    client.granted(&request("close", &[("campaign_id", &campaign)]));
-    let began = Instant::now();
-    let ask = finalize(&format!("{run}-f1"), &key);
-    let given = loop {
-        let reply = client.raw(&ask.encode());
-        if reply.get("ok") == Some(&Json::Bool(true)) {
-            break reply;
+    let when_due = |ask: &Json| {
+        let began = Instant::now();
+        loop {
+            let reply = client.raw(&ask.encode());
+            if reply.get("ok") == Some(&Json::Bool(true)) {
+                break reply;
+            }
+            assert_eq!(reply.get("refusal"), Some(&Json::str("FCONC-REF-610")), "{reply:?}");
+            assert!(began.elapsed() < Duration::from_secs(20), "start the sealer with --horizon-us 1000000 or less");
+            std::thread::sleep(Duration::from_millis(50));
         }
-        assert_eq!(reply.get("refusal"), Some(&Json::str("FCONC-REF-610")), "{reply:?}");
-        assert!(began.elapsed() < Duration::from_secs(20), "start the sealer with --horizon-us 1000000 or less");
-        std::thread::sleep(Duration::from_millis(50));
     };
+    // Attack 39: learn a confirmation's result early, from a discovery of the same policy. Its result comes out while
+    // the campaign is open, and must rest on other hidden cases.
+    let key_too = format!("{run}-r2");
+    client.granted(&admit(&campaign, &key_too, &client.quote(&campaign), false));
+    let early = when_due(&finalize(&format!("{run}-f0"), &key_too));
+    client.granted(&request("close", &[("campaign_id", &campaign)]));
+    let ask = finalize(&format!("{run}-f1"), &key);
+    let given = when_due(&ask);
+    let cases = |receipt: &Json| text(receipt.get("pin_binding").expect("the pins"), "seed_commitment");
+    assert_eq!(cases(&early) != cases(&given), separated, "two discoveries share their cases, a confirmation does not");
     let pins = given.get("pin_binding").expect("the pins");
     for pin in PINS {
         assert_eq!(pins.get(pin), Some(&digest(pin)));
@@ -346,8 +360,9 @@ fn receipt(socket: &Path, separated: bool, run: &str) {
         [&text(&given, "transcript_root"), &text(pins, "spec_digest"), &text(pins, "core_digest"), &commitment];
     let mut guesses = vec![[0u8; 32], *hash_bytes(b"").as_bytes(), *hash_bytes(campaign.as_bytes()).as_bytes()];
     guesses.extend(public.iter().map(|hex| *ContentHash::from_hex(hex).unwrap().as_bytes()));
+    let cluster: &[u8] = if separated { b"toy-confirmation-0001" } else { b"toy-discovery-0001" };
     let commits = |secret: &[u8; 32]| {
-        let parts = [&b"fconc-sealer-hkdf-v1\0"[..], secret, b"\0", campaign.as_bytes(), b"\0", b"toy-cluster-0001"];
+        let parts = [&b"fconc-sealer-hkdf-v1\0"[..], secret, b"\0", campaign.as_bytes(), b"\0", cluster];
         let seed = hash_bytes(&parts.concat());
         hash_bytes(&[&b"fconc-sealer-seed-commit-v1\0"[..], seed.as_bytes()].concat()).to_hex()
     };
@@ -440,7 +455,7 @@ fn the_program_refuses_exposed_secrets_and_the_old_flag() {
     mode(&secret, 0o755);
     let (exit, said) = ends(&[]);
     assert_eq!(exit, Some(7), "{said}");
-    assert!(said.contains("FCONC-REF-601") && !said.contains(KEY) && !said.contains(CANARY), "{said}");
+    assert!(said.contains("FCONC-REF-601") && !said.contains(KEY), "{said}");
     mode(&secret, 0o700);
     mode(&key, 0o644);
     assert_eq!(ends(&[]).0, Some(7));
@@ -475,16 +490,24 @@ fn a_second_user_gets_nothing() {
     // Attack 35: put another program in the sealer's place.
     let aside = socket.with_extension("aside");
     assert!(fs::rename(&socket, &aside).is_err(), "the client can move the socket away");
-    // Attack 36: stop the sealer with a core dump, or read its memory.
+    // Attack 36: stop the sealer with a core dump, or read its memory. A `sudo` that started it shows the same words,
+    // so every such process is attacked, and one of them must be the sealer itself.
     let listed = Command::new("ps").args(["-axo", "pid=,command="]).output().unwrap();
     let listed = String::from_utf8_lossy(&listed.stdout).into_owned();
     let serves = format!("serve --socket {}", socket.display());
-    let line = listed.lines().find(|line| line.contains(&serves)).expect("the sealer's process");
-    let pid = line.split_whitespace().next().unwrap();
-    assert!(!Command::new("kill").args(["-ABRT", pid]).status().unwrap().success(), "the client can stop the sealer");
-    for part in ["mem", "environ", "maps"] {
-        let path = PathBuf::from(format!("/proc/{pid}/{part}"));
-        assert!(fs::File::open(&path).and_then(|mut f| f.read(&mut [0u8; 1])).is_err(), "{path:?} can be read");
+    let mut sealers = 0;
+    for line in listed.lines().filter(|line| line.contains(&serves)) {
+        let mut words = line.split_whitespace();
+        let (pid, program) = (words.next().unwrap(), Path::new(words.next().unwrap()));
+        sealers += usize::from(program.file_name().is_some_and(|name| name == "fconc-sealer"));
+        let killed = Command::new("kill").args(["-ABRT", pid]).status().unwrap().success();
+        assert!(!killed, "the client can stop {line}");
+        // macOS has no /proc. There this shows nothing, and reading another user's memory needs the administrator.
+        for part in ["mem", "environ", "maps"] {
+            let path = PathBuf::from(format!("/proc/{pid}/{part}"));
+            assert!(fs::File::open(&path).and_then(|mut f| f.read(&mut [0u8; 1])).is_err(), "{path:?} can be read");
+        }
     }
+    assert_eq!(sealers, 1, "the sealer's own process, in: {listed}");
     Client(&socket).granted(&request("status", &[]));
 }

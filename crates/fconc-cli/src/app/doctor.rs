@@ -122,16 +122,21 @@ fn examine(socket: &std::path::Path) -> Sealer {
         Err(error) => return unreachable(error),
     };
     let asked = fconc_wire::decode::parse_strict_json(line.trim()).unwrap_or(Json::Null);
-    let field = |key: &str| match asked.get(key) {
+    // Whoever answers on the socket must not choose where this process writes, or what: only a new file with random
+    // digits for a name and for its content.
+    let field = |key: &str, before: &str, digits: usize| match asked.get(key) {
         Some(Json::Str(value))
-            if !value.is_empty() && value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') =>
+            if value.strip_prefix(before).is_some_and(|random| {
+                random.len() == digits && random.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+            }) =>
         {
             Some(value.as_str())
         }
         _ => None,
     };
-    // Plain words only: whoever answers on the socket must not choose where this process writes.
-    let (Some(file), Some(content), Some(token)) = (field("file"), field("content"), field("token")) else {
+    let (Some(file), Some(content), Some(token)) =
+        (field("file", "proof-", 32), field("content", "", 64), field("token", "", 64))
+    else {
         return not_a_sealer("it does not say how to show which user this is");
     };
     let path = socket.with_file_name("drop").join(file);
@@ -160,12 +165,15 @@ fn examine(_socket: &std::path::Path) -> Sealer {
     Sealer { state: "unreachable", reason, status: None }
 }
 
-/// Creates a new file that everybody may read, and returns its owner.
+/// Creates a new file that everybody may read, in a real folder and not behind a link, and returns its owner.
 #[cfg(unix)]
 fn create(path: &std::path::Path, content: &str) -> std::io::Result<u32> {
     use std::io::Write;
     use std::os::unix::fs::{MetadataExt, PermissionsExt};
 
+    if !path.parent().map(std::fs::symlink_metadata).transpose()?.is_some_and(|folder| folder.is_dir()) {
+        return Err(std::io::Error::new(std::io::ErrorKind::NotADirectory, "its folder is a link or no folder"));
+    }
     let mut file = std::fs::File::create_new(path)?;
     file.set_permissions(std::fs::Permissions::from_mode(0o644))?;
     file.write_all(content.as_bytes())?;

@@ -1,7 +1,7 @@
 //! Durable admission, quote consumption and finalization for the private sealer service.
 
 use super::{
-    MAX_FRAME_BYTES, Observed, check_allowed_keys, dispatch, error_json, opt_str, parse_request, req_i64, req_str,
+    MAX_FRAME_BYTES, Observed, check_allowed_keys, dispatch, error_json, opt_token, parse_request, req_i64, req_str,
 };
 use crate::separation::{CHALLENGE_LIFE, Proofs, Separation};
 use crate::{SealerConfig, SealerEngine, SealerError};
@@ -115,15 +115,13 @@ impl DurableSealer {
         let clock = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_micros());
         let clock = i64::try_from(clock).unwrap_or(i64::MAX);
         let now_us = self.engine.as_ref().map_or(clock, |engine| engine.instant(clock));
-        Ok(Observed { now_us, separation: self.proofs.measure(opt_str(req, "token")?) })
+        Ok(Observed { now_us, separation: self.proofs.measure(opt_token(req)?) })
     }
 
     /// A new challenge. It changes no history, so it is not recorded, and a restart forgets it.
     fn challenge(&mut self, req: &Json) -> Result<Json, SealerError> {
         check_allowed_keys(req, &[])?;
-        let made = self.proofs.challenge().map_err(|e| {
-            SealerError::refused(RefusalCode::SealerSeparationAbsent, format!("no challenge without random bytes: {e}"))
-        })?;
+        let made = self.proofs.challenge();
         Ok(Json::obj(vec![
             ("ok", Json::Bool(true)),
             ("file", Json::Str(made.file)),

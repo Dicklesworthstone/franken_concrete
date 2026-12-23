@@ -36,7 +36,6 @@ pub const CAMPAIGN_ADMISSIONS: usize = 16;
 #[derive(Clone)]
 pub struct SealerConfig {
     sealer_secret: [u8; 32],
-    canary: String,
     horizon_max_cost_us: u64,
 }
 
@@ -44,7 +43,6 @@ impl fmt::Debug for SealerConfig {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("SealerConfig")
             .field("sealer_secret", &"[REDACTED]")
-            .field("canary", &"[REDACTED]")
             .field("horizon_max_cost_us", &self.horizon_max_cost_us)
             .finish()
     }
@@ -58,17 +56,16 @@ impl SealerConfig {
     pub fn from_secret_dir(
         secret_dir: &Path,
         sealer_secret: [u8; 32],
-        canary: impl Into<String>,
         horizon_max_cost_us: u64,
     ) -> Result<Self, SealerError> {
         verify_secret_dir_permissions(secret_dir)?;
-        Ok(Self { sealer_secret, canary: canary.into(), horizon_max_cost_us })
+        Ok(Self { sealer_secret, horizon_max_cost_us })
     }
 
     /// A configuration without a secret folder, for tests of the engine and its journal.
     #[must_use]
     pub fn for_test(sealer_secret: [u8; 32], horizon_max_cost_us: u64) -> Self {
-        Self { sealer_secret, canary: "CANARY-SEAL-SECRET-NEVER-LEAK-9F8E7D6C".to_owned(), horizon_max_cost_us }
+        Self { sealer_secret, horizon_max_cost_us }
     }
 }
 
@@ -97,7 +94,8 @@ pub fn verify_secret_dir_permissions(secret_dir: &Path) -> Result<(), SealerErro
     Ok(())
 }
 
-/// Enforces `0600` (no group/other access bits, non-symlink regular file) on a private key file inside `secret_dir`.
+/// Enforces `0600` (no group/other access bits, non-symlink regular file) on a private key file, and that it belongs
+/// to the user its folder belongs to.
 pub fn verify_secret_file_permissions(secret_file: &Path) -> Result<(), SealerError> {
     let meta = std::fs::symlink_metadata(secret_file).map_err(|err| {
         SealerError::refused(
@@ -119,6 +117,14 @@ pub fn verify_secret_file_permissions(secret_file: &Path) -> Result<(), SealerEr
             format!("secret key file mode {mode:04o} exposes group/other permissions; require 0600"),
         ));
     }
+    use std::os::unix::fs::MetadataExt;
+    let folder = secret_file.parent().and_then(|folder| std::fs::symlink_metadata(folder).ok());
+    if folder.is_none_or(|folder| folder.uid() != meta.uid()) {
+        return Err(SealerError::refused(
+            RefusalCode::SealedTruthOutsideSealer,
+            "secret key file belongs to another user than its folder",
+        ));
+    }
     Ok(())
 }
 
@@ -129,7 +135,7 @@ pub struct SealerError {
     pub code: RefusalCode,
     /// Closed exit class (never 1).
     pub exit: u8,
-    /// Diagnostic text (never includes secrets, seeds, or canaries).
+    /// Diagnostic text (never includes secrets or seeds).
     pub detail: String,
 }
 
@@ -286,7 +292,7 @@ pub struct FinalizationReceipt {
     pub pin_binding: ReceiptPinBinding,
 }
 
-/// Public sealer status returned by `status` (never contains secrets, seeds, or canaries).
+/// Public sealer status returned by `status` (never contains secrets or seeds).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SealerStatus {
     /// What the sealer measured about the client that asks.
@@ -315,7 +321,6 @@ struct Campaign {
 /// Standalone sealer state machine holding private secrets, commitments, quotes, and chained transcript.
 pub struct SealerEngine {
     sealer_secret: [u8; 32],
-    canary: String,
     horizon_max_cost_us: u64,
     transcript_root: ContentHash,
     transcript: Vec<TranscriptEntry>,
@@ -331,7 +336,6 @@ impl fmt::Debug for SealerEngine {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("SealerEngine")
             .field("sealer_secret", &"[REDACTED]")
-            .field("canary", &"[REDACTED]")
             .field("transcript_seq", &(self.transcript.len() as u64))
             .field("transcript_root", &self.transcript_root.to_hex())
             .finish()
@@ -344,7 +348,6 @@ impl SealerEngine {
     pub fn new(config: SealerConfig) -> Self {
         Self {
             sealer_secret: config.sealer_secret,
-            canary: config.canary,
             horizon_max_cost_us: config.horizon_max_cost_us,
             transcript_root: hash_bytes(b"fconc-transcript-genesis-v1"),
             transcript: Vec::new(),
@@ -565,9 +568,9 @@ impl SealerEngine {
 
     /// Admits a policy artifact against a valid, unexpired, unconsumed quote (`confirmation` enforces `618`).
     ///
-    /// Identical `(request_key, campaign_id, policy_digest, quote_id, confirmation)` retries are idempotent (crash
-    /// recovery) and need no new proof of the client's user; reusing `request_key` with a different digest refuses
-    /// code 625.
+    /// Identical `(request_key, campaign_id, policy_digest, quote_id, confirmation)` retries under the campaign's pins
+    /// are idempotent (crash recovery) and need no new proof of the client's user; reusing `request_key` with a
+    /// different digest refuses code 625.
     pub fn admit(&mut self, req: AdmitRequest<'_>) -> Result<AdmissionReceipt, SealerError> {
         let AdmitRequest {
             request_key,
@@ -589,6 +592,9 @@ impl SealerEngine {
                 && existing.quote_id == quote_id
                 && existing.confirmation == confirmation
             {
+                if self.campaigns.get(campaign_id).is_some_and(|campaign| campaign.pin != pin) {
+                    return Err(pin_moved(campaign_id));
+                }
                 return Ok(existing.clone());
             }
             return Err(SealerError::refused(
@@ -667,7 +673,7 @@ impl SealerEngine {
     }
 
     /// Finalizes a previously admitted policy in the sealer's M0 toy world, releasing a receipt costed at the
-    /// horizon maximum. Never leaks the secret, canary, or raw cluster seed.
+    /// horizon maximum. Never leaks the secret or a raw cluster seed.
     ///
     /// Before the admission's deadline, and in confirmation before the campaign closed, it refuses 610 and names
     /// only the deadline: a refusal must not depend on the result.
@@ -715,7 +721,9 @@ impl SealerEngine {
         }
         let pin = campaign.pin;
         // Deterministic toy scoring driven by sealed HKDF cluster seed + policy digest; seed stays internal.
-        let cluster_seed = self.derive_cluster_seed(&adm.campaign_id, "toy-cluster-0001");
+        // Discovery results are out while the campaign is open, so a confirmation has hidden cases of its own.
+        let cluster = if adm.confirmation { "toy-confirmation-0001" } else { "toy-discovery-0001" };
+        let cluster_seed = self.derive_cluster_seed(&adm.campaign_id, cluster);
         let mut score_in = Vec::with_capacity(96);
         score_in.extend_from_slice(b"fconc-m0-toy-score-v1\0");
         score_in.extend_from_slice(cluster_seed.as_bytes());
@@ -770,8 +778,6 @@ impl SealerEngine {
             pin_binding,
         };
         self.latest_us = self.latest_us.max(now_us);
-        // Ensure canary never leaks into serialized receipts (defense in depth).
-        debug_assert!(!receipt.to_json().encode().contains(&self.canary));
         self.finalized_admissions.insert(admission_key.to_owned(), request_key.to_owned());
         self.finalizations.insert(request_key.to_owned(), receipt.clone());
         Ok(receipt)
