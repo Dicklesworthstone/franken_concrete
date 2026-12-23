@@ -12,7 +12,7 @@ import * as THREE from "three";
 import { bar, beam, box, cyl, mats, node, paint, prism, tube, v3, type Lenses, type V3 } from "./kit";
 import { CHUTE, DRUM, MIXER } from "./mixer-size";
 import { LIP } from "./mixer-drum";
-import { TAU, copies, pipe, ram, slab, weld, type Detail } from "./pump-parts";
+import { TAU, copies, pipe, ram, slab, stepsOf, weld, type Detail } from "./pump-parts";
 import { alu, bright, chassis, grating, panel, sides, tape, turn } from "./running";
 
 const inch = 0.0254;
@@ -154,7 +154,7 @@ function frame(g: THREE.Object3D, d: Detail, mat: THREE.Material) {
   // Two legs and the arch over them, bent from one box.
   const a = drumFrame(g);
   const foot = across(1.4, ARCH.at);
-  const n = d.fine ? 28 : 10;
+  const n = stepsOf(d, 28, 10);
   const ring = (r: number, back: boolean) => Array.from({ length: n + 1 }, (_, i): [number, number] => {
     const t = ((back ? n - i : i) / n) * Math.PI;
     return [r * Math.cos(t), r * Math.sin(t)];
@@ -249,12 +249,12 @@ function hopper(g: THREE.Object3D, d: Detail, mat: THREE.Material, lens: Lenses)
     [wide, 0, 0, 0, -deep], [0.515, -0.14, -0.01, -0.02, -0.56], [0.41, -0.3, -0.06, -0.09, -0.4], [0.3, -0.46, 0, -0.18, -0.3],
     [0.268, -0.56, 0.14, -0.22, -0.19], [0.25, -0.7, 0.36, -0.23, -0.12], [0.222, -0.84, 0.56, -0.21, -0.12],
   ];
-  const n = d.fine ? 28 : 8;
+  const n = stepsOf(d, 28, 8);
   const at = (row: (typeof rows)[number], u: number) => v3(row[0] * Math.cos(u), row[1] + row[3] * Math.sin(u), row[2] + row[4] * Math.sin(u));
   const fine: (typeof rows)[number][] = [];
   const curve = new THREE.CatmullRomCurve3(rows.map((r) => v3(r[0], r[1], r[2])), false, "centripetal");
   const swell = new THREE.CatmullRomCurve3(rows.map((r) => v3(r[3], r[4], 0)), false, "centripetal");
-  const steps = d.fine ? 18 : 6;
+  const steps = stepsOf(d, 18, 6);
   for (let i = 0; i <= steps; i++) {
     const [p, q] = [curve.getPoint(i / steps), swell.getPoint(i / steps)];
     fine.push([p.x, p.y, p.z, q.x, q.y]);
@@ -281,9 +281,9 @@ function hopper(g: THREE.Object3D, d: Detail, mat: THREE.Material, lens: Lenses)
 
 /** Wings that catch what falls from the lip and bring it to a round outlet with a rubber boot over the chute's head. */
 function collector(g: THREE.Object3D, d: Detail, mat: THREE.Material) {
-  const n = d.fine ? 48 : 16;
+  const n = stepsOf(d, 48, 16);
   const out = { y: 2.03, r: 0.19 };
-  const steps = d.fine ? 9 : 4;
+  const steps = stepsOf(d, 9, 4);
   const p = (u: number, k: number) => {
     const [c, s] = [Math.cos(u), Math.sin(u)];
     const sq = (v: number, e: number) => Math.sign(v) * Math.abs(v) ** e;
@@ -316,7 +316,7 @@ interface Section {
 }
 /** A round-bottomed trough: the outside in paint, the inside scoured to steel, a bar along each rim. */
 function trough(g: THREE.Object3D, d: Detail, mat: THREE.Material, rows: Section[]) {
-  const n = d.fine ? 18 : 6;
+  const n = stepsOf(d, 18, 6);
   const line = (inset: number) => rows.map(({ z, w, h, y }) => Array.from({ length: n + 1 }, (_, i) => {
     const v = ((-1 + (2 * i) / n) * Math.PI) / 2;
     return v3((w - inset) * Math.sin(v), y + inset + (h - inset) * (1 - Math.cos(v)), z);

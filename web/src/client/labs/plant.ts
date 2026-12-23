@@ -144,7 +144,8 @@ export default async function (stage: Stage, _choose: (values: Record<string, un
   const look = (): Look => {
     const n = r.narrow();
     if (view === "scales") return n ? { at: V(-7.4, 5.4, 0.4), distance: 57, turn: -51, rise: 11 } : { at: V(-8.7, 5.4, 0.4), distance: 42, turn: -40, rise: 11 };
-    if (view === "truck") return { at: V(0, 3.75, n ? 0.6 : 0.35), distance: n ? 11 : 7.6, turn: 84, rise: 4 };
+    // From behind the drum, between two legs of the tower: the hopper, what falls into it, and the drum's mouth.
+    if (view === "truck") return { at: V(0, 3.5, 0.6), distance: n ? 11.5 : 8.2, turn: n ? 114 : 112, rise: 5 };
     return n ? { at: V(-4.5, 5.5, 3), distance: 78, turn: 30, rise: 9 } : { at: V(-5.5, 5.2, 4), distance: 56, turn: 27, rise: 7.5 };
   };
   const squares: Record<View, readonly [x: number, y: number, z: number, half: number]> = { yard: [-6, 4, 2, 62], scales: [-7, 4, 0, 22], truck: [0, 3, 1, 12] };

@@ -7,7 +7,7 @@ import type { ToRoom } from "./link";
 import { sure } from "./sure";
 
 /** Between two readings that a lab passes on to the page, ms: faster than this nobody can read them. */
-const READ = 100;
+const READ = 120;
 
 export async function openLab(name: string, canvas: OffscreenCanvas | HTMLCanvasElement, port: MessagePort) {
   const stage = stageOn(port, canvas);
@@ -20,12 +20,19 @@ export async function openLab(name: string, canvas: OffscreenCanvas | HTMLCanvas
   });
   let due: ReturnType<typeof setTimeout> | undefined;
   let reading: unknown;
+  let passed = -Infinity;
+  const pass = () => {
+    due = undefined;
+    passed = performance.now();
+    stage.say({ tell: reading });
+  };
+  // At once if it can, so that a gauge on the page and a label in the scene show the same moment.
   const tell = (now: unknown) => {
     reading = now;
-    due ??= setTimeout(() => {
-      due = undefined;
-      stage.say({ tell: reading });
-    }, READ);
+    if (due) return;
+    const wait = passed + READ - performance.now();
+    if (wait > 0) due = setTimeout(pass, wait);
+    else pass();
   };
   try {
     const { default: build } = await sure(labs[name]!);

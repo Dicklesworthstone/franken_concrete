@@ -200,7 +200,8 @@ export function* tower(still: THREE.Object3D, live: THREE.Object3D, moving: THRE
 
   yield;
   /* Dust collar on the boot, with its port. */
-  const seg = fine ? 40 : 10;
+  // Whoever looks in through the sleeve stands close to it.
+  const seg = fine ? 40 : o.open ? 24 : 10;
   turn(g, COAT.vessel, [[CLAMP.rOuter, 4.44], [CLAMP.rOuter, 4.78], [0.43, 4.8]], 0, 0, 0, { seg });
   turn(g, COAT.dark, [[CLAMP.rOuter, 4.5], [CLAMP.rOuter + 0.03, 4.5], [CLAMP.rOuter + 0.03, 4.55], [CLAMP.rOuter, 4.55]], 0, 0, 0, { seg });
   const port = v3(Math.sin(130 * DEG), 0, Math.cos(130 * DEG));
@@ -265,8 +266,8 @@ export function* tower(still: THREE.Object3D, live: THREE.Object3D, moving: THRE
     moving.push(b);
     return b;
   };
-  const [outer, inner] = [fold(CLAMP.rOuter, 0.05, fine ? 11 : 2, CLAMP.outer), fold(CLAMP.rInner - 0.02, 0.035, fine ? 12 : 2, CLAMP.inner)];
-  const flow = pour(live, "gravel", v3(0, B.outlet + 0.02, 0), [B.r - 0.03, B.r - 0.03], 2.2, 0.75, fine ? 26 : 6);
+  const [outer, inner] = [fold(CLAMP.rOuter, 0.05, fine ? 11 : o.open ? 9 : 2, CLAMP.outer), fold(CLAMP.rInner - 0.02, 0.035, fine ? 12 : o.open ? 9 : 2, CLAMP.inner)];
+  const flow = pour(live, "gravel", v3(0, B.outlet + 0.02, 0), [B.r - 0.03, B.r - 0.03], 2.2, 0.75, fine ? 26 : o.open ? 16 : 6);
 
   yield;
   /* Lights, the driver's button box and the slump hose. */

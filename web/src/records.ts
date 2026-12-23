@@ -118,11 +118,12 @@ interface Files {
   pittsburgh: City;
   country: Country;
   tape: Tape;
-  /** `archive/twin/plants.json`, `terminals.json`, `ash.json` and `weather.json`, and the published kiln `workers/fsim/reference/kiln-mugher.json`. */
+  /** `archive/twin/plants.json`, `terminals.json`, `ash.json`, `weather.json` and `haul.json`, and the published kiln `workers/fsim/reference/kiln-mugher.json`. */
   plants: any;
   terminals: any;
   ash: any;
   weather: any;
+  haul: any;
   mugher: any;
 }
 export const records: { load: <K extends keyof Files>(name: K) => Promise<Files[K]> } = { load: () => Promise.reject(Error("no records")) };

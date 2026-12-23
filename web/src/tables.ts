@@ -1,12 +1,12 @@
 /**
  * The answers worked out ahead of time, all by the real engine: a grid of broken mornings, the evidence rule for every
- * pair of classes, and one agent's session, recorded. They take a minute, so they are kept beside the engine and only
+ * pair of classes, the country's cement without each of its origins, and one agent's session, recorded. They take a minute, so they are kept beside the engine and only
  * worked out again when the engine or the questions change.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { wrapped } from "./client/command";
-import { engineDir, fixtures } from "./data";
+import { engineDir, fixtures, knows } from "./data";
 import { CLASSES, VIA } from "./figures/evidence";
 import type { Ask, Tables } from "./figures/lib";
 import { calm, play } from "./scenarios/day";
@@ -51,6 +51,15 @@ async function evidence(ask: Ask): Promise<Tables["evidence"]> {
   return all;
 }
 
+/** The least haul of the country's cement without each of its origins in turn. */
+export async function losses(ask: Ask): Promise<Tables["losses"]> {
+  if (!knows.has("twin haul")) return [];
+  const { origins } = (await ask(["twin", "haul"])).data;
+  const all: Tables["losses"] = [];
+  for (const { name } of origins) all.push([name, Number((await ask(["twin", "haul", "--without", name])).data.mean_km)]);
+  return all;
+}
+
 /** An agent meets the project for the first time, plans two jobs, is refused a load, and looks up why. */
 async function session(ask: Ask): Promise<Turn[]> {
   const turns: Turn[] = [];
@@ -86,7 +95,7 @@ export async function worked(ask: Ask, engineHash: string): Promise<Worked> {
     if (kept.key === key) return kept.tables;
   }
   console.log("Working out the tables with the engine. This takes a minute, once.");
-  const tables = { mornings: await mornings(ask), evidence: await evidence(ask), session: await session(ask) };
+  const tables = { mornings: await mornings(ask), evidence: await evidence(ask), losses: await losses(ask), session: await session(ask) };
   writeFileSync(file, JSON.stringify({ key, tables }));
   return tables;
 }

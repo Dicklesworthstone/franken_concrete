@@ -3,7 +3,7 @@ import { atlas, beside, chain, forecasts, ideas, next, questions, rules, session
 import country from "../data/country.json";
 import prices from "../data/prices.json";
 import tapes from "../data/tape.json";
-import { code, engine, lanes, refusals, registrations, verbs, witnessed } from "./data";
+import { code, engine, knows, lanes, refusals, registrations, verbs, witnessed } from "./data";
 import { lanes as lanesOf, summary, yardbar } from "./figures/day";
 import { CLASSES, VIA } from "./figures/evidence";
 import { placeName } from "./figures/tape";
@@ -13,6 +13,7 @@ import breaksPanel from "./panels/breaks";
 import bridgesPanel from "./panels/bridges";
 import countryPanel from "./panels/country";
 import crossingPanel from "./panels/crossing";
+import haulPanel from "./panels/haul";
 import cubicPanel from "./panels/cubic";
 import kilnPanel from "./panels/kiln";
 import mixerPanel from "./panels/mixer";
@@ -35,6 +36,8 @@ export const chapters = [
   { id: "proof", label: "Proof", headline: "Check the answer *without trusting the solver*.", blurb: "Tamper with an answer and watch the checker catch it. Look up any refusal, then hand the whole thing to an agent." },
 ] as const;
 const [dispatch, load, strength, kiln, market, proof] = chapters;
+/** Whether the engine can work out the least haul of the country's cement yet. */
+const hauls = knows.has("twin haul");
 export const nav = chapters.map((c) => `<a href="/#${c.id}" data-spy="${c.id}" data-chapter="${c.id}"><i class="joint"></i>${c.label}</a>`).join("") + '<a href="/terminal/"><i class="joint"></i>Terminal</a>';
 
 const embed = (id: string, data: unknown) => `<script type="application/json" id="${id}">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>`;
@@ -337,7 +340,7 @@ ${chapter({
   label: market.label,
   title: market.headline,
   lede: "An idle hour at the plant can’t be sold later, so it has a price. And a published total says something exact about the plants inside it.",
-  jumps: [["country", "90 real plants"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
+  jumps: [["country", "90 real plants"], hauls && ["haul", "Close a plant"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
   sections: [
     section({
       id: "country",
@@ -348,6 +351,15 @@ ${chapter({
       to: tryIt("twin bounds"),
       body: countryPanel(),
     }),
+    hauls &&
+      section({
+        id: "haul",
+        verb: "twin haul",
+        title: "Close a plant and *the whole country re-routes*.",
+        text: "USGS publishes what each district shipped and what each state took. The engine finds the shortest way to move all 68 million tonnes from 94 plants and 34 ports to 3,108 counties, and proves that no plan beats it. Take one away and it does the whole country again, here in your browser.",
+        to: tryIt("twin haul"),
+        body: haulPanel(),
+      }),
     section({
       id: "reserve",
       verb: "market reserve",

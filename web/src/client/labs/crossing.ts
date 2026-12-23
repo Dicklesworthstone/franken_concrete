@@ -131,7 +131,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   const live = crossing(hero, seen);
   const mixers: Mixer[] = [];
   for (const look of TRUCKS) {
-    const m = await slowly(mixerParts({ ...look, detail: light ? "light" : "middle", pose: { lights: true } }));
+    const m = await slowly(mixerParts({ ...look, detail: light ? "near" : "middle", pose: { lights: true } }));
     frame.add(m.group);
     mixers.push(m);
   }

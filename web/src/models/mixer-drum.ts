@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { box, cyl, mats, node, paint, smoothstep, v3, type V3 } from "./kit";
 import { DRUM, depthAt, onAxis, pitchAt, radiusAt } from "./mixer-size";
-import { FULL, TAU, coating, enamel, round, slab, sweep, weld, type Detail } from "./pump-parts";
+import { FULL, TAU, coating, enamel, round, slab, stepsOf, sweep, weld, type Detail } from "./pump-parts";
 import { bright, turn } from "./running";
 
 const { length: L, shell: T, fins, ring, profile } = DRUM;
@@ -94,7 +94,7 @@ const STEEL: Coat = { colour: "#77736a", metal: 0.35, rough: 0.75, gloss: 0 };
 const FIN: Coat = { colour: "#8b8880", metal: 0.6, rough: 0.5, gloss: 0 };
 
 function* shell(out: Sheets, d: Detail, look: DrumPaint): Generator<void> {
-  const around = d.fine ? (d === FULL ? 96 : 60) : 32;
+  const around = d === FULL ? 96 : stepsOf(d, 60, 32);
   const step = d.fine ? (d === FULL ? 0.026 : 0.055) : 0.07;
   const coat = (colour: string): Coat => ({ colour, metal: 0, rough: 0.4, gloss: 0.7 });
   // Two painted bands lie over the fins, so the outside shows how the inside is wound. Columns of the skin follow them.
@@ -111,7 +111,7 @@ function* shell(out: Sheets, d: Detail, look: DrumPaint): Generator<void> {
         return { at: point(radiusAt(s) + T, t, s), out: v3(Math.cos(t) * Math.cos(slope), Math.sin(t) * Math.cos(slope), -Math.sin(slope)), wear: splash(s) };
       });
     // Inside: bare steel with a skin of old concrete. With few corners it keeps clear of the outside's flats.
-    const [n, clear] = d.fine ? [64, 0] : [24, 0.03];
+    const [n, clear] = d.fine ? [64, 0] : [stepsOf(d, 64, 24), 0.03];
     out.grid(1, n, STEEL, (i, j) => {
       const [s, t] = [i ? s1 : s0, (j / n) * TAU];
       return { at: point(radiusAt(s) - clear, t, s), out: v3(-Math.cos(t) * Math.cos(slope), -Math.sin(t) * Math.cos(slope), Math.sin(slope)), wear: [0.45, 0.2, 0.25] };
@@ -133,7 +133,7 @@ export function finAt(k: number, s: number, share: number): V3 {
 }
 const [FIRST, LAST] = [0.1, L - 0.015];
 function* blades(d: Detail, out: Sheets): Generator<void> {
-  const rows = d.fine ? 150 : 34;
+  const rows = stepsOf(d, 150, 34);
   const cols = d.fine ? 3 : 1;
   const at = (i: number) => FIRST + ((LAST - FIRST) * i) / rows;
   const [du, dv] = [v3(), v3()];
@@ -159,14 +159,14 @@ function trim(d: Detail, look: DrumPaint): THREE.Group {
   turn(g, body, [[0, -0.012], [0.33, -0.012], [0.345, -0.004], [0.345, 0.012], [0.335, 0.018], [0, 0.018]], 0, 0, 0, { axis: "z", seg: d.seg(56) });
   // The track: a forged ring on two bands that take up the slope of the cone.
   const [zr, w, rr] = [-ring.at, ring.w, ring.r];
-  turn(g, steel, [[rr - 0.055, zr - w / 2], [rr - 0.006, zr - w / 2], [rr, zr - w / 2 + 0.006], [rr, zr + w / 2 - 0.006], [rr - 0.006, zr + w / 2], [rr - 0.055, zr + w / 2]], 0, 0, 0, { axis: "z", seg: d.fine ? 128 : 32 });
+  turn(g, steel, [[rr - 0.055, zr - w / 2], [rr - 0.006, zr - w / 2], [rr, zr - w / 2 + 0.006], [rr, zr + w / 2 - 0.006], [rr - 0.006, zr + w / 2], [rr - 0.055, zr + w / 2]], 0, 0, 0, { axis: "z", seg: stepsOf(d, 128, 32) });
   for (const z of [-0.075, 0.075]) {
     const r = radiusAt(ring.at - z) + T;
-    turn(g, body, [[r - 0.004, zr + z - 0.03], [rr - 0.04, zr + z - 0.012], [rr - 0.04, zr + z + 0.012], [r - 0.004, zr + z + 0.03]], 0, 0, 0, { axis: "z", seg: d.fine ? 96 : 24 });
+    turn(g, body, [[r - 0.004, zr + z - 0.03], [rr - 0.04, zr + z - 0.012], [rr - 0.04, zr + z + 0.012], [r - 0.004, zr + z + 0.03]], 0, 0, 0, { axis: "z", seg: stepsOf(d, 96, 24) });
   }
   // Rolled lip round the opening.
   const lip = radiusAt(L) + T;
-  turn(g, body, [[lip - 0.004, -L - 0.012], [lip + 0.02, -L - 0.014], [lip + 0.03, -L], [lip + 0.02, -L + 0.014], [lip, -L + 0.03]], 0, 0, 0, { axis: "z", seg: d.fine ? 96 : 28 });
+  turn(g, body, [[lip - 0.004, -L - 0.012], [lip + 0.02, -L - 0.014], [lip + 0.03, -L], [lip + 0.02, -L + 0.014], [lip, -L + 0.03]], 0, 0, 0, { axis: "z", seg: stepsOf(d, 96, 28) });
   if (!d.fine) return g;
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * TAU;

@@ -174,7 +174,7 @@ function* assemble(options: PlantOptions) {
   yield;
   const duct = collector(still, PLANT.collector.x, PLANT.collector.z, 0, fine);
   yield;
-  const load = yield* tower(still, group, moving, lens, { fine, open, duct });
+  const load = yield* tower(still, group, moving, lens, { fine, open: options.open, duct });
 
   /* Ways up and across. */
   yield;

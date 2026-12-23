@@ -80,6 +80,66 @@ export function depot(): THREE.BufferGeometry {
   for (const x of [-0.42, 0.42]) for (const z of [-0.18, 0.18]) parts.push(box(0.05, 0.45, 0.05, x, 0.22, z, "#8b98a4"));
   return mergeGeometries(parts);
 }
+/** A port that takes cement in: a bulk carrier at the quay, the unloader that sucks it out, and the silos it goes to. */
+export function harbour(): { body: THREE.BufferGeometry; hot: THREE.BufferGeometry } {
+  const [steel, stone, sheet, hull, deck, red] = ["#d8a23a", "#b3b1a8", "#e4e8ea", "#1f3b52", "#7f3d30", "#8c2f27"];
+  const parts: THREE.BufferGeometry[] = [box(3.6, 0.16, 0.95, 0, 0.08, -0.62, stone)];
+  // The ship: sections from stern to bow, each half as wide as its row says at the keel, the waterline and the deck.
+  const rows = [
+    [-1.75, 0.1, 0.24, 0.27, 0.4],
+    [-1.6, 0.2, 0.29, 0.29, 0.4],
+    [-1.2, 0.27, 0.3, 0.3, 0.4],
+    [1.0, 0.27, 0.3, 0.3, 0.4],
+    [1.4, 0.16, 0.22, 0.27, 0.44],
+    [1.68, 0.03, 0.07, 0.17, 0.5],
+    [1.82, 0.005, 0.01, 0.03, 0.54],
+  ] as const;
+  const skin = (from: 0 | 1, color: string) => {
+    const at: number[] = [];
+    const corner = (r: (typeof rows)[number], level: number, side: number) => [r[0], level === 0 ? 0 : level === 1 ? 0.14 : r[4], 0.18 + side * r[(level + 1) as 1 | 2 | 3]];
+    for (let i = 1; i < rows.length; i++)
+      for (const side of [-1, 1]) {
+        const [a, b, c, d] = [corner(rows[i - 1]!, from, side), corner(rows[i]!, from, side), corner(rows[i]!, from + 1, side), corner(rows[i - 1]!, from + 1, side)];
+        at.push(...(side > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]).flat());
+      }
+    if (from) for (let i = 1; i < rows.length; i++) {
+      const [a, b, c, d] = [corner(rows[i - 1]!, 2, 1), corner(rows[i]!, 2, 1), corner(rows[i]!, 2, -1), corner(rows[i - 1]!, 2, -1)];
+      at.push(...[a, b, c, a, c, d].flat());
+    }
+    const [e, f, g, h] = [corner(rows[0]!, from, -1), corner(rows[0]!, from, 1), corner(rows[0]!, from + 1, 1), corner(rows[0]!, from + 1, -1)];
+    at.push(...[e, f, g, e, g, h].flat());
+    const shape = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
+    shape.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array((at.length / 3) * 2), 2));
+    shape.computeVertexNormals();
+    return paint(shape, color);
+  };
+  parts.push(skin(0, red), skin(1, hull));
+  // Hatches, the bridge aft with its funnel, and the mast.
+  for (const x of [-0.72, -0.26, 0.2, 0.66]) parts.push(box(0.36, 0.06, 0.38, x, 0.43, 0.18, deck));
+  parts.push(box(0.34, 0.34, 0.46, -1.3, 0.57, 0.18, sheet), box(0.26, 0.12, 0.56, -1.28, 0.8, 0.18, sheet), box(0.14, 0.24, 0.16, -1.52, 0.62, 0.18, red), box(0.03, 0.34, 0.03, 1.5, 0.64, 0.18, sheet));
+  // The unloader on its portal, with its arm over the open hatch and the pipe down into it.
+  for (const x of [0.02, 0.38]) for (const z of [-0.5, -0.24]) parts.push(box(0.05, 0.72, 0.05, x, 0.5, z, steel));
+  parts.push(box(0.46, 0.07, 0.36, 0.2, 0.88, -0.37, steel), box(0.3, 0.22, 0.26, 0.2, 1.02, -0.4, sheet), box(0.07, 0.08, 0.86, 0.2, 1.2, -0.05, steel), box(0.05, 0.86, 0.05, 0.2, 0.8, 0.34, steel));
+  // The belt along the quay and the silos.
+  parts.push(box(1.5, 0.05, 0.1, -0.5, 0.5, -0.62, sheet));
+  for (const x of [-1.5, -1.02, 1.1, 1.52]) parts.push(round(0.21, 0.21, 1.15, x, 0.72, -0.74, stone, 18), round(0.05, 0.21, 0.12, x, 1.35, -0.74, sheet, 18));
+  parts.push(box(3.1, 0.06, 0.09, 0, 1.45, -0.74, sheet), box(0.12, 1.4, 0.12, -0.72, 0.75, -0.86, steel));
+  const lamps = [-1.4, -1.28, -1.16].map((x) => box(0.05, 0.035, 0.02, x, 0.8, 0.47, "#ffe2a8"));
+  for (const x of [-1.5, -0.4, 0.7, 1.52]) lamps.push(box(0.05, 0.05, 0.05, x, 0.42, -0.2, "#bfe6ff"));
+  lamps.push(box(0.04, 0.04, 0.04, 0.2, 1.3, -0.4, "#ff5030"));
+  return { body: mergeGeometries(parts), hot: mergeGeometries(lamps) };
+}
+/** Marks in one town would stand inside one another, so each steps aside from the ones before it. */
+export function spread(feet: THREE.Vector3[], gap: number, place: (x: number, z: number) => THREE.Vector3) {
+  feet.forEach((f, i) => {
+    for (let tries = 0; tries < 24; tries++) {
+      const near = feet.slice(0, i).find((g) => Math.hypot(g.x - f.x, g.z - f.z) < gap);
+      if (!near) break;
+      const a = tries * 2.4 + i;
+      f.copy(place(f.x + Math.cos(a) * 2, f.z + Math.sin(a) * 2));
+    }
+  });
+}
 /** A heap of ash, steeper on one side. */
 export function heap(): THREE.BufferGeometry {
   return paint(new THREE.ConeGeometry(1, 0.62, 20, 1).translate(0, 0.31, 0), "#ffffff");
@@ -97,7 +157,7 @@ export interface Columns {
   changed(): void;
 }
 /** What the records prove is solid; what they still allow is glass above it, up to a rim. */
-export function columns(feet: THREE.Vector3[]): Columns {
+export function columns(feet: THREE.Vector3[], go = new THREE.Color(0.07, 0.86, 0.68)): Columns {
   const n = feet.length;
   const g = new THREE.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, 0.5, 0);
   const own = [0, 1, 2, 3].map(() => new Float32Array(n)) as [Float32Array, Float32Array, Float32Array, Float32Array];
@@ -108,7 +168,7 @@ export function columns(feet: THREE.Vector3[]): Columns {
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    uniforms: { uTall: { value: 0.0165 }, uWide: { value: 1.35 } },
+    uniforms: { uTall: { value: 0.0165 }, uWide: { value: 1.35 }, uGo: { value: go } },
     vertexShader: `
 attribute float aLow, aHigh, aLit, aBad; uniform float uTall, uWide; varying float vY, vLow, vHigh, vLit, vBad, vEdge;
 void main() {
@@ -119,14 +179,14 @@ void main() {
   gl_Position = projectionMatrix * at;
 }`,
     fragmentShader: `
-varying float vY, vLow, vHigh, vLit, vBad, vEdge;
+uniform vec3 uGo; varying float vY, vLow, vHigh, vLit, vBad, vEdge;
 void main() {
   float w = max(fwidth(vY), 1e-4);
   float solid = 1.0 - smoothstep(vLow - w, vLow + w, vY);
   float rim = 1.0 - smoothstep(1.2 * w, 2.4 * w, vHigh - vY);
   float cut = (1.0 - smoothstep(1.0 * w, 2.0 * w, abs(vY - vLow))) * step(0.01, vLow);
-  vec3 go = vec3(0.07, 0.86, 0.68), no = vec3(1.25, 0.12, 0.04);
-  vec3 c = mix(mix(vec3(0.34, 0.46, 0.52), go, vLit), no, vBad);
+  vec3 no = vec3(1.25, 0.12, 0.04);
+  vec3 c = mix(mix(vec3(0.34, 0.46, 0.52), uGo, vLit), no, vBad);
   float a = mix(0.07 + 0.30 * vEdge * vEdge, 0.70 + 0.25 * vEdge, solid);
   // At its foot it lets the plant show through.
   a *= mix(0.45, 1.0, smoothstep(0.0, 3.5, vY));

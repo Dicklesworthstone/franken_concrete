@@ -10,7 +10,7 @@ import { calm, called } from "../../figures/country";
 import { slowly } from "../../models/slowly";
 import { records } from "../../records";
 import { makeGround } from "./country-land";
-import { columns, crowd, depot, glows, heap, kilnLine, onPhone } from "./country-marks";
+import { columns, crowd, depot, glows, heap, kilnLine, onPhone, spread } from "./country-marks";
 import { clamp, type Lab, type Look, mix, type Pin, room, smooth, V, type Stage } from "./stage";
 
 interface Scene {
@@ -53,15 +53,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const feet = c.plants.map((p) => place(ground.X(p[2]), ground.Z(p[3])));
   /** As wide as the root of its gas, so that the ground it covers goes with it. */
   const size = c.plants.map((p) => 0.5 + 1.25 * Math.sqrt(p[4] / 1e6));
-  // Plants in one town would stand inside one another, so each steps aside from the ones before it.
-  feet.forEach((f, i) => {
-    for (let tries = 0; tries < 24; tries++) {
-      const near = feet.slice(0, i).find((g) => Math.hypot(g.x - f.x, g.z - f.z) < 4.6);
-      if (!near) break;
-      const a = tries * 2.4 + i;
-      f.copy(place(f.x + Math.cos(a) * 2, f.z + Math.sin(a) * 2));
-    }
-  });
+  spread(feet, 4.6, place);
   onPhone(r.detail === "light");
   const { body, hot } = kilnLine();
   const lines = crowd(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.1, flatShading: true }), feet, size);
@@ -73,20 +65,11 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   /* ---------- Other marks, once their records are here ---------- */
   const marks: Mark[] = [];
   let layers: { terminals: ReturnType<typeof crowd>; ash: ReturnType<typeof crowd> } | undefined;
-  const flat = (lon: number, lat: number) => {
-    const rad = Math.PI / 180;
-    const [s1, s2] = [Math.sin(29.5 * rad), Math.sin(45.5 * rad)];
-    const n = (s1 + s2) / 2;
-    const k = Math.cos(29.5 * rad) ** 2 + 2 * n * s1;
-    const rho = (p: number) => (6371 * Math.sqrt(k - 2 * n * Math.sin(p * rad))) / n;
-    const t = n * (lon + 96) * rad;
-    return place(ground.X(rho(lat) * Math.sin(t)), ground.Z(rho(23) - rho(lat) * Math.cos(t)));
-  };
   const mainland = (x: any) => x.latitude && !["AK", "HI", "PR"].includes(x.state);
   const load = async () => {
     const [depots, power, twin] = await Promise.all([records.load("terminals"), records.load("ash"), records.load("plants")]);
     const terminals: any[] = depots.terminals.filter(mainland);
-    const spots = terminals.map((t) => flat(Number(t.longitude), Number(t.latitude)));
+    const spots = terminals.map((t) => ground.on(Number(t.longitude), Number(t.latitude)));
     terminals.forEach((t, i) =>
       marks.push({
         at: V(spots[i]!.x, spots[i]!.y + 2, spots[i]!.z),
@@ -99,7 +82,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const shut = new THREE.Color("#59606b");
     const white = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, emissive: "#1d3a4c" });
     const heaps: any[] = power.plants.filter((p: any) => mainland(p) && p.total);
-    const at = heaps.map((p) => flat(Number(p.longitude), Number(p.latitude)));
+    const at = heaps.map((p) => ground.on(Number(p.longitude), Number(p.latitude)));
     const tons = (v: string) => Math.round(Number(v) * 1000).toLocaleString("en-US");
     heaps.forEach((p, i) =>
       marks.push({ at: V(at[i]!.x, at[i]!.y + 1.5, at[i]!.z), html: `<b>${esc(p.name)}, ${p.state}</b><i>${tons(p.total)} tons of fly ash${p.sold ? `, ${tons(p.sold)} sold` : ""}</i>`, cls: "side", shown: () => !!scene?.ash }),
@@ -110,7 +93,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     };
     // Cement plants that report no kiln.
     const mills: any[] = twin.plants.filter((p: any) => mainland(p) && p.kiln === "none reported" && p.shown_as === "cement plant");
-    const yards = mills.map((p) => flat(Number(p.longitude), Number(p.latitude)));
+    const yards = mills.map((p) => ground.on(Number(p.longitude), Number(p.latitude)));
     mills.forEach((p, i) => marks.push({ at: V(yards[i]!.x, yards[i]!.y + 2, yards[i]!.z), html: `<b>${esc(calm(p.name))}</b><i>${p.controller ? `${esc(p.controller)}, ` : ""}reports no kiln</i>`, cls: "side", shown: () => true }));
     const others = crowd(depot(), white, yards, yards.map(() => 2.7), yards.map(() => new THREE.Color("#ffe2a8")));
     others.grow(1);

@@ -115,16 +115,16 @@ async function work(page: Page, name: string, id: string) {
   expect(/ran here in/.test((await fig.locator("[data-exit]").textContent()) ?? ""), `${name} ${id}: the engine never ran in the page`);
 }
 
-const FIGURES = ["rescue", "bridges", "cubic", "country", "tape", "repair", "day", "bridge", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
+const front = await fetch(`${base}/`).then((r) => r.text());
+const FIGURES = ["rescue", "bridges", "cubic", "country", ...(front.includes('id="fig-haul"') ? ["haul"] : []), "tape", "repair", "day", "bridge", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
 /** The ones with a scene to drag around in. */
 /** The scenes that need the physics module, which a build without it leaves out. */
 const MOVING = ["crossing", "mixer", "plant", "pour", "kiln"];
-const front = await fetch(`${base}/`).then((r) => r.text());
 const moving = MOVING.filter((id) => front.includes(`id="fig-${id}"`));
 if (moving.length < MOVING.length) notes.push(`Not on this page, for want of the physics module: ${MOVING.filter((id) => !moving.includes(id)).join(", ")}`);
 expect(!moving.length || moving.length === MOVING.length, `the page has only some of the moving scenes: ${moving.join(", ")}`);
 const MACHINES = ["breaks", ...moving];
-const LABS = ["bridges", "cubic", "country", ...MACHINES];
+const LABS = ["bridges", "cubic", "country", "haul", ...MACHINES];
 const third = (k: number) => [...FIGURES, ...MACHINES].filter((_, i) => i % 3 === k);
 const figures = (k: number) => async (browser: Browser, name: string) => {
   const v = await visit(browser, name, "/", k === 1 ? PHONE : DESK);
@@ -217,6 +217,7 @@ async function labs(browser: Browser, name: string) {
     ["cubic", /\$54\.76 is the least/],
     ["country", /Bloomsdale, MO made 3\.57 to 3\.95/],
     ["breaks", /700 psi of margin over 4,000/],
+    ...(FIGURES.includes("haul") ? [["haul", /at least 124\.9 km/] as [string, RegExp]] : []),
   ];
   for (const [id, text] of opens) {
     await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();

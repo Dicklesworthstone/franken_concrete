@@ -30,6 +30,8 @@ export interface Figure<S extends object = any, D = any> {
   run(ask: Ask, state: S, tell?: (data: D) => void): Promise<D>;
   /** What the 3D stage needs to know, when the figure has one. It is written into the page, so it stays small. */
   scene?(state: S, data: D): unknown;
+  /** A command that it can't do without. An engine compiled before there was one leaves the figure off the page. */
+  needs?: string;
   /** Set when `run` wants `ask.crew`. */
   crew?: boolean;
   /** One sentence saying what happened. It is read out when it changes. */
@@ -81,6 +83,8 @@ export interface Tables {
   mornings: { outages: number[]; slows: number[]; yards: number[][]; costs: number[][] };
   /** What two inputs come to, by transform and class: `evidence[via][a][b]`. */
   evidence: Record<string, Record<string, Record<string, string>>>;
+  /** What an average tonne of cement travels at least, in km, when one district or port is closed. */
+  losses: [name: string, km: number][];
 }
 export const tables: { load: () => Promise<Tables> } = { load: () => Promise.reject(Error("no tables")) };
 

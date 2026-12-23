@@ -18,11 +18,17 @@ export interface Detail {
   seg(n: number): number;
   /** Points closer than this become one, metres. */
   grain: number;
+  /** Keeps its curves round, though the fine parts are left off. */
+  round?: boolean;
 }
 export const FULL: Detail = { fine: true, seg: (n) => n, grain: 0 };
 /** Every part, with rounder ones thinned out: for a machine that is some 50 m away. */
 export const MIDDLE: Detail = { fine: true, seg: (n) => Math.max(6, Math.round(n * 0.4)), grain: 0.012 };
+/** For a small screen that comes close: no small parts, but round where it is round. */
+export const NEAR: Detail = { fine: false, round: true, seg: (n) => Math.max(6, Math.round(n * 0.4)), grain: 0.012 };
 export const LIGHT: Detail = { fine: false, seg: (n) => Math.max(5, Math.round(n * 0.26)), grain: 0.096 };
+/** Steps along a curve: `n` of them up close, `few` from far away. Always even, as the bands of a drum halve them. */
+export const stepsOf = (d: Detail, n: number, few: number): number => (d.fine ? n : d.round ? Math.max(few, 2 * Math.round(n * 0.31)) : few);
 
 /* ---------- One mesh for each moving part ---------- */
 

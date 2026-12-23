@@ -17,6 +17,8 @@ export interface Ground {
   Z(y: number): number;
   /** Height of the land at a place in map units. */
   at(X: number, Z: number): number;
+  /** Where a longitude and a latitude, in degrees, lie on it. */
+  on(lon: number, lat: number): THREE.Vector3;
   /** Its outlines as pairs of points on the ground, for all states or those of one district. */
   borders(district?: number): Float32Array;
   /** Lights a district up, and marks those whose records clash. */
@@ -143,6 +145,7 @@ export function* makeGround(c: Country, light: boolean): Generator<void, Ground>
     uFade: { value: 1 },
     uSun: { value: new THREE.Vector3(-0.84, 0.42, -0.34).normalize() },
     uInk: { value: new THREE.Color(INK) },
+    uShown: { value: new THREE.Color().setHex(INK, THREE.LinearSRGBColorSpace) },
     uCell: { value: new THREE.Vector2(1 / chart.canvas.width, 1 / chart.canvas.height) },
   };
   const material = new THREE.ShaderMaterial({
@@ -150,7 +153,7 @@ export function* makeGround(c: Country, light: boolean): Generator<void, Ground>
     uniforms,
     vertexShader: "varying vec2 vUv; varying vec3 vAt; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
     fragmentShader: `
-uniform sampler2D uRelief, uChart, uMarks, uBefore; uniform float uFade; uniform vec3 uSun, uInk; uniform vec2 uCell;
+uniform sampler2D uRelief, uChart, uMarks, uBefore; uniform float uFade; uniform vec3 uSun, uInk, uShown; uniform vec2 uCell;
 varying vec2 vUv; varying vec3 vAt;
 void main() {
   vec4 g = texture2D(uRelief, vUv);
@@ -190,6 +193,8 @@ void main() {
   gl_FragColor = vec4(mix(uInk, color, edge.x * edge.y), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  // The page's dark isn't toned like the map is, so the last of the fade goes to that colour as it is shown.
+  gl_FragColor.rgb = mix(uShown, gl_FragColor.rgb, smoothstep(0.0, 0.08, edge.x * edge.y));
 }`,
   });
   const every = light ? 2 : 1;
@@ -221,6 +226,17 @@ void main() {
     X,
     Z,
     at,
+    // The projection that `data/make.py` drew the map with: Albers, true along 29.5° and 45.5° north.
+    on(lon, lat) {
+      const rad = Math.PI / 180;
+      const [s1, s2] = [Math.sin(29.5 * rad), Math.sin(45.5 * rad)];
+      const n = (s1 + s2) / 2;
+      const k = Math.cos(29.5 * rad) ** 2 + 2 * n * s1;
+      const rho = (p: number) => (6371 * Math.sqrt(k - 2 * n * Math.sin(p * rad))) / n;
+      const t = n * (lon + 96) * rad;
+      const [x, z] = [X(rho(lat) * Math.sin(t)), Z(rho(23) - rho(lat) * Math.cos(t))];
+      return new THREE.Vector3(x, at(x, z), z);
+    },
     borders(district) {
       const out: number[] = [];
       for (const [own, ...flat] of c.states) {

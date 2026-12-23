@@ -145,7 +145,7 @@ function* silhouette(root: THREE.Object3D): Generator<void, THREE.BufferGeometry
 export async function makeTrucks(count: number, detail: "full" | "light", standing: Spot[]): Promise<Trucks> {
   const coarse = await slowly(mixerParts({ detail: "light" }));
   await breathe();
-  const model = await slowly(mixerParts({ detail: detail === "light" ? "light" : "middle" }));
+  const model = await slowly(mixerParts({ detail: detail === "light" ? "near" : "middle" }));
   const group = new THREE.Group();
   const many = (g: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], n: number) => {
     const to = new THREE.InstancedMesh(g, m, n);

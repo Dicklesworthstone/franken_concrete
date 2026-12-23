@@ -6,12 +6,15 @@ import { LENGTH, place } from "./client/routes";
 import { run } from "./client/wasi";
 import bridge, { allowed } from "./figures/bridge";
 import { CARDS } from "./cards";
+import { deal, lotsOf, nearest, sitesOf, supply, type Table } from "./client/labs/haul-plan";
+import { knows } from "./data";
 import bridges from "./figures/bridges";
 import calcine from "./figures/calcine";
 import country from "./figures/country";
 import cubic from "./figures/cubic";
 import dependence from "./figures/dependence";
-import type { Ask } from "./figures/lib";
+import haul from "./figures/haul";
+import { tables, type Ask } from "./figures/lib";
 import rawmix, { saturation } from "./figures/rawmix";
 import repair from "./figures/repair";
 import rescue from "./figures/rescue";
@@ -19,7 +22,7 @@ import season from "./figures/season";
 import { records } from "./records";
 import { calm, play, type Day } from "./scenarios/day";
 
-const archived = ["plants", "terminals", "ash", "weather"];
+const archived = ["plants", "terminals", "ash", "weather", "haul"];
 records.load = async (name) => JSON.parse(readFileSync(join(import.meta.dir, archived.includes(name) ? "../../archive/twin" : "../data", `${name}.json`), "utf8"));
 
 const wasm = readFileSync(resolve(import.meta.dir, "../engine/dist/fconc.wasm"));
@@ -155,6 +158,44 @@ test("two federal tables bound 90 plants, and Florida’s clash", async () => {
   expect(d.c.plants).toHaveLength(90);
   expect(country.say(country.state, d)).toContain("Bloomsdale, MO made 3.57 to 3.95 million tonnes.");
   expect(d.found.flatMap((f: any, i: number) => (f.bounds ? [] : [d.c.districts[i][0]]))).toEqual(["Florida"]);
+});
+
+test.skipIf(!knows.has("twin haul"))("the haul scene ships what the engine says, with everything open and with a district closed", async () => {
+  says("all 68 million tonnes from 94 plants and 34 ports to 3,108 counties");
+  // The ranking of closures is worked out when the site is built, and plays no part in the plan.
+  tables.load = async () => ({ losses: [] }) as any;
+  const table: Table = await records.load("haul");
+  const count = (kind: string) => table.origins.filter((o) => o.kind === kind);
+  expect([count("plants").flatMap((o) => o.sites).length, count("port").length, table.places.length]).toEqual([94, 34, 3108]);
+  const walk = nearest(table, sitesOf(table));
+  let step = walk.next();
+  while (!step.done) step = walk.next();
+  const near = step.value;
+  const takes = table.places.map((p) => Number(p[2]));
+  const all = takes.reduce((a, b) => a + b, 0);
+  expect(Math.round(all / 1e6)).toBe(68);
+  const lots = lotsOf(takes);
+  for (const without of ["all", "California", "Florida"]) {
+    const state = { ...haul.state, without };
+    const d: any = await haul.run(ask, state);
+    const now = Object.fromEntries(d.now.origins.map((o: any) => [o.name, o]));
+    const open = table.origins.map((o) => (o.name === without ? undefined : now[o.name]));
+    const legs = supply(near, open.map((o) => o?.value), open.map((o) => o?.tonnes), takes);
+    const sent = new Float64Array(table.origins.length);
+    let km = 0;
+    legs.forEach((leg, j) => {
+      let got = 0;
+      for (const [i, t] of leg) ((sent[i]! += t), (got += t), (km += t * near.km[i * near.counties + j]!));
+      expect(got).toBeCloseTo(takes[j]!, 3);
+    });
+    open.forEach((o, i) => expect(Math.abs(sent[i]! - (o?.tonnes ?? 0)), `${table.origins[i]!.name} without ${without}`).toBeLessThan(1));
+    // The engine prints the values and the mean to a tenth of a kilometre.
+    expect(Math.abs(km / all - d.now.mean), `the mean haul without ${without}`).toBeLessThan(0.11);
+    // Drawn in lots, no origin is out by more than two of them.
+    const drawn = new Float64Array(table.origins.length);
+    deal(legs, lots).forEach((i, l) => (drawn[i]! += lots.tons[l]!));
+    open.forEach((o, i) => expect(Math.abs(drawn[i]! - (o?.tonnes ?? 0))).toBeLessThan(50_000));
+  }
 });
 
 test("trucks in the opening keep to its roads, never jump, and don’t share a parking spot", () => {

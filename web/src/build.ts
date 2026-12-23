@@ -10,7 +10,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { CARDS } from "./cards";
 import type { Found } from "./client/chrome";
 import { run } from "./client/wasi";
-import { engineDir, fixtures, refusals, verbs } from "./data";
+import { engineDir, fixtures, knows, refusals, verbs } from "./data";
 import { tables, type Ask, type Figure } from "./figures/lib";
 import { chapters, hero, home, nav } from "./home";
 import { origin, shell, type Picture, type Shell } from "./layout";
@@ -18,7 +18,7 @@ import type { Machine } from "./machines/lib";
 import { machines, moves, stills } from "./parts";
 import { records } from "./records";
 import { calm, play } from "./scenarios/day";
-import { worked, type Worked } from "./tables";
+import { losses, worked, type Worked } from "./tables";
 import { FIRST, needsDisk, REAL, terminal } from "./terminal";
 
 const root = resolve(import.meta.dir, "..");
@@ -51,7 +51,7 @@ const ask: Ask = async (args, files = {}) => {
 
 /* ---------- The figures, drawn once by the engine ---------- */
 const only = process.env.ONLY?.split(",");
-const known = only ? ({ mornings: {}, evidence: {} } as Worked) : await worked(ask, hash(wasm));
+const known = only ? ({ mornings: {}, evidence: {}, losses: only.includes("haul") ? await losses(ask) : [] } as unknown as Worked) : await worked(ask, hash(wasm));
 tables.load = async () => known;
 /** Our own extracts lie in `data/`; the rest are the project's archives, read as they are. */
 const recordFiles: Record<string, string> = {
@@ -62,6 +62,7 @@ const recordFiles: Record<string, string> = {
   terminals: "../archive/twin/terminals.json",
   ash: "../archive/twin/ash.json",
   weather: "../archive/twin/weather.json",
+  haul: "../archive/twin/haul.json",
   mugher: "../workers/fsim/reference/kiln-mugher.json",
 };
 const record = (name: string) => JSON.parse(readFileSync(join(root, recordFiles[name]!), "utf8"));
@@ -73,11 +74,13 @@ const within = (folder: string, shared: string) =>
     .map((f) => f.slice(0, -3))
     .sort();
 const figureDir = join(root, "src/figures");
-const names = within("figures", "lib.ts");
+const names: string[] = [];
 const machineNames = within("machines", "lib.ts");
 for (const name of machineNames) machines.set(name, (await import(join(root, "src/machines", `${name}.ts`))).default as Machine);
-for (const name of names) {
+for (const name of within("figures", "lib.ts")) {
   const spec = (await import(join(figureDir, `${name}.ts`))).default as Figure;
+  if (spec.needs && !knows.has(spec.needs)) continue;
+  names.push(name);
   const data = await spec.run(ask, spec.state);
   stills.set(name, { spec, exit: last, say: spec.say(spec.state, data), view: spec.view(spec.state, data), shot: spec.shot(spec.state, data), scene: spec.scene?.(spec.state, data), data });
 }
@@ -130,7 +133,7 @@ const define = Object.fromEntries(
   Object.entries({
     REFUSALS: later("refusals", refusals.map((r) => [r.code, r.name, r.meaning, r.fix, r.planned ? 1 : 0])),
     FIXTURES: later("fixtures", { ...fixtures, ...real }),
-    TABLES: later("tables", { mornings: known.mornings, evidence: known.evidence }),
+    TABLES: later("tables", { mornings: known.mornings, evidence: known.evidence, losses: known.losses }),
     SEARCH: later("search", found),
     RECORDS: Object.fromEntries(Object.keys(recordFiles).map((name) => [name, later(name, record(name))])),
     ENGINE_WASM: wasmPath,

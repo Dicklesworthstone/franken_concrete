@@ -18,7 +18,7 @@ import { drumParts, LIP, type DrumPaint } from "./mixer-drum";
 import { driveParts } from "./mixer-drive";
 import { makeLoad, middleOf, resting, type Filled, type Load } from "./mixer-load";
 import { makeRollers, rearParts } from "./mixer-rear";
-import { FULL, LIGHT, MIDDLE, pipe, weld, type Detail } from "./pump-parts";
+import { FULL, LIGHT, MIDDLE, NEAR, pipe, weld, type Detail } from "./pump-parts";
 import { WEAR, WHEEL, bright, chassis, sides, turn } from "./running";
 import { atOnce } from "./slowly";
 
@@ -68,7 +68,7 @@ export const TRAVEL: MixerPose = {
 const POURING: MixerPose = { ...TRAVEL, swing: 28 * deg, slope: 21 * deg, fold: 1, extensions: 1, ladder: 1, pusher: 1 };
 
 export interface MixerOptions {
-  detail?: "full" | "middle" | "light";
+  detail?: "full" | "middle" | "near" | "light";
   cab?: string;
   drum?: DrumPaint;
   /** Saws a window in the gearbox. */
@@ -100,7 +100,7 @@ const ROLL = v3(0, 0.95, -0.6);
 export const makeMixer = (options: MixerOptions = {}): Mixer => atOnce(mixerParts(options));
 /** The same truck a part at a time, for `slowly`. */
 export function* mixerParts(options: MixerOptions = {}): Generator<void, Mixer> {
-  const d: Detail = { light: LIGHT, middle: MIDDLE, full: FULL }[options.detail ?? "full"];
+  const d: Detail = { light: LIGHT, near: NEAR, middle: MIDDLE, full: FULL }[options.detail ?? "full"];
   const look: DrumPaint = options.drum ?? { body: "#ebe9e1", band: "#f0ae14" };
   const cab = paint(options.cab ?? "#ebe9e1", { rough: 0.35, coat: 1 });
   const lens = lenses();
@@ -294,7 +294,7 @@ function waterTank(g: THREE.Object3D, d: Detail) {
 export function exhibit(option: string, renderer?: THREE.WebGLRenderer) {
   const has = (word: string) => option.includes(word);
   if (renderer) renderer.localClippingEnabled = true;
-  const mixer = makeMixer({ detail: has("light") ? "light" : has("middle") ? "middle" : "full", gears: has("gears"), cut: has("cut"), pose: has("pour") ? POURING : TRAVEL });
+  const mixer = makeMixer({ detail: has("light") ? "light" : has("near") ? "near" : has("middle") ? "middle" : "full", gears: has("gears"), cut: has("cut"), pose: has("pour") ? POURING : TRAVEL });
   if (has("cut")) mixer.set({ cut: middleOf(8.41).at });
   if (has("loaded")) mixer.set({ load: 8.41, lies: resting(8.41, 0.3) });
   if (has("tip")) mixer.set({ hopper: 1 });
