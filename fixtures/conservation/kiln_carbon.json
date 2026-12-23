@@ -1,0 +1,340 @@
+{
+ "schema": "fconc.conservation.scenario.v1",
+ "species": [
+  {
+   "id": "CaCO3",
+   "atoms": {
+    "Ca": "1",
+    "C": "1",
+    "O": "3"
+   }
+  },
+  {
+   "id": "CaO",
+   "atoms": {
+    "Ca": "1",
+    "O": "1"
+   }
+  },
+  {
+   "id": "C-coal",
+   "atoms": {
+    "C": "1"
+   }
+  },
+  {
+   "id": "C-waste",
+   "atoms": {
+    "C": "1"
+   }
+  },
+  {
+   "id": "O2",
+   "atoms": {
+    "O": "2"
+   }
+  },
+  {
+   "id": "CO2",
+   "atoms": {
+    "C": "1",
+    "O": "2"
+   }
+  }
+ ],
+ "reactions": [
+  {
+   "id": "calcination",
+   "stoichiometry": {
+    "CaCO3": "-1",
+    "CaO": "1",
+    "CO2": "1"
+   },
+   "enthalpy_claim": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+  },
+  {
+   "id": "burn-coal",
+   "stoichiometry": {
+    "C-coal": "-1",
+    "O2": "-1",
+    "CO2": "1"
+   },
+   "enthalpy_claim": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+  },
+  {
+   "id": "burn-waste",
+   "stoichiometry": {
+    "C-waste": "-1",
+    "O2": "-1",
+    "CO2": "1"
+   },
+   "enthalpy_claim": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+  }
+ ],
+ "opening": [
+  {
+   "compartment": "kiln",
+   "species": "CaCO3",
+   "moles": "11500"
+  },
+  {
+   "compartment": "kiln",
+   "species": "C-coal",
+   "moles": "6000"
+  },
+  {
+   "compartment": "kiln",
+   "species": "C-waste",
+   "moles": "1000"
+  },
+  {
+   "compartment": "kiln",
+   "species": "O2",
+   "moles": "7000"
+  }
+ ],
+ "transitions": [
+  {
+   "cause": "1111111111111111111111111111111111111111111111111111111111111111",
+   "flows": [],
+   "transfers": [],
+   "reactions": [
+    {
+     "reaction": "calcination",
+     "compartment": "kiln",
+     "moles": "11400"
+    },
+    {
+     "reaction": "burn-coal",
+     "compartment": "kiln",
+     "moles": "6000"
+    },
+    {
+     "reaction": "burn-waste",
+     "compartment": "kiln",
+     "moles": "1000"
+    }
+   ],
+   "closing": [
+    {
+     "compartment": "kiln",
+     "species": "C-coal",
+     "moles": "0"
+    },
+    {
+     "compartment": "kiln",
+     "species": "C-waste",
+     "moles": "0"
+    },
+    {
+     "compartment": "kiln",
+     "species": "CO2",
+     "moles": "18400"
+    },
+    {
+     "compartment": "kiln",
+     "species": "CaCO3",
+     "moles": "100"
+    },
+    {
+     "compartment": "kiln",
+     "species": "CaO",
+     "moles": "11400"
+    },
+    {
+     "compartment": "kiln",
+     "species": "O2",
+     "moles": "0"
+    }
+   ],
+   "energy": [],
+   "deliveries": [],
+   "journals": []
+  },
+  {
+   "cause": "2222222222222222222222222222222222222222222222222222222222222222",
+   "flows": [],
+   "transfers": [
+    {
+     "species": "CaCO3",
+     "from": "kiln",
+     "to": "clinker",
+     "moles": "40"
+    },
+    {
+     "species": "CaO",
+     "from": "kiln",
+     "to": "clinker",
+     "moles": "11400"
+    },
+    {
+     "species": "CaCO3",
+     "from": "kiln",
+     "to": "dust",
+     "moles": "60"
+    }
+   ],
+   "reactions": [],
+   "closing": [
+    {
+     "compartment": "clinker",
+     "species": "CaCO3",
+     "moles": "40"
+    },
+    {
+     "compartment": "clinker",
+     "species": "CaO",
+     "moles": "11400"
+    },
+    {
+     "compartment": "dust",
+     "species": "CaCO3",
+     "moles": "60"
+    },
+    {
+     "compartment": "kiln",
+     "species": "CaCO3",
+     "moles": "0"
+    },
+    {
+     "compartment": "kiln",
+     "species": "CaO",
+     "moles": "0"
+    }
+   ],
+   "energy": [],
+   "deliveries": [],
+   "journals": []
+  },
+  {
+   "cause": "3333333333333333333333333333333333333333333333333333333333333333",
+   "flows": [
+    {
+     "compartment": "kiln",
+     "species": "CO2",
+     "boundary": "stack",
+     "direction": "Output",
+     "moles": "9200",
+     "evidence": "333333333333333333333333333333333333333333333333333333333333333f"
+    }
+   ],
+   "transfers": [
+    {
+     "species": "CO2",
+     "from": "kiln",
+     "to": "capture plant",
+     "moles": "9200"
+    }
+   ],
+   "reactions": [],
+   "closing": [
+    {
+     "compartment": "capture plant",
+     "species": "CO2",
+     "moles": "9200"
+    },
+    {
+     "compartment": "kiln",
+     "species": "CO2",
+     "moles": "0"
+    }
+   ],
+   "energy": [],
+   "deliveries": [],
+   "journals": []
+  },
+  {
+   "cause": "4444444444444444444444444444444444444444444444444444444444444444",
+   "flows": [
+    {
+     "compartment": "capture plant",
+     "species": "CO2",
+     "boundary": "vent",
+     "direction": "Output",
+     "moles": "200",
+     "evidence": "444444444444444444444444444444444444444444444444444444444444444f"
+    }
+   ],
+   "transfers": [
+    {
+     "species": "CO2",
+     "from": "capture plant",
+     "to": "well",
+     "moles": "9000"
+    }
+   ],
+   "reactions": [],
+   "closing": [
+    {
+     "compartment": "capture plant",
+     "species": "CO2",
+     "moles": "0"
+    },
+    {
+     "compartment": "well",
+     "species": "CO2",
+     "moles": "9000"
+    }
+   ],
+   "energy": [],
+   "deliveries": [],
+   "journals": []
+  }
+ ],
+ "quantizations": [],
+ "observations": [],
+ "carbon": {
+  "period": "one tonne of clinker",
+  "denominator": "tonne_clinker",
+  "origins": {
+   "calcination": "process_raw_carbonate",
+   "burn-coal": "fossil_fuel",
+   "burn-waste": {
+    "fossil_fuel": "0.6",
+    "biogenic_fuel": "0.4"
+   }
+  },
+  "states": [
+   {
+    "compartment": "kiln",
+    "species": "CaCO3",
+    "state": "feed"
+   },
+   {
+    "compartment": "kiln",
+    "species": "C-coal",
+    "state": "feed"
+   },
+   {
+    "compartment": "kiln",
+    "species": "C-waste",
+    "state": "feed"
+   },
+   {
+    "compartment": "kiln",
+    "species": "CO2",
+    "state": "gas"
+   },
+   {
+    "compartment": "clinker",
+    "species": "CaCO3",
+    "state": "clinker"
+   },
+   {
+    "compartment": "dust",
+    "species": "CaCO3",
+    "state": "product:ckd"
+   },
+   {
+    "compartment": "capture plant",
+    "species": "CO2",
+    "state": "captured"
+   },
+   {
+    "compartment": "well",
+    "species": "CO2",
+    "state": "stored"
+   }
+  ]
+ }
+}

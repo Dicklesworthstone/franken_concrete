@@ -3,9 +3,10 @@
 use super::exact;
 use fconc_core::blake3::ContentHash;
 use fconc_core::gaterec::json::Json;
+use fconc_ledger::conservation::carbon::{CarbonReport, ElementalCarbon, SpeciesMass};
 use fconc_ledger::conservation::*;
 
-pub(super) fn encode(audit: Audit, input_digest: ContentHash) -> Json {
+pub(super) fn encode(audit: Audit, carbon: Option<&CarbonReport>, input_digest: ContentHash) -> Json {
     Json::obj(vec![
         ("scope", Json::str("SuppliedSimConservation")),
         ("input_digest", Json::Str(input_digest.to_hex())),
@@ -18,13 +19,24 @@ pub(super) fn encode(audit: Audit, input_digest: ContentHash) -> Json {
         ("transitions", Json::Arr(audit.transitions.iter().map(transition).collect())),
         ("quantizations", Json::Arr(audit.quantizations.iter().map(quantization).collect())),
         ("observations", Json::Arr(audit.observations.iter().map(observation).collect())),
+        ("carbon", carbon.map_or(Json::Null, carbon_report)),
         ("limitations", Json::Arr([
             "Supplied Sim formulas, reaction rows, opening inventory and evidence references; no matdb admission or source authentication.",
             "Exact modeled balances and explicit delivery/posting identities; no physical feasibility, thermodynamic sufficiency, payment or settlement claim.",
             "Energy closes on declared HHV or LHV; enthalpy claim references do not automatically introduce reaction heat.",
             "Observational residuals have no causal attribution or statistical discrepancy-case admission; a separating-measurement model is required.",
+            "The origins and states of carbon are the scenario's own statements. No credit, CO2e or avoided emission follows from them.",
             "No durable publication, operational action, independent certificate or real-world authority.",
         ].iter().map(|value| Json::str(value)).collect())),
+    ])
+}
+
+fn carbon_report(report: &CarbonReport) -> Json {
+    Json::obj(vec![
+        ("mass_unit", Json::str("kg")),
+        ("total", exact(report.total)),
+        ("states", Json::Arr(report.states.iter().map(ElementalCarbon::to_json).collect())),
+        ("flows", Json::Arr(report.flows.iter().map(SpeciesMass::to_json).collect())),
     ])
 }
 

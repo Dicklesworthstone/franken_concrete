@@ -8,6 +8,7 @@
 //! Species and element values use exact moles. Energy uses 10^-8 J, delivery identities use
 //! micrograms, and postings use declared currency/price-year minor units. Volume is not conserved.
 
+pub mod carbon;
 mod checks;
 mod chemistry;
 mod model;

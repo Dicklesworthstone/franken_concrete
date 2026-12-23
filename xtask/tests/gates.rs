@@ -2638,7 +2638,7 @@ fn gate_cons_01_fuzzed_commits_and_known_answers() {
     for want in [
         "560.29 kg CaO + 439.71 kg CO₂ = 1000 kg; carbon 120.003 kg before and after; CO₂/CaO 0.784799, 0.785",
         "the second table gives 120.007 kg carbon and fails",
-        "planted deletion refused 226",
+        "ElementalCarbon 120.003 kg in the gas, then 96.002 kg of it captured, then stored; planted deletion refused 226",
         "a draw on an empty plug both refused 226",
         "physical residual 7 (0.7%), attribution refused 213",
         "the water receipt unlinked refuses 227",
@@ -2755,19 +2755,29 @@ fn gate_post_01_identity_and_discount_fixtures() {
 }
 
 /// GATE-KILN-SPECIES-01, M0 leg (P3A §14.4, §14.9; IR-22): Eq. H-3 as P2, P3A and App D state it, against
-/// fconc_core::kiln; KAT-KILN-03/04; the element-closure fuzz. Three planted records are each named: App D's MgO
-/// constant drifting to the molar 1.0919, Eq. H-3 computed on the molar path, and a capture that deletes its CO₂.
+/// fconc_core::kiln; KAT-KILN-03/04; the element-closure fuzz; the carbon records of the ledger. Five planted records
+/// are each named: App D's MgO constant drifting to the molar 1.0919, Eq. H-3 computed on the molar path, a capture that
+/// deletes its CO₂, coal reported as biomass, and carbon records that leave out what went into the air.
 #[test]
 fn gate_kiln_species_01_formula_kats_and_closure() {
     use fconc_core::kiln::{Calcination, CarbonateFeed, ClinkerChemistry, H3Factor};
     use fconc_core::units::Rational;
+    use fconc_core::units::measure::Co2Origin;
+    use fconc_ledger::conservation::carbon::{CarbonState, report};
+    use xtask::kiln_gate::carbon::{RECORDS, check_carbon, check_carbon_with};
     use xtask::kiln_gate::{FORMULA_SOURCES, Kiln, SEED, SOURCES, check_kiln, check_kiln_with};
     let texts: Vec<(&str, String)> =
         FORMULA_SOURCES.iter().map(|p| (*p, std::fs::read_to_string(root().join(p)).unwrap())).collect();
-    let run = check_kiln(SEED, 1_000, &texts);
+    let mut run = check_kiln(SEED, 1_000, &texts);
+    let plan = std::fs::read_to_string(root().join(RECORDS)).unwrap();
+    check_carbon(&mut run, SEED, 200, &plan);
     assert!(run.violations.is_empty(), "{:?}", run.violations);
     let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
     for want in [
+        "sum 0, runs whose carbon does not add up to the carbon that went in 0",
+        "have the fields of P3C §24.4, and SpeciesMass takes its 5 directions",
+        "as records: 120.003 kg carbon",
+        "43.97 kg CO₂ emitted and 395.74 kg stored, each equal to fconc_core::kiln",
         "parses to one tree: EF_cli = (CaO − ncCaO) × 0.785 + (MgO − ncMgO) × 1.092",
         "CO₂/CaO 0.784799 → 0.785, CO₂/MgO 1.09193 → 1.092",
         "Ca 40.08 gives 0.784771 and fails",
@@ -2814,8 +2824,32 @@ fn gate_kiln_species_01_formula_kats_and_closure() {
             .map(|k| Calcination { stored_co2_kg: Rational::ZERO, stored_carbon_kg: Rational::ZERO, ..k })
     };
     let neg = check_kiln_with(SEED, 100, &texts, &Kiln { h3: real.h3, model: real.model, calcine: &deleting });
-    let want = ["ElementBalanceBroken", "KilnDiffersFromOracle", "KnownAnswerMismatch"].into_iter().collect();
+    let want: std::collections::BTreeSet<&str> =
+        ["ElementBalanceBroken", "KilnDiffersFromOracle", "KnownAnswerMismatch"].into_iter().collect();
     assert_eq!(names(&neg), want, "{:?}", neg.violations);
+
+    // Coal reported as biomass, which would flatter every plant: only the gate's own sum by origin can tell.
+    let mut green = CheckRun::default();
+    check_carbon_with(&mut green, SEED, 20, &plan, &|chemistry, opening, events, accounts, ledger| {
+        report(chemistry, opening, events, accounts, ledger).map(|mut told| {
+            for flow in told.flows.iter_mut().filter(|flow| flow.origin == Co2Origin::FossilFuel) {
+                flow.origin = Co2Origin::BiogenicFuel;
+                flow.basis.origin = Co2Origin::BiogenicFuel;
+            }
+            told
+        })
+    });
+    assert_eq!(names(&green), ["KilnDiffersFromOracle"].into_iter().collect(), "{:?}", green.violations);
+
+    // Carbon records that leave out what went into the air.
+    let mut silent = CheckRun::default();
+    check_carbon_with(&mut silent, SEED, 20, &plan, &|chemistry, opening, events, accounts, ledger| {
+        report(chemistry, opening, events, accounts, ledger).map(|mut told| {
+            told.states.retain(|row| row.state != CarbonState::Gas);
+            told
+        })
+    });
+    assert_eq!(names(&silent), want, "{:?}", silent.violations);
     record_pair("GATE-KILN-SPECIES-01", "gate-kiln-species-01", &SOURCES, &run, &neg);
 }
 

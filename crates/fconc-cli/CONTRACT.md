@@ -122,10 +122,12 @@ economic linkage. See `fixtures/econ/fx_disc_01.json`, `fixtures/econ/multi_expo
 `fixtures/econ/partial_settlement.json`.
 
 `ledger audit` checks immutable species/reaction definitions, exact boundary flows, paired internal transfers,
-reaction extents and every touched closing stock. It reports species and element balances, distinct HHV/LHV
-energy checks, delivery reconciliation and balanced monetary postings. Observed readings remain intact: raw,
-arithmetic and physical residuals are reported separately, with quantization receipts tied to their causes.
-It writes no journal. See `fixtures/conservation/calcination_capture.json` and `observed_scale_bias.json`.
+reaction extents and every touched closing stock. It reports species and element balances, distinct HHV/LHV energy
+checks, delivery reconciliation and balanced monetary postings. Observed readings remain intact: raw, arithmetic and
+physical residuals are reported separately, with quantization receipts tied to their causes. With a `carbon` section
+the answer also holds the carbon by state and the CO₂ of each movement by origin; without one its `carbon` is null. It
+writes no journal. See `calcination_capture.json`, `observed_scale_bias.json` and `kiln_carbon.json` in
+`fixtures/conservation/`.
 
 `forecast replay` requires both registered forecasts for every expected series/period pair, including pairs
 whose resolution is null. It validates shared targets, cutoff, horizon, score levels and weights, and checks

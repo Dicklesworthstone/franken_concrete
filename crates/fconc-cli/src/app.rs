@@ -809,6 +809,9 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                             "ledger audit uses schema fconc.conservation.scenario.v1 with species formulas, reaction rows, opening stocks, transitions, quantizations and observations. Every touched species and element must close; raw observations are preserved and causal attribution is not invented.",
                         ),
                         Json::str(
+                            "An optional carbon section names the period, what the masses are per (denominator), the origin of the CO2 that each reaction makes, and the state of the carbon in each stock: feed, clinker, gas, captured, stored or product:STREAM. The answer's carbon then holds the kilograms of carbon in each state and the CO2 of every movement by origin. See fixtures/conservation/kiln_carbon.json.",
+                        ),
+                        Json::str(
                             "forecast replay uses schema FMT-FORECAST-REPLAY-1. Every expected series/period cell needs candidate and baseline registrations and a resolution field, explicitly null when unresolved. Partial periods have no complete mean; the full-panel mean requires every outcome.",
                         ),
                         Json::str(

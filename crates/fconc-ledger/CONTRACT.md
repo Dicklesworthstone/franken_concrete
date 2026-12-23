@@ -140,6 +140,27 @@ and forged/reused/misapplied rounding evidence. This is supplied Sim arithmetic 
 sealer authority or completed million-case/cross-ISA gate. The ordinary opaque journal API does not infer
 conservation semantics from arbitrary event bytes.
 
+## Carbon by state, CO₂ by origin (plan §24.4; GATE-KILN-SPECIES-01)
+
+`conservation::carbon::report` replays a scenario and returns the plan's two records. The caller supplies `Accounts`:
+a name for the period, what the masses are per, the origin of the CO₂ that each reaction makes (or a mix with exact
+shares), and the state of the carbon in each stock.
+
+- `ElementalCarbon` is the carbon in one state at the end: feed, clinker, gas, captured, stored, or a product with its
+  stream. The states always add up to the carbon that the scenario began with or took in. What went into the air
+  counts as gas.
+- `SpeciesMass` is one movement of CO₂ or CO from one origin: emitted, captured, stored, utilized or leaked. What is
+  captured and then stored has a record for each move.
+- A gas stock is taken as well mixed, so what leaves it has its origins in proportion. Inside one event the reactions
+  come first, then transfers and outflows in the order listed.
+- What leaves the capture plant or the storage without reaching storage or a product counts as leaked.
+
+It refuses 161 for a gas without an origin, also one that is there from the start or comes in from outside, and 226
+for carbon in a stock without a state. Masses are exact fractions of a kilogram, so nothing is rounded. Each record
+names the digest of its scenario and the event behind it, and can be read back with `from_json`. CH₄ and N₂O are left
+out: the plan's atomic-weight table has no hydrogen or nitrogen. The origins are the caller's statements. No credit,
+CO₂e or avoided emission follows from them.
+
 ## Durable conserved Sim inventory
 
 Run the following from the workspace root, supplying a new path whose parent already exists:

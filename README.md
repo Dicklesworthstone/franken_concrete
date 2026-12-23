@@ -1542,6 +1542,7 @@ cargo run --locked -p fconc-cli -- econ replay --input fixtures/econ/multi_expos
 cargo run --locked -p fconc-cli -- econ replay --input fixtures/econ/fx_disc_01.json
 cargo run --locked -p fconc-cli -- econ replay --input fixtures/econ/partial_settlement.json
 cargo run --locked -p fconc-cli -- ledger audit --input fixtures/conservation/calcination_capture.json
+cargo run --locked -p fconc-cli -- ledger audit --input fixtures/conservation/kiln_carbon.json
 cargo run --locked -p fconc-cli -- forecast replay --input fixtures/forecast/paired_replay.json
 ```
 
@@ -1582,6 +1583,13 @@ observations remain unchanged: a **+0.7%** scale discrepancy is reported, with c
 Verified half-even arithmetic receipts are reported separately; they cannot be reused or supplied as a plug.
 When observations exist, each supplied nonzero receipt must be linked to the nonnegative exact reading it
 produced. The schema marker is `fconc.conservation.scenario.v1`.
+
+**Where a kiln's carbon goes.** A scenario may say where the carbon of each fuel and mineral comes from. The audit
+then reports the carbon at the end (clinker, kiln dust, air, capture plant, storage) and the CO₂ of every move by
+origin: limestone, fossil fuel or biomass. `kiln_carbon.json` burns coal and a partly biogenic waste fuel for one
+tonne of clinker, captures half of the CO₂ and loses a little of it. Do not add the moves up: a kilogram that is
+captured and then stored has a row for each. Without the origin of one fuel the audit reports nothing and refuses. The
+origins are the scenario's own statements, and no credit or CO₂e follows from them.
 
 **Paired forecast scorecards.** `forecast replay` requires a complete declared series-by-period panel of candidate
 and baseline registrations. It preserves original registration/build/source SHA-256 references and refuses

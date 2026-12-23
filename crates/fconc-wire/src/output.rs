@@ -219,6 +219,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "transitions",
             "quantizations",
             "observations",
+            "carbon",
             "limitations",
         ],
         "FMT-FORECAST-SCORECARD-1" => &[

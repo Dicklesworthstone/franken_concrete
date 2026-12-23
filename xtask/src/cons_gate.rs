@@ -36,8 +36,7 @@
 //! }
 //! ```
 //!
-//! Not built here: P3C's `ElementalCarbon` states (no `CarbonState` type exists yet, so the capture compartments carry
-//! those names); and the M1 kernel leg (BD-085).
+//! Not built here: the M1 kernel leg (BD-085).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -45,10 +44,11 @@ use fconc_core::blake3::ContentHash;
 use fconc_core::kiln::CarbonateFeed;
 use fconc_core::units::balance::Element;
 use fconc_core::units::exact::{self, apportion, verify_allocation};
-use fconc_core::units::measure::WaterDosage;
+use fconc_core::units::measure::{Co2Denominator, Co2Origin, ProcessCarbon, WaterDosage};
 use fconc_core::units::rational::{Resolution, quantize_half_even};
 use fconc_core::units::{Mass, MassBasis, Material, MoistureState, Quantity, Rational, Spatial, Support, Temporal};
 use fconc_core::water::{AggregateMoisture, BatchWaterInput, UptakeTiming, WaterBatch, WaterTransfer};
+use fconc_ledger::conservation::carbon::{Accounts, CarbonState, report};
 use fconc_ledger::conservation::{
     BoundaryFlow, Chemistry, ConservedLedger, Direction, Observation, Quantization, Reaction, ReactionExtent, Reading,
     Species, Stock, StockKey, Transfer, Transition, TransitionAudit, audit,
@@ -77,8 +77,9 @@ pub const COMMITS: u32 = 1_000_000;
 /// The fixed seed of the fuzz, so a rerun writes the same record.
 pub const SEED: u64 = 0xC0A5_0001_5EED_0001;
 /// The code whose behaviour this gate checks; the record lists these files among its inputs.
-pub const SOURCES: [&str; 10] = [
+pub const SOURCES: [&str; 11] = [
     "crates/fconc-ledger/src/conservation.rs",
+    "crates/fconc-ledger/src/conservation/carbon.rs",
     "crates/fconc-ledger/src/conservation/checks.rs",
     "crates/fconc-ledger/src/conservation/chemistry.rs",
     "crates/fconc-ledger/src/conservation/model.rs",
@@ -689,14 +690,39 @@ struct Calcined {
     n: Rational,
 }
 
+/// All of `n` mol CaCO₃ in the kiln becomes CaO and CO₂.
+fn calcination(n: Rational) -> Transition {
+    let mut t = event(hash(0xCA, 1));
+    t.reactions.push(ReactionExtent { reaction: "calcination".to_owned(), compartment: "kiln".to_owned(), moles: n });
+    t.closing = vec![stock("kiln", "CaCO3", Rational::ZERO), stock("kiln", "CaO", n), stock("kiln", "CO2", n)];
+    t
+}
+
+/// The plan's `ElementalCarbon` after `events`, as kilograms by state.
+fn carbon_states(n: Rational, events: &[Transition]) -> Result<Vec<(CarbonState, Rational)>, String> {
+    let origin = Co2Origin::Process { source: ProcessCarbon::RawCarbonate };
+    let accounts = Accounts {
+        period: "FX-CONS-CAPTURE-01".to_owned(),
+        denominator: Co2Denominator::FacilityYear,
+        origins: BTreeMap::from([("calcination".to_owned(), origin)]),
+        states: BTreeMap::from([
+            (key("kiln", "CaCO3"), CarbonState::Feed),
+            (key("kiln", "CO2"), CarbonState::Gas),
+            (key("Gas", "CO2"), CarbonState::Gas),
+            (key("Captured", "CO2"), CarbonState::Captured),
+            (key("Stored", "CO2"), CarbonState::Stored),
+        ]),
+    };
+    let opening = [stock("kiln", "CaCO3", n)];
+    let told = x(report(&chemistry()?, &opening, events, &accounts, hash(0xCF, 1)))?;
+    Ok(told.states.into_iter().map(|row| (row.state, row.mass)).collect())
+}
+
 fn calcined(lines: &mut Vec<String>) -> Result<Calcined, String> {
     let (ca, c, o) = WEIGHTS;
     let n = r(10_000_000_000, ca + c + 3 * o)?; // 10⁶ g ÷ 100.0869 g/mol
     let mut ledger = x(ConservedLedger::new(chemistry()?, vec![stock("kiln", "CaCO3", n)]))?;
-    let mut t = event(hash(0xCA, 1));
-    t.reactions.push(ReactionExtent { reaction: "calcination".to_owned(), compartment: "kiln".to_owned(), moles: n });
-    t.closing = vec![stock("kiln", "CaCO3", Rational::ZERO), stock("kiln", "CaO", n), stock("kiln", "CO2", n)];
-    let got = x(ledger.apply(&t))?;
+    let got = x(ledger.apply(&calcination(n)))?;
     closes(&got)?;
     let row = |e: Element| {
         got.elements.iter().find(|b| b.element == e && b.compartment == "kiln").map(|b| (b.opening, b.closing))
@@ -766,6 +792,8 @@ fn capture_01(state: &Calcined, lines: &mut Vec<String>) -> Outcome {
         ("Gas", "Captured", captured, (stack, captured)),
         ("Captured", "Stored", captured, (Rational::ZERO, captured)),
     ];
+    let mut events = vec![calcination(n)];
+    let mut states = vec![carbon_states(n, &events)?];
     for (i, (from, to, moles, (left, arrived))) in steps.into_iter().enumerate() {
         if (from, to) == ("Gas", "Captured") {
             let mut deleted = event(hash(0xDE, 1));
@@ -780,6 +808,19 @@ fn capture_01(state: &Calcined, lines: &mut Vec<String>) -> Outcome {
         if carbon_moles(&ledger)? != n {
             return Err(format!("carbon is {:?} mol after {from} → {to}, not {n:?}", carbon_moles(&ledger)?));
         }
+        events.push(t);
+        states.push(carbon_states(n, &events)?);
+    }
+    // `ElementalCarbon` moves Gas → Captured → Stored (P2 §12.5).
+    let (all, up, away) = (kg(n, c)?, kg(stack, c)?, kg(captured, c)?);
+    let want = [
+        vec![(CarbonState::Gas, all)],
+        vec![(CarbonState::Gas, all)],
+        vec![(CarbonState::Gas, up), (CarbonState::Captured, away)],
+        vec![(CarbonState::Gas, up), (CarbonState::Stored, away)],
+    ];
+    if states != want {
+        return Err(format!("ElementalCarbon by step {states:?}, not {want:?}"));
     }
     let gas = ledger.inventory().into_iter().find(|s| s.key == key("Gas", "CO2")).map(|s| s.moles);
     let stored = ledger.inventory().into_iter().find(|s| s.key == key("Stored", "CO2")).map(|s| s.moles);
@@ -805,10 +846,13 @@ fn capture_01(state: &Calcined, lines: &mut Vec<String>) -> Outcome {
     }
     lines.push(format!(
         "FX-CONS-CAPTURE-01: kiln → Gas → Captured → Stored, carbon {} mol at every step; stack {} kg + stored {} kg \
-         CO₂ (capture 0.8, kiln.rs exact); planted deletion refused 226",
+         CO₂ (capture 0.8, kiln.rs exact); ElementalCarbon {} kg in the gas, then {} kg of it captured, then stored; \
+         planted deletion refused 226",
         fixed(n, 3),
         fixed(stack_kg, 2),
-        fixed(stored_kg, 2)
+        fixed(stored_kg, 2),
+        fixed(all, 3),
+        fixed(away, 3)
     ));
     Ok(())
 }
@@ -1156,8 +1200,7 @@ pub fn check_cons_with(seed: u64, commits: u32, apply: Apply<'_>) -> CheckRun {
     }
     run.arith.push((
         "not built".to_owned(),
-        "P3C ElementalCarbon / CarbonState (no such type yet: the capture compartments carry the state names); the \
-         M1 kernel leg (BD-085). FX-CONS-WATERDIM-01's compile-time half is a pair of doc tests of \
+        "the M1 kernel leg (BD-085). FX-CONS-WATERDIM-01's compile-time half is a pair of doc tests of \
          xtask/src/cons_gate.rs, not part of this record"
             .to_owned(),
     ));

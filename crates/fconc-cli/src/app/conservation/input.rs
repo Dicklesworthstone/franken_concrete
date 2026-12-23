@@ -5,6 +5,8 @@ use crate::app::scenario::{array, hash, integer, object, rational, required, tex
 use fconc_core::gaterec::json::Json;
 use fconc_core::units::HeatingValue;
 use fconc_core::units::balance::Element;
+use fconc_core::units::measure::{Co2Origin, OriginShare};
+use fconc_ledger::conservation::carbon::{Accounts, CarbonState, denominator};
 use fconc_ledger::conservation::*;
 use std::collections::BTreeMap;
 
@@ -14,6 +16,8 @@ pub(super) struct Scenario {
     pub transitions: Vec<Transition>,
     pub quantizations: Vec<Quantization>,
     pub observations: Vec<Observation>,
+    /// What the scenario says about its carbon, if it wants it reported.
+    pub carbon: Option<Accounts>,
 }
 
 type Result<T> = std::result::Result<T, CliError>;
@@ -22,7 +26,7 @@ pub(super) fn decode(value: &Json) -> Result<Scenario> {
     object(
         value,
         "conservation scenario",
-        &["schema", "species", "reactions", "opening", "transitions", "quantizations", "observations"],
+        &["schema", "species", "reactions", "opening", "transitions", "quantizations", "observations", "carbon"],
     )?;
     if text(required(value, "schema")?, "schema")? != "fconc.conservation.scenario.v1" {
         return Err(CliError::usage("unsupported conservation scenario schema"));
@@ -35,7 +39,47 @@ pub(super) fn decode(value: &Json) -> Result<Scenario> {
         transitions: list(value, "transitions", transition)?,
         quantizations: list(value, "quantizations", quantization)?,
         observations: list(value, "observations", observation)?,
+        carbon: value.get("carbon").map(accounts).transpose()?,
     })
+}
+
+fn accounts(value: &Json) -> Result<Accounts> {
+    object(value, "carbon", &["period", "denominator", "origins", "states"])?;
+    let mut origins = BTreeMap::new();
+    for (reaction, source) in fields(required(value, "origins")?, "carbon origins")? {
+        origins.insert(reaction.clone(), origin(source)?);
+    }
+    let mut states = BTreeMap::new();
+    for row in array(required(value, "states")?, "carbon states")? {
+        object(row, "carbon state", &["compartment", "species", "state"])?;
+        let state = CarbonState::decode(text(required(row, "state")?, "state")?).map_err(domain)?;
+        if states.insert(key(row)?, state).is_some() {
+            return Err(CliError::usage("a stock has one state of carbon"));
+        }
+    }
+    Ok(Accounts {
+        period: string(value, "period")?,
+        denominator: denominator(text(required(value, "denominator")?, "denominator")?).map_err(domain)?,
+        origins,
+        states,
+    })
+}
+
+/// One origin by its name, or several with their shares.
+fn origin(value: &Json) -> Result<Co2Origin> {
+    let Json::Obj(shares) = value else {
+        return Co2Origin::decode(text(value, "carbon origin")?).map_err(domain);
+    };
+    let shares = shares
+        .iter()
+        .map(|(name, share)| {
+            Ok(OriginShare {
+                origin: Co2Origin::decode(name).map_err(domain)?,
+                share: rational(share, "origin share")?,
+            })
+        })
+        .collect::<Result<Vec<_>>>()?;
+    Co2Origin::mixed(shares).map_err(domain)
 }
 
 fn list<T>(value: &Json, key: &str, decode: fn(&Json) -> Result<T>) -> Result<Vec<T>> {

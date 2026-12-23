@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const CALCINATION: &str = include_str!("../../../fixtures/conservation/calcination_capture.json");
+const KILN: &str = include_str!("../../../fixtures/conservation/kiln_carbon.json");
 const BIAS: &str = include_str!("../../../fixtures/conservation/observed_scale_bias.json");
 static SERIAL: AtomicU64 = AtomicU64::new(0);
 
@@ -115,6 +116,61 @@ fn calcination_capture_and_all_distinct_balance_kinds_replay_exactly() {
     let stored = inventory.iter().find(|value| value.get("compartment") == Some(&Json::str("Stored"))).unwrap();
     assert_eq!(stored.get("species"), Some(&Json::str("CO2")));
     exact(stored.get("moles").unwrap(), "10000000000", "1000869");
+}
+
+/// The expected fractions were worked out in Python from a well-mixed gas, not by this program.
+#[test]
+fn a_kilns_carbon_is_told_by_state_and_its_co2_by_origin() {
+    assert_eq!(run(&Input::new(CALCINATION), 0).get("data").unwrap().get("carbon"), Some(&Json::Null));
+    let result = run(&Input::new(KILN), 0);
+    let carbon = result.get("data").unwrap().get("carbon").unwrap();
+    exact(carbon.get("total").unwrap(), "4443959", "20000");
+    let text = |row: &Json, key: &str| match row.get(key) {
+        Some(Json::Str(text)) => text.clone(),
+        other => panic!("{key}: {other:?}"),
+    };
+    let mass = |row: &Json| {
+        let mass = row.get("mass").unwrap();
+        assert_eq!(mass.get("unit"), Some(&Json::str("kg")));
+        format!("{}/{}", text(mass, "numerator"), text(mass, "denominator"))
+    };
+    let states: Vec<_> =
+        items(carbon.get("states").unwrap()).iter().map(|row| (text(row, "state"), mass(row))).collect();
+    let want = [
+        ("clinker", "120107/250000"),
+        ("gas", "5645029/50000"),
+        ("stored", "1080963/10000"),
+        ("product:ckd", "360321/500000"),
+    ];
+    assert_eq!(states, want.map(|(state, mass)| (state.to_owned(), mass.to_owned())));
+    let flows: Vec<_> = items(carbon.get("flows").unwrap())
+        .iter()
+        .map(|row| (text(row, "dir"), text(row, "origin"), mass(row)))
+        .collect();
+    let want = [
+        ("captured", "process_raw_carbonate", "5017083/20000"),
+        ("captured", "fossil_fuel", "2904627/20000"),
+        ("captured", "biogenic_fuel", "88019/10000"),
+        ("emitted", "process_raw_carbonate", "5017083/20000"),
+        ("emitted", "fossil_fuel", "2904627/20000"),
+        ("emitted", "biogenic_fuel", "88019/10000"),
+        ("stored", "process_raw_carbonate", "45153747/184000"),
+        ("stored", "fossil_fuel", "26141643/184000"),
+        ("stored", "biogenic_fuel", "792171/92000"),
+        ("leaked", "process_raw_carbonate", "5017083/920000"),
+        ("leaked", "fossil_fuel", "2904627/920000"),
+        ("leaked", "biogenic_fuel", "88019/460000"),
+    ];
+    assert_eq!(flows, want.map(|(dir, origin, mass)| (dir.to_owned(), origin.to_owned(), mass.to_owned())));
+
+    // Without the origin of one fuel nothing is reported, and an unknown origin is no origin.
+    let mut source = Json::parse(KILN).unwrap();
+    let Json::Obj(origins) = field_mut(field_mut(&mut source, "carbon"), "origins") else { panic!("origins") };
+    origins.retain(|(name, _)| name != "burn-coal");
+    refuse(&source, RefusalCode::BasisMismatch);
+    let mut source = Json::parse(KILN).unwrap();
+    *field_mut(field_mut(field_mut(&mut source, "carbon"), "origins"), "burn-coal") = Json::str("unknown");
+    refuse(&source, RefusalCode::BasisMismatch);
 }
 
 #[test]

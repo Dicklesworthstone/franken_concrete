@@ -15828,7 +15828,13 @@ connects something the plan already promises, or keeps evidence that cannot be c
   sandbox is `tools/no_network.py`, which anyone can put before a command. It holds an honest program, not a hostile
   one: local sockets stay open for the sealer.
 - **That a mass cannot be compared with a ratio is tested** (GATE-CONS-01, FX-CONS-WATERDIM-01). Two examples in
-  `xtask/src/cons_gate.rs` differ in one argument. One must compile and the other must not.
+  `xtask/src/cons_gate.rs` differ in one argument. One must compile and the other must not. FX-CONS-CAPTURE-01 now
+  follows the plan's `ElementalCarbon` from the gas to the capture plant and into storage.
+- **The carbon records of a kiln are built** (GATE-KILN-SPECIES-01; P3C §24.4). `fconc ledger audit` reports the
+  carbon in each state and the CO₂ of every movement by origin. The gate reads the fields of both records from the
+  plan's text and compares 10³ seeded kiln runs with its own sums. Until `fconc-materials` exists, `ElementalCarbon`
+  and `SpeciesMass` live beside `CarbonState` in `fconc-ledger`. Their masses are exact fractions, so they carry no
+  rounding event.
 - **GATE-STACK-01 lacked nothing at M0.** The `sim_only` value and its refusal 401 were built on 2026-12-03, and
   `check-stack` tests them. Only the registry still said they were missing.
 - **Closed too early.** Reopen GATE-CONTRACT-01 and GATE-TICKET-LIMIT-01 (they fail at b4231ae), GATE-DATA-01

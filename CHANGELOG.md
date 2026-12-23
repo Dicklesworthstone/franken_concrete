@@ -1863,6 +1863,9 @@ smaller orders, in 10-yard trucks: the better dispatcher stays ahead, by $11,167
   one of nine flushes some state fails, so none of them can be dropped unnoticed.
 - `tools/no_network.py` runs a program without a network: the Linux kernel ends it the moment it opens a socket that is
   not local. `xtask check-ot-egress` runs every command's example that way, to show that `fconc` never calls out.
+- `fconc ledger audit` tells where a kiln's carbon ends up, and which CO₂ came from limestone, fossil fuel or biomass, if
+  the scenario names the origins. `xtask check-kiln` holds these records to the plan's own definition and to its own sums
+  on 1,000 seeded kiln runs.
 - `fconc twin weather`: the hours of 2023 that NOAA's nearest complete station measured for 99 of those cement plants,
   and how fast fresh concrete would dry in each. `fconc gym loads` can put a toy day in that air.
 - `workers/fsim/`: a kiln model with its lining fitted on one real kiln and tested blind on another (82 °C too cold at

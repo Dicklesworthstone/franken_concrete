@@ -16,8 +16,11 @@
 //!   and fails); FX-KILN-CALC-01 and FX-KILN-CAPTURE-01 through kiln.rs; and the ledger halves of FX-KILN-CALC-01,
 //!   -CAPTURE-01 and -BIAS-01, which are GATE-CONS-01's FX-CONS-CALC-01, -CAPTURE-01 and -SCALE-01 run again here.
 //!
-//! Not built here: the `SpeciesMass` and `ElementalCarbon` export records and their P3C §24.4 schema (no such types
-//! exist), and the M1 leg on the kiln kernel's reaction-extent ledger (ADR-KILN-09).
+//! - Carbon records. [`carbon`] checks the `SpeciesMass` and `ElementalCarbon` records of the conservation ledger.
+//!
+//! Not built here: the M1 leg on the kiln kernel's reaction-extent ledger (ADR-KILN-09).
+
+pub mod carbon;
 
 use std::collections::BTreeMap;
 
@@ -46,15 +49,18 @@ pub const SEED: u64 = 0x6B11_0001_5EED_0001;
 pub const FORMULA_SOURCES: [&str; 3] =
     ["planning/plan_parts/P2.md", "planning/plan_parts/P3A.md", "planning/plan_parts/APP_D_lead.md"];
 /// The code and text whose behaviour this gate checks; the record lists these files among its inputs.
-pub const SOURCES: [&str; 8] = [
+pub const SOURCES: [&str; 11] = [
     "crates/fconc-core/src/kiln.rs",
+    "crates/fconc-core/src/units/measure.rs",
     "crates/fconc-core/src/units/rational.rs",
     "crates/fconc-ledger/src/conservation.rs",
+    "crates/fconc-ledger/src/conservation/carbon.rs",
     "crates/fconc-ledger/src/conservation/checks.rs",
     "crates/fconc-ledger/src/conservation/observations.rs",
     FORMULA_SOURCES[0],
     FORMULA_SOURCES[1],
     FORMULA_SOURCES[2],
+    carbon::RECORDS,
 ];
 
 // §32.5 atomic weights in 10⁻⁴ g/mol (IR-22), written here independently of kiln.rs.
@@ -902,9 +908,8 @@ pub fn check_kiln_with(seed: u64, draws: u32, texts: &[(&str, String)], kiln: &K
     }
     run.arith.push((
         "not built".to_owned(),
-        "the SpeciesMass and ElementalCarbon export records and their P3C §24.4 schema (no such types exist), and the \
-         M1 leg on the kiln kernel's reaction-extent ledger (ADR-KILN-09); KAT-KILN-04 is the plan's M1 KAT, run here \
-         on kiln.rs"
+        "the M1 leg on the kiln kernel's reaction-extent ledger (ADR-KILN-09); KAT-KILN-04 is the plan's M1 KAT, run \
+         here on kiln.rs"
             .to_owned(),
     ));
     run

@@ -693,6 +693,7 @@ fn run() -> Result<i32, String> {
                 check_post(SEED, PATHS)
             }
             ("check-kiln", _) => {
+                use xtask::kiln_gate::carbon::{RECORDS, check_carbon};
                 use xtask::kiln_gate::{DRAWS, FORMULA_SOURCES, SEED, SOURCES, check_kiln};
                 // The verified bytes: kiln.rs, the ledger its fixture halves use, and the plan parts stating Eq. H-3.
                 for p in SOURCES {
@@ -702,7 +703,10 @@ fn run() -> Result<i32, String> {
                 for p in FORMULA_SOURCES {
                     texts.push((p, String::from_utf8_lossy(&read_bytes(&root.join(p))?).into_owned()));
                 }
-                check_kiln(SEED, DRAWS, &texts)
+                let mut run = check_kiln(SEED, DRAWS, &texts);
+                let plan = String::from_utf8_lossy(&read_bytes(&root.join(RECORDS))?).into_owned();
+                check_carbon(&mut run, SEED, DRAWS / 10, &plan);
+                run
             }
             ("check-score", _) => {
                 use xtask::score_gate::{DRAWS, SEED, SOURCES, check_score};
