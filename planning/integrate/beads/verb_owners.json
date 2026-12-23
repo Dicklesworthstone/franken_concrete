@@ -719,30 +719,15 @@
 "seed": "BD-106",
 "site": "P5B.md:366"
 },
-"mirror catalog": {
-"at": "P5B.md:360",
-"seed": "BD-106",
-"site": "P5B.md:360"
-},
 "mirror clocks": {
 "at": "P5B.md:364",
 "seed": "BD-106",
 "site": "P5B.md:364"
 },
-"mirror rights": {
-"at": "P5B.md:362",
-"seed": "BD-106",
-"site": "P5B.md:362"
-},
 "mirror sync": {
 "at": "P01_lead.md:347",
 "seed": "BD-106",
 "site": "P5B.md:355"
-},
-"mirror verify": {
-"at": "P5A.md:646",
-"seed": "BD-106",
-"site": "P5B.md:357"
 },
 "mix design": {
 "at": "P3B.md:1760",

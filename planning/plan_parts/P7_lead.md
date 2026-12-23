@@ -908,7 +908,13 @@ connects something the plan already promises, or keeps evidence that cannot be c
   plants: 9,882 stack tests with 269 failures, 663 high-priority violations and $56.9 million in penalties, a shared
   settlement counted once. Seven records are linked by hand, because EPA gives them another registry id or industry
   code. Every family that this section names now has a table. What is left of BD-106 is the snapshot format, the
-  `mirror` and `ingest` verbs, and the three lanes.
+  verbs `mirror sync`, `mirror clocks`, `mirror availability` and `ingest`, and two of the three lanes.
+- **The archive and the rights answer from the command line.** `fconc mirror catalog` lists the 28 sources of
+  `registries/sources.toml`, not yet the plan's 198, with what each allows and which files the archive holds of it.
+  `fconc mirror rights` answers for one source and one use, with the publisher's own sentences. `fconc mirror verify`
+  hashes the archived files again, those outside the repository if their folder is named; a missing file refuses 272
+  and a changed one 222. The registry's reader moved from `xtask` into `fconc_core::source_registry`, so
+  `check-rights-ev` and the program read it the same way. `fconc-ingest` still accepts a `local` row unseen.
 - **California's highway bids are read.** `fconc twin bids` shows what Caltrans agreed to pay for a cubic yard of
   concrete in place: 23,805 winning bids for 57 items since 1993, by year and job size. The price includes forms,
   placing and margin, so it checks what a job costs and not what a plant charges. Caltrans calls its data public
@@ -918,8 +924,12 @@ connects something the plan already promises, or keeps evidence that cannot be c
   prices to the past year's price of the same item in jobs of like size, for six groups. January 2027 was witnessed on
   2026-12-23. Its baseline is that price with its usual miss as a range, not a bare median, because against a point
   any range wins. On 1,077 past group months the candidate, half the drift of the last six months, won by 1.2%, 1.9
-  standard errors, as the best of eight rules. The first outcome can be read from 2027-03-18. Not sealed: the lane's
-  TestSpec at α = 0.025/3 (ADR-FCST-05), so its skill count is 0.
+  standard errors, as the best of eight rules. The first outcome can be read from 2027-03-18.
+- **Its test is sealed** (`bids_testspec.py`, 2026-12-23): the design that FCST-DAY1-SEAL gave the primary lanes, at
+  α = 0.025/3 in the IW-11 family (ADR-FCST-05). The owner has not ruled on it for this lane. Registrations from
+  February 2027 on carry it; January's do not and count 0. Its power is at most 4% at 0.3 SD a month, and the
+  candidate's past lead was 0.12 SD, so an `InsufficientEvidence` verdict is the likely end. `check-fcst`
+  holds this lane to the same rules as the primary ones, and to exactly 1/120.
 - **RL-CON-ASH-01 and RL-CON-AML-01 are not registered.** EIA-923's ash schedule comes out once a year, so by month 12
   the first has one outcome. The second needs dated copies of the states' lists, and the archive holds one copy, of
   Tennessee's.
