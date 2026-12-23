@@ -117,7 +117,7 @@ class Days(unittest.TestCase):
     def setUpClass(cls):
         cls.setting = Setting(air=[20_000] * 24, concrete=60)
         cls.log = {name: world.play(world.Day(3), policy).log for name, policy in world.POLICIES.items()}
-        cls.days = {name: model.loads(3, log, cls.setting) for name, log in cls.log.items()}
+        cls.days = {name: model.loads(world.Day(3), log, cls.setting) for name, log in cls.log.items()}
 
     def test_a_dispatcher_changes_only_the_times(self):
         a, b = ({(x.order, x.number, x.volume): x for x in day} for day in self.days.values())
@@ -139,7 +139,7 @@ class Days(unittest.TestCase):
     def test_each_load_meets_the_air_of_its_hour(self):
         hours = [1000 * h for h in range(24)]
         hours[9] = None
-        for x in model.loads(3, self.log["nearest"], Setting(air=hours, concrete=60)):
+        for x in model.loads(world.Day(3), self.log["nearest"], Setting(air=hours, concrete=60)):
             nearest = round(x.times["loaded"] / 3600 + 1e-9)
             self.assertEqual(x.air, None if nearest == 9 else 1000 * nearest)
             self.assertEqual(x.readings[0][5], Unknown("not_given") if nearest == 9 else 60_000)
@@ -167,9 +167,9 @@ class Days(unittest.TestCase):
             self.assertGreater(max(values), 0.9)
 
     def test_one_seed_gives_the_same_bytes_twice(self):
-        again = model.loads(3, self.log["nearest"], self.setting)
+        again = model.loads(world.Day(3), self.log["nearest"], self.setting)
         self.assertEqual(model.digest(again), model.digest(self.days["nearest"]))
-        self.assertNotEqual(model.digest(model.loads(4, self.log["nearest"], self.setting)), model.digest(again))
+        self.assertNotEqual(model.digest(model.loads(world.Day(4), self.log["nearest"], self.setting)), model.digest(again))
 
 
 if __name__ == "__main__":

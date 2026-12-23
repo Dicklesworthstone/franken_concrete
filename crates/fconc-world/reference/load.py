@@ -5,6 +5,7 @@
     python3 -I load.py show SEED [nearest|rolling] [SETTING...]      one day: a table, one row per load
     python3 -I load.py lines SEED [nearest|rolling] [SETTING...]     every ticket and reading, for tests/loads.rs
     python3 -I load.py digests FIRST COUNT [SETTING...]              one line per day and policy, for tests/loads.rs
+    python3 -I load.py test ...                                      any of these, on days whose sites test the slump
 
 Settings: rpm=4 retarder=no air=NONE concrete=NONE (the temperatures in whole °F). `air` also takes the 24 full hours of
 the day, from midnight, in thousandths of a °F with commas between, and `-` for an hour without a reading.
@@ -21,18 +22,11 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import day as world  # noqa: E402
+import slump as at_site  # noqa: E402
+from slump import MINUTES, SLUMP_MM, TARGET_UM, TOLERANCE_UM, along  # noqa: E402
 
-# WA-RD 831.1 (Trejo and Chen, WSDOT, 2014), table 7-4, p. 268: slump in mm, the mean of two tests, of a Class 4000
-# concrete mixed centrally and then turned in a truck mixer; by drum rpm and retarder. The row for 8 rpm with retarder
-# disagrees with itself in inches (4.25 in is not 121 mm). The millimetres are the ones the report's own fit used: they
-# give its printed R² of 94%, and the inches give 96%.
-MINUTES = (5, 15, 60, 90, 120)
-SLUMP_MM = {(4, False): (98, 83, 60, 41, 10), (4, True): (102, 92, 35, 19, 10),
-            (8, False): (95, 83, 38, 10, 0), (8, True): (121, 70, 41, 16, 6),
-            (15, False): (137, 108, 22, 0), (15, True): (146, 98, 13, 6)}
-# ASTM C94/C94M-20: 7.1.2, a target slump of 2 to 4 in, ± 1 in; 9.1 cement ± 1%; 9.3 batch water ± 1%; 9.2.1 aggregate
-# weighed alone ± 2%.
-TARGET_UM, TOLERANCE_UM = 100_000, 25_000
+# The slump on the road and its tolerance are in `slump.py`. ASTM C94/C94M-20 also has: 9.1 cement ± 1%; 9.3 batch water
+# ± 1%; 9.2.1 aggregate weighed alone ± 2%.
 # NRMCA Member National and Regional LCA Benchmark, V3.0 (Athena, 2019), table B5, p. 74: the Pacific Northwest's
 # average 4000 psi concrete, lb per cubic yard. The slump study's concrete was made there; its own mix is not printed.
 MIX = (("cement", 500, 10_000), ("fly_ash", 129, 10_000), ("slag_cement", 16, 10_000), ("water", 302, 10_000),
@@ -94,14 +88,6 @@ class Setting:
         return out
 
 
-def along(points, x):
-    """The straight line between the two measured points around `x`, rounded down."""
-    for (x0, y0), (x1, y1) in zip(points, points[1:]):
-        if x0 <= x <= x1:
-            return (y0 * (x1 - x) + y1 * (x - x0)) // (x1 - x0)
-    raise ValueError(x)
-
-
 def slump(setting, first_um, turning):
     """Micrometres of slump after `turning` seconds in the drum, when it was `first_um` after five minutes."""
     row = SLUMP_MM.get((setting.rpm, setting.retarder))
@@ -156,8 +142,8 @@ class Load:
         # 1 lb = 453.59237 g; half a cubic yard = 0.382277428992 m3
         self.density = sum(self.weighed) * 453_592_370_000 // (volume * 382_277_428_992)
         self.water_left = max(0, self.wanted[WATER] - self.weighed[WATER])  # what C94's 12.7 still lets a site add
-        self.first = world.between(world.draw(seed, "slump", order, number), TARGET_UM - TOLERANCE_UM,
-                                   TARGET_UM + TOLERANCE_UM)
+        self.first = TARGET_UM + world.slump_off(seed, order, number)
+        self.water_draw = world.draw(seed, "water", order, number)
         self.setting, self.times, self.readings = setting, {}, []
 
     def read(self):
@@ -165,11 +151,13 @@ class Load:
         start, end = self.times["loaded"], max(self.times.values())
         # The air of the full hour nearest to the end of loading; half past counts as the hour after it.
         self.air = self.setting.air and self.setting.air[min(23, (start + 1800) // 3600)]
-        moments = {at: "-" for at in range(start, end, EVERY)}
+        moments, first = {at: "-" for at in range(start, end, EVERY)}, self.first
         moments.update((at, what) for what, at in self.times.items() if at >= start)
         for at in sorted(moments):
             age, turning = at - self.times["loading"], at - start
-            um = slump(self.setting, self.first, turning)
+            um = slump(self.setting, first, turning)
+            if moments[at] == "watered":  # this reading is of the load before its water
+                first = at_site.after_water(first, turning, self.water_draw)
             self.readings.append((at, moments[at], age, self.setting.rpm * turning * 1000 // 60, um,
                                   temperature(self.air, self.setting.concrete, age, turning), yield_stress(um, self.density)))
 
@@ -188,16 +176,21 @@ class Load:
             yield " ".join(str(x) for x in reading)
 
 
-def loads(seed, log, setting):
+def loads(day, log, setting):
     """The day's loads, in the order in which loading ended."""
-    found, out = {}, []
-    for at, what, _, order, number, _, volume in log:
+    if day.tests and (setting.rpm, setting.retarder) != (4, False):
+        raise SystemExit("the sites' test knows the slump at 4 turns a minute and without a retarder")
+    seed, found, out = day.seed, {}, []
+    for at, what, _, order, number, plant, volume in log:
         if what == "loading":
             found[order, number] = Load(seed, setting, order, number, volume)
-        if what in ("loading", "loaded", "left", "arrived", "pouring", "refused"):
+        if what in ("loading", "loaded", "left", "arrived", "watered", "pouring", "refused"):
             found[order, number].times[what] = at
         if what == "loaded":
             out.append(found[order, number])
+            if day.tests:
+                way = world.YARD + world.out_mean(day.plants[plant], day.orders[order].site)
+                found[order, number].first = at_site.first(way, world.slump_off(seed, order, number))
     for load in out:
         load.read()
     return out
@@ -207,22 +200,28 @@ def number(value, unit, places):
     return "?" if isinstance(value, Unknown) else f"{value / unit:.{places}f}"
 
 
+def played(seed, name, words, tests):
+    day = world.Day(seed, tests=tests)
+    return loads(day, world.play(day, world.POLICIES[name]).log, Setting.of(words))
+
+
 def one_day(task):
-    seed, name, words = task
-    day = loads(seed, world.play(world.Day(seed), world.POLICIES[name]).log, Setting.of(words))
+    seed, name, words, tests = task
+    day = played(seed, name, words, tests)
     return f"{seed} {name} {len(day)} {digest(day)}"
 
 
 def main(args):
+    tests = args[0] == "test"
+    args = args[tests:]
     if args[0] == "digests":
         seeds = range(int(args[1]), int(args[1]) + int(args[2]))
         with multiprocessing.Pool(4) as pool:
-            for text in pool.map(one_day, [(seed, name, args[3:]) for seed in seeds for name in world.POLICIES]):
+            for text in pool.map(one_day, [(s, name, args[3:], tests) for s in seeds for name in world.POLICIES]):
                 print(text)
         return
     seed, name = int(args[1]), args[2] if len(args) > 2 and "=" not in args[2] else "rolling"
-    setting = Setting.of([a for a in args[2:] if "=" in a])
-    day = loads(seed, world.play(world.Day(seed), world.POLICIES[name]).log, setting)
+    day = played(seed, name, [a for a in args[2:] if "=" in a], tests)
     if args[0] == "lines":
         for load in day:
             print("\n".join(load.lines()))

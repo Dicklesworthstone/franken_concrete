@@ -8,7 +8,8 @@ exists so that the engine has a second implementation, and so that a policy can 
     python3 -I day.py compare FIRST COUNT                  both policies on the same days, paired
     python3 -I day.py digests FIRST COUNT                  one line per day and policy, for tests/reference.rs
     python3 -I day.py fork SEED TIME OTHER POLICY          the digest of SEED's day until TIME, then OTHER's
-    python3 -I day.py on GROUND ...                        any of these on real ground, a file like archive/twin/ground.json
+    python3 -I day.py on GROUND ...                        any of these on real ground, like archive/twin/ground.json
+    python3 -I day.py test ...                             any of these, and each site tests the slump of every load
 
 Everything is a whole number: seconds since midnight, metres, half cubic yards and cents. Every random number is keyed
 by seed, stream, entity and index, so two policies meet the same orders, traffic and pours however they choose.
@@ -19,7 +20,11 @@ import heapq
 import json
 import math
 import multiprocessing
+import pathlib
 import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import slump  # noqa: E402
 
 # ---------------------------------------------------------------------------------------------------------- the world
 HOUR = 3600
@@ -41,7 +46,7 @@ SPREAD = {"batch": 540_000, "yard": 360_000, "out": 300_000, "pour": 420_000, "w
 SIZES = ((0, 23), (100_000, 38), (200_000, 54), (300_000, 72), (400_000, 94), (500_000, 119), (600_000, 150),
          (700_000, 190), (800_000, 246), (900_000, 342), (950_000, 400), (1_000_000, 400))  # ppm, half cubic yards
 STREAMS = ("orders", "site_x", "site_y", "size", "start", "same_day", "called", "cancels", "cancelled", "stops",
-           "stopped", "stop_length", "batch", "yard", "out", "pour", "wash", "back", "slump", "weight")
+           "stopped", "stop_length", "batch", "yard", "out", "pour", "wash", "back", "slump", "weight", "water")
 
 IV = (0x6A09E667, 0xBB67AE85, 0x3C6EF372, 0xA54FF53A, 0x510E527F, 0x9B05688C, 0x1F83D9AB, 0x5BE0CD19)
 PERMUTE = (2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8)
@@ -75,6 +80,11 @@ def draw(seed, stream, entity, index=0):
 def between(u, low, high):
     """`low` to `high`, both included."""
     return low + (u * (high - low + 1) >> 32)
+
+
+def slump_off(seed, order, load):
+    """How far the slump that a plant gives a load is from what it wanted, in micrometres."""
+    return between(draw(seed, "slump", order, load), -slump.TOLERANCE_UM, slump.TOLERANCE_UM)
 
 
 def around(u, mean, spread_ppm):
@@ -123,10 +133,11 @@ class Order:
 class Day:
     """Everything the dispatcher's choices cannot change."""
 
-    def __init__(self, seed, later=None, ground=None):
+    def __init__(self, seed, later=None, ground=None, tests=False):
         """`later` = (time, seed2): the same day up to `time`, and another future after it. On real ground there are as
-        many trucks and orders for each plant as on the toy's, and people live where the sites are."""
-        self.seed, self.later = seed, later
+        many trucks and orders for each plant as on the toy's, and people live where the sites are. With `tests` a site
+        takes only concrete within C94's tolerance for slump, and the plant aims at that (`slump.py`)."""
+        self.seed, self.later, self.tests = seed, later, tests
         self.plants, self.homes = ground or (list(PLANTS), None)
         count, few = len(self.plants), len(PLANTS)
         self.trucks = [(n, n % count, OPENS + n // count % 4 * HOUR // 2) for n in range(TRUCKS * count // few)]
@@ -207,13 +218,15 @@ class Refused(Exception):
 
 
 class Truck:
-    __slots__ = ("number", "phase", "since", "plant", "order", "load", "volume", "batched", "on_duty", "full")
+    __slots__ = ("number", "phase", "since", "plant", "order", "load", "volume", "batched", "on_duty", "full",
+                 "loaded", "first", "mixed")
 
     def __init__(self, number, home, on_duty):
         self.number, self.plant, self.on_duty = number, home, on_duty
         self.phase, self.since = "off duty", OPENS
         self.order = self.load = self.batched = None
         self.volume, self.full = 0, False
+        self.loaded = self.first = self.mixed = None  # when loading ended, the slump at first, when its water is in
 
 
 class Site:
@@ -252,7 +265,7 @@ class Game:
             self._later(at, "sweep", 0)
 
     ORDER = ("loaded", "left", "arrived", "poured", "washed", "back", "disposed", "resumed", "on duty", "called",
-             "cancelled", "stopped", "opens", "sweep")
+             "cancelled", "stopped", "opens", "sweep", "mixed")
 
     def _later(self, at, what, key):
         heapq.heappush(self.future, (at, self.ORDER.index(what), 0, 0, key))
@@ -357,8 +370,21 @@ class Game:
 
     def _pour(self, s):
         while s.queue and s.pouring is None and (self.now >= s.order.start or s.cancelled):
-            t = self.trucks[s.queue.pop(0)]
-            if s.cancelled or self.now - t.batched > LIMIT:
+            t = self.trucks[s.queue[0]]
+            if t.mixed is not None and self.now < t.mixed and not s.cancelled:
+                return  # its water is being mixed in, and the site waits
+            taken = not s.cancelled and self.now - t.batched <= LIMIT
+            if taken and self.day.tests:
+                turning = self.now - t.loaded
+                if t.mixed is None and slump.stiff(t.first, turning):  # a stiff load gets water once
+                    t.first = slump.after_water(t.first, turning, draw(self.day.seed, "water", t.order, t.load))
+                    t.mixed = self.now + slump.TURNS_S
+                    self._later(t.mixed, "mixed", 0)
+                    self._note("watered", t.number)
+                    return
+                taken = slump.fits(t.first, turning)
+            s.queue.pop(0)
+            if not taken:
                 s.sent -= t.volume
                 self._note("refused", t.number)
                 self._set(t, "leaving")
@@ -381,6 +407,9 @@ class Game:
 
     def _sweep(self, _):
         pass
+
+    def _mixed(self, _):
+        pass  # the water is in, and `_start_everything` tests the load again
 
     def _cancelled(self, b):
         s = self.sites[b]
@@ -409,6 +438,10 @@ class Game:
         self.bays[t.plant] = None
         self._set(t, "in the yard")
         self._note("loaded", n, plant=t.plant)
+        t.loaded, t.mixed = self.now, None
+        if self.day.tests:
+            way = YARD + out_mean(self.day.plants[t.plant], self.sites[t.order].order.site)
+            t.first = slump.first(way, slump_off(self.day.seed, t.order, t.load))
         self._ends(t, "left", self.day.takes("yard", t.order, t.load, YARD, self.now))
 
     def _left(self, n):
@@ -637,8 +670,8 @@ def digest(log):
     return f"{h:016x}"
 
 
-def both(seed, ground=None):
-    day = Day(seed, ground=ground)
+def both(seed, ground=None, tests=False):
+    day = Day(seed, ground=ground, tests=tests)
     games = {name: play(day, policy) for name, policy in POLICIES.items()}
     return seed, {name: (score(day, g.log), digest(g.log), facts(day, g.log)) for name, g in games.items()}
 
@@ -658,11 +691,13 @@ def facts(day, log):
 
 
 def main(args):
-    ground = None
+    ground, tests = None, False
     if args[0] == "on":
         ground, args = read_ground(args[1]), args[2:]
+    if args[0] == "test":
+        tests, args = True, args[1:]
     if args[0] == "play":
-        day = Day(int(args[1]), ground=ground)
+        day = Day(int(args[1]), ground=ground, tests=tests)
         game = play(day, POLICIES[args[2] if len(args) > 2 else "rolling"])
         for e in game.log:
             print(line(e))
@@ -671,11 +706,11 @@ def main(args):
         return
     if args[0] == "fork":
         seed, time, other = (int(a) for a in args[1:4])
-        print(digest(play(Day(seed, (time, other), ground), POLICIES[args[4]]).log))
+        print(digest(play(Day(seed, (time, other), ground, tests), POLICIES[args[4]]).log))
         return
     seeds = range(int(args[1]), int(args[1]) + int(args[2]))
     with multiprocessing.Pool(4) as pool:
-        days = pool.map(functools.partial(both, ground=ground), seeds, chunksize=4)
+        days = pool.map(functools.partial(both, ground=ground, tests=tests), seeds, chunksize=4)
     if args[0] == "digests":
         for seed, by in days:
             for name, (lines, d, _) in by.items():
