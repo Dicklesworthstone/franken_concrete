@@ -32,13 +32,16 @@ fn after(from: &str, to: &str) -> BTreeSet<&'static str> {
 
 #[test]
 fn the_real_registry_passes() {
-    let run = check_rights_ev(&file(REGISTRY), &file(MANIFEST), &read);
+    let registry = file(REGISTRY);
+    let run = check_rights_ev(&registry, &file(MANIFEST), &read);
     assert!(run.violations.is_empty(), "{:#?}", run.violations);
-    assert!(
-        run.arith.iter().any(|(_, line)| line.starts_with("206 grants beyond Access on 26 sources")),
-        "{:?}",
-        run.arith
-    );
+    // Counted here from the lines of the file: every use that a row grants, but not that it may be read at all.
+    let sources = registry.lines().filter(|line| *line == "[[source]]").count();
+    let granted = |line: &&str| line.contains(" = \"Granted") && !line.starts_with("access = ");
+    let grants = registry.lines().filter(granted).count();
+    assert!(sources >= 30 && grants >= 238, "{grants} grants, {sources} sources");
+    let counted = format!("{grants} grants beyond Access on {sources} sources");
+    assert!(run.arith.iter().any(|(_, line)| line.starts_with(&counted)), "{counted}: {:?}", run.arith);
 }
 
 #[test]

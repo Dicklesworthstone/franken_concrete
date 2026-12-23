@@ -653,6 +653,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-TWIN-TERM-01", "M1", "check-twin-term"),
         ("GATE-SNAP-01", "M1", "check-snap"),
         ("GATE-TWIN-WX-01", "M1", "check-twin-wx"),
+        ("GATE-TWIN-HAUL-01", "M1", "check-twin-haul"),
         ("GATE-TAPE-SETTLE-01", "M1", "check-tape-settle"),
         ("GATE-RIGHTS-EV-01", "M0", "check-rights-ev"),
     ] {

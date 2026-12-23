@@ -21,6 +21,7 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 | Which real plants does the twin know? | `archive/twin/plants.json`, built by `tools/twin/plant_table.py` |
 | Which real terminals? | `archive/twin/terminals.json`, built by `tools/twin/terminal_table.py` |
 | Where does cement go, and what is made and imported? | `archive/twin/market.json`, built by `tools/twin/market_table.py` |
+| How far must cement travel at least? | `archive/twin/haul.json`, built by `tools/twin/haul_table.py`; `fconc twin haul` |
 | How do prices, construction and Canada's sales move? | `archive/twin/trends.json`, built by `tools/twin/trends_table.py` |
 | What did air inspectors find at each plant? | `archive/twin/air.json`, built by `tools/twin/air_table.py` |
 | What does concrete cost in place? | `archive/twin/bids.json`, built by `tools/twin/bids_table.py` |

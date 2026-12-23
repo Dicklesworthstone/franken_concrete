@@ -27,6 +27,8 @@ two dispatchers are compared on the same days.
 - `load::loads(seed, log, setting)` takes a day's log and a `load::Setting`: drum speed, retarder, the air at the 24 full
   hours of the day, and the concrete's temperature.
 - `weather::Year::parse` takes a station's hourly file from `archive/twin/weather/`.
+- `haul::costs` takes the sites of each origin and the places as points in whole metres. `haul::least_haul` takes
+  those costs with the tons of each origin and place.
 
 The sources are in `planning/research/R8_ready_mix_operations_sources.md`. No US source gives a spread or an order-size
 distribution. The region's size is set by the drives: on days 1 to 60 a load from the nearest plant drives 24.6 minutes
@@ -42,6 +44,9 @@ minutes to pour and the US mean is 19.
   loading to the pour: age, drum turns, slump, temperature and yield stress.
 - `weather::Year::day`: the 24 hours of a day by a station's standard time. `weather::Hour::evaporation`: how fast fresh
   concrete dries in one of them.
+- `haul::least_haul`: who ships how much where, for the fewest ton-metres, and what one more ton at each origin saves.
+  `haul::Plan::proven` checks a plan against the floor that these values give (BD-113). It is `None` when the two
+  sides do not add up to the same tons.
 - `compare::paired`: the mean difference between two dispatchers on the same days, its standard deviation, an
   approximate 95% interval from 30 days on, and how much the pairing reduced the variance.
 - `ceiling::ceiling` and `ceiling::bad_luck`, in twelfths of a cent: the most that anybody can earn on a day with every
@@ -109,9 +114,9 @@ the reason, and nothing changes; the dispatcher may try again.
 
 ## What it does not claim
 
-Everything here is a toy (`ToyFixture`). The two implementations have one author, so they catch slips, not wrong
-assumptions. A result says how two dispatchers compare in this made-up world. It is no evidence about a real plant,
-carries no authority, and closes no M0 gate. The engine does not model axle limits or hours of service. A load's concrete
-does not change the day: slump refuses no load and costs nothing. There is one mix, no water is added on site, and
-strength, air content and viscosity are left out. The share of loads that arrive out of tolerance is no forecast, because a
-plant can batch wetter to arrive on target.
+Everything about the day is a toy (`ToyFixture`). The two implementations have one author, so they catch slips, not
+wrong assumptions. A result says how two dispatchers compare in this made-up world. It is no evidence about a real
+plant, carries no authority, and closes no M0 gate. The engine does not model axle limits or hours of service. A
+load's concrete does not change the day: slump refuses no load and costs nothing. There is one mix, no water is added
+on site, and strength, air content and viscosity are left out. The share of loads that arrive out of tolerance is no
+forecast, because a plant can batch wetter to arrive on target.

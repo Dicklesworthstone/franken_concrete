@@ -1357,6 +1357,23 @@ pages (`archive/twin/extract-bids/`), and `xtask check-snap` (GATE-SNAP-01, in p
 - A code that is not in the table, and any other argument, are usage errors (exit 2).
 - `limitation` states that these are prices of concrete in place, not of ready-mix concrete, for expected quantities.
 
+## The least haul of cement (BD-113)
+
+`twin haul [--state XX] [--without NAME]` solves the problem in `archive/twin/haul.json`, compiled in, and emits
+`FMT-TWIN-HAUL-OUT-1`. It reads no file. `tools/twin/haul_table.py` builds the table, and `xtask check-twin-haul`
+(GATE-TWIN-HAUL-01) rebuilds it and compares both solvers.
+
+- It is a calculation. The envelope never says `ObservedPublic`, `scope` is `LeastHaulNotObserved`, and `limitation`
+  says that no row is a real shipment.
+- The plan is worked out on every call and shown only if its own values prove that no plan has fewer ton-metres.
+- `--without` takes one origin away by its exact name. Every port that is left lands the same share more, and `more`
+  says how many tons that is. `checks` is null then, because it belongs to the plan with every origin.
+- `--state` keeps all origins and shows one state with its counties. An independent city that shares its name with a
+  county ends in ` city`.
+- Tons and ton-metres are whole numbers. Kilometres have one decimal, rounded from whole metres.
+- An unknown origin, a state outside the table, a state that is not two capital letters, and any other argument are
+  usage errors (exit 2).
+
 ## The table of air records (BD-106)
 
 `twin air [--state XX | --id MSHA_ID]` shows `archive/twin/air.json`, compiled in, and emits `FMT-TWIN-AIR-OUT-1`. It

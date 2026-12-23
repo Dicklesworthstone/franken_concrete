@@ -116,6 +116,11 @@ SOURCES = [
      "https://gaftp.epa.gov/air/nei/2023/data_summaries/eis_report_38234_2023NEI_facility_summary_21jul2026.zip"),
     ("EIA-02", "identity", "url", "https://www.eia.gov/electricity/data/eia923/xls/f923_2025.zip"),
     ("EIA-01", "identity", "url", "https://www.eia.gov/electricity/data/eia923/xls/f923_2026.zip"),
+    # Where people live in each county, and where the towns are: the demand side of tools/twin/haul_table.py.
+    ("CEN-CENPOP", "identity", "url",
+     "https://www2.census.gov/geo/docs/reference/cenpop2020/county/CenPop2020_Mean_CO.txt"),
+    ("CEN-GAZ", "identity", "url",
+     "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_place_national.zip"),
 ]
 
 
