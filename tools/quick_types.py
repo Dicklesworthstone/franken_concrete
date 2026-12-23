@@ -211,7 +211,9 @@ class Crates:
                 if folder.is_relative_to(ROOT.parent / sibling):
                     return kept / folder.relative_to(ROOT.parent / sibling)
             return folder
-        found = sorted((HOME / ".cargo/registry/src").glob(f"*/{name}-{lock.get(name, '')}"))
+        # Cargo adds this file when a crate is unpacked. Without it another program is still at it, or was stopped.
+        done = (HOME / ".cargo/registry/src").glob(f"*/{name}-{lock.get(name, '')}/.cargo-ok")
+        found = sorted(p.parent for p in done)
         return found[0] if lock.get(name) and found else None
 
     def manifest(self, folder):

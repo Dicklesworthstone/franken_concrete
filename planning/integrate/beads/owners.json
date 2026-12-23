@@ -5355,9 +5355,9 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: break"
 },
 "PX-GYM-07": {
-"score": 4.71,
+"score": 8.71,
 "seed": "BD-026",
-"why": "1 ids near its mentions in the plan belong to it; it owns other GYM ids"
+"why": "2 ids near its mentions in the plan belong to it; it owns other GYM ids"
 },
 "PX-GYM-08": {
 "score": 8.71,

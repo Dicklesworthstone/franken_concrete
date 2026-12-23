@@ -15996,6 +15996,17 @@ connects something the plan already promises, or keeps evidence that cannot be c
   the draw is random.
 - **Cheap enough.** Compile all 59 changes into one test binary and pick one at run time by number. That is one
   build per gate and not 59.
+- **The random sample is built** (`tools/one_point.py`), and not yet run. It covers the files that the gates name in
+  five
+  groups: sealer, ledger and crash, conservation, rights, and witness. It also takes the calibration code. A change at
+  a
+  constant needs a build of its own, about one in seven. A change counts as noticed when the same program fails twice
+  with
+  it. The bound is per group, and about its tests and gate together: `check-sealer-isolation`, for one, only reads
+  source
+  text. The list leaves out macros, bit operators, `..` for `..=`, and a `?` whose value is used. It says nothing
+  about `mmr.rs`, which has no such change. The session that wrote the gates may use it to find holes. Its runs do
+  not count as the verification.
 - **Survivors.** A change that no test catches is a hole in the gate, unless a written argument shows that it
   changes no behaviour. A hole is repaired and the draw is repeated with a new seed.
 - **What it does not prove.** It does not say the pass rule is the right rule; that stays with the owning section.
@@ -16628,6 +16639,14 @@ default, and a day without it is unchanged.
 - **Beside the industry.** On those toy days 8.8% of the loads that `nearest` brings to a site get water and 3.3% are
   refused for their slump; with `rolling` it is 1.3% and 0.5%. In NRMCA's survey of 49 companies, 0.68% of the
   concrete was refused at the site for any reason in the report of 2025, and 0.31% in the one of 2024.
+- **No strength is lost here.** The site adds only water that the plant kept back, so no load gets more than its mix
+  allows. The Texas trucks did the same for up to 75 minutes, and it made no significant difference to strength. More
+  water than that cost 7% to 14% of the strength at 28 days for another 5%. So the trap of PX-GYM-07, being late so
+  that
+  sites add water, needs sites that go beyond what was kept back. No source here says how often they do, so no such
+  site is played. Nor would strength tests show it well: NRMCA's companies aim 1,420 psi above what is specified,
+  three
+  times the scatter of their tests. The trap has to be priced on the water itself.
 - **It depends on the concrete.** With the same study's three other rows for up to 8 turns a minute, `nearest` loses
   5.5% to 11.8% of its loads for their slump and `rolling` 1.9% to 6.7%. So no share of refused loads is a forecast,
   and every answer says so.

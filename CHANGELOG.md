@@ -1867,6 +1867,8 @@ smaller orders, in 10-yard trucks: the better dispatcher stays ahead, by $11,167
 - `fconc forecast calibration` tells whether forecast ranges hold the share of outcomes that they promise, with an alarm
   whose chance of a false alarm is bounded however long it runs. Replayed on 95 past quarters, the "80%" ranges of the
   MSHA lane's rule held 74%. `xtask check-post` measures the alarm on made-up campaigns with a known truth.
+- `tools/one_point.py` puts one small mistake at a time into the code behind the integrity gates, 59 drawn at random, and
+  counts those that no test notices (BD-101). It has not run on a worker yet.
 - `fconc ledger audit` tells where a kiln's carbon ends up, and which CO₂ came from limestone, fossil fuel or biomass, if
   the scenario names the origins. `xtask check-kiln` holds these records to the plan's own definition and to its own sums
   on 1,000 seeded kiln runs.
