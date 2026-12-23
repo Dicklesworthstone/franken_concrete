@@ -1,7 +1,7 @@
 //! What the project holds of each public source, and what the publishers allow with it (plan §33.7; BD-106).
 //!
-//! `mirror catalog` and `mirror rights` answer from `registries/sources.toml` and the capture manifest as they were
-//! when this program was built. `mirror verify` hashes the archived files of a checkout again.
+//! `mirror catalog`, `mirror rights` and `mirror clocks` answer from `registries/sources.toml` and the capture manifest
+//! as they were when this program was built. `mirror verify` hashes the archived files of a checkout again.
 
 use super::{CliError, options};
 use fconc_core::blake3::{Blake3, ContentHash, hash_bytes};
@@ -29,6 +29,9 @@ const PARTLY: &str =
 const CATALOG_LIMITATION: &str = "The rights are this project's reading of the publishers' terms, with a quoted sentence behind each; they are not legal advice. `held` counts files that the capture tools fetched and dated. A source with none can still stand in a table under archive/twin/, which keeps the rows it was built from. The plan names more sources than have been read so far.";
 const RIGHTS_LIMITATION: &str = "This is the project's reading of the terms as they stood on the day they were read, and no legal advice. Unknown means that no sentence read so far settles the question, so the answer is no until one does. Whether the use is meant for a business or a tenant's data is a separate question; fconc sources audit takes a whole request.";
 const VERIFY_LIMITATION: &str = "A good file has the bytes that were hashed when it was fetched. That says nothing about whether the publisher has changed it since, or whether the manifest is itself the original one.";
+const CLOCKS_LIMITATION: &str = "`last_changed` is the publishing server's word. A page made anew for each reader gives the time of the visit, and a server can be wrong. `published` is null where no release time was recorded, which says nothing about whether there was one. The forecast scripts decide by their own stricter rules what may enter a forecast.";
+const DAY_US: i64 = 86_400_000_000;
+const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const STRICTEST_FIRST: [RightKind; 5] =
     [RightKind::Denied, RightKind::Unknown, RightKind::RequiresPermission, RightKind::GrantedWith, RightKind::Granted];
@@ -179,6 +182,115 @@ fn held(registry: &Registry, id: &str, captures: &[Capture], lost: &BTreeMap<Str
     ])
 }
 
+/// The sources that a name stands for.
+fn known<'a>(registry: &'a Registry, name: &str) -> Result<Vec<&'a str>, CliError> {
+    registry.named(name).ok_or_else(|| {
+        let what = format!("{name:?} is not in registries/sources.toml; run fconc mirror catalog for the sources");
+        CliError::domain(RefusalCode::UnknownSourceId, what)
+    })
+}
+
+/// The UTC stamp of an HTTP date such as `Fri, 13 Nov 2026 16:15:40 GMT`.
+fn from_http(date: &str) -> Option<String> {
+    let parts: Vec<&str> = date.split_whitespace().collect();
+    let [_, day, month, year, time, "GMT"] = parts[..] else { return None };
+    let month = 1 + MONTHS.iter().position(|name| *name == month)?;
+    let stamp = format!("{year}-{month:02}-{day:0>2}T{time}Z");
+    micros(&stamp).map(|_| stamp)
+}
+
+/// The moment from which the archive surely had a file. A date without a time counts from the end of its day.
+fn in_hand_from(at: &str) -> Option<i64> {
+    micros(at).or_else(|| Some(micros(&format!("{at}T00:00:00Z"))? + DAY_US))
+}
+
+/// When the last part of a file was published, or None unless that is recorded for every part.
+fn all_published(row: &Json) -> Option<i64> {
+    let stamp = |at: &Json| if let Json::Str(at) = at { micros(at) } else { None };
+    match row.get("published_at")? {
+        Json::Obj(parts) => {
+            let parts: Option<Vec<i64>> = parts.iter().map(|(_, at)| stamp(at)).collect();
+            parts?.into_iter().max()
+        }
+        at => stamp(at),
+    }
+}
+
+/// What a reader at the time `at` could have had of a file.
+fn at_that_time(held: i64, changed: Option<i64>, published: Option<i64>, at: i64) -> &'static str {
+    if held <= at {
+        return "InHand";
+    }
+    match (changed, published) {
+        (_, Some(published)) if published > at => "NotYetPublished",
+        (Some(changed), _) if changed <= at => "SameBytesOnline",
+        (Some(_), _) => "ChangedSince",
+        (None, Some(_)) => "FetchedLater",
+        (None, None) => "NotRecorded",
+    }
+}
+
+pub(super) fn clocks(args: &[String]) -> Result<VerbOutput, CliError> {
+    let opts = options(args, &["source", "at"], &[])?;
+    let registry = registry();
+    let (source, at) = (opts.optional("source"), opts.optional("at"));
+    let wanted = source.map(|name| known(&registry, name)).transpose()?;
+    let then = at
+        .map(|at| {
+            let usage = || CliError::usage(format!("--at takes a UTC time such as 2026-12-15T13:30:00Z, not {at:?}"));
+            micros(at).ok_or_else(usage)
+        })
+        .transpose()?;
+    let rows = lines(MANIFEST_PATH, MANIFEST, |line| {
+        let (capture, row) = (capture(line)?, Json::parse(line).ok()?);
+        let held = in_hand_from(&capture.at)?;
+        Some((capture, row, held))
+    })?;
+    let lost = losses(LOSSES_PATH, LOSSES)?;
+    let asked = |label: &str| match &wanted {
+        None => true,
+        Some(wanted) => registry.named(label).is_some_and(|ids| ids.iter().any(|id| wanted.contains(id))),
+    };
+    let or_null = |value: Option<&str>| value.map_or(Json::Null, Json::str);
+    let as_recorded = |row: &Json, key: &str| row.get(key).cloned().unwrap_or(Json::Null);
+    let mut files: Vec<(i64, Json)> = Vec::new();
+    for (capture, row, held) in rows.iter().filter(|(capture, ..)| asked(&capture.source)) {
+        let changed = text(row, "last_modified").and_then(|date| from_http(&date));
+        let state = then
+            .filter(|_| capture.file.is_some())
+            .map(|then| at_that_time(*held, changed.as_deref().and_then(micros), all_published(row), then));
+        let kind = match &capture.file {
+            None => "FailedFetch",
+            Some(_) if capture.extract => "Extract",
+            Some(_) => "Fetch",
+        };
+        let digest = capture.file.as_ref().map(|file| file.sha256.as_str());
+        let listed = Json::obj(vec![
+            ("source_id", Json::str(&capture.source)),
+            ("kind", Json::str(kind)),
+            ("captured", Json::str(&capture.at)),
+            ("covers", as_recorded(row, "valid_period")),
+            ("published", as_recorded(row, "published_at")),
+            ("last_changed", or_null(changed.as_deref())),
+            ("at_that_time", or_null(state)),
+            ("url", as_recorded(row, "url")),
+            ("path", or_null(capture.file.as_ref().map(|file| file.path.as_str()))),
+            ("sha256", or_null(digest)),
+            ("lost", Json::Bool(digest.is_some_and(|digest| lost.contains_key(digest)))),
+        ]);
+        files.push((*held, listed));
+    }
+    files.sort_by_key(|(held, _)| *held);
+    Ok(VerbOutput::MirrorClocks(JsonDocument(Json::obj(vec![
+        ("scope", Json::str("ObservedPublic")),
+        ("last_evidence_us", latest(rows.iter().map(|(capture, ..)| capture.at.as_str()))),
+        ("asked", or_null(source)),
+        ("at", or_null(at)),
+        ("files", Json::Arr(files.into_iter().map(|(_, file)| file).collect())),
+        ("limitation", Json::str(CLOCKS_LIMITATION)),
+    ]))))
+}
+
 pub(super) fn rights(args: &[String]) -> Result<VerbOutput, CliError> {
     let opts = options(args, &["source", "op"], &[])?;
     let (name, asked) = (opts.required("source")?, opts.required("op")?);
@@ -186,10 +298,7 @@ pub(super) fn rights(args: &[String]) -> Result<VerbOutput, CliError> {
         CliError::usage(format!("--op takes one of: {}", Operation::ALL.map(Operation::as_str).join(", ")))
     })?;
     let registry = registry();
-    let ids = registry.named(name).ok_or_else(|| {
-        let what = format!("{name:?} is not in registries/sources.toml; run fconc mirror catalog for the sources");
-        CliError::domain(RefusalCode::UnknownSourceId, what)
-    })?;
+    let ids = known(&registry, name)?;
     let rows: Vec<&SourceRow> = ids.iter().map(|id| &registry.sources[*id]).collect();
     // Of several sources, the strictest decides.
     let right = STRICTEST_FIRST.into_iter().find(|kind| rows.iter().any(|row| row.right(operation) == *kind));

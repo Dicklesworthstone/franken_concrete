@@ -1000,6 +1000,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::SourcesAvailability => source_availability::inspect(args)?,
         Verb::MirrorCatalog => mirror::catalog(args)?,
         Verb::MirrorRights => mirror::rights(args)?,
+        Verb::MirrorClocks => mirror::clocks(args)?,
         Verb::MirrorVerify => return mirror::verify(args),
         Verb::LedgerAudit => conservation::audit(args)?,
         Verb::LedgerVerify => ledger::check(args)?,

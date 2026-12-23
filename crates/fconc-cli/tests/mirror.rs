@@ -122,6 +122,95 @@ fn an_unknown_source_is_refused_and_an_unknown_use_is_a_usage_error() {
     run(&["rights", "--source", "USGS-14"], 2);
 }
 
+fn clocks(source: &str, at: &str) -> Vec<Json> {
+    items(field(field(&run(&["clocks", "--source", source, "--at", at], 0), "data"), "files")).to_vec()
+}
+
+/// What the answer says of the file captured at a time that begins with `captured`, with `part` in its address.
+fn state(files: &[Json], captured: &str, part: &str) -> String {
+    let named = |file: &&Json| {
+        text(field(file, "captured")).starts_with(captured)
+            && matches!(field(file, "url"), Json::Str(url) if url.contains(part))
+    };
+    let found: Vec<&Json> = files.iter().filter(named).collect();
+    assert_eq!(found.len(), 1, "{captured} {part}");
+    text(field(found[0], "at_that_time")).to_owned()
+}
+
+#[test]
+fn a_file_is_in_hand_from_its_capture_on() {
+    let at = "2026-12-06T04:48:40Z";
+    let response = run(&["clocks", "--at", at], 0);
+    let data = field(&response, "data");
+    let files = items(field(data, "files"));
+    assert_eq!(files.len(), MANIFEST.lines().count());
+    assert_eq!(field(field(&response, "anchor"), "as_of"), field(data, "last_evidence_us"));
+    // The manifest also has each capture's time as a number, which the command doesn't read.
+    let captured: Vec<(String, i128)> = MANIFEST
+        .lines()
+        .map(|line| Json::parse(line).unwrap())
+        .filter_map(|row| match (row.get("captured_unix_us"), row.get("path")) {
+            (Some(Json::Int(us)), Some(Json::Str(_))) => Some((text(field(&row, "captured_at")).to_owned(), *us)),
+            _ => None,
+        })
+        .collect();
+    assert!(captured.len() > 30);
+    let then = 1_796_532_520_000_000;
+    assert!(captured.iter().any(|(_, us)| *us <= then) && captured.iter().any(|(_, us)| *us > then));
+    for (stamp, us) in captured {
+        let file = files.iter().find(|file| text(field(file, "captured")) == stamp).unwrap();
+        assert_eq!(text(field(file, "at_that_time")) == "InHand", us <= then, "{stamp}");
+    }
+    let stamps: Vec<&str> = files.iter().map(|file| text(field(file, "captured"))).collect();
+    assert!(stamps.is_sorted(), "{stamps:?}");
+    // Failed fetches brought nothing that anybody could have had.
+    let failed: Vec<&Json> = files.iter().filter(|file| text(field(file, "kind")) == "FailedFetch").collect();
+    assert!(!failed.is_empty());
+    assert!(failed.iter().all(|file| field(file, "at_that_time") == &Json::Null && field(file, "path") == &Json::Null));
+    assert_eq!(files.iter().filter(|file| field(file, "lost") == &Json::Bool(true)).count(), 1);
+    // Without a time there is no answer about one.
+    let all = run(&["clocks"], 0);
+    let all = items(field(field(&all, "data"), "files"));
+    assert!(all.len() == files.len() && all.iter().all(|file| field(file, "at_that_time") == &Json::Null));
+}
+
+#[test]
+fn what_a_forecaster_could_have_had_is_told_from_what_came_later() {
+    // USGS changed the August workbook last on 13 November; its page is made anew for each visit.
+    let files = clocks("USGS-14", "2026-12-01T00:00:00Z");
+    assert_eq!(state(&files, "2026-11-30", "mis-202608-cemen.xlsx"), "InHand");
+    assert_eq!(state(&files, "2026-12-06", "mis-202608-cemen.xlsx"), "SameBytesOnline");
+    assert_eq!(state(&files, "2026-12-06", "cement-statistics"), "ChangedSince");
+    let workbook = files.iter().find(|file| field(file, "covers") == &Json::str("2026-08")).unwrap();
+    assert_eq!(text(field(workbook, "last_changed")), "2026-11-13T16:15:40Z");
+
+    // The PPI for October came out on 13 November and the one for November on 15 December.
+    let files = clocks("BLS-03", "2026-12-01T00:00:00Z");
+    assert_eq!(state(&files, "2026-12-06", "ppi_11132026.htm"), "FetchedLater");
+    assert_eq!(state(&files, "2026-12-22", "timeseries"), "NotYetPublished");
+    let files = clocks("BLS-03", "2026-12-15T13:30:00Z");
+    assert_eq!(state(&files, "2026-12-22", "timeseries"), "FetchedLater");
+
+    // For two of these four series no release time is recorded, so nothing is said.
+    let files = clocks("CA-01", "2026-12-10T00:00:00Z");
+    assert_eq!(state(&files, "2026-12-22", "getData"), "NotRecorded");
+
+    // A sample with a date and no time counts from the end of that day.
+    for (at, expected) in [("2026-11-28T12:00:00Z", "NotRecorded"), ("2026-11-29T00:00:00Z", "InHand")] {
+        assert_eq!(state(&clocks("BLS-01", at), "2026-11-28", "WPU1322"), expected);
+    }
+
+    // A label brings in what was fetched under one of its members, and the other way round.
+    let (one, label) = (clocks("BLS-01", "2026-12-01T00:00:00Z"), clocks("BLS-01..08,14", "2026-12-01T00:00:00Z"));
+    assert_eq!(one, label);
+
+    let response = run(&["clocks", "--source", "USGS-999"], 3);
+    assert_eq!(refusal(&response).0, "FCONC-REF-250");
+    for bad in ["2026-12-01", "2026-12-01T00:00:00+01:00", "yesterday"] {
+        run(&["clocks", "--at", bad], 2);
+    }
+}
+
 #[test]
 fn the_files_in_the_repository_are_the_ones_that_were_captured() {
     let repo = repo();

@@ -4,7 +4,8 @@
 its first days, from its mix, its shape and the weather around it. Plan §44.23, bead BD-109. The crate also holds a
 model of one named kiln, described in [`KILN.md`](KILN.md) (BD-111).
 
-> **Status, 2026-12-22: written, not yet compiled.** The first remote build is running. Every number below comes from
+> **Status, 2026-12-23: written, not yet compiled.** No remote build has got past reading its manifests, and the export
+> they failed on is repaired. Every number below comes from
 > the numpy model in `reference/section2d.py`. The checks listed are the ones the tests make, and none has passed yet.
 
 ## Commands

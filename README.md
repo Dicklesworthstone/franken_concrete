@@ -1807,6 +1807,7 @@ cargo run --locked -p fconc-cli -- mirror catalog
 cargo run --locked -p fconc-cli -- mirror rights --source USGS-14 --op CommercialAnalysis
 cargo run --locked -p fconc-cli -- mirror rights --source DOT-TN --op CommercialAnalysis
 cargo run --locked -p fconc-cli -- mirror verify --repo .
+cargo run --locked -p fconc-cli -- mirror clocks --source USGS-14 --at 2026-12-01T00:00:00Z
 ```
 
 `mirror catalog` lists every source in `registries/sources.toml`: what its publisher allows, use by use, and how many
@@ -1820,7 +1821,11 @@ commercial use, and silence is not permission. Read `allowed`, not the exit code
 refused with `FCONC-REF-272`, a changed one with `FCONC-REF-222`. The largest files are kept outside the repository, so
 the command above exits 4 and lists them as `NotChecked`; `--objects` names their folder and checks them too.
 
-The answers are this project's reading of the terms, not legal advice.
+`mirror clocks` gives each file's dates: the period it covers, when it was published, when the server last changed it,
+and when it was captured. With `--at` it also says which files a forecaster could have had at that time. Only the ones
+marked `InHand` are safe for a replay; a file published in time but captured later can hold a revision.
+
+The answers about rights are this project's reading of the terms, not legal advice.
 
 ## Check source clocks and historical archive support
 

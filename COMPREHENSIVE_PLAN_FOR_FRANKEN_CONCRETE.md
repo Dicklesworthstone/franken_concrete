@@ -16154,7 +16154,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
   plants: 9,882 stack tests with 269 failures, 663 high-priority violations and $56.9 million in penalties, a shared
   settlement counted once. Seven records are linked by hand, because EPA gives them another registry id or industry
   code. Every family that this section names now has a table. What is left of BD-106 is the snapshot format, the
-  verbs `mirror sync`, `mirror clocks`, `mirror availability` and `ingest`, and two of the three lanes.
+  verbs `mirror sync`, `mirror availability` and `ingest`, and two of the three lanes.
+- **What was known when.** `fconc mirror clocks` gives each archived file's dates, kept apart: the period it covers,
+  its release, the server's last change and the capture. With `--at` it says which files were in hand at that time.
+  The policies and events that §33.7 also asks of it are not in it: no file of the archive records them.
 - **The archive and the rights answer from the command line.** `fconc mirror catalog` lists the 35 sources of
   `registries/sources.toml`, not yet the plan's 198, with what each allows and which files the archive holds of it.
   `fconc mirror rights` answers for one source and one use, with the publisher's own sentences. `fconc mirror verify`

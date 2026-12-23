@@ -830,6 +830,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "MirrorClocks"
+name = "mirror clocks"
+cluster = "mirror"
+summary = "Say what each archived file covers, when it was published, changed and captured, and what was in hand at a given time."
+input_schema = "FMT-MIRROR-CLOCKS-IN-1"
+output_schema = "FMT-MIRROR-CLOCKS-OUT-1"
+arguments = ["--source ID (optional; a source of mirror catalog, or the label of several)", "--at UTC (optional; a time such as 2026-12-15T13:30:00Z, to say of each file whether a reader then could have had it)"]
+examples = ["fconc mirror clocks", "fconc mirror clocks --source USGS-14 --at 2026-12-01T00:00:00Z"]
+mistakes = ["Replaying a forecast with a file that was published in time but captured later; only InHand is safe.", "Taking a null `published` as unpublished; the release time was not recorded."]
+next_action = "robot-docs schema FMT-MIRROR-CLOCKS-OUT-1"
+refusals = ["250", "320"]
+exits = ["0", "2", "3"]
+latency_class = "interactive"
+id_discovery = "source ids listed by fconc mirror catalog"
+default_timeout_s = "30"
+idempotency = "pure read of compiled public records"
+release_contract = "None: read-only capture manifest"
+output_type = "crate::output::JsonDocument"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+consequence_clock = "None"
+pagination_supported = false
+batch_stdin_supported = false
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "MirrorVerify"
 name = "mirror verify"
 cluster = "mirror"

@@ -719,11 +719,6 @@
 "seed": "BD-106",
 "site": "P5B.md:366"
 },
-"mirror clocks": {
-"at": "P5B.md:364",
-"seed": "BD-106",
-"site": "P5B.md:364"
-},
 "mirror sync": {
 "at": "P01_lead.md:347",
 "seed": "BD-106",

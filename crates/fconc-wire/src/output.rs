@@ -433,6 +433,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "asked", "sources", "operation", "allowed", "right", "obligations", "quotes",
             "limitation",
         ],
+        "FMT-MIRROR-CLOCKS-OUT-1" => &["scope", "last_evidence_us", "asked", "at", "files", "limitation"],
         "FMT-MIRROR-VERIFY-OUT-1" => &[
             "scope", "input_digest", "input_digest_algorithm", "good", "not_checked", "lost", "files", "limitation",
         ],
@@ -836,6 +837,14 @@ pub fn schema_json(id: &str) -> Option<Json> {
     if id == "FMT-MIRROR-RIGHTS-OUT-1" {
         fields.push(("quotes", Json::str(
             "Every sentence that the registry cites for these sources. `grants_this` marks those that allow the operation asked about. `page_file` is the stored page they were read from, and `page_sha256` its hash. Of several sources, the strictest decides `right`.",
+        )));
+    }
+    if id == "FMT-MIRROR-CLOCKS-OUT-1" {
+        fields.push(("files_fields", Json::str(
+            "One row for each line of the capture manifest, oldest first. `kind` is Fetch, Extract (made from fetched files) or FailedFetch. `covers` is the period that the publisher reports on and `published` when it was released, each as recorded: one value, or one for each series. `last_changed` is the server's Last-Modified time. `captured` is when the project got the file; a date without a time counts from the end of that day.",
+        )));
+        fields.push(("at_that_time", Json::str(
+            "With --at, null for a failed fetch. InHand: captured by then. SameBytesOnline: captured later, but unchanged on the server since before then. FetchedLater: published by then but captured later, so a revision can be in it. ChangedSince: the server changed it after that time. NotYetPublished: released after that time. NotRecorded: captured later, and nothing says when it appeared. Only InHand is safe for a replay.",
         )));
     }
     if id == "FMT-MIRROR-VERIFY-OUT-1" {

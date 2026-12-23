@@ -246,7 +246,8 @@ tenant/CBI boundaries, conflicting ancestry, exact JSON rejection and source-byt
 
 `mirror catalog [--family NAME]` and `mirror rights --source ID --op NAME` answer from `registries/sources.toml` and
 `archive/first-print/`, both compiled in, through `fconc_core::source_registry`. `mirror verify --repo PATH
-[--objects PATH]` reads the manifest and the files of a checkout. None of them writes or uses the network.
+[--objects PATH]` reads the manifest and the files of a checkout. `mirror clocks [--source ID] [--at UTC]` lists the
+manifest's dates. None of them writes or uses the network.
 
 - The envelopes of `catalog` and `rights` say `ObservedPublic` and are dated by `last_evidence_us`: for `rights`, the
   day the newest cited page was read. They are never decision grade.
@@ -255,6 +256,11 @@ tenant/CBI boundaries, conflicting ancestry, exact JSON rejection and source-byt
 - `rights` exits 0 whether the answer is yes or no; `allowed` holds it. Unknown and RequiresPermission are a no. For a
   label the strictest of its sources decides. `quotes` shows every cited sentence and marks those that grant the use.
   A source that is not in the registry refuses 250; an unknown operation is a usage error (exit 2).
+- `clocks` keeps apart the period a file covers, its release, the server's last change and the capture. With `--at`,
+  `at_that_time` is `InHand` only for a file captured by then. A file captured later is `SameBytesOnline` if the server
+  last changed it before then, and otherwise is never presented as what a reader then had. A release time that is
+  missing for one series of a file counts as missing for the file. The plan's publication policies, events and
+  `mirror availability` are not built (§33.7).
 - `verify` compares length and SHA-256, or BLAKE3 for a file over 64 MiB, which it reads in parts. It checks every file
   before it answers. If any is missing it refuses 272, otherwise 222 if any changed, and the refusal names them all.
 - Without `--objects`, files kept outside the repository are `NotChecked` and the exit is 4. A missing file that

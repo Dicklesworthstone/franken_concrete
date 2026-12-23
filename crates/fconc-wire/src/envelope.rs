@@ -57,7 +57,9 @@ impl Envelope {
             VerbOutput::TwinWeather(_) => Some(b"\0fconc-compiled-weather-v1\0"),
             VerbOutput::TwinHaul(_) => Some(b"\0fconc-compiled-haul-v1\0"),
             VerbOutput::TwinReadymix(_) => Some(b"\0fconc-compiled-readymix-v1\0"),
-            VerbOutput::MirrorCatalog(_) | VerbOutput::MirrorRights(_) => Some(b"\0fconc-compiled-sources-v1\0"),
+            VerbOutput::MirrorCatalog(_) | VerbOutput::MirrorRights(_) | VerbOutput::MirrorClocks(_) => {
+                Some(b"\0fconc-compiled-sources-v1\0")
+            }
             _ => None,
         };
         let (as_of, input_hash, epistemic) = if let Some(domain) = compiled_domain {
