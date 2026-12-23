@@ -10,14 +10,15 @@
  * Metres, kilograms and radians; y is up and 0 is the ground outside the pit. The model brings its own patch of ground.
  */
 import * as THREE from "three";
-import { Noise3, bar, box, cyl, ladder, mats, node, paint, rng, smoothstep, tube, v3, type V3 } from "./kit";
+import { bar, box, cyl, ladder, mats, node, Noise3, paint, rng, smoothstep, texturesInSteps, tube, v3, type V3 } from "./kit";
 import { EARTH, earth, groundAt, water } from "./building-earth";
 import { Cast } from "./building-cast";
 import { HIGH, ply, timber, zinc } from "./building-forms";
 import { wetMaterial } from "./building-pour";
 import { Bars, cap } from "./building-steel";
 import { TAU, member, rect, sides, slab } from "./crane-steel";
-import { repeat, weld } from "./crane-weld";
+import { repeat, welding } from "./crane-weld";
+import { atOnce } from "./slowly";
 import { clamp01, lerp } from "./maths";
 
 export { EARTH, groundAt } from "./building-earth";
@@ -373,23 +374,33 @@ export interface Footing {
   hose(): THREE.Vector3;
   stands(): Stand[];
 }
-export function makeFooting({ detail = "full" }: { detail?: "full" | "light" } = {}): Footing {
+export const makeFooting = (o?: { detail?: "full" | "light" }): Footing => atOnce(footingInSteps(o));
+/** The same in short steps, for `slowly`. */
+export function* footingInSteps({ detail = "full" }: { detail?: "full" | "light" } = {}): Generator<void, Footing> {
+  yield* texturesInSteps();
   const fine = detail === "full";
   const group = new THREE.Group();
-  earth(group, fine);
+  yield* earth(group, fine);
+  yield;
   water(group);
   const bed = new Cast().tone("#a19c90", 0.92);
   bed.block(-L - 0.3, bottom - BED - 0.12, -W - 0.3, L + 0.3, bottom, W + 0.3, "plain", "top");
   bed.mesh(group);
 
+  yield;
   const steel = new Bars();
   const ends = cageOf(steel, fine);
+  yield;
   steel.mesh(group);
-  repeat(weld(cap(fine)), ends.map((p) => new THREE.Matrix4().setPosition(p)), group);
+  yield;
+  repeat(yield* welding(cap(fine)), ends.map((p) => new THREE.Matrix4().setPosition(p)), group);
 
+  yield;
   const wood = new THREE.Group();
   sideForms(wood, fine);
+  yield;
   fence(group, wood, fine);
+  yield;
   // The ladder lies up the bank, as steep as the ground under it lets it, and runs on 0.95 m above the lip.
   const [lx, lz] = [EARTH.floorX - 0.25, 1.9];
   const foot = v3(lx, groundAt(lx, lz) + 0.04, lz);
@@ -399,14 +410,19 @@ export function makeFooting({ detail = "full" }: { detail?: "full" | "light" } =
   ladder(wood, paint("#d98a1e", { rough: 0.5, coat: 0.2 }), foot, v3(lx + over / climb, foot.y + over, lz), 0.42, 0.3);
   if (fine) {
     sumpPump(wood);
+    yield;
     litter(wood);
+    yield;
     clods(group);
+    yield;
     // Concrete blocks under the bottom mat.
     const grey = paint("#a5a29a", { rough: 0.95, coat: 0 });
     for (let x = -3.4; x < L; x += 0.97) for (let z = -2.2; z < W; z += 0.88) slab(wood, grey, 0.075, FOOTING.coverLow, 0.075, x, bottom + FOOTING.coverLow / 2, z);
   }
-  group.add(weld(wood, { ...HIGH, mudTop: bottom + 0.75, mudBottom: bottom - 0.1, mud: 0.75, dust: 0.45 }));
+  yield;
+  group.add(yield* welding(wood, { ...HIGH, mudTop: bottom + 0.75, mudBottom: bottom - 0.1, mud: 0.75, dust: 0.45 }));
 
+  yield;
   /* The concrete. Each layer is dropped along the form and settles to a low slope either side of the hose. */
   const [nx, nz] = fine ? [84, 56] : [14, 10];
   const plane = new THREE.PlaneGeometry(length, width, nx, nz).rotateX(-Math.PI / 2);

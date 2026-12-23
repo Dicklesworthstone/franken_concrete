@@ -4,9 +4,11 @@
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { bakeFree, bar, box, cyl, grime, mats, node, prism, v3, type V3, type Wear } from "./kit";
+import { bakingFree, bar, box, cyl, grime, mats, node, prism, v3, type V3, type Wear } from "./kit";
 import type { XY } from "./pump-boom";
 import { bright, chassis, turn } from "./running";
+import { bound } from "./bound";
+import { atOnce } from "./slowly";
 
 export const TAU = Math.PI * 2;
 
@@ -18,6 +20,8 @@ export interface Detail {
   grain: number;
 }
 export const FULL: Detail = { fine: true, seg: (n) => n, grain: 0 };
+/** Every part, with rounder ones thinned out: for a machine that is some 50 m away. */
+export const MIDDLE: Detail = { fine: true, seg: (n) => Math.max(6, Math.round(n * 0.4)), grain: 0.012 };
 export const LIGHT: Detail = { fine: false, seg: (n) => Math.max(5, Math.round(n * 0.26)), grain: 0.096 };
 
 /* ---------- One mesh for each moving part ---------- */
@@ -52,7 +56,9 @@ export function coating(kind: Dirt): THREE.MeshPhysicalMaterial {
 }
 
 /** Merges a part tree into one mesh, plus one for each glass, lens or printed tape in it. */
-export function weld(d: Detail, root: THREE.Object3D, wear: Wear, frame?: THREE.Matrix4, dirt: Dirt = "site"): THREE.Group {
+export const weld = (d: Detail, root: THREE.Object3D, wear: Wear, frame?: THREE.Matrix4, dirt?: Dirt): THREE.Group => atOnce(welding(d, root, wear, frame, dirt));
+/** The same in short steps. */
+export function* welding(d: Detail, root: THREE.Object3D, wear: Wear, frame?: THREE.Matrix4, dirt: Dirt = "site"): Generator<void, THREE.Group> {
   // Thin bars would vanish with the small parts, so they are joined on afterwards.
   const thin = new THREE.Group();
   if (d.grain) {
@@ -61,24 +67,26 @@ export function weld(d: Detail, root: THREE.Object3D, wear: Wear, frame?: THREE.
     root.traverse((o) => void (o.userData.thin && bars.push(o)));
     for (const o of bars) thin.attach(o);
   }
-  const baked = bakeFree(root, wear, frame);
-  if (thin.children.length) for (const o of [...bakeFree(thin, wear, frame).children]) baked.add(Object.assign(o, { userData: { thin: true } }));
+  const baked = yield* bakingFree(root, wear, frame);
+  if (thin.children.length) for (const o of [...(yield* bakingFree(thin, wear, frame)).children]) baked.add(Object.assign(o, { userData: { thin: true } }));
   const plain: THREE.BufferGeometry[] = [];
   const slim: THREE.BufferGeometry[] = [];
   for (const o of [...baked.children] as THREE.Mesh[]) {
     const m = o.material as THREE.MeshPhysicalMaterial;
     if (m.map || m.normalMap || m.transparent || m.emissive.getHex() || m.side !== THREE.FrontSide) {
-      if (d.grain && !m.transparent) coarse(o.geometry, d.grain);
+      if (d.grain && !m.transparent) yield* coarse(o.geometry, d.grain);
       continue;
     }
+    yield;
     const g = o.geometry;
     const n = g.getAttribute("position").count;
     const dirt = (m.userData.grime as { gAmt: { value: THREE.Vector4 } } | undefined)?.gAmt.value;
     const w = g.getAttribute("wear") as THREE.BufferAttribute;
     const [c, f] = [new Float32Array(n * 3), new Float32Array(n * 3)];
+    const { r, g: green, b } = m.color;
     for (let i = 0; i < n; i++) {
-      c.set([m.color.r, m.color.g, m.color.b], i * 3);
-      f.set([m.metalness, m.roughness, m.clearcoat ?? 0], i * 3);
+      [c[i * 3], c[i * 3 + 1], c[i * 3 + 2]] = [r, green, b];
+      [f[i * 3], f[i * 3 + 1], f[i * 3 + 2]] = [m.metalness, m.roughness, m.clearcoat ?? 0];
       w.setXYZ(i, w.getX(i) * (dirt?.x ?? 0.25), w.getY(i) * (dirt?.y ?? 0.35), w.getZ(i));
     }
     g.setAttribute("color", new THREE.BufferAttribute(c, 3));
@@ -89,10 +97,13 @@ export function weld(d: Detail, root: THREE.Object3D, wear: Wear, frame?: THREE.
     (o.userData.thin ? slim : plain).push(g);
     o.removeFromParent();
   }
+  yield;
   if (plain.length) {
     let all = mergeGeometries(plain);
-    if (d.grain) coarse(all, d.grain);
+    yield;
+    if (d.grain) yield* coarse(all, d.grain);
     if (slim.length) all = mergeGeometries([all, ...slim]);
+    bound(all);
     const mesh = new THREE.Mesh(all, enamel(dirt));
     for (const g of plain) g.dispose();
     mesh.castShadow = mesh.receiveShadow = true;
@@ -102,30 +113,46 @@ export function weld(d: Detail, root: THREE.Object3D, wear: Wear, frame?: THREE.
 }
 
 /** Joins points that share a cell of `grain` metres and drops the faces that close up, so small parts vanish and flat ones stay whole. */
-function coarse(g: THREE.BufferGeometry, grain: number) {
-  const [p, n, old] = [g.getAttribute("position"), g.getAttribute("normal"), g.getIndex()!.array];
-  const first = new Map<string, number>();
-  const same = new Map<string, number>();
-  const point = Array.from({ length: p.count }, (_, i) => {
-    const key = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => Math.round(v / grain)).join();
-    if (!first.has(key)) first.set(key, i);
-    const lead = first.get(key)!;
-    // Points that look different ways stay apart, so edges stay sharp.
-    const look = `${lead},${Math.round(n.getX(i) * 2)},${Math.round(n.getY(i) * 2)},${Math.round(n.getZ(i) * 2)},${g.getAttribute("color")?.getX(i)}`;
+function* coarse(g: THREE.BufferGeometry, grain: number): Generator<void> {
+  const [p, n, tone, old] = [g.getAttribute("position"), g.getAttribute("normal"), g.getAttribute("color"), g.getIndex()!.array];
+  // A cell's number holds 17 bits for each axis, and so does a face's for each of its cells.
+  const B = 131072;
+  const cell = (x: number) => Math.round(x / grain) + B / 2;
+  /** The first point in each cell, and its number in order of coming. */
+  const first = new Map<number, number>();
+  const leads: number[] = [];
+  /** Points that look different ways stay apart, so edges stay sharp. */
+  const same = new Map<number, number>();
+  const tones = new Map<number, number>();
+  const [lead, twin] = [new Uint32Array(p.count), new Uint32Array(p.count)];
+  for (let i = 0; i < p.count; i++) {
+    if (i % 5000 === 4999) yield;
+    const key = (cell(p.getX(i)) * B + cell(p.getY(i))) * B + cell(p.getZ(i));
+    let at = first.get(key);
+    if (at === undefined) {
+      first.set(key, (at = leads.length));
+      leads.push(i);
+    }
+    const dye = tone ? tone.getX(i) : 0;
+    if (!tones.has(dye)) tones.set(dye, tones.size);
+    const look = (((at * 5 + Math.round(n.getX(i) * 2) + 2) * 5 + Math.round(n.getY(i) * 2) + 2) * 5 + Math.round(n.getZ(i) * 2) + 2) * 4096 + tones.get(dye)!;
     if (!same.has(look)) same.set(look, i);
-    p.setXYZ(i, p.getX(lead), p.getY(lead), p.getZ(lead));
-    return [lead, same.get(look)!] as const;
-  });
-  const seen = new Set<string>();
+    const k = leads[at]!;
+    p.setXYZ(i, p.getX(k), p.getY(k), p.getZ(k));
+    lead[i] = at;
+    twin[i] = same.get(look)!;
+  }
+  const seen = new Set<number>();
   const keep: number[] = [];
   for (let i = 0; i < old.length; i += 3) {
-    const [a, b, c] = [point[old[i]!]!, point[old[i + 1]!]!, point[old[i + 2]!]!];
-    if (a[0] === b[0] || b[0] === c[0] || a[0] === c[0]) continue;
-    const low = Math.min(a[0], b[0], c[0]);
-    const face = low === a[0] ? `${a[0]},${b[0]},${c[0]}` : low === b[0] ? `${b[0]},${c[0]},${a[0]}` : `${c[0]},${a[0]},${b[0]}`;
+    if (i % 30000 === 29997) yield;
+    const [a, b, c] = [lead[old[i]!]!, lead[old[i + 1]!]!, lead[old[i + 2]!]!];
+    if (a === b || b === c || a === c) continue;
+    const low = Math.min(a, b, c);
+    const face = low === a ? (a * B + b) * B + c : low === b ? (b * B + c) * B + a : (c * B + a) * B + b;
     if (seen.has(face)) continue;
     seen.add(face);
-    keep.push(a[1], b[1], c[1]);
+    keep.push(twin[old[i]!]!, twin[old[i + 1]!]!, twin[old[i + 2]!]!);
   }
   g.setIndex(keep);
 }

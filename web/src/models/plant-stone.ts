@@ -2,34 +2,22 @@
  * Sand and stone as a ready-mix yard keeps them: four aggregates with their own sizes, colours and angles of repose, the
  * broken surface they show close up, the shape they take in a hopper that is filled from above and drawn from below, and
  * loose stones for the edges, where a smooth surface would give a heap away.
- *
- * Sizes follow ASTM C33. Angles of repose and bulk densities: Engineering ToolBox tables (crushed stone, gravel, damp
- * sand), rounded to what a washed, drained stockpile stands at.
  */
 import * as THREE from "three";
 import { Noise3, clamp01, noiseTexture, rng, rockGeometry, smoothstep, v3, type V3 } from "./kit";
+import { AGGREGATE, type Aggregate } from "./plant-size";
+import { atOnce } from "./slowly";
 
-const DEG = Math.PI / 180;
 const TAU = Math.PI * 2;
-
-export const AGGREGATE = {
-  /** No. 57 crushed limestone, 25 mm down. */
-  stone: { size: 0.021, repose: 37 * DEG, density: 1520, shades: ["#a9a69d", "#bab7ae", "#97948c", "#c6c3ba"] },
-  /** No. 8 pea gravel, 10 mm down. */
-  gravel: { size: 0.0105, repose: 32 * DEG, density: 1600, shades: ["#a08a6e", "#8b7761", "#b8a48a", "#94897b"] },
-  /** Washed concrete sand, damp. */
-  sand: { size: 0.0022, repose: 35 * DEG, density: 1600, shades: ["#b89b6c", "#c2a677", "#a98c60", "#b3966a"] },
-  /** No. 67 trap rock, 19 mm down. */
-  trap: { size: 0.0165, repose: 38 * DEG, density: 1600, shades: ["#5d6163", "#6d7071", "#4e5254", "#787873"] },
-} as const;
-export type Aggregate = keyof typeof AGGREGATE;
 
 /* ---------- Surfaces ---------- */
 
 let broken: { map: THREE.DataTexture; normal: THREE.DataTexture } | undefined;
 const CELLS = 24;
 /** A tile of packed broken stone: 24 stones across, each a facet with its own shade and lean. */
-function brokenStone() {
+const brokenStone = () => broken ?? atOnce(stoneInSteps());
+/** Works that tile out in short steps, before anything asks for it. */
+export function* stoneInSteps(): Generator<void, NonNullable<typeof broken>> {
   if (broken) return broken;
   const S = 512;
   const r = rng(4021);
@@ -38,7 +26,8 @@ function brokenStone() {
   const [shade, height] = [new Uint8Array(S * S * 4), new Float32Array(S * S)];
   const lean = new Float32Array(S * S * 2);
   const grain = noiseTexture().image.data as Uint8Array;
-  for (let y = 0; y < S; y++)
+  for (let y = 0; y < S; y++) {
+    if (y % 14 === 0) yield;
     for (let x = 0; x < S; x++) {
       const [fx, fy] = [(x / S) * CELLS, (y / S) * CELLS];
       const [cx, cy] = [Math.floor(fx), Math.floor(fy)];
@@ -67,8 +56,10 @@ function brokenStone() {
       for (const [c, k] of [[0, 1 + warm], [1, 1], [2, 1 - warm]] as const) shade[i * 4 + c] = Math.min(255, 205 * tone * k);
       shade[i * 4 + 3] = 255;
     }
+  }
   const nrm = new Uint8Array(S * S * 4);
-  for (let y = 0; y < S; y++)
+  for (let y = 0; y < S; y++) {
+    if (y % 96 === 0) yield;
     for (let x = 0; x < S; x++) {
       const i = y * S + x;
       const hx = height[y * S + ((x + 1) % S)]! - height[y * S + ((x + S - 1) % S)]!;
@@ -77,6 +68,7 @@ function brokenStone() {
       const l = Math.hypot(nx, ny, 1);
       nrm.set([(nx / l) * 127.5 + 127.5, (ny / l) * 127.5 + 127.5, 127.5 / l + 127.5, 255], i * 4);
     }
+  }
   const make = (data: Uint8Array, colour: boolean) => {
     const t = new THREE.DataTexture(data, S, S);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -88,7 +80,7 @@ function brokenStone() {
     t.needsUpdate = true;
     return t;
   };
-  return (broken = { map: make(shade, true), normal: make(nrm, false) });
+  return (broken ??= { map: make(shade, true), normal: make(nrm, false) });
 }
 
 /** How far one tile of the surface runs, in metres, for stones of the right size. */

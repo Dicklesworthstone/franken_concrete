@@ -8,7 +8,7 @@
 import * as THREE from "three";
 import { bar, box, cyl, mats, node, v3, type Lenses, type V3 } from "./kit";
 import { BOOM, BOOM_CYLINDERS, FOOT, LINKAGES, SECTIONS, STROKES, boomShape, links, type BoomAngles, type Section, type XY } from "./pump-boom";
-import { band, boss, clamp, hoses, leverOutline, pin, pipe, ram, round, slab, stripes, weld, type Detail, type HoseEnd, type Ram } from "./pump-parts";
+import { band, boss, clamp, hoses, leverOutline, pin, pipe, ram, round, slab, stripes, welding, type Detail, type HoseEnd, type Ram } from "./pump-parts";
 import { bright, chassis, turn } from "./running";
 
 const TAU = Math.PI * 2;
@@ -181,7 +181,7 @@ function nearEnd(g: THREE.Object3D, p: Paints, d: Detail, n: 1 | 2 | 3) {
   for (const e of [1, -1]) cyl(g, p.boom, 0.046, z - 0.07, gx, gy, e * (0.07 + (z - 0.07) / 2), { axis: "z", seg: d.seg(16) });
 }
 
-function sectionA(p: Paints, d: Detail, lens: Lenses): THREE.Group {
+function* sectionA(p: Paints, d: Detail, lens: Lenses): Generator<void, THREE.Group> {
   const g = new THREE.Group();
   const s = SECTIONS[0];
   girder(g, p.boom, s, 0.3, 9.55, [
@@ -220,9 +220,9 @@ function sectionA(p: Paints, d: Detail, lens: Lenses): THREE.Group {
     box(g, chassis, 0.03, 0.07, 0.42, 9.64, 0.4, 0, { r: 0 });
     for (const k of [-0.13, 0, 0.13]) cyl(g, lens.red, 0.028, 0.02, 9.665, 0.4, k, { axis: "x", seg: 16 });
   }
-  return weld(d, g, WEAR);
+  return yield* welding(d, g, WEAR);
 }
-function sectionB(p: Paints, d: Detail): THREE.Group {
+function* sectionB(p: Paints, d: Detail): Generator<void, THREE.Group> {
   const g = new THREE.Group();
   const s = SECTIONS[1];
   girder(g, p.boom, s, 1.0, 7.65, [
@@ -237,9 +237,9 @@ function sectionB(p: Paints, d: Detail): THREE.Group {
   line(g, p, d, L[1], LANE[1], 0.33, CROSS - 0.02, [2.9, 5.5]);
   saddles(g, p.boom, d, s, LANE[1], [0.95, 2.4, 4.2, 6.0, 7.3]);
   tubes(g, d, s, 1, 4, [[0.75, 0.35], [1.6, 0.35], [4.2, 0.1], [7.2, -0.11]]);
-  return weld(d, g, WEAR);
+  return yield* welding(d, g, WEAR);
 }
-function sectionC(p: Paints, d: Detail): THREE.Group {
+function* sectionC(p: Paints, d: Detail): Generator<void, THREE.Group> {
   const g = new THREE.Group();
   const s = SECTIONS[2];
   girder(g, p.boom, s, 0.9, 7.8, [
@@ -254,9 +254,9 @@ function sectionC(p: Paints, d: Detail): THREE.Group {
   line(g, p, d, L[2], LANE[2], CROSS + 0.02, CROSS + 0.02, [2.9, 5.6]);
   saddles(g, p.boom, d, s, LANE[2], [0.9, 2.6, 4.4, 6.1, 7.5]);
   tubes(g, d, s, 1, 2, [[0.7, -0.17], [1.6, -0.1], [4.6, 0.02], [7.35, 0.17]]);
-  return weld(d, g, WEAR);
+  return yield* welding(d, g, WEAR);
 }
-function sectionD(p: Paints, d: Detail): THREE.Group {
+function* sectionD(p: Paints, d: Detail): Generator<void, THREE.Group> {
   const g = new THREE.Group();
   const s = SECTIONS[3];
   girder(g, p.boom, s, 0.85, 8.0, [
@@ -275,11 +275,11 @@ function sectionD(p: Paints, d: Detail): THREE.Group {
     bar(g, p.boom, v3(HOOK, -0.118, 0.245), v3(HOOK, 0.0, 0.355), 0.012, 8);
     box(g, chassis, 0.14, 0.05, 0.1, 7.55, -0.075, 0, { r: 0.01 });
   }
-  return weld(d, g, WEAR);
+  return yield* welding(d, g, WEAR);
 }
 
 /** The turret: two cheeks on the turned base plate, with the riser of the line through the slewing axis. */
-function turret(p: Paints, d: Detail): THREE.Group {
+function* turret(p: Paints, d: Detail): Generator<void, THREE.Group> {
   const g = new THREE.Group();
   const [px, py] = pivot;
   const [tx, ty] = FOOT.base;
@@ -323,17 +323,17 @@ function turret(p: Paints, d: Detail): THREE.Group {
       cyl(g, mats.hose(), 0.011, 0.035, -0.16 + i * 0.08, 3.43, -0.383, { seg: 8 });
     }
   }
-  return weld(d, g, WEAR);
+  return yield* welding(d, g, WEAR);
 }
 
 /** The levers of one joint: a pair of rockers outside a pair of guides, with the cylinder's eye between them. */
-function levers(parent: THREE.Object3D, p: Paints, d: Detail, n: 0 | 1 | 2) {
+function* levers(parent: THREE.Object3D, p: Paints, d: Detail, n: 0 | 1 | 2) {
   const k = LINKAGES[n]!;
   const size = [1, 0.82, 0.66][n]!;
   const [eye, waist] = [0.078 * size, 0.062 * size];
   const zs = [0.062, 0.093].map((z) => z * size);
   const t = 0.022 * size + 0.002;
-  const plates = (length: number, bow: number, z: number, wide: boolean) => {
+  const plates = function* (length: number, bow: number, z: number, wide: boolean) {
     const g = new THREE.Group();
     for (const s of [1, -1]) {
       slab(g, p.boom, leverOutline(length, bow, eye, waist), t, s * z, { bevel: 0.003 });
@@ -343,11 +343,11 @@ function levers(parent: THREE.Object3D, p: Paints, d: Detail, n: 0 | 1 | 2) {
     if (wide) pin(g, d, length, 0, 0.03 * size, z + t / 2 + 0.012);
     const mid = 4 * bow * 0.25;
     box(g, p.boom, 0.07 * size, 0.012, 2 * z, length / 2, mid + waist * 0.4, 0, { r: 0 });
-    return weld(d, g, WEAR);
+    return yield* welding(d, g, WEAR);
   };
   // Both levers bow away from the hub they swing round.
-  const rocker = plates(k.rockerLength, -k.sense * [0.15, 0.105, 0.085][n]!, zs[1]!, true);
-  const guide = plates(k.guideLength, -k.sense * [0.05, 0.075, 0.06][n]!, zs[0]!, false);
+  const rocker = yield* plates(k.rockerLength, -k.sense * [0.15, 0.105, 0.085][n]!, zs[1]!, true);
+  const guide = yield* plates(k.guideLength, -k.sense * [0.05, 0.075, 0.06][n]!, zs[0]!, false);
   parent.add(rocker, guide);
   const x = L[n]!;
   rocker.position.set(x + k.rocker[0], k.rocker[1], 0);
@@ -468,7 +468,7 @@ function endHose(parent: THREE.Object3D, d: Detail) {
   };
 }
 /** The last elbow, which swings on the tip's swivel, and the steel end of the hose. */
-function tipElbow(p: Paints, d: Detail): THREE.Group {
+function* tipElbow(p: Paints, d: Detail): Generator<void, THREE.Group> {
   const g = new THREE.Group();
   pipe(g, p.pipe, d, [v3(0, 0, 0.26), v3(0, 0, HOSE_LANE), v3(0, -0.24, HOSE_LANE)], R, BEND, 24);
   clamp(g, p.boom, d, v3(0, 0, 0.29), v3(0, 0, 1), LINE.clamp, 0.4);
@@ -486,7 +486,7 @@ function tipElbow(p: Paints, d: Detail): THREE.Group {
       g.add(link);
     }
   }
-  return weld(d, g, WEAR);
+  return yield* welding(d, g, WEAR);
 }
 
 /* ---------- Assembly ---------- */
@@ -509,10 +509,10 @@ export interface Boom {
   /** Returns the middle line of the end hose, in the plane's frame. */
   set(q: BoomAngles, hose: HoseHold): readonly V3[];
 }
-export function makeBoom(p: Paints, d: Detail, lens: Lenses): Boom {
+export function* makeBoom(p: Paints, d: Detail, lens: Lenses): Generator<void, Boom> {
   const plane = new THREE.Group();
-  plane.add(turret(p, d));
-  const sections = [sectionA(p, d, lens), sectionB(p, d), sectionC(p, d), sectionD(p, d)].map((mesh) => {
+  plane.add(yield* turret(p, d));
+  const sections = [yield* sectionA(p, d, lens), yield* sectionB(p, d), yield* sectionC(p, d), yield* sectionD(p, d)].map((mesh) => {
     const g = new THREE.Group();
     g.add(mesh);
     return g;
@@ -521,15 +521,21 @@ export function makeBoom(p: Paints, d: Detail, lens: Lenses): Boom {
     (i ? sections[i - 1]! : plane).add(g);
     g.position.set(i ? L[i - 1]! : pivot[0], i ? 0 : pivot[1], 0);
   });
-  const rams: Ram[] = BOOM_CYLINDERS.map((c, i) => {
+  const rams: Ram[] = [];
+  for (const [i, c] of BOOM_CYLINDERS.entries()) {
+    yield;
     const [closed, open] = STROKES[i]!;
     const small = [1, 1, 0.82, 0.66][i]!;
-    return ram(i ? sections[i - 1]! : plane, p.boom, d, { ...c, closed, open, eye: i ? 0.088 * small : EYE, pin: i ? 0.031 * small : 0.055, axis: v3(0, 0, i < 2 ? -1 : 1) }, WEAR, c.count);
-  });
-  const arms = ([0, 1, 2] as const).map((n) => levers(sections[n]!, p, d, n));
-  const elbow = tipElbow(p, d);
+    rams.push(ram(i ? sections[i - 1]! : plane, p.boom, d, { ...c, closed, open, eye: i ? 0.088 * small : EYE, pin: i ? 0.031 * small : 0.055, axis: v3(0, 0, i < 2 ? -1 : 1) }, WEAR, c.count));
+  }
+  yield;
+  const arms: ((knee: XY, far: XY) => void)[] = [];
+  for (const n of [0, 1, 2] as const) arms.push(yield* levers(sections[n]!, p, d, n));
+  yield;
+  const elbow = yield* tipElbow(p, d);
   plane.add(elbow);
   const tail = endHose(plane, d);
+  yield;
 
   // Hoses over the first pin and round joints 2 to 4: how many, and where each bundle leaves and joins the tubes.
   const bundles = [

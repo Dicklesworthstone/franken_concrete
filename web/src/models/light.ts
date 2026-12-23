@@ -70,14 +70,71 @@ export const OVERCAST: Weather = {
   dome: 0.8,
 };
 
+const DEG = Math.PI / 180;
+/**
+ * Where the sun stands, in degrees above the horizon and clockwise from north, by the equations of the NOAA solar
+ * calculator (https://gml.noaa.gov/grad/solcalc/calcdetails.html), with the bending of its light in the air.
+ */
+export function sunAt(when: Date, latitude: number, longitude: number): Pick<Weather, "elevation" | "azimuth"> {
+  const { sin, cos, tan, asin, acos } = Math;
+  const days = when.getTime() / 86_400_000 + 2_440_587.5 - 2_451_545;
+  const t = days / 36525;
+  const mean = (280.46646 + t * (36000.76983 + t * 0.0003032)) * DEG;
+  const orbit = (357.52911 + t * (35999.05029 - 0.0001537 * t)) * DEG;
+  const centre = sin(orbit) * (1.914602 - t * (0.004817 + 0.000014 * t)) + sin(2 * orbit) * (0.019993 - 0.000101 * t) + sin(3 * orbit) * 0.000289;
+  const node = (125.04 - 1934.136 * t) * DEG;
+  const seen = mean + (centre - 0.00569 - 0.00478 * sin(node)) * DEG;
+  const tilt = (23.439291 - t * 0.0130042 + 0.00256 * cos(node)) * DEG;
+  const decline = asin(sin(tilt) * sin(seen));
+  const flat = 0.016708634 - t * (0.000042037 + 0.0000001267 * t);
+  const y = tan(tilt / 2) ** 2;
+  // Minutes by which a sundial is ahead of the clock.
+  const ahead = (4 / DEG) * (y * sin(2 * mean) - 2 * flat * sin(orbit) + 4 * flat * y * sin(orbit) * cos(2 * mean) - 0.5 * y * y * sin(4 * mean) - 1.25 * flat * flat * sin(2 * orbit));
+  const clock = ((days + 0.5) % 1) * 1440;
+  const hour = ((clock + ahead + 4 * longitude) / 4 - 180) * DEG;
+  const lat = latitude * DEG;
+  const up = asin(sin(lat) * sin(decline) + cos(lat) * cos(decline) * cos(hour));
+  const round = acos(Math.min(1, Math.max(-1, (sin(lat) * sin(up) - sin(decline)) / (cos(lat) * cos(up))))) / DEG;
+  const e = up / DEG;
+  const bent = e > 5 ? 58.1 / tan(up) - 0.07 / tan(up) ** 3 : e > -0.575 ? 1735 + e * (-518.2 + e * (103.4 + e * (-12.79 + e * 0.711))) : -20.774 / tan(up);
+  return { elevation: e + bent / 3600, azimuth: (sin(hour) > 0 ? round + 180 : 540 - round) % 360 };
+}
+/** A clear morning from sunrise on: the light goes from red to white, and gains strength as the sun climbs out of the haze. */
+export function morningLight({ elevation, azimuth }: Pick<Weather, "elevation" | "azimuth">): Weather {
+  const share = (from: number, over: number) => Math.min(1, Math.max(0, (elevation - from) / over));
+  const [low, high] = [share(0, 9), share(6, 22)];
+  const go = (a: number, b: number, c: number) => a + (b - a) * low + (c - b) * high;
+  const color = new THREE.Color("#ff8f4f").lerp(new THREE.Color("#ffc58a"), low).lerp(new THREE.Color("#fff0da"), high);
+  return {
+    elevation: Math.max(0.4, elevation),
+    azimuth,
+    turbidity: go(6, 5, 3.4),
+    rayleigh: go(2.6, 1.8, 1.2),
+    mie: go(0.008, 0.006, 0.004),
+    mieG: 0.82,
+    sun: go(1.5, 4.4, 4.3),
+    sunColor: `#${color.getHexString()}`,
+    sky: go(0.85, 0.62, 0.68),
+    // The eye opens for the first minutes.
+    exposure: go(0.86, 0.64, 0.56) + 0.36 * (1 - share(0, 3)),
+    dome: go(0.62, 0.6, 0.55),
+  };
+}
+
 export interface Outdoors {
   /** Unit vector towards the sun. */
   readonly sunward: THREE.Vector3;
   readonly sun: THREE.DirectionalLight;
   readonly sky: Sky;
-  /** Shadows cover a square of this half-width round a point. */
-  shadowAt(x: number, y: number, z: number, half: number): void;
-  set(weather: Weather): void;
+  /** Of the weather now, for a renderer that several scenes share. */
+  readonly exposure: number;
+  /**
+   * Shadows cover a square of this half-width round a point. Given how high the tallest thing there stands over it, `high`,
+   * the map is cut to that, and the shadow of a wheel starts where the wheel does even at sunrise.
+   */
+  shadowAt(x: number, y: number, z: number, half: number, high?: number): void;
+  /** With `glow` false only the sun moves. Working out the light of the whole sky again takes some milliseconds. */
+  set(weather: Weather, glow?: boolean): void;
   dispose(): void;
 }
 
@@ -85,6 +142,7 @@ export function outdoors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, weat
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  let exposure = weather.exposure;
 
   const sky = new Sky();
   sky.scale.setScalar(9000);
@@ -108,21 +166,41 @@ export function outdoors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, weat
 
   const sunward = new THREE.Vector3(0, 1, 0);
   const centre = new THREE.Vector3();
-  let half = 30;
+  const [across, along] = [new THREE.Vector3(), new THREE.Vector3()];
+  let [half, high] = [30, 0];
   let env: THREE.WebGLRenderTarget | undefined;
 
   const place = () => {
     const c = sun.shadow.camera;
     c.left = c.bottom = -half;
     c.right = c.top = half;
+    sun.shadow.normalBias = 0.035;
+    if (high) {
+      const flat = half * Math.SQRT2 * sunward.y;
+      const up = Math.sqrt(1 - sunward.y ** 2);
+      c.bottom = -flat - 1.5 * up;
+      c.top = flat + high * up;
+      sun.shadow.normalBias = 0.003 + (2 * (c.top - c.bottom)) / shadowMap;
+    }
     c.near = 1;
     c.far = half * 8 + 60;
     c.updateProjectionMatrix();
+    // Moved by whole dots of the shadow map only, or every edge would crawl.
+    across.set(sunward.z, 0, -sunward.x).normalize();
+    along.crossVectors(sunward, across);
+    const snap = (axis: THREE.Vector3, size: number) => {
+      const at = sun.target.position.dot(axis);
+      const dot = size / shadowMap;
+      sun.target.position.addScaledVector(axis, Math.round(at / dot) * dot - at);
+    };
     sun.target.position.copy(centre);
-    sun.position.copy(centre).addScaledVector(sunward, half * 4 + 30);
+    snap(across, c.right - c.left);
+    snap(along, c.top - c.bottom);
+    sun.position.copy(sun.target.position).addScaledVector(sunward, half * 4 + 30);
     sun.target.updateMatrixWorld();
   };
-  const set = (w: Weather) => {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const set = (w: Weather, glow = true) => {
     const el = THREE.MathUtils.degToRad(w.elevation);
     const az = THREE.MathUtils.degToRad(w.azimuth);
     sunward.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
@@ -131,9 +209,13 @@ export function outdoors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, weat
     u.mieCoefficient!.value = w.mie;
     u.mieDirectionalG!.value = w.mieG;
     (u.sunPosition!.value as THREE.Vector3).copy(sunward);
-    renderer.toneMappingExposure = w.exposure;
+    renderer.toneMappingExposure = exposure = w.exposure;
     sun.color.set(w.sunColor);
     sun.intensity = w.sun;
+    scene.environmentIntensity = w.sky;
+    u.dome!.value = w.dome;
+    place();
+    if (!glow) return;
     // The reflections come from the sky above and earth below, at the light's own brightness.
     u.dome!.value = 1;
     const studio = new THREE.Scene();
@@ -145,16 +227,13 @@ export function outdoors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, weat
     earth.position.y = -2;
     earth.material.color.multiplyScalar(0.35 + 0.65 * Math.sin(el));
     studio.add(dome, earth);
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    env?.dispose();
+    const old = env;
     env = pmrem.fromScene(studio, 0, 0.5, 2000);
-    pmrem.dispose();
+    old?.dispose();
     earth.geometry.dispose();
     earth.material.dispose();
     scene.environment = env.texture;
-    scene.environmentIntensity = w.sky;
     u.dome!.value = w.dome;
-    place();
   };
   set(weather);
 
@@ -162,14 +241,18 @@ export function outdoors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, weat
     sunward,
     sun,
     sky,
-    shadowAt(x, y, z, h) {
+    get exposure() {
+      return exposure;
+    },
+    shadowAt(x, y, z, h, tall = 0) {
       centre.set(x, y, z);
-      half = h;
+      [half, high] = [h, tall];
       place();
     },
     set,
     dispose() {
       env?.dispose();
+      pmrem.dispose();
       sky.geometry.dispose();
       m.dispose();
     },

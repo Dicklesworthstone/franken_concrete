@@ -9,6 +9,8 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { clamp01, fade, lerp, Noise3, rng, smoothstep } from "./maths";
+import { bound } from "./bound";
+import { atOnce } from "./slowly";
 
 export { clamp01, Noise3, rng, smoothstep };
 
@@ -70,13 +72,18 @@ function dataTexture(data: Uint8Array, size: number, colour = false): THREE.Data
 
 let noiseTex: THREE.DataTexture | null = null;
 /** RGBA tileable noise: r broad blotches, g a second blotch field, b fine grain, a streaks. */
-export function noiseTexture(): THREE.DataTexture {
+export const noiseTexture = (): THREE.DataTexture => noiseTex ?? atOnce(noising());
+function* noising(): Generator<void, THREE.DataTexture> {
   if (noiseTex) return noiseTex;
   const S = 256;
   const r = tileFbm(S, 4, 5, 11);
+  yield;
   const g = tileFbm(S, 6, 4, 23);
+  yield;
   const b = tileFbm(S, 32, 3, 37);
+  yield;
   const a = tileFbm(S, 16, 3, 41);
+  yield;
   const d = new Uint8Array(S * S * 4);
   for (let i = 0; i < S * S; i++) {
     d[i * 4] = Math.round(r[i]! * 255);
@@ -84,13 +91,13 @@ export function noiseTexture(): THREE.DataTexture {
     d[i * 4 + 2] = Math.round(b[i]! * 255);
     d[i * 4 + 3] = Math.round(a[i]! * 255);
   }
-  noiseTex = dataTexture(d, S);
-  return noiseTex;
+  return (noiseTex ??= dataTexture(d, S));
 }
 
 let gravelTex: THREE.DataTexture | null = null;
 /** Tileable normal map of packed pebbles and grit, for rock piles, ROM pads and haul roads. */
-export function gravelNormal(): THREE.DataTexture {
+export const gravelNormal = (): THREE.DataTexture => gravelTex ?? atOnce(graveling());
+function* graveling(): Generator<void, THREE.DataTexture> {
   if (gravelTex) return gravelTex;
   const S = 256;
   const cells = 22;
@@ -104,6 +111,7 @@ export function gravelNormal(): THREE.DataTexture {
   const grit = tileFbm(S, 64, 2, 5);
   const h = new Float32Array(S * S);
   for (let y = 0; y < S; y++) {
+    if (y % 48 === 0) yield;
     for (let x = 0; x < S; x++) {
       const fx = (x / S) * cells;
       const fy = (y / S) * cells;
@@ -131,6 +139,7 @@ export function gravelNormal(): THREE.DataTexture {
       h[y * S + x] = Math.sqrt(edge) * hs + grit[y * S + x]! * 0.35;
     }
   }
+  yield;
   const d = new Uint8Array(S * S * 4);
   const k = 2.2;
   for (let y = 0; y < S; y++) {
@@ -147,8 +156,12 @@ export function gravelNormal(): THREE.DataTexture {
       d[i + 3] = 255;
     }
   }
-  gravelTex = dataTexture(d, S);
-  return gravelTex;
+  return (gravelTex ??= dataTexture(d, S));
+}
+/** Works out the two pictures above in short steps, before anything asks for them. */
+export function* texturesInSteps(): Generator<void> {
+  yield* noising();
+  yield* graveling();
 }
 
 // ───────────────────────────── weathered materials ─────────────────────────────
@@ -415,7 +428,9 @@ const _q = new THREE.Vector3();
  * `wear` attribute from its height and facing in the wear frame (`frame` maps root space into it,
  * default identity), so mud climbs from the ground and dust settles on tops, whatever moves later.
  */
-export function bake(root: THREE.Object3D, wear: Wear = {}, frame?: THREE.Matrix4): THREE.Group {
+export const bake = (root: THREE.Object3D, wear?: Wear, frame?: THREE.Matrix4): THREE.Group => atOnce(baking(root, wear, frame));
+/** The same in short steps. Nothing may move or draw `root` until they are done. */
+export function* baking(root: THREE.Object3D, wear: Wear = {}, frame?: THREE.Matrix4): Generator<void, THREE.Group> {
   const mudTop = wear.mudTop ?? 3;
   const mudBottom = wear.mudBottom ?? 0.3;
   const mudK = wear.mud ?? 1;
@@ -440,6 +455,7 @@ export function bake(root: THREE.Object3D, wear: Wear = {}, frame?: THREE.Matrix
     groups.set(mat, list);
   });
   const out = new THREE.Group();
+  let done = 0;
   for (const [mat, list] of groups) {
     let nv = 0;
     let ni = 0;
@@ -460,6 +476,10 @@ export function bake(root: THREE.Object3D, wear: Wear = {}, frame?: THREE.Matrix
       const P = geo.getAttribute("position");
       const N = geo.getAttribute("normal");
       const U = geo.getAttribute("uv");
+      if ((done += P.count) > 2500) {
+        done = 0;
+        yield;
+      }
       _n.getNormalMatrix(m);
       const flip = m.determinant() < 0;
       _m.copy(m);
@@ -513,8 +533,7 @@ export function bake(root: THREE.Object3D, wear: Wear = {}, frame?: THREE.Matrix
     g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
     g.setAttribute("wear", new THREE.BufferAttribute(wr, 3));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
-    g.computeBoundingSphere();
-    g.computeBoundingBox();
+    bound(g);
     const mesh = new THREE.Mesh(g, mat);
     mesh.name = mat.name;
     mesh.castShadow = list.some((l) => l.shadow);
@@ -533,8 +552,9 @@ export function discard(root: THREE.Object3D) {
 }
 
 /** Bakes then frees the source tree. */
-export function bakeFree(root: THREE.Object3D, wear?: Wear, frame?: THREE.Matrix4) {
-  const g = bake(root, wear, frame);
+export const bakeFree = (root: THREE.Object3D, wear?: Wear, frame?: THREE.Matrix4) => atOnce(bakingFree(root, wear, frame));
+export function* bakingFree(root: THREE.Object3D, wear?: Wear, frame?: THREE.Matrix4): Generator<void, THREE.Group> {
+  const g = yield* baking(root, wear, frame);
   discard(root);
   return g;
 }

@@ -7,6 +7,7 @@
  * Metres. y is up.
  */
 import * as THREE from "three";
+import { bound } from "./bound";
 import * as kit from "./kit";
 import { node, v3, type Place, type V3 } from "./kit";
 import * as running from "./running";
@@ -15,13 +16,21 @@ let coarse = false;
 /** Whether the light plant is being built. */
 export const isCoarse = () => coarse;
 /** Builds with few triangles while `make` runs. */
-export function coarsely<T>(on: boolean, make: () => T): T {
+function coarsely<T>(on: boolean, make: () => T): T {
   const before = coarse;
   coarse = on;
   try {
     return make();
   } finally {
     coarse = before;
+  }
+}
+/** The same for a job in steps. What runs between its steps is drawn as it was. */
+export function* coarselyInSteps<T>(on: boolean, job: Generator<void, T>): Generator<void, T> {
+  for (;;) {
+    const r = coarsely(on, () => job.next());
+    if (r.done) return r.value;
+    yield;
   }
 }
 /** Parts shorter than this are left out of the light plant. */
@@ -193,14 +202,18 @@ export function tones(mat: THREE.MeshStandardMaterial, count: number, dulled: bo
   const c = mat.color.clone();
   if (dulled) c.lerp(new THREE.Color("#a19d93"), 0.14).multiplyScalar(1 - 0.35 * mat.metalness);
   const [color, gloss] = [new Float32Array(count * 3), new Float32Array(count * 2)];
+  const [rough, metal] = [dulled ? Math.max(0.5, mat.roughness) : mat.roughness, mat.metalness * (dulled ? 0.25 : 1)];
   for (let i = 0; i < count; i++) {
-    color.set([c.r, c.g, c.b], i * 3);
-    gloss.set([dulled ? Math.max(0.5, mat.roughness) : mat.roughness, mat.metalness * (dulled ? 0.25 : 1)], i * 2);
+    color[i * 3] = c.r;
+    color[i * 3 + 1] = c.g;
+    color[i * 3 + 2] = c.b;
+    gloss[i * 2] = rough;
+    gloss[i * 2 + 1] = metal;
   }
   return { color, gloss };
 }
 /** Merges the meshes of plain materials under `root` into one. */
-export function gather(root: THREE.Object3D, all = false) {
+export function* gathering(root: THREE.Object3D, all = false): Generator<void> {
   const list = root.children.filter((o): o is THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> => o instanceof THREE.Mesh && isPlain(o.material, all));
   if (list.length < 2) return;
   const sum = (f: (g: THREE.BufferGeometry) => number) => list.reduce((n, m) => n + f(m.geometry), 0);
@@ -210,6 +223,7 @@ export function gather(root: THREE.Object3D, all = false) {
   const index = new Uint32Array(sum((g) => g.index!.count));
   let [v, i] = [0, 0];
   for (const m of list) {
+    yield;
     const g = m.geometry;
     const n = g.getAttribute("position").count;
     arrays.position.set(g.getAttribute("position").array, v * 3);
@@ -224,6 +238,7 @@ export function gather(root: THREE.Object3D, all = false) {
   }
   for (const [name, a] of Object.entries(arrays)) out.setAttribute(name, new THREE.BufferAttribute(a, name === "gloss" ? 2 : 3));
   out.setIndex(new THREE.BufferAttribute(index, 1));
+  bound(out);
   const mesh = new THREE.Mesh(out, plainPaint());
   mesh.castShadow = mesh.receiveShadow = true;
   root.add(mesh);

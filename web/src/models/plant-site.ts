@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { gravelNormal, grime, node, noiseTexture, rng, v3, type Lenses, type V3 } from "./kit";
 import { bar, box, cyl, lamp, rail, stairs, turn } from "./plant-draw";
-import { fuse } from "./fuse";
+import { fusing } from "./fuse";
 import { makePerson } from "./person";
 import { motor } from "./plant-belt";
 import { COAT, FILM, PLAIN, TAU, angle, band, basePlate, bolt, boltRing, channel, gratingDeck, member, pipe, sheeting, stain, strap, tubing } from "./plant-kit";
@@ -172,7 +172,7 @@ const WINDOW = new THREE.MeshPhysicalMaterial({ color: "#1b2b2c", roughness: 0.0
 
 export interface Room { walls: THREE.MeshStandardMaterial; screens: THREE.MeshStandardMaterial }
 /** The office: electrical room of blockwork below, control room above with windows over the lane and the yard. */
-export function office(still: THREE.Object3D, glass: THREE.Object3D, lens: Lenses, room: Room, fine: boolean) {
+export function* office(still: THREE.Object3D, glass: THREE.Object3D, lens: Lenses, room: Room, fine: boolean) {
   const { x, z, w, d } = PLANT.office;
   const g = node(still, x, 0, z);
   const gl = node(glass, x, 0, z);
@@ -180,6 +180,7 @@ export function office(still: THREE.Object3D, glass: THREE.Object3D, lens: Lense
   const floor = 2.95;
   const top = 5.75;
 
+  yield;
   /* Ground floor. */
   const door: [number, number, number, number] = [3.9, 4.9, 0, 2.13];
   blockwork(g, v3(-hw, 0, hd), v3(1, 0, 0), w, 14, v3(0, 0, 1), [door], fine);
@@ -199,6 +200,7 @@ export function office(still: THREE.Object3D, glass: THREE.Object3D, lens: Lense
     for (let i = 0; i < 6; i++) box(g, COAT.galv, 0.02, 0.012, 0.78, -hw - 0.015, 1.36 + i * 0.1, -hd + 1.3, { rz: 0.6, r: 0 });
   }
 
+  yield;
   /* Control room. */
   const y0 = floor;
   box(g, COAT.concrete, w + 0.3, 0.16, d + 0.3, 0, floor - 0.06, 0, { r: 0.01 });
@@ -253,6 +255,7 @@ export function office(still: THREE.Object3D, glass: THREE.Object3D, lens: Lense
     for (let i = 0; i < 7; i++) stain(g, i % 2 ? "rust" : "cement", v3(-2.7 + i * 0.9, floor - 0.13, hd + 0.02), v3(0, 0, 1), 0.3, 0.8 + (i % 3) * 0.4, i + 170);
   }
 
+  yield;
   /* Inside: the batch console over the lane, screens, an operator, ceiling lights. */
   box(g, desk, 0.75, 0.04, d - 0.5, -hw + 0.6, y0 + 0.75, 0, { r: 0.006 });
   box(g, desk, 2.2, 0.04, 0.6, -0.6, y0 + 0.75, hd - 0.45, { r: 0.006 });
@@ -272,12 +275,15 @@ export function office(still: THREE.Object3D, glass: THREE.Object3D, lens: Lense
     box(who, PLAIN.ink, 0.42, 0.5, 0.07, 0, 0.82, -0.3, { r: 0.03, rx: -0.12 });
     cyl(who, PLAIN.ink, 0.03, 0.4, 0, 0.24, -0.05, { seg: 10 });
     for (let i = 0; i < 5; i++) box(who, PLAIN.ink, 0.04, 0.04, 0.3, Math.sin((i * TAU) / 5) * 0.15, 0.04, Math.cos((i * TAU) / 5) * 0.15 - 0.05, { ry: (i * TAU) / 5, r: 0.01 });
+    yield;
     // Seen through a window, so drawn on fewer points.
     const batcher = new THREE.Group();
     makePerson(batcher, { cushion: 0.5, hands: [v3(0.12, 0.8, 0.52), v3(-0.12, 0.8, 0.52)] });
-    who.add(fuse(batcher, new Set(), 0.036, { dust: 0 }));
+    yield;
+    who.add(yield* fusing(batcher, new Set(), 0.036, { dust: 0 }));
   }
 
+  yield;
   /* Stairs and landing on the far end from the lane. */
   const sx = hw + 0.6;
   gratingDeck(g, COAT.galv, 1.1, 1.3, v3(sx, y0, -0.75), 0, fine);

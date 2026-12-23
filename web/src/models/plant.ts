@@ -16,16 +16,18 @@
  * Metres, radians. y is up. The truck lane runs along z, a truck faces +z, and concrete enters it over the origin.
  */
 import * as THREE from "three";
-import { bakeFree, lenses, node, stats, v3 } from "./kit";
-import { box, coarsely, gather, rail, stairs } from "./plant-draw";
+import { clamp01, bakingFree, lenses, node, stats, texturesInSteps, v3 } from "./kit";
+import { box, coarselyInSteps, gathering, rail, stairs } from "./plant-draw";
+import { BELT_LOAD, RIDE, batchOf, read as readBatch, share, type Batch } from "./plant-batch";
 import { aggregateScale, aimOf, overheadBin, turnhead } from "./plant-bins";
 import { conveyor, trestle } from "./plant-belt";
-import { COAT, TAU, channel, gratingDeck, member, pipe, rig, tubing } from "./plant-kit";
-import { BATCH, BELT, BINS, CHARGE, DENSITY, DRIVE, FULL_SECTION, MASS, PLANT, VOLUME } from "./plant-size";
+import { COAT, TAU, channel, gratingDeck, member, pipe, rigging, tubing } from "./plant-kit";
+import { AGGREGATE, BATCH, BELT, BINS, CHARGE, DENSITY, DRIVE, FULL_SECTION, MASS, PLANT, VOLUME } from "./plant-size";
 import { admixtures, bollard, compressor, ground, office, pit, pole, slab, spill, washRack, water } from "./plant-site";
-import { AGGREGATE } from "./plant-stone";
+import { stoneInSteps } from "./plant-stone";
 import { tower } from "./plant-tower";
 import { cementScale, collector, screw, silo } from "./plant-vessels";
+import { atOnce } from "./slowly";
 
 export { AGGREGATE, BATCH, BELT, BINS, CHARGE, DENSITY, DRIVE, FULL_SECTION, MASS, PLANT, VOLUME, aimOf };
 
@@ -98,8 +100,12 @@ export interface PlantOptions {
 }
 
 /** Builds the plant. `group` holds it, and `set` moves its joints. */
-export const makePlant = (options: PlantOptions = {}) => coarsely(options.detail === "light", () => assemble(options));
-function assemble(options: PlantOptions) {
+export const makePlant = (options?: PlantOptions) => atOnce(plantInSteps(options));
+/** The same in short steps, for `slowly`. */
+export const plantInSteps = (options: PlantOptions = {}) => coarselyInSteps(options.detail === "light", assemble(options));
+function* assemble(options: PlantOptions) {
+  yield* texturesInSteps();
+  yield* stoneInSteps();
   const fine = options.detail !== "light";
   const open = !!options.open && fine;
   const group = new THREE.Group();
@@ -114,13 +120,18 @@ function assemble(options: PlantOptions) {
   };
 
   /* Stone. */
-  const bin = overheadBin(still, group, moving, { fine });
+  const bin = yield* overheadBin(still, group, moving, { fine });
+  yield;
   const scale = aggregateScale(still, group, moving, { fine });
-  const head = turnhead(still, group, moving, { fine });
+  yield;
+  const head = yield* turnhead(still, group, moving, { fine });
   const { chargeBelt: C, feedBelt: F } = PLANT;
-  const charge = conveyor(still, group, moving, { tail: [...C.tail], head: [...C.head], loadAt: C.loadAt, drop: 1.45, kind: "gravel", frame: "channel", drive: -1, open, light: !fine, seed: 4 });
+  yield;
+  const charge = yield* conveyor(still, group, moving, { tail: [...C.tail], head: [...C.head], loadAt: C.loadAt, drop: 1.45, kind: "gravel", frame: "channel", drive: -1, open, light: !fine, seed: 4 });
   const [fixed, turning] = [still, group].map((g) => node(g, PLANT.bin.x, 0, 0, { ry: -F.yaw })) as [THREE.Group, THREE.Group];
-  const feed = conveyor(fixed, turning, moving, { tail: [...F.tail], head: [...F.head], loadAt: F.loadAt, drop: 1.5, kind: "stone", frame: "truss", skirt: 0.14, weight: F.weight, drive: 1, open, light: !fine, seed: 9 });
+  yield;
+  const feed = yield* conveyor(fixed, turning, moving, { tail: [...F.tail], head: [...F.head], loadAt: F.loadAt, drop: 1.5, kind: "stone", frame: "truss", skirt: 0.14, weight: F.weight, drive: 1, open, light: !fine, seed: 9 });
+  yield;
   // The belt under the scale rests on short posts, and further up on trestles.
   const seat = (c: typeof charge, u: number, below: number) => c.P(u, -below);
   for (const u of [0.9, 3.6]) {
@@ -148,19 +159,25 @@ function assemble(options: PlantOptions) {
 
   /* Cement. */
   const [A, B] = PLANT.silos;
+  yield;
   const silos = [
-    silo(still, group, moving, { x: A.x, z: A.z, label: "CEMENT", number: "1", screw: 0.89, fillPipe: 2.36, ladder: 1.66, bridge: Math.PI, words: 0.26, open, fine, seed: 3, color: "#a5a39b" }),
-    silo(still, group, moving, { x: B.x, z: B.z, label: "SLAG", number: "2", screw: 0.61, fillPipe: 1.92, bridge: 0, words: 1.31, fine, seed: 8, color: "#c9c5ba" }),
+    yield* silo(still, group, moving, { x: A.x, z: A.z, label: "CEMENT", number: "1", screw: 0.89, fillPipe: 2.36, ladder: 1.66, bridge: Math.PI, words: 0.26, open, fine, seed: 3, color: "#a5a39b" }),
+    yield* silo(still, group, moving, { x: B.x, z: B.z, label: "FLY ASH", number: "2", screw: 0.61, fillPipe: 1.92, bridge: 0, words: 1.31, fine, seed: 8, color: "#c9c5ba" }),
   ] as const;
+  yield;
   const screws = [
-    screw(still, group, moving, v3(A.x, PLANT.screw.inlet, A.z), v3(0.1, 10.2, -0.4), { open, fine, spout: 0.4 }),
-    screw(still, group, moving, v3(B.x, PLANT.screw.inlet, B.z), v3(0.75, 10.2, -0.45), { fine, spout: 0.4 }),
+    yield* screw(still, group, moving, v3(A.x, PLANT.screw.inlet, A.z), v3(0.1, 10.2, -0.4), { open, fine, spout: 0.4 }),
+    yield* screw(still, group, moving, v3(B.x, PLANT.screw.inlet, B.z), v3(0.75, 10.2, -0.45), { fine, spout: 0.4 }),
   ] as const;
+  yield;
   const cement = cementScale(still, group, moving, 8.4, { fine, open });
+  yield;
   const duct = collector(still, PLANT.collector.x, PLANT.collector.z, 0, fine);
-  const load = tower(still, group, moving, lens, { fine, open, duct });
+  yield;
+  const load = yield* tower(still, group, moving, lens, { fine, open, duct });
 
   /* Ways up and across. */
+  yield;
   const toe = fine ? COAT.safety : undefined;
   const bridge = node(still, A.x, PLANT.silo.top + 0.05, (A.z + B.z) / 2);
   const gap = (A.z - B.z) / 2 - PLANT.silo.r + 0.12;
@@ -177,15 +194,21 @@ function assemble(options: PlantOptions) {
   }
 
   /* What stands round it. */
+  yield;
   const meter = water(still, group, moving, fine);
+  yield;
   admixtures(still, lens, fine);
+  yield;
   compressor(still, fine);
-  office(still, glass, lens, room, fine);
+  yield;
+  yield* office(still, glass, lens, room, fine);
+  yield;
   if (!options.noWash) washRack(still, lens, fine);
   pole(still, lens, -3.4, 12.6, 8.5, 2.2, fine);
   pole(still, lens, 6.6, -10.6, 8.5, -0.6, fine);
   for (const x of [2.45, -2.45]) for (const z of [2.75, -2.75]) bollard(still, x, z, fine);
   for (const [x, z] of [[-4.6, 5.6], [-4.6, 3.1], [3.1, -6.4], [3.1, -4.1], [7.0, -5.4], [7.0, -9.2]] as const) bollard(still, x, z, fine);
+  yield;
   if (fine) {
     // Admixture tubes and the plant's cables in a tray up the belt and the tower.
     const { x, z, w } = PLANT.admix;
@@ -202,19 +225,25 @@ function assemble(options: PlantOptions) {
     for (let i = 0; i < 4; i++) pipe(panel, COAT.galv, [v3(-0.24 + i * 0.16, 0.66, 0), v3(-0.24 + i * 0.16, -0.05, 0)], 0.021, { seg: 8 });
   }
   if (!options.bare) {
+    yield;
     pit(still, fine);
+    yield;
     slab(still);
   }
+  yield;
 
-  const baked = bakeFree(still, { mudTop: 2.4, mudBottom: 0.1 });
-  gather(baked, !fine);
-  const panes = bakeFree(glass);
-  if (!fine) gather(panes, true);
+  const baked = yield* bakingFree(still, { mudTop: 2.4, mudBottom: 0.1 });
+  yield;
+  yield* gathering(baked, !fine);
+  yield;
+  const panes = yield* bakingFree(glass);
+  if (!fine) yield* gathering(panes, true);
   group.add(baked, panes);
   if (fine) {
     if (!options.bare) spill(group, [{ x: -13.2, z: 0.6, r: 2.6, n: 300 }, { x: 0, z: 1.2, r: 3.6, n: 190 }, { x: -16.8, z: 0.4, r: 2.0, n: 220 }, { x: -8, z: 0, r: 3.4, n: 120 }]);
   }
-  rig(group, moving, {}, !fine);
+  yield* rigging(group, moving, {}, !fine);
+  yield;
 
   const pose: PlantPose = { ...REST };
   let lit = false;
@@ -268,7 +297,7 @@ export type Plant = ReturnType<typeof makePlant>;
 /* ---------- A batch, for the studio ---------- */
 
 const feedRun = Math.hypot(PLANT.feedBelt.head[0] - PLANT.feedBelt.tail[0], PLANT.feedBelt.head[1] - PLANT.feedBelt.tail[1]) - PLANT.feedBelt.loadAt;
-/** Every minute the turnhead moves to the next compartment, and the belt is let run empty for that, seconds. */
+/** Once a minute the feed belt runs empty while the loader is on its way back, seconds. */
 export const FILLING = { period: 60, from: 7, to: 59, load: 0.5, lag: feedRun / PLANT.feedBelt.speed } as const;
 /** Whether stone lies on the feed belt that comes to its head at a time, and how long the feeder has run by a time. */
 const comes = (t: number) => {
@@ -282,51 +311,76 @@ export function feederTime(t: number) {
   return n * (FILLING.to - FILLING.from) + Math.min(FILLING.to - FILLING.from, Math.max(0, s - n * FILLING.period - FILLING.from));
 }
 
-/** One batch from the first gate to the last stone, seconds from its start. Weights and rates are those of a 12 yd³ load. */
-export function batching(t: number): Partial<PlantPose> {
-  const CYCLE = 200;
-  const s = ((t % CYCLE) + CYCLE) % CYCLE;
-  const runs = Math.floor(t / CYCLE);
-  const span = (a: number, b: number) => Math.min(1, Math.max(0, (s - a) / (b - a)));
-  /** Open from `a` to `b`, taking half a second to move each way. */
-  const gate = (a: number, b: number) => Math.min(Math.max(0, Math.min(1, (s - a) / 0.5)), Math.max(0, Math.min(1, (b - s) / 0.5)));
-  const weigh: [number, number][] = [[2, 16], [17, 31], [32, 42], [43, 47]];
-  const share = [0.36, 0.42, 0.16, 0.06];
-  const gates = weigh.map(([a, b]) => gate(a, b));
-  const weighed = weigh.reduce((sum, [a, b], i) => sum + share[i]! * span(a, b), 0);
-  const out = span(60, 150);
-  const speed = PLANT.chargeBelt.speed;
-  const travel = t * speed;
+/** A full truck, for scenes that only need a plant at work. */
+const FULL = batchOf({ yards: 11, moisture: 5 });
+/** The stone starts to run this many seconds into {@link batching}. */
+const BEFORE = 60;
+const PARTS = 48;
+const pose = {
+  gates: [0, 0, 0, 0],
+  drawn: [0, 0, 0, 0],
+  bins: [...REST.bins],
+  aggregate: 0,
+  aggregateGate: 0,
+  aggregateDrawn: 0,
+  charge: { travel: 0, speed: 0, load: new Float32Array(PARTS + 1) },
+  feed: { travel: 0, speed: 0, load: new Float32Array(73) },
+  screws: [0, 0] as [number, number],
+  valves: [0, 0] as [number, number],
+  cement: 0,
+  cementValve: 0,
+  sleeve: 0,
+  water: 0,
+};
+const reading = readBatch(FULL, 0);
+const RUN = 1.3;
+/** Open over a span, taking half a second to move each way. */
+const gate = (s: number, from: number, to: number) => Math.min(1, clamp01((s - from) / 0.5), clamp01((to - s) / 0.5));
+/**
+ * The plant `s` seconds after the gate over the belt opened, for a batch from plant-batch.ts. `clock` keeps the belts
+ * running from one batch to the next. The next call writes over what this one returns.
+ */
+export function atWork(s: number, b: Batch, clock: number): typeof pose {
+  readBatch(b, s, reading);
+  for (let i = 0; i < 2; i++) {
+    const span = i ? b.weigh.sand : b.weigh.stone;
+    pose.gates[i] = gate(s, span[0], span[1]);
+    pose.drawn[i] = RUN * Math.min(span[1] - span[0], Math.max(0, s - span[0]));
+    // The feed belt brings back over the whole round what the gate lets go in some seconds.
+    const taken = (i ? b.sand / DENSITY.sand : b.stone / DENSITY.stone) / (VOLUME.bin / 4);
+    pose.bins[i] = REST.bins[i]! + taken * (s / b.cycle - share(s, span));
+  }
+  pose.aggregate = (reading.stone + reading.sand) / BATCH.aggregate;
+  pose.aggregateGate = 0.5 * gate(s, b.belt[0], b.belt[1] + 0.5);
+  pose.aggregateDrawn = 1.4 * Math.min(s, b.belt[1] + 1);
+  const { charge, feed } = pose;
+  charge.speed = PLANT.chargeBelt.speed;
+  charge.travel = clock * charge.speed;
   // A slug of stone runs up the belt behind the gate and ends when the scale is empty.
-  const { loadAt, tail, head } = PLANT.chargeBelt;
-  const long = Math.hypot(head[0] - tail[0], head[1] - tail[1]) - loadAt;
-  const N = 48;
-  const load = Array.from({ length: N + 1 }, (_, i) => {
-    const left = s - ((i / N) * long) / speed;
-    return Math.min(1, Math.max(0, (left - 60) / 0.6)) * Math.min(1, Math.max(0, (150.4 - left) / 1.4)) * 0.92;
-  });
-  const down = span(48, 52) - span(166, 170);
-  const which = Math.floor(t / FILLING.period) % 4;
-  const swing = Math.min(1, (t % FILLING.period) / 6);
-  let [from, to] = [aimOf((which + 3) % 4), aimOf(which)];
-  if (Math.abs(to - from) > Math.PI) to += to < from ? TAU : -TAU;
-  return {
-    gates,
-    drawn: weigh.map(([a, b]) => 1.3 * (runs * (b - a) + Math.min(b - a, Math.max(0, s - a)))),
-    bins: [0.86 - 0.05 * span(...weigh[0]!), 0.7 - 0.05 * span(...weigh[1]!), 0.62 - 0.03 * span(...weigh[2]!), 0.78],
-    aggregate: Math.max(0, weighed - out),
-    aggregateGate: s > 60 && s < 151 ? Math.min(0.5 * gate(60, 151), 0.5) : 0,
-    aggregateDrawn: 1.4 * Math.max(0, s - 60),
-    charge: { travel, speed, load },
-    feed: { travel: t * PLANT.feedBelt.speed, speed: PLANT.feedBelt.speed, load: Array.from({ length: 73 }, (_, i) => (comes(t + (1 - i / 72) * FILLING.lag) ? FILLING.load : 0)) },
-    turnhead: from + (to - from) * swing * swing * (3 - 2 * swing),
-    screws: [TAU * (DRIVE.screw.rpm / 60) * (runs * 40 + 40 * span(4, 44)), TAU * (DRIVE.screw.rpm / 60) * (runs * 12 + 12 * span(45, 57))],
-    valves: [gate(3, 44), gate(44.5, 57)],
-    cement: Math.max(0, 0.78 * span(5, 44) + 0.22 * span(46, 57) - span(72, 140)),
-    cementValve: 0.4 * gate(72, 142),
-    sleeve: PLANT.sleeve.high - (PLANT.sleeve.high - PLANT.sleeve.low) * down,
-    water: (BATCH.water / 1000) * (runs + span(58, 145)),
-  };
+  for (let i = 0; i <= PARTS; i++) {
+    const left = s - (i / PARTS) * RIDE;
+    charge.load[i] = Math.min(1, Math.max(0, left / 0.6)) * Math.min(1, Math.max(0, (b.belt[1] + 0.4 - left) / 1.4)) * BELT_LOAD;
+  }
+  feed.speed = PLANT.feedBelt.speed;
+  feed.travel = clock * feed.speed;
+  for (let i = 0; i < 73; i++) feed.load[i] = comes(clock + (1 - i / 72) * FILLING.lag) ? FILLING.load : 0;
+  for (let i = 0; i < 2; i++) {
+    const span = i ? b.weigh.ash : b.weigh.cement;
+    // Whole turns, so that it lies in the next round as it did in this one.
+    pose.screws[i] = TAU * Math.round((DRIVE.screw.rpm / 60) * (span[1] - span[0])) * share(s, span);
+    pose.valves[i] = gate(s, span[0], span[1]);
+  }
+  pose.cement = (reading.cement + reading.ash) / BATCH.cement;
+  pose.cementValve = 0.4 * gate(s, b.powder[0], b.powder[1]);
+  const down = Math.max(1 - clamp01((s - b.done - 0.5) / 4), clamp01((s - b.cycle + 5) / 4));
+  pose.sleeve = PLANT.sleeve.high - (PLANT.sleeve.high - PLANT.sleeve.low) * down;
+  pose.water = reading.water / 1000;
+  return pose;
+}
+/** Truckload after truckload. The stone runs from second 60, and all of it is in the truck by second 144. */
+export function batching(t: number): Partial<PlantPose> {
+  const s = t - BEFORE;
+  return atWork(s - Math.floor(s / FULL.cycle) * FULL.cycle, FULL, t);
 }
 
 export function exhibit(option: string) {

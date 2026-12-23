@@ -14,39 +14,8 @@ import { PRESSURE_20, planetPhase, radii, spur, type GearSpec } from "./gears";
 import { Noise3, node, noiseTexture, rng, smoothstep, v3, type V3 } from "./kit";
 import { bar, beam, box, cyl, turn } from "./plant-draw";
 import { COAT, DEG, G, PLAIN, TAU, angle, band, bolt, boltRing, channel, gratingDeck, gusset, member, strap, tubing } from "./plant-kit";
-import { airborne, chip, massMaterial, stoneMaterial, stoneShade, thrown, tile, tint, AGGREGATE, type Aggregate } from "./plant-stone";
-
-export const BELT = {
-  width: 0.762,
-  thick: 0.011,
-  /** Lagged pulleys, and the smaller ones the belt bends round. */
-  pulley: 0.2032,
-  bend: 0.1524,
-  roll: 0.0635,
-  rollLength: 0.2826,
-  returnLength: 0.838,
-  trough: 35 * DEG,
-  surcharge: 20 * DEG,
-  /** Half of the flat part, over the centre roll. */
-  flat: 0.1465,
-  /** Clear edge each side, 0.055 b + 0.9 in. */
-  edge: 0.055 * 0.762 + 0.0229,
-  idlerEvery: 1.22,
-  returnEvery: 3.05,
-  /** Belt line to the top of the stringers. */
-  stand: 0.219,
-} as const;
-/** The two gear pairs in the reducer, tooth counts and modules, and the ratio they make. */
-export const REDUCER = { first: [19, 79], second: [21, 76], m1: 0.0025, m2: 0.004, face1: 0.036, face2: 0.062, ratio: (79 / 19) * (76 / 21) } as const;
-
-/** Area of a full load on the belt, square metres. */
-export const FULL_SECTION = (() => {
-  const wing = BELT.width / 2 - BELT.flat - BELT.edge;
-  const half = BELT.flat + wing * Math.cos(BELT.trough);
-  const s = BELT.surcharge;
-  const R = half / Math.sin(s);
-  return (BELT.flat + half) * wing * Math.sin(BELT.trough) + R * R * (s - Math.sin(s) * Math.cos(s));
-})();
+import { AGGREGATE, BELT, REDUCER, type Aggregate } from "./plant-size";
+import { airborne, chip, massMaterial, stoneMaterial, stoneShade, thrown, tile, tint } from "./plant-stone";
 
 interface Pulley { x: number; y: number; r: number; /** 1 turns counter-clockwise seen from +z, -1 clockwise. */ s: 1 | -1 }
 interface Spot { x: number; y: number; tx: number; ty: number; s: number; trough: number }
@@ -187,7 +156,7 @@ function drum(g: THREE.Object3D, r: number, lagged: boolean, shaft: [number, num
   for (const z of shaft) box(g, COAT.steel, 0.012, 0.02, 0.05, 0, 0.034, z - Math.sign(z) * 0.03, { r: 0 });
 }
 /** A split pillow block for a shaft along z at (x, y), standing on `foot` below it. */
-export function pillow(g: THREE.Object3D, x: number, y: number, z: number, r = 0.036, foot = 0.075) {
+function pillow(g: THREE.Object3D, x: number, y: number, z: number, r = 0.036, foot = 0.075) {
   box(g, COAT.dark, 0.26, 0.024, 0.07, x, y - foot + 0.012, z, { r: 0.005 });
   turn(g, COAT.dark, [[r + 0.003, -0.036], [r + 0.035, -0.036], [r + 0.04, -0.03], [r + 0.04, 0.03], [r + 0.035, 0.036], [r + 0.003, 0.036]], x, y, z, { axis: "z", seg: 22 });
   box(g, COAT.dark, 0.13, foot, 0.05, x, y - foot / 2, z, { r: 0.008 });
@@ -254,7 +223,7 @@ export interface BeltPose {
   load: number | ArrayLike<number>;
 }
 
-export function conveyor(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D[], o: BeltSpec) {
+export function* conveyor(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D[], o: BeltSpec) {
   const fine = !o.light;
   const seg = fine ? 40 : 14;
   const a = Math.atan2(o.head[1] - o.tail[1], o.head[0] - o.tail[0]);
@@ -284,6 +253,7 @@ export function conveyor(still: THREE.Object3D, live: THREE.Object3D, moving: TH
   const { spots, length, carry } = path;
   for (const p of spots) if (p.s < carry) p.trough = smoothstep(0.1, 1.0, p.s) * smoothstep(carry - 0.05, carry - 0.95, p.s);
 
+  yield;
   /* The belt. */
   const [n, m] = [spots.length, lanes.length];
   const pos = new Float32Array(n * m * 2 * 3);
@@ -345,6 +315,7 @@ export function conveyor(still: THREE.Object3D, live: THREE.Object3D, moving: TH
     return out;
   };
 
+  yield;
   /* The belt's one splice: plates riveted across it, which come round once a turn. */
   const spliceGeo = new THREE.BufferGeometry();
   const splicePos = new Float32Array(3 * m * 3);
@@ -354,6 +325,7 @@ export function conveyor(still: THREE.Object3D, live: THREE.Object3D, moving: TH
   splice.frustumCulled = false;
   if (fine) live.add(splice);
 
+  yield;
   /* Rolls. */
   const inc = node(still, o.tail[0], o.tail[1], 0, { rz: a });
   const rollAt: THREE.Matrix4[] = [];
@@ -404,6 +376,7 @@ export function conveyor(still: THREE.Object3D, live: THREE.Object3D, moving: TH
   rolls.frustumCulled = false;
   live.add(rolls);
 
+  yield;
   /* Pulleys, each on its own shaft. */
   const wheels = pulleys.map((p, i) => {
     const g = node(live, p.x, p.y, 0);
@@ -414,6 +387,7 @@ export function conveyor(still: THREE.Object3D, live: THREE.Object3D, moving: TH
     return g;
   });
 
+  yield;
   /* Frame. */
   const zs = 0.495;
   if (o.frame === "channel") {
@@ -478,6 +452,7 @@ export function conveyor(still: THREE.Object3D, live: THREE.Object3D, moving: TH
     box(inc, COAT.safety, w1 - w0, 0.1, 0.006, half, wy0 + 0.055, 1.185, { r: 0 });
   }
 
+  yield;
   /* The wire that stops the belt when it is pulled, on eyes along both sides. */
   if (fine)
     for (const s of [1, -1]) {
@@ -491,6 +466,7 @@ export function conveyor(still: THREE.Object3D, live: THREE.Object3D, moving: TH
       box(inc, PLAIN.red, 0.03, 0.09, 0.02, run * 0.5, R + 0.1, z + s * 0.03, { r: 0.004 });
     }
 
+  yield;
   /* Tail: bearings on screw take-ups, and a guard over the pinch. */
   for (const s of [1, -1]) {
     const z = s * 0.545;
@@ -504,6 +480,7 @@ export function conveyor(still: THREE.Object3D, live: THREE.Object3D, moving: TH
     if (fine) guard(inc, v3(-0.36, -0.28, s * 0.64), v3(0.62, 0.3, s * 0.64));
   }
 
+  yield;
   /* Head: bearings, scrapers, drive. */
   for (const s of [1, -1]) {
     const z = s * 0.545;
@@ -522,8 +499,9 @@ export function conveyor(still: THREE.Object3D, live: THREE.Object3D, moving: TH
       for (let i = 0; i < 6; i++) band(scraper, PLAIN.poly, v3(blade.x + 0.035, blade.y + 0.02 + i * 0.016, s * 0.6), 0.014, 0.007, 0.005, 0, TAU, 10);
     }
   }
-  const gears = drive(inc, live, moving, { at: P(run, 0), x: run, side: o.drive, open: !!o.open, light: !!o.light, a });
+  const gears = yield* drive(inc, live, moving, { at: P(run, 0), x: run, side: o.drive, open: !!o.open, light: !!o.light, a });
 
+  yield;
   /* The small pulleys that press the return belt up are hung from the stringers. */
   const [snub, last] = [pulleys[2]!, pulleys.at(-1)!];
   for (const [p, u] of [[snub, run - 0.62], [last, 0.6]] as const)
@@ -533,6 +511,7 @@ export function conveyor(still: THREE.Object3D, live: THREE.Object3D, moving: TH
       box(inc, COAT.frame, 0.26, 0.014, 0.08, u, -R - B - 0.045, s * 0.53, { r: 0 });
     }
 
+  yield;
   /* Loading: skirts with rubber strips, and a plate that turns the stone up the belt. */
   const skirt = 2.3;
   const tall = o.skirt ?? 0.24;
@@ -548,6 +527,7 @@ export function conveyor(still: THREE.Object3D, live: THREE.Object3D, moving: TH
   }
   box(inc, COAT.worn, 0.008, tall + 0.06, 0.56, o.loadAt - 0.38, R + 0.1 + (tall + 0.06) / 2, 0, { rz: 0.2, r: 0 });
 
+  yield;
   /* The weight that keeps the belt tight. */
   if (weightAt) {
     const w = weightAt;
@@ -569,6 +549,7 @@ export function conveyor(still: THREE.Object3D, live: THREE.Object3D, moving: TH
     for (let i = 0; i < 3; i++) box(still, COAT.steel, 0.36, 0.025, 0.5 - i * 0.07, w.x + 0.02 * i, w.y - 0.585 + i * 0.026, 0.1 * i - 0.1, { r: 0, ry: 0.08 * i });
   }
 
+  yield;
   /* The load. */
   const from = o.loadAt;
   const long = carry - from;
@@ -606,6 +587,7 @@ export function conveyor(still: THREE.Object3D, live: THREE.Object3D, moving: TH
     return lumps.fbm(Math.cos(t) * 9, Math.sin(t) * 9, j * 0.55, 3) * 0.045;
   });
 
+  yield;
   /* The stone in the air: a solid stream with loose stones round it. */
   const around = fine ? 12 : 6;
   const steps = fine ? 14 : 7;
@@ -819,7 +801,7 @@ export function guard(g: THREE.Object3D, a: V3, b: V3, pitch = 0.05) {
  * A shaft-mounted reducer on the head shaft with its motor above, joined by V-belts under a guard. With its cover off it
  * shows both gear pairs. Returns what turns them with the pulley.
  */
-function drive(inc: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D[], o: { at: V3; x: number; side: 1 | -1; open: boolean; light: boolean; a: number }) {
+function* drive(inc: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D[], o: { at: V3; x: number; side: 1 | -1; open: boolean; light: boolean; a: number }) {
   const s = o.side;
   const z0 = 0.66;
   // Seen from outside: the output on the head shaft, the middle shaft below and behind it, the input beyond that.
@@ -848,7 +830,9 @@ function drive(inc: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D
     return () => {};
   }
   shell(0, o.open ? 0.02 : 0.1, 0, cast);
+  yield;
   const rim = shell(o.open ? 0.02 : 0.1, 0.03, 0.018, cast);
+  yield;
   if (!o.open) shell(0.13, 0.07, 0, cast);
   else shell(0.05, 0.12, 0, cast);
   for (let i = 0; i < rim.length; i += Math.round(rim.length / 14)) {
@@ -861,6 +845,7 @@ function drive(inc: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D
       turn(g, cast, [[r, 0], [r, 0.014], [r - 0.01, 0.02], [0.04, 0.02]], x, y, s * 0.2, { axis: "z", seg: 24, ry: s < 0 ? Math.PI : 0 });
       boltRing(g, v3(x, y, s * 0.214), v3(0, 0, s), r - 0.014, 6, 0.007);
     }
+  yield;
   // The torque arm that keeps the case from turning with the shaft.
   bar(g, COAT.steel, v3(mid[0] - 0.02, mid[1] - 0.16, s * 0.08), v3(mid[0] - 0.1, -0.52, s * 0.02), 0.013, 10);
   box(g, COAT.frame, 0.12, 0.012, 0.36, mid[0] - 0.1, -0.52, -s * 0.06, { r: 0 });
@@ -871,6 +856,7 @@ function drive(inc: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D
   motor(g, mx, my, s * 0.2, { ry: s > 0 ? 0 : Math.PI, r: 0.11, len: 0.36 });
   box(g, COAT.frame, 0.36, 0.018, 0.4, mx, my - 0.137, s * 0.02, { r: 0.004 });
   for (const x of [-0.15, 0.15]) cyl(g, COAT.steel, 0.012, my - 0.27, mx + x, (my - 0.137 + 0.13) / 2 + 0.03, s * 0.08, { seg: 8 });
+  yield;
   // Guard: the hull of the two sheaves, vented.
   const cover = hullOf([[inn[0], inn[1], 0.12], [mx, my, 0.105]]);
   const face = new THREE.ExtrudeGeometry(new THREE.Shape(cover.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.086, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1 });
@@ -881,6 +867,7 @@ function drive(inc: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D
     for (const e of [0.25, 0.4, 0.55, 0.7]) box(g, PLAIN.ink, 0.13, 0.012, 0.004, inn[0] + (mx - inn[0]) * e, inn[1] + (my - inn[1]) * e, s * 0.334, { r: 0 });
   }
 
+  yield;
   // What turns: the input with its sheave, the middle shaft, and the big gear on the head shaft.
   const at = (x: number, y: number, z: number) => o.at.clone().add(v3(x * Math.cos(o.a) - y * Math.sin(o.a), x * Math.sin(o.a) + y * Math.cos(o.a), z));
   const shafts = [at(inn[0], inn[1], s * z0), at(mid[0], mid[1], s * z0), at(0, 0, s * z0), at(mx, my, s * z0)].map((p) => {
@@ -902,10 +889,15 @@ function drive(inc: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D
       m.position.z = s * z;
       n.add(m);
     };
+    yield;
     gear(shafts[0], PAIRS[0]![0], REDUCER.face1 + 0.004, 0.05, 0.013);
+    yield;
     gear(shafts[1], PAIRS[0]![1], REDUCER.face1, 0.05, 0.02, { n: 5, r: 0.018, on: 0.058 });
+    yield;
     gear(shafts[1], PAIRS[1]![0], REDUCER.face2 + 0.004, 0.115, 0.019);
+    yield;
     gear(shafts[2], PAIRS[1]![1], REDUCER.face2, 0.115, 0.036, { n: 6, r: 0.026, on: 0.095 });
+    yield;
     // Two V-belts, drawn as the line they run.
     for (const dz of [0.265, 0.285]) {
       const hull = hullOf([[inn[0], inn[1], 0.088], [mx, my, 0.0765]]).map(([x, y]) => v3(x, y, s * dz));

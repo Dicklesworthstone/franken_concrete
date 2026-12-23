@@ -12,7 +12,7 @@ import { PRESSURE_20, outline, planetPhase, radii, type GearSpec } from "./gears
 import { node, v3, type V3 } from "./kit";
 import { bar, box, cyl, plate, rail, tube, turn } from "./plant-draw";
 import { motor } from "./plant-belt";
-import { COAT, PLAIN, TAU, aim, angle, basePlate, bolt, boltRing, channel, gratingDeck, gusset, member, sheet, stain, strap, tubing, twoFlights, wide } from "./plant-kit";
+import { COAT, PLAIN, TAU, aim, angle, basePlate, bolt, boltRing, channel, gratingDeck, gusset, member, sheet, stain, strap, tubing, twoFlights, wide, stainInSteps } from "./plant-kit";
 import { BINS, DRIVE, PLANT } from "./plant-size";
 import { fill, pour, type Vessel } from "./plant-stone";
 import { loadCell } from "./plant-vessels";
@@ -36,7 +36,7 @@ export function follow(a: number): number {
   return b;
 }
 /** Length of the gate's air cylinder between its pins when the jaw has swung `a`. */
-export const gateCylinder = (a: number) => Math.hypot(GATE.anchor[0] - GATE.pin - GATE.lever * Math.cos(PULL + a), GATE.anchor[1] - GATE.lever * Math.sin(PULL + a));
+const gateCylinder = (a: number) => Math.hypot(GATE.anchor[0] - GATE.pin - GATE.lever * Math.cos(PULL + a), GATE.anchor[1] - GATE.lever * Math.sin(PULL + a));
 
 /**
  * A clamshell gate under an opening, its pins along z at the group's origin. `half` is half its width along z, `side` the
@@ -159,13 +159,14 @@ const inside = (top: Rect, knee: number, low: Rect, bottom: number) => (y: numbe
 };
 
 /** The overhead bin with everything that hangs from it. */
-export function overheadBin(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D[], o: { fine: boolean }) {
+export function* overheadBin(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D[], o: { fine: boolean }) {
   const { x, hx, hz, gate, knee, top, gateX, gateZ, pin } = PLANT.bin;
   const { fine } = o;
   const g = node(still, x, 0, 0);
   const l = node(live, x, 0, 0);
   const H = GATE.half;
 
+  yield;
   /* Walls: plate with channels round them, a long wall and a cross wall inside. */
   const wall = (a: V3, b: V3, out: V3) => {
     const quad = [a.clone().setY(top), b.clone().setY(top), b.clone().setY(knee), a.clone().setY(knee)];
@@ -192,7 +193,8 @@ export function overheadBin(still: THREE.Object3D, live: THREE.Object3D, moving:
   const pours: ((open: number, drawn: number) => void)[] = [];
   const gates: ((open: number) => void)[] = [];
   const fills: ((level: number, crater?: number) => void)[] = [];
-  BINS.forEach(({ kind, sx, sz }) => {
+  for (const { kind, sx, sz } of BINS) {
+    yield;
     const rect = (x0: number, x1: number, z0: number, z1: number): Rect => [Math.min(sx * x0, sx * x1), Math.max(sx * x0, sx * x1), Math.min(sz * z0, sz * z1), Math.max(sz * z0, sz * z1)];
     const [upper, lower] = [rect(0, hx, 0, hz), rect(gateX - H, gateX + H, gateZ - H, gateZ + H)];
     funnel(g, upper, knee, lower, gate, fine ? 3 : 0);
@@ -200,8 +202,9 @@ export function overheadBin(still: THREE.Object3D, live: THREE.Object3D, moving:
     pours.push(pour(l, kind, v3(sx * gateX, pin - 0.16, sz * gateZ), [0.19, 0.19], 1.3, 1.55, fine ? 26 : 3));
     const v: Vessel = { at: inside(upper, knee, lower, gate), low: gate + 0.5, high: top - 0.12, pour: [sx * 1.55, sz * 1.0], draw: [sx * gateX, sz * gateZ] };
     fills.push(fill(l, kind, v, fine ? 18 : 6, !fine));
-  });
+  }
 
+  yield;
   /* Columns, beams and bracing. */
   const W = wide(0.254, 0.203);
   const feet = [-hx + 0.05, 0, hx - 0.05];
@@ -234,6 +237,7 @@ export function overheadBin(still: THREE.Object3D, live: THREE.Object3D, moving:
     member(g, COAT.frame, wide(0.203, 0.165), v3(e, 5.05, -cz), v3(e, 5.05, cz));
   }
 
+  yield;
   /* Access: two flights up to a deck across the bin beside the turnhead. */
   const deck = top + 0.16;
   twoFlights(g, -hx + 0.95, hz + 0.62, 5.0, deck, 0, 0.55, fine);
@@ -244,6 +248,8 @@ export function overheadBin(still: THREE.Object3D, live: THREE.Object3D, moving:
   rail(g, COAT.safety, [v3(-hx + 0.92, deck, 2.1), v3(-hx + 0.92, deck, 0.1), v3(-1.12, deck, 0.1)], { h: 1.067, r: 0.021, posts: 1.4 });
 
   if (fine) {
+    yield* stainInSteps();
+    yield;
     let k = 60;
     for (let i = 0; i < 13; i++) stain(g, i % 3 === 1 ? "cement" : "rust", v3(-2.9 + i * 0.48, top - 0.12 - (i % 4) * 0.52, hz + 0.004), v3(0, 0, 1), 0.2 + (i % 3) * 0.12, 0.55 + (i % 5) * 0.18, k++);
     for (let i = 0; i < 8; i++) stain(g, i % 3 === 1 ? "cement" : "rust", v3(hx + 0.004, top - 0.12 - (i % 3) * 0.52, -1.8 + i * 0.5), v3(1, 0, 0), 0.2 + (i % 3) * 0.1, 0.6 + (i % 4) * 0.2, k++);
@@ -305,7 +311,7 @@ function flatGear(spec: GearSpec, face: number, bore: number) {
 export const aimOf = (i: number) => Math.atan2(-BINS[i]!.sz * 1.0, BINS[i]!.sx * 1.55);
 
 /** The turnhead: a fixed inlet cone, a spout that turns on a ring gear, and the pinion that drives it. */
-export function turnhead(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D[], o: { fine: boolean }) {
+export function* turnhead(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D[], o: { fine: boolean }) {
   const { rim, ring, spoutR, spoutY } = PLANT.turnhead;
   const { x, top } = PLANT.bin;
   const g = node(still, x, 0, 0);
@@ -330,6 +336,7 @@ export function turnhead(still: THREE.Object3D, live: THREE.Object3D, moving: TH
   turn(g, COAT.dark, [[n, ring + 0.02], [0.7, ring + 0.02], [0.7, ring + 0.075], [n, ring + 0.075], [n, ring + 0.02]], 0, 0, 0, { seg });
   if (fine) boltRing(g, v3(0, ring + 0.075, 0), UP, 0.65, 20, 0.011);
 
+  yield;
   // What turns: ring gear, collar and spout. It is drawn pointing along +x.
   const head = node(live, x, 0, 0);
   moving.push(head);
@@ -340,6 +347,7 @@ export function turnhead(still: THREE.Object3D, live: THREE.Object3D, moving: TH
     head.add(gear);
   } else cyl(head, COAT.steel, 0.56, face, 0, ring - 0.02, 0, { seg: 14 });
   turn(head, COAT.vessel, [[n - 0.03, ring - 0.18], [n, ring - 0.18], [n, ring + 0.005], [n - 0.03, ring + 0.005]], 0, 0, 0, { seg });
+  yield;
   // Spout: a round collar that runs into a sloping pipe.
   const [a, b] = [v3(0.02, ring - 0.17, 0), v3(spoutR, spoutY, 0)];
   const rows = fine ? 9 : 4;

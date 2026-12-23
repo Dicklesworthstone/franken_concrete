@@ -3,12 +3,59 @@
  * plant.ts for what the plant is and where the numbers come from.
  *
  * Metres, kilograms, seconds, radians. y is up, the truck lane runs along z and the truck faces +z, so its driver sits
- * towards +x. The concrete enters the truck over the origin.
+ * towards +x. The concrete enters the truck over the origin. Nothing here needs three.js, so the page can read it too.
  */
-import { BELT, FULL_SECTION, REDUCER } from "./plant-belt";
-import { AGGREGATE, type Aggregate } from "./plant-stone";
 
 const deg = Math.PI / 180;
+
+/**
+ * The four aggregates. Sizes follow ASTM C33. Angles of repose and bulk densities: Engineering ToolBox tables (crushed
+ * stone, gravel, damp sand), rounded to what a washed, drained stockpile stands at.
+ */
+export const AGGREGATE = {
+  /** No. 57 crushed limestone, 25 mm down. */
+  stone: { size: 0.021, repose: 37 * deg, density: 1520, shades: ["#a9a69d", "#bab7ae", "#97948c", "#c6c3ba"] },
+  /** No. 8 pea gravel, 10 mm down. */
+  gravel: { size: 0.0105, repose: 32 * deg, density: 1600, shades: ["#a08a6e", "#8b7761", "#b8a48a", "#94897b"] },
+  /** Washed concrete sand, damp. */
+  sand: { size: 0.0022, repose: 35 * deg, density: 1600, shades: ["#b89b6c", "#c2a677", "#a98c60", "#b3966a"] },
+  /** No. 67 trap rock, 19 mm down. */
+  trap: { size: 0.0165, repose: 38 * deg, density: 1600, shades: ["#5d6163", "#6d7071", "#4e5254", "#787873"] },
+} as const;
+export type Aggregate = keyof typeof AGGREGATE;
+
+/** The troughed belts. plant-belt.ts says where the numbers come from. */
+export const BELT = {
+  width: 0.762,
+  thick: 0.011,
+  /** Lagged pulleys, and the smaller ones the belt bends round. */
+  pulley: 0.2032,
+  bend: 0.1524,
+  roll: 0.0635,
+  rollLength: 0.2826,
+  returnLength: 0.838,
+  trough: 35 * deg,
+  surcharge: 20 * deg,
+  /** Half of the flat part, over the centre roll. */
+  flat: 0.1465,
+  /** Clear edge each side, 0.055 b + 0.9 in. */
+  edge: 0.055 * 0.762 + 0.0229,
+  idlerEvery: 1.22,
+  returnEvery: 3.05,
+  /** Belt line to the top of the stringers. */
+  stand: 0.219,
+} as const;
+/** The two gear pairs in the reducer, tooth counts and modules, and the ratio they make. */
+export const REDUCER = { first: [19, 79], second: [21, 76], m1: 0.0025, m2: 0.004, face1: 0.036, face2: 0.062, ratio: (79 / 19) * (76 / 21) } as const;
+
+/** Area of a full load on the belt, square metres. */
+export const FULL_SECTION = (() => {
+  const wing = BELT.width / 2 - BELT.flat - BELT.edge;
+  const half = BELT.flat + wing * Math.cos(BELT.trough);
+  const s = BELT.surcharge;
+  const R = half / Math.sin(s);
+  return (BELT.flat + half) * wing * Math.sin(BELT.trough) + R * R * (s - Math.sin(s) * Math.cos(s));
+})();
 
 export const PLANT = {
   /** Opening kept clear for a truck under the discharge while the dust sleeve is up. */
@@ -112,4 +159,3 @@ export const DRIVE = {
   screw: { power: 11190, rpm: 230 },
   turnhead: { power: 750, ring: 72, pinion: 14, module: 0.0156 },
 } as const;
-export { BELT, FULL_SECTION };

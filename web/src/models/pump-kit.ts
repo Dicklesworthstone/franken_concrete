@@ -8,45 +8,11 @@
 import * as THREE from "three";
 import { bar, beam, box, cyl, gravelNormal, grime, mats, node, paint, prism, rng, v3, type Lenses, type V3 } from "./kit";
 import type { Paints } from "./pump-arms";
-import { clamp, copies, pipe, ram, round, sweep, weld, window, wire, type Detail } from "./pump-parts";
+import { clamp, copies, pipe, ram, round, sweep, welding, window, wire, type Detail } from "./pump-parts";
+import { CELL } from "./pump-size";
 import { alu, bright, chassis, panel, polished, tape, turn } from "./running";
 
 const TAU = Math.PI * 2;
-
-export const CELL = {
-  /** Where the frame above stands on the truck, and its slope. */
-  y: 0.8,
-  z: -7.45,
-  slope: 0.131,
-  /** Concrete cylinders: bore, stroke and half the distance between them. */
-  bore: 0.23,
-  stroke: 2.1,
-  half: 0.155,
-  /** Oil cylinders: bore and rod. */
-  driveBore: 0.14,
-  driveRod: 0.08,
-  /** Water box and oil cylinders along z. */
-  waterBox: [2.56, 2.97],
-  driveEnd: 5.32,
-  /** Shaft of the S-tube above the cylinders, and the swing to either side that lines it up with one of them. */
-  shaftY: 0.21,
-  swing: Math.atan2(0.155, 0.21),
-  /** S-tube: bore where it meets the cylinders and where it leaves, and its length. */
-  tubeIn: 0.23,
-  tubeOut: 0.18,
-  tubeLength: 1.0,
-  /** Lever on the shaft that the two plungers push. */
-  lever: 0.25,
-  /** Agitator shaft, across the hopper. */
-  mixer: [0.42, -0.47],
-  hopperLitres: 550,
-  /** Most strokes in a minute, and most concrete pressure, bar. */
-  strokesPerMinute: 31,
-  pressure: 85,
-} as const;
-
-/** Masses of the moving parts, kg, from their sizes in steel. A ram is its rod, both pistons and the coupling. */
-export const CELL_MASS = { ram: 168, sTube: 235, agitator: 48, guard: 26 } as const;
 
 const { half: H, shaftY: Y, stroke: S } = CELL;
 const WEAR = { mudTop: 4, mudBottom: 1, mud: 0.62, dust: 0.75 };
@@ -75,30 +41,34 @@ export interface Cell {
 
 const hopperPaint = () => paint("#8b9092", { rough: 0.5, coat: 0.3 });
 
-export function makeCell(p: Paints, d: Detail, open: boolean): Cell {
+export function* makeCell(p: Paints, d: Detail, open: boolean): Generator<void, Cell> {
   const group = new THREE.Group();
   group.position.set(0, CELL.y, CELL.z);
   group.rotation.x = -CELL.slope;
   group.updateMatrix();
   const frame = group.matrix.clone();
   // A cutaway is kept clean, so that steel and concrete can be told apart.
-  const dress = (part: THREE.Object3D) => weld(d, part, open ? CLEAN : WEAR, frame, "concrete");
+  const dress = (part: THREE.Object3D) => welding(d, part, open ? CLEAN : WEAR, frame, "concrete");
   const cut = paint("#c8202a", { rough: 0.5, coat: 0.3 });
   const wet = fresh();
   const fixed = new THREE.Group();
   cylinders(fixed, p, d, open, cut);
+  yield;
   hopper(fixed, p, d, open);
+  yield;
   outlet(fixed, p, d);
-  group.add(dress(fixed));
+  group.add(yield* dress(fixed));
 
+  yield;
   /* Rams. */
   const plug = new THREE.Group();
   turn(plug, mats.hose(), [[0, 0], [0.095, 0], [CELL.bore / 2, 0.012], [CELL.bore / 2, 0.07], [0.105, 0.075], [0.105, 0.085], [CELL.bore / 2 - 0.001, 0.09], [CELL.bore / 2 - 0.001, 0.15], [0.09, 0.16]], 0, 0, 0, { axis: "z", seg: d.seg(32) });
   turn(plug, mats.steel(), [[0.09, 0.16], [0.09, 0.19], [0.06, 0.2], [0.06, 0.26], [CELL.driveRod / 2, 0.262]], 0, 0, 0, { axis: "z", seg: d.seg(24) });
   cyl(plug, mats.chrome(), CELL.driveRod / 2, 2.68, 0, 0, 1.6, { axis: "z", seg: d.seg(20) });
-  const rams = copies(group, dress(plug), 2);
+  const rams = copies(group, yield* dress(plug), 2);
   const m = new THREE.Matrix4();
 
+  yield;
   /* S-tube on its shaft, with the lever in front of the plate. */
   const s = new THREE.Group();
   const n = d.fine ? 18 : 6;
@@ -126,10 +96,11 @@ export function makeCell(p: Paints, d: Detail, open: boolean): Cell {
   cyl(s, mats.steel(), 0.026, 0.18, 0, CELL.lever, 0.205, { axis: "z", seg: d.seg(14) });
   if (d.fine) for (let i = 0; i < 6; i++) cyl(s, bright, 0.009, 0.012, 0.03 * Math.cos((i * TAU) / 6), 0.03 * Math.sin((i * TAU) / 6), 0.345, { axis: "z", seg: 6 });
   const tube = node(group, 0, Y, 0);
-  tube.add(dress(s));
+  tube.add(yield* dress(s));
   const reach = [PLUNGER[0] - CELL.lever * Math.sin(CELL.swing), PLUNGER[0] + CELL.lever * Math.sin(CELL.swing)] as const;
   const plungers = ram(group, p.frame, d, { bore: 0.085, rod: 0.055, closed: reach[0] - 0.01, open: reach[1] + 0.01, eye: 0.04, pin: 0.026 }, WEAR, 2);
 
+  yield;
   /* Agitator. */
   const mix = new THREE.Group();
   cyl(mix, steel, 0.034, 1.5, 0, 0, 0, { axis: "x", seg: d.seg(18) });
@@ -141,8 +112,9 @@ export function makeCell(p: Paints, d: Detail, open: boolean): Cell {
     if (d.fine) for (const y of [0.17, 0.225]) cyl(node(arm, 0, y, 0, { ry: k * e * 0.45 }), bright, 0.011, 0.034, 0, 0, 0, { axis: "z", seg: 6 });
   }
   const mixer = node(group, 0, CELL.mixer[0], CELL.mixer[1]);
-  mixer.add(dress(mix));
+  mixer.add(yield* dress(mix));
 
+  yield;
   /* Splash guard: a ribbed steel flap with a rubber edge, hinged on the front rim. */
   const flap = new THREE.Group();
   box(flap, p.boom, 1.8, 0.005, 0.5, 0, 0, -0.27, { r: 0 });
@@ -152,8 +124,9 @@ export function makeCell(p: Paints, d: Detail, open: boolean): Cell {
   cyl(flap, mats.steel(), 0.012, 1.78, 0, 0, 0, { axis: "x", seg: d.seg(10) });
   if (d.fine) for (let i = 0; i < 12; i++) cyl(flap, bright, 0.008, 0.01, -0.83 + i * 0.151, 0.018, -0.51, { seg: 6 });
   const guard = node(group, 0, FRONT + 0.035, -0.03);
-  guard.add(dress(flap));
+  guard.add(yield* dress(flap));
 
+  yield;
   /* Concrete: a rough bed in the hopper and, when the cylinder is cut open, the charge in front of its ram. */
   const bed = heap(wet, d, open);
   group.add(bed.mesh);
@@ -161,7 +134,7 @@ export function makeCell(p: Paints, d: Detail, open: boolean): Cell {
   if (open) {
     const g = new THREE.Group();
     cyl(g, wet, CELL.bore / 2 - 0.002, 1, H, 0, 0.5, { axis: "z", seg: 30 });
-    charge = dress(g).children[0] as THREE.Mesh;
+    charge = (yield* dress(g)).children[0] as THREE.Mesh;
     group.add(charge);
   }
   const [a, b] = [v3(), v3()];
@@ -280,8 +253,9 @@ function hopper(g: THREE.Group, p: Paints, d: Detail, open: boolean) {
   const top = (z: number) => 0.745 + 0.045 * z;
   for (let i = 0; i < 17; i += d.fine ? 1 : 2) {
     const x = -0.84 + i * 0.105;
+    if (open && x >= 0) continue;
     if (!d.fine) wire(g, mats.grate(), [v3(x, top(-0.04), -0.04), v3(x, top(-1.24), -1.24)], 0.02);
-    else if (!open || x < 0) beam(g, mats.grate(), v3(x, top(-0.04), -0.04), v3(x, top(-1.24), -1.24), 0.01, 0.045);
+    else beam(g, mats.grate(), v3(x, top(-0.04), -0.04), v3(x, top(-1.24), -1.24), 0.01, 0.045);
   }
   for (const z of [-0.05, -0.44, -0.84, -1.235]) bar(g, mats.grate(), v3(-0.89, top(z) - 0.012, z), v3(open ? 0 : 0.89, top(z) - 0.012, z), 0.011, d.seg(8));
   if (d.fine) {
@@ -354,7 +328,7 @@ function fresh(): THREE.MeshPhysicalMaterial {
   const normalMap = gravelNormal().clone();
   normalMap.repeat.set(3.2, 3.2);
   normalMap.needsUpdate = true;
-  mortar = grime(new THREE.MeshPhysicalMaterial({ color: "#a09c92", roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35, normalMap }), { variation: 1, scale: 0.9 });
+  mortar = grime(new THREE.MeshPhysicalMaterial({ color: "#7d7970", roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.35, normalMap }), { variation: 1, scale: 0.9 });
   return mortar;
 }
 

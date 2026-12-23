@@ -6,8 +6,9 @@
  * Metres. y is up.
  */
 import * as THREE from "three";
-import { bake, discard, grime, ladder, node, noiseTexture, rng, smoothstep, v3, type Grime, type V3, type Wear, type Place } from "./kit";
+import { baking, discard, grime, ladder, node, noiseTexture, rng, smoothstep, v3, type Grime, type V3, type Wear } from "./kit";
 import { LEAST, bar, box, isCoarse, isPlain, plainPaint, plateFlat, rail, tones } from "./plant-draw";
+import { atOnce } from "./slowly";
 
 export const TAU = Math.PI * 2;
 export const DEG = Math.PI / 180;
@@ -450,7 +451,9 @@ export function words(parent: THREE.Object3D, mat: THREE.Material, text: string,
 
 let stainMat: THREE.MeshStandardMaterial | undefined;
 /** Eight runs side by side: four of rust, four of cement. Each starts at the top and dies away downwards. */
-function stainMaterial() {
+const stainMaterial = () => stainMat ?? atOnce(stainInSteps());
+/** Draws them in short steps, before anything asks for them. */
+export function* stainInSteps(): Generator<void, THREE.MeshStandardMaterial> {
   if (stainMat) return stainMat;
   const [W, H] = [512, 128];
   const px = new Uint8Array(W * H * 4);
@@ -458,6 +461,7 @@ function stainMaterial() {
   const at = (x: number, y: number, ch: number) => noise[(((y & 255) << 8) + (x & 255)) * 4 + ch]! / 255;
   const r = rng(97);
   for (let k = 0; k < 8; k++) {
+    yield;
     const rust = k < 4;
     // A few threads of different lengths, each wandering a little.
     const threads = Array.from({ length: rust ? 5 : 9 }, () => ({ x: 0.14 + r() * 0.72, len: 0.35 + r() * 0.65, w: (rust ? 0.035 : 0.05) * (0.6 + r()), a: 0.55 + r() * 0.45, s: Math.floor(r() * 255) }));
@@ -490,8 +494,7 @@ function stainMaterial() {
   map.generateMipmaps = true;
   map.anisotropy = 8;
   map.needsUpdate = true;
-  stainMat = new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-  return stainMat;
+  return (stainMat ??= new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
 }
 /** A run of rust or cement down a wall from its top middle at `p`, on a face that looks along `out`. */
 export function stain(parent: THREE.Object3D, kind: "rust" | "cement", p: V3, out: V3, w: number, h: number, seed: number, r = 0) {
@@ -524,20 +527,21 @@ export function stain(parent: THREE.Object3D, kind: "rust" | "cement", p: V3, ou
  * Draws every moving part of one material in one call. The groups in `moving` are emptied of their meshes and become the
  * bones of rigid skins, so turning a group moves its part as before. A moving group may hang from another.
  */
-export function rig(root: THREE.Object3D, moving: THREE.Object3D[], wear: Wear = {}, all = false) {
+export function* rigging(root: THREE.Object3D, moving: THREE.Object3D[], wear: Wear = {}, all = false): Generator<void, THREE.Skeleton> {
   root.updateMatrixWorld(true);
   const inverse = root.matrixWorld.clone().invert();
   const own = new Set(moving);
   interface Lot { geometry: THREE.BufferGeometry; bone: number; shadow: boolean; tone?: THREE.MeshStandardMaterial }
   const lots = new Map<THREE.Material, Lot[]>();
-  moving.forEach((part, bone) => {
+  for (const [bone, part] of moving.entries()) {
+    yield;
     // Parts that move on this one are baked on their own.
     const hung: [THREE.Object3D, THREE.Object3D][] = [];
     part.traverse((o) => {
       if (o !== part && own.has(o)) hung.push([o, o.parent!]);
     });
     for (const [o] of hung) o.removeFromParent();
-    const baked = bake(part, wear, inverse.clone().multiply(part.matrixWorld));
+    const baked = yield* baking(part, wear, inverse.clone().multiply(part.matrixWorld));
     discard(part);
     part.clear();
     for (const [o, parent] of hung) (parent === part || own.has(parent) ? parent : part).add(o);
@@ -549,9 +553,10 @@ export function rig(root: THREE.Object3D, moving: THREE.Object3D[], wear: Wear =
       list.push({ geometry: m.geometry, bone, shadow: m.castShadow, tone: plain ? own : undefined });
       lots.set(mat, list);
     }
-  });
+  }
   const skeleton = new THREE.Skeleton(moving as THREE.Bone[], moving.map(() => new THREE.Matrix4()));
   for (const [mat, list] of lots) {
+    yield;
     const total = list.reduce((n, l) => n + l.geometry.getAttribute("position").count, 0);
     const g = new THREE.BufferGeometry();
     for (const [name, size] of [["position", 3], ["normal", 3], ["uv", 2], ["wear", 3]] as const) {
@@ -567,6 +572,7 @@ export function rig(root: THREE.Object3D, moving: THREE.Object3D[], wear: Wear =
       const [color, gloss] = [new Float32Array(total * 3), new Float32Array(total * 2)];
       let at = 0;
       for (const l of list) {
+        yield;
         const n = l.geometry.getAttribute("position").count;
         const t = tones(l.tone!, n, all);
         color.set(t.color, at * 3);
@@ -580,6 +586,7 @@ export function rig(root: THREE.Object3D, moving: THREE.Object3D[], wear: Wear =
     const index = new Uint32Array(list.reduce((n, l) => n + l.geometry.index!.count, 0));
     let [v, i] = [0, 0];
     for (const l of list) {
+      yield;
       const n = l.geometry.getAttribute("position").count;
       for (let k = 0; k < n; k++) {
         bones[(v + k) * 4] = l.bone;

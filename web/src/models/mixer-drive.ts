@@ -68,7 +68,7 @@ export interface Drive {
   set(turn: number): void;
 }
 /** Adds the fixed parts to `parts` (in the truck's frame), and with `open` the gears to `body`. */
-export function makeDrive(parts: THREE.Object3D, body: THREE.Object3D, d: Detail, open: boolean): Drive {
+export function* driveParts(parts: THREE.Object3D, body: THREE.Object3D, d: Detail, open: boolean): Generator<void, Drive> {
   const place = (g: THREE.Object3D) => node(g, 0, DRUM.head[0], DRUM.head[1], { rx: DRUM.tilt });
   const n = place(parts);
   const grey = cast();
@@ -121,6 +121,7 @@ export function makeDrive(parts: THREE.Object3D, body: THREE.Object3D, d: Detail
   pedestal(parts, d);
 
   if (!open) return { set() {} };
+  yield;
 
   /* The train: each carrier turns the sun of the stage behind it, and the last carrier turns the drum. */
   const inside = place(body);
@@ -129,10 +130,13 @@ export function makeDrive(parts: THREE.Object3D, body: THREE.Object3D, d: Detail
     const teeth = new THREE.Mesh(openRing(s.ring, s.face + 0.012, ringPhase(s.planet.teeth, s.ring.teeth, 0, planetPhase(s.sun.teeth, s.planet.teeth, 0, 0))), oiled);
     teeth.position.z = s.z;
     rings.add(teeth);
+    yield;
   }
   inside.add(weld(d, rings, CLEAN));
+  yield;
 
-  const shafts = STAGES.map((s, i) => {
+  const shafts: THREE.Group[] = [];
+  for (const [i, s] of STAGES.entries()) {
     const g = new THREE.Group();
     const sun = new THREE.Mesh(spur(s.sun, s.face + 0.006, { bore: 0.004 }), oiled);
     sun.position.z = s.z;
@@ -145,19 +149,23 @@ export function makeDrive(parts: THREE.Object3D, body: THREE.Object3D, d: Detail
     if (feed) carrier(g, feed);
     const holder = weld(d, g, CLEAN);
     inside.add(holder);
-    return holder;
-  });
+    shafts.push(holder);
+    yield;
+  }
   const out = new THREE.Group();
   const last = STAGES[2]!;
   carrier(out, last);
   turn(out, oiled, [[0, 0.02], [0.31, 0.02], [0.312, 0.024], [0.312, 0.046], [0.3, 0.05], [0.196, 0.052], [0.196, 0.1], [0, 0.1]], 0, 0, 0, { axis: "z", seg: 64 });
   const flange = weld(d, out, CLEAN);
   inside.add(flange);
-  const planets = STAGES.map((s) => {
+  yield;
+  const planets: ReturnType<typeof copies>[] = [];
+  for (const s of STAGES) {
     const g = new THREE.Group();
     g.add(new THREE.Mesh(spur(s.planet, s.face, { bore: radii(s.planet).root * 0.42, holes: s.planet.teeth > 30 ? { n: 6, r: radii(s.planet).root * 0.13, on: radii(s.planet).root * 0.7 } : undefined }), oiled));
-    return copies(inside, weld(d, g, CLEAN), s.count);
-  });
+    planets.push(copies(inside, weld(d, g, CLEAN), s.count));
+    yield;
+  }
   const at = new THREE.Matrix4();
   return {
     set(turnOf) {

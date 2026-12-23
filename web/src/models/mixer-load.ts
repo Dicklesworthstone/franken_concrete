@@ -64,20 +64,24 @@ export interface Load {
   drift(seconds: number): void;
 }
 
+/** Whether the surface goes between two points of the field, and how far along. */
+const crossed = (a: number, b: number) => a >= 0.5 !== b >= 0.5;
+const part = (a: number, b: number) => (0.5 - a) / (b - a);
 /** Between two stations, m. */
 const STEP = 0.05;
 /** Concrete stops this far inside the shell, m. */
 const SKIN = 0.004;
 const FADE = 0.35;
 
-/** Fresh concrete, trimmed where it meets the shell. */
-function trimmed(): THREE.MeshStandardMaterial {
+/** Fresh concrete, trimmed where it meets the shell and at the saw's cut. */
+function trimmed(cut: { value: number }): THREE.MeshStandardMaterial {
   const wet = concrete("fresh");
   const m = wet.clone();
   m.onBeforeCompile = (s, renderer) => {
     wet.onBeforeCompile(s, renderer);
-    s.vertexShader = `attribute float past;\nvarying float vPast;\n${s.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nvPast = past;");
-    s.fragmentShader = `varying float vPast;\n${s.fragmentShader}`.replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (vPast > 0.0) discard;");
+    s.uniforms.uSawn = cut;
+    s.vertexShader = `attribute float past;\nuniform float uSawn;\nvarying vec2 vPast;\n${s.vertexShader}`.replace("#include <begin_vertex>", "#include <begin_vertex>\nvPast = vec2(past, -position.z - uSawn);");
+    s.fragmentShader = `varying vec2 vPast;\n${s.fragmentShader}`.replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\nif (max(vPast.x, vPast.y) > 0.0) discard;");
   };
   m.customProgramCacheKey = () => `${wet.customProgramCacheKey()} trimmed`;
   return m;
@@ -148,18 +152,27 @@ class Sheet {
     const { at, out, index } = this;
     out.fill(0, 0, this.points * 3);
     for (let i = 0; i < this.corners; i += 3) {
-      const [a, b, c] = [index[i]! * 3, index[i + 1]! * 3, index[i + 2]! * 3];
-      const [ux, uy, uz] = [at[b]! - at[a]!, at[b + 1]! - at[a + 1]!, at[b + 2]! - at[a + 2]!];
-      const [vx, vy, vz] = [at[c]! - at[a]!, at[c + 1]! - at[a + 1]!, at[c + 2]! - at[a + 2]!];
-      const [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-      for (const p of [a, b, c]) {
+      const a = index[i]! * 3;
+      const b = index[i + 1]! * 3;
+      const c = index[i + 2]! * 3;
+      const ux = at[b]! - at[a]!;
+      const uy = at[b + 1]! - at[a + 1]!;
+      const uz = at[b + 2]! - at[a + 2]!;
+      const vx = at[c]! - at[a]!;
+      const vy = at[c + 1]! - at[a + 1]!;
+      const vz = at[c + 2]! - at[a + 2]!;
+      const nx = uy * vz - uz * vy;
+      const ny = uz * vx - ux * vz;
+      const nz = ux * vy - uy * vx;
+      for (let k = 0; k < 3; k++) {
+        const p = k === 0 ? a : k === 1 ? b : c;
         out[p]! += nx;
         out[p + 1]! += ny;
         out[p + 2]! += nz;
       }
     }
     for (let i = 0; i < this.points * 3; i += 3) {
-      const l = Math.hypot(out[i]!, out[i + 1]!, out[i + 2]!) || 1;
+      const l = Math.sqrt(out[i]! ** 2 + out[i + 1]! ** 2 + out[i + 2]! ** 2) || 1;
       out[i]! /= l;
       out[i + 1]! /= l;
       out[i + 2]! /= l;
@@ -232,7 +245,8 @@ class Gravel {
 
 export function makeLoad(d: Detail): Load {
   const [group, turning] = [new THREE.Group(), new THREE.Group()];
-  const top = new Sheet(d.fine ? 16000 : 8000, trimmed());
+  const cutAt = { value: 0 };
+  const top = new Sheet(d.fine ? 16000 : 8000, trimmed(cutAt));
   const face = new Sheet(d.fine ? 24000 : 14000, concrete("sawn", { tint: "#b4babf", coarse: true }));
   turning.add(top.mesh, face.mesh);
 
@@ -279,6 +293,9 @@ export function makeLoad(d: Detail): Load {
 
   let now: { cut: number; turn: number; level: number; f: Filled } | undefined;
   let [grid, tops, ids] = [new Float32Array(0), new Float32Array(0), new Int32Array(0)];
+  /** First and last cell of each row of the grid that lies in the drum, and the cells the surface goes through. */
+  let [starts, ends] = [new Int16Array(0), new Int16Array(0)];
+  const through = new Int32Array(d.fine ? 16000 : 8000);
   let [stations, side] = [0, 0];
   const placeOf = (i: number) => 0.02 + i * STEP;
 
@@ -302,24 +319,51 @@ export function makeLoad(d: Detail): Load {
     const c = f.cell;
     const mid = (n - 1) / 2;
     const count = Math.ceil(cut / STEP) + 2;
-    if (grid.length < count * n * n || side !== n) {
-      grid = new Float32Array(count * n * n);
-      ids = new Int32Array(count * n * n);
+    const layer = n * n;
+    if (grid.length < count * layer || side !== n) {
+      grid = new Float32Array(count * layer);
+      ids = new Int32Array(count * layer);
       tops = new Float32Array(count * n);
+      starts = new Int16Array(count * n);
+      ends = new Int16Array(count * n);
     }
-    [stations, side] = [count, n];
+    stations = count;
+    side = n;
+    const most = f.radius / c - 0.8;
     for (let i = 0; i < count; i++) {
       const s = placeOf(i);
-      const r = Math.max(radiusAt(Math.max(0, s - STEP)), radiusAt(s), radiusAt(s + STEP)) + 1.6 * c;
+      const r = (Math.max(radiusAt(Math.max(0, s - STEP)), radiusAt(s), radiusAt(s + STEP)) + 1.6 * c) / c;
       const shift = over(level, s) - f.up;
       const fin = turn + wound(s);
       const a = f.fill(fin);
-      const [cf, sf] = [Math.cos(fin), Math.sin(fin)];
-      for (let k = 0; k < n; k++)
-        for (let j = 0; j < n; j++) {
-          const [x, y] = [(j - mid) * c, (k - mid) * c];
-          grid[(i * n + k) * n + j] = x * x + y * y > r * r ? -1 : sample(a, f, x * cf - y * sf, x * sf + y * cf - shift);
+      const cf = Math.cos(fin);
+      const sf = Math.sin(fin);
+      for (let k = 0; k < n; k++) {
+        const row = i * n + k;
+        const y = k - mid;
+        const half = r * r - y * y;
+        const reach = half < 0 ? -1 : Math.sqrt(half);
+        const j0 = (starts[row] = half < 0 ? 1 : Math.max(0, Math.ceil(mid - reach)));
+        const j1 = (ends[row] = half < 0 ? 0 : Math.min(n - 1, Math.floor(mid + reach)));
+        // What `sample` does, in cells and without a call for each.
+        for (let j = j0; j <= j1; j++) {
+          let u = (j - mid) * cf - y * sf;
+          let v = (j - mid) * sf + y * cf - shift / c;
+          const far = u * u + v * v;
+          if (far > most * most) {
+            const back = most / Math.sqrt(far);
+            u *= back;
+            v *= back;
+          }
+          u += mid;
+          v += mid;
+          const q = v | 0;
+          const o = q * n + (u | 0);
+          const pu = u - (u | 0);
+          const pv = v - q;
+          grid[row * n + j] = (a[o]! * (1 - pu) + a[o + 1]! * pu) * (1 - pv) + (a[o + n]! * (1 - pu) + a[o + n + 1]! * pu) * pv;
         }
+      }
       // Where the surface is highest over every place across the drum, for the stones that lie on it.
       const rim = radiusAt(s);
       for (let j = 0; j < n; j++) {
@@ -329,7 +373,11 @@ export function makeLoad(d: Detail): Load {
         const high = Math.sqrt(rim * rim - x * x);
         let above = sample(a, f, x, high - shift);
         for (let y = high - c; y > -high; y -= c) {
-          const here = sample(a, f, x, y - shift);
+          // Down a column of the field's own, so between two cells and not four.
+          const v = (y - shift) / c;
+          const o = (v + mid) | 0;
+          const q = v + mid - o;
+          const here = (j - mid) ** 2 + v * v > most * most ? sample(a, f, x, y - shift) : a[o * n + j]! * (1 - q) + a[(o + 1) * n + j]! * q;
           if (here >= 0.5) {
             if (above < 0.5) tops[i * n + j] = y + (c * (here - 0.5)) / (here - above);
             break;
@@ -338,68 +386,73 @@ export function makeLoad(d: Detail): Load {
         }
       }
     }
-    const layer = n * n;
     ids.fill(-1, 0, count * layer);
     top.clear();
-    const step = [layer, 1, n];
+    let found = 0;
     for (let i = 0; i + 1 < count; i++)
-      for (let k = 0; k + 1 < n; k++)
-        for (let j = 0; j + 1 < n; j++) {
-          const o = i * layer + k * n + j;
-          const [v0, v1, v2, v3] = [grid[o]!, grid[o + 1]!, grid[o + n]!, grid[o + n + 1]!];
-          const [w0, w1, w2, w3] = [grid[o + layer]!, grid[o + layer + 1]!, grid[o + layer + n]!, grid[o + layer + n + 1]!];
-          const inside = +(v0 >= 0.5) + +(v1 >= 0.5) + +(v2 >= 0.5) + +(v3 >= 0.5) + +(w0 >= 0.5) + +(w1 >= 0.5) + +(w2 >= 0.5) + +(w3 >= 0.5);
+      for (let k = 0; k + 1 < n; k++) {
+        const row = i * n + k;
+        const j0 = Math.max(starts[row]!, starts[row + 1]!, starts[row + n]!, starts[row + n + 1]!);
+        const j1 = Math.min(ends[row]!, ends[row + 1]!, ends[row + n]!, ends[row + n + 1]!);
+        if (j0 >= j1) continue;
+        // How many of the four points on a cell's left side are concrete; its right side is the next one's left.
+        let left = -1;
+        for (let j = j0; j < j1; j++) {
+          const o = row * n + j;
+          if (left < 0) left = +(grid[o]! >= 0.5) + +(grid[o + n]! >= 0.5) + +(grid[o + layer]! >= 0.5) + +(grid[o + layer + n]! >= 0.5);
+          const right = +(grid[o + 1]! >= 0.5) + +(grid[o + n + 1]! >= 0.5) + +(grid[o + layer + 1]! >= 0.5) + +(grid[o + layer + n + 1]! >= 0.5);
+          const inside = left + right;
+          left = right;
           if (inside === 0 || inside === 8 || top.full) continue;
-          if (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0 || w0 < 0 || w1 < 0 || w2 < 0 || w3 < 0) continue;
-          let [x, y, z, m] = [0, 0, 0, 0];
-          const cross = (a: number, b: number, ax: number, ay: number, az: number, axis: number) => {
-            if (a >= 0.5 === b >= 0.5) return;
-            const t = (0.5 - a) / (b - a);
-            x += ax + (axis === 0 ? t : 0);
-            y += ay + (axis === 1 ? t : 0);
-            z += az + (axis === 2 ? t : 0);
-            m++;
-          };
-          cross(v0, v1, 0, 0, 0, 0);
-          cross(v2, v3, 0, 1, 0, 0);
-          cross(w0, w1, 0, 0, 1, 0);
-          cross(w2, w3, 0, 1, 1, 0);
-          cross(v0, v2, 0, 0, 0, 1);
-          cross(v1, v3, 1, 0, 0, 1);
-          cross(w0, w2, 0, 0, 1, 1);
-          cross(w1, w3, 1, 0, 1, 1);
-          cross(v0, w0, 0, 0, 0, 2);
-          cross(v1, w1, 1, 0, 0, 2);
-          cross(v2, w2, 0, 1, 0, 2);
-          cross(v3, w3, 1, 1, 0, 2);
+          const v0 = grid[o]!, v1 = grid[o + 1]!, v2 = grid[o + n]!, v3 = grid[o + n + 1]!;
+          const w0 = grid[o + layer]!, w1 = grid[o + layer + 1]!, w2 = grid[o + layer + n]!, w3 = grid[o + layer + n + 1]!;
+          let x = 0, y = 0, z = 0, m = 0;
+          // Edges across, up and along, where the surface crosses them.
+          if (crossed(v0, v1)) { x += part(v0, v1); m++; }
+          if (crossed(v2, v3)) { x += part(v2, v3); y++; m++; }
+          if (crossed(w0, w1)) { x += part(w0, w1); z++; m++; }
+          if (crossed(w2, w3)) { x += part(w2, w3); y++; z++; m++; }
+          if (crossed(v0, v2)) { y += part(v0, v2); m++; }
+          if (crossed(v1, v3)) { x++; y += part(v1, v3); m++; }
+          if (crossed(w0, w2)) { y += part(w0, w2); z++; m++; }
+          if (crossed(w1, w3)) { x++; y += part(w1, w3); z++; m++; }
+          if (crossed(v0, w0)) { z += part(v0, w0); m++; }
+          if (crossed(v1, w1)) { x++; z += part(v1, w1); m++; }
+          if (crossed(v2, w2)) { y++; z += part(v2, w2); m++; }
+          if (crossed(v3, w3)) { x++; y++; z += part(v3, w3); m++; }
           const s = placeOf(i + z / m);
-          const [px, py] = [(j + x / m - mid) * c, (k + y / m - mid) * c];
-          const [cw, sw] = [Math.cos(wound(s)), Math.sin(wound(s))];
-          ids[o] = top.point(px * cw - py * sw, px * sw + py * cw, -s, Math.hypot(px, py) - radiusAt(s) + SKIN);
+          const px = (j + x / m - mid) * c;
+          const py = (k + y / m - mid) * c;
+          const wind = wound(s);
+          const cw = Math.cos(wind);
+          const sw = Math.sin(wind);
+          through[found++] = o;
+          ids[o] = top.point(px * cw - py * sw, px * sw + py * cw, -s, Math.sqrt(px * px + py * py) - radiusAt(s) + SKIN);
         }
+      }
     // One square for every edge of the grid that the surface goes through, seen from the empty side.
-    for (let i = 0; i + 1 < count; i++)
-      for (let k = 0; k + 1 < n; k++)
-        for (let j = 0; j + 1 < n; j++) {
-          const o = i * layer + k * n + j;
-          if (ids[o]! < 0) continue;
-          const here = grid[o]! >= 0.5;
-          for (let axis = 0; axis < 3; axis++) {
-            if (grid[o + step[axis]!]! >= 0.5 === here) continue;
-            const [u, v] = [step[(axis + 1) % 3]!, step[(axis + 2) % 3]!];
-            if (o < u + v) continue;
-            const [p, q, r, s] = [ids[o]!, ids[o - u]!, ids[o - u - v]!, ids[o - v]!];
-            if (q < 0 || r < 0 || s < 0 || Math.min(top.past[p]!, top.past[q]!, top.past[r]!, top.past[s]!) > 0) continue;
-            // The grid's first axis runs against z, so its squares turn the other way round.
-            if (here) {
-              top.tri(p, r, q);
-              top.tri(p, s, r);
-            } else {
-              top.tri(p, q, r);
-              top.tri(p, r, s);
-            }
-          }
+    const { past } = top;
+    for (let e = 0; e < found; e++) {
+      const o = through[e]!;
+      const here = grid[o]! >= 0.5;
+      for (let axis = 0; axis < 3; axis++) {
+        const step = axis === 0 ? layer : axis === 1 ? 1 : n;
+        if (grid[o + step]! >= 0.5 === here) continue;
+        const u = axis === 0 ? 1 : axis === 1 ? n : layer;
+        const v = axis === 0 ? n : axis === 1 ? layer : 1;
+        if (o < u + v) continue;
+        const p = ids[o]!, q = ids[o - u]!, r = ids[o - u - v]!, s = ids[o - v]!;
+        if (q < 0 || r < 0 || s < 0 || (past[p]! > 0 && past[q]! > 0 && past[r]! > 0 && past[s]! > 0)) continue;
+        // The grid's first axis runs against z, so its squares turn the other way round.
+        if (here) {
+          top.tri(p, r, q);
+          top.tri(p, s, r);
+        } else {
+          top.tri(p, q, r);
+          top.tri(p, r, s);
         }
+      }
+    }
     top.smooth();
     top.done();
   };
@@ -548,6 +601,7 @@ export function makeLoad(d: Detail): Load {
       now = { cut, turn, level, f };
       turning.rotation.z = turn;
       saw(cut);
+      cutAt.value = cut;
       skin(level, cut, turn, f);
       slice(level, cut, turn, f);
       if (first) drift(0);

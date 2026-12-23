@@ -6,10 +6,10 @@
  */
 import * as THREE from "three";
 import { bar, beacon, beam, box, cyl, lamp, mats, node, paint, prism, rail, tube, v3, type Lenses, type V3 } from "./kit";
-import { arch, cabin, engine, fuelTank, hangers, rails, running, toolbox, treads } from "./chassis";
+import { arch, cabinParts, engine, fuelTank, hangers, rails, runningParts, toolbox, treads } from "./chassis";
 import { PRESSURE_20, outline, planetPhase, radii, type GearSpec } from "./gears";
 import type { Paints } from "./pump-arms";
-import { copies, pipe, ram, round, stripes, weld, wire, type Detail } from "./pump-parts";
+import { copies, pipe, ram, round, stripes, welding, wire, type Detail } from "./pump-parts";
 import { WEAR, WHEEL, alu, bright, chassis, grating, panel, sides, tape, turn } from "./running";
 
 const TAU = Math.PI * 2;
@@ -54,7 +54,6 @@ const PINION: GearSpec = { teeth: SLEW.pinion, module: SLEW.module, pressure: PR
 
 /** The fixed parts under the deck. */
 function frame(g: THREE.Object3D, d: Detail, body: THREE.Material) {
-  const steel = mats.steel();
   const { frameX: fx, frameEnd } = TRUCK;
   rails(g, d, TRUCK, [[0.35, 0.92, 0.99], [-1.9, 0.83, 0.98], [-3.2, 0.74, 0.92], [-4.48, 0.74, 0.92]]);
   hangers(g, d, TRUCK);
@@ -313,16 +312,16 @@ function jackTube(g: THREE.Object3D, p: Paints, d: Detail, top: number) {
   bar(g, p.pipe, v3(0.125, 0.85, 0), v3(0.125, top - 0.1, 0), 0.01, 8);
 }
 /** The moving leg of a jack with its foot; its origin is the underside of the foot. */
-function jackFoot(p: Paints, d: Detail): THREE.Group {
+function* jackFoot(p: Paints, d: Detail): Generator<void, THREE.Group> {
   const g = new THREE.Group();
   turn(g, p.pipe, [[0, 0], [0.19, 0], [0.21, 0.008], [0.21, 0.022], [0.12, 0.03], [0.095, 0.06], [0.09, 0.065]], 0, 0, 0, { seg: d.seg(36) });
   cyl(g, p.pipe, 0.088, 1.15, 0, 0.62, 0, { seg: d.seg(30) });
   turn(g, p.red, [[0.0885, 0.07], [0.0895, 0.07], [0.0895, 0.2], [0.0885, 0.2]], 0, 0, 0, { seg: d.seg(30) });
   turn(g, mats.steel(), [[0.0885, 0.21], [0.09, 0.212], [0.09, 0.225], [0.0885, 0.227]], 0, 0, 0, { seg: d.seg(30) });
-  return weld(d, g, WEAR);
+  return yield* welding(d, g, WEAR);
 }
 /** Timbers and a pad for one foot, their top at the height the feet come down to. */
-function cribbing(d: Detail): THREE.Group {
+function* cribbing(d: Detail): Generator<void, THREE.Group> {
   const g = new THREE.Group();
   const wood = paint("#a98455", { rough: 0.95, coat: 0, variation: 1 });
   const pad = paint("#202123", { rough: 0.8, coat: 0 });
@@ -330,10 +329,10 @@ function cribbing(d: Detail): THREE.Group {
   else for (let i = 0; i < 6; i++) box(g, wood, 0.143, 0.15, 1.0, -0.4 + i * 0.16, 0.075, (i % 3) * 0.02 - 0.02, { r: 0.008 });
   box(g, pad, 0.76, 0.05, 0.76, 0, 0.175, 0, { r: 0.012 });
   if (d.fine) for (const s of sides) tube(g, mats.hose(), [v3(s * 0.38, 0.18, -0.1), v3(s * 0.45, 0.17, -0.06), v3(s * 0.45, 0.17, 0.06), v3(s * 0.38, 0.18, 0.1)], 0.009, { seg: 14, radial: 6 });
-  return weld(d, g, { mudTop: 0.2, mudBottom: 0, mud: 0.7, dust: 0.8 });
+  return yield* welding(d, g, { mudTop: 0.2, mudBottom: 0, mud: 0.7, dust: 0.8 });
 }
 
-function frontStages(s: number, p: Paints, d: Detail): [THREE.Group, THREE.Group] {
+function* frontStages(s: number, p: Paints, d: Detail): Generator<void, [THREE.Group, THREE.Group]> {
   // Both are drawn about the stowed jack, their length along local -z.
   const stage = (w: number, h: number, len: number, from: number) => {
     const g = new THREE.Group();
@@ -357,7 +356,7 @@ function frontStages(s: number, p: Paints, d: Detail): [THREE.Group, THREE.Group
   const j = node(two, 0, -y, 0);
   jackTube(j, p, d, y - 0.12);
   if (d.fine) lampOn(two, s);
-  return [weld(d, one, WEAR), weld(d, two, WEAR)];
+  return [yield* welding(d, one, WEAR), yield* welding(d, two, WEAR)];
 }
 /** A reflector and a warning lamp on the end of a leg. */
 function lampOn(g: THREE.Object3D, s: number) {
@@ -366,7 +365,7 @@ function lampOn(g: THREE.Object3D, s: number) {
 }
 
 /** A rear leg about its pivot: a deep box that tapers to the head over the jack. It lies along local -z. */
-function rearLeg(s: number, p: Paints, d: Detail): THREE.Group {
+function* rearLeg(s: number, p: Paints, d: Detail): Generator<void, THREE.Group> {
   const g = new THREE.Group();
   const len = OUTRIGGERS.rear.length;
   const [w, t] = [0.23, 0.01];
@@ -401,7 +400,7 @@ function rearLeg(s: number, p: Paints, d: Detail): THREE.Group {
       b.userData.wear = { dust: 0.5 };
     }
   }
-  return weld(d, g, WEAR);
+  return yield* welding(d, g, WEAR);
 }
 
 /* ---------- Assembly ---------- */
@@ -434,26 +433,31 @@ export interface Truck {
 }
 
 /** `extra` is drawn with the truck's own fixed parts. `open` leaves the left walkway and what stands on it off. */
-export function makeTruck(p: Paints & { cab: THREE.Material }, d: Detail, lens: Lenses, extra: THREE.Object3D, open: boolean): Truck {
+export function* makeTruck(p: Paints & { cab: THREE.Material }, d: Detail, lens: Lenses, extra: THREE.Object3D, open: boolean): Generator<void, Truck> {
   const [body, ground] = [new THREE.Group(), new THREE.Group()];
   const [parts, panes] = [new THREE.Group(), new THREE.Group()];
-  cabin(parts, panes, p.cab, d, lens, TRUCK.cabZ);
+  yield* cabinParts(parts, panes, p.cab, d, lens, TRUCK.cabZ);
+  yield;
   frame(parts, d, p.cab);
+  yield;
   pedestal(parts, p, d);
+  yield;
   deck(parts, p, d, lens, open);
+  yield;
   parts.add(extra);
   // Whoever drives is colored by the point and comes and goes, so stays a mesh of their own.
   parts.updateMatrixWorld(true);
   const driver = parts.getObjectByName("person");
   if (driver) body.attach(driver);
-  body.add(weld(d, parts, WEAR));
-  if (d.fine) body.add(weld(d, panes, WEAR));
+  body.add(yield* welding(d, parts, WEAR));
+  if (d.fine) body.add(yield* welding(d, panes, WEAR));
   body.traverse((o) => {
     if (o instanceof THREE.Mesh && (o.material as THREE.Material).transparent) o.castShadow = false;
   });
 
+  yield;
   /* Slewing gears. */
-  const gear = (g: GearSpec, bore: number) => {
+  const gear = function* (g: GearSpec, bore: number) {
     // Three points to a flank are plenty for teeth this size.
     const shape = new THREE.Shape(outline(g, 3));
     shape.holes.push(new THREE.Path().absarc(0, 0, bore, 0, TAU, true));
@@ -461,47 +465,51 @@ export function makeTruck(p: Paints & { cab: THREE.Material }, d: Detail, lens: 
     const m = new THREE.Mesh(geo.translate(0, 0, -SLEW.face / 2).rotateX(-Math.PI / 2), mats.steel());
     const g2 = new THREE.Group();
     g2.add(m);
-    return weld(d, g2, { mudTop: -9, mudBottom: -10, mud: 0, dust: 0.15 });
+    return yield* welding(d, g2, { mudTop: -9, mudBottom: -10, mud: 0, dust: 0.15 });
   };
-  const plain = (r: number, bore: number) => {
+  const plain = function* (r: number, bore: number) {
     const g = new THREE.Group();
     turn(g, mats.steel(), [[bore, -0.037], [r, -0.037], [r, 0.037], [bore, 0.037]], 0, 0, 0, { seg: d.seg(48) });
-    return weld(d, g, WEAR);
+    return yield* welding(d, g, WEAR);
   };
-  const ringNode = d.fine ? gear(RING, 0.478) : plain(radii(RING).pitch, 0.478);
-  const pinionNode = d.fine ? gear(PINION, 0.03) : plain(radii(PINION).pitch, 0.03);
+  const ringNode = d.fine ? yield* gear(RING, 0.478) : yield* plain(radii(RING).pitch, 0.478);
+  const pinionNode = d.fine ? yield* gear(PINION, 0.03) : yield* plain(radii(PINION).pitch, 0.03);
   ringNode.position.y = SLEW.y;
   pinionNode.position.copy(pinionAt());
   body.add(ringNode, pinionNode);
 
+  yield;
   /* Running gear: gearbox to split box, split box to the front drive axle, and on to the rear one. */
   const [za, zb] = TRUCK.driveZ;
-  const roll = running(body, ground, d, TRUCK, [
+  const roll = yield* runningParts(body, ground, d, TRUCK, [
     { from: v3(0, 0.88, 1.28), to: v3(0, 0.82, -0.38), axle: [] },
     { from: v3(0, 0.82, -0.88), to: v3(0, axleY + 0.045, za + 0.44), axle: [undefined, 0] },
     { from: v3(0, axleY + 0.02, za - 0.32), to: v3(0, axleY + 0.045, zb + 0.42), axle: [0, 1] },
   ]);
 
+  yield;
   /* Outriggers. */
-  const feet = copies(body, jackFoot(p, d), 4);
-  const cribs = copies(ground, cribbing(d), 4);
-  const beams = sides.map((s) => {
-    const both = frontStages(s, p, d);
+  const feet = copies(body, yield* jackFoot(p, d), 4);
+  const cribs = copies(ground, yield* cribbing(d), 4);
+  const beams: [THREE.Group, THREE.Group][] = [];
+  for (const s of sides) {
+    const both = yield* frontStages(s, p, d);
     for (const g of both) {
       g.rotation.y = (s * Math.PI) / 4;
       body.add(g);
     }
-    return both;
-  });
+    beams.push(both);
+  }
   const swingShut = legLug(0);
   const swingOpen = legLug(OUTRIGGERS.rear.swing);
   const reach = ([x, z]: readonly [number, number]) => Math.hypot(x - SWING.base[0], z - SWING.base[1]);
-  const legs = sides.map((s) => {
-    const leg = rearLeg(s, p, d);
+  const legs: THREE.Group[] = [];
+  for (const s of sides) {
+    const leg = yield* rearLeg(s, p, d);
     leg.position.set(s * LEG_X, 0, OUTRIGGERS.rear.pivot[1]);
     body.add(leg);
-    return leg;
-  });
+    legs.push(leg);
+  }
   const slewing = ram(body, p.boom, d, { bore: 0.1, rod: 0.06, closed: reach(swingShut), open: reach(swingOpen), eye: 0.1, pin: 0.026, axis: v3(0, 1, 0) }, WEAR, 2);
   const m = new THREE.Matrix4();
   const [a, b] = [v3(), v3()];

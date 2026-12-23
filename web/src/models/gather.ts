@@ -88,3 +88,14 @@ export function* gathering(root: THREE.Object3D, { moving, bending }: Restless):
     yield;
   }
 }
+
+const SHADOW = new THREE.MeshBasicMaterial({ name: "shadows", colorWrite: false, depthWrite: false });
+const nothing = () => {};
+let range = Infinity;
+/** Leaves a mesh out of the picture, where it costs nothing, and keeps its shadow. Its own `skin` brings it back. */
+export function shadowOnly(mesh: THREE.Mesh, skin?: THREE.Material | THREE.Material[]) {
+  mesh.material = skin ?? SHADOW;
+  // Only the picture calls these two. The renderer skips a mesh with less than nothing to draw.
+  mesh.onBeforeRender = skin ? nothing : (_r, _s, _c, g) => ([range, g.drawRange.count] = [g.drawRange.count, -1]);
+  mesh.onAfterRender = skin ? nothing : (_r, _s, _c, g) => (g.drawRange.count = range);
+}

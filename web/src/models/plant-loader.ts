@@ -12,12 +12,14 @@
  * Metres, radians, kilograms. y is up and the machine faces +z, with its steering hitch over the origin; +x is its left.
  */
 import * as THREE from "three";
-import { bakeFree, lenses, node, prism, tyreGeometry, v3, type V3 } from "./kit";
-import { bar, beam, box, coarsely, cyl, isCoarse, lamp, rail, sphere, turn } from "./plant-draw";
-import { COAT, DEG, PLAIN, TAU, aim, bolt, gratingDeck, meet, pipe, rig, weathered } from "./plant-kit";
-import { fuse } from "./fuse";
+import { bakingFree, lenses, node, prism, tyreGeometry, v3, type V3 } from "./kit";
+import { bar, beam, box, coarselyInSteps, cyl, isCoarse, lamp, rail, sphere, turn } from "./plant-draw";
+import { COAT, DEG, PLAIN, TAU, aim, bolt, gratingDeck, meet, pipe, rigging, weathered } from "./plant-kit";
+import { fusing } from "./fuse";
 import { makePerson } from "./person";
-import { massMaterial, pour, tile, tint, type Aggregate } from "./plant-stone";
+import type { Aggregate } from "./plant-size";
+import { massMaterial, pour, tile, tint } from "./plant-stone";
+import { atOnce } from "./slowly";
 import { tape } from "./running";
 
 type P2 = [z: number, y: number];
@@ -396,7 +398,7 @@ function sidesOf(g: THREE.Object3D, fine: boolean) {
     rail(g, black, [v3(s * 0.7, 2.56, -2.1), v3(s * 0.7, 2.56, -1.3)], { h: 0.4, r: 0.014 });
   }
 }
-function cabin(g: THREE.Object3D, glass: THREE.Object3D, lens: ReturnType<typeof lenses>, fine: boolean) {
+function* cabin(g: THREE.Object3D, glass: THREE.Object3D, lens: ReturnType<typeof lenses>, fine: boolean) {
   const [w, floor, sill, head] = [0.72, 1.74, 2.24, 3.3];
   // Side view of the cab: the front glass leans in towards the roof.
   const [rear, post, front, toe]: P2[] = [[-1.16, floor], [-1.1, head], [0.26, head], [0.54, floor]] as P2[] as [P2, P2, P2, P2];
@@ -437,6 +439,7 @@ function cabin(g: THREE.Object3D, glass: THREE.Object3D, lens: ReturnType<typeof
   cyl(g, black, 0.07, 0.03, -0.5, 3.47, -1.0, { seg: 18 });
   turn(g, lens.amber, [[0.055, 3.48], [0.055, 3.58], [0.04, 3.61], [0.001, 3.615]], -0.5, 0, -1.0, { seg: 18 });
   bar(g, black, v3(0, 3.27, 0.31), v3(-0.36, 2.35, 0.51), 0.008, 6);
+  yield;
   // Seat, wheel, levers and the driver.
   box(g, PLAIN.ink, 0.5, 0.13, 0.5, 0, 2.18, -0.52, { r: 0.04 });
   box(g, PLAIN.ink, 0.48, 0.66, 0.12, 0, 2.54, -0.8, { r: 0.04, rx: -0.14 });
@@ -448,10 +451,12 @@ function cabin(g: THREE.Object3D, glass: THREE.Object3D, lens: ReturnType<typeof
   w0.add(ring);
   for (let i = 0; i < 3; i++) bar(w0, PLAIN.ink, v3(), v3(Math.sin((i * TAU) / 3) * 0.19, 0, Math.cos((i * TAU) / 3) * 0.19), 0.01, 6);
   for (let i = 0; i < 2; i++) bar(g, PLAIN.ink, v3(-0.33 + i * 0.05, 2.45, -0.3), v3(-0.33 + i * 0.05, 2.56, -0.29), 0.012, 8);
+  yield;
   const driver = new THREE.Group();
   makePerson(driver, { cushion: 0.48, hands: [v3(0.16, 0.78, 0.44), v3(-0.33, 0.78, 0.26)], feet: [v3(0.13, 0.04, 0.68), v3(-0.13, 0.04, 0.68)] });
+  yield;
   // Behind glass he needs no detail finer than this.
-  node(g, 0, floor + 0.02, -0.55).add(fuse(driver, new Set(), 0.02, { dust: 0 }));
+  node(g, 0, floor + 0.02, -0.55).add(yield* fusing(driver, new Set(), 0.02, { dust: 0 }));
 }
 
 function frontFrame(g: THREE.Object3D, lens: ReturnType<typeof lenses>, fine: boolean) {
@@ -560,8 +565,10 @@ export interface LoaderOptions {
   drop?: number;
 }
 /** Builds the loader. `group` holds it, and `set` moves its joints. */
-export const makeLoader = (o: LoaderOptions = {}) => coarsely(o.detail === "light", () => assemble(o));
-function assemble(o: LoaderOptions) {
+export const makeLoader = (o?: LoaderOptions) => atOnce(loaderInSteps(o));
+/** The same in short steps, for `slowly`. */
+export const loaderInSteps = (o: LoaderOptions = {}) => coarselyInSteps(o.detail === "light", assemble(o));
+function* assemble(o: LoaderOptions) {
   const fine = o.detail !== "light";
   const group = new THREE.Group();
   group.name = "loader";
@@ -571,21 +578,30 @@ function assemble(o: LoaderOptions) {
     moving.push(n);
     return n;
   };
-  const { A, B, P } = PINS;
+  const { A, P } = PINS;
   const { axle: high, track } = LOADER.tyre;
   const lens = lenses();
   const rear = part(group);
   const front = part(rear);
   const glass = node(rear);
   rearFrame(rear, fine);
+  yield;
   hood(rear, lens, fine);
+  yield;
   sidesOf(rear, fine);
-  cabin(rear, glass, lens, fine);
+  yield;
+  yield* cabin(rear, glass, lens, fine);
+  yield;
   frontFrame(front, lens, fine);
+  yield;
   const swing = part(rear, 0, high, -LOADER.hitch);
   axle(swing, 1);
+  yield;
   const wheels = [part(front, track / 2, high, LOADER.hitch), part(front, -track / 2, high, LOADER.hitch), part(swing, track / 2), part(swing, -track / 2)];
-  wheels.forEach((w, i) => wheel(w, i % 2 ? -1 : 1));
+  for (const [i, w] of wheels.entries()) {
+    wheel(w, i % 2 ? -1 : 1);
+    yield;
+  }
   // Drive shaft: a length in each frame, with its joint at the hitch.
   for (const [g, a, b] of [[rear, -1.12, -0.07], [front, 0.07, 1.1]] as const) {
     cyl(g, COAT.steel, 0.045, b - a, 0, 0.87, (a + b) / 2, { axis: "z", seg: 16 });
@@ -595,8 +611,10 @@ function assemble(o: LoaderOptions) {
 
   const boom = part(front, 0, A[1], A[0]);
   arms(boom, fine);
+  yield;
   const bucket = part(front);
   bucketParts(bucket);
+  yield;
   // Bellcrank: two cheeks on a boss, spread to take the cylinder's eye and the link between them.
   const crank = part(front);
   const { E, F } = PINS;
@@ -614,10 +632,12 @@ function assemble(o: LoaderOptions) {
   const wear = { mudTop: 1.4, mudBottom: 0.1, mud: 0.5, dust: 0.75 };
   // Dirt on a wheel goes round with it, so it cannot lie by height.
   for (const w of wheels) w.traverse((m) => (m.userData.wear = (m as THREE.Mesh).material === tread ? { mud: 0.6, dust: 0.85 } : { mud: 0.36, dust: 0.6 }));
-  const panes = bakeFree(glass);
+  yield;
+  const panes = yield* bakingFree(glass);
   rear.remove(glass);
-  rig(group, moving, wear, !fine);
+  yield* rigging(group, moving, wear, !fine);
   rear.add(panes);
+  yield;
   const load = heaped(bucket, o.kind ?? "stone");
   const lip = node(group);
   const drop = o.drop ?? 1;

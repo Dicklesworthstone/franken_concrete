@@ -13,15 +13,17 @@
  * belt, y up, and the bays towards -z. `makeYard` returns it already placed in the plant's frame. Metres, radians.
  */
 import * as THREE from "three";
-import { Noise3, bakeFree, clamp01, lenses, node, rng, smoothstep, stats, v3 } from "./kit";
-import { box, coarsely, gather } from "./plant-draw";
+import { Noise3, bakingFree, clamp01, lenses, node, rng, smoothstep, stats, texturesInSteps, v3 } from "./kit";
+import { box, coarselyInSteps, gathering } from "./plant-draw";
 import { conveyor } from "./plant-belt";
-import { COAT, PLAIN, TAU, angle, basePlate, gusset, member, pipe, rig, sheet, strap, tubing, wide, words } from "./plant-kit";
-import { LOADER, LOADER_MASS, PINS, linkage, makeLoader, tiltFor, type LoaderPose } from "./plant-loader";
+import { COAT, PLAIN, TAU, angle, basePlate, gusset, member, pipe, rigging, sheet, strap, tubing, wide, words } from "./plant-kit";
+import { LOADER, LOADER_MASS, PINS, linkage, loaderInSteps, tiltFor, type LoaderPose } from "./plant-loader";
 import { FILLING, FULL_SECTION, PLANT, batching, feederRuns, feederTime, gravel, makePlant, type BeltState } from "./plant";
 import { bollard, pole } from "./plant-site";
-import { AGGREGATE, chip, fill, massMaterial, rolledMaterial, stoneMaterial, stoneShade, tile, tint, type Aggregate } from "./plant-stone";
+import { AGGREGATE, type Aggregate } from "./plant-size";
+import { chip, fill, massMaterial, rolledMaterial, stoneInSteps, stoneMaterial, stoneShade, tile, tint } from "./plant-stone";
 import { tape } from "./running";
+import { atOnce } from "./slowly";
 
 export { LOADER, LOADER_MASS, PINS, linkage, tiltFor };
 
@@ -47,7 +49,7 @@ const { bays: BAYS, hopper: HOP } = YARD;
 const INSIDE = (PITCH - BLOCK.side) / 2;
 const middle = (i: number) => BAYS.first + (i + 0.5) * PITCH;
 /** Level water-line volume of the hopper, m³. */
-export const HOPPER_VOLUME = (() => {
+const HOPPER_VOLUME = (() => {
   const [a, b] = [4 * HOP.hx * HOP.hz, 4 * HOP.slotX * HOP.slotZ];
   return a * (HOP.rim - HOP.knee) + ((HOP.knee - HOP.slot) / 3) * (a + b + Math.sqrt(a * b));
 })();
@@ -415,41 +417,62 @@ export function round(): Track {
 const CYCLE = FILLING.period;
 const span = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
 const soft = (t: number, a: number, b: number) => smoothstep(a, b, t);
-/** The yard at work, `t` seconds from the start: dig, back out, drive over, dump, and return. */
+/** Share of a leg covered: a second or so to get up to speed and to stop. */
+const glide = (s: number, a: number, b: number) => {
+  const u = span(s, a, b);
+  const k = 0.2;
+  return u < k ? (u * u) / (2 * k * (1 - k)) : u > 1 - k ? 1 - (1 - u) ** 2 / (2 * k * (1 - k)) : (u - k / 2) / (1 - k);
+};
+/** Where the loader is, and the yard with it, written over at every call of {@link feeding}. */
+const here: Row = [0, 0, 0, 0, 0, 0, 0, 0];
+const wheels: LoaderPose["wheels"] = [0, 0, 0, 0];
+const now = {
+  heaps: [0.8, WORK.level, 0.88, 0.72],
+  bites: [0.35, 0, 0.6, 0.2],
+  hopper: 0,
+  feeder: { travel: 0, speed: 0, load: 1 },
+  loader: { x: 0, z: 0, heading: 0, steer: 0, lift: 0, tilt: 0, wheels, rock: 0, load: 0, pour: 0, poured: 0 },
+} satisfies YardPose;
+const pick = (rows: Row[], u: number) => {
+  const q = clamp01(u) * (rows.length - 1);
+  const i = Math.min(rows.length - 2, Math.floor(q));
+  const [a, b] = [rows[i]!, rows[i + 1]!];
+  for (let k = 0; k < here.length; k++) here[k] = a[k]! + (b[k]! - a[k]!) * (q - i);
+};
+/** The yard at work, `t` seconds from the start: dig, back out, drive over, dump, and return. The next call writes over it. */
 export function feeding(t: number): Partial<YardPose> {
   const s = ((t % CYCLE) + CYCLE) % CYCLE;
   const { out, across } = round();
   const { low, carry, high } = LOADER.lift;
   const deg = Math.PI / 180;
-  /** Share of a leg covered: a second or so to get up to speed and to stop. */
-  const glide = (a: number, b: number) => {
-    const u = span(s, a, b);
-    const k = 0.2;
-    return u < k ? (u * u) / (2 * k * (1 - k)) : u > 1 - k ? 1 - (1 - u) ** 2 / (2 * k * (1 - k)) : (u - k / 2) / (1 - k);
-  };
-  const pick = (rows: Row[], u: number) => {
-    const q = clamp01(u) * (rows.length - 1);
-    const i = Math.min(rows.length - 2, Math.floor(q));
-    return rows[i]!.map((v, k) => v + (rows[i + 1]![k]! - v) * (q - i)) as Row;
-  };
   // It stops a metre short of the heap, and crowds in from there.
   const short = 1.0 / ((out.length - 1) * STEP);
-  const row = s < 3.6 ? pick(out, short * (1 - soft(s, 0, 3.4))) : s < 14.6 ? pick(out, glide(5, 14.5)) : s < 27 ? pick(across, glide(14.9, 26.4)) : s < 42.2 ? pick(across, 1 - glide(30.8, 42)) : pick(out, 1 - (1 - short) * glide(42.5, 52.6));
+  if (s < 3.6) pick(out, short * (1 - soft(s, 0, 3.4)));
+  else if (s < 14.6) pick(out, glide(s, 5, 14.5));
+  else if (s < 27) pick(across, glide(s, 14.9, 26.4));
+  else if (s < 42.2) pick(across, 1 - glide(s, 30.8, 42));
+  else pick(out, 1 - (1 - short) * glide(s, 42.5, 52.6));
   const lift = s < 14 ? low + (carry - low) * soft(s, 2.4, 5) : s < 29 ? carry + (high - carry) * soft(s, 17.5, 24.6) : s < 44 ? high + (carry - high) * soft(s, 33, 40) : carry + (low - carry) * soft(s, 45, 50);
   const lean = 41 * deg * (soft(s, 1.8, 4.6) - soft(s, 26.6, 28.4)) - 50 * deg * (soft(s, 27, 28.8) - soft(s, 32, 34.4));
   const [dug, shed] = [soft(s, 0.6, 4.2), soft(s, 27.2, 29.6)];
-  const [x, z, heading, steer, fl, fr, rl, rr] = row;
   const bucket = 0.98;
   // What comes and goes in a round, as a share of the hopper.
   const share = (FULL_SECTION * YARD.feeder.speed * (FILLING.to - FILLING.from)) / HOPPER_VOLUME;
   const gone = feederTime(t) / (FILLING.to - FILLING.from);
-  return {
-    heaps: [0.8, WORK.level, 0.88, 0.72],
-    bites: [0.35, s < 6 ? dug : 1 - soft(s, 12, 50), 0.6, 0.2],
-    hopper: clamp01(0.62 + share * (Math.floor(t / CYCLE) + soft(s, 27.4, 30) - gone)),
-    feeder: { travel: feederTime(t) * YARD.feeder.speed, speed: feederRuns(t) ? YARD.feeder.speed : 0, load: 1 },
-    loader: { x, z, heading, steer, lift, tilt: tiltFor(lift, lean), wheels: [fl, fr, rl, rr], rock: 0.012 * Math.sin(rl * 1.7) * Math.sin(rl * 0.6), load: s < 6 ? bucket * dug : bucket * (1 - shed), pour: Math.min(soft(s, 27.1, 27.5), 1 - soft(s, 29, 29.9)), poured: 1.6 * Math.max(0, s - 27.1) },
-  };
+  now.bites[1] = s < 6 ? dug : 1 - soft(s, 12, 50);
+  now.hopper = clamp01(0.62 + share * (Math.floor(t / CYCLE) + soft(s, 27.4, 30) - gone));
+  now.feeder.travel = feederTime(t) * YARD.feeder.speed;
+  now.feeder.speed = feederRuns(t) ? YARD.feeder.speed : 0;
+  const l = now.loader;
+  [l.x, l.z, l.heading, l.steer] = here;
+  for (let i = 0; i < 4; i++) wheels[i] = here[4 + i]!;
+  l.lift = lift;
+  l.tilt = tiltFor(lift, lean);
+  l.rock = 0.012 * Math.sin(here[6] * 1.7) * Math.sin(here[6] * 0.6);
+  l.load = s < 6 ? bucket * dug : bucket * (1 - shed);
+  l.pour = Math.min(soft(s, 27.1, 27.5), 1 - soft(s, 29, 29.9));
+  l.poured = 1.6 * Math.max(0, s - 27.1);
+  return now;
 }
 
 /* ---------- The yard ---------- */
@@ -458,8 +481,12 @@ export interface YardOptions {
   detail?: "full" | "light";
 }
 /** Builds the yard, placed in the plant's frame. `group` holds it, and `set` moves its joints. */
-export const makeYard = (o: YardOptions = {}) => coarsely(o.detail === "light", () => assemble(o));
-function assemble(o: YardOptions) {
+export const makeYard = (o?: YardOptions) => atOnce(yardInSteps(o));
+/** The same in short steps, for `slowly`. */
+export const yardInSteps = (o: YardOptions = {}) => coarselyInSteps(o.detail === "light", assemble(o));
+function* assemble(o: YardOptions) {
+  yield* texturesInSteps();
+  yield* stoneInSteps();
   const fine = o.detail !== "light";
   const group = node(new THREE.Group(), YARD.at.x, 0, YARD.at.z, { ry: YARD.at.ry });
   group.removeFromParent();
@@ -470,15 +497,23 @@ function assemble(o: YardOptions) {
   const lens = lenses();
   const kind = BAYS.kinds[WORK.bay];
   walls(body, still, fine);
+  yield;
   hopper(still, fine);
+  yield;
   const F = YARD.feeder;
-  const feeder = conveyor(still, body, moving, { tail: [...F.tail], head: [...F.head], loadAt: F.loadAt, drop: 0.66, kind, frame: "channel", drive: 1, light: !fine, seed: 23 });
+  const feeder = yield* conveyor(still, body, moving, { tail: [...F.tail], head: [...F.head], loadAt: F.loadAt, drop: 0.66, kind, frame: "channel", drive: 1, light: !fine, seed: 23 });
+  yield;
   for (const [x, z] of [[HOP.x - 2.45, -1.75], [HOP.x + 2.45, -1.75]] as const) bollard(still, x, z, fine);
   pole(still, lens, HOP.x - 4.4, 1.7, 8.5, Math.PI - 0.4, fine);
-  const baked = bakeFree(still, { mudTop: 1.6, mudBottom: 0.05 });
-  gather(baked, !fine);
+  const baked = yield* bakingFree(still, { mudTop: 1.6, mudBottom: 0.05 });
+  yield;
+  yield* gathering(baked, !fine);
   body.add(baked);
-  apron(body, fine, round());
+  yield;
+  const way = round();
+  yield;
+  apron(body, fine, way);
+  yield;
   const piles = heaps(body, fine);
   const { hx, hz, slotX, slotZ, knee, slot, x } = HOP;
   const held = fill(body, kind, {
@@ -491,9 +526,11 @@ function assemble(o: YardOptions) {
     pour: [x, 0.1],
     draw: [x + 0.3, 0],
   }, fine ? 18 : 6, !fine);
-  rig(body, moving, {}, !fine);
-  const loader = makeLoader({ detail: o.detail, kind, drop: 0.75 });
+  yield* rigging(body, moving, {}, !fine);
+  yield;
+  const loader = yield* loaderInSteps({ detail: o.detail, kind, drop: 0.75 });
   body.add(loader.group);
+  yield;
 
   const pose: YardPose = { heaps: [0.8, WORK.level, 0.88, 0.72], bites: [0.35, 0, 0.6, 0.2], hopper: 0.5, feeder: { travel: 0, speed: 0, load: 1 }, loader: {} };
   const apply = () => {

@@ -48,7 +48,7 @@ export interface Rear {
   mouth(): { at: V3; along: V3 };
 }
 
-export function makeRear(body: THREE.Object3D, d: Detail, lens: Lenses, colour: { frame: string; hopper: string }): Rear {
+export function* rearParts(body: THREE.Object3D, d: Detail, lens: Lenses, colour: { frame: string; hopper: string }): Generator<void, Rear> {
   const mat = paint(colour.frame, { rough: 0.5, coat: 0.35 });
   const red = paint(colour.hopper, { rough: 0.45, coat: 0.4 });
   const wear = { mudTop: 1.9, mudBottom: 0.3, mud: 0.7, dust: 0.45 };
@@ -58,13 +58,16 @@ export function makeRear(body: THREE.Object3D, d: Detail, lens: Lenses, colour: 
   collector(g, d, red);
   ladderAndWater(g, d, mat);
   lamps(g, d, lens);
+  yield;
   body.add(weld(d, g, wear, undefined, "concrete"));
+  yield;
 
   /* Hopper on its two pivots, lifted by an air cylinder. */
   const tip = node(body, 0, HOPPER.hinge[0], HOPPER.hinge[1]);
   const bowl = new THREE.Group();
   hopper(bowl, d, red, lens);
   tip.add(weld(d, bowl, { mudTop: 0.4, mudBottom: -1, mud: 0.75, dust: 0.4 }, undefined, "concrete"));
+  yield;
   const lifter = ram(body, mats.dark(), d, { bore: 0.0635, rod: 0.022, closed: 0.66, open: 1.08, eye: 0.03, pin: 0.01, axis: v3(1, 0, 0) }, wear);
   const [lugLow, lugHigh] = [v3(-0.8, 3.2, -4.5), v3(-0.5, -0.17, -0.4)];
 
@@ -78,10 +81,12 @@ export function makeRear(body: THREE.Object3D, d: Detail, lens: Lenses, colour: 
   prism(yoke, mat, [[-0.02, -0.4], [0.14, -0.36], [0.14, -0.28], [0.06, -0.24], [0.05, -0.05], [-0.02, -0.05]], 0.05, "zy", 0, { bevel: 0.003 });
   cyl(yoke, mats.steel(), 0.014, 0.12, 0, -0.32, 0.1, { axis: "x", seg: 12 });
   swing.add(weld(d, yoke, wear, undefined, "concrete"));
+  yield;
   const slope = node(swing);
   const main = new THREE.Group();
   mainChute(main, d, red);
   slope.add(weld(d, main, { mudTop: 0.5, mudBottom: -0.1, mud: 0.75, dust: 0.35 }, undefined, "concrete"));
+  yield;
   const lift = ram(swing, mats.dark(), d, { bore: 0.075, rod: 0.044, closed: 0.5, open: 0.76, eye: 0.05, pin: 0.014, axis: v3(1, 0, 0) }, wear);
   const [foot, lug] = [v3(0, -0.32, 0.1), v3(0, 0, 0)];
 
@@ -90,10 +95,12 @@ export function makeRear(body: THREE.Object3D, d: Detail, lens: Lenses, colour: 
   const over = new THREE.Group();
   looseChute(over, d, red, CHUTE.fold);
   fold.add(weld(d, over, { mudTop: 0.3, mudBottom: -0.4, mud: 0.7, dust: 0.3 }, undefined, "concrete"));
+  yield;
   const spare = new THREE.Group();
   looseChute(spare, d, red, EXT);
   const spares = copies(body, weld(d, spare, { mudTop: 0.3, mudBottom: -0.4, mud: 0.7, dust: 0.3 }, undefined, "concrete"), 2);
 
+  yield;
   /* Lower ladder. */
   const lower = node(body, LADDER.x, LADDER.hinge, 0);
   const rungs = new THREE.Group();

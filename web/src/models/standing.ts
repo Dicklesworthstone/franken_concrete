@@ -11,7 +11,7 @@ import * as THREE from "three";
 import { box, cyl, mats, node, paint, tube, v3, type V3 } from "./kit";
 import { FULL, LIGHT, enamel, pipe, weld, type Detail } from "./pump-parts";
 
-export const BODY = { height: 1.78, mass: 82, thigh: 0.43, shin: 0.42, ankle: 0.095, upperArm: 0.3, forearm: 0.265, shoulder: 0.187, hip: 0.095 } as const;
+const BODY = { height: 1.78, mass: 82, thigh: 0.43, shin: 0.42, ankle: 0.095, upperArm: 0.3, forearm: 0.265, shoulder: 0.187, hip: 0.095 } as const;
 /** Whoever screeds stands in the fresh concrete: height of its surface, and of the straightedge's underside, over their soles. */
 export const SLAB = 0.1;
 /** Metres walked in one cycle of two steps. */
@@ -79,7 +79,7 @@ export const POSES = {
     ],
     feet: [{ at: [0.17, 0, 0.17], yaw: 0.12, pitch: 0 }, { at: [-0.18, 0, -0.27], yaw: -0.4, pitch: 0.1 }],
   },
-  /** Bent over a straightedge that lies across at SCREED, drawing it back over fresh concrete. */
+  /** Bent over a straightedge that lies across 0.1 m over the slab, drawing it back over fresh concrete. */
   screed: {
     ...EASE, hips: [0, 0.725, -0.27], lean: 1.12, bend: 0.62, look: [-0.75, 0],
     hands: pair({ at: [0.27, SLAB + 0.1, 0.34], fingers: [0.05, -0.65, 0.75], palm: [0, -0.75, -0.65], grip: 0.85, out: 0.25 }),
@@ -88,9 +88,8 @@ export const POSES = {
   walk: EASE,
 } satisfies Record<string, StandingPose>;
 export type PoseName = keyof typeof POSES;
-/** Where a hose or a straightedge passes through the hands in those poses. */
+/** Where a hose passes through the hands in those poses. */
 export const HOSE: Three = [0, 1.03, 0.4];
-export const SCREED: Three = [0, SLAB + 0.1, 0.34];
 
 /** The pose after walking `distance` metres ahead. Moving the group by the same distance keeps the planted foot still. */
 export function walking(distance: number): StandingPose {

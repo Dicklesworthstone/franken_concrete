@@ -22,15 +22,17 @@
 import * as THREE from "three";
 import { lenses, paint, v3, type V3 } from "./kit";
 import { makeBoom, type Paints } from "./pump-arms";
-import { BOOM, STROKES, boomShape, jointAngle, toSlopes, within, type BoomAngles, type Four } from "./pump-boom";
-import { CELL, makeCell, rearLamps } from "./pump-kit";
+import { BOOM, boomShape, toSlopes, within, type BoomAngles } from "./pump-boom";
+import { makeCell, rearLamps } from "./pump-kit";
 import { FULL, LIGHT } from "./pump-parts";
+import { CELL } from "./pump-size";
 import { OUTRIGGERS, makeTruck } from "./pump-truck";
+import { atOnce } from "./slowly";
 import { HOSE, makeStanding } from "./standing";
 
 export { BOOM, BOOM_CYLINDERS, BOOM_MASS, FOOT, LIFT_MASS, LINE_MASS, LINKAGES, SECTIONS, STROKES, TURRET_MASS, boomShape, cylinderArm, cylinderLength, jointAngle, jointRate, links, toSlopes, within } from "./pump-boom";
 export type { BoomAngles } from "./pump-boom";
-export { CELL, CELL_MASS } from "./pump-kit";
+export { CELL, CELL_MASS, STROKE } from "./pump-size";
 export { OUTRIGGERS, SLEW, TRUCK } from "./pump-truck";
 
 const deg = Math.PI / 180;
@@ -92,7 +94,7 @@ export interface PumpPose {
   held: V3 | null;
   lights: boolean;
 }
-export const STOWED: PumpPose = {
+const STOWED: PumpPose = {
   boom: BOOM.stowed, slew: 0, front: [0, 0], rear: [0, 0], jacks: [0, 0, 0, 0], stroke: 0.5, sTube: CELL.swing, agitator: 0,
   guard: 0, fill: 0, steer: 0, distance: 0, pto: 0, pusher: 0, driver: true, hooked: true, swing: [0, 0], held: null, lights: false,
 };
@@ -129,7 +131,9 @@ export interface Pump {
   };
 }
 
-export function makePump(options: PumpOptions = {}): Pump {
+export const makePump = (options?: PumpOptions): Pump => atOnce(pumpInSteps(options));
+/** The same in short steps, for `slowly`. */
+export function* pumpInSteps(options: PumpOptions = {}): Generator<void, Pump> {
   const d = options.detail === "light" ? LIGHT : FULL;
   const p: Paints & { cab: THREE.Material } = {
     cab: paint(options.cab ?? "#eceae4", { rough: 0.35, coat: 1 }),
@@ -141,9 +145,11 @@ export function makePump(options: PumpOptions = {}): Pump {
   const lens = lenses();
   const group = new THREE.Group();
   const open = options.open ?? false;
-  const truck = makeTruck(p, d, lens, rearLamps(d, lens, open), open);
-  const cell = makeCell(p, d, open);
-  const boom = makeBoom(p, d, lens);
+  const truck = yield* makeTruck(p, d, lens, rearLamps(d, lens, open), open);
+  yield;
+  const cell = yield* makeCell(p, d, open);
+  yield;
+  const boom = yield* makeBoom(p, d, lens);
   truck.body.add(cell.group, boom.plane);
   group.add(truck.ground, truck.body);
   const pose: PumpPose = { ...STOWED };
@@ -166,13 +172,10 @@ export function makePump(options: PumpOptions = {}): Pump {
     where.feet = feet;
     where.rise = rise;
   };
+  yield;
   set(options.pose ?? {});
   return { group, set, where };
 }
-
-/** Joint angles for four cylinder lengths, pin to pin. */
-export const boomFromCylinders = (lengths: Four<number>): BoomAngles =>
-  lengths.map((l, i) => jointAngle(i as 0 | 1 | 2 | 3, Math.min(STROKES[i]![1], Math.max(STROKES[i]![0], l)))) as unknown as BoomAngles;
 
 /**
  * Rams and S-tube after `turns` of the pump, a turn being one stroke of each cylinder. The S-tube snaps across in the

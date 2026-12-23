@@ -199,6 +199,9 @@ glowing = (0.12 + 0.8 * pow(${FACING}, 1.6)) * (1.25 - 0.6 * pit.b);${look}`,
   grains.frustumCulled = false;
   grains.receiveShadow = true;
   grains.visible = false;
+  // Here from the start, since the shader is built for grains that have a color each.
+  grains.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3);
+  let placed = false;
   const r = rng(5);
   const colour = new THREE.Color();
   const poses = Array.from({ length: count }, () => new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 6.28, r() * 6.28, r() * 6.28)));
@@ -252,7 +255,8 @@ glowing = (0.12 + 0.8 * pow(${FACING}, 1.6)) * (1.25 - 0.6 * pit.b);${look}`,
       }
       grains.visible = k > 0;
       if (!slice) return void (tracked = 0);
-      if (uniforms.uCopies.value !== copies || !grains.instanceColor) {
+      if (uniforms.uCopies.value !== copies || !placed) {
+        placed = true;
         uniforms.uCopies.value = copies;
         grains.instanceMatrix = shared(new Float32Array(count * 16), 16, copies);
         grains.instanceColor = shared(tints, 3, copies);

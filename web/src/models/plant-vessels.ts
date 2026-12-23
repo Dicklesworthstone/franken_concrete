@@ -131,11 +131,13 @@ export interface SiloSpec {
   seed: number;
   color: string;
 }
-export function silo(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D[], o: SiloSpec) {
+export function* silo(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D[], o: SiloSpec) {
   const { r, outlet, knee, top, neck } = PLANT.silo;
   const { fine } = o;
   const g = node(still, o.x, 0, o.z);
   const seg = fine ? 52 : 14;
+
+  yield;
   /* Shell. A cutaway leaves out a sector, whose edges are painted red. */
   const shell = (profile: [number, number][], mat: THREE.Material) => {
     if (!o.open) return turn(g, mat, profile, 0, 0, 0, { seg });
@@ -171,6 +173,8 @@ export function silo(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.
       strap(g, COAT.vessel, p.clone().setY(knee + ((top - knee) * i) / rings), p.clone().setY(knee + ((top - knee) * (i + 1)) / rings), 0.014, 0.004, compass(o.words - 1.5 + i * 0.55, 1));
     }
   }
+
+  yield;
   /* Legs on a ring girder at the knee. */
   const frame = node(g, 0, 0, 0, { ry: o.screw });
   band(g, COAT.frame, v3(0, knee - 0.08, 0), r - 0.005, 0.24, 0.016, 0, TAU, seg);
@@ -202,6 +206,7 @@ export function silo(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.
     }
   }
 
+  yield;
   /* Outlet: slide gate, butterfly valve, flexible joint into the screw. */
   turn(g, COAT.dark, [[neck, outlet - 0.06], [neck + 0.07, outlet - 0.06], [neck + 0.07, outlet - 0.04], [neck + 0.012, outlet - 0.036], [neck + 0.012, outlet + 0.02]], 0, 0, 0, { seg: fine ? 28 : 10 });
   if (fine) {
@@ -226,6 +231,7 @@ export function silo(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.
   const valve = butterfly(still, live, moving, o.x, outlet - 0.06, o.z, neck, o.screw + Math.PI, fine);
   turn(g, COAT.rubber, [[neck + 0.004, outlet - 0.36], [neck + 0.03, outlet - 0.33], [neck + 0.012, outlet - 0.29], [neck + 0.03, outlet - 0.25], [neck + 0.004, outlet - 0.19]], 0, 0, 0, { seg: fine ? 24 : 8 });
 
+  yield;
   /* Fill pipe: coupling at chest height, valve, long bend at the top. */
   {
     const a = o.fillPipe;
@@ -262,6 +268,7 @@ export function silo(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.
     }
   }
 
+  yield;
   /* Roof: filter, relief valve, manhole, level probes, rail. */
   const roof = top + 0.09;
   filterHouse(g, compass(o.fillPipe + 2.5, 0.75).x, roof, compass(o.fillPipe + 2.5, 0.75).z, o.fillPipe + 2.5, fine);
@@ -302,6 +309,7 @@ export function silo(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.
     rail(g, COAT.safety, line, { h: 1.067, r: 0.021, posts: 9, toe: fine ? COAT.safety : undefined });
   });
 
+  yield;
   /* Ladders, with a rest landing at the knee. */
   if (o.ladder !== undefined) {
     const a = o.ladder;
@@ -328,6 +336,7 @@ export function silo(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.
     rail(d, COAT.safety, [v3(-0.5, 0, 0.48), v3(0.7, 0, 0.48), v3(0.7, 0, -0.4)], { h: 1.067, r: 0.021, posts: 1.3, toe: COAT.safety });
   }
 
+  yield;
   /* Names, and what weather and spilled cement have done. */
   if (!o.open) {
     words(g, PLAIN.ink, o.label, 0.42, compass(o.words, r, 10.2), o.words, r);
@@ -343,6 +352,7 @@ export function silo(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.
     for (let y = 2.2; y < top; y += 1.9) if (y > knee) run("rust", o.fillPipe, y, 0.14, 0.7);
   }
 
+  yield;
   /* What is in it, seen through the cutaway. */
   const wall = (y: number) => (y > knee ? r : neck + ((r - neck) * (y - outlet)) / (knee - outlet));
   const level = o.open ? powder(live, v3(o.x, 0, o.z), wall, outlet, top - 0.5, o.color) : () => {};
@@ -353,7 +363,7 @@ export function silo(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.
  * An inclined screw conveyor from the silo's valve at `a` to its discharge over the scale at `b`: tube, gear motor at the
  * top, inlet box, spout. Cut open, it shows the flight, its shaft, the hanger bearings and the cement it is pushing.
  */
-export function screw(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D[], a: V3, b: V3, o: { open?: boolean; fine: boolean; spout: number }) {
+export function* screw(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D[], a: V3, b: V3, o: { open?: boolean; fine: boolean; spout: number }) {
   const { tube: R, flight, shaft, pitch, hanger } = PLANT.screw;
   const axis = v3().subVectors(b, a);
   const len = axis.length();
@@ -407,6 +417,7 @@ export function screw(still: THREE.Object3D, live: THREE.Object3D, moving: THREE
     motor(node(g, 0, len + 0.64, 0.06, { rx: -Math.PI / 2 }), 0, 0, 0, { r: 0.105, len: 0.32, ry: Math.PI });
   } else cyl(g, COAT.motor, 0.12, 0.6, 0, len + 0.7, 0.03, { seg: 8 });
 
+  yield;
   /* Inside. */
   const turning = new THREE.Group();
   g.updateMatrixWorld(true);
@@ -649,7 +660,7 @@ export function collector(still: THREE.Object3D, x: number, z: number, ry: numbe
 const PALLET = new THREE.MeshStandardMaterial({ color: "#9a8465", roughness: 0.95 });
 
 /** Turns every triangle to face away from `middle`. */
-export function faceOut(g: THREE.BufferGeometry, middle: V3) {
+function faceOut(g: THREE.BufferGeometry, middle: V3) {
   const p = g.getAttribute("position") as THREE.BufferAttribute;
   const [a, b, c, n] = [v3(), v3(), v3(), v3()];
   for (let i = 0; i < p.count; i += 3) {

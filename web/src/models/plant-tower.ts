@@ -16,11 +16,12 @@ const { tower: T, boot: B, sleeve: S } = PLANT;
 /** Where the bellows are clamped to the boot, and the height of the dust ring. */
 const CLAMP = { outer: 4.52, inner: 4.66, rOuter: 0.53, rInner: 0.4, ring: 0.17 } as const;
 
-export function tower(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D[], lens: Lenses, o: { fine: boolean; open?: boolean; duct: V3 }) {
+export function* tower(still: THREE.Object3D, live: THREE.Object3D, moving: THREE.Object3D[], lens: Lenses, o: { fine: boolean; open?: boolean; duct: V3 }) {
   const { fine } = o;
   const g = node(still);
   const beamTop = 8.4;
 
+  yield;
   /* Frame. */
   const W = wide(T.column, 0.254);
   for (const x of [T.x, -T.x])
@@ -70,6 +71,7 @@ export function tower(still: THREE.Object3D, live: THREE.Object3D, moving: THREE
       }
   }
 
+  yield;
   /* Lower deck round the boot, with a landing on the driver's side for the ladder. */
   const d = T.deck;
   const [ex, ez] = [T.x + 0.12, T.z + 0.12];
@@ -88,6 +90,7 @@ export function tower(still: THREE.Object3D, live: THREE.Object3D, moving: THREE
   rail(g, COAT.safety, [v3(-ex, d, -1.03), v3(-ex, d, -0.75)], R);
   rail(g, COAT.safety, [v3(-ex, d, 0.75), v3(-ex, d, ez), v3(ex, d, ez), v3(ex, d, l1), v3(lx, d, l1), v3(lx, d, l0), v3(ex, d, l0), v3(ex, d, -ez), v3(-ex, d, -ez), v3(-ex, d, -1.9)], R);
 
+  yield;
   /* Upper deck round the cement scale. */
   const u = T.scaleDeck;
   gratingDeck(g, COAT.galv, 1.72, 2 * ez, v3(-1.61, u, 0), 0, fine);
@@ -96,6 +99,7 @@ export function tower(still: THREE.Object3D, live: THREE.Object3D, moving: THREE
   rail(g, COAT.safety, [v3(ex, u, -0.62), v3(ex, u, ez), v3(-ex, u, ez), v3(-ex, u, -ez), v3(ex, u, -ez), v3(ex, u, -1.3)], R);
   cageLadder(g, ex + 0.17, -0.96, d, u, Math.PI / 2, { standoff: 0.18 });
 
+  yield;
   /* Boot: square at the rim, round at the outlet. */
   const [rows, around] = fine ? [10, 48] : [3, 12];
   const wall = (t: number, a: number, out: number) => {
@@ -160,6 +164,7 @@ export function tower(still: THREE.Object3D, live: THREE.Object3D, moving: THREE
     }
   }
 
+  yield;
   /* Hood over the falling stone. The door on the driver's side is latched up. */
   if (!o.open) {
     const [h0, h1, top] = [-0.76, 0.93, 7.02];
@@ -193,6 +198,7 @@ export function tower(still: THREE.Object3D, live: THREE.Object3D, moving: THREE
     if (fine) boltRing(g, v3(PLANT.cement.x, top + 0.02, 0), UP, 0.215, 10, 0.009);
   }
 
+  yield;
   /* Dust collar on the boot, with its port. */
   const seg = fine ? 40 : 10;
   turn(g, COAT.vessel, [[CLAMP.rOuter, 4.44], [CLAMP.rOuter, 4.78], [0.43, 4.8]], 0, 0, 0, { seg });
@@ -216,6 +222,7 @@ export function tower(still: THREE.Object3D, live: THREE.Object3D, moving: THREE
     box(g, COAT.dark, 0.32, 0.36, 0.03, m.x, m.y + 0.03, m.z, { ry: Math.atan2(end.x - 0.62 - bend.x, end.z - bend.z), r: 0.004 });
   }
 
+  yield;
   /* The sleeve: a steel ring with a rubber skirt, two bellows, and the air cylinders that raise it. */
   const ring = node(live, 0, 0, 0);
   const h = CLAMP.ring;
@@ -261,6 +268,7 @@ export function tower(still: THREE.Object3D, live: THREE.Object3D, moving: THREE
   const [outer, inner] = [fold(CLAMP.rOuter, 0.05, fine ? 11 : 2, CLAMP.outer), fold(CLAMP.rInner - 0.02, 0.035, fine ? 12 : 2, CLAMP.inner)];
   const flow = pour(live, "gravel", v3(0, B.outlet + 0.02, 0), [B.r - 0.03, B.r - 0.03], 2.2, 0.75, fine ? 26 : 6);
 
+  yield;
   /* Lights, the driver's button box and the slump hose. */
   for (const [lx1, lz1, yaw] of [[-1.7, 1.2, 0], [1.7, 1.2, 0], [-1.7, -1.2, Math.PI], [1.7, -1.2, Math.PI]] as const) {
     const n = node(g, lx1, 4.2, lz1, { ry: yaw });
