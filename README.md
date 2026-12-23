@@ -85,6 +85,9 @@ flags. They do not establish source adoption, protocol authority, structural acc
 ./target/debug/fconc doctor
 ```
 
+`doctor` checks the toolchain and the runtime, and exits 4 while something is missing. Give it `--sealer-socket PATH` to
+ask a running sealer for its status.
+
 The executable command metadata and examples come from [`registries/verbs.toml`](registries/verbs.toml).
 After changing that registry, run `python3 tools/gen_verbs.py`; use `--check` to detect generated-source drift.
 
@@ -1655,7 +1658,8 @@ in [`planning/integrate/beads/README.md`](planning/integrate/beads/README.md).
 python3 -I planning/tools/beads/model.py && python3 -I planning/tools/beads/gen.py && \
 python3 -I planning/tools/beads/own.py && python3 -I planning/tools/beads/gen.py && \
 python3 -I planning/tools/beads/check.py && python3 -I planning/tools/beads/load.py && \
-python3 -I planning/tools/beads/sync.py && br sync --flush-only
+python3 -I planning/tools/beads/sync.py && br sync --flush-only && \
+python3 -I planning/tools/beads/counts.py
 ```
 
 ## The code
@@ -1667,6 +1671,7 @@ dependency in the core (ADR-PROG-13).
 cargo test --workspace                          # unit, known-answer, golden and e2e tests
 cargo clippy --workspace --all-targets -- -D warnings
 python3 -I tools/head_green.py                  # all of this block at one commit, as one remote rch job (GATE-HEAD-GREEN-01); --keep saves its gate records
+python3 -I tools/readme_examples.py --build     # every `fconc` command in this file, and the results stated beside them
 cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -REF-01 (registry and envelope legs), -LIFT-01, -UNIT-01, -MAIN-STABLE-01, -QUAL-FCR-01, -QUAL-CRIT-01, -QC-LB-01 (M0), -TZ-01, -QTY-EXACT-01, -OT-01 (M0), -CORE-01, -TICKET-LIMIT-01, -ATLAS-DAG-01, -FA-02, -CAPSULE-01 (reproduction half), -CLOSURE-01 (production and test), -FCST-SIZE-01 (M0, simulated), -FLAGS-01, -ANCHOR-01, -FCST-01, -REG-06, -CONS-01 (M0), -POST-01 (M0 toy), -KILN-SPECIES-01 (M0), -SCORE-01 (M0, Brier, genuine log and quantile scores), -CLAIM-01 (M0, no-laundering rules), -LEDGER-01 (M0, the journal rebuilt by xtask's own verifier), -CRASH-01 (M0 in part, a writer process killed mid-publish), -CONF-LATTICE-01 (M0, the confidentiality label), -REG-05 (M0 toy, three-valued regulatory logic), -UU-01 (M0 toy, UnmodeledRisk and Good–Turing), -DETERM-01 (M0 toy, recorded determinations), -ID-CONF-01 (M0, the identity evidence score), -TWIN-IDENT-01 (M0 toy, identifiability), -QC-PROT-01 (M0 toy algebra, the protocol run-out), -POST-03 (M0 toy, exposure identity and the consequence-cache key), -STACK-01 (M0 scan leg, no verdict types in fconc-wire), -ECON-01 (M0 toy, economic boundary), INT-AS-001 (M0, runtime identity and Cx call site), -ENV-01 (M0, strict FMT-ENV-1 example/envelope decode), -WIRE-LOSSLESS-01 (M0 leg a), -FQ-MASS-01 (M0 FC side), -SUITE-CONF-01 (M0 FC side), -REL-DSR-01 (M0 repo hygiene), -DATA-AVAIL-01 (M0, source clock/availability), -DATA-01 (M0, source rights, matdb 548, and Tenant/CBI 211/212/258 firewall), -PROV-01 (M0, dual FMT-PROV-1 provenance and zero production readers), -TWIN-CAPM-01 (M0, the capacity measure on the twin's paths), -QC-RECOMP-01 (M0 toy, the old-chain optima recomputed), -DATA-RHO-01 (M0 in part, the lane planning record), -SPEC-EXEC-01 (M0, FX-ENV-EX/EPI, FX-GATEREC-01, FMT-VERBS-1 parity, FX-SPEC-MUT-01), -MS-DAG-01 (M0, milestone prerequisite DAG and 10/10 FX-MS-DAG-01 edges), -KILL-COHERENCE-01 (M0, FX-KILL-COHERENCE-01 kill/IE simulation), -TWIN-TABLE-01, -TWIN-CLOSE-01 (M1 leg), -TWIN-TERM-01, -SNAP-01 (in part, EIA's fly ash), -TAPE-SETTLE-01, -RIGHTS-EV-01 (M0, the real source rights and the terms behind them); records in target/gate-records/
 cargo run -p xtask -- check-gym-loop            # GATE-LOOP-01: the 200 reported dispatch days; its record holds the comparison
 cargo run -p xtask -- check-day-rules           # GATE-DSP-INVAR-01: the day engine's property tests, which take minutes
@@ -1676,7 +1681,9 @@ cargo run -p xtask -- check-twin-load           # GATE-TWIN-LOAD-01: each load's
 `fconc-core` so far holds `gaterec` (gate records and run logs, FMT-GATEREC-1), `det::ToolchainPin`, BLAKE3
 lifted from FrankenSim (provenance in [`registries/lifts.toml`](registries/lifts.toml)), and plan §8's `units`,
 `money` and `time`, checked canonical `ids`, and the exact `acceptance` quality calculations. `fconc-wire`
-encodes their typed outputs and the generated verb registry; `fconc-cli` exposes the commands above. A quantity
+encodes their typed outputs and the generated verb registry; `fconc-cli` exposes the commands above. `fconc-verify`
+checks receipts without them: `fconc-verify release QUAL REL FILE` hashes a released file and demands every gate that
+[`registries/gates.toml`](registries/gates.toml) asks of its milestone. A quantity
 is an `i128` count of µg, 10⁻¹² m³ or 10⁻⁸ J. It carries a basis checked on every
 operation: material, moisture state, support, and for CO₂ the origin, boundary, denominator and method. A basis
 changes only through a bridge registered in [`registries/bridges.toml`](registries/bridges.toml), and a rounding

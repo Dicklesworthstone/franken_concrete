@@ -3,9 +3,10 @@
 
     python3 -I tools/head_green.py [--commit HEAD] [--only STEP ...] [--keep] [--list]
 
-The steps are the workspace build, every package's tests, clippy, the generated-file checks, the tools/week1 tests and
-`xtask check-all`. They run one after another in one remote job, so a busy fleet is queued for once. The job is sent
-from a fresh export of the commit, so edits in the working tree cannot help or hurt, and no earlier build is reused.
+The steps are the workspace build, every package's tests, clippy, `xtask check-all`, the README's commands, the
+generated-file checks and the tools/week1 tests. They run one after another in one remote job, so a busy fleet is queued
+for once. The job is sent from a fresh export of the commit, so edits in the working tree cannot help or hurt, and no
+earlier build is reused.
 
 This script judges nothing. The worker writes `run.json` and one log per step; then `xtask check-head-green` applies the
 pass rule to `run.json` and writes the gate record. Everything comes back to `target/head-green/<commit>/`. A step has
@@ -74,6 +75,8 @@ def steps(commit):
     out.append(("clippy", "", ["cargo", "clippy", "--locked", "--workspace", "--all-targets", "--keep-going", "-j", "1",
                                "--", "-D", "warnings"]))
     out.append(("check-all", "", [*XTASK, "check-all", "--commit", commit, "--records", f"{OUT}/gate-records"]))
+    out.append(("readme-examples", "",
+                ["python3", "-I", "tools/readme_examples.py", "--build", "--out", f"{OUT}/readme"]))
     out.append(("generated-files", "", ["python3", "-I", "tools/gen_verbs.py", "--check"]))
     out.append(("forecast-lanes", "", ["python3", "-I", "tools/week1/forecast_lanes.py", "--check"]))
     for p in sorted((ROOT / "tools/week1").glob("test_*.py")):
@@ -190,6 +193,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix="fconc-head-green-") as tree:
         tar = subprocess.run(["git", "archive", commit], cwd=ROOT, check=True, capture_output=True).stdout
         subprocess.run(["tar", "-x", "-m", "-C", tree], input=tar, check=True)
+        # Seconds, before a job of hours: the test of the README runner, and the bead counts in the READMEs, which a
+        # worker cannot check because `.beads/` is never sent to one.
+        for check in (["tools/test_readme_examples.py"], ["planning/tools/beads/counts.py", "--check"]):
+            if subprocess.run(["python3", "-I", *check], cwd=tree).returncode != 0:
+                print(f"NotRun: {' '.join(check)} failed; fix it and commit before sending a job")
+                return 8
         argv = ["python3", "-I", "tools/head_green.py", "--on-worker", commit, "--only", *args.only]
         e, code = job(argv, OUT, tree, dest, args.wait_hours * 3600)
     print(f"rch: {e.get('outcome', 'no result')} on {e.get('worker_id')}, exit {code}")

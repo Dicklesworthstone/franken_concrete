@@ -3,12 +3,13 @@
 The workspace is `.beads/` at the repository root (prefix `fcb`). It was generated from the plan
 parts on 2026-11-29 and then polished in twelve rounds (IR-29 records the plan changes those rounds made).
 
-The reality check of 2026-12-22 added BD-091 to BD-108 and their gates (IR-31, plan §44).
+The reality check of 2026-12-22 and the work on the digital twin that followed it added the beads from BD-091 on, and
+their gates (IR-31, plan §44).
 
-**What is in it** (476 generated beads, plus the hand-made follow-up `fcb-u4k.18.2`):
+**What is in it** (482 generated beads, plus the hand-made follow-up `fcb-u4k.18.2`):
 - 5 milestone epics M0–M4;
-- 113 seed beads, one per plan §43 row; a seed with children is an epic;
-- 288 gate sub-beads, one per gate leg named in a seed's "done when";
+- 116 seed beads, one per plan §43 row; a seed with children is an epic;
+- 291 gate sub-beads, one per gate leg named in a seed's "done when";
 - 67 kill beads, one per registered kill;
 - 3 deliverable beads (the Day-1 tape, the M0 smoke run, BD-054's fixtures).
 
@@ -31,6 +32,8 @@ The reality check of 2026-12-22 added BD-091 to BD-108 and their gates (IR-31, p
 - `sync.py` brings the existing beads in line with the specs. It also re-parents kills and reconciles their edges.
 - `sync.py` refuses to shrink a description by more than half unless that key is passed as an argument, after review.
 - `sync.py` leaves closed beads alone: a closed bead keeps the text it was closed with. A reopened one is updated.
+- `counts.py` writes the counts above and those in the main README from `.beads/issues.jsonl`. With `--check` it only
+  reports the stale ones, and `tools/head_green.py` refuses a commit that has any.
 
 **State files.**
 - `idmap.json` maps each spec key to its bead id: a seed id, `BD-x/GATE-y#n`, `kill/KILL-z` or `BD-x/deliverable`.
@@ -43,4 +46,4 @@ The reality check of 2026-12-22 added BD-091 to BD-108 and their gates (IR-31, p
 **Change the plan, not the beads.** After a plan edit:
 1. Run `assemble.py`.
 2. Run `model.py`, `gen.py`, `own.py`, `gen.py`, `check.py`, `load.py` and `sync.py`, in that order.
-3. Run `br dep cycles` and `br sync --flush-only`.
+3. Run `br dep cycles`, `br sync --flush-only` and `counts.py`.

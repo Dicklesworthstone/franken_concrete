@@ -15642,8 +15642,9 @@ something the plan already promises, or keeps evidence that cannot be collected 
   FMT-ENV-1 forbids. Reorder keys inside `data` only, and add a case where reordered top-level keys are refused.
 - **The green record.** `tools/head_green.py` exports the commit with `git archive` and sends it to one worker as one
   `rch` job, so uncommitted files cannot help it pass. The job runs, in order: the workspace build, each package's
-  tests, clippy, `check-all`, the generated-file check and the `tools/week1` tests. It records each step's exit code,
-  test counts and log hash. `xtask check-head-green` then judges the whole record on the worker.
+  tests, clippy, `check-all`, the README's commands (§44.11), the generated-file check and the `tools/week1` tests. It
+  records each step's exit code, test counts and log hash. `xtask check-head-green` then judges the whole record on
+  the worker.
 - **It reads `rch` correctly.** Only the outcome `refused` means that nothing started; the tool then asks again. A job
   cut off by a limit leaves its remaining steps `NotRun`, never a pass. Stopping the tool withdraws its request.
 - **Kept records.** `check-all` writes to `target/gate-records`, which git ignores, so no terminal record survives.
@@ -15871,22 +15872,29 @@ something the plan already promises, or keeps evidence that cannot be collected 
 
 ### 44.11 Surfaces that tell the truth (BD-100)
 
-- **Why.** An operator or agent acts on what a command prints. These surfaces say too little, or accept too much.
-- **`fconc doctor`** prints the sealer as `NotIntegrated`. That is true, since the CLI has no connection to it, and
-  a test pins it. It must ask the sealer's socket and print `separated`, `absent`, `unreachable` or `not
-  configured`. Until BD-096 measures separation it prints `unmeasured`, never `separated`. Its `available` list is
-  fixed text that still claims the runtime probe after that probe fails; build the list from the results.
-- **`fconc-verify release`** compares two receipts and never reads the released file. It must hash the file and
-  match the receipt. It also requires only the gates named on its command line, so an empty `passed_gates` list
-  verifies. It must take the milestone's list from `registries/gates.toml`; the command line may only add gates.
-- **Ledger recovery** exists only as a Rust function, `durable::recover`. After a crash an operator can preview it
-  and cannot run it. Add a write verb that takes the exact checkpoint printed by the preview, and refuses any other.
-- **Status text.** Bead counts are typed by hand into two READMEs. A small script writes the counts from `br`, and
-  `tools/head_green.py` fails when they differ. `planning/STATE.md` holds only what no command can tell, so it has
-  no counts to go stale.
-- **README examples.** The README shows 85 `fconc` commands, many with exact results, and nothing runs them. A
-  script takes them from the README, runs each on the built binary and compares every result the text states.
-- **Tests.** Each item starts with a test that fails today. The doctor test runs against a live sealer process.
+- **Why.** An operator or agent acts on what a command prints. On 2026-12-22 these surfaces said too little, or
+  accepted too much. Each repair below is written with its test; the bead stays open until those tests pass remotely.
+- **`fconc doctor`** printed the sealer as `NotIntegrated`, and a test pinned that. With `--sealer-socket PATH` it now
+  asks the sealer and prints `absent` or `unreachable`, and without the option `not configured`. A sealer that calls
+  itself separated is `unmeasured`: only BD-096's measurement may print `separated`. The `available` list was fixed
+  text that still claimed the runtime probe after that probe failed; it now comes from the results.
+- **`fconc-verify release`** compared two receipts and never read the released file, and an empty `passed_gates` list
+  verified. It now hashes the file (222 when it differs) and takes the milestone's gates from `registries/gates.toml`;
+  the command line can only add gates.
+- **Ledger recovery** existed only as the Rust function `durable::recover`, so an operator could preview it and not
+  run
+  it. `fconc ledger recover-apply` takes the exact checkpoint that the preview printed and refuses any other (239). It
+  is the first command of kind `write`. `gen_verbs.py` admits that kind only in the class `local_repair`, and only
+  when the command takes the digests it confirms.
+- **Status text.** Bead counts were typed by hand into two READMEs, and one was three beads behind on two rows.
+  `planning/tools/beads/counts.py` writes them from `.beads/issues.jsonl`, and `tools/head_green.py` refuses a commit
+  whose counts are stale. `planning/STATE.md` holds only what no command can tell, so it has no counts to go stale.
+- **README examples.** Nothing ran the README's `fconc` commands, many of them with exact results.
+  `tools/readme_examples.py` runs each on the built binaries and looks for every number its section states in what the
+  commands print. It is a step of `head_green.py`. It says how many of those numbers it would notice if they were one
+  unit off.
+- **Tests.** The doctor test runs against a live sealer process, the release test on real files, and the recovery test
+  on a store with a torn journal and loose files.
 
 ### 44.12 Independent verification with planted breaks (BD-101)
 
@@ -15968,8 +15976,9 @@ something the plan already promises, or keeps evidence that cannot be collected 
 ### 44.14 Gates of the bridge
 
 - **GATE-HEAD-GREEN-01 (M0; every bead closure and milestone exit).** `tools/head_green.py` at one commit: build,
-  all workspace tests, clippy, generated files and `check-all` all exit 0, with nonzero test counts for every crate
-  that has tests. FX-HEAD-GREEN-01 plants the merge 276b06a sealer and must fail; a refused remote run must record
+  all workspace tests, clippy, the README's commands, generated files and `check-all` all exit 0, with nonzero test
+  counts for every crate that has tests. FX-HEAD-GREEN-01 plants the merge 276b06a sealer and must fail; a refused
+  remote run must record
   `NotRun`.
 - **GATE-REC-KEEP-01 (M0).** Every closed gate bead has a record under `archive/gate-records/` that
   `xtask check-rec-keep` recomputes from its run log. FX-REC-KEEP-01: a deleted, edited or wrong-commit record fails.

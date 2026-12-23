@@ -23,7 +23,7 @@ pub const KEPT: &str = "archive/gate-records";
 /// The input every record made with `--commit` carries: the commit id's bytes.
 pub const COMMIT_INPUT: &str = "commit";
 /// Steps every run needs, besides one `test-<package>` per package and one `week1-<file>` per week-1 test file.
-pub const STEPS: [&str; 5] = ["build", "clippy", "check-all", "generated-files", "forecast-lanes"];
+pub const STEPS: [&str; 6] = ["build", "clippy", "check-all", "readme-examples", "generated-files", "forecast-lanes"];
 
 const UNREADABLE: (&str, &str, i32) = ("GATE-HEAD-GREEN-01", "RunUnreadable", 8);
 const OTHER_COMMIT: (&str, &str, i32) = ("GATE-HEAD-GREEN-01", "WrongCommit", 8);

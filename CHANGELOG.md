@@ -69,6 +69,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | The first closed loop, as a toy (BD-098, BD-099) | 2026-12-22 | — | `crates/fconc-world` and `fconc gym play\|compare\|env`: a ready-mix day that an outside program can run | §38 |
 | The concrete of each load on that day (BD-110) | 2026-12-22 | — | `fconc gym loads`: batch weights, slump, temperature and yield stress from published measurements, `unknown` outside them | §38 |
 | The twin meets real places and real physics (BD-102, BD-106, BD-107, BD-109, BD-111) | 2026-12-22 | — | 100 cement plants with their 2023 emissions, 212 terminals, the fly ash of 206 power plants, one named kiln tested blind on another, two instrumented columns | §38 |
+| Surfaces that tell the truth (BD-100) | 2026-12-22 | — | `doctor` asks the sealer; `fconc-verify release` hashes the file and takes its gates from the registry; `ledger recover-apply`; `readme_examples.py` and `counts.py` check the READMEs | §38 |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -1819,6 +1820,11 @@ load, from measurements by Washington State, Texas, ACI and NIST.
 - `fconc twin ash`: where 206 power plants sent their fly ash in 2025, from EIA's Form EIA-923.
 - `workers/fsim/`: a kiln model with its lining fitted on one real kiln and tested blind on another (82 °C too cold at
   the shell), and the heat of two instrumented columns in Austin (centre peaks 17 to 20 °F too low).
+
+**Surfaces that tell the truth.** `fconc doctor --sealer-socket PATH` asks a running sealer and never repeats its word
+that it is separated. `fconc-verify release` reads the released file and refuses an empty list of passed gates.
+`fconc ledger recover-apply` is the first command that writes: it repairs an interrupted local store, given the exact
+checkpoint to keep. `tools/readme_examples.py` runs every command in the README and looks for the results it states.
 
 **Not verified yet.** No Rust written on this day had passed a remote build when this section was written; the README's
 results come from the Python programs. The same author wrote the models, their references and their tests.

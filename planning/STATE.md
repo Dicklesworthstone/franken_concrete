@@ -45,5 +45,6 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 
 ## What blocks what
 
-The toy loop is BD-091 (every test green at one commit), then BD-103 (known defects), BD-098 (engines fit for scoring)
-and BD-099 (the loop itself). The twin's data and physics do not wait for that chain.
+The toy loop is built and can be played (`fconc gym`). Its beads close in this order: BD-091 (every test green at one
+commit), BD-103 (known defects), BD-098 (engines fit for scoring), BD-099 (the loop itself). The twin's data and physics
+do not wait for that chain.
