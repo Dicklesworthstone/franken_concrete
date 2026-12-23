@@ -60,13 +60,14 @@ const STEER_KG: f64 = 900.0;
 const LIFT_KG: f64 = 750.0;
 const TANDEM_KG: f64 = 2_200.0;
 /// The rest of the empty truck in three blocks: mass, middle and size. An
-/// assumption that puts 42 percent of the empty truck on its steer axle: with a
-/// full load that axle then comes to 20,000 lb and the tandem to 40,000 lb.
+/// assumption that puts 42 percent of the empty truck on its steer axle. With a full
+/// load, whose weight moves forward as the nose dips, that axle then comes to just
+/// under 20,000 lb and the tandem to just under 40,000 lb.
 const BLOCKS: [(f64, [f64; 3], [f64; 3]); 3] = [
     // Engine, cab and cooling.
-    (3_650.0, [0.0, 1.5, 2.25], [2.2, 2.0, 2.4]),
+    (3_480.0, [0.0, 1.5, 2.25], [2.2, 2.0, 2.4]),
     // Frame, tanks and driveline.
-    (2_600.0, [0.0, 0.95, -1.5], [0.9, 0.35, 8.5]),
+    (2_770.0, [0.0, 0.95, -1.5], [0.9, 0.35, 8.5]),
     // Drum, its pedestals and the chutes.
     (3_200.0, [0.0, 2.5, -2.3], [2.2, 2.2, 5.0]),
 ];

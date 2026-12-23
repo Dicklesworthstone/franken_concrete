@@ -21,8 +21,8 @@ use fs_modal::time::{ModalAcousticMode, ModalAcousticState, advance_exact_zoh};
 const G: f64 = 9.806_65;
 const PI: f64 = core::f64::consts::PI;
 /// Share of critical damping from wood, roots and branches rubbing. Moore and
-/// Maguire (2004) found internal damping under 0.05 across eight conifers. Drag
-/// on the moving crown adds the rest.
+/// Maguire (2004) found internal damping under 0.05 across eight conifers,
+/// <https://doi.org/10.1007/s00468-003-0295-6>. Drag on the moving crown adds the rest.
 const DAMPING: f64 = 0.045;
 /// Drag coefficient of a crown on its solid outline in still air, up to 5 m/s.
 /// From there each kind of tree folds at its own rate, [`Tree::fold`].
@@ -30,7 +30,8 @@ const DRAG: f64 = 0.85;
 /// Dry air at 20 C and one atmosphere [kg/m^3].
 const AIR: f64 = 1.204;
 /// Roughness length of country with trees and buildings scattered over it [m]:
-/// "very rough" in the classes of Davenport and others (2000).
+/// "very rough" in the classes of Davenport and others (2000),
+/// <https://ams.confex.com/ams/AugDavis/webprogram/Paper15611.html>.
 const ROUGHNESS: f64 = 0.5;
 
 /// One tree, as `treePhysics` on the page describes it. SI units.
@@ -50,8 +51,9 @@ pub struct Tree {
     pub solidity: f64,
     /// Above 5 m/s the drag coefficient goes as the wind to this power (Vogel's
     /// exponent). Crowns in wind tunnels: near -1 for hardwoods in leaf, 0.15 to
-    /// 0.22 left at 20 m/s (Vollsinger and others 2005), and about -0.43 for
-    /// hemlock and pine, 0.47 left (Rudnicki, Mitchell and Novak 2004).
+    /// 0.22 left at 20 m/s (Vollsinger and others 2005,
+    /// <https://doi.org/10.1139/x05-051>), and about -0.43 for hemlock and pine, 0.47
+    /// left (Rudnicki, Mitchell and Novak 2004, <https://doi.org/10.1139/x03-233>).
     pub fold: f64,
 }
 
@@ -148,7 +150,8 @@ struct Air {
 impl Air {
     /// The wind at `speed_10m`, with the turbulence that belongs to it at the
     /// height `z` of the crowns: Mann's fit to neutral surface-layer spectra
-    /// (Probabilistic Engineering Mechanics 13, 1998), which takes its strength
+    /// (Probabilistic Engineering Mechanics 13, 1998,
+    /// <https://doi.org/10.1016/S0266-8920(97)00036-2>), which takes its strength
     /// from the friction velocity and the size of its eddies from the height.
     fn new(speed_10m: f64, z: f64, seed: u64) -> Result<Self, String> {
         let mean = FlatSiteLogLaw {

@@ -3,8 +3,9 @@
 //!
 //! Grains are balls that push back like a spring and a dashpot when they touch,
 //! hold each other by a sideways spring that slips at Coulomb's limit (Cundall
-//! and Strack, Geotechnique 29 (1979) 47), and resist rolling with a torque of
-//! fixed share, "model A" of Ai et al., Powder Technology 206 (2011) 269, which
+//! and Strack, Geotechnique 29 (1979) 47, <https://doi.org/10.1680/geot.1979.29.1.47>),
+//! and resist rolling with a torque of fixed share, "model A" of Ai et al., Powder
+//! Technology 206 (2011) 269, <https://doi.org/10.1016/j.powtec.2010.09.030>, which
 //! stands for the corners real nodules have. The slice runs on into itself at
 //! its two ends, so it has no side walls. Gravity leans by the kiln's slope and
 //! walks the grains downhill.
@@ -232,7 +233,6 @@ impl Bed {
         let light = DENSITY * 4.0 / 3.0 * PI * small.powi(3);
         let layers = 0.35 * slice.radius / (2.0 * large);
         let stiff = heavy * G * layers / (0.02 * large);
-        let l = -BOUNCE.ln();
         let knock = PI * (0.5 * light / stiff).sqrt();
         let lean = (1.0 + slice.slope * slice.slope).sqrt();
         let mut bed = Self {
@@ -250,7 +250,7 @@ impl Bed {
             radius,
             mass,
             stiff,
-            loss: 2.0 * l * (stiff / (PI * PI + l * l)).sqrt(),
+            loss: 2.0 * dashpot(BOUNCE) * stiff.sqrt(),
             dt: knock / STEPS_A_KNOCK,
             gravity: [G * slice.slope / lean, -G / lean, 0.0],
             turn: 0.0,
@@ -498,6 +498,27 @@ impl Bed {
         }
         sum
     }
+}
+
+/// Share of critical damping at which two grains that meet part at `bounce` of
+/// their speed. They let go as soon as they would have to pull, which is before
+/// the spring is back at its length: Schwager and Poeschel, Granular Matter 9
+/// (2007) 465, <https://arxiv.org/abs/cond-mat/0701278>.
+fn dashpot(bounce: f64) -> f64 {
+    let back = |z: f64| {
+        let w = (1.0 - z * z).sqrt();
+        (-z / w * (PI - (2.0 * z * w).atan2(1.0 - 2.0 * z * z))).exp()
+    };
+    let (mut low, mut high) = (0.0, 0.999);
+    for _ in 0..60 {
+        let middle = 0.5 * (low + high);
+        if back(middle) > bounce {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    low
 }
 
 #[cfg(test)]

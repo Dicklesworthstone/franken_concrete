@@ -6,11 +6,12 @@
 //! The heights here are a sum of waves with that spectrum. Left and right wheel
 //! tracks follow a surface that is equally rough in every direction, which fixes
 //! how alike they are at each wavelength (Kamash and Robson, Journal of Sound
-//! and Vibration 54, 1977): `x K1(x)` with `x = 2 pi n` times the track.
+//! and Vibration 54, 1977, <https://doi.org/10.1016/0022-460X(77)90412-6>): `x K1(x)` with `x = 2 pi n` times the track.
 //!
 //! A tyre rides on the mean over its contact patch. As in the International
 //! Roughness Index, that is a moving average over 250 mm (Sayers, Transportation
-//! Research Record 1501, 1995).
+//! Research Record 1501, 1995,
+//! <https://onlinepubs.trb.org/Onlinepubs/trr/1995/1501/1501-001.pdf>).
 
 const TAU: f64 = core::f64::consts::TAU;
 const PI: f64 = core::f64::consts::PI;

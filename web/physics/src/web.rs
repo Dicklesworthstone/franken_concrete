@@ -156,8 +156,9 @@ impl Drum {
         self.inner.read(&mut self.cells);
         self.cells.as_ptr()
     }
-    pub fn speeds(&mut self) -> *const f32 {
-        self.inner.speeds(&mut self.cells);
+    /// Two numbers a cell.
+    pub fn flows(&mut self) -> *const f32 {
+        self.inner.flows(&mut self.cells);
         self.cells.as_ptr()
     }
 }
