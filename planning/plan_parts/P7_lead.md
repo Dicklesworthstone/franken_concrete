@@ -1085,7 +1085,9 @@ connects something the plan already promises, or keeps evidence that cannot be c
   that have both, the hourly table goes more than 1.1 °C outside them on 17 of 19,827 days.
   `tools/twin/weather_daily.py` repeats the comparison.
 - **What it does not say.** A station is not the plant: the one for Leamington UT stands 58 km away, at Provo. One
-  year is not a climate. There is no sunshine and no rain in the table.
+  year is not a climate. There is no sunshine and no rain in the table. The equation below wants the wind 0.5 m above
+  the concrete, and a station measures it about 10 m up (theconstructor.org's guide to ACI 305.1), so its rates are more
+  likely too high than too low.
 - **Command.** `fconc twin weather` prints each plant's station, distance and months. With `--day` and the station's
   hourly file, whose digest must be the table's, it prints that day hour by hour.
 - **Drying.** For each hour it also gives the evaporation from fresh concrete at a stated temperature, by Menzel's
