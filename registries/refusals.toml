@@ -3702,6 +3702,7 @@ fix_source = "plan:9885"
 
 [[refusal]]
 code = "FCONC-REF-610"
+crate = "fconc-sealer"
 name = "OutcomeUnreleased"
 name_authored = true
 meaning = "Outcome unreleased before campaign close (exit 6)"
@@ -3861,6 +3862,7 @@ fix_source = "plan:9898"
 
 [[refusal]]
 code = "FCONC-REF-626"
+crate = "fconc-sealer"
 name = "CampaignNotOpen"
 name_authored = true
 meaning = "Campaign not open, or closed (exit 6)"

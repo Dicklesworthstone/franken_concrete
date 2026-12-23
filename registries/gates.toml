@@ -782,7 +782,7 @@ leg = "M0"
 from = "M0"
 section = "§27.22"
 commands = ["check-sealer-isolation"]
-pass_rule = "M0 leg (ADR-ATLAS-03, INV-P1, BD-014): 0 non-sealer workspace crates reach fconc-sealer in cargo metadata (normal/build edges) and 0 non-sealer fconc-* production sources reference fconc_sealer; fconc-sealer stays std-only with 0 third-party dependencies, compile_fail secret-privacy doctest, redacted Debug impls, 0o077 symlink_metadata custody checks on both secret dir and key file before reading sealer.key, and >= 20 numbered deterministic attacks in crates/fconc-sealer/tests/seal_battery.rs (22 live UnixStream IPC attacks passing in fconc-sealer tests). Not proved in CI: host separate OS-user UID provisioning (operator-provisioned) and M1 FX-NONINT-01 / VoiLedger / differencing attacks (BD-064)."
+pass_rule = "M0 leg (ADR-ATLAS-03, INV-P1, BD-014): 0 non-sealer workspace crates reach fconc-sealer in cargo metadata (normal/build edges) and 0 non-sealer fconc-* production sources reference fconc_sealer; fconc-sealer stays std-only with 0 third-party dependencies, compile_fail secret-privacy doctest, redacted Debug impls, 0o077 symlink_metadata custody checks on both secret dir and key file before reading sealer.key, and >= 20 numbered deterministic attacks in crates/fconc-sealer/tests/seal_battery.rs. This check reads the sources; the attacks themselves run in the crate's tests and in GATE-SEAL-LIVE-01. Not proved here: a separate OS user (GATE-SEAL-LIVE-01) and M1 FX-NONINT-01 / VoiLedger / differencing attacks (BD-064)."
 prerequisites = ["crates/fconc-sealer/Cargo.toml", "crates/fconc-sealer/src/lib.rs", "crates/fconc-sealer/src/main.rs", "crates/fconc-sealer/tests/seal_battery.rs"]
 data_clock = "none: every PR"
 ie_allowed = false
@@ -970,6 +970,19 @@ data_clock = "every change to fconc-world"
 ie_allowed = false
 kill = "none: an engine that breaks a property scores nobody"
 fallback = "none"
+
+[[gate]]
+id = "GATE-SEAL-LIVE-01"
+leg = "M0"
+from = "M0"
+section = "§44.14"
+commands = ["check-seal-live"]
+pass_rule = "The shipped fconc-sealer, run by another OS user (FCONC_SEAL_SOCKET, FCONC_SEAL_SECRET_DIR), refuses every numbered attack of crates/fconc-sealer/tests/seal_battery.rs from this user: 0 successes; its receipts carry all six pins; it measures this client as separated. FX-SEAL-LIVE-01, from the sealer's own user: a correct answer, a linked, shared, old or wrong file and exposed secrets are each absent and confirmation refuses 618; a silent client delays nobody beyond the limit. Each of the 11 one-user tests must report ok by name. Without a second user the verdict is NotRun and the exit 4"
+prerequisites = ["crates/fconc-sealer/tests/seal_battery.rs", "cargo", "a second OS user that runs the sealer (OPEN-SEAL-HOST)"]
+data_clock = "every change to fconc-sealer, and before any confirmation"
+ie_allowed = false
+kill = "KILL-GYM-SEAL reads this gate (integrity kill)"
+fallback = "confirmation refuses 618; scores are discovery only"
 
 [[gate]]
 id = "GATE-TWIN-LOAD-01"

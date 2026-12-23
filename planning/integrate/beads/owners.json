@@ -2695,9 +2695,9 @@
 "why": "shared terms: confirmation"
 },
 "FCONC-REF-618": {
-"score": 22.93,
+"score": 18.93,
 "seed": "BD-025",
-"why": "5 ids near its mentions in the plan belong to it; shared terms: sealer"
+"why": "4 ids near its mentions in the plan belong to it; shared terms: sealer"
 },
 "FCONC-REF-620": {
 "score": 99,

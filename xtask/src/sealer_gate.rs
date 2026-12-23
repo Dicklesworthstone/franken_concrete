@@ -10,25 +10,95 @@
 //!    zero third-party dependencies (std-only, no `asupersync`), `src/main.rs` enforces `0o077` permissions on both
 //!    secret directory and `sealer.key` before reading secrets, `src/lib.rs` defines the `compile_fail` secret-privacy
 //!    doctest and redacted `Debug` implementation, and `tests/seal_battery.rs` defines at least 20 deterministic
-//!    attacks (`>= 20`, currently 22).
+//!    attacks.
 //!
-//! Does not claim: separate OS-user UID provisioning on the CI runner (operator-provisioned) or M1+ `FX-NONINT-01`
-//! / `VoiLedger` / differencing attacks (`BD-064`).
+//! `GATE-SEAL-LIVE-01` (plan §44.7, §44.14, BD-096), `check-seal-live`: runs the sealer's own tests, which attack the
+//! shipped program from its own user, and requires each of [`OWN_USER`] by name. The gate is about a second user, so
+//! it then attacks the sealer named by [`SOCKET`] and [`SECRET_DIR`], which another user must run. Without one the
+//! record says `NotRun`, and never `Pass`.
+//!
+//! Does not claim: M1+ `FX-NONINT-01` / `VoiLedger` / differencing attacks (`BD-064`).
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::path::Path;
 
 use fconc_core::gaterec::json::Json;
 
+use super::loop_gate::check_named;
 use super::{CheckRun, violation};
 
 /// Source inputs hashed into `GATE-SEAL-01`'s M0 `FMT-GATEREC-1` record (`Cargo.toml` is included via workspace manifests).
-pub const SOURCES: [&str; 5] = [
+pub const SOURCES: [&str; 9] = [
     "crates/fconc-sealer/CONTRACT.md",
     "crates/fconc-sealer/src/lib.rs",
     "crates/fconc-sealer/src/ipc.rs",
+    "crates/fconc-sealer/src/ipc/durable.rs",
+    "crates/fconc-sealer/src/separation.rs",
     "crates/fconc-sealer/src/main.rs",
+    "crates/fconc-sealer/tests/engine.rs",
+    "crates/fconc-sealer/tests/restart.rs",
     "crates/fconc-sealer/tests/seal_battery.rs",
 ];
+
+/// Names the socket of a sealer that another user runs.
+pub const SOCKET: &str = "FCONC_SEAL_SOCKET";
+/// Names that sealer's secret folder, which the attacks must not be able to read.
+pub const SECRET_DIR: &str = "FCONC_SEAL_SECRET_DIR";
+
+/// The attacks and measurements that need only one user.
+pub const OWN_USER: [&str; 11] = [
+    "the_sealers_own_user_gets_nothing_sealed",
+    "a_receipt_over_the_socket_carries_six_pins_and_not_the_seed",
+    "silent_and_slow_clients_delay_nobody",
+    "a_full_house_of_silent_clients_delays_the_next_by_the_limit_at_most",
+    "the_program_refuses_exposed_secrets_and_the_old_flag",
+    "separation::tests::a_correct_answer_by_the_sealers_own_user_is_absent_and_serves_once",
+    "separation::tests::a_challenge_that_is_too_old_or_pushed_out_serves_nobody",
+    "separation::tests::a_link_a_pipe_a_shared_file_or_other_words_are_absent_whoever_owns_them",
+    "separation::tests::secrets_that_others_may_read_or_that_have_a_second_name_are_exposed",
+    "a_closed_campaign_never_opens_again",
+    "a_changed_observation_in_a_well_formed_store_is_refused",
+];
+/// The attack from a second user.
+pub const SECOND_USER: [&str; 1] = ["a_second_user_gets_nothing"];
+
+const NOT_REFUSED: (&str, &str, i32) = ("GATE-SEAL-LIVE-01", "AttackNotRefused", 8);
+
+/// Runs the sealer's tests and returns what cargo printed: all of them, or only the one that needs a second user.
+///
+/// # Errors
+///
+/// When cargo cannot start.
+pub fn run_attacks(root: &Path, second_user: bool) -> Result<String, String> {
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
+    let mut command = std::process::Command::new(cargo);
+    command.args(["test", "--locked", "-j", "1", "--no-fail-fast", "-p", "fconc-sealer"]);
+    if second_user {
+        command.args(["--test", "seal_battery", "--", "--ignored"]);
+    }
+    let out = command.current_dir(root).output().map_err(|e| format!("cargo could not start: {e}"))?;
+    Ok(format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr)))
+}
+
+/// `GATE-SEAL-LIVE-01` over what the two test runs printed. `second` is `None` when no other user runs a sealer.
+#[must_use]
+pub fn check_seal_live(own: &Result<String, String>, second: Option<&Result<String, String>>) -> CheckRun {
+    let mut run = check_named(NOT_REFUSED, "one-user", &OWN_USER, own);
+    match second {
+        Some(printed) => {
+            let other = check_named(NOT_REFUSED, "second-user", &SECOND_USER, printed);
+            run.steps.extend(other.steps);
+            run.arith.extend(other.arith);
+            run.violations.extend(other.violations);
+        }
+        None => {
+            run.not_run = Some(format!(
+                "no sealer run by another user was named (OPEN-SEAL-HOST); start one there and set {SOCKET} and {SECRET_DIR}"
+            ));
+        }
+    }
+    run
+}
 
 const ISOLATION: (&str, &str, i32) = ("FCONC-REF-532", "LayerViolation", 8);
 const CUSTODY: (&str, &str, i32) = ("GATE-SEAL-01", "SealerCustodyViolation", 8);

@@ -36,13 +36,14 @@
 //! `check-twin-table` (GATE-TWIN-TABLE-01), `check-twin-term`
 //! (GATE-TWIN-TERM-01), `check-snap` (GATE-SNAP-01, in part: EIA's fly ash), `check-twin-wx`
 //! (GATE-TWIN-WX-01), `check-tape-settle`
-//! (GATE-TAPE-SETTLE-01) and `check-all`. Six checks are not part of `check-all`:
+//! (GATE-TAPE-SETTLE-01) and `check-all`. Seven checks are not part of `check-all`:
 //! `check-head-green --run FILE --commit SHA` (GATE-HEAD-GREEN-01) judges a whole run that `tools/head_green.py`
 //! made, `check-all` included; `check-rec-keep` (GATE-REC-KEEP-01) checks the records kept from such runs;
 //! `check-tape-ops [--now UTC]` (GATE-TAPE-OPS-01) checks what the forecast tapes owe, which changes with the clock;
 //! `check-gym-loop` (GATE-LOOP-01) plays the 200 reported days of the first closed loop; `check-day-rules`
-//! (GATE-DSP-INVAR-01) runs the day engine's property tests, which take minutes; and `check-twin-load`
-//! (GATE-TWIN-LOAD-01) runs the tests of each load's concrete, which compare it with the Python reference.
+//! (GATE-DSP-INVAR-01) runs the day engine's property tests, which take minutes; `check-twin-load`
+//! (GATE-TWIN-LOAD-01) runs the tests of each load's concrete, which compare it with the Python reference; and
+//! `check-seal-live` (GATE-SEAL-LIVE-01) attacks the sealer that another user runs, or records that nobody runs one.
 //! `--commit SHA` writes the commit id into each record as an input, which a kept record needs.
 //! `registries/gates.toml` says
 //! which leg of each gate is in force at the atlas's milestone. Each
@@ -68,7 +69,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-tape-settle|check-gym-loop|check-day-rules|check-twin-load|check-all|gen-refusals|gen-closure-table> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-tape-settle|check-gym-loop|check-day-rules|check-twin-load|check-seal-live|check-all|gen-refusals|gen-closure-table> \
     [--records DIR] [--commit SHA] [--run FILE] [--now UTC] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -190,6 +191,7 @@ fn run() -> Result<i32, String> {
         "check-gym-loop" => &["check-gym-loop"],
         "check-day-rules" => &["check-day-rules"],
         "check-twin-load" => &["check-twin-load"],
+        "check-seal-live" => &["check-seal-live"],
         "check-all" => &[
             "check-scope",
             "check-contracts",
@@ -404,6 +406,7 @@ fn run() -> Result<i32, String> {
             "check-gym-loop" => "GATE-LOOP-01",
             "check-day-rules" => "GATE-DSP-INVAR-01",
             "check-twin-load" => "GATE-TWIN-LOAD-01",
+            "check-seal-live" => "GATE-SEAL-LIVE-01",
             _ => "GATE-CONTRACT-01",
         };
         let row = leg_in_force(&gates, gate, cmd, atlas.current)?;
@@ -1110,6 +1113,15 @@ fn run() -> Result<i32, String> {
                     play_and_check(&|| began.elapsed().as_secs_f64())
                 }
             }
+            ("check-seal-live", _) => {
+                use xtask::sealer_gate::{SECRET_DIR, SOCKET, SOURCES, check_seal_live, run_attacks};
+                for p in SOURCES {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                let given = [SOCKET, SECRET_DIR].iter().all(|name| std::env::var_os(name).is_some());
+                let second = given.then(|| run_attacks(&root, true));
+                check_seal_live(&run_attacks(&root, false), second.as_ref())
+            }
             ("check-data-rho", _) => {
                 use xtask::datarho_gate::{LANES, RECORD, check_data_rho};
                 let record = input(&root, &root.join(RECORD))?;
@@ -1397,6 +1409,9 @@ fn run() -> Result<i32, String> {
         }
         for (_, a) in &run.arith {
             println!("{gate} {cmd}: {a}");
+        }
+        if let Some(why) = &run.not_run {
+            println!("{gate} {cmd}: the deciding part did not run: {why}");
         }
         println!(
             "{gate} {cmd}: {} -> {} (record {})",

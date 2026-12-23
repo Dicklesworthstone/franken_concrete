@@ -365,6 +365,8 @@ pub struct CheckRun {
     pub arith: Vec<(String, String)>,
     /// Every violation found.
     pub violations: Vec<Violation>,
+    /// Why the part that decides the gate could not run here. What did run must still hold.
+    pub not_run: Option<String>,
 }
 
 impl CheckRun {
@@ -372,17 +374,22 @@ impl CheckRun {
         self.steps.push((name.to_owned(), detail.into()));
     }
 
-    /// The exit class of the run: 0, or the largest violation's.
+    /// The exit class of the run: the largest violation's, 4 when the deciding part did not run, else 0.
     #[must_use]
     pub fn exit(&self) -> i32 {
-        self.violations.iter().map(|v| v.exit).max().unwrap_or(0)
+        let part_missing = if self.not_run.is_some() { WARN_EXIT } else { 0 };
+        self.violations.iter().map(|v| v.exit).fold(part_missing, i32::max)
     }
 
-    /// The gate verdict: `Fail` when any violation is above the warning class (exit 4, H.7 "Degraded"), else
-    /// `Pass`. A WIP alarm warns and never fails (§31.8).
+    /// The gate verdict: `Fail` when any violation is above the warning class (exit 4, H.7 "Degraded"), `NotRun` when
+    /// the deciding part did not run, else `Pass`. A WIP alarm warns and never fails (§31.8).
     #[must_use]
     pub fn verdict(&self) -> GateVerdict {
-        if self.violations.iter().any(|v| v.exit != WARN_EXIT) { GateVerdict::Fail } else { GateVerdict::Pass }
+        match &self.not_run {
+            _ if self.violations.iter().any(|v| v.exit != WARN_EXIT) => GateVerdict::Fail,
+            Some(reason) => GateVerdict::NotRun { reason: reason.clone() },
+            None => GateVerdict::Pass,
+        }
     }
 }
 

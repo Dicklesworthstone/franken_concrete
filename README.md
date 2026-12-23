@@ -86,7 +86,7 @@ flags. They do not establish source adoption, protocol authority, structural acc
 ```
 
 `doctor` checks the toolchain and the runtime, and exits 4 while something is missing. Give it `--sealer-socket PATH` to
-ask a running sealer for its status.
+let a running sealer measure whether `fconc` works as another user than the sealer.
 
 The executable command metadata and examples come from [`registries/verbs.toml`](registries/verbs.toml).
 After changing that registry, run `python3 tools/gen_verbs.py`; use `--check` to detect generated-source drift.
@@ -1716,6 +1716,7 @@ cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -
 cargo run -p xtask -- check-gym-loop            # GATE-LOOP-01: the 200 reported dispatch days; its record holds the comparison
 cargo run -p xtask -- check-day-rules           # GATE-DSP-INVAR-01: the day engine's property tests, which take minutes
 cargo run -p xtask -- check-twin-load           # GATE-TWIN-LOAD-01: each load's concrete against its sources and the Python reference
+cargo run -p xtask -- check-seal-live           # GATE-SEAL-LIVE-01: attacks on the running sealer; NotRun (exit 4) until another user runs one
 ```
 
 `fconc-core` so far holds `gaterec` (gate records and run logs, FMT-GATEREC-1), `det::ToolchainPin`, BLAKE3

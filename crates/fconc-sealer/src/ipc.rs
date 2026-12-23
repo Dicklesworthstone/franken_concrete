@@ -1,24 +1,46 @@
-//! Std-only `UnixStream` IPC server and client for `fconc-sealer` (`ADR-GYM-02`, `INV-P1`).
+//! Std-only `UnixStream` IPC server and client for `fconc-sealer` (`ADR-GYM-02`, `INV-P1`; plan §44.7).
 //!
-//! Speaks newline-delimited strict JSON over a Unix domain socket. Only the five registered verbs
-//! (`status`, `commit`, `quote`, `admit`, `finalize`) exist; any attempt to query hidden seeds, packs,
+//! Speaks newline-delimited strict JSON over a Unix domain socket, one request a connection. The verbs are
+//! `challenge`, `status`, `commit`, `quote`, `admit`, `finalize` and `close`; any attempt to query hidden seeds, packs,
 //! members, or exposure valuations refuses code 601 (`SealedTruthOutsideSealer`, exit 7).
+//!
+//! No request carries a time or says who the client is: the sealer reads its own clock and measures the rest
+//! ([`crate::separation`]). Each client is served on its own thread and has [`CLIENT_LIMIT`] in all, so one that says
+//! nothing delays nobody else.
 
 mod durable;
 
 pub use durable::{DurableSealer, OpenError};
 
-use crate::{SealerEngine, SealerError};
+use crate::separation::Separation;
+use crate::{CampaignPin, SealerEngine, SealerError};
 use fconc_core::blake3::ContentHash;
 use fconc_core::gaterec::json::Json;
 use fconc_core::refusal::RefusalCode;
 use fconc_wire::decode::{parse_exact_i64, parse_strict_json};
 use fconc_wire::exchange::ExactInt;
-use std::io::{BufRead, BufReader, Read, Write};
-use std::path::Path;
+use std::io::{BufRead, BufReader, Error, ErrorKind, Read, Write};
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::os::unix::net::{UnixListener, UnixStream};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 /// Maximum accepted request line length (64 KiB) to prevent memory exhaustion over the socket.
 pub const MAX_FRAME_BYTES: usize = 64 * 1024;
+/// The time one client has, from its connection to its whole request, however it spreads its bytes.
+pub const CLIENT_LIMIT: Duration = Duration::from_secs(5);
+/// Clients served at once. When all places are taken, the next client waits until one is free.
+pub const CLIENTS: usize = 64;
+
+/// What the sealer observed for one request. It is recorded with the request, so a replay gives the same receipt.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Observed {
+    /// The sealer's clock (µs since 1970).
+    pub now_us: i64,
+    /// Whether the client is another user.
+    pub separation: Separation,
+}
 
 fn error_json(err: &SealerError) -> Json {
     Json::obj(vec![
@@ -30,150 +52,128 @@ fn error_json(err: &SealerError) -> Json {
     ])
 }
 
-fn req_str<'a>(obj: &'a Json, key: &str) -> Result<&'a str, SealerError> {
+fn malformed(detail: impl Into<String>) -> SealerError {
+    SealerError::refused(RefusalCode::NonCanonicalExactInteger, detail)
+}
+
+fn opt_str<'a>(obj: &'a Json, key: &str) -> Result<Option<&'a str>, SealerError> {
     match obj.get(key) {
-        Some(Json::Str(s)) => Ok(s.as_str()),
-        _ => Err(SealerError::refused(
-            RefusalCode::NonCanonicalExactInteger,
-            format!("missing or non-string field {key:?}"),
-        )),
+        None => Ok(None),
+        Some(Json::Str(s)) => Ok(Some(s.as_str())),
+        _ => Err(malformed(format!("field {key:?} must be a string"))),
     }
+}
+
+fn req_str<'a>(obj: &'a Json, key: &str) -> Result<&'a str, SealerError> {
+    opt_str(obj, key)?.ok_or_else(|| malformed(format!("missing field {key:?}")))
 }
 
 fn opt_hex(obj: &Json, key: &str) -> Result<Option<ContentHash>, SealerError> {
     match obj.get(key) {
         None | Some(Json::Null) => Ok(None),
-        Some(Json::Str(s)) => ContentHash::from_hex(s)
-            .map(Some)
-            .ok_or_else(|| SealerError::refused(RefusalCode::DigestMismatch, format!("invalid 64-hex digest in {key:?}"))),
+        Some(Json::Str(s)) => ContentHash::from_hex(s).map(Some).ok_or_else(|| {
+            SealerError::refused(RefusalCode::DigestMismatch, format!("invalid 64-hex digest in {key:?}"))
+        }),
         _ => Err(SealerError::refused(RefusalCode::DigestMismatch, format!("{key:?} must be hex string or null"))),
     }
 }
 
 fn req_hex(obj: &Json, key: &str) -> Result<ContentHash, SealerError> {
-    opt_hex(obj, key)?.ok_or_else(|| {
-        SealerError::refused(RefusalCode::DigestMismatch, format!("missing required digest {key:?}"))
-    })
+    opt_hex(obj, key)?
+        .ok_or_else(|| SealerError::refused(RefusalCode::DigestMismatch, format!("missing required digest {key:?}")))
 }
 
 fn req_i64(obj: &Json, key: &str) -> Result<i64, SealerError> {
-    let val = obj.get(key).ok_or_else(|| {
-        SealerError::refused(RefusalCode::NonCanonicalExactInteger, format!("missing exact integer {key:?}"))
-    })?;
-    parse_exact_i64(val, key).map_err(|e| {
-        SealerError::refused(e.refusal.unwrap_or(RefusalCode::NonCanonicalExactInteger), e.detail)
-    })
-}
-
-/// Processes one raw newline-delimited JSON request line against `engine`.
-#[must_use]
-pub fn handle_request_line(engine: &mut SealerEngine, line: &str) -> String {
-    match parse_request(line).and_then(|req| dispatch(engine, &req)) {
-        Ok(json) => json.encode(),
-        Err(err) => error_json(&err).encode(),
-    }
-}
-
-fn parse_request(line: &str) -> Result<Json, SealerError> {
-    if line.len() > MAX_FRAME_BYTES {
-        return Err(SealerError::refused(
-            RefusalCode::NonCanonicalExactInteger,
-            "request frame exceeds 64 KiB limit",
-        ));
-    }
-    parse_strict_json(line.trim()).map_err(|err| SealerError::refused(
-        err.refusal.unwrap_or(RefusalCode::NonCanonicalExactInteger),
-        err.detail,
-    ))
-}
-
-fn check_allowed_keys(req: &Json, allowed: &[&str]) -> Result<(), SealerError> {
-    let Json::Obj(pairs) = req else {
-        return Err(SealerError::refused(
-            RefusalCode::NonCanonicalExactInteger,
-            "sealer request must be a JSON object",
-        ));
-    };
-    for (k, _) in pairs {
-        if !allowed.contains(&k.as_str()) {
-            return Err(SealerError::refused(
-                RefusalCode::NonCanonicalExactInteger,
-                format!("unexpected request field {k:?}"),
-            ));
-        }
-    }
-    Ok(())
+    let val = obj.get(key).ok_or_else(|| malformed(format!("missing exact integer {key:?}")))?;
+    parse_exact_i64(val, key)
+        .map_err(|e| SealerError::refused(e.refusal.unwrap_or(RefusalCode::NonCanonicalExactInteger), e.detail))
 }
 
 fn opt_bool(obj: &Json, key: &str) -> Result<bool, SealerError> {
     match obj.get(key) {
         None => Ok(false),
         Some(Json::Bool(b)) => Ok(*b),
-        _ => Err(SealerError::refused(
-            RefusalCode::NonCanonicalExactInteger,
-            format!("field {key:?} must be a JSON boolean"),
-        )),
+        _ => Err(malformed(format!("field {key:?} must be a JSON boolean"))),
     }
 }
 
-fn dispatch(engine: &mut SealerEngine, req: &Json) -> Result<Json, SealerError> {
-    let op = req_str(req, "op")?;
-    match op {
+fn parse_request(line: &str) -> Result<Json, SealerError> {
+    if line.len() > MAX_FRAME_BYTES {
+        return Err(malformed("request frame exceeds 64 KiB limit"));
+    }
+    parse_strict_json(line.trim())
+        .map_err(|e| SealerError::refused(e.refusal.unwrap_or(RefusalCode::NonCanonicalExactInteger), e.detail))
+}
+
+fn check_allowed_keys(req: &Json, allowed: &[&[&str]]) -> Result<(), SealerError> {
+    let Json::Obj(pairs) = req else { return Err(malformed("sealer request must be a JSON object")) };
+    match pairs.iter().find(|(key, _)| key != "op" && !allowed.iter().any(|keys| keys.contains(&key.as_str()))) {
+        Some((key, _)) => Err(malformed(format!("unexpected request field {key:?}"))),
+        None => Ok(()),
+    }
+}
+
+/// The four pins a campaign is committed with and each admission repeats.
+const PINS: [&str; 4] = ["spec_digest", "core_digest", "closure_digest", "numeric_profile_digest"];
+
+fn pin(req: &Json) -> Result<CampaignPin, SealerError> {
+    let [spec, core, closure, numeric] = PINS;
+    Ok(CampaignPin {
+        spec_digest: req_hex(req, spec)?,
+        core_digest: req_hex(req, core)?,
+        closure_digest: req_hex(req, closure)?,
+        numeric_profile_digest: req_hex(req, numeric)?,
+    })
+}
+
+fn dispatch(engine: &mut SealerEngine, req: &Json, seen: Observed) -> Result<Json, SealerError> {
+    let entry_json = |entry: crate::TranscriptEntry| {
+        Json::obj(vec![
+            ("ok", Json::Bool(true)),
+            ("transcript_seq", ExactInt(i128::from(entry.seq)).to_json()),
+            ("transcript_root", Json::str(&entry.root.to_hex())),
+        ])
+    };
+    match req_str(req, "op")? {
         "status" => {
-            check_allowed_keys(req, &["op"])?;
-            Ok(engine.status().to_json())
+            check_allowed_keys(req, &[&["token"]])?;
+            Ok(engine.status(seen.separation).to_json())
         }
         "commit" => {
-            check_allowed_keys(req, &["op", "campaign_id", "spec_digest", "expected_head"])?;
-            let campaign_id = req_str(req, "campaign_id")?;
-            let spec_digest = req_hex(req, "spec_digest")?;
-            let expected_head = opt_hex(req, "expected_head")?;
-            let entry = engine.commit(campaign_id, spec_digest, expected_head)?;
-            Ok(Json::obj(vec![
-                ("ok", Json::Bool(true)),
-                ("transcript_seq", ExactInt(i128::from(entry.seq)).to_json()),
-                ("transcript_root", Json::str(&entry.root.to_hex())),
-            ]))
+            check_allowed_keys(req, &[&["campaign_id", "expected_head"], &PINS])?;
+            engine.commit(req_str(req, "campaign_id")?, pin(req)?, opt_hex(req, "expected_head")?).map(entry_json)
         }
         "quote" => {
-            check_allowed_keys(req, &["op", "campaign_id", "now_us", "ttl_us", "expected_head"])?;
-            let campaign_id = req_str(req, "campaign_id")?;
-            let now_us = req_i64(req, "now_us")?;
-            let ttl_us = req_i64(req, "ttl_us")?;
-            let expected_head = opt_hex(req, "expected_head")?;
-            let quote = engine.quote(campaign_id, now_us, ttl_us, expected_head)?;
-            Ok(quote.to_json())
+            check_allowed_keys(req, &[&["campaign_id", "ttl_us", "expected_head"]])?;
+            let (campaign_id, ttl_us) = (req_str(req, "campaign_id")?, req_i64(req, "ttl_us")?);
+            Ok(engine.quote(campaign_id, seen.now_us, ttl_us, opt_hex(req, "expected_head")?)?.to_json())
         }
         "admit" => {
-            check_allowed_keys(
-                req,
-                &["op", "request_key", "campaign_id", "policy_digest", "quote_id", "now_us", "confirmation", "expected_head"],
-            )?;
-            let request_key = req_str(req, "request_key")?;
-            let campaign_id = req_str(req, "campaign_id")?;
-            let policy_digest = req_hex(req, "policy_digest")?;
-            let quote_id = req_str(req, "quote_id")?;
-            let now_us = req_i64(req, "now_us")?;
-            let confirmation = opt_bool(req, "confirmation")?;
-            let expected_head = opt_hex(req, "expected_head")?;
+            let own =
+                ["request_key", "campaign_id", "policy_digest", "quote_id", "confirmation", "token", "expected_head"];
+            check_allowed_keys(req, &[&own, &PINS])?;
             let receipt = engine.admit(crate::AdmitRequest {
-                request_key,
-                campaign_id,
-                policy_digest,
-                quote_id,
-                now_us,
-                confirmation,
-                expected_head,
+                request_key: req_str(req, "request_key")?,
+                campaign_id: req_str(req, "campaign_id")?,
+                policy_digest: req_hex(req, "policy_digest")?,
+                pin: pin(req)?,
+                quote_id: req_str(req, "quote_id")?,
+                now_us: seen.now_us,
+                separation: seen.separation,
+                confirmation: opt_bool(req, "confirmation")?,
+                expected_head: opt_hex(req, "expected_head")?,
             })?;
             Ok(receipt.to_json())
         }
         "finalize" => {
-            check_allowed_keys(req, &["op", "request_key", "admission_key", "expected_head"])?;
-            let request_key = req_str(req, "request_key")?;
-            let admission_key = req_str(req, "admission_key")?;
+            check_allowed_keys(req, &[&["request_key", "admission_key", "expected_head"]])?;
+            let (request_key, admission_key) = (req_str(req, "request_key")?, req_str(req, "admission_key")?);
             let expected_head = opt_hex(req, "expected_head")?;
-            let receipt = engine.finalize(request_key, admission_key, expected_head)?;
-            Ok(receipt.to_json())
+            Ok(engine.finalize(request_key, admission_key, seen.now_us, expected_head)?.to_json())
+        }
+        "close" => {
+            check_allowed_keys(req, &[&["campaign_id", "expected_head"]])?;
+            engine.close(req_str(req, "campaign_id")?, opt_hex(req, "expected_head")?).map(entry_json)
         }
         // Any non-registered verb (including read_seeds, read_pack, read_valuations, etc.) refuses 601.
         other => Err(SealerError::refused(
@@ -183,60 +183,119 @@ fn dispatch(engine: &mut SealerEngine, req: &Json) -> Result<Json, SealerError> 
     }
 }
 
-/// Serves one request on a connected `UnixStream` and closes cleanly.
-#[cfg(unix)]
-pub fn serve_connection(engine: &mut SealerEngine, stream: &mut std::os::unix::net::UnixStream) -> std::io::Result<()> {
-    serve_line(stream, |line| handle_request_line(engine, line))
+/// The places for clients, and a signal when one is free.
+struct Places(Mutex<usize>, Condvar);
+
+/// One client's place. It is given back when dropped, however the client's thread ends.
+struct Place(Arc<Places>);
+
+impl Place {
+    fn take(places: &Arc<Places>) -> Self {
+        let mut taken = places.0.lock().unwrap_or_else(PoisonError::into_inner);
+        while *taken >= CLIENTS {
+            taken = places.1.wait(taken).unwrap_or_else(PoisonError::into_inner);
+        }
+        *taken += 1;
+        Self(Arc::clone(places))
+    }
 }
 
-#[cfg(unix)]
-fn serve_line(
-    stream: &mut std::os::unix::net::UnixStream,
-    handle: impl FnOnce(&str) -> String,
-) -> std::io::Result<()> {
-    // Allow up to MAX_FRAME_BYTES payload plus optional CRLF framing (\r\n) plus 1 sentinel byte to detect oversize.
-    let mut limited = stream.try_clone()?.take((MAX_FRAME_BYTES + 3) as u64);
-    let mut raw = Vec::new();
-    let mut reader = BufReader::new(&mut limited);
-    let n = reader.read_until(b'\n', &mut raw)?;
-    if n == 0 {
-        return Ok(());
+impl Drop for Place {
+    fn drop(&mut self) {
+        *self.0.0.lock().unwrap_or_else(PoisonError::into_inner) -= 1;
+        self.0.1.notify_one();
     }
-    if raw.last() == Some(&b'\n') {
-        raw.pop();
-        if raw.last() == Some(&b'\r') {
-            raw.pop();
+}
+
+/// Serves clients until accepting one fails, and returns that failure.
+///
+/// Requests change the state one after another; only waiting for a client's bytes happens side by side. A client
+/// that does not finish its request in time is dropped, and a failed response is logged: the journal still holds
+/// the receipt for a retry.
+pub fn serve(listener: &UnixListener, service: DurableSealer) -> Error {
+    let service = Arc::new(Mutex::new(service));
+    let places = Arc::new(Places(Mutex::new(0), Condvar::new()));
+    loop {
+        let place = Place::take(&places);
+        let mut stream = match listener.accept() {
+            Ok((stream, _)) => stream,
+            Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+            Err(e) => return e,
+        };
+        let service = Arc::clone(&service);
+        let client = std::thread::Builder::new().name("client".to_owned()).spawn(move || {
+            let _place = place;
+            // A poisoned lock means that a request stopped half way, so the state is not to be trusted.
+            let handle = |line: &str| service.lock().map_or_else(|_| durable::unavailable(), |mut s| s.answer(line));
+            if let Err(e) = serve_line(&mut stream, handle) {
+                eprintln!("sealer connection closed without a complete response: {e}");
+            }
+        });
+        if let Err(e) = client {
+            eprintln!("sealer could not serve a client: {e}");
         }
     }
+}
+
+/// Sets a time limit on the socket. macOS refuses that once the other end has closed, and then nothing can wait.
+fn limit(set: std::io::Result<()>) -> std::io::Result<()> {
+    set.or_else(|e| if e.kind() == ErrorKind::InvalidInput { Ok(()) } else { Err(e) })
+}
+
+/// Reads up to the first line end, the end of the stream, or one byte more than a frame may hold.
+fn read_frame(stream: &mut UnixStream, until: Instant) -> std::io::Result<Vec<u8>> {
+    let mut raw = Vec::new();
+    let mut part = [0u8; 4096];
+    loop {
+        let left = until.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(Error::new(ErrorKind::TimedOut, "the client did not finish its request in time"));
+        }
+        limit(stream.set_read_timeout(Some(left)))?;
+        let got = match stream.read(&mut part) {
+            Ok(got) => &part[..got],
+            Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        };
+        if let Some(end) = got.iter().position(|b| *b == b'\n') {
+            raw.extend_from_slice(&got[..end]);
+            if raw.last() == Some(&b'\r') {
+                raw.pop();
+            }
+            return Ok(raw);
+        }
+        raw.extend_from_slice(got);
+        if got.is_empty() || raw.len() > MAX_FRAME_BYTES {
+            return Ok(raw);
+        }
+    }
+}
+
+fn serve_line(stream: &mut UnixStream, handle: impl FnOnce(&str) -> String) -> std::io::Result<()> {
+    let until = Instant::now() + CLIENT_LIMIT;
+    let raw = read_frame(stream, until)?;
+    if raw.is_empty() {
+        return Ok(());
+    }
     let resp = if raw.len() > MAX_FRAME_BYTES {
-        error_json(&SealerError::refused(
-            RefusalCode::NonCanonicalExactInteger,
-            "request frame exceeds 64 KiB limit",
-        ))
-        .encode()
+        error_json(&malformed("request frame exceeds 64 KiB limit")).encode()
     } else {
         match std::str::from_utf8(&raw) {
             Ok(line) => handle(line),
-            Err(_) => error_json(&SealerError::refused(
-                RefusalCode::NonCanonicalExactInteger,
-                "request frame is not valid UTF-8",
-            ))
-            .encode(),
+            Err(_) => error_json(&malformed("request frame is not valid UTF-8")).encode(),
         }
     };
+    limit(stream.set_write_timeout(Some(CLIENT_LIMIT)))?;
     stream.write_all(resp.as_bytes())?;
     stream.write_all(b"\n")?;
     stream.flush()
 }
 
 /// Sends one JSON request line to a running `fconc-sealer` Unix socket and returns the response line.
-#[cfg(unix)]
 pub fn send_request(socket_path: &Path, request_json: &str) -> std::io::Result<String> {
-    let mut stream = std::os::unix::net::UnixStream::connect(socket_path)?;
-    let write_res = stream
-        .write_all(request_json.as_bytes())
-        .and_then(|()| stream.write_all(b"\n"))
-        .and_then(|()| stream.flush());
+    let mut stream = UnixStream::connect(socket_path)?;
+    let write_res =
+        stream.write_all(request_json.as_bytes()).and_then(|()| stream.write_all(b"\n")).and_then(|()| stream.flush());
     let mut reader = BufReader::new(stream);
     let mut resp = String::new();
     let read_res = reader.read_line(&mut resp);
@@ -246,4 +305,50 @@ pub fn send_request(socket_path: &Path, request_json: &str) -> std::io::Result<S
     write_res?;
     read_res?;
     Ok(resp.trim_end().to_owned())
+}
+
+/// The folder beside the sealer's socket in which clients answer challenges.
+#[must_use]
+pub fn drop_dir(socket_path: &Path) -> PathBuf {
+    socket_path.with_file_name("drop")
+}
+
+/// An answered challenge: the token for one request. The file goes when this is dropped.
+#[derive(Debug)]
+pub struct Proof {
+    /// Goes into the `token` of one `status` or `admit` request.
+    pub token: String,
+    path: PathBuf,
+}
+
+impl Drop for Proof {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+/// Asks the sealer for a challenge and creates the file it names, as this process's user.
+///
+/// # Errors
+/// When the sealer does not answer, answers something else, or the file cannot be created.
+pub fn prove(socket_path: &Path) -> std::io::Result<Proof> {
+    let reply = send_request(socket_path, r#"{"op":"challenge"}"#)?;
+    let odd = || Error::new(ErrorKind::InvalidData, format!("not a challenge: {reply}"));
+    let asked = parse_strict_json(&reply).map_err(|_| odd())?;
+    let (Ok(file), Ok(content), Ok(token)) =
+        (req_str(&asked, "file"), req_str(&asked, "content"), req_str(&asked, "token"))
+    else {
+        return Err(odd());
+    };
+    // Whoever answers on the socket must not choose where this process writes.
+    if file.is_empty() || !file.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+        return Err(odd());
+    }
+    let path = drop_dir(socket_path).join(file);
+    let mut made = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o644).open(&path)?;
+    let proof = Proof { token: token.to_owned(), path };
+    // The sealer must be able to read it, whatever this process's own mask is.
+    made.set_permissions(std::fs::Permissions::from_mode(0o644))?;
+    made.write_all(content.as_bytes())?;
+    Ok(proof)
 }

@@ -2,17 +2,21 @@
 
 use fconc_core::blake3::hash_bytes;
 use fconc_core::gaterec::json::Json;
-use fconc_sealer::{
-    SealerConfig, SeparationStatus, verify_secret_dir_permissions, verify_secret_file_permissions,
-};
+use fconc_sealer::ipc::{DurableSealer, drop_dir, prove, send_request, serve as serve_clients};
+use fconc_sealer::{SealerConfig, verify_secret_dir_permissions, verify_secret_file_permissions};
+use std::convert::Infallible;
 use std::path::Path;
 use std::process::ExitCode;
 
-#[cfg(unix)]
+/// How long a result is held back after its admission, and what it is charged, unless `--horizon-us` says otherwise.
+const HORIZON_US: u64 = 300_000_000;
+
 fn check_socket_parent(socket_path: &Path) -> Result<(), (u8, String)> {
     use std::os::unix::fs::PermissionsExt;
 
-    let parent = socket_path.parent().filter(|p| !p.as_os_str().is_empty())
+    let parent = socket_path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
         .ok_or_else(|| (8u8, "socket path must have an explicit parent directory".to_owned()))?;
     let meta = std::fs::symlink_metadata(parent)
         .map_err(|e| (8u8, format!("cannot inspect socket parent {:?}: {e}", parent)))?;
@@ -27,16 +31,15 @@ fn check_socket_parent(socket_path: &Path) -> Result<(), (u8, String)> {
     Ok(())
 }
 
-#[cfg(unix)]
-fn serve(socket_path: &Path, secret_dir: &Path, separated: bool) -> Result<(), (u8, String)> {
+fn serve(socket_path: &Path, secret_dir: &Path, horizon_us: u64) -> Result<Infallible, (u8, String)> {
     use std::os::unix::fs::FileTypeExt;
 
     // Verify directory and key-file custody BEFORE reading any secret material (code 601, exit 7).
     verify_secret_dir_permissions(secret_dir).map_err(|e| (e.exit, e.to_string()))?;
     let secret_file = secret_dir.join("sealer.key");
     verify_secret_file_permissions(&secret_file).map_err(|e| (e.exit, e.to_string()))?;
-    let key_meta = std::fs::symlink_metadata(&secret_file)
-        .map_err(|e| (5u8, format!("cannot stat sealer.key: {e}")))?;
+    let key_meta =
+        std::fs::symlink_metadata(&secret_file).map_err(|e| (5u8, format!("cannot stat sealer.key: {e}")))?;
     if key_meta.len() == 0 || key_meta.len() > 65_536 {
         return Err((7u8, format!("sealer.key inside {:?} must be 1..=65536 bytes", secret_dir)));
     }
@@ -45,71 +48,50 @@ fn serve(socket_path: &Path, secret_dir: &Path, separated: bool) -> Result<(), (
         return Err((7u8, format!("sealer.key inside {:?} must be 1..=65536 bytes", secret_dir)));
     }
     let secret = *hash_bytes(&bytes).as_bytes();
-    let config = SealerConfig::from_secret_dir(
-        secret_dir,
-        secret,
-        "CANARY-SEALER-BIN-NEVER-EXPOSE",
-        if separated { SeparationStatus::Separated } else { SeparationStatus::Absent },
-        300_000_000,
-    )
-    .map_err(|e| (e.exit, e.to_string()))?;
-    let mut engine = fconc_sealer::ipc::DurableSealer::open(secret_dir, config)
-        .map_err(|err| (err.exit(), err.to_string()))?;
+    let config = SealerConfig::from_secret_dir(secret_dir, secret, "CANARY-SEALER-BIN-NEVER-EXPOSE", horizon_us)
+        .map_err(|e| (e.exit, e.to_string()))?;
     check_socket_parent(socket_path)?;
+    let service =
+        DurableSealer::open(secret_dir, &drop_dir(socket_path), config).map_err(|err| (err.exit(), err.to_string()))?;
     if let Ok(meta) = std::fs::symlink_metadata(socket_path) {
         if meta.file_type().is_socket() {
             std::fs::remove_file(socket_path)
                 .map_err(|e| (5u8, format!("cannot remove stale unix socket {:?}: {e}", socket_path)))?;
         } else {
-            return Err((
-                5u8,
-                format!("refusing to overwrite non-socket path {:?}", socket_path),
-            ));
+            return Err((5u8, format!("refusing to overwrite non-socket path {:?}", socket_path)));
         }
     }
     let listener = std::os::unix::net::UnixListener::bind(socket_path)
         .map_err(|e| (5u8, format!("cannot bind unix socket {:?}: {e}", socket_path)))?;
     // Restrict group access to explicitly provisioned peers. The parent
     // directory was checked before bind to close the pre-chmod exposure window.
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(socket_path, std::fs::Permissions::from_mode(0o660))
-            .map_err(|e| (8u8, format!("cannot restrict socket permissions {:?}: {e}", socket_path)))?;
-    }
-    for incoming in listener.incoming() {
-        let mut stream = incoming.map_err(|e| (8u8, format!("sealer socket accept failed: {e}")))?;
-        // A failed response may leave the client's commit outcome uncertain;
-        // the durable journal remains authoritative for idempotent retries.
-        if let Err(e) = engine.serve_connection(&mut stream) {
-            eprintln!("sealer connection closed without a complete response: {e}");
-        }
-    }
-    Ok(())
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(socket_path, std::fs::Permissions::from_mode(0o660))
+        .map_err(|e| (8u8, format!("cannot restrict socket permissions {:?}: {e}", socket_path)))?;
+    Err((8, format!("sealer socket accept failed: {}", serve_clients(&listener, service))))
+}
+
+/// The sealer's status, with this process's user measured by it.
+fn status(socket_path: &Path) -> std::io::Result<String> {
+    let proof = prove(socket_path)?;
+    send_request(socket_path, &format!(r#"{{"op":"status","token":"{}"}}"#, proof.token))
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
-    #[cfg(unix)]
+    let run = |socket: &str, dir: &str, horizon_us: u64| {
+        let Err((exit, msg)) = serve(Path::new(socket), Path::new(dir), horizon_us);
+        eprintln!("{}", Json::obj(vec![("ok", Json::Bool(false)), ("error", Json::str(&msg))]).encode());
+        ExitCode::from(exit)
+    };
     match words.as_slice() {
-        ["serve", "--socket", sock, "--secret-dir", dir] => match serve(Path::new(sock), Path::new(dir), false) {
-            Ok(()) => ExitCode::from(0),
-            Err((exit, msg)) => {
-                eprintln!("{}", Json::obj(vec![("ok", Json::Bool(false)), ("error", Json::str(&msg))]).encode());
-                ExitCode::from(exit)
-            }
+        ["serve", "--socket", socket, "--secret-dir", dir] => run(socket, dir, HORIZON_US),
+        ["serve", "--socket", socket, "--secret-dir", dir, "--horizon-us", us] => match us.parse() {
+            Ok(horizon_us) => run(socket, dir, horizon_us),
+            Err(_) => usage(),
         },
-        ["serve", "--socket", sock, "--secret-dir", dir, "--separated"] => {
-            match serve(Path::new(sock), Path::new(dir), true) {
-                Ok(()) => ExitCode::from(0),
-                Err((exit, msg)) => {
-                    eprintln!("{}", Json::obj(vec![("ok", Json::Bool(false)), ("error", Json::str(&msg))]).encode());
-                    ExitCode::from(exit)
-                }
-            }
-        }
-        ["status", "--socket", sock] => match fconc_sealer::ipc::send_request(Path::new(sock), r#"{"op":"status"}"#) {
+        ["status", "--socket", socket] => match status(Path::new(socket)) {
             Ok(resp) => {
                 println!("{resp}");
                 ExitCode::from(0)
@@ -127,20 +109,19 @@ fn main() -> ExitCode {
                 ExitCode::from(5)
             }
         },
-        _ => {
-            eprintln!("usage: fconc-sealer <serve --socket PATH --secret-dir DIR [--separated] | status --socket PATH>");
-            ExitCode::from(2)
-        }
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = words;
-        eprintln!("fconc-sealer unix socket IPC requires a Unix host");
-        ExitCode::from(5)
+        _ => usage(),
     }
 }
 
-#[cfg(all(test, unix))]
+fn usage() -> ExitCode {
+    eprintln!(
+        "usage: fconc-sealer <serve --socket PATH --secret-dir DIR [--horizon-us N] | status --socket PATH>\n\
+         The sealer itself measures whether a client is another user; no option sets that."
+    );
+    ExitCode::from(2)
+}
+
+#[cfg(test)]
 mod socket_security_tests {
     use super::check_socket_parent;
     use std::os::unix::fs::PermissionsExt;

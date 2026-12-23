@@ -1,5 +1,4 @@
 //! Verify the private journal survives process loss and never returns uncommitted receipts.
-#![cfg(unix)]
 
 use fconc_core::gaterec::json::Json;
 use fconc_core::refusal::RefusalCode;
@@ -15,9 +14,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const COMMIT: &str = r#"{"op":"commit","campaign_id":"c","spec_digest":"0000000000000000000000000000000000000000000000000000000000000001"}"#;
-const QUOTE: &str = r#"{"op":"quote","campaign_id":"c","now_us":"10","ttl_us":"5"}"#;
-const ADMIT: &str = r#"{"op":"admit","request_key":"a","campaign_id":"c","policy_digest":"0000000000000000000000000000000000000000000000000000000000000002","quote_id":"Q-c-000001","now_us":"12"}"#;
+const COMMIT: &str = r#"{"op":"commit","campaign_id":"c","spec_digest":"0000000000000000000000000000000000000000000000000000000000000001","core_digest":"0000000000000000000000000000000000000000000000000000000000000002","closure_digest":"0000000000000000000000000000000000000000000000000000000000000003","numeric_profile_digest":"0000000000000000000000000000000000000000000000000000000000000004"}"#;
+const QUOTE: &str = r#"{"op":"quote","campaign_id":"c","ttl_us":"3600000000"}"#;
+const ADMIT: &str = r#"{"op":"admit","request_key":"a","campaign_id":"c","policy_digest":"0000000000000000000000000000000000000000000000000000000000000009","quote_id":"Q-c-000001","spec_digest":"0000000000000000000000000000000000000000000000000000000000000001","core_digest":"0000000000000000000000000000000000000000000000000000000000000002","closure_digest":"0000000000000000000000000000000000000000000000000000000000000003","numeric_profile_digest":"0000000000000000000000000000000000000000000000000000000000000004"}"#;
 const FINAL: &str = r#"{"op":"finalize","request_key":"f","admission_key":"a"}"#;
 const STATUS: &str = r#"{"op":"status"}"#;
 
@@ -38,8 +37,13 @@ impl Drop for Fixture {
     }
 }
 
+fn try_open(dir: &Path, key: u8, horizon_us: u64) -> Result<DurableSealer, OpenError> {
+    DurableSealer::open(dir, &dir.join("drop"), SealerConfig::for_test([key; 32], horizon_us))
+}
+
+/// Results wait for nothing here; the engine's own tests hold them back.
 fn open(dir: &Path) -> DurableSealer {
-    DurableSealer::open(dir, SealerConfig::for_test([17; 32], false)).unwrap()
+    try_open(dir, 17, 0).unwrap()
 }
 
 fn request(service: &mut DurableSealer, req: &str) -> String {
@@ -102,13 +106,10 @@ fn restarts_recover_original_receipts_consumed_quotes_and_fencing() {
     let saved = fs::read_to_string(dir.join("admission-receipt")).unwrap();
     {
         let mut service = open(dir);
-        assert!(matches!(
-            DurableSealer::open(dir, SealerConfig::for_test([17; 32], false)),
-            Err(OpenError::Store(StoreError::Refused(RefusalCode::WriterFenced)))
-        ));
+        assert!(matches!(try_open(dir, 17, 0), Err(OpenError::Store(StoreError::Refused(RefusalCode::WriterFenced)))));
         assert_eq!(checked(&mut service, ADMIT), saved);
         refused(&mut service, &ADMIT.replace("\"a\"", "\"new-key\""), "FCONC-REF-627");
-        refused(&mut service, &ADMIT.replace("0002", "0003"), "FCONC-REF-625");
+        refused(&mut service, &ADMIT.replace("0009", "0008"), "FCONC-REF-625");
         let next_quote = checked(&mut service, QUOTE);
         assert_eq!(Json::parse(&next_quote).unwrap().get("quote_id"), Some(&Json::str("Q-c-000002")));
     }
@@ -136,7 +137,7 @@ fn storage_failure_withholds_new_state_until_recovery_and_retry() {
     refused(&mut service, STATUS, "FCONC-REF-240");
     drop(service);
     assert!(matches!(
-        DurableSealer::open(dir, SealerConfig::for_test([17; 32], false)),
+        try_open(dir, 17, 0),
         Err(OpenError::Store(StoreError::Refused(RefusalCode::InterruptedPublishUnrecovered)))
     ));
     let plan = recovery_plan(&store).unwrap();
@@ -156,9 +157,9 @@ fn restored_store_checks_configuration_and_replays_domain_receipts() {
     let mut service = open(dir);
     checked(&mut service, COMMIT);
     drop(service);
-    for wrong_config in [SealerConfig::for_test([18; 32], false), SealerConfig::for_test([17; 32], true)] {
+    for (key, horizon_us) in [(18, 0), (17, 1)] {
         assert!(matches!(
-            DurableSealer::open(dir, wrong_config),
+            try_open(dir, key, horizon_us),
             Err(OpenError::Store(StoreError::Refused(RefusalCode::DigestMismatch)))
         ));
     }
@@ -172,8 +173,45 @@ fn restored_store_checks_configuration_and_replays_domain_receipts() {
     store.append(store.writer(), row.author, row.stream, &body).unwrap();
     drop(store);
     assert_eq!(verify(&path).unwrap().seq, 2);
-    assert!(matches!(
-        DurableSealer::open(dir, SealerConfig::for_test([17; 32], false)),
-        Err(OpenError::Store(StoreError::Refused(RefusalCode::DigestMismatch)))
-    ));
+    assert!(matches!(try_open(dir, 17, 0), Err(OpenError::Store(StoreError::Refused(RefusalCode::DigestMismatch)))));
+}
+
+/// Changes one word inside the recorded request, with the storage layer's own digests made right again.
+#[test]
+fn a_changed_observation_in_a_well_formed_store_is_refused() {
+    let rewritten = |from: &str, to: &str| {
+        let (one, two) = (Fixture::new(), Fixture::new());
+        let mut service = open(&one.0);
+        for request in [COMMIT, QUOTE, ADMIT] {
+            checked(&mut service, request);
+        }
+        drop(service);
+        // Copy the rows into a second store, one word changed.
+        drop(open(&two.0));
+        let source = DurableJournal::open(one.0.join("journal-v1")).unwrap();
+        let journal = source.journal().unwrap();
+        let mut target = DurableJournal::open(two.0.join("journal-v1")).unwrap();
+        for bytes in journal.rows() {
+            let row = JournalEntry::decode(bytes).unwrap();
+            let mut body = Vec::new();
+            journal.cas().chunks(row.body, |chunk| body.extend_from_slice(chunk)).unwrap();
+            let (header, record) = body.split_at(5 + 32 + 32);
+            let record = String::from_utf8(record.to_vec()).unwrap().replace(from, to);
+            target.append(target.writer(), row.author, row.stream, &[header, record.as_bytes()].concat()).unwrap();
+        }
+        drop(target);
+        try_open(&two.0, 17, 0).map(drop)
+    };
+    assert!(rewritten("nothing of this", "is there").is_ok(), "an exact copy opens");
+    for (from, to) in [
+        (r#""separation":"no-proof""#, r#""separation":"separated""#),
+        (r#""separation":"no-proof""#, r#""separation":"certain""#),
+        (r#""now_us":"1"#, r#""now_us":"2"#),
+        (r#""now_us":"1"#, r#""now_us":"0"#),
+    ] {
+        assert!(
+            matches!(rewritten(from, to), Err(OpenError::Store(StoreError::Refused(RefusalCode::DigestMismatch)))),
+            "{from} -> {to}"
+        );
+    }
 }

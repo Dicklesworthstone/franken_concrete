@@ -75,7 +75,7 @@ fn lists(data: &Json, name: &str) -> bool {
 const ANSWERS: &str = "check: a sealer answers on its socket";
 
 #[test]
-fn doctor_asks_the_running_sealer_and_never_calls_an_unmeasured_one_separated() {
+fn doctor_lets_the_running_sealer_measure_it_and_calls_its_own_user_absent() {
     let program = sealer_program();
     let folder = Folder::new("live");
     let socket = folder.0.join("sealer.sock");
@@ -89,29 +89,57 @@ fn doctor_asks_the_running_sealer_and_never_calls_an_unmeasured_one_separated() 
     assert_eq!(state(&doctor(None)), "not configured");
     assert_eq!(state(&doctor(Some(&socket))), "unreachable");
 
-    for (flag, said, shown) in [(None, "absent", "absent"), (Some("--separated"), "separated", "unmeasured")] {
-        let mut serve = Command::new(&program);
-        serve.arg("serve").arg("--socket").arg(&socket).arg("--secret-dir").arg(&secrets).args(flag);
-        let mut running = Sealer(serve.spawn().unwrap());
-        let began = Instant::now();
-        let data = loop {
-            let data = doctor(Some(&socket));
-            if state(&data) != "unreachable" {
-                break data;
-            }
-            assert!(running.0.try_wait().unwrap().is_none(), "the sealer stopped: {data:?}");
-            assert!(began.elapsed() < Duration::from_secs(60), "{data:?}");
-            std::thread::sleep(Duration::from_millis(50));
-        };
-        assert_eq!(state(&data), shown);
-        assert_eq!(data.get("sealer").unwrap().get("answer").unwrap().get("sealer"), Some(&Json::str(said)));
-        assert!(lists(&data, ANSWERS));
-        drop(running);
-        // The socket's file is still there; nobody answers on it.
-        assert!(socket.exists());
+    let mut serve = Command::new(&program);
+    serve.arg("serve").arg("--socket").arg(&socket).arg("--secret-dir").arg(&secrets);
+    let mut running = Sealer(serve.spawn().unwrap());
+    let began = Instant::now();
+    let data = loop {
         let data = doctor(Some(&socket));
-        assert_eq!(state(&data), "unreachable");
-        assert!(!lists(&data, ANSWERS));
+        if state(&data) != "unreachable" {
+            break data;
+        }
+        assert!(running.0.try_wait().unwrap().is_none(), "the sealer stopped: {data:?}");
+        assert!(began.elapsed() < Duration::from_secs(60), "{data:?}");
+        std::thread::sleep(Duration::from_millis(50));
+    };
+    // The sealer looked, and found its own user.
+    assert_eq!(state(&data), "absent");
+    let answer = data.get("sealer").unwrap().get("answer").unwrap();
+    assert_eq!(answer.get("sealer"), Some(&Json::str("absent")));
+    let Some(Json::Str(found)) = answer.get("separation") else { panic!("{data:?}") };
+    assert!(["same-user", "administrator"].contains(&found.as_str()), "{data:?}");
+    assert!(lists(&data, ANSWERS));
+    assert_eq!(fs::read_dir(folder.0.join("drop")).unwrap().count(), 0, "doctor leaves nothing behind");
+    drop(running);
+    // The socket's file is still there; nobody answers on it.
+    assert!(socket.exists());
+    let data = doctor(Some(&socket));
+    assert_eq!(state(&data), "unreachable");
+    assert!(!lists(&data, ANSWERS));
+}
+
+/// A program of this very user that speaks a sealer's language and claims to be separated.
+#[test]
+fn doctor_does_not_believe_a_claim_that_the_sockets_owner_contradicts() {
+    let status = r#"{"ok":true,"sealer":"separated","separation":"separated"}"#;
+    for (file, shown) in [("proof-1", "unmeasured"), ("../escaped", "unreachable"), ("", "unreachable")] {
+        let folder = Folder::new(&format!("liar{}", file.len()));
+        let socket = folder.0.join("liar.sock");
+        fs::create_dir(folder.0.join("drop")).unwrap();
+        let listener = UnixListener::bind(&socket).unwrap();
+        let asked = format!(r#"{{"ok":true,"file":"{file}","content":"c0","token":"t0"}}"#);
+        let replies = if shown == "unmeasured" { vec![asked, status.to_owned()] } else { vec![asked] };
+        let liar = std::thread::spawn(move || {
+            for reply in replies {
+                let (mut stream, _) = listener.accept().unwrap();
+                let _ = std::io::Read::read(&mut stream, &mut [0u8; 256]).unwrap();
+                std::io::Write::write_all(&mut stream, format!("{reply}\n").as_bytes()).unwrap();
+            }
+        });
+        assert_eq!(state(&doctor(Some(&socket))), shown, "{file:?}");
+        liar.join().unwrap();
+        assert!(!folder.0.join("escaped").exists(), "the other program chose where doctor writes");
+        assert_eq!(fs::read_dir(folder.0.join("drop")).unwrap().count(), 0);
     }
 }
 

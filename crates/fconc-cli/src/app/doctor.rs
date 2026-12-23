@@ -28,18 +28,12 @@ pub(super) fn run(args: &[String]) -> Result<(VerbOutput, Option<&'static str>),
             reason: "No sealer was asked: give its socket with --sealer-socket PATH.".to_owned(),
             status: None,
         },
-        Some(path) => match ask(path) {
-            Ok(line) => read_status(&line),
-            Err(error) => {
-                Sealer { state: "unreachable", reason: format!("No answer from {path:?}: {error}"), status: None }
-            }
-        },
+        Some(path) => examine(std::path::Path::new(path)),
     };
     let reason = match (runtime_ok, sealer.state) {
         (false, _) => "The runtime probe failed, and no sealer is known to run as a separate user.",
-        (true, "unmeasured") => {
-            "The sealer states that it is separated; nothing has measured that, so no result counts as sealed."
-        }
+        (true, "separated") => "The sealer runs as a separate user; the rest of the gym is not built.",
+        (true, "unmeasured") => "The sealer answers, but whether it is separate could not be measured.",
         (true, "absent") => "The sealer that answered does not run as a separate user.",
         (true, "unreachable") => "The sealer's socket gave no usable answer.",
         (true, _) => "No sealer was asked.",
@@ -84,49 +78,113 @@ fn available(runtime: bool, pinned: bool, sealer_answered: bool) -> Json {
     Json::Arr(passed.chain(ALL.iter().map(|verb| Json::Str(format!("fconc {}", verb.spec().name)))).collect())
 }
 
-/// Reads a sealer's status line. A sealer that calls itself separated says what its operator set, which nothing has
-/// measured (plan §44.7), so that is never repeated as a fact.
-fn read_status(line: &str) -> Sealer {
-    let unusable = |why: &str| Sealer {
-        state: "unreachable",
-        reason: format!("Something answered on the socket, but not a sealer: {why}"),
-        status: None,
-    };
+/// Reads a sealer's status line. `other_owner` is whether its socket belongs to another user than this process: what
+/// a sealer says about itself counts only where that agrees.
+fn read_status(line: &str, other_owner: bool) -> Sealer {
     let status = match fconc_wire::decode::parse_strict_json(line.trim()) {
         Ok(status) => status,
-        Err(error) => return unusable(&error.detail),
+        Err(error) => return not_a_sealer(&error.detail),
     };
     if status.get("ok") != Some(&Json::Bool(true)) {
-        return unusable("its status is not `ok`");
+        return not_a_sealer("its status is not `ok`");
     }
-    let (state, reason) = match status.get("sealer") {
-        Some(Json::Str(said)) if said == "absent" => ("absent", "The sealer says it does not run as a separate user."),
-        Some(Json::Str(said)) if said == "separated" => {
-            ("unmeasured", "The sealer says `separated` because its operator set that; nothing has measured it.")
+    let (state, reason) = match (status.get("sealer"), status.get("separation")) {
+        (Some(Json::Str(said)), Some(Json::Str(found))) if said == "absent" => {
+            ("absent", format!("The sealer looked at a file that this program made for it and found: {found}."))
         }
-        _ => return unusable("its status does not say `separated` or `absent`"),
+        (Some(Json::Str(said)), _) if said == "separated" && other_owner => (
+            "separated",
+            "The sealer found this program to be another user, and its socket belongs to another user.".to_owned(),
+        ),
+        (Some(Json::Str(said)), _) if said == "separated" => {
+            ("unmeasured", "The sealer says `separated`, but its socket belongs to this very user.".to_owned())
+        }
+        _ => return not_a_sealer("its status does not say `separated` or `absent`"),
     };
-    Sealer { state, reason: reason.to_owned(), status: Some(status) }
+    Sealer { state, reason, status: Some(status) }
 }
 
-/// Sends one status request and returns the answer's first line, at most 64 KiB of it, within five seconds a step.
-#[cfg(unix)]
-fn ask(path: &str) -> std::io::Result<String> {
-    use std::io::{BufRead, BufReader, Error, ErrorKind, Read, Write};
+fn not_a_sealer(why: &str) -> Sealer {
+    let reason = format!("Something answered on the socket, but not a sealer: {why}");
+    Sealer { state: "unreachable", reason, status: None }
+}
 
-    let wait = Some(std::time::Duration::from_secs(5));
-    let mut stream = std::os::unix::net::UnixStream::connect(path)?;
-    stream.set_read_timeout(wait)?;
-    stream.set_write_timeout(wait)?;
-    stream.write_all(b"{\"op\":\"status\"}\n")?;
-    let mut line = String::new();
-    BufReader::new(stream.take(64 * 1024)).read_line(&mut line)?;
-    if line.is_empty() { Err(Error::new(ErrorKind::UnexpectedEof, "it closed without a word")) } else { Ok(line) }
+/// Lets the sealer measure whether this process is another user (plan §44.7): it names a file, this process creates
+/// it in the folder beside the socket, and the sealer looks at who owns it. The file is removed again.
+#[cfg(unix)]
+fn examine(socket: &std::path::Path) -> Sealer {
+    use std::os::unix::fs::MetadataExt;
+
+    let unreachable =
+        |error| Sealer { state: "unreachable", reason: format!("No answer from {socket:?}: {error}"), status: None };
+    let line = match ask(socket, "{\"op\":\"challenge\"}") {
+        Ok(line) => line,
+        Err(error) => return unreachable(error),
+    };
+    let asked = fconc_wire::decode::parse_strict_json(line.trim()).unwrap_or(Json::Null);
+    let field = |key: &str| match asked.get(key) {
+        Some(Json::Str(value))
+            if !value.is_empty() && value.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') =>
+        {
+            Some(value.as_str())
+        }
+        _ => None,
+    };
+    // Plain words only: whoever answers on the socket must not choose where this process writes.
+    let (Some(file), Some(content), Some(token)) = (field("file"), field("content"), field("token")) else {
+        return not_a_sealer("it does not say how to show which user this is");
+    };
+    let path = socket.with_file_name("drop").join(file);
+    let own = create(&path, content);
+    let status = ask(socket, &format!("{{\"op\":\"status\",\"token\":\"{token}\"}}"));
+    if own.is_ok() {
+        // The sealer clears it away too.
+        let _ = std::fs::remove_file(&path);
+    }
+    match (own, status) {
+        (Ok(own), Ok(line)) => {
+            let owner = std::fs::symlink_metadata(socket).map(|meta| meta.uid());
+            read_status(&line, owner.is_ok_and(|uid| uid != own))
+        }
+        (Err(error), Ok(line)) => {
+            let reason = format!("The sealer answers, but this program cannot create {path:?} for it: {error}");
+            Sealer { state: "unmeasured", reason, status: read_status(&line, false).status }
+        }
+        (_, Err(error)) => unreachable(error),
+    }
 }
 
 #[cfg(not(unix))]
-fn ask(_path: &str) -> std::io::Result<String> {
-    Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "a sealer's socket needs a Unix system"))
+fn examine(_socket: &std::path::Path) -> Sealer {
+    let reason = "A sealer's socket needs a Unix system.".to_owned();
+    Sealer { state: "unreachable", reason, status: None }
+}
+
+/// Creates a new file that everybody may read, and returns its owner.
+#[cfg(unix)]
+fn create(path: &std::path::Path, content: &str) -> std::io::Result<u32> {
+    use std::io::Write;
+    use std::os::unix::fs::{MetadataExt, PermissionsExt};
+
+    let mut file = std::fs::File::create_new(path)?;
+    file.set_permissions(std::fs::Permissions::from_mode(0o644))?;
+    file.write_all(content.as_bytes())?;
+    Ok(file.metadata()?.uid())
+}
+
+/// Sends one request and returns the answer's first line, at most 64 KiB of it, within five seconds a step.
+#[cfg(unix)]
+fn ask(socket: &std::path::Path, request: &str) -> std::io::Result<String> {
+    use std::io::{BufRead, BufReader, Error, ErrorKind, Read, Write};
+
+    let wait = Some(std::time::Duration::from_secs(5));
+    let mut stream = std::os::unix::net::UnixStream::connect(socket)?;
+    stream.set_read_timeout(wait)?;
+    stream.set_write_timeout(wait)?;
+    stream.write_all(format!("{request}\n").as_bytes())?;
+    let mut line = String::new();
+    BufReader::new(stream.take(64 * 1024)).read_line(&mut line)?;
+    if line.is_empty() { Err(Error::new(ErrorKind::UnexpectedEof, "it closed without a word")) } else { Ok(line) }
 }
 
 #[cfg(test)]
@@ -150,16 +208,23 @@ mod tests {
     }
 
     #[test]
-    fn a_sealers_own_word_is_never_repeated_as_a_measurement() {
-        for (line, state) in [
-            (r#"{"ok":true,"sealer":"separated"}"#, "unmeasured"),
-            (r#"{"ok":true,"sealer":"absent"}"#, "absent"),
-            (r#"{"ok":true,"sealer":"certified"}"#, "unreachable"),
-            (r#"{"ok":false,"sealer":"absent"}"#, "unreachable"),
-            (r#"{"ok":true,"sealer":"absent","sealer":"separated"}"#, "unreachable"),
-            ("hello", "unreachable"),
+    fn a_sealers_own_word_counts_only_when_its_socket_belongs_to_another_user() {
+        let (yes, no) = (
+            r#"{"ok":true,"sealer":"separated","separation":"separated"}"#,
+            r#"{"ok":true,"sealer":"absent","separation":"same-user"}"#,
+        );
+        for (line, other_owner, state) in [
+            (yes, true, "separated"),
+            (yes, false, "unmeasured"),
+            (no, true, "absent"),
+            (no, false, "absent"),
+            (r#"{"ok":true,"sealer":"absent"}"#, true, "unreachable"),
+            (r#"{"ok":true,"sealer":"certified","separation":"separated"}"#, true, "unreachable"),
+            (r#"{"ok":false,"sealer":"separated","separation":"separated"}"#, true, "unreachable"),
+            (r#"{"ok":true,"sealer":"absent","sealer":"separated"}"#, true, "unreachable"),
+            ("hello", true, "unreachable"),
         ] {
-            let sealer = read_status(line);
+            let sealer = read_status(line, other_owner);
             assert_eq!(sealer.state, state, "{line}");
             assert_eq!(sealer.status.is_some(), state != "unreachable", "{line}");
         }

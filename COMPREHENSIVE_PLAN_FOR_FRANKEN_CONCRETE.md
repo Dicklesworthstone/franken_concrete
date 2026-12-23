@@ -9274,8 +9274,8 @@ extends adaptively when the residual bound can flip a decision (§27.12; IR-14).
 
 - **Boundary** (INV-P1). `fconc-sealer` runs as its own OS user and holds seeds, the sealer secret, members, end
   jitter, scorer secrets, every exposure state and valuation (each E[L]) and the consequence cache, in a directory
-  the agent user cannot read. Its Unix socket answers
-  `commit`, `quote`, `admit`, `finalize` and `status`; `post` is internal to its worker.
+  the agent user cannot read. Its Unix socket answers `challenge`, `commit`, `quote`, `admit`, `finalize`, `close` and
+  `status` (§44.7); `post` is internal to its worker.
 - **Seeds** are HKDF(sealer secret ‖ campaign ‖ cluster) (B3 §6.13): a world id or public frame never yields a seed.
 - **Worker.** Episodes run in a sealer-owned worker with no network, no shell and no writable filesystem beyond its
   scratch; the artifact enters as bytes into the interpreter.
@@ -15758,26 +15758,35 @@ connects something the plan already promises, or keeps evidence that cannot be c
 
 ### 44.7 The sealer, attacked while it runs (BD-096)
 
-- **Why.** No score is trustworthy unless the sealer holds. Its CONTRACT.md says openly that the operator sets
-  "separated" by hand and that peers are not authenticated. Quotes are unlimited and toy scores return at once.
+- **Why.** No score is trustworthy unless the sealer holds. Until 2026-12-22 the operator set "separated" by hand,
+  peers were not authenticated, clients said what time it was, quotes were unlimited and toy scores returned at once.
 - **Separation is measured, with std only.** `UnixStream::peer_cred` is unstable and `unsafe` is forbidden, so the
-  sealer tests instead. It sends a random file name and random content; the client creates that file in a shared
-  drop directory; the sealer opens it once and reads content, link count and owner (`MetadataExt::uid`) from that
-  handle. It wants a regular file with one link, the right content and an owner other than its own user. Its secret
-  directory must be its own, mode 0700. Anything else means `absent`. The operator's flag is deleted, and every
-  receipt states the measured status. This cannot catch root, or one person who uses both accounts.
-- **Pins reach the live sealer.** CONTRACT.md says a finalized receipt carries the six-digest pin binding. The
-  socket has no way to send one, so only tests bind pins and refusal 519 cannot fire. `commit` takes the digests; a
-  moved pin refuses 519.
-- **The sealer owns time.** Today the client supplies the instant that decides whether a quote has expired. Expiry
-  and deadlines move to the sealer's clock; a test clock needs a test-only feature.
-- **Feedback is limited.** A confirmation campaign yields nothing before it closes. In discovery every answer leaks
-  information about the hidden cases. Default: a fixed number of scored admissions per campaign. The registered
-  alternative is the Ladder rule (Blum and Hardt, 2015): show a score only when it beats the best shown by a step.
-- **It stays available.** A silent client is dropped after a timeout and blocks nobody.
-- **The battery** starts the shipped binary and runs the M0 attacks of §27.22 from a second user account.
+  sealer tests instead. It sends a random file name, random content and a token; the client creates that file in a
+  shared drop directory and sends the token with its request; the sealer opens the file once, following no link, and
+  reads content, link count, permissions and owner (`MetadataExt::uid`) from that handle. It wants a regular file with
+  one link that only its owner may write, the right content, and an owner that is neither its own user nor root. Its
+  secret directory and key must be its own and closed to others. Anything else means `absent`. The operator's flag is
+  deleted, and every receipt states the measured status. This cannot see one person who uses both accounts, a client
+  who becomes root later, or access that an ACL grants.
+- **Pins reach the live sealer.** `commit` takes the four pins and every `admit` repeats them; a moved pin refuses 519
+  at both. A finalized receipt carries all six digests.
+- **The sealer owns time.** No request carries an instant. The engine takes it as an argument, so its tests choose
+  one; the shipped program passes its own clock and has no way to be given another. The clock never falls behind the
+  sealer's own history. The journal records what the sealer observed with each request, so a replay is exact.
+- **Feedback is limited.** No result leaves before its deadline, and a confirmation's none before the campaign closes
+  (610). A closed campaign never opens again (626): the engine used to let it bind new pins on the same hidden seeds,
+  so that whoever had read results could have chosen what was scored next. In discovery every answer leaks
+  information about the hidden cases, so a campaign allows 16 scored admissions, a toy number until
+  GATE-GYM-POWER-01. The registered alternative is the Ladder rule (Blum and Hardt, 2015): show a score only when it
+  beats the best shown by a step.
+- **It stays available.** Each client has its own thread and 5 seconds for its whole request; 64 are served at once.
+- **The battery** (`crates/fconc-sealer/tests/seal_battery.rs`) attacks the shipped binary as its own process: from
+  the sealer's own user on every test run, and from a second user account with `check-seal-live`.
 - **OPEN-SEAL-HOST.** The second account needs the owner's administrator rights. Default: not created; the record is
   `NotRun`, confirmation refuses 618 and M0 stays open. A Linux worker would also do.
+- **Not built here.** The score is still a number derived from the hidden seed and the policy's digest (BD-105). A
+  trusted
+  client may commit any number of campaigns, and the journal has no size limit.
 
 ### 44.8 Closing M0: settle each gate's scope and finish it (BD-097)
 

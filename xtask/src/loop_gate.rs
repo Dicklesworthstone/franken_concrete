@@ -275,7 +275,7 @@ pub fn check_twin_load(printed: &Result<String, String>) -> CheckRun {
 }
 
 /// Requires `test NAME ... ok` for every name.
-fn check_named(
+pub(crate) fn check_named(
     missing: (&'static str, &'static str, i32),
     what: &str,
     names: &[&'static str],

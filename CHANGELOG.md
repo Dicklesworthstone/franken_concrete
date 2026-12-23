@@ -70,6 +70,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | A year of measured weather at the plants (BD-112) | 2026-12-22 | — | `archive/twin/weather.json` and `archive/twin/weather/`: the nearest complete NOAA station for 99 of 100 plants, 83 stations, every hour of 2023; wrong readings that passed NOAA's checks left out and counted; compared with NOAA's daily extremes. `fconc twin weather` prints a day and how fast concrete dries, and `gym loads` takes its air | §44.25 |
 | The concrete of each load on that day (BD-110) | 2026-12-22 | — | `fconc gym loads`: batch weights, slump, temperature and yield stress from published measurements, `unknown` outside them | §38 |
 | The twin meets real places and real physics (BD-102, BD-106, BD-107, BD-109, BD-111) | 2026-12-22 | — | 100 cement plants with their 2023 emissions, 212 terminals, the fly ash of 206 power plants, one named kiln tested blind on another, two instrumented columns | §38 |
+| The sealer measures who asks (BD-096, in part) | 2026-12-22 | — | no flag says "separated" any more: the sealer has the client create a file and looks at its owner. Its own clock, pins at every admission, results held back until due, 16 scores a campaign, closed campaigns stay closed; 33 numbered attacks on the running program. Never tried from a second user account: GATE-SEAL-LIVE-01 is `NotRun` | §38 |
 | Surfaces that tell the truth (BD-100) | 2026-12-22 | — | `doctor` asks the sealer; `fconc-verify release` hashes the file and takes its gates from the registry; `ledger recover-apply`; `readme_examples.py` and `counts.py` check the READMEs | §38 |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
@@ -1826,10 +1827,17 @@ most: $53,981 a day on the 200 reported days, where the better of the two built-
 - `workers/fsim/`: a kiln model with its lining fitted on one real kiln and tested blind on another (82 °C too cold at
   the shell), and the heat of two instrumented columns in Austin (centre peaks 17 to 20 °F too low).
 
-**Surfaces that tell the truth.** `fconc doctor --sealer-socket PATH` asks a running sealer and never repeats its word
-that it is separated. `fconc-verify release` reads the released file and refuses an empty list of passed gates.
-`fconc ledger recover-apply` is the first command that writes: it repairs an interrupted local store, given the exact
-checkpoint to keep. `tools/readme_examples.py` runs every command in the README and looks for the results it states.
+**The sealer measures who asks.** An operator's flag used to say that sealer and agent are different users. Now the
+sealer has the client create a file and looks at who owns it; its own user, root, a link or a shared file are `absent`,
+and confirmation refuses. It uses its own clock, holds results back until they are due, and never reopens a closed
+campaign on the same hidden cases, which it used to allow. No second user account exists yet, so the real test of all
+this, `check-seal-live`, records `NotRun`. The score is still a toy.
+
+**Surfaces that tell the truth.** `fconc doctor --sealer-socket PATH` lets a running sealer measure it, and believes
+`separated` only when the socket belongs to another user too. `fconc-verify release` reads the released file and
+refuses an empty list of passed gates. `fconc ledger recover-apply` is the first command that writes: it repairs an
+interrupted local store, given the exact checkpoint to keep. `tools/readme_examples.py` runs every command in the README
+and looks for the results it states.
 
 **Not verified yet.** No Rust written on this day had passed a remote build when this section was written; the README's
 results come from the Python programs. The same author wrote the models, their references and their tests.

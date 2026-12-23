@@ -2,10 +2,12 @@
 
 The canonical fconc binary exposes executable quality calculations, strict envelope verification, and discovery.
 It is a partial BD-013 surface wired to `fconc-runtime` (`asupersync = "=0.7.0"` current-thread `Cx` probe reached
-by `fconc doctor`). `doctor --sealer-socket PATH` asks a running sealer for its status. It prints `absent`,
-`unreachable` or `not configured`; a sealer that calls itself separated is `unmeasured`, because only its operator
-said so. `doctor` always exits degraded until separation is measured (BD-096). Its `available` list holds the checks
-that passed just now and the compiled commands. Local durable journal/CAS/MMR verification, restore checks and
+by `fconc doctor`). `doctor --sealer-socket PATH` lets a running sealer measure whether `fconc` runs as another user:
+it creates the file that the sealer names in the folder `drop` beside the socket, and removes it. It prints
+`separated` only when the sealer found another user and the socket belongs to another user than this one. It prints
+`absent` with what the sealer found, `unmeasured` when the two disagree or the file could not be made, `unreachable`,
+or `not configured`. `doctor` exits degraded in every case. Its `available` list holds the checks that passed just now
+and the compiled commands. Local durable journal/CAS/MMR verification, restore checks and
 recovery are available. Supplied scenarios can replay exact economic lifecycles, conserved physical transitions and paired
 forecasts.
 
