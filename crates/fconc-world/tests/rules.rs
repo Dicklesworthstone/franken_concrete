@@ -313,9 +313,13 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
     Ok(())
 }
 
+/// The most loads that the finite engine takes at once.
+const AT_ONCE: usize = 256;
+
 /// The finite engine's own capacity code, asked whether the realized day fits: one bay a plant, one load a truck, one
-/// pour a site, and every pour of an order in its order.
-fn finite_engine_accepts(day: &Day, log: &[Event]) -> bool {
+/// pour a site, and every pour of an order in its order. A day with too many loads is shown to it in pairs of parts:
+/// everything has one slot, so uses that clash do so in a pair.
+fn finite_engine_accepts(day: &Day, log: &[Event]) -> Result<(), String> {
     let time = |seconds: i64| ConcreteTime(seconds * 1_000_000);
     let mut resources = BTreeMap::new();
     resources.extend((0..day.plants.len()).map(|n| (format!("plant {n}"), (Kind::Plant, 1))));
@@ -361,25 +365,37 @@ fn finite_engine_accepts(day: &Day, log: &[Event]) -> bool {
                 let trip = open.remove(&truck).expect("loading");
                 for (resource, end) in [(trip.plant, trip.depart), (trip.truck, at)] {
                     let window = Interval::new(trip.batch, end).expect("it takes time");
-                    commitments.push(Commitment { resource, window, slots: 1 });
+                    commitments.push((order, Commitment { resource, window, slots: 1 }));
                 }
             }
             _ => {}
         }
     }
     let window = |order: usize| Interval::new(time(day.orders[order].start), time(1_000_000)).expect("not empty");
-    let pours: Vec<_> = loads
-        .into_iter()
-        .map(|(order, loads)| Pour {
+    let long = loads.values().map(BTreeMap::len).sum::<usize>() > AT_ONCE;
+    let pairs: &[[usize; 2]] = if long { &[[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]] } else { &[[0, 1]] };
+    let parts = if long { 4 } else { 2 };
+    for pair in pairs {
+        let mine = |order: usize| pair.contains(&(order % parts));
+        let pours = loads.iter().filter(|(order, _)| mine(**order)).map(|(order, loads)| Pour {
             id: format!("order {order}"),
             pump: format!("pump {order}"),
-            window: window(order),
+            window: window(*order),
             max_gap_us: None,
-            loads: loads.into_values().collect(),
-        })
-        .collect();
-    let input = Instance { as_of: time(day.opens), resources, commitments, pours };
-    plan(&input).is_ok_and(|report| report.selection.iter().all(Option::is_some))
+            loads: loads.values().cloned().collect(),
+        });
+        let input = Instance {
+            as_of: time(day.opens),
+            resources: resources.clone(),
+            commitments: commitments.iter().filter(|(order, _)| mine(*order)).map(|(_, held)| held.clone()).collect(),
+            pours: pours.collect(),
+        };
+        let report = plan(&input).map_err(|refused| format!("the finite engine: {refused}"))?;
+        if !report.selection.iter().all(Option::is_some) {
+            return Err("the finite engine finds two uses of one thing at one time".into());
+        }
+    }
+    Ok(())
 }
 
 // ------------------------------------------------------------------------------------------- shrinking
@@ -455,10 +471,7 @@ fn lawful(day: &Day) -> Result<(), String> {
         }
     }
     audit(day, game.log())?;
-    if !finite_engine_accepts(day, game.log()) {
-        return Err("the finite engine finds two uses of one thing at one time".into());
-    }
-    Ok(())
+    finite_engine_accepts(day, game.log())
 }
 
 /// A day ends with every load delivered, or cancelled, or with no truck free before the plants closed.
@@ -672,7 +685,7 @@ fn full_days_keep_the_rules() {
         let day = Day::new(seed);
         let game = played(&day);
         audit(&day, game.log()).unwrap_or_else(|why| panic!("day {seed}: {why}"));
-        assert!(finite_engine_accepts(&day, game.log()), "day {seed}: the finite engine refuses it");
+        finite_engine_accepts(&day, game.log()).unwrap_or_else(|why| panic!("day {seed}: {why}"));
         let time = 8 * HOUR + 1_000 * seed as i64 % (9 * HOUR);
         let twin = played(&Day::with_other_future(seed, time, seed + 1_000));
         assert_eq!(until(game.log(), time), until(twin.log(), time), "day {seed} until {time}");
@@ -693,6 +706,28 @@ fn days_on_real_ground_keep_the_rules() {
         let left = below_the_ceiling(&day).unwrap_or_else(|why| panic!("day {seed} on real ground: {why}"));
         assert!(left > 0, "day {seed}: nobody runs a full day without waiting");
     }
+    a_clash_on_a_long_day_is_found(&Day::on(&ground, 0));
+}
+
+/// One second of overlap between two orders in one bay, for each pair of the parts in which the finite engine sees a
+/// long day.
+fn a_clash_on_a_long_day_is_found(day: &Day) {
+    let log = play(day.clone(), &mut Nearest).expect("keeps the rules").log().to_vec();
+    assert!(log.iter().filter(|event| event.what == What::Poured).count() > AT_ONCE, "this day is not long");
+    assert_eq!(finite_engine_accepts(day, &log), Ok(()));
+    let mut seen = BTreeSet::new();
+    for (n, event) in log.iter().enumerate().filter(|(_, event)| event.what == What::Loading) {
+        // The bay's last load left it in this very second.
+        let last = log[..n].iter().rfind(|last| last.what == What::Loaded && last.plant == event.plant);
+        let Some(last) = last.filter(|last| last.at == event.at) else { continue };
+        let [one, other] = [last, event].map(|event| event.order.expect("an order") % 4);
+        if one != other && seen.insert([one.min(other), one.max(other)]) {
+            let mut overlap = log.clone();
+            overlap[n].at -= 1;
+            assert!(finite_engine_accepts(day, &overlap).is_err(), "the finite engine misses {last} and {event}");
+        }
+    }
+    assert_eq!(seen.len(), 6, "{seen:?}");
 }
 
 // ------------------------------------------------------------------------------------------- every small case
@@ -894,7 +929,7 @@ fn the_auditor_and_the_finite_engine_refuse_changed_logs() {
 fn refuse_changed_logs(day: &Day) {
     let log = play(day.clone(), &mut Eager).expect("keeps the rules").log().to_vec();
     assert_eq!(audit(day, &log), Ok(()));
-    assert!(finite_engine_accepts(day, &log));
+    assert_eq!(finite_engine_accepts(day, &log), Ok(()));
     for (n, event) in log.iter().enumerate().filter(|(_, event)| event.truck.is_some()) {
         let mut without = log.clone();
         without.remove(n);
@@ -911,7 +946,7 @@ fn refuse_changed_logs(day: &Day) {
     let second = log.iter().rposition(|event| event.what == What::Loading && event.load == Some(1)).expect("two loads");
     let mut overlap = log.clone();
     overlap[second].at -= 1;
-    assert!(!finite_engine_accepts(day, &overlap));
+    assert!(finite_engine_accepts(day, &overlap).is_err());
 }
 
 #[test]

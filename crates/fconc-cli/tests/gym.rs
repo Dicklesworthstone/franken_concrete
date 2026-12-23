@@ -261,7 +261,7 @@ fn every_command_can_have_sites_that_test_the_slump() {
     let nearest = ["play", "--seed", "10000", "--dispatcher", "nearest"];
     let (_, one) = run(&[&nearest[..], &yes].concat(), 0);
     let (plain, no) = (run(&nearest, 0), run(&[&nearest[..], &["--slump-test", "no"]].concat(), 0));
-    assert_eq!(plain.0, no.0);
+    assert_eq!(at(&plain.1, &["data"]), at(&no.1, &["data"]));
     assert_eq!(whole(at(&one, &["data", "money", "total"])), earned);
     assert_ne!(at(&one, &["data", "money"]), at(&no.1, &["data", "money"]));
     assert_eq!(at(&one, &["data", "rules", "slump_test"]), &Json::Bool(true));

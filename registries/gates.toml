@@ -561,8 +561,8 @@ leg = "M0"
 from = "M0"
 section = "§30.11"
 commands = ["check-runtime-ids"]
-pass_rule = "On every target in registries/closure.toml: asupersync resolves to exactly 1 crates.io registry package identity pinned to 0.7.0 (510/511), 0 banned features (slim-runtime-profile, sqlite, kafka, nightly-outcome-try; 512), fconc-runtime is the sole workspace crate directly depending on asupersync and 0 non-runtime fconc-* production sources import asupersync or expose Cx (513), and crates/fconc-cli/src/app.rs invokes fconc_runtime::doctor_probe() (520)."
-prerequisites = ["crates/fconc-runtime/Cargo.toml", "crates/fconc-runtime/src/lib.rs", "crates/fconc-cli/src/app.rs", "registries/closure.toml"]
+pass_rule = "On every target in registries/closure.toml: asupersync resolves to exactly 1 crates.io registry package identity pinned to 0.7.0 (510/511), 0 banned features (slim-runtime-profile, sqlite, kafka, nightly-outcome-try; 512), fconc-runtime is the sole workspace crate directly depending on asupersync and 0 non-runtime fconc-* production sources import asupersync or expose Cx (513), and crates/fconc-cli/src/app/doctor.rs invokes fconc_runtime::doctor_probe() (520)."
+prerequisites = ["crates/fconc-runtime/Cargo.toml", "crates/fconc-runtime/src/lib.rs", "crates/fconc-cli/src/app/doctor.rs", "registries/closure.toml"]
 data_clock = "none: every PR"
 ie_allowed = false
 kill = "KILL-AS (pinned asupersync =0.7.0 cannot resolve cleanly on stable 1.95.0)"

@@ -4,8 +4,9 @@
     python3 -I tools/readme_examples.py [--build] [--out DIR] [--list]
 
 Each command runs as written, on the built binaries, and must exit 0 or as `EXITS` says. Then every number in the
-section's text must stand in what its commands printed or in an input file they name, to the decimals the text gives. A
-number that comes from elsewhere is named in `ELSEWHERE` with its source; an entry that is no longer needed is an error.
+section's text must stand in what its commands printed or in an input file they name, to the decimals the text gives, or
+be a code that the registry lets one of its commands refuse with. A number that comes from elsewhere is named in
+`ELSEWHERE` with its source; an entry that is no longer needed is an error.
 
 It does not check whole numbers below 100 or years, nor whether a right number stands beside the right words. The last
 line says how many of the checked numbers it would have noticed if the text gave each one unit more in its last place.
@@ -17,6 +18,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 from fractions import Fraction
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -38,10 +40,59 @@ ELSEWHERE = {
         "86,100": "archive/twin/ash.json: what Montour sold",
     },
     "Look up the weather a plant really had": {
-        "100": "archive/twin/plants.json: its rows",
         "170": "NOAA's file of one station: a reading that test_weather_table.py plants too",
         "1.1": "tools/twin/weather_daily.py: 2 degrees Fahrenheit",
         "19,827": "tools/twin/weather_daily.py: the days it compared",
+    },
+    "Dispatch a simulated ready-mix day": {
+        "110": "the `materials` line of 200 days: 940 cubic yards a day, in trucks of 8.5",
+    },
+    "Dispatch on a real map": {
+        "1.3": "crates/fconc-world/CONTRACT.md: the row `Drives`",
+    },
+    "List the real US cement plants": {
+        "10.8": "the second command's `nearest`: 10787 metres",
+        "806,015.6": "archive/twin/plants.json: Newberry's `co2_2023_t`",
+        "0.715": "archive/twin/plants.json: Florida's `co2_per_clinker` in `districts`",
+        "2.1": "the same row's `gj_per_t_if`: 2.13 on bituminous coal",
+        "4,888": "archive/twin/plants.json: the hours of Mitchell's stack",
+        "123": "archive/twin/plants.json: `stacks_2023` of `plants` (118) and of `kilns_closed` (5)",
+        "119": "those of the 123 with more than 0 `hours`",
+        "97,942": "archive/twin/plants.json: NOX in `emissions_2023`, added over the plants whose `kiln` is observed",
+        "2,962": "the same for mercury, 7439976",
+    },
+    "List the real US cement terminals": {
+        "200": "archive/twin/terminals.json: the positions of the three, 97, 101 and 196 metres apart",
+    },
+    "Audit every supplied load limit": {
+        "58,600": "crates/fconc-core/tests/load_limits.rs: the load on four axles",
+        "69,950": "crates/fconc-core/tests/load_limits.rs: the load on five axles",
+    },
+    "Replay load-water adjustments and physical observations": {
+        "1,024": "crates/fconc-cli/src/app/adjustment/input.rs: the longest event id",
+    },
+    "Keep load qualification through rolling revisions": {
+        "8,192": "crates/fconc-cli/src/app/dispatch_plan/replan/qualified.rs: MAX_CANDIDATES",
+        "32,768": "the same file: MAX_CONSTRAINTS",
+        "131,072": "the same file: MAX_EVIDENCE_ITEMS",
+    },
+    "Audit driver hours from complete supplied histories": {
+        "60/7": "49 CFR 395.3(b)(1): 60 hours on duty in 7 days",
+        "70/8": "49 CFR 395.3(b)(2): 70 hours on duty in 8 days",
+    },
+    "Replay complete supplied scenarios": {
+        "4096": "crates/fconc-cli/src/app/scenario.rs: MAX_ITEMS",
+    },
+    "Persist conserved inventory": {
+        "4096": "crates/fconc-ledger/src/conservation/persistence.rs: MAX_ITEMS",
+    },
+    "Inspect the public forecast lanes": {
+        "422": "archive/forecasts/lanes.json on that day: its `registrations`, added",
+        "1.2": "tools/week1/test_bids_preledger.py: what the forecast gains on 1,077 past months",
+    },
+    "Functional library slices": {
+        "1,000,000": "10,000 quanta in a cent and 100 cents in a dollar",
+        "10,000": "a yen is its own minor unit",
     },
 }
 
@@ -98,10 +149,19 @@ def held(text):
     out = {abs(Fraction(n)) for n in set(re.findall(r"(?<![\w.])-?\d+(?:\.\d+)?(?![\w.]|\.\d)", text))}
     if '"unit":"thousand short tons"' in text:
         out |= {1000 * n for n in out}
+    if "half cubic yards, cents" in text:  # the gym's averages, which have decimals
+        out |= {n / 100 for n in out if n.denominator > 1}
+    out |= {abs(Fraction(int(n), 10**9)) for n in re.findall(r'_ug":\s*"(-?\d+)"', text)}  # kilograms
     pairs = re.findall(r'"numerator":\s*"(-?\d+)",\s*"denominator":\s*"(\d+)"', text)
     pairs += [(n, d) for d, n in re.findall(r'"denominator":\s*"(\d+)",\s*"numerator":\s*"(-?\d+)"', text)]
     pairs += re.findall(r"(?<![\w./])-?(\d+)/(\d+)(?![\w/])", text)
     return out | {abs(Fraction(int(n), int(d))) for n, d in set(pairs) if int(d)}
+
+
+def refusals(line, verbs):
+    """The codes that the registry lets the command's verb refuse with."""
+    words = line.split()[1:]
+    return {Fraction(code) for name, codes in verbs.items() if words[:len(name.split())] == name.split() for code in codes}
 
 
 def shown(value, decimals, values):
@@ -125,6 +185,8 @@ def main():
         what = ["-p", "fconc-cli", "-p", "fconc-core", "-p", "fconc-ledger", "--bins", "--examples"]
         subprocess.run(["cargo", "build", "--locked", "-j", "1", *what], cwd=ROOT, check=True)
     built = pathlib.Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "target").resolve() / "debug"
+    registry = tomllib.loads((ROOT / "registries/verbs.toml").read_text())["verb"]
+    verbs = {verb["name"]: verb["refusals"] for verb in registry}
     env = {**os.environ, "PATH": f"{built}:{built / 'examples'}:{os.environ['PATH']}"}
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
@@ -134,7 +196,7 @@ def main():
         for entry in ROOT.iterdir():
             (pathlib.Path(home) / entry.name).symlink_to(entry)
         for heading, commands, prose in found:
-            texts = []
+            texts, codes = [], set()
             for command in commands:
                 *setting, line = command.split("; ")
                 line = EXAMPLE.sub(r"\1", CLI.sub("fconc", line))
@@ -146,8 +208,9 @@ def main():
                 want = next((code for part, code in EXITS.items() if part in line), 0)
                 if p.returncode != want:
                     wrong.append(f"{heading}: `{line}` exited {p.returncode}, not {want}: {(p.stdout + p.stderr)[-300:]}")
+                codes |= refusals(line, verbs)
                 texts += [line, p.stdout, *((ROOT / name).read_text() for name in INPUT.findall(line))]
-            values = set().union(*map(held, texts))
+            values = codes.union(*map(held, texts))
             for number, (value, decimals) in stated(prose).items():
                 if shown(value, decimals, values):
                     checked += 1

@@ -21,7 +21,7 @@ README = """# Toy
 ## Means
 
 The floor is **4,898 psi**, a rise of 0.32%, and `fconc yield audit --input fixtures/toy.json` gives 11/250 of a tonne.
-Year 2023 and 30 tests are not checked.
+Year 2023 and 30 tests are not checked. A target below the floor refuses 131.
 
 ```bash
 name=4000
@@ -32,6 +32,16 @@ name=4000
 ## Nothing to run
 
 It claims 777 things.
+"""
+VERBS = """[[verb]]
+name = "quality fcr"
+refusals = ["131", "320"]
+[[verb]]
+name = "quality"
+refusals = []
+[[verb]]
+name = "ledger verify"
+refusals = ["132"]
 """
 PROGRAM = """#!/bin/sh
 case "$*" in
@@ -50,6 +60,8 @@ class ReadmeExamples(unittest.TestCase):
             (root / "README.md").write_text(readme)
             (root / "fixtures").mkdir()
             (root / "fixtures/toy.json").write_text("{}")
+            (root / "registries").mkdir()
+            (root / "registries/verbs.toml").write_text(VERBS)
             (root / "built/debug/examples").mkdir(parents=True)
             (root / "built/debug/fconc").write_text(PROGRAM)
             (root / "built/debug/fconc").chmod(0o755)
@@ -67,11 +79,11 @@ class ReadmeExamples(unittest.TestCase):
     def test_a_right_readme_passes_and_the_script_says_how_much_it_would_notice(self):
         code, said = self.run_on(README)
         self.assertEqual(code, 0, said)
-        self.assertIn("2 commands in 1 sections, 3 numbers found, 0 wrong", said)
-        self.assertIn("3 of the 3 would be noticed one unit higher", said)
+        self.assertIn("2 commands in 1 sections, 4 numbers found, 0 wrong", said)
+        self.assertIn("4 of the 4 would be noticed one unit higher", said)
 
     def test_each_wrong_result_is_named(self):
-        for right, wrong in (("4,898", "4,899"), ("0.32%", "0.33%"), ("11/250", "13/250")):
+        for right, wrong in (("4,898", "4,899"), ("0.32%", "0.33%"), ("11/250", "13/250"), ("131", "132")):
             code, said = self.run_on(README.replace(right, wrong))
             self.assertEqual(code, 8)
             self.assertIn(f"Means: no command shows {wrong.rstrip('%')}\n", said)
@@ -95,6 +107,13 @@ class ReadmeExamples(unittest.TestCase):
         for held, right in (("12498589", True), ("12449999", False), ("12.5", False), ("12550001", False)):
             self.assertEqual(bool(examples.shown(*said["12.5 million"], examples.held(f'"ytd":"{held}"'))), right, held)
         self.assertIn(Fraction(12_498_600), examples.held('{"unit":"thousand short tons","sold":"12498.6"}'))
+
+    def test_cents_and_micrograms_are_compared_as_dollars_and_kilograms(self):
+        gym = '{"units":"seconds since midnight, metres, half cubic yards, cents","mean":"2553582.56"}'
+        for dollars, right in ((25_536, True), (25_535, False), (25_537, False)):
+            self.assertEqual(bool(examples.shown(Fraction(dollars), 0, examples.held(gym))), right, dollars)
+        self.assertNotIn(Fraction("25535.8256"), examples.held('{"mean":"2553582.56"}'))
+        self.assertIn(Fraction(10_000), examples.held('"mass_ug": "10000000000000"'))
 
     def test_digests_ids_and_dates_are_not_numbers(self):
         self.assertEqual(examples.stated("BD-103, FCONC-REF-131, 2026-10-31, [x](a/150.html), C94-21, 12, v1.2.3"), {})

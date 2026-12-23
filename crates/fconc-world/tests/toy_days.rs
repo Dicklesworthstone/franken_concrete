@@ -269,6 +269,8 @@ fn optimum(pours: [Pour; 2], fleet: u8, known: &mut HashMap<[Pour; 2], f64>) -> 
 
 /// A pour whose trips are known: for each truck on the road, how long ago it left and how long it takes.
 type Known = (Pour, [(u8, u8); 4]);
+/// How many trucks go out now, from the fleet, the pour and the trips.
+type Rule = fn(u8, &Pour, &[u8]) -> u8;
 
 /// A solver that knows every trip in advance and pays `weight` times its surprises.
 struct Foresight<'a> {
@@ -530,7 +532,7 @@ fn fixed_days_equal_the_reference() {
             let ours = foresight(ONE, [&trips, &[]], estimate, weight, ENOUGH);
             assert!((ours - theirs).abs() < ROUNDING, "{trips:?}, weight {weight}: {ours}, and {theirs} in Python");
         }
-        let rules: [fn(u8, &Pour, &[u8]) -> u8; 3] = [rolling, greedy, peeking];
+        let rules: [Rule; 3] = [rolling, greedy, peeking];
         for ((rule, name), theirs) in rules.into_iter().zip(["rolling", "greedy", "peeking"]).zip(played) {
             let (cost, surprise, _) = play(&trips, estimate, |e, pour, trips| rule(e.fleet, pour, trips));
             let same = (cost - theirs.0).abs() < ROUNDING && (surprise - theirs.1).abs() < ROUNDING;

@@ -6,7 +6,9 @@ use std::path::{Path, PathBuf};
 use fconc_core::det::ToolchainPin;
 use fconc_core::gaterec::harness::GateSpec;
 use fconc_core::gaterec::json::Json;
-use xtask::head_gate::{COMMIT_INPUT, STEPS, check_head_green, check_rec_keep, closed_gates, python_step};
+use xtask::head_gate::{
+    COMMIT_INPUT, STEPS, check_head_green, check_rec_keep, closed_gates, python_step, python_steps,
+};
 use xtask::{CheckRun, GateRow, Violation, load_members, write_record};
 
 const COMMIT: &str = "aaaaaaaaaabbbbbbbbbbccccccccccdddddddddd";
@@ -74,7 +76,8 @@ fn a_run_with_every_step_green_passes() {
     let run = judge(&[]);
     assert_eq!(run.violations, []);
     let text: Vec<&str> = run.arith.iter().map(|(_, t)| t.as_str()).collect();
-    assert_eq!(text[0], format!("9 of 9 steps green at {COMMIT}; 9 required; pass rule: all"));
+    let all = STEPS.len() + packages().len() + python().len();
+    assert_eq!(text[0], format!("{all} of {all} steps green at {COMMIT}; {all} required; pass rule: all"));
     assert_eq!(
         text[1],
         "17 tests passed; 2 of 3 packages and 1 Python files have tests; pass rule: each runs at least 1"
@@ -249,16 +252,13 @@ fn a_deleted_edited_or_misfiled_record_fails() {
 fn e2e_check_head_green_binary() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
     let packages: Vec<(String, bool)> = load_members(root).unwrap().into_iter().map(|m| (m.name, true)).collect();
-    let mut week1: Vec<String> = std::fs::read_dir(root.join("tools/week1"))
-        .unwrap()
-        .map(|e| e.unwrap().file_name().into_string().unwrap())
-        .filter_map(|n| Some(n.strip_suffix(".py")?.to_owned()))
-        .filter(|n| n.starts_with("test_"))
-        .collect();
-    week1.sort();
+    let python = python_steps(root);
+    for step in ["crates.fconc-world.reference.test_load", "tools.test_quick_types", "tools.week1.test_capture"] {
+        assert!(python.contains(&format!("py-{step}")), "{step}: {python:?}");
+    }
     let xtask = |name: &str, put: &[Json], more: &[&str]| {
         let dir = scratch(name);
-        std::fs::write(dir.join("run.json"), run_json(COMMIT, &packages, &week1, put)).unwrap();
+        std::fs::write(dir.join("run.json"), run_json(COMMIT, &packages, &python, put)).unwrap();
         let out = std::process::Command::new(env!("CARGO_BIN_EXE_xtask"))
             .args(["check-head-green", "--run", dir.join("run.json").to_str().unwrap()])
             .args(["--records", dir.to_str().unwrap()])

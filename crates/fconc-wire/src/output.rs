@@ -1,9 +1,6 @@
 //! Discovery outputs derived from the executable verb registry and generated refusal enum.
 
-use crate::{
-    Json,
-    verbs::{ALL, Verb},
-};
+use crate::{Json, verbs::ALL};
 use fconc_core::refusal::RefusalCode;
 
 /// A discovery or read-only diagnostic document; physical quality outputs use their own typed structures.
@@ -134,7 +131,6 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "as_of_us", "report_horizon_us", "status", "protocol", "tests", "cases", "case_aliases",
             "case_events", "synthetic_identity_map", "limitations",
         ],
-        "FMT-QUALITY-INVESTIGATION-IN-1" => Verb::QualityInvestigate.spec().arguments,
         "FMT-QUALITY-INVESTIGATION-OUT-1" => &[
             "scope",
             "maturity",
@@ -157,7 +153,6 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "supplied",
             "limitations",
         ],
-        "FMT-SOURCES-AVAILABILITY-IN-1" => Verb::SourcesAvailability.spec().arguments,
         "FMT-SOURCES-AVAILABILITY-OUT-1" => &[
             "schema",
             "scope",
@@ -178,7 +173,6 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "input",
             "limitations",
         ],
-        "FMT-SOURCES-AUDIT-IN-1" => Verb::SourcesAudit.spec().arguments,
         "FMT-SOURCES-AUDIT-OUT-1" => &[
             "schema",
             "scope",
@@ -198,9 +192,6 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "violations",
             "limitations",
         ],
-        "FMT-ECON-REPLAY-IN-1" => Verb::EconReplay.spec().arguments,
-        "FMT-LEDGER-AUDIT-IN-1" => Verb::LedgerAudit.spec().arguments,
-        "FMT-FORECAST-REPLAY-1" => Verb::ForecastReplay.spec().arguments,
         "FMT-ECON-REPLAY-OUT-1" => &[
             "scope",
             "input_status",
@@ -284,7 +275,6 @@ pub fn schema_json(id: &str) -> Option<Json> {
         "FMT-QUALITY-EVALUATE-OUT-1" => {
             &["scope", "rule", "protocol", "tests", "trend_episode_count", "trend_episodes", "limitation"]
         }
-        "FMT-QUALITY-CORES-IN-1" => Verb::QualityCores.spec().arguments,
         "FMT-QUALITY-CORES-OUT-1" => &[
             "scope",
             "maturity",
@@ -301,10 +291,6 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "mean_meets_threshold",
             "minimum_meets_threshold",
         ],
-        "FMT-FORECAST-SCORE-IN-1" => Verb::ForecastScore.spec().arguments,
-        "FMT-LEDGER-VERIFY-IN-1" => Verb::LedgerVerify.spec().arguments,
-        "FMT-LEDGER-RESTORE-VERIFY-IN-1" => Verb::LedgerRestoreVerify.spec().arguments,
-        "FMT-LEDGER-RECOVER-IN-1" => Verb::LedgerRecover.spec().arguments,
         "FMT-LEDGER-VERIFY-OUT-1" | "FMT-LEDGER-RESTORE-VERIFY-OUT-1" => &[
             "scope",
             "store",
@@ -356,9 +342,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "direction",
             "limitation",
         ],
-        "FMT-KILN-CLINKER-IN-1" => Verb::KilnClinker.spec().arguments,
         "FMT-KILN-CLINKER-OUT-1" => &["scope", "route", "basis", "result", "limitation"],
-        "FMT-KILN-CALCINE-IN-1" => Verb::KilnCalcine.spec().arguments,
         "FMT-KILN-CALCINE-OUT-1" => &["scope", "solids", "co2", "carbon", "limitation"],
         "FMT-MARKET-RESERVE-IN-1" => &["schema", "plant_window", "terms", "award_probabilities"],
         "FMT-MARKET-RESERVE-OUT-1" => &[
@@ -388,7 +372,6 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "input_digest", "nominal_usd_year", "water_model", "limits",
             "solve_status", "verified_optimal", "batch", "limitation",
         ],
-        "FMT-MIX-CHECK-IN-1" => Verb::MixCheck.spec().arguments,
         "FMT-MIX-CHECK-OUT-1" => &[
             "scope", "input_digest", "recipe_digest", "nominal_usd_year", "water_model", "limits",
             "feasible", "verified_optimal", "candidate_cost_usd", "verified_lower_bound_usd",
@@ -547,7 +530,6 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "draw_cost_usd",
             "constraints",
         ],
-        "FMT-DISPATCH-RESERVATIONS-IN-1" => Verb::DispatchReservations.spec().arguments,
         "FMT-DISPATCH-RESERVATIONS-OUT-1" => &[
             "scope",
             "input_digest",
@@ -558,7 +540,6 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "availability",
             "limitation",
         ],
-        "FMT-BATCH-WATER-IN-1" => Verb::BatchWater.spec().arguments,
         "FMT-BATCH-WATER-OUT-1" => &[
             "scope",
             "aggregate_correction",
@@ -599,7 +580,6 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "unique_events", "duplicate_events", "refused_measured_events", "events", "measured",
             "physical", "admitted_records", "sample_receipts", "actual_additions", "limitation",
         ],
-        "FMT-LOAD-CHECK-IN-1" => Verb::LoadCheck.spec().arguments,
         "FMT-LOAD-CHECK-OUT-1" => &[
             "scope",
             "stage",
@@ -628,7 +608,6 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "binding_constraint",
             "limitation",
         ],
-        "FMT-ENVELOPE-VERIFY-IN-1" => Verb::EnvelopeVerify.spec().arguments,
         "FMT-ENVELOPE-VERIFY-OUT-1" => &[
             "verified",
             "mode",
@@ -645,7 +624,6 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "next_actions_count",
             "receipts_count",
         ],
-        "FMT-TIME-PROJECT-IN-1" => Verb::TimeProject.spec().arguments,
         "FMT-TIME-PROJECT-OUT-1" => &[
             "schema",
             "scope",
@@ -678,7 +656,14 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "receipts",
             "x-fconc-untrusted",
         ],
-        _ => &[],
+        "FMT-ORIENT-OUT-1" => &["status", "scope", "start", "quality_season", "unimplemented"],
+        "FMT-CAPABILITIES-OUT-1" => &["milestone", "scope", "verbs"],
+        "FMT-DOCTOR-OUT-1" => &["status", "runtime", "sealer", "ledger", "toolchain", "available"],
+        "FMT-REFUSAL-OUT-1" => {
+            &["code", "name", "exit", "effect_state", "fix_cmd_template", "fix_hint", "section"]
+        }
+        // Without an --input file of its own, a command takes what stands on its command line.
+        _ => ALL.iter().find(|verb| verb.spec().input_schema == id).map(|verb| verb.spec().arguments).unwrap_or_default(),
     };
     let mut fields = vec![
         ("id", Json::str(id)),
@@ -735,6 +720,11 @@ pub fn schema_json(id: &str) -> Option<Json> {
     if ALL.iter().any(|verb| verb.spec().output_schema == id && verb.spec().exits.contains(&4)) {
         fields.push(("degraded", Json::str(
             "A degraded answer (exit 4) also has `degraded_reason`, in words.",
+        )));
+    }
+    if id == "FMT-ROBOT-DOCS-OUT-1" {
+        fields.push(("answers", Json::str(
+            "`guide` has a list for each kind of input, `schema ID` has `fields` and notes on them, `exit-codes` has `exits`, and `refusals` has `active` and `retired`.",
         )));
     }
     if id == "FMT-DISPATCH-ECONOMICS-IN-1" {
@@ -850,7 +840,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
     }
     if id == "FMT-MIRROR-VERIFY-OUT-1" {
         fields.push(("files_fields", Json::str(
-            "One row for each file of the capture manifest. `state` is Good, NotChecked (kept outside the repository, and --objects was not given) or Lost (recorded as lost, with the cause in `loss`). `checked_by` names the hash that agreed: SHA-256, or BLAKE3 for a file over 64 MiB. A missing file refuses FCONC-REF-272 and a changed one FCONC-REF-222; either refusal names all the files.",
+            "One row for each file of the capture manifest. `state` is Good, NotChecked (kept outside the repository, and --objects was not given) or Lost (recorded as lost, with the cause in `loss`). `checked_by` names the hash that agreed: SHA-256, or BLAKE3 for a file over 64 MiB. A missing file refuses SnapshotMissingFromCas and a changed one DigestMismatch; either refusal names all the files.",
         )));
     }
     if id == "FMT-TWIN-AIR-OUT-1" {

@@ -4,7 +4,7 @@
 //! the sites again with other code, compares positions with counties, and plants the mistakes of `FX-TWIN-RMX-01`. The
 //! gate runs both and adds the committed list up itself.
 //!
-//! How many ready-mix plants the country has is not answered, and not checked here (FCONC-REF-820). The table's own
+//! How many ready-mix plants the country has is not answered, and not checked here (plan §34.6). The table's own
 //! `checks` say how the list compares with Census's counts and with the plants that reported to OSHA.
 
 use std::collections::{BTreeMap, BTreeSet};

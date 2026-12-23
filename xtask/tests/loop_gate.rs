@@ -102,7 +102,8 @@ fn a_load_test_that_failed_or_never_ran_is_named() {
 
 #[test]
 fn a_profit_above_the_ceiling_and_luck_that_leans_are_named() {
-    let printed: Result<String, String> = Ok(TOY_DAYS.iter().map(|name| format!("test {name} ... ok\n")).collect());
+    let names: String = TOY_DAYS.iter().map(|name| format!("test {name} ... ok\n")).collect();
+    let printed = Ok(names.clone());
     let played = play_limits(REPORTED);
     let run = check_day_ceiling(&printed, &played);
     assert!(run.violations.is_empty(), "{:?}", run.violations);
@@ -121,7 +122,7 @@ fn a_profit_above_the_ceiling_and_luck_that_leans_are_named() {
     assert_eq!(failures(&check_day_ceiling(&printed, &Ok(short))), ["ReportedDaysMissing"]);
     assert_eq!(failures(&check_day_ceiling(&printed, &Err("day 3".to_owned()))), ["ReportedDaysMissing"]);
 
-    let failed = printed.expect("a list of names").replace("test both_optima ... ok", "test both_optima ... FAILED");
+    let failed = names.replace("test both_optima ... ok", "test both_optima ... FAILED");
     assert_eq!(failures(&check_day_ceiling(&Ok(failed), &Ok(days))), ["ToyDayNotChecked"]);
     let source = include_str!("../../crates/fconc-world/tests/toy_days.rs");
     for name in TOY_DAYS {

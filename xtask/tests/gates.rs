@@ -3355,7 +3355,7 @@ fn gate_econ_01_the_economic_boundary() {
 #[test]
 fn int_as_001_runtime_identities_confinement_and_call_site() {
     use xtask::closure_gate::{metadata_for, parse_rows};
-    use xtask::runtime_gate::check_runtime_ids;
+    use xtask::runtime_gate::{DOCTOR, check_runtime_ids};
     let root = root();
     let closures = std::fs::read_to_string(root.join("registries/closure.toml")).unwrap();
     let (targets, _) = parse_rows(&closures).unwrap();
@@ -3375,7 +3375,17 @@ fn int_as_001_runtime_identities_confinement_and_call_site() {
     bad_files.push(("crates/fconc-wire/src/planted_leak.rs".to_owned(), "pub fn bad(cx: &Cx) {}\n".to_owned()));
     let neg = check_runtime_ids(&metadata, &bad_files).unwrap();
     assert!(neg.violations.iter().any(|v| v.code == "FCONC-REF-513"), "{:?}", neg.violations);
-    record_pair("INT-AS-001", "int-as-001", &["crates/fconc-runtime/src/lib.rs", "crates/fconc-cli/src/app.rs"], &pos, &neg);
+    // Without the call in `fconc doctor`, or with the call only in a string, nothing reaches the runtime.
+    const CALL: &str = "fconc_runtime::doctor_probe()";
+    for planted in ["probe()".to_owned(), format!("\"{CALL}\"")] {
+        let mut silent = files.clone();
+        let doctor = silent.iter_mut().find(|(path, _)| path == DOCTOR).expect("the file of `fconc doctor`");
+        assert!(doctor.1.contains(CALL));
+        doctor.1 = doctor.1.replace(CALL, &planted);
+        let codes: Vec<_> = check_runtime_ids(&metadata, &silent).unwrap().violations.iter().map(|v| v.code).collect();
+        assert_eq!(codes, ["FCONC-REF-520"], "{planted}");
+    }
+    record_pair("INT-AS-001", "int-as-001", &["crates/fconc-runtime/src/lib.rs", DOCTOR], &pos, &neg);
 }
 
 #[test]

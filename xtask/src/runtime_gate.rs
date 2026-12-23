@@ -8,14 +8,16 @@
 //! - `fconc-runtime` is the sole workspace crate directly depending on `asupersync` (`INV-SUB-3`) and
 //!   no `fconc-*` non-test source outside `crates/fconc-runtime/src/` imports `asupersync` or exposes
 //!   `Cx` in type signatures (`INV-SUB-4`, refuses `FCONC-REF-513`);
-//! - the reached non-test call-site census confirms `crates/fconc-cli/src/app.rs` invokes
-//!   `fconc_runtime::doctor_probe()` (`ADR-SUB-06`, refuses `FCONC-REF-520`).
+//! - the reached non-test call-site census confirms that `fconc doctor`, in `crates/fconc-cli/src/app/doctor.rs`,
+//!   invokes `fconc_runtime::doctor_probe()` (`ADR-SUB-06`, refuses `FCONC-REF-520`).
 
 use crate::closure_gate::parse_metadata;
 use crate::qty_gate::production_lines;
 
 use super::{CheckRun, violation};
 
+/// The file of `fconc doctor`, which has to ask the runtime.
+pub const DOCTOR: &str = "crates/fconc-cli/src/app/doctor.rs";
 /// Canonical crates.io registry source string in `cargo metadata`.
 pub const CRATES_IO_SOURCE: &str = "registry+https://github.com/rust-lang/crates.io-index";
 
@@ -153,7 +155,7 @@ pub fn check_runtime_ids(metadata: &[(String, String)], files: &[(String, String
                 leaks += 1;
                 run.violations.push(violation(CONFINE, format!("{path}:{line_no}: {reason}")));
             }
-            if path == "crates/fconc-cli/src/app.rs"
+            if path == DOCTOR
                 && strip_string_literals(line).contains("fconc_runtime::doctor_probe(")
             {
                 doctor_call_sites += 1;
@@ -163,7 +165,7 @@ pub fn check_runtime_ids(metadata: &[(String, String)], files: &[(String, String
     if doctor_call_sites == 0 {
         run.violations.push(violation(
             CENSUS,
-            "crates/fconc-cli/src/app.rs does not call fconc_runtime::doctor_probe() (ADR-SUB-06)".to_owned(),
+            format!("{DOCTOR} does not call fconc_runtime::doctor_probe() (ADR-SUB-06)"),
         ));
     }
 

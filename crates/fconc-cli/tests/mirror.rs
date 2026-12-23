@@ -59,7 +59,7 @@ fn the_catalog_lists_every_source_with_what_the_archive_holds() {
     let response = run(&["catalog"], 0);
     let data = field(&response, "data");
     let sources = items(field(data, "sources"));
-    assert_eq!(sources.len(), REGISTRY.matches("[[source]]").count());
+    assert_eq!(sources.len(), REGISTRY.lines().filter(|line| line.trim() == "[[source]]").count());
     assert_eq!(number(field(data, "sources_in_registry")), sources.len() as u64);
     assert_eq!(field(field(&response, "anchor"), "as_of"), field(data, "last_evidence_us"));
     let source = |id: &str| sources.iter().find(|row| text(field(row, "source_id")) == id).unwrap();

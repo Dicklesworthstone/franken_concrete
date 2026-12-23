@@ -124,5 +124,5 @@ fn only_what_fits_is_poured() {
 #[should_panic(expected = "the sites tested another concrete")]
 fn another_concrete_than_the_tested_one_is_refused() {
     let game = played(Day::new(1), &mut Nearest);
-    loads(game.day(), game.log(), &Setting { retarder: true, ..Setting::default() });
+    let _ = loads(game.day(), game.log(), &Setting { retarder: true, ..Setting::default() });
 }

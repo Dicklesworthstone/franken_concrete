@@ -11,6 +11,7 @@
 //! that), or that a record's input digests match the commit, which needs git history and is not checked here.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 use fconc_core::blake3::hash_bytes;
 use fconc_core::gaterec::json::Json;
@@ -58,6 +59,24 @@ pub fn python_step(path: &str) -> Option<String> {
     let stem = path.strip_suffix(".py")?;
     let name = stem.rsplit('/').next()?;
     name.starts_with("test_").then(|| format!("py-{}", stem.replace('/', ".")))
+}
+
+/// The steps of all Python test files under `root`, by [`python_step`], in the order of their paths.
+#[must_use]
+pub fn python_steps(root: &Path) -> Vec<String> {
+    let mut steps = Vec::new();
+    let mut folders: Vec<PathBuf> = PYTHON.iter().map(|top| root.join(top)).collect();
+    while let Some(folder) = folders.pop() {
+        for path in std::fs::read_dir(&folder).into_iter().flatten().flatten().map(|entry| entry.path()) {
+            if path.is_dir() {
+                folders.push(path);
+            } else if let Ok(path) = path.strip_prefix(root) {
+                steps.extend(python_step(&path.display().to_string()));
+            }
+        }
+    }
+    steps.sort();
+    steps
 }
 
 /// `GATE-HEAD-GREEN-01` over the text of a `run.json`. `packages` lists every workspace package and whether its

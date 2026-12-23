@@ -7,8 +7,10 @@
 //! - the exit is one of the verb's registered exit classes, and never 2: an example the CLI cannot parse is broken;
 //! - a refusal is one of the verb's registered refusals;
 //! - on success, and on a degraded answer (exit 4), `data` carries exactly the fields `fconc robot-docs schema <output
-//!   schema>` documents, where the robot docs list any: the fields every answer has, with whole groups of the
-//!   `conditional_fields`; or, where the docs list `variants`, the fields of the variant that `data.schema` names.
+//!   schema>` documents: the fields every answer has, with whole groups of the `conditional_fields`; or, where the docs
+//!   list `variants`, the fields of the variant that `data.schema` names. Only `robot-docs` itself lists none.
+//!
+//! Every input schema lists the arguments or the fields of the input, unless the verb takes none.
 //!
 //! Every documented group and variant is met at least once, by an example or by `ALSO`.
 //!
@@ -72,7 +74,10 @@ fn keys(value: Option<&Json>) -> Option<BTreeSet<String>> {
     }
 }
 
-/// What the binary documents about one output's fields. `always` is empty where the robot docs list none.
+/// The one output whose fields the robot docs don't list: their own, which differ from topic to topic.
+const NO_FIELDS: &str = "FMT-ROBOT-DOCS-OUT-1";
+
+/// What the binary documents about one output's fields.
 #[derive(Default)]
 struct Fields {
     always: BTreeSet<String>,
@@ -195,7 +200,7 @@ fn departures(
         }
         None => out.push("no refusal field".to_owned()),
     }
-    if carries_data(&value) && !data.always.is_empty() {
+    if carries_data(&value) && spec.output_schema != NO_FIELDS {
         let got = value.get("data").unwrap_or(&Json::Null);
         out.extend(data.check(spec.output_schema, got, exit == 4, met));
     }
@@ -236,8 +241,9 @@ fn run_examples(spec: &VerbSpec, envelope: &BTreeSet<String>) -> Ran {
         assert_eq!(words.first().map(String::as_str), Some("fconc"), "{example}");
         let (exit, stdout) = fconc(&words[1..]);
         ran.examples += 1;
-        ran.checked_data +=
-            usize::from(!data.always.is_empty() && Json::parse(stdout.trim()).is_ok_and(|value| carries_data(&value)));
+        ran.checked_data += usize::from(
+            spec.output_schema != NO_FIELDS && Json::parse(stdout.trim()).is_ok_and(|value| carries_data(&value)),
+        );
         let found = departures(spec, exit, &stdout, envelope, &data, &mut ran.met);
         ran.departures.extend(found.into_iter().map(|p| format!("`{example}`: {p}")));
     }
@@ -271,6 +277,16 @@ fn run_out_of_pivots(verb: Verb, fixture: &str, envelope: &BTreeSet<String>) -> 
         }
     }
     panic!("{}: no pivot limit up to 128 leaves a feasible recipe that is not proved cheapest", spec.name);
+}
+
+#[test]
+fn only_an_input_without_arguments_has_no_fields() {
+    for spec in ALL.iter().map(|verb| verb.spec()) {
+        let input = documented(spec.input_schema);
+        assert_eq!(input.always.is_empty(), spec.arguments.is_empty(), "{}", spec.input_schema);
+        let output = documented(spec.output_schema);
+        assert_eq!(output.always.is_empty(), spec.output_schema == NO_FIELDS, "{}", spec.output_schema);
+    }
 }
 
 /// The commands share nothing, so four run at a time.

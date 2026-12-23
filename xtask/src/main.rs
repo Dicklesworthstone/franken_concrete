@@ -948,17 +948,7 @@ fn run() -> Result<i32, String> {
                         (m.name.clone(), source_files(&m.dir).iter().chain(&tests).any(|p| has_test(p)))
                     })
                     .collect();
-                let mut python = Vec::new();
-                let mut folders: Vec<PathBuf> = head_gate::PYTHON.iter().map(|top| root.join(top)).collect();
-                while let Some(folder) = folders.pop() {
-                    for path in files_in(&folder) {
-                        if path.is_dir() {
-                            folders.push(path);
-                        } else {
-                            python.extend(head_gate::python_step(&rel(&root, &path)));
-                        }
-                    }
-                }
+                let python = head_gate::python_steps(&root);
                 let run = head_gate::check_head_green(&String::from_utf8_lossy(&run_json), commit, &packages, &python);
                 inputs.push(("run.json".to_owned(), run_json));
                 run
