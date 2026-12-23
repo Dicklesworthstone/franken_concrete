@@ -650,6 +650,16 @@ connects something the plan already promises, or keeps evidence that cannot be c
 - **The day's numbers.** Phase means are US averages (MIT CSHub, NRMCA). No US source gives a spread or an order-size
   distribution, so those come from Hong Kong, Colombia and one Saudi plant, and some are assumed. Each is listed with
   its source in `crates/fconc-world/CONTRACT.md` and `planning/research/R8_ready_mix_operations_sources.md`.
+- **What rests on the Saudi orders.** On days 1 to 60 they average 73 yd³, none fits one truck, and trucks leave 95%
+  full. The average US load of 2023 was 8.5 yd³ (NRMCA), in trucks that hold about 10 (assumed). Exponential orders
+  with a mean of 28 yd³ give such loads, 8.49 yd³, and then 29% of the orders fit one truck. With them, 10-yard trucks
+  and 15% more volume a day, `rolling` earns $9,623 a day more than `nearest` (standard error $1,586), against $9,875
+  ($1,945) on the toy's own days. With orders of 20 yd³ it is $9,412 ($1,515). At the US averages of 2023 ($159.68 for
+  a yard, $89.01 for its materials, $1.64 for a driver's minute) it is $10,333 ($1,551), and if a waiting crew then
+  costs $300 an hour and not $600, $8,387 ($1,213). So the order of the two does not rest on the Saudi orders or on
+  the owner's prices. All of this was measured in Python on tuning days, with changes to `reference/day.py` that are
+  not in the repository. The engine still plays the Saudi orders. Smaller ones are to follow once its Rust has been
+  compiled.
 - **Seeds.** Seeds below 10,000 are for tuning a policy. The 200 days that a comparison reports start at 10,000 and
   are used for nothing else.
 - **Two policies.** BL-C0 (nearest plant, first come first served: the floor of §27.11) and BL-C3 (the rolling

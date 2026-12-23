@@ -25,7 +25,7 @@ two dispatchers are compared on the same days.
 | Drives | 1.3 × the straight distance, or on real ground the shortest way by street, at the speeds that cover 14 miles in 25 and 29 minutes | NRMCA (2023) for the 28-mile round trip; 1.3 assumed; streets from Census's TIGER/Line file for 2025 |
 | Spread, uniform, ± | loading 54%, yard 36%, drives 30%, pour 42%, wash 67% | drives and pour: 15 Hong Kong pours; loading and wash: Colombia; yard: assumed |
 | Load | 8.5 yd³ | NRMCA (2023) average |
-| Order volume | 11.5 to 200 yd³, median 59.5 | the quantiles of one Saudi plant's fit |
+| Order volume | 11.5 to 200 yd³, median 59.5 | the quantiles of one Saudi plant's fit; US orders are probably smaller (plan §44.10) |
 | Share of orders called in on the day 20%, stops 10% per plant and day | | assumed |
 | Cancelled orders | 10% | the same Saudi plant |
 | Refusal of a load | 90 minutes from the start of loading | a purchaser's term, assumed; ASTM C94 no longer sets it |

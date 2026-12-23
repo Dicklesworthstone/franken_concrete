@@ -42,9 +42,13 @@ several are copyrighted; the links are the record.
 | yd³ per driver hour | 3.2 | 3.1 | 2.9 |
 | Mixer trucks | 128 | 142 | 104 |
 | Plants | 13 | 14 | 9 |
+| Delivery cost per driver minute | $1.67 | $1.64 | $1.59 |
+| Delivery cost per round-trip minute | $2.79 | $2.41 | $2.35 |
 
 - "Measures average time per roundtrip".
 - [INF] Round trips are per truck per year (5,380/8.5 = 633).
+- Slide 22, the average producer in 2023, $ per yd³: revenue 159.68, materials 89.01, delivery 32.07. Slide 37 gives
+  delivery as 29.42, which is slide 22's figure for 2022.
 
 **S3. NRMCA 2026 Quality Benchmark.** 51 companies, about 51 M yd³, about 14% of the US. https://www.nrmca.org/wp-content/uploads/2026-NRMCA-Quality-benchmark-report.pdf. Publicly posted.
 - p. 11 item 30, "Average time per truck between loading and leaving the plant" (mixing, washdown, slump rack). Share of respondents:
@@ -156,6 +160,9 @@ several are copyrighted; the links are the record.
 | Plant output, 489 plants | mean 62,207 yd³/yr, range 263–412,066; 81% transit mix, 19% central mix | Table A1, p. 46: https://www.nrmca.org/wp-content/uploads/2022/02/NRMCA_LCAReportV3-2_20220224.pdf |
 
 - **Order size, Saudi plant, one week (S7, Table 6):** 8.82 + Expon(52.93) m³; 83% of orders were 15–160 m³.
+- [INF] **US orders are smaller.** An order's last truck is seldom full, so small orders make light loads. If orders were
+  exponential and trucks held 10 yd³ (both assumed), the US average load of 8.5 yd³ would mean about 28 yd³ an order. The
+  Saudi fit gives more than 70. Weight limits also make loads light, and then orders are larger than this.
 
 ## 4. Fresh concrete in the drum
 
@@ -252,7 +259,7 @@ several are copyrighted; the links are the record.
 
 ## 6. Not confirmed (search summaries only, pages not opened)
 - Minnesota LRRB 2011-26: average slump loss 1.7 in.
-- 2012 NRMCA fleet survey: average load 7.71 yd³.
+- 2012 NRMCA fleet survey: average load 7.71 yd³, average full load 9.75 yd³.
 - TMMB 100 (truck mixer manufacturers' standard): mixing 6–18 rpm, agitating ≤6 rpm. I found no public copy of the standard.
 - De Gruyter eng-2020-0030: unloading 5–20 min.
 
