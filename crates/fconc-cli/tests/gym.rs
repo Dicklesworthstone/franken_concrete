@@ -4,6 +4,7 @@ use fconc_core::gaterec::json::Json;
 use fconc_world::alarm::{Alarm, START};
 use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
 use fconc_world::day::Day;
+use fconc_world::ground::Ground;
 use fconc_world::load::{Setting, loads};
 use fconc_world::play::{Action, Game};
 use fconc_world::policy::{Nearest, play};
@@ -218,6 +219,37 @@ fn a_program_outside_plays_a_day_through_the_pipe() {
         assert_eq!(earned, whole(at(&answer, &["data", "money", "total"])));
         assert!(earned + whole(at(&answer, &["data", "bad_luck"])) < whole(at(&answer, &["data", "ceiling"])));
     }
+}
+
+/// The same program at seven real plants. It takes each road from the view, for a point tells it no street.
+#[test]
+fn a_program_outside_plays_a_day_on_real_ground() {
+    let table = Json::parse(include_str!("../../../archive/twin/ground.json")).unwrap();
+    let game = play(Day::on(&Ground::read(&table).unwrap(), 10_000), &mut Nearest).unwrap();
+    let earned = score(game.day(), game.log()).total();
+    let (days, alarm) = outside(&["10000", "--ground", "san-antonio"]);
+    assert_eq!((days, at(&alarm, &["fired"])), (vec![earned], &Json::Bool(false)));
+    let (_, answer) = run(&["play", "--seed", "10000", "--dispatcher", "nearest", "--ground", "san-antonio"], 0);
+    assert_eq!(whole(at(&answer, &["data", "money", "total"])), earned);
+    let shown = at(&answer, &["data", "ground"]);
+    assert_eq!((text(at(shown, &["name"])), text(at(shown, &["county"]))), ("san-antonio", "48029"));
+    assert_eq!(items(at(shown, &["plants"])).len(), items(at(&answer, &["data", "plants"])).len());
+    assert!(text(at(&answer, &["data", "limitation"])).starts_with("The map is real and the rest is a toy."));
+    let (_, toy) = run(&["play", "--seed", "10000", "--dispatcher", "nearest"], 0);
+    assert_eq!(at(&toy, &["data", "ground"]), &Json::Null);
+}
+
+/// The comparison and the loads play the same real days.
+#[test]
+fn the_other_commands_take_the_same_ground() {
+    let (_, both) = run(&["compare", "--days", "2", "--from", "1", "--ground", "san-antonio"], 0);
+    let (_, one) = run(&["play", "--seed", "1", "--ground", "san-antonio"], 0);
+    let first = items(&items(at(&both, &["data", "each_day"]))[0]);
+    assert_eq!((text(&first[0]), &first[2]), ("1", at(&one, &["data", "money", "total"])));
+    let (_, loads) = run(&["loads", "--seed", "1", "--ground", "san-antonio"], 0);
+    let pours = items(at(&one, &["data", "log"])).iter().filter(|row| text(&items(row)[1]) == "loaded").count();
+    assert_eq!(items(at(&loads, &["data", "loads"])).len(), pours);
+    run(&["play", "--seed", "1", "--ground", "atlantis"], 2);
 }
 
 #[test]

@@ -2,9 +2,13 @@
 //! (GATE-DSP-INVAR-01, plan §44.9). A failure is shrunk to its smallest day before it is reported.
 
 use fconc_core::dispatch::{Commitment, Instance, Kind, Load, Pour, Trip, plan};
+use fconc_core::gaterec::json::Json;
 use fconc_core::time::{ConcreteTime, Interval};
 use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
-use fconc_world::day::{BATCH, CAPACITY, DISPOSE, Day, HOUR, LIMIT, Order, Point, Shift, Stop, WASH, YARD, pour_mean};
+use fconc_world::day::{
+    BATCH, CAPACITY, DISPOSE, Day, HOUR, LIMIT, Order, Plant, Point, Shift, Stop, WASH, YARD, pour_mean,
+};
+use fconc_world::ground::Ground;
 use fconc_world::play::{Action, Event, Game, Phase, Seen, What};
 use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
 use fconc_world::score::score;
@@ -61,6 +65,7 @@ fn scenario(seed: u64) -> Day {
         })
         .collect();
     let closes = at(&mut rng, opens + HOUR, 7 * HOUR);
+    let plants = plants.into_iter().map(Plant::from).collect();
     Day { seed, fork: None, varies, opens, closes, plants, trucks, orders, stops }
 }
 
@@ -617,6 +622,21 @@ fn full_days_keep_the_rules() {
     }
 }
 
+/// Seven real plants with 81 trucks and real roads (plan §44.28): the same rules, and the same ceiling.
+#[test]
+fn days_on_real_ground_keep_the_rules() {
+    let table = Json::parse(include_str!("../../../archive/twin/ground.json")).expect("JSON");
+    let ground = Ground::read(&table).expect("plants, homes and roads");
+    for seed in 0..12 {
+        let day = Day::on(&ground, seed);
+        for property in [lawful, progresses, shifts, renames] {
+            property(&day).unwrap_or_else(|why| panic!("day {seed} on real ground: {why}"));
+        }
+        let left = below_the_ceiling(&day).unwrap_or_else(|why| panic!("day {seed} on real ground: {why}"));
+        assert!(left > 0, "day {seed}: nobody runs a full day without waiting");
+    }
+}
+
 // ------------------------------------------------------------------------------------------- every small case
 /// Every day with one plant, 1 or 2 trucks, 1 or 2 orders, at most 3 loads, at most one stop and one cancellation,
 /// with every time on a 5-point grid.
@@ -646,7 +666,7 @@ fn small_days() -> impl Iterator<Item = Day> {
                     varies: false,
                     opens: 0,
                     closes: 4 * HOUR,
-                    plants: vec![Point { x: 0, y: 0 }],
+                    plants: vec![Plant::from(Point { x: 0, y: 0 })],
                     trucks: trucks.iter().map(|on_duty| Shift { plant: 0, on_duty: *on_duty }).collect(),
                     orders: (0..loads.len()).map(order).collect(),
                     stops: stop.iter().copied().collect(),
@@ -693,7 +713,7 @@ fn one_plant(trucks: usize, orders: Vec<Order>, stops: Vec<Stop>) -> Day {
         varies: false,
         opens: 0,
         closes: 10 * HOUR,
-        plants: vec![Point { x: 0, y: 0 }, Point { x: 50_000, y: 0 }],
+        plants: [0, 50_000].map(|x| Plant::from(Point { x, y: 0 })).to_vec(),
         trucks: vec![Shift { plant: 0, on_duty: 0 }; trucks],
         orders,
         stops,

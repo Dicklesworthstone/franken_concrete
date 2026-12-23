@@ -464,19 +464,19 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "source", "year", "plants", "stations", "day", "limitation",
         ],
         "FMT-GYM-PLAY-OUT-1" => &[
-            "scope", "seed", "dispatcher", "rules", "opens", "closes", "plants", "trucks", "orders", "stops", "log",
-            "money", "ceiling", "bad_luck", "limitation",
+            "scope", "ground", "seed", "dispatcher", "rules", "opens", "closes", "plants", "trucks", "orders", "stops",
+            "log", "money", "ceiling", "bad_luck", "limitation",
         ],
         "FMT-GYM-LOADS-OUT-1" => &[
-            "scope", "seed", "dispatcher", "setting", "materials", "summary", "loads", "reasons", "sources",
+            "scope", "ground", "seed", "dispatcher", "setting", "materials", "summary", "loads", "reasons", "sources",
             "limitation",
         ],
         "FMT-GYM-COMPARE-OUT-1" => &[
-            "scope", "first", "second", "seeds", "seeds_are_for", "days", "mean_first", "mean_second",
+            "scope", "ground", "first", "second", "seeds", "seeds_are_for", "days", "mean_first", "mean_second",
             "mean_difference", "interval_95", "deviation", "pairing_gain", "mean_ceiling", "mean_bad_luck",
             "share_of_the_way", "second_worse_on", "lines", "each_day", "rules", "limitation",
         ],
-        "FMT-GYM-ENV-OUT-1" => &["scope", "days", "alarm", "rules", "limitation"],
+        "FMT-GYM-ENV-OUT-1" => &["scope", "ground", "days", "alarm", "rules", "limitation"],
         "FMT-DISPATCH-ECONOMICS-IN-1" => &["schema", "simulation", "contract"],
         "FMT-DISPATCH-ECONOMICS-OUT-1" => &[
             "schema", "scope", "conduct_scope", "accounting_scope", "permission_to_release", "input_digest",
@@ -948,6 +948,11 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "`called` is when the order became known and `cancelled` when it was called off, or null. `road_m` is the road distance to each plant.",
         )));
     }
+    if matches!(id, "FMT-GYM-PLAY-OUT-1" | "FMT-GYM-LOADS-OUT-1" | "FMT-GYM-COMPARE-OUT-1" | "FMT-GYM-ENV-OUT-1") {
+        fields.push(("ground", Json::str(
+            "Null for the toy's square. With --ground: the real county, the credit due, `checks` of roads against straight lines, and the plants by EPA id and address in the order of their numbers. People live where the sites are; `people` counts them.",
+        )));
+    }
     if matches!(id, "FMT-GYM-PLAY-OUT-1" | "FMT-GYM-ENV-OUT-1") {
         fields.push(("ceiling", Json::str(
             "Whole cents. `bad_luck` is what the day's drawn times cost its trucks beyond their means; below zero, the day was lucky. total plus bad_luck is at most `ceiling` for every dispatcher, so over many days nobody without foresight averages more than the ceiling. It may lie above what is possible.",
@@ -986,7 +991,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "{\"seen\":VIEW} at a decision, {\"refused\":WHY} when the rules forbid the actions, {\"error\":WHY} for a line that is not a request, {\"done\":DAY} at the end of a day, with its money, `ceiling` and `bad_luck`. Only seen and done follow a change.",
         )));
         fields.push(("seen", Json::str(
-            "VIEW has now, closes, plants (x, y, stopped, line), trucks (phase, since, plant, on_duty, full, load) and orders (order, x, y, volume, start, called, cancelled, sent, poured, wanted, pouring). It holds only what has happened. Whole numbers are strings: seconds since midnight, metres and half cubic yards.",
+            "VIEW has now, closes, plants (x, y, stopped, line), trucks (phase, since, plant, on_duty, full, load) and orders (order, x, y, volume, start, called, cancelled, sent, poured, wanted, pouring, and road_m, the metres by road to each plant). It holds only what has happened. Whole numbers are strings: seconds since midnight, metres and half cubic yards.",
         )));
         fields.push(("decisions", Json::str(
             "A step's actions are taken together or not at all. An empty step waits. A truck that is leaving a site and is not mentioned drives back to the plant it came from.",

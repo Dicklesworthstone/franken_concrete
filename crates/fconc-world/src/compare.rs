@@ -59,21 +59,21 @@ pub struct Reach {
     pub share: Option<Hundredths>,
 }
 
-/// Plays the days `seeds` with both dispatchers, and keeps what `keep` takes from the two finished games. `make`
+/// Plays each of `days` with both dispatchers, and keeps what `keep` takes from the two finished games. `make`
 /// returns fresh dispatchers, so that no day remembers another.
 ///
 /// # Errors
 ///
 /// The first action that the rules do not allow, from either.
 pub fn each<T>(
-    seeds: impl IntoIterator<Item = u64>,
+    days: impl IntoIterator<Item = Day>,
     [first, second]: [&dyn Fn() -> Box<dyn Dispatcher>; 2],
     mut keep: impl FnMut([&Game; 2]) -> T,
 ) -> Result<Vec<T>, Refused> {
     let mut out = Vec::new();
-    for seed in seeds {
-        let one = play(Day::new(seed), first().as_mut())?;
-        let two = play(Day::new(seed), second().as_mut())?;
+    for day in days {
+        let one = play(day.clone(), first().as_mut())?;
+        let two = play(day, second().as_mut())?;
         out.push(keep([&one, &two]));
     }
     Ok(out)
@@ -100,7 +100,7 @@ pub fn days(
     seeds: impl IntoIterator<Item = u64>,
     make: [&dyn Fn() -> Box<dyn Dispatcher>; 2],
 ) -> Result<Vec<Both>, Refused> {
-    each(seeds, make, earned)
+    each(seeds.into_iter().map(Day::new), make, earned)
 }
 
 /// Two dispatchers against the ceiling. `limits` are of the same days as `days`. None without days.

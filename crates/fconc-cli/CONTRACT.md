@@ -1224,11 +1224,17 @@ strings both ways.
   know nothing in advance at most 1 ever gets it to 100 times its start, and then `fired` is true. It counts each seed of
   the session once. A day played again is marked `repeat` and left out; a day given up runs on without orders and
   counts, so giving up days does not help. It sees foresight only in the timing of loads, and only within one session.
-- An unknown dispatcher, a missing option or a count out of range is a usage error (exit 2). A number that is not a
-  canonical decimal refuses 172 or 175 (exit 3).
+- `--ground san-antonio` on any of the four plays the days on real ground (BD-115): `archive/twin/ground.json`, compiled
+  in, built by `tools/twin/ground_table.py`. `ground` then names the county, the credit due, the plants by EPA id and
+  address in the order of their numbers, and `checks` of roads against straight lines. It is null without the option.
+  `scope` stays `ToyFixture`, because only the map is real, and `limitation` says so.
+- `road_m` of an order, in `gym play` and in a view, is the metres by road to each plant. On real ground no rule gives
+  them from the coordinates.
+- An unknown dispatcher or ground, a missing option or a count out of range is a usage error (exit 2). A number that is
+  not a canonical decimal refuses 172 or 175 (exit 3).
 
 `tests/outside/dispatcher.py` is a program outside the process that plays a day through the pipe and must earn exactly
-what `gym play --dispatcher nearest` reports. With `--looks-up` it reads each day's trips in `gym play` first, and must
+what `gym play --dispatcher nearest` reports, on real ground too. With `--looks-up` it reads each day's trips in `gym play` first, and must
 set off the alarm within 8 days.
 
 ## The plant table (BD-102)

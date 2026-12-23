@@ -7,7 +7,7 @@ use fconc_core::blake3::hash_bytes;
 pub enum Stream {
     /// How many orders the day has.
     Orders,
-    /// A site's distance east of the middle.
+    /// A site's distance east of the middle; on real ground, the person who lives there.
     SiteX,
     /// A site's distance north of the middle.
     SiteY,

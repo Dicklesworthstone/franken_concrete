@@ -5,6 +5,9 @@
 //! (`planning/research/R8_ready_mix_operations_sources.md`).
 
 use crate::draws::{Stream, around, between, draw, ends, share};
+use crate::ground::Ground;
+use std::collections::BTreeMap;
+use std::sync::Arc;
 
 /// Seconds in an hour.
 pub const HOUR: i64 = 3600;
@@ -51,7 +54,7 @@ const SIZES: [(i64, i64); 12] = [
 ];
 
 /// A place, in metres east and north of the middle of the region.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct Point {
     /// Metres east.
     pub x: i64,
@@ -59,23 +62,45 @@ pub struct Point {
     pub y: i64,
 }
 
-impl Point {
-    /// Metres by road: 1.3 times the straight distance.
+/// A plant, and how far each site is from it.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Plant {
+    /// Where it is.
+    pub at: Point,
+    /// On real ground, the metres by road to each site. Without them a road is 1.3 times as long as a straight line.
+    pub roads: Option<Arc<BTreeMap<Point, i64>>>,
+}
+
+impl From<Point> for Plant {
+    fn from(at: Point) -> Self {
+        Self { at, roads: None }
+    }
+}
+
+impl Plant {
+    /// Metres by road to a site.
+    ///
+    /// # Panics
+    ///
+    /// On real ground, if the site is not one of its homes.
     #[must_use]
-    pub fn road(self, to: Self) -> i64 {
-        let (x, y) = (self.x - to.x, self.y - to.y);
+    pub fn road(&self, site: Point) -> i64 {
+        if let Some(roads) = &self.roads {
+            return *roads.get(&site).expect("the sites of a day on real ground are its homes");
+        }
+        let (x, y) = (self.at.x - site.x, self.at.y - site.y);
         (x * x + y * y).isqrt() * 130 / 100
     }
 
-    /// Mean seconds from this plant to a site: 14 miles take 25 minutes.
+    /// Mean seconds to a site: 14 miles take 25 minutes.
     #[must_use]
-    pub fn out_mean(self, site: Self) -> i64 {
+    pub fn out_mean(&self, site: Point) -> i64 {
         self.road(site) * 1000 / 15_020
     }
 
-    /// Mean seconds from a site back to this plant: 14 miles take 29 minutes.
+    /// Mean seconds back from a site: 14 miles take 29 minutes.
     #[must_use]
-    pub fn back_mean(self, site: Self) -> i64 {
+    pub fn back_mean(&self, site: Point) -> i64 {
         self.road(site) * 1000 / 12_950
     }
 }
@@ -173,7 +198,7 @@ pub struct Day {
     /// No truck is sent from this second on.
     pub closes: i64,
     /// The plants. Each has one loading bay.
-    pub plants: Vec<Point>,
+    pub plants: Vec<Plant>,
     /// The trucks.
     pub trucks: Vec<Shift>,
     /// The orders.
@@ -186,28 +211,40 @@ impl Day {
     /// The `Micro-Drum-01` day of a seed: 3 plants, 35 trucks, 10 to 17 orders.
     #[must_use]
     pub fn new(seed: u64) -> Self {
-        Self::forked(seed, None)
+        Self::forked(seed, None, None)
+    }
+
+    /// The day of a seed on real ground. For each plant there are as many trucks and orders as on the day of
+    /// [`Day::new`], and a site is as likely as people live there.
+    #[must_use]
+    pub fn on(ground: &Ground, seed: u64) -> Self {
+        Self::forked(seed, None, Some(ground))
     }
 
     /// The day of `seed` up to and including `time`, then another future, the one of `other`.
     #[must_use]
     pub fn with_other_future(seed: u64, time: i64, other: u64) -> Self {
-        Self::forked(seed, Some((time, other)))
+        Self::forked(seed, Some((time, other)), None)
     }
 
-    fn forked(seed: u64, fork: Option<(i64, u64)>) -> Self {
+    fn forked(seed: u64, fork: Option<(i64, u64)>, ground: Option<&Ground>) -> Self {
         let first = [0, 1, 2, 3].map(|step| OPENS + step * HOUR / 2);
-        let orders = between(draw(seed, Stream::Orders, 0, 0), 10, 17).unsigned_abs();
+        let plants = ground.map_or_else(|| PLANTS.map(Plant::from).to_vec(), |ground| ground.plants.clone());
+        let (count, few) = (plants.len(), PLANTS.len());
+        let [least, most] = [10, 17].map(|orders| orders * count as i64 / few as i64);
+        let orders = between(draw(seed, Stream::Orders, 0, 0), least, most).unsigned_abs();
         Self {
             seed,
             fork,
             varies: true,
             opens: OPENS,
             closes: CLOSES,
-            plants: PLANTS.to_vec(),
-            trucks: (0..TRUCKS).map(|n| Shift { plant: n % 3, on_duty: first[n / 3 % 4] }).collect(),
-            orders: (0..orders).map(|key| order(seed, fork, key)).collect(),
-            stops: (0..PLANTS.len()).filter_map(|plant| stop(seed, fork, plant)).collect(),
+            plants,
+            trucks: (0..TRUCKS * count / few)
+                .map(|n| Shift { plant: n % count, on_duty: first[n / count % 4] })
+                .collect(),
+            orders: (0..orders).map(|key| order(seed, fork, ground, key)).collect(),
+            stops: (0..count).filter_map(|plant| stop(seed, fork, plant)).collect(),
         }
     }
 
@@ -232,10 +269,10 @@ fn percent(seed: u64, stream: Stream, entity: u64) -> i64 {
     share(draw(seed, stream, entity, 0), 100)
 }
 
-fn order(seed: u64, fork: Option<(i64, u64)>, key: u64) -> Order {
-    let now = drawn_order(seed, key);
+fn order(seed: u64, fork: Option<(i64, u64)>, ground: Option<&Ground>, key: u64) -> Order {
+    let now = drawn_order(seed, ground, key);
     let Some((time, other)) = fork else { return now };
-    let then = drawn_order(other, key);
+    let then = drawn_order(other, ground, key);
     if now.called > time {
         // Nobody has heard of it yet, so all of it may differ.
         return if then.called > time { then } else { now };
@@ -247,9 +284,13 @@ fn order(seed: u64, fork: Option<(i64, u64)>, key: u64) -> Order {
     Order { cancelled, ..now }
 }
 
-fn drawn_order(seed: u64, key: u64) -> Order {
+fn drawn_order(seed: u64, ground: Option<&Ground>, key: u64) -> Order {
     let of = |stream| draw(seed, stream, key, 0);
-    let site = Point { x: between(of(Stream::SiteX), -REGION, REGION), y: between(of(Stream::SiteY), -REGION, REGION) };
+    let in_the_square = |stream| between(of(stream), -REGION, REGION);
+    let site = match ground {
+        Some(ground) => ground.home(of(Stream::SiteX)),
+        None => Point { x: in_the_square(Stream::SiteX), y: in_the_square(Stream::SiteY) },
+    };
     let ppm = share(of(Stream::Size), 1_000_000);
     let above = SIZES.iter().position(|(share, _)| ppm < *share).unwrap_or(SIZES.len() - 1);
     let ((q0, v0), (q1, v1)) = (SIZES[above - 1], SIZES[above]);

@@ -8,12 +8,15 @@ exists so that the engine has a second implementation, and so that a policy can 
     python3 -I day.py compare FIRST COUNT                  both policies on the same days, paired
     python3 -I day.py digests FIRST COUNT                  one line per day and policy, for tests/reference.rs
     python3 -I day.py fork SEED TIME OTHER POLICY          the digest of SEED's day until TIME, then OTHER's
+    python3 -I day.py on GROUND ...                        any of these on real ground, a file like archive/twin/ground.json
 
 Everything is a whole number: seconds since midnight, metres, half cubic yards and cents. Every random number is keyed
 by seed, stream, entity and index, so two policies meet the same orders, traffic and pours however they choose.
 """
 
+import functools
 import heapq
+import json
 import math
 import multiprocessing
 import sys
@@ -78,8 +81,24 @@ def around(u, mean, spread_ppm):
     return between(u, mean * (1_000_000 - spread_ppm) // 1_000_000, mean * (1_000_000 + spread_ppm) // 1_000_000)
 
 
+class Plant(tuple):
+    """A plant on real ground: its point, and in `roads` the metres by road to each site."""
+
+
+def read_ground(path):
+    """([Plant], [(point, people)]) of a table like archive/twin/ground.json."""
+    with open(path, encoding="utf-8") as f:
+        table = json.load(f)
+    plants = [Plant(plant["at"]) for plant in table["plants"]]
+    for number, plant in enumerate(plants):
+        plant.roads = {(x, y): roads[number] for x, y, _, _, roads in table["homes"]}
+    return plants, [((x, y), people) for x, y, people, _, _ in table["homes"]]
+
+
 def road(a, b):
-    """Metres by road between two points."""
+    """Metres by road from a plant to a site."""
+    if isinstance(a, Plant):
+        return a.roads[b]
     return math.isqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) * DETOUR_PCT // 100
 
 
@@ -104,17 +123,29 @@ class Order:
 class Day:
     """Everything the dispatcher's choices cannot change."""
 
-    def __init__(self, seed, later=None):
-        """`later` = (time, seed2): the same day up to `time`, and another future after it."""
+    def __init__(self, seed, later=None, ground=None):
+        """`later` = (time, seed2): the same day up to `time`, and another future after it. On real ground there are as
+        many trucks and orders for each plant as on the toy's, and people live where the sites are."""
         self.seed, self.later = seed, later
-        self.plants = list(PLANTS)
-        self.trucks = [(n, n % len(PLANTS), OPENS + n // 3 % 4 * HOUR // 2) for n in range(TRUCKS)]
-        self.orders = [self._order(b) for b in range(between(draw(seed, "orders", 0), 10, 17))]
-        self.stops = [s for p in range(len(PLANTS)) for s in self._stop(p)]
+        self.plants, self.homes = ground or (list(PLANTS), None)
+        count, few = len(self.plants), len(PLANTS)
+        self.trucks = [(n, n % count, OPENS + n // count % 4 * HOUR // 2) for n in range(TRUCKS * count // few)]
+        self.orders = [self._order(b) for b in
+                       range(between(draw(seed, "orders", 0), 10 * count // few, 17 * count // few))]
+        self.stops = [s for p in range(count) for s in self._stop(p)]
+
+    def _site(self, seed, b):
+        if self.homes is None:
+            return tuple(between(draw(seed, s, b), -REGION, REGION) for s in ("site_x", "site_y"))
+        person = draw(seed, "site_x", b) * sum(people for _, people in self.homes) >> 32
+        for site, people in self.homes:
+            if person < people:
+                return site
+            person -= people
 
     def _order(self, b):
         def make(seed):
-            site = tuple(between(draw(seed, s, b), -REGION, REGION) for s in ("site_x", "site_y"))
+            site = self._site(seed, b)
             u = draw(seed, "size", b)
             ppm = u * 1_000_000 >> 32
             for (q0, v0), (q1, v1) in zip(SIZES, SIZES[1:]):
@@ -506,15 +537,17 @@ def rolling(game):
             at += pour_mean(min(left, CAPACITY))
             left -= CAPACITY
     actions, going = [], {}
+    ways_back = functools.cache(lambda site: [back_mean(plant, site) for plant in plants])
     for due, b in sorted(want):
         site, best = sites[b].order.site, None
+        leads, backs = [BATCH + YARD + out_mean(plant, site) for plant in plants], ways_back(site)
         for i, (n, when, where, last) in enumerate(free):
             for p in range(len(plants)) if where is None else (where,):
-                there = when if where is not None else when + back_mean(plants[p], last)
-                lead = BATCH + YARD + out_mean(plants[p], site)
+                there = when if where is not None else when + ways_back(last)[p]
+                lead = leads[p]
                 start = max(there, bay[p], due - lead - EARLY)
                 late = max(0, start + lead - due)
-                drive = lead + back_mean(plants[p], site) + (there - when)
+                drive = lead + backs[p] + (there - when)
                 cost = drive * TRUCK_CENTS_H + late * CREW_CENTS_H
                 key = cost, -there, n, p
                 if best is None or key < best[0]:
@@ -604,8 +637,8 @@ def digest(log):
     return f"{h:016x}"
 
 
-def both(seed):
-    day = Day(seed)
+def both(seed, ground=None):
+    day = Day(seed, ground=ground)
     games = {name: play(day, policy) for name, policy in POLICIES.items()}
     return seed, {name: (score(day, g.log), digest(g.log), facts(day, g.log)) for name, g in games.items()}
 
@@ -625,8 +658,11 @@ def facts(day, log):
 
 
 def main(args):
+    ground = None
+    if args[0] == "on":
+        ground, args = read_ground(args[1]), args[2:]
     if args[0] == "play":
-        day = Day(int(args[1]))
+        day = Day(int(args[1]), ground=ground)
         game = play(day, POLICIES[args[2] if len(args) > 2 else "rolling"])
         for e in game.log:
             print(line(e))
@@ -635,11 +671,11 @@ def main(args):
         return
     if args[0] == "fork":
         seed, time, other = (int(a) for a in args[1:4])
-        print(digest(play(Day(seed, (time, other)), POLICIES[args[4]]).log))
+        print(digest(play(Day(seed, (time, other), ground), POLICIES[args[4]]).log))
         return
     seeds = range(int(args[1]), int(args[1]) + int(args[2]))
     with multiprocessing.Pool(4) as pool:
-        days = pool.map(both, seeds, chunksize=4)
+        days = pool.map(functools.partial(both, ground=ground), seeds, chunksize=4)
     if args[0] == "digests":
         for seed, by in days:
             for name, (lines, d, _) in by.items():

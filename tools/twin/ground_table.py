@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""Build archive/twin/ground.json: real ground for the gym's day, San Antonio in Texas (plan §44.28, BD-115).
+
+    python3 -I tools/twin/ground_table.py --check | --write
+
+The toy day has three made-up plants, sites anywhere in a square, and roads 1.3 times as long as a straight line. This
+table has real ones instead, for Bexar County:
+
+- `plants`: the places of `archive/twin/readymix.json` in the county that one operator runs, `OPERATOR`. The table
+  names them by EPA's id and address. Nothing here says how that firm works: orders, trucks, times and costs of a
+  day stay made up.
+- `homes`: where the people of each block group lived in 2020 (Census, CEN-CENPOP-BG), one point for each. A day draws
+  its sites from them by the number of people. Concrete goes where people build, which is not quite where they live.
+- the metres by road from each plant to each home, along the streets of Census's TIGER/Line file for 2025 (CEN-15).
+
+A road here is the shortest way along the lines of the file, without the trails, paths and parking lots in `LEFT_OUT`.
+The file does not say which streets are one-way, where a turn is forbidden or how fast traffic runs, and draws no
+bridge, so a truck's way can be longer. A freeway (S1100) can be entered and left only where a ramp ends on it or
+where it begins or ends itself. A plant or home reaches the net at the nearest point of a street, in a straight line.
+
+`checks` compares roads with straight lines. `all` is the metres of every pair of plant and home added up, by road over
+straight. `nearest` is the same for each home and the plant nearest to it by road, by people. The toy day takes 1.3 for
+both. `at_osha` says which plants reported injuries to OSHA for 2024 from the same house number and street of the city,
+so were at work then; the two sources give two of them ZIP codes that differ by one.
+"""
+
+import argparse
+from collections import defaultdict
+import csv
+import hashlib
+import heapq
+import importlib.util
+import io
+import json
+import math
+from pathlib import Path
+import struct
+import sys
+import zipfile
+
+HERE = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("readymix_table", HERE / "readymix_table.py")
+rt = importlib.util.module_from_spec(spec)
+sys.modules["readymix_table"] = rt
+spec.loader.exec_module(rt)
+ht, pt, ROOT, Refusal = rt.ht, rt.pt, rt.ROOT, rt.Refusal
+
+TABLE = ROOT / "archive/twin/ground.json"
+NAME, COUNTY, OPERATOR = "san-antonio", "48029", "ALAMO CONCRETE PRODUCTS"
+CITY = ("TX", "SAN ANTONIO")
+MIDDLE = (29.45, -98.5)  # degrees; x and y of the table are metres east and north of it
+STREETS_SHA = "67b5686a91f1f0748bde16f9bb3decb3aae0b5b50f72a47bbe8c05d467067b82"
+STREETS = ht.CAPTURED / "CEN-15" / STREETS_SHA / "tl_2025_48029_roads.zip"
+HOMES_SHA = "f4b0c7e64580af850d09806582e4f5bb865af04c5af19a1aae36c47e8b6252ef"
+HOMES = ht.CAPTURED / "CEN-CENPOP-BG" / HOMES_SHA / "CenPop2020_Mean_BG48.txt"
+SOURCES = {
+    "CEN-15": pt.source(STREETS_SHA, STREETS.name, "streets of Bexar County, Texas, 2025",
+                        "2026-12-23T08:59:03.148049Z",
+                        "https://www2.census.gov/geo/tiger/TIGER2025/ROADS/" + STREETS.name),
+    "CEN-CENPOP-BG": pt.source(HOMES_SHA, HOMES.name, "population and its center by block group, 2020",
+                               "2026-12-23T08:58:52.784601Z",
+                               ht.CENSUS + "reference/cenpop2020/blkgrp/" + HOMES.name),
+    "EPA-01": rt.SOURCES["EPA-01"], "OSHA-02": rt.SOURCES["OSHA-02"],
+}
+LAST_EVIDENCE_US = "1798016343148049"
+CREDIT = ("U.S. Census Bureau, 2025 TIGER/Line Shapefiles and 2020 Census Centers of Population; U.S. EPA, Facility "
+          "Registry Service, December 8, 2026")
+FREEWAY, RAMP = "S1100", "S1630"
+# Trails for off-road cars, walks, stairs, lines that only Census needs, parking lots, bicycle and bridle paths.
+LEFT_OUT = {"S1500", "S1710", "S1720", "S1750", "S1780", "S1820", "S1830"}
+CELL_M = 500
+
+
+def flat():
+    """The function that turns degrees into metres east and north of `MIDDLE`, on the GRS 80 ellipsoid."""
+    a, f = 6378137.0, 1 / 298.257222101
+    e2, sine = f * (2 - f), math.sin(math.radians(MIDDLE[0]))
+    w = math.sqrt(1 - e2 * sine * sine)
+    east = math.radians(1) * a / w * math.cos(math.radians(MIDDLE[0]))
+    north = math.radians(1) * a * (1 - e2) / w ** 3
+    return lambda latitude, longitude: ((longitude - MIDDLE[1]) * east, (latitude - MIDDLE[0]) * north)
+
+
+def lines(data):
+    """(class, [(longitude, latitude)]) of each street of a TIGER/Line file."""
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        names = {Path(name).suffix: name for name in archive.namelist()}
+        dbf, shp = archive.read(names[".dbf"]), archive.read(names[".shp"])
+    count, start, width = struct.unpack("<IHH", dbf[4:12])
+    at, column = 1, None
+    for head in range(32, start - 1, 32):
+        size = dbf[head + 16]
+        if dbf[head:head + 11].rstrip(b"\0") == b"MTFCC":
+            column = slice(at, at + size)
+        at += size
+    if column is None or struct.unpack("<i", shp[32:36])[0] != 3:
+        raise Refusal("the street file has other columns or shapes")
+    here, found = 100, []
+    for i in range(count):
+        length = struct.unpack(">i", shp[here + 4:here + 8])[0]
+        parts, points = struct.unpack("<ii", shp[here + 44:here + 52])
+        if parts != 1:
+            raise Refusal(f"street {i} has {parts} parts")
+        flat_list = struct.unpack(f"<{2 * points}d", shp[here + 56:here + 56 + 16 * points])
+        found.append((dbf[start + i * width:][column].decode(), list(zip(flat_list[::2], flat_list[1::2]))))
+        here += 8 + 2 * length
+    if here != len(shp):
+        raise Refusal("the street file has more shapes than rows")
+    return found
+
+
+def net(streets, metres):
+    """{point: {next point: metres}} of the largest connected net. A point is (longitude, latitude, on a freeway)."""
+    near, ramps = defaultdict(dict), set()
+
+    def join(a, b, length):
+        if length < near[a].get(b, math.inf):
+            near[a][b] = near[b][a] = length
+
+    for kind, points in streets:
+        if kind in LEFT_OUT:
+            continue
+        for a, b in zip(points, points[1:]):
+            if a != b:
+                join((*a, kind == FREEWAY), (*b, kind == FREEWAY),
+                     math.dist(metres(a[1], a[0]), metres(b[1], b[0])))
+        if kind == RAMP:
+            ramps.update((points[0], points[-1]))
+    for point in [p for p in near if p[2]]:
+        street = (*point[:2], False)
+        if street in near and (point[:2] in ramps or len(near[point]) == 1):
+            join(point, street, 0.0)
+    left, best = set(near), set()
+    while len(left) > len(best):
+        piece = [left.pop()]
+        for point in piece:
+            more = near[point].keys() & left
+            left -= more
+            piece.extend(more)
+        best = max(best, set(piece), key=len)
+    return {point: near[point] for point in best}
+
+
+def nearest_on(streets, metres):
+    """The function that gives (metres to it, point) of the street point nearest a place."""
+    cells = defaultdict(list)
+    for point in streets:
+        if not point[2]:
+            at = metres(point[1], point[0])
+            cells[int(at[0] // CELL_M), int(at[1] // CELL_M)].append((at, point))
+
+    def find(place):
+        x, y = (int(v // CELL_M) for v in place)
+        ring, best = 0, (math.inf, None)
+        while best[0] > (ring - 1) * CELL_M:  # what lies outside the rings seen so far is farther than that
+            for a in range(x - ring, x + ring + 1):
+                for b in range(y - ring, y + ring + 1):
+                    if max(abs(a - x), abs(b - y)) == ring:
+                        best = min([best, *((math.dist(place, at), point) for at, point in cells.get((a, b), ()))])
+            ring += 1
+        return best
+
+    return find
+
+
+def distances(streets, start):
+    """Metres from a point of the net to every other (Dijkstra)."""
+    done, waiting = {}, [(0.0, start)]
+    while waiting:
+        far, point = heapq.heappop(waiting)
+        if point in done:
+            continue
+        done[point] = far
+        for other, length in streets[point].items():
+            if other not in done:
+                heapq.heappush(waiting, (far + length, other))
+    return done
+
+
+def homes():
+    """[(block group, latitude, longitude, people)] of the county, without block groups where nobody lives."""
+    text = ht.digest_checked(HOMES, HOMES_SHA).decode("utf-8-sig")
+    rows = [row for row in csv.DictReader(io.StringIO(text)) if row["STATEFP"] + row["COUNTYFP"] == COUNTY]
+    return [(COUNTY + row["TRACTCE"] + row["BLKGRPCE"], float(row["LATITUDE"]), float(row["LONGITUDE"]),
+             int(row["POPULATION"])) for row in rows if int(row["POPULATION"])]
+
+
+def plants():
+    """The operator's fixed places in the county, in the order of their first EPA id."""
+    table = json.loads(rt.TABLE.read_text(encoding="utf-8"))
+    rows = [dict(zip(table["columns"], row, strict=True)) for row in table["places"]]
+    return sorted((row for row in rows if row["county"] == COUNTY and row["name"].startswith(OPERATOR)
+                   and row["latitude"] and not row["portable"]), key=lambda row: row["epa_ids"][0])
+
+
+def reported():
+    """The (house number, street) of each ready-mix plant of the city that sent OSHA its injuries for 2024."""
+    rows = csv.DictReader(io.StringIO(ht.digest_checked(rt.OSHA, rt.OSHA_SHA).decode()))
+    own = [row for row in rows if (row["state"], row["city"].upper()) == CITY]
+    return {rt.address(row["street_address"], row["zip_code"])[1:] for row in own}
+
+
+def ratio(road, straight):
+    return f"{road / straight:.3f}"
+
+
+def build():
+    metres = flat()
+    streets = net(lines(ht.digest_checked(STREETS, STREETS_SHA)), metres)
+    find = nearest_on(streets, metres)
+    people = [(group, metres(north, east), count) for group, north, east, count in homes()]
+    reached = [find(at) for _, at, _ in people]
+    at_osha = reported()
+    own, ways, straights = [], [], []
+    for row in plants():
+        at = metres(float(row["latitude"]), float(row["longitude"]))
+        gap, start = find(at)
+        far = distances(streets, start)
+        ways.append([round(gap + far[point] + rest) for rest, point in reached])
+        straights.append([math.dist(at, home) for _, home, _ in people])
+        own.append({"epa_id": row["epa_ids"][0], "address": row["address"], "zip": row["zip"],
+                    "at": [round(v) for v in at], "at_osha": rt.address(row["address"], row["zip"])[1:] in at_osha})
+    each = range(len(people))
+    best = [min(range(len(own)), key=lambda p: ways[p][j]) for j in each]
+    count = [n for _, _, n in people]
+    total = sum(count)
+    by_road = sum(ways[best[j]][j] * count[j] for j in each)
+    by_line = sum(min(row[j] for row in straights) * count[j] for j in each)
+    rows = sorted([*(round(v) for v in at), n, group, [way[j] for way in ways]]
+                  for j, (group, at, n) in enumerate(people))
+    if len({tuple(row[:2]) for row in rows}) != len(rows):
+        raise Refusal("two block groups have one point")
+    return {
+        "schema": "twin-ground/1", "last_evidence_us": LAST_EVIDENCE_US, "credit": CREDIT, "sources": SOURCES,
+        "name": NAME, "county": COUNTY, "people": str(total), "plants": own,
+        "checks": {
+            "road_over_straight": {"all": ratio(sum(map(sum, ways)), sum(map(sum, straights))),
+                                   "nearest": ratio(by_road, by_line)},
+            "mean_m_to_nearest": {"road": str(by_road // total), "straight": str(round(by_line / total))},
+            "largest_m_to_a_street": str(round(max(gap for gap, _ in reached))),
+        },
+        "home_columns": ["x", "y", "people", "block_group", "road_m"], "homes": rows,
+    }
+
+
+def encode(table):
+    """One line for each plant and home."""
+    def line(value):
+        return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+    return ("{" + ",\n".join(
+        f"{line(k)}:" + ("[\n" + ",\n".join(map(line, v)) + "\n]" if k in ("plants", "homes") else line(v))
+        for k, v in table.items()) + "}\n").encode()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.partition("\n")[0])
+    action = parser.add_mutually_exclusive_group(required=True)
+    for name in ("check", "write"):
+        action.add_argument(f"--{name}", action="store_true")
+    args = parser.parse_args()
+    table = build()
+    data = encode(table)
+    if args.write:
+        TABLE.write_bytes(data)
+    elif not TABLE.exists() or TABLE.read_bytes() != data:
+        print(f"{TABLE} is not what the archived files give; see --write", file=sys.stderr)
+        return 3
+    print(f"{TABLE.relative_to(ROOT)}: {len(table['plants'])} plants, {len(table['homes'])} homes, "
+          f"sha256 {hashlib.sha256(data).hexdigest()}")
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Refusal as why:
+        print(f"refused: {why}", file=sys.stderr)
+        sys.exit(3)

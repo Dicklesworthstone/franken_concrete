@@ -282,7 +282,8 @@ pub const TOY_DAYS: [&str; 10] = [
 pub fn play_limits(seeds: Range<u64>) -> Result<Vec<(Both, Limits)>, String> {
     let nearest = || -> Box<dyn Dispatcher> { Box::new(Nearest) };
     let rolling = || -> Box<dyn Dispatcher> { Box::new(Rolling::default()) };
-    each(seeds, [&nearest, &rolling], |games| (earned(games), limits(games))).map_err(|why| why.to_string())
+    each(seeds.map(Day::new), [&nearest, &rolling], |games| (earned(games), limits(games)))
+        .map_err(|why| why.to_string())
 }
 
 /// GATE-DSP-CEIL-01 over what the test run printed, and the reported days.

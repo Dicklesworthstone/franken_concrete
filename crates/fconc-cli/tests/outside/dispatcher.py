@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A dispatcher outside the program: it plays days through `fconc gym env` and prints what they earned.
 
-    python3 -I dispatcher.py FCONC SEED [COUNT] [--looks-up]
+    python3 -I dispatcher.py FCONC SEED [COUNT] [--looks-up] [--ground NAME]
 
 One line a day with its cents, then a line with the session's `alarm`. It knows the rules only from the replies and from
 `fconc robot-docs`. It follows the same idea as the built-in `nearest`: the plant nearest the site, orders first come
@@ -10,24 +10,20 @@ first served, on the clock the customer asked for. So its day must earn exactly 
 
 With `--looks-up` it cheats. The seeds are public, so before each day it reads in the log of `fconc gym play` how long
 every trip will take, and sends each truck so that it arrives on time.
+
+With `--ground` its days have the real plants and roads of `fconc gym env --ground`.
 """
+import argparse
 import json
-import math
 import subprocess
 import sys
 
 BATCH, YARD, POUR, HOLDS = 360, 660, 960, 17  # mean seconds, and half cubic yards in a full truck
 
 
-def road(plant, order):
-    """Metres by road: 1.3 times the straight distance."""
-    east, north = int(plant["x"]) - int(order["x"]), int(plant["y"]) - int(order["y"])
-    return math.isqrt(east * east + north * north) * 130 // 100
-
-
-def looked_up(fconc, seed):
+def looked_up(fconc, ground, seed):
     """{(order, load): seconds of batching, yard and drive} of the same day, played by `nearest`."""
-    asked = [fconc, "gym", "play", "--seed", str(seed), "--dispatcher", "nearest"]
+    asked = [fconc, "gym", "play", "--seed", str(seed), "--dispatcher", "nearest", *ground]
     log = json.loads(subprocess.run(asked, capture_output=True, text=True, check=True).stdout)["data"]["log"]
     at = {(what, order, load): int(second) for second, what, _, order, load, _, _ in log}
     return {(int(order), int(load)): second - at["loading", order, load]
@@ -44,7 +40,7 @@ def decide(seen, known):
         trucks.sort()
     actions = []
     for order in sorted(seen["orders"], key=lambda order: (int(order["called"]), int(order["order"]))):
-        roads = [road(plant, order) for plant in plants]
+        roads = [int(metres) for metres in order["road_m"]]
         plant = roads.index(min(roads))
         mean = BATCH + YARD + roads[plant] * 1000 // 15020  # 14 miles in 25 minutes
         load, wanted = int(order["sent"]) // HOLDS, int(order["wanted"])
@@ -59,17 +55,23 @@ def decide(seen, known):
 
 
 def main():
-    looks_up = "--looks-up" in sys.argv
-    fconc, first, *count = [word for word in sys.argv[1:] if word != "--looks-up"]
-    seeds, ended = range(int(first), int(first) + int(*count or [1])), []
-    with subprocess.Popen([fconc, "gym", "env"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as game:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("fconc")
+    parser.add_argument("seed", type=int)
+    parser.add_argument("count", type=int, nargs="?", default=1)
+    parser.add_argument("--looks-up", action="store_true")
+    parser.add_argument("--ground")
+    args = parser.parse_args()
+    fconc, ground = args.fconc, ["--ground", args.ground] if args.ground else []
+    seeds, ended = range(args.seed, args.seed + args.count), []
+    with subprocess.Popen([fconc, "gym", "env", *ground], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as game:
         def ask(request):
             print(json.dumps(request), file=game.stdin, flush=True)
             (kind, value), = json.loads(game.stdout.readline()).items()
             return kind, value
 
         for seed in seeds:
-            known = looked_up(fconc, seed) if looks_up else {}
+            known = looked_up(fconc, ground, seed) if args.looks_up else {}
             kind, value = ask({"reset": str(seed)})
             while kind == "seen":
                 kind, value = ask({"step": decide(value, known)})

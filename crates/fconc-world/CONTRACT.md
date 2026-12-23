@@ -7,6 +7,10 @@ two dispatchers are compared on the same days.
 
 - `day::Day::new(seed)` makes one `Micro-Drum-01` day: 3 plants with one loading bay each, 35 trucks, 10 to 17 orders.
   A caller can also fill in a `Day` by hand.
+- `day::Day::on(ground, seed)` makes a day on real ground (plan §44.28, BD-115), with as many trucks and orders for each
+  plant as `Day::new` has. `ground::Ground::read` takes the plants, homes and roads from a table such as
+  `archive/twin/ground.json`, and gives none for a table with a gap. Each person is as likely to order, and the site
+  is the center of their block group.
 - A `policy::Dispatcher` is asked for actions whenever it could do something, and at least every 5 minutes. It gets a
   `play::Seen`, which has no way to reach an order that has not come in, a later cancellation, a later plant stop, or
   how long a phase will take.
@@ -16,7 +20,7 @@ two dispatchers are compared on the same days.
 | What a day is made of | Value | Source |
 |---|---|---|
 | Mean minutes: loading 6, yard 11, drive out 25, pour 16, wash 8, drive back 29 | US | MIT CSHub, 36,000 deliveries (2023) |
-| Drives | 1.3 × the straight distance, at the speeds that cover 14 miles in 25 and 29 minutes | NRMCA (2023) for the 28-mile round trip; 1.3 assumed |
+| Drives | 1.3 × the straight distance, or on real ground the shortest way by street, at the speeds that cover 14 miles in 25 and 29 minutes | NRMCA (2023) for the 28-mile round trip; 1.3 assumed; streets from Census's TIGER/Line file for 2025 |
 | Spread, uniform, ± | loading 54%, yard 36%, drives 30%, pour 42%, wash 67% | drives and pour: 15 Hong Kong pours; loading and wash: Colombia; yard: assumed |
 | Load | 8.5 yd³ | NRMCA (2023) average |
 | Order volume | 11.5 to 200 yd³, median 59.5 | the quantiles of one Saudi plant's fit |
@@ -74,6 +78,8 @@ minutes to pour and the US mean is 19.
 - **One use at a time.** One truck in a bay, one load on a truck, one pour at a site. `fconc_core::dispatch::plan`, which
   shares no code with this engine, accepts every day as played.
 
+Twelve days on real ground are held to the same rules, and `tests/ground.rs` requires them to equal `reference/day.py`.
+
 Every random number is the BLAKE3 hash of its seed, stream, entity and index. A dispatcher that chooses differently
 meets the same orders, traffic and pours. `reference/day.py` is a second implementation of the same rules, and
 `tests/reference.rs` requires equal logs and equal cents on 41 days.
@@ -116,7 +122,8 @@ the reason, and nothing changes; the dispatcher may try again.
 
 Everything about the day is a toy (`ToyFixture`). The two implementations have one author, so they catch slips, not
 wrong assumptions. A result says how two dispatchers compare in this made-up world. It is no evidence about a real
-plant, carries no authority, and closes no M0 gate. The engine does not model axle limits or hours of service. A
+plant, carries no authority, and closes no M0 gate. Real ground changes the map and nothing else: the speeds are US
+averages, no street is one-way, and the trucks and orders are not those of the firm that owns the plants. The engine does not model axle limits or hours of service. A
 load's concrete does not change the day: slump refuses no load and costs nothing. There is one mix, no water is added
 on site, and strength, air content and viscosity are left out. The share of loads that arrive out of tolerance is no
 forecast, because a plant can batch wetter to arrive on target.

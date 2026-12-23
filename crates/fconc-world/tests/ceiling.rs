@@ -105,7 +105,8 @@ fn the_share_by_hand() {
 #[test]
 fn both_dispatchers_stay_below_the_ceiling_on_average() {
     let make: [&dyn Fn() -> Box<dyn Dispatcher>; 2] = [&|| Box::new(Nearest), &|| Box::new(Rolling::default())];
-    let played = each(1..41, make, |games| (earned(games), limits(games))).expect("both dispatchers keep the rules");
+    let played = each((1..41).map(Day::new), make, |games| (earned(games), limits(games)))
+        .expect("both dispatchers keep the rules");
     let (days, limits): (Vec<_>, Vec<_>) = played.into_iter().unzip();
     let share = reach(&days, &limits).expect("forty days").share.expect("looking ahead earns more");
     assert!(Hundredths(0) < share && share < Hundredths(10_000), "{share}%");

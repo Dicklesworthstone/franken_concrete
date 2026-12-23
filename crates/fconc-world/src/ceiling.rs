@@ -15,7 +15,7 @@
 //! So an honest dispatcher earns at most the mean ceiling on average. Perhaps nobody can earn that much.
 //! `reference/ceiling.py` computes both numbers a second time.
 
-use crate::day::{BATCH, CAPACITY, Day, HOUR, Leg, Order, Point, WASH, YARD, pour_mean};
+use crate::day::{BATCH, CAPACITY, Day, HOUR, Leg, Order, Plant, Point, WASH, YARD, pour_mean};
 use crate::play::{Event, What};
 use crate::score::{MATERIAL, PRICE, SHORT, TRUCK_HOUR};
 
@@ -32,14 +32,14 @@ fn twice(leg: Leg, mean: i64) -> i64 {
 
 /// The most that one order can earn, with every drawn time at its mean.
 fn most(day: &Day, order: &Order) -> i64 {
-    let near = |leg: Leg, mean: fn(Point, Point) -> i64| {
-        day.plants.iter().map(|plant| twice(leg, mean(*plant, order.site))).min().unwrap_or(0)
+    let near = |leg: Leg, mean: fn(&Plant, Point) -> i64| {
+        day.plants.iter().map(|plant| twice(leg, mean(plant, order.site))).min().unwrap_or(0)
     };
     let trip = twice(Leg::Batch, BATCH)
         + twice(Leg::Yard, YARD)
-        + near(Leg::Out, Point::out_mean)
+        + near(Leg::Out, Plant::out_mean)
         + twice(Leg::Wash, WASH)
-        + near(Leg::Back, Point::back_mean);
+        + near(Leg::Back, Plant::back_mean);
     // The score rounds the cost of a truck down to a cent, so each load may keep up to one cent more.
     let gain = |volume: i64| {
         TWELFTHS * (volume * (PRICE - MATERIAL) / 2 + 1) - HALF_SECOND * (trip + twice(Leg::Pour, pour_mean(volume)))
@@ -77,17 +77,17 @@ pub fn bad_luck(day: &Day, log: &[Event]) -> i64 {
         if let Some((since, twice_mean)) = under_way[truck].take() {
             total += HALF_SECOND * (2 * (event.at - since) - twice_mean);
         }
-        let road = |mean: fn(Point, Point) -> i64| match (event.plant, event.order) {
-            (Some(plant), Some(order)) => mean(day.plants[plant], day.orders[order].site),
+        let road = |mean: fn(&Plant, Point) -> i64| match (event.plant, event.order) {
+            (Some(plant), Some(order)) => mean(&day.plants[plant], day.orders[order].site),
             _ => unreachable!("a truck on the road has a plant and an order"),
         };
         let drawn = match event.what {
             What::Loading => Some((Leg::Batch, BATCH)),
             What::Loaded => Some((Leg::Yard, YARD)),
-            What::Left => Some((Leg::Out, road(Point::out_mean))),
+            What::Left => Some((Leg::Out, road(Plant::out_mean))),
             What::Pouring => Some((Leg::Pour, pour_mean(event.volume))),
             What::Poured => Some((Leg::Wash, WASH)),
-            What::Returning => Some((Leg::Back, road(Point::back_mean))),
+            What::Returning => Some((Leg::Back, road(Plant::back_mean))),
             _ => None,
         };
         under_way[truck] = drawn.map(|(leg, mean)| (event.at, twice(leg, mean)));

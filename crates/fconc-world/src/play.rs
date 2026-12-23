@@ -1,6 +1,6 @@
 //! The day engine. It stops whenever the dispatcher could do something, and shows it only what has happened.
 
-use crate::day::{BATCH, CAPACITY, DISPOSE, Day, LIMIT, Leg, Point, SWEEP, WASH, YARD, pour_mean};
+use crate::day::{BATCH, CAPACITY, DISPOSE, Day, LIMIT, Leg, Plant, SWEEP, WASH, YARD, pour_mean};
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap, VecDeque};
 use std::fmt;
@@ -329,7 +329,7 @@ impl<'a> Seen<'a> {
 
     /// Where the plants are.
     #[must_use]
-    pub fn plants(self) -> &'a [Point] {
+    pub fn plants(self) -> &'a [Plant] {
         &self.0.day.plants
     }
 

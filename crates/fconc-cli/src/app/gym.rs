@@ -4,7 +4,11 @@
 //! load of that day (plan §44.24, BD-110). `gym compare` sets two dispatchers against each other on the same days.
 //! `gym env` lets any program be the dispatcher: one JSON request a line on stdin, one JSON reply a line on stdout, and
 //! the usual envelope last. Whole numbers are decimal strings, both ways.
+//!
+//! With `--ground` a day has real plants, sites and roads (plan §44.28, BD-115). `tools/twin/ground_table.py` builds
+//! `archive/twin/ground.json`, which is compiled in.
 
+use super::plants::{field, items, text};
 use super::{CliError, options, weather};
 use fconc_core::gaterec::json::Json;
 use fconc_core::units::parse_exact_integer;
@@ -14,6 +18,7 @@ use fconc_world::alarm::{Alarm, LIMIT as ALARM_LIMIT, START};
 use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
 use fconc_world::compare::{Both, Hundredths, each as play_each, earned, limits, paired, reach};
 use fconc_world::day::{BATCH, CAPACITY, DISPOSE, Day, LIMIT, MAX_GAP, POUR, Point, WASH, YARD};
+use fconc_world::ground::Ground;
 use fconc_world::load::{
     EVERY, Known, Load, MIX, Reading, Setting, TARGET_UM, TOLERANCE_UM, Unknown, loads as read_loads,
 };
@@ -32,6 +37,45 @@ const MOST_DAYS: u64 = 5_000;
 /// The longest request line, in bytes.
 const LONGEST_LINE: u64 = 1 << 20;
 const LIMITATION: &str = "A toy: the costs are assumptions and no number is evidence about a real plant. Seeds are public, so anyone can look a day up with gym play before dispatching it; a result shows what a dispatcher did, not what it could do without knowing the day.";
+
+const GROUND: &str = include_str!("../../../../archive/twin/ground.json");
+const GROUND_LIMITATION: &str = "The map is real and the rest is a toy. The plants are one operator's, but its orders, trucks, times and costs are not known: those here are assumptions, and no number is evidence about that operator. A road is the shortest way along the streets, without one-way rules, forbidden turns or traffic. Sites lie where people live, which is not quite where they build. Seeds are public, so anyone can look a day up with gym play before dispatching it; a result shows what a dispatcher did, not what it could do without knowing the day.";
+
+/// What the days are played on: the toy's square, or real ground and the table it was read from.
+struct Map(Option<(Json, Ground)>);
+
+impl Map {
+    fn read(name: Option<&str>) -> Result<Self, CliError> {
+        let Some(name) = name else { return Ok(Self(None)) };
+        let table = Json::parse(GROUND).expect("the compiled ground is JSON");
+        let own = text(field(&table, "name"));
+        if name != own {
+            return Err(CliError::usage(format!("There is no ground {name:?}; this build has {own}")));
+        }
+        let ground = Ground::read(&table).expect("the compiled ground has plants, homes and a road between each two");
+        Ok(Self(Some((table, ground))))
+    }
+
+    fn day(&self, seed: u64) -> Day {
+        self.0.as_ref().map_or_else(|| Day::new(seed), |(_, ground)| Day::on(ground, seed))
+    }
+
+    /// Where the real ground comes from, with its plants in the order of their numbers. Null for the toy's.
+    fn shown(&self) -> Json {
+        let Some((table, _)) = &self.0 else { return Json::Null };
+        let plant =
+            |plant: &Json| Json::obj(["epa_id", "address", "zip"].map(|key| (key, field(plant, key).clone())).to_vec());
+        let mut fields = ["name", "county", "people", "last_evidence_us", "credit", "checks"]
+            .map(|key| (key, field(table, key).clone()))
+            .to_vec();
+        fields.push(("plants", list(items(field(table, "plants")), plant)));
+        Json::obj(fields)
+    }
+
+    fn limitation(&self) -> Json {
+        Json::str(if self.0.is_some() { GROUND_LIMITATION } else { LIMITATION })
+    }
+}
 
 type Make = fn() -> Box<dyn Dispatcher>;
 
@@ -128,10 +172,11 @@ fn event(event: &Event) -> Json {
 
 /// One finished day: `fconc gym play`.
 pub(super) fn play(args: &[String]) -> Result<VerbOutput, CliError> {
-    let opts = options(args, &["seed", "dispatcher"], &[])?;
+    let opts = options(args, &["seed", "dispatcher", "ground"], &[])?;
+    let map = Map::read(opts.optional("ground"))?;
     let seed = whole(opts.required("seed")?, "--seed")?;
     let name = opts.optional("dispatcher").unwrap_or("rolling");
-    let game = play_day(Day::new(seed), dispatcher(name)?().as_mut())
+    let game = play_day(map.day(seed), dispatcher(name)?().as_mut())
         .expect("a built-in dispatcher gives only actions that the rules allow");
     let day = game.day();
     let orders = list(&day.orders, |order| {
@@ -147,12 +192,13 @@ pub(super) fn play(args: &[String]) -> Result<VerbOutput, CliError> {
     });
     let mut output = vec![
         ("scope", Json::str("ToyFixture")),
+        ("ground", map.shown()),
         ("seed", num(seed)),
         ("dispatcher", Json::str(name)),
         ("rules", rules()),
         ("opens", num(day.opens)),
         ("closes", num(day.closes)),
-        ("plants", list(&day.plants, |plant| Json::obj(place(*plant).to_vec()))),
+        ("plants", list(&day.plants, |plant| Json::obj(place(plant.at).to_vec()))),
         (
             "trucks",
             list(&day.trucks, |truck| Json::obj(vec![("plant", num(truck.plant)), ("on_duty", num(truck.on_duty))])),
@@ -165,7 +211,7 @@ pub(super) fn play(args: &[String]) -> Result<VerbOutput, CliError> {
             }),
         ),
         ("log", list(game.log(), event)),
-        ("limitation", Json::str(LIMITATION)),
+        ("limitation", map.limitation()),
     ];
     output.extend(result(&game));
     Ok(VerbOutput::GymPlay(JsonDocument(Json::obj(output))))
@@ -235,14 +281,15 @@ const LOAD_SOURCES: [(&str, &str, &str); 8] = [
     ),
     ("times", "generated", "The day's event log, as in gym play."),
 ];
-const LOAD_LIMITATION: &str = "A toy day with measured concrete. One mix and one plant's slump tests. The first slump is drawn around the ordered 4 in; a plant can batch wetter to arrive on target, so the share of loads out of tolerance is not a forecast. No water is added on site, and no strength is claimed. With --hours the air was measured near a real plant; the day's own plants, orders and roads are still made up.";
+const LOAD_LIMITATION: &str = "A toy day with measured concrete. One mix and one plant's slump tests. The first slump is drawn around the ordered 4 in; a plant can batch wetter to arrive on target, so the share of loads out of tolerance is not a forecast. No water is added on site, and no strength is claimed. With --hours the air was measured near a real plant; the day's own orders are still made up, and without --ground its plants and roads too.";
 
 const LOAD_OPTIONS: &[&str] =
-    &["seed", "dispatcher", "drum-rpm", "retarder", "air-f", "plant", "day", "hours", "concrete-f"];
+    &["seed", "dispatcher", "drum-rpm", "retarder", "air-f", "plant", "day", "hours", "concrete-f", "ground"];
 
 /// The concrete of every load of one day: `fconc gym loads`.
 pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
     let opts = options(args, LOAD_OPTIONS, &[])?;
+    let map = Map::read(opts.optional("ground"))?;
     let seed = whole(opts.required("seed")?, "--seed")?;
     let name = opts.optional("dispatcher").unwrap_or("rolling");
     let steady = within(opts.optional("air-f"), "--air-f", -60, 130)?;
@@ -270,7 +317,7 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
     if (steady.is_none() && measured.is_none()) != setting.concrete.is_none() {
         return Err(CliError::usage("--concrete-f goes with --air-f or with a measured day, and they with it"));
     }
-    let game = play_day(Day::new(seed), dispatcher(name)?().as_mut())
+    let game = play_day(map.day(seed), dispatcher(name)?().as_mut())
         .expect("a built-in dispatcher gives only actions that the rules allow");
     let day = read_loads(seed, game.log(), &setting);
     let count = |wanted: Option<bool>| num(day.iter().filter(|load| load.in_tolerance() == wanted).count());
@@ -302,6 +349,7 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
     ];
     let mut output = vec![
         ("scope", Json::str("ToyFixture")),
+        ("ground", map.shown()),
         ("seed", num(seed)),
         ("dispatcher", Json::str(name)),
         (
@@ -356,7 +404,8 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
 
 /// Dollars of two dispatchers on the same days: `fconc gym compare`.
 pub(super) fn compare(args: &[String]) -> Result<VerbOutput, CliError> {
-    let opts = options(args, &["days", "from", "first", "second"], &[])?;
+    let opts = options(args, &["days", "from", "first", "second", "ground"], &[])?;
+    let map = Map::read(opts.optional("ground"))?;
     let count = whole(opts.required("days")?, "--days")?;
     let from = opts.optional("from").map_or(Ok(FIRST_REPORT_SEED), |from| whole(from, "--from"))?;
     if !(2..=MOST_DAYS).contains(&count) {
@@ -365,7 +414,8 @@ pub(super) fn compare(args: &[String]) -> Result<VerbOutput, CliError> {
     let end = from.checked_add(count).ok_or_else(|| CliError::usage("--from plus --days must stay below 2^64"))?;
     let names = [opts.optional("first").unwrap_or("nearest"), opts.optional("second").unwrap_or("rolling")];
     let [first, second] = [dispatcher(names[0])?, dispatcher(names[1])?];
-    let played = play_each(from..end, [&first, &second], |games| (earned(games), limits(games)))
+    let seeds = (from..end).map(|seed| map.day(seed));
+    let played = play_each(seeds, [&first, &second], |games| (earned(games), limits(games)))
         .expect("a built-in dispatcher gives only actions that the rules allow");
     let (days, limits): (Vec<Both>, Vec<_>) = played.into_iter().unzip();
     let result = paired(&days).expect("two days or more, each of ordinary money");
@@ -374,6 +424,7 @@ pub(super) fn compare(args: &[String]) -> Result<VerbOutput, CliError> {
     let lines = Money::default().lines();
     let output = vec![
         ("scope", Json::str("ToyFixture")),
+        ("ground", map.shown()),
         ("first", Json::str(names[0])),
         ("second", Json::str(names[1])),
         ("seeds", Json::Arr(vec![num(from), num(end - 1)])),
@@ -397,7 +448,7 @@ pub(super) fn compare(args: &[String]) -> Result<VerbOutput, CliError> {
         ),
         ("each_day", list(&days, |(seed, m): &Both| Json::Arr(vec![num(seed), num(m[0].total()), num(m[1].total())]))),
         ("rules", rules()),
-        ("limitation", Json::str(LIMITATION)),
+        ("limitation", map.limitation()),
     ];
     Ok(VerbOutput::GymCompare(JsonDocument(Json::obj(output))))
 }
@@ -405,7 +456,7 @@ pub(super) fn compare(args: &[String]) -> Result<VerbOutput, CliError> {
 /// What has been revealed so far, and nothing else.
 fn seen(seen: Seen<'_>) -> Json {
     let plants = list(seen.plants().iter().enumerate(), |(number, plant)| {
-        let mut fields = place(*plant).to_vec();
+        let mut fields = place(plant.at).to_vec();
         fields.extend([("stopped", Json::Bool(seen.stopped(number))), ("line", list(seen.line(number), num))]);
         Json::obj(fields)
     });
@@ -439,6 +490,7 @@ fn seen(seen: Seen<'_>) -> Json {
             ("poured", num(order.poured)),
             ("wanted", num(order.wanted())),
             ("pouring", or_null(order.pouring)),
+            ("road_m", list(seen.plants(), |plant| num(plant.road(order.site)))),
         ]);
         Json::obj(fields)
     });
@@ -523,8 +575,8 @@ fn go_on(game: &mut Game, day: &mut Played) -> (&'static str, Json) {
 }
 
 /// Everything that one run of `gym env` has played.
-#[derive(Default)]
 struct Session {
+    map: Map,
     game: Option<Game>,
     days: Vec<Played>,
     seeds: BTreeSet<u64>,
@@ -534,6 +586,10 @@ struct Session {
 }
 
 impl Session {
+    fn new(map: Map) -> Self {
+        Self { map, game: None, days: Vec::new(), seeds: BTreeSet::new(), alarm: Alarm::default(), watched: 0 }
+    }
+
     fn answer(&mut self, line: &str) -> (&'static str, Json) {
         match request(line) {
             Err(why) => ("error", Json::Str(why)),
@@ -542,7 +598,7 @@ impl Session {
                 let repeat = !self.seeds.insert(seed);
                 self.days.push(Played { seed, decisions: 0, refused: 0, repeat, result: None });
                 let day = self.days.last_mut().expect("one was just added");
-                go_on(self.game.insert(Game::new(Day::new(seed))), day)
+                go_on(self.game.insert(Game::new(self.map.day(seed))), day)
             }
             Ok(Request::Step(actions)) => match (self.game.as_mut(), self.days.last_mut()) {
                 (Some(game), Some(day)) if day.result.is_none() => {
@@ -602,9 +658,8 @@ fn next_line(input: &mut impl BufRead) -> std::io::Result<Option<String>> {
 
 /// Answers requests until the input ends: `fconc gym env`.
 pub(super) fn env(args: &[String], input: &mut impl BufRead, output: &mut impl Write) -> Result<VerbOutput, CliError> {
-    options(args, &[], &[])?;
+    let mut session = Session::new(Map::read(options(args, &["ground"], &[])?.optional("ground"))?);
     let broken = |error: std::io::Error| CliError { exit: 5, code: None, what: format!("The pipe broke: {error}") };
-    let mut session = Session::default();
     while let Some(line) = next_line(input).map_err(broken)? {
         if line.trim().is_empty() {
             continue;
@@ -613,7 +668,7 @@ pub(super) fn env(args: &[String], input: &mut impl BufRead, output: &mut impl W
         writeln!(output, "{}", Json::obj(vec![reply]).encode()).and_then(|()| output.flush()).map_err(broken)?;
     }
     session.settle();
-    let alarm = session.alarm();
+    let (alarm, ground, limitation) = (session.alarm(), session.map.shown(), session.map.limitation());
     let played = list(session.days, |day| {
         let mut fields = vec![
             ("seed", num(day.seed)),
@@ -627,9 +682,10 @@ pub(super) fn env(args: &[String], input: &mut impl BufRead, output: &mut impl W
     });
     Ok(VerbOutput::GymEnv(JsonDocument(Json::obj(vec![
         ("scope", Json::str("ToyFixture")),
+        ("ground", ground),
         ("days", played),
         ("alarm", alarm),
         ("rules", rules()),
-        ("limitation", Json::str(LIMITATION)),
+        ("limitation", limitation),
     ]))))
 }

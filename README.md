@@ -373,13 +373,36 @@ plant's mix did in one report, and no forecast: a plant can batch wetter to arri
 
 Each reply shows only what has happened so far. Orders that have not come in, coming plant stops and the length of a
 drive are not in it. [`crates/fconc-cli/tests/outside/dispatcher.py`](crates/fconc-cli/tests/outside/dispatcher.py) is a
-complete dispatcher in 88 lines of Python. The rules and every source are in
+complete dispatcher in 90 lines of Python. The rules and every source are in
 [`crates/fconc-world/CONTRACT.md`](crates/fconc-world/CONTRACT.md).
 
 Seeds are public, so a program could look a day up with `gym play` before it dispatches it. `env` ends with an `alarm` for
 that. It bets a stake on how long each trip and pour will take, before anybody can know, and wins only if the dispatcher
 timed its trucks as if it knew. At most one honest dispatcher in a hundred ever sets it off, whatever it does. The same
 Python program looks days up first when it gets `--looks-up`, and a test requires the alarm to catch it within 8 days.
+
+## Dispatch on a real map
+
+The toy day has made-up plants, and its roads are 1.3 times as long as a straight line. With `--ground san-antonio` the
+map is real: seven ready-mix plants of one operator in Bexar County, Texas, sites where the county's 2,009,324 people
+live, and the streets between them from the Census Bureau's files.
+
+```sh
+fconc gym play --seed 3 --ground san-antonio
+fconc gym compare --days 40 --ground san-antonio
+```
+
+There are as many trucks and orders for each plant as in the toy, so 81 trucks and up to 39 orders. The way from a home
+to its nearest plant is 1.313 times as long as a straight line, which is close to the toy's guess. In `gym env`, each
+order's `road_m` gives the distance to every plant.
+
+Only the map is real. Orders, trucks, times and costs are still assumptions, and no number says anything about the firm
+that owns the plants. A road is the shortest way along the streets: Census's files do not say which streets are one-way,
+where a turn is forbidden or how fast traffic moves. Concrete also goes where people build, which is not quite where
+they live.
+
+`python3 -I tools/twin/ground_table.py --check` builds the map again from the archived files, and
+`crates/fconc-world/reference/day.py` plays its days in Python.
 
 ## List the real US cement plants
 
@@ -1727,7 +1750,7 @@ cache limits, credentials and contractual restrictions are checked in their appl
 An ODbL derived-database obligation is distinguished from produced-work publication.
 Tenant and CBI confidentiality remain separate from licence permissions.
 
-`registries/sources.toml` holds the real rights of the 33 sources this project uses. Each publisher's terms page is
+`registries/sources.toml` holds the real rights of the 35 sources this project uses. Each publisher's terms page is
 stored under `archive/terms/`, and every right beyond access cites a sentence quoted from one of those pages. Two
 findings from reading them: EIA puts all its data in the public domain, and Statistics Canada's licence forbids linking
 its data to identify a business. `cargo run -p xtask -- check-rights-ev` hashes the pages, finds each quote in its page
@@ -1869,18 +1892,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 489 beads: 488 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 491 beads: 490 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 119 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
-| Gate beads | 294 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
+| Seed beads | 120 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Gate beads | 295 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 747 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 751 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

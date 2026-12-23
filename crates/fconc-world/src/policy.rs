@@ -1,6 +1,6 @@
 //! Dispatchers: the nearest-plant floor (BL-C0) and the rolling repair controller (BL-C3) of plan §27.11.
 
-use crate::day::{BATCH, CAPACITY, DISPOSE, Day, HOUR, POUR, Point, WASH, YARD, pour_mean};
+use crate::day::{BATCH, CAPACITY, DISPOSE, Day, HOUR, POUR, Plant, Point, WASH, YARD, pour_mean};
 use crate::play::{Action, Game, Phase, Refused, Seen, Truck};
 use crate::score::{CREW_HOUR, TRUCK_HOUR};
 use std::collections::BTreeMap;
@@ -26,7 +26,7 @@ pub fn play(day: Day, dispatcher: &mut dyn Dispatcher) -> Result<Game, Refused> 
 }
 
 /// The plant nearest a site, the lowest number on a tie.
-fn nearest_plant(plants: &[Point], site: Point) -> usize {
+fn nearest_plant(plants: &[Plant], site: Point) -> usize {
     (0..plants.len()).min_by_key(|plant| (plants[*plant].road(site), *plant)).unwrap_or(0)
 }
 
@@ -131,7 +131,7 @@ impl Plan {
         plan
     }
 
-    fn add(&mut self, now: i64, plants: &[Point], number: usize, truck: &Truck, site: Option<Point>) {
+    fn add(&mut self, now: i64, plants: &[Plant], number: usize, truck: &Truck, site: Option<Point>) {
         let ends = |mean: i64| now.max(truck.since + mean);
         let mut free = |when, place| self.free.push(Free { truck: number, when, place });
         let here = Place::Plant(truck.plant);
@@ -139,7 +139,7 @@ impl Plan {
             // It has not carried anything today.
             return free(if truck.phase == Phase::OffDuty { truck.on_duty } else { now }, here);
         };
-        let plant = plants[truck.plant];
+        let plant = &plants[truck.plant];
         let out = plant.out_mean(site);
         let arrives = match truck.phase {
             Phase::OffDuty => return free(truck.on_duty, here),
@@ -197,6 +197,12 @@ impl Dispatcher for Rolling {
         let mut plan = Plan::new(seen, self.stop);
         let wants = plan.wants(seen, now + self.look);
         let sites: BTreeMap<usize, Point> = seen.orders().map(|(number, order)| (number, order.site)).collect();
+        // The way back to each plant from where a truck comes free, looked up once.
+        let ways = |place: Place| match place {
+            Place::Plant(_) => Vec::new(),
+            Place::Site(site) => plants.iter().map(|plant| plant.back_mean(site)).collect(),
+        };
+        let mut back_from: Vec<Vec<i64>> = plan.free.iter().map(|free| ways(free.place)).collect();
         let (mut actions, mut going) = (Vec::new(), BTreeMap::new());
         for (due, order) in wants {
             let site = sites[&order];
@@ -210,7 +216,7 @@ impl Dispatcher for Rolling {
                 for plant in choices {
                     let there = match free.place {
                         Place::Plant(_) => free.when,
-                        Place::Site(last) => free.when + plants[plant].back_mean(last),
+                        Place::Site(_) => free.when + back_from[at][plant],
                     };
                     let (out, back) = legs[plant];
                     let lead = BATCH + YARD + out;
@@ -233,6 +239,7 @@ impl Dispatcher for Rolling {
             }
             plan.bay[plant] = start + BATCH; // `start` is never before the bay is free
             plan.free[at] = Free { truck, when: due.max(start + lead) + POUR + WASH, place: Place::Site(site) };
+            back_from[at] = ways(plan.free[at].place);
         }
         for (truck, state) in seen.trucks().iter().enumerate() {
             if state.phase == Phase::Leaving {
