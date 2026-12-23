@@ -2166,19 +2166,21 @@ fn gate_fcst_01_lanes_registered_and_day1_tests_fixed() {
     };
     assert!(
         arith("registered").starts_with(&format!(
-            "4 of 4 lanes registered with baselines and witnesses (RL-CON-01/02/03 primary, RL-CON-08 activity \
-             covariate): {}, {}, {}, {} counted",
+            "5 of 5 lanes registered with baselines and witnesses (RL-CON-01/02/03 primary, RL-CON-08 activity \
+             covariate, RL-CON-BID-01 experimental): {}, {}, {}, {}, {} counted",
             n("RL-CON-01"),
             n("RL-CON-02"),
             n("RL-CON-03"),
-            n("RL-CON-08")
+            n("RL-CON-08"),
+            n("RL-CON-BID-01")
         )),
         "{run:?}"
     );
     assert!(arith("alpha").starts_with("sum of alpha_i over the primary lanes = 1/120 + 1/120 + 1/120 = 1/40 = FWER"));
-    assert!(arith("size").starts_with("3 of 3 size receipts hash to their records"), "{run:?}");
+    assert!(arith("alpha").contains("1 experimental lane spends 1/120"), "{run:?}");
+    assert!(arith("size").starts_with("4 of 4 size receipts hash to their records"), "{run:?}");
     assert!(arith("size").contains("against the exact-binomial band K = 111"), "{run:?}");
-    assert!(arith("witness").starts_with("7 of 7 Day-1 rows (4 records, 3 amendments)"), "{run:?}");
+    assert!(arith("witness").starts_with("9 of 9 Day-1 rows (5 records, 4 amendments)"), "{run:?}");
 
     // Set (Some, adding the key if absent) or remove (None) the value at `path` (object keys, or array indices).
     fn set(j: &mut Json, path: &[&str], v: Option<Json>) {
@@ -2228,6 +2230,16 @@ fn gate_fcst_01_lanes_registered_and_day1_tests_fixed() {
         "{alpha:?}"
     );
     assert!(alpha.iter().any(|(n, d)| *n == "SizeReceiptDisagrees" && d.contains("receipt alpha")), "{alpha:?}");
+    // The bid lane may not take the whole of its family's 0.025, nor test in the primary lanes' family.
+    let spends = |j: &mut Json| set(j, &["day1", "RL-CON-BID-01", "testspec", "alpha_i"], Some(Json::str("1/40")));
+    let greedy = names(&planted(&spends));
+    assert!(greedy.iter().any(|(n, d)| *n == "AlphaFamilyBroken" && d.starts_with("RL-CON-BID-01")), "{greedy:?}");
+    let family = "primary public lanes RL-CON-01/02/03: FWER 0.025 by Bonferroni (ADR-FCST-05)";
+    only(
+        &planted(&|j| set(j, &["day1", "RL-CON-BID-01", "testspec", "alpha_family"], Some(Json::str(family)))),
+        "AlphaFamilyBroken",
+        "is not the experimental lanes' family",
+    );
     only(
         &planted(&|j| {
             set(

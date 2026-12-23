@@ -1838,7 +1838,8 @@ days, and one that reads a quarter of them within 30; three honest dispatchers n
 - `fconc mirror catalog`, `rights` and `verify`: what the archive holds of each source, whether its publisher allows a
   given use, with the sentence that says so, and whether the archived files still have the bytes that were captured.
 - `tools/week1/bids_preledger.py`: a new forecast lane, RL-CON-BID-01, on what California pays for concrete in place.
-  January 2027 is registered and timestamped for six groups of items. The lane's test was sealed before that month.
+  January 2027 is registered and timestamped for six groups of items. The lane's test was sealed before that month, and
+  `xtask check-fcst` now holds it to the primary lanes' rules.
 - `fconc twin weather`: the hours of 2023 that NOAA's nearest complete station measured for 99 of those cement plants,
   and how fast fresh concrete would dry in each. `fconc gym loads` can put a toy day in that air.
 - `workers/fsim/`: a kiln model with its lining fitted on one real kiln and tested blind on another (82 °C too cold at

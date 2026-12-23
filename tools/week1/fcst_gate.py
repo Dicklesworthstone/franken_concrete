@@ -12,7 +12,8 @@ Registered. Every registration tape is replayed by its lane's reader, and every 
 - its series, its earliest information cutoff, and how many series carry each learning protocol.
 
 Day-1. day1_testspec rebuilds each record from the tape prefix and size receipt it binds, and each amendment from
-its record. It re-runs each size receipt from its seed with the frozen harness. witness.py checks every record's and
+its record; bids_testspec does so for RL-CON-BID-01, whose test is sealed on a tape of its own. They re-run each size
+receipt from its seed with the frozen harness. witness.py checks every record's and
 amendment's token. The receipt gives each lane's TestSpec (record plus amendment) and the witness state of each row.
 
 This script decides nothing. `xtask check-fcst` holds the pass rule: the lanes the plan names, the α family, the
@@ -37,6 +38,8 @@ def _load(name):
 ag = _load("anchor_gate")
 d1 = _load("day1_testspec")
 w = ag.w
+# Each tape of sealed tests with its reader. bids_testspec keeps its own copy of day1_testspec, set to its own lane.
+SEALED = {"day1.jsonl": d1, "day1-iw11.jsonl": _load("bids_testspec").d1}
 
 SCHEMA = "fcst-gate/1"
 
@@ -87,26 +90,28 @@ def registered(directory=ag.FORECASTS):
 
 
 def day1(directory=ag.FORECASTS, *, rerun=True):
-    """Per lane with a Day-1 record: its TestSpec and each sealed row's witness state."""
-    tape = directory / "day1.jsonl"
-    rows = d1.read_tape(tape)
-    if not rows:
-        raise d1.Refusal(222, "no Day-1 records")
-    d1.summary(rows)  # refuses a tested lane whose TestSpec lacks the nuisance re-estimation procedure
-    if rerun:
-        d1.rerun(rows)
-    states = w.status(tape)
-    out = {}
-    for key, row in sorted(rows.items()):
-        lane, reg = key[0], row["registration"]
-        state, t_hi = states.get(row["sha256"], ("Absent", None))
-        on_time = state == "Witnessed" and (
-            w.utc(reg["recorded_at"]) < w.utc(t_hi) + w.GEN_RESOLUTION <= w.utc(reg["information_cutoff"]))
-        entry = out.setdefault(lane, {"testspec": d1.testspec(rows, lane), "rows": []})
-        entry["rows"].append({"kind": "amendment" if len(key) == 2 else "record", "sha256": row["sha256"],
-                              "witness": state, "t_hi": t_hi, "information_cutoff": reg["information_cutoff"],
-                              "before_cutoff": on_time})
-    return out, sum(row["registration"].get("claim") == "SkillTest" for row in rows.values()) if rerun else 0
+    """Per lane with a Day-1 record: its TestSpec and each sealed row's witness state. And the receipts re-run."""
+    out, reran = {}, 0
+    for name, reader in SEALED.items():
+        tape = directory / name
+        rows = reader.read_tape(tape)
+        if not rows:
+            raise d1.Refusal(222, f"no Day-1 records in {name}")
+        reader.summary(rows)  # refuses a tested lane whose TestSpec lacks the nuisance re-estimation procedure
+        if rerun:
+            reader.rerun(rows)
+            reran += sum(row["registration"].get("claim") == "SkillTest" for row in rows.values())
+        states = w.status(tape)
+        for key, row in sorted(rows.items()):
+            lane, reg = key[0], row["registration"]
+            state, t_hi = states.get(row["sha256"], ("Absent", None))
+            on_time = state == "Witnessed" and (
+                w.utc(reg["recorded_at"]) < w.utc(t_hi) + w.GEN_RESOLUTION <= w.utc(reg["information_cutoff"]))
+            entry = out.setdefault(lane, {"testspec": reader.testspec(rows, lane), "rows": []})
+            entry["rows"].append({"kind": "amendment" if len(key) == 2 else "record", "sha256": row["sha256"],
+                                  "witness": state, "t_hi": t_hi, "information_cutoff": reg["information_cutoff"],
+                                  "before_cutoff": on_time})
+    return out, reran
 
 
 def receipt(directory=ag.FORECASTS, *, rerun=True):

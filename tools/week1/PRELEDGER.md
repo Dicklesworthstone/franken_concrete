@@ -296,8 +296,8 @@ this one, and the record says so. The seal has its own tape, `archive/forecasts/
 
 The test will most likely settle nothing. A lead of 0.3 SD a month would pass it in at most 4 of 100 tries, and over
 the 274 months since 2004 the lead was 0.12 SD. `record` binds every registration from February 2027 on to that test.
-January's came before the seal and counts zero. `xtask check-fcst` holds its rule for the primary lanes only; this
-lane's checks are `bids_testspec.py verify --rerun` and `forecast_lanes.py --check`.
+January's came before the seal and counts zero. `xtask check-fcst` holds this lane to the
+same rules as the primary ones, and to exactly 1/120.
 
 Once a month, after about the 18th, one capture serves both the next registration and the outcome of the month that
 ended 45 days ago:
@@ -397,10 +397,10 @@ python3 -I -S tools/week1/fcst_gate.py     # one JSON receipt; cargo run -p xtas
 ```
 
 `fcst_gate.py` reuses the anchor gate's count, which re-verifies every token. It also rebuilds and re-runs the Day-1 records as `verify --rerun` does, and it re-checks their tokens. It decides nothing. `xtask check-fcst` holds the rule:
-- RL-CON-01, 02 and 03 (role `primary` in `lanes.json`) and RL-CON-08 (`activity_covariate`) are registered.
+- RL-CON-01, 02 and 03 (role `primary` in `lanes.json`), RL-CON-08 (`activity_covariate`) and RL-CON-BID-01 (`experimental`) are registered.
 - Every registration is counted, and none was recorded at or after its cutoff. The tape's own `Late` marker must agree.
-- Every series pairs one forecaster with one NULL-0 baseline, and each primary lane's TestSpec names those two protocols.
-- α_i is 1/120 at ledger index 1 for each primary lane, and the three sum to exactly 1/40 (FWER 0.025).
+- Every series pairs one forecaster with one NULL-0 baseline, and each tested lane's TestSpec names those two protocols.
+- α_i is 1/120 at ledger index 1 for each primary lane, and the three sum to exactly 1/40 (FWER 0.025). RL-CON-BID-01 spends exactly 1/120 of the IW-11 family's own 0.025.
 - Each size receipt hashes to its sealed digest; xtask recomputes the SHA-256 from the file. Its fields agree with the record, and its fresh null rejections fall within the exact-binomial band, which xtask also recomputes (K = 111).
 - Every Day-1 record and amendment was witnessed with t_hi + 1 s ≤ its lane's earliest information cutoff.
 

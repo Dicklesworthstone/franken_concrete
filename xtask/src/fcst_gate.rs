@@ -19,6 +19,8 @@
 //!   family's α_i sum to exactly [`FWER`]. Each size receipt's SHA-256 is recomputed here from the file the record
 //!   names. Its fields must agree with the record, and its fresh null rejections must be within the exact-binomial
 //!   band, recomputed here. Each receipt must have re-run from its seed.
+//! - Day-1, RL-CON-BID-01, an experimental lane (IW-11): the same test and receipt, in a family of its own. Its α_i is
+//!   exactly [`SHARE`], one of three equal parts, although the other two lanes are not registered.
 //! - Day-1, RL-CON-08: `NoSkillClaim`, with no α and no receipt.
 //! - Every Day-1 record and amendment is witnessed with `t_hi` + 1 s ≤ its information cutoff, which must be the
 //!   lane's earliest. So each test was fixed before any of its resolutions could exist.
@@ -50,10 +52,18 @@ pub const SCRIPT: &str = "tools/week1/fcst_gate.py";
 pub const INVENTORY: &str = "archive/forecasts/lanes.json";
 /// The lanes GATE-FCST-01 names (P2 §10.7), with the role the inventory must give each: the three primary lanes,
 /// which each register a skill test, and RL-CON-08, which registers with baselines and witnesses but makes no claim.
-pub const LANES: [(&str, &str); 4] =
-    [("RL-CON-01", "primary"), ("RL-CON-02", "primary"), ("RL-CON-03", "primary"), ("RL-CON-08", "activity_covariate")];
+/// RL-CON-BID-01 came later; its test must be fixed in the same way.
+pub const LANES: [(&str, &str); 5] = [
+    ("RL-CON-01", "primary"),
+    ("RL-CON-02", "primary"),
+    ("RL-CON-03", "primary"),
+    ("RL-CON-08", "activity_covariate"),
+    ("RL-CON-BID-01", "experimental"),
+];
 /// The primary family's FWER, which Bonferroni splits across its lanes (ADR-FCST-05): 0.025 = 1/40.
 pub const FWER: (u128, u128) = (1, 40);
+/// What each of the three IW-11 lanes may spend of their own family's 0.025 (ADR-FCST-05).
+pub const SHARE: (u128, u128) = (1, 120);
 /// The analysis month of each primary lane's fixed single look (P2 §10.7: Month 24 by default).
 pub const ANALYSIS_MONTH: i128 = 24;
 /// The nuisance re-estimation months (P2 §10.7).
@@ -114,7 +124,12 @@ fn roles(inventory: &[u8]) -> Result<BTreeMap<String, String>, String> {
     Ok(lanes.iter().filter_map(|l| Some((text(l, "lane")?.to_owned(), text(l, "role")?.to_owned()))).collect())
 }
 
-/// One primary lane's size receipt against its TestSpec; the receipt's maximum fresh null rejections and band.
+/// Whether a lane of this role registers a skill test.
+fn tested(role: &str) -> bool {
+    role != "activity_covariate"
+}
+
+/// One tested lane's size receipt against its TestSpec; the receipt's maximum fresh null rejections and band.
 fn check_receipt(
     run: &mut CheckRun,
     lane: &str,
@@ -211,7 +226,7 @@ fn check_receipt(
     Some((worst, k, shortfall))
 }
 
-/// One primary lane's TestSpec, apart from α and its receipt.
+/// One tested lane's TestSpec, apart from α and its receipt.
 fn check_spec(run: &mut CheckRun, lane: &str, spec: &Json, protocols: &[&str]) {
     let family = spec.get("test_family").and_then(|f| f.get("FixedSingleLook"));
     let procedure = spec.get("nuisance_reestimation_procedure");
@@ -354,8 +369,8 @@ pub fn check_fcst(
         );
     }
 
-    // Day-1: each lane's record (and a primary lane's amendment), witnessed before the lane's earliest cutoff.
-    let mut alphas = Vec::new();
+    // Day-1: each lane's record (and a tested lane's amendment), witnessed before the lane's earliest cutoff.
+    let (mut alphas, mut shares) = (Vec::new(), 0);
     let (mut rows_ok, mut rows_all, mut records, mut amendments) = (0, 0, 0, 0);
     let (mut receipts_ok, mut worst, mut shortfalls, mut band_k) = (0, 0, 0, 0);
     let mut earliest: Option<(i64, String)> = None;
@@ -374,7 +389,7 @@ pub fn check_fcst(
             _ => &[],
         };
         let kinds: Vec<&str> = rows.iter().filter_map(|r| text(r, "kind")).collect();
-        let want: &[&str] = if role == "primary" { &["record", "amendment"] } else { &["record"] };
+        let want: &[&str] = if tested(role) { &["record", "amendment"] } else { &["record"] };
         if kinds != want {
             run.violations.push(violation(DAY1, format!("{lane}: Day-1 rows {kinds:?}, not {want:?}")));
         }
@@ -408,10 +423,15 @@ pub fn check_fcst(
                 ));
             }
         }
-        if role == "primary" {
+        if tested(role) {
             check_spec(&mut run, lane, spec, &protocols);
+            if !text(spec, "alpha_family").is_some_and(|family| family.contains(role)) {
+                let family = text(spec, "alpha_family");
+                run.violations.push(violation(ALPHA, format!("{lane}: {family:?} is not the {role} lanes' family")));
+            }
             match (text(spec, "alpha_i").and_then(fraction), int(spec, "alpha_ledger_index")) {
-                (Some(a), Some(1)) => alphas.push(a),
+                (Some(a), Some(1)) if role == "primary" => alphas.push(a),
+                (Some(SHARE), Some(1)) if role != "primary" => shares += 1,
                 got => run.violations.push(violation(ALPHA, format!("{lane}: alpha_i and ledger index {got:?}"))),
             }
             if let Some((w, k, short)) = check_receipt(&mut run, lane, spec, series, read) {
@@ -431,6 +451,7 @@ pub fn check_fcst(
         }
     }
     let primaries = LANES.iter().filter(|(_, r)| *r == "primary").count();
+    let tests = LANES.iter().filter(|(_, r)| tested(r)).count();
     let sum = alphas.iter().fold((0u128, 1u128), |(n, d), (a, b)| {
         let (n, d) = (n * b + a * d, d * b);
         let g = gcd(n, d);
@@ -450,17 +471,16 @@ pub fn check_fcst(
         ));
     }
     let reran = count(&receipt, "receipts_rerun");
-    if reran != Some(primaries as u64) {
-        run.violations
-            .push(violation(SIZE, format!("{reran:?} size receipts re-run from their seeds, not {primaries}")));
+    if reran != Some(tests as u64) {
+        run.violations.push(violation(SIZE, format!("{reran:?} size receipts re-run from their seeds, not {tests}")));
     }
-    run.step("day1", format!("{rows_ok}/{rows_all} rows witnessed in time; {receipts_ok}/{primaries} receipts"));
+    run.step("day1", format!("{rows_ok}/{rows_all} rows witnessed in time; {receipts_ok}/{tests} receipts"));
 
     let alpha_terms: Vec<String> = alphas.iter().map(|(a, b)| format!("{a}/{b}")).collect();
     run.arith.push((
         "registered".to_owned(),
         format!(
-            "{lanes_ok} of {} lanes registered with baselines and witnesses (RL-CON-01/02/03 primary, RL-CON-08 activity covariate): {} counted (recorded_at < t_hi + 1 s <= information_cutoff, every token re-verified under {python} -I -S); 0 late; {series_all} series, each one forecaster beside one NULL-0 baseline; {regs_all} registrations; pass rule: all counted, 0 late, every series with its baseline",
+            "{lanes_ok} of {} lanes registered with baselines and witnesses (RL-CON-01/02/03 primary, RL-CON-08 activity covariate, RL-CON-BID-01 experimental): {} counted (recorded_at < t_hi + 1 s <= information_cutoff, every token re-verified under {python} -I -S); 0 late; {series_all} series, each one forecaster beside one NULL-0 baseline; {regs_all} registrations; pass rule: all counted, 0 late, every series with its baseline",
             LANES.len(),
             per_lane.join(", ")
         ),
@@ -468,19 +488,21 @@ pub fn check_fcst(
     run.arith.push((
         "alpha".to_owned(),
         format!(
-            "sum of alpha_i over the primary lanes = {} = {}/{} = FWER 0.025 (Bonferroni, ADR-FCST-05), each at ledger index 1; pass rule: exactly {}/{}",
+            "sum of alpha_i over the primary lanes = {} = {}/{} = FWER 0.025 (Bonferroni, ADR-FCST-05), each at ledger index 1; pass rule: exactly {}/{}; {shares} experimental lane spends {}/{}, its third of the IW-11 family's own 0.025",
             alpha_terms.join(" + "),
             sum.0,
             sum.1,
             FWER.0,
-            FWER.1
+            FWER.1,
+            SHARE.0,
+            SHARE.1
         ),
     ));
     run.arith.push((
         "testspec".to_owned(),
         format!(
-            "{} of {primaries} primary Day-1 TestSpecs fix a one-sided DM-HAC test on calendar months, FixedSingleLook at month {ANALYSIS_MONTH}, delta_min > 0, the futility rule (none), and nuisance re-estimation at months {} and {} with its procedure; RL-CON-08: NoSkillClaim, no alpha spent",
-            alphas.len(),
+            "{} of {tests} Day-1 TestSpecs fix a one-sided DM-HAC test on calendar months, FixedSingleLook at month {ANALYSIS_MONTH}, delta_min > 0, the futility rule (none), and nuisance re-estimation at months {} and {} with its procedure; RL-CON-08: NoSkillClaim, no alpha spent",
+            alphas.len() + shares,
             REESTIMATION[0],
             REESTIMATION[1]
         ),
@@ -488,7 +510,7 @@ pub fn check_fcst(
     run.arith.push((
         "size".to_owned(),
         format!(
-            "{receipts_ok} of {primaries} size receipts hash to their records (SHA-256 recomputed here) and agree with them; fresh null rejections at most {worst} against the exact-binomial band K = {band_k} (recomputed here); {} re-run from their seeds; power shortfall labelled on {shortfalls} of {primaries}",
+            "{receipts_ok} of {tests} size receipts hash to their records (SHA-256 recomputed here) and agree with them; fresh null rejections at most {worst} against the exact-binomial band K = {band_k} (recomputed here); {} re-run from their seeds; power shortfall labelled on {shortfalls} of {tests}",
             reran.unwrap_or(0)
         ),
     ));

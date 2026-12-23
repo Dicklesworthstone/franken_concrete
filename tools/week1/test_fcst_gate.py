@@ -11,6 +11,7 @@ spec = importlib.util.spec_from_file_location("fcst_gate", Path(__file__).with_n
 fg = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fg)
 NAMED = ("RL-CON-01", "RL-CON-02", "RL-CON-03", "RL-CON-08")
+BID = "RL-CON-BID-01"
 
 
 class FcstGateTests(unittest.TestCase):
@@ -20,7 +21,7 @@ class FcstGateTests(unittest.TestCase):
 
     def test_the_named_lanes_are_counted_with_baselines_and_none_late(self):
         lanes = self.receipt["lanes"]
-        for lane in NAMED:
+        for lane in (*NAMED, BID):
             f = lanes[lane]
             self.assertEqual((f["counted"], f["late"]), (f["registrations"], "0"), lane)
             self.assertEqual(f["series_with_two_protocols"], f["series"], lane)
@@ -37,15 +38,15 @@ class FcstGateTests(unittest.TestCase):
 
     def test_every_day1_row_is_witnessed_before_its_lanes_earliest_cutoff(self):
         day1 = self.receipt["day1"]
-        self.assertEqual(sorted(day1), list(NAMED))
+        self.assertEqual(sorted(day1), [*NAMED, BID])
         self.assertEqual(self.receipt["receipts_rerun"], "0")
-        rows = [(lane, r) for lane in NAMED for r in day1[lane]["rows"]]
-        self.assertEqual(len(rows), 7)
+        rows = [(lane, r) for lane in (*NAMED, BID) for r in day1[lane]["rows"]]
+        self.assertEqual(len(rows), 9)
         for lane, r in rows:
             self.assertEqual((r["witness"], r["before_cutoff"]), ("Witnessed", True), (lane, r))
             self.assertEqual(r["information_cutoff"], self.receipt["lanes"][lane]["earliest_cutoff"], lane)
-        # Each primary lane's TestSpec carries the amendment's procedure; RL-CON-08's claims nothing.
-        for lane in NAMED[:3]:
+        # Each tested lane's TestSpec carries the amendment's procedure; RL-CON-08's claims nothing.
+        for lane in (*NAMED[:3], BID):
             self.assertEqual(day1[lane]["testspec"]["nuisance_reestimation_procedure"]["months"], [12, 18])
         self.assertEqual(day1["RL-CON-08"]["testspec"]["claim"], "NoSkillClaim")
 
@@ -53,13 +54,15 @@ class FcstGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as scratch:
             copy = Path(scratch) / "forecasts"
             shutil.copytree(fg.ag.FORECASTS, copy)
-            witness = copy / "day1.witness.jsonl"
-            amendment = next(r for r in self.receipt["day1"]["RL-CON-02"]["rows"] if r["kind"] == "amendment")
-            kept = [r for r in fg.ag.lines(witness) if r["registration_sha256"] != amendment["sha256"]]
-            fg.ag.write(witness, kept)
-            rows = fg.receipt(copy, rerun=False)["day1"]["RL-CON-02"]["rows"]
-        got = {r["kind"]: (r["witness"], r["before_cutoff"]) for r in rows}
-        self.assertEqual(got, {"record": ("Witnessed", True), "amendment": ("Unwitnessed", False)})
+            torn = {"RL-CON-02": "day1.witness.jsonl", BID: "day1-iw11.witness.jsonl"}
+            for lane, name in torn.items():
+                amendment = next(r for r in self.receipt["day1"][lane]["rows"] if r["kind"] == "amendment")
+                kept = [r for r in fg.ag.lines(copy / name) if r["registration_sha256"] != amendment["sha256"]]
+                fg.ag.write(copy / name, kept)
+            day1 = fg.receipt(copy, rerun=False)["day1"]
+        for lane in torn:
+            got = {r["kind"]: (r["witness"], r["before_cutoff"]) for r in day1[lane]["rows"]}
+            self.assertEqual(got, {"record": ("Witnessed", True), "amendment": ("Unwitnessed", False)}, lane)
 
     def test_a_registration_without_its_token_is_listed_but_not_counted(self):
         with tempfile.TemporaryDirectory() as scratch:
@@ -87,7 +90,7 @@ class FcstGateTests(unittest.TestCase):
         real = fg.w.status
 
         def at_cutoff(tape, **kwargs):  # a status that calls a token minted at the cutoff Witnessed
-            rows = fg.d1.read_tape(tape)
+            rows = fg.SEALED[tape.name].read_tape(tape)
             cutoffs = {row["sha256"]: row["registration"]["information_cutoff"] for row in rows.values()}
             return {sha: (state, cutoffs[sha]) for sha, (state, _) in real(tape, **kwargs).items()}
 
@@ -98,9 +101,10 @@ class FcstGateTests(unittest.TestCase):
 
     def test_rerun_runs_once_over_the_rows_and_counts_the_skill_tests(self):
         calls = []
-        with patch.object(fg.d1, "rerun", lambda rows: calls.append(len(rows))):
+        first, second = (patch.object(d1, "rerun", lambda rows: calls.append(len(rows))) for d1 in fg.SEALED.values())
+        with first, second:
             _, reran = fg.day1(rerun=True)
-        self.assertEqual((calls, reran), ([7], 3))
+        self.assertEqual((calls, reran), ([7, 2], 4))
 
         def refuse(rows):
             raise fg.d1.Refusal(222, "RL-CON-01: the size receipt does not re-run from its seed: power")
