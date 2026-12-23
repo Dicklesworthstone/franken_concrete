@@ -16,7 +16,7 @@ fn failed(run: &CheckRun) -> Vec<&str> {
 #[test]
 fn a_pass_needs_the_second_user() {
     let run = check_seal_live(&ok(&OWN_USER), Some(&ok(&SECOND_USER)));
-    assert_eq!((run.verdict(), run.exit(), run.steps.len()), (GateVerdict::Pass, 0, 12));
+    assert_eq!((run.verdict(), run.exit(), run.steps.len()), (GateVerdict::Pass, 0, OWN_USER.len() + SECOND_USER.len()));
 
     let run = check_seal_live(&ok(&OWN_USER), None);
     let GateVerdict::NotRun { reason } = run.verdict() else { panic!("{:?}", run.verdict()) };

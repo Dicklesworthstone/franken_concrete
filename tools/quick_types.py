@@ -5,9 +5,10 @@
     python3 -I tools/quick_types.py --fsim     workers/fsim, against FrankenSim at the pinned commit
 
 rust-analyzer reads the files as they are now and names wrong types, unknown names, missing arguments, fields and match
-arms. It is not the compiler. It does not see every borrow error or trait bound, and it knows nothing of lints or test
-results. Those need the remote build (`tools/head_green.py`, `tools/fsim_job.py`), and a clean run here is no evidence
-that anything compiles. `tools/test_quick_types.py` plants errors and requires them to be found.
+arms. It is not the compiler. It does not see a use after a move, two mutable borrows, a missing `mut`, some trait
+bounds, unused names, other lints or test results. Those need the remote build (`tools/head_green.py`,
+`tools/fsim_job.py`), and a clean run here is no evidence that anything compiles. `tools/test_quick_types.py` plants
+errors and requires them to be found.
 """
 import argparse
 import importlib.util

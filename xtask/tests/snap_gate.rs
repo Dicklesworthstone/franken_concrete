@@ -80,8 +80,8 @@ fn the_committed_market_table_passes_and_every_planted_failure_is_named() {
         check_market(&rebuild, &tests, changed.as_bytes())
     };
     // The clinker that USGS withholds for Puerto Rico, written as zeros: every sum stays, only the rebuild shows it.
-    let withheld = format!("[{}]", vec!["null"; 20].join(","));
-    let zeros = format!("[{}]", vec!["\"0\""; 20].join(","));
+    let withheld = format!("[{}]", ["null"; 20].join(","));
+    let zeros = format!("[{}]", ["\"0\""; 20].join(","));
     assert_eq!(failures(&planted(&withheld, &zeros)), ["TableNotRebuilt"]);
 
     // One month of Ohio's portland cement, a ton more than the state adds up to.
