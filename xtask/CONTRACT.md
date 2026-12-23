@@ -18,6 +18,7 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
 `check-all` are `check-head-green`, `check-rec-keep`, `check-tape-ops`, `check-gym-loop` (GATE-LOOP-01),
 `check-day-rules` (GATE-DSP-INVAR-01), `check-twin-load` (GATE-TWIN-LOAD-01),
 `check-day-ceiling` (GATE-DSP-CEIL-01) and `check-seal-live` (GATE-SEAL-LIVE-01).
+`tools/head_green.py` runs the four of the dispatch day as steps of their own, so a green run has their records too.
 The last one exits 4 with the verdict `NotRun` while no other user runs a sealer for it. `check-atlas-dag` also checks
 `registries/solvers.toml` (`ADR-ATLAS-04`).
 `sha256` is lifted from franken_mining; `sha1` is original.

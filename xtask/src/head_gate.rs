@@ -26,7 +26,18 @@ pub const COMMIT_INPUT: &str = "commit";
 /// Folders whose `test_*.py` files are steps of the run, at any depth. `workers/` has a job of its own.
 pub const PYTHON: [&str; 3] = ["crates", "planning", "tools"];
 /// Steps every run needs, besides one `test-<package>` per package and one `py-<path>` per Python test file.
-pub const STEPS: [&str; 6] = ["build", "clippy", "check-all", "readme-examples", "generated-files", "forecast-lanes"];
+pub const STEPS: [&str; 10] = [
+    "build",
+    "clippy",
+    "check-all",
+    "check-gym-loop",
+    "check-day-rules",
+    "check-twin-load",
+    "check-day-ceiling",
+    "readme-examples",
+    "generated-files",
+    "forecast-lanes",
+];
 
 const UNREADABLE: (&str, &str, i32) = ("GATE-HEAD-GREEN-01", "RunUnreadable", 8);
 const OTHER_COMMIT: (&str, &str, i32) = ("GATE-HEAD-GREEN-01", "WrongCommit", 8);

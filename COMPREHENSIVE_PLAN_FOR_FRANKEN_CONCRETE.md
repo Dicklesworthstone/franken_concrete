@@ -15651,10 +15651,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
   FMT-ENV-1 forbids. Reorder keys inside `data` only, and add a case where reordered top-level keys are refused.
 - **The green record.** `tools/head_green.py` exports the commit with `git archive` and sends it to one worker as one
   `rch` job, so uncommitted files cannot help it pass. The job runs, in order: the workspace build, each package's
-  tests, clippy, `check-all`, the README's commands (§44.11), the generated-file check and every Python test under
-  `crates`, `planning` and `tools`. It records each step's exit code, test counts and log hash. `xtask
-  check-head-green`
-  then judges the whole record on the worker.
+  tests, clippy, `check-all`, the four gates of the dispatch day (`check-gym-loop`, `check-day-rules`,
+  `check-twin-load` and `check-day-ceiling`), the README's commands (§44.11), the generated-file check and every
+  Python test under `crates`, `planning` and `tools`. It records each step's exit code, test counts and log hash.
+  `xtask check-head-green` then judges the whole record on the worker.
 - **It reads `rch` correctly.** Only the outcome `refused` means that nothing started; the tool then asks again. A job
   cut off by a limit leaves its remaining steps `NotRun`, never a pass. Stopping the tool withdraws its request.
 - **Kept records.** `check-all` writes to `target/gate-records`, which git ignores, so no terminal record survives.
@@ -16014,10 +16014,9 @@ connects something the plan already promises, or keeps evidence that cannot be c
 ### 44.14 Gates of the bridge
 
 - **GATE-HEAD-GREEN-01 (M0; every bead closure and milestone exit).** `tools/head_green.py` at one commit: build,
-  all workspace tests, clippy, the README's commands, generated files and `check-all` all exit 0, with nonzero test
-  counts for every crate that has tests. FX-HEAD-GREEN-01 plants the merge 276b06a sealer and must fail; a refused
-  remote run must record
-  `NotRun`.
+  all workspace tests, clippy, the README's commands, generated files, `check-all` and the four gates of the dispatch
+  day all exit 0, with nonzero test counts for every crate that has tests. FX-HEAD-GREEN-01 plants the merge 276b06a
+  sealer and must fail; a refused remote run must record `NotRun`.
 - **GATE-REC-KEEP-01 (M0).** Every closed gate bead has a record under `archive/gate-records/` that
   `xtask check-rec-keep` recomputes from its run log. FX-REC-KEEP-01: a deleted, edited or wrong-commit record fails.
 - **GATE-TAPE-OPS-01 (M0, then every month).** Over the calendar window, each lane act is `Done` inside its window
