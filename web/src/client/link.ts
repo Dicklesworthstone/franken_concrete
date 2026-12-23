@@ -1,0 +1,47 @@
+/**
+ * The words that pass between a stage on the page and the room that draws it, which may be on another thread. Every stage
+ * has a channel of its own. Nothing here is more than plain data.
+ */
+
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+/** The stage as the page lays it out, in CSS pixels. */
+export interface Layout {
+  width: number;
+  height: number;
+  /** Pixels of the screen to one of CSS. */
+  dots: number;
+  /** What lies over the stage. */
+  covers: Box[];
+  /** The studio frames the same scene for the share cards: shift right, shift down, zoom. */
+  frame?: [x: number, y: number, zoom: number];
+}
+export type Press = "down" | "move" | "up" | "leave";
+export type ToRoom =
+  | { layout: Layout }
+  /** Whether any of it is on screen, and whether it is within a few screens. */
+  | { seen: boolean }
+  | { near: boolean }
+  | { press: Press; id: number; x: number; y: number; mouse: boolean }
+  /** A pinch on a trackpad, which arrives as a wheel. */
+  | { pinch: number }
+  | { home: true }
+  /** How large labels came out: which one, which words, and its size. */
+  | { sizes: [label: number, words: number, width: number, height: number][] }
+  | { update: unknown };
+export type ToPage =
+  /** The labels that changed, and how many there are now. `measure` when the words may have another length. */
+  | { labels: { i: number; words: number; html: string; cls: string; measure: boolean }[]; count: number }
+  /** Four numbers a label: x, y, how far it was lifted off its place, and whether it shows. */
+  | { spots: Float32Array }
+  | { cls: string; on: boolean }
+  | { choose: Record<string, unknown> }
+  /** For the photo tools: draw calls and triangles of the last frame, with shadows, and frames a second. */
+  | { cost: [calls: number, triangles: number, rate: number] }
+  | { tell: unknown }
+  | { open: true }
+  | { failed: string };

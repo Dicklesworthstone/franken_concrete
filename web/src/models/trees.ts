@@ -12,11 +12,12 @@
  * Metres, y up. A tree stands on its group's origin.
  */
 import * as THREE from "three";
+import { culled } from "./culled";
 import { breeze, type Wind } from "./breeze";
 import { v3 } from "./kit";
 import { clamp01, lerp, Noise3, rng, smoothstep } from "./maths";
 import { blend, type Mip, type Painted, painting } from "./foliage";
-import { painters } from "./painters";
+import { painters, type Grown, type Shape } from "./painters";
 import { atOnce, slowly } from "./slowly";
 import { inTheOpen, SPECIES, type Broad, type Cord, type Lod, type Pine, type Spec, type Species, type Tier } from "./species";
 
@@ -736,7 +737,7 @@ function growBroad(s: Spec, h: Broad, r: () => number): Skeleton {
 }
 
 /** How much sky each spray can see, from the leaves between it and six directions of light. */
-function light(sk: Skeleton) {
+function* light(sk: Skeleton): Generator<void> {
   const cell = 0.9;
   const grid = new Map<number, number>();
   const key = (x: number, y: number, z: number) => (Math.floor(x / cell) + 512) * 1048576 + (Math.floor(y / cell) + 512) * 1024 + Math.floor(z / cell) + 512;
@@ -746,7 +747,9 @@ function light(sk: Skeleton) {
   const thick = 0.62 / (total / grid.size);
   const rays = [v3(0, 1, 0), v3(0.7, 0.7, 0), v3(-0.7, 0.7, 0), v3(0, 0.7, 0.7), v3(0, 0.7, -0.7)];
   const q = new THREE.Vector3();
+  let n = 0;
   for (const s of sk.sprays) {
+    if (++n % 800 === 0) yield;
     let sum = 0;
     const out = v3(s.p.x, 0.25 * sk.reach, s.p.z).normalize();
     for (const ray of [...rays, out]) {
@@ -772,7 +775,7 @@ const grown = (species: Species, open: boolean): Spec => {
   if (!s) spread.set(species, (s = inTheOpen(SPECIES[species])));
   return s;
 };
-function skeleton(species: Species, seed: number, open: boolean): Skeleton {
+function* skeleton(species: Species, seed: number, open: boolean): Generator<void, Skeleton> {
   const id = `${species}:${seed}:${open}`;
   let sk = skeletons.get(id);
   if (!sk) {
@@ -780,8 +783,10 @@ function skeleton(species: Species, seed: number, open: boolean): Skeleton {
     const r = rng(seed * 2654435 + species.charCodeAt(1) * 97);
     const h = s.habit;
     sk = h.kind === "pine" ? growPine(s, h, r) : h.kind === "tier" ? growTier(s, h, r) : h.kind === "cord" ? growCedar(s, h, r) : growBroad(s, h, r);
-    light(sk);
+    yield;
+    yield* light(sk);
     skeletons.set(id, sk);
+    yield;
   }
   return sk;
 }
@@ -795,7 +800,7 @@ const RINGS: Record<Lod, { thin: number; skip: number; sides(r: number): number 
   speck: { thin: 0.15, skip: 14, sides: () => 3 },
 };
 
-function woodGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): THREE.BufferGeometry {
+function* woodGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): Generator<void, THREE.BufferGeometry> {
   const { skip, sides } = RINGS[lod];
   // On broadleaves the last few centimetres of twig are drawn on the leaf cards.
   // Far off, a stout tree shows no more limbs than a slight one.
@@ -813,7 +818,12 @@ function woodGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): THREE.Buff
   const noise = new Noise3(seed + 17);
   const flex = (n: Node) => s.whip * (n.out / sk.reach) ** 2 * 0.5;
   const starts: [from: number, first: number][] = [[-1, 0]];
+  let rested = 0;
   while (starts.length) {
+    if (pos.length - rested > 24000) {
+      rested = pos.length;
+      yield;
+    }
     const [from, first] = starts.pop()!;
     const chain: number[] = from >= 0 ? [from] : [];
     for (let i = first; ; ) {
@@ -968,7 +978,7 @@ function gather(sprays: Spray[], want: number): Spray[] {
   });
 }
 
-function leafGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): THREE.BufferGeometry {
+function* leafGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): Generator<void, THREE.BufferGeometry> {
   const { habit } = s;
   const r = rng(seed + 99);
   const moss = sk.sprays.filter((q) => q.moss);
@@ -1003,7 +1013,9 @@ function leafGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): THREE.Buff
     }
     index.push(start, start + 1, start + 2, start, start + 2, start + 3);
   };
+  let n = 0;
   for (const sp of list) {
+    if (n++ % 700 === 0) yield;
     O.subVectors(sp.p, mid);
     O.y *= s.crown / ((s.height * (1 - s.base)) / 2);
     O.normalize();
@@ -1121,17 +1133,35 @@ function look(species: Species, fine: boolean): Look {
 }
 
 const shapes = new Map<string, { wood: THREE.BufferGeometry; leaf: THREE.BufferGeometry }>();
-function shape(species: Species, seed: number, lod: Lod, open: boolean) {
-  const id = `${species}:${seed}:${lod}:${open}`;
+const shapeId = (species: Species, seed: number, lod: Lod, open: boolean) => `${species}:${seed}:${lod}:${open}`;
+function* forming(species: Species, seed: number, lod: Lod, open: boolean) {
+  const sk = yield* skeleton(species, seed, open);
+  const s = grown(species, open);
+  const wood = yield* woodGeometry(s, sk, lod, seed);
+  yield;
+  return { wood, leaf: yield* leafGeometry(s, sk, lod, seed) };
+}
+function* shaping(species: Species, seed: number, lod: Lod, open: boolean) {
+  const id = shapeId(species, seed, lod, open);
   let g = shapes.get(id);
-  if (!g) {
-    const sk = skeleton(species, seed, open);
-    const s = grown(species, open);
-    g = { wood: woodGeometry(s, sk, lod, seed), leaf: leafGeometry(s, sk, lod, seed) };
-    shapes.set(id, g);
-  }
+  if (!g) shapes.set(id, (g = yield* forming(species, seed, lod, open)));
   return g;
 }
+const plain = (g: THREE.BufferGeometry): Shape => ({
+  attributes: Object.fromEntries(Object.entries(g.attributes).map(([k, a]) => [k, [a.array as Float32Array, a.itemSize]])),
+  index: g.index!.array as Uint16Array | Uint32Array,
+});
+const geometry = ({ attributes, index }: Shape) => {
+  const g = new THREE.BufferGeometry();
+  for (const [k, [data, size]] of Object.entries(attributes)) g.setAttribute(k, new THREE.BufferAttribute(data, size));
+  return g.setIndex(new THREE.BufferAttribute(index, 1));
+};
+/** Grows a tree for another thread. Only its skeleton is kept here, for its other levels of detail. */
+export function growFor(species: Species, seed: number, lod: Lod, open: boolean): Grown {
+  const { wood, leaf } = atOnce(forming(species, seed, lod, open));
+  return { wood: plain(wood), leaf: plain(leaf) };
+}
+const shape = (species: Species, seed: number, lod: Lod, open: boolean) => atOnce(shaping(species, seed, lod, open));
 
 export interface Placement {
   species: Species;
@@ -1154,8 +1184,15 @@ export interface Forest {
   flush(): void;
   /** Moves the trees on in the wind they were given. */
   step(dt: number): void;
-  /** Gives each tree the detail its distance from `eye` calls for. */
+  /**
+   * Gives each tree the detail its distance from `eye` calls for. The first time it grows what that takes at once. Later
+   * a tree keeps its form until the finer one has been grown between frames.
+   */
   look(eye: THREE.Vector3): void;
+  /** Does what the first `look` does, a few milliseconds at a time. */
+  settle(eye: THREE.Vector3): Promise<void>;
+  /** Grows every form these trees can take, between frames, before the camera comes near them. */
+  ahead(): Promise<void>;
   dispose(): void;
 }
 export interface ForestOptions {
@@ -1207,16 +1244,29 @@ function ready(species: Species, fine: boolean): Promise<void> {
 export function prepareTrees(species: Iterable<Species>, o: ForestOptions = {}): Promise<void> {
   const kinds = [...new Set(species)];
   const painted = Promise.all(kinds.map((s) => ready(s, !o.small)));
-  const grow = function* () {
-    for (const s of kinds)
-      for (let v = 0; v < (o.variants ?? 2); v++) {
-        shape(s, seedOf(o, v), o.lod ?? "far", !!o.open);
-        yield;
-      }
-  };
-  const mine = before.then(() => slowly(grow())).then(() => painted).then(() => {});
-  before = mine.catch(() => {});
-  return mine;
+  const all = kinds.flatMap((s) => Array.from({ length: o.variants ?? 2 }, (_, v) => grow(s, seedOf(o, v), o.lod ?? "far", !!o.open)));
+  return Promise.all([painted, ...all]).then(() => {});
+}
+const growing = new Map<string, Promise<void>>();
+/** Grows one form of a tree in a helper if there is one. Here it takes its turn, a few milliseconds at a time. */
+function grow(species: Species, seed: number, lod: Lod, open: boolean): Promise<void> {
+  const id = shapeId(species, seed, lod, open);
+  if (shapes.has(id)) return Promise.resolve();
+  let job = growing.get(id);
+  if (!job) {
+    job = (painters.grow?.(species, seed, lod, open) ?? Promise.reject())
+      .then((g) => {
+        if (!shapes.has(id)) shapes.set(id, { wood: geometry(g.wood), leaf: geometry(g.leaf) });
+      })
+      .catch(() => {
+        const mine = before.then(() => slowly(shaping(species, seed, lod, open))).then(() => {});
+        before = mine.catch(() => {});
+        return mine;
+      })
+      .finally(() => growing.delete(id));
+    growing.set(id, job);
+  }
+  return job;
 }
 
 /** Many trees in few draw calls: each species, variant and level of detail is one pair of instanced meshes. */
@@ -1237,7 +1287,7 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
     const deep = lerp(0.84, 1.12, r());
     const warm = (r() - 0.5) * 0.16;
     const tint = new THREE.Color().setRGB(deep * (1 + warm), deep, deep * (1 - warm));
-    return { p, matrix, tint, variant: Math.floor(r() * variants), height: p.height ?? s.height, wide, lod: o.lod ?? ("far" as Lod), at: v3(p.x, (p.y ?? 0) + (s.height * k) / 2, p.z), sway: [0, 0] as [number, number], slot: 0, set: undefined as Batch | undefined };
+    return { p, matrix, tint, variant: Math.floor(r() * variants), height: p.height ?? s.height, wide, lod: o.lod ?? ("far" as Lod), at: v3(p.x, (p.y ?? 0) + (s.height * k) / 2, p.z), round: Math.hypot((s.height * k) / 2, s.crown * wide) + 1, shown: true, sway: [0, 0] as [number, number], slot: 0, set: undefined as Batch | undefined };
   });
   interface Batch {
     wood: THREE.InstancedMesh;
@@ -1284,10 +1334,21 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
     }
     return b;
   };
+  /** Only what the first `n` trees of a batch need goes to the graphics card. */
+  const send = (a: THREE.BufferAttribute, n: number) => {
+    a.clearUpdateRanges();
+    if (n) a.addUpdateRange(0, n * a.itemSize);
+    a.needsUpdate = n > 0;
+  };
+  let drawn = 0;
   const white = new THREE.Color(1, 1, 1);
   const arrange = () => {
     for (const b of batches.values()) b.n = 0;
+    drawn = 0;
     for (const t of trees) {
+      t.set = undefined;
+      if (!t.shown) continue;
+      drawn++;
       const b = batch(t.p.species, t.variant, t.lod);
       t.set = b;
       t.slot = b.n++;
@@ -1301,14 +1362,46 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
       for (const m of [b.wood, b.leaf]) {
         m.count = b.n;
         m.visible = b.n > 0;
-        m.instanceMatrix.needsUpdate = true;
-        if (m.instanceColor) m.instanceColor.needsUpdate = true;
+        send(m.instanceMatrix, b.n);
+        if (m.instanceColor) send(m.instanceColor, b.n);
         if (b.n) m.computeBoundingSphere();
       }
-      b.sway.needsUpdate = true;
+      send(b.sway, b.n);
     }
   };
   arrange();
+  /* Leaves out the trees that neither the camera sees nor the sun throws a shadow of where one can be seen. */
+  const inside = (f: THREE.Frustum, at: THREE.Vector3, round: number) => {
+    for (const p of f.planes) if (p.distanceToPoint(at) < -round) return false;
+    return true;
+  };
+  const [views, rays, m4, from] = [[new THREE.Frustum()], new THREE.Frustum(), new THREE.Matrix4(), v3()];
+  const need = new Uint8Array(trees.length);
+  culled.set(group, (eyes, sun) => {
+    // Everything is worked out in the group's own space, which may be another one than the scene's.
+    while (views.length < eyes.length) views.push(new THREE.Frustum());
+    views.length = eyes.length;
+    eyes.forEach((eye, i) => views[i]!.setFromProjectionMatrix(m4.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse).multiply(group.matrixWorld)));
+    const throws = !!sun && (batches.values().next().value?.wood.castShadow ?? false);
+    if (throws) rays.setFromProjectionMatrix(m4.multiplyMatrices(sun.shadow.camera.projectionMatrix, sun.shadow.camera.matrixWorldInverse).multiply(group.matrixWorld));
+    from.setFromMatrixPosition(eyes[0]!.matrixWorld).applyMatrix4(m4.copy(group.matrixWorld).invert());
+    let missing = false;
+    let wanted = 0;
+    const seen = (t: (typeof trees)[number], more: number, late: number) => {
+      for (const v of views) if (inside(v, t.at, t.round + more)) return true;
+      return throws && inside(rays, t.at, t.round + late);
+    };
+    trees.forEach((t, i) => {
+      // A little more than is in view, so that a turning camera does not ask again for every frame.
+      const near = seen(t, 5 + 0.05 * t.at.distanceTo(from), 5);
+      need[i] = near ? 1 : 0;
+      if (near) wanted++;
+      if (near && !t.shown && !missing) missing = seen(t, 0, 0);
+    });
+    if (!missing && drawn - wanted < Math.max(24, drawn * 0.3)) return;
+    trees.forEach((t, i) => (t.shown = need[i] === 1));
+    arrange();
+  });
   const forest: Forest = {
     group,
     count: trees.length,
@@ -1323,10 +1416,25 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
       const t = trees[i]!;
       t.sway[0] = x;
       t.sway[1] = z;
-      t.set!.sway.setXY(t.slot, x, z);
+      t.set?.sway.setXY(t.slot, x, z);
     },
     flush() {
-      for (const b of batches.values()) if (b.n) b.sway.needsUpdate = true;
+      for (const b of batches.values()) if (b.n) send(b.sway, b.n);
+    },
+    async settle(eye) {
+      const kinds = new Map<string, [Species, number, Lod]>();
+      for (const t of trees) {
+        const d = t.at.distanceTo(eye);
+        const lod = LODS[d < reach[0] * 1.06 ? 0 : d < reach[1] * 1.06 ? 1 : 2]!;
+        kinds.set(`${t.p.species}${t.variant}${lod}`, [t.p.species, seedOf(o, t.variant), lod]);
+      }
+      await Promise.all([...kinds.values()].map(([species, seed, lod]) => grow(species, seed, lod, open)));
+      forest.look(eye);
+    },
+    async ahead() {
+      const kinds = new Map(trees.map((t) => [`${t.p.species}${t.variant}`, t] as const));
+      // One at a time, so that a scene which opens meanwhile does not wait for all of these.
+      for (const t of kinds.values()) for (const lod of LODS) await grow(t.p.species, seedOf(o, t.variant), lod, open);
     },
     look(eye) {
       let moved = false;
@@ -1335,14 +1443,21 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
         // A tree changes a little late, both ways, so none flickers on the line.
         const slack = (k: number) => (LODS.indexOf(t.lod) <= k ? 1.06 : 0.94);
         const want = LODS[d < reach[0] * slack(0) ? 0 : d < reach[1] * slack(1) ? 1 : 2]!;
-        if (want !== t.lod) {
-          t.lod = want;
-          moved = true;
+        if (want === t.lod) continue;
+        const seed = seedOf(o, t.variant);
+        const id = shapeId(t.p.species, seed, want, open);
+        if (looked && !shapes.has(id)) {
+          void grow(t.p.species, seed, want, open);
+          continue;
         }
+        t.lod = want;
+        moved = true;
       }
+      looked = true;
       if (moved) arrange();
     },
     dispose() {
+      culled.delete(group);
       air?.free();
       for (const b of batches.values())
         for (const m of [b.wood, b.leaf]) {
@@ -1352,6 +1467,7 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
       group.clear();
     },
   };
+  let looked = false;
   const air = o.wind && breeze(forest, o.wind);
   return forest;
 }

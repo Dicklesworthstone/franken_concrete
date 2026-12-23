@@ -847,10 +847,13 @@ a:hover > .joint,
 .sec {
   padding-block: clamp(2.2rem, 4.4vw, 4rem);
 }
-/* A phone paints the first screen before it lays out the sections far below, which stand in at about their height. */
+/* The first screen is painted before the sections far below are laid out, which stand in at about their height. */
+.sec:not(.laid) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1000px;
+}
 @media (max-width: 760px) {
-  html:not(.laid) .sec {
-    content-visibility: auto;
+  .sec:not(.laid) {
     contain-intrinsic-size: auto 1650px;
   }
 }

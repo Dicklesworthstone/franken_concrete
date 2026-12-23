@@ -1,0 +1,261 @@
+/**
+ * The ground of the cement map: the country's real relief under a low sun, its coasts, lakes, rivers and state lines, and
+ * the sea floor around it. Ten kilometres to a unit, north to −z.
+ */
+import * as THREE from "three";
+import { cells, points, type Country } from "../../records";
+import { clamp, INK } from "./stage";
+import { paper } from "../../models/paper";
+
+const S = 0.1;
+/** Land is drawn 25 times as high as it is, and the sea floor 6 times as deep. */
+const [UP, DOWN] = [0.0025, 0.0006];
+
+export interface Ground {
+  group: THREE.Group;
+  X(x: number): number;
+  Z(y: number): number;
+  /** Height of the land at a place in map units. */
+  at(X: number, Z: number): number;
+  /** Its outlines as pairs of points on the ground, for all states or those of one district. */
+  borders(district?: number): Float32Array;
+  /** Lights a district up, and marks those whose records clash. */
+  mark(district: number, clash: number[]): void;
+  /** 0 to 1: how far the last mark has faded in. */
+  fade(t: number): void;
+}
+
+export function* makeGround(c: Country, light: boolean): Generator<void, Ground> {
+  const { cols, rows } = c.high;
+  const [cx, cy] = [-49, 1720];
+  const [wide, tall] = [c.east - c.west, c.north - c.south];
+  const X = (x: number) => (x - cx) * S;
+  const Z = (y: number) => (cy - y) * S;
+
+  /* ---------- Heights ---------- */
+  const code = cells(c.high);
+  yield;
+  const raw = Float32Array.from(code, (v) => (v > 0 ? (v / 8) ** 2 : -((v / 3) ** 2)));
+  yield;
+  // The record's steps would show as terraces on the plains, so low ground takes the mean of its neighbours.
+  const high = raw.slice();
+  for (let r = 1; r < rows - 1; r++) {
+    for (let q = 1; q < cols - 1; q++) {
+      const i = r * cols + q;
+      const v = raw[i]!;
+      if (v <= 0 || v > 1500) continue;
+      let sum = 0;
+      for (const j of [i - cols - 1, i - cols, i - cols + 1, i - 1, i, i + 1, i + cols - 1, i + cols, i + cols + 1]) sum += Math.max(raw[j]!, 0);
+      high[i] = v + (sum / 9 - v) * (1 - clamp((v - 500) / 1000));
+    }
+    if (r % 60 === 0) yield;
+  }
+  const lift = (h: number) => (h > 0 ? h * UP : h * DOWN);
+  const read = (u: number, v: number) => {
+    const [a, b] = [clamp(u * cols - 0.5, 0, cols - 1.001), clamp(v * rows - 0.5, 0, rows - 1.001)];
+    const [i, j] = [Math.floor(a), Math.floor(b)];
+    const [f, g] = [a - i, b - j];
+    const k = j * cols + i;
+    return (high[k]! * (1 - f) + high[k + 1]! * f) * (1 - g) + (high[k + cols]! * (1 - f) + high[k + cols + 1]! * f) * g;
+  };
+  const at = (px: number, pz: number) => Math.max(0, lift(read((px / S + cx - c.west) / wide, (c.north - cy + pz / S) / tall)));
+
+  /* ---------- Slopes, for the light ---------- */
+  const half = THREE.DataUtils.toHalfFloat;
+  const slopes = new Uint16Array(cols * rows * 4);
+  const [dx, dz] = [((wide / cols) * S) * 2, ((tall / rows) * S) * 2];
+  /** The land about each cell, to tell a ridge from a valley. */
+  const around = Float32Array.from(high, (h) => Math.max(h, 0));
+  for (const step of [1, cols])
+    for (let pass = 0; pass < 2; pass++) {
+      const was = around.slice();
+      for (let i = 4 * step; i < was.length - 4 * step; i++) around[i] = (was[i - 4 * step]! + was[i - 2 * step]! + was[i]! + was[i + 2 * step]! + was[i + 4 * step]!) / 5;
+      yield;
+    }
+  for (let r = 0; r < rows; r++) {
+    for (let q = 0; q < cols; q++) {
+      const i = r * cols + q;
+      const [w, e] = [high[i - (q ? 1 : 0)]!, high[i + (q < cols - 1 ? 1 : 0)]!];
+      const [n, s] = [high[i - (r ? cols : 0)]!, high[i + (r < rows - 1 ? cols : 0)]!];
+      // The sea floor's slopes are drawn as steep as the land's.
+      const k = high[i]! > 0 ? UP : UP * 0.35;
+      slopes[i * 4] = half(((e - w) * k) / dx);
+      slopes[i * 4 + 1] = half(((s - n) * k) / dz);
+      slopes[i * 4 + 2] = half(high[i]! / 1000);
+      slopes[i * 4 + 3] = half(high[i]! > 0 ? clamp((high[i]! - around[i]!) / 420, -1, 1) : 0);
+    }
+    if (r % 40 === 0) yield;
+  }
+  const relief = new THREE.DataTexture(slopes, cols, rows, THREE.RGBAFormat, THREE.HalfFloatType);
+  relief.magFilter = relief.minFilter = THREE.LinearFilter;
+  relief.flipY = false;
+  relief.needsUpdate = true;
+
+  /* ---------- Coasts, water and state lines ---------- */
+  const sheet = (width: number) => {
+    const canvas = paper(1, 1);
+    [canvas.width, canvas.height] = [width, Math.round((width * tall) / wide)];
+    const g = canvas.getContext("2d")!;
+    g.fillStyle = "#000";
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    // Each colour is a chart of its own.
+    g.globalCompositeOperation = "lighter";
+    g.lineJoin = g.lineCap = "round";
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.flipY = false;
+    texture.anisotropy = 8;
+    return { canvas, g, texture, k: width / wide };
+  };
+  const trace = (lists: number[][], k: number, from = 0) => {
+    const path = new Path2D();
+    for (const flat of lists) points(flat, from).forEach(([x, y], i) => path[i ? "lineTo" : "moveTo"]((x - c.west) * k, (c.north - y) * k));
+    return path;
+  };
+  const chart = sheet(light ? 2048 : 4096);
+  const { g, k } = chart;
+  const states = trace(c.states, k, 1);
+  yield;
+  // Red is land: full at home, a third abroad. Green is water on it.
+  g.fillStyle = "#500000";
+  g.fill(trace(c.abroad, k), "evenodd");
+  g.fillStyle = "#ff0000";
+  g.fill(states);
+  g.strokeStyle = "#200000";
+  g.lineWidth = 3 * k;
+  g.stroke(states);
+  yield;
+  g.strokeStyle = "#00ff00";
+  g.lineWidth = Math.max(1.1, 3.2 * k);
+  g.stroke(trace(c.rivers, k));
+  g.fillStyle = "#00ff00";
+  g.fill(trace(c.lakes, k), "evenodd");
+  yield;
+  const marks = sheet(1024);
+  const homes = c.districts.map((_, d) => trace(c.states.filter(([own]) => own === d), marks.k, 1));
+  const before = sheet(1024);
+
+  /* ---------- The ground itself ---------- */
+  const uniforms = {
+    uRelief: { value: relief },
+    uChart: { value: chart.texture },
+    uMarks: { value: marks.texture },
+    uBefore: { value: before.texture },
+    uFade: { value: 1 },
+    uSun: { value: new THREE.Vector3(-0.84, 0.42, -0.34).normalize() },
+    uInk: { value: new THREE.Color(INK) },
+    uCell: { value: new THREE.Vector2(1 / chart.canvas.width, 1 / chart.canvas.height) },
+  };
+  const material = new THREE.ShaderMaterial({
+    name: "country",
+    uniforms,
+    vertexShader: "varying vec2 vUv; varying vec3 vAt; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+    fragmentShader: `
+uniform sampler2D uRelief, uChart, uMarks, uBefore; uniform float uFade; uniform vec3 uSun, uInk; uniform vec2 uCell;
+varying vec2 vUv; varying vec3 vAt;
+void main() {
+  vec4 g = texture2D(uRelief, vUv);
+  vec4 c = texture2D(uChart, vUv);
+  vec3 n = normalize(vec3(-g.x * 1.5, 1.0, -g.y * 1.5));
+  float home = smoothstep(0.4, 0.75, c.r);
+  float land = smoothstep(0.1, 0.24, c.r);
+  float water = c.g;
+  float km = max(g.z, 0.0);
+  float sun = max(dot(n, uSun), 0.0) / uSun.y;
+  // Lowland, dry plain and high rock.
+  vec3 low = vec3(0.060, 0.085, 0.066), plain = vec3(0.150, 0.122, 0.080), rock = vec3(0.240, 0.205, 0.180), snow = vec3(0.62, 0.62, 0.66);
+  vec3 tint = mix(low, plain, smoothstep(0.12, 1.1, km));
+  tint = mix(tint, rock, smoothstep(1.1, 2.3, km));
+  tint = mix(tint, snow, smoothstep(2.7, 3.7, km + 0.5 * g.w));
+  vec3 warm = vec3(1.95, 1.10, 0.58), cool = vec3(0.30, 0.42, 0.74);
+  float open = 1.0 + 0.75 * g.w;
+  vec3 lit = tint * (warm * pow(sun, 1.35) * 0.72 + cool * (0.55 + 0.45 * n.y)) * open;
+  lit = mix(lit * vec3(0.36, 0.42, 0.52), lit, home);
+  // The chosen district in green, and those whose records clash in red.
+  vec4 now = mix(texture2D(uBefore, vUv), texture2D(uMarks, vUv), uFade);
+  float light = dot(lit, vec3(0.3, 0.6, 0.1));
+  lit = mix(lit, light * vec3(0.30, 1.05, 0.88) + vec3(0.0, 0.020, 0.018), now.r * home * 0.55);
+  lit = mix(lit, light * vec3(1.75, 0.34, 0.22) + vec3(0.035, 0.002, 0.0), now.g * home * 0.72);
+  // Rivers and lakes hold the sky.
+  lit = mix(lit, vec3(0.12, 0.23, 0.34) * (0.75 + 0.5 * home), water * 0.85 * mix(0.35, 1.0, home));
+  // Sea: the shelf shows through, and the coast catches the light.
+  float deep = clamp(-g.z / 4.2, 0.0, 1.0);
+  vec3 sea = mix(vec3(0.016, 0.062, 0.086), vec3(0.004, 0.011, 0.024), pow(deep, 0.42));
+  sea *= 0.55 + 0.62 * sun;
+  float shore = 0.0;
+  for (int i = 0; i < 8; i++) { float a = float(i) * 0.7854; shore += smoothstep(0.1, 0.3, texture2D(uChart, vUv + vec2(cos(a), sin(a)) * uCell * 7.0).r); }
+  sea += vec3(0.03, 0.11, 0.14) * shore / 8.0;
+  vec3 color = mix(sea, lit, land);
+  // The map ends in the dark of the page.
+  vec2 edge = smoothstep(vec2(0.0), vec2(0.16, 0.2), vUv) * smoothstep(vec2(0.0), vec2(0.14, 0.2), 1.0 - vUv);
+  gl_FragColor = vec4(mix(uInk, color, edge.x * edge.y), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+  });
+  const every = light ? 2 : 1;
+  const [nx, nz] = [Math.floor(cols / every), Math.floor(rows / every)];
+  const pos = new Float32Array(nx * nz * 3);
+  const uv = new Float32Array(nx * nz * 2);
+  for (let r = 0; r < nz; r++) {
+    for (let q = 0; q < nx; q++) {
+      const i = r * nx + q;
+      const [u, v] = [q / (nx - 1), r / (nz - 1)];
+      pos.set([X(c.west + u * wide), lift(read(u, v)), Z(c.north - v * tall)], i * 3);
+      uv.set([u, v], i * 2);
+    }
+    if (r % 40 === 0) yield;
+  }
+  const idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
+  for (let r = 0, i = 0; r < nz - 1; r++) for (let q = 0; q < nx - 1; q++, i += 6) idx.set([r * nx + q, (r + 1) * nx + q, r * nx + q + 1, r * nx + q + 1, (r + 1) * nx + q, (r + 1) * nx + q + 1], i);
+  yield;
+  const body = new THREE.BufferGeometry();
+  body.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  body.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  body.setIndex(new THREE.BufferAttribute(idx, 1));
+  const mesh = new THREE.Mesh(body, material);
+  mesh.frustumCulled = false;
+  const group = new THREE.Group().add(mesh);
+
+  return {
+    group,
+    X,
+    Z,
+    at,
+    borders(district) {
+      const out: number[] = [];
+      for (const [own, ...flat] of c.states) {
+        if (district !== undefined && own !== district) continue;
+        const line = points(flat).map(([x, y]) => [X(x), Z(y)] as const);
+        for (let i = 1; i < line.length; i++) {
+          const [a, b] = [line[i - 1]!, line[i]!];
+          const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.9));
+          for (let j = 0; j < n; j++)
+            for (const t of [j / n, (j + 1) / n]) {
+              const [px, pz] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+              out.push(px, at(px, pz) + 0.12, pz);
+            }
+        }
+      }
+      return new Float32Array(out);
+    },
+    mark(district, clash) {
+      const old = before.g;
+      old.globalCompositeOperation = "copy";
+      old.drawImage(marks.canvas, 0, 0);
+      before.texture.needsUpdate = true;
+      const m = marks.g;
+      m.globalCompositeOperation = "source-over";
+      m.fillStyle = "#000";
+      m.fillRect(0, 0, marks.canvas.width, marks.canvas.height);
+      m.globalCompositeOperation = "lighter";
+      m.fillStyle = "#00ff00";
+      for (const d of clash) m.fill(homes[d]!);
+      if (!clash.includes(district)) {
+        m.fillStyle = "#ff0000";
+        m.fill(homes[district]!);
+      }
+      marks.texture.needsUpdate = true;
+    },
+    fade: (t) => void (uniforms.uFade.value = t),
+  };
+}
