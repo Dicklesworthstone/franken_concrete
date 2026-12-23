@@ -109,11 +109,15 @@ class Days(unittest.TestCase):
                 continue
             watered += 1
             before = next(r[4] for r in load.readings if r[1] == "watered")
+            self.assertLess(0, load.water_added)
+            # The design's water, but for the scale's 1% (C94, 9.3).
+            self.assertLess(load.water_added, load.water_left + load.weighed[model.WATER] // 99)
             self.assertLess(before, slump.TARGET_UM - slump.TOLERANCE_UM)
             end = load.times.get("pouring", load.times.get("refused"))
             if end - load.times["watered"] < slump.TURNS_S:
                 self.assertEqual(load.times.get("refused"), cancelled)
         self.assertGreater(watered, 50)
+        self.assertEqual({x.water_added > 0 for _, x in self.each() if "watered" not in x.times}, {False})
 
     def test_the_ceiling_and_the_alarm_hold_on_these_days_too(self):
         for (name, seed), (day, log, _) in self.days.items():

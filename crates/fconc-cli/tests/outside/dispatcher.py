@@ -21,9 +21,9 @@ import sys
 BATCH, YARD, POUR, HOLDS = 360, 660, 960, 17  # mean seconds, and half cubic yards in a full truck
 
 
-def looked_up(fconc, ground, seed):
+def looked_up(fconc, world, seed):
     """{(order, load): seconds of batching, yard and drive} of the same day, played by `nearest`."""
-    asked = [fconc, "gym", "play", "--seed", str(seed), "--dispatcher", "nearest", *ground]
+    asked = [fconc, "gym", "play", "--seed", str(seed), "--dispatcher", "nearest", *world]
     log = json.loads(subprocess.run(asked, capture_output=True, text=True, check=True).stdout)["data"]["log"]
     at = {(what, order, load): int(second) for second, what, _, order, load, _, _ in log}
     return {(int(order), int(load)): second - at["loading", order, load]
@@ -61,17 +61,19 @@ def main():
     parser.add_argument("count", type=int, nargs="?", default=1)
     parser.add_argument("--looks-up", action="store_true")
     parser.add_argument("--ground")
+    parser.add_argument("--slump-test")
     args = parser.parse_args()
-    fconc, ground = args.fconc, ["--ground", args.ground] if args.ground else []
+    fconc, given = args.fconc, (("--ground", args.ground), ("--slump-test", args.slump_test))
+    world = [word for option, value in given if value for word in (option, value)]
     seeds, ended = range(args.seed, args.seed + args.count), []
-    with subprocess.Popen([fconc, "gym", "env", *ground], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as game:
+    with subprocess.Popen([fconc, "gym", "env", *world], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as game:
         def ask(request):
             print(json.dumps(request), file=game.stdin, flush=True)
             (kind, value), = json.loads(game.stdout.readline()).items()
             return kind, value
 
         for seed in seeds:
-            known = looked_up(fconc, ground, seed) if args.looks_up else {}
+            known = looked_up(fconc, world, seed) if args.looks_up else {}
             kind, value = ask({"reset": str(seed)})
             while kind == "seen":
                 kind, value = ask({"step": decide(value, known)})

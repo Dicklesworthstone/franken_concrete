@@ -15,7 +15,7 @@ fn dispatchers() -> [(&'static str, Box<dyn Dispatcher>); 2] {
 
 fn day(seed: u64, dispatcher: &mut dyn Dispatcher, setting: &Setting) -> Vec<Load> {
     let game = play(Day::new(seed), dispatcher).expect("both dispatchers keep the rules");
-    loads(seed, game.log(), setting)
+    loads(game.day(), game.log(), setting)
 }
 
 fn reference(args: &[&str]) -> String {

@@ -45,6 +45,8 @@ pub enum Stream {
     Slump,
     /// What the scale shows for one material of a load.
     Weight,
+    /// Which measured gain a site's water has.
+    Water,
 }
 
 /// A whole number below 2^32, uniform, fixed by its key.

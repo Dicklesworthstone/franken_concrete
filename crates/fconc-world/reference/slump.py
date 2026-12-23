@@ -40,7 +40,9 @@ def along(points, x):
 
 
 def left(first_um, turning, row=SLUMP_MM[4, False]):
-    """The slump after `turning` seconds in the drum, when it was `first_um` after five minutes."""
+    """The slump after `turning` seconds in the drum, when it was `first_um` after five minutes. A site has to decide
+    outside the measured minutes too, and there the nearest of them stands in. No truck on the days' maps gets there."""
+    turning = min(max(turning, 60 * MINUTES[0]), 60 * MINUTES[-1])
     return along([(60 * m, first_um * mm // row[0]) for m, mm in zip(MINUTES, row)], turning)
 
 
@@ -62,10 +64,14 @@ def stiff(first_um, turning):
     return left(first_um, turning) < TARGET_UM - TOLERANCE_UM
 
 
+def dose(first_um, turning):
+    """The water that a site adds to a stiff load: what the rule asks for, and no more than the plant kept back."""
+    return min((TARGET_UM - left(first_um, turning)) * 1000 * RULE_LB_PER_INCH // INCH_UM, HELD_MLB)
+
+
 def after_water(first_um, turning, draw):
     """What the slump after five minutes would have been, had the load always had the slump that the site's water gives
     it after `turning` seconds. A `draw` below 2**32 picks one of the measured gains."""
-    before = left(first_um, turning)
-    water = min((TARGET_UM - before) * 1000 * RULE_LB_PER_INCH // INCH_UM, HELD_MLB)
     pounds, quarters = GAINS[draw * len(GAINS) >> 32]
-    return back(before + water * quarters * INCH_UM // (4000 * pounds), turning)
+    gained = dose(first_um, turning) * quarters * INCH_UM // (4000 * pounds)
+    return back(left(first_um, turning) + gained, turning)

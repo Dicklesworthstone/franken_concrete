@@ -156,7 +156,7 @@ class Days(unittest.TestCase):
         share = {k: [] for k in range(len(model.MIX))}
         first = []
         for order in range(200):
-            x = model.Load(1, self.setting, order, 0, 17)
+            x = model.Load(1, self.setting, order, 0, 17, 0)
             first.append((x.first - model.TARGET_UM) / model.TOLERANCE_UM)
             for k, (_, _, ppm) in enumerate(model.MIX):
                 share[k].append((x.weighed[k] / x.wanted[k] - 1) * 1_000_000 / ppm)

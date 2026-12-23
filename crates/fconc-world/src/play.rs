@@ -1,6 +1,7 @@
 //! The day engine. It stops whenever the dispatcher could do something, and shows it only what has happened.
 
 use crate::day::{BATCH, CAPACITY, DISPOSE, Day, LIMIT, Leg, Plant, SWEEP, WASH, YARD, pour_mean};
+use crate::slump;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap, VecDeque};
 use std::fmt;
@@ -83,6 +84,12 @@ pub struct Truck {
     pub load: Option<Load>,
     /// Whether that load's concrete is still in the drum.
     pub full: bool,
+    /// When its loading ended.
+    loaded: i64,
+    /// Its slump after five minutes, where sites test it.
+    first: i64,
+    /// When the water that the site gave it is mixed in.
+    mixed: Option<i64>,
 }
 
 /// One order, as the dispatcher sees it.
@@ -140,11 +147,13 @@ pub enum What {
     Left,
     /// It reached the site.
     Arrived,
+    /// The site found it too stiff and has water mixed in.
+    Watered,
     /// Discharge began.
     Pouring,
     /// Discharge ended.
     Poured,
-    /// The load will not be poured: too old, or the order was cancelled.
+    /// The load will not be poured: too old, off the ordered slump, or the order was cancelled.
     Refused,
     /// The truck is ready to leave the site.
     Washed,
@@ -171,6 +180,7 @@ impl What {
             Self::Loaded => "loaded",
             Self::Left => "left",
             Self::Arrived => "arrived",
+            Self::Watered => "watered",
             Self::Pouring => "pouring",
             Self::Poured => "poured",
             Self::Refused => "refused",
@@ -288,7 +298,8 @@ enum Due {
     Called,
     Cancelled,
     Stopped,
-    /// An order's start, or a sweep: nothing happens by itself, but the engine and the dispatcher look again.
+    /// An order's start, a sweep, or water that is mixed in: nothing happens by itself, but the engine and the
+    /// dispatcher look again.
     Look,
 }
 
@@ -373,6 +384,9 @@ impl Game {
             on_duty: shift.on_duty,
             load: None,
             full: false,
+            loaded: 0,
+            first: 0,
+            mixed: None,
         };
         let site = |order: &crate::day::Order| Site {
             site: order.site,
@@ -610,9 +624,11 @@ impl Game {
         while self.sites[order].pouring.is_none()
             && (self.sites[order].cancelled || self.now >= self.sites[order].start)
         {
-            let Some(truck) = self.sites[order].queue.pop_front() else { return };
+            let Some(truck) = self.sites[order].queue.front().copied() else { return };
             let load = self.load(truck);
-            if self.sites[order].cancelled || load.batched.is_some_and(|began| self.now - began > LIMIT) {
+            let Some(taken) = self.takes_it(truck, load) else { return };
+            self.sites[order].queue.pop_front();
+            if !taken {
                 self.sites[order].sent -= load.volume;
                 self.note(What::Refused, truck, None);
                 self.set(truck, Phase::Leaving);
@@ -623,6 +639,32 @@ impl Game {
             self.note(What::Pouring, truck, None);
             self.ends(truck, Due::Poured, self.takes(truck, Leg::Pour, pour_mean(load.volume)));
         }
+    }
+
+    /// Whether the site pours this truck's load now. None while water is being mixed into it.
+    fn takes_it(&mut self, truck: usize, load: Load) -> Option<bool> {
+        if self.sites[load.order].cancelled {
+            return Some(false);
+        }
+        let Truck { loaded, first, mixed, .. } = self.trucks[truck];
+        if mixed.is_some_and(|at| self.now < at) {
+            return None;
+        }
+        if load.batched.is_some_and(|began| self.now - began > LIMIT) {
+            return Some(false);
+        }
+        if !self.day.tests {
+            return Some(true);
+        }
+        let turning = self.now - loaded;
+        if mixed.is_none() && slump::stiff(first, turning) {
+            self.trucks[truck].first = slump::after_water(&self.day, load.order, load.number, first, turning);
+            self.trucks[truck].mixed = Some(self.now + slump::MIXING);
+            self.later(self.now + slump::MIXING, Due::Look, 0);
+            self.note(What::Watered, truck, None);
+            return None;
+        }
+        Some(slump::fits(first, turning))
     }
 
     fn happen(&mut self, due: Due, who: usize) {
@@ -647,6 +689,12 @@ impl Game {
                 self.bays[plant] = None;
                 self.set(who, Phase::InTheYard);
                 self.note(What::Loaded, who, Some(plant));
+                let load = self.load(who);
+                self.trucks[who].loaded = self.now;
+                self.trucks[who].mixed = None;
+                if self.day.tests {
+                    self.trucks[who].first = slump::first(&self.day, plant, load.order, load.number);
+                }
                 self.ends(who, Due::Left, self.takes(who, Leg::Yard, YARD));
             }
             Due::Left => self.leave(who),

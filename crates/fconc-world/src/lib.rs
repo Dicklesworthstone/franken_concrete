@@ -30,4 +30,5 @@ pub mod load;
 pub mod play;
 pub mod policy;
 pub mod score;
+pub mod slump;
 pub mod weather;

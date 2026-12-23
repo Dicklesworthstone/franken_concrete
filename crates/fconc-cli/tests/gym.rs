@@ -87,7 +87,7 @@ fn the_concrete_of_a_day_is_the_engines_and_says_what_is_unknown() {
     assert_eq!(run(&args, 0).0, raw);
     let game = play(Day::new(3), &mut Nearest).unwrap();
     let setting = Setting { air: [Some(-5_000); 24], concrete: Some(60), ..Setting::default() };
-    let engine = loads(3, game.log(), &setting);
+    let engine = loads(game.day(), game.log(), &setting);
     let shown = items(at(&answer, &["data", "loads"]));
     assert_eq!(shown.len(), engine.len());
     let cell = |cell: &Json| match cell {
@@ -250,6 +250,42 @@ fn the_other_commands_take_the_same_ground() {
     let pours = items(at(&one, &["data", "log"])).iter().filter(|row| text(&items(row)[1]) == "loaded").count();
     assert_eq!(items(at(&loads, &["data", "loads"])).len(), pours);
     run(&["play", "--seed", "1", "--ground", "atlantis"], 2);
+}
+
+/// All four commands play the same days when the sites test the slump, and a program outside plays them too.
+#[test]
+fn every_command_can_have_sites_that_test_the_slump() {
+    let yes = ["--slump-test", "yes"];
+    let game = play(Day::new(10_000).tested(), &mut Nearest).unwrap();
+    let earned = score(game.day(), game.log()).total();
+    let nearest = ["play", "--seed", "10000", "--dispatcher", "nearest"];
+    let (_, one) = run(&[&nearest[..], &yes].concat(), 0);
+    let (plain, no) = (run(&nearest, 0), run(&[&nearest[..], &["--slump-test", "no"]].concat(), 0));
+    assert_eq!(plain.0, no.0);
+    assert_eq!(whole(at(&one, &["data", "money", "total"])), earned);
+    assert_ne!(at(&one, &["data", "money"]), at(&no.1, &["data", "money"]));
+    assert_eq!(at(&one, &["data", "rules", "slump_test"]), &Json::Bool(true));
+    let waters = |answer: &Json, name: &str| {
+        let log = items(at(answer, &["data", "log"]));
+        log.iter().filter(|row| text(&items(row)[1]) == name).count()
+    };
+    assert!(waters(&one, "watered") > 0 && waters(&no.1, "watered") == 0);
+
+    let (days, alarm) = outside(&["10000", "--slump-test", "yes"]);
+    assert_eq!((days, at(&alarm, &["fired"])), (vec![earned], &Json::Bool(false)));
+    let (_, both) = run(&[&["compare", "--days", "2"][..], &yes].concat(), 0);
+    assert_eq!(whole(&items(&items(at(&both, &["data", "each_day"]))[0])[1]), earned);
+
+    let concrete = ["loads", "--seed", "10000", "--dispatcher", "nearest", "--slump-test", "yes"];
+    let (raw, loads) = run(&concrete, 0);
+    let got_water = items(at(&loads, &["data", "loads"])).iter().filter(|load| whole(at(load, &["water_added"])) > 0);
+    assert_eq!(got_water.count(), waters(&one, "watered"));
+    assert_eq!(whole(at(&loads, &["data", "summary", "out_of_tolerance"])), 0);
+    assert!(raw.contains("CIP 26"));
+    run(&["play", "--seed", "1", "--slump-test", "maybe"], 2);
+    for other in [["--retarder", "yes"], ["--drum-rpm", "8"]] {
+        run(&[&concrete[..], &other].concat(), 2);
+    }
 }
 
 #[test]

@@ -2,12 +2,15 @@
 //!
 //! Slump, temperature and yield stress come from published measurements, each named at its table. What a source did not
 //! test is [`Unknown`], with the reason, and never the nearest thing it did test. Weights and the first slump are drawn
-//! inside ASTM C94's tolerances. The day's log says when things happen; nothing here changes that.
+//! inside ASTM C94's tolerances. The day's log says when things happen; nothing here changes that. On a day whose sites
+//! test the slump, a load has the slump that its plant and its site gave it ([`slump`](mod@crate::slump)).
 //!
 //! `reference/load.py` is a second implementation, and `tests/loads.rs` requires equal tickets and readings.
 
-use crate::draws::{Stream, around, between, draw};
+use crate::day::Day;
+use crate::draws::{Stream, around, draw};
 use crate::play::{Event, What};
+use crate::slump::{HELD, after_water, dose, first, off};
 use std::collections::BTreeMap;
 use std::fmt;
 
@@ -238,8 +241,10 @@ pub struct Load {
     pub weighed: [i64; 8],
     /// Grams per cubic metre, from the weights and the volume.
     pub density: i64,
-    /// Thousandths of a pound of water that the site may still add (C94's 12.7). The day adds none.
+    /// Thousandths of a pound of water that the site may still add when the truck arrives (C94's 12.7).
     pub water_left: i64,
+    /// What the site added of it, on a day whose sites test the slump.
+    pub water_added: i64,
     /// Slump five minutes after loading, in micrometres.
     pub first_slump: i64,
     /// The air when loading ended, in thousandths of a °F.
@@ -249,17 +254,20 @@ pub struct Load {
 }
 
 impl Load {
-    fn new(seed: u64, event: &Event) -> Option<Self> {
+    fn new(day: &Day, event: &Event) -> Option<Self> {
         let (order, number, volume) = (event.order?, event.load?, event.volume);
-        let wanted = MIX.map(|(_, pounds, _)| 1000 * pounds * volume / 2);
+        let mut wanted = MIX.map(|(_, pounds, _)| 1000 * pounds * volume / 2);
+        let design = wanted[WATER];
+        if day.tests {
+            wanted[WATER] -= HELD * volume / 2;
+        }
         let mut weighed = wanted;
         for ((index, weight), (_, _, tolerance)) in (0_u64..).zip(&mut weighed).zip(MIX) {
-            *weight = around(draw(seed, Stream::Weight, order as u64, 8 * number + index), *weight, tolerance);
+            *weight = around(draw(day.seed, Stream::Weight, order as u64, 8 * number + index), *weight, tolerance);
         }
         // 1 lb = 453.59237 g; half a cubic yard = 0.382277428992 m³.
         let grams = i128::from(weighed.iter().sum::<i64>()) * 453_592_370_000;
         let density = i64::try_from(grams / (i128::from(volume) * 382_277_428_992)).ok()?;
-        let first = draw(seed, Stream::Slump, order as u64, number);
         Some(Self {
             order,
             number,
@@ -268,15 +276,20 @@ impl Load {
             wanted,
             weighed,
             density,
-            water_left: (wanted[WATER] - weighed[WATER]).max(0),
-            first_slump: between(first, TARGET_UM - TOLERANCE_UM, TARGET_UM + TOLERANCE_UM),
+            water_left: (design - weighed[WATER]).max(0),
+            water_added: 0,
+            first_slump: if day.tests {
+                first(day, event.plant?, order, number)
+            } else {
+                TARGET_UM + off(day, order, number)
+            },
             air: None,
             readings: Vec::new(),
         })
     }
 
     /// Reads the concrete at each event from the end of loading on, and every [`EVERY`] seconds between.
-    fn read(&mut self, setting: &Setting, times: &[(What, i64)]) {
+    fn read(&mut self, day: &Day, setting: &Setting, times: &[(What, i64)]) {
         let when = |wanted: What| times.iter().find(|(what, _)| *what == wanted).map(|(_, at)| *at);
         let (Some(batched), Some(loaded)) = (when(What::Loading), when(What::Loaded)) else {
             return;
@@ -291,9 +304,15 @@ impl Load {
         }
         // A later event in the same second replaces an earlier one, as in the reference.
         moments.extend(times.iter().filter(|(_, at)| *at >= loaded).map(|(what, at)| (*at, Some(*what))));
+        let mut first = self.first_slump;
         for (at, what) in moments {
             let (age, turning) = (at - batched, at - loaded);
-            let slump = slump(setting, self.first_slump, turning);
+            let slump = slump(setting, first, turning);
+            if what == Some(What::Watered) {
+                // This reading is of the load before its water.
+                self.water_added = dose(first, turning) * self.volume / 2;
+                first = after_water(day, self.order, self.number, first, turning);
+            }
             self.readings.push(Reading {
                 at,
                 what,
@@ -322,7 +341,7 @@ impl fmt::Display for Load {
             write!(f, " {weight}")?;
         }
         let air = self.air.map_or_else(|| "-".to_owned(), |air| air.to_string());
-        writeln!(f, " {} {} {} {air}", self.density, self.water_left, self.first_slump)?;
+        writeln!(f, " {} {} {} {} {air}", self.density, self.water_left, self.water_added, self.first_slump)?;
         let known = |value: Known| value.map_or_else(|why| format!("?{}", why.word()), |v| v.to_string());
         for r in &self.readings {
             let what = r.what.map_or("-", What::word);
@@ -334,8 +353,14 @@ impl fmt::Display for Load {
 }
 
 /// The day's loads, in the order in which loading ended.
+///
+/// # Panics
+///
+/// When the day's sites test the slump and `setting` has another drum speed than 4 or a retarder. The engine decided
+/// with neither, so the readings would contradict the day's log.
 #[must_use]
-pub fn loads(seed: u64, log: &[Event], setting: &Setting) -> Vec<Load> {
+pub fn loads(day: &Day, log: &[Event], setting: &Setting) -> Vec<Load> {
+    assert!(!day.tests || (setting.rpm, setting.retarder) == (4, false), "the sites tested another concrete");
     let mut found = BTreeMap::new();
     let mut order = Vec::new();
     for event in log {
@@ -344,11 +369,12 @@ pub fn loads(seed: u64, log: &[Event], setting: &Setting) -> Vec<Load> {
         };
         let key = (booking, number);
         if event.what == What::Loading
-            && let Some(load) = Load::new(seed, event)
+            && let Some(load) = Load::new(day, event)
         {
             found.insert(key, (load, Vec::new()));
         }
-        let kept = [What::Loading, What::Loaded, What::Left, What::Arrived, What::Pouring, What::Refused];
+        let kept =
+            [What::Loading, What::Loaded, What::Left, What::Arrived, What::Watered, What::Pouring, What::Refused];
         if kept.contains(&event.what)
             && let Some((_, times)) = found.get_mut(&key)
         {
@@ -361,7 +387,7 @@ pub fn loads(seed: u64, log: &[Event], setting: &Setting) -> Vec<Load> {
     let finished = order.iter().filter_map(|key| found.remove(key));
     finished
         .map(|(mut load, times)| {
-            load.read(setting, &times);
+            load.read(day, setting, &times);
             load
         })
         .collect()

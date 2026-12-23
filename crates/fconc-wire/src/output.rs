@@ -952,6 +952,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
         fields.push(("ground", Json::str(
             "Null for the toy's square. With --ground: the real county, the credit due, `checks` of roads against straight lines, and the plants by EPA id and address in the order of their numbers. People live where the sites are; `people` counts them.",
         )));
+        fields.push(("slump_test", Json::str(
+            "In `rules`, or in the `setting` of gym loads. With --slump-test yes a site takes only concrete within an inch of the ordered 4 in, and the plant aims at that for the mean way out. A load that is too stiff gets water once (the event `watered`), is mixed for 150 seconds and tested again. One that is still off is refused, and so is one that is too wet.",
+        )));
     }
     if matches!(id, "FMT-GYM-PLAY-OUT-1" | "FMT-GYM-ENV-OUT-1") {
         fields.push(("ceiling", Json::str(
@@ -960,7 +963,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
     }
     if id == "FMT-GYM-LOADS-OUT-1" {
         fields.push(("load", Json::str(
-            "`volume` is in half cubic yards. `wanted` and `weighed` are thousandths of a pound in the order of `materials`, `density` is g/m3, and `water_left` is the thousandths of a pound of water that the site may still add. `air` is the air when loading ended, in thousandths of a degree F, or null. `in_tolerance` is the slump when the pour began, or null.",
+            "`volume` is in half cubic yards. `wanted` and `weighed` are thousandths of a pound in the order of `materials`, `density` is g/m3, `water_left` is the thousandths of a pound of water that the site may still add on arrival, and `water_added` what it did add. `air` is the air when loading ended, in thousandths of a degree F, or null. `in_tolerance` is the slump when the pour began, or null.",
         )));
         fields.push(("readings", Json::str(
             "[second, event or null, seconds since batching began, thousandths of a drum turn, slump in micrometres, temperature in thousandths of a degree F, yield stress in thousandths of a pascal]. A value its source does not cover is {\"unknown\":REASON}, with REASON explained in `reasons`.",

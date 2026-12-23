@@ -134,14 +134,18 @@ def yield_stress(slump_um, density):
 class Load:
     """One load: its ticket, and what is known of its concrete at each reading."""
 
-    def __init__(self, seed, setting, order, number, volume):
+    def __init__(self, seed, setting, order, number, volume, held):
+        """`held` is the water that the plant keeps back for the site, in thousandths of a pound per cubic yard."""
         self.order, self.number, self.volume = order, number, volume  # half cubic yards
         self.wanted = [1000 * lb * volume // 2 for _, lb, _ in MIX]
+        design = self.wanted[WATER]
+        self.wanted[WATER] -= held * volume // 2
         self.weighed = [world.around(world.draw(seed, "weight", order, 8 * number + k), mlb, ppm)
                         for k, (mlb, (_, _, ppm)) in enumerate(zip(self.wanted, MIX))]
         # 1 lb = 453.59237 g; half a cubic yard = 0.382277428992 m3
         self.density = sum(self.weighed) * 453_592_370_000 // (volume * 382_277_428_992)
-        self.water_left = max(0, self.wanted[WATER] - self.weighed[WATER])  # what C94's 12.7 still lets a site add
+        self.water_left = max(0, design - self.weighed[WATER])  # what C94's 12.7 still lets a site add
+        self.water_added = 0  # by the site
         self.first = TARGET_UM + world.slump_off(seed, order, number)
         self.water_draw = world.draw(seed, "water", order, number)
         self.setting, self.times, self.readings = setting, {}, []
@@ -157,6 +161,7 @@ class Load:
             age, turning = at - self.times["loading"], at - start
             um = slump(self.setting, first, turning)
             if moments[at] == "watered":  # this reading is of the load before its water
+                self.water_added = at_site.dose(first, turning) * self.volume // 2
                 first = at_site.after_water(first, turning, self.water_draw)
             self.readings.append((at, moments[at], age, self.setting.rpm * turning * 1000 // 60, um,
                                   temperature(self.air, self.setting.concrete, age, turning), yield_stress(um, self.density)))
@@ -171,7 +176,8 @@ class Load:
     def lines(self):
         """The ticket, then the readings."""
         yield " ".join(str(x) for x in ("load", self.order, self.number, self.volume, *self.weighed, self.density,
-                                        self.water_left, self.first, "-" if self.air is None else self.air))
+                                        self.water_left, self.water_added, self.first,
+                                        "-" if self.air is None else self.air))
         for reading in self.readings:
             yield " ".join(str(x) for x in reading)
 
@@ -183,7 +189,7 @@ def loads(day, log, setting):
     seed, found, out = day.seed, {}, []
     for at, what, _, order, number, plant, volume in log:
         if what == "loading":
-            found[order, number] = Load(seed, setting, order, number, volume)
+            found[order, number] = Load(seed, setting, order, number, volume, at_site.HELD_MLB if day.tests else 0)
         if what in ("loading", "loaded", "left", "arrived", "watered", "pouring", "refused"):
             found[order, number].times[what] = at
         if what == "loaded":

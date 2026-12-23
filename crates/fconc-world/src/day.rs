@@ -205,6 +205,9 @@ pub struct Day {
     pub orders: Vec<Order>,
     /// The plant stops, at most one per plant.
     pub stops: Vec<Stop>,
+    /// Whether each site tests the slump of every load and takes only what is within its tolerance
+    /// ([`slump`](crate::slump)).
+    pub tests: bool,
 }
 
 impl Day {
@@ -219,6 +222,12 @@ impl Day {
     #[must_use]
     pub fn on(ground: &Ground, seed: u64) -> Self {
         Self::forked(seed, None, Some(ground))
+    }
+
+    /// The same day with sites that test the slump of every load.
+    #[must_use]
+    pub fn tested(self) -> Self {
+        Self { tests: true, ..self }
     }
 
     /// The day of `seed` up to and including `time`, then another future, the one of `other`.
@@ -245,6 +254,7 @@ impl Day {
                 .collect(),
             orders: (0..orders).map(|key| order(seed, fork, ground, key)).collect(),
             stops: (0..count).filter_map(|plant| stop(seed, fork, plant)).collect(),
+            tests: false,
         }
     }
 

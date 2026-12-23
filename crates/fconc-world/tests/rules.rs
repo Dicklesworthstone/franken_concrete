@@ -12,6 +12,7 @@ use fconc_world::ground::Ground;
 use fconc_world::play::{Action, Event, Game, Phase, Seen, What};
 use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
 use fconc_world::score::score;
+use fconc_world::slump;
 use std::collections::{BTreeMap, BTreeSet};
 
 const SCENARIOS: u64 = 10_000;
@@ -66,7 +67,7 @@ fn scenario(seed: u64) -> Day {
         .collect();
     let closes = at(&mut rng, opens + HOUR, 7 * HOUR);
     let plants = plants.into_iter().map(Plant::from).collect();
-    Day { seed, fork: None, varies, opens, closes, plants, trucks, orders, stops }
+    Day { seed, fork: None, varies, opens, closes, plants, trucks, orders, stops, tests: false }
 }
 
 // ------------------------------------------------------------------------------------------- dispatchers for tests
@@ -130,6 +131,8 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
     let mut last: Vec<Option<Event>> = vec![None; day.trucks.len()];
     let mut sent_at = vec![0; day.trucks.len()];
     let mut batched = vec![0; day.trucks.len()];
+    let mut loaded = vec![0; day.trucks.len()];
+    let mut first = vec![0; day.trucks.len()]; // the slump after five minutes
     let mut to_empty = vec![false; day.trucks.len()];
     let mut bay_free = vec![day.opens; day.plants.len()];
     let mut site_free: Vec<_> = day.orders.iter().map(|order| order.start).collect();
@@ -153,6 +156,12 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
         let previous = before.map(|event| event.what);
         let since = event.at - before.map_or(0, |event| event.at);
         let site = day.orders[order].site;
+        let turning = event.at - loaded[truck];
+        // When the site could look at this truck's load.
+        let turn = before.map_or(0, |before| match before.what {
+            What::Watered => before.at + slump::MIXING,
+            _ => before.at.max(site_free[order]),
+        });
         let mut mean = None;
         let allowed = match event.what {
             What::Sent => {
@@ -171,7 +180,8 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
                 mean = Some(day.plants[before.and_then(|event| event.plant).unwrap_or(0)].out_mean(site));
                 previous == Some(What::Left)
             }
-            What::Pouring => previous == Some(What::Arrived),
+            What::Watered => previous == Some(What::Arrived),
+            What::Pouring => matches!(previous, Some(What::Arrived | What::Watered)),
             What::Poured => {
                 mean = Some(pour_mean(event.volume));
                 previous == Some(What::Pouring)
@@ -182,7 +192,7 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
             }
             What::Refused => {
                 let in_yard = previous == Some(What::Loaded);
-                in_yard && cancelled[order].is_some() || previous == Some(What::Arrived)
+                in_yard && cancelled[order].is_some() || matches!(previous, Some(What::Arrived | What::Watered))
             }
             What::Returning => since == 0 && (previous == Some(What::Washed) || previous == Some(What::Refused)),
             What::Back => {
@@ -236,13 +246,29 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
                 batched[truck] = event.at;
                 bay_free[plant] = i64::MAX; // until it is loaded
             }
-            What::Loaded => bay_free[event.plant.expect("a plant")] = event.at,
-            What::Pouring => {
-                let arrived = before.map_or(0, |event| event.at);
-                if event.at != arrived.max(site_free[order]) {
-                    return wrong(&format!("the site could take this truck at {}", arrived.max(site_free[order])));
+            What::Loaded => {
+                let plant = event.plant.expect("a plant");
+                bay_free[plant] = event.at;
+                loaded[truck] = event.at;
+                first[truck] = slump::first(day, plant, order, event.load.expect("a load"));
+            }
+            What::Watered => {
+                if event.at != turn {
+                    return wrong(&format!("the site could test this load at {turn}"));
                 }
-                if event.at - batched[truck] > LIMIT || cancelled[order].is_some() {
+                let old = event.at - batched[truck] > LIMIT;
+                if !day.tests || old || cancelled[order].is_some() || !slump::stiff(first[truck], turning) {
+                    return wrong("this load wanted no water");
+                }
+                first[truck] = slump::after_water(day, order, event.load.expect("a load"), first[truck], turning);
+                site_free[order] = i64::MAX; // until the load is poured or refused
+            }
+            What::Pouring => {
+                if event.at != turn {
+                    return wrong(&format!("the site could take this truck at {turn}"));
+                }
+                let off = day.tests && !slump::fits(first[truck], turning);
+                if event.at - batched[truck] > LIMIT || cancelled[order].is_some() || off {
                     return wrong("this load had to be refused");
                 }
                 site_free[order] = i64::MAX;
@@ -255,8 +281,18 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
             What::Refused => {
                 to_empty[truck] = true;
                 given[order] -= event.volume;
-                if cancelled[order].is_none() && event.at - batched[truck] <= LIMIT {
-                    return wrong("this load was good");
+                if cancelled[order].is_none() {
+                    let wants_water = previous == Some(What::Arrived) && slump::stiff(first[truck], turning);
+                    let off = day.tests && !wants_water && !slump::fits(first[truck], turning);
+                    if event.at - batched[truck] <= LIMIT && !off {
+                        return wrong("this load was good");
+                    }
+                    if event.at != turn {
+                        return wrong(&format!("the site could refuse this load at {turn}"));
+                    }
+                }
+                if previous == Some(What::Watered) {
+                    site_free[order] = event.at;
                 }
             }
             _ => {}
@@ -375,6 +411,9 @@ fn shrink(mut day: Day, fails: &dyn Fn(&Day) -> bool) -> Day {
             let mut less = day.clone();
             less.stops.remove(n);
             smaller.push(less);
+        }
+        if day.tests {
+            smaller.push(Day { tests: false, ..day.clone() });
         }
         let Some(next) = smaller.into_iter().find(|less| fails(less)) else { return day };
         day = next;
@@ -598,13 +637,32 @@ fn no_dispatcher_beats_the_ceiling() {
 }
 
 /// The mean of what no dispatcher could know is zero: within 4 standard errors, over the days on which times are drawn.
-#[test]
-fn bad_luck_averages_nothing() {
-    let luck: Vec<f64> = varying().map(|day| bad_luck(&day, played(&day).log()) as f64).collect();
+fn averages_nothing(days: impl Iterator<Item = Day>) {
+    let luck: Vec<f64> = days.map(|day| bad_luck(&day, played(&day).log()) as f64).collect();
     let n = luck.len() as f64;
     let mean = luck.iter().sum::<f64>() / n;
     let error = (luck.iter().map(|luck| (luck - mean).powi(2)).sum::<f64>() / (n - 1.0) / n).sqrt();
     assert!(error > 0.0 && mean.abs() < 4.0 * error, "{mean} twelfths of a cent a day, standard error {error}");
+}
+
+#[test]
+fn bad_luck_averages_nothing() {
+    averages_nothing(varying());
+}
+
+/// Sites that test the slump change what is poured and when, and none of the rules (plan §44.29).
+#[test]
+fn every_rule_holds_where_sites_test_the_slump() {
+    let days = || (0..SCENARIOS).map(|seed| scenario(seed).tested());
+    for property in [lawful, progresses, shifts, renames] {
+        holds(days(), &property);
+    }
+    holds(varying().map(Day::tested), &|day| no_foresight(day, &|day| dispatcher(day.seed)).map(|_| ()));
+    holds(days(), &|day| below_the_ceiling(day).map(|_| ()));
+    averages_nothing(varying().map(Day::tested));
+    let watered = days().take(1_000).filter(|day| played(day).log().iter().any(|event| event.what == What::Watered));
+    let watered = watered.count();
+    assert!(watered > 50, "only {watered} of 1,000 days have a load that gets water, so the test sees little");
 }
 
 /// The seeded full-size day is under the same rules, and its other-future twin agrees with it.
@@ -670,6 +728,7 @@ fn small_days() -> impl Iterator<Item = Day> {
                     trucks: trucks.iter().map(|on_duty| Shift { plant: 0, on_duty: *on_duty }).collect(),
                     orders: (0..loads.len()).map(order).collect(),
                     stops: stop.iter().copied().collect(),
+                    tests: false,
                 });
             }
         }
@@ -705,6 +764,15 @@ fn every_small_case_stays_below_the_ceiling() {
     }
 }
 
+#[test]
+fn every_small_case_where_sites_test_the_slump() {
+    for dispatcher in 0..3 {
+        holds(small_days_for(dispatcher).map(Day::tested), &|day| {
+            lawful(day).and_then(|()| renames(day)).and_then(|()| below_the_ceiling(day).map(|_| ()))
+        });
+    }
+}
+
 // ------------------------------------------------------------------------------------------- what the old engine did
 fn one_plant(trucks: usize, orders: Vec<Order>, stops: Vec<Stop>) -> Day {
     Day {
@@ -717,6 +785,7 @@ fn one_plant(trucks: usize, orders: Vec<Order>, stops: Vec<Stop>) -> Day {
         trucks: vec![Shift { plant: 0, on_duty: 0 }; trucks],
         orders,
         stops,
+        tests: false,
     }
 }
 
@@ -812,26 +881,37 @@ fn a_dispatcher_that_peeks_is_caught() {
 #[test]
 fn the_auditor_and_the_finite_engine_refuse_changed_logs() {
     let day = Day { varies: false, ..one_plant(2, vec![order(9_000, 4, 0)], vec![]) };
+    refuse_changed_logs(&day);
+    // The same where the site tests the slump, on a day with a load that gets water.
+    let gets_water = |day: &Day| {
+        let game = play(day.clone(), &mut Eager).expect("keeps the rules");
+        game.log().iter().any(|event| event.what == What::Watered)
+    };
+    let tested = (0..1_000).map(|seed| Day { seed, ..day.clone() }.tested()).find(gets_water);
+    refuse_changed_logs(&tested.expect("one of a thousand days"));
+}
+
+fn refuse_changed_logs(day: &Day) {
     let log = play(day.clone(), &mut Eager).expect("keeps the rules").log().to_vec();
-    assert_eq!(audit(&day, &log), Ok(()));
-    assert!(finite_engine_accepts(&day, &log));
+    assert_eq!(audit(day, &log), Ok(()));
+    assert!(finite_engine_accepts(day, &log));
     for (n, event) in log.iter().enumerate().filter(|(_, event)| event.truck.is_some()) {
         let mut without = log.clone();
         without.remove(n);
-        assert!(audit(&day, &without).is_err(), "the auditor misses the loss of {event}");
+        assert!(audit(day, &without).is_err(), "the auditor misses the loss of {event}");
         if event.what == What::Sent {
             continue; // the dispatcher may send it when it likes
         }
         let mut late = log.clone();
         late[n].at += 1;
         late.sort_by_key(|event| event.at);
-        assert!(audit(&day, &late).is_err(), "the auditor misses a second's delay of {event}");
+        assert!(audit(day, &late).is_err(), "the auditor misses a second's delay of {event}");
     }
     // Two trucks in one bay at once.
     let second = log.iter().rposition(|event| event.what == What::Loading && event.load == Some(1)).expect("two loads");
     let mut overlap = log.clone();
     overlap[second].at -= 1;
-    assert!(!finite_engine_accepts(&day, &overlap));
+    assert!(!finite_engine_accepts(day, &overlap));
 }
 
 #[test]
