@@ -1300,6 +1300,21 @@ in August 2026", and `xtask check-snap` (GATE-SNAP-01, in part) rebuilds it.
 - `limitation` states what the table can't say: what importers outside the survey sold, what one plant made, where
   imports were used, and any selling price.
 
+## The trends table (BD-106)
+
+`twin trends` shows `archive/twin/trends.json`, compiled in, and emits `FMT-TWIN-TRENDS-OUT-1`. It takes no argument
+(any is a usage error, exit 2), reads no file and estimates nothing. `tools/twin/trends_table.py` builds the table from
+archived files of BLS, the Census Bureau and Statistics Canada, and `xtask check-snap` (GATE-SNAP-01, in part) rebuilds
+it.
+
+- The envelope says `ObservedPublic`, dates the answer by `last_evidence_us` and is never decision grade. `credit` holds
+  the notice that Statistics Canada's licence asks for.
+- `prices`, `construction`, `canada_sales` and `canada_rail` each have a `unit`, their own `months` and `rows`. Every
+  list in a row follows those months. Figures are strings: indexes with three decimals, all others whole numbers.
+- Null is a month without a published number, never 0, and `quality` gives the reason.
+- `revised_since_october` names the months whose index BLS has changed since its report for October 2026.
+- `limitation` states that nothing here is a price or a volume of concrete.
+
 ## Exact twin feasible-set bounds (BD-063/BD-072 bounded slice)
 
 `twin bounds --input PATH` reads a regular UTF-8 file of at most 4 MiB under `fconc.twin.bounds.v1` and emits

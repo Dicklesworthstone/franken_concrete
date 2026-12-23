@@ -16121,9 +16121,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
   August 2026, clinker by district, and imports by port and country with their value: 69.6 million tons shipped in
   eight months, and 17.6 million imported. It is the demand side of the twin. Withheld months stay null, and no
   plant's
-  output is inferred from them (FCONC-REF-803). Still to read: ECHO, which isn't archived, bid tables, and PPI, C30
-  and
-  StatCan, which only the forecast scripts open.
+  output is inferred from them (FCONC-REF-803).
+- **PPI, C30 and StatCan are read.** `fconc twin trends` shows eight price indexes over 35 months, 50 lines of US
+  construction spending, and Canada's sales by province and rail tons. The forecast scripts keep their own readers,
+  because their tapes are pinned to them. Still to read: ECHO, which isn't archived, and bid tables.
 - **Why BD-107.** The README promises "every clinker and grinding plant and major terminal". §34.3 names the
   sources, the state transport departments' approved-supplier lists, and no bead collects them.
 - **What the lists turned out to hold.** This section first named the lists of Caltrans, Illinois, Pennsylvania, New

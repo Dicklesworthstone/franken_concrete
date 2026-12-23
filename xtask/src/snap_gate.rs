@@ -1,15 +1,16 @@
 //! GATE-SNAP-01, in part (plan §44.14, §44.17; BD-106): `check-snap`.
 //!
 //! The gate asks that each archived source family be read once into a table that rebuilds byte for byte, with every
-//! cell traced and no withheld cell turned into a number. This check covers two families. For EIA-923 [`BUILDER`]
+//! cell traced and no withheld cell turned into a number. This check covers five families. For EIA-923 [`BUILDER`]
 //! rebuilds the fly ash table from rows of the archived workbooks and lines of EPA's files, and [`TESTS`] traces its
 //! cells and plants the mistakes of `FX-SNAP-01`. For the USGS cement survey [`MARKET_BUILDER`] and [`MARKET_TESTS`] do
-//! the same with the archived workbook. The check runs all four, compares the files with the ones the CLI compiles in,
-//! and adds up the plants, places and ports itself against the totals shown.
+//! the same with the archived workbook, and for PPI, C30 and StatCan [`TRENDS_BUILDER`] and [`TRENDS_TESTS`] do. The
+//! check runs all six, compares the files with the ones the CLI compiles in, and adds up the plants, places, ports and
+//! owners itself against the totals shown.
 //!
 //! MSHA's files, EPA's registry, inventory and greenhouse-gas reports are read into the plant table, which has a gate
-//! of its own (`check-twin-table`). PPI, C30 and StatCan have readers only in the forecast scripts, and ECHO is not
-//! archived, so the gate as a whole stays open.
+//! of its own (`check-twin-table`). ECHO is not archived and nobody has collected bid tables, so the gate as a whole
+//! stays open.
 
 use fconc_core::gaterec::json::Json;
 
@@ -21,6 +22,8 @@ const ROWS: (&str, &str, i32) = (GATE, "AshRowsWrong", 8);
 const SUMS: (&str, &str, i32) = (GATE, "AshTotalsWrong", 8);
 const MARKET_ROWS: (&str, &str, i32) = (GATE, "MarketRowsWrong", 8);
 const MARKET_SUMS: (&str, &str, i32) = (GATE, "MarketTotalsWrong", 8);
+const TRENDS_ROWS: (&str, &str, i32) = (GATE, "TrendsRowsWrong", 8);
+const TRENDS_SUMS: (&str, &str, i32) = (GATE, "TrendsTotalsWrong", 8);
 
 /// Rebuilds the table; with `--check` it compares and writes nothing.
 pub const BUILDER: &str = "tools/twin/ash_table.py";
@@ -40,6 +43,14 @@ pub const MARKET_TABLE: &str = "archive/twin/market.json";
 pub const MARKET_WORKBOOK: &str = "archive/first-print/2026-11-30/USGS-14/mis-202608-cemen.xlsx";
 /// The tests [`MARKET_TESTS`] holds. They need nothing outside the repository.
 pub const MARKET_TESTS_NEEDED: usize = 23;
+/// Rebuilds the trends table; with `--check` it compares and writes nothing.
+pub const TRENDS_BUILDER: &str = "tools/twin/trends_table.py";
+/// That table's tests.
+pub const TRENDS_TESTS: &str = "tools/twin/test_trends_table.py";
+/// The table that `fconc twin trends` compiles in.
+pub const TRENDS_TABLE: &str = "archive/twin/trends.json";
+/// The tests [`TRENDS_TESTS`] holds. They need nothing outside the repository.
+pub const TRENDS_TESTS_NEEDED: usize = 15;
 /// The months of the edition, January 2025 to August 2026.
 const MONTHS: usize = 20;
 /// The states, with Washington, D.C., and Puerto Rico.
@@ -215,6 +226,82 @@ pub fn check_market(rebuild: &Result<String, String>, tests: &Result<String, Str
         run.arith.push(("market sums".to_owned(), format!("{} sums agree, the widest gap {widest} t", sums.len())));
     } else {
         run.violations.push(violation(MARKET_SUMS, unequal.join("; ")));
+    }
+    run
+}
+
+/// The same check for the trends table: each month has a number or says why not, the owners and kinds of construction
+/// add up to within the million that the bureau rounds to, and the two rail divisions add up to Canada exactly.
+#[must_use]
+pub fn check_trends(rebuild: &Result<String, String>, tests: &Result<String, String>, table: &[u8]) -> CheckRun {
+    let mut run = rebuilt_and_tested(GATE, TRENDS_TABLE, TRENDS_TESTS_NEEDED, rebuild, tests, table);
+    let doc = Json::parse(&String::from_utf8_lossy(table)).unwrap_or(Json::Null);
+    let part = |key: &str| doc.get(key).map_or(&[][..], |part| rows(part, "rows"));
+    let (prices, spent, sold) = (part("prices"), part("construction"), part("canada_sales"));
+    let index = |cell: &Json| {
+        let Json::Str(shown) = cell else { return false };
+        shown.split_once('.').is_some_and(|(whole, thousandths)| {
+            thousandths.len() == 3
+                && !whole.is_empty()
+                && [whole, thousandths].concat().bytes().all(|b| b.is_ascii_digit())
+        })
+    };
+    let bad_price = |row: &&Json| rows(row, "index").len() != 35 || !rows(row, "index").iter().all(index);
+    let explained = |(cell, why): (&Json, &Json)| match (tons(Some(cell)), why) {
+        (Some(None), Json::Str(why)) => why == "x" || why == "F",
+        (Some(Some(_)), Json::Str(why)) => ["A", "B", "C", "D", "E"].contains(&why.as_str()),
+        _ => false,
+    };
+    let bad_sale = |row: &&Json| {
+        let (cells, whys) = (rows(row, "sales"), rows(row, "quality"));
+        cells.len() != 36 || whys.len() != 36 || !cells.iter().zip(whys).all(explained)
+    };
+    let mut wrong: Vec<&str> = prices.iter().filter(bad_price).map(|row| text(row, "series_id")).collect();
+    wrong.extend(sold.iter().filter(bad_sale).map(|row| text(row, "vector")));
+    let counted = format!(
+        "{} price indexes, {} lines of construction, {} Canadian series of sales",
+        prices.len(),
+        spent.len(),
+        sold.len()
+    );
+    if (prices.len(), spent.len(), sold.len()) != (8, 50, 8) || !wrong.is_empty() {
+        run.violations.push(violation(TRENDS_ROWS, format!("{counted}; without full rows: {wrong:?}")));
+    }
+    run.arith.push(("trends rows".to_owned(), format!("{counted}; pass rule: each month a number or a reason")));
+
+    // A row's whole numbers, if there are as many as there should be.
+    let whole = |row: &Json, keys: &[&str], count: usize| -> Option<Vec<i64>> {
+        let cells = keys.iter().flat_map(|key| rows(row, key));
+        cells.map(|cell| tons(Some(cell)).flatten()).collect::<Option<Vec<i64>>>().filter(|all| all.len() == count)
+    };
+    let line = |owner: &str, kind: &str| {
+        let row = spent.iter().find(|row| text(row, "owner") == owner && text(row, "kind") == kind)?;
+        whole(row, &["month", "annual_rate"], 12)
+    };
+    let rail = |place: &str| whole(part("canada_rail").iter().find(|row| text(row, "place") == place)?, &["tons"], 36);
+    let mut sums = vec![("rail", rail("Canada"), rail("Eastern division"), rail("Western division"), 0)];
+    for owner in ["all", "private", "public"] {
+        sums.push((owner, line(owner, "Total"), line(owner, "Residential"), line(owner, "Nonresidential"), 1));
+    }
+    for kind in ["Total", "Residential", "Nonresidential"] {
+        sums.push((kind, line("all", kind), line("private", kind), line("public", kind), 1));
+    }
+    let mut unequal = Vec::new();
+    for (what, total, one, other, most) in &sums {
+        let apart = match (total, one, other) {
+            (Some(total), Some(one), Some(other)) => {
+                total.iter().zip(one.iter().zip(other)).map(|(sum, (a, b))| (sum - a - b).abs()).max()
+            }
+            _ => None,
+        };
+        if apart.is_none_or(|apart| apart > *most) {
+            unequal.push(format!("{what}: {apart:?} apart, at most {most}"));
+        }
+    }
+    if unequal.is_empty() {
+        run.arith.push(("trends sums".to_owned(), format!("{} sums agree in every month", sums.len())));
+    } else {
+        run.violations.push(violation(TRENDS_SUMS, unequal.join("; ")));
     }
     run
 }

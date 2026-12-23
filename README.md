@@ -520,6 +520,33 @@ ton at the port, and Canada 3.1 million at $132.26.
 byte, and `python3 -I tools/twin/test_market_table.py` traces every cell with a second reader. `xtask check-snap` runs
 both.
 
+## Follow prices, construction and Canada
+
+`twin trends` prints what three statistics agencies published by December 2026: producer price indexes of cement and
+concrete products (BLS), US construction spending by owner and kind of work (Census Bureau), and Canada's sales of
+cement and ready-mix concrete and its rail shipments of cement (Statistics Canada).
+
+```sh
+fconc twin trends
+```
+
+In the year to November 2026 the price index of ready-mix concrete rose 3.5% and that of precast concrete 9.5%, while
+cement rose only 0.1%. In the first ten months of 2026 the country spent 2.8% less on construction than a year before:
+21.0% less on factories, but 2.7% more on highways and streets. Railways in Canada loaded 283,655 metric tons of cement
+in October, 8.9% more than a year earlier.
+
+- **An index is no price.** It compares a month with its base, mostly 1982. BLS can revise a month for four months;
+  `preliminary` names those months.
+- **Dollars are not concrete.** Spending covers all work and materials and is not adjusted for prices.
+- **A missing month says why.** Statistics Canada withholds some months (x) and finds others too unreliable to publish
+  (F). Both are null and not zero.
+
+`python3 -I tools/twin/trends_table.py --check` rebuilds the table, and `python3 -I tools/twin/test_trends_table.py`
+traces it cell by cell. `xtask check-snap` runs both.
+
+Adapted from Statistics Canada, Monthly Survey of Manufacturing and Railway carloadings, October 2026. This does not
+constitute an endorsement by Statistics Canada of this product.
+
 ## Look up the weather a plant really had
 
 Weather decides how concrete warms, cools and dries. `archive/twin/weather.json` gives 99 of the 100 cement plants the

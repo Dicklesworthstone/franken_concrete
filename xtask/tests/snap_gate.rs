@@ -1,11 +1,12 @@
-//! `check-snap` (GATE-SNAP-01, in part) over the committed fly ash and cement market tables, and each way it must
-//! fail.
+//! `check-snap` (GATE-SNAP-01, in part) over the committed fly ash, cement market and trends tables, and each way
+//! it must fail.
 
 use std::path::{Path, PathBuf};
 
 use xtask::plants_gate::run_script;
 use xtask::snap_gate::{BUILDER, TABLE, TESTS, check_snap};
 use xtask::snap_gate::{MARKET_BUILDER, MARKET_TABLE, MARKET_TESTS, check_market};
+use xtask::snap_gate::{TRENDS_BUILDER, TRENDS_TABLE, TRENDS_TESTS, check_trends};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf()
@@ -99,4 +100,41 @@ fn the_committed_market_table_passes_and_every_planted_failure_is_named() {
 
     let run = check_market(&rebuild, &tests, b"{}\n");
     assert_eq!(failures(&run), ["TableNotRebuilt", "MarketRowsWrong", "MarketTotalsWrong"]);
+}
+
+#[test]
+fn the_committed_trends_table_passes_and_every_planted_failure_is_named() {
+    let table = std::fs::read(root().join(TRENDS_TABLE)).unwrap();
+    let rebuild = run_script(&root(), &[TRENDS_BUILDER, "--check"]);
+    let tests = run_script(&root(), &[TRENDS_TESTS]);
+    let run = check_trends(&rebuild, &tests, &table);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    assert!(
+        run.arith.contains(&("trends sums".to_owned(), "7 sums agree in every month".to_owned())),
+        "{:?}",
+        run.arith
+    );
+
+    let written = String::from_utf8(table.clone()).unwrap();
+    let planted = |old: &str, new: &str| {
+        let changed = written.replacen(old, new, 1);
+        assert_ne!(changed, written, "{old}");
+        check_trends(&rebuild, &tests, changed.as_bytes())
+    };
+    // An index moved by a thousandth: only the rebuild shows it.
+    assert_eq!(failures(&planted("\"348.820\"", "\"348.821\"")), ["TableNotRebuilt"]);
+    // A withheld month written as zero, and an index without its decimals.
+    let run = planted("null,null,null,\"66328\"", "\"0\",null,null,\"66328\"");
+    assert_eq!(failures(&run), ["TableNotRebuilt", "TrendsRowsWrong"]);
+    assert!(run.violations[1].detail.contains("[\"805430\"]"), "{}", run.violations[1].detail);
+    assert_eq!(failures(&planted("\"348.820\"", "\"348\"")), ["TableNotRebuilt", "TrendsRowsWrong"]);
+    // A ton too many in the east, and two million dollars too many in the country.
+    let run = planted("\"124831\"", "\"124832\"");
+    assert_eq!(failures(&run), ["TableNotRebuilt", "TrendsTotalsWrong"]);
+    assert_eq!(run.violations[1].detail, "rail: Some(1) apart, at most 0");
+    let run = planted("[\"196874\"", "[\"196876\"");
+    assert_eq!(failures(&run), ["TableNotRebuilt", "TrendsTotalsWrong"]);
+
+    let run = check_trends(&rebuild, &tests, b"{}\n");
+    assert_eq!(failures(&run), ["TableNotRebuilt", "TrendsRowsWrong", "TrendsTotalsWrong"]);
 }

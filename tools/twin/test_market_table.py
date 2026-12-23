@@ -31,9 +31,9 @@ PAGES = ((12, 8, True), (0, 7, False), (7, 5, True))
 
 
 @functools.cache
-def workbook():
+def workbook(path=mt.WORKBOOK, only=None):
     """{sheet name: {row number: {column: text}}}, read without the tool's code. Raised letters stay in the text."""
-    with zipfile.ZipFile(mt.WORKBOOK) as z:
+    with zipfile.ZipFile(path) as z:
         shared, book, links = (z.read(f"xl/{n}").decode() for n in (
             "sharedStrings.xml", "workbook.xml", "_rels/workbook.xml.rels"))
         strings = [html.unescape("".join(re.findall(r"<t(?: [^>]*)?>([^<]*)</t>", item)))
@@ -42,6 +42,8 @@ def workbook():
                   for link in re.findall(r"<Relationship [^>]*>", links)}
         found = {}
         for name, link in re.findall(r'<sheet [^>]*?name="([^"]+)"[^>]*?r:id="([^"]+)"', book):
+            if only not in (None, name):
+                continue
             rows = found.setdefault(name, {})
             for column, row, attributes, body in re.findall(
                     r'<c r="([A-Z]+)(\d+)"([^>]*?)(?:/>|>(.*?)</c>)', z.read(f"xl/{target[link]}").decode(), re.S):
@@ -254,7 +256,7 @@ class PlantedMistakes(unittest.TestCase):
         """Build from a copy of the workbook in which `change` has rewritten the XML of one sheet."""
         with zipfile.ZipFile(mt.WORKBOOK) as z:
             parts = {i.filename: z.read(i) for i in z.infolist()}
-        part = mt.Book(mt.WORKBOOK).parts[sheet]
+        part = mt.Book(mt.WORKBOOK, mt.DIGEST).parts[sheet]
         before = parts[part].decode()
         after = change(before)
         self.assertNotEqual(before, after)

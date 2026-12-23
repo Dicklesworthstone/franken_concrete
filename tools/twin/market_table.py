@@ -76,10 +76,10 @@ SHORT = {"UAE": "United Arab Emirates"}
 class Book:
     """A workbook's sheets by name: {row number: {column letters: (text, the raised letters beside it)}}."""
 
-    def __init__(self, path):
+    def __init__(self, path, digest):
         if not path.exists():
             raise Refusal(f"FCONC-REF-272: {path} is missing")
-        if pt.sha256(path) != DIGEST:
+        if pt.sha256(path) != digest:
             raise Refusal(f"{path} is not the archived file")
         self.zip = zipfile.ZipFile(path)
         self.strings = [self.shared(item) for item in self.xml("xl/sharedStrings.xml")]
@@ -353,7 +353,7 @@ LAST_MONTH = MONTHS[int(LAST[5:]) - 1]
 
 def build(path=WORKBOOK):
     """The table, from the archived workbook only."""
-    book, cells = Book(path), Cells()
+    book, cells = Book(path, DIGEST), Cells()
     kinds = {
         "portland": monthly(book, cells, "2a", "T2A", "Destination"),
         "blended": monthly(book, cells, "2b", "T2B", "Destination", "Type IL YTD"),
@@ -418,8 +418,9 @@ def build(path=WORKBOOK):
     }
 
 
-def encode(table):
-    """One line per place, so a change to one is one line of the diff."""
+def encode(table, long=("states", "destinations", "clinker_made", "shipped_from"),
+           nested=("imports", "clinker_imports")):
+    """One line per row of the lists `long` and of those within `nested`: a change to a row is one line of the diff."""
     def line(value):
         return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
@@ -427,10 +428,10 @@ def encode(table):
         return "[\n" + ",\n".join(map(line, rows)) + "\n]"
 
     def section(value):
-        parts = (f"{line(k)}:{lines(v) if isinstance(v, list) else line(v)}" for k, v in value.items())
+        parts = (f"{line(k)}:{lines(v) if isinstance(v, list) and isinstance(v[0], dict) else line(v)}"
+                 for k, v in value.items())
         return "{" + ",\n".join(parts) + "}"
 
-    long, nested = ("states", "destinations", "clinker_made", "shipped_from"), ("imports", "clinker_imports")
     return ("{" + ",\n".join(
         f"{line(k)}:{lines(v) if k in long else section(v) if k in nested else line(v)}" for k, v in table.items())
         + "}\n").encode()

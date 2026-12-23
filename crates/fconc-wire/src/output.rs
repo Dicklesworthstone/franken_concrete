@@ -434,6 +434,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "edition", "unit", "months", "nation", "states",
             "destinations", "clinker_made", "shipped_from", "imports", "clinker_imports", "limitation",
         ],
+        "FMT-TWIN-TRENDS-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "prices", "construction", "canada_sales",
+            "canada_rail", "limitation",
+        ],
         "FMT-TWIN-WEATHER-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "source", "year", "plants", "stations", "day", "limitation",
         ],
@@ -791,6 +795,20 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("metres_from_inventory", Json::str(
             "Only with --id: metres between the registry's position and the one in EPA's 2023 emissions inventory; null if the inventory does not hold the plant. Over 5 km the plant's `notes` say so, and one of the two is wrong.",
+        )));
+    }
+    if id == "FMT-TWIN-TRENDS-OUT-1" {
+        fields.push(("months_order", Json::str(
+            "Each part has its own `months`, oldest first, and each list in its `rows` has one entry per month. Construction shows the latest five months and the same month a year earlier, which comes first.",
+        )));
+        fields.push(("prices_fields", Json::str(
+            "`base` is the month or year that the index calls 100. `change_pct` compares the latest month with the same month a year before. `preliminary` months can still be revised, and `revised_since_october` are those whose index is no longer the one in BLS's report for October 2026.",
+        )));
+        fields.push(("construction_fields", Json::str(
+            "`owner` is all, private or public. `month` is what was spent in the month and `annual_rate` the bureau's seasonally adjusted yearly rate; `change_pct` compares `ytd` with `ytd_a_year_before`. Kinds that the bureau folds into an owner's total have no row of their own. `error_pct` is the coefficient of variation of the latest month, null where the bureau gives none. `rows` are the row numbers in the release's three tables.",
+        )));
+        fields.push(("quality", Json::str(
+            "Statistics Canada's symbols: A excellent, B very good, C good, D acceptable, E use with caution, F too unreliable to publish, x withheld for confidentiality.",
         )));
     }
     if id == "FMT-TWIN-MARKET-OUT-1" {
