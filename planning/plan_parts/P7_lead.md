@@ -466,7 +466,8 @@ connects something the plan already promises, or keeps evidence that cannot be c
   power. Even a perfect test (independent months, known variance) has 17.8%; 80% needs 0.66 SD, or 117 months.
 - **GHGRP delay policy, registered 2026-12-22** in `archive/regulatory/EPA-09-RY2025/`. EPA released RY2017…RY2023
   between 185 and 223 days after their deadlines, so the RY2025 window is 2027-09-11 to 2027-10-19. RY2024 is still
-  unpublished after 571 days, so an expired window means late, not ended. Still owed: the IW-11 lanes (§44.17).
+  unpublished after 571 days, so an expired window means late, not ended. Still owed: two of the three
+  IW-11 lanes (§44.17).
 - **OPEN-TAPE-01.** May the late November PPI workbook (Last-Modified 2026-12-15) settle its six pairs? The default
   stands since 2026-12-22: no.
 - **OPEN-TAPE-02.** Who runs the calendar? The default stands since 2026-12-22: no scheduler; each session starts
@@ -912,7 +913,16 @@ connects something the plan already promises, or keeps evidence that cannot be c
   concrete in place: 23,805 winning bids for 57 items since 1993, by year and job size. The price includes forms,
   placing and margin, so it checks what a job costs and not what a plant charges. Caltrans calls its data public
   domain unless marked. Texas publishes two years of bids, but claims copyright and grants no copying, so its data is
-  not used. The table is what RL-CON-BID-01 would forecast and settle on; that lane is not registered yet.
+  not used.
+- **RL-CON-BID-01 is registered.** `tools/week1/bids_preledger.py` forecasts the middle ratio of a month's winning
+  prices to the past year's price of the same item in jobs of like size, for six groups. January 2027 was witnessed on
+  2026-12-23. Its baseline is that price with its usual miss as a range, not a bare median, because against a point
+  any range wins. On 1,077 past group months the candidate, half the drift of the last six months, won by 1.2%, 1.9
+  standard errors, as the best of eight rules. The first outcome can be read from 2027-03-18. Not sealed: the lane's
+  TestSpec at α = 0.025/3 (ADR-FCST-05), so its skill count is 0.
+- **RL-CON-ASH-01 and RL-CON-AML-01 are not registered.** EIA-923's ash schedule comes out once a year, so by month 12
+  the first has one outcome. The second needs dated copies of the states' lists, and the archive holds one copy, of
+  Tennessee's.
 - **Why BD-107.** The README promises "every clinker and grinding plant and major terminal". §34.3 names the
   sources, the state transport departments' approved-supplier lists, and no bead collects them.
 - **What the lists turned out to hold.** This section first named the lists of Caltrans, Illinois, Pennsylvania, New
