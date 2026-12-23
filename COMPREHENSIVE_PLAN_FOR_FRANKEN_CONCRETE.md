@@ -15874,16 +15874,16 @@ connects something the plan already promises, or keeps evidence that cannot be c
 - **What rests on the Saudi orders.** On days 1 to 60 they average 73 yd³, none fits one truck, and trucks leave 95%
   full. The average US load of 2023 was 8.5 yd³ (NRMCA), in trucks that hold about 10 (assumed). Exponential orders
   with a mean of 28 yd³ give such loads, 8.49 yd³, and then 29% of the orders fit one truck. With them, 10-yard trucks
-  and 15% more volume a day, `rolling` earns $9,623 a day more than `nearest` (standard error $1,586), against $9,875
-  ($1,945) on the toy's own days. With orders of 20 yd³ it is $9,412 ($1,515). At the US averages of 2023 ($159.68 for
-  a yard, $89.01 for its materials, $1.64 for a driver's minute) it is $10,333 ($1,551), and if a waiting crew then
-  costs $300 an hour and not $600, $8,387 ($1,213). So the order of the two does not rest on the Saudi orders or on
-  the owner's prices. All of this was measured in Python on tuning days, with changes to `reference/day.py` that are
-  not in the repository. The engine still plays the Saudi orders. Smaller ones are to follow once its Rust has been
-  compiled. They do not make every part of a day more like the US: with `nearest` a load then waits 6.1 minutes at the
-  site, against 11.2 on the toy's own days and 19 in the US. The engine has no sites that are not ready when the truck
-  comes, which may be why. Measured order sizes from Quebec exist under CC BY 4.0 (R8, D1). Their host refuses
-  scripts, so a person has to download them in a browser.
+  that pour as fast for each yard as the toy's, and 15% more volume a day, `rolling` earns $11,797 a day more than
+  `nearest` (standard error $1,803), against $9,875 ($1,945) on the toy's own days. With orders of 20 yd³ it is
+  $11,248 ($1,691). At the US averages of 2023 ($159.68 for a yard, $89.01 for its materials, $1.64 for a driver's
+  minute) it is $12,326 ($1,815), and if a waiting crew then costs $300 an hour and not $600, $10,598 ($1,424). So the
+  order of the two does not rest on the Saudi orders or on the owner's prices. All of this was measured in Python on
+  tuning days, with changes to `reference/day.py` that are not in the repository. The engine still plays the Saudi
+  orders. Smaller ones are to follow once its Rust has been compiled. They do not make every part of a day more like
+  the US: with `nearest` a load then waits 6.8 minutes at the site, against 11.2 on the toy's own days and 19 in the
+  US. The engine has no sites that are not ready when the truck comes, which may be why. Measured order sizes from
+  Quebec exist under CC BY 4.0 (R8, D1). Their host refuses scripts, so a person has to download them in a browser.
 - **Seeds.** Seeds below 10,000 are for tuning a policy. The 200 days that a comparison reports start at 10,000 and
   are used for nothing else.
 - **Two policies.** BL-C0 (nearest plant, first come first served: the floor of §27.11) and BL-C3 (the rolling
