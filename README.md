@@ -492,8 +492,23 @@ nearest station with a complete year of hourly readings in 2023, from NOAA's sta
 mean, lowest and highest temperature, the wind, and how many hours were cold (up to 40 °F) or hot (above 90 °F).
 `archive/twin/weather/` holds every hour: temperature, dew point and wind at 83 stations.
 
+```sh
+fconc twin weather --state MT
+fconc twin weather --id 2400014 --day 2023-07-16 --hours archive/twin/weather/USW00024132.txt --concrete-f 85
+fconc gym loads --seed 3 --plant 2400014 --day 2023-04-15 --hours archive/twin/weather/USW00024132.txt --concrete-f 60
+```
+
+The first command lists Montana's plants with their stations. The second prints one day near Trident, hour by hour, and how
+fast fresh concrete at 85 °F would dry. At 14:00 it was 31.1 °C with a wind of 5.1 m/s, and the concrete would lose 0.272
+lb of water per square foot in an hour. Above about 0.2, cracks are likelier while the concrete is still soft; that day had
+three such hours. The third puts a toy day's loads in the air that was measured near a real plant, each in the air of its own
+hour. Of its 65 loads 31 leave in air of 40 °F or less and cool on the way. For the milder afternoon no source says how
+concrete cools, so those temperatures are `unknown`.
+
 - **Distance.** Half the stations are within 16 km of their plant. The farthest is 71 km away, and the table gives each
   distance. Ponce in Puerto Rico has no complete station on its side of the island.
+- **Drying.** The rate is Menzel's equation on the hour's readings and not a measurement. The equation wants the wind half
+  a metre above the concrete, and a station measures it about 10 m up, so the rate is more likely too high than too low.
 - **Wrong readings.** Some impossible values passed NOAA's checks, such as 170 °C, or 0 °C on an August morning at a
   station under repair. They are left out, and `misread` counts them. One station with a failing humidity sensor is not
   used.
@@ -501,8 +516,8 @@ mean, lowest and highest temperature, the wind, and how many hours were cold (up
   downloads them and compares: the hourly table goes more than 1.1 °C outside them on 17 of 19,827 days.
 
 `python3 -I tools/twin/weather_table.py --check` rebuilds the table and compares it byte for byte, and
-`python3 -I tools/twin/test_weather_table.py` tests it. NOAA gives the data away (CC0). It has not reviewed this table.
-No `fconc` command reads it yet.
+`python3 -I tools/twin/test_weather_table.py` tests it. `xtask check-twin-wx` runs both. NOAA gives the data away (CC0).
+It has not reviewed this table.
 
 ## Compare a real kiln and real columns with physics
 

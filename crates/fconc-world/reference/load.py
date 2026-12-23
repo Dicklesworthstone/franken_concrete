@@ -6,7 +6,8 @@
     python3 -I load.py lines SEED [nearest|rolling] [SETTING...]     every ticket and reading, for tests/loads.rs
     python3 -I load.py digests FIRST COUNT [SETTING...]              one line per day and policy, for tests/loads.rs
 
-Settings: rpm=4 retarder=no air=NONE concrete=NONE (the temperatures in whole °F).
+Settings: rpm=4 retarder=no air=NONE concrete=NONE (the temperatures in whole °F). `air` also takes the 24 full hours of
+the day, from midnight, in thousandths of a °F with commas between, and `-` for an hour without a reading.
 
 Measured and published numbers are below, each with its page. What a source did not test is `Unknown`, with the reason,
 and never the nearest thing it did test. `day.py` says when things happen; nothing here changes that.
@@ -73,7 +74,7 @@ class Setting:
     """What the day does not say: how fast the drum turns, the mix's retarder, the weather, the warmth at the plant."""
 
     def __init__(self, rpm=4, retarder=False, air=None, concrete=None):
-        self.rpm, self.retarder, self.air, self.concrete = rpm, retarder, air, concrete
+        self.rpm, self.retarder, self.air, self.concrete = rpm, retarder, air, concrete  # air: 24 thousandths of a °F
 
     @classmethod
     def of(cls, words):
@@ -82,7 +83,11 @@ class Setting:
         for name, text in found.items():
             if name == "retarder":
                 out.retarder = {"yes": True, "no": False}[text]
-            elif name in ("rpm", "air", "concrete"):
+            elif name == "air":
+                hours = text.split(",") if "," in text else [str(1000 * int(text))] * 24
+                assert len(hours) == 24, text
+                out.air = [None if h == "-" else int(h) for h in hours]
+            elif name in ("rpm", "concrete"):
                 setattr(out, name, int(text))
             else:
                 raise SystemExit(f"unknown setting {name}")
@@ -110,17 +115,17 @@ def slump(setting, first_um, turning):
     return along(points, turning)
 
 
-def temperature(setting, age, turning):
-    """Thousandths of a °F. `age` runs from the start of batching, `turning` from the end of loading."""
-    if setting.air is None or setting.concrete is None:
+def temperature(air, concrete, age, turning):
+    """Thousandths of a °F, as is `air`; `concrete` is in °F. `age` runs from the start of batching, `turning` from the end of loading."""
+    if air is None or concrete is None:
         return Unknown("not_given")
-    warm, air = 1000 * setting.concrete, 1000 * setting.air
-    if setting.air <= COLD_AIR_F:
+    warm = 1000 * concrete
+    if air <= 1000 * COLD_AIR_F:
         if warm < air:
             return Unknown("concrete")
         return (14_400 * warm + turning * air) // (14_400 + turning)  # tr + 0.25 h (tr - ta) = the plant's temperature
-    if setting.air > HOT_AIR_F:
-        if not HOT_CONCRETE_F[0] <= setting.concrete <= HOT_CONCRETE_F[1]:
+    if air > 1000 * HOT_AIR_F:
+        if not HOT_CONCRETE_F[0] <= concrete <= HOT_CONCRETE_F[1]:
             return Unknown("concrete")
         points = [(60 * m, warm + rise) for m, rise in HOT_RISE]
         if age < points[0][0]:
@@ -158,13 +163,15 @@ class Load:
     def read(self):
         """A reading at each event from the end of loading to discharge or refusal, and every five minutes between."""
         start, end = self.times["loaded"], max(self.times.values())
+        # The air of the full hour nearest to the end of loading; half past counts as the hour after it.
+        self.air = self.setting.air and self.setting.air[min(23, (start + 1800) // 3600)]
         moments = {at: "-" for at in range(start, end, EVERY)}
         moments.update((at, what) for what, at in self.times.items() if at >= start)
         for at in sorted(moments):
             age, turning = at - self.times["loading"], at - start
             um = slump(self.setting, self.first, turning)
             self.readings.append((at, moments[at], age, self.setting.rpm * turning * 1000 // 60, um,
-                                  temperature(self.setting, age, turning), yield_stress(um, self.density)))
+                                  temperature(self.air, self.setting.concrete, age, turning), yield_stress(um, self.density)))
 
     def in_tolerance(self):
         """Whether the slump is within C94's tolerance when the pour begins; None when it is unknown or was refused."""
@@ -176,7 +183,7 @@ class Load:
     def lines(self):
         """The ticket, then the readings."""
         yield " ".join(str(x) for x in ("load", self.order, self.number, self.volume, *self.weighed, self.density,
-                                        self.water_left, self.first))
+                                        self.water_left, self.first, "-" if self.air is None else self.air))
         for reading in self.readings:
             yield " ".join(str(x) for x in reading)
 

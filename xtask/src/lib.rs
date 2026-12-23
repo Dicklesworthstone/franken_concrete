@@ -62,6 +62,7 @@ pub mod close_gate;
 pub mod plants_gate;
 pub mod snap_gate;
 pub mod terminals_gate;
+pub mod weather_gate;
 pub mod post_gate;
 pub mod prov_gate;
 pub mod qcprot_gate;

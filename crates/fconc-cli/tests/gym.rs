@@ -76,7 +76,7 @@ fn the_concrete_of_a_day_is_the_engines_and_says_what_is_unknown() {
     let (raw, answer) = run(&args, 0);
     assert_eq!(run(&args, 0).0, raw);
     let game = play(Day::new(3), &mut Nearest).unwrap();
-    let setting = Setting { air: Some(-5), concrete: Some(60), ..Setting::default() };
+    let setting = Setting { air: [Some(-5_000); 24], concrete: Some(60), ..Setting::default() };
     let engine = loads(3, game.log(), &setting);
     let shown = items(at(&answer, &["data", "loads"]));
     assert_eq!(shown.len(), engine.len());

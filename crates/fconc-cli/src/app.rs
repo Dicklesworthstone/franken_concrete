@@ -25,6 +25,7 @@ mod ash;
 mod plants;
 mod terminals;
 mod twin;
+mod weather;
 mod yield_audit;
 mod dispatch_plan;
 mod rawmix;
@@ -954,6 +955,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::TwinPlants => plants::plants(args)?,
         Verb::TwinTerminals => terminals::terminals(args)?,
         Verb::TwinAsh => ash::ash(args)?,
+        Verb::TwinWeather => weather::weather(args)?,
         Verb::GymPlay => gym::play(args)?,
         Verb::GymLoads => gym::loads(args)?,
         Verb::GymCompare => gym::compare(args)?,

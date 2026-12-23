@@ -34,7 +34,8 @@
 //! (GATE-SEAL-01 M0 isolation/custody leg), `check-data-rho`
 //! (GATE-DATA-RHO-01's M0 lane planning record, in part), `check-twin-close` (GATE-TWIN-CLOSE-01's M1 leg),
 //! `check-twin-table` (GATE-TWIN-TABLE-01), `check-twin-term`
-//! (GATE-TWIN-TERM-01), `check-snap` (GATE-SNAP-01, in part: EIA's fly ash), `check-tape-settle`
+//! (GATE-TWIN-TERM-01), `check-snap` (GATE-SNAP-01, in part: EIA's fly ash), `check-twin-wx`
+//! (GATE-TWIN-WX-01), `check-tape-settle`
 //! (GATE-TAPE-SETTLE-01) and `check-all`. Six checks are not part of `check-all`:
 //! `check-head-green --run FILE --commit SHA` (GATE-HEAD-GREEN-01) judges a whole run that `tools/head_green.py`
 //! made, `check-all` included; `check-rec-keep` (GATE-REC-KEEP-01) checks the records kept from such runs;
@@ -67,7 +68,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-tape-settle|check-gym-loop|check-day-rules|check-twin-load|check-all|gen-refusals|gen-closure-table> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-tape-settle|check-gym-loop|check-day-rules|check-twin-load|check-all|gen-refusals|gen-closure-table> \
     [--records DIR] [--commit SHA] [--run FILE] [--now UTC] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -183,6 +184,7 @@ fn run() -> Result<i32, String> {
         "check-twin-close" => &["check-twin-close"],
         "check-twin-term" => &["check-twin-term"],
         "check-snap" => &["check-snap"],
+        "check-twin-wx" => &["check-twin-wx"],
         "check-tape-settle" => &["check-tape-settle"],
         "check-rights-ev" => &["check-rights-ev"],
         "check-gym-loop" => &["check-gym-loop"],
@@ -255,6 +257,7 @@ fn run() -> Result<i32, String> {
             "check-twin-close",
             "check-twin-term",
             "check-snap",
+            "check-twin-wx",
             "check-tape-settle",
             "check-rights-ev",
         ],
@@ -395,6 +398,7 @@ fn run() -> Result<i32, String> {
             "check-twin-close" => "GATE-TWIN-CLOSE-01",
             "check-twin-term" => "GATE-TWIN-TERM-01",
             "check-snap" => "GATE-SNAP-01",
+            "check-twin-wx" => "GATE-TWIN-WX-01",
             "check-tape-settle" => "GATE-TAPE-SETTLE-01",
             "check-rights-ev" => "GATE-RIGHTS-EV-01",
             "check-gym-loop" => "GATE-LOOP-01",
@@ -1044,6 +1048,28 @@ fn run() -> Result<i32, String> {
                 for p in files_in(&root.join("archive/twin/extract-ash")) {
                     inputs.push(input(&root, &p)?);
                 }
+                inputs.push(table);
+                run
+            }
+            ("check-twin-wx", _) => {
+                use xtask::plants_gate::run_script;
+                use xtask::weather_gate::{BUILDER, CONCRETE_F, HOTTEST, HOURLY, REFERENCE, TABLE, TESTS, check_twin_wx};
+                let table = input(&root, &root.join(TABLE))?;
+                let hours = files_in(&root.join(HOURLY));
+                let hours: Inputs = hours.iter().map(|p| input(&root, p)).collect::<Result<_, _>>()?;
+                let named: Vec<_> = hours.iter().map(|(p, b)| (file_name(Path::new(p)), b.clone())).collect();
+                let rebuild = run_script(&root, &[BUILDER, "--check"]);
+                let dried = run_script(&root, &[REFERENCE, "year", &format!("{HOURLY}/{HOTTEST}.txt"), CONCRETE_F]);
+                let run = check_twin_wx(&rebuild, &run_script(&root, &[TESTS]), &dried, &table.1, &named);
+                // The verified bytes: the table, the scripts, the hours, the stations that were examined, and the
+                // plants and rights that the build reads.
+                for p in [BUILDER, TESTS, REFERENCE, xtask::plants_gate::TABLE, "registries/sources.toml"] {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                for p in files_in(&root.join("archive/twin/extract-weather")) {
+                    inputs.push(input(&root, &p)?);
+                }
+                inputs.extend(hours);
                 inputs.push(table);
                 run
             }

@@ -50,6 +50,7 @@ impl Envelope {
             VerbOutput::TwinPlants(_) => Some(b"\0fconc-compiled-plants-v1\0"),
             VerbOutput::TwinTerminals(_) => Some(b"\0fconc-compiled-terminals-v1\0"),
             VerbOutput::TwinAsh(_) => Some(b"\0fconc-compiled-ash-v1\0"),
+            VerbOutput::TwinWeather(_) => Some(b"\0fconc-compiled-weather-v1\0"),
             _ => None,
         };
         let (as_of, input_hash, epistemic) = if let Some(domain) = compiled_domain {

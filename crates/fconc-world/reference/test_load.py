@@ -54,13 +54,11 @@ class Sources(unittest.TestCase):
 
     def test_the_cold_rule_gives_the_printed_example(self):
         # "0.25 (50 - 20) = 7.5 F": 57.5 °F at the plant is 50 °F after an hour in air of 20 °F.
-        half_degrees = Setting(air=20, concrete=57.5)
-        self.assertEqual(model.temperature(half_degrees, 4000, 3600), 50_000)
+        self.assertEqual(model.temperature(20_000, 57.5, 4000, 3600), 50_000)
 
     def test_hot_loads_warm_by_the_printed_means(self):
-        hot = Setting(air=95, concrete=86)
         for minute, rise in ((30, 1.25), (60, 3.25), (90, 6)):
-            self.assertEqual(model.temperature(hot, 60 * minute, 0), 86_000 + 1000 * rise)
+            self.assertEqual(model.temperature(95_000, 86, 60 * minute, 0), 86_000 + 1000 * rise)
 
     def test_yield_stress_misses_nists_mixtures_by_the_printed_mean(self):
         # P. 44: "a 162 Pa average error", over the range of 100 to 2000 Pa that p. 44 states for the equation before.
@@ -95,19 +93,18 @@ class NotKnown(unittest.TestCase):
             self.assertEqual(model.slump(Setting(rpm=rpm), 98_000, 1800), Unknown("speed"))
 
     def test_the_cold_rule_in_warm_air(self):
-        for air in (41, 60, 90):
-            self.assertEqual(model.temperature(Setting(air=air, concrete=86), 3600, 3300), Unknown("air"))
-        self.assertIsInstance(model.temperature(Setting(air=40, concrete=60), 3600, 3300), int)
+        for air in (40_001, 41_000, 60_000, 90_000):
+            self.assertEqual(model.temperature(air, 86, 3600, 3300), Unknown("air"))
+        self.assertIsInstance(model.temperature(40_000, 60, 3600, 3300), int)
 
     def test_other_temperatures(self):
-        self.assertEqual(model.temperature(Setting(), 3600, 3300), Unknown("not_given"))
-        self.assertEqual(model.temperature(Setting(air=20), 3600, 3300), Unknown("not_given"))
-        self.assertEqual(model.temperature(Setting(air=20, concrete=19), 3600, 3300), Unknown("concrete"))
+        self.assertEqual(model.temperature(None, 60, 3600, 3300), Unknown("not_given"))
+        self.assertEqual(model.temperature(20_000, None, 3600, 3300), Unknown("not_given"))
+        self.assertEqual(model.temperature(20_000, 19, 3600, 3300), Unknown("concrete"))
         for concrete in (80, 91):
-            self.assertEqual(model.temperature(Setting(air=95, concrete=concrete), 3600, 3300), Unknown("concrete"))
-        hot = Setting(air=95, concrete=86)
-        self.assertEqual(model.temperature(hot, 899, 600), Unknown("early"))
-        self.assertEqual(model.temperature(hot, 5401, 5100), Unknown("late"))
+            self.assertEqual(model.temperature(95_000, concrete, 3600, 3300), Unknown("concrete"))
+        self.assertEqual(model.temperature(95_000, 86, 899, 600), Unknown("early"))
+        self.assertEqual(model.temperature(95_000, 86, 5401, 5100), Unknown("late"))
 
     def test_yield_stress_of_stiff_or_unknown_concrete(self):
         self.assertEqual(model.yield_stress(100_000, 2_400_000), Unknown("stiff"))
@@ -118,7 +115,7 @@ class NotKnown(unittest.TestCase):
 class Days(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.setting = Setting(air=20, concrete=60)
+        cls.setting = Setting(air=[20_000] * 24, concrete=60)
         cls.log = {name: world.play(world.Day(3), policy).log for name, policy in world.POLICIES.items()}
         cls.days = {name: model.loads(3, log, cls.setting) for name, log in cls.log.items()}
 
@@ -137,7 +134,17 @@ class Days(unittest.TestCase):
                 self.assertEqual(age - turning, x.times["loaded"] - x.times["loading"])
                 self.assertEqual(turns, 4 * 1000 * turning // 60)
                 self.assertEqual(um, model.slump(self.setting, x.first, turning))
-                self.assertEqual(warmth, model.temperature(self.setting, age, turning))
+                self.assertEqual(warmth, model.temperature(20_000, 60, age, turning))
+
+    def test_each_load_meets_the_air_of_its_hour(self):
+        hours = [1000 * h for h in range(24)]
+        hours[9] = None
+        for x in model.loads(3, self.log["nearest"], Setting(air=hours, concrete=60)):
+            nearest = round(x.times["loaded"] / 3600 + 1e-9)
+            self.assertEqual(x.air, None if nearest == 9 else 1000 * nearest)
+            self.assertEqual(x.readings[0][5], Unknown("not_given") if nearest == 9 else 60_000)
+        self.assertEqual(Setting.of(["air=" + ",".join("-" if h is None else str(h) for h in hours)]).air, hours)
+        self.assertEqual(Setting.of(["air=-7"]).air, [-7000] * 24)
 
     def test_every_batched_load_is_there_and_ends(self):
         for name, day in self.days.items():

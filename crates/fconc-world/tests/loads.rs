@@ -3,10 +3,11 @@
 use fconc_world::day::Day;
 use fconc_world::load::{Known, Load, Setting, Unknown, loads, slump, temperature, yield_stress};
 use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
+use fconc_world::weather::Year;
 use std::process::Command;
 
-const COLD: Setting = Setting { rpm: 4, retarder: false, air: Some(20), concrete: Some(60) };
-const HOT: Setting = Setting { rpm: 4, retarder: true, air: Some(95), concrete: Some(86) };
+const COLD: Setting = Setting { rpm: 4, retarder: false, air: [Some(20_000); 24], concrete: Some(60) };
+const HOT: Setting = Setting { rpm: 4, retarder: true, air: [Some(95_000); 24], concrete: Some(86) };
 
 fn dispatchers() -> [(&'static str, Box<dyn Dispatcher>); 2] {
     [("nearest", Box::new(Nearest)), ("rolling", Box::new(Rolling::default()))]
@@ -31,8 +32,11 @@ fn tickets_and_readings_equal_the_reference() {
         (Setting::default(), &[]),
         (COLD, &["air=20", "concrete=60"]),
         (HOT, &["air=95", "concrete=86", "retarder=yes"]),
-        (Setting { rpm: 15, air: Some(60), concrete: Some(70), ..COLD }, &["rpm=15", "air=60", "concrete=70"]),
-        (Setting { rpm: 5, air: Some(-7), concrete: Some(41), ..COLD }, &["rpm=5", "air=-7", "concrete=41"]),
+        (
+            Setting { rpm: 15, air: [Some(60_000); 24], concrete: Some(70), ..COLD },
+            &["rpm=15", "air=60", "concrete=70"],
+        ),
+        (Setting { rpm: 5, air: [Some(-7_000); 24], concrete: Some(41), ..COLD }, &["rpm=5", "air=-7", "concrete=41"]),
     ];
     for (setting, words) in settings {
         for (name, mut dispatcher) in dispatchers() {
@@ -45,6 +49,26 @@ fn tickets_and_readings_equal_the_reference() {
             assert_eq!(ours.len(), expected.len(), "{name}, {words:?}");
         }
     }
+}
+
+/// A measured day: each load meets the air of the hour in which its loading ended. On 15 April 2023 it froze until
+/// nine and was mild by noon at Bozeman, 30 km from the cement plant at Trident, Montana.
+#[test]
+fn a_measured_day_gives_each_load_the_air_of_its_hour() {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../archive/twin/weather/USW00024132.txt");
+    let year = Year::parse(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let mut hours = year.day("2023-04-15", -7).unwrap().map(|hour| hour.air());
+    hours[10] = None; // and one hour without a reading
+    let setting = Setting { air: hours, ..COLD };
+    let day = day(1, &mut Nearest, &setting);
+    let shown = hours.map(|air| air.map_or_else(|| "-".to_owned(), |air| air.to_string()));
+    let expected = reference(&["lines", "1", "nearest", &format!("air={}", shown.join(",")), "concrete=60"]);
+    assert_eq!(day.iter().map(ToString::to_string).collect::<String>(), expected);
+    let last = |load: &Load| load.readings.last().map(|reading| reading.temperature);
+    let known = day.iter().filter(|load| matches!(last(load), Some(Ok(_)))).count();
+    let mild = day.iter().filter(|load| last(load) == Some(Err(Unknown::Air))).count();
+    let missing = day.iter().filter(|load| load.air.is_none()).count();
+    assert!(known > 0 && mild > 0 && missing > 0, "{known} known, {mild} in mild air, {missing} without a reading");
 }
 
 #[test]
@@ -71,11 +95,10 @@ fn printed_numbers_come_back() {
         assert_eq!(slump(&Setting::default(), 98_000, at), Ok(1000 * mm));
     }
     // ACI 306R-88: "0.25 (50 - 20) = 7.5 F". With every temperature doubled, 115 °F is 100 °F after an hour in 40 °F.
-    let doubled = Setting { air: Some(40), concrete: Some(115), ..COLD };
-    assert_eq!(temperature(&doubled, 4000, 3600), Ok(100_000));
+    assert_eq!(temperature(Some(40_000), Some(115), 4000, 3600), Ok(100_000));
     // FHWA/TX-89+1117-2, fig. 5.21: 1.25, 3.25 and 6 °F at 30, 60 and 90 minutes.
     for (minutes, rise) in [(30, 1_250), (60, 3_250), (90, 6_000)] {
-        assert_eq!(temperature(&HOT, 60 * minutes, 0), Ok(86_000 + rise));
+        assert_eq!(temperature(Some(95_000), Some(86), 60 * minutes, 0), Ok(86_000 + rise));
     }
     // NISTIR 6094, eq. 19, by hand: 2400 / 347 × (300 − 200) + 212 = 903.643 Pa.
     assert_eq!(yield_stress(Ok(200_000), 2_400_000), Ok(903_642));
@@ -85,17 +108,19 @@ fn printed_numbers_come_back() {
 #[test]
 fn what_nobody_measured_is_unknown() {
     let plain = Setting::default();
-    let at = |air, concrete| Setting { air: Some(air), concrete: Some(concrete), ..plain };
-    let cases: [(Known, Unknown); 11] = [
+    let warmth = |air, concrete, age, turning| temperature(Some(air), Some(concrete), age, turning);
+    let cases: [(Known, Unknown); 13] = [
         (slump(&plain, 98_000, 7201), Unknown::Late),
         (slump(&plain, 98_000, 299), Unknown::Early),
         (slump(&Setting { rpm: 15, ..plain }, 98_000, 5401), Unknown::Late),
         (slump(&Setting { rpm: 6, ..plain }, 98_000, 1800), Unknown::Speed),
-        (temperature(&at(60, 86), 3600, 3300), Unknown::Air),
-        (temperature(&at(95, 80), 3600, 3300), Unknown::Concrete),
-        (temperature(&at(95, 86), 5401, 5100), Unknown::Late),
-        (temperature(&at(95, 86), 899, 600), Unknown::Early),
-        (temperature(&plain, 3600, 3300), Unknown::NotGiven),
+        (warmth(40_001, 86, 3600, 3300), Unknown::Air),
+        (warmth(90_000, 86, 3600, 3300), Unknown::Air),
+        (warmth(35_000, 34, 3600, 3300), Unknown::Concrete),
+        (warmth(95_000, 80, 3600, 3300), Unknown::Concrete),
+        (warmth(95_000, 86, 5401, 5100), Unknown::Late),
+        (warmth(95_000, 86, 899, 600), Unknown::Early),
+        (temperature(None, Some(60), 3600, 3300), Unknown::NotGiven),
         (yield_stress(Ok(100_000), 2_400_000), Unknown::Stiff),
         (yield_stress(Err(Unknown::Late), 2_400_000), Unknown::Slump),
     ];

@@ -33,10 +33,11 @@ pub const MIX: [(&str, i64, i64); 8] = [
     ("natural_fine", 1277, 20_000),
 ];
 const WATER: usize = 3;
-/// The highest air temperature at which ACI's cold-weather rule is used, in °F: cold weather is a daily mean below it.
-const COLD_AIR_F: i64 = 40;
-/// The Texas trucks were tested in hotter air than this, in °F.
-const HOT_AIR_F: i64 = 90;
+/// The highest air temperature at which ACI's cold-weather rule is used, in thousandths of a °F: cold weather is a
+/// daily mean below it.
+const COLD_AIR: i64 = 40_000;
+/// The Texas trucks were tested in hotter air than this, in thousandths of a °F.
+const HOT_AIR: i64 = 90_000;
 /// The mean rise of 19 Texas truck loads, by seconds since batching, in thousandths of a °F: FHWA/TX-89+1117-2,
 /// fig. 5.21, p. 177. The trucks arrived after 10 to 15 minutes (p. 48), and the first reading was then.
 const HOT_RISE: [(i64, i64); 4] = [(900, 0), (1800, 1_250), (3600, 3_250), (5400, 6_000)];
@@ -87,7 +88,7 @@ impl Unknown {
             Self::Early => "before its source's first measurement",
             Self::Late => "after its source's last measurement",
             Self::Speed => "its source did not test this drum speed",
-            Self::NotGiven => "no temperature was given",
+            Self::NotGiven => "no temperature was given, or the station has none for that hour",
             Self::Air => "no source covers this air temperature",
             Self::Concrete => "its source did not test concrete at this temperature",
             Self::Slump => "the slump is unknown",
@@ -106,15 +107,16 @@ pub struct Setting {
     pub rpm: i64,
     /// Whether the mix holds a retarder.
     pub retarder: bool,
-    /// The air's temperature in whole °F.
-    pub air: Option<i64>,
+    /// The air at the 24 full hours of the day, from midnight, in thousandths of a °F. A load meets the air of the hour
+    /// nearest the end of its loading.
+    pub air: [Option<i64>; 24],
     /// The concrete's in whole °F: at the end of loading in cold air, at the first reading on site in hot air.
     pub concrete: Option<i64>,
 }
 
 impl Default for Setting {
     fn default() -> Self {
-        Self { rpm: 4, retarder: false, air: None, concrete: None }
+        Self { rpm: 4, retarder: false, air: [None; 24], concrete: None }
     }
 }
 
@@ -155,8 +157,8 @@ pub fn slump(setting: &Setting, first: i64, turning: i64) -> Known {
     along(&points, turning)
 }
 
-/// The concrete's temperature in thousandths of a °F. `age` runs from the start of batching, `turning` from the end of
-/// loading.
+/// The concrete's temperature in thousandths of a °F, in air of `air` thousandths of a °F, when it was `concrete` °F at
+/// first. `age` runs from the start of batching, `turning` from the end of loading.
 ///
 /// In cold air, ACI 306R-88, eq. 3-6, p. 306R-7: in a revolving drum the drop in an hour is 0.25 (tr − ta), with tr the
 /// temperature at the job. In hot air, the mean rise of 19 Texas loads.
@@ -164,18 +166,18 @@ pub fn slump(setting: &Setting, first: i64, turning: i64) -> Known {
 /// # Errors
 ///
 /// [`Unknown`] between the two, or outside what the Texas loads cover.
-pub fn temperature(setting: &Setting, age: i64, turning: i64) -> Known {
-    let (Some(air), Some(concrete)) = (setting.air, setting.concrete) else {
+pub fn temperature(air: Option<i64>, concrete: Option<i64>, age: i64, turning: i64) -> Known {
+    let (Some(air), Some(concrete)) = (air, concrete) else {
         return Err(Unknown::NotGiven);
     };
     let warm = 1000 * concrete;
-    if air <= COLD_AIR_F {
-        if concrete < air {
+    if air <= COLD_AIR {
+        if warm < air {
             return Err(Unknown::Concrete);
         }
-        return Ok((14_400 * warm + turning * 1000 * air).div_euclid(14_400 + turning));
+        return Ok((14_400 * warm + turning * air).div_euclid(14_400 + turning));
     }
-    if air <= HOT_AIR_F {
+    if air <= HOT_AIR {
         return Err(Unknown::Air);
     }
     if !(81..=90).contains(&concrete) {
@@ -240,6 +242,8 @@ pub struct Load {
     pub water_left: i64,
     /// Slump five minutes after loading, in micrometres.
     pub first_slump: i64,
+    /// The air when loading ended, in thousandths of a °F.
+    pub air: Option<i64>,
     /// From the end of loading to the start of discharge, or to refusal.
     pub readings: Vec<Reading>,
 }
@@ -266,6 +270,7 @@ impl Load {
             density,
             water_left: (wanted[WATER] - weighed[WATER]).max(0),
             first_slump: between(first, TARGET_UM - TOLERANCE_UM, TARGET_UM + TOLERANCE_UM),
+            air: None,
             readings: Vec::new(),
         })
     }
@@ -276,6 +281,7 @@ impl Load {
         let (Some(batched), Some(loaded)) = (when(What::Loading), when(What::Loaded)) else {
             return;
         };
+        self.air = usize::try_from((loaded + 1800) / 3600).ok().and_then(|hour| setting.air[hour.min(23)]);
         let end = times.iter().map(|(_, at)| *at).max().unwrap_or(loaded);
         let mut moments = BTreeMap::new();
         let mut at = loaded;
@@ -294,7 +300,7 @@ impl Load {
                 age,
                 turns: setting.rpm * turning * 1000 / 60,
                 slump,
-                temperature: temperature(setting, age, turning),
+                temperature: temperature(self.air, setting.concrete, age, turning),
                 yield_stress: yield_stress(slump, self.density),
             });
         }
@@ -315,7 +321,8 @@ impl fmt::Display for Load {
         for weight in self.weighed {
             write!(f, " {weight}")?;
         }
-        writeln!(f, " {} {} {}", self.density, self.water_left, self.first_slump)?;
+        let air = self.air.map_or_else(|| "-".to_owned(), |air| air.to_string());
+        writeln!(f, " {} {} {} {air}", self.density, self.water_left, self.first_slump)?;
         let known = |value: Known| value.map_or_else(|why| format!("?{}", why.word()), |v| v.to_string());
         for r in &self.readings {
             let what = r.what.map_or("-", What::word);

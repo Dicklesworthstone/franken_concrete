@@ -29,7 +29,14 @@ EXITS = {
     "fconc doctor": 4,
 }
 # Numbers in a section's text that none of its commands prints: {section: {number: where it is from}}.
-ELSEWHERE = {}
+ELSEWHERE = {
+    "Look up the weather a plant really had": {
+        "100": "archive/twin/plants.json: its rows",
+        "170": "NOAA's file of one station: a reading that test_weather_table.py plants too",
+        "1.1": "tools/twin/weather_daily.py: 2 degrees Fahrenheit",
+        "19,827": "tools/twin/weather_daily.py: the days it compared",
+    },
+}
 
 
 def sections(text):

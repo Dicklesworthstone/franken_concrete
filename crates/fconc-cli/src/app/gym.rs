@@ -5,7 +5,7 @@
 //! `gym env` lets any program be the dispatcher: one JSON request a line on stdin, one JSON reply a line on stdout, and
 //! the usual envelope last. Whole numbers are decimal strings, both ways.
 
-use super::{CliError, options};
+use super::{CliError, options, weather};
 use fconc_core::gaterec::json::Json;
 use fconc_core::units::parse_exact_integer;
 use fconc_wire::output::JsonDocument;
@@ -54,11 +54,11 @@ fn whole(source: &str, what: &str) -> Result<u64, CliError> {
     u64::try_from(value).map_err(|_| CliError::usage(format!("{what} must be 0 or more and below 2^64")))
 }
 
-fn num(value: impl ToString) -> Json {
+pub(super) fn num(value: impl ToString) -> Json {
     Json::Str(value.to_string())
 }
 
-fn or_null(value: Option<impl ToString>) -> Json {
+pub(super) fn or_null(value: Option<impl ToString>) -> Json {
     value.map_or(Json::Null, num)
 }
 
@@ -158,7 +158,7 @@ pub(super) fn play(args: &[String]) -> Result<VerbOutput, CliError> {
 }
 
 /// A whole number between two others, or the default when the option is absent.
-fn within(source: Option<&str>, what: &str, low: i64, high: i64) -> Result<Option<i64>, CliError> {
+pub(super) fn within(source: Option<&str>, what: &str, low: i64, high: i64) -> Result<Option<i64>, CliError> {
     let Some(source) = source else { return Ok(None) };
     let value = parse_exact_integer(source)
         .map_err(|error| CliError::domain(error.refusal_code(), format!("{what}: {error}")))?;
@@ -183,7 +183,12 @@ fn reading(at: &Reading) -> Json {
 }
 
 /// Where each number of `gym loads` comes from: the field, the source, and what it covers.
-const LOAD_SOURCES: [(&str, &str, &str); 7] = [
+const LOAD_SOURCES: [(&str, &str, &str); 8] = [
+    (
+        "air, with --hours",
+        "NOAA NCEI, Global Historical Climatology Network hourly (GHCNh), 2023",
+        "The station that fconc twin weather gives the plant. Each load meets the reading of the full hour nearest the end of its loading.",
+    ),
     (
         "slump",
         "WA-RD 831.1 (WSDOT, 2014), table 7-4, p. 268",
@@ -216,13 +221,28 @@ const LOAD_SOURCES: [(&str, &str, &str); 7] = [
     ),
     ("times", "generated", "The day's event log, as in gym play."),
 ];
-const LOAD_LIMITATION: &str = "A toy day with measured concrete. One mix and one plant's slump tests. The first slump is drawn around the ordered 4 in; a plant can batch wetter to arrive on target, so the share of loads out of tolerance is not a forecast. No water is added on site, and no strength is claimed.";
+const LOAD_LIMITATION: &str = "A toy day with measured concrete. One mix and one plant's slump tests. The first slump is drawn around the ordered 4 in; a plant can batch wetter to arrive on target, so the share of loads out of tolerance is not a forecast. No water is added on site, and no strength is claimed. With --hours the air was measured near a real plant; the day's own plants, orders and roads are still made up.";
+
+const LOAD_OPTIONS: &[&str] =
+    &["seed", "dispatcher", "drum-rpm", "retarder", "air-f", "plant", "day", "hours", "concrete-f"];
 
 /// The concrete of every load of one day: `fconc gym loads`.
 pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
-    let opts = options(args, &["seed", "dispatcher", "drum-rpm", "retarder", "air-f", "concrete-f"], &[])?;
+    let opts = options(args, LOAD_OPTIONS, &[])?;
     let seed = whole(opts.required("seed")?, "--seed")?;
     let name = opts.optional("dispatcher").unwrap_or("rolling");
+    let steady = within(opts.optional("air-f"), "--air-f", -60, 130)?;
+    let measured = match (opts.optional("plant"), opts.optional("day"), opts.optional("hours")) {
+        (None, None, None) => None,
+        (Some(plant), Some(date), Some(path)) => Some((plant, date, weather::day(plant, date, path)?)),
+        _ => return Err(CliError::usage("--plant, --day and --hours are given together or not at all")),
+    };
+    let air = match (steady, &measured) {
+        (None, None) => [None; 24],
+        (Some(air), None) => [Some(1000 * air); 24],
+        (None, Some((_, _, day))) => day.hours.map(|hour| hour.air()),
+        (Some(_), Some(_)) => return Err(CliError::usage("Give --air-f or a measured day, not both")),
+    };
     let setting = Setting {
         rpm: within(opts.optional("drum-rpm"), "--drum-rpm", 1, 30)?.unwrap_or(4),
         retarder: match opts.optional("retarder") {
@@ -230,11 +250,11 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
             Some("yes") => true,
             Some(_) => return Err(CliError::usage("--retarder takes yes or no")),
         },
-        air: within(opts.optional("air-f"), "--air-f", -60, 130)?,
+        air,
         concrete: within(opts.optional("concrete-f"), "--concrete-f", 32, 120)?,
     };
-    if setting.air.is_some() != setting.concrete.is_some() {
-        return Err(CliError::usage("--air-f and --concrete-f are given together or not at all"));
+    if (steady.is_none() && measured.is_none()) != setting.concrete.is_none() {
+        return Err(CliError::usage("--concrete-f goes with --air-f or with a measured day, and they with it"));
     }
     let game = play_day(Day::new(seed), dispatcher(name)?().as_mut())
         .expect("a built-in dispatcher gives only actions that the rules allow");
@@ -251,6 +271,7 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
             ("weighed", list(load.weighed, num)),
             ("density", num(load.density)),
             ("water_left", num(load.water_left)),
+            ("air", or_null(load.air)),
             ("in_tolerance", load.in_tolerance().map_or(Json::Null, Json::Bool)),
             ("readings", list(&load.readings, reading)),
         ])
@@ -265,7 +286,7 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
         Unknown::Slump,
         Unknown::Stiff,
     ];
-    let output = vec![
+    let mut output = vec![
         ("scope", Json::str("ToyFixture")),
         ("seed", num(seed)),
         ("dispatcher", Json::str(name)),
@@ -274,7 +295,18 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
             Json::obj(vec![
                 ("drum_rpm", num(setting.rpm)),
                 ("retarder", Json::Bool(setting.retarder)),
-                ("air_f", or_null(setting.air)),
+                ("air_f", or_null(steady)),
+                (
+                    "air_measured",
+                    measured.as_ref().map_or(Json::Null, |(plant, date, day)| {
+                        Json::obj(vec![
+                            ("plant", Json::str(plant)),
+                            ("date", Json::str(date)),
+                            ("station", Json::str(&day.station)),
+                            ("utc_offset_h", num(day.offset)),
+                        ])
+                    }),
+                ),
                 ("concrete_f", or_null(setting.concrete)),
                 ("target_slump_um", num(TARGET_UM)),
                 ("slump_tolerance_um", num(TOLERANCE_UM)),
@@ -302,6 +334,9 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
         ),
         ("limitation", Json::str(LOAD_LIMITATION)),
     ];
+    if let Some((_, _, day)) = &measured {
+        output.push(("input_digest", Json::Str(day.digest.to_hex())));
+    }
     Ok(VerbOutput::GymLoads(JsonDocument(Json::obj(output))))
 }
 

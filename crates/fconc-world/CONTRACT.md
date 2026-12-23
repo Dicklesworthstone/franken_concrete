@@ -24,8 +24,9 @@ two dispatchers are compared on the same days.
 | Cancelled orders | 10% | the same Saudi plant |
 | Refusal of a load | 90 minutes from the start of loading | a purchaser's term, assumed; ASTM C94 no longer sets it |
 
-- `load::loads(seed, log, setting)` takes a day's log and a `load::Setting`: drum speed, retarder, and the temperatures
-  of the air and the concrete.
+- `load::loads(seed, log, setting)` takes a day's log and a `load::Setting`: drum speed, retarder, the air at the 24 full
+  hours of the day, and the concrete's temperature.
+- `weather::Year::parse` takes a station's hourly file from `archive/twin/weather/`.
 
 The sources are in `planning/research/R8_ready_mix_operations_sources.md`. No US source gives a spread or an order-size
 distribution. The region's size is set by the drives: on days 1 to 60 a load from the nearest plant drives 24.6 minutes
@@ -39,6 +40,8 @@ minutes to pour and the US mean is 19.
   truck hour are the owner's illustrative base case, and the other five are assumptions.
 - `load::loads`: for each load, its batch ticket and its concrete at every event and every 5 minutes, from the end of
   loading to the pour: age, drum turns, slump, temperature and yield stress.
+- `weather::Year::day`: the 24 hours of a day by a station's standard time. `weather::Hour::evaporation`: how fast fresh
+  concrete dries in one of them.
 - `compare::paired`: the mean difference between two dispatchers on the same days, its standard deviation, an
   approximate 95% interval from 30 days on, and how much the pairing reduced the variance.
 
@@ -74,8 +77,19 @@ meets the same orders, traffic and pours. `reference/day.py` is a second impleme
 - Between two measured minutes the slump lies on a straight line. The measured rows are scaled to the load's own first
   slump.
 - A dispatcher changes when things happen to a load and nothing else about it.
+- A load meets the air of the full hour nearest the end of its loading, and keeps it on the way.
 - `reference/load.py` is a second implementation. `tests/loads.rs` requires equal tickets and readings under five
-  settings, and equal digests on eight more days.
+  settings and on a measured day, and equal digests on eight more days.
+
+## Drying (plan §44.25, BD-112)
+
+- `Hour::evaporation` is Menzel's equation, 0.44 (e_s − e_d)(0.253 + 0.096 v) lb/ft²/h, with pressures in psi and wind in
+  mph (Texas CTR 0-5106-1, eq. 3-35). It is computed in whole numbers and rounded once, to a millionth.
+- `reference/weather.py` is a second implementation in decimals of 40 digits. `tests/weather.rs` requires equal numbers
+  on two stations' whole years, and values within 4% of the Portland Cement Association's chart at 5 to 20 mph.
+- A missing reading gives no rate, and a dew point above the concrete's temperature gives 0.
+- The equation wants the wind 0.5 m above the concrete. A station measures it about 10 m up, so the rate is more likely too
+  high than too low.
 
 ## Refusals
 

@@ -8,7 +8,7 @@ use fconc_core::gaterec::json::Json;
 use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
 
-const TABLE: &str = include_str!("../../../../archive/twin/plants.json");
+pub(super) const TABLE: &str = include_str!("../../../../archive/twin/plants.json");
 const LIMITATION: &str = "Mill hours are activity, not output, and no plant's clinker or cement output is public. Distances are straight lines over the ground, a lower bound on any road. A kiln that is `observed` reported cement-process CO2 to EPA for 2023; `none reported` is not proof that a plant has none. A `disputed` position is one where MSHA and EPA disagree by more than 5 km, and `position_doubt_m` says by how much. `co2_per_clinker` describes a USGS district or the country and none of the plants. A rise in `co2_by_year_t` can be a new CO2 monitor and not more clinker, and a stack is not always one kiln.";
 /// What the short list shows of a plant; `--id` shows the whole record.
 const SUMMARY: [&str; 13] = [

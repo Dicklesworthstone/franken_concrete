@@ -430,6 +430,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "year", "unit", "asked", "national", "states",
             "plants_in_table", "plants", "limitation",
         ],
+        "FMT-TWIN-WEATHER-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "source", "year", "plants", "stations", "day", "limitation",
+        ],
         "FMT-GYM-PLAY-OUT-1" => &[
             "scope", "seed", "dispatcher", "rules", "opens", "closes", "plants", "trucks", "orders", "stops", "log",
             "money", "limitation",
@@ -786,6 +789,17 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "Only with --id: metres between the registry's position and the one in EPA's 2023 emissions inventory; null if the inventory does not hold the plant. Over 5 km the plant's `notes` say so, and one of the two is wrong.",
         )));
     }
+    if id == "FMT-TWIN-WEATHER-OUT-1" {
+        fields.push(("plants_fields", Json::str(
+            "`station` is the nearest one with a complete year and `metres` its distance over the ground. `nearer_incomplete` names nearer stations that lack hours or whose humidity sensor failed. `no_station_because` says why a plant has none.",
+        )));
+        fields.push(("stations_fields", Json::str(
+            "Without --id each station is a short row. With --id it is the whole record: `misread` counts readings left out as impossible, `months` holds January to December in degrees C and m/s, with `cold_h` the hours up to 40 F and `hot_h` those above 90 F, and `hourly_sha256` is the digest of archive/twin/weather/<station>.txt.",
+        )));
+        fields.push(("day", Json::str(
+            "Only with --day and --hours; else null. `hours` has a row for each full hour from midnight, standard time: [hour, temperature in C, dew point in C, wind in m/s, evaporation in lb/ft2/h]. The last is null without --concrete-f. Null is a reading that the station does not have. `cracks_likelier_h` counts the hours above 0.2 lb/ft2/h and `cracks_unlikely_h` those below 0.1, the limits of the Portland Cement Association.",
+        )));
+    }
     if id == "FMT-GYM-PLAY-OUT-1" {
         fields.push(("log", Json::str(
             "One row per event: [second, event, truck, order, load, plant, half cubic yards], with null for a column that does not apply.",
@@ -799,13 +813,13 @@ pub fn schema_json(id: &str) -> Option<Json> {
     }
     if id == "FMT-GYM-LOADS-OUT-1" {
         fields.push(("load", Json::str(
-            "`volume` is in half cubic yards. `wanted` and `weighed` are thousandths of a pound in the order of `materials`, `density` is g/m3, and `water_left` is the thousandths of a pound of water that the site may still add. `in_tolerance` is the slump when the pour began, or null.",
+            "`volume` is in half cubic yards. `wanted` and `weighed` are thousandths of a pound in the order of `materials`, `density` is g/m3, and `water_left` is the thousandths of a pound of water that the site may still add. `air` is the air when loading ended, in thousandths of a degree F, or null. `in_tolerance` is the slump when the pour began, or null.",
         )));
         fields.push(("readings", Json::str(
             "[second, event or null, seconds since batching began, thousandths of a drum turn, slump in micrometres, temperature in thousandths of a degree F, yield stress in thousandths of a pascal]. A value its source does not cover is {\"unknown\":REASON}, with REASON explained in `reasons`.",
         )));
         fields.push(("temperature", Json::str(
-            "Needs --air-f and --concrete-f. Up to 40 F of air, --concrete-f is the concrete at the end of loading; above 90 F, it is the first reading on site, 15 minutes after batching. Between the two, no source was found.",
+            "Needs --concrete-f, and --air-f or the measured day of --plant, --day and --hours. Up to 40 F of air, --concrete-f is the concrete at the end of loading; above 90 F, it is the first reading on site, 15 minutes after batching. Between the two, no source was found.",
         )));
     }
     if id == "FMT-GYM-COMPARE-OUT-1" {
@@ -864,6 +878,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
 /// Fields that a document has only in some cases, all of a case's fields together: (when, fields).
 fn conditional_fields(id: &str) -> &'static [(&'static str, &'static [&'static str])] {
     match id {
+        "FMT-GYM-LOADS-OUT-1" => &[("--hours names a file", &["input_digest"])],
         "FMT-MIX-SOLVE-OUT-1" => &[
             ("the least cost is proved (solve_status VerifiedOptimal)", &["minimum_cost_usd", "certificate"]),
             (

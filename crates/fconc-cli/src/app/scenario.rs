@@ -17,27 +17,32 @@ pub(super) struct ScenarioInput {
     pub digest: ContentHash,
 }
 
-pub(super) fn load(args: &[String]) -> Result<ScenarioInput, CliError> {
-    let parsed = options(args, &["input"], &[])?;
-    let path = parsed.required("input")?;
+/// The bytes of the regular file at `path`, which `--option` names: at most 4 MiB.
+pub(super) fn bytes(option: &str, path: &str) -> Result<Vec<u8>, CliError> {
     let io = |error: std::io::Error| CliError {
         exit: 5,
         code: None,
-        what: format!("Cannot read scenario {path:?}: {error}"),
+        what: format!("Cannot read --{option} {path:?}: {error}"),
     };
     let metadata = std::fs::metadata(path).map_err(io)?;
     if !metadata.is_file() || metadata.len() > MAX_BYTES {
-        return Err(CliError::usage("--input must name a regular file of at most 4 MiB"));
+        return Err(CliError::usage(format!("--{option} must name a regular file of at most 4 MiB")));
     }
     let file = File::open(path).map_err(io)?;
     if !file.metadata().map_err(io)?.is_file() {
-        return Err(CliError::usage("--input must name a regular file"));
+        return Err(CliError::usage(format!("--{option} must name a regular file")));
     }
     let mut bytes = Vec::new();
     file.take(MAX_BYTES + 1).read_to_end(&mut bytes).map_err(io)?;
     if bytes.len() as u64 > MAX_BYTES {
-        return Err(CliError::usage("--input exceeds the 4 MiB scenario limit"));
+        return Err(CliError::usage(format!("--{option} exceeds the 4 MiB limit")));
     }
+    Ok(bytes)
+}
+
+pub(super) fn load(args: &[String]) -> Result<ScenarioInput, CliError> {
+    let parsed = options(args, &["input"], &[])?;
+    let bytes = bytes("input", parsed.required("input")?)?;
     let source = std::str::from_utf8(&bytes).map_err(|_| CliError::usage("--input must contain UTF-8 JSON"))?;
     let value = Json::parse(source).map_err(|error| {
         CliError::domain(RefusalCode::NonCanonicalExactInteger, format!("Invalid scenario JSON: {error}"))

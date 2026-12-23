@@ -67,7 +67,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | Forecasts that owe work, and the first scores (BD-092, BD-093) | 2026-12-22 | — | `tape_due.py`, `settle.py`; Canadian ready-mix for October: the forecast beat its baseline in 2 of 3 provinces and lost on average; one BLS edition missed for good | §38 |
 | Durable captures and real rights (BD-094, BD-095) | 2026-12-22 | — | `objects.py`; five missing files recovered or recorded as lost; every right in `sources.toml` cites a stored terms page, and 18 made-up digests are gone | §38 |
 | The first closed loop, as a toy (BD-098, BD-099) | 2026-12-22 | — | `crates/fconc-world` and `fconc gym play\|compare\|env`: a ready-mix day that an outside program can run | §38 |
-| A year of measured weather at the plants (BD-112) | 2026-12-22 | — | `archive/twin/weather.json` and `archive/twin/weather/`: the nearest complete NOAA station for 99 of 100 plants, 83 stations, every hour of 2023; wrong readings that passed NOAA's checks left out and counted; compared with NOAA's daily extremes; no command reads it yet | §44.25 |
+| A year of measured weather at the plants (BD-112) | 2026-12-22 | — | `archive/twin/weather.json` and `archive/twin/weather/`: the nearest complete NOAA station for 99 of 100 plants, 83 stations, every hour of 2023; wrong readings that passed NOAA's checks left out and counted; compared with NOAA's daily extremes. `fconc twin weather` prints a day and how fast concrete dries, and `gym loads` takes its air | §44.25 |
 | The concrete of each load on that day (BD-110) | 2026-12-22 | — | `fconc gym loads`: batch weights, slump, temperature and yield stress from published measurements, `unknown` outside them | §38 |
 | The twin meets real places and real physics (BD-102, BD-106, BD-107, BD-109, BD-111) | 2026-12-22 | — | 100 cement plants with their 2023 emissions, 212 terminals, the fly ash of 206 power plants, one named kiln tested blind on another, two instrumented columns | §38 |
 | Surfaces that tell the truth (BD-100) | 2026-12-22 | — | `doctor` asks the sealer; `fconc-verify release` hashes the file and takes its gates from the registry; `ledger recover-apply`; `readme_examples.py` and `counts.py` check the READMEs | §38 |
@@ -1819,6 +1819,8 @@ load, from measurements by Washington State, Texas, ACI and NIST.
   and fuels, and the country's kiln CO₂ closes on USGS's clinker at 0.850 t/t (`check-twin-close`).
 - `fconc twin terminals`: 212 cement terminals from EPA's registry and Tennessee's list.
 - `fconc twin ash`: where 206 power plants sent their fly ash in 2025, from EIA's Form EIA-923.
+- `fconc twin weather`: the hours of 2023 that NOAA's nearest complete station measured for 99 of those cement plants,
+  and how fast fresh concrete would dry in each. `fconc gym loads` can put a toy day in that air.
 - `workers/fsim/`: a kiln model with its lining fitted on one real kiln and tested blind on another (82 °C too cold at
   the shell), and the heat of two instrumented columns in Austin (centre peaks 17 to 20 °F too low).
 

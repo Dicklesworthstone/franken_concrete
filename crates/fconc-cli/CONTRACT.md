@@ -1182,10 +1182,11 @@ BD-025 or grant operational accounting, material-disposition or dispatch authori
 strings both ways.
 
 - `gym play --seed SEED [--dispatcher nearest|rolling]` prints one finished day with its log and its cents.
-- `gym loads --seed SEED [--dispatcher D] [--drum-rpm 1..30] [--retarder yes|no] [--air-f F --concrete-f F]` prints the
+- `gym loads --seed SEED [--dispatcher D] [--drum-rpm 1..30] [--retarder yes|no] [AIR --concrete-f F]` prints the
   batch ticket of every load of that day, and its concrete at each event and every 5 minutes (BD-110). `sources` names
-  the document behind each value, and what it covers. A value outside that is `{"unknown":REASON}`. The two temperatures
-  are given together or not at all.
+  the document behind each value, and what it covers. A value outside that is `{"unknown":REASON}`. AIR is `--air-f F` or a
+  measured day, `--plant MSHA_ID --day DATE --hours FILE`, as in `twin weather`; the answer then carries the file's
+  `input_digest`. AIR and `--concrete-f` are given together or not at all.
 - `gym compare --days COUNT [--from SEED] [--first D] [--second D]` plays 2 to 5,000 days with both dispatchers. It says
   whether the seeds are for tuning (below 10,000) or reporting. The answer holds no clock, so a rerun gives the same
   bytes.
@@ -1241,6 +1242,23 @@ lines of EPA's facility registry and from Tennessee's list of approved cement so
   (exit 2).
 - `limitation` states what the table can't say: that a state has no other terminals, that a `reported` terminal still
   runs, and any tonnage, capacity or supplying plant.
+
+## The weather table (BD-112)
+
+`twin weather [--state XX | --id MSHA_ID [--day DATE --hours FILE [--concrete-f 32..120]]]` selects from
+`archive/twin/weather.json`, compiled in, and emits `FMT-TWIN-WEATHER-OUT-1`. `tools/twin/weather_table.py` builds the
+table and the hourly files from NOAA's station network, and `GATE-TWIN-WX-01` (`xtask check-twin-wx`) rebuilds it.
+
+- The envelope says `ObservedPublic`, dates the answer by `last_evidence_us` and is never decision grade. `credit` names NOAA
+  and says that the readings were selected.
+- `plants` has every selected plant. `station` is null for the one without a complete station, and `no_station_because` says
+  why. `stations` holds short rows, or with `--id` the whole record with its twelve months.
+- `FILE` must have the SHA-256 that the table gives the plant's station. Any other file refuses 222 (exit 8), and one that
+  cannot be read exits 5. It is at most 4 MiB.
+- `day.hours` has 24 rows by the station's standard time. A reading that the station does not have is null, never 0.
+- With `--concrete-f` each row has the evaporation from fresh concrete, calculated by `fconc_world::weather`.
+- `--day` without `--id` or `--hours`, `--concrete-f` without `--day`, a day outside 2023, an unknown id and a plant without a
+  station are usage errors (exit 2).
 
 ## The fly ash table (BD-106)
 
