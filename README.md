@@ -495,6 +495,32 @@ hauled away. Texas sold most, 2.0 million. No plant in New York or New England r
 `python3 -I tools/twin/ash_table.py --check` rebuilds the table and compares it byte for byte, and
 `python3 -I tools/twin/test_ash_table.py` tests it against the workbook. `xtask check-snap` runs both.
 
+## See where concrete is mixed
+
+Nobody publishes a list of US ready-mix plants. Each needs permits for its dust and its wash water, though, and EPA's
+Facility Registry collects permits from the states. `twin readymix` lists the places that hold one under the industry
+code for ready-mix concrete, with name, address, position and county.
+
+```sh
+fconc twin readymix
+fconc twin readymix --state GA
+fconc twin readymix --county 48201
+```
+
+The registry of December 8, 2026 gives 8,677 places in 2,121 counties; 93 of them are in Harris County, Texas. This is
+not the number of US plants, because the list errs both ways:
+
+- **Some plants are missing.** The Census Bureau counted 6,356 ready-mix establishments in 2023, 202 of them in
+  Wisconsin, where the list has 36 places. Of 1,065 addresses that reported ready-mix injuries to OSHA for 2024, 457
+  are in the list. More may be there with their address written differently.
+- **Some listed plants have closed.** Kansas has 430 places and 76 establishments. Old entries there stay open, and
+  each portable plant has its own.
+- **Some are not ready-mix plants.** The code is what the plant or its state wrote down. A few make blocks, precast
+  pieces or sidewalks.
+
+`python3 -I tools/twin/readymix_table.py --check` rebuilds the list from the lines of EPA's file, and
+`python3 -I tools/twin/test_readymix_table.py` counts it again. `xtask check-twin-rmx` runs both.
+
 ## See where cement goes and where it comes from
 
 Every month the U.S. Geological Survey (USGS) asks cement makers and importers what they shipped, and to which state.
@@ -1701,7 +1727,7 @@ cache limits, credentials and contractual restrictions are checked in their appl
 An ODbL derived-database obligation is distinguished from produced-work publication.
 Tenant and CBI confidentiality remain separate from licence permissions.
 
-`registries/sources.toml` holds the real rights of the 32 sources this project uses. Each publisher's terms page is
+`registries/sources.toml` holds the real rights of the 33 sources this project uses. Each publisher's terms page is
 stored under `archive/terms/`, and every right beyond access cites a sentence quoted from one of those pages. Two
 findings from reading them: EIA puts all its data in the public domain, and Statistics Canada's licence forbids linking
 its data to identify a business. `cargo run -p xtask -- check-rights-ev` hashes the pages, finds each quote in its page
@@ -1809,7 +1835,7 @@ It is organized around five flagship worlds:
 | FC-4 | Regional integrated company, with books through franken_accounting |
 | FC-5 | National network twin: every clinker and grinding plant and major terminal; imports by customs district |
 
-The plan defines 236 gates, each with a pass rule and its arithmetic, and 67 kill criteria, each with a fallback.
+The plan defines 237 gates, each with a pass rule and its arithmetic, and 67 kill criteria, each with a fallback.
 It spans five milestones:
 
 | Milestone | Month | Exit |
@@ -1843,18 +1869,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 487 beads: 486 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 489 beads: 488 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 118 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
-| Gate beads | 293 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
+| Seed beads | 119 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Gate beads | 294 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 743 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 747 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

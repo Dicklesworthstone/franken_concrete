@@ -73,6 +73,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | The sealer measures who asks (BD-096, in part) | 2026-12-22 | — | no flag says "separated" any more: the sealer has the client create a file and looks at its owner. Its own clock, pins at every admission, results held back until due, 16 scores a campaign, closed campaigns stay closed, confirmations with hidden cases of their own; 36 numbered attacks on the running program. Never tried from a second user account: GATE-SEAL-LIVE-01 is `NotRun` | §38 |
 | Surfaces that tell the truth (BD-100) | 2026-12-22 | — | `doctor` asks the sealer; `fconc-verify release` hashes the file and takes its gates from the registry; `ledger recover-apply`; `readme_examples.py` and `counts.py` check the READMEs | §38 |
 | The least haul of cement (BD-113) | 2026-12-23 | — | `archive/twin/haul.json` joins USGS's districts and states, customs districts, plant positions and county populations; `fconc twin haul` finds the least ton-kilometres that move January to August 2026, proves them, and shows what the loss of a district or port adds. Checked against customs records (fits in part), 2023 prices (does not), USGS's areas inside five states (7% of tons misplaced) and ready-mix jobs (the haul hardly changes). `xtask check-twin-haul` (GATE-TWIN-HAUL-01) compares two solvers | §44.26 |
+| Where concrete is mixed (BD-114) | 2026-12-23 | — | `archive/twin/readymix.json`: 8,677 places with a ready-mix code and a permit in force, from EPA's registry; EPA's repeats merged by address and distance; set against Census's establishments and the plants that reported to OSHA, which show plants too many in some states and too few in others. `fconc twin readymix` lists a state or a county. `xtask check-twin-rmx` (GATE-TWIN-RMX-01) | §44.27 |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -1836,6 +1837,8 @@ days, and one that reads a quarter of them within 30; three honest dispatchers n
   winning bids since 1993, by item, year and job size.
 - `fconc twin air`: the inspections, stack tests, violations and penalties that EPA's ICIS-Air holds for 95 of the 100
   cement plants.
+- `fconc twin readymix`: 8,677 places where concrete is mixed, by state or county, from the permits in EPA's registry.
+  It is no count of US plants: the states report unequally, and the command shows by how much.
 - `fconc mirror catalog`, `rights` and `verify`: what the archive holds of each source, whether its publisher allows a
   given use, with the sentence that says so, and whether the archived files still have the bytes that were captured.
 - `tools/week1/bids_preledger.py`: a new forecast lane, RL-CON-BID-01, on what California pays for concrete in place.

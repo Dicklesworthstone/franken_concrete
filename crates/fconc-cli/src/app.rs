@@ -28,6 +28,7 @@ mod haul;
 mod market;
 mod mirror;
 mod plants;
+mod readymix;
 mod terminals;
 mod trends;
 mod twin;
@@ -966,6 +967,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::TwinBids => bids::bids(args)?,
         Verb::TwinAir => air::air(args)?,
         Verb::TwinHaul => haul::haul(args)?,
+        Verb::TwinReadymix => readymix::readymix(args)?,
         Verb::TwinWeather => weather::weather(args)?,
         Verb::GymPlay => gym::play(args)?,
         Verb::GymLoads => gym::loads(args)?,

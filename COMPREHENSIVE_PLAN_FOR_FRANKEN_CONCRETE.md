@@ -13018,15 +13018,16 @@ Verified base rates and structural constraints (**FACT** unless labeled):
   defines (GPR A05). MSHA subunit-30 mill hours vs GHGRP CO₂ across 55 geo-matched facilities has `R² = 0.295`
   (`0.68–9.22 t/h`, `13.6×` spread; `b5_empirical_probes.py` §2).
 - **Ready-mix, SCMs, imports and modal freight (`E207`, `E211`, `E226`, `E304–E305`, `E309–E310`, `E331–E335`):**
-  Ready- mix is countable (`CBP 6,356`, `QCEW 5,893`, `DR ~6,800` REPORT) but not listable (`OSHA ITA 1,139`, 86.6%
-  QCEW county suppression, `C033`). EIA-923 Schedule 8A has 527 fly-ash rows, 216 numeric, 206 nonzero, and **119
-  selling plants** (`10,931.2` sold of `31,205.2` thousand short tons; FGD gypsum `12,367.0` sold of `17,108.6`). MYB
-  2023 T10 splits customer shipments `98.8 Mt` truck / `6.69 Mt` rail / `1.69 Mt` barge (`107 Mt` total) and
-  plant→terminal moves `15.4 Mt` rail / `14.2 Mt` truck / `8.76 Mt` barge (`38.4 Mt`). Net import reliance is 21%
-  (`23 Mt` cement + `0.66 Mt` clinker across 35 customs districts; Turkey 32%, Canada 20%, Vietnam 13%, Greece 9%;
-  `1.6 Mt` YTD 2026 un-surveyed independent importers). Structural IO priors: FRR demand elasticity `−0.89` to
-  `−2.03`, import elasticity `2.47` (`SE 1.64`), capacity kink `87%`, 75% of domestic cement shipped `<110 mi`;
-  Miller–Osborne `$0.46/t-mile` (study dollars, dollar-year `OPEN`).
+  Ready-mix is countable (`CBP 6,356`, `QCEW 5,893`, `DR ~6,800` REPORT), but no public source lists it whole (`OSHA
+  ITA 1,139`, 86.6% QCEW county suppression, `C033`). §44.27 lists 8,677 places from EPA's permits, with gaps and
+  closed plants. EIA-923 Schedule 8A has 527 fly-ash rows, 216 numeric, 206 nonzero, and **119 selling plants**
+  (`10,931.2` sold of `31,205.2` thousand short tons; FGD gypsum `12,367.0` sold of `17,108.6`). MYB 2023 T10 splits
+  customer shipments `98.8 Mt` truck / `6.69 Mt` rail / `1.69 Mt` barge (`107 Mt` total) and plant→terminal moves
+  `15.4 Mt` rail / `14.2 Mt` truck / `8.76 Mt` barge (`38.4 Mt`). Net import reliance is 21% (`23 Mt` cement + `0.66
+  Mt` clinker across 35 customs districts; Turkey 32%, Canada 20%, Vietnam 13%, Greece 9%; `1.6 Mt` YTD 2026
+  un-surveyed independent importers). Structural IO priors: FRR demand elasticity `−0.89` to `−2.03`, import
+  elasticity `2.47` (`SE 1.64`), capacity kink `87%`, 75% of domestic cement shipped `<110 mi`; Miller–Osborne
+  `$0.46/t-mile` (study dollars, dollar-year `OPEN`).
 - **Compute and fidelity boundary (`R5:171–173`, `IW-02`):** National per-load simulation generates `~3.0M` events
   per working day (`~169 GB`/replicate-year, `DERIVATION`). FC-5 therefore runs **plant-day flows nationally**,
   reserving per-load fidelity for metro worlds (FC-1).
@@ -14666,7 +14667,7 @@ from M0, at `registries/capsule/`.
 
 ## 37. Gate register
 
-Generated from the part registers: 238 gates. Each gate's arithmetic, inputs and fallback are in its owning section.
+Generated from the part registers: 239 gates. Each gate's arithmetic, inputs and fallback are in its owning section.
 
 | ID | Meaning | Section |
 |---|---|---|
@@ -14896,6 +14897,7 @@ Generated from the part registers: 238 gates. Each gate's arithmetic, inputs and
 | GATE-TWIN-LOAD-01 | M1: temperature, slump and drum turns of each load from cited measurements, equal in two programs; Unknown outside the tested range | §44.24 |
 | GATE-TWIN-MSE-01 | M1/M2 multiple-systems simulation: nominal-90% coverage ≥85% per family or PI bounds ship | §34.9 |
 | GATE-TWIN-RECON-01 | M1 constraint-split and reconciliation fixtures FX-TWIN-RECON-01..05 | §34.9 |
+| GATE-TWIN-RMX-01 | M1: the places with a ready-mix permit rebuilt byte for byte; each of EPA's sites in one place; no total for the country | §44.27 |
 | GATE-TWIN-TABLE-01 | M1: 99 plant ids by code and Newberry rebuilt byte-identically from the archived files, every cell traced, every 2023 kiln report explained, distances to 1 m | §44.14 |
 | GATE-TWIN-TERM-01 | M1: every cement terminal cites its list and edition; duplicates merged; every state prints Incomplete | §44.14 |
 | GATE-TWIN-WX-01 | M1: each plant's weather rebuilt byte for byte from NOAA's station files; a second reader agrees; drying as on the PCA chart | §44.25 |
@@ -15334,7 +15336,7 @@ nothing, and the claim the gate would license stays refused, which is the fail-c
 | Agency and surface | GATE-TIME-01, GATE-OT-01 (positive cases), GATE-ENV-01, GATE-ROBOT-01, GATE-PARITY-01 and GATE-AGENT-01 (CLI parts), GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | Twin (Track 2) | GATE-TWIN-ER-01, GATE-TWIN-ER-02 (hard pairs) and GATE-TWIN-CAP-01 (first pass), each M1, or M2 under KILL-WEDGE-SPLIT; GATE-TWIN-CLOSE-01, GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
 | Seam | GATE-FQ-IFACE-00, which runs at every milestone |
-| Bridge (IR-31; §44) | GATE-TAPE-SETTLE-01, GATE-DSP-INVAR-01, GATE-LOOP-01, GATE-DSP-CEIL-01, GATE-TWIN-TABLE-01, GATE-GYM-ENTRY-01, GATE-SEAL-PLAY-01, GATE-SNAP-01, GATE-TWIN-TERM-01, GATE-TWIN-HEAT-01, GATE-TWIN-LOAD-01, GATE-TWIN-KILN-01, GATE-TWIN-WX-01, GATE-TWIN-HAUL-01 |
+| Bridge (IR-31; §44) | GATE-TAPE-SETTLE-01, GATE-DSP-INVAR-01, GATE-LOOP-01, GATE-DSP-CEIL-01, GATE-TWIN-TABLE-01, GATE-GYM-ENTRY-01, GATE-SEAL-PLAY-01, GATE-SNAP-01, GATE-TWIN-TERM-01, GATE-TWIN-HEAT-01, GATE-TWIN-LOAD-01, GATE-TWIN-KILN-01, GATE-TWIN-WX-01, GATE-TWIN-HAUL-01, GATE-TWIN-RMX-01 |
 
 **Kills tested at M1:**
 - KILL-GYM-SEAL (full battery), KILL-GYM-CTRL (IR-27 F15), KILL-GYM-ACC (B6 legs (i) futility and (ii) worst-cell
@@ -15515,7 +15517,7 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-113 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-114 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -15586,20 +15588,21 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-111 | One named kiln: gas, bed and shell temperature along its length, checked against its published measurements | — | GATE-TWIN-KILN-01 (§44.24) |
 | BD-112 | Real weather at the plants: a year of measured hours from the nearest complete NOAA station, used by the gym's loads and for drying | BD-102, BD-110 | GATE-TWIN-WX-01 (§44.25) |
 | BD-113 | The least that cement must travel: every ton from USGS's districts and the ports to the counties for the fewest ton-kilometres, proven, and what the loss of a district or port adds | BD-102, BD-106 | GATE-TWIN-HAUL-01 (§44.26) |
+| BD-114 | Where concrete is mixed: the places that hold a permit under the ready-mix code, from EPA's registry, set against Census's counts and OSHA's plants | BD-102, BD-113 | GATE-TWIN-RMX-01 (§44.27) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-113 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-113 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-114 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-114 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-113 in §43. Apart from BD-108…BD-113 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-114 in §43. Apart from BD-108…BD-114 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -16133,7 +16136,7 @@ connects something the plan already promises, or keeps evidence that cannot be c
   settlement counted once. Seven records are linked by hand, because EPA gives them another registry id or industry
   code. Every family that this section names now has a table. What is left of BD-106 is the snapshot format, the
   verbs `mirror sync`, `mirror clocks`, `mirror availability` and `ingest`, and two of the three lanes.
-- **The archive and the rights answer from the command line.** `fconc mirror catalog` lists the 32 sources of
+- **The archive and the rights answer from the command line.** `fconc mirror catalog` lists the 33 sources of
   `registries/sources.toml`, not yet the plan's 198, with what each allows and which files the archive holds of it.
   `fconc mirror rights` answers for one source and one use, with the publisher's own sentences. `fconc mirror verify`
   hashes the archived files again, those outside the repository if their folder is named; a missing file refuses 272
@@ -16443,6 +16446,28 @@ shares of ports and counties below are right, it is a floor under the real haul;
 - **A check it fails.** The value of a district's cement does not follow the average price that USGS published for
   2023. The rank correlation over 18 districts is 0.273, and chance reaches 0.401 in one of 20 tries. So the values
   are shown in kilometres and must not be read as prices, and BD-042 needs more than distance to explain them.
+
+### 44.27 Where concrete is mixed (BD-114)
+
+The twin knew 100 cement plants and none of the places that turn cement into concrete. Nobody publishes a list of
+them. But EPA's Facility Registry holds the air and water permits that the states send it, with an industry code.
+`archive/twin/readymix.json` lists every site there with the code of ready-mix concrete (NAICS 327320 or SIC 3273) on
+a record that shows it in use.
+
+- **The rule.** One record must have both the code and the sign of life: an air permit in operation, a water permit in
+  force, an entry in operation in the emissions inventory, or an active toxics report. 9,672 of 23,400 sites pass.
+- **The evidence for the rule.** The ready-mix plants that reported injuries to OSHA for 2024 were at work then. 5.4%
+  of the sites that only show signs of life stand at one of their addresses, 3.2% of those that show nothing and 0.5%
+  of those that are only marked shut. Of the sites with both a record in force and one marked shut, 3.7% do, so they
+  stay in the list.
+- **One row for one plant.** EPA often has a plant several times. Sites within 100 m of each other or with the same
+  address are one place, which leaves 8,677 in 2,121 counties, 7,763 of them with a position.
+- **It is no count.** Census has 6,356 establishments in 2023. In 44 states and D.C. the list has at least half as
+  many places as Census has establishments, but Kansas has 430 for 76 and Wisconsin 36 for 202. 457 of OSHA's 1,065
+  addresses are found, which is a lower bound. No total is estimated: that takes the `RmxFrame` of ADR-TWIN-05, for
+  which this is the first of the six lists with part of the third, and OPEN-TWIN-RMXUNIT is unanswered.
+- **What it is for.** Real addresses for a dispatch day in a real county, and a second way to spread cement over
+  counties (§44.26). Neither uses it yet.
 - **What it leaves out.** Roads, rail, barges and their costs; terminals; who owns which plant; and what kind of
   cement a buyer needs. BD-042 (M2) models flows with those.
 - **Command.** `fconc twin haul` lists the origins with tons, mean haul and value, and each state with who serves it

@@ -661,15 +661,16 @@ Verified base rates and structural constraints (**FACT** unless labeled):
   defines (GPR A05). MSHA subunit-30 mill hours vs GHGRP CO₂ across 55 geo-matched facilities has `R² = 0.295`
   (`0.68–9.22 t/h`, `13.6×` spread; `b5_empirical_probes.py` §2).
 - **Ready-mix, SCMs, imports and modal freight (`E207`, `E211`, `E226`, `E304–E305`, `E309–E310`, `E331–E335`):**
-  Ready- mix is countable (`CBP 6,356`, `QCEW 5,893`, `DR ~6,800` REPORT) but not listable (`OSHA ITA 1,139`, 86.6%
-  QCEW county suppression, `C033`). EIA-923 Schedule 8A has 527 fly-ash rows, 216 numeric, 206 nonzero, and **119
-  selling plants** (`10,931.2` sold of `31,205.2` thousand short tons; FGD gypsum `12,367.0` sold of `17,108.6`). MYB
-  2023 T10 splits customer shipments `98.8 Mt` truck / `6.69 Mt` rail / `1.69 Mt` barge (`107 Mt` total) and
-  plant→terminal moves `15.4 Mt` rail / `14.2 Mt` truck / `8.76 Mt` barge (`38.4 Mt`). Net import reliance is 21%
-  (`23 Mt` cement + `0.66 Mt` clinker across 35 customs districts; Turkey 32%, Canada 20%, Vietnam 13%, Greece 9%;
-  `1.6 Mt` YTD 2026 un-surveyed independent importers). Structural IO priors: FRR demand elasticity `−0.89` to
-  `−2.03`, import elasticity `2.47` (`SE 1.64`), capacity kink `87%`, 75% of domestic cement shipped `<110 mi`;
-  Miller–Osborne `$0.46/t-mile` (study dollars, dollar-year `OPEN`).
+  Ready-mix is countable (`CBP 6,356`, `QCEW 5,893`, `DR ~6,800` REPORT), but no public source lists it whole (`OSHA
+  ITA 1,139`, 86.6% QCEW county suppression, `C033`). §44.27 lists 8,677 places from EPA's permits, with gaps and
+  closed plants. EIA-923 Schedule 8A has 527 fly-ash rows, 216 numeric, 206 nonzero, and **119 selling plants**
+  (`10,931.2` sold of `31,205.2` thousand short tons; FGD gypsum `12,367.0` sold of `17,108.6`). MYB 2023 T10 splits
+  customer shipments `98.8 Mt` truck / `6.69 Mt` rail / `1.69 Mt` barge (`107 Mt` total) and plant→terminal moves
+  `15.4 Mt` rail / `14.2 Mt` truck / `8.76 Mt` barge (`38.4 Mt`). Net import reliance is 21% (`23 Mt` cement + `0.66
+  Mt` clinker across 35 customs districts; Turkey 32%, Canada 20%, Vietnam 13%, Greece 9%; `1.6 Mt` YTD 2026
+  un-surveyed independent importers). Structural IO priors: FRR demand elasticity `−0.89` to `−2.03`, import
+  elasticity `2.47` (`SE 1.64`), capacity kink `87%`, 75% of domestic cement shipped `<110 mi`; Miller–Osborne
+  `$0.46/t-mile` (study dollars, dollar-year `OPEN`).
 - **Compute and fidelity boundary (`R5:171–173`, `IW-02`):** National per-load simulation generates `~3.0M` events
   per working day (`~169 GB`/replicate-year, `DERIVATION`). FC-5 therefore runs **plant-day flows nationally**,
   reserving per-load fidelity for metro worlds (FC-1).

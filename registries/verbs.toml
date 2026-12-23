@@ -1787,6 +1787,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinReadymix"
+name = "twin readymix"
+cluster = "twin"
+summary = "List the places where concrete is mixed, by state or county, from the permits in EPA's registry."
+input_schema = "FMT-TWIN-READYMIX-IN-1"
+output_schema = "FMT-TWIN-READYMIX-OUT-1"
+arguments = ["--state XX (optional; a two-letter code in capitals; lists its places)", "--county FIPS (optional; a five-digit county code; lists its places)"]
+examples = ["fconc twin readymix", "fconc twin readymix --state GA", "fconc twin readymix --county 48201"]
+mistakes = ["Adding the places up to a number of US plants; some plants are missing and some listed ones have closed.", "Comparing states by their places; states pass on their permits unequally.", "Reading a permit in force as proof that a plant works today.", "Reading a null position as a plant that does not exist."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: read-only public records"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-READYMIX-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "states listed by the command itself"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure read of compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "TwinHaul"
 name = "twin haul"
 cluster = "twin"

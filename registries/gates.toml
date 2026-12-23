@@ -933,6 +933,19 @@ kill = "none: a table that does not rebuild does not ship"
 fallback = "none: rebuild it from the archived files"
 
 [[gate]]
+id = "GATE-TWIN-RMX-01"
+leg = "M1"
+from = "M0"
+section = "§44.27"
+commands = ["check-twin-rmx"]
+pass_rule = "archive/twin/readymix.json rebuilds byte for byte from the archived lines of EPA's registry (tools/twin/readymix_table.py --check). tools/twin/test_readymix_table.py counts the sites again with other code, finds every site with a sign of life in exactly one place, compares each position with its county, looks OSHA's plants up by their addresses, and catches FX-TWIN-RMX-01: a line that EPA's program broke off, a file with other bytes, a position in another state, one plant that EPA has twice and a plant that moves. Where EPA's own file is at hand it reads the lines out of it again. The gate itself adds the places up against each state's row and refuses a site in two places. How many ready-mix plants the country has is not part of the rule and not answered; the table's checks compare the list with Census and OSHA. An M1 gate, enforced from M0 because the table exists"
+prerequisites = ["tools/twin/readymix_table.py", "tools/twin/haul_table.py", "archive/twin/extract-readymix", "planning/research/R6_samples/OSHA-ITA", "planning/research/R6_samples/CEN-CBP", "archive/first-print/2026-12-23/CEN-CENPOP", "python3"]
+data_clock = "every PR; a later registry file is a new table"
+ie_allowed = false
+kill = "none: a list that does not rebuild is not shown"
+fallback = "none: rebuild it from the archived files"
+
+[[gate]]
 id = "GATE-TWIN-HAUL-01"
 leg = "M1"
 from = "M0"

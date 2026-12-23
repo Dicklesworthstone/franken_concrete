@@ -876,6 +876,26 @@ redistribute_database = "GrantedWithObligation"
 redistribute_derived_database = "GrantedWithObligation"
 
 [[source]]
+source_id = "OSHA-02"
+family = "OSHA-ITA"
+tier = "T1PublicDomain"
+work_kind = "Database"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "77f3e530660103c4079df8233260041988ddde1181dd8b929f7f663d9023892a"
+clauses = ["DOL-PD", "USC-105"]
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
 source_id = "DOT-TN"
 family = "FHWA/States"
 tier = "T2OpenAttribution"

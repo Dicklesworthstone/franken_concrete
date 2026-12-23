@@ -457,6 +457,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "months", "credit", "sources", "county_tons", "without", "tons", "haul_tm",
             "haul_tm_with_all", "mean_km", "within", "origins", "states", "counties", "checks", "limitation",
         ],
+        "FMT-TWIN-READYMIX-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "checks", "states", "columns", "places", "limitation",
+        ],
         "FMT-TWIN-WEATHER-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "source", "year", "plants", "stations", "day", "limitation",
         ],
@@ -910,6 +913,17 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("checks", Json::str(
             "The model against numbers it was not given; null with --without. `ports`: how many tons of imports land where customs saw them if they may land at any port, and how many if they simply go to the port nearest to their users. `prices`: the rank correlation of `value_km` with USGS's 2023 district prices, and what it would need to be more than chance. `areas`: of the tons of the five states that USGS divides, how many a split by people alone puts in another area, and how many a split by jobs at ready-mix plants. `ready_mix_jobs`: the least haul if tons follow the jobs at ready-mix plants instead of people, and how many tons that moves to another county. `any_spread`: the least haul if an area's cement could be used in any of its counties.",
+        )));
+    }
+    if id == "FMT-TWIN-READYMIX-OUT-1" {
+        fields.push(("places_fields", Json::str(
+            "Null without --state or --county. Each place is a row with the cells that `columns` names. `county` is a five-digit code. `portable` is true for a plant that moves. `signs` says what shows the place in use: `air`, an air permit in operation; `water`, a water permit in force; `emissions`, an entry in operation in the emissions inventory; `toxics`, one that is active in the toxics register. `epa_ids` are its ids in EPA's registry, where several can stand for one plant. Null is a cell that EPA lacks or that cannot be right.",
+        )));
+        fields.push(("states_fields", Json::str(
+            "`places` counts the list, `portable` and `no_position` some of it. `census` is the ready-mix establishments with payroll in 2023, null where Census has no row; one can run several plants. `osha` counts the addresses of the ready-mix plants that reported their injuries of 2024 to OSHA, and `osha_found` those that are in this list.",
+        )));
+        fields.push(("checks", Json::str(
+            "`list` is the length of the list, which is no count of the country's plants. The rest sets it against two sources it was not made from. `osha.found` is a lower bound, because an address written differently is missed. `signs` counts EPA's sites with a ready-mix code by what their records say, and how many stand at one of OSHA's plants, which were at work in 2024: `alive` sites are in the list, also those that another record marks as shut.",
         )));
     }
     if id == "FMT-TWIN-WEATHER-OUT-1" {

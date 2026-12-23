@@ -19,6 +19,7 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 | Is a commit good? | `tools/head_green.py` at that commit |
 | Which gates exist, and what must they show? | `registries/gates.toml` |
 | Which real plants does the twin know? | `archive/twin/plants.json`, built by `tools/twin/plant_table.py` |
+| Where is concrete mixed? | `archive/twin/readymix.json`, built by `tools/twin/readymix_table.py` |
 | Which real terminals? | `archive/twin/terminals.json`, built by `tools/twin/terminal_table.py` |
 | Where does cement go, and what is made and imported? | `archive/twin/market.json`, built by `tools/twin/market_table.py` |
 | How far must cement travel at least? | `archive/twin/haul.json`, built by `tools/twin/haul_table.py`; `fconc twin haul` |

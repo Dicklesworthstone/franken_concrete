@@ -1377,6 +1377,21 @@ pages (`archive/twin/extract-bids/`), and `xtask check-snap` (GATE-SNAP-01, in p
 - An unknown origin, a state outside the table, a state that is not two capital letters, and any other argument are
   usage errors (exit 2).
 
+## Places where concrete is mixed (BD-114)
+
+`twin readymix [--state XX | --county FIPS]` shows `archive/twin/readymix.json`, compiled in, and emits
+`FMT-TWIN-READYMIX-OUT-1`. It reads no file and estimates nothing. `tools/twin/readymix_table.py` builds the table from
+the lines of EPA's registry that have a ready-mix code, and `xtask check-twin-rmx` (GATE-TWIN-RMX-01) rebuilds it.
+
+- The envelope says `ObservedPublic`, dates the answer by `last_evidence_us` and is never decision grade.
+- Without an option, `places` is null and `states` has a row for each of the 50 states, DC and PR. With one, `places`
+  lists that state's or county's places and `states` holds the state's row. `columns` names the cells of a place.
+- A county without a place is an empty list and exit 0. A code that begins like no state's counties is a usage error.
+- No answer adds the places up to a number of US plants (FCONC-REF-820). `checks` sets the list against Census's
+  counts and OSHA's reports, and `limitation` says that it has gaps and closed plants.
+- An unknown state, a state that is not two capital letters, a county code that is not five digits, both options at
+  once, and any other argument are usage errors (exit 2).
+
 ## The table of air records (BD-106)
 
 `twin air [--state XX | --id MSHA_ID]` shows `archive/twin/air.json`, compiled in, and emits `FMT-TWIN-AIR-OUT-1`. It
