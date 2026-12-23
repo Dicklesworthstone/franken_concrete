@@ -1,4 +1,5 @@
-"""Write the bead counts into the two READMEs that state them, from br's export (plan §44.11; BD-100).
+"""Write the bead counts into the two READMEs that state them, from br's export, and the numbers of gates and kill
+criteria, from the plan's registers (plan §44.11; BD-100).
 
     python3 -I planning/tools/beads/counts.py [--check]
 
@@ -6,6 +7,7 @@ With `--check` it writes nothing, prints each stale number and exits 8. `tools/h
 it is about to test, because `.beads/` is not sent to the build machines.
 """
 import collections
+import importlib.util
 import json
 import pathlib
 import re
@@ -23,6 +25,8 @@ PLACES = [
     ("README.md", r"^\| Kill beads \| (\d+) \|", "kill"),
     ("README.md", r"^\| Deliverables \| (\d+) \|", "deliverable"),
     ("README.md", r"The graph has (\d+) dependency edges", "edges"),
+    ("README.md", r"^The plan defines (\d+) gates,", "GATE"),
+    ("README.md", r"and (\d+) kill criteria, each with a fallback", "KILL"),
     (GRAPH, r"\*\*What is in it\*\* \((\d+) generated beads", "generated"),
     (GRAPH, r"^- (\d+) milestone epics", "milestone"),
     (GRAPH, r"^- (\d+) seed beads", "seed"),
@@ -43,9 +47,18 @@ def count(rows, generated):
     return out
 
 
+def registered():
+    """How many ids of each kind the plan registers."""
+    spec = importlib.util.spec_from_file_location("model", pathlib.Path(__file__).with_name("model.py"))
+    model = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(model)
+    return collections.Counter(name.split("-")[0] for name in model.registers(model.load()))
+
+
 def main(argv):
     rows = [json.loads(line) for line in (ROOT / ".beads/issues.jsonl").read_text().splitlines() if line.strip()]
     want = count(rows, set(json.loads((ROOT / "planning/integrate/beads/idmap.json").read_text()).values()))
+    want.update(registered())
     stale = 0
     for name, pattern, key in PLACES:
         path = ROOT / name

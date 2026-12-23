@@ -14666,7 +14666,7 @@ from M0, at `registries/capsule/`.
 
 ## 37. Gate register
 
-Generated from the part registers: 237 gates. Each gate's arithmetic, inputs and fallback are in its owning section.
+Generated from the part registers: 238 gates. Each gate's arithmetic, inputs and fallback are in its owning section.
 
 | ID | Meaning | Section |
 |---|---|---|
@@ -14887,6 +14887,7 @@ Generated from the part registers: 237 gates. Each gate's arithmetic, inputs and
 | GATE-TWIN-ER-01 | M1/M2 census ER gate over 91 GHGRP and 99 MSHA records and 93 MYB T5 clinker plants; 0 unexplained Unresolved | §34.9 |
 | GATE-TWIN-ER-02 | M1/M2 public link accuracy on GATE-ID-CAL-01's pairs: CP bounds, recall LB ≥0.85, abstention ≤10% | §34.9 |
 | GATE-TWIN-FLOW-01 | M2 multimodal delivered-cost gate: MYB T10 ±5 pp, USGS T2a+T2b ±2%, OOS state aggregates | §34.9 |
+| GATE-TWIN-HAUL-01 | M1: the least haul of cement rebuilt byte for byte; two solvers prove the same total and the same value of every origin | §44.26 |
 | GATE-TWIN-HEAT-01 | M1: a FrankenSim section matches two exact answers and an independent model; its errors against 32 thermometer records are published | §44.23 |
 | GATE-TWIN-ID-01 | M2 rendering gate: 0 non-identified bare numbers across 50 probes; three fields shown | §34.9 |
 | GATE-TWIN-IDENT-01 | M0/M1 identifiability fixtures: two plants one total; priors never change status (6/6) | §34.9 |
@@ -15333,7 +15334,7 @@ nothing, and the claim the gate would license stays refused, which is the fail-c
 | Agency and surface | GATE-TIME-01, GATE-OT-01 (positive cases), GATE-ENV-01, GATE-ROBOT-01, GATE-PARITY-01 and GATE-AGENT-01 (CLI parts), GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | Twin (Track 2) | GATE-TWIN-ER-01, GATE-TWIN-ER-02 (hard pairs) and GATE-TWIN-CAP-01 (first pass), each M1, or M2 under KILL-WEDGE-SPLIT; GATE-TWIN-CLOSE-01, GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
 | Seam | GATE-FQ-IFACE-00, which runs at every milestone |
-| Bridge (IR-31; §44) | GATE-TAPE-SETTLE-01, GATE-DSP-INVAR-01, GATE-LOOP-01, GATE-DSP-CEIL-01, GATE-TWIN-TABLE-01, GATE-GYM-ENTRY-01, GATE-SEAL-PLAY-01, GATE-SNAP-01, GATE-TWIN-TERM-01, GATE-TWIN-HEAT-01, GATE-TWIN-LOAD-01, GATE-TWIN-KILN-01, GATE-TWIN-WX-01 |
+| Bridge (IR-31; §44) | GATE-TAPE-SETTLE-01, GATE-DSP-INVAR-01, GATE-LOOP-01, GATE-DSP-CEIL-01, GATE-TWIN-TABLE-01, GATE-GYM-ENTRY-01, GATE-SEAL-PLAY-01, GATE-SNAP-01, GATE-TWIN-TERM-01, GATE-TWIN-HEAT-01, GATE-TWIN-LOAD-01, GATE-TWIN-KILN-01, GATE-TWIN-WX-01, GATE-TWIN-HAUL-01 |
 
 **Kills tested at M1:**
 - KILL-GYM-SEAL (full battery), KILL-GYM-CTRL (IR-27 F15), KILL-GYM-ACC (B6 legs (i) futility and (ii) worst-cell
@@ -15514,7 +15515,7 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-112 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-113 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -15584,20 +15585,21 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-110 | The load on its way: concrete temperature, slump, age and drum turns from batching to discharge, from published measurements | BD-099 | GATE-TWIN-LOAD-01 (§44.24) |
 | BD-111 | One named kiln: gas, bed and shell temperature along its length, checked against its published measurements | — | GATE-TWIN-KILN-01 (§44.24) |
 | BD-112 | Real weather at the plants: a year of measured hours from the nearest complete NOAA station, used by the gym's loads and for drying | BD-102, BD-110 | GATE-TWIN-WX-01 (§44.25) |
+| BD-113 | The least that cement must travel: every ton from USGS's districts and the ports to the counties for the fewest ton-kilometres, proven, and what the loss of a district or port adds | BD-102, BD-106 | GATE-TWIN-HAUL-01 (§44.26) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-112 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-112 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-113 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-113 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-112 in §43. Apart from BD-108…BD-112 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-113 in §43. Apart from BD-108…BD-113 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -16131,7 +16133,7 @@ connects something the plan already promises, or keeps evidence that cannot be c
   settlement counted once. Seven records are linked by hand, because EPA gives them another registry id or industry
   code. Every family that this section names now has a table. What is left of BD-106 is the snapshot format, the
   verbs `mirror sync`, `mirror clocks`, `mirror availability` and `ingest`, and two of the three lanes.
-- **The archive and the rights answer from the command line.** `fconc mirror catalog` lists the 28 sources of
+- **The archive and the rights answer from the command line.** `fconc mirror catalog` lists the 30 sources of
   `registries/sources.toml`, not yet the plan's 198, with what each allows and which files the archive holds of it.
   `fconc mirror rights` answers for one source and one use, with the publisher's own sentences. `fconc mirror verify`
   hashes the archived files again, those outside the repository if their folder is named; a missing file refuses 272
@@ -16402,6 +16404,44 @@ connects something the plan already promises, or keeps evidence that cannot be c
   chosen. The evaporation equals a second program's, and the chart's value where its lines can be read.
   FX-TWIN-WX-01: a lost digit, a station under repair, a failing humidity sensor, a file with another digest and a
   station with two local times are each caught.
+
+### 44.26 The least that cement must travel (BD-113)
+
+No public record says where a plant's cement goes. USGS says what each district's plants shipped and what each state
+took (`archive/twin/market.json`, §44.17). Many flows fit both. This section works out the one with the fewest
+ton-kilometres. It is the twin's first result for the whole country that joins plants, ports and users. As far as the
+shares of ports and counties below are right, it is a floor under the real haul; it is not an estimate of it.
+
+- **Where cement starts.** 18 of USGS's districts hold 94 cement plants at their known positions. Which plant ships
+  what is unknown, so a ton may start at the nearest plant of its district. 34 customs districts stand at the town
+  they are named for. In January to August 2026 the plants shipped 56,657,938 t and the states took 68,312,212 t. The
+  other 11,654,274 t land at the ports, shared like the cement without clinker that cleared customs there.
+- **Where it is used.** 3,108 counties of the 48 joined states and D.C. Each state's tons are shared by the people
+  counted in 2020 and sit at the county's center of population. This is a guess: cement per head differs almost
+  eightfold between states. Without it the floor is only 2.23 billion t·km (`any_spread`).
+- **The result.** 8,573,345,798,291 ton-metres, or 125.5 km for an average ton in a straight line. 74% of the tons
+  travel 110 miles or less. E333 has 75% of domestic cement shipped less than 110 miles in an earlier period. That is
+  context and no validation.
+- **The proof.** Each origin has a value: the haul that one more ton there would save. By duality the values give a
+  floor that no plan can beat, and the plan's haul equals it to the last ton-metre. `fconc_world::haul` works in whole
+  numbers, checks this on every call, and `tools/twin/haul_table.py` solves the same problem with a second program.
+- **What a loss adds.** `--without NAME` takes one origin away, and every port that is left lands the same share more.
+  Without California's plants the country's haul grows by 71%, without those of Montana, Nevada, Oregon, Utah and
+  Washington by 22%, without northern Texas by 21%, Florida by 19% and the port of Houston-Galveston by 18%. Without
+  Kansas it falls by 3%, because its cement starts far from its users. No port's berths, silos or trucks are counted.
+- **A check it passes in part.** If imports may land at any port, 67% of their tons land where customs saw them; if
+  every county's share goes to the nearest port, 47% do. But San Francisco, Detroit, Norfolk and Cleveland get nothing
+  in the model, though 1,880,415 t are placed there.
+- **A check it fails.** The value of a district's cement does not follow the average price that USGS published for
+  2023. The rank correlation over 18 districts is 0.216, and chance reaches 0.401 in one of 20 tries. So the values
+  are shown in kilometres and must not be read as prices, and BD-042 needs more than distance to explain them.
+- **What it leaves out.** Roads, rail, barges and their costs; terminals; who owns which plant; and what kind of
+  cement a buyer needs. BD-042 (M2) models flows with those.
+- **Command.** `fconc twin haul` lists the origins with tons, mean haul and value, and each state with who serves it
+  in the least plan. `--state XX` adds its counties. `scope` is `LeastHaulNotObserved`.
+- **GATE-TWIN-HAUL-01 (M1).** The table is rebuilt byte for byte from the archived files, and both solvers find the
+  same proven haul and the same value for every origin. FX-TWIN-HAUL-01: a wrong value, a plan that is not the least,
+  tons that do not add up, a file with other bytes and a price table with other columns are each caught.
 
 # APPENDICES
 

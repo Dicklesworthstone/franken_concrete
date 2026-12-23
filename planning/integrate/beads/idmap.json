@@ -482,5 +482,7 @@
 "BD-110/GATE-TWIN-LOAD-01#0": "fcb-u4k.41.1",
 "BD-111/GATE-TWIN-KILN-01#0": "fcb-u4k.42.1",
 "BD-112": "fcb-ck3y",
-"BD-112/GATE-TWIN-WX-01#0": "fcb-ck3y.1"
+"BD-112/GATE-TWIN-WX-01#0": "fcb-ck3y.1",
+"BD-113": "fcb-u4k.43",
+"BD-113/GATE-TWIN-HAUL-01#0": "fcb-u4k.43.1"
 }

@@ -1,6 +1,6 @@
 {
 "ADR-ATLAS-01": {
-"score": 25.44,
+"score": 25.45,
 "seed": "BD-060",
 "why": "1 ids near its mentions in the plan belong to it; it owns other ATLAS ids; shared terms: edge, edges"
 },
@@ -15,7 +15,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-AUTH-01": {
-"score": 22.32,
+"score": 22.33,
 "seed": "BD-076",
 "why": "4 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: real"
 },
@@ -25,7 +25,7 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: authority"
 },
 "ADR-AUTH-03": {
-"score": 36.74,
+"score": 36.76,
 "seed": "BD-076",
 "why": "6 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: input, rung"
 },
@@ -55,42 +55,42 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids"
 },
 "ADR-AUTH-09": {
-"score": 26.27,
+"score": 26.3,
 "seed": "BD-040",
 "why": "2 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: whole, desk, chain, score"
 },
 "ADR-AUTH-10": {
-"score": 28.17,
+"score": 28.2,
 "seed": "BD-070",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: releasecontract, statuses, capability, four"
 },
 "ADR-BOOKS-01": {
-"score": 13.26,
+"score": 13.28,
 "seed": "BD-082",
 "why": "1 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: fidelity, ledger"
 },
 "ADR-BOOKS-02": {
-"score": 10.11,
+"score": 10.12,
 "seed": "BD-071",
 "why": "1 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: across"
 },
 "ADR-BOOKS-03": {
-"score": 14.83,
+"score": 14.85,
 "seed": "BD-044",
 "why": "1 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: stepped, inventory"
 },
 "ADR-BOOKS-04": {
-"score": 13.22,
+"score": 13.24,
 "seed": "BD-071",
 "why": "1 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: across, status"
 },
 "ADR-BOOKS-05": {
-"score": 18.96,
+"score": 18.98,
 "seed": "BD-044",
 "why": "1 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: election, gain, skill"
 },
 "ADR-BOOKS-06": {
-"score": 80.91,
+"score": 80.97,
 "seed": "BD-082",
 "why": "14 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: facap, treatment, local, pack"
 },
@@ -105,12 +105,12 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: full"
 },
 "ADR-BOOKS-09": {
-"score": 27.76,
+"score": 27.8,
 "seed": "BD-082",
 "why": "3 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: capability, sampled, bridge, rows"
 },
 "ADR-BOOKS-10": {
-"score": 32.39,
+"score": 32.43,
 "seed": "BD-071",
 "why": "4 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: valued, books, change, five"
 },
@@ -120,12 +120,12 @@
 "why": "7 ids near its mentions in the plan belong to it; it owns other BOOKS ids"
 },
 "ADR-CAP-01": {
-"score": 13.67,
+"score": 13.69,
 "seed": "BD-050",
 "why": "1 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: capital, network"
 },
 "ADR-CAP-02": {
-"score": 16.72,
+"score": 16.73,
 "seed": "BD-025",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: valuation"
 },
@@ -135,17 +135,17 @@
 "why": "6 ids near its mentions in the plan belong to it"
 },
 "ADR-CAP-04": {
-"score": 19.39,
+"score": 19.42,
 "seed": "BD-050",
 "why": "2 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: shadow, group, cash"
 },
 "ADR-CAP-05": {
-"score": 38.04,
+"score": 38.08,
 "seed": "BD-050",
 "why": "4 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: interval, tail, draws, paths"
 },
 "ADR-CAP-06": {
-"score": 14.05,
+"score": 14.06,
 "seed": "BD-077",
 "why": "2 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: cone"
 },
@@ -155,17 +155,17 @@
 "why": "3 ids near its mentions in the plan belong to it"
 },
 "ADR-CLAIM-01": {
-"score": 45.24,
+"score": 45.26,
 "seed": "BD-006",
 "why": "8 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: measurand, claim"
 },
 "ADR-CLAIM-02": {
-"score": 26.72,
+"score": 26.73,
 "seed": "BD-006",
 "why": "4 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: measurand"
 },
 "ADR-CLAIM-03": {
-"score": 32.52,
+"score": 32.53,
 "seed": "BD-006",
 "why": "6 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: evidence"
 },
@@ -185,22 +185,22 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other CLAIM ids"
 },
 "ADR-CLAIM-07": {
-"score": 16.52,
+"score": 16.53,
 "seed": "BD-006",
 "why": "2 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: claim"
 },
 "ADR-CLAIM-08": {
-"score": 23.45,
+"score": 23.47,
 "seed": "BD-055",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: conflabel, product, join"
 },
 "ADR-CLAIM-10": {
-"score": 76.52,
+"score": 76.53,
 "seed": "BD-006",
 "why": "17 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: claim"
 },
 "ADR-CO2-01": {
-"score": 24.19,
+"score": 24.21,
 "seed": "BD-071",
 "why": "3 ids near its mentions in the plan belong to it; it owns other CO2 ids; shared terms: carbon, three, types"
 },
@@ -210,7 +210,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-CO2-03": {
-"score": 19.36,
+"score": 19.39,
 "seed": "BD-078",
 "why": "1 ids near its mentions in the plan belong to it; it owns other CO2 ids; shared terms: prospective, committed, realized"
 },
@@ -235,7 +235,7 @@
 "why": "5 ids near its mentions in the plan belong to it; it owns other CONS ids"
 },
 "ADR-CONS-02": {
-"score": 13.33,
+"score": 13.34,
 "seed": "BD-008",
 "why": "1 ids near its mentions in the plan belong to it; it owns other CONS ids; shared terms: water"
 },
@@ -245,7 +245,7 @@
 "why": "lead judgment (HOME in own.py)"
 },
 "ADR-DATA-03": {
-"score": 20.31,
+"score": 20.34,
 "seed": "BD-010",
 "why": "2 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: archiveavailability, archive, source"
 },
@@ -255,7 +255,7 @@
 "why": "lead judgment (HOME in own.py)"
 },
 "ADR-DATA-05": {
-"score": 6.93,
+"score": 6.94,
 "seed": "BD-051",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: typed"
 },
@@ -270,22 +270,22 @@
 "why": "9 ids near its mentions in the plan belong to it; shared terms: pinned"
 },
 "ADR-FAB-02": {
-"score": 48.55,
+"score": 48.57,
 "seed": "BD-047",
 "why": "6 ids near its mentions in the plan belong to it; it owns other FAB ids; shared terms: structured, translation, outbox"
 },
 "ADR-FAB-03": {
-"score": 42.56,
+"score": 42.59,
 "seed": "BD-082",
 "why": "7 ids near its mentions in the plan belong to it; shared terms: facap, treatment, fixture, passes"
 },
 "ADR-FAB-04": {
-"score": 57.86,
+"score": 57.91,
 "seed": "BD-082",
 "why": "10 ids near its mentions in the plan belong to it; shared terms: matrix, maturity, capability, evidence"
 },
 "ADR-FCST-02": {
-"score": 6.77,
+"score": 6.78,
 "seed": "BD-058",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: source"
 },
@@ -295,7 +295,7 @@
 "why": "7 ids near its mentions in the plan belong to it; it owns other FCST ids"
 },
 "ADR-FENCE-01": {
-"score": 22.74,
+"score": 22.76,
 "seed": "BD-037",
 "why": "3 ids near its mentions in the plan belong to it; it owns other FENCE ids; shared terms: rivals, frozen"
 },
@@ -305,7 +305,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-FENCE-04": {
-"score": 41.44,
+"score": 41.45,
 "seed": "BD-046a",
 "why": "7 ids near its mentions in the plan belong to it; it owns other FENCE ids; shared terms: block, restrictivepair"
 },
@@ -330,7 +330,7 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other FQ ids"
 },
 "ADR-FQ-03": {
-"score": 30.73,
+"score": 30.75,
 "seed": "BD-061",
 "why": "5 ids near its mentions in the plan belong to it; it owns other FQ ids; shared terms: masslb, mass"
 },
@@ -345,12 +345,12 @@
 "why": "2 ids near its mentions in the plan belong to it"
 },
 "ADR-GUARD-02": {
-"score": 65.65,
+"score": 65.66,
 "seed": "BD-006",
 "why": "13 ids near its mentions in the plan belong to it; shared terms: stack, determinations"
 },
 "ADR-GUARD-03": {
-"score": 44.06,
+"score": 44.09,
 "seed": "BD-013",
 "why": "8 ids near its mentions in the plan belong to it; shared terms: exits, effect, unknown"
 },
@@ -360,22 +360,22 @@
 "why": "12 ids near its mentions in the plan belong to it"
 },
 "ADR-GUARD-05": {
-"score": 59.94,
+"score": 59.67,
 "seed": "BD-006",
 "why": "12 ids near its mentions in the plan belong to it; shared terms: origin, refuses"
 },
 "ADR-GYM-01": {
-"score": 16.73,
+"score": 16.74,
 "seed": "BD-017a",
 "why": "3 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: frozen"
 },
 "ADR-GYM-02": {
-"score": 13.67,
+"score": 13.7,
 "seed": "BD-014",
 "why": "1 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: user, sealer, fconc"
 },
 "ADR-GYM-03": {
-"score": 25.45,
+"score": 25.47,
 "seed": "BD-017a",
 "why": "4 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: interpreter, frozen"
 },
@@ -390,7 +390,7 @@
 "why": "3 ids near its mentions in the plan belong to it"
 },
 "ADR-GYM-06": {
-"score": 23.62,
+"score": 23.63,
 "seed": "BD-054",
 "why": "5 ids near its mentions in the plan belong to it; shared terms: exposure"
 },
@@ -405,12 +405,12 @@
 "why": "8 ids near its mentions in the plan belong to it; it owns other GYM ids"
 },
 "ADR-GYM-10": {
-"score": 21.38,
+"score": 21.41,
 "seed": "BD-064",
 "why": "3 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: inventory, terminal, complete"
 },
 "ADR-GYM-11": {
-"score": 25.57,
+"score": 25.6,
 "seed": "BD-026",
 "why": "4 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: audit, typed, control"
 },
@@ -430,12 +430,12 @@
 "why": "13 ids near its mentions in the plan belong to it; it owns other GYM ids"
 },
 "ADR-GYM-16": {
-"score": 32.19,
+"score": 32.23,
 "seed": "BD-029",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: confirmation, dispatcher, micro, drum"
 },
 "ADR-GYM-17": {
-"score": 20.72,
+"score": 20.73,
 "seed": "BD-025",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: estimators"
 },
@@ -445,7 +445,7 @@
 "why": "10 ids near its mentions in the plan belong to it"
 },
 "ADR-GYM-20": {
-"score": 49.05,
+"score": 49.07,
 "seed": "BD-026",
 "why": "10 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: foil, control"
 },
@@ -460,12 +460,12 @@
 "why": "10 ids near its mentions in the plan belong to it"
 },
 "ADR-ID-02": {
-"score": 27.65,
+"score": 27.66,
 "seed": "BD-007",
 "why": "5 ids near its mentions in the plan belong to it; shared terms: aliases, dated"
 },
 "ADR-ID-03": {
-"score": 33.44,
+"score": 33.45,
 "seed": "BD-007",
 "why": "6 ids near its mentions in the plan belong to it; shared terms: canonical, ticket"
 },
@@ -485,7 +485,7 @@
 "why": "11 ids near its mentions in the plan belong to it"
 },
 "ADR-ID-07": {
-"score": 19.62,
+"score": 19.63,
 "seed": "BD-007",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: dated"
 },
@@ -500,7 +500,7 @@
 "why": "5 ids near its mentions in the plan belong to it; it owns other KILN ids"
 },
 "ADR-KILN-02": {
-"score": 16.85,
+"score": 16.86,
 "seed": "BD-038",
 "why": "2 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: campaign, band"
 },
@@ -510,27 +510,27 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other KILN ids"
 },
 "ADR-KILN-04": {
-"score": 15.97,
+"score": 15.98,
 "seed": "BD-038",
 "why": "3 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: plus"
 },
 "ADR-KILN-05": {
-"score": 15.72,
+"score": 15.73,
 "seed": "BD-038",
 "why": "3 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: claim"
 },
 "ADR-KILN-06": {
-"score": 36.47,
+"score": 36.49,
 "seed": "BD-062",
 "why": "6 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: element, balance, species"
 },
 "ADR-KILN-07": {
-"score": 16.13,
+"score": 16.14,
 "seed": "BD-038",
 "why": "3 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: terminal"
 },
 "ADR-KILN-08": {
-"score": 41.25,
+"score": 41.27,
 "seed": "BD-038",
 "why": "8 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: bounded, campaign"
 },
@@ -540,7 +540,7 @@
 "why": "10 ids near its mentions in the plan belong to it; it owns other KILN ids"
 },
 "ADR-LEDGER-01": {
-"score": 22.43,
+"score": 22.44,
 "seed": "BD-008",
 "why": "4 ids near its mentions in the plan belong to it; it owns other LEDGER ids; shared terms: projections"
 },
@@ -555,7 +555,7 @@
 "why": "5 ids near its mentions in the plan belong to it; it owns other LEDGER ids"
 },
 "ADR-LEDGER-04": {
-"score": 23.3,
+"score": 23.31,
 "seed": "BD-008",
 "why": "5 ids near its mentions in the plan belong to it; it owns other LEDGER ids; shared terms: record"
 },
@@ -565,12 +565,12 @@
 "why": "7 ids near its mentions in the plan belong to it; it owns other LEDGER ids"
 },
 "ADR-MAT-01": {
-"score": 16.55,
+"score": 16.56,
 "seed": "BD-024",
 "why": "2 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: sealed, family"
 },
 "ADR-MAT-02": {
-"score": 35.93,
+"score": 35.97,
 "seed": "BD-024",
 "why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: axes, strength, array, truth"
 },
@@ -580,17 +580,17 @@
 "why": "2 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: strength"
 },
 "ADR-MAT-04": {
-"score": 22.72,
+"score": 22.73,
 "seed": "BD-067",
 "why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: dosage"
 },
 "ADR-MAT-05": {
-"score": 11.34,
+"score": 11.36,
 "seed": "BD-073",
 "why": "1 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: fresh, state"
 },
 "ADR-MAT-06": {
-"score": 14.72,
+"score": 14.73,
 "seed": "BD-024",
 "why": "2 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: axis"
 },
@@ -610,7 +610,7 @@
 "why": "5 ids near its mentions in the plan belong to it; it owns other MAT ids"
 },
 "ADR-MAT-13": {
-"score": 28.78,
+"score": 28.82,
 "seed": "BD-073",
 "why": "3 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: irreversible, reversible, fresh, state"
 },
@@ -620,7 +620,7 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids"
 },
 "ADR-MATDB-01": {
-"score": 29.19,
+"score": 29.21,
 "seed": "BD-084",
 "why": "5 ids near its mentions in the plan belong to it; it owns other MATDB ids; shared terms: oracle, data"
 },
@@ -630,7 +630,7 @@
 "why": "6 ids near its mentions in the plan belong to it; it owns other MATDB ids"
 },
 "ADR-MATDB-03": {
-"score": 60.01,
+"score": 60.05,
 "seed": "BD-084",
 "why": "9 ids near its mentions in the plan belong to it; it owns other MATDB ids; shared terms: reconv, consume, fsim, frankensim"
 },
@@ -640,7 +640,7 @@
 "why": "26 ids near its mentions in the plan belong to it; it owns other MATDB ids"
 },
 "ADR-MATDB-05": {
-"score": 107.62,
+"score": 107.63,
 "seed": "BD-084",
 "why": "25 ids near its mentions in the plan belong to it; it owns other MATDB ids; shared terms: stays"
 },
@@ -655,12 +655,12 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other MILL ids"
 },
 "ADR-MKT-01": {
-"score": 23.16,
+"score": 23.19,
 "seed": "BD-078",
 "why": "2 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: demand, allocation, scope"
 },
 "ADR-MKT-02": {
-"score": 24.72,
+"score": 24.73,
 "seed": "BD-078",
 "why": "4 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: demand"
 },
@@ -670,22 +670,22 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other MKT ids"
 },
 "ADR-MKT-04": {
-"score": 20.77,
+"score": 20.8,
 "seed": "BD-037",
 "why": "1 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: commercial, pricing, desk"
 },
 "ADR-MKT-05": {
-"score": 22.16,
+"score": 22.18,
 "seed": "BD-078",
 "why": "1 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: demand, nested, slot"
 },
 "ADR-MKT-06": {
-"score": 23.65,
+"score": 23.66,
 "seed": "BD-078",
 "why": "3 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: balances, orthogonal"
 },
 "ADR-MKT-07": {
-"score": 20.05,
+"score": 20.07,
 "seed": "BD-037",
 "why": "2 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: quote, order"
 },
@@ -695,12 +695,12 @@
 "why": "2 ids near its mentions in the plan belong to it"
 },
 "ADR-PRE-01": {
-"score": 25.64,
+"score": 25.65,
 "seed": "BD-046",
 "why": "3 ids near its mentions in the plan belong to it; it owns other PRE ids; shared terms: release"
 },
 "ADR-PRE-02": {
-"score": 40.03,
+"score": 40.07,
 "seed": "BD-046",
 "why": "3 ids near its mentions in the plan belong to it; it owns other PRE ids; shared terms: precast, prior, court, target"
 },
@@ -710,7 +710,7 @@
 "why": "2 ids near its mentions in the plan belong to it; it owns other PRE ids"
 },
 "ADR-PROG-01": {
-"score": 23.62,
+"score": 23.63,
 "seed": "BD-025",
 "why": "5 ids near its mentions in the plan belong to it; shared terms: exposure"
 },
@@ -725,32 +725,32 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-PROG-04": {
-"score": 6.95,
+"score": 6.97,
 "seed": "BD-037",
 "why": "shared terms: provenance, model"
 },
 "ADR-PROG-05": {
-"score": 8.72,
+"score": 8.73,
 "seed": "BD-040",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: configartifact"
 },
 "ADR-PROG-07": {
-"score": 8.74,
+"score": 8.76,
 "seed": "BD-037",
 "why": "shared terms: rivals, frozen"
 },
 "ADR-PROG-08": {
-"score": 9.08,
+"score": 9.11,
 "seed": "BD-071",
 "why": "shared terms: classes, change, three"
 },
 "ADR-PROG-09": {
-"score": 9.77,
+"score": 9.8,
 "seed": "BD-062",
 "why": "shared terms: valued, status, three"
 },
 "ADR-PROG-10": {
-"score": 10.95,
+"score": 10.82,
 "seed": "BD-074",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: dual, value"
 },
@@ -760,22 +760,22 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-PROG-13": {
-"score": 15.7,
+"score": 15.73,
 "seed": "BD-011",
 "why": "shared terms: runtime, main, stable, core"
 },
 "ADR-QUAL-01": {
-"score": 15.33,
+"score": 15.34,
 "seed": "BD-066",
 "why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: quality"
 },
 "ADR-QUAL-02": {
-"score": 15.62,
+"score": 15.63,
 "seed": "BD-066",
 "why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: exposure"
 },
 "ADR-QUAL-03": {
-"score": 15.62,
+"score": 15.63,
 "seed": "BD-086",
 "why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: variance"
 },
@@ -785,7 +785,7 @@
 "why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids"
 },
 "ADR-QUAL-05": {
-"score": 24.77,
+"score": 24.8,
 "seed": "BD-086",
 "why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: unadopted, unverified, spec"
 },
@@ -795,7 +795,7 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: acceptance"
 },
 "ADR-QUAL-07": {
-"score": 40.05,
+"score": 40.07,
 "seed": "BD-015",
 "why": "7 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: acceptance, branch"
 },
@@ -810,12 +810,12 @@
 "why": "6 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: acceptance"
 },
 "ADR-QUAL-11": {
-"score": 23.67,
+"score": 23.7,
 "seed": "BD-066",
 "why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: consequence, exposure, quality"
 },
 "ADR-QUAL-12": {
-"score": 39.13,
+"score": 39.15,
 "seed": "BD-066",
 "why": "7 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: series, before"
 },
@@ -845,7 +845,7 @@
 "why": "2 ids near its mentions in the plan belong to it; it owns other RAW ids"
 },
 "ADR-RAW-05": {
-"score": 14.74,
+"score": 14.75,
 "seed": "BD-038",
 "why": "1 ids near its mentions in the plan belong to it; it owns other RAW ids; shared terms: kiln, registered"
 },
@@ -860,7 +860,7 @@
 "why": "5 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: logic"
 },
 "ADR-REG-03": {
-"score": 17.32,
+"score": 17.33,
 "seed": "BD-035",
 "why": "3 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: verdict"
 },
@@ -870,7 +870,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-REG-05": {
-"score": 36.06,
+"score": 36.08,
 "seed": "BD-035",
 "why": "5 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: jurisdiction, naics, owner"
 },
@@ -890,17 +890,17 @@
 "why": "6 ids near its mentions in the plan belong to it"
 },
 "ADR-RMX-02": {
-"score": 26.32,
+"score": 26.33,
 "seed": "BD-037",
 "why": "6 ids near its mentions in the plan belong to it; shared terms: real"
 },
 "ADR-RMX-03": {
-"score": 31.33,
+"score": 31.34,
 "seed": "BD-037",
 "why": "7 ids near its mentions in the plan belong to it; shared terms: order"
 },
 "ADR-RMX-04": {
-"score": 28.55,
+"score": 28.56,
 "seed": "BD-022",
 "why": "5 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: load, unknown"
 },
@@ -910,12 +910,12 @@
 "why": "5 ids near its mentions in the plan belong to it; it owns other RMX ids"
 },
 "ADR-RMX-06": {
-"score": 30.34,
+"score": 30.36,
 "seed": "BD-022",
 "why": "5 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: returned, load"
 },
 "ADR-RMX-07": {
-"score": 26.72,
+"score": 26.73,
 "seed": "BD-022",
 "why": "5 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: tick"
 },
@@ -925,7 +925,7 @@
 "why": "5 ids near its mentions in the plan belong to it; it owns other RMX ids"
 },
 "ADR-RMX-09": {
-"score": 14.8,
+"score": 14.82,
 "seed": "BD-029",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: pilot, dispatch"
 },
@@ -935,12 +935,12 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-RMX-11": {
-"score": 17.52,
+"score": 17.54,
 "seed": "BD-041",
 "why": "1 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: leakage, reconciler, data"
 },
 "ADR-RMX-12": {
-"score": 13.33,
+"score": 13.34,
 "seed": "BD-067",
 "why": "2 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: water"
 },
@@ -955,17 +955,17 @@
 "why": "8 ids near its mentions in the plan belong to it; it owns other RMX ids"
 },
 "ADR-RMX-16": {
-"score": 10.77,
+"score": 10.78,
 "seed": "BD-037",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: decision"
 },
 "ADR-RMX-17": {
-"score": 22.77,
+"score": 22.78,
 "seed": "BD-037",
 "why": "5 ids near its mentions in the plan belong to it; shared terms: time"
 },
 "ADR-SCM-02": {
-"score": 22.55,
+"score": 22.56,
 "seed": "BD-038",
 "why": "3 ids near its mentions in the plan belong to it; it owns other SCM ids; shared terms: qualification, claim"
 },
@@ -975,17 +975,17 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other SCM ids"
 },
 "ADR-SCM-06": {
-"score": 37.06,
+"score": 37.08,
 "seed": "BD-081",
 "why": "5 ids near its mentions in the plan belong to it; it owns other SCM ids; shared terms: investments, transformation, network"
 },
 "ADR-SILO-01": {
-"score": 63.09,
+"score": 63.14,
 "seed": "BD-038",
 "why": "8 ids near its mentions in the plan belong to it; it owns other SILO ids; shared terms: accessible, intervals, members, silo"
 },
 "ADR-SILO-02": {
-"score": 42.14,
+"score": 42.16,
 "seed": "BD-038",
 "why": "6 ids near its mentions in the plan belong to it; it owns other SILO ids; shared terms: silo, claim"
 },
@@ -995,22 +995,22 @@
 "why": "6 ids near its mentions in the plan belong to it; it owns other SILO ids"
 },
 "ADR-SUB-01": {
-"score": 18.42,
+"score": 18.44,
 "seed": "BD-011",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: main, crates, source"
 },
 "ADR-SUB-02": {
-"score": 87.7,
+"score": 87.73,
 "seed": "BD-011",
 "why": "18 ids near its mentions in the plan belong to it; shared terms: rust, main, stable, core"
 },
 "ADR-SUB-03": {
-"score": 60.72,
+"score": 60.73,
 "seed": "BD-011",
 "why": "14 ids near its mentions in the plan belong to it; shared terms: runtime"
 },
 "ADR-SUB-04": {
-"score": 13.19,
+"score": 13.21,
 "seed": "BD-061",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: closure, pinned"
 },
@@ -1020,17 +1020,17 @@
 "why": "2 ids near its mentions in the plan belong to it"
 },
 "ADR-SUB-07": {
-"score": 14.93,
+"score": 14.94,
 "seed": "BD-008",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: kernels"
 },
 "ADR-SUB-08": {
-"score": 17.7,
+"score": 17.72,
 "seed": "BD-011",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: agent, closure"
 },
 "ADR-SUB-09": {
-"score": 20.74,
+"score": 20.76,
 "seed": "BD-008",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: fsql, fsqlite"
 },
@@ -1040,7 +1040,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-SUB-11": {
-"score": 32.48,
+"score": 32.52,
 "seed": "BD-061",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: closures, production, release, test"
 },
@@ -1050,7 +1050,7 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other SUITE ids"
 },
 "ADR-SURF-01": {
-"score": 48.88,
+"score": 48.91,
 "seed": "BD-032",
 "why": "10 ids near its mentions in the plan belong to it; shared terms: robot, docs, registry"
 },
@@ -1060,12 +1060,12 @@
 "why": "9 ids near its mentions in the plan belong to it"
 },
 "ADR-SURF-03": {
-"score": 18.47,
+"score": 18.49,
 "seed": "BD-004",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: flags, states, effect"
 },
 "ADR-SURF-04": {
-"score": 24.15,
+"score": 24.16,
 "seed": "BD-013",
 "why": "5 ids near its mentions in the plan belong to it; shared terms: registry"
 },
@@ -1075,12 +1075,12 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-TERM-01": {
-"score": 28.72,
+"score": 28.73,
 "seed": "BD-038",
 "why": "3 ids near its mentions in the plan belong to it; it owns other TERM ids; shared terms: transit"
 },
 "ADR-TERM-02": {
-"score": 35.65,
+"score": 35.66,
 "seed": "BD-038",
 "why": "4 ids near its mentions in the plan belong to it; it owns other TERM ids; shared terms: demurrage, clock"
 },
@@ -1095,12 +1095,12 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other TERM ids"
 },
 "ADR-TERM-05": {
-"score": 38.28,
+"score": 38.31,
 "seed": "BD-038",
 "why": "4 ids near its mentions in the plan belong to it; it owns other TERM ids; shared terms: scored, known, terminal"
 },
 "ADR-TERM-06": {
-"score": 74.93,
+"score": 74.94,
 "seed": "BD-038",
 "why": "15 ids near its mentions in the plan belong to it; it owns other TERM ids; shared terms: terminal"
 },
@@ -1115,27 +1115,27 @@
 "why": "lead judgment (HOME in own.py)"
 },
 "ADR-TWIN-04": {
-"score": 40.82,
+"score": 40.78,
 "seed": "BD-042",
 "why": "7 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: delivered, multimodal, cost"
 },
 "ADR-TWIN-06": {
-"score": 20.86,
+"score": 20.8,
 "seed": "BD-042",
 "why": "5 ids near its mentions in the plan belong to it; it owns other TWIN ids"
 },
 "ADR-TWIN-07": {
-"score": 48.86,
+"score": 48.8,
 "seed": "BD-079",
 "why": "12 ids near its mentions in the plan belong to it; it owns other TWIN ids"
 },
 "ADR-UNIT-01": {
-"score": 58.8,
+"score": 58.82,
 "seed": "BD-005",
 "why": "10 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: money, exact"
 },
 "ADR-UNIT-02": {
-"score": 28.72,
+"score": 28.73,
 "seed": "BD-005",
 "why": "3 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: bases"
 },
@@ -1145,7 +1145,7 @@
 "why": "lead judgment (HOME in own.py)"
 },
 "ADR-UNIT-04": {
-"score": 27.62,
+"score": 27.63,
 "seed": "BD-005",
 "why": "3 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: basis"
 },
@@ -1155,7 +1155,7 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other UNIT ids"
 },
 "ADR-UNIT-06": {
-"score": 27.62,
+"score": 27.63,
 "seed": "BD-005",
 "why": "3 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: basis"
 },
@@ -1165,12 +1165,12 @@
 "why": "1 ids near its mentions in the plan belong to it; it owns other UNIT ids"
 },
 "ADR-UNIT-10": {
-"score": 42.75,
+"score": 42.78,
 "seed": "BD-005",
 "why": "5 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: quantity, units, core"
 },
 "ADR-UNIT-11": {
-"score": 24.34,
+"score": 24.36,
 "seed": "BD-005",
 "why": "1 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: money, basis"
 },
@@ -1185,22 +1185,22 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "ADR-WEDGE-01": {
-"score": 21.21,
+"score": 21.25,
 "seed": "BD-004",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: main, crates, ingest, through"
 },
 "BET-B1-2": {
-"score": 24.98,
+"score": 25.0,
 "seed": "BD-011",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: main, stable, core"
 },
 "BET-B1-7": {
-"score": 18.72,
+"score": 18.73,
 "seed": "BD-011",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: runtime"
 },
 "BET-DATA-1": {
-"score": 20.47,
+"score": 20.34,
 "seed": "BD-010",
 "why": "2 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: differential, archive, loss"
 },
@@ -1210,12 +1210,12 @@
 "why": "6 ids near its mentions in the plan belong to it; it owns other GYM ids"
 },
 "BET-GYM-2": {
-"score": 23.45,
+"score": 23.47,
 "seed": "BD-037",
 "why": "2 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: bundle, frozen"
 },
 "BET-GYM-3": {
-"score": 21.62,
+"score": 21.63,
 "seed": "BD-029",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: confirmation"
 },
@@ -1225,17 +1225,17 @@
 "why": "lead judgment (HOME in own.py)"
 },
 "BL-C1": {
-"score": 3.33,
+"score": 3.34,
 "seed": "BD-028",
 "why": "shared terms: price"
 },
 "BL-C5": {
-"score": 10.57,
+"score": 10.6,
 "seed": "BD-037",
 "why": "shared terms: pricing, model, cost"
 },
 "BL-C8": {
-"score": 19.36,
+"score": 19.38,
 "seed": "BD-037",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: frozen, model"
 },
@@ -1245,12 +1245,12 @@
 "why": "4 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-102": {
-"score": 7.33,
+"score": 7.34,
 "seed": "BD-022",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: late"
 },
 "FCONC-REF-103": {
-"score": 30.72,
+"score": 30.73,
 "seed": "BD-022",
 "why": "6 ids near its mentions in the plan belong to it; shared terms: indeterminate"
 },
@@ -1260,12 +1260,12 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-105": {
-"score": 6.55,
+"score": 6.56,
 "seed": "BD-022",
 "why": "shared terms: limit, unknown"
 },
 "FCONC-REF-106": {
-"score": 12.72,
+"score": 12.73,
 "seed": "BD-066",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: specimen"
 },
@@ -1295,12 +1295,12 @@
 "why": "13 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-112": {
-"score": 3.62,
+"score": 3.63,
 "seed": "BD-066",
 "why": "shared terms: exposure"
 },
 "FCONC-REF-113": {
-"score": 3.11,
+"score": 3.12,
 "seed": "BD-069",
 "why": "shared terms: scope"
 },
@@ -1320,17 +1320,17 @@
 "why": "2 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-117": {
-"score": 11.62,
+"score": 11.63,
 "seed": "BD-066",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: assignment"
 },
 "FCONC-REF-118": {
-"score": 3.33,
+"score": 3.34,
 "seed": "BD-067",
 "why": "shared terms: water"
 },
 "FCONC-REF-119": {
-"score": 2.93,
+"score": 2.94,
 "seed": "BD-021",
 "why": "shared terms: fresh"
 },
@@ -1510,7 +1510,7 @@
 "why": "1 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-161": {
-"score": 13.33,
+"score": 13.34,
 "seed": "BD-056",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: cross"
 },
@@ -1530,7 +1530,7 @@
 "why": "1 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-167": {
-"score": 11.62,
+"score": 11.63,
 "seed": "BD-005",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: unit"
 },
@@ -1540,7 +1540,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-169": {
-"score": 2.77,
+"score": 2.78,
 "seed": "BD-056",
 "why": "shared terms: time"
 },
@@ -1555,7 +1555,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-173": {
-"score": 9.44,
+"score": 9.45,
 "seed": "BD-056",
 "why": "shared terms: quantizationevent, rounding"
 },
@@ -1565,12 +1565,12 @@
 "why": "10 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-176": {
-"score": 7.33,
+"score": 7.34,
 "seed": "BD-038",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: scenario"
 },
 "FCONC-REF-177": {
-"score": 22.52,
+"score": 22.53,
 "seed": "BD-038",
 "why": "5 ids near its mentions in the plan belong to it; shared terms: claim"
 },
@@ -1600,12 +1600,12 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-183": {
-"score": 8.72,
+"score": 8.73,
 "seed": "BD-019",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: fuels"
 },
 "FCONC-REF-184": {
-"score": 7.62,
+"score": 7.63,
 "seed": "BD-062",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: species"
 },
@@ -1615,17 +1615,17 @@
 "why": "1 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-186": {
-"score": 16.08,
+"score": 16.1,
 "seed": "BD-038",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: accessible, beyond, bound"
 },
 "FCONC-REF-187": {
-"score": 38.52,
+"score": 38.53,
 "seed": "BD-038",
 "why": "9 ids near its mentions in the plan belong to it; shared terms: claim"
 },
 "FCONC-REF-188": {
-"score": 15.11,
+"score": 15.12,
 "seed": "BD-038",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: mass"
 },
@@ -1665,7 +1665,7 @@
 "why": "shared terms: clause"
 },
 "FCONC-REF-196": {
-"score": 2.93,
+"score": 2.94,
 "seed": "BD-073",
 "why": "shared terms: fresh"
 },
@@ -1675,7 +1675,7 @@
 "why": "it is the primary bead for plan \u00a718"
 },
 "FCONC-REF-198": {
-"score": 3.33,
+"score": 3.34,
 "seed": "BD-024",
 "why": "shared terms: water"
 },
@@ -1685,7 +1685,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-201": {
-"score": 6.72,
+"score": 6.73,
 "seed": "BD-055",
 "why": "it is mentioned in a section this bead implements; shared terms: transform"
 },
@@ -1710,7 +1710,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-206": {
-"score": 2.77,
+"score": 2.78,
 "seed": "BD-056",
 "why": "shared terms: time"
 },
@@ -1730,7 +1730,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-210": {
-"score": 3.62,
+"score": 3.63,
 "seed": "BD-007",
 "why": "shared terms: limit"
 },
@@ -1745,22 +1745,22 @@
 "why": "2 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-213": {
-"score": 8.72,
+"score": 8.73,
 "seed": "BD-008",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: attribution"
 },
 "FCONC-REF-214": {
-"score": 11.16,
+"score": 11.19,
 "seed": "BD-009",
 "why": "shared terms: counted, registration, before"
 },
 "FCONC-REF-216": {
-"score": 4.72,
+"score": 4.73,
 "seed": "BD-006",
 "why": "shared terms: measurand"
 },
 "FCONC-REF-217": {
-"score": 2.93,
+"score": 2.94,
 "seed": "BD-009",
 "why": "shared terms: lanes"
 },
@@ -1850,7 +1850,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-235": {
-"score": 26.01,
+"score": 26.02,
 "seed": "BD-006",
 "why": "6 ids near its mentions in the plan belong to it; shared terms: fails"
 },
@@ -1860,12 +1860,12 @@
 "why": "2 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-237": {
-"score": 18.72,
+"score": 18.73,
 "seed": "BD-056",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: civil"
 },
 "FCONC-REF-238": {
-"score": 21.36,
+"score": 21.38,
 "seed": "BD-056",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: fold, rule"
 },
@@ -1895,27 +1895,27 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-245": {
-"score": 3.11,
+"score": 3.12,
 "seed": "BD-056",
 "why": "shared terms: change"
 },
 "FCONC-REF-246": {
-"score": 2.32,
+"score": 2.33,
 "seed": "BD-009",
 "why": "shared terms: test"
 },
 "FCONC-REF-247": {
-"score": 2.52,
+"score": 2.53,
 "seed": "BD-006",
 "why": "shared terms: evidence"
 },
 "FCONC-REF-248": {
-"score": 2.64,
+"score": 2.65,
 "seed": "BD-009",
 "why": "shared terms: rule"
 },
 "FCONC-REF-249": {
-"score": 6.52,
+"score": 6.53,
 "seed": "BD-006",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: claim"
 },
@@ -1925,7 +1925,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-251": {
-"score": 21.44,
+"score": 21.45,
 "seed": "BD-003",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: hifld, nwis"
 },
@@ -1945,7 +1945,7 @@
 "why": "7 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-257": {
-"score": 22.52,
+"score": 22.53,
 "seed": "BD-010",
 "why": "5 ids near its mentions in the plan belong to it; shared terms: lane"
 },
@@ -1965,7 +1965,7 @@
 "why": "6 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-271": {
-"score": 26.52,
+"score": 26.53,
 "seed": "BD-010",
 "why": "6 ids near its mentions in the plan belong to it; shared terms: lane"
 },
@@ -1990,7 +1990,7 @@
 "why": "1 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-305": {
-"score": 4.72,
+"score": 4.73,
 "seed": "BD-076",
 "why": "shared terms: mandate"
 },
@@ -2000,7 +2000,7 @@
 "why": "4 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-308": {
-"score": 2.64,
+"score": 2.65,
 "seed": "BD-070",
 "why": "shared terms: release"
 },
@@ -2010,12 +2010,12 @@
 "why": "15 ids near its mentions in the plan belong to it; shared terms: authority"
 },
 "FCONC-REF-315": {
-"score": 18.06,
+"score": 18.09,
 "seed": "BD-040",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: outcome, effect, unknown"
 },
 "FCONC-REF-316": {
-"score": 2.32,
+"score": 2.33,
 "seed": "BD-076",
 "why": "shared terms: real"
 },
@@ -2035,22 +2035,22 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-325": {
-"score": 4.72,
+"score": 4.73,
 "seed": "BD-046b",
 "why": "shared terms: verb"
 },
 "FCONC-REF-326": {
-"score": 4.72,
+"score": 4.73,
 "seed": "BD-046b",
 "why": "shared terms: ratification"
 },
 "FCONC-REF-327": {
-"score": 2.93,
+"score": 2.94,
 "seed": "BD-040",
 "why": "shared terms: unknown"
 },
 "FCONC-REF-328": {
-"score": 16.77,
+"score": 16.78,
 "seed": "BD-031",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: time"
 },
@@ -2090,12 +2090,12 @@
 "why": "1 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-337": {
-"score": 4.72,
+"score": 4.73,
 "seed": "BD-040",
 "why": "shared terms: configartifact"
 },
 "FCONC-REF-338": {
-"score": 4.72,
+"score": 4.73,
 "seed": "BD-046b",
 "why": "shared terms: verb"
 },
@@ -2105,7 +2105,7 @@
 "why": "9 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-341": {
-"score": 22.34,
+"score": 22.36,
 "seed": "BD-070",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: releasecontract, capability"
 },
@@ -2115,17 +2115,17 @@
 "why": "2 ids near its mentions in the plan belong to it; shared terms: rung"
 },
 "FCONC-REF-343": {
-"score": 27.16,
+"score": 27.19,
 "seed": "BD-076",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: compiled, domain, outside"
 },
 "FCONC-REF-400": {
-"score": 7.24,
+"score": 7.26,
 "seed": "BD-006",
 "why": "shared terms: flag, claim"
 },
 "FCONC-REF-401": {
-"score": 22.72,
+"score": 22.73,
 "seed": "BD-006",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: stack"
 },
@@ -2135,7 +2135,7 @@
 "why": "2 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-403": {
-"score": 2.52,
+"score": 2.53,
 "seed": "BD-006",
 "why": "shared terms: claim"
 },
@@ -2155,7 +2155,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-407": {
-"score": 6.14,
+"score": 5.87,
 "seed": "BD-006",
 "why": "shared terms: origin, evidence"
 },
@@ -2170,7 +2170,7 @@
 "why": "2 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-410": {
-"score": 2.77,
+"score": 2.78,
 "seed": "BD-009",
 "why": "shared terms: forecast"
 },
@@ -2235,7 +2235,7 @@
 "why": "it is the primary bead for plan \u00a726"
 },
 "FCONC-REF-450": {
-"score": 4.72,
+"score": 4.73,
 "seed": "BD-068",
 "why": "shared terms: solver"
 },
@@ -2245,12 +2245,12 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-452": {
-"score": 2.32,
+"score": 2.33,
 "seed": "BD-060",
 "why": "shared terms: registered"
 },
 "FCONC-REF-453": {
-"score": 3.62,
+"score": 3.63,
 "seed": "BD-068",
 "why": "shared terms: certificate"
 },
@@ -2270,17 +2270,17 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-457": {
-"score": 2.23,
+"score": 2.24,
 "seed": "BD-004",
 "why": "shared terms: check"
 },
 "FCONC-REF-458": {
-"score": 13.62,
+"score": 13.63,
 "seed": "BD-068",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: certificate"
 },
 "FCONC-REF-459": {
-"score": 12.52,
+"score": 12.53,
 "seed": "BD-068",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: claim"
 },
@@ -2310,7 +2310,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-475": {
-"score": 6.64,
+"score": 6.65,
 "seed": "BD-038",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: bound"
 },
@@ -2325,7 +2325,7 @@
 "why": "2 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-478": {
-"score": 36.72,
+"score": 36.73,
 "seed": "BD-038",
 "why": "8 ids near its mentions in the plan belong to it; shared terms: demurrage"
 },
@@ -2335,12 +2335,12 @@
 "why": "2 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-500": {
-"score": 4.72,
+"score": 4.73,
 "seed": "BD-061",
 "why": "shared terms: lock"
 },
 "FCONC-REF-501": {
-"score": 3.62,
+"score": 3.63,
 "seed": "BD-082",
 "why": "shared terms: certificate"
 },
@@ -2355,47 +2355,47 @@
 "why": "3 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-507": {
-"score": 6.8,
+"score": 6.82,
 "seed": "BD-084",
 "why": "shared terms: binary, digest"
 },
 "FCONC-REF-508": {
-"score": 15.88,
+"score": 15.91,
 "seed": "BD-047",
 "why": "shared terms: signal, timeout, pair, pinned"
 },
 "FCONC-REF-509": {
-"score": 7.65,
+"score": 7.66,
 "seed": "BD-047",
 "why": "shared terms: intent, bytes"
 },
 "FCONC-REF-510": {
-"score": 6.8,
+"score": 6.82,
 "seed": "BD-011",
 "why": "shared terms: main, closure"
 },
 "FCONC-REF-511": {
-"score": 6.8,
+"score": 6.82,
 "seed": "BD-011",
 "why": "shared terms: main, source"
 },
 "FCONC-REF-512": {
-"score": 8.05,
+"score": 8.07,
 "seed": "BD-011",
 "why": "shared terms: feature, main"
 },
 "FCONC-REF-513": {
-"score": 6.95,
+"score": 6.97,
 "seed": "BD-011",
 "why": "shared terms: crate, core"
 },
 "FCONC-REF-514": {
-"score": 39.72,
+"score": 39.75,
 "seed": "BD-011",
 "why": "7 ids near its mentions in the plan belong to it; shared terms: crate, core, closure"
 },
 "FCONC-REF-515": {
-"score": 14.09,
+"score": 14.12,
 "seed": "BD-011",
 "why": "shared terms: crate, feature, main, fconc"
 },
@@ -2405,12 +2405,12 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-517": {
-"score": 9.57,
+"score": 9.6,
 "seed": "BD-061",
 "why": "shared terms: lock, digest, exact"
 },
 "FCONC-REF-518": {
-"score": 6.8,
+"score": 6.82,
 "seed": "BD-011",
 "why": "shared terms: crate, closure"
 },
@@ -2420,27 +2420,27 @@
 "why": "it is the primary bead for plan \u00a730"
 },
 "FCONC-REF-521": {
-"score": 2.77,
+"score": 2.78,
 "seed": "BD-061",
 "why": "shared terms: digest"
 },
 "FCONC-REF-522": {
-"score": 8.05,
+"score": 8.07,
 "seed": "BD-011",
 "why": "shared terms: crate, main"
 },
 "FCONC-REF-523": {
-"score": 7.71,
+"score": 7.74,
 "seed": "BD-011",
 "why": "shared terms: agent, closure, fconc"
 },
 "FCONC-REF-524": {
-"score": 52.48,
+"score": 52.52,
 "seed": "BD-061",
 "why": "8 ids near its mentions in the plan belong to it; shared terms: production, unstable, closure, release"
 },
 "FCONC-REF-525": {
-"score": 44.44,
+"score": 44.48,
 "seed": "BD-011",
 "why": "7 ids near its mentions in the plan belong to it; shared terms: reviewed, feature, target, source"
 },
@@ -2450,27 +2450,27 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-527": {
-"score": 24.82,
+"score": 24.85,
 "seed": "BD-061",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: required, checks, receipt"
 },
 "FCONC-REF-528": {
-"score": 5.55,
+"score": 5.56,
 "seed": "BD-011",
 "why": "shared terms: closure, source"
 },
 "FCONC-REF-531": {
-"score": 8.72,
+"score": 8.73,
 "seed": "BD-004",
 "why": "shared terms: contract"
 },
 "FCONC-REF-532": {
-"score": 8.72,
+"score": 8.73,
 "seed": "BD-004",
 "why": "shared terms: layer"
 },
 "FCONC-REF-533": {
-"score": 14.17,
+"score": 14.19,
 "seed": "BD-004",
 "why": "shared terms: main, crates, after"
 },
@@ -2485,7 +2485,7 @@
 "why": "7 ids near its mentions in the plan belong to it; shared terms: crate"
 },
 "FCONC-REF-540": {
-"score": 3.33,
+"score": 3.34,
 "seed": "BD-018",
 "why": "shared terms: pack"
 },
@@ -2500,12 +2500,12 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-543": {
-"score": 4.72,
+"score": 4.73,
 "seed": "BD-084",
 "why": "shared terms: bond"
 },
 "FCONC-REF-544": {
-"score": 8.72,
+"score": 8.73,
 "seed": "BD-018",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: bogue"
 },
@@ -2520,22 +2520,22 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-547": {
-"score": 4.72,
+"score": 4.73,
 "seed": "BD-084",
 "why": "shared terms: shiftedmobility"
 },
 "FCONC-REF-549": {
-"score": 3.33,
+"score": 3.34,
 "seed": "BD-018",
 "why": "shared terms: pack"
 },
 "FCONC-REF-550": {
-"score": 10.42,
+"score": 10.44,
 "seed": "BD-084",
 "why": "shared terms: fsim, worker, digest"
 },
 "FCONC-REF-551": {
-"score": 12.52,
+"score": 12.53,
 "seed": "BD-068",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: claim"
 },
@@ -2545,7 +2545,7 @@
 "why": "8 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-553": {
-"score": 15.33,
+"score": 15.34,
 "seed": "BD-018",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: pack"
 },
@@ -2555,22 +2555,22 @@
 "why": "2 ids near its mentions in the plan belong to it; shared terms: kiln"
 },
 "FCONC-REF-560": {
-"score": 16.17,
+"score": 16.21,
 "seed": "BD-061",
 "why": "shared terms: copy, schema, sibling, digest"
 },
 "FCONC-REF-561": {
-"score": 3.11,
+"score": 3.12,
 "seed": "BD-061",
 "why": "shared terms: mass"
 },
 "FCONC-REF-562": {
-"score": 5.75,
+"score": 5.77,
 "seed": "BD-082",
 "why": "shared terms: pack, pinned"
 },
 "FCONC-REF-563": {
-"score": 7.65,
+"score": 7.66,
 "seed": "BD-048",
 "why": "shared terms: object, seam"
 },
@@ -2580,7 +2580,7 @@
 "why": "it is the primary bead for plan \u00a735"
 },
 "FCONC-REF-565": {
-"score": 3.11,
+"score": 3.12,
 "seed": "BD-061",
 "why": "shared terms: mass"
 },
@@ -2600,12 +2600,12 @@
 "why": "it is the primary bead for plan \u00a735"
 },
 "FCONC-REF-570": {
-"score": 45.11,
+"score": 45.12,
 "seed": "BD-061",
 "why": "10 ids near its mentions in the plan belong to it; shared terms: mass"
 },
 "FCONC-REF-571": {
-"score": 3.11,
+"score": 3.12,
 "seed": "BD-082",
 "why": "shared terms: outbox"
 },
@@ -2615,12 +2615,12 @@
 "why": "2 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-575": {
-"score": 10.95,
+"score": 10.97,
 "seed": "BD-061",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: schema, suite"
 },
 "FCONC-REF-576": {
-"score": 39.46,
+"score": 39.49,
 "seed": "BD-082",
 "why": "6 ids near its mentions in the plan belong to it; shared terms: treatment, capability, fixture, passes"
 },
@@ -2635,7 +2635,7 @@
 "why": "4 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-605": {
-"score": 2.32,
+"score": 2.33,
 "seed": "BD-025",
 "why": "shared terms: registered"
 },
@@ -2655,7 +2655,7 @@
 "why": "2 ids near its mentions in the plan belong to it; shared terms: parameter"
 },
 "FCONC-REF-609": {
-"score": 2.93,
+"score": 2.94,
 "seed": "BD-064",
 "why": "shared terms: terminal"
 },
@@ -2665,7 +2665,7 @@
 "why": "2 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-611": {
-"score": 21.24,
+"score": 21.26,
 "seed": "BD-026",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: slate, after"
 },
@@ -2680,7 +2680,7 @@
 "why": "3 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-614": {
-"score": 2.64,
+"score": 2.65,
 "seed": "BD-025",
 "why": "shared terms: ledger"
 },
@@ -2690,12 +2690,12 @@
 "why": "shared terms: regret"
 },
 "FCONC-REF-616": {
-"score": 3.62,
+"score": 3.63,
 "seed": "BD-029",
 "why": "shared terms: confirmation"
 },
 "FCONC-REF-618": {
-"score": 18.93,
+"score": 18.94,
 "seed": "BD-025",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: sealer"
 },
@@ -2745,12 +2745,12 @@
 "why": "5 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-633": {
-"score": 127.62,
+"score": 127.63,
 "seed": "BD-025",
 "why": "31 ids near its mentions in the plan belong to it; shared terms: exposure"
 },
 "FCONC-REF-635": {
-"score": 6.73,
+"score": 6.75,
 "seed": "BD-026",
 "why": "shared terms: slate, fails"
 },
@@ -2760,17 +2760,17 @@
 "why": "4 ids near its mentions in the plan belong to it; shared terms: replays"
 },
 "FCONC-REF-637": {
-"score": 22.72,
+"score": 22.73,
 "seed": "BD-064",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: proof"
 },
 "FCONC-REF-638": {
-"score": 10.52,
+"score": 10.53,
 "seed": "BD-066",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: claim"
 },
 "FCONC-REF-639": {
-"score": 21.33,
+"score": 21.34,
 "seed": "BD-025",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: cache"
 },
@@ -2785,12 +2785,12 @@
 "why": "3 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-644": {
-"score": 6.39,
+"score": 6.41,
 "seed": "BD-064",
 "why": "shared terms: admitted, design"
 },
 "FCONC-REF-647": {
-"score": 19.11,
+"score": 19.12,
 "seed": "BD-026",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: dominated"
 },
@@ -3050,17 +3050,17 @@
 "why": "12 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-801": {
-"score": 73.44,
+"score": 73.45,
 "seed": "BD-042",
 "why": "16 ids near its mentions in the plan belong to it; shared terms: bare, identified"
 },
 "FCONC-REF-802": {
-"score": 35.33,
+"score": 35.34,
 "seed": "BD-034",
 "why": "8 ids near its mentions in the plan belong to it; shared terms: capacity"
 },
 "FCONC-REF-804": {
-"score": 74.73,
+"score": 74.68,
 "seed": "BD-042",
 "why": "17 ids near its mentions in the plan belong to it; shared terms: operator, twin"
 },
@@ -3075,7 +3075,7 @@
 "why": "9 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-808": {
-"score": 70.73,
+"score": 70.68,
 "seed": "BD-042",
 "why": "16 ids near its mentions in the plan belong to it; shared terms: draw, twin"
 },
@@ -3090,7 +3090,7 @@
 "why": "37 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-811": {
-"score": 151.33,
+"score": 151.34,
 "seed": "BD-034",
 "why": "37 ids near its mentions in the plan belong to it; shared terms: capacity"
 },
@@ -3120,12 +3120,12 @@
 "why": "12 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-821": {
-"score": 29.24,
+"score": 29.26,
 "seed": "BD-079",
 "why": "5 ids near its mentions in the plan belong to it; shared terms: abstention, recall"
 },
 "FCONC-REF-850": {
-"score": 2.64,
+"score": 2.65,
 "seed": "BD-046",
 "why": "shared terms: release"
 },
@@ -3150,7 +3150,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-855": {
-"score": 12.36,
+"score": 12.39,
 "seed": "BD-046",
 "why": "shared terms: kinetics, precast, target"
 },
@@ -3195,7 +3195,7 @@
 "why": "13 ids near its mentions in the plan belong to it"
 },
 "FCONC-REF-864": {
-"score": 22.72,
+"score": 22.73,
 "seed": "BD-066",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: series"
 },
@@ -3210,7 +3210,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FCONC-REF-867": {
-"score": 3.33,
+"score": 3.34,
 "seed": "BD-067",
 "why": "shared terms: alone"
 },
@@ -3235,7 +3235,7 @@
 "why": "it is the primary bead for plan \u00a721"
 },
 "FMT-ACLASS-1": {
-"score": 23.36,
+"score": 23.38,
 "seed": "BD-031",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: action, classes"
 },
@@ -3250,7 +3250,7 @@
 "why": "1 ids near its mentions in the plan belong to it; it owns other CAS ids"
 },
 "FMT-CEMDB-EXT-1": {
-"score": 10.55,
+"score": 10.56,
 "seed": "BD-068",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: rights, admission"
 },
@@ -3270,17 +3270,17 @@
 "why": "3 ids near its mentions in the plan belong to it; shared terms: intent"
 },
 "FMT-FCST-1": {
-"score": 13.89,
+"score": 13.91,
 "seed": "BD-069",
 "why": "1 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: learning, forecast"
 },
 "FMT-FENCE-ELIG-1": {
-"score": 46.36,
+"score": 46.39,
 "seed": "BD-046a",
 "why": "8 ids near its mentions in the plan belong to it; it owns other FENCE ids; shared terms: block, eligible, fence"
 },
 "FMT-GEN-1": {
-"score": 29.62,
+"score": 29.63,
 "seed": "BD-069",
 "why": "4 ids near its mentions in the plan belong to it; it owns other GEN ids; shared terms: genealogy"
 },
@@ -3300,12 +3300,12 @@
 "why": "lead judgment (HOME in own.py)"
 },
 "FMT-NUMPROF-1": {
-"score": 17.33,
+"score": 17.34,
 "seed": "BD-069",
 "why": "2 ids near its mentions in the plan belong to it; it owns other NUMPROF ids; shared terms: reduction"
 },
 "FMT-POLICY-OBJ-1": {
-"score": 14.93,
+"score": 14.94,
 "seed": "BD-071",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: policy"
 },
@@ -3315,17 +3315,17 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "FMT-QTY-1": {
-"score": 62.74,
+"score": 62.76,
 "seed": "BD-056",
 "why": "10 ids near its mentions in the plan belong to it; it owns other QTY ids; shared terms: decimal, string"
 },
 "FMT-QUANT-1": {
-"score": 23.36,
+"score": 23.38,
 "seed": "BD-056",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: quantizationevent, rule"
 },
 "FMT-RECEIPT-1": {
-"score": 32.77,
+"score": 32.78,
 "seed": "BD-066",
 "why": "6 ids near its mentions in the plan belong to it; it owns other RECEIPT ids; shared terms: receipt"
 },
@@ -3335,7 +3335,7 @@
 "why": "lead judgment (HOME in own.py)"
 },
 "FMT-STACK-LOCK-1": {
-"score": 15.49,
+"score": 15.51,
 "seed": "BD-061",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: lock, closure"
 },
@@ -3350,17 +3350,17 @@
 "why": "lead judgment (HOME in own.py)"
 },
 "FMT-TRANSCRIPT-1": {
-"score": 18.93,
+"score": 18.94,
 "seed": "BD-025",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: sealer"
 },
 "FMT-TWIN-1": {
-"score": 31.52,
+"score": 31.48,
 "seed": "BD-042",
 "why": "6 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: fields, three"
 },
 "FOIL-BOOKS-FILL": {
-"score": 74.62,
+"score": 74.63,
 "seed": "BD-044",
 "why": "15 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: gain"
 },
@@ -3395,17 +3395,17 @@
 "why": "20 ids near its mentions in the plan belong to it"
 },
 "FX-FA-IC-01": {
-"score": 53.73,
+"score": 53.75,
 "seed": "BD-082",
 "why": "11 ids near its mentions in the plan belong to it; it owns other FA ids; shared terms: book, fixture"
 },
 "FX-FA-MASS-01": {
-"score": 46.11,
+"score": 46.12,
 "seed": "BD-082",
 "why": "10 ids near its mentions in the plan belong to it; it owns other FA ids; shared terms: fixture"
 },
 "FX-FA-XBOOK-01": {
-"score": 61.73,
+"score": 61.75,
 "seed": "BD-082",
 "why": "13 ids near its mentions in the plan belong to it; it owns other FA ids; shared terms: book, fixture"
 },
@@ -3415,17 +3415,17 @@
 "why": "2 ids near its mentions in the plan belong to it; it owns other FQ ids"
 },
 "FX-KILL-COHERENCE-01": {
-"score": 27.14,
+"score": 27.19,
 "seed": "BD-060",
 "why": "it owns other KILL ids; shared terms: capability, milestone, allowed, claim"
 },
 "FX-MAT-FRESH-02": {
-"score": 4.93,
+"score": 4.94,
 "seed": "BD-073",
 "why": "it owns other MAT ids; shared terms: fresh"
 },
 "FX-MAT-FRESH-03": {
-"score": 4.08,
+"score": 4.09,
 "seed": "BD-073",
 "why": "it owns other MAT ids; shared terms: equal"
 },
@@ -3435,12 +3435,12 @@
 "why": "it owns other MAT ids"
 },
 "FX-MAT-WATER-02": {
-"score": 8.95,
+"score": 8.97,
 "seed": "BD-024",
 "why": "it owns other MAT ids; shared terms: balance, water"
 },
 "FX-MAT-WATER-03": {
-"score": 10.05,
+"score": 10.07,
 "seed": "BD-067",
 "why": "it owns other MAT ids; shared terms: distinguishable, water"
 },
@@ -3460,7 +3460,7 @@
 "why": "15 ids near its mentions in the plan belong to it"
 },
 "G-ACC-2": {
-"score": 25.09,
+"score": 25.11,
 "seed": "BD-069",
 "why": "5 ids near its mentions in the plan belong to it; shared terms: forecast, test"
 },
@@ -3470,17 +3470,17 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "G-BASIS-1": {
-"score": 50.34,
+"score": 50.36,
 "seed": "BD-005",
 "why": "9 ids near its mentions in the plan belong to it; shared terms: render, basis"
 },
 "G-BOOKS-1": {
-"score": 16.63,
+"score": 16.65,
 "seed": "BD-082",
 "why": "2 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: book, fails"
 },
 "G-CAP-1": {
-"score": 14.05,
+"score": 14.06,
 "seed": "BD-050",
 "why": "2 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: capital"
 },
@@ -3510,7 +3510,7 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other DATA ids"
 },
 "G-DATA-CLOCK": {
-"score": 29.21,
+"score": 29.22,
 "seed": "BD-010",
 "why": "5 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: classification, source"
 },
@@ -3520,7 +3520,7 @@
 "why": "22 ids near its mentions in the plan belong to it"
 },
 "G-FENCE-1": {
-"score": 12.93,
+"score": 12.94,
 "seed": "BD-035",
 "why": "2 ids near its mentions in the plan belong to it; it owns other FENCE ids; shared terms: ingest"
 },
@@ -3545,12 +3545,12 @@
 "why": "6 ids near its mentions in the plan belong to it"
 },
 "G-ORIGIN": {
-"score": 123.62,
+"score": 123.34,
 "seed": "BD-006",
 "why": "28 ids near its mentions in the plan belong to it; shared terms: origin"
 },
 "G-PHASE": {
-"score": 19.33,
+"score": 19.34,
 "seed": "BD-038",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: kernel"
 },
@@ -3580,7 +3580,7 @@
 "why": "8 ids near its mentions in the plan belong to it"
 },
 "G-STACK-NIGHTLY": {
-"score": 32.92,
+"score": 32.97,
 "seed": "BD-011",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: attributes, feature, main, crates"
 },
@@ -3595,37 +3595,37 @@
 "why": "9 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: draw, error, identities, models"
 },
 "G-TWIN-CIRC": {
-"score": 47.61,
+"score": 47.11,
 "seed": "BD-042",
 "why": "9 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: operator, usgs, twin"
 },
 "G-TWIN-FENCE": {
-"score": 36.86,
+"score": 36.8,
 "seed": "BD-042",
 "why": "9 ids near its mentions in the plan belong to it; it owns other TWIN ids"
 },
 "G-TWIN-ID": {
-"score": 34.29,
+"score": 34.25,
 "seed": "BD-042",
 "why": "6 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: bare, rendering"
 },
 "G-TWIN-PROV": {
-"score": 24.86,
+"score": 24.8,
 "seed": "BD-042",
 "why": "6 ids near its mentions in the plan belong to it; it owns other TWIN ids"
 },
 "G-TWIN-RECON": {
-"score": 40.86,
+"score": 40.8,
 "seed": "BD-042",
 "why": "10 ids near its mentions in the plan belong to it; it owns other TWIN ids"
 },
 "G-TWIN-REDUCE": {
-"score": 29.63,
+"score": 29.6,
 "seed": "BD-079",
 "why": "4 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: passing, collapse, reductiontest"
 },
 "G-UU": {
-"score": 100.52,
+"score": 100.53,
 "seed": "BD-006",
 "why": "24 ids near its mentions in the plan belong to it; shared terms: claim"
 },
@@ -3635,22 +3635,22 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: authority"
 },
 "INV-AUTH-2": {
-"score": 18.93,
+"score": 18.94,
 "seed": "BD-040",
 "why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: agent"
 },
 "INV-AUTH-3": {
-"score": 20.72,
+"score": 20.73,
 "seed": "BD-040",
 "why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: effects"
 },
 "INV-AUTH-4": {
-"score": 19.11,
+"score": 19.12,
 "seed": "BD-076",
 "why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: outside"
 },
 "INV-AUTH-5": {
-"score": 22.95,
+"score": 22.97,
 "seed": "BD-040",
 "why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: authority, agent"
 },
@@ -3660,7 +3660,7 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids"
 },
 "INV-AUTH-7": {
-"score": 19.11,
+"score": 19.12,
 "seed": "BD-040",
 "why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids; shared terms: effect"
 },
@@ -3670,17 +3670,17 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other BOOKS ids"
 },
 "INV-BOOKS-2": {
-"score": 18.11,
+"score": 18.12,
 "seed": "BD-071",
 "why": "3 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: across"
 },
 "INV-BOOKS-3": {
-"score": 40.13,
+"score": 40.18,
 "seed": "BD-044",
 "why": "5 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: cogs, group, price, transfer"
 },
 "INV-BOOKS-4": {
-"score": 23.72,
+"score": 23.73,
 "seed": "BD-044",
 "why": "4 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: covenantbasis"
 },
@@ -3690,27 +3690,27 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other BOOKS ids"
 },
 "INV-BOOKS-6": {
-"score": 21.73,
+"score": 21.75,
 "seed": "BD-044",
 "why": "3 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: fidelity, bridge"
 },
 "INV-BOOKS-7": {
-"score": 19.72,
+"score": 19.73,
 "seed": "BD-044",
 "why": "3 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: elections"
 },
 "INV-BOOKS-8": {
-"score": 19.34,
+"score": 19.36,
 "seed": "BD-082",
 "why": "2 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: treatment, capability"
 },
 "INV-BOOKS-9": {
-"score": 21.98,
+"score": 22.0,
 "seed": "BD-082",
 "why": "2 ids near its mentions in the plan belong to it; it owns other BOOKS ids; shared terms: overlays, genealogy, certificates"
 },
 "INV-CAP-1": {
-"score": 25.67,
+"score": 25.69,
 "seed": "BD-050",
 "why": "4 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: capital, network"
 },
@@ -3730,7 +3730,7 @@
 "why": "5 ids near its mentions in the plan belong to it; it owns other CAP ids"
 },
 "INV-CAP-5": {
-"score": 35.78,
+"score": 35.81,
 "seed": "BD-050",
 "why": "5 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: capital, ranking, transfer, identical"
 },
@@ -3740,32 +3740,32 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-CAP-7": {
-"score": 22.9,
+"score": 22.92,
 "seed": "BD-050",
 "why": "4 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: terminal, bound"
 },
 "INV-CAP-8": {
-"score": 20.44,
+"score": 20.45,
 "seed": "BD-050",
 "why": "4 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: cash"
 },
 "INV-CAP-9": {
-"score": 14.43,
+"score": 14.44,
 "seed": "BD-077",
 "why": "2 ids near its mentions in the plan belong to it; it owns other CAP ids; shared terms: positive, control"
 },
 "INV-CLAIM-1": {
-"score": 32.14,
+"score": 32.16,
 "seed": "BD-006",
 "why": "5 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: bytes, claim"
 },
 "INV-CLAIM-2": {
-"score": 123.24,
+"score": 122.97,
 "seed": "BD-006",
-"why": "27 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: origin, shadow"
+"why": "27 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: shadow, origin"
 },
 "INV-CLAIM-3": {
-"score": 55.71,
+"score": 55.75,
 "seed": "BD-006",
 "why": "8 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: measurand, string, enum, build"
 },
@@ -3780,7 +3780,7 @@
 "why": "9 ids near its mentions in the plan belong to it; it owns other CLAIM ids"
 },
 "INV-CLAIM-6": {
-"score": 52.52,
+"score": 52.53,
 "seed": "BD-006",
 "why": "11 ids near its mentions in the plan belong to it; it owns other CLAIM ids; shared terms: claim"
 },
@@ -3790,7 +3790,7 @@
 "why": "9 ids near its mentions in the plan belong to it; it owns other CLAIM ids"
 },
 "INV-CO2-1": {
-"score": 19.29,
+"score": 19.33,
 "seed": "BD-071",
 "why": "1 ids near its mentions in the plan belong to it; it owns other CO2 ids; shared terms: carbon, across, three, types"
 },
@@ -3800,7 +3800,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-CO2-3": {
-"score": 40.65,
+"score": 40.66,
 "seed": "BD-078",
 "why": "7 ids near its mentions in the plan belong to it; it owns other CO2 ids; shared terms: plans, realized"
 },
@@ -3830,7 +3830,7 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other CONS ids"
 },
 "INV-CONS-3": {
-"score": 48.64,
+"score": 48.65,
 "seed": "BD-008",
 "why": "8 ids near its mentions in the plan belong to it; it owns other CONS ids; shared terms: ledger"
 },
@@ -3875,27 +3875,27 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other ENV ids; shared terms: envelope"
 },
 "INV-ENV-3": {
-"score": 43.52,
+"score": 43.54,
 "seed": "BD-013",
 "why": "8 ids near its mentions in the plan belong to it; it owns other ENV ids; shared terms: effect, state"
 },
 "INV-FCST-1": {
-"score": 26.48,
+"score": 26.5,
 "seed": "BD-009",
 "why": "3 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: witnessed, registration, cutoff"
 },
 "INV-FCST-2": {
-"score": 20.72,
+"score": 20.73,
 "seed": "BD-009",
 "why": "4 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: registered"
 },
 "INV-FCST-3": {
-"score": 38.05,
+"score": 38.06,
 "seed": "BD-009",
 "why": "7 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: counted, lanes"
 },
 "INV-FCST-4": {
-"score": 25.06,
+"score": 25.08,
 "seed": "BD-009",
 "why": "4 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: registrations, ledger"
 },
@@ -3905,22 +3905,22 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other FCST ids"
 },
 "INV-FCST-6": {
-"score": 21.81,
+"score": 21.84,
 "seed": "BD-009",
 "why": "3 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: forecast, registered, test"
 },
 "INV-FCST-7": {
-"score": 25.38,
+"score": 25.4,
 "seed": "BD-069",
 "why": "3 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: calibrated, stratum, budget"
 },
 "INV-FCST-8": {
-"score": 21.64,
+"score": 21.66,
 "seed": "BD-069",
 "why": "3 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: learningprotocol, evidence"
 },
 "INV-FCST-9": {
-"score": 17.33,
+"score": 17.18,
 "seed": "BD-069",
 "why": "3 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: value"
 },
@@ -3940,7 +3940,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-FENCE-4": {
-"score": 39.33,
+"score": 39.34,
 "seed": "BD-050",
 "why": "9 ids near its mentions in the plan belong to it; shared terms: desk"
 },
@@ -3950,7 +3950,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-FENCE-6": {
-"score": 27.44,
+"score": 27.45,
 "seed": "BD-046a",
 "why": "4 ids near its mentions in the plan belong to it; it owns other FENCE ids; shared terms: block, eligible"
 },
@@ -3965,12 +3965,12 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-GEN-1": {
-"score": 37.62,
+"score": 37.63,
 "seed": "BD-069",
 "why": "6 ids near its mentions in the plan belong to it; it owns other GEN ids; shared terms: genealogy"
 },
 "INV-GEN-2": {
-"score": 36.39,
+"score": 36.41,
 "seed": "BD-069",
 "why": "5 ids near its mentions in the plan belong to it; it owns other GEN ids; shared terms: revision, closure"
 },
@@ -3980,17 +3980,17 @@
 "why": "5 ids near its mentions in the plan belong to it; it owns other GEN ids"
 },
 "INV-GYM-1": {
-"score": 14.55,
+"score": 14.56,
 "seed": "BD-025",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: exposure, sealer"
 },
 "INV-GYM-10": {
-"score": 18.0,
+"score": 18.02,
 "seed": "BD-066",
 "why": "3 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: receipt, claim"
 },
 "INV-GYM-2": {
-"score": 13.42,
+"score": 13.43,
 "seed": "BD-027",
 "why": "2 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: candidate"
 },
@@ -4005,7 +4005,7 @@
 "why": "6 ids near its mentions in the plan belong to it; it owns other GYM ids"
 },
 "INV-GYM-5": {
-"score": 35.62,
+"score": 35.63,
 "seed": "BD-025",
 "why": "8 ids near its mentions in the plan belong to it; shared terms: exposure"
 },
@@ -4030,7 +4030,7 @@
 "why": "5 ids near its mentions in the plan belong to it"
 },
 "INV-ID-2": {
-"score": 39.44,
+"score": 39.45,
 "seed": "BD-007",
 "why": "6 ids near its mentions in the plan belong to it; shared terms: ticket, version"
 },
@@ -4050,7 +4050,7 @@
 "why": "5 ids near its mentions in the plan belong to it"
 },
 "INV-KILN-1": {
-"score": 24.18,
+"score": 24.2,
 "seed": "BD-038",
 "why": "3 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: campaign, scored, clock"
 },
@@ -4060,7 +4060,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-KILN-3": {
-"score": 28.82,
+"score": 28.83,
 "seed": "BD-062",
 "why": "6 ids near its mentions in the plan belong to it; it owns other KILN ids; shared terms: species"
 },
@@ -4080,12 +4080,12 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-LEDGER-2": {
-"score": 31.33,
+"score": 31.34,
 "seed": "BD-008",
 "why": "5 ids near its mentions in the plan belong to it; it owns other LEDGER ids; shared terms: projection"
 },
 "INV-LEDGER-3": {
-"score": 18.82,
+"score": 18.83,
 "seed": "BD-008",
 "why": "2 ids near its mentions in the plan belong to it; it owns other LEDGER ids; shared terms: replay"
 },
@@ -4110,22 +4110,22 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: strength"
 },
 "INV-MAT-2": {
-"score": 21.33,
+"score": 21.34,
 "seed": "BD-024",
 "why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: truth"
 },
 "INV-MAT-3": {
-"score": 28.57,
+"score": 28.6,
 "seed": "BD-024",
 "why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: field, member, truth"
 },
 "INV-MAT-4": {
-"score": 21.62,
+"score": 21.63,
 "seed": "BD-024",
 "why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: member"
 },
 "INV-MAT-7": {
-"score": 14.72,
+"score": 14.73,
 "seed": "BD-067",
 "why": "2 ids near its mentions in the plan belong to it; it owns other MAT ids; shared terms: curing"
 },
@@ -4155,22 +4155,22 @@
 "why": "7 ids near its mentions in the plan belong to it; it owns other MATDB ids"
 },
 "INV-MILL-1": {
-"score": 22.34,
+"score": 22.36,
 "seed": "BD-068",
 "why": "2 ids near its mentions in the plan belong to it; it owns other MILL ids; shared terms: mill, basis"
 },
 "INV-MILL-2": {
-"score": 40.52,
+"score": 40.53,
 "seed": "BD-038",
 "why": "8 ids near its mentions in the plan belong to it; it owns other MILL ids; shared terms: claim"
 },
 "INV-MILL-3": {
-"score": 30.39,
+"score": 30.42,
 "seed": "BD-068",
 "why": "2 ids near its mentions in the plan belong to it; it owns other MILL ids; shared terms: capacitymeasure, period, product, capacity"
 },
 "INV-MKT-1": {
-"score": 23.33,
+"score": 23.34,
 "seed": "BD-037",
 "why": "4 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: order"
 },
@@ -4180,12 +4180,12 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-MKT-4": {
-"score": 19.13,
+"score": 19.15,
 "seed": "BD-078",
 "why": "2 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: reservations, cash"
 },
 "INV-MKT-5": {
-"score": 16.72,
+"score": 16.73,
 "seed": "BD-078",
 "why": "2 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: aggregate"
 },
@@ -4195,7 +4195,7 @@
 "why": "lead judgment (HOME in own.py)"
 },
 "INV-MKT-7": {
-"score": 19.83,
+"score": 19.85,
 "seed": "BD-078",
 "why": "2 ids near its mentions in the plan belong to it; it owns other MKT ids; shared terms: demandsystem, scope"
 },
@@ -4220,7 +4220,7 @@
 "why": "8 ids near its mentions in the plan belong to it; it owns other OT ids"
 },
 "INV-PRE-1": {
-"score": 21.64,
+"score": 21.65,
 "seed": "BD-046",
 "why": "4 ids near its mentions in the plan belong to it; it owns other PRE ids; shared terms: release"
 },
@@ -4245,12 +4245,12 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other QUAL ids"
 },
 "INV-QUAL-2": {
-"score": 20.72,
+"score": 20.73,
 "seed": "BD-066",
 "why": "3 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: consequence"
 },
 "INV-QUAL-3": {
-"score": 23.62,
+"score": 23.63,
 "seed": "BD-066",
 "why": "4 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: exposure"
 },
@@ -4260,12 +4260,12 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other QUAL ids"
 },
 "INV-QUAL-5": {
-"score": 38.95,
+"score": 38.97,
 "seed": "BD-066",
 "why": "7 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: exposure, season"
 },
 "INV-QUAL-6": {
-"score": 16.72,
+"score": 16.73,
 "seed": "BD-066",
 "why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: specimen"
 },
@@ -4275,27 +4275,27 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other QUAL ids"
 },
 "INV-RAW-1": {
-"score": 109.33,
+"score": 109.34,
 "seed": "BD-038",
 "why": "25 ids near its mentions in the plan belong to it; it owns other RAW ids; shared terms: scenario"
 },
 "INV-RAW-2": {
-"score": 28.52,
+"score": 28.53,
 "seed": "BD-038",
 "why": "5 ids near its mentions in the plan belong to it; it owns other RAW ids; shared terms: claim"
 },
 "INV-RAW-3": {
-"score": 32.77,
+"score": 32.78,
 "seed": "BD-038",
 "why": "6 ids near its mentions in the plan belong to it; it owns other RAW ids; shared terms: claims"
 },
 "INV-RAW-4": {
-"score": 34.74,
+"score": 34.75,
 "seed": "BD-038",
 "why": "6 ids near its mentions in the plan belong to it; it owns other RAW ids; shared terms: kiln, registered"
 },
 "INV-RAW-5": {
-"score": 32.52,
+"score": 32.53,
 "seed": "BD-038",
 "why": "6 ids near its mentions in the plan belong to it; it owns other RAW ids; shared terms: claim"
 },
@@ -4330,12 +4330,12 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-REG-8": {
-"score": 25.93,
+"score": 25.94,
 "seed": "BD-062",
 "why": "5 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: path"
 },
 "INV-RMX-1": {
-"score": 15.62,
+"score": 15.63,
 "seed": "BD-021",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: load"
 },
@@ -4345,22 +4345,22 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-RMX-3": {
-"score": 15.62,
+"score": 15.63,
 "seed": "BD-021",
 "why": "3 ids near its mentions in the plan belong to it; shared terms: load"
 },
 "INV-RMX-4": {
-"score": 13.11,
+"score": 13.12,
 "seed": "BD-022",
 "why": "2 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: mass"
 },
 "INV-RMX-5": {
-"score": 14.34,
+"score": 14.36,
 "seed": "BD-041",
 "why": "1 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: reconciler, tenant"
 },
 "INV-RMX-6": {
-"score": 49.13,
+"score": 49.15,
 "seed": "BD-067",
 "why": "10 ids near its mentions in the plan belong to it; it owns other RMX ids; shared terms: reservations, once"
 },
@@ -4370,7 +4370,7 @@
 "why": "21 ids near its mentions in the plan belong to it; it owns other SCM ids; shared terms: qualification"
 },
 "INV-SCM-2": {
-"score": 29.76,
+"score": 29.79,
 "seed": "BD-038",
 "why": "4 ids near its mentions in the plan belong to it; it owns other SCM ids; shared terms: supply, claim, plant"
 },
@@ -4380,7 +4380,7 @@
 "why": "5 ids near its mentions in the plan belong to it; it owns other SCM ids"
 },
 "INV-SCM-4": {
-"score": 38.55,
+"score": 38.56,
 "seed": "BD-038",
 "why": "7 ids near its mentions in the plan belong to it; it owns other SCM ids; shared terms: qualification, claim"
 },
@@ -4390,17 +4390,17 @@
 "why": "6 ids near its mentions in the plan belong to it; it owns other SCM ids"
 },
 "INV-SCM-7": {
-"score": 28.72,
+"score": 28.73,
 "seed": "BD-038",
 "why": "5 ids near its mentions in the plan belong to it; it owns other SCM ids; shared terms: supply"
 },
 "INV-SILO-1": {
-"score": 34.52,
+"score": 34.53,
 "seed": "BD-038",
 "why": "5 ids near its mentions in the plan belong to it; it owns other SILO ids; shared terms: claim"
 },
 "INV-SILO-2": {
-"score": 95.19,
+"score": 95.22,
 "seed": "BD-038",
 "why": "17 ids near its mentions in the plan belong to it; it owns other SILO ids; shared terms: accessible, withdrawals, mass, bound"
 },
@@ -4410,7 +4410,7 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other SILO ids; shared terms: scored"
 },
 "INV-SUB-3": {
-"score": 47.45,
+"score": 47.47,
 "seed": "BD-011",
 "why": "9 ids near its mentions in the plan belong to it; shared terms: call, runtime, fconc"
 },
@@ -4430,12 +4430,12 @@
 "why": "6 ids near its mentions in the plan belong to it"
 },
 "INV-SURF-3": {
-"score": 27.11,
+"score": 27.12,
 "seed": "BD-032",
 "why": "6 ids near its mentions in the plan belong to it; shared terms: effect"
 },
 "INV-SURF-4": {
-"score": 29.98,
+"score": 30.01,
 "seed": "BD-032",
 "why": "5 ids near its mentions in the plan belong to it; shared terms: next, docs, registry"
 },
@@ -4445,7 +4445,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "INV-SURF-6": {
-"score": 23.33,
+"score": 23.34,
 "seed": "BD-032",
 "why": "5 ids near its mentions in the plan belong to it; shared terms: integers"
 },
@@ -4460,7 +4460,7 @@
 "why": "10 ids near its mentions in the plan belong to it; it owns other TERM ids"
 },
 "INV-TERM-2": {
-"score": 80.72,
+"score": 80.73,
 "seed": "BD-038",
 "why": "16 ids near its mentions in the plan belong to it; it owns other TERM ids; shared terms: demurrage"
 },
@@ -4480,57 +4480,57 @@
 "why": "8 ids near its mentions in the plan belong to it; it owns other TERM ids"
 },
 "INV-TWIN-1": {
-"score": 40.96,
+"score": 40.94,
 "seed": "BD-042",
 "why": "6 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: bare, shown, fields, three"
 },
 "INV-TWIN-11": {
-"score": 55.09,
+"score": 55.04,
 "seed": "BD-034",
 "why": "13 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: pass"
 },
 "INV-TWIN-2": {
-"score": 53.33,
+"score": 53.31,
 "seed": "BD-042",
 "why": "9 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: error, identities, models, within"
 },
 "INV-TWIN-3": {
-"score": 55.59,
+"score": 55.48,
 "seed": "BD-042",
 "why": "12 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: draw, twin"
 },
 "INV-TWIN-4": {
-"score": 41.58,
+"score": 41.53,
 "seed": "BD-042",
 "why": "9 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: nodes"
 },
 "INV-TWIN-5": {
-"score": 36.86,
+"score": 36.8,
 "seed": "BD-042",
 "why": "9 ids near its mentions in the plan belong to it; it owns other TWIN ids"
 },
 "INV-TWIN-6": {
-"score": 28.86,
+"score": 28.8,
 "seed": "BD-042",
 "why": "7 ids near its mentions in the plan belong to it; it owns other TWIN ids"
 },
 "INV-TWIN-7": {
-"score": 28.86,
+"score": 28.8,
 "seed": "BD-079",
 "why": "7 ids near its mentions in the plan belong to it; it owns other TWIN ids"
 },
 "INV-TWIN-8": {
-"score": 25.6,
+"score": 25.56,
 "seed": "BD-079",
 "why": "4 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: passing, reductiontest"
 },
 "INV-TWIN-9": {
-"score": 27.18,
+"score": 27.13,
 "seed": "BD-034",
 "why": "6 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: registered"
 },
 "INV-UNIT-1": {
-"score": 46.72,
+"score": 46.73,
 "seed": "BD-005",
 "why": "6 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: bases"
 },
@@ -4540,7 +4540,7 @@
 "why": "7 ids near its mentions in the plan belong to it; it owns other UNIT ids"
 },
 "INV-UNIT-3": {
-"score": 54.34,
+"score": 54.36,
 "seed": "BD-005",
 "why": "7 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: quantity, basis"
 },
@@ -4550,7 +4550,7 @@
 "why": "7 ids near its mentions in the plan belong to it; it owns other UNIT ids"
 },
 "INV-UNIT-5": {
-"score": 52.08,
+"score": 52.09,
 "seed": "BD-005",
 "why": "8 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: exact"
 },
@@ -4580,7 +4580,7 @@
 "why": "16 ids near its mentions in the plan belong to it; it owns other KILN ids"
 },
 "OPEN-AS-MEANING": {
-"score": 56.72,
+"score": 56.73,
 "seed": "BD-011",
 "why": "10 ids near its mentions in the plan belong to it; it owns other AS ids; shared terms: runtime"
 },
@@ -4595,7 +4595,7 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other AUTH ids"
 },
 "OPEN-AUTH-3": {
-"score": 10.35,
+"score": 10.36,
 "seed": "BD-076",
 "why": "it owns other AUTH ids; shared terms: pilot, real"
 },
@@ -4605,12 +4605,12 @@
 "why": "it owns other AUTH ids"
 },
 "OPEN-AUTH-5": {
-"score": 8.72,
+"score": 8.73,
 "seed": "BD-046b",
 "why": "it owns other AUTH ids; shared terms: ratification"
 },
 "OPEN-AUTH-6": {
-"score": 12.74,
+"score": 12.76,
 "seed": "BD-076",
 "why": "it owns other AUTH ids; shared terms: ladder, rung"
 },
@@ -4620,22 +4620,22 @@
 "why": "it owns other BOOKS ids"
 },
 "OPEN-BOOKS-2": {
-"score": 9.95,
+"score": 9.97,
 "seed": "BD-044",
 "why": "it owns other BOOKS ids; shared terms: windows, year"
 },
 "OPEN-BOOKS-3": {
-"score": 7.72,
+"score": 7.73,
 "seed": "BD-082",
 "why": "it owns other BOOKS ids; shared terms: treatment"
 },
 "OPEN-BOOKS-4": {
-"score": 7.72,
+"score": 7.73,
 "seed": "BD-044",
 "why": "it owns other BOOKS ids; shared terms: covenantbasis"
 },
 "OPEN-BOOKS-6": {
-"score": 6.33,
+"score": 6.34,
 "seed": "BD-071",
 "why": "it owns other BOOKS ids; shared terms: books"
 },
@@ -4655,7 +4655,7 @@
 "why": "it owns other CAP ids; shared terms: calibration"
 },
 "OPEN-CAP-4": {
-"score": 5.36,
+"score": 5.37,
 "seed": "BD-083",
 "why": "it owns other CAP ids; shared terms: option"
 },
@@ -4685,17 +4685,17 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "OPEN-DATA-CA-RHO": {
-"score": 19.79,
+"score": 19.8,
 "seed": "BD-010",
 "why": "4 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: data"
 },
 "OPEN-DATA-GHGRP": {
-"score": 33.95,
+"score": 33.98,
 "seed": "BD-003",
 "why": "4 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: deadline, repeal, ry2023, data"
 },
 "OPEN-DATA-KINABLE": {
-"score": 32.13,
+"score": 32.16,
 "seed": "BD-003",
 "why": "5 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: licence, rights, data"
 },
@@ -4710,7 +4710,7 @@
 "why": "lead judgment (HOME in own.py)"
 },
 "OPEN-DATA-RIGHTS": {
-"score": 29.23,
+"score": 29.26,
 "seed": "BD-003",
 "why": "4 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: operation, sourcerights, data"
 },
@@ -4725,12 +4725,12 @@
 "why": "lead judgment (HOME in own.py)"
 },
 "OPEN-DATA-UNVER": {
-"score": 23.79,
+"score": 23.8,
 "seed": "BD-010",
 "why": "5 ids near its mentions in the plan belong to it; it owns other DATA ids; shared terms: data"
 },
 "OPEN-DSR-NATIVE": {
-"score": 21.57,
+"score": 21.58,
 "seed": "BD-061",
 "why": "1 ids near its mentions in the plan belong to it; it owns other DSR ids; shared terms: path, release"
 },
@@ -4740,12 +4740,12 @@
 "why": "12 ids near its mentions in the plan belong to it; it owns other FA ids"
 },
 "OPEN-FCST-2": {
-"score": 24.67,
+"score": 24.7,
 "seed": "BD-002a",
 "why": "2 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: fcst, default, lane"
 },
 "OPEN-FCST-3": {
-"score": 21.48,
+"score": 21.51,
 "seed": "BD-069",
 "why": "1 ids near its mentions in the plan belong to it; it owns other FCST ids; shared terms: build, change, rule"
 },
@@ -4755,17 +4755,17 @@
 "why": "lead judgment (HOME in own.py)"
 },
 "OPEN-FENCE-4": {
-"score": 5.62,
+"score": 5.63,
 "seed": "BD-035",
 "why": "it owns other FENCE ids; shared terms: owner"
 },
 "OPEN-FQ-JOINTPIT": {
-"score": 60.93,
+"score": 60.94,
 "seed": "BD-061",
 "why": "12 ids near its mentions in the plan belong to it; it owns other FQ ids; shared terms: sibling"
 },
 "OPEN-FQ-SCHEMA": {
-"score": 53.11,
+"score": 53.12,
 "seed": "BD-061",
 "why": "10 ids near its mentions in the plan belong to it; it owns other FQ ids; shared terms: four"
 },
@@ -4780,7 +4780,7 @@
 "why": "8 ids near its mentions in the plan belong to it"
 },
 "OPEN-FSQL": {
-"score": 6.95,
+"score": 6.97,
 "seed": "BD-008",
 "why": "shared terms: fsqlite, ingest"
 },
@@ -4810,27 +4810,27 @@
 "why": "8 ids near its mentions in the plan belong to it; it owns other GYM ids"
 },
 "OPEN-GYM-3": {
-"score": 20.2,
+"score": 20.21,
 "seed": "BD-037",
 "why": "3 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: think, time"
 },
 "OPEN-GYM-4": {
-"score": 5.42,
+"score": 5.43,
 "seed": "BD-017a",
 "why": "it owns other GYM ids; shared terms: interpreter"
 },
 "OPEN-GYM-5": {
-"score": 11.23,
+"score": 11.24,
 "seed": "BD-037",
 "why": "2 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: cost"
 },
 "OPEN-GYM-6": {
-"score": 5.42,
+"score": 5.43,
 "seed": "BD-066",
 "why": "it owns other GYM ids; shared terms: consequence"
 },
 "OPEN-GYM-7": {
-"score": 16.95,
+"score": 16.97,
 "seed": "BD-029",
 "why": "2 ids near its mentions in the plan belong to it; shared terms: micro, drum"
 },
@@ -4840,7 +4840,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "OPEN-GYM-9": {
-"score": 15.66,
+"score": 15.68,
 "seed": "BD-064",
 "why": "2 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: life, service"
 },
@@ -4850,12 +4850,12 @@
 "why": "lead judgment (HOME in own.py)"
 },
 "OPEN-KILN-1": {
-"score": 3.72,
+"score": 3.73,
 "seed": "BD-038",
 "why": "it owns other KILN ids; shared terms: plant"
 },
 "OPEN-KILN-2": {
-"score": 6.49,
+"score": 6.51,
 "seed": "BD-038",
 "why": "it owns other KILN ids; shared terms: claims, plant"
 },
@@ -4915,32 +4915,32 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other MAT ids"
 },
 "OPEN-MATDB-CAP": {
-"score": 37.62,
+"score": 37.63,
 "seed": "BD-084",
 "why": "6 ids near its mentions in the plan belong to it; it owns other MATDB ids; shared terms: matdb"
 },
 "OPEN-MILL-1": {
-"score": 36.77,
+"score": 36.78,
 "seed": "BD-038",
 "why": "7 ids near its mentions in the plan belong to it; it owns other MILL ids; shared terms: incl"
 },
 "OPEN-MILL-2": {
-"score": 10.72,
+"score": 10.73,
 "seed": "BD-068",
 "why": "it owns other MILL ids; shared terms: mill"
 },
 "OPEN-MILL-3": {
-"score": 11.41,
+"score": 11.43,
 "seed": "BD-038",
 "why": "it owns other MILL ids; shared terms: model, data"
 },
 "OPEN-MKT-1": {
-"score": 8.72,
+"score": 8.73,
 "seed": "BD-037",
 "why": "it owns other MKT ids; shared terms: quote"
 },
 "OPEN-MKT-2": {
-"score": 7.62,
+"score": 7.63,
 "seed": "BD-078",
 "why": "it owns other MKT ids; shared terms: member"
 },
@@ -4950,12 +4950,12 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "OPEN-NAME-FC": {
-"score": 5.63,
+"score": 5.65,
 "seed": "BD-011",
 "why": "shared terms: crates, fconc"
 },
 "OPEN-PLACE-1": {
-"score": 6.08,
+"score": 6.09,
 "seed": "BD-041",
 "why": "1 ids near its mentions in the plan belong to it; shared terms: data"
 },
@@ -4965,7 +4965,7 @@
 "why": "lead judgment (HOME in own.py)"
 },
 "OPEN-PRE-2": {
-"score": 19.72,
+"score": 19.73,
 "seed": "BD-046",
 "why": "3 ids near its mentions in the plan belong to it; it owns other PRE ids; shared terms: precast"
 },
@@ -4975,22 +4975,22 @@
 "why": "1 ids near its mentions in the plan belong to it; it owns other PRE ids"
 },
 "OPEN-PRE-4": {
-"score": 11.05,
+"score": 11.07,
 "seed": "BD-046",
 "why": "it owns other PRE ids; shared terms: precast, instances"
 },
 "OPEN-PRE-5": {
-"score": 5.64,
+"score": 5.65,
 "seed": "BD-046",
 "why": "it owns other PRE ids; shared terms: release"
 },
 "OPEN-PRE-6": {
-"score": 13.75,
+"score": 13.78,
 "seed": "BD-046",
 "why": "it owns other PRE ids; shared terms: kinetics, ready, target"
 },
 "OPEN-QUAL-1": {
-"score": 12.72,
+"score": 12.73,
 "seed": "BD-066",
 "why": "1 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: consequence"
 },
@@ -5000,7 +5000,7 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other QUAL ids"
 },
 "OPEN-QUAL-3": {
-"score": 13.58,
+"score": 13.59,
 "seed": "BD-066",
 "why": "2 ids near its mentions in the plan belong to it; it owns other QUAL ids; shared terms: record"
 },
@@ -5040,17 +5040,17 @@
 "why": "it owns other RAW ids"
 },
 "OPEN-REG-1": {
-"score": 7.72,
+"score": 7.73,
 "seed": "BD-035",
 "why": "it owns other REG ids; shared terms: binds"
 },
 "OPEN-REG-2": {
-"score": 7.72,
+"score": 7.73,
 "seed": "BD-035",
 "why": "it owns other REG ids; shared terms: binds"
 },
 "OPEN-REG-3": {
-"score": 7.72,
+"score": 7.73,
 "seed": "BD-035",
 "why": "it owns other REG ids; shared terms: binds"
 },
@@ -5060,12 +5060,12 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "OPEN-REG-5": {
-"score": 27.45,
+"score": 27.48,
 "seed": "BD-062",
 "why": "4 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: week, unknown, pinned"
 },
 "OPEN-REG-6": {
-"score": 7.72,
+"score": 7.73,
 "seed": "BD-035",
 "why": "it owns other REG ids; shared terms: binds"
 },
@@ -5090,12 +5090,12 @@
 "why": "3 ids near its mentions in the plan belong to it"
 },
 "OPEN-RMX-5": {
-"score": 6.72,
+"score": 6.73,
 "seed": "BD-023",
 "why": "it owns other RMX ids; shared terms: instance"
 },
 "OPEN-RMX-6": {
-"score": 6.72,
+"score": 6.73,
 "seed": "BD-067",
 "why": "it owns other RMX ids; shared terms: adjustment"
 },
@@ -5105,7 +5105,7 @@
 "why": "2 ids near its mentions in the plan belong to it; it owns other SCM ids"
 },
 "OPEN-SCM-2": {
-"score": 8.72,
+"score": 8.73,
 "seed": "BD-074",
 "why": "it owns other SCM ids; shared terms: harvest"
 },
@@ -5120,7 +5120,7 @@
 "why": "it owns other SCM ids; shared terms: edition"
 },
 "OPEN-SCM-5": {
-"score": 14.08,
+"score": 14.09,
 "seed": "BD-038",
 "why": "2 ids near its mentions in the plan belong to it; it owns other SCM ids; shared terms: data"
 },
@@ -5130,17 +5130,17 @@
 "why": "lead judgment (HOME in own.py)"
 },
 "OPEN-SILO-1": {
-"score": 15.62,
+"score": 15.63,
 "seed": "BD-038",
 "why": "it owns other SILO ids; shared terms: silo"
 },
 "OPEN-SUB-ED25519": {
-"score": 30.93,
+"score": 30.94,
 "seed": "BD-011",
 "why": "7 ids near its mentions in the plan belong to it; shared terms: core"
 },
 "OPEN-SUITE-HOME": {
-"score": 22.55,
+"score": 22.56,
 "seed": "BD-061",
 "why": "2 ids near its mentions in the plan belong to it; it owns other SUITE ids; shared terms: schemas, suite"
 },
@@ -5170,22 +5170,22 @@
 "why": "7 ids near its mentions in the plan belong to it; shared terms: main"
 },
 "OPEN-TWIN-EQBM": {
-"score": 28.86,
+"score": 28.8,
 "seed": "BD-034",
 "why": "7 ids near its mentions in the plan belong to it; it owns other TWIN ids"
 },
 "OPEN-TWIN-LPMS": {
-"score": 48.88,
+"score": 48.43,
 "seed": "BD-042",
 "why": "11 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: usgs"
 },
 "OPEN-TWIN-PEAKCO2": {
-"score": 46.87,
+"score": 46.75,
 "seed": "BD-034",
 "why": "11 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: twin"
 },
 "OPEN-TWIN-RMXUNIT": {
-"score": 31.97,
+"score": 31.92,
 "seed": "BD-034",
 "why": "7 ids near its mentions in the plan belong to it; it owns other TWIN ids; shared terms: units"
 },
@@ -5195,7 +5195,7 @@
 "why": "4 ids near its mentions in the plan belong to it; it owns other UNIT ids"
 },
 "OPEN-UNIT-2": {
-"score": 34.72,
+"score": 34.73,
 "seed": "BD-005",
 "why": "3 ids near its mentions in the plan belong to it; it owns other UNIT ids; shared terms: bridges"
 },
@@ -5215,17 +5215,17 @@
 "why": "7 ids near its mentions in the plan belong to it; it owns other ACC ids"
 },
 "PX-ACC-05": {
-"score": 13.62,
+"score": 13.63,
 "seed": "BD-044",
 "why": "it owns other ACC ids; shared terms: skill"
 },
 "PX-ACC-06": {
-"score": 40.66,
+"score": 40.68,
 "seed": "BD-044",
 "why": "6 ids near its mentions in the plan belong to it; it owns other ACC ids; shared terms: price, transfer"
 },
 "PX-ACC-07": {
-"score": 29.33,
+"score": 29.34,
 "seed": "BD-044",
 "why": "4 ids near its mentions in the plan belong to it; it owns other ACC ids; shared terms: books"
 },
@@ -5235,7 +5235,7 @@
 "why": "it owns other ACC ids"
 },
 "PX-ACC-09": {
-"score": 13.33,
+"score": 13.34,
 "seed": "BD-044",
 "why": "it owns other ACC ids; shared terms: price"
 },
@@ -5285,7 +5285,7 @@
 "why": "25 ids near its mentions in the plan belong to it; it owns other ACC ids"
 },
 "PX-ACC-19": {
-"score": 119.33,
+"score": 119.34,
 "seed": "BD-044",
 "why": "26 ids near its mentions in the plan belong to it; it owns other ACC ids; shared terms: group"
 },
@@ -5335,7 +5335,7 @@
 "why": "it owns other CO2 ids; shared terms: against"
 },
 "PX-GYM-02": {
-"score": 19.33,
+"score": 19.34,
 "seed": "BD-025",
 "why": "4 ids near its mentions in the plan belong to it; shared terms: cache"
 },
@@ -5345,12 +5345,12 @@
 "why": "3 ids near its mentions in the plan belong to it; it owns other GYM ids"
 },
 "PX-GYM-05": {
-"score": 7.48,
+"score": 7.49,
 "seed": "BD-026",
 "why": "1 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: decision"
 },
 "PX-GYM-06": {
-"score": 20.73,
+"score": 20.74,
 "seed": "BD-030",
 "why": "4 ids near its mentions in the plan belong to it; it owns other GYM ids; shared terms: break"
 },
@@ -5390,12 +5390,12 @@
 "why": "it owns other MKT ids"
 },
 "PX-MKT-04": {
-"score": 12.72,
+"score": 12.73,
 "seed": "BD-078",
 "why": "it owns other MKT ids; shared terms: aggregate"
 },
 "PX-MKT-05": {
-"score": 11.33,
+"score": 11.34,
 "seed": "BD-037",
 "why": "it owns other MKT ids; shared terms: order"
 },
@@ -5425,7 +5425,7 @@
 "why": "6 ids near its mentions in the plan belong to it; it owns other SCM ids"
 },
 "PX-SEAM-01": {
-"score": 48.77,
+"score": 48.78,
 "seed": "BD-061",
 "why": "9 ids near its mentions in the plan belong to it; it owns other SEAM ids; shared terms: refuse"
 },
@@ -5435,17 +5435,17 @@
 "why": "12 ids near its mentions in the plan belong to it; it owns other SILO ids"
 },
 "PX-TERM-01": {
-"score": 46.93,
+"score": 46.94,
 "seed": "BD-038",
 "why": "8 ids near its mentions in the plan belong to it; it owns other TERM ids; shared terms: terminal"
 },
 "PX-TERM-02": {
-"score": 58.72,
+"score": 58.73,
 "seed": "BD-038",
 "why": "10 ids near its mentions in the plan belong to it; it owns other TERM ids; shared terms: demurrage"
 },
 "RL-CON-05": {
-"score": 29.45,
+"score": 29.47,
 "seed": "BD-010",
 "why": "6 ids near its mentions in the plan belong to it; shared terms: report, lane"
 },
@@ -5480,12 +5480,12 @@
 "why": "shared terms: oracles"
 },
 "UA-DSR-1": {
-"score": 86.64,
+"score": 86.65,
 "seed": "BD-061",
 "why": "18 ids near its mentions in the plan belong to it; it owns other DSR ids; shared terms: release"
 },
 "UA-DSR-2": {
-"score": 21.28,
+"score": 21.3,
 "seed": "BD-061",
 "why": "1 ids near its mentions in the plan belong to it; it owns other DSR ids; shared terms: records, release"
 },
@@ -5505,7 +5505,7 @@
 "why": "16 ids near its mentions in the plan belong to it; it owns other FA ids"
 },
 "UA-FA-12": {
-"score": 7.72,
+"score": 7.73,
 "seed": "BD-082",
 "why": "it owns other FA ids; shared terms: above"
 },
@@ -5515,7 +5515,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-14": {
-"score": 46.33,
+"score": 46.34,
 "seed": "BD-082",
 "why": "10 ids near its mentions in the plan belong to it; it owns other FA ids; shared terms: books"
 },
@@ -5560,7 +5560,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-3": {
-"score": 206.62,
+"score": 206.63,
 "seed": "BD-082",
 "why": "50 ids near its mentions in the plan belong to it; it owns other FA ids; shared terms: book"
 },
@@ -5570,7 +5570,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FA-5": {
-"score": 6.62,
+"score": 6.63,
 "seed": "BD-082",
 "why": "it owns other FA ids; shared terms: book"
 },
@@ -5605,7 +5605,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FDIS-1": {
-"score": 43.11,
+"score": 43.12,
 "seed": "BD-061",
 "why": "10 ids near its mentions in the plan belong to it; shared terms: mass"
 },
@@ -5625,7 +5625,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FFOREST-2": {
-"score": 2.93,
+"score": 2.94,
 "seed": "BD-061",
 "why": "shared terms: suite"
 },
@@ -5640,7 +5640,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FMINE-2": {
-"score": 4.72,
+"score": 4.73,
 "seed": "BD-061",
 "why": "shared terms: lock"
 },
@@ -5680,7 +5680,7 @@
 "why": "lead judgment (OVERRIDE in own.py)"
 },
 "UA-FQ-1": {
-"score": 49.11,
+"score": 49.12,
 "seed": "BD-061",
 "why": "10 ids near its mentions in the plan belong to it; it owns other FQ ids; shared terms: four"
 },
@@ -5690,7 +5690,7 @@
 "why": "it owns other FQ ids"
 },
 "UA-FQ-11": {
-"score": 38.04,
+"score": 38.05,
 "seed": "BD-061",
 "why": "7 ids near its mentions in the plan belong to it; it owns other FQ ids; shared terms: mass, suite"
 },
@@ -5770,12 +5770,12 @@
 "why": "14 ids near its mentions in the plan belong to it; it owns other FSIM ids"
 },
 "UA-FSIM-12": {
-"score": 55.24,
+"score": 55.26,
 "seed": "BD-084",
 "why": "9 ids near its mentions in the plan belong to it; it owns other FSIM ids; shared terms: frankensim, paths"
 },
 "UA-FSIM-13": {
-"score": 79.62,
+"score": 79.63,
 "seed": "BD-084",
 "why": "16 ids near its mentions in the plan belong to it; it owns other FSIM ids; shared terms: packs"
 },
@@ -5785,7 +5785,7 @@
 "why": "11 ids near its mentions in the plan belong to it; it owns other FSIM ids"
 },
 "UA-FSIM-15": {
-"score": 15.11,
+"score": 15.12,
 "seed": "BD-084",
 "why": "it owns other FSIM ids; shared terms: oracle"
 },
@@ -5805,7 +5805,7 @@
 "why": "it owns other FSIM ids"
 },
 "UA-FSIM-19": {
-"score": 15.62,
+"score": 15.63,
 "seed": "BD-084",
 "why": "it owns other FSIM ids; shared terms: matdb"
 },
@@ -5825,7 +5825,7 @@
 "why": "7 ids near its mentions in the plan belong to it; it owns other FSIM ids; shared terms: compiler"
 },
 "UA-FSIM-23": {
-"score": 15.62,
+"score": 15.63,
 "seed": "BD-084",
 "why": "it owns other FSIM ids; shared terms: packs"
 },
@@ -5855,7 +5855,7 @@
 "why": "10 ids near its mentions in the plan belong to it; it owns other FSIM ids"
 },
 "UA-FSIM-6": {
-"score": 55.11,
+"score": 55.12,
 "seed": "BD-084",
 "why": "10 ids near its mentions in the plan belong to it; it owns other FSIM ids; shared terms: oracle"
 },

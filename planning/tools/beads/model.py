@@ -328,4 +328,5 @@ def main():
     print('bold definitions found for', nb, 'of', len(set(gates) | g41))
 
 
-main()
+if __name__ == '__main__':
+    main()
