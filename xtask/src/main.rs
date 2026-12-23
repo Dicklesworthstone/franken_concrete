@@ -32,7 +32,8 @@
 //! `check-ms-dag` (GATE-MS-DAG-01), `check-kill-coherence` (GATE-KILL-COHERENCE-01), `check-numprof`
 //! (GATE-NUMPROF-01 M0 toy), `check-fq-schema` (GATE-FQ-IFACE-00 M0), `check-sealer-isolation`
 //! (GATE-SEAL-01 M0 isolation/custody leg), `check-data-rho`
-//! (GATE-DATA-RHO-01's M0 lane planning record, in part), `check-twin-table` (GATE-TWIN-TABLE-01), `check-twin-term`
+//! (GATE-DATA-RHO-01's M0 lane planning record, in part), `check-twin-close` (GATE-TWIN-CLOSE-01's M1 leg),
+//! `check-twin-table` (GATE-TWIN-TABLE-01), `check-twin-term`
 //! (GATE-TWIN-TERM-01), `check-snap` (GATE-SNAP-01, in part: EIA's fly ash), `check-tape-settle`
 //! (GATE-TAPE-SETTLE-01) and `check-all`. Six checks are not part of `check-all`:
 //! `check-head-green --run FILE --commit SHA` (GATE-HEAD-GREEN-01) judges a whole run that `tools/head_green.py`
@@ -66,7 +67,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-term|check-snap|check-tape-settle|check-gym-loop|check-day-rules|check-twin-load|check-all|gen-refusals|gen-closure-table> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-tape-settle|check-gym-loop|check-day-rules|check-twin-load|check-all|gen-refusals|gen-closure-table> \
     [--records DIR] [--commit SHA] [--run FILE] [--now UTC] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -179,6 +180,7 @@ fn run() -> Result<i32, String> {
         "check-rec-keep" => &["check-rec-keep"],
         "check-tape-ops" => &["check-tape-ops"],
         "check-twin-table" => &["check-twin-table"],
+        "check-twin-close" => &["check-twin-close"],
         "check-twin-term" => &["check-twin-term"],
         "check-snap" => &["check-snap"],
         "check-tape-settle" => &["check-tape-settle"],
@@ -250,6 +252,7 @@ fn run() -> Result<i32, String> {
             "check-sealer-isolation",
             "check-data-rho",
             "check-twin-table",
+            "check-twin-close",
             "check-twin-term",
             "check-snap",
             "check-tape-settle",
@@ -389,6 +392,7 @@ fn run() -> Result<i32, String> {
             "check-rec-keep" => "GATE-REC-KEEP-01",
             "check-tape-ops" => "GATE-TAPE-OPS-01",
             "check-twin-table" => "GATE-TWIN-TABLE-01",
+            "check-twin-close" => "GATE-TWIN-CLOSE-01",
             "check-twin-term" => "GATE-TWIN-TERM-01",
             "check-snap" => "GATE-SNAP-01",
             "check-tape-settle" => "GATE-TAPE-SETTLE-01",
@@ -988,9 +992,18 @@ fn run() -> Result<i32, String> {
                 for p in [BUILDER, TESTS] {
                     inputs.push(input(&root, &root.join(p))?);
                 }
-                for p in files_in(&root.join("archive/twin/extract")) {
-                    inputs.push(input(&root, &p)?);
+                for folder in ["archive/twin/extract", "archive/twin/ghgrp"] {
+                    for p in files_in(&root.join(folder)) {
+                        inputs.push(input(&root, &p)?);
+                    }
                 }
+                inputs.push(table);
+                run
+            }
+            ("check-twin-close", _) => {
+                // The verified bytes: the plant table, which `check-twin-table` rebuilds.
+                let table = input(&root, &root.join(xtask::plants_gate::TABLE))?;
+                let run = xtask::close_gate::check_twin_close(&table.1);
                 inputs.push(table);
                 run
             }

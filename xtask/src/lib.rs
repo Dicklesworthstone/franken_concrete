@@ -60,6 +60,7 @@ pub mod kill_coherence_gate;
 pub mod ms_dag_gate;
 pub mod numprof_gate;
 pub mod post03_gate;
+pub mod close_gate;
 pub mod plants_gate;
 pub mod snap_gate;
 pub mod terminals_gate;

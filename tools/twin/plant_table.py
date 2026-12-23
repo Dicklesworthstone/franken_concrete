@@ -36,14 +36,33 @@ which covers kilns only), and `none reported` otherwise. Whether the plant grind
 are not in these files, so the table does not say. `kilns_closed` holds the 2023 reports of plants that MSHA has since
 listed as abandoned, and `kiln_reports_without_a_plant` the ones that nothing here explains.
 
+`stacks_2023` holds every stack that a CO2 monitor watched in 2023: its running hours, its CO2 by quarter with the part
+from biomass, and the fuels, all in the plant's own words. A stack is not always one kiln: some kilns share one, and
+some have a second for the coal mill or the alkali bypass. Stacks add up to the plant's kiln report once biomass is
+taken off. One plant also ran kilns without a monitor, and `unmonitored_2023` names them with the CO2 that is left.
+`co2_by_year_t` is every kiln report since 2010. A rise in it can be a new monitor rather than more clinker: without
+one, a plant reports the CO2 of its fuel under subpart C and not here.
+
 `emissions_2023` holds what the inventory lists for the plant's EIS id, in the file's own digits and units (short tons
 or pounds). A pollutant without a row is not in the inventory and is not zero. `outlier` is EPA's own flag with the
 limit it was held against: `Low` and `High` the range EPA gives for that facility, `National` its limit for them all.
+
+`districts` sets the plants with a 2023 kiln report beside table 5 of USGS's 2023 yearbook, which counts clinker plants
+and their output by district from its own survey. USGS names no plant. It also counts idle plants that could restart
+within six months, so `stopped_reporting` lists the plants there that once sent kiln reports and sent none for 2023.
+
+`co2_per_clinker` divides the CO2 reported to EPA by USGS's clinker, and is no plant's factor. `left_for_fuel` takes
+off what the limestone gives up by equation H-3 of 40 CFR 98.83 for a common clinker (PROCESS_CO2), and `gj_per_t_if`
+is the heat in that remainder if one fuel had given all of it. The best kilns need about 3.3 GJ per tonne. A district
+far below that on coal burned much gas or biomass, or its two public numbers do not describe the same output; EPA
+publishes no fuel amounts for a monitored kiln. `nation` does the same for the country. It also gives the biomass
+CO2, which EPA counts apart, and the other fuel CO2 of the same plants.
 """
 
 import argparse
 import csv
 import datetime
+from decimal import Decimal
 import hashlib
 import io
 import itertools
@@ -53,6 +72,7 @@ import multiprocessing
 from pathlib import Path
 import re
 import sys
+from xml.etree import ElementTree
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -65,12 +85,26 @@ HOURS = "707cc28b158bd041a656adc241640e0e18dbf7695d131c0d1cd0a7fce68478cc"
 SITES = "74df74f0bc89938e541b442b628adb41db84e0a6e43ddb37e3f32c56fd0dd1d7"
 INVENTORY = "b938b10ecb83acfac37ebefc1a4d86b383144ee6f473cd0902d6b0343d6cffcd"
 CARBON = "37d5aeed373cd6f17892e9df688beed708b264a5a747975d588e05df71dbf0c5"
+YEARBOOK = "607779aef2cfb024f61ffc059e622850e2845a1c797b6d4e1ca78a57d1064a02"
 MINES_ZIP = ROOT / f"archive/first-print/2026-12-01/MSHA-01/{MINES}/Mines.zip"
 HOURS_ZIP = OBJECTS / HOURS / "MinesProdQuarterly.zip"
 SITES_ZIP = OBJECTS / SITES / "national_combined.zip"
 INVENTORY_ZIP = OBJECTS / INVENTORY / "eis_report_38234_2023NEI_facility_summary_21jul2026.zip"
 INVENTORY_CSV = "emis_sum_fac_38234.csv"
 CARBON_JSON = ROOT / "planning/research/R6_samples/EPA-GHGRP/envirofacts_H_SUBPART_LEVEL_INFORMATION_RY2023.json"
+GHGRP = ROOT / "archive/twin/ghgrp"
+STACKS = "5385dd4afba22fc6bf0cbd6a9a4f51c37f0842967735bf6f592ea23bc9930d01"
+STACKS_JSON = GHGRP / "H_CEMS_DETAILS_RY2023.json"
+UNMONITORED = "e4709d3211e93eef62bb1ab9c75b729e16d9a6d32f02c8651b32b45e2dcb6b13"
+UNMONITORED_JSON = GHGRP / "H_NO_CEMS_QRTR_DETAILS_RY2023.json"
+HISTORY = "134a499089d4aa0c030b1a0f5111ae896525099ff760ace4c0963f6e2dd8f0c6"
+HISTORY_JSON = GHGRP / "H_SUBPART_LEVEL_INFORMATION.json"
+# EPA serves subpart C, the CO2 of fuel burned outside the kiln monitors, for every industry, 10,000 rows at a time.
+FUEL_PAGES = {
+    "853e9ad25a8e1780c6a47090f6549812188e36ce27867c76c97ff72c676d5f91": "C_SUBPART_LEVEL_INFORMATION_RY2023_0.json",
+    "aa93af763417c5a0e6fb434f5f4e6a762497a357d939bc3dfb664412c5bbd6af": "C_SUBPART_LEVEL_INFORMATION_RY2023_10000.json",
+}
+YEARBOOK_XLSX = ROOT / "planning/research/R6_samples/USGS-MYB/myb1-2023-cemen-ERT.xlsx"
 
 FIRST_YEAR = 2023
 PROGRAMS = ("E-GGRT", "EIS", "TRIS")
@@ -80,6 +114,39 @@ LIMITS = {"Low": "outlier minimum", "High": "outlier maximum", "National": "nati
 NEAR_M = 5_000
 SAME_SPOT_M = 1_000
 QUARRY_HOURS = 20_000
+
+# USGS's table 5: the sheet, its title, and the columns used by their headings, read down the four lines.
+CLINKER_SHEET = 6
+CLINKER_TITLE = "CLINKER CAPACITY AND PRODUCTION IN THE UNITED STATES IN 2023 BY DISTRICT1"
+CLINKER_COLUMNS = {
+    "I": ("usgs_plants", "Total"), "K": ("usgs_kilns", "Number of kilns3"),
+    "Q": ("usgs_capacity_kt", "Apparent annual capacity3, 7 (thousand metric tons)"),
+    "S": ("usgs_clinker_kt", "Production (thousand metric tons)"),
+}
+DISTRICTS = {
+    "Maine, New York, Pennsylvania": "ME NY PA", "Illinois": "IL", "Indiana, Ohio": "IN OH", "Michigan": "MI",
+    "Iowa, Nebraska, South Dakota": "IA NE SD", "Kansas": "KS", "Missouri": "MO", "Florida": "FL",
+    "Georgia, Maryland, Virginia, West Virginia": "GA MD VA WV", "South Carolina": "SC",
+    "Alabama, Kentucky, Tennessee": "AL KY TN", "Arkansas and Oklahoma": "AR OK", "Texas, northern": "TX",
+    "Texas, southern": "TX", "Arizona and New Mexico": "AZ NM", "Colorado and Wyoming": "CO WY",
+    "Montana, Nevada, Oregon, Utah, Washington": "MT NV OR UT WA", "California": "CA", "Puerto Rico": "PR",
+}
+# The yearbook names the counties on both sides of its line through Texas. These hold the kilns: Bexar, Comal and Hays
+# lie south of its Burnet and Williamson; Ellis, McLennan and Nolan north of its Bell, Falls and Tom Green; and Ector
+# north of its Crane and Ward.
+TEXAS = {
+    "Ellis": "Texas, northern", "Mclennan": "Texas, northern", "Nolan": "Texas, northern", "Ector": "Texas, northern",
+    "Bexar": "Texas, southern", "Comal": "Texas, southern", "Hays": "Texas, southern",
+}
+
+# Tonnes of CO2 that the limestone gives up per tonne of clinker: equation H-3 of 40 CFR 98.83 with its own two mass
+# ratios, for a clinker of 65.5% CaO, 0.5 points of it not from carbonate, and 1.5% MgO. That clinker is an assumption.
+PROCESS_CO2 = (Decimal("0.655") - Decimal("0.005")) * Decimal("0.785") + Decimal("0.015") * Decimal("1.092")
+# Kilograms of CO2 per million Btu (higher heating value): table C-1 of 40 CFR 98.
+FUEL_CO2 = {"petroleum coke": "102.41", "bituminous coal": "93.28", "natural gas": "53.06"}
+GJ_PER_MMBTU = Decimal("1.055056")
+
+CELL = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 
 # The names each controlling company's US cement plants carry, or carried when EPA last wrote them down. Compiled by
 # hand; a name counts as evidence only together with a county or a position.
@@ -312,6 +379,109 @@ def shared(m, s):
         ["county"] if county(m["FIPS_CNTY_NM"]) in s["counties"] else [])
 
 
+def sheet(workbook, number):
+    """(row number, {column letters: text of the cell}) of one sheet of an Excel workbook."""
+    with zipfile.ZipFile(workbook) as z:
+        strings = ["".join(t.text or "" for t in item.iter(CELL + "t"))
+                   for item in ElementTree.fromstring(z.read("xl/sharedStrings.xml"))]
+        with z.open(f"xl/worksheets/sheet{number}.xml") as f:
+            for _, row in ElementTree.iterparse(f):
+                if row.tag != CELL + "row":
+                    continue
+                cells = {}
+                for c in row:
+                    value = c.find(CELL + "v")
+                    if value is not None:
+                        shown = strings[int(value.text)] if c.get("t") == "s" else value.text
+                        cells[c.get("r").rstrip("0123456789")] = shown
+                yield int(row.get("r")), cells
+                row.clear()
+
+
+def clinker(rows=None):
+    """([district, its states, USGS's plants, kilns, capacity and clinker, row], the country's totals), from table 5."""
+    if rows is None:
+        if sha256(YEARBOOK_XLSX) != YEARBOOK:
+            raise Refusal(f"{YEARBOOK_XLSX} is not the archived yearbook")
+        rows = list(sheet(YEARBOOK_XLSX, CLINKER_SHEET))
+    at = dict(rows)
+    heads = {c: " ".join(at[n][c].strip() for n in range(4, 8) if at[n].get(c, "").strip()) for c in CLINKER_COLUMNS}
+    if at[2].get("A") != CLINKER_TITLE or heads != {c: head for c, (_, head) in CLINKER_COLUMNS.items()}:
+        raise Refusal(f"the headings of USGS's table 5 are {at[2].get('A')!r} and {heads}")
+    found = []
+    for n, cells in rows:
+        name = cells.get("A", "").strip()
+        if name in DISTRICTS:
+            # `W` is a number that USGS withholds.
+            facts = {field: None if cells[c] == "W" else cells[c] for c, (field, _) in CLINKER_COLUMNS.items()}
+            found.append({"district": name, "states": DISTRICTS[name].split(), **facts, "row": str(n)})
+    if [d["district"] for d in found] != list(DISTRICTS):
+        raise Refusal(f"USGS's table 5 holds the districts {[d['district'] for d in found]}")
+    named = {cells.get("A"): (n, cells) for n, cells in rows}
+    (n, states), (m, everywhere) = named["Total10"], named["Grand total10"]
+    return found, {"usgs_plants": everywhere["I"], "usgs_kilns": everywhere["K"], "usgs_clinker_kt": states["S"],
+                   "rows": [str(n), str(m)]}
+
+
+def closure(tonnes, clinker_kt):
+    """What a sum of kiln CO2 says about a sum of clinker."""
+    ratio = Decimal(tonnes) / 1000 / Decimal(clinker_kt)
+    left = ratio - PROCESS_CO2
+    return {
+        "co2_per_clinker": f"{ratio:.3f}", "left_for_fuel": f"{left:.3f}",
+        "gj_per_t_if": {f: f"{left * 1000 * GJ_PER_MMBTU / Decimal(kg):.2f}" for f, kg in FUEL_CO2.items()},
+    }
+
+
+def compare(districts, plants, closed, stopped):
+    """USGS's districts, each beside the kiln reports of the plants in it."""
+    def district(state, county):
+        if state == "TX":
+            if county not in TEXAS:
+                raise Refusal(f"no USGS district is known for {county} County, Texas")
+            return TEXAS[county]
+        return next(d["district"] for d in districts if state in d["states"])
+
+    reports, quiet = {}, {}
+    for p in [*plants, *closed]:
+        if p["co2_2023_t"]:
+            reports.setdefault(district(p["state"], p.get("county")), []).append((p["msha_id"], p["co2_2023_t"]))
+    for p in stopped:
+        quiet.setdefault(district(p["state"], None), []).append(p)
+    nothing = dict.fromkeys(("co2_per_clinker", "left_for_fuel", "gj_per_t_if"))
+    shown = []
+    for d in districts:
+        mine = reports.get(d["district"], [])
+        tonnes = sum((Decimal(co2["tonnes"]) for _, co2 in mine), Decimal(0))
+        made = d["usgs_clinker_kt"]
+        shown.append(d | {
+            "kiln_reports": str(len(mine)), "reported_by": [i for i, _ in mine], "co2_2023_t": f"{tonnes:f}",
+            **(closure(tonnes, made) if made else nothing), "stopped_reporting": quiet.get(d["district"], []),
+        })
+    return shown
+
+
+def other_fuel(kilns):
+    """Tonnes of CO2 that the plants in `kilns` report for fuel burned outside their kiln reports (subpart C)."""
+    rows = [r for digest, name in FUEL_PAGES.items() for _, r in archived(GHGRP / name, digest)
+            if r["facility_id"] in kilns and r["ghg_gas_name"] == "Carbon Dioxide"]
+    if len({r["facility_id"] for r in rows}) != len(rows):
+        raise Refusal("EPA's fuel rows hold a plant twice")
+    return sum((Decimal(r["ghg_quantity"]) for r in rows), Decimal(0))
+
+
+def nation(totals, plants, closed, fuel):
+    """The country's kiln CO2 beside USGS's clinker, and what the kiln reports leave out."""
+    reported = [p for p in [*plants, *closed] if p["co2_2023_t"]]
+    tonnes = sum((Decimal(p["co2_2023_t"]["tonnes"]) for p in reported), Decimal(0))
+    biomass = sum((Decimal(k["biogenic_co2_t"]) for p in reported for k in p["stacks_2023"]), Decimal(0))
+    return totals | {
+        "kiln_reports": str(len(reported)), "co2_2023_t": f"{tonnes:f}",
+        "process_co2_per_clinker": f"{PROCESS_CO2:.3f}", **closure(tonnes, totals["usgs_clinker_kt"]),
+        "biogenic_co2_2023_t": f"{biomass:f}", "other_fuel_co2_2023_t": f"{fuel:f}",
+    }
+
+
 def epa_sites():
     """The cement-coded EPA sites that hold an id in one of PROGRAMS: {program:id -> facts}.
 
@@ -361,17 +531,87 @@ def inventory():
     return found
 
 
+def archived(path, digest):
+    """The rows of an archived EPA answer, numbered from 0. Numbers stay in the digits EPA wrote."""
+    if sha256(path) != digest:
+        raise Refusal(f"{path} is not the archived file")
+    return enumerate(json.loads(path.read_text(), parse_float=str, parse_int=str))
+
+
 def carbon():
     """{GHGRP id: (row index, tonnes of CO2 as published)} for reporting year 2023, subpart H."""
-    if sha256(CARBON_JSON) != CARBON:
-        raise Refusal(f"{CARBON_JSON} is not the archived file")
-    rows = enumerate(json.loads(CARBON_JSON.read_text()))
-    return {str(r["facility_id"]): (i, r["ghg_quantity"]) for i, r in rows if r["ghg_name"] == "Carbon Dioxide"}
+    return {r["facility_id"]: (i, r["ghg_quantity"])
+            for i, r in archived(CARBON_JSON, CARBON) if r["ghg_name"] == "Carbon Dioxide"}
+
+
+def history():
+    """{GHGRP id: {year: tonnes of kiln CO2}} for every year that EPA publishes."""
+    found = {}
+    for n, r in archived(HISTORY_JSON, HISTORY):
+        if r["ghg_name"] == "Carbon Dioxide":
+            years = found.setdefault(r["facility_id"], {})
+            if r["reporting_year"] in years:
+                raise Refusal(f"row {n} reports {r['reporting_year']} of {r['facility_id']} a second time")
+            years[r["reporting_year"]] = r["ghg_quantity"]
+    return {i: dict(sorted(years.items())) for i, years in found.items()}
+
+
+def stacks():
+    """{GHGRP id: its monitored stacks in 2023}. EPA has a row per stack and quarter."""
+    fields = {
+        "stack": "cml_name", "units": "unit_names", "hours": "cml_total_operating_hours", "co2_t": "cems_co2_emissions",
+        "biogenic_co2_t": "cems_biogenic_co2_emissions", "fuels": "cems_fuel", "from": "cems_methodology_start_date",
+        "to": "cems_methodology_end_date",
+    }
+    found = {}
+    for n, r in archived(STACKS_JSON, STACKS):
+        quarter = re.fullmatch(r"(First|Second|Third|Fourth) Quarter-([0-9.]+) Metric Tons",
+                               r["cems_co2_emissions_by_quarter"])
+        if not quarter:
+            raise Refusal(f"row {n} of EPA's stacks has the quarter {r['cems_co2_emissions_by_quarter']!r}")
+        q = ("First", "Second", "Third", "Fourth").index(quarter[1])
+        facts = {name: r[field] for name, field in fields.items()}
+        stack = found.setdefault(r["facility_id"], {}).setdefault(
+            facts["stack"], facts | {"co2_by_quarter_t": [None] * 4, "rows": [None] * 4})
+        if any(stack[name] != v for name, v in facts.items()) or stack["rows"][q]:
+            raise Refusal(f"row {n} of EPA's stacks contradicts or repeats another row of {facts['stack']!r}")
+        stack["co2_by_quarter_t"][q], stack["rows"][q] = quarter[2], str(n)
+    for i, plant in found.items():
+        for stack in plant.values():
+            if None in stack["rows"]:
+                raise Refusal(f"stack {stack['stack']!r} of {i} has no row for every quarter")
+    return {i: list(plant.values()) for i, plant in found.items()}
+
+
+def unmonitored():
+    """{GHGRP id: its kilns that ran without a CO2 monitor in 2023}."""
+    found = {}
+    for _, r in archived(UNMONITORED_JSON, UNMONITORED):
+        found.setdefault(r["facility_id"], set()).add(r["unit_name"])
+    return {i: sorted(kilns) for i, kilns in found.items()}
+
+
+def kiln_facts(ghgrp_id, tonnes, monitored, without, years):
+    """(what EPA's kiln rows say of one plant, notes on where they disagree)."""
+    mine, notes = monitored.get(ghgrp_id, []), []
+    for k in mine:
+        quarters = sum(map(Decimal, k["co2_by_quarter_t"]))
+        if abs(quarters - Decimal(k["co2_t"])) > 1:
+            notes.append(f"the quarters of stack {k['stack']} add up to {quarters} t, and EPA's year is {k['co2_t']} t")
+    left = Decimal(tonnes) - sum((Decimal(k["co2_t"]) - Decimal(k["biogenic_co2_t"]) for k in mine), Decimal(0))
+    kilns = without.get(ghgrp_id)
+    if abs(left) > 1 and not (kilns and left > 0):
+        raise Refusal(f"the stacks of {ghgrp_id} miss its kiln report by {left} t")
+    return {
+        "stacks_2023": mine, "unmonitored_2023": {"kilns": kilns, "co2_t": f"{left:f}"} if kilns else None,
+        "co2_by_year_t": [[year, t] for year, t in years[ghgrp_id].items()],
+    }, notes
 
 
 def build(rows=None):
     """The table, from files in this repository only."""
     rows, sites, co2, emitters = mines() if rows is None else rows, epa_sites(), carbon(), inventory()
+    monitored, without, years = stacks(), unmonitored(), history()
     plants = census(rows, lambda r: coded(r) and live(r))
     renamed = census(rows, lambda r: not coded(r) and live(r) and r["LATITUDE"])
     shut = census(rows, lambda r: coded(r) and not live(r) and r["LATITUDE"])
@@ -391,10 +631,12 @@ def build(rows=None):
     closed = []
     for mine, (key, evidence, _) in link(shut, unclaimed(links))[0]["E-GGRT"].items():
         line, m = shut[mine]
+        ghgrp_id = sites[key]["id"]
+        facts, notes = kiln_facts(ghgrp_id, co2[ghgrp_id][1], monitored, without, years)
         closed.append({
             "msha_id": mine, "row": str(line), "name": " ".join(m["CURRENT_MINE_NAME"].split()), "state": m["STATE"],
-            "abandoned_on": m["CURRENT_STATUS_DT"], "ghgrp_id": sites[key]["id"], "evidence": evidence,
-            "co2_2023_t": report(co2, sites[key]["id"]),
+            "abandoned_on": m["CURRENT_STATUS_DT"], "ghgrp_id": ghgrp_id, "evidence": evidence,
+            "co2_2023_t": report(co2, ghgrp_id), **facts, "notes": notes,
         })
     hours = {}
     for n, r in read_rows(EXTRACT / "msha_mill_hours.psv", "|"):
@@ -403,14 +645,31 @@ def build(rows=None):
     at = {i: position(m["LATITUDE"], m["LONGITUDE"], i) for i, (_, m) in plants.items()}
     apart = {frozenset(p): geodesic_m(at[p[0]], at[p[1]]) for p in itertools.combinations(plants, 2)}
     explained = {sites[key]["id"] for key, _, _ in links["E-GGRT"].values()} | {c["ghgrp_id"] for c in closed}
+    closed.sort(key=lambda c: c["msha_id"])
+    described = [describe(i, plants, links, ambiguous, sites, co2, emitters, sorted(hours.get(i, [])), apart)
+                 for i in plants]
+    for p in described:
+        if p["co2_2023_t"]:
+            facts, notes = kiln_facts(p["epa"]["E-GGRT"]["id"], p["co2_2023_t"]["tonnes"], monitored, without, years)
+            p["notes"] += notes
+        else:
+            facts = {"stacks_2023": [], "unmonitored_2023": None, "co2_by_year_t": []}
+        # Before the hours, which are long.
+        p.update(facts, mill_hours=p.pop("mill_hours"))
+    stopped = [{
+        "ghgrp_id": i, "name": sites[f"E-GGRT:{i}"]["name"], "state": sites[f"E-GGRT:{i}"]["state"],
+        "last_report": max(seen), "last_co2": max((y for y, t in seen.items() if Decimal(t)), default=None),
+    } for i, seen in sorted(years.items(), key=lambda x: int(x[0])) if i not in co2]
+    districts, totals = clinker()
     return {
         "schema": "fconc.twin.plants.v1",
         "last_evidence_us": micros(max(s["captured_at"] for s in SOURCES.values() if s["captured_at"])),
         "sources": SOURCES,
         "extracts": {p.name: sha256(p) for p in sorted(EXTRACT.iterdir())},
-        "plants": [describe(i, plants, links, ambiguous, sites, co2, emitters, sorted(hours.get(i, [])), apart)
-                   for i in plants],
-        "kilns_closed": sorted(closed, key=lambda c: c["msha_id"]),
+        "plants": described,
+        "nation": nation(totals, described, closed, other_fuel(co2)),
+        "districts": compare(districts, described, closed, stopped),
+        "kilns_closed": closed,
         "kiln_reports_without_a_plant": [
             {"ghgrp_id": i, "name": sites[f"E-GGRT:{i}"]["name"], "state": sites[f"E-GGRT:{i}"]["state"],
              "co2_2023_t": report(co2, i)}
@@ -498,6 +757,21 @@ SOURCES = {
     # The capture time of this file was not recorded; the first commit that holds it is the latest it can be.
     "EPA-09": source(CARBON, CARBON_JSON.name, "rows counted from 0", None,
                      "https://data.epa.gov/efservice/H_SUBPART_LEVEL_INFORMATION/REPORTING_YEAR/=/2023/JSON"),
+    "EPA-09/stacks": source(STACKS, STACKS_JSON.name, "rows counted from 0", "2026-12-23T00:10:54.683717Z",
+                            "https://data.epa.gov/efservice/H_CEMS_DETAILS/REPORTING_YEAR/=/2023/JSON"),
+    "EPA-09/unmonitored": source(UNMONITORED, UNMONITORED_JSON.name, "all rows", "2026-12-23T00:11:07.053354Z",
+                                 "https://data.epa.gov/efservice/H_NO_CEMS_QRTR_DETAILS/REPORTING_YEAR/=/2023/JSON"),
+    "EPA-09/history": source(HISTORY, HISTORY_JSON.name, "all rows", "2026-12-23T00:13:39.482027Z",
+                             "https://data.epa.gov/efservice/H_SUBPART_LEVEL_INFORMATION/JSON"),
+    **{f"EPA-09/fuel-{n}": source(
+        digest, name, "rows counted from 0", f"2026-12-23T00:12:{second}Z",
+        f"https://data.epa.gov/efservice/C_SUBPART_LEVEL_INFORMATION/REPORTING_YEAR/=/2023/ROWS/{first}/JSON")
+       for n, (digest, name), first, second in zip(
+           "12", FUEL_PAGES.items(), ("0:9999", "10000:19999"), ("36.250160", "39.003182"))},
+    # The capture time of the yearbook was not recorded either.
+    "USGS-05": source(YEARBOOK, YEARBOOK_XLSX.name, "T5", None,
+                      "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/"
+                      + YEARBOOK_XLSX.name),
 }
 
 
@@ -509,7 +783,8 @@ def encode(table):
     def lines(rows):
         return "[\n" + ",\n".join(map(line, rows)) + "\n]"
 
-    parts = [f"{line(k)}:{lines(v) if k == 'plants' else line(v)}" for k, v in table.items() if k != "distances_m"]
+    parts = [f"{line(k)}:{lines(v) if k in ('plants', 'districts', 'kilns_closed') else line(v)}"
+             for k, v in table.items() if k != "distances_m"]
     d = table["distances_m"]
     parts.append(f'"distances_m":{{"between":{line(d["between"])},"rows":{lines(d["rows"])}}}')
     return ("{" + ",\n".join(parts) + "}\n").encode()

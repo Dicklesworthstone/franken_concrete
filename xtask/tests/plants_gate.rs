@@ -34,8 +34,15 @@ fn the_committed_table_passes_and_every_planted_failure_is_named() {
     assert!(run.violations[1].detail.contains("99 rows by MSHA code, 98 distinct"), "{}", run.violations[1].detail);
     assert!(run.violations[1].detail.contains("missing: [\"2300188\"]"), "{}", run.violations[1].detail);
 
+    // USGS counting a sixth plant in Missouri, which this table would then lack.
+    let lost =
+        written.replacen("\"usgs_plants\":\"5\",\"usgs_kilns\":\"5\"", "\"usgs_plants\":\"6\",\"usgs_kilns\":\"5\"", 1);
+    let run = check_twin_table(&rebuild, &tests, lost.as_bytes());
+    assert_eq!(failures(&run), ["TableNotRebuilt", "UsgsCountMissed"]);
+    assert!(run.violations[1].detail.contains("(\"Missouri\", 1)"), "{}", run.violations[1].detail);
+
     // A test file that runs nothing exits 0 too.
-    for empty in ["Ran 0 tests in 0.000s\n\nOK\n", "Ran 27 tests in 1.0s\n\nOK (skipped=3)\n", ""] {
+    for empty in ["Ran 0 tests in 0.000s\n\nOK\n", "Ran 40 tests in 1.0s\n\nOK (skipped=3)\n", ""] {
         let run = check_twin_table(&rebuild, &Ok(empty.to_owned()), &table);
         assert_eq!(failures(&run), ["TestsDidNotRun"], "{empty:?}");
     }

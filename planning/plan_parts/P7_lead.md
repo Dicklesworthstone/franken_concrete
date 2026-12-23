@@ -727,10 +727,26 @@ something the plan already promises, or keeps evidence that cannot be collected 
   kilns have rows: 97,942 short tons of NOx and 2,962 lb of mercury together.
 - **Kilns are observed.** All 91 Subpart H reports of 2023 are explained: 88 by plants in the table and 3 by plants
   closed since (Speed IN, Thomaston ME, Glens Falls NY). Together they hold the published 65,269,611.0 t.
+- **Counted against USGS.** Table 5 of the 2023 yearbook counts clinker plants by district from USGS's own survey, and
+  names none. Its 93 plants and the 91 kiln reports agree in 17 of 19 districts. USGS has one plant more in Illinois
+  and in Florida. It also counts idle plants that could restart within six months, and EPA's history names one plant in
+  each that stopped reporting: Dixon IL, last for 2020, and Brooksville North FL, for 2016. Neither gap is explained.
+- **Every kiln stack.** EPA publishes 492 rows, one per monitored stack and quarter, for all 91 reports: 123 stacks,
+  119 of which ran in 2023. The table holds their hours, CO₂ by quarter, CO₂ from biomass and fuels as the plants
+  wrote them. The stacks add up to each plant's report within 1 t; Mitchell IN also reported three kilns without a
+  monitor. In 11 stacks EPA's quarters do not add up to EPA's year, and the plant's notes say so. `co2_by_year_t`
+  starts in 2010. A rise in it can be a new monitor: without one, the CO₂ of the fuel is reported under subpart C.
+- **The national balance closes** (GATE-TWIN-CLOSE-01, M1 leg): 0.850 t/t less 0.527 leaves 0.323, or 3.33 GJ/t on
+  petroleum coke and 3.66 on coal. The same plants report only 0.17 Mt of other fuel CO₂, and 1.01 Mt from biomass
+  that EPA counts apart. By district it is less certain: on coal, Florida's 0.715 leaves 2.1 GJ/t and Missouri's 0.784
+  and northern Texas's 0.772 less than 3, where the best kilns need about 3.3 (E351). Gas or biomass gave much of the
+  heat there, or USGS's clinker and EPA's CO₂ do not describe the same output; EPA publishes no fuel amounts for a
+  monitored kiln. BD-034's capacity posterior would use both sums and has to allow for that.
 - **What it says about itself.** `observed` for what MSHA and EPA publish, `none reported` for a kiln with no
-  report, and nothing on capacity, grinding or terminals. Distances are straight lines, a lower bound on road
+  report, and nothing on a plant's capacity, grinding or terminals. Distances are straight lines, a lower bound on road
   distance. Hours are activity, not output.
-- **What follows.** BD-033 can start from this table.
+- **What follows.** BD-033 can start from this table. Its plant count matches, and the balance of
+  GATE-TWIN-CLOSE-01 is built. The entity resolution of GATE-TWIN-ER-01, with its named reviewer, is not.
 
 ### 44.14 Gates of the bridge
 
@@ -768,8 +784,9 @@ something the plan already promises, or keeps evidence that cannot be collected 
   the dollar total of each day reconciles to its event log with zero residual.
 - **GATE-TWIN-TABLE-01 (M1).** The table rebuilds byte-identically from the archived files; every cell traces to a
   file row; 99 rows by MSHA code with their status, the 11 plants named in §44.13 among them, and Newberry; every 2023
-  kiln report is explained; every distance shown equals an independent computation to 1 m. FX-TWIN-TABLE-01: a swapped
-  coordinate pair, a duplicated id, an abandoned id and the 26 m Harleyville pair are each caught.
+  kiln report is explained, and their number equals USGS's plant count in 17 of its 19 districts, with one missing in
+  Illinois and one in Florida; every distance shown equals an independent computation to 1 m. FX-TWIN-TABLE-01: a
+  swapped coordinate pair, a duplicated id, an abandoned id and the 26 m Harleyville pair are each caught.
 - **GATE-GYM-ENTRY-01 (M1).** A process that has only the binary and `robot-docs` lists the tasks, reads a world,
   plays discovery days, compiles a policy, gets a quote, confirms it and reads its receipt, all through registered
   verbs. Refusals 626, 627, 629, 610 and 618 are each reached once by a wrong step. FX-GYM-ENTRY-01 is the recorded

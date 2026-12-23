@@ -36,7 +36,6 @@ import multiprocessing
 from pathlib import Path
 import re
 import sys
-import xml.etree.ElementTree as ElementTree
 import zipfile
 
 HERE = Path(__file__).resolve().parent
@@ -52,7 +51,6 @@ FORM = "1bff7092a86f6678c069c986829da5a23104048fc1aafb65b0776e3c904284de"
 FORM_ZIP = pt.OBJECTS / FORM / "f923_2025.zip"
 ASH_BOOK = "EIA923_Schedule_8_Annual_Envir_Infor_2025_Final.xlsx"
 PLANT_BOOK = "EIA923_Schedules_2_3_4_5_M_12_2025_Final.xlsx"
-CELL = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 YEAR = "2025"
 
 # Column letter to EIA's heading, checked against the file before a row is read.
@@ -90,21 +88,8 @@ CREDIT = ("U.S. Energy Information Administration, Form EIA-923, 2025 final data
 
 def sheet(archive, book, number):
     """(row number, {column letters: text of the cell}) of one sheet of a workbook inside `archive`."""
-    with zipfile.ZipFile(archive) as outer, zipfile.ZipFile(io.BytesIO(outer.read(book))) as z:
-        strings = ["".join(t.text or "" for t in item.iter(CELL + "t"))
-                   for item in ElementTree.fromstring(z.read("xl/sharedStrings.xml"))]
-        with z.open(f"xl/worksheets/sheet{number}.xml") as f:
-            for _, row in ElementTree.iterparse(f):
-                if row.tag != CELL + "row":
-                    continue
-                cells = {}
-                for c in row:
-                    value = c.find(CELL + "v")
-                    if value is not None:
-                        shown = strings[int(value.text)] if c.get("t") == "s" else value.text
-                        cells[c.get("r").rstrip("0123456789")] = shown
-                yield int(row.get("r")), cells
-                row.clear()
+    with zipfile.ZipFile(archive) as outer:
+        yield from pt.sheet(io.BytesIO(outer.read(book)), number)
 
 
 def amount(text):

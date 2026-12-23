@@ -90,6 +90,13 @@ fn the_list_holds_every_plant_and_says_that_it_is_observed_public_data() {
         }
     }
     assert_eq!(field(data, "nearest"), &Json::Null);
+    let count = |key: &str| -> u32 {
+        items(field(data, "districts")).iter().map(|d| text(field(d, key)).parse::<u32>().unwrap()).sum()
+    };
+    assert_eq!((count("usgs_plants"), count("kiln_reports")), (93, 91));
+    let nation = field(data, "nation");
+    let balance = ["co2_per_clinker", "process_co2_per_clinker", "left_for_fuel"].map(|key| text(field(nation, key)));
+    assert_eq!(balance, ["0.850", "0.527", "0.323"]);
     let epistemic = field(&response, "epistemic");
     assert_eq!(field(epistemic, "origins"), &Json::Arr(vec![Json::str("ObservedPublic")]));
     assert_eq!(field(epistemic, "decision_grade"), &Json::Bool(false));
@@ -108,6 +115,41 @@ fn a_state_selects_its_plants_and_a_state_without_any_is_an_empty_list() {
 }
 
 #[test]
+fn a_plant_shows_its_stacks_with_hours_fuels_and_quarters() {
+    // Mitchell, Indiana: a fourth kiln, monitored from April 2023, and three without a monitor.
+    let response = run(&["--id=1200063"], 0);
+    let [plant] = items(field(field(&response, "data"), "plants")) else { panic!("one plant expected") };
+    let [stack] = items(field(plant, "stacks_2023")) else { panic!("one stack expected") };
+    let shown = ["stack", "from", "hours", "co2_t", "fuels"].map(|key| text(field(stack, key)));
+    assert_eq!(shown, ["Kiln 4 Stack", "2023-04-23", "4888", "670041", "Natural Gas"]);
+    let quarters: Vec<&str> = items(field(stack, "co2_by_quarter_t")).iter().map(text).collect();
+    assert_eq!(quarters, ["0", "148355.72", "302733.98", "218951.29"]);
+    let rest = field(plant, "unmonitored_2023");
+    assert_eq!((items(field(rest, "kilns")).len(), text(field(rest, "co2_t"))), (3, "81040.4"));
+    let years = items(field(plant, "co2_by_year_t"));
+    assert_eq!(years.len(), 14);
+    assert_eq!(items(&years[13]).iter().map(text).collect::<Vec<_>>(), ["2023", "751081.4"]);
+}
+
+#[test]
+fn usgss_districts_follow_the_state_or_the_plant_asked_for() {
+    let shown = |args: &[&str]| -> Vec<(String, String)> {
+        let response = run(args, 0);
+        let districts = items(field(field(&response, "data"), "districts")).iter();
+        districts.map(|d| (text(field(d, "district")).into(), text(field(d, "co2_per_clinker")).into())).collect()
+    };
+    let expected = |rows: &[(&str, &str)]| -> Vec<(String, String)> {
+        rows.iter().map(|(name, ratio)| ((*name).to_owned(), (*ratio).to_owned())).collect()
+    };
+    let texas = [("Texas, northern", "0.772"), ("Texas, southern", "0.898")];
+    assert_eq!(shown(&["--state", "TX"]), expected(&texas));
+    assert_eq!(shown(&["--id", "2300284"]), expected(&[("Missouri", "0.784")]));
+    // Tampa only grinds, so it has no kiln report and belongs to no district here.
+    assert!(shown(&["--id", "0800159"]).is_empty());
+    assert!(shown(&["--state", "VT"]).is_empty());
+}
+
+#[test]
 fn one_plant_shows_where_every_cell_came_from() {
     let response = run(&["--id=2300284"], 0);
     let data = field(&response, "data");
@@ -123,7 +165,7 @@ fn one_plant_shows_where_every_cell_came_from() {
             text(number).parse::<u64>().unwrap();
         }
     }
-    for source in ["MSHA-01", "MSHA-02", "EPA-01", "EPA-09"] {
+    for source in ["MSHA-01", "MSHA-02", "EPA-01", "EPA-09", "EPA-16", "USGS-05"] {
         assert_eq!(text(field(field(field(data, "sources"), source), "sha256")).len(), 64);
     }
 }

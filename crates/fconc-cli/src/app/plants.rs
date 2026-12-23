@@ -9,7 +9,7 @@ use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
 
 const TABLE: &str = include_str!("../../../../archive/twin/plants.json");
-const LIMITATION: &str = "Mill hours are activity, not output, and no plant's clinker or cement output is public. Distances are straight lines over the ground, a lower bound on any road. A kiln that is `observed` reported cement-process CO2 to EPA for 2023; `none reported` is not proof that a plant has none. A `disputed` position is one where MSHA and EPA disagree by more than 5 km, and `position_doubt_m` says by how much.";
+const LIMITATION: &str = "Mill hours are activity, not output, and no plant's clinker or cement output is public. Distances are straight lines over the ground, a lower bound on any road. A kiln that is `observed` reported cement-process CO2 to EPA for 2023; `none reported` is not proof that a plant has none. A `disputed` position is one where MSHA and EPA disagree by more than 5 km, and `position_doubt_m` says by how much. `co2_per_clinker` describes a USGS district or the country and none of the plants. A rise in `co2_by_year_t` can be a new CO2 monitor and not more clinker, and a stack is not always one kiln.";
 /// What the short list shows of a plant; `--id` shows the whole record.
 const SUMMARY: [&str; 13] = [
     "msha_id",
@@ -103,12 +103,20 @@ pub(super) fn plants(args: &[String]) -> Result<VerbOutput, CliError> {
         selected = vec![plant.clone()];
         nearest = Json::Arr(neighbours(&table, id));
     }
+    // USGS's districts of the state asked for, or the one that counts this plant's kiln report.
+    let holds = |row: &Json, key: &str, value: &str| items(field(row, key)).iter().any(|item| text(item) == value);
+    let districts = items(field(&table, "districts")).iter().filter(|row| match id {
+        Some(id) => holds(row, "reported_by", id),
+        None => state.is_none_or(|state| holds(row, "states", state)),
+    });
     let mut output = vec![("scope", Json::str("ObservedPublic"))];
     output.extend(["last_evidence_us", "sources"].map(|key| (key, field(&table, key).clone())));
     output.extend([
         ("plants_in_table", Json::Str(all.len().to_string())),
         ("plants", Json::Arr(selected)),
         ("nearest", nearest),
+        ("nation", field(&table, "nation").clone()),
+        ("districts", Json::Arr(districts.cloned().collect())),
         ("kilns_closed", field(&table, "kilns_closed").clone()),
         ("limitation", Json::str(LIMITATION)),
     ]);

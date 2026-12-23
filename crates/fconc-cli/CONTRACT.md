@@ -1194,7 +1194,7 @@ what `gym play --dispatcher nearest` reports.
 
 `twin plants [--state XX | --id MSHA_ID]` selects from `archive/twin/plants.json`, compiled in, and emits
 `FMT-TWIN-PLANTS-OUT-1`. It reads no file and estimates nothing. `tools/twin/plant_table.py` builds the table from the
-archived MSHA and EPA files, and `GATE-TWIN-TABLE-01` (`xtask check-twin-table`) rebuilds it.
+archived MSHA, EPA and USGS files, and `GATE-TWIN-TABLE-01` (`xtask check-twin-table`) rebuilds it.
 
 - The envelope says `ObservedPublic`, dates the answer by `last_evidence_us` (the latest capture of the dated source
   files) and is never decision grade. Its input hash covers the emitted data.
@@ -1205,6 +1205,12 @@ archived MSHA and EPA files, and `GATE-TWIN-TABLE-01` (`xtask check-twin-table`)
   (exit 2).
 - `emissions_2023`, with `--id`, copies EPA's 2023 inventory rows for the plant's EIS id: amount, unit, line and EPA's
   own outlier flag. A pollutant without a row is not listed; it is never shown as zero.
+- `districts` sets the 2023 kiln reports beside USGS's count of clinker plants in the same district: all 19 without an
+  option, those of the state with `--state`, and with `--id` the one that counts the plant's own report. A number that
+  USGS withholds is null. `co2_per_clinker` belongs to the district and to none of its plants. `nation` holds the same
+  balance for the country, and what the kiln reports leave out: CO₂ from biomass and from fuel burned elsewhere on site.
+- `stacks_2023`, with `--id`, lists the plant's monitored kiln stacks with hours, CO₂ by quarter, fuels and the rows of
+  EPA's file. `unmonitored_2023` names kilns without a monitor and the CO₂ left for them.
 - `limitation` states what the table can't say: no output in tonnes, no road distance, and no proof that a plant
   without a kiln report has no kiln.
 

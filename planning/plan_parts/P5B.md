@@ -427,7 +427,7 @@ CamelCase names are Rust variants, never warning codes.
 | `RL-CON-08` | MSHA ProdQ subunit-30 mill hours (83 active Facility IDs) | Q+15d / weekly zip | Activity covariate only; **never tonnage** (`E281`, `R²=0.295`) | **65–114** (`B5 T3`) | Outage / activity covariate lane |
 | `RL-CON-BID-01` | State DOT concrete bid tabs (Caltrans 3.48M rows, TxDOT 24m, FDOT; `IW-11`) | Pre-letting / rolling | Installed bid price (includes placement+margin, `R6:310`) | Unknown (OPEN; `DescriptiveOnly` if `<30` at 12m, EM-28) | Experimental public pricing lane (`IW-11`) |
 | `RL-CON-AML-01` | Dated additions/removals on DOT approved-source lists (`E324`; `IW-11`) | T−7d / dated PDF/HTML | Plant/terminal approval events (Caltrans/IDOT/Penn/NY/MTO) | Unknown (OPEN; `DescriptiveOnly` if `<30` at 12m, EM-28) | Experimental terminal/SCM event tape (`IW-11`) |
-| `RL-CON-ASH-01` | EIA-923 Schedule 8A plant fly-ash sales + EIA-860M retirements (`E304`; `IW-11`) | 30d pre-rel / annual+mo | 119 selling plants (`10,931.2 kt`), quality `NotObservable` | Unknown (OPEN; `DescriptiveOnly` if `<30` at 12m, EM-28) | Experimental SCM supply-risk tape (`IW-11`) |
+| `RL-CON-ASH-01` | EIA-923 Schedule 8A plant fly-ash sales + EIA-860M retirements (`E304`; `IW-11`) | 30d pre-rel / annual+mo | 119 selling plants (`10,931.2` thousand short tons), quality `NotObservable` | Unknown (OPEN; `DescriptiveOnly` if `<30` at 12m, EM-28) | Experimental SCM supply-risk tape (`IW-11`) |
 
 **Up-front gates and kill criteria (exact arithmetic cited):**
 
@@ -663,7 +663,7 @@ Verified base rates and structural constraints (**FACT** unless labeled):
 - **Ready-mix, SCMs, imports and modal freight (`E207`, `E211`, `E226`, `E304–E305`, `E309–E310`, `E331–E335`):**
   Ready- mix is countable (`CBP 6,356`, `QCEW 5,893`, `DR ~6,800` REPORT) but not listable (`OSHA ITA 1,139`, 86.6%
   QCEW county suppression, `C033`). EIA-923 Schedule 8A has 527 fly-ash rows, 216 numeric, 206 nonzero, and **119
-  selling plants** (`10,931.2 kt` sold of `31,205.2 kt` total; FGD gypsum `12,367.0 kt` sold of `17,108.6 kt`). MYB
+  selling plants** (`10,931.2` sold of `31,205.2` thousand short tons; FGD gypsum `12,367.0` sold of `17,108.6`). MYB
   2023 T10 splits customer shipments `98.8 Mt` truck / `6.69 Mt` rail / `1.69 Mt` barge (`107 Mt` total) and
   plant→terminal moves `15.4 Mt` rail / `14.2 Mt` truck / `8.76 Mt` barge (`38.4 Mt`). Net import reliance is 21%
   (`23 Mt` cement + `0.66 Mt` clinker across 35 customs districts; Turkey 32%, Canada 20%, Vietnam 13%, Greece 9%;
@@ -1541,7 +1541,7 @@ Every hash below matches `MOR_CASE` Part C re-verification (`MOR_CASE:580`). Add
 | `EPA-04` | `EPA-ECHO/echo_327310_full.csv` | `3c7c5500` | 324 facilities, 242 no GHG ID, 50 also `327320` RMX; only 72/91 GHGRP linked; Ste. Genevieve `GHGIDs` empty (`E307`). |
 | `EPA-16` | `EPA-NEI/nei2023_facility_naics327310_NOX_SO2_Hg.csv` | `e1652e1d` | 105 EIS facilities; 97 report Hg > 0 (`2,985.9 lb` total); 95 carry TRI ID (`E311`). |
 | `EPA-18` | `EPA-TRI/tri_basic_2024_primary_naics327310.csv` | `21e7ebfd` | 108 TRIFIDs, 977 chemical rows; 108/108 carry FRS ID, 107/108 in ECHO 327310 (`E313`). |
-| `EIA-02` | `EIA-923-S8/eia923_2025_sched8A_flyash_fgdgypsum.tsv` | `115ecc9c` | Fly ash `31,205.2 kt` total, `10,931.2 kt` sold by 119 plants; FGD gypsum `12,367.0 kt` sold. **Erratum (`E305`):** 527 rows = 216 numeric, 206 nonzero. |
+| `EIA-02` | `EIA-923-S8/eia923_2025_sched8A_flyash_fgdgypsum.tsv` | `115ecc9c` | In thousand short tons: fly ash `31,205.2` total, `10,931.2` sold by 119 plants; FGD gypsum `12,367.0` sold. **Erratum (`E305`):** 527 rows = 216 numeric, 206 nonzero. |
 | `BLS-01..13` | `BLS-PPI/bls_ppi_v1_2025_2026.json` | `f009300b` | Oct 2026 P: `WPU1322` `356.434` (−0.40%), `WPU1333` `394.843` (+2.40%), `WPU1334` +9.90%; `PCU32731032731011` absent (`E228`). |
 | `CEN-02..03` | `CEN-CBP/cbp23st_naics3273_allLFO.csv` (+ `cbp23co...csv`) | `5c5ccfbf` | Estabs: `327310` 168 (7 county rows, `13d596bf`), `327320` 6,356, `327331` 614, `327332` 126, `327390` 1,820 (`E308–E309`). |
 | `BLS-16..17` | `BLS-QCEW/qcew_2026q1_industry_327320.csv` (+ `327310`) | `f2202710` | `327320`: 5,893 units, 102,494 jobs, `$1,485/wk`, 86.6% suppressed; `327310` (`e34b28f2`): 478 units, 298/309 suppressed (`E308–E310`). |

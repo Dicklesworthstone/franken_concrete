@@ -4085,11 +4085,12 @@ pub struct LandedCostBasis { fob: Money, ocean: Money, port: Money, inland: Mone
 
 - **Base rates and fixtures.**
   - **Fly ash by plant (FACT).** EIA-923 Schedule 8A *does* report fly-ash disposition by plant, contrary to
-    DR:54 (E303, REPORT): 2025 totals 31,205.2 kt, of which 10,931.2 kt sold by 119 plants (35.0%), 11,520.9 kt
-    landfilled (36.9%) and 4,326.7 kt used offsite (13.9%); FGD gypsum 17,108.6 kt, 12,367.0 kt sold (E304). Of 527
-    plants with any fly-ash row, 906 of 1,270 rows say "No Byproducts = Y"; 216 plants carry a numeric value
-    (216/527 = 41.0%) and 206 a nonzero one (E305). The file has no quality or C618 class field, so DR's quality
-    point stands (E304). Releases: annual final 2025 data on 2026-09-14; monthly September 2026 data on 2026-11-24
+    DR:54 (E303, REPORT): 2025 totals, in EIA's thousand short tons: 31,205.2, of which 10,931.2 sold by 119 plants
+    (35.0%), 11,520.9 landfilled (36.9%) and 4,326.7 used offsite (13.9%); FGD gypsum 17,108.6, 12,367.0 sold
+    (E304). Of 527 plants with any fly-ash row, 906 of 1,270 rows say "No Byproducts = Y"; 216 plants carry a numeric
+    value (216/527 = 41.0%) and 206 a nonzero one (E305). The file has no quality or C618 class field, so DR's
+    quality point stands (E304). Releases: annual final 2025 data on 2026-09-14; monthly September 2026 data on
+    2026-11-24
     (E306). Ton basis is pinned at ingest (P2 `TonBasis`; else 162).
   - **Retirements (FACT).** EIA-860M carries planned retirement month and year by generator (R6:772, R6-E066). 8A
     disposition is plant-level, so boilers, generators, ash handling and shared inventory need an explicit mapping
@@ -12783,7 +12784,7 @@ CamelCase names are Rust variants, never warning codes.
 | `RL-CON-08` | MSHA ProdQ subunit-30 mill hours (83 active Facility IDs) | Q+15d / weekly zip | Activity covariate only; **never tonnage** (`E281`, `R²=0.295`) | **65–114** (`B5 T3`) | Outage / activity covariate lane |
 | `RL-CON-BID-01` | State DOT concrete bid tabs (Caltrans 3.48M rows, TxDOT 24m, FDOT; `IW-11`) | Pre-letting / rolling | Installed bid price (includes placement+margin, `R6:310`) | Unknown (OPEN; `DescriptiveOnly` if `<30` at 12m, EM-28) | Experimental public pricing lane (`IW-11`) |
 | `RL-CON-AML-01` | Dated additions/removals on DOT approved-source lists (`E324`; `IW-11`) | T−7d / dated PDF/HTML | Plant/terminal approval events (Caltrans/IDOT/Penn/NY/MTO) | Unknown (OPEN; `DescriptiveOnly` if `<30` at 12m, EM-28) | Experimental terminal/SCM event tape (`IW-11`) |
-| `RL-CON-ASH-01` | EIA-923 Schedule 8A plant fly-ash sales + EIA-860M retirements (`E304`; `IW-11`) | 30d pre-rel / annual+mo | 119 selling plants (`10,931.2 kt`), quality `NotObservable` | Unknown (OPEN; `DescriptiveOnly` if `<30` at 12m, EM-28) | Experimental SCM supply-risk tape (`IW-11`) |
+| `RL-CON-ASH-01` | EIA-923 Schedule 8A plant fly-ash sales + EIA-860M retirements (`E304`; `IW-11`) | 30d pre-rel / annual+mo | 119 selling plants (`10,931.2` thousand short tons), quality `NotObservable` | Unknown (OPEN; `DescriptiveOnly` if `<30` at 12m, EM-28) | Experimental SCM supply-risk tape (`IW-11`) |
 
 **Up-front gates and kill criteria (exact arithmetic cited):**
 
@@ -13019,7 +13020,7 @@ Verified base rates and structural constraints (**FACT** unless labeled):
 - **Ready-mix, SCMs, imports and modal freight (`E207`, `E211`, `E226`, `E304–E305`, `E309–E310`, `E331–E335`):**
   Ready- mix is countable (`CBP 6,356`, `QCEW 5,893`, `DR ~6,800` REPORT) but not listable (`OSHA ITA 1,139`, 86.6%
   QCEW county suppression, `C033`). EIA-923 Schedule 8A has 527 fly-ash rows, 216 numeric, 206 nonzero, and **119
-  selling plants** (`10,931.2 kt` sold of `31,205.2 kt` total; FGD gypsum `12,367.0 kt` sold of `17,108.6 kt`). MYB
+  selling plants** (`10,931.2` sold of `31,205.2` thousand short tons; FGD gypsum `12,367.0` sold of `17,108.6`). MYB
   2023 T10 splits customer shipments `98.8 Mt` truck / `6.69 Mt` rail / `1.69 Mt` barge (`107 Mt` total) and
   plant→terminal moves `15.4 Mt` rail / `14.2 Mt` truck / `8.76 Mt` barge (`38.4 Mt`). Net import reliance is 21%
   (`23 Mt` cement + `0.66 Mt` clinker across 35 customs districts; Turkey 32%, Canada 20%, Vietnam 13%, Greece 9%;
@@ -15941,10 +15942,28 @@ something the plan already promises, or keeps evidence that cannot be collected 
   kilns have rows: 97,942 short tons of NOx and 2,962 lb of mercury together.
 - **Kilns are observed.** All 91 Subpart H reports of 2023 are explained: 88 by plants in the table and 3 by plants
   closed since (Speed IN, Thomaston ME, Glens Falls NY). Together they hold the published 65,269,611.0 t.
+- **Counted against USGS.** Table 5 of the 2023 yearbook counts clinker plants by district from USGS's own survey, and
+  names none. Its 93 plants and the 91 kiln reports agree in 17 of 19 districts. USGS has one plant more in Illinois
+  and in Florida. It also counts idle plants that could restart within six months, and EPA's history names one plant
+  in
+  each that stopped reporting: Dixon IL, last for 2020, and Brooksville North FL, for 2016. Neither gap is explained.
+- **Every kiln stack.** EPA publishes 492 rows, one per monitored stack and quarter, for all 91 reports: 123 stacks,
+  119 of which ran in 2023. The table holds their hours, CO₂ by quarter, CO₂ from biomass and fuels as the plants
+  wrote them. The stacks add up to each plant's report within 1 t; Mitchell IN also reported three kilns without a
+  monitor. In 11 stacks EPA's quarters do not add up to EPA's year, and the plant's notes say so. `co2_by_year_t`
+  starts in 2010. A rise in it can be a new monitor: without one, the CO₂ of the fuel is reported under subpart C.
+- **The national balance closes** (GATE-TWIN-CLOSE-01, M1 leg): 0.850 t/t less 0.527 leaves 0.323, or 3.33 GJ/t on
+  petroleum coke and 3.66 on coal. The same plants report only 0.17 Mt of other fuel CO₂, and 1.01 Mt from biomass
+  that EPA counts apart. By district it is less certain: on coal, Florida's 0.715 leaves 2.1 GJ/t and Missouri's 0.784
+  and northern Texas's 0.772 less than 3, where the best kilns need about 3.3 (E351). Gas or biomass gave much of the
+  heat there, or USGS's clinker and EPA's CO₂ do not describe the same output; EPA publishes no fuel amounts for a
+  monitored kiln. BD-034's capacity posterior would use both sums and has to allow for that.
 - **What it says about itself.** `observed` for what MSHA and EPA publish, `none reported` for a kiln with no
-  report, and nothing on capacity, grinding or terminals. Distances are straight lines, a lower bound on road
+  report, and nothing on a plant's capacity, grinding or terminals. Distances are straight lines, a lower bound on
+  road
   distance. Hours are activity, not output.
-- **What follows.** BD-033 can start from this table.
+- **What follows.** BD-033 can start from this table. Its plant count matches, and the balance of
+  GATE-TWIN-CLOSE-01 is built. The entity resolution of GATE-TWIN-ER-01, with its named reviewer, is not.
 
 ### 44.14 Gates of the bridge
 
@@ -15982,8 +16001,9 @@ something the plan already promises, or keeps evidence that cannot be collected 
   the dollar total of each day reconciles to its event log with zero residual.
 - **GATE-TWIN-TABLE-01 (M1).** The table rebuilds byte-identically from the archived files; every cell traces to a
   file row; 99 rows by MSHA code with their status, the 11 plants named in §44.13 among them, and Newberry; every 2023
-  kiln report is explained; every distance shown equals an independent computation to 1 m. FX-TWIN-TABLE-01: a swapped
-  coordinate pair, a duplicated id, an abandoned id and the 26 m Harleyville pair are each caught.
+  kiln report is explained, and their number equals USGS's plant count in 17 of its 19 districts, with one missing in
+  Illinois and one in Florida; every distance shown equals an independent computation to 1 m. FX-TWIN-TABLE-01: a
+  swapped coordinate pair, a duplicated id, an abandoned id and the 26 m Harleyville pair are each caught.
 - **GATE-GYM-ENTRY-01 (M1).** A process that has only the binary and `robot-docs` lists the tasks, reads a world,
   plays discovery days, compiles a policy, gets a quote, confirms it and reads its receipt, all through registered
   verbs. Refusals 626, 627, 629, 610 and 618 are each reached once by a wrong step. FX-GYM-ENTRY-01 is the recorded
@@ -16753,7 +16773,7 @@ Every hash below matches `MOR_CASE` Part C re-verification (`MOR_CASE:580`). Add
 | `EPA-04` | `EPA-ECHO/echo_327310_full.csv` | `3c7c5500` | 324 facilities, 242 no GHG ID, 50 also `327320` RMX; only 72/91 GHGRP linked; Ste. Genevieve `GHGIDs` empty (`E307`). |
 | `EPA-16` | `EPA-NEI/nei2023_facility_naics327310_NOX_SO2_Hg.csv` | `e1652e1d` | 105 EIS facilities; 97 report Hg > 0 (`2,985.9 lb` total); 95 carry TRI ID (`E311`). |
 | `EPA-18` | `EPA-TRI/tri_basic_2024_primary_naics327310.csv` | `21e7ebfd` | 108 TRIFIDs, 977 chemical rows; 108/108 carry FRS ID, 107/108 in ECHO 327310 (`E313`). |
-| `EIA-02` | `EIA-923-S8/eia923_2025_sched8A_flyash_fgdgypsum.tsv` | `115ecc9c` | Fly ash `31,205.2 kt` total, `10,931.2 kt` sold by 119 plants; FGD gypsum `12,367.0 kt` sold. **Erratum (`E305`):** 527 rows = 216 numeric, 206 nonzero. |
+| `EIA-02` | `EIA-923-S8/eia923_2025_sched8A_flyash_fgdgypsum.tsv` | `115ecc9c` | In thousand short tons: fly ash `31,205.2` total, `10,931.2` sold by 119 plants; FGD gypsum `12,367.0` sold. **Erratum (`E305`):** 527 rows = 216 numeric, 206 nonzero. |
 | `BLS-01..13` | `BLS-PPI/bls_ppi_v1_2025_2026.json` | `f009300b` | Oct 2026 P: `WPU1322` `356.434` (−0.40%), `WPU1333` `394.843` (+2.40%), `WPU1334` +9.90%; `PCU32731032731011` absent (`E228`). |
 | `CEN-02..03` | `CEN-CBP/cbp23st_naics3273_allLFO.csv` (+ `cbp23co...csv`) | `5c5ccfbf` | Estabs: `327310` 168 (7 county rows, `13d596bf`), `327320` 6,356, `327331` 614, `327332` 126, `327390` 1,820 (`E308–E309`). |
 | `BLS-16..17` | `BLS-QCEW/qcew_2026q1_industry_327320.csv` (+ `327310`) | `f2202710` | `327320`: 5,893 units, 102,494 jobs, `$1,485/wk`, 86.6% suppressed; `327310` (`e34b28f2`): 478 units, 298/309 suppressed (`E308–E310`). |

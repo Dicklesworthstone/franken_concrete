@@ -279,6 +279,26 @@ redistribute_database = "GrantedWithObligation"
 redistribute_derived_database = "GrantedWithObligation"
 
 [[source]]
+source_id = "USGS-05"
+family = "USGS-MYB"
+tier = "T1PublicDomain"
+work_kind = "SourceMaterial"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "d5c4ab8befe6da8d29f0fc01d4c90963eed3240e495620947fe0c9f0471ae2aa"
+clauses = ["USGS-PD", "USGS-CITE", "USC-105"]
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
 source_id = "USGS-14"
 family = "USGS-MIS"
 tier = "T1PublicDomain"

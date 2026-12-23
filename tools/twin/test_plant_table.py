@@ -8,10 +8,13 @@ geodesic's equations instead of Vincenty's series.
 import copy
 import csv
 from decimal import Decimal
+from fractions import Fraction
+import html
 import importlib.util
 import json
 import math
 from pathlib import Path
+import re
 import shutil
 import tempfile
 import unittest
@@ -254,6 +257,201 @@ class Inventory(unittest.TestCase):
             self.build_with(twice)
         with self.assertRaisesRegex(pt.Refusal, "is not a yearly amount for 2023"):
             self.build_with(lambda r: r.update({"data set": "2020NEI"}))
+
+
+class Districts(unittest.TestCase):
+    """USGS counts clinker plants by district from its own survey, so its table 5 is an outside check on this one."""
+
+    ROWS = {d["district"]: d for d in TABLE["districts"]}
+
+    def yearbook(self):
+        """{row number: {column: text}} of table 5, read with regular expressions."""
+        with zipfile.ZipFile(pt.YEARBOOK_XLSX) as z:
+            book, shared = z.read("xl/workbook.xml").decode(), z.read("xl/sharedStrings.xml").decode()
+            rel = re.search(r'<sheet name="T5"[^>]*r:id="(\w+)"', book)[1]
+            target = re.search(rf'<Relationship Id="{rel}"[^>]*Target="([^"]+)"', z.read(
+                "xl/_rels/workbook.xml.rels").decode())[1]
+            page = z.read("xl/" + target).decode()
+        strings = [html.unescape("".join(re.findall(r"<t(?: [^>]*)?>([^<]*)</t>", item)))
+                   for item in re.findall(r"<si>(.*?)</si>", shared, re.S)]
+        return {n: {c: strings[int(v)] if 't="s"' in kind else v
+                    for c, kind, v in re.findall(r'<c r="([A-Z]+)\d+"([^>/]*)>(?:<f>[^<]*</f>)?<v>([^<]*)</v>', row)}
+                for n, row in re.findall(r'<row r="(\d+)"[^>]*>(.*?)</row>', page, re.S)}
+
+    def test_every_cell_is_usgss_and_the_districts_add_up_to_its_totals(self):
+        page = self.yearbook()
+        for d in self.ROWS.values():
+            cells = page[d["row"]]
+            self.assertEqual(cells["A"], d["district"])
+            for column, field in (("I", "plants"), ("K", "kilns"), ("Q", "capacity_kt"), ("S", "clinker_kt")):
+                self.assertEqual(cells[column], d[f"usgs_{field}"] or "W", d["district"])
+        total, grand = ({r["A"]: r for r in page.values() if "A" in r}[name] for name in ("Total10", "Grand total10"))
+        states = [d for d in self.ROWS.values() if d["district"] != "Puerto Rico"]
+        self.assertEqual(sum(int(d["usgs_plants"]) for d in self.ROWS.values()), int(grand["I"]))
+        self.assertEqual(sum(int(d["usgs_kilns"]) for d in self.ROWS.values()), int(grand["K"]))
+        # USGS rounds each district, and says its totals may differ for that reason.
+        self.assertLessEqual(abs(sum(int(d["usgs_clinker_kt"]) for d in states) - int(total["S"])), 9)
+
+    def test_each_kiln_report_is_counted_once_and_no_carbon_is_lost(self):
+        everyone = [*PLANTS.values(), *TABLE["kilns_closed"]]
+        reported = {p["msha_id"]: p["co2_2023_t"] for p in everyone if p["co2_2023_t"]}
+        counted = [i for d in self.ROWS.values() for i in d["reported_by"]]
+        self.assertEqual(sorted(counted), sorted(reported))
+        self.assertEqual(sum(Decimal(d["co2_2023_t"]) for d in self.ROWS.values()),
+                         sum(Decimal(c["tonnes"]) for c in reported.values()))
+        for d in self.ROWS.values():
+            self.assertEqual(Decimal(d["co2_2023_t"]), sum(Decimal(reported[i]["tonnes"]) for i in d["reported_by"]))
+            self.assertEqual(int(d["kiln_reports"]), len(d["reported_by"]))
+            if d["usgs_clinker_kt"]:
+                ratio = float(d["co2_2023_t"]) / 1000 / float(d["usgs_clinker_kt"])
+                self.assertLess(abs(ratio - float(d["co2_per_clinker"])), 0.000501)
+
+    def test_usgs_and_epa_count_the_same_plants_in_every_district_but_two(self):
+        gaps = {d["district"]: int(d["usgs_plants"]) - int(d["kiln_reports"]) for d in self.ROWS.values()}
+        self.assertEqual({k: v for k, v in gaps.items() if v}, {"Illinois": 1, "Florida": 1})
+
+    def test_the_plants_that_stopped_reporting_are_in_epas_history_and_not_in_2023(self):
+        seen = {}
+        for r in raw(pt.HISTORY_JSON):
+            if r["ghg_name"] == "Carbon Dioxide":
+                seen.setdefault(str(r["facility_id"]), {})[r["reporting_year"]] = float(r["ghg_quantity"])
+        stopped = {p["ghgrp_id"]: p for d in self.ROWS.values() for p in d["stopped_reporting"]}
+        self.assertEqual(sorted(stopped), sorted(i for i, years in seen.items() if 2023 not in years))
+        for i, p in stopped.items():
+            burned = [y for y, tonnes in seen[i].items() if tonnes > 0]
+            self.assertEqual((int(p["last_report"]), p["last_co2"]),
+                             (max(seen[i]), str(max(burned)) if burned else None))
+        there = {k: [(p["name"], p["last_report"]) for p in self.ROWS[k]["stopped_reporting"]]
+                 for k in ("Illinois", "Florida")}
+        self.assertEqual(there, {"Illinois": [("ST MARYS CEMENT INC-DIXON PLANT", "2020")],
+                                 "Florida": [("BROOKSVILLE NORTH CEMENT PLANT", "2016")]})
+
+    def test_a_kiln_moved_to_another_state_breaks_the_match(self):
+        plants = copy.deepcopy(TABLE["plants"])
+        kiln = next(p for p in plants if p["name"] == "Amrize Ste Genevieve Plant")
+        kiln["state"] = "IL"
+        rows = {d["district"]: d for d in pt.compare(pt.clinker()[0], plants, TABLE["kilns_closed"], [])}
+        self.assertEqual((rows["Missouri"]["kiln_reports"], rows["Illinois"]["kiln_reports"]), ("4", "3"))
+        self.assertEqual(rows["Illinois"]["co2_per_clinker"], "3.382")  # no kiln emits that much
+        kiln["state"], kiln["county"] = "TX", "Harris"
+        with self.assertRaisesRegex(pt.Refusal, "no USGS district is known for Harris County, Texas"):
+            pt.compare(pt.clinker()[0], plants, TABLE["kilns_closed"], [])
+
+    def test_a_renamed_heading_and_a_lost_district_are_refused(self):
+        rows = list(pt.sheet(pt.YEARBOOK_XLSX, pt.CLINKER_SHEET))
+        self.assertEqual(len(pt.clinker(rows)[0]), 19)
+        for n, column, new, why in ((5, "S", "Shipments", "the headings of USGS's table 5 are"),
+                                    (14, "A", "Missouri and Iowa", "table 5 holds the districts")):
+            spoiled = [(r, cells | {column: new} if r == n else cells) for r, cells in rows]
+            with self.subTest(new), self.assertRaisesRegex(pt.Refusal, why):
+                pt.clinker(spoiled)
+
+
+def raw(path):
+    return json.loads(path.read_text())
+
+
+class Kilns(unittest.TestCase):
+    """EPA's rows per stack and quarter, read again and compared with the table."""
+
+    REPORTING = [p for p in [*TABLE["plants"], *TABLE["kilns_closed"]] if p["co2_2023_t"]]
+
+    @staticmethod
+    def ghgrp(p):
+        return p["ghgrp_id"] if "ghgrp_id" in p else p["epa"]["E-GGRT"]["id"]
+
+    def test_every_row_of_epas_stacks_is_used_once_and_every_cell_is_epas(self):
+        rows, used = raw(pt.STACKS_JSON), []
+        for p in self.REPORTING:
+            for k in p["stacks_2023"]:
+                for q, (n, tonnes) in enumerate(zip(k["rows"], k["co2_by_quarter_t"], strict=True)):
+                    r = rows[int(n)]
+                    used.append(int(n))
+                    self.assertEqual(str(r["facility_id"]), self.ghgrp(p))
+                    self.assertEqual(r["cems_co2_emissions_by_quarter"],
+                                     f"{('First', 'Second', 'Third', 'Fourth')[q]} Quarter-{tonnes} Metric Tons")
+                    self.assertEqual(
+                        [k[f] for f in ("stack", "units", "hours", "co2_t", "biogenic_co2_t", "fuels", "from", "to")],
+                        [r["cml_name"], r["unit_names"], r["cml_total_operating_hours"], r["cems_co2_emissions"],
+                         r["cems_biogenic_co2_emissions"], r["cems_fuel"], r["cems_methodology_start_date"],
+                         r["cems_methodology_end_date"]])
+        self.assertEqual(sorted(used), list(range(len(rows))))
+
+    def test_stacks_add_up_to_the_kiln_report_and_only_mitchell_ran_kilns_without_a_monitor(self):
+        for p in self.REPORTING:
+            stacks = sum(Decimal(k["co2_t"]) - Decimal(k["biogenic_co2_t"]) for k in p["stacks_2023"])
+            rest = p["unmonitored_2023"]
+            self.assertLessEqual(abs(stacks + Decimal(rest["co2_t"] if rest else 0)
+                                     - Decimal(p["co2_2023_t"]["tonnes"])), 1, p["name"])
+            self.assertTrue(all(0 <= int(k["hours"]) <= 8760 for k in p["stacks_2023"]))
+        self.assertEqual({p["name"]: p["unmonitored_2023"]["kilns"] for p in self.REPORTING if p["unmonitored_2023"]},
+                         {"Mitchell Plant": ["Kiln #1", "Kiln #2", "Kiln #3"]})
+
+    def test_quarters_that_do_not_add_up_are_said_so(self):
+        off = {(p["name"], k["stack"]) for p in self.REPORTING for k in p["stacks_2023"]
+               if abs(sum(map(Decimal, k["co2_by_quarter_t"])) - Decimal(k["co2_t"])) > 1}
+        noted = {(p["name"], n.split(" add up to ")[0].removeprefix("the quarters of stack "))
+                 for p in self.REPORTING for n in p["notes"] if n.startswith("the quarters of stack ")}
+        self.assertEqual(noted, off)
+        self.assertEqual(len(off), 11)
+
+    def test_the_history_is_epas_and_its_2023_is_the_report_in_the_table(self):
+        years = {}
+        for r in raw(pt.HISTORY_JSON):
+            if r["ghg_name"] == "Carbon Dioxide":
+                years.setdefault(str(r["facility_id"]), {})[str(r["reporting_year"])] = r["ghg_quantity"]
+        for p in self.REPORTING:
+            self.assertEqual(dict(p["co2_by_year_t"]), years[self.ghgrp(p)])
+            self.assertEqual(Decimal(p["co2_by_year_t"][-1][1]), Decimal(p["co2_2023_t"]["tonnes"]))
+
+    def test_a_lost_stack_a_repeated_row_and_a_changed_hour_are_refused(self):
+        ste_genevieve = 1007563
+        rows = raw(pt.STACKS_JSON)
+        mine = [n for n, r in enumerate(rows) if r["facility_id"] == ste_genevieve]
+        stack = [n for n in mine if rows[n]["cml_name"] == rows[mine[0]]["cml_name"]]
+        changed = [dict(r) for r in rows]
+        changed[stack[1]]["cml_total_operating_hours"] = "8760"
+        cases = (
+            ([r for n, r in enumerate(rows) if n not in stack], "the stacks of 1007563 miss its kiln report by"),
+            ([r for n, r in enumerate(rows) if n != stack[2]], "has no row for every quarter"),
+            ([*rows, rows[stack[0]]], "contradicts or repeats another row"),
+            (changed, "contradicts or repeats another row"),
+        )
+        for spoiled, why in cases:
+            text = json.dumps(spoiled)
+            with self.subTest(why), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "stacks.json"
+                path.write_text(text)
+                with mock.patch.multiple(pt, STACKS_JSON=path, STACKS=pt.sha256(path)):
+                    with self.assertRaisesRegex(pt.Refusal, why):
+                        found = pt.stacks()
+                        pt.kiln_facts("1007563", "2960358.3", found, {}, pt.history())
+
+
+class Nation(unittest.TestCase):
+    """The CO2 balance of §34.9, worked out again in fractions."""
+
+    def test_the_balance_is_0_850_less_0_527_leaves_0_323(self):
+        n = TABLE["nation"]
+        process = Fraction(65, 100) * Fraction(785, 1000) + Fraction(15, 1000) * Fraction(1092, 1000)
+        ratio = Fraction("65269611.0") / 1000 / 76789
+        self.assertEqual((n["co2_2023_t"], n["usgs_clinker_kt"]), ("65269611.0", "76789"))
+        self.assertEqual([n[k] for k in ("co2_per_clinker", "process_co2_per_clinker", "left_for_fuel")],
+                         [f"{float(x):.3f}" for x in (ratio, process, ratio - process)])
+        self.assertEqual([n["co2_per_clinker"], n["process_co2_per_clinker"], n["left_for_fuel"]],
+                         ["0.850", "0.527", "0.323"])
+        for fuel, kg in (("petroleum coke", "102.41"), ("bituminous coal", "93.28"), ("natural gas", "53.06")):
+            heat = (ratio - process) * 1000 / (Fraction(kg) / Fraction("1.055056"))
+            self.assertEqual(n["gj_per_t_if"][fuel], f"{float(heat):.2f}")
+
+    def test_what_the_balance_leaves_out_is_epas(self):
+        kilns = {str(r["facility_id"]) for r in raw(pt.CARBON_JSON)}
+        biomass = sum(Fraction(r["ghg_quantity"]) for r in raw(pt.CARBON_JSON)
+                      if r["ghg_name"] == "Biogenic Carbon dioxide")
+        self.assertLessEqual(abs(biomass - Fraction(TABLE["nation"]["biogenic_co2_2023_t"])), 1)
+        fuel = sum(Decimal(str(r["ghg_quantity"])) for name in pt.FUEL_PAGES.values() for r in raw(pt.GHGRP / name)
+                   if str(r["facility_id"]) in kilns and r["ghg_gas_name"] == "Carbon Dioxide")
+        self.assertEqual(fuel, Decimal(TABLE["nation"]["other_fuel_co2_2023_t"]))
 
 
 class Distances(unittest.TestCase):

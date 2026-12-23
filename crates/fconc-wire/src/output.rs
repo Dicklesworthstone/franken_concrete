@@ -406,8 +406,8 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "constraints", "implicit_nonnegativity", "max_pivots_per_endpoint", "results", "limitation",
         ],
         "FMT-TWIN-PLANTS-OUT-1" => &[
-            "scope", "last_evidence_us", "sources", "plants_in_table", "plants", "nearest", "kilns_closed",
-            "limitation",
+            "scope", "last_evidence_us", "sources", "plants_in_table", "plants", "nearest", "nation", "districts",
+            "kilns_closed", "limitation",
         ],
         "FMT-TWIN-TERMINALS-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "terminals_in_table", "terminals", "states", "left_out",
@@ -745,6 +745,15 @@ pub fn schema_json(id: &str) -> Option<Json> {
     if id == "FMT-TWIN-PLANTS-OUT-1" {
         fields.push(("plants_fields", Json::str(
             "Without --id each plant is a short row. With --id the one plant is its whole record: `row` is its line in Mines.txt; `mill_hours` rows are [quarter, hours, average employees, line in MinesProdQuarterly.txt]; each `epa` link names its EPA id, the evidence for it (toxics id, company, place within 5 km, town, county, or the same EPA site as another link) and its lines in the EPA files; `co2_2023_t.row` counts rows of the greenhouse-gas file from 0.",
+        )));
+        fields.push(("districts", Json::str(
+            "The 2023 kiln reports beside USGS's own count of clinker plants, by USGS district: those of the state asked for, or with --id the plant's own. `usgs_*` are cells of table 5 of the 2023 yearbook, in thousand tonnes; null is withheld. `co2_per_clinker` is tonnes of reported CO2 per tonne of USGS's clinker, `left_for_fuel` is what remains after 0.527 from the limestone (equation H-3 of 40 CFR 98.83, common clinker), and `gj_per_t_if` is the heat in that remainder if one fuel had given all of it (table C-1 of 40 CFR 98). `stopped_reporting` lists plants there that sent kiln reports in earlier years and none for 2023, with the last year of a report and the last with CO2 above zero.",
+        )));
+        fields.push(("nation", Json::str(
+            "The same balance for the country. USGS's clinker leaves out Puerto Rico, which it withholds. `biogenic_co2_2023_t` is the kilns' CO2 from biomass, which EPA counts apart, and `other_fuel_co2_2023_t` what the same plants report for fuel burned outside the kiln reports (subpart C). Neither is in `co2_2023_t`.",
+        )));
+        fields.push(("stacks_2023", Json::str(
+            "Only with --id: every stack with a CO2 monitor in 2023, in the plant's own words: running hours, tonnes of CO2 for the year with biomass in it, the part from biomass, the four quarters, the fuels, and the dates monitored. A stack is not always one kiln. `rows` count EPA's file from 0, one per quarter. `unmonitored_2023` names kilns that ran without a monitor and the CO2 left for them. `co2_by_year_t` is every kiln report since 2010 as [year, tonnes].",
         )));
         fields.push(("emissions_2023", Json::str(
             "Only with --id: what EPA's 2023 National Emissions Inventory lists for the plant's EIS id, for ten pollutants, in the file's own digits and units (TON is a short ton, LB a pound). `row` is the line in the inventory. A pollutant without a row is not listed there and is not zero. `outlier` is EPA's own flag with the limit it used: `Low` and `High` for the range it gives that facility, `National` for its limit on every facility.",

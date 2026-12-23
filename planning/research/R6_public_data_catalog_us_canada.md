@@ -87,10 +87,10 @@
    - RY2025 reporting is deferred to **2027-03-10** (FR 2026-20982).
    - Treat RY2023 as possibly the last official vintage (FACT).
 6. **DR:54 is wrong on fly ash.** EIA-923 Schedule 8A *does* report fly ash disposition by power plant, annually. The 2025 final data were released 2026-09-14:
-   - 527 plants reporting fly ash, totalling 31,205 thousand tons;
-   - **10,931 kt sold**, by 119 plants;
-   - 11,521 kt landfilled;
-   - FGD gypsum: 12,367 kt sold out of 17,109 kt.
+   - 527 plants reporting fly ash, totalling 31,205 thousand short tons (EIA's unit in all four lines; corrected from kt on 2026-12-23);
+   - **10,931 sold**, by 119 plants;
+   - 11,521 landfilled;
+   - FGD gypsum: 12,367 sold out of 17,109.
 
    What EIA does not report is ash *quality*, ASTM C618 class, or ash harvested from landfills (FACT, sample sha `115ecc9c…`).
 7. **MSHA is the best free identity and ownership spine for cement plants.** There are 201 mine ids with SIC 324100 "Cement": 96 Active, 2 Temporarily Idled, 1 Intermittent and 102 Abandoned. All 96 active ids carry lat/lon, and they lie in 33 states plus PR. The data refresh every Friday and include a dated controller/operator history. Current controllers lead with Amrize (13 ids), CRH (11), Cemex (10), Heidelberg (9), Buzzi (9), Quikrete (8) and Eagle (7) (FACT).
@@ -765,8 +765,8 @@ Anchors:
 | R6-E059 | EPA has no central CCR database; its page links to about 368 operator compliance sites | https://www.epa.gov/coalash/list-publicly-accessible-internet-sites-hosting-compliance-data-and-information-required | FACT |
 | R6-E060 | EPA's low-embodied-carbon label page returns 404; P.L. 119-21 §60015 rescinds unobligated §60116 funds | https://www.govinfo.gov/content/pkg/BILLS-119hr1enr/html/BILLS-119hr1enr.htm | FACT |
 | R6-E061 | EIA-923 2025 final data (released 2026-09-14) include sheet "8A Annual Byproduct Disposition", in thousand tons | scratchpad dl/eia/f923_2025.zip (1bff7092); https://www.eia.gov/electricity/data/eia923/ | FACT |
-| R6-E062 | Schedule 8A 2025: fly ash 31,205 kt at 527 plants; sold 10,931 kt by 119 plants; landfilled 11,521 kt | `R6_samples/EIA-923-S8/eia923_2025_sched8A_flyash_fgdgypsum.tsv` (115ecc9c) (count) | FACT |
-| R6-E063 | Schedule 8A 2025: FGD gypsum sold 12,367 kt of 17,109 kt total | same (count) | FACT |
+| R6-E062 | Schedule 8A 2025: fly ash 31,205 thousand short tons at 527 plants; sold 10,931 by 119 plants; landfilled 11,521 | `R6_samples/EIA-923-S8/eia923_2025_sched8A_flyash_fgdgypsum.tsv` (115ecc9c) (count) | FACT |
+| R6-E063 | Schedule 8A 2025: FGD gypsum sold 12,367 of 17,109 thousand short tons | same (count) | FACT |
 | R6-E064 | DR:54's statement that EIA-923 "does not report commercial fly-ash production" is contradicted for disposition and sales; quality is indeed absent | R6-E062; DR:54 | FACT |
 | R6-E065 | EIA-923 monthly data run through Sep 2026 (released 2026-11-24), matching DR:182 | https://www.eia.gov/electricity/data/eia923/; DR:182 | FACT |
 | R6-E066 | EIA-860M October 2026 (released 2026-11-24) carries planned retirement month and year by generator | https://www.eia.gov/electricity/data/eia860m/ | FACT |

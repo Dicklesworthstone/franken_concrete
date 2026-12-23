@@ -1812,7 +1812,9 @@ load, from measurements by Washington State, Texas, ACI and NIST.
 
 **The twin.**
 - `fconc twin plants`: 100 US cement plants from MSHA and EPA files, with ten pollutants each from EPA's 2023 inventory.
-  Reading the inventory corrected five of the plants' EPA links.
+  Reading the inventory corrected five of the plants' EPA links. Its kilns are counted against USGS's own survey: 17 of
+  19 districts agree, and Illinois and Florida each lack one plant. Each kiln stack shows its 2023 hours, quarterly CO₂
+  and fuels, and the country's kiln CO₂ closes on USGS's clinker at 0.850 t/t (`check-twin-close`).
 - `fconc twin terminals`: 212 cement terminals from EPA's registry and Tennessee's list.
 - `fconc twin ash`: where 206 power plants sent their fly ash in 2025, from EIA's Form EIA-923.
 - `workers/fsim/`: a kiln model with its lining fitted on one real kiln and tested blind on another (82 °C too cold at

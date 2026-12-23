@@ -1362,11 +1362,11 @@ pub struct LandedCostBasis { fob: Money, ocean: Money, port: Money, inland: Mone
 
 - **Base rates and fixtures.**
   - **Fly ash by plant (FACT).** EIA-923 Schedule 8A *does* report fly-ash disposition by plant, contrary to
-    DR:54 (E303, REPORT): 2025 totals 31,205.2 kt, of which 10,931.2 kt sold by 119 plants (35.0%), 11,520.9 kt
-    landfilled (36.9%) and 4,326.7 kt used offsite (13.9%); FGD gypsum 17,108.6 kt, 12,367.0 kt sold (E304). Of 527
-    plants with any fly-ash row, 906 of 1,270 rows say "No Byproducts = Y"; 216 plants carry a numeric value
-    (216/527 = 41.0%) and 206 a nonzero one (E305). The file has no quality or C618 class field, so DR's quality
-    point stands (E304). Releases: annual final 2025 data on 2026-09-14; monthly September 2026 data on 2026-11-24
+    DR:54 (E303, REPORT): 2025 totals, in EIA's thousand short tons: 31,205.2, of which 10,931.2 sold by 119 plants
+    (35.0%), 11,520.9 landfilled (36.9%) and 4,326.7 used offsite (13.9%); FGD gypsum 17,108.6, 12,367.0 sold
+    (E304). Of 527 plants with any fly-ash row, 906 of 1,270 rows say "No Byproducts = Y"; 216 plants carry a numeric
+    value (216/527 = 41.0%) and 206 a nonzero one (E305). The file has no quality or C618 class field, so DR's
+    quality point stands (E304). Releases: annual final 2025 data on 2026-09-14; monthly September 2026 data on 2026-11-24
     (E306). Ton basis is pinned at ingest (P2 `TonBasis`; else 162).
   - **Retirements (FACT).** EIA-860M carries planned retirement month and year by generator (R6:772, R6-E066). 8A
     disposition is plant-level, so boilers, generators, ash handling and shared inventory need an explicit mapping
