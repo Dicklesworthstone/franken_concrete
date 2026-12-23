@@ -5,6 +5,7 @@
   "scripts": {
     "wasm": "bun engine/build.ts",
     "physics": "bun src/physics-build.ts",
+    "trees": "bun src/art/trees.ts",
     "build": "bun src/build.ts && bun src/check.ts",
     "test": "tsc && bun test src",
     "serve": "bun src/serve.ts",
