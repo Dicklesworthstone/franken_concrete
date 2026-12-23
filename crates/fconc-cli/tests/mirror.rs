@@ -126,15 +126,20 @@ fn clocks(source: &str, at: &str) -> Vec<Json> {
     items(field(field(&run(&["clocks", "--source", source, "--at", at], 0), "data"), "files")).to_vec()
 }
 
-/// What the answer says of the file captured at a time that begins with `captured`, with `part` in its address.
-fn state(files: &[Json], captured: &str, part: &str) -> String {
+/// The one file captured at a time that begins with `captured`, with `part` in its address.
+fn one<'a>(files: &'a [Json], captured: &str, part: &str) -> &'a Json {
     let named = |file: &&Json| {
         text(field(file, "captured")).starts_with(captured)
             && matches!(field(file, "url"), Json::Str(url) if url.contains(part))
     };
     let found: Vec<&Json> = files.iter().filter(named).collect();
     assert_eq!(found.len(), 1, "{captured} {part}");
-    text(field(found[0], "at_that_time")).to_owned()
+    found[0]
+}
+
+/// What the answer says of that file at the time asked about.
+fn state(files: &[Json], captured: &str, part: &str) -> String {
+    text(field(one(files, captured, part), "at_that_time")).to_owned()
 }
 
 #[test]
@@ -178,11 +183,29 @@ fn a_file_is_in_hand_from_its_capture_on() {
 fn what_a_forecaster_could_have_had_is_told_from_what_came_later() {
     // USGS changed the August workbook last on 13 November; its page is made anew for each visit.
     let files = clocks("USGS-14", "2026-12-01T00:00:00Z");
-    assert_eq!(state(&files, "2026-11-30", "mis-202608-cemen.xlsx"), "InHand");
-    assert_eq!(state(&files, "2026-12-06", "mis-202608-cemen.xlsx"), "SameBytesOnline");
-    assert_eq!(state(&files, "2026-12-06", "cement-statistics"), "ChangedSince");
-    let workbook = files.iter().find(|file| field(file, "covers") == &Json::str("2026-08")).unwrap();
-    assert_eq!(text(field(workbook, "last_changed")), "2026-11-13T16:15:40Z");
+    let first = one(&files, "2026-11-30", "mis-202608-cemen.xlsx");
+    let second = one(&files, "2026-12-06", "mis-202608-cemen.xlsx");
+    let page = one(&files, "2026-12-06", "cement-statistics");
+    let states = [first, second, page].map(|file| text(field(file, "at_that_time")));
+    assert_eq!(states, ["InHand", "SameBytesOnline", "ChangedSince"]);
+    // The capture of 6 December recorded the period; the one of 30 November did not, so it was read from the file.
+    for (file, place) in [(first, Json::str("the workbook's title")), (second, Json::Null)] {
+        assert_eq!(field(file, "covers"), &Json::str("2026-08"));
+        assert_eq!(field(file, "covers_from"), &place);
+        assert_eq!(text(field(file, "last_changed")), "2026-11-13T16:15:40Z");
+    }
+    // A page of links covers no period, and the answer says so.
+    assert_eq!(field(page, "covers"), &Json::Null);
+    assert!(text(field(page, "covers_from")).contains("covers no period"));
+    let all = clocks("MSHA-02", "2026-12-02T00:00:00Z");
+    let hours = all.iter().find(|file| text(field(file, "kind")) == "Fetch").unwrap();
+    assert_eq!(field(hours, "covers"), &Json::str("2000-Q1/2026-Q3"));
+    assert!(text(field(hours, "covers_from")).contains("CAL_QTR"));
+    // EPA's registry was changed on the server a week after its last entry.
+    let all = clocks("EPA-01", "2026-12-23T00:00:00Z");
+    let facilities = all.iter().find(|file| field(file, "lost") == &Json::Bool(false)).unwrap();
+    assert_eq!(field(facilities, "covers"), &Json::str("../2026-11-30"));
+    assert_eq!(text(field(facilities, "last_changed")), "2026-12-08T14:26:55Z");
 
     // The PPI for October came out on 13 November and the one for November on 15 December.
     let files = clocks("BLS-03", "2026-12-01T00:00:00Z");
@@ -201,8 +224,8 @@ fn what_a_forecaster_could_have_had_is_told_from_what_came_later() {
     }
 
     // A label brings in what was fetched under one of its members, and the other way round.
-    let (one, label) = (clocks("BLS-01", "2026-12-01T00:00:00Z"), clocks("BLS-01..08,14", "2026-12-01T00:00:00Z"));
-    assert_eq!(one, label);
+    let (member, label) = (clocks("BLS-01", "2026-12-01T00:00:00Z"), clocks("BLS-01..08,14", "2026-12-01T00:00:00Z"));
+    assert_eq!(member, label);
 
     let response = run(&["clocks", "--source", "USGS-999"], 3);
     assert_eq!(refusal(&response).0, "FCONC-REF-250");

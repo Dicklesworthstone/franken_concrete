@@ -638,6 +638,7 @@ fn e2e_xtask_check_all_binary() {
         ("GATE-REL-DSR-01", "M0", "check-rel-dsr"),
         ("GATE-DATA-AVAIL-01", "M0", "check-data-avail"),
         ("GATE-DATA-01", "M0", "check-data-rights"),
+        ("GATE-DATA-02", "M0", "check-mirror"),
         ("GATE-PROV-01", "M0", "check-prov"),
         ("GATE-TWIN-CAPM-01", "M0", "check-twin-capm"),
         ("GATE-QC-RECOMP-01", "M0", "check-qc-recomp"),

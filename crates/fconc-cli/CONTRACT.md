@@ -256,7 +256,8 @@ manifest's dates. None of them writes or uses the network.
 - `rights` exits 0 whether the answer is yes or no; `allowed` holds it. Unknown and RequiresPermission are a no. For a
   label the strictest of its sources decides. `quotes` shows every cited sentence and marks those that grant the use.
   A source that is not in the registry refuses 250; an unknown operation is a usage error (exit 2).
-- `clocks` keeps apart the period a file covers, its release, the server's last change and the capture. With `--at`,
+- `clocks` keeps apart the period a file covers, its release, the server's last change and the capture. The period comes
+  from the manifest or, with its place named in `covers_from`, from `archive/first-print/periods.jsonl`. With `--at`,
   `at_that_time` is `InHand` only for a file captured by then. A file captured later is `SameBytesOnline` if the server
   last changed it before then, and otherwise is never presented as what a reader then had. A release time that is
   missing for one series of a file counts as missing for the file. The plan's publication policies, events and

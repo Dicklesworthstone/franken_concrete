@@ -1848,7 +1848,10 @@ smaller orders, in 10-yard trucks: the better dispatcher stays ahead, by $11,167
 - `fconc mirror catalog`, `rights` and `verify`: what the archive holds of each source, whether its publisher allows a
   given use, with the sentence that says so, and whether the archived files still have the bytes that were captured.
 - `fconc mirror clocks`: the dates of every archived file, and with `--at` which of them a forecaster could have had at
-  that time.
+  that time. The periods of 26 files were missing; `tools/week1/periods.py` reads them from the files, and
+  `xtask check-mirror` (GATE-DATA-02) requires both dates for every source of the first week.
+- EPA's workbooks with all reported greenhouse-gas emissions of 2010 to 2023, released on 2024-10-15, are archived.
+  They confirm the undated answer of EPA's interface for all 91 cement plants.
 - `tools/week1/bids_preledger.py`: a new forecast lane, RL-CON-BID-01, on what California pays for concrete in place.
   January 2027 is registered and timestamped for six groups of items. The lane's test was sealed before that month, and
   `xtask check-fcst` now holds it to the primary lanes' rules.

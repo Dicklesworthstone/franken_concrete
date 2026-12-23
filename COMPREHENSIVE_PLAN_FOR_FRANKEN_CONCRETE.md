@@ -15811,6 +15811,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
   the compile-fail harness for units (GATE-CONS-01), a sandbox proof that egress is unreachable (GATE-OT-01, part
   c), a recorded DSR dry run (GATE-REL-DSR-01), the import of the tape into the ledger (GATE-FCST-01), the 100
   certificates replayed on two machine types (GATE-LEDGER-01), and the date fields of older captures (GATE-DATA-02).
+- **GATE-DATA-02 is built** (`xtask check-mirror`). `tools/week1/periods.py` reads the period of 26 files from the
+  files themselves, because the manifest had none. EPA's interface sends no date with the greenhouse-gas reports, so
+  the workbooks that EPA released on 2024-10-15 were archived as well: all 91 cement plants agree. Every source of
+  the first week now has a hashed file with its period and its last change.
 - **Closed too early.** Reopen GATE-CONTRACT-01 and GATE-TICKET-LIMIT-01 (they fail at b4231ae), GATE-DATA-01
   (§44.6), KILL-CONS-1 (the toy ledger reconciliation of §12.5 was never built; its test types in the answer) and
   GATE-ECON-01 (no verb reaches it).
@@ -16158,7 +16162,7 @@ connects something the plan already promises, or keeps evidence that cannot be c
 - **What was known when.** `fconc mirror clocks` gives each archived file's dates, kept apart: the period it covers,
   its release, the server's last change and the capture. With `--at` it says which files were in hand at that time.
   The policies and events that §33.7 also asks of it are not in it: no file of the archive records them.
-- **The archive and the rights answer from the command line.** `fconc mirror catalog` lists the 35 sources of
+- **The archive and the rights answer from the command line.** `fconc mirror catalog` lists the 36 sources of
   `registries/sources.toml`, not yet the plan's 198, with what each allows and which files the archive holds of it.
   `fconc mirror rights` answers for one source and one use, with the publisher's own sentences. `fconc mirror verify`
   hashes the archived files again, those outside the repository if their folder is named; a missing file refuses 272

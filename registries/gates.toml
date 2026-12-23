@@ -660,6 +660,19 @@ kill = "KILL-DATA-LIC reads this gate"
 fallback = "quarantine affected CAS roots; synthetic-only continuation"
 
 [[gate]]
+id = "GATE-DATA-02"
+leg = "M0"
+from = "M0"
+section = "§33.9"
+commands = ["check-mirror"]
+pass_rule = "Each of the 13 sources of the first week has an archived file with a SHA-256, the answer Records, the period it covers and the publisher's last change, kept apart. Every fetch in archive/first-print/MANIFEST.jsonl has a classified answer. The periods that the manifest lacks are read from the files (tools/week1/periods.py --check rebuilds archive/first-print/periods.jsonl; tools/week1/test_periods.py plants files that must be refused). EPA's interface gives no date for the greenhouse-gas reports (EPA-09), so the workbooks EPA released with the same reports stand for it; a test compares the 91 cement plants where the workbooks are at hand. No captured address and no Python tool names NWIS or HIFLD. The probe for a missing file (272) is a test of fconc-cli (tests/mirror.rs), which the complete run includes"
+prerequisites = ["archive/first-print/MANIFEST.jsonl", "archive/first-print/periods.jsonl", "tools/week1/periods.py", "python3"]
+data_clock = "every PR; a newly captured file needs a line in periods.jsonl"
+ie_allowed = false
+kill = "none: a file without a period or a date does not count as captured"
+fallback = "none: capture a dated file of the same source"
+
+[[gate]]
 id = "GATE-RIGHTS-EV-01"
 leg = "M0"
 from = "M0"

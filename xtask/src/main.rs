@@ -25,7 +25,7 @@
 //! `check-env` (GATE-ENV-01, strict `FMT-ENV-1` envelope/epistemic verification), `check-wire-lossless`
 //! (GATE-WIRE-LOSSLESS-01 leg a), `check-fq-mass` (GATE-FQ-MASS-01 FC side), `check-suite-conf`
 //! (GATE-SUITE-CONF-01 FC side), `check-rel-dsr` (GATE-REL-DSR-01 M0 repo hygiene),
-//! `check-data-avail` (GATE-DATA-AVAIL-01), `check-data-rights` (GATE-DATA-01), `check-rights-ev` (GATE-RIGHTS-EV-01),
+//! `check-data-avail` (GATE-DATA-AVAIL-01), `check-data-rights` (GATE-DATA-01), `check-mirror` (GATE-DATA-02), `check-rights-ev` (GATE-RIGHTS-EV-01),
 //! `check-ref-envelope` (GATE-REF-01 envelope leg), `check-prov` (GATE-PROV-01), `check-twin-capm`
 //! (GATE-TWIN-CAPM-01, the capacity measure on the twin's paths), `check-qc-recomp` (GATE-QC-RECOMP-01's M0
 //! toy, the review capsule of the old-chain optima), `check-spec-exec` (GATE-SPEC-EXEC-01),
@@ -70,7 +70,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-twin-haul|check-twin-rmx|check-tape-settle|check-gym-loop|check-day-rules|check-twin-load|check-day-ceiling|check-seal-live|check-all|gen-refusals|gen-closure-table> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-mirror|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-twin-haul|check-twin-rmx|check-tape-settle|check-gym-loop|check-day-rules|check-twin-load|check-day-ceiling|check-seal-live|check-all|gen-refusals|gen-closure-table> \
     [--records DIR] [--commit SHA] [--run FILE] [--now UTC] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -169,6 +169,7 @@ fn run() -> Result<i32, String> {
         "check-rel-dsr" => &["check-rel-dsr"],
         "check-data-avail" => &["check-data-avail"],
         "check-data-rights" => &["check-data-rights"],
+        "check-mirror" => &["check-mirror"],
         "check-prov" => &["check-prov"],
         "check-twin-capm" => &["check-twin-capm"],
         "check-qc-recomp" => &["check-qc-recomp"],
@@ -249,6 +250,7 @@ fn run() -> Result<i32, String> {
             "check-rel-dsr",
             "check-data-avail",
             "check-data-rights",
+            "check-mirror",
             "check-prov",
             "check-twin-capm",
             "check-qc-recomp",
@@ -389,6 +391,7 @@ fn run() -> Result<i32, String> {
             "check-rel-dsr" => "GATE-REL-DSR-01",
             "check-data-avail" => "GATE-DATA-AVAIL-01",
             "check-data-rights" => "GATE-DATA-01",
+            "check-mirror" => "GATE-DATA-02",
             "check-prov" => "GATE-PROV-01",
             "check-twin-capm" => "GATE-TWIN-CAPM-01",
             "check-qc-recomp" => "GATE-QC-RECOMP-01",
@@ -885,6 +888,27 @@ fn run() -> Result<i32, String> {
                     inputs.push(input(&root, &root.join(p))?);
                 }
                 check_data_rights()
+            }
+            ("check-mirror", _) => {
+                use xtask::mirror_gate::{MANIFEST, PERIODS, SCRIPT, TESTS, check_mirror};
+                use xtask::plants_gate::run_script;
+                let (manifest, periods) = (input(&root, &root.join(MANIFEST))?, input(&root, &root.join(PERIODS))?);
+                let (mut folders, mut tools) = (vec![root.join("tools")], Vec::new());
+                while let Some(folder) = folders.pop() {
+                    for path in files_in(&folder) {
+                        if path.is_dir() {
+                            folders.push(path);
+                        } else if path.extension().is_some_and(|kind| kind == "py") {
+                            let (name, body) = input(&root, &path)?;
+                            tools.push((name.clone(), String::from_utf8_lossy(&body).into_owned()));
+                            inputs.push((name, body));
+                        }
+                    }
+                }
+                let rebuild = run_script(&root, &[SCRIPT, "--check"]);
+                let run = check_mirror(&rebuild, &run_script(&root, &[TESTS]), &periods.1, &manifest.1, &tools);
+                inputs.extend([manifest, periods]);
+                run
             }
             ("check-rights-ev", _) => {
                 use xtask::rights_ev_gate::{MANIFEST, REGISTRY, STORE, check_rights_ev};

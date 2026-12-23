@@ -112,6 +112,9 @@ SOURCES = [
     ("MSHA-02", "RL-CON-08", "url", "https://arlweb.msha.gov/OpenGovernmentData/DataSets/MinesProdQuarterly.zip"),
     ("EPA-01", "identity", "url", "https://ordsext.epa.gov/FLA/www3/state_files/national_combined.zip"),
     ("EPA-09", "identity", "url", "https://data.epa.gov/efservice/H_SUBPART_LEVEL_INFORMATION/REPORTING_YEAR/=/2023/JSON"),
+    # The same reports as EPA-09 in the workbooks that EPA released, with the date the API leaves out.
+    ("EPA-GHGRP-SUM", "identity", "url",
+     "https://www.epa.gov/system/files/other-files/2024-10/2023_data_summary_spreadsheets.zip"),
     ("EPA-16", "identity", "url",
      "https://gaftp.epa.gov/air/nei/2023/data_summaries/eis_report_38234_2023NEI_facility_summary_21jul2026.zip"),
     ("EIA-02", "identity", "url", "https://www.eia.gov/electricity/data/eia923/xls/f923_2025.zip"),

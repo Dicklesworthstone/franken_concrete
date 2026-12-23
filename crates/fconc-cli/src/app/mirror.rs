@@ -22,6 +22,9 @@ const MANIFEST: &str = include_str!("../../../../archive/first-print/MANIFEST.js
 const LOSSES: &str = include_str!("../../../../archive/first-print/losses.jsonl");
 const MANIFEST_PATH: &str = "archive/first-print/MANIFEST.jsonl";
 const LOSSES_PATH: &str = "archive/first-print/losses.jsonl";
+/// The periods that the manifest lacks, read from the files by `tools/week1/periods.py`.
+const PERIODS: &str = include_str!("../../../../archive/first-print/periods.jsonl");
+const PERIODS_PATH: &str = "archive/first-print/periods.jsonl";
 /// Files up to this size are read whole and checked by SHA-256; longer ones are read in parts and checked by BLAKE3.
 const WHOLE: u64 = 64 << 20;
 const PARTLY: &str =
@@ -247,6 +250,12 @@ pub(super) fn clocks(args: &[String]) -> Result<VerbOutput, CliError> {
         Some((capture, row, held))
     })?;
     let lost = losses(LOSSES_PATH, LOSSES)?;
+    let periods: BTreeMap<String, (Json, String)> = lines(PERIODS_PATH, PERIODS, |line| {
+        let row = Json::parse(line).ok()?;
+        Some((text(&row, "sha256")?, (row.get("covers")?.clone(), text(&row, "read_from")?)))
+    })?
+    .into_iter()
+    .collect();
     let asked = |label: &str| match &wanted {
         None => true,
         Some(wanted) => registry.named(label).is_some_and(|ids| ids.iter().any(|id| wanted.contains(id))),
@@ -265,11 +274,20 @@ pub(super) fn clocks(args: &[String]) -> Result<VerbOutput, CliError> {
             Some(_) => "Fetch",
         };
         let digest = capture.file.as_ref().map(|file| file.sha256.as_str());
+        // The manifest's own period first, then the one read from the file.
+        let (covers, covers_from) = match row.get("valid_period") {
+            Some(period) if *period != Json::Null => (period.clone(), None),
+            _ => match digest.and_then(|digest| periods.get(digest)) {
+                Some((period, place)) => (period.clone(), Some(place.as_str())),
+                None => (Json::Null, None),
+            },
+        };
         let listed = Json::obj(vec![
             ("source_id", Json::str(&capture.source)),
             ("kind", Json::str(kind)),
             ("captured", Json::str(&capture.at)),
-            ("covers", as_recorded(row, "valid_period")),
+            ("covers", covers),
+            ("covers_from", or_null(covers_from)),
             ("published", as_recorded(row, "published_at")),
             ("last_changed", or_null(changed.as_deref())),
             ("at_that_time", or_null(state)),

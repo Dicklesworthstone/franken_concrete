@@ -55,6 +55,7 @@ pub mod econ_gate;
 pub mod env_gate;
 pub mod kiln_gate;
 pub mod kill_coherence_gate;
+pub mod mirror_gate;
 pub mod ms_dag_gate;
 pub mod numprof_gate;
 pub mod post03_gate;
