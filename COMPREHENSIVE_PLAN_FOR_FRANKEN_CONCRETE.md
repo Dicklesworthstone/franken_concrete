@@ -16124,7 +16124,12 @@ connects something the plan already promises, or keeps evidence that cannot be c
   output is inferred from them (FCONC-REF-803).
 - **PPI, C30 and StatCan are read.** `fconc twin trends` shows eight price indexes over 35 months, 50 lines of US
   construction spending, and Canada's sales by province and rail tons. The forecast scripts keep their own readers,
-  because their tapes are pinned to them. Still to read: ECHO, which isn't archived.
+  because their tapes are pinned to them.
+- **ECHO's air records are read.** `fconc twin air` shows what agencies entered in ICIS-Air for 95 of the 100 cement
+  plants: 9,882 stack tests with 269 failures, 663 high-priority violations and $56.9 million in penalties, a shared
+  settlement counted once. Seven records are linked by hand, because EPA gives them another registry id or industry
+  code. Every family that this section names now has a table. What is left of BD-106 is the snapshot format, the
+  `mirror` and `ingest` verbs, and the three lanes.
 - **California's highway bids are read.** `fconc twin bids` shows what Caltrans agreed to pay for a cubic yard of
   concrete in place: 23,805 winning bids for 57 items since 1993, by year and job size. The price includes forms,
   placing and margin, so it checks what a job costs and not what a plant charges. Caltrans calls its data public
