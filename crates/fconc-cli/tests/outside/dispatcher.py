@@ -64,10 +64,11 @@ def main():
     parser.add_argument("--looks-up", action="store_true")
     parser.add_argument("--ground")
     parser.add_argument("--slump-test")
+    parser.add_argument("--late-sites")
     parser.add_argument("--orders", choices=TRUCKS, default="saudi")
     args = parser.parse_args()
     fconc, given = args.fconc, (("--ground", args.ground), ("--slump-test", args.slump_test),
-                               ("--orders", args.orders))
+                               ("--late-sites", args.late_sites), ("--orders", args.orders))
     world = [word for option, value in given if value for word in (option, value)]
     seeds, ended = range(args.seed, args.seed + args.count), []
     with subprocess.Popen([fconc, "gym", "env", *world], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as game:

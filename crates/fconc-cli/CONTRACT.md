@@ -1268,12 +1268,17 @@ strings both ways.
 - `--orders us` on any of the four gives a day 26 to 45 orders of 29 yd³ on average in trucks of 10 yd³, instead of 10
   to 17 orders of 77 yd³ in trucks of 8.5 (`--orders saudi`, the default). `orders` says which, in `rules` or `setting`,
   and `truck_holds` and `mean_pour_s` follow it. The sizes are assumed, and `limitation` says so.
+- `--late-sites yes` on any of the four gives the days sites that are ready some time after the ordered one, about 10
+  minutes on average and an hour at most. `late_sites` says so, in `rules` or `setting`. In `gym play` an order's
+  `ready` is the second when its crew can begin. In a view it is false until then. The event `ready` marks a site that
+  was late.
+  Without the option nothing changes.
 - An unknown dispatcher or ground, a missing option or a count out of range is a usage error (exit 2). A number that is
   not a canonical decimal refuses 172 or 175 (exit 3).
 
 `tests/outside/dispatcher.py` is a program outside the process that plays a day through the pipe and must earn exactly
-what `gym play --dispatcher nearest` reports, on real ground, with the slump test and with US-sized orders too. With `--looks-up` it reads
-each day's trips in `gym play` first, and must set off the alarm within 8 days.
+what `gym play --dispatcher nearest` reports, on real ground, with the slump test, with US-sized orders and with late
+sites too. With `--looks-up` it reads each day's trips in `gym play` first, and must set off the alarm within 8 days.
 
 ## The plant table (BD-102)
 

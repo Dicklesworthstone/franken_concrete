@@ -319,6 +319,48 @@ fn every_command_can_have_us_sized_orders() {
     run(&["play", "--seed", "1", "--orders", "texan"], 2);
 }
 
+/// All four commands play the same days when sites are ready late, a program outside plays them too, and a view tells
+/// that a site is ready only once it is.
+#[test]
+fn every_command_can_have_late_sites() {
+    let late = ["--late-sites", "yes"];
+    let game = play(Day::new(10_000).with_late_sites(), &mut Nearest).unwrap();
+    let earned = score(game.day(), game.log()).total();
+    let nearest = ["play", "--seed", "10000", "--dispatcher", "nearest"];
+    let (_, one) = run(&[&nearest[..], &late].concat(), 0);
+    let (plain, no) = (run(&nearest, 0), run(&[&nearest[..], &["--late-sites", "no"]].concat(), 0));
+    assert_eq!(at(&plain.1, &["data"]), at(&no.1, &["data"]));
+    assert_eq!(whole(at(&one, &["data", "money", "total"])), earned);
+    assert_ne!(at(&one, &["data", "money"]), at(&no.1, &["data", "money"]));
+    assert_eq!(at(&one, &["data", "rules", "late_sites"]), &Json::Bool(true));
+    assert!(text(at(&one, &["data", "limitation"])).contains("Hong Kong"));
+    let orders = items(at(&one, &["data", "orders"]));
+    let told: Vec<_> = items(at(&one, &["data", "log"])).iter().filter(|row| text(&items(row)[1]) == "ready").collect();
+    assert!(told.len() > 5);
+    for row in told {
+        let (when, order) = (whole(&items(row)[0]), &orders[usize::try_from(whole(&items(row)[3])).unwrap()]);
+        assert_eq!(when, whole(at(order, &["ready"])));
+        assert!(when > whole(at(order, &["start"])));
+    }
+    for order in items(at(&no.1, &["data", "orders"])) {
+        assert_eq!(at(order, &["ready"]), at(order, &["start"]));
+    }
+
+    let (days, alarm) = outside(&["10000", "--late-sites", "yes"]);
+    assert_eq!((days, at(&alarm, &["fired"])), (vec![earned], &Json::Bool(false)));
+    let (_, both) = run(&[&["compare", "--days", "2"][..], &late].concat(), 0);
+    assert_eq!(whole(&items(&items(at(&both, &["data", "each_day"]))[0])[1]), earned);
+    let (_, loads) = run(&[&["loads", "--seed", "10000", "--dispatcher", "nearest"][..], &late].concat(), 0);
+    let loaded = items(at(&one, &["data", "log"])).iter().filter(|row| text(&items(row)[1]) == "loaded").count();
+    assert_eq!(items(at(&loads, &["data", "loads"])).len(), loaded);
+    assert_eq!(at(&loads, &["data", "setting", "late_sites"]), &Json::Bool(true));
+    run(&["play", "--seed", "1", "--late-sites", "maybe"], 2);
+
+    let (replies, _) = talk(&[r#"{"reset":"7"}"#]);
+    let shown = items(at(&replies[0], &["seen", "orders"]));
+    assert!(!shown.is_empty() && shown.iter().all(|order| at(order, &["ready"]) == &Json::Bool(false)));
+}
+
 #[test]
 fn a_bad_line_or_a_forbidden_action_changes_nothing() {
     let (replies, last) = talk(&[
