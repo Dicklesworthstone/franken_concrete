@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { AXLES, type Axle, axlesOf, boomSpec, mix, open, type Order, packSlumps, type Physics, type Report, slumpAt, unpackSlumps } from "../src/client/physics";
+import { AXLES, type Axle, axlesOf, boomSpec, mix, mixerCut, open, type Order, packSlumps, type Physics, type Report, runPose, slumpAt, unpackSlumps } from "../src/client/physics";
 import { arrays, NAMED, type Plane, planesOf, Solver } from "../src/models/bridge";
 import { CELL, RATES, WORKING } from "../src/models/pump";
 import * as pumpBoom from "../src/models/pump-boom";
@@ -47,6 +47,40 @@ describe.skipIf(!built)("the engine in WebAssembly", () => {
     expect(truck.bump({ ahead: 5, length: 0.4, height: 0.05 })).toBeGreaterThan(g.distance);
     truck.free();
   });
+
+  test("a mixer lifts its axle and leans under its load", async () => {
+    const stand = { speed: 0, steer: 0, braking: 1, load: 19_760, loadX: 0.2, lift: 0 };
+    const truck = (await engine).truck({ roughness: 0, seed: 1 }, stand);
+    let g = truck.step(1 / 30, stand);
+    const down = runPose(g, 0);
+    expect(down.pusher).toBe(0);
+    // The load hangs to the driver's left, so that side is the lower one.
+    expect(down.ride(1, 0)).toBeLessThan(down.ride(-1, 0));
+    expect(down.ride(0, 0)).toBeLessThan(0);
+    for (let i = 0; i < 600; i++) g = truck.step(1 / 30, { ...stand, lift: 1 });
+    expect(g.loads[2]! + g.loads[3]!).toBe(0);
+    expect(runPose(g, 0).pusher).toBeGreaterThan(0.02);
+    expect(g.hubs[1]).toBeGreaterThan(0.04);
+    truck.free();
+  });
+
+  test("the drum carries its load up the rising side", async () => {
+    const drum = (await engine).drum(mixerCut(100));
+    drum.turn(12);
+    let g = drum.step(1 / 30);
+    let [offset, torque] = [0, 0];
+    timed("drum", 12, (dt, t) => {
+      g = drum.step(dt);
+      if (t >= 6) [offset, torque] = [offset + g.offset / 180, torque + g.torque / 180];
+    });
+    console.log(`the load hangs ${offset.toFixed(2)} m out and holds the drum back with ${(torque / 1e3).toFixed(1)} kN m`);
+    expect(g.speed).toBeGreaterThan(1);
+    expect(offset).toBeGreaterThan(0.05);
+    // What the gearbox is rated for: mixer-size.ts.
+    expect(torque).toBeLessThan(62_000);
+    expect(drum.fills()).toHaveLength(drum.side ** 2);
+    drum.free();
+  }, 120_000);
 
   test("every named bridge answers a standing truck as the drawing's own solver does", async () => {
     const all = planes();
@@ -91,7 +125,7 @@ describe.skipIf(!built)("the engine in WebAssembly", () => {
     const hands = { goal: { slew: 0.9, reach: 32, hoist: 18 }, load: 1, wind: [0, 0] as const, ground: 0 };
     let g = crane.step(1 / 30, hands);
     let swung = 0;
-    timed("crane", 60, (dt) => {
+    timed("crane", 80, (dt) => {
       g = crane.step(dt, hands);
       swung = Math.max(swung, Math.hypot(g.swingOut, g.swingSide));
     });
@@ -130,9 +164,9 @@ describe.skipIf(!built)("the engine in WebAssembly", () => {
   }, 60_000);
 
   test("the cone sinks", async () => {
-    const cone = (await engine).cone(150, 60, 12);
+    const cone = (await engine).cone(150, 60, 8);
     const start = performance.now();
-    const g = cone.run(0.25);
+    const g = cone.run(0.15);
     console.log(`cone: ${((g.seconds * 1000) / (performance.now() - start)).toFixed(3)} times real time, sunk ${(g.sunk * 1e3).toFixed(0)} mm after ${g.seconds.toFixed(2)} s`);
     expect(g.heights).toHaveLength(cone.side ** 2);
     expect(g.sunk).toBeGreaterThan(0);

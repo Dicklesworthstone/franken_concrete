@@ -233,7 +233,7 @@ impl Truck {
             g.moved_m
                 .into_iter()
                 .chain([g.pitch_rad, g.roll_rad])
-                .chain(g.hub_m)
+                .chain(self.inner.hubs_up())
                 .chain(g.hub_roll_rad)
                 .chain(g.load_n.into_iter().flatten())
                 .chain([g.speed_m_s, g.distance_m, self.inner.time_s])

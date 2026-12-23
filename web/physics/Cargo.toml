@@ -34,6 +34,29 @@ codegen-units = 1
 panic = "abort"
 debug = false
 
+# A cold build must fit a build machine's two hours, so only the crates that do the
+# stepping get the full optimiser. The tests' profile takes this over.
+[profile.release.package]
+"*" = { opt-level = 1 }
+asupersync = { opt-level = 0 }
+fs-atmo = { opt-level = 3 }
+fs-blake3 = { opt-level = 3 }
+fs-contact = { opt-level = 3 }
+fs-exec = { opt-level = 3 }
+fs-fft = { opt-level = 3 }
+fs-ga = { opt-level = 3 }
+fs-la = { opt-level = 3 }
+fs-lbm = { opt-level = 3 }
+fs-machine = { opt-level = 3 }
+fs-math = { opt-level = 3 }
+fs-mbd = { opt-level = 3 }
+fs-modal = { opt-level = 3 }
+fs-simd = { opt-level = 3 }
+fs-solid = { opt-level = 3 }
+fs-solver = { opt-level = 3 }
+fs-sparse = { opt-level = 3 }
+fs-time = { opt-level = 3 }
+
 # For tests: the same optimised code without the slow whole-program link.
 [profile.quick]
 inherits = "release"

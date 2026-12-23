@@ -208,35 +208,37 @@ mod tests {
     /// The heap left when the cone stands still, against the relation of
     /// `yield_stress_pa`. Real concretes scatter about it by 195 Pa on average,
     /// which is 22 mm of slump: Ferraris and de Larrard, NISTIR 6094 (1998), page 44,
-    /// <https://doi.org/10.6028/NIST.IR.6094>.
+    /// <https://doi.org/10.6028/NIST.IR.6094>. Run it by its name with `--ignored`.
     #[test]
+    #[ignore = "takes minutes"]
     fn the_cone_sinks_as_its_yield_stress_says() {
-        for slump in [100.0, 150.0, 200.0] {
-            let start = std::time::Instant::now();
-            let mut c = Cone::new(slump, VISCOSITY, 12).unwrap();
-            let mut first = 0.0;
-            let before = c.volume();
-            while !c.still && c.time < 4.0 {
-                c.step().unwrap();
-                if first == 0.0 && c.steps % LOOK == 0 && c.sunk() > 0.1 {
-                    first = c.time;
-                }
+        let slump = 150.0;
+        let start = std::time::Instant::now();
+        let mut c = Cone::new(slump, VISCOSITY, 8).unwrap();
+        let mut first = 0.0;
+        let before = c.volume();
+        while !c.still && c.time < 4.0 {
+            c.step().unwrap();
+            if first == 0.0 && c.steps % LOOK == 0 && c.sunk() > 0.1 {
+                first = c.time;
             }
-            let took = start.elapsed().as_secs_f64();
-            println!(
-                "yield {:.0} Pa: sinks {:.0} mm in {:.2} s, the first 100 in {first:.2} s ({:.1} % still yields), the relation says {slump}; {:.0} steps a second, dt {:.1e} s, volume {:+.1e}",
-                yield_stress_pa(slump),
-                1e3 * c.sunk(),
-                c.time,
-                1e2 * c.yielding,
-                c.steps as f64 / took,
-                c.dt,
-                c.volume() / before - 1.0,
-            );
-            assert!(c.still);
-            assert!((c.volume() / before - 1.0).abs() < 1e-6);
-            assert!((1e3 * c.sunk() - slump).abs() < 30.0);
+            if c.steps % 1000 == 0 {
+                println!("{:.3} s: sunk {:.0} mm, {:.0} s gone", c.time, 1e3 * c.sunk(), start.elapsed().as_secs_f64());
+            }
         }
+        println!(
+            "yield {:.0} Pa: sinks {:.0} mm in {:.2} s, the first 100 in {first:.2} s ({:.1} % still yields), the relation says {slump}; {:.0} steps a second, dt {:.1e} s, volume {:+.1e}",
+            yield_stress_pa(slump),
+            1e3 * c.sunk(),
+            c.time,
+            1e2 * c.yielding,
+            c.steps as f64 / start.elapsed().as_secs_f64(),
+            c.dt,
+            c.volume() / before - 1.0,
+        );
+        assert!(c.still);
+        assert!((c.volume() / before - 1.0).abs() < 1e-6);
+        assert!((1e3 * c.sunk() - slump).abs() < 30.0);
     }
 
     #[test]

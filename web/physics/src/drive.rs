@@ -55,8 +55,9 @@ impl Drive {
             goal = goal.clamp(-limits.stops_in(self.at - low), limits.stops_in(high - self.at));
         }
         let short = goal - self.speed;
-        // The gain that can still fall to nothing by the time the speed is right.
-        let gain = short.signum() * (2.0 * limits.jerk * short.abs()).sqrt().min(limits.gain);
+        // The gain that can still fall to nothing by the time the speed is right. A fifth of
+        // the jerk is kept back, because the answer always comes one step late.
+        let gain = short.signum() * (1.6 * limits.jerk * short.abs()).sqrt().min(limits.gain);
         ((gain - self.gain) / dt).clamp(-limits.jerk, limits.jerk)
     }
 

@@ -39,7 +39,8 @@ const G: f64 = 9.806_65;
 /// One step [s].
 pub const DT: f64 = 1.0 / 480.0;
 
-/// Tyre radius with no load on it, and where the axles are [m].
+/// Tyre radius with no load on it, and where the axles are [m]. The axles, their
+/// tracks and the masses are those of `src/models/mixer-size.ts`.
 pub const TYRE_R: f64 = 0.531;
 pub const STEER_Z: f64 = 2.755;
 pub const LIFT_Z: f64 = -1.18;
@@ -49,7 +50,7 @@ const HALF_BEAM: f64 = 0.5 * (DRIVE_Z[0] - DRIVE_Z[1]);
 /// Half the track: single tyres in front and on the lifting axle, the middle of
 /// a pair of tyres on the drive axles [m].
 const SINGLE_X: f64 = 1.04;
-const DUAL_X: f64 = 0.915;
+const DUAL_X: f64 = 0.914;
 
 /// With an empty drum and the lifting axle up [kg].
 pub const EMPTY_KG: f64 = 13_300.0;
@@ -59,19 +60,19 @@ const STEER_KG: f64 = 900.0;
 const LIFT_KG: f64 = 750.0;
 const TANDEM_KG: f64 = 2_200.0;
 /// The rest of the empty truck in three blocks: mass, middle and size. An
-/// assumption that puts 45 percent of the empty truck on its steer axle.
+/// assumption that puts 42 percent of the empty truck on its steer axle: with a
+/// full load that axle then comes to 20,000 lb and the tandem to 40,000 lb.
 const BLOCKS: [(f64, [f64; 3], [f64; 3]); 3] = [
     // Engine, cab and cooling.
-    (3_900.0, [0.0, 1.5, 2.2], [2.2, 2.0, 2.4]),
+    (3_650.0, [0.0, 1.5, 2.25], [2.2, 2.0, 2.4]),
     // Frame, tanks and driveline.
-    (2_350.0, [0.0, 0.95, -1.0], [0.9, 0.35, 8.5]),
+    (2_600.0, [0.0, 0.95, -1.5], [0.9, 0.35, 8.5]),
     // Drum, its pedestals and the chutes.
     (3_200.0, [0.0, 2.5, -2.3], [2.2, 2.2, 5.0]),
 ];
-/// The middle of a load that lies straight in the drum [m]. An assumption: from
-/// there a full 8.4 m^3 brings the steer axle to 20,000 lb and the tandem to
-/// 40,000 lb, with the lifting axle at its own 13,200 lb.
-const LOAD_AT: [f64; 2] = [2.2, -1.65];
+/// The middle of a load that lies straight in the drum [m]: that of 8.41 m^3 lying
+/// level in the shell of `src/models/mixer-size.ts` (`heldBelow`, `onAxis`).
+const LOAD_AT: [f64; 2] = [2.36, -1.52];
 /// Half the length, height and width of the load, for its inertia [m].
 const LOAD_HALF: [f64; 3] = [0.9, 0.7, 1.9];
 /// What the drum can hold [kg].
@@ -112,10 +113,10 @@ const SADDLES: Side = Side {
 /// Two bags; their stiffness follows their load, see [`bag_rate`]. Damping as in front.
 const BAGS_OUT: f64 = 0.40;
 const BAGS_LOSS: f64 = 12_000.0;
-/// Rubber stops: the front axle meets one this far up, the lifted axle rests on
-/// one. Assumptions [m], [N/m].
+/// Rubber stops: the front axle meets one this far up, an assumption, and the
+/// lifted axle rests on one at the model's `pusherLift` [m], [N/m].
 const STEER_STOP: f64 = 0.10;
-const LIFT_STOP: f64 = 0.20;
+const LIFT_STOP: f64 = 0.11;
 const STOP_RATE: f64 = 2.0e6;
 /// Load the driver's regulator holds on the lifting axle [N], how fast it lets
 /// air in and out, and how fast the bags fill or empty [s]. Assumptions.
@@ -218,6 +219,8 @@ pub struct Truck {
     state: FreeFloatingMotionState,
     ends: [End; 8],
     pub road: Road,
+    /// Hub heights of the empty truck, lifting axle down and just touching [m].
+    rest: [f64; 4],
     gauges: Gauges,
     /// Load each side's spring carries when its joint reads zero [N].
     leaf_n: f64,
@@ -483,6 +486,7 @@ impl Truck {
             },
             ends: core::array::from_fn(|k| end(k / 2, k % 2)),
             road,
+            rest: [hubs[0], hubs[1], hubs[2], hubs[2]],
             gauges: Gauges::default(),
             leaf_n: 0.5 * (front - STEER_KG * G),
             saddle_n: 0.5 * (rear - TANDEM_KG * G),
@@ -507,6 +511,12 @@ impl Truck {
     #[must_use]
     pub fn gauges(&self) -> &Gauges {
         &self.gauges
+    }
+    /// How far each axle's middle stands above where the empty truck has it, the
+    /// lifting axle's from where it just touches the road [m].
+    #[must_use]
+    pub fn hubs_up(&self) -> [f64; 4] {
+        core::array::from_fn(|k| self.gauges.hub_m[k] - self.rest[k])
     }
     /// Truck and load together [kg].
     #[must_use]

@@ -8,9 +8,11 @@
 //!
 //! Ours: the drives, which follow the operator's levers with limited
 //! acceleration and jerk, the spring of the rope, the drag of the air, the
-//! ground under the load, and the operator. The operator knows one trick, the
-//! one real operators use: a change of speed that lasts exactly one swing of
-//! the load leaves it hanging still.
+//! ground under the load, and the operator. The operator lifts before going
+//! sideways and lowers after it, and knows two tricks. A change of speed that
+//! lasts whole swings of the load leaves it hanging still: exactly so for the
+//! trolley, and not quite for the jib, whose push turns with it. What swing is
+//! left the operator takes out by following the load with the trolley and the jib.
 //!
 //! What this leaves out: the give of the jib and the mast, the separate swing
 //! of the load under the hook block, and the pull of the load on the drives.
@@ -173,46 +175,52 @@ pub struct Gauges {
     pub footing: f64,
 }
 
-/// One drive's part of a move: up to speed, on, and down again.
+/// One drive's part of a move: up to speed, on, and down again in the same time.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Trip {
     speed: f64,
     up: f64,
     on: f64,
-    down: f64,
 }
 
 impl Trip {
-    fn new(way: f64, limits: Limits, up: f64, down: f64) -> Self {
-        // Whole swings, as many as the drive needs to reach the speed.
-        let mut n = 1.0;
-        loop {
-            let half = 0.5 * n * (up + down);
-            let speed = (way.abs() / half).min(limits.speed);
-            if speed / (n * up.min(down)) <= 0.9 * limits.gain || n > 50.0 {
-                return Self {
-                    speed: speed * way.signum(),
-                    up: n * up,
-                    on: if speed > 0.0 { way.abs() / speed - half } else { 0.0 },
-                    down: n * down,
-                };
+    /// `swing` is the time that the drive speeds up in, or as many times that as it needs.
+    fn new(way: f64, limits: Limits, swing: f64) -> Self {
+        let mut up = swing;
+        for n in 1..50 {
+            up = f64::from(n) * swing;
+            if (way.abs() / up).min(limits.speed) / up <= 0.9 * limits.gain {
+                break;
             }
-            n += 1.0;
+        }
+        if way == 0.0 {
+            return Self { speed: 0.0, up, on: -2.0 * up };
+        }
+        let speed = (way.abs() / up).min(limits.speed);
+        Self {
+            speed: speed * way.signum(),
+            up,
+            on: way.abs() / speed - up,
         }
     }
     fn end(&self) -> f64 {
-        self.up + self.on + self.down
+        2.0 * self.up + self.on
     }
     fn lever(&self, t: f64) -> f64 {
-        self.speed * (t / self.up).min((self.end() - t) / self.down).clamp(0.0, 1.0)
+        self.speed * (t / self.up).min((self.end() - t) / self.up).clamp(0.0, 1.0)
     }
 }
 
 struct Plan {
     goal: Goal,
     trips: [Trip; 3],
+    starts: [f64; 3],
     time: f64,
 }
+/// The operator lets a swing be once it is smaller than this [m], and follows a
+/// larger one hard enough to damp it by this share of critical. Assumptions.
+const CALM: f64 = 0.06;
+const FOLLOW: f64 = 0.25;
 
 pub struct Crane {
     model: ArticulatedModel,
@@ -467,8 +475,23 @@ impl Crane {
         Ok(())
     }
 
-    /// Hands the levers to the operator, who brings the hook to `goal` and
-    /// times every change of speed to one swing of the load.
+    /// Where the load swings against where it would hang in this wind, across the
+    /// jib and along it [m], and how fast [m/s].
+    fn sway(&self) -> [[f64; 2]; 2] {
+        let (q, v) = (&self.state.joint_position, &self.state.joint_velocity);
+        let (p, d) = point(q[ALONG], q[ACROSS], q[BLOCK]);
+        let rate = [0, 2].map(|k: usize| d[0][k] * v[ALONG] + d[1][k] * v[ACROSS] + d[2][k] * v[BLOCK]);
+        let (sin, cos) = self.drives[0].at.sin_cos();
+        let blow = [
+            self.wind[0] * cos - self.wind[1] * sin,
+            self.wind[0] * sin + self.wind[1] * cos,
+        ];
+        let push = 0.5 * AIR * self.air * self.load.drag() * blow[0].hypot(blow[1]);
+        let lean = push * q[BLOCK] / (self.hung_kg() * G);
+        [[p[0] - lean * blow[0], p[2] - lean * blow[1]], rate]
+    }
+
+    /// Hands the levers to the operator, who brings the hook to `goal`.
     ///
     /// # Errors
     /// A place out of the crane's reach.
@@ -480,20 +503,28 @@ impl Crane {
             return Err("The hook cannot go there".into());
         }
         let [slew, reach, hoist] = self.drives.map(|d| d.at);
-        let (now, then) = (self.period(hoist), self.period(goal.hoist));
+        // Sideways moves are made on the shorter rope, whose swing they are timed to.
+        let swing = self.period(hoist.min(goal.hoist));
         let winch = Limits {
             speed: hoist_speed(self.hung_kg()),
             ..HOISTING
         };
         let start = 0.85 * winch.gain;
         let brisk = (winch.speed / start).min(((goal.hoist - hoist).abs() / start).sqrt()).max(0.5);
+        let trips = [
+            Trip::new(goal.slew - slew, SLEW, swing),
+            Trip::new(goal.reach - reach, TROLLEY, swing),
+            Trip::new(goal.hoist - hoist, winch, brisk),
+        ];
+        let starts = if goal.hoist < hoist {
+            [trips[2].end(), trips[2].end(), 0.0]
+        } else {
+            [0.0, 0.0, trips[0].end().max(trips[1].end())]
+        };
         self.plan = Some(Plan {
             goal,
-            trips: [
-                Trip::new(goal.slew - slew, SLEW, now, then),
-                Trip::new(goal.reach - reach, TROLLEY, now, then),
-                Trip::new(goal.hoist - hoist, winch, brisk, brisk),
-            ],
+            trips,
+            starts,
             time: 0.0,
         });
         Ok(())
@@ -507,27 +538,31 @@ impl Crane {
 
     /// The operator's hands: the plan, and a light touch at the end of it.
     fn levers(&mut self, dt: f64) -> Levers {
+        let [place, rate] = self.sway();
+        let pace = core::f64::consts::TAU / self.period(self.drives[2].at);
+        let size = place[0]
+            .hypot(place[1])
+            .hypot(rate[0].hypot(rate[1]) / pace);
         let Some(plan) = &mut self.plan else {
             return Levers::default();
         };
         plan.time += dt;
-        let t = plan.time;
         let off = [plan.goal.slew, plan.goal.reach, plan.goal.hoist];
         let near = [2e-4, 5e-3, 5e-3];
-        let mut done = true;
+        let swings = size > CALM;
+        let mut done = !swings;
+        let follow = 2.0 * FOLLOW * pace;
+        let chase = [follow * place[0] / self.drives[1].at, follow * place[1], 0.0];
         let [slew, trolley, hoist] = core::array::from_fn(|k| {
-            let trip = &plan.trips[k];
+            let (trip, t) = (&plan.trips[k], plan.time - plan.starts[k]);
             if t < trip.end() {
                 done = false;
                 return trip.lever(t);
             }
             let left = off[k] - self.drives[k].at;
             done &= left.abs() < near[k] && self.drives[k].speed.abs() < near[k];
-            if left.abs() < near[k] {
-                0.0
-            } else {
-                0.4 * left
-            }
+            let home = if left.abs() < near[k] { 0.0 } else { 0.4 * left };
+            home + if swings { chase[k] } else { 0.0 }
         });
         if done {
             self.plan = None;
@@ -780,7 +815,7 @@ mod tests {
         assert!((calm.gauges.reach - 45.0).abs() < 0.01);
         assert!(left < 0.03 && left < 0.05 * thrown);
 
-        // All three drives at once, a quarter turn.
+        // A quarter turn, with the rope drawn in first and the trolley out on the way.
         let mut all = Crane::new(HERE, FULL).unwrap();
         all.send(Goal { slew: 1.57, reach: 40.0, hoist: 12.0 }).unwrap();
         let mut most = 0.0_f64;
@@ -793,6 +828,24 @@ mod tests {
         let left = last(&mut all);
         println!("quarter turn with hoist and trolley: {time} s, {most:.2} m of swing on the way, {left:.3} m left");
         assert!(left < 0.35 * most);
+        assert!(left < 0.1);
+    }
+
+    /// In a steady wind the operator does not chase the lean that the wind gives the load.
+    #[test]
+    fn the_operator_arrives_in_a_wind() {
+        let mut c = Crane::new(HERE, FULL).unwrap();
+        c.wind = [5.0, 3.0];
+        c.send(Goal { slew: -0.8, reach: 35.0, hoist: 30.0 }).unwrap();
+        let mut time = 0.0;
+        while !c.arrived() {
+            run(&mut c, 0.5, None, |_, _| {});
+            time += 0.5;
+            assert!(time < 120.0);
+        }
+        let g = *c.gauges();
+        println!("arrives after {time} s in the wind at {:.3} rad, {:.2} m and {:.2} m, leaning {:.3} m", g.slew, g.reach, g.hoist, g.swing_out.hypot(g.swing_side));
+        assert!((g.slew + 0.8).abs() < 1e-3 && (g.reach - 35.0).abs() < 0.02 && (g.hoist - 30.0).abs() < 0.02);
     }
 
     /// Slewing throws the load outwards to where the rope lines up with its weight.

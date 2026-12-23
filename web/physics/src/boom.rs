@@ -321,16 +321,14 @@ impl Spec {
         0.25 * PI * self.line.bore * self.line.bore
     }
 
-    /// Builds the boom in one pose and lets it droop.
-    fn raise(&self, joints: &[f64], full: bool, density: f64) -> Result<Frame, String> {
+    /// The straight boom in one pose, not loaded yet.
+    fn straight(&self, joints: &[f64], concrete: f64, geometry: Geometry) -> Result<Frame2d, String> {
         let word = |e: fs_solid::SolidError| e.to_string();
-        let slopes = self.slopes(joints, false);
-        let mut frame = Frame2d::new(Geometry::Corotational);
-        for p in self.nodes(&slopes) {
+        let mut frame = Frame2d::new(geometry);
+        for p in self.nodes(&self.slopes(joints, false)) {
             frame.add_node(p[0], p[1]);
         }
         frame.fix(0, [true; 3]);
-        let concrete = if full { density * self.area() } else { 0.0 };
         for (i, s) in self.sections.iter().enumerate() {
             let lumps = lumps(s)?;
             for k in 0..PIECES {
@@ -357,11 +355,45 @@ impl Spec {
         }
         let hose = self.line.hose * (self.line.hose_kg_m + concrete);
         frame.add_mass(PIECES * self.sections.len(), hose);
+        Ok(frame)
+    }
 
+    /// Builds the boom in one pose and lets it droop.
+    ///
+    /// FrankenSim's solver for a given load halves its steps while the sections
+    /// look stretched, which here is always: it takes thousands of them. Its solver
+    /// for a given movement does not, and tells which share of the load holds the boom
+    /// there. So one freedom is moved until that share is the whole load.
+    fn raise(&self, joints: &[f64], full: bool, density: f64) -> Result<Frame, String> {
+        let word = |e: fs_solid::SolidError| format!("The boom does not hold: {e}");
+        let concrete = if full { density * self.area() } else { 0.0 };
+        let mut frame = self.straight(joints, concrete, Geometry::Corotational)?;
         let ones: Vec<f64> = (0..frame.ndof()).map(|d| if d % 3 == 2 { 0.0 } else { 1.0 }).collect();
         let mass = frame.inertial_forces(&ones).map_err(word)?;
         let load: Vec<f64> = mass.iter().enumerate().map(|(d, m)| if d % 3 == 1 { -G * m } else { 0.0 }).collect();
-        frame.static_load(&load, 2).map_err(|e| format!("The boom does not hold: {e}"))?;
+        // The freedom that a small droop would move most.
+        let mut small = self.straight(joints, concrete, Geometry::Linear)?;
+        small.static_load(&load, 1).map_err(word)?;
+        let (guide, mut goal) = small
+            .displacements()
+            .iter()
+            .enumerate()
+            .filter(|(d, _)| d % 3 != 2)
+            .fold((1, 0.0_f64), |most, (d, &u)| if u.abs() > most.1.abs() { (d, u) } else { most });
+        let (mut before, mut share) = ([0.0; 2], 0.0_f64);
+        for _ in 0..12 {
+            let held = frame.displacement_control(&load, guide, &[goal]).map_err(word)?;
+            share = held.last().map_or(0.0, |h| h.lambda);
+            if (share - 1.0).abs() < 1e-7 {
+                break;
+            }
+            let next = goal + (1.0 - share) * (goal - before[0]) / (share - before[1]);
+            before = [goal, share];
+            goal = next;
+        }
+        if !((share - 1.0).abs() < 1e-7) {
+            return Err("The boom does not hold its own weight".into());
+        }
         let found = frame.modal_analysis().map_err(word)?;
         let mut swings = Vec::with_capacity(found.modes.len());
         let mut shapes = Vec::with_capacity(found.modes.len() * mass.len());
@@ -382,7 +414,7 @@ impl Spec {
             shares[k + 1] += 0.5 * (CUTS[k + 1] - CUTS[k]);
         }
         Ok(Frame {
-            slopes,
+            slopes: self.slopes(joints, false),
             full,
             density,
             swings,
