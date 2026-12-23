@@ -70,7 +70,10 @@ impl Envelope {
             (as_of, hash_bytes(&anchored).to_hex(), summary)
         } else if matches!(
             output,
-            VerbOutput::LedgerVerify(_) | VerbOutput::LedgerRestoreVerify(_) | VerbOutput::LedgerRecover(_)
+            VerbOutput::LedgerVerify(_)
+                | VerbOutput::LedgerRestoreVerify(_)
+                | VerbOutput::LedgerRecover(_)
+                | VerbOutput::LedgerRecoverApply(_)
         ) {
             // The same path and argv can inspect a different checkpoint or interruption on a later call.
             let mut anchored = input.to_vec();
@@ -134,7 +137,7 @@ impl Envelope {
     /// A local ledger diagnostic may describe an existing partial publication declared by its verb.
     ///
     /// The compiled verb contract controls the admitted refusal and exit; this formatter does not originate
-    /// a ledger-domain refusal. This does not admit writes or unknown effects. Ordinary calculator failures
+    /// a ledger-domain refusal. This does not admit unknown effects. Ordinary calculator failures
     /// keep the stricter constructor above; undeclared effects still become verification failures.
     #[must_use]
     pub fn ledger_failure(
@@ -146,7 +149,10 @@ impl Envelope {
         input: &[u8],
     ) -> Self {
         if let Some(refusal) = code
-            && matches!(verb, Verb::LedgerVerify | Verb::LedgerRestoreVerify | Verb::LedgerRecover)
+            && matches!(
+                verb,
+                Verb::LedgerVerify | Verb::LedgerRestoreVerify | Verb::LedgerRecover | Verb::LedgerRecoverApply
+            )
             && refusal.effect_state() == EffectState::PartialRecoverable
             && verb.spec().refusals.contains(&refusal.number())
             && verb.spec().exits.contains(&refusal.exit())
@@ -178,6 +184,7 @@ impl Envelope {
         } else {
             "failed"
         };
+        let class = crate::verbs::lookup(&self.verb).map_or("read_calculator", |verb| verb.spec().action_class);
         let reasons = self.epistemic.reasons().iter().map(|reason| Json::str(reason.wire())).collect();
         let refusal = self.refusal.map_or(Json::Null, |code| {
             let mut fields = output::refusal_fields(code);
@@ -215,7 +222,7 @@ impl Envelope {
                             ("charged_us", Json::str("0")),
                             (
                                 "charge_rule",
-                                Json::str("registries/action_classes.toml#read_calculator.charged_latency"),
+                                Json::Str(format!("registries/action_classes.toml#{class}.charged_latency")),
                             ),
                         ]),
                     ),
@@ -447,8 +454,12 @@ mod tests {
     fn existing_inventory_and_ledger_domains_keep_precedence() {
         let inventory = Envelope::success(VerbOutput::ForecastLanes(ForecastLanes), BUILD, ARGV);
         assert_eq!(inventory.input_hash, anchored_hash(ARGV, b"\0fconc-compiled-lanes-v1\0", &inventory.data));
-        let diagnostics: [fn(JsonDocument) -> VerbOutput; 3] =
-            [VerbOutput::LedgerVerify, VerbOutput::LedgerRestoreVerify, VerbOutput::LedgerRecover];
+        let diagnostics: [fn(JsonDocument) -> VerbOutput; 4] = [
+            VerbOutput::LedgerVerify,
+            VerbOutput::LedgerRestoreVerify,
+            VerbOutput::LedgerRecover,
+            VerbOutput::LedgerRecoverApply,
+        ];
         for wrap in diagnostics {
             // A future ledger diagnostic may expose a digest too; its established domain wins.
             let result = Envelope::success(wrap(scenario(b"stored snapshot", "checkpoint")), BUILD, ARGV);

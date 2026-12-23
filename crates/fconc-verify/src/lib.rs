@@ -5,8 +5,9 @@
 //! - `FMT-GATEREC-1` gate records recomputed byte-for-byte from their JSON-lines run logs (`FX-GATEREC-01`),
 //!   including batch 100+ certificate replay (`GATE-LEDGER-01`).
 //! - `FMT-ENV-1` envelopes via `fconc_wire::decode::decode_envelope`.
-//! - DSR qualification and release receipt bindings (`GATE-REL-DSR-01` parts c/d/e: codes 527, 528,
-//!   revocation list, and non-gating `FMT-PROV-1` provenance records).
+//! - A released file against its DSR qualification and release receipts (`GATE-REL-DSR-01` parts c/d/e): the file's
+//!   SHA-256 (222), the current milestone's gates (527), equal bindings (528), the revocation list (526), and
+//!   non-gating `FMT-PROV-1` provenance records.
 
 pub mod release;
 

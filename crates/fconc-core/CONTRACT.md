@@ -1,7 +1,7 @@
 # fconc-core CONTRACT (M0 slice: BD-090, BD-005)
 
 Plan §31.4 lists `fconc-core` as crate 1: the shared types every crate may name. This contract covers only what
-exists today: `blake3`, `det::ToolchainPin`, `gaterec`, `refusal`, and BD-005's `units`, `money` and `time`.
+exists today: `blake3`, `sha256`, `det::ToolchainPin`, `gaterec`, `refusal`, and BD-005's `units`, `money` and `time`.
 Typed IDs, bounded pinned civil calendars and simulation-only acceptance calculations extend that slice.
 `claim` adds canonical evidence derivation, metadata admission and the epistemic summary floor.
 `econ` adds exact supplied-input contingent-loss lifecycles and reconciliation to separately dated actual cash.
@@ -12,7 +12,7 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
 
 ## Inputs
 
-- `blake3`: bytes.
+- `blake3`, `sha256`: bytes.
 - `det::ToolchainPin::current()`: nothing at run time. `build.rs` reads `$RUSTC -vV` and `$TARGET` at build time.
 - `gaterec::GateRun`: a gate id, a leg, a command line and a toolchain pin; then inputs (bytes, or a digest, with a
   capture time in microseconds since the Unix epoch), seeds (`u64`), steps, arithmetic text, and one verdict.
@@ -34,7 +34,7 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
 
 ## Outputs
 
-- `blake3`: a 32-byte `ContentHash` (plain BLAKE3).
+- `blake3`: a 32-byte `ContentHash` (plain BLAKE3). `sha256`: the 32 bytes of FIPS 180-4's digest.
 - A run log (FMT-GATEREC-1): JSON lines, one event per step, each line canonical and numbered by `seq`:
   `start`, then any of `input`, `seed`, `step`, `arith`, then exactly one `verdict`.
 - A gate record (FMT-GATEREC-1, version 1): one canonical JSON object and a newline. It holds the gate and leg, the

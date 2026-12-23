@@ -1,6 +1,7 @@
-//! Read-only canonical handlers for Sim arithmetic and local ledger integrity diagnostics.
+//! Canonical handlers for Sim arithmetic and local ledger diagnostics; all read-only but `ledger recover-apply`.
 mod conservation;
 mod cores;
+mod doctor;
 mod econ;
 mod forecast;
 mod gym;
@@ -41,7 +42,6 @@ use fconc_core::acceptance::{
 };
 use fconc_core::blake3::hash_bytes;
 use fconc_core::claim::{EvidenceClassKind, TransformKind};
-use fconc_core::det::{ToolchainChannel, ToolchainPin};
 use fconc_core::gaterec::json::Json;
 use fconc_core::ids::{
     Claim, ExternalDetermination, GraphEdition, IdError, IdMint, Lab, Mix, Project, Protocol, RuleEdition, Sample,
@@ -148,7 +148,10 @@ fn finish(envelope: Envelope) -> (String, u8) {
 }
 fn failure(verb: &str, error: CliError, build: &str, input: &[u8]) -> (String, u8) {
     if let Some(ledger_verb) = fconc_wire::verbs::lookup(verb)
-        && matches!(ledger_verb, Verb::LedgerVerify | Verb::LedgerRestoreVerify | Verb::LedgerRecover)
+        && matches!(
+            ledger_verb,
+            Verb::LedgerVerify | Verb::LedgerRestoreVerify | Verb::LedgerRecover | Verb::LedgerRecoverApply
+        )
     {
         return finish(Envelope::ledger_failure(ledger_verb, error.exit, error.code, &error.what, build, input));
     }
@@ -423,88 +426,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
             no_options(args)?;
             VerbOutput::Capabilities(JsonDocument(registry_json()))
         }
-        Verb::Doctor => {
-            no_options(args)?;
-            let pin = ToolchainPin::current();
-            let pin_matches = pin.channel == ToolchainChannel::Stable && pin.version == "1.95.0";
-            let (runtime_json, runtime_ok) = match fconc_runtime::doctor_probe() {
-                Ok(report) => (report.to_json(), true),
-                Err(err) => (
-                    fconc_runtime::DoctorProbeReport::std_fallback(err.detail).to_json(),
-                    false,
-                ),
-            };
-            let document = Json::obj(vec![
-                ("status", Json::str("Degraded")),
-                ("runtime", runtime_json),
-                (
-                    "sealer",
-                    Json::obj(vec![
-                        ("state", Json::str("NotIntegrated")),
-                        ("reason", Json::str("No separate-OS-user fconc-sealer daemon is attached to this CLI session.")),
-                    ]),
-                ),
-                (
-                    "ledger",
-                    Json::obj(vec![
-                        ("state", Json::str("LocalDurableStoreAvailable")),
-                        (
-                            "reason",
-                            Json::str(
-                                "Local journal/CAS/MMR verification, retained-checkpoint restore checks and read-only recovery preview are available; recovery apply is a Rust API.",
-                            ),
-                        ),
-                    ]),
-                ),
-                (
-                    "toolchain",
-                    Json::obj(vec![
-                        ("channel", Json::str(pin.channel.as_str())),
-                        ("version", Json::str(&pin.version)),
-                        ("target", Json::str(&pin.target)),
-                        ("required", Json::str("stable 1.95.0")),
-                        ("matches_pin", Json::Bool(pin_matches)),
-                    ]),
-                ),
-                (
-                    "available",
-                    Json::Arr(vec![
-                        Json::str("asupersync =0.7.0 current-thread runtime probe (reached Cx call site)"),
-                        Json::str("exact fcr arithmetic"),
-                        Json::str("exact criterion evaluation"),
-                        Json::str("exact three-core assessment arithmetic"),
-                        Json::str("evidence-class derivation"),
-                        Json::str("load ticket limit checks"),
-                        Json::str("order-bound load-water admission replay with independent physical water observations"),
-                        Json::str("clinker process factors and carbonate calcination with capture"),
-                        Json::str("batch water dosage and phase balances"),
-                        Json::str("exact absolute-volume concrete mix optimization and independent recipe/proof checks"),
-                        Json::str("matched acceptance-scope comparisons of documented required-average floors and explicitly assumed cement equivalents"),
-                        Json::str("exact supplied twin feasible-set bounds with independently verified endpoint or infeasibility certificates"),
-                        Json::str("rolling dispatch replanning with frozen trip history and partial-pour recovery"),
-                        Json::str("event-driven finite dispatch simulation with revealed orders, outages and executed-phase totals"),
-                        Json::str("deterministic route-phase dispatch simulation with actual physical queues and retained truck custody"),
-                        Json::str("actual-release measured-load and permit checks composed with independent discharge-ticket admission"),
-                        Json::str("execution-derived service and returned-material loss exposures with exact dated cash settlement"),
-                        Json::str("exact quantile, interval, Brier and unclipped log forecast scores"),
-                        Json::str("strict FMT-ENV-1 envelope and epistemic fragment verification"),
-                        Json::str("local durable ledger verification and recovery preview"),
-                        Json::str("verified public forecast lane inventory"),
-                        Json::str("exact additive economic exposure and dated cash replay"),
-                        Json::str("conserved molecular transitions and raw observational residuals"),
-                        Json::str("paired forecast scorecards with complete declared denominators"),
-                        Json::str("operation-specific source rights, inherited notices and confidentiality audits"),
-                        Json::str("pinned civil-time projection with DST gap/fold rules"),
-                    ]),
-                ),
-            ]);
-            let reason = if runtime_ok {
-                "Runtime shell (asupersync =0.7.0) and local durable ledger diagnostics are active; separate-OS-user sealer isolation remains unattached."
-            } else {
-                "Runtime probe failed and separate-OS-user sealer isolation remains unattached."
-            };
-            return Ok((VerbOutput::Doctor(JsonDocument(document)), Some(reason)));
-        }
+        Verb::Doctor => return doctor::run(args),
         Verb::RobotDocs => {
             if !(args.is_empty() || args.len() == 1 && args[0] == "guide") {
                 return Ok((VerbOutput::RobotDocs(JsonDocument(robot_docs_view(args)?)), None));
@@ -829,10 +751,10 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                             "Cell is a nonzero u64, sequence is a u64 including zero, and both hashes have exactly 64 hex digits. Counts are canonical decimal strings in JSON; output hashes are lowercase.",
                         ),
                         Json::str(
-                            "ledger recover --store PATH is a read-only preview. It reports the committed checkpoint, uncommitted journal tail and orphan filenames; --apply is not implemented and is rejected before store access.",
+                            "ledger recover --store PATH is a read-only preview. It reports the committed checkpoint, uncommitted journal tail and orphan filenames, and takes no --apply.",
                         ),
                         Json::str(
-                            "Apply is available only through fconc_ledger::durable::recover(path, expected_checkpoint). It rechecks the complete checkpoint under an exclusive writer lock and archives interrupted bytes with a receipt before removal.",
+                            "ledger recover-apply --store PATH --cell N --seq N --last HASH --root HASH performs it, given the checkpoint that the preview printed; any other refuses 239. It rechecks the complete checkpoint under an exclusive writer lock and archives interrupted bytes with a receipt before removal.",
                         ),
                         Json::str(
                             "An interrupted store makes verify/restore-verify refuse FCONC-REF-240, exit 6, with partial_recoverable describing the existing publication. Recovery preview itself succeeds without performing that recovery.",
@@ -1065,6 +987,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::LedgerVerify => ledger::check(args)?,
         Verb::LedgerRestoreVerify => ledger::restore(args)?,
         Verb::LedgerRecover => ledger::preview(args)?,
+        Verb::LedgerRecoverApply => ledger::apply(args)?,
         Verb::EnvelopeVerify => envelope_verify(args)?,
         Verb::TimeProject => time::project(args)?,
     };

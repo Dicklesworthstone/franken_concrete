@@ -11,8 +11,12 @@ const BUILD: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 
 #[test]
 fn every_ledger_result_binds_its_inspected_payload_without_upgrading_the_evidence_clock() {
-    let variants: [fn(JsonDocument) -> VerbOutput; 3] =
-        [VerbOutput::LedgerVerify, VerbOutput::LedgerRestoreVerify, VerbOutput::LedgerRecover];
+    let variants: [fn(JsonDocument) -> VerbOutput; 4] = [
+        VerbOutput::LedgerVerify,
+        VerbOutput::LedgerRestoreVerify,
+        VerbOutput::LedgerRecover,
+        VerbOutput::LedgerRecoverApply,
+    ];
     for wrap in variants {
         let first = Envelope::success(
             wrap(JsonDocument(Json::obj(vec![("checkpoint", Json::str("first snapshot"))]))),
@@ -35,7 +39,7 @@ fn every_ledger_result_binds_its_inspected_payload_without_upgrading_the_evidenc
 
 #[test]
 fn only_registered_ledger_diagnostics_can_report_an_existing_interrupted_publication() {
-    for verb in [Verb::LedgerVerify, Verb::LedgerRestoreVerify] {
+    for verb in [Verb::LedgerVerify, Verb::LedgerRestoreVerify, Verb::LedgerRecoverApply] {
         let envelope = Envelope::ledger_failure(
             verb,
             9, // The registered refusal owns the exit, even if the caller supplies the wrong one.
@@ -64,7 +68,7 @@ fn only_registered_ledger_diagnostics_can_report_an_existing_interrupted_publica
     );
     assert_eq!(ordinary.exit(), 8);
     for verb in fconc_wire::verbs::ALL {
-        if matches!(verb, Verb::LedgerVerify | Verb::LedgerRestoreVerify) {
+        if matches!(verb, Verb::LedgerVerify | Verb::LedgerRestoreVerify | Verb::LedgerRecoverApply) {
             continue;
         }
         let undeclared = Envelope::ledger_failure(
@@ -84,7 +88,7 @@ fn only_registered_ledger_diagnostics_can_report_an_existing_interrupted_publica
 
 #[test]
 fn ledger_diagnostics_never_admit_unknown_effects() {
-    for verb in [Verb::LedgerVerify, Verb::LedgerRestoreVerify, Verb::LedgerRecover] {
+    for verb in [Verb::LedgerVerify, Verb::LedgerRestoreVerify, Verb::LedgerRecover, Verb::LedgerRecoverApply] {
         for number in [315, 508] {
             let envelope =
                 Envelope::ledger_failure(verb, 9, RefusalCode::from_number(number), "invalid effect", BUILD, b"");

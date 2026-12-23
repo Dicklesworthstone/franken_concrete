@@ -1,4 +1,5 @@
-//! Local store diagnostics preserve bytes, bind complete restore checkpoints and never apply recovery.
+//! Local store diagnostics preserve bytes and bind complete restore checkpoints; only `recover-apply` writes, and
+//! only when it is given the exact checkpoint.
 
 use fconc_core::blake3::hash_bytes;
 use fconc_core::gaterec::json::Json;
@@ -13,6 +14,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
+
+const STORE_VERBS: [Verb; 4] =
+    [Verb::LedgerVerify, Verb::LedgerRestoreVerify, Verb::LedgerRecover, Verb::LedgerRecoverApply];
 
 static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
 
@@ -113,10 +117,14 @@ fn check_checkpoint(value: &Json, checkpoint: Checkpoint) {
 }
 
 fn restore(path: &Path, checkpoint: Checkpoint, exit: i32) -> Response {
+    given("restore-verify", path, checkpoint, exit)
+}
+
+fn given(verb: &str, path: &Path, checkpoint: Checkpoint, exit: i32) -> Response {
     run(
         &[
             "ledger",
-            "restore-verify",
+            verb,
             "--store",
             path.to_str().unwrap(),
             "--cell",
@@ -140,7 +148,7 @@ fn verify_and_all_registered_ledger_examples_work_without_mutating_the_fixture()
     assert_eq!(checkpoint.root.to_hex(), "e0e768578ed67bb754f86ad8ea4c19db3856db66bf60d42cbc72f49bb4ea075b");
     let path = directory.store();
     let before = snapshot(&path);
-    for verb in [Verb::LedgerVerify, Verb::LedgerRestoreVerify, Verb::LedgerRecover] {
+    for verb in STORE_VERBS {
         for example in verb.spec().examples {
             // Registry examples contain plain tokens; substitute the fixture path as one argv value.
             let args: Vec<_> = example
@@ -216,6 +224,76 @@ fn interrupted_store_preview_preserves_all_bytes_and_verify_retains_partial_reco
     assert_eq!(snapshot(&path), before, "neither preview, refusal nor unsupported --apply may perform recovery");
 }
 
+#[test]
+fn recovery_takes_the_exact_previewed_checkpoint_archives_every_loose_byte_and_refuses_any_other() {
+    let (directory, checkpoint) = fixture();
+    let path = directory.store();
+    let committed = snapshot(&path);
+    let journal = path.join("journal");
+    OpenOptions::new().append(true).open(&journal).unwrap().write_all(b"tail\n").unwrap();
+    fs::write(path.join("staging/pending"), b"interrupted pending record").unwrap();
+    fs::write(path.join("objects/unreferenced"), b"uncommitted object").unwrap();
+    let interrupted = snapshot(&path);
+    for wrong in [
+        Checkpoint { cell: CellId::new(2).unwrap(), ..checkpoint },
+        Checkpoint { seq: 1, ..checkpoint },
+        Checkpoint { last: hash_bytes(b"wrong last entry"), ..checkpoint },
+        Checkpoint { root: hash_bytes(b"wrong MMR frontier"), ..checkpoint },
+    ] {
+        let response = given("recover-apply", &path, wrong, 8);
+        refusal(&response, 239);
+        effect(&response, "none");
+    }
+    run(&["ledger", "recover-apply", "--store", path.to_str().unwrap()], 2);
+    assert_eq!(snapshot(&path), interrupted, "a refused recovery writes nothing");
+
+    // The preview's own words are the command's arguments.
+    let preview = run(&["ledger", "recover", "--store", path.to_str().unwrap()], 0);
+    let shown = data(&preview).get("checkpoint").unwrap();
+    let mut args = vec!["ledger", "recover-apply", "--store", path.to_str().unwrap()];
+    for (option, part) in [("--cell", "cell"), ("--seq", "seq"), ("--last", "last"), ("--root", "root")] {
+        let Some(Json::Str(value)) = shown.get(part) else { panic!("{part}") };
+        args.extend([option, value.as_str()]);
+    }
+    let applied = run(&args, 0);
+    let result = data(&applied);
+    assert_eq!(result.get("writes_performed"), Some(&Json::Bool(true)));
+    assert_eq!(result.get("archived_files"), Some(&Json::str("2")));
+    assert_eq!(result.get("archived_journal_bytes"), Some(&Json::str("5")));
+    check_checkpoint(result.get("checkpoint").unwrap(), checkpoint);
+    let clock = applied.value.get("world").unwrap().get("clock").unwrap();
+    assert_eq!(
+        clock.get("charge_rule"),
+        Some(&Json::str("registries/action_classes.toml#local_repair.charged_latency"))
+    );
+
+    // What was committed is as it was, every loose byte is in the archive, and the receipt names it.
+    let (Some(Json::Str(archive)), Some(Json::Str(receipt))) = (result.get("archive"), result.get("receipt")) else {
+        panic!("{}", applied.stdout)
+    };
+    assert_eq!(archive, &format!("orphans/{receipt}"));
+    let mut after = snapshot(&path);
+    let mut archived: Vec<Vec<u8>> = Vec::new();
+    after.retain(|name, bytes| {
+        let kept = !name.starts_with(archive);
+        if !kept && !name.ends_with("receipt") {
+            archived.push(bytes.clone());
+        }
+        kept
+    });
+    assert_eq!(after, committed);
+    archived.sort();
+    assert_eq!(archived, [b"interrupted pending record".to_vec(), b"tail\n".to_vec(), b"uncommitted object".to_vec()]);
+    run(&["ledger", "verify", "--store", path.to_str().unwrap()], 0);
+
+    // Again: there is nothing left to do, and nothing is written.
+    let before = snapshot(&path);
+    let again = run(&args, 0);
+    assert_eq!(data(&again).get("writes_performed"), Some(&Json::Bool(false)));
+    assert_eq!(data(&again).get("receipt"), Some(&Json::Null));
+    assert_eq!(snapshot(&path), before);
+}
+
 #[cfg(unix)]
 #[test]
 fn preview_retains_non_utf8_orphan_names_without_lossy_replacement() {
@@ -248,6 +326,7 @@ fn corruption_is_never_reported_as_an_interrupted_suffix_or_fixed_by_preview() {
         effect(&response, "none");
     }
     refusal(&restore(&path, checkpoint, 8), 222);
+    refusal(&given("recover-apply", &path, checkpoint, 8), 222);
     assert_eq!(snapshot(&path), before);
 }
 
@@ -264,6 +343,7 @@ fn held_writer_lock_refuses_readers_without_changing_the_store() {
         effect(&response, "none");
     }
     refusal(&restore(&path, checkpoint, 6), 224);
+    refusal(&given("recover-apply", &path, checkpoint, 6), 224);
     assert_eq!(snapshot(&path), before);
     drop(store);
     run(&["ledger", "verify", "--store", path.to_str().unwrap()], 0);
@@ -326,7 +406,7 @@ fn invalid_checkpoint_and_inapplicable_flags_fail_before_any_store_access() {
 
 #[test]
 fn all_ledger_schemas_and_doctor_truthfully_describe_the_bounded_surface() {
-    for verb in [Verb::LedgerVerify, Verb::LedgerRestoreVerify, Verb::LedgerRecover] {
+    for verb in STORE_VERBS {
         for schema in [verb.spec().input_schema, verb.spec().output_schema] {
             let response = run(&["robot-docs", "schema", schema], 0);
             assert_eq!(data(&response).get("id"), Some(&Json::str(schema)));
@@ -342,7 +422,7 @@ fn all_ledger_schemas_and_doctor_truthfully_describe_the_bounded_surface() {
     assert_eq!(runtime.get("state"), Some(&Json::str("Integrated")));
     assert_eq!(runtime.get("asupersync_version"), Some(&Json::str("0.7.0")));
     assert_eq!(runtime.get("cx_checkpoint_ok"), Some(&Json::Bool(true)));
-    assert_eq!(data(&doctor).get("sealer").unwrap().get("state"), Some(&Json::str("NotIntegrated")));
+    assert_eq!(data(&doctor).get("sealer").unwrap().get("state"), Some(&Json::str("not configured")));
 }
 
 #[test]

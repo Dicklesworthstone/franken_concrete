@@ -5,6 +5,7 @@ use crate::VerifyError;
 use fconc_core::blake3::ContentHash;
 use fconc_core::gaterec::json::Json;
 use fconc_core::refusal::RefusalCode;
+use fconc_core::sha256::sha256;
 use fconc_wire::decode::parse_strict_json;
 use std::collections::BTreeSet;
 
@@ -305,30 +306,107 @@ impl ReleaseReceipt {
     }
 }
 
-/// Verifies qualification-to-release binding, required checks, and revocations (`GATE-REL-DSR-01` c/d/e).
+/// The gates a release must have passed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RequiredGates {
+    /// The atlas's current milestone, for example `M0`.
+    pub milestone: String,
+    /// Every gate with a leg in force at that milestone, plus the ones the caller added.
+    pub gates: BTreeSet<String>,
+}
+
+fn quoted<'a>(line: &'a str, key: &str) -> Option<&'a str> {
+    line.strip_prefix(key)?.trim_start().strip_prefix('=')?.trim_start().strip_prefix('"')?.split('"').next()
+}
+
+fn milestone_number(name: &str) -> Option<u8> {
+    name.strip_prefix('M')?.parse().ok()
+}
+
+impl RequiredGates {
+    /// The current milestone's gates, from the registries this verifier was built with.
+    pub fn current() -> Result<Self, VerifyError> {
+        Self::from_registries(
+            include_str!("../../../registries/atlas.toml"),
+            include_str!("../../../registries/gates.toml"),
+        )
+    }
+
+    /// Reads the milestone from the atlas and the gates in force at it from the gate registry.
+    ///
+    /// A row without an id or a readable milestone refuses, so a damaged registry cannot shorten the list.
+    pub fn from_registries(atlas: &str, gates: &str) -> Result<Self, VerifyError> {
+        let milestone = atlas
+            .lines()
+            .find_map(|line| quoted(line, "current_milestone"))
+            .ok_or_else(|| VerifyError::failed("registries/atlas.toml states no current_milestone"))?;
+        let number = |name: &str| {
+            milestone_number(name)
+                .ok_or_else(|| VerifyError::failed(format!("{name:?} in the registries is not a milestone")))
+        };
+        let now = number(milestone)?;
+        let mut required = BTreeSet::new();
+        for row in gates.split("\n[[gate]]\n").skip(1) {
+            let field = |key: &str| row.lines().find_map(|line| quoted(line, key));
+            let (Some(id), Some(from)) = (field("id"), field("from")) else {
+                return Err(VerifyError::failed("a row of registries/gates.toml has no `id` or no `from`"));
+            };
+            let ended = match field("until") {
+                Some(until) => number(until)? < now,
+                None => false,
+            };
+            if number(from)? <= now && !ended {
+                required.insert(id.to_owned());
+            }
+        }
+        if required.is_empty() {
+            return Err(VerifyError::failed(format!("registries/gates.toml has no gate in force at {milestone}")));
+        }
+        Ok(Self { milestone: milestone.to_owned(), gates: required })
+    }
+}
+
+/// Verifies a released file against its two receipts (`GATE-REL-DSR-01` c/d/e).
+///
+/// The file's own SHA-256 must be the release receipt's. The gates needed are the current milestone's, from the
+/// registry; `extra_checks` can only add to them. Returns that list.
 ///
 /// Deliberately does NOT inspect `runner` or `authors` provenance values (`ADR-SUB-10`, `GATE-PROV-01`).
 pub fn verify_release_binding(
     qual: &QualificationReceipt,
     rel: &ReleaseReceipt,
-    required_checks: &[&str],
+    artifact: &[u8],
+    extra_checks: &[&str],
     revoked_artifact_sha256s: &BTreeSet<String>,
-) -> Result<(), VerifyError> {
-    if revoked_artifact_sha256s.contains(&rel.artifact_sha256) {
+) -> Result<RequiredGates, VerifyError> {
+    let actual: String = sha256(artifact).iter().map(|byte| format!("{byte:02x}")).collect();
+    for digest in [&rel.artifact_sha256, &actual] {
+        if revoked_artifact_sha256s.contains(digest) {
+            return Err(VerifyError::refused(
+                RefusalCode::WorkflowOrForeignRelease,
+                format!("release artifact {digest} is revoked in releases.toml"),
+            ));
+        }
+    }
+    if actual != rel.artifact_sha256 {
         return Err(VerifyError::refused(
-            RefusalCode::WorkflowOrForeignRelease,
-            format!("release artifact {} is revoked in releases.toml", rel.artifact_sha256),
+            RefusalCode::DigestMismatch,
+            format!("the released file has SHA-256 {actual}; its receipt records {}", rel.artifact_sha256),
         ));
     }
-    let missing: Vec<&str> = required_checks
-        .iter()
-        .copied()
-        .filter(|gate| !qual.passed_gates.contains(*gate))
-        .collect();
+    let mut required = RequiredGates::current()?;
+    required.gates.extend(extra_checks.iter().map(|gate| (*gate).to_owned()));
+    let missing: Vec<&str> = required.gates.difference(&qual.passed_gates).map(String::as_str).collect();
     if !missing.is_empty() {
         return Err(VerifyError::refused(
             RefusalCode::RequiredCheckMissing,
-            format!("missing required foundational checks in qualification receipt: {}", missing.join(", ")),
+            format!(
+                "the qualification receipt lacks {} of the {} gates {} needs: {}",
+                missing.len(),
+                required.gates.len(),
+                required.milestone,
+                missing.join(", ")
+            ),
         ));
     }
     if qual.source_commit != rel.source_commit
@@ -341,13 +419,15 @@ pub fn verify_release_binding(
             "qualification and release receipts bind different source_commit, toolchain_hash, closure_digest, or numeric_profile_digest",
         ));
     }
-    Ok(())
+    Ok(required)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use fconc_core::blake3::hash_bytes;
+
+    const ARTIFACT: &[u8] = b"abc";
 
     fn sample_receipts() -> (QualificationReceipt, ReleaseReceipt) {
         let tc = hash_bytes(b"rustc-1.95.0");
@@ -370,10 +450,7 @@ mod tests {
             toolchain_hash: tc,
             closure_digest: cl,
             numeric_profile_digest: np,
-            passed_gates: ["GATE-CORE-01", "GATE-ENV-01", "GATE-WIRE-LOSSLESS-01"]
-                .into_iter()
-                .map(str::to_owned)
-                .collect(),
+            passed_gates: RequiredGates::current().unwrap().gates,
             runner: runner.clone(),
             authors: vec![author.clone()],
         };
@@ -382,7 +459,8 @@ mod tests {
             toolchain_hash: tc,
             closure_digest: cl,
             numeric_profile_digest: np,
-            artifact_sha256: "deadbeef".repeat(8),
+            // FIPS 180-2's digest of "abc".
+            artifact_sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".to_owned(),
             runner,
             authors: vec![author],
         };
@@ -392,34 +470,50 @@ mod tests {
     #[test]
     fn gate_rel_dsr_01_binding_missing_check_and_toolchain_swap() {
         let (qual, rel) = sample_receipts();
-        let req = ["GATE-CORE-01", "GATE-ENV-01", "GATE-WIRE-LOSSLESS-01"];
         let none_revoked = BTreeSet::new();
 
         // JSON round-trip preserves both provenance blocks and bindings.
         let qual_rt = QualificationReceipt::decode_json(&qual.to_json().encode()).unwrap();
         let rel_rt = ReleaseReceipt::decode_json(&rel.to_json().encode()).unwrap();
-        verify_release_binding(&qual_rt, &rel_rt, &req, &none_revoked).expect("valid pair must verify");
+        let required = verify_release_binding(&qual_rt, &rel_rt, ARTIFACT, &[], &none_revoked).unwrap();
+        assert_eq!(required.gates, qual.passed_gates);
 
-        // PX-REL-02: missing required check refuses 527.
-        let mut missing_req = req.to_vec();
-        missing_req.push("GATE-SEAL-01");
+        // PX-REL-02: a receipt without one of the milestone's gates, or without any, refuses 527 though the caller
+        // names no gate; and the caller can add a gate.
+        let refused = |qual: &QualificationReceipt, extra: &[&str]| {
+            verify_release_binding(qual, &rel_rt, ARTIFACT, extra, &none_revoked).unwrap_err()
+        };
+        let mut without_seal = qual_rt.clone();
+        assert!(without_seal.passed_gates.remove("GATE-SEAL-01"));
+        let mut empty = qual_rt.clone();
+        empty.passed_gates.clear();
+        for (err, names) in [
+            (refused(&without_seal, &[]), "GATE-SEAL-01"),
+            (refused(&empty, &[]), "GATE-CORE-01"),
+            (refused(&qual_rt, &["GATE-NOT-RUN-01"]), "GATE-NOT-RUN-01"),
+        ] {
+            assert_eq!(err.refusal, Some(RefusalCode::RequiredCheckMissing));
+            assert!(err.detail.contains(names), "{}", err.detail);
+        }
+
+        // One changed byte in the released file refuses 222.
         assert_eq!(
-            verify_release_binding(&qual_rt, &rel_rt, &missing_req, &none_revoked).unwrap_err().refusal,
-            Some(RefusalCode::RequiredCheckMissing)
+            verify_release_binding(&qual_rt, &rel_rt, b"abd", &[], &none_revoked).unwrap_err().refusal,
+            Some(RefusalCode::DigestMismatch)
         );
 
         // Planted toolchain swap refuses 528.
         let mut swapped = rel_rt.clone();
         swapped.toolchain_hash = hash_bytes(b"rustc-nightly-swapped");
         assert_eq!(
-            verify_release_binding(&qual_rt, &swapped, &req, &none_revoked).unwrap_err().refusal,
+            verify_release_binding(&qual_rt, &swapped, ARTIFACT, &[], &none_revoked).unwrap_err().refusal,
             Some(RefusalCode::ReleaseBindingMismatch)
         );
 
         // Revoked artifact digest refuses 526.
         let revoked: BTreeSet<String> = [rel_rt.artifact_sha256.clone()].into_iter().collect();
         assert_eq!(
-            verify_release_binding(&qual_rt, &rel_rt, &req, &revoked).unwrap_err().refusal,
+            verify_release_binding(&qual_rt, &rel_rt, ARTIFACT, &[], &revoked).unwrap_err().refusal,
             Some(RefusalCode::WorkflowOrForeignRelease)
         );
 
@@ -428,5 +522,32 @@ mod tests {
         assert!(ReleaseReceipt::decode_json(&rel_json.replace("\"source_commit\":\"1150df1\"", "\"source_commit\":\"not-a-sha\"")).is_err());
         assert!(ReleaseReceipt::decode_json(&rel_json.replace(&rel.artifact_sha256, "shorthex")).is_err());
         assert!(ReleaseReceipt::decode_json(&rel_json.replace("\"authors\":[", "\"bogus\":1,\"authors\":[")).is_err());
+    }
+
+    #[test]
+    fn required_gates_are_the_legs_in_force_and_a_damaged_registry_refuses() {
+        let atlas = "schema_version = 1\ncurrent_milestone = \"M1\"\n";
+        let row = |id: &str, rest: &str| format!("\n[[gate]]\nid = \"{id}\"\n{rest}\n");
+        let gates = [
+            "# One [[gate]] row per leg.\n".to_owned(),
+            row("GATE-A-01", "from = \"M0\"\nuntil = \"M0\""),
+            row("GATE-A-01", "from = \"M1\""),
+            row("GATE-B-01", "from = \"M0\"\nuntil = \"M0\""),
+            row("GATE-C-01", "from = \"M2\""),
+            row("GATE-D-01", "from = \"M0\"   # from the start"),
+        ]
+        .concat();
+        let found = RequiredGates::from_registries(atlas, &gates).unwrap();
+        assert_eq!(found.milestone, "M1");
+        assert_eq!(found.gates.into_iter().collect::<Vec<_>>(), ["GATE-A-01", "GATE-D-01"]);
+        for (atlas, gates) in [
+            ("schema_version = 1\n", gates.clone()),
+            ("current_milestone = \"soon\"\n", gates.clone()),
+            (atlas, String::new()),
+            (atlas, gates.replace("from = \"M2\"", "from = \"later\"")),
+            (atlas, gates.replace("id = \"GATE-B-01\"", "name = \"GATE-B-01\"")),
+        ] {
+            assert_eq!(RequiredGates::from_registries(atlas, &gates).unwrap_err().exit, 8);
+        }
     }
 }

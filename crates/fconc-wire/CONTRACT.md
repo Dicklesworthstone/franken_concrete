@@ -1,4 +1,4 @@
-# fconc-wire CONTRACT (read-only M0 surface)
+# fconc-wire CONTRACT (M0 surface)
 
 This crate implements the output and exact-value decoder slice of FMT-ENV-1 used by the M0 quality calculators.
 It does not claim the complete BD-013 envelope/agent gate or the full evidence DAG.
@@ -61,10 +61,12 @@ mismatch uses BasisMismatch; arithmetic retains UnitError's code. NoEffect domai
 The ordinary read-only envelope constructor converts an attempted effect-bearing failure to a verification
 failure. The separate ledger-diagnostic constructor admits a partial-recoverable failure only when the compiled
 ledger verb declares both that refusal and its registered exit. The current declarations admit the existing
-interrupted-publication code 240 for verify and restore-verify: exit 6 and partial_recoverable describe the
-inspected store's incomplete publication. The formatter does not originate ledger-domain refusals or depend
-on the ledger crate. It does not admit writes, unknown effects or undeclared effect-bearing refusals. Recovery
-preview retains effect state none; it performs no recovery itself.
+interrupted-publication code 240 for verify, restore-verify and recover-apply: exit 6 and partial_recoverable
+describe the store's incomplete publication or recovery. The formatter does not originate ledger-domain refusals or
+depend on the ledger crate. It does not admit unknown effects or undeclared effect-bearing refusals. Recovery
+preview retains effect state none; it performs no recovery itself. `ledger recover-apply` is the one command of kind
+`write`: tools/gen_verbs.py admits such a row only in the action class `local_repair` and only when it takes the
+digests it confirms, and its envelope names that class in `charge_rule`.
 
 ## What it does not claim
 

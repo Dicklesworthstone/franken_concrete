@@ -1,4 +1,5 @@
-# Executable M0 read-only subset of FMT-VERBS-1. Generated surfaces use these rows.
+# The executable M0 subset of FMT-VERBS-1: commands that read, and one that repairs a local store. Generated
+# surfaces use these rows.
 # This is not a claim that BD-013, the runtime, or the full milestone is complete.
 schema_version = 1
 
@@ -205,13 +206,13 @@ mcp_excluded = "MCP is not implemented at M0"
 rust_name = "Doctor"
 name = "doctor"
 cluster = "root"
-summary = "Report actual toolchain and integration status; incomplete runtime and sealer stay visible."
-input_schema = "FMT-ORIENT-IN-1"
+summary = "Check the toolchain, the runtime and, when given its socket, a running sealer; what is missing stays visible."
+input_schema = "FMT-DOCTOR-IN-1"
 output_schema = "FMT-DOCTOR-OUT-1"
 output_type = "crate::output::JsonDocument"
-arguments = []
-examples = ["fconc doctor --json"]
-mistakes = ["Reading a successful calculation as completed runtime or sealer qualification."]
+arguments = ["--sealer-socket PATH (optional; asks the sealer listening there for its status)"]
+examples = ["fconc doctor", "fconc doctor --sealer-socket /run/fconc/sealer.sock"]
+mistakes = ["Reading a successful calculation as completed runtime or sealer qualification.", "Reading `unmeasured` as separated: it means that only the sealer's operator says so."]
 next_action = "capabilities"
 refusals = ["320"]
 exits = ["0","2","4","5"]
@@ -228,7 +229,7 @@ id_discovery = "fixture-local; no external identity admission"
 default_timeout_s = "30"
 pagination_supported = false
 batch_stdin_supported = false
-idempotency = "pure inputs; no persistent effect"
+idempotency = "read-only checks; asking a sealer for its status changes nothing"
 dry_run = "n/a"
 confirm_digest_required = false
 release_contract = "None: read-only toy arithmetic"
@@ -572,7 +573,7 @@ summary = "Preview recovery of a local cell without changing the journal, writer
 input_schema = "FMT-LEDGER-RECOVER-IN-1"
 output_schema = "FMT-LEDGER-RECOVER-OUT-1"
 output_type = "crate::output::JsonDocument"
-arguments = ["--store PATH", "Preview only: --apply is rejected. Explicit application uses fconc_ledger::durable::recover(path, expected_checkpoint)."]
+arguments = ["--store PATH", "Preview only: fconc ledger recover-apply performs the recovery, given the checkpoint printed here."]
 examples = ["fconc ledger recover --store ./toy-ledger"]
 mistakes = ["Assuming a successful preview has repaired the store.", "Promoting a valid-looking journal tail or deleting uncommitted bytes.", "Treating corruption of a committed object as a recoverable interrupted suffix."]
 next_action = "robot-docs schema FMT-LEDGER-RECOVER-OUT-1"
@@ -595,6 +596,39 @@ idempotency = "read-only snapshot; no durable writes"
 dry_run = "always read-only"
 confirm_digest_required = false
 release_contract = "None: local integrity diagnostics only"
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
+rust_name = "LedgerRecoverApply"
+name = "ledger recover-apply"
+cluster = "ledger"
+summary = "Write: move the uncommitted bytes of an interrupted cell into its archive, keeping exactly the given checkpoint."
+input_schema = "FMT-LEDGER-RECOVER-APPLY-IN-1"
+output_schema = "FMT-LEDGER-RECOVER-APPLY-OUT-1"
+output_type = "crate::output::JsonDocument"
+arguments = ["--store PATH", "--cell NONZERO_U64", "--seq U64", "--last HEX64 (last journal entry digest)", "--root HEX64 (MMR checkpoint root)", "All four come from fconc ledger recover; any other checkpoint is refused and nothing is written."]
+examples = ["fconc ledger recover-apply --store ./toy-ledger --cell 1 --seq 2 --last a169693130c590529a01f775ae50759dd26a40b3998df56f3537bde86664551f --root e0e768578ed67bb754f86ad8ea4c19db3856db66bf60d42cbc72f49bb4ea075b"]
+mistakes = ["Expecting it to commit a valid-looking journal tail: uncommitted bytes are archived, never promoted.", "Deleting the archive before its receipt has been read.", "Using it on a damaged committed object, which refuses 222."]
+next_action = "robot-docs schema FMT-LEDGER-RECOVER-APPLY-OUT-1"
+refusals = ["222", "224", "239", "240", "320"]
+exits = ["0", "2", "5", "6", "8"]
+aliases = []
+milestone = "M0"
+kind = "write"
+action_class = "local_repair"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "local cell checkpoint; no principal or external identity admission"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "a clean cell is left as it is; an interrupted recovery is safe to repeat"
+dry_run = "fconc ledger recover"
+confirm_digest_required = true
+release_contract = "None: a repair of local files"
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]

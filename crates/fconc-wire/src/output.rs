@@ -81,7 +81,7 @@ pub fn registry_json() -> Json {
         (
             "scope",
             Json::str(
-                "Read-only Sim calculators and supplied economic, conservation and paired forecast replays, a compiled public forecast archive, source-rights and availability audits, complete supplied quality investigations, and local ledger integrity diagnostics; runtime and sealer integration are pending.",
+                "Read-only Sim calculators and supplied economic, conservation and paired forecast replays, a compiled public forecast archive, source-rights and availability audits, complete supplied quality investigations, local ledger integrity diagnostics, and one command that repairs an interrupted local ledger; sealer integration is pending.",
             ),
         ),
         (
@@ -93,7 +93,7 @@ pub fn registry_json() -> Json {
                         Json::obj(vec![
                             ("name", Json::str(spec.name)),
                             ("summary", Json::str(spec.summary)),
-                            ("kind", Json::str("read")),
+                            ("kind", Json::str(spec.kind)),
                             ("worlds", Json::Arr(vec![Json::str("Sim")])),
                             ("input_schema", Json::str(spec.input_schema)),
                             ("output_schema", Json::str(spec.output_schema)),
@@ -311,6 +311,18 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "checkpoint",
             "expected_checkpoint",
             "checks",
+            "limitation",
+        ],
+        "FMT-LEDGER-RECOVER-APPLY-OUT-1" => &[
+            "scope",
+            "store",
+            "store_state",
+            "writes_performed",
+            "checkpoint",
+            "receipt",
+            "archive",
+            "archived_files",
+            "archived_journal_bytes",
             "limitation",
         ],
         "FMT-LEDGER-RECOVER-OUT-1" => &[
@@ -687,7 +699,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
         (
             "scope",
             Json::str(
-                "Read-only Sim calculations, supplied scenario replays and local ledger diagnostics; no decision-grade or operational authority.",
+                "Read-only Sim calculations, supplied scenario replays, local ledger diagnostics and one local repair (kind `write`); no decision-grade or operational authority.",
             ),
         ),
         (

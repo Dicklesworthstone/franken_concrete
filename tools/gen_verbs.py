@@ -33,8 +33,11 @@ def generate():
             raise ValueError("duplicate verb or Rust variant")
         if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", row["rust_name"]):
             raise ValueError("invalid Rust variant")
-        if row["worlds"] != ["Sim"] or row["kind"] != "read" or row["conduit"] != "None":
-            raise ValueError("this generator admits only read-only Sim calculator commands")
+        if row["worlds"] != ["Sim"] or row["conduit"] != "None":
+            raise ValueError("this generator admits only Sim commands without a conduit")
+        classes = {("read", "read_calculator", False), ("write", "local_repair", True)}
+        if (row["kind"], row["action_class"], row.get("confirm_digest_required", False)) not in classes:
+            raise ValueError("a command reads, or it repairs local files and takes the digests it confirms")
         if row["output_type"] not in {"crate::output::JsonDocument", "crate::output::RefusalOutput", "crate::output::ForecastLanes",
                                       "crate::quality::FcrOutput", "crate::quality::EvaluateOutput",
                                       "crate::evidence::DeriveOutput", "crate::core_assessment::CoreOutput",
@@ -51,10 +54,12 @@ def generate():
     ]
     for row in rows:
         lines += ["    /// " + row["summary"], "    " + row["rust_name"] + ","]
-    lines += ["}", "", "/// Read-only command metadata used by every discovery surface.",
+    lines += ["}", "", "/// Command metadata used by every discovery surface.",
               "#[derive(Clone, Copy, Debug)]", "pub struct VerbSpec {"]
     for name, ty, docstr in [
         ("name", "&'static str", "Canonical command name."),
+        ("kind", "&'static str", "`read`, or `write` for a repair of local files."),
+        ("action_class", "&'static str", "Its row in registries/action_classes.toml."),
         ("summary", "&'static str", "What the implemented command does."),
         ("input_schema", "&'static str", "Input schema identity."),
         ("output_schema", "&'static str", "Output schema identity."),
@@ -72,7 +77,7 @@ def generate():
               "    #[must_use]", "    pub const fn spec(self) -> &'static VerbSpec {", "        match self {"]
     for row in rows:
         lines += ["            Self::" + row["rust_name"] + " => &VerbSpec {"]
-        for key in ["name", "summary", "input_schema", "output_schema", "next_action"]:
+        for key in ["name", "kind", "action_class", "summary", "input_schema", "output_schema", "next_action"]:
             lines += ["                " + key + ": " + literal(row[key]) + ","]
         for key in ["arguments", "examples", "mistakes"]:
             lines += ["                " + key + ": " + strings(row[key]) + ","]

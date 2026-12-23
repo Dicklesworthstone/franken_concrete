@@ -164,7 +164,7 @@ fn information_verbs_emit_json_and_doctor_exposes_missing_integration() {
     for (args, exit) in [(vec!["triage"], 0), (vec!["capabilities"], 0), (vec!["robot-docs"], 0), (vec!["doctor"], 4)] {
         let response = invoke(&args, exit);
         if args == ["doctor"] {
-            assert!(contains_string(&response, "NotIntegrated"), "{}", response.stdout);
+            assert!(contains_string(&response, "not configured"), "{}", response.stdout);
         }
     }
     for code in ["131", "FCONC-REF-131"] {

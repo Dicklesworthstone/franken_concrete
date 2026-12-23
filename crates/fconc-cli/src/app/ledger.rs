@@ -1,9 +1,9 @@
-//! Read-only integrity checks and recovery preparation for local durable authority cells.
+//! Integrity checks, recovery preview and recovery of local durable authority cells.
 
 use super::{CliError, Options, integer, options};
 use fconc_core::blake3::ContentHash;
 use fconc_core::gaterec::json::Json;
-use fconc_ledger::durable::{StoreError, recovery_plan, restore_verify, verify};
+use fconc_ledger::durable::{StoreError, recover, recovery_plan, restore_verify, verify};
 use fconc_ledger::journal::{CellId, Checkpoint};
 use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
@@ -29,7 +29,7 @@ pub(super) fn restore(args: &[String]) -> Result<VerbOutput, CliError> {
 }
 
 pub(super) fn preview(args: &[String]) -> Result<VerbOutput, CliError> {
-    // Deliberately no --apply option: this read-only envelope cannot describe a mutation.
+    // Deliberately no --apply option: a preview never writes. `apply` below is its own command.
     let options = options(args, &["store"], &[])?;
     let path = options.required("store")?;
     let plan = recovery_plan(path).map_err(|error| failure(path, error))?;
@@ -46,13 +46,41 @@ pub(super) fn preview(args: &[String]) -> Result<VerbOutput, CliError> {
         ("orphan_files", Json::Arr(plan.orphan_files.iter().map(|path| path_json(path)).collect())),
         ("path_encoding", Json::Str(format!("{} OsStr encoded bytes; hex is lossless", std::env::consts::OS))),
         ("needs_recovery", Json::Bool(!clean)),
-        ("apply_via", Json::str("Rust API fconc_ledger::durable::recover(path, expected_checkpoint)")),
+        ("apply_via", Json::str("fconc ledger recover-apply with this store and all four parts of this checkpoint")),
         (
             "recovery_scope",
             Json::str(
-                "Explicit Rust API recovery rechecks the complete expected checkpoint under the writer lock, archives uncommitted bytes with a receipt, and preserves the committed prefix. This CLI only previews.",
+                "Recovery rechecks the complete expected checkpoint under the writer lock, archives uncommitted bytes with a receipt, and preserves the committed prefix. This command only previews it.",
             ),
         ),
+        ("limitation", Json::str(LIMITATION)),
+    ]))))
+}
+
+pub(super) fn apply(args: &[String]) -> Result<VerbOutput, CliError> {
+    let options = options(args, &["store", "cell", "seq", "last", "root"], &[])?;
+    let path = options.required("store")?;
+    // Parsing every expected component happens before opening the store.
+    let expected = checkpoint(&options)?;
+    let report = recover(path, expected).map_err(|error| CliError {
+        exit: error.exit(),
+        code: error.refusal(),
+        what: format!(
+            "Cannot recover ledger store {path:?}: {error}. No uncommitted byte is removed before its archived copy \
+             and receipt are on disk; run fconc ledger recover to see what is left, then try again."
+        ),
+    })?;
+    let receipt = report.receipt.map(|digest| digest.to_hex());
+    Ok(VerbOutput::LedgerRecoverApply(JsonDocument(Json::obj(vec![
+        ("scope", Json::str("LocalLedgerIntegrity")),
+        ("store", Json::str(path)),
+        ("store_state", Json::str("Clean")),
+        ("writes_performed", Json::Bool(receipt.is_some())),
+        ("checkpoint", checkpoint_json(report.checkpoint)),
+        ("archive", receipt.as_ref().map_or(Json::Null, |digest| Json::Str(format!("orphans/{digest}")))),
+        ("receipt", receipt.map_or(Json::Null, Json::Str)),
+        ("archived_files", Json::Str(report.archived_files.to_string())),
+        ("archived_journal_bytes", Json::Str(report.archived_journal_bytes.to_string())),
         ("limitation", Json::str(LIMITATION)),
     ]))))
 }

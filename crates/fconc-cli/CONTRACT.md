@@ -2,9 +2,11 @@
 
 The canonical fconc binary exposes executable quality calculations, strict envelope verification, and discovery.
 It is a partial BD-013 surface wired to `fconc-runtime` (`asupersync = "=0.7.0"` current-thread `Cx` probe reached
-by `fconc doctor`). Separate-OS-user sealer isolation and operational simulation remain unattached; `doctor` reports
-that explicitly and exits degraded. Local durable journal/CAS/MMR verification, restore checks and recovery preview
-are available. Supplied scenarios can replay exact economic lifecycles, conserved physical transitions and paired
+by `fconc doctor`). `doctor --sealer-socket PATH` asks a running sealer for its status. It prints `absent`,
+`unreachable` or `not configured`; a sealer that calls itself separated is `unmeasured`, because only its operator
+said so. `doctor` always exits degraded until separation is measured (BD-096). Its `available` list holds the checks
+that passed just now and the compiled commands. Local durable journal/CAS/MMR verification, restore checks and
+recovery are available. Supplied scenarios can replay exact economic lifecycles, conserved physical transitions and paired
 forecasts.
 
 ## Inputs
@@ -32,7 +34,8 @@ remain successful calculations and carry typed triggers, initial obligations and
 Registered commands: triage (also the bare invocation), capabilities, doctor, robot-docs,
 refusal explain, quality fcr, quality evaluate, quality cores, quality investigate, load check, evidence derive, forecast score,
 forecast lanes, kiln clinker, kiln calcine, batch water, econ replay, ledger audit, forecast replay,
-sources audit, sources availability, ledger verify, ledger restore-verify, ledger recover (preview), and envelope verify.
+sources audit, sources availability, ledger verify, ledger restore-verify, ledger recover (preview),
+ledger recover-apply (the only command that writes), and envelope verify.
 The single registry generates their metadata and typed outputs. Evidence requests name a transform and comma-separated
 canonical evidence-class names; the core computes their partial-order meet and ceiling. These declarations are
 hypothetical algebra inputs and are never admitted as observations, calibration or source verification.
@@ -191,14 +194,21 @@ requires the exact independently retained cell, sequence, last-entry digest and 
 `ledger recover --store PATH` is a successful read-only preview for either a clean or interrupted store. It
 reports the committed checkpoint, committed journal byte count, tail byte count and every relative orphan
 filename. It does not create an archive, truncate a suffix, remove a file or apply recovery; `--apply` is a usage
-error before opening the store. Apply is exposed by `fconc_ledger::durable::recover(path, expected_checkpoint)`,
-which rechecks the complete checkpoint while exclusively locked and archives bytes with a receipt.
+error before opening the store.
+
+`ledger recover-apply --store PATH --cell N --seq N --last HEX --root HEX` performs the recovery. The four values
+are the ones the preview printed; any other checkpoint refuses 239/exit 8 and writes nothing. It holds the writer
+lock, copies every uncommitted byte into `orphans/<receipt>/`, flushes the copies and their receipt, and only then
+removes the originals. It never commits a journal tail, never changes the committed prefix, and refuses a damaged
+one with 222. On a clean store it writes nothing and says so. If it is interrupted it refuses 240/exit 6 and can
+be run again.
 
 All checkpoint integers and byte counts are decimal strings. Hashes are lowercase hex. Non-UTF-8 orphan names
 have `relative_path: null` and retain their exact platform OsStr bytes in `encoded_path_hex`. Paths are output
 data, never interpolated into shell commands. The diagnostic envelope remains nondecision; code 240 describes
-the inspected store's existing interrupted publication with `partial_recoverable`, not a new write by this CLI.
-No unknown effect, authority-bearing receipt or successful application is claimed.
+the store's interrupted publication, or an interrupted recovery, with `partial_recoverable`. No unknown effect and
+no authority-bearing receipt is claimed: the recovery receipt names an archive folder and proves nothing about who
+ran it.
 
 The registry examples use the disposable fixture created by:
 `cargo run --locked -p fconc-ledger --example durable_journal -- ./toy-ledger`.

@@ -23,9 +23,7 @@ pub mod kills;
 pub mod lifts;
 pub mod refusals;
 pub mod sha1;
-// Lifted from franken_mining (registries/lifts.toml); rustfmt leaves it as upstream wrote it.
-#[rustfmt::skip]
-pub mod sha256;
+pub use fconc_core::sha256;
 pub mod stable;
 pub mod acceptance_gate;
 pub mod tz_gate;

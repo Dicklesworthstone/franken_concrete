@@ -3,6 +3,7 @@
 //! This is the M0 slice that BD-090 needs. It holds no third-party dependency (ADR-PROG-13, ADR-SUB-12).
 //!
 //! - [`blake3`]: BLAKE3 content hashing, lifted from frankensim's `fs-blake3` (registries/lifts.toml).
+//! - [`sha256`]: SHA-256, for digests that other tools state in it; lifted from franken_mining (same registry).
 //! - [`det`]: the toolchain pin ([`det::ToolchainPin`]).
 //! - [`gaterec`]: the gate record (FMT-GATEREC-1), its JSON-lines run log, and the e2e harness.
 //! - [`refusal`]: every refusal code with its exit, effect state and fix, generated from
@@ -19,9 +20,11 @@
 //!
 //! The rest of the crate's contract (`KernelCtl`, ledger `receipt`, admitted production decisions) is later work. See `CONTRACT.md`.
 
-// The lifted file is kept as upstream wrote it (registries/lifts.toml), so rustfmt leaves it alone.
+// The two lifted files are kept as upstream wrote them (registries/lifts.toml), so rustfmt leaves them alone.
 #[rustfmt::skip]
 pub mod blake3;
+#[rustfmt::skip]
+pub mod sha256;
 pub mod acceptance;
 pub mod adjustment;
 /// The economic boundary: one group ledger of classified cash, EnterpriseValue and EquityValue, and their identity.

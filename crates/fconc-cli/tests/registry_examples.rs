@@ -14,7 +14,7 @@
 //! mutations are made to the generated `VerbSpec` in memory; that `registries/verbs.toml` and the generated
 //! `verbs.rs` agree is checked separately (`tools/gen_verbs.py --check`, run by `xtask/tests/python_tools.rs` and CI).
 //!
-//! The three ledger verbs' examples need a store on disk; `ledger_cli.rs` runs them against its fixture. Every live
+//! Four ledger verbs' examples need a store on disk; `ledger_cli.rs` runs them against its fixture. Every live
 //! example response and the committed `FX-ENV-EX-01` / `FX-ENV-EPI-01` fixtures are also strictly decoded through
 //! `fconc_wire::decode::decode_envelope` (`FMT-ENV-1`).
 
@@ -25,7 +25,7 @@ use std::collections::BTreeSet;
 use std::process::Command;
 
 /// Verbs whose examples need a ledger store on disk (see the module comment).
-const NEEDS_STORE: [&str; 3] = ["ledger verify", "ledger restore-verify", "ledger recover"];
+const NEEDS_STORE: [&str; 4] = ["ledger verify", "ledger restore-verify", "ledger recover", "ledger recover-apply"];
 
 // The registry examples use plain tokens and single-quoted list arguments; no shell runs them.
 fn example_words(example: &str) -> Vec<String> {

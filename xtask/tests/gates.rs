@@ -968,7 +968,7 @@ fn e2e_gate_lift_01_positive_and_planted_negative() {
     assert!(pos.violations.is_empty(), "{:?}", pos.violations);
     assert_eq!(neg.violations.len(), 1);
     assert!(
-        neg.violations[0].detail.starts_with("xtask/src/sha256.rs: franken_mining crates/fmine-core/src/hash.rs @ ")
+        neg.violations[0].detail.starts_with("crates/fconc-core/src/sha256.rs: franken_mining crates/fmine-core/src/hash.rs @ ")
     );
     assert_eq!(neg.violations[0].code, "FCONC-REF-516");
     let lb = std::fs::read(root().join("registries/lifts.toml")).unwrap();

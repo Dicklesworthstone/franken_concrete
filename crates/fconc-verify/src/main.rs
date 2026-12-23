@@ -103,13 +103,15 @@ fn run(args: &[String]) -> Result<Json, VerifyError> {
                 ("digest", Json::str(&verified.digest().to_hex())),
             ]))
         }
-        ["release", qual_path, rel_path, rest @ ..] => {
+        ["release", qual_path, rel_path, artifact_path, rest @ ..] => {
             let q_raw = std::fs::read_to_string(qual_path).map_err(|e| VerifyError::io(format!("read {qual_path}: {e}")))?;
             let r_raw = std::fs::read_to_string(rel_path).map_err(|e| VerifyError::io(format!("read {rel_path}: {e}")))?;
             let qual = QualificationReceipt::decode_json(&q_raw)?;
             let rel = ReleaseReceipt::decode_json(&r_raw)?;
+            let artifact =
+                std::fs::read(artifact_path).map_err(|e| VerifyError::io(format!("read {artifact_path}: {e}")))?;
             let mut revoked = BTreeSet::new();
-            let mut req: Vec<&str> = Vec::new();
+            let mut extra: Vec<&str> = Vec::new();
             let mut idx = 0;
             while idx < rest.len() {
                 if rest[idx] == "--revocations" {
@@ -143,22 +145,24 @@ fn run(args: &[String]) -> Result<Json, VerifyError> {
                         detail: format!("unrecognized flag {:?}", rest[idx]),
                     });
                 } else {
-                    req.push(rest[idx]);
+                    extra.push(rest[idx]);
                 }
                 idx += 1;
             }
-            verify_release_binding(&qual, &rel, &req, &revoked)?;
+            let required = verify_release_binding(&qual, &rel, &artifact, &extra, &revoked)?;
             Ok(Json::obj(vec![
                 ("verified", Json::Bool(true)),
                 ("kind", Json::str("release")),
                 ("source_commit", Json::str(&rel.source_commit)),
                 ("artifact_sha256", Json::str(&rel.artifact_sha256)),
+                ("milestone", Json::str(&required.milestone)),
+                ("gates_required", Json::Str(required.gates.len().to_string())),
             ]))
         }
         _ => Err(VerifyError {
             refusal: None,
             exit: 2,
-            detail: "usage: fconc-verify <ledger PATH | conserved PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT] | economic PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT] | envelope PATH | gaterec RECORD LOG | release QUAL REL [--revocations FILE] [REQUIRED_GATE...]>".to_owned(),
+            detail: "usage: fconc-verify <ledger PATH | conserved PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT] | economic PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT] | envelope PATH | gaterec RECORD LOG | release QUAL REL FILE [--revocations FILE] [EXTRA_GATE...]>".to_owned(),
         }),
     }
 }

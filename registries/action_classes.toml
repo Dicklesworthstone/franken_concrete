@@ -8,3 +8,11 @@ conduit = "None"
 charged_latency = "0"
 consequence_clock = "None"
 reason = "Stateless fixture arithmetic; no world, simulation season, or real effect is executed."
+
+[[action_class]]
+name = "local_repair"
+worlds = ["Sim"]
+conduit = "None"
+charged_latency = "0"
+consequence_clock = "None"
+reason = "Repairs a store on this machine after a crash; it takes the exact checkpoint it must preserve and adds no history."

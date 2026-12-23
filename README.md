@@ -1344,7 +1344,7 @@ The example refuses an existing directory. It prints the exact cell, sequence, j
 Applications use `DurableJournal::create` or `open`, then `append` with the current writer token. `verify` reads
 the complete committed prefix; `restore_verify` additionally requires an independently retained checkpoint.
 
-Inspect that store through the read-only CLI:
+Inspect that store through the CLI:
 
 ```bash
 cargo run --locked -p fconc-cli -- ledger verify --store ./toy-ledger --json
@@ -1357,8 +1357,9 @@ cargo run --locked -p fconc-cli -- ledger restore-verify --store ./toy-ledger \
 
 Those expected digests belong to the two-event example above. For another store, use its independently retained
 checkpoint. `ledger recover` previews the committed checkpoint, exact journal suffix length and uncommitted
-filenames without modifying the store; it does not accept `--apply`. Apply recovery through the Rust API below.
-Close the active writer before these diagnostics; an open writer handle fences readers with refusal **224**.
+filenames without modifying the store. `ledger recover-apply` takes the same four checkpoint options as
+`restore-verify`, moves the uncommitted bytes into `orphans/` with a receipt, and refuses any other checkpoint with
+**239**. Close the active writer before these commands; an open writer handle fences them with refusal **224**.
 
 An interrupted append produces refusal **240** until recovery. `recovery_plan` is read-only;
 `recover(path, expected_checkpoint)` rechecks the prepared checkpoint and archives the exact uncommitted suffix
