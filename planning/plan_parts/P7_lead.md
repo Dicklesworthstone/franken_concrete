@@ -300,7 +300,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-115 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-116 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -373,20 +373,21 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-113 | The least that cement must travel: every ton from USGS's districts and the ports to the counties for the fewest ton-kilometres, proven, and what the loss of a district or port adds | BD-102, BD-106 | GATE-TWIN-HAUL-01 (§44.26) |
 | BD-114 | Where concrete is mixed: the places that hold a permit under the ready-mix code, from EPA's registry, set against Census's counts and OSHA's plants | BD-102, BD-113 | GATE-TWIN-RMX-01 (§44.27) |
 | BD-115 | A dispatch day on a real map: the plants of one real operator, homes and streets of one county | BD-099, BD-114 | the map is rebuilt byte for byte from the archived files; two programs play the same days on it to the same log; those days keep the rules of GATE-DSP-INVAR-01 (§44.28) |
+| BD-116 | Sites that test the slump of every load, add water once and refuse what is off | BD-110, BD-115 | two programs play such days to the same log, money, tickets and readings; the days keep the rules of GATE-DSP-INVAR-01 and stay below the ceiling; every pour is within the tolerance; the share refused is set beside NRMCA's survey, with how far it depends on the loss curve (§44.29) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-115 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-115 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-116 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-116 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-115 in §43. Apart from BD-108…BD-115 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-116 in §43. Apart from BD-108…BD-116 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -1119,8 +1120,8 @@ connects something the plan already promises, or keeps evidence that cannot be c
   Pacific Northwest's average 4000 psi concrete (NRMCA, 2019). Batch weights and the first slump are drawn inside ASTM
   C94's tolerances and marked as generated. Section 8 of
   `planning/research/R8_ready_mix_operations_sources.md` has each page and what was checked on it.
-- **No water is added on site.** No source was found that measures slump after water is added, so the day adds none. A
-  ticket says how much C94 would still allow: what the scale left out.
+- **No water is added on site,** unless the sites test the slump (§44.29). A ticket says how much C94 would still
+  allow: what the scale left out.
 - **Command.** `fconc gym loads --seed SEED` prints a day's tickets and readings, with the source of every number.
 - **Every number says where it comes from.** A value carries a source id, or the word `generated`. Outside the range
   its source tested, it is `Unknown` and not the nearest end of the range.
@@ -1216,6 +1217,14 @@ shares of ports and counties below are right, it is a floor under the real haul;
 - **A check it fails.** The value of a district's cement does not follow the average price that USGS published for
   2023. The rank correlation over 18 districts is 0.273, and chance reaches 0.401 in one of 20 tries. So the values
   are shown in kilometres and must not be read as prices, and BD-042 needs more than distance to explain them.
+- **What it leaves out.** Roads, rail, barges and their costs; terminals; who owns which plant; and what kind of
+  cement a buyer needs. BD-042 (M2) models flows with those.
+- **Command.** `fconc twin haul` lists the origins with tons, mean haul and value, and each state with who serves it
+  in the least plan. `--state XX` adds its counties. `scope` is `LeastHaulNotObserved`.
+- **GATE-TWIN-HAUL-01 (M1).** The table is rebuilt byte for byte from the archived files, and both solvers find the
+  same proven haul and the same value for every origin. FX-TWIN-HAUL-01: a wrong value, a plan that is not the least,
+  tons that do not add up, a file with other bytes, a price table or a list of counties with other columns, and more
+  jobs in a state's counties than in the state are each caught.
 
 ### 44.27 Where concrete is mixed (BD-114)
 
@@ -1250,9 +1259,10 @@ changes.
   not known, and nothing here describes them.
 - **The sites.** 1,138 block groups with the 2,009,324 people counted in 2020 (CEN-CENPOP-BG). An order comes from
   each person with the same chance. Where people build would be better; no public file gives it by street.
-- **The roads.** The shortest way along the 35,246 lines of Census's street file for the county (CEN-15, the first
-  file taken from it). A freeway shares a point with every street that crosses it, so it is a net of its own, joined
-  to the streets only at ramps and at its ends. The file has no one-way streets, turn bans or speeds.
+- **The roads.** The shortest way along the streets among the 35,246 lines of Census's file for the county, without
+  its trails, walks and parking lots (CEN-15, the first file taken from it). A freeway shares a point with every
+  street that crosses it, so it is a net of its own, joined to the streets only at ramps and at its ends. The file has
+  no one-way streets, turn bans or speeds.
 - **What was measured.** All pairs of plant and home together are 1.173 times as far by road as in a straight line.
   For the plant nearest by road, counted by people, it is 1.313: 9.4 km against 7.2. The toy's 1.3 was assumed, and is
   right here for the trips that a dispatcher makes most.
@@ -1266,14 +1276,46 @@ changes.
 - **How it is held.** `crates/fconc-world/reference/day.py` plays the same days in Python, and the engine must give
   the same log to the second and the cent. The properties of GATE-DSP-INVAR-01 hold on twelve of them. A program
   outside the process dispatches one over the pipe; for that, a view gives the road from each plant to each order.
-- **What it leaves out.** Roads, rail, barges and their costs; terminals; who owns which plant; and what kind of
-  cement a buyer needs. BD-042 (M2) models flows with those.
-- **Command.** `fconc twin haul` lists the origins with tons, mean haul and value, and each state with who serves it
-  in the least plan. `--state XX` adds its counties. `scope` is `LeastHaulNotObserved`.
-- **GATE-TWIN-HAUL-01 (M1).** The table is rebuilt byte for byte from the archived files, and both solvers find the
-  same proven haul and the same value for every origin. FX-TWIN-HAUL-01: a wrong value, a plan that is not the least,
-  tons that do not add up, a file with other bytes, a price table or a list of counties with other columns, and more
-  jobs in a state's counties than in the state are each caught.
+
+### 44.29 Sites that test every load's slump (BD-116)
+
+So far a load was refused only for its age or a cancelled order. On real sites its slump decides too, and slump falls
+while a truck waits. With `--slump-test yes` the wait costs what it does to the concrete. The option is off by
+default, and a day without it is unchanged.
+
+- **The rule.** The order is for 4 in, and ASTM C94 lets a load be 1 in off. The plant knows the mean way out and
+  gives each load the slump that will be 4 in after it, up to 1 in off, drawn evenly. The site tests when it could
+  pour. A load that is too stiff gets water once, is mixed for 150 seconds and is tested again. One that is still off
+  is refused, and so is one that is too wet. The rules for age and cancelled orders come first.
+- **How slump falls.** The row of WA-RD 831.1 for 4 turns a minute and no retarder, scaled to the load's first slump.
+- **What water gives back.** The site adds 10 lb a cubic yard for each inch that is missing, NRMCA's rule of thumb,
+  and no more than the plant kept back. What that gains is one of 18 gains that the University of Texas measured in
+  truck mixers: 0.35 to 2.8 in for a gallon in each cubic yard, 1.35 on average. Section 9 of
+  `planning/research/R8_ready_mix_operations_sources.md` has the pages.
+- **What is assumed.** The plant keeps back 5% of the water, 15 lb a cubic yard. Drums mix at 12 turns a minute. Sites
+  refuse every load that is off. Slump is lost in proportion to what there is, before and after the water.
+- **Is the curve right?** Ten times a Texas truck was tested twice with no water between, and these tests were not
+  used to choose the curve. 80% of the slump was left on average; the curve says 74%, and the study's others up to 8
+  turns a minute are further off. So concrete here stiffens somewhat too fast.
+- **What it does to a day.** Played in Python for seeds 10,000 to 10,029, in dollars a day. The trucks that `nearest`
+  lets wait now lose their loads as well, so looking ahead is worth more on both maps.
+
+| Map | Slump test | `nearest` | `rolling` | Difference | Standard error | `rolling` worse on |
+|---|---|---|---|---|---|---|
+| toy | no | 30,982 | 40,202 | 9,219 | 2,867 | 9 of 30 days |
+| toy | yes | 24,182 | 37,713 | 13,531 | 3,384 | 8 of 30 days |
+| San Antonio | no | 90,705 | 123,197 | 32,492 | 4,032 | none |
+| San Antonio | yes | 76,412 | 121,634 | 45,222 | 5,211 | none |
+
+- **Beside the industry.** On those toy days 8.8% of the loads that `nearest` brings to a site get water and 3.3% are
+  refused for their slump; with `rolling` it is 1.3% and 0.5%. In NRMCA's survey of 49 companies, 0.68% of the
+  concrete was refused at the site for any reason in the report of 2025, and 0.31% in the one of 2024.
+- **It depends on the concrete.** With the same study's three other rows for up to 8 turns a minute, `nearest` loses
+  5.5% to 11.8% of its loads for their slump and `rolling` 1.9% to 6.7%. So no share of refused loads is a forecast,
+  and every answer says so.
+- **How it is held.** `crates/fconc-world/reference/slump.py` is the second implementation, and `tests/slump.rs`
+  requires equal logs, money, tickets and readings from both. `tests/rules.rs` holds 10,000 random days and all the
+  small ones to every rule of §44.9, with an auditor that works out each load's slump by itself.
 
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41

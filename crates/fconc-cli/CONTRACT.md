@@ -1230,12 +1230,16 @@ strings both ways.
   `scope` stays `ToyFixture`, because only the map is real, and `limitation` says so.
 - `road_m` of an order, in `gym play` and in a view, is the metres by road to each plant. On real ground no rule gives
   them from the coordinates.
+- `--slump-test yes` on any of the four gives the days sites that test every load's slump (BD-116). `rules` says so in
+  `slump_test`, with the slump, its tolerance and the time to mix water in; `setting` does in `gym loads`, whose
+  tickets then show `water_added`. The event `watered` is a load that got water. `gym loads` takes it only with 4 drum
+  turns a minute and no retarder, which is the concrete that the sites know. Without the option nothing changes.
 - An unknown dispatcher or ground, a missing option or a count out of range is a usage error (exit 2). A number that is
   not a canonical decimal refuses 172 or 175 (exit 3).
 
 `tests/outside/dispatcher.py` is a program outside the process that plays a day through the pipe and must earn exactly
-what `gym play --dispatcher nearest` reports, on real ground too. With `--looks-up` it reads each day's trips in `gym play` first, and must
-set off the alarm within 8 days.
+what `gym play --dispatcher nearest` reports, on real ground and with the slump test too. With `--looks-up` it reads
+each day's trips in `gym play` first, and must set off the alarm within 8 days.
 
 ## The plant table (BD-102)
 

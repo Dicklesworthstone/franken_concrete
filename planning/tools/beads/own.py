@@ -203,7 +203,7 @@ CHAPTER = {
     '36': ['BD-060', 'BD-090'],
     '44': ['BD-091', 'BD-092', 'BD-093', 'BD-094', 'BD-095', 'BD-096', 'BD-097', 'BD-098', 'BD-099', 'BD-100',
            'BD-101', 'BD-102', 'BD-103', 'BD-104', 'BD-105', 'BD-106', 'BD-107', 'BD-108',
-           'BD-109', 'BD-110', 'BD-111', 'BD-112', 'BD-113', 'BD-114', 'BD-115'],
+           'BD-109', 'BD-110', 'BD-111', 'BD-112', 'BD-113', 'BD-114', 'BD-115', 'BD-116'],
 }
 # Lead judgment: ids checked by hand where the signals above disagree with the plan text.
 OVERRIDE = {

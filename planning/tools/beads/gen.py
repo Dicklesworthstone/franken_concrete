@@ -26,7 +26,7 @@ MS_PRIO = {'M0': 1, 'M1': 1, 'M2': 2, 'M3': 2, 'M4': 3}
 WEEK1 = {'BD-001', 'BD-002', 'BD-002a'}
 URGENT = {'BD-091', 'BD-092', 'BD-094'}  # §44: a broken HEAD, and data that is lost if it is late
 BEHIND_M0 = {'BD-093', 'BD-102', 'BD-106', 'BD-107'}  # M1 work that can start early; M0 still comes first (PM-CON-01)
-BRIDGE = {f'BD-{n:03d}' for n in range(91, 116)}  # §44: the steps are in the seed, but `br ready` lists the gate
+BRIDGE = {f'BD-{n:03d}' for n in range(91, 117)}  # §44: the steps are in the seed, but `br ready` lists the gate
 
 # §41 preamble (terminal records, calendar, exit discipline, data-conditional gates)
 pre_end = M['msrng']['M0'][0]

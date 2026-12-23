@@ -11,6 +11,8 @@ two dispatchers are compared on the same days.
   plant as `Day::new` has. `ground::Ground::read` takes the plants, homes and roads from a table such as
   `archive/twin/ground.json`, and gives none for a table with a gap. Each person is as likely to order, and the site
   is the center of their block group.
+- `day::Day::tested` gives a day sites that test every load's slump (plan §44.29, BD-116). A site then pours only what
+  is within an inch of the ordered 4 in. It gives a load that is too stiff water once, and refuses what is still off.
 - A `policy::Dispatcher` is asked for actions whenever it could do something, and at least every 5 minutes. It gets a
   `play::Seen`, which has no way to reach an order that has not come in, a later cancellation, a later plant stop, or
   how long a phase will take.
@@ -28,8 +30,8 @@ two dispatchers are compared on the same days.
 | Cancelled orders | 10% | the same Saudi plant |
 | Refusal of a load | 90 minutes from the start of loading | a purchaser's term, assumed; ASTM C94 no longer sets it |
 
-- `load::loads(seed, log, setting)` takes a day's log and a `load::Setting`: drum speed, retarder, the air at the 24 full
-  hours of the day, and the concrete's temperature.
+- `load::loads(day, log, setting)` takes a day, its log and a `load::Setting`: drum speed, retarder, the air at the 24
+  full hours of the day, and the concrete's temperature.
 - `weather::Year::parse` takes a station's hourly file from `archive/twin/weather/`.
 - `haul::costs` takes the sites of each origin and the places as points in whole metres. `haul::least_haul` takes
   those costs with the tons of each origin and place.
@@ -79,6 +81,8 @@ minutes to pour and the US mean is 19.
   shares no code with this engine, accepts every day as played.
 
 Twelve days on real ground are held to the same rules, and `tests/ground.rs` requires them to equal `reference/day.py`.
+So are 10,000 random days and all the small ones with sites that test the slump; `tests/slump.rs` requires equal logs,
+cents, tickets and readings from the Python reference on such days.
 
 Every random number is the BLAKE3 hash of its seed, stream, entity and index. A dispatcher that chooses differently
 meets the same orders, traffic and pours. `reference/day.py` is a second implementation of the same rules, and
@@ -102,6 +106,23 @@ meets the same orders, traffic and pours. `reference/day.py` is a second impleme
 - A load meets the air of the full hour nearest the end of its loading, and keeps it on the way.
 - `reference/load.py` is a second implementation. `tests/loads.rs` requires equal tickets and readings under five
   settings and on a measured day, and equal digests on eight more days.
+
+## The slump at the site (plan §44.29, BD-116)
+
+| What | Value | Source |
+|---|---|---|
+| Ordered slump and tolerance | 4 in, 1 in either way | ASTM C94/C94M-20, 7.1.2 |
+| Loss on the way | 4 rpm without retarder, scaled to the load's first slump | WA-RD 831.1, table 7-4 |
+| First slump | what gives 4 in after the mean way, up to 1 in off, drawn evenly | assumed |
+| Water for a stiff load | 10 lb/yd³ for an inch, once | NRMCA, CIP 26 (2014); ASTM C94, 12.7 |
+| Most water that a site adds | 15 lb/yd³, 5% of the mix's | assumed, as in one Texas trial |
+| What water gives | one of 18 gains from truck mixers, 0.35 to 2.8 in for a gallon in each yd³ | FHWA/TX-88+1117-1, figs. 4.1 to 4.4 |
+| Mixing after water | 150 seconds, 30 turns at 12 rpm | ASTM C94, 12.7; the speed is assumed |
+
+- A cancelled order and the 90 minutes come before the test, and nobody pours at a site while water is mixed in there.
+- After its water a load loses slump as if it had always had that much.
+- The dispatcher's view does not show a load's slump. The log shows `watered` and `refused` once they have happened.
+- How many loads are refused depends on which of the study's concretes is used, so it is no forecast (plan §44.29).
 
 ## Drying (plan §44.25, BD-112)
 

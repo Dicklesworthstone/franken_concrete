@@ -75,6 +75,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | The least haul of cement (BD-113) | 2026-12-23 | — | `archive/twin/haul.json` joins USGS's districts and states, customs districts, plant positions and county populations; `fconc twin haul` finds the least ton-kilometres that move January to August 2026, proves them, and shows what the loss of a district or port adds. Checked against customs records (fits in part), 2023 prices (does not), USGS's areas inside five states (7% of tons misplaced) and ready-mix jobs (the haul hardly changes). `xtask check-twin-haul` (GATE-TWIN-HAUL-01) compares two solvers | §44.26 |
 | Where concrete is mixed (BD-114) | 2026-12-23 | — | `archive/twin/readymix.json`: 8,677 places with a ready-mix code and a permit in force, from EPA's registry; EPA's repeats merged by address and distance; set against Census's establishments and the plants that reported to OSHA, which show plants too many in some states and too few in others. `fconc twin readymix` lists a state or a county. `xtask check-twin-rmx` (GATE-TWIN-RMX-01) | §44.27 |
 | A dispatch day on a real map (BD-115) | 2026-12-23 | — | `archive/twin/ground.json`: seven ready-mix plants in Bexar County, Texas, 1,138 block groups with their people, and the shortest way along Census's streets between them. `--ground san-antonio` on `fconc gym play\|loads\|compare\|env`; views give each order's road distances | §44.28 |
+| Sites that test each load's slump (BD-116) | 2026-12-23 | — | `--slump-test yes` on `fconc gym play\|loads\|compare\|env`: a site takes only concrete within an inch of the ordered slump, adds water to a stiff load once and refuses what is still off; slump loss and water's effect from published truck-mixer tests | §44.29 |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -1821,7 +1822,8 @@ most: $53,981 a day on the 200 reported days, where the better of the two built-
 full day does not have yet. Seeds are public, so `gym env` now ends with an alarm for programs that looked their days up
 first. In the Python version of the rules it caught one that reads every trip within 4 days from each of 41 starting
 days, and one that reads a quarter of them within 30; three honest dispatchers never set it off. `--ground san-antonio`
-plays the same days on a real map: seven plants, homes and streets of Bexar County, Texas (BD-115).
+plays the same days on a real map: seven plants, homes and streets of Bexar County, Texas (BD-115). With
+`--slump-test yes` the sites test each load's slump and refuse what is off (BD-116).
 
 **The twin.**
 - `fconc twin plants`: 100 US cement plants from MSHA and EPA files, with ten pollutants each from EPA's 2023 inventory.

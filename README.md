@@ -404,6 +404,28 @@ they live.
 `python3 -I tools/twin/ground_table.py --check` builds the map again from the archived files, and
 `crates/fconc-world/reference/day.py` plays its days in Python.
 
+## Let the sites test the concrete
+
+On the toy day a site refuses a load only when it is more than 90 minutes old or the order was cancelled. With
+`--slump-test yes` it also tests the slump, as real sites do. Concrete stiffens in the turning drum, so a dispatcher
+that lets trucks wait loses loads.
+
+```sh
+fconc gym play --seed 3 --slump-test yes
+fconc gym loads --seed 3 --dispatcher nearest --slump-test yes
+fconc gym compare --days 40 --slump-test yes
+```
+
+The order is for 4 inches of slump, and a load may be 1 inch off. The plant mixes the concrete wetter, so that it is
+right after the usual way to the site. A load that is too stiff gets water once, is mixed and is tested again. One
+that is still off is refused, and so is one that is too wet. `gym loads` shows how much water each load got. The
+option goes with `--ground san-antonio` too.
+
+How fast slump falls was measured in truck mixers for Washington State, and what water gives back at the University of
+Texas. The study from Washington measured several concretes, and the sites know the one that kept its slump best. With
+three of the others they refused more loads, for one dispatcher up to 12 times as many. So no share of refused loads
+is a forecast.
+
 ## List the real US cement plants
 
 `twin plants` prints the plants of the national twin. They come from public files kept in this repository: MSHA's mine
@@ -1892,18 +1914,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 491 beads: 490 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 493 beads: 492 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 120 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
-| Gate beads | 295 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
+| Seed beads | 121 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 751 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 755 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

@@ -288,5 +288,31 @@ what the model uses was checked. SHA-256 is that of the copy that was read.
 - **The Texas rise is counted from arrival.** The trucks arrived 10 to 15 minutes after batching. The report does not say
   that its rise starts at that first reading; the steady rates that result (4.3 to 5.0 °F an hour) support it.
 - **The mix is an average, not the tested one.** The slump report does not print its field mix.
-- **Not found:** slump after water is added on site, and any temperature rule for air between 40 and 90 °F. The model
-  adds no water, and gives no temperature there.
+- **Not found:** any temperature rule for air between 40 and 90 °F. The model gives no temperature there. What water
+  does to slump on site was found later (section 9).
+
+## 9. Slump at the site (BD-116)
+
+Read by the session that wrote `crates/fconc-world/src/slump.rs`. SHA-256 is that of the copy that was read.
+
+| Used for | Document and page | SHA-256 |
+|---|---|---|
+| What water gives back | [FHWA/TX-88+1117-1](https://library.ctr.utexas.edu/digitized/TexasArchive/phase2/1117-1.pdf), figs. 4.1 to 4.4, pp. 45-48; tables 3.1 to 3.4, pp. 32-35 | `1d8a1fe531a564385d97f610bfee9129632cb7b45f4c63716f29e604995482eb` |
+| How much water | [NRMCA, CIP 26](https://cdn.zephyrcms.com/96eb9229-5ba3-4614-a548-6c89dd618433/-/inline/yes/cip-26-jobsite-addition-of-water.pdf) (1995, 2014), a hosted copy, p. 1 | `2ab6d4597579a2a38016c9fbc8a1c520ded0b7828e1fedd22987916c2029966d` |
+| Loads refused in the industry | [NRMCA Quality Benchmark Report 2025](https://www.nrmca.org/wp-content/uploads/2025-NRMCA-Quality-benchmark-report.pdf), items 3 and 25 | `a1fcc6077eb6a8e1e8435b8d9b6ece34706f3f032c3953c68a2d1f289520d762` |
+
+- **The 18 gains were read off the figures**, because the report prints no table of them. Each marker's height was
+  measured in pixels against the axis, and all lie within 0.06 in of a quarter inch, to which slump is read. The
+  trucks held 5 or 7 sacks of cement a cubic yard, at 89 to 99 °F, and turned 25 times at mixing speed after each
+  addition.
+- **A gallon in each cubic yard gave 1.35 in on average**, from 0.35 to 2.8. CIP 26 says about 1, as "a rule of thumb
+  that works reasonably well".
+- **The loss curve was held against these trucks.** Ten times a truck was tested twice with no water between. On
+  average 80% of the slump was left at the second test. The curve in use (WA-RD 831.1, 4 turns a minute, no retarder)
+  says 74%, and its other concretes up to 8 turns are further off. Single trucks kept between 50% and 107%.
+- **What the industry reports.** 49 companies with 52 million cubic yards, about 14% of US production. The report of
+  2025 has 0.68% of their concrete refused at the site, the one of 2024 0.31%, for slump, air, temperature, density,
+  time or drum turns together. At 78% of them, fewer than 30% of the loads for tested projects needed water or air on
+  site.
+- **Not found:** how much water a plant keeps back, how fast drums turn when water is mixed in, and how strictly sites
+  refuse a load for its slump. The model assumes 5%, 12 turns a minute, and every load.
