@@ -15880,7 +15880,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
   costs $300 an hour and not $600, $8,387 ($1,213). So the order of the two does not rest on the Saudi orders or on
   the owner's prices. All of this was measured in Python on tuning days, with changes to `reference/day.py` that are
   not in the repository. The engine still plays the Saudi orders. Smaller ones are to follow once its Rust has been
-  compiled.
+  compiled. They do not make every part of a day more like the US: with `nearest` a load then waits 6.1 minutes at the
+  site, against 11.2 on the toy's own days and 19 in the US. The engine has no sites that are not ready when the truck
+  comes, which may be why. Measured order sizes from Quebec exist under CC BY 4.0 (R8, D1). Their host refuses
+  scripts, so a person has to download them in a browser.
 - **Seeds.** Seeds below 10,000 are for tuning a policy. The 200 days that a comparison reports start at 10,000 and
   are used for nothing else.
 - **Two policies.** BL-C0 (nearest plant, first come first served: the floor of §27.11) and BL-C3 (the rolling
