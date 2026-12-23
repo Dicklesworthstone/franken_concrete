@@ -16124,7 +16124,12 @@ connects something the plan already promises, or keeps evidence that cannot be c
   output is inferred from them (FCONC-REF-803).
 - **PPI, C30 and StatCan are read.** `fconc twin trends` shows eight price indexes over 35 months, 50 lines of US
   construction spending, and Canada's sales by province and rail tons. The forecast scripts keep their own readers,
-  because their tapes are pinned to them. Still to read: ECHO, which isn't archived, and bid tables.
+  because their tapes are pinned to them. Still to read: ECHO, which isn't archived.
+- **California's highway bids are read.** `fconc twin bids` shows what Caltrans agreed to pay for a cubic yard of
+  concrete in place: 23,805 winning bids for 57 items since 1993, by year and job size. The price includes forms,
+  placing and margin, so it checks what a job costs and not what a plant charges. Caltrans calls its data public
+  domain unless marked. Texas publishes two years of bids, but claims copyright and grants no copying, so its data is
+  not used. The table is what RL-CON-BID-01 would forecast and settle on; that lane is not registered yet.
 - **Why BD-107.** The README promises "every clinker and grinding plant and major terminal". §34.3 names the
   sources, the state transport departments' approved-supplier lists, and no bead collects them.
 - **What the lists turned out to hold.** This section first named the lists of Caltrans, Illinois, Pennsylvania, New
