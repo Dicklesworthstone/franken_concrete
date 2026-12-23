@@ -18,8 +18,11 @@ import { clamp, mix, smooth } from "./stage";
 const [CARSON, CORNER, GONE] = [-339.5, 12, 345];
 /** Where the approach ends and the lanes of the street begin. */
 const STREET = [264, 306] as const;
-/** Fastest round the corner, m/s, and how hard a loaded truck brakes for it and pulls away from it, m/s². */
-const [SLOW, BRAKE, PULL] = [4.5, 0.9, 0.7];
+/**
+ * How hard a loaded truck lets a bend push it aside, brakes for it and pulls away from it, m/s². Assumptions. The first is less
+ * than half of what tips the truck of truck.rs with 10 yards aboard, and takes it round the corner at 3.8 m/s.
+ */
+const [ASIDE, BRAKE, PULL] = [1.2, 0.9, 0.7];
 /** Where a truck may come and go when that place is out of the picture. */
 const NEAR = SPAN + 70;
 /** Steer axle to the middle of the tandem. */
@@ -48,7 +51,8 @@ interface Route {
   pace(s: number, wish: number): number;
 }
 const STEP = 0.5;
-function route(points: [x: number, z: number][], corner: [from: number, to: number], north: boolean): Route {
+/** `turned` is how far along it a truck to the north has the corner behind it. */
+function route(points: [x: number, z: number][], north: boolean, turned = 0): Route {
   // Spread evenly, with the bend taken over some metres, as a steering wheel does.
   const far = [0];
   for (let i = 1; i < points.length; i++) far.push(far[i - 1]! + Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]));
@@ -66,22 +70,31 @@ function route(points: [x: number, z: number][], corner: [from: number, to: numb
   });
   for (let i = 1; i <= n; i++) yaw[i]! -= 2 * Math.PI * Math.round((yaw[i]! - yaw[i - 1]!) / (2 * Math.PI));
   const bend = yaw.map((_, i) => (yaw[Math.min(n, i + 5)]! - yaw[Math.max(0, i - 5)]!) / (10 * STEP));
-  const [from, to] = corner;
+  // As fast as the bends allow, with room to brake before each and to pull away after it.
+  const fast = bend.map((b) => Math.sqrt(ASIDE / Math.max(Math.abs(b), 1e-4)));
+  for (let i = 1; i <= n; i++) fast[i] = Math.min(fast[i]!, Math.sqrt(fast[i - 1]! ** 2 + 2 * PULL * STEP));
+  for (let i = n - 1; i >= 0; i--) fast[i] = Math.min(fast[i]!, Math.sqrt(fast[i + 1]! ** 2 + 2 * BRAKE * STEP));
+  const between = (s: number) => {
+    const u = clamp(s / STEP, 0, n - 0.001);
+    return [Math.floor(u), u % 1] as const;
+  };
   return {
     long,
     at(s, into) {
-      const u = clamp(s / STEP, 0, n - 0.001);
-      const [i, t] = [Math.floor(u), u % 1];
+      const [i, t] = between(s);
       into.x = mix(even[i]![0], even[i + 1]![0], t);
       into.z = mix(even[i]![1], even[i + 1]![1], t);
       into.yaw = mix(yaw[i]!, yaw[i + 1]!, t);
       into.bend = mix(bend[i]!, bend[i + 1]!, t);
     },
     to(x) {
-      const i = north ? even.findIndex((p, k) => k * STEP > to && p[0] >= x) : even.findIndex((p) => p[0] <= x);
+      const i = north ? even.findIndex((p, k) => k * STEP > turned && p[0] >= x) : even.findIndex((p) => p[0] <= x);
       return i < 0 ? long : i * STEP;
     },
-    pace: (s, wish) => Math.min(wish, Math.sqrt(SLOW * SLOW + 2 * BRAKE * Math.max(0, from - s) + 2 * PULL * Math.max(0, s - to))),
+    pace(s, wish) {
+      const [i, t] = between(s);
+      return Math.min(wish, mix(fast[i]!, fast[i + 1]!, t));
+    },
   };
 }
 /** Round a corner to the right, from one angle to another about a middle. */
@@ -95,11 +108,8 @@ const shift = (z0: number, z1: number) => Array.from({ length: 25 }, (_, i): [nu
 const TURN = (Math.PI / 2) * CORNER;
 const LEAD = 48;
 /** From Carson Street, up the bridge in a lane, and out of sight between the houses. */
-const northbound = (z: number) => route([[CARSON, z + CORNER + LEAD], ...arc(CARSON + CORNER, z + CORNER, Math.PI, Math.PI * 1.5), ...shift(z, 1.7), [GONE, 1.7]], [LEAD, LEAD + TURN], true);
-const southbound = (z: number) => {
-  const far = GONE - (CARSON + CORNER);
-  return route([[GONE, -3.7], ...shift(z, -3.7).reverse(), ...arc(CARSON + CORNER, z - CORNER, Math.PI / 2, Math.PI), [CARSON, z - CORNER - LEAD]], [far, far + TURN], false);
-};
+const northbound = (z: number) => route([[CARSON, z + CORNER + LEAD], ...arc(CARSON + CORNER, z + CORNER, Math.PI, Math.PI * 1.5), ...shift(z, 1.7), [GONE, 1.7]], true, LEAD + TURN);
+const southbound = (z: number) => route([[GONE, -3.7], ...shift(z, -3.7).reverse(), ...arc(CARSON + CORNER, z - CORNER, Math.PI / 2, Math.PI), [CARSON, z - CORNER - LEAD]], false);
 
 export interface Runner {
   ride: Riding;
@@ -146,14 +156,15 @@ export function crossing(hero: Hero, seen: (x: number, z: number) => boolean): C
   const start = (route: Route, north: boolean): Runner => ({ ride: riding(), north, on: false, s: 0, route, place: { x: 0, z: 0, yaw: 0, bend: 0 }, steer: 0 });
   const trucks = [start(northbound(lanes.right), true), start(back, false)] as const;
   const orders: TruckDrive[] = trucks.map(() => ({ speed: 0, steer: 0, braking: 0.4, load: 0, loadX: 0, lift: 0 }));
-  const order = (i: number, seconds = Infinity) => {
+  /** `far` is how many metres the truck has come since its last order. It brakes by them, since frames may come late. */
+  const order = (i: number, seconds = Infinity, far = Infinity) => {
     const t = trucks[i]!;
     const o = orders[i]!;
     t.route.at(t.s, t.place);
     t.steer = Math.atan(BASE * t.place.bend);
     // A driver who is asked for another speed gets there as a loaded truck does.
     const goal = t.route.pace(t.s, want.mph * MPH);
-    o.speed = t.on ? clamp(goal, o.speed - 3 * BRAKE * seconds, o.speed + PULL * seconds) : goal;
+    o.speed = t.on ? clamp(goal, Math.sqrt(Math.max(0, o.speed ** 2 - 6 * BRAKE * far)), o.speed + PULL * seconds) : goal;
     o.steer = t.steer;
     o.load = load(want.yards);
     // Drivers lift the third axle when there is little to carry.
@@ -202,8 +213,10 @@ export function crossing(hero: Hero, seen: (x: number, z: number) => boolean): C
       const x = meeting(t);
       const its = other.route.to(x);
       if (!other.on ? i > 0 : other.s < its && takes(other, other.s, its) > takes(t, from, t.route.to(x))) continue;
-      t.on = true;
       t.s = from;
+      // It sets out at the speed for this place, not at the one it had where it was last.
+      order(i);
+      t.on = true;
     }
   };
 
@@ -298,8 +311,9 @@ export function crossing(hero: Hero, seen: (x: number, z: number) => boolean): C
         const t = trucks[i]!;
         const before: number = t.ride.went;
         t.ride.step(seconds);
-        if (t.on) t.s = Math.min(t.route.long, t.s + t.ride.went - before);
-        const o = order(i, seconds);
+        const far = t.ride.went - before;
+        if (t.on) t.s = Math.min(t.route.long, t.s + far);
+        const o = order(i, seconds, far);
         if (due) t.ride.steer(o);
       }
       if (sims[0]) send();

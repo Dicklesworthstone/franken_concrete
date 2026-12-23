@@ -63,6 +63,9 @@ let engine: Promise<Physics> | undefined;
 const fail = (error: unknown) => here.postMessage({ error: error instanceof Error ? error.message : String(error) } satisfies Report);
 const wind = keeper((told) => here.postMessage(told, [told.stretch.buffer as ArrayBuffer]));
 
+/** After this long without a word from the page, ms, a simulation waits for it. It would go on with nobody at the wheel. */
+const ALONE = 250;
+
 /** Steps one simulation for as long as it is told to. Returns what takes the page's further orders. */
 function start(sim: Running<Kind>, first: Order) {
   const every = 1 / (first.rate ?? 30);
@@ -70,11 +73,15 @@ function start(sim: Running<Kind>, first: Order) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** Reports the page has not taken yet. */
   let flying = 0;
-  let [last, pace, at] = [0, 1, 0];
+  let [last, heard, pace, at] = [0, 0, 1, 0];
   const tick = () => {
     const now = performance.now();
     const passed = (now - last) / 1000;
     last = now;
+    if (flying > 2 && now - heard > ALONE) {
+      timer = setTimeout(tick, every * 1000);
+      return;
+    }
     // More than two reports late, it runs slow instead of catching up.
     const seconds = Math.min(passed, 2 * every);
     if (passed > 0) pace += (seconds / passed - pace) * 0.1;
@@ -93,6 +100,7 @@ function start(sim: Running<Kind>, first: Order) {
     timer = setTimeout(tick, Math.max(0, every * 1000 - (performance.now() - now)));
   };
   return (order: Order) => {
+    heard = performance.now();
     if (order.seen) flying--;
     if (order.hands) hands = order.hands;
     if (order.once) sim.once?.(order.once);
