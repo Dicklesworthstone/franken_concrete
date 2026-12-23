@@ -690,10 +690,19 @@ connects something the plan already promises, or keeps evidence that cannot be c
   plays the US-sized orders in all four commands, and `day.py us` in the reference; the Saudi ones stay the default.
   On the 200 reported days `nearest` then earns $27,775 and `rolling` $38,943, a lead of $11,167 ($967) against
   $13,717. Smaller orders do not make every part of a day more like the US: with `nearest` a load then waits 6.9
-  minutes at the site, against 11.1 on the toy's own days and 19 in the US. The engine has no sites that are not
-  ready when the truck comes, which may be why.
+  minutes at the site, against 11.1 on the toy's own days and 19 in the US.
   Measured order sizes from Quebec exist under CC BY 4.0 (R8, D1). Their host refuses scripts, so a person has to
   download them in a browser.
+- **Sites that are ready late.** On the toy's days a crew is always ready at the ordered time, and trucks wait more than
+  10 minutes on 4% of the small pours with `nearest` and 7% with `rolling` (US-sized orders, days 1 to 60). On 176
+  measured small pours in Hong Kong it was 37%. With `--late-sites yes` a site is ready some time after the ordered
+  one: exponential, 10 minutes on average, an hour at most. A view tells it when it happens, and the crew's waiting
+  counts from then. The mean is set by that 37%, and the shape is assumed. The 118 larger pours of the same study
+  test the result: their crews had no concrete for 13% of a pour, and ours have none for 16% (`nearest`) and 19%
+  (`rolling`). Trucks spent 127% of a pour's length waiting and unloading, against 135% and 116%. On 52% of the pours
+  trucks waited more than 10 minutes, against 40% and 23%; without late sites it is 19% and 5%. `day.py us late match
+  1 60` prints this. On the 200 reported days `nearest` then earns $26,290 and `rolling` $37,736, a lead of $11,447
+  ($1,045). The mean US wait of 19 minutes is still not reached, and no US source was found that says why trucks wait.
 - **Seeds.** Seeds below 10,000 are for tuning a policy. The 200 days that a comparison reports start at 10,000 and
   are used for nothing else.
 - **Two policies.** BL-C0 (nearest plant, first come first served: the floor of §27.11) and BL-C3 (the rolling

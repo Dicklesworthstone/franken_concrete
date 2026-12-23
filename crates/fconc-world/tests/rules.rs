@@ -724,6 +724,7 @@ fn every_rule_holds_where_sites_are_late() {
     }
     holds(varying().map(Day::with_late_sites), &|day| no_foresight(day, &|day| dispatcher(day.seed)).map(|_| ()));
     holds(days(), &|day| below_the_ceiling(day).map(|_| ()));
+    holds(days().map(Day::tested), &lawful);
     averages_nothing(varying().map(Day::with_late_sites));
     let waits = |day: &Day| {
         let log = played(day).log().to_vec();

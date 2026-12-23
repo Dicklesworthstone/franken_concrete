@@ -442,6 +442,30 @@ Over the 200 reported days `nearest` now earns $27,775 a day and `rolling` $38,9
 day, instead of $13,717 with the Saudi orders. The better dispatcher stays the same, and its lead depends on the
 orders. Only the average load is a US measurement. How the sizes spread, and the 10 yards, are assumed.
 
+## Let sites be late
+
+On the toy day every crew is ready at the ordered time. Real crews often are not, and then trucks stand and wait. With
+`--late-sites yes` a site is ready some time later, 10 minutes on average and an hour at most. The dispatcher learns it
+when it happens.
+
+```sh
+fconc gym play --seed 3 --orders us --late-sites yes
+fconc gym compare --days 200 --orders us --late-sites yes
+```
+
+The 10 minutes come from Hong Kong, where trucks waited longer than that on 37% of 176 small pours. The same study
+measured 118 larger pours. They were not used to set anything, so they test the simulated days:
+
+| Pours of more than 20 m³ | Measured | `nearest` | `rolling` |
+|---|---|---|---|
+| Share of a pour in which the crew has no concrete | 13% | 16% | 19% |
+| Time trucks wait and unload, against the pour's length | 127% | 135% | 116% |
+| Pours where trucks wait more than 10 minutes on average | 52% | 40% | 23% |
+
+If every crew is ready on time, that last row is only 19% and 5%. The comparison is printed by
+`crates/fconc-world/reference/day.py us late match 1 60`. Over the 200 reported days `nearest` earns $26,290 a day and
+`rolling` $37,736. How the delays spread is assumed, and no US source was found that says why trucks wait.
+
 ## List the real US cement plants
 
 `twin plants` prints the plants of the national twin. They come from public files kept in this repository: MSHA's mine

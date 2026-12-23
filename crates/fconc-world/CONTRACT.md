@@ -99,7 +99,8 @@ Days with late sites and US-sized orders, set against the 118 pours of more than
 Twelve days on real ground are held to the same rules, and `tests/ground.rs` requires them to equal `reference/day.py`.
 So are 10,000 random days and all the small ones with sites that test the slump; `tests/slump.rs` requires equal logs,
 cents, tickets and readings from the Python reference on such days. And so are 10,000 random days with late sites, with
-12 full ones; `tests/reference.rs` requires equal logs and cents on 30 more, and on three with another future.
+12 full ones. `tests/reference.rs` requires equal logs and cents on 15 full days with late sites, on 15 that have
+US-sized orders too, on 15 that test the slump too, and on three with another future.
 
 Every random number is the BLAKE3 hash of its seed, stream, entity and index. A dispatcher that chooses differently
 meets the same orders, traffic and pours. `reference/day.py` is a second implementation of the same rules, and

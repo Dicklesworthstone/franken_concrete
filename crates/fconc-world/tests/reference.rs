@@ -69,14 +69,20 @@ fn a_day_with_another_future_is_equal_too() {
     }
 }
 
-/// Days with late sites, with either order size, and one with another future: equal digests and money.
+/// Days with late sites, alone, with US-sized orders, with the slump test, and with another future: equal digests and
+/// money.
 #[test]
 fn days_with_late_sites_are_equal_too() {
-    for (sizes, words) in [(Sizes::Saudi, &["late"][..]), (Sizes::Us, &["us", "late"][..])] {
+    let kinds = [
+        (Sizes::Saudi, false, &["late"][..]),
+        (Sizes::Us, false, &["us", "late"][..]),
+        (Sizes::Saudi, true, &["test", "late"][..]),
+    ];
+    for (sizes, tests, words) in kinds {
         let (mut ours, mut late) = (String::new(), 0);
         for seed in 1..16 {
             for (name, mut dispatcher) in dispatchers() {
-                let day = Day::sized(seed, None, sizes).with_late_sites();
+                let day = Day { tests, late: true, ..Day::sized(seed, None, sizes) };
                 let game = play(day, dispatcher.as_mut()).expect("both dispatchers keep the rules");
                 let cents = score(game.day(), game.log()).total();
                 writeln!(ours, "{seed} {name} {cents} {}", digest(game.log())).expect("a string takes text");

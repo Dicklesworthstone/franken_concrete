@@ -50,6 +50,13 @@ ELSEWHERE = {
     "Dispatch on a real map": {
         "1.3": "crates/fconc-world/CONTRACT.md: the row `Drives`",
     },
+    "Let sites be late": {
+        "176": "planning/research/R8_ready_mix_operations_sources.md, section 10: the small pours",
+        "118": "the same section: the larger pours",
+        "127": "the same section's table",
+        "135": "python3 -I crates/fconc-world/reference/day.py us late match 1 60",
+        "116": "the same command",
+    },
     "Give the day US-sized orders": {
         "13,717": "the section `Dispatch a simulated ready-mix day`",
     },
