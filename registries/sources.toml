@@ -676,6 +676,26 @@ redistribute_database = "GrantedWithObligation"
 redistribute_derived_database = "GrantedWithObligation"
 
 [[source]]
+source_id = "CEN-ACS-BUILT"
+family = "CEN-GEO"
+tier = "T1PublicDomain"
+work_kind = "SourceMaterial"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "2685b1be3496e19121d043a54eefa8d3ff8a654495b0a3df08c5b6f83e290153"
+clauses = ["CENSUS-OPEN", "USC-105"]
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
 source_id = "CA-01"
 family = "STATCAN-CEMENT"
 tier = "T2OpenAttribution"

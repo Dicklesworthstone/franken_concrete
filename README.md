@@ -384,22 +384,22 @@ Python program looks days up first when it gets `--looks-up`, and a test require
 ## Dispatch on a real map
 
 The toy day has made-up plants, and its roads are 1.3 times as long as a straight line. With `--ground san-antonio` the
-map is real: seven ready-mix plants of one operator in Bexar County, Texas, sites where the county's 2,009,324 people
-live, and the streets between them from the Census Bureau's files.
+map is real: seven ready-mix plants of one operator in Bexar County, Texas, sites where homes went up there since 2020,
+and the streets between them from the Census Bureau's files.
 
 ```sh
 fconc gym play --seed 3 --ground san-antonio
 fconc gym compare --days 40 --ground san-antonio
 ```
 
-There are as many trucks and orders for each plant as in the toy, so 81 trucks and up to 39 orders. The way from a home
-to its nearest plant is 1.313 times as long as a straight line, which is close to the toy's guess. In `gym env`, each
-order's `road_m` gives the distance to every plant.
+There are as many trucks and orders for each plant as in the toy, so 81 trucks and up to 39 orders. The way from a new
+home to its nearest plant is 1.375 times as long as a straight line, a little more than the toy's guess. In `gym env`,
+each order's `road_m` gives the distance to every plant.
 
 Only the map is real. Orders, trucks, times and costs are still assumptions, and no number says anything about the firm
 that owns the plants. A road is the shortest way along the streets: Census's files do not say which streets are one-way,
-where a turn is forbidden or how fast traffic moves. Concrete also goes where people build, which is not quite where
-they live.
+where a turn is forbidden or how fast traffic moves. Where the 37,501 homes went up is Census's estimate for each
+neighborhood, from a sample of households. Shops, roads and other work are not in it.
 
 `python3 -I tools/twin/ground_table.py --check` builds the map again from the archived files, and
 `crates/fconc-world/reference/day.py` plays its days in Python.

@@ -96,13 +96,13 @@ class Plant(tuple):
 
 
 def read_ground(path):
-    """([Plant], [(point, people)]) of a table like archive/twin/ground.json."""
+    """([Plant], [(point, new homes)]) of a table like archive/twin/ground.json."""
     with open(path, encoding="utf-8") as f:
         table = json.load(f)
     plants = [Plant(plant["at"]) for plant in table["plants"]]
     for number, plant in enumerate(plants):
         plant.roads = {(x, y): roads[number] for x, y, _, _, roads in table["homes"]}
-    return plants, [((x, y), people) for x, y, people, _, _ in table["homes"]]
+    return plants, [((x, y), new) for x, y, new, _, _ in table["homes"]]
 
 
 def road(a, b):
@@ -135,7 +135,7 @@ class Day:
 
     def __init__(self, seed, later=None, ground=None, tests=False):
         """`later` = (time, seed2): the same day up to `time`, and another future after it. On real ground there are as
-        many trucks and orders for each plant as on the toy's, and people live where the sites are. With `tests` a site
+        many trucks and orders for each plant as on the toy's, and sites lie where homes were built. With `tests` a site
         takes only concrete within C94's tolerance for slump, and the plant aims at that (`slump.py`)."""
         self.seed, self.later, self.tests = seed, later, tests
         self.plants, self.homes = ground or (list(PLANTS), None)
@@ -148,11 +148,11 @@ class Day:
     def _site(self, seed, b):
         if self.homes is None:
             return tuple(between(draw(seed, s, b), -REGION, REGION) for s in ("site_x", "site_y"))
-        person = draw(seed, "site_x", b) * sum(people for _, people in self.homes) >> 32
-        for site, people in self.homes:
-            if person < people:
+        home = draw(seed, "site_x", b) * sum(new for _, new in self.homes) >> 32
+        for site, new in self.homes:
+            if home < new:
                 return site
-            person -= people
+            home -= new
 
     def _order(self, b):
         def make(seed):

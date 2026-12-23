@@ -1,5 +1,5 @@
-//! Days on real ground (plan §44.28, BD-115): `reference/day.py` plays them to the same log, sites follow the people,
-//! and a table with a gap is refused. `tests/rules.rs` holds the same days to every rule of the engine.
+//! Days on real ground (plan §44.28, BD-115): `reference/day.py` plays them to the same log, sites follow the new
+//! homes, and a table with a gap is refused. `tests/rules.rs` holds the same days to every rule of the engine.
 
 use fconc_core::gaterec::json::Json;
 use fconc_world::day::{Day, Point};
@@ -83,25 +83,25 @@ fn whole(value: &Json) -> i64 {
     i64::try_from(*value).expect("small")
 }
 
-/// Of the sites of 2,000 days, as many lie west of the middle as people do, within 4 standard errors, and so for south.
+/// Of the sites of 2,000 days, as many lie west of the middle as new homes do, within 4 standard errors. So for south.
 #[test]
-fn sites_follow_the_people() {
+fn sites_follow_the_new_homes() {
     let ground = ground();
     let sites: Vec<Point> =
         (0..2_000).flat_map(|seed| Day::on(&ground, seed).orders.into_iter().map(|order| order.site)).collect();
     let Json::Arr(homes) = table().get("homes").expect("homes").clone() else { panic!("a list") };
     let n = sites.len() as f64;
     for axis in [0, 1] {
-        let people: i64 = homes
+        let new: i64 = homes
             .iter()
             .map(|home| if let Json::Arr(row) = home { (whole(&row[axis]), whole(&row[2])) } else { panic!("a row") })
             .filter(|(at, _)| *at < 0)
-            .map(|(_, people)| people)
+            .map(|(_, new)| new)
             .sum();
-        let share = people as f64 / ground.people() as f64;
+        let share = new as f64 / ground.new_homes() as f64;
         let found = sites.iter().filter(|site| [site.x, site.y][axis] < 0).count() as f64 / n;
         let error = (share * (1.0 - share) / n).sqrt();
-        assert!((found - share).abs() < 4.0 * error, "{found} of the sites for {share} of the people");
+        assert!((found - share).abs() < 4.0 * error, "{found} of the sites for {share} of the new homes");
     }
 }
 
@@ -116,14 +116,14 @@ fn the_toy_day_is_another_day() {
 fn a_table_with_a_gap_is_refused() {
     let read = |text: &str| Ground::read(&Json::parse(text).expect("JSON"));
     let good = r#"{"plants":[{"at":[0,0]},{"at":[5,5]}],"homes":[[1,2,10,"a",[3,4]],[2,2,1,"b",[5,6]]]}"#;
-    assert_eq!(read(good).expect("a small ground").people(), 11);
+    assert_eq!(read(good).expect("a small ground").new_homes(), 11);
     for (from, to) in [
         (r#"{"at":[0,0]},"#, ""),                 // two roads for one plant
         ("[3,4]", "[3]"),                         // a plant without a road
         ("[3,4]", "[3,-4]"),                      // a road below zero
         ("[2,2,1", "[1,2,1"),                     // two homes in one spot
-        ("1,2,10", "1,2,0"),                      // a home where nobody lives
-        ("1,2,10", "1,2,9999999999"),             // more people than a draw can choose from
+        ("1,2,10", "1,2,0"),                      // a row without a new home
+        ("1,2,10", "1,2,9999999999"),             // more homes than a draw can choose from
         (r#""homes""#, r#""houses""#),            // no homes
         (r#"{"at":[0,0]}"#, r#"{"at":[0,0,0]}"#), // a point in space
     ] {

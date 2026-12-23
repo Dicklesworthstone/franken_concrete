@@ -950,7 +950,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
     }
     if matches!(id, "FMT-GYM-PLAY-OUT-1" | "FMT-GYM-LOADS-OUT-1" | "FMT-GYM-COMPARE-OUT-1" | "FMT-GYM-ENV-OUT-1") {
         fields.push(("ground", Json::str(
-            "Null for the toy's square. With --ground: the real county, the credit due, `checks` of roads against straight lines, and the plants by EPA id and address in the order of their numbers. People live where the sites are; `people` counts them.",
+            "Null for the toy's square. With --ground: the real county, the credit due, `checks` of roads against straight lines, and the plants by EPA id and address in the order of their numbers. Sites lie where homes were built since 2020: `new_homes` is Census's estimate for the county, and `new_homes_margin` its 90% margin.",
         )));
         fields.push(("slump_test", Json::str(
             "In `rules`, or in the `setting` of gym loads. With --slump-test yes a site takes only concrete within an inch of the ordered 4 in, and the plant aims at that for the mean way out. A load that is too stiff gets water once (the event `watered`), is mixed for 150 seconds and tested again. One that is still off is refused, and so is one that is too wet.",

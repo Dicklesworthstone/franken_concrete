@@ -1,5 +1,5 @@
-//! Real ground for a day: real plants, the places where people live, and the metres by road between them (plan §44.28,
-//! BD-115).
+//! Real ground for a day: real plants, the places where homes were built, and the metres by road between them (plan
+//! §44.28, BD-115).
 //!
 //! `tools/twin/ground_table.py` builds the table that [`Ground::read`] takes. Orders, trucks, times and costs stay made
 //! up; only the map is real. `reference/day.py` plays the same days on it, and `tests/ground.rs` requires equal logs.
@@ -15,7 +15,7 @@ use std::sync::Arc;
 pub struct Ground {
     /// The plants, each with its roads to every home.
     pub plants: Vec<Plant>,
-    /// Where people live, and how many.
+    /// Where homes were built, and how many.
     homes: Vec<(Point, i64)>,
 }
 
@@ -33,9 +33,9 @@ fn point(at: &[Json]) -> Option<Point> {
 }
 
 impl Ground {
-    /// The ground of a table: each plant has its point `at`, and each home is `[x, y, people, name, [metres by road from
-    /// each plant]]`. None without a plant or a home, for a home without people, for two homes in one spot, and for a
-    /// home that does not have one road for each plant.
+    /// The ground of a table: each plant has its point `at`, and each row of `homes` is `[x, y, new homes, name,
+    /// [metres by road from each plant]]`. None without a plant or a row, for a row without new homes, for two rows in
+    /// one spot, and for a row that does not have one road for each plant.
     #[must_use]
     pub fn read(table: &Json) -> Option<Self> {
         let at: Vec<Point> =
@@ -44,8 +44,8 @@ impl Ground {
         let mut homes = Vec::new();
         for home in items(table, "homes")? {
             let Json::Arr(row) = home else { return None };
-            let [x, y, people, _, Json::Arr(metres)] = row.as_slice() else { return None };
-            let (site, people) = (Point { x: whole(x)?, y: whole(y)? }, whole(people).filter(|people| *people > 0)?);
+            let [x, y, new, _, Json::Arr(metres)] = row.as_slice() else { return None };
+            let (site, new) = (Point { x: whole(x)?, y: whole(y)? }, whole(new).filter(|new| *new > 0)?);
             if metres.len() != at.len() {
                 return None;
             }
@@ -54,32 +54,32 @@ impl Ground {
                     return None;
                 }
             }
-            homes.push((site, people));
+            homes.push((site, new));
         }
-        // A share of the people is taken in 64 bits, 32 of which are the draw's.
-        let people = homes.iter().try_fold(0_i64, |sum, (_, people)| sum.checked_add(*people))?;
-        if at.is_empty() || !(1..=i64::from(i32::MAX)).contains(&people) {
+        // A share of the homes is taken in 64 bits, 32 of which are the draw's.
+        let all = homes.iter().try_fold(0_i64, |sum, (_, new)| sum.checked_add(*new))?;
+        if at.is_empty() || !(1..=i64::from(i32::MAX)).contains(&all) {
             return None;
         }
         let plants = at.into_iter().zip(roads).map(|(at, roads)| Plant { at, roads: Some(Arc::new(roads)) }).collect();
         Some(Self { plants, homes })
     }
 
-    /// Everybody who lives there.
+    /// All the homes that were built there.
     #[must_use]
-    pub fn people(&self) -> i64 {
-        self.homes.iter().map(|(_, people)| people).sum()
+    pub fn new_homes(&self) -> i64 {
+        self.homes.iter().map(|(_, new)| new).sum()
     }
 
-    /// The home of one person, each as likely.
+    /// The place of one new home, each as likely.
     pub(crate) fn home(&self, draw: u32) -> Point {
-        let mut person = share(draw, self.people());
-        for (site, people) in &self.homes {
-            if person < *people {
+        let mut home = share(draw, self.new_homes());
+        for (site, new) in &self.homes {
+            if home < *new {
                 return *site;
             }
-            person -= people;
+            home -= new;
         }
-        unreachable!("a share of the people is one of them")
+        unreachable!("a share of the homes is one of them")
     }
 }

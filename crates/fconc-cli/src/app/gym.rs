@@ -41,7 +41,7 @@ const LONGEST_LINE: u64 = 1 << 20;
 const LIMITATION: &str = "A toy: the costs are assumptions and no number is evidence about a real plant. Seeds are public, so anyone can look a day up with gym play before dispatching it; a result shows what a dispatcher did, not what it could do without knowing the day.";
 
 const GROUND: &str = include_str!("../../../../archive/twin/ground.json");
-const GROUND_LIMITATION: &str = "The map is real and the rest is a toy. The plants are one operator's, but its orders, trucks, times and costs are not known: those here are assumptions, and no number is evidence about that operator. A road is the shortest way along the streets, without one-way rules, forbidden turns or traffic. Sites lie where people live, which is not quite where they build. Seeds are public, so anyone can look a day up with gym play before dispatching it; a result shows what a dispatcher did, not what it could do without knowing the day.";
+const GROUND_LIMITATION: &str = "The map is real and the rest is a toy. The plants are one operator's, but its orders, trucks, times and costs are not known: those here are assumptions, and no number is evidence about that operator. A road is the shortest way along the streets, without one-way rules, forbidden turns or traffic. Sites lie where homes were built since 2020, by Census's estimate for each block group, so shops, roads and other work are missing. Seeds are public, so anyone can look a day up with gym play before dispatching it; a result shows what a dispatcher did, not what it could do without knowing the day.";
 
 const SLUMP_LIMITATION: &str = " The sites know one concrete, which lost slump more slowly than the others of the same study. With its retarder or its faster drums they would refuse more loads, up to many times as many, so the share of refused loads is not a forecast.";
 
@@ -78,7 +78,7 @@ impl Map {
         let Some((table, _)) = &self.ground else { return Json::Null };
         let plant =
             |plant: &Json| Json::obj(["epa_id", "address", "zip"].map(|key| (key, field(plant, key).clone())).to_vec());
-        let mut fields = ["name", "county", "people", "last_evidence_us", "credit", "checks"]
+        let mut fields = ["name", "county", "new_homes", "new_homes_margin", "last_evidence_us", "credit", "checks"]
             .map(|key| (key, field(table, key).clone()))
             .to_vec();
         fields.push(("plants", list(items(field(table, "plants")), plant)));

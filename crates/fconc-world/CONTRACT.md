@@ -9,8 +9,8 @@ two dispatchers are compared on the same days.
   A caller can also fill in a `Day` by hand.
 - `day::Day::on(ground, seed)` makes a day on real ground (plan §44.28, BD-115), with as many trucks and orders for each
   plant as `Day::new` has. `ground::Ground::read` takes the plants, homes and roads from a table such as
-  `archive/twin/ground.json`, and gives none for a table with a gap. Each person is as likely to order, and the site
-  is the center of their block group.
+  `archive/twin/ground.json`, and gives none for a table with a gap. Each home built
+  there since 2020 is as likely to be the order, and the site is the middle of its block group.
 - `day::Day::tested` gives a day sites that test every load's slump (plan §44.29, BD-116). A site then pours only what
   is within an inch of the ordered 4 in. It gives a load that is too stiff water once, and refuses what is still off.
 - A `policy::Dispatcher` is asked for actions whenever it could do something, and at least every 5 minutes. It gets a

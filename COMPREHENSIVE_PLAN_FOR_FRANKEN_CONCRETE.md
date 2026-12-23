@@ -15037,7 +15037,7 @@ exit and reentry evidence (§36.4). The table below indexes them.
 Every OPEN item carries an owner, a deadline milestone and a fail-closed default in its section. The three owner
 decisions in §0.3 come first.
 
-161 OPEN items (5 already closed and kept for the record), plus the §0.3 owner decisions.
+162 OPEN items (5 already closed and kept for the record), plus the §0.3 owner decisions.
 
 | ID | Meaning | Section |
 |---|---|---|
@@ -15199,6 +15199,7 @@ decisions in §0.3 come first.
 | OPEN-TWIN-HARDPAIRS | Hard-pair adjudication protocol and representative sample (Data, M1, heuristic label) | §34.10 |
 | OPEN-TWIN-LPMS | USACE LPMS & WCSC code 5220 verification (Data, M2, TRN-04 + USGS-17 fallback) | §34.10 |
 | OPEN-TWIN-PEAKCO2 | Multi-year RY2019-23 GHGRP harvest & retired-kiln guard (Data, M1, KILL-TWIN-CAP) | §34.10 |
+| OPEN-TWIN-PERMITS | may the twin use San Antonio's building permits, whose terms make each user bear the city's costs in claims over that use? default: no | §44.28 |
 | OPEN-TWIN-RMXUNIT | Ready-mix population unit, status universe and list units (Data, M1, PI bounds only) | §34.10 |
 | OPEN-UNIT-1 | Subpart H short-to-metric constant; P3C, Week 1; default regulatory recomputation refuses | §8.11 |
 | OPEN-UNIT-2 | Specimen-size and cure bridges; P3B, M1; default none, mixing refuses | §8.11 |
@@ -16488,20 +16489,35 @@ changes.
 - **The plants.** Seven places of §44.27 in Bexar County, Texas, that one operator runs. OSHA's reports for 2024 have
   five of their addresses. The table names them by EPA id and address. The firm's orders, trucks, times and costs are
   not known, and nothing here describes them.
-- **The sites.** 1,138 block groups with the 2,009,324 people counted in 2020 (CEN-CENPOP-BG). An order comes from
-  each person with the same chance. Where people build would be better; no public file gives it by street.
+- **The sites.** Where homes went up. Census asks a sample of households when their home was built, and estimates
+  37,501 homes since 2020 in the county, give or take 1,784 at 90% (CEN-ACS-BUILT, table B25034, asked from 2020 to
+  2024). They stand in 300 of its 1,139 block groups. An order comes from each new home with the same chance, at the
+  middle of the group's people in 2020 (CEN-CENPOP-BG). For one group the estimate is rough: 17.6% of the new homes
+  are
+  in groups whose margin is larger than the estimate. Shops, roads and other work are not in the table.
+- **Why not where people live.** The first version drew sites by population. New homes lie farther out, and 43% of
+  them
+  are south of the middle, where 36% of the people live. The mean way to the nearest plant is 10.9 km instead of 9.4.
+- **OPEN-TWIN-PERMITS.** The City of San Antonio publishes each building permit with its place, houses and commercial
+  work alike, under CC BY. But by the portal's terms of use, whoever uses it bears the city's costs in claims that
+  come
+  of that use, the city can end the right to use the data, and a rule against access by scripts may cover downloads.
+  Accepting that is the owner's decision. Default: no, so no permit is in the repository.
 - **The roads.** The shortest way along the streets among the 35,246 lines of Census's file for the county, without
   its trails, walks and parking lots (CEN-15, the first file taken from it). A freeway shares a point with every
   street that crosses it, so it is a net of its own, joined to the streets only at ramps and at its ends. The file has
   no one-way streets, turn bans or speeds.
-- **What was measured.** All pairs of plant and home together are 1.173 times as far by road as in a straight line.
-  For the plant nearest by road, counted by people, it is 1.313: 9.4 km against 7.2. The toy's 1.3 was assumed, and is
-  right here for the trips that a dispatcher makes most.
-- **What the map changes.** Played in Python for seeds 10,000 to 10,029. On the real map `nearest` earns $90,705 a day
-  and `rolling` $123,197, so looking ahead is worth $32,492 (standard error $4,032), and it is better on all 30 days.
-  On the toy's map with the same seeds it is worth $9,219 (standard error $2,867), and it is worse on 9 days. Per load
-  that is $127 against $82. The drive out takes 11 to 12 minutes instead of 24 to 26, because seven plants in one
-  county are near everybody. The dollars stay assumptions.
+- **What was measured.** All pairs of plant and home together are 1.180 times as far by road as in a straight line.
+  For the plant nearest by road, counted by new homes, it is 1.375: 10.9 km against 7.9. The toy's 1.3 was assumed,
+  and
+  is a little low here for the trips that a dispatcher makes most.
+- **What the map changes.** Played in Python for seeds 10,000 to 10,029. On the real map `nearest` earns $87,318 a day
+  and `rolling` $120,583, so looking ahead is worth $33,265 (standard error $4,438), and it is worse on one of the 30
+  days. On the toy's map with the same seeds it is worth $9,219 (standard error $2,867), and it is worse on 9 days.
+  Per
+  load that `nearest` brings, that is $129 against $82. The drive out takes 12 to 14 minutes instead of 24 to 26,
+  because seven plants in one county are near most sites. With sites by population the gain was $32,492, so the result
+  does not hang on this choice. The dollars stay assumptions.
 - **The size.** As many trucks and orders for each plant as in the toy: 81 trucks and 23 to 39 orders. Truck speeds
   stay the US averages, so a trip here is about as long as its road and no city's traffic is in it.
 - **How it is held.** `crates/fconc-world/reference/day.py` plays the same days in Python, and the engine must give
@@ -16535,8 +16551,8 @@ default, and a day without it is unchanged.
 |---|---|---|---|---|---|---|
 | toy | no | 30,982 | 40,202 | 9,219 | 2,867 | 9 of 30 days |
 | toy | yes | 24,182 | 37,713 | 13,531 | 3,384 | 8 of 30 days |
-| San Antonio | no | 90,705 | 123,197 | 32,492 | 4,032 | none |
-| San Antonio | yes | 76,412 | 121,634 | 45,222 | 5,211 | none |
+| San Antonio | no | 87,318 | 120,583 | 33,265 | 4,438 | 1 of 30 days |
+| San Antonio | yes | 73,575 | 120,071 | 46,497 | 6,295 | 1 of 30 days |
 
 - **Beside the industry.** On those toy days 8.8% of the loads that `nearest` brings to a site get water and 3.3% are
   refused for their slump; with `rolling` it is 1.3% and 0.5%. In NRMCA's survey of 49 companies, 0.68% of the

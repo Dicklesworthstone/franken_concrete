@@ -2,8 +2,8 @@
 """Tests of the real ground for the gym's day (plan §44.28, BD-115).
 
 The street rules meet small nets whose distances are worked out by hand, and random ones with a second way to find the
-shortest road. The table is built again from the archived files, and its people are added up against Census's own
-total for the county. `crates/fconc-world/tests/ground.rs` plays days on it.
+shortest road. The table is built again from the archived files, and its people and new homes are added up against
+Census's own totals for the county. `crates/fconc-world/tests/ground.rs` plays days on it.
 """
 
 import csv
@@ -14,6 +14,7 @@ import math
 from pathlib import Path
 import random
 import unittest
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("ground_table", HERE / "ground_table.py")
@@ -101,9 +102,31 @@ class Table(unittest.TestCase):
         """Census's file by county has the total. The block group left out is the one where nobody lives."""
         counties = csv.DictReader(io.StringIO(gt.ht.digest_checked(gt.ht.PEOPLE, gt.ht.PEOPLE_SHA).decode("utf-8-sig")))
         total = next(int(row["POPULATION"]) for row in counties if row["STATEFP"] + row["COUNTYFP"] == gt.COUNTY)
-        self.assertEqual((sum(home["people"] for home in HOMES), TABLE["people"]), (total, str(total)))
-        self.assertEqual(len({home["block_group"] for home in HOMES}), len(HOMES))
-        self.assertTrue(all(home["people"] > 0 and home["block_group"].startswith(gt.COUNTY) for home in HOMES))
+        groups = gt.homes()
+        self.assertEqual(sum(people for _, _, _, people in groups), total)
+        self.assertEqual(len({group for group, _, _, _ in groups}), len(groups))
+
+    def test_every_new_home_of_the_county_is_there_once(self):
+        """Read here by position: a line's 4th and 5th fields are the homes since 2020 and the margin."""
+        lines = [line.split("|") for line in gt.EXTRACT.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(lines[0][3:5], ["B25034_E002", "B25034_M002"])
+        self.assertEqual((lines[1][0], lines[1][3:5]), ("0500000US48029", ["37501", "1784"]))
+        self.assertEqual((TABLE["new_homes"], TABLE["new_homes_margin"]), ("37501", "1784"))
+        groups = {line[0][-12:]: int(line[3]) for line in lines[2:] if int(line[3])}
+        self.assertEqual({home["block_group"]: home["new_homes"] for home in HOMES}, groups)
+        self.assertEqual((len(lines), sum(groups.values()), len(HOMES)), (1141, 37501, len(groups)))
+        doubt = sum(int(line[3]) for line in lines[2:] if int(line[3]) < int(line[4]))
+        self.assertEqual(TABLE["checks"]["in_doubt"], f"{doubt / 37501:.3f}")
+
+    def test_homes_that_do_not_add_up_are_refused(self):
+        text = gt.EXTRACT.read_text(encoding="utf-8").replace("|37501|", "|37502|", 1)
+        with mock.patch.object(gt.ht, "digest_checked", return_value=text.encode()):
+            with self.assertRaisesRegex(gt.Refusal, "do not add up"):
+                gt.built()
+
+    @unittest.skipUnless(gt.BUILT.exists(), "CEN-ACS-BUILT is only in the object store (tools/week1/objects.py)")
+    def test_the_archived_lines_are_those_of_censuss_file(self):
+        self.assertEqual(gt.extracted(), gt.EXTRACT.read_bytes())
 
     def test_no_road_is_shorter_than_a_straight_line(self):
         for home in HOMES:
@@ -111,7 +134,7 @@ class Table(unittest.TestCase):
                 self.assertGreaterEqual(road + 2, math.dist(plant["at"], (home["x"], home["y"])))  # each is rounded
 
     def test_the_checks_follow_from_the_rows(self):
-        pairs = [(road, math.dist(plant["at"], (home["x"], home["y"])), home["people"])
+        pairs = [(road, math.dist(plant["at"], (home["x"], home["y"])), home["new_homes"])
                  for home in HOMES for plant, road in zip(TABLE["plants"], home["road_m"])]
         over = TABLE["checks"]["road_over_straight"]
         self.assertAlmostEqual(sum(p[0] for p in pairs) / sum(p[1] for p in pairs), float(over["all"]), delta=0.001)
@@ -119,7 +142,7 @@ class Table(unittest.TestCase):
         self.assertAlmostEqual(sum(by[0]) / sum(by[1]), float(over["nearest"]), delta=0.001)
         mean = TABLE["checks"]["mean_m_to_nearest"]
         for metres_, shown in zip(by, (mean["road"], mean["straight"])):
-            self.assertAlmostEqual(sum(metres_) / int(TABLE["people"]), int(shown), delta=1)
+            self.assertAlmostEqual(sum(metres_) / int(TABLE["new_homes"]), int(shown), delta=1)
 
     def test_the_plants_are_of_the_list_of_ready_mix_places(self):
         listed = json.loads(gt.rt.TABLE.read_text(encoding="utf-8"))

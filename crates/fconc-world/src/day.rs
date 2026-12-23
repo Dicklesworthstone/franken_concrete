@@ -218,7 +218,7 @@ impl Day {
     }
 
     /// The day of a seed on real ground. For each plant there are as many trucks and orders as on the day of
-    /// [`Day::new`], and a site is as likely as people live there.
+    /// [`Day::new`], and a site is as likely as homes were built there.
     #[must_use]
     pub fn on(ground: &Ground, seed: u64) -> Self {
         Self::forked(seed, None, Some(ground))

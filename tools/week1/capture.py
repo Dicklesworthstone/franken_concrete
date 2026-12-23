@@ -121,10 +121,13 @@ SOURCES = [
      "https://www2.census.gov/geo/docs/reference/cenpop2020/county/CenPop2020_Mean_CO.txt"),
     ("CEN-GAZ", "identity", "url",
      "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_place_national.zip"),
-    # The streets of Bexar County, Texas, and where its people live: the ground of tools/twin/ground_table.py.
+    # The streets of Bexar County, Texas, the middle of each block group and the homes built there since 2020: the
+    # ground of tools/twin/ground_table.py. The last has the whole country (50 MB), so it goes to the local store.
     ("CEN-15", "identity", "url", "https://www2.census.gov/geo/tiger/TIGER2025/ROADS/tl_2025_48029_roads.zip"),
     ("CEN-CENPOP-BG", "identity", "url",
      "https://www2.census.gov/geo/docs/reference/cenpop2020/blkgrp/CenPop2020_Mean_BG48.txt"),
+    ("CEN-ACS-BUILT", "identity", "url", "https://www2.census.gov/programs-surveys/acs/summary_file/2024/"
+     "table-based-SF/data/5YRData/acsdt5y2024-b25034.dat"),
 ]
 
 

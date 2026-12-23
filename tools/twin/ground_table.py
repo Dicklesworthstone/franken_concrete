@@ -2,6 +2,7 @@
 """Build archive/twin/ground.json: real ground for the gym's day, San Antonio in Texas (plan §44.28, BD-115).
 
     python3 -I tools/twin/ground_table.py --check | --write
+    python3 -I tools/twin/ground_table.py --extract      copy the county's lines out of Census's file on homes
 
 The toy day has three made-up plants, sites anywhere in a square, and roads 1.3 times as long as a straight line. This
 table has real ones instead, for Bexar County:
@@ -9,8 +10,10 @@ table has real ones instead, for Bexar County:
 - `plants`: the places of `archive/twin/readymix.json` in the county that one operator runs, `OPERATOR`. The table
   names them by EPA's id and address. Nothing here says how that firm works: orders, trucks, times and costs of a
   day stay made up.
-- `homes`: where the people of each block group lived in 2020 (Census, CEN-CENPOP-BG), one point for each. A day draws
-  its sites from them by the number of people. Concrete goes where people build, which is not quite where they live.
+- `homes`: where homes were built. Census asks a sample of households when their home was built, and gives an estimate
+  for each block group: `new_homes`, built in 2020 or later (CEN-ACS-BUILT, asked from 2020 to 2024). A day draws its
+  sites by that number, at the point in the middle of the group's people in 2020 (CEN-CENPOP-BG). Shops, roads and
+  other work are not in it, and a street that is newer than the group's middle can lie some way from it.
 - the metres by road from each plant to each home, along the streets of Census's TIGER/Line file for 2025 (CEN-15).
 
 A road here is the shortest way along the lines of the file, without the trails, paths and parking lots in `LEFT_OUT`.
@@ -19,9 +22,13 @@ bridge, so a truck's way can be longer. A freeway (S1100) can be entered and lef
 where it begins or ends itself. A plant or home reaches the net at the nearest point of a street, in a straight line.
 
 `checks` compares roads with straight lines. `all` is the metres of every pair of plant and home added up, by road over
-straight. `nearest` is the same for each home and the plant nearest to it by road, by people. The toy day takes 1.3 for
-both. `at_osha` says which plants reported injuries to OSHA for 2024 from the same house number and street of the city,
-so were at work then; the two sources give two of them ZIP codes that differ by one.
+straight. `nearest` is the same for each home and the plant nearest to it by road, by new homes. The toy day takes
+1.3 for both. `road_by_people` is the mean way to the nearest plant if sites lay where people live. `in_doubt` is the
+share of the new homes in groups whose own 90% margin is larger than the estimate: how many were built in one group is
+uncertain, and in the county much less, as `new_homes_margin` shows.
+
+`at_osha` says which plants reported injuries to OSHA for 2024 from the same house number and street of the city, so
+were at work then; the two sources give two of them ZIP codes that differ by one.
 """
 
 import argparse
@@ -53,6 +60,12 @@ STREETS_SHA = "67b5686a91f1f0748bde16f9bb3decb3aae0b5b50f72a47bbe8c05d467067b82"
 STREETS = ht.CAPTURED / "CEN-15" / STREETS_SHA / "tl_2025_48029_roads.zip"
 HOMES_SHA = "f4b0c7e64580af850d09806582e4f5bb865af04c5af19a1aae36c47e8b6252ef"
 HOMES = ht.CAPTURED / "CEN-CENPOP-BG" / HOMES_SHA / "CenPop2020_Mean_BG48.txt"
+BUILT_SHA = "806d6cb18e8e6c0855e065eca99164b07334cc32f521899aa45a4415ef7d380e"
+BUILT = pt.OBJECTS / BUILT_SHA / "acsdt5y2024-b25034.dat"
+SINCE_2020, ITS_MARGIN = "B25034_E002", "B25034_M002"
+GROUP, WHOLE = "1500000US" + COUNTY, "0500000US" + COUNTY  # the block groups of the county, and the county
+EXTRACT = ROOT / "archive/twin/extract-ground/acsdt5y2024-b25034-48029.dat"
+EXTRACT_SHA = "093664f39ccb35f1c0a9d6472c10aa4b78be5e4106278e332dba42901a3d4ac4"
 SOURCES = {
     "CEN-15": pt.source(STREETS_SHA, STREETS.name, "streets of Bexar County, Texas, 2025",
                         "2026-12-23T08:59:03.148049Z",
@@ -60,11 +73,15 @@ SOURCES = {
     "CEN-CENPOP-BG": pt.source(HOMES_SHA, HOMES.name, "population and its center by block group, 2020",
                                "2026-12-23T08:58:52.784601Z",
                                ht.CENSUS + "reference/cenpop2020/blkgrp/" + HOMES.name),
+    "CEN-ACS-BUILT": pt.source(BUILT_SHA, BUILT.name, "homes by year built and block group, 2020 to 2024",
+                               "2026-12-23T10:33:40.201757Z",
+                               "https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/"
+                               "5YRData/" + BUILT.name),
     "EPA-01": rt.SOURCES["EPA-01"], "OSHA-02": rt.SOURCES["OSHA-02"],
 }
-LAST_EVIDENCE_US = "1798016343148049"
-CREDIT = ("U.S. Census Bureau, 2025 TIGER/Line Shapefiles and 2020 Census Centers of Population; U.S. EPA, Facility "
-          "Registry Service, December 8, 2026")
+LAST_EVIDENCE_US = "1798022020201757"
+CREDIT = ("U.S. Census Bureau, 2025 TIGER/Line Shapefiles, 2020 Census Centers of Population and 2020-2024 American "
+          "Community Survey 5-Year Estimates, table B25034; U.S. EPA, Facility Registry Service, December 8, 2026")
 FREEWAY, RAMP = "S1100", "S1630"
 # Trails for off-road cars, walks, stairs, lines that only Census needs, parking lots, bicycle and bridle paths.
 LEFT_OUT = {"S1500", "S1710", "S1720", "S1750", "S1780", "S1820", "S1830"}
@@ -177,6 +194,24 @@ def distances(streets, start):
     return done
 
 
+def extracted():
+    """Of Census's file for the whole country, the head and the lines of the county and its block groups."""
+    if not BUILT.exists():
+        raise Refusal(f"FCONC-REF-272: {BUILT} is not in the object store (tools/week1/objects.py)")
+    head, *rows = ht.digest_checked(BUILT, BUILT_SHA).splitlines(keepends=True)
+    return head + b"".join(row for row in rows if row.startswith((WHOLE.encode(), GROUP.encode())))
+
+
+def built():
+    """({block group: (homes built in 2020 or later, its 90% margin)}, the same for the county)."""
+    rows = csv.DictReader(io.StringIO(ht.digest_checked(EXTRACT, EXTRACT_SHA).decode()), delimiter="|")
+    found = {row["GEO_ID"]: (int(row[SINCE_2020]), int(row[ITS_MARGIN])) for row in rows}
+    county = found.pop(WHOLE)
+    if sum(new for new, _ in found.values()) != county[0]:
+        raise Refusal("the block groups' new homes do not add up to the county's")
+    return {group.removeprefix("1500000US"): pair for group, pair in found.items()}, county
+
+
 def homes():
     """[(block group, latitude, longitude, people)] of the county, without block groups where nobody lives."""
     text = ht.digest_checked(HOMES, HOMES_SHA).decode("utf-8-sig")
@@ -209,6 +244,9 @@ def build():
     streets = net(lines(ht.digest_checked(STREETS, STREETS_SHA)), metres)
     find = nearest_on(streets, metres)
     people = [(group, metres(north, east), count) for group, north, east, count in homes()]
+    new, (total, margin) = built()
+    if any(count for group, (count, _) in new.items() if group not in {group for group, _, _ in people}):
+        raise Refusal("homes were built in a block group without a middle")
     reached = [find(at) for _, at, _ in people]
     at_osha = reported()
     own, ways, straights = [], [], []
@@ -220,26 +258,27 @@ def build():
         straights.append([math.dist(at, home) for _, home, _ in people])
         own.append({"epa_id": row["epa_ids"][0], "address": row["address"], "zip": row["zip"],
                     "at": [round(v) for v in at], "at_osha": rt.address(row["address"], row["zip"])[1:] in at_osha})
-    each = range(len(people))
-    best = [min(range(len(own)), key=lambda p: ways[p][j]) for j in each]
-    count = [n for _, _, n in people]
-    total = sum(count)
-    by_road = sum(ways[best[j]][j] * count[j] for j in each)
-    by_line = sum(min(row[j] for row in straights) * count[j] for j in each)
-    rows = sorted([*(round(v) for v in at), n, group, [way[j] for way in ways]]
-                  for j, (group, at, n) in enumerate(people))
+    count = [new[group][0] for group, _, _ in people]
+    sites = [j for j, n in enumerate(count) if n]
+    by_road = sum(min(way[j] for way in ways) * count[j] for j in sites)
+    by_line = sum(min(row[j] for row in straights) * count[j] for j in sites)
+    by_people = sum(min(way[j] for way in ways) * n for j, (_, _, n) in enumerate(people))
+    rows = sorted([*(round(v) for v in people[j][1]), count[j], people[j][0], [way[j] for way in ways]] for j in sites)
     if len({tuple(row[:2]) for row in rows}) != len(rows):
         raise Refusal("two block groups have one point")
     return {
-        "schema": "twin-ground/1", "last_evidence_us": LAST_EVIDENCE_US, "credit": CREDIT, "sources": SOURCES,
-        "name": NAME, "county": COUNTY, "people": str(total), "plants": own,
+        "schema": "twin-ground/2", "last_evidence_us": LAST_EVIDENCE_US, "credit": CREDIT, "sources": SOURCES,
+        "name": NAME, "county": COUNTY, "new_homes": str(total), "new_homes_margin": str(margin), "plants": own,
         "checks": {
-            "road_over_straight": {"all": ratio(sum(map(sum, ways)), sum(map(sum, straights))),
+            "road_over_straight": {"all": ratio(sum(way[j] for way in ways for j in sites),
+                                                sum(row[j] for row in straights for j in sites)),
                                    "nearest": ratio(by_road, by_line)},
-            "mean_m_to_nearest": {"road": str(by_road // total), "straight": str(round(by_line / total))},
-            "largest_m_to_a_street": str(round(max(gap for gap, _ in reached))),
+            "mean_m_to_nearest": {"road": str(by_road // total), "straight": str(round(by_line / total)),
+                                  "road_by_people": str(by_people // sum(n for _, _, n in people))},
+            "in_doubt": ratio(sum(n for n, wide in new.values() if n < wide), total),
+            "largest_m_to_a_street": str(round(max(reached[j][0] for j in sites))),
         },
-        "home_columns": ["x", "y", "people", "block_group", "road_m"], "homes": rows,
+        "home_columns": ["x", "y", "new_homes", "block_group", "road_m"], "homes": rows,
     }
 
 
@@ -256,9 +295,14 @@ def encode(table):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.partition("\n")[0])
     action = parser.add_mutually_exclusive_group(required=True)
-    for name in ("check", "write"):
+    for name in ("check", "write", "extract"):
         action.add_argument(f"--{name}", action="store_true")
     args = parser.parse_args()
+    if args.extract:
+        EXTRACT.parent.mkdir(exist_ok=True)
+        EXTRACT.write_bytes(extracted())
+        print(f"{EXTRACT.relative_to(ROOT)}: sha256 {pt.sha256(EXTRACT)}")
+        return 0
     table = build()
     data = encode(table)
     if args.write:

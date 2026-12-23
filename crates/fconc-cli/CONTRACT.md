@@ -1226,8 +1226,9 @@ strings both ways.
   counts, so giving up days does not help. It sees foresight only in the timing of loads, and only within one session.
 - `--ground san-antonio` on any of the four plays the days on real ground (BD-115): `archive/twin/ground.json`, compiled
   in, built by `tools/twin/ground_table.py`. `ground` then names the county, the credit due, the plants by EPA id and
-  address in the order of their numbers, and `checks` of roads against straight lines. It is null without the option.
-  `scope` stays `ToyFixture`, because only the map is real, and `limitation` says so.
+  address in the order of their numbers, and `checks` of roads against straight lines. Sites lie where homes were built
+  since 2020: `new_homes` is Census's estimate for the county and `new_homes_margin` its 90% margin. `ground` is null
+  without the option. `scope` stays `ToyFixture`, because only the map is real, and `limitation` says so.
 - `road_m` of an order, in `gym play` and in a view, is the metres by road to each plant. On real ground no rule gives
   them from the coordinates.
 - `--slump-test yes` on any of the four gives the days sites that test every load's slump (BD-116). `rules` says so in
