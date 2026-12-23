@@ -19,7 +19,15 @@ bun run trees    # paint the bark and leaves of every species into media/trees
 bun run deploy   # wasm, art, build, test, then src/publish.ts
 ```
 
-Run `bun run wasm` again whenever `crates/` or `registries/` changes. The site offers only the commands the compiled engine knows, so a new one appears by itself after that. The counts on the page (commands, refusals, tests, lines, forecasts) are read from the repository at build time. The numbers written into sentences are checked by `src/copy.test.ts`.
+`bun run wasm` compiles the last commit, never a file that is still being edited, and `--commit <commit>` picks another. It lays the sources out in a folder of their own and lets cargo build there, which `rch` hands to a build machine. When the queue is long, take the steps one at a time:
+
+```sh
+bun engine/build.ts --sources <new folder> --commit <commit>
+cd <new folder> && cargo build -j 1 --release --locked --target wasm32-wasip1
+bun engine/build.ts --from <new folder>     # back in web/: shrinks the module and notes the commit in engine/dist
+```
+
+Build again whenever `crates/` or `registries/` changes. The site offers only the commands the compiled engine knows, so a new one appears by itself after that. The counts on the page (commands, refusals, tests, lines, forecasts) are read from the repository at build time. The numbers written into sentences are checked by `src/copy.test.ts`.
 
 `PART="WebKit figures" bun run smoke` runs only the parts whose names begin that way, so that several can run side by side. `OUT_DIR` sends a build to another folder, and `ONLY=bridges,cubic` builds a front page with just those panels on it.
 
@@ -62,6 +70,8 @@ The page's own thread builds nothing in 3D and draws nothing in 3D, so scrolling
 - Trees out of view are left out one by one (`models/culled.ts`), and still parts that share a material are drawn together (`models/gather.ts`).
 - A device that can't keep up gets fewer pixels and keeps every part.
 - A phone starts on the half-size leaf pictures. The full ones come when a tree is first seen from close by (`late` in `models/trees.ts`).
+- A mixer truck comes at four levels: `full` (253,000 triangles), `middle` (161,000), `near` (29,000) for a phone that comes close, and `light` (14,000) for one far off. `near` leaves off the small parts but keeps every curve round. The levels are in `models/pump-parts.ts`.
+- A lab may report its readings as often as it likes. `client/labs.ts` passes on one every 120 ms, the first at once, so a gauge beside the scene and a label in it show the same moment.
 - Until a scene is ready its place holds a photograph of its first moment, taken by `art/still.ts` with the same camera. The scene fades in over it, so nothing jumps. Take the photograph again after changing how a scene opens.
 - Sections far below are laid out one per frame. Their lists and text fields wait in templates until then (`client/later.ts`), because a browser measures every field on the page for autofill and would lay out all those sections to do it. `client/place.ts` brings a reader back to the same spot after a reload.
 
@@ -77,6 +87,8 @@ A 3D figure returns what the scene needs from `scene`, and has a panel in `src/p
 
 Five scenes live by the compiled physics: `plant`, `pour`, `crossing`, `mixer` and `kiln`. Their sections in `src/home.ts` start with `moves &&`, so the page leaves them out until `physics/out/motion.wasm` exists, and the sections number themselves. When it does, take their photos with `bun src/art/still.ts plant pour crossing mixer kiln`; the check fails while one is missing.
 
+`haul` waits for the engine in the same way. A figure can name the command it `needs`, and the page, the tests and the smoke run leave it out until the compiled engine knows that command.
+
 Then photograph its first moment with `bun src/art/still.ts <name>`, and build again. `bun src/look.ts <name> out.png '{"view":"room"}'` shows any state of it without the rest of the page. `bun src/art/shoot.ts kiln card:load` redraws only the chapter pictures and cards named.
 
 ## Public records
@@ -85,11 +97,18 @@ Then photograph its first moment with `bun src/art/still.ts <name>`, and build a
 | --- | --- |
 | Bridges | FHWA National Bridge Inventory; PennDOT bridge positions; US Census roads and rivers; USGS elevation and lidar; FEMA and Oak Ridge building outlines |
 | Cement plants | USGS Minerals Yearbook 2023, table 5; EPA Greenhouse Gas Reporting Program, subpart H, 2023; NOAA relief, US Census and Natural Earth for the land |
+| Least haul of cement | `archive/twin/haul.json`: USGS Mineral Industry Surveys and Minerals Yearbook, January to August 2026; MSHA mine positions; Census county populations, and the towns that customs districts are named for |
 | Cement prices | USGS Minerals Yearbook 2023, table 11 |
 | Cylinder tests | ACI 318's two acceptance rules, worked out by `fconc`; [NRMCA's CIP 35](https://www.nrmca.org/wp-content/uploads/2021/01/35pr.pdf) for the scatter between cylinders |
 | Forecasts | The repository's own registered forecasts, and USGS Mineral Industry Surveys |
 
 `src/records.ts` and `data/make.py` name the address of each set.
+
+## How the haul is drawn
+
+`twin haul` finds the shortest way to move the country’s cement and proves that no plan beats it. It prints what each origin ships and what one more tonne there would save, and leaves out who supplies which county. `src/client/labs/haul-plan.ts` works that out from the proof: a county is supplied only by origins whose distance and saving add up to the least, and where several do, the tonnes that each one ships settle the shares. `src/copy.test.ts` holds the result to the engine’s answer, to the tonne for every origin and to the printed tenth of a kilometre for the mean.
+
+Each light in the scene is 1,000 tonnes. All fly at one speed and leave evenly over the cycle, so the number in the air at any moment is the haul itself.
 
 ## What the page may claim
 
