@@ -4,6 +4,7 @@ import "./keep";
 import "./leaves";
 import { type Lab, stageOn } from "./labs/stage";
 import type { ToRoom } from "./link";
+import { sure } from "./sure";
 
 /** Between two readings that a lab passes on to the page, ms: faster than this nobody can read them. */
 const READ = 100;
@@ -27,7 +28,7 @@ export async function openLab(name: string, canvas: OffscreenCanvas | HTMLCanvas
     }, READ);
   };
   try {
-    const { default: build } = await labs[name]!();
+    const { default: build } = await sure(labs[name]!);
     const made = await build(stage, (values) => stage.say({ choose: values }), tell);
     if (newest) made.update(newest.scene);
     lab = made;

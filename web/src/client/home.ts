@@ -6,7 +6,9 @@ import { chrome } from "./chrome";
 import { start } from "./figure";
 import { startMachine } from "./machine";
 import { morning } from "./morning";
+import { field, fields } from "./later";
 import { comeBack } from "./place";
+import { sure } from "./sure";
 
 declare const REFUSALS: string;
 
@@ -17,6 +19,8 @@ const opening = named || document.body.dataset.start;
 if (!comeBack() && opening) {
   const target = document.getElementById(opening);
   if (target) {
+    // What the reader is about to see is whole from its first moment.
+    for (const s of [...document.querySelectorAll(".sec")].filter((s) => s.contains(target) || target.contains(s) || target.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING).slice(0, 2)) fields(s);
     if (!named) history.scrollRestoration = "manual";
     const pin = () => target.scrollIntoView({ block: "start", behavior: "instant" });
     const grown = new ResizeObserver(pin);
@@ -28,14 +32,27 @@ if (!comeBack() && opening) {
 }
 
 /* ---------- Figures ---------- */
+/** The last button pressed in a figure that was not listening yet. It is pressed again as soon as the figure is. */
+const pressed = new Map<Element, HTMLElement>();
+addEventListener(
+  "click",
+  (e) => {
+    const button = (e.target as Element).closest<HTMLElement>("button[data-key], [data-set]");
+    const fig = button?.closest<HTMLElement>("[data-fig], [data-machine]");
+    if (button && fig && fig.dataset.ready === undefined) pressed.set(fig, button);
+  },
+  { capture: true },
+);
 const near = new IntersectionObserver(
   (entries) => {
     for (const e of entries) {
       if (!e.isIntersecting) continue;
       near.unobserve(e.target);
+      fields(e.target as HTMLElement);
       const el = e.target as HTMLElement;
       const { fig, machine } = el.dataset;
-      (machine ? machines[machine]!().then((m) => startMachine(el, m.default)) : figures[fig!]!().then((m) => start(el, m.default)))
+      (machine ? sure(machines[machine]!).then((m) => startMachine(el, m.default)) : sure(figures[fig!]!).then((m) => start(el, m.default)))
+        .then(() => pressed.get(el)?.click())
         .catch((error) => console.error(`${machine ?? fig} did not start`, error));
     }
   },
@@ -44,7 +61,7 @@ const near = new IntersectionObserver(
 for (const el of document.querySelectorAll("[data-fig], [data-machine]")) near.observe(el);
 
 /* ---------- Every refusal: the squares and the search over them ---------- */
-const box = document.querySelector<HTMLInputElement>("[data-refusal-search]");
+const box = field<HTMLInputElement>("[data-refusal-search]");
 const list = document.querySelector<HTMLElement>("[data-refusal-list]");
 const count = document.querySelector<HTMLElement>("[data-refusal-count]");
 const atlas = document.querySelector<HTMLElement>("[data-atlas]");

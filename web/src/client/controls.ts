@@ -52,3 +52,11 @@ export function controls(root: HTMLElement, spec: Controlled, state: Record<stri
   });
   return put;
 }
+
+/** Takes over what a reader set, or the browser put back after a reload, before the panel was listening. */
+export function takeOver(root: HTMLElement, put: Put) {
+  const set: Record<string, string> = {};
+  for (const el of root.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input[data-key], select[data-key]"))
+    if (el instanceof HTMLInputElement ? el.value !== el.defaultValue : !el.selectedOptions[0]?.defaultSelected) set[el.dataset.key!] = el.value;
+  if (Object.keys(set).length) put(set);
+}

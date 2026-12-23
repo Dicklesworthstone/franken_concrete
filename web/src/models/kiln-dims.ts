@@ -69,6 +69,8 @@ export const KILN = {
 
 /** The angle the axis lies at. */
 export const TILT = Math.asin(KILN.slope);
+/** Its length as the page counts it, whole feet. */
+export const FEET = Math.round(KILN.length / 0.3048);
 /** Radius to the outside of the pads under a ring. */
 export const PAD_R = KILN.bore / 2 + KILN.ring.plate + KILN.ring.padT;
 export const RING_BORE = PAD_R + KILN.gap / 2;

@@ -1,4 +1,6 @@
 /** What every page has around it: the header that follows the reader, the menu, the search, and panels coming in. */
+import { fields, layOut } from "./later";
+
 declare const SEARCH: string;
 
 /** Something the search can find: what kind of thing, its name, a line about it, and where it is. */
@@ -36,14 +38,16 @@ export function chrome() {
   const lay = () => {
     const next = waiting.shift();
     if (!next) return spy();
-    next.classList.add("laid");
+    layOut(next);
     requestAnimationFrame(() => setTimeout(lay));
   };
   requestAnimationFrame(() => setTimeout(lay));
+  // A reader can scroll faster than that. The browser says when a section comes near.
+  addEventListener("contentvisibilityautostatechange", (e) => (e as ContentVisibilityAutoStateChangeEvent).skipped || fields(e.target as HTMLElement));
   // Whoever follows a link before that is done lands where it points: the rest gets its height at once.
   addEventListener("hashchange", () => {
     if (!waiting.length) return;
-    for (const el of waiting.splice(0)) el.classList.add("laid");
+    for (const el of waiting.splice(0)) layOut(el);
     document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
   });
 

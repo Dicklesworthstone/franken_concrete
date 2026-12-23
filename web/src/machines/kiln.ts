@@ -5,7 +5,7 @@
  */
 import { chart, fmt, trace } from "../figures/lib";
 import { COOLER, COOLER_AREA, LAYER_SPEED } from "../models/cooler-dims";
-import { CREEP, KILN, RATIO, TILT, bedHalfAngle, insideRadius } from "../models/kiln-dims";
+import { CREEP, FEET, KILN, RATIO, TILT, bedHalfAngle, insideRadius } from "../models/kiln-dims";
 import { TOWER } from "../models/preheater-dims";
 import { records } from "../records";
 import { facts, gauges, headline, machine } from "./lib";
@@ -58,7 +58,6 @@ const alite = along(list(record.reacted.alite));
 export const FOOT = 0.3048;
 const TON = 907.18474;
 const HP = 745.7;
-export const FEET = Math.round(KILN.length / FOOT);
 const metres = Array.from({ length: KILN.length }, (_, i) => insideRadius(i + 0.5));
 const bore = (2 * metres.reduce((a, r) => a + r, 0)) / KILN.length;
 /** Square metres of the bore, on average. */

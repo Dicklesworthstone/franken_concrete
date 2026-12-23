@@ -1,6 +1,6 @@
 /** Brings a figure that the build already drew to life: its controls, its command line, and the engine behind both. */
 import { clamp, redraw, tables, type Ask, type Figure, type Shot, type Tables } from "../figures/lib";
-import { controls } from "./controls";
+import { controls, takeOver } from "./controls";
 import { wrapped } from "./command";
 import { ask, crew, warm } from "./engine";
 import "./keep";
@@ -140,4 +140,5 @@ export function start(root: HTMLElement, spec: Figure) {
       .catch((error) => console.warn(`The ${root.dataset.fig} stage did not open`, error));
   }
   root.dataset.ready = "";
+  takeOver(root, set);
 }

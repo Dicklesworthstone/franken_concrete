@@ -5,6 +5,7 @@
  */
 import type { Layout, ToPage, ToRoom } from "./link";
 import { onHidden, page } from "./page";
+import { sure } from "./sure";
 
 declare const DRAWER: string;
 declare const GROWER: string;
@@ -46,26 +47,42 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
   const send = (m: ToRoom) => port.postMessage(m);
 
   /* ---------- Labels ---------- */
-  const labels: { el: HTMLElement; lift: number }[] = [];
+  interface Label {
+    el: HTMLElement;
+    lift: number;
+    x: number;
+    y: number;
+    shown: boolean;
+    size: [width: number, height: number];
+  }
+  const labels: Label[] = [];
+  let wide = Infinity;
+  // The room leaves out a label that would cross the edge, but hears of longer words a little late. Here they are known at once.
+  const show = ({ el, x, y, shown, size: [w, h] }: Label) => void (el.style.opacity = shown && x - w / 2 >= 0 && x + w / 2 <= wide && y - h >= 0 ? "1" : "0");
   const relabel = ({ labels: fresh, count }: Extract<ToPage, { labels: unknown }>) => {
     while (labels.length > count) labels.pop()!.el.remove();
     const measure: [number, number][] = [];
     for (const l of fresh) {
-      const { el } = (labels[l.i] ??= { el: tags.appendChild(document.createElement("span")), lift: -1 });
+      const { el } = (labels[l.i] ??= { el: tags.appendChild(document.createElement("span")), lift: -1, x: 0, y: 0, shown: false, size: [0, 0] });
       if (el.className !== l.cls) el.className = l.cls;
       el.innerHTML = l.html;
       if (l.measure) measure.push([l.i, l.words]);
     }
     // Measuring makes the browser lay the page out, so it is done once for all of them, and only for words of a new length.
-    if (measure.length) send({ sizes: measure.map(([i, words]) => [i, words, labels[i]!.el.offsetWidth, labels[i]!.el.offsetHeight]) });
+    if (!measure.length) return;
+    for (const [i] of measure) labels[i]!.size = [labels[i]!.el.offsetWidth, labels[i]!.el.offsetHeight];
+    for (const [i] of measure) show(labels[i]!);
+    send({ sizes: measure.map(([i, words]) => [i, words, ...labels[i]!.size]) });
   };
   const put = (spots: Float32Array) => {
     for (let i = 0; i < labels.length && i * 4 < spots.length; i++) {
-      const { style } = labels[i]!.el;
+      const l = labels[i]!;
+      const { style } = l.el;
       const [x, y, lift, shown] = [spots[i * 4]!, spots[i * 4 + 1]!, spots[i * 4 + 2]!, spots[i * 4 + 3]!];
       style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-100%)`;
-      if (lift !== labels[i]!.lift) style.setProperty("--drop", `${(labels[i]!.lift = lift).toFixed(1)}px`);
-      style.opacity = shown ? "1" : "0";
+      if (lift !== l.lift) style.setProperty("--drop", `${(l.lift = lift).toFixed(1)}px`);
+      [l.x, l.y, l.shown] = [x, y, !!shown];
+      show(l);
     }
   };
 
@@ -97,6 +114,7 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
         .map((c) => ({ left: c.left - box.left, top: c.top - box.top, right: c.right - box.left, bottom: c.bottom - box.top })),
       ...(stage.dataset.frame ? { frame: stage.dataset.frame.split(" ").map(Number) as Layout["frame"] } : {}),
     };
+    wide = layout.width;
     send({ layout });
   };
   const grown = new ResizeObserver(lay);
@@ -135,7 +153,7 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
     const away = canvas.transferControlToOffscreen();
     worker.postMessage({ open: name, canvas: away, port: far }, [away, far]);
   } else {
-    const { openLab } = await import("./labs");
+    const { openLab } = await sure(() => import("./labs"));
     void openLab(name, canvas, far);
   }
   await opened;

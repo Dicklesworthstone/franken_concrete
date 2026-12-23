@@ -8,7 +8,7 @@
  *   bun run physics                  # needs a FrankenSim checkout beside this repository
  *   bun src/physics-build.ts <file>  # from a module that cargo has already built
  */
-import { mkdirSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { open, packSlumps, type SlumpRun } from "./client/physics";
 
@@ -28,6 +28,10 @@ const [raw, wasm] = [join(out, "motion_bg.wasm"), join(out, "motion.wasm")];
 const features = ["bulk-memory", "sign-ext", "nontrapping-float-to-int", "mutable-globals", "reference-types", "multivalue"];
 run(["wasm-opt", "-O3", ...features.map((f) => `--enable-${f}`), "--strip-debug", "--strip-producers", raw, "-o", wasm]);
 rmSync(raw);
+// What it was built from, where a snapshot made by physics/snapshot.ts says so.
+const [sources, kept] = [resolve(module, "../../../../sources.json"), join(out, "sources.json")];
+rmSync(kept, { force: true });
+if (existsSync(sources)) copyFileSync(sources, kept);
 console.log(`motion.wasm: ${(statSync(wasm).size / 1024).toFixed(0)} KB, ${(Bun.gzipSync(await Bun.file(wasm).bytes()).length / 1024).toFixed(0)} KB gzipped`);
 
 if (!process.argv.includes("--slump")) process.exit(0);

@@ -1,4 +1,4 @@
-import { FEET } from "../machines/kiln";
+import { FEET } from "../models/kiln-dims";
 import { choose, machineLab, slide, toggle, when } from "../parts";
 
 export default () =>

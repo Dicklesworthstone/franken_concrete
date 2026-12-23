@@ -5,11 +5,12 @@
  *
  *   bun run smoke                     the build in out/
  *   bun run smoke https://…           a site that is already up
+ *   PART="WebKit figures" bun run smoke   only the jobs whose names begin so, to run parts side by side
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { chromium, webkit, type Browser, type BrowserContextOptions, type Page } from "playwright-core";
+import { chromium, webkit, type Browser, type BrowserContextOptions, type Locator, type Page } from "playwright-core";
 import { fixtures } from "./data";
 import { serve } from "./serve";
 
@@ -30,6 +31,7 @@ async function visit(browser: Browser, name: string, path: string, options: Brow
   page.setDefaultTimeout(30_000);
   const asked: string[] = [];
   page.on("pageerror", (e) => faults.push(`${name}: ${e.message}`));
+  page.on("crash", () => faults.push(`${name} ${path}: the page crashed`));
   page.on("console", (m) => m.type() === "error" && faults.push(`${name}: console: ${m.text().slice(0, 200)}`));
   page.on("request", (r) => {
     asked.push(r.url());
@@ -67,33 +69,63 @@ async function work(page: Page, name: string, id: string) {
     expect(seen.wide <= 1, `${name} ${id}: ${seen.wide}px too wide after ${what}`);
     expect(!seen.cut.length, `${name} ${id}: labels cut off after ${what}: ${seen.cut.join(", ")}`);
   };
-  for (const range of await fig.locator("input[type=range]").all()) {
-    const label = await range.evaluate((el) => (el as HTMLInputElement).dataset.key);
+  const slide = async (range: Locator, key: string) => {
     const was = await range.inputValue();
     await range.focus();
-    for (const key of ["Home", "End"]) {
-      await range.press(key);
-      await settle(`${label} ${key}`);
+    for (const end of ["Home", "End"]) {
+      await range.press(end);
+      await settle(`${key} ${end}`);
     }
     await range.evaluate((el, v) => (((el as HTMLInputElement).value = v), el.dispatchEvent(new Event("input", { bubbles: true }))), was);
-    await settle(`${label} back`);
-  }
-  for (const button of await fig.locator("button[data-key]").all()) {
+    await settle(`${key} back`);
+  };
+  const press = async (button: Locator) => {
     await button.click();
     await settle(`${await button.textContent()}`);
-  }
-  for (const select of await fig.locator("select").all())
+  };
+  const pick = async (select: Locator) => {
     for (const option of await select.locator("option").evaluateAll((all) => all.map((o) => (o as HTMLOptionElement).value))) {
       await select.selectOption(option);
       await settle(`choosing ${option}`);
     }
+  };
+  // Many controls show only in some views, so each is worked once, as soon as it shows. Sliders go first and the views last.
+  const worked = new Set<string>();
+  const controls = () =>
+    fig.evaluate((el) =>
+      ["input[type=range]", "button:not([data-key=view])", "select", "button[data-key=view]"].flatMap((kind) =>
+        [...el.querySelectorAll<HTMLElement>(kind)]
+          .filter((c) => c.dataset.key)
+          .map((c) => ({ kind, key: c.dataset.key!, at: `${kind}[data-key="${c.dataset.key}"]${c.dataset.value === undefined ? "" : `[data-value="${c.dataset.value}"]`}`, shows: c.checkVisibility() })),
+      ),
+    );
+  for (;;) {
+    const next = (await controls()).find((c) => c.shows && !worked.has(c.at));
+    if (!next) break;
+    worked.add(next.at);
+    const control = fig.locator(next.at);
+    if (next.kind === "select") await pick(control);
+    else if (next.kind.startsWith("button")) await press(control);
+    else await slide(control, next.key);
+  }
+  const never = (await controls()).filter((c) => !worked.has(c.at));
+  expect(!never.length, `${name} ${id}: controls that no view shows: ${never.map((c) => c.at).join(", ")}`);
+  // A machine draws by itself and asks the engine from its stage.
+  if (MACHINES.includes(id)) return;
   expect(/ran here in/.test((await fig.locator("[data-exit]").textContent()) ?? ""), `${name} ${id}: the engine never ran in the page`);
 }
 
 const FIGURES = ["rescue", "bridges", "cubic", "country", "tape", "repair", "day", "bridge", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
 /** The ones with a scene to drag around in. */
-const LABS = ["bridges", "cubic", "country"];
-const third = (k: number) => FIGURES.filter((_, i) => i % 3 === k);
+/** The scenes that need the physics module, which a build without it leaves out. */
+const MOVING = ["crossing", "mixer", "plant", "pour", "kiln"];
+const front = await fetch(`${base}/`).then((r) => r.text());
+const moving = MOVING.filter((id) => front.includes(`id="fig-${id}"`));
+if (moving.length < MOVING.length) notes.push(`Not on this page, for want of the physics module: ${MOVING.filter((id) => !moving.includes(id)).join(", ")}`);
+expect(!moving.length || moving.length === MOVING.length, `the page has only some of the moving scenes: ${moving.join(", ")}`);
+const MACHINES = ["breaks", ...moving];
+const LABS = ["bridges", "cubic", "country", ...MACHINES];
+const third = (k: number) => [...FIGURES, ...MACHINES].filter((_, i) => i % 3 === k);
 const figures = (k: number) => async (browser: Browser, name: string) => {
   const v = await visit(browser, name, "/", k === 1 ? PHONE : DESK);
   for (const id of third(k)) await work(v.page, name, id);
@@ -125,6 +157,8 @@ async function morning(browser: Browser, name: string) {
   // Refusal search, by number, by word, and with nothing to find.
   const search = page.locator("[data-refusal-search]");
   const count = page.locator("[data-refusal-count]");
+  // The mouse still lies where the last switch was, and scrolling can bring a square of the atlas under it.
+  await page.mouse.move(2, 450);
   await search.fill("105");
   await page.waitForFunction(() => /of \d+/.test(document.querySelector("[data-refusal-count]")!.textContent!));
   expect(/FCONC-REF-105/.test((await page.locator("[data-refusal-list]").textContent()) ?? ""), `${name}: searching 105 misses it`);
@@ -133,6 +167,11 @@ async function morning(browser: Browser, name: string) {
   await search.fill("");
   await page.waitForFunction(() => /Six/.test(document.querySelector("[data-refusal-count]")!.textContent!));
   expect(await count.isVisible(), `${name}: the refusal count went away`);
+  // Pointing at a square shows its refusal for as long as the mouse is on it.
+  await page.locator("[data-atlas] [data-ref='105']").hover();
+  await page.waitForFunction(() => /pointing at/.test(document.querySelector("[data-refusal-count]")!.textContent!) && /FCONC-REF-105/.test(document.querySelector("[data-refusal-list]")!.textContent!));
+  await page.mouse.move(2, 450);
+  await page.waitForFunction(() => /Six/.test(document.querySelector("[data-refusal-count]")!.textContent!));
   // A square of the atlas shows its refusal.
   await page.locator("[data-atlas] [data-ref='104']").click();
   await page.waitForFunction(() => /FCONC-REF-104/.test(document.querySelector("[data-refusal-list]")!.textContent!));
@@ -177,6 +216,7 @@ async function labs(browser: Browser, name: string) {
     ["bridges", /51 of 204 bridges/],
     ["cubic", /\$54\.76 is the least/],
     ["country", /Bloomsdale, MO made 3\.57 to 3\.95/],
+    ["breaks", /700 psi of margin over 4,000/],
   ];
   for (const [id, text] of opens) {
     await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
@@ -280,11 +320,33 @@ async function shape(browser: Browser, name: string, path: string, width: number
   await v.done();
 }
 
+/** What a reader sets before a figure is listening counts as soon as it is. */
+async function hasty(browser: Browser, name: string) {
+  const v = await visit(browser, name, "/", PHONE);
+  const { page } = v;
+  await page.waitForSelector("#fig-cubic select", { state: "attached" });
+  const said = (id: string) => page.locator(`#fig-${id} [data-say]`).textContent();
+  const was = { cubic: await said("cubic"), dependence: await said("dependence") };
+  const listening = await page.evaluate(() => {
+    const list = document.querySelector<HTMLSelectElement>("#fig-cubic select")!;
+    list.selectedIndex = 3;
+    list.dispatchEvent(new Event("change", { bubbles: true }));
+    document.querySelector<HTMLElement>("#fig-dependence button[data-value='0.85']")!.click();
+    return ["cubic", "dependence"].filter((id) => document.querySelector<HTMLElement>(`#fig-${id}`)!.dataset.ready !== undefined);
+  });
+  expect(!listening.length, `${name}: ${listening} listened already, so this checked nothing`);
+  for (const id of ["cubic", "dependence"] as const) {
+    await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
+    await page.waitForFunction(([i, before]) => document.querySelector(`#fig-${i} [data-say]`)!.textContent !== before, [id, was[id]] as const, { timeout: 15_000 }).catch(() => faults.push(`${name}: ${id} forgot what was set before it was listening`));
+  }
+  await v.done();
+}
+
 /** Without scripts the page still shows every figure's real result; with reduced motion nothing animates by itself. */
 async function quiet(browser: Browser, name: string) {
   const bare = await visit(browser, `${name} without scripts`, "/", { ...DESK, javaScriptEnabled: false });
   const says = await bare.page.locator(".fig [data-say]").allTextContents();
-  expect(says.length === FIGURES.length && says.every((s) => s.trim().length > 20), `${name}: without scripts a figure is empty`);
+  expect(says.length === FIGURES.length + MACHINES.length && says.every((s) => s.trim().length > 20), `${name}: without scripts a figure is empty`);
   await bare.done();
   const frames = async (page: Page) =>
     page.evaluate(async () => {
@@ -296,6 +358,8 @@ async function quiet(browser: Browser, name: string) {
       return n;
     });
   const still = await visit(browser, `${name} reduced motion`, "/", { ...DESK, reducedMotion: "reduce" });
+  // Building the page is not animating. What counts is what goes on once everything stands.
+  await still.page.waitForFunction(() => document.querySelector("[data-stage].live") && !document.querySelector(".sec:not(.laid)")).catch(() => notes.push(`${name}: the page was still being built when it was watched`));
   await still.page.waitForTimeout(2500);
   expect((await frames(still.page)) <= 1, `${name}: something animates under reduced motion`);
   await still.done();
@@ -380,13 +444,18 @@ const began = performance.now();
 const jobs: [string, () => Promise<void>][] = [];
 for (const [name, b] of browsers) {
   for (const k of [0, 1, 2]) jobs.push([`${name} figures ${k}`, () => figures(k)(b, name)]);
-  jobs.push([`${name} morning`, () => morning(b, name)], [`${name} labs`, () => labs(b, name)], [`${name} terminal`, () => terminal(b, name)], [`${name} quiet`, () => quiet(b, name)], [`${name} ways`, () => ways(b, name)]);
+  jobs.push([`${name} morning`, () => morning(b, name)], [`${name} labs`, () => labs(b, name)], [`${name} hasty`, () => hasty(b, name)], [`${name} terminal`, () => terminal(b, name)], [`${name} quiet`, () => quiet(b, name)], [`${name} ways`, () => ways(b, name)]);
   for (const path of ["/", "/terminal/", "/404.html"]) for (const width of [320, 390, 768, 1024, 1440]) jobs.push([`${name} ${path} ${width}`, () => shape(b, name, path, width, width < 800)]);
 }
+let over = false;
+for (const [name, b] of browsers) b.on("disconnected", () => over || faults.push(`${name}: the browser itself ended, which no page does`));
+const part = process.env.PART;
+if (part) jobs.splice(0, jobs.length, ...jobs.filter(([n]) => n.startsWith(part)));
 const lanes = Array.from({ length: 8 }, async () => {
-  for (let j; (j = jobs.shift()); ) await j[1]().catch((e) => faults.push(`${j![0]}: ${String(e.message).split("\n")[0]}`));
+  for (let j; (j = jobs.shift()); ) await j[1]().catch((e) => faults.push(`${j![0]}: ${String(e.message).split("\n").slice(0, 3).join(" ")}${/smoke\.ts:\d+/.exec(String(e.stack))?.[0].replace("smoke.ts:", ", line ") ?? ""}`));
 });
 await Promise.all(lanes);
+over = true;
 await Promise.all(browsers.map(([, b]) => b.close()));
 await server?.stop(true);
 for (const n of notes) console.log(`  · ${n}`);

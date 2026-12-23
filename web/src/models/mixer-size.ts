@@ -10,6 +10,8 @@
  *   apart, pitched 18 to 20 degrees at the front and 12 to 14 at the back (the same patent, on the usual double helix).
  * - Main chute 63 1/2 in long, 32 in wide at the top and 20 in at the mouth (Blue Book, chutes, part 440.82295).
  * - Drum drive: 62,000 N·m at the drum, tilted up to 20 degrees (ZF Ecomix II CML 10, agg-net.com).
+ * - Turning: typically clockwise seen from behind while it mixes (pavementinteractive.org, rigid pavement truck types).
+ *   Patent EP 2 783 745 B1 describes a drum that mixes the other way round.
  * - Weight: 73,280 lb on four axles (75 Pa.C.S. 4941); a 10.5 cu yd mixer weighs about 27,000 lb empty
  *   (constructionequipment.com, Terex Advance FDC300).
  * The drum's length and tilt follow from these: it must hold 497 cu ft in that shape, and 11 cu yd below its lip.

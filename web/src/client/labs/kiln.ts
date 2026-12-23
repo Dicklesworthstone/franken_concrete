@@ -3,9 +3,10 @@
  * geared to the kiln's speed and to what it makes. Metres, clinker moving to +x.
  */
 import * as THREE from "three";
-import { bedC, FEET, FOOT, gasC, pace, shellC, type Now, type State, type View } from "../../machines/kiln";
+import { bedC, FOOT, gasC, pace, shellC, type Now, type State, type View } from "../../machines/kiln";
 import { COOLER, coolerAt, makeCooler } from "../../models/cooler";
 import { CUT, KILN, axisY, insideRadius, kilnInSteps, lineX } from "../../models/kiln";
+import { FEET } from "../../models/kiln-dims";
 import { coarse, fromAfar, settle } from "../../models/kiln-parts";
 import { STEPS } from "../../models/kiln-heat";
 import type { Weather } from "../../models/light";

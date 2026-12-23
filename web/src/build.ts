@@ -15,7 +15,7 @@ import { tables, type Ask, type Figure } from "./figures/lib";
 import { chapters, hero, home, nav } from "./home";
 import { origin, shell, type Picture, type Shell } from "./layout";
 import type { Machine } from "./machines/lib";
-import { machines, stills } from "./parts";
+import { machines, moves, stills } from "./parts";
 import { records } from "./records";
 import { calm, play } from "./scenarios/day";
 import { worked, type Worked } from "./tables";
@@ -187,7 +187,6 @@ const [mover] = await bundle(["physics-worker.ts"], {}, false);
 
 /* ---------- The physics ---------- */
 const motion = join(root, "physics/out");
-const moves = existsSync(join(motion, "motion.wasm"));
 if (!moves) console.warn("physics/out/motion.wasm is missing, so every machine on this build stands still: run `bun run physics`.");
 /** Its script, its module and its worker, where `client/physics.ts` looks for them. */
 const physics = moves

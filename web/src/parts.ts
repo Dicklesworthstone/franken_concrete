@@ -1,4 +1,6 @@
 /** The page's building blocks: titles, sections, and the panel around every live figure. */
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { wrapped } from "./client/command";
 import { applies } from "./client/controls";
 import type { Figure, Shot } from "./figures/lib";
@@ -33,10 +35,18 @@ export const range = (key: string, label: string, min: number, max: number, step
 export const choose = (key: string, label: string, options: [value: string, text: string][], on: string) =>
   `<div class="choose" role="group" aria-label="${escape(label)}">${options.map(([v, text]) => `<button type="button" data-key="${key}" data-value="${v}" aria-pressed="${v === on}">${escape(text)}</button>`).join("")}</div>`;
 export const toggle = (key: string, label: string, on: boolean) => `<button type="button" class="toggle" data-key="${key}" aria-pressed="${on}"><i></i>${escape(label)}</button>`;
+/**
+ * A list or a text field far down the page. When a page has loaded, the browser measures every one for filling in forms,
+ * and lays out the sections around them one after the other to do so, which held a phone up for a third of a second.
+ * So they wait in a template until their section is laid out (`client/place.ts`).
+ */
+export const later = (field: string) => `<template data-field>${field}</template><noscript>${field}</noscript>`;
 export const select = (key: string, label: string, options: Record<string, string> | string[], on: string | number) =>
-  `<label class="select"><span>${escape(label)}</span><select data-key="${key}">${Object.entries(options)
-    .map(([v, text]) => `<option value="${v}"${v === String(on) ? " selected" : ""}>${escape(text)}</option>`)
-    .join("")}</select></label>`;
+  `<label class="select"><span>${escape(label)}</span>${later(
+    `<select data-key="${key}">${Object.entries(options)
+      .map(([v, text]) => `<option value="${v}"${v === String(on) ? " selected" : ""}>${escape(text)}</option>`)
+      .join("")}</select>`,
+  )}</label>`;
 
 /* ---------- Figures ---------- */
 /** What a figure showed when the build ran the engine for it. */
@@ -101,6 +111,8 @@ export function lab(o: { name: string; todo: string; controls: string; source: s
 ${footer(s, o.source)}<script type="application/json" data-scene>${embedded(s.scene ?? null)}</script></figure>`;
 }
 /** A machine that runs on the physics, in the same frame as a lab. `source` says what is computed and where the numbers come from. */
+/** Whether the machines can move: `bun run physics` has built their physics. A scene that lives by it stays off the page until then. */
+export const moves = existsSync(join(import.meta.dir, "../physics/out/motion.wasm"));
 export function machineLab(o: { name: string; todo: string; controls: string; source: string; alt: string }) {
   const m = machines.get(o.name);
   if (!m) throw Error(`No machine called ${o.name}`);
@@ -124,15 +136,19 @@ export interface Chapter {
   label: string;
   title: string;
   lede: string;
-  jumps: [id: string, text: string][];
-  sections: string;
+  /** `false` leaves one out. */
+  jumps: ([id: string, text: string] | false)[];
+  /** In order, which is how they get their numbers. `false` leaves one out. */
+  sections: (string | false)[];
 }
+/** Where a section's number goes. */
+const NUMBER = "<!--number-->";
 export const chapter = (c: Chapter) => `<div class="chapter" data-chapter="${c.id}">
-<section class="opener" id="${c.id}" aria-labelledby="${c.id}-title"><img class="art" src="/media/art/${c.id}.webp" width="1600" height="1000" alt="" loading="lazy" decoding="async"><i class="cast" aria-hidden="true">${c.number}</i><div class="wrap"><p class="kick"><i class="joint"></i>${escape(c.label)}</p><h2 id="${c.id}-title">${title(c.title)}</h2><p class="lede">${copy(c.lede)}</p><div class="jumps">${c.jumps.map(([id, text]) => `<a href="#${id}">${escape(text)}</a>`).join("")}</div></div></section>
-${c.sections}</div>`;
+<section class="opener" id="${c.id}" aria-labelledby="${c.id}-title"><img class="art" src="/media/art/${c.id}.webp" width="1600" height="1000" alt="" loading="lazy" decoding="async"><i class="cast" aria-hidden="true">${c.number}</i><div class="wrap"><p class="kick"><i class="joint"></i>${escape(c.label)}</p><h2 id="${c.id}-title">${title(c.title)}</h2><p class="lede">${copy(c.lede)}</p><div class="jumps">${c.jumps.filter((j) => j !== false).map(([id, text]) => `<a href="#${id}">${escape(text)}</a>`).join("")}</div></div></section>
+${c.sections.filter((s) => s !== false).map((s, i) => s.replace(NUMBER, `${c.number}.${i + 1}`)).join("")}</div>`;
 
 export function section(o: { id: string; verb: string; title: string; text: string; body: string; to?: string; lead?: boolean }) {
-  return `<section class="sec${o.lead ? " lead" : ""}" id="${o.id}" aria-labelledby="${o.id}-title"><div class="wrap"><div class="head"><p class="micro tint">${escape(o.verb)}</p><h3 id="${o.id}-title">${title(o.title)}</h3><p>${copy(o.text)}</p>${
+  return `<section class="sec${o.lead ? " lead" : ""}" id="${o.id}" aria-labelledby="${o.id}-title"><div class="wrap"><div class="head"><p class="micro tint">${NUMBER} · ${escape(o.verb)}</p><h3 id="${o.id}-title">${title(o.title)}</h3><p>${copy(o.text)}</p>${
     o.to ? `<a class="more" href="${o.to}">Run it yourself${icon("right")}</a>` : ""
   }</div>${o.body}</div></section>`;
 }

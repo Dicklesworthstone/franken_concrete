@@ -1,7 +1,7 @@
 /** Brings a machine that the build drew to life: its controls, its stage, and the gauges the stage reports. */
 import { redraw } from "../figures/lib";
 import type { Machine } from "../machines/lib";
-import { controls } from "./controls";
+import { controls, takeOver } from "./controls";
 import { type Opened, openStage } from "./stages";
 
 /** Between two readings of the gauges, ms: faster than this nobody can read them. */
@@ -44,4 +44,5 @@ export function startMachine(root: HTMLElement, spec: Machine) {
     // Without 3D the picture stays.
     .catch((error) => console.warn(`The ${root.dataset.machine} stage did not open`, error));
   root.dataset.ready = "";
+  takeOver(root, put);
 }

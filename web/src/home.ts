@@ -8,11 +8,16 @@ import { lanes as lanesOf, summary, yardbar } from "./figures/day";
 import { CLASSES, VIA } from "./figures/evidence";
 import { placeName } from "./figures/tape";
 import { planUrl, repo } from "./layout";
-import { chapter, choose, figure, icon, lab, panel, pickOne, section, select, slide, title, toggle } from "./parts";
+import { chapter, choose, figure, icon, lab, later, moves, panel, pickOne, section, select, slide, title, toggle } from "./parts";
 import breaksPanel from "./panels/breaks";
 import bridgesPanel from "./panels/bridges";
 import countryPanel from "./panels/country";
+import crossingPanel from "./panels/crossing";
 import cubicPanel from "./panels/cubic";
+import kilnPanel from "./panels/kiln";
+import mixerPanel from "./panels/mixer";
+import plantPanel from "./panels/plant";
+import pourPanel from "./panels/pour";
 import { refusalRow } from "./refusal";
 import { clock, type Played } from "./scenarios/day";
 import type { Worked } from "./tables";
@@ -65,7 +70,7 @@ const facts = () =>
 
 const refusalList = () => {
   const first = ["101", "103", "104", "105", "107", "131"].map((c) => refusals.find((r) => r.code === `FCONC-REF-${c}`)!);
-  return `<div class="lookup">${atlas()}<div class="refusals" id="refusals"><label class="search"><span class="sr">Search all ${refusals.length} refusals</span>${icon("search")}<input type="search" data-refusal-search placeholder="Try water, permit or 105" autocomplete="off" spellcheck="false"></label><p class="count" data-refusal-count aria-live="polite">Six of the ones a dispatcher would meet first</p><ul data-refusal-list tabindex="0" aria-label="Refusals">${first.map((r) => refusalRow([r.code, r.name, r.meaning, r.fix, r.planned ? 1 : 0])).join("")}</ul></div></div>`;
+  return `<div class="lookup">${atlas()}<div class="refusals" id="refusals"><label class="search"><span class="sr">Search all ${refusals.length} refusals</span>${icon("search")}${later(`<input type="search" data-refusal-search placeholder="Try water, permit or 105" autocomplete="off" spellcheck="false">`)}</label><p class="count" data-refusal-count aria-live="polite">Six of the ones a dispatcher would meet first</p><ul data-refusal-list tabindex="0" aria-label="Refusals">${first.map((r) => refusalRow([r.code, r.name, r.meaning, r.fix, r.planned ? 1 : 0])).join("")}</ul></div></div>`;
 };
 
 export function home(calm: Played, broken: Played, worked: Worked) {
@@ -79,12 +84,12 @@ ${chapter({
   label: dispatch.label,
   title: dispatch.headline,
   lede: "Book whole pours against plants, pumps and trucks. Then add the outage, the slow batch and the lapsed permit, and see what the day costs.",
-  jumps: [["rescue", "Save the morning"], ["simulate", "The day, minute by minute"], ["schedule", "One trade that saves a pour"]],
-  sections:
+  jumps: [["rescue", "Save the morning"], ["simulate", "The day, minute by minute"], moves && ["plant", "Load a truck"], ["schedule", "One trade that saves a pour"], moves && ["pour", "Run the pour"]],
+  sections: [
     section({
       id: "rescue",
       lead: true,
-      verb: "1.1 · dispatch economics",
+      verb: "dispatch economics",
       title: "It played 96 mornings *to save this one*.",
       text: "The county posts a bridge overnight, and the plan that was fine yesterday now loses two trucks’ worth of work. An agent can try every road, truck and start time against the real engine before the first batch drops. Press a button and watch it happen in this tab.",
       to: tryIt("dispatch economics"),
@@ -95,10 +100,10 @@ ${chapter({
         controls: choose("what", "What goes wrong", [["bridge", "Bridge posted"], ["plant", "And the plant down 20 min"], ["driver", "And a driver near 14 hours"]], "bridge"),
         note: "Priced under an example contract: $3 a minute late, $900 for a load that never comes, and $40 plus $60 a yard for concrete brought back. Load in your own terms and it prices those.",
       }),
-    }) +
+    }),
     section({
       id: "simulate",
-      verb: "1.2 · dispatch economics",
+      verb: "dispatch economics",
       title: "One held truck can *lose two pours*.",
       text: "Post the bridge and Truck 2 never leaves with the footing. It is still full an hour later, when the deck needs it for a third load.",
       to: tryIt("dispatch economics"),
@@ -109,10 +114,19 @@ ${chapter({
         controls: `${slide("day", "outage", "Plant down", 0, 60, 5)}${slide("day", "slow", "Slow batching", 0, 12, 1)}<div class="toggles">${toggle("posted", "Posted bridge", false)}${toggle("permit", "Permit lapses 07:30", false)}${toggle("driver", "Driver near 14 hours", false)}</div>`,
         note: "The driver check runs before batching, so a driver short on hours costs a trip and no concrete. Look for the bright row on the map: with 8 more minutes a batch, the plant stops between two batches and no truck is caught full.",
       }),
-    }) +
+    }),
+    moves &&
+      section({
+        id: "plant",
+        verb: "mix solve",
+        title: "Every load starts *on the scales*.",
+        text: "The plant weighs stone, sand, cement, fly ash and water for each truck, then feeds them into a turning drum. Pick 3 to 11 yards and follow the batch from the bins to the truck. Wet the sand, and the plant weighs out more of it and adds less water, so the concrete stays the same.",
+        to: tryIt("mix solve"),
+        body: plantPanel(),
+      }),
     section({
       id: "schedule",
-      verb: "1.3 · dispatch plan",
+      verb: "dispatch plan",
       title: "The first job booked can *block a better morning*.",
       text: "Two jobs want the same truck and pump. Booked in order, the 16-yard deck takes the early slot and the 7-yard footing is turned away. The repair pass finds the one move that fits both.",
       to: tryIt("dispatch plan"),
@@ -123,6 +137,15 @@ ${chapter({
         note: "The engine also tried every combination on this board. The quick repair found the best one there is.",
       }),
     }),
+    moves &&
+      section({
+        id: "pour",
+        verb: "the pour",
+        title: "This is what *the schedule is for*.",
+        text: "A pump feeds the deck through a folding boom while a tower crane carries buckets to the core. Set the pump’s pace, press the deck to move the hose, or fly the crane’s hook. FrankenSim works out how the boom droops and how the load swings while you do it.",
+        body: pourPanel(),
+      }),
+  ],
 })}
 
 ${chapter({
@@ -131,27 +154,35 @@ ${chapter({
   label: load.label,
   title: load.headline,
   lede: "Audit the measured weight against every limit on that road, and the driver’s record against the federal rules. If the scale leaves any doubt, the load is held.",
-  jumps: [["bridges", "204 real bridges"], ["rules", "Six rules, one truck"], ["weight", "Weight and axles"], ["hours", "Driver hours"]],
-  sections:
+  jumps: [["bridges", "204 real bridges"], moves && ["crossing", "Cross one"], ["rules", "Six rules, one truck"], ["weight", "Weight and axles"], moves && ["mixer", "Inside the mixer"], ["hours", "Driver hours"]],
+  sections: [
     section({
       id: "bridges",
       lead: true,
-      verb: "2.1 · load limits",
+      verb: "load limits",
       title: "One truck. 204 bridges. *One call*.",
       text: "This is the middle of Pittsburgh, built from public records: the real ground, the real rivers and the federal ratings of 204 bridges. Load the truck and the engine checks it against all of them at once.",
       to: tryIt("load limits"),
       body: bridgesPanel(),
-    }) +
+    }),
+    moves &&
+      section({
+        id: "crossing",
+        verb: "one bridge, up close",
+        title: "See what a loaded mixer *does to a bridge*.",
+        text: "The Smithfield Street Bridge has crossed the Monongahela since 1883, on two spans of 360 feet. Send a mixer over it with up to 11 yards aboard. FrankenSim computes how the trusses bend and how the truck rides its springs, step by step, and you can draw the bending up to 200 times larger to see its shape.",
+        body: crossingPanel(),
+      }),
     section({
       id: "rules",
-      verb: "2.2 · six checks",
+      verb: "six checks",
       title: "A loaded truck answers to *six rules at once*.",
       text: "The answers sit in a batch panel, a truck scale, a permit PDF and a driver’s log. The engine reads them together, at the minute the truck is ready to leave.",
       body: panel({ todo: "Where each rule bites", chip: "Six questions, one truck", body: rules() }),
-    }) +
+    }),
     section({
       id: "weight",
-      verb: "2.3 · load limits",
+      verb: "load limits",
       title: "Spread the axles and the same truck *is legal again*.",
       text: "The federal bridge formula allows more weight when the axles stand further apart. If the scale’s error band crosses the limit, the load is held until somebody weighs it better.",
       to: tryIt("load limits"),
@@ -161,10 +192,18 @@ ${chapter({
         controls: `${choose("axles", "Axles", [["3", "3 axles"], ["4", "4 axles"], ["5", "5 axles"]], "4")}${slide("bridge", "spacing", "First to last axle", 18, 50, 1)}${slide("bridge", "yards", "Concrete aboard", 4, 11, 0.5)}`,
         note: "This chart is the outer-bridge rule. The same command takes axle, tandem, gross, posted, permit and drum limits, and reports every one that fails.",
       }),
-    }) +
+    }),
+    moves &&
+      section({
+        id: "mixer",
+        verb: "the truck",
+        title: "Look inside the drum *while it turns*.",
+        text: "Two spiral fins lift the concrete up one side and let it slide back over itself. Change the slump and it climbs higher or runs lower, because FrankenSim is computing the flow as you watch. Then take the truck over a bump and read each axle next to its federal limit.",
+        body: mixerPanel(),
+      }),
     section({
       id: "hours",
-      verb: "2.4 · driver clocks",
+      verb: "driver clocks",
       title: "Find out at breakfast that *the last run won’t fit*.",
       text: "Eleven hours at the wheel, a 14-hour window, a break after eight, and 60 or 70 hours a week. The planned shift goes in first, and the answer names the limit and the minute it breaks.",
       to: tryIt("driver clocks"),
@@ -175,6 +214,7 @@ ${chapter({
         note: "Ready-mix drivers have extra rules for waiting time and short-haul days. The command covers those too when the record supports them.",
       }),
     }),
+  ],
 })}
 
 ${chapter({
@@ -184,27 +224,27 @@ ${chapter({
   title: strength.headline,
   lede: "A mix has to average well above its specified strength, because some tests always come in low. The more they scatter, the higher the target, and cement is what gets you there.",
   jumps: [["yard", "One yard, taken apart"], ["breaks", "Break a cylinder"], ["margin", "What scatter costs"], ["drift", "Drift"], ["season", "Late lab reports"]],
-  sections:
+  sections: [
     section({
       id: "yard",
       lead: true,
-      verb: "3.1 · mix solve",
+      verb: "mix solve",
       title: "The cheapest yard that passes, *with proof*.",
       text: "Pick a district and the engine takes its real cement price, your quotes for slag and fly ash, and the water already sitting in your sand. It returns the least a yard can cost and a proof that nothing cheaper meets the specification.",
       to: tryIt("mix solve"),
       body: cubicPanel(),
-    }) +
+    }),
     section({
       id: "breaks",
-      verb: "3.2 · quality evaluate",
+      verb: "quality evaluate",
       title: "Break three cylinders and *see whether they pass*.",
       text: "Set the strength you promise and how far your tests scatter, then break the next three. The engine holds every result to both of ACI 318’s acceptance rules and works out the average your plant has to aim for.",
       to: tryIt("quality evaluate"),
       body: breaksPanel(),
-    }) +
+    }),
     section({
       id: "margin",
-      verb: "3.3 · mix compare",
+      verb: "mix compare",
       title: "Put a price on *the scatter in your tests*.",
       text: "In a [2026 industry benchmark](https://www.nrmca.org/wp-content/uploads/2026-NRMCA-Quality-benchmark-report.pdf), 51 companies averaged about 1,525 psi of margin where the ACI formula asked for about 693. Narrow the spread and the target falls, and the cement with it.",
       to: tryIt("mix compare"),
@@ -214,10 +254,10 @@ ${chapter({
         controls: `${slide("margin", "now", "Scatter today", 300, 900, 4)}${slide("margin", "then", "Steadier scatter", 300, 900, 4)}${slide("margin", "volume", "Concrete a year", 20, 1000, 20)}`,
         note: "Scatter is the standard deviation of 30 tests. The dots show where 30 results would fall on each curve. Put your own strength per pound and cement price in `compare.json` to see your plant’s number.",
       }),
-    }) +
+    }),
     section({
       id: "drift",
-      verb: "3.4 · mix match-risk",
+      verb: "mix match-risk",
       title: "The same scatter can hide *a very different risk*.",
       text: "Same average, same spread, same number of tests. ACI 318 judges a running average of three, so the drifting plant fails far more often at the same target.",
       to: tryIt("mix match-risk"),
@@ -228,10 +268,10 @@ ${chapter({
         controls: choose("target", "Pass rate", [["0.85", "85%"], ["0.95", "95%"], ["0.99", "99%"], ["0.999", "99.9%"]], "0.99"),
         note: "Swap in the pattern from your own plant and the odds come back as exact fractions.",
       }),
-    }) +
+    }),
     section({
       id: "season",
-      verb: "3.5 · quality season",
+      verb: "quality season",
       title: "One late lab report can turn *two problems into one*.",
       text: "Test 4 goes missing at the lab, and the results either side of it open two cases. On day 17 the report arrives and joins them. The engine merges the cases and keeps the history of both.",
       to: tryIt("quality season"),
@@ -242,6 +282,7 @@ ${chapter({
         note: "The season doesn’t close when casting stops. It stays open until every registered test has reported or is on record as overdue.",
       }),
     }),
+  ],
 })}
 
 ${chapter({
@@ -250,11 +291,20 @@ ${chapter({
   label: kiln.label,
   title: kiln.headline,
   lede: "Blend quarry lots to the lowest cost that keeps the chemistry in its window on every assay. Then follow the carbon from the rock to the stack.",
-  jumps: [["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"]],
-  sections:
+  jumps: [moves && ["kiln-line", "Inside a kiln"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"]],
+  sections: [
+    moves &&
+      section({
+        id: "kiln-line",
+        lead: true,
+        verb: "the kiln",
+        title: "Open a kiln *and follow the heat*.",
+        text: "Raw meal drops through the tower, burns in a turning steel tube and leaves as clinker. Walk along the bed and read how hot it gets at every foot. Look at the drive, where a 21-tooth pinion turns a 172-tooth ring gear, or at the nodules, where a grain solver works out every one as it tumbles.",
+        body: kilnPanel(),
+      }),
     section({
       id: "rawmix",
-      verb: "4.1 · rawmix solve",
+      verb: "rawmix solve",
       title: "Some mornings *no blend works*, and it can prove it.",
       text: "Two assays of one quarry rarely agree, so a blend has to land inside the window on both lines at once. When one does, you also get a proof that nothing cheaper exists.",
       to: tryIt("rawmix solve"),
@@ -264,10 +314,10 @@ ${chapter({
         controls: `${slide("rawmix", "lime", "Limestone", 6, 20, 1)}${slide("rawmix", "corr", "Corrective", 6, 20, 1)}${slide("rawmix", "low", "Lime saturation", 60, 95, 1)}`,
         note: "Load your own lots and assays. The window covers the silica and alumina ratios too.",
       }),
-    }) +
+    }),
     section({
       id: "calcine",
-      verb: "4.2 · kiln calcine",
+      verb: "kiln calcine",
       title: "Most of the carbon *is in the rock*.",
       text: "Heat limestone and it splits into lime and carbon dioxide. The gas is about 44% of the weight, whatever fuel you burn. What comes out adds up to what went in, down to the last digit.",
       to: tryIt("kiln calcine"),
@@ -278,6 +328,7 @@ ${chapter({
         note: "Fuel comes on top, and at most plants it adds less than the rock does.",
       }),
     }),
+  ],
 })}
 
 ${chapter({
@@ -287,19 +338,19 @@ ${chapter({
   title: market.headline,
   lede: "An idle hour at the plant can’t be sold later, so it has a price. And a published total says something exact about the plants inside it.",
   jumps: [["country", "90 real plants"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
-  sections:
+  sections: [
     section({
       id: "country",
       lead: true,
-      verb: "5.1 · twin bounds",
+      verb: "twin bounds",
       title: "What two public tables *prove about 90 plants*.",
       text: "USGS prints the clinker each district made in 2023. EPA prints the carbon dioxide each plant gave off. Neither says what one plant made. Put both into the engine and it works out exactly how far each plant can move, and where the two tables can’t both be right.",
       to: tryIt("twin bounds"),
       body: countryPanel(),
-    }) +
+    }),
     section({
       id: "reserve",
-      verb: "5.2 · market reserve",
+      verb: "market reserve",
       title: "Hold the plant for the bid, or *take the firm job*?",
       text: "A contractor offers $600 to keep 100 yards of capacity open for a job they may not win. A smaller job would take the slot today. Where the lines cross, the two are worth the same.",
       to: tryIt("market reserve"),
@@ -308,10 +359,10 @@ ${chapter({
         todo: "How likely is the bid? Drag across the chart",
         controls: `${slide("reserve", "p", "Chance the bid wins", 0, 100, 1)}${slide("reserve", "fee", "Fee to hold", 0, 2000, 50)}${slide("reserve", "firm", "Firm job’s margin", 1000, 6000, 100)}`,
       }),
-    }) +
+    }),
     section({
       id: "tape",
-      verb: "5.3 · forecast lanes",
+      verb: "forecast lanes",
       title: `${registrations} forecasts, filed *before the answers came out*.`,
       text: `Real forecasts of real government numbers, on the record. ${witnessed === registrations ? "An outside witness timestamped each one" : `An outside witness timestamped ${witnessed} of them`} before its cutoff, across ${series} series.`,
       to: tryIt("forecast lanes"),
@@ -330,6 +381,7 @@ ${chapter({
           foot: `<p class="fine">The rules for scoring them were filed with the forecasts, so the goalposts stay where they are.</p>`,
         }),
     }),
+  ],
 })}
 
 ${chapter({
@@ -339,10 +391,10 @@ ${chapter({
   title: proof.headline,
   lede: "The mix and raw mix solvers return a proof with every optimum. A separate checker goes over it in exact arithmetic and rejects anything that doesn’t add up.",
   jumps: [["check", "Tamper with an answer"], ["evidence", "What a guess can become"], ["refuse", "Every refusal"], ["agents", "An agent’s session"]],
-  sections:
+  sections: [
     section({
       id: "check",
-      verb: "6.1 · mix check",
+      verb: "mix check",
       title: "Change one number and *the checker finds it*.",
       text: "This is a real answer from `mix solve`: the cheapest cubic meter that meets a specification. Edit it the way a typo or a helpful colleague might.",
       to: tryIt("mix check"),
@@ -351,10 +403,10 @@ ${chapter({
         todo: "Pick what to change",
         controls: choose("edit", "Change", [["none", "Nothing"], ["cost", "Shave $1 off the cost"], ["cement", "Drop 1 kg of cement"], ["water", "Add 10 kg of water"], ["proof", "Edit the proof"]], "cost"),
       }),
-    }) +
+    }),
     section({
       id: "evidence",
-      verb: "6.2 · evidence derive",
+      verb: "evidence derive",
       title: "A guess stays *a guess*, however much arithmetic follows.",
       text: "Combine a scale reading with an assumption and the result is an assumption. No later step can promote it. The grid shows every pair.",
       to: tryIt("evidence derive"),
@@ -363,23 +415,24 @@ ${chapter({
         todo: "Combine two numbers, or pick a square",
         controls: `${select("a", "First number", CLASSES, "Measured")}${select("b", "Second number", CLASSES, "Assumed")}${select("via", "What you do with them", VIA, "arithmetic")}`,
       }),
-    }) +
+    }),
     section({
       id: "refuse",
-      verb: "6.3 · refusal explain",
+      verb: "refusal explain",
       title: "When the answer is no, it *names the rule*.",
       text: `${refusals.length} refusals, each with its own number and name. A script can branch on the number, and a person can read the rule.`,
       to: tryIt("refusal explain"),
       body: panel({ todo: "Pick a square, or search", chip: `${refusals.length} in force`, body: refusalList() }),
-    }) +
+    }),
     section({
       id: "agents",
-      verb: "6.4 · capabilities",
+      verb: "capabilities",
       title: "Made for *an agent to drive*.",
       text: "Every command prints one JSON object with the same 14 fields. The exit code separates a refusal from a mistake, and exact numbers travel as strings.",
       to: tryIt("capabilities"),
       body: panel({ todo: "Four turns, recorded from the engine", chip: "Answers shortened", body: session(worked.session) }),
     }),
+  ],
 })}
 
 <section class="band" id="ideas" data-chapter="proof"><div class="wrap"><h2>${title("Two centuries of good ideas, *poured into one engine*.")}</h2><p class="lede">Each of these lives in its own textbook, statute or software package. Here they share one set of units, one kind of exact number and one way of saying no.</p>${ideas()}</div></section>

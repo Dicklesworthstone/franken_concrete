@@ -7,7 +7,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
-const out = join(root, "out");
+const out = resolve(root, process.env.OUT_DIR ?? "out");
 const problems: string[] = [];
 
 const walk = (dir: string): string[] =>
