@@ -331,6 +331,9 @@ fn forecast_lanes_exposes_the_verified_build_snapshot() {
     assert_eq!(lanes[0].get("lane"), Some(&Json::str("RL-CON-01")));
     assert_eq!(lanes[8].get("lane"), Some(&Json::str("RL-CON-BID-01")));
     assert_eq!(lanes[8].get("role"), Some(&Json::str("experimental")));
+    let sealed = lanes[8].get("day1").unwrap().get("record").unwrap();
+    assert_eq!(sealed.get("witness_status"), Some(&Json::str("Witnessed")));
+    assert_eq!(sealed.get("registration").unwrap().get("alpha_i"), Some(&Json::str("1/120")));
     for lane in &lanes[..3] {
         let day1 = lane.get("day1").unwrap();
         let record = day1.get("record").unwrap();

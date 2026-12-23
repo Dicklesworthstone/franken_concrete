@@ -1836,7 +1836,7 @@ days, and one that reads a quarter of them within 30; three honest dispatchers n
 - `fconc twin air`: the inspections, stack tests, violations and penalties that EPA's ICIS-Air holds for 95 of the 100
   cement plants.
 - `tools/week1/bids_preledger.py`: a new forecast lane, RL-CON-BID-01, on what California pays for concrete in place.
-  January 2027 is registered and timestamped for six groups of items.
+  January 2027 is registered and timestamped for six groups of items. The lane's test was sealed before that month.
 - `fconc twin weather`: the hours of 2023 that NOAA's nearest complete station measured for 99 of those cement plants,
   and how fast fresh concrete would dry in each. `fconc gym loads` can put a toy day in that air.
 - `workers/fsim/`: a kiln model with its lining fitted on one real kiln and tested blind on another (82 °C too cold at

@@ -11,6 +11,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import bids_preledger
+import bids_testspec
 import day1_testspec
 import mis_poll
 import settle
@@ -19,6 +20,7 @@ import witness
 bids_preledger.join(witness)
 ARCHIVE = HERE.parents[1] / "archive/forecasts"
 CATALOG = ARCHIVE / "lanes.json"
+SEALS = {seal.TAPE.name: seal for seal in (day1_testspec, bids_testspec)}  # the tapes that hold sealed tests
 
 # Plan §10.5. Lane membership in the plan is distinct from having a committed tape.
 LANES = {
@@ -95,12 +97,13 @@ def catalog(directory):
     epoch = dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc)
     through = epoch
     for tape in tapes:
-        is_day1 = tape.name == day1_testspec.TAPE.name
+        seal = SEALS.get(tape.name)
+        is_day1 = seal is not None
         if is_day1:
             root = directory.resolve().parent.parent
-            if root / day1_testspec.TAPE != tape.resolve():
+            if root / seal.TAPE != tape.resolve():
                 raise ValueError("Day-1 evidence must be under archive/forecasts with its bound inputs")
-            rows = day1_testspec.read_tape(tape, root=root)
+            rows = seal.read_tape(tape, root=root)
             if any("size_receipt" in row["registration"] for row in rows.values()):
                 if day1_testspec.sha((root / day1_testspec.HARNESS).read_bytes()) != day1_testspec.HARNESS_SHA256:
                     raise ValueError("Day-1 size harness differs from its sealed digest")
@@ -145,7 +148,8 @@ def catalog(directory):
             if lane not in LANES or reg["counted"] not in {"Unwitnessed", "Late"}:
                 raise ValueError(f"unsupported lane or inference evidence on {tape.name}; review the catalog reader")
             receipt, spec = reg["size_receipt"], reg.get("test_spec")
-            if (receipt is None) != (spec is None) or (spec is not None and lane not in day1_testspec.TESTED):
+            if (receipt is None) != (spec is None) or (
+                    spec is not None and not any(lane in s.TESTED for s in SEALS.values())):
                 raise ValueError(f"unsupported inference evidence on {tape.name}")
             # Different procedures may reference the same size rehearsal. Keep their registrations separate.
             groups[(lane, protocol, reg["build_sha256"], witness.canonical([receipt, spec]))].append(

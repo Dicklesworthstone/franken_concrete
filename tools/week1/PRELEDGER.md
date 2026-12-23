@@ -288,8 +288,16 @@ Both protocols state a range, unlike the other lanes, whose baselines are single
 - the baseline says "no change", give or take the usual miss;
 - the candidate shifts that by half of what all groups drifted in the last six months.
 
-On past months the candidate won by 1.2%, 1.9 standard errors, as the best of eight rules tried. It may well show
-nothing. A test specification (α = 0.025/3) is not sealed for this lane, so nothing it does counts as skill yet.
+On past months the candidate won by 1.2%, 1.9 standard errors, as the best of eight rules tried.
+
+`bids_testspec.py` sealed the lane's test on 2026-12-23, before its first month: the primary lanes' design at
+α = 0.025/3, in a family with the other two IW-11 lanes. The owner ruled that design for the primary lanes, not for
+this one, and the record says so. The seal has its own tape, `archive/forecasts/day1-iw11.jsonl`.
+
+The test will most likely settle nothing. A lead of 0.3 SD a month would pass it in at most 4 of 100 tries, and over
+the 274 months since 2004 the lead was 0.12 SD. `record` binds every registration from February 2027 on to that test.
+January's came before the seal and counts zero. `xtask check-fcst` holds its rule for the primary lanes only; this
+lane's checks are `bids_testspec.py verify --rerun` and `forecast_lanes.py --check`.
 
 Once a month, after about the 18th, one capture serves both the next registration and the outcome of the month that
 ended 45 days ago:

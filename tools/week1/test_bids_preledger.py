@@ -210,7 +210,7 @@ class Life(Same):
         cls.input = b.publish(*cls.known, **cls.where, now=lambda: pl.instant("2026-08-20T17:10:00Z"))[0]
         cls.load = staticmethod(functools.partial(b.load_snapshot, **cls.where))
         cls.added = b.append(cls.tape, cls.input, cls.TARGET, lambda: pl.instant("2026-08-20T18:00:00Z"),
-                             load=cls.load)
+                             load=cls.load, day1=False)
         cls.rows = b.read_tape(cls.tape, cls.load)
 
     def test_the_forecasts_equal_a_second_calculation(self):
@@ -226,10 +226,10 @@ class Life(Same):
             return pl.instant("2026-08-21T10:00:00Z")
 
         # A second run adds nothing, and another input for the same month is refused.
-        self.assertEqual(b.append(self.tape, self.input, self.TARGET, clock, load=self.load), 0)
+        self.assertEqual(b.append(self.tape, self.input, self.TARGET, clock, load=self.load, day1=False), 0)
         other, _ = b.publish(*planted("2026-08-21T09:00:00Z", "2026-08-01"), **self.where, now=clock)
         with self.assertRaisesRegex(pl.Refusal, "already registered"):
-            b.append(self.tape, other, self.TARGET, clock, load=self.load)
+            b.append(self.tape, other, self.TARGET, clock, load=self.load, day1=False)
 
     def settle(self, now):
         states = {r["sha256"]: ("Witnessed", "2026-08-20T18:01:00Z") for r in self.rows.values()}

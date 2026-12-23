@@ -116,8 +116,8 @@ pub fn inventory_counts(inventory: &Json) -> Result<BTreeMap<String, (u64, u64)>
 }
 
 /// The registration tapes under `dir`, by file name, sorted: `*.jsonl` files that are not witness files and whose
-/// rows are not Day-1 test specifications (schema `FCST-DAY1-1`). Listed independently of the script, so a tape the
-/// script skipped is missing from its plants.
+/// rows are not sealed test specifications (a schema that begins `FCST-DAY1-`). Listed independently of the script,
+/// so a tape the script skipped is missing from its plants.
 pub fn registration_tapes(dir: &std::path::Path) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     for entry in std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
@@ -129,7 +129,8 @@ pub fn registration_tapes(dir: &std::path::Path) -> Result<Vec<String>, String> 
         let text = std::fs::read_to_string(&path).map_err(|e| format!("{name}: {e}"))?;
         let Some(first) = text.lines().next() else { continue };
         let row = Json::parse(&super::fsize_gate::quote_floats(first)).map_err(|e| format!("{name}: {e}"))?;
-        if row.get("registration").and_then(|r| r.get("schema")) != Some(&Json::str("FCST-DAY1-1")) {
+        let schema = row.get("registration").and_then(|r| r.get("schema"));
+        if !matches!(schema, Some(Json::Str(s)) if s.starts_with("FCST-DAY1-")) {
             out.push(name);
         }
     }

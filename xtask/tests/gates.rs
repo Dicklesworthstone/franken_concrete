@@ -2042,7 +2042,7 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
         "rl-con-08.jsonl",
         "rl-con-bid-01.jsonl",
     ];
-    assert_eq!(tapes, names_of(&seven), "day1.jsonl holds test specifications, not registrations");
+    assert_eq!(tapes, names_of(&seven), "the two day1 tapes hold test specifications, not registrations");
     let real = run_script(&root()).unwrap();
     let run = check_anchor(&inventory, &tapes, "python3", &Ok(real.clone()));
     assert!(run.violations.is_empty(), "{:?}", run.violations);

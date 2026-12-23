@@ -30,8 +30,9 @@ they state a range.
 
 A group without 19 outcomes in the 48 months before is not registered. The cutoff is the start of the target month
 (UTC), before any of its bids is opened. The outcome is read from the first capture asked for 45 days or more after
-the month's end, because Caltrans posts openings about two weeks late. Rows are Unwitnessed or Late, with no size
-receipt, so the skill count is 0. The tape engine (replay, complete batches, atomic append) is mis_preledger.py's.
+the month's end, because Caltrans posts openings about two weeks late. Rows are Unwitnessed or Late, and the skill
+count is 0. January 2027 was registered before the lane had a test. Every later row carries the test that
+bids_testspec.py sealed. The tape engine (replay, complete batches, atomic append) is mis_preledger.py's.
 
 A snapshot holds the pages' addresses, times and digests and the text of every row. The pages themselves are not
 kept: each holds a person's e-mail address.
@@ -63,11 +64,15 @@ def _load(name, folder=HERE):
 
 msha = _load("msha_preledger")
 bt = _load("bids_table", HERE.parent / "twin")
+ts = _load("bids_testspec")
 mis = msha.mis
 pl = mis.pl
 Refusal, sha, canonical, instant, stamp, month = pl.Refusal, pl.sha, pl.canonical, pl.instant, pl.stamp, pl.month
 
 LANE, SOURCE = "RL-CON-BID-01", "DOT-CA-BIDS"
+# mis_preledger.py looks both up when it binds a row to its lane's sealed test. RL-CON-08, which shares this copy of
+# it, has no test to bind.
+mis.LANES, pl.day1_timeline = {**mis.LANES, LANE: ()}, ts.timeline
 DRIFT = "bids-half-drift-6m-v1"
 ZERO = "bids-null0-usual-miss-v1"
 SCHEMA = "bid-snapshot/1"
@@ -358,12 +363,12 @@ def editions(target, series, snapshot, *, root, manifest, now):
 
 
 def join(witness):
-    """Let a witness module read this lane's tape.
+    """Let a witness module read this lane's tape and its sealed test.
 
     witness.py's bytes are part of the primary lanes' version digest, so a new lane in its table would look like a new
     forecaster on RL-CON-01, 02 and 03."""
     witness.READERS.setdefault(LANE, Path(__file__).name)
-    return witness
+    return ts.join(witness)
 
 
 def build_digest():
@@ -374,11 +379,13 @@ def build_digest():
 
 
 def read_tape(path, load):
-    return mis.read_tape(path, load, registrations)
+    return mis.read_tape(path, load, registrations, authority=ts.timeline)
 
 
-def append(tape, snapshot, target, now, *, load=load_snapshot):
-    return mis.append(tape, LANE, snapshot, target, now, load=load, regs=registrations, build=build_digest())
+def append(tape, snapshot, target, now, *, load=load_snapshot, day1=True):
+    """Register a month. With `day1`, each row carries the lane's sealed test, which must be in force by then."""
+    return mis.append(tape, LANE, snapshot, target, now, load=load, regs=registrations, build=build_digest(),
+                      day1=day1)
 
 
 def main():
@@ -389,7 +396,7 @@ def main():
     ask.add_argument("folder", type=Path, help="a new folder for the pages")
     store = sub.add_parser("keep", help="store the rows of fetched pages as a snapshot")
     store.add_argument("folder", type=Path)
-    write = sub.add_parser("record", help="record two uncounted forecast protocols for every qualifying group")
+    write = sub.add_parser("record", help="record two forecast protocols for every qualifying group, with the sealed test")
     write.add_argument("--target", required=True, help="the month after the snapshot was asked for (YYYY-MM)")
     write.add_argument("--snapshot", required=True, help="SHA-256 of a snapshot in the capture manifest")
     write.add_argument("tape", type=Path)
