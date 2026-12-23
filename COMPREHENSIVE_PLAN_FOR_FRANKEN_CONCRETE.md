@@ -15652,9 +15652,9 @@ connects something the plan already promises, or keeps evidence that cannot be c
 - **The green record.** `tools/head_green.py` exports the commit with `git archive` and sends it to one worker as one
   `rch` job, so uncommitted files cannot help it pass. The job runs, in order: the workspace build, each package's
   tests, clippy, `check-all`, the four gates of the dispatch day (`check-gym-loop`, `check-day-rules`,
-  `check-twin-load` and `check-day-ceiling`), the README's commands (§44.11), the generated-file check and every
-  Python test under `crates`, `planning` and `tools`. It records each step's exit code, test counts and log hash.
-  `xtask check-head-green` then judges the whole record on the worker.
+  `check-twin-load` and `check-day-ceiling`), `check-ot-egress`, the README's commands (§44.11), the generated-file
+  check and every Python test under `crates`, `planning` and `tools`. It records each step's exit code, test counts
+  and log hash. `xtask check-head-green` then judges the whole record on the worker.
 - **It reads `rch` correctly.** Only the outcome `refused` means that nothing started; the tool then asks again. A job
   cut off by a limit leaves its remaining steps `NotRun`, never a pass. Stopping the tool withdraws its request.
 - **Kept records.** `check-all` writes to `target/gate-records`, which git ignores, so no terminal record survives.
@@ -15823,6 +15823,14 @@ connects something the plan already promises, or keeps evidence that cannot be c
   out which states a power failure may leave after each step, and requires each of them to recover. It leaves out one
   kind of flush at a time to show that a missing one would be noticed. No real power is cut. FX-RESTORE-01 is still to
   do: it needs the certificates, a sealed key and an FA frontier.
+- **The proof that egress is unreachable is built** (GATE-OT-01 (c); `xtask check-ot-egress`, Linux only). Every
+  example of the verb registry runs in a sandbox where the kernel ends a program that opens a network socket. The
+  sandbox is `tools/no_network.py`, which anyone can put before a command. It holds an honest program, not a hostile
+  one: local sockets stay open for the sealer.
+- **That a mass cannot be compared with a ratio is tested** (GATE-CONS-01, FX-CONS-WATERDIM-01). Two examples in
+  `xtask/src/cons_gate.rs` differ in one argument. One must compile and the other must not.
+- **GATE-STACK-01 lacked nothing at M0.** The `sim_only` value and its refusal 401 were built on 2026-12-03, and
+  `check-stack` tests them. Only the registry still said they were missing.
 - **Closed too early.** Reopen GATE-CONTRACT-01 and GATE-TICKET-LIMIT-01 (they fail at b4231ae), GATE-DATA-01
   (§44.6), KILL-CONS-1 (the toy ledger reconciliation of §12.5 was never built; its test types in the answer) and
   GATE-ECON-01 (no verb reaches it).
@@ -16026,9 +16034,9 @@ connects something the plan already promises, or keeps evidence that cannot be c
 ### 44.14 Gates of the bridge
 
 - **GATE-HEAD-GREEN-01 (M0; every bead closure and milestone exit).** `tools/head_green.py` at one commit: build,
-  all workspace tests, clippy, the README's commands, generated files, `check-all` and the four gates of the dispatch
-  day all exit 0, with nonzero test counts for every crate that has tests. FX-HEAD-GREEN-01 plants the merge 276b06a
-  sealer and must fail; a refused remote run must record `NotRun`.
+  all workspace tests, clippy, the README's commands, generated files, `check-all`, the four gates of the dispatch day
+  and `check-ot-egress` all exit 0, with nonzero test counts for every crate that has tests. FX-HEAD-GREEN-01 plants
+  the merge 276b06a sealer and must fail; a refused remote run must record `NotRun`.
 - **GATE-REC-KEEP-01 (M0).** Every closed gate bead has a record under `archive/gate-records/` that
   `xtask check-rec-keep` recomputes from its run log. FX-REC-KEEP-01: a deleted, edited or wrong-commit record fails.
 - **GATE-TAPE-OPS-01 (M0, then every month).** Over the calendar window, each lane act is `Done` inside its window

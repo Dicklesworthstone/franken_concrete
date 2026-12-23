@@ -37,14 +37,15 @@
 //! `check-twin-table` (GATE-TWIN-TABLE-01), `check-twin-term`
 //! (GATE-TWIN-TERM-01), `check-snap` (GATE-SNAP-01, in part: ash, cement, trends, bids, air), `check-twin-wx`
 //! (GATE-TWIN-WX-01), `check-twin-haul` (GATE-TWIN-HAUL-01), `check-twin-rmx` (GATE-TWIN-RMX-01), `check-tape-settle`
-//! (GATE-TAPE-SETTLE-01) and `check-all`. Eight checks are not part of `check-all`:
+//! (GATE-TAPE-SETTLE-01) and `check-all`. Nine checks are not part of `check-all`:
 //! `check-head-green --run FILE --commit SHA` (GATE-HEAD-GREEN-01) judges a whole run that `tools/head_green.py`
 //! made, `check-all` included; `check-rec-keep` (GATE-REC-KEEP-01) checks the records kept from such runs;
 //! `check-tape-ops [--now UTC]` (GATE-TAPE-OPS-01) checks what the forecast tapes owe, which changes with the clock;
 //! `check-gym-loop` (GATE-LOOP-01) plays the 200 reported days of the first closed loop; `check-day-rules`
 //! (GATE-DSP-INVAR-01) runs the day engine's property tests, which take minutes; `check-twin-load`
 //! (GATE-TWIN-LOAD-01) runs the tests of each load's concrete, which compare it with the Python reference;
-//! `check-day-ceiling` (GATE-DSP-CEIL-01) checks the ceiling on what a dispatcher can earn; and
+//! `check-day-ceiling` (GATE-DSP-CEIL-01) checks the ceiling on what a dispatcher can earn; `check-ot-egress`
+//! (GATE-OT-01) runs every example of the registry without a network; and
 //! `check-seal-live` (GATE-SEAL-LIVE-01) attacks the sealer that another user runs, or records that nobody runs one.
 //! `--commit SHA` writes the commit id into each record as an input, which a kept record needs.
 //! `registries/gates.toml` says
@@ -71,7 +72,7 @@ const UNIT_TRIPS: u32 = 1_000_000;
 type Inputs = Vec<(String, Vec<u8>)>;
 
 const USAGE: &str = "usage: cargo run -p xtask -- \
-    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-mirror|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-twin-haul|check-twin-rmx|check-tape-settle|check-gym-loop|check-day-rules|check-twin-load|check-day-ceiling|check-seal-live|check-all|gen-refusals|gen-closure-table> \
+    <check-scope|check-contracts|check-layers|check-modules|check-refusals|check-ref-envelope|check-lifts|check-units|check-stable|check-fcr|check-criterion|check-obligations|check-tz|check-qty|check-ot-verbs|check-ot-crates|check-core-closure|check-ticket-limit|check-atlas-dag|check-fa-link|check-capsule|check-closure|check-fcst-size|check-flags|check-anchor|check-fcst|check-reg-notice|check-cons|check-post|check-kiln|check-score|check-claim|check-ledger|check-crash|check-conf|check-reg-tri|check-uu|check-determ|check-id-conf|check-twin-ident|check-qc-prot|check-post-03|check-stack|check-econ|check-runtime-ids|check-env|check-wire-lossless|check-fq-mass|check-fq-schema|check-suite-conf|check-rel-dsr|check-data-avail|check-data-rights|check-mirror|check-rights-ev|check-prov|check-twin-capm|check-qc-recomp|check-spec-exec|check-ms-dag|check-kill-coherence|check-numprof|check-sealer-isolation|check-data-rho|check-head-green|check-rec-keep|check-tape-ops|check-twin-table|check-twin-close|check-twin-term|check-snap|check-twin-wx|check-twin-haul|check-twin-rmx|check-tape-settle|check-gym-loop|check-day-rules|check-twin-load|check-day-ceiling|check-ot-egress|check-seal-live|check-all|gen-refusals|gen-closure-table> \
     [--records DIR] [--commit SHA] [--run FILE] [--now UTC] [--upstream DIR]";
 
 fn read_bytes(p: &Path) -> Result<Vec<u8>, String> {
@@ -202,6 +203,7 @@ fn run() -> Result<i32, String> {
         "check-day-rules" => &["check-day-rules"],
         "check-twin-load" => &["check-twin-load"],
         "check-day-ceiling" => &["check-day-ceiling"],
+        "check-ot-egress" => &["check-ot-egress"],
         "check-seal-live" => &["check-seal-live"],
         "check-all" => &[
             "check-scope",
@@ -360,7 +362,7 @@ fn run() -> Result<i32, String> {
             "check-obligations" => "GATE-QC-LB-01",
             "check-tz" => "GATE-TZ-01",
             "check-qty" => "GATE-QTY-EXACT-01",
-            "check-ot-verbs" | "check-ot-crates" => "GATE-OT-01",
+            "check-ot-verbs" | "check-ot-crates" | "check-ot-egress" => "GATE-OT-01",
             "check-core-closure" => "GATE-CORE-01",
             "check-ticket-limit" => "GATE-TICKET-LIMIT-01",
             "check-atlas-dag" => "GATE-ATLAS-DAG-01",
@@ -1203,6 +1205,25 @@ fn run() -> Result<i32, String> {
                 } else {
                     let began = std::time::Instant::now();
                     play_and_check(&|| began.elapsed().as_secs_f64())
+                }
+            }
+            ("check-ot-egress", _) => {
+                use xtask::ot_gate::{SANDBOX, check_ot_egress, run_examples, try_sandbox};
+                for p in [SANDBOX, "registries/verbs.toml", "Cargo.lock"] {
+                    inputs.push(input(&root, &root.join(p))?);
+                }
+                if cfg!(target_os = "linux") {
+                    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
+                    let build = ["build", "--locked", "-j", "1", "-p", "fconc-cli"];
+                    let built = std::process::Command::new(cargo).args(build).current_dir(&root).status();
+                    if !built.map_err(|e| format!("cargo could not start: {e}"))?.success() {
+                        return Err("fconc did not build".into());
+                    }
+                    let here = std::env::current_exe().map_err(|e| format!("this binary's path: {e}"))?;
+                    check_ot_egress(&try_sandbox(&root)?, &run_examples(&root, &here.with_file_name("fconc"))?)
+                } else {
+                    let not_run = Some("the sandbox needs a Linux kernel".to_owned());
+                    xtask::CheckRun { not_run, ..xtask::CheckRun::default() }
                 }
             }
             ("check-seal-live", _) => {

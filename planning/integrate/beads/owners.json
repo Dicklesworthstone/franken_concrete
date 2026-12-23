@@ -2125,9 +2125,9 @@
 "why": "shared terms: flag, claim"
 },
 "FCONC-REF-401": {
-"score": 22.75,
+"score": 26.75,
 "seed": "BD-006",
-"why": "4 ids near its mentions in the plan belong to it; shared terms: stack"
+"why": "5 ids near its mentions in the plan belong to it; shared terms: stack"
 },
 "FCONC-REF-402": {
 "score": 10,

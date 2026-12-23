@@ -17,7 +17,7 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
 `check-tape-settle` (GATE-TAPE-SETTLE-01), and `check-all`. Outside
 `check-all` are `check-head-green`, `check-rec-keep`, `check-tape-ops`, `check-gym-loop` (GATE-LOOP-01),
 `check-day-rules` (GATE-DSP-INVAR-01), `check-twin-load` (GATE-TWIN-LOAD-01),
-`check-day-ceiling` (GATE-DSP-CEIL-01) and `check-seal-live` (GATE-SEAL-LIVE-01).
+`check-day-ceiling` (GATE-DSP-CEIL-01), `check-ot-egress` (GATE-OT-01) and `check-seal-live` (GATE-SEAL-LIVE-01).
 `tools/head_green.py` runs the four of the dispatch day as steps of their own, so a green run has their records too.
 The last one exits 4 with the verdict `NotRun` while no other user runs a sealer for it. `check-atlas-dag` also checks
 `registries/solvers.toml` (`ADR-ATLAS-04`).
@@ -207,6 +207,10 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
       - Every compiled route has a registry row, and no row or action class lists `Real`.
     - `check-ot-crates` runs part (b): no `Cargo.lock` package carries an OT protocol name (INV-OT-2). It also
       fails on a network API (`std::net`, `TcpStream`, `UdpSocket` and the like) in fconc-* production code.
+    - `check-ot-egress` runs part (c)'s sandbox proof and needs Linux; elsewhere it records `NotRun`. Every example of
+      the registry runs on the real `fconc` under `tools/no_network.py`, where the kernel ends a program that opens a
+      socket other than a local one. None may be ended that way, and each must end as its registry row allows. Before
+      that, programs that do open a socket are tried in the same sandbox and must be ended.
 17. **GATE-CORE-01** (`check-core-closure`) reads `cargo metadata --locked --offline --filter-platform <triple>`
     for each target in `registries/closure.toml`. The atlas's core crates come from their `core` layer rows, and
     only those in the workspace are walked.

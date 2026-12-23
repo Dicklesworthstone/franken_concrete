@@ -1424,6 +1424,45 @@ fn gate_ot_01_crates_pass_and_planted_packages_are_named() {
     }
 }
 
+/// GATE-OT-01 (c): a command that opens a network socket, one that ends otherwise than its row allows, a sandbox that
+/// lets a socket through and a run of nothing are each named. On Linux the sandbox itself is tried here; the gate's own
+/// command then runs every example of the registry in it.
+#[test]
+fn gate_ot_01_egress_names_a_command_that_opens_a_socket() {
+    use xtask::ot_gate::{ENDED_BY_FILTER, Ended, Ran, SANDBOX, check_ot_egress, try_sandbox};
+    let ran = |what: &str, ended: Ended| Ran {
+        what: what.to_owned(),
+        expected: vec![Ended::Exit(0), Ended::Exit(4)],
+        ended,
+        said: String::new(),
+    };
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+    let trials = if cfg!(target_os = "linux") {
+        try_sandbox(root).unwrap()
+    } else {
+        vec![ran("a local socket", Ended::Exit(0))]
+    };
+    let run = check_ot_egress(&trials, &[ran("fconc a", Ended::Exit(0)), ran("fconc b", Ended::Exit(4))]);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let bad = [
+        ran("fconc a", Ended::Exit(0)),
+        ran("fconc calls home", Ended::Signal(ENDED_BY_FILTER)),
+        ran("fconc cannot read this", Ended::Exit(2)),
+        ran("fconc crashes", Ended::Signal(6)),
+    ];
+    let neg = check_ot_egress(&[ran("an internet socket", Ended::Exit(1))], &bad);
+    let got: Vec<_> = neg.violations.iter().map(|v| (v.name, v.detail.split(':').next().unwrap())).collect();
+    assert_eq!(got, [
+        ("SandboxDoesNotHold", "an internet socket"),
+        ("NetworkSocketOpened", "fconc calls home"),
+        ("ExampleNotRun", "fconc cannot read this"),
+        ("ExampleNotRun", "fconc crashes"),
+    ]);
+    assert_eq!(check_ot_egress(&trials, &[]).violations.len(), 1);
+    assert_eq!(check_ot_egress(&[], &bad[..1]).violations.len(), 1);
+    record_pair("GATE-OT-01", "gate-ot-01-egress", &[SANDBOX], &run, &neg);
+}
+
 /// A `cargo metadata` document for GATE-CORE-01 fixtures. Package ids are `name version`; `fconc-*` packages are
 /// workspace members, `*_derive` packages are proc macros, and `libsqlite3-sys` has `links = "sqlite3"`. Each package
 /// carries its resolved features. Edges are `(from, to, kind)` with kind `None`, `"build"` or `"dev"`.

@@ -14,13 +14,30 @@
 //! and 0 audit differences.
 //!
 //! Known answers: FX-CONS-CALC-01, and a second atomic-weight table that fails it; FX-CONS-CAPTURE-01 with its planted
-//! deletion; FX-CONS-SCALE-01 with its mass-from-nothing transition; the planted plug-account commits; the runtime
-//! half of FX-CONS-WATERDIM-01; FX-WATER-01..03; and FX-QTY-ALLOC-01 and FX-QTY-MOIST-01 through the observation
-//! audit (no physical residual, and 227 when a receipt is left unlinked).
+//! deletion; FX-CONS-SCALE-01 with its mass-from-nothing transition; the planted plug-account commits;
+//! FX-CONS-WATERDIM-01; FX-WATER-01..03; and FX-QTY-ALLOC-01 and FX-QTY-MOIST-01 through the observation audit (no
+//! physical residual, and 227 when a receipt is left unlinked).
 //!
-//! Not built here: the compile-time half of FX-CONS-WATERDIM-01 (a mass compared with a ratio does not type-check;
-//! that needs a compile-fail harness); P3C's `ElementalCarbon` states (no `CarbonState` type exists yet, so the
-//! capture compartments carry those names); and the M1 kernel leg (BD-085).
+//! FX-CONS-WATERDIM-01 has two halves. The gate computes `W_admitted ≤ r_max × M_cm`. That the old row, a mass compared
+//! with a ratio, is no program at all is shown by the two examples below, which the tests of this crate compile. They
+//! differ in the last argument only:
+//!
+//! ```
+//! use fconc_core::units::{Mass, Quantity, Rational};
+//! fn row(water: &Quantity<Mass>, cementitious: &Quantity<Mass>, _r_max: &Rational) -> bool {
+//!     water.try_cmp(cementitious).is_ok()
+//! }
+//! ```
+//!
+//! ```compile_fail
+//! use fconc_core::units::{Mass, Quantity, Rational};
+//! fn row(water: &Quantity<Mass>, _cementitious: &Quantity<Mass>, r_max: &Rational) -> bool {
+//!     water.try_cmp(r_max).is_ok()
+//! }
+//! ```
+//!
+//! Not built here: P3C's `ElementalCarbon` states (no `CarbonState` type exists yet, so the capture compartments carry
+//! those names); and the M1 kernel leg (BD-085).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -1139,9 +1156,9 @@ pub fn check_cons_with(seed: u64, commits: u32, apply: Apply<'_>) -> CheckRun {
     }
     run.arith.push((
         "not built".to_owned(),
-        "FX-CONS-WATERDIM-01's compile-time half (a mass compared with a ratio must not type-check; needs a \
-         compile-fail harness); P3C ElementalCarbon / CarbonState (no such type yet: the capture compartments carry \
-         the state names); the M1 kernel leg (BD-085)"
+        "P3C ElementalCarbon / CarbonState (no such type yet: the capture compartments carry the state names); the \
+         M1 kernel leg (BD-085). FX-CONS-WATERDIM-01's compile-time half is a pair of doc tests of \
+         xtask/src/cons_gate.rs, not part of this record"
             .to_owned(),
     ));
     run

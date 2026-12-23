@@ -4,7 +4,7 @@
     python3 -I tools/head_green.py [--commit HEAD] [--only STEP ...] [--keep] [--list]
 
 The steps are the workspace build, every package's tests, clippy, `xtask check-all`, the four gates of the dispatch day,
-the README's commands, the generated-file checks and every Python test. They run one after another in one remote job, so
+the gate that runs every command without a network, the README's commands, the generated-file checks and every Python test. They run one after another in one remote job, so
 a busy fleet is queued for once. The job is sent from a fresh export of the commit, so edits in the working tree cannot
 help or hurt, and no earlier build is reused.
 
@@ -43,8 +43,8 @@ JOB_LIMIT_S = 6 * 3600  # one job for everything needs more than rch's 5 to 30 m
 RETRY_S = 8  # a place in a full queue opens about twice a minute and is taken within seconds
 PYTHON = ("crates", "planning", "tools")  # the folders whose test_*.py files are steps
 XTASK = ["cargo", "run", "--locked", "-p", "xtask", "-j", "1", "--"]
-# The gates of the simulated dispatch day. They play days or run test files of their own, so check-all leaves them out.
-DAY_GATES = ("check-gym-loop", "check-day-rules", "check-twin-load", "check-day-ceiling")
+# The gates that play whole days, run test files or run other programs, so check-all leaves them out.
+LONG_GATES = ("check-gym-loop", "check-day-rules", "check-twin-load", "check-day-ceiling", "check-ot-egress")
 
 
 def unittest_counts(text):
@@ -77,7 +77,7 @@ def steps(commit):
                     ["cargo", "test", "--locked", "--no-fail-fast", "-j", "1", "-p", package]))
     out.append(("clippy", "", ["cargo", "clippy", "--locked", "--workspace", "--all-targets", "--keep-going", "-j", "1",
                                "--", "-D", "warnings"]))
-    for check in ("check-all", *DAY_GATES):
+    for check in ("check-all", *LONG_GATES):
         out.append((check, "", [*XTASK, check, "--commit", commit, "--records", f"{OUT}/gate-records"]))
     out.append(("readme-examples", "",
                 ["python3", "-I", "tools/readme_examples.py", "--build", "--out", f"{OUT}/readme"]))
