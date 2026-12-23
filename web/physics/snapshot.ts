@@ -53,7 +53,8 @@ const TARGETS = /^(tests|benches|examples)\//;
 
 const sources: Record<string, unknown> = {};
 const commits = new Map<string, { commit: string; files: string[] }>();
-for (const [repo, asked, whole] of [["frankensim", simCommit, ["data/matdb/"]], ["asupersync", supCommit, []]] as [string, string, string[]][]) {
+// The build script of fs-la puts `constellation.lock` into the fingerprint of its kernels and stops without it.
+for (const [repo, asked, whole] of [["frankensim", simCommit, ["data/matdb/", "constellation.lock"]], ["asupersync", supCommit, []]] as [string, string, string[]][]) {
   const commit = git(repo, "rev-parse", "--verify", `${asked}^{commit}`).toString().trim();
   const files = git(repo, "ls-tree", "-r", "--name-only", commit).toString().trim().split("\n");
   const roots = new Set<string>();
@@ -109,11 +110,53 @@ const lost = absent();
 console.log(`${more.length - lost.length} more files that the code includes`);
 if (lost.length) throw Error(`the code includes files that these commits do not have:\n  ${lost.join("\n  ")}`);
 
-// This crate, with its paths pointing inside the folder.
+// The packages also name some that are not here: for their own tests, or for features that nobody turns on. Cargo passes
+// those over. rch follows every path in every manifest and refuses the job over one that leads nowhere, so they go.
+const manifests = () => readdirSync(vendor, { recursive: true, withFileTypes: true }).filter((e) => e.isFile() && e.name === "Cargo.toml").map((e) => join(e.parentPath, e.name));
+/** The dependencies in a manifest whose folder is missing, each with the table it is in. */
+const astray = (file: string, m: Manifest) =>
+  [m, ...(Object.values(m.target ?? {}) as Manifest[])]
+    .flatMap((t) => [t.dependencies, t["dev-dependencies"], t["build-dependencies"]] as (Manifest | undefined)[])
+    .flatMap((t) => Object.entries(t ?? {}).filter(([, d]) => d.path && !existsSync(join(dirname(file), d.path, "Cargo.toml"))).map(([name]) => ({ t: t!, name })));
+let dropped = 0;
+for (const file of manifests()) {
+  const before = readFileSync(file, "utf8");
+  const should = toml(before);
+  const names = astray(file, should).map(({ t, name }) => (delete t[name], name));
+  if (!names.length) continue;
+  /** Whether an entry of a feature turns on one of them. */
+  const idle = (entry: string) => names.some((n) => entry === n || entry === `dep:${n}` || entry.startsWith(`${n}/`) || entry.startsWith(`${n}?/`));
+  for (const [feature, list] of Object.entries((should.features ?? {}) as Record<string, string[]>)) should.features[feature] = list.filter((e) => !idle(e));
+  let table = "";
+  const text = before
+    .split("\n")
+    .filter((line) => {
+      table = /^\[+[^\]]+\]+/.exec(line)?.[0] ?? table;
+      return !(table.endsWith("dependencies]") && names.includes(/^([\w-]+)\s*=/.exec(line)?.[1] ?? ""));
+    })
+    .map((line) => {
+      table = /^\[+[^\]]+\]+/.exec(line)?.[0] ?? table;
+      return table === "[features]" && !line.trimStart().startsWith("#") ? line.replace(/"([^"]+)"(\s*,)?/g, (all, entry: string) => (idle(entry) ? "" : all)) : line;
+    })
+    .join("\n");
+  // The new text has to say what the old one said without those entries, and nothing else.
+  if (!Bun.deepEquals(toml(text), should)) throw Error(`${file}: could not take out ${names.join(", ")} and leave the rest as it was`);
+  writeFileSync(file, text);
+  dropped += names.length;
+}
+const nowhere = manifests().filter((f) => astray(f, toml(readFileSync(f, "utf8"))).length);
+if (nowhere.length) throw Error(`paths that lead nowhere in ${nowhere.join(", ")}`);
+console.log(`${dropped} dependencies left out that this build has no use for`);
+
+// This crate, with its paths pointing inside the folder. Cargo takes every package it depends on there for a member of
+// its workspace, unless told that they belong to workspaces of their own.
 const manifest = readFileSync(join(crate, "Cargo.toml"), "utf8");
-writeFileSync(join(to, "Cargo.toml"), manifest.replaceAll('path = "../../../', 'path = "vendor/'));
-for (const f of ["Cargo.lock", "rust-toolchain.toml", "src"]) cpSync(join(crate, f), join(to, f), { recursive: true });
+if (manifest.split("\n[workspace]\n").length !== 2) throw Error("Cargo.toml should have one bare [workspace]");
+writeFileSync(join(to, "Cargo.toml"), manifest.replaceAll('path = "../../../', 'path = "vendor/').replace("\n[workspace]\n", '\n[workspace]\nexclude = ["vendor"]\n'));
+// `.cargo/config.toml` holds the name under which fs-la files a build from outside the workspace of FrankenSim.
+const config = ".cargo/config.toml";
+for (const f of ["Cargo.lock", "rust-toolchain.toml", config, "src"]) cpSync(join(crate, f), join(to, f), { recursive: true });
 const own = readdirSync(join(crate, "src"), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name)).sort();
-sources["fconc-motion"] = Object.fromEntries([join(crate, "Cargo.toml"), join(crate, "Cargo.lock"), ...own].map((f) => [relative(crate, f), sha(readFileSync(f))]));
+sources["fconc-motion"] = Object.fromEntries([join(crate, "Cargo.toml"), join(crate, "Cargo.lock"), join(crate, config), ...own].map((f) => [relative(crate, f), sha(readFileSync(f))]));
 writeFileSync(join(to, "sources.json"), `${JSON.stringify(sources, null, 2)}\n`);
 console.log(`ready: ${to}`);
