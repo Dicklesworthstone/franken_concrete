@@ -28,10 +28,18 @@ dependencies = [
  "fconc-ledger",
  "fconc-runtime",
  "fconc-wire",
+ "fconc-world",
 ]
 
 [[package]]
 name = "fconc-wire"
+version = "0.0.1"
+dependencies = [
+ "fconc-core",
+]
+
+[[package]]
+name = "fconc-world"
 version = "0.0.1"
 dependencies = [
  "fconc-core",
