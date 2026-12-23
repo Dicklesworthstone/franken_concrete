@@ -18,7 +18,7 @@ import { clamp01, lerp, Noise3, rng, smoothstep } from "./maths";
 import { blend, type Mip, type Painted, painting } from "./foliage";
 import { painters } from "./painters";
 import { atOnce, slowly } from "./slowly";
-import { SPECIES, type Broad, type Cord, type Lod, type Pine, type Spec, type Species, type Tier } from "./species";
+import { inTheOpen, SPECIES, type Broad, type Cord, type Lod, type Pine, type Spec, type Species, type Tier } from "./species";
 
 export { SPECIES, type Lod, type Species };
 
@@ -765,11 +765,18 @@ function light(sk: Skeleton) {
 }
 
 const skeletons = new Map<string, Skeleton>();
-function skeleton(species: Species, seed: number): Skeleton {
-  const id = `${species}:${seed}`;
+const spread = new Map<Species, Spec>();
+const grown = (species: Species, open: boolean): Spec => {
+  if (!open) return SPECIES[species];
+  let s = spread.get(species);
+  if (!s) spread.set(species, (s = inTheOpen(SPECIES[species])));
+  return s;
+};
+function skeleton(species: Species, seed: number, open: boolean): Skeleton {
+  const id = `${species}:${seed}:${open}`;
   let sk = skeletons.get(id);
   if (!sk) {
-    const s = SPECIES[species];
+    const s = grown(species, open);
     const r = rng(seed * 2654435 + species.charCodeAt(1) * 97);
     const h = s.habit;
     sk = h.kind === "pine" ? growPine(s, h, r) : h.kind === "tier" ? growTier(s, h, r) : h.kind === "cord" ? growCedar(s, h, r) : growBroad(s, h, r);
@@ -785,14 +792,14 @@ const RINGS: Record<Lod, { thin: number; skip: number; sides(r: number): number 
   near: { thin: 0, skip: 1, sides: (r) => (r > 0.3 ? 28 : r > 0.12 ? 14 : r > 0.05 ? 7 : r > 0.024 ? 5 : 3) },
   mid: { thin: 0.032, skip: 3, sides: (r) => (r > 0.12 ? 8 : r > 0.05 ? 5 : 3) },
   far: { thin: 0.07, skip: 6, sides: (r) => (r > 0.12 ? 5 : 3) },
+  speck: { thin: 0.15, skip: 14, sides: () => 3 },
 };
 
-function woodGeometry(species: Species, sk: Skeleton, lod: Lod, seed: number): THREE.BufferGeometry {
-  const s = SPECIES[species];
+function woodGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): THREE.BufferGeometry {
   const { skip, sides } = RINGS[lod];
   // On broadleaves the last few centimetres of twig are drawn on the leaf cards.
   // Far off, a stout tree shows no more limbs than a slight one.
-  const thin = Math.max(RINGS[lod].thin, s.conifer ? 0 : 0.0045, lod === "far" ? s.dbh * 0.09 : 0);
+  const thin = Math.max(RINGS[lod].thin, s.conifer ? 0 : 0.0045, lod === "far" ? s.dbh * 0.09 : lod === "speck" ? s.dbh * 0.3 : 0);
   const tile = s.bark().tile;
   const { nodes } = sk;
   const kids: number[][] = nodes.map(() => []);
@@ -961,12 +968,12 @@ function gather(sprays: Spray[], want: number): Spray[] {
   });
 }
 
-function leafGeometry(species: Species, sk: Skeleton, lod: Lod, seed: number): THREE.BufferGeometry {
-  const s = SPECIES[species];
+function leafGeometry(s: Spec, sk: Skeleton, lod: Lod, seed: number): THREE.BufferGeometry {
   const { habit } = s;
   const r = rng(seed + 99);
   const moss = sk.sprays.filter((q) => q.moss);
-  const list = [...gather(sk.sprays.filter((q) => !q.moss), s.sprays[lod]), ...(lod === "far" ? [] : gather(moss, lod === "near" ? moss.length : s.sprays.mid / 12)).map((q) => ({ ...q, d: v3(0, -1, 0) }))];
+  const distant = lod === "far" || lod === "speck";
+  const list = [...gather(sk.sprays.filter((q) => !q.moss), lod === "speck" ? s.sprays.far * 0.22 : s.sprays[lod]), ...(distant ? [] : gather(moss, lod === "near" ? moss.length : s.sprays.mid / 12)).map((q) => ({ ...q, d: v3(0, -1, 0) }))];
   const pos: number[] = [];
   const nrm: number[] = [];
   const uv: number[] = [];
@@ -1006,7 +1013,7 @@ function leafGeometry(species: Species, sk: Skeleton, lod: Lod, seed: number): T
       X.crossVectors(Y, heading(r() * TAU, 0.2)).normalize();
       const back = lod === "near" ? 0.12 : 0.5;
       quad(sp, X, Y, Math.floor(r() * 3), sp.size, sp.size, back);
-      if (lod !== "far") {
+      if (!distant) {
         Z.crossVectors(X, Y).normalize();
         quad(sp, Z.clone(), Y, Math.floor(r() * 3), sp.size, sp.size, back);
       }
@@ -1114,17 +1121,13 @@ function look(species: Species, fine: boolean): Look {
 }
 
 const shapes = new Map<string, { wood: THREE.BufferGeometry; leaf: THREE.BufferGeometry }>();
-/** What distant.ts photographs: a grown tree's wood and leaves, the picture on its leaves and the average color of its bark. */
-export function model(species: Species, o: ForestOptions) {
-  const l = look(species, !o.small);
-  return { ...shape(species, seedOf(o, 0), o.lod ?? "far"), clump: l.leaf.clump.lit.map!, map: l.wood.map!, bark: l.bark };
-}
-function shape(species: Species, seed: number, lod: Lod) {
-  const id = `${species}:${seed}:${lod}`;
+function shape(species: Species, seed: number, lod: Lod, open: boolean) {
+  const id = `${species}:${seed}:${lod}:${open}`;
   let g = shapes.get(id);
   if (!g) {
-    const sk = skeleton(species, seed);
-    g = { wood: woodGeometry(species, sk, lod, seed), leaf: leafGeometry(species, sk, lod, seed) };
+    const sk = skeleton(species, seed, open);
+    const s = grown(species, open);
+    g = { wood: woodGeometry(s, sk, lod, seed), leaf: leafGeometry(s, sk, lod, seed) };
     shapes.set(id, g);
   }
   return g;
@@ -1163,6 +1166,10 @@ export interface ForestOptions {
   lod?: Lod;
   /** Distances, metres, at which near gives way to mid, and mid to far. */
   reach?: [near: number, mid: number];
+  /** They grew up without neighbours, as beside a road, and kept their lower limbs. */
+  open?: boolean;
+  /** Whether they throw shadows. Yes, if left out. */
+  shadows?: boolean;
   /** Smooth leaf edges with multisampling. Leave off on a see-through canvas. */
   smooth?: boolean;
   /** The wind they stand in, worked out in the background. Without one they keep still until `sway` is called. */
@@ -1203,7 +1210,7 @@ export function prepareTrees(species: Iterable<Species>, o: ForestOptions = {}):
   const grow = function* () {
     for (const s of kinds)
       for (let v = 0; v < (o.variants ?? 2); v++) {
-        shape(s, seedOf(o, v), o.lod ?? "far");
+        shape(s, seedOf(o, v), o.lod ?? "far", !!o.open);
         yield;
       }
   };
@@ -1219,8 +1226,9 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
   const variants = o.variants ?? 2;
   const reach = o.reach ?? [28, 110];
   const r = rng(o.seed ?? 1);
+  const open = !!o.open;
   const trees = placements.map((p) => {
-    const s = SPECIES[p.species];
+    const s = grown(p.species, open);
     const k = (p.height ?? s.height) / s.height;
     // Girth varies a little more than height does.
     const wide = Math.min(1.35 * k, Math.max(0.65 * k, p.crown ? p.crown / s.crown : k)) * lerp(0.92, 1.1, r());
@@ -1243,7 +1251,7 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
     let b = batches.get(id);
     if (!b) {
       const room = trees.filter((t) => t.p.species === species && t.variant === variant).length;
-      const g = shape(species, seedOf(o, variant), lod);
+      const g = shape(species, seedOf(o, variant), lod, open);
       const l = look(species, !o.small);
       const leaf = (lod === "near" && l.leaf.spray) || l.leaf.clump;
       const sway = new THREE.InstancedBufferAttribute(new Float32Array(room * 2), 2).setUsage(THREE.DynamicDrawUsage);
@@ -1256,7 +1264,8 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
         own.setAttribute("aSway", sway);
         const i = new THREE.InstancedMesh(own, m, room);
         i.customDepthMaterial = d;
-        i.castShadow = i.receiveShadow = true;
+        i.castShadow = o.shadows ?? true;
+        i.receiveShadow = true;
         i.count = 0;
         i.name = id;
         group.add(i);
@@ -1307,7 +1316,7 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
     step: (dt) => air?.step(dt),
     physics(i) {
       const t = trees[i]!;
-      const s = SPECIES[t.p.species];
+      const s = grown(t.p.species, open);
       return treePhysics(t.p.species, { height: t.height, dbh: s.dbh * t.wide });
     },
     sway(i, x, z) {

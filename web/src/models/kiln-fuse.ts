@@ -83,7 +83,7 @@ export const isCoarse = () => light;
 /** True for the light version and for pictures of the whole plant. */
 export const isFar = () => light || wide;
 /** Fewer sides round the large turned parts when the whole plant is in the picture. */
-export const round = (n: number) => (light ? Math.min(n, 24) : wide ? Math.round(n * 0.7) : n);
+export const round = (n: number) => (light ? Math.max(Math.min(n, 24), Math.round(n / 2)) : wide ? Math.round(n * 0.7) : n);
 /** Builds with few sides and no small fittings when `on`. */
 export function coarse<T>(on: boolean, make: () => T): T {
   const before = light;

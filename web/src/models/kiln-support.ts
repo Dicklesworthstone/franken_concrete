@@ -20,7 +20,7 @@ export const PIER_TOP = ROLLER_Y - DROP - 0.53;
 export function makeRollers(tread: THREE.Material, side: THREE.Material, from: number, light: boolean) {
   const { r, width, journal, bearingX } = KILN.roller;
   const w = width / 2;
-  const seg = light ? 24 : 72;
+  const seg = 72;
   const row = () => {
     const g = new THREE.Group();
     for (const x of KILN.rings) {

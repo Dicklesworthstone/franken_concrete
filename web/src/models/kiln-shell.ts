@@ -4,7 +4,7 @@
  */
 import * as THREE from "three";
 import { node, rng, v3 } from "./kit";
-import { hot, hotShadow, opening, type Heat, type Hot } from "./kiln-heat";
+import { STEPS, hot, hotShadow, opening, type Heat, type Hot } from "./kiln-heat";
 import { isFar } from "./kiln-fuse";
 import { CUT, KILN, PAD_R, RING_BORE, plateAt } from "./kiln-dims";
 import { TAU, add, bar, bolt, box, cut, hoop, plain, revolve, settle, spoke, type RX } from "./kiln-parts";
@@ -12,6 +12,18 @@ import { TAU, add, bar, bolt, box, cut, hoop, plain, revolve, settle, spoke, typ
 const R = KILN.bore / 2;
 
 const TURN = `
+uniform float uShell[${STEPS}]; uniform float uScan;
+// A heat camera's colours, from 200 to 420 °C.
+vec3 scanned(float x) {
+  float t = clamp(x / ${KILN.length.toFixed(1)}, 0.0, 1.0) * ${(STEPS - 1).toFixed(1)};
+  int i = int(min(floor(t), ${(STEPS - 2).toFixed(1)}));
+  float a = uShell[i], b = uShell[i + 1];
+  if (a < 1.0 || b < 1.0) return vec3(0.02, 0.022, 0.03);
+  float k = clamp((mix(a, b, smoothstep(0.0, 1.0, t - float(i))) - 200.0) / 220.0, 0.0, 1.0);
+  vec3 c = mix(vec3(0.03, 0.02, 0.24), vec3(0.42, 0.02, 0.42), smoothstep(0.0, 0.35, k));
+  c = mix(c, vec3(1.0, 0.16, 0.03), smoothstep(0.3, 0.62, k));
+  return mix(c, vec3(1.0, 0.78, 0.2), smoothstep(0.6, 0.95, k));
+}
 float turnOf(vec3 p) { float a = atan(p.z, p.y) / 6.2831853; float b = fract(a); return fwidth(a) <= fwidth(b) + 1e-5 ? a : b; }`;
 /** Aluminium heat paint, burnt brown over the sintering zone, rusting where it has gone, with dust drawn round by the turning. */
 const SHELL_LOOK = `
@@ -26,7 +38,11 @@ c = mix(c, mix(vec3(0.125, 0.062, 0.036), vec3(0.2, 0.108, 0.064), n3.b), rust *
 c = mix(c, vec3(0.42, 0.37, 0.3), smoothstep(0.52, 0.86, run.r * 0.55 + n1.b * 0.4) * 0.34);
 diffuseColor.rgb = c * (0.8 + 0.36 * n3.b);
 rough = 0.62 + 0.3 * max(rust, burnt * 0.5); metal = 0.45 * (1.0 - rust) * (1.0 - burnt * 0.6);
-high = 0.0012 * n3.b;`;
+high = 0.0012 * n3.b;
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.02), uScan);
+rough = mix(rough, 0.9, uScan); metal *= 1.0 - uScan;`;
+/** Painted on after the light, so that the colours mean the same in sun and shade. */
+const SHELL_GLOW = "scanned(vR.x) * uScan * (0.55 + 0.45 * max(0.0, dot(normalize(vNormal), normalize(vViewPosition))))";
 const IRON_LOOK = `
 float n = texture2D(uNoise, vR.yz * 0.4 + vR.x * 0.21).r * 0.6 + texture2D(uNoise, vec2(vR.x * 1.9, vR.y * 1.7 + vR.z)).b * 0.4;
 diffuseColor.rgb = mix(vec3(0.1, 0.085, 0.075), vec3(0.2, 0.115, 0.07), smoothstep(0.35, 0.7, n)); rough = 0.72; metal = 0.4;`;
@@ -54,9 +70,9 @@ function lengthwise(parent: THREE.Object3D, angle: number, facing: 1 | -1, x0: n
 
 /** The shell and all that is fixed to it. Turn the group about x and set the heat's `uSpin` to the same angle. */
 export function makeTube(heat: Heat, o: TubeOptions): { turning: THREE.Group; still: THREE.Group } {
-  const seg = o.light ? 24 : 88;
+  const seg = 88;
   const window = o.open ? 0 : undefined;
-  const plateOpt: Hot = { key: `shell${o.open ? " open" : ""}`, window, body: SHELL_LOOK, head: TURN };
+  const plateOpt: Hot = { key: `shell${o.open ? " open" : ""}`, window, body: SHELL_LOOK, head: TURN, glow: SHELL_GLOW };
   const ironOpt: Hot = { key: `casting${o.open ? " open" : ""}`, window, body: IRON_LOOK };
   const skin = hot(new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.3 }), heat, plateOpt);
   const iron = hot(new THREE.MeshStandardMaterial({ roughness: 0.7, metalness: 0.3 }), heat, ironOpt);
@@ -177,7 +193,7 @@ export const THRUST_X = KILN.ring.width / 2 + FACE_FROM * Math.tan(THRUST_LEAN);
 /** The riding rings, which turn a little slower than the shell inside them. */
 export function makeRings(tread: THREE.Material, side: THREE.Material, from: number, light: boolean): THREE.Group {
   const g = new THREE.Group();
-  const seg = light ? 36 : 128;
+  const seg = 128;
   const { outer, width } = KILN.ring;
   const h = width / 2;
   const top = h - (outer - 0.02 - FACE_FROM) * Math.tan(THRUST_LEAN);

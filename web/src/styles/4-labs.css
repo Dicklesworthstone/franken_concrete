@@ -214,6 +214,57 @@
   color: var(--go);
 }
 
+/* A machine's gauges: a name, a reading, and a bar between its ends with marks on the way. */
+.gauges {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 1rem;
+  padding: 0;
+  list-style: none;
+}
+.gauges li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.3rem 0.7rem;
+  align-items: baseline;
+}
+.gauges b {
+  font-size: 0.86rem;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+.gauges em {
+  font: 600 0.8rem/1.4 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.gauges div {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 0.4rem;
+  border-radius: 99rem;
+  background: rgb(255 255 255 / 0.08);
+}
+.gauges i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, transparent), var(--c));
+  clip-path: inset(0 calc(100% - var(--f) * 100%) 0 0 round 99rem);
+  transition: clip-path 0.14s linear;
+}
+.gauges s {
+  position: absolute;
+  top: -0.2rem;
+  bottom: -0.2rem;
+  left: calc(var(--f) * 100%);
+  width: 1.5px;
+  background: rgb(255 255 255 / 0.7);
+  text-decoration: none;
+}
+.gauges .no i {
+  background: var(--hold);
+}
+
 /* ---------- Pittsburgh ---------- */
 .strip {
   margin: 1.4rem 0 1.1rem;

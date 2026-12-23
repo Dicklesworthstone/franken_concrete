@@ -35,6 +35,12 @@
   display: grid;
   gap: 0.95rem;
 }
+.when {
+  display: contents;
+}
+.when[hidden] {
+  display: none;
+}
 .view {
   min-width: 0;
   padding: 1.35rem var(--inset) 1.5rem;

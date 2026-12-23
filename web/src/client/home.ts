@@ -1,8 +1,10 @@
 /** The home page's behavior: figures that wake as they come near, the chapter marker, the morning, and the boards. */
 import { figures } from "virtual:figures";
+import { machines } from "virtual:machines";
 import { refusalRow, type RefusalRow } from "../refusal";
 import { chrome } from "./chrome";
 import { start } from "./figure";
+import { startMachine } from "./machine";
 import { morning } from "./morning";
 
 declare const REFUSALS: string;
@@ -32,14 +34,14 @@ const near = new IntersectionObserver(
       if (!e.isIntersecting) continue;
       near.unobserve(e.target);
       const el = e.target as HTMLElement;
-      figures[el.dataset.fig!]?.()
-        .then((m) => start(el, m.default))
-        .catch((error) => console.error(`Figure ${el.dataset.fig} did not start`, error));
+      const { fig, machine } = el.dataset;
+      (machine ? machines[machine]!().then((m) => startMachine(el, m.default)) : figures[fig!]!().then((m) => start(el, m.default)))
+        .catch((error) => console.error(`${machine ?? fig} did not start`, error));
     }
   },
   { rootMargin: "800px 0px" },
 );
-for (const el of document.querySelectorAll("[data-fig]")) near.observe(el);
+for (const el of document.querySelectorAll("[data-fig], [data-machine]")) near.observe(el);
 
 /* ---------- Every refusal: the squares and the search over them ---------- */
 const box = document.querySelector<HTMLInputElement>("[data-refusal-search]");

@@ -13,7 +13,8 @@ import { smoothstep } from "./maths";
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export type Lod = "near" | "mid" | "far";
+/** The last is for hills some 300 m off and more. */
+export type Lod = "near" | "mid" | "far" | "speck";
 
 /* ---------- How it grows ---------- */
 
@@ -201,7 +202,20 @@ export interface Spec {
   whip: number;
   /** Real size of the spray drawn on one leaf card, metres. */
   spray: number;
-  sprays: Record<Lod, number>;
+  sprays: Record<Exclude<Lod, "speck">, number>;
+}
+/**
+ * The same species grown up without neighbours. Shade never killed its lower limbs, so the crown starts lower and spreads
+ * wider, and the stem is stouter.
+ */
+export function inTheOpen(s: Spec): Spec {
+  const { habit } = s;
+  if (habit.kind === "cord" || (habit.kind === "broad" && habit.great)) return s;
+  const base = s.base * 0.4;
+  const [deeper, wider] = [(1 - base) / (1 - s.base), s.conifer ? 1.12 : 1.2];
+  const more = deeper * wider;
+  const sprays = { near: Math.round(s.sprays.near * more), mid: Math.round(s.sprays.mid * more), far: Math.round(s.sprays.far * more) };
+  return { ...s, base, crown: s.crown * wider, dbh: s.dbh * 1.15, sprays, habit: habit.kind === "broad" ? { ...habit, marks: Math.round(habit.marks * more) } : habit };
 }
 
 const oval = (peak: number, foot: number, head: number) => (u: number) =>

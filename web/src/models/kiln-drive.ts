@@ -24,14 +24,15 @@ const RIM = 2.9;
 const SEAT = 2.47;
 
 /** Teeth and rim of the girth gear, drawn as strips so that no part of it is hidden waste. */
-function toothed(face: number): THREE.BufferGeometry {
+function toothed(face: number, light: boolean): THREE.BufferGeometry {
   const line = outline(GIRTH, isFar() ? 1 : 3);
   const pos: number[] = [];
   const quad = (...p: [number, number, number][]) => {
     for (const i of [0, 1, 2, 0, 2, 3]) pos.push(...p[i]!);
   };
   const h = face / 2;
-  const c = 0.004;
+  // The teeth's broken edges are too fine for a phone.
+  const c = light ? 0 : 0.004;
   line.forEach((a, i) => {
     const b = line[(i + 1) % line.length]!;
     const [ra, rb] = [a.length(), b.length()];
@@ -41,7 +42,7 @@ function toothed(face: number): THREE.BufferGeometry {
     for (const e of [1, -1]) {
       const [p, q] = e > 0 ? [a, b] : [b, a];
       const [sp, sq, ip, iq] = e > 0 ? [sa, sb, ia, ib] : [sb, sa, ib, ia];
-      quad([p.x, p.y, e * (h - c)], [q.x, q.y, e * (h - c)], [q.x * sq, q.y * sq, e * h], [p.x * sp, p.y * sp, e * h]);
+      if (c) quad([p.x, p.y, e * (h - c)], [q.x, q.y, e * (h - c)], [q.x * sq, q.y * sq, e * h], [p.x * sp, p.y * sp, e * h]);
       quad([p.x * sp, p.y * sp, e * h], [q.x * sq, q.y * sq, e * h], [q.x * iq, q.y * iq, e * h], [p.x * ip, p.y * ip, e * h]);
     }
   });
@@ -56,10 +57,8 @@ export function makeGirthGear(tooth: THREE.Material, light: boolean): THREE.Grou
   const g = new THREE.Group();
   const x = G.x;
   const h = G.face / 2;
-  if (light) {
-    hoop(g, tooth, RIM, GEAR_R, x - h, x + h, 48);
-  } else {
-    add(g, tooth, toothed(G.face)).position.x = x;
+  add(g, tooth, toothed(G.face, light)).position.x = x;
+  if (!light) {
     add(g, machine, revolve([[RIM, x + h], [RIM, x - h]], 128));
     for (const e of [-1, 1]) hoop(g, machine, RIM - 0.05, RIM + 0.002, x + e * (h - 0.025) - 0.025, x + e * (h - 0.025) + 0.025, 96);
   }
@@ -95,8 +94,7 @@ export function makeGirthGear(tooth: THREE.Material, light: boolean): THREE.Grou
 /** Pinion, its shaft and the coupling, about the shaft's own axis. Put the group at (gear x, PINION_Y, PINION_Z). */
 export function makePinion(tooth: THREE.Material, light: boolean): THREE.Group {
   const g = new THREE.Group();
-  if (light) hoop(g, tooth, 0.1, PINION_R, -P.face / 2, P.face / 2, 16);
-  else add(g, tooth, spur(PINION, P.face, { bore: 0.16, chamfer: 0.005 }).applyMatrix4(ABOUT_X));
+  add(g, tooth, spur(PINION, P.face, light ? { bore: 0.16 } : { bore: 0.16, chamfer: 0.005 }).applyMatrix4(ABOUT_X));
   turn(g, forged, [[0, -1.5], [0.15, -1.5], [0.15, -0.98], [0.17, -0.97], [0.17, -0.5], [0.21, -0.49], [0.21, -0.31], [0.17, -0.3], [0.17, 0.3], [0.21, 0.31], [0.21, 0.49], [0.17, 0.5], [0.17, 0.97], [0.15, 0.98], [0.15, 1.11], [0.14, 1.12], [0, 1.12]], 0, 0, 0, { axis: "x", seg: light ? 10 : 32 });
   // Gear coupling between pinion and reducer.
   turn(g, machine, [[0.16, -1.95], [0.25, -1.95], [0.25, -1.88], [0.33, -1.86], [0.33, -1.68], [0.43, -1.67], [0.43, -1.53], [0.33, -1.52], [0.33, -1.34], [0.25, -1.32], [0.25, -1.25], [0.16, -1.25]], 0, 0, 0, { axis: "x", seg: light ? 12 : 40 });

@@ -21,6 +21,9 @@ export interface Heat {
   uFlame: { value: THREE.Vector4 };
   /** The angle the kiln has turned. */
   uSpin: { value: number };
+  /** Temperature of the steel shell along the kiln, °C, 0 where nobody read it, and how strongly a heat camera's colours show. */
+  uShell: { value: Float32Array };
+  uScan: { value: number };
 }
 export const makeHeat = (): Heat => ({
   uT: { value: new Float32Array(BED_C) },
@@ -28,6 +31,8 @@ export const makeHeat = (): Heat => ({
   uGlow: { value: 1 },
   uFlame: { value: new THREE.Vector4(KILN.burner.tip, KILN.flame.length, 1, 0) },
   uSpin: { value: 0 },
+  uShell: { value: new Float32Array(STEPS) },
+  uScan: { value: 0 },
 });
 
 /** The opening, drawn in by `inset` metres, so that each layer shows a ledge of the one behind it. */
@@ -40,6 +45,8 @@ export interface Hot {
   key: string;
   /** Stands still, so the pattern of what turns has to be found by turning back. */
   still?: boolean;
+  /** GLSL that moves an instance after its own matrix: it may change `hP` and `hN`, in the kiln's frame. */
+  move?: string;
   /** Sawn away inside the opening, drawn in by this much. */
   window?: number;
   /**
@@ -48,6 +55,8 @@ export interface Hot {
    * `vL` (the shape's own frame).
    */
   body?: string;
+  /** GLSL for light the surface gives off on top of its heat. */
+  glow?: string;
   /** GLSL declared before main. */
   head?: string;
   uniforms?: Record<string, THREE.IUniform>;
@@ -60,11 +69,12 @@ const VERTEX = `
 uniform float uSpin;
 varying vec3 vF; varying vec3 vR; varying vec3 vFn; varying vec3 vRn; varying vec3 vL;
 vec3 aboutX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }`;
-const place = (still: boolean) => `
+const place = (still: boolean, move = "") => `
 vec4 hP = vec4(position, 1.0); vec3 hN = normal; vL = position;
 #ifdef USE_INSTANCING
 hP = instanceMatrix * hP; hN = mat3(instanceMatrix) * hN;
 #endif
+${move}
 vF = ${still ? "hP.xyz" : "aboutX(hP.xyz, uSpin)"}; vR = ${still ? "aboutX(hP.xyz, -uSpin)" : "hP.xyz"};
 vFn = ${still ? "hN" : "aboutX(hN, uSpin)"}; vRn = ${still ? "aboutX(hN, -uSpin)" : "hN"};`;
 const VARY = "varying vec3 vF; varying vec3 vR; varying vec3 vFn; varying vec3 vRn; varying vec3 vL;";
@@ -102,7 +112,11 @@ export function hot<M extends THREE.MeshStandardMaterial>(mat: M, heat: Heat, o:
   mat.customProgramCacheKey = () => `kiln:${o.key}`;
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
-    s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${VERTEX}`).replace("#include <begin_vertex>", `#include <begin_vertex>\n${place(!!o.still)}`);
+    s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${VERTEX}\n${o.move ? (o.head ?? "") : ""}`).replace("#include <begin_vertex>", `#include <begin_vertex>\n${place(!!o.still, o.move)}`);
+    if (o.move)
+      s.vertexShader = s.vertexShader
+        .replace("#include <project_vertex>", "vec4 mvPosition = modelViewMatrix * hP;\ngl_Position = projectionMatrix * mvPosition;")
+        .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\n#if defined(USE_ENVMAP) || defined(USE_SHADOWMAP)\nworldPosition = modelMatrix * hP;\n#endif");
     s.fragmentShader = s.fragmentShader
       .replace(
         "#include <common>",
@@ -130,7 +144,8 @@ ${o.body ?? ""}`,
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
 { float rho = length(vF.yz);
-  totalEmissiveRadiance += glowOf(warm) * glowing * uHeat;
+  totalEmissiveRadiance += glowOf(warm) * glowing * uHeat;${o.glow ? `
+  totalEmissiveRadiance += ${o.glow};` : ""}
   if (rho < 2.42) totalEmissiveRadiance += diffuseColor.rgb * flameOn(vF, fN) * (1.0 - metal * 0.6); }`,
       )
       .replace("#include <aomap_fragment>", "#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= shade; reflectedLight.indirectSpecular *= shade;");

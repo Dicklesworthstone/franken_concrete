@@ -23,13 +23,13 @@ const STATIONS: [name: string, chapter: string, what: string, art: string, verbs
   ["Kiln", "kiln", "What it gives off", '<path d="M8 22l44 9v11L8 33z"/><path d="M20 24.500v11M40 28.500v11M14 36v14M44 43v7M4 50h56M55 34c4 2 4 5 0 7"/>', ["kiln clinker", "kiln calcine"]],
   ["Mix design", "strength", "What goes in the drum", '<path d="M14 20l18-9 18 9v22l-18 9-18-9zM14 20l18 9 18-9M32 29v22"/>', ["mix solve", "mix check", "mix compare", "mix match-risk"]],
   ["Batch plant", "dispatch", "What really went in", '<path d="M12 8h14v20l-5 6h-4l-5-6zM38 8h14v20l-5 6h-4l-5-6zM19 34v8h26v-8M24 42v8M40 42v8M4 50h56"/>', ["batch water", "yield audit"]],
-  ["Dispatch desk", "dispatch", "What leaves, and when", '<circle cx="32" cy="29" r="21"/><path d="M32 16v13l9 6"/>', ["dispatch plan", "dispatch simulate", "dispatch economics", "dispatch replan", "dispatch reservations"]],
+  ["Dispatch desk", "dispatch", "What leaves, and when", '<circle cx="32" cy="29" r="21"/><path d="M32 16v13l9 6"/>', ["dispatch plan", "dispatch simulate", "dispatch economics", "dispatch replan", "dispatch reservations", "gym play", "gym loads", "gym compare", "gym env"]],
   ["Truck", "load", "What may go on the road", '<path d="M6 40V28l6-9h8v21M20 34l5-14 20-5 9 7-4 14-28 2zM4 44h52"/><circle cx="14" cy="46" r="4"/><circle cx="38" cy="46" r="4"/><circle cx="49" cy="46" r="4"/>', ["load check", "load limits", "load adjust", "load returns", "driver clocks"]],
   ["Test lab", "strength", "What the cylinders say", '<path d="M12 8h40M12 50h40M16 8v42M48 8v42M24 20h16v24H24zM32 8v12"/>', ["quality fcr", "quality evaluate", "quality season", "quality investigate", "quality cores", "maturity applicability"]],
-  ["Market", "market", "What the hour is worth", '<path d="M6 50h52M12 50V34M24 50V24M36 50V30M48 50V14M10 24l14-12 12 7 14-13"/>', ["market reserve", "twin bounds", "forecast lanes", "forecast score", "forecast replay"]],
+  ["Market", "market", "What the hour is worth", '<path d="M6 50h52M12 50V34M24 50V24M36 50V30M48 50V14M10 24l14-12 12 7 14-13"/>', ["market reserve", "twin plants", "twin terminals", "twin ash", "twin weather", "twin bounds", "forecast lanes", "forecast score", "forecast replay"]],
 ];
 const RAILS: [name: string, what: string, verbs: string[]][] = [
-  ["The record", "a journal, sources and clocks under all of it", ["ledger audit", "ledger verify", "ledger restore-verify", "ledger recover", "econ replay", "evidence derive", "envelope verify", "sources audit", "sources availability", "time project"]],
+  ["The record", "a journal, sources and clocks under all of it", ["ledger audit", "ledger verify", "ledger restore-verify", "ledger recover", "ledger recover-apply", "econ replay", "evidence derive", "envelope verify", "sources audit", "sources availability", "time project"]],
   ["The front desk", "for whoever is driving, a person or an agent", ["triage", "capabilities", "doctor", "robot-docs", "refusal explain"]],
 ];
 const chip = (name: string) => {

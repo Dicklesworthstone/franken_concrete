@@ -5,7 +5,7 @@ import { verbs, type Verb } from "./data";
 import { escape, title } from "./parts";
 
 const GROUPS: [name: string, chapter: string, clusters: string[]][] = [
-  ["Dispatch", "dispatch", ["dispatch"]],
+  ["Dispatch", "dispatch", ["dispatch", "gym"]],
   ["Loads and drivers", "load", ["load", "driver", "batch", "yield"]],
   ["Strength and mixes", "strength", ["quality", "mix", "maturity"]],
   ["Kiln", "kiln", ["rawmix", "kiln"]],
@@ -13,8 +13,8 @@ const GROUPS: [name: string, chapter: string, clusters: string[]][] = [
   ["Records and money", "proof", ["ledger", "econ", "evidence", "sources", "envelope", "time"]],
   ["Finding your way", "dispatch", ["root", "refusal"]],
 ];
-/** Commands that need a journal on a real disk, which a browser tab doesn’t have. */
-export const needsDisk = (v: Verb) => v.examples[0]!.includes("--store");
+/** Commands that need a journal on a real disk, or a program of yours on the other end, which a browser tab doesn’t have. */
+export const needsDisk = (v: Verb) => v.examples[0]!.includes("--store") || v.name === "gym env";
 
 /** Figures on the front page whose real records the terminal has on its disk, and the command that reads them. */
 export const REAL: [label: string, figure: string, command: string][] = [
@@ -51,5 +51,5 @@ export function terminal(answer: unknown) {
         .filter((v) => clusters.includes(v.cluster))
         .map(item)
         .join("")}</ul></section>`,
-  ).join("")}</div><p class="off-note">The outlined ones work on a journal you keep on your own machine.</p></nav></div></div></section>`;
+  ).join("")}</div><p class="off-note">The outlined ones run on your own machine, with your journal or your own dispatcher.</p></nav></div></div></section>`;
 }

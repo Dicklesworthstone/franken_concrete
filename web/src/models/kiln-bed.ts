@@ -1,6 +1,7 @@
 /**
- * The clinker in the kiln. A physics engine can hand over up to 6,000 grains; when there are none, a still bed lies at its
- * dynamic angle of repose up the rising side. Kiln frame: x from the feed end, y up square to the axis, z to the viewer.
+ * The clinker in the kiln. A physics engine can hand over a slice of the bed as grains; where there are none, a still bed
+ * lies at its dynamic angle of repose up the rising side. Kiln frame: x from the feed end, y up square to the axis, z to
+ * the viewer.
  */
 import * as THREE from "three";
 import { Noise3, rng } from "./kit";
@@ -65,10 +66,30 @@ export function nodule(): THREE.BufferGeometry {
 /** Height of the bed's surface above the chord through its two edges, `t` from -1 at the toe to 1 at the top. */
 const crownOf = (t: number) => 0.05 * Math.sin(Math.PI * t) + 0.03 * (1 - t * t);
 
+/** Grains in a slice of the kiln that runs on into itself, so that copies of it end to end fill any length of the bed. */
+export interface GrainSlice {
+  /** x, y and z of each grain, x from 0 to `long`, in a bore of this radius. */
+  places: Float32Array;
+  radii: Float32Array;
+  radius: number;
+  long: number;
+  /** The part of the cutaway that the copies fill, metres from the feed end. */
+  from: number;
+  to: number;
+}
+/** Carries a grain to its copy's place, and out or in to where the lining is there. */
+const COPIES = {
+  head: "uniform float uCopies; uniform float uLong; uniform float uFrom; uniform float uBore;",
+  move: `
+float copy = mod(float(gl_InstanceID), uCopies);
+hP.x += uFrom + copy * uLong;
+hP.yz *= (${(KILN.bore / 2 - KILN.brick.height - 0.012).toFixed(3)} - 0.2 * smoothstep(43.0, 50.0, hP.x) * (1.0 - smoothstep(66.4, 69.6, hP.x))) / uBore;`,
+};
+
 export interface Bed {
   group: THREE.Group;
-  /** Shows these grains, and hides the still bed inside the cutaway. No grains brings the still bed back. */
-  setGrains(positions: Float32Array, radii: Float32Array): void;
+  /** Shows these grains in place of the still bed. Without any the still bed comes back. */
+  setGrains(slice?: GrainSlice): void;
   /** Share of the bore the still bed fills. */
   setFill(fill: number): void;
 }
@@ -94,12 +115,15 @@ high = clamp(0.004 / px, 0.0, 1.0) * (0.05 * h + 0.004 * pit);
 warm = bedC(vF.x) - 30.0 + 110.0 * (id - 0.5);
 glowing = (0.1 + 0.82 * pow(face, 1.6)) * (1.25 - 0.6 * pit);${look}`,
   });
-  const grain = hot(new THREE.MeshStandardMaterial({ roughness: 0.93 }), heat, {
-    key: `grain${o.open ? " open" : ""}`,
+  const uniforms = { uCopies: { value: 1 }, uLong: { value: 1 }, uFrom: { value: 0 }, uBore: { value: 2 } };
+  const grainOf = (copied: boolean) => hot(new THREE.MeshStandardMaterial({ roughness: 0.93 }), heat, {
+    key: `grain${o.open ? " open" : ""}${copied ? " copied" : ""}`,
     still: true,
-    head: PEBBLES,
+    head: copied ? `${COPIES.head}\n${SKYLIGHT}` : PEBBLES,
+    move: copied ? COPIES.move : undefined,
+    uniforms: copied ? uniforms : undefined,
     body: `
-float tint = vColor.r;
+float tint = ${copied ? "fract(vColor.r + 0.618 * floor((vF.x - uFrom) / uLong))" : "vColor.r"};
 vec4 pit = texture2D(uNoise, vL.xy * 0.55 + vL.z * 0.31 + tint);
 diffuseColor.rgb = ${TONE} * (0.55 + 1.1 * tint) * (0.55 + 0.75 * pit.b);
 high = clamp(0.004 / px, 0.0, 1.0) * (0.011 * pit.b + 0.012 * pit.g);
@@ -123,10 +147,12 @@ glowing = (0.12 + 0.8 * pow(${FACING}, 1.6)) * (1.25 - 0.6 * pit.b);${look}`,
     return to.set(x, down * Math.cos(c) + along * Math.sin(c), down * Math.sin(c) - along * Math.cos(c));
   };
   const ends = [Math.max(o.from, 28), CUT.from, KILN.length + 0.08] as const;
+  /** Where the still bed in the cutaway stops, and grains take over. */
+  let stop: number = ends[2];
   const p = new THREE.Vector3();
-  const heaps = ([[ends[0], ends[1]], [ends[1], ends[2]]] as const).map(([a, b]) => {
+  const heaps = ([[ends[0], ends[1]], [ends[1], ends[2]]] as const).map(([a, full], cutaway) => {
     const m = new THREE.Mesh(new THREE.BufferGeometry(), heap);
-    const nx = Math.max(2, Math.round((b - a) / (o.light ? 1.2 : isFar() ? 0.3 : 0.14)));
+    const nx = Math.max(2, Math.round((full - a) / (o.light ? 1.2 : isFar() ? 0.3 : 0.14)));
     const wall = 9;
     const idx: number[] = [];
     for (let i = 0; i < nx; i++)
@@ -140,6 +166,7 @@ glowing = (0.12 + 0.8 * pow(${FACING}, 1.6)) * (1.25 - 0.6 * pit.b);${look}`,
     m.geometry.setIndex(idx);
     m.userData.shape = () => {
       const pos: number[] = [];
+      const b = cutaway ? stop : full;
       for (let i = 0; i <= nx; i++) for (let j = 0; j <= rows; j++) pos.push(...surface(a + ((b - a) * i) / nx, -1 + (2 * j) / rows, p).toArray());
       for (const x of [a, b]) {
         for (let j = 0; j <= rows; j++) pos.push(...surface(x, -1 + (2 * j) / rows, p).toArray());
@@ -166,10 +193,12 @@ glowing = (0.12 + 0.8 * pow(${FACING}, 1.6)) * (1.25 - 0.6 * pit.b);${look}`,
 
   /* ---------- Grains ---------- */
 
-  const count = o.light ? 0 : MAX_GRAINS;
-  const grains = new THREE.InstancedMesh(nodule(), grain, Math.max(1, count));
+  const count = MAX_GRAINS;
+  const shape = nodule();
+  const grains = new THREE.InstancedMesh(shape, grainOf(true), count);
   grains.frustumCulled = false;
-  grains.castShadow = grains.receiveShadow = true;
+  grains.receiveShadow = true;
+  grains.visible = false;
   const r = rng(5);
   const colour = new THREE.Color();
   const poses = Array.from({ length: count }, () => new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 6.28, r() * 6.28, r() * 6.28)));
@@ -177,44 +206,61 @@ glowing = (0.12 + 0.8 * pow(${FACING}, 1.6)) * (1.25 - 0.6 * pit.b);${look}`,
   const rolled = new Float32Array(count);
   const last = new Float32Array(count * 3);
   let tracked = 0;
-  for (let i = 0; i < count; i++) grains.setColorAt(i, colour.setRGB(r(), 0, 0));
+  const tints = Float32Array.from({ length: count * 3 }, () => r());
   // Lumps strewn over the still bed: mostly 30 to 80 mm across, a few larger.
-  const strewn = Array.from({ length: count ? (o.from > 0 && !isFar() ? count : 950) : 0 }, () => {
+  const strewn = Array.from({ length: o.light ? 0 : o.from > 0 && !isFar() ? count : 950 }, () => {
     const s = r();
     return { x: ends[1] - 1 + r() * (ends[2] - ends[1] + 0.95), t: 1 - 2 * r(), size: 0.015 + 0.024 * r() + (s > 0.86 ? 0.022 * r() : 0) + (s > 0.985 ? 0.05 * r() : 0) };
   });
   const [m4, q4, roll, across, s3] = [new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Vector3(1, 0, 0), new THREE.Vector3()];
+  const loose = new THREE.InstancedMesh(shape, grainOf(false), Math.max(1, strewn.length));
+  loose.frustumCulled = false;
+  loose.castShadow = loose.receiveShadow = true;
+  strewn.forEach((_, i) => loose.setColorAt(i, colour.setRGB(tints[i * 3]!, 0, 0)));
   const scatter = () => {
     strewn.forEach((g, i) => {
       surface(g.x, g.t * 0.985, p);
       const rho = Math.hypot(p.y, p.z);
-      s3.copy(stretch[i]!).multiplyScalar(g.size);
+      s3.copy(stretch[i]!).multiplyScalar(g.x < stop ? g.size : 0);
       p.y += (-p.y / rho) * g.size * 0.35;
       p.z += (-p.z / rho) * g.size * 0.35;
-      grains.setMatrixAt(i, m4.compose(p, poses[i]!, s3));
+      loose.setMatrixAt(i, m4.compose(p, poses[i]!, s3));
     });
-    grains.count = strewn.length;
-    grains.instanceMatrix.needsUpdate = true;
+    loose.instanceMatrix.needsUpdate = true;
   };
   const still = () => {
     for (const h of heaps) (h.userData.shape as () => void)();
-    if (!tracked) scatter();
+    scatter();
   };
   still();
-  if (count) group.add(grains);
+  group.add(grains);
+  if (strewn.length) group.add(loose);
+  /** Hands the graphics card each grain once for all its copies. */
+  const shared = (values: Float32Array, size: number, copies: number) => new THREE.InstancedBufferAttribute(values, size, false, copies).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
 
   return {
     group,
-    setGrains(positions, radii) {
-      const k = Math.min(count, radii.length, Math.floor(positions.length / 3));
-      heaps[1]!.visible = !k;
-      if (!k) {
-        tracked = 0;
-        if (count) scatter();
-        return;
+    setGrains(slice) {
+      const k = slice ? Math.min(count, slice.radii.length) : 0;
+      // Whole copies, from the outlet up.
+      const copies = slice ? Math.max(1, Math.round((slice.to - slice.from) / slice.long)) : 0;
+      const from = slice ? slice.to - copies * slice.long : ends[2];
+      if (from !== stop) {
+        stop = Math.max(ends[1] + 0.01, from);
+        heaps[1]!.visible = stop > ends[1] + 0.5;
+        still();
       }
+      grains.visible = k > 0;
+      if (!slice) return void (tracked = 0);
+      if (uniforms.uCopies.value !== copies || !grains.instanceColor) {
+        uniforms.uCopies.value = copies;
+        grains.instanceMatrix = shared(new Float32Array(count * 16), 16, copies);
+        grains.instanceColor = shared(tints, 3, copies);
+      }
+      [uniforms.uLong.value, uniforms.uFrom.value, uniforms.uBore.value] = [slice.long, from, slice.radius];
+      const { places, radii } = slice;
       for (let i = 0; i < k; i++) {
-        const [x, y, z, size] = [positions[i * 3]!, positions[i * 3 + 1]!, positions[i * 3 + 2]!, radii[i]!];
+        const [x, y, z, size] = [places[i * 3]!, places[i * 3 + 1]!, places[i * 3 + 2]!, radii[i]!];
         if (i < tracked) {
           // The engine sends places only. Going up, a grain rides the wall; coming down, it rolls over its neighbours.
           const [dy, dz] = [y - last[i * 3 + 1]!, z - last[i * 3 + 2]!];
@@ -227,7 +273,7 @@ glowing = (0.12 + 0.8 * pow(${FACING}, 1.6)) * (1.25 - 0.6 * pit.b);${look}`,
         grains.setMatrixAt(i, m4.compose(p.set(x, y, z), q4, s3.copy(stretch[i]!).multiplyScalar(size)));
       }
       tracked = k;
-      grains.count = k;
+      grains.count = k * copies;
       grains.instanceMatrix.needsUpdate = true;
     },
     setFill(next) {

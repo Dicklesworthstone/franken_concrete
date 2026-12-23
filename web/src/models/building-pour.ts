@@ -99,12 +99,12 @@ export function pour(parent: THREE.Object3D, fine: boolean): Pour {
   parent.add(m);
   const lumps = new Noise3(29);
 
-  let [hx, hz] = [0, 0];
+  let [hx, hz, over] = [0, 0, 0];
   /** Height of the concrete at a point `d` behind the front. Raw concrete stands in low heaps where the hose dropped it. */
   const height = (x: number, z: number, d: number) => {
     const h = depthAt(d);
     if (h <= 0) return 0;
-    const raw = 1 - smoothstep(POUR.struck - 0.8, POUR.struck, d);
+    const raw = (1 - over) * (1 - smoothstep(POUR.struck - 0.8, POUR.struck, d));
     if (raw <= 0) return h;
     const lump = lumps.fbm(x * 1.7, 0.4, z * 1.7, 3);
     const heap = Math.exp(-((x - hx + 0.35) ** 2 + (z - hz) ** 2) / 0.55);
@@ -116,6 +116,8 @@ export function pour(parent: THREE.Object3D, fine: boolean): Pour {
       if (!m.visible) return;
       const run = runAt(poured);
       [hx, , hz] = hoseAt(poured).at;
+      // The last strip has no strip after it, so it is struck and floated while the last few yards go in.
+      over = smoothstep(0.955, 1, poured);
       const near = v3();
       for (let j = 0; j <= rows; j++) {
         const z = lerp(-W, W, j / rows);
@@ -127,7 +129,7 @@ export function pour(parent: THREE.Object3D, fine: boolean): Pour {
           pos[o * 3] = x;
           pos[o * 3 + 1] = FORM + 0.0015 + height(x, z, d);
           pos[o * 3 + 2] = z;
-          back[o] = d;
+          back[o] = d + over * (POUR.floated + 1);
           // Slope along x by difference; across, the front turns slowly enough to use its own slope.
           const e = 0.03;
           near.set(-(height(x + e, z, d - e) - height(x - e, z, d + e)) / (2 * e), 1, 0);

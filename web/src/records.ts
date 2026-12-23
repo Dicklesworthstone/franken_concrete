@@ -1,4 +1,7 @@
-/** The public records behind the labs. `data/make.py` writes them; the build and the browser each say how to load them. */
+/**
+ * The public records behind the labs. `data/make.py` writes the first three; the rest are the project's own archives. The
+ * build and the browser each say how to load them.
+ */
 
 export interface Bridge {
   id: string;
@@ -18,34 +21,92 @@ export interface Bridge {
   /** The road over it, as a start and then steps, in meters. */
   deck: number[];
 }
+/** Heights or shares over a rectangle of ground, from its north-west corner, row by row. */
+export interface Grid {
+  cols: number;
+  rows: number;
+  /** The first cell, then signed bytes: the step from each cell to the next one east, and down the first column. */
+  first: number;
+  steps: string;
+}
+/** Ground above the map's floor, in units of `step` meters. `x` and `y` are its south-west corner. */
+export interface Ground extends Grid {
+  x: number;
+  y: number;
+  wide: number;
+  tall: number;
+  step: number;
+}
+/**
+ * The middle of Pittsburgh, in meters east and north of 40.415° N, 80.045° W. All of it was fetched on December 22, 2026:
+ *
+ * - Bridges, their ratings, ages and traffic: FHWA National Bridge Inventory, in the public domain.
+ *   https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_National_Bridge_Inventory/FeatureServer/0
+ * - Where each bridge stands, and the state's roads: PennDOT, "for informational and planning purposes only".
+ *   https://gis.penndot.pa.gov/gis/rest/services/opendata/pennsylvaniabridges/MapServer/0 and `roadwaysegments`
+ * - Buildings: USA Structures by Oak Ridge National Laboratory and FEMA, CC BY 4.0, which asks for the credit on the page.
+ *   https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0
+ * - Heights of the larger buildings and the setbacks of the towers: USGS 3DEP laser survey of 2019, in the public domain.
+ *   https://s3-us-west-2.amazonaws.com/usgs-lidar-public/PA_WesternPA_2_2019/ept.json
+ * - Rivers and streets: US Census Bureau, TIGER/Line 2024, in the public domain. https://www2.census.gov/geo/tiger/TIGER2024/
+ * - Ground: USGS 3D Elevation Program, in the public domain.
+ *   https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer
+ * - Trees: USDA Forest Service and MRLC, NLCD Tree Canopy Cover 2021, in the public domain. https://www.mrlc.gov/data
+ */
 export interface City {
   wide: number;
   tall: number;
-  cols: number;
-  rows: number;
+  /** Meters above the sea where the heights start. */
   floor: number;
-  /** Heights above the floor, one byte of meters to a cell, from the north-west corner. */
-  land: string;
+  near: Ground;
+  /** The country round the map. */
+  far: Ground;
+  /** Percent of the ground under trees, over the rectangles of `near` and `far`. */
+  trees: Grid;
+  woods: Grid;
   shut: number;
   water: number[][];
-  roads: number[][][];
-  /** Height in meters, then the outline. */
+  /** The state's roads between their bridges: feet across, lanes, vehicles a day, then the line. */
+  roads: number[][];
+  /** Every street, and those roads once more, bridges and all. Road tunnels are left out of both. */
+  streets: number[][];
+  /** The larger buildings: height in meters, then the outline. A tower on a wider foot has an entry for each, both from the street up. */
   towers: number[][];
+  /** The others lie in squares of `tile` meters, row by row from the south-west corner: how many in each square. */
+  tile: number;
+  counts: string;
+  /**
+   * Six rows of bytes: east and north in the square in half meters, two sides in quarter meters, the turn of the first
+   * from east in 256ths of half a turn, and height in eighths of a meter.
+   */
+  houses: string;
   bridges: Bridge[];
+  /** The bridges that PennDOT has no entry for, by structure number. They stand where the federal inventory puts them. */
+  unplaced: string[];
 }
-export type Plant = [city: string, state: string, x: number, y: number, co2: number, district: number];
+/** `id` is the plant's MSHA number, as in `plants.json`. */
+export type Plant = [city: string, state: string, x: number, y: number, co2: number, district: number, id: string];
 export type District = [name: string, states: string, plants: number, clinker: number];
+/**
+ * The United States on a flat map, in kilometers. Fetched on December 22, 2026:
+ *
+ * - Land and sea floor: NOAA National Centers for Environmental Information, global elevation mosaic, in the public domain.
+ *   https://gis.ngdc.noaa.gov/arcgis/rest/services/DEM_mosaics/DEM_global_mosaic/ImageServer
+ * - State outlines: US Census Bureau, 1:5,000,000 boundary files, in the public domain. https://www2.census.gov/geo/tiger/GENZ2023/shp/
+ * - Lakes, rivers and neighboring countries: Natural Earth, in the public domain. https://www.naturalearthdata.com
+ */
 export interface Country {
   west: number;
   east: number;
   south: number;
   north: number;
-  cols: number;
-  rows: number;
-  /** 0 outside the country, else 1 plus the height in steps of 14 m. */
-  land: string;
-  zone: string;
+  /** Land and sea floor, in signed square roots: 8 to the root of a metre on land, 3 at sea. */
+  high: Grid;
+  /** Outlines and lines, km, start and steps. Each state's begins with its district, or -1. */
   states: number[][];
+  abroad: number[][];
+  lakes: number[][];
+  rivers: number[][];
   plants: Plant[];
   districts: District[];
 }
@@ -57,10 +118,36 @@ interface Files {
   pittsburgh: City;
   country: Country;
   tape: Tape;
+  /** `archive/twin/plants.json`, `terminals.json`, `ash.json` and `weather.json`, and the published kiln `workers/fsim/reference/kiln-mugher.json`. */
+  plants: any;
+  terminals: any;
+  ash: any;
+  weather: any;
+  mugher: any;
 }
 export const records: { load: <K extends keyof Files>(name: K) => Promise<Files[K]> } = { load: () => Promise.reject(Error("no records")) };
 
 export const bytes = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+/** The cells of a grid, row by row from its north-west corner. */
+export function cells(g: Grid): Int16Array {
+  const step = new Int8Array(bytes(g.steps).buffer);
+  const out = new Int16Array(step.length);
+  for (let i = 0; i < out.length; i++) out[i] = step[i]! + (i % g.cols ? out[i - 1]! : i ? out[i - g.cols]! : g.first);
+  return out;
+}
+/** Reads a grid between its cells, at shares of its width from the west and of its height from the south. */
+export function between(g: Grid, cell = cells(g)): (u: number, v: number) => number {
+  const hold = (k: number, n: number) => Math.max(0, Math.min(n - 1, k));
+  return (u, v) => {
+    const [c, r] = [hold(u * g.cols - 0.5, g.cols), hold((1 - v) * g.rows - 0.5, g.rows)];
+    const [a, b] = [Math.floor(c), Math.floor(r)];
+    const [i, j] = [b * g.cols, hold(b + 1, g.rows) * g.cols];
+    const e = hold(a + 1, g.cols);
+    const north = cell[i + a]! + (cell[i + e]! - cell[i + a]!) * (c - a);
+    const south = cell[j + a]! + (cell[j + e]! - cell[j + a]!) * (c - a);
+    return north + (south - north) * (r - b);
+  };
+}
 /** Undoes the start-and-steps form. */
 export function points(flat: number[], from = 0): [x: number, y: number][] {
   const out: [number, number][] = [];

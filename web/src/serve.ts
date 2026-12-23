@@ -5,7 +5,7 @@
 import { existsSync, statSync } from "node:fs";
 import { join, normalize, resolve } from "node:path";
 
-const out = resolve(import.meta.dir, "../out");
+const out = resolve(import.meta.dir, "..", process.env.OUT_DIR ?? "out");
 
 const find = (path: string) => {
   const target = normalize(join(out, decodeURIComponent(path)));

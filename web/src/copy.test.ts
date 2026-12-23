@@ -19,7 +19,8 @@ import season from "./figures/season";
 import { records } from "./records";
 import { calm, play, type Day } from "./scenarios/day";
 
-records.load = async (name) => JSON.parse(readFileSync(join(import.meta.dir, `../data/${name}.json`), "utf8"));
+const archived = ["plants", "terminals", "ash", "weather"];
+records.load = async (name) => JSON.parse(readFileSync(join(import.meta.dir, archived.includes(name) ? "../../archive/twin" : "../data", `${name}.json`), "utf8"));
 
 const wasm = readFileSync(resolve(import.meta.dir, "../engine/dist/fconc.wasm"));
 const module = await WebAssembly.compile(wasm);

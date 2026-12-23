@@ -593,9 +593,3 @@ NAMED.panhandle = {
   colour: "#2e3032",
   pier: "stone",
 };
-
-/**
- * Ramps that the public record puts in the middle of the Monongahela, which none of them crosses: their published
- * coordinates are wrong. They are drawn where the record says, unless a map leaves them out.
- */
-export const ASTRAY: ReadonlySet<string> = new Set(["801", "2730", "2731", "2907"]);

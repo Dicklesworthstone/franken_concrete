@@ -3,7 +3,7 @@
  * heights half as tall again. The site draws the map itself in `client/labs/bridges.ts`.
  */
 import * as THREE from "three";
-import { bytes, type City, points } from "../records";
+import { between, type City, points } from "../records";
 import { cityBridges, POOL, UNRATED } from "./bridge";
 
 const S = 0.1;
@@ -12,25 +12,16 @@ const LIFT = 1.5;
 /**
  * `option`: a record's id to stand at, or nothing for the whole city. `day` paints the ground light. `plain` leaves
  * slender members at their true size however far off. `checks` tints every fifth bridge red and the rest blue.
- * `squeezed` samples the land over three quarters of its height, which is how the records' own grid lines up with the
- * rivers.
  */
 export async function exhibit(option: string) {
   const words = option.split(/[ ,]+/).filter(Boolean);
   const has = (w: string) => words.includes(w);
   const city = (await import("../../data/pittsburgh.json")).default as unknown as City;
-  const land = bytes(city.land);
-  const cell = (c: number, q: number) => land[Math.max(0, Math.min(city.rows - 1, q)) * city.cols + Math.max(0, Math.min(city.cols - 1, c))]!;
-  const ground = (x: number, y0: number) => {
-    const y = has("squeezed") ? city.tall / 2 + (y0 - city.tall / 2) * 0.76 : y0;
-    const [c, q] = [(x / city.wide) * (city.cols - 1), (1 - y / city.tall) * (city.rows - 1)];
-    const [a, b] = [Math.floor(c), Math.floor(q)];
-    const mix = (p: number, r: number, t: number) => p + (r - p) * t;
-    return mix(mix(cell(a, b), cell(a + 1, b), c - a), mix(cell(a, b + 1), cell(a + 1, b + 1), c - a), q - b);
-  };
+  const land = between(city.near);
+  const ground = (x: number, y: number) => land(x / city.wide, y / city.tall) * city.near.step;
   const records = [...city.bridges, ...UNRATED];
   const t0 = performance.now();
-  const all = cityBridges(records, { ground, lift: LIFT });
+  const all = await cityBridges(records, { ground, lift: LIFT });
   console.log(`studio: ${records.length} bridges, ${all.geometry.index!.count / 3} triangles, ${(performance.now() - t0).toFixed(0)} ms`);
 
   const world = new THREE.Group();

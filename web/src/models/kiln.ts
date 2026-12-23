@@ -8,7 +8,7 @@
  */
 import * as THREE from "three";
 import { paint, rng } from "./kit";
-import { MAX_GRAINS, makeBed } from "./kiln-bed";
+import { MAX_GRAINS, makeBed, type GrainSlice } from "./kiln-bed";
 import { makeBurner } from "./kiln-burner";
 import { STEPS, makeHeat } from "./kiln-heat";
 import { CREEP, CUT, GEAR_R, KILN, KILN_INERTIA, KILN_MASS, RATIO, RING_LIFT, TILT, axisY, bedHalfAngle, insideRadius, lineX } from "./kiln-dims";
@@ -22,6 +22,7 @@ import { planetPhase } from "./gears";
 import { coolerAt, makeCooler, type CoolerPose } from "./cooler";
 import { flapsAt, makePreheater, makeTertiary, TOWER, type PreheaterPose } from "./preheater";
 import { coarse, fromAfar, plain, settle } from "./kiln-parts";
+import { atOnce } from "./slowly";
 
 export { CREEP, CUT, GEAR_R, KILN, KILN_INERTIA, KILN_MASS, RATIO, TILT, axisY, bedHalfAngle, insideRadius, lineX };
 export { BED_C } from "./kiln-heat";
@@ -65,15 +66,28 @@ export interface Kiln {
   setHeat(celsius: ArrayLike<number>): void;
   /** Strength of all glow: 1 suits daylight. */
   setGlow(strength: number): void;
-  setGrains(positions: Float32Array, radii: Float32Array): void;
+  /** The shell as a heat camera sees it: how strongly, 0 to 1, and its temperatures as for `setHeat`, 0 where unknown. */
+  setScan(strength: number, celsius?: ArrayLike<number>): void;
+  /** Shows a slice of the bed as grains, and the still bed where there are none. No arguments bring the still bed back. */
+  setGrains(slice?: GrainSlice): void;
 }
 
 /** Rolled bright by the contact, with dull bands where graphite sticks. */
 const tread = plain(new THREE.MeshStandardMaterial({ color: "#a9a6a0", metalness: 0.72, roughness: 0.36, name: "tread" }));
 const forging = plain(paint("#5d534a", { rough: 0.7, coat: 0, metal: 0.45 }));
 
-export const makeKiln = (options: KilnOptions = {}): Kiln => coarse(options.detail === "light", () => build(options));
-function build(options: KilnOptions): Kiln {
+export const makeKiln = (options: KilnOptions = {}): Kiln => atOnce(kilnInSteps(options));
+/** The same kiln a part at a time, for `slowly`. */
+export function* kilnInSteps(options: KilnOptions): Generator<void, Kiln> {
+  const parts = build(options);
+  for (;;) {
+    // Something else may be built between two parts, so the setting for detail holds for one part only.
+    const part = coarse(options.detail === "light", () => parts.next());
+    if (part.done) return part.value;
+    yield;
+  }
+}
+function* build(options: KilnOptions): Generator<void, Kiln> {
   const open = options.open ?? false;
   const from = options.from ?? 0;
   const light = options.detail === "light";
@@ -86,46 +100,58 @@ function build(options: KilnOptions): Kiln {
   const spinning = new THREE.Group();
   const tube = makeTube(heat, { open, from, light });
   spinning.add(tube.turning);
+  yield;
   if (open || from > 0) {
     const lining = makeLining(heat, { open, from, light });
     spinning.add(lining.turning);
     frame.add(lining.still);
+    yield;
   }
   frame.add(spinning, tube.still);
 
   const rings = makeRings(tread, forging, from, light);
   rings.position.y = RING_LIFT;
   frame.add(rings);
+  yield;
   const rollers = makeRollers(tread, forging, from, light);
   frame.add(rollers.near, rollers.far, rollers.thrust, rollers.carriage);
+  yield;
   // All that stands still is baked together, the sloping and the plumb parts alike.
   const [still, sloping] = [new THREE.Group(), new THREE.Group()];
   sloping.rotation.z = -TILT;
   sloping.position.set(KILN.feedX, axisY(0), 0);
   const stands = { from, light, short, fans: open ? -1 : 1 } as const;
   sloping.add(makeStands(stands));
+  yield;
   still.add(sloping, makePiers(stands));
+  yield;
 
   const drive = from < KILN.gear.x - 2;
   const [pinion, fast] = [new THREE.Group(), new THREE.Group()];
   if (drive) {
     const gear = makeGirthGear(toothSteel, light);
     spinning.add(gear);
+    yield;
     pinion.add(makePinion(toothSteel, light));
     pinion.position.set(KILN.gear.x, PINION_Y, PINION_Z);
     fast.add(makeFastShaft(light));
     fast.position.set(KILN.gear.x, PINION_Y, FAST_Z);
     frame.add(pinion, fast);
+    yield;
     sloping.add(makeDriveStand(light));
     if (short === undefined) still.add(makeDriveDeck(light));
+    yield;
   }
   sloping.add(makeSeals({ from, open, light, hood: short === undefined }));
+  yield;
 
   const bed = makeBed(heat, { open, from, light });
   if (open || from > 0) frame.add(bed.group);
+  yield;
   const burner = makeBurner(heat, { open, light });
   frame.add(burner.group, burner.hose);
   sloping.add(burner.still);
+  yield;
   group.add(settle(still, { mudTop: 1.6, mudBottom: 0, mud: 0.5, dust: 0.7 }));
   const flame = makeFlame(light);
   if (open || from > 0) frame.add(flame.mesh);
@@ -180,6 +206,10 @@ function build(options: KilnOptions): Kiln {
     setGlow(strength) {
       heat.uGlow.value = strength;
     },
+    setScan(strength, celsius) {
+      heat.uScan.value = strength;
+      if (celsius) for (let i = 0; i < STEPS; i++) heat.uShell.value[i] = celsius[Math.round((i / (STEPS - 1)) * (celsius.length - 1))]!;
+    },
     setGrains: bed.setGrains,
   };
 }
@@ -215,21 +245,21 @@ export function makeKilnLine(options: Pick<KilnOptions, "open" | "detail"> = {})
 export const lineAt = (t: number): Partial<LinePose> => ({ turn: (t * 3.6 * Math.PI) / 30, gas: t * 12, flaps: flapsAt(t), fan: (t * TOWER.fan.rpm * Math.PI) / 30, ...coolerAt(t) });
 
 /** A made-up packing of nodules at rest in the last metres of the bed, to look at `setGrains` without the engine. */
-function trialGrains(): [Float32Array, Float32Array] {
+function trialGrains(): GrainSlice {
   const r = rng(31);
   const [at, size]: [number[], number[]] = [[], []];
   const [half, lean] = [bedHalfAngle(KILN.fill), Math.PI + KILN.repose];
   const step = 0.105;
-  for (let x = KILN.length - 0.1; x > CUT.from && size.length < MAX_GRAINS; x -= step * 0.87)
+  const [radius, long] = [2.05, 1.5];
+  for (let x = 0.05; x < long; x += step * 0.87)
     for (let y = -2.1; y < 0.5; y += step) for (let z = -2.1; z < 1; z += step) {
       const s = 0.036 + 0.024 * r();
       const [py, pz] = [y + (r() - 0.5) * 0.07, z + (r() - 0.5) * 0.07];
-      const bore = insideRadius(x);
-      if (Math.hypot(py, pz) > bore - s || py * Math.cos(lean) + pz * Math.sin(lean) < bore * Math.cos(half) || size.length >= MAX_GRAINS) continue;
+      if (Math.hypot(py, pz) > radius - s || py * Math.cos(lean) + pz * Math.sin(lean) < radius * Math.cos(half) || size.length >= MAX_GRAINS) continue;
       at.push(x + (r() - 0.5) * 0.05, py, pz);
       size.push(s);
     }
-  return [new Float32Array(at), new Float32Array(size)];
+  return { places: new Float32Array(at), radii: new Float32Array(size), radius, long, from: CUT.from, to: KILN.length };
 }
 
 /** The studio's ways of looking: "line" for the whole plant, "open", "hot" for the discharge end alone, "grains", "light". */
@@ -244,7 +274,7 @@ export function exhibit(option: string) {
   }
   const k = makeKiln({ open: has("open"), from: hot ? 46 : 0, short: hot ? 1.2 : undefined, detail: has("light") ? "light" : "full" });
   if (hot) k.group.position.x = -lineX(60);
-  if (has("grains")) k.setGrains(...trialGrains());
+  if (has("grains")) k.setGrains(trialGrains());
   k.setGlow(share("glow", 1));
   return {
     object: k.group,

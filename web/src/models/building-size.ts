@@ -15,11 +15,11 @@ export const FRAME = {
   columnsX: [-11.25, -3.75, 3.75, 11.25],
   columnsZ: [-7.5, 0, 7.5],
   /** Tops of the slabs, the last of them being poured. */
-  decks: [4.0, 7.2, 10.4, 13.6, 16.8, 20.0],
+  decks: [4.0, 7.2, 10.4, 13.6],
   storey: 3.2,
   ground: 0.1,
   /** Core walls: outer faces, thickness, and the height they have reached, one lift ahead of the deck. */
-  core: { x0: -3.75, x1: 3.75, z0: -9, z1: -3.4, wall: 0.25, top: 23.2 },
+  core: { x0: -3.75, x1: 3.75, z0: -9, z1: -3.4, wall: 0.25, top: 16.8 },
   /** Bars stand this far out of the deck at the columns, and out of the core. */
   lap: 0.95,
 } as const;
@@ -41,7 +41,7 @@ export const TOWER = { x0: FRAME.length / 2 + FORMS.walk + 0.16, x1: FRAME.lengt
 /** Reinforcement of the top deck: bar diameter, spacing and cover to each face. */
 export const STEEL = { bar: 0.012, pitch: 0.2, cover: 0.03, stock: 12, lap: 0.6, starter: 0.025, perColumn: 8 } as const;
 
-export const DECK = FRAME.decks[5];
+export const DECK = FRAME.decks[3];
 /** Upper face of the forms. */
 export const FORM = DECK - FRAME.slab;
 /** Upper face of the working platform outside the edge form. It is laid over the ends of beams that pass below the forms. */
@@ -126,9 +126,14 @@ export function hoseAt(poured: number): { at: Spot; along: 1 | -1 } {
   const along = k % 2 ? -1 : 1;
   const reach = (run - k) * (2 * W + 2 * POUR.blend) - POUR.blend;
   let z = along * (Math.min(2 * W - 0.6, Math.max(0.6, reach)) - W);
-  const x = Math.min(L - 0.5, Math.max(-L + 0.5, START + STRIP * (k + 0.55)));
-  // Beside the core the strip is shorter.
-  if (x > FRAME.core.x0 - 0.5 && x < FRAME.core.x1 + 0.5) z = Math.max(FRAME.core.z1 + 0.6, z);
+  let x = Math.min(L - 0.5, Math.max(-L + 0.5, START + STRIP * (k + 0.55)));
+  // The hose keeps clear of the platform that hangs round the core's top: in front of it the strips are shorter, and beside it they give way.
+  const { x1, z1 } = FRAME.core;
+  if (Math.abs(x) < x1) z = Math.max(z1 + 1.5, z);
+  else if (Math.abs(x) < x1 + 2.15) {
+    x = Math.sign(x) * (Math.abs(x) + (x1 + 2.15 - Math.abs(x)) * smoothstep(z1 + 3.4, z1 + 0.6, z));
+    z = Math.max(-W + 2.2, z);
+  }
   return { at: [x, DECK + 0.35, z], along };
 }
 
@@ -153,22 +158,23 @@ export function standsAt(poured: number): Stand[] {
   };
   // Boots stand on the top bars ahead of the pour, and sink to the bars within it.
   const bars = top - STEEL.cover;
-  keep(hx + 0.75, hz + along * 0.15, bars, hx, hz, "hose");
-  keep(hx + 0.5, hz + along * 1.5, bars, hx, hz, "rake");
-  keep(hx - 0.7, hz - along * 1.1, bars, hx, hz - along * 0.4, "vibrate");
-  for (const s of [1, -1]) {
-    const z = Math.max(-W + 1.2, Math.min(W - 1.2, hz - along * 4.2 + s * 1.35));
-    const x = frontAt(run, z) - POUR.struck - 0.1;
-    keep(x, z, bars, x + 1, z, "strike");
-  }
-  const fz = Math.max(-W + 1, Math.min(W - 1, -hz * 0.6 + 2));
-  const fx = frontAt(run, fz) - POUR.floated - 1.4;
-  keep(fx, fz, top, fx + 1, fz, "float");
+  keep(hx + 0.39, hz + along * 0.09, bars, hx, hz, "hose");
+  keep(hx + 0.75, hz + along * 1.7, bars, hx - 0.1, hz + along * 0.5, "rake");
+  keep(hx + 0.95, hz - along * 1.5, bars, hx, hz - along * 1.5, "vibrate");
+  // Two people draw the straightedge towards them, over concrete they still stand in.
+  // They go round the bars that stand out over the columns.
+  const wants = hz - along * 4.2;
+  const sz = (wants < 0 ? -1 : 1) * Math.max(2.2, Math.min(5.3, Math.abs(wants)));
+  const sx = frontAt(run, sz) - POUR.struck;
+  if (sx > -L + 0.6) for (const s of [1, -1]) keep(sx + 0.34, sz + s * 1.2, top - 0.1, sx, sz + s * 1.2, "strike");
+  // The bull float is worked from the platform outside the edge form.
+  const fx = frontAt(run, W - 3) - POUR.floated;
+  if (fx > -L + 0.8) list.push({ at: [Math.min(fx, L - 1), WALK, W + 0.55], face: Math.PI, job: "float" });
   const ahead = Math.min(L - 1, hx + 5.2);
   if (ahead > hx + 2.5) {
     keep(ahead, 4.4, bars, ahead - 1, 3.9, "tie");
     keep(ahead + 0.4, -1.6, bars, hx, hz, "signal");
   }
-  list.push({ at: [Math.min(L - 1, Math.max(-L + 1, hx + 0.6)), WALK, W + 0.7], face: Math.PI, job: "watch" });
+  list.push({ at: [Math.min(L - 1, hx + 2.2), WALK, W + 0.7], face: Math.PI + 0.35, job: "watch" });
   return list;
 }

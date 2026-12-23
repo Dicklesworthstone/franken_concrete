@@ -1,6 +1,8 @@
 /** The page's building blocks: titles, sections, and the panel around every live figure. */
 import { wrapped } from "./client/command";
+import { applies } from "./client/controls";
 import type { Figure, Shot } from "./figures/lib";
+import type { Machine } from "./machines/lib";
 
 export const escape = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 /** A heading with one phrase in color: `Break the *day*.` */
@@ -49,18 +51,28 @@ export interface Still {
   data: any;
 }
 export const stills = new Map<string, Still>();
+/** The machines, which run on the physics and not on `fconc`. */
+export const machines = new Map<string, Machine>();
+const specOf = (name: string): Pick<Figure, "state" | "show"> => {
+  const spec = stills.get(name)?.spec ?? machines.get(name);
+  if (!spec) throw Error(`No figure or machine called ${name}`);
+  return spec;
+};
 
 /** The text a slider starts with. */
 export const shown = (name: string, key: string) => {
-  const { spec } = stills.get(name)!;
+  const spec = specOf(name);
   return spec.show?.[key]?.(spec.state[key], spec.state) ?? String(spec.state[key]);
 };
 /** A slider bound to a figure's state. */
 export const slide = (name: string, key: string, label: string, min: number, max: number, step: number) =>
-  range(key, label, min, max, step, stills.get(name)!.spec.state[key], shown(name, key));
+  range(key, label, min, max, step, specOf(name).state[key], shown(name, key));
 
 /** A list bound to a figure's state. */
-export const pickOne = (name: string, key: string, label: string, options: Record<string, string> | string[]) => select(key, label, options, stills.get(name)!.spec.state[key]);
+export const pickOne = (name: string, key: string, label: string, options: Record<string, string> | string[]) => select(key, label, options, specOf(name).state[key]);
+
+/** Controls that show only while another control has one of some values: `when("mixer", "view=cut|gears", slide(...))`. */
+export const when = (name: string, test: string, html: string) => `<div class="when" data-when="${escape(test)}"${applies(test, specOf(name).state) ? "" : " hidden"}>${html}</div>`;
 
 /** A live panel. Its controls stand beside the drawing, or across the top when the drawing needs the width. */
 export function figure(o: { name: string; todo: string; controls: string; note?: string; across?: boolean }) {
@@ -83,11 +95,24 @@ export function lab(o: { name: string; todo: string; controls: string; source: s
   const s = stills.get(o.name);
   if (!s) throw Error(`No figure called ${o.name}`);
   return `<figure class="fig lab reveal" id="fig-${o.name}" data-fig="${o.name}">
-<div class="stage3" data-stage3><picture><source media="(max-width: 960px)" srcset="/media/lab/${o.name}-narrow.webp"><img src="/media/lab/${o.name}.webp" width="1600" height="900" alt="${escape(o.alt)}" loading="lazy" decoding="async"></picture><canvas aria-hidden="true"></canvas><div class="pins" data-pins aria-hidden="true"></div><p class="nudge" aria-hidden="true">Drag to look around</p></div>
+<div class="stage3" data-stage3>${picture(o.name, o.alt)}<canvas aria-hidden="true"></canvas><div class="pins" data-pins aria-hidden="true"></div><p class="nudge" aria-hidden="true">Drag to look around, pinch to come closer</p></div>
 <div class="desk"><header><p class="todo">${escape(o.todo)}</p><span class="chip on">Live engine</span></header><p class="say" data-say aria-live="polite">${s.say}</p><div class="controls">${o.controls}</div></div>
 <div class="view" data-view>${s.view}</div>
 ${footer(s, o.source)}<script type="application/json" data-scene>${embedded(s.scene ?? null)}</script></figure>`;
 }
+/** A machine that runs on the physics, in the same frame as a lab. `source` says what is computed and where the numbers come from. */
+export function machineLab(o: { name: string; todo: string; controls: string; source: string; alt: string }) {
+  const m = machines.get(o.name);
+  if (!m) throw Error(`No machine called ${o.name}`);
+  return `<figure class="fig lab machine reveal" id="fig-${o.name}" data-machine="${o.name}">
+<div class="stage3" data-stage3>${picture(o.name, o.alt)}<canvas aria-hidden="true"></canvas><div class="pins" data-pins aria-hidden="true"></div><p class="nudge" aria-hidden="true">Drag to look around, pinch to come closer</p></div>
+<div class="desk"><header><p class="todo">${escape(o.todo)}</p><span class="chip" data-chip>Real dimensions</span></header><p class="say" data-say aria-live="polite">${m.say(m.state)}</p><div class="controls">${o.controls}</div></div>
+<div class="view" data-view>${m.view(m.state)}</div>
+<footer><figcaption>${copy(o.source)}</figcaption></footer></figure>`;
+}
+/** What a stage shows until its canvas has drawn. */
+const picture = (name: string, alt: string) =>
+  `<picture><source media="(max-width: 960px)" srcset="/media/lab/${name}-narrow.webp"><img src="/media/lab/${name}.webp" width="1600" height="900" alt="${escape(alt)}" loading="lazy" decoding="async"></picture>`;
 /** A panel in the same frame that doesn't run the engine. */
 export const panel = (o: { todo: string; chip: string; body: string; foot?: string; cls?: string }) =>
   `<div class="panel reveal ${o.cls ?? ""}"><header><p class="todo">${escape(o.todo)}</p><span class="chip">${escape(o.chip)}</span></header>${o.body}${o.foot ? `<footer>${o.foot}</footer>` : ""}</div>`;
