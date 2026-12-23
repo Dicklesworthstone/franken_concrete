@@ -67,6 +67,7 @@ pub mod haul_gate;
 pub mod readymix_gate;
 pub mod weather_gate;
 pub mod post_gate;
+pub mod post_monitor;
 pub mod prov_gate;
 pub mod qcprot_gate;
 pub mod qcrecomp_gate;

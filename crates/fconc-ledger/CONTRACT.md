@@ -265,6 +265,33 @@ matching them does not authenticate sources, witnesses, first-print status or ph
 compatibility. The report provides no inference, independent-sample assertion or contribution to forecast skill.
 The live-tape adapter needs a declared mapping for horizon and support, which existing tape rows do not supply.
 
+## Do forecasts hold what they promise? (BD-009; ADR-FCST-07)
+
+`forecast_registry::calibration::report(promise, periods)` judges coverage: whether forecasts that promise to hold a
+share of the outcomes hold it.
+
+| Part | Rule |
+|---|---|
+| Period | The forecasts made at one time. It counts once, by the share that it held, because its outcomes may go together. |
+| Order | Periods count in the order in which their forecasts were made, up to the first that is still open. Outcomes counted as they come in would show the quick ones first, and bad news is often slow. |
+| Interval | One outcome a period: Clopper and Pearson, on whole numbers; it holds for one reading at a number of periods fixed in advance. Read after every period at 90%, it wrongly excludes a true 80% in 19% of cases within 24 periods. Otherwise by betting (Waudby-Smith and Ramdas 2024), which holds at every moment. Ends are rounded outwards to 0.0001. |
+| `Miscalibrated` | The promised share is ruled out for the whole or for a stratum. Half of the allowed error goes to the whole and half to the strata, in equal parts. |
+| `Calibrated` | No interval excludes the promised share, and the whole and each stratum have their registered minimum of periods. |
+| `InsufficientEvidence` | Everything else. |
+| Monitor | A stake against the promised share, bet anew each period with what was known when its forecasts were made. It fires when the stake has grown 1/budget times, so its chance of a false alarm is at most the budget. Where periods overlap, that rests on the caller's word that they are independent. The j-th monitor of a program gets budget/(j(j + 1)). It never says that a forecast is good. |
+
+It refuses 217 for periods that overlap and are not declared independent, 247 for a claim that the outcomes do not bear
+out, and 248 for a monitor without a filtration, increments, a budget, an instance number or a restart rule. `alarm`
+gives the monitor alone.
+
+All arithmetic is in whole numbers, and every rounding goes against the bettor. `reference/calibration.py` computes the
+same report a second time; `fconc-cli`'s tests compare the two on 80 made-up documents and on the real replay. Both have
+one author. GATE-POST-01 measures the monitor's false alarms.
+
+**Not built:** the other parts of the plan's `CalibrationReport` (the PIT and its tests, dispersion, sharpness, the score
+against NULL-0, deployment support) and its other two monitors. The counts are the caller's: nothing here checks them
+against registered forecasts, and coverage says nothing about usefulness.
+
 ## Publish and restore an immutable checkpoint
 
 `archive::publish(directory, &journal)` stores a snapshot of one cell's prefix in an existing local directory.

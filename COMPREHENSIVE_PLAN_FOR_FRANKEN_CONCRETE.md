@@ -1796,6 +1796,14 @@ and the other conduct types this stream names (`TermSource`, `ClockAnchor`, `Rej
     budget (default 0.05, split across registered monitors), and a restart rule: after an alarm and a fix, a new
     monitor id starts from the remaining budget, and no e-value is silently reset to 1 (248). An 80% → 58% coverage
     slip takes about 26 months to alarm (E023), so a monitor never stands in for a test.
+  - **Coverage as built** (`fconc forecast calibration`, 2026-12-23; BD-009). The outcomes of one period may go
+    together, so a period counts once, by the share that it held. The whole is judged beside the strata, since strata
+    may each be too thin to show what all of them show together; half of the allowed error goes to the whole and half
+    to the strata. An interval that excludes the nominal level only at the full error gives `InsufficientEvidence`.
+    Periods count in the order in which their forecasts were made, up to the first still open, so slow bad news cannot
+    be passed over. Replayed on 95 quarters, RL-CON-08's rule (the range of the last eight changes, registered as 80%)
+    held 73.9% of the outcomes (69.4% to 78.3%). Even if changes were all alike it could hold only 7 of 9. The PIT
+    parts and the other two monitors are not built.
   - Why: marginal coverage hides undercoverage in decision-critical conditions, a point diagnostic on a small cohort
     is not evidence of calibration, and 100 null monitors at 0.05 each would quarantine something with probability
     1 − 0.95¹⁰⁰ = 0.9941 (DERIVATION). Rejected: NL-8's old single score `1 − min(1, max(|cov80 − 0.8|/0.2, KS_PIT))`

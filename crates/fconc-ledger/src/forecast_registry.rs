@@ -13,6 +13,7 @@
 use fconc_core::refusal::RefusalCode;
 use fconc_core::units::{Rational, Result, UnitError};
 
+pub mod calibration;
 pub mod scorecard;
 
 fn improper(detail: &str) -> UnitError {

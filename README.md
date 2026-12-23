@@ -1753,6 +1753,34 @@ against the past year's price for the same item in jobs of about the same size. 
 last year for structures, with an 80% range from 16% less to 12% more. Its baseline says "no change" with a range of
 its own, so a win would mean more than having stated a range. On past months the forecast won by only 1.2%.
 
+## See whether forecast ranges hold what they promise
+
+A forecast with an 80% range should hold the outcome in 8 of 10 cases. The MSHA lane forecasts how the mill hours of each
+cement plant change over a year. Its range runs from the lowest to the highest of the plant's last eight changes. This
+file replays that rule on every quarter since 2003:
+
+```bash
+cargo run --locked -p fconc-cli -- forecast calibration --input archive/forecasts/replays/rl-con-08.json
+```
+
+The ranges held 5,643 of 7,640 outcomes, or 74%. The outcomes leave a true share between 69% and 78%, so the verdict is
+`Miscalibrated`: the rule promises too much. Part of that is arithmetic. If changes were all alike, a ninth would fall
+between the lowest and the highest of eight in only 7 of 9 cases.
+
+- **All plants of a quarter are one try,** because one recession hits them all. Counting each outcome as a try would make
+  the answer look far more certain than it is. Neighbouring quarters go together a little as well. Allowing for that, the
+  shortfall is still 7 standard errors.
+- **Strata.** A file may name conditions, such as hot and cold weather. Each is judged as well, since a rule can be right
+  on average and wrong in one of them.
+- **The alarm** may watch forecasts for as long as they run. Its chance of ever going off wrongly stays below the budget
+  that the file names. Where forecasts overlap in time, that holds only if they are independent, as the file must then
+  state. Here the alarm stays quiet: the shortfall is too small for its budget in 95 quarters.
+- **A claim** in the file that the forecasts are calibrated is refused with 247 unless the outcomes bear it out.
+
+This is a replay, not a forecast. Nobody wrote these ranges down in advance, MSHA's file holds later corrections, and
+only plants that are still open are in it. It counts for no skill, and the registered forecasts stay as they are.
+`python3 -I tools/week1/replay_coverage.py --check` rebuilds the file from the archive and prints the standard errors.
+
 ## Replay the public PPI forecasts
 
 The PPI tape holds one batch of twelve forecasts per month across six BLS producer price series: November 2026,

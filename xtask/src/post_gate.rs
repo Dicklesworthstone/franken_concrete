@@ -24,9 +24,9 @@
 //! Known answers: FX-DISC-01 ($181.8182, never the split convention's $190.9091), recognition on day 0, 182 or 365,
 //! direct settlement against the full journal, and FX-POST-IDENT-01's m + (L − m) = L.
 //!
-//! Not built here: the gate's other legs (BD-025): the per-family, per-stratum calibration report (FX-MON-STRATA-01),
-//! the budgeted e-process monitor (FX-MON-DELAY-01, FX-MON-MULTI-01), the truncation detector (PX-GYM-03) and the M1
-//! leg on `Micro-Drum-01`. No code for them exists yet.
+//! `post_monitor` adds the calibration and monitor fixtures (FX-MON-STRATA-01, FX-MON-DELAY-01, FX-MON-MULTI-01).
+//!
+//! Not built here: the truncation detector (PX-GYM-03) and the M1 leg on `Micro-Drum-01`. No code for them exists yet.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -66,11 +66,12 @@ pub const PATHS: u32 = 10_000;
 /// The fixed seed of the fuzz, so a rerun writes the same record.
 pub const SEED: u64 = 0x9057_0001_5EED_0001;
 /// The code whose behaviour this gate checks; the record lists these files among its inputs.
-pub const SOURCES: [&str; 4] = [
+pub const SOURCES: [&str; 5] = [
     "crates/fconc-core/src/econ.rs",
     "crates/fconc-core/src/money.rs",
     "crates/fconc-core/src/time.rs",
     "crates/fconc-core/src/units/rational.rs",
+    "crates/fconc-ledger/src/forecast_registry/calibration.rs",
 ];
 
 /// Every fuzz discount factor is n/D.
@@ -1008,10 +1009,12 @@ fn known(apply: Apply<'_>, read: Read<'_>, lines: &mut Vec<String>) -> Result<()
 // ---------------------------------------------------------------------------------------------------------------
 // The gate.
 
-/// Runs the M0 toy leg: `paths` seeded paths per outcome family, then the known answers.
+/// Runs the M0 toy leg: `paths` seeded paths per outcome family, the known answers, then the monitor fixtures.
 #[must_use]
 pub fn check_post(seed: u64, paths: u32) -> CheckRun {
-    check_post_with(seed, paths, &|book, e| book.apply(e), &snapshot)
+    let mut run = check_post_with(seed, paths, &|book, e| book.apply(e), &snapshot);
+    super::post_monitor::legs(&mut run, seed, &|periods| periods);
+    run
 }
 
 /// [`check_post`] with events applied by `apply` and books read back by `read`, in the fuzz and the known answers.
@@ -1111,9 +1114,8 @@ pub fn check_post_with(seed: u64, paths: u32, apply: Apply<'_>, read: Read<'_>) 
     }
     run.arith.push((
         "not built".to_owned(),
-        "GATE-POST-01's other legs (BD-025): the per-family, per-stratum calibration report (FX-MON-STRATA-01), the \
-         budgeted e-process monitor (FX-MON-DELAY-01, FX-MON-MULTI-01), the truncation detector (PX-GYM-03) and the \
-         M1 leg on Micro-Drum-01; the kernel has no outcome-family field, so the families are this gate's profiles"
+        "GATE-POST-01's other legs (BD-025): the truncation detector (PX-GYM-03) and the M1 leg on Micro-Drum-01; the \
+         kernel has no outcome-family field, so the families are this gate's profiles"
             .to_owned(),
     ));
     run

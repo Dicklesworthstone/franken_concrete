@@ -1864,6 +1864,9 @@ smaller orders, in 10-yard trucks: the better dispatcher stays ahead, by $11,167
   one of nine flushes some state fails, so none of them can be dropped unnoticed.
 - `tools/no_network.py` runs a program without a network: the Linux kernel ends it the moment it opens a socket that is
   not local. `xtask check-ot-egress` runs every command's example that way, to show that `fconc` never calls out.
+- `fconc forecast calibration` tells whether forecast ranges hold the share of outcomes that they promise, with an alarm
+  whose chance of a false alarm is bounded however long it runs. Replayed on 95 past quarters, the "80%" ranges of the
+  MSHA lane's rule held 74%. `xtask check-post` measures the alarm on made-up campaigns with a known truth.
 - `fconc ledger audit` tells where a kiln's carbon ends up, and which CO₂ came from limestone, fossil fuel or biomass, if
   the scenario names the origins. `xtask check-kiln` holds these records to the plan's own definition and to its own sums
   on 1,000 seeded kiln runs.

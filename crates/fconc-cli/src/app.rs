@@ -1,5 +1,6 @@
 //! Canonical handlers for Sim arithmetic and local ledger diagnostics; all read-only but `ledger recover-apply` and
 //! `forecast import-preledger`.
+mod calibration;
 mod conservation;
 mod cores;
 mod doctor;
@@ -407,6 +408,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str(Verb::QualityInvestigate.spec().examples[0]),
                         Json::str(Verb::QualitySeason.spec().examples[0]),
                         Json::str(Verb::ForecastReplay.spec().examples[0]),
+                        Json::str(Verb::ForecastCalibration.spec().examples[0]),
                         Json::str("fconc robot-docs"),
                     ]),
                 ),
@@ -791,7 +793,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                     "scenario_inputs",
                     Json::Arr(vec![
                         Json::str(
-                            "econ replay, ledger audit and forecast replay accept --input PATH. Run the examples from the repository root; complete inputs are in fixtures/econ, fixtures/conservation and fixtures/forecast.",
+                            "econ replay, ledger audit, forecast replay and forecast calibration accept --input PATH. Run the examples from the repository root; complete inputs are in fixtures/econ, fixtures/conservation, fixtures/forecast and archive/forecasts/replays.",
                         ),
                         Json::str(
                             "Inputs are regular UTF-8 JSON files up to 4 MiB, with arrays up to 4096 items. Duplicate and unknown fields are refused. Exact amounts and times use canonical decimal strings; rationals may use already reduced numerator/denominator string objects.",
@@ -815,10 +817,13 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                             "forecast replay uses schema FMT-FORECAST-REPLAY-1. Every expected series/period cell needs candidate and baseline registrations and a resolution field, explicitly null when unresolved. Partial periods have no complete mean; the full-panel mean requires every outcome.",
                         ),
                         Json::str(
+                            "forecast calibration uses schema FMT-CALIBRATION-IN-1. Each period gives, for every stratum it has, how many outcomes its forecasts held and how many there were, or resolved_us null while one is missing. Without strata the one key is all. Each period counts once, whatever its number of outcomes. A claim that the outcomes do not bear out is refused with 247. See archive/forecasts/replays/rl-con-08.json.",
+                        ),
+                        Json::str(
                             "Original forecast registration/build/source SHA-256 references are preserved. Supplied labels and first-print declarations are unverified; replay contributes zero skill and performs no inference.",
                         ),
                         Json::str(
-                            "Successful envelopes bind the exact input-file digest and complete replay output, so reusing a path cannot hide changed inputs. All three commands are read-only and retain conservative Sim claim limits.",
+                            "Successful envelopes bind the exact input-file digest and complete replay output, so reusing a path cannot hide changed inputs. All four commands are read-only and retain conservative Sim claim limits.",
                         ),
                     ]),
                 ),
@@ -1007,6 +1012,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::EvidenceDerive => evidence_derive(args)?,
         Verb::ForecastScore => forecast::score(args)?,
         Verb::ForecastReplay => scorecard::replay(args)?,
+        Verb::ForecastCalibration => calibration::judge(args)?,
         Verb::ForecastImportPreledger => preledger::run(args)?,
         Verb::EconReplay => econ::replay(args)?,
         Verb::SourcesAudit => sources::audit(args)?,

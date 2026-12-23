@@ -1793,6 +1793,8 @@ fix_source = "plan:2311"
 
 [[refusal]]
 code = "FCONC-REF-247"
+forwarded_by = ["fconc-cli"]
+crate = "fconc-ledger"
 name = "CalibrationUnsupported"
 meaning = "no stratum evidence, or heuristic read as probability; exit 3"
 section = "§11.6"
@@ -1804,6 +1806,8 @@ fix_source = "plan:2312"
 
 [[refusal]]
 code = "FCONC-REF-248"
+forwarded_by = ["fconc-cli"]
+crate = "fconc-ledger"
 name = "MonitorBudgetUnregistered"
 meaning = "no filtration, increments, budget share or restart rule; exit 3"
 section = "§11.6"

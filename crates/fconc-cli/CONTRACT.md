@@ -36,7 +36,7 @@ remain successful calculations and carry typed triggers, initial obligations and
 Registered commands: triage (also the bare invocation), capabilities, doctor, robot-docs,
 refusal explain, quality fcr, quality evaluate, quality cores, quality investigate, load check, evidence derive, forecast score,
 forecast lanes, kiln clinker, kiln calcine, batch water, econ replay, ledger audit, forecast replay,
-sources audit, sources availability, ledger verify, ledger restore-verify, ledger recover (preview),
+forecast calibration, sources audit, sources availability, ledger verify, ledger restore-verify, ledger recover (preview),
 ledger recover-apply, forecast import-preledger, and envelope verify. Two commands write, `ledger recover-apply` and
 `forecast import-preledger`, each only to the local store that its `--store` names.
 The single registry generates their metadata and typed outputs. Evidence requests name a transform and comma-separated
@@ -136,6 +136,14 @@ and panel means are available only when their full expected matrix is resolved; 
 missing denominator and skill_count remains zero. Supplied registration, build and snapshot SHA-256 references
 remain distinct from the file's BLAKE3 digest. Matching labels do not authenticate sources or certify physical
 support. See `fixtures/forecast/paired_replay.json`.
+
+`forecast calibration` judges whether forecasts hold the share of outcomes that they promise. Each period of the file
+gives, for every stratum it has, how many outcomes were held and how many there were; `resolved_us` is null while one is
+missing. Without strata the one key is `all`. The answer holds the verdict, an interval for the whole and for each
+stratum, and the state of the monitor. `holds_for` says whether an interval may be read after every period or only once
+at a planned count. A bad verdict still exits 0; put `claim` in the file to have an unfounded claim
+refused (247, exit 3). `skill_count` stays zero. The rules are in the ledger's CONTRACT.md. See
+`archive/forecasts/replays/rl-con-08.json`.
 
 The 24 CLI regression tests cover executable valid scenarios, exact results, malformed inputs, substantive
 domain refusals, missing forecast resolutions and file-content binding. Registry examples execute against

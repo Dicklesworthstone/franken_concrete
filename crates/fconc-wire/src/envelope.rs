@@ -382,10 +382,11 @@ mod tests {
 
     #[test]
     fn supplied_file_outputs_bind_changed_bytes_and_results_at_the_same_path() {
-        let variants: [fn(JsonDocument) -> VerbOutput; 15] = [
+        let variants: [fn(JsonDocument) -> VerbOutput; 16] = [
             VerbOutput::EconReplay,
             VerbOutput::LedgerAudit,
             VerbOutput::ForecastReplay,
+            VerbOutput::ForecastCalibration,
             VerbOutput::SourcesAudit,
             VerbOutput::QualityInvestigate,
             VerbOutput::SourcesAvailability,

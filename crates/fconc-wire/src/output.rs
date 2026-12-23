@@ -253,6 +253,20 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "periods",
             "complete_panel_mean",
         ],
+        "FMT-CALIBRATION-OUT-1" => &[
+            "scope",
+            "subject",
+            "input_digest",
+            "level",
+            "confidence",
+            "independent_periods",
+            "verdict",
+            "whole",
+            "strata",
+            "monitor",
+            "skill_count",
+            "limitation",
+        ],
         "FMT-FORECAST-LANES-OUT-1" => {
             &["scope", "last_evidence_us", "counting_basis", "mis_listing_source", "inputs", "lanes"]
         }
