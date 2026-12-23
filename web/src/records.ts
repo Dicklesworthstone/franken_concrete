@@ -1,5 +1,5 @@
 /**
- * The public records behind the labs. `data/make.py` writes the first three; the rest are the project's own archives. The
+ * The public records behind the labs. `data/make.py` writes the first four; the rest are the project's own archives. The
  * build and the browser each say how to load them.
  */
 
@@ -84,6 +84,39 @@ export interface City {
   /** The bridges that PennDOT has no entry for, by structure number. They stand where the federal inventory puts them. */
   unplaced: string[];
 }
+/**
+ * San Antonio and the country round it, in the metres east and north of 29.45° N, 98.5° W that `gym play --ground
+ * san-antonio` counts in. Plants, sites and streets are those of `archive/twin/ground.json`, which names their sources;
+ * the rest was fetched on December 23, 2026:
+ *
+ * - Streets: US Census Bureau, TIGER/Line 2025, in the public domain. https://www2.census.gov/geo/tiger/TIGER2025/ROADS/
+ * - Ground: USGS 3D Elevation Program, in the public domain.
+ *   https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer
+ * - The ground from the air, `media/air`: USDA National Agriculture Imagery Program by way of USGS The National Map, in the
+ *   public domain. https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer
+ */
+export interface Town {
+  /** The south-west corner and the size, m. */
+  x: number;
+  y: number;
+  wide: number;
+  tall: number;
+  /** Metres to a step of `nodes` and `links`. */
+  fine: number;
+  /** Heights above the sea in steps of 2 m. */
+  high: Grid;
+  /** How far the photograph round each plant reaches from it, m. */
+  near: number;
+  /** The ends and crossings of the streets, and the streets between them, as `client/labs/fleet-net.ts` unpacks them. */
+  nodes: string;
+  links: string;
+  /** Where each plant and each site reaches the streets, how far it lies from there, and where it is. */
+  plants: [node: number, gap: number, x: number, y: number][];
+  homes: [node: number, gap: number, x: number, y: number][];
+  /** The street address of each plant, and where the name of each freeway goes. */
+  names: string[];
+  roads: [name: string, x: number, y: number][];
+}
 /** `id` is the plant's MSHA number, as in `plants.json`. */
 export type Plant = [city: string, state: string, x: number, y: number, co2: number, district: number, id: string];
 export type District = [name: string, states: string, plants: number, clinker: number];
@@ -117,6 +150,7 @@ export interface Tape {
 interface Files {
   pittsburgh: City;
   country: Country;
+  "san-antonio": Town;
   tape: Tape;
   /** `archive/twin/plants.json`, `terminals.json`, `ash.json`, `weather.json` and `haul.json`, and the published kiln `workers/fsim/reference/kiln-mugher.json`. */
   plants: any;

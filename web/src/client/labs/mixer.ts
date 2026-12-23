@@ -59,7 +59,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   /* ---------- What moves it ---------- */
   /** Out on the road, and not in the yard. */
   let away = false;
-  const drum = tumbling(light ? 40 : 60);
+  const drum = tumbling(light ? 36 : 44);
   const truck = riding();
   /** Turn of the drum as drawn, how far it is sawn open, and the lamps. */
   let [turn, open, lit, glow] = [0, 0, 0, 0];

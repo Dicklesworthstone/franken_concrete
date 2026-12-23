@@ -57,6 +57,7 @@ tables.load = async () => known;
 const recordFiles: Record<string, string> = {
   pittsburgh: "data/pittsburgh.json",
   country: "data/country.json",
+  "san-antonio": "data/san-antonio.json",
   tape: "data/tape.json",
   plants: "../archive/twin/plants.json",
   terminals: "../archive/twin/terminals.json",
@@ -99,12 +100,9 @@ const later = (name: string, data: unknown) => {
   emit(path, text);
   return path;
 };
-/** The painted trees, each under a name that changes with it. */
-function trees(): Record<string, string> {
-  const folder = join(root, "media/trees");
-  const stamp = join(folder, STAMP);
-  if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== made()) throw Error("The painted trees in media/trees are not what the code paints now: run `bun run trees`.");
-  return Object.fromEntries(
+/** The pictures that only the scenes ask for, each under a name that changes with it. */
+const pictures = (folder: string): Record<string, string> =>
+  Object.fromEntries(
     readdirSync(folder)
       .filter((f) => f.endsWith(".webp"))
       .map((f) => {
@@ -114,7 +112,10 @@ function trees(): Record<string, string> {
         return [f.slice(0, -5), path];
       }),
   );
-}
+/** The painted bark and leaves of every species, and the ground from the air. */
+const [TREE_FOLDER, AIR_FOLDER] = [join(root, "media/trees"), join(root, "media/air")];
+const stamp = join(TREE_FOLDER, STAMP);
+if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== made()) throw Error("The painted trees in media/trees are not what the code paints now: run `bun run trees`.");
 /** What the search box can find: the page's own sections, every command, and every refusal. */
 const words = (html: string) => html.replace(/<[^>]+>/g, "").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&").trim();
 const sections = body.split(/(?=<section class="(?:sec|opener|band)[ "])/).slice(1).map((part): Found => {
@@ -137,7 +138,8 @@ const define = Object.fromEntries(
     SEARCH: later("search", found),
     RECORDS: Object.fromEntries(Object.keys(recordFiles).map((name) => [name, later(name, record(name))])),
     ENGINE_WASM: wasmPath,
-    TREES: trees(),
+    TREES: pictures(TREE_FOLDER),
+    AIR: pictures(AIR_FOLDER),
   }).map(([k, v]) => [k, JSON.stringify(v)]),
 );
 
@@ -248,7 +250,7 @@ if (!only) {
 // Tools leave hidden folders of their own beside the pictures. None of those belong on the site.
 const shown = (path: string) => !basename(path).startsWith(".");
 cpSync(join(root, "static"), out, { recursive: true, filter: shown });
-if (existsSync(media)) cpSync(media, join(out, "media"), { recursive: true, filter: (path) => shown(path) && path !== join(media, "trees") });
+if (existsSync(media)) cpSync(media, join(out, "media"), { recursive: true, filter: (path) => shown(path) && path !== TREE_FOLDER && path !== AIR_FOLDER });
 for (const [name, pkg, file] of [
   ["inter", "inter", "inter-latin-wght-normal"],
   ["mono", "jetbrains-mono", "jetbrains-mono-latin-wght-normal"],

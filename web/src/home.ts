@@ -13,6 +13,7 @@ import breaksPanel from "./panels/breaks";
 import bridgesPanel from "./panels/bridges";
 import countryPanel from "./panels/country";
 import crossingPanel from "./panels/crossing";
+import fleetPanel from "./panels/fleet";
 import haulPanel from "./panels/haul";
 import cubicPanel from "./panels/cubic";
 import kilnPanel from "./panels/kiln";
@@ -38,6 +39,8 @@ export const chapters = [
 const [dispatch, load, strength, kiln, market, proof] = chapters;
 /** Whether the engine can work out the least haul of the country's cement yet. */
 const hauls = knows.has("twin haul");
+/** Whether it can play a day of dispatch yet. */
+const plays = knows.has("gym play");
 export const nav = chapters.map((c) => `<a href="/#${c.id}" data-spy="${c.id}" data-chapter="${c.id}"><i class="joint"></i>${c.label}</a>`).join("") + '<a href="/terminal/"><i class="joint"></i>Terminal</a>';
 
 const embed = (id: string, data: unknown) => `<script type="application/json" id="${id}">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>`;
@@ -87,7 +90,7 @@ ${chapter({
   label: dispatch.label,
   title: dispatch.headline,
   lede: "Book whole pours against plants, pumps and trucks. Then add the outage, the slow batch and the lapsed permit, and see what the day costs.",
-  jumps: [["rescue", "Save the morning"], ["simulate", "The day, minute by minute"], moves && ["plant", "Load a truck"], ["schedule", "One trade that saves a pour"], moves && ["pour", "Run the pour"]],
+  jumps: [["rescue", "Save the morning"], plays && ["fleet", "A day in San Antonio"], ["simulate", "The day, minute by minute"], moves && ["plant", "Load a truck"], ["schedule", "One trade that saves a pour"], moves && ["pour", "Run the pour"]],
   sections: [
     section({
       id: "rescue",
@@ -104,6 +107,15 @@ ${chapter({
         note: "Priced under an example contract: $3 a minute late, $900 for a load that never comes, and $40 plus $60 a yard for concrete brought back. Load in your own terms and it prices those.",
       }),
     }),
+    plays &&
+      section({
+        id: "fleet",
+        verb: "gym play",
+        title: "Two dispatchers, *one day in San Antonio*.",
+        text: "Seven plants, 81 trucks and every street in the county. One dispatcher always sends the nearest truck. The other plays the next hours through before each choice. They get the same orders and the same traffic, and the engine runs both days here in your browser.",
+        to: tryIt("gym play"),
+        body: fleetPanel(),
+      }),
     section({
       id: "simulate",
       verb: "dispatch economics",

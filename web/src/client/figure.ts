@@ -43,6 +43,8 @@ export function start(root: HTMLElement, spec: Figure) {
   let stale = false;
   let place: Opened | undefined;
   let scene: unknown;
+  /** The answer on show, for a figure that follows its stage's clock. */
+  let shown: unknown;
 
   const answer = async () => {
     root.classList.add("busy");
@@ -59,7 +61,7 @@ export function start(root: HTMLElement, spec: Figure) {
           return r;
         };
         const show = (data: unknown) => {
-          redraw(view, spec.view(s, data));
+          redraw(view, spec.view(s, (shown = data)));
           if (spec.scene) place?.update((scene = spec.scene(s, data)));
         };
         const data = await spec.run(Object.assign(timed(ask), spec.crew ? { crew: crew().map(timed) } : {}), s, show);
@@ -68,8 +70,11 @@ export function start(root: HTMLElement, spec: Figure) {
         if (say.innerHTML !== sentence) say.innerHTML = sentence;
         shot = spec.shot(s, data);
         command.innerHTML = wrapped(shot.args);
-        exit.textContent = `exit ${code} · ran here in ${Math.max(1, Math.round(ms))} ms`;
-        exit.dataset.exit = String(code);
+        // An answer that the figure had already keeps the line that came with it.
+        if (ms) {
+          exit.textContent = `exit ${code} · ran here in ${Math.max(1, Math.round(ms))} ms`;
+          exit.dataset.exit = String(code);
+        }
         root.classList.remove("failed");
       } catch (error) {
         console.error(root.id, error);
@@ -130,7 +135,14 @@ export function start(root: HTMLElement, spec: Figure) {
   const stage = root.querySelector<HTMLElement>("[data-stage3]");
   if (stage) {
     scene = JSON.parse(root.querySelector("[data-scene]")!.textContent!);
-    openStage(root.dataset.fig!, stage, set)
+    if (spec.follow && scene) shown = spec.follow(scene);
+    const tell = (now: Record<string, unknown>) => {
+      // Not while the engine works on another question, nor against a hand that holds a slider.
+      if (!spec.follow || shown === undefined || busy || root.querySelector("input:active")) return;
+      set(now, true);
+      redraw(view, spec.view(state, shown));
+    };
+    openStage(root.dataset.fig!, stage, set, tell)
       .then((made) => {
         place = made;
         made.update(scene);

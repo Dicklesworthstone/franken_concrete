@@ -1,0 +1,105 @@
+/* A day of dispatch in San Antonio: what it has earned so far, both dispatchers' day as two lines, and how they compare. */
+#fig-fleet .tally {
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+}
+#fig-fleet .tally b {
+  font-size: 2.7rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#fig-fleet .tally b.no {
+  color: var(--hold);
+}
+#fig-fleet .tally span {
+  font-size: 0.86rem;
+}
+#fig-fleet .tally time {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+#fig-fleet .race .plot {
+  height: 10.5rem;
+}
+#fig-fleet .race path.is {
+  stroke: var(--c);
+  stroke-width: 2.4;
+}
+#fig-fleet .race path.was {
+  stroke: #8d98a6;
+  stroke-width: 1.6;
+  stroke-dasharray: 5 4;
+}
+#fig-fleet .race .now {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(transparent, var(--line-3) 20%);
+}
+#fig-fleet .race .spot {
+  position: absolute;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin: -0.35rem 0 0 -0.35rem;
+  border: 2px solid #07080a;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--c) 60%, transparent);
+}
+#fig-fleet .versus {
+  width: 100%;
+  margin: 0.9rem 0 0;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+#fig-fleet .versus :is(th, td) {
+  padding: 0.42rem 0;
+  border-top: 1px solid var(--line);
+  font-weight: 500;
+  text-align: right;
+}
+#fig-fleet .versus thead :is(th, td) {
+  padding-top: 0;
+  border-top: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+#fig-fleet .versus thead th::before {
+  content: "";
+  display: inline-block;
+  width: 0.9rem;
+  margin-right: 0.4rem;
+  border-top: 2px dashed #8d98a6;
+  vertical-align: 0.22em;
+}
+#fig-fleet .versus thead .is {
+  color: var(--text);
+}
+#fig-fleet .versus thead .is::before {
+  border-top: 2px solid var(--c);
+}
+#fig-fleet .versus tbody th {
+  text-align: left;
+  color: var(--soft);
+}
+#fig-fleet .versus tbody td {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+#fig-fleet .versus tbody td:nth-child(2) {
+  font-weight: 650;
+  color: var(--text);
+}
+/* The names of the freeways are part of the map. */
+#fig-fleet .pin.road {
+  padding: 0.1rem 0.36rem;
+  border-color: rgb(255 255 255 / 0.2);
+  border-radius: 0.3rem;
+  background: rgb(8 10 13 / 0.55);
+  font: 600 0.64rem/1.3 var(--mono);
+  color: #c9d3df;
+}

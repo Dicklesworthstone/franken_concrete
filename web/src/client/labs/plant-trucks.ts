@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { gathering, shadowOnly } from "../../models/gather";
-import { MIXER, mixerParts, type MixerPose } from "../../models/mixer";
+import { type Mixer, MIXER, mixerParts, type MixerPose } from "../../models/mixer";
 import { slowly } from "../../models/slowly";
 import { breathe, mix } from "./stage";
 
@@ -16,7 +16,7 @@ import { breathe, mix } from "./stage";
 /** The public road's middle, half a lane, and the drive that comes in from it. */
 export const ROAD = { z: 68, lane: 1.8, drive: 26, end: 420 } as const;
 /** Where the origin of a truck stands to have its hopper under the chute, and the distance to the one behind. */
-const UNDER = 4.75;
+export const UNDER = 4.75;
 const APART = 14;
 /** The tandem, which follows the way while the front wheels steer. */
 const REAR = (MIXER.driveZ[0] + MIXER.driveZ[1]) / 2;
@@ -138,6 +138,49 @@ function* silhouette(root: THREE.Object3D): Generator<void, THREE.BufferGeometry
   }
   return mergeGeometries(pieces);
 }
+/** Copies of one truck, each in a pose of its own. */
+export interface Convoy {
+  group: THREE.Group;
+  /** Poses one more truck of this frame, of `count` at most. */
+  put(place: THREE.Matrix4, pose: Partial<MixerPose>): void;
+  /** Draws those that were put since the last time. */
+  shown(): void;
+}
+export function convoy(model: Mixer, count: number): Convoy {
+  const group = new THREE.Group();
+  const [one, own] = [new THREE.Matrix4(), new THREE.Matrix4()];
+  const parts: Part[] = [];
+  model.group.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const to = new THREE.InstancedMesh(o.geometry, o.material, (o instanceof THREE.InstancedMesh ? o.instanceMatrix.count : 1) * count);
+    to.receiveShadow = true;
+    // Their bounds would have to follow every move.
+    to.frustumCulled = false;
+    to.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    group.add(to);
+    parts.push({ from: o, to, used: 0 });
+  });
+  const seen = (o: THREE.Object3D | null): boolean => !o || (o.visible && seen(o.parent));
+  return {
+    group,
+    put(place, pose) {
+      model.set(pose);
+      model.group.updateMatrixWorld(true);
+      for (const p of parts) {
+        if (!seen(p.from)) continue;
+        one.multiplyMatrices(place, p.from.matrixWorld);
+        for (let k = 0, n = copiesOf(p.from); k < n; k++) p.to.setMatrixAt(p.used++, copyAt(p.from, k, own).premultiply(one));
+      }
+    },
+    shown() {
+      for (const p of parts) {
+        p.to.count = p.used;
+        p.to.instanceMatrix.needsUpdate = true;
+        p.used = 0;
+      }
+    },
+  };
+}
 /**
  * `count` trucks for the way, and some that stand elsewhere all day. A coarse truck, as one shape, throws the shadows for
  * all of them, which costs a tenth of what their own parts would.
@@ -163,13 +206,8 @@ export async function makeTrucks(count: number, detail: "full" | "light", standi
   const [place, one, own] = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()];
 
   /* The ones on the way. */
-  const parts: Part[] = [];
-  model.group.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
-    const to = many(o.geometry, o.material, (o instanceof THREE.InstancedMesh ? o.instanceMatrix.count : 1) * count);
-    to.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    parts.push({ from: o, to, used: 0 });
-  });
+  const moving = convoy(model, count);
+  group.add(moving.group);
 
   /* The ones that stand still, each in the few meshes that are left when nothing on it moves. */
   coarse.set({ driver: false });
@@ -187,7 +225,6 @@ export async function makeTrucks(count: number, detail: "full" | "light", standi
   });
   spots.forEach((spot, i) => shades.setMatrixAt(i, spot));
 
-  const seen = (o: THREE.Object3D | null): boolean => !o || (o.visible && seen(o.parent));
   const rolled: Partial<MixerPose> = {};
   let out = 0;
   return {
@@ -201,21 +238,11 @@ export async function makeTrucks(count: number, detail: "full" | "light", standi
       place.makeRotationY(heading).setPosition(mix(a[0], b[0], k) - REAR * s, 0, mix(a[1], b[1], k) - REAR * c);
       rolled.steer = Math.atan(BASE * mix(a[3], b[3], k));
       rolled.distance = along;
-      model.set(Object.assign(rolled, pose));
-      model.group.updateMatrixWorld(true);
+      moving.put(place, Object.assign(rolled, pose));
       shades.setMatrixAt(spots.length + out++, place);
-      for (const p of parts) {
-        if (!seen(p.from)) continue;
-        one.multiplyMatrices(place, p.from.matrixWorld);
-        for (let k = 0, n = copiesOf(p.from); k < n; k++) p.to.setMatrixAt(p.used++, copyAt(p.from, k, own).premultiply(one));
-      }
     },
     shown() {
-      for (const p of parts) {
-        p.to.count = p.used;
-        p.to.instanceMatrix.needsUpdate = true;
-        p.used = 0;
-      }
+      moving.shown();
       shades.count = spots.length + out;
       shades.instanceMatrix.needsUpdate = true;
       out = 0;

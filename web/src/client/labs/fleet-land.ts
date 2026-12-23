@@ -1,0 +1,359 @@
+/**
+ * The ground of San Antonio: an aerial photograph laid over the relief, from the plain in the south-east to the Hill
+ * Country in the north-west, and every street of the net that the trucks drive on. The light is the sun's for the minute
+ * of the day, and after dark the ground glows where the streets are dense. Round a plant there is a second photograph,
+ * fine enough to see its neighbours' roofs.
+ *
+ * A hundred metres to a unit, north to −z.
+ */
+import * as THREE from "three";
+import { cells, type Town } from "../../records";
+import type { Net } from "./fleet-net";
+import { clamp, INK, mix } from "./stage";
+
+/** Units to a metre, and to a metre of height: the hills stand four times as high as they are. */
+export const M = 0.01;
+const UP = 0.04;
+/** Height that is drawn at 0. */
+const FOOT = 100;
+
+export interface Land {
+  group: THREE.Group;
+  X(x: number): number;
+  Z(y: number): number;
+  /** Height of the ground at a place in map units. */
+  at(X: number, Z: number): number;
+  /** Puts the sun where it stands, in degrees above the horizon and clockwise from north. */
+  light(elevation: number, azimuth: number): void;
+  /** Roads keep their width on the screen as the camera comes and goes, up to a point. */
+  from(distance: number): void;
+  /** Lays the photograph of a plant's surroundings round a place, and how far it has faded in. */
+  near(picture: THREE.Texture | undefined, x: number, z: number): void;
+  fade(shown: number): void;
+  /** From 0 by day to 1 at night. */
+  readonly night: number;
+  /** Of the sun as it stands, for the lamps of the scene. */
+  readonly sunward: THREE.Vector3;
+  readonly beam: THREE.Color;
+}
+const bump = (from: number, to: number, v: number) => {
+  const t = clamp((v - from) / (to - from));
+  return t * t * (3 - 2 * t);
+};
+
+/** Where the photographs in `media/air` are, by name. */
+declare const AIR: Record<string, string>;
+/** One of them, with the north in its first row. */
+export async function photo(name: string): Promise<THREE.Texture> {
+  const answer = await fetch(AIR[name]!);
+  if (!answer.ok) throw Error(`${name}: ${answer.status}`);
+  const t = new THREE.Texture(await createImageBitmap(await answer.blob()));
+  t.flipY = false;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 8;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** Shared by everything that lies on the ground: it ends in the dark of the page. `close` is the share of the fine photograph. */
+const EDGE = `
+uniform vec4 uBox, uNear;
+float close(vec2 p) { vec2 e = smoothstep(vec2(1.0), vec2(0.72), abs(p - uNear.xy) / uNear.z); return e.x * e.y * uNear.w; }
+float inside(vec2 p) { vec2 uv = (p - uBox.xy) / uBox.zw; vec2 e = smoothstep(vec2(0.0), vec2(0.14), uv) * smoothstep(vec2(0.0), vec2(0.14), 1.0 - uv); return e.x * e.y; }`;
+
+export function* makeLand(town: Town, net: Net, picture: THREE.Texture, light: boolean): Generator<void, Land> {
+  const { cols, rows } = town.high;
+  const X = (x: number) => x * M;
+  const Z = (y: number) => -y * M;
+  const [west, north, wide, tall] = [X(town.x), Z(town.y + town.tall), town.wide * M, town.tall * M];
+
+  /* ---------- Heights and slopes ---------- */
+  const raw = Float32Array.from(cells(town.high), (v) => v * 2);
+  yield;
+  // The record's steps of two metres would show as terraces, so each cell takes the mean of its neighbours.
+  const high = raw.slice();
+  for (let r = 1; r < rows - 1; r++) {
+    for (let i = r * cols + 1; i < (r + 1) * cols - 1; i++) {
+      let sum = 0;
+      for (const j of [i - cols - 1, i - cols, i - cols + 1, i - 1, i, i + 1, i + cols - 1, i + cols, i + cols + 1]) sum += raw[j]!;
+      high[i] = sum / 9;
+    }
+    if (r % 80 === 0) yield;
+  }
+  const lift = (h: number) => (h - FOOT) * UP;
+  const read = (u: number, v: number) => {
+    const [a, b] = [clamp(u * cols - 0.5, 0, cols - 1.001), clamp(v * rows - 0.5, 0, rows - 1.001)];
+    const [i, j] = [Math.floor(a), Math.floor(b)];
+    const [f, g] = [a - i, b - j];
+    const k = j * cols + i;
+    return (high[k]! * (1 - f) + high[k + 1]! * f) * (1 - g) + (high[k + cols]! * (1 - f) + high[k + cols + 1]! * f) * g;
+  };
+  const at = (px: number, pz: number) => lift(read((px - west) / wide, (pz - north) / tall));
+  const half = THREE.DataUtils.toHalfFloat;
+  const slopes = new Uint16Array(cols * rows * 4);
+  const [dx, dz] = [(wide / cols) * 2, (tall / rows) * 2];
+  for (let r = 0; r < rows; r++) {
+    for (let q = 0; q < cols; q++) {
+      const i = r * cols + q;
+      slopes[i * 4] = half(((high[i + (q < cols - 1 ? 1 : 0)]! - high[i - (q ? 1 : 0)]!) * UP) / dx);
+      slopes[i * 4 + 1] = half(((high[i + (r < rows - 1 ? cols : 0)]! - high[i - (r ? cols : 0)]!) * UP) / dz);
+      slopes[i * 4 + 2] = half(high[i]! / 1000);
+    }
+    if (r % 60 === 0) yield;
+  }
+  const smoothly = (t: THREE.DataTexture) => {
+    t.magFilter = t.minFilter = THREE.LinearFilter;
+    t.needsUpdate = true;
+    return t;
+  };
+  const relief = smoothly(new THREE.DataTexture(slopes, cols, rows, THREE.RGBAFormat, THREE.HalfFloatType));
+
+  /* ---------- How dense the streets are, for the glow after dark ---------- */
+  const [wc, wr] = [264, 277];
+  let dense = new Float32Array(wc * wr);
+  for (let i = 0; i < net.from.length; i++) {
+    const [a, b] = [net.from[i]!, net.to[i]!];
+    const q = Math.floor((((net.x[a]! + net.x[b]!) / 2 - town.x) / town.wide) * wc);
+    const r = Math.floor((1 - ((net.y[a]! + net.y[b]!) / 2 - town.y) / town.tall) * wr);
+    if (q >= 0 && r >= 0 && q < wc && r < wr) dense[r * wc + q]! += net.long[i]!;
+  }
+  for (const step of [1, wc, 1, wc]) {
+    const was = dense;
+    dense = was.map((v, i) => (v * 2 + (was[i - step] ?? 0) + (was[i + step] ?? 0)) / 4);
+  }
+  // Two and a half kilometres of street to a cell of 300 m by 300 m is as dense as the city gets.
+  const lamps = smoothly(new THREE.DataTexture(Uint8Array.from(dense, (v) => clamp(v / 2500) * 255), wc, wr, THREE.RedFormat));
+  yield;
+
+  /* ---------- The ground ---------- */
+  const shared = {
+    uBox: { value: new THREE.Vector4(west, north, wide, tall) },
+    uSun: { value: new THREE.Vector3(0, 1, 0) },
+    uBeam: { value: new THREE.Color() },
+    uSky: { value: new THREE.Color() },
+    uNight: { value: 0 },
+    uInk: { value: new THREE.Color(INK) },
+    uShown: { value: new THREE.Color().setHex(INK, THREE.LinearSRGBColorSpace) },
+    /** The middle and half the size of the fine photograph, and how far it has faded in. */
+    uNear: { value: new THREE.Vector4(0, 0, town.near * M, 0) },
+    /** How much of the daylight the map keeps: from far off it is dim, so that the trucks' light shows. */
+    uDim: { value: 1 },
+    /** Half the width of a freeway, a main road and a ramp, and how plainly the small streets show. */
+    uWide: { value: new THREE.Vector3() },
+    uFine: { value: 1 },
+  };
+  const material = new THREE.ShaderMaterial({
+    name: "town ground",
+    uniforms: { ...shared, uRelief: { value: relief }, uLamps: { value: lamps }, uPhoto: { value: picture }, uClose: { value: picture } },
+    vertexShader: "varying vec2 vUv; varying vec3 vAt; void main() { vUv = uv; vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `${EDGE}
+uniform sampler2D uRelief, uLamps, uPhoto, uClose; uniform vec3 uSun, uBeam, uSky, uInk, uShown; uniform float uNight, uDim;
+varying vec2 vUv; varying vec3 vAt;
+float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
+void main() {
+  vec4 slope = texture2D(uRelief, vUv);
+  vec3 n = normalize(vec3(-slope.x * 1.7, 1.0, -slope.y * 1.7));
+  float fine = close(vAt.xz);
+  vec3 tint = texture2D(uPhoto, vUv).rgb;
+  // Closer than the photograph is sharp, scrub and grass carry it on: clumps of ten metres, of three, and of one.
+  float px = fwidth(vAt.x) + fwidth(vAt.z);
+  float scrub = smoothstep(0.52, 0.72, noise(vAt.xz * 7.0) * 0.45 + noise(vAt.xz * 23.0) * 0.55);
+  float grain = noise(vAt.xz * 61.0) * 0.5 + noise(vAt.xz * 173.0) * 0.5;
+  vec3 near = tint * (0.74 + 0.52 * grain) * mix(vec3(1.0), vec3(0.50, 0.56, 0.42), scrub * 0.85);
+  tint = mix(tint, near, smoothstep(0.09, 0.014, px) * (1.0 - fine));
+  tint = mix(tint, texture2D(uClose, (vAt.xz - uNear.xy) / uNear.z * 0.5 + 0.5).rgb, fine);
+  // It was taken under a high sun in haze. This gives it back its depth and its colour.
+  tint = pow(tint, vec3(1.25)) * 1.3;
+  tint = max(mix(vec3(dot(tint, vec3(0.3, 0.6, 0.1))), tint, 1.32), 0.0);
+  // The sun counts by the slope it falls on. Flat ground gets what its height in the sky gives.
+  float sun = min(max(dot(n, uSun), 0.0) / max(uSun.y, 0.09), 2.6);
+  vec3 lit = tint * (uBeam * sun + uSky * (0.62 + 0.38 * n.y)) * uDim;
+  float town = smoothstep(0.05, 0.75, texture2D(uLamps, vUv).r);
+  lit += vec3(1.0, 0.50, 0.17) * (0.3 + tint) * (0.10 * town + 0.17 * town * town) * uNight * mix(1.0, 0.35, fine);
+  float edge = inside(vAt.xz);
+  gl_FragColor = vec4(mix(uInk, lit, edge), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  gl_FragColor.rgb = mix(uShown, gl_FragColor.rgb, smoothstep(0.0, 0.08, edge));
+}`,
+  });
+  const every = light ? 4 : 2;
+  const [nx, nz] = [Math.floor((cols - 1) / every) + 1, Math.floor((rows - 1) / every) + 1];
+  const pos = new Float32Array(nx * nz * 3);
+  const uv = new Float32Array(nx * nz * 2);
+  for (let r = 0; r < nz; r++) {
+    for (let q = 0; q < nx; q++) {
+      const [u, v] = [q / (nx - 1), r / (nz - 1)];
+      pos.set([west + u * wide, lift(read(u, v)), north + v * tall], (r * nx + q) * 3);
+      uv.set([u, v], (r * nx + q) * 2);
+    }
+    if (r % 40 === 0) yield;
+  }
+  /** Height of the mesh itself, which what lies on it has to follow. */
+  const flatAt = (px: number, pz: number) => {
+    const [a, b] = [clamp(((px - west) / wide) * (nx - 1), 0, nx - 1.001), clamp(((pz - north) / tall) * (nz - 1), 0, nz - 1.001)];
+    const [i, j] = [Math.floor(a), Math.floor(b)];
+    const [f, h] = [a - i, b - j];
+    const y = (q: number, r: number) => pos[(r * nx + q) * 3 + 1]!;
+    // Each cell is two triangles, split from its south-west to its north-east corner.
+    const [ne, sw] = [y(i + 1, j), y(i, j + 1)];
+    return f + h < 1 ? y(i, j) * (1 - f - h) + ne * f + sw * h : y(i + 1, j + 1) * (f + h - 1) + ne * (1 - h) + sw * (1 - f);
+  };
+  const idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
+  for (let r = 0, i = 0; r < nz - 1; r++) for (let q = 0; q < nx - 1; q++, i += 6) idx.set([r * nx + q, (r + 1) * nx + q, r * nx + q + 1, r * nx + q + 1, (r + 1) * nx + q, (r + 1) * nx + q + 1], i);
+  const body = new THREE.BufferGeometry();
+  body.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  body.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  body.setIndex(new THREE.BufferAttribute(idx, 1));
+  yield;
+
+  /* ---------- Streets ---------- */
+  /** The bends of a street in map units, with more of them where a long stretch has to follow the ground. */
+  const line: number[] = [];
+  const bendsOf = (i: number, longest: number) => {
+    line.length = 0;
+    let [px, pz] = [X(net.x[net.from[i]!]!), Z(net.y[net.from[i]!]!)];
+    line.push(px, pz);
+    const to = (qx: number, qz: number) => {
+      const n = Math.ceil(Math.hypot(qx - px, qz - pz) / longest);
+      for (let j = 1; j <= n; j++) line.push(px + ((qx - px) * j) / n, pz + ((qz - pz) * j) / n);
+      [px, pz] = [qx, qz];
+    };
+    for (let b = net.bend[i]!; b < net.bend[i + 1]!; b += 2) to(X(net.bends[b]!), Z(net.bends[b + 1]!));
+    to(X(net.x[net.to[i]!]!), Z(net.y[net.to[i]!]!));
+    return line;
+  };
+  const [small, pairs]: [number[], number[]] = [[], []];
+  const [strip, side, kind, faces]: [number[], number[], number[], number[]] = [[], [], [], []];
+  for (let i = 0; i < net.from.length; i++) {
+    const what = net.kind[i]!;
+    const own = bendsOf(i, light ? 6 : 3);
+    const n = own.length / 2;
+    if (what > 2) {
+      const first = small.length / 3;
+      for (let j = 0; j < n; j++) small.push(own[j * 2]!, flatAt(own[j * 2]!, own[j * 2 + 1]!) + 0.012, own[j * 2 + 1]!);
+      for (let j = 1; j < n; j++) pairs.push(first + j - 1, first + j);
+    } else {
+      const first = strip.length / 3;
+      for (let j = 0; j < n; j++) {
+        const [a, b] = [Math.max(0, j - 1) * 2, Math.min(n - 1, j + 1) * 2];
+        const [ex, ez] = [own[b]! - own[a]!, own[b + 1]! - own[a + 1]!];
+        const d = Math.hypot(ex, ez) || 1;
+        const y = flatAt(own[j * 2]!, own[j * 2 + 1]!) + 0.02;
+        for (const s of [-1, 1]) {
+          strip.push(own[j * 2]!, y, own[j * 2 + 1]!);
+          side.push((-ez / d) * s, (ex / d) * s);
+          kind.push(what * 2 + (s > 0 ? 1 : 0));
+        }
+        if (j) faces.push(first + j * 2 - 2, first + j * 2 - 1, first + j * 2, first + j * 2, first + j * 2 - 1, first + j * 2 + 1);
+      }
+    }
+    if (i % 5000 === 4999) yield;
+  }
+  // They let the ground through, and yet count as solid, so that they are drawn before what stands on them.
+  const sheer = { transparent: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor } as const;
+  // Drawn a hair nearer than they are, so that the ground never cuts through them.
+  const NEARER = "gl_Position.z -= 0.0005 * gl_Position.w;";
+  const streets = new THREE.LineSegments(
+    new THREE.BufferGeometry(),
+    new THREE.ShaderMaterial({
+      name: "town streets",
+      ...sheer,
+      uniforms: shared,
+      vertexShader: `varying vec2 vAt; void main() { vAt = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); ${NEARER} }`,
+      fragmentShader: `${EDGE}
+uniform vec3 uBeam, uSky; uniform float uNight, uFine, uDim; varying vec2 vAt;
+void main() {
+  vec3 c = vec3(0.42, 0.39, 0.34) * (uBeam + uSky) * uDim + vec3(1.0, 0.52, 0.20) * 0.62 * uNight;
+  gl_FragColor = vec4(c, max(uFine, 0.2 * uNight) * inside(vAt) * (1.0 - close(vAt)));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+    }),
+  );
+  streets.geometry.setAttribute("position", new THREE.Float32BufferAttribute(small, 3));
+  streets.geometry.setIndex(new THREE.Uint32BufferAttribute(pairs, 1));
+  yield;
+  const roads = new THREE.Mesh(
+    new THREE.BufferGeometry(),
+    new THREE.ShaderMaterial({
+      name: "town roads",
+      ...sheer,
+      side: THREE.DoubleSide,
+      uniforms: shared,
+      vertexShader: `
+attribute vec2 aSide; attribute float aKind; uniform vec3 uWide; varying vec2 vAt; varying float vAcross, vKind;
+void main() {
+  vKind = floor(aKind / 2.0); vAcross = mod(aKind, 2.0) * 2.0 - 1.0;
+  float w = vKind < 0.5 ? uWide.x : vKind < 1.5 ? uWide.y : uWide.z;
+  vec3 p = position + vec3(aSide.x, 0.0, aSide.y) * w;
+  vAt = p.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); ${NEARER.replace("0.0005", "0.0007")}
+}`,
+      fragmentShader: `${EDGE}
+uniform vec3 uBeam, uSky; uniform float uNight, uDim; varying vec2 vAt; varying float vAcross, vKind;
+void main() {
+  float x = abs(vAcross), w = fwidth(vAcross);
+  float big = vKind < 0.5 ? 1.0 : 0.0;
+  // Pale concrete, a darker shoulder, and on a freeway the divide down its middle.
+  float shoulder = smoothstep(0.80 - w, 0.80 + w, x);
+  float divide = big * (1.0 - smoothstep(0.05, 0.05 + w * 1.5, x)) * smoothstep(0.5, 0.12, w);
+  vec3 c = mix(vec3(0.50, 0.47, 0.42), vec3(0.19, 0.18, 0.165), max(shoulder, divide * 0.8)) * mix(0.74, 1.0, big);
+  c = c * (uBeam + uSky) * 0.86 * uDim + mix(vec3(1.0, 0.50, 0.18), vec3(1.0, 0.66, 0.34), big) * (0.62 + 0.75 * big) * uNight * (1.0 - 0.6 * x * x);
+  float a = (1.0 - smoothstep(1.0 - 1.4 * w, 1.0, x)) * mix(0.72, 0.95, big);
+  // The fine photograph has the roads themselves in it.
+  gl_FragColor = vec4(c, a * inside(vAt) * (1.0 - close(vAt) * (1.0 - 0.35 * uNight)));
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+    }),
+  );
+  roads.geometry.setAttribute("position", new THREE.Float32BufferAttribute(strip, 3));
+  roads.geometry.setAttribute("aSide", new THREE.Float32BufferAttribute(side, 2));
+  roads.geometry.setAttribute("aKind", new THREE.Float32BufferAttribute(kind, 1));
+  roads.geometry.setIndex(new THREE.Uint32BufferAttribute(faces, 1));
+  const mesh = new THREE.Mesh(body, material);
+  const group = new THREE.Group().add(mesh, streets, roads);
+  [mesh, streets, roads].forEach((o, i) => {
+    o.frustumCulled = false;
+    o.renderOrder = i;
+  });
+
+  const [dawn, low, noon] = ["#ff8a4a", "#ffc184", "#fff1dd"].map((c) => new THREE.Color(c)) as [THREE.Color, THREE.Color, THREE.Color];
+  const [dark, day] = [new THREE.Color("#5f74ae"), new THREE.Color("#a9c3e6")];
+  const sunward = shared.uSun.value;
+  const beam = shared.uBeam.value;
+  return {
+    group,
+    X,
+    Z,
+    at: flatAt,
+    sunward,
+    beam,
+    get night() {
+      return shared.uNight.value;
+    },
+    light(elevation, azimuth) {
+      const [e, a] = [(Math.max(elevation, 2) * Math.PI) / 180, (azimuth * Math.PI) / 180];
+      sunward.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
+      // It comes up out of the haze red and weak, and by mid-morning it is white.
+      beam.copy(dawn).lerp(low, bump(0, 9, elevation)).lerp(noon, bump(8, 30, elevation)).multiplyScalar(mix(0, 2.5, bump(-1.5, 9, elevation)) + 0.7 * bump(9, 40, elevation));
+      shared.uSky.value.copy(dark).lerp(day, bump(-6, 12, elevation)).multiplyScalar(mix(0.2, 0.95, bump(-9, 14, elevation)));
+      shared.uNight.value = 1 - bump(-6, 1.5, elevation);
+    },
+    from(distance) {
+      const k = (distance / 640) ** 0.72;
+      shared.uWide.value.set(Math.max(0.24, 1.25 * k), Math.max(0.1, 0.62 * k), Math.max(0.055, 0.4 * k));
+      shared.uFine.value = mix(0.55, 0.03, bump(12, 320, distance));
+      shared.uDim.value = mix(0.5, 0.21, bump(8, 260, distance));
+    },
+    near(close, x, z) {
+      shared.uNear.value.x = x;
+      shared.uNear.value.y = z;
+      if (close) material.uniforms.uClose!.value = close;
+    },
+    fade: (shown) => void (shared.uNear.value.w = shown),
+  };
+}

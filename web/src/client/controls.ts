@@ -8,8 +8,8 @@ export const applies = (when: string, state: Record<string, any>) => {
   const [key, values] = when.split("=") as [string, string];
   return values.split("|").includes(String(state[key]));
 };
-/** Puts values into the state, makes every control say the same, and calls `changed`. */
-export type Put = (values: Record<string, unknown>) => void;
+/** Puts values into the state, makes every control say the same, and calls `changed` unless it only follows something. */
+export type Put = (values: Record<string, unknown>, follow?: boolean) => void;
 
 export function controls(root: HTMLElement, spec: Controlled, state: Record<string, any>, changed: () => void): Put {
   const readout = (name: string) => {
@@ -21,7 +21,7 @@ export function controls(root: HTMLElement, spec: Controlled, state: Record<stri
   const fits = () => {
     for (const el of root.querySelectorAll<HTMLElement>("[data-when]")) el.hidden = !applies(el.dataset.when!, state);
   };
-  const put: Put = (values) => {
+  const put: Put = (values, follow) => {
     for (const [name, value] of Object.entries(values)) {
       state[name] = typeof spec.state[name] === "number" ? Number(value) : value;
       for (const el of root.querySelectorAll<HTMLElement>(`[data-key="${name}"]`)) {
@@ -34,7 +34,7 @@ export function controls(root: HTMLElement, spec: Controlled, state: Record<stri
       }
     }
     fits();
-    changed();
+    if (!follow) changed();
   };
   root.addEventListener("input", (e) => {
     const el = e.target as HTMLInputElement;

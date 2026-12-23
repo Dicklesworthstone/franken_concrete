@@ -1,0 +1,333 @@
+/**
+ * What stands and moves on the map of San Antonio: the batch plants on their yards, the mixers, the slabs they pour, the
+ * trail behind each truck and the light it throws. Each kind is a few instanced draws, however many there are.
+ */
+import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { CHUTE, DRUM, MIXER, onAxis, radiusAt } from "../../models/mixer-size";
+import { clamp } from "./stage";
+
+const paint = (g: THREE.BufferGeometry, color: string) => {
+  const c = new THREE.Color(color);
+  const flat = g.index ? g.toNonIndexed() : g;
+  flat.deleteAttribute("uv");
+  flat.setAttribute("color", new THREE.Float32BufferAttribute(Array.from({ length: flat.attributes.position!.count }, () => [c.r, c.g, c.b]).flat(), 3));
+  return flat;
+};
+const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: string) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y, z), color);
+
+/**
+ * The mixer of `models/mixer.ts` for where it is a few millimetres long on the screen: the same wheelbase, frame, cab and
+ * four-coned drum with its two spiral bands, from the same table of sizes. Metres, facing +z.
+ */
+export function smallMixer(): THREE.BufferGeometry {
+  const [white, amber, frame, rubber, glass] = ["#ebe9e1", "#f0ae14", "#3c4146", "#15171a", "#1c2a33"];
+  const parts: THREE.BufferGeometry[] = [];
+  const { steerZ, driveZ, pusherZ, steerX, driveX, frameTop, frameEnd, frameX, cabZ } = MIXER;
+  parts.push(box(frameX * 2, 0.27, 3.9 - frameEnd, 0, frameTop - 0.135, (3.9 + frameEnd) / 2, frame));
+  // Cab with its glass, bonnet, bumper and the tanks along the frame.
+  parts.push(box(2.1, 1.28, 1.5, 0, 1.55, cabZ + 0.75, white), box(1.98, 0.72, 1.42, 0, 2.5, cabZ + 0.72, glass), box(2.06, 0.1, 1.5, 0, 2.9, cabZ + 0.75, white));
+  parts.push(box(1.5, 0.85, 1.3, 0, 1.5, cabZ + 2.1, white), box(2.3, 0.4, 0.3, 0, 0.7, cabZ + 2.9, frame), box(1.3, 0.62, 0.06, 0, 1.45, cabZ + 2.78, frame));
+  for (const s of [-1, 1]) {
+    parts.push(box(0.42, 0.12, 1.25, s * steerX, 1.13, steerZ, white), box(0.5, 0.52, 1.1, s * 0.86, 0.78, 0.35, "#a9adb0"), box(0.6, 0.06, 2.5, s * driveX, 1.13, (driveZ[0] + driveZ[1]) / 2, frame));
+    const wheel = (x: number, y: number, z: number, wide: number) => parts.push(paint(new THREE.CylinderGeometry(0.52, 0.52, wide, 12).rotateZ(Math.PI / 2).translate(s * x, y, z), rubber), paint(new THREE.CylinderGeometry(0.27, 0.27, wide + 0.02, 8).rotateZ(Math.PI / 2).translate(s * x, y, z), "#b9bdbf"));
+    wheel(steerX, 0.52, steerZ, 0.31);
+    wheel(1, 0.52 + MIXER.pusherLift, pusherZ, 0.29);
+    for (const z of driveZ) wheel(driveX, 0.52, z, 0.62);
+  }
+  // The drum: rings along its axis, with the bands wound twice round.
+  const [rows, around] = [12, 16];
+  const [sin, cos] = [Math.sin(DRUM.tilt), Math.cos(DRUM.tilt)];
+  const at = (i: number, j: number) => {
+    const s = (DRUM.length * i) / rows;
+    const [y, z] = onAxis(s);
+    const [r, t] = [radiusAt(s), (j / around) * Math.PI * 2];
+    return [r * Math.cos(t), y + r * Math.sin(t) * cos, z + r * Math.sin(t) * sin];
+  };
+  const colors = [white, amber].map((c) => new THREE.Color(c)) as [THREE.Color, THREE.Color];
+  const [pos, col]: [number[], number[]] = [[], []];
+  for (let i = 0; i < rows; i++)
+    for (let j = 0; j < around; j++) {
+      const c = colors[(j + i) % 8 < 2 ? 1 : 0];
+      const [a, b, d, e] = [at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)];
+      pos.push(...[a, d, b, a, e, d].flat());
+      for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b);
+    }
+  for (const [i, turn] of [[0, 1], [rows, -1]] as const) {
+    const [y, z] = onAxis((DRUM.length * i) / rows);
+    const c = new THREE.Color(i ? "#4b4842" : white);
+    for (let j = 0; j < around; j++) {
+      const [a, b] = turn > 0 ? [at(i, j), at(i, j + 1)] : [at(i, j + 1), at(i, j)];
+      pos.push(0, y, z, ...a, ...b);
+      for (let k = 0; k < 3; k++) col.push(c.r, c.g, c.b);
+    }
+  }
+  const drum = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)).setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  drum.computeVertexNormals();
+  parts.push(drum);
+  // The stand it runs on, the hopper over its mouth, and the chute.
+  const [y1, z1] = onAxis(DRUM.ring.at);
+  for (const s of [-1, 1]) parts.push(box(0.14, y1 - frameTop - 0.4, 0.5, s * 0.55, (y1 - 0.4 + frameTop) / 2, z1 - 0.2, frame));
+  const [y2, z2] = onAxis(DRUM.length);
+  parts.push(box(1.1, 0.75, 0.6, 0, y2 + 0.42, z2 - 0.1, amber), box(0.9, y2 - 1.2, 0.16, 0, (y2 + 1.2) / 2, z2 - 0.45, frame));
+  parts.push(paint(new THREE.BoxGeometry(0.62, 0.16, CHUTE.main).rotateX(0.32).translate(0, 1.42, CHUTE.post[1] - 0.35), amber));
+  return mergeGeometries(parts);
+}
+
+/** Copies of one shape that are put down again for every picture. */
+export function herd(shape: THREE.BufferGeometry, material: THREE.Material, most: number, tinted = false) {
+  const mesh = new THREE.InstancedMesh(shape, material, most);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.frustumCulled = false;
+  mesh.count = 0;
+  if (tinted) mesh.setColorAt(0, new THREE.Color(1, 1, 1));
+  let n = 0;
+  return {
+    mesh,
+    put(m: THREE.Matrix4, color?: THREE.Color) {
+      mesh.setMatrixAt(n, m);
+      if (color) mesh.setColorAt(n, color);
+      n++;
+    },
+    shown() {
+      mesh.count = n;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      n = 0;
+    },
+  };
+}
+
+/** Copies of a whole model that doesn't move within itself, one draw for each of its meshes. */
+export function stamps(model: THREE.Object3D, count: number) {
+  model.updateMatrixWorld(true);
+  const group = new THREE.Group();
+  const parts: { to: THREE.InstancedMesh; own: THREE.Matrix4[] }[] = [];
+  model.traverseVisible((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    const own: THREE.Matrix4[] = [];
+    for (let k = 0; k < (o instanceof THREE.InstancedMesh ? o.count : 1); k++) {
+      const m = new THREE.Matrix4();
+      if (o instanceof THREE.InstancedMesh) o.getMatrixAt(k, m);
+      own.push(m.premultiply(o.matrixWorld));
+    }
+    if (!own.length) return;
+    const to = new THREE.InstancedMesh(o.geometry, o.material, own.length * count);
+    to.frustumCulled = false;
+    group.add(to);
+    parts.push({ to, own });
+  });
+  const m = new THREE.Matrix4();
+  return {
+    group,
+    set(i: number, place: THREE.Matrix4) {
+      for (const { to, own } of parts) {
+        own.forEach((o, k) => to.setMatrixAt(i * own.length + k, m.multiplyMatrices(place, o)));
+        to.instanceMatrix.needsUpdate = true;
+      }
+    },
+  };
+}
+
+/** The yard of a plant, metres from its chute: where its concrete ends, and its lines for parked trucks. */
+export const YARD = { west: -52, east: 64, south: -46, north: 38, bays: 8, bay: 4.7, first: 24, rows: [-24, -10, 4] } as const;
+export function yard(): THREE.BufferGeometry {
+  const { west, east, south, north } = YARD;
+  const parts = [box(east - west, 24, north - south, (east + west) / 2, -12.02, (north + south) / 2, "#8d8a83")];
+  for (const z of YARD.rows) for (let i = 0; i <= YARD.bays; i++) parts.push(box(0.22, 0.03, 10.5, YARD.first + (i - 0.5) * YARD.bay, 0.01, z, "#cfc9b4"));
+  // The lane under the chute, worn pale by every truck.
+  parts.push(box(4.4, 0.02, north - south - 6, 0, 0.005, (north + south) / 2, "#a19d94"));
+  return mergeGeometries(parts);
+}
+/** An open square of side 2 with a band `wide` broad, flat on the ground. */
+export function frame(wide: number): THREE.BufferGeometry {
+  const s = new THREE.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const k = 1 - wide;
+  s.holes.push(new THREE.Path([[-k, -k], [-k, k], [k, k], [k, -k]].map(([x, y]) => new THREE.Vector2(x, y))));
+  return new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2);
+}
+
+/* ---------- Light ---------- */
+// It is added to what is there, but counts as solid, so that it is drawn before the trucks and not over them.
+/** What is loaded glows amber, and what is empty blue. */
+export const [FULL, EMPTY] = [new THREE.Color("#ffb347"), new THREE.Color("#4fc0ff")];
+
+/** Pools of light on the ground: round ones under a lamp, and long ones ahead of a truck. */
+export function pools(most: number) {
+  const plane = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
+  const shape = new THREE.InstancedBufferGeometry();
+  shape.setAttribute("position", plane.getAttribute("position"));
+  shape.setIndex(plane.index);
+  // Middle and heading, then the size along and across and whether it is long, then the light.
+  const own = (["aPlace", "aSize", "aLight"] as const).map((name, i) => {
+    const a = new THREE.InstancedBufferAttribute(new Float32Array(most * [4, 4, 3][i]!), [4, 4, 3][i]!).setUsage(THREE.DynamicDrawUsage);
+    shape.setAttribute(name, a);
+    return a;
+  });
+  const [place, size, light] = own as [THREE.InstancedBufferAttribute, THREE.InstancedBufferAttribute, THREE.InstancedBufferAttribute];
+  const mesh = new THREE.Mesh(
+    shape,
+    new THREE.ShaderMaterial({
+      name: "town pools",
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+attribute vec4 aPlace, aSize; attribute vec3 aLight; varying vec2 vAt; varying float vLong; varying vec3 vLight;
+void main() {
+  // aPlace: x, y, z and the turn about the vertical. aSize: half its width, half its length, and 1 for a beam.
+  vAt = position.xz; vLong = aSize.z; vLight = aLight;
+  float s = sin(aPlace.w), c = cos(aPlace.w);
+  vec2 p = position.xz * aSize.xy;
+  vec4 at = vec4(aPlace.x + p.x * c + p.y * s, aPlace.y, aPlace.z - p.x * s + p.y * c, 1.0);
+  gl_Position = projectionMatrix * modelViewMatrix * at; gl_Position.z -= 0.0010 * gl_Position.w;
+}`,
+      fragmentShader: `
+varying vec2 vAt; varying float vLong; varying vec3 vLight;
+void main() {
+  float d = length(vAt), round = max(0.0, 1.0 - d); round = 0.35 * round * round + exp(-d * d * 9.0) * 0.65 * step(d, 1.0);
+  float ahead = vAt.y * 0.5 + 0.5, spread = 0.18 + 0.72 * ahead;
+  float beam = smoothstep(spread, spread * 0.2, abs(vAt.x)) * smoothstep(0.0, 0.10, ahead) * pow(1.0 - ahead, 1.4) * 1.8;
+  gl_FragColor = vec4(vLight * mix(round, beam, vLong), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+    }),
+  );
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 7;
+  let n = 0;
+  return {
+    mesh,
+    put(x: number, y: number, z: number, turn: number, wide: number, long: number, beam: boolean, color: THREE.Color, strength: number) {
+      if (n >= most || strength < 0.004) return;
+      place.setXYZW(n, x, y, z, turn);
+      size.setXYZW(n, wide, long, beam ? 1 : 0, 0);
+      light.setXYZ(n, color.r * strength, color.g * strength, color.b * strength);
+      n++;
+    },
+    shown() {
+      shape.instanceCount = n;
+      for (const a of own) a.needsUpdate = true;
+      n = 0;
+    },
+  };
+}
+
+/** The trail behind each truck: a ribbon through the places where it has just been, that runs out to nothing. */
+export function trails(most: number, steps: number) {
+  const pos = new Float32Array(most * steps * 2 * 3);
+  const col = new Float32Array(most * steps * 2 * 4);
+  const faces: number[] = [];
+  for (let i = 0; i < most; i++) for (let k = 1; k < steps; k++) {
+    const a = (i * steps + k - 1) * 2;
+    faces.push(a, a + 1, a + 2, a + 2, a + 1, a + 3);
+  }
+  const shape = new THREE.BufferGeometry();
+  const [at, tint] = [new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage), new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage)];
+  shape.setAttribute("position", at);
+  shape.setAttribute("color", tint);
+  shape.setIndex(new THREE.Uint32BufferAttribute(faces, 1));
+  const mesh = new THREE.Mesh(
+    shape,
+    new THREE.ShaderMaterial({
+      name: "town trails",
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      vertexShader: "attribute vec4 color; varying vec4 vColor; void main() { vColor = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z -= 0.0012 * gl_Position.w; }",
+      fragmentShader: "varying vec4 vColor; void main() { gl_FragColor = vec4(vColor.rgb * vColor.a, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}",
+    }),
+  );
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 4;
+  let n = 0;
+  return {
+    mesh,
+    steps,
+    /** `line` holds x, y, z of each step from the truck backwards. */
+    put(line: Float32Array, wide: number, color: THREE.Color, strength: number) {
+      if (n >= most) return;
+      for (let k = 0; k < steps; k++) {
+        const [a, b] = [Math.max(0, k - 1) * 3, Math.min(steps - 1, k + 1) * 3];
+        const [dx, dz] = [line[b]! - line[a]!, line[b + 2]! - line[a + 2]!];
+        const d = Math.hypot(dx, dz) || 1;
+        const share = 1 - k / (steps - 1);
+        const w = wide * (0.25 + 0.75 * share);
+        const i = (n * steps + k) * 2;
+        for (const s of [0, 1]) {
+          const side = s ? w : -w;
+          pos[(i + s) * 3] = line[k * 3]! - (dz / d) * side;
+          pos[(i + s) * 3 + 1] = line[k * 3 + 1]!;
+          pos[(i + s) * 3 + 2] = line[k * 3 + 2]! + (dx / d) * side;
+          col[(i + s) * 4] = color.r;
+          col[(i + s) * 4 + 1] = color.g;
+          col[(i + s) * 4 + 2] = color.b;
+          col[(i + s) * 4 + 3] = strength * share * share;
+        }
+      }
+      n++;
+    },
+    shown() {
+      shape.setDrawRange(0, n * (steps - 1) * 6);
+      at.needsUpdate = tint.needsUpdate = true;
+      n = 0;
+    },
+  };
+}
+
+/** A line laid over the road, for the way that one truck takes: bright ahead of it, faint behind. */
+export function route(most: number) {
+  const pos = new Float32Array(most * 2 * 3);
+  const side = new Float32Array(most * 2 * 4);
+  const shape = new THREE.BufferGeometry();
+  const [at, own] = [new THREE.BufferAttribute(pos, 3), new THREE.BufferAttribute(side, 4)];
+  shape.setAttribute("position", at);
+  shape.setAttribute("aSide", own);
+  const faces: number[] = [];
+  for (let k = 1; k < most; k++) faces.push(k * 2 - 2, k * 2 - 1, k * 2, k * 2, k * 2 - 1, k * 2 + 1);
+  shape.setIndex(new THREE.Uint32BufferAttribute(faces, 1));
+  shape.setDrawRange(0, 0);
+  const uniforms = { uWide: { value: 0.1 }, uDone: { value: 0 }, uTint: { value: new THREE.Color() }, uShow: { value: 0 } };
+  const mesh = new THREE.Mesh(
+    shape,
+    new THREE.ShaderMaterial({
+      name: "town route",
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      uniforms,
+      vertexShader: "attribute vec4 aSide; uniform float uWide; varying float vAcross, vShare; void main() { vAcross = aSide.z; vShare = aSide.w; vec3 p = position + vec3(aSide.x, 0.0, aSide.y) * uWide; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); gl_Position.z -= 0.0009 * gl_Position.w; }",
+      fragmentShader: "uniform float uDone, uShow; uniform vec3 uTint; varying float vAcross, vShare; void main() { float x = abs(vAcross); float a = (1.0 - smoothstep(0.45, 1.0, x)) * mix(0.10, 0.55, step(uDone, vShare)); gl_FragColor = vec4(uTint * a * uShow, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}",
+    }),
+  );
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 3;
+  return {
+    mesh,
+    uniforms,
+    /** `share` is how much of the drive's time has gone by at each bend. */
+    lay(line: { x: number; y: number; z: number; share: number }[]) {
+      const n = Math.min(most, line.length);
+      for (let k = 0; k < n; k++) {
+        const [a, b, p] = [line[Math.max(0, k - 1)]!, line[Math.min(n - 1, k + 1)]!, line[k]!];
+        const [dx, dz] = [b.x - a.x, b.z - a.z];
+        const d = Math.hypot(dx, dz) || 1;
+        for (const s of [0, 1]) {
+          const turn = s ? 1 : -1;
+          pos.set([p.x, p.y, p.z], (k * 2 + s) * 3);
+          side.set([(-dz / d) * turn, (dx / d) * turn, turn, p.share], (k * 2 + s) * 4);
+        }
+      }
+      shape.setDrawRange(0, Math.max(0, n - 1) * 6);
+      at.needsUpdate = own.needsUpdate = true;
+    },
+  };
+}
+
+/** Half cubic yards to the sides of a slab of house-foundation thickness, m. */
+export function slabOf(volume: number): [wide: number, long: number] {
+  // 150 mm, drawn a quarter longer than wide, and no smaller than can be seen.
+  const area = (volume * 0.5 * 0.7646) / 0.15;
+  const wide = clamp(Math.sqrt(area / 1.25), 9, 40);
+  return [wide, wide * 1.25];
+}

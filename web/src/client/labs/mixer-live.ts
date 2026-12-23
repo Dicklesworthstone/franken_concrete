@@ -282,8 +282,8 @@ export function tumbling(cells: number): Tumbling {
       }
       // Behind the clock for some seconds: the same load on a coarser grid.
       slow = live && !next && live.age > 3 && live.pace < 0.85 ? slow + seconds : 0;
-      if (slow > 3 && cells > 32) {
-        cells -= 12;
+      if (slow > 3 && cells > 28) {
+        cells -= 8;
         slow = 0;
         begin();
       }

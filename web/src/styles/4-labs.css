@@ -47,6 +47,8 @@
   position: absolute;
   bottom: 0.9rem;
   left: 50%;
+  width: max-content;
+  max-width: calc(100% - 1.5rem);
   padding: 0.3rem 0.75rem;
   border-radius: 99rem;
   background: rgb(7 8 10 / 0.6);

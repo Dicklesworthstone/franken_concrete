@@ -30,6 +30,11 @@ export interface Figure<S extends object = any, D = any> {
   run(ask: Ask, state: S, tell?: (data: D) => void): Promise<D>;
   /** What the 3D stage needs to know, when the figure has one. It is written into the page, so it stays small. */
   scene?(state: S, data: D): unknown;
+  /**
+   * For a stage with a clock of its own: gets back, out of what the stage was given, the data that `view` draws. The
+   * stage then says where its clock is, and the state, the sliders and the view follow without asking the engine.
+   */
+  follow?(scene: any): D;
   /** A command that it can't do without. An engine compiled before there was one leaves the figure off the page. */
   needs?: string;
   /** Set when `run` wants `ask.crew`. */
