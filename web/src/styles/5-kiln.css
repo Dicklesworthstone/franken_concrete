@@ -1,0 +1,58 @@
+/* The kiln's heat profile: gas, bed and shell from the feed end to the outlet. */
+#fig-kiln .burn {
+  --ys: 2.9rem;
+  width: 100%;
+  margin: 1rem 0 0.1rem;
+}
+#fig-kiln .burn .plot {
+  height: 8.5rem;
+}
+#fig-kiln .burn :is(.ys, .xs) i {
+  font-size: 0.68rem;
+}
+#fig-kiln .burn path:is(.gas, .bed, .shell) {
+  stroke: var(--k);
+  stroke-width: 2.5;
+}
+#fig-kiln .burn s {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--paint);
+  box-shadow: 0 0 12px var(--paint);
+}
+#fig-kiln .gas {
+  --k: #ffd98a;
+}
+#fig-kiln .bed {
+  --k: #ff7a35;
+}
+#fig-kiln .shell {
+  --k: #62c9ff;
+}
+#fig-kiln .lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  color: var(--soft);
+}
+#fig-kiln .lines li::before {
+  content: "";
+  display: inline-block;
+  width: 0.9rem;
+  height: 3px;
+  margin-right: 0.4rem;
+  border-radius: 2px;
+  vertical-align: middle;
+  background: var(--k);
+}
+@media (max-width: 1099px) {
+  #fig-kiln .burn .plot {
+    height: 7rem;
+  }
+}

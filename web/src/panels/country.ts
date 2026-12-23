@@ -1,0 +1,17 @@
+import country from "../../data/country.json";
+import { called } from "../figures/country";
+import { choose, lab, pickOne, slide, toggle } from "../parts";
+import type { Plant } from "../records";
+
+/** By state, then town. */
+const plants = (country.plants as Plant[]).toSorted((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]));
+
+export default () =>
+  lab({
+    name: "country",
+    todo: "Fly to a plant",
+    controls: `${choose("look", "Look at", [["country", "Whole country"], ["plant", "This plant"]], "country")}${pickOne("country", "plant", "Plant", Object.fromEntries(plants.map((p) => [called(p), `${p[1]} · ${p[0]}`])))}${slide("country", "gas", "CO₂ per tonne of clinker, at least", 51, 95, 1)}${toggle("terminals", "Cement terminals", false)}${toggle("ash", "Fly ash from power plants", false)}`,
+    source:
+      "Output: worked out by the engine from USGS Minerals Yearbook 2023, table 5, and the EPA Greenhouse Gas Reporting Program 2023, subpart H. The rock alone gives off about 0.51 t of CO₂ a tonne, and the fuel adds the rest. Plants: MSHA and EPA. Terminals, an incomplete list: EPA Facility Registry Service, and Tennessee Department of Transportation (https://www.tn.gov/tdot.html) for its own entries; neither endorses it. Fly ash: EIA form 923, 2025. Weather: NOAA National Centers for Environmental Information, Global Historical Climatology Network hourly (GHCNh); modified: one reading an hour; NOAA has not reviewed or endorsed this table. Relief: NOAA, drawn 25 times as high as it is. Water: Natural Earth.",
+    alt: "The United States at dusk in relief, with 90 cement plants glowing at their true places, each as large as the carbon dioxide it reported. A column over each shows the clinker the records prove it made.",
+  });
