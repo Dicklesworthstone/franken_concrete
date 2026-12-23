@@ -4,6 +4,8 @@
  * `undefined`, and its machines stand still.
  */
 import type { PlaneArrays } from "../models/bridge-plane";
+import type { RunPose } from "../models/chassis";
+import { DRUM, MASS, MIXER, depthAt, heldBelow, levelOf, radiusAt } from "../models/mixer-size";
 
 interface RawTrees {
   hertz(tree: number): number;
@@ -94,6 +96,22 @@ export interface Cut {
   tilt: number;
   inertia: number;
 }
+/** About the drum's axis, kg·m²: its 2,050 kg at 1 m from it, and the motor's rotor through the gears. An assumption. */
+const DRUM_INERTIA = 2300;
+/** Plastic viscosity of concrete without superplasticizer, Pa·s: `VISCOSITY` in drum.rs, from NISTIR 6094. */
+const VISCOSITY = 88.7;
+/**
+ * The mixer of mixer-size.ts, cut where the middle of its load lies: `slump` in mm, `volume` in m³ (11 cu yd if not said),
+ * and cells across, 16 to 72. More cells look better and take longer: the time goes with their square.
+ */
+export function mixerCut(slump: number, volume = MASS.load / 2350, cells = 64): Cut {
+  const level = levelOf(volume);
+  const at = heldBelow(level).along;
+  const radius = radiusAt(at);
+  const up = Math.max(-1, Math.min(1, (level - DRUM.head[0] - at * Math.sin(DRUM.tilt)) / Math.cos(DRUM.tilt) / radius));
+  const fill = (Math.acos(-up) + up * Math.sqrt(1 - up * up)) / Math.PI;
+  return { radius, blade: depthAt(at), lean: DRUM.fins.lean, blades: DRUM.fins.n, fill, slump, viscosity: VISCOSITY, cells, volume, tilt: DRUM.tilt, inertia: DRUM_INERTIA };
+}
 export interface DrumGauges {
   /** Turned so far, radians, and how fast now, rad/s. */
   angle: number;
@@ -102,7 +120,10 @@ export interface DrumGauges {
   torque: number;
   pressure: number;
   seconds: number;
-  /** How far the middle of the load hangs out to the drum's rising side, m. A truck's `loadX` is this, with its sign. */
+  /**
+   * How far the middle of the load hangs out to the drum's rising side, m. When the drum mixes that is the driver's left,
+   * so a truck's `loadX` is this. When it runs backwards to discharge, `rpm` stays positive and `loadX` is minus this.
+   */
   offset: number;
 }
 export interface Drum {
@@ -149,7 +170,7 @@ export interface TruckGauges {
   /** Turn about +x (nose down) and +z (left side up), radians, about the point at x = y = z = 0. */
   pitch: number;
   roll: number;
-  /** Steer, lifting, front drive and rear drive axle: height of the hubs' middle over a flat road, and turn about +z. */
+  /** Steer, lifting, front drive and rear drive axle: how far the hubs' middle stands above its place at rest, m, and turn about +z. */
   hubs: number[];
   turns: number[];
   /** Load on the road in newtons: left then right end of each axle, in the same order. */
@@ -158,6 +179,14 @@ export interface TruckGauges {
   /** Along the road since the start, m. */
   distance: number;
   seconds: number;
+}
+/** How far the frame stands above its place at rest over a point, m. `z` is ahead of the truck's origin, `x` to the driver's left. */
+export const rideOf = (g: TruckGauges) => (x: number, z: number) => g.y + x * Math.sin(g.roll) - z * Math.sin(g.pitch);
+/** What `running` in chassis.ts draws, from a truck and the angle its front wheels are at. */
+export function runPose(g: TruckGauges, steer: number, pto = 0): RunPose {
+  // `hubs` has the lifting axle's height already. A trace of `pusher` only tells the drawing that its wheels stand still.
+  const up = g.loads[2]! + g.loads[3]! === 0 && g.hubs[1]! > 0.25 * MIXER.pusherLift;
+  return { steer, distance: g.distance, pto, pusher: up ? 0.021 : 0, ride: rideOf(g), hubs: g.hubs as [number, number, number, number] };
 }
 /** A smooth hump across the road (or a hole, below zero), m. */
 export interface Bump {
@@ -183,8 +212,8 @@ export interface Axle {
   /** How hard it presses on this plane, N. */
   load: number;
 }
-/** Where a mixer's axles are ahead of its middle, m, in the order of `TruckGauges.loads`: `STEER_Z`, `LIFT_Z` and `DRIVE_Z` in truck.rs. */
-export const AXLES = [2.755, -1.18, -2.48, -3.75] as const;
+/** Where a mixer's axles are ahead of its origin, m, in the order of `TruckGauges.loads`. truck.rs has the same as `STEER_Z`, `LIFT_Z` and `DRIVE_Z`. */
+export const AXLES = [MIXER.steerZ, MIXER.pusherZ, ...MIXER.driveZ] as const;
 /** A mixer's axles on a plane that takes `share` of its weight. `x` is the truck's middle, and it faces +x when `heading` is 1. */
 export const axlesOf = (truck: Pick<TruckGauges, "loads" | "speed">, x: number, heading: 1 | -1, share: number): Axle[] =>
   AXLES.map((z, i) => ({ x: x + heading * z, speed: heading * truck.speed, load: share * (truck.loads[2 * i]! + truck.loads[2 * i + 1]!) }));

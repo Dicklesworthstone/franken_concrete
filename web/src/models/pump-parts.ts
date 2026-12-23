@@ -27,11 +27,13 @@ export type Dirt = "site" | "concrete";
 const coats = new Map<Dirt, THREE.MeshPhysicalMaterial>();
 /** The kit's weathered enamel, with colour, metalness, roughness and gloss read from each point. */
 export function enamel(kind: Dirt): THREE.MeshPhysicalMaterial {
-  const made = coats.get(kind);
-  if (made) return made;
+  if (!coats.has(kind)) coats.set(kind, coating(kind));
+  return coats.get(kind)!;
+}
+/** The same enamel as a material of its own, for a part that is cut open by clipping planes. */
+export function coating(kind: Dirt): THREE.MeshPhysicalMaterial {
   const dirty = kind === "site" ? { variation: 0.8 } : { variation: 0.8, mud: "#9d998f", dust: "#b0aba0", scale: 0.55 };
   const coat = grime(new THREE.MeshPhysicalMaterial({ vertexColors: true, metalness: 1, roughness: 1, clearcoat: 1, clearcoatRoughness: 0.3 }), dirty);
-  coats.set(kind, coat);
   const dirt = coat.onBeforeCompile;
   coat.onBeforeCompile = (s, r) => {
     dirt.call(coat, s, r);
