@@ -420,7 +420,7 @@ fn lawful(day: &Day) -> Result<(), String> {
 fn progresses(day: &Day) -> Result<(), String> {
     let game = play(day.clone(), &mut Eager).map_err(|refused| refused.to_string())?;
     let last = |of: &dyn Fn(&Event) -> bool| game.log().iter().rfind(|event| of(event)).map(|event| event.at);
-    for (number, order) in game.seen().orders().filter(|(_, order)| order.wanted() > 0) {
+    for (number, _) in game.seen().orders().filter(|(_, order)| order.wanted() > 0) {
         let gives_back = |what| matches!(what, What::Called | What::Refused | What::Unsent);
         let wanting = last(&|event| event.order == Some(number) && gives_back(event.what)).unwrap_or(day.opens);
         for (truck, shift) in day.trucks.iter().enumerate() {

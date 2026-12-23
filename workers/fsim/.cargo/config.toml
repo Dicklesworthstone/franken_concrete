@@ -1,0 +1,6 @@
+# fs-la's build script refuses to build without saying which class of builds its matrix-multiply tuning belongs to, and
+# FrankenSim's own setting covers only its workspace. This names a class of our own, so no tuning row can pass between
+# the two. It is a development class: it proves nothing about the resolved dependency graph, and the worker publishes
+# no tuning.
+[env]
+FRANKENSIM_DEPGRAPH_SALT = "fconc-fsim-worker-dev-v1"

@@ -453,15 +453,16 @@ pub fn check_ms_dag(
         }
     }
 
-    // 5. FX-MS-DAG-01: replay all 10 historical unsatisfiable edges from P7 §41; every one must refuse 535.
+    // 5. FX-MS-DAG-01: replay all 10 historical unsatisfiable edges from P7 §41; every one must refuse 535. Each is
+    // replayed as it stood: a crate may since have opened earlier for another reason, as `fconc-world` did at M0 for
+    // the toy loop while its quality world stayed at M1. Edges of today's registries are checked above.
     let mut fx_refused = 0usize;
+    let mut moved = Vec::new();
     for edge in FX_MS_DAG_01 {
-        // Cross-check against the live atlas when the target is an atlas crate or future split crate.
-        let live_edge = MilestoneEdge {
-            target_milestone: crate_first_m.get(edge.target).copied().or(edge.target_milestone),
-            ..edge
-        };
-        if check_edge_satisfiable(live_edge).is_err() {
+        if let Some(now) = crate_first_m.get(edge.target).filter(|now| Some(**now) != edge.target_milestone) {
+            moved.push(format!("{} opens at M{now} today", edge.target));
+        }
+        if check_edge_satisfiable(edge).is_err() {
             fx_refused += 1;
         } else {
             run.violations.push(violation(
@@ -482,7 +483,14 @@ pub fn check_ms_dag(
             verbs_checked
         ),
     );
-    run.step("fx-ms-dag-01", format!("{fx_refused}/{} historical unsatisfiable edges refused (535)", FX_MS_DAG_01.len()));
+    run.step(
+        "fx-ms-dag-01",
+        format!(
+            "{fx_refused}/{} historical unsatisfiable edges refused (535){}",
+            FX_MS_DAG_01.len(),
+            moved.iter().map(|text| format!("; {text}")).collect::<String>()
+        ),
+    );
     run.arith.push((
         "ms_dag".to_owned(),
         format!(

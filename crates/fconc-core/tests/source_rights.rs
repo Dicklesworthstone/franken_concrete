@@ -292,7 +292,8 @@ fn one_share_alike_licence_does_not_satisfy_another() {
     }
 }
 
-/// The rules must also say yes: a public-domain source that asks only for attribution may be used in all nine ways.
+/// The rules must also say yes: a public-domain source that asks only for attribution may be used in all nine ways,
+/// eight of them commercially. The ninth, `InternalAnalysis`, is never commercial: that has its own operation.
 #[test]
 fn an_attributed_public_domain_source_may_be_used_for_every_operation() {
     let base = with("USGS-01", Obligation::Attribution { notice: h(3) });
@@ -307,6 +308,10 @@ fn an_attributed_public_domain_source_may_be_used_for_every_operation() {
         let mut request = UseRequest::new(operation);
         request.purpose = Purpose::Commercial;
         request.notice = item.obligations().clone();
+        if operation == Operation::InternalAnalysis {
+            assert!(has(&item.audit(&request), RefusalCode::LicenceScreenFailed));
+            request.purpose = Purpose::NonCommercial;
+        }
         let report = item.audit(&request);
         assert!(report.admitted(), "{operation:?}: {:?}", report.violations);
     }

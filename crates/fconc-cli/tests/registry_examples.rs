@@ -6,8 +6,11 @@
 //! - it names the example's verb, and its `exit` equals the process exit;
 //! - the exit is one of the verb's registered exit classes, and never 2: an example the CLI cannot parse is broken;
 //! - a refusal is one of the verb's registered refusals;
-//! - on success, `data` carries exactly the fields `fconc robot-docs schema <output schema>` documents, where the
-//!   robot docs list any.
+//! - on success, and on a degraded answer (exit 4), `data` carries exactly the fields `fconc robot-docs schema <output
+//!   schema>` documents, where the robot docs list any: the fields every answer has, with whole groups of the
+//!   `conditional_fields`; or, where the docs list `variants`, the fields of the variant that `data.schema` names.
+//!
+//! Every documented group and variant is met at least once, by an example or by `ALSO`.
 //!
 //! FX-SPEC-MUT-01 (plan §36.2 rule 10): planted registry mutations (a unit renamed in an example, an exit class
 //! dropped, an output schema swapped) run through the same check on the same binary, and each must fail it. The
@@ -23,6 +26,8 @@ use fconc_wire::decode::decode_envelope;
 use fconc_wire::verbs::{ALL, Verb, VerbSpec};
 use std::collections::BTreeSet;
 use std::process::Command;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Verbs whose examples need a ledger store on disk (see the module comment).
 const NEEDS_STORE: [&str; 4] = ["ledger verify", "ledger restore-verify", "ledger recover", "ledger recover-apply"];
@@ -67,20 +72,87 @@ fn keys(value: Option<&Json>) -> Option<BTreeSet<String>> {
     }
 }
 
-/// The `fields` the binary documents for a schema id; empty where the robot docs list none.
-fn documented(id: &str) -> BTreeSet<String> {
+/// What the binary documents about one output's fields. `always` is empty where the robot docs list none.
+#[derive(Default)]
+struct Fields {
+    always: BTreeSet<String>,
+    /// Groups that appear only in some cases, each whole.
+    sometimes: Vec<BTreeSet<String>>,
+    /// The other shapes of this output, by the `schema` that each one names.
+    variants: Vec<(String, BTreeSet<String>)>,
+}
+
+impl Fields {
+    fn exactly(names: &[&str]) -> Self {
+        Self { always: names.iter().map(|name| (*name).to_owned()).collect(), ..Self::default() }
+    }
+
+    /// Every way `data` departs from these fields. `met` gets a line for each group and variant that it has.
+    fn check(&self, id: &str, data: &Json, degraded: bool, met: &mut BTreeSet<String>) -> Vec<String> {
+        let Some(mut got) = keys(Some(data)) else { return vec![format!("data fields: {id} documents an object")] };
+        let mut out = Vec::new();
+        if got.remove("degraded_reason") != degraded {
+            out.push(format!("data fields: degraded_reason goes with exit 4 and with nothing else; got {got:?}"));
+        }
+        if !self.variants.is_empty() {
+            let schema = data.get("schema");
+            match self.variants.iter().find(|(name, _)| schema == Some(&Json::str(name))) {
+                Some((name, fields)) if *fields == got => {
+                    met.insert(format!("{id} variant {name}"));
+                }
+                Some((name, fields)) => out.push(format!("data fields {got:?}; {id} documents {fields:?} for {name}")),
+                None => out.push(format!("data fields: {id} has no variant {schema:?}")),
+            }
+            return out;
+        }
+        let missing: Vec<_> = self.always.difference(&got).collect();
+        let mut rest: BTreeSet<_> = got.difference(&self.always).cloned().collect();
+        for group in self.sometimes.iter().filter(|group| group.is_subset(&got)) {
+            rest.retain(|name| !group.contains(name));
+            met.insert(format!("{id} group {group:?}"));
+        }
+        if !(missing.is_empty() && rest.is_empty()) {
+            out.push(format!("data fields: {id} documents {missing:?}, not printed, and does not document {rest:?}"));
+        }
+        out
+    }
+
+    /// A line for each group and variant, as `check` writes them.
+    fn cases(&self, id: &str) -> Vec<String> {
+        let variants = self.variants.iter().map(|(name, _)| format!("{id} variant {name}"));
+        variants.chain(self.sometimes.iter().map(|group| format!("{id} group {group:?}"))).collect()
+    }
+}
+
+/// The names in a list of strings.
+fn names(id: &str, list: Option<&Json>) -> BTreeSet<String> {
+    let Some(Json::Arr(items)) = list else { panic!("{id}: the robot docs carry no fields list: {list:?}") };
+    let name = |item: &Json| match item {
+        Json::Str(name) => name.clone(),
+        other => panic!("{id}: a documented field is not a string: {other:?}"),
+    };
+    items.iter().map(name).collect()
+}
+
+/// What `fconc robot-docs schema ID` says about the fields.
+fn documented(id: &str) -> Fields {
     let (exit, stdout) = fconc(&["robot-docs".to_owned(), "schema".to_owned(), id.to_owned()]);
     assert_eq!(exit, 0, "fconc robot-docs schema {id}: {stdout}");
     let envelope = Json::parse(stdout.trim()).expect("one JSON envelope");
-    match envelope.get("data").and_then(|data| data.get("fields")) {
-        Some(Json::Arr(items)) => items
-            .iter()
-            .map(|item| match item {
-                Json::Str(name) => name.clone(),
-                other => panic!("{id}: a documented field is not a string: {other:?}"),
-            })
-            .collect(),
-        other => panic!("{id}: the robot docs carry no fields list: {other:?}"),
+    let data = envelope.get("data").expect("data");
+    let rows = |key: &str| match data.get(key) {
+        Some(Json::Arr(rows)) => rows.clone(),
+        None => Vec::new(),
+        other => panic!("{id}: {key} is not a list: {other:?}"),
+    };
+    let schema = |row: &Json| match row.get("schema") {
+        Some(Json::Str(name)) => name.clone(),
+        other => panic!("{id}: a variant without a schema: {other:?}"),
+    };
+    Fields {
+        always: names(id, data.get("fields")),
+        sometimes: rows("conditional_fields").iter().map(|row| names(id, row.get("fields"))).collect(),
+        variants: rows("variants").iter().map(|row| (schema(row), names(id, row.get("fields")))).collect(),
     }
 }
 
@@ -90,7 +162,8 @@ fn departures(
     exit: i32,
     stdout: &str,
     envelope: &BTreeSet<String>,
-    data: &BTreeSet<String>,
+    data: &Fields,
+    met: &mut BTreeSet<String>,
 ) -> Vec<String> {
     let Ok(value) = Json::parse(stdout.trim()) else {
         return vec!["stdout is not one JSON value".to_owned()];
@@ -122,53 +195,128 @@ fn departures(
         }
         None => out.push("no refusal field".to_owned()),
     }
-    if exit == 0 && !data.is_empty() {
-        let got = keys(value.get("data"));
-        if got.as_ref() != Some(data) {
-            out.push(format!("data fields {got:?}; {} documents {data:?}", spec.output_schema));
-        }
+    if carries_data(&value) && !data.always.is_empty() {
+        let got = value.get("data").unwrap_or(&Json::Null);
+        out.extend(data.check(spec.output_schema, got, exit == 4, met));
     }
     out
 }
 
-/// Runs every example of one verb; returns (examples run, successes whose data fields were checked, departures).
-fn run_examples(spec: &VerbSpec, envelope: &BTreeSet<String>) -> (usize, usize, Vec<String>) {
+/// A refusal has no result to check; a degraded answer has one.
+fn carries_data(response: &Json) -> bool {
+    ["ok", "degraded"].iter().any(|status| response.get("status") == Some(&Json::str(status)))
+}
+
+/// What running some examples found.
+#[derive(Default)]
+struct Ran {
+    examples: usize,
+    /// Answers whose data fields were checked.
+    checked_data: usize,
+    /// The documented groups and variants that some answer had.
+    met: BTreeSet<String>,
+    departures: Vec<String>,
+}
+
+impl Ran {
+    fn add(&mut self, other: Self) {
+        self.examples += other.examples;
+        self.checked_data += other.checked_data;
+        self.met.extend(other.met);
+        self.departures.extend(other.departures);
+    }
+}
+
+/// Runs every example of one verb.
+fn run_examples(spec: &VerbSpec, envelope: &BTreeSet<String>) -> Ran {
     let data = documented(spec.output_schema);
-    let (mut ran, mut checked_data, mut problems) = (0, 0, Vec::new());
+    let mut ran = Ran::default();
     for example in spec.examples {
         let words = example_words(example);
         assert_eq!(words.first().map(String::as_str), Some("fconc"), "{example}");
         let (exit, stdout) = fconc(&words[1..]);
-        ran += 1;
-        checked_data += usize::from(exit == 0 && !data.is_empty());
-        let found = departures(spec, exit, &stdout, envelope, &data);
-        problems.extend(found.into_iter().map(|p| format!("`{example}`: {p}")));
+        ran.examples += 1;
+        ran.checked_data +=
+            usize::from(!data.always.is_empty() && Json::parse(stdout.trim()).is_ok_and(|value| carries_data(&value)));
+        let found = departures(spec, exit, &stdout, envelope, &data, &mut ran.met);
+        ran.departures.extend(found.into_iter().map(|p| format!("`{example}`: {p}")));
     }
-    (ran, checked_data, problems)
+    ran
 }
 
+/// Two answers that no example shows: the pivots run out with a feasible recipe in hand (exit 4).
+const ALSO: [(Verb, &str); 2] =
+    [(Verb::MixSolve, "fixtures/mix/absolute_volume.json"), (Verb::RawmixSolve, "fixtures/rawmix/outer_box.json")];
+
+/// Lowers the fixture's pivot limit to the first one that leaves a feasible recipe, and checks that answer.
+fn run_out_of_pivots(verb: Verb, fixture: &str, envelope: &BTreeSet<String>) -> Ran {
+    let spec = verb.spec();
+    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+    let scenario = std::fs::read_to_string(format!("{root}/{fixture}")).expect("the fixture is there");
+    let (before, after) = scenario.split_once("\"max_pivots\": \"").expect("the fixture limits its pivots");
+    let after = after.split_once('"').expect("a string ends").1;
+    let path = std::env::temp_dir().join(format!("fconc-run-out-{}-{}.json", std::process::id(), spec.input_schema));
+    let input = ["--input", path.to_str().expect("a UTF-8 folder for temporary files")];
+    let words: Vec<String> = spec.name.split(' ').chain(input).map(str::to_owned).collect();
+    for pivots in 1..=128 {
+        std::fs::write(&path, format!("{before}\"max_pivots\": \"{pivots}\"{after}")).expect("the scenario is written");
+        let (exit, stdout) = fconc(&words);
+        if exit == 4 && Json::parse(stdout.trim()).is_ok_and(|value| carries_data(&value)) {
+            let mut ran = Ran { examples: 1, checked_data: 1, ..Ran::default() };
+            let data = documented(spec.output_schema);
+            let found = departures(spec, exit, &stdout, envelope, &data, &mut ran.met);
+            ran.departures = found.into_iter().map(|p| format!("{} at {pivots} pivots: {p}", spec.name)).collect();
+            std::fs::remove_file(&path).expect("the scenario is removed");
+            return ran;
+        }
+    }
+    panic!("{}: no pivot limit up to 128 leaves a feasible recipe that is not proved cheapest", spec.name);
+}
+
+/// The commands share nothing, so four run at a time.
 #[test]
 fn every_registry_example_runs_and_decodes_under_its_published_contract() {
-    let envelope = documented("FMT-ENV-1");
+    let envelope = documented("FMT-ENV-1").always;
     assert!(envelope.contains("data") && envelope.contains("refusal"), "{envelope:?}");
-    let (mut ran, mut checked_data, mut skipped, mut problems) = (0, 0, Vec::new(), Vec::new());
-    for verb in ALL {
-        let spec = verb.spec();
-        if NEEDS_STORE.contains(&spec.name) {
-            skipped.push(spec.name);
-            continue;
+    let (skipped, verbs): (Vec<_>, Vec<_>) =
+        ALL.iter().map(|verb| verb.spec()).partition(|spec| NEEDS_STORE.contains(&spec.name));
+    let next = AtomicUsize::new(0);
+    let total = Mutex::new(Ran::default());
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| {
+                while let Some(spec) = verbs.get(next.fetch_add(1, Ordering::Relaxed)) {
+                    let ran = run_examples(spec, &envelope);
+                    total.lock().unwrap().add(ran);
+                }
+            });
         }
-        let (r, c, p) = run_examples(spec, &envelope);
-        (ran, checked_data) = (ran + r, checked_data + c);
-        problems.extend(p);
+    });
+    let mut total = total.into_inner().unwrap();
+    for (verb, fixture) in ALSO {
+        total.add(run_out_of_pivots(verb, fixture, &envelope));
     }
-    let listed = problems.join("\n");
-    assert!(problems.is_empty(), "{} departures over {ran} registry examples:\n{listed}", problems.len());
-    assert_eq!(skipped, NEEDS_STORE);
+    total.departures.sort();
+    let listed = total.departures.join("\n");
+    assert!(
+        total.departures.is_empty(),
+        "{} departures over {} examples:\n{listed}",
+        total.departures.len(),
+        total.examples
+    );
+    let mut skipped: Vec<_> = skipped.iter().map(|spec| spec.name).collect();
+    let mut needs_store = NEEDS_STORE;
+    skipped.sort_unstable();
+    needs_store.sort_unstable();
+    assert_eq!(skipped, needs_store);
+    let schemas: BTreeSet<_> = verbs.iter().map(|spec| spec.output_schema).collect();
+    let unmet: Vec<_> =
+        schemas.into_iter().flat_map(|id| documented(id).cases(id)).filter(|case| !total.met.contains(case)).collect();
+    assert!(unmet.is_empty(), "documented cases that no answer had:\n{}", unmet.join("\n"));
     // 30 examples over 15 verbs on 2026-12-01; the 27 outside the ledger verbs run here. A floor, so that a registry
     // emptied of examples cannot pass.
-    assert!(ran >= 27, "only {ran} examples ran");
-    assert!(checked_data >= 10, "only {checked_data} successful examples had documented data fields to check");
+    assert!(total.examples >= 27, "only {} examples ran", total.examples);
+    assert!(total.checked_data >= 10, "only {} answers had documented data fields to check", total.checked_data);
 }
 
 /// Rebuild an envelope with one change, so that `departures` must name it.
@@ -187,14 +335,15 @@ fn set(fields: &mut [(String, Json)], key: &str, value: Json) {
 #[test]
 fn a_response_that_departs_from_its_contract_is_named() {
     let spec = Verb::QualityCores.spec();
-    let envelope = documented("FMT-ENV-1");
+    let envelope = documented("FMT-ENV-1").always;
     let data = documented(spec.output_schema);
-    assert!(data.contains("mean"), "{data:?}");
+    assert!(data.always.contains("mean"), "{:?}", data.always);
     let (exit, stdout) = fconc(&example_words(spec.examples[0])[1..]);
-    assert_eq!((exit, departures(spec, exit, &stdout, &envelope, &data)), (0, Vec::new()));
+    let found = |text: &str, exit: i32| departures(spec, exit, text, &envelope, &data, &mut BTreeSet::new());
+    assert_eq!((exit, found(&stdout, exit)), (0, Vec::new()));
 
     let named = |text: &str, exit: i32, needle: &str| {
-        let found = departures(spec, exit, text, &envelope, &data);
+        let found = found(text, exit);
         assert!(found.iter().any(|p| p.contains(needle)), "{needle:?} not among {found:?}");
     };
     named(
@@ -216,6 +365,50 @@ fn a_response_that_departs_from_its_contract_is_named() {
     named("{\"v\":1", 0, "not one JSON value");
 }
 
+/// A group comes whole or not at all, a variant has its own fields and no others, and only exit 4 has a reason.
+#[test]
+fn a_field_out_of_its_case_is_named() {
+    let object = |names: &[&str]| Json::obj(names.iter().map(|name| (*name, Json::Null)).collect());
+    let fields = Fields {
+        sometimes: vec![BTreeSet::from(["b".to_owned(), "c".to_owned()]), BTreeSet::from(["d".to_owned()])],
+        ..Fields::exactly(&["a"])
+    };
+    for (names, degraded, right) in [
+        (&["a"][..], false, true),
+        (&["a", "b", "c"], false, true),
+        (&["a", "b", "c", "d"], false, true),
+        (&["a", "d", "degraded_reason"], true, true),
+        (&["b", "c"], false, false),
+        (&["a", "b"], false, false),
+        (&["a", "e"], false, false),
+        (&["a"], true, false),
+        (&["a", "degraded_reason"], false, false),
+    ] {
+        let mut met = BTreeSet::new();
+        let found = fields.check("FMT-X", &object(names), degraded, &mut met);
+        assert_eq!(found.is_empty(), right, "{names:?}: {found:?}");
+        assert!(found.iter().all(|line| line.starts_with("data fields")), "{found:?}");
+        assert!(met.iter().all(|case| fields.cases("FMT-X").contains(case)), "{met:?}");
+    }
+    let shape = |name: &str, names: &[&str]| (name.to_owned(), Fields::exactly(names).always);
+    let fields =
+        Fields { variants: vec![shape("one", &["schema"]), shape("two", &["schema", "x"])], ..Fields::default() };
+    let answer = |schema: &str, more: &[&str]| {
+        let more = more.iter().map(|name| (*name, Json::Null));
+        Json::obj(std::iter::once(("schema", Json::str(schema))).chain(more).collect())
+    };
+    for (schema, more, right) in [
+        ("one", &[][..], true),
+        ("two", &["x"], true),
+        ("one", &["x"], false),
+        ("two", &[], false),
+        ("three", &[], false),
+    ] {
+        let found = fields.check("FMT-X", &answer(schema, more), false, &mut BTreeSet::new());
+        assert_eq!(found.is_empty(), right, "{schema} {more:?}: {found:?}");
+    }
+}
+
 fn leak(text: String) -> &'static str {
     Box::leak(text.into_boxed_str())
 }
@@ -223,11 +416,16 @@ fn leak(text: String) -> &'static str {
 /// FX-SPEC-MUT-01: each planted registry mutation makes the release check above fail, on the real binary.
 #[test]
 fn fx_spec_mut_01_a_mutated_registry_row_fails_the_release_check() {
-    let envelope = documented("FMT-ENV-1");
+    let envelope = documented("FMT-ENV-1").always;
     let fcr = *Verb::QualityFcr.spec();
     let cores = *Verb::QualityCores.spec();
     for spec in [fcr, cores] {
-        assert_eq!(run_examples(&spec, &envelope).2, Vec::<String>::new(), "{}: the unmutated control", spec.name);
+        assert_eq!(
+            run_examples(&spec, &envelope).departures,
+            Vec::<String>::new(),
+            "{}: the unmutated control",
+            spec.name
+        );
     }
     // A unit renamed in the registry (psi to MPa) without the command learning it.
     let renamed: Vec<&'static str> = fcr.examples.iter().map(|e| leak(e.replace("--fc-psi", "--fc-mpa"))).collect();
@@ -242,7 +440,7 @@ fn fx_spec_mut_01_a_mutated_registry_row_fails_the_release_check() {
         ("exit dropped", exits, "the registry allows [2, 3, 5]", false),
         ("schema swapped", schema, "data fields", false),
     ] {
-        let (ran, _, problems) = run_examples(&spec, &envelope);
+        let Ran { examples: ran, departures: problems, .. } = run_examples(&spec, &envelope);
         let hits = problems.iter().filter(|p| p.contains(needle)).count();
         assert!(ran > 0 && hits >= 1 && (!all || hits == ran), "{name}: {needle:?} in {hits} of {ran}: {problems:?}");
     }

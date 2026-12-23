@@ -318,8 +318,7 @@ pub(super) fn compare(args: &[String]) -> Result<VerbOutput, CliError> {
     let [first, second] = [dispatcher(names[0])?, dispatcher(names[1])?];
     let days =
         play_days(from..end, [&first, &second]).expect("a built-in dispatcher gives only actions that the rules allow");
-    let result = paired(&days).expect("two days or more");
-    let cents = |value: f64| Json::Str(format!("{value:.2}"));
+    let result = paired(&days).expect("two days or more, each of ordinary money");
     let sum = |line: usize, who: usize| days.iter().map(|(_, m)| m[who].lines()[line].1).sum::<i64>();
     let lines = Money::default().lines();
     let output = vec![
@@ -329,12 +328,12 @@ pub(super) fn compare(args: &[String]) -> Result<VerbOutput, CliError> {
         ("seeds", Json::Arr(vec![num(from), num(end - 1)])),
         ("seeds_are_for", Json::str(if from < FIRST_REPORT_SEED { "tuning" } else { "reporting" })),
         ("days", num(count)),
-        ("mean_first", cents(result.first)),
-        ("mean_second", cents(result.second)),
-        ("mean_difference", cents(result.difference)),
-        ("interval_95", result.interval().map_or(Json::Null, |(low, high)| Json::Arr(vec![cents(low), cents(high)]))),
-        ("deviation", cents(result.deviation)),
-        ("pairing_gain", result.gain.map_or(Json::Null, cents)),
+        ("mean_first", num(result.first)),
+        ("mean_second", num(result.second)),
+        ("mean_difference", num(result.difference)),
+        ("interval_95", result.interval.map_or(Json::Null, |ends| list(ends, num))),
+        ("deviation", num(result.deviation)),
+        ("pairing_gain", result.gain.map_or(Json::Null, num)),
         ("second_worse_on", num(days.iter().filter(|(_, m)| m[1].total() < m[0].total()).count())),
         (
             "lines",

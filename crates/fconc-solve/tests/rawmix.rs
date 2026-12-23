@@ -1,3 +1,4 @@
+//! Raw-mix blends: one recipe that meets every supplied assay at the least cost, its proof, and limited stock.
 use fconc_core::refusal::RefusalCode;
 use fconc_core::units::Rational as R;
 use fconc_solve::{

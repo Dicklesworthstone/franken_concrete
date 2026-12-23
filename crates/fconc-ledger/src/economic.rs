@@ -53,8 +53,10 @@ pub struct Event {
     pub event: EconomicEvent,
 }
 
-/// A bounded canonical version-1 economic body.
+/// A bounded canonical version-1 economic body. One is decoded, applied and dropped at a time, so its size on the stack
+/// costs less than an allocation for each.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[allow(clippy::large_enum_variant)]
 pub enum Record {
     /// Exactly one opening, first in the dedicated stream.
     Opening(Opening),

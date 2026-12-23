@@ -103,9 +103,13 @@ fn run(path: &Path, extra: &[&str], expected_exit: i32) -> Json {
 }
 
 fn exact(value: &Json, numerator: &str, denominator: &str) {
+    exact_in("index_points", value, numerator, denominator);
+}
+
+fn exact_in(unit: &str, value: &Json, numerator: &str, denominator: &str) {
     assert_eq!(value.get("numerator"), Some(&Json::str(numerator)));
     assert_eq!(value.get("denominator"), Some(&Json::str(denominator)));
-    assert_eq!(value.get("unit"), Some(&Json::str("index_points")));
+    assert_eq!(value.get("unit"), Some(&Json::str(unit)));
 }
 
 fn refused(input: Json, number: u16) {
@@ -179,6 +183,8 @@ fn the_first_real_batch_scores_as_the_settlement_tool_scored_it() {
     let input = include_str!("../../../fixtures/forecast/ready_mix_2026_10.json");
     let response = Scenario::raw(input.to_owned()).run(0);
     let data = member(&response, &["data"]);
+    // A change of logarithms has no unit.
+    let exact = |value: &Json, numerator: &str, denominator: &str| exact_in("1", value, numerator, denominator);
     assert_eq!(data.get("resolved_pairs"), Some(&Json::str("3")));
     assert_eq!(data.get("unresolved_pairs"), Some(&Json::str("0")));
     assert_eq!(data.get("skill_count"), Some(&Json::str("0")));

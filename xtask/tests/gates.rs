@@ -2095,15 +2095,23 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
         control,
         [("ControlNotCounted", "rl-con-01.jsonl own-token: [Some(\"Refused\")], not one Witnessed".to_owned())]
     );
+    // One registration fewer than the inventory says. The tape grows every month, so the numbers come from it.
+    let lane = Json::parse(real.trim()).unwrap().get("lanes").and_then(|lanes| lanes.get("RL-CON-03")).cloned().unwrap();
+    let number = |key: &str| match lane.get(key) {
+        Some(Json::Str(text)) => text.parse::<u64>().unwrap(),
+        other => panic!("RL-CON-03 {key}: {other:?}"),
+    };
+    let (registered, fewer) = (number("registrations"), number("counted") - 1);
+    assert!(registered >= 24 && fewer < registered, "{lane:?}");
     let drift = names(&planted(&|j| {
         let Json::Obj(top) = j else { panic!() };
         let Json::Obj(lanes) = &mut top.iter_mut().find(|(k, _)| k == "lanes").unwrap().1 else { panic!() };
         let Json::Obj(c) = &mut lanes.iter_mut().find(|(k, _)| k == "RL-CON-03").unwrap().1 else { panic!() };
-        c.iter_mut().find(|(k, _)| k == "counted").unwrap().1 = Json::str("11");
+        c.iter_mut().find(|(k, _)| k == "counted").unwrap().1 = Json::str(&fewer.to_string());
     }));
     assert_eq!(drift.len(), 1, "{drift:?}");
     assert_eq!(drift[0].0, "InventoryDisagrees");
-    assert!(drift[0].1.contains("\"RL-CON-03\": (12, 11)"), "{drift:?}");
+    assert!(drift[0].1.contains(&format!("\"RL-CON-03\": ({registered}, {fewer})")), "{drift:?}");
     let short = names(&planted(&|j| {
         let Json::Obj(top) = j else { panic!() };
         let Json::Arr(items) = &mut top.iter_mut().find(|(k, _)| k == "plants").unwrap().1 else { panic!() };

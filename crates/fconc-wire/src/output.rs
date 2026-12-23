@@ -261,7 +261,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "periods",
             "complete_panel_mean",
         ],
-        "FMT-FORECAST-LANES-OUT-1" => &["scope", "last_evidence_us", "counting_basis", "inputs", "lanes"],
+        "FMT-FORECAST-LANES-OUT-1" => {
+            &["scope", "last_evidence_us", "counting_basis", "mis_listing_source", "inputs", "lanes"]
+        }
         "FMT-QUALITY-FCR-OUT-1" => &[
             "scope",
             "maturity",
@@ -384,8 +386,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
         ],
         "FMT-MIX-SOLVE-OUT-1" => &[
             "scope", "input_digest", "nominal_usd_year", "water_model", "limits",
-            "solve_status", "verified_optimal", "batch", "minimum_cost_usd", "certificate",
-            "incumbent_cost_usd", "budget_code", "lower_bound", "gap_usd", "degraded_reason", "limitation",
+            "solve_status", "verified_optimal", "batch", "limitation",
         ],
         "FMT-MIX-CHECK-IN-1" => Verb::MixCheck.spec().arguments,
         "FMT-MIX-CHECK-OUT-1" => &[
@@ -461,22 +462,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
         "FMT-DISPATCH-REPLAN-IN-1" => &["schema", "initial", "selection", "revisions"],
         "FMT-DISPATCH-REPLAN-OUT-1" => &[
             "scope", "input_digest", "history_basis", "conduct_scope", "initial_as_of_us",
-            "initial_pours", "initial_snapshot", "permission_to_release", "input_digest_scope",
-            "replay_work", "revisions", "limitation",
+            "initial_pours", "revisions",
         ],
-        "FMT-DISPATCH-PLAN-IN-1" => &[
-            "schema",
-            "as_of_us",
-            "resources",
-            "commitments",
-            "pours",
-            "routes",
-            "shifts",
-            "tickets",
-            "route_segments",
-            "load_evidence",
-            "returned_inventory",
-        ],
+        "FMT-DISPATCH-PLAN-IN-1" => &["schema", "as_of_us", "resources", "commitments", "pours"],
         "FMT-DISPATCH-PLAN-OUT-1" => &[
             "scope",
             "input_digest",
@@ -485,14 +473,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "pours",
             "oracle",
             "repair",
-            "generation",
             "conduct_scope",
-            "ticket_qualification",
-            "load_qualification",
-            "return_qualification",
-            "driver_qualification",
-            "driver_schedule",
-            "permission_to_release",
         ],
         "FMT-RAWMIX-SOLVE-IN-1" => &[
             "schema",
@@ -503,11 +484,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "dry_tonnes",
             "windows",
             "lots",
-            "members",
-            "outer_box",
             "max_pivots",
-            "conduct_scope",
-            "ticket_qualification",
         ],
         "FMT-RAWMIX-SOLVE-OUT-1" => &[
             "scope",
@@ -517,12 +494,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "lsf_convention",
             "nominal_usd_year",
             "total_dry_t",
-            "minimum_cost_usd",
             "draws",
-            "members",
-            "outer_box",
-            "certificate",
-            "limitation",
         ],
         "FMT-MATURITY-APPLICABILITY-IN-1" => {
             &["schema", "mix_version", "dosage_w_cm", "first_contact_us", "as_of_us", "clock", "history", "calibration"]
@@ -574,8 +546,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
         ],
         "FMT-LOAD-RETURNS-IN-1" => &["schema", "as_of_us", "money", "opening_lots", "events"],
         "FMT-LOAD-RETURNS-OUT-1" => &[
-            "scope", "input_digest", "input_digest_scope", "evaluation", "permission_to_release", "supplied", "as_of_us",
-            "last_observed_us", "money", "events", "lots", "custody", "balances", "charges",
+            "scope", "input_digest", "input_digest_scope", "evaluation", "permission_to_release",
+            "custody_history_complete", "custody_history_scope", "inventory_completeness_authenticated",
+            "supplied", "as_of_us", "last_observed_us", "money", "events", "lots", "custody", "balances", "charges",
             "wash_water", "authorities", "unique_events", "duplicate_events", "refused_events", "limitation",
         ],
         "FMT-DRIVER-CLOCKS-IN-1" => &[
@@ -718,6 +691,19 @@ pub fn schema_json(id: &str) -> Option<Json> {
     if let Some(variants) = dispatch_simulation_schema(id, descriptions) {
         fields.push(("variants", variants));
     }
+    let conditional = conditional_fields(id);
+    if !conditional.is_empty() {
+        let names = |names: &[&str]| Json::Arr(names.iter().map(|name| Json::str(name)).collect());
+        let cases = conditional
+            .iter()
+            .map(|(when, fields)| Json::obj(vec![("when", Json::str(when)), ("fields", names(fields))]));
+        fields.push(("conditional_fields", Json::Arr(cases.collect())));
+    }
+    if ALL.iter().any(|verb| verb.spec().output_schema == id && verb.spec().exits.contains(&4)) {
+        fields.push(("degraded", Json::str(
+            "A degraded answer (exit 4) also has `degraded_reason`, in words.",
+        )));
+    }
     if id == "FMT-DISPATCH-ECONOMICS-IN-1" {
         fields.push(("simulation_variants", Json::Arr(vec![
             Json::str("fconc.dispatch.simulate.routes.v1"),
@@ -728,14 +714,6 @@ pub fn schema_json(id: &str) -> Option<Json> {
         fields.push(("optional_contract_fields", Json::Arr(vec![Json::str("partial_payments")])));
         fields.push(("partial_payments", Json::str(
             "Each installment has the complete payment fields plus nonnegative exact remaining_quanta for unpaid loss, excluding its cash. A zero remainder stays open. Full and partial schedules share 512 records and unique cash IDs; one load/component has distinct dates and its full settlement follows all installments. Both require an actual final outcome and defer together at incomplete event ticks.",
-        )));
-    }
-    if id == "FMT-DISPATCH-ECONOMICS-OUT-1" {
-        fields.push(("conditional_fields", Json::Arr(vec![
-            Json::str("applied_partial_payments"), Json::str("deferred_partial_payments"),
-        ])));
-        fields.push(("conditional_fields_when", Json::str(
-            "Present only when contract.partial_payments is nonempty; each retains the original payment fields and explicit remaining_quanta. Legacy full-only outputs preserve their field set and result digest.",
         )));
     }
     if matches!(id, "FMT-TWIN-BOUNDS-IN-1" | "FMT-TWIN-BOUNDS-OUT-1") {
@@ -881,6 +859,63 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
     }
     Some(Json::obj(fields))
+}
+
+/// Fields that a document has only in some cases, all of a case's fields together: (when, fields).
+fn conditional_fields(id: &str) -> &'static [(&'static str, &'static [&'static str])] {
+    match id {
+        "FMT-MIX-SOLVE-OUT-1" => &[
+            ("the least cost is proved (solve_status VerifiedOptimal)", &["minimum_cost_usd", "certificate"]),
+            (
+                "the pivots ran out (solve_status FeasibleIncumbent)",
+                &["incumbent_cost_usd", "budget_code", "lower_bound", "gap_usd"],
+            ),
+        ],
+        "FMT-RAWMIX-SOLVE-IN-1" => {
+            &[("set_kind is AdmittedFinite", &["members"]), ("set_kind is ConservativeOuter", &["outer_box"])]
+        }
+        "FMT-RAWMIX-SOLVE-OUT-1" => &[
+            ("the least cost is proved", &["minimum_cost_usd", "certificate", "limitation"]),
+            ("the least cost is proved for TestedMembers", &["members"]),
+            ("the least cost is proved for a ConservativeOuter box", &["outer_box"]),
+            (
+                "the pivots ran out",
+                &[
+                    "solve_status", "budget_code", "verified_optimal", "incumbent_cost_usd", "dual_lower_bound_usd",
+                    "gap_usd", "bound_basis",
+                ],
+            ),
+        ],
+        "FMT-DISPATCH-PLAN-IN-1" => &[
+            ("schema is any of the *routes.v1 ones, which generate each load's trips", &["routes", "shifts"]),
+            (
+                "schema is ticketed-, load-qualified-, return-qualified- or driver-qualified-routes.v1",
+                &["tickets"],
+            ),
+            (
+                "schema is load-qualified-, return-qualified- or driver-qualified-routes.v1",
+                &["route_segments", "load_evidence"],
+            ),
+            ("schema is return-qualified- or driver-qualified-routes.v1", &["returned_inventory"]),
+            ("schema is driver-qualified-routes.v1", &["driver_clocks", "driver_assignments"]),
+        ],
+        "FMT-DISPATCH-PLAN-OUT-1" => &[
+            ("the input gave routes and shifts", &["generation"]),
+            ("the input gave tickets", &["ticket_qualification"]),
+            ("the input gave load evidence", &["permission_to_release", "load_qualification"]),
+            ("the input gave a returned inventory", &["return_qualification"]),
+            ("the input gave driver clocks", &["driver_qualification", "driver_schedule"]),
+        ],
+        "FMT-DISPATCH-REPLAN-OUT-1" => &[(
+            "the input's schema is fconc.dispatch.qualified-replan.v1",
+            &["input_digest_scope", "permission_to_release", "replay_work", "initial_snapshot", "limitation"],
+        )],
+        "FMT-DISPATCH-ECONOMICS-OUT-1" => &[(
+            "contract.partial_payments is nonempty; each keeps the original payment fields and explicit remaining_quanta",
+            &["applied_partial_payments", "deferred_partial_payments"],
+        )],
+        _ => &[],
+    }
 }
 
 fn dispatch_simulation_schema(id: &str, finite_fields: &[&str]) -> Option<Json> {

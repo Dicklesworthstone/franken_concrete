@@ -213,7 +213,7 @@ impl Input {
             tickets.insert(
                 key.clone(),
                 Ticket {
-                    term: term.clone(),
+                    term,
                     edition: "C94-21".into(),
                     assessment: Assessment::Start,
                     contact: Contact::FreshBatchStart,

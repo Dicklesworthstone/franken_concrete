@@ -39,6 +39,12 @@ fn not_run(name: &str) -> Json {
     Json::obj(vec![("name", Json::str(name)), ("outcome", Json::str("NotRun")), ("reason", reason)])
 }
 
+/// The row of a real run in which the sealer did not compile.
+fn sealer_row() -> Json {
+    let text = include_str!("../../fixtures/head_green/sealer_does_not_compile.json");
+    Json::parse(text.trim()).unwrap().get("row").expect("a row").clone()
+}
+
 /// A run in which every step is green, with `put` rows replacing those of the same name.
 fn run_json(commit: &str, packages: &[(String, bool)], week1: &[String], put: &[Json]) -> String {
     let mut rows: Vec<Json> = STEPS.iter().map(|s| row(s, "0", "0", "0")).collect();
@@ -80,7 +86,7 @@ fn each_planted_break_is_named_once() {
     // FX-HEAD-GREEN-01: the sealer as merge 276b06a left it does not compile, so cargo exits 101 and no test runs.
     let refused = "NotRun: rch: refused, all workers at capacity";
     let cases = [
-        (row("test-fconc-sealer", "101", "0", "0"), "StepFailed", "exit 101, 0 passed, 0 failed"),
+        (sealer_row(), "StepFailed", "exit 101, 0 passed, 0 failed"),
         (row("test-fconc-core", "101", "647", "1"), "StepFailed", "exit 101, 647 passed, 1 failed"),
         (row("test-fconc-core", "0", "647", "1"), "StepFailed", "exit 0, 647 passed, 1 failed"),
         (row("clippy", "", "0", "0"), "StepFailed", "exit , 0 passed, 0 failed"),
@@ -256,8 +262,7 @@ fn e2e_check_head_green_binary() {
     let record = fconc_core::gaterec::verify(&read("gaterec.json"), &read("runlog.jsonl")).unwrap();
     assert!(record.inputs.iter().any(|i| i.name == COMMIT_INPUT));
 
-    let sealer = row("test-fconc-sealer", "101", "0", "0");
-    let (code, stderr, _) = xtask("head-green-sealer", &[sealer], &["--commit", COMMIT]);
+    let (code, stderr, _) = xtask("head-green-sealer", &[sealer_row()], &["--commit", COMMIT]);
     assert_eq!(code, Some(8));
     let line = "GATE-HEAD-GREEN-01 StepFailed (exit 8): test-fconc-sealer: exit 101, 0 passed, 0 failed\n";
     assert_eq!(stderr, line);

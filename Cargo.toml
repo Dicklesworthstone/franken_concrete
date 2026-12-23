@@ -31,3 +31,11 @@ missing_docs = "warn"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+
+# Every `fconc` start hashes its own executable (the `build` field), which took over a second with an unoptimized
+# hash, and the test suite starts it thousands of times. Overflow checks and debug assertions stay on.
+[profile.dev.package.fconc-core]
+opt-level = 3
+
+[profile.dev.package.fconc-world]
+opt-level = 3

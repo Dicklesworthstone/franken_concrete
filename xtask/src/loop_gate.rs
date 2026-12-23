@@ -180,18 +180,18 @@ pub fn check_gym_loop(days: &[[Played; 2]], again: &[[Played; 2]], itself: &[Bot
     ));
     let both: Vec<Both> = days.iter().map(|[a, b]| (a.day.seed, [a.money, b.money])).collect();
     if let Some(result) = paired(&both) {
-        let (low, high) = result.interval().unwrap_or((f64::NAN, f64::NAN));
+        let interval = result.interval.map_or("none".to_owned(), |[low, high]| format!("{low} to {high}"));
         run.arith.push((
             "comparison".to_owned(),
             format!(
-                "cents a day over {} days: nearest {:.2}, rolling {:.2}, rolling minus nearest {:.2} \
-                 (95% interval {low:.2} to {high:.2}, deviation {:.2}), pairing gain {:.2}",
+                "cents a day over {} days: nearest {}, rolling {}, rolling minus nearest {} \
+                 (95% interval {interval}, deviation {}), pairing gain {}",
                 result.days,
                 result.first,
                 result.second,
                 result.difference,
                 result.deviation,
-                result.gain.unwrap_or(f64::NAN),
+                result.gain.map_or("none".to_owned(), |gain| gain.to_string()),
             ),
         ));
     }

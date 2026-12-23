@@ -1,3 +1,4 @@
+//! The exact simplex and the certificates that go with its answers.
 use fconc_core::refusal::RefusalCode;
 use fconc_core::units::Rational as R;
 use fconc_solve::{Certificate, Program, Row, SolveOutcome};

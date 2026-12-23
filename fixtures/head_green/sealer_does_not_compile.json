@@ -1,0 +1,25 @@
+{
+ "about": "The row that tools/head_green.py wrote on 2026-12-22 for a commit whose fconc-sealer was put back as merge 276b06a left it, which does not compile. The commit is on no branch.",
+ "commit": "67e239564257c490a36d1e8232f2a3f1315fc5ad",
+ "row": {
+  "name": "test-fconc-sealer",
+  "package": "fconc-sealer",
+  "command": [
+   "cargo",
+   "test",
+   "--locked",
+   "--no-fail-fast",
+   "-j",
+   "1",
+   "-p",
+   "fconc-sealer"
+  ],
+  "outcome": "Ran",
+  "exit": "101",
+  "passed": "0",
+  "failed": "0",
+  "ignored": "0",
+  "test_binaries": "0",
+  "log_sha256": "934b785276b2edbd73a1b3515975371b7d281f1357dabf33bc67be6b8f62254b"
+ }
+}

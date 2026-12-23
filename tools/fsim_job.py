@@ -18,6 +18,7 @@ import json
 import os
 import pathlib
 import posixpath
+import re
 import shutil
 import signal
 import subprocess
@@ -31,11 +32,15 @@ WORKER = "workers/fsim"
 OUT = "out"
 SOLVED_WITH = "LOD1"  # the inputs an engineer had before the pour; see the contract
 KILN_FIT = "kiln-elizabeth"  # fitted to its own shell; every other kiln takes its lining and is computed blind
-# What the two siblings' own manifests or sources read outside their crates' folders.
+# What the two siblings' own manifests, sources or build scripts read outside their crates' folders.
 ALSO = {
-    "frankensim": ["Cargo.toml", "Cargo.lock", "data/matdb/GRADES.tsv", "data/matdb/PROPERTY_NAMES.tsv"],
+    "frankensim": ["Cargo.toml", "Cargo.lock", "constellation.lock", "data/matdb/GRADES.tsv",
+                   "data/matdb/PROPERTY_NAMES.tsv"],
     "asupersync": ["Cargo.toml", "build.rs", "src", "tests", "benches", "examples", "scripts"],
 }
+# A file that a source compiles in, by its path from that source's folder or from its crate's.
+INCLUDED = re.compile(
+    r'include(?:_str|_bytes)?!\s*\(\s*(concat!\s*\(\s*env!\s*\(\s*"CARGO_MANIFEST_DIR"\s*\)\s*,\s*)?"([^"]+)"')
 
 
 def head_green():
@@ -95,11 +100,33 @@ def closure(commit, pins):
     return found
 
 
+def lacking(target):
+    """The files below `target` that its Rust sources compile in and that are not there, as paths from `target`."""
+    found = set()
+    for source in target.rglob("*.rs"):
+        for from_crate, path in INCLUDED.findall(source.read_text(errors="replace")):
+            base = source.parent
+            if from_crate:
+                base = next(folder for folder in source.parents if (folder / "Cargo.toml").exists())
+            file = posixpath.normpath((base / path.lstrip("/")).as_posix())
+            if not os.path.exists(file) and file.startswith(target.as_posix() + "/"):
+                found.add(posixpath.relpath(file, target.as_posix()))
+    return found
+
+
 def export(repo, commit, paths, tree):
+    """Puts `paths` of the commit into the tree, with every file that their sources compile in; returns those files."""
     target = tree / repo.name
     target.mkdir()
-    tar = git(repo, "archive", commit, *paths)
-    subprocess.run(["tar", "-x", "-m", "-C", target], input=tar, check=True)
+    committed = set(git(repo, "ls-tree", "-r", "-z", "--name-only", commit).decode().split("\0"))
+    more = set()
+    while paths:
+        tar = git(repo, "archive", commit, *paths)
+        subprocess.run(["tar", "-x", "-m", "-C", target], input=tar, check=True)
+        # What no commit holds is not needed: a test writes it, or a comment shows it.
+        paths = sorted((lacking(target) & committed) - more)
+        more.update(paths)
+    return sorted(more)
 
 
 def on_worker(pins):

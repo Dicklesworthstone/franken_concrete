@@ -3,12 +3,24 @@
 The public-data edge (plan P5B §33.3 to §33.5, `ADR-DATA-01`, `BD-003`). At M0 it holds no capture code: it gives the
 core's source-rights rules under this crate's name.
 
-## Inputs, outputs, invariants and refusals
+## Inputs
 
-Those of `fconc_core::source_rights` and `fconc_core::conf`, which this crate re-exports; see "Source-rights admission"
-in `crates/fconc-core/CONTRACT.md`. There is one copy of the rules. `GATE-DATA-01` (`xtask check-data-rights`) runs on it.
+Source rights, grants and requests for use, as the types of `fconc_core::source_rights` and `fconc_core::conf`, which
+this crate re-exports.
 
-The only dependency is `fconc-core`. No crate of the main closure may depend on this one (522).
+## Outputs
+
+An `AuditReport`: the effective right for one operation, and every violation with its refusal code.
+
+## Invariants
+
+There is one copy of the rules, in `fconc-core`; see "Source-rights admission" in `crates/fconc-core/CONTRACT.md`. The
+only dependency is `fconc-core`, and no crate of the main closure may depend on this one (522). `GATE-DATA-01` (`xtask
+check-data-rights`) runs the rules on the real registry.
+
+## Refusals
+
+Those of the two modules, unchanged. This crate adds none.
 
 ## What it does not claim
 
