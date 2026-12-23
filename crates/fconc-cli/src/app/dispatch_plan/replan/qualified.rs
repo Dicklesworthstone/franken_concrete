@@ -314,10 +314,10 @@ impl Origins {
         let selected = &model.pours[p].loads[l];
         let context = (model.pours[p].pump.as_str(), selected.volume_yd3);
         let driver = snapshot.prepared.drivers.as_ref().and_then(|value| drivers::binding(value, &key)).cloned();
-        if let Some(origin) = self.find(&key, trip, context) {
-            if origin.driver == driver || trip.batch < model.as_of {
-                return Ok(());
-            }
+        if let Some(origin) = self.find(&key, trip, context)
+            && (origin.driver == driver || trip.batch < model.as_of)
+        {
+            return Ok(());
         }
         let audit = snapshot
             .references

@@ -15643,9 +15643,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
   FMT-ENV-1 forbids. Reorder keys inside `data` only, and add a case where reordered top-level keys are refused.
 - **The green record.** `tools/head_green.py` exports the commit with `git archive` and sends it to one worker as one
   `rch` job, so uncommitted files cannot help it pass. The job runs, in order: the workspace build, each package's
-  tests, clippy, `check-all`, the README's commands (§44.11), the generated-file check and the `tools/week1` tests. It
-  records each step's exit code, test counts and log hash. `xtask check-head-green` then judges the whole record on
-  the worker.
+  tests, clippy, `check-all`, the README's commands (§44.11), the generated-file check and every Python test under
+  `crates`, `planning` and `tools`. It records each step's exit code, test counts and log hash. `xtask
+  check-head-green`
+  then judges the whole record on the worker.
 - **It reads `rch` correctly.** Only the outcome `refused` means that nothing started; the tool then asks again. A job
   cut off by a limit leaves its remaining steps `NotRun`, never a pass. Stopping the tool withdraws its request.
 - **Kept records.** `check-all` writes to `target/gate-records`, which git ignores, so no terminal record survives.

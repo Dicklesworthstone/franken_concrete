@@ -1,7 +1,7 @@
 //! The two gates of plan §44.2 and §44.14 (BD-091).
 //!
 //! `check-head-green` (`GATE-HEAD-GREEN-01`) judges the `run.json` that `tools/head_green.py` writes: every required
-//! step ran at the named commit and exited 0, and every package that has tests, and every week-1 test file, ran at
+//! step ran at the named commit and exited 0, and every package that has tests, and every Python test file, ran at
 //! least one. (`tools/week1/test_ppi_edition.py` exited 0 for weeks without running any of its four.)
 //!
 //! `check-rec-keep` (`GATE-REC-KEEP-01`) reads `archive/gate-records/<commit>/`: every closed gate bead has a passing
@@ -22,7 +22,9 @@ use super::{CheckRun, GateRow, violation};
 pub const KEPT: &str = "archive/gate-records";
 /// The input every record made with `--commit` carries: the commit id's bytes.
 pub const COMMIT_INPUT: &str = "commit";
-/// Steps every run needs, besides one `test-<package>` per package and one `week1-<file>` per week-1 test file.
+/// Folders whose `test_*.py` files are steps of the run, at any depth. `workers/` has a job of its own.
+pub const PYTHON: [&str; 3] = ["crates", "planning", "tools"];
+/// Steps every run needs, besides one `test-<package>` per package and one `py-<path>` per Python test file.
 pub const STEPS: [&str; 6] = ["build", "clippy", "check-all", "readme-examples", "generated-files", "forecast-lanes"];
 
 const UNREADABLE: (&str, &str, i32) = ("GATE-HEAD-GREEN-01", "RunUnreadable", 8);
@@ -50,10 +52,18 @@ fn text<'a>(row: &'a Json, key: &str) -> &'a str {
     }
 }
 
-/// `GATE-HEAD-GREEN-01` over the text of a `run.json`. `packages` lists every workspace package and whether its
-/// sources hold a `#[test]`; `week1` lists the stems of `tools/week1/test_*.py`.
+/// The step that runs a Python test file, given its path from the root: `py-tools.week1.test_capture`.
 #[must_use]
-pub fn check_head_green(run_json: &str, commit: &str, packages: &[(String, bool)], week1: &[String]) -> CheckRun {
+pub fn python_step(path: &str) -> Option<String> {
+    let stem = path.strip_suffix(".py")?;
+    let name = stem.rsplit('/').next()?;
+    name.starts_with("test_").then(|| format!("py-{}", stem.replace('/', ".")))
+}
+
+/// `GATE-HEAD-GREEN-01` over the text of a `run.json`. `packages` lists every workspace package and whether its
+/// sources hold a `#[test]`; `python` lists the steps of the Python test files, by [`python_step`].
+#[must_use]
+pub fn check_head_green(run_json: &str, commit: &str, packages: &[(String, bool)], python: &[String]) -> CheckRun {
     let mut run = CheckRun::default();
     let doc = match Json::parse(run_json) {
         Ok(doc) => doc,
@@ -75,7 +85,7 @@ pub fn check_head_green(run_json: &str, commit: &str, packages: &[(String, bool)
         .iter()
         .map(|s| (*s).to_owned())
         .chain(packages.iter().map(|(p, _)| format!("test-{p}")))
-        .chain(week1.iter().map(|w| format!("week1-{w}")))
+        .chain(python.iter().cloned())
         .collect();
     for name in &required {
         let n = rows.iter().filter(|r| text(r, "name") == name).count();
@@ -101,7 +111,7 @@ pub fn check_head_green(run_json: &str, commit: &str, packages: &[(String, bool)
             continue;
         }
         let package = name.strip_prefix("test-").and_then(|p| tested.get(p));
-        let has_tests = package == Some(&true) || name.starts_with("week1-");
+        let has_tests = package == Some(&true) || python.iter().any(|step| step == name);
         if has_tests && passed.unwrap_or(0) == 0 {
             let detail = format!("{name}: exit 0, but none of its tests ran");
             run.violations.push(violation(UNTESTED, detail));
@@ -117,10 +127,10 @@ pub fn check_head_green(run_json: &str, commit: &str, packages: &[(String, bool)
     run.arith.push((
         "tests".to_owned(),
         format!(
-            "{total} tests passed; {} of {} packages and {} week-1 files have tests; pass rule: each runs at least 1",
+            "{total} tests passed; {} of {} packages and {} Python files have tests; pass rule: each runs at least 1",
             packages.iter().filter(|(_, has)| *has).count(),
             packages.len(),
-            week1.len()
+            python.len()
         ),
     ));
     run

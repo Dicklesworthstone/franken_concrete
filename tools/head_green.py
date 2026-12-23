@@ -4,7 +4,7 @@
     python3 -I tools/head_green.py [--commit HEAD] [--only STEP ...] [--keep] [--list]
 
 The steps are the workspace build, every package's tests, clippy, `xtask check-all`, the README's commands, the
-generated-file checks and the tools/week1 tests. They run one after another in one remote job, so a busy fleet is queued
+generated-file checks and every Python test. They run one after another in one remote job, so a busy fleet is queued
 for once. The job is sent from a fresh export of the commit, so edits in the working tree cannot help or hurt, and no
 earlier build is reused.
 
@@ -41,6 +41,7 @@ WHY = re.compile(r"^test .* FAILED$|^error|panicked at|\(exit \d+\)|^(FAIL|ERROR
 BUILD = "head-green-build"  # on the worker, and deleted there at the end
 JOB_LIMIT_S = 6 * 3600  # one job for everything needs more than rch's 5 to 30 minute default limits
 RETRY_S = 8  # a place in a full queue opens about twice a minute and is taken within seconds
+PYTHON = ("crates", "planning", "tools")  # the folders whose test_*.py files are steps
 XTASK = ["cargo", "run", "--locked", "-p", "xtask", "-j", "1", "--"]
 
 
@@ -79,8 +80,9 @@ def steps(commit):
                 ["python3", "-I", "tools/readme_examples.py", "--build", "--out", f"{OUT}/readme"]))
     out.append(("generated-files", "", ["python3", "-I", "tools/gen_verbs.py", "--check"]))
     out.append(("forecast-lanes", "", ["python3", "-I", "tools/week1/forecast_lanes.py", "--check"]))
-    for p in sorted((ROOT / "tools/week1").glob("test_*.py")):
-        out.append((f"week1-{p.stem}", "", ["python3", "-I", f"tools/week1/{p.name}"]))
+    # Every Python test there is; check-head-green looks for the same files. workers/ has its own job.
+    for p in sorted(p.relative_to(ROOT) for top in PYTHON for p in (ROOT / top).rglob("test_*.py")):
+        out.append((f"py-{'.'.join(p.with_suffix('').parts)}", "", ["python3", "-I", p.as_posix()]))
     return out
 
 

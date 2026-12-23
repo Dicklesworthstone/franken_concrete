@@ -936,13 +936,18 @@ fn run() -> Result<i32, String> {
                         (m.name.clone(), source_files(&m.dir).iter().chain(&tests).any(|p| has_test(p)))
                     })
                     .collect();
-                let week1: Vec<String> = files_in(&root.join("tools/week1"))
-                    .iter()
-                    .filter(|p| p.extension().is_some_and(|x| x == "py"))
-                    .filter_map(|p| p.file_stem()?.to_str().map(str::to_owned))
-                    .filter(|s| s.starts_with("test_"))
-                    .collect();
-                let run = head_gate::check_head_green(&String::from_utf8_lossy(&run_json), commit, &packages, &week1);
+                let mut python = Vec::new();
+                let mut folders: Vec<PathBuf> = head_gate::PYTHON.iter().map(|top| root.join(top)).collect();
+                while let Some(folder) = folders.pop() {
+                    for path in files_in(&folder) {
+                        if path.is_dir() {
+                            folders.push(path);
+                        } else {
+                            python.extend(head_gate::python_step(&rel(&root, &path)));
+                        }
+                    }
+                }
+                let run = head_gate::check_head_green(&String::from_utf8_lossy(&run_json), commit, &packages, &python);
                 inputs.push(("run.json".to_owned(), run_json));
                 run
             }

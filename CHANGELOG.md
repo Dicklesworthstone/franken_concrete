@@ -1795,8 +1795,9 @@ still open.
 
 **Main had tests that failed or did not compile.** At `b4231ae`, `fconc-sealer`'s tests did not compile and four other
 tests failed. `tools/head_green.py` now runs build, tests, clippy, `check-all` and the Python tests at one commit and
-keeps the result (BD-091). Seven defects that sat under passing gates were traced to a line and repaired (BD-103), among
-them a dispatcher that could wait on itself for ever.
+keeps the result (BD-091). `tools/quick_types.py` finds type errors in half a minute without a build. Seven defects that
+sat under passing gates were traced to a line and repaired (BD-103), among them a dispatcher that could wait on itself
+for ever.
 
 **The forecasts.** `tape_due.py` lists what the registered tapes owe. It came too late for one act: nobody captured the
 November PPI edition on its release day, so six pairs can never be scored. `settle.py` scored the first real batch,

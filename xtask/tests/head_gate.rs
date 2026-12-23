@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use fconc_core::det::ToolchainPin;
 use fconc_core::gaterec::harness::GateSpec;
 use fconc_core::gaterec::json::Json;
-use xtask::head_gate::{COMMIT_INPUT, STEPS, check_head_green, check_rec_keep, closed_gates};
+use xtask::head_gate::{COMMIT_INPUT, STEPS, check_head_green, check_rec_keep, closed_gates, python_step};
 use xtask::{CheckRun, GateRow, Violation, load_members, write_record};
 
 const COMMIT: &str = "aaaaaaaaaabbbbbbbbbbccccccccccdddddddddd";
@@ -46,10 +46,10 @@ fn sealer_row() -> Json {
 }
 
 /// A run in which every step is green, with `put` rows replacing those of the same name.
-fn run_json(commit: &str, packages: &[(String, bool)], week1: &[String], put: &[Json]) -> String {
+fn run_json(commit: &str, packages: &[(String, bool)], python: &[String], put: &[Json]) -> String {
     let mut rows: Vec<Json> = STEPS.iter().map(|s| row(s, "0", "0", "0")).collect();
     rows.extend(packages.iter().map(|(p, has)| row(&format!("test-{p}"), "0", if *has { "7" } else { "0" }, "0")));
-    rows.extend(week1.iter().map(|w| row(&format!("week1-{w}"), "0", "3", "0")));
+    rows.extend(python.iter().map(|step| row(step, "0", "3", "0")));
     for new in put {
         let old = rows.iter_mut().find(|r| r.get("name") == new.get("name")).expect("a known step");
         *old = new.clone();
@@ -61,12 +61,12 @@ fn packages() -> Vec<(String, bool)> {
     [("fconc-core", true), ("fconc-sealer", true), ("fconc-empty", false)].map(|(p, t)| (p.to_owned(), t)).to_vec()
 }
 
-fn week1() -> Vec<String> {
-    vec!["test_capture".to_owned()]
+fn python() -> Vec<String> {
+    vec![python_step("tools/week1/test_capture.py").expect("a test file")]
 }
 
 fn judge(put: &[Json]) -> CheckRun {
-    check_head_green(&run_json(COMMIT, &packages(), &week1(), put), COMMIT, &packages(), &week1())
+    check_head_green(&run_json(COMMIT, &packages(), &python(), put), COMMIT, &packages(), &python())
 }
 
 #[test]
@@ -77,8 +77,19 @@ fn a_run_with_every_step_green_passes() {
     assert_eq!(text[0], format!("9 of 9 steps green at {COMMIT}; 9 required; pass rule: all"));
     assert_eq!(
         text[1],
-        "17 tests passed; 2 of 3 packages and 1 week-1 files have tests; pass rule: each runs at least 1"
+        "17 tests passed; 2 of 3 packages and 1 Python files have tests; pass rule: each runs at least 1"
     );
+}
+
+#[test]
+fn only_test_files_are_steps() {
+    assert_eq!(
+        python_step("crates/fconc-world/reference/test_load.py").as_deref(),
+        Some("py-crates.fconc-world.reference.test_load")
+    );
+    for other in ["tools/week1/capture.py", "tools/test_notes.md", "tools/week1/latest.py", "test_x/run.py"] {
+        assert_eq!(python_step(other), None, "{other}");
+    }
 }
 
 #[test]
@@ -92,7 +103,7 @@ fn each_planted_break_is_named_once() {
         (row("clippy", "", "0", "0"), "StepFailed", "exit , 0 passed, 0 failed"),
         (row("check-all", "8", "0", "0"), "StepFailed", "exit 8, 0 passed, 0 failed"),
         (row("test-fconc-core", "0", "0", "0"), "NoTestRan", "exit 0, but none of its tests ran"),
-        (row("week1-test_capture", "0", "0", "0"), "NoTestRan", "exit 0, but none of its tests ran"),
+        (row("py-tools.week1.test_capture", "0", "0", "0"), "NoTestRan", "exit 0, but none of its tests ran"),
         (not_run("check-all"), "StepNotRun", refused),
         (not_run("test-fconc-sealer"), "StepNotRun", refused),
     ];
@@ -108,15 +119,15 @@ fn each_planted_break_is_named_once() {
 #[test]
 fn a_missing_or_repeated_step_fails() {
     // A step that the tool stopped listing, and one listed twice so that a green copy could hide a red one.
-    for step in ["build", "test-fconc-sealer", "week1-test_capture"] {
+    for step in ["build", "test-fconc-sealer", "py-tools.week1.test_capture"] {
         for copies in [0, 2] {
-            let text = run_json(COMMIT, &packages(), &week1(), &[]);
+            let text = run_json(COMMIT, &packages(), &python(), &[]);
             let Some(Json::Arr(mut rows)) = Json::parse(&text).unwrap().get("steps").cloned() else { panic!() };
             let own = rows.iter().find(|r| r.get("name") == Some(&Json::str(step))).unwrap().clone();
             rows.retain(|r| *r != own);
             rows.extend(vec![own; copies]);
             let doc = Json::obj(vec![("commit", Json::str(COMMIT)), ("steps", Json::Arr(rows))]);
-            let run = check_head_green(&doc.encode(), COMMIT, &packages(), &week1());
+            let run = check_head_green(&doc.encode(), COMMIT, &packages(), &python());
             assert_eq!(names(&run), ["StepMissing"]);
             assert_eq!(run.violations[0].detail, format!("step {step} is listed {copies} times, not once"));
         }
@@ -125,8 +136,8 @@ fn a_missing_or_repeated_step_fails() {
 
 #[test]
 fn a_run_of_another_commit_or_an_unreadable_run_fails() {
-    let green = |commit: &str| run_json(commit, &packages(), &week1(), &[]);
-    let at = |text: &str, commit: &str| names(&check_head_green(text, commit, &packages(), &week1()));
+    let green = |commit: &str| run_json(commit, &packages(), &python(), &[]);
+    let at = |text: &str, commit: &str| names(&check_head_green(text, commit, &packages(), &python()));
     assert_eq!(at(&green(OTHER), COMMIT), ["WrongCommit"]);
     assert_eq!(at(&green("aaaaaaa"), "aaaaaaa"), ["WrongCommit"], "a short id names no single commit");
     assert_eq!(at("{\"commit\":", COMMIT), ["RunUnreadable"]);
