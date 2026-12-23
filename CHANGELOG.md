@@ -1814,8 +1814,10 @@ costs are toy values with sources, and an outside program can dispatch it over a
 sealer holds hidden seeds. `fconc gym loads` adds the concrete: batch weights, slump, temperature and yield stress of each
 load, from measurements by Washington State, Texas, ACI and NIST. A ceiling says how much any dispatcher could earn at
 most: $53,981 a day on the 200 reported days, where the better of the two built-in ones earns $39,252 (BD-108, begun).
-`check-day-ceiling` tests the method behind it on two small days that are solved exactly, with a tighter floor and an
-alarm for dispatchers that peek; the full day does not have those two yet.
+`check-day-ceiling` tests the method behind it on two small days that are solved exactly, with a tighter floor that the
+full day does not have yet. Seeds are public, so `gym env` now ends with an alarm for programs that looked their days up
+first. In the Python version of the rules it caught one that reads every trip within 4 days from each of 41 starting
+days, and one that reads a quarter of them within 30; three honest dispatchers never set it off.
 
 **The twin.**
 - `fconc twin plants`: 100 US cement plants from MSHA and EPA files, with ten pollutants each from EPA's 2023 inventory.

@@ -52,7 +52,7 @@ fn log(seed: u64, dispatcher: &mut dyn Dispatcher) -> (Day, Vec<Event>) {
     (game.day().clone(), game.log().to_vec())
 }
 
-/// The first bet risks nothing, since nothing was won yet. It would have won 1, so the next risks 1 in 10 + 1.
+/// The first bet risks nothing, since nothing was won yet. It would have won 1, so the next risks one part in 10 + 1.
 #[test]
 fn two_bets_by_hand() {
     let mut alarm = Alarm::default();

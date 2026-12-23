@@ -1,9 +1,11 @@
 //! `fconc gym`: a day played, two dispatchers compared, and a program outside the process that dispatches a day.
 
 use fconc_core::gaterec::json::Json;
+use fconc_world::alarm::{Alarm, START};
 use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
 use fconc_world::day::Day;
 use fconc_world::load::{Setting, loads};
+use fconc_world::play::{Action, Game};
 use fconc_world::policy::{Nearest, play};
 use fconc_world::score::score;
 use std::io::Write;
@@ -159,13 +161,59 @@ fn a_comparison_adds_up_from_its_own_days() {
     assert_eq!(text(at(&answer, &["data", "seeds_are_for"])), "reporting");
 }
 
+/// What the program in `tests/outside` says: the cents of each day it played, and the alarm.
+fn outside(args: &[&str]) -> (Vec<i64>, Json) {
+    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/outside/dispatcher.py");
+    let output = Command::new("python3").args(["-I", script, FCONC]).args(args).output().expect("python3 is needed");
+    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+    let printed = String::from_utf8(output.stdout).unwrap();
+    let (days, alarm) = printed.trim().rsplit_once('\n').unwrap();
+    (days.lines().map(|cents| cents.parse().unwrap()).collect(), Json::parse(alarm).unwrap())
+}
+
+/// The same program plays eight days twice. Once it looks each day up with `gym play` before it begins.
+#[test]
+fn a_program_that_looks_the_day_up_first_sets_off_the_alarm() {
+    let (days, honest) = outside(&["1", "8"]);
+    assert_eq!((days.len(), at(&honest, &["fired"])), (8, &Json::Bool(false)));
+    let (days, cheat) = outside(&["1", "8", "--looks-up"]);
+    assert_eq!((days.len(), at(&cheat, &["fired"])), (8, &Json::Bool(true)));
+    assert_eq!((text(at(&cheat, &["days"])), text(at(&cheat, &["fires_at"]))), ("8", "100"));
+}
+
+/// Seed 7 is given up, seed 8 too, and seed 7 is asked for again: two days for the alarm, both played out by waiting.
+#[test]
+fn the_alarm_counts_a_day_once_and_one_that_was_given_up() {
+    let wait = r#"{"step":[]}"#;
+    let send = r#"{"step":[{"load":{"truck":"0","order":"0"}}]}"#;
+    let (replies, last) = talk(&[r#"{"reset":"7"}"#, send, r#"{"reset":"8"}"#, wait, r#"{"reset":"7"}"#, wait]);
+    assert!(replies.iter().all(|reply| reply.keys() == ["seen"]));
+    let repeats: Vec<_> = items(at(&last, &["data", "days"])).iter().map(|day| at(day, &["repeat"])).collect();
+    assert_eq!(repeats, [&Json::Bool(false), &Json::Bool(false), &Json::Bool(true)]);
+
+    let mut alarm = Alarm::default();
+    for (seed, first) in [(7, vec![Action::Load { truck: 0, order: 0 }]), (8, Vec::new())] {
+        let mut game = Game::new(Day::new(seed));
+        let mut actions = first;
+        while game.advance() {
+            game.act(&actions).unwrap();
+            actions.clear();
+        }
+        alarm.watch(game.day(), game.log());
+    }
+    let shown = at(&last, &["data", "alarm"]);
+    assert_eq!(text(at(shown, &["days"])), "2");
+    for (key, stake) in [("stake", alarm.stake()), ("highest", alarm.highest())] {
+        let hundredths = 100 * stake / START;
+        assert_eq!(text(at(shown, &[key])), format!("{}.{:02}", hundredths / 100, hundredths % 100));
+    }
+}
+
 #[test]
 fn a_program_outside_plays_a_day_through_the_pipe() {
-    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/outside/dispatcher.py");
     for seed in ["3", "10001"] {
-        let output = Command::new("python3").args(["-I", script, FCONC, seed]).output().expect("python3 is needed");
-        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
-        let earned: i64 = String::from_utf8(output.stdout).unwrap().trim().parse().unwrap();
+        let (days, _) = outside(&[seed]);
+        let [earned] = days[..] else { panic!("one day: {days:?}") };
         let (_, answer) = run(&["play", "--seed", seed, "--dispatcher", "nearest"], 0);
         assert_eq!(earned, whole(at(&answer, &["data", "money", "total"])));
         assert!(earned + whole(at(&answer, &["data", "bad_luck"])) < whole(at(&answer, &["data", "ceiling"])));

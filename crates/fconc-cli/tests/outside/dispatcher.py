@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""A dispatcher outside the program: it plays one day through `fconc gym env` and prints the day's cents.
+"""A dispatcher outside the program: it plays days through `fconc gym env` and prints what they earned.
 
-    python3 -I dispatcher.py FCONC SEED
+    python3 -I dispatcher.py FCONC SEED [COUNT] [--looks-up]
 
-It knows the rules only from the replies and from `fconc robot-docs`. It follows the same idea as the built-in
-`nearest`: the plant nearest the site, orders first come first served, on the clock the customer asked for. So its day
-must earn exactly what `fconc gym play --dispatcher nearest` reports.
+One line a day with its cents, then a line with the session's `alarm`. It knows the rules only from the replies and from
+`fconc robot-docs`. It follows the same idea as the built-in `nearest`: the plant nearest the site, orders first come
+first served, on the clock the customer asked for. So its day must earn exactly what
+`fconc gym play --dispatcher nearest` reports.
+
+With `--looks-up` it cheats. The seeds are public, so before each day it reads in the log of `fconc gym play` how long
+every trip will take, and sends each truck so that it arrives on time.
 """
 import json
 import math
@@ -21,7 +25,16 @@ def road(plant, order):
     return math.isqrt(east * east + north * north) * 130 // 100
 
 
-def decide(seen):
+def looked_up(fconc, seed):
+    """{(order, load): seconds of batching, yard and drive} of the same day, played by `nearest`."""
+    asked = [fconc, "gym", "play", "--seed", str(seed), "--dispatcher", "nearest"]
+    log = json.loads(subprocess.run(asked, capture_output=True, text=True, check=True).stdout)["data"]["log"]
+    at = {(what, order, load): int(second) for second, what, _, order, load, _, _ in log}
+    return {(int(order), int(load)): second - at["loading", order, load]
+            for (what, order, load), second in at.items() if what == "arrived"}
+
+
+def decide(seen, known):
     now, closes, plants = int(seen["now"]), int(seen["closes"]), seen["plants"]
     idle = [[] for _ in plants]
     for number, truck in enumerate(seen["trucks"]):
@@ -33,34 +46,42 @@ def decide(seen):
     for order in sorted(seen["orders"], key=lambda order: (int(order["called"]), int(order["order"]))):
         roads = [road(plant, order) for plant in plants]
         plant = roads.index(min(roads))
-        drive = roads[plant] * 1000 // 15020  # 14 miles in 25 minutes
-        due = int(order["start"]) + int(order["sent"]) // HOLDS * POUR - BATCH - YARD - drive
-        wanted = int(order["wanted"])
-        while wanted > 0 and due <= now < closes and idle[plant]:
+        mean = BATCH + YARD + roads[plant] * 1000 // 15020  # 14 miles in 25 minutes
+        load, wanted = int(order["sent"]) // HOLDS, int(order["wanted"])
+        while wanted > 0 and now < closes and idle[plant]:
+            trip = known.get((int(order["order"]), load), mean)
+            if now < int(order["start"]) + load * POUR - trip:
+                break
             actions.append({"load": {"truck": str(idle[plant].pop(0)[1]), "order": order["order"]}})
             wanted -= HOLDS
-            due += POUR
+            load += 1
     return actions
 
 
 def main():
-    fconc, seed = sys.argv[1:]
+    looks_up = "--looks-up" in sys.argv
+    fconc, first, *count = [word for word in sys.argv[1:] if word != "--looks-up"]
+    seeds, ended = range(int(first), int(first) + int(*count or [1])), []
     with subprocess.Popen([fconc, "gym", "env"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as game:
         def ask(request):
             print(json.dumps(request), file=game.stdin, flush=True)
             (kind, value), = json.loads(game.stdout.readline()).items()
             return kind, value
 
-        kind, value = ask({"reset": seed})
-        while kind == "seen":
-            kind, value = ask({"step": decide(value)})
-        if kind != "done":
-            sys.exit(f"{kind}: {value}")
+        for seed in seeds:
+            known = looked_up(fconc, seed) if looks_up else {}
+            kind, value = ask({"reset": str(seed)})
+            while kind == "seen":
+                kind, value = ask({"step": decide(value, known)})
+            if kind != "done":
+                sys.exit(f"{kind}: {value}")
+            ended.append(value["money"])
         game.stdin.close()
-        last = json.loads(game.stdout.read())
-    day, = last["data"]["days"]
-    assert day["finished"] and day["money"] == value["money"], last
-    print(value["money"]["total"])
+        last = json.loads(game.stdout.read())["data"]
+    assert [day["money"] for day in last["days"]] == ended and all(day["finished"] for day in last["days"]), last
+    for money in ended:
+        print(money["total"])
+    print(json.dumps(last["alarm"]))
 
 
 if __name__ == "__main__":

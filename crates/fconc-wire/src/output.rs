@@ -454,7 +454,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "mean_difference", "interval_95", "deviation", "pairing_gain", "mean_ceiling", "mean_bad_luck",
             "share_of_the_way", "second_worse_on", "lines", "each_day", "rules", "limitation",
         ],
-        "FMT-GYM-ENV-OUT-1" => &["scope", "days", "rules", "limitation"],
+        "FMT-GYM-ENV-OUT-1" => &["scope", "days", "alarm", "rules", "limitation"],
         "FMT-DISPATCH-ECONOMICS-IN-1" => &["schema", "simulation", "contract"],
         "FMT-DISPATCH-ECONOMICS-OUT-1" => &[
             "schema", "scope", "conduct_scope", "accounting_scope", "permission_to_release", "input_digest",
@@ -881,6 +881,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
     }
     if id == "FMT-GYM-ENV-OUT-1" {
+        fields.push(("alarm", Json::str(
+            "A stake that starts at 1 and is bet, before anybody can know them, on the times of every load sent and every pour begun: a load sent earlier than usual on a slow trip wins, and so does a next truck kept away from a slow pour. `stake` is where it ended and `highest` the most it was. Of 100 dispatchers that know no time in advance, at most 1 ever reaches `fires_at`, whatever they do. `days` counts each seed of this session once: a day played again is marked `repeat` and left out, and a day given up runs on without orders and counts. It sees foresight only in the timing of loads, and only within one session.",
+        )));
         fields.push(("replies", Json::str(
             "{\"seen\":VIEW} at a decision, {\"refused\":WHY} when the rules forbid the actions, {\"error\":WHY} for a line that is not a request, {\"done\":DAY} at the end of a day, with its money, `ceiling` and `bad_luck`. Only seen and done follow a change.",
         )));

@@ -47,8 +47,9 @@ minutes to pour and the US mean is 19.
 - `ceiling::ceiling` and `ceiling::bad_luck`, in twelfths of a cent: the most that anybody can earn on a day with every
   drawn time at its mean, and what the drawn times cost beyond their means. `compare::reach`: how far a dispatcher goes
   from another one towards the mean ceiling (BD-108). `tests/toy_days.rs` proves the method behind it on two small days
-  that are solved exactly, and with it a tighter floor and an alarm for hidden foresight that the full day does not have
-  yet.
+  that are solved exactly, and with it a tighter floor that the full day does not have yet.
+- `alarm::Alarm`: a stake that a dispatcher multiplies by 100 only if it times loads by draws it cannot know, or with a
+  chance of at most 1 in 100. `alarm::bets` takes the bets from the event log (BD-108).
 
 ## Invariants
 
@@ -61,6 +62,8 @@ minutes to pour and the US mean is 19.
 - **Ceiling.** Profit plus bad luck is at most the ceiling, whatever the dispatcher does and knows. The mean bad luck of
   a dispatcher without foresight is zero. The ceiling leaves out all waiting, so it may lie above what is possible. Every
   whole second of a drawn time counts as equally likely; with 32-bit draws that is so to within a millionth of a second.
+- **Alarm.** A bet is fixed by the events up to the second in which its time begins, bets are settled in that order, and
+  rounding only takes from the stake (`tests/alarm.rs`).
 - **Time shift.** Moving every clock by an amount moves every event by that amount.
 - **Renaming.** Other numbers for the trucks and orders change nothing but the numbers.
 - **One use at a time.** One truck in a bay, one load on a truck, one pour at a site. `fconc_core::dispatch::plan`, which

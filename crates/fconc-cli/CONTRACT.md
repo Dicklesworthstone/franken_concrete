@@ -1199,12 +1199,17 @@ strings both ways.
   ends, with every day played, its decisions and its refused steps. A finished day shows its `ceiling` and `bad_luck`; for
   an unfinished one they are null, because they would tell what is to come. A broken pipe exits 5.
 - A view holds only what has happened. Seeds are public, though, so a program could look a day up with `gym play` first.
-  `limitation` says so; hidden seeds wait for the sealer (GATE-SEAL-PLAY-01).
+  `limitation` says so; hidden seeds wait for the sealer (GATE-SEAL-PLAY-01). Until then `alarm` watches for it (BD-108):
+  a stake bet on the time of every load sent and every pour begun, before anybody can know it. Of 100 dispatchers that
+  know nothing in advance at most 1 ever gets it to 100 times its start, and then `fired` is true. It counts each seed of
+  the session once. A day played again is marked `repeat` and left out; a day given up runs on without orders and
+  counts, so giving up days does not help. It sees foresight only in the timing of loads, and only within one session.
 - An unknown dispatcher, a missing option or a count out of range is a usage error (exit 2). A number that is not a
   canonical decimal refuses 172 or 175 (exit 3).
 
 `tests/outside/dispatcher.py` is a program outside the process that plays a day through the pipe and must earn exactly
-what `gym play --dispatcher nearest` reports.
+what `gym play --dispatcher nearest` reports. With `--looks-up` it reads each day's trips in `gym play` first, and must
+set off the alarm within 8 days.
 
 ## The plant table (BD-102)
 

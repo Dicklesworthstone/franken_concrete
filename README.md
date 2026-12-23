@@ -373,8 +373,13 @@ plant's mix did in one report, and no forecast: a plant can batch wetter to arri
 
 Each reply shows only what has happened so far. Orders that have not come in, coming plant stops and the length of a
 drive are not in it. [`crates/fconc-cli/tests/outside/dispatcher.py`](crates/fconc-cli/tests/outside/dispatcher.py) is a
-complete dispatcher in 67 lines of Python. The rules and every source are in
+complete dispatcher in 88 lines of Python. The rules and every source are in
 [`crates/fconc-world/CONTRACT.md`](crates/fconc-world/CONTRACT.md).
+
+Seeds are public, so a program could look a day up with `gym play` before it dispatches it. `env` ends with an `alarm` for
+that. It bets a stake on how long each trip and pour will take, before anybody can know, and wins only if the dispatcher
+timed its trucks as if it knew. At most one honest dispatcher in a hundred ever sets it off, whatever it does. The same
+Python program looks days up first when it gets `--looks-up`, and a test requires the alarm to catch it within 8 days.
 
 ## List the real US cement plants
 

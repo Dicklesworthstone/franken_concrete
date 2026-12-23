@@ -10,8 +10,9 @@ use fconc_core::gaterec::json::Json;
 use fconc_core::units::parse_exact_integer;
 use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
+use fconc_world::alarm::{Alarm, LIMIT as ALARM_LIMIT, START};
 use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
-use fconc_world::compare::{Both, each as play_each, earned, limits, paired, reach};
+use fconc_world::compare::{Both, Hundredths, each as play_each, earned, limits, paired, reach};
 use fconc_world::day::{BATCH, CAPACITY, DISPOSE, Day, LIMIT, MAX_GAP, POUR, Point, WASH, YARD};
 use fconc_world::load::{
     EVERY, Known, Load, MIX, Reading, Setting, TARGET_UM, TOLERANCE_UM, Unknown, loads as read_loads,
@@ -21,6 +22,7 @@ use fconc_world::policy::{Dispatcher, Nearest, Rolling, play as play_day};
 use fconc_world::score::{
     COLD_JOINT, CREW_HOUR, DUMPING, MATERIAL, Money, OVERTIME_HOUR, PRICE, SHIFT, SHORT, TRUCK_HOUR, score,
 };
+use std::collections::BTreeSet;
 use std::io::{BufRead, Read, Write};
 
 /// Seeds below this one are for tuning a dispatcher; a reported comparison uses the others (plan §44.10).
@@ -502,6 +504,8 @@ struct Played {
     seed: u64,
     decisions: u64,
     refused: u64,
+    /// Whether this session had played the seed before, so that its times were known.
+    repeat: bool,
     /// How it ended: none while it is being played.
     result: Option<[(&'static str, Json); 3]>,
 }
@@ -518,25 +522,71 @@ fn go_on(game: &mut Game, day: &mut Played) -> (&'static str, Json) {
     ("done", Json::obj(done))
 }
 
-fn answer(line: &str, game: &mut Option<Game>, days: &mut Vec<Played>) -> (&'static str, Json) {
-    match request(line) {
-        Err(why) => ("error", Json::Str(why)),
-        Ok(Request::Reset(seed)) => {
-            days.push(Played { seed, decisions: 0, refused: 0, result: None });
-            let day = days.last_mut().expect("one was just added");
-            go_on(game.insert(Game::new(Day::new(seed))), day)
-        }
-        Ok(Request::Step(actions)) => match (game.as_mut(), days.last_mut()) {
-            (Some(game), Some(day)) if day.result.is_none() => {
-                if let Err(why) = game.act(&actions) {
-                    day.refused += 1;
-                    return ("refused", Json::Str(why.to_string()));
-                }
-                day.decisions += 1;
-                go_on(game, day)
+/// Everything that one run of `gym env` has played.
+#[derive(Default)]
+struct Session {
+    game: Option<Game>,
+    days: Vec<Played>,
+    seeds: BTreeSet<u64>,
+    alarm: Alarm,
+    /// How many days the alarm has watched.
+    watched: u64,
+}
+
+impl Session {
+    fn answer(&mut self, line: &str) -> (&'static str, Json) {
+        match request(line) {
+            Err(why) => ("error", Json::Str(why)),
+            Ok(Request::Reset(seed)) => {
+                self.settle();
+                let repeat = !self.seeds.insert(seed);
+                self.days.push(Played { seed, decisions: 0, refused: 0, repeat, result: None });
+                let day = self.days.last_mut().expect("one was just added");
+                go_on(self.game.insert(Game::new(Day::new(seed))), day)
             }
-            _ => ("error", Json::str("no day is being played; send a reset first")),
-        },
+            Ok(Request::Step(actions)) => match (self.game.as_mut(), self.days.last_mut()) {
+                (Some(game), Some(day)) if day.result.is_none() => {
+                    if let Err(why) = game.act(&actions) {
+                        day.refused += 1;
+                        return ("refused", Json::Str(why.to_string()));
+                    }
+                    day.decisions += 1;
+                    go_on(game, day)
+                }
+                _ => ("error", Json::str("no day is being played; send a reset first")),
+            },
+        }
+    }
+
+    /// Shows the last day to the alarm, unless its times were known from playing it before.
+    ///
+    /// A day that was given up runs on without orders and counts too. If it did not, whoever gives up the right days
+    /// could move the stake.
+    fn settle(&mut self) {
+        let (Some(mut game), Some(day)) = (self.game.take(), self.days.last()) else { return };
+        if day.repeat {
+            return;
+        }
+        loop {
+            game.act(&[]).expect("waiting is always allowed");
+            if !game.advance() {
+                break;
+            }
+        }
+        self.alarm.watch(game.day(), game.log());
+        self.watched += 1;
+    }
+
+    /// The stake in multiples of what it began with, rounded down.
+    fn alarm(&self) -> Json {
+        let times = |stake: i128| num(Hundredths(100 * stake / START));
+        Json::obj(vec![
+            ("days", num(self.watched)),
+            ("stake", times(self.alarm.stake())),
+            ("highest", times(self.alarm.highest())),
+            ("fires_at", num(ALARM_LIMIT / START)),
+            ("fired", Json::Bool(self.alarm.fired())),
+        ])
     }
 }
 
@@ -554,20 +604,23 @@ fn next_line(input: &mut impl BufRead) -> std::io::Result<Option<String>> {
 pub(super) fn env(args: &[String], input: &mut impl BufRead, output: &mut impl Write) -> Result<VerbOutput, CliError> {
     options(args, &[], &[])?;
     let broken = |error: std::io::Error| CliError { exit: 5, code: None, what: format!("The pipe broke: {error}") };
-    let (mut game, mut days) = (None, Vec::new());
+    let mut session = Session::default();
     while let Some(line) = next_line(input).map_err(broken)? {
         if line.trim().is_empty() {
             continue;
         }
-        let reply = answer(&line, &mut game, &mut days);
+        let reply = session.answer(&line);
         writeln!(output, "{}", Json::obj(vec![reply]).encode()).and_then(|()| output.flush()).map_err(broken)?;
     }
-    let played = list(days, |day| {
+    session.settle();
+    let alarm = session.alarm();
+    let played = list(session.days, |day| {
         let mut fields = vec![
             ("seed", num(day.seed)),
             ("finished", Json::Bool(day.result.is_some())),
             ("decisions", num(day.decisions)),
             ("refused", num(day.refused)),
+            ("repeat", Json::Bool(day.repeat)),
         ];
         fields.extend(day.result.unwrap_or(["money", "ceiling", "bad_luck"].map(|key| (key, Json::Null))));
         Json::obj(fields)
@@ -575,6 +628,7 @@ pub(super) fn env(args: &[String], input: &mut impl BufRead, output: &mut impl W
     Ok(VerbOutput::GymEnv(JsonDocument(Json::obj(vec![
         ("scope", Json::str("ToyFixture")),
         ("days", played),
+        ("alarm", alarm),
         ("rules", rules()),
         ("limitation", Json::str(LIMITATION)),
     ]))))
