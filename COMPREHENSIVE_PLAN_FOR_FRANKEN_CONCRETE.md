@@ -16241,6 +16241,22 @@ connects something the plan already promises, or keeps evidence that cannot be c
 - **That surprise does not quiet a paired score.** The draws belong to the load and not to the truck, so two
   dispatchers meet nearly the same bad luck, and the paired difference kept all of its variance on those days. Use 2
   needs a value estimate that knows what a delay leads to.
+- **The alarm on the full toy day.** `fconc_world::alarm` bets once when a truck is sent, on its batch, yard and
+  drive,
+  and once when a pour begins. A trip's bet leans by how much earlier than usual the truck was sent, against the
+  second
+  when the site can take it on mean times. A pour's bet leans by how much later than usual the next truck is due. Bets
+  settle in the order in which their times began, and no bet looks at anything later. By the Python reference, on days
+  1 to 60 and from each of 41 starting days, it caught a dispatcher that knows every trip within 4 days, one that
+  knows
+  every pour within 6, and one that knows a quarter of the trips within 30 (median 18). Of three that know nothing,
+  none
+  passed 26 times the start; the alarm is at 100. The settings are those from before these runs; 17 others were tried
+  and changed little. `gym env` shows the alarm over each session: a seed counts once, and a day given up runs on
+  without orders and counts.
+- **What that alarm is not.** It sees foresight only in the timing of loads. It covers one session, so somebody who
+  starts many sessions can show the best one. It is not a registered `MonitorSpec` and quarantines nothing; that waits
+  for hidden days in the sealer's worker (BD-105).
 - **Not known.** How much of the rest any honest dispatcher could earn, and how tight a solved floor is at 35 trucks
   and 113 loads. The crude table gave 337 instead of 511. A loose floor is still true: print it with its interval and
   call it loose.
