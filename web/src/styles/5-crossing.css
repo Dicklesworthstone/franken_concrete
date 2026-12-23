@@ -1,0 +1,40 @@
+/* ---------- The crossing ---------- */
+/* The sag at midspan over the last half minute, like a pen on a strip of paper. It hangs down from its zero. */
+#fig-crossing .pen {
+  --ys: 3.1rem;
+  width: 100%;
+  margin: 1rem 0 0.2rem;
+}
+#fig-crossing .pen .plot {
+  height: 5.6rem;
+}
+#fig-crossing .pen :is(.ys, .xs) i {
+  font-size: 0.68rem;
+}
+#fig-crossing .pen .xs i:first-child {
+  translate: 0 0;
+}
+#fig-crossing .pen .sag {
+  stroke: var(--paint);
+  stroke-width: 2;
+}
+/* A change of lanes goes through black, as a film cuts. */
+#fig-crossing .stage3.cut canvas {
+  opacity: 0;
+  transition-duration: 0.22s;
+}
+#fig-crossing .stage3.cut .pins {
+  opacity: 0;
+}
+/* The still is done once the scene covers it, or it would show through a cut. */
+#fig-crossing .stage3.live img {
+  opacity: 0;
+  transition: opacity 0s 0.9s;
+}
+/* The two colors of a load, as bridge-mesh.ts has them. */
+#fig-crossing .pin.push b {
+  color: #6aa6ff;
+}
+#fig-crossing .pin.pull b {
+  color: #ff8a55;
+}

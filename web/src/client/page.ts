@@ -1,0 +1,53 @@
+/**
+ * What code that draws or moves things has to know about the page. On the page it is read there. The worker that draws has
+ * no page, so it gets the same facts as its name when it starts, and hears later when the tab is hidden.
+ */
+export interface Page {
+  /** The reader asked for no motion. */
+  still: boolean;
+  /** There is a mouse, and so a pointer that can rest on something. */
+  mouse: boolean;
+  /** How finely machines are built: "light" on a phone or a small computer. */
+  detail: "full" | "light";
+  /** `?detail=full` or `light` in the address decides it, and keeps the picture at full resolution. */
+  pinned: boolean;
+  /** Where the physics is: its script, its module, and the worker that runs whole jobs on it. */
+  physics?: [script: string, wasm: string, worker: string];
+  /** The script of the helpers that grow trees. */
+  grower?: string;
+  hidden: boolean;
+}
+
+function read(): Page {
+  const none: Page = { still: false, mouse: false, detail: "light", pinned: false, hidden: false };
+  if (typeof document === "undefined") {
+    const name = (globalThis as { name?: unknown }).name;
+    return typeof name === "string" && name.startsWith("{") ? JSON.parse(name) : none;
+  }
+  const mouse = matchMedia("(hover: hover)").matches;
+  const said = new URLSearchParams(location.search).get("detail");
+  const pinned = said === "full" || said === "light";
+  const physics = document.querySelector<HTMLMetaElement>('meta[name="fconc-physics"]')?.content.split(" ");
+  document.addEventListener("visibilitychange", () => hide(document.hidden));
+  return {
+    still: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    mouse,
+    // Finely on a computer with a mouse and more than four cores.
+    detail: pinned ? said : mouse && (navigator.hardwareConcurrency ?? 8) > 4 && innerWidth >= 820 ? "full" : "light",
+    pinned,
+    ...(physics?.length === 3 ? { physics: physics as Page["physics"] } : {}),
+    hidden: document.hidden,
+  };
+}
+export const page: Page = read();
+
+const heard = new Set<() => void>();
+export function hide(on: boolean) {
+  page.hidden = on;
+  for (const f of heard) f();
+}
+/** Calls `f` when the tab is hidden or shown again, until the function it gives back is called. */
+export const onHidden = (f: () => void) => {
+  heard.add(f);
+  return () => void heard.delete(f);
+};

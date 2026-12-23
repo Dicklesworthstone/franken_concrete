@@ -1,0 +1,143 @@
+/**
+ * The page's end of every stage. It hands the canvas to the drawing worker, tells the room there how the stage is laid out,
+ * whether it is on screen and what the pointer does, and puts the labels where the room says. In a browser that can't draw
+ * away from the page, the same room runs here, at the other end of the same channel.
+ */
+import type { Layout, ToPage, ToRoom } from "./link";
+import { onHidden, page } from "./page";
+
+declare const DRAWER: string;
+declare const GROWER: string;
+page.grower = GROWER;
+
+/** The worker that draws, or nothing where there is none that can. Started by the first stage. */
+let drawer: Promise<Worker | undefined> | undefined;
+const thread = () =>
+  (drawer ??= new Promise((done) => {
+    if (typeof OffscreenCanvas === "undefined" || !("transferControlToOffscreen" in HTMLCanvasElement.prototype)) return done(undefined);
+    const w = new Worker(DRAWER, { type: "module", name: JSON.stringify(page) });
+    let given = false;
+    const give = (up: boolean) => {
+      if (given) return;
+      given = true;
+      clearTimeout(late);
+      if (up) w.terminate();
+      done(up ? undefined : w);
+    };
+    const late = setTimeout(give, 15_000, true);
+    w.onmessage = ({ data }: MessageEvent<{ able: boolean }>) => give(!data.able);
+    // Before it has answered, an error means that it cannot draw. Later it is one scene's mistake, and the others go on.
+    w.onerror = (e) => (given ? console.error("A 3D stage stumbled", e.message) : give(true));
+    onHidden(() => w.postMessage({ hidden: page.hidden }));
+  }));
+/** Starts it early, so that its scripts are there when the first stage opens. */
+export const warmStages = () => void thread();
+
+export interface Opened {
+  update(scene: unknown): void;
+}
+
+/** Opens a lab on its stage. Rejects when the lab can't be built, and then the still picture stays. */
+export async function openStage(name: string, stage: HTMLElement, choose: (values: Record<string, unknown>) => void = () => {}, tell: (now: any) => void = () => {}): Promise<Opened> {
+  const canvas = stage.querySelector("canvas")!;
+  const tags = stage.querySelector<HTMLElement>("[data-pins]")!;
+  const worker = await thread();
+  const { port1: port, port2: far } = new MessageChannel();
+  const send = (m: ToRoom) => port.postMessage(m);
+
+  /* ---------- Labels ---------- */
+  const labels: { el: HTMLElement; lift: number }[] = [];
+  const relabel = ({ labels: fresh, count }: Extract<ToPage, { labels: unknown }>) => {
+    while (labels.length > count) labels.pop()!.el.remove();
+    const measure: [number, number][] = [];
+    for (const l of fresh) {
+      const { el } = (labels[l.i] ??= { el: tags.appendChild(document.createElement("span")), lift: -1 });
+      if (el.className !== l.cls) el.className = l.cls;
+      el.innerHTML = l.html;
+      if (l.measure) measure.push([l.i, l.words]);
+    }
+    // Measuring makes the browser lay the page out, so it is done once for all of them, and only for words of a new length.
+    if (measure.length) send({ sizes: measure.map(([i, words]) => [i, words, labels[i]!.el.offsetWidth, labels[i]!.el.offsetHeight]) });
+  };
+  const put = (spots: Float32Array) => {
+    for (let i = 0; i < labels.length && i * 4 < spots.length; i++) {
+      const { style } = labels[i]!.el;
+      const [x, y, lift, shown] = [spots[i * 4]!, spots[i * 4 + 1]!, spots[i * 4 + 2]!, spots[i * 4 + 3]!];
+      style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-100%)`;
+      if (lift !== labels[i]!.lift) style.setProperty("--drop", `${(labels[i]!.lift = lift).toFixed(1)}px`);
+      style.opacity = shown ? "1" : "0";
+    }
+  };
+
+  /* ---------- What the room says ---------- */
+  const opened = new Promise<void>((done, fail) => {
+    port.onmessage = ({ data }: MessageEvent<ToPage>) => {
+      if ("spots" in data) put(data.spots);
+      else if ("tell" in data) tell(data.tell);
+      else if ("labels" in data) relabel(data);
+      else if ("cls" in data) stage.classList.toggle(data.cls, data.on);
+      else if ("choose" in data) choose(data.choose);
+      else if ("cost" in data) stage.dataset.cost = data.cost.join(" ");
+      else if ("open" in data) done();
+      else fail(Error(data.failed));
+    };
+  });
+
+  /* ---------- How it is laid out, and whether it is on screen ---------- */
+  const covers = [...stage.parentElement!.querySelectorAll<HTMLElement>(".desk, .view, [data-cover]")];
+  const lay = () => {
+    const box = stage.getBoundingClientRect();
+    const layout: Layout = {
+      width: stage.clientWidth,
+      height: stage.clientHeight,
+      dots: devicePixelRatio || 1,
+      covers: covers
+        .map((el) => el.getBoundingClientRect())
+        .filter((c) => c.width && c.top < box.bottom - 20)
+        .map((c) => ({ left: c.left - box.left, top: c.top - box.top, right: c.right - box.left, bottom: c.bottom - box.top })),
+      ...(stage.dataset.frame ? { frame: stage.dataset.frame.split(" ").map(Number) as Layout["frame"] } : {}),
+    };
+    send({ layout });
+  };
+  const grown = new ResizeObserver(lay);
+  for (const el of [stage, ...covers]) grown.observe(el);
+  new MutationObserver(lay).observe(stage, { attributeFilter: ["data-frame"] });
+  // It starts to draw a little before it comes into view, so that nobody meets an old picture.
+  new IntersectionObserver(([e]) => send({ seen: e!.isIntersecting }), { rootMargin: "12% 0px" }).observe(stage);
+  new IntersectionObserver(([e]) => send({ near: e!.isIntersecting }), { rootMargin: "300% 0px" }).observe(stage);
+
+  /* ---------- Turning it by hand, and coming closer ---------- */
+  const tellPress = (press: "down" | "move" | "up" | "leave") => (e: PointerEvent) => {
+    if (press === "down") {
+      if (e.button) return;
+      canvas.setPointerCapture(e.pointerId);
+    }
+    send({ press, id: e.pointerId, x: e.offsetX, y: e.offsetY, mouse: e.pointerType === "mouse" });
+  };
+  canvas.addEventListener("pointerdown", tellPress("down"));
+  canvas.addEventListener("pointermove", tellPress("move"));
+  canvas.addEventListener("pointerup", tellPress("up"));
+  canvas.addEventListener("pointercancel", tellPress("up"));
+  canvas.addEventListener("pointerleave", tellPress("leave"));
+  // A pinch on a trackpad arrives as a wheel with ctrl held. A plain wheel scrolls the page.
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      send({ pinch: e.deltaY });
+    },
+    { passive: false },
+  );
+  canvas.addEventListener("dblclick", () => send({ home: true }));
+
+  if (worker) {
+    const away = canvas.transferControlToOffscreen();
+    worker.postMessage({ open: name, canvas: away, port: far }, [away, far]);
+  } else {
+    const { openLab } = await import("./labs");
+    void openLab(name, canvas, far);
+  }
+  await opened;
+  return { update: (scene) => send({ update: scene }) };
+}

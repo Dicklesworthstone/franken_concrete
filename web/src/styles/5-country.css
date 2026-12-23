@@ -1,0 +1,115 @@
+/* The cement map's answer: what the engine proved, then the plant's own record. */
+#fig-country .tally {
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+}
+#fig-country .tally b {
+  font-size: 2.55rem;
+  white-space: nowrap;
+}
+#fig-country .tally span {
+  font-size: 0.86rem;
+}
+#fig-country .ranges {
+  gap: 0.42rem;
+  margin-top: 0.9rem;
+}
+#fig-country .ranges li {
+  gap: 0.18rem 0.7rem;
+}
+#fig-country .ranges button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-align: left;
+  color: var(--soft);
+  cursor: pointer;
+}
+#fig-country .ranges button:hover {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+#fig-country .ranges button[aria-current] {
+  font-weight: 700;
+  color: var(--text);
+}
+#fig-country .ranges li > div {
+  height: 0.36rem;
+}
+#fig-country .ranges .none {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+#fig-country .years {
+  margin-top: 0.7rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+}
+#fig-country .years p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+#fig-country .years b {
+  font-weight: 600;
+  color: var(--text);
+}
+#fig-country .years > div {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 3px;
+  align-items: end;
+  height: 3.1rem;
+  margin: 0.45rem 0 0.25rem;
+  border-bottom: 1px solid var(--line-2);
+}
+#fig-country .years i {
+  height: calc(var(--f) * 100%);
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(#ff9a4a, rgb(255 122 53 / 0.35));
+  transition: height 0.4s var(--ease);
+}
+#fig-country .years i:last-child {
+  background: linear-gradient(#ffd21f, rgb(255 154 74 / 0.6));
+}
+#fig-country .years span {
+  font-size: 0.7rem;
+}
+#fig-country .record {
+  display: grid;
+  gap: 0.34rem;
+  margin: 0.7rem 0 0;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+}
+#fig-country .record div {
+  display: grid;
+  grid-template-columns: 5.9rem minmax(0, 1fr);
+  gap: 0.6rem;
+}
+#fig-country .record dt {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+#fig-country .record dd {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  color: var(--text);
+}
+#fig-country .record small {
+  display: block;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--muted);
+}

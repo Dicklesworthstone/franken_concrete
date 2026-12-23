@@ -1,0 +1,463 @@
+/**
+ * The land a scene stands on: open ground out to the horizon, asphalt roads with their markings, a belt of trees, and
+ * haze that takes the far end of it all into the color of the sky. Metres, y up.
+ */
+import * as THREE from "three";
+import { gravelNormal, grime } from "./kit";
+import type { Outdoors } from "./light";
+import { lerp, Noise3, rng, smoothstep } from "./maths";
+import { SPECIES, type ForestOptions, type Placement, type Species } from "./trees";
+import { paper } from "./paper";
+
+type XZ = readonly [x: number, z: number];
+
+/* ---------- Ground ---------- */
+
+const EARTH = {
+  /** Mown grass, as from 20 m and more. Put `meadow` over it where the camera comes near. */
+  grass: { color: "#5d6a3a", other: "#83813f", normal: 0.5, repeat: 0.5, mud: "#5a4c38" },
+  /** What lies under a wood: litter, ferns and shade. */
+  wood: { color: "#353c20", other: "#474525", normal: 0.6, repeat: 0.5, mud: "#3b3322" },
+  dirt: { color: "#8a775f", other: "#a08a6c", normal: 1, repeat: 0.55, mud: "#6e5c48" },
+  gravel: { color: "#8d867a", other: "#a39c8d", normal: 0.6, repeat: 0.7, mud: "#6f675b" },
+} as const;
+export type Earth = keyof typeof EARTH;
+
+export interface LandOptions {
+  kind?: Earth;
+  /** How far it reaches, m. */
+  radius?: number;
+  /** Height at a place, for hills and cuttings. Flat without it. */
+  height?(x: number, z: number): number;
+  /** Rectangles left open for pits and for models that bring their own ground, at most four. */
+  cut?: (readonly [x0: number, z0: number, x1: number, z1: number])[];
+  /** Another kind of ground showing through, 0 to 1 at a place: a worn yard in grass, a haul road in dirt. */
+  worn?: { kind: Earth; at(x: number, z: number): number };
+  /** Bare ground where machines have been, drawn from above. Finer than `worn`. */
+  tracks?: Tracks;
+}
+
+/** What a yard's traffic leaves in the grass, as a square picture of the ground: red is dirt, green gravel, blue the ruts. */
+export interface Tracks {
+  picture: THREE.CanvasTexture;
+  /** Its middle, and its side in metres. */
+  at: XZ;
+  side: number;
+}
+/** Hands `draw` a brush that works in metres on the ground, x to the right and z down. Colors add up. */
+export function tracks(at: XZ, side: number, dots: number, draw: (brush: CanvasRenderingContext2D) => void): Tracks {
+  const canvas = paper(dots, dots);
+  const brush = canvas.getContext("2d")!;
+  brush.fillStyle = "#000";
+  brush.fillRect(0, 0, dots, dots);
+  brush.setTransform(dots / side, 0, 0, dots / side, dots / 2 - (at[0] * dots) / side, dots / 2 - (at[1] * dots) / side);
+  brush.globalCompositeOperation = "lighter";
+  brush.lineCap = brush.lineJoin = "round";
+  draw(brush);
+  const picture = new THREE.CanvasTexture(canvas);
+  picture.flipY = false;
+  picture.anisotropy = 8;
+  return { picture, at, side };
+}
+const TRODDEN = /* glsl */ `
+{
+  vec2 tU = (vGPos.xz - tAt.xy) / tAt.z + 0.5;
+  vec4 tP = all(greaterThan(tU, vec2(0.0))) && all(lessThan(tU, vec2(1.0))) ? texture2D(tPlan, tU) : vec4(0.0);
+  float tEdge = (gB.r - 0.5) * 0.7 + (gA.g - 0.5) * 0.3;
+  vec4 tFine = texture2D(gNoise, vGPos.xz * 1.9);
+  float tDirt = smoothstep(0.3, 0.62, tP.r + tEdge * step(0.02, tP.r));
+  float tStone = smoothstep(0.3, 0.62, tP.g + tEdge * step(0.02, tP.g));
+  diffuseColor.rgb = mix(diffuseColor.rgb, tEarth * (0.7 + 0.36 * gB.g + 0.24 * tFine.g), tDirt);
+  diffuseColor.rgb = mix(diffuseColor.rgb, tGravel * (0.62 + 0.3 * gB.b + 0.46 * tFine.b), tStone);
+  diffuseColor.rgb *= 1.0 - 0.42 * tP.b * (0.6 + 0.8 * gB.r);
+  tBump = max(tBump, max(tDirt, tStone));
+}`;
+let lawn: { picture: THREE.CanvasTexture; mean: THREE.Color } | undefined;
+/** Two metres of mown grass from above, that go on into each other, and their average color. */
+function mown() {
+  if (lawn) return lawn;
+  const n = 512;
+  const canvas = paper(n, n);
+  const g = canvas.getContext("2d", { willReadFrequently: true })!;
+  const r = rng(31);
+  g.fillStyle = "rgb(74 78 52)";
+  g.fillRect(0, 0, n, n);
+  const blades = 11000;
+  for (let i = 0; i < blades; i++) {
+    // Later blades lie on top, in more light. Some are dry.
+    const light = 78 + 104 * (i / blades) * (0.55 + 0.45 * r());
+    const [red, blue] = r() < 0.14 ? [1.16, 0.74] : [0.88, 0.5 + 0.16 * r()];
+    g.strokeStyle = `rgb(${light * red} ${light} ${light * blue})`;
+    g.lineWidth = 0.8 + r() * 1.1;
+    const [x, y, a, l] = [r() * n, r() * n, r() * Math.PI * 2, 8 + r() * 20];
+    const [dx, dy] = [Math.cos(a) * l, Math.sin(a) * l];
+    const bent = (r() - 0.5) * l * 0.6;
+    for (const ox of [0, x + dx < 0 ? n : x + dx > n ? -n : NaN])
+      for (const oy of [0, y + dy < 0 ? n : y + dy > n ? -n : NaN]) {
+        if (Number.isNaN(ox + oy)) continue;
+        g.beginPath();
+        g.moveTo(x + ox, y + oy);
+        g.quadraticCurveTo(x + ox + dx / 2 - (dy / l) * bent, y + oy + dy / 2 + (dx / l) * bent, x + ox + dx, y + oy + dy);
+        g.stroke();
+      }
+  }
+  const mean = new THREE.Color(0, 0, 0);
+  const [dots, c] = [g.getImageData(0, 0, n, n).data, new THREE.Color()];
+  for (let i = 0; i < dots.length; i += 4 * 37) mean.add(c.setRGB(dots[i]! / 255, dots[i + 1]! / 255, dots[i + 2]! / 255, THREE.SRGBColorSpace));
+  mean.multiplyScalar(1 / Math.ceil(dots.length / (4 * 37)));
+  const picture = new THREE.CanvasTexture(canvas);
+  picture.wrapS = picture.wrapT = THREE.RepeatWrapping;
+  picture.colorSpace = THREE.SRGBColorSpace;
+  picture.anisotropy = 8;
+  return (lawn = { picture, mean });
+}
+const sizes = new Map<number, THREE.Texture>();
+/** Stones pressed into a surface, `finer` times as small as the 8 cm of the picture they come from. */
+function stones(finer: number) {
+  let t = sizes.get(finer);
+  if (!t) {
+    t = gravelNormal().clone();
+    t.repeat.set(finer, finer);
+    sizes.set(finer, t);
+  }
+  return t;
+}
+/** Ground out to the horizon, with rings of vertices that lie closer together towards the middle. */
+export function land(o: LandOptions = {}): THREE.Mesh {
+  const kind = EARTH[o.kind ?? "dirt"];
+  const radius = o.radius ?? 1600;
+  const [rings, around] = [o.height || o.worn ? 90 : 40, o.height || o.worn ? 144 : 72];
+  const shape = new THREE.RingGeometry(0, 1, around, rings).rotateX(-Math.PI / 2);
+  const p = shape.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    const [x, z] = [p.getX(i), p.getZ(i)];
+    const k = Math.hypot(x, z) ** 2.2 * radius;
+    const l = Math.hypot(x, z) || 1;
+    p.setXYZ(i, (x / l) * k, 0, (z / l) * k);
+  }
+  const n = p.count;
+  const [uv, colors] = [new Float32Array(n * 2), new Float32Array(n * 3)];
+  const noise = new Noise3(5);
+  const [a, b, w] = [new THREE.Color(kind.color), new THREE.Color(kind.other), new THREE.Color(EARTH[o.worn?.kind ?? "dirt"].color)];
+  const c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    const [x, z] = [p.getX(i), p.getZ(i)];
+    if (o.height) p.setY(i, o.height(x, z));
+    uv.set([x * kind.repeat, z * kind.repeat], i * 2);
+    c.copy(a).lerp(b, smoothstep(-0.3, 0.6, noise.noise(x / 70, 0, z / 70)));
+    if (o.worn) c.lerp(w, o.worn.at(x, z));
+    colors.set([c.r, c.g, c.b], i * 3);
+  }
+  shape.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  shape.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  shape.setAttribute("wear", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  if (o.height) shape.computeVertexNormals();
+  const green = kind === EARTH.grass;
+  const m = grime(
+    new THREE.MeshStandardMaterial({ color: "#fff", vertexColors: true, roughness: 0.97, normalMap: stones(2.4), normalScale: new THREE.Vector2(kind.normal, kind.normal) }),
+    { mud: kind.mud, dust: kind.other, scale: 0.035, variation: 1 },
+  );
+  if (green) {
+    // The picture only tells blades apart. How green the land is comes from its own color.
+    const { picture, mean } = mown();
+    m.map = picture;
+    m.color.setRGB(1 / mean.r, 1 / mean.g, 1 / mean.b);
+  }
+  const [t, cuts] = [o.tracks, o.cut ?? []];
+  {
+    const grimy = m.onBeforeCompile;
+    m.onBeforeCompile = (s, r) => {
+      grimy.call(m, s, r);
+      const cut = cuts.length && `if (${cuts.map(([x0, z0, x1, z1]) => `(vGPos.x > ${x0.toFixed(2)} && vGPos.z > ${z0.toFixed(2)} && vGPos.x < ${x1.toFixed(2)} && vGPos.z < ${z1.toFixed(2)})`).join(" || ")}) discard;`;
+      if (cut) s.fragmentShader = s.fragmentShader.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${cut}`);
+      // Grass has no stones to feel.
+      s.fragmentShader = s.fragmentShader
+        .replace("#include <common>", `#include <common>\nfloat tBump = ${green ? "0.12" : "1.0"};`)
+        .replace("#include <normal_fragment_maps>", THREE.ShaderChunk.normal_fragment_maps.replace("mapN.xy *= normalScale;", "mapN.xy *= normalScale * tBump;"));
+      if (!t) return;
+      Object.assign(s.uniforms, { tPlan: { value: t.picture }, tAt: { value: new THREE.Vector3(t.at[0], t.at[1], t.side) }, tEarth: { value: new THREE.Color(EARTH.dirt.color) }, tGravel: { value: new THREE.Color(EARTH.gravel.color) } });
+      // After the grime, which works out the noise that frays the edges.
+      s.fragmentShader = s.fragmentShader
+        .replace("#include <common>", "#include <common>\nuniform sampler2D tPlan;\nuniform vec3 tAt, tEarth, tGravel;")
+        .replace("float gDirt = max(gMud, gDust);", `float gDirt = max(gMud, gDust);\n${TRODDEN}`);
+    };
+    m.customProgramCacheKey = () => `land ${green} ${!!t} ${cuts.join()}`;
+  }
+  const mesh = new THREE.Mesh(shape, m);
+  mesh.name = "land";
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+/* ---------- Grass near by ---------- */
+
+export interface Meadow {
+  mesh: THREE.Mesh;
+  /** Lays the patch round a place, and lets the wind through it for `dt` seconds. The tufts stay where they stand. */
+  step(x: number, z: number, dt: number): void;
+}
+/**
+ * Blades of grass on a square patch that goes along with the camera. Every tuft has its own place in the world: one that
+ * falls out behind comes back in front, on the spot that is due there. None grow on `bare` ground.
+ */
+export function meadow({ side = 64, tufts = 20000, tall = 0.17, y = 0, bare, wind = [0.8, 0.6] }: { side?: number; tufts?: number; /** Length of a blade, m. */ tall?: number; y?: number; bare?: Tracks; wind?: readonly [number, number] }): Meadow {
+  const r = rng(83);
+  const g = new THREE.InstancedBufferGeometry();
+  const [at, colors, index]: [number[], number[], number[]] = [[], [], []];
+  const [root, tip, straw, c] = [new THREE.Color("#3d4622"), new THREE.Color("#7f8c43"), new THREE.Color("#a99c5a"), new THREE.Color()];
+  for (let i = 0; i < 8; i++) {
+    const [a, from, long, lean, half] = [r() * Math.PI * 2, 0.09 * Math.sqrt(r()), lerp(0.55, 1.2, r()), lerp(0.2, 0.9, r()), lerp(0.004, 0.0075, r())];
+    const [dx, dz] = [Math.cos(a), Math.sin(a)];
+    const dry = r() < 0.2 ? 0.8 : 0.2 * r();
+    const start = at.length / 3;
+    for (const [t, w] of [[0, 1], [0.55, 0.8], [1, 0]] as const) {
+      const out = from + long * lean * t * t * tall;
+      c.copy(root).lerp(tip, smoothstep(0, 0.6, t)).lerp(straw, dry * t);
+      for (const q of w ? [-1, 1] : [0]) {
+        at.push(dx * out - dz * half * w * q, long * tall * t * (1 - 0.3 * lean * t), dz * out + dx * half * w * q);
+        colors.push(c.r, c.g, c.b);
+      }
+    }
+    index.push(start, start + 1, start + 3, start, start + 3, start + 2, start + 2, start + 3, start + 4);
+  }
+  const n = at.length / 3;
+  g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  g.setIndex(index);
+  g.setAttribute("spot", new THREE.InstancedBufferAttribute(Float32Array.from({ length: tufts * 4 }, () => r()), 4));
+  g.instanceCount = tufts;
+  const uniforms = {
+    mAt: { value: new THREE.Vector4(0, 0, side, 0) },
+    mWind: { value: new THREE.Vector2(...wind) },
+    mPlan: { value: bare?.picture ?? null },
+    mArea: { value: new THREE.Vector3(bare?.at[0], bare?.at[1], bare?.side) },
+  };
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, uniforms);
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec4 spot;\nuniform vec4 mAt;\nuniform vec2 mWind;\nuniform vec3 mArea;\nuniform sampler2D mPlan;")
+      .replace(
+        "#include <begin_vertex>",
+        `vec2 mOff = (fract(spot.xy - mAt.xy / mAt.z + 0.5) - 0.5) * mAt.z;
+vec2 mP = mAt.xy + mOff;
+float mSize = (0.55 + 0.9 * spot.w) * (1.0 - smoothstep(0.34, 0.5, length(mOff) / mAt.z));
+${bare ? "vec4 mGone = texture2D(mPlan, (mP - mArea.xy) / mArea.z + 0.5);\nmSize *= 1.0 - smoothstep(0.12, 0.4, max(mGone.r, mGone.g));" : ""}
+float mTurn = spot.z * 6.2832;
+vec3 transformed = position * mSize;
+transformed.xz = mat2(cos(mTurn), sin(mTurn), -sin(mTurn), cos(mTurn)) * transformed.xz;
+float mGust = 0.5 + 0.5 * sin(mAt.w * 1.9 - dot(mP, mWind) * 0.42 + spot.z * 1.3) + 0.35 * sin(mAt.w * 5.1 + spot.w * 6.0);
+transformed.xz += mWind * mGust * transformed.y * transformed.y * 1.6;
+transformed.xz += mP;`,
+      )
+      .replace("#include <color_vertex>", "#include <color_vertex>\nvColor.rgb *= mix(vec3(0.82, 0.92, 0.8), vec3(1.22, 1.1, 0.92), spot.w);");
+    // Lit from above on both sides, like the lawn it stands on.
+    s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("normal *= faceDirection;", ""));
+  };
+  m.customProgramCacheKey = () => `meadow ${!!bare}`;
+  const mesh = new THREE.Mesh(g, m);
+  mesh.name = "meadow";
+  mesh.position.y = y;
+  mesh.frustumCulled = false;
+  mesh.receiveShadow = true;
+  return {
+    mesh,
+    step(x, z, dt) {
+      const v = uniforms.mAt.value;
+      v.set(x, z, side, v.w + dt);
+    },
+  };
+}
+
+/* ---------- Roads ---------- */
+
+export interface RoadOptions {
+  /** Paved width, kerb to kerb or edge to edge, m. US lanes are 3.6 m (12 ft). */
+  width?: number;
+  /** Lanes side by side. Two lanes have a double yellow line between them. */
+  lanes?: number;
+  marks?: boolean;
+  /** Height of the crown over y = 0, m. */
+  lift?: number;
+  height?(x: number, z: number): number;
+  /** Worn concrete in place of asphalt. */
+  concrete?: boolean;
+  closed?: boolean;
+}
+let asphalt: THREE.MeshStandardMaterial | undefined;
+let slab: THREE.MeshStandardMaterial | undefined;
+let paint: THREE.MeshStandardMaterial | undefined;
+/**
+ * A road along a line of points, with a 2 % crown, wheel paths a little darker and smoother than the rest, and markings of
+ * the MUTCD: 4 in lines, and dashes of 10 ft every 40.
+ */
+export function road(points: XZ[], o: RoadOptions = {}): THREE.Group {
+  const lanes = o.lanes ?? 2;
+  const width = o.width ?? lanes * 3.6 + 1.2;
+  const lift = o.lift ?? 0.06;
+  const line = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)), o.closed, "centripetal");
+  const long = line.getLength();
+  const steps = Math.max(2, Math.ceil(long / 1.5));
+  const at = line.getSpacedPoints(steps);
+  const side = at.map((_, i) => {
+    const t = line.getTangentAt(i / steps);
+    return new THREE.Vector3(-t.z, 0, t.x);
+  });
+  const height = (x: number, z: number, across: number) => (o.height?.(x, z) ?? 0) + lift - Math.abs(across) * 0.02;
+  /** A strip between two distances from the middle, from one share of the length to another. */
+  const strip = (from: number, to: number, cols: number, up: number, tone: (across: number, along: number) => number, a = 0, b = steps) => {
+    const [pos, uv, col, index]: number[][] = [[], [], [], []];
+    for (let i = a; i <= b; i++)
+      for (let k = 0; k <= cols; k++) {
+        const d = lerp(from, to, k / cols);
+        const [x, z] = [at[i]!.x + side[i]!.x * d, at[i]!.z + side[i]!.z * d];
+        pos!.push(x, height(x, z, d) + up, z);
+        uv!.push(d, (i / steps) * long);
+        const v = tone(d, (i / steps) * long);
+        col!.push(v, v, v);
+      }
+    // Where the road runs straight on, one long piece does for many short ones. Off by 4 mm is as good as straight.
+    const row = cols + 1;
+    const bent = (from: number, to: number) => {
+      for (let i = from + 1; i < to; i++)
+        for (const k of [0, cols]) {
+          const t = (i - from) / (to - from);
+          const off = (n: number) => pos![(i * row + k) * 3 + n]! - lerp(pos![(from * row + k) * 3 + n]!, pos![(to * row + k) * 3 + n]!, t);
+          if (Math.hypot(off(0), off(1), off(2)) > 0.004) return true;
+        }
+      return false;
+    };
+    for (let i = 0; i < b - a; ) {
+      let to = i + 1;
+      while (to < b - a && to - i < 24 && !bent(i, to + 1)) to++;
+      for (let k = 0; k < cols; k++) index!.push(i * row + k, i * row + k + 1, to * row + k, i * row + k + 1, to * row + k + 1, to * row + k);
+      i = to;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos!, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uv!, 2));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col!, 3));
+    g.setAttribute("wear", new THREE.BufferAttribute(new Float32Array(pos!.length), 3));
+    g.setIndex(index!);
+    g.computeVertexNormals();
+    return g;
+  };
+  asphalt ??= grime(new THREE.MeshStandardMaterial({ color: "#4a4a4b", vertexColors: true, roughness: 0.9, normalMap: stones(3), normalScale: new THREE.Vector2(0.22, 0.22) }), { mud: "#5f564a", dust: "#8c8577", scale: 0.09, variation: 1 });
+  slab ??= grime(new THREE.MeshStandardMaterial({ color: "#9b978d", vertexColors: true, roughness: 0.9, normalMap: stones(3), normalScale: new THREE.Vector2(0.15, 0.15) }), { mud: "#6b6356", dust: "#b3ab9c", scale: 0.08, variation: 1 });
+  paint ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const group = new THREE.Group();
+  group.name = "road";
+  const wheels = Array.from({ length: lanes }, (_, i) => (i - (lanes - 1) / 2) * 3.6).flatMap((m) => [m - 0.95, m + 0.95]);
+  const worn = (d: number) => 1 - 0.16 * Math.max(...wheels.map((w) => Math.exp(-(((d - w) / 0.35) ** 2))));
+  const surface = new THREE.Mesh(strip(-width / 2, width / 2, Math.ceil(width / 0.3), 0, worn), o.concrete ? slab : asphalt);
+  surface.receiveShadow = true;
+  group.add(surface);
+  if (o.marks !== false) {
+    const [white, yellow] = [new THREE.Color("#d8d6cc"), new THREE.Color("#d39b1c")];
+    const mark = (d: number, color: THREE.Color, dashed: boolean) => {
+      const [on, every] = [3.05 / (long / steps), 12.2 / (long / steps)];
+      for (let i = 0; i < steps; i += dashed ? every : steps) {
+        const g = strip(d - 0.05, d + 0.05, 1, 0.004, () => 1, Math.round(i), Math.min(steps, Math.round(dashed ? i + on : steps)));
+        const c = g.getAttribute("color");
+        for (let k = 0; k < c.count; k++) c.setXYZ(k, color.r, color.g, color.b);
+        const m = new THREE.Mesh(g, paint);
+        m.receiveShadow = true;
+        group.add(m);
+      }
+    };
+    for (const s of [-1, 1]) mark(s * lanes * 1.8, white, false);
+    if (lanes % 2 === 0) for (const s of [-1, 1]) mark(s * 0.11, yellow, false);
+    for (let i = 1; i < lanes; i++) if (lanes % 2 || i !== lanes / 2) mark((i - lanes / 2) * 3.6, white, true);
+  }
+  return group;
+}
+
+/* ---------- Trees at a distance ---------- */
+
+/** Places for `makeForest`: a belt of woodland between two distances from the middle, thicker towards the back. */
+export function belt(o: { near: number; far: number; count: number; mix: Species[]; seed?: number; /** Skips places where this is false. */ where?(x: number, z: number): boolean; height?(x: number, z: number): number }): Placement[] {
+  const r = rng(o.seed ?? 3);
+  const out: Placement[] = [];
+  for (let tries = 0; out.length < o.count && tries < o.count * 20; tries++) {
+    const [a, d] = [r() * Math.PI * 2, lerp(o.near, o.far, r() ** 0.8)];
+    const [x, z] = [Math.sin(a) * d, Math.cos(a) * d];
+    if (o.where && !o.where(x, z)) continue;
+    const species = o.mix[Math.floor(r() * o.mix.length)]!;
+    out.push({ species, x, z, y: o.height?.(x, z), height: SPECIES[species].height * lerp(0.7, 1.12, r()), yaw: r() * 6.28 });
+  }
+  return out;
+}
+/** A wood: trees on a loose grid with `apart` metres between them, wherever `where` lets them stand. */
+export function wood(o: { apart: number; reach: number; mix: Species[]; seed?: number; where(x: number, z: number): boolean; height?(x: number, z: number): number; /** Size of the trees against their usual one, least and most. */ size?: readonly [number, number] }): Placement[] {
+  const r = rng(o.seed ?? 3);
+  const out: Placement[] = [];
+  const [least, most] = o.size ?? [0.72, 1.08];
+  for (let i = -Math.ceil(o.reach / o.apart); i * o.apart <= o.reach; i++)
+    for (let k = -Math.ceil(o.reach / o.apart); k * o.apart <= o.reach; k++) {
+      const [x, z] = [(i + (r() - 0.5) * 0.9) * o.apart, (k + (r() - 0.5) * 0.9) * o.apart];
+      const species = o.mix[Math.floor(r() * o.mix.length)]!;
+      const height = SPECIES[species].height * lerp(least, most, r());
+      if (Math.hypot(x, z) < o.reach && o.where(x, z)) out.push({ species, x, z, y: o.height?.(x, z), height, yaw: r() * 6.28 });
+    }
+  return out;
+}
+/** What to ask of `makeForest` for a belt nobody comes near. */
+export const DISTANT: ForestOptions = { small: true, lod: "far", variants: 2, smooth: true };
+
+/* ---------- Haze ---------- */
+
+/** three.js's own ACES curve, for a color that is drawn after the rest has been through it. */
+function developed(c: THREE.Color, exposure: number): THREE.Color {
+  const m = (v: number[], ...r: number[][]) => r.map((k) => k[0]! * v[0]! + k[1]! * v[1]! + k[2]! * v[2]!);
+  const v = [c.r, c.g, c.b].map((x) => (x * exposure) / 0.6);
+  const a = m(v, [0.59719, 0.35458, 0.04823], [0.076, 0.90834, 0.01566], [0.0284, 0.13383, 0.83777]).map((x) => (x * (x + 0.0245786) - 0.000090537) / (x * (0.983729 * x + 0.432951) + 0.238081));
+  const [r, g, b] = m(a, [1.60475, -0.53108, -0.07367], [-0.10208, 1.10813, -0.00605], [-0.00327, -0.07276, 1.07602]).map((x) => Math.min(1, Math.max(0, x)));
+  return new THREE.Color(r!, g!, b!);
+}
+const [E, PI] = [Math.E, Math.PI];
+const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
+/**
+ * The light three.js's Sky draws in a direction, worked out here the way its shader does, without the sun's own disc.
+ * Asking the graphics card for it would stop everything until the card had caught up.
+ */
+function skylight(sky: Outdoors["sky"], direction: THREE.Vector3): THREE.Color {
+  const u = (sky.material as THREE.ShaderMaterial).uniforms as Record<string, THREE.IUniform>;
+  const sun = (u.sunPosition!.value as THREE.Vector3).clone().normalize();
+  const sunny = 1000 * Math.max(0, 1 - E ** -((1.6110731556870734 - Math.acos(clamp(sun.y, -1, 1))) / 1.5));
+  const fade = 1 - clamp(1 - Math.exp((u.sunPosition!.value as THREE.Vector3).y / 450000));
+  const rayleigh = u.rayleigh!.value - (1 - fade);
+  const zenith = Math.acos(Math.max(0, direction.y));
+  const long = 1 / (Math.cos(zenith) + 0.15 * (93.885 - (zenith * 180) / PI) ** -1.253);
+  const cos = direction.dot(sun);
+  const air = 0.05968310365946075 * (1 + (cos * 0.5 + 0.5) ** 2);
+  const g = u.mieDirectionalG!.value as number;
+  const dust = (0.07957747154594767 * (1 - g * g)) / (1 - 2 * g * cos + g * g) ** 1.5;
+  const low = clamp((1 - sun.y) ** 5);
+  const one = (scatter: number, mie: number, floor: number) => {
+    const [r, m] = [scatter * rayleigh, 0.434 * 0.2 * u.turbidity!.value * 10e-18 * mie * u.mieCoefficient!.value];
+    const through = Math.exp(-(r * 8400 + m * 1250) * long);
+    const share = (sunny * (r * air + m * dust)) / (r + m);
+    const seen = (share * (1 - through)) ** 1.5 * (1 + (Math.sqrt(share * through) - 1) * low);
+    return ((seen + 0.1 * through) * 0.04 + floor) ** (1 / (1.2 + 1.2 * fade));
+  };
+  return new THREE.Color(one(5.804542996261093e-6, 1.8399918514433978e14, 0), one(1.3562911419845635e-5, 2.7798023919660528e14, 0.0003), one(3.0265902468824876e-5, 4.0790479543861094e14, 0.00075));
+}
+/**
+ * Fog in the color the sky has at the horizon, so that ground and trees go over into it. `away` is where most of a thing
+ * is gone, m. `toward` is the way the camera mostly looks, degrees clockwise from north: the sky near the sun is
+ * brighter than behind it, and fog has a single color. It is cheap enough to follow the sun on every frame.
+ */
+export function haze(scene: THREE.Scene, air: Outdoors, away: number, toward = 0) {
+  const c = new THREE.Color(0, 0, 0);
+  for (let i = -4; i <= 4; i++) {
+    const a = THREE.MathUtils.degToRad(toward + i * 1.1);
+    c.add(skylight(air.sky, new THREE.Vector3(Math.sin(a), 0.03, -Math.cos(a)).normalize()).multiplyScalar(1 / 9));
+  }
+  // Fog is mixed in after tone mapping, so its color has to be tone-mapped already.
+  const color = developed(c, air.exposure);
+  if (scene.fog instanceof THREE.FogExp2) {
+    scene.fog.color.copy(color);
+    scene.fog.density = 1.5 / away;
+  } else scene.fog = new THREE.FogExp2(color, 1.5 / away);
+}

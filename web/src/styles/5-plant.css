@@ -1,0 +1,16 @@
+#fig-plant .call {
+  min-height: 2.6rem;
+  padding: 0.35rem 1rem;
+  border: 0;
+  border-radius: 0.8rem;
+  background: var(--hold);
+  color: #14100a;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+#fig-plant .call:active {
+  transform: scale(0.97);
+}
