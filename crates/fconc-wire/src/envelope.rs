@@ -55,6 +55,7 @@ impl Envelope {
             VerbOutput::TwinBids(_) => Some(b"\0fconc-compiled-bids-v1\0"),
             VerbOutput::TwinAir(_) => Some(b"\0fconc-compiled-air-v1\0"),
             VerbOutput::TwinWeather(_) => Some(b"\0fconc-compiled-weather-v1\0"),
+            VerbOutput::MirrorCatalog(_) | VerbOutput::MirrorRights(_) => Some(b"\0fconc-compiled-sources-v1\0"),
             _ => None,
         };
         let (as_of, input_hash, epistemic) = if let Some(domain) = compiled_domain {

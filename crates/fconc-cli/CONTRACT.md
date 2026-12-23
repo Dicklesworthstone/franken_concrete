@@ -242,6 +242,26 @@ The registered examples and robot guide explain every input variant. Black-box t
 attribution, dropped/relabelled notices, unknown terms, independent Access and explicit Denied rights,
 tenant/CBI boundaries, conflicting ancestry, exact JSON rejection and source-byte anchor changes.
 
+## The source registry and the archive (BD-106)
+
+`mirror catalog [--family NAME]` and `mirror rights --source ID --op NAME` answer from `registries/sources.toml` and
+`archive/first-print/`, both compiled in, through `fconc_core::source_registry`. `mirror verify --repo PATH
+[--objects PATH]` reads the manifest and the files of a checkout. None of them writes or uses the network.
+
+- The envelopes of `catalog` and `rights` say `ObservedPublic` and are dated by `last_evidence_us`: for `rights`, the
+  day the newest cited page was read. They are never decision grade.
+- `held` counts fetched files, those recorded as lost, extracts and failed fetches. A file fetched for several sources
+  under one label counts for each of them.
+- `rights` exits 0 whether the answer is yes or no; `allowed` holds it. Unknown and RequiresPermission are a no. For a
+  label the strictest of its sources decides. `quotes` shows every cited sentence and marks those that grant the use.
+  A source that is not in the registry refuses 250; an unknown operation is a usage error (exit 2).
+- `verify` compares length and SHA-256, or BLAKE3 for a file over 64 MiB, which it reads in parts. It checks every file
+  before it answers. If any is missing it refuses 272, otherwise 222 if any changed, and the refusal names them all.
+- Without `--objects`, files kept outside the repository are `NotChecked` and the exit is 4. A missing file that
+  `losses.jsonl` records is `Lost`, with its cause, and is no error.
+- A manifest line that cannot be read, or a path that leaves the checkout, exits 8. An unreadable file exits 5.
+- `verify` trusts the manifest it is given. It does not show that the manifest is the original one.
+
 ## Complete supplied strength investigations
 
 `quality investigate --input PATH` opens the individual-deficiency case from a complete supplied

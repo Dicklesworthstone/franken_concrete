@@ -445,6 +445,14 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "source", "first_bid", "last_bid", "bids", "left_out",
             "recent_from", "groups", "sizes", "items", "limitation",
         ],
+        "FMT-MIRROR-CATALOG-OUT-1" => &["scope", "last_evidence_us", "sources_in_registry", "sources", "limitation"],
+        "FMT-MIRROR-RIGHTS-OUT-1" => &[
+            "scope", "last_evidence_us", "asked", "sources", "operation", "allowed", "right", "obligations", "quotes",
+            "limitation",
+        ],
+        "FMT-MIRROR-VERIFY-OUT-1" => &[
+            "scope", "input_digest", "input_digest_algorithm", "good", "not_checked", "lost", "files", "limitation",
+        ],
         "FMT-TWIN-WEATHER-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "source", "year", "plants", "stations", "day", "limitation",
         ],
@@ -816,6 +824,26 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("quality", Json::str(
             "Statistics Canada's symbols: A excellent, B very good, C good, D acceptable, E use with caution, F too unreliable to publish, x withheld for confidentiality.",
+        )));
+    }
+    if matches!(id, "FMT-MIRROR-CATALOG-OUT-1" | "FMT-MIRROR-RIGHTS-OUT-1") {
+        fields.push(("right_values", Json::str(
+            "Granted; GrantedWith, if the obligations are met; RequiresPermission, from the publisher; Unknown, no sentence found that settles it; Denied. Only the first two allow the use.",
+        )));
+    }
+    if id == "FMT-MIRROR-CATALOG-OUT-1" {
+        fields.push(("held", Json::str(
+            "`files` and `bytes` count what was fetched, `first` and `last` say when, and `lost` how many of the files no longer exist. `extracts` are smaller files made from a fetched one, and `failed_fetches` tries that brought no file. Sources fetched together count the same file each.",
+        )));
+    }
+    if id == "FMT-MIRROR-RIGHTS-OUT-1" {
+        fields.push(("quotes", Json::str(
+            "Every sentence that the registry cites for these sources. `grants_this` marks those that allow the operation asked about. `page_file` is the stored page they were read from, and `page_sha256` its hash. Of several sources, the strictest decides `right`.",
+        )));
+    }
+    if id == "FMT-MIRROR-VERIFY-OUT-1" {
+        fields.push(("files_fields", Json::str(
+            "One row for each file of the capture manifest. `state` is Good, NotChecked (kept outside the repository, and --objects was not given) or Lost (recorded as lost, with the cause in `loss`). `checked_by` names the hash that agreed: SHA-256, or BLAKE3 for a file over 64 MiB. A missing file refuses FCONC-REF-272 and a changed one FCONC-REF-222; either refusal names all the files.",
         )));
     }
     if id == "FMT-TWIN-AIR-OUT-1" {

@@ -575,6 +575,14 @@ This capability records initial procedural obligations only. It does not interpr
 editions, authenticate authorities, resolve case branches, infer a consequence law, settle economic cash,
 provide sealed worlds or issue acceptance. The full quality-season promotion and exposure gates remain open.
 
+## The source registry (BD-095, BD-106)
+
+`source_registry` reads the text of `registries/sources.toml` with `toml`, a strict reader of the few TOML forms that
+the registries use. `Registry::parse` returns the terms pages, quoted clauses, sources and labels, and refuses a row
+that cites a page, clause or source which is not listed. `SourceRow::right` gives what the terms say about one
+operation, by the rule of `source_rights`. The module takes text and opens no file, so it cannot tell whether a quote
+stands in its page; `xtask check-rights-ev` checks that, with the same functions.
+
 ## Source-rights admission (BD-003 bounded slice)
 
 `source_rights` implements the nine-operation matrix and inherited obligations from plan section 33.

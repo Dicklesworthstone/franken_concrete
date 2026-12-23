@@ -11,16 +11,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use fconc_core::conf::ConfLabel;
 use fconc_core::gaterec::json::Json;
-use fconc_core::source_rights::{
-    LicenceObligations, Obligation, Operation, Right, RightKind, SourceKey, SourceRights, WorkKind,
-};
+use fconc_core::source_registry::{KEYS, Keys, declared, list, obligation, text};
+use fconc_core::source_rights::{LicenceObligations, Operation, RightKind};
 
 use super::{CheckRun, violation};
 use crate::lifts::hex;
 use crate::sha256::sha256;
-use crate::toml::{Value, get, parse};
+use crate::toml::parse;
 
 const UNREAD: (&str, &str, i32) = ("GATE-RIGHTS-EV-01", "RegistryUnreadable", 8);
 const TERMS: (&str, &str, i32) = ("GATE-RIGHTS-EV-01", "TermsNotStored", 8);
@@ -37,35 +35,6 @@ pub const MANIFEST: &str = "archive/first-print/MANIFEST.jsonl";
 pub const STORE: &str = "archive/terms";
 /// The fewest characters, spaces aside, that a quoted clause may have.
 const SHORTEST_QUOTE: usize = 30;
-
-/// The registry's key for each operation.
-const KEYS: [(&str, Operation); 9] = [
-    ("access", Operation::Access),
-    ("internal_analysis", Operation::InternalAnalysis),
-    ("commercial_analysis", Operation::CommercialAnalysis),
-    ("adaptation", Operation::Adaptation),
-    ("cache_for_reuse", Operation::CacheForReuse),
-    ("redistribute_source", Operation::RedistributeSource),
-    ("publish_produced_work", Operation::PublishProducedWork),
-    ("redistribute_database", Operation::RedistributeDatabase),
-    ("redistribute_derived_database", Operation::RedistributeDerivedDatabase),
-];
-
-type Keys = [(String, Value)];
-
-fn text<'a>(keys: &'a Keys, key: &str) -> &'a str {
-    match get(keys, key) {
-        Some(Value::Str(v)) => v,
-        _ => "",
-    }
-}
-
-fn list<'a>(keys: &'a Keys, key: &str) -> &'a [String] {
-    match get(keys, key) {
-        Some(Value::Arr(v)) => v,
-        _ => &[],
-    }
-}
 
 /// The words of an HTML page with tags, scripts, styles and every space removed. Two texts that a reader sees as the
 /// same then compare equal, however the page is marked up.
@@ -84,45 +53,6 @@ pub fn words(page: &str) -> String {
         at = rest.find(close).map_or(page.len(), |i| tag + i + close.len());
     }
     out
-}
-
-/// An obligation by its name in the registry. `terms` stands for the notice or contract it points to.
-fn obligation(name: &str, terms: [u8; 32]) -> Option<Obligation> {
-    Some(match name {
-        "Attribution" => Obligation::Attribution { notice: terms },
-        "KeepNotice" => Obligation::KeepNotice { text: terms },
-        "ContractualUse" => Obligation::ContractualUse { contract: terms },
-        "ShareAlikeOdbl" => Obligation::ShareAlike { licence: "ODbL-1.0".to_owned(), scope: WorkKind::DerivedDatabase },
-        "NonCommercialPurpose" => Obligation::NonCommercialPurpose,
-        "NoSharedAdaptation" => Obligation::NoSharedAdaptation,
-        _ => return None,
-    })
-}
-
-/// A row as `fconc_core::source_rights` reads it. `stored` is the digest of its terms, if the page is stored.
-fn declared(row: &Keys, stored: Option<[u8; 32]>) -> Result<SourceRights, String> {
-    let terms = stored.unwrap_or_default();
-    let duties: Option<BTreeSet<Obligation>> = list(row, "obligations").iter().map(|o| obligation(o, terms)).collect();
-    let duties = duties.ok_or_else(|| format!("unknown obligation in {:?}", list(row, "obligations")))?;
-    let mut matrix = BTreeMap::new();
-    for (key, operation) in KEYS {
-        let right = match text(row, key) {
-            "Granted" => Right::Granted,
-            "GrantedWithObligation" if !duties.is_empty() => Right::GrantedWith(duties.clone()),
-            "RequiresPermission" => Right::RequiresPermission { grant: None },
-            "Unknown" => Right::Unknown,
-            "Denied" => Right::Denied { basis: text(row, "spdx_or_terms").to_owned() },
-            other => return Err(format!("{key} is {other:?}")),
-        };
-        matrix.insert(operation, right);
-    }
-    let kind = match text(row, "work_kind") {
-        "SourceMaterial" => WorkKind::SourceMaterial,
-        "Database" => WorkKind::Database,
-        other => return Err(format!("work_kind is {other:?}")),
-    };
-    let key = SourceKey::new(text(row, "source_id")).map_err(|e| e.to_string())?;
-    SourceRights::new(key, matrix, kind, stored, ConfLabel::public()).map_err(|e| e.to_string())
 }
 
 /// The gate over the registry's text, the capture manifest's text and a reader of stored files.

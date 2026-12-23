@@ -67,11 +67,15 @@ pub mod returns;
 pub mod solver;
 /// Supplied source clocks, first-print archive coverage and immutable scoped availability assertions.
 pub mod source_availability;
+/// What each source's terms allow, as `registries/sources.toml` states it.
+pub mod source_registry;
 /// Per-operation source rights, retained ancestor obligations and independent confidentiality admission.
 pub mod source_rights;
 /// Three-valued regulatory applicability: Kleene paths, bitemporal conditions, `watch` and enforcement.
 pub mod status;
 pub mod time;
+/// A strict reader for the TOML subset that the registries use.
+pub mod toml;
 /// Twin identifiability from observation operators alone, apart from prior-relative contraction.
 pub mod twin;
 pub mod units;

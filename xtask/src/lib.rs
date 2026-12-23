@@ -79,7 +79,7 @@ pub mod stack_gate;
 pub mod tape_gate;
 pub mod loop_gate;
 pub mod settle_gate;
-pub mod toml;
+pub use fconc_core::toml;
 pub mod twin_gate;
 pub mod twincapm_gate;
 pub mod units_gate;

@@ -27,6 +27,7 @@ INPUT = re.compile(r"\bfixtures/[\w./-]+\.json")
 EXITS = {
     "--target-psi 4897.99": 3,
     "fconc doctor": 4,
+    "mirror verify --repo .": 4,
 }
 # Numbers in a section's text that none of its commands prints: {section: {number: where it is from}}.
 ELSEWHERE = {

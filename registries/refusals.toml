@@ -1962,6 +1962,8 @@ fix_source = "plan:12694"
 
 [[refusal]]
 code = "FCONC-REF-272"
+crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "SnapshotMissingFromCas"
 meaning = "(exit 8): required CAS digest absent; stand-in refused"
 section = "§33.6"

@@ -1666,7 +1666,7 @@ cache limits, credentials and contractual restrictions are checked in their appl
 An ODbL derived-database obligation is distinguished from produced-work publication.
 Tenant and CBI confidentiality remain separate from licence permissions.
 
-`registries/sources.toml` holds the real rights of the 26 sources this project uses. Each publisher's terms page is
+`registries/sources.toml` holds the real rights of the 28 sources this project uses. Each publisher's terms page is
 stored under `archive/terms/`, and every right beyond access cites a sentence quoted from one of those pages. Two
 findings from reading them: EIA puts all its data in the public domain, and Statistics Canada's licence forbids linking
 its data to identify a business. `cargo run -p xtask -- check-rights-ev` hashes the pages, finds each quote in its page
@@ -1677,6 +1677,28 @@ Inputs declare the source metadata, permission references and intended destinati
 does not authenticate them or establish that real ancestry is complete. The complete input is
 bound to the response digest. This advances BD-003's admission kernel and canonical CLI;
 mirror/export enforcement, authenticated permissions and the full integration gates remain open.
+
+## See what the archive holds and what each source allows
+
+```bash
+cargo run --locked -p fconc-cli -- mirror catalog
+cargo run --locked -p fconc-cli -- mirror rights --source USGS-14 --op CommercialAnalysis
+cargo run --locked -p fconc-cli -- mirror rights --source DOT-TN --op CommercialAnalysis
+cargo run --locked -p fconc-cli -- mirror verify --repo .
+```
+
+`mirror catalog` lists every source in `registries/sources.toml`: what its publisher allows, use by use, and how many
+files the archive holds of it, from when, and how many were lost.
+
+`mirror rights` answers for one source and one use. The second command says yes and shows the sentence that allows it,
+with the publisher, the address and the day it was read. The third says no: Tennessee's terms do not mention
+commercial use, and silence is not permission. Read `allowed`, not the exit code, and meet the listed `obligations`.
+
+`mirror verify` hashes every archived file again and compares it with the capture manifest. A missing file is
+refused with `FCONC-REF-272`, a changed one with `FCONC-REF-222`. The largest files are kept outside the repository, so
+the command above exits 4 and lists them as `NotChecked`; `--objects` names their folder and checks them too.
+
+The answers are this project's reading of the terms, not legal advice.
 
 ## Check source clocks and historical archive support
 

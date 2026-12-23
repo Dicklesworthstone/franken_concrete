@@ -25,6 +25,7 @@ mod air;
 mod ash;
 mod bids;
 mod market;
+mod mirror;
 mod plants;
 mod terminals;
 mod trends;
@@ -993,6 +994,9 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::EconReplay => econ::replay(args)?,
         Verb::SourcesAudit => sources::audit(args)?,
         Verb::SourcesAvailability => source_availability::inspect(args)?,
+        Verb::MirrorCatalog => mirror::catalog(args)?,
+        Verb::MirrorRights => mirror::rights(args)?,
+        Verb::MirrorVerify => return mirror::verify(args),
         Verb::LedgerAudit => conservation::audit(args)?,
         Verb::LedgerVerify => ledger::check(args)?,
         Verb::LedgerRestoreVerify => ledger::restore(args)?,

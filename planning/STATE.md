@@ -25,7 +25,8 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 | What did air inspectors find at each plant? | `archive/twin/air.json`, built by `tools/twin/air_table.py` |
 | What does concrete cost in place? | `archive/twin/bids.json`, built by `tools/twin/bids_table.py` |
 | What weather did each plant have? | `archive/twin/weather.json`, built by `tools/twin/weather_table.py` |
-| What was captured, when, and what was lost? | `archive/first-print/MANIFEST.jsonl` |
+| What was captured, when, and what was lost? | `archive/first-print/MANIFEST.jsonl`; `fconc mirror catalog` |
+| May a source be used for this? | `registries/sources.toml`; `fconc mirror rights` |
 
 ## Decisions by the owner
 

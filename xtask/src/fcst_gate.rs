@@ -31,6 +31,7 @@ use super::lifts::hex;
 use super::sha256::sha256;
 use super::{CheckRun, violation};
 use fconc_core::gaterec::json::Json;
+pub use fconc_core::source_registry::micros;
 use std::collections::BTreeMap;
 
 const FAILED: (&str, &str, i32) = ("GATE-FCST-01", "ScriptFailed", 8);
@@ -88,29 +89,6 @@ fn ints(j: &Json, k: &str) -> Option<Vec<i128>> {
         Some(Json::Arr(v)) => v.iter().map(|x| if let Json::Int(n) = x { Some(*n) } else { None }).collect(),
         _ => None,
     }
-}
-
-/// Microseconds since 1970-01-01T00:00:00Z of a `YYYY-MM-DDTHH:MM:SS[.ffffff]Z` stamp.
-#[must_use]
-pub fn micros(stamp: &str) -> Option<i64> {
-    let s = stamp.strip_suffix('Z')?;
-    let (date, time) = s.split_once('T')?;
-    let mut d = date.splitn(3, '-').map(str::parse::<i64>);
-    let (y, m, day) = (d.next()?.ok()?, d.next()?.ok()?, d.next()?.ok()?);
-    let (hms, frac) = time.split_once('.').unwrap_or((time, ""));
-    let mut t = hms.splitn(3, ':').map(str::parse::<i64>);
-    let (hh, mm, ss) = (t.next()?.ok()?, t.next()?.ok()?, t.next()?.ok()?);
-    if !(1..=12).contains(&m) || !(1..=31).contains(&day) || hh > 23 || mm > 59 || ss > 59 || frac.len() > 6 {
-        return None;
-    }
-    let us: i64 = if frac.is_empty() { 0 } else { format!("{frac:0<6}").parse().ok()? };
-    // Days from civil (proleptic Gregorian), after H. Hinnant.
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + day - 1;
-    let days = era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468;
-    Some(((days * 86_400 + hh * 3_600 + mm * 60 + ss) * 1_000_000) + us)
 }
 
 /// `a/b` with positive integers, as a reduced fraction.
