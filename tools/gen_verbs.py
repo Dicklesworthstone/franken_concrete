@@ -35,9 +35,9 @@ def generate():
             raise ValueError("invalid Rust variant")
         if row["worlds"] != ["Sim"] or row["conduit"] != "None":
             raise ValueError("this generator admits only Sim commands without a conduit")
-        classes = {("read", "read_calculator", False), ("write", "local_repair", True)}
+        classes = {("read", "read_calculator", False), ("write", "local_repair", True), ("write", "local_import", False)}
         if (row["kind"], row["action_class"], row.get("confirm_digest_required", False)) not in classes:
-            raise ValueError("a command reads, or it repairs local files and takes the digests it confirms")
+            raise ValueError("a command reads, adds checked records, or repairs local files and takes the digests it confirms")
         if row["output_type"] not in {"crate::output::JsonDocument", "crate::output::RefusalOutput", "crate::output::ForecastLanes",
                                       "crate::quality::FcrOutput", "crate::quality::EvaluateOutput",
                                       "crate::evidence::DeriveOutput", "crate::core_assessment::CoreOutput",
@@ -58,7 +58,7 @@ def generate():
               "#[derive(Clone, Copy, Debug)]", "pub struct VerbSpec {"]
     for name, ty, docstr in [
         ("name", "&'static str", "Canonical command name."),
-        ("kind", "&'static str", "`read`, or `write` for a repair of local files."),
+        ("kind", "&'static str", "`read`, or `write` for a change of local files."),
         ("action_class", "&'static str", "Its row in registries/action_classes.toml."),
         ("summary", "&'static str", "What the implemented command does."),
         ("input_schema", "&'static str", "Input schema identity."),

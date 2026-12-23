@@ -354,11 +354,6 @@
 "seed": "BD-025",
 "site": "P4.md:1101"
 },
-"forecast import-preledger": {
-"at": "P2.md:1178",
-"seed": "BD-009",
-"site": "P2.md:1178"
-},
 "forecast monitor": {
 "at": "P2.md:1178",
 "seed": "BD-069",

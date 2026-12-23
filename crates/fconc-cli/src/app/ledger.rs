@@ -120,7 +120,7 @@ fn checkpoint(options: &Options) -> Result<Checkpoint, CliError> {
     Ok(Checkpoint { cell, seq, last: hash("last")?, root: hash("root")? })
 }
 
-fn checkpoint_json(checkpoint: Checkpoint) -> Json {
+pub(super) fn checkpoint_json(checkpoint: Checkpoint) -> Json {
     Json::obj(vec![
         ("cell", Json::Str(checkpoint.cell.get().to_string())),
         ("seq", Json::Str(checkpoint.seq.to_string())),

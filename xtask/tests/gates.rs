@@ -2028,13 +2028,17 @@ fn forecast_tape_rows(tape: &str) -> usize {
 /// GATE-ANCHOR-01 (PX-FCST-01): every registration in the committed archive is re-verified and counted only before
 /// its cutoff, and the fresh counts equal `lanes.json`; 35 planted backdates (7 tapes x 5 vectors) are uncounted
 /// with their vector's verdict, and the 14 controls count. Planted receipts name a counted backdate, the wrong
-/// defense, a control that does not count, an inventory that disagrees, a missing plant and a failed script.
+/// defense, a control that does not count, an inventory that disagrees, a missing plant and a failed script. The Rust
+/// verifier counts the same lane by lane; one forecast fewer, or a tape it refuses, is named.
 #[test]
 fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     use fconc_core::gaterec::json::Json;
-    use xtask::anchor_gate::{INVENTORY, SCRIPT, check_anchor, registration_tapes, run_script};
+    use xtask::anchor_gate::{
+        INVENTORY, SCRIPT, check_anchor, check_recount, recount, registration_tapes, run_script,
+    };
     let inventory = std::fs::read(root().join(INVENTORY)).unwrap();
-    let tapes = registration_tapes(&root().join("archive/forecasts")).unwrap();
+    let folder = root().join("archive/forecasts");
+    let tapes = registration_tapes(&folder).unwrap();
     let names_of = |xs: &[&str]| xs.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
     let seven = [
         "rl-con-01.jsonl",
@@ -2047,7 +2051,9 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     ];
     assert_eq!(tapes, names_of(&seven), "the two day1 tapes hold test specifications, not registrations");
     let real = run_script(&root()).unwrap();
-    let run = check_anchor(&inventory, &tapes, "python3", &Ok(real.clone()));
+    let mut run = check_anchor(&inventory, &tapes, "python3", &Ok(real.clone()));
+    let second = recount(&folder, &tapes);
+    check_recount(&mut run, &inventory, &second);
     assert!(run.violations.is_empty(), "{:?}", run.violations);
     // One registration per tape line, every one witnessed before its cutoff. The tapes are append-only.
     let rows: usize = tapes.iter().map(|t| forecast_tape_rows(t)).sum();
@@ -2147,6 +2153,18 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     let crashed = check_anchor(&inventory, &tapes, "python3", &Err("exited Some(1): anchor_gate: boom".to_owned()));
     assert_eq!(names(&crashed), [("ScriptFailed", "exited Some(1): anchor_gate: boom".to_owned())]);
     assert_eq!(names(&check_anchor(&inventory, &tapes, "python3", &Ok("Traceback".to_owned())))[0].0, "ScriptFailed");
+    let recounted = run.arith.iter().find(|(name, _)| name == "recounted").unwrap();
+    assert!(recounted.1.starts_with(&format!("{rows} of {rows} registrations count")), "{recounted:?}");
+    let disagreement = |counts| {
+        let mut run = CheckRun::default();
+        check_recount(&mut run, &inventory, &counts);
+        names(&run)
+    };
+    let mut fewer = second.unwrap();
+    fewer.get_mut("RL-CON-08").unwrap().1 -= 1;
+    assert_eq!(disagreement(Ok(fewer)).iter().map(|(name, _)| *name).collect::<Vec<_>>(), ["VerifiersDisagree"]);
+    let refused = recount(&folder, &["day1.jsonl".to_owned()]);
+    assert!(disagreement(refused)[0].1.starts_with("the Rust verifier refuses day1.jsonl: "));
     record_pair("GATE-ANCHOR-01", "gate-anchor-01", &[SCRIPT, INVENTORY], &run, &neg);
 }
 

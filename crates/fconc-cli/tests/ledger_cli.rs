@@ -1,5 +1,5 @@
-//! Local store diagnostics preserve bytes and bind complete restore checkpoints; only `recover-apply` writes, and
-//! only when it is given the exact checkpoint.
+//! Local store diagnostics preserve bytes and bind complete restore checkpoints; of these only `recover-apply` writes,
+//! and only when it is given the exact checkpoint.
 
 use fconc_core::blake3::hash_bytes;
 use fconc_core::gaterec::json::Json;

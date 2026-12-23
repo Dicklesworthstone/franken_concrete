@@ -16,3 +16,11 @@ conduit = "None"
 charged_latency = "0"
 consequence_clock = "None"
 reason = "Repairs a store on this machine after a crash; it takes the exact checkpoint it must preserve and adds no history."
+
+[[action_class]]
+name = "local_import"
+worlds = ["Sim"]
+conduit = "None"
+charged_latency = "0"
+consequence_clock = "None"
+reason = "Adds checked public records to a store on this machine. It changes and removes nothing, and a second run adds nothing."

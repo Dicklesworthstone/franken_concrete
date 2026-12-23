@@ -595,6 +595,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
   files themselves, because the manifest had none. EPA's interface sends no date with the greenhouse-gas reports, so
   the workbooks that EPA released on 2024-10-15 were archived as well: all 91 cement plants agree. Every source of
   the first week now has a hashed file with its period and its last change.
+- **The import of the tape is built** (`fconc forecast import-preledger`). It keeps the lines with their digests and
+  cutoffs, checks each timestamp with a verifier in Rust, and refuses the whole tape if one line is wrong.
+  `check-anchor` (GATE-ANCHOR-01) requires it to count the same forecasts as `witness.py`, lane by lane. One author
+  wrote both verifiers. A release date in a line is still checked only by the lane's Python reader.
 - **Closed too early.** Reopen GATE-CONTRACT-01 and GATE-TICKET-LIMIT-01 (they fail at b4231ae), GATE-DATA-01
   (§44.6), KILL-CONS-1 (the toy ledger reconciliation of §12.5 was never built; its test types in the answer) and
   GATE-ECON-01 (no verb reaches it).
@@ -705,8 +709,8 @@ connects something the plan already promises, or keeps evidence that cannot be c
   the command line can only add gates.
 - **Ledger recovery** existed only as the Rust function `durable::recover`, so an operator could preview it and not run
   it. `fconc ledger recover-apply` takes the exact checkpoint that the preview printed and refuses any other (239). It
-  is the first command of kind `write`. `gen_verbs.py` admits that kind only in the class `local_repair`, and only
-  when the command takes the digests it confirms.
+  is the first command of kind `write`. `gen_verbs.py` admits that kind in two classes: `local_repair`, whose command
+  must take the digests it confirms, and `local_import`, which only adds checked records (§44.8).
 - **Status text.** Bead counts were typed by hand into two READMEs, and one was three beads behind on two rows.
   `planning/tools/beads/counts.py` writes them from `.beads/issues.jsonl`, and `tools/head_green.py` refuses a commit
   whose counts are stale. `planning/STATE.md` holds only what no command can tell, so it has no counts to go stale.

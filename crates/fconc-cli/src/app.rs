@@ -1,4 +1,5 @@
-//! Canonical handlers for Sim arithmetic and local ledger diagnostics; all read-only but `ledger recover-apply`.
+//! Canonical handlers for Sim arithmetic and local ledger diagnostics; all read-only but `ledger recover-apply` and
+//! `forecast import-preledger`.
 mod conservation;
 mod cores;
 mod doctor;
@@ -28,6 +29,7 @@ mod haul;
 mod market;
 mod mirror;
 mod plants;
+mod preledger;
 mod readymix;
 mod terminals;
 mod trends;
@@ -139,7 +141,7 @@ pub fn run(args: &[String]) -> (String, u8) {
             verb.spec().name,
             CliError::domain(
                 RefusalCode::VerbNotAllowed,
-                format!("This build provides the Sim read-only surface only; requested world was {world:?}."),
+                format!("This build provides the Sim surface only; requested world was {world:?}."),
             ),
             &build,
             &input,
@@ -158,7 +160,11 @@ fn failure(verb: &str, error: CliError, build: &str, input: &[u8]) -> (String, u
     if let Some(ledger_verb) = fconc_wire::verbs::lookup(verb)
         && matches!(
             ledger_verb,
-            Verb::LedgerVerify | Verb::LedgerRestoreVerify | Verb::LedgerRecover | Verb::LedgerRecoverApply
+            Verb::LedgerVerify
+                | Verb::LedgerRestoreVerify
+                | Verb::LedgerRecover
+                | Verb::LedgerRecoverApply
+                | Verb::ForecastImportPreledger
         )
     {
         return finish(Envelope::ledger_failure(ledger_verb, error.exit, error.code, &error.what, build, input));
@@ -765,6 +771,9 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                             "ledger recover-apply --store PATH --cell N --seq N --last HASH --root HASH performs it, given the checkpoint that the preview printed; any other refuses 239. It rechecks the complete checkpoint under an exclusive writer lock and archives interrupted bytes with a receipt before removal.",
                         ),
                         Json::str(
+                            "forecast import-preledger --tape PATH --store PATH checks a tape under archive/forecasts and its signed timestamps, then adds the lines that the cell lacks. If any line is wrong it writes nothing. ledger verify checks such a cell like any other.",
+                        ),
+                        Json::str(
                             "An interrupted store makes verify/restore-verify refuse FCONC-REF-240, exit 6, with partial_recoverable describing the existing publication. Recovery preview itself succeeds without performing that recovery.",
                         ),
                         Json::str(
@@ -995,6 +1004,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::EvidenceDerive => evidence_derive(args)?,
         Verb::ForecastScore => forecast::score(args)?,
         Verb::ForecastReplay => scorecard::replay(args)?,
+        Verb::ForecastImportPreledger => preledger::run(args)?,
         Verb::EconReplay => econ::replay(args)?,
         Verb::SourcesAudit => sources::audit(args)?,
         Verb::SourcesAvailability => source_availability::inspect(args)?,

@@ -88,6 +88,7 @@ impl Envelope {
                 | VerbOutput::LedgerRestoreVerify(_)
                 | VerbOutput::LedgerRecover(_)
                 | VerbOutput::LedgerRecoverApply(_)
+                | VerbOutput::ForecastImportPreledger(_)
         ) {
             // The same path and argv can inspect a different checkpoint or interruption on a later call.
             let mut anchored = input.to_vec();
@@ -165,7 +166,11 @@ impl Envelope {
         if let Some(refusal) = code
             && matches!(
                 verb,
-                Verb::LedgerVerify | Verb::LedgerRestoreVerify | Verb::LedgerRecover | Verb::LedgerRecoverApply
+                Verb::LedgerVerify
+                    | Verb::LedgerRestoreVerify
+                    | Verb::LedgerRecover
+                    | Verb::LedgerRecoverApply
+                    | Verb::ForecastImportPreledger
             )
             && refusal.effect_state() == EffectState::PartialRecoverable
             && verb.spec().refusals.contains(&refusal.number())
@@ -468,11 +473,12 @@ mod tests {
     fn existing_inventory_and_ledger_domains_keep_precedence() {
         let inventory = Envelope::success(VerbOutput::ForecastLanes(ForecastLanes), BUILD, ARGV);
         assert_eq!(inventory.input_hash, anchored_hash(ARGV, b"\0fconc-compiled-lanes-v1\0", &inventory.data));
-        let diagnostics: [fn(JsonDocument) -> VerbOutput; 4] = [
+        let diagnostics: [fn(JsonDocument) -> VerbOutput; 5] = [
             VerbOutput::LedgerVerify,
             VerbOutput::LedgerRestoreVerify,
             VerbOutput::LedgerRecover,
             VerbOutput::LedgerRecoverApply,
+            VerbOutput::ForecastImportPreledger,
         ];
         for wrap in diagnostics {
             // A future ledger diagnostic may expose a digest too; its established domain wins.

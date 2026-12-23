@@ -301,6 +301,20 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "checks",
             "limitation",
         ],
+        "FMT-FORECAST-IMPORT-OUT-1" => &[
+            "scope",
+            "store",
+            "created",
+            "input_digest",
+            "witness_digest",
+            "replayed",
+            "added_registrations",
+            "added_timestamps",
+            "already_held",
+            "checkpoint",
+            "lanes",
+            "limitation",
+        ],
         "FMT-LEDGER-RECOVER-APPLY-OUT-1" => &[
             "scope",
             "store",
@@ -777,6 +791,14 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("nearest", Json::str(
             "Only with --id: every other plant and its distance in whole metres on the WGS84 ellipsoid, nearest first. Null metres means two ids share one spot, so one published position is wrong.",
+        )));
+    }
+    if id == "FMT-FORECAST-IMPORT-OUT-1" {
+        fields.push(("lanes_fields", Json::str(
+            "Everything the cell holds after the import, by lane. `counted`: written, and its digest signed by the timestamp authority, no later than the forecast's cutoff. `late`: written at or after the cutoff. `unwitnessed`: no timely timestamp. The three add up to `registrations`. `targets` are the months or quarters forecast.",
+        )));
+        fields.push(("digests", Json::str(
+            "`input_digest` and `witness_digest` are the SHA-256 of the two files. The cell keeps every line as it was, so each forecast's own `sha256` stays its identity.",
         )));
     }
     if id == "FMT-TWIN-TERMINALS-OUT-1" {

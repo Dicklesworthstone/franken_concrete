@@ -404,7 +404,9 @@ python3 -I -S tools/week1/fcst_gate.py     # one JSON receipt; cargo run -p xtas
 - Each size receipt hashes to its sealed digest; xtask recomputes the SHA-256 from the file. Its fields agree with the record, and its fresh null rejections fall within the exact-binomial band, which xtask also recomputes (K = 111).
 - Every Day-1 record and amendment was witnessed with t_hi + 1 s ≤ its lane's earliest information cutoff.
 
-At M0 the counting authority is this pre-ledger. Importing it into `fconc-ledger` (BD-009) is not built yet.
+These scripts are the counting authority at M0. `fconc forecast import-preledger` checks a tape and its tokens with a
+separate verifier in Rust and keeps the lines in a ledger cell (BD-009). `xtask check-anchor` requires the same counts of
+both.
 
 ## Record a PPI batch from a request file
 

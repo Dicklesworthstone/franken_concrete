@@ -37,7 +37,8 @@ Registered commands: triage (also the bare invocation), capabilities, doctor, ro
 refusal explain, quality fcr, quality evaluate, quality cores, quality investigate, load check, evidence derive, forecast score,
 forecast lanes, kiln clinker, kiln calcine, batch water, econ replay, ledger audit, forecast replay,
 sources audit, sources availability, ledger verify, ledger restore-verify, ledger recover (preview),
-ledger recover-apply (the only command that writes), and envelope verify.
+ledger recover-apply, forecast import-preledger, and envelope verify. Two commands write, `ledger recover-apply` and
+`forecast import-preledger`, each only to the local store that its `--store` names.
 The single registry generates their metadata and typed outputs. Evidence requests name a transform and comma-separated
 canonical evidence-class names; the core computes their partial-order meet and ceiling. These declarations are
 hypothetical algebra inputs and are never admitted as observations, calibration or source verification.
@@ -183,6 +184,26 @@ normalization and exact score. Probability scores are dimensionless; scalar scor
 
 This is the read-only scoring slice of BD-058. It does not close GATE-SCORE-01, which also requires complete
 distribution/log/CRPS fixtures, and it does not register, witness, resolve or infer skill from forecasts.
+
+### The project's own forecasts in a cell
+
+`forecast import-preledger --tape PATH --store PATH [--witnesses PATH]` reads a `FMT-PRELEDGER-1` tape and its witness
+file, by default the one beside it, each at most 64 MiB. It checks every line and every RFC 3161 token
+(`fconc_ledger::preledger`), then adds the lines that the cell lacks as one journal entry, byte for byte. The folder is
+made if it does not exist. A second import of the same files adds nothing and leaves the checkpoint as it was.
+
+| Case | Answer |
+| --- | --- |
+| A line, digest, cutoff, marker or token that is not what it claims; a second forecast of one series and period by one method | 222, exit 8; nothing is written |
+| The tape's first line is no forecast (`day1.jsonl`, for one) | exit 2 |
+| Another writer holds the cell | 224, exit 6 |
+| The cell has bytes of an interrupted append | 240, exit 6; `ledger recover` shows them |
+| A file cannot be read | exit 5 |
+
+`lanes` counts what the cell holds after the import: `counted`, `late` and `unwitnessed` add up to `registrations`.
+`replayed` is true if the tape is byte for byte the one that the lane's Python reader accepted for this build. Only that
+reader knows the publishers' release calendars and can make a forecast again from its input. Certificates are not
+checked for revocation.
 
 
 ### Durable ledger diagnostics

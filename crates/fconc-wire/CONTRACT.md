@@ -30,7 +30,7 @@ explanations read those generated definitions; tools/gen_verbs.py --check detect
 - The synthetic calculators use a fixture clock of zero. For the compiled forecast inventory, the anchor and
   clock give the latest archive evidence time, including the timestamp witnesses' upper bounds. Its input hash
   binds both the invocation and the inventory. Its Derived/ObservedPublic origin describes the registration
-  metadata. Ledger diagnostics bind the invocation and their complete canonical inspection output under a
+  metadata. Ledger diagnostics and the forecast import bind the invocation and their complete canonical output under a
   separate domain separator, so changes to checkpoints or recovery previews change the data hash. They retain
   the zero fixture clock and conservative Synthetic/Assumed summary. Supplied scenario replays use a distinct
   domain separator and bind their full canonical result, including the exact input file's BLAKE3 digest.
@@ -61,12 +61,13 @@ mismatch uses BasisMismatch; arithmetic retains UnitError's code. NoEffect domai
 The ordinary read-only envelope constructor converts an attempted effect-bearing failure to a verification
 failure. The separate ledger-diagnostic constructor admits a partial-recoverable failure only when the compiled
 ledger verb declares both that refusal and its registered exit. The current declarations admit the existing
-interrupted-publication code 240 for verify, restore-verify and recover-apply: exit 6 and partial_recoverable
+interrupted-publication code 240 for verify, restore-verify, recover-apply and `forecast import-preledger`: exit 6 and partial_recoverable
 describe the store's incomplete publication or recovery. The formatter does not originate ledger-domain refusals or
 depend on the ledger crate. It does not admit unknown effects or undeclared effect-bearing refusals. Recovery
-preview retains effect state none; it performs no recovery itself. `ledger recover-apply` is the one command of kind
-`write`: tools/gen_verbs.py admits such a row only in the action class `local_repair` and only when it takes the
-digests it confirms, and its envelope names that class in `charge_rule`.
+preview retains effect state none; it performs no recovery itself. Two commands are of kind `write`, and
+tools/gen_verbs.py admits no others: a `local_repair` (`ledger recover-apply`), which must take the digests it
+confirms, and a `local_import` (`forecast import-preledger`), which only adds checked records. The envelope names the
+class in `charge_rule`.
 
 ## What it does not claim
 

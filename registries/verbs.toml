@@ -1,5 +1,5 @@
-# The executable M0 subset of FMT-VERBS-1: commands that read, and one that repairs a local store. Generated
-# surfaces use these rows.
+# The executable M0 subset of FMT-VERBS-1: commands that read, and two that write to a local store: one repairs it,
+# one adds checked records. Generated surfaces use these rows.
 # This is not a claim that BD-013, the runtime, or the full milestone is complete.
 schema_version = 1
 
@@ -498,6 +498,32 @@ dry_run = "n/a"
 confirm_digest_required = false
 release_contract = "None: read-only public registration metadata"
 mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
+rust_name = "ForecastImportPreledger"
+name = "forecast import-preledger"
+cluster = "forecast"
+summary = "Write: check a tape of the project's real forecasts, with a signed timestamp for each, and keep its lines in a local cell."
+input_schema = "FMT-FORECAST-IMPORT-IN-1"
+output_schema = "FMT-FORECAST-IMPORT-OUT-1"
+output_type = "crate::output::JsonDocument"
+arguments = ["--tape PATH (FMT-PRELEDGER-1 lines, at most 64 MiB)", "--store PATH (the cell's folder, made if it does not exist; its parent must)", "--witnesses PATH (default: the file beside the tape whose name ends in .witness.jsonl)"]
+examples = ["fconc forecast import-preledger --tape archive/forecasts/rl-con-04.jsonl --store ./forecast-cell"]
+mistakes = ["Reading `counted` as skill: it says when a forecast was made, not whether it was any good.", "Giving a sealed test design (day1.jsonl) as the tape: those lines are no forecasts.", "Keeping the cell as the only copy: the tapes under archive/forecasts are the originals."]
+next_action = "ledger verify --store ./forecast-cell"
+refusals = ["222", "224", "240", "320"]
+exits = ["0", "2", "5", "6", "8"]
+aliases = []
+milestone = "M0"
+kind = "write"
+action_class = "local_import"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "forecast lanes lists the tapes; their digests are the forecasts' identities"
+default_timeout_s = "60"
 
 [[verb]]
 rust_name = "LedgerVerify"

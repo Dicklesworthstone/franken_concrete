@@ -10,6 +10,8 @@ pub mod forecast_registry;
 pub mod journal;
 pub mod log_score;
 mod mmr;
+pub mod preledger;
+pub mod witness;
 
 // Fork/exec briefly inherits other threads' file locks. Serialize subprocess
 // tests with tests that close and immediately reopen a durable cell.

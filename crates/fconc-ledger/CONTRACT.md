@@ -282,6 +282,31 @@ The witness pin is the SHA-256 of the sidecar, which grows with each month's bat
 alone (the first twelve lines of `archive/forecasts/rl-con-03.witness.jsonl`) it is
 `a136a3265799fac685ecd6d7700b76d0a2fac750e8519741ac8abe21c503046c`.
 
+## The project's real forecasts in a durable cell (BD-009)
+
+`preledger::import(store, tape, witnesses, verifier)` keeps the lines of a forecast tape and its witness file in a
+durable cell, in one Shadow stream, one journal entry for each import. `preledger::read` checks them without keeping
+them. Everything is checked before anything is written, and what the cell already holds is checked again.
+
+- **A line** must be in the one form that the scripts write: ASCII, keys in order, no spaces. Its digest must be that of
+  its forecast, and its quantiles must be a forecast that can be scored. Its input must have been fetched before it was
+  written.
+- **The cutoff** must follow from the line's own rule: 45 days after the month, 15 after the quarter, the first of the
+  month, or two days before the release that the line names.
+- **The marker** `Late` stands exactly on the lines that were written at or after their cutoff.
+- **One forecast** for each lane, series, period, forecaster and protocol. A second one refuses.
+- **A timestamp** is an RFC 3161 token over the forecast's digest and the request's number, by a signer whose
+  certificate is for timestamps and leads to the pinned DigiCert root, valid at the token's time. `witness` checks the
+  signatures with its own DER reader and RSA arithmetic. It knows only RSA with SHA-256 and keys of 2,048 to 8,192 bits.
+- **Counting.** `recorded_at < t_hi + 1 s <= information_cutoff`. A forecast without a timely token is `Unwitnessed`.
+
+Anything else refuses 222. A tape whose first line is no `FMT-PRELEDGER-1` forecast is `NotATape` (exit 2).
+
+`tests/preledger.rs` reads every real tape, and 17 minted timestamps on which `tools/week1/witness.py` gave the
+expected verdicts. Both verifiers have one author, so their agreement is no independent review. Not checked: that a
+release date in a line is the publisher's, that the forecast follows from its input (the lane's Python reader checks
+both), revocation, and the signing-certificate attribute.
+
 ## Durable supplied-Sim economic exposures (BD-008 / BD-025 bounded slice)
 
 `economic::EconomicJournal` persists one dedicated supplied-Sim stream. Its opening fixes the anchor and

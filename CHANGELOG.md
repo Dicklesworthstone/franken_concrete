@@ -1855,6 +1855,9 @@ smaller orders, in 10-yard trucks: the better dispatcher stays ahead, by $11,167
 - `tools/week1/bids_preledger.py`: a new forecast lane, RL-CON-BID-01, on what California pays for concrete in place.
   January 2027 is registered and timestamped for six groups of items. The lane's test was sealed before that month, and
   `xtask check-fcst` now holds it to the primary lanes' rules.
+- `fconc forecast import-preledger`: keeps the real forecast tapes, unchanged, in a ledger cell. It checks every signed
+  timestamp with a verifier written in Rust, and `xtask check-anchor` requires it to count the same forecasts as the
+  Python one.
 - `fconc twin weather`: the hours of 2023 that NOAA's nearest complete station measured for 99 of those cement plants,
   and how fast fresh concrete would dry in each. `fconc gym loads` can put a toy day in that air.
 - `workers/fsim/`: a kiln model with its lining fitted on one real kiln and tested blind on another (82 °C too cold at

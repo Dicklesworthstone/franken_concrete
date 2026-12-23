@@ -1742,6 +1742,28 @@ these forecasts together with their signed timestamp records. With the reported 
 `--restore` recovers the tape and `--restore-witness` recovers the timestamp sidecar.
 [Forecast protocol and recording instructions](tools/week1/PRELEDGER.md) · [Original recording and replay](https://github.com/Dicklesworthstone/franken_concrete/actions/runs/46479352535)
 
+## Keep the real forecasts in a ledger cell
+
+`fconc forecast import-preledger` checks a tape and its signed timestamps, then keeps the lines, unchanged, in a local
+cell. Several tapes can share one:
+
+```bash
+cargo run --locked -p fconc-cli -- forecast import-preledger \
+  --tape archive/forecasts/rl-con-03.jsonl --store ./forecast-cell
+cargo run --locked -p fconc-cli -- forecast import-preledger \
+  --tape archive/forecasts/rl-con-04.jsonl --store ./forecast-cell
+cargo run --locked -p fconc-cli -- ledger verify --store ./forecast-cell
+```
+
+A forecast counts if it was written, and its digest signed by the timestamp authority, before its cutoff. The answer
+gives, for each lane, how many forecasts the cell holds and how many of them count. If a line was altered, a timestamp
+belongs to another forecast, or a method forecasts the same month twice, the command refuses with 222 and writes
+nothing. Running it again adds nothing. It says when a forecast was made, not whether it was any good.
+
+The command checks the timestamps with a verifier written in Rust. The scripts under `tools/week1` have their own, and
+`cargo run --locked -p xtask -- check-anchor` requires both to count the same forecasts. The tapes under
+`archive/forecasts` stay the originals.
+
 
 ## Replay a complete low-strength investigation
 

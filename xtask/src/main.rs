@@ -599,11 +599,13 @@ fn run() -> Result<i32, String> {
                 run
             }
             ("check-anchor", _) => {
-                use xtask::anchor_gate::{INVENTORY, SCRIPT, check_anchor, run_script};
+                use xtask::anchor_gate::{INVENTORY, SCRIPT, check_anchor, check_recount, recount, run_script};
                 let inventory = input(&root, &root.join(INVENTORY))?;
-                let tapes = xtask::anchor_gate::registration_tapes(&root.join("archive/forecasts"))?;
+                let folder = root.join("archive/forecasts");
+                let tapes = xtask::anchor_gate::registration_tapes(&folder)?;
                 let python = xtask::capsule_gate::python_version();
-                let run = check_anchor(&inventory.1, &tapes, &python, &run_script(&root));
+                let mut run = check_anchor(&inventory.1, &tapes, &python, &run_script(&root));
+                check_recount(&mut run, &inventory.1, &recount(&folder, &tapes));
                 // The verified bytes: the gate script and its verifier, then every tape and witness file.
                 for p in [SCRIPT, "tools/week1/witness.py", "tools/week1/fixture_pki.py"] {
                     inputs.push(input(&root, &root.join(p))?);

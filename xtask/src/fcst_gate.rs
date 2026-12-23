@@ -523,7 +523,7 @@ pub fn check_fcst(
     ));
     run.arith.push((
         "not built".to_owned(),
-        "the import of the tape and its witnesses into fconc-ledger (BD-009), so the Week-1 pre-ledger is the counting authority; GATE-FCST-03 and every skill claim (skill counts 0); a Rust verifier of the tokens".to_owned(),
+        "GATE-FCST-03 and every skill claim (skill counts 0). `fconc forecast import-preledger` keeps the tapes in a ledger cell and GATE-ANCHOR-01 checks their tokens with it, but here the scripts under tools/week1 count".to_owned(),
     ));
     run
 }

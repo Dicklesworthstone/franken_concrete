@@ -17,13 +17,18 @@
 //! second RL-CON-07 tape, say) fails the gate. A plant that counts is a failure, and so is a control that does not
 //! count: that would make every plant's result vacuous.
 //!
-//! Not checked here: the token cryptography itself (the script's witness.py does that; there is no Rust verifier);
-//! revocation and the ESS signing-certificate attribute; a second TSA; and ADR-FCST-01's MIS bound, the last mirror
-//! poll that found the first print absent. RL-CON-01/02 use the lane table's M+45d cutoff, and RL-CON-08 its Q+15d.
+//! [`recount`] then reads the same tapes and witness files with `fconc_ledger::preledger`, whose token verifier is
+//! Rust and shares no code with `witness.py`, only the pinned root. [`check_recount`] demands the same counts lane by
+//! lane. Both verifiers have one author, so their agreement is no independent review.
+//!
+//! Not checked here: revocation and the ESS signing-certificate attribute; a second TSA; and ADR-FCST-01's MIS bound,
+//! the last mirror poll that found the first print absent. RL-CON-01/02 use the lane table's M+45d cutoff, and RL-CON-08 its Q+15d.
 //! Counting never means skill: every lane counts 0 toward skill until a bound test resolves.
 
 use super::{CheckRun, violation};
 use fconc_core::gaterec::json::Json;
+use fconc_ledger::preledger::read;
+use fconc_ledger::witness::Verifier;
 use std::collections::BTreeMap;
 
 const FAILED: (&str, &str, i32) = ("GATE-ANCHOR-01", "ScriptFailed", 8);
@@ -32,6 +37,7 @@ const DEFENSE: (&str, &str, i32) = ("GATE-ANCHOR-01", "UnexpectedDefense", 8);
 const CONTROL: (&str, &str, i32) = ("GATE-ANCHOR-01", "ControlNotCounted", 8);
 const INVENTORY_DIFFERS: (&str, &str, i32) = ("GATE-ANCHOR-01", "InventoryDisagrees", 8);
 const SHAPE: (&str, &str, i32) = ("GATE-ANCHOR-01", "ReceiptDisagrees", 8);
+const VERIFIERS: (&str, &str, i32) = ("GATE-ANCHOR-01", "VerifiersDisagree", 8);
 
 /// The script, relative to the checkout.
 pub const SCRIPT: &str = "tools/week1/anchor_gate.py";
@@ -95,8 +101,56 @@ fn items<'a>(j: &'a Json, k: &str) -> &'a [Json] {
     }
 }
 
+/// Each lane's (registrations, counted).
+pub type Counts = BTreeMap<String, (u64, u64)>;
+
+fn committed_counts(inventory: &[u8]) -> Result<Counts, String> {
+    let text = std::str::from_utf8(inventory).map_err(|e| e.to_string())?;
+    inventory_counts(&Json::parse(text).map_err(|e| e.to_string())?)
+}
+
+/// The counts that the Rust verifier finds in the `tapes` under `dir` and the witness files beside them.
+pub fn recount(dir: &std::path::Path, tapes: &[String]) -> Result<Counts, String> {
+    let mut verifier = Verifier::digicert();
+    let mut out = Counts::new();
+    for tape in tapes {
+        let stem = tape.strip_suffix(".jsonl").ok_or_else(|| format!("{tape} is not a .jsonl file"))?;
+        let body = |name: &str| std::fs::read_to_string(dir.join(name)).map_err(|e| format!("{name}: {e}"));
+        let (lines, witnesses) = (body(tape)?, body(&format!("{stem}.witness.jsonl"))?);
+        let book = read(&lines, &witnesses, &mut verifier).map_err(|e| format!("{tape}: {e}"))?;
+        for (lane, held) in book.lanes() {
+            let sums = out.entry(lane.to_owned()).or_default();
+            *sums = (sums.0 + held.registrations as u64, sums.1 + held.counted as u64);
+        }
+    }
+    Ok(out)
+}
+
+/// Adds the comparison of the Rust verifier's counts with the committed inventory, which the script's must equal too.
+pub fn check_recount(run: &mut CheckRun, inventory: &[u8], recount: &Result<Counts, String>) {
+    let (second, listed) = match (recount, committed_counts(inventory)) {
+        (Ok(second), Ok(listed)) => (second, listed),
+        (Err(e), _) => return run.violations.push(violation(VERIFIERS, format!("the Rust verifier refuses {e}"))),
+        (_, Err(e)) => return run.violations.push(violation(INVENTORY_DIFFERS, format!("{INVENTORY}: {e}"))),
+    };
+    if *second != listed {
+        run.violations.push(violation(
+            VERIFIERS,
+            format!("the Rust verifier counts (registrations, counted) {second:?}; {INVENTORY} says {listed:?}"),
+        ));
+    }
+    let (all, counted) = second.values().fold((0, 0), |sum, lane| (sum.0 + lane.0, sum.1 + lane.1));
+    run.step("recounted", format!("{counted}/{all} by the Rust verifier"));
+    run.arith.push((
+        "recounted".to_owned(),
+        format!(
+            "{counted} of {all} registrations count for fconc_ledger::preledger, which reads the tapes and checks every token without the script; pass rule: {INVENTORY}'s numbers, lane by lane"
+        ),
+    ));
+}
+
 /// Per lane with at least one target: (registrations, witnessed before cutoff), summed over versions and targets.
-pub fn inventory_counts(inventory: &Json) -> Result<BTreeMap<String, (u64, u64)>, String> {
+pub fn inventory_counts(inventory: &Json) -> Result<Counts, String> {
     let mut out = BTreeMap::new();
     for lane in items(inventory, "lanes") {
         let name = text(lane, "lane").ok_or("a lane without a name")?;
@@ -161,11 +215,7 @@ pub fn check_anchor(inventory: &[u8], tapes: &[String], python: &str, outcome: &
             return run;
         }
     };
-    let inventory = match String::from_utf8(inventory.to_vec())
-        .map_err(|e| e.to_string())
-        .and_then(|s| Json::parse(&s).map_err(|e| e.to_string()))
-        .and_then(|j| inventory_counts(&j))
-    {
+    let inventory = match committed_counts(inventory) {
         Ok(c) => c,
         Err(e) => {
             run.violations.push(violation(INVENTORY_DIFFERS, format!("{INVENTORY}: {e}")));
@@ -319,7 +369,7 @@ pub fn check_anchor(inventory: &[u8], tapes: &[String], python: &str, outcome: &
     ));
     run.arith.push((
         "not built".to_owned(),
-        "a Rust verifier of the tokens (witness.py checks them); revocation and the ESS signing-certificate attribute; a second TSA; ADR-FCST-01's MIS bound (the last mirror poll that found the first print absent): RL-CON-01/02 use the M+45d cutoff and RL-CON-08 Q+15d; skill (every lane counts 0)".to_owned(),
+        "revocation and the ESS signing-certificate attribute; a second TSA; ADR-FCST-01's MIS bound (the last mirror poll that found the first print absent): RL-CON-01/02 use the M+45d cutoff and RL-CON-08 Q+15d; skill (every lane counts 0)".to_owned(),
     ));
     run
 }
