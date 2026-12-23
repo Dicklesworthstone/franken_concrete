@@ -1366,7 +1366,8 @@ pages (`archive/twin/extract-bids/`), and `xtask check-snap` (GATE-SNAP-01, in p
 - It is a calculation. The envelope's origin is `CounterfactualInference`, never `ObservedPublic`. It is dated by
   `last_evidence_us`, and its input hash covers the emitted data. `scope` is `LeastHaulNotObserved`, and `limitation`
   says that no row is a real shipment.
-- `county_tons` is always `ModelBasedDisaggregation` (INV-TWIN-10): a state's total split by people.
+- `county_tons` is always `ModelBasedDisaggregation` (INV-TWIN-10): the total of a state, or of one of the 11 areas
+  into which USGS divides five states, split by people. `checks` measures that guess in two ways.
 - The plan is worked out on every call and shown only if its own values prove that no plan has fewer ton-metres.
 - `--without` takes one origin away by its exact name. Every port that is left lands the same share more, and `more`
   says how many tons that is. `checks` is null then, because it belongs to the plan with every origin.

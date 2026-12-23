@@ -15,8 +15,11 @@ The 48 states that touch each other and Washington, D.C., are in. Alaska, Hawaii
 - An origin is also a customs district, at the town it is named for (`towns`; Census gazetteer, CEN-GAZ). The plants
   ship less than the states take. The rest came through ports, and is split among them like the cement, without
   clinker, that cleared customs there in the same months. Cement can be used far from where it cleared.
-- A state's tons are split among its counties by the people who lived there in 2020, and sit at each county's center of
-  population (Census, CEN-CENPOP). This is the weakest assumption: cement per head differs widely between states.
+- All that these plants shipped is taken to stay in the 48 states and D.C. Up to 869,676 t of it, 1.5%, may have gone
+  abroad, to Alaska, Hawaii or Puerto Rico instead; USGS does not say. Then so much more came through ports.
+- USGS counts the tons that each state took, and divides five large states into 11 areas (`areas`). An area's tons are
+  split among its counties by the people who lived there in 2020, and sit at each county's center of population
+  (Census, CEN-CENPOP). That split is a guess: cement per head differs widely between states.
 - A distance is the straight line between two places, through the ground: whole metres between points on the WGS 84
   ellipsoid. No road or railway is shorter.
 
@@ -28,8 +31,12 @@ can beat, and the plan's own haul equals that floor to the last ton-metre.
 `checks` asks whether the least plan resembles the real industry, with numbers it was not given:
 - `ports`: if imports could land at any of the ports, would the least haul choose the ports that customs saw?
 - `prices`: are the districts where a ton is worth most also those where USGS found the highest prices in 2023?
-- `any_spread`: the least haul if each state's cement could be used in any of its counties. It needs no guess about
-  people, and is a floor under every way of spreading a state's cement over its counties.
+- `areas`: if people had to divide the five states' tons among USGS's areas too, how many would land in a wrong one?
+  And if the jobs at ready-mix plants had to?
+- `ready_mix_jobs`: the least haul if an area's tons follow the jobs at ready-mix plants (Census, CEN-02 and CEN-03),
+  and how many tons that moves to another county.
+- `any_spread`: the least haul if each area's cement could be used in any of its counties. It needs no guess about
+  counties, and is a floor under every way of spreading an area's cement over them.
 """
 
 import argparse
@@ -43,6 +50,7 @@ from collections import Counter
 from decimal import Decimal
 from fractions import Fraction
 from pathlib import Path
+import re
 import sys
 import zipfile
 
@@ -67,12 +75,23 @@ PEOPLE = CAPTURED / "CEN-CENPOP" / PEOPLE_SHA / "CenPop2020_Mean_CO.txt"
 PLACES_SHA = "cf262fc92b2326f7a8c62a89d156a60eb17d64d6d35f7a62310c43bb08972c06"
 PLACES = CAPTURED / "CEN-GAZ" / PLACES_SHA / "2024_Gaz_place_national.zip"
 CENSUS = "https://www2.census.gov/geo/docs/"
+PATTERNS = ROOT / "planning/research/R6_samples/CEN-CBP"
+COUNTY_JOBS_SHA = "13d596bf63443da52345f7833f77a78ae5a46f2bb4a2cc8bf29f9dea3ea48886"
+COUNTY_JOBS = PATTERNS / "cbp23co_naics327310_327320.csv"
+STATE_JOBS_SHA = "5c5ccfbf798da914bf5a4ce2989533569f4a3af1d4d31b23d954d0603b1413b8"
+STATE_JOBS = PATTERNS / "cbp23st_naics3273_allLFO.csv"
+READY_MIX = "327320"
 SOURCES = {
     "CEN-CENPOP": pt.source(PEOPLE_SHA, PEOPLE.name, "population and center of population of each county",
                             "2026-12-23T07:17:48.661512Z", CENSUS + "reference/cenpop2020/county/" + PEOPLE.name),
     "CEN-GAZ": pt.source(PLACES_SHA, PLACES.name, "position of the towns that customs districts are named for",
                          "2026-12-23T07:17:48.870314Z",
                          CENSUS + "maps-data/data/gazetteer/2024_Gazetteer/" + PLACES.name),
+    # Rows copied from Census's files; no capture time was recorded. The first commit that holds them is of 2026-11-29.
+    "CEN-02": pt.source(COUNTY_JOBS_SHA, COUNTY_JOBS.name, "jobs at ready-mix plants by county, 2023", None,
+                        "https://www2.census.gov/programs-surveys/cbp/datasets/2023/cbp23co.zip"),
+    "CEN-03": pt.source(STATE_JOBS_SHA, STATE_JOBS.name, "jobs at ready-mix plants by state, 2023", None,
+                        "https://www2.census.gov/programs-surveys/cbp/datasets/2023/cbp23st.zip"),
 }
 LAST_EVIDENCE_US = "1798010268870314"
 YEAR = "2026"
@@ -83,7 +102,9 @@ TOWNS = {
     "Columbia-Snake, OR": ["Portland"], "Dallas-Fort Worth, TX": ["Dallas", "Fort Worth"],
     "Houston-Galveston, TX": ["Houston", "Galveston"], "New York City, NY": ["New York"],
 }
-# USGS's 2023 yearbook, table 11: tons and dollars a ton by district, which it cuts finer than the monthly survey.
+# USGS's 2023 yearbook, table 2: the counties along its lines through five states.
+LINES_SHEET, FARTHER = 3, "all counties farther"
+# The same, table 11: tons and dollars a ton by district, which it cuts finer than the monthly survey.
 PRICE_SHEET, PRICE_COLUMNS = 12, ("J", "N")
 PRICE_ROWS = {
     "Maine, New York, Pennsylvania": ["Maine and New York", "Pennsylvania"],
@@ -211,8 +232,15 @@ def digest_checked(path, digest):
     return data
 
 
+def yearbook(number):
+    """{row: its cells} of one sheet of USGS's yearbook."""
+    if pt.sha256(pt.YEARBOOK_XLSX) != pt.YEARBOOK:
+        raise Refusal(f"{pt.YEARBOOK_XLSX} is not the archived yearbook")
+    return dict(pt.sheet(pt.YEARBOOK_XLSX, number))
+
+
 def counties():
-    """{state's name: [(county, people, point)]}, in the file's order."""
+    """{state's name: [(county, people, point, code)]}, in the file's order."""
     rows = list(csv.DictReader(io.StringIO(digest_checked(PEOPLE, PEOPLE_SHA).decode("utf-8-sig"))))
     known = Counter((row["STNAME"], row["COUNAME"]) for row in rows)
     found = {}
@@ -222,8 +250,73 @@ def counties():
         if known[row["STNAME"], name] > 1 and int(row["COUNTYFP"]) >= 510:
             name += " city"
         found.setdefault(row["STNAME"], []).append(
-            (name, int(row["POPULATION"]), on_earth(row["LATITUDE"], row["LONGITUDE"])))
+            (name, int(row["POPULATION"]), on_earth(row["LATITUDE"], row["LONGITUDE"]),
+             row["STATEFP"] + row["COUNTYFP"]))
     return found
+
+
+def areas(people):
+    """{state's name: {county: USGS's area}} for the states that USGS divides.
+
+    Its yearbook names the counties along each line, "and all counties farther" on. A county that it does not name
+    belongs with the nearest one along a line. Illinois has no line: every county but Chicago's is in the other area.
+    """
+    rows = yearbook(LINES_SHEET)
+    if rows[4] != {"A": "State subdivision", "C": "Defining counties"}:
+        raise Refusal(f"table 2 has other columns than expected: {rows[4]}")
+    words, area = {}, None
+    for n in sorted(rows)[4:]:
+        if rows[n]:
+            area = rows[n].get("A", area)
+            words[area] = words.get(area, "") + rows[n]["C"]
+    found = {}
+    for state in dict.fromkeys(area.partition(",")[0] for area in words):
+        at = {name: point for name, _, point, _ in people[state]}
+        named, rest = {}, None
+        for area in (area for area in words if area.startswith(state + ",")):
+            own = [w.strip() for w in re.split(r"[(),]|\band\b|\.$", words[area]) if w.strip() in at]
+            named.update(dict.fromkeys(own, area))
+            rest = rest if own else area
+        line = [name for name, area in named.items() if FARTHER in words[area]]
+        found[state] = {name: named.get(name) or rest or named[min(line, key=lambda o: (metres(at[o], point), o))]
+                        for name, point in at.items()}
+    return found
+
+
+def ready_mix_jobs(people):
+    """{state's name: a weight for each county that is proportional to its jobs at ready-mix plants in 2023}.
+
+    Census lists a county only if it has three such plants. A state's other jobs are shared among its other counties
+    by their people. Connecticut's are listed by regions that are not its counties, so people share all of them.
+    """
+    def jobs(path, digest, key):
+        rows = csv.DictReader(io.StringIO(digest_checked(path, digest).decode()))
+        return {key(row): int(row["emp"]) for row in rows if row["naics"] == READY_MIX}
+
+    listed = jobs(COUNTY_JOBS, COUNTY_JOBS_SHA, lambda row: row["fipstate"] + row["fipscty"])
+    whole = jobs(STATE_JOBS, STATE_JOBS_SHA, lambda row: row["fipstate"])
+    found = {}
+    for state, rows in people.items():
+        code = rows[0][3][:2]
+        if code not in whole:
+            continue
+        left = whole[code] - sum(listed.get(row[3], 0) for row in rows)
+        others = sum(row[1] for row in rows if row[3] not in listed)
+        if left < 0:
+            raise Refusal(f"the counties of {state} have more ready-mix jobs than the state")
+        found[state] = [listed[row[3]] * max(others, 1) if row[3] in listed else left * row[1] for row in rows]
+    return found
+
+
+def spread(taken, area_of, weights):
+    """Tons of each county, state by state, when each area's tons follow the weights of its counties."""
+    tons = {state: [0] * len(names) for state, names in area_of.items()}
+    for area, total in taken.items():
+        state = next(state for state, names in area_of.items() if area in names)
+        own = [i for i, name in enumerate(area_of[state]) if name == area]
+        for i, t in zip(own, shares(total, [weights[state][i] for i in own])):
+            tons[state][i] = t
+    return tons
 
 
 def towns():
@@ -236,7 +329,7 @@ def towns():
              for r in rows if r["NAME"].endswith(" city")}
     # The Farallon Islands belong to San Francisco, so the gazetteer's point for it lies 50 km out at sea. The city is a
     # county too: its center of population is on land.
-    found["CA", "San Francisco"] = next(at for name, _, at in counties()["California"] if name == "San Francisco")
+    found["CA", "San Francisco"] = next(row[2] for row in counties()["California"] if row[0] == "San Francisco")
     return found
 
 
@@ -270,9 +363,7 @@ def origins(market, plants, demand):
 
 def prices(districts):
     """{district of the monthly survey: dollars a ton in 2023}, weighted by tons where the yearbook has two rows."""
-    if pt.sha256(pt.YEARBOOK_XLSX) != pt.YEARBOOK:
-        raise Refusal(f"{pt.YEARBOOK_XLSX} is not the archived yearbook")
-    rows = {n: cells for n, cells in pt.sheet(pt.YEARBOOK_XLSX, PRICE_SHEET)}
+    rows = yearbook(PRICE_SHEET)
     heads = {c: " ".join(rows[n][c].strip() for n in range(4, 9) if rows[n].get(c)) for c in rows[8]}
     tons, dollars = PRICE_COLUMNS
     if heads.get(tons) != "2023 Quantity3 (thousand metric tons)" or heads.get(dollars) != "Average5 (per metric ton)":
@@ -337,36 +428,62 @@ def check_prices(from_, values):
             "needed": NEEDED, "dollars_per_t": {name: f"{price:.2f}" for name, price in dollars.items()}}
 
 
+def misplaced(taken, area_of, weights):
+    """The tons that lie in another area if each state's are shared out like these weights of its counties."""
+    missed = 0
+    for state, of in area_of.items():
+        names = list(dict.fromkeys(of))
+        parts = [sum(w for w, area in zip(weights[state], of) if area == name) for name in names]
+        guess = shares(sum(taken[name] for name in names), parts)
+        missed += sum(max(taken[name] - tons, 0) for name, tons in zip(names, guess))
+    return str(missed)
+
+
 def build():
     market, plants = (json.loads((ROOT / "archive/twin" / f"{n}.json").read_text(encoding="utf-8"))
                       for n in ("market", "plants"))
     span = [i for i, month in enumerate(market["months"]) if month.startswith(YEAR)]
-    states = [(s["state"], sum(int(s["cement"][i]) for i in span)) for s in market["states"] if s["state"] not in APART]
     people, names = counties(), {code: name for name, code in mt.STATES.items()}
-    places = []
-    for state, tons in states:
-        rows = people[names[state]]
-        places += [[state, name, str(t), *at] for (name, _, at), t in zip(rows, shares(tons, [r[1] for r in rows]))]
+    states = [names[s["state"]] for s in market["states"] if s["state"] not in APART]
+    # USGS calls an undivided state's area by the state's name.
+    taken = {d["destination"]: sum(int(d[kind][i]) for kind in ("portland", "blended") for i in span)
+             for d in market["destinations"] if names.get(d["state"]) in states}
+    divided = areas(people)
+    area_of = {state: [divided.get(state, {}).get(row[0], state) for row in people[state]] for state in states}
+    heads, jobs = {state: [row[1] for row in people[state]] for state in states}, ready_mix_jobs(people)
+    tons = spread(taken, area_of, heads)
+    places = [[mt.STATES[state], row[0], str(t), *row[2]]
+              for state in states for row, t in zip(people[state], tons[state])]
     demand = [int(p[2]) for p in places]
     from_ = origins(market, plants, sum(demand))
     cost = costs(from_, [p[3:] for p in places])
     supply = [o["tons"] for o in from_]
     _, total, values = solved(cost, supply, demand)
-    # The nearest county of each state stands for the state when its cement may be used anywhere in it.
-    of = {state: [j for j, p in enumerate(places) if p[0] == state] for state, _ in states}
-    anywhere = [[min(row[j] for j in of[state]) for state, _ in states] for row in cost]
+    by_jobs = [t for state in spread(taken, area_of, jobs).values() for t in state]
+    # The nearest county of each area stands for the area when its cement may be used anywhere in it.
+    flat = [area for state in area_of.values() for area in state]
+    of = {area: [j for j, other in enumerate(flat) if other == area] for area in taken}
+    anywhere = [[min(row[j] for j in of[area]) for area in taken] for row in cost]
     for o, value in zip(from_, values):
         o.update(tons=str(o["tons"]), value_m=str(value))
     return {
         "schema": "twin-haul/1", "months": [market["months"][span[0]], market["months"][span[-1]]],
         "last_evidence_us": LAST_EVIDENCE_US, "credit": CREDIT,
         "sources": {**{k: market["sources"][k] for k in ("USGS-14",)},
-                    **{k: plants["sources"][k] for k in ("MSHA-01", "USGS-05")}, **SOURCES},
+                    "MSHA-01": plants["sources"]["MSHA-01"],
+                    "USGS-05": {**plants["sources"]["USGS-05"], "member": "T2 and T11"}, **SOURCES},
         "tons": str(sum(demand)), "haul_tm": str(total),
         "checks": {
             "ports": check_ports([{**o, "tons": int(o["tons"])} for o in from_], cost, demand),
             "prices": check_prices(from_, values),
-            "any_spread": {"haul_tm": str(solved(anywhere, supply, [t for _, t in states])[1])},
+            "areas": {
+                "tons": str(sum(taken[area] for state in divided for area in set(area_of[state]))),
+                "tons_in_another_area": misplaced(taken, area_of, heads),
+                "same_by_ready_mix_jobs": misplaced(taken, area_of, jobs)},
+            "ready_mix_jobs": {
+                "year": "2023", "haul_tm": str(solved(cost, supply, by_jobs)[1]),
+                "tons_in_another_county": str(sum(max(a - b, 0) for a, b in zip(demand, by_jobs)))},
+            "any_spread": {"haul_tm": str(solved(anywhere, supply, list(taken.values()))[1])},
         },
         "origins": from_, "places": places,
     }

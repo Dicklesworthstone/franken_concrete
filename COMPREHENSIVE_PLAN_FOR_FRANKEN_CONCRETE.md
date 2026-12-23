@@ -16133,7 +16133,7 @@ connects something the plan already promises, or keeps evidence that cannot be c
   settlement counted once. Seven records are linked by hand, because EPA gives them another registry id or industry
   code. Every family that this section names now has a table. What is left of BD-106 is the snapshot format, the
   verbs `mirror sync`, `mirror clocks`, `mirror availability` and `ingest`, and two of the three lanes.
-- **The archive and the rights answer from the command line.** `fconc mirror catalog` lists the 30 sources of
+- **The archive and the rights answer from the command line.** `fconc mirror catalog` lists the 32 sources of
   `registries/sources.toml`, not yet the plan's 198, with what each allows and which files the archive holds of it.
   `fconc mirror rights` answers for one source and one use, with the publisher's own sentences. `fconc mirror verify`
   hashes the archived files again, those outside the repository if their folder is named; a missing file refuses 272
@@ -16415,13 +16415,19 @@ shares of ports and counties below are right, it is a floor under the real haul;
 - **Where cement starts.** 18 of USGS's districts hold 94 cement plants at their known positions. Which plant ships
   what is unknown, so a ton may start at the nearest plant of its district. 34 customs districts stand at the town
   they are named for. In January to August 2026 the plants shipped 56,657,938 t and the states took 68,312,212 t. The
-  other 11,654,274 t land at the ports, shared like the cement without clinker that cleared customs there.
-- **Where it is used.** 3,108 counties of the 48 joined states and D.C. Each state's tons are shared by the people
-  counted in 2020 and sit at the county's center of population. This is a guess: cement per head differs almost
-  eightfold between states. Without it the floor is only 2.23 billion t·km (`any_spread`). The command labels county
-  tons `ModelBasedDisaggregation` (INV-TWIN-10). A split by people is one of the two baselines that a county model
-  must beat in GATE-TWIN-COUNTY-01.
-- **The result.** 8,573,345,798,291 ton-metres, or 125.5 km for an average ton in a straight line. 74% of the tons
+  other 11,654,274 t land at the ports, shared like the cement without clinker that cleared customs there. USGS does
+  not say which plants served Alaska, Hawaii, Puerto Rico and buyers abroad. At most 869,676 t of the plants' tons,
+  1.5%, went there, and they count as if they had stayed.
+- **Where it is used.** 3,108 counties of the 48 joined states and D.C. USGS gives the tons of each state, and of 11
+  areas inside California, Illinois, New York, Pennsylvania and Texas; table 2 of its yearbook names the counties
+  along the lines. Each total is shared by the people counted in 2020 and sits at the county's center of population.
+  The command labels county tons `ModelBasedDisaggregation` (INV-TWIN-10).
+- **How bad that guess is, measured.** Had people shared out the five states' 23,440,557 t among the areas too, 6.7%
+  would lie in the wrong area. Areas are far larger than counties, so this does not validate a county, and
+  GATE-TWIN-COUNTY-01 stays `NotRun`. If tons follow the jobs at ready-mix plants instead (Census, 2023), 19% of them
+  move to another county, and the least haul rises by 0.3%. Jobs share a state among its areas no better than people
+  do (6.9%). With no guess, the floor is 2.48 billion t·km (`any_spread`).
+- **The result.** 8,532,830,136,820 ton-metres, or 124.9 km for an average ton in a straight line. 74% of the tons
   travel 110 miles or less. E333 has 75% of domestic cement shipped less than 110 miles in an earlier period. That is
   context and no validation.
 - **The proof.** Each origin has a value: the haul that one more ton there would save. By duality the values give a
@@ -16429,13 +16435,13 @@ shares of ports and counties below are right, it is a floor under the real haul;
   numbers, checks this on every call, and `tools/twin/haul_table.py` solves the same problem with a second program.
 - **What a loss adds.** `--without NAME` takes one origin away, and every port that is left lands the same share more.
   Without California's plants the country's haul grows by 71%, without those of Montana, Nevada, Oregon, Utah and
-  Washington by 22%, without northern Texas by 21%, Florida by 19% and the port of Houston-Galveston by 18%. Without
-  Kansas it falls by 3%, because its cement starts far from its users. No port's berths, silos or trucks are counted.
+  Washington by 21%, without northern Texas by 19%, the port of Houston-Galveston by 19% and Florida by 18%. Without
+  Kansas it falls by 4%, because its cement starts far from its users. No port's berths, silos or trucks are counted.
 - **A check it passes in part.** If imports may land at any port, 67% of their tons land where customs saw them; if
   every county's share goes to the nearest port, 47% do. But San Francisco, Detroit, Norfolk and Cleveland get nothing
   in the model, though 1,880,415 t are placed there.
 - **A check it fails.** The value of a district's cement does not follow the average price that USGS published for
-  2023. The rank correlation over 18 districts is 0.216, and chance reaches 0.401 in one of 20 tries. So the values
+  2023. The rank correlation over 18 districts is 0.273, and chance reaches 0.401 in one of 20 tries. So the values
   are shown in kilometres and must not be read as prices, and BD-042 needs more than distance to explain them.
 - **What it leaves out.** Roads, rail, barges and their costs; terminals; who owns which plant; and what kind of
   cement a buyer needs. BD-042 (M2) models flows with those.
@@ -16443,7 +16449,8 @@ shares of ports and counties below are right, it is a floor under the real haul;
   in the least plan. `--state XX` adds its counties. `scope` is `LeastHaulNotObserved`.
 - **GATE-TWIN-HAUL-01 (M1).** The table is rebuilt byte for byte from the archived files, and both solvers find the
   same proven haul and the same value for every origin. FX-TWIN-HAUL-01: a wrong value, a plan that is not the least,
-  tons that do not add up, a file with other bytes and a price table with other columns are each caught.
+  tons that do not add up, a file with other bytes, a price table or a list of counties with other columns, and more
+  jobs in a state's counties than in the state are each caught.
 
 # APPENDICES
 

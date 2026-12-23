@@ -23,17 +23,19 @@ pub const TESTS: &str = "tools/twin/test_haul_table.py";
 /// The table that `fconc twin haul` compiles in.
 pub const TABLE: &str = "archive/twin/haul.json";
 /// What the build reads, and the scripts whose functions it uses.
-pub const INPUTS: [&str; 7] = [
+pub const INPUTS: [&str; 9] = [
     "tools/twin/plant_table.py",
     "tools/twin/market_table.py",
     "archive/twin/market.json",
     "archive/twin/plants.json",
     "planning/research/R6_samples/USGS-MYB/myb1-2023-cemen-ERT.xlsx",
+    "planning/research/R6_samples/CEN-CBP/cbp23co_naics327310_327320.csv",
+    "planning/research/R6_samples/CEN-CBP/cbp23st_naics3273_allLFO.csv",
     "archive/first-print/2026-12-23/CEN-CENPOP/4f754a3bda9714e5820d73bfac44ef1dab2b8c371f6c136305474cda7a752014/CenPop2020_Mean_CO.txt",
     "archive/first-print/2026-12-23/CEN-GAZ/cf262fc92b2326f7a8c62a89d156a60eb17d64d6d35f7a62310c43bb08972c06/2024_Gaz_place_national.zip",
 ];
 /// The tests [`TESTS`] holds.
-pub const TESTS_NEEDED: usize = 20;
+pub const TESTS_NEEDED: usize = 26;
 
 /// The gate over what the two scripts printed and the table's bytes.
 #[must_use]

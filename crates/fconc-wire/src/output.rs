@@ -906,10 +906,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "`kind` is `plants` for one of USGS's districts and `port` for a customs district. `value_km` is the haul that one more ton there would save, if the origin worth least shipped one ton less. `more` is what a port lands beyond its usual tons, only with --without.",
         )));
         fields.push(("states_fields", Json::str(
-            "`from` lists who serves the state in the least plan, the largest first. It is no record of real deliveries. `counties` has the same for each county, only with --state. `county_tons` says how a county's tons are known: `ModelBasedDisaggregation` is a state's total split by people, which no independent county figure has confirmed.",
+            "`from` lists who serves the state in the least plan, the largest first. It is no record of real deliveries. `counties` has the same for each county, only with --state. `county_tons` says how a county's tons are known: `ModelBasedDisaggregation` is the total of a state, or of one of USGS's areas in it, split by people, which no independent county figure has confirmed.",
         )));
         fields.push(("checks", Json::str(
-            "The model against numbers it was not given; null with --without. `ports`: how many tons of imports land where customs saw them if they may land at any port, and how many if they simply go to the port nearest to their users. `prices`: the rank correlation of `value_km` with USGS's 2023 district prices, and what it would need to be more than chance. `any_spread`: the least haul if a state's cement could be used in any of its counties.",
+            "The model against numbers it was not given; null with --without. `ports`: how many tons of imports land where customs saw them if they may land at any port, and how many if they simply go to the port nearest to their users. `prices`: the rank correlation of `value_km` with USGS's 2023 district prices, and what it would need to be more than chance. `areas`: of the tons of the five states that USGS divides, how many a split by people alone puts in another area, and how many a split by jobs at ready-mix plants. `ready_mix_jobs`: the least haul if tons follow the jobs at ready-mix plants instead of people, and how many tons that moves to another county. `any_spread`: the least haul if an area's cement could be used in any of its counties.",
         )));
     }
     if id == "FMT-TWIN-WEATHER-OUT-1" {

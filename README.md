@@ -565,20 +565,22 @@ fconc twin haul --state TX
 fconc twin haul --without Florida
 ```
 
-In that plan an average ton travels 125.5 km, and half of the 68,312,212 metric tons no more than 100 km. The third
-command closes Florida's plants and lets every port land the same share more. An average ton then travels 149.4 km,
-and one used in Florida 326.2 km instead of 71.1.
+In that plan an average ton travels 124.9 km, and half of the 68,312,212 metric tons no more than 100 km. The third
+command closes Florida's plants and lets every port land the same share more. An average ton then travels 147.8 km,
+and one used in Florida 323.6 km instead of 71.1.
 
 - **A floor, not a record.** No row says where a real load went or what a real plant shipped. If the shares of the
   counties and ports are right, real cement travels farther: distances are straight lines, companies sell where their
   customers are, and much cement goes through a terminal first.
-- **The weakest guess** is that a state's counties use cement in proportion to their people. States differ almost
-  eightfold in cement per head. Without that guess the floor is only about a quarter as high.
+- **Where in a state it is used is a guess:** in proportion to people. USGS divides five states into 11 areas, whose
+  totals are kept. People alone would have put 7% of those states' tons in the wrong area. If tons follow the jobs at
+  ready-mix plants instead, a fifth of them move to another county, but the haul changes by less than 1%.
+  With no guess at all, the floor is less than a third as high.
 - **Ports fit in part.** If imports may land at any port, the least haul puts 67% of their tons where customs saw
   them. Sending every county's share to its nearest port gives 47%. Some busy ports, such as San Francisco, get
   nothing.
 - **Prices don't.** `value_km` is the haul that one more ton at an origin would save. It does not follow the prices
-  USGS published for 2023: the rank correlation is 0.216, and chance alone reaches 0.401 in one of 20 tries. So it is
+  USGS published for 2023: the rank correlation is 0.273, and chance alone reaches 0.401 in one of 20 tries. So it is
   a distance and never a price.
 
 `python3 -I tools/twin/haul_table.py --check` rebuilds the table and solves the problem with a second program, and
@@ -1699,7 +1701,7 @@ cache limits, credentials and contractual restrictions are checked in their appl
 An ODbL derived-database obligation is distinguished from produced-work publication.
 Tenant and CBI confidentiality remain separate from licence permissions.
 
-`registries/sources.toml` holds the real rights of the 30 sources this project uses. Each publisher's terms page is
+`registries/sources.toml` holds the real rights of the 32 sources this project uses. Each publisher's terms page is
 stored under `archive/terms/`, and every right beyond access cites a sentence quoted from one of those pages. Two
 findings from reading them: EIA puts all its data in the public domain, and Statistics Canada's licence forbids linking
 its data to identify a business. `cargo run -p xtask -- check-rights-ev` hashes the pages, finds each quote in its page

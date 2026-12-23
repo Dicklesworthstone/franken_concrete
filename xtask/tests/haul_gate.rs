@@ -42,7 +42,7 @@ fn the_committed_table_passes_and_every_planted_failure_is_named() {
     let run = check_twin_haul(&rebuild, &tests, &table[..table.len() / 2]);
     assert_eq!(failures(&run), ["TableNotRebuilt", "LeastHaulDiffers"]);
 
-    let fewer = Ok("Ran 19 tests in 1.0s\n\nOK\n".to_owned());
+    let fewer = Ok("Ran 25 tests in 1.0s\n\nOK\n".to_owned());
     assert_eq!(failures(&check_twin_haul(&rebuild, &fewer, &table)), ["TestsDidNotRun"]);
     let broken = Err("exited Some(3)".to_owned());
     assert_eq!(failures(&check_twin_haul(&broken, &broken, &table)), ["ScriptFailed", "ScriptFailed"]);

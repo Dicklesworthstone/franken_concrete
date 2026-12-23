@@ -6,6 +6,7 @@ that no plan travels less is worked out here a second time, and the solver meets
 `crates/fconc-cli/tests/twin_haul.rs` asks the Rust solver for the losses in `LOSSES`.
 """
 
+import csv
 from fractions import Fraction
 import importlib.util
 import json
@@ -31,10 +32,23 @@ COST = ht.costs(ORIGINS, [p[3:] for p in PLACES])
 # Cities in no county that share their name with a county of their state.
 CITIES = {("MD", "Baltimore city"), ("MO", "St. Louis city"), ("VA", "Fairfax city"), ("VA", "Franklin city"),
           ("VA", "Richmond city"), ("VA", "Roanoke city")}
+NAMES = {code: name for name, code in ht.mt.STATES.items()}
+MONTHS = [i for i, month in enumerate(MARKET["months"]) if month.startswith("2026")]
+# The areas into which USGS divides five states, and how many counties its yearbook names in each.
+NAMED = {"California, northern": 8, "California, southern": 4, "Illinois, excluding Chicago": 0,
+         "Illinois, metropolitan Chicago": 7, "New York, eastern": 5, "New York, metropolitan": 9,
+         "New York, western": 6, "Pennsylvania, eastern": 8, "Pennsylvania, western": 5, "Texas, northern": 23,
+         "Texas, southern": 19}
 # The 2020 census: 331,449,281 people in the 50 states and D.C., less Alaska's 733,391 and Hawaii's 1,455,271.
 PEOPLE = 331_449_281 - 733_391 - 1_455_271
 # The least haul in ton-metres after an origin's tons come in through the other ports, each landing the same share more.
-LOSSES = {"California": 14_672_437_440_162, "port of Houston-Galveston, TX": 10_097_175_955_895}
+LOSSES = {"California": 14_598_148_697_804, "port of Houston-Galveston, TX": 10_117_538_683_228}
+
+
+def taken():
+    """{USGS's area or undivided state: the cement it took}, added up from the months."""
+    return {d["destination"]: sum(int(d[kind][i]) for kind in ("portland", "blended") for i in MONTHS)
+            for d in MARKET["destinations"] if d["state"] in {p[0] for p in PLACES}}
 
 
 def after_losing(name):
@@ -68,9 +82,9 @@ class Totals(unittest.TestCase):
         shipped = {d["district"]: sum(map(int, d["months"][first:last + 1])) for d in MARKET["shipped_from"]}
         mine = {o["name"]: int(o["tons"]) for o in ORIGINS if o["kind"] == "plants"}
         self.assertEqual({**mine, "Puerto Rico": shipped["Puerto Rico"]}, shipped)
-        taken = {s["state"]: int(s["ytd"]) for s in MARKET["states"] if s["state"] not in ht.APART}
-        self.assertEqual({s: sum(int(p[2]) for p in PLACES if p[0] == s) for s in taken}, taken)
-        self.assertEqual((len(taken), sum(SUPPLY), sum(DEMAND)), (49, int(TABLE["tons"]), int(TABLE["tons"])))
+        states = {s["state"]: int(s["ytd"]) for s in MARKET["states"] if s["state"] not in ht.APART}
+        self.assertEqual({s: sum(int(p[2]) for p in PLACES if p[0] == s) for s in states}, states)
+        self.assertEqual((len(states), sum(SUPPLY), sum(DEMAND)), (49, int(TABLE["tons"]), int(TABLE["tons"])))
 
     def test_the_ports_share_what_the_plants_did_not_ship(self):
         ports = [o for o in ORIGINS if o["kind"] == "port"]
@@ -86,23 +100,66 @@ class Totals(unittest.TestCase):
 
     def test_every_county_counts_once_and_the_people_are_the_census_total(self):
         self.assertEqual(len({(p[0], p[1]) for p in PLACES}), len(PLACES))
-        taken = {(p[0], p[1]): int(p[2]) for p in PLACES}
-        self.assertEqual({key for key in taken if (key[0], key[1].removesuffix(" city")) in taken.keys() - {key}}, CITIES)
+        tons_of = {(p[0], p[1]): int(p[2]) for p in PLACES}
+        self.assertEqual({k for k in tons_of if (k[0], k[1].removesuffix(" city")) in tons_of.keys() - {k}}, CITIES)
         # Baltimore County has 854,535 people and the city 585,708, so the county takes more.
-        self.assertGreater(taken["MD", "Baltimore"], taken["MD", "Baltimore city"])
-        names = {code: name for name, code in ht.mt.STATES.items()}
-        people = ht.counties()
-        rows = {s: people[names[s]] for s in {p[0] for p in PLACES}}
+        self.assertGreater(tons_of["MD", "Baltimore"], tons_of["MD", "Baltimore city"])
+        people, areas = ht.counties(), ht.areas(ht.counties())
+        rows = {s: people[NAMES[s]] for s in {p[0] for p in PLACES}}
         self.assertEqual((sum(map(len, rows.values())), sum(r[1] for r in sum(rows.values(), []))), (3108, PEOPLE))
+        area_tons, seen = taken(), set()
+        self.assertEqual((len(area_tons), set(NAMED) - set(area_tons)), (55, set()))
         for state, counties in rows.items():
-            tons = {p[1]: int(p[2]) for p in PLACES if p[0] == state}
-            whole = sum(r[1] for r in counties)
-            for county, own, _ in counties:
-                self.assertLess(abs(tons[county] - Fraction(sum(tons.values()) * own, whole)), 1, (state, county))
+            of = areas.get(NAMES[state], {})
+            for area in {of.get(r[0], NAMES[state]) for r in counties}:
+                own = [r for r in counties if of.get(r[0], NAMES[state]) == area]
+                whole = sum(r[1] for r in own)
+                self.assertEqual(sum(taken_ := [tons_of[state, r[0]] for r in own]), area_tons[area])
+                for r, tons in zip(own, taken_):
+                    self.assertLess(abs(tons - Fraction(area_tons[area] * r[1], whole)), 1, (area, r[0]))
+                seen.add(area)
+        self.assertEqual(seen, set(area_tons))
+
+    def test_the_counties_that_the_yearbook_does_not_name_lie_beyond_its_lines(self):
+        areas = ht.areas(ht.counties())
+        self.assertEqual({a for counties in areas.values() for a in counties.values()}, set(NAMED))
+        words = {a: "" for a in NAMED}
+        for n, cells in ht.pt.sheet(ht.pt.YEARBOOK_XLSX, 3):
+            if n > 4 and cells:
+                area = cells.get("A", area if n > 5 else None)
+                words[area] += cells["C"]
+        with open(ht.PEOPLE, encoding="utf-8-sig") as f:
+            at = {(r["STNAME"], r["COUNAME"]): (float(r["LATITUDE"]), float(r["LONGITUDE"])) for r in csv.DictReader(f)}
+
+        def named(area, county):
+            return county in [w.strip(" .)") for w in words[area].replace("(", ",").replace(" and ", " ").split(",")]
+
+        for state, axis, far, near in (("California", 0, "northern", "southern"), ("Texas", 0, "northern", "southern"),
+                                       ("Pennsylvania", 1, "eastern", "western"), ("New York", 1, "eastern", "western")):
+            free = {side: [at[state, c][axis] for c, a in areas[state].items()
+                           if a == f"{state}, {side}" and not named(a, c)] for side in (far, near)}
+            # Each unnamed county of one side is farther that way than every unnamed county of the other side.
+            self.assertGreater(min(free[far]), max(free[near]), state)
+        # Which side the Texan kilns are on was read from the same list by hand.
+        self.assertLessEqual(ht.pt.TEXAS.items() - {("Mclennan", "Texas, northern")}, areas["Texas"].items())
+        self.assertEqual((areas["Texas"]["McLennan"], areas["Texas"]["Harris"]), ("Texas, northern", "Texas, southern"))
+        self.assertEqual((areas["Illinois"]["Cook"], areas["Illinois"]["Sangamon"]),
+                         ("Illinois, metropolitan Chicago", "Illinois, excluding Chicago"))
+        for area, count in NAMED.items():
+            state = area.partition(",")[0]
+            self.assertEqual(sum(named(area, c) for c in areas[state]), count, area)
+
+    def test_only_a_little_of_the_plants_cement_can_have_left(self):
+        away = sum(int(d[kind][i]) for d in MARKET["destinations"] for kind in ("portland", "blended") for i in MONTHS
+                   if d["state"] in (None, *ht.APART))
+        puerto_rico = next(d for d in MARKET["shipped_from"] if d["district"] == "Puerto Rico")
+        most = away - sum(int(puerto_rico["months"][i]) for i in MONTHS)
+        self.assertEqual((most, f"{most:,}" in ht.__doc__), (869_676, True))
+        self.assertEqual(f"{100 * most / sum(int(o['tons']) for o in ORIGINS if o['kind'] == 'plants'):.1f}", "1.5")
 
     def test_cement_per_head_differs_nearly_eightfold_between_states(self):
-        names, people = {code: name for name, code in ht.mt.STATES.items()}, ht.counties()
-        heads = {s: sum(int(p[2]) for p in PLACES if p[0] == s) / sum(r[1] for r in people[names[s]])
+        people = ht.counties()
+        heads = {s: sum(int(p[2]) for p in PLACES if p[0] == s) / sum(r[1] for r in people[NAMES[s]])
                  for s in {p[0] for p in PLACES}}
         self.assertEqual((min(heads, key=heads.get), max(heads, key=heads.get)), ("DC", "NE"))
         self.assertTrue(7.5 < max(heads.values()) / min(heads.values()) < 8)
@@ -113,7 +170,7 @@ class Ground(unittest.TestCase):
         ground = {(p[0], p[1]): p[3:] for p in PLACES}
         # The table keeps the file's order within a state, so the rows pair up without their names.
         with open(ht.PEOPLE, encoding="utf-8-sig") as f:
-            rows = list(ht.csv.DictReader(f))
+            rows = list(csv.DictReader(f))
         degrees = {}
         for state in {p[0] for p in PLACES}:
             own = [r for r in rows if ht.mt.STATES.get(r["STNAME"]) == state]
@@ -227,8 +284,40 @@ class Checks(unittest.TestCase):
         # Table 11 prints Maine and New York apart from Pennsylvania: 2,450 at 148.39 and 3,480 at 139 dollars.
         self.assertEqual(dollars["Maine, New York, Pennsylvania"], f"{(2450 * 148.39 + 3480 * 139) / 5930:.2f}")
 
-    def test_cement_used_anywhere_in_its_state_travels_least(self):
-        self.assertLess(int(TABLE["checks"]["any_spread"]["haul_tm"]), int(TABLE["haul_tm"]))
+    def test_people_alone_put_few_tons_in_another_area(self):
+        people, areas, tons, checks = ht.counties(), ht.areas(ht.counties()), taken(), TABLE["checks"]["areas"]
+        self.assertEqual(int(checks["tons"]), sum(tons[a] for a in NAMED))
+        heads = {state: [r[1] for r in people[state]] for state in areas}
+        for key, weights in (("tons_in_another_area", heads), ("same_by_ready_mix_jobs", ht.ready_mix_jobs(people))):
+            missed = 0
+            for state, of in areas.items():
+                whole = Fraction(sum(tons[a] for a in set(of.values())), sum(weights[state]))
+                for area in set(of.values()):
+                    guess = whole * sum(w for r, w in zip(people[state], weights[state]) if of[r[0]] == area)
+                    missed += abs(guess - tons[area]) / 2
+            self.assertAlmostEqual(int(checks[key]), missed, delta=len(NAMED))
+            self.assertLess(missed / int(checks["tons"]), 0.07, key)
+
+    def test_tons_that_follow_ready_mix_jobs_move_far_more_than_the_haul(self):
+        people, weights = ht.counties(), ht.ready_mix_jobs(ht.counties())
+        with open(ht.COUNTY_JOBS, encoding="utf-8") as f:
+            jobs = {r["fipstate"] + r["fipscty"]: int(r["emp"]) for r in csv.DictReader(f) if r["naics"] == "327320"}
+        with open(ht.STATE_JOBS, encoding="utf-8") as f:
+            whole = {r["fipstate"]: int(r["emp"]) for r in csv.DictReader(f) if r["naics"] == "327320"}
+        for state in {NAMES[p[0]] for p in PLACES}:
+            all_ = sum(weights[state])
+            for row, weight in zip(people[state], weights[state]):
+                if row[3] in jobs:
+                    self.assertEqual(Fraction(weight, all_), Fraction(jobs[row[3]], whole[row[3][:2]]), row[0])
+        checks = TABLE["checks"]["ready_mix_jobs"]
+        change = abs(int(checks["haul_tm"]) / int(TABLE["haul_tm"]) - 1)
+        self.assertGreater(int(checks["tons_in_another_county"]) / int(TABLE["tons"]), 0.19)
+        self.assertLess(change, 0.003)
+
+    def test_cement_used_anywhere_in_its_area_travels_least(self):
+        floor = int(TABLE["checks"]["any_spread"]["haul_tm"])
+        self.assertLess(floor, int(TABLE["haul_tm"]))
+        self.assertLess(floor, int(TABLE["checks"]["ready_mix_jobs"]["haul_tm"]))
 
 
 class Planted(unittest.TestCase):
@@ -250,6 +339,16 @@ class Planted(unittest.TestCase):
     def test_a_file_with_other_bytes_is_refused(self):
         with mock.patch.object(ht, "PEOPLE", ht.PLACES), self.assertRaisesRegex(ht.Refusal, "not the archived file"):
             ht.counties()
+
+    def test_a_list_of_counties_under_other_headings_is_refused(self):
+        with mock.patch.object(ht, "LINES_SHEET", 4), self.assertRaisesRegex(ht.Refusal, "table 2 has other columns"):
+            ht.areas(ht.counties())
+
+    def test_more_jobs_in_the_counties_than_in_the_state_are_refused(self):
+        people = ht.counties()
+        twice = {"Texas": people["Texas"] * 2}
+        with self.assertRaisesRegex(ht.Refusal, "Texas have more ready-mix jobs than the state"):
+            ht.ready_mix_jobs(twice)
 
     def test_a_price_table_with_other_columns_is_refused(self):
         with mock.patch.object(ht, "PRICE_COLUMNS", ("C", "G")), self.assertRaisesRegex(ht.Refusal, "other columns"):
