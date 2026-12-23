@@ -3,9 +3,9 @@
     uv run --with openpyxl --with pyshp --with numpy --with tifffile --with imagecodecs --with truststore --with laspy --with lazrs python data/make.py CACHE
 
 CACHE is any folder outside the repository. Each source is downloaded into its own folder there, once. Everything else
-comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json and tape.json next to this
-file. `src/records.ts` lists the sources. Nothing here is estimated: every number is copied, converted or added up from
-the record it names.
+comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, tape.json and
+san-antonio.json next to this file. `src/records.ts` lists the sources. Nothing here is estimated: every number is
+copied, converted or added up from the record it names.
 """
 
 import base64, collections, functools, io, json, math, pathlib, re, sys, urllib.parse, urllib.request, zipfile
@@ -13,6 +13,7 @@ import base64, collections, functools, io, json, math, pathlib, re, sys, urllib.
 import laspy
 import numpy as np
 import openpyxl
+import PIL.Image
 import shapefile
 import tifffile
 import truststore
@@ -187,6 +188,16 @@ def canopy(name, box, cols, rows):
     np.add.at(total, at, a)
     np.add.at(hits, at, 1)
     return steps(total / np.maximum(1, hits))
+
+
+def aerial(name, box, cols, rows):
+    """The ground from the air, by the National Agriculture Imagery Program."""
+    path = fetch(
+        name, "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage",
+        bbox=",".join(f"{v:.6f}" for v in box), bboxSR=4326, imageSR=4326, size=f"{cols},{rows}", format="png", adjustAspectRatio="false", f="image")
+    a = PIL.Image.open(path).convert("RGB")
+    assert a.size == (cols, rows), a.size
+    return a
 
 
 def layer(name, url, pad=0, page=2000, **query):
@@ -746,5 +757,128 @@ def tape():
     write("tape.json", dict(months=months, series=keep))
 
 
-for step in sys.argv[2:] or ("pittsburgh", "country", "tape"):
-    {"pittsburgh": pittsburgh, "country": country, "tape": tape}[step]()
+# ---------------------------------------------------------------- San Antonio
+# The map of `gym play --ground san-antonio`, in the metres east and north that the engine counts in.
+LAND = (-36_000, -43_000, 43_000, 40_000)
+# How far the picture round a plant reaches from it, m.
+ROUND_PLANT = 800
+# Metres to a step of the streets' coordinates. Bends smaller than BEND are left out of a street's line, not of its length.
+FINE, BEND = 4, 6
+
+
+def small(numbers):
+    """Whole numbers from 0 up, seven bits to a byte."""
+    out = bytearray()
+    for n in numbers:
+        while n > 127:
+            out.append(n & 127 | 128)
+            n >>= 7
+        out.append(n)
+    return out
+
+
+signed = lambda n: 2 * n if n >= 0 else -2 * n - 1
+
+
+# What the signs say, and what the Census file calls it.
+ROADS = {"I-35": "I- 35", "I-10": "I- 10", "Loop 1604": "State Loop 1604", "I-37": "I- 37", "US 281": "US Hwy 281", "US 90": "US Hwy 90", "I-410": "I- 410", "SH 151": "State Hwy 151"}
+
+
+def san_antonio():
+    # The gym's own table knows how its roads were measured, so the streets here are the same net.
+    sys.path.insert(0, str(REPO / "tools/twin"))
+    sys.dont_write_bytecode = True
+    import ground_table as gt
+
+    metres, table = gt.flat(), json.loads(gt.TABLE.read_text())
+    streets = gt.lines(gt.STREETS.read_bytes())
+    net = gt.net(streets, metres)
+    find = gt.nearest_on(net, metres)
+    kinds = {gt.FREEWAY: 0, "S1200": 1, gt.RAMP: 2}
+    kind = {}
+    for code, points in streets:
+        if code not in gt.LEFT_OUT:
+            for a, b in zip(points, points[1:]):
+                a, b = (*a, code == gt.FREEWAY), (*b, code == gt.FREEWAY)
+                pair = min(a, b), max(a, b)
+                kind[pair] = min(kind.get(pair, 9), kinds.get(code, 3))
+    # Where a truck can start, stop or choose: ends and crossings, and where plants and homes reach the net.
+    plants = [metres(float(p["latitude"]), float(p["longitude"])) for p in gt.plants()]
+    assert [[round(v) for v in at] for at in plants] == [p["at"] for p in table["plants"]]
+    home = {group: metres(north, east) for group, north, east, _ in gt.homes()}
+    doors = [find(at) for at in plants] + [find(home[row[3]]) for row in table["homes"]]
+    stops = {p for p, near in net.items() if len(near) != 2 or 0.0 in near.values()} | {p for _, p in doors}
+    stops |= {p for p, near in net.items() if len({kind.get((min(p, q), max(p, q)), 9) for q in near}) > 1}
+    place = lambda p: tuple(round(v / FINE) for v in metres(p[1], p[0]))
+    row = lambda p: (place(p)[1] // 128, place(p)[0] * (-1) ** (place(p)[1] // 128), place(p)[1], p)
+    order = sorted(stops, key=row)
+    number = {p: i for i, p in enumerate(order)}
+    links, seen = [], set()
+    for start in order:
+        for step in net[start]:
+            if (start, step) in seen:
+                continue
+            line, long = [start, step], net[start][step]
+            while line[-1] not in stops:
+                a, b = line[-2:]
+                step = next(p for p in net[b] if p != a)
+                line.append(step)
+                long += net[b][step]
+            seen |= {(start, line[1]), (line[-1], line[-2])}
+            a, b = line[0], line[1]
+            shape = [place(p) for p in line]
+            drawn = [(round(x), round(y)) for x, y in thin(shape, BEND / FINE)]
+            links.append((number[start], number[line[-1]], kind.get((min(a, b), max(a, b)), 4), long, drawn))
+    links.sort(key=lambda link: link[:3])
+    out, last = [], (0, 0)
+    for p in order:
+        x, y = place(p)
+        out += [signed(x - last[0]), signed(y - last[1])]
+        last = x, y
+    nodes, out, before = small(out), [], 0
+    for a, b, code, long, drawn in links:
+        flat_ = sum(math.dist(p, q) for p, q in zip(drawn, drawn[1:])) * FINE
+        out += [a - before, signed(b - a), (len(drawn) - 2) * 5 + code, signed(round((long - flat_) * 10))]
+        before = a
+        for (x0, y0), (x1, y1) in zip(drawn, drawn[1:-1]):
+            out += [signed(x1 - x0), signed(y1 - y0)]
+    east, north = metres(gt.MIDDLE[0], gt.MIDDLE[1] + 1)[0], metres(gt.MIDDLE[0] + 1, gt.MIDDLE[1])[1]
+    x0, y0, x1, y1 = LAND
+    box = tuple(round(v, 6) for v in (gt.MIDDLE[1] + x0 / east, gt.MIDDLE[0] + y0 / north, gt.MIDDLE[1] + x1 / east, gt.MIDDLE[0] + y1 / north))
+    # What the ground looks like: the whole map, and the mile round each plant, which is only sent when somebody goes there.
+    air = HERE.parent / "media/air"
+    air.mkdir(parents=True, exist_ok=True)
+    whole = aerial("air/san-antonio.png", box, 3072, round(3072 * (y1 - y0) / (x1 - x0)))
+    whole.save(air / "san-antonio.webp", quality=58, method=6)
+    whole.resize((1536, whole.height // 2), PIL.Image.LANCZOS).save(air / "san-antonio-small.webp", quality=58, method=6)
+    for i, (x, y) in enumerate(p["at"] for p in table["plants"]):
+        near = [gt.MIDDLE[1] + (x - ROUND_PLANT) / east, gt.MIDDLE[0] + (y - ROUND_PLANT) / north, gt.MIDDLE[1] + (x + ROUND_PLANT) / east, gt.MIDDLE[0] + (y + ROUND_PLANT) / north]
+        aerial(f"air/plant-{i}.png", near, 2048, 2048).save(air / f"san-antonio-{i}.webp", quality=50, method=6)
+    # Each freeway gets its name once, as far as can be from the other names and the plants.
+    ways = collections.defaultdict(list)
+    for s in shapes("roads/48029.zip", gt.SOURCES["CEN-15"]["url"]).iterShapeRecords():
+        if s.record["MTFCC"] == gt.FREEWAY:
+            ways[s.record["FULLNAME"]] += [metres(lat, lon) for lon, lat in s.shape.points]
+    roads, taken = [], [tuple(p["at"]) for p in table["plants"]]
+    for name, given in ROADS.items():
+        near = [q for q in ways[given] if 7_000 < math.hypot(*q) < 23_000]
+        at = max(near, key=lambda q: min(math.dist(q, r) for r in taken))
+        taken.append(at)
+        roads.append([name, *(round(v) for v in at)])
+    print("roads", roads)
+    high = relief("land/san-antonio.tif", box, 527, 553)
+    print("heights", high.min(), high.max(), len(order), "places", len(links), "links", len(nodes), len(small(out)), "bytes")
+    write("san-antonio.json", dict(
+        x=x0, y=y0, wide=x1 - x0, tall=y1 - y0, fine=FINE,
+        high=steps(high / 2), near=ROUND_PLANT,
+        nodes=base64.b64encode(nodes).decode(), links=base64.b64encode(small(out)).decode(),
+        # The node that each plant and each home reaches, and how far off it they are, m.
+        plants=[[number[p], round(gap, 1), *at] for (gap, p), at in zip(doors, (p["at"] for p in table["plants"]))],
+        homes=[[number[p], round(gap, 1), *home_[:2]] for (gap, p), home_ in zip(doors[len(plants):], table["homes"])],
+        names=[p["address"] for p in table["plants"]], roads=roads,
+    ))
+
+
+STEPS = {"pittsburgh": pittsburgh, "country": country, "tape": tape, "san-antonio": san_antonio}
+for step in sys.argv[2:] or STEPS:
+    STEPS[step]()
