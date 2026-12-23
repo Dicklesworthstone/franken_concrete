@@ -30,6 +30,12 @@ EXITS = {
 }
 # Numbers in a section's text that none of its commands prints: {section: {number: where it is from}}.
 ELSEWHERE = {
+    "See where each power plant's fly ash went": {
+        "31.2 million": "archive/twin/ash.json: `total` of the two rows of `national`, added",
+        "10.9 million": "the same two rows: `sold`",
+        "11.5 million": "the same two rows: `landfill`",
+        "86,100": "archive/twin/ash.json: what Montour sold",
+    },
     "Look up the weather a plant really had": {
         "100": "archive/twin/plants.json: its rows",
         "170": "NOAA's file of one station: a reading that test_weather_table.py plants too",
@@ -77,17 +83,20 @@ def stated(prose):
     out = {}
     for m in re.finditer(r"(?<![\w.,/#-])(\d+)/(\d+)(?![\w/])", prose):
         out[m.group()] = (Fraction(int(m[1]), int(m[2])), None)
-    for m in re.finditer(r"(?<![\w.,/#-])(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?![\w/-]|\.\d|,\d)", prose):
-        whole, part = m[1].replace(",", ""), m[2] or ""
+    for m in re.finditer(r"(?<![\w.,/#-])(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?![\w/-]|\.\d|,\d)(\s+million\b)?", prose):
+        whole, part, power = m[1].replace(",", ""), m[2] or "", 6 if m[3] else 0
         year = not part and "," not in m[1] and re.fullmatch(r"(19|20)\d\d", whole)
-        if part or (int(whole) >= 100 and not year):
-            out[m.group()] = (Fraction(whole + part), max(0, len(part) - 1))
+        if part or power or (int(whole) >= 100 and not year):
+            # The place of the last digit: 1 for 2.5, -5 for 2.5 million.
+            out[" ".join(m.group().split())] = (Fraction(whole + part) * 10**power, max(0, len(part) - 1) - power)
     return out
 
 
 def held(text):
     """Every number in an output or an input file, with `{numerator, denominator}` pairs as their quotient."""
     out = {abs(Fraction(n)) for n in set(re.findall(r"(?<![\w.])-?\d+(?:\.\d+)?(?![\w.]|\.\d)", text))}
+    if '"unit":"thousand short tons"' in text:
+        out |= {1000 * n for n in out}
     pairs = re.findall(r'"numerator":\s*"(-?\d+)",\s*"denominator":\s*"(\d+)"', text)
     pairs += [(n, d) for d, n in re.findall(r'"denominator":\s*"(\d+)",\s*"numerator":\s*"(-?\d+)"', text)]
     pairs += re.findall(r"(?<![\w./])-?(\d+)/(\d+)(?![\w/])", text)
@@ -96,7 +105,7 @@ def held(text):
 
 def shown(value, decimals, values):
     """Whether a stated number stands among `values`, itself or as the rounding of a longer one."""
-    slack = 0 if decimals is None else Fraction(1, 2 * 10**decimals)
+    slack = 0 if decimals is None else Fraction(10) ** -decimals / 2
     return value in values or (slack and any(abs(v - value) <= slack for v in values))
 
 
@@ -141,7 +150,7 @@ def main():
             for number, (value, decimals) in stated(prose).items():
                 if shown(value, decimals, values):
                     checked += 1
-                    one = Fraction(1, value.denominator if decimals is None else 10**decimals)
+                    one = Fraction(1, value.denominator) if decimals is None else Fraction(10) ** -decimals
                     noticed += not shown(value + one, decimals, values)
                 elif (heading, number) in unused:
                     unused.discard((heading, number))

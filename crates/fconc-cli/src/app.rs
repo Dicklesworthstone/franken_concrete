@@ -22,6 +22,7 @@ mod source_availability;
 mod sources;
 mod time;
 mod ash;
+mod market;
 mod plants;
 mod terminals;
 mod twin;
@@ -955,6 +956,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::TwinPlants => plants::plants(args)?,
         Verb::TwinTerminals => terminals::terminals(args)?,
         Verb::TwinAsh => ash::ash(args)?,
+        Verb::TwinMarket => market::market(args)?,
         Verb::TwinWeather => weather::weather(args)?,
         Verb::GymPlay => gym::play(args)?,
         Verb::GymLoads => gym::loads(args)?,

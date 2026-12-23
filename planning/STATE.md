@@ -20,6 +20,7 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 | Which gates exist, and what must they show? | `registries/gates.toml` |
 | Which real plants does the twin know? | `archive/twin/plants.json`, built by `tools/twin/plant_table.py` |
 | Which real terminals? | `archive/twin/terminals.json`, built by `tools/twin/terminal_table.py` |
+| Where does cement go, and what is made and imported? | `archive/twin/market.json`, built by `tools/twin/market_table.py` |
 | What weather did each plant have? | `archive/twin/weather.json`, built by `tools/twin/weather_table.py` |
 | What was captured, when, and what was lost? | `archive/first-print/MANIFEST.jsonl` |
 

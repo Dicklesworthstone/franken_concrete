@@ -15764,10 +15764,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
   sealer tests instead. It sends a random file name, random content and a token; the client creates that file in a
   shared drop directory and sends the token with its request; the sealer opens the file once, following no link, and
   reads content, link count, permissions and owner (`MetadataExt::uid`) from that handle. It wants a regular file with
-  one link that only its owner may write, the right content, and an owner that is neither its own user nor root. Its
-  secret directory and key must be its own and closed to others. Anything else means `absent`. The operator's flag is
-  deleted, and every receipt states the measured status. This cannot see one person who uses both accounts, a client
-  who becomes root later, or access that an ACL grants.
+  one link that only its owner may write, the right content, and an owner that is neither its own user, nor root, nor
+  an id that `/etc/subuid` lends to users. Its secret directory and key must be its own and closed to others. Anything
+  else means `absent`. The operator's flag is deleted, and every receipt states the measured status. This cannot see
+  one person who uses both accounts, a client who becomes root later, or access that an ACL grants.
 - **Pins reach the live sealer.** `commit` takes the four pins and every `admit` repeats them; a moved pin refuses 519
   at both. A finalized receipt carries all six digests.
 - **The sealer owns time.** No request carries an instant. The engine takes it as an argument, so its tests choose
@@ -15775,7 +15775,8 @@ connects something the plan already promises, or keeps evidence that cannot be c
   sealer's own history. The journal records what the sealer observed with each request, so a replay is exact.
 - **Feedback is limited.** No result leaves before its deadline, and a confirmation's none before the campaign closes
   (610). A closed campaign never opens again (626): the engine used to let it bind new pins on the same hidden seeds,
-  so that whoever had read results could have chosen what was scored next. In discovery every answer leaks
+  so that whoever had read results could have chosen what was scored next. A confirmation has hidden cases of its own:
+  on shared ones, a discovery of the same policy gave its result away early. In discovery every answer leaks
   information about the hidden cases, so a campaign allows 16 scored admissions, a toy number until
   GATE-GYM-POWER-01. The registered alternative is the Ladder rule (Blum and Hardt, 2015): show a score only when it
   beats the best shown by a step.
@@ -16115,9 +16116,14 @@ connects something the plan already promises, or keeps evidence that cannot be c
   the three IW-11 lanes (RL-CON-BID-01, RL-CON-AML-01, RL-CON-ASH-01) were promised for the first tape and cannot be
   registered without them. Dropping a lane is the owner's decision.
 - **EIA-923 is read.** `fconc twin ash` shows where 206 power plants sent their 2025 fly ash, by kind of boiler and
-  main coal: 10.93 million of 31.21 million short tons were sold. EIA asks neither the use nor the C618 class. Still
-  to read: ECHO, which isn't archived, bid tables, and USGS, PPI, C30 and StatCan, which only the forecast scripts
-  open.
+  main coal: 10.93 million of 31.21 million short tons were sold. EIA asks neither the use nor the C618 class.
+- **The USGS cement survey is read.** `fconc twin market` shows the cement shipped to each state in the 20 months to
+  August 2026, clinker by district, and imports by port and country with their value: 69.6 million tons shipped in
+  eight months, and 17.6 million imported. It is the demand side of the twin. Withheld months stay null, and no
+  plant's
+  output is inferred from them (FCONC-REF-803). Still to read: ECHO, which isn't archived, bid tables, and PPI, C30
+  and
+  StatCan, which only the forecast scripts open.
 - **Why BD-107.** The README promises "every clinker and grinding plant and major terminal". §34.3 names the
   sources, the state transport departments' approved-supplier lists, and no bead collects them.
 - **What the lists turned out to hold.** This section first named the lists of Caltrans, Illinois, Pennsylvania, New

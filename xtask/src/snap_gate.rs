@@ -1,14 +1,15 @@
 //! GATE-SNAP-01, in part (plan §44.14, §44.17; BD-106): `check-snap`.
 //!
 //! The gate asks that each archived source family be read once into a table that rebuilds byte for byte, with every
-//! cell traced and no withheld cell turned into a number. This check covers EIA-923: [`BUILDER`] rebuilds the fly ash
-//! table from rows of the archived workbooks and lines of EPA's files, and [`TESTS`] traces its cells and plants the
-//! mistakes of `FX-SNAP-01`. The check runs both, compares the file with the one the CLI compiles in, and adds up the
-//! plants itself, in tenths of a thousand tons, against the totals shown for the states and the nation.
+//! cell traced and no withheld cell turned into a number. This check covers two families. For EIA-923 [`BUILDER`]
+//! rebuilds the fly ash table from rows of the archived workbooks and lines of EPA's files, and [`TESTS`] traces its
+//! cells and plants the mistakes of `FX-SNAP-01`. For the USGS cement survey [`MARKET_BUILDER`] and [`MARKET_TESTS`] do
+//! the same with the archived workbook. The check runs all four, compares the files with the ones the CLI compiles in,
+//! and adds up the plants, places and ports itself against the totals shown.
 //!
 //! MSHA's files, EPA's registry, inventory and greenhouse-gas reports are read into the plant table, which has a gate
-//! of its own (`check-twin-table`). USGS, PPI, C30 and StatCan have readers only in the forecast scripts, and ECHO is
-//! not archived, so the gate as a whole stays open.
+//! of its own (`check-twin-table`). PPI, C30 and StatCan have readers only in the forecast scripts, and ECHO is not
+//! archived, so the gate as a whole stays open.
 
 use fconc_core::gaterec::json::Json;
 
@@ -18,6 +19,8 @@ use crate::plants_gate::{list as rows, rebuilt_and_tested, text};
 const GATE: &str = "GATE-SNAP-01";
 const ROWS: (&str, &str, i32) = (GATE, "AshRowsWrong", 8);
 const SUMS: (&str, &str, i32) = (GATE, "AshTotalsWrong", 8);
+const MARKET_ROWS: (&str, &str, i32) = (GATE, "MarketRowsWrong", 8);
+const MARKET_SUMS: (&str, &str, i32) = (GATE, "MarketTotalsWrong", 8);
 
 /// Rebuilds the table; with `--check` it compares and writes nothing.
 pub const BUILDER: &str = "tools/twin/ash_table.py";
@@ -27,6 +30,21 @@ pub const TESTS: &str = "tools/twin/test_ash_table.py";
 pub const TABLE: &str = "archive/twin/ash.json";
 /// The tests [`TESTS`] holds, less the two that need the object store.
 pub const TESTS_NEEDED: usize = 14;
+/// Rebuilds the cement market table; with `--check` it compares and writes nothing.
+pub const MARKET_BUILDER: &str = "tools/twin/market_table.py";
+/// That table's tests.
+pub const MARKET_TESTS: &str = "tools/twin/test_market_table.py";
+/// The table that `fconc twin market` compiles in.
+pub const MARKET_TABLE: &str = "archive/twin/market.json";
+/// The archived workbook, the only file that table is built from.
+pub const MARKET_WORKBOOK: &str = "archive/first-print/2026-11-30/USGS-14/mis-202608-cemen.xlsx";
+/// The tests [`MARKET_TESTS`] holds. They need nothing outside the repository.
+pub const MARKET_TESTS_NEEDED: usize = 23;
+/// The months of the edition, January 2025 to August 2026.
+const MONTHS: usize = 20;
+/// The states, with Washington, D.C., and Puerto Rico.
+const STATES: usize = 52;
+const KINDS: [&str; 3] = ["portland", "blended", "masonry"];
 /// Where a plant's ash went, as the table names it.
 const FATES: [&str; 8] = [
     "landfill",
@@ -91,6 +109,112 @@ pub fn check_snap(rebuild: &Result<String, String>, tests: &Result<String, Strin
         run.arith.push(("sums".to_owned(), "plants, states and nation agree on every amount, in tenths".to_owned()));
     } else {
         run.violations.push(violation(SUMS, unequal.join("; ")));
+    }
+    run
+}
+
+/// The months of one row: whole tons, and `None` where USGS withheld one.
+type Months = Vec<Option<i64>>;
+
+/// Whole tons or a withheld cell; `None` for anything else.
+fn tons(cell: Option<&Json>) -> Option<Option<i64>> {
+    match cell? {
+        Json::Null => Some(None),
+        Json::Str(shown) if !shown.is_empty() && shown.bytes().all(|b| b.is_ascii_digit()) => {
+            shown.parse().ok().map(Some)
+        }
+        _ => None,
+    }
+}
+
+/// A row's months, if each is whole tons or withheld and none is missing.
+fn months(row: &Json, key: &str) -> Option<Months> {
+    let cells: Option<Months> = rows(row, key).iter().map(|cell| tons(Some(cell))).collect();
+    cells.filter(|cells| cells.len() == MONTHS)
+}
+
+/// The largest gap in any month between the sum of `parts` and `total`, or `None` if a row is not whole. A withheld
+/// part adds nothing: USGS leaves it out of its totals too.
+fn gap(parts: &[Option<Months>], total: Option<Months>) -> Option<i64> {
+    let mut left = total?.into_iter().collect::<Option<Vec<i64>>>()?;
+    for part in parts {
+        for (left, cell) in left.iter_mut().zip(part.as_ref()?) {
+            *left -= cell.unwrap_or(0);
+        }
+    }
+    left.into_iter().map(i64::abs).max()
+}
+
+/// The same check for the cement market table. Its sums may miss a total by what USGS's rounding of single rows and of
+/// its estimates explains: 5 t between rows of whole tons, 500 t in a month's list of destinations.
+#[must_use]
+pub fn check_market(rebuild: &Result<String, String>, tests: &Result<String, String>, table: &[u8]) -> CheckRun {
+    let mut run = rebuilt_and_tested(GATE, MARKET_TABLE, MARKET_TESTS_NEEDED, rebuild, tests, table);
+    let doc = Json::parse(&String::from_utf8_lossy(table)).unwrap_or(Json::Null);
+    let (states, places) = (rows(&doc, "states"), rows(&doc, "destinations"));
+    let mut wrong: Vec<String> = Vec::new();
+    for place in places {
+        for kind in KINDS {
+            let cited = place.get("rows").map_or(0, |cited| rows(cited, kind).len());
+            if months(place, kind).is_none() || cited != 3 {
+                wrong.push(format!("{} {kind}", text(place, "destination")));
+            }
+        }
+    }
+    for part in ["clinker_made", "shipped_from"] {
+        let bad = |row: &&Json| months(row, "months").is_none() || rows(row, "rows").len() != 3;
+        wrong.extend(rows(&doc, part).iter().filter(bad).map(|row| format!("{} {part}", text(row, "district"))));
+    }
+    let mut named: Vec<&str> = states.iter().map(|state| text(state, "state")).collect();
+    named.sort_unstable();
+    named.dedup();
+    let counted = format!("{} destinations in {} states, {MONTHS} months", places.len(), named.len());
+    if named.len() != STATES || states.len() != STATES || !wrong.is_empty() {
+        run.violations.push(violation(MARKET_ROWS, format!("{counted}; without full rows: {wrong:?}")));
+    }
+    run.arith.push(("market rows".to_owned(), format!("{counted}; pass rule: each month a number or withheld")));
+
+    let nothing = Json::Null;
+    let nation = doc.get("nation").unwrap_or(&nothing);
+    let every = |list: &[Json], key: &str| -> Vec<Option<Months>> { list.iter().map(|row| months(row, key)).collect() };
+    let mut sums: Vec<(String, Option<i64>, i64)> = Vec::new();
+    for state in states {
+        let code = text(state, "state");
+        let own: Vec<Json> = places.iter().filter(|place| text(place, "state") == code).cloned().collect();
+        let parts = [every(&own, "portland"), every(&own, "blended")].concat();
+        // A withheld part leaves the state's month unknown, and this edition withholds none.
+        sums.push((format!("{code} cement"), gap(&parts, months(state, "cement")), 0));
+    }
+    for kind in KINDS {
+        sums.push((format!("destinations' {kind}"), gap(&every(places, kind), months(nation, kind)), 500));
+    }
+    let of_nation = |keys: [&str; 2]| keys.map(|key| months(nation, key));
+    sums.push(("portland and blended".into(), gap(&of_nation(["portland", "blended"]), months(nation, "cement")), 0));
+    let shipped = of_nation(["shipped_from_us_plants", "shipped_from_import_terminals"]);
+    sums.push(("plants and terminals".into(), gap(&shipped, months(nation, "cement")), 5));
+    let made = every(rows(&doc, "clinker_made"), "months");
+    sums.push(("districts' clinker".into(), gap(&made, months(nation, "clinker_made")), 5));
+    for table in ["imports", "clinker_imports"] {
+        let all = doc.get(table).unwrap_or(&nothing);
+        for when in ["month", "ytd"] {
+            let total = all.get(when).and_then(|worth| tons(worth.get("t"))?);
+            let ports: Option<i64> =
+                rows(all, "by_customs_district").iter().map(|port| tons(port.get(when)).flatten()).sum();
+            sums.push((format!("{table} by port, {when}"), total.zip(ports).map(|(a, b)| (a - b).abs()), 0));
+        }
+        let total = all.get("ytd").and_then(|worth| tons(worth.get("t"))?);
+        let countries: Option<i64> =
+            rows(all, "by_country").iter().map(|row| tons(row.get("ytd")?.get("t")).flatten()).sum();
+        sums.push((format!("{table} by country, ytd"), total.zip(countries).map(|(a, b)| (a - b).abs()), 0));
+    }
+    let off = |(_, gap, most): &&(String, Option<i64>, i64)| gap.is_none_or(|gap| gap > *most);
+    let unequal: Vec<String> =
+        sums.iter().filter(off).map(|(what, gap, most)| format!("{what}: {gap:?} t apart, at most {most}")).collect();
+    if unequal.is_empty() {
+        let widest = sums.iter().filter_map(|(_, gap, _)| *gap).max().unwrap_or(0);
+        run.arith.push(("market sums".to_owned(), format!("{} sums agree, the widest gap {widest} t", sums.len())));
+    } else {
+        run.violations.push(violation(MARKET_SUMS, unequal.join("; ")));
     }
     run
 }

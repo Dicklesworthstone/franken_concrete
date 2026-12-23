@@ -34,7 +34,7 @@
 //! (GATE-SEAL-01 M0 isolation/custody leg), `check-data-rho`
 //! (GATE-DATA-RHO-01's M0 lane planning record, in part), `check-twin-close` (GATE-TWIN-CLOSE-01's M1 leg),
 //! `check-twin-table` (GATE-TWIN-TABLE-01), `check-twin-term`
-//! (GATE-TWIN-TERM-01), `check-snap` (GATE-SNAP-01, in part: EIA's fly ash), `check-twin-wx`
+//! (GATE-TWIN-TERM-01), `check-snap` (GATE-SNAP-01, in part: fly ash, cement), `check-twin-wx`
 //! (GATE-TWIN-WX-01), `check-tape-settle`
 //! (GATE-TAPE-SETTLE-01) and `check-all`. Eight checks are not part of `check-all`:
 //! `check-head-green --run FILE --commit SHA` (GATE-HEAD-GREEN-01) judges a whole run that `tools/head_green.py`
@@ -1048,12 +1048,20 @@ fn run() -> Result<i32, String> {
             }
             ("check-snap", _) => {
                 use xtask::plants_gate::run_script;
-                use xtask::snap_gate::{BUILDER, TABLE, TESTS, check_snap};
+                use xtask::snap_gate::{BUILDER, TABLE, TESTS, check_market, check_snap};
+                use xtask::snap_gate::{MARKET_BUILDER, MARKET_TABLE, MARKET_TESTS, MARKET_WORKBOOK};
                 let table = input(&root, &root.join(TABLE))?;
                 let rebuild = run_script(&root, &[BUILDER, "--check"]);
-                let run = check_snap(&rebuild, &run_script(&root, &[TESTS]), &table.1);
-                // The verified bytes: the table, the scripts, one of them the plant table's, and the source rows.
-                for p in [BUILDER, TESTS, xtask::plants_gate::BUILDER] {
+                let mut run = check_snap(&rebuild, &run_script(&root, &[TESTS]), &table.1);
+                let market = input(&root, &root.join(MARKET_TABLE))?;
+                let rebuild = run_script(&root, &[MARKET_BUILDER, "--check"]);
+                let more = check_market(&rebuild, &run_script(&root, &[MARKET_TESTS]), &market.1);
+                run.steps.extend(more.steps);
+                run.arith.extend(more.arith);
+                run.violations.extend(more.violations);
+                inputs.push(market);
+                // The verified bytes: the tables, the scripts, one of them the plant table's, and the sources.
+                for p in [BUILDER, TESTS, xtask::plants_gate::BUILDER, MARKET_BUILDER, MARKET_TESTS, MARKET_WORKBOOK] {
                     inputs.push(input(&root, &root.join(p))?);
                 }
                 for p in files_in(&root.join("archive/twin/extract-ash")) {

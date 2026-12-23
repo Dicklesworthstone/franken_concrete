@@ -490,6 +490,36 @@ hauled away. Texas sold most, 2.0 million. No plant in New York or New England r
 `python3 -I tools/twin/ash_table.py --check` rebuilds the table and compares it byte for byte, and
 `python3 -I tools/twin/test_ash_table.py` tests it against the workbook. `xtask check-snap` runs both.
 
+## See where cement goes and where it comes from
+
+Every month the U.S. Geological Survey (USGS) asks cement makers and importers what they shipped, and to which state.
+`twin market` prints the answers for January 2025 to August 2026, with the clinker made and the imports.
+
+```sh
+fconc twin market
+fconc twin market --state TX
+```
+
+In the first eight months of 2026 the country received 69.6 million metric tons of portland and blended cement, 4.3%
+more than in the same months of 2025. Texas took 12.5 million, more than California (5.6 million) and Florida (5.5
+million) together. Of the blended cement, 41.0 million tons were portland-limestone cement (Type IL).
+
+Imports through customs came to 17.6 million tons, 0.9 million of them clinker. Turkey sent 5.5 million, worth $79.36 a
+ton at the port, and Canada 3.1 million at $132.26.
+
+- **Shipped is not used.** Importers outside the survey brought in another 1.9 million tons in 2025, by USGS's estimate,
+  many into southern Texas. A state's figure can therefore be below what it used.
+- **No single plant.** USGS shows clinker by district. Puerto Rico's is withheld, because it would show one company's
+  data: those months are null and not zero.
+- **Estimates are marked.** `estimated` names the kinds of cement for which USGS filled in companies that did not answer.
+- **A port is not a market.** Imports are counted where they cleared customs. `usd_per_t` includes freight and insurance
+  but no duty, and is not a selling price.
+- **It will change.** USGS calls these figures preliminary and revises them.
+
+`python3 -I tools/twin/market_table.py --check` rebuilds the table from the archived workbook and compares it byte for
+byte, and `python3 -I tools/twin/test_market_table.py` traces every cell with a second reader. `xtask check-snap` runs
+both.
+
 ## Look up the weather a plant really had
 
 Weather decides how concrete warms, cools and dries. `archive/twin/weather.json` gives 99 of the 100 cement plants the

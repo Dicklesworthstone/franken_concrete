@@ -430,6 +430,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "year", "unit", "asked", "national", "states",
             "plants_in_table", "plants", "limitation",
         ],
+        "FMT-TWIN-MARKET-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "edition", "unit", "months", "nation", "states",
+            "destinations", "clinker_made", "shipped_from", "imports", "clinker_imports", "limitation",
+        ],
         "FMT-TWIN-WEATHER-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "source", "year", "plants", "stations", "day", "limitation",
         ],
@@ -787,6 +791,23 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("metres_from_inventory", Json::str(
             "Only with --id: metres between the registry's position and the one in EPA's 2023 emissions inventory; null if the inventory does not hold the plant. Over 5 km the plant's `notes` say so, and one of the two is wrong.",
+        )));
+    }
+    if id == "FMT-TWIN-MARKET-OUT-1" {
+        fields.push(("months_order", Json::str(
+            "Every list of months has one entry per entry of `months`, in its order. Null is a month that USGS withheld because it would show one company's data; it is not zero.",
+        )));
+        fields.push(("nation_fields", Json::str(
+            "`cement` is `portland` plus `blended`, without `masonry`. `ytd` adds this year's months, `ytd_a_year_before` the same months a year earlier, and `change_pct` compares them. `type_il_ytd` is the portland-limestone cement within this year's `blended`. `shipped_from_us_plants` and `shipped_from_import_terminals` add up to `cement`.",
+        )));
+        fields.push(("states_fields", Json::str(
+            "Without --state each state is a short row. With --state the one state has its months and `destinations` holds the parts USGS divides it into; else `destinations` is null. `estimated` names the kinds of cement for which USGS estimated what some companies did not report.",
+        )));
+        fields.push(("districts", Json::str(
+            "`clinker_made` and `shipped_from` are by USGS's districts, which can hold several states. With --state they are the districts that contain it, so their tons may be other states' too.",
+        )));
+        fields.push(("imports_fields", Json::str(
+            "Cement and clinker of the edition's month and of the year to date: `t` metric tons, `usd` their value with freight and insurance to the port, `usd_per_t` one by the other, null without tons. A customs district is where goods cleared. `from` divides its month by country. With --state only the state's customs districts are shown. `clinker_imports` is the clinker within `imports`.",
         )));
     }
     if id == "FMT-TWIN-WEATHER-OUT-1" {

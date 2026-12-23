@@ -1,9 +1,11 @@
-//! `check-snap` (GATE-SNAP-01, in part) over the committed fly ash table, and each way it must fail.
+//! `check-snap` (GATE-SNAP-01, in part) over the committed fly ash and cement market tables, and each way it must
+//! fail.
 
 use std::path::{Path, PathBuf};
 
 use xtask::plants_gate::run_script;
 use xtask::snap_gate::{BUILDER, TABLE, TESTS, check_snap};
+use xtask::snap_gate::{MARKET_BUILDER, MARKET_TABLE, MARKET_TESTS, check_market};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf()
@@ -54,4 +56,47 @@ fn the_committed_ash_table_passes_and_every_planted_failure_is_named() {
     assert_eq!(failures(&run), ["TableNotRebuilt", "AshRowsWrong", "AshTotalsWrong"]);
     let few = Ok("Ran 16 tests in 1.0s\n\nOK (skipped=3)\n".to_owned());
     assert_eq!(failures(&check_snap(&rebuild, &few, &table)), ["TestsDidNotRun"]);
+}
+
+#[test]
+fn the_committed_market_table_passes_and_every_planted_failure_is_named() {
+    let table = std::fs::read(root().join(MARKET_TABLE)).unwrap();
+    let rebuild = run_script(&root(), &[MARKET_BUILDER, "--check"]);
+    let tests = run_script(&root(), &[MARKET_TESTS]);
+    let run = check_market(&rebuild, &tests, &table);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let said = |name: &str| run.arith.iter().find(|(n, _)| n == name).map(|(_, text)| text.as_str());
+    assert_eq!(
+        said("market rows"),
+        Some("59 destinations in 52 states, 20 months; pass rule: each month a number or withheld")
+    );
+    assert_eq!(said("market sums"), Some("64 sums agree, the widest gap 494 t"));
+
+    let written = String::from_utf8(table.clone()).unwrap();
+    let planted = |old: &str, new: &str| {
+        let changed = written.replacen(old, new, 1);
+        assert_ne!(changed, written, "{old}");
+        check_market(&rebuild, &tests, changed.as_bytes())
+    };
+    // The clinker that USGS withholds for Puerto Rico, written as zeros: every sum stays, only the rebuild shows it.
+    let withheld = format!("[{}]", vec!["null"; 20].join(","));
+    let zeros = format!("[{}]", vec!["\"0\""; 20].join(","));
+    assert_eq!(failures(&planted(&withheld, &zeros)), ["TableNotRebuilt"]);
+
+    // One month of Ohio's portland cement, a ton more than the state adds up to.
+    let ohio = r#"{"destination":"Ohio","state":"OH","estimated":[],"portland":["18469""#;
+    let run = planted(ohio, &ohio.replace("18469", "18470"));
+    assert_eq!(failures(&run), ["TableNotRebuilt", "MarketTotalsWrong"]);
+    assert_eq!(run.violations[1].detail, "OH cement: Some(1) t apart, at most 0");
+
+    // A number with a fraction, and a port with a ton too many.
+    let run = planted(ohio, &ohio.replace("18469", "18469.5"));
+    assert_eq!(failures(&run), ["TableNotRebuilt", "MarketRowsWrong", "MarketTotalsWrong"]);
+    assert!(run.violations[1].detail.contains("[\"Ohio portland\"]"), "{}", run.violations[1].detail);
+    let run = planted(r#""month":"13158""#, r#""month":"13159""#);
+    assert_eq!(failures(&run), ["TableNotRebuilt", "MarketTotalsWrong"]);
+    assert_eq!(run.violations[1].detail, "imports by port, month: Some(1) t apart, at most 0");
+
+    let run = check_market(&rebuild, &tests, b"{}\n");
+    assert_eq!(failures(&run), ["TableNotRebuilt", "MarketRowsWrong", "MarketTotalsWrong"]);
 }

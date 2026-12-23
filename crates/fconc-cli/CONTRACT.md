@@ -1282,6 +1282,24 @@ part) rebuilds it.
 - `limitation` states what the table can't say: what the ash was sold for, whether it met ASTM C618, and anything about
   another year.
 
+## The cement market table (BD-106)
+
+`twin market [--state XX]` selects from `archive/twin/market.json`, compiled in, and emits `FMT-TWIN-MARKET-OUT-1`. It
+reads no file and estimates nothing. `tools/twin/market_table.py` builds the table from USGS's archived workbook "Cement
+in August 2026", and `xtask check-snap` (GATE-SNAP-01, in part) rebuilds it.
+
+- The envelope says `ObservedPublic`, dates the answer by `last_evidence_us` and is never decision grade. `credit` names
+  the publisher.
+- Amounts are metric tons as strings of digits. Each list of months follows `months`, January 2025 to August 2026. Null
+  is a month that USGS withheld, never 0.
+- `nation` is always shown. Without `--state`, `states` holds a short row for each of 52 and `destinations` is null. With
+  it, `states` holds that state's months, `destinations` its parts, `clinker_made` and `shipped_from` the districts that
+  contain it, and the two tables of imports only its customs districts.
+- A place that USGS names neither as a destination nor as a customs district, a state that is not two capital letters,
+  and any other argument are usage errors (exit 2).
+- `limitation` states what the table can't say: what importers outside the survey sold, what one plant made, where
+  imports were used, and any selling price.
+
 ## Exact twin feasible-set bounds (BD-063/BD-072 bounded slice)
 
 `twin bounds --input PATH` reads a regular UTF-8 file of at most 4 MiB under `fconc.twin.bounds.v1` and emits

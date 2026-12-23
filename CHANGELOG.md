@@ -69,8 +69,8 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | The first closed loop, as a toy (BD-098, BD-099) | 2026-12-22 | — | `crates/fconc-world` and `fconc gym play\|compare\|env`: a ready-mix day that an outside program can run | §38 |
 | A year of measured weather at the plants (BD-112) | 2026-12-22 | — | `archive/twin/weather.json` and `archive/twin/weather/`: the nearest complete NOAA station for 99 of 100 plants, 83 stations, every hour of 2023; wrong readings that passed NOAA's checks left out and counted; compared with NOAA's daily extremes. `fconc twin weather` prints a day and how fast concrete dries, and `gym loads` takes its air | §44.25 |
 | The concrete of each load on that day (BD-110) | 2026-12-22 | — | `fconc gym loads`: batch weights, slump, temperature and yield stress from published measurements, `unknown` outside them | §38 |
-| The twin meets real places and real physics (BD-102, BD-106, BD-107, BD-109, BD-111) | 2026-12-22 | — | 100 cement plants with their 2023 emissions, 212 terminals, the fly ash of 206 power plants, one named kiln tested blind on another, two instrumented columns | §38 |
-| The sealer measures who asks (BD-096, in part) | 2026-12-22 | — | no flag says "separated" any more: the sealer has the client create a file and looks at its owner. Its own clock, pins at every admission, results held back until due, 16 scores a campaign, closed campaigns stay closed; 33 numbered attacks on the running program. Never tried from a second user account: GATE-SEAL-LIVE-01 is `NotRun` | §38 |
+| The twin meets real places and real physics (BD-102, BD-106, BD-107, BD-109, BD-111) | 2026-12-22 | — | 100 cement plants with their 2023 emissions, 212 terminals, the fly ash of 206 power plants, 20 months of cement shipments by state, one named kiln tested blind on another, two instrumented columns | §38 |
+| The sealer measures who asks (BD-096, in part) | 2026-12-22 | — | no flag says "separated" any more: the sealer has the client create a file and looks at its owner. Its own clock, pins at every admission, results held back until due, 16 scores a campaign, closed campaigns stay closed, confirmations with hidden cases of their own; 36 numbered attacks on the running program. Never tried from a second user account: GATE-SEAL-LIVE-01 is `NotRun` | §38 |
 | Surfaces that tell the truth (BD-100) | 2026-12-22 | — | `doctor` asks the sealer; `fconc-verify release` hashes the file and takes its gates from the registry; `ledger recover-apply`; `readme_examples.py` and `counts.py` check the READMEs | §38 |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
@@ -1824,6 +1824,8 @@ alarm for dispatchers that peek; the full day does not have those two yet.
   and fuels, and the country's kiln CO₂ closes on USGS's clinker at 0.850 t/t (`check-twin-close`).
 - `fconc twin terminals`: 212 cement terminals from EPA's registry and Tennessee's list.
 - `fconc twin ash`: where 206 power plants sent their fly ash in 2025, from EIA's Form EIA-923.
+- `fconc twin market`: the cement shipped to each state by month since January 2025, the clinker made by district and the
+  imports by port and country with their value, from USGS's survey for August 2026.
 - `fconc twin weather`: the hours of 2023 that NOAA's nearest complete station measured for 99 of those cement plants,
   and how fast fresh concrete would dry in each. `fconc gym loads` can put a toy day in that air.
 - `workers/fsim/`: a kiln model with its lining fitted on one real kiln and tested blind on another (82 °C too cold at
@@ -1832,8 +1834,10 @@ alarm for dispatchers that peek; the full day does not have those two yet.
 **The sealer measures who asks.** An operator's flag used to say that sealer and agent are different users. Now the
 sealer has the client create a file and looks at who owns it; its own user, root, a link or a shared file are `absent`,
 and confirmation refuses. It uses its own clock, holds results back until they are due, and never reopens a closed
-campaign on the same hidden cases, which it used to allow. No second user account exists yet, so the real test of all
-this, `check-seal-live`, records `NotRun`. The score is still a toy.
+campaign on the same hidden cases, which it used to allow. Another agent, which had not written it, then read the code
+and found twelve faults, all repaired since. The worst: a discovery run of the same policy showed a confirmation's
+result before the campaign closed. One request could also leave a journal that never opened again. No second user account
+exists yet, so the real test of all this, `check-seal-live`, records `NotRun`. The score is still a toy.
 
 **Surfaces that tell the truth.** `fconc doctor --sealer-socket PATH` lets a running sealer measure it, and believes
 `separated` only when the socket belongs to another user too. `fconc-verify release` reads the released file and

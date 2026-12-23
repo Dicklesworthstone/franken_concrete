@@ -88,6 +88,14 @@ class ReadmeExamples(unittest.TestCase):
         self.assertEqual(code, 8)
         self.assertIn("ELSEWHERE need not name 555", said)
 
+    def test_millions_are_compared_at_the_place_of_their_last_digit(self):
+        said = examples.stated("It took 12.5 million tons, 3\nmillion more, and 0.2% of them.")
+        self.assertEqual(said, {"12.5 million": (12_500_000, -5), "3 million": (3_000_000, -6),
+                                "0.2": (Fraction(1, 5), 1)})
+        for held, right in (("12498589", True), ("12449999", False), ("12.5", False), ("12550001", False)):
+            self.assertEqual(bool(examples.shown(*said["12.5 million"], examples.held(f'"ytd":"{held}"'))), right, held)
+        self.assertIn(Fraction(12_498_600), examples.held('{"unit":"thousand short tons","sold":"12498.6"}'))
+
     def test_digests_ids_and_dates_are_not_numbers(self):
         self.assertEqual(examples.stated("BD-103, FCONC-REF-131, 2026-10-31, [x](a/150.html), C94-21, 12, v1.2.3"), {})
         self.assertEqual(examples.held('"a1695": "4531ab", "FMT-7"'), {Fraction(7)})
