@@ -76,6 +76,7 @@ Sizes and masses are not repeated here. They come from the files that also draw 
 | Walking beams | [FHWA-RD-07-1008-02](https://www.utep.edu/engineering/ctis/_files/docs/reports/2008-2012/3intpave-research-report-fhwa-rd-07-1008-02.pdf) (2010), table 5.5 |
 | Front springs | Yin, Song and Liu, [Sensors 19, 1133](https://pmc.ncbi.nlm.nih.gov/articles/PMC6427269/) (2019), table 2 |
 | Front dampers | [Chalmers report TME180](https://odr.chalmers.se/bitstreams/7d77919e-58ba-46d4-b899-7e301090ce42/download) (2025), table 2 |
+| When a truck tips | Winkler and Ervin, [UMTRI-99-19](https://comt.ca/english/programs/trucking/Stability/UMTRI%20Rollover%20of%20Heavy%20Commercial%20Vehicles%201999.pdf) (1999), pages 3, 11 and 14; a 31 t mixer in [Actuators 14, 533](https://www.mdpi.com/2076-0825/14/11/533) (2025) |
 | Air bags | [Firestone engineering manual](https://www.firestoneairide.com/content/dam/fsip/pdfs/airstroke/EMDG_Metric_2022.pdf) (2022), style 233-2 |
 | Road roughness | [ISO 8608](https://www.iso.org/standard/71202.html) |
 | How alike the two wheel tracks are | Kamash and Robson, [Journal of Sound and Vibration 54](https://doi.org/10.1016/0022-460X(77)90412-6) (1977) |
@@ -100,7 +101,7 @@ Sizes and masses are not repeated here. They come from the files that also draw 
 No source gave these, so they are chosen and marked as assumptions in the code.
 
 - **Drum:** the give of the oil, the motor's slip and efficiency, and the drum's own inertia.
-- **Truck:** how the empty weight is spread, the masses of the front and lifting axles, some spring spacings and rubber stops, and the hardest braking.
+- **Truck:** how the empty weight is spread, the masses of the front and lifting axles, some spring spacings and rubber stops, the hardest braking, and how fast a truck that is put on the road is brought to rest before it sets out.
 - **Crane:** the acceleration of the trolley and the hoist, all jerks, damping in the rope, friction in the swivel, and how the operator follows a swing.
 - **Boom:** how quickly the joints reach full speed. The damping is a value inside the published range.
 - **Kiln bed:** how springy a knock is, the friction, and the resistance to rolling. The last two are set together so that the rolling bed leans at the 36 degrees the kiln model uses; that lean is an input, not a finding.
@@ -108,11 +109,11 @@ No source gave these, so they are chosen and marked as assumptions in the code.
 ## What is left out
 
 - **Drum:** flow along the drum. The page shows each station the same flow, at its own blade's phase.
-- **Truck:** sideslip, the wheels' spin, and the bend of the chassis.
+- **Truck:** sideslip, the wheels' spin, the bend of the chassis, and the free play that springs have between being pressed and being pulled.
 - **Bridge:** the truck's own mass, which only presses on the bridge and does not swing with it.
 - **Crane:** the give of the jib and mast, and the swing of the load under the hook block.
 - **Boom:** sway out of its plane, the give of the truck on its legs, and the swing of the end hose.
-- **Kiln bed:** air, dust, heat and sticking. The grains are softer than clinker, which allows longer steps.
+- **Kiln bed:** air, dust, heat and sticking. The grains are softer than clinker, which allows longer steps. Their stiffness follows from the depth of the bed, so that at rest the deepest overlap by one to three hundredths of their size.
 - **Slump cone:** the lifting of the mould, which is gone at once, and the stones.
 
 ## Reading the speed figures

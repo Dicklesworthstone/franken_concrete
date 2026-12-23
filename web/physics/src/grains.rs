@@ -14,7 +14,7 @@
 //! square to it, `z` to the viewer, whose side of the shell goes down.
 //!
 //! The grains are softer than clinker, which keeps the steps long; at rest the
-//! deepest overlap by about a hundredth of their size. Air, dust, heat and
+//! deepest overlap by one to three hundredths of their size. Air, dust, heat and
 //! sticking are left out.
 
 const G: f64 = 9.806_65;
@@ -38,7 +38,14 @@ const COATING: [f64; 2] = [1.0, 1.0];
 /// Sideways stiffness against head-on stiffness, inside the 2/3 to 1 of Mindlin.
 const SIDEWAYS: f64 = 0.8;
 /// Steps in the shortest knock.
-const STEPS_A_KNOCK: f64 = 22.0;
+const STEPS_A_KNOCK: f64 = 18.0;
+/// How far apart grains may be and still be on a list, in radii of the smallest.
+/// A wider margin makes longer lists, a narrower one more of them.
+const MARGIN: f64 = 0.7;
+/// Shelves for the pairs that do not touch yet, by the gap between them.
+const SHELVES: usize = 8;
+/// The rows of cells that touch a cell's own and come after it, as steps in y and z.
+const AHEAD: [(usize, isize); 4] = [(0, 1), (1, -1), (1, 0), (1, 1)];
 /// Below this rate the rolling torque fades out [rad/s].
 const ROLL_RATE: f64 = 0.3;
 /// Most grains a slice may hold: `MAX_GRAINS` in `src/models/kiln-bed.ts`.
@@ -64,6 +71,16 @@ fn cross(a: V3, b: V3) -> V3 {
         a[2] * b[0] - a[0] * b[2],
         a[0] * b[1] - a[1] * b[0],
     ]
+}
+
+/// The short way round a slice that runs on into itself.
+fn short_way(mut d: V3, length: f64) -> V3 {
+    if d[0] > 0.5 * length {
+        d[0] -= length;
+    } else if d[0] < -0.5 * length {
+        d[0] += length;
+    }
+    d
 }
 
 /// Numbers from a seed (Marsaglia's xorshift64*), so that a run can be repeated.
@@ -92,13 +109,33 @@ pub struct Slice {
     pub seed: u64,
 }
 
-/// Two grains near enough to touch before the list is made again, and how far
-/// their sideways spring is wound.
+/// Two grains that touch, or have touched since the list was made.
 #[derive(Clone, Copy)]
 struct Pair {
     i: u32,
     j: u32,
+    /// Sum of their radii, and the radius that rolling resistance works at [m].
+    both: f64,
+    arm: f64,
+    damper: Damper,
+    /// How far their sideways spring is wound.
     wound: V3,
+}
+
+/// Two grains that may touch before the list is made again.
+#[derive(Clone, Copy)]
+struct Near {
+    i: u32,
+    j: u32,
+    both: f64,
+}
+
+/// A grain as the list looks at it, next to the others of its cell.
+#[derive(Clone, Copy)]
+struct Spot {
+    at: V3,
+    radius: f64,
+    i: u32,
 }
 
 pub struct Bed {
@@ -115,7 +152,9 @@ pub struct Bed {
     /// Sideways spring of each grain on the wall.
     wall: Vec<V3>,
     pairs: Vec<Pair>,
-    /// How far apart grains may be and still be on the list, and how much of
+    /// Pairs on shelf `k` were at least `k / SHELVES` of the margin apart.
+    near: [Vec<Near>; SHELVES],
+    /// How far apart grains may be and still be on a list, and how much of
     /// that they can have used up [m].
     skin: f64,
     used: f64,
@@ -129,11 +168,33 @@ pub struct Bed {
     pub time: f64,
 }
 
+/// The dashpot between two bodies.
+#[derive(Clone, Copy)]
+struct Damper {
+    loss: f64,
+    /// Share of the push that is left when the dashpot works at the speed in
+    /// the middle of the step instead of at its start. Without it a knock gives
+    /// back less the longer the steps are.
+    ease: f64,
+}
+
+impl Damper {
+    /// For a knock in which this mass moves: of two grains, the product of
+    /// their masses over the sum. `loss` is the dashpot for 1 kg.
+    fn new(mass: f64, loss: f64, dt: f64) -> Self {
+        let root = mass.sqrt();
+        Self {
+            loss: loss * root,
+            ease: 1.0 / (1.0 + 0.5 * loss * dt / root),
+        }
+    }
+}
+
 /// What two bodies at a point do to each other: the force and the rolling
 /// torque on the first, and the new sideways spring.
 struct Knock {
     stiff: f64,
-    loss: f64,
+    damper: Damper,
     grip: f64,
     rolling: f64,
 }
@@ -143,18 +204,19 @@ impl Knock {
     /// second's surface over the first's, `roll` the first's spin less the second's.
     fn force(&self, deep: f64, n: V3, past: V3, roll: V3, arm: f64, wound: &mut V3, dt: f64) -> (V3, V3) {
         let closing = dot(past, n);
-        let press = (self.stiff * deep - self.loss * closing).max(0.0);
+        let press = (self.stiff * deep - self.damper.loss * closing).max(0.0) * self.damper.ease;
         let slide = sub(past, times(n, closing));
         // The spring turns with the contact, then winds on.
         let mut w = sub(*wound, times(n, dot(*wound, n)));
         w = add(w, times(slide, dt));
         let stiff = SIDEWAYS * self.stiff;
-        let loss = SIDEWAYS.sqrt() * self.loss;
+        let loss = SIDEWAYS.sqrt() * self.damper.loss;
         let mut pull = add(times(w, stiff), times(slide, loss));
-        let size = dot(pull, pull).sqrt();
+        let square = dot(pull, pull);
         let most = self.grip * press;
-        if size > most {
-            pull = times(pull, if size > 0.0 { most / size } else { 0.0 });
+        // Most contacts hold, so the root is taken only where one slips.
+        if square > most * most {
+            pull = times(pull, most / square.sqrt());
             // Slipping: the spring keeps only what friction can hold.
             let wide = dot(w, w).sqrt() * stiff;
             if wide > most {
@@ -162,8 +224,9 @@ impl Knock {
             }
         }
         *wound = w;
-        let rate = dot(roll, roll).sqrt();
-        let torque = times(roll, -self.rolling * arm * press / rate.max(ROLL_RATE));
+        let fast = dot(roll, roll);
+        let rate = if fast > ROLL_RATE * ROLL_RATE { fast.sqrt() } else { ROLL_RATE };
+        let torque = times(roll, -self.rolling * arm * press / rate);
         (add(times(n, -press), pull), torque)
     }
 }
@@ -228,10 +291,10 @@ impl Bed {
         }
 
         // Stiff enough that the weight of the bed presses the lowest grains together by
-        // about a hundredth of their size. A bed is about a third of the radius deep.
+        // about a hundredth of their size.
         let heavy = DENSITY * 4.0 / 3.0 * PI * large.powi(3);
         let light = DENSITY * 4.0 / 3.0 * PI * small.powi(3);
-        let layers = 0.35 * slice.radius / (2.0 * large);
+        let layers = depth(slice.fill) * slice.radius / (2.0 * large);
         let stiff = heavy * G * layers / (0.02 * large);
         let knock = PI * (0.5 * light / stiff).sqrt();
         let lean = (1.0 + slice.slope * slice.slope).sqrt();
@@ -244,7 +307,9 @@ impl Bed {
             coat: COATING,
             wall: vec![[0.0; 3]; count],
             pairs: Vec::new(),
-            skin: 0.35 * small,
+            near: Default::default(),
+            // Never more than this, so that the slice is at least three cells long.
+            skin: (MARGIN * small).min(0.6 * large),
             used: f64::INFINITY,
             at,
             radius,
@@ -280,139 +345,220 @@ impl Bed {
         &self.radius
     }
 
-    /// Spring and dashpot for two masses that meet.
-    fn knock(&self, mass: f64, [grip, rolling]: [f64; 2]) -> Knock {
-        Knock {
-            stiff: self.stiff,
-            loss: self.loss * mass.sqrt(),
-            grip,
-            rolling,
+    /// Two grains that have just met.
+    fn pair(&self, i: u32, j: u32) -> Pair {
+        let [a, b] = [i as usize, j as usize];
+        let (ri, rj) = (self.radius[a], self.radius[b]);
+        let (mi, mj) = (self.mass[a], self.mass[b]);
+        Pair {
+            i,
+            j,
+            both: ri + rj,
+            arm: ri * rj / (ri + rj),
+            damper: Damper::new(mi * mj / (mi + mj), self.loss, self.dt),
+            wound: [0.0; 3],
         }
     }
 
-    /// Lists every two grains that could touch before the skin is used up. The
-    /// sideways springs of old pairs are carried over.
+    /// Lists every two grains that could touch before the margin is used up:
+    /// those that touch now, with the sideways springs they had, and the others
+    /// on shelves by their gap.
     fn list(&mut self) {
-        let mut old = core::mem::take(&mut self.pairs);
-        old.retain(|p| p.wound != [0.0; 3]);
-        old.sort_unstable_by_key(|p| (p.i, p.j));
-        let reach = 2.0 * self.slice.grains[1] + self.skin;
-        let long = ((self.slice.length / reach) as usize).max(1);
-        let wide = ((2.0 * self.slice.radius / reach) as usize).max(1);
-        let cell = |p: V3| {
-            let x = ((p[0] / self.slice.length * long as f64) as usize).min(long - 1);
-            let [y, z] = [1_usize, 2].map(|k| {
-                (((p[k] / self.slice.radius + 1.0) * 0.5 * wide as f64).max(0.0) as usize).min(wide - 1)
-            });
-            [x, y, z]
+        let Slice { radius, length, grains, .. } = self.slice;
+        let reach = 2.0 * grains[1] + self.skin;
+        let long = (length / reach) as usize;
+        let wide = (2.0 * radius / reach) as usize;
+        let cell = |p: &V3| {
+            let x = ((p[0] / length * long as f64) as usize).min(long - 1);
+            let [y, z] = [p[1], p[2]].map(|v| (((v / radius + 1.0) * 0.5 * wide as f64).max(0.0) as usize).min(wide - 1));
+            (y * wide + z) * long + x
         };
-        let index = |c: [usize; 3]| (c[1] * wide + c[2]) * long + c[0];
-        let mut first = vec![u32::MAX; long * wide * wide];
-        let mut next = vec![u32::MAX; self.at.len()];
-        for i in 0..self.at.len() {
-            let c = index(cell(self.at[i]));
-            next[i] = first[c];
-            first[c] = i as u32;
+        // The grains sorted by cell: cell `c` has the spots from `first[c]` to `first[c + 1]`.
+        let homes: Vec<usize> = self.at.iter().map(cell).collect();
+        let mut first = vec![0_usize; long * wide * wide + 1];
+        for h in &homes {
+            first[*h] += 1;
         }
-        let mut found = Vec::with_capacity(old.capacity());
-        for i in 0..self.at.len() {
-            let [x, y, z] = cell(self.at[i]);
-            for dy in y.saturating_sub(1)..=(y + 1).min(wide - 1) {
-                for dz in z.saturating_sub(1)..=(z + 1).min(wide - 1) {
-                    for dx in 0..3 {
-                        let cx = (x + long + dx - 1) % long;
-                        let mut j = first[index([cx, dy, dz])];
-                        while j != u32::MAX {
-                            if (j as usize) < i {
-                                let d = self.between(j as usize, i);
-                                let near = self.radius[i] + self.radius[j as usize] + self.skin;
-                                if dot(d, d) < near * near {
-                                    found.push(Pair { i: j, j: i as u32, wound: [0.0; 3] });
+        let mut sum = 0;
+        for f in &mut first {
+            sum += *f;
+            *f = sum;
+        }
+        let mut spots = vec![Spot { at: [0.0; 3], radius: 0.0, i: 0 }; homes.len()];
+        for (i, h) in homes.iter().enumerate().rev() {
+            first[*h] -= 1;
+            spots[first[*h]] = Spot { at: self.at[i], radius: self.radius[i], i: i as u32 };
+        }
+
+        // The old pairs of each first grain, chained from the last one back.
+        let old = core::mem::take(&mut self.pairs);
+        let mut last = vec![u32::MAX; homes.len()];
+        let mut before = vec![u32::MAX; old.len()];
+        for (k, p) in old.iter().enumerate() {
+            before[k] = core::mem::replace(&mut last[p.i as usize], k as u32);
+        }
+
+        let mut pairs = Vec::with_capacity(old.len());
+        let mut near = core::mem::take(&mut self.near);
+        near.iter_mut().for_each(Vec::clear);
+        for c in 0..long * wide * wide {
+            let [from, to] = [first[c], first[c + 1]];
+            if from == to {
+                continue;
+            }
+            // What lies ahead of this cell: the next one in its row, and three in each of the
+            // rows after it. So every two cells that touch are looked at once.
+            let [x, z, y] = [c % long, c / long % wide, c / long / wide];
+            let mut runs = [[0_usize; 2]; 9];
+            let mut count = 0;
+            let mut ahead = |row: usize, a: usize, b: usize| {
+                let run = [first[row + a], first[row + b + 1]];
+                if run[0] < run[1] {
+                    runs[count] = run;
+                    count += 1;
+                }
+            };
+            let next = if x + 1 < long { x + 1 } else { 0 };
+            ahead(c - x, next, next);
+            for (up, over) in AHEAD {
+                let (y, z) = (y + up, z.wrapping_add_signed(over));
+                if y >= wide || z >= wide {
+                    continue;
+                }
+                let row = (y * wide + z) * long;
+                ahead(row, x.saturating_sub(1), (x + 1).min(long - 1));
+                if x == 0 {
+                    ahead(row, long - 1, long - 1);
+                } else if x == long - 1 {
+                    ahead(row, 0, 0);
+                }
+            }
+            for s in from..to {
+                let a = spots[s];
+                for k in 0..=count {
+                    let [start, end] = if k == 0 { [s + 1, to] } else { runs[k - 1] };
+                    for b in &spots[start..end] {
+                        let d = short_way(sub(b.at, a.at), length);
+                        let both = a.radius + b.radius;
+                        let square = dot(d, d);
+                        if square >= (both + self.skin) * (both + self.skin) {
+                            continue;
+                        }
+                        let (i, j) = (a.i.min(b.i), a.i.max(b.i));
+                        if square < both * both {
+                            let mut pair = self.pair(i, j);
+                            let mut o = last[i as usize];
+                            while let Some(p) = old.get(o as usize) {
+                                if p.j == j {
+                                    pair.wound = p.wound;
+                                    break;
                                 }
+                                o = before[o as usize];
                             }
-                            j = next[j as usize];
+                            pairs.push(pair);
+                        } else {
+                            let shelf = (square.sqrt() - both) / self.skin * SHELVES as f64;
+                            near[(shelf as usize).min(SHELVES - 1)].push(Near { i, j, both });
                         }
                     }
                 }
             }
         }
-        found.sort_unstable_by_key(|p| (p.i, p.j));
-        let mut o = 0;
-        for p in &mut found {
-            while o < old.len() && (old[o].i, old[o].j) < (p.i, p.j) {
-                o += 1;
-            }
-            if o < old.len() && (old[o].i, old[o].j) == (p.i, p.j) {
-                p.wound = old[o].wound;
-            }
-        }
-        self.pairs = found;
+        self.pairs = pairs;
+        self.near = near;
         self.used = 0.0;
     }
 
     /// From grain `i` to grain `j`, the short way round the slice.
     fn between(&self, i: usize, j: usize) -> V3 {
-        let mut d = sub(self.at[j], self.at[i]);
-        let long = self.slice.length;
-        if d[0] > 0.5 * long {
-            d[0] -= long;
-        } else if d[0] < -0.5 * long {
-            d[0] += long;
-        }
-        d
+        short_way(sub(self.at[j], self.at[i]), self.slice.length)
     }
 
-    /// Forces and torques on every grain with the shell turning at `rate`.
-    fn load(&mut self, rate: f64) {
-        for i in 0..self.at.len() {
-            self.push[i] = times(self.gravity, self.mass[i]);
-            self.twist[i] = [0.0; 3];
+    /// Moves the pairs that have met since the last step from their shelves to
+    /// the list of those that touch.
+    fn meet(&mut self) {
+        let mut near = core::mem::take(&mut self.near);
+        for (k, shelf) in near.iter_mut().enumerate() {
+            // Not enough of the margin is used up for these to have met.
+            if self.used <= k as f64 / SHELVES as f64 * self.skin {
+                break;
+            }
+            let mut o = 0;
+            while let Some(&p) = shelf.get(o) {
+                let d = self.between(p.i as usize, p.j as usize);
+                if dot(d, d) < p.both * p.both {
+                    let pair = self.pair(p.i, p.j);
+                    self.pairs.push(pair);
+                    shelf.swap_remove(o);
+                } else {
+                    o += 1;
+                }
+            }
         }
-        let mut pairs = core::mem::take(&mut self.pairs);
-        for p in &mut pairs {
+        self.near = near;
+    }
+
+    /// Adds the forces and torques of every touch, with the shell turning at `rate`.
+    fn load(&mut self, rate: f64) {
+        self.meet();
+        let (stiff, dt, length) = (self.stiff, self.dt, self.slice.length);
+        // Cut to one length, so that one check of an index does for all of them.
+        let count = self.at.len();
+        let (at, radius) = (&self.at[..count], &self.radius[..count]);
+        let (speed, spin) = (&self.speed[..count], &self.spin[..count]);
+        let (push, twist) = (&mut self.push[..count], &mut self.twist[..count]);
+        for p in &mut self.pairs {
             let (i, j) = (p.i as usize, p.j as usize);
-            let d = self.between(i, j);
-            let (ri, rj) = (self.radius[i], self.radius[j]);
+            let d = short_way(sub(at[j], at[i]), length);
             let square = dot(d, d);
-            if square >= (ri + rj) * (ri + rj) {
+            if square >= p.both * p.both {
                 p.wound = [0.0; 3];
                 continue;
             }
             let apart = square.sqrt().max(1e-9);
             let n = times(d, 1.0 / apart);
-            let deep = ri + rj - apart;
-            let (mi, mj) = (self.mass[i], self.mass[j]);
-            let past = sub(
-                sub(self.speed[j], self.speed[i]),
-                cross(add(times(self.spin[i], ri), times(self.spin[j], rj)), n),
-            );
-            let knock = self.knock(mi * mj / (mi + mj), [GRIP, ROLLING]);
-            let roll = sub(self.spin[i], self.spin[j]);
-            let (f, t) = knock.force(deep, n, past, roll, ri * rj / (ri + rj), &mut p.wound, self.dt);
-            self.push[i] = add(self.push[i], f);
-            self.push[j] = sub(self.push[j], f);
+            let (ri, rj) = (radius[i], radius[j]);
+            let past = sub(sub(speed[j], speed[i]), cross(add(times(spin[i], ri), times(spin[j], rj)), n));
+            let knock = Knock {
+                stiff,
+                damper: p.damper,
+                grip: GRIP,
+                rolling: ROLLING,
+            };
+            let roll = sub(spin[i], spin[j]);
+            let (f, t) = knock.force(p.both - apart, n, past, roll, p.arm, &mut p.wound, dt);
+            push[i] = add(push[i], f);
+            push[j] = sub(push[j], f);
             let turn = cross(n, f);
-            self.twist[i] = add(self.twist[i], add(times(turn, ri), t));
-            self.twist[j] = add(self.twist[j], sub(times(turn, rj), t));
+            twist[i] = add(twist[i], add(times(turn, ri), t));
+            twist[j] = add(twist[j], sub(times(turn, rj), t));
         }
-        self.pairs = pairs;
-        for i in 0..self.at.len() {
-            let (p, r) = (self.at[i], self.radius[i]);
-            let out = p[1].hypot(p[2]);
-            let deep = out + r - self.slice.radius;
-            if deep <= 0.0 {
-                self.wall[i] = [0.0; 3];
+
+        let [grip, rolling] = self.coat;
+        let (mass, wall) = (&self.mass[..count], &mut self.wall[..count]);
+        for i in 0..count {
+            let (p, r) = (at[i], radius[i]);
+            let room = self.slice.radius - r;
+            let square = p[1] * p[1] + p[2] * p[2];
+            if square <= room * room {
+                wall[i] = [0.0; 3];
                 continue;
             }
+            let out = square.sqrt();
             let n = [0.0, p[1] / out, p[2] / out];
             // The shell's surface turns from +y towards +z.
             let shell = times([0.0, -n[2], n[1]], rate * self.slice.radius);
-            let past = sub(sub(shell, self.speed[i]), cross(times(self.spin[i], r), n));
-            let knock = self.knock(self.mass[i], self.coat);
-            let roll = sub(self.spin[i], [rate, 0.0, 0.0]);
-            let (f, t) = knock.force(deep, n, past, roll, r, &mut self.wall[i], self.dt);
-            self.push[i] = add(self.push[i], f);
-            self.twist[i] = add(self.twist[i], add(times(cross(n, f), r), t));
+            let past = sub(sub(shell, speed[i]), cross(times(spin[i], r), n));
+            let knock = Knock {
+                stiff,
+                damper: Damper::new(mass[i], self.loss, dt),
+                grip,
+                rolling,
+            };
+            let roll = sub(spin[i], [rate, 0.0, 0.0]);
+            let (f, t) = knock.force(out - room, n, past, roll, r, &mut wall[i], dt);
+            push[i] = add(push[i], f);
+            twist[i] = add(twist[i], add(times(cross(n, f), r), t));
         }
     }
 
@@ -429,7 +575,7 @@ impl Bed {
             self.tick(rate);
         }
         let most = self.slice.radius + self.slice.grains[1];
-        if self.at.iter().any(|p| !(p[0].is_finite() && p[1].hypot(p[2]) < most)) {
+        if self.at.iter().any(|p| !(p[0].is_finite() && p[1] * p[1] + p[2] * p[2] < most * most)) {
             return Err("A grain has gone through the shell".into());
         }
         Ok(())
@@ -441,20 +587,27 @@ impl Bed {
         }
         self.load(rate);
         let (dt, long) = (self.dt, self.slice.length);
+        let fall = times(self.gravity, dt);
+        let count = self.at.len();
+        let (radius, mass) = (&self.radius[..count], &self.mass[..count]);
+        let (at, speed, spin) = (&mut self.at[..count], &mut self.speed[..count], &mut self.spin[..count]);
+        let (push, twist) = (&mut self.push[..count], &mut self.twist[..count]);
         let mut fast = 0.0_f64;
-        for i in 0..self.at.len() {
-            let m = self.mass[i];
-            let turn = 0.4 * m * self.radius[i] * self.radius[i];
-            self.speed[i] = add(self.speed[i], times(self.push[i], dt / m));
-            self.spin[i] = add(self.spin[i], times(self.twist[i], dt / turn));
-            let mut p = add(self.at[i], times(self.speed[i], dt));
+        for i in 0..count {
+            let m = mass[i];
+            let turn = 0.4 * m * radius[i] * radius[i];
+            speed[i] = add(speed[i], add(times(push[i], dt / m), fall));
+            spin[i] = add(spin[i], times(twist[i], dt / turn));
+            push[i] = [0.0; 3];
+            twist[i] = [0.0; 3];
+            let mut p = add(at[i], times(speed[i], dt));
             if p[0] < 0.0 {
                 p[0] += long;
             } else if p[0] >= long {
                 p[0] -= long;
             }
-            self.at[i] = p;
-            fast = fast.max(dot(self.speed[i], self.speed[i]));
+            at[i] = p;
+            fast = fast.max(dot(speed[i], speed[i]));
         }
         // Two grains can close at twice the speed of the fastest.
         self.used += 2.0 * fast.sqrt() * dt;
@@ -491,13 +644,28 @@ impl Bed {
         for p in &self.pairs {
             let (i, j) = (p.i as usize, p.j as usize);
             let d = self.between(i, j);
-            let deep = self.radius[i] + self.radius[j] - dot(d, d).sqrt();
+            let deep = p.both - dot(d, d).sqrt();
             if deep > 0.0 {
                 sum += 0.5 * self.stiff * (deep * deep + SIDEWAYS * dot(p.wound, p.wound));
             }
         }
         sum
     }
+}
+
+/// Depth of a flat bed that fills this share of a bore, in radii of the bore.
+fn depth(fill: f64) -> f64 {
+    // Half the angle that the bed takes up, seen from the bore's middle.
+    let (mut low, mut high) = (0.0, PI);
+    for _ in 0..60 {
+        let half = 0.5 * (low + high);
+        if half - half.sin() * half.cos() < fill * PI {
+            low = half;
+        } else {
+            high = half;
+        }
+    }
+    1.0 - low.cos()
 }
 
 /// Share of critical damping at which two grains that meet part at `bounce` of
@@ -569,6 +737,22 @@ mod tests {
         assert!((b.speed[0][0] + b.speed[1][0]).abs() < 1e-12);
     }
 
+    /// Where in a step two grains meet must not matter much, and not at all on the mean.
+    #[test]
+    fn knocks_give_back_their_share_on_the_mean() {
+        let mut all = Vec::new();
+        for k in 0..20 {
+            let mut b = bare(&[[0.3, 0.0, 0.0], [0.42 + 7e-4 * f64::from(k), 0.0, 0.0]], 0.05);
+            b.speed = vec![[0.5, 0.0, 0.0], [-0.5, 0.0, 0.0]];
+            b.step(0.2, 0.0).unwrap();
+            all.push(b.speed[1][0] - b.speed[0][0]);
+        }
+        let mean = all.iter().sum::<f64>() / 20.0;
+        println!("20 knocks give back {mean:.4} on the mean, against {BOUNCE}: {all:.3?}");
+        assert!((mean / BOUNCE - 1.0).abs() < 0.02);
+        assert!(all.iter().all(|v| (v / BOUNCE - 1.0).abs() < 0.1));
+    }
+
     /// One grain let go on a smooth shell that stands still rolls down it: a ball that does not
     /// slip gains 5/7 of the slope's pull, less what rolling costs it.
     #[test]
@@ -638,6 +822,83 @@ mod tests {
         println!("{} grains lean {mean:.1} degrees ({low:.1} to {high:.1}); deepest overlap {:.1} %", b.count(), 1e2 * deepest);
         assert!((mean - 36.0).abs() < 2.0);
         assert!(deepest < 0.1);
+    }
+
+    /// Every two grains that touch are on the list, once.
+    #[test]
+    fn the_list_misses_no_touch() {
+        let mut b = Bed::new(slice()).unwrap();
+        b.step(2.0, RATE).unwrap();
+        let (mut lists, mut most) = (0, 0);
+        for _ in 0..200 {
+            let mut touch = Vec::new();
+            for i in 0..b.count() {
+                for j in i + 1..b.count() {
+                    let d = b.between(i, j);
+                    let both = b.radius[i] + b.radius[j];
+                    if dot(d, d) < both * both {
+                        touch.push((i as u32, j as u32));
+                    }
+                }
+            }
+            let used = b.used;
+            b.tick(RATE);
+            lists += usize::from(b.used < used);
+            most = most.max(touch.len());
+            let mut listed: Vec<_> = b.pairs.iter().map(|p| (p.i, p.j)).collect();
+            listed.sort_unstable();
+            assert!(listed.windows(2).all(|w| w[0] != w[1]), "a pair is listed twice");
+            assert!(touch.iter().all(|t| listed.binary_search(t).is_ok()), "a touch is not listed");
+        }
+        println!("{lists} lists in 200 steps, up to {most} touch");
+        assert!(lists > 1 && most > b.count());
+    }
+
+    #[test]
+    fn the_springs_suit_the_depth_of_the_bed() {
+        assert!((depth(0.5) - 1.0).abs() < 1e-9);
+        for fill in [0.03, 0.06, 0.12] {
+            // The share of the circle that a cap of this height cuts off.
+            let d = depth(fill);
+            let cap = (1.0 - d).acos() - (1.0 - d) * (d * (2.0 - d)).sqrt();
+            assert!((cap / PI - fill).abs() < 1e-9);
+
+            let b = Bed::new(Slice { fill, ..slice() }).unwrap();
+            let mut deep: Vec<f64> = b
+                .pairs
+                .iter()
+                .map(|p| {
+                    let d = b.between(p.i as usize, p.j as usize);
+                    1.0 - dot(d, d).sqrt() / p.both
+                })
+                .filter(|d| *d > 0.0)
+                .collect();
+            deep.sort_by(f64::total_cmp);
+            let deep = deep[deep.len() * 99 / 100];
+            println!("{:.0} % full, {} grains at rest: 99 of 100 overlaps are under {:.2} %", 1e2 * fill, b.count(), 1e2 * deep);
+            assert!((0.005..0.025).contains(&deep));
+        }
+    }
+
+    /// The slice behind the page's "nodules" stays within reach of a slow computer. This counts
+    /// the work, because time depends on what else the machine is doing.
+    #[test]
+    fn the_nodules_on_the_page_ask_for_little() {
+        let mut b = Bed::new(Slice { length: 1.1, fill: 0.06, grains: [0.03, 0.05], ..slice() }).unwrap();
+        b.step(4.0, RATE).unwrap();
+        let steps = (1.0 / b.dt).round() as usize;
+        let (mut lists, mut pairs) = (0, 0);
+        for _ in 0..steps {
+            let used = b.used;
+            b.tick(RATE);
+            lists += usize::from(b.used < used);
+            pairs += b.pairs.len();
+        }
+        let each = pairs as f64 / (steps * b.count()) as f64;
+        println!("{} grains: {steps} steps and {lists} lists a second, {each:.2} pairs a step for each grain", b.count());
+        assert!(steps < 4_000);
+        assert!(lists < 400);
+        assert!(each < 1.6);
     }
 
     #[test]
