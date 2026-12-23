@@ -266,9 +266,9 @@ there yet.
 - **Air.** Air depends on admixture compatibility, temperature, mixing, transit and hold (B2 §6.5). Entrained air
   changes density and yield, not the water ledger. Fresh air percentage is process control; hardened air-void spacing
   (L̄ ≤ 0.008 in, FACT[U], R7 §3.g) is a different measurand and is never inferred from it (196).
-- **Weather.** Hot-weather precaution uses Uno's evaporation form (FACT[U]): 0.606 kg/m²/h at 25 °C, RH 50% and
-  16 km/h wind, against the 1.0 kg/m²/h threshold (R7-E110). Cold-weather placement minima by least dimension are
-  FACT[U] (R7 §3.g). Both are BL-C2a rules, not truth.
+- **Weather.** Hot-weather precaution uses Menzel's evaporation equation (§44.25): 0.595 kg/m²/h at 25 °C, RH 50%
+  and 16 km/h wind, against the 1.0 kg/m²/h threshold. Uno's form (FACT[U], R7-E110) gives 0.606. Cold-weather
+  placement minima by least dimension are FACT[U] (R7 §3.g). Both are BL-C2a rules, not truth.
 - **Yield.** yd³ = mass / density / 0.764554858 (B2 §6.8); with pcf, yd³ = lb / pcf / 27. KA-CON-23 (R2:655),
   corrected (GPR D11): a 39,500-lb batch is 10.0202943 yd³ at 146 pcf and 9.8848849 yd³ at 148 pcf. The yield
   difference caused by the density change is 0.1354094 yd³. The shortage against a 10.000-yd³ ticket at 148 pcf

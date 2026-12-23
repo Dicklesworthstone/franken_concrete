@@ -20,6 +20,7 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 | Which gates exist, and what must they show? | `registries/gates.toml` |
 | Which real plants does the twin know? | `archive/twin/plants.json`, built by `tools/twin/plant_table.py` |
 | Which real terminals? | `archive/twin/terminals.json`, built by `tools/twin/terminal_table.py` |
+| What weather did each plant have? | `archive/twin/weather.json`, built by `tools/twin/weather_table.py` |
 | What was captured, when, and what was lost? | `archive/first-print/MANIFEST.jsonl` |
 
 ## Decisions by the owner
@@ -28,8 +29,8 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 - **Licence.** asupersync and the franken suite are the owner's own, so their licence rider places no condition on this
   project (IR-13, 2026-11-29).
 - **The toy loop may start before the M0 exit** (OPEN-LOOP-01, 2026-12-22). It stays `ToyFixture` and earns no receipt.
-- **The twin gets real physics from FrankenSim and real data from real sources** (2026-12-22): §44.13, §44.17, §44.23
-  and §44.24.
+- **The twin gets real physics from FrankenSim and real data from real sources** (2026-12-22): §44.13, §44.17 and
+  §44.23 to §44.25.
 
 ## Waiting for the owner
 
