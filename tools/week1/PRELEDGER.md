@@ -277,6 +277,37 @@ latest, and the cutoff is 15 days after the target quarter ends ("Q+15d").
 Recorded on 2026-12-01: the 2026-12-01 captures give 83 facilities through 2026-Q3, and all 83 qualify. Target
 2026-Q4, cutoff 2027-01-15T00:00Z, 166 rows, all witnessed.
 
+## RL-CON-BID-01 (Caltrans bids)
+
+`bids_preledger.py` writes the first of the plan's three IW-11 lanes. It forecasts what California's highway agency
+will pay for concrete in place next month, compared with what it paid in the past year for the same item in jobs of
+about the same size. There are six groups of items: structures, pavement, bases, minor structures, slopes and
+ditches, and curbs and sidewalks. The script's header gives the exact rule.
+
+Both protocols state a range, unlike the other lanes, whose baselines are single points:
+- the baseline says "no change", give or take the usual miss;
+- the candidate shifts that by half of what all groups drifted in the last six months.
+
+On past months the candidate won by 1.2%, 1.9 standard errors, as the best of eight rules tried. It may well show
+nothing. A test specification (α = 0.025/3) is not sealed for this lane, so nothing it does counts as skill yet.
+
+Once a month, after about the 18th, one capture serves both the next registration and the outcome of the month that
+ended 45 days ago:
+
+```bash
+python3 -I tools/week1/bids_preledger.py fetch FOLDER --target 2027-02     # a new folder outside the repository
+python3 -I tools/week1/bids_preledger.py keep FOLDER                       # prints the snapshot's SHA-256
+python3 -I tools/week1/bids_preledger.py record --target 2027-02 --snapshot SHA archive/forecasts/rl-con-bid-01.jsonl
+python3 -I tools/week1/bids_preledger.py stamp archive/forecasts/rl-con-bid-01.jsonl
+python3 -I tools/week1/settle.py record rl-con-bid-01 2027-01              # from March 18, 2027
+python3 -I tools/week1/forecast_lanes.py --write
+```
+
+The script has its own `stamp`, because `witness.py` is part of the primary lanes' version digest and stays as it is.
+
+Recorded on 2026-12-23: 61 pages with 4,770 rows since 2021. Target January 2027, cutoff 2027-01-01T00:00Z, 12 rows,
+all witnessed.
+
 ## Witness each registration (RFC 3161)
 
 The owner chose an RFC 3161 timestamp authority for OPEN-FCST-1 on 2026-12-01 (`registries/owner_decisions.toml`). `witness.py` sends each registration's SHA-256 to the TSA as the message imprint, with a random nonce. Only that digest leaves the machine. It checks the signed token at once and appends it to `<tape>.witness.jsonl` beside the tape:
@@ -308,7 +339,7 @@ The first rule compared `recorded_at` with t_hi itself. The ready-mix batch was 
 python3 -I -S tools/week1/anchor_gate.py      # one JSON receipt; cargo run -p xtask -- check-anchor records it
 ```
 
-`anchor_gate.py` replays all six registration tapes and checks every token again. It counts a registration only by the rule above, and each lane's count must equal `lanes.json`'s `witnessed_before_cutoff`: 392 of 392 on 2026-12-02. It then plants five backdates into a copy of each tape, 30 in all. PX-FCST-01 says a backdated registration claims a time before its cutoff but was made after it:
+`anchor_gate.py` replays every registration tape and checks every token again. It counts a registration only by the rule above, and each lane's count must equal `lanes.json`'s `witnessed_before_cutoff`: 392 of 392 on 2026-12-02. It then plants five backdates into a copy of each tape, 35 in all. PX-FCST-01 says a backdated registration claims a time before its cutoff but was made after it:
 
 | Vector | What the copy holds | Defense | Verdict |
 | --- | --- | --- | --- |

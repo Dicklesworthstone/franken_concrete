@@ -32,6 +32,8 @@ What decides the edition, per publisher:
   the report absent at or after the cutoff.
 - MSHA: the first hours file captured after the cutoff that holds the facility's row, by the registered rule. The
   file's own date must not precede the cutoff.
+- Caltrans: the first capture asked for 45 days or more after the month's end. `printed` shows the price of the middle
+  bid and what the registered input says its like cost.
 
 `record` appends the final statuses to archive/forecasts/settlements/TAPE.jsonl with the clock it ran at. `verify`
 recomputes each recorded row from the evidence that existed at that clock. `--replay` prints the batch for
@@ -52,6 +54,7 @@ import zipfile
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bids_preledger as bids
 import c30_preledger as c30
 import capture
 import mis_poll
@@ -61,6 +64,7 @@ import ppi_panel
 import statcan_preledger as statcan
 import witness
 
+bids.join(witness)
 mis = mis_poll.mis
 pl = mis.pl
 FORECASTS = pl.ROOT / "archive/forecasts"
@@ -73,6 +77,7 @@ PROTOCOLS = {
     "RL-CON-01": (mis.EMPIRICAL, mis.PERSISTENCE), "RL-CON-02": (mis.EMPIRICAL, mis.PERSISTENCE),
     "RL-CON-03": (pl.EMPIRICAL, pl.SEASONAL), "RL-CON-04": (c30.EMPIRICAL, c30.ZERO),
     "RL-CON-07": (statcan.EMPIRICAL, statcan.PERSISTENCE), "RL-CON-08": (msha.EMPIRICAL, msha.PERSISTENCE),
+    bids.LANE: (bids.DRIFT, bids.ZERO),
 }
 
 
@@ -203,9 +208,11 @@ def captures(manifest, now, source, suffix=""):
     return sorted(rows, key=lambda r: (r["captured_unix_us"], r["sha256"]))
 
 
-def editions(lane, target, series, release, cut, *, root, manifest, now):
+def editions(lane, target, series, release, cut, inputs, *, root, manifest, now):
     """(eligible editions, whether only a later edition holds the target, a refusal that applies to every series)."""
     found, later = [], False
+    if lane == bids.LANE:
+        return bids.editions(target, series, inputs, root=root, manifest=manifest, now=now), False, None
     if lane == "RL-CON-03":
         rows = [r for r in captures(manifest, now, ppi.SOURCE) if r.get("lane") == lane]
         evidence, _ = ppi.original_edition(rows, target, release)
@@ -326,6 +333,7 @@ def batch(tape, target, *, forecasts=FORECASTS, rows=None, states=None):
         raise ValueError(f"{tape} registers nothing for {target}")
     lane = selected[0]["registration"]["lane"]
     source = {"RL-CON-03": ppi_panel.PPI.source, "RL-CON-04": c30.SOURCE, "RL-CON-08": msha.SOURCE,
+              bids.LANE: bids.SOURCE,
               "RL-CON-07": "CA-02" if tape.endswith("rmx") else "CA-10"}.get(lane, mis.SOURCE)
     names = {r["registration"]["series"] for r in selected}
     series = tuple(s for s in pl.SERIES if s in names) if lane == "RL-CON-03" else tuple(sorted(names))
@@ -340,7 +348,7 @@ def settle(tape, target, now, *, root=pl.ROOT, manifest=pl.MANIFEST, forecasts=F
     cut = pl.instant(registration["information_cutoff"])
     release = pl.instant(registration["posted_release_at"]) if registration["posted_release_at"] else None
     found, later, refusal = editions(design.lane, target, design.series, release, cut,
-                                     root=root, manifest=manifest, now=now)
+                                     registration["input_snapshot_sha256"], root=root, manifest=manifest, now=now)
     log = forecasts / "tape-ops/misses.jsonl"
     missed = log.is_file() and any(
         (m["tape"], m["act"], m["target"]) == (tape, "capture", target) and pl.instant(m["recorded_at"]) <= now

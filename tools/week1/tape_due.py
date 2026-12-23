@@ -17,6 +17,7 @@ Windows come from the writers' own calendars, so a date is corrected in one plac
   replaces the page.
 - `capture`, unscheduled (USGS, MSHA): no closing time exists. The act asks for a poll every 7 days until the
   publisher posts the period.
+- `capture`, Caltrans's bids: opens 45 days after the month ends. The first capture from then on settles the month.
 
 States: `NotYetPosted` (no posted release time, or a recent poll found the period absent), `Upcoming`, `Due`, `Done`,
 `Missed`. Exit 8: a missed act has no record, or a lane missed more than one act in six months. Exit 4: an act is due
@@ -41,6 +42,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import objects
+import bids_preledger as bids
 import c30_preledger as c30
 import mis_poll
 import msha_preledger as msha
@@ -48,6 +50,7 @@ import ppi_observations as ppi
 import statcan_preledger as statcan
 import witness
 
+bids.join(witness)
 mis = mis_poll.mis
 pl = mis.pl
 ROOT = pl.ROOT
@@ -126,6 +129,7 @@ LANES = (
     Scheduled("RL-CON-07", "rl-con-07-rail", "2026-11", rows_of("CA-10")),
     # The outcome is read from the first hours file captured after the cutoff that holds the quarter.
     Polled("RL-CON-08", "rl-con-08", "2026-Q4", msha.cutoff, msha.cutoff),
+    Polled(bids.LANE, "rl-con-bid-01", "2027-01", bids.cutoff, bids.readable_from),
 )
 
 
@@ -189,8 +193,13 @@ class Archive:
                     raw = statcan.load_snapshot(r["sha256"], manifest=self.manifest)[2]
                     latest = statcan.histories(raw, source)[0]
                     yield pl.instant(r["captured_at"]), lambda t, latest=latest: pl.month(t) == latest
-        elif lane.lane == "RL-CON-08":
+        elif lane.lane == bids.LANE:
             for r in self.derived:
+                if r["lane"] == bids.LANE:
+                    pages, _, (first, last) = bids.stored(r, pl.ROOT)
+                    yield min(bids.times(pages)), lambda t, a=first, z=last: a <= pl.month(t) // 12 <= z
+        elif lane.lane == "RL-CON-08":
+            for r in (r for r in self.derived if r["lane"] == lane.lane):
                 at, raw = msha.load_snapshot(r["sha256"], manifest=self.manifest)
                 latest = msha.histories(raw)[0]
                 yield at, lambda t, latest=latest: msha.quarter(t) <= latest
@@ -202,7 +211,7 @@ class Archive:
             last = max(polls, key=lambda p: p["captured_at"], default=None)
             if last is not None:
                 return pl.instant(last["captured_at"]), lambda t: t <= last["latest_listed_period"]
-        else:
+        elif lane.lane == "RL-CON-08":
             times = [pl.instant(r["captured_at"]) for r in self.rows if r.get("source_id") == msha.SOURCE]
             if times:
                 return max(times), lambda t: False  # the file's latest quarter is known only once it is extracted
@@ -257,6 +266,8 @@ def acts(evidence, now, lanes=LANES):
                 if done is None and now >= opens:
                     note = ("posted; capture it now" if listed else
                             f"no release time is posted; last poll {pl.stamp(last)[:16] if last else 'never'}")
+                    if lane.lane == bids.LANE:
+                        note = "bids_preledger.py fetch and keep; the same capture registers the next month"
                     if lane.lane == "RL-CON-08":
                         # settle.py takes the first file captured after the cutoff and refuses one dated before it.
                         note += "; first check that the file's Last-Modified date is not before the cutoff"

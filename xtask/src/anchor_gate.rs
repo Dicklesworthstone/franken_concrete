@@ -6,7 +6,7 @@
 //! [`SCRIPT`] runs under `python3 -I -S`. It replays every registration tape under `archive/forecasts` through its
 //! lane's reader and checks every RFC 3161 token again against the pinned root (`tools/week1/witness.py`). It counts a
 //! registration when `recorded_at < t_hi + 1 s <= information_cutoff`. It then plants five backdates into copies of
-//! each registration tape (six today, giving the plan's 30): no witness, a late token, a late token whose witness
+//! each registration tape (the plan's 30 were for six): no witness, a late token, a late token whose witness
 //! line claims earlier times, an on-time token borrowed from another registration, and a forged later release and
 //! cutoff. It also runs two controls per tape, which must count. The script prints one JSON receipt.
 //!

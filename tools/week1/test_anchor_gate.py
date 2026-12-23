@@ -36,9 +36,9 @@ class AnchorGateTests(unittest.TestCase):
         self.assertEqual(sum(int(c["counted"]) for c in want.values()), len(recorded))
         self.assertEqual(sum(at < "2026-12-03" for at in recorded), 392)
 
-    def test_thirty_planted_backdates_are_uncounted_and_every_control_counts(self):
+    def test_all_planted_backdates_are_uncounted_and_every_control_counts(self):
         plants, controls = self.receipt["plants"], self.receipt["controls"]
-        self.assertEqual((self.receipt["planted"], self.receipt["uncounted"]), ("30", "30"))
+        self.assertEqual((self.receipt["planted"], self.receipt["uncounted"]), ("35", "35"))  # 5 on each of 7 tapes
         lanes = sorted(self.receipt["lanes"])
         self.assertEqual(sorted((p["lane"], p["vector"]) for p in plants),
                          sorted((lane, v) for lane in lanes for v in ag.VECTORS))

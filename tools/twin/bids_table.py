@@ -118,7 +118,7 @@ def ask(url):
     return at, body
 
 
-def fetch(folder):
+def fetch(folder, since=FIRST, until=LAST):
     """Asks for every item, and again by halves of the years where the answer was cut off."""
     folder.mkdir()
     listed = ask(f"{SITE}codes.php?Item=concrete")[1].decode()
@@ -146,7 +146,7 @@ def fetch(folder):
         print(name, codes[code], len(read_page(name, body.decode())), flush=True)
 
     for code in sorted(codes):
-        item(code, FIRST, LAST)
+        item(code, since, until)
     (folder / "pages.json").write_text(json.dumps(pages, indent=1) + "\n")
 
 
@@ -187,38 +187,47 @@ def summary(bids):
             "dollars_per_yd3": rounded(dollars / yards, 2), **{name: rounded(price, 2) for name, price in at.items()}}
 
 
+def table_rows(text):
+    """The rows of an extract's rows.csv."""
+    rows = csv.DictReader(io.StringIO(text, newline=""))
+    if rows.fieldnames != COLUMNS:
+        raise Refusal(f"rows.csv has the columns {rows.fieldnames}")
+    return list(rows)
+
+
 def read_rows(folder):
     """The awarded bids in cubic yards, the pages, and what was left out."""
-    pages = json.loads((folder / "pages.json").read_text())
+    with open(folder / "rows.csv", newline="") as f:
+        return checked(json.loads((folder / "pages.json").read_text()), table_rows(f.read()))
+
+
+def checked(pages, rows):
+    """The same for pages and rows already read, once each row is in its place."""
     counted, numbers, bids = collections.Counter(), set(), []
     left_out = collections.Counter()
-    with open(folder / "rows.csv", newline="") as f:
-        rows = csv.DictReader(f)
-        if rows.fieldnames != COLUMNS:
-            raise Refusal(f"rows.csv has the columns {rows.fieldnames}")
-        for r in rows:
-            counted[r["page"]] += 1
-            code, _, name = r["item"].partition(" - ")
-            opened = re.fullmatch(r"(\d\d)-(\d\d)-(\d{4})", r["opened"])
-            first, _, last = r["page"].partition("_")[2].partition("-")
-            if (r["number"] in numbers or r["bid"] != "1" or code != r["page"][:6] or not opened
-                    or not int(first) <= int(opened[3]) <= int(last) or not chapter(code, name)
-                    or not re.fullmatch(r"0[1-9]|1[0-2]", r["district"])):
-                raise Refusal(f"bid {r['number']} on page {r['page']} is out of place: {list(r.values())}")
-            numbers.add(r["number"])
-            quantity, price, total = Fraction(r["quantity"]), money(r["unit_price"]), money(r["total"])
-            if abs(quantity * price - total) > 2:
-                raise Refusal(f"bid {r['number']}: {r['quantity']} at {r['unit_price']} is not {r['total']}")
-            if r["unit"] not in YARDS:
-                left_out[f"in {r['unit']}"] += 1
-            elif price == 0:
-                left_out["at no price"] += 1
-            else:
-                bids.append({
-                    "code": code, "name": name, "group": chapter(code, name), "year": int(opened[3]),
-                    "date": f"{opened[3]}-{opened[1]}-{opened[2]}", "district": r["district"],
-                    "contract": r["contract"], "yards": quantity * YARDS[r["unit"]], "dollars": total,
-                    "price": price / YARDS[r["unit"]]})
+    for r in rows:
+        counted[r["page"]] += 1
+        code, _, name = r["item"].partition(" - ")
+        opened = re.fullmatch(r"(\d\d)-(\d\d)-(\d{4})", r["opened"])
+        first, _, last = r["page"].partition("_")[2].partition("-")
+        if (r["number"] in numbers or r["bid"] != "1" or code != r["page"][:6] or not opened
+                or not int(first) <= int(opened[3]) <= int(last) or not chapter(code, name)
+                or not re.fullmatch(r"0[1-9]|1[0-2]", r["district"])):
+            raise Refusal(f"bid {r['number']} on page {r['page']} is out of place: {list(r.values())}")
+        numbers.add(r["number"])
+        quantity, price, total = Fraction(r["quantity"]), money(r["unit_price"]), money(r["total"])
+        if abs(quantity * price - total) > 2:
+            raise Refusal(f"bid {r['number']}: {r['quantity']} at {r['unit_price']} is not {r['total']}")
+        if r["unit"] not in YARDS:
+            left_out[f"in {r['unit']}"] += 1
+        elif price == 0:
+            left_out["at no price"] += 1
+        else:
+            bids.append({
+                "code": code, "name": name, "group": chapter(code, name), "year": int(opened[3]),
+                "date": f"{opened[3]}-{opened[1]}-{opened[2]}", "district": r["district"],
+                "contract": r["contract"], "yards": quantity * YARDS[r["unit"]], "dollars": total,
+                "price": price / YARDS[r["unit"]]})
     if counted != {p["page"]: int(p["rows"]) for p in pages if p["rows"] != "0"}:
         raise Refusal("rows.csv does not hold the rows of every page")
     return bids, pages, left_out

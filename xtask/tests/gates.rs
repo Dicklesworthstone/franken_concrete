@@ -2023,8 +2023,8 @@ fn forecast_tape_rows(tape: &str) -> usize {
 }
 
 /// GATE-ANCHOR-01 (PX-FCST-01): every registration in the committed archive is re-verified and counted only before
-/// its cutoff, and the fresh counts equal `lanes.json`; 30 planted backdates (6 tapes x 5 vectors) are uncounted
-/// with their vector's verdict, and the 12 controls count. Planted receipts name a counted backdate, the wrong
+/// its cutoff, and the fresh counts equal `lanes.json`; 35 planted backdates (7 tapes x 5 vectors) are uncounted
+/// with their vector's verdict, and the 14 controls count. Planted receipts name a counted backdate, the wrong
 /// defense, a control that does not count, an inventory that disagrees, a missing plant and a failed script.
 #[test]
 fn gate_anchor_01_counted_registrations_and_planted_backdates() {
@@ -2033,15 +2033,16 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     let inventory = std::fs::read(root().join(INVENTORY)).unwrap();
     let tapes = registration_tapes(&root().join("archive/forecasts")).unwrap();
     let names_of = |xs: &[&str]| xs.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
-    let six = [
+    let seven = [
         "rl-con-01.jsonl",
         "rl-con-02.jsonl",
         "rl-con-03.jsonl",
         "rl-con-04.jsonl",
         "rl-con-07-rmx.jsonl",
         "rl-con-08.jsonl",
+        "rl-con-bid-01.jsonl",
     ];
-    assert_eq!(tapes, names_of(&six), "day1.jsonl holds test specifications, not registrations");
+    assert_eq!(tapes, names_of(&seven), "day1.jsonl holds test specifications, not registrations");
     let real = run_script(&root()).unwrap();
     let run = check_anchor(&inventory, &tapes, "python3", &Ok(real.clone()));
     assert!(run.violations.is_empty(), "{:?}", run.violations);
@@ -2049,16 +2050,16 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     let rows: usize = tapes.iter().map(|t| forecast_tape_rows(t)).sum();
     assert!(rows >= 392, "{rows} registrations; the first batches alone held 392");
     assert!(
-        run.arith[0].1.starts_with(&format!("{rows} of {rows} registrations over 6 lanes")),
+        run.arith[0].1.starts_with(&format!("{rows} of {rows} registrations over 7 lanes")),
         "{:?}",
         run.arith
     );
     assert!(
-        run.arith[1].1.starts_with("30 of 30 planted backdates uncounted (6 registration tapes x 5 vectors"),
+        run.arith[1].1.starts_with("35 of 35 planted backdates uncounted (7 registration tapes x 5 vectors"),
         "{:?}",
         run.arith
     );
-    assert_eq!(run.arith[2].1, "12 of 12 controls counted (own token; on-time fixture token)");
+    assert_eq!(run.arith[2].1, "14 of 14 controls counted (own token; on-time fixture token)");
 
     // Set `key` in the element of array `list` whose lane and vector match.
     fn edit(j: &mut Json, list: &str, lane: &str, vector: &str, key: &str, v: Json) {
@@ -2123,18 +2124,18 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     assert!(short.iter().all(|(n, _)| *n == "ReceiptDisagrees"), "{short:?}");
     assert!(
         short[0].1.starts_with(
-            "29 plants, not 30 (6 tapes x vectors once each); missing [\"rl-con-04.jsonl borrowed-token\"]"
+            "34 plants, not 35 (7 tapes x vectors once each); missing [\"rl-con-04.jsonl borrowed-token\"]"
         ),
         "{short:?}"
     );
     // A registration tape the script skipped (a second RL-CON-07 tape, say) has no plants and no controls.
-    let mut seven = tapes.clone();
-    seven.push("rl-con-07-rail.jsonl".to_owned());
-    let skipped = names(&check_anchor(&inventory, &seven, "python3", &Ok(real.clone())));
+    let mut eight = tapes.clone();
+    eight.push("rl-con-07-rail.jsonl".to_owned());
+    let skipped = names(&check_anchor(&inventory, &eight, "python3", &Ok(real.clone())));
     assert_eq!(skipped.iter().filter(|(n, _)| *n == "ControlNotCounted").count(), 2, "{skipped:?}");
     assert!(
         skipped.iter().any(|(n, d)| *n == "ReceiptDisagrees"
-            && d.starts_with("30 plants, not 35 (7 tapes x vectors once each); missing [\"rl-con-07-rail.jsonl")),
+            && d.starts_with("35 plants, not 40 (8 tapes x vectors once each); missing [\"rl-con-07-rail.jsonl")),
         "{skipped:?}"
     );
     // Five tapes plant 25, fewer than the plan's 30, even when the receipt agrees with them.

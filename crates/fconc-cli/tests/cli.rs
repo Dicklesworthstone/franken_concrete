@@ -327,8 +327,10 @@ fn forecast_lanes_exposes_the_verified_build_snapshot() {
         Some(&Json::Arr(vec![Json::str("ObservedPublic")]))
     );
     let Json::Arr(lanes) = data.get("lanes").unwrap() else { panic!("expected lane list") };
-    assert_eq!(lanes.len(), 8);
+    assert_eq!(lanes.len(), 9);
     assert_eq!(lanes[0].get("lane"), Some(&Json::str("RL-CON-01")));
+    assert_eq!(lanes[8].get("lane"), Some(&Json::str("RL-CON-BID-01")));
+    assert_eq!(lanes[8].get("role"), Some(&Json::str("experimental")));
     for lane in &lanes[..3] {
         let day1 = lane.get("day1").unwrap();
         let record = day1.get("record").unwrap();

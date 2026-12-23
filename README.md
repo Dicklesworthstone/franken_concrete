@@ -1550,11 +1550,11 @@ for the API, canonical encoding, limits and recovery behavior.
 
 ## Inspect the public forecast lanes
 
-`fconc forecast lanes --json` lists the eight planned public lanes. Each recorded protocol and forecaster build
+`fconc forecast lanes --json` lists nine planned public lanes. Each recorded protocol and forecaster build
 has its own target periods, information cutoffs, input snapshot digests and counts. An empty version list means
 the compiled archive contains no registration for that lane. The command works offline from any directory.
 
-On December 22, 2026 the archive held 410 registrations in six lanes. All 410 have a verified timestamp before
+On December 23, 2026 the archive held 422 registrations in seven lanes. All 422 have a verified timestamp before
 their cutoff. The three primary lanes also have witnessed Day-1 designs for a single skill test at month 24. Each
 design reports a power shortfall at the registered effect size. Each amendment has its own timestamp and
 specifies how to re-estimate dependence at months 12 and 18. The MSHA lane has a witnessed `NoSkillClaim`.
@@ -1593,6 +1593,11 @@ cargo run --locked -p xtask -- check-tape-ops
 The first command works offline and exits 4 when something is due within three days. A missed act cannot be done
 late, so it is recorded in `archive/forecasts/tape-ops/misses.jsonl`. One is recorded so far: nobody captured the
 November PPI edition on its release day, December 15, so that month's six pairs cannot be scored.
+
+The newest lane forecasts what California will pay for concrete in place, like for like: each winning highway bid
+against the past year's price for the same item in jobs of about the same size. For January 2027 it says 3% less than
+last year for structures, with an 80% range from 16% less to 12% more. Its baseline says "no change" with a range of
+its own, so a win would mean more than having stated a range. On past months the forecast won by only 1.2%.
 
 ## Replay the public PPI forecasts
 

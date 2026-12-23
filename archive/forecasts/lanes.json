@@ -1,6 +1,6 @@
 {
   "scope": "Committed public forecasts and Day-1 designs with source replay and timestamp verification",
-  "last_evidence_us": "1797966353516177",
+  "last_evidence_us": "1798006482000000",
   "counting_basis": "A lane's Day-1 record and amendment each have their own witness status. Registrations without a bound test and size receipt count zero. Bound registrations await admission. A null count or verdict means unassessed.",
   "mis_listing_source": "https://www.usgs.gov/centers/national-minerals-information-center/cement-statistics-and-information",
   "inputs": [
@@ -45,6 +45,12 @@
       "tape_sha256": "cfe542695582f45e3f930e3a53b53468161476a3a359f245e0f58bc1772f0261",
       "witness_file": "rl-con-08.witness.jsonl",
       "witness_sha256": "0a138266e391c04234410bc6175a9b22ba39effac910a61eca3011c8739af5e1"
+    },
+    {
+      "tape": "rl-con-bid-01.jsonl",
+      "tape_sha256": "73a510027f55546db3c5f97bea9a9c49f11a471e22f7dc4ecd13cf90d3b6ef41",
+      "witness_file": "rl-con-bid-01.witness.jsonl",
+      "witness_sha256": "67c804e161eabed2e5c608f0a45689ccf648b40280b8232e2940d17f15f8ec1d"
     }
   ],
   "lanes": [
@@ -907,6 +913,59 @@
               ],
               "registrations": "83",
               "witnessed_before_cutoff": "83",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": "0",
+          "size_receipt": null,
+          "test": null,
+          "verdict": null
+        }
+      ],
+      "settlements": []
+    },
+    {
+      "lane": "RL-CON-BID-01",
+      "role": "experimental",
+      "subject": "Caltrans winning bids for concrete in place, like for like",
+      "day1": null,
+      "versions": [
+        {
+          "protocol": "bids-half-drift-6m-v1",
+          "forecaster_version": "a1c39ef6d6cb4b13b98a6d85d4052ae3d5d52f894cc9688a3c8d28968efebc08",
+          "targets": [
+            {
+              "target_period": "2027-01",
+              "basis": "Caltrans-awarded-bids-concrete-in-place-USD-per-cubic-yard",
+              "information_cutoff": "2027-01-01T00:00:00.000000Z",
+              "snapshot_digests": [
+                "73f8cef7ca86d2006712ed8e042c248477702b3dedf2606c9b16de7e3dec7c65"
+              ],
+              "registrations": "6",
+              "witnessed_before_cutoff": "6",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": "0",
+          "size_receipt": null,
+          "test": null,
+          "verdict": null
+        },
+        {
+          "protocol": "bids-null0-usual-miss-v1",
+          "forecaster_version": "a1c39ef6d6cb4b13b98a6d85d4052ae3d5d52f894cc9688a3c8d28968efebc08",
+          "targets": [
+            {
+              "target_period": "2027-01",
+              "basis": "Caltrans-awarded-bids-concrete-in-place-USD-per-cubic-yard",
+              "information_cutoff": "2027-01-01T00:00:00.000000Z",
+              "snapshot_digests": [
+                "73f8cef7ca86d2006712ed8e042c248477702b3dedf2606c9b16de7e3dec7c65"
+              ],
+              "registrations": "6",
+              "witnessed_before_cutoff": "6",
               "late": "0",
               "unwitnessed_on_time": "0"
             }

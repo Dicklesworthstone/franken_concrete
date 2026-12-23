@@ -10,11 +10,13 @@ import sys
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import bids_preledger
 import day1_testspec
 import mis_poll
 import settle
 import witness
 
+bids_preledger.join(witness)
 ARCHIVE = HERE.parents[1] / "archive/forecasts"
 CATALOG = ARCHIVE / "lanes.json"
 
@@ -28,6 +30,7 @@ LANES = {
     "RL-CON-06": ("calibration", "Annual facility greenhouse gas emissions"),
     "RL-CON-07": ("monitor", "Statistics Canada ready-mix sales and rail cement"),
     "RL-CON-08": ("activity_covariate", "MSHA mill hours"),
+    "RL-CON-BID-01": ("experimental", "Caltrans winning bids for concrete in place, like for like"),
 }
 
 

@@ -11,8 +11,8 @@ one: recorded_at < t_hi + 1 s <= information_cutoff. This is the inventory's wit
 xtask compares with archive/forecasts/lanes.json. Counting here never means skill: a registration without a bound
 test and size receipt still counts zero toward skill.
 
-Planted: a backdated registration claims a time before its cutoff but was made after it. Each of the six registration
-tapes gets five plants, each in its own copy of the tape and its witness file:
+Planted: a backdated registration claims a time before its cutoff but was made after it. Each registration tape
+gets five plants, each in its own copy of the tape and its witness file:
 - no-witness: the registration's witness is removed, so it rests on its own recorded_at alone.
 - late-token: its witness is a token minted after the cutoff (a real TSA would issue no earlier one).
 - edited-times: that late token's line claims an earlier gen_time and t_hi than the token states.
@@ -47,7 +47,7 @@ def _load(name):
     return module
 
 
-w = _load("witness")
+w = _load("bids_preledger").join(_load("witness"))
 pki = _load("fixture_pki")
 
 SCHEMA = "anchor-gate/1"
