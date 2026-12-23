@@ -6,3 +6,4 @@ engine/gen/
 engine/target/
 engine/dist/
 .ee/
+.shipped/

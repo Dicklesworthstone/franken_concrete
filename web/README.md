@@ -1,23 +1,27 @@
 # franken-concrete.com
 
-The project's website. Every figure on it is a real answer from `fconc`: the build runs the engine to draw each one, and the page runs the same engine again, compiled to WebAssembly, when a visitor moves something.
+The project's website. Every figure on it is a real answer from `fconc`: the build runs the engine to draw each one, and the page runs the same engine again, compiled to WebAssembly, when a visitor moves something. The 3D scenes are built from published dimensions and public records.
 
 ## Commands
 
-You need [Bun](https://bun.sh), and Google Chrome for the browser test and the pictures.
+You need [Bun](https://bun.sh), and Google Chrome for the browser test and the pictures. `bun run art` also needs ImageMagick, and `bun run trees` needs `cwebp`.
 
 ```sh
 bun install
 bun run wasm     # compile crates/ to engine/dist/fconc.wasm (Rust 1.95 with the wasm32-wasip1 target)
+bun run physics  # compile physics/ to physics/out, see physics/README.md
 bun run dev      # build into out/ and serve it at http://localhost:8863
 bun run test     # types, every documented command in the browser build, and the numbers in the copy
-bun run smoke    # use the built site in Chrome and WebKit, about a minute
+bun run smoke    # use the built site in Chrome and WebKit, about a minute and a half
 bun run smoke https://franken-concrete.com
-bun run art      # render the pictures and share cards into media/, then build again
-bun run deploy   # wasm, art, build, test, then wrangler deploy
+bun run art      # photograph the scenes into media/, for the stills, the chapters and the share cards
+bun run trees    # paint the bark and leaves of every species into media/trees
+bun run deploy   # wasm, art, build, test, then src/publish.ts
 ```
 
-Run `bun run wasm` again whenever `crates/` or `registries/` changes. The counts on the page (commands, refusals, tests, lines, forecasts) are read from the repository at build time. The numbers written into sentences are checked by `src/copy.test.ts`.
+Run `bun run wasm` again whenever `crates/` or `registries/` changes. The site offers only the commands the compiled engine knows, so a new one appears by itself after that. The counts on the page (commands, refusals, tests, lines, forecasts) are read from the repository at build time. The numbers written into sentences are checked by `src/copy.test.ts`.
+
+`PART="WebKit figures" bun run smoke` runs only the parts whose names begin that way, so that several can run side by side. `OUT_DIR` sends a build to another folder, and `ONLY=bridges,cubic` builds a front page with just those panels on it.
 
 ## Where things are
 
@@ -28,35 +32,65 @@ Run `bun run wasm` again whenever `crates/` or `registries/` changes. The counts
 | `src/about.ts` | One plain sentence for every command. The build stops if a command has none |
 | `src/terminal.ts` | The terminal page |
 | `src/figures/*.ts` | One file per figure: its state, the question it asks the engine, and how the answer is drawn |
+| `src/machines/*.ts` | The same for the scenes with a machine in them |
+| `src/panels/*.ts` | The words, controls and sources around each 3D scene |
 | `src/scenarios/` | The morning at the top of the page as `dispatch economics` input, and the 96 repairs the rescue tries on it |
-| `src/client/labs/` | The 3D scenes: Pittsburgh's bridges, the country's cement plants, and a cubic yard taken apart |
+| `src/client/labs/` | The 3D scenes. `opening.ts` is the one behind the headline, and `stage.ts` is the room they are all built in |
+| `src/client/direct.ts`, `routes.ts` | Where the opening's camera goes, and where each truck stands at a given minute |
+| `src/models/` | What stands in the scenes: trucks, plant, pump, crane, bridges, kiln, press, people and trees. The `*-size.ts` and `*-dims.ts` files hold the dimensions and where each came from |
 | `src/client/highlights.ts` | Turns any answer into words and tables for the terminal's Readable view |
-| `data/` | The public records behind those figures, and `make.py`, which builds them from the originals |
+| `data/`, `src/records.ts` | The public records behind the figures, `make.py`, which builds them from the originals, and their addresses |
 | `src/tables.ts` | Answers worked out ahead of time, such as the 49 mornings of the heat map, cached in `engine/dist/tables.json` |
-| `src/client/world.ts`, `scene.ts`, `yard.ts` | The model of the plant, the live view of it, and where each truck stands at a given minute |
 | `src/client/engine.ts`, `engine.worker.ts`, `wasi.ts` | The line from the page to the engine |
 | `src/data.ts` | What the page reads from `registries/`, `fixtures/` and `crates/` |
-| `src/cards.ts`, `src/art/` | The share cards' words, and the studio that renders every picture in Chrome |
+| `src/cards.ts`, `src/art/` | The share cards' words, and the scripts that photograph the scenes and paint the leaves |
 | `src/styles/` | The stylesheet, joined in the order of the file names |
 | `src/build.ts`, `check.ts`, `smoke.ts` | The build, the static check and the browser test |
+| `src/publish.ts` | Puts `out/` online with `wrangler deploy` and keeps the scripts of the last seven days there. A page fetches its scripts while its reader scrolls, so one that was open during a release still needs the old ones |
+| `src/look.ts`, `studio.ts`, `jank.ts` | Photograph one scene, photograph one model, and measure how smoothly a page runs |
 | `engine/` | The small crate and script that produce the WebAssembly build |
+| `physics/` | The crate that moves the machines, built on FrankenSim. It has its own README |
 | `worker.js`, `wrangler.jsonc` | The Cloudflare Worker: `www` goes to the apex, and the engine gets its content type |
+
+## How the 3D stays smooth
+
+The page's own thread builds nothing in 3D and draws nothing in 3D, so scrolling never waits for a scene.
+
+- `client/stages.ts` hands each canvas to one worker, `drawer.ts`, which builds and draws every scene with a single WebGL context. The two ends talk through `link.ts`. A browser without such workers runs the same code on the page.
+- `client/leaves.ts` starts one or two more workers (`grower.ts`) that grow the trees and unpack their leaves.
+- A scene is built a few milliseconds at a time (`models/slowly.ts`), and the graphics card gets each part ready before it is shown (`prepare` in `stage.ts`).
+- Trees out of view are left out one by one (`models/culled.ts`), and still parts that share a material are drawn together (`models/gather.ts`).
+- A device that can't keep up gets fewer pixels and keeps every part.
+- A phone starts on the half-size leaf pictures. The full ones come when a tree is first seen from close by (`late` in `models/trees.ts`).
+- Until a scene is ready its place holds a photograph of its first moment, taken by `art/still.ts` with the same camera. The scene fades in over it, so nothing jumps. Take the photograph again after changing how a scene opens.
+- Sections far below are laid out one per frame. Their lists and text fields wait in templates until then (`client/later.ts`), because a browser measures every field on the page for autofill and would lay out all those sections to do it. `client/place.ts` brings a reader back to the same spot after a reload.
+
+A control that is used before its figure is listening counts as soon as it is (`takeOver` in `client/controls.ts`), and a script that doesn't arrive is asked for again (`client/sure.ts`).
+
+`bun src/jank.ts out` scrolls through a build the way an impatient reader does. It lists slow frames, long stops with the function that caused them, layout shifts, and any canvas that went blank or jumped. `--phone --slow 4` does it on a phone with a processor four times slower, and `--resize` changes the window's size on the way. It takes an address too. Look for no frame over 50 ms while scrolling, no layout shift and no blank canvas.
 
 ## Adding a figure
 
 Add `src/figures/<name>.ts` exporting `figure({ state, run, say, view, shot })`, then place it in `src/home.ts` with `figure({ name, todo, controls })`. The build draws it with the engine's answer to its starting state, so it is on the page before any script loads. Add its name to `FIGURES` in `src/smoke.ts` so the browser test works its controls.
 
-A 3D figure uses `lab({ name, todo, controls, source, alt })` instead, returns what the scene needs from `scene`, and has a file in `src/client/labs/` listed in `LABS` in `src/client/figure.ts`. Run `bun run art` afterwards: the picture that stands in until the scene loads is a photograph of the scene itself. `bun src/art/shoot.ts card:load lab:bridges` redraws only the ones named.
+A 3D figure returns what the scene needs from `scene`, and has a panel in `src/panels/<name>.ts` that calls `lab({ name, todo, controls, source, alt })` and a scene in `src/client/labs/<name>.ts`. The build finds the scene by its name. A scene with a machine in it has `src/machines/<name>.ts` in place of the figure and calls `machineLab`. Add either one to `LABS` in `src/smoke.ts`, and a machine to `MACHINES` as well.
+
+Five scenes live by the compiled physics: `plant`, `pour`, `crossing`, `mixer` and `kiln`. Their sections in `src/home.ts` start with `moves &&`, so the page leaves them out until `physics/out/motion.wasm` exists, and the sections number themselves. When it does, take their photos with `bun src/art/still.ts plant pour crossing mixer kiln`; the check fails while one is missing.
+
+Then photograph its first moment with `bun src/art/still.ts <name>`, and build again. `bun src/look.ts <name> out.png '{"view":"room"}'` shows any state of it without the rest of the page. `bun src/art/shoot.ts kiln card:load` redraws only the chapter pictures and cards named.
 
 ## Public records
 
 | Figure | Records |
 | --- | --- |
-| Bridges | FHWA National Bridge Inventory; US Census roads and rivers; USGS elevation; FEMA and Oak Ridge building outlines |
-| Cement plants | USGS Minerals Yearbook 2023, table 5; EPA Greenhouse Gas Reporting Program, subpart H, 2023 |
+| Bridges | FHWA National Bridge Inventory; PennDOT bridge positions; US Census roads and rivers; USGS elevation and lidar; FEMA and Oak Ridge building outlines |
+| Cement plants | USGS Minerals Yearbook 2023, table 5; EPA Greenhouse Gas Reporting Program, subpart H, 2023; NOAA relief, US Census and Natural Earth for the land |
 | Cement prices | USGS Minerals Yearbook 2023, table 11 |
+| Cylinder tests | ACI 318's two acceptance rules, worked out by `fconc`; [NRMCA's CIP 35](https://www.nrmca.org/wp-content/uploads/2021/01/35pr.pdf) for the scatter between cylinders |
 | Forecasts | The repository's own registered forecasts, and USGS Mineral Industry Surveys |
+
+`src/records.ts` and `data/make.py` name the address of each set.
 
 ## What the page may claim
 
-Everything on the page is something the engine does, said plainly and with its number. Sell what runs. Real places appear with what the record says about them: a bridge has a federal rating, and a plant has a range that follows from two tables and the gas figure on the slider. Leave out words like compliant, certified and guaranteed, and any saving the engine didn't work out. What comes next has its own section at the end.
+Everything on the page is something the engine does, said plainly and with its number. Sell what runs. Real places appear with what the record says about them: a bridge has a federal rating, and a plant has a range that follows from two tables and the gas figure on the slider. Leave out words like compliant, certified and guaranteed, and any saving the engine didn't work out. A motion is called FrankenSim's only where FrankenSim steps it. What comes next has its own section at the end.
