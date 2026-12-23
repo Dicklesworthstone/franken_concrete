@@ -36,8 +36,8 @@ function inputs() {
       hash.update(`${relative(repo, path)}\0`).update(readFileSync(path)).update("\0");
     }
   };
-  for (const crate of ["fconc-cli", "fconc-core", "fconc-ledger", "fconc-wire"]) add(join(repo, "crates", crate));
-  for (const path of ["archive/forecasts/lanes.json", "registries/verbs.toml", "registries/refusals.toml", "rust-toolchain.toml"]) add(join(repo, path));
+  for (const crate of ["fconc-cli", "fconc-core", "fconc-ledger", "fconc-wire", "fconc-world"]) add(join(repo, "crates", crate));
+  for (const path of ["archive/forecasts/lanes.json", "archive/twin/plants.json", "archive/twin/terminals.json", "archive/twin/ash.json", "registries/verbs.toml", "registries/refusals.toml", "rust-toolchain.toml"]) add(join(repo, path));
   for (const path of ["Cargo.toml", "build.ts", "runtime"]) add(join(here, path));
   return hash.digest("hex");
 }

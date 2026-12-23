@@ -20,6 +20,7 @@ path = "gen/main.rs"
 fconc-core = { path = "../../crates/fconc-core" }
 fconc-ledger = { path = "../../crates/fconc-ledger" }
 fconc-wire = { path = "../../crates/fconc-wire" }
+fconc-world = { path = "../../crates/fconc-world" }
 # The product's runtime crate is built on asupersync, which has no build for this target with the features the
 # product uses. The CLI calls it for `doctor` alone; this stand-in reports that the runtime is absent.
 fconc-runtime = { path = "runtime" }
