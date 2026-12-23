@@ -323,3 +323,31 @@ Read by the session that wrote `crates/fconc-world/src/slump.rs`. SHA-256 is tha
   site.
 - **Not found:** how much water a plant keeps back, how fast drums turn when water is mixed in, and how strictly sites
   refuse a load for its slump. The model assumes 5%, 12 turns a minute, and every load.
+
+## 10. Waiting at the site (BD-099)
+
+Read by the session that wrote `Day::ready` in `crates/fconc-world/src/day.rs`. SHA-256 is that of the copy that was
+read. Both papers are under their publisher's copyright, so only the numbers are kept here.
+
+| Used for | Document and page | SHA-256 |
+|---|---|---|
+| How trucks and crews wait | [Siu, Wong and Anson, HKIE Transactions 29(1), 2022](https://www.hkie.org.hk/hkietransactions/doc.php?id=887), pp. 17-25 | `234378a91c649e72a7398c2f39dbe7a2cbbaf9491a5522a9c73d5c5f5db9e614` |
+| What the two shares mean | [Anson and Siu, the same journal](https://www.hkie.org.hk/hkietransactions/doc.php?id=886) | `a94672adf432ebd512d390e8a78b02d5ae3a35163b583a44637d898e0b503571` |
+
+| Hong Kong pours of more than 20 m³, one truck unloading at a time | 118 pours, 1999 to 2000 | 77 pours, 2018 to 2020 |
+|---|---|---|
+| Share of the pour in which the crew had no concrete, mean | 13% | 24% |
+| Pours where it was under 10%, and under 40% | 57%, 95% | 30%, 82% |
+| Time that trucks spent waiting and unloading, against the pour's length, mean | 127% | 116% |
+| Pours where it was under 150%, and the largest | 80%, 200% | 95%, 179% |
+| Pours where trucks waited more than 10 minutes on average | 52% | not given |
+
+- **Small pours.** On 176 pours of less than 20 m³ from the older study, trucks waited more than 10 minutes on average
+  on 37%. [INF] Few trucks queue behind each other there, so a site that is not ready is the likely reason. An
+  exponential delay with a mean of 10 minutes is longer than 10 minutes 37% of the time (e⁻¹), and the model uses that.
+- **What this rests on.** Hong Kong, not the US; one number for the mean; and an assumed shape. Nothing else in the
+  tables was used to set the model, so they can test it: `day.py us late match 1 60` prints them beside our days.
+- **Getting into place.** A fixed 5 minutes for each truck to get into place was tried too. Then no crew is idle for
+  less than 10% of its pour, against 57% of the measured pours, so it was left out.
+- **Not found:** any US measurement of how long sites keep trucks waiting because they are not ready. MIT's US mean
+  from arrival to pour, 19 minutes (S1), does not say why trucks wait.
