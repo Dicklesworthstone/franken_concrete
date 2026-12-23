@@ -1406,7 +1406,7 @@ fn gate_ot_01_crates_pass_and_planted_packages_are_named() {
     ]);
     record_pair("GATE-OT-01", "gate-ot-01-crates", &["Cargo.lock"], &run, &neg);
 
-    // The local-socket exception covers three named sealer files and Unix sockets only.
+    // The local-socket exception covers the three sealer files and doctor, by name, and Unix sockets only.
     let socket = |path: &str, line: &str| {
         let run = ot_gate::check_ot_crates(lock, &[(path.to_owned(), format!("{line}\n"))]);
         run.violations.into_iter().map(|v| v.detail).collect::<Vec<_>>()
@@ -1416,7 +1416,7 @@ fn gate_ot_01_crates_pass_and_planted_packages_are_named() {
         assert!(socket(named, unix).is_empty(), "{named}");
         assert_eq!(socket(named, "use std::net::TcpStream;"), [format!("{named}:1: `std::net` (a network API in production code)")]);
     }
-    for other in ["crates/fconc-sealer/src/lib.rs", "crates/fconc-core/src/ipc.rs"] {
+    for other in ["crates/fconc-sealer/src/lib.rs", "crates/fconc-core/src/ipc.rs", "crates/fconc-cli/src/app/gym.rs"] {
         assert_eq!(socket(other, unix), [format!("{other}:1: `UnixStream` (a network API in production code)")]);
     }
 }

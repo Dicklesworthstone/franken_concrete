@@ -40,9 +40,11 @@ pub const NET_APIS: [&str; 8] = [
 ];
 
 /// The files that may name `UnixStream` or `UnixListener`: the sealer's own socket (plan §27.8 puts the sealer in a
-/// separate process, reached over a local socket). Internet APIs stay forbidden in these files too.
-pub const LOCAL_IPC_FILES: [&str; 3] = [
+/// separate process, reached over a local socket) and `fconc doctor`, which asks the sealer there. Internet APIs stay
+/// forbidden in these files too.
+pub const LOCAL_IPC_FILES: [&str; 4] = [
     "crates/fconc-sealer/src/ipc.rs", "crates/fconc-sealer/src/ipc/durable.rs", "crates/fconc-sealer/src/main.rs",
+    "crates/fconc-cli/src/app/doctor.rs",
 ];
 
 fn s<'a>(keys: &'a [(String, Value)], key: &str) -> Option<&'a str> {
