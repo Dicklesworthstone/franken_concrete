@@ -6,7 +6,7 @@ use fconc_core::gaterec::json::Json;
 use fconc_core::time::{ConcreteTime, Interval};
 use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
 use fconc_world::day::{
-    BATCH, CAPACITY, DISPOSE, Day, HOUR, LIMIT, Order, Plant, Point, Shift, Stop, WASH, YARD, pour_mean,
+    BATCH, CAPACITY, DISPOSE, Day, HOUR, LIMIT, Order, Plant, Point, Shift, Sizes, Stop, WASH, YARD, pour_mean,
 };
 use fconc_world::ground::Ground;
 use fconc_world::play::{Action, Event, Game, Phase, Seen, What};
@@ -67,7 +67,7 @@ fn scenario(seed: u64) -> Day {
         .collect();
     let closes = at(&mut rng, opens + HOUR, 7 * HOUR);
     let plants = plants.into_iter().map(Plant::from).collect();
-    Day { seed, fork: None, varies, opens, closes, plants, trucks, orders, stops, tests: false }
+    Day { seed, fork: None, varies, opens, closes, plants, trucks, orders, stops, tests: false, holds: CAPACITY }
 }
 
 // ------------------------------------------------------------------------------------------- dispatchers for tests
@@ -82,7 +82,7 @@ impl Dispatcher for Eager {
             let Some((order, left)) = wants.iter_mut().find(|(_, left)| *left > 0) else { break };
             if state.phase == Phase::Idle && seen.now() < seen.closes() {
                 actions.push(Action::Load { truck, order: *order });
-                *left -= CAPACITY;
+                *left -= seen.holds();
             }
         }
         actions
@@ -105,7 +105,7 @@ impl Dispatcher for Random {
             if state.phase == Phase::Idle && seen.now() < seen.closes() && !wants.is_empty() && rng.one_in(2) {
                 let pick = rng.below(wants.len() as i64) as usize;
                 actions.push(Action::Load { truck, order: wants[pick].0 });
-                wants[pick].1 -= CAPACITY;
+                wants[pick].1 -= seen.holds();
             }
         }
         actions
@@ -227,7 +227,7 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
                 if event.at < day.trucks[truck].on_duty {
                     return wrong("the driver's shift had not begun");
                 }
-                if given[order] > known.volume || !(1..=CAPACITY).contains(&event.volume) {
+                if given[order] > known.volume || !(1..=day.holds).contains(&event.volume) {
                     return wrong("wrong volume");
                 }
             }
@@ -678,6 +678,23 @@ fn every_rule_holds_where_sites_test_the_slump() {
     assert!(watered > 50, "only {watered} of 1,000 days have a load that gets water, so the test sees little");
 }
 
+/// Trucks of 10 yd³ (plan §44.10) carry other loads, under the same rules.
+#[test]
+fn every_rule_holds_with_larger_trucks() {
+    let days = || (0..SCENARIOS).map(|seed| Day { holds: Sizes::Us.holds(), ..scenario(seed) });
+    for property in [lawful, progresses, shifts, renames] {
+        holds(days(), &property);
+    }
+    holds(days(), &|day| below_the_ceiling(day).map(|_| ()));
+    let larger = days().take(1_000).filter(|day| played(day).log().iter().any(|event| event.volume > CAPACITY)).count();
+    assert!(larger > 500, "only {larger} of 1,000 days have a load that the toy's trucks don't hold");
+    for seed in 0..12 {
+        let day = Day::sized(seed, None, Sizes::Us);
+        lawful(&day).unwrap_or_else(|why| panic!("day {seed} with US-sized orders: {why}"));
+        below_the_ceiling(&day).unwrap_or_else(|why| panic!("day {seed} with US-sized orders: {why}"));
+    }
+}
+
 /// The seeded full-size day is under the same rules, and its other-future twin agrees with it.
 #[test]
 fn full_days_keep_the_rules() {
@@ -764,6 +781,7 @@ fn small_days() -> impl Iterator<Item = Day> {
                     orders: (0..loads.len()).map(order).collect(),
                     stops: stop.iter().copied().collect(),
                     tests: false,
+                    holds: CAPACITY,
                 });
             }
         }
@@ -821,6 +839,7 @@ fn one_plant(trucks: usize, orders: Vec<Order>, stops: Vec<Stop>) -> Day {
         orders,
         stops,
         tests: false,
+        holds: CAPACITY,
     }
 }
 

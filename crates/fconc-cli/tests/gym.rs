@@ -3,7 +3,7 @@
 use fconc_core::gaterec::json::Json;
 use fconc_world::alarm::{Alarm, START};
 use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
-use fconc_world::day::Day;
+use fconc_world::day::{Day, Sizes};
 use fconc_world::ground::Ground;
 use fconc_world::load::{Setting, loads};
 use fconc_world::play::{Action, Game};
@@ -286,6 +286,37 @@ fn every_command_can_have_sites_that_test_the_slump() {
     for other in [["--retarder", "yes"], ["--drum-rpm", "8"]] {
         run(&[&concrete[..], &other].concat(), 2);
     }
+}
+
+/// All four commands play the same days with US-sized orders, and a program outside plays them too.
+#[test]
+fn every_command_can_have_us_sized_orders() {
+    let us = ["--orders", "us"];
+    let day = Day::sized(10_000, None, Sizes::Us);
+    let largest = day.orders.iter().map(|order| order.volume).max().unwrap();
+    let game = play(day, &mut Nearest).unwrap();
+    let earned = score(game.day(), game.log()).total();
+    let nearest = ["play", "--seed", "10000", "--dispatcher", "nearest"];
+    let (_, one) = run(&[&nearest[..], &us].concat(), 0);
+    let (plain, saudi) = (run(&nearest, 0), run(&[&nearest[..], &["--orders", "saudi"]].concat(), 0));
+    assert_eq!(at(&plain.1, &["data"]), at(&saudi.1, &["data"]));
+    assert_eq!(whole(at(&one, &["data", "money", "total"])), earned);
+    let orders = items(at(&one, &["data", "orders"]));
+    assert_eq!(orders.iter().map(|order| whole(at(order, &["volume"]))).max(), Some(largest));
+    assert!(orders.len() >= 26 && items(at(&saudi.1, &["data", "orders"])).len() <= 17);
+    let truck = |answer: &Json| ["truck_holds", "mean_pour_s"].map(|key| whole(at(answer, &["data", "rules", key])));
+    assert_eq!((truck(&one), truck(&saudi.1)), ([20, 1129], [17, 960]));
+    assert!(text(at(&one, &["data", "limitation"])).contains("order sizes are assumed"));
+
+    let (days, alarm) = outside(&["10000", "--orders", "us"]);
+    assert_eq!((days, at(&alarm, &["fired"])), (vec![earned], &Json::Bool(false)));
+    let (_, both) = run(&[&["compare", "--days", "2"][..], &us].concat(), 0);
+    assert_eq!(whole(&items(&items(at(&both, &["data", "each_day"]))[0])[1]), earned);
+    let (_, loads) = run(&["loads", "--seed", "10000", "--dispatcher", "nearest", "--orders", "us"], 0);
+    let loaded = items(at(&one, &["data", "log"])).iter().filter(|row| text(&items(row)[1]) == "loaded").count();
+    assert_eq!(items(at(&loads, &["data", "loads"])).len(), loaded);
+    assert_eq!(at(&loads, &["data", "setting", "orders"]), &Json::str("us"));
+    run(&["play", "--seed", "1", "--orders", "texan"], 2);
 }
 
 #[test]

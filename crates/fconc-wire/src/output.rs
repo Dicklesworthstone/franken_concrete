@@ -942,6 +942,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
         fields.push(("ground", Json::str(
             "Null for the toy's square. With --ground: the real county, the credit due, `checks` of roads against straight lines, and the plants by EPA id and address in the order of their numbers. Sites lie where homes were built since 2020: `new_homes` is Census's estimate for the county, and `new_homes_margin` its 90% margin.",
         )));
+        fields.push(("order_sizes", Json::str(
+            "`orders` in `rules`, or in the `setting` of gym loads. `saudi`: the order sizes of one Saudi plant, in trucks of 8.5 cubic yards. `us`: more and smaller orders, 29 cubic yards on average, in trucks of 10, so that a load is the average US one of 2023, 8.5; how the sizes spread is assumed. A day needs as much concrete with either, on average.",
+        )));
         fields.push(("slump_test", Json::str(
             "In `rules`, or in the `setting` of gym loads. With --slump-test yes a site takes only concrete within an inch of the ordered 4 in, and the plant aims at that for the mean way out. A load that is too stiff gets water once (the event `watered`), is mixed for 150 seconds and tested again. One that is still off is refused, and so is one that is too wet.",
         )));

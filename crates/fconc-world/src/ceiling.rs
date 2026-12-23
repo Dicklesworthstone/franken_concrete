@@ -15,7 +15,7 @@
 //! So an honest dispatcher earns at most the mean ceiling on average. Perhaps nobody can earn that much.
 //! `reference/ceiling.py` computes both numbers a second time.
 
-use crate::day::{BATCH, CAPACITY, Day, HOUR, Leg, Order, Plant, Point, WASH, YARD, pour_mean};
+use crate::day::{BATCH, Day, HOUR, Leg, Order, Plant, Point, WASH, YARD, pour_mean};
 use crate::play::{Event, What};
 use crate::score::{MATERIAL, PRICE, SHORT, TRUCK_HOUR};
 
@@ -44,18 +44,18 @@ fn most(day: &Day, order: &Order) -> i64 {
     let gain = |volume: i64| {
         TWELFTHS * (volume * (PRICE - MATERIAL) / 2 + 1) - HALF_SECOND * (trip + twice(Leg::Pour, pour_mean(volume)))
     };
-    let (mut full, part) = (order.volume / CAPACITY, order.volume % CAPACITY);
+    let (mut full, part) = (order.volume / day.holds, order.volume % day.holds);
     let mut short = SHORT / 2 * TWELFTHS;
     if let Some(at) = order.cancelled {
         if at < order.start {
             return 0;
         }
-        let [shortest, _] = Leg::Pour.ends(pour_mean(CAPACITY));
+        let [shortest, _] = Leg::Pour.ends(pour_mean(day.holds));
         full = full.min(1 + (at - order.start) / shortest);
         short = 0;
     }
     let best = |volume: i64| if volume == 0 { 0 } else { gain(volume).max(-short * volume) };
-    full * best(CAPACITY) + best(part)
+    full * best(day.holds) + best(part)
 }
 
 /// The most that any dispatcher can earn on this day with every drawn time at its mean, in twelfths of a cent.

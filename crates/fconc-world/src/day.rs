@@ -11,13 +11,13 @@ use std::sync::Arc;
 
 /// Seconds in an hour.
 pub const HOUR: i64 = 3600;
-/// Half cubic yards in a full truck: 8.5 yd³.
+/// Half cubic yards that a truck of the toy holds: 8.5 yd³, the average US load of 2023 (NRMCA).
 pub const CAPACITY: i64 = 17;
 /// Mean seconds in the loading bay.
 pub const BATCH: i64 = 360;
 /// Mean seconds in the yard after loading.
 pub const YARD: i64 = 660;
-/// Mean seconds to discharge a full load.
+/// Mean seconds to discharge [`CAPACITY`]. A larger load takes longer in proportion.
 pub const POUR: i64 = 960;
 /// Mean seconds to wash at the site.
 pub const WASH: i64 = 480;
@@ -52,6 +52,72 @@ const SIZES: [(i64, i64); 12] = [
     (950_000, 400),
     (1_000_000, 400),
 ];
+/// The same for orders that give the average US load in trucks of 10 yd³. The shape is assumed: 1 yd³ and an
+/// exponential above it, cut at 200.
+const US_SIZES: [(i64, i64); 17] = [
+    (0, 2),
+    (100_000, 8),
+    (200_000, 14),
+    (300_000, 22),
+    (400_000, 31),
+    (500_000, 41),
+    (600_000, 53),
+    (700_000, 69),
+    (800_000, 92),
+    (850_000, 108),
+    (900_000, 131),
+    (930_000, 151),
+    (960_000, 182),
+    (980_000, 221),
+    (990_000, 260),
+    (995_000, 299),
+    (1_000_000, 400),
+];
+
+/// Whose order sizes a day has, and in what trucks they come. Both give the same volume on average.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Sizes {
+    /// The orders of one Saudi plant, in trucks of 8.5 yd³ that all leave nearly full.
+    #[default]
+    Saudi,
+    /// More and smaller orders in trucks of 10 yd³, so that a load is the average US one. Both sizes are assumed.
+    Us,
+}
+
+impl Sizes {
+    /// The word for it on the command line and in answers.
+    #[must_use]
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Saudi => "saudi",
+            Self::Us => "us",
+        }
+    }
+
+    /// Half cubic yards that a truck holds.
+    #[must_use]
+    pub fn holds(self) -> i64 {
+        match self {
+            Self::Saudi => CAPACITY,
+            Self::Us => 20,
+        }
+    }
+
+    fn table(self) -> &'static [(i64, i64)] {
+        match self {
+            Self::Saudi => &SIZES,
+            Self::Us => &US_SIZES,
+        }
+    }
+
+    /// The fewest and the most orders of a day with three plants.
+    fn orders(self) -> [i64; 2] {
+        match self {
+            Self::Saudi => [10, 17],
+            Self::Us => [26, 45],
+        }
+    }
+}
 
 /// A place, in metres east and north of the middle of the region.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -201,6 +267,8 @@ pub struct Day {
     pub plants: Vec<Plant>,
     /// The trucks.
     pub trucks: Vec<Shift>,
+    /// Half cubic yards that each of them holds.
+    pub holds: i64,
     /// The orders.
     pub orders: Vec<Order>,
     /// The plant stops, at most one per plant.
@@ -214,14 +282,20 @@ impl Day {
     /// The `Micro-Drum-01` day of a seed: 3 plants, 35 trucks, 10 to 17 orders.
     #[must_use]
     pub fn new(seed: u64) -> Self {
-        Self::forked(seed, None, None)
+        Self::sized(seed, None, Sizes::Saudi)
     }
 
     /// The day of a seed on real ground. For each plant there are as many trucks and orders as on the day of
     /// [`Day::new`], and a site is as likely as homes were built there.
     #[must_use]
     pub fn on(ground: &Ground, seed: u64) -> Self {
-        Self::forked(seed, None, Some(ground))
+        Self::sized(seed, Some(ground), Sizes::Saudi)
+    }
+
+    /// The day of a seed with order sizes and trucks of a choice, on real ground or in the toy's square.
+    #[must_use]
+    pub fn sized(seed: u64, ground: Option<&Ground>, sizes: Sizes) -> Self {
+        Self::forked(seed, None, ground, sizes)
     }
 
     /// The same day with sites that test the slump of every load.
@@ -233,14 +307,14 @@ impl Day {
     /// The day of `seed` up to and including `time`, then another future, the one of `other`.
     #[must_use]
     pub fn with_other_future(seed: u64, time: i64, other: u64) -> Self {
-        Self::forked(seed, Some((time, other)), None)
+        Self::forked(seed, Some((time, other)), None, Sizes::Saudi)
     }
 
-    fn forked(seed: u64, fork: Option<(i64, u64)>, ground: Option<&Ground>) -> Self {
+    fn forked(seed: u64, fork: Option<(i64, u64)>, ground: Option<&Ground>, sizes: Sizes) -> Self {
         let first = [0, 1, 2, 3].map(|step| OPENS + step * HOUR / 2);
         let plants = ground.map_or_else(|| PLANTS.map(Plant::from).to_vec(), |ground| ground.plants.clone());
         let (count, few) = (plants.len(), PLANTS.len());
-        let [least, most] = [10, 17].map(|orders| orders * count as i64 / few as i64);
+        let [least, most] = sizes.orders().map(|orders| orders * count as i64 / few as i64);
         let orders = between(draw(seed, Stream::Orders, 0, 0), least, most).unsigned_abs();
         Self {
             seed,
@@ -252,7 +326,8 @@ impl Day {
             trucks: (0..TRUCKS * count / few)
                 .map(|n| Shift { plant: n % count, on_duty: first[n / count % 4] })
                 .collect(),
-            orders: (0..orders).map(|key| order(seed, fork, ground, key)).collect(),
+            holds: sizes.holds(),
+            orders: (0..orders).map(|key| order(seed, fork, ground, sizes, key)).collect(),
             stops: (0..count).filter_map(|plant| stop(seed, fork, plant)).collect(),
             tests: false,
         }
@@ -279,10 +354,10 @@ fn percent(seed: u64, stream: Stream, entity: u64) -> i64 {
     share(draw(seed, stream, entity, 0), 100)
 }
 
-fn order(seed: u64, fork: Option<(i64, u64)>, ground: Option<&Ground>, key: u64) -> Order {
-    let now = drawn_order(seed, ground, key);
+fn order(seed: u64, fork: Option<(i64, u64)>, ground: Option<&Ground>, sizes: Sizes, key: u64) -> Order {
+    let now = drawn_order(seed, ground, sizes, key);
     let Some((time, other)) = fork else { return now };
-    let then = drawn_order(other, ground, key);
+    let then = drawn_order(other, ground, sizes, key);
     if now.called > time {
         // Nobody has heard of it yet, so all of it may differ.
         return if then.called > time { then } else { now };
@@ -294,7 +369,7 @@ fn order(seed: u64, fork: Option<(i64, u64)>, ground: Option<&Ground>, key: u64)
     Order { cancelled, ..now }
 }
 
-fn drawn_order(seed: u64, ground: Option<&Ground>, key: u64) -> Order {
+fn drawn_order(seed: u64, ground: Option<&Ground>, sizes: Sizes, key: u64) -> Order {
     let of = |stream| draw(seed, stream, key, 0);
     let in_the_square = |stream| between(of(stream), -REGION, REGION);
     let site = match ground {
@@ -302,8 +377,9 @@ fn drawn_order(seed: u64, ground: Option<&Ground>, key: u64) -> Order {
         None => Point { x: in_the_square(Stream::SiteX), y: in_the_square(Stream::SiteY) },
     };
     let ppm = share(of(Stream::Size), 1_000_000);
-    let above = SIZES.iter().position(|(share, _)| ppm < *share).unwrap_or(SIZES.len() - 1);
-    let ((q0, v0), (q1, v1)) = (SIZES[above - 1], SIZES[above]);
+    let table = sizes.table();
+    let above = table.iter().position(|(share, _)| ppm < *share).unwrap_or(table.len() - 1);
+    let ((q0, v0), (q1, v1)) = (table[above - 1], table[above]);
     let volume = v0 + (v1 - v0) * (ppm - q0) / (q1 - q0);
     let latest = (17 * HOUR - pour_mean(volume)).clamp(7 * HOUR, 14 * HOUR);
     let start = between(of(Stream::Start), 7 * HOUR, latest) / 900 * 900;

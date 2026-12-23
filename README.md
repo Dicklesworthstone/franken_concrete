@@ -426,6 +426,22 @@ Texas. The study from Washington measured several concretes, and the sites know 
 three of the others they refused more loads, for one dispatcher up to 12 times as many. So no share of refused loads
 is a forecast.
 
+## Give the day US-sized orders
+
+The toy's orders are those of one Saudi plant, 77 cubic yards on average, because no US source was found that says how
+large orders are. But the average US load of 2023 was 8.5 cubic yards, in trucks that hold about 10, so many US orders
+must be small. With `--orders us` a day has 26 to 45 orders of 29 cubic yards on average, in trucks that hold 10. It
+needs as much concrete as before, on average.
+
+```sh
+fconc gym play --seed 3 --orders us
+fconc gym compare --days 200 --orders us
+```
+
+Over the 200 reported days `nearest` now earns $27,775 a day and `rolling` $38,943. Looking ahead is worth $11,167 a
+day, instead of $13,717 with the Saudi orders. The better dispatcher stays the same, and its lead depends on the
+orders. Only the average load is a US measurement. How the sizes spread, and the 10 yards, are assumed.
+
 ## List the real US cement plants
 
 `twin plants` prints the plants of the national twin. They come from public files kept in this repository: MSHA's mine

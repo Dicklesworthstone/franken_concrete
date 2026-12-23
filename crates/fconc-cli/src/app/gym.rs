@@ -7,10 +7,11 @@
 //!
 //! With `--ground` a day has real plants, sites and roads (plan §44.28, BD-115). `tools/twin/ground_table.py` builds
 //! `archive/twin/ground.json`, which is compiled in. With `--slump-test` its sites take only concrete with about the
-//! ordered slump (plan §44.29, BD-116).
+//! ordered slump (plan §44.29, BD-116). With `--orders us` orders are as large as US loads suggest (plan §44.10,
+//! BD-099).
 
 use super::plants::{field, items, text};
-use super::{CliError, options, weather};
+use super::{CliError, Options, options, weather};
 use fconc_core::gaterec::json::Json;
 use fconc_core::units::parse_exact_integer;
 use fconc_wire::output::JsonDocument;
@@ -18,7 +19,7 @@ use fconc_wire::verbs::VerbOutput;
 use fconc_world::alarm::{Alarm, LIMIT as ALARM_LIMIT, START};
 use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
 use fconc_world::compare::{Both, Hundredths, each as play_each, earned, limits, paired, reach};
-use fconc_world::day::{BATCH, CAPACITY, DISPOSE, Day, LIMIT, MAX_GAP, POUR, Point, WASH, YARD};
+use fconc_world::day::{BATCH, DISPOSE, Day, LIMIT, MAX_GAP, Point, Sizes, WASH, YARD, pour_mean};
 use fconc_world::ground::Ground;
 use fconc_world::load::{
     EVERY, Known, Load, MIX, Reading, Setting, TARGET_UM, TOLERANCE_UM, Unknown, loads as read_loads,
@@ -45,16 +46,25 @@ const GROUND_LIMITATION: &str = "The map is real and the rest is a toy. The plan
 
 const SLUMP_LIMITATION: &str = " The sites know one concrete, which lost slump more slowly than the others of the same study. With its retarder or its faster drums they would refuse more loads, up to many times as many, so the share of refused loads is not a forecast.";
 
-/// What the days are played on, the toy's square or real ground with the table it was read from, and whether the sites
-/// test the slump.
+const US_LIMITATION: &str = " The order sizes are assumed: they give the average US load of 2023, 8.5 cubic yards, in trucks that hold 10, but no US source that was found says how large orders are.";
+
+/// What the days are played on, the toy's square or real ground with the table it was read from, whether the sites test
+/// the slump, and whose order sizes they have.
 struct Map {
     ground: Option<(Json, Ground)>,
     tests: bool,
+    sizes: Sizes,
 }
 
 impl Map {
-    fn read(ground: Option<&str>, slump_test: Option<&str>) -> Result<Self, CliError> {
-        Ok(Self { ground: Self::ground(ground)?, tests: yes(slump_test, "--slump-test")? })
+    fn read(opts: &Options) -> Result<Self, CliError> {
+        let sizes = match opts.optional("orders") {
+            None | Some("saudi") => Sizes::Saudi,
+            Some("us") => Sizes::Us,
+            Some(_) => return Err(CliError::usage("--orders takes saudi or us")),
+        };
+        let tests = yes(opts.optional("slump-test"), "--slump-test")?;
+        Ok(Self { ground: Self::ground(opts.optional("ground"))?, tests, sizes })
     }
 
     fn ground(name: Option<&str>) -> Result<Option<(Json, Ground)>, CliError> {
@@ -69,8 +79,8 @@ impl Map {
     }
 
     fn day(&self, seed: u64) -> Day {
-        let day = self.ground.as_ref().map_or_else(|| Day::new(seed), |(_, ground)| Day::on(ground, seed));
-        Day { tests: self.tests, ..day }
+        let ground = self.ground.as_ref().map(|(_, ground)| ground);
+        Day { tests: self.tests, ..Day::sized(seed, ground, self.sizes) }
     }
 
     /// Where the real ground comes from, with its plants in the order of their numbers. Null for the toy's.
@@ -87,7 +97,12 @@ impl Map {
 
     fn limitation(&self) -> Json {
         let map = if self.ground.is_some() { GROUND_LIMITATION } else { LIMITATION };
-        Json::Str(format!("{map}{}", if self.tests { SLUMP_LIMITATION } else { "" }))
+        let slump = if self.tests { SLUMP_LIMITATION } else { "" };
+        Json::Str(format!("{map}{slump}{}", self.orders_limitation()))
+    }
+
+    fn orders_limitation(&self) -> &'static str {
+        if self.sizes == Sizes::Us { US_LIMITATION } else { "" }
     }
 }
 
@@ -157,10 +172,11 @@ fn result(game: &Game) -> [(&'static str, Json); 3] {
 fn rules(map: &Map) -> Json {
     let mut rules = vec![
         ("units", Json::str("seconds since midnight, metres, half cubic yards, cents")),
-        ("truck_holds", num(CAPACITY)),
+        ("orders", Json::str(map.sizes.word())),
+        ("truck_holds", num(map.sizes.holds())),
         ("mean_batch_s", num(BATCH)),
         ("mean_yard_s", num(YARD)),
-        ("mean_pour_s", num(POUR)),
+        ("mean_pour_s", num(pour_mean(map.sizes.holds()))),
         ("mean_wash_s", num(WASH)),
         ("dispose_s", num(DISPOSE)),
         ("refused_after_s", num(LIMIT)),
@@ -204,8 +220,8 @@ fn event(event: &Event) -> Json {
 
 /// One finished day: `fconc gym play`.
 pub(super) fn play(args: &[String]) -> Result<VerbOutput, CliError> {
-    let opts = options(args, &["seed", "dispatcher", "ground", "slump-test"], &[])?;
-    let map = Map::read(opts.optional("ground"), opts.optional("slump-test"))?;
+    let opts = options(args, &["seed", "dispatcher", "ground", "slump-test", "orders"], &[])?;
+    let map = Map::read(&opts)?;
     let seed = whole(opts.required("seed")?, "--seed")?;
     let name = opts.optional("dispatcher").unwrap_or("rolling");
     let game = play_day(map.day(seed), dispatcher(name)?().as_mut())
@@ -348,12 +364,13 @@ const LOAD_OPTIONS: &[&str] = &[
     "concrete-f",
     "ground",
     "slump-test",
+    "orders",
 ];
 
 /// The concrete of every load of one day: `fconc gym loads`.
 pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
     let opts = options(args, LOAD_OPTIONS, &[])?;
-    let map = Map::read(opts.optional("ground"), opts.optional("slump-test"))?;
+    let map = Map::read(&opts)?;
     let seed = whole(opts.required("seed")?, "--seed")?;
     let name = opts.optional("dispatcher").unwrap_or("rolling");
     let steady = within(opts.optional("air-f"), "--air-f", -60, 130)?;
@@ -439,6 +456,7 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
                 ("target_slump_um", num(TARGET_UM)),
                 ("slump_tolerance_um", num(TOLERANCE_UM)),
                 ("reading_every_s", num(EVERY)),
+                ("orders", Json::str(map.sizes.word())),
                 ("slump_test", Json::Bool(map.tests)),
                 ("water_kept_back_yd3", num(if map.tests { HELD } else { 0 })),
             ]),
@@ -469,7 +487,7 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
                 },
             ),
         ),
-        ("limitation", Json::Str(format!("{load_limits}{LOAD_MAP_LIMITATION}"))),
+        ("limitation", Json::Str(format!("{load_limits}{LOAD_MAP_LIMITATION}{}", map.orders_limitation()))),
     ];
     if let Some((_, _, day)) = &measured {
         output.push(("input_digest", Json::Str(day.digest.to_hex())));
@@ -479,8 +497,8 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
 
 /// Dollars of two dispatchers on the same days: `fconc gym compare`.
 pub(super) fn compare(args: &[String]) -> Result<VerbOutput, CliError> {
-    let opts = options(args, &["days", "from", "first", "second", "ground", "slump-test"], &[])?;
-    let map = Map::read(opts.optional("ground"), opts.optional("slump-test"))?;
+    let opts = options(args, &["days", "from", "first", "second", "ground", "slump-test", "orders"], &[])?;
+    let map = Map::read(&opts)?;
     let count = whole(opts.required("days")?, "--days")?;
     let from = opts.optional("from").map_or(Ok(FIRST_REPORT_SEED), |from| whole(from, "--from"))?;
     if !(2..=MOST_DAYS).contains(&count) {
@@ -733,8 +751,8 @@ fn next_line(input: &mut impl BufRead) -> std::io::Result<Option<String>> {
 
 /// Answers requests until the input ends: `fconc gym env`.
 pub(super) fn env(args: &[String], input: &mut impl BufRead, output: &mut impl Write) -> Result<VerbOutput, CliError> {
-    let opts = options(args, &["ground", "slump-test"], &[])?;
-    let mut session = Session::new(Map::read(opts.optional("ground"), opts.optional("slump-test"))?);
+    let opts = options(args, &["ground", "slump-test", "orders"], &[])?;
+    let mut session = Session::new(Map::read(&opts)?);
     let broken = |error: std::io::Error| CliError { exit: 5, code: None, what: format!("The pipe broke: {error}") };
     while let Some(line) = next_line(input).map_err(broken)? {
         if line.trim().is_empty() {

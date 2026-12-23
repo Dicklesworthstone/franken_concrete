@@ -1,6 +1,6 @@
 //! Dispatchers: the nearest-plant floor (BL-C0) and the rolling repair controller (BL-C3) of plan §27.11.
 
-use crate::day::{BATCH, CAPACITY, DISPOSE, Day, HOUR, POUR, Plant, Point, WASH, YARD, pour_mean};
+use crate::day::{BATCH, DISPOSE, Day, HOUR, Plant, Point, WASH, YARD, pour_mean};
 use crate::play::{Action, Game, Phase, Refused, Seen, Truck};
 use crate::score::{CREW_HOUR, TRUCK_HOUR};
 use std::collections::BTreeMap;
@@ -36,7 +36,7 @@ pub struct Nearest;
 
 impl Dispatcher for Nearest {
     fn decide(&mut self, seen: Seen<'_>) -> Vec<Action> {
-        let (now, plants) = (seen.now(), seen.plants());
+        let (now, plants, holds) = (seen.now(), seen.plants(), seen.holds());
         let mut idle = vec![Vec::new(); plants.len()];
         for (number, truck) in seen.trucks().iter().enumerate() {
             if truck.phase == Phase::Idle {
@@ -53,13 +53,13 @@ impl Dispatcher for Nearest {
         for (number, order) in orders {
             let plant = nearest_plant(plants, order.site);
             let lead = BATCH + YARD + plants[plant].out_mean(order.site);
-            let mut due = order.start + order.sent / CAPACITY * POUR - lead;
+            let mut due = order.start + order.sent / holds * pour_mean(holds) - lead;
             let mut left = order.wanted();
             while left > 0 && now >= due && now < seen.closes() {
                 let Some((_, truck)) = idle[plant].pop() else { break };
                 actions.push(Action::Load { truck, order: number });
-                left -= CAPACITY;
-                due += POUR;
+                left -= holds;
+                due += pour_mean(holds);
             }
         }
         actions
@@ -182,8 +182,8 @@ impl Plan {
             let mut left = order.wanted();
             while left > 0 && at <= until {
                 wants.push((at, number));
-                at += pour_mean(left.min(CAPACITY));
-                left -= CAPACITY;
+                at += pour_mean(left.min(seen.holds()));
+                left -= seen.holds();
             }
         }
         wants.sort_unstable();
@@ -238,7 +238,8 @@ impl Dispatcher for Rolling {
                 _ => {}
             }
             plan.bay[plant] = start + BATCH; // `start` is never before the bay is free
-            plan.free[at] = Free { truck, when: due.max(start + lead) + POUR + WASH, place: Place::Site(site) };
+            let washed = due.max(start + lead) + pour_mean(seen.holds()) + WASH;
+            plan.free[at] = Free { truck, when: washed, place: Place::Site(site) };
             back_from[at] = ways(plan.free[at].place);
         }
         for (truck, state) in seen.trucks().iter().enumerate() {

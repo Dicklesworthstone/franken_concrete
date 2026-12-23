@@ -50,6 +50,9 @@ ELSEWHERE = {
     "Dispatch on a real map": {
         "1.3": "crates/fconc-world/CONTRACT.md: the row `Drives`",
     },
+    "Give the day US-sized orders": {
+        "13,717": "the section `Dispatch a simulated ready-mix day`",
+    },
     "List the real US cement plants": {
         "10.8": "the second command's `nearest`: 10787 metres",
         "806,015.6": "archive/twin/plants.json: Newberry's `co2_2023_t`",

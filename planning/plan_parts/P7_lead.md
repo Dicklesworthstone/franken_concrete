@@ -659,10 +659,12 @@ connects something the plan already promises, or keeps evidence that cannot be c
   costs $300 an hour and not $600, $8,450 ($562). So the order of the two does not rest on the Saudi orders or on the
   owner's prices, but the lead is about a fifth smaller with US-sized orders. How busy the day is matters more: with
   15% more orders the lead is $19,442 ($943) on the toy's days and $15,081 ($905) with the US-sized ones. All of this
-  was measured in Python on tuning days, with changes to `reference/day.py` that are not in the repository. The engine
-  still plays the Saudi orders. Smaller ones are to follow once its Rust has been compiled. They do not make every
-  part of a day more like the US: with `nearest` a load then waits 6.9 minutes at the site, against 11.1 on the toy's
-  own days and 19 in the US. The engine has no sites that are not ready when the truck comes, which may be why.
+  was measured in Python on tuning days, the variants with changes that are not in the repository. `--orders us`
+  plays the US-sized orders in all four commands, and `day.py us` in the reference; the Saudi ones stay the default.
+  On the 200 reported days `nearest` then earns $27,775 and `rolling` $38,943, a lead of $11,167 ($967) against
+  $13,717. Smaller orders do not make every part of a day more like the US: with `nearest` a load then waits 6.9
+  minutes at the site, against 11.1 on the toy's own days and 19 in the US. The engine has no sites that are not
+  ready when the truck comes, which may be why.
   Measured order sizes from Quebec exist under CC BY 4.0 (R8, D1). Their host refuses scripts, so a person has to
   download them in a browser.
 - **Seeds.** Seeds below 10,000 are for tuning a policy. The 200 days that a comparison reports start at 10,000 and

@@ -1,7 +1,7 @@
 //! The Rust engine and `reference/day.py` play the same days to the same log, to the second and the cent.
 
-use fconc_world::day::Day;
-use fconc_world::play::Event;
+use fconc_world::day::{Day, Sizes};
+use fconc_world::play::{Event, What};
 use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
 use fconc_world::score::score;
 use std::fmt::Write as _;
@@ -67,4 +67,24 @@ fn a_day_with_another_future_is_equal_too() {
             assert_eq!(digest(game.log()), expected.trim(), "{name}, day 3 until {time}, then day {other}");
         }
     }
+}
+
+/// Days with US-sized orders in 10-yard trucks: equal digests and money, and loads near the average US one.
+#[test]
+fn us_sized_days_are_equal_too() {
+    let (mut ours, mut loads, mut volume) = (String::new(), 0, 0);
+    for seed in 1..31 {
+        for (name, mut dispatcher) in dispatchers() {
+            let day = Day::sized(seed, None, Sizes::Us);
+            let game = play(day, dispatcher.as_mut()).expect("both dispatchers keep the rules");
+            let cents = score(game.day(), game.log()).total();
+            writeln!(ours, "{seed} {name} {cents} {}", digest(game.log())).expect("a string takes text");
+            for event in game.log().iter().filter(|event| event.what == What::Loaded) {
+                (loads, volume) = (loads + 1, volume + event.volume);
+            }
+        }
+    }
+    assert_eq!(ours, reference(&["us", "digests", "1", "30"]));
+    let mean = volume as f64 / 2.0 / f64::from(loads);
+    assert!((mean - 8.5).abs() < 0.2, "{mean} yd3 a load, and 8.5 in the US in 2023");
 }

@@ -18,7 +18,8 @@ import json
 import subprocess
 import sys
 
-BATCH, YARD, POUR, HOLDS = 360, 660, 960, 17  # mean seconds, and half cubic yards in a full truck
+BATCH, YARD = 360, 660  # mean seconds
+TRUCKS = {"saudi": (960, 17), "us": (1129, 20)}  # mean seconds to pour a full truck, and its half cubic yards
 
 
 def looked_up(fconc, world, seed):
@@ -30,7 +31,8 @@ def looked_up(fconc, world, seed):
             for (what, order, load), second in at.items() if what == "arrived"}
 
 
-def decide(seen, known):
+def decide(seen, known, truck):
+    pour, holds = truck
     now, closes, plants = int(seen["now"]), int(seen["closes"]), seen["plants"]
     idle = [[] for _ in plants]
     for number, truck in enumerate(seen["trucks"]):
@@ -43,13 +45,13 @@ def decide(seen, known):
         roads = [int(metres) for metres in order["road_m"]]
         plant = roads.index(min(roads))
         mean = BATCH + YARD + roads[plant] * 1000 // 15020  # 14 miles in 25 minutes
-        load, wanted = int(order["sent"]) // HOLDS, int(order["wanted"])
+        load, wanted = int(order["sent"]) // holds, int(order["wanted"])
         while wanted > 0 and now < closes and idle[plant]:
             trip = known.get((int(order["order"]), load), mean)
-            if now < int(order["start"]) + load * POUR - trip:
+            if now < int(order["start"]) + load * pour - trip:
                 break
             actions.append({"load": {"truck": str(idle[plant].pop(0)[1]), "order": order["order"]}})
-            wanted -= HOLDS
+            wanted -= holds
             load += 1
     return actions
 
@@ -62,8 +64,10 @@ def main():
     parser.add_argument("--looks-up", action="store_true")
     parser.add_argument("--ground")
     parser.add_argument("--slump-test")
+    parser.add_argument("--orders", choices=TRUCKS, default="saudi")
     args = parser.parse_args()
-    fconc, given = args.fconc, (("--ground", args.ground), ("--slump-test", args.slump_test))
+    fconc, given = args.fconc, (("--ground", args.ground), ("--slump-test", args.slump_test),
+                               ("--orders", args.orders))
     world = [word for option, value in given if value for word in (option, value)]
     seeds, ended = range(args.seed, args.seed + args.count), []
     with subprocess.Popen([fconc, "gym", "env", *world], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as game:
@@ -76,7 +80,7 @@ def main():
             known = looked_up(fconc, world, seed) if args.looks_up else {}
             kind, value = ask({"reset": str(seed)})
             while kind == "seen":
-                kind, value = ask({"step": decide(value, known)})
+                kind, value = ask({"step": decide(value, known, TRUCKS[args.orders])})
             if kind != "done":
                 sys.exit(f"{kind}: {value}")
             ended.append(value["money"])

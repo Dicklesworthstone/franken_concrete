@@ -1,6 +1,6 @@
 //! The day engine. It stops whenever the dispatcher could do something, and shows it only what has happened.
 
-use crate::day::{BATCH, CAPACITY, DISPOSE, Day, LIMIT, Leg, Plant, Point, SWEEP, WASH, YARD, pour_mean};
+use crate::day::{BATCH, DISPOSE, Day, LIMIT, Leg, Plant, Point, SWEEP, WASH, YARD, pour_mean};
 use crate::slump;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap, VecDeque};
@@ -338,6 +338,12 @@ impl<'a> Seen<'a> {
         self.0.day.closes
     }
 
+    /// Half cubic yards that a truck holds.
+    #[must_use]
+    pub fn holds(self) -> i64 {
+        self.0.day.holds
+    }
+
     /// Where the plants are.
     #[must_use]
     pub fn plants(self) -> &'a [Plant] {
@@ -523,7 +529,7 @@ impl Game {
                     if *left <= 0 {
                         return Err(Refused::NotWanted(order));
                     }
-                    *left -= CAPACITY;
+                    *left -= self.day.holds;
                 }
                 Action::Return { plant, .. } => {
                     if truck.phase != Phase::Leaving {
@@ -582,7 +588,7 @@ impl Game {
 
     fn send(&mut self, truck: usize, order: usize) {
         let site = &mut self.sites[order];
-        let volume = site.wanted().min(CAPACITY);
+        let volume = site.wanted().min(self.day.holds);
         self.trucks[truck].load = Some(Load { order, number: site.loads, volume, batched: None });
         site.loads += 1;
         site.sent += volume;

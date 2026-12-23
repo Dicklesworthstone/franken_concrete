@@ -53,14 +53,14 @@ def ceiling(day):
             margin = volume * (world.PRICE - world.MATERIAL) // 2 + 1
             return TWELFTHS * margin - PER_HALF_SECOND * (trip + sum(ends("pour", world.pour_mean(volume))))
 
-        full, part = divmod(order.volume, world.CAPACITY)
+        full, part = divmod(order.volume, day.holds)
         short = world.SHORT // 2 * TWELFTHS
         if order.cancelled is not None:
             short = 0
             before = order.cancelled - order.start
-            full = min(full, 0 if before < 0 else 1 + before // ends("pour", world.pour_mean(world.CAPACITY))[0])
+            full = min(full, 0 if before < 0 else 1 + before // ends("pour", world.pour_mean(day.holds))[0])
             part = 0 if before < 0 else part
-        total += full * max(gain(world.CAPACITY), -short * world.CAPACITY)
+        total += full * max(gain(day.holds), -short * day.holds)
         if part:
             total += max(gain(part), -short * part)
     return total

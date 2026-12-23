@@ -10,6 +10,8 @@ exists so that the engine has a second implementation, and so that a policy can 
     python3 -I day.py fork SEED TIME OTHER POLICY          the digest of SEED's day until TIME, then OTHER's
     python3 -I day.py on GROUND ...                        any of these on real ground, like archive/twin/ground.json
     python3 -I day.py test ...                             any of these, and each site tests the slump of every load
+    python3 -I day.py us ...                               any of these, with US-sized orders in 10-yard trucks; the
+                                                           words go in this order: on GROUND, test, us
 
 Everything is a whole number: seconds since midnight, metres, half cubic yards and cents. Every random number is keyed
 by seed, stream, entity and index, so two policies meet the same orders, traffic and pours however they choose.
@@ -30,7 +32,7 @@ import slump  # noqa: E402
 HOUR = 3600
 OPENS, CLOSES = 5 * HOUR + HOUR // 2, 20 * HOUR  # first shift; no truck is loaded from CLOSES on
 SWEEP = 300  # the dispatcher is asked at least this often while it could act
-CAPACITY = 17  # half cubic yards: 8.5 yd3 a load
+CAPACITY = 17  # half cubic yards that a truck of the toy holds: 8.5 yd3, the average US load of 2023
 LIMIT = 90 * 60  # the purchaser refuses a load whose discharge has not begun this long after batching began
 MAX_GAP = 45 * 60  # a longer pause inside a pour makes a cold joint
 DISPOSE = 15 * 60  # emptying returned concrete at the plant
@@ -41,10 +43,17 @@ REGION = 34000  # sites lie in a square, this far each way from the middle: with
 # drives 24.6 minutes out and 28.4 back on days 1 to 60, against 25 and 29 in the US (MIT CSHub, 2023)
 DETOUR_PCT = 130  # road distance over straight distance
 OUT_MM_S, BACK_MM_S = 15020, 12950  # 14 miles in 25 minutes out and in 29 minutes back
-BATCH, YARD, POUR, WASH = 360, 660, 960, 480  # mean seconds; POUR is for a full load
+BATCH, YARD, POUR, WASH = 360, 660, 960, 480  # mean seconds; POUR is for 8.5 yd3
 SPREAD = {"batch": 540_000, "yard": 360_000, "out": 300_000, "pour": 420_000, "wash": 670_000, "back": 300_000}  # ±ppm
 SIZES = ((0, 23), (100_000, 38), (200_000, 54), (300_000, 72), (400_000, 94), (500_000, 119), (600_000, 150),
          (700_000, 190), (800_000, 246), (900_000, 342), (950_000, 400), (1_000_000, 400))  # ppm, half cubic yards
+ORDERS = 10, 17  # orders of a day with three plants, both ends included
+# Orders that give the average US load, 8.5 yd3 in 2023 (NRMCA), in trucks of 10 yd3. Both the trucks' size and the shape
+# are assumed: 1 yd3 and an exponential above it, cut at 200. As many orders as give the toy's volume on average.
+US_HOLDS, US_ORDERS = 20, (26, 45)
+US_SIZES = ((0, 2), (100_000, 8), (200_000, 14), (300_000, 22), (400_000, 31), (500_000, 41),
+            (600_000, 53), (700_000, 69), (800_000, 92), (850_000, 108), (900_000, 131), (930_000, 151),
+            (960_000, 182), (980_000, 221), (990_000, 260), (995_000, 299), (1_000_000, 400))
 STREAMS = ("orders", "site_x", "site_y", "size", "start", "same_day", "called", "cancels", "cancelled", "stops",
            "stopped", "stop_length", "batch", "yard", "out", "pour", "wash", "back", "slump", "weight", "water")
 
@@ -133,16 +142,18 @@ class Order:
 class Day:
     """Everything the dispatcher's choices cannot change."""
 
-    def __init__(self, seed, later=None, ground=None, tests=False):
+    def __init__(self, seed, later=None, ground=None, tests=False, us=False):
         """`later` = (time, seed2): the same day up to `time`, and another future after it. On real ground there are as
         many trucks and orders for each plant as on the toy's, and sites lie where homes were built. With `tests` a site
-        takes only concrete within C94's tolerance for slump, and the plant aims at that (`slump.py`)."""
+        takes only concrete within C94's tolerance for slump, and the plant aims at that (`slump.py`). With `us` the
+        orders are as large as US loads suggest, and trucks hold 10 yd3."""
         self.seed, self.later, self.tests = seed, later, tests
+        self.holds, self.sizes, (low, high) = (US_HOLDS, US_SIZES, US_ORDERS) if us else (CAPACITY, SIZES, ORDERS)
         self.plants, self.homes = ground or (list(PLANTS), None)
         count, few = len(self.plants), len(PLANTS)
         self.trucks = [(n, n % count, OPENS + n // count % 4 * HOUR // 2) for n in range(TRUCKS * count // few)]
         self.orders = [self._order(b) for b in
-                       range(between(draw(seed, "orders", 0), 10 * count // few, 17 * count // few))]
+                       range(between(draw(seed, "orders", 0), low * count // few, high * count // few))]
         self.stops = [s for p in range(count) for s in self._stop(p)]
 
     def _site(self, seed, b):
@@ -159,7 +170,7 @@ class Day:
             site = self._site(seed, b)
             u = draw(seed, "size", b)
             ppm = u * 1_000_000 >> 32
-            for (q0, v0), (q1, v1) in zip(SIZES, SIZES[1:]):
+            for (q0, v0), (q1, v1) in zip(self.sizes, self.sizes[1:]):
                 if q0 <= ppm < q1:
                     volume = v0 + (v1 - v0) * (ppm - q0) // (q1 - q0)
             latest = max(7 * HOUR, min(14 * HOUR, 17 * HOUR - pour_mean(volume)))
@@ -319,7 +330,7 @@ class Game:
                 left.setdefault(what, self.wanted(s) if s else 0)
                 if left[what] <= 0:
                     raise Refused(f"order {what} needs no more concrete")
-                left[what] -= CAPACITY
+                left[what] -= self.day.holds
             elif kind == "return":
                 if t.phase != "leaving":
                     raise Refused(f"truck {truck} is {t.phase}, not leaving a site")
@@ -342,7 +353,7 @@ class Game:
 
     # ------------------------------------------------------------------------------------ what a dispatcher starts
     def _send(self, t, s):
-        t.order, t.load, t.volume = s.order.booking, s.loads, min(CAPACITY, self.wanted(s))
+        t.order, t.load, t.volume = s.order.booking, s.loads, min(self.day.holds, self.wanted(s))
         s.loads += 1
         s.sent += t.volume
         self._set(t, "in line")
@@ -496,18 +507,18 @@ class Game:
 # ----------------------------------------------------------------------------------------------------------- policies
 def nearest(game):
     """BL-C0: the plant nearest the site, orders first come first served, on the clock the customer asked for."""
-    actions, idle = [], {}
+    actions, idle, holds = [], {}, game.day.holds
     for t in sorted(game.trucks.values(), key=lambda t: (t.since, t.number)):
         if t.phase == "idle":
             idle.setdefault(t.plant, []).append(t.number)
     for s in sorted(game.sites.values(), key=lambda s: (s.order.called, s.order.booking)):
-        left, load = game.wanted(s), s.sent // CAPACITY
+        left, load = game.wanted(s), s.sent // holds
         plants = game.day.plants
         p = min(range(len(plants)), key=lambda p: (road(plants[p], s.order.site), p))
         lead = BATCH + YARD + out_mean(plants[p], s.order.site)
-        while left > 0 and idle.get(p) and game.now >= s.order.start + load * POUR - lead and game.now < CLOSES:
+        while left > 0 and idle.get(p) and game.now >= s.order.start + load * pour_mean(holds) - lead and game.now < CLOSES:
             actions.append(("load", idle[p].pop(0), s.order.booking))
-            left, load = left - CAPACITY, load + 1
+            left, load = left - holds, load + 1
     return actions
 
 
@@ -520,7 +531,7 @@ TRUCK_CENTS_H, CREW_CENTS_H = 7800, 60000
 def rolling(game):
     """BL-C3: at each decision, plan every load due in the next hours on expected durations, then start only what must
     start now. Trucks at a site are planned back to the plant where the plan needs them."""
-    now, plants, sites = game.now, game.day.plants, game.sites
+    now, plants, sites, holds = game.now, game.day.plants, game.sites, game.day.holds
     bay = [now + (STOP_GUESS if game.stopped[p] else 0) for p in range(len(plants))]
     arriving = {}  # booking: [(expected arrival, expected pour)] of the loads already on their way
     free = []  # (truck, when, plant or None, site) where the truck can next be loaded
@@ -567,8 +578,8 @@ def rolling(game):
         left = game.wanted(s)
         while left > 0 and at <= now + LOOK:
             want.append((at, b))
-            at += pour_mean(min(left, CAPACITY))
-            left -= CAPACITY
+            at += pour_mean(min(left, holds))
+            left -= holds
     actions, going = [], {}
     ways_back = functools.cache(lambda site: [back_mean(plant, site) for plant in plants])
     for due, b in sorted(want):
@@ -594,7 +605,7 @@ def rolling(game):
         if t.phase == "leaving" and n not in going:
             going[n] = p
         bay[p] = start + BATCH  # `start` is never before the bay is free
-        free[i] = n, max(due, start + lead) + POUR + WASH, None, site
+        free[i] = n, max(due, start + lead) + pour_mean(holds) + WASH, None, site
     for n in sorted(game.trucks):
         t = game.trucks[n]
         if t.phase == "leaving":
@@ -670,8 +681,8 @@ def digest(log):
     return f"{h:016x}"
 
 
-def both(seed, ground=None, tests=False):
-    day = Day(seed, ground=ground, tests=tests)
+def both(seed, ground=None, tests=False, us=False):
+    day = Day(seed, ground=ground, tests=tests, us=us)
     games = {name: play(day, policy) for name, policy in POLICIES.items()}
     return seed, {name: (score(day, g.log), digest(g.log), facts(day, g.log)) for name, g in games.items()}
 
@@ -691,13 +702,15 @@ def facts(day, log):
 
 
 def main(args):
-    ground, tests = None, False
+    ground, tests, us = None, False, False
     if args[0] == "on":
         ground, args = read_ground(args[1]), args[2:]
     if args[0] == "test":
         tests, args = True, args[1:]
+    if args[0] == "us":
+        us, args = True, args[1:]
     if args[0] == "play":
-        day = Day(int(args[1]), ground=ground, tests=tests)
+        day = Day(int(args[1]), ground=ground, tests=tests, us=us)
         game = play(day, POLICIES[args[2] if len(args) > 2 else "rolling"])
         for e in game.log:
             print(line(e))
@@ -706,11 +719,11 @@ def main(args):
         return
     if args[0] == "fork":
         seed, time, other = (int(a) for a in args[1:4])
-        print(digest(play(Day(seed, (time, other), ground, tests), POLICIES[args[4]]).log))
+        print(digest(play(Day(seed, (time, other), ground, tests, us), POLICIES[args[4]]).log))
         return
     seeds = range(int(args[1]), int(args[1]) + int(args[2]))
     with multiprocessing.Pool(4) as pool:
-        days = pool.map(functools.partial(both, ground=ground, tests=tests), seeds, chunksize=4)
+        days = pool.map(functools.partial(both, ground=ground, tests=tests, us=us), seeds, chunksize=4)
     if args[0] == "digests":
         for seed, by in days:
             for name, (lines, d, _) in by.items():

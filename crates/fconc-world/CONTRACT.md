@@ -24,8 +24,9 @@ two dispatchers are compared on the same days.
 | Mean minutes: loading 6, yard 11, drive out 25, pour 16, wash 8, drive back 29 | US | MIT CSHub, 36,000 deliveries (2023) |
 | Drives | 1.3 × the straight distance, or on real ground the shortest way by street, at the speeds that cover 14 miles in 25 and 29 minutes | NRMCA (2023) for the 28-mile round trip; 1.3 assumed; streets from Census's TIGER/Line file for 2025 |
 | Spread, uniform, ± | loading 54%, yard 36%, drives 30%, pour 42%, wash 67% | drives and pour: 15 Hong Kong pours; loading and wash: Colombia; yard: assumed |
-| Load | 8.5 yd³ | NRMCA (2023) average |
-| Order volume | 11.5 to 200 yd³, median 59.5 | the quantiles of one Saudi plant's fit; US orders are probably smaller (plan §44.10) |
+| Load | 8.5 yd³; with `Sizes::Us`, trucks hold 10 yd³ and pour each yard as fast | NRMCA (2023) average; 10 assumed |
+| Order volume | 11.5 to 200 yd³, median 59.5 | the quantiles of one Saudi plant's fit |
+| Order volume with `Sizes::Us` | 1 to 200 yd³, mean 29, and 26 to 45 orders a day instead of 10 to 17 | an assumed exponential that gives the average US load, with the toy's volume a day (plan §44.10) |
 | Share of orders called in on the day 20%, stops 10% per plant and day | | assumed |
 | Cancelled orders | 10% | the same Saudi plant |
 | Refusal of a load | 90 minutes from the start of loading | a purchaser's term, assumed; ASTM C94 no longer sets it |
