@@ -20,7 +20,7 @@ export const CARDS: Record<"home" | "dispatch" | "load" | "strength" | "kiln" | 
     head: ["Run the pour", "before the", "*truck leaves.*"],
     facts: ["96 mornings in seconds", "204 real bridges in one call", "The cheapest mix, proven"],
     cast: "",
-    alt: "A model building site before sunrise, with a yellow pump boom over a concrete frame and mixer trucks under the work lamps, and the words: Run the pour before the truck leaves.",
+    alt: "A concrete pump lifting its red boom to the top deck of a building in the early light, with a mixer truck backed up to it, and the words: Run the pour before the truck leaves.",
   },
   dispatch: {
     chapter: "dispatch",
@@ -36,7 +36,7 @@ export const CARDS: Record<"home" | "dispatch" | "load" | "strength" | "kiln" | 
     head: ["One truck.", "204 bridges.", "*51 say no.*"],
     facts: ["Real Pittsburgh", "Federal bridge ratings", "One call"],
     cast: "",
-    alt: "Pittsburgh at night in 3D, with the bridges rated below a loaded mixer truck glowing red, and the words: One truck. 204 bridges. 51 say no.",
+    alt: "Pittsburgh in 3D in the evening light, with the bridges rated below a loaded mixer truck standing out in red, and the words: One truck. 204 bridges. 51 say no.",
   },
   strength: {
     chapter: "strength",
@@ -44,7 +44,7 @@ export const CARDS: Record<"home" | "dispatch" | "load" | "strength" | "kiln" | 
     head: ["The cheapest", "mix, with", "*the proof.*"],
     facts: ["$54.76 of materials", "Real cement price", "Gap to the minimum: 0"],
     cast: "",
-    alt: "A cubic yard of concrete taken apart into layers of stone, sand, cement, fly ash, water and air, beside the same yard poured, with the words: The cheapest mix, with the proof.",
+    alt: "A sawn block of one cubic yard of concrete in a materials yard, with the stone, sand, cement, fly ash and water that go into it laid out around it, with the words: The cheapest mix, with the proof.",
   },
   kiln: {
     chapter: "kiln",
@@ -52,7 +52,7 @@ export const CARDS: Record<"home" | "dispatch" | "load" | "strength" | "kiln" | 
     head: ["The cheapest rock", "that *still makes", "clinker.*"],
     facts: ["Cheapest blend, proven", "Every kg of CO₂ counted"],
     cast: "4",
-    alt: "A rotary cement kiln glowing orange from inside, with the words: The cheapest rock that still makes clinker.",
+    alt: "A rotary cement kiln with its side cut open to show the flame inside, with the words: The cheapest rock that still makes clinker.",
   },
   market: {
     chapter: "market",
@@ -60,7 +60,7 @@ export const CARDS: Record<"home" | "dispatch" | "load" | "strength" | "kiln" | 
     head: ["Two public", "tables *bound", "90 plants.*"],
     facts: ["USGS + EPA, 2023", "Exact ranges", "Florida’s records clash"],
     cast: "",
-    alt: "A 3D map of the United States with 90 cement plants as glowing columns and Florida in red, with the words: Two public tables bound 90 plants.",
+    alt: "A relief map of the United States with 90 cement plants as columns of light and Florida in red, with the words: Two public tables bound 90 plants.",
   },
   proof: {
     chapter: "proof",
@@ -68,7 +68,7 @@ export const CARDS: Record<"home" | "dispatch" | "load" | "strength" | "kiln" | 
     head: ["Check the answer", "*without trusting", "the solver.*"],
     facts: [`${refusals.length} refusals`, "Exact fractions", "Separate checker"],
     cast: "6",
-    alt: "A wall of small concrete tiles lit green, one of them glowing red and pushed out of line, with the words: Check the answer without trusting the solver.",
+    alt: "The gearbox of a mixer drum cut open to show its planet gears, with the words: Check the answer without trusting the solver.",
   },
   terminal: {
     chapter: "dispatch",

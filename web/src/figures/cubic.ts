@@ -2,7 +2,21 @@
 import prices from "../../data/prices.json";
 import { esc, exact, figure, fmt, num, usd } from "./lib";
 
+export type View = "all" | "cube" | "powder" | "water";
+/** What the stage draws. */
+export interface Scene {
+  view: View;
+  /** Cubic meters of each solid and of the air. */
+  fill: Record<string, number>;
+  /** Cubic meters of mixing water: what is metered in, and what the sand and stone bring along on them. */
+  water: [added: number, carried: number];
+  /** Share of water in the sand pile. */
+  wet: number;
+  /** What the yard weighs. */
+  pounds: number;
+}
 export interface State {
+  view: View;
   /** Which district's cement price to use. */
   where: number;
   slag: number;
@@ -25,13 +39,16 @@ const material = (id: string, kind: string, density_basis: string, density: numb
   usd_per_dry_kg: String(+(usd / 1000).toFixed(6)),
   ...more,
 });
+/** Water the mix is dosed with, kg, wherever it comes from. With it the parts add up to the yard exactly. */
+const WATER = 125;
+const AIR = 0.055;
 const input = (s: State) => ({
   schema: "fconc.mix.solve.v1",
   water_model: "FullDeficitAbsorption",
   nominal_usd_year: "2026",
   volume_m3: YARD,
-  air_fraction: "0.055",
-  dosage_water_kg: "125",
+  air_fraction: String(AIR),
+  dosage_water_kg: String(WATER),
   water_density_kg_m3: "1000",
   water_usd_per_kg: "0.002",
   minimum_cementitious_kg: "240",
@@ -53,13 +70,13 @@ const GAS = (65.27 / 76.79) * 0.9;
 const find = (d: any, id: string) => d.batch.draws.find((x: any) => x.material === id);
 
 export default figure<State, any>({
-  state: { where: 7, slag: 140, ash: 85, wet: 5, wc: 45 },
+  state: { view: "all", where: 7, slag: 140, ash: 85, wet: 5, wc: 45 },
   run: (ask, s) => ask(["mix", "solve", "--input", "yard.json"], { "yard.json": input(s) }).then((r) => r.data),
   show: { slag: (v) => `$${v} a tonne`, ash: (v) => `$${v} a tonne`, wet: (v) => `${v}% water`, wc: (v) => (v / 100).toFixed(2) },
   say(s, d) {
     const swap = ["slag", "fly-ash"].filter((id) => num(find(d, id).dry_kg) > 0.5).map((id) => NAMES[id]!.toLowerCase());
     const place = String(prices[s.where]![0]);
-    return `<b>${usd(num(d.minimum_cost_usd), 2)} is the least it can cost.</b> ${swap.length ? `In ${esc(place)}, ${swap.join(" and ")} replaces part of the cement.` : `In ${esc(place)}, straight cement is the cheapest binder.`} The engine proves that no other batch meets the specification for less.`;
+    return `<b>${usd(num(d.minimum_cost_usd), 2)} is the least it can cost.</b> ${swap.length ? `In ${esc(place)}, ${swap.join(" and ")} ${swap.length > 1 ? "replace" : "replaces"} part of the cement.` : `In ${esc(place)}, straight cement is the cheapest binder.`} The engine proves that no other batch meets the specification for less.`;
   },
   view(_, d) {
     const cement = num(find(d, "cement").dry_kg);
@@ -73,13 +90,15 @@ export default figure<State, any>({
 <dl class="pair"><div><dt>Kiln CO₂</dt><dd>${fmt(cement * GAS * LB)} lb</dd></div><div><dt>Exact cost</dt><dd class="frac">$${esc(exact(d.minimum_cost_usd))}</dd></div></dl>`;
   },
   shot: (s) => ({ args: ["mix", "solve", "--input", "yard.json"], files: { "yard.json": input(s) } }),
-  scene: (_, d) => ({
-    /** Cubic meters of each, from the bottom of the box to the top. */
-    fill: [
-      ...["stone", "sand", "cement", "slag", "fly-ash"].map((id) => [id, +num(find(d, id).absolute_volume_m3).toFixed(5)]),
-      // Water on the stone and sand counts too: it is all water once it is in the drum.
-      ["water", +(num(d.batch.total_water_kg) / 1000).toFixed(5)],
-      ["air", +(0.055 * Number(YARD)).toFixed(5)],
-    ],
-  }),
+  scene: (s, d): Scene => {
+    const metered = num(d.batch.metered_water_kg);
+    return {
+      view: s.view,
+      fill: { ...Object.fromEntries(Object.keys(NAMES).map((id) => [id, +num(find(d, id).absolute_volume_m3).toFixed(5)])), air: +(AIR * Number(YARD)).toFixed(5) },
+      // Dry sand takes some of what is metered into its grains, and then it brings none.
+      water: [+(metered / 1000).toFixed(5), +(Math.max(0, WATER - metered) / 1000).toFixed(5)],
+      wet: s.wet / 100,
+      pounds: Math.round(num(d.batch.batched_mass_kg) * LB),
+    };
+  },
 });

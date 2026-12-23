@@ -13,8 +13,10 @@ const GROUPS: [name: string, chapter: string, clusters: string[]][] = [
   ["Records and money", "proof", ["ledger", "econ", "evidence", "sources", "envelope", "time"]],
   ["Finding your way", "dispatch", ["root", "refusal"]],
 ];
-/** Commands that need a journal on a real disk, or a program of yours on the other end, which a browser tab doesn’t have. */
-export const needsDisk = (v: Verb) => v.examples[0]!.includes("--store") || v.name === "gym env";
+/** A journal on a real disk, or the socket of a program on the same machine. A browser tab has neither. */
+export const outside = (example: string) => /--store|--sealer-socket/.test(example);
+/** Commands that need one of those, or a program of yours on the other end. */
+export const needsDisk = (v: Verb) => outside(v.examples[0]!) || v.name === "gym env";
 
 /** Figures on the front page whose real records the terminal has on its disk, and the command that reads them. */
 export const REAL: [label: string, figure: string, command: string][] = [
@@ -30,14 +32,14 @@ const bare = (example: string) => example.replace(/^fconc ?/, "");
 /** `answer` is what the engine says to `FIRST`, so the page is whole before any script runs. */
 export function terminal(answer: unknown) {
   const first = verbs.find((v) => FIRST.startsWith(`${v.name} `))!;
-  const others = first.examples.map(bare).map((e) => `<button type="button" aria-pressed="${e === FIRST}">${escape(label(e, first.name))}</button>`);
+  const others = first.examples.filter((e) => !outside(e)).map(bare).map((e) => `<button type="button" aria-pressed="${e === FIRST}">${escape(label(e, first.name))}</button>`);
   const covered = new Set(GROUPS.flatMap(([, , c]) => c));
   const left = verbs.filter((v) => !covered.has(v.cluster));
   if (left.length) throw Error(`Commands without a group: ${left.map((v) => v.name).join(", ")}`);
   const item = (v: Verb) =>
     needsDisk(v)
       ? `<li><span class="own" title="${escape(v.about)}">${v.name}</span></li>`
-      : `<li><button type="button" data-run="${escape(bare(v.examples[0]!))}" data-verb="${v.name}" data-about="${escape(v.about)}" data-more="${escape(JSON.stringify(v.examples.map(bare)))}">${v.name}</button></li>`;
+      : `<li><button type="button" data-run="${escape(bare(v.examples[0]!))}" data-verb="${v.name}" data-about="${escape(v.about)}" data-more="${escape(JSON.stringify(v.examples.filter((e) => !outside(e)).map(bare)))}">${v.name}</button></li>`;
   return `<section class="term-page"><div class="wrap"><div class="head"><h1>${title("Run the commands *in this tab*.")}</h1><p class="lede">The real engine, compiled for the browser, with real records already on its disk. Nothing you type or open is uploaded.</p></div>
 <div class="real" role="group" aria-label="Real records"><p class="micro tint">Real records</p>${REAL.map(([name, , command]) => `<button type="button" data-run="${escape(command)}">${escape(name)}</button>`).join("")}</div>
 <div class="bench"><div class="term"><form data-term><label for="command">fconc</label><input id="command" value="${escape(FIRST)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="about"><button class="btn paint" type="submit">Run</button></form>

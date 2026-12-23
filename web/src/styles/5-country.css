@@ -34,6 +34,11 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
+@media (pointer: coarse) {
+  #fig-country .ranges button {
+    min-height: 2.5rem;
+  }
+}
 #fig-country .ranges button[aria-current] {
   font-weight: 700;
   color: var(--text);

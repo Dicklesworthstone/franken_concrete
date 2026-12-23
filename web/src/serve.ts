@@ -7,7 +7,7 @@ import { join, normalize, resolve } from "node:path";
 
 const out = resolve(import.meta.dir, "..", process.env.OUT_DIR ?? "out");
 
-const find = (path: string) => {
+const find = (out: string, path: string) => {
   const target = normalize(join(out, decodeURIComponent(path)));
   if (!target.startsWith(out)) return undefined;
   if (existsSync(target) && statSync(target).isFile()) return target;
@@ -15,13 +15,13 @@ const find = (path: string) => {
   return existsSync(index) ? index : undefined;
 };
 
-export const serve = (port: number) =>
+export const serve = (port: number, folder = out) =>
   Bun.serve({
     port,
     hostname: "localhost",
     fetch(request) {
-      const found = find(new URL(request.url).pathname);
-      if (!found) return new Response(Bun.file(join(out, "404.html")), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+      const found = find(folder, new URL(request.url).pathname);
+      if (!found) return new Response(Bun.file(join(folder, "404.html")), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
       return new Response(Bun.file(found), { headers: found.endsWith(".wasm") ? { "content-type": "application/wasm" } : undefined });
     },
   });

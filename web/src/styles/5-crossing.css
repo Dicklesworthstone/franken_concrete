@@ -26,11 +26,6 @@
 #fig-crossing .stage3.cut .pins {
   opacity: 0;
 }
-/* The still is done once the scene covers it, or it would show through a cut. */
-#fig-crossing .stage3.live img {
-  opacity: 0;
-  transition: opacity 0s 0.9s;
-}
 /* The two colors of a load, as bridge-mesh.ts has them. */
 #fig-crossing .pin.push b {
   color: #6aa6ff;

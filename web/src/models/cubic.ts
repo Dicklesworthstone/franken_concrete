@@ -21,6 +21,7 @@
  */
 import * as THREE from "three";
 import { Noise3, bakeFree, bar, box, clamp01, lathe, prism, rng, smoothstep, sphere, tube } from "./kit";
+import { atOnce } from "./slowly";
 
 export const YARD = 0.9144;
 const TAU = Math.PI * 2;
@@ -168,15 +169,22 @@ function spin([x, y, z]: P3, qx: number, qy: number, qz: number, qw: number): P3
   const tz = 2 * (qx * y - qy * x);
   return [x + qw * tx + qy * tz - qz * ty, y + qw * ty + qz * tx - qx * tz, z + qw * tz + qx * ty - qy * tx];
 }
-/** A sieve size for a stone drawn by volume from the grading, between `least` and the top size, and the volume share so covered. */
-function sizes(least: number, target: number, r: () => number): { size: number; form: number }[] {
-  const out: { size: number; form: number }[] = [];
+/** Sieve sizes of stones drawn by volume from the grading, between `least` and the top size, until they fill `target`. The largest come first. */
+function* sizes(least: number, target: number, r: () => number): Generator<void, { size: number; form: number }[]> {
+  const all: { size: number; form: number }[] = [];
   for (let k = 0; k + 1 < GRADING.length; k++) {
     const [[top, a], [low, b]] = [GRADING[k]!, GRADING[k + 1]!];
     if (top <= least) break;
     const floor = Math.max(low, least);
     let left = target * (a - b) * (Math.log(top / floor) / Math.log(top / low));
+    let out: { size: number; form: number }[] = [];
+    // Sorted in lots, which are merged below: a whole sieve's worth at once would take too long.
+    const lots = [out];
     while (left > 0) {
+      if (out.length === 4096) {
+        lots.push((out = []));
+        yield;
+      }
       const form = Math.floor(r() * FORMS.length);
       // Even by volume over the logarithm of size, as a straight line on a grading chart is.
       const [u, v] = [top ** -3, floor ** -3];
@@ -185,8 +193,23 @@ function sizes(least: number, target: number, r: () => number): { size: number; 
       left -= volume;
       if (left > -volume * r()) out.push({ size, form });
     }
+    for (const lot of lots) {
+      lot.sort((p, q) => q.size - p.size);
+      yield;
+    }
+    const next = lots.map(() => 0);
+    for (;;) {
+      let first = -1;
+      lots.forEach((lot, i) => {
+        const [x, y] = [lot[next[i]!], lots[first]?.[next[first]!]];
+        if (x && (!y || x.size > y.size)) first = i;
+      });
+      if (first < 0) break;
+      all.push(lots[first]![next[first]!++]!);
+      if (all.length % 4096 === 0) yield;
+    }
   }
-  return out.sort((p, q) => q.size - p.size);
+  return all;
 }
 
 export interface Packing {
@@ -202,11 +225,12 @@ export interface Packing {
   /** Where to try next with a stone that didn't fit at `c`: anywhere it is wanted if left out. */
   again?(c: P3, r: () => number): P3;
 }
-/** Random sequential addition, largest first. */
-export function pack(o: Packing): Stones {
+/** Random sequential addition, largest first, in short steps for `slowly`. */
+export function* packInSteps(o: Packing): Generator<void, Stones> {
   const r = rng(o.seed ?? 57);
   const [hx, hy, hz] = o.half;
-  const list = sizes(o.least ?? 0.0095, 8 * hx * hy * hz * o.share, r);
+  const list = yield* sizes(o.least ?? 0.0095, 8 * hx * hy * hz * o.share, r);
+  yield;
   const keep: { c: P3; q: number[]; size: number; form: number; points: Float64Array; planes: Float64Array; reach: number; core: number }[] = [];
   // Large stones and small ones are looked up in grids of their own, so that a small one has few neighbours to ask.
   const longest = Math.max(...FORMS.map((f) => f.reach));
@@ -255,6 +279,7 @@ export function pack(o: Packing): Stones {
   const near: number[] = [];
   const [X, Y, Z, cores, reaches] = Array.from({ length: 5 }, () => new Float64Array(list.length)) as [Float64Array, Float64Array, Float64Array, Float64Array, Float64Array];
   for (const { size, form } of list) {
+    yield;
     const f = FORMS[form]!;
     const reach = f.reach * size;
     const core = f.core * size;
@@ -650,10 +675,10 @@ const cache = new Map<string, THREE.MeshStandardMaterial>();
  * means the piece outside that surface. `coarse` has the material draw stones up to 11 mm as well. `tint` is the colour of
  * a powder.
  */
-export function concrete(face: Face, o: { map?: THREE.Texture; relief?: THREE.Texture; coarse?: boolean; tint?: string } = {}): THREE.MeshStandardMaterial {
+export function concrete(face: Face, o: { map?: THREE.Texture; relief?: THREE.Texture; coarse?: boolean; tint?: string; /** Not shared with anything else, so that it can be changed. */ own?: boolean } = {}): THREE.MeshStandardMaterial {
   const key = `${face}:${o.coarse ?? false}`;
   const name = `${key}:${o.tint ?? ""}`;
-  const hit = o.map ? undefined : cache.get(name);
+  const hit = o.map || o.own ? undefined : cache.get(name);
   if (hit) return hit;
   const m = new THREE.MeshStandardMaterial({ color: o.tint ?? "#ffffff", roughness: 0.9, metalness: 0 });
   m.name = `concrete:${face}`;
@@ -731,7 +756,7 @@ ${LOOK}`)
   normal = normalize(vFrame * normalize(flatN + cBump - 0.5 * flatN * dot(flatN, cBump)));
 }`);
   };
-  if (!o.map) cache.set(name, m);
+  if (!o.map && !o.own) cache.set(name, m);
   return m;
 }
 
@@ -792,42 +817,26 @@ export function plain(g: THREE.BufferGeometry, stone: readonly [number, number, 
 
 /* ---------- The cube ---------- */
 
-/** A stone that can leave the face it was cut in. */
-export interface Loose {
-  /** Which entry of `stones` it is. */
-  stone: number;
-  /** Way out of the cube. */
-  way: P3;
-  /** Middle, volume and mass of what the saw left of it. */
-  middle: P3;
-  volume: number;
-  mass: number;
-}
 export interface Cube {
   group: THREE.Group;
-  stones: Stones;
-  loose: Loose[];
   /** Draws every loose stone `out` metres from its socket. */
   pull(out: number): void;
-  /** Puts one loose stone wherever a physics engine has it. The matrix turns and moves it about its own middle. */
-  place(i: number, m: THREE.Matrix4): void;
 }
 const FACES: P3[] = [[0, 0, 1], [1, 0, 0], [0, 0, -1], [-1, 0, 0], [0, 1, 0]];
 
 /**
- * The cube, standing on the origin. `share` is the stone's part of the whole volume, `least` the smallest stone made as a
- * solid, `loose` how many of the largest cut stones can come out. `whole` fills the middle too, for a physics engine.
+ * The cube, standing on the origin, in short steps for `slowly`. `least` is the smallest stone made as a solid; the
+ * material draws those below 11 mm. The largest cut stones, `loose` of them, can come out.
  */
-export function makeCube(o: { share?: number; least?: number; whole?: boolean; seed?: number; loose?: number; detail?: "full" | "light" } = {}): Cube {
+export function* cubeInSteps(o: { least?: number; seed?: number; loose?: number; detail?: "full" | "light" } = {}): Generator<void, Cube> {
   const h = YARD / 2;
   const light = o.detail === "light";
-  const share = o.share ?? 0.42;
-  const least = o.least ?? (light ? 0.021 : 0.0095);
+  const least = o.least ?? (light ? 0.016 : 0.0125);
   const margin = 0.03;
   const near = (x: number, y: number, z: number, reach: number) => {
     const out = Math.max(Math.abs(x), y, Math.abs(z)) - h;
     // The underside stands on the ground and is not dressed.
-    return y > -h - reach && out < reach && (o.whole || out > -reach);
+    return y > -h - reach && out < reach && out > -reach;
   };
   // A stone that doesn't fit moves along the face it is nearest to and stays as deep in it, so that no depth fills up more
   // than another.
@@ -837,7 +846,7 @@ export function makeCube(o: { share?: number; least?: number; whole?: boolean; s
     const room = Math.max(h, deep[axis]!);
     return c.map((q, k) => (k === axis ? q : (r() * 2 - 1) * room)) as P3;
   };
-  const stones = pack({ half: [h + margin, h + margin, h + margin], share, least, seed: o.seed ?? 57, ...(o.whole ? {} : { keep: near, again: along }) });
+  const stones = yield* packInSteps({ half: [h + margin, h + margin, h + margin], share: 0.42, least, seed: o.seed ?? 57, keep: near, again: along });
   const group = new THREE.Group();
   group.position.y = h;
   const skin = new Skin();
@@ -849,6 +858,7 @@ export function makeCube(o: { share?: number; least?: number; whole?: boolean; s
     return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [0, 1, 2].map((k) => (n[k]! + u[k]! * a! + v[k]! * b!) * h) as P3);
   });
   for (let i = 0; i < stones.count; i++) {
+    yield;
     const c: P3 = [stones.position[i * 3]!, stones.position[i * 3 + 1]!, stones.position[i * 3 + 2]!];
     const reach = stones.reach[i]!;
     let planes: Plane[] | undefined;
@@ -867,10 +877,11 @@ export function makeCube(o: { share?: number; least?: number; whole?: boolean; s
     });
   }
   // The largest cuts are loose; the rest of the candidates stay in the face.
-  const loose: Loose[] = [];
+  const ways: P3[] = [];
   const pulled: THREE.BufferGeometry[] = [];
   const each = Math.round((o.loose ?? (light ? 15 : 60)) / FACES.length);
-  FACES.forEach((n, f) => {
+  for (const [f, n] of FACES.entries()) {
+    yield;
     const [u, v] = across(n);
     const flat = (p: P3) => new THREE.Vector2(dot(p, u), dot(p, v));
     const area = (poly: P3[]) => Math.abs(THREE.ShapeUtils.area(poly.map(flat)));
@@ -885,35 +896,28 @@ export function makeCube(o: { share?: number; least?: number; whole?: boolean; s
       skin.tri(p, up ? q : r, up ? r : q, n, [0, 0, 0, 0]);
     }
     for (const q of out) {
+      yield;
       const planes = [...planesOf(stones, q.stone), ...cuts.filter((_, k) => k === f)];
       const faces = solidOf(planes, 0.2 + h * 2);
       const piece = new Skin();
       const tone = looks(q.stone);
-      let volume = 0;
-      const middle: P3 = [0, 0, 0];
-      const from = q.poly[0]!;
       faces.forEach((poly, k) => {
         if (!poly.length) return;
         const cut = k === planes.length - 1;
         piece.fan(poly, planes[k]!.n, tone);
-        for (let i = 2; i < poly.length; i++) {
-          const [a, b, c] = [poly[0]!, poly[i - 1]!, poly[i]!].map((p): P3 => [p[0] - from[0], p[1] - from[1], p[2] - from[2]]) as [P3, P3, P3];
-          const w = dot(a, cross(b, c)) / 6;
-          volume += w;
-          for (let j = 0; j < 3; j++) middle[j] = middle[j]! + (w * (a[j]! + b[j]! + c[j]!)) / 4;
-        }
         if (cut) return;
         // The socket: the same faces seen from within, in paste.
         const m = planes[k]!.n;
         skin.fan([...poly].reverse(), [-m[0], -m[1], -m[2]], [0, 0, 0, -1]);
       });
-      for (let j = 0; j < 3; j++) middle[j] = middle[j]! / volume + from[j]!;
-      loose.push({ stone: q.stone, way: n, middle, volume, mass: volume * DENSITY.stone });
+      ways.push(n);
       pulled.push(piece.build());
     }
-  });
+  }
+  yield;
   const material = concrete("sawn", { coarse: least > 0.012 });
   const body = new THREE.Mesh(skin.build(), material);
+  yield;
   body.castShadow = body.receiveShadow = true;
   group.add(body);
   const floor = new THREE.Mesh(plain(new THREE.PlaneGeometry(YARD, YARD).rotateX(Math.PI / 2)), material);
@@ -930,15 +934,10 @@ export function makeCube(o: { share?: number; least?: number; whole?: boolean; s
   }
   if (pulled.length) group.add(parts);
   const m = new THREE.Matrix4();
-  const back = new THREE.Matrix4();
   const cube: Cube = {
-    group, stones, loose,
+    group,
     pull(out) {
-      loose.forEach(({ way }, i) => parts.setMatrixAt(i, m.makeTranslation(way[0] * out, way[1] * out, way[2] * out)));
-    },
-    place(i, to) {
-      const [x, y, z] = loose[i]!.middle;
-      parts.setMatrixAt(i, back.makeTranslation(-x, -y, -z).premultiply(to));
+      ways.forEach((way, i) => parts.setMatrixAt(i, m.makeTranslation(way[0] * out, way[1] * out, way[2] * out)));
     },
   };
   cube.pull(0);
@@ -947,28 +946,22 @@ export function makeCube(o: { share?: number; least?: number; whole?: boolean; s
 
 /* ---------- Loose stones ---------- */
 
-export interface FreeStones {
+interface FreeStones {
   group: THREE.Group;
-  count: number;
-  /** Sieve size and equal-volume radius of each, metres, and mass, kg. */
+  /** Sieve size of each, metres. */
   size: Float32Array;
-  radius: Float32Array;
-  mass: Float32Array;
-  /** Puts every stone in its place: middles as x, y, z and turns as quaternions, one after another. Stones past `shown` are not drawn. */
-  place(position: ArrayLike<number>, turn: ArrayLike<number>, shown?: number): void;
+  /** Puts every stone in its place: middles as x, y, z and turns as quaternions, one after another. */
+  place(position: ArrayLike<number>, turn: ArrayLike<number>): void;
 }
-/** Stones on their own, graded as No. 57, for a heap or for a physics engine to throw about. Eight draw calls however many. */
-export function makeStones(count: number, o: { seed?: number; least?: number } = {}): FreeStones {
+/** Stones on their own, graded as No. 57. Eight draw calls however many. */
+function makeStones(count: number, o: { seed?: number; least?: number } = {}): FreeStones {
   const r = rng(o.seed ?? 21);
   // By number, not by mass: small stones are many. But the larger are more often on top.
-  const pool = sizes(o.least ?? 0.0125, 0.05, r);
-  const [size, radius, mass] = [new Float32Array(count), new Float32Array(count), new Float32Array(count)];
+  const pool = atOnce(sizes(o.least ?? 0.0125, 0.05, r));
+  const size = new Float32Array(count);
   const rows: number[][] = SIMPLE.map(() => []);
   for (let i = 0; i < count; i++) {
     size[i] = Math.max(pool[Math.floor(r() * pool.length)]!.size, pool[Math.floor(r() * pool.length)]!.size);
-    const volume = SIMPLE[i % SIMPLE.length]!.volume * size[i]! ** 3;
-    radius[i] = Math.cbrt((3 * volume) / (2 * TAU));
-    mass[i] = volume * DENSITY.stone;
     rows[i % SIMPLE.length]!.push(i);
   }
   const group = new THREE.Group();
@@ -985,17 +978,15 @@ export function makeStones(count: number, o: { seed?: number; least?: number } =
   });
   const [m, p, q, s] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Vector3()];
   return {
-    group, count, size, radius, mass,
-    place(position, turn, shown = count) {
+    group, size,
+    place(position, turn) {
       meshes.forEach((mesh, f) => {
         let n = 0;
         for (const i of rows[f]!) {
-          if (i >= shown) break;
           p.set(position[i * 3]!, position[i * 3 + 1]!, position[i * 3 + 2]!);
           q.set(turn[i * 4]!, turn[i * 4 + 1]!, turn[i * 4 + 2]!, turn[i * 4 + 3]!);
           mesh.setMatrixAt(n++, m.compose(p, q, s.setScalar(size[i]!)));
         }
-        mesh.count = n;
         mesh.instanceMatrix.needsUpdate = true;
       });
     },
@@ -1018,15 +1009,21 @@ export const HEAP: Record<Dry, { voids: number; repose: number; blunt: number; r
 };
 const TINT: Record<Dry, string> = { stone: "#ffffff", sand: "#ffffff", cement: "#80827d", slag: "#dedbd0", ash: "#a08f78" };
 
-export interface Heap {
+/** One part of the yard, standing on the ground at its own origin. */
+export interface Amount {
   group: THREE.Group;
   /** Radius on the ground and height, metres. */
   readonly radius: number;
   readonly height: number;
-  /** Heaps up `volume` cubic metres of solid material: the heap itself is larger by its voids. */
+  /** Shows `volume` cubic metres of solid material. */
   set(volume: number): void;
 }
-export function makeHeap(kind: Dry, volume: number = MIX[kind], o: { detail?: "full" | "light"; seed?: number } = {}): Heap {
+export interface Heap extends Amount {
+  /** What it is made of, its own, so that its colour can change. */
+  stuff: THREE.MeshStandardMaterial;
+}
+/** `volume` cubic metres of solid material in a heap, which is larger by its voids. Any other amount is the same heap to scale. */
+export function* heapInSteps(kind: Dry, volume: number = MIX[kind], o: { detail?: "full" | "light"; seed?: number } = {}): Generator<void, Heap> {
   const fine = o.detail !== "light";
   const { voids, repose, blunt, rough } = HEAP[kind];
   const seed = (o.seed ?? 3) + kind.length * 7 + kind.charCodeAt(0);
@@ -1089,11 +1086,13 @@ export function makeHeap(kind: Dry, volume: number = MIX[kind], o: { detail?: "f
   g.setAttribute("rim", new THREE.BufferAttribute(rim, 1));
   const group = new THREE.Group();
   const face: Face = kind === "stone" ? "rubble" : kind === "sand" ? "pile" : "powder";
-  const mesh = new THREE.Mesh(g, concrete(face, { tint: TINT[kind] }));
+  const stuff = concrete(face, { tint: TINT[kind], own: true });
+  const mesh = new THREE.Mesh(g, stuff);
   mesh.castShadow = mesh.receiveShadow = true;
   group.add(mesh);
 
   const turned = () => new THREE.Quaternion(r() - 0.5, r() - 0.5, r() - 0.5, r() - 0.5).normalize();
+  yield;
   // Stones lying on the stone heap, a few of them rolled clear of it.
   const count = kind === "stone" ? (fine ? 4300 : 260) : 0;
   const stones = count ? makeStones(count, { seed, least: 0.0135 }) : undefined;
@@ -1102,6 +1101,7 @@ export function makeHeap(kind: Dry, volume: number = MIX[kind], o: { detail?: "f
   const places = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) turned().toArray(turns, i * 4);
   if (stones) group.add(stones.group);
+  yield;
   // Clods that broke off a powder and ran to the foot of a slip.
   const bits = Array.from({ length: powder && fine ? 80 : 0 }, (_, i) => {
     const c = slips[i % slips.length]!;
@@ -1113,50 +1113,48 @@ export function makeHeap(kind: Dry, volume: number = MIX[kind], o: { detail?: "f
     clods.frustumCulled = false;
     group.add(clods);
   }
-  let radius = 0;
+  const k = Math.cbrt(volume / (1 - voids) / unitVolume);
+  const edge = rough * Math.min(1, k * 2);
+  const f = kind === "stone" ? 45 : 26;
+  for (let i = 0; i < at.length; i += 3) {
+    if (i % 600 === 0) yield;
+    const [x, y, z] = [unitAt[i]! * k, unitAt[i + 1]! * k, unitAt[i + 2]! * k];
+    at[i] = x;
+    at[i + 1] = Math.max(0, y + Math.min(1, y * 40) * edge * (n.fbm(x * f, y * f, z * f, 3) + 0.5 * n.fbm(x * f * 4, y * f * 4, z * f * 4, 2)));
+    at[i + 2] = z;
+  }
+  g.computeVertexNormals();
+  yield;
+  if (stones) {
+    lies.forEach(({ s, a, up }, i) => {
+      const [q, y] = lie(Math.min(1, s), a);
+      const out = q * k * Math.max(1, s);
+      places.set([Math.sin(a) * out, Math.max(y * k + up * stones.size[i]! * 0.7, stones.size[i]! * 0.36), Math.cos(a) * out], i * 3);
+    });
+    yield;
+    stones.place(places, turns);
+  }
   const [m, p, scale] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Vector3()];
-  const heap: Heap = {
-    group,
+  bits.forEach(({ a, s, size, turn }, i) => {
+    const [q, y] = lie(Math.min(1, s), a);
+    const out = q * k * Math.max(1, s);
+    const big = size * Math.min(1, k * 2);
+    clods!.setMatrixAt(i, m.compose(p.set(Math.sin(a) * out, y * k + big * 0.55, Math.cos(a) * out), turn, scale.setScalar(big)));
+  });
+  return {
+    group, stuff,
     get radius() {
-      return radius;
+      return k * group.scale.x;
     },
     get height() {
-      return radius * unitAt[1]!;
+      return k * unitAt[1]! * group.scale.x;
     },
     set(solid) {
-      const k = Math.cbrt(Math.max(1e-7, solid) / (1 - voids) / unitVolume);
-      radius = k;
-      const edge = rough * Math.min(1, k * 2);
-      const f = kind === "stone" ? 45 : 26;
-      for (let i = 0; i < at.length; i += 3) {
-        const [x, y, z] = [unitAt[i]! * k, unitAt[i + 1]! * k, unitAt[i + 2]! * k];
-        at[i] = x;
-        at[i + 1] = Math.max(0, y + Math.min(1, y * 40) * edge * (n.fbm(x * f, y * f, z * f, 3) + 0.5 * n.fbm(x * f * 4, y * f * 4, z * f * 4, 2)));
-        at[i + 2] = z;
-      }
-      g.getAttribute("position").needsUpdate = true;
-      g.computeVertexNormals();
-      g.computeBoundingSphere();
-      if (stones) {
-        lies.forEach(({ s, a, up }, i) => {
-          const [q, y] = lie(Math.min(1, s), a);
-          const out = q * k * Math.max(1, s);
-          places.set([Math.sin(a) * out, Math.max(y * k + up * stones.size[i]! * 0.7, stones.size[i]! * 0.36), Math.cos(a) * out], i * 3);
-        });
-        // As many to the square metre whatever the size, up to all there are.
-        stones.place(places, turns, Math.min(count, Math.round(((count / 3) * Math.PI * k * k) / Math.cos(slope))));
-      }
-      bits.forEach(({ a, s, size, turn }, i) => {
-        const [q, y] = lie(Math.min(1, s), a);
-        const out = q * k * Math.max(1, s);
-        const big = size * Math.min(1, k * 2);
-        clods!.setMatrixAt(i, m.compose(p.set(Math.sin(a) * out, y * k + big * 0.55, Math.cos(a) * out), turn, scale.setScalar(big)));
-      });
-      if (clods) clods.instanceMatrix.needsUpdate = true;
+      // A handful is as good as nothing.
+      group.visible = solid > 1e-5;
+      group.scale.setScalar(Math.cbrt(Math.max(1e-5, solid) / volume));
     },
   };
-  heap.set(volume);
-  return heap;
 }
 /** A lump of caked powder, about 1 in radius. */
 function clod(seed: number): THREE.BufferGeometry {
@@ -1246,7 +1244,7 @@ float wFresnel(float c) { return 0.02 + 0.98 * pow(1.0 - clamp(c, 0.0, 1.0), 5.0
   return { material: m, level };
 }
 /** Water in a clear cylinder, its surface drawn up 3 mm where it meets the wall. `set` takes cubic metres. */
-export function makeWater(volume: number = MIX.water, o: { detail?: "full" | "light" } = {}): { group: THREE.Group; radius: number; height: number; set(volume: number): void } {
+export function makeWater(volume: number = MIX.water, o: { detail?: "full" | "light" } = {}): Amount {
   const seg = o.detail === "light" ? 32 : 96;
   const { r: R, h, wall, base } = VESSEL;
   const group = new THREE.Group();
@@ -1305,10 +1303,10 @@ export function makeWater(volume: number = MIX.water, o: { detail?: "full" | "li
   return { group, radius: R + 0.022, height: h + base, set };
 }
 /** Air: a cube of that volume, marked out and empty. */
-export function makeAir(volume: number = MIX.air): { group: THREE.Group; radius: number; height: number; set(volume: number): void } {
+export function makeAir(volume: number = MIX.air): Amount {
   const group = new THREE.Group();
   const dash = 13;
-  const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ name: "outline", color: "#9fb0b6" }), 12 * dash);
+  const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ name: "outline", color: "#eaf6fa" }), 12 * dash);
   bars.frustumCulled = false;
   group.add(bars);
   const [m, p, s, none] = [new THREE.Matrix4(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Quaternion()];
@@ -1329,7 +1327,7 @@ export function makeAir(volume: number = MIX.air): { group: THREE.Group; radius:
               c[axis] = ((k + 0.5) / dash - 0.5) * a;
               c[(axis + 1) % 3] = u * a;
               c[(axis + 2) % 3] = w * a;
-              s.setScalar(0.0016).setComponent(axis, long);
+              s.setScalar(0.004).setComponent(axis, long);
               bars.setMatrixAt(i++, m.compose(p.set(c[0]!, c[1]! + a / 2 + 0.001, c[2]!), none, s));
             }
       bars.instanceMatrix.needsUpdate = true;
@@ -1337,37 +1335,6 @@ export function makeAir(volume: number = MIX.air): { group: THREE.Group; radius:
   };
   api.set(volume);
   return api;
-}
-
-export interface Ingredients {
-  group: THREE.Group;
-  /** Each on its own, standing on the ground at its own origin, so that a page can put it where it likes. */
-  parts: Record<Part, { group: THREE.Group; readonly radius: number; readonly height: number; set(volume: number): void }>;
-  /** Volumes in m³; those left out stay as they are. */
-  set(volumes: Partial<Record<Part, number>>): void;
-}
-/** Everything in one cubic yard side by side, in a row along x that starts at 0. */
-export function makeIngredients(volumes: Partial<Record<Part, number>> = {}, o: { detail?: "full" | "light" } = {}): Ingredients {
-  const now: Record<Part, number> = { ...MIX, ...volumes };
-  const heap = (k: Dry) => makeHeap(k, now[k], o);
-  const parts = { stone: heap("stone"), sand: heap("sand"), cement: heap("cement"), slag: heap("slag"), ash: heap("ash"), water: makeWater(now.water, o), air: makeAir(now.air) };
-  const group = new THREE.Group();
-  for (const p of Object.values(parts)) group.add(p.group);
-  const lay = () => {
-    let x = 0;
-    for (const p of Object.values(parts)) {
-      p.group.position.x = x + p.radius;
-      x += p.radius * 2 + 0.16;
-    }
-  };
-  lay();
-  return {
-    group, parts,
-    set(v) {
-      for (const [k, volume] of Object.entries(v) as [Part, number][]) parts[k].set(volume);
-      lay();
-    },
-  };
 }
 
 /* ---------- The slump test ---------- */
@@ -1394,10 +1361,15 @@ function sideOf(yields: number): Side {
     return Math.max(q, Math.sqrt(above / (2 * yields)));
   };
   const [r, y] = [new Float64Array(LAYERS + 1), new Float64Array(LAYERS + 1)];
+  /** How thick a layer still is, as a share of what it was, by the theory, and on the average of all layers. */
+  const left = (v: number) => (inMould(v) / spread(v)) ** 2;
+  let mean = 0;
+  for (let i = 1; i <= LAYERS; i++) mean += left((i - 0.5) / LAYERS) / LAYERS;
+  // The theory leaves the upper layers as they were. Real concrete gives a little there too, and so less at the foot.
+  const thick = (v: number) => lerp(left(v), mean, 0.42);
   for (let i = 0; i <= LAYERS; i++) {
-    r[i] = spread(i / LAYERS);
-    const mid = (i - 0.5) / LAYERS;
-    if (i) y[i] = y[i - 1]! + (h / LAYERS) * (inMould(mid) / spread(mid)) ** 2;
+    r[i] = inMould(i / LAYERS) / Math.sqrt(thick(i / LAYERS));
+    if (i) y[i] = y[i - 1]! + (h / LAYERS) * thick((i - 0.5) / LAYERS);
   }
   // The theory takes no account of the plate's drag and runs out to a feather edge. Real concrete can't be thinner there
   // than its stones, so the foot stops short and is blunt; `draw` gives the volume back.
@@ -1424,13 +1396,76 @@ export interface SlumpPose {
   /** 0 above the pile, 1 upside down beside it with the rod across, as the slump is measured. */
   aside: number;
 }
+/** A run of the test as a solver gives it, from the moment the mould is gone: heights over a square plate, m, row by row. */
+export interface SlumpRecord {
+  /** Cells along a side of the plate, and the side of a cell. */
+  side: number;
+  cell: number;
+  /** Pictures a second. */
+  rate: number;
+  frames: readonly Float32Array[];
+}
 export interface SlumpTest {
   group: THREE.Group;
   /** Yield stress of the concrete, Pa. */
   readonly stress: number;
+  /** Height of the middle of the concrete's top over the floor. */
+  readonly top: number;
   set(pose: Partial<SlumpPose>): void;
+  /** Moves the mould and the rod only. */
+  place(lift: number, aside: number): void;
+  /**
+   * Works out how the concrete looks all through a recorded run, while its mould is so far off the plate, m. What it gives
+   * then shows the concrete so many seconds in, and makes nothing new.
+   */
+  film(run: SlumpRecord, lifted: (seconds: number) => number): Generator<void, (seconds: number) => void>;
 }
-export function makeSlump(o: { detail?: "full" | "light"; seed?: number } = {}): SlumpTest {
+/** The cone's side as a record has it: its mean height by the distance from the middle, cut into layers that keep their volume. */
+function sideIn({ side, cell }: SlumpRecord, heights: Float32Array): Side {
+  const [rings, turns] = [96, 24];
+  const step = ((side / 2 - 0.5) * cell) / rings;
+  const at = (x: number, z: number) => {
+    const [u, v] = [x / cell + side / 2 - 0.5, z / cell + side / 2 - 0.5];
+    const [i, j] = [Math.min(side - 2, Math.max(0, Math.floor(u))), Math.min(side - 2, Math.max(0, Math.floor(v)))];
+    const k = j * side + i;
+    return lerp(lerp(heights[k]!, heights[k + 1]!, u - i), lerp(heights[k + side]!, heights[k + side + 1]!, u - i), v - j);
+  };
+  const tall = Array.from({ length: rings + 1 }, (_, q) => {
+    let sum = 0;
+    for (let i = 0; i < turns; i++) sum += at(q * step * Math.sin((i * TAU) / turns), q * step * Math.cos((i * TAU) / turns));
+    return sum / turns;
+  });
+  // Nothing overhangs: from the rim in, no ring is lower than the one outside it.
+  for (let q = rings - 1; q >= 0; q--) tall[q] = Math.max(tall[q]!, tall[q + 1]!);
+  // Area of the cone at a height, and the volume under it.
+  const fine = 240;
+  const [area, under] = [new Float64Array(fine + 1), new Float64Array(fine + 1)];
+  const high = tall[0]!;
+  for (let k = 0, q = rings; k <= fine; k++) {
+    const y = (high * k) / fine;
+    while (q > 0 && tall[q]! <= y) q--;
+    const [a, b] = [tall[q]!, tall[Math.min(rings, q + 1)]!];
+    area[k] = Math.PI * ((q + (a > b ? clamp01((a - y) / (a - b)) : 0)) * step) ** 2;
+    if (k) under[k] = under[k - 1]! + ((area[k]! + area[k - 1]!) / 2) * (high / fine);
+  }
+  const [r, y] = [new Float64Array(LAYERS + 1), new Float64Array(LAYERS + 1)];
+  for (let i = 0, k = 1; i <= LAYERS; i++) {
+    const v = i / LAYERS;
+    const q = inMould(v);
+    // Share of the mould's volume that lies under this layer.
+    const share = 1 - ((1 - v) * (q * q + q * SLUMP.top + SLUMP.top ** 2)) / (SLUMP.foot ** 2 + SLUMP.foot * SLUMP.top + SLUMP.top ** 2);
+    const want = share * under[fine]!;
+    while (k < fine && under[k]! < want) k++;
+    const t = clamp01((want - under[k - 1]!) / (under[k]! - under[k - 1]! || 1));
+    y[i] = ((k - 1 + t) / fine) * high;
+    // The top is a point in cells this coarse, so its width is read a little below it.
+    r[i] = Math.sqrt(Math.max(lerp(area[k - 1]!, area[k]!, t), area[Math.round(fine * 0.9)]!) / Math.PI);
+  }
+  return { r, y };
+}
+export const makeSlump = (o?: { detail?: "full" | "light"; seed?: number }): SlumpTest => atOnce(slumpInSteps(o));
+/** The same in short steps, for `slowly`. */
+export function* slumpInSteps(o: { detail?: "full" | "light"; seed?: number } = {}): Generator<void, SlumpTest> {
   const fine = o.detail !== "light";
   const group = new THREE.Group();
   const r = rng(o.seed ?? 8);
@@ -1450,6 +1485,7 @@ export function makeSlump(o: { detail?: "full" | "light"; seed?: number } = {}):
   tube(base, steel, [[0.06, deck], [0.06, 0.026], [0.05, 0.04], [-0.05, 0.04], [-0.06, 0.026], [-0.06, deck]].map(([z, y]) => v3(0.46, y!, z!)), 0.004, wire);
   group.add(bakeFree(base));
 
+  yield;
   // Mould: rolled sheet with a wired rim and a welded seam. Its origin is the middle of its foot.
   const mould = new THREE.Group();
   const parts = new THREE.Group();
@@ -1472,12 +1508,14 @@ export function makeSlump(o: { detail?: "full" | "light"; seed?: number } = {}):
   mould.add(bakeFree(parts));
   group.add(mould);
 
+  yield;
   // Tamping rod with round ends, on the plate or across the upturned mould.
   const [rr, rl] = SLUMP.rod;
   const rod = new THREE.Mesh(new THREE.CapsuleGeometry(rr, rl - 2 * rr, fine ? 8 : 3, fine ? 20 : 8).rotateZ(Math.PI / 2), steel);
   rod.castShadow = rod.receiveShadow = true;
   group.add(rod);
 
+  yield;
   // Scoop: a cast trough with a closed back and a turned handle.
   const cast = new THREE.MeshStandardMaterial({ name: "cast aluminium", color: "#b9bcbd", metalness: 0.85, roughness: 0.42, side: THREE.DoubleSide });
   const tin = new THREE.Group();
@@ -1509,6 +1547,7 @@ export function makeSlump(o: { detail?: "full" | "light"; seed?: number } = {}):
   scoop.rotation.y = 0.7;
   group.add(scoop);
 
+  yield;
   // The concrete. Rows run up the side by the height each had in the mould, then in over the top.
   const [na, nt] = fine ? [144, 10] : [32, 3];
   const rows = LAYERS + 1 + nt;
@@ -1529,6 +1568,7 @@ export function makeSlump(o: { detail?: "full" | "light"; seed?: number } = {}):
   for (let j = 0; j < rows; j++) {
     const v = j <= LAYERS ? j / LAYERS : 1 + ((j - LAYERS) / nt) * 0.1;
     const here = place(v);
+    yield;
     for (const l of lumps) {
       const c = place(l.v);
       if (Math.abs(here.up - c.up) > l.size || Math.abs(here.q - c.q) > l.size * 2) continue;
@@ -1589,6 +1629,9 @@ export function makeSlump(o: { detail?: "full" | "light"; seed?: number } = {}):
     get stress() {
       return soft * DENSITY.concrete * 9.81 * h;
     },
+    get top() {
+      return deck + pos[rows * na * 3 + 1]!;
+    },
     set(next) {
       Object.assign(pose, next);
       const slump = Math.min(0.25, Math.max(0.001, pose.slump / 1000));
@@ -1617,12 +1660,65 @@ export function makeSlump(o: { detail?: "full" | "light"; seed?: number } = {}):
       g.getAttribute("position").needsUpdate = true;
       g.computeVertexNormals();
       g.computeBoundingSphere();
+      api.place(lift, pose.aside);
+    },
+    place(lift, aside) {
       // The mould goes over the pile and down beside it, foot uppermost.
-      const k = clamp01(pose.aside);
+      const k = clamp01(aside);
       mould.position.set(lerp(0, 0.36, smoothstep(0, 0.8, k)), lerp(deck + lift, deck + h, smoothstep(0.45, 1, k)) + (k < 1 ? 0.32 * Math.sin(Math.PI * k) : 0), 0);
       mould.rotation.z = -Math.PI * smoothstep(0.1, 0.9, k);
       const laid = smoothstep(0.96, 1, k);
-      rod.position.set(lerp(0.1, 0.315, laid), lerp(deck + rr, deck + h + rr, laid), lerp(-0.265, 0, laid));
+      // It reaches over the pile's middle, and its own middle stays inside the mould's rim.
+      rod.position.set(lerp(0.1, 0.285, laid), lerp(deck + rr, deck + h + rr, laid), lerp(-0.265, 0, laid));
+    },
+    *film(run, lifted) {
+      const first = sideIn(run, run.frames[0]!);
+      // Every second picture, blended, looks like all of them.
+      const taken = run.frames.map((_, i) => i).filter((i) => i % 2 === 0 || i === run.frames.length - 1);
+      const shots: { at: number; pos: Float32Array; out: Float32Array }[] = [];
+      const work = g.clone();
+      for (const i of taken) {
+        yield;
+        const lift = lifted(i / run.rate);
+        const free = smoothstep(0, 0.05, lift);
+        const now = sideIn(run, run.frames[i]!);
+        yield;
+        // The solver's cells are too coarse for the mould's edges, so the record says how far each layer went from its start.
+        const side: Side = {
+          y: now.y.map((y, k) => (k ? ((h * k) / LAYERS) * (y / first.y[k]!) : 0)),
+          r: now.r.map((q, k) => inMould(k / LAYERS) * (q / first.r[k]!)),
+        };
+        for (let k = 0; k <= LAYERS; k++) if (side.y[k]! > lift && lift < h) side.r[k] = Math.min(side.r[k]!, inMould((side.y[k]! - lift) / h) - 0.0002 - 0.0058 * free);
+        const at = new Float32Array(pos.length);
+        draw(at, side, free);
+        yield;
+        (work.getAttribute("position").array as Float32Array).set(at);
+        work.computeVertexNormals();
+        shots.push({ at: i / run.rate, pos: at, out: (work.getAttribute("normal").array as Float32Array).slice() });
+      }
+      work.dispose();
+      const [where, out, still] = [g.getAttribute("position"), g.getAttribute("normal"), g.getAttribute("rest")] as THREE.BufferAttribute[];
+      let shown = -1;
+      return (seconds) => {
+        if (shown < 0) {
+          (still!.array as Float32Array).set(shots.at(-1)!.pos);
+          still!.needsUpdate = true;
+          g.boundingSphere = new THREE.Sphere(v3(0, 0.1, 0), 0.45);
+        }
+        const t = Math.min(Math.max(0, seconds), shots.at(-1)!.at);
+        if (t === shown) return;
+        shown = t;
+        let k = 1;
+        while (k < shots.length - 1 && shots[k]!.at < t) k++;
+        const [a, b] = [shots[k - 1]!, shots[k] ?? shots[k - 1]!];
+        const mid = b.at > a.at ? (t - a.at) / (b.at - a.at) : 0;
+        const [to, face] = [where!.array as Float32Array, out!.array as Float32Array];
+        for (let i = 0; i < to.length; i++) {
+          to[i] = a.pos[i]! + (b.pos[i]! - a.pos[i]!) * mid;
+          face[i] = a.out[i]! + (b.out[i]! - a.out[i]!) * mid;
+        }
+        where!.needsUpdate = out!.needsUpdate = true;
+      };
     },
   };
   api.set({});
@@ -1634,7 +1730,7 @@ export function darkness(r = 60): THREE.Mesh {
   return new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshBasicMaterial({ color: "#0b0d11", side: THREE.BackSide, toneMapped: false }));
 }
 
-/** `mix` for the ingredients, `yard` for them with the cube, `slump150`, `drop` for free stones, or the cube alone; `light` anywhere in it. */
+/** `mix` for what goes in, `yard` for that with the cube, `slump150`, or the cube alone; `light` anywhere in it. */
 export function exhibit(option: string) {
   const object = new THREE.Group();
   object.add(darkness());
@@ -1649,22 +1745,15 @@ export function exhibit(option: string) {
     // Five seconds to raise the mould, as the standard has it, then over to the side.
     return { object, grounded: true, reach: 0.8, at: (t: number) => test.set({ slump, lift: 0.42 * clamp01(t / 5), aside: clamp01((t - 5) / 2) }) };
   }
-  if (option.includes("drop")) {
-    const stones = makeStones(400);
-    const r = rng(2);
-    const at = Float32Array.from({ length: 1200 }, (_, i) => (i % 3 === 1 ? 0.05 + r() * 0.5 : (r() - 0.5) * 0.5));
-    const turn = new Float32Array(1600);
-    for (let i = 0; i < 1600; i += 4) new THREE.Quaternion(r() - 0.5, r() - 0.5, r() - 0.5, r() - 0.5).normalize().toArray(turn, i);
-    stones.place(at, turn);
-    object.add(stones.group);
-    return { object, grounded: true, reach: 0.6 };
-  }
-  const cube = option.includes("mix") ? undefined : makeCube({ detail });
+  const cube = option.includes("mix") ? undefined : atOnce(cubeInSteps({ detail }));
   if (cube) object.add(cube.group);
   if (option.includes("mix") || option.includes("yard")) {
-    const all = makeIngredients({}, { detail });
-    all.group.position.x = cube ? 0.8 : -3.7;
-    object.add(all.group);
+    let x = cube ? 0.8 : -3.7;
+    for (const part of [...(["stone", "sand", "cement", "slag", "ash"] as const).map((k) => atOnce(heapInSteps(k, MIX[k], { detail }))), makeWater(MIX.water, { detail }), makeAir()]) {
+      part.group.position.x = x + part.radius;
+      x += part.radius * 2 + 0.16;
+      object.add(part.group);
+    }
   }
   return { object, grounded: true, reach: 1.4, at: (t: number) => cube?.pull(0.02 * t) };
 }

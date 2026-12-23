@@ -1,0 +1,19 @@
+/* ---------- One cubic yard ---------- */
+/* The exact cost is long, so it has a line to itself. */
+#fig-cubic .pair {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.7rem;
+}
+#fig-cubic .pair > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+#fig-cubic .pair .frac {
+  font-size: 0.7rem;
+  letter-spacing: -0.045em;
+  text-align: left;
+}
+#fig-cubic .tally b {
+  font-size: 3rem;
+}

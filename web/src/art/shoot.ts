@@ -1,14 +1,15 @@
 /**
- * Renders every picture the site ships, and the share cards made from them. Needs Google Chrome and ImageMagick.
+ * Photographs the site's own scenes for the chapter pictures and the share cards. Needs Google Chrome and ImageMagick.
  *
  *   bun run art             everything
  *   bun run art kiln load   only these
  *
- * Names: any chapter, `truck`, `stills` for the picture behind the headline, `labs` for the 3D figures before they open,
- * `cards`, or one card as `card:load`. The site has to be built
- * first, because the pictures of the plant come from the morning on its front page. Build it again afterwards.
+ * Names: any chapter, `truck`, `labs` for the wall of mornings, `cards`, or one card as `card:load`. The pictures that
+ * scenes fade in over are `still.ts`. The site has to be built first, because the wall and the terminal are read off
+ * it. Build it again afterwards.
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium, type Page } from "playwright-core";
 import { CARDS, type Card } from "../cards";
@@ -21,88 +22,96 @@ for (const dir of ["art", "lab", "share"]) mkdirSync(join(media, dir), { recursi
 const only = process.argv.slice(2);
 const wants = (name: string) => !only.length || only.includes(name);
 
-const built = await Bun.build({ entrypoints: [join(import.meta.dir, "studio.ts")], target: "browser", format: "esm", minify: true });
-if (!built.success) throw new AggregateError(built.logs, "The studio did not bundle");
-const studio = await built.outputs[0]!.text();
 const server = serve(0);
 const base = `http://localhost:${server.port}`;
-const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal"] });
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 
-interface Drawn {
-  png: string;
-  pins?: Record<string, [number, number]>;
+/* ---------- The scenes, on a page that has nothing else ---------- */
+interface Shot {
+  /** The figure, or `opening` for the scene behind the headline. */
+  scene: string;
+  /** What its controls are set to. For the opening, the minute. */
+  set?: Record<string, string | number | boolean>;
+  minute?: number;
+  /** Moves the scene over to leave room for words: right, down, zoom. */
+  frame: string;
+  /** Turns it, in pixels of a drag. */
+  drag?: [x: number, y: number];
+  /** The labels to keep, as a pattern. */
+  pins?: string;
 }
-async function draw(name: string, width: number, height: number, shift?: number, zoom?: number): Promise<{ png: Buffer; pins?: Drawn["pins"] }> {
-  const page = await browser.newPage();
-  page.on("pageerror", (e) => console.error(name, e.message));
-  // Any address on the server will do, as long as the front page can be fetched from it.
-  await page.goto(`${base}/robots.txt`);
-  await page.addScriptTag({ content: studio, type: "module" });
-  await page.waitForFunction(() => "shoot" in window);
-  const r = await page.evaluate(([n, w, h, s, z]) => (window as unknown as { shoot(...a: unknown[]): Promise<Drawn> }).shoot(n, w, h, s ?? undefined, z ?? undefined), [name, width, height, shift ?? null, zoom ?? null] as const);
-  await page.close();
-  return { png: Buffer.from(r.png, "base64"), pins: r.pins };
-}
+const CHAPTERS: Record<string, Shot> = {
+  dispatch: { scene: "pour", set: { view: "site" }, frame: "0.11 -0.03 0.88" },
+  load: { scene: "crossing", set: { view: "truck" }, frame: "0.08 0 0.95" },
+  strength: { scene: "breaks", set: { view: "press" }, frame: "0.08 0 1" },
+  kiln: { scene: "kiln", set: { view: "fire" }, frame: "0.06 0 1" },
+  market: { scene: "kiln", set: { view: "line" }, frame: "0.04 0 0.9" },
+  proof: { scene: "mixer", set: { view: "gears" }, frame: "0.08 0 1.1" },
+};
+/** The truck of the six rules, from the side the sun is on. `RULES` in boards.ts says where its parts are in the picture. */
+const TRUCK: Shot = { scene: "mixer", set: { view: "work" }, drag: [213, 0], frame: "-0.02 0 0.6" };
+const SHOWS: Partial<Record<keyof typeof CARDS, Shot>> = {
+  home: { scene: "opening", minute: 44, frame: "0.2 0 0.95" },
+  load: { scene: "bridges", frame: "0.2 0 0.72", pins: "Liberty|Fort|Smithfield|West End" },
+  strength: { scene: "cubic", frame: "0.24 0.03 0.95" },
+  kiln: { scene: "kiln", set: { view: "fire" }, frame: "0.2 0 1" },
+  market: { scene: "country", frame: "0.235 0.05 0.98", pins: "Bloomsdale|Florida" },
+  proof: { scene: "mixer", set: { view: "gears" }, frame: "0.24 0 1.15" },
+};
+const folder = mkdtempSync(join(tmpdir(), "fconc-art-"));
+const scenes = [...new Set([...Object.values(CHAPTERS), TRUCK, ...Object.values(SHOWS)].map((s) => s.scene))].filter((s) => s !== "opening");
+const alone = Bun.spawnSync(["bun", resolve(import.meta.dir, "../build.ts")], { env: { ...process.env, ONLY: scenes.join(), OUT_DIR: folder, ART: "1" }, stdout: "ignore", stderr: "inherit" });
+if (alone.exitCode) process.exit(alone.exitCode);
+const set = serve(0, folder);
+
+
 async function webp(png: Uint8Array, path: string, quality = 84) {
   const p = Bun.spawn(["magick", "png:-", "-quality", String(quality), "-define", "webp:method=6", join(media, path)], { stdin: png });
   if (await p.exited) throw Error(`magick could not write ${path}`);
 }
 
-/* ---------- Chapters and the truck ---------- */
-async function chapterArt(name: string) {
-  await webp((await draw(name, 1600, 1000)).png, `art/${name}.webp`);
-}
-async function truckArt() {
-  const { png, pins } = await draw("truck", 1800, 780);
-  await webp(png, "art/truck.webp");
-  writeFileSync(join(import.meta.dir, "pins.json"), `${JSON.stringify(pins, null, 2)}\n`);
-}
-
-/* ---------- The picture behind the headline ---------- */
-async function still(name: string, width: number, height: number, scale: number) {
+async function photo(o: Shot, width: number, height: number, scale: number) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: "reduce" });
-  await page.goto(base, { waitUntil: "load" });
-  await page.waitForSelector(".stage.live", { timeout: 30_000 });
-  await page.addStyleTag({ content: ".top,.hero-copy,.tags,.console-wrap{visibility:hidden!important}.stage::after,body::after{display:none!important}" });
-  await page.waitForTimeout(400);
-  await webp(await page.locator(".stage").screenshot(), name, 80);
-  await page.close();
-}
-
-/* ---------- The labs ---------- */
-const LABS = ["bridges", "cubic", "country"];
-/** One lab's stage with nothing over it. `frame` moves the scene over to leave room for words: right, down, zoom. */
-async function lab(name: string, width: number, height: number, scale: number, o: { frame?: string; pins?: string } = {}) {
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: "reduce" });
-  page.on("pageerror", (e) => console.error(name, e.message));
-  await page.goto(base, { waitUntil: "load" });
-  const at = `#fig-${name}`;
-  if (o.frame)
-    await page.addStyleTag({
-      content: `${at}{position:fixed!important;inset:0;z-index:99;margin:0!important;border:0!important;border-radius:0!important;transform:none!important;width:auto!important;max-width:none!important}${at} :is(.desk,.view,footer){display:none!important}${at} .stage3{position:absolute;inset:0;width:100%;height:100%!important;border-radius:0}.pin{font-size:19px!important;padding:7px 13px!important;border-radius:11px!important}.pin i{font-size:17px!important}`,
-    });
-  await page.evaluate(([s, frame]) => {
-    const stage = document.querySelector<HTMLElement>(`${s} .stage3`)!;
-    if (frame) stage.dataset.frame = frame;
-    stage.scrollIntoView({ block: "start", behavior: "instant" });
-  }, [at, o.frame ?? ""] as const);
-  await page.waitForSelector(`${at}[data-staged]`, { timeout: 60_000 });
-  await page.addStyleTag({ content: `.top,${at} :is(.desk,.view,.nudge),body::after{visibility:hidden!important}${o.pins ? "" : ".pins{visibility:hidden!important}"}.reveal{opacity:1!important;transform:none!important}` });
-  await page.evaluate((s) => document.querySelector(`${s} .stage3`)!.scrollIntoView({ block: "start", behavior: "instant" }), at);
-  await page.waitForTimeout(900);
+  page.on("pageerror", (e) => console.error(o.scene, e.message));
+  await page.goto(`${o.scene === "opening" ? base : `http://localhost:${set.port}`}/?detail=full`, { waitUntil: "load" });
+  const opening = o.scene === "opening";
+  const at = opening ? ".hero" : `#fig-${o.scene}`;
+  const stage = opening ? "[data-stage]" : `${at} .stage3`;
+  await page.addStyleTag({
+    content: `.top,.hero-copy,.console-wrap,.nudge{visibility:hidden!important}.stage::after,body::after,${at} :is(.desk,.view,footer){display:none!important}${opening ? "" : `${at}{position:fixed!important;inset:0;z-index:99;margin:0!important;border:0!important;border-radius:0!important;opacity:1!important;transform:none!important;width:auto!important;max-width:none!important}`}${stage}{position:${opening ? "fixed" : "absolute"}!important;inset:0;z-index:99;width:100%;height:100%!important;border-radius:0}${o.pins ? "" : ".pins{visibility:hidden!important}"}.pin{font-size:19px!important;padding:7px 13px!important;border-radius:11px!important}.pin i{font-size:17px!important}`,
+  });
+  await page.evaluate(([s, frame]) => (document.querySelector<HTMLElement>(s)!.dataset.frame = frame), [stage, o.frame] as const);
+  await page.waitForSelector(opening ? `${stage}.live` : `${at}[data-staged]`, { timeout: 90_000 });
+  await page.evaluate(([at, set, minute]) => {
+    const press = document.createElement("i");
+    press.hidden = true;
+    press.dataset.set = set;
+    if (set) document.querySelector(at)!.append(press);
+    press.click();
+    press.remove();
+    if (!minute) return;
+    const scrub = document.querySelector<HTMLInputElement>("[data-scrub]")!;
+    scrub.value = minute;
+    scrub.dispatchEvent(new Event("input", { bubbles: true }));
+  }, [at, o.set ? JSON.stringify(o.set) : "", String(o.minute ?? "")] as const);
+  if (o.drag) {
+    await page.waitForTimeout(1500);
+    await page.mouse.move(width / 2, height / 2);
+    await page.mouse.down();
+    await page.mouse.move(width / 2 + o.drag[0], height / 2 + o.drag[1], { steps: 8 });
+    await page.mouse.up();
+  }
+  await page.waitForTimeout(5000);
   // Only the labels a card asks for, and none under its headline.
   if (o.pins)
     await page.evaluate(([s, keep]) => {
       for (const p of document.querySelectorAll<HTMLElement>(`${s} .pin`)) if (!new RegExp(keep).test(p.textContent!) || p.getBoundingClientRect().left < innerWidth * 0.52) p.style.display = "none";
     }, [at, o.pins] as const);
-  const png = await page.locator(`${at} .stage3`).screenshot();
+  const png = await page.screenshot();
   await page.close();
   return png;
 }
-async function poster(name: string) {
-  await webp(await lab(name, 1600, 1000, 1), `lab/${name}.webp`, 80);
-  await webp(await lab(name, 390, 844, 2), `lab/${name}-narrow.webp`, 78);
-}
+
 /** The rescue has no stage of its own: its picture is the wall of mornings, each colored by what it lost. */
 async function wall(width: number, height: number) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
@@ -195,19 +204,12 @@ async function photograph(page: Page, file: string) {
   await page.waitForTimeout(150);
   await page.screenshot({ path: join(media, "share", file), type: "jpeg", quality: 90 });
 }
-/** The cards that show a lab, and how each one is framed. */
-const SHOWS: Partial<Record<keyof typeof CARDS, (width: number, height: number) => Promise<Uint8Array>>> = {
-  dispatch: wall,
-  load: (w, h) => lab("bridges", w, h, 2, { frame: "0.2 0 0.72", pins: "Liberty|Fort|Smithfield|West End" }),
-  strength: (w, h) => lab("cubic", w, h, 2, { frame: "0.262 0.03 0.86" }),
-  market: (w, h) => lab("country", w, h, 2, { frame: "0.235 0.05 0.98", pins: "Bloomsdale|Florida" }),
-};
 async function card(name: keyof typeof CARDS) {
   const c = CARDS[name];
   const extra = name === "terminal" ? await answer() : "";
   // The 2:1 cut is laid out again, not cropped, so nothing falls off its edges.
   for (const [height, suffix] of [[630, ""], [600, "-wide"]] as const) {
-    const art = name === "terminal" ? "" : Buffer.from(SHOWS[name] ? await SHOWS[name]!(1200, height) : (await draw(name, 1200, height)).png).toString("base64");
+    const art = name === "terminal" ? "" : Buffer.from(name === "dispatch" ? await wall(1200, height) : await photo(SHOWS[name]!, 1200, height, 2)).toString("base64");
     const page = await browser.newPage({ viewport: { width: 1200, height } });
     await page.setContent(cardHtml(c, art, 1200, height, extra));
     await photograph(page, `${name}${suffix}.jpg`);
@@ -216,15 +218,14 @@ async function card(name: keyof typeof CARDS) {
 }
 
 const jobs: (() => Promise<void>)[] = [];
-for (const name of ["dispatch", "load", "strength", "kiln", "market", "proof"]) if (wants(name)) jobs.push(() => chapterArt(name));
-if (wants("truck")) jobs.push(truckArt);
-for (const name of LABS) if (wants("labs") || only.includes(`lab:${name}`)) jobs.push(() => poster(name));
+for (const [name, shot] of Object.entries(CHAPTERS)) if (wants(name)) jobs.push(async () => webp(await photo(shot, 1600, 1000, 1), `art/${name}.webp`, 80));
+if (wants("truck")) jobs.push(async () => webp(await photo(TRUCK, 1200, 520, 1.5), "art/truck.webp", 80));
 if (wants("labs")) jobs.push(async () => webp(await wall(1600, 900), "lab/rescue.webp", 80));
-if (wants("stills")) jobs.push(() => still("morning-wide.webp", 1440, 900, 1.5), () => still("morning-narrow.webp", 390, 844, 2.5));
 for (const name of Object.keys(CARDS) as (keyof typeof CARDS)[]) if (wants("cards") || only.includes(`card:${name}`)) jobs.push(() => card(name));
 const count = jobs.length;
 // Three at a time: each one holds a graphics context of its own.
 await Promise.all([1, 2, 3].map(async () => { for (let job; (job = jobs.shift()); ) await job(); }));
 await browser.close();
-await server.stop(true);
+await Promise.all([server.stop(true), set.stop(true)]);
+rmSync(folder, { recursive: true });
 console.log(`Drew ${count} pictures.`);

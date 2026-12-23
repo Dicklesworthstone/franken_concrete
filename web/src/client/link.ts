@@ -17,8 +17,8 @@ export interface Layout {
   dots: number;
   /** What lies over the stage. */
   covers: Box[];
-  /** The studio frames the same scene for the share cards: shift right, shift down, zoom. */
-  frame?: [x: number, y: number, zoom: number];
+  /** The studio frames the same scene for the share cards: shift right, shift down, zoom, and how many times as much to show from the same place. */
+  frame?: [x: number, y: number, zoom: number, more?: number];
 }
 export type Press = "down" | "move" | "up" | "leave";
 export type ToRoom =

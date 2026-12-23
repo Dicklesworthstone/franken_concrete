@@ -1,0 +1,107 @@
+/**
+ * Photographs the first moment of each scene, for the picture that stands there until the scene does.
+ *
+ *   bun src/art/still.ts                    all of them
+ *   bun src/art/still.ts opening bridges    only these
+ *
+ * A scene fades in over its picture, so both have to show the same thing in the same place at every window size. Every
+ * camera has a fixed height of view, so a picture as high as its stage, and at least as wide, fits by itself.
+ *
+ * Behind the headline it takes more. The camera there moves its subject aside for the words and up for the console, by
+ * amounts that `2-hero.css` repeats, so that picture also shows more than a window needs on every side, and most to
+ * the left. On a phone that stage always has the same shape, and the picture is simply what the scene shows there.
+ */
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { chromium, type Page } from "playwright-core";
+
+/** Repeated in `2-hero.css` as the height of the picture. */
+const MORE = 1.28;
+/** For a stage 900 pixels high: what a window twice as wide as high needs on either side of the subject. */
+const [HIGH, LEFT, RIGHT] = [900, 1300, 560];
+/** Repeated there too, as how far across the picture the subject stands. */
+const ACROSS = LEFT / (LEFT + RIGHT);
+
+const names = process.argv.slice(2);
+const root = resolve(import.meta.dir, "../..");
+const folder = mkdtempSync(join(tmpdir(), "fconc-still-"));
+const built = Bun.spawnSync(["bun", join(root, "src/build.ts")], { env: { ...process.env, ...(names.length ? { ONLY: names.join() } : {}), OUT_DIR: folder, ART: "1" }, stdout: "ignore", stderr: "inherit" });
+if (built.exitCode) process.exit(built.exitCode);
+process.env.OUT_DIR = folder;
+const { serve } = await import("../serve");
+const server = serve(0);
+const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+
+interface Shot {
+  width: number;
+  height: number;
+  dots: number;
+  detail: string;
+  css: string;
+  /** The stage, what says that it is running, and how to bring it to its first moment. */
+  stage: string;
+  running: string;
+  ready?: (page: Page) => Promise<void>;
+}
+async function still(name: string, o: Shot) {
+  const page = await browser.newPage({ viewport: { width: o.width, height: o.height }, deviceScaleFactor: o.dots, reducedMotion: "reduce" });
+  page.on("pageerror", (e) => console.error(name, e.message));
+  await page.goto(`http://localhost:${server.port}/?detail=${o.detail}`, { waitUntil: "load" });
+  await page.addStyleTag({ content: `.top,.hero-copy,.console-wrap,.pins,.nudge{visibility:hidden!important}.stage::after,body::after{display:none!important}${o.css}` });
+  await page.waitForSelector(o.running, { timeout: 90_000 });
+  await o.ready?.(page);
+  // The fade, and the finer trees.
+  await page.waitForTimeout(5000);
+  const png = await page.locator(o.stage).screenshot();
+  const p = Bun.spawn(["magick", "png:-", "-quality", "64", "-define", "webp:method=6", join(root, "media", name)], { stdin: png });
+  if (await p.exited) throw Error(`magick could not write ${name}`);
+  await page.close();
+}
+
+/* ---------- Behind the headline ---------- */
+const seven = (frame?: string) => (page: Page) =>
+  page.evaluate((frame) => {
+    if (frame) document.querySelector<HTMLElement>("[data-stage]")!.dataset.frame = frame;
+    const scrub = document.querySelector<HTMLInputElement>("[data-scrub]")!;
+    scrub.value = "0";
+    scrub.dispatchEvent(new Event("input", { bubbles: true }));
+  }, frame);
+const hero = { stage: "[data-stage]", running: "[data-stage].live" };
+const jobs = [
+  () =>
+    still("morning-wide.webp", {
+      ...hero,
+      width: LEFT + RIGHT,
+      height: Math.round(HIGH * MORE),
+      dots: 1.35,
+      detail: "full",
+      css: "[data-stage]{position:fixed!important;inset:0;z-index:99}",
+      ready: seven(`${ACROSS - 0.5} 0 1 ${MORE}`),
+    }),
+  () => still("morning-narrow.webp", { ...hero, width: 430, height: 932, dots: 2.5, detail: "light", css: "", ready: seven() }),
+];
+if (names.length && !names.includes("opening")) jobs.length = 0;
+
+/* ---------- The figures ---------- */
+const html = await (await fetch(`http://localhost:${server.port}/`)).text();
+for (const [, name] of html.matchAll(/<figure class="fig lab[^"]*" id="fig-([a-z]+)"[^>]*>\s*<div class="stage3"/g)) {
+  if (names.length && !names.includes(name!)) continue;
+  const at = `#fig-${name}`;
+  const figure = {
+    stage: `${at} .stage3`,
+    running: `${at}[data-staged]`,
+    css: `${at}{position:fixed!important;inset:0;z-index:99;margin:0!important;border:0!important;border-radius:0!important;opacity:1!important;transform:none!important;width:auto!important;max-width:none!important}${at} :is(.desk,.view,footer){display:none!important}${at} .stage3{position:absolute;inset:0;width:100%;height:100%!important;border-radius:0}`,
+  };
+  jobs.push(
+    () => still(`lab/${name}.webp`, { ...figure, width: 1800, height: 900, dots: 1.2, detail: "full" }),
+    () => still(`lab/${name}-narrow.webp`, { ...figure, width: 640, height: 640, dots: 2, detail: "light" }),
+  );
+}
+
+const count = jobs.length;
+// Two at a time: each one holds a graphics context of its own.
+await Promise.all([1, 2].map(async () => { for (let job; (job = jobs.shift()); ) await job(); }));
+rmSync(folder, { recursive: true });
+console.log(`Drew ${count} stills.`);
+process.exit();

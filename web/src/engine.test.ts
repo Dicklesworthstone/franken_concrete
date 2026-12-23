@@ -8,6 +8,7 @@ import { join, resolve } from "node:path";
 import { highlights } from "./client/highlights";
 import { run } from "./client/wasi";
 import { fixtures, verbs } from "./data";
+import { outside } from "./terminal";
 
 const dist = resolve(import.meta.dir, "../engine/dist");
 const wasm = readFileSync(join(dist, "fconc.wasm"));
@@ -24,8 +25,6 @@ async function fconc(line: string, extra: Record<string, unknown> = {}) {
 }
 
 const examples = verbs.flatMap((v) => v.examples.map((e) => [v.name, e] as const));
-/** These open a ledger directory, which a page does not have. */
-const needsStore = (e: string) => e.includes("--store");
 
 test("every verb has an example, and every example file exists", () => {
   expect(verbs.length).toBeGreaterThanOrEqual(46);
@@ -36,7 +35,7 @@ test("every verb has an example, and every example file exists", () => {
 test("every documented example runs in the browser build", async () => {
   const bad: string[] = [];
   for (const [, line] of examples) {
-    if (needsStore(line)) continue;
+    if (outside(line)) continue;
     const r = await fconc(line.replace(/^fconc\s*/, ""));
     // 0 is an answer, 3 a refusal, 4 a degraded answer. 2 is a usage error, 5 a failed read, 8 a failed check.
     if (![0, 3, 4].includes(r.exit)) bad.push(`${line} -> ${r.exit} ${r.stdout.slice(0, 300)}`);

@@ -1213,6 +1213,8 @@ export interface ForestOptions {
   wind?: Wind;
   /** Paints at half size, for trees that are never seen from nearer than some 40 m. They keep to `lod`. */
   small?: boolean;
+  /** Starts on the half-size paints, which are sharp enough from the middle distance on, and gets the full ones when a tree first comes near. */
+  late?: boolean;
 }
 const LODS: Lod[] = ["near", "mid", "far"];
 /** The seed one of a forest's different trees grows from. */
@@ -1243,7 +1245,7 @@ function ready(species: Species, fine: boolean): Promise<void> {
  */
 export function prepareTrees(species: Iterable<Species>, o: ForestOptions = {}): Promise<void> {
   const kinds = [...new Set(species)];
-  const painted = Promise.all(kinds.map((s) => ready(s, !o.small)));
+  const painted = Promise.all(kinds.map((s) => ready(s, !o.small && !o.late)));
   const all = kinds.flatMap((s) => Array.from({ length: o.variants ?? 2 }, (_, v) => grow(s, seedOf(o, v), o.lod ?? "far", !!o.open)));
   return Promise.all([painted, ...all]).then(() => {});
 }
@@ -1302,7 +1304,7 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
     if (!b) {
       const room = trees.filter((t) => t.p.species === species && t.variant === variant).length;
       const g = shape(species, seedOf(o, variant), lod, open);
-      const l = look(species, !o.small);
+      const l = look(species, !o.small && (!o.late || lod === "near"));
       const leaf = (lod === "near" && l.leaf.spray) || l.leaf.clump;
       const sway = new THREE.InstancedBufferAttribute(new Float32Array(room * 2), 2).setUsage(THREE.DynamicDrawUsage);
       const mesh = (geo: THREE.BufferGeometry, m: THREE.Material, d: THREE.Material) => {
@@ -1428,7 +1430,7 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
         const lod = LODS[d < reach[0] * 1.06 ? 0 : d < reach[1] * 1.06 ? 1 : 2]!;
         kinds.set(`${t.p.species}${t.variant}${lod}`, [t.p.species, seedOf(o, t.variant), lod]);
       }
-      await Promise.all([...kinds.values()].map(([species, seed, lod]) => grow(species, seed, lod, open)));
+      await Promise.all([...kinds.values()].flatMap(([species, seed, lod]) => [grow(species, seed, lod, open), ...(o.late && lod === "near" ? [ready(species, true)] : [])]));
       forest.look(eye);
     },
     async ahead() {
@@ -1446,8 +1448,10 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
         if (want === t.lod) continue;
         const seed = seedOf(o, t.variant);
         const id = shapeId(t.p.species, seed, want, open);
-        if (looked && !shapes.has(id)) {
+        const paint = !!o.late && want === "near" && !paints.get(t.p.species)?.spray;
+        if (looked && (paint || !shapes.has(id))) {
           void grow(t.p.species, seed, want, open);
+          if (paint) void ready(t.p.species, true);
           continue;
         }
         t.lod = want;

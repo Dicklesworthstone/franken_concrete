@@ -190,7 +190,7 @@ const memo = new Map<string, unknown>();
 const once = <T>(key: string, make: () => T): T => (memo.has(key) ? memo.get(key) : (memo.set(key, make()), memo.get(key))) as T;
 
 /** One truck and a gap, in metres. */
-const LENGTH = 13;
+export const LENGTH = 13;
 
 /** From its bay round behind the plant and down under it. */
 const toHopper = (bay: number) => once(`load ${bay}`, () => new Route({ ways: [[BAYS[bay]!, BAY_Z], [BAYS[bay]!, LOOP, 10.9], [0, LOOP, 10.9], HOPPER] }));

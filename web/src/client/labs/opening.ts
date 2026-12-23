@@ -242,7 +242,7 @@ export default async function (stage: Stage): Promise<Lab> {
   const edge = { ...DISTANT, variants: 2, seed: 9 };
   const deep = { ...DISTANT, lod: "speck" as const, variants: 1, seed: 21, shadows: false };
   const brush = { ...DISTANT, lod: "speck" as const, variants: 1, seed: 33, open: true };
-  const roadside = { variants: 1, seed: 4, smooth: true, open: true, wind, ...(light ? { lod: "far" as const } : {}) };
+  const roadside = { variants: 1, seed: 4, smooth: true, open: true, wind, ...(light ? { lod: "far" as const, late: true } : {}) };
   const grown = Promise.all([prepareTrees(WOODS, roadside), prepareTrees(WOODS, edge), prepareTrees(WOODS, deep), prepareTrees(BRUSH, brush), light || prepareTrees(WOODS, { ...roadside, lod: "mid" })]);
   /** The graphics card gets ready for each thing while the next is built. */
   const early = (o: THREE.Object3D) => void r.prepare(o).catch((error) => console.warn(error));

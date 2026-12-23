@@ -32,6 +32,11 @@
 .stage3.live canvas {
   opacity: 1;
 }
+/* The still is done once the scene covers it, or it would show through whenever a view changes. */
+.stage3.live img {
+  visibility: hidden;
+  transition: visibility 0s 0.9s;
+}
 .stage3.over canvas {
   cursor: pointer;
 }
@@ -526,9 +531,6 @@
   letter-spacing: 0;
   color: var(--c);
   overflow-wrap: anywhere;
-}
-#fig-cubic .tally b {
-  font-size: 3rem;
 }
 
 /* ---------- Ninety-six mornings ---------- */

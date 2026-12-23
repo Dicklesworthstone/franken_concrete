@@ -1,8 +1,8 @@
-/** Holds the numbers written into the page's sentences to what the engine answers, and the model's trucks to the road. */
+/** Holds the numbers written into the page's sentences to what the engine answers, and the opening's trucks to the road. */
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { LENGTH, place } from "./client/yard";
+import { LENGTH, place } from "./client/routes";
 import { run } from "./client/wasi";
 import bridge, { allowed } from "./figures/bridge";
 import { CARDS } from "./cards";
@@ -157,14 +157,24 @@ test("two federal tables bound 90 plants, and Florida’s clash", async () => {
   expect(d.found.flatMap((f: any, i: number) => (f.bounds ? [] : [d.c.districts[i][0]]))).toEqual(["Florida"]);
 });
 
-test("trucks in the model keep to the ground and don’t share a parking spot", () => {
-  for (const [name, p] of played)
-    for (let t = 0; t <= 130; t += 0.5) {
-      const at = [0, 1, 2, 3].map((i) => place(p.trips, i, t));
-      for (const a of at) expect(Math.abs(a.x) < 53 && Math.abs(a.z) < 26 && Number.isFinite(a.heading), `${name} at ${t}`).toBe(true);
+test("trucks in the opening keep to its roads, never jump, and don’t share a parking spot", () => {
+  const step = 0.1;
+  for (const [name, p] of played) {
+    const at = (t: number) => [0, 1, 2, 3].map((i) => place(p.trips, i, t));
+    let now = at(0);
+    for (let k = 1; k <= 130 / step; k++) {
+      const [t, next] = [k * step, at(k * step)];
+      const gone = now.map((a, i) => Math.hypot(a.x - next[i]!.x, a.z - next[i]!.z));
+      next.forEach((a, i) => {
+        // From the end of the tower’s street to the turning place behind the warehouse.
+        expect(a.x > -100 && a.x < 140 && a.z > -58 && a.z < 77 && Number.isFinite(a.heading), `${name}: truck ${i + 1} at ${t}`).toBe(true);
+        // The morning is played faster than the model’s short roads are long, so this is a glide and no jump.
+        expect(gone[i]! < 45 * step, `${name}: truck ${i + 1} jumps ${gone[i]} m at ${t}`).toBe(true);
+      });
       // Trucks may cross for a moment; two standing in one place is a bug.
-      const still = at.map((a, i) => Math.hypot(a.x - place(p.trips, i, t + 0.5).x, a.z - place(p.trips, i, t + 0.5).z) < 0.01);
       for (let i = 0; i < 4; i++)
-        for (let j = i + 1; j < 4; j++) if (still[i] && still[j]) expect(Math.hypot(at[i]!.x - at[j]!.x, at[i]!.z - at[j]!.z) > LENGTH / 4, `${name}: trucks ${i + 1} and ${j + 1} at ${t}`).toBe(true);
+        for (let j = i + 1; j < 4; j++) if (gone[i]! < 0.01 && gone[j]! < 0.01) expect(Math.hypot(next[i]!.x - next[j]!.x, next[i]!.z - next[j]!.z) > LENGTH / 4, `${name}: trucks ${i + 1} and ${j + 1} at ${t}`).toBe(true);
+      now = next;
     }
+  }
 });

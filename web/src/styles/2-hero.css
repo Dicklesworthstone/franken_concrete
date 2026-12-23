@@ -102,6 +102,17 @@
   .stage {
     grid-area: 1 / 1 / 3 / 2;
   }
+  /* The picture shows more than the window on every side (art/still.ts). It moves aside for the headline and up for the
+     console as far as the camera does (`free` in labs/opening.ts), so the scene fades in exactly over it. */
+  .stage img {
+    inset: auto;
+    top: calc(50% - min(14%, (16.8rem - 64px) / 2));
+    left: calc(50% + min(23%, (max(var(--gutter), (100% - var(--wide)) / 2) + 44rem) / 2));
+    width: auto;
+    max-width: none;
+    height: 128%;
+    transform: translate(-69.89%, -50%);
+  }
   .hero-copy {
     grid-area: 1 / 1;
     width: 100%;
@@ -122,6 +133,13 @@
   .hero-copy .lede {
     max-width: 36rem;
     margin-top: 1.1rem;
+  }
+}
+/* Here the headline is too wide to stand beside the subject. */
+@media (min-width: 961px) and (max-width: 73.3rem) {
+  .stage img {
+    top: 36%;
+    left: calc(50% + min(23%, (var(--gutter) + 36rem) / 2));
   }
 }
 @media (max-width: 960px) {
@@ -286,13 +304,16 @@
 .lanes .head-line {
   position: absolute;
   z-index: 2;
-  inset: -5px 0;
+  /* As wide as the lanes, so that a percentage moves it along them, and waiting to their left, so that it never
+     reaches past the edge of a phone. */
+  inset: -5px 100% -5px -100%;
+  pointer-events: none;
   will-change: transform;
 }
 .lanes .head-line::before {
   content: "";
   position: absolute;
-  inset: 0 auto 0 -1px;
+  inset: 0 -1px 0 auto;
   width: 2px;
   border-radius: 2px;
   background: #fff;

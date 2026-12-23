@@ -9,6 +9,7 @@ import { CLASSES, VIA } from "./figures/evidence";
 import { placeName } from "./figures/tape";
 import { planUrl, repo } from "./layout";
 import { chapter, choose, figure, icon, lab, panel, pickOne, section, select, slide, title, toggle } from "./parts";
+import breaksPanel from "./panels/breaks";
 import bridgesPanel from "./panels/bridges";
 import countryPanel from "./panels/country";
 import cubicPanel from "./panels/cubic";
@@ -36,7 +37,7 @@ const embed = (id: string, data: unknown) => `<script type="application/json" id
 /** The scene, the headline, and a morning the visitor can break. */
 export function hero(calm: Played) {
   const { data: _data, input: _input, ...day } = calm;
-  return `<section class="hero" id="top"><div class="stage" data-stage><picture><source media="(max-width: 960px)" srcset="/media/morning-narrow.webp"><img src="/media/morning-wide.webp" width="2160" height="1350" alt="" fetchpriority="high"></picture><canvas aria-hidden="true"></canvas><div class="pins" data-pins aria-hidden="true"></div></div>
+  return `<section class="hero" id="top"><div class="stage" data-stage><picture><source media="(max-width: 960px)" srcset="/media/morning-narrow.webp"><img src="/media/morning-wide.webp" width="2511" height="1555" alt="" fetchpriority="high"></picture><canvas aria-hidden="true"></canvas><div class="pins" data-pins aria-hidden="true"></div></div>
 <div class="hero-copy"><p class="pill">Open source<i></i>Rust<i></i>Runs in this tab</p><h1 data-cover>${title("Run the pour before the *truck leaves*.")}</h1>
 <p class="lede" data-cover>FrankenConcrete takes your orders, trucks, permits and driver logs, and plays the morning forward. It prices what goes wrong and names the rule behind every load it holds.</p>
 <div class="cta"><a class="btn paint" href="#dispatch">See a day go wrong${icon("down")}</a><a class="btn" href="/terminal/">Open the terminal</a></div></div>
@@ -182,7 +183,7 @@ ${chapter({
   label: strength.label,
   title: strength.headline,
   lede: "A mix has to average well above its specified strength, because some tests always come in low. The more they scatter, the higher the target, and cement is what gets you there.",
-  jumps: [["yard", "One yard, taken apart"], ["margin", "What scatter costs"], ["drift", "Drift"], ["season", "Late lab reports"]],
+  jumps: [["yard", "One yard, taken apart"], ["breaks", "Break a cylinder"], ["margin", "What scatter costs"], ["drift", "Drift"], ["season", "Late lab reports"]],
   sections:
     section({
       id: "yard",
@@ -194,8 +195,16 @@ ${chapter({
       body: cubicPanel(),
     }) +
     section({
+      id: "breaks",
+      verb: "3.2 · quality evaluate",
+      title: "Break three cylinders and *see whether they pass*.",
+      text: "Set the strength you promise and how far your tests scatter, then break the next three. The engine holds every result to both of ACI 318’s acceptance rules and works out the average your plant has to aim for.",
+      to: tryIt("quality evaluate"),
+      body: breaksPanel(),
+    }) +
+    section({
       id: "margin",
-      verb: "3.2 · mix compare",
+      verb: "3.3 · mix compare",
       title: "Put a price on *the scatter in your tests*.",
       text: "In a [2026 industry benchmark](https://www.nrmca.org/wp-content/uploads/2026-NRMCA-Quality-benchmark-report.pdf), 51 companies averaged about 1,525 psi of margin where the ACI formula asked for about 693. Narrow the spread and the target falls, and the cement with it.",
       to: tryIt("mix compare"),
@@ -208,7 +217,7 @@ ${chapter({
     }) +
     section({
       id: "drift",
-      verb: "3.3 · mix match-risk",
+      verb: "3.4 · mix match-risk",
       title: "The same scatter can hide *a very different risk*.",
       text: "Same average, same spread, same number of tests. ACI 318 judges a running average of three, so the drifting plant fails far more often at the same target.",
       to: tryIt("mix match-risk"),
@@ -222,7 +231,7 @@ ${chapter({
     }) +
     section({
       id: "season",
-      verb: "3.4 · quality season",
+      verb: "3.5 · quality season",
       title: "One late lab report can turn *two problems into one*.",
       text: "Test 4 goes missing at the lab, and the results either side of it open two cases. On day 17 the report arrives and joins them. The engine merges the cases and keeps the history of both.",
       to: tryIt("quality season"),

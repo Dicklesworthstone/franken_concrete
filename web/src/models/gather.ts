@@ -47,7 +47,8 @@ export function* gathering(root: THREE.Object3D, { moving, bending }: Restless):
   root.updateMatrixWorld(true);
   const lots = new Map<string, Lot>();
   const all: THREE.Mesh[] = [];
-  root.traverseVisible((o) => void (o instanceof THREE.Mesh && !bending.has(o) && all.push(o)));
+  // A figure with bones stays whole: its points move with them, whether or not anything was seen to bend.
+  root.traverseVisible((o) => void (o instanceof THREE.Mesh && !(o instanceof THREE.SkinnedMesh) && !bending.has(o) && all.push(o)));
   const [m, one] = [new THREE.Matrix4(), new THREE.Matrix4()];
   for (const o of all) {
     const points = o.geometry.getAttribute("position").count;

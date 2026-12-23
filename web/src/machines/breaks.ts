@@ -100,8 +100,8 @@ export default machine<State, Now>({
       return `${headline(read === undefined ? undefined : fmt(read, 2), "inches of slump")}${gauges([{ name: "Height left of 12 in", value: read === undefined ? undefined : `${fmt(12 - read, 2)} in`, at: now && 1 - now.slump / 12 }])}${facts([["Mould", "8 in, 4 in, 12 in high"], ["Lifted off in", "3 to 7 s"], ["Read to", "¼ in"]])}${now?.recorded ? `<p class="record">${now.recorded}</p>` : ""}`;
     if (s.view === "curing") return `${headline("73 °F", "in the tank, day and night")}${facts([["Age at the test", "28 days"], ["Cylinder", "4 by 8 in"], ["Cylinders a test", "3"]])}`;
     const short = now && (now.psi / stiffness(now.strength)) * HIGH;
-    return `${headline(now && fmt(now.psi), now?.broken ? "psi when it broke" : "psi on the cylinder", now?.broken && now.psi < s.fc ? "no" : "")}${gauges([
-      { name: "Load", value: now && `${fmt(Math.round((now.psi * AREA) / 100) * 100)} lb`, at: now && now.psi / (s.fc * 1.6) },
+    return `${headline(now && fmt(Math.round(now.psi / 10) * 10), now?.broken ? "psi when it broke" : "psi on the cylinder", now?.broken && now.psi < s.fc ? "no" : "")}${gauges([
+      { name: "Load", value: now && `${fmt(Math.round((now.psi * AREA) / 10) * 10)} lb`, at: now && now.psi / (s.fc * 1.6) },
       { name: "Of the specified strength", value: now && `${fmt((now.psi / s.fc) * 100)}%`, at: now && now.psi / (s.fc * 1.6), marks: [1 / 1.6] },
       { name: "Height lost", value: short === undefined ? undefined : `${fmt(short, 4)} in`, at: short && short / 0.016 },
     ])}${facts([["This test", now && (now.breaks.map((v) => fmt(v)).join(" · ") || "–")], ["Average to aim for", now?.target ? `${fmt(now.target)} psi` : undefined]])}${tests(s, now)}`;

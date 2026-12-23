@@ -110,9 +110,9 @@ export function machineLab(o: { name: string; todo: string; controls: string; so
 <div class="view" data-view>${m.view(m.state)}</div>
 <footer><figcaption>${copy(o.source)}</figcaption></footer></figure>`;
 }
-/** What a stage shows until its canvas has drawn. */
+/** What a stage shows until its canvas has drawn (art/still.ts). The narrow one is for stages under 820 pixels, where cameras stand elsewhere. */
 const picture = (name: string, alt: string) =>
-  `<picture><source media="(max-width: 960px)" srcset="/media/lab/${name}-narrow.webp"><img src="/media/lab/${name}.webp" width="1600" height="900" alt="${escape(alt)}" loading="lazy" decoding="async"></picture>`;
+  `<picture><source media="(max-width: 883px)" srcset="/media/lab/${name}-narrow.webp"><img src="/media/lab/${name}.webp" width="2160" height="1080" alt="${escape(alt)}" loading="lazy" decoding="async"></picture>`;
 /** A panel in the same frame that doesn't run the engine. */
 export const panel = (o: { todo: string; chip: string; body: string; foot?: string; cls?: string }) =>
   `<div class="panel reveal ${o.cls ?? ""}"><header><p class="todo">${escape(o.todo)}</p><span class="chip">${escape(o.chip)}</span></header>${o.body}${o.foot ? `<footer>${o.foot}</footer>` : ""}</div>`;

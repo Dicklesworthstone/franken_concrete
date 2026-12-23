@@ -7,11 +7,6 @@
 #fig-mixer .stage3.cut .pins {
   opacity: 0;
 }
-/* The still is done once the scene covers it, or it would show through a cut. */
-#fig-mixer .stage3.live img {
-  opacity: 0;
-  transition: opacity 0s 0.9s;
-}
 #fig-mixer .throw {
   min-height: 2.6rem;
   padding: 0.35rem 1rem;

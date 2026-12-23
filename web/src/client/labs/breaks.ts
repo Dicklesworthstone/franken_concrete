@@ -72,7 +72,7 @@ const LASTS: Record<Step, number> = { close: 0.8, meet: 0.9, load: Infinity, bre
 const REST = 5;
 
 export default async function (stage: Stage, _choose: unknown, tell: (now: Now) => void): Promise<Lab> {
-  const r = room(stage, { fov: 30, sway: 1.5, rise: [1, 55], weather: MORNING, zoom: [0.4, 1.4], depth: 700, offset: (narrow) => (narrow ? [0, -0.02] : [0, 0.01]) });
+  const r = room(stage, { fov: 30, sway: 1.5, rise: [1, 55], weather: MORNING, zoom: [0.4, 1.4], turn: [-55, 45], depth: 700, offset: (narrow) => (narrow ? [0, -0.02] : [0, 0.01]) });
   const air = r.air!;
   const light = r.detail === "light";
   const state: State = { view: "press", slump: 4, fc: 4000, mean: 4700, scatter: 500, again: false };
@@ -249,7 +249,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     const lasts = step === "open" && breaks.length === 3 && !quick ? REST : step === "look" && quick ? 0.7 : LASTS[step];
     const t = clamp01(since / (step === "open" ? LASTS.open : LASTS[step]));
     const k = smooth(t);
-    if (step === "load") {
+    if (step === "load" && since > 0) {
       stress += RATE * FASTER * s;
       if (stress >= strength()) return begin("break");
     }
@@ -266,7 +266,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     pose.show = step === "load" ? undefined : pounds(stress);
     pose.valve = step === "load" || step === "break" ? 2 : step === "meet" ? 3 : step === "part" ? 0 : 1;
     pose.rate = 0.9;
-    pose.pump += step === "open" || step === "take" || step === "bring" || step === "close" ? 0 : s * 25;
+    if (since > 0) pose.pump += step === "open" || step === "take" || step === "bring" || step === "close" ? 0 : s * 25;
     if (since >= lasts) begin(NEXT[step]);
   };
 
@@ -320,7 +320,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   /* ---------- What the panel hears ---------- */
   const report = () =>
     tell({
-      cylinder, psi: Math.round(stress / 10) * 10, broken: pose.crack > 0, strength: strength(), breaks: [...breaks], tests: list, slump: slump(),
+      cylinder, psi: stress, broken: pose.crack > 0, strength: strength(), breaks: [...breaks], tests: list, slump: slump(),
       ...(target ? { target } : {}), ...(film ? { recorded: RECORDED } : {}),
     });
 
@@ -362,7 +362,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     if (view === "slump") return { at: V(sx + 0.13, n ? 0.12 : 0.16, sz), distance: n ? 2.1 : 1.75, turn: -24, rise: n ? 24 : 15 };
     if (view === "curing") return { at: V(-2.5, n ? 0.85 : 0.72, -2.4), distance: n ? 8 : 4.6, turn: 14, rise: 13 };
     if (view === "room") return { at: V(n ? 1.15 : 0.95, n ? 1.3 : 1.2, -1.2), distance: n ? 11 : 8.8, turn: n ? -26 : -21, rise: 9 };
-    return { at: V(px + (n ? 0.1 : 0.18), n ? 1.1 : 1.07, pz), distance: n ? 3.1 : 2.5, turn: 15, rise: 6 };
+    return { at: V(px + (n ? 0.1 : 0.18), n ? 1.1 : 1.07, pz), distance: n ? 3.25 : 2.5, turn: 15, rise: 6 };
   };
   /** The square the sun's shadows are drawn for goes along with the camera. */
   const boxes: Record<View, readonly [x: number, y: number, z: number, half: number, high: number]> = { press: [0.6, 0.9, -1.2, 3.4, 3], slump: [sx, 0.2, sz, 1.6, 3], curing: [-1.6, 0.8, -1.6, 4, 3], room: [0.4, 1, -0.4, 6.4, 3] };
@@ -383,7 +383,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     const out: Pin[] = [];
     if (state.view === "press") {
       const name = `Cylinder ${"ABC"[cylinder]}`;
-      const now = Math.round(stress / 50) * 50;
+      const now = Math.round(stress / 10) * 10;
       if (step === "load") out.push({ at: V(px - 0.02, 1.62, pz + 0.18), html: `<b>${now.toLocaleString("en-US")} psi</b><i>${name}</i>` });
       else if (breaks.length && step !== "bring" && step !== "close" && step !== "meet") {
         const v = breaks[breaks.length - 1]!;
@@ -443,14 +443,16 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     [cylinder, stress, step] = [2, set.psi[2], "look"];
     pose.type = patternOf(set.types[2]);
     pose.crack = 1;
-    pose.show = pounds(stress);
   }
+  advance(0);
   press.set(pose);
   relist();
   show(true);
   shade();
   await r.start();
   begin(r.still ? "look" : "load");
+  // The scene fades in over a picture of this moment, which holds until that is done.
+  since = -1.2;
   void judge();
   if (page.physics)
     slumps("/engine/slump.bin")

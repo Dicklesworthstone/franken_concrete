@@ -1,5 +1,4 @@
 /** The big drawings on the front page that aren't live figures: maps of what there is, drawn from the project's data. */
-import pins from "./art/pins.json";
 import { engine, lanes, refusals, verbs } from "./data";
 import { summary } from "./figures/day";
 import { exact, num, usd } from "./figures/lib";
@@ -48,17 +47,18 @@ export function chain() {
 }
 
 /* ---------- Six rules on one truck ---------- */
-/** `at` is the part of the truck it is pinned to. The studio works out where that lands in the picture. */
-const RULES: { name: string; ask: string; codes: string; at: keyof typeof pins; to: string }[] = [
-  { name: "The ticket", ask: "Will it discharge inside the minutes and drum turns the order allows?", codes: "101 · 102", at: "ticket", to: "#simulate" },
+/** Where each part of the truck is in `media/art/truck.webp`, percent from the left and from the top. */
+const PARTS = { hopper: [27.2, 31.4], axles: [41.1, 80.1], hood: [77.8, 64.1], cab: [68.1, 52.6], hose: [27.2, 60.5], drum: [44.4, 48.7] } as const;
+const RULES: { name: string; ask: string; codes: string; at: keyof typeof PARTS; to: string }[] = [
+  { name: "The ticket", ask: "Will it discharge inside the minutes and drum turns the order allows?", codes: "101 · 102", at: "hopper", to: "#simulate" },
   { name: "The axles", ask: "Is it legal on the bridge formula and every posted limit on the way?", codes: "103", at: "axles", to: "#weight" },
-  { name: "The permit", ask: "Does it cover this truck, on these roads, until it arrives?", codes: "104", at: "permit", to: "#simulate" },
-  { name: "The driver", ask: "Can they finish the next leg inside the federal hours limits?", codes: "105", at: "driver", to: "#hours" },
-  { name: "The water", ask: "Was every gallon added on site within what the order permits?", codes: "107", at: "water", to: tryIt("load adjust") },
+  { name: "The permit", ask: "Does it cover this truck, on these roads, until it arrives?", codes: "104", at: "hood", to: "#simulate" },
+  { name: "The driver", ask: "Can they finish the next leg inside the federal hours limits?", codes: "105", at: "cab", to: "#hours" },
+  { name: "The water", ask: "Was every gallon added on site within what the order permits?", codes: "107", at: "hose", to: tryIt("load adjust") },
   { name: "The drum", ask: "Is anything left from the last job, and who may use it?", codes: "119", at: "drum", to: tryIt("load returns") },
 ];
 export const rules = () => `<div class="six"><div class="six-art"><img src="/media/art/truck.webp" width="1800" height="780" alt="A concrete mixer truck seen from the side, with six numbered points on it" loading="lazy" decoding="async">${RULES.map(
-  (r, i) => `<i style="left:${pins[r.at][0]}%;top:${pins[r.at][1]}%" aria-hidden="true">${i + 1}</i>`,
+  (r, i) => `<i style="left:${PARTS[r.at][0]}%;top:${PARTS[r.at][1]}%" aria-hidden="true">${i + 1}</i>`,
 ).join("")}</div><ol>${RULES.map((r, i) => `<li><a href="${r.to}"><i aria-hidden="true">${i + 1}</i><b>${r.name}</b><span>${r.ask}</span><code class="ref">${r.codes}</code></a></li>`).join("")}</ol></div>`;
 
 /* ---------- The forecasts ---------- */
