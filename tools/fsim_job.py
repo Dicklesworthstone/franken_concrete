@@ -38,6 +38,13 @@ ALSO = {
 }
 
 
+def head_green():
+    spec = importlib.util.spec_from_file_location("head_green", ROOT / "tools/head_green.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def git(repo, *args):
     return subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True).stdout
 
@@ -97,7 +104,7 @@ def export(repo, commit, paths, tree):
 
 def on_worker(pins):
     """The remote half."""
-    here, out = ROOT / WORKER, ROOT.parent / OUT
+    here, out, why = ROOT / WORKER, ROOT.parent / OUT, head_green().why
     out.mkdir(exist_ok=True)
     build = ROOT.parent / "build"
     env = {**os.environ, "CARGO_TARGET_DIR": str(build), "CARGO_BUILD_BUILD_DIR": str(build),
@@ -114,7 +121,7 @@ def on_worker(pins):
         print(f"{name}: exit {p.returncode}, {time.monotonic() - t0:.0f} s", flush=True)
         if p.returncode != 0:
             bad.append(name)
-            print("\n".join("  | " + line[:300] for line in (p.stdout + p.stderr).splitlines()[-25:]), flush=True)
+            print(why(p.stdout + p.stderr), flush=True)
         return p.stdout
 
     run("test", ["cargo", "test", "--locked", "--no-fail-fast", "-j", "1"])
@@ -154,9 +161,6 @@ def main():
     if args.on_worker:
         return on_worker(json.loads(args.on_worker))
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(4))  # unwinds, so the request and the export are cleaned up
-    spec = importlib.util.spec_from_file_location("head_green", ROOT / "tools/head_green.py")
-    head_green = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(head_green)
     commit = git(ROOT, "rev-parse", "--verify", args.commit + "^{commit}").decode().strip()
     pins = toml_at(ROOT, commit, f"{WORKER}/Cargo.toml")["package"]["metadata"]["pins"]
     with tempfile.TemporaryDirectory(prefix="fconc-fsim-") as folder:
@@ -178,7 +182,7 @@ def main():
         # that everything the job reads is inside it.
         os.environ["RCH_CANONICAL_PROJECT_ROOT"] = str(tree.resolve())
         argv = ["python3", "-I", f"{ROOT.name}/tools/fsim_job.py", "--on-worker", json.dumps(pins)]
-        e, code = head_green.job(argv, OUT, tree, dest, args.wait_hours * 3600)
+        e, code = head_green().job(argv, OUT, tree, dest, args.wait_hours * 3600)
     print(f"rch: {e.get('outcome', 'no result')} on {e.get('worker_id')}, exit {code}; see {dest.relative_to(ROOT)}")
     return 0 if code == 0 and e.get("outcome") == "completed" else 8
 

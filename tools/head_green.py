@@ -35,6 +35,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = "head-green-out"  # on the worker, and brought back
 RESULT = re.compile(r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;", re.M)
 PY_RAN = re.compile(r"^Ran (\d+) tests? in [\d.]+s\n\n(OK|FAILED)(?: \((.*)\))?$", re.M)
+# The lines of a failed step that say why: a failed test, a compiler error, a panic, a gate's violation.
+WHY = re.compile(r"^test .* FAILED$|^error|panicked at|\(exit \d+\)|^(FAIL|ERROR): ")
 BUILD = "head-green-build"  # on the worker, and deleted there at the end
 JOB_LIMIT_S = 6 * 3600  # one job for everything needs more than rch's 5 to 30 minute default limits
 RETRY_S = 8  # a place in a full queue opens about twice a minute and is taken within seconds
@@ -49,6 +51,16 @@ def unittest_counts(text):
         failed = n.get("failures", 0) + n.get("errors", 0)
         out.append((max(0, int(ran) - failed - n.get("skipped", 0)), failed, n.get("skipped", 0)))
     return out
+
+
+def why(text):
+    """The lines of a failed step that say why it failed, a compiler error with its place; else the last lines."""
+    said = text.splitlines()
+    found = []
+    for line, after in zip(said, [*said[1:], ""]):
+        if WHY.search(line):
+            found.append(line + (f"  {after.strip()}" if after.lstrip().startswith("-->") else ""))
+    return "\n".join("  | " + line[:300] for line in found[:40] or said[-12:])
 
 
 def steps(commit):
@@ -97,7 +109,7 @@ def on_worker(commit, wanted):
         print(f"{row['name']}: exit {p.returncode}, {row['passed']} passed, {row['failed']} failed, "
               f"{time.monotonic() - t0:.0f} s", flush=True)
         if p.returncode != 0:
-            print("\n".join("  | " + line[:300] for line in p.stdout.splitlines()[-12:]), flush=True)
+            print(why(p.stdout), flush=True)
         (out / "run.json").write_text(json.dumps({"commit": commit, "steps": rows}, indent=1) + "\n")
     judge = [*XTASK, "check-head-green", "--run", f"{OUT}/run.json", "--commit", commit, "--records",
              f"{OUT}/gate-records"]

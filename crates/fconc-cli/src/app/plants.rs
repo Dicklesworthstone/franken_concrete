@@ -72,7 +72,7 @@ fn neighbours(table: &Json, id: &str) -> Vec<Json> {
 }
 
 /// `--state` or `--id` or neither, as both twin tables take them.
-pub(super) fn selection<'a>(opts: &'a Options) -> Result<(Option<&'a str>, Option<&'a str>), CliError> {
+pub(super) fn selection(opts: &Options) -> Result<(Option<&str>, Option<&str>), CliError> {
     let (state, id) = (opts.optional("state"), opts.optional("id"));
     if state.is_some() && id.is_some() {
         return Err(CliError::usage("Give --state or --id, not both"));

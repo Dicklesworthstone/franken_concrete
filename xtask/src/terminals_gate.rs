@@ -11,7 +11,7 @@
 use fconc_core::gaterec::json::Json;
 
 use super::{CheckRun, violation};
-use crate::plants_gate::{rebuilt_and_tested, text};
+use crate::plants_gate::{list as rows, rebuilt_and_tested, text};
 
 const GATE: &str = "GATE-TWIN-TERM-01";
 const ROWS: (&str, &str, i32) = (GATE, "TerminalRowsWrong", 8);
@@ -29,13 +29,6 @@ pub const STATE_LISTS: &str = "archive/twin/state_lists.json";
 pub const TESTS_NEEDED: usize = 19;
 /// The fifty states and Puerto Rico.
 const STATES: usize = 51;
-
-fn rows<'a>(doc: &'a Json, key: &str) -> &'a [Json] {
-    match doc.get(key) {
-        Some(Json::Arr(rows)) => rows,
-        _ => &[],
-    }
-}
 
 /// The gate over what the two scripts printed and the table's bytes.
 #[must_use]

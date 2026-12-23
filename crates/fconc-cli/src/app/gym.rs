@@ -1,8 +1,9 @@
 //! The dispatch day of `fconc-world` on the command line (plan §44.10, BD-099).
 //!
-//! `gym play` plays one day with a built-in dispatcher and shows all of it. `gym loads` shows the concrete of every load
-//! of that day (plan §44.24, BD-110). `gym compare` sets two dispatchers against each other on the same days. `gym env` lets any program be the dispatcher: one JSON request a line on stdin, one
-//! JSON reply a line on stdout, and the usual envelope last. Whole numbers are decimal strings, both ways.
+//! `gym play` plays one day with a built-in dispatcher and shows all of it. `gym loads` shows the concrete of every
+//! load of that day (plan §44.24, BD-110). `gym compare` sets two dispatchers against each other on the same days.
+//! `gym env` lets any program be the dispatcher: one JSON request a line on stdin, one JSON reply a line on stdout, and
+//! the usual envelope last. Whole numbers are decimal strings, both ways.
 
 use super::{CliError, options};
 use fconc_core::gaterec::json::Json;

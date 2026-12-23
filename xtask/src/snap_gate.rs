@@ -13,7 +13,7 @@
 use fconc_core::gaterec::json::Json;
 
 use super::{CheckRun, violation};
-use crate::plants_gate::{rebuilt_and_tested, text};
+use crate::plants_gate::{list as rows, rebuilt_and_tested, text};
 
 const GATE: &str = "GATE-SNAP-01";
 const ROWS: (&str, &str, i32) = (GATE, "AshRowsWrong", 8);
@@ -38,13 +38,6 @@ const FATES: [&str; 8] = [
     "stored_onsite",
     "stored_offsite",
 ];
-
-fn rows<'a>(doc: &'a Json, key: &str) -> &'a [Json] {
-    match doc.get(key) {
-        Some(Json::Arr(rows)) => rows,
-        _ => &[],
-    }
-}
 
 /// `Some(tenths)` of an amount with at most one decimal, `Some(0)` for an empty cell, `None` for anything else.
 fn tenths(row: &Json, key: &str) -> Option<i64> {

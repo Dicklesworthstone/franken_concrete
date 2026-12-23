@@ -329,7 +329,7 @@ impl fmt::Display for Load {
 /// The day's loads, in the order in which loading ended.
 #[must_use]
 pub fn loads(seed: u64, log: &[Event], setting: &Setting) -> Vec<Load> {
-    let mut found: BTreeMap<(usize, u64), (Load, Vec<(What, i64)>)> = BTreeMap::new();
+    let mut found = BTreeMap::new();
     let mut order = Vec::new();
     for event in log {
         let (Some(booking), Some(number)) = (event.order, event.load) else {
