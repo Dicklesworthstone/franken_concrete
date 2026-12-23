@@ -438,6 +438,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "prices", "construction", "canada_sales",
             "canada_rail", "limitation",
         ],
+        "FMT-TWIN-BIDS-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "source", "first_bid", "last_bid", "bids", "left_out",
+            "recent_from", "groups", "sizes", "items", "limitation",
+        ],
         "FMT-TWIN-WEATHER-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "source", "year", "plants", "stations", "day", "limitation",
         ],
@@ -809,6 +813,20 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("quality", Json::str(
             "Statistics Canada's symbols: A excellent, B very good, C good, D acceptable, E use with caution, F too unreliable to publish, x withheld for confidentiality.",
+        )));
+    }
+    if id == "FMT-TWIN-BIDS-OUT-1" {
+        fields.push(("price_fields", Json::str(
+            "Dollars for a cubic yard in place. `dollars_per_yd3` is all dollars over all cubic yards, so large jobs weigh most. `low`, `median` and `high` are the bids a quarter, half and three quarters of the way up the sorted prices, each bid counting once.",
+        )));
+        fields.push(("groups_fields", Json::str(
+            "Without --item: six kinds of work in each year, and in `sizes` the bids from `recent_from` on by the cubic yards asked for. With --item both are null.",
+        )));
+        fields.push(("items_fields", Json::str(
+            "Without --item each item is a short row. With --item CODE the one item has `years` and `recent`, a row for each bid from `recent_from` on: [day the bids were opened, Caltrans district, contract, cubic yards asked for, dollars per cubic yard].",
+        )));
+        fields.push(("left_out", Json::str(
+            "How many bids for the same items are not in the table: those in square feet, metres, pieces or another unit that is no volume of concrete in cubic yards or metres, and those at no price.",
         )));
     }
     if id == "FMT-TWIN-MARKET-OUT-1" {

@@ -1,16 +1,16 @@
 //! GATE-SNAP-01, in part (plan §44.14, §44.17; BD-106): `check-snap`.
 //!
 //! The gate asks that each archived source family be read once into a table that rebuilds byte for byte, with every
-//! cell traced and no withheld cell turned into a number. This check covers five families. For EIA-923 [`BUILDER`]
+//! cell traced and no withheld cell turned into a number. This check covers six families. For EIA-923 [`BUILDER`]
 //! rebuilds the fly ash table from rows of the archived workbooks and lines of EPA's files, and [`TESTS`] traces its
 //! cells and plants the mistakes of `FX-SNAP-01`. For the USGS cement survey [`MARKET_BUILDER`] and [`MARKET_TESTS`] do
-//! the same with the archived workbook, and for PPI, C30 and StatCan [`TRENDS_BUILDER`] and [`TRENDS_TESTS`] do. The
-//! check runs all six, compares the files with the ones the CLI compiles in, and adds up the plants, places, ports and
-//! owners itself against the totals shown.
+//! the same with the archived workbook, for PPI, C30 and StatCan [`TRENDS_BUILDER`] and [`TRENDS_TESTS`] do, and for
+//! Caltrans's bids [`BIDS_BUILDER`] and [`BIDS_TESTS`] do, from the rows of its pages. The check runs all eight,
+//! compares the files with the ones the CLI compiles in, and adds up the plants, places, ports, owners and bids itself
+//! against the totals shown.
 //!
 //! MSHA's files, EPA's registry, inventory and greenhouse-gas reports are read into the plant table, which has a gate
-//! of its own (`check-twin-table`). ECHO is not archived and nobody has collected bid tables, so the gate as a whole
-//! stays open.
+//! of its own (`check-twin-table`). ECHO is not archived, so the gate as a whole stays open.
 
 use fconc_core::gaterec::json::Json;
 
@@ -24,6 +24,8 @@ const MARKET_ROWS: (&str, &str, i32) = (GATE, "MarketRowsWrong", 8);
 const MARKET_SUMS: (&str, &str, i32) = (GATE, "MarketTotalsWrong", 8);
 const TRENDS_ROWS: (&str, &str, i32) = (GATE, "TrendsRowsWrong", 8);
 const TRENDS_SUMS: (&str, &str, i32) = (GATE, "TrendsTotalsWrong", 8);
+const BIDS_ROWS: (&str, &str, i32) = (GATE, "BidsRowsWrong", 8);
+const BIDS_SUMS: (&str, &str, i32) = (GATE, "BidsTotalsWrong", 8);
 
 /// Rebuilds the table; with `--check` it compares and writes nothing.
 pub const BUILDER: &str = "tools/twin/ash_table.py";
@@ -51,6 +53,16 @@ pub const TRENDS_TESTS: &str = "tools/twin/test_trends_table.py";
 pub const TRENDS_TABLE: &str = "archive/twin/trends.json";
 /// The tests [`TRENDS_TESTS`] holds. They need nothing outside the repository.
 pub const TRENDS_TESTS_NEEDED: usize = 15;
+/// Rebuilds the table of highway bids; with `--check` it compares and writes nothing.
+pub const BIDS_BUILDER: &str = "tools/twin/bids_table.py";
+/// That table's tests.
+pub const BIDS_TESTS: &str = "tools/twin/test_bids_table.py";
+/// The table that `fconc twin bids` compiles in.
+pub const BIDS_TABLE: &str = "archive/twin/bids.json";
+/// The rows of Caltrans's pages that the table is built from, with each page's address, time and digest.
+pub const BIDS_EXTRACT: &str = "archive/twin/extract-bids";
+/// The tests [`BIDS_TESTS`] holds, less the one that needs the fetched pages.
+pub const BIDS_TESTS_NEEDED: usize = 10;
 /// The months of the edition, January 2025 to August 2026.
 const MONTHS: usize = 20;
 /// The states, with Washington, D.C., and Puerto Rico.
@@ -302,6 +314,78 @@ pub fn check_trends(rebuild: &Result<String, String>, tests: &Result<String, Str
         run.arith.push(("trends sums".to_owned(), format!("{} sums agree in every month", sums.len())));
     } else {
         run.violations.push(violation(TRENDS_SUMS, unequal.join("; ")));
+    }
+    run
+}
+
+/// A price in whole cents, or `None` for anything but dollars with two decimals.
+fn cents(row: &Json, key: &str) -> Option<i64> {
+    let (dollars, cents) = text(row, key).split_once('.')?;
+    let digits = [dollars, cents].concat();
+    let plain = cents.len() == 2 && !dollars.is_empty() && digits.bytes().all(|b| b.is_ascii_digit());
+    if plain { digits.parse().ok() } else { None }
+}
+
+/// The same check for the table of highway bids: every row has whole counts and prices in order, every item has its
+/// recent bids, and the items of each group and year add up to the group, to within the rounding of each row.
+#[must_use]
+pub fn check_bids(rebuild: &Result<String, String>, tests: &Result<String, String>, table: &[u8]) -> CheckRun {
+    let mut run = rebuilt_and_tested(GATE, BIDS_TABLE, BIDS_TESTS_NEEDED, rebuild, tests, table);
+    let doc = Json::parse(&String::from_utf8_lossy(table)).unwrap_or(Json::Null);
+    let (groups, items) = (rows(&doc, "groups"), rows(&doc, "items"));
+    let whole = |row: &Json, key: &str| tons(row.get(key)).flatten();
+    let bad = |row: &Json| {
+        let prices = ["low", "median", "high"].map(|key| cents(row, key));
+        prices.contains(&None)
+            || !prices.is_sorted()
+            || ["bids", "yd3", "dollars"].iter().any(|key| whole(row, key).is_none())
+    };
+    let mut wrong: Vec<String> = Vec::new();
+    for row in groups.iter().filter(|row| bad(row)) {
+        wrong.push(format!("{} {}", text(row, "group"), text(row, "year")));
+    }
+    for row in rows(&doc, "sizes").iter().filter(|row| bad(row)) {
+        wrong.push(format!("{} {}", text(row, "group"), text(row, "yd3_asked")));
+    }
+    let from = text(&doc, "recent_from");
+    for item in items {
+        let years = rows(item, "years");
+        let recent = years.iter().filter(|row| text(row, "year") >= from).map(|row| whole(row, "bids"));
+        let listed = i64::try_from(rows(item, "recent").len()).ok();
+        if years.is_empty() || years.iter().any(bad) || recent.sum::<Option<i64>>() != listed {
+            wrong.push(text(item, "code").to_owned());
+        }
+    }
+    let counted = format!("{} groups by year, {} items", groups.len(), items.len());
+    if (groups.len(), items.len()) != (204, 57) || !wrong.is_empty() {
+        run.violations.push(violation(BIDS_ROWS, format!("{counted}; wrong rows: {wrong:?}")));
+    }
+    run.arith.push(("bids rows".to_owned(), format!("{counted}; pass rule: whole counts, prices in order")));
+
+    let mut unequal = Vec::new();
+    for group in groups {
+        let (name, year) = (text(group, "group"), text(group, "year"));
+        let of_group = items.iter().filter(|item| text(item, "group") == name);
+        let parts: Vec<&Json> =
+            of_group.flat_map(|item| rows(item, "years")).filter(|row| text(row, "year") == year).collect();
+        // Every row is rounded to whole yards and dollars; counts are exact.
+        let rounding = i64::try_from(parts.len()).unwrap_or(0);
+        for (key, most) in [("bids", 0), ("yd3", rounding), ("dollars", rounding)] {
+            let sum: Option<i64> = parts.iter().map(|row| whole(row, key)).sum();
+            let apart = sum.zip(whole(group, key)).map(|(sum, total)| (sum - total).abs());
+            if apart.is_none_or(|apart| apart > most) {
+                unequal.push(format!("{name} {year} {key}: {apart:?} apart, at most {most}"));
+            }
+        }
+    }
+    let sum: Option<i64> = groups.iter().map(|row| whole(row, "bids")).sum();
+    if sum.is_none() || sum != whole(&doc, "bids") {
+        unequal.push(format!("all bids: {sum:?} in the groups, {:?} stated", whole(&doc, "bids")));
+    }
+    if unequal.is_empty() {
+        run.arith.push(("bids sums".to_owned(), format!("{} sums agree", groups.len() * 3 + 1)));
+    } else {
+        run.violations.push(violation(BIDS_SUMS, unequal.join("; ")));
     }
     run
 }

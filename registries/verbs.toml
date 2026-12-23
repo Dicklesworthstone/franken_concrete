@@ -1622,6 +1622,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinBids"
+name = "twin bids"
+cluster = "twin"
+summary = "Show what California's highway agency agreed to pay per cubic yard of concrete in place, by item, year and job size since 1993."
+input_schema = "FMT-TWIN-BIDS-IN-1"
+output_schema = "FMT-TWIN-BIDS-OUT-1"
+arguments = ["--item CODE (optional; a code from the list of items)"]
+examples = ["fconc twin bids", "fconc twin bids --item 510053"]
+mistakes = ["Reading a price as that of ready-mix concrete; it pays for forms, placing, finishing and margin too.", "Comparing a small job with a large one; a yard costs several times more on a small job.", "Reading a trend from a group; its items change over the years, so follow one item.", "Reading the cubic yards as placed; they are what the agency expected.", "Trusting an average without its median; a few entries have a wrong unit."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: read-only public statistics"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-BIDS-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "item codes listed by the command itself"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure read of compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "TwinWeather"
 name = "twin weather"
 cluster = "twin"

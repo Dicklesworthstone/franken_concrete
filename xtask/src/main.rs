@@ -34,7 +34,7 @@
 //! (GATE-SEAL-01 M0 isolation/custody leg), `check-data-rho`
 //! (GATE-DATA-RHO-01's M0 lane planning record, in part), `check-twin-close` (GATE-TWIN-CLOSE-01's M1 leg),
 //! `check-twin-table` (GATE-TWIN-TABLE-01), `check-twin-term`
-//! (GATE-TWIN-TERM-01), `check-snap` (GATE-SNAP-01, in part: ash, cement, trends), `check-twin-wx`
+//! (GATE-TWIN-TERM-01), `check-snap` (GATE-SNAP-01, in part: ash, cement, trends, bids), `check-twin-wx`
 //! (GATE-TWIN-WX-01), `check-tape-settle`
 //! (GATE-TAPE-SETTLE-01) and `check-all`. Eight checks are not part of `check-all`:
 //! `check-head-green --run FILE --commit SHA` (GATE-HEAD-GREEN-01) judges a whole run that `tools/head_green.py`
@@ -1048,7 +1048,8 @@ fn run() -> Result<i32, String> {
             }
             ("check-snap", _) => {
                 use xtask::plants_gate::run_script;
-                use xtask::snap_gate::{BUILDER, TABLE, TESTS, check_market, check_snap, check_trends};
+                use xtask::snap_gate::{BIDS_BUILDER, BIDS_EXTRACT, BIDS_TABLE, BIDS_TESTS};
+                use xtask::snap_gate::{BUILDER, TABLE, TESTS, check_bids, check_market, check_snap, check_trends};
                 use xtask::snap_gate::{MARKET_BUILDER, MARKET_TABLE, MARKET_TESTS, MARKET_WORKBOOK};
                 use xtask::snap_gate::{TRENDS_BUILDER, TRENDS_TABLE, TRENDS_TESTS};
                 let table = input(&root, &root.join(TABLE))?;
@@ -1060,20 +1061,26 @@ fn run() -> Result<i32, String> {
                 let trends = input(&root, &root.join(TRENDS_TABLE))?;
                 let rebuild = run_script(&root, &[TRENDS_BUILDER, "--check"]);
                 let of_trends = check_trends(&rebuild, &run_script(&root, &[TRENDS_TESTS]), &trends.1);
-                for more in [of_market, of_trends] {
+                let bids = input(&root, &root.join(BIDS_TABLE))?;
+                let rebuild = run_script(&root, &[BIDS_BUILDER, "--check"]);
+                let of_bids = check_bids(&rebuild, &run_script(&root, &[BIDS_TESTS]), &bids.1);
+                for more in [of_market, of_trends, of_bids] {
                     run.steps.extend(more.steps);
                     run.arith.extend(more.arith);
                     run.violations.extend(more.violations);
                 }
-                inputs.extend([market, trends]);
+                inputs.extend([market, trends, bids]);
                 // The verified bytes: the tables, the scripts, one of them the plant table's, and the sources.
                 // The builder of the trends pins the SHA-256 of each file it reads.
                 let scripts = [BUILDER, TESTS, MARKET_BUILDER, MARKET_TESTS, TRENDS_BUILDER, TRENDS_TESTS];
-                for p in scripts.into_iter().chain([xtask::plants_gate::BUILDER, MARKET_WORKBOOK]) {
+                let more = [BIDS_BUILDER, BIDS_TESTS, xtask::plants_gate::BUILDER, MARKET_WORKBOOK];
+                for p in scripts.into_iter().chain(more) {
                     inputs.push(input(&root, &root.join(p))?);
                 }
-                for p in files_in(&root.join("archive/twin/extract-ash")) {
-                    inputs.push(input(&root, &p)?);
+                for folder in ["archive/twin/extract-ash", BIDS_EXTRACT] {
+                    for p in files_in(&root.join(folder)) {
+                        inputs.push(input(&root, &p)?);
+                    }
                 }
                 inputs.push(table);
                 run

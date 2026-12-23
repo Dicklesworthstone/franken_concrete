@@ -552,6 +552,32 @@ traces it cell by cell. `xtask check-snap` runs both.
 Adapted from Statistics Canada, Monthly Survey of Manufacturing and Railway carloadings, October 2026. This does not
 constitute an endorsement by Statistics Canada of this product.
 
+## See what concrete costs in place
+
+`twin bids` prints what California's highway agency, Caltrans, agreed to pay for concrete on its own jobs: 23,805
+winning bids from January 1993 to December 2026, by item, year and job size. With `--item` it also lists each bid
+since 2022 with its day, district, contract, cubic yards and price.
+
+```sh
+fconc twin bids
+fconc twin bids --item 510053
+```
+
+Half the winning bids for bridge concrete (item 510053) were above $1,750 a cubic yard in 2021, $3,500 in 2024 and
+$2,450 in 2026. Size matters as much as the year. Since 2022 a yard of structural concrete went for a median of $4,900
+on jobs under 10 cubic yards, and of $1,250 on jobs of 1,000 and more.
+
+- **It is not the price of ready-mix concrete.** The bid also pays for forms, placing, finishing and margin.
+- **Follow one item.** The items within a group change over the years, so a group's median is no trend.
+- **Trust the median.** The entries stay as Caltrans published them. One lists textured paving at $14 a cubic yard,
+  which must be square feet: it cuts the average of its group for 2025 by two fifths and leaves the median alone.
+- **Some concrete is missing.** Piles, barriers and precast pieces are bought by length or by the piece.
+
+`python3 -I tools/twin/bids_table.py --check` rebuilds the table from the rows of 102 pages of Caltrans's Contract
+Cost Data, and `python3 -I tools/twin/test_bids_table.py` computes every figure again. `xtask check-snap` runs both.
+The pages themselves are not in the repository, because each holds a person's e-mail address; `--fetch FOLDER` asks
+for them again.
+
 ## Look up the weather a plant really had
 
 Weather decides how concrete warms, cools and dries. `archive/twin/weather.json` gives 99 of the 100 cement plants the

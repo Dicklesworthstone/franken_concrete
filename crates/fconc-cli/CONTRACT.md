@@ -1320,6 +1320,23 @@ it.
 - `revised_since_october` names the months whose index BLS has changed since its report for October 2026.
 - `limitation` states that nothing here is a price or a volume of concrete.
 
+## The table of highway bids (BD-106)
+
+`twin bids [--item CODE]` shows `archive/twin/bids.json`, compiled in, and emits `FMT-TWIN-BIDS-OUT-1`. It reads no
+file and estimates nothing. `tools/twin/bids_table.py` builds the table from the rows of Caltrans's contract cost
+pages (`archive/twin/extract-bids/`), and `xtask check-snap` (GATE-SNAP-01, in part) rebuilds it.
+
+- The envelope says `ObservedPublic`, dates the answer by `last_evidence_us`, the time of the last page, and is never
+  decision grade.
+- Without `--item`, `groups` holds six kinds of work in each year since 1993, `sizes` the bids since 2022 by job size,
+  and `items` a short row for each of 57 items. With it, `groups` and `sizes` are null and the one item has its
+  `years` and `recent`, one row per bid since 2022.
+- `low`, `median` and `high` are prices that somebody bid; `dollars_per_yd3` is all dollars over all cubic yards.
+  Figures are strings: prices with two decimals, counts, cubic yards and dollars as whole numbers.
+- `left_out` counts the bids that are in no unit of volume, or at no price.
+- A code that is not in the table, and any other argument, are usage errors (exit 2).
+- `limitation` states that these are prices of concrete in place, not of ready-mix concrete, for expected quantities.
+
 ## Exact twin feasible-set bounds (BD-063/BD-072 bounded slice)
 
 `twin bounds --input PATH` reads a regular UTF-8 file of at most 4 MiB under `fconc.twin.bounds.v1` and emits

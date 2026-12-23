@@ -112,6 +112,14 @@ captured_at = "2026-12-23T00:50:48Z"
 file = "archive/terms/919c816464c5001193c74cb53db922ea984ee10b74b86f2fabd1b9ac0d48d415/page.html"
 sha256 = "919c816464c5001193c74cb53db922ea984ee10b74b86f2fabd1b9ac0d48d415"
 
+[[terms]]
+id = "CALTRANS-USE"
+publisher = "California Department of Transportation"
+url = "https://dot.ca.gov/conditions-of-use"
+captured_at = "2026-12-23T04:52:55Z"
+file = "archive/terms/eae5d0ef2862a406f30d9c5fbd70d656b13277b01649b164dca66c70114821fe/page.html"
+sha256 = "eae5d0ef2862a406f30d9c5fbd70d656b13277b01649b164dca66c70114821fe"
+
 [[clause]]
 id = "USC-105"
 terms = "USC-17-105"
@@ -270,6 +278,13 @@ imposes = ["Attribution"]
 id = "NOAA-CC0"
 terms = "NOAA-NODD-GHCNH"
 quote = "NOAA data disseminated through NODD is made available under the Creative Commons 1.0 Universal Public Domain Dedication (CC0-1.0) license, which is well-known and internationally recognized. There are no restrictions on the use of the data."
+grants = ["InternalAnalysis", "CommercialAnalysis", "Adaptation", "CacheForReuse", "RedistributeSource", "PublishProducedWork", "RedistributeDatabase", "RedistributeDerivedDatabase"]
+imposes = []
+
+[[clause]]
+id = "CALTRANS-PD"
+terms = "CALTRANS-USE"
+quote = "In general, information presented on this website, unless otherwise indicated, is considered in the public domain. It may be distributed or copied as permitted by law."
 grants = ["InternalAnalysis", "CommercialAnalysis", "Adaptation", "CacheForReuse", "RedistributeSource", "PublishProducedWork", "RedistributeDatabase", "RedistributeDerivedDatabase"]
 imposes = []
 
@@ -775,6 +790,26 @@ internal_analysis = "GrantedWithObligation"
 commercial_analysis = "Unknown"
 adaptation = "Unknown"
 cache_for_reuse = "GrantedWithObligation"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "DOT-CA-BIDS"
+family = "FHWA/States"
+tier = "T1PublicDomain"
+work_kind = "Database"
+spdx_or_terms = "California: in the public domain unless marked otherwise; cite publisher"
+terms_sha256 = "eae5d0ef2862a406f30d9c5fbd70d656b13277b01649b164dca66c70114821fe"
+clauses = ["CALTRANS-PD"]
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
 redistribute_source = "GrantedWithObligation"
 publish_produced_work = "GrantedWithObligation"
 redistribute_database = "GrantedWithObligation"

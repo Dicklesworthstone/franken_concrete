@@ -1,9 +1,10 @@
-//! `check-snap` (GATE-SNAP-01, in part) over the committed fly ash, cement market and trends tables, and each way
-//! it must fail.
+//! `check-snap` (GATE-SNAP-01, in part) over the committed fly ash, cement market, trends and bid tables, and each
+//! way it must fail.
 
 use std::path::{Path, PathBuf};
 
 use xtask::plants_gate::run_script;
+use xtask::snap_gate::{BIDS_BUILDER, BIDS_TABLE, BIDS_TESTS, check_bids};
 use xtask::snap_gate::{BUILDER, TABLE, TESTS, check_snap};
 use xtask::snap_gate::{MARKET_BUILDER, MARKET_TABLE, MARKET_TESTS, check_market};
 use xtask::snap_gate::{TRENDS_BUILDER, TRENDS_TABLE, TRENDS_TESTS, check_trends};
@@ -137,4 +138,38 @@ fn the_committed_trends_table_passes_and_every_planted_failure_is_named() {
 
     let run = check_trends(&rebuild, &tests, b"{}\n");
     assert_eq!(failures(&run), ["TableNotRebuilt", "TrendsRowsWrong", "TrendsTotalsWrong"]);
+}
+
+#[test]
+fn the_committed_bids_table_passes_and_every_planted_failure_is_named() {
+    let table = std::fs::read(root().join(BIDS_TABLE)).unwrap();
+    let rebuild = run_script(&root(), &[BIDS_BUILDER, "--check"]);
+    let tests = run_script(&root(), &[BIDS_TESTS]);
+    let run = check_bids(&rebuild, &tests, &table);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    assert!(run.arith.contains(&("bids sums".to_owned(), "613 sums agree".to_owned())), "{:?}", run.arith);
+
+    let written = String::from_utf8(table.clone()).unwrap();
+    let planted = |old: &str, new: &str| {
+        let changed = written.replacen(old, new, 1);
+        assert_ne!(changed, written, "{old}");
+        check_bids(&rebuild, &tests, changed.as_bytes())
+    };
+    // The first row is the bases of 1993: 19 bids from 60 to 105 dollars, half of them up to 73.
+    assert_eq!(failures(&planted("\"median\":\"73.00\"", "\"median\":\"73.01\"")), ["TableNotRebuilt"]);
+    let run = planted("\"median\":\"73.00\"", "\"median\":\"173.00\"");
+    assert_eq!(failures(&run), ["TableNotRebuilt", "BidsRowsWrong"]);
+    assert!(run.violations[1].detail.contains("[\"bases 1993\"]"), "{}", run.violations[1].detail);
+    assert_eq!(failures(&planted("\"73.00\"", "\"73\"")), ["TableNotRebuilt", "BidsRowsWrong"]);
+    // A bid too many in one group, which is then one too many in all, and a recent bid that is left out.
+    let run = planted("\"year\":\"1993\",\"bids\":\"19\"", "\"year\":\"1993\",\"bids\":\"20\"");
+    assert_eq!(failures(&run), ["TableNotRebuilt", "BidsTotalsWrong"]);
+    assert!(run.violations[1].detail.starts_with("bases 1993 bids: Some(1) apart, at most 0; all bids: "));
+    let start = written.find("\"recent\":[[").unwrap() + "\"recent\":[".len();
+    let end = start + written[start..].find("],").unwrap() + "],".len();
+    let run = check_bids(&rebuild, &tests, format!("{}{}", &written[..start], &written[end..]).as_bytes());
+    assert_eq!(failures(&run), ["TableNotRebuilt", "BidsRowsWrong"]);
+
+    let run = check_bids(&rebuild, &tests, b"{}\n");
+    assert_eq!(failures(&run), ["TableNotRebuilt", "BidsRowsWrong", "BidsTotalsWrong"]);
 }
