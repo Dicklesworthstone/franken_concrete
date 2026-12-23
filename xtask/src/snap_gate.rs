@@ -32,6 +32,21 @@ const BIDS_SUMS: (&str, &str, i32) = (GATE, "BidsTotalsWrong", 8);
 const AIR_ROWS: (&str, &str, i32) = (GATE, "AirRowsWrong", 8);
 const AIR_SUMS: (&str, &str, i32) = (GATE, "AirTotalsWrong", 8);
 
+/// The checks of several tables as one. A gate record takes each name once, and every table's check counts its
+/// `tests`, so those get the table's name.
+#[must_use]
+pub fn together(parts: impl IntoIterator<Item = (&'static str, CheckRun)>) -> CheckRun {
+    let mut all = CheckRun::default();
+    for (table, part) in parts {
+        all.steps.extend(part.steps);
+        all.violations.extend(part.violations);
+        for (name, said) in part.arith {
+            all.arith.push((if name == "tests" { format!("{table} tests") } else { name }, said));
+        }
+    }
+    all
+}
+
 /// Rebuilds the table; with `--check` it compares and writes nothing.
 pub const BUILDER: &str = "tools/twin/ash_table.py";
 /// The table's tests.

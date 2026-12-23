@@ -3,12 +3,15 @@
 
 use std::path::{Path, PathBuf};
 
+use fconc_core::det::ToolchainPin;
+use fconc_core::gaterec::harness::GateSpec;
 use xtask::plants_gate::run_script;
 use xtask::snap_gate::{AIR_BUILDER, AIR_TABLE, AIR_TESTS, check_air};
 use xtask::snap_gate::{BIDS_BUILDER, BIDS_TABLE, BIDS_TESTS, check_bids};
-use xtask::snap_gate::{BUILDER, TABLE, TESTS, check_snap};
+use xtask::snap_gate::{BUILDER, TABLE, TESTS, check_snap, together};
 use xtask::snap_gate::{MARKET_BUILDER, MARKET_TABLE, MARKET_TESTS, check_market};
 use xtask::snap_gate::{TRENDS_BUILDER, TRENDS_TABLE, TRENDS_TESTS, check_trends};
+use xtask::write_record;
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf()
@@ -16,6 +19,34 @@ fn root() -> PathBuf {
 
 fn failures(run: &xtask::CheckRun) -> Vec<&str> {
     run.violations.iter().map(|v| v.name).collect()
+}
+
+/// Each table's check counts its `tests`, and a record refuses a name that comes twice.
+#[test]
+fn the_five_checks_fit_in_one_record() {
+    let table = |path: &str| std::fs::read(root().join(path)).unwrap();
+    let (built, ran) = (Ok(String::new()), Ok("Ran 99 tests in 1.0s\n\nOK\n".to_owned()));
+    let run = together([
+        ("ash", check_snap(&built, &ran, &table(TABLE))),
+        ("market", check_market(&built, &ran, &table(MARKET_TABLE))),
+        ("trends", check_trends(&built, &ran, &table(TRENDS_TABLE))),
+        ("bids", check_bids(&built, &ran, &table(BIDS_TABLE))),
+        ("air", check_air(&built, &ran, &table(AIR_TABLE))),
+    ]);
+    // Nothing was rebuilt here, and that is all that is wrong.
+    assert_eq!(failures(&run), ["TableNotRebuilt"; 5]);
+    let spec = GateSpec {
+        gate: "GATE-SNAP-01".to_owned(),
+        leg: "M1".to_owned(),
+        command: vec!["check-snap".to_owned()],
+        toolchain: ToolchainPin::current(),
+    };
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("snap-one-record");
+    let inputs = [("ash".to_owned(), table(TABLE))];
+    let out = write_record(&dir, &spec, "check-snap", &inputs, &run).unwrap();
+    let counts: Vec<&str> =
+        out.record.arithmetic.iter().map(|a| a.name.as_str()).filter(|name| name.ends_with("tests")).collect();
+    assert_eq!(counts, ["ash tests", "market tests", "trends tests", "bids tests", "air tests"]);
 }
 
 #[test]

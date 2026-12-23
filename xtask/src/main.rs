@@ -1048,10 +1048,10 @@ fn run() -> Result<i32, String> {
                 use xtask::snap_gate::{BIDS_BUILDER, BIDS_EXTRACT, BIDS_TABLE, BIDS_TESTS};
                 use xtask::snap_gate::{BUILDER, TABLE, TESTS, check_market, check_snap, check_trends};
                 use xtask::snap_gate::{MARKET_BUILDER, MARKET_TABLE, MARKET_TESTS, MARKET_WORKBOOK};
-                use xtask::snap_gate::{TRENDS_BUILDER, TRENDS_TABLE, TRENDS_TESTS};
+                use xtask::snap_gate::{TRENDS_BUILDER, TRENDS_TABLE, TRENDS_TESTS, together};
                 let table = input(&root, &root.join(TABLE))?;
                 let rebuild = run_script(&root, &[BUILDER, "--check"]);
-                let mut run = check_snap(&rebuild, &run_script(&root, &[TESTS]), &table.1);
+                let of_ash = check_snap(&rebuild, &run_script(&root, &[TESTS]), &table.1);
                 let market = input(&root, &root.join(MARKET_TABLE))?;
                 let rebuild = run_script(&root, &[MARKET_BUILDER, "--check"]);
                 let of_market = check_market(&rebuild, &run_script(&root, &[MARKET_TESTS]), &market.1);
@@ -1064,11 +1064,13 @@ fn run() -> Result<i32, String> {
                 let air = input(&root, &root.join(AIR_TABLE))?;
                 let rebuild = run_script(&root, &[AIR_BUILDER, "--check"]);
                 let of_air = check_air(&rebuild, &run_script(&root, &[AIR_TESTS]), &air.1);
-                for more in [of_market, of_trends, of_bids, of_air] {
-                    run.steps.extend(more.steps);
-                    run.arith.extend(more.arith);
-                    run.violations.extend(more.violations);
-                }
+                let run = together([
+                    ("ash", of_ash),
+                    ("market", of_market),
+                    ("trends", of_trends),
+                    ("bids", of_bids),
+                    ("air", of_air),
+                ]);
                 inputs.extend([market, trends, bids, air]);
                 // The verified bytes: the tables, the scripts, one of them the plant table's, and the sources.
                 // The builder of the trends pins the SHA-256 of each file it reads.

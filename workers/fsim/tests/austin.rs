@@ -26,8 +26,9 @@ fn worst_against_numpy(case: &Case, run: &Run, reference: &str) -> f64 {
 
 /// Runs each job on a thread of its own.
 fn all<T: Sync, R: Send>(jobs: &[T], run: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let run = &run;
     std::thread::scope(|scope| {
-        let threads: Vec<_> = jobs.iter().map(|job| scope.spawn(|| run(job))).collect();
+        let threads: Vec<_> = jobs.iter().map(|job| scope.spawn(move || run(job))).collect();
         threads.into_iter().map(|t| t.join().unwrap()).collect()
     })
 }
