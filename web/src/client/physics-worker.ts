@@ -18,7 +18,7 @@ const kinds: { [K in Kind]: (engine: Physics, make: Jobs[K]["make"]) => Running<
     return {
       step(seconds, { rpm }) {
         drum.turn(rpm);
-        return { ...drum.step(seconds), fills: drum.fills().slice() };
+        return { ...drum.step(seconds), fills: drum.fills().slice(), flows: drum.flows().slice() };
       },
     };
   },
@@ -70,7 +70,7 @@ function start(sim: Running<Kind>, first: Order) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** Reports the page has not taken yet. */
   let flying = 0;
-  let [last, pace] = [0, 1];
+  let [last, pace, at] = [0, 1, 0];
   const tick = () => {
     const now = performance.now();
     const passed = (now - last) / 1000;
@@ -80,10 +80,11 @@ function start(sim: Running<Kind>, first: Order) {
     if (passed > 0) pace += (seconds / passed - pace) * 0.1;
     try {
       const state = sim.step(seconds, hands);
+      at += seconds;
       if (flying < 3) {
         flying++;
         const give = Object.values(state).flatMap((v: unknown) => (v instanceof Float32Array ? [v.buffer as ArrayBuffer] : []));
-        here.postMessage({ state, pace } satisfies Report, give);
+        here.postMessage({ state, at, pace } satisfies Report, give);
       }
     } catch (error) {
       timer = undefined;

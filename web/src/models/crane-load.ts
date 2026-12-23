@@ -10,7 +10,7 @@ import { Noise3, bar, cyl, grime, mats, paint, rng, smoothstep, tube, v3, type V
 import { LOAD } from "./crane-size";
 import { pinSteel } from "./crane-mast";
 import { TAU, angle, bolt, flat, member, rect, rusty, sides, slab, type XY } from "./crane-steel";
-import { weld, type Weld } from "./crane-weld";
+import { welding, type Weld } from "./crane-weld";
 import { turn } from "./running";
 
 const Y = v3(0, 1, 0);
@@ -44,7 +44,7 @@ export interface Bucket {
   /** Opens the gate from shut (0) to wide (1), and shows how full the bucket is. */
   set(gate: number, fill: number): void;
 }
-export function makeBucket(fine: boolean): Bucket {
+export function* makeBucket(fine: boolean): Generator<void, Bucket> {
   const group = new THREE.Group();
   const shell = new THREE.Group();
   const coat = paint("#c4501c", { rough: 0.55, coat: 0.15, mud: "#8f8c84", dust: "#a8a49a", mudAmount: 1, dustAmount: 0.9, scale: 0.55 });
@@ -96,12 +96,13 @@ export function makeBucket(fine: boolean): Bucket {
     bar(shell, coat, v3(-0.2, side - 0.01, R + 0.09), v3(0.2, side - 0.01, R + 0.09), 0.013, 8);
     slab(shell, mats.white(), 0.24, 0.12, 0.003, 0, rim - 0.18, R + 0.0015);
   }
-  group.add(weld(shell, splashed));
+  group.add(yield* welding(shell, splashed));
 
+  yield;
   /* Jaws: each a curved plate between two cheeks, on its own shaft. */
   const reach = 0.243;
   const inner = Math.atan2(hingeZ, 0.232);
-  const jaw = (s: 1 | -1) => {
+  const jaw = function* (s: 1 | -1) {
     const g = new THREE.Group();
     const [from, to] = [-inner, 1.02];
     const n = fine ? 12 : 4;
@@ -132,13 +133,14 @@ export function makeBucket(fine: boolean): Bucket {
         cyl(g, coat, 0.036, 0.03, x, 0, 0, { axis: "x", seg: 18 });
       } else member(g, coat, rect(0.03, 0.03), dir(0.6), dir(0.98), Y);
     }
-    const b = weld(g, { ...splashed, mudTop: 0.2, mudBottom: -0.3, mud: 0.95, dust: 0.6 });
+    const b = yield* welding(g, { ...splashed, mudTop: 0.2, mudBottom: -0.3, mud: 0.95, dust: 0.6 });
     b.position.set(0, hinge, s * hingeZ);
     group.add(b);
     return b;
   };
-  const [front, back] = [jaw(1), jaw(-1)];
+  const [front, back] = [yield* jaw(1), yield* jaw(-1)];
 
+  yield;
   /* The concrete inside: its surface dishes over the outlet as it runs out. */
   const rings = fine ? 12 : 3;
   const round = fine ? 40 : 12;
@@ -294,7 +296,7 @@ function chain(parent: THREE.Object3D, paths: V3[][], wire: number, pitch: numbe
 }
 
 /** Sixty bars, tied, hanging in a chain sling that is choked round them at two places. They lie along x. */
-export function makeRebarLoad(fine: boolean): THREE.Group {
+export function* makeRebarLoad(fine: boolean): Generator<void, THREE.Group> {
   const group = new THREE.Group();
   const g = new THREE.Group();
   const { length, bar: d, drop } = LOAD.rebar;
@@ -318,6 +320,7 @@ export function makeRebarLoad(fine: boolean): THREE.Group {
         return v3(x + slip, y0 + y * (1 + loose * 0.3) + sag(x) + wander * loose, z * (1 + loose * 0.5) + w2 * loose);
       }), d / 2, 5);
     }
+    yield;
     for (const x of [-2.5, -0.5, 0.55, 2.45]) {
       const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.093, 0.0022, 4, 22).rotateY(Math.PI / 2), pinSteel);
       hoop.position.set(x, y0 + sag(x), 0);
@@ -333,11 +336,12 @@ export function makeRebarLoad(fine: boolean): THREE.Group {
       const top = v3(s * grip * 0.93, y0 + 0.2, 0.0);
       flat(g, mats.red(), [[-0.03, -0.05], [0.03, -0.05], [0.036, 0.02], [0.012, 0.055], [-0.012, 0.055], [-0.036, 0.02]], 0.018, top, Z, Y);
     }
+    yield;
   } else {
     cyl(g, rebarMat(), 0.085, length, 0, y0, 0, { axis: "x", seg: 7 });
     for (const s of sides) member(g, pinSteel, rect(0.03, 0.03), v3(s * 0.02, -0.18, 0), v3(s * grip, y0 + 0.1, 0), Z, false);
   }
-  group.add(weld(g, { mudTop: -9, mudBottom: -10, mud: 0, dust: 0.3 }));
+  group.add(yield* welding(g, { mudTop: -9, mudBottom: -10, mud: 0, dust: 0.3 }));
   if (fine)
     chain(
       group,

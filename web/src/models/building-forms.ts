@@ -7,8 +7,8 @@
 import * as THREE from "three";
 import { cyl, paint, rng, v3 } from "./kit";
 import { COLUMNS, FORM, FORMS, FRAME, inCore } from "./building-size";
-import { TAU, member, rect, sides, slab, type XY } from "./crane-steel";
-import { repeat, weld } from "./crane-weld";
+import { TAU, member, sides, slab, type XY } from "./crane-steel";
+import { repeat, welding } from "./crane-weld";
 
 const [L, W] = [FRAME.length / 2, FRAME.width / 2];
 export const at = (x: number, y: number, z: number, ry = 0) => new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z);
@@ -103,16 +103,17 @@ const ROWS_Z = Array.from({ length: 8 }, (_, i) => -8.05 + 2.3 * i);
 const ROWS_X = Array.from({ length: 17 }, (_, i) => Math.max(-L + 0.18, Math.min(L - 0.18, -L + 1.5 * i)));
 const clear = (x: number, z: number, grow: number) => !inCore(x, z, grow) && !COLUMNS.some(([a, b]) => Math.abs(a - x) < 0.25 + grow && Math.abs(b - z) < 0.25 + grow);
 
-export function forms(parent: THREE.Object3D, fine: boolean) {
-  const under = FRAME.decks[4];
+export function* forms(parent: THREE.Object3D, fine: boolean) {
+  const under = FRAME.decks[2];
   const h = FORM - under - FORMS.head.high;
   const props = ROWS_X.flatMap((x) => ROWS_Z.filter((z) => clear(x, z, 0.02)).map((z) => at(x, under, z, Math.round(x * 7 + z * 3) % 4 ? 0 : Math.PI / 2)));
-  repeat(weld(prop(h, "drop", fine), HIGH), props, parent);
+  repeat(yield* welding(prop(h, "drop", fine), HIGH), props, parent);
 
+  yield;
   // Beams between the heads, and short ones out to the edge at both ends.
   const beams: THREE.Matrix4[] = [];
   for (const x of ROWS_X) for (let i = 0; i + 1 < ROWS_Z.length; i++) if (!inCore(x, ROWS_Z[i]! + 1.15, 0.2)) beams.push(at(x, FORM - 0.001, ROWS_Z[i]! + 1.15));
-  repeat(weld(mainBeam(FORMS.beam.long - 0.08, fine), HIGH), beams, parent);
+  repeat(yield* welding(mainBeam(FORMS.beam.long - 0.08, fine), HIGH), beams, parent);
 
   if (fine) {
     const spots: THREE.Matrix4[] = [];
@@ -120,6 +121,7 @@ export function forms(parent: THREE.Object3D, fine: boolean) {
     const [board, stick] = [ply(), timber()];
     const { long, wide } = FORMS.panel;
     for (let i = 0; i < 16; i++) {
+      yield;
       const x = -L + 0.75 + 1.5 * i;
       const cells = [...ROWS_Z.slice(0, -1).flatMap((z) => [0, 1, 2].map((k) => z + 0.4 + k * 0.75)), -8.05 - 0.4, 8.05 + 0.4];
       for (const z of cells) {
@@ -144,25 +146,26 @@ export function forms(parent: THREE.Object3D, fine: boolean) {
         }
       }
     }
-    repeat(weld(panel(), HIGH), spots, parent);
+    repeat(yield* welding(panel(), HIGH), spots, parent);
     // Ledger along the core, and timbers under the loose ends at both long edges.
     const { x0, x1, z1 } = FRAME.core;
     slab(loose, stick, x1 - x0, 0.2, 0.08, 0, FORM - 0.22, z1 + 0.045);
     for (let x = x0 + 0.4; x < x1; x += 1.1) cyl(loose, zinc(), 0.014, 0.06, x, FORM - 0.22, z1 + 0.1, { axis: "z", seg: 6 });
-    parent.add(weld(loose, HIGH));
+    parent.add(yield* welding(loose, HIGH));
   } else {
     // From afar the panels are one sheet with the beams under it.
     const sheet = new THREE.Group();
     faces(sheet, alu(), "b", 2 * L, 0.02, W - FRAME.core.z1, 0, FORM - 0.12, (W + FRAME.core.z1) / 2);
     for (const s of sides) faces(sheet, alu(), "b", L - FRAME.core.x1, 0.02, FRAME.core.z1 + W, s * ((L + FRAME.core.x1) / 2), FORM - 0.12, (FRAME.core.z1 - W) / 2);
-    parent.add(weld(sheet, HIGH));
+    parent.add(yield* welding(sheet, HIGH));
   }
 
-  /* Reshores: two floors stay propped until the deck above has its strength. */
+  yield;
+  /* Reshores: the two floors below stay propped until the deck above has its strength. */
   const r = rng(12);
   const places: THREE.Matrix4[] = [];
   const back = FRAME.storey - FRAME.slab - 0.06;
-  for (const floor of [2, 3])
+  for (const floor of [0, 1])
     for (let x = -10.6; x < L; x += fine ? 2.12 : 4.24)
       for (let z = -7.9; z < W; z += 2.25) {
         const [a, b] = [x + (r() - 0.5) * 0.12, z + (r() - 0.5) * 0.12];
@@ -170,6 +173,6 @@ export function forms(parent: THREE.Object3D, fine: boolean) {
       }
   const shore = prop(back, "plate", fine);
   slab(shore, timber(), 0.5, 0.055, 0.1, 0, back + 0.0275, 0);
-  repeat(weld(shore, HIGH), places, parent);
+  repeat(yield* welding(shore, HIGH), places, parent);
 }
 

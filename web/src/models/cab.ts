@@ -108,12 +108,14 @@ export function crown(g: THREE.Object3D, body: THREE.Material, step: number) {
   }
   prism(g, body, ring, 0.02, "xz", 3.0195, { bevel: 0 });
 }
-export function cab(g: THREE.Object3D, glass: THREE.Object3D, body: THREE.Material, lens: Lenses) {
+/** The cab with its inside and its driver, in short steps. */
+export function* cabParts(g: THREE.Object3D, glass: THREE.Object3D, body: THREE.Material, lens: Lenses): Generator<void> {
   const black = chassis;
   const chrome = mats.chrome();
   // Firewall, back wall and roof, then the pillars.
   skin(g, body, -13, 13, [1.3, 1.5, 1.75, 2.02]);
   for (const s of sides) {
+    yield;
     const at = (a: number, b: number): [number, number] => (s > 0 ? [a, b] : [-b, -a]);
     skin(g, body, ...at(18, 28), [1.08, 1.2, 1.35, 1.75, 2.02, 2.1]);
     skin(g, body, ...at(10, 13), [2.02, 2.2, 2.4, 2.6, 2.78], 0.05);
@@ -134,6 +136,7 @@ export function cab(g: THREE.Object3D, glass: THREE.Object3D, body: THREE.Materi
     bar(g, black, q(15, 2.03, -0.004), q(15, 2.71, -0.004), 0.011, 6);
     box(g, chrome, 0.018, 0.035, 0.15, q(17, 1.9, 0.02).x, 1.9, q(17, 1.9).z + 0.13, { r: 0.008 });
     box(g, black, 0.01, 0.07, 0.18, q(17, 1.9, 0.004).x, 1.9, q(17, 1.9).z + 0.13, { r: 0.004 });
+    yield;
     // Grab rails behind the door and on the A-pillar.
     const hz = q(18, 2).z - 0.06;
     tube(g, chrome, [v3(s * 1.035, 1.22, hz), v3(s * 1.1, 1.26, hz), v3(s * 1.1, 1.7, hz), v3(s * 1.09, 2.12, hz), v3(s * 1.02, 2.16, hz)], 0.0155, { radial: 12, seg: 30 });
@@ -147,6 +150,7 @@ export function cab(g: THREE.Object3D, glass: THREE.Object3D, body: THREE.Materi
     box(g, chrome, 0.2, 0.17, 0.075, m.x, 2.07, m.z + 0.02, { r: 0.03, seg: 3 });
     turn(g, mats.glass(), [[0, -0.034], [0.03, -0.032], [0.06, -0.025], [0.077, -0.016]], m.x, 2.07, m.z, { axis: "z", seg: 24 });
   }
+  yield;
   skin(g, body, -28, 28, [2.78, 2.83, 2.88, 2.92, 2.955, 2.98, 3.005, 3.02, 3.03], 0.02);
   crown(g, body, 1);
   skin(g, body, -13, 13, [2.72, 2.78], 0.04);
@@ -155,6 +159,7 @@ export function cab(g: THREE.Object3D, glass: THREE.Object3D, body: THREE.Materi
   for (const [a, b] of [[24, 28], [-28, -24]] as const) skin(glass, glazing, a, b, [2.1, 2.4, 2.62], 0.005, -0.012);
   // A black band round the glass, as the bonding shows.
   skin(g, black, -10, 10, [2.7, 2.722], 0.012, 0.001);
+  yield;
   // Visor over the windshield, five clearance lamps, horns.
   const visor = [[2.775, 0.012], [2.755, 0.1], [2.71, 0.17], [2.695, 0.175]] as const;
   panel(g, body, visor.map(([y, o]) => Array.from({ length: 21 }, (_, i) => planPoint(i - 10, y, o))), 0.004, v3(0, 2.5, 3.4), 50);
@@ -172,6 +177,7 @@ export function cab(g: THREE.Object3D, glass: THREE.Object3D, body: THREE.Materi
     bar(g, black, b.clone().add(v3(0.26, 0.02, -0.012)), b.clone().add(v3(-0.26, 0.05, -0.03)), 0.008, 6);
   }
 
+  yield;
   // Inside: floor, seats, dash, wheel, shifter and roof lining.
   box(g, trim, 1.9, 0.04, 1.02, 0, 1.3, 3.22, { r: 0 });
   skin(g, trim, -12, 12, [1.32, 1.6, 1.9, 2.0], 0.01, -0.05);
@@ -185,8 +191,11 @@ export function cab(g: THREE.Object3D, glass: THREE.Object3D, body: THREE.Materi
     box(seat, trim, 0.27, 0.19, 0.09, 0, 1.13, -0.25, { r: 0.04, seg: 3, rx: -0.13 });
     box(seat, trim, 0.07, 0.05, 0.3, -0.28, 0.6, 0.02, { r: 0.02, seg: 2 });
     // The driver sits on the left, hands on either side of the wheel.
-    if (s > 0) makePerson(seat, { cushion: 0.425, hands: [v3(0.2, 0.62, 0.36), v3(-0.2, 0.62, 0.36)], feet: [v3(0.13, 0.04, 0.6), v3(-0.13, 0.06, 0.62)] });
+    if (s < 0) continue;
+    yield;
+    makePerson(seat, { cushion: 0.425, hands: [v3(0.2, 0.62, 0.36), v3(-0.2, 0.62, 0.36)], feet: [v3(0.13, 0.04, 0.6), v3(-0.13, 0.06, 0.62)] });
   }
+  yield;
   prism(g, trim, [[3.78, 1.55], [3.62, 1.6], [3.52, 1.78], [3.55, 1.98], [3.66, 2.03], [3.86, 2.02]], 1.72, "zy", 0, { bevel: 0.02 });
   box(g, dial, 0.36, 0.1, 0.01, 0.5, 1.885, 3.517, { r: 0, rx: 0.12 });
   box(g, dial, 0.24, 0.13, 0.01, 0.04, 1.86, 3.515, { r: 0, rx: 0.12 });
@@ -221,7 +230,8 @@ export function hoodRow([z, a, top, base]: [number, number, number, number], n =
   return [...half.slice(1).reverse().map((p) => v3(-p.x, p.y, p.z)), ...half];
 }
 
-export function nose(g: THREE.Object3D, glass: THREE.Object3D, body: THREE.Material, lens: Lenses) {
+/** Hood, fenders, lamps, grille and bumper, in short steps. */
+export function* noseParts(g: THREE.Object3D, glass: THREE.Object3D, body: THREE.Material, lens: Lenses): Generator<void> {
   const chrome = mats.chrome();
   const black = chassis;
   panel(g, body, HOOD.map((h) => hoodRow(h)), 0.012, v3(0, 1.2, 4.7), 40);
@@ -234,7 +244,9 @@ export function nose(g: THREE.Object3D, glass: THREE.Object3D, body: THREE.Mater
   }
 
   for (const s of sides) {
+    yield;
     const arch = fender(g, body, s, 18);
+    yield;
     // Wheel-arch flare in black rubber.
     const flare = arch.map(([z, y]) => v3(s * 1.205, y, z));
     tube(g, mats.hose(), flare, 0.014, { seg: 40, radial: 6 });
@@ -261,6 +273,7 @@ export function nose(g: THREE.Object3D, glass: THREE.Object3D, body: THREE.Mater
     turn(g, chrome, [[0, -0.03], [0.088, -0.022], [0.096, -0.015], [0.09, 0.012], [0.072, 0.036], [0.042, 0.052], [0, 0.058]], f.x + s * 0.13, 1.54, 4.97, { axis: "z", seg: 24 });
   }
 
+  yield;
   // Grille: a chrome shell that follows the hood's section, a stone screen and horizontal bars.
   const [z, a, top] = [5.41, 0.655, 1.695];
   const section = (inset: number): [number, number][] => {
@@ -276,6 +289,7 @@ export function nose(g: THREE.Object3D, glass: THREE.Object3D, body: THREE.Mater
   }
   for (const x of [-0.32, 0, 0.32]) box(g, chrome, 0.02, 0.8, 0.03, x, 1.21, z + 0.005, { r: 0.006 });
 
+  yield;
   bumper(g, chrome, 41);
   for (const s of sides) {
     box(g, black, 0.13, 0.1, 0.03, s * 0.42, 0.53, 5.632, { r: 0.015 });

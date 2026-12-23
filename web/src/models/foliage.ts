@@ -149,7 +149,7 @@ export interface Mip {
  * The canvas at every size down to one pixel. Each keeps the share of the picture that passes the alpha test, so distant
  * trees keep their leaves. `skip` leaves out so many of the largest.
  */
-function* cutout(canvas: Canvas, soft: boolean, skip: number): Generator<void, Mip[]> {
+function* cutout(canvas: Pick<Canvas, "size" | "c">, soft: boolean, skip: number): Generator<void, Mip[]> {
   const { size, c } = canvas;
   const mean = [0, 0, 0];
   let weight = 0;
@@ -622,4 +622,76 @@ export interface Painted {
 /** `fine` is for trees within a few tens of metres. The rest get by on half the size, and no single sprays. */
 export function* painting(species: Species, fine: boolean): Generator<void, Painted> {
   return { bark: yield* barkMaps(species, fine), ...(yield* leafSheet(species, fine)) };
+}
+
+/* ---------- Painted ahead ---------- */
+/*
+ * Painting one species takes a computer about a second, and a phone many. So `src/art/trees.ts` paints them all once and
+ * keeps each as one picture without transparency: the leaves' colour with their outline beside it as grey, and under them
+ * the bark's colour with the two slopes of its relief. What can be worked out again from those is not kept.
+ */
+
+/** The picture that `fromSheet` turns back into what was painted. */
+export function sheetOf(p: Painted): Mip {
+  const leaves = [p.clump[0]!, ...(p.spray ? [p.spray[0]!] : [])];
+  const [S, B] = [leaves[0]!.width, p.bark.size];
+  const [width, height] = [2 * S, leaves.length * S + B];
+  const data = new Uint8Array(width * height * 4).fill(255);
+  const put = (x: number, y: number, r: number, g: number, b: number) => {
+    const i = (y * width + x) * 4;
+    [data[i], data[i + 1], data[i + 2]] = [r, g, b];
+  };
+  leaves.forEach((m, n) => {
+    for (let y = 0; y < S; y++)
+      for (let x = 0; x < S; x++) {
+        const i = (y * S + x) * 4;
+        put(x, n * S + y, m.data[i]!, m.data[i + 1]!, m.data[i + 2]!);
+        put(S + x, n * S + y, m.data[i + 3]!, m.data[i + 3]!, m.data[i + 3]!);
+      }
+  });
+  const { colour, normal } = p.bark;
+  for (let y = 0; y < B; y++)
+    for (let x = 0; x < B; x++) {
+      const i = (y * B + x) * 4;
+      const below = leaves.length * S + y;
+      put(x, below, colour[i]!, colour[i + 1]!, colour[i + 2]!);
+      put(B + x, below, normal[i]!, normal[i]!, normal[i]!);
+      put(2 * B + x, below, normal[i + 1]!, normal[i + 1]!, normal[i + 1]!);
+    }
+  return { data, width, height };
+}
+/** What was painted, from its picture. */
+export function* fromSheet(species: Species, data: Uint8Array | Uint8ClampedArray, width: number, height: number): Generator<void, Painted> {
+  const [S, B] = [width / 2, width / 4];
+  const leaf = function* (top: number) {
+    const out = new Uint8Array(S * S * 4);
+    for (let y = 0; y < S; y++)
+      for (let x = 0; x < S; x++) {
+        const [i, from] = [(y * S + x) * 4, ((top + y) * width + x) * 4];
+        [out[i], out[i + 1], out[i + 2], out[i + 3]] = [data[from]!, data[from + 1]!, data[from + 2]!, data[from + S * 4]!];
+      }
+    yield;
+    const c = new Float32Array(S * S * 4);
+    for (let i = 0; i < c.length; i += 4) {
+      const a = out[i + 3]! / 255;
+      [c[i], c[i + 1], c[i + 2], c[i + 3]] = [out[i]! * a, out[i + 1]! * a, out[i + 2]! * a, a];
+    }
+    yield;
+    return yield* cutout({ size: S, c }, SPECIES[species].conifer, 0);
+  };
+  const clump = yield* leaf(0);
+  const spray = height > S + B ? yield* leaf(S) : undefined;
+  const colour = new Uint8Array(B * B * 4);
+  const normal = new Uint8Array(B * B * 4);
+  const mean: Rgb = [0, 0, 0];
+  for (let y = 0; y < B; y++)
+    for (let x = 0; x < B; x++) {
+      const [i, from] = [(y * B + x) * 4, ((height - B + y) * width + x) * 4];
+      for (let k = 0; k < 3; k++) mean[k] = mean[k]! + (colour[i + k] = data[from + k]!) / (B * B * 255);
+      const [nx, ny] = [data[from + B * 4]!, data[from + B * 8]!];
+      [normal[i], normal[i + 1]] = [nx, ny];
+      normal[i + 2] = Math.sqrt(Math.max(0, 1 - ((nx - 128) / 127) ** 2 - ((ny - 128) / 127) ** 2)) * 127 + 128;
+      colour[i + 3] = normal[i + 3] = 255;
+    }
+  return { bark: { size: B, colour, normal, mean }, clump, ...(spray ? { spray } : {}) };
 }

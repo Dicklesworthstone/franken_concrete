@@ -6,6 +6,7 @@
 import type { PlaneArrays } from "../models/bridge-plane";
 import type { RunPose } from "../models/chassis";
 import { DRUM, MASS, MIXER, depthAt, heldBelow, levelOf, radiusAt } from "../models/mixer-size";
+import { onHidden, page } from "./page";
 
 interface RawTrees {
   hertz(tree: number): number;
@@ -19,7 +20,7 @@ interface RawDrum {
   turn(rpm: number): void;
   step(seconds: number): number;
   fills(): number;
-  speeds(): number;
+  flows(): number;
   free(): void;
 }
 interface RawTruck {
@@ -62,7 +63,7 @@ interface RawGrains {
   free(): void;
 }
 interface Glue {
-  default(input: { module_or_path: string | Uint8Array }): Promise<{ memory: WebAssembly.Memory }>;
+  default(input: { module_or_path: string | Uint8Array | WebAssembly.Module }): Promise<{ memory: WebAssembly.Memory }>;
   Trees: new (trees: Float64Array, speed10m: number, seed: number) => RawTrees;
   Drum: new (cut: Float64Array) => RawDrum;
   Truck: new (roughness: number, seed: number, start: Float64Array) => RawTruck;
@@ -137,8 +138,11 @@ export interface Drum {
   step(seconds: number): DrumGauges;
   /** Share of every cell that concrete fills, row by row from the lowest, in the drum's own frame. Walls read -1. */
   fills(): Float32Array;
-  /** Speed of the concrete against the drum in every cell, m/s. */
-  speeds(): Float32Array;
+  /**
+   * Velocity of the concrete against the drum, m/s, along the axes of the drum's own frame: x then y for each cell, in the
+   * order of `fills`, and 0 where there is no concrete.
+   */
+  flows(): Float32Array;
   free(): void;
 }
 
@@ -458,12 +462,11 @@ export interface Physics {
 
 /** Where the page says the engine is: its script, its module, and the worker that runs whole jobs on it. */
 export const addresses = () => {
-  const said = document.querySelector<HTMLMetaElement>('meta[name="fconc-physics"]')?.content.split(" ");
-  return said?.length === 3 ? (said as [script: string, wasm: string, worker: string]) : undefined;
+  return page.physics;
 };
 
 /** Opens the engine from its script and module. */
-export async function open(script: string, wasm: string | Uint8Array): Promise<Physics> {
+export async function open(script: string, wasm: string | Uint8Array | WebAssembly.Module): Promise<Physics> {
   const glue = (await import(script)) as Glue;
   const { memory } = await glue.default({ module_or_path: wasm });
   const floats = (at: number, n: number) => new Float32Array(memory.buffer, at, n);
@@ -489,7 +492,7 @@ export async function open(script: string, wasm: string | Uint8Array): Promise<P
           return { angle, speed, torque, pressure, seconds: at, offset };
         },
         fills: () => floats(raw.fills(), side * side),
-        speeds: () => floats(raw.speeds(), side * side),
+        flows: () => floats(raw.flows(), 2 * side * side),
         free: () => raw.free(),
       };
     },
@@ -607,7 +610,7 @@ export const physics = () => {
 
 /** What each kind of simulation is made from, what steers it, what can be done to it once, and what it reports. */
 export interface Jobs {
-  drum: { make: Cut; hands: { rpm: number }; once: never; state: DrumGauges & { fills: Float32Array } };
+  drum: { make: Cut; hands: { rpm: number }; once: never; state: DrumGauges & { fills: Float32Array; flows: Float32Array } };
   truck: { make: { road: Road; start: TruckDrive }; hands: TruckDrive; once: { bump: Bump }; state: TruckGauges };
   /** The worker rolls the axles on between orders. */
   bridge: { make: { plane: PlaneArrays; damping?: number }; hands: { axles: Axle[] }; once: never; state: BridgeState & Pick<Bridge, "settled" | "hertz"> };
@@ -621,7 +624,7 @@ export type Kind = keyof Jobs;
 /** From the page to `physics-worker.ts`. The first message names the engine and the simulation. */
 export interface Order<K extends Kind = Kind> {
   script?: string;
-  wasm?: string;
+  wasm?: string | WebAssembly.Module;
   job?: K;
   make?: Jobs[K]["make"];
   /** Reports a second. */
@@ -632,12 +635,17 @@ export interface Order<K extends Kind = Kind> {
   /** The page has taken one report. */
   seen?: true;
 }
-/** And back. `pace` is how fast the simulation runs against the clock: 1 keeps up, less is slow motion. */
-export type Report<K extends Kind = Kind> = { state: Jobs[K]["state"]; pace: number } | { error: string };
+/**
+ * And back. `at` is how long the simulation has run in its own time, s. `pace` is how fast that goes against the clock:
+ * 1 keeps up, less is slow motion.
+ */
+export type Report<K extends Kind = Kind> = { state: Jobs[K]["state"]; at: number; pace: number } | { error: string };
 
 export interface Away<K extends Kind> {
-  /** The state for this moment, a report behind and blended between the last two. Nothing until two have come. */
+  /** The state for this moment, blended between two reports. Nothing until two have come. */
   read(): Jobs[K]["state"] | undefined;
+  /** How far the state last read is behind the newest report, s. */
+  readonly behind: number;
   readonly pace: number;
   steer(hands: Jobs[K]["hands"]): void;
   once(what: Jobs[K]["once"]): void;
@@ -663,27 +671,84 @@ export function mix<S extends object>(a: S, b: S, k: number): S {
   return Object.fromEntries(Object.entries(b).map(([name, q]) => [name, blend(a[name as keyof S], q)])) as S;
 }
 
+const within = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
+
+/**
+ * Shows reports at an even pace. A worker sends them when it gets round to it, each for as much time as has passed since
+ * the one before. So what is shown keeps a clock of its own, which trails the simulation by a little more than the widest
+ * gap between reports of late, and runs at most a fifth faster or slower to stay there. `now` is in ms, all else in s.
+ */
+export class Playback<S extends object> {
+  behind = 0;
+  private readonly kept: { state: S; at: number }[] = [];
+  private view?: S;
+  private came = 0;
+  private pace = 1;
+  private shown = 0;
+  private last = 0;
+  constructor(private gap: number) {}
+
+  /** A report that has just come. */
+  take(state: S, at: number, pace: number, now: number) {
+    const newest = this.kept.at(-1);
+    if (newest) this.gap = Math.max(at - newest.at, this.gap * 0.97);
+    this.kept.push({ state, at });
+    // Nobody may be looking.
+    if (this.kept.length > 8) this.kept.shift();
+    [this.came, this.pace] = [now, pace];
+  }
+
+  read(now: number): S | undefined {
+    const { kept, gap, pace } = this;
+    if (kept.length < 2) return;
+    // Everything drawn in one frame shows the same moment.
+    if (this.view && now - this.last < 2) return this.view;
+    const newest = kept.at(-1)!.at;
+    const live = newest + Math.min(((now - this.came) / 1000) * pace, 2 * gap);
+    const passed = (Math.min(now - this.last, 250) / 1000) * pace;
+    const off = live - 1.2 * gap - (this.shown + passed);
+    const jump = !this.view || Math.abs(off) > 0.5;
+    this.shown = within(this.shown + passed + (jump ? off : passed * within(off / 0.3, -0.2, 0.2)), kept[0]!.at, newest);
+    while (kept.length > 2 && kept[1]!.at <= this.shown) kept.shift();
+    const [a, b] = kept as [(typeof kept)[0], (typeof kept)[0]];
+    [this.last, this.behind] = [now, newest - this.shown];
+    return (this.view = mix(a.state, b.state, within((this.shown - a.at) / (b.at - a.at || 1), 0, 1)));
+  }
+}
+
+let compiled: Promise<WebAssembly.Module | string> | undefined;
+/** The module, compiled once for all workers. Where that fails, each worker gets the address and tries for itself. */
+export const moduleAt = (path: string) => {
+  const { href } = new URL(path, location.href);
+  return (compiled ??= WebAssembly.compileStreaming(fetch(href)).catch(() => href));
+};
+
 /** Runs a simulation in a worker of its own, so that a heavy one never holds up drawing. */
 export function away<K extends Kind>(job: K, make: Jobs[K]["make"], hands: Jobs[K]["hands"], rate = 30): Away<K> | undefined {
-  const at = typeof document === "undefined" ? undefined : addresses();
+  const at = addresses();
   if (!at) return;
   const worker = new Worker(at[2], { type: "module", name: `fconc-${job}` });
-  const send = (order: Order<K>) => worker.postMessage(order);
-  let before: Jobs[K]["state"] | undefined;
-  let last: Jobs[K]["state"] | undefined;
-  let [came, pace, on] = [0, 1, true];
+  const wasm = moduleAt(at[1]);
+  // Every order waits for the module, so they arrive in the order they were given.
+  const send = (order: Order<K>) => void wasm.then((it) => worker.postMessage(order.job ? { ...order, wasm: it } : order));
+  const play = new Playback<Jobs[K]["state"]>(1 / rate);
+  let [pace, on] = [1, true];
   worker.onmessage = ({ data }: MessageEvent<Report<K>>) => {
     if ("error" in data) return console.warn(`The ${job} stopped.`, data.error);
-    [before, last, came, pace] = [last, data.state, performance.now(), data.pace];
+    pace = data.pace;
+    play.take(data.state, data.at, pace, performance.now());
     send({ seen: true });
   };
   worker.onerror = (e) => console.warn(`The ${job} stopped.`, e.message);
-  const clock = () => send({ running: on && !document.hidden });
-  document.addEventListener("visibilitychange", clock);
-  send({ script: new URL(at[0], location.href).href, wasm: new URL(at[1], location.href).href, job, make, hands, rate });
+  const clock = () => send({ running: on && !page.hidden });
+  const deaf = onHidden(clock);
+  send({ script: new URL(at[0], location.href).href, job, make, hands, rate });
   clock();
   return {
-    read: () => before && last && mix(before, last, Math.min(1, ((performance.now() - came) / 1000) * rate)),
+    read: () => play.read(performance.now()),
+    get behind() {
+      return play.behind;
+    },
     get pace() {
       return pace;
     },
@@ -694,7 +759,7 @@ export function away<K extends Kind>(job: K, make: Jobs[K]["make"], hands: Jobs[
       clock();
     },
     free() {
-      document.removeEventListener("visibilitychange", clock);
+      deaf();
       worker.terminate();
     },
   };

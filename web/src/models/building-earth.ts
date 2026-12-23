@@ -3,6 +3,7 @@
  * the mud, a sump, and the water that stands in the low places. Metres; y = 0 is the undisturbed ground.
  */
 import * as THREE from "three";
+import { bound } from "./bound";
 import { Noise3, gravelNormal, noiseTexture, smoothstep } from "./kit";
 import { clamp01, lerp } from "./maths";
 
@@ -89,7 +90,7 @@ diffuseColor.rgb *= 0.74 + 0.36 * eB.g + 0.22 * (eC.b - 0.5);
 diffuseColor.rgb *= mix(1.0, 0.5, eWet);
 `;
 let made: THREE.MeshStandardMaterial | undefined;
-export function earthMaterial(): THREE.MeshStandardMaterial {
+function earthMaterial(): THREE.MeshStandardMaterial {
   if (made) return made;
   const normalMap = gravelNormal().clone();
   normalMap.needsUpdate = true;
@@ -120,14 +121,15 @@ export function earthMaterial(): THREE.MeshStandardMaterial {
 }
 
 /** The ground as one surface, finer over the pit and the heap than at its rim. */
-export function earth(parent: THREE.Object3D, detail: boolean): THREE.Mesh {
+export function* earth(parent: THREE.Object3D, detail: boolean): Generator<void> {
   const [nx, nz] = detail ? [196, 172] : [52, 46];
   // Points crowd towards the middle.
   const spread = (t: number, half: number) => half * (0.72 * t + 0.28 * t ** 3);
   const [pos, uv, col, damp, index]: number[][] = [[], [], [], [], []];
   const [c, top, clay, sand] = [new THREE.Color(), new THREE.Color("#5b4634"), new THREE.Color("#94724c"), new THREE.Color("#a98a62")];
   const [hx, hz, half] = EARTH.heap;
-  for (let j = 0; j <= nz; j++)
+  for (let j = 0; j <= nz; j++) {
+    if (j % 16 === 15) yield;
     for (let i = 0; i <= nx; i++) {
       const x = spread((i / nx) * 2 - 1, EARTH.halfX);
       const z = spread((j / nz) * 2 - 1, EARTH.halfZ);
@@ -149,17 +151,21 @@ export function earth(parent: THREE.Object3D, detail: boolean): THREE.Mesh {
         index!.push(o, o + nx + 1, o + 1, o + 1, o + nx + 1, o + nx + 2);
       }
     }
+  }
+  yield;
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos!, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv!, 2));
   g.setAttribute("color", new THREE.Float32BufferAttribute(col!, 3));
   g.setAttribute("damp", new THREE.Float32BufferAttribute(damp!, 1));
   g.setIndex(index!);
+  yield;
   g.computeVertexNormals();
+  bound(g);
+  yield;
   const m = new THREE.Mesh(g, earthMaterial());
   m.castShadow = m.receiveShadow = true;
   parent.add(m);
-  return m;
 }
 
 /** Muddy water, level, so that the ground's own shape draws the edges of the puddles. */

@@ -9,6 +9,9 @@ import { CLASSES, VIA } from "./figures/evidence";
 import { placeName } from "./figures/tape";
 import { planUrl, repo } from "./layout";
 import { chapter, choose, figure, icon, lab, panel, pickOne, section, select, slide, title, toggle } from "./parts";
+import bridgesPanel from "./panels/bridges";
+import countryPanel from "./panels/country";
+import cubicPanel from "./panels/cubic";
 import { refusalRow } from "./refusal";
 import { clock, type Played } from "./scenarios/day";
 import type { Worked } from "./tables";
@@ -31,13 +34,13 @@ export const nav = chapters.map((c) => `<a href="/#${c.id}" data-spy="${c.id}" d
 const embed = (id: string, data: unknown) => `<script type="application/json" id="${id}">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>`;
 
 /** The scene, the headline, and a morning the visitor can break. */
-function hero(calm: Played) {
+export function hero(calm: Played) {
   const { data: _data, input: _input, ...day } = calm;
-  return `<section class="hero" id="top"><div class="stage" data-stage><picture><source media="(max-width: 960px)" srcset="/media/morning-narrow.webp"><img src="/media/morning-wide.webp" width="2160" height="1350" alt="" fetchpriority="high"></picture><canvas aria-hidden="true"></canvas><div class="tags" aria-hidden="true"></div></div>
-<div class="hero-copy"><p class="pill">Open source<i></i>Rust<i></i>Runs in this tab</p><h1>${title("Run the pour before the *truck leaves*.")}</h1>
-<p class="lede">FrankenConcrete takes your orders, trucks, permits and driver logs, and plays the morning forward. It prices what goes wrong and names the rule behind every load it holds.</p>
+  return `<section class="hero" id="top"><div class="stage" data-stage><picture><source media="(max-width: 960px)" srcset="/media/morning-narrow.webp"><img src="/media/morning-wide.webp" width="2160" height="1350" alt="" fetchpriority="high"></picture><canvas aria-hidden="true"></canvas><div class="pins" data-pins aria-hidden="true"></div></div>
+<div class="hero-copy"><p class="pill">Open source<i></i>Rust<i></i>Runs in this tab</p><h1 data-cover>${title("Run the pour before the *truck leaves*.")}</h1>
+<p class="lede" data-cover>FrankenConcrete takes your orders, trucks, permits and driver logs, and plays the morning forward. It prices what goes wrong and names the rule behind every load it holds.</p>
 <div class="cta"><a class="btn paint" href="#dispatch">See a day go wrong${icon("down")}</a><a class="btn" href="/terminal/">Open the terminal</a></div></div>
-<div class="console-wrap"><div class="wrap"><div class="console" id="morning">
+<div class="console-wrap"><div class="wrap"><div class="console" id="morning" data-cover>
 <div class="breaks" role="group" aria-label="Break the morning"><p class="micro">Break the morning</p><div class="set">${toggle("outage", "Plant down an hour", false)}${toggle("posted", "Bridge gets posted", false)}${toggle("permit", "Permit lapses 07:30", false)}${toggle("driver", "Driver short on hours", false)}</div></div>
 <div class="clock"><p class="micro">Six loads, four trucks, one plant</p><button type="button" class="play" data-play aria-label="Pause">${icon("pause")}</button><output data-clock>07:00</output><div class="lanes" data-lanes><div data-bars style="display:contents">${lanesOf(calm.trips, 0, 130)}</div><i class="head-line"></i><input type="range" data-scrub min="0" max="130" step="0.25" value="0" aria-label="Time of day" aria-valuetext="07:00"></div><div class="hours" aria-hidden="true">${[0, 30, 60, 90, 130].map((m) => `<span style="left:${((m / 130) * 100).toFixed(1)}%">${clock(m)}</span>`).join("")}</div></div>
 <div class="outcome" data-outcome><p class="micro">Placed<span data-ran>Live engine</span></p><p class="tally"><b data-placed>${calm.delivered}</b><span>of 45 yards</span><span class="lost" data-lost></span></p><div class="yardbar" data-yardbar aria-hidden="true">${yardbar(calm.trips)}</div><p class="say" data-say aria-live="polite">${summary(calm)}</p></div>
@@ -136,13 +139,7 @@ ${chapter({
       title: "One truck. 204 bridges. *One call*.",
       text: "This is the middle of Pittsburgh, built from public records: the real ground, the real rivers and the federal ratings of 204 bridges. Load the truck and the engine checks it against all of them at once.",
       to: tryIt("load limits"),
-      body: lab({
-        name: "bridges",
-        todo: "Load the truck, or press a bridge",
-        controls: `${slide("bridges", "yards", "Concrete aboard", 0, 11, 0.5)}${choose("by", "Hold the truck to", [["daily", "Everyday rating"], ["most", "Absolute most"]], "daily")}`,
-        source: "Bridges and ratings: Federal Highway Administration, National Bridge Inventory. Roads and rivers: US Census. Ground: USGS. Buildings: FEMA and Oak Ridge National Laboratory. The everyday rating is the load a bridge can carry for as long as it stands, and it is usually stricter than the posted sign. The truck is 30,000 lb empty and 4,000 lb a yard.",
-        alt: "The middle of Pittsburgh at night in 3D, with its rivers, roads and buildings. Bridges rated below the loaded truck glow red.",
-      }),
+      body: bridgesPanel(),
     }) +
     section({
       id: "rules",
@@ -194,13 +191,7 @@ ${chapter({
       title: "The cheapest yard that passes, *with proof*.",
       text: "Pick a district and the engine takes its real cement price, your quotes for slag and fly ash, and the water already sitting in your sand. It returns the least a yard can cost and a proof that nothing cheaper meets the specification.",
       to: tryIt("mix solve"),
-      body: lab({
-        name: "cubic",
-        todo: "Move the market",
-        controls: `${pickOne("cubic", "where", "Cement at the price in", prices.map((p) => `${p[0]} · $${Number(p[1]).toFixed(0)}`))}${slide("cubic", "slag", "Slag", 60, 200, 5)}${slide("cubic", "ash", "Fly ash", 40, 200, 5)}${slide("cubic", "wet", "Sand pile", 0, 10, 0.5)}${slide("cubic", "wc", "Water to cement, at most", 38, 55, 1)}`,
-        source: "Cement prices: USGS Minerals Yearbook 2023, table 11, dollars a tonne at the mill. The slag price starts at the top of the range USGS gives for 2025. The specification asks for at least 529 lb of cementitious material and allows 40% of it to be slag or ash. Kiln CO₂ uses the national average from the EPA and USGS tables.",
-        alt: "A cubic yard of concrete taken apart into layers of stone, sand, cement, water and air, beside the same yard poured and cut open.",
-      }),
+      body: cubicPanel(),
     }) +
     section({
       id: "margin",
@@ -295,13 +286,7 @@ ${chapter({
       title: "What two public tables *prove about 90 plants*.",
       text: "USGS prints the clinker each district made in 2023. EPA prints the carbon dioxide each plant gave off. Neither says what one plant made. Put both into the engine and it works out exactly how far each plant can move, and where the two tables can’t both be right.",
       to: tryIt("twin bounds"),
-      body: lab({
-        name: "country",
-        todo: "Press a plant, then raise the gas",
-        controls: `${pickOne("country", "district", "District", country.districts.map((d) => String(d[0])))}${slide("country", "gas", "CO₂ per tonne of clinker, at least", 51, 95, 1)}`,
-        source: "Clinker by district: USGS Minerals Yearbook 2023, table 5. Carbon dioxide by plant: EPA Greenhouse Gas Reporting Program, subpart H, 2023. Ground: USGS. The rock alone gives off about 0.51 tonnes, and the fuel adds the rest.",
-        alt: "A 3D map of the United States with 90 cement plants as columns. The solid part of each is the output the records prove. Florida’s are red, because its two records disagree.",
-      }),
+      body: countryPanel(),
     }) +
     section({
       id: "reserve",

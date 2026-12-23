@@ -20,13 +20,14 @@ import type { Plane } from "./bridge-plane";
 import { Solver, sized } from "./bridge-solve";
 import { lengthOf } from "./bridge-spans";
 import { type Named, NAMED, structureOf, UNRATED } from "./bridge-types";
+import { slowly } from "./slowly";
 
 export { arrays, type Member, type Plane, type PlaneArrays, type Support } from "./bridge-plane";
 export { sized, Solver } from "./bridge-solve";
-export { ASTRAY, type Named, NAMED, structureOf, type Structure, UNRATED } from "./bridge-types";
+export { type Named, NAMED, structureOf, type Structure, UNRATED } from "./bridge-types";
 
-/** Height of the rivers' normal pool above the map's floor, m. */
-export const POOL = 12.2;
+/** Height of the rivers' normal pool above the map's floor, m: the USGS ground survey reads it at 216.3 m above the sea. */
+export const POOL = 11.3;
 
 export interface Land {
   /** Height of the ground above the map's floor, m, at a place in the map's metres (x east, y north). */
@@ -238,6 +239,8 @@ export interface CityBridges {
   geometry: THREE.BufferGeometry;
   /** First index and number of indices of each record, for `geometry.groups` or a hit test. */
   ranges: { start: number; count: number }[];
+  /** The same bridges by squares of the map, each with bounds of its own, so that those out of view are not drawn. */
+  squares(size: number): THREE.BufferGeometry[];
   tops: V[];
   roads: V[][];
   /**
@@ -251,9 +254,15 @@ export interface CityBridges {
   resize(height: number): void;
 }
 
-/** The whole city's bridges in one geometry. */
-export function cityBridges(records: readonly Bridge[], land: Land): CityBridges {
-  const all = records.map((b) => cityBridge(b, land));
+/** The whole city's bridges in one geometry, built a few at a time. */
+export const cityBridges = (records: readonly Bridge[], land: Land): Promise<CityBridges> => slowly(laying(records, land));
+
+function* laying(records: readonly Bridge[], land: Land): Generator<void, CityBridges> {
+  const all: CityBridge[] = [];
+  for (const b of records) {
+    all.push(cityBridge(b, land));
+    yield;
+  }
   const names = ["position", "normal", "color", "swell"] as const;
   const geometry = new THREE.BufferGeometry();
   const count = all.reduce((sum, c) => sum + c.geometry.getAttribute("position").count, 0);
@@ -266,13 +275,14 @@ export function cityBridges(records: readonly Bridge[], land: Land): CityBridges
       into.set(from, at);
       at += from.length;
     }
+    yield;
     geometry.setAttribute(name, new THREE.BufferAttribute(into, first.itemSize, first.normalized));
   }
   const owner = new Float32Array(count);
   const index = new Uint32Array(all.reduce((sum, c) => sum + c.geometry.index!.count, 0));
   const ranges: { start: number; count: number }[] = [];
   let [v, i] = [0, 0];
-  all.forEach((c, k) => {
+  for (const [k, c] of all.entries()) {
     const own = c.geometry.index!;
     const size = c.geometry.getAttribute("position").count;
     for (let q = 0; q < own.count; q++) index[i + q] = own.getX(q) + v;
@@ -281,7 +291,8 @@ export function cityBridges(records: readonly Bridge[], land: Land): CityBridges
     v += size;
     i += own.count;
     c.geometry.dispose();
-  });
+    if (k % 20 === 0) yield;
+  }
   geometry.setAttribute("owner", new THREE.BufferAttribute(owner, 1));
   geometry.setIndex(new THREE.BufferAttribute(index, 1));
   geometry.computeBoundingSphere();
@@ -293,6 +304,33 @@ export function cityBridges(records: readonly Bridge[], land: Land): CityBridges
   return {
     geometry,
     ranges,
+    squares(size) {
+      const by = new Map<string, number[]>();
+      all.forEach(({ top }, k) => {
+        const id = [Math.floor(top[0] / size), Math.floor(top[2] / size)].join();
+        by.set(id, [...(by.get(id) ?? []), k]);
+      });
+      const place = geometry.getAttribute("position");
+      const p = new THREE.Vector3();
+      return [...by.values()].map((some) => {
+        const part = new THREE.BufferGeometry();
+        for (const [name, a] of Object.entries(geometry.attributes)) part.setAttribute(name, a);
+        const own = new Uint32Array(some.reduce((sum, k) => sum + ranges[k]!.count, 0));
+        let at = 0;
+        for (const k of some) {
+          const { start, count } = ranges[k]!;
+          own.set(index.subarray(start, start + count), at);
+          at += count;
+        }
+        part.setIndex(new THREE.BufferAttribute(own, 1));
+        const box = new THREE.Box3();
+        for (const i of own) box.expandByPoint(p.fromBufferAttribute(place, i));
+        part.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+        // Slender members are drawn thicker from afar.
+        part.boundingSphere.radius += 10;
+        return part;
+      });
+    },
     tops: all.map((c) => c.top),
     roads: all.map((c) => c.road),
     dress(material, pixels = 0.9) {

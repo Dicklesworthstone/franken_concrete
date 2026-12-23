@@ -1,7 +1,8 @@
 /**
- * A six-storey cast-in-place concrete frame going up: 24 by 18 m flat plates 220 mm thick on 500 mm columns at 7.5 m,
- * with a core wall one lift ahead. The top deck is formed, reinforced and being poured; the floor under it is full of
- * props, the next two are reshored, and those below are stripped.
+ * A cast-in-place concrete frame going up: 24 by 18 m flat plates 220 mm thick on 500 mm columns at 7.5 m, with a core
+ * wall one lift ahead. Its fourth deck is formed, reinforced and being poured; the floor under it is full of props, the
+ * two below that are reshored, and the ground floor is stripped. 13.6 m is as high as the 38 m pump of pump.ts reaches
+ * every corner of the plan over its edge, from the street beside it.
  *
  * It is no real building. Its spans, slab depth and storey height are ordinary for flat plates (ACI 318 asks for about
  * span/33 without edge beams), and the forms keep the published sizes of PERI SKYDECK panels, beams and PEP Ergo props:
@@ -17,11 +18,13 @@ import { Cast } from "./building-cast";
 import { platform, rails } from "./building-edge";
 import { forms } from "./building-forms";
 import { formFace, frame } from "./building-frame";
+import { coreForms } from "./building-lift";
 import { pour } from "./building-pour";
-import { embeds, lamps, nets, stacks, stairTower, tools } from "./building-site";
+import { embeds, lamps, nets, spares, stacks, stairTower } from "./building-site";
 import { hoseAt, standsAt, type Stand } from "./building-size";
 import { Bars, cap, mats, starters } from "./building-steel";
-import { repeat, weld } from "./crane-weld";
+import { repeat, welding } from "./crane-weld";
+import { atOnce } from "./slowly";
 
 export { COLUMNS, DECK, FORM, FORMS, FRAME, POUR, STEEL, TOWER, WALK, depthAt, frontAt, hoseAt, runAt, standsAt, type Job, type Stand } from "./building-size";
 
@@ -38,43 +41,65 @@ export interface Building {
   hose(): THREE.Vector3;
   /** Where people can stand on and round the deck now. */
   stands(): Stand[];
+  /** What `set` changes: the rest may be merged. */
+  live: THREE.Object3D[];
 }
 
-export function makeBuilding({ detail = "full" }: { detail?: "full" | "light" } = {}): Building {
+export const makeBuilding = (o?: { detail?: "full" | "light" }): Building => atOnce(buildingInSteps(o));
+/** The same in short steps, for `slowly`. */
+export function* buildingInSteps({ detail = "full" }: { detail?: "full" | "light" } = {}): Generator<void, Building> {
   const fine = detail === "full";
   const group = new THREE.Group();
   const lights = lenses();
   frame(group, fine);
+  yield;
   const face = new Cast();
   formFace(face, fine);
+  yield;
   face.mesh(group);
-  forms(group, fine);
-  platform(group, fine);
-  rails(group, fine);
-  mats(group, fine);
+  yield* forms(group, fine);
+  yield;
+  yield* platform(group, fine);
+  yield;
+  yield* rails(group, fine);
+  yield;
+  yield* mats(group, fine);
+  yield;
   const bars = new Bars();
   const ends = starters(bars, group, fine);
   bars.mesh(group);
-  repeat(weld(cap(fine)), ends.map((p) => new THREE.Matrix4().setPosition(p)), group);
-  stairTower(group, fine);
+  yield;
+  repeat(yield* welding(cap(fine)), ends.map((p) => new THREE.Matrix4().setPosition(p)), group);
+  yield;
+  yield* coreForms(group, fine);
+  yield;
+  yield* stairTower(group, fine);
+  yield;
   nets(group, fine);
-  lamps(group, lights, fine);
-  let kit: { set(poured: number): void } | undefined;
+  yield;
+  yield* lamps(group, lights, fine);
+  let laid: { set(poured: number): void } | undefined;
   if (fine) {
-    stacks(group);
-    embeds(group);
-    kit = tools(group);
+    yield;
+    yield* stacks(group);
+    yield;
+    yield* embeds(group);
+    yield;
+    laid = yield* spares(group);
   }
+  const before = new Set(group.children);
+  yield;
   const wet = pour(group, fine);
+  yield;
   const pose: BuildingPose = { poured: 0.45 };
   const set = (p: Partial<BuildingPose>) => {
     Object.assign(pose, p);
     wet.set(pose.poured);
-    kit?.set(pose.poured);
+    laid?.set(pose.poured);
   };
   set({});
   lights.set(true, 1.4);
-  return { group, lights, set, hose: () => v3(...hoseAt(pose.poured).at), stands: () => standsAt(pose.poured) };
+  return { group, lights, set, hose: () => v3(...hoseAt(pose.poured).at), stands: () => standsAt(pose.poured), live: group.children.filter((o) => !before.has(o)) };
 }
 
 /** For src/studio.ts. `option` may hold `light`, `dark` (lamps off), `poured=`, and `pace=` to run the pour faster than life. */

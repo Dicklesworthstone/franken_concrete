@@ -1,22 +1,12 @@
 /** Brings a figure that the build already drew to life: its controls, its command line, and the engine behind both. */
 import { clamp, redraw, tables, type Ask, type Figure, type Shot, type Tables } from "../figures/lib";
-import { records } from "../records";
+import { controls } from "./controls";
 import { wrapped } from "./command";
 import { ask, crew, warm } from "./engine";
-import type { Lab } from "./labs/stage";
+import "./keep";
+import { type Opened, openStage } from "./stages";
 
 declare const TABLES: string;
-declare const RECORDS: Record<string, string>;
-const kept = new Map<string, Promise<any>>();
-records.load = (name) => {
-  if (!kept.has(name)) kept.set(name, fetch(RECORDS[name]!).then((r) => r.json()).catch((e) => (kept.delete(name), Promise.reject(e))));
-  return kept.get(name)!;
-};
-const LABS: Record<string, () => Promise<{ default: (stage: HTMLElement, choose: (values: Record<string, unknown>) => void) => Promise<Lab> }>> = {
-  bridges: () => import("./labs/bridges"),
-  country: () => import("./labs/country"),
-  cubic: () => import("./labs/cubic"),
-};
 let grid: Promise<Tables> | undefined;
 tables.load = () => (grid ??= fetch(TABLES).then((r) => r.json()));
 
@@ -51,7 +41,7 @@ export function start(root: HTMLElement, spec: Figure) {
   let shot: Shot | undefined;
   let busy: Promise<void> | undefined;
   let stale = false;
-  let place: Lab | undefined;
+  let place: Opened | undefined;
   let scene: unknown;
 
   const answer = async () => {
@@ -96,42 +86,11 @@ export function start(root: HTMLElement, spec: Figure) {
     return busy!;
   };
 
-  const readout = (name: string) => {
-    const el = root.querySelector<HTMLOutputElement>(`output[data-for="${name}"]`);
-    const text = spec.show?.[name]?.(state[name], state) ?? String(state[name]);
-    if (el) el.textContent = text;
-    return text;
-  };
-  /** Puts values into the state and makes every control say the same. */
-  const set = (values: Record<string, unknown>) => {
-    for (const [name, value] of Object.entries(values)) {
-      state[name] = typeof spec.state[name] === "number" ? Number(value) : value;
-      for (const el of root.querySelectorAll<HTMLElement>(`[data-key="${name}"]`)) {
-        if (el instanceof HTMLInputElement) {
-          el.value = String(state[name]);
-          el.style.setProperty("--p", `${((state[name] - Number(el.min)) / (Number(el.max) - Number(el.min))) * 100}%`);
-          el.setAttribute("aria-valuetext", readout(name));
-        } else if (el instanceof HTMLSelectElement) el.value = String(state[name]);
-        else el.setAttribute("aria-pressed", String(el.dataset.value === undefined ? !!state[name] : el.dataset.value === String(state[name])));
-      }
-    }
-    void run();
-  };
-  root.addEventListener("input", (e) => {
-    const el = e.target as HTMLInputElement;
-    if (el.dataset.key && el.type === "range") set({ [el.dataset.key]: el.value });
-  });
-  root.addEventListener("change", (e) => {
-    const el = e.target as HTMLSelectElement;
-    if (el.tagName === "SELECT" && el.dataset.key) set({ [el.dataset.key]: el.value });
-  });
+  const set = controls(root, spec as Required<Figure>, state, () => void run());
   root.addEventListener("click", async (e) => {
-    const cell = (e.target as Element).closest<HTMLElement>("[data-set]");
-    if (cell) return set(JSON.parse(cell.dataset.set!));
-    const el = (e.target as Element).closest<HTMLElement>("button");
+    const el = (e.target as Element).closest<HTMLElement>("button[data-do]");
     if (!el || !root.contains(el)) return;
-    if (el.dataset.key) set({ [el.dataset.key]: el.dataset.value ?? !state[el.dataset.key] });
-    else if (el.dataset.do === "copy") void copy(el, command.textContent ?? "");
+    if (el.dataset.do === "copy") void copy(el, command.textContent ?? "");
     else if (el.dataset.do === "save") {
       // The page was drawn when it was built; the input behind that drawing is made on demand.
       if (!shot) await run();
@@ -169,13 +128,12 @@ export function start(root: HTMLElement, spec: Figure) {
   root.addEventListener("pointerenter", warm, { once: true });
   root.addEventListener("focusin", warm, { once: true });
   const stage = root.querySelector<HTMLElement>("[data-stage3]");
-  if (stage && LABS[root.dataset.fig!]) {
+  if (stage) {
     scene = JSON.parse(root.querySelector("[data-scene]")!.textContent!);
-    LABS[root.dataset.fig!]!()
-      .then((m) => m.default(stage, set))
+    openStage(root.dataset.fig!, stage, set)
       .then((made) => {
         place = made;
-        place.update(scene);
+        made.update(scene);
         root.dataset.staged = "";
       })
       // Without 3D the picture stays, and everything beside it still works.

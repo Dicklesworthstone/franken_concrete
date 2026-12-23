@@ -9,7 +9,7 @@ import { COLUMNS, FORM, FRAME } from "./building-size";
 const { length, width, core, decks, slab, ground } = FRAME;
 const [L, W] = [length / 2, width / 2];
 /** The plan without the core, as rectangles, with the sides that lie on an outer edge or a wall. */
-export const PLATE: [x0: number, z0: number, x1: number, z1: number, skip: string][] = [
+const PLATE: [x0: number, z0: number, x1: number, z1: number, skip: string][] = [
   [-L, -W, core.x0, W, "e"],
   [core.x1, -W, L, W, "w"],
   [core.x0, core.z1, core.x1, W, "ews"],

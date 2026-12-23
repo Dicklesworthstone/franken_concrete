@@ -1,16 +1,18 @@
 /**
  * The morning at the top of the page. A clock runs over the times the engine reported; the scene, the lanes and the
- * list of held loads all follow it. Breaking the morning runs the engine again and the clock carries on.
+ * list of held loads all follow it. Breaking the morning runs the engine again, and the clock goes to where the trouble
+ * starts. The scene decides how fast the clock runs, so that trucks keep to the speeds of real ones.
  */
 import { lanes, loadName, summary, why, yardbar } from "../figures/day";
 import { esc, redraw } from "../figures/lib";
 import { calm, clock, play, type Day, type Played } from "../scenarios/day";
 import { ask, warm } from "./engine";
-import type { Scene } from "./scene";
+import type { Moment, Morning } from "./labs/opening";
+import { type Opened, openStage, warmStages } from "./stages";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-/** Minutes of the morning per second. */
-const SPEED = 5;
+/** Minutes of the morning per second, for a page without the scene. */
+const PLAIN = 1.2;
 const END = 130;
 
 export function morning(root: HTMLElement) {
@@ -18,7 +20,7 @@ export function morning(root: HTMLElement) {
   const button = $<HTMLButtonElement>("[data-play]");
   const time = $("[data-clock]");
   const scrub = $<HTMLInputElement>("[data-scrub]");
-  const track = $("[data-lanes]");
+  const head = $(".head-line");
   const stage = $("[data-stage]");
   const ran = $("[data-ran]");
 
@@ -26,16 +28,20 @@ export function morning(root: HTMLElement) {
   let result: Omit<Played, "data" | "input"> = JSON.parse($("#morning-data").textContent!);
   let at = 0;
   let playing = false;
-  let scene: Scene | undefined;
+  /** Undefined while it is being built, and null on a device that cannot draw it. The scene keeps the clock while it runs. */
+  let scene: Opened | undefined | null;
+  const tell = (m: Morning) => scene?.update(m);
 
   /* ---------- Drawing the current minute ---------- */
+  let said = "";
   const show = () => {
-    const t = Math.min(at, END);
-    time.textContent = clock(t);
-    if (document.activeElement !== scrub || playing) scrub.value = String(t);
-    track.style.setProperty("--p", `${(t / END) * 100}%`);
-    scrub.setAttribute("aria-valuetext", clock(t));
-    scene?.show(t);
+    head.style.transform = `translateX(${((at / END) * 100).toFixed(2)}%)`;
+    const now = clock(at);
+    if (now === said) return;
+    said = now;
+    time.textContent = now;
+    if (document.activeElement !== scrub || playing) scrub.value = String(at);
+    scrub.setAttribute("aria-valuetext", now);
   };
   const quiet = $("[data-held]").innerHTML;
   const report = () => {
@@ -59,16 +65,16 @@ export function morning(root: HTMLElement) {
   const PLAY = '<path d="M8 5.500v13l10.500-6.500z"/>';
   const tick = (now: number) => {
     raf = 0;
-    if (!playing || !visible || document.hidden) return;
-    at += Math.min(0.1, (now - last) / 1000) * SPEED;
+    // The morning starts when there is something to see, and with a scene the scene says what time it is.
+    if (!playing || !visible || document.hidden || scene !== null) return;
+    const seconds = Math.min(0.1, (now - last) / 1000);
     last = now;
-    // A rest at the end of the morning before it starts again.
-    if (at > END + SPEED * 2.5) at = 0;
+    at = at < END ? Math.min(END, at + seconds * PLAIN) : 0;
     show();
     raf = requestAnimationFrame(tick);
   };
   const wake = () => {
-    if (raf || !playing || !visible || document.hidden) return;
+    if (raf || !playing || !visible || document.hidden || scene !== null) return;
     last = performance.now();
     raf = requestAnimationFrame(tick);
   };
@@ -76,11 +82,13 @@ export function morning(root: HTMLElement) {
     playing = on;
     button.setAttribute("aria-label", on ? "Pause" : "Play");
     button.querySelector("svg")!.innerHTML = on ? PAUSE : PLAY;
+    tell({ at, playing });
     wake();
   };
   button.addEventListener("click", () => {
     if (at >= END) at = 0;
     setPlaying(!playing);
+    show();
   });
   scrub.addEventListener("input", () => {
     at = Number(scrub.value);
@@ -94,6 +102,7 @@ export function morning(root: HTMLElement) {
   document.addEventListener("visibilitychange", wake);
 
   /* ---------- Breaking it ---------- */
+  let found: ((minute: number) => void) | undefined;
   let busy = false;
   let again = false;
   const rerun = async () => {
@@ -110,7 +119,11 @@ export function morning(root: HTMLElement) {
           return r;
         }, day);
         report();
-        scene?.load(result.trips, day.outage);
+        const trouble = scene ? await new Promise<number>((done) => ((found = done), tell({ trips: result.trips, outage: day.outage }))) : 0;
+        if (!reduced.matches) {
+          at = trouble;
+          setPlaying(true);
+        } else tell({ at });
         ran.textContent = `${result.runs} runs, ${Math.round(ms)} ms`;
       } catch (error) {
         console.error(error);
@@ -127,10 +140,6 @@ export function morning(root: HTMLElement) {
       b.setAttribute("aria-pressed", String(on));
       const key = b.dataset.key as keyof Day;
       day = { ...day, [key]: key === "outage" ? (on ? 60 : 0) : on };
-      if (!reduced.matches) {
-        at = 0;
-        setPlaying(true);
-      }
       void rerun();
     });
   $(".breaks").addEventListener("pointerenter", warm, { once: true });
@@ -140,19 +149,23 @@ export function morning(root: HTMLElement) {
   // The still picture is the page's first paint; the model takes its place once it has drawn a frame.
   const begin = async () => {
     try {
-      const { build } = await import("./scene");
-      scene = await build(stage);
-      scene.load(result.trips, day.outage);
-      show();
-      stage.classList.add("live");
+      scene = await openStage("opening", stage, undefined, (m: Moment) => {
+        if (m.trouble !== undefined) found?.(m.trouble);
+        if (m.at === undefined || !playing) return;
+        at = m.at;
+        show();
+      });
+      tell({ trips: result.trips, outage: day.outage, at, playing });
     } catch (error) {
+      scene = null;
       console.warn("The model needs WebGL. The picture stays.", error);
     }
+    wake();
   };
   // With reduced motion the clock waits at 07:44, when all four trucks are out, until somebody plays or drags it.
   if (reduced.matches) at = 44;
   setPlaying(!reduced.matches);
   show();
-  if ("requestIdleCallback" in window) requestIdleCallback(() => void begin(), { timeout: 1200 });
-  else setTimeout(() => void begin(), 200);
+  warmStages();
+  void begin();
 }

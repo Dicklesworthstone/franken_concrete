@@ -1,21 +1,21 @@
 /**
  * What a crew has round a building it is putting up: the scaffold stair tower, stacks of material on the floors, lamps
- * strung through them, and on the top deck the cast-in sleeves, boxes and conduit and the tools for the pour. Metres.
+ * strung through them, and on the top deck the cast-in sleeves, boxes and conduit and the bars still to be laid. Metres.
  */
 import * as THREE from "three";
-import { bar, box, cyl, mats, node, paint, rng, tube, v3, type Lenses, type V3 } from "./kit";
-import { COLUMNS, DECK, FORM, FORMS, FRAME, POUR, STEEL, TOWER, WALK, frontAt, hoseAt, inCore, runAt } from "./building-size";
+import { bar, box, cyl, mats, node, paint, rng, v3, type Lenses, type V3 } from "./kit";
+import { COLUMNS, DECK, FORM, FORMS, FRAME, STEEL, TOWER, WALK, hoseAt, inCore } from "./building-size";
 import { EDGES, net, netMat } from "./building-edge";
 import { HIGH, alu, at, faces, ply, timber, zinc } from "./building-forms";
 import { Bars } from "./building-steel";
 import { TAU, bars, member, rect, sides, slab } from "./crane-steel";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { repeat, weld } from "./crane-weld";
+import { repeat, welding } from "./crane-weld";
 
 const [L, W] = [FRAME.length / 2, FRAME.width / 2];
 
 /** A ring-lock scaffold tower with two flights a storey, and a bridge to each floor. */
-export function stairTower(parent: THREE.Object3D, fine: boolean) {
+export function* stairTower(parent: THREE.Object3D, fine: boolean) {
   const g = new THREE.Group();
   const [steel, tread] = [zinc(), alu()];
   const { x0, x1, z0, z1 } = TOWER;
@@ -39,7 +39,7 @@ export function stairTower(parent: THREE.Object3D, fine: boolean) {
     for (const [x, z] of legs) for (let y = 0.5; y < top; y += 0.5) spots.push(at(x, y, z));
     const rose = new THREE.Group();
     cyl(rose, steel, 0.06, 0.009, 0, 0, 0, { seg: 6 });
-    repeat(weld(rose, HIGH), spots, parent);
+    repeat(yield* welding(rose, HIGH), spots, parent);
   }
   const mid = (x0 + x1) / 2;
   for (let i = 0; i + 1 < levels.length; i++) {
@@ -83,16 +83,16 @@ export function stairTower(parent: THREE.Object3D, fine: boolean) {
   else slab(g, tread, x1 - x0, 0.04, 0.7, mid, last - 0.02, z0 + 0.36);
   for (const h of [0.5, 1.0]) for (const [a, b] of [[v3(x1, last + h, z0), v3(x1, last + h, z1)], [v3(x0, last + h, z0), v3(x1, last + h, z0)]] as const) pole(a, b, 0.021);
   // Ties to the slab edges on every second floor.
-  for (const y of [FRAME.decks[1], FRAME.decks[3]]) for (const z of [z0 + 0.72, z1 - 0.72]) pole(v3(L - 0.02, y - 0.11, z), v3(x1, y - 0.11, z), 0.022);
-  parent.add(weld(g, { ...HIGH, mudTop: 1.2, mudBottom: 0, mud: 0.6 }));
+  for (const y of [FRAME.decks[0], FRAME.decks[2]]) for (const z of [z0 + 0.72, z1 - 0.72]) pole(v3(L - 0.02, y - 0.11, z), v3(x1, y - 0.11, z), 0.022);
+  parent.add(yield* welding(g, { ...HIGH, mudTop: 1.2, mudBottom: 0, mud: 0.6 }));
 }
 
 /** Debris nets over the outside of two reshored floors, open where the stair tower comes in, and round the tower. */
 export function nets(parent: THREE.Object3D, fine: boolean) {
   const list: THREE.BufferGeometry[] = [];
   let seed = 3;
-  for (const floor of [2, 3])
-    for (const [e, { a, b, lay, flat }] of EDGES.entries()) {
+  for (const floor of [0, 1])
+    for (const [e, { a, b, lay }] of EDGES.entries()) {
       const n = Math.max(1, Math.round((b - a) / 4));
       for (let i = 0; i < n; i++) {
         const [p, q] = [a + ((b - a) * i) / n + 0.03, a + ((b - a) * (i + 1)) / n - 0.03];
@@ -108,7 +108,6 @@ export function nets(parent: THREE.Object3D, fine: boolean) {
         const far = v3(v[0], y, v[1]);
         if (fine) net(list, low, far, FRAME.storey - 0.05, out, seed);
         else list.push(flatNet(low, far, FRAME.storey - 0.05));
-        void flat;
       }
     }
   const g = mergeGeometries(list);
@@ -133,7 +132,7 @@ function flatNet(a: V3, b: V3, h: number): THREE.BufferGeometry {
 }
 
 /** Pallets, bundles and stillages on the floors and the ground. */
-export function stacks(parent: THREE.Object3D) {
+export function* stacks(parent: THREE.Object3D) {
   const g = new THREE.Group();
   const [wood, board, steel] = [timber(), ply(), zinc()];
   const steelBars = new Bars();
@@ -152,7 +151,7 @@ export function stacks(parent: THREE.Object3D) {
     const n = pallet(x, y, z, ry);
     for (let k = 0; k < rows; k++) for (let i = 0; i < 3; i++) for (let j = 0; j < 5; j++) if (k < rows - 1 || r() > 0.35) slab(n, grey, 0.39, 0.19, 0.19, (i - 1) * 0.4, 0.24 + k * 0.195, (j - 2) * 0.2);
   };
-  const [g0, f1, f2, f3] = [FRAME.ground, FRAME.decks[0], FRAME.decks[1], FRAME.decks[2]];
+  const [g0, f1, f2] = [FRAME.ground, FRAME.decks[0], FRAME.decks[1]];
   blocks(7.6, g0, 5.2, 0.05, 5);
   blocks(9.1, g0, 5.1, -0.08, 5);
   blocks(7.8, g0, 3.7, 0.02, 3);
@@ -166,8 +165,8 @@ export function stacks(parent: THREE.Object3D) {
   };
   sheets(-9.2, f2, 6.9, 0.04, 8, 0.12, 1.5, 0.75, alu());
   sheets(-7.4, f2, 6.8, -0.05, 6, 0.12, 1.5, 0.75, alu());
-  sheets(6.4, f1, 7.2, 0.02, 22, 0.021, 2.44, 1.22, board);
-  sheets(9.4, f3, -5.4, 0.3, 12, 0.021, 2.44, 1.22, board);
+  sheets(6.4, f1, 6.72, 0.02, 22, 0.021, 2.44, 1.22, board);
+  sheets(9.4, g0, -5.4, 0.3, 12, 0.021, 2.44, 1.22, board);
   // Prop stillages.
   const cage = (x: number, y: number, z: number, ry: number, n: number) => {
     const c = node(g, x, y, z, { ry });
@@ -177,7 +176,7 @@ export function stacks(parent: THREE.Object3D) {
     for (let i = 0; i < n; i++) cyl(c, steel, 0.03, 2.1 + r() * 0.2, (r() - 0.5) * 0.1, 0.19 + Math.floor(i / 11) * 0.062, -0.34 + (i % 11) * 0.066, { axis: "x", seg: 7 });
   };
   cage(9.2, f2, 6.6, 0.1, 44);
-  cage(-9.6, f3, -6.8, 0.0, 30);
+  cage(-9.6, g0, -6.8, 0.0, 30);
   // Bundles of bar on dunnage.
   for (const [x, y, z, k] of [[2.0, g0, 7.2, 16], [2.0, g0, 6.7, 14], [0.4, f1, 7.3, 10]] as const) {
     for (const s of [-4, -1.4, 1.4, 4]) slab(g, wood, 0.1, 0.1, 0.5, x + s, y + 0.05, z);
@@ -190,12 +189,12 @@ export function stacks(parent: THREE.Object3D) {
   box(chest, blue, 1.54, 0.12, 0.74, 0, 0.79, 0, { r: 0.012 });
   for (const s of sides) for (const t of sides) cyl(chest, mats.black(), 0.055, 0.04, s * 0.62, 0.055, t * 0.25, { axis: "x", seg: 12 });
   cyl(g, paint("#2a5f9a", { rough: 0.5, coat: 0.2 }), 0.29, 0.88, -6.7, g0 + 0.44, 6.9, { seg: 20 });
-  parent.add(weld(g, { mudTop: 1, mudBottom: -0.4, mud: 0.5, dust: 0.8 }));
+  parent.add(yield* welding(g, { mudTop: 1, mudBottom: -0.4, mud: 0.5, dust: 0.8 }));
   steelBars.mesh(parent);
 }
 
 /** Festoon lamps along the column lines of every floor. Their glow follows `lens.white`. */
-export function lamps(parent: THREE.Object3D, lens: Lenses, fine: boolean) {
+export function* lamps(parent: THREE.Object3D, lens: Lenses, fine: boolean) {
   const cord = new Bars();
   const bulbs: THREE.Matrix4[] = [];
   for (const [i, deck] of FRAME.decks.entries()) {
@@ -219,18 +218,18 @@ export function lamps(parent: THREE.Object3D, lens: Lenses, fine: boolean) {
   bulb.position.y = -0.1;
   const lit = new THREE.Group();
   lit.add(bulb);
-  repeat(weld(lit), bulbs, parent);
+  repeat(yield* welding(lit), bulbs, parent);
   if (!fine) return;
   const guard = new THREE.Group();
   const amber = paint("#d9a320", { rough: 0.5 });
   cyl(guard, mats.black(), 0.019, 0.07, 0, -0.035, 0, { seg: 8 });
   for (const y of [-0.095]) for (let i = 0; i < 6; i++) bar(guard, amber, v3(Math.cos((i * TAU) / 6) * 0.045, y, Math.sin((i * TAU) / 6) * 0.045), v3(Math.cos(((i + 1) * TAU) / 6) * 0.045, y, Math.sin(((i + 1) * TAU) / 6) * 0.045), 0.002, 3);
   for (let i = 0; i < 4; i++) bar(guard, amber, v3(Math.cos((i * TAU) / 4) * 0.045, -0.07, Math.sin((i * TAU) / 4) * 0.045), v3(0, -0.165, 0), 0.002, 3);
-  repeat(weld(guard), bulbs, parent);
+  repeat(yield* welding(guard), bulbs, parent);
 }
 
 /** Things cast into the top deck: pipe sleeves, electrical boxes and the conduit between them. */
-export function embeds(parent: THREE.Object3D) {
+export function* embeds(parent: THREE.Object3D) {
   const g = new THREE.Group();
   const r = rng(61);
   const grey = paint("#6d7378", { rough: 0.55, coat: 0.1 });
@@ -267,44 +266,14 @@ export function embeds(parent: THREE.Object3D) {
     if (line.some((s) => inCore(s.x, s.z, 0.1))) return;
     cable.add(line, 0.0125, 6);
   });
-  parent.add(weld(g, HIGH));
+  parent.add(yield* welding(g, HIGH));
   cable.mesh(parent, blue);
 }
 
-export interface Tools {
-  set(poured: number): void;
-}
-/** The straightedge, the poker vibrator and the bull float, each where the pour needs it, and bars laid out ahead. */
-export function tools(parent: THREE.Object3D): Tools {
-  const g = node(parent);
-  const [bright, red, black, yellow] = [alu(), paint("#b3261b", { rough: 0.5 }), mats.black(), mats.yellow()];
-  const edge = new THREE.Group();
-  slab(edge, bright, 0.05, 0.1, 3.6, 0, 0.05, 0);
-  slab(edge, bright, 0.1, 0.006, 3.6, 0.02, 0.003, 0);
-  const strike = node(g);
-  strike.add(weld(edge, HIGH));
-
-  const drive = new THREE.Group();
-  const motor = node(drive, 0, 0.0, 0);
-  box(motor, red, 0.2, 0.2, 0.34, 0, 0.17, 0, { r: 0.03, seg: 2 });
-  box(motor, black, 0.24, 0.03, 0.4, 0, 0.03, 0, { r: 0.01 });
-  tube(motor, black, [v3(-0.08, 0.05, -0.17), v3(-0.08, 0.36, -0.12), v3(-0.08, 0.36, 0.12), v3(-0.08, 0.05, 0.17)], 0.011, { radial: 6, seg: 20 });
-  tube(motor, black, [v3(0.08, 0.05, -0.17), v3(0.08, 0.36, -0.12), v3(0.08, 0.36, 0.12), v3(0.08, 0.05, 0.17)], 0.011, { radial: 6, seg: 20 });
-  cyl(motor, yellow, 0.035, 0.07, 0, 0.17, 0.2, { axis: "z", seg: 12 });
-  tube(drive, black, [v3(0, 0.17, 0.22), v3(0, 0.16, 0.5), v3(-0.35, 0.03, 1.1), v3(-0.95, 0.03, 1.2), v3(-1.45, 0.05, 0.75), v3(-1.75, 0.035, 0.1), v3(-1.95, 0.03, -0.45)], 0.017, { radial: 7, seg: 60 });
-  cyl(drive, bright, 0.024, 0.4, -2.02, 0.028, -0.64, { axis: "z", seg: 12 });
-  const poker = node(g);
-  poker.add(weld(drive, HIGH));
-
-  const blade = new THREE.Group();
-  box(blade, bright, 0.2, 0.02, 1.2, 0, 0.012, 0, { r: 0.008 });
-  slab(blade, bright, 0.05, 0.03, 0.3, 0, 0.035, 0);
-  bar(blade, bright, v3(0, 0.05, 0), v3(-4.6, 0.09, 0.3), 0.021, 8);
-  const float = node(g);
-  float.add(weld(blade, HIGH));
-
-  // Bundles of top bars waiting on the mat, with two trestles. They are used up before the pour comes near.
-  const spare = node(g);
+/** Bars laid out ahead of the pour with their trestles, a pail of ties and spare ply. They are used up before it comes near. */
+export function* spares(parent: THREE.Object3D): Generator<void, { set(poured: number): void }> {
+  const [black, yellow] = [mats.black(), mats.yellow()];
+  const spare = node(parent);
   const more = new Bars();
   const r = rng(90);
   for (let i = 0; i < 14; i++) more.line(9.2 + (i % 7) * 0.024, DECK + 0.02 + Math.floor(i / 7) * 0.022, 1.0 + r() * 0.1, 9.2 + (i % 7) * 0.024, DECK + 0.02 + Math.floor(i / 7) * 0.022, 7.1 + r() * 0.1, 0.008, 5);
@@ -315,26 +284,7 @@ export function tools(parent: THREE.Object3D): Tools {
   cyl(pail, yellow, 0.14, 0.34, 0, 0.17, 0, { seg: 18, r2: 0.15 });
   cyl(pail, black, 0.138, 0.004, 0, 0.341, 0, { seg: 18 });
   for (let i = 0; i < 3; i++) faces(bits, ply(), "etbwns", 0.6, 0.018, 2.44, 6.2 + i * 0.62, DECK - STEEL.cover + 0.01, -5.4);
-  spare.add(weld(bits, HIGH));
+  spare.add(yield* welding(bits, HIGH));
 
-  return {
-    set(poured) {
-      const run = runAt(poured);
-      const { at: h, along } = hoseAt(poured);
-      const working = poured > 0.04 && poured < 0.995;
-      const z = Math.max(-W + 2, Math.min(W - 2, h[2] - along * 4.2));
-      const x = frontAt(run, z) - POUR.struck;
-      strike.visible = working && x > -L + 0.6 && !inCore(x, z - 1.9, 0.3) && !inCore(x, z, 0.3);
-      strike.position.set(x, DECK + 0.001, z);
-      strike.rotation.y = 0.06 * Math.sin(run * 5);
-      const [px, pz] = [h[0] + 2.4, h[2] - along * 0.6];
-      poker.visible = working && px < L - 0.4 && !inCore(px - 1, pz, 1.4);
-      poker.position.set(px, DECK - STEEL.cover, Math.max(-W + 1.2, Math.min(W - 1.6, pz)));
-      const fz = Math.max(-W + 1.2, Math.min(W - 1.2, -h[2] * 0.6 + 2));
-      const fx = frontAt(run, fz) - POUR.floated;
-      float.visible = working && fx > -L + 5 && !inCore(fx - 2, fz, 0.8) && !COLUMNS.some(([a, b]) => Math.abs(b - fz) < 0.9 && a < fx + 0.3 && a > fx - 5);
-      float.position.set(fx, DECK + 0.001, fz);
-      spare.visible = h[0] < 4.6;
-    },
-  };
+  return { set: (poured) => void (spare.visible = hoseAt(poured).at[0] < 4.6) };
 }

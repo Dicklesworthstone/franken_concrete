@@ -46,8 +46,6 @@ export const SMITHFIELD = {
   dead: 3310,
   /** Steel, Pa. */
   modulus: 200e9,
-  /** Working stress of the chords, Pa: 15 ksi. */
-  stress: 103e6,
 } as const;
 
 const S = SMITHFIELD;

@@ -4,7 +4,9 @@
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { SITE, bakeFree, grime, type Wear } from "./kit";
+import { SITE, bakingFree, grime, type Wear } from "./kit";
+import { bound } from "./bound";
+import { atOnce } from "./slowly";
 
 const coats = new Map<string, THREE.MeshPhysicalMaterial>();
 /**
@@ -48,20 +50,24 @@ export interface Weld extends Wear {
   dustColour?: string;
 }
 /** Merges and frees a tree of parts. Glass, lenses and anything with a picture on it stay meshes of their own. */
-export function weld(root: THREE.Object3D, wear: Weld = {}): THREE.Group {
-  const out = bakeFree(root, { mudTop: -90, mudBottom: -91, mud: 0, dust: 0.4, ...wear });
+export const weld = (root: THREE.Object3D, wear?: Weld): THREE.Group => atOnce(welding(root, wear));
+/** The same in short steps. */
+export function* welding(root: THREE.Object3D, wear: Weld = {}): Generator<void, THREE.Group> {
+  const out = yield* bakingFree(root, { mudTop: -90, mudBottom: -91, mud: 0, dust: 0.4, ...wear });
   const plain: THREE.BufferGeometry[] = [];
   for (const o of [...out.children] as THREE.Mesh[]) {
     const m = o.material as THREE.MeshPhysicalMaterial;
     if (m.map || m.normalMap || m.alphaMap || m.transparent || m.emissive.getHex() || m.vertexColors || m.side !== THREE.FrontSide || m.envMapIntensity > 2) continue;
+    yield;
     const g = o.geometry;
     const n = g.getAttribute("position").count;
     const amount = (m.userData.grime as { gAmt: { value: THREE.Vector4 } } | undefined)?.gAmt.value;
     const w = g.getAttribute("wear") as THREE.BufferAttribute;
     const [c, f] = [new Float32Array(n * 3), new Float32Array(n * 3)];
+    const { r, g: green, b } = m.color;
     for (let i = 0; i < n; i++) {
-      c.set([m.color.r, m.color.g, m.color.b], i * 3);
-      f.set([m.metalness, m.roughness, m.clearcoat ?? 0], i * 3);
+      [c[i * 3], c[i * 3 + 1], c[i * 3 + 2]] = [r, green, b];
+      [f[i * 3], f[i * 3 + 1], f[i * 3 + 2]] = [m.metalness, m.roughness, m.clearcoat ?? 0];
       w.setXYZ(i, w.getX(i) * (amount?.x ?? 0.3), w.getY(i) * (amount?.y ?? 0.4), w.getZ(i));
     }
     g.setAttribute("color", new THREE.BufferAttribute(c, 3));
@@ -71,8 +77,11 @@ export function weld(root: THREE.Object3D, wear: Weld = {}): THREE.Group {
     plain.push(g);
     o.removeFromParent();
   }
+  yield;
   if (plain.length) {
-    const mesh = new THREE.Mesh(mergeGeometries(plain), enamel(wear.mudColour, wear.dustColour));
+    const all = mergeGeometries(plain);
+    bound(all);
+    const mesh = new THREE.Mesh(all, enamel(wear.mudColour, wear.dustColour));
     for (const g of plain) g.dispose();
     mesh.castShadow = mesh.receiveShadow = true;
     out.add(mesh);

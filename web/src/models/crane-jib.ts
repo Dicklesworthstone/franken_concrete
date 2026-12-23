@@ -181,6 +181,3 @@ export function jib(fine: boolean, lens: Lenses): THREE.Group {
   }
   return g;
 }
-
-/** The upper chord's first pin and the lower chords' first pins, as the head and the winch see them. */
-export const JIB_ROOT = { top: v3(0, C + JIB[0]!.h0, CRANE.jibFoot), low: v3(HALF, C, CRANE.jibFoot) };

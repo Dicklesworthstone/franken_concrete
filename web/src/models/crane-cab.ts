@@ -15,7 +15,7 @@ import { chassis, panel } from "./running";
 
 const C = CRANE.chordY;
 /** Floor, roof, back wall and half-width. */
-export const CAB_BOX = { floor: 0.14, roof: 2.02, back: 1.2, front: 2.79, half: 0.8 } as const;
+const CAB_BOX = { floor: 0.14, roof: 2.02, back: 1.2, front: 2.79, half: 0.8 } as const;
 const { floor: Y0, roof: Y1, back: ZB, half: W } = CAB_BOX;
 const FRONT: [y: number, z: number][] = [[Y0, 2.42], [0.45, 2.56], [0.85, 2.68], [1.25, 2.76], [1.6, 2.79], [1.85, 2.76], [Y1, 2.66]];
 const frontAt = (y: number) => {
@@ -49,7 +49,7 @@ function skin(g: THREE.Object3D, mat: THREE.Material, k0: number, k1: number, y0
   return panel(g, mat, heights(y0, y1).map((y) => Array.from({ length: n + 1 }, (_, i) => skinAt(k0 + ((k1 - k0) * i) / n, y, out))), t, v3(0, 1.1, 1.8), 30);
 }
 
-export function cabin(body: THREE.Object3D, glass: THREE.Object3D, fine: boolean): THREE.Mesh | undefined {
+export function* cabin(body: THREE.Object3D, glass: THREE.Object3D, fine: boolean): Generator<void, THREE.Mesh | undefined> {
   const white = paint("#e4e2da", { rough: 0.4, coat: 0.5, dustAmount: 0.5 });
   const dark = chassis;
   const steel = yellow();
@@ -87,6 +87,7 @@ export function cabin(body: THREE.Object3D, glass: THREE.Object3D, fine: boolean
     // Seals round the glass.
     for (const y of [low, 0.9, 0.95, head]) tube(body, mats.black(), Array.from({ length: 6 }, (_, i) => skinAt(s * (10.6 + i * 0.92), y, 0.004)), 0.007, { radial: 5, seg: 10 });
   }
+  yield;
   skin(body, dark, -6.6, 6.6, belt - 0.03, belt + 0.03, 0.03, 0.002);
   skin(glass, glazing, -6.6, 6.6, low, belt - 0.03, 0.006, -0.008);
   skin(glass, glazing, -6.6, 6.6, belt + 0.03, head, 0.006, -0.008);
@@ -96,6 +97,7 @@ export function cabin(body: THREE.Object3D, glass: THREE.Object3D, fine: boolean
   panel(body, white, [0, 1].map((t) => Array.from({ length: 15 }, (_, i) => skinAt(i - 7, Y1 - t * 0.11, 0.02 + t * 0.2))), 0.006, v3(0, 1.4, 1.8), 50);
   box(body, paint("#cfcdc4", { rough: 0.5 }), 0.62, 0.09, 0.5, 0, Y1 + 0.055, 1.62, { r: 0.02, seg: 2 });
   for (let i = 0; i < 5; i++) slab(body, mats.black(), 0.4, 0.006, 0.02, 0, Y1 + 0.03 + i * 0.012, 1.875);
+  yield;
   // Floor on its frame, with the guard bars across the lower glass.
   slab(body, dark, 2 * W - 0.06, 0.05, 1.24, 0, Y0 + 0.025, 1.84);
   for (const x of [-0.7, 0.7]) member(body, steel, rect(0.08, 0.1), v3(x, Y0 - 0.05, ZB - 0.1), v3(x, Y0 - 0.05, 2.36));
@@ -118,6 +120,7 @@ export function cabin(body: THREE.Object3D, glass: THREE.Object3D, fine: boolean
     tube(body, dark, [skinAt(s * 10, 1.75, 0), v3(s * 0.93, 1.76, 2.68), v3(s * 0.95, 1.6, 2.66)], 0.009, { radial: 6, seg: 12 });
   }
 
+  yield;
   /* Inside. */
   const cloth = new THREE.MeshStandardMaterial({ name: "cloth", color: "#2a2d31", roughness: 0.95 });
   const seat = node(body, 0, Y0 + 0.05, 1.72);
@@ -137,7 +140,9 @@ export function cabin(body: THREE.Object3D, glass: THREE.Object3D, fine: boolean
     box(seat, mats.black(), 0.035, 0.09, 0.04, s * 0.35, 0.745, 0.303, { r: 0.012, seg: 2 });
     for (let i = 0; i < 3; i++) cyl(seat, i ? mats.black() : mats.red(), 0.011, 0.014, s * (0.32 + i * 0.03), 0.607, 0.17, { seg: 10 });
   }
+  yield;
   const driver = makePerson(seat, { cushion: 0.44, hands: [v3(0.35, 0.77, 0.29), v3(-0.35, 0.77, 0.29)], feet: [v3(0.13, 0.03, 0.55), v3(-0.13, 0.03, 0.55)] });
+  yield;
   // Load display on the right pillar.
   const d = node(body, -0.62, 1.12, 2.42, { ry: 0.6 + Math.PI });
   box(d, dark, 0.27, 0.19, 0.035, 0, 0, 0, { r: 0.012 });

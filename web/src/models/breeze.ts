@@ -2,7 +2,7 @@
  * Trees in the wind. FrankenSim blows gusts over a stand and bends each tree in them at its own pace, by its size, wood
  * and crown. A background worker does that a stretch at a time, ahead of what is shown, and the page plays it back.
  */
-import { addresses, type Physics, type Trees } from "../client/physics";
+import { addresses, moduleAt, type Physics, type Trees } from "../client/physics";
 import type { Forest, TreePhysics } from "./trees";
 
 export interface Wind {
@@ -75,14 +75,15 @@ const waiting = new Map<number, (stretch: Float32Array) => void>();
 
 /** Sets a forest swaying. The trees stand still until the first stretch arrives, and for good where there is no engine. */
 export function breeze(forest: Pick<Forest, "count" | "physics" | "place" | "sway" | "flush">, wind: Wind) {
-  const at = typeof document === "undefined" ? undefined : addresses();
+  const at = addresses();
   if (!at || !forest.count) return;
   if (!worker) {
     worker = new Worker(at[2], { type: "module" });
     worker.onmessage = ({ data }: MessageEvent<Told & { error?: string }>) => (data.error ? console.warn(data.error) : waiting.get(data.stand)?.(data.stretch));
   }
   const stand = ++count;
-  const ask = (more: Omit<Ask, "stand"> = {}) => worker!.postMessage({ script: at[0], wasm: at[1], wind: { stand, ...more } });
+  // Every ask waits for the module, so they arrive in the order they were made.
+  const ask = (more: Omit<Ask, "stand"> = {}) => void moduleAt(at[1]).then((wasm) => worker!.postMessage({ ...(more.list && { script: at[0], wasm }), wind: { stand, ...more } }));
   const ready: Float32Array[] = [];
   waiting.set(stand, (stretch) => void ready.push(stretch));
   ask({ list: Array.from({ length: forest.count }, (_, i) => inWind(forest.physics(i), forest.place(i), wind.toward)), speed: wind.speed });

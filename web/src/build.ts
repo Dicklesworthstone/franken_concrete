@@ -1,7 +1,10 @@
 /**
  * Builds the site into `out/`. Every live figure is drawn here first by running the real engine, so the page holds
  * real results before any script loads. Run `bun run wasm` once beforehand to compile the engine.
+ *
+ * ONLY=mixer,country builds a front page with nothing but those panels on it, for working on one (see `look.ts`).
  */
+import { made, STAMP } from "./art/tree-stamp";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { CARDS } from "./cards";
@@ -9,12 +12,13 @@ import type { Found } from "./client/chrome";
 import { run } from "./client/wasi";
 import { engineDir, fixtures, refusals, verbs } from "./data";
 import { tables, type Ask, type Figure } from "./figures/lib";
-import { chapters, home, nav } from "./home";
+import { chapters, hero, home, nav } from "./home";
 import { origin, shell, type Picture, type Shell } from "./layout";
-import { stills } from "./parts";
+import type { Machine } from "./machines/lib";
+import { machines, stills } from "./parts";
 import { records } from "./records";
 import { calm, play } from "./scenarios/day";
-import { worked } from "./tables";
+import { worked, type Worked } from "./tables";
 import { FIRST, needsDisk, REAL, terminal } from "./terminal";
 
 const root = resolve(import.meta.dir, "..");
@@ -46,24 +50,44 @@ const ask: Ask = async (args, files = {}) => {
 };
 
 /* ---------- The figures, drawn once by the engine ---------- */
-const known = await worked(ask, hash(wasm));
+const only = process.env.ONLY?.split(",");
+const known = only ? ({ mornings: {}, evidence: {} } as Worked) : await worked(ask, hash(wasm));
 tables.load = async () => known;
-const recordFiles = ["pittsburgh", "country", "tape"] as const;
-const record = (name: string) => JSON.parse(readFileSync(join(root, "data", `${name}.json`), "utf8"));
+/** Our own extracts lie in `data/`; the rest are the project's archives, read as they are. */
+const recordFiles: Record<string, string> = {
+  pittsburgh: "data/pittsburgh.json",
+  country: "data/country.json",
+  tape: "data/tape.json",
+  plants: "../archive/twin/plants.json",
+  terminals: "../archive/twin/terminals.json",
+  ash: "../archive/twin/ash.json",
+  weather: "../archive/twin/weather.json",
+  mugher: "../workers/fsim/reference/kiln-mugher.json",
+};
+const record = (name: string) => JSON.parse(readFileSync(join(root, recordFiles[name]!), "utf8"));
 records.load = async (name) => record(name);
+/** The names of a folder's files, without the ones that hold what the others share. */
+const within = (folder: string, shared: string) =>
+  readdirSync(join(root, "src", folder))
+    .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && f !== shared && (!only || only.includes(f.slice(0, -3))))
+    .map((f) => f.slice(0, -3))
+    .sort();
 const figureDir = join(root, "src/figures");
-const names = readdirSync(figureDir)
-  .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && f !== "lib.ts")
-  .map((f) => f.slice(0, -3))
-  .sort();
+const names = within("figures", "lib.ts");
+const machineNames = within("machines", "lib.ts");
+for (const name of machineNames) machines.set(name, (await import(join(root, "src/machines", `${name}.ts`))).default as Machine);
 for (const name of names) {
   const spec = (await import(join(figureDir, `${name}.ts`))).default as Figure;
   const data = await spec.run(ask, spec.state);
   stills.set(name, { spec, exit: last, say: spec.say(spec.state, data), view: spec.view(spec.state, data), shot: spec.shot(spec.state, data), scene: spec.scene?.(spec.state, data), data });
 }
 /** The files behind the real-record figures, so the terminal has them on its disk too. */
-const real: Record<string, string> = Object.fromEntries(REAL.flatMap(([, name]) => Object.entries(stills.get(name)!.shot.files!).map(([k, v]) => [k, JSON.stringify(v)])));
-const body = home(await play(ask, calm), await play(ask, { ...calm, outage: 60 }), known);
+const real: Record<string, string> = Object.fromEntries(REAL.filter(([, name]) => stills.has(name)).flatMap(([, name]) => Object.entries(stills.get(name)!.shot.files!).map(([k, v]) => [k, JSON.stringify(v)])));
+const body = only?.includes("opening")
+  ? hero(await play(ask, calm))
+  : only
+    ? `<section class="wrap">${(await Promise.all(only.map(async (name) => (await import(join(root, "src/panels", `${name}.ts`))).default() as string))).join("")}</section>`
+    : home(await play(ask, calm), await play(ask, { ...calm, outage: 60 }), known);
 
 /* ---------- Data the page asks for later ---------- */
 const later = (name: string, data: unknown) => {
@@ -72,6 +96,22 @@ const later = (name: string, data: unknown) => {
   emit(path, text);
   return path;
 };
+/** The painted trees, each under a name that changes with it. */
+function trees(): Record<string, string> {
+  const folder = join(root, "media/trees");
+  const stamp = join(folder, STAMP);
+  if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== made()) throw Error("The painted trees in media/trees are not what the code paints now: run `bun run trees`.");
+  return Object.fromEntries(
+    readdirSync(folder)
+      .filter((f) => f.endsWith(".webp"))
+      .map((f) => {
+        const data = readFileSync(join(folder, f));
+        const path = `/a/${f.replace(".webp", `.${hash(data)}.webp`)}`;
+        emit(path, data);
+        return [f.slice(0, -5), path];
+      }),
+  );
+}
 /** What the search box can find: the page's own sections, every command, and every refusal. */
 const words = (html: string) => html.replace(/<[^>]+>/g, "").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&").trim();
 const sections = body.split(/(?=<section class="(?:sec|opener|band)[ "])/).slice(1).map((part): Found => {
@@ -92,8 +132,9 @@ const define = Object.fromEntries(
     FIXTURES: later("fixtures", { ...fixtures, ...real }),
     TABLES: later("tables", { mornings: known.mornings, evidence: known.evidence }),
     SEARCH: later("search", found),
-    RECORDS: Object.fromEntries(recordFiles.map((name) => [name, later(name, record(name))])),
+    RECORDS: Object.fromEntries(Object.keys(recordFiles).map((name) => [name, later(name, record(name))])),
     ENGINE_WASM: wasmPath,
+    TREES: trees(),
   }).map(([k, v]) => [k, JSON.stringify(v)]),
 );
 
@@ -109,21 +150,25 @@ emit(sheet, css);
 
 /* ---------- Scripts ---------- */
 async function bundle(entries: string[], extra: Record<string, string>, splitting: boolean) {
-  const table = `export const figures = {\n${names.map((n) => `  ${JSON.stringify(n)}: () => import(${JSON.stringify(join(figureDir, `${n}.ts`))}),`).join("\n")}\n};\n`;
+  const table = (name: string, folder: string, files: string[]) => `export const ${name} = {\n${files.map((n) => `  ${JSON.stringify(n)}: () => import(${JSON.stringify(join(root, "src", folder, `${n}.ts`))}),`).join("\n")}\n};\n`;
+  // A stage has the name of the figure or the machine it belongs to. Other files in its folder are parts of one.
+  const staged = within("client/labs", "stage.ts").filter((n) => n === "opening" || names.includes(n) || machineNames.includes(n));
+  const tables: Record<string, string> = { figures: table("figures", "figures", names), machines: table("machines", "machines", machineNames), labs: table("labs", "client/labs", staged) };
   const built = await Bun.build({
     entrypoints: entries.map((e) => join(root, "src/client", e)),
     target: "browser",
     format: "esm",
     splitting,
-    minify: true,
+    minify: !process.env.PLAIN,
     naming: { entry: "[name]-[hash].[ext]", chunk: "[name]-[hash].[ext]" },
     define: { ...define, ...extra },
     plugins: [
       {
-        name: "figures",
+        name: "tables",
         setup(b) {
-          b.onResolve({ filter: /^virtual:figures$/ }, () => ({ path: "virtual:figures", namespace: "figures" }));
-          b.onLoad({ filter: /.*/, namespace: "figures" }, () => ({ contents: table, loader: "js" }));
+          b.onResolve({ filter: /^virtual:/ }, ({ path }) => ({ path: path.slice(8), namespace: "tables" }));
+          b.onLoad({ filter: /.*/, namespace: "tables" }, ({ path }) => ({ contents: tables[path]!, loader: "js" }));
+          if (only && !only.includes("opening")) b.onLoad({ filter: /client\/morning\.ts$/ }, () => ({ contents: "export const morning = () => {};", loader: "js" }));
         },
       },
     ],
@@ -138,7 +183,26 @@ async function bundle(entries: string[], extra: Record<string, string>, splittin
   return paths;
 }
 const [worker] = await bundle(["engine.worker.ts"], {}, false);
-const scripts = await bundle(["home.ts", "terminal.ts", "bare.ts"], { ENGINE_WORKER: JSON.stringify(worker) }, true);
+const [mover] = await bundle(["physics-worker.ts"], {}, false);
+
+/* ---------- The physics ---------- */
+const motion = join(root, "physics/out");
+const moves = existsSync(join(motion, "motion.wasm"));
+if (!moves) console.warn("physics/out/motion.wasm is missing, so every machine on this build stands still: run `bun run physics`.");
+/** Its script, its module and its worker, where `client/physics.ts` looks for them. */
+const physics = moves
+  ? [...["motion.js", "motion.wasm"].map((name) => {
+      const data = readFileSync(join(motion, name));
+      const path = `/engine/${name.replace(".", `.${hash(data)}.`)}`;
+      emit(path, data);
+      return path;
+    }), mover]
+  : [];
+const slump = join(motion, "slump.bin");
+if (existsSync(slump)) emit("/engine/slump.bin", readFileSync(slump));
+const threads = await bundle(["drawer.ts", "grower.ts"], { ENGINE_WORKER: JSON.stringify(worker) }, true);
+const [drawer, grower] = ["drawer", "grower"].map((name) => threads.find((p) => p.includes(`/${name}-`))!);
+const scripts = await bundle(["home.ts", "terminal.ts", "bare.ts"], { ENGINE_WORKER: JSON.stringify(worker), DRAWER: JSON.stringify(drawer), GROWER: JSON.stringify(grower) }, true);
 const script = (name: string) => scripts.find((p) => p.includes(`/${name}-`))!;
 
 /* ---------- Pages ---------- */
@@ -153,34 +217,36 @@ const share = (name: keyof typeof CARDS): Picture => {
   };
   return { src: url(`${name}.jpg`), wide: url(`${name}-wide.jpg`), alt: CARDS[name].alt };
 };
-const head = (js: string) => `<link rel="stylesheet" href="${sheet}"><link rel="modulepreload" href="${js}"><script type="module" src="${js}"></script>`;
+const head = (js: string) => `${physics.length ? `<meta name="fconc-physics" content="${physics.join(" ")}">` : ""}<link rel="stylesheet" href="${sheet}"><link rel="modulepreload" href="${js}"><script type="module" src="${js}"></script>`;
 const page = (o: Omit<Shell, "nav">) => emit(o.path === "/404/" ? "404.html" : `${o.path}index.html`, shell({ ...o, nav }));
 
 page({ path: "/", title: "FrankenConcrete · Run the pour before the truck leaves", body, head: head(script("home")), share: share("home") });
-for (const c of chapters) page({ path: `/${c.id}/`, title: c.label, description: c.blurb, body, head: head(script("home")), start: c.id, share: share(c.id) });
-page({
-  path: "/terminal/",
-  title: "Terminal",
-  description: "Run FrankenConcrete in your browser on real bridges, real cement prices and real plants, or on a file of yours.",
-  body: terminal((await ask(FIRST.split(" "), real)).data),
-  head: head(script("terminal")),
-  solid: true,
-  share: share("terminal"),
-});
-page({
-  path: "/404/",
-  title: "Page not found",
-  body: `<section class="missing opener" data-chapter="dispatch"><img class="art" src="/media/art/dispatch.webp" width="1600" height="1000" alt=""><div class="wrap"><p class="micro">404</p><h1>This page <em>never left the plant</em>.</h1><p class="lede">There’s nothing at this address.</p><div class="cta"><a class="btn paint" href="/">Back to the start</a><a class="btn" href="/terminal/">Open the terminal</a></div></div></section>`,
-  head: head(script("bare")),
-  solid: true,
-  share: share("home"),
-});
+if (!only) {
+  for (const c of chapters) page({ path: `/${c.id}/`, title: c.label, description: c.blurb, body, head: head(script("home")), start: c.id, share: share(c.id) });
+  page({
+    path: "/terminal/",
+    title: "Terminal",
+    description: "Run FrankenConcrete in your browser on real bridges, real cement prices and real plants, or on a file of yours.",
+    body: terminal((await ask(FIRST.split(" "), real)).data),
+    head: head(script("terminal")),
+    solid: true,
+    share: share("terminal"),
+  });
+  page({
+    path: "/404/",
+    title: "Page not found",
+    body: `<section class="missing opener" data-chapter="dispatch"><img class="art" src="/media/art/dispatch.webp" width="1600" height="1000" alt=""><div class="wrap"><p class="micro">404</p><h1>This page <em>never left the plant</em>.</h1><p class="lede">There’s nothing at this address.</p><div class="cta"><a class="btn paint" href="/">Back to the start</a><a class="btn" href="/terminal/">Open the terminal</a></div></div></section>`,
+    head: head(script("bare")),
+    solid: true,
+    share: share("home"),
+  });
+}
 
 /* ---------- Files ---------- */
 // Tools leave hidden folders of their own beside the pictures. None of those belong on the site.
 const shown = (path: string) => !basename(path).startsWith(".");
 cpSync(join(root, "static"), out, { recursive: true, filter: shown });
-if (existsSync(media)) cpSync(media, join(out, "media"), { recursive: true, filter: shown });
+if (existsSync(media)) cpSync(media, join(out, "media"), { recursive: true, filter: (path) => shown(path) && path !== join(media, "trees") });
 for (const [name, pkg, file] of [
   ["inter", "inter", "inter-latin-wght-normal"],
   ["mono", "jetbrains-mono", "jetbrains-mono-latin-wght-normal"],
@@ -193,4 +259,4 @@ const pages = ["/", ...chapters.map((c) => `/${c.id}/`), "/terminal/"];
 emit("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map((p) => `<url><loc>${origin}${p}</loc></url>`).join("")}</urlset>`);
 emit("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
 emit("_headers", ["/a/*", "/fonts/*", "/engine/*"].map((p) => `${p}\n  Cache-Control: public, max-age=31536000, immutable\n`).join("") + "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n");
-console.log(`Built ${pages.length + 1} pages into ${out}: ${names.length} figures drawn by ${wasmPath}.`);
+console.log(`Built ${pages.length + 1} pages into ${out}: ${names.length} figures drawn by ${wasmPath}, ${machineNames.length} machines.`);

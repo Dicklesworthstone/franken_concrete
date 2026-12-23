@@ -1,327 +1,296 @@
 /**
- * The middle of Pittsburgh at night, from the public record: the ground, three rivers, every road, 1,685 buildings and
- * 204 rated bridges. A bridge the engine turned down burns red under a beam as tall as the weight it is short by.
+ * The middle of Pittsburgh from the public record, at true scale and near sunset. Every bridge that the engine refuses for
+ * the truck turns red, with a shaft of light over it. Pressing one flies there: the truck crosses it, or stands still.
  */
 import * as THREE from "three";
-import { bytes, points, records, type Bridge } from "../../records";
-import { beam, clamp, type Lab, melt, mix, type Look, type Pin, room, V } from "./stage";
+import { cityBridges, UNRATED } from "../../models/bridge";
+import type { Weather } from "../../models/light";
+import { mixerParts } from "../../models/mixer";
+import { slowly } from "../../models/slowly";
+import { records, type Bridge } from "../../records";
+import { city, mirrored, openAir } from "./city";
+import { fine } from "./city-ground";
+import { evening } from "./city-sky";
+import { traffic, type Lane } from "./city-traffic";
+import { beam, clamp, mix, room, smooth, V, type Lab, type Look, type Pin, type Stage } from "./stage";
 
-/** Ten meters to a unit, with the hills half as tall again. */
-const S = 0.1;
-const LIFT = S * 1.5;
-/** Buildings stand taller still, so a skyline reads from this far up. */
-const TOWER = S * 2.3;
-const [NEAR, FAR, WIDE] = [235, 330, 1.42];
-const PASS = new THREE.Color(0x4fc3ff);
-const FAIL = new THREE.Color(0xff3d22);
+const EVENING: Weather = { elevation: 10, azimuth: 236, turbidity: 3.4, rayleigh: 3, mie: 0.004, mieG: 0.82, sun: 7.6, sunColor: "#ffbd7c", sky: 0.82, exposure: 0.62, dome: 0.62 };
+const STOP = new THREE.Color("#ff2a12");
+/** Meters a second: 25 mph over a bridge. */
+const PACE = 11.2;
+const DEG = Math.PI / 180;
 
-export default async function (stage: HTMLElement, choose: (values: Record<string, unknown>) => void): Promise<Lab> {
-  const city = await records.load("pittsburgh");
-  const r = room(stage, { fov: 30, sway: 4, rise: [14, 70], offset: (narrow) => (narrow ? [0, 0] : [0.03, 0]), exposure: 1.25 });
-  const land = bytes(city.land);
-  const [W, D] = [city.wide * S, city.tall * S];
-  /** Meters east and north, to a place on the map. */
-  const X = (x: number) => x * S - W / 2;
-  const Z = (y: number) => D / 2 - y * S;
-  const cell = (c: number, q: number) => land[clamp(q, 0, city.rows - 1) * city.cols + clamp(c, 0, city.cols - 1)]!;
-  const ground = (x: number, y: number) => {
-    const [c, q] = [(x / city.wide) * (city.cols - 1), (1 - y / city.tall) * (city.rows - 1)];
-    const [c0, q0] = [Math.floor(c), Math.floor(q)];
-    return mix(mix(cell(c0, q0), cell(c0 + 1, q0), c - c0), mix(cell(c0, q0 + 1), cell(c0 + 1, q0 + 1), c - c0), q - q0) * LIFT;
-  };
+interface Scene {
+  at: string;
+  over: Record<string, number>;
+}
+/** The stretch of a bridge that the truck drives, or stands on. */
+interface Route {
+  at: THREE.Vector3[];
+  far: number[];
+  long: number;
+  waits: boolean;
+  /** Whether that is against the way the record draws the bridge. */
+  back: boolean;
+}
 
-  /* ---------- Ground ---------- */
-  const hills = new THREE.PlaneGeometry(W, D, city.cols - 1, city.rows - 1).rotateX(-Math.PI / 2);
-  const p = hills.getAttribute("position") as THREE.BufferAttribute;
-  for (let i = 0; i < p.count; i++) p.setY(i, land[i]! * LIFT);
-  hills.computeVertexNormals();
-  r.scene.add(
-    new THREE.Mesh(
-      hills,
-      melt(new THREE.MeshStandardMaterial({ color: 0x191d23, roughness: 0.96 }), NEAR, FAR, WIDE, (s) => {
-        // A contour line for every ten meters of height.
-        s.fragmentShader = s.fragmentShader.replace(
-          "#include <color_fragment>",
-          `#include <color_fragment>
-float rise = vAt.y / ${(10 * LIFT).toFixed(2)};
-float line = 1. - min(abs(fract(rise - .5) - .5) / fwidth(rise), 1.);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .12, .165), line * .7 * smoothstep(1.2, 2.2, rise));`,
-        );
-      }),
-    ),
-  );
-  r.scene.add(new THREE.HemisphereLight(0xb9cbe0, 0x14161a, 0.8));
-  const moon = new THREE.DirectionalLight(0xd5e2f5, 1.9);
-  moon.position.set(-300, 260, -220);
-  r.scene.add(moon);
-
-  /* ---------- Rivers ---------- */
-  const flatten = (rings: THREE.Vector2[][]) => {
-    const at: number[] = [];
-    for (const ring of rings) {
-      const v = ring.map((q) => [q.x, q.y]);
-      for (const f of THREE.ShapeUtils.triangulateShape(ring, [])) for (const i of f) at.push(v[i]![0]!, 0, v[i]![1]!);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
-    g.computeVertexNormals();
-    return g;
-  };
-  const water = new THREE.Mesh(
-    flatten(city.water.map((w) => points(w).map(([x, y]) => new THREE.Vector2(X(x), Z(y))))),
-    melt(new THREE.MeshBasicMaterial({ color: 0x0b3048, side: THREE.DoubleSide }), NEAR, FAR, WIDE, (s) => {
-      s.uniforms.uTime = tide;
-      // The ground is coarser than the riverbank, so the water is drawn as if a little nearer, which hides the steps.
-      s.vertexShader = s.vertexShader.replace("#include <fog_vertex>", "#include <fog_vertex>\nvec4 nearer = projectionMatrix * (mvPosition - vec4(normalize(mvPosition.xyz) * 14., 0.));\ngl_Position.z = nearer.z / nearer.w * gl_Position.w;");
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uTime;").replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>
-vec2 q = vAt.xz;
-float swell = sin(q.x * .11 + q.y * .17 + uTime * .25) + sin(q.x * .23 - q.y * .09 - uTime * .2) + sin((q.x + q.y) * .05 + uTime * .1);
-float glint = sin(q.x * .9 + swell * 2.2 + uTime * .5) * sin(q.y * 1.3 - swell * 1.7 - uTime * .4);
-diffuseColor.rgb += vec3(.012, .05, .078) * (swell * .14 + .35) + vec3(.03, .08, .11) * smoothstep(.88, 1., glint);`,
-      );
-    }),
-  );
-  const tide = { value: 0 };
-  water.position.y = 12.2 * LIFT;
-  r.scene.add(water);
-
-  /* ---------- Roads ---------- */
-  const local: number[] = [];
-  for (const line of city.roads[2]!) {
-    const v = points(line);
-    for (let i = 1; i < v.length; i++) for (const [x, y] of [v[i - 1]!, v[i]!]) local.push(X(x), ground(x, y) + 0.5, Z(y));
-  }
-  const streets = new THREE.BufferGeometry();
-  streets.setAttribute("position", new THREE.Float32BufferAttribute(local, 3));
-  r.scene.add(new THREE.LineSegments(streets, melt(new THREE.LineBasicMaterial({ color: 0x6f8199, transparent: true, opacity: 0.32 }), NEAR, FAR, WIDE)));
-
-  type P3 = [x: number, y: number, z: number];
-  /** Points no more than `step` meters apart, so a road follows the ground. */
-  const fine = (v: [number, number][], step: number) => {
-    const out: [number, number][] = [v[0]!];
-    for (let i = 1; i < v.length; i++) {
-      const [a, b] = [v[i - 1]!, v[i]!];
-      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step));
-      for (let k = 1; k <= n; k++) out.push([mix(a[0], b[0], k / n), mix(a[1], b[1], k / n)]);
-    }
-    return out;
-  };
-  /** A strip of road along a line, as triangles. */
-  const ribbon = (line: P3[], width: number, into: number[]) => {
-    const side = line.map((q, i) => {
-      const [a, b] = [line[Math.max(0, i - 1)]!, line[Math.min(line.length - 1, i + 1)]!];
-      const [dx, dz] = [b[0] - a[0], b[2] - a[2]];
-      const n = Math.hypot(dx, dz) || 1;
-      return [q, (-dz / n) * (width / 2), (dx / n) * (width / 2)] as const;
-    });
-    for (let i = 1; i < side.length; i++) {
-      const [[a, ax, az], [b, bx, bz]] = [side[i - 1]!, side[i]!];
-      const [a0, a1, b0, b1] = [[a[0] + ax, a[1], a[2] + az], [a[0] - ax, a[1], a[2] - az], [b[0] + bx, b[1], b[2] + bz], [b[0] - bx, b[1], b[2] - bz]];
-      into.push(...a0!, ...a1!, ...b0!, ...b0!, ...a1!, ...b1!);
-    }
-  };
-  const mesh = (at: number[], m: THREE.Material) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
-    g.computeVertexNormals();
-    return new THREE.Mesh(g, m);
-  };
-  const lanes: P3[][] = [];
-  for (const [kind, width, color, opacity] of [[1, 1.7, 0xc98a3a, 0.5], [0, 2.8, 0xffb45c, 0.8]] as const) {
-    const at: number[] = [];
-    for (const line of city.roads[kind]!) {
-      const v = fine(points(line), 45).map(([x, y]): P3 => [X(x), ground(x, y) + 0.8, Z(y)]);
-      ribbon(v, width, at);
-      if (v.length > 12) lanes.push(v);
-    }
-    r.scene.add(mesh(at, melt(new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false }), NEAR, FAR, WIDE)));
-  }
-
-  /* ---------- Buildings, with some of the lights on ---------- */
-  const walls: number[] = [];
-  const roofs: number[] = [];
-  for (const tower of city.towers) {
-    const v = points(tower, 1);
-    const [x0, y0] = v[0]!;
-    const low = ground(x0, y0) - 0.6;
-    const high = low + 0.6 + tower[0]! * TOWER;
-    const at = v.map(([x, y]) => new THREE.Vector2(X(x), Z(y)));
-    for (let i = 0; i < at.length; i++) {
-      const [a, b] = [at[i]!, at[(i + 1) % at.length]!];
-      walls.push(a.x, low, a.y, b.x, low, b.y, b.x, high, b.y, a.x, low, a.y, b.x, high, b.y, a.x, high, a.y);
-    }
-    for (const f of THREE.ShapeUtils.triangulateShape(at, [])) for (const i of f) roofs.push(at[i]!.x, high, at[i]!.y);
-  }
-  const lights = (s: any) => {
-    s.fragmentShader = s.fragmentShader.replace(
-      "#include <emissivemap_fragment>",
-      `#include <emissivemap_fragment>
-vec3 face = normalize(cross(dFdx(vAt), dFdy(vAt)));
-vec2 pane = vec2(dot(vAt.xz, normalize(vec2(-face.z, face.x) + 1e-5)) / .95, vAt.y / .95);
-vec2 id = floor(pane);
-float lit = step(.66, fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453));
-vec2 edge = step(vec2(.18, .24), fract(pane)) * step(fract(pane), vec2(.82, .8));
-// Far off, the panes blend into one warm wall instead of sparkling.
-float close = clamp(1.5 - max(fwidth(pane.x), fwidth(pane.y)) * 1.6, 0., 1.);
-totalEmissiveRadiance += vec3(1., .62, .26) * mix(.085, lit * edge.x * edge.y * .95, close) * step(abs(face.y), .5);`,
-    );
-  };
-  r.scene.add(mesh(walls, melt(new THREE.MeshStandardMaterial({ color: 0x2b323c, roughness: 0.7, side: THREE.DoubleSide }), NEAR, FAR, WIDE, lights)));
-  r.scene.add(mesh(roofs, melt(new THREE.MeshStandardMaterial({ color: 0x3f4854, roughness: 0.8, side: THREE.DoubleSide }), NEAR, FAR, WIDE)));
+export default async function (stage: Stage, choose: (values: Record<string, unknown>) => void): Promise<Lab> {
+  const record = await records.load("pittsburgh");
+  const r = room(stage, { fov: 26, sway: 2.5, rise: [4, 75], weather: EVENING, zoom: [0.25, 1.6], offset: (narrow) => (narrow ? [0, -0.04] : [0.01, 0]) });
+  const light = r.detail === "light";
+  const air = r.air!;
+  openAir(r);
+  const pgh = await city(record, { light, origin: [record.wide / 2, record.tall / 2] });
+  const { position: zero } = pgh.group;
+  r.scene.add(pgh.group);
+  const sky = evening(r, 24_000);
 
   /* ---------- Bridges ---------- */
-  const deckAt: number[] = [];
-  const owner: number[] = [];
-  const tops: THREE.Vector3[] = [];
-  const level = 12.2 * LIFT;
-  city.bridges.forEach((b: Bridge, n) => {
-    const line = fine(points(b.deck), 30);
-    const [first, last] = [line[0]!, line.at(-1)!];
-    const [h0, h1] = [ground(...first), ground(...last)];
-    const long = b.long > 150;
-    const v = line.map(([x, y], i): P3 => [X(x), Math.max(ground(x, y) + 1.1, mix(h0, h1, i / (line.length - 1)) + 1.1, long ? level + 2.4 : 0), Z(y)]);
-    ribbon(v, long ? 3.6 : 3, deckAt);
-    if (long) {
-      // The long ones get an arch, as most of them have.
-      const size = v.length;
-      for (const side of [-1.5, 1.5]) {
-        const arch = v.map((q, i): P3 => {
-          const [a, c] = [v[Math.max(0, i - 1)]!, v[Math.min(size - 1, i + 1)]!];
-          const m = Math.hypot(c[0] - a[0], c[2] - a[2]) || 1;
-          return [q[0] - ((c[2] - a[2]) / m) * side, q[1] + Math.sin((i / (size - 1)) * Math.PI) * Math.min(7, b.long * 0.016), q[2] + ((c[0] - a[0]) / m) * side];
-        });
-        ribbon(arch, 0.7, deckAt);
-        const top = arch.flatMap((q, i) => (i % 2 ? [q, [q[0], v[i]![1], q[2]] as P3] : []));
-        for (let i = 1; i < top.length; i += 2) {
-          const [a, c] = [top[i - 1]!, top[i]!];
-          deckAt.push(a[0] - 0.12, a[1], a[2], a[0] + 0.12, a[1], a[2], c[0], c[1], c[2]);
-        }
-      }
-    }
-    while (owner.length < deckAt.length / 3) owner.push(n);
-    const mid = v[Math.floor(v.length / 2)]!;
-    tops.push(V(mid[0], mid[1], mid[2]));
-  });
-  const decks = new THREE.BufferGeometry();
-  decks.setAttribute("position", new THREE.Float32BufferAttribute(deckAt, 3));
-  const tint = new THREE.BufferAttribute(new Float32Array(deckAt.length), 3);
-  decks.setAttribute("color", tint);
-  r.scene.add(new THREE.Mesh(decks, melt(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false }), NEAR, FAR, WIDE)));
-
-  const n = city.bridges.length;
-  const column = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true).translate(0, 0.5, 0);
-  const beams = new THREE.InstancedMesh(
-    column,
-    melt(new THREE.MeshBasicMaterial({ map: beam(), color: 0xff4a2a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), NEAR, FAR, WIDE),
-    n,
-  );
-  beams.frustumCulled = false;
-  r.scene.add(beams);
-
-  const now = new Float32Array(n);
-  const height = new Float32Array(n);
-  const paint = () => {
-    const c = new THREE.Color();
-    for (let i = 0; i < owner.length; i++) {
-      const k = owner[i]!;
-      c.copy(PASS).lerp(FAIL, now[k]!);
-      tint.setXYZ(i, c.r, c.g, c.b);
-    }
-    tint.needsUpdate = true;
-    const m = new THREE.Matrix4();
-    for (let k = 0; k < n; k++) {
-      const t = tops[k]!;
-      m.makeScale(0.75, Math.max(0.001, height[k]!), 0.75).setPosition(t.x, t.y, t.z);
-      beams.setMatrixAt(k, m);
-    }
-    beams.instanceMatrix.needsUpdate = true;
-  };
+  const all: Bridge[] = [...record.bridges, ...UNRATED];
+  const index = new Map(all.map((b, i) => [b.id, i]));
+  const spans = await cityBridges(all, { ground: pgh.survey.bed });
+  const paintwork = spans.dress(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.15 }), light ? 1.3 : 1);
+  const view = new THREE.Vector4();
+  for (const some of spans.squares(1700)) {
+    const steel = new THREE.Mesh(some, paintwork);
+    steel.castShadow = steel.receiveShadow = true;
+    steel.onBeforeRender = (renderer) => spans.resize(renderer.getViewport(view).w);
+    mirrored(steel);
+    pgh.group.add(steel);
+  }
+  const tops = spans.tops.map(([x, y, z]) => V(x, y, z).add(zero));
 
   /* ---------- Traffic ---------- */
-  const COUNT = r.narrow() ? 90 : 220;
-  const cars = new Float32Array(COUNT * 3);
-  const shade = new Float32Array(COUNT * 3);
-  const trips = Array.from({ length: COUNT }, (_, i) => {
-    const lane = lanes[(i * 37) % lanes.length]!;
-    const back = i % 2 === 1;
-    shade.set(back ? [1, 0.16, 0.08] : [1, 0.93, 0.78], i * 3);
-    return { lane, back, at: (i * 0.6180339) % 1, pace: 0.55 + ((i * 7) % 10) / 16 };
-  });
-  const traffic = new THREE.BufferGeometry();
-  const where = new THREE.BufferAttribute(cars, 3);
-  traffic.setAttribute("position", where);
-  traffic.setAttribute("color", new THREE.BufferAttribute(shade, 3));
-  const flow = new THREE.Points(traffic, melt(new THREE.PointsMaterial({ size: 1.7, vertexColors: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }), NEAR, FAR, WIDE));
-  flow.frustumCulled = false;
-  r.scene.add(flow);
-  const drive = (s: number) => {
-    tide.value += s;
-    trips.forEach((t, i) => {
-      t.at = (t.at + (s * t.pace) / t.lane.length) % 1;
-      const f = (t.back ? 1 - t.at : t.at) * (t.lane.length - 1);
-      const [a, b] = [t.lane[Math.floor(f)]!, t.lane[Math.min(t.lane.length - 1, Math.floor(f) + 1)]!];
-      const [dx, dz] = [b[0] - a[0], b[2] - a[2]];
-      const m = Math.hypot(dx, dz) || 1;
-      const off = t.back ? 0.6 : -0.6;
-      where.setXYZ(i, mix(a[0], b[0], f % 1) - (dz / m) * off, mix(a[1], b[1], f % 1) + 0.6, mix(a[2], b[2], f % 1) + (dx / m) * off);
-    });
-    where.needsUpdate = true;
+  const lanes: Lane[] = pgh.survey.ways.filter((w) => w.cars).map((w) => ({ line: fine(w.line, 20).map(([x, y]) => [x, pgh.survey.land(x, y) + 0.12, -y] as const), cars: w.cars, lanes: w.lanes }));
+  const first = lanes.length;
+  all.forEach((b, k) => lanes.push({ line: spans.roads[k]!.map(([x, y, z]) => [x, y + 0.05, z] as const), cars: b.cars, lanes: b.cars > 24_000 ? 4 : 2 }));
+  const flow = traffic(lanes, light ? 700 : 2600);
+  pgh.group.add(...flow.parts);
+
+  /* ---------- A shaft of light over each refused bridge ---------- */
+  const n = record.bridges.length;
+  const shafts = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(1, 1, 1, 12, 1, true).translate(0, 0.5, 0),
+    new THREE.MeshBasicMaterial({ map: beam(), color: "#ff3a1c", transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
+    n,
+  );
+  shafts.frustumCulled = false;
+  shafts.renderOrder = 4;
+  r.scene.add(shafts);
+
+  /* ---------- The truck ---------- */
+  const mixer = await slowly(mixerParts({ detail: light ? "light" : "middle", pose: { lights: true } }));
+  mixer.group.visible = false;
+  r.scene.add(mixer.group);
+  let route: Route | undefined;
+  let gone = 0;
+  const way = V(0, 0, 0);
+  const rolling = { distance: 0, drum: 0 };
+  const drive = (seconds: number) => {
+    if (!route) return;
+    if (!route.waits) gone = (gone + PACE * seconds) % route.long;
+    let k = 1;
+    while (k < route.far.length - 1 && route.far[k]! < gone) k++;
+    const a = route.at[k - 1]!;
+    way.copy(route.at[k]!).sub(a).normalize();
+    const { position, rotation } = mixer.group;
+    position.copy(a).addScaledVector(way, gone - route.far[k - 1]!);
+    // In the right lane.
+    position.x -= way.z * 2;
+    position.z += way.x * 2;
+    rotation.set(-Math.asin(clamp(way.y, -1, 1)), Math.atan2(way.x, way.z), 0, "YXZ");
+    rolling.distance = gone;
+    rolling.drum = gone * 0.09;
+    mixer.set(rolling);
   };
-  drive(0);
-  r.always(drive);
+
+  /* ---------- Where to look from ---------- */
+  const home = (): Look => (r.narrow() ? { at: pgh.at(3750, 2850, 40), distance: 6900, turn: -86, rise: 22 } : { at: pgh.at(3800, 2900, 60), distance: 4300, turn: -86, rise: 9.5 });
+  const spot = (l: Look) => l.at.clone().add(V(Math.sin(l.turn * DEG) * Math.cos(l.rise * DEG), Math.sin(l.rise * DEG), Math.cos(l.turn * DEG) * Math.cos(l.rise * DEG)).multiplyScalar(l.distance));
+  /** How much of the way from the camera to its subject lies in a hill or a building. */
+  const hidden = (l: Look) => {
+    const eye = spot(l);
+    let hits = 0;
+    for (let k = 0; k < 24; k++) {
+      const p = eye.clone().lerp(l.at, k / 26);
+      if (pgh.roof(p.x - zero.x, zero.z - p.z) + 3 > p.y - zero.y) hits++;
+    }
+    return hits;
+  };
+  const sunny = (turn: number) => Math.sin(turn * DEG) * air.sunward.x + Math.cos(turn * DEG) * air.sunward.z;
+  /** The first of some views that nothing stands in, or the clearest. */
+  const best = (views: Look[]) => views.map((l, i) => [l, hidden(l) * 3 + i * 0.5 - sunny(l.turn) * 2] as const).sort((a, b) => a[1] - b[1])[0]![0];
+  const visitOf = (i: number): { route: Route; look: Look } => {
+    const line = spans.roads[i]!.map(([x, y, z]) => V(x, y, z).add(zero));
+    const waits = !!scene.over[all[i]!.id];
+    // It drives with the sun behind it, so that what lies ahead is lit.
+    const back = line.at(-1)!.clone().sub(line[0]!).dot(air.sunward) > 0;
+    if (back) line.reverse();
+    const lengths = (v: THREE.Vector3[]) => v.reduce<number[]>((far, p, k) => [...far, k ? far[k - 1]! + p.distanceTo(v[k - 1]!) : 0], []);
+    const far = lengths(line);
+    const long = far.at(-1)!;
+    // Only the stretch in view, so that it is never long until the truck comes by again.
+    const mid = far[line.reduce((near, p, k) => (p.distanceTo(tops[i]!) < line[near]!.distanceTo(tops[i]!) ? k : near), 0)]!;
+    const distance = clamp(long * 0.5, 120, 250);
+    const some = line.filter((_, k) => Math.abs(far[k]! - mid) <= distance * 0.62);
+    const at = some.length > 1 ? some : line;
+    const along = Math.atan2(at.at(-1)!.x - at[0]!.x, at.at(-1)!.z - at[0]!.z) / DEG;
+    const own = lengths(at);
+    return {
+      route: { at, far: own, long: own.at(-1)!, waits, back },
+      look: best(
+        [62, -62, 118, -118, 40, -40].flatMap((off) => [10, 20].map((rise) => ({ at: tops[i]!.clone().add(V(0, distance * 0.02, 0)), distance: distance * (r.narrow() ? 1.3 : 1), turn: along + off, rise }))),
+      ),
+    };
+  };
+  const cast = (at: THREE.Vector3, half: number) => {
+    air.sun.shadow.normalBias = half / 900;
+    air.shadowAt(at.x, at.y, at.z, half);
+    // From afar nothing that moves is large enough for its shadow to show.
+    air.sun.shadow.autoUpdate = half < 1000;
+    air.sun.shadow.needsUpdate = true;
+  };
+  /** Shadows fade out, and in again over another part of the city. */
+  const shade = (at: THREE.Vector3, half: number) => {
+    let moved = false;
+    r.move("shade", 800, (t) => {
+      if (!moved && t >= 0.5) {
+        moved = true;
+        cast(at, half);
+      }
+      air.sun.shadow.intensity = Math.abs(1 - 2 * t);
+    });
+  };
 
   /* ---------- What the engine said ---------- */
-  const index = new Map(city.bridges.map((b, i) => [b.id, i]));
-  const home = (): Look => (r.narrow() ? { at: V(-28, 4, 12), distance: 560, turn: -52, rise: 38 } : { at: V(-6, 0, 12), distance: 440, turn: -54, rise: 25 });
-  let scene: { at: string; over: Record<string, number> } = { at: "", over: {} };
+  const [now, high] = [new Float32Array(n), new Float32Array(n)];
+  /** 0 over the city, 1 beside a bridge, where the shafts would only stand in the way. */
+  let beside = 0;
+  const m = new THREE.Matrix4();
+  let scene: Scene = { at: "", over: {} };
   let hovered = -1;
-  const label = (i: number, cls = ""): Pin => {
-    const b = city.bridges[i]!;
-    const over = scene.over[b.id];
-    return { at: tops[i]!.clone().setY(tops[i]!.y + (over ? height[i]! * 0.55 : 3)), html: `<b>${b.name.replaceAll("&", "&amp;")}</b><i>${over ? `${over.toLocaleString("en-US")} lb over` : "clear"}</i>`, cls: `${over ? "no" : "go"} ${cls}` };
+  const paint = () => {
+    const wide = 8 * Math.max(1 - beside, 1e-3);
+    for (let i = 0; i < n; i++) {
+      spans.mark(i, STOP, now[i]! * mix(0.85, 0.5, beside), now[i]! * mix(0.75, 0.07, beside));
+      const t = tops[i]!;
+      shafts.setMatrixAt(i, m.makeScale(wide, Math.max(0.01, high[i]! * (1 - beside)), wide).setPosition(t.x, t.y, t.z));
+    }
+    shafts.instanceMatrix.needsUpdate = true;
   };
+  const label = (i: number, cls = ""): Pin => {
+    const b = all[i]!;
+    const over = scene.over[b.id];
+    const near = scene.at === b.id;
+    const at = tops[i]!.clone();
+    at.y += near ? (b.long > 200 ? 46 : 14) : over ? high[i]! * 0.7 : 40;
+    return {
+      at,
+      html: `<b>${b.name.replaceAll("&", "&amp;")}</b><i>${over ? `${over.toLocaleString("en-US")} lb over` : "clear"}</i>`,
+      cls: `${over ? "no" : "go"} ${cls}`,
+    };
+  };
+  const plain = (i: number) => /[a-z]/.test(all[i]!.name) && !/^(Ramp|Route|I-|Hov)/.test(all[i]!.name);
   const pins = () => {
     const chosen = scene.at ? [index.get(scene.at)!] : [];
     if (hovered >= 0 && !chosen.includes(hovered)) chosen.push(hovered);
-    if (!scene.at)
-      for (const [id] of Object.entries(scene.over)
-        .filter(([id]) => /[a-z]/.test(city.bridges[index.get(id)!]!.name) && !/^(Ramp|Route|I-)/.test(city.bridges[index.get(id)!]!.name))
-        .sort((a, b) => city.bridges[index.get(b[0])!]!.long - city.bridges[index.get(a[0])!]!.long)
-        .slice(0, r.narrow() ? 3 : 5)) {
-        const i = index.get(id)!;
-        if (!chosen.includes(i)) chosen.push(i);
-      }
-    r.pins(chosen.map((i) => label(i, scene.at === city.bridges[i]!.id || i === hovered ? "at" : "")));
+    if (!scene.at) {
+      const long = Object.keys(scene.over).map((id) => index.get(id)!).filter(plain).sort((a, b) => all[b]!.long - all[a]!.long);
+      // Two decks of one crossing share a label.
+      const names = new Set(chosen.map((i) => all[i]!.name));
+      for (const i of long.slice(0, 6)) if (!names.has(all[i]!.name) && names.add(all[i]!.name)) chosen.push(i);
+    }
+    r.pins(chosen.map((i) => label(i, scene.at === all[i]!.id || i === hovered ? "at" : "")));
   };
-  r.pick(() => tops, 26, (i) => choose({ at: scene.at === city.bridges[i]!.id ? "" : city.bridges[i]!.id }), (i) => {
+  const rated = tops.slice(0, n);
+  r.pick(() => rated, 26, (i) => choose({ at: scene.at === all[i]!.id ? "" : all[i]!.id }), (i) => {
     hovered = i;
     pins();
   });
+
+  r.always((s) => {
+    pgh.flow(s);
+    sky.drift(s);
+    flow.step(s);
+    drive(s);
+  });
+  const whole = pgh.at(4200, 2900);
   r.go(home(), true);
+  cast(whole, 2700);
   paint();
   await r.start();
 
+  const FLIGHT = 2600;
+  /** Lets go of what was made finer round the last place. */
+  let leave: (() => void) | undefined;
+  let trip = 0;
+  const visit = async (from: string) => {
+    const mine = ++trip;
+    const i = index.get(scene.at);
+    const to = i === undefined ? undefined : visitOf(i);
+    const was = beside;
+    r.move("beside", 600, (t) => {
+      beside = mix(was, to ? 1 : 0, smooth(t));
+      paint();
+    });
+    /** Puts the truck and the cars where the camera goes. */
+    const settle = () => {
+      mixer.group.visible = !!to;
+      route = to?.route;
+      if (!to) {
+        flow.hold(-1, false);
+        return flow.near(0, 0, 0, r.still);
+      }
+      gone = to.route.long * (to.route.waits || r.still ? 0.4 : 0.3);
+      flow.hold(first + i!, to.route.back);
+      flow.near(to.look.at.x - zero.x, zero.z - to.look.at.z, 1100, r.still);
+      drive(0);
+    };
+    // Seen from over the city a truck is less than a dot, so it can be there at once. From beside another bridge it waits
+    // until that one is out of view.
+    const at = { settle: !from ? 0 : to ? 0.45 : 0.6, shade: to ? 0.45 : 0.3, leave: 0.7 };
+    const old = leave;
+    leave = undefined;
+    const jobs: [number, () => void][] = [
+      [at.settle, settle],
+      [at.shade, () => (to ? shade(to.look.at, clamp(all[i!]!.long * 0.6, 170, 340)) : shade(whole, 2700))],
+      [at.leave, () => old?.()],
+    ];
+    r.go(to?.look ?? home(), false, FLIGHT);
+    // One that a newer trip cuts short is finished first, so that nothing is left half done.
+    unfinished();
+    unfinished = () => {
+      for (const [, job] of jobs.splice(0)) job();
+    };
+    r.move("trip", FLIGHT, (t) => {
+      for (let k = 0; k < jobs.length; k++) if (t >= jobs[k]![0]) jobs.splice(k--, 1)[0]![1]();
+    });
+    if (!to) return;
+    const done = await pgh.close(to.look.at.x - zero.x, zero.z - to.look.at.z, 620);
+    if (mine !== trip) return done();
+    leave = done;
+    r.poke();
+  };
+  let unfinished = () => {};
+
   return {
-    update(next) {
-      const moved = next.at !== scene.at;
+    update(next: Scene) {
+      const held = !!scene.over[next.at] !== !!next.over[next.at];
+      const moved = next.at !== scene.at || (held && !!next.at);
+      const was = scene.at;
       scene = next;
-      const from = [now.slice(), height.slice()];
-      const to = city.bridges.map((b) => (scene.over[b.id] ? 1 : 0));
-      const tall = city.bridges.map((b) => (scene.over[b.id] ? 6 + Math.min(46, scene.over[b.id]! / 900) : 0));
+      if (moved) void visit(was);
+      const from = [now.slice(), high.slice()];
+      const to = record.bridges.map((b) => (scene.over[b.id] ? 1 : 0));
+      const tall = record.bridges.map((b) => (scene.over[b.id] ? 90 + Math.min(300, scene.over[b.id]! / 110) : 0));
       r.move("verdicts", 520, (t) => {
         for (let k = 0; k < n; k++) {
-          now[k] = mix(from[0]![k]!, to[k]!, t);
-          height[k] = mix(from[1]![k]!, tall[k]!, 1 - (1 - t) ** 3);
+          now[k] = mix(from[0]![k]!, to[k]!, smooth(t));
+          high[k] = mix(from[1]![k]!, tall[k]!, 1 - (1 - t) ** 3);
         }
         paint();
         if (t === 1) pins();
       });
-      if (moved) {
-        const i = index.get(scene.at);
-        r.go(i === undefined ? home() : { at: tops[i]!.clone(), distance: r.narrow() ? 190 : 170, turn: -38, rise: 24 });
-      }
     },
   };
 }

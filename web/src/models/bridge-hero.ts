@@ -11,15 +11,16 @@
  * nomination; HAER photographs PA,2-PITBU,58; the elevation at pghbridges.com/pittsburghW/0584-4476/smithfield.htm.
  */
 import * as THREE from "three";
-import { Fab, live, type LivePose, masonry, type Mirrored, paving, river, steel, type V } from "./bridge-mesh";
+import { Fab, ishape, live, type LivePose, masonry, type Mirrored, paving, river, steel, type V } from "./bridge-mesh";
 import type { Plane } from "./bridge-plane";
 import { ABUTMENT, drawApproach, drawMiddle, drawPortal, drawPosts } from "./bridge-portal";
-import { standIn } from "./bridge-standin";
+import { MASS, MIXER, makeMixer } from "./mixer";
 import { REACH, roadAt, shareAt, SMITHFIELD as S, SPAN, trussLine } from "./bridge-smithfield";
 import { Solver } from "./bridge-solve";
 import { lay, plainPier, riverPier } from "./bridge-stone";
 import { COAT, drawFloor, drawJoints, drawLamps, drawPaving, drawPlain, drawRails, drawTruss, drawWind, EDGE, grips, JOINT } from "./bridge-truss";
 import { grime, gravelNormal } from "./kit";
+import { atOnce } from "./slowly";
 
 export { SECTIONS, SMITHFIELD, shareAt, trussLine } from "./bridge-smithfield";
 
@@ -42,10 +43,25 @@ export interface Hero {
   dispose(): void;
 }
 
+/** What lies past the abutments: the road goes on at its grade, over piers, then on a walled ramp to the street. */
+export interface Bank {
+  /** Piers past the abutment, and the far end of the ramp, as distances from the middle pier. The ramp starts at the last pier. */
+  piers: readonly number[];
+  end: number;
+}
+export interface Banks {
+  /** At -x and at +x. */
+  south: Bank;
+  north: Bank;
+  /** Height of the ground at x, m above the river's pool. */
+  ground(x: number): number;
+}
+
 const STONE = "#8b8272";
 const bay = (p: 0 | 1, side: number) => (S.lines[p] + S.lines[p + 1]!) / 2 + side * 1.65;
 
-export function makeSmithfield(o: { detail?: "full" | "light"; water?: boolean } = {}): Hero {
+/** The bridge a part at a time, for `slowly`. */
+export function* smithfielding(o: { detail?: "full" | "light"; water?: boolean; banks?: Banks } = {}): Generator<void, Hero> {
   const full = o.detail !== "light";
   const lines = S.lines.map((z) => trussLine(z));
   const planes = lines.map((l) => l.plane);
@@ -70,24 +86,35 @@ export function makeSmithfield(o: { detail?: "full" | "light"; water?: boolean }
     const f = new Fab(true, full ? 1 << 18 : 1 << 13);
     if (full) {
       f.thin = new Fab(true, 1 << 16);
-      lines.forEach((_, p) => drawTruss(f, g, lines, p, q));
+      for (const p of lines.keys()) {
+        drawTruss(f, g, lines, p, q);
+        yield;
+      }
       for (const p of [0, 1]) drawWind(f, g, lines, p, q);
+      yield;
       drawFloor(f, g, q);
+      yield;
       drawRails(f, g, (q - 1) * SPAN + JOINT, q * SPAN - JOINT);
       drawLamps(f, globes, g, lines, q);
+      yield;
     } else {
       drawPlain(f, g, lines, q);
       plainFloor(f, g, (q - 1) * SPAN, q * SPAN);
     }
     add(f, painted, `span ${q + 1}`);
+    yield;
     if (f.thin) add(f.thin, thin, `lacing ${q + 1}`);
+    yield;
   }
   const ends = new Fab(true, full ? 1 << 17 : 1 << 12);
   ends.thin = full ? new Fab(true, 1 << 13) : null;
   const paves = new Fab(true, 1 << 14);
   const rock = new Fab(true, full ? 1 << 16 : 1 << 11);
+  const [from, to] = [-(o.banks?.south.end ?? REACH), o.banks?.north.end ?? REACH];
   for (const side of [-1, 1] as const) {
-    const [a, b] = side < 0 ? [-REACH, -SPAN - JOINT] : [SPAN + JOINT, REACH];
+    const [a, b] = side < 0 ? [from, -SPAN - JOINT] : [SPAN + JOINT, to];
+    if (o.banks) carryOn(ends, rock, g, side, side < 0 ? o.banks.south : o.banks.north, o.banks.ground);
+    yield;
     if (full) {
       drawPortal(ends, globes, g, side * SPAN, side);
       drawApproach(ends, g, side);
@@ -97,6 +124,7 @@ export function makeSmithfield(o: { detail?: "full" | "light"; water?: boolean }
       plainFloor(ends, g, a, b);
     }
     drawPaving(paves, g, a, b);
+    yield;
   }
   for (const q of [0, 1]) drawPaving(paves, g, (q - 1) * SPAN + JOINT, q * SPAN - JOINT);
   if (full) {
@@ -106,7 +134,9 @@ export function makeSmithfield(o: { detail?: "full" | "light"; water?: boolean }
   lines.forEach((line, p) =>
     drawPosts(ends, g, p, line.is.leg, line.plane.members, line.feet, (i) => g.node(p, i), [0, 1, 2].map((k) => g.node(p, k === 0 ? line.floor[0]![0]! : line.floor[k - 1]!.at(-1)!))),
   );
+  yield;
   add(ends, painted, "portals and approaches");
+  yield;
   if (ends.thin) add(ends.thin, thin, "lacing on the approaches");
   add(paves, paved, "road");
   if (globes.n) {
@@ -120,6 +150,7 @@ export function makeSmithfield(o: { detail?: "full" | "light"; water?: boolean }
   for (const [k, x] of [-SPAN, 0, SPAN].entries()) {
     if (full) lay(rock, { ...base, plan: riverPier(thick, long), x, seed: 11 + k });
     else block(rock, x, thick / 2 + 0.25, long / 2 + 0.6, -1.2, top);
+    yield;
   }
   for (const side of [-1, 1]) {
     const x = side * (SPAN + S.approach + S.abutment / 2);
@@ -129,6 +160,7 @@ export function makeSmithfield(o: { detail?: "full" | "light"; water?: boolean }
       block(rock, x + side * 0.55, S.abutment / 2 - 0.6, EDGE + 0.2, ABUTMENT - 0.1, roadAt(x) - S.slab);
     } else block(rock, x, S.abutment / 2, EDGE + 0.4, -1.2, roadAt(x) - S.slab);
   }
+  yield;
   add(rock, stone, "masonry", false);
 
   // The river, with its piers in it.
@@ -150,7 +182,7 @@ export function makeSmithfield(o: { detail?: "full" | "light"; water?: boolean }
   return {
     group,
     planes,
-    roadway: { from: -REACH, to: REACH, height: roadAt, lanes: [bay(0, -1), bay(0, 1), bay(1, -1), bay(1, 1)] },
+    roadway: { from, to, height: roadAt, lanes: [bay(0, -1), bay(0, 1), bay(1, -1), bay(1, 1)] },
     share: shareAt,
     dip(x, z) {
       if (!seen.length || Math.abs(x) >= SPAN) return 0;
@@ -172,6 +204,34 @@ export function makeSmithfield(o: { detail?: "full" | "light"; water?: boolean }
   };
 }
 
+/** Plate girders from pier to pier past the abutment, and the ramp. */
+function carryOn(f: Fab, rock: Fab, g: ReturnType<typeof grips>, side: 1 | -1, bank: Bank, ground: (x: number) => number) {
+  g.still(f);
+  const deep = 1.42;
+  const under = (x: number) => roadAt(x) - S.slab;
+  let last = side * REACH;
+  for (const p of bank.piers) {
+    const x = side * p;
+    const [a, b] = [last + side * 0.1, x - side * 0.1];
+    f.paint(COAT.floor, { rust: 0.45, dust: 0.15 }).rivets(null);
+    for (const z of [-EDGE + 0.12, -7.6, -5.2, -2.4, 0.2, 2.8, 5.4, 7.7, EDGE - 0.12]) f.bar(ishape(deep, 0.36, 0.014, 0.03), [a, under(a) - deep / 2, z], [b, under(b) - deep / 2, z], [0, 1, 0], { ends: true });
+    for (let k = 1; k < 6; k++) f.beam([a + ((b - a) * k) / 6, under(a + ((b - a) * k) / 6) - deep / 2, -EDGE + 0.2], [a + ((b - a) * k) / 6, under(a + ((b - a) * k) / 6) - deep / 2, EDGE - 0.2], 0.2, 0.7);
+    block(rock, x, 0.95, EDGE - 1, ground(x) - 1.5, under(x) - deep - 0.03);
+    last = x;
+  }
+  // The ramp: a wall on either side and one across its foot, a course of stone wider under the sidewalk.
+  rock.rivets(null).paint(STONE, { rust: 0.5, dust: 0.3 });
+  rock.hold = null;
+  const n = Math.max(2, Math.ceil(Math.abs(side * bank.end - last) / 8));
+  const at = (k: number) => last + ((side * bank.end - last) * k) / n;
+  rock.block(last - 0.3, last + 0.3, ground(last) - 1.5, under(last), -EDGE + 0.1, EDGE - 0.1);
+  for (let k = 0; k < n; k++) for (const z of [-1, 1]) {
+    const [p, q] = z * side > 0 ? [at(k), at(k + 1)] : [at(k + 1), at(k)];
+    const w = z * (EDGE - 0.1);
+    rock.quad([p, ground(p) - 1.5, w], [q, ground(q) - 1.5, w], [q, under(q) + 0.12, w], [p, under(p) + 0.12, w], [0, 0, z]);
+  }
+}
+
 /** Floor, kerbs and railings from far off. */
 function plainFloor(f: Fab, g: ReturnType<typeof grips>, a: number, b: number) {
   g.floor(f);
@@ -184,7 +244,10 @@ function plainFloor(f: Fab, g: ReturnType<typeof grips>, a: number, b: number) {
     for (const z of [-EDGE, EDGE]) f.beam(at(x0, -0.35, z), at(x1, -0.35, z), 0.12, 0.62);
     for (const z of S.lines) f.beam(at(x0, -0.8, z), at(x1, -0.8, z), 0.3, 1.0);
     f.paint(COAT.rail);
-    for (const z of S.lines) f.beam(at(x0, 0.4, z), at(x1, 0.4, z), S.kerb * 2, 0.8);
+    for (const z of S.lines) {
+      f.beam(at(x0, 0.03, z), at(x1, 0.03, z), S.kerb * 2, 0.06);
+      for (const side of [-1, 1]) f.beam(at(x0, 0.4, z + side * (S.kerb - 0.06)), at(x1, 0.4, z + side * (S.kerb - 0.06)), 0.12, 0.8);
+    }
     for (const z of [-EDGE + 0.12, EDGE - 0.12]) for (const h of [0.35, 1.25]) f.beam(at(x0, h, z), at(x1, h, z), 0.06, 0.09);
   }
 }
@@ -215,7 +278,7 @@ function block(f: Fab, x: number, hx: number, hz: number, y0: number, y1: number
 export function exhibit(option: string) {
   const has = (w: string) => option.split(/[ ,]+/).includes(w);
   const t0 = performance.now();
-  const hero = makeSmithfield({ detail: has("light") ? "light" : "full", water: !has("dry") });
+  const hero = atOnce(smithfielding({ detail: has("light") ? "light" : "full", water: !has("dry") }));
   console.log(`studio: built in ${(performance.now() - t0).toFixed(0)} ms`);
   const object = new THREE.Group();
   object.add(hero.group);
@@ -237,8 +300,12 @@ export function exhibit(option: string) {
     bank.receiveShadow = true;
     object.add(bank);
   }
-  const truck = standIn();
+  const truck = makeMixer({ detail: has("near") ? "full" : "light" });
+  truck.set({ load: 8.4 });
   object.add(truck.group);
+  // Ahead of the truck's origin, m, and what each axle carries, kg: a loaded mixer standing level.
+  const gross = MASS.empty + MASS.load;
+  const axles = [[MIXER.steerZ, 0.25], [MIXER.pusherZ, 0.175], [MIXER.driveZ[0], 0.2875], [MIXER.driveZ[1], 0.2875]].map(([z, share]) => [z!, share! * gross] as const);
   const solver = new Solver(hero.planes[0]!);
   const lane = hero.roadway.lanes[1]!;
   const share = hero.share(lane);
@@ -257,12 +324,17 @@ export function exhibit(option: string) {
           load.push(Float64Array.from(members, (_, e) => Math.sin(e * 0.7 + t)));
           continue;
         }
-        const a = solver.solve(solver.live(truck.axles.map(([dx, kg]) => [x + dx, kg * k])));
+        const a = solver.solve(solver.live(axles.map(([dx, kg]) => [x + dx, kg * k])));
         move.push(Float64Array.from(hero.planes[0]!.nodes, (_, i) => a.move[i * 3 + 1]!));
         load.push(Float64Array.from(hero.planes[0]!.members, (m, e) => Math.max(-1, Math.min(1, a.force[e]! / m.area / 12e6))));
       }
       hero.set({ move, load, scale: has("bend") ? 90 : 1, show: has("loads") ? 1 : 0, flow: t * 0.7 });
-      truck.place(x, lane, (d) => hero.roadway.height(d) + hero.dip(d, lane));
+      const road = (d: number) => hero.roadway.height(d) + hero.dip(d, lane);
+      const [front, back] = [road(x + MIXER.steerZ), road(x + MIXER.driveZ[1])];
+      const slope = (front - back) / (MIXER.steerZ - MIXER.driveZ[1]);
+      truck.group.position.set(x, back - MIXER.driveZ[1] * slope, lane);
+      truck.group.rotation.set(-Math.atan(slope), Math.PI / 2, 0, "YXZ");
+      truck.set({ distance: x, drum: t * 0.4 });
     },
   };
 }

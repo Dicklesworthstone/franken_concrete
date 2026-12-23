@@ -8,7 +8,7 @@ import { DECK, FORM, FORMS, FRAME, TOWER, WALK } from "./building-size";
 import { DOORS } from "./building-frame";
 import { HIGH, at, faces, ply, timber, zinc } from "./building-forms";
 import { member, rect, sides, slab } from "./crane-steel";
-import { repeat, weld } from "./crane-weld";
+import { repeat, welding } from "./crane-weld";
 
 const [L, W] = [FRAME.length / 2, FRAME.width / 2];
 const { core } = FRAME;
@@ -52,7 +52,7 @@ function barrier(fine: boolean): THREE.Group {
 }
 
 /** Edge form, platform and barriers of the deck being poured. All of it stands outside the slab's edge. */
-export function platform(parent: THREE.Object3D, fine: boolean) {
+export function* platform(parent: THREE.Object3D, fine: boolean) {
   const still = new THREE.Group();
   const [board, stick, steel] = [ply(), timber(), zinc()];
   const walk = FORMS.walk;
@@ -107,7 +107,7 @@ export function platform(parent: THREE.Object3D, fine: boolean) {
       fences.push(at(mx, WALK, mz, turn).multiply(new THREE.Matrix4().makeScale(next - s - 0.05, 1, 1)));
     });
   }
-  parent.add(weld(still, HIGH));
+  parent.add(yield* welding(still, HIGH));
 
   const post = new THREE.Group();
   member(post, steel, rect(0.045, 0.045), v3(0, -0.24, 0), v3(0, HIGH_RAIL + 0.05, 0), v3(1, 0, 0));
@@ -115,7 +115,7 @@ export function platform(parent: THREE.Object3D, fine: boolean) {
     slab(post, steel, 0.12, 0.16, 0.012, 0, -0.14, -0.03);
     for (const h of [0.3, HIGH_RAIL * 0.62, HIGH_RAIL - 0.03]) slab(post, steel, 0.075, 0.04, 0.05, 0, h, -0.02);
   }
-  repeat(weld(post, HIGH), posts, parent);
+  repeat(yield* welding(post, HIGH), posts, parent);
   const arm = new THREE.Group();
   member(arm, stick, rect(0.08, 0.2), v3(0, WALK - 0.141, -1.7), v3(0, WALK - 0.141, walk), v3(0, 1, 0));
   if (fine) {
@@ -124,12 +124,12 @@ export function platform(parent: THREE.Object3D, fine: boolean) {
     slab(arm, steel, 0.05, 0.3, 0.008, 0, DECK - 0.16, 0.071);
     slab(arm, steel, 0.05, 0.012, 0.34, 0, WALK + 0.006, 0.24);
   }
-  repeat(weld(arm, HIGH), arms, parent);
-  repeat(weld(barrier(fine), HIGH), fences, parent);
+  repeat(yield* welding(arm, HIGH), arms, parent);
+  repeat(yield* welding(barrier(fine), HIGH), fences, parent);
 }
 
 /** Posts, rails and toe boards round the finished floors, and rails across the open top of the core. */
-export function rails(parent: THREE.Object3D, fine: boolean) {
+export function* rails(parent: THREE.Object3D, fine: boolean) {
   const still = new THREE.Group();
   const [steel, stick] = [zinc(), timber()];
   const posts: THREE.Matrix4[] = [];
@@ -170,7 +170,7 @@ export function rails(parent: THREE.Object3D, fine: boolean) {
     cyl(post, steel, 0.009, 0.07, 0, -FRAME.slab - 0.05, -0.04, { seg: 4, open: true });
     for (const h of [0.58, 1.08]) faces(post, steel, "nt", 0.05, 0.07, 0.01, 0, h - 0.03, 0.026);
   }
-  repeat(weld(post, HIGH), posts, parent);
+  repeat(yield* welding(post, HIGH), posts, parent);
 
   // A hanging platform round the core's last lift, below its top.
   const { x0, x1, z0, z1, top } = core;
@@ -199,7 +199,7 @@ export function rails(parent: THREE.Object3D, fine: boolean) {
       slab(still, steel, 0.12, 0.18, 0.12, wall.x + out.x * 0.06, y - 0.98, wall.z + out.z * 0.06);
     }
   });
-  parent.add(weld(still, HIGH));
+  parent.add(yield* welding(still, HIGH));
 }
 
 /* ---------- Nets ---------- */

@@ -22,8 +22,9 @@ import { jib } from "./crane-jib";
 import { makeBucket, makeRebarLoad } from "./crane-load";
 import { base, cage, feet, headMast, mastSection, pinSteel, slate } from "./crane-mast";
 import { CRANE, CRANE_MASS, LOAD, REEVE, TROLLEY } from "./crane-size";
-import { Rope, TAU, between, bolt, drumPlace, drumRadius, drumRope, drumTurns, ropeMat, round, wound, wrap, type Leg, type Wheel, type XY } from "./crane-steel";
-import { repeat, weld } from "./crane-weld";
+import { Rope, TAU, between, bolt, drumPlace, drumRadius, drumTurns, ropeMat, round, wound, wrap, type Leg, type Wheel, type XY } from "./crane-steel";
+import { welding } from "./crane-weld";
+import { atOnce } from "./slowly";
 
 export { CRANE, CRANE_MASS, JIB, LOAD, REEVE, SLEW, TROLLEY } from "./crane-size";
 
@@ -71,7 +72,7 @@ export interface Reeving {
 }
 
 /** Kilograms on the falls. */
-export const loadMass = (load: Load, fill: number) =>
+const loadMass = (load: Load, fill: number) =>
   CRANE_MASS.hook + (load === "bucket" ? CRANE_MASS.bucket + fill * CRANE_MASS.concrete : load === "rebar" ? CRANE_MASS.rebar + CRANE_MASS.chains : 0);
 
 /** The rope from drum to nose: drum, load-measuring sheave, foot sheave, trolley, block, block, trolley, end. */
@@ -99,7 +100,7 @@ const lengthOf = ({ wheels, legs }: { wheels: Wheel[]; legs: Leg[] }) =>
   legs.reduce((s, l) => s + l.length, 0) + legs.slice(1).reduce((s, l, i) => s + wrap(wheels[i + 1]!, legs[i]!.angle, l.angle) * wheels[i + 1]!.r, 0);
 
 /** Solves the hoist rope for a pose. The rope off the drum is fixed by `hoist`; swing and sag then find the hook's depth. */
-export function reeve(p: Pick<CranePose, "reach" | "hoist" | "swingOut" | "swingSide">, mass: number): Reeving {
+function reeve(p: Pick<CranePose, "reach" | "hoist" | "swingOut" | "swingSide">, mass: number): Reeving {
   let turns = drumTurns(REEVE.drum, 60);
   let paid = 0;
   for (let i = 0; i < 3; i++) {
@@ -152,7 +153,9 @@ export interface Crane {
 
 const ALOFT: Wear = { mudTop: -90, mudBottom: -91, mud: 0, dust: 0.55, under: 0.2 };
 
-export function makeCrane({ detail = "full", load = "bucket", insides = false, cage: caged = true }: Make = {}): Crane {
+export const makeCrane = (o?: Make): Crane => atOnce(craneInSteps(o));
+/** The same in short steps, for `slowly`. */
+export function* craneInSteps({ detail = "full", load = "bucket", insides = false, cage: caged = true }: Make = {}): Generator<void, Crane> {
   const fine = detail === "full";
   const group = new THREE.Group();
   const lights = lenses();
@@ -160,17 +163,20 @@ export function makeCrane({ detail = "full", load = "bucket", insides = false, c
   /* What stands still. */
   const still = new THREE.Group();
   still.add(feet(fine), base(fine));
+  yield;
   if (caged) still.add(cage(fine));
   const short = mastSection(CRANE.shortSection, 2, fine);
   short.position.y = CRANE.feet;
+  yield;
   const topmost = headMast(fine);
   topmost.position.y = CRANE.mastTop - CRANE.headMast;
+  yield;
   const support = ringSupport(fine);
   support.position.y = CRANE.mastTop;
   still.add(short, topmost, support);
   const from = CRANE.feet + CRANE.shortSection;
-  group.add(weld(still, { mudTop: 2.4, mudBottom: 0.1, mud: 0.6, dust: 0.55, under: 0.2 }));
-  const one = weld(mastSection(CRANE.section, 4, fine), ALOFT);
+  group.add(yield* welding(still, { mudTop: 2.4, mudBottom: 0.1, mud: 0.6, dust: 0.55, under: 0.2 }));
+  const one = yield* welding(mastSection(CRANE.section, 4, fine), ALOFT);
   for (const part of [...one.children] as THREE.Mesh[]) {
     const m = new THREE.InstancedMesh(part.geometry, part.material, CRANE.sections);
     for (let i = 0; i < CRANE.sections; i++) m.setMatrixAt(i, new THREE.Matrix4().setPosition(0, from + i * CRANE.section, 0));
@@ -181,21 +187,31 @@ export function makeCrane({ detail = "full", load = "bucket", insides = false, c
   /* What slews. */
   const upper = node(group, 0, CRANE.mastTop, 0);
   const [solid, glass] = [new THREE.Group(), new THREE.Group()];
-  solid.add(pivot(fine, insides), jib(fine, lights), counterJib(fine, lights));
+  yield;
+  solid.add(pivot(fine, insides));
+  yield;
+  solid.add(jib(fine, lights));
+  yield;
+  solid.add(counterJib(fine, lights));
+  yield;
   winches(solid, fine);
-  const driver = cabin(solid, glass, fine);
+  yield;
+  const driver = yield* cabin(solid, glass, fine);
   if (driver) upper.add(driver);
-  upper.add(weld(solid, ALOFT));
+  yield;
+  upper.add(yield* welding(solid, ALOFT));
   if (fine) {
-    const panes = weld(glass, ALOFT);
+    const panes = yield* welding(glass, ALOFT);
     panes.traverse((o) => ((o.castShadow = false), (o.renderOrder = 2)));
     upper.add(panes);
   }
+  yield;
   const slewing = reducers(upper, fine, insides);
+  yield;
 
   // Drums, with the rope wound on them.
   const hoistDrum = node(upper, 0, C + REEVE.drumAt[1], REEVE.drumAt[0]);
-  hoistDrum.add(weld(drumBody(HOIST_HALF, REEVE.drum.r, 0.31, REEVE.rope, fine), ALOFT));
+  hoistDrum.add(yield* welding(drumBody(HOIST_HALF, REEVE.drum.r, 0.31, REEVE.rope, fine), ALOFT));
   const [steps, sectors] = fine ? [18, 4] : [6, 1];
   const full = drumTurns(REEVE.drum, REEVE.length);
   const coil = wound(REEVE.drum, full, 0, steps, sectors);
@@ -203,7 +219,8 @@ export function makeCrane({ detail = "full", load = "bucket", insides = false, c
   onDrum.castShadow = false;
   hoistDrum.add(onDrum);
   const luffDrum = node(upper, 0, C + TROLLEY.drumAt[1], TROLLEY.drumAt[0]);
-  luffDrum.add(weld(drumBody(LUFF_HALF, TROLLEY.drum.r, 0.165, TROLLEY.rope, fine), ALOFT));
+  luffDrum.add(yield* welding(drumBody(LUFF_HALF, TROLLEY.drum.r, 0.165, TROLLEY.rope, fine), ALOFT));
+  yield;
   const lay = wound(TROLLEY.drum, TROLLEY.drum.turns - 0.02, 0, fine ? 14 : 6, fine ? 3 : 1);
   const halves = [0, 1].map(() => {
     const g = new THREE.BufferGeometry();
@@ -219,9 +236,10 @@ export function makeCrane({ detail = "full", load = "bucket", insides = false, c
     const d = new THREE.Group();
     cyl(d, pinSteel, 0.12, 0.014, 0, 0, 0, { axis: "x", seg: 30 });
     for (let i = 0; i < 6; i++) bolt(d, slate(), v3(0, Math.cos((i * TAU) / 6) * 0.05, Math.sin((i * TAU) / 6) * 0.05), v3(1, 0, 0), 0.05, 0.007);
-    disc.add(weld(d, ALOFT));
+    disc.add(yield* welding(d, ALOFT));
   }
 
+  yield;
   // Sheaves: six for the hoist rope, two for the trolley's.
   const bare = (g: THREE.BufferGeometry) => g.setAttribute("wear", new THREE.BufferAttribute(new Float32Array(g.getAttribute("position").count * 3), 3));
   const wheelsOf = (r: number, rope: number, n: number) => {
@@ -244,9 +262,10 @@ export function makeCrane({ detail = "full", load = "bucket", insides = false, c
   const hoistWheel = wheelsOf(REEVE.sheave, REEVE.rope, 6);
   const luffWheel = wheelsOf(TROLLEY.sheave, TROLLEY.rope, 2);
 
+  yield;
   // Trolley and its rollers.
   const trolley = node(upper, 0, SHEAVES, 20);
-  trolley.add(weld(trolleyFrame(fine), ALOFT));
+  trolley.add(yield* welding(trolleyFrame(fine), ALOFT));
   const roller = new THREE.CylinderGeometry(TROLLEY.roller, TROLLEY.roller, 0.042, fine ? 22 : 6).rotateZ(Math.PI / 2);
   const rollers = new THREE.InstancedMesh(bare(roller), pinSteel, ROLLERS.length);
   rollers.castShadow = true;
@@ -258,14 +277,16 @@ export function makeCrane({ detail = "full", load = "bucket", insides = false, c
 
   // Block, hook and loads.
   const block = node(upper);
-  block.add(weld(blockBody(fine), ALOFT));
+  block.add(yield* welding(blockBody(fine), ALOFT));
   const hook = node(block, 0, -0.35, 0);
-  hook.add(weld(hookBody(fine), ALOFT));
+  hook.add(yield* welding(hookBody(fine), ALOFT));
   const tongue = node(hook, LATCH_AT.x, LATCH_AT.y, LATCH_AT.z);
-  if (fine) tongue.add(weld(latch(), ALOFT));
+  if (fine) tongue.add(yield* welding(latch(), ALOFT));
   const saddle = node(hook, 0, -(CRANE.hookDrop - 0.35), 0);
-  const bucket = makeBucket(fine);
-  const steel = makeRebarLoad(fine);
+  const bucket = yield* makeBucket(fine);
+  yield;
+  const steel = yield* makeRebarLoad(fine);
+  yield;
   saddle.add(bucket.group, steel);
 
   const pose: CranePose = { slew: 0, reach: 25, hoist: 8, swingOut: 0, swingSide: 0, turn: 0, gate: 0, fill: 1 };

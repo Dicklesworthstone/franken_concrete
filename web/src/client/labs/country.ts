@@ -1,221 +1,221 @@
 /**
- * The country as a field of small posts, one for every 20 km, as tall as the land. Each cement plant stands on it as a
- * column: the solid part is the clinker the records prove it made, and the glass above is what they still allow.
+ * The cement map. Each plant stands at its true place as a small kiln line, as large as the carbon dioxide it reported, and
+ * the column over it shows what the engine proved about its clinker. Terminals and fly ash are layers over that.
  */
 import * as THREE from "three";
-import { bytes, points, records } from "../../records";
-import { beam, clamp, type Lab, type Look, melt, mix, type Pin, room, V } from "./stage";
+import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
+import { calm, called } from "../../figures/country";
+import { slowly } from "../../models/slowly";
+import { records } from "../../records";
+import { makeGround } from "./country-land";
+import { columns, crowd, depot, glows, heap, kilnLine, onPhone } from "./country-marks";
+import { clamp, type Lab, type Look, mix, type Pin, room, smooth, V, type Stage } from "./stage";
 
-/** Ten kilometers to a unit. */
-const S = 0.1;
-const [NEAR, FAR, WIDE] = [190, 290, 1.45];
-const SOLID = new THREE.Color(0x38e0c4);
-const CLASH = new THREE.Color(0xff3d22);
-/** Units of height to a thousand tonnes. */
-const TALL = 0.0165;
+interface Scene {
+  plant: number;
+  look: "country" | "plant";
+  terminals: boolean;
+  ash: boolean;
+  plants: [low: number, high: number][];
+  clash: number[];
+}
+/** A mark that has something to say when it is pressed. */
+interface Mark {
+  at: THREE.Vector3;
+  html: string;
+  cls: string;
+  shown: () => boolean;
+}
+/** Units of height to a thousand tonnes, over the whole country and beside one plant. */
+const TALL = { country: 0.0165, plant: 0.0042 };
+const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 
-export default async function (stage: HTMLElement, choose: (values: Record<string, unknown>) => void): Promise<Lab> {
+export default async function (stage: Stage, choose: (values: Record<string, unknown>) => void): Promise<Lab> {
   const c = await records.load("country");
-  const r = room(stage, { fov: 28, sway: 3, rise: [22, 80], offset: (narrow) => (narrow ? [0, 0.02] : [0.004, 0.045]), exposure: 1.15 });
-  const [cx, cy] = [(c.west + c.east) / 2, (c.south + c.north) / 2];
-  const X = (x: number) => (x - cx) * S;
-  const Z = (y: number) => (cy - y) * S;
-  const [land, zone] = [bytes(c.land), bytes(c.zone)];
-  const [dx, dy] = [(c.east - c.west) / c.cols, (c.north - c.south) / c.rows];
-  const rise = (b: number) => 0.8 + Math.max(0, b - 1) * 0.085;
-  const heightAt = (x: number, y: number) => {
-    const [i, q] = [clamp(Math.floor((x - c.west) / dx), 0, c.cols - 1), clamp(Math.floor((c.north - y) / dy), 0, c.rows - 1)];
-    return rise(land[q * c.cols + i]! || 1);
-  };
+  const r = room(stage, { fov: 28, sway: 2.4, rise: [18, 84], offset: (narrow) => (narrow ? [0, 0.02] : [0.004, 0.03]), exposure: 1.2, zoom: [0.3, 1.25] });
+  const ground = await slowly(makeGround(c, r.detail === "light"));
+  const lots = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(ground.borders(), 3)), new THREE.LineBasicMaterial({ color: "#b9c6d6", transparent: true, opacity: 0.3 }));
+  /** Round the district looked at. */
+  const edge = new LineSegments2(new LineSegmentsGeometry(), new LineMaterial({ color: "#38e0c4", linewidth: 2.2, transparent: true, opacity: 0.95 }));
+  edge.frustumCulled = false;
+  r.scene.add(ground.group, lots, edge);
 
-  /* ---------- Land ---------- */
-  const cells: number[] = [];
-  for (let i = 0; i < land.length; i++) if (land[i]) cells.push(i);
-  const post = new THREE.BoxGeometry(dx * S * 0.8, 1, dy * S * 0.8).translate(0, 0.5, 0);
-  const posts = new THREE.InstancedMesh(post, melt(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), NEAR, FAR, WIDE), cells.length);
-  const m = new THREE.Matrix4();
-  const base = cells.map((i) => {
-    const high = clamp((land[i]! - 1) / 190);
-    return new THREE.Color(0x2b333d).lerp(new THREE.Color(0xc3ccd6), high ** 0.75);
-  });
-  cells.forEach((i, k) => {
-    const [q, col] = [Math.floor(i / c.cols), i % c.cols];
-    m.makeScale(1, rise(land[i]!), 1).setPosition(X(c.west + (col + 0.5) * dx), 0, Z(c.north - (q + 0.5) * dy));
-    posts.setMatrixAt(k, m);
-    posts.setColorAt(k, base[k]!);
-  });
-  posts.frustumCulled = false;
-  r.scene.add(posts);
-  r.scene.add(new THREE.HemisphereLight(0xc8dcf0, 0x0c0f12, 0.9));
-  const sun = new THREE.DirectionalLight(0xfff0da, 3);
-  sun.position.set(-240, 150, -120);
+  /* ---------- Light for what stands on the ground ---------- */
+  r.scene.add(new THREE.HemisphereLight("#8fa9da", "#3a2416", 1.7));
+  const sun = new THREE.DirectionalLight("#ffc890", 2.6);
+  sun.position.set(-84, 42, 34);
   r.scene.add(sun);
 
-  /* ---------- The sea, as a chart draws it ---------- */
-  const drops: number[] = [];
-  for (let x = -430; x <= 430; x += 5)
-    for (let z = -270; z <= 270; z += 5) {
-      const [i, q] = [Math.floor((x / S + cx - c.west) / dx), Math.floor((c.north - (cy - z / S)) / dy)];
-      if (i >= 0 && i < c.cols && q >= 0 && q < c.rows && land[q * c.cols + i]) continue;
-      drops.push(x, 0, z);
-    }
-  const sea = new THREE.BufferGeometry();
-  sea.setAttribute("position", new THREE.Float32BufferAttribute(drops, 3));
-  r.scene.add(new THREE.Points(sea, melt(new THREE.PointsMaterial({ color: 0x4d7f99, size: 1.1, transparent: true, opacity: 0.55 }), 120, 285, 1.5)));
-
-  /* ---------- State lines ---------- */
-  const border = (test: (g: number) => boolean) => {
-    const at: number[] = [];
-    for (const [g, ...flat] of c.states) {
-      if (!test(g!)) continue;
-      const v = points(flat);
-      for (let i = 1; i < v.length; i++) {
-        const [a, b] = [v[i - 1]!, v[i]!];
-        const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 30));
-        for (let k = 0; k < n; k++)
-          for (const t of [k / n, (k + 1) / n]) {
-            const [x, y] = [mix(a[0], b[0], t), mix(a[1], b[1], t)];
-            at.push(X(x), heightAt(x, y) + 0.7, Z(y));
-          }
-      }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
-    return g;
-  };
-  r.scene.add(new THREE.LineSegments(border(() => true), melt(new THREE.LineBasicMaterial({ color: 0xaebccc, transparent: true, opacity: 0.2 }), NEAR, FAR, WIDE)));
-  const outline = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: SOLID, transparent: true, opacity: 0.95, depthTest: false }));
-  outline.frustumCulled = false;
-  r.scene.add(outline);
-
   /* ---------- Plants ---------- */
-  const n = c.plants.length;
-  const feet = c.plants.map((p) => V(X(p[2]), heightAt(p[2], p[3]), Z(p[3])));
+  const place = (x: number, z: number) => V(x, ground.at(x, z), z);
+  const feet = c.plants.map((p) => place(ground.X(p[2]), ground.Z(p[3])));
+  /** As wide as the root of its gas, so that the ground it covers goes with it. */
+  const size = c.plants.map((p) => 0.5 + 1.25 * Math.sqrt(p[4] / 1e6));
   // Plants in one town would stand inside one another, so each steps aside from the ones before it.
   feet.forEach((f, i) => {
     for (let tries = 0; tries < 24; tries++) {
-      const near = feet.slice(0, i).find((g) => Math.hypot(g.x - f.x, g.z - f.z) < 5.4);
+      const near = feet.slice(0, i).find((g) => Math.hypot(g.x - f.x, g.z - f.z) < 4.6);
       if (!near) break;
       const a = tries * 2.4 + i;
-      f.set(f.x + Math.cos(a) * 2.4, f.y, f.z + Math.sin(a) * 2.4);
+      f.copy(place(f.x + Math.cos(a) * 2, f.z + Math.sin(a) * 2));
     }
   });
-  const pillar = new THREE.CylinderGeometry(2.3, 2.3, 1, 24).translate(0, 0.5, 0);
-  const solid = new THREE.InstancedMesh(pillar, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, emissive: 0x0b4a42, emissiveIntensity: 1 }), n);
-  const glass = new THREE.InstancedMesh(pillar, new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, roughness: 0.2, depthWrite: false }), n);
-  const rims = new THREE.InstancedMesh(new THREE.TorusGeometry(2.3, 0.16, 6, 32).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
-  const alarm = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(1.7, 1.7, 1, 12, 1, true).translate(0, 0.5, 0),
-    new THREE.MeshBasicMaterial({ map: beam(), color: 0xff4a2a, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
-    n,
-  );
-  for (const mesh of [solid, glass, rims, alarm]) {
-    mesh.frustumCulled = false;
-    r.scene.add(mesh);
-  }
-  const low = new Float32Array(n);
-  const high = new Float32Array(n);
-  /** How brightly each plant stands out, and how badly its district clashes. */
-  const lit = new Float32Array(n);
-  const bad = new Float32Array(n);
-  const glowing = new Float32Array(c.districts.length);
-  const wrong = new Float32Array(c.districts.length);
-  const tint = new THREE.Color();
-  const DIM = new THREE.Color(0x9fb0be);
-  const paint = () => {
-    for (let k = 0; k < n; k++) {
-      const f = feet[k]!;
-      const put = (mesh: THREE.InstancedMesh, y: number, h: number, w = 1) => mesh.setMatrixAt(k, m.makeScale(w, Math.max(0.001, h), w).setPosition(f.x, y, f.z));
-      put(solid, f.y, low[k]!);
-      put(glass, f.y + low[k]!, Math.max(0, high[k]! - low[k]!));
-      put(rims, f.y + high[k]!, 1);
-      put(alarm, f.y, bad[k]! * 46);
-      tint.copy(DIM).lerp(SOLID, lit[k]!).lerp(CLASH, bad[k]!);
-      for (const mesh of [solid, glass, rims]) mesh.setColorAt(k, tint);
-    }
-    for (const mesh of [solid, glass, rims, alarm]) mesh.instanceMatrix.needsUpdate = true;
-    for (const mesh of [solid, glass, rims]) mesh.instanceColor!.needsUpdate = true;
-    cells.forEach((i, k) => {
-      const d = zone[i]! - 1;
-      if (d < 0) return;
-      tint.copy(base[k]!).lerp(SOLID, glowing[d]! * 0.34).lerp(CLASH, wrong[d]! * 0.42);
-      posts.setColorAt(k, tint);
-    });
-    posts.instanceColor!.needsUpdate = true;
+  onPhone(r.detail === "light");
+  const { body, hot } = kilnLine();
+  const lines = crowd(body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.1, flatShading: true }), feet, size);
+  const fires = crowd(hot, new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(2.6, 2.6, 2.6) }), feet, size);
+  const proof = columns(feet.map((f, i) => V(f.x + 0.2, f.y, f.z - 2.1 * size[i]!)));
+  const glow = glows(feet, size.map((s) => s * 5.5));
+  r.scene.add(glow, lines.mesh, fires.mesh, proof.mesh);
+
+  /* ---------- Other marks, once their records are here ---------- */
+  const marks: Mark[] = [];
+  let layers: { terminals: ReturnType<typeof crowd>; ash: ReturnType<typeof crowd> } | undefined;
+  const flat = (lon: number, lat: number) => {
+    const rad = Math.PI / 180;
+    const [s1, s2] = [Math.sin(29.5 * rad), Math.sin(45.5 * rad)];
+    const n = (s1 + s2) / 2;
+    const k = Math.cos(29.5 * rad) ** 2 + 2 * n * s1;
+    const rho = (p: number) => (6371 * Math.sqrt(k - 2 * n * Math.sin(p * rad))) / n;
+    const t = n * (lon + 96) * rad;
+    return place(ground.X(rho(lat) * Math.sin(t)), ground.Z(rho(23) - rho(lat) * Math.cos(t)));
+  };
+  const mainland = (x: any) => x.latitude && !["AK", "HI", "PR"].includes(x.state);
+  const load = async () => {
+    const [depots, power, twin] = await Promise.all([records.load("terminals"), records.load("ash"), records.load("plants")]);
+    const terminals: any[] = depots.terminals.filter(mainland);
+    const spots = terminals.map((t) => flat(Number(t.longitude), Number(t.latitude)));
+    terminals.forEach((t, i) =>
+      marks.push({
+        at: V(spots[i]!.x, spots[i]!.y + 2, spots[i]!.z),
+        html: `<b>${esc(calm(t.name))}</b><i>${[t.status === "closed" ? "closed" : "", t.last_reported ? `last reported ${t.last_reported.slice(0, 7)}` : ""].filter(Boolean).join(", ") || "terminal"}</i>`,
+        cls: "side",
+        shown: () => !!scene?.terminals,
+      }),
+    );
+    const open = new THREE.Color("#7fd4ff");
+    const shut = new THREE.Color("#59606b");
+    const white = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, emissive: "#1d3a4c" });
+    const heaps: any[] = power.plants.filter((p: any) => mainland(p) && p.total);
+    const at = heaps.map((p) => flat(Number(p.longitude), Number(p.latitude)));
+    const tons = (v: string) => Math.round(Number(v) * 1000).toLocaleString("en-US");
+    heaps.forEach((p, i) =>
+      marks.push({ at: V(at[i]!.x, at[i]!.y + 1.5, at[i]!.z), html: `<b>${esc(p.name)}, ${p.state}</b><i>${tons(p.total)} tons of fly ash${p.sold ? `, ${tons(p.sold)} sold` : ""}</i>`, cls: "side", shown: () => !!scene?.ash }),
+    );
+    layers = {
+      terminals: crowd(depot(), white, spots, spots.map(() => 2.7), terminals.map((t) => (t.status === "closed" ? shut : open))),
+      ash: crowd(heap(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), at, heaps.map((p) => 0.5 + 0.13 * Math.sqrt(Number(p.total))), heaps.map(() => new THREE.Color("#b9a2ff"))),
+    };
+    // Cement plants that report no kiln.
+    const mills: any[] = twin.plants.filter((p: any) => mainland(p) && p.kiln === "none reported" && p.shown_as === "cement plant");
+    const yards = mills.map((p) => flat(Number(p.longitude), Number(p.latitude)));
+    mills.forEach((p, i) => marks.push({ at: V(yards[i]!.x, yards[i]!.y + 2, yards[i]!.z), html: `<b>${esc(calm(p.name))}</b><i>${p.controller ? `${esc(p.controller)}, ` : ""}reports no kiln</i>`, cls: "side", shown: () => true }));
+    const others = crowd(depot(), white, yards, yards.map(() => 2.7), yards.map(() => new THREE.Color("#ffe2a8")));
+    others.grow(1);
+    for (const layer of [layers.terminals, layers.ash]) layer.grow(0);
+    r.scene.add(layers.terminals.mesh, layers.ash.mesh, others.mesh);
   };
 
-  /* ---------- What the engine said ---------- */
-  let scene: { district: number; plants: [number, number][]; clash: number[] } | undefined;
-  let hovered = -1;
+  /* ---------- Labels ---------- */
+  let scene: Scene | undefined;
+  /** A plant by its place in the record, or another mark after them. */
+  let pointed = -1;
   const mt = (v: number) => (v / 1000).toFixed(2);
+  let tall = TALL.country;
   const label = (k: number, cls = ""): Pin => {
-    const [city, state, , , , d] = c.plants[k]!;
+    const p = c.plants[k]!;
     const [a, b] = scene!.plants[k]!;
-    const clash = scene!.clash.includes(d);
-    return { at: V(feet[k]!.x, feet[k]!.y + high[k]! + 1, feet[k]!.z), html: `<b>${city}, ${state}</b><i>${clash ? "can’t add up" : `${mt(a)}–${mt(b)} Mt`}</i>`, cls: `${clash ? "no" : "go"} ${cls}` };
+    const clash = scene!.clash.includes(p[5]);
+    const f = feet[k]!;
+    const up = scene!.look === "plant" && k === scene!.plant ? 3.4 * size[k]! : proof.high[k]! * tall;
+    return { at: V(f.x, f.y + up + 1, f.z - (up > 3.4 * size[k]! ? 2 * size[k]! : 0)), html: `<b>${esc(called(p))}</b><i>${clash ? "can’t add up" : `${mt(a)}–${mt(b)} Mt`}</i>`, cls: `${clash ? "no" : "go"} ${cls}` };
   };
   const pins = () => {
     if (!scene) return;
-    const { clash, district } = scene;
+    const { clash, plant, look } = scene;
+    const mine = c.plants[plant]![5];
+    const list = clash.includes(mine) && look === "country" ? [] : [plant];
+    // Its neighbours in the district, the largest first, where there is room for their names.
+    if (!r.narrow() && !clash.includes(mine)) list.push(...c.plants.flatMap((p, k) => (p[5] === mine && k !== plant ? [k] : [])).slice(0, 2));
+    if (pointed >= 0 && pointed < feet.length && !list.includes(pointed)) list.unshift(pointed);
+    const mark = marks[pointed - feet.length];
     // Where the records clash, one label speaks for the district. It stands at its biggest plant.
-    const first = (d: number) => c.plants.findIndex((p) => p[5] === d);
-    const list = c.plants.flatMap((p, k) => (p[5] === district && !clash.includes(district) ? [k] : [])).slice(0, r.narrow() ? 2 : 4);
-    if (hovered >= 0 && !list.includes(hovered)) list.unshift(hovered);
+    const first = (d: number) => feet[c.plants.findIndex((p) => p[5] === d)]!;
     r.pins([
-      ...list.map((k) => label(k, k === hovered ? "at" : "")),
-      ...clash.slice(0, 4).map((d): Pin => ({ at: V(feet[first(d)]!.x, feet[first(d)]!.y + 34, feet[first(d)]!.z), html: `<b>${c.districts[d]![0].replace(/,.*/, "")}</b><i>the records disagree</i>`, cls: "no" })),
+      ...(mark?.shown() ? [{ at: mark.at, html: mark.html, cls: mark.cls }] : []),
+      ...list.map((k) => label(k, k === pointed ? "at" : "")),
+      ...(look === "country" ? clash.slice(0, 4).map((d): Pin => ({ at: V(first(d).x, first(d).y + 30, first(d).z), html: `<b>${c.districts[d]![0].replace(/,.*/, "")}</b><i>the records disagree</i>`, cls: "no" })) : []),
     ]);
   };
-  const view = (d: number, jump = false): Look => {
-    const mine = c.plants.flatMap((p, k) => (p[5] === d ? [feet[k]!] : []));
-    const box = new THREE.Box3().setFromPoints(mine);
-    const mid = box.getCenter(V(0, 0, 0));
-    const wide = Math.max(box.max.x - box.min.x, (box.max.z - box.min.z) * 1.2);
-    // The first look takes in the whole country.
-    if (jump) return { at: r.narrow() ? V(30, 0, 14) : V(0, 0, 10), distance: r.narrow() ? 760 : 372, turn: 3, rise: 50 };
-    return { at: V(mid.x, 8, mid.z), distance: Math.max(r.narrow() ? 260 : 215, wide * (r.narrow() ? 4.6 : 3.1)), turn: clamp(-mid.x / 14, -18, 18), rise: 36 };
+
+  /* ---------- Where to look from ---------- */
+  const whole = (): Look => (r.narrow() ? { at: V(12, 0, 2), distance: 740, turn: 0, rise: 66 } : { at: V(0, 0, 4), distance: 565, turn: 0, rise: 50 });
+  const view = (s: Scene): Look => {
+    if (s.look === "country") return whole();
+    const f = feet[s.plant]!;
+    return { at: V(f.x, f.y + 5, f.z), distance: r.narrow() ? 82 : 66, turn: clamp(-f.x / 12, -16, 16), rise: 24 };
   };
   r.pick(
-    () => feet.map((f, k) => V(f.x, f.y + high[k]! / 2, f.z)),
-    34,
-    (k) => choose({ district: c.plants[k]![5] }),
+    () => [...feet.map((f, k) => V(f.x, f.y + size[k]!, f.z)), ...marks.map((m) => (m.shown() ? m.at : V(0, 0, 1e6)))],
+    30,
     (k) => {
-      hovered = k;
+      pointed = k;
+      if (k < feet.length) choose({ plant: called(c.plants[k]!), look: "plant" });
+      else pins();
+    },
+    (k) => {
+      pointed = k;
       pins();
     },
   );
-  r.go(view(0, true), true);
-  paint();
+  r.go(whole(), true);
+  lines.grow(1);
+  fires.grow(1);
   await r.start();
 
+  /** How far each layer has come out. */
+  const out = { terminals: 0, ash: 0 };
+  const bring = () => {
+    for (const name of ["terminals", "ash"] as const) {
+      const [from, to] = [out[name], scene?.[name] ? 1 : 0];
+      if (!layers || from === to) continue;
+      r.move(name, 700, (t) => layers![name].grow((out[name] = mix(from, to, t))));
+    }
+  };
+  void load().then(bring, (e) => console.warn("The map's other records did not load", e));
+
   return {
-    update(next) {
-      const first = !scene;
-      const moved = !first && scene!.district !== next.district;
+    update(next: Scene) {
+      const was = scene;
       scene = next;
-      const was = [low, high, lit, bad, glowing, wrong].map((a) => a.slice());
-      if (first || moved) {
-        outline.geometry.dispose();
-        outline.geometry = border((g) => g === next.district);
+      const mine = c.plants[next.plant]![5];
+      const from = [proof.low, proof.high, proof.lit, proof.bad].map((a) => a.slice());
+      if (!was || c.plants[was.plant]![5] !== mine || was.clash.join() !== next.clash.join()) {
+        ground.mark(mine, next.clash);
+        edge.geometry.dispose();
+        edge.geometry = new LineSegmentsGeometry().setPositions(ground.borders(mine));
+        edge.material.color.set(next.clash.includes(mine) ? "#ff3d22" : "#38e0c4");
+        r.move("mark", 700, ground.fade);
       }
-      (outline.material as THREE.LineBasicMaterial).color.copy(next.clash.includes(next.district) ? CLASH : SOLID);
-      r.move("bounds", first ? 1300 : 480, (t) => {
-        const k3 = 1 - (1 - t) ** 3;
-        c.plants.forEach((p, k) => {
-          const mine = p[5] === next.district;
-          low[k] = mix(was[0]![k]!, next.plants[k]![0] * TALL, k3);
-          high[k] = mix(was[1]![k]!, next.plants[k]![1] * TALL, k3);
-          lit[k] = mix(was[2]![k]!, mine ? 1 : 0.28, k3);
-          bad[k] = mix(was[3]![k]!, next.clash.includes(p[5]) ? 1 : 0, k3);
+      const [t0, t1] = [tall, TALL[next.look]];
+      r.move("bounds", was ? 700 : 1500, (t) => {
+        const k = 1 - (1 - t) ** 3;
+        c.plants.forEach((p, i) => {
+          proof.low[i] = mix(from[0]![i]!, next.plants[i]![0], k);
+          proof.high[i] = mix(from[1]![i]!, next.plants[i]![1], k);
+          proof.lit[i] = mix(from[2]![i]!, p[5] === mine ? 1 : 0, k);
+          proof.bad[i] = mix(from[3]![i]!, next.clash.includes(p[5]) ? 1 : 0, k);
         });
-        c.districts.forEach((_, d) => {
-          glowing[d] = mix(was[4]![d]!, d === next.district && !next.clash.includes(d) ? 1 : 0, k3);
-          wrong[d] = mix(was[5]![d]!, next.clash.includes(d) ? 1 : 0, k3);
-        });
-        paint();
+        proof.scale((tall = mix(t0, t1, smooth(t))));
+        proof.changed();
         if (t === 1) pins();
       });
-      if (moved) r.go(view(next.district));
+      bring();
+      if (was && (was.look !== next.look || (next.look === "plant" && was.plant !== next.plant))) r.go(view(next), false, 1900);
+      if (!was && next.look === "plant") r.go(view(next), true);
+      pins();
     },
   };
 }

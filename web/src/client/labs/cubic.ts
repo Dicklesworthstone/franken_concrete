@@ -5,7 +5,8 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import { type Lab, mix, type Pin, room, V } from "./stage";
+import { type Lab, mix, type Pin, room, V, type Stage } from "./stage";
+import { paper } from "../../models/paper";
 
 /** The side of the cube, in units. */
 const SIDE = 10;
@@ -24,7 +25,7 @@ const random = (seed: number) => () => (seed = (seed * 16807) % 2147483647) / 21
 
 /** A cut through concrete: gray paste, stones of every size, sand and a few bubbles. */
 function cut(seed: number) {
-  const c = document.createElement("canvas");
+  const c = paper(1, 1);
   c.width = c.height = 1024;
   const g = c.getContext("2d")!;
   const r = random(seed);
@@ -78,7 +79,7 @@ function cut(seed: number) {
   return t;
 }
 function grain(base: string, spread: number, seed: number, repeat = 1) {
-  const c = document.createElement("canvas");
+  const c = paper(1, 1);
   c.width = c.height = 256;
   const g = c.getContext("2d")!;
   const r = random(seed);
@@ -96,8 +97,8 @@ function grain(base: string, spread: number, seed: number, repeat = 1) {
   return t;
 }
 
-export default async function (stage: HTMLElement): Promise<Lab> {
-  const r = room(stage, { fov: 26, sway: 7, rise: [6, 60], exposure: 1.3, shadow: true, offset: (narrow) => (narrow ? [0, 0] : [0.048, 0.01]) });
+export default async function (stage: Stage): Promise<Lab> {
+  const r = room(stage, { fov: 26, sway: 7, rise: [6, 60], exposure: 1.3, offset: (narrow) => (narrow ? [0, 0] : [0.048, 0.01]) });
   const { scene } = r;
   const pmrem = new THREE.PMREMGenerator(r.renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;

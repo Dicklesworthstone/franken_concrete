@@ -98,7 +98,7 @@ if (kind < 6) diffuseColor.rgb *= cShade;
 
 let made: THREE.MeshStandardMaterial | undefined;
 /** The one material for every cast face in the building. It needs the attributes that {@link Cast} writes. */
-export function castMaterial(): THREE.MeshStandardMaterial {
+function castMaterial(): THREE.MeshStandardMaterial {
   if (made) return made;
   made = grime(new THREE.MeshStandardMaterial({ name: "cast", vertexColors: true, roughness: 0.86, metalness: 0 }), { mudAmount: 0.9, dustAmount: 0.35, scale: 0.09, variation: 0.8 });
   const dirt = made.onBeforeCompile;

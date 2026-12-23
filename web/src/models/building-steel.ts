@@ -81,12 +81,12 @@ function pieces(a: number, b: number, shift: number): [number, number, number][]
   return out;
 }
 
-/** Both mats, their edge hairpins, chairs and ties, and the dowels into the core. */
-export function mats(parent: THREE.Object3D, fine: boolean) {
+/** Both mats, their edge hairpins, chairs and ties, and the dowels into the core. `bare` lays every bar, and nothing else. */
+export function* mats(parent: THREE.Object3D, fine: boolean, bare = false): Generator<void> {
   const g = new Bars();
   const r = rng(23);
   const seg = fine ? 5 : 3;
-  const step = fine ? pitch : pitch * 6;
+  const step = fine || bare ? pitch : pitch * 6;
   const end = 0.04;
   const wander = () => (r() - 0.5) * 0.012;
   const each = (span: number, f: (at: number, i: number) => void) => {
@@ -99,11 +99,13 @@ export function mats(parent: THREE.Object3D, fine: boolean) {
       for (const [a, b] of spans)
         for (const [p, q, s] of pieces(a, b, i % 2 ? 1 : 0.55)) g.line(p, across, z + s * D + wander(), q, across, z + s * D + wander(), D / 2, round);
     });
+    yield;
     each(L, (x, i) => {
       const from = x > FRAME.core.x0 - 0.05 && x < FRAME.core.x1 + 0.05 ? FRAME.core.z1 + 0.02 : -W + end;
       for (const [p, q, s] of pieces(from, W - end, i % 2 ? 1 : 0.6)) g.line(x + s * D + wander(), along, p, x + s * D + wander(), along, q, D / 2, round);
     });
   }
+  yield;
   if (!fine) {
     g.mesh(parent);
     return;
@@ -121,6 +123,7 @@ export function mats(parent: THREE.Object3D, fine: boolean) {
     pin(x + 0.03, W, 0, 1);
     if (!inCore(x, -W, 0.1)) pin(x + 0.03, -W, 0, -1);
   });
+  yield;
   // Chairs of bent wire carry the top mat; they stand in the open cells of the bottom one.
   const seatY = LAYERS.third - D / 2 - 0.004;
   for (let x = -L + 0.6; x < L; x += 1.2)
@@ -128,7 +131,9 @@ export function mats(parent: THREE.Object3D, fine: boolean) {
       if (inCore(x, z, 0.3) || COLUMNS.some(([cx, cz]) => Math.abs(cx - x) < 0.4 && Math.abs(cz - z) < 0.4)) continue;
       for (const s of sides) g.add([v3(x - 0.07, FORM + 0.002, z + s * 0.06), v3(x - 0.045, seatY, z + s * 0.035), v3(x + 0.045, seatY, z + s * 0.035), v3(x + 0.07, FORM + 0.002, z + s * 0.06)], 0.0035, 3);
     }
+  yield;
   g.mesh(parent);
+  yield;
 
   // Tie wire on every other crossing of the top mat: two loops over the upper bar, twisted off to one side.
   const tie = new THREE.BufferGeometry();

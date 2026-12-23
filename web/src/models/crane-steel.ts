@@ -270,14 +270,6 @@ export function drumPlace(d: DrumSpec, n: number): number {
   const half = ((d.turns - 1) * d.pitch) / 2;
   return (layer % 2 ? 1 - 2 * f : 2 * f - 1) * half;
 }
-/** Rope held on the first `n` turns. */
-export function drumRope(d: DrumSpec, n: number): number {
-  const layer = Math.floor(n / d.turns);
-  let sum = 0;
-  for (let k = 0; k < layer; k++) sum += d.turns * (d.r + d.rope * 0.866 * k);
-  sum += (n - layer * d.turns) * (d.r + d.rope * 0.866 * layer);
-  return sum * TAU;
-}
 /** Turns that hold `length` of rope. */
 export function drumTurns(d: DrumSpec, length: number): number {
   let [n, left] = [0, length];
