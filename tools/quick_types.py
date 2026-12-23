@@ -5,10 +5,12 @@
     python3 -I tools/quick_types.py --fsim     workers/fsim, against FrankenSim at the pinned commit
 
 rust-analyzer reads the files as they are now and names wrong types, unknown names, missing arguments, fields and match
-arms. It is not the compiler. It does not see a use after a move, two mutable borrows, a missing `mut`, some trait
-bounds, unused names, other lints or test results. Those need the remote build (`tools/head_green.py`,
-`tools/fsim_job.py`), and a clean run here is no evidence that anything compiles. `tools/test_quick_types.py` plants
-errors and requires them to be found.
+arms. It passes over an unknown type in a field or a signature, so `unnamed` looks for those in the text, but only for
+bare names: a wrong name behind a path, such as `crate::day::Pint`, is still missed. This is not the compiler. It does
+not see a use after a move, two mutable borrows, a missing `mut`, some trait bounds, unused
+names, other lints or test results. Those need the remote build (`tools/head_green.py`, `tools/fsim_job.py`), and a
+clean run here is no evidence that anything compiles. `tools/test_quick_types.py` plants errors and requires them to be
+found.
 """
 import argparse
 import importlib.util
@@ -29,6 +31,103 @@ CFG = ["debug_assertions", "unix", 'panic="unwind"', 'target_family="unix"', 'ta
 BUILT = {"FCONC_RUSTC_RELEASE": "1.95.0", "FCONC_RUSTC_COMMIT_DATE": "2026-01-01", "FCONC_TARGET": "aarch64-apple-darwin"}
 FOUND = re.compile(r"^at crate \S+, file (.*?): Error (\w+)\(?\"?([^\")]*)\"?\)? from LineCol { line: (\d+), col: (\d+) }"
                    r" to LineCol {[^}]*}: (.*)", re.M)
+
+# What a file can hold besides code. A lifetime such as 'a is not a character.
+NOT_CODE = re.compile(r"""//[^\n]*|/\*.*?\*/|b?r(#*)".*?"\1|b?"(?:\\.|[^"\\])*"|b?'(?:\\[^\n]+?|[^'\\\n])'"""
+                      r"""|#!?\[(?:[^\[\]]|\[[^\[\]]*\])*\]""", re.S)
+# The capitalized names of the standard library that every file has without importing them.
+PRELUDE = set("""Self Option Some None Result Ok Err Vec String Box ToString ToOwned Iterator IntoIterator Extend
+    DoubleEndedIterator ExactSizeIterator FromIterator Copy Clone Send Sync Sized Unpin Drop Fn FnMut FnOnce AsyncFn
+    AsyncFnMut AsyncFnOnce Eq PartialEq Ord PartialOrd Default From Into TryFrom TryInto AsRef AsMut Debug Hash""".split())
+
+USE = re.compile(r"\buse\s+([^;]+);")
+
+
+def blank(text):
+    """The text with spaces for everything that is not code, so that lines and columns stay."""
+    return NOT_CODE.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), text)
+
+
+def closing(code, at):
+    """Where the bracket closes that was opened just before `at`."""
+    depth = 1
+    while depth and at < len(code):
+        depth += (code[at] in "{([") - (code[at] in "})]")
+        at += 1
+    return at
+
+
+def variants(code):
+    """The names of all variants of the enums in a file."""
+    found = set()
+    for m in re.finditer(r"\benum\s+\w+[^{;]*\{", code):
+        depth, at, first = 1, m.end(), True
+        while depth and at < len(code):
+            name = re.compile(r"[A-Z]\w*").match(code, at) if depth == 1 and first else None
+            if name:
+                found.add(name.group())
+                at = name.end()
+                first = False
+                continue
+            depth += (code[at] in "{([") - (code[at] in "})]")
+            first = first or (depth == 1 and code[at] == ",")
+            at += 1
+    return found
+
+
+def own(code):
+    """The capitalized names that a file defines or imports, whether it also imports everything of the module above, and
+    whether everything of some other module."""
+    names = set(re.findall(r"\b(?:struct|enum|union|type|trait|const|static|fn|mod|macro_rules!)\s+(?:mut\s+)?([A-Z]\w*)",
+                           code)) | variants(code)
+    # Generic parameters: the names that open a list or follow a comma in it.
+    for m in re.finditer(r"\b(?:impl|(?:fn|struct|enum|union|trait|type)\s+\w+)\s*<", code):
+        depth, at = 1, m.end()
+        while depth and at < len(code):
+            depth += (code[at] == "<") - (code[at] == ">" and code[at - 1] not in "-=")
+            at += 1
+        names |= set(re.findall(r"(?:^|,)\s*([A-Z]\w*)", code[m.end():at]))
+    # What a file gives to a macro of its own, which may define a type of that name.
+    for macro in re.findall(r"\bmacro_rules!\s+(\w+)", code):
+        for m in re.finditer(rf"\b{macro}!\s*([({{\[])", code):
+            names |= set(re.findall(r"\b[A-Z]\w*", code[m.end():closing(code, m.end())]))
+    above = every = False
+    for m in USE.finditer(code):
+        names |= set(re.findall(r"\b([A-Z]\w*)\b(?!\s*(?:::|\bas\b))", m.group(1)))
+        above = above or bool(re.fullmatch(r"super\s*::\s*\*\s*", m.group(1)))
+        every = every or bool(re.search(r"(?<!\bsuper)::\s*\*", m.group(1)))
+    return names, above, every
+
+
+def parents(path):
+    """The files that can hold the module above a file's own."""
+    folder = path.parent.parent if path.name == "mod.rs" else path.parent
+    return [folder.with_suffix(".rs"), *(folder / name for name in ("mod.rs", "lib.rs", "main.rs"))]
+
+
+def unnamed(folders):
+    """{(file, line, column, code, what)} for each capitalized name that a file neither defines nor imports. A file that
+    imports everything of a module may use any name that these folders define. A name that is imported in one module of a
+    file and used in another is not noticed."""
+    files = {path: blank(path.read_text()) for folder in folders for part in ("src", "tests", "examples")
+             for path in sorted((folder / part).rglob("*.rs"))}
+    named = {path: own(code) for path, code in files.items()}
+    anywhere = set().union(*(names for names, _, _ in named.values()))
+    found = set()
+    for path, code in files.items():
+        names, above, every = named[path]
+        known = PRELUDE | names | (anywhere if every else set())
+        for parent in parents(path) if above else ():
+            its, _, all_of_it = named.get(parent, (set(), False, False))
+            known = known | its | (anywhere if all_of_it else set())
+        code = USE.sub(lambda m: re.sub(r"[^\n]", " ", m.group()), code)
+        # Not `Item` in `Iterator<Item = u8>`, which the trait defines.
+        for m in re.finditer(r"(?<![\w:.$'])[A-Z]\w*\b(?!\s*=[^=>])", code):
+            if m.group() not in known and not re.search(r"::\s*$", code[max(0, m.start() - 80):m.start()]):
+                line = code.count("\n", 0, m.start()) + 1
+                found.add((str(path), line, m.start() - code.rfind("\n", 0, m.start()), "E0425",
+                           f"{m.group()} is neither defined nor imported in this file"))
+    return found
 
 
 def holds(condition):
@@ -210,7 +309,7 @@ def look(tree, fsim=False):
              "--severity", "error", home], capture_output=True, text=True, check=False)
     if "diagnostic scan complete" not in done.stdout:
         raise SystemExit(f"rust-analyzer did not finish:\n{done.stderr[-2000:]}")
-    return sorted(errors(done.stdout)), len(crates.rows)
+    return sorted(errors(done.stdout) | unnamed(folders)), len(crates.rows)
 
 
 def main():

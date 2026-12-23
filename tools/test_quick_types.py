@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Six planted errors must be found, each in its own file, and the same small tree without them must be clean.
+"""Seven planted errors must be found, each in its own file, and the same small tree without them must be clean.
 
-    python3 -I tools/test_quick_types.py       (about 10 seconds; two of four need rust-analyzer and rust-src)
+    python3 -I tools/test_quick_types.py       (about 10 seconds; two of five need rust-analyzer and rust-src)
 """
 import importlib.util
 import pathlib
@@ -18,12 +18,14 @@ TREE = {
     "Cargo.lock": 'version = 4\n[[package]]\nname = "low"\nversion = "0.1.0"\n',
     "crates/low/Cargo.toml": '[package]\nname = "low"\nversion = "0.1.0"\nedition.workspace = true\n'
                              '[features]\ndefault = ["more"]\nmore = []\nless = []\n',
-    "crates/low/src/lib.rs": "pub mod kinds;\npub struct Pair { pub a: i64, pub b: i64 }\n"
+    "crates/low/src/lib.rs": "pub mod kinds;\npub mod shape;\npub struct Pair { pub a: i64, pub b: i64 }\n"
                              "pub fn pair(a: i64) -> Pair { Pair { a, b: 1 } }\n"
                              "#[cfg(feature = \"more\")]\npub fn more() -> &'static str { env!(\"CARGO_PKG_NAME\") }\n"
                              "#[cfg(feature = \"less\")]\npub fn less() -> i64 { \"off, so nobody reads this\" }\n",
     "crates/low/src/kinds.rs": "pub enum Kind { Wet, Dry }\n"
                                "pub fn word(k: &Kind) -> &'static str { match k { Kind::Wet => \"wet\", Kind::Dry => \"dry\" } }\n",
+    "crates/low/src/shape.rs": "use crate::Pair;\npub struct Shape { pub corner: Pair }\n"
+                               "impl Shape { pub fn moved(self, by: Pair) -> Option<Pair> { self.corner.b.checked_add(by.b)?; None } }\n",
     "crates/high/Cargo.toml": '[package]\nname = "high"\nversion = "0.1.0"\nedition.workspace = true\n'
                               '[dependencies]\nlow = { path = "../low" }\n',
     "crates/high/src/main.rs": "mod show;\nfn main() { println!(\"{}\", show::sum(&low::pair(2))); }\n",
@@ -36,6 +38,7 @@ TREE = {
 PLANTED = {
     "crates/low/src/lib.rs": ("Pair { a, b: 1 }", "Pair { a }", "E0063"),
     "crates/low/src/kinds.rs": (", Kind::Dry => \"dry\"", "", "E0004"),
+    "crates/low/src/shape.rs": ("use crate::Pair;", "", "E0425"),
     "crates/high/src/main.rs": ("low::pair(2)", "low::pair()", "E0061"),
     "crates/high/src/show.rs": ("-> i64", "-> String", "E0308"),
     "crates/high/tests/run.rs": ("use low::kinds::{Kind, word}", "use low::kinds::{Kind, words}", "E0432"),
@@ -75,6 +78,30 @@ class Words(unittest.TestCase):
                                 ('cfg(any(windows, all(unix, target_os = "macos")))', True),
                                 ('cfg(all(unix, not(target_os = "macos")))', False)):
             self.assertEqual(quick.holds(condition), here, condition)
+
+
+    def test_a_name_is_known_if_the_file_defines_or_imports_it(self):
+        code = """use std::{fmt, rc::Rc as Shared, sync::Arc}; use crate::kinds::{self, Kind};
+            /// `Missing` in a comment, and 'c' beside a lifetime.
+            pub enum Way<'a, T: Into<Far>> { Near(&'a T), Far { at: Arc<T> }, Off = 3 }
+            impl<'a, T> Way<'a, T> { const MOST: usize = 2; type Out = fmt::Error; }
+            fn made<K: Ord, const N: usize>(k: K) -> [Kind; N] { let _ = ("Missing", 'M', Way::Off, Self::Gone); }
+            fn each(all: impl Iterator<Item = Kind>) {}
+            macro_rules! ids { ($($name:ident)*) => { $(pub struct $name;)* } } ids! { Plant Truck }"""
+        self.assertEqual(quick.own(quick.blank(code)), ({"Shared", "Arc", "Kind", "Way", "Near", "Far", "Off", "T", "MOST",
+                                                         "Out", "K", "N", "Plant", "Truck"}, False, False))
+        self.assertEqual(quick.own("use a::B::*;"), (set(), False, True))
+        self.assertEqual(quick.own("mod tests { use super::*; }"), (set(), True, False))
+        with tempfile.TemporaryDirectory() as home:
+            path = pathlib.Path(home) / "src/lib.rs"
+            (path.parent / "last").mkdir(parents=True)
+            (path.parent / "last.rs").write_text("mod tests;\nuse std::sync::Arc;\n")
+            (path.parent / "last/tests.rs").write_text("use super::*;\nfn shared() -> Arc<Kind> { Lost }\n")
+            path.write_text(code + "\nstruct Last { a: Gone, b: Shared<Rc>, c: std::rc::Rc<u8>, d: Way::Gone }\n")
+            found = {(pathlib.Path(file).name, line, column, what.split()[0])
+                     for file, line, column, _, what in quick.unnamed([pathlib.Path(home)])}
+        self.assertEqual(found, {("lib.rs", 8, 18, "Gone"), ("lib.rs", 8, 34, "Rc"), ("tests.rs", 2, 20, "Kind"),
+                                 ("tests.rs", 2, 28, "Lost")})
 
 
 @unittest.skipUnless(quick.toolchain(), "no toolchain here has rust-analyzer and rust-src")

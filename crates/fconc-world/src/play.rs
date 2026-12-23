@@ -1,6 +1,6 @@
 //! The day engine. It stops whenever the dispatcher could do something, and shows it only what has happened.
 
-use crate::day::{BATCH, CAPACITY, DISPOSE, Day, LIMIT, Leg, Plant, SWEEP, WASH, YARD, pour_mean};
+use crate::day::{BATCH, CAPACITY, DISPOSE, Day, LIMIT, Leg, Plant, Point, SWEEP, WASH, YARD, pour_mean};
 use crate::slump;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap, VecDeque};
