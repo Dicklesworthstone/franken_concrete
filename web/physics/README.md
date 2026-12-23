@@ -24,6 +24,19 @@ cargo test -j 1 --locked --profile quick --lib -- --nocapture
 
 One test, the slump cone, takes minutes and is skipped unless you name it with `--ignored`.
 
+### Building through `rch`
+
+FrankenSim's `fs-matdb` and `fs-material` read tables from `data/matdb` while they compile. `rch` sends the crates to the build machine but not that folder, so a build from `web/physics/` finds an old copy there, or none. Build from a snapshot instead. It holds this crate and the FrankenSim and asupersync packages it needs, tables included, as they were at one commit:
+
+```sh
+bun physics/snapshot.ts <new folder>     # outside the shared projects folder
+cd <new folder>
+cargo build -j 1 --release --locked --target wasm32-unknown-unknown
+cargo test -j 1 --locked --profile quick --lib -- --nocapture
+```
+
+Build the module and run the tests from the same snapshot, or a passing test says nothing about the module: FrankenSim changes many times a day. Then give `src/physics-build.ts` the file `target/wasm32-unknown-unknown/release/fconc_motion.wasm` from that folder. It copies the snapshot's `sources.json`, which names the commits, to `physics/out/` beside the module.
+
 ## Who computes what
 
 | Machine | FrankenSim computes | Our own code | Recorded or live |
