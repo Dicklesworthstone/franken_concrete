@@ -134,7 +134,7 @@ impl Drum {
     /// Advance and return where six numbers sit: angle [rad], speed [rad/s],
     /// torque [N m], oil pressure [Pa], time [s], how far out the load hangs [m].
     pub fn step(&mut self, seconds: f64) -> Result<*const f32, String> {
-        for _ in 0..self.owed.steps(seconds, drum::DT) {
+        for _ in 0..self.owed.steps(seconds, self.inner.dt()) {
             self.inner.step()?;
         }
         let d = &self.inner;

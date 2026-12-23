@@ -26,7 +26,7 @@ One test, the slump cone, takes minutes and is skipped unless you name it with `
 
 ### Building through `rch`
 
-FrankenSim's `fs-matdb` and `fs-material` read tables from `data/matdb` while they compile. `rch` sends the crates to the build machine but not that folder, so a build from `web/physics/` finds an old copy there, or none. Build from a snapshot instead. It holds this crate and the FrankenSim and asupersync packages it needs, tables included, as they were at one commit:
+FrankenSim's `fs-matdb` and `fs-material` read tables from `data/matdb` while they compile. `rch` sends the crates to the build machine but not that folder, so a build from `web/physics/` finds an old copy there, or none. Build from a snapshot instead. It holds this crate and the FrankenSim and asupersync packages it needs, tables included, as they were at one commit. It also brings two files that the build script of `fs-la` stops without: FrankenSim's `constellation.lock`, and our own `.cargo/config.toml`, which names the build as a development one.
 
 ```sh
 bun physics/snapshot.ts <new folder>     # outside the shared projects folder
@@ -59,7 +59,7 @@ Two parts serve the others: `drive.rs` (ours) moves the crane and the boom with 
 
 1. A splash too small to fill a cell falls as a point.
 2. A nearly full surface cell with no air beside it becomes concrete at once. What it lacks is taken from the concrete around it.
-3. No surface cell moves faster than 0.14 cells a step, which is 5.1 m/s with 64 cells across the drum.
+3. No surface cell moves faster than 0.14 cells a step, which is 5.1 m/s. A step takes 1 ms with 64 cells across the drum, and longer in proportion with fewer, so this holds on every grid.
 4. A step that is refused all the same is taken again with thin tails drawn in and the surface slowed.
 
 All four keep the mass of the concrete. The drum counts how often the last three act, and its test fails if they stop being rare.

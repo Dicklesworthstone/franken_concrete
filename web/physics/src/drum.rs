@@ -40,12 +40,13 @@ pub const DENSITY: f64 = 2_350.0;
 /// average to sink by their first 100 mm (NISTIR 6094, page 42), and equation 20
 /// there, 0.025 times density times that time, makes it this.
 pub const VISCOSITY: f64 = 0.025 * DENSITY * 1.51;
-/// One step of the flow [s].
-pub const DT: f64 = 1.0e-3;
+/// Seconds in one step of the flow with 64 cells across the drum. Fewer cells are wider
+/// and take longer steps, so that concrete crosses the same share of a cell in each.
+const STEP_AT_64: f64 = 1.0e-3;
 /// The lattice only carries viscosities whose relaxation time stays under this.
 const TAU_MOST: f64 = 3.0;
-/// Most cells a surface cell crosses in a step. With 64 cells across a mixer's drum
-/// this is 5.1 m/s, which concrete reaches after a fall of 1.3 m.
+/// Most cells a surface cell crosses in a step. In a mixer's drum this is 5.1 m/s, which
+/// concrete reaches after a fall of 1.3 m.
 const FASTEST: f64 = 0.14;
 /// The nine ways out of a cell, in the order of `fs-lbm`'s populations.
 const WAYS: [[i32; 2]; 9] = [
@@ -191,6 +192,8 @@ impl Drive {
 pub struct Drum {
     cut: Cut,
     dx: f64,
+    /// Seconds in one step of the flow.
+    dt: f64,
     sim: FreeSurface,
     law: Rheology,
     gate: CancelGate,
@@ -260,8 +263,9 @@ impl Drum {
         }
         let n = cut.cells + 4;
         let dx = 2.0 * cut.radius_m / cut.cells as f64;
-        let nu = cut.viscosity_pa_s / DENSITY * DT / (dx * dx);
-        let yielded = yield_stress_pa(cut.slump_mm) / DENSITY * (DT / dx) * (DT / dx);
+        let dt = STEP_AT_64 * 64.0 / cut.cells as f64;
+        let nu = cut.viscosity_pa_s / DENSITY * dt / (dx * dx);
+        let yielded = yield_stress_pa(cut.slump_mm) / DENSITY * (dt / dx) * (dt / dx);
         // Below the rate of shear this sets, the load creeps instead of standing still.
         let law = Rheology::HerschelBulkley {
             k: nu,
@@ -297,6 +301,7 @@ impl Drum {
         let stages = gearing()?;
         let mut drum = Self {
             dx,
+            dt,
             sim: FreeSurface::new(grid, 0.0, ContactModel::Neutral),
             law,
             gate: CancelGate::new_clock_free(),
@@ -336,7 +341,7 @@ impl Drum {
             }
             let x = ((i % n) as f64 - mid) * self.dx;
             let y = ((i / n) as f64 - mid) * self.dx;
-            let u = self.sim.grid.moments(i).u.map(|v| v * self.dx / DT);
+            let u = self.sim.grid.moments(i).u.map(|v| v * self.dx / self.dt);
             aside += cell * fill * (x * c - y * s);
             mass += cell * fill;
             spin += cell * fill * (x * u[1] - y * u[0] + self.drive.drum_rad_s * (x * x + y * y));
@@ -504,25 +509,31 @@ impl Drum {
         self.falling = falling;
     }
 
-    /// Advance the concrete and the drive together by one [`DT`].
+    /// Seconds in one step of the flow.
+    pub fn dt(&self) -> f64 {
+        self.dt
+    }
+
+    /// Advance the concrete and the drive together by one step of [`Drum::dt`].
     ///
     /// # Errors
     /// FrankenSim's own refusal, in words, when a step cannot be taken at all.
     pub fn step(&mut self) -> Result<(), String> {
+        let dt = self.dt;
         let before = self.drive.drum_rad_s;
-        self.drive.step(DT, self.wanted_rad_s, self.torque_nm);
+        self.drive.step(dt, self.wanted_rad_s, self.torque_nm);
         let after = self.drive.drum_rad_s;
         let w = 0.5 * (before + after);
-        let turned = self.angle_rad + 0.5 * w * DT;
-        let g = G * self.across * DT * DT / self.dx;
+        let turned = self.angle_rad + 0.5 * w * dt;
+        let g = G * self.across * dt * dt / self.dx;
         let mid = 0.5 * (self.sim.grid.nx as f64 - 1.0);
         self.drop_crumbs();
         self.close_bubbles(0.9, 0.995);
         self.limit(FASTEST);
         RigidFrame2 {
             origin: [mid, mid],
-            angular_velocity: w * DT,
-            angular_acceleration: (after - before) * DT,
+            angular_velocity: w * dt,
+            angular_acceleration: (after - before) * dt,
             ..RigidFrame2::default()
         }
         // Down, as the turning drum sees it.
@@ -543,15 +554,15 @@ impl Drum {
             self.close_bubbles(full, full);
             self.limit(most);
         }
-        self.angle_rad += w * DT;
-        self.time_s += DT;
+        self.angle_rad += w * dt;
+        self.time_s += dt;
         let (aside, spin, mass) = self.moments();
         self.offset_m = aside / mass;
         // What the shaft must give: hold the load up its side, and spin it up.
-        let load = (aside * G * self.across + (spin - self.spin_before) / DT) * self.length_m;
+        let load = (aside * G * self.across + (spin - self.spin_before) / dt) * self.length_m;
         self.spin_before = spin;
         // The oil and the frame smooth out what single cells do.
-        self.torque_nm += (load - self.torque_nm) * (DT / 0.05);
+        self.torque_nm += (load - self.torque_nm) * (dt / 0.05);
         Ok(())
     }
 
@@ -574,7 +585,7 @@ impl Drum {
         out.clear();
         for i in 0..self.sim.grid.flags.len() {
             let u = if self.sim.fill(i) > 0.0 { self.sim.grid.moments(i).u } else { [0.0; 2] };
-            out.extend(u.map(|v| (v * self.dx / DT) as f32));
+            out.extend(u.map(|v| (v * self.dx / self.dt) as f32));
         }
     }
 
@@ -605,8 +616,13 @@ mod tests {
     const RPM: f64 = TAU / 60.0;
 
     fn run(slump: f64, rpm: f64, seconds: f64) -> Drum {
+        run_on(Cut::default().cells, slump, rpm, seconds)
+    }
+
+    fn run_on(cells: usize, slump: f64, rpm: f64, seconds: f64) -> Drum {
         let cut = Cut {
             slump_mm: slump,
+            cells,
             ..Cut::default()
         };
         let mut d = Drum::new(cut, 8.41, 15.5_f64.to_radians(), 2_300.0).unwrap();
@@ -614,7 +630,7 @@ mod tests {
         let whole = d.mass();
         d.wanted_rad_s = rpm * RPM;
         let clock = std::time::Instant::now();
-        let steps = (seconds / DT) as usize;
+        let steps = (seconds / d.dt()) as usize;
         let mut mean = [0.0; 2];
         for k in 0..steps {
             d.step().unwrap();
@@ -624,7 +640,7 @@ mod tests {
             }
         }
         println!(
-            "slump {slump} mm at {rpm} rpm: {:.1} rpm, {:.1} kN m, {:.1} MPa, load {:.2} m aside, {:.2} of {wet} cells held back and {:.2} closed a step, {} of {steps} steps taken again, mass {:+.1e}, {:.2} s for {seconds} s",
+            "{cells} cells, slump {slump} mm at {rpm} rpm: {:.1} rpm, {:.1} kN m, {:.1} MPa, load {:.2} m aside, {:.2} of {wet} cells held back and {:.2} closed a step, {} of {steps} steps taken again, mass {:+.1e}, {:.2} s for {seconds} s",
             d.drive.drum_rad_s / RPM,
             mean[0] / 1e3,
             mean[1] / 1e6,
@@ -710,6 +726,19 @@ mod tests {
         picture(&stiff);
         assert!(wet.torque_nm > 5e3 && wet.torque_nm < 62e3);
         assert!(stiff.torque_nm > wet.torque_nm);
+    }
+
+    /// The page runs coarser cells than 64, to keep up with the clock. The motor must
+    /// feel nearly the same load from them.
+    #[test]
+    fn coarser_cells_ask_the_same_of_the_motor() {
+        let fine = run_on(64, 100.0, 12.0, 12.0).torque_nm;
+        for cells in [44, 36] {
+            let d = run_on(cells, 100.0, 12.0, 12.0);
+            picture(&d);
+            assert!((d.time_s - 12.0).abs() < 2.0 * d.dt());
+            assert!((d.torque_nm / fine - 1.0).abs() < 0.2, "{cells} cells: {} of {fine} N m", d.torque_nm);
+        }
     }
 
     /// Once the drum turns steadily the load stays where it is, seen from outside. So
