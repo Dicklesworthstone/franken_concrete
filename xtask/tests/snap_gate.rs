@@ -1,9 +1,10 @@
-//! `check-snap` (GATE-SNAP-01, in part) over the committed fly ash, cement market, trends and bid tables, and each
-//! way it must fail.
+//! `check-snap` (GATE-SNAP-01, in part) over the committed fly ash, cement market, trends, bid and air tables, and
+//! each way it must fail.
 
 use std::path::{Path, PathBuf};
 
 use xtask::plants_gate::run_script;
+use xtask::snap_gate::{AIR_BUILDER, AIR_TABLE, AIR_TESTS, check_air};
 use xtask::snap_gate::{BIDS_BUILDER, BIDS_TABLE, BIDS_TESTS, check_bids};
 use xtask::snap_gate::{BUILDER, TABLE, TESTS, check_snap};
 use xtask::snap_gate::{MARKET_BUILDER, MARKET_TABLE, MARKET_TESTS, check_market};
@@ -172,4 +173,35 @@ fn the_committed_bids_table_passes_and_every_planted_failure_is_named() {
 
     let run = check_bids(&rebuild, &tests, b"{}\n");
     assert_eq!(failures(&run), ["TableNotRebuilt", "BidsRowsWrong", "BidsTotalsWrong"]);
+}
+
+#[test]
+fn the_committed_air_table_passes_and_every_planted_failure_is_named() {
+    let table = std::fs::read(root().join(AIR_TABLE)).unwrap();
+    let rebuild = run_script(&root(), &[AIR_BUILDER, "--check"]);
+    let tests = run_script(&root(), &[AIR_TESTS]);
+    let run = check_air(&rebuild, &tests, &table);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+
+    let written = String::from_utf8(table.clone()).unwrap();
+    let planted = |old: &str, new: &str| {
+        let changed = written.replacen(old, new, 1);
+        assert_ne!(changed, written, "{old}");
+        check_air(&rebuild, &tests, changed.as_bytes())
+    };
+    // A last inspection a day later: only the rebuild shows it.
+    let run = planted("\"last\":\"2026-05-28\"", "\"last\":\"2026-05-29\"");
+    assert_eq!(failures(&run), ["TableNotRebuilt"]);
+    // One failed test more than the plant's list holds.
+    let foreman = "{\"passed\":\"26\",\"failed\":\"2\",\"no_result\":\"11\"}";
+    let run = planted(foreman, &foreman.replace("\"2\"", "\"3\""));
+    assert_eq!(failures(&run), ["TableNotRebuilt", "AirRowsWrong", "AirTotalsWrong"]);
+    assert!(run.violations[1].detail.contains("[\"0300256\"]"), "{}", run.violations[1].detail);
+    // A settlement that three plants share: a dollar more at one of them makes it a second settlement.
+    let run = planted("\"1460942.30\"", "\"1460943.30\"");
+    assert_eq!(failures(&run), ["TableNotRebuilt", "AirTotalsWrong"]);
+    assert!(run.violations[1].detail.contains("settlements come to"), "{}", run.violations[1].detail);
+
+    let run = check_air(&rebuild, &tests, b"{}\n");
+    assert_eq!(failures(&run), ["TableNotRebuilt", "AirRowsWrong", "AirTotalsWrong"]);
 }

@@ -53,6 +53,7 @@ impl Envelope {
             VerbOutput::TwinMarket(_) => Some(b"\0fconc-compiled-market-v1\0"),
             VerbOutput::TwinTrends(_) => Some(b"\0fconc-compiled-trends-v1\0"),
             VerbOutput::TwinBids(_) => Some(b"\0fconc-compiled-bids-v1\0"),
+            VerbOutput::TwinAir(_) => Some(b"\0fconc-compiled-air-v1\0"),
             VerbOutput::TwinWeather(_) => Some(b"\0fconc-compiled-weather-v1\0"),
             _ => None,
         };

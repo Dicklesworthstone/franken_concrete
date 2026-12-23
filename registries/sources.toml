@@ -696,6 +696,26 @@ redistribute_database = "GrantedWithObligation"
 redistribute_derived_database = "GrantedWithObligation"
 
 [[source]]
+source_id = "EPA-05"
+family = "EPA-ECHO"
+tier = "T1PublicDomain"
+work_kind = "Database"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "deff40a15da6593a56f4c3bf4a975b1430c809635d382da95cb9dbd3da4ef052"
+clauses = ["EPA-PD", "USC-105"]
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
 source_id = "EPA-16"
 family = "EPA-NEI"
 tier = "T1PublicDomain"

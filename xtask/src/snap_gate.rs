@@ -1,16 +1,19 @@
 //! GATE-SNAP-01, in part (plan §44.14, §44.17; BD-106): `check-snap`.
 //!
 //! The gate asks that each archived source family be read once into a table that rebuilds byte for byte, with every
-//! cell traced and no withheld cell turned into a number. This check covers six families. For EIA-923 [`BUILDER`]
+//! cell traced and no withheld cell turned into a number. This check covers seven families. For EIA-923 [`BUILDER`]
 //! rebuilds the fly ash table from rows of the archived workbooks and lines of EPA's files, and [`TESTS`] traces its
 //! cells and plants the mistakes of `FX-SNAP-01`. For the USGS cement survey [`MARKET_BUILDER`] and [`MARKET_TESTS`] do
 //! the same with the archived workbook, for PPI, C30 and StatCan [`TRENDS_BUILDER`] and [`TRENDS_TESTS`] do, and for
-//! Caltrans's bids [`BIDS_BUILDER`] and [`BIDS_TESTS`] do, from the rows of its pages. The check runs all eight,
-//! compares the files with the ones the CLI compiles in, and adds up the plants, places, ports, owners and bids itself
-//! against the totals shown.
+//! Caltrans's bids [`BIDS_BUILDER`] and [`BIDS_TESTS`] do, from the rows of its pages. For ECHO's air records
+//! [`AIR_BUILDER`] and [`AIR_TESTS`] do. The check runs all ten, compares the files with the ones the CLI compiles in,
+//! and adds up the plants, places, ports, owners, bids and penalties itself against the totals shown.
 //!
 //! MSHA's files, EPA's registry, inventory and greenhouse-gas reports are read into the plant table, which has a gate
-//! of its own (`check-twin-table`). ECHO is not archived, so the gate as a whole stays open.
+//! of its own (`check-twin-table`). Every family now has a table, but none is an `FMT-SNAP-1`, so the gate as a whole
+//! stays open.
+
+use std::collections::BTreeSet;
 
 use fconc_core::gaterec::json::Json;
 
@@ -26,6 +29,8 @@ const TRENDS_ROWS: (&str, &str, i32) = (GATE, "TrendsRowsWrong", 8);
 const TRENDS_SUMS: (&str, &str, i32) = (GATE, "TrendsTotalsWrong", 8);
 const BIDS_ROWS: (&str, &str, i32) = (GATE, "BidsRowsWrong", 8);
 const BIDS_SUMS: (&str, &str, i32) = (GATE, "BidsTotalsWrong", 8);
+const AIR_ROWS: (&str, &str, i32) = (GATE, "AirRowsWrong", 8);
+const AIR_SUMS: (&str, &str, i32) = (GATE, "AirTotalsWrong", 8);
 
 /// Rebuilds the table; with `--check` it compares and writes nothing.
 pub const BUILDER: &str = "tools/twin/ash_table.py";
@@ -63,6 +68,16 @@ pub const BIDS_TABLE: &str = "archive/twin/bids.json";
 pub const BIDS_EXTRACT: &str = "archive/twin/extract-bids";
 /// The tests [`BIDS_TESTS`] holds, less the one that needs the fetched pages.
 pub const BIDS_TESTS_NEEDED: usize = 10;
+/// Rebuilds the table of air records; with `--check` it compares and writes nothing.
+pub const AIR_BUILDER: &str = "tools/twin/air_table.py";
+/// That table's tests.
+pub const AIR_TESTS: &str = "tools/twin/test_air_table.py";
+/// The table that `fconc twin air` compiles in.
+pub const AIR_TABLE: &str = "archive/twin/air.json";
+/// The lines of EPA's file that the table is built from.
+pub const AIR_EXTRACT: &str = "archive/twin/extract-air";
+/// The tests [`AIR_TESTS`] holds, less the one that needs EPA's whole file.
+pub const AIR_TESTS_NEEDED: usize = 9;
 /// The months of the edition, January 2025 to August 2026.
 const MONTHS: usize = 20;
 /// The states, with Washington, D.C., and Puerto Rico.
@@ -321,6 +336,10 @@ pub fn check_trends(rebuild: &Result<String, String>, tests: &Result<String, Str
 /// A price in whole cents, or `None` for anything but dollars with two decimals.
 fn cents(row: &Json, key: &str) -> Option<i64> {
     let (dollars, cents) = text(row, key).split_once('.')?;
+    in_cents(dollars, cents)
+}
+
+fn in_cents(dollars: &str, cents: &str) -> Option<i64> {
     let digits = [dollars, cents].concat();
     let plain = cents.len() == 2 && !dollars.is_empty() && digits.bytes().all(|b| b.is_ascii_digit());
     if plain { digits.parse().ok() } else { None }
@@ -386,6 +405,119 @@ pub fn check_bids(rebuild: &Result<String, String>, tests: &Result<String, Strin
         run.arith.push(("bids sums".to_owned(), format!("{} sums agree", groups.len() * 3 + 1)));
     } else {
         run.violations.push(violation(BIDS_SUMS, unequal.join("; ")));
+    }
+    run
+}
+
+/// The results of a stack test, in the order of the table's rows.
+const RESULTS: [&str; 3] = ["passed", "failed", "no_result"];
+
+/// One cell of a row that is a list.
+fn cell(row: &Json, at: usize) -> Option<&Json> {
+    match row {
+        Json::Arr(cells) => cells.get(at),
+        _ => None,
+    }
+}
+
+/// The stack tests of all years of a list, by result.
+fn over_years(years: &[Json]) -> Option<[i64; 3]> {
+    let mut sums = [0; 3];
+    for year in years {
+        for (at, sum) in sums.iter_mut().enumerate() {
+            *sum += tons(cell(year, at + 1))??;
+        }
+    }
+    Some(sums)
+}
+
+/// The stack tests that `key` states, by result.
+fn stated(row: &Json, key: &str) -> Option<[i64; 3]> {
+    let said = row.get(key)?;
+    let mut counts = [0; 3];
+    for (result, count) in RESULTS.iter().zip(&mut counts) {
+        *count = tons(said.get(result))??;
+    }
+    Some(counts)
+}
+
+/// A penalty in whole cents: nothing for null, `None` for anything but dollars with two decimals or none.
+fn penalty(cell: Option<&Json>) -> Option<i64> {
+    match cell? {
+        Json::Null => Some(0),
+        Json::Str(shown) => {
+            let (dollars, cents) = shown.split_once('.').unwrap_or((shown, "00"));
+            in_cents(dollars, cents)
+        }
+        _ => None,
+    }
+}
+
+/// The violations of one kind in a plant's list, and how many of them have no day of resolution.
+fn of_kind(plant: &Json, kind: &str) -> (usize, usize) {
+    let named = |row: &&Json| matches!(cell(row, 2), Some(Json::Str(is)) if is == kind);
+    let found: Vec<&Json> = rows(plant, "violations").iter().filter(named).collect();
+    (found.len(), found.iter().filter(|row| cell(row, 1) == Some(&Json::Null)).count())
+}
+
+/// The same check for the table of air records: each plant's lists agree with its own counts, and the plants add up to
+/// the nation, with a settlement that several plants show counted once.
+#[must_use]
+pub fn check_air(rebuild: &Result<String, String>, tests: &Result<String, String>, table: &[u8]) -> CheckRun {
+    let mut run = rebuilt_and_tested(GATE, AIR_TABLE, AIR_TESTS_NEEDED, rebuild, tests, table);
+    let doc = Json::parse(&String::from_utf8_lossy(table)).unwrap_or(Json::Null);
+    let (plants, nothing) = (rows(&doc, "plants"), Json::Null);
+    let nation = doc.get("nation").unwrap_or(&nothing);
+    let count = |row: Option<&Json>, key: &str| usize::try_from(tons(row?.get(key))??).ok();
+    let sound = |plant: &Json| {
+        let tested = stated(plant, "test_results");
+        let failed = tested.and_then(|[_, failed, _]| usize::try_from(failed).ok());
+        let urgent = plant.get("high_priority");
+        failed == Some(rows(plant, "failed_tests").len())
+            && tested == over_years(rows(plant, "tests"))
+            && count(urgent, "all").zip(count(urgent, "open")) == Some(of_kind(plant, "high priority"))
+    };
+    let wrong: Vec<&str> = plants.iter().filter(|plant| !sound(plant)).map(|plant| text(plant, "msha_id")).collect();
+    let ids: BTreeSet<&str> = plants.iter().map(|plant| text(plant, "msha_id")).collect();
+    let records: usize = plants.iter().map(|plant| rows(plant, "records").len()).sum();
+    let counted = format!("{} plants, {records} records", ids.len());
+    if ids.len() != 100 || plants.len() != 100 || count(Some(nation), "records") != Some(records) || !wrong.is_empty() {
+        run.violations.push(violation(AIR_ROWS, format!("{counted}; wrong plants: {wrong:?}")));
+    }
+    run.arith.push(("air rows".to_owned(), format!("{counted}; pass rule: each plant's lists agree with its counts")));
+
+    let mut unequal = Vec::new();
+    let mut tested = Some([0; 3]);
+    for plant in plants {
+        tested =
+            tested.zip(stated(plant, "test_results")).map(|(sum, own)| std::array::from_fn(|at| sum[at] + own[at]));
+    }
+    if tested != stated(nation, "stack_tests") || tested != over_years(rows(nation, "stack_tests_by_year")) {
+        unequal.push(format!("the plants' stack tests are {tested:?}"));
+    }
+    for kind in ["high priority", "other"] {
+        let sum: usize = plants.iter().map(|plant| of_kind(plant, kind).0).sum();
+        if count(nation.get("violations"), kind) != Some(sum) {
+            unequal.push(format!("the plants' violations of kind {kind:?} are {sum}"));
+        }
+    }
+    // One settlement stands at every plant it covers.
+    let mut settled = BTreeSet::new();
+    for action in plants.iter().flat_map(|plant| rows(plant, "actions")) {
+        let named = |at: usize| match cell(action, at) {
+            Some(Json::Str(shown)) => shown.as_str(),
+            _ => "",
+        };
+        settled.insert((named(2), named(0), penalty(cell(action, 3))));
+    }
+    let once: Option<i64> = settled.iter().map(|(_, _, penalty)| *penalty).sum();
+    if once.is_none() || once != penalty(nation.get("penalties_usd")) {
+        unequal.push(format!("the {} settlements come to {once:?} cents", settled.len()));
+    }
+    if unequal.is_empty() {
+        run.arith.push(("air sums".to_owned(), format!("tests, violations and {} settlements agree", settled.len())));
+    } else {
+        run.violations.push(violation(AIR_SUMS, unequal.join("; ")));
     }
     run
 }

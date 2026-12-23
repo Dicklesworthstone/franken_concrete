@@ -578,6 +578,30 @@ Cost Data, and `python3 -I tools/twin/test_bids_table.py` computes every figure 
 The pages themselves are not in the repository, because each holds a person's e-mail address; `--fetch FOLDER` asks
 for them again.
 
+## See what inspectors found at a cement plant
+
+`twin air` prints what EPA, the states and local agencies recorded about the air at each cement plant: full
+inspections, stack tests with their results, violations, orders and penalties. It comes from the ICIS-Air file that
+EPA's ECHO site published on December 20, 2026.
+
+```sh
+fconc twin air
+fconc twin air --state TX
+fconc twin air --id 0300256
+```
+
+All but five plants have a record, and four of those five are quarries. The stacks passed 8,465 tests and failed 269.
+The agencies entered 663 high-priority violations, and settlements came to $56.9 million in penalties.
+
+- **A record is no ranking.** Agencies differ in what they test and report, so more entries can mean closer watching.
+- **A violation is an agency's entry.** It is not a court's finding.
+- **A shared penalty shows in full at each plant it covers.** The national sum counts it once.
+- **Some links were made by hand.** Seven records carry a registry id that EPA links to no plant here, or the code of
+  another trade. Each lies in the plant's county and bears its operator's name.
+
+`python3 -I tools/twin/air_table.py --check` rebuilds the table from the lines of EPA's file, and
+`python3 -I tools/twin/test_air_table.py` counts everything again. `xtask check-snap` runs both.
+
 ## Look up the weather a plant really had
 
 Weather decides how concrete warms, cools and dries. `archive/twin/weather.json` gives 99 of the 100 cement plants the

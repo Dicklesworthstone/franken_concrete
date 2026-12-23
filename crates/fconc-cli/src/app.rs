@@ -21,6 +21,7 @@ mod scorecard;
 mod source_availability;
 mod sources;
 mod time;
+mod air;
 mod ash;
 mod bids;
 mod market;
@@ -961,6 +962,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::TwinMarket => market::market(args)?,
         Verb::TwinTrends => trends::trends(args)?,
         Verb::TwinBids => bids::bids(args)?,
+        Verb::TwinAir => air::air(args)?,
         Verb::TwinWeather => weather::weather(args)?,
         Verb::GymPlay => gym::play(args)?,
         Verb::GymLoads => gym::loads(args)?,

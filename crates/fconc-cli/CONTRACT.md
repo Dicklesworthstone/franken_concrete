@@ -1337,6 +1337,21 @@ pages (`archive/twin/extract-bids/`), and `xtask check-snap` (GATE-SNAP-01, in p
 - A code that is not in the table, and any other argument, are usage errors (exit 2).
 - `limitation` states that these are prices of concrete in place, not of ready-mix concrete, for expected quantities.
 
+## The table of air records (BD-106)
+
+`twin air [--state XX | --id MSHA_ID]` shows `archive/twin/air.json`, compiled in, and emits `FMT-TWIN-AIR-OUT-1`. It
+reads no file and estimates nothing. `tools/twin/air_table.py` builds the table from the lines of EPA's ICIS-Air file
+that belong to a plant of `archive/twin/plants.json`, and `xtask check-snap` (GATE-SNAP-01, in part) rebuilds it.
+
+- The envelope says `ObservedPublic`, dates the answer by `last_evidence_us` and is never decision grade.
+- `nation` is always shown. Without `--id`, `plants` holds a short row for each plant and `rules` is null. With it,
+  `plants` holds the one whole record and `rules` names the federal rules it is under.
+- Every row of a list ends with its line in EPA's file. Null is a cell that EPA leaves empty, never 0.
+- `linked_by` tells a link by EPA's registry id from one made by hand.
+- An unknown id, a state that is not two capital letters, both options at once, and any other argument are usage
+  errors (exit 2).
+- `limitation` states that an entry is what an agency recorded, not a court's finding, and is no ranking of plants.
+
 ## Exact twin feasible-set bounds (BD-063/BD-072 bounded slice)
 
 `twin bounds --input PATH` reads a regular UTF-8 file of at most 4 MiB under `fconc.twin.bounds.v1` and emits

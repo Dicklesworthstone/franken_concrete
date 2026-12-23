@@ -438,6 +438,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "prices", "construction", "canada_sales",
             "canada_rail", "limitation",
         ],
+        "FMT-TWIN-AIR-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "nation", "rules", "plants", "limitation",
+        ],
         "FMT-TWIN-BIDS-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "source", "first_bid", "last_bid", "bids", "left_out",
             "recent_from", "groups", "sizes", "items", "limitation",
@@ -813,6 +816,23 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("quality", Json::str(
             "Statistics Canada's symbols: A excellent, B very good, C good, D acceptable, E use with caution, F too unreliable to publish, x withheld for confidentiality.",
+        )));
+    }
+    if id == "FMT-TWIN-AIR-OUT-1" {
+        fields.push(("plants_fields", Json::str(
+            "Without --id each plant is a short row: `evaluations` counts the full inspections and dates the last, `test_results` counts stack tests, and `high_priority` the violations that EPA ranks highest, with those not marked resolved as `open`. `no_result` is a test that is pending, incomplete or without a result.",
+        )));
+        fields.push(("plant_lists", Json::str(
+            "With --id, each list oldest first and each row ending with its line in EPA's file. `tests`: [year, passed, failed, no result]. `failed_tests`: [day, pollutant, line]. `violations`: [first day, day resolved, `high priority` or `other`, pollutants, line]. `actions`: [day, kind, case, penalty in dollars, sources in the case, line]. Null is a cell that EPA leaves empty.",
+        )));
+        fields.push(("records", Json::str(
+            "The plant's entries in ICIS-Air. `linked_by` says whether EPA's own registry id connects it or a comparison by hand of the county and the operator's name. `violation_now` is EPA's word for the present state.",
+        )));
+        fields.push(("rules", Json::str(
+            "Only with --id: the names of the federal rules in the plant's `rules`.",
+        )));
+        fields.push(("nation_fields", Json::str(
+            "All plants of the table together. `penalties_usd` counts each case, day and amount once, though several plants can show it.",
         )));
     }
     if id == "FMT-TWIN-BIDS-OUT-1" {
