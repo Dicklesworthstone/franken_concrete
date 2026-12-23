@@ -56,9 +56,18 @@ fn both_solvers_find_the_same_least_haul_and_values() {
         assert!((tenths * 100 - number(field(archived, "value_m"))).abs() <= 50, "{}", row.encode());
         assert_eq!(field(row, "more"), &Json::Null);
     }
-    // It is a calculation: the envelope calls no row of it observed.
-    let origins = field(field(&response, "epistemic"), "origins").encode();
-    assert!(!origins.contains("ObservedPublic"), "{origins}");
+}
+
+#[test]
+fn it_is_an_inference_dated_by_its_evidence() {
+    let response = run(&["--state", "DC"], 0);
+    let data = field(&response, "data");
+    let epistemic = field(&response, "epistemic");
+    assert_eq!(field(epistemic, "origins"), &Json::Arr(vec![Json::str("CounterfactualInference")]));
+    assert_eq!(field(epistemic, "decision_grade"), &Json::Bool(false));
+    assert_eq!(field(data, "last_evidence_us"), field(&Json::parse(TABLE).unwrap(), "last_evidence_us"));
+    assert_eq!(field(field(&response, "anchor"), "as_of"), field(data, "last_evidence_us"));
+    assert_eq!(text(field(data, "county_tons")), "ModelBasedDisaggregation");
 }
 
 #[test]

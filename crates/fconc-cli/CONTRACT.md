@@ -1363,8 +1363,10 @@ pages (`archive/twin/extract-bids/`), and `xtask check-snap` (GATE-SNAP-01, in p
 `FMT-TWIN-HAUL-OUT-1`. It reads no file. `tools/twin/haul_table.py` builds the table, and `xtask check-twin-haul`
 (GATE-TWIN-HAUL-01) rebuilds it and compares both solvers.
 
-- It is a calculation. The envelope never says `ObservedPublic`, `scope` is `LeastHaulNotObserved`, and `limitation`
+- It is a calculation. The envelope's origin is `CounterfactualInference`, never `ObservedPublic`. It is dated by
+  `last_evidence_us`, and its input hash covers the emitted data. `scope` is `LeastHaulNotObserved`, and `limitation`
   says that no row is a real shipment.
+- `county_tons` is always `ModelBasedDisaggregation` (INV-TWIN-10): a state's total split by people.
 - The plan is worked out on every call and shown only if its own values prove that no plan has fewer ton-metres.
 - `--without` takes one origin away by its exact name. Every port that is left lands the same share more, and `more`
   says how many tons that is. `checks` is null then, because it belongs to the plan with every origin.

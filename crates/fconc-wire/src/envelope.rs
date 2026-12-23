@@ -55,6 +55,7 @@ impl Envelope {
             VerbOutput::TwinBids(_) => Some(b"\0fconc-compiled-bids-v1\0"),
             VerbOutput::TwinAir(_) => Some(b"\0fconc-compiled-air-v1\0"),
             VerbOutput::TwinWeather(_) => Some(b"\0fconc-compiled-weather-v1\0"),
+            VerbOutput::TwinHaul(_) => Some(b"\0fconc-compiled-haul-v1\0"),
             VerbOutput::MirrorCatalog(_) | VerbOutput::MirrorRights(_) => Some(b"\0fconc-compiled-sources-v1\0"),
             _ => None,
         };
@@ -66,13 +67,17 @@ impl Envelope {
             let mut anchored = input.to_vec();
             anchored.extend_from_slice(domain);
             anchored.extend_from_slice(data.encode().as_bytes());
-            let summary = descriptive_summary(
-                EvidenceClassKind::Derived,
-                EvidenceOrigin::ObservedPublic,
-                KnowledgeState::Known,
-                as_of,
-                false,
-            );
+            let (class, origin, state) = if matches!(output, VerbOutput::TwinHaul(_)) {
+                // Worked out from public records: a plan that nobody carried out, and no record itself.
+                (
+                    EvidenceClassKind::ModelledUncalibrated,
+                    EvidenceOrigin::CounterfactualInference,
+                    KnowledgeState::Estimated,
+                )
+            } else {
+                (EvidenceClassKind::Derived, EvidenceOrigin::ObservedPublic, KnowledgeState::Known)
+            };
+            let summary = descriptive_summary(class, origin, state, as_of, false);
             (as_of, hash_bytes(&anchored).to_hex(), summary)
         } else if matches!(
             output,

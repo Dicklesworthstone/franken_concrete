@@ -182,9 +182,12 @@ pub(super) fn haul(args: &[String]) -> Result<VerbOutput, CliError> {
     let base = |value: &Json| if lost.is_some() { Json::Null } else { value.clone() };
     Ok(VerbOutput::TwinHaul(JsonDocument(Json::obj(vec![
         ("scope", Json::str("LeastHaulNotObserved")),
+        ("last_evidence_us", field(&table, "last_evidence_us").clone()),
         ("months", field(&table, "months").clone()),
         ("credit", field(&table, "credit").clone()),
         ("sources", field(&table, "sources").clone()),
+        // INV-TWIN-10: a state's total split over its counties is no county record.
+        ("county_tons", Json::str("ModelBasedDisaggregation")),
         ("without", without.map_or(Json::Null, Json::str)),
         ("tons", whole(tons)),
         ("haul_tm", whole(hauled)),

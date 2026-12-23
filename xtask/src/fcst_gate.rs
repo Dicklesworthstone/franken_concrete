@@ -425,7 +425,7 @@ pub fn check_fcst(
         }
         if tested(role) {
             check_spec(&mut run, lane, spec, &protocols);
-            if !text(spec, "alpha_family").is_some_and(|family| family.contains(role)) {
+            if text(spec, "alpha_family").is_none_or(|family| !family.contains(role)) {
                 let family = text(spec, "alpha_family");
                 run.violations.push(violation(ALPHA, format!("{lane}: {family:?} is not the {role} lanes' family")));
             }

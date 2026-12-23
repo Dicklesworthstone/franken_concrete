@@ -253,7 +253,7 @@ mod tests {
     #[test]
     fn a_value_is_what_one_more_ton_saves() {
         // Two origins on a line of three places: each ton moved from the far one to the near one saves 90 metres.
-        let cost = vec![vec![10, 20, 100], vec![100, 110, 5]];
+        let cost = [vec![10, 20, 100], vec![100, 110, 5]];
         let plan = least_haul(&cost, &[2, 3], &[2, 2, 1]).unwrap();
         let more = least_haul(&cost, &[3, 2], &[2, 2, 1]).unwrap();
         assert_eq!(plan.haul(&cost) - more.haul(&cost), 90);
@@ -262,14 +262,14 @@ mod tests {
 
     #[test]
     fn a_far_origin_that_ships_nothing_does_not_spoil_the_proof() {
-        let cost = vec![vec![1, 9], vec![9, 1], vec![50, 50]];
+        let cost = [vec![1, 9], vec![9, 1], vec![50, 50]];
         let plan = least_haul(&cost, &[1, 1, 0], &[1, 1]).unwrap();
         assert!(plan.haul(&cost) == 2 && plan.proven(&cost, &[1, 1, 0], &[1, 1]), "{plan:?}");
     }
 
     #[test]
     fn a_plan_that_is_not_the_least_or_not_whole_is_not_proven() {
-        let cost = vec![vec![1, 9], vec![9, 1]];
+        let cost = [vec![1, 9], vec![9, 1]];
         let least = least_haul(&cost, &[1, 1], &[1, 1]).unwrap();
         assert!(least.proven(&cost, &[1, 1], &[1, 1]));
         let crossed = Plan { sent: vec![BTreeMap::from([(1, 1)]), BTreeMap::from([(0, 1)])], ..least.clone() };
@@ -282,7 +282,7 @@ mod tests {
 
     #[test]
     fn sides_that_do_not_match_have_no_plan() {
-        let cost = vec![vec![1, 2]];
+        let cost = [vec![1, 2]];
         assert_eq!(least_haul(&cost, &[3], &[1, 1]), None);
         assert_eq!(least_haul(&cost, &[2], &[3, -1]), None);
         assert_eq!(least_haul(&cost, &[0], &[0, 0]), None);

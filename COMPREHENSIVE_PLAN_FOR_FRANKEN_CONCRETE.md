@@ -16418,7 +16418,9 @@ shares of ports and counties below are right, it is a floor under the real haul;
   other 11,654,274 t land at the ports, shared like the cement without clinker that cleared customs there.
 - **Where it is used.** 3,108 counties of the 48 joined states and D.C. Each state's tons are shared by the people
   counted in 2020 and sit at the county's center of population. This is a guess: cement per head differs almost
-  eightfold between states. Without it the floor is only 2.23 billion t·km (`any_spread`).
+  eightfold between states. Without it the floor is only 2.23 billion t·km (`any_spread`). The command labels county
+  tons `ModelBasedDisaggregation` (INV-TWIN-10). A split by people is one of the two baselines that a county model
+  must beat in GATE-TWIN-COUNTY-01.
 - **The result.** 8,573,345,798,291 ton-metres, or 125.5 km for an average ton in a straight line. 74% of the tons
   travel 110 miles or less. E333 has 75% of domestic cement shipped less than 110 miles in an earlier period. That is
   context and no validation.
