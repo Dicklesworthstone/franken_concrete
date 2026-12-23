@@ -69,6 +69,33 @@ fn a_day_with_another_future_is_equal_too() {
     }
 }
 
+/// Days with late sites, with either order size, and one with another future: equal digests and money.
+#[test]
+fn days_with_late_sites_are_equal_too() {
+    for (sizes, words) in [(Sizes::Saudi, &["late"][..]), (Sizes::Us, &["us", "late"][..])] {
+        let (mut ours, mut late) = (String::new(), 0);
+        for seed in 1..16 {
+            for (name, mut dispatcher) in dispatchers() {
+                let day = Day::sized(seed, None, sizes).with_late_sites();
+                let game = play(day, dispatcher.as_mut()).expect("both dispatchers keep the rules");
+                let cents = score(game.day(), game.log()).total();
+                writeln!(ours, "{seed} {name} {cents} {}", digest(game.log())).expect("a string takes text");
+                late += game.log().iter().filter(|event| event.what == What::Ready).count();
+            }
+        }
+        assert_eq!(ours, reference(&[words, &["digests", "1", "15"]].concat()));
+        assert!(late > 300, "only {late} sites were late");
+    }
+    for (time, other) in [(27_000, 7), (39_600, 8), (54_321, 9)] {
+        for (name, mut dispatcher) in dispatchers() {
+            let day = Day::with_other_future(3, time, other).with_late_sites();
+            let game = play(day, dispatcher.as_mut()).expect("keeps the rules");
+            let expected = reference(&["late", "fork", "3", &time.to_string(), &other.to_string(), name]);
+            assert_eq!(digest(game.log()), expected.trim(), "{name}, day 3 until {time}, then day {other}");
+        }
+    }
+}
+
 /// Days with US-sized orders in 10-yard trucks: equal digests and money, and loads near the average US one.
 #[test]
 fn us_sized_days_are_equal_too() {

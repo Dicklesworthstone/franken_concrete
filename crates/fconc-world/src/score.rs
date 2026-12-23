@@ -73,6 +73,8 @@ pub fn score(day: &Day, log: &[Event]) -> Money {
     let mut began = vec![0; day.trucks.len()];
     let mut refused = vec![false; day.trucks.len()];
     let mut free: Vec<Option<i64>> = vec![None; day.orders.len()];
+    // A crew that is not ready itself waits for nobody.
+    let mut ready: Vec<i64> = day.orders.iter().map(|order| order.start).collect();
     let mut poured = vec![0; day.orders.len()];
     let mut cancelled = vec![false; day.orders.len()];
     for event in log {
@@ -83,7 +85,7 @@ pub fn score(day: &Day, log: &[Event]) -> Money {
                 money.materials -= event.volume * MATERIAL / 2;
             }
             What::Pouring => {
-                let idle = event.at - free[order].unwrap_or(day.orders[order].start);
+                let idle = event.at - free[order].unwrap_or(ready[order]);
                 money.crew_waiting -= idle * CREW_HOUR / HOUR;
                 if free[order].is_some() && idle > MAX_GAP {
                     money.cold_joints -= COLD_JOINT;
@@ -99,6 +101,7 @@ pub fn score(day: &Day, log: &[Event]) -> Money {
                 money.dumping -= event.volume * DUMPING / 2;
             }
             What::Cancelled => cancelled[order] = true,
+            What::Ready => ready[order] = event.at,
             // A truck with refused concrete still has to be emptied.
             What::Back if refused[truck] => {}
             What::Back | What::Disposed => {

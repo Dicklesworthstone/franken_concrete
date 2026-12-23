@@ -99,8 +99,10 @@ pub struct Site {
     pub site: Point,
     /// Half cubic yards ordered.
     pub volume: i64,
-    /// When the crew is ready.
+    /// The time for which it is ordered.
     pub start: i64,
+    /// Whether the crew can begin. A late site has not told anybody when it will.
+    pub ready: bool,
     /// When the order came in.
     pub called: i64,
     /// Whether the customer has cancelled the rest.
@@ -131,6 +133,8 @@ pub enum What {
     Called,
     /// A customer cancelled the rest of an order.
     Cancelled,
+    /// A site that was not ready at the ordered time is ready now.
+    Ready,
     /// A plant stopped loading.
     Stopped,
     /// It loads again.
@@ -172,6 +176,7 @@ impl What {
         match self {
             Self::Called => "called",
             Self::Cancelled => "cancelled",
+            Self::Ready => "ready",
             Self::Stopped => "stopped",
             Self::Resumed => "resumed",
             Self::Sent => "sent",
@@ -298,9 +303,9 @@ enum Due {
     Called,
     Cancelled,
     Stopped,
-    /// An order's start, a sweep, or water that is mixed in: nothing happens by itself, but the engine and the
-    /// dispatcher look again.
+    /// A sweep, or water that is mixed in: nothing happens by itself, but the engine and the dispatcher look again.
     Look,
+    Ready,
 }
 
 /// When, what, the load it is about, and the truck, order or plant. The load comes before the truck, so that a
@@ -398,6 +403,7 @@ impl Game {
             site: order.site,
             volume: order.volume,
             start: order.start,
+            ready: false,
             called: order.called,
             cancelled: false,
             sent: 0,
@@ -422,10 +428,10 @@ impl Game {
             game.later(game.trucks[number].on_duty, Due::OnDuty, number);
         }
         for number in 0..game.day.orders.len() {
-            let (called, start, cancelled) =
-                (game.day.orders[number].called, game.day.orders[number].start, game.day.orders[number].cancelled);
+            let (called, ready, cancelled) =
+                (game.day.orders[number].called, game.day.ready(number), game.day.orders[number].cancelled);
             game.later(called, Due::Called, number);
-            game.later(start, Due::Look, number);
+            game.later(ready, Due::Ready, number);
             if let Some(at) = cancelled {
                 game.later(at, Due::Cancelled, number);
             }
@@ -627,9 +633,7 @@ impl Game {
     }
 
     fn pour(&mut self, order: usize) {
-        while self.sites[order].pouring.is_none()
-            && (self.sites[order].cancelled || self.now >= self.sites[order].start)
-        {
+        while self.sites[order].pouring.is_none() && (self.sites[order].cancelled || self.sites[order].ready) {
             let Some(truck) = self.sites[order].queue.front().copied() else { return };
             let load = self.load(truck);
             let Some(taken) = self.takes_it(truck, load) else { return };
@@ -676,6 +680,13 @@ impl Game {
     fn happen(&mut self, due: Due, who: usize) {
         match due {
             Due::Look => {}
+            Due::Ready => {
+                self.sites[who].ready = true;
+                // A site that is ready on time says nothing.
+                if self.now > self.sites[who].start && !self.sites[who].cancelled {
+                    self.note_plain(What::Ready, Some(who), None);
+                }
+            }
             Due::OnDuty => self.set(who, Phase::Idle),
             Due::Called => {
                 self.sites[who].known = true;

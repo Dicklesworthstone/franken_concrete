@@ -13,6 +13,9 @@ two dispatchers are compared on the same days.
   there since 2020 is as likely to be the order, and the site is the middle of its block group.
 - `day::Day::tested` gives a day sites that test every load's slump (plan §44.29, BD-116). A site then pours only what
   is within an inch of the ordered 4 in. It gives a load that is too stiff water once, and refuses what is still off.
+- `day::Day::with_late_sites` gives a day sites that may be ready only some time after the ordered one (plan §44.10).
+  Trucks wait until then, and the crew's waiting counts from then. `day::Day::ready` says when. A dispatcher sees it
+  when it happens, in `play::Site::ready`.
 - A `policy::Dispatcher` is asked for actions whenever it could do something, and at least every 5 minutes. It gets a
   `play::Seen`, which has no way to reach an order that has not come in, a later cancellation, a later plant stop, or
   how long a phase will take.
@@ -29,6 +32,7 @@ two dispatchers are compared on the same days.
 | Order volume with `Sizes::Us` | 1 to 200 yd³, mean 29, and 26 to 45 orders a day instead of 10 to 17 | an assumed exponential that gives the average US load, with the toy's volume a day (plan §44.10) |
 | Share of orders called in on the day 20%, stops 10% per plant and day | | assumed |
 | Cancelled orders | 10% | the same Saudi plant |
+| How late a site is ready, on a day with late sites | 10 minutes on average, exponential, an hour at most | the mean from 176 Hong Kong pours under 20 m³, on 37% of which trucks waited more than 10 minutes; the shape is assumed |
 | Refusal of a load | 90 minutes from the start of loading | a purchaser's term, assumed; ASTM C94 no longer sets it |
 
 - `load::loads(day, log, setting)` takes a day, its log and a `load::Setting`: drum speed, retarder, the air at the 24
@@ -41,6 +45,17 @@ The sources are in `planning/research/R8_ready_mix_operations_sources.md`. No US
 distribution. The region's size is set by the drives: on days 1 to 60 a load from the nearest plant drives 24.6 minutes
 out and 28.4 back, against 25 and 29 in the US. Its whole trip takes 109 minutes against the US 114, because it waits 11
 minutes to pour and the US mean is 19.
+
+Days with late sites and US-sized orders, set against the 118 pours of more than 20 m³ that were measured in Hong Kong
+(R8, section 10). Nothing here was fitted to these pours. `day.py us late match 1 60` prints it:
+
+| | Measured | `nearest` | `rolling` |
+|---|---|---|---|
+| Share of a pour in which the crew has no concrete | 13% | 16% | 19% |
+| Pours where that is under 10% | 57% | 52% | 43% |
+| Time trucks wait and unload, against the pour's length | 127% | 135% | 116% |
+| Pours where that is under 150% | 80% | 67% | 81% |
+| Pours where trucks wait more than 10 minutes on average | 52% | 40% | 23% |
 
 ## Outputs
 
@@ -83,7 +98,8 @@ minutes to pour and the US mean is 19.
 
 Twelve days on real ground are held to the same rules, and `tests/ground.rs` requires them to equal `reference/day.py`.
 So are 10,000 random days and all the small ones with sites that test the slump; `tests/slump.rs` requires equal logs,
-cents, tickets and readings from the Python reference on such days.
+cents, tickets and readings from the Python reference on such days. And so are 10,000 random days with late sites, with
+12 full ones; `tests/reference.rs` requires equal logs and cents on 30 more, and on three with another future.
 
 Every random number is the BLAKE3 hash of its seed, stream, entity and index. A dispatcher that chooses differently
 meets the same orders, traffic and pours. `reference/day.py` is a second implementation of the same rules, and

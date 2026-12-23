@@ -47,6 +47,8 @@ pub enum Stream {
     Weight,
     /// Which measured gain a site's water has.
     Water,
+    /// How long after the ordered time a site is ready.
+    Ready,
 }
 
 /// A whole number below 2^32, uniform, fixed by its key.

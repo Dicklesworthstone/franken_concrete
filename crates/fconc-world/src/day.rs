@@ -73,6 +73,26 @@ const US_SIZES: [(i64, i64); 17] = [
     (995_000, 299),
     (1_000_000, 400),
 ];
+/// How long after the ordered time a late site is ready, in seconds: an exponential cut at an hour. Its mean is set by
+/// 176 measured pours of less than 20 m³: on 37% of them trucks waited more than 10 minutes on average.
+const LATE: [(i64, i64); 14] = [
+    (0, 0),
+    (100_000, 63),
+    (200_000, 134),
+    (300_000, 214),
+    (400_000, 306),
+    (500_000, 416),
+    (600_000, 550),
+    (700_000, 722),
+    (800_000, 966),
+    (900_000, 1_382),
+    (950_000, 1_797),
+    (980_000, 2_347),
+    (990_000, 2_763),
+    (1_000_000, 3_600),
+];
+/// Seconds after the ordered time at which a late site is ready on average.
+pub const LATE_MEAN: i64 = 600;
 
 /// Whose order sizes a day has, and in what trucks they come. Both give the same volume on average.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -186,7 +206,7 @@ pub struct Order {
     pub site: Point,
     /// Half cubic yards.
     pub volume: i64,
-    /// When the crew is ready.
+    /// The time for which it is ordered. The crew is ready then, unless the day has late sites ([`Day::ready`]).
     pub start: i64,
     /// When the dispatcher hears of it.
     pub called: i64,
@@ -276,6 +296,8 @@ pub struct Day {
     /// Whether each site tests the slump of every load and takes only what is within its tolerance
     /// ([`slump`](crate::slump)).
     pub tests: bool,
+    /// Whether a site may be ready only some time after the ordered one ([`Day::ready`]).
+    pub late: bool,
 }
 
 impl Day {
@@ -304,6 +326,30 @@ impl Day {
         Self { tests: true, ..self }
     }
 
+    /// The same day with sites that are not always ready at the ordered time.
+    #[must_use]
+    pub fn with_late_sites(self) -> Self {
+        Self { late: true, ..self }
+    }
+
+    /// When the crew of an order can begin. A dispatcher is not told before it happens.
+    #[must_use]
+    pub fn ready(&self, order: usize) -> i64 {
+        let Order { key, start, .. } = self.orders[order];
+        if !self.late {
+            return start;
+        }
+        if !self.varies {
+            return start + LATE_MEAN;
+        }
+        let by = |seed| start + along(&LATE, draw(seed, Stream::Ready, key, 0));
+        let at = by(self.seed);
+        match self.fork {
+            Some((time, other)) if at > time => by(other).max(time + 1),
+            _ => at,
+        }
+    }
+
     /// The day of `seed` up to and including `time`, then another future, the one of `other`.
     #[must_use]
     pub fn with_other_future(seed: u64, time: i64, other: u64) -> Self {
@@ -330,6 +376,7 @@ impl Day {
             orders: (0..orders).map(|key| order(seed, fork, ground, sizes, key)).collect(),
             stops: (0..count).filter_map(|plant| stop(seed, fork, plant)).collect(),
             tests: false,
+            late: false,
         }
     }
 
@@ -348,6 +395,14 @@ impl Day {
             _ => spent,
         }
     }
+}
+
+/// What a table of (parts per million, value) gives a draw, on straight lines between its rows.
+fn along(table: &[(i64, i64)], draw: u32) -> i64 {
+    let ppm = share(draw, 1_000_000);
+    let above = table.iter().position(|(below, _)| ppm < *below).unwrap_or(table.len() - 1);
+    let ((q0, v0), (q1, v1)) = (table[above - 1], table[above]);
+    v0 + (v1 - v0) * (ppm - q0) / (q1 - q0)
 }
 
 fn percent(seed: u64, stream: Stream, entity: u64) -> i64 {
@@ -376,11 +431,7 @@ fn drawn_order(seed: u64, ground: Option<&Ground>, sizes: Sizes, key: u64) -> Or
         Some(ground) => ground.home(of(Stream::SiteX)),
         None => Point { x: in_the_square(Stream::SiteX), y: in_the_square(Stream::SiteY) },
     };
-    let ppm = share(of(Stream::Size), 1_000_000);
-    let table = sizes.table();
-    let above = table.iter().position(|(share, _)| ppm < *share).unwrap_or(table.len() - 1);
-    let ((q0, v0), (q1, v1)) = (table[above - 1], table[above]);
-    let volume = v0 + (v1 - v0) * (ppm - q0) / (q1 - q0);
+    let volume = along(sizes.table(), of(Stream::Size));
     let latest = (17 * HOUR - pour_mean(volume)).clamp(7 * HOUR, 14 * HOUR);
     let start = between(of(Stream::Start), 7 * HOUR, latest) / 900 * 900;
     let same_day = percent(seed, Stream::SameDay, key) < 20 && start - 2 * HOUR > OPENS;

@@ -67,7 +67,8 @@ fn scenario(seed: u64) -> Day {
         .collect();
     let closes = at(&mut rng, opens + HOUR, 7 * HOUR);
     let plants = plants.into_iter().map(Plant::from).collect();
-    Day { seed, fork: None, varies, opens, closes, plants, trucks, orders, stops, tests: false, holds: CAPACITY }
+    let holds = CAPACITY;
+    Day { seed, fork: None, varies, opens, closes, plants, trucks, orders, stops, tests: false, late: false, holds }
 }
 
 // ------------------------------------------------------------------------------------------- dispatchers for tests
@@ -135,7 +136,8 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
     let mut first = vec![0; day.trucks.len()]; // the slump after five minutes
     let mut to_empty = vec![false; day.trucks.len()];
     let mut bay_free = vec![day.opens; day.plants.len()];
-    let mut site_free: Vec<_> = day.orders.iter().map(|order| order.start).collect();
+    let mut site_free: Vec<_> = (0..day.orders.len()).map(|order| day.ready(order)).collect();
+    let mut told = vec![false; day.orders.len()]; // that the late crew is ready
     let mut given = vec![0; day.orders.len()];
     let mut poured = vec![0; day.orders.len()];
     let mut cancelled: Vec<Option<i64>> = vec![None; day.orders.len()];
@@ -147,8 +149,17 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
         }
         clock = event.at;
         let (Some(truck), Some(order)) = (event.truck, event.order) else {
-            if event.what == What::Cancelled {
-                cancelled[event.order.expect("a cancellation names its order")] = Some(event.at);
+            let order = event.order.unwrap_or(0);
+            match event.what {
+                What::Cancelled => cancelled[order] = Some(event.at),
+                What::Ready => {
+                    let late = event.at == day.ready(order) && event.at > day.orders[order].start;
+                    if !late || told[order] || cancelled[order].is_some() {
+                        return wrong("no site became ready then");
+                    }
+                    told[order] = true;
+                }
+                _ => {}
             }
             continue;
         };
@@ -203,7 +214,7 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
                 mean = Some(DISPOSE);
                 matches!(previous, Some(What::Back | What::Refused))
             }
-            What::Called | What::Cancelled | What::Stopped | What::Resumed => false,
+            What::Called | What::Cancelled | What::Ready | What::Stopped | What::Resumed => false,
         };
         if !allowed {
             return wrong(&format!("a truck cannot do this after {previous:?}"));
@@ -306,6 +317,12 @@ fn audit(day: &Day, log: &[Event]) -> Result<(), String> {
     }
     if let Some(truck) = to_empty.iter().position(|full| *full) {
         return Err(format!("truck {truck} still holds refused concrete"));
+    }
+    for (order, told) in told.iter().enumerate() {
+        let ready = day.ready(order);
+        if *told != (ready > day.orders[order].start && cancelled[order].is_none_or(|at| at > ready)) {
+            return Err(format!("the site of order {order} is ready at {ready}, and the log says otherwise"));
+        }
     }
     if given != poured {
         return Err(format!("given to trucks and not refused: {given:?}; poured: {poured:?}"));
@@ -430,6 +447,9 @@ fn shrink(mut day: Day, fails: &dyn Fn(&Day) -> bool) -> Day {
         }
         if day.tests {
             smaller.push(Day { tests: false, ..day.clone() });
+        }
+        if day.late {
+            smaller.push(Day { late: false, ..day.clone() });
         }
         let Some(next) = smaller.into_iter().find(|less| fails(less)) else { return day };
         day = next;
@@ -695,6 +715,31 @@ fn every_rule_holds_with_larger_trucks() {
     }
 }
 
+/// Sites that are not always ready at the ordered time (plan §44.10) change when is poured, and none of the rules.
+#[test]
+fn every_rule_holds_where_sites_are_late() {
+    let days = || (0..SCENARIOS).map(|seed| scenario(seed).with_late_sites());
+    for property in [lawful, progresses, shifts, renames] {
+        holds(days(), &property);
+    }
+    holds(varying().map(Day::with_late_sites), &|day| no_foresight(day, &|day| dispatcher(day.seed)).map(|_| ()));
+    holds(days(), &|day| below_the_ceiling(day).map(|_| ()));
+    averages_nothing(varying().map(Day::with_late_sites));
+    let waits = |day: &Day| {
+        let log = played(day).log().to_vec();
+        let ready: BTreeMap<_, _> =
+            log.iter().filter(|event| event.what == What::Ready).map(|event| (event.order, event.at)).collect();
+        log.iter().any(|event| event.what == What::Pouring && ready.get(&event.order) == Some(&event.at))
+    };
+    let waited = days().take(1_000).filter(waits).count();
+    assert!(waited > 200, "only {waited} of 1,000 days have a truck that waits for its site, so the test sees little");
+    for seed in 0..12 {
+        let day = Day::sized(seed, None, Sizes::Us).with_late_sites();
+        lawful(&day).unwrap_or_else(|why| panic!("day {seed} with late sites: {why}"));
+        below_the_ceiling(&day).unwrap_or_else(|why| panic!("day {seed} with late sites: {why}"));
+    }
+}
+
 /// The seeded full-size day is under the same rules, and its other-future twin agrees with it.
 #[test]
 fn full_days_keep_the_rules() {
@@ -781,6 +826,7 @@ fn small_days() -> impl Iterator<Item = Day> {
                     orders: (0..loads.len()).map(order).collect(),
                     stops: stop.iter().copied().collect(),
                     tests: false,
+                    late: false,
                     holds: CAPACITY,
                 });
             }
@@ -839,6 +885,7 @@ fn one_plant(trucks: usize, orders: Vec<Order>, stops: Vec<Stop>) -> Day {
         orders,
         stops,
         tests: false,
+        late: false,
         holds: CAPACITY,
     }
 }
