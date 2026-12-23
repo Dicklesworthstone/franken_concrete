@@ -104,6 +104,14 @@ captured_at = "2026-12-22T20:58:02Z"
 file = "archive/terms/b947c1a1306e35c833f95478830d13352cc41397a47fe08371672bfc1db4aef8/page.html"
 sha256 = "b947c1a1306e35c833f95478830d13352cc41397a47fe08371672bfc1db4aef8"
 
+[[terms]]
+id = "NOAA-NODD-GHCNH"
+publisher = "NOAA Open Data Dissemination, on the Registry of Open Data on AWS"
+url = "https://registry.opendata.aws/noaa-ghcnh/"
+captured_at = "2026-12-23T00:50:48Z"
+file = "archive/terms/919c816464c5001193c74cb53db922ea984ee10b74b86f2fabd1b9ac0d48d415/page.html"
+sha256 = "919c816464c5001193c74cb53db922ea984ee10b74b86f2fabd1b9ac0d48d415"
+
 [[clause]]
 id = "USC-105"
 terms = "USC-17-105"
@@ -255,6 +263,20 @@ imposes = ["Attribution"]
 id = "TN-CREDIT"
 terms = "TN-LINKING"
 quote = "Use of the information must identify the state agency that is the source of the information, and the agency's Web address."
+grants = []
+imposes = ["Attribution"]
+
+[[clause]]
+id = "NOAA-CC0"
+terms = "NOAA-NODD-GHCNH"
+quote = "NOAA data disseminated through NODD is made available under the Creative Commons 1.0 Universal Public Domain Dedication (CC0-1.0) license, which is well-known and internationally recognized. There are no restrictions on the use of the data."
+grants = ["InternalAnalysis", "CommercialAnalysis", "Adaptation", "CacheForReuse", "RedistributeSource", "PublishProducedWork", "RedistributeDatabase", "RedistributeDerivedDatabase"]
+imposes = []
+
+[[clause]]
+id = "NOAA-CREDIT"
+terms = "NOAA-NODD-GHCNH"
+quote = "NOAA requests attribution for the use or dissemination of unaltered NOAA data. However, it is not permissible to state or imply endorsement by or affiliation with NOAA. If you modify NOAA data, you may not state or imply that it is original, unaltered NOAA data."
 grants = []
 imposes = ["Attribution"]
 
@@ -753,6 +775,26 @@ internal_analysis = "GrantedWithObligation"
 commercial_analysis = "Unknown"
 adaptation = "Unknown"
 cache_for_reuse = "GrantedWithObligation"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "NOAA-GHCNH"
+family = "NOAA-GHCN"
+tier = "T1PublicDomain"
+work_kind = "Database"
+spdx_or_terms = "CC0-1.0; credit NOAA, say that a changed copy is changed, imply no endorsement"
+terms_sha256 = "919c816464c5001193c74cb53db922ea984ee10b74b86f2fabd1b9ac0d48d415"
+clauses = ["NOAA-CC0", "NOAA-CREDIT"]
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
 redistribute_source = "GrantedWithObligation"
 publish_produced_work = "GrantedWithObligation"
 redistribute_database = "GrantedWithObligation"
