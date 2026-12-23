@@ -63,7 +63,10 @@ pub fn recover(path: impl AsRef<Path>, expected: Checkpoint) -> Result<RecoveryR
     recover_with(path.as_ref(), expected, &mut |_| Ok(()))
 }
 
-fn recover_with(
+/// [`recover`] that calls `observe` right after each step, for tests that stop it there.
+///
+/// An error from `observe` interrupts the recovery as a failing disk would.
+pub fn recover_with(
     path: &Path,
     expected: Checkpoint,
     observe: &mut impl FnMut(Boundary) -> io::Result<()>,
@@ -96,22 +99,38 @@ struct ArchiveEntry {
     digest: ContentHash,
 }
 
+/// The steps of a recovery. Each is named for what has just been done.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Boundary {
+pub enum Boundary {
+    /// The archive's folder is made in `orphans`.
     ArchiveCreated,
+    /// The names in `orphans` are flushed, once before and once after the archive is filled.
     ArchiveParentSynced,
+    /// A copy of uncommitted bytes is written in the archive.
     CopyWritten,
+    /// That copy is flushed.
     CopySynced,
+    /// The copy has its final name.
     CopyRenamed,
+    /// The receipt is written.
     ReceiptWritten,
+    /// The receipt is flushed.
     ReceiptSynced,
+    /// The receipt has its final name.
     ReceiptRenamed,
+    /// The names in the archive are flushed.
     ArchiveDirectorySynced,
+    /// The journal is cut back to its committed length.
     JournalTruncated,
+    /// The journal is flushed.
     JournalSynced,
+    /// An uncommitted file is removed.
     OriginalRemoved,
+    /// The names in `objects` are flushed.
     ObjectsDirectorySynced,
+    /// The names in `staging` are flushed.
     StagingDirectorySynced,
+    /// The names in the cell's folder are flushed.
     CellDirectorySynced,
 }
 

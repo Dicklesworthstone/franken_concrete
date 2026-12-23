@@ -2,8 +2,9 @@
 //! with a real writer process killed mid-publish.
 //!
 //! FX-CRASH-01 kills the writer at every boundary of the publish (each flush and each rename), 10³ runs per
-//! boundary. The module's boundary observer is private (`append_with`), so xtask cannot stop a writer at a named
-//! boundary. This gate kills a real writer process (SIGKILL through `Child::kill`) at seeded random times instead:
+//! boundary. [`points`] does that, and works out what a power failure may leave at each boundary. This file kills a real
+//! writer process (SIGKILL through `Child::kill`) at seeded random times, which also reaches the moments between two
+//! boundaries, during start-up and in `open`:
 //!
 //! - xtask starts `xtask crash-writer DIR SEED`. It opens the store, prints `ready`, then appends seeded bodies of
 //!   0–8 KiB until killed, printing each acknowledged checkpoint. Two kills in three come 0–20 ms after `ready`;
@@ -28,8 +29,7 @@
 //! Kill times are not deterministic, so the record holds only what the pass rule fixes. Which files each kill left
 //! (the publish phase it landed in) is returned for printing and not recorded.
 //!
-//! Not built here: kills at each named boundary, 10³ per boundary (they need the module's boundary observer); power
-//! loss (a killed process keeps the page cache); and FX-RESTORE-01 (no certificates, sealed keys or FA frontier).
+//! Not built: FX-RESTORE-01 (no certificates, sealed keys or FA frontier), and a real power cut.
 
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -46,6 +46,8 @@ use fconc_ledger::journal::{Checkpoint, Journal, JournalEntry, Principal, Stream
 use super::ledger_gate::{self, BUSY_RETRIES, Scratch, settled, store_busy};
 use super::units_gate::Rng;
 use super::{CheckRun, violation};
+
+pub mod points;
 
 const STATE: (&str, &str, i32) = ("GATE-CRASH-01", "CrashStateNotClassified", 8);
 const FRONTIER: (&str, &str, i32) = ("GATE-CRASH-01", "FrontierNeitherPriorNorNew", 8);

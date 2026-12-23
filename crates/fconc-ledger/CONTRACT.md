@@ -75,9 +75,18 @@ errors are not relabelled corruption.
 Run `cargo run --locked -p fconc-ledger --example durable_journal -- NEW_DIRECTORY` for two synthetic events,
 close/reopen and checkpoint verification. Focused tests cover canonical known answers, independent restoration,
 body corruption, torn/complete uncommitted tails, writer fencing, process exclusion and injected publication and
-recovery boundaries. These deterministic error injections do not establish real power-loss behavior or the full
-plan's 1,000 process kills per boundary, cross-ISA certificate replay, external anchors and outbox requirements.
-BD-057 and GATE-CRASH-01 remain open.
+recovery boundaries.
+
+`DurableJournal::append_with` and `durable::recover_with` do the same as `append` and `recover`, and call back after
+each step. The steps are the public enums `Boundary` and `RecoveryBoundary`. They exist for tests: an error returned
+there interrupts the operation like a failing disk. `xtask check-crash` stops and kills a writer after each step, and
+works out which states a power failure may leave there. Its model lets each unflushed name and content be there or not,
+independently. By that model these flushes are needed, and no others:
+- in an append: the new objects, the names in `objects`, the journal, `HEAD.next`, and the names in the cell's folder;
+- in a recovery: each copy, the receipt, and the names in the archive and in `orphans`.
+
+No real power cut has been tested, and a disk that reports a flush it did not make is outside the model. Cross-ISA
+certificate replay, external anchors and outbox requirements are not covered. BD-057 and GATE-CRASH-01 remain open.
 
 ## Replay a public forecast tape
 

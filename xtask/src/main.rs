@@ -13,7 +13,8 @@
 //! `check-score` (GATE-SCORE-01's M0 leg, Brier and quantile scores), `check-claim` (GATE-CLAIM-01's M0 leg,
 //! the no-laundering rules on generated provenance DAGs), `check-ledger` (GATE-LEDGER-01's M0 leg, the journal
 //! rebuilt by xtask's own verifier), `check-crash` (GATE-CRASH-01's M0 journal-and-CAS leg, a writer process killed
-//! mid-publish; it runs this binary's hidden `crash-writer DIR SEED` and `crash-recover DIR`), `check-conf`
+//! mid-publish and after each of its steps, and the states a power failure may leave; it runs this binary's hidden
+//! `crash-writer DIR SEED`, `crash-stop DIR SEED BODY` and `crash-recover DIR`), `check-conf`
 //! (GATE-CONF-LATTICE-01, the product confidentiality label), `check-reg-tri` (GATE-REG-05's M0 toy, three-valued
 //! regulatory applicability), `check-uu` (GATE-UU-01's M0 toy, the UnmodeledRisk wrapper and Good–Turing admission),
 //! `check-determ` (GATE-DETERM-01's M0 toy, recorded external determinations), `check-id-conf` (GATE-ID-CONF-01,
@@ -112,6 +113,11 @@ fn run() -> Result<i32, String> {
         (Some("crash-writer"), Some(dir)) => {
             let seed = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(0);
             return Ok(xtask::crash_gate::writer_child(Path::new(dir), seed));
+        }
+        (Some("crash-stop"), Some(dir)) => {
+            let seed = args.get(3).and_then(|s| s.parse().ok()).unwrap_or(0);
+            let body = args.get(4).map_or("", String::as_str);
+            return Ok(xtask::crash_gate::points::stop_child(Path::new(dir), seed, body));
         }
         (Some("crash-recover"), Some(dir)) => return Ok(xtask::crash_gate::recover_child(Path::new(dir))),
         _ => {}
@@ -722,14 +728,17 @@ fn run() -> Result<i32, String> {
                 check_ledger(SEED, JOURNALS)
             }
             ("check-crash", _) => {
+                use xtask::crash_gate::points::{ROUNDS, check_points};
                 use xtask::crash_gate::{KILLS, SEED, SOURCES, check_crash};
                 // The verified bytes: the durable store and its recovery, and the contract they are read against.
                 for p in SOURCES {
                     inputs.push(input(&root, &root.join(p))?);
                 }
                 let exe = std::env::current_exe().map_err(|e| format!("this binary's path: {e}"))?;
-                let (run, seen) = check_crash(SEED, KILLS, &exe);
+                let (mut run, seen) = check_crash(SEED, KILLS, &exe);
                 println!("GATE-CRASH-01 check-crash (timing-dependent, not recorded): {seen}");
+                let stops = check_points(&mut run, SEED, ROUNDS, &exe);
+                println!("GATE-CRASH-01 check-crash, writers killed after each step: {stops}");
                 run
             }
             ("check-conf", _) => {

@@ -1858,6 +1858,9 @@ smaller orders, in 10-yard trucks: the better dispatcher stays ahead, by $11,167
 - `fconc forecast import-preledger`: keeps the real forecast tapes, unchanged, in a ledger cell. It checks every signed
   timestamp with a verifier written in Rust, and `xtask check-anchor` requires it to count the same forecasts as the
   Python one.
+- `xtask check-crash` now also kills a writer right after each step of an append, 1,000 times per step, and works out
+  what a power failure may leave after each step of an append or a recovery. Every such state must recover. Without any
+  one of nine flushes some state fails, so none of them can be dropped unnoticed.
 - `fconc twin weather`: the hours of 2023 that NOAA's nearest complete station measured for 99 of those cement plants,
   and how fast fresh concrete would dry in each. `fconc gym loads` can put a toy day in that air.
 - `workers/fsim/`: a kiln model with its lining fitted on one real kiln and tested blind on another (82 °C too cold at

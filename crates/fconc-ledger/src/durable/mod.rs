@@ -7,7 +7,9 @@
 mod format;
 mod recovery;
 
-pub use recovery::{RecoveryPlan, RecoveryReport, recover, recovery_plan};
+pub use recovery::{
+    Boundary as RecoveryBoundary, RecoveryPlan, RecoveryReport, recover, recover_with, recovery_plan,
+};
 
 use crate::cas::{CHUNK_SIZE, Cas, CasRef};
 use crate::journal::{CellId, Checkpoint, Journal, JournalEntry, Principal, Stream, Writer};
@@ -168,7 +170,10 @@ impl DurableJournal {
         self.append_with(writer, author, stream, bytes, &mut |_| Ok(()))
     }
 
-    fn append_with(&mut self, writer: Writer, author: Principal, stream: Stream, bytes: &[u8], observe: &mut impl FnMut(Boundary) -> io::Result<()>) -> Result<Checkpoint, StoreError> {
+    /// [`Self::append`] that calls `observe` right after each step, for tests that stop a writer there.
+    ///
+    /// An error from `observe` interrupts the publication as a failing disk would.
+    pub fn append_with(&mut self, writer: Writer, author: Principal, stream: Stream, bytes: &[u8], observe: &mut impl FnMut(Boundary) -> io::Result<()>) -> Result<Checkpoint, StoreError> {
         if self.poisoned { return Err(interrupted()); }
         let entry = self.journal.prepare(writer, author, stream, bytes)?;
         let row = entry.encode();
@@ -311,22 +316,39 @@ fn committed_io(error: io::Error) -> StoreError {
     }
 }
 
+/// The steps of an append. Each is named for what has just been done.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Boundary {
+pub enum Boundary {
+    /// `staging/pending` holds the row.
     PendingWritten,
+    /// That file is flushed.
     PendingSynced,
+    /// The names in `staging` are flushed. This comes four times: before and after the new objects are written, after
+    /// they have moved, and after `pending` is removed.
     StagingDirectorySynced,
+    /// A new object is written in `staging`.
     ObjectWritten,
+    /// That object is flushed.
     ObjectSynced,
+    /// An object has moved to `objects`.
     ObjectRenamed,
+    /// The names in `objects` are flushed.
     ObjectsDirectorySynced,
+    /// The journal has the row's length.
     FrameLengthWritten,
+    /// The journal has the row.
     JournalWritten,
+    /// The journal is flushed.
     JournalSynced,
+    /// `HEAD.next` is written.
     HeadWritten,
+    /// `HEAD.next` is flushed.
     HeadSynced,
+    /// `HEAD.next` has replaced `HEAD`: from here on the append counts.
     HeadRenamed,
+    /// The names in the cell's folder are flushed: from here on the append also survives a power failure.
     HeadDirectorySynced,
+    /// `staging/pending` is gone.
     PendingRemoved,
 }
 

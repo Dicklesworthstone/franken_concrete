@@ -2942,13 +2942,16 @@ fn gate_ledger_01_rebuilt_projection_matches_and_planted_breaks_exit_8() {
 
 /// GATE-CRASH-01, M0 journal-and-CAS leg in part (P2.md:1835; GPR A20; IR-23): a real writer process killed
 /// mid-publish, then classified, recovered and verified. The planted record is a recovery that quarantines nothing:
-/// the first interrupted store then fails to verify, and is named.
+/// the first interrupted store then fails to verify, and is named. A writer is also killed after each of its steps, and
+/// every state that a power failure may leave there is recovered; without any one needed flush, one of them fails.
 #[test]
 fn gate_crash_01_killed_writer_recovers_to_the_prior_or_new_frontier() {
+    use xtask::crash_gate::points::check_points;
     use xtask::crash_gate::{SEED, SOURCES, check_crash, check_crash_with};
     let exe = std::path::Path::new(env!("CARGO_BIN_EXE_xtask"));
-    let (run, seen) = check_crash(SEED, 60, exe);
-    assert!(run.violations.is_empty(), "{:?}\n{seen}", run.violations);
+    let (mut run, seen) = check_crash(SEED, 60, exe);
+    let stops = check_points(&mut run, SEED, 20, exe);
+    assert!(run.violations.is_empty(), "{:?}\n{seen}\n{stops}", run.violations);
     let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
     for want in [
         "60 kills (SIGKILL) of `xtask crash-writer`",
@@ -2957,8 +2960,12 @@ fn gate_crash_01_killed_writer_recovers_to_the_prior_or_new_frontier() {
         "at least one kill left an interrupted publication: yes",
         "GATE-LEDGER-01's verifier: refused 0",
         "refused 239 (exit 8): 3/3",
+        "at least 20 after each of the 16 kinds of step",
+        "recovery is not what the step implies 0; pass rule: at least 20, 0",
+        "without an uncommitted byte 0; pass rule: 0",
+        "some state fails: 9 of 9; pass rule: all",
     ] {
-        assert!(all.contains(want), "{want}\n{all}\n{seen}");
+        assert!(all.contains(want), "{want}\n{all}\n{seen}\n{stops}");
     }
     let names = |r: &CheckRun| r.violations.iter().map(|v| v.name).collect::<std::collections::BTreeSet<&str>>();
     let (neg, seen) = check_crash_with(SEED, 60, exe, &|_, _| Ok(()));

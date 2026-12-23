@@ -15819,6 +15819,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
   cutoffs, checks each timestamp with a verifier in Rust, and refuses the whole tape if one line is wrong.
   `check-anchor` (GATE-ANCHOR-01) requires it to count the same forecasts as `witness.py`, lane by lane. One author
   wrote both verifiers. A release date in a line is still checked only by the lane's Python reader.
+- **The kill at each named publish step is built** (`xtask check-crash`), with 10³ kills per step. The gate also works
+  out which states a power failure may leave after each step, and requires each of them to recover. It leaves out one
+  kind of flush at a time to show that a missing one would be noticed. No real power is cut. FX-RESTORE-01 is still to
+  do: it needs the certificates, a sealed key and an FA frontier.
 - **Closed too early.** Reopen GATE-CONTRACT-01 and GATE-TICKET-LIMIT-01 (they fail at b4231ae), GATE-DATA-01
   (§44.6), KILL-CONS-1 (the toy ledger reconciliation of §12.5 was never built; its test types in the answer) and
   GATE-ECON-01 (no verb reaches it).
