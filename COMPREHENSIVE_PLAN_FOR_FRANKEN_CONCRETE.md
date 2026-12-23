@@ -16295,6 +16295,14 @@ connects something the plan already promises, or keeps evidence that cannot be c
 - **What that alarm is not.** It sees foresight only in the timing of loads. It covers one session, so somebody who
   starts many sessions can show the best one. It is not a registered `MonitorSpec` and quarantines nothing; that waits
   for hidden days in the sealer's worker (BD-105).
+- **What does not close the gap.** Tried in Python on days 1 to 60, where `rolling` earns $36,873 and the ceiling is
+  $50,378. `rolling` sends a truck 6 minutes ahead of the expected time. Other margins, from none to 30 minutes, or
+  growing with the way to the site, gave at most $450 more (standard error $420). Choosing the margin for each day at
+  opening, against eight simulated futures, gave $546 (standard error $454). Serving first the sites that are nearly
+  done, or already begun, earned $157 to $22,568 a day less. With 90 trucks instead of 35 the gap is still $12,245. An
+  idle crew is the largest loss, $5,066 a day, and it grows with the distance: 1.5 minutes a load at sites within 10
+  minutes of a plant, 8 to 10 minutes at those 30 to 50 minutes away. None of this says how much of the gap is luck
+  and how much is a loose ceiling.
 - **Not known.** How much of the rest any honest dispatcher could earn, and how tight a solved floor is at 35 trucks
   and 113 loads. The crude table gave 337 instead of 511. A loose floor is still true: print it with its interval and
   call it loose.
