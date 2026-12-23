@@ -967,7 +967,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "Whole cents. Sales are positive, costs are negative, and total is the sum of the other lines.",
         )));
         fields.push(("orders", Json::str(
-            "`called` is when the order became known and `cancelled` when it was called off, or null. `road_m` is the road distance to each plant.",
+            "`start` is the time ordered and `ready` when the crew can begin, which is later only with --late-sites. `called` is when the order became known and `cancelled` when it was called off, or null. `road_m` is the road distance to each plant.",
         )));
     }
     if matches!(id, "FMT-GYM-PLAY-OUT-1" | "FMT-GYM-LOADS-OUT-1" | "FMT-GYM-COMPARE-OUT-1" | "FMT-GYM-ENV-OUT-1") {
@@ -979,6 +979,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("slump_test", Json::str(
             "In `rules`, or in the `setting` of gym loads. With --slump-test yes a site takes only concrete within an inch of the ordered 4 in, and the plant aims at that for the mean way out. A load that is too stiff gets water once (the event `watered`), is mixed for 150 seconds and tested again. One that is still off is refused, and so is one that is too wet.",
+        )));
+        fields.push(("late_sites", Json::str(
+            "In `rules`, or in the `setting` of gym loads. With --late-sites yes a site is ready some time after the ordered one, about 10 minutes on average and an hour at most. Trucks that come before wait, and the crew's waiting counts from then. The event `ready` tells it, and nothing before.",
         )));
     }
     if matches!(id, "FMT-GYM-PLAY-OUT-1" | "FMT-GYM-ENV-OUT-1") {
@@ -1019,7 +1022,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "{\"seen\":VIEW} at a decision, {\"refused\":WHY} when the rules forbid the actions, {\"error\":WHY} for a line that is not a request, {\"done\":DAY} at the end of a day, with its money, `ceiling` and `bad_luck`. Only seen and done follow a change.",
         )));
         fields.push(("seen", Json::str(
-            "VIEW has now, closes, plants (x, y, stopped, line), trucks (phase, since, plant, on_duty, full, load) and orders (order, x, y, volume, start, called, cancelled, sent, poured, wanted, pouring, and road_m, the metres by road to each plant). It holds only what has happened. Whole numbers are strings: seconds since midnight, metres and half cubic yards.",
+            "VIEW has now, closes, plants (x, y, stopped, line), trucks (phase, since, plant, on_duty, full, load) and orders (order, x, y, volume, start, ready, called, cancelled, sent, poured, wanted, pouring, and road_m, the metres by road to each plant). `ready` is false until the crew can begin. It holds only what has happened. Whole numbers are strings: seconds since midnight, metres and half cubic yards.",
         )));
         fields.push(("decisions", Json::str(
             "A step's actions are taken together or not at all. An empty step waits. A truck that is leaving a site and is not mentioned drives back to the plant it came from.",
