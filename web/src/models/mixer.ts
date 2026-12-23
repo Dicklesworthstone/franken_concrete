@@ -1,20 +1,26 @@
 /**
  * A rear-discharge ready-mix truck of 11 cubic yards. The sizes, the weights and where they were published are in
- * mixer-size.ts. The drum with its fins is in mixer-drum.ts, what turns it in mixer-drive.ts, the back end in
- * mixer-rear.ts, and the truck under it in chassis.ts and cab.ts.
+ * mixer-size.ts. The drum with its fins is in mixer-drum.ts, the concrete in it in mixer-load.ts, what turns it in
+ * mixer-drive.ts, the back end in mixer-rear.ts, and the truck under it in chassis.ts and cab.ts.
+ *
+ * Every joint is a plain node or an InstancedMesh, and what changes its shape is marked DynamicDrawUsage, so that a truck
+ * without `cut` can be cloned and its pose copied over (fleet.ts).
  *
  * Metres, kilograms, radians. y is up, +z the front of the truck, +x its left. The origin is on the road, 1.1 m behind
  * the back of the cab.
  */
 import * as THREE from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { bar, box, cyl, lenses, mats, node, paint, prism, beacon, v3, type V3 } from "./kit";
-import { arch, cabin, channel, engine, fuelTank, hangers, rails, running, treads } from "./chassis";
+import { arch, cabinParts, channel, engine, fuelTank, hangers, rails, runningParts, treads } from "./chassis";
 import { DRUM, MIXER } from "./mixer-size";
-import { LIP, makeDrum, makeLoad, sawnShell, type DrumCut, type DrumPaint } from "./mixer-drum";
-import { makeDrive } from "./mixer-drive";
-import { makeRear, makeRollers } from "./mixer-rear";
-import { FULL, LIGHT, pipe, weld, type Detail } from "./pump-parts";
+import { drumParts, LIP, type DrumPaint } from "./mixer-drum";
+import { driveParts } from "./mixer-drive";
+import { makeLoad, middleOf, resting, type Filled, type Load } from "./mixer-load";
+import { makeRollers, rearParts } from "./mixer-rear";
+import { FULL, LIGHT, MIDDLE, pipe, weld, type Detail } from "./pump-parts";
 import { WEAR, WHEEL, bright, chassis, sides, turn } from "./running";
+import { atOnce } from "./slowly";
 
 export { DRUM, MASS, MIXER, VOLUME, CHUTE, DRIVE, levelOf, onAxis, radiusAt } from "./mixer-size";
 export { RATIO } from "./mixer-drive";
@@ -26,9 +32,14 @@ const { axleY } = WHEEL;
 export interface MixerPose {
   /** Turn of the drum. Growing means mixing: clockwise from behind. Falling brings the load out. */
   drum: number;
-  /** Concrete in the drum, m³, and how far its surface leans up towards the driver's left. */
+  /**
+   * Where the drum is sawn through, m from its head. The back end is off then, and the concrete shows. Its own length or
+   * more leaves the drum whole. Takes a mixer made with `cut`.
+   */
+  cut: number;
+  /** Concrete in the drum, m³, and how it lies. Without `lies` it is level. */
   load: number;
-  climb: number;
+  lies?: Filled;
   steer: number;
   /** Metres rolled forward. The group itself is not moved. */
   distance: number;
@@ -50,22 +61,20 @@ export interface MixerPose {
   lights: boolean;
 }
 export const TRAVEL: MixerPose = {
-  drum: 0, load: 0, climb: 0, steer: 0, distance: 0, pusher: 0, heave: 0, pitch: 0, roll: 0, hubs: [0, 0, 0, 0],
+  drum: 0, cut: Infinity, load: 0, steer: 0, distance: 0, pusher: 0, heave: 0, pitch: 0, roll: 0, hubs: [0, 0, 0, 0],
   swing: 0, slope: 2 * deg, fold: 0, extensions: 0, hopper: 0, ladder: 0, driver: true, lights: false,
 };
 /** Backed up and pouring to the left with one loose length hung on. */
-export const POURING: MixerPose = { ...TRAVEL, load: 6, climb: -0.35, swing: 28 * deg, slope: 21 * deg, fold: 1, extensions: 1, ladder: 1, pusher: 1 };
+const POURING: MixerPose = { ...TRAVEL, swing: 28 * deg, slope: 21 * deg, fold: 1, extensions: 1, ladder: 1, pusher: 1 };
 
 export interface MixerOptions {
-  detail?: "full" | "light";
+  detail?: "full" | "middle" | "light";
   cab?: string;
   drum?: DrumPaint;
   /** Saws a window in the gearbox. */
   gears?: boolean;
-  /** Leaves out what lies on the far side of these planes of the drum. */
-  cut?: DrumCut;
-  /** Draws only the left half of the load, with a sawn face down the middle. */
-  half?: boolean;
+  /** Makes the drum so that it can be sawn through. */
+  cut?: boolean;
   pose?: Partial<MixerPose>;
 }
 export interface Mixer {
@@ -73,6 +82,8 @@ export interface Mixer {
   set(pose: Partial<MixerPose>): void;
   /** Drum, gearbox and rollers alone, in the truck's frame. */
   body: THREE.Group;
+  /** The concrete, for a mixer made with `cut`. */
+  load?: Load;
   where: {
     /** The end of the chute and the way it points, in the group's frame. */
     mouth: V3;
@@ -86,8 +97,10 @@ export interface Mixer {
 /** The body leans about this point. */
 const ROLL = v3(0, 0.95, -0.6);
 
-export function makeMixer(options: MixerOptions = {}): Mixer {
-  const d: Detail = options.detail === "light" ? LIGHT : FULL;
+export const makeMixer = (options: MixerOptions = {}): Mixer => atOnce(mixerParts(options));
+/** The same truck a part at a time, for `slowly`. */
+export function* mixerParts(options: MixerOptions = {}): Generator<void, Mixer> {
+  const d: Detail = { light: LIGHT, middle: MIDDLE, full: FULL }[options.detail ?? "full"];
   const look: DrumPaint = options.drum ?? { body: "#ebe9e1", band: "#f0ae14" };
   const cab = paint(options.cab ?? "#ebe9e1", { rough: 0.35, coat: 1 });
   const lens = lenses();
@@ -96,53 +109,78 @@ export function makeMixer(options: MixerOptions = {}): Mixer {
   body.matrixAutoUpdate = false;
 
   /* Everything that is one with the frame. */
-  const [parts, panes] = [new THREE.Group(), new THREE.Group()];
-  cabin(parts, panes, cab, d, lens, MIXER.cabZ);
+  const [front, parts, panes, works] = [new THREE.Group(), new THREE.Group(), new THREE.Group(), new THREE.Group()];
+  yield* cabinParts(front, panes, cab, d, lens, MIXER.cabZ);
+  yield;
   underframe(parts, d, cab);
-  const drive = makeDrive(parts, body, d, options.gears ?? false);
-  parts.updateMatrixWorld(true);
+  yield;
+  // Whoever looks at the gears looks closely, however coarse the rest is.
+  const near = options.gears ? FULL : d;
+  const drive = yield* driveParts(works, body, near, options.gears ?? false);
+  yield;
+  front.updateMatrixWorld(true);
   // Whoever drives is colored by the point and comes and goes, so stays a mesh of their own.
-  const driver = parts.getObjectByName("person");
+  const driver = front.getObjectByName("person");
   if (driver) body.attach(driver);
-  body.add(weld(d, parts, WEAR));
-  if (d.fine) body.add(weld(d, panes, WEAR));
+  body.add(yield* welding([[d, front], [d, parts], [near, works], [d, panes]]));
+  yield;
   body.traverse((o) => {
     if (o instanceof THREE.Mesh && (o.material as THREE.Material).transparent) o.castShadow = false;
   });
-  const rear = makeRear(body, d, lens, { frame: "#3c4146", hopper: look.band });
-  const rollers = makeRollers(body, d);
+  const tail = new THREE.Group();
+  body.add(tail);
+  const rear = yield* rearParts(tail, d, lens, { frame: "#3c4146", hopper: look.band });
+  yield;
+  const rollers = makeRollers(tail, d);
+  yield;
 
   /* The drum on its axis, and what it holds. */
   const axis = node(body, 0, DRUM.head[0], DRUM.head[1], { rx: DRUM.tilt });
-  const drum = makeDrum(d, look, options.cut);
+  const saw = new THREE.Plane();
+  const drum = yield* drumParts(d, look, options.cut ? saw : undefined);
   axis.add(drum);
-  const load = makeLoad(d, options.half);
-  axis.add(load.mesh);
-  if (options.half) axis.add(sawnShell());
+  yield;
+  const load = options.cut ? makeLoad(d) : undefined;
+  if (load) axis.add(load.group, load.turning);
+  yield;
 
   const [za, zb] = MIXER.driveZ;
-  const roll = running(body, ground, d, MIXER, [
+  const roll = yield* runningParts(body, ground, d, MIXER, [
     { from: v3(0, 0.88, 1.28), to: v3(0, 0.82, -0.42), axle: [] },
     { from: v3(0, 0.82, -0.5), to: v3(0, axleY + 0.045, za + 0.44), axle: [undefined, 0] },
     { from: v3(0, axleY + 0.02, za - 0.32), to: v3(0, axleY + 0.045, zb + 0.42), axle: [0, 1] },
   ]);
+  yield;
 
   const pose: MixerPose = { ...TRAVEL };
   const where: Mixer["where"] = { mouth: v3(), along: v3(), lip: v3(), hopper: v3() };
-  const lean = new THREE.Matrix4();
+  const [lean, back, hold] = [new THREE.Matrix4(), new THREE.Matrix4().makeTranslation(-ROLL.x, -ROLL.y, -ROLL.z), new THREE.Matrix4()];
+  const tilt = new THREE.Euler();
+  const ride = (x: number, z: number) => pose.heave - (z - ROLL.z) * Math.sin(pose.pitch) + (x - ROLL.x) * Math.sin(pose.roll);
+  const run = { steer: 0, distance: 0, pto: 0, pusher: 0, ride, hubs: pose.hubs };
   const set = (change: Partial<MixerPose>) => {
     Object.assign(pose, change);
     lens.set(pose.lights);
     if (driver) driver.visible = pose.driver;
-    lean.makeRotationFromEuler(new THREE.Euler(pose.pitch, 0, pose.roll));
-    body.matrix.makeTranslation(ROLL.x, ROLL.y + pose.heave, ROLL.z).multiply(lean).multiply(new THREE.Matrix4().makeTranslation(-ROLL.x, -ROLL.y, -ROLL.z));
+    lean.makeRotationFromEuler(tilt.set(pose.pitch, 0, pose.roll));
+    body.matrix.makeTranslation(ROLL.x, ROLL.y + pose.heave, ROLL.z).multiply(lean).multiply(back);
     body.matrixWorldNeedsUpdate = true;
-    const ride = (x: number, z: number) => pose.heave - (z - ROLL.z) * Math.sin(pose.pitch) + (x - ROLL.x) * Math.sin(pose.roll);
-    roll({ steer: pose.steer, distance: pose.distance, pto: 0, pusher: pose.pusher, ride, hubs: pose.hubs });
+    [run.steer, run.distance, run.pusher, run.hubs] = [pose.steer, pose.distance, pose.pusher, pose.hubs];
+    roll(run);
     drum.rotation.z = pose.drum;
     drive.set(pose.drum);
     rollers(pose.drum);
-    load.set(pose.load, pose.climb);
+    if (load) {
+      const open = pose.cut < DRUM.length;
+      tail.visible = !open;
+      load.group.visible = load.turning.visible = open && pose.load > 0.05;
+      // Far behind the drum the plane leaves all of it.
+      const s = open ? pose.cut : 1e4;
+      group.updateWorldMatrix(true, false);
+      saw.setFromNormalAndCoplanarPoint(where.lip.set(0, -Math.sin(DRUM.tilt), Math.cos(DRUM.tilt)), where.hopper.set(0, DRUM.head[0] + s * Math.sin(DRUM.tilt), DRUM.head[1] - s * Math.cos(DRUM.tilt)));
+      saw.applyMatrix4(hold.multiplyMatrices(group.matrixWorld, body.matrix));
+      if (load.group.visible) load.set(pose.load, pose.cut, pose.drum, pose.lies ?? resting(pose.load));
+    }
     rear.set(pose);
     const { at, along } = rear.mouth();
     where.mouth.copy(at).applyMatrix4(body.matrix);
@@ -151,7 +189,37 @@ export function makeMixer(options: MixerOptions = {}): Mixer {
     where.hopper.set(0, 3.93, -4.75).applyMatrix4(body.matrix);
   };
   set(options.pose ?? {});
-  return { group, set, body, where };
+  return { group, set, body, load, where };
+}
+
+/** Welds part trees a few thousand points at a time and joins what is made of the same stuff, so that they are drawn like a single one. */
+function* welding(trees: [Detail, THREE.Group][]): Generator<void, THREE.Group> {
+  const alike = new Map<THREE.Material, THREE.Mesh[]>();
+  for (const [d, tree] of trees) {
+    const left: THREE.Mesh[] = [];
+    tree.traverse((o) => void (o instanceof THREE.Mesh && left.push(o)));
+    while (left.length) {
+      const some = new THREE.Group();
+      for (let n = 0; left.length && n < 9000; ) {
+        const o = left.pop()!;
+        n += o.geometry.getAttribute("position").count;
+        some.attach(o);
+      }
+      for (const o of weld(d, some, WEAR).children as THREE.Mesh[]) alike.set(o.material as THREE.Material, [...(alike.get(o.material as THREE.Material) ?? []), o]);
+      yield;
+    }
+  }
+  const out = new THREE.Group();
+  for (const [first, ...more] of alike.values()) {
+    if (more.length) {
+      const all = [first!, ...more].map((o) => o.geometry);
+      first!.geometry = mergeGeometries(all);
+      for (const g of all) g.dispose();
+      yield;
+    }
+    out.add(first!);
+  }
+  return out;
 }
 
 /** Frame, subframe, tanks, fenders and the small things along the sides. */
@@ -226,10 +294,9 @@ function waterTank(g: THREE.Object3D, d: Detail) {
 export function exhibit(option: string, renderer?: THREE.WebGLRenderer) {
   const has = (word: string) => option.includes(word);
   if (renderer) renderer.localClippingEnabled = true;
-  // A cut down the middle of the drum, seen from the right.
-  const cut = has("cut") ? { planes: [new THREE.Plane(v3(1, 0, 0), 0)] } : undefined;
-  const mixer = makeMixer({ detail: has("light") ? "light" : "full", gears: has("gears"), cut, half: has("cut"), pose: has("pour") ? POURING : TRAVEL });
-  if (has("loaded")) mixer.set({ load: 8.41 });
+  const mixer = makeMixer({ detail: has("light") ? "light" : has("middle") ? "middle" : "full", gears: has("gears"), cut: has("cut"), pose: has("pour") ? POURING : TRAVEL });
+  if (has("cut")) mixer.set({ cut: middleOf(8.41).at });
+  if (has("loaded")) mixer.set({ load: 8.41, lies: resting(8.41, 0.3) });
   if (has("tip")) mixer.set({ hopper: 1 });
   if (has("night")) mixer.set({ lights: true });
   if (has("drum")) for (const o of [...mixer.group.children]) if (o !== mixer.body) o.removeFromParent();
@@ -238,7 +305,7 @@ export function exhibit(option: string, renderer?: THREE.WebGLRenderer) {
     reach: 8,
     at(t: number) {
       const turnOf = ((has("pour") ? -8 : 4) / 60) * 2 * Math.PI * t;
-      mixer.set({ drum: turnOf, climb: has("still") ? 0 : has("pour") ? -0.35 : 0.3 });
+      mixer.set({ drum: turnOf });
       if (has("drive")) mixer.set({ distance: 3 * t, steer: 0.4 * Math.sin(t * 0.5) });
       if (has("bump")) mixer.set({ hubs: [0.05, 0, 0.06, -0.02], pitch: 0.02, roll: 0.02, heave: -0.02 });
     },

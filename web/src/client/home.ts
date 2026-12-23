@@ -6,15 +6,15 @@ import { chrome } from "./chrome";
 import { start } from "./figure";
 import { startMachine } from "./machine";
 import { morning } from "./morning";
+import { comeBack } from "./place";
 
 declare const REFUSALS: string;
 
 /* A chapter's own page is the whole site opened at that chapter, and a link can name any section. Late images, fonts and
    heights can move either one, so it is held in place until the reader does something, or for a few seconds. */
 const named = location.hash.slice(1);
-const returning = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type !== "navigate";
 const opening = named || document.body.dataset.start;
-if (opening && !(named && returning)) {
+if (!comeBack() && opening) {
   const target = document.getElementById(opening);
   if (target) {
     if (!named) history.scrollRestoration = "manual";

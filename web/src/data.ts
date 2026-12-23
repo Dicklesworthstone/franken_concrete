@@ -6,6 +6,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { ABOUT } from "./about";
+import { run } from "./client/wasi";
 
 export const repoRoot = resolve(import.meta.dir, "../..");
 const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
@@ -28,7 +29,15 @@ export interface Verb {
   examples: string[];
   mistakes: string[];
 }
-export const verbs: Verb[] = registry("verbs").verb.map((v: any) => ({
+/** What the engine in the page can do, asked of it. The registry is ahead of it until `bun run wasm` compiles it again. */
+const compiled = readFileSync(join(import.meta.dir, "../engine/dist/fconc.wasm"));
+const said = await run(await WebAssembly.compile(compiled), ["capabilities"], new Map([["self/fconc.wasm", compiled]]));
+const knows = new Set<string>(JSON.parse(said.stdout).data.verbs.map((v: { name: string }) => v.name));
+const registered: { name: string }[] = registry("verbs").verb;
+const later = registered.filter((v) => !knows.has(v.name)).map((v) => v.name);
+if (later.length) console.warn(`Left off the site until the engine is compiled again (bun run wasm): ${later.join(", ")}`);
+
+export const verbs: Verb[] = registered.filter((v) => knows.has(v.name)).map((v: any) => ({
   name: v.name,
   cluster: v.cluster,
   about: ABOUT[v.name]!,

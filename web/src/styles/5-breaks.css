@@ -1,0 +1,101 @@
+/* ---------- The test lab ---------- */
+/* Another slump goes through black, as a film does. */
+#fig-breaks .stage3.cut canvas {
+  opacity: 0;
+  transition-duration: 0.2s;
+}
+#fig-breaks .stage3.cut .pins {
+  opacity: 0;
+}
+#fig-breaks .tally b {
+  font-size: 3.1rem;
+  white-space: nowrap;
+}
+#fig-breaks .pair dd {
+  font-size: 0.98rem;
+}
+#fig-breaks .throw {
+  min-height: 2.6rem;
+  padding: 0.35rem 1rem;
+  border: 0;
+  border-radius: 0.8rem;
+  background: var(--c);
+  color: #0c0a14;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+#fig-breaks .throw:active {
+  transform: scale(0.97);
+}
+/* Ten tests against the two lines they are judged by. */
+#fig-breaks .tests {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+#fig-breaks .tests p {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+#fig-breaks .tests .no {
+  color: var(--hold);
+}
+#fig-breaks .tests .yes {
+  color: var(--go);
+}
+#fig-breaks .tests ol {
+  position: relative;
+  display: flex;
+  height: 6.2rem;
+  margin: 0.5rem 0 0.6rem;
+  padding: 0 0 0 3rem;
+  list-style: none;
+}
+#fig-breaks .tests li {
+  position: relative;
+  flex: 1;
+}
+#fig-breaks .tests li::before {
+  content: "";
+  position: absolute;
+  bottom: calc(var(--f) * 100%);
+  left: 50%;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin: 0 0 -0.3rem -0.3rem;
+  border-radius: 50%;
+  background: var(--c);
+}
+#fig-breaks .tests li.no::before {
+  background: var(--hold);
+}
+#fig-breaks .tests s {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--f) * 100%);
+  left: 0;
+  border-bottom: 1.5px solid rgb(255 255 255 / 0.5);
+  text-decoration: none;
+}
+#fig-breaks .tests s.low {
+  border-bottom-style: dashed;
+  border-color: var(--hold);
+}
+#fig-breaks .tests s i {
+  position: absolute;
+  bottom: 0.1rem;
+  left: 0;
+  font: 500 0.68rem/1 var(--mono);
+  color: var(--muted);
+}
+#fig-breaks .tests s.low i {
+  bottom: -0.85rem;
+}
+#fig-breaks .record {
+  margin-top: 0.9rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}

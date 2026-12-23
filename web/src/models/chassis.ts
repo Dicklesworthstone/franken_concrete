@@ -8,8 +8,8 @@
  */
 import * as THREE from "three";
 import { bar, beam, box, cyl, mats, node, prism, tube, v3, type Lenses, type V3 } from "./kit";
-import { CAB, CAB_IN, HOOD, bumper, cab, crown, fender, hoodRow, nose, planPoint } from "./cab";
-import { copies, weld, type Detail } from "./pump-parts";
+import { CAB, CAB_IN, HOOD, bumper, cabParts, crown, fender, hoodRow, noseParts, planPoint } from "./cab";
+import { FULL, copies, weld, type Detail } from "./pump-parts";
 import { WEAR, WHEEL, airSpring, alu, brakeChamber, bright, chassis, dualAxle, lightWheels, panel, polished, sides, steerWheel, turn } from "./running";
 
 const TAU = Math.PI * 2;
@@ -31,14 +31,15 @@ export interface Layout {
   frameEnd: number;
 }
 
-/** The cab, hood and bumper. `parts` takes the painted parts and `panes` the glass. */
-export function cabin(parts: THREE.Object3D, panes: THREE.Object3D, body: THREE.Material, d: Detail, lens: Lenses, cabZ: number) {
+/** The cab, hood and bumper, in short steps. `parts` takes the painted parts and `panes` the glass. */
+export function* cabinParts(parts: THREE.Object3D, panes: THREE.Object3D, body: THREE.Material, d: Detail, lens: Lenses, cabZ: number): Generator<void> {
   const dz = cabZ - CAB.back;
   const g = node(parts, 0, 0, dz);
   if (d.fine) {
     const p = node(panes, 0, 0, dz);
-    cab(g, p, body, lens);
-    nose(g, p, body, lens);
+    yield* cabParts(g, p, body, lens);
+    yield;
+    yield* noseParts(g, p, body, lens);
     return;
   }
   // The same outlines, a tenth of the points.
@@ -211,6 +212,11 @@ export interface RunPose {
   /** How far each axle stands above its place at rest, from the front. */
   hubs: readonly [number, number, number, number];
 }
+export interface Shaft {
+  from: V3;
+  to: V3;
+  axle: readonly [number?, number?];
+}
 /** Where the trailing arms of the lifting axle hang from the frame, and their length. */
 const HINGE_Y = 0.51;
 const ARM = 0.61;
@@ -220,11 +226,17 @@ const ARCH = 0.185;
 
 /**
  * Wheels, axles, springs and shafts. `body` moves with the frame and `ground` stays on the road. Each shaft runs from a
- * point to a point; `axle` says which drive axle its ends sit on, if any.
+ * point to a point; `axle` says which drive axle its ends sit on, if any. Built in short steps.
  */
-export function running(body: THREE.Group, ground: THREE.Group, d: Detail, at: Layout, shafts: { from: V3; to: V3; axle: readonly [number?, number?] }[]) {
-  const singles = copies(ground, weld(d, d.fine ? steerWheel(32) : lightWheels(), WEAR), 4);
-  const duals = copies(ground, weld(d, d.fine ? unseenGone(dualAxle(at.driveX, true, 24), at.driveX) : lightWheels(at.driveX), WEAR), 2);
+export function* runningParts(body: THREE.Group, ground: THREE.Group, d: Detail, at: Layout, shafts: Shaft[]): Generator<void, (o: RunPose) => void> {
+  const singles = copies(ground, weld(d, d.fine ? steerWheel(d === FULL ? 32 : 20) : lightWheels(), WEAR), 4);
+  yield;
+  const pair = d.fine ? dualAxle(at.driveX, true, d === FULL ? 24 : 15) : lightWheels(at.driveX);
+  yield;
+  if (d.fine) unseenGone(pair, at.driveX);
+  yield;
+  const duals = copies(ground, weld(d, pair, WEAR), 2);
+  yield;
   const spot = new THREE.Object3D();
   /** Puts a wheel at a place, steered by `swing` and rolled by `roll`. The right ones face the other way. */
   const wheel = (put: (i: number, m: THREE.Matrix4) => void, i: number, x: number, y: number, z: number, swing: number, roll: number) => {
@@ -259,6 +271,7 @@ export function running(body: THREE.Group, ground: THREE.Group, d: Detail, at: L
   }
   const leaves = copies(ground, weld(d, leaf, WEAR), 2);
 
+  yield;
   // Lifting axle: a dropped beam on trailing arms that swing on their hangers.
   const zp = at.pusherZ;
   const lift = node(body, 0, HINGE_Y, zp + ARM);
@@ -281,6 +294,7 @@ export function running(body: THREE.Group, ground: THREE.Group, d: Detail, at: L
     lift.add(weld(d, holder, WEAR, new THREE.Matrix4().makeTranslation(0, HINGE_Y, zp + ARM)));
   }
 
+  yield;
   // Drive axles in their housings.
   const housing = new THREE.Group();
   {
@@ -296,6 +310,7 @@ export function running(body: THREE.Group, ground: THREE.Group, d: Detail, at: L
     }
   }
   const housings = copies(ground, weld(d, housing, WEAR), 2);
+  yield;
   // Walking beams: each axle's bump is halved at the saddle.
   const [za, zb] = at.driveZ;
   const zt = (za + zb) / 2;
@@ -341,7 +356,7 @@ export function running(body: THREE.Group, ground: THREE.Group, d: Detail, at: L
   };
 }
 /** Steer angles of the left and right wheels whose axes meet on the line of the tandem's middle, `base` metres behind. */
-export function ackermann(steer: number, base: number): [number, number] {
+function ackermann(steer: number, base: number): [number, number] {
   const half = 0.9;
   const k = Math.tan(steer) / base;
   return [Math.atan((base * k) / (1 - half * k)), Math.atan((base * k) / (1 + half * k))];
@@ -390,25 +405,26 @@ function driveline(parent: THREE.Object3D, d: Detail, spans: [V3, V3][]) {
   });
 }
 /** Drops what lies between a pair of duals, below the shoulders of their tyres, where no light gets in. */
-function unseenGone(duals: THREE.Group, driveX: number): THREE.Group {
+function unseenGone(duals: THREE.Group, driveX: number) {
   duals.traverse((m) => {
     if (!(m instanceof THREE.Mesh)) return;
     const g = m.geometry as THREE.BufferGeometry;
-    const [p, all] = [g.getAttribute("position"), g.getIndex()!.array];
-    const keep: number[] = [];
+    const [at, all] = [g.getAttribute("position").array, g.getIndex()!.array];
+    const far = new Float32Array(at.length / 3);
+    for (let i = 0; i < far.length; i++) far[i] = Math.sqrt(at[3 * i + 1]! ** 2 + at[3 * i + 2]! ** 2);
+    const keep = new Uint32Array(all.length);
+    let n = 0;
     for (let i = 0; i < all.length; i += 3) {
-      let [x, r] = [0, 0];
-      for (let k = i; k < i + 3; k++) {
-        x += Math.abs(p.getX(all[k]!)) / 3;
-        r += Math.hypot(p.getY(all[k]!), p.getZ(all[k]!)) / 3;
-      }
-      const a = x - driveX;
-      const hidden = Math.abs(a) < WHEEL.offset && r < 0.47 && (r > 0.29 || a < -0.012);
-      if (!hidden) keep.push(all[i]!, all[i + 1]!, all[i + 2]!);
+      const [p, q, s] = [all[i]!, all[i + 1]!, all[i + 2]!];
+      const a = (Math.abs(at[3 * p]!) + Math.abs(at[3 * q]!) + Math.abs(at[3 * s]!)) / 3 - driveX;
+      const r = (far[p]! + far[q]! + far[s]!) / 3;
+      if (Math.abs(a) < WHEEL.offset && r < 0.47 && (r > 0.29 || a < -0.012)) continue;
+      keep[n++] = p;
+      keep[n++] = q;
+      keep[n++] = s;
     }
-    g.setIndex(keep);
+    g.setIndex(new THREE.BufferAttribute(keep.slice(0, n), 1));
   });
   // The dark of the inner wheel, seen through the hand holes.
   for (const s of sides) cyl(duals, mats.black(), 0.25, 0.004, s * (driveX - 0.03), 0, 0, { axis: "x", seg: 20 });
-  return duals;
 }

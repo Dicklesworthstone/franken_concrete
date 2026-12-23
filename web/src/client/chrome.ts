@@ -30,13 +30,22 @@ export function chrome() {
     }
   };
   addEventListener("scroll", () => (queued ||= requestAnimationFrame(spy)), { passive: true });
-  // The top of the page is painted before the rest is laid out (see `.laid` in the styles). Then everything gets its real height.
-  requestAnimationFrame(() =>
-    setTimeout(() => {
-      root.classList.add("laid");
-      spy();
-    }),
-  );
+  // The top of the page is painted before the rest is laid out (see `.laid` in the styles). Then one section after the
+  // other gets its real height, each between two frames: all of them at once hold a phone up for most of a second.
+  const waiting = [...document.querySelectorAll<HTMLElement>(".sec:not(.laid)")];
+  const lay = () => {
+    const next = waiting.shift();
+    if (!next) return spy();
+    next.classList.add("laid");
+    requestAnimationFrame(() => setTimeout(lay));
+  };
+  requestAnimationFrame(() => setTimeout(lay));
+  // Whoever follows a link before that is done lands where it points: the rest gets its height at once.
+  addEventListener("hashchange", () => {
+    if (!waiting.length) return;
+    for (const el of waiting.splice(0)) el.classList.add("laid");
+    document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
+  });
 
   /* ---------- Panels coming in ---------- */
   const seen = new IntersectionObserver(

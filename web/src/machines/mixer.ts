@@ -79,7 +79,7 @@ export function standing(yards: number, third: boolean): Axles {
 /** Federal limits on the Interstates, 23 U.S.C. 127, in pounds. The formula's for all four axles, 21 ft from first to last. */
 const SPAN = Math.round((MIXER.steerZ - MIXER.driveZ[1]) / FT);
 const formula = (feet: number, axles: number) => Math.round(((500 * ((feet * axles) / (axles - 1) + 12 * axles + 36)) / 500)) * 500;
-export const LIMIT = { axle: 20_000, tandem: 34_000, all: (third: boolean) => formula(SPAN, third ? 4 : 3) };
+const LIMIT = { axle: 20_000, tandem: 34_000, all: (third: boolean) => formula(SPAN, third ? 4 : 3) };
 
 /* ---------- The gearbox ---------- */
 /** Speed of the motor, then of each stage's carrier, for one turn of the drum. */

@@ -26,7 +26,7 @@ const STATIONS: [name: string, chapter: string, what: string, art: string, verbs
   ["Dispatch desk", "dispatch", "What leaves, and when", '<circle cx="32" cy="29" r="21"/><path d="M32 16v13l9 6"/>', ["dispatch plan", "dispatch simulate", "dispatch economics", "dispatch replan", "dispatch reservations", "gym play", "gym loads", "gym compare", "gym env"]],
   ["Truck", "load", "What may go on the road", '<path d="M6 40V28l6-9h8v21M20 34l5-14 20-5 9 7-4 14-28 2zM4 44h52"/><circle cx="14" cy="46" r="4"/><circle cx="38" cy="46" r="4"/><circle cx="49" cy="46" r="4"/>', ["load check", "load limits", "load adjust", "load returns", "driver clocks"]],
   ["Test lab", "strength", "What the cylinders say", '<path d="M12 8h40M12 50h40M16 8v42M48 8v42M24 20h16v24H24zM32 8v12"/>', ["quality fcr", "quality evaluate", "quality season", "quality investigate", "quality cores", "maturity applicability"]],
-  ["Market", "market", "What the hour is worth", '<path d="M6 50h52M12 50V34M24 50V24M36 50V30M48 50V14M10 24l14-12 12 7 14-13"/>', ["market reserve", "twin plants", "twin terminals", "twin ash", "twin weather", "twin bounds", "forecast lanes", "forecast score", "forecast replay"]],
+  ["Market", "market", "What the hour is worth", '<path d="M6 50h52M12 50V34M24 50V24M36 50V30M48 50V14M10 24l14-12 12 7 14-13"/>', ["market reserve", "twin plants", "twin terminals", "twin ash", "twin weather", "twin market", "twin trends", "twin bounds", "forecast lanes", "forecast score", "forecast replay"]],
 ];
 const RAILS: [name: string, what: string, verbs: string[]][] = [
   ["The record", "a journal, sources and clocks under all of it", ["ledger audit", "ledger verify", "ledger restore-verify", "ledger recover", "ledger recover-apply", "econ replay", "evidence derive", "envelope verify", "sources audit", "sources availability", "time project"]],
@@ -39,11 +39,12 @@ const chip = (name: string) => {
 export function chain() {
   const shown = [...STATIONS.flatMap((s) => s[4]), ...RAILS.flatMap((r) => r[2])];
   const left = verbs.filter((v) => !shown.includes(v.name)).map((v) => v.name);
-  if (left.length || shown.length !== verbs.length) throw Error(`The map misses ${left.join(", ") || "nothing, but repeats a command"}`);
+  if (left.length || new Set(shown).size !== shown.length) throw Error(`The map misses ${left.join(", ") || "nothing, but repeats a command"}`);
+  const chips = (list: string[]) => list.filter((name) => verbs.some((v) => v.name === name)).map(chip).join("");
   return `<ol class="chain">${STATIONS.map(
     ([name, chapter, what, art, list]) =>
-      `<li data-chapter="${chapter}"><a class="stop" href="#${chapter}"><svg viewBox="0 0 64 58" aria-hidden="true">${art}</svg><b>${name}</b><small>${what}</small></a><div class="cmds">${list.map(chip).join("")}</div></li>`,
-  ).join("")}</ol><div class="rails">${RAILS.map(([name, what, list]) => `<section><p><b>${name}</b><small>${what}</small></p><div class="cmds">${list.map(chip).join("")}</div></section>`).join("")}</div>`;
+      `<li data-chapter="${chapter}"><a class="stop" href="#${chapter}"><svg viewBox="0 0 64 58" aria-hidden="true">${art}</svg><b>${name}</b><small>${what}</small></a><div class="cmds">${chips(list)}</div></li>`,
+  ).join("")}</ol><div class="rails">${RAILS.map(([name, what, list]) => `<section><p><b>${name}</b><small>${what}</small></p><div class="cmds">${chips(list)}</div></section>`).join("")}</div>`;
 }
 
 /* ---------- Six rules on one truck ---------- */
