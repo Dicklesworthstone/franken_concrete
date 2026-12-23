@@ -5,7 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { AXLES, type Axle, axlesOf, boomSpec, mix, mixerCut, open, type Order, packSlumps, type Physics, type Report, runPose, slumpAt, unpackSlumps } from "../src/client/physics";
+import { AXLES, type Axle, axlesOf, boomSpec, mix, mixerCut, open, type Order, packSlumps, type Physics, Playback, type Report, runPose, slumpAt, unpackSlumps } from "../src/client/physics";
 import { arrays, NAMED, type Plane, planesOf, Solver } from "../src/models/bridge";
 import { CELL, RATES, WORKING } from "../src/models/pump";
 import * as pumpBoom from "../src/models/pump-boom";
@@ -14,12 +14,17 @@ const [script, wasm] = ["motion.js", "motion.wasm"].map((f) => join(import.meta.
 const built = existsSync(wasm);
 const engine: Promise<Physics> = built ? Bun.file(wasm).bytes().then((bytes) => open(script, bytes)) : new Promise(() => {});
 
-/** Runs `step` for `seconds` at 30 calls a second and says how that compares with the clock. */
+/** Runs `step` for `seconds` at 30 calls a second, as the worker does, and says how long the calls take. */
 function timed(name: string, seconds: number, step: (dt: number, t: number) => void) {
-  const start = performance.now();
-  const n = Math.round(seconds * 30);
-  for (let i = 0; i < n; i++) step(1 / 30, i / 30);
-  console.log(`${name}: ${((seconds * 1000) / (performance.now() - start)).toFixed(1)} times real time`);
+  const took = Array.from({ length: Math.round(seconds * 30) }, (_, i) => {
+    const start = performance.now();
+    step(1 / 30, i / 30);
+    return performance.now() - start;
+  });
+  const all = took.reduce((sum, ms) => sum + ms, 0);
+  took.sort((a, b) => a - b);
+  const under = (share: number) => took[Math.ceil(share * took.length) - 1]!.toFixed(2);
+  console.log(`${name}: ${((seconds * 1000) / all).toFixed(1)} times real time; half the calls take under ${under(0.5)} ms, 95 % under ${under(0.95)}, the longest ${under(1)}`);
 }
 
 const pump = { rates: RATES.joints, ram: CELL.bore, stroke: CELL.stroke, before: 12 };
@@ -78,7 +83,13 @@ describe.skipIf(!built)("the engine in WebAssembly", () => {
     expect(offset).toBeGreaterThan(0.05);
     // What the gearbox is rated for: mixer-size.ts.
     expect(torque).toBeLessThan(62_000);
-    expect(drum.fills()).toHaveLength(drum.side ** 2);
+    const fills = drum.fills().slice();
+    const flows = drum.flows();
+    expect(fills).toHaveLength(drum.side ** 2);
+    expect(flows).toHaveLength(2 * fills.length);
+    // Concrete moves, and nothing else does.
+    expect(flows.some((v) => v !== 0)).toBe(true);
+    expect(fills.every((f, i) => f > 0 || (flows[2 * i] === 0 && flows[2 * i + 1] === 0))).toBe(true);
     drum.free();
   }, 120_000);
 
@@ -207,6 +218,32 @@ test("two reports blend, and a grain that went round the slice does not fly back
   expect(half.places[0]).toBeCloseTo(0.01, 6);
   expect(half.places[1]).toBe(1);
   expect(half.turn).toBeCloseTo(0.1, 6);
+});
+
+test("what moves evenly is shown evenly, however late its reports come", () => {
+  // `work` is the ms a report takes to work out, `late` how much later than asked the next one may start.
+  for (const [work, late] of [[3, 2], [8, 12], [8, 40], [50, 4]] as const) {
+    const play = new Playback<{ x: number }>(1 / 30);
+    let seed = 5;
+    const luck = () => (seed = (seed * 48_271) % 2_147_483_647) / 2_147_483_647;
+    let [start, before, at] = [0, -1000 / 30, 0];
+    const paces: number[] = [];
+    let was: number | undefined;
+    for (let frame = 0; frame < 1200; frame++) {
+      const now = (frame * 1000) / 60;
+      for (; start + work <= now; start += Math.max(work, 1000 / 30) + late * luck()) {
+        at += (start - before) / 1000;
+        before = start;
+        play.take({ x: at }, at, 1, start + work);
+      }
+      const x = play.read(now)?.x;
+      if (frame > 120) paces.push((x! - was!) * 60);
+      was = x;
+    }
+    expect(Math.min(...paces)).toBeGreaterThan(0.9);
+    expect(Math.max(...paces)).toBeLessThan(1.1);
+    expect(play.behind).toBeLessThan(0.12);
+  }
 });
 
 test("a recorded slump test comes back as it was packed", () => {

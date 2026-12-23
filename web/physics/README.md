@@ -13,6 +13,7 @@ bun run physics                          # compile to physics/out/motion.js and 
 bun src/physics-build.ts <file>          # the same, from a module cargo has already built
 bun src/physics-build.ts <file> --slump  # also run the slump test and keep it in physics/out/slump.bin
 bun test ./physics/motion.test.ts        # the built module, through the wrapper the page uses
+bun physics/panels.ts <folder>           # every panel with a machine, in Chrome: frame times and each simulation's pace
 ```
 
 The physics is tested in Rust, beside each module. Run this in `web/physics/`; in this repository cargo runs on a remote machine, through `rch`:
