@@ -485,6 +485,25 @@ hauled away. Texas sold most, 2.0 million. No plant in New York or New England r
 `python3 -I tools/twin/ash_table.py --check` rebuilds the table and compares it byte for byte, and
 `python3 -I tools/twin/test_ash_table.py` tests it against the workbook. `xtask check-snap` runs both.
 
+## Look up the weather a plant really had
+
+Weather decides how concrete warms, cools and dries. `archive/twin/weather.json` gives 99 of the 100 cement plants the
+nearest station with a complete year of hourly readings in 2023, from NOAA's station network. For each month it has the
+mean, lowest and highest temperature, the wind, and how many hours were cold (up to 40 °F) or hot (above 90 °F).
+`archive/twin/weather/` holds every hour: temperature, dew point and wind at 83 stations.
+
+- **Distance.** Half the stations are within 16 km of their plant. The farthest is 71 km away, and the table gives each
+  distance. Ponce in Puerto Rico has no complete station on its side of the island.
+- **Wrong readings.** Some impossible values passed NOAA's checks, such as 170 °C, or 0 °C on an August morning at a
+  station under repair. They are left out, and `misread` counts them. One station with a failing humidity sensor is not
+  used.
+- **A second opinion.** NOAA's daily maximum and minimum are a separate product. `python3 -I tools/twin/weather_daily.py`
+  downloads them and compares: the hourly table goes more than 1.1 °C outside them on 17 of 19,827 days.
+
+`python3 -I tools/twin/weather_table.py --check` rebuilds the table and compares it byte for byte, and
+`python3 -I tools/twin/test_weather_table.py` tests it. NOAA gives the data away (CC0). It has not reviewed this table.
+No `fconc` command reads it yet.
+
 ## Compare a real kiln and real columns with physics
 
 [`workers/fsim/`](workers/fsim/) holds the twin's heat physics. Its results travel as files: nothing in the main
@@ -1510,7 +1529,7 @@ cache limits, credentials and contractual restrictions are checked in their appl
 An ODbL derived-database obligation is distinguished from produced-work publication.
 Tenant and CBI confidentiality remain separate from licence permissions.
 
-`registries/sources.toml` holds the real rights of the 25 sources this project uses. Each publisher's terms page is
+`registries/sources.toml` holds the real rights of the 26 sources this project uses. Each publisher's terms page is
 stored under `archive/terms/`, and every right beyond access cites a sentence quoted from one of those pages. Two
 findings from reading them: EIA puts all its data in the public domain, and Statistics Canada's licence forbids linking
 its data to identify a business. `cargo run -p xtask -- check-rights-ev` hashes the pages, finds each quote in its page
@@ -1630,18 +1649,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 483 beads: 482 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 485 beads: 484 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 116 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
-| Gate beads | 291 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
+| Seed beads | 117 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Gate beads | 292 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 735 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 739 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

@@ -35,7 +35,7 @@ fn the_real_registry_passes() {
     let run = check_rights_ev(&file(REGISTRY), &file(MANIFEST), &read);
     assert!(run.violations.is_empty(), "{:#?}", run.violations);
     assert!(
-        run.arith.iter().any(|(_, line)| line.starts_with("198 grants beyond Access on 25 sources")),
+        run.arith.iter().any(|(_, line)| line.starts_with("206 grants beyond Access on 26 sources")),
         "{:?}",
         run.arith
     );

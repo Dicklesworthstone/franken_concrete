@@ -4713,9 +4713,9 @@ pub struct ScmLot { lot: ScmLotId /* P2 */, source: SourceId, dry_mass: Quantity
 - **Air.** Air depends on admixture compatibility, temperature, mixing, transit and hold (B2 §6.5). Entrained air
   changes density and yield, not the water ledger. Fresh air percentage is process control; hardened air-void spacing
   (L̄ ≤ 0.008 in, FACT[U], R7 §3.g) is a different measurand and is never inferred from it (196).
-- **Weather.** Hot-weather precaution uses Uno's evaporation form (FACT[U]): 0.606 kg/m²/h at 25 °C, RH 50% and
-  16 km/h wind, against the 1.0 kg/m²/h threshold (R7-E110). Cold-weather placement minima by least dimension are
-  FACT[U] (R7 §3.g). Both are BL-C2a rules, not truth.
+- **Weather.** Hot-weather precaution uses Menzel's evaporation equation (§44.25): 0.595 kg/m²/h at 25 °C, RH 50%
+  and 16 km/h wind, against the 1.0 kg/m²/h threshold. Uno's form (FACT[U], R7-E110) gives 0.606. Cold-weather
+  placement minima by least dimension are FACT[U] (R7 §3.g). Both are BL-C2a rules, not truth.
 - **Yield.** yd³ = mass / density / 0.764554858 (B2 §6.8); with pcf, yd³ = lb / pcf / 27. KA-CON-23 (R2:655),
   corrected (GPR D11): a 39,500-lb batch is 10.0202943 yd³ at 146 pcf and 9.8848849 yd³ at 148 pcf. The yield
   difference caused by the density change is 0.1354094 yd³. The shortage against a 10.000-yd³ ticket at 148 pcf
@@ -14666,7 +14666,7 @@ from M0, at `registries/capsule/`.
 
 ## 37. Gate register
 
-Generated from the part registers: 236 gates. Each gate's arithmetic, inputs and fallback are in its owning section.
+Generated from the part registers: 237 gates. Each gate's arithmetic, inputs and fallback are in its owning section.
 
 | ID | Meaning | Section |
 |---|---|---|
@@ -14897,6 +14897,7 @@ Generated from the part registers: 236 gates. Each gate's arithmetic, inputs and
 | GATE-TWIN-RECON-01 | M1 constraint-split and reconciliation fixtures FX-TWIN-RECON-01..05 | §34.9 |
 | GATE-TWIN-TABLE-01 | M1: 99 plant ids by code and Newberry rebuilt byte-identically from the archived files, every cell traced, every 2023 kiln report explained, distances to 1 m | §44.14 |
 | GATE-TWIN-TERM-01 | M1: every cement terminal cites its list and edition; duplicates merged; every state prints Incomplete | §44.14 |
+| GATE-TWIN-WX-01 | M1: each plant's weather rebuilt byte for byte from NOAA's station files; a second reader agrees; drying as on the PCA chart | §44.25 |
 | GATE-TZ-01 | DST fold/gap, rule-change and month-boundary civil-time fixtures; unpinned refuses (M0) | §8.11 |
 | GATE-UNIT-01 | 59/59 planted basis errors incl. FX-CAP-MEAS-01; Exact bridges round-trip on 10⁶ values (M0) | §8.11 |
 | GATE-UPSTREAM-01 | M1: KILN_FUELS packs and one oracle test proposed upstream | §32.9 |
@@ -15332,7 +15333,7 @@ nothing, and the claim the gate would license stays refused, which is the fail-c
 | Agency and surface | GATE-TIME-01, GATE-OT-01 (positive cases), GATE-ENV-01, GATE-ROBOT-01, GATE-PARITY-01 and GATE-AGENT-01 (CLI parts), GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | Twin (Track 2) | GATE-TWIN-ER-01, GATE-TWIN-ER-02 (hard pairs) and GATE-TWIN-CAP-01 (first pass), each M1, or M2 under KILL-WEDGE-SPLIT; GATE-TWIN-CLOSE-01, GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
 | Seam | GATE-FQ-IFACE-00, which runs at every milestone |
-| Bridge (IR-31; §44) | GATE-TAPE-SETTLE-01, GATE-DSP-INVAR-01, GATE-LOOP-01, GATE-DSP-CEIL-01, GATE-TWIN-TABLE-01, GATE-GYM-ENTRY-01, GATE-SEAL-PLAY-01, GATE-SNAP-01, GATE-TWIN-TERM-01, GATE-TWIN-HEAT-01, GATE-TWIN-LOAD-01, GATE-TWIN-KILN-01 |
+| Bridge (IR-31; §44) | GATE-TAPE-SETTLE-01, GATE-DSP-INVAR-01, GATE-LOOP-01, GATE-DSP-CEIL-01, GATE-TWIN-TABLE-01, GATE-GYM-ENTRY-01, GATE-SEAL-PLAY-01, GATE-SNAP-01, GATE-TWIN-TERM-01, GATE-TWIN-HEAT-01, GATE-TWIN-LOAD-01, GATE-TWIN-KILN-01, GATE-TWIN-WX-01 |
 
 **Kills tested at M1:**
 - KILL-GYM-SEAL (full battery), KILL-GYM-CTRL (IR-27 F15), KILL-GYM-ACC (B6 legs (i) futility and (ii) worst-cell
@@ -15513,7 +15514,7 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-111 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-112 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -15582,22 +15583,22 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-109 | Heat in placed concrete: FrankenSim solves a real section through its real weather, checked against its thermometers | — | GATE-TWIN-HEAT-01 (§44.23) |
 | BD-110 | The load on its way: concrete temperature, slump, age and drum turns from batching to discharge, from published measurements | BD-099 | GATE-TWIN-LOAD-01 (§44.24) |
 | BD-111 | One named kiln: gas, bed and shell temperature along its length, checked against its published measurements | — | GATE-TWIN-KILN-01 (§44.24) |
+| BD-112 | Real weather at the plants: a year of measured hours from the nearest complete NOAA station, used by the gym's loads and for drying | BD-102, BD-110 | GATE-TWIN-WX-01 (§44.25) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-111 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-111 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-112 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-112 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-111 in §43. Apart from BD-108…BD-111 it adds no product scope: every item repairs, proves or
-connects
-something the plan already promises, or keeps evidence that cannot be collected twice.
+Its beads are BD-091…BD-112 in §43. Apart from BD-108…BD-112 it adds no product scope: every item repairs, proves or
+connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
 
@@ -16289,6 +16290,39 @@ something the plan already promises, or keeps evidence that cannot be collected 
   cites. The error against each published shell temperature is printed. Two streams of constant heat capacity cool as
   the exact counterflow formula says. FX-TWIN-KILN-01: a kiln without its brick misses the published shell by more
   than that shell's own spread, and one with gas and bed flowing the same way misses the exact counterflow answer.
+
+### 44.25 Real weather at the plants (BD-112)
+
+- **Why.** Weather decides how concrete warms, cools and dries, and until 2026-12-22 the twin had none. The gym's
+  loads took one air temperature that the caller made up.
+- **The data.** NOAA's hourly station network (GHCNh, CC0) for 2023, the year of the plant table's emissions. Each
+  plant gets the nearest station whose year is complete: 95% of the hours have temperature, dew point and wind, and
+  the dew point is steady. 99 of the 100 plants have one, from 83 stations. Half are within 16 km and the farthest is
+  71 km away. Ponce PR has none on its own side of the island.
+- **Wrong readings that passed NOAA's checks** are left out and counted: 170.0 °C beside `17/04` in the report's own
+  text, a dew point 16 °C above the temperature where a report lost a digit, and 0 °C on an August morning at a
+  station under repair. The humidity sensor at Manti UT was failing, so its station is not used.
+- **Checked against other thermometers.** NOAA's daily maximum and minimum are a separate product. At the 56 stations
+  that have both, the hourly table goes more than 1.1 °C outside them on 17 of 19,827 days.
+  `tools/twin/weather_daily.py` repeats the comparison.
+- **What it does not say.** A station is not the plant: the one for Leamington UT stands 58 km away, at Provo. One
+  year is not a climate. There is no sunshine and no rain in the table.
+- **Command.** `fconc twin weather` prints each plant's station, distance and months. With `--day` and the station's
+  hourly file, whose digest must be the table's, it prints that day hour by hour.
+- **Drying.** For each hour it also gives the evaporation from fresh concrete at a stated temperature, by Menzel's
+  equation: 0.44 (e_s − e_d)(0.253 + 0.096 v) lb/ft²/h, with vapour pressures in psi and wind in mph (Texas CTR
+  0-5106-1, eq. 3-35, p. 43). That page names no unit for pressure. The Portland Cement Association's chart settles
+  it (TTI 141-1, 1972, fig. 2-5, p. 7): in psi the equation is within 4% of the chart's lines for 5 to 20 mph, and in
+  inches of mercury it gives twice as much. The same page has the limits: above about 0.2 lb/ft²/h cracking is
+  likelier, and below 0.1 it is improbable. This replaces Uno's form in §19.9, which needs the relative humidity.
+- **A real day in the gym.** `fconc gym loads` takes a plant, a day and the hourly file, and each load meets the air
+  of its own hour. Between 40 and 90 °F no source covers the concrete's temperature on the road (§44.24), so a mild
+  day prints `Unknown` there.
+- **GATE-TWIN-WX-01 (M1).** The table is rebuilt byte for byte from the archived files. A second reader makes the same
+  hours from NOAA's files, where they are at hand. No complete station that was examined is nearer than the one
+  chosen. The evaporation equals a second program's, and the chart's value where its lines can be read.
+  FX-TWIN-WX-01: a lost digit, a station under repair, a failing humidity sensor, a file with another digest and a
+  station with two local times are each caught.
 
 # APPENDICES
 
