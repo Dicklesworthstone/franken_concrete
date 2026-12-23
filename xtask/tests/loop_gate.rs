@@ -2,7 +2,8 @@
 
 use fconc_world::play::What;
 use xtask::loop_gate::{
-    LOADS, REPORTED, RULES, check_day_rules, check_gym_loop, check_twin_load, play_days, play_itself,
+    LOADS, REPORTED, RULES, TOY_DAYS, check_day_ceiling, check_day_rules, check_gym_loop, check_twin_load, play_days,
+    play_itself, play_limits,
 };
 
 fn failures(run: &xtask::CheckRun) -> Vec<&str> {
@@ -96,5 +97,34 @@ fn a_load_test_that_failed_or_never_ran_is_named() {
     let source = include_str!("../../crates/fconc-world/tests/loads.rs");
     for name in LOADS {
         assert!(source.contains(&format!("#[test]\nfn {name}() {{")), "{name}");
+    }
+}
+
+#[test]
+fn a_profit_above_the_ceiling_and_luck_that_leans_are_named() {
+    let printed: Result<String, String> = Ok(TOY_DAYS.iter().map(|name| format!("test {name} ... ok\n")).collect());
+    let played = play_limits(REPORTED);
+    let run = check_day_ceiling(&printed, &played);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let (_, said) = run.arith.iter().find(|(name, _)| name == "ceiling").expect("the ceiling is in the record");
+    // The numbers that `reference/ceiling.py` gives for these days.
+    assert!(said.contains("ceiling 5398127.59,") && said.contains("rolling goes 48.23% of"), "{said}");
+
+    let days = played.expect("both dispatchers keep the rules");
+    let mut above = days.clone();
+    above[7].1.0 = 0;
+    assert_eq!(failures(&check_day_ceiling(&printed, &Ok(above))), ["AboveTheCeiling"; 2]);
+    // A constant 200 dollars of bad luck a day, as if every mean were too short. The ceiling rises with it.
+    let leaning = days.iter().map(|(both, (top, luck))| (*both, (top + 240_000, luck.map(|luck| luck + 240_000))));
+    assert_eq!(failures(&check_day_ceiling(&printed, &Ok(leaning.collect()))), ["LuckDoesNotAverageOut"; 2]);
+    let short = days[1..].to_vec();
+    assert_eq!(failures(&check_day_ceiling(&printed, &Ok(short))), ["ReportedDaysMissing"]);
+    assert_eq!(failures(&check_day_ceiling(&printed, &Err("day 3".to_owned()))), ["ReportedDaysMissing"]);
+
+    let failed = printed.expect("a list of names").replace("test both_optima ... ok", "test both_optima ... FAILED");
+    assert_eq!(failures(&check_day_ceiling(&Ok(failed), &Ok(days))), ["ToyDayNotChecked"]);
+    let source = include_str!("../../crates/fconc-world/tests/toy_days.rs");
+    for name in TOY_DAYS {
+        assert!(source.contains(&format!("fn {name}()")), "{name}");
     }
 }

@@ -16241,7 +16241,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
   GATE-CON-BL-01 cannot be expected to pass, and the owner may decide not to start. This spends no α and does not fire
   KILL-VALUE-1, which reads that gate's own bound.
 - **Budget and fallback.** Cap the solver per day. When the cap is hit, use its best proven bound, which is still a
-  floor. A draw whose expectation cannot be computed exactly is left out of the surprise. If the gate fails, the gym
+  floor. For the rent estimate that bound is known: along any path, cost less surprise adds up to the estimate at the
+  start plus what each choice loses against the best one, and rent makes that loss at worst the rent of the fleet. So
+  an unfinished branch may take the estimate less that rent; with no states at all this is the rent floor itself. A
+  draw whose expectation cannot be computed exactly is left out of the surprise. If the gate fails, the gym
   runs as it does without this bead: paired differences, `RealizedDiscounted` and no floor.
 - **Hidden days stay hidden.** One day's surprise tells what its draws were. On hidden days all four uses run inside
   the sealer's worker (BD-105), and only totals over the whole campaign leave it.

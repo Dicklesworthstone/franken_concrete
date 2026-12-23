@@ -1716,6 +1716,7 @@ cargo run -p xtask -- check-all                 # GATE-SCOPE-01, -CONTRACT-01, -
 cargo run -p xtask -- check-gym-loop            # GATE-LOOP-01: the 200 reported dispatch days; its record holds the comparison
 cargo run -p xtask -- check-day-rules           # GATE-DSP-INVAR-01: the day engine's property tests, which take minutes
 cargo run -p xtask -- check-twin-load           # GATE-TWIN-LOAD-01: each load's concrete against its sources and the Python reference
+cargo run -p xtask -- check-day-ceiling         # GATE-DSP-CEIL-01: the ceiling on what a dispatcher can earn, and its method on days solved exactly
 cargo run -p xtask -- check-seal-live           # GATE-SEAL-LIVE-01: attacks on the running sealer; NotRun (exit 4) until another user runs one
 ```
 

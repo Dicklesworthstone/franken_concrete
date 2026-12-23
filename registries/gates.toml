@@ -985,6 +985,19 @@ kill = "KILL-GYM-SEAL reads this gate (integrity kill)"
 fallback = "confirmation refuses 618; scores are discovery only"
 
 [[gate]]
+id = "GATE-DSP-CEIL-01"
+leg = "M1"
+from = "M0"
+section = "§44.14"
+commands = ["check-day-ceiling"]
+pass_rule = "crates/fconc-world/tests/toy_days.rs, on two toy days solved exactly: the optima are 538.97 and 1,251.58 and the best rent floor 864.10; floors and plays of five fixed days equal the Python program's; no floor exceeds its optimum by more than 3 standard errors; with the exact value as the estimate every day costs the optimum; a capped solve never exceeds the uncapped one; the expected surprise is 0 to rounding in every state for every action, truck by truck. The alarm at 1% stays within its limit plus 3 standard errors on 2,100 honest runs, and FX-DSP-PEEK-01 is caught within 200 days in each of 200 runs. FX-DSP-CEIL-01: wrong odds are found, and a floor that ignores shared traffic gives 160 where 80 is possible. Each of the 10 tests must report ok by name. On the 200 reported days no profit plus bad luck exceeds its day's ceiling, neither dispatcher's mean profit exceeds the mean ceiling, and each one's mean bad luck is within 3 standard errors of 0"
+prerequisites = ["crates/fconc-world/tests/toy_days.rs", "cargo"]
+data_clock = "every change to fconc-world"
+ie_allowed = false
+kill = "none: without it the gym prints no ceiling and no share"
+fallback = "paired differences and RealizedDiscounted alone (§44.22)"
+
+[[gate]]
 id = "GATE-TWIN-LOAD-01"
 leg = "M1"
 from = "M0"

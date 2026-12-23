@@ -46,7 +46,9 @@ minutes to pour and the US mean is 19.
   approximate 95% interval from 30 days on, and how much the pairing reduced the variance.
 - `ceiling::ceiling` and `ceiling::bad_luck`, in twelfths of a cent: the most that anybody can earn on a day with every
   drawn time at its mean, and what the drawn times cost beyond their means. `compare::reach`: how far a dispatcher goes
-  from another one towards the mean ceiling (BD-108).
+  from another one towards the mean ceiling (BD-108). `tests/toy_days.rs` proves the method behind it on two small days
+  that are solved exactly, and with it a tighter floor and an alarm for hidden foresight that the full day does not have
+  yet.
 
 ## Invariants
 

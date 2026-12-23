@@ -11,13 +11,18 @@
 //! GATE-TWIN-LOAD-01 (plan §44.24, BD-110), `check-twin-load`: the same for `crates/fconc-world/tests/loads.rs` and
 //! [`LOADS`], on the concrete of each load.
 //!
+//! GATE-DSP-CEIL-01 (plan §44.21, BD-108), `check-day-ceiling`: requires each of [`TOY_DAYS`] by name, on days small
+//! enough to solve exactly. On the 200 reported days it holds every profit against the ceiling, and requires that
+//! luck averages out. Nothing is fitted there: the expectations are those of the generator itself.
+//!
 //! Not checked here: that the days resemble a real plant's. The costs are assumptions and the days are `ToyFixture`.
 
 use std::collections::BTreeMap;
 use std::ops::Range;
 use std::path::Path;
 
-use fconc_world::compare::{Both, days as play_both, paired};
+use fconc_world::ceiling::TWELFTHS;
+use fconc_world::compare::{Both, Limits, days as play_both, each, earned, limits, paired, reach};
 use fconc_world::day::{Day, HOUR, MAX_GAP};
 use fconc_world::play::{Event, What};
 use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
@@ -36,6 +41,10 @@ const MONEY: (&str, &str, i32) = ("GATE-LOOP-01", "MoneyNotInTheLog", 8);
 const BROKEN: (&str, &str, i32) = ("GATE-LOOP-01", "DayNotPlayed", 8);
 const NOT_RUN: (&str, &str, i32) = ("GATE-DSP-INVAR-01", "RuleNotChecked", 8);
 const LOAD_NOT_RUN: (&str, &str, i32) = ("GATE-TWIN-LOAD-01", "LoadNotChecked", 8);
+const TOY_NOT_RUN: (&str, &str, i32) = ("GATE-DSP-CEIL-01", "ToyDayNotChecked", 8);
+const NO_DAYS: (&str, &str, i32) = ("GATE-DSP-CEIL-01", "ReportedDaysMissing", 8);
+const ABOVE: (&str, &str, i32) = ("GATE-DSP-CEIL-01", "AboveTheCeiling", 8);
+const LEANS: (&str, &str, i32) = ("GATE-DSP-CEIL-01", "LuckDoesNotAverageOut", 8);
 
 /// The days a comparison reports. Nothing is tuned on them (§44.10).
 pub const REPORTED: Range<u64> = 10_000..10_200;
@@ -248,6 +257,93 @@ pub const LOADS: [&str; 6] = [
     "a_dispatcher_changes_only_the_times",
     "one_seed_gives_the_same_bytes_twice",
 ];
+
+/// The tests of `crates/fconc-world/tests/toy_days.rs` that GATE-DSP-CEIL-01 needs: both optima, the rent floor, the
+/// Python reference, floors under their optima, the capped solve, no bias in any state, the alarm, FX-DSP-PEEK-01 and
+/// FX-DSP-CEIL-01.
+pub const TOY_DAYS: [&str; 10] = [
+    "both_optima",
+    "the_rent_floor",
+    "fixed_days_equal_the_reference",
+    "the_exact_value_leaves_no_luck",
+    "no_floor_is_above_its_optimum",
+    "a_capped_solve_stays_below",
+    "the_surprise_averages_nothing_in_any_state",
+    "wrong_odds_are_caught",
+    "a_floor_must_know_what_the_pours_share",
+    "the_alarm_is_quiet_for_the_honest_and_catches_the_cheat",
+];
+
+/// Plays each day with the nearest plant and with the rolling controller, and keeps the money and the limits.
+///
+/// # Errors
+///
+/// The first action that the rules do not allow.
+pub fn play_limits(seeds: Range<u64>) -> Result<Vec<(Both, Limits)>, String> {
+    let nearest = || -> Box<dyn Dispatcher> { Box::new(Nearest) };
+    let rolling = || -> Box<dyn Dispatcher> { Box::new(Rolling::default()) };
+    each(seeds, [&nearest, &rolling], |games| (earned(games), limits(games))).map_err(|why| why.to_string())
+}
+
+/// GATE-DSP-CEIL-01 over what the test run printed, and the reported days.
+#[must_use]
+pub fn check_day_ceiling(printed: &Result<String, String>, played: &Result<Vec<(Both, Limits)>, String>) -> CheckRun {
+    let mut run = check_named(TOY_NOT_RUN, "toy days", &TOY_DAYS, printed);
+    let played = match played {
+        Ok(played) => played,
+        Err(why) => {
+            run.violations.push(violation(NO_DAYS, why.clone()));
+            return run;
+        }
+    };
+    if !REPORTED.eq(played.iter().map(|((seed, _), _)| *seed)) {
+        let detail = format!("{} days were played; the report is of {REPORTED:?}", played.len());
+        run.violations.push(violation(NO_DAYS, detail));
+        return run;
+    }
+    for ((seed, money), (top, luck)) in played {
+        for (who, name) in ["nearest", "rolling"].into_iter().enumerate() {
+            let over = TWELFTHS * money[who].total() + luck[who] - top;
+            if over > 0 {
+                let detail =
+                    format!("day {seed}, {name}: {over} twelfths of a cent, with every drawn time at its mean");
+                run.violations.push(violation(ABOVE, detail));
+            }
+        }
+    }
+    let n = played.len() as i128;
+    let top: i128 = played.iter().map(|(_, (top, _))| i128::from(*top)).sum();
+    for (who, name) in ["nearest", "rolling"].into_iter().enumerate() {
+        let earned: i128 = played.iter().map(|((_, money), _)| i128::from(money[who].total())).sum();
+        if i128::from(TWELFTHS) * earned > top {
+            let detail = format!("{name}: {earned} cents in all, and the ceilings add up to {top} twelfths of a cent");
+            run.violations.push(violation(ABOVE, detail));
+        }
+        // |mean| ≤ 3 standard errors, squared and cleared of fractions.
+        let luck: Vec<i128> = played.iter().map(|(_, (_, luck))| i128::from(luck[who])).collect();
+        let (sum, squares) = (luck.iter().sum::<i128>(), luck.iter().map(|x| x * x).sum::<i128>());
+        let spread = n * squares - sum * sum;
+        if sum * sum * (n - 1) > 9 * spread {
+            let detail = format!("{name}: {sum} twelfths of a cent over {n} days, more than 3 standard errors from 0");
+            run.violations.push(violation(LEANS, detail));
+        }
+    }
+    let (days, limits): (Vec<Both>, Vec<Limits>) = played.iter().copied().unzip();
+    if let Some(found) = reach(&days, &limits) {
+        run.arith.push((
+            "ceiling".to_owned(),
+            format!(
+                "cents a day over {n} days: ceiling {}, bad luck of nearest {} and of rolling {}; rolling goes {} of \
+                 the way from nearest to the ceiling. The ceiling leaves out all waiting, so it is loose",
+                found.ceiling,
+                found.bad_luck[0],
+                found.bad_luck[1],
+                found.share.map_or("none".to_owned(), |share| format!("{share}%")),
+            ),
+        ));
+    }
+    run
+}
 
 /// Runs one test file of `fconc-world`: everything it printed, whether it passed or not.
 ///
