@@ -12,6 +12,12 @@
 //! by the stiffness of its casing), the wheels' own spin, and the bend of the
 //! chassis rails.
 //!
+//! The front springs and the saddles hold the body down as well as up, with the
+//! same stiffness: on the inside of a hard turn a truck's springs go from being
+//! pressed to being pulled (Winkler and Ervin, page 11), and the axle hangs from
+//! them. So the truck stands until its inner drive wheels are off the road. The
+//! free play that real springs have in between is left out.
+//!
 //! Sources:
 //! - Tyres: Pezo, Marshek and Hudson, Texas CTR report 1190-2F (1989),
 //!   <https://library.ctr.utexas.edu/digitized/texasarchive/phase2/1190-2F.pdf>.
@@ -23,6 +29,8 @@
 //!   <https://odr.chalmers.se/bitstreams/7d77919e-58ba-46d4-b899-7e301090ce42/download>.
 //! - Air springs: Firestone engineering manual (2022), style 233-2,
 //!   <https://www.firestoneairide.com/content/dam/fsip/pdfs/airstroke/EMDG_Metric_2022.pdf>.
+//! - How trucks tip: Winkler and Ervin, Rollover of heavy commercial vehicles, UMTRI-99-19 (1999),
+//!   <https://comt.ca/english/programs/trucking/Stability/UMTRI%20Rollover%20of%20Heavy%20Commercial%20Vehicles%201999.pdf>.
 
 use crate::road::Road;
 use fs_ga::{Mat3, Se3, So3, Twist, Vec3, Wrench};
@@ -124,6 +132,9 @@ const STOP_RATE: f64 = 2.0e6;
 const LIFT_LOAD: f64 = 6_000.0 * G;
 const REGULATOR_S: f64 = 2.0;
 const FILL_S: f64 = 1.0;
+/// How fast motion is taken out of a truck that is put on the road [1/s]: twice the
+/// pace of a loaded one's rocking, which would go on for half a minute.
+const CALM: f64 = 7.0;
 /// Rubber bushings at the four beam ends twist this much [N m/rad]: 30 MN/m each,
 /// an assumption. They let the axles roll against each other but not together.
 const BUSHINGS: f64 = 30.0e6 * SADDLES.out * SADDLES.out;
@@ -504,9 +515,20 @@ impl Truck {
         };
         for _ in 0..(6.0 / DT) as usize {
             truck.step(DT, still)?;
+            truck.calm();
         }
         truck.time_s = 0.0;
         Ok(truck)
+    }
+
+    /// Takes some of its speed from every part. The truck comes to rest sooner, and
+    /// where it would have anyway.
+    fn calm(&mut self) {
+        let keep = 1.0 - CALM * DT;
+        self.state.base.twist_body = self.state.base.twist_body.scale(keep);
+        for rate in &mut self.state.joint_velocity {
+            *rate *= keep;
+        }
     }
 
     #[must_use]
@@ -681,11 +703,13 @@ impl Truck {
                     effort[roll] -= out * (left - right);
                 };
                 pair(STEER[0], STEER[1], LEAVES.out, &|_, d, r| {
-                    (leaf_n + LEAVES.rate * d + loss * LEAVES.loss * r).max(0.0)
+                    leaf_n
+                        + LEAVES.rate * d
+                        + loss * LEAVES.loss * r
                         + STOP_RATE * (d - STEER_STOP).max(0.0)
                 });
                 pair(SADDLE, TRUNNION, SADDLES.out, &|_, d, r| {
-                    (saddle_n + SADDLES.rate * d + loss * SADDLES.loss * r).max(0.0)
+                    saddle_n + SADDLES.rate * d + loss * SADDLES.loss * r
                 });
                 pair(LIFT[0], LIFT[1], BAGS_OUT, &|k, d, r| {
                     (bag_n + bag * (d - bag_m[k])).max(0.0) - raise
@@ -776,6 +800,16 @@ mod tests {
             sum = sum + at.scale(inertia.mass());
         }
         sum.scale(1.0 / t.mass_kg())
+    }
+
+    /// How far aside of its place under the truck each end of an axle stands [m].
+    fn feet(t: &Truck) -> [f64; 8] {
+        let seen = Truck::kinematics(&t.model, &t.state).unwrap();
+        t.ends.map(|end| {
+            let pose = &seen.world_from_link[end.link];
+            let foot = Vec3::new(end.x, end.y - TYRE_R, 0.0);
+            (pose.translation() + pose.rotation().matrix().apply(foot)).x - end.x
+        })
     }
 
     /// Standing still, the axles carry what the balance of the truck says, and
@@ -918,7 +952,8 @@ mod tests {
 
     /// In a steady turn the wheels on the outside take the moment of the side
     /// force about the road, and in steady braking the front takes the moment
-    /// of the braking force.
+    /// of the braking force. The truck is calmed, so that both are steady, and the sums
+    /// count what little the feet and the middle of the mass have moved.
     #[test]
     fn turning_and_braking_move_the_load_by_the_book() {
         let mut t = flat(FULL);
@@ -931,15 +966,16 @@ mod tests {
             steer_rad: 0.13,
             ..fast
         };
-        run(&mut t, 12.0, turn);
+        for _ in 0..(12.0 / DT) as usize {
+            t.step(DT, turn).unwrap();
+            t.calm();
+        }
         let g = *t.gauges();
         let pull = 64.0 * 0.13_f64.tan() / (STEER_Z - TRUNNION_Z);
         let c = middle(&t);
-        let moment: f64 = (0..4)
-            .map(|k| {
-                let out = if k < 2 { SINGLE_X } else { DUAL_X };
-                out * (g.load_n[k][0] - g.load_n[k][1])
-            })
+        let feet = feet(&t);
+        let moment: f64 = (0..8)
+            .map(|k| (t.ends[k].x + feet[k]) * g.load_n[k / 2][k % 2])
             .sum();
         // A left turn throws the load to the right.
         let by_hand = t.mass_kg() * (G * c.x - pull * c.y);
@@ -955,15 +991,18 @@ mod tests {
 
         let mut t = flat(FULL);
         let rest = *t.gauges();
+        let was = middle(&t).z;
         run(&mut t, 6.0, Drive { speed_m_s: 20.0, ..FULL });
         let mut speed = t.gauges().speed_m_s;
         for _ in 0..(3.0 / DT) as usize {
             speed -= 3.0 * DT;
             t.step(DT, Drive { speed_m_s: speed, ..FULL }).unwrap();
+            t.calm();
         }
         let g = *t.gauges();
         let gained = g.axle_n(0) - rest.axle_n(0) + (g.axle_n(1) - rest.axle_n(1)) * (LIFT_Z - TRUNNION_Z) / (STEER_Z - TRUNNION_Z);
-        let by_hand = t.mass_kg() * 3.0 * middle(&t).y / (STEER_Z - TRUNNION_Z);
+        let c = middle(&t);
+        let by_hand = t.mass_kg() * (3.0 * c.y + G * (c.z - was)) / (STEER_Z - TRUNNION_Z);
         println!(
             "braking at 3 m/s2: front gains {:.1} kN, by hand {:.1}, nose {:.2} degrees down",
             gained / 1e3,
@@ -973,6 +1012,64 @@ mod tests {
         assert!((gained / by_hand - 1.0).abs() < 0.03);
         assert!((g.axle_n(2) / g.axle_n(3) - 1.0).abs() < 0.02);
         assert!(g.pitch_rad > rest.pitch_rad);
+    }
+
+    /// A street corner of 12 m, taken by a loaded truck at 4.5 m/s with a second to
+    /// turn its wheels in, pushes it aside with 0.17 g. It leans, and stands.
+    #[test]
+    fn a_street_corner_does_not_tip_it() {
+        let mut t = flat(FULL);
+        let straight = Drive { speed_m_s: 4.5, ..FULL };
+        run(&mut t, 4.0, straight);
+        let wheels = ((STEER_Z - TRUNNION_Z) / 12.0).atan();
+        let mut most = 0.0_f64;
+        for k in 0..(8.0 / DT) as usize {
+            let turned = (k as f64 * DT).min(1.0) * wheels;
+            t.step(DT, Drive { steer_rad: turned, ..straight }).unwrap();
+            most = most.max(t.gauges().roll_rad);
+        }
+        let g = t.gauges();
+        println!(
+            "{:.3} g: leans {:.2} degrees, {:.2} at most; the drive wheels carry {:.0} and {:.0} N on the inside",
+            4.5 * 4.5 / 12.0 / G,
+            g.roll_rad.to_degrees(),
+            most.to_degrees(),
+            g.load_n[2][0],
+            g.load_n[3][0]
+        );
+        assert!(most < 0.12);
+        assert!(g.load_n[2][0] > 0.0 && g.load_n[3][0] > 0.0);
+    }
+
+    /// Leaned on harder and harder, as on a tilt table, the loaded truck goes over
+    /// once its inner drive wheels are off the road, "at only a few degrees of roll"
+    /// (Winkler and Ervin, page 14). Of loaded trucks they say that logging trucks tip
+    /// at 0.23 to 0.31 g and the best semitrailers at 0.5 g (page 3). A mixer of 31 t
+    /// goes round 80 m at up to 55 km/h, which is 0.30 g (Actuators 14 (2025) 533,
+    /// <https://www.mdpi.com/2076-0825/14/11/533>).
+    #[test]
+    fn it_tips_once_its_inner_drive_wheels_have_lifted() {
+        let mut t = flat(FULL);
+        let straight = Drive { speed_m_s: 8.0, ..FULL };
+        run(&mut t, 4.0, straight);
+        // 0.1 m/s^2 more every second.
+        let (mut pull, mut lifted) = (0.0, None);
+        let over = loop {
+            let steer_rad = (pull * (STEER_Z - TRUNNION_Z) / 64.0_f64).atan();
+            if t.step(DT, Drive { steer_rad, ..straight }).is_err() {
+                break pull / G;
+            }
+            let g = t.gauges();
+            if lifted.is_none() && g.load_n[2][0] == 0.0 && g.load_n[3][0] == 0.0 {
+                lifted = Some((pull / G, g.roll_rad.to_degrees()));
+            }
+            pull += 0.1 * DT;
+            assert!(pull < 6.0, "it never tips");
+        };
+        let (off, lean) = lifted.expect("it tipped with its inner wheels on the road");
+        println!("inner drive wheels off at {off:.3} g and {lean:.1} degrees, over at {over:.3} g");
+        assert!((0.2..0.3).contains(&off) && (2.0..8.0).contains(&lean));
+        assert!((0.23..0.35).contains(&over) && over > off);
     }
 
     /// Concrete carried up one side of the drum leans the truck that way.
