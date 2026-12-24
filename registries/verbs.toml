@@ -2111,6 +2111,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinShock"
+name = "twin shock"
+cluster = "twin"
+summary = "Work out what US cement plants and ports would have shipped had a state taken more or less, or had a district's kilns stopped."
+input_schema = "FMT-TWIN-SHOCK-IN-1"
+output_schema = "FMT-TWIN-SHOCK-OUT-1"
+arguments = ["--state XX --percent N (optional; a two-letter code in capitals takes N percent more, or less if N is negative; -100 to 100)", "--district NAME --kilns N (optional; N kilns of the district's average size make nothing)", "--from YYYY-MM (optional; the first month of the change, by default the first of the twelve months held)", "--months N (optional; how many months it lasts, by default 1)"]
+examples = ["fconc twin shock", "fconc twin shock --state TX --percent -10 --from 2026-03 --months 2", "fconc twin shock --district Kansas --kilns 1 --from 2026-03 --months 2"]
+mistakes = ["Reading an answer as a forecast; it is a change against months that happened.", "Reading `shipped_less` as the effect of a breakdown; some kilns stopped because sales were poor.", "Taking the ranges for all that can happen; they hold only how well past months pin down the habit.", "Reading a row of `origins` as a record of who supplied the state; it is guessed from distance and everybody's totals.", "Looking for who makes up for a stopped kiln; the past months do not settle it, so no one is named."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: a calculation from read-only public statistics"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-SHOCK-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "origins listed by the command itself"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "TwinWeather"
 name = "twin weather"
 cluster = "twin"
