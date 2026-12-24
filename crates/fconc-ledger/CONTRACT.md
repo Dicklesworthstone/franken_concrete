@@ -307,12 +307,32 @@ refuses 222 for a changed file and `same_answer` 221 for another answer.
 `reference/certificate.py` does the same in Python with a BLAKE3 of its own. A certificate proves nothing by itself,
 because anyone can write one with a right digest: the replay does. `fconc-cli` runs it.
 
+## Back up a durable cell, and make one from a backup (FX-RESTORE-01)
+
+`durable::backup(store, folder)` takes a verified snapshot under the shared lock and publishes it as the archive
+described in the next section, then reads the file back. `durable::restore(folder, checkpoint, store)` makes a new cell:
+the archive's objects, the rows as the journal, and a HEAD with the checkpoint and the newest writer epoch among the
+rows. Opening it raises the epoch as for any cell, so a writer token of the history is stale (224).
+
+The new cell is built in a folder beside its place. Every file and folder is flushed, the whole is read back like any
+store and compared with the checkpoint, and one rename puts it in place. An error before the rename leaves nothing. An
+error in the flush after it is `Interrupted` (240): the cell is there and whole, and only its name may be lost in a
+power cut. A test fails each of these steps in turn. An existing path is never replaced, and a place inside a cell is
+refused. With backups of the cell in the folder but none of this checkpoint, the refusal is 239; without any, an I/O
+error.
+
+The four checkpoint values must come from somewhere else than the backup. The file's own name proves only that it is
+undamaged. A restored cell and its original share their identity, and nothing here can tell which of two writers is
+right: the caller retires the original. No key is backed up, and no newer external state is reconciled.
+
 ## Publish and restore an immutable checkpoint
 
 `archive::publish(directory, &journal)` stores a snapshot of one cell's prefix in an existing local directory.
 The caller retains the returned checkpoint independently. Opening the archive requires all four fields of that
-checkpoint (cell, sequence, journal head and MMR root). The directory must support atomic same-filesystem hard
-links and directory fsync. After publishing a verified tape, a second process can recover its exact JSONL:
+checkpoint (cell, sequence, journal head and MMR root). The directory must support atomic renames and directory fsync.
+Where it has hard links, the finished file gets its name by one, which never replaces another file. exFAT and FAT have
+none; there the file is moved once nothing has that name, and two processes that publish one checkpoint move the same
+bytes. `archive::held(directory)` lists the checkpoints that its files are named after. After publishing a verified tape, a second process can recover its exact JSONL:
 
 ```sh
 cargo run --locked -p fconc-ledger --example replay_preledger -- TAPE EXPECTED_SHA256 --publish DIR
@@ -330,9 +350,9 @@ Each frame starts with a little-endian u32 byte length. The reader checks the he
 object address, all reachable trees, the chain, the MMR and EOF. Malformed and truncated published files refuse
 with DigestMismatch (222, exit 8). An absent published name is a file-not-found error.
 
-The writer flushes and syncs the complete private staging file before linking the immutable checkpoint name,
-then syncs the containing directory. Readers open only the exact checkpoint name. A crash before linking can
-leave a private staging file. A crash between link and directory sync can leave either outcome; every visible
+The writer flushes and syncs the complete private staging file before giving it the immutable checkpoint name,
+then syncs the containing directory. Readers open only the exact checkpoint name. A crash before that can
+leave a private staging file. A crash between the naming and the directory sync can leave either outcome; every visible
 checkpoint is complete. A retry verifies an existing destination and syncs the directory before acknowledging
 success. Older published prefixes remain independently readable. This operation archives a sealed in-memory
 prefix. The `durable` backend above separately provides local writer fencing, head selection and staged-file

@@ -61,13 +61,13 @@ mismatch uses BasisMismatch; arithmetic retains UnitError's code. NoEffect domai
 The ordinary read-only envelope constructor converts an attempted effect-bearing failure to a verification
 failure. The separate ledger-diagnostic constructor admits a partial-recoverable failure only when the compiled
 ledger verb declares both that refusal and its registered exit. The current declarations admit the existing
-interrupted-publication code 240 for verify, restore-verify, recover-apply and `forecast import-preledger`: exit 6 and partial_recoverable
-describe the store's incomplete publication or recovery. The formatter does not originate ledger-domain refusals or
+interrupted-publication code 240 for verify, restore-verify, recover-apply, backup, restore and
+`forecast import-preledger`: exit 6 and partial_recoverable describe the store's incomplete publication or recovery. The formatter does not originate ledger-domain refusals or
 depend on the ledger crate. It does not admit unknown effects or undeclared effect-bearing refusals. Recovery
-preview retains effect state none; it performs no recovery itself. Two commands are of kind `write`, and
-tools/gen_verbs.py admits no others: a `local_repair` (`ledger recover-apply`), which must take the digests it
-confirms, and a `local_import` (`forecast import-preledger`), which only adds checked records. The envelope names the
-class in `charge_rule`.
+preview retains effect state none; it performs no recovery itself. Four commands are of kind `write`, and
+tools/gen_verbs.py admits only their classes: a `local_repair` (`ledger recover-apply`), which must take the digests it
+confirms, a `local_import` (`forecast import-preledger`), which only adds checked records, and a `local_copy`
+(`ledger backup`, `ledger restore`), which adds a file or a store. The envelope names the class in `charge_rule`.
 
 ## What it does not claim
 

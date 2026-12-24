@@ -78,7 +78,7 @@ pub fn registry_json() -> Json {
         (
             "scope",
             Json::str(
-                "Read-only Sim calculators and supplied economic, conservation and paired forecast replays, a compiled public forecast archive, source-rights and availability audits, complete supplied quality investigations, local ledger integrity diagnostics, one command that repairs an interrupted local ledger, and one that keeps the project's real forecasts in one; sealer integration is pending.",
+                "Read-only Sim calculators and supplied economic, conservation and paired forecast replays, a compiled public forecast archive, source-rights and availability audits, complete supplied quality investigations, local ledger integrity diagnostics, and commands that repair an interrupted local ledger, back one up, restore one, and keep the project's real forecasts in one; sealer integration is pending.",
             ),
         ),
         (
@@ -368,6 +368,29 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "archive",
             "archived_files",
             "archived_journal_bytes",
+            "limitation",
+        ],
+        "FMT-LEDGER-BACKUP-OUT-1" => &[
+            "scope",
+            "store",
+            "file",
+            "bytes",
+            "writes_performed",
+            "same_disk",
+            "checkpoint",
+            "checks",
+            "keep",
+            "limitation",
+        ],
+        "FMT-LEDGER-RESTORE-OUT-1" => &[
+            "scope",
+            "folder",
+            "store",
+            "store_state",
+            "writes_performed",
+            "checkpoint",
+            "expected_checkpoint",
+            "checks",
             "limitation",
         ],
         "FMT-LEDGER-RECOVER-OUT-1" => &[
@@ -748,7 +771,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
         (
             "scope",
             Json::str(
-                "Read-only Sim calculations, supplied scenario replays, local ledger diagnostics, one local repair and one local import (both of kind `write`); no decision-grade or operational authority.",
+                "Read-only Sim calculations, supplied scenario replays, local ledger diagnostics, and commands of kind `write` that repair, import to, back up and restore a local ledger; no decision-grade or operational authority.",
             ),
         ),
         (

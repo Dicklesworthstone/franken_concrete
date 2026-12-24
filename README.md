@@ -1734,6 +1734,25 @@ This is the local storage slice of BD-008/BD-057. It does not authenticate princ
 outbox effects or qualify the full cross-platform crash gate. The public forecast-tape replay example below can
 also publish immutable checkpoint archives; `durable_journal` exercises the appendable backend.
 
+### Back up a ledger
+
+Copy the committed history into a folder, best on another disk, and make a new ledger from the copy:
+
+```bash
+mkdir -p ledger-backups
+cargo run --locked -p fconc-cli -- ledger backup --store ./toy-ledger --to ./ledger-backups --json
+cargo run --locked -p fconc-cli -- ledger restore --from ./ledger-backups --store ./restored-ledger \
+  --cell 1 --seq 2 \
+  --last a169693130c590529a01f775ae50759dd26a40b3998df56f3537bde86664551f \
+  --root e0e768578ed67bb754f86ad8ea4c19db3856db66bf60d42cbc72f49bb4ea075b --json
+```
+
+`ledger backup` prints the checkpoint. Keep all four parts of it somewhere else: a restore asks for them, and refuses a
+file that is damaged or holds something else (**222**), and a folder that has only other backups of this ledger
+(**239**). The backup folder has to exist, since a folder made by the command could stand where a disk is not mounted.
+`ledger restore` replaces nothing. It builds the new ledger beside its place, checks it, and moves it there whole. Do not
+write to the old ledger after that: one ledger has one writer, and two histories of it cannot be joined.
+
 ### Persist conserved inventory
 
 `conservation::persistence::ConservedJournal` connects the physical balance checks to durable publication.

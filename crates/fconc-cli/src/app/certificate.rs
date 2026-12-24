@@ -100,7 +100,7 @@ const fn barred(verb: Verb) -> Option<&'static str> {
         Verb::LedgerVerify | Verb::LedgerRestoreVerify | Verb::LedgerRecover | Verb::MirrorVerify => {
             "it reads a whole folder, and a certificate names single files"
         }
-        Verb::LedgerRecoverApply | Verb::ForecastImportPreledger => "it writes",
+        Verb::LedgerRecoverApply | Verb::LedgerBackup | Verb::LedgerRestore | Verb::ForecastImportPreledger => "it writes",
         _ => return None,
     })
 }

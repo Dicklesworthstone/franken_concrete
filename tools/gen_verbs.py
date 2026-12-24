@@ -35,9 +35,10 @@ def generate():
             raise ValueError("invalid Rust variant")
         if row["worlds"] != ["Sim"] or row["conduit"] != "None":
             raise ValueError("this generator admits only Sim commands without a conduit")
-        classes = {("read", "read_calculator", False), ("write", "local_repair", True), ("write", "local_import", False)}
+        classes = {("read", "read_calculator", False), ("write", "local_repair", True), ("write", "local_import", False),
+                   ("write", "local_copy", False), ("write", "local_copy", True)}
         if (row["kind"], row["action_class"], row.get("confirm_digest_required", False)) not in classes:
-            raise ValueError("a command reads, adds checked records, or repairs local files and takes the digests it confirms")
+            raise ValueError("a command reads, adds checked records, copies a store, or repairs one and takes the digests it confirms")
         if row["output_type"] not in {"crate::output::JsonDocument", "crate::output::RefusalOutput", "crate::output::ForecastLanes",
                                       "crate::quality::FcrOutput", "crate::quality::EvaluateOutput",
                                       "crate::evidence::DeriveOutput", "crate::core_assessment::CoreOutput",

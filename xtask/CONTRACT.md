@@ -282,10 +282,13 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
     whole-envelope refusal is not tested.
     `check-rel-dsr` (GATE-REL-DSR-01) looks only for workflow files and for the verifier's receipts. The rehearsal with
     `dsr` is `python3 -I tools/release.py plan`, because the workers have no `dsr`.
-25. **GATE-LEDGER-01, certificates** (`check-certificates`, outside `check-all`) runs the real `fconc`. It replays the
-    registered certificates, at least 100 different commands, and requires the same bytes. It certifies each example of
-    the registry whose command can have a certificate, and a second process replays it. Five planted breaks must be
-    refused with their own codes, and only `twin bounds` may reach a kernel with floating point. It leaves the program's
+25. **GATE-LEDGER-01, certificates** (`check-certificates`, outside `check-all`) runs the real `fconc`. It stores the
+    registered certificates, at least 100 different commands, in a ledger, has `fconc ledger backup` copy it, deletes it,
+    and has `fconc ledger restore` make another from the copy (FX-RESTORE-01, on one machine). The new ledger must have
+    the same checkpoint and the same bytes, and the certificates are replayed from it to the same answers. It certifies
+    each example of the registry whose command can have a certificate, and a second process replays it. Seven planted
+    breaks must be refused with their own codes, and only `twin bounds` may reach a kernel with floating point. It leaves
+    the program's
     own certificates in `certificates.jsonl` beside the records: when an answer changes on purpose, its new line comes
     from there.
 

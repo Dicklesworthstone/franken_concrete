@@ -37,8 +37,9 @@ Registered commands: triage (also the bare invocation), capabilities, doctor, ro
 refusal explain, quality fcr, quality evaluate, quality cores, quality investigate, load check, evidence derive, forecast score,
 forecast lanes, kiln clinker, kiln calcine, batch water, econ replay, ledger audit, forecast replay,
 forecast calibration, sources audit, sources availability, ledger verify, ledger restore-verify, ledger recover (preview),
-ledger recover-apply, forecast import-preledger, certify, replay, and envelope verify. Two commands write, `ledger recover-apply` and
-`forecast import-preledger`, each only to the local store that its `--store` names.
+ledger recover-apply, ledger backup, ledger restore, forecast import-preledger, certify, replay, and envelope verify.
+Four commands write. `ledger recover-apply` and `forecast import-preledger` change only the local store that `--store`
+names, `ledger backup` adds one file to the folder that `--to` names, and `ledger restore` makes a new store.
 The single registry generates their metadata and typed outputs. Evidence requests name a transform and comma-separated
 canonical evidence-class names; the core computes their partial-order meet and ceiling. These declarations are
 hypothetical algebra inputs and are never admitted as observations, calibration or source verification.
@@ -236,6 +237,20 @@ removes the originals. It never commits a journal tail, never changes the commit
 one with 222. On a clean store it writes nothing and says so. If it is interrupted it refuses 240/exit 6 and can
 be run again.
 
+`ledger backup --store PATH --to DIR` reads a clean store under a shared lock and writes its committed history into
+one file in `DIR`, named after the checkpoint, then reads that file back. `DIR` must exist and may not be inside the
+store. A second backup of the same checkpoint checks the file and reports `writes_performed: false`; a damaged file is
+222/exit 8 and is not replaced. `same_disk` tells whether store and backup are on one mounted disk. The file is neither
+encrypted nor signed, and holds neither uncommitted bytes nor `orphans/`.
+
+`ledger restore --from DIR --store NEW --cell N --seq N --last HEX --root HEX` makes a new store from it. The four
+values are the ones to keep apart from the backup. If anything is at `NEW` already, or `NEW` is inside a store, exit 5. If `DIR` has backups of this
+cell but none of this checkpoint, 239/exit 8, and the message names their sequence numbers and no digest. A damaged file
+is 222/exit 8. The store is built in `.NEW.restoring-PID` beside its place, checked, and moved there whole, so a failure
+leaves no store. A killed restore can leave that folder, which may be deleted. If only the last flush of the folder
+fails, the store is there and the answer is 240/exit 6. Its next writer continues with a newer epoch than any in the
+history. Nothing stops a second writer on the old store: whoever restores must retire it.
+
 All checkpoint integers and byte counts are decimal strings. Hashes are lowercase hex. Non-UTF-8 orphan names
 have `relative_path: null` and retain their exact platform OsStr bytes in `encoded_path_hex`. Paths are output
 data, never interpolated into shell commands. The diagnostic envelope remains nondecision; code 240 describes
@@ -245,7 +260,8 @@ ran it.
 
 The registry examples use the disposable fixture created by:
 `cargo run --locked -p fconc-ledger --example durable_journal -- ./toy-ledger`.
-It must be a new directory. The example's separately printed checkpoint can then be retained to check a backup.
+It must be a new directory. The example's separately printed checkpoint can then be retained to check a backup, for
+which the examples use an existing folder `./ledger-backups`.
 These commands do not replay domain certificates, authenticate principals, verify anchors or reconcile newer
 external state. Doctor reports the local durable capability separately from the unimplemented runtime/sealer.
 

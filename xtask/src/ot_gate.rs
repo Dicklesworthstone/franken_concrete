@@ -264,6 +264,9 @@ pub const SANDBOX: &str = "tools/no_network.py";
 pub const ENDED_BY_FILTER: i32 = 31;
 const WRITES_A_STORE: &str = "./forecast-cell";
 const READS_A_STORE: &str = "./toy-ledger";
+/// Where the examples put a backup of that store, and the store that they make from it.
+const BACKUPS: &str = "./ledger-backups";
+const RESTORED: &str = "./restored-ledger";
 
 /// How a program ended.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -347,6 +350,16 @@ pub(crate) fn words(example: &str) -> Vec<String> {
     out
 }
 
+/// The restore example with the checkpoint of the one backup in the folder, since the registry's is of another store.
+fn of_the_backup(backups: &Path, line: &str) -> String {
+    match (fconc_ledger::archive::held(backups).as_deref(), line.split_once(" --cell ")) {
+        (Ok([one]), Some((start, _))) => {
+            format!("{start} --cell {} --seq {} --last {} --root {}", one.cell, one.seq, one.last, one.root)
+        }
+        _ => line.to_owned(),
+    }
+}
+
 /// Runs every example of the compiled registry on `fconc` in the sandbox. They run in a new folder that links to the
 /// workspace's files, so a store that one of them makes does not land in the workspace.
 ///
@@ -360,11 +373,13 @@ pub fn run_examples(root: &Path, fconc: &Path) -> Result<Vec<Ran>, String> {
     };
     for entry in std::fs::read_dir(root).map_err(|e| format!("{}: {e}", root.display()))? {
         let entry = entry.map_err(|e| e.to_string())?;
-        // Not a store that somebody made here by hand: the examples would write to it.
-        if ![WRITES_A_STORE, READS_A_STORE].iter().any(|store| store[2..] == *entry.file_name()) {
+        // Not a store or a backup that somebody made here by hand: the examples would write to it.
+        if ![WRITES_A_STORE, READS_A_STORE, BACKUPS, RESTORED].iter().any(|made| made[2..] == *entry.file_name()) {
             link(&entry.path(), &scratch.0.join(entry.file_name()))?;
         }
     }
+    let backups = scratch.0.join(BACKUPS);
+    std::fs::create_dir(&backups).map_err(|e| format!("{}: {e}", backups.display()))?;
     let one = |example: &str, exits: &[u8]| {
         let mut command = Command::new("python3");
         command.arg("-I").arg(root.join(SANDBOX)).arg(fconc).args(words(example).get(1..).unwrap_or_default());
@@ -378,13 +393,17 @@ pub fn run_examples(root: &Path, fconc: &Path) -> Result<Vec<Ran>, String> {
         .flat_map(|spec| spec.examples.iter().map(|example| (*example, spec.exits)))
         .collect();
     // The commands on a ledger get the store that the import makes, one after the other: they lock it.
-    let (stores, rest): (Vec<_>, Vec<_>) =
-        examples.into_iter().partition(|(line, _)| line.contains(WRITES_A_STORE) || line.contains(READS_A_STORE));
+    let (stores, rest): (Vec<_>, Vec<_>) = examples
+        .into_iter()
+        .partition(|(line, _)| [WRITES_A_STORE, READS_A_STORE, BACKUPS].iter().any(|store| line.contains(store)));
     let (makes, reads): (Vec<_>, Vec<_>) = stores.into_iter().partition(|(line, _)| line.contains(WRITES_A_STORE));
     let mut out = makes.iter().map(|(line, exits)| one(line, exits)).collect::<Result<Vec<_>, _>>()?;
     link(&scratch.0.join(WRITES_A_STORE), &scratch.0.join(READS_A_STORE))?;
     for (line, exits) in reads {
-        out.push(one(line, exits)?);
+        // These two have to succeed, or the code that writes a backup and builds a store was not reached.
+        let exits: &[u8] = if line.contains(BACKUPS) { &[0] } else { exits };
+        let line = if line.contains(RESTORED) { of_the_backup(&backups, line) } else { line.to_owned() };
+        out.push(one(&line, exits)?);
     }
     let next = AtomicUsize::new(0);
     let work = || {

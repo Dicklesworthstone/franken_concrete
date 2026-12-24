@@ -1,11 +1,15 @@
 //! GATE-LEDGER-01's certificates (plan §12.4–§12.5; INV-LEDGER-3). `check-certificates` runs the real `fconc`:
 //!
-//! - Every registered certificate (`fixtures/certificates/registered.jsonl`, at least 100 different commands) is
-//!   replayed. The program has to give the very bytes that the certificate was made from.
+//! - The registered certificates (`fixtures/certificates/registered.jsonl`, at least 100 different commands) are stored
+//!   in a ledger. `fconc ledger backup` copies it, the ledger is deleted, and `fconc ledger restore` makes another one
+//!   from the backup (FX-RESTORE-01). It must have the same checkpoint and the same bytes.
+//! - Every certificate read from that restored ledger is replayed. The program has to give the very bytes that the
+//!   certificate was made from.
 //! - Every example in `registries/verbs.toml` whose command can have a certificate gets one and is replayed by a second
 //!   process, so a new command cannot stay outside. The commands that can have none are named in `LEFT_OUT`.
 //! - Planted breaks are refused: another answer (221), an edited certificate and a changed file (222), a promise that
-//!   floating point is exact (220), and no numeric profile (241).
+//!   floating point is exact (220), no numeric profile (241), a restore of another checkpoint (239) and one from a
+//!   damaged backup (222).
 //! - Only `twin bounds` reaches a kernel with floating point, so the other commands may promise `Exact`.
 //!
 //! The first 100 certificates were made by `reference/certificate.py` from answers that the program gave on a worker at
@@ -19,10 +23,13 @@ use std::path::Path;
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use fconc_core::blake3::hash_bytes;
 use fconc_core::det::ToolchainPin;
 use fconc_core::gaterec::json::Json;
 use fconc_core::numprof::DeterminismClass;
 use fconc_ledger::certificate::{Answer, Certificate, CertificateError, profile, reference};
+use fconc_ledger::durable::DurableJournal;
+use fconc_ledger::journal::{CellId, Principal, Stream, WorldKind};
 use fconc_wire::verbs::{ALL, Verb};
 
 use super::ledger_gate::Scratch;
@@ -33,6 +40,7 @@ use super::{CheckRun, violation};
 const REPLAY: (&str, &str, i32) = ("GATE-LEDGER-01", "CertificateDoesNotReplay", 8);
 const FEW: (&str, &str, i32) = ("GATE-LEDGER-01", "TooFewCertificates", 8);
 const NONE: (&str, &str, i32) = ("GATE-LEDGER-01", "CommandWithoutCertificate", 8);
+const RESTORE: (&str, &str, i32) = ("GATE-LEDGER-01", "RestoredLedgerDiffers", 8);
 const PLANT: (&str, &str, i32) = ("GATE-LEDGER-01", "PlantedBreakAccepted", 8);
 const FLOAT: (&str, &str, i32) = ("GATE-LEDGER-01", "FloatBehindAnExactPromise", 8);
 
@@ -42,9 +50,11 @@ pub const REGISTERED: &str = "fixtures/certificates/registered.jsonl";
 pub const SOURCES: [&str; 2] = [REGISTERED, "registries/verbs.toml"];
 /// The pass rule's number of registered certificates.
 pub const LEAST: usize = 100;
+/// How many breaks are planted.
+const PLANTS: usize = 7;
 /// The commands that can have no certificate: they are about certificates or about this machine, talk over standard
 /// input, read a whole folder, or write.
-pub const LEFT_OUT: [&str; 10] = [
+pub const LEFT_OUT: [&str; 12] = [
     "certify",
     "replay",
     "doctor",
@@ -53,6 +63,8 @@ pub const LEFT_OUT: [&str; 10] = [
     "ledger restore-verify",
     "ledger recover",
     "ledger recover-apply",
+    "ledger backup",
+    "ledger restore",
     "forecast import-preledger",
     "mirror verify",
 ];
@@ -94,7 +106,11 @@ pub struct Replayed {
 /// Everything that the program said.
 #[derive(Clone, Debug, Default)]
 pub struct Found {
-    /// The registered certificates.
+    /// How many registered certificates were stored in a ledger and backed up.
+    pub stored: usize,
+    /// How the ledger that was restored from the backup differs from the first.
+    pub restored_wrong: Option<String>,
+    /// The registered certificates, as the restored ledger holds them.
     pub registered: Vec<Replayed>,
     /// The program's own certificates of the registry's examples.
     pub examples: Vec<Replayed>,
@@ -295,6 +311,95 @@ fn plants(program: &Path, root: &Path, lines: &[&str]) -> Result<Vec<(String, u1
     .collect()
 }
 
+/// The registered certificates after a backup and a restore.
+struct Carried {
+    /// The restored ledger's bodies, in order.
+    lines: Vec<String>,
+    /// What went wrong on the way.
+    wrong: Option<String>,
+    /// The two breaks planted here.
+    plants: Vec<(String, u16, Option<u16>)>,
+}
+
+/// Stores the lines in a ledger, has `fconc` copy it, deletes it, and has another process make a ledger from the copy.
+fn through_a_backup(program: &Path, root: &Path, lines: &[&str]) -> Result<Carried, String> {
+    let scratch = Scratch::new()?;
+    let place = |name: &str| {
+        let path = scratch.0.join(name);
+        path.to_str().map(str::to_owned).ok_or("the scratch folder's name is not UTF-8")
+    };
+    let (old, backups, new) = (place("old")?, place("backups")?, place("new")?);
+    let stream = Stream { world: WorldKind::Sim, segment: hash_bytes(REGISTERED.as_bytes()) };
+    let mut ledger = DurableJournal::create(&old, CellId::MIN).map_err(|e| format!("a new ledger: {e}"))?;
+    for line in lines {
+        let author = Principal::Service(hash_bytes(b"check-certificates"));
+        ledger.append(ledger.writer(), author, stream, line.as_bytes()).map_err(|e| format!("append: {e}"))?;
+    }
+    // Kept here, apart from the backup.
+    let kept = ledger.checkpoint().map_err(|e| format!("checkpoint: {e}"))?;
+    drop(ledger);
+
+    let ledger = |verb: &str, options: &[(&str, &str)]| {
+        let mut args = vec!["ledger".to_owned(), verb.to_owned()];
+        args.extend(options.iter().flat_map(|(name, value)| [format!("--{name}"), (*value).to_owned()]));
+        fconc(program, root, &args)
+    };
+    let io = |e: std::io::Error| format!("the ledger's scratch folder: {e}");
+    let failed = |what: &str, said: &Said, plants| {
+        Ok(Carried { lines: Vec::new(), wrong: Some(format!("fconc ledger {what}: {}", said.error())), plants })
+    };
+    std::fs::create_dir(&backups).map_err(io)?;
+    let said = ledger("backup", &[("store", &old), ("to", &backups)])?;
+    if said.exit != 0 {
+        return failed("backup", &said, Vec::new());
+    }
+    let Some(Json::Str(file)) = said.data("file") else { return Err("fconc ledger backup names no file".to_owned()) };
+    std::fs::remove_dir_all(&old).map_err(io)?;
+
+    let (cell, seq) = (kept.cell.to_string(), kept.seq.to_string());
+    let (last, right) = (kept.last.to_hex(), kept.root.to_hex());
+    let restore = |root: &str| {
+        let places: [(&str, &str); 2] = [("from", &backups), ("store", &new)];
+        let checkpoint: [(&str, &str); 4] = [("cell", &cell), ("seq", &seq), ("last", &last), ("root", root)];
+        ledger("restore", &[places.as_slice(), &checkpoint].concat())
+    };
+    let another = restore(&"0".repeat(64))?.refusal();
+    let good = std::fs::read(file).map_err(io)?;
+    let mut damaged = good.clone();
+    damaged[good.len() / 2] ^= 1;
+    std::fs::write(file, damaged).map_err(io)?;
+    let broken = restore(&right)?.refusal();
+    std::fs::write(file, good).map_err(io)?;
+    let plants = vec![
+        ("a restore of another checkpoint".to_owned(), 239, another),
+        ("a restore from a damaged backup".to_owned(), 222, broken),
+    ];
+
+    let said = restore(&right)?;
+    if said.exit != 0 {
+        return failed("restore", &said, plants);
+    }
+    let restored = DurableJournal::open(&new).map_err(|e| format!("the restored ledger: {e}"))?;
+    let journal = restored.journal().map_err(|e| format!("the restored ledger: {e}"))?;
+    let mut back = Vec::new();
+    for (_, body) in journal.projection().entries(stream) {
+        let mut bytes = Vec::new();
+        journal
+            .cas()
+            .chunks(*body, |part| bytes.extend_from_slice(part))
+            .map_err(|code| format!("a body: {code:?}"))?;
+        back.push(String::from_utf8(bytes).map_err(|e| format!("a restored certificate: {e}"))?);
+    }
+    let wrong = if journal.checkpoint() != kept {
+        Some("the restored ledger has another checkpoint".to_owned())
+    } else if back != lines {
+        Some("the restored ledger has other certificates".to_owned())
+    } else {
+        None
+    };
+    Ok(Carried { lines: back, wrong, plants })
+}
+
 /// Asks the program at `program`, from the workspace's root.
 ///
 /// # Errors
@@ -303,9 +408,14 @@ fn plants(program: &Path, root: &Path, lines: &[&str]) -> Result<Vec<(String, u1
 pub fn ask(root: &Path, program: &Path, registered: &str) -> Result<Found, String> {
     let scratch = Scratch::new()?;
     let lines: Vec<&str> = registered.lines().collect();
+    let mut carried = through_a_backup(program, root, &lines)?;
+    let mut planted = plants(program, root, &lines)?;
+    planted.append(&mut carried.plants);
     let mut found = Found {
-        registered: four(&lines, |at, line| replayed(program, root, &scratch.0, &format!("r{at}.json"), line))?,
-        plants: plants(program, root, &lines)?,
+        stored: lines.len(),
+        restored_wrong: carried.wrong,
+        registered: four(&carried.lines, |at, line| replayed(program, root, &scratch.0, &format!("r{at}.json"), line))?,
+        plants: planted,
         ..Found::default()
     };
     let examples: Vec<(Verb, &str)> =
@@ -357,13 +467,23 @@ pub fn check_certificates(found: &Found, users: &[String]) -> CheckRun {
     let here = ToolchainPin::current().target;
     let elsewhere = found.registered.iter().filter(|one| one.certified_on != here).count();
     let other = found.registered.iter().filter(|one| !one.same_program).count();
+    run.step("restored", format!("{} certificates stored in a ledger, copied by fconc and restored", found.stored));
     run.step("registered", format!("{} registered certificates replayed on fconc on {here}", found.registered.len()));
     run.step("examples", format!("{} examples of the registry certified, then replayed", found.examples.len()));
     run.step("plants", format!("{} broken certificates replayed", found.plants.len()));
     run.arith.push((
+        "restored".to_owned(),
+        format!(
+            "{} registered certificates stored in a ledger, which fconc backed up; the ledger deleted and another made from the backup, on the same machine: {} certificates in it, {}; pass rule: all of them, with the same checkpoint and the same bytes",
+            found.stored,
+            found.registered.len(),
+            found.restored_wrong.as_deref().unwrap_or("nothing differs")
+        ),
+    ));
+    run.arith.push((
         "registered".to_owned(),
         format!(
-            "{} registered certificates of {} different commands replayed on {here}, {other} of them made by another build and {elsewhere} on another machine type: not the same bytes {}; pass rule: at least {LEAST} different commands, 0",
+            "{} registered certificates of {} different commands replayed from the restored ledger on {here}, {other} of them made by another build and {elsewhere} on another machine type: not the same bytes {}; pass rule: at least {LEAST} different commands, 0",
             found.registered.len(),
             different.len(),
             wrong(&found.registered)
@@ -383,12 +503,21 @@ pub fn check_certificates(found: &Found, users: &[String]) -> CheckRun {
     let missed: Vec<_> = found.plants.iter().filter(|(_, right, came)| *came != Some(*right)).collect();
     run.arith.push((
         "planted breaks".to_owned(),
-        format!("{} planted, {} not refused with their own code; pass rule: 5, 0", found.plants.len(), missed.len()),
+        format!(
+            "{} planted, {} not refused with their own code; pass rule: {PLANTS}, 0",
+            found.plants.len(),
+            missed.len()
+        ),
     ));
     run.arith.push((
         "floating point".to_owned(),
         format!("{} lines reach a kernel with floating point outside twin bounds; pass rule: 0", users.len()),
     ));
+    if found.restored_wrong.is_some() || found.registered.len() != found.stored {
+        let wrong = found.restored_wrong.clone();
+        let detail = wrong.unwrap_or_else(|| format!("{} of {} came back", found.registered.len(), found.stored));
+        run.violations.push(violation(RESTORE, detail));
+    }
     if different.len() < LEAST {
         let detail = format!("{} different commands; the rule is {LEAST}", different.len());
         run.violations.push(violation(FEW, detail));
@@ -396,8 +525,8 @@ pub fn check_certificates(found: &Found, users: &[String]) -> CheckRun {
     if found.examples.is_empty() {
         run.violations.push(violation(NONE, "no example of the registry was certified".to_owned()));
     }
-    if found.plants.len() != 5 {
-        run.violations.push(violation(PLANT, format!("{} breaks were planted, not 5", found.plants.len())));
+    if found.plants.len() != PLANTS {
+        run.violations.push(violation(PLANT, format!("{} breaks were planted, not {PLANTS}", found.plants.len())));
     }
     for (kind, replays) in [(REPLAY, &found.registered), (NONE, &found.examples)] {
         for (one, why) in replays.iter().filter_map(|one| one.wrong.as_ref().map(|why| (one, why))) {

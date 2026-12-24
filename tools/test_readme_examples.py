@@ -46,6 +46,7 @@ refusals = ["132"]
 PROGRAM = """#!/bin/sh
 case "$*" in
   "quality fcr --fc-psi 4000 --tests 30") echo '{"floor":"4897.99","rise":"0.3249"}';;
+  "quality fcr --fc-psi 4000 --tests 29") [ -d a-folder ] && echo '{"floor":"4897.99","rise":"0.3249"}';;
   "yield audit --input fixtures/toy.json") echo '{"mass":{"numerator":"-11","denominator":"250"}}';;
   *) exit 2;;
 esac
@@ -58,6 +59,7 @@ class ReadmeExamples(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = pathlib.Path(folder)
             (root / "README.md").write_text(readme)
+            (root / "a-folder").write_text("somebody's own")
             (root / "fixtures").mkdir()
             (root / "fixtures/toy.json").write_text("{}")
             (root / "registries").mkdir()
@@ -92,6 +94,12 @@ class ReadmeExamples(unittest.TestCase):
         code, said = self.run_on(README.replace("--tests 30\n```", "--tests 31\n```"))
         self.assertEqual(code, 8)
         self.assertIn("--tests 31` exited 2, not 0", said)
+
+    def test_a_folder_that_the_readme_makes_is_there_for_the_command(self):
+        needs = README.replace("--tests 30\n```", "--tests 29\n```")
+        self.assertEqual(self.run_on(needs)[0], 8)
+        code, said = self.run_on(needs.replace("name=4000\n", "name=4000\nmkdir -p a-folder\n"))
+        self.assertEqual(code, 0, said)
 
     def test_a_number_from_elsewhere_needs_an_entry_and_a_spare_entry_is_an_error(self):
         code, _ = self.run_on(README.replace("a rise of", "above 555, a rise of"), {"Means": {"555": "a source"}})

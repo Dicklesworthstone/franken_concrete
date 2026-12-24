@@ -1,5 +1,5 @@
-//! Canonical handlers for Sim arithmetic and local ledger diagnostics; all read-only but `ledger recover-apply` and
-//! `forecast import-preledger`.
+//! Canonical handlers for Sim arithmetic and local ledger diagnostics; all read-only but `ledger recover-apply`,
+//! `ledger backup`, `ledger restore` and `forecast import-preledger`.
 mod calibration;
 mod certificate;
 mod conservation;
@@ -166,6 +166,8 @@ fn failure(verb: &str, error: CliError, build: &str, input: &[u8]) -> (String, u
                 | Verb::LedgerRestoreVerify
                 | Verb::LedgerRecover
                 | Verb::LedgerRecoverApply
+                | Verb::LedgerBackup
+                | Verb::LedgerRestore
                 | Verb::ForecastImportPreledger
         )
     {
@@ -776,6 +778,9 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
                             "ledger recover-apply --store PATH --cell N --seq N --last HASH --root HASH performs it, given the checkpoint that the preview printed; any other refuses 239. It rechecks the complete checkpoint under an exclusive writer lock and archives interrupted bytes with a receipt before removal.",
                         ),
                         Json::str(
+                            "ledger backup --store PATH --to DIR copies the committed history into one file in an existing folder, reads it back and prints the checkpoint. Keep all four parts of it somewhere else. ledger restore --from DIR --store NEW --cell N --seq N --last HASH --root HASH makes a new cell from the file. It replaces nothing, and refuses 239 when the folder has only other checkpoints of that cell.",
+                        ),
+                        Json::str(
                             "forecast import-preledger --tape PATH --store PATH checks a tape under archive/forecasts and its signed timestamps, then adds the lines that the cell lacks. If any line is wrong it writes nothing. ledger verify checks such a cell like any other.",
                         ),
                         Json::str(
@@ -1026,9 +1031,11 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::MirrorVerify => return mirror::verify(args),
         Verb::LedgerAudit => conservation::audit(args)?,
         Verb::LedgerVerify => ledger::check(args)?,
-        Verb::LedgerRestoreVerify => ledger::restore(args)?,
+        Verb::LedgerRestoreVerify => ledger::restore_verified(args)?,
         Verb::LedgerRecover => ledger::preview(args)?,
         Verb::LedgerRecoverApply => ledger::apply(args)?,
+        Verb::LedgerBackup => ledger::back_up(args)?,
+        Verb::LedgerRestore => ledger::restored(args)?,
         Verb::Certify => certificate::certify(args, build)?,
         Verb::Replay => certificate::replay(args, build)?,
         Verb::EnvelopeVerify => envelope_verify(args)?,

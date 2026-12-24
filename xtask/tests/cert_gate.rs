@@ -14,11 +14,13 @@ fn replayed(number: usize, wrong: Option<&str>) -> Replayed {
 
 fn good() -> Found {
     Found {
+        stored: LEAST,
+        restored_wrong: None,
         registered: (0..LEAST).map(|number| replayed(number, None)).collect(),
         examples: vec![replayed(0, None)],
         refused: 1,
         left_out: 9,
-        plants: [221, 222, 222, 220, 241].map(|code| ("a break".to_owned(), code, Some(code))).to_vec(),
+        plants: [221, 222, 222, 220, 241, 239, 222].map(|code| ("a break".to_owned(), code, Some(code))).to_vec(),
         fresh: String::new(),
     }
 }
@@ -33,6 +35,8 @@ fn certificates_that_replay_pass() {
     assert!(run.violations.is_empty() && run.exit() == 0, "{:?}", run.violations);
     let registered = &run.arith.iter().find(|(name, _)| name == "registered").expect("a line").1;
     assert!(registered.contains("100 of them made by another build"), "{registered}");
+    let restored = &run.arith.iter().find(|(name, _)| name == "restored").expect("a line").1;
+    assert!(restored.contains("100 certificates in it, nothing differs"), "{restored}");
 }
 
 #[test]
@@ -49,6 +53,14 @@ fn every_way_to_fail_is_named() {
     let mut found = good();
     found.registered[7] = replayed(8, None);
     assert_eq!(names(&found, &[]), ["TooFewCertificates"]);
+
+    // A restored ledger with another history, and one that lost a certificate.
+    let mut found = good();
+    found.restored_wrong = Some("the restored ledger has another checkpoint".to_owned());
+    assert_eq!(names(&found, &[]), ["RestoredLedgerDiffers"]);
+    let mut found = good();
+    found.stored += 1;
+    assert_eq!(names(&found, &[]), ["RestoredLedgerDiffers"]);
 
     let mut found = good();
     found.examples.push(replayed(1, Some("exit 5: no file")));

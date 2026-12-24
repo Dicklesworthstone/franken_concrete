@@ -1871,6 +1871,9 @@ smaller orders, in 10-yard trucks: the better dispatcher stays ahead, by $11,167
   its arithmetic and the digest of the answer. `fconc replay` runs it again and refuses unless every byte is the same.
   `xtask check-certificates` replays 100 registered ones. A Python program with its own BLAKE3 made them from answers
   that the compiled program gave at `e9743d0`. No ARM machine is up, so the replay on a second machine type is open.
+- `fconc ledger backup` copies a ledger's committed history into one checked file, and `fconc ledger restore` makes a new
+  ledger from it, given the checkpoint that you kept. Neither replaces anything. The library could do half of this
+  before, and no command did. `xtask check-certificates` takes the 100 certificates through both before it replays them.
 - Claims are records now (`fconc_core::claim_record`), with an id over their bytes, an adoption that adds no evidence and
   a check against a pinned source. For all 91 plants that reported kiln CO₂ for 2023, EPA's workbook agrees with EPA's
   interface to within a gram, and `twin plants --id` shows it. IRS Notice 2026-50 goes through the same check.

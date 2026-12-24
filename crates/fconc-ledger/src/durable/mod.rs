@@ -2,11 +2,14 @@
 //!
 //! A checksummed HEAD selects the only committed journal prefix. Interrupted
 //! writes require explicit recovery; a valid-looking journal tail is never
-//! automatically promoted. These local-filesystem APIs do not authenticate
+//! automatically promoted. A backup is one file, and a restore makes a new cell from it.
+//! These local-filesystem APIs do not authenticate
 //! principals, provide distributed leases, replay certificates, or send effects.
+mod backup;
 mod format;
 mod recovery;
 
+pub use backup::{Backup, backup, restore};
 pub use recovery::{
     Boundary as RecoveryBoundary, RecoveryPlan, RecoveryReport, recover, recover_with, recovery_plan,
 };

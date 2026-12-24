@@ -29,7 +29,8 @@
 //! Kill times are not deterministic, so the record holds only what the pass rule fixes. Which files each kill left
 //! (the publish phase it landed in) is returned for printing and not recorded.
 //!
-//! Not built: FX-RESTORE-01 (no certificates, sealed keys or FA frontier), and a real power cut.
+//! FX-RESTORE-01's backup and restore are in `cert_gate`. Not built: its sealed key and FA frontier, and a real power
+//! cut.
 
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Read, Write};

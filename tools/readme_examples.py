@@ -119,9 +119,9 @@ def sections(text):
 
     for i, part in enumerate(re.split(r"^```(?:\w*)\n(.*?)^```$", text, flags=re.S | re.M)):
         if i % 2:
-            setting = []  # a block's `name=value` lines hold for the commands after them
+            setting = []  # a block's `name=value` and `mkdir -p name` lines come before each command after them
             for line in re.sub(r"\\\n\s*", " ", part).splitlines():
-                if re.match(r"\w+=\S*$", line):
+                if re.match(r"(\w+=\S*|mkdir -p [\w-]+)$", line):
                     setting.append(line)
                 elif CLI.match(line) or EXAMPLE.match(line):
                     commands.append("; ".join([*setting, line]))
@@ -203,8 +203,12 @@ def main():
     ran, checked, noticed, wrong, unused = 0, 0, 0, [], {(s, n) for s, numbers in ELSEWHERE.items() for n in numbers}
     with tempfile.TemporaryDirectory(prefix="fconc-readme-") as home:
         # The commands name files from the repository root, and some write beside them; keep those out of the checkout.
+        # What the commands make is left out: somebody may have run them in the checkout.
+        made = {name for _, commands, _ in found for command in commands
+                for name in re.findall(r"(?: \./|mkdir -p )([\w-]+)(?=[ ;]|$)", command)}
         for entry in ROOT.iterdir():
-            (pathlib.Path(home) / entry.name).symlink_to(entry)
+            if entry.name not in made:
+                (pathlib.Path(home) / entry.name).symlink_to(entry)
         for heading, commands, prose in found:
             texts, codes = [], set()
             for command in commands:

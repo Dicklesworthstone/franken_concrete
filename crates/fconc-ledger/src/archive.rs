@@ -1,4 +1,4 @@
-//! Immutable journal checkpoints on a local filesystem with atomic hard links and directory fsync.
+//! Immutable journal checkpoints on a local filesystem with atomic hard links, or renames, and directory fsync.
 use crate::cas::{CHUNK_SIZE, Cas};
 use crate::journal::{Checkpoint, Journal, JournalEntry, Projection, replay};
 use fconc_core::blake3::ContentHash;
@@ -52,6 +52,28 @@ fn mismatch() -> ArchiveError {
 /// The name of the published file, derived solely from the externally supplied checkpoint.
 pub fn file_name(checkpoint: Checkpoint) -> String {
     format!("{}-{}-{}-{}.fcla", checkpoint.cell, checkpoint.seq, checkpoint.last, checkpoint.root)
+}
+
+/// The checkpoints that the files in this directory are named after, in order. Only names are read here; a file is
+/// checked when it is restored.
+pub fn held(directory: &Path) -> Result<Vec<Checkpoint>> {
+    let mut found = Vec::new();
+    for entry in fs::read_dir(directory)? {
+        found.extend(entry?.file_name().to_str().and_then(named));
+    }
+    found.sort_by_key(|c| (c.cell, c.seq, c.last, c.root));
+    Ok(found)
+}
+
+fn named(name: &str) -> Option<Checkpoint> {
+    let mut parts = name.strip_suffix(".fcla")?.split('-');
+    let checkpoint = Checkpoint {
+        cell: parts.next()?.parse().ok()?,
+        seq: parts.next()?.parse().ok()?,
+        last: ContentHash::from_hex(parts.next()?)?,
+        root: ContentHash::from_hex(parts.next()?)?,
+    };
+    (file_name(checkpoint) == name).then_some(checkpoint)
 }
 
 fn header(c: Checkpoint) -> Vec<u8> {
@@ -144,6 +166,20 @@ fn create_stage(directory: &Path) -> Result<(Staging, File)> {
     }
 }
 
+/// Gives the finished file its name, and never replaces another. exFAT and FAT disks have no hard links, so there it is
+/// moved, once nothing has that name. Another process that is moving the same checkpoint moves the same bytes.
+fn place(stage: &Path, name: &Path, link: impl Fn(&Path, &Path) -> io::Result<()>) -> io::Result<()> {
+    match link(stage, name) {
+        Err(error) if error.kind() != io::ErrorKind::AlreadyExists => {
+            if name.try_exists()? {
+                return Err(io::ErrorKind::AlreadyExists.into());
+            }
+            fs::rename(stage, name)
+        }
+        done => done,
+    }
+}
+
 /// Publish a sealed prefix into an existing directory. A retry verifies an existing publication.
 /// A failed final directory sync is safe to retry with the same journal.
 pub fn publish(directory: &Path, journal: &Journal) -> Result<Checkpoint> {
@@ -171,7 +207,7 @@ fn publish_observed(directory: &Path, journal: &Journal, reached: impl Fn(Bounda
     drop(writer);
     reached(Boundary::FileSynced);
     // No overwrite, including when another process publishes this checkpoint concurrently.
-    match fs::hard_link(&stage.0, final_path) {
+    match place(&stage.0, &final_path, |stage, name| fs::hard_link(stage, name)) {
         Ok(()) => (),
         Err(err) if err.kind() == io::ErrorKind::AlreadyExists => {
             restore(directory, checkpoint)?;
@@ -232,6 +268,32 @@ mod tests {
     use crate::journal::{CellId, Principal, Stream, WorldKind};
     use fconc_core::blake3::hash_bytes;
     use std::process::Command;
+
+    #[test]
+    fn a_disk_without_hard_links_gets_the_file_by_a_move_that_replaces_nothing() {
+        let _guard = crate::FILE_PROCESS_TEST_LOCK.lock().unwrap();
+        let dir = std::env::temp_dir().join(format!("fconc-archive-place-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let (stage, name) = (dir.join("stage"), dir.join("name"));
+        // What macOS says on exFAT and what Linux says on FAT.
+        for kind in [io::ErrorKind::Unsupported, io::ErrorKind::PermissionDenied] {
+            fs::write(&stage, b"new").unwrap();
+            place(&stage, &name, |_, _| Err(kind.into())).unwrap();
+            assert!(!stage.exists());
+            assert_eq!(fs::read(&name).unwrap(), b"new");
+            fs::write(&stage, b"other").unwrap();
+            let refused = place(&stage, &name, |_, _| Err(kind.into())).unwrap_err();
+            assert_eq!(refused.kind(), io::ErrorKind::AlreadyExists);
+            assert_eq!(fs::read(&name).unwrap(), b"new");
+            fs::remove_file(&name).unwrap();
+        }
+        let checkpoint = Journal::new(CellId::MIN).checkpoint();
+        for other in [file_name(checkpoint), format!("0{}", file_name(checkpoint)), "1-0-00-00.fcla".to_owned()] {
+            fs::write(dir.join(other), b"").unwrap();
+        }
+        assert_eq!(held(&dir).unwrap(), [checkpoint], "only the canonical name counts");
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn exit_at_publication_boundaries() {

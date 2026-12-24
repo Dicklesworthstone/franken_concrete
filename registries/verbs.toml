@@ -1,5 +1,5 @@
-# The executable M0 subset of FMT-VERBS-1: commands that read, and two that write to a local store: one repairs it,
-# one adds checked records. Generated surfaces use these rows.
+# The executable M0 subset of FMT-VERBS-1: commands that read, and four that write to a local store: one repairs it,
+# one adds checked records, one copies it to a file, one makes it from such a file. Generated surfaces use these rows.
 # This is not a claim that BD-013, the runtime, or the full milestone is complete.
 schema_version = 1
 
@@ -689,6 +689,72 @@ idempotency = "a clean cell is left as it is; an interrupted recovery is safe to
 dry_run = "fconc ledger recover"
 confirm_digest_required = true
 release_contract = "None: a repair of local files"
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
+rust_name = "LedgerBackup"
+name = "ledger backup"
+cluster = "ledger"
+summary = "Write: copy the committed history of a local cell into one checked file, named after its checkpoint."
+input_schema = "FMT-LEDGER-BACKUP-IN-1"
+output_schema = "FMT-LEDGER-BACKUP-OUT-1"
+output_type = "crate::output::JsonDocument"
+arguments = ["--store PATH", "--to PATH (an existing folder, best on another disk; it is never made here)"]
+examples = ["fconc ledger backup --store ./toy-ledger --to ./ledger-backups"]
+mistakes = ["Keeping the checkpoint only in the backup's own name: a restore should be checked against a copy kept elsewhere.", "Expecting later appends in an earlier backup: each backup holds one checkpoint.", "Counting a copy on the same disk as safe when that disk fails."]
+next_action = "robot-docs schema FMT-LEDGER-BACKUP-OUT-1"
+refusals = ["222", "224", "240", "320"]
+exits = ["0", "2", "5", "6", "8"]
+aliases = []
+milestone = "M0"
+kind = "write"
+action_class = "local_copy"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "local cell checkpoint"
+default_timeout_s = "60"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "a second run finds the same file, checks it and writes nothing"
+dry_run = "none: it adds one file and changes none"
+confirm_digest_required = false
+release_contract = "None: a copy of local files"
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
+rust_name = "LedgerRestore"
+name = "ledger restore"
+cluster = "ledger"
+summary = "Write: make a new local cell from a backup, given the exact checkpoint that it must hold."
+input_schema = "FMT-LEDGER-RESTORE-IN-1"
+output_schema = "FMT-LEDGER-RESTORE-OUT-1"
+output_type = "crate::output::JsonDocument"
+arguments = ["--from PATH (the folder with the backups)", "--store PATH (the new cell; nothing may be there yet)", "--cell NONZERO_U64", "--seq U64", "--last HEX64 (last journal entry digest)", "--root HEX64 (MMR checkpoint root)"]
+examples = ["fconc ledger restore --from ./ledger-backups --store ./restored-ledger --cell 1 --seq 2 --last a169693130c590529a01f775ae50759dd26a40b3998df56f3537bde86664551f --root e0e768578ed67bb754f86ad8ea4c19db3856db66bf60d42cbc72f49bb4ea075b"]
+mistakes = ["Writing to the old store as well after a restore: one cell has one writer, and two histories of it cannot be joined.", "Taking the checkpoint from the name of the backup itself: that finds damage, and not another backup in its place.", "Expecting uncommitted bytes or recovery archives: a backup holds the committed history alone."]
+next_action = "robot-docs schema FMT-LEDGER-RESTORE-OUT-1"
+refusals = ["222", "239", "240", "320"]
+exits = ["0", "2", "5", "6", "8"]
+aliases = []
+milestone = "M0"
+kind = "write"
+action_class = "local_copy"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "the checkpoint kept from ledger backup or ledger verify"
+default_timeout_s = "60"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "a second run is refused, because the store is there"
+dry_run = "none: it makes one new store or nothing"
+confirm_digest_required = true
+release_contract = "None: a copy of local files"
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]

@@ -19,7 +19,7 @@
 //! mutations are made to the generated `VerbSpec` in memory; that `registries/verbs.toml` and the generated
 //! `verbs.rs` agree is checked separately (`tools/gen_verbs.py --check`, run by `xtask/tests/python_tools.rs` and CI).
 //!
-//! Four ledger verbs' examples need a store on disk; `ledger_cli.rs` runs them against its fixture. The example of
+//! Six ledger verbs' examples need a store or a backup on disk; `ledger_cli.rs` runs them against its fixture. The example of
 //! `forecast import-preledger` makes one; `preledger.rs` runs it in a folder of its own. Every live
 //! example response and the committed `FX-ENV-EX-01` / `FX-ENV-EPI-01` fixtures are also strictly decoded through
 //! `fconc_wire::decode::decode_envelope` (`FMT-ENV-1`).
@@ -33,8 +33,15 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// Verbs whose examples need a ledger store on disk, or make one (see the module comment).
-const NEEDS_STORE: [&str; 5] =
-    ["ledger verify", "ledger restore-verify", "ledger recover", "ledger recover-apply", "forecast import-preledger"];
+const NEEDS_STORE: [&str; 7] = [
+    "ledger verify",
+    "ledger restore-verify",
+    "ledger recover",
+    "ledger recover-apply",
+    "ledger backup",
+    "ledger restore",
+    "forecast import-preledger",
+];
 
 // The registry examples use plain tokens and single-quoted list arguments; no shell runs them.
 fn example_words(example: &str) -> Vec<String> {

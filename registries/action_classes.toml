@@ -24,3 +24,11 @@ conduit = "None"
 charged_latency = "0"
 consequence_clock = "None"
 reason = "Adds checked public records to a store on this machine. It changes and removes nothing, and a second run adds nothing."
+
+[[action_class]]
+name = "local_copy"
+worlds = ["Sim"]
+conduit = "None"
+charged_latency = "0"
+consequence_clock = "None"
+reason = "Copies a checked store on this machine into a new file, or such a file into a new store. It changes and removes nothing that is there."

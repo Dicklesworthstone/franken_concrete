@@ -601,8 +601,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
   wrote both verifiers. A release date in a line is still checked only by the lane's Python reader.
 - **The kill at each named publish step is built** (`xtask check-crash`), with 10³ kills per step. The gate also works
   out which states a power failure may leave after each step, and requires each of them to recover. It leaves out one
-  kind of flush at a time to show that a missing one would be noticed. No real power is cut. FX-RESTORE-01 is still to
-  do: it needs the certificates, a sealed key and an FA frontier.
+  kind of flush at a time to show that a missing one would be noticed. No real power is cut.
+- **A ledger can be backed up and restored** (`fconc ledger backup`, `fconc ledger restore`; FX-RESTORE-01). The library
+  could write and read an archive, and no command used it. `check-certificates` now takes the 100 certificates through
+  both and replays them from the restored ledger. Still to do: a second host, a restored key and an FA frontier.
 - **The proof that egress is unreachable is built** (GATE-OT-01 (c); `xtask check-ot-egress`, Linux only). Every
   example of the verb registry runs in a sandbox where the kernel ends a program that opens a network socket. The
   sandbox is `tools/no_network.py`, which anyone can put before a command. It holds an honest program, not a hostile
@@ -736,8 +738,8 @@ connects something the plan already promises, or keeps evidence that cannot be c
   the command line can only add gates.
 - **Ledger recovery** existed only as the Rust function `durable::recover`, so an operator could preview it and not run
   it. `fconc ledger recover-apply` takes the exact checkpoint that the preview printed and refuses any other (239). It
-  is the first command of kind `write`. `gen_verbs.py` admits that kind in two classes: `local_repair`, whose command
-  must take the digests it confirms, and `local_import`, which only adds checked records (§44.8).
+  is the first command of kind `write`. `gen_verbs.py` admits that kind in three classes: `local_repair`, whose command
+  must take the digests it confirms, and `local_import` and `local_copy`, which only add something (§44.8).
 - **Status text.** Bead counts were typed by hand into two READMEs, and one was three beads behind on two rows.
   `planning/tools/beads/counts.py` writes them from `.beads/issues.jsonl`, and `tools/head_green.py` refuses a commit
   whose counts are stale. `planning/STATE.md` holds only what no command can tell, so it has no counts to go stale.

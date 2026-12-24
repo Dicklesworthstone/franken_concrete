@@ -523,8 +523,10 @@ fn e2e_xtask_check_all_binary() {
     let ((so, se), _) = (check_all(&dir), check_all(&again));
     assert!(!se.contains("(exit "), "no violation lines: {se}");
     let verb_count = fconc_wire::verbs::ALL.len();
+    let classes = include_str!("../../registries/action_classes.toml");
+    let class_count = classes.lines().filter(|line| *line == "[[action_class]]").count();
     let registered_verbs = format!(
-        "GATE-OT-01 check-ot-verbs: {verb_count} verb rows and 1 action classes; 0 pair a reach at or below L2"
+        "GATE-OT-01 check-ot-verbs: {verb_count} verb rows and {class_count} action classes; 0 pair a reach at or below L2"
     );
     let compiled_routes = format!(
         "GATE-OT-01 check-ot-verbs: {verb_count} of {verb_count} compiled routes (fconc_wire::verbs::ALL) have a registry row"

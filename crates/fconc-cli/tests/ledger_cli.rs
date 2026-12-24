@@ -1,5 +1,5 @@
 //! Local store diagnostics preserve bytes and bind complete restore checkpoints; of these only `recover-apply` writes,
-//! and only when it is given the exact checkpoint.
+//! and only when it is given the exact checkpoint. `backup` and `restore` add a file or a store and change neither.
 
 use fconc_core::blake3::hash_bytes;
 use fconc_core::gaterec::json::Json;
@@ -294,6 +294,93 @@ fn recovery_takes_the_exact_previewed_checkpoint_archives_every_loose_byte_and_r
     assert_eq!(snapshot(&path), before);
 }
 
+/// The registry's two examples, one after the other: the new cell is the old one, byte for byte.
+#[test]
+fn a_backup_makes_the_same_cell_again_and_replaces_nothing() {
+    let (directory, checkpoint) = fixture();
+    let (store, backups, new) = (directory.store(), directory.0.join("backups"), directory.0.join("new ledger"));
+    let words = |verb: Verb| -> Vec<String> {
+        let example = verb.spec().examples[0].split_whitespace().skip(1);
+        let place = |word: &str| match word {
+            "./toy-ledger" => store.to_str().unwrap().to_owned(),
+            "./ledger-backups" => backups.to_str().unwrap().to_owned(),
+            "./restored-ledger" => new.to_str().unwrap().to_owned(),
+            word => word.to_owned(),
+        };
+        example.map(place).collect()
+    };
+    let call = |words: &[String], exit| run(&words.iter().map(String::as_str).collect::<Vec<_>>(), exit);
+    let (back_up, restore) = (words(Verb::LedgerBackup), words(Verb::LedgerRestore));
+    let before = snapshot(&store);
+
+    // The folder has to be there: a disk that is not mounted must not get a folder in its place.
+    effect(&call(&back_up, 5), "none");
+    assert!(!backups.exists());
+    fs::create_dir(&backups).unwrap();
+    // Nothing is there to restore yet.
+    assert_eq!(call(&restore, 5).value.get("refusal"), Some(&Json::Null));
+
+    let first = call(&back_up, 0);
+    assert_eq!(data(&first).get("writes_performed"), Some(&Json::Bool(true)));
+    check_checkpoint(data(&first).get("checkpoint").unwrap(), checkpoint);
+    if cfg!(unix) {
+        assert_eq!(data(&first).get("same_disk"), Some(&Json::Bool(true)));
+    }
+    let Some(Json::Str(file)) = data(&first).get("file") else { panic!("{}", first.stdout) };
+    let copy = fs::read(file).unwrap();
+    assert_eq!(data(&first).get("bytes"), Some(&Json::str(&copy.len().to_string())));
+    let clock = first.value.get("world").unwrap().get("clock").unwrap();
+    let class = "registries/action_classes.toml#local_copy.charged_latency";
+    assert_eq!(clock.get("charge_rule"), Some(&Json::str(class)));
+    let again = call(&back_up, 0);
+    assert_eq!(data(&again).get("writes_performed"), Some(&Json::Bool(false)));
+    assert_eq!((fs::read_dir(&backups).unwrap().count(), fs::read(file).unwrap()), (1, copy.clone()));
+    assert_eq!(snapshot(&store), before, "a backup only reads the store");
+
+    let made = call(&restore, 0);
+    check_checkpoint(data(&made).get("checkpoint").unwrap(), checkpoint);
+    assert_eq!(snapshot(&new), before, "the restored cell is the old one");
+    // A second restore meets a store, and a store is never replaced.
+    let refused = call(&restore, 5);
+    assert!(refused.stdout.contains("replaces nothing"), "{}", refused.stdout);
+    assert_eq!(snapshot(&new), before);
+
+    // Another checkpoint of this cell, and another cell.
+    fs::remove_dir_all(&new).unwrap();
+    let with = |option: &str, value: &str| {
+        let mut words = restore.clone();
+        let at = words.iter().position(|word| word == option).unwrap();
+        words[at + 1] = value.to_owned();
+        words
+    };
+    let other = call(&with("--root", &"0".repeat(64)), 8);
+    refusal(&other, 239);
+    effect(&other, "none");
+    assert!(!other.stdout.contains(&checkpoint.root.to_hex()), "a refusal does not give the missing digests away");
+    refusal(&call(&with("--seq", "1"), 8), 239);
+    assert_eq!(call(&with("--cell", "2"), 5).value.get("refusal"), Some(&Json::Null));
+    call(&with("--cell", "0"), 2);
+
+    // One changed bit in the file, at its start, in a row and at its end.
+    for at in [0, copy.len() / 2, copy.len() - 1] {
+        let mut damaged = copy.clone();
+        damaged[at] ^= 1;
+        fs::write(file, damaged).unwrap();
+        refusal(&call(&restore, 8), 222);
+        refusal(&call(&back_up, 8), 222);
+    }
+    fs::write(file, &copy).unwrap();
+    assert!(!new.exists() && fs::read_dir(&directory.0).unwrap().count() == 2, "no refusal leaves anything");
+
+    // A folder inside the store, and an interrupted store.
+    let inside = store.join("orphans");
+    run(&["ledger", "backup", "--store", store.to_str().unwrap(), "--to", inside.to_str().unwrap()], 2);
+    fs::write(store.join("staging/pending"), b"interrupted").unwrap();
+    let interrupted = call(&back_up, 6);
+    refusal(&interrupted, 240);
+    effect(&interrupted, "partial_recoverable");
+}
+
 #[cfg(unix)]
 #[test]
 fn preview_retains_non_utf8_orphan_names_without_lossy_replacement() {
@@ -406,7 +493,7 @@ fn invalid_checkpoint_and_inapplicable_flags_fail_before_any_store_access() {
 
 #[test]
 fn all_ledger_schemas_and_doctor_truthfully_describe_the_bounded_surface() {
-    for verb in STORE_VERBS {
+    for verb in STORE_VERBS.into_iter().chain([Verb::LedgerBackup, Verb::LedgerRestore]) {
         for schema in [verb.spec().input_schema, verb.spec().output_schema] {
             let response = run(&["robot-docs", "schema", schema], 0);
             assert_eq!(data(&response).get("id"), Some(&Json::str(schema)));
