@@ -42,6 +42,29 @@ export interface Plane {
   modulus: number;
 }
 
+/**
+ * The frequency at which a plane bends up and down, Hz, out of all those the solver found. The slowest are something else:
+ * a floor beam sways lengthwise on its hangers like a pendulum, and hardly any truck sets that going. Lord Rayleigh's
+ * estimate from the sag under its own weight lands beside the right one. `moves` has three numbers a node, the second up.
+ */
+export function bending(p: Plane, moves: ArrayLike<number>, hertz: ArrayLike<number>): number {
+  const mass = p.hung.slice();
+  for (const m of p.members) {
+    const [a, b] = [p.nodes[m.i]!, p.nodes[m.j]!];
+    const half = (m.mass * Math.hypot(b[0] - a[0], b[1] - a[1])) / 2;
+    mass[m.i]! += half;
+    mass[m.j]! += half;
+  }
+  let [first, second] = [0, 0];
+  mass.forEach((m, i) => {
+    const sinks = -moves[3 * i + 1]!;
+    first += m * sinks;
+    second += m * sinks * sinks;
+  });
+  const near = Math.sqrt((9.80665 * first) / second) / (2 * Math.PI);
+  return Array.from(hertz).reduce((a, b) => (Math.abs(b - near) < Math.abs(a - near) ? b : a));
+}
+
 /** kg/m3. */
 export const STEEL = 7850;
 

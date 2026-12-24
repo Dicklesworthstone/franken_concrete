@@ -32,7 +32,8 @@ export interface Now {
   past: number[];
   /** The hardest-worked member under everything it carries: which, its stress, and the trucks' part of that, Pa. */
   worst: { member: number; plane: number; stress: number; live: number };
-  hertz: number[];
+  /** The frequency at which the trusses bend, Hz. */
+  hertz: number;
   /** What the trucks press on the trusses with, N. */
   weight: number;
 }
@@ -95,7 +96,7 @@ export default machine<State, Now>({
     ])}${facts([
       ["The trucks’ part", `${fmt(Math.abs(worst.live) / KSI, 2)} ksi`],
       ["Trucks on the trusses", pounds(weight)],
-      ["Natural frequencies", `${hertz.slice(0, 3).map((v) => fmt(v, 1)).join(", ")} Hz`],
+      ["The trusses ring at", `${fmt(hertz, 1)} Hz`],
     ])}`;
   },
 });

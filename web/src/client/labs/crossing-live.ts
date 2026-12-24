@@ -7,7 +7,7 @@
 import { AGITATING, load, MPH } from "../../machines/mixer";
 import { RATE, SECONDS, type Lane, type Now } from "../../machines/crossing";
 import type { Hero } from "../../models/bridge-hero";
-import { arrays } from "../../models/bridge-plane";
+import { arrays, bending } from "../../models/bridge-plane";
 import { REACH, SPAN } from "../../models/bridge-smithfield";
 import { MIXER } from "../../models/mixer-size";
 import { away, axlesOf, DAMPING, type Axle, type TruckDrive } from "../physics";
@@ -186,7 +186,7 @@ export function crossing(hero: Hero, seen: (x: number, z: number) => boolean): C
   /** Seconds since an opening. The trucks then come to bear within EASE, or the bridge would ring as if they had been dropped on it. */
   let since = 0;
   const worst = { member: -1, plane: 0, stress: 0, live: 0 };
-  let hertz: number[] = [];
+  let hertz = 0;
   const past: number[] = [];
 
   /** Seconds from here to there along a route. */
@@ -263,7 +263,7 @@ export function crossing(hero: Hero, seen: (x: number, z: number) => boolean): C
         most.live = own;
       }
       for (const [i, j] of mids) deep = Math.max(deep, -(up[i]! + up[j]!) / 2);
-      if (!hertz.length) hertz = [...a.hertz.subarray(0, 3)];
+      hertz ||= bending(planes[p]!, a.settled.moves, a.hertz);
     }
     live = true;
     sag = deep;

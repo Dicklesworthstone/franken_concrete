@@ -1,3 +1,13 @@
+/* Five short names go side by side, and over to a second row on the smallest phones. */
+#fig-kiln .choose {
+  display: flex;
+  flex-wrap: wrap;
+}
+#fig-kiln .choose button {
+  flex: 1 1 auto;
+  padding-inline: 0.45rem;
+  text-align: center;
+}
 /* The kiln's heat profile: gas, bed and shell from the feed end to the outlet. */
 #fig-kiln .burn {
   --ys: 2.9rem;
