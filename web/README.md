@@ -66,8 +66,11 @@ Build again whenever `crates/` or `registries/` changes. The site offers only th
 The page's own thread builds nothing in 3D and draws nothing in 3D, so scrolling never waits for a scene.
 
 - `client/stages.ts` hands each canvas to one worker, `drawer.ts`, which builds and draws every scene with a single WebGL context. The two ends talk through `link.ts`. A browser without such workers runs the same code on the page.
+- A figure sends its scene the whole state on every click. Tables the scene has already are named and not copied again, so an answer must never be changed in place: make a new one.
 - `client/leaves.ts` starts one or two more workers (`grower.ts`) that grow the trees and unpack their leaves.
 - A scene is built a few milliseconds at a time (`models/slowly.ts`), and the graphics card gets each part ready before it is shown (`prepare` in `stage.ts`).
+- Scenes ask for their pictures with `nextFrame`, so that a job in `slowly.ts` stops while a picture is due. Short steps alone are not enough: their messages kept the worker busy, and pictures of the scene on screen came up to half a second late while the next one was built.
+- A large picture, such as the photograph of San Antonio, goes to the graphics card in strips (`send` in `stage.ts`). Sent whole it holds up everything else for a tenth of a second.
 - Trees out of view are left out one by one (`models/culled.ts`), and still parts that share a material are drawn together (`models/gather.ts`).
 - A device that can't keep up gets fewer pixels and keeps every part.
 - A phone starts on the half-size leaf pictures. The full ones come when a tree is first seen from close by (`late` in `models/trees.ts`).
@@ -123,7 +126,8 @@ Each light in the scene is 1,000 tonnes. All fly at one speed and leave evenly o
 - `fleet-rail.ts` turns a way into a drive: in its lane, slower in a bend, with the time a loaded truck needs to get going and to stop. The drive takes as long as the engine says.
 - `fleet-land.ts` is the map and the light. The sun stands where it does over San Antonio on October 15, and how much light comes from it and from the sky follows the clear-sky formulas of the Illuminating Engineering Society. The eye is let adapt, so a street at sunrise looks about half as bright as at noon.
 - `fleet-round.ts` builds the half mile round a plant from the laser survey: ground, roofs, raised freeways and trees.
-- `fleet-ride.ts` builds the streets round the truck that the camera rides with, out of `media/streets`. Squares are fetched as the truck comes near and dropped behind it.
+- `fleet-ride.ts` builds the streets round the truck that the camera rides with, out of `media/streets`. Squares are fetched as the truck comes near and dropped behind it. They come in over the map by a blend, and the map goes once all of them are up. Trees far off are cards (`src/models/tree-cards.ts`) with a second picture that says how deep the leaves lie, so the sun shades a card the way it shades the full tree.
+- A trip from one truck to another rises until both are in sight and comes down again (`flight` in `labs/stage.ts`). Between two trucks on the same ground the street stays.
 - `fleet-site.ts` is the building site at the end of the ride, and the nearest other one.
 
 `src/fleet.test.ts` holds all 2,100 ways from a plant to a neighborhood to the engine's own table, within two metres, and checks the drives and the lots. `src/copy.test.ts` holds the books to the cent.
