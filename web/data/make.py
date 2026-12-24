@@ -1,19 +1,24 @@
 """Turns public records into the small files the labs draw from.
 
-    uv run --with openpyxl --with pyshp --with numpy --with tifffile --with imagecodecs --with truststore --with laspy --with lazrs python data/make.py CACHE
+    uv run --with openpyxl --with pyshp --with numpy --with tifffile --with imagecodecs --with truststore --with laspy --with lazrs --with pillow --with scipy --with contourpy python data/make.py CACHE
 
 CACHE is any folder outside the repository. Each source is downloaded into its own folder there, once. Everything else
-comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, tape.json and
-san-antonio.json next to this file. `src/records.ts` lists the sources. Nothing here is estimated: every number is
+comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, tape.json, san-antonio.json
+and round-0.json to round-6.json next to this file. `src/records.ts` lists the sources. Nothing here is estimated: every number is
 copied, converted or added up from the record it names.
 """
 
-import base64, collections, functools, io, json, math, pathlib, re, sys, urllib.parse, urllib.request, zipfile
+import base64, collections, concurrent.futures, functools, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
 
+import contourpy
 import laspy
 import numpy as np
 import openpyxl
 import PIL.Image
+import PIL.ImageDraw
+import scipy.ndimage as nd
+import scipy.sparse.csgraph
+import scipy.spatial
 import shapefile
 import tifffile
 import truststore
@@ -33,8 +38,16 @@ def fetch(name, url, **query):
         path.parent.mkdir(parents=True, exist_ok=True)
         if query:
             url += "?" + urllib.parse.urlencode(query, doseq=True)
-        with urllib.request.urlopen(url, timeout=120) as r:
-            path.write_bytes(r.read())
+        # The map servers are sometimes too busy to answer. That passes.
+        for wait in (5, 20, 60, 0):
+            try:
+                with urllib.request.urlopen(url, timeout=120) as r:
+                    path.write_bytes(r.read())
+                break
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                if not wait or getattr(e, "code", 500) < 500:
+                    raise
+                time.sleep(wait)
     return path
 
 
@@ -225,38 +238,65 @@ def slab(points):
     return best[1:]
 
 
+def slabs(outlines):
+    """`slab` for a great many outlines at once: a row of x, y, w, d and turn for each."""
+    out, sizes = np.zeros((len(outlines), 5)), collections.defaultdict(list)
+    for i, points in enumerate(outlines):
+        sizes[len(points)].append(i)
+    for rows in sizes.values():
+        p = np.array([outlines[i] for i in rows])
+        along = np.roll(p, -1, 1) - p
+        t = np.arctan2(along[..., 1], along[..., 0]) % np.pi
+        c, s = np.cos(t), np.sin(t)
+        # Every corner as seen along every side.
+        u = c[..., None] * p[:, None, :, 0] + s[..., None] * p[:, None, :, 1]
+        v = c[..., None] * p[:, None, :, 1] - s[..., None] * p[:, None, :, 0]
+        w, d = np.ptp(u, 2), np.ptp(v, 2)
+        k = np.argmin(w * d, 1)[:, None]
+        pick = lambda a: np.take_along_axis(a, k, 1)[:, 0]
+        mu, mv, c, s = pick(u.min(2) + u.max(2)) / 2, pick(v.min(2) + v.max(2)) / 2, pick(c), pick(s)
+        out[rows] = np.stack([mu * c - mv * s, mu * s + mv * c, pick(w), pick(d), pick(t)], 1)
+    return out
+
+
 # Cells of the grid that roofs are read from, m.
 CELL = 3
 
 
-def roofs():
-    """Reads the USGS's 2019 laser survey and gives a way to measure buildings: the levels of a roof over the street, and where each lies."""
-    name = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/PA_WesternPA_2_2019/"
-    get = lambda part: fetch("lidar/" + part, name + part)
+def cloud(folder, survey, box, levels):
+    """The points of a USGS laser survey in a box of longitudes and latitudes, a file at a time: where they are, how high, and of which kind."""
+    get = lambda part: fetch(f"{folder}/{part}", f"https://s3-us-west-2.amazonaws.com/usgs-lidar-public/{survey}/{part}")
     west, south, *_, east = (b := json.loads(get("ept.json").read_text())["bounds"])[0], b[1], b[3]
     # Its coordinates are web Mercator's, and it is stored as a tree of cubes, each level twice as fine as the last.
     earth = 6378137
     up = lambda lat: earth * math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
-    x0, y0, x1, y1 = earth * math.radians(WEST), up(SOUTH), earth * math.radians(EAST), up(NORTH)
+    x0, y0, x1, y1 = earth * math.radians(box[0]), up(box[1]), earth * math.radians(box[2]), up(box[3])
     want, todo = [], ["0-0-0-0"]
     while todo:
         page = todo.pop()
         for key, many in json.loads(get(f"ept-hierarchy/{page}.json").read_text()).items():
             level, i, j, _ = map(int, key.split("-"))
             size = (east - west) / 2**level
-            if level > 8 or west + i * size > x1 or west + (i + 1) * size < x0 or south + j * size > y1 or south + (j + 1) * size < y0:
+            if level > levels[1] or west + i * size > x1 or west + (i + 1) * size < x0 or south + j * size > y1 or south + (j + 1) * size < y0:
                 continue
             if many == -1:
                 todo.append(key)
-            elif level > 6:
+            elif level >= levels[0] and many:
                 want.append(key)
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        for a in map(laspy.read, pool.map(lambda key: get(f"ept-data/{key}.laz"), want)):
+            lat = 2 * np.arctan(np.exp(np.asarray(a.y) / earth)) - math.pi / 2
+            yield np.degrees(np.asarray(a.x) / earth), np.degrees(lat), np.asarray(a.z), np.asarray(a.classification)
+
+
+def roofs():
+    """Reads the USGS's 2019 laser survey and gives a way to measure buildings: the levels of a roof over the street, and where each lies."""
     cols, rows = math.ceil(WIDE / CELL), math.ceil(TALL / CELL)
     top, low = np.full(cols * rows, -1e9), np.full(cols * rows, 1e9)
-    for key in want:
-        a = laspy.read(get(f"ept-data/{key}.laz"))
-        x, y = here(np.degrees(np.asarray(a.x) / earth), np.degrees(2 * np.arctan(np.exp(np.asarray(a.y) / earth)) - math.pi / 2))
+    for lon, lat, z, kind in cloud("lidar", "PA_WesternPA_2_2019", (WEST, SOUTH, EAST, NORTH), (7, 8)):
+        x, y = here(lon, lat)
         ok = (x >= 0) & (x < WIDE) & (y >= 0) & (y < TALL)
-        cell, z, kind = (y[ok] // CELL).astype(int) * cols + (x[ok] // CELL).astype(int), np.asarray(a.z)[ok], np.asarray(a.classification)[ok]
+        cell, z, kind = (y[ok] // CELL).astype(int) * cols + (x[ok] // CELL).astype(int), z[ok], kind[ok]
         # Kind 1 is whatever stands on the ground, and 2 is the ground.
         np.maximum.at(top, cell[kind == 1], z[kind == 1])
         np.minimum.at(low, cell[kind == 2], z[kind == 2])
@@ -879,6 +919,483 @@ def san_antonio():
     ))
 
 
-STEPS = {"pittsburgh": pittsburgh, "country": country, "tape": tape, "san-antonio": san_antonio}
+# ---------------------------------------------------------------- Round the plants of San Antonio
+# What the points of the laser survey of 2017 are.
+GROUND, LEAVES, ROOF, DECK = 2, (3, 4, 5), 6, 13
+STRUCTURES = "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/USA_Structures_View/FeatureServer/0/query"
+
+
+def utm14(e, n):
+    """Longitude and latitude of a place in zone 14 of the UTM grid (Snyder, Map Projections, USGS Professional Paper 1395, page 63)."""
+    a, f, k = 6378137, 1 / 298.257222101, 0.9996
+    e2 = f * (2 - f)
+    ep, r = e2 / (1 - e2), math.sqrt(1 - e2)
+    e1 = (1 - r) / (1 + r)
+    m = n / k / (a * (1 - e2 / 4 - 3 * e2**2 / 64 - 5 * e2**3 / 256))
+    p = m + (3 * e1 / 2 - 27 * e1**3 / 32) * np.sin(2 * m) + (21 * e1**2 / 16 - 55 * e1**4 / 32) * np.sin(4 * m) + 151 * e1**3 / 96 * np.sin(6 * m)
+    c, t, w = ep * np.cos(p) ** 2, np.tan(p) ** 2, 1 - e2 * np.sin(p) ** 2
+    d = (e - 500_000) / (a / np.sqrt(w) * k)
+    lat = p - np.tan(p) * w / (1 - e2) * (d**2 / 2 - (5 + 3 * t + 10 * c - 4 * c**2 - 9 * ep) * d**4 / 24 + (61 + 90 * t + 298 * c + 45 * t**2 - 252 * ep - 3 * c**2) * d**6 / 720)
+    lon = (d - (1 + 2 * t + c) * d**3 / 6 + (5 - 2 * c + 28 * t - 3 * c**2 + 8 * ep + 24 * t**2) * d**5 / 120) / np.cos(p)
+    return np.degrees(lon) - 99, np.degrees(lat)
+
+
+def harvey():
+    """
+    The survey flown after Hurricane Harvey, for the one plant that lies outside the other. It tells ground, water and
+    bridges apart and not leaves from roofs, so what stands on the ground counts as both: outlines and the colour of the
+    ground from the air say which it is.
+    """
+    name = "TX_Hurricane_2018_D18_SUPPLEMENTAL_DRRA"
+    for tile in ("280490", "280505", "295490", "295505"):
+        file = f"USGS_LPC_{name}_14RNT{tile}.laz"
+        a = laspy.read(fetch(f"lidar-sa/{name}/{file}", f"https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/{name}/TX_Hurricane_B2_2018/LAZ/{file}"))
+        z, kind = np.asarray(a.z), np.asarray(a.classification)
+        for part, to in ((kind == GROUND, GROUND), (kind == 1, LEAVES[2]), (kind == 1, ROOF), (kind == 17, DECK)):
+            yield *utm14(np.asarray(a.x)[part], np.asarray(a.y)[part]), z[part], np.full(part.sum(), to)
+
+
+def surveyed(place, points):
+    """Each square metre round a plant, from the south-west: its ground, and its highest leaves, roof and bridge over that."""
+    n = 2 * ROUND_PLANT
+    low, tops = np.full(n * n, np.inf), {k: np.full(n * n, -np.inf) for k in ("leaves", "roof", "deck")}
+    for lon, lat, z, kind in points:
+        x, y = place(lon, lat)
+        ok = (x >= 0) & (x < n) & (y >= 0) & (y < n)
+        cell, z, kind = y[ok].astype(int) * n + x[ok].astype(int), z[ok], kind[ok]
+        np.minimum.at(low, cell[kind == GROUND], z[kind == GROUND])
+        for name, own in (("leaves", np.isin(kind, LEAVES)), ("roof", kind == ROOF), ("deck", kind == DECK)):
+            np.maximum.at(tops[name], cell[own], z[own])
+    low = low.reshape(n, n)
+    # Under roofs there is no ground to see: it goes on from the nearest that there is.
+    near = nd.distance_transform_edt(np.isinf(low), return_distances=False, return_indices=True)
+    low = nd.gaussian_filter(nd.median_filter(low[tuple(near)], 5), 2)
+    return low, {k: np.where(np.isinf(v.reshape(n, n)), 0, v.reshape(n, n) - low) for k, v in tops.items()}
+
+
+def within_ring(outline, n):
+    """The square metres whose middles lie in an outline: their rows and columns."""
+    xs, ys = zip(*outline)
+    i0, i1, j0, j1 = max(0, int(min(xs))), min(n, int(max(xs)) + 1), max(0, int(min(ys))), min(n, int(max(ys)) + 1)
+    x, y = np.meshgrid(np.arange(i0, i1) + 0.5, np.arange(j0, j1) + 0.5)
+    hit = np.zeros(x.shape, bool)
+    for (ax, ay), (bx, by) in zip(outline, outline[1:] + outline[:1]):
+        if ay != by:
+            hit ^= ((ay > y) != (by > y)) & (x < (bx - ax) * (y - ay) / (by - ay) + ax)
+    return np.nonzero(hit)[0] + j0, np.nonzero(hit)[1] + i0
+
+
+def roof_form(x, y, h, box):
+    """
+    Which roof fits the measured heights best on a rectangle: its kind, and the height of its eaves and its ridge. The kinds are
+    0 flat, 1 a gable with its ridge along the first side, 2 along the second, 3 a hip, and 4 to 7 one slope that rises along
+    the first side, against it, along the second, against it.
+    """
+    (cx, cy), w, d, turn = box
+    c, s = math.cos(turn), math.sin(turn)
+    u, v = ((x - cx) * c + (y - cy) * s) / (w / 2), ((y - cy) * c - (x - cx) * s) / (d / 2)
+    a, b = (w, d) if w >= d else (d, w)
+    along, across = (u, v) if w >= d else (v, u)
+    share = {1: 1 - abs(v), 2: 1 - abs(u), 3: np.minimum(1 - abs(across), (1 - abs(along)) * a / b), 4: (u + 1) / 2, 6: (v + 1) / 2}
+    best, all_ = None, float(((h - h.mean()) ** 2).sum()) or 1
+    for kind, k in share.items():
+        k = np.clip(k, 0, 1)
+        if k.std() < 0.05:
+            continue
+        rise, foot = np.polyfit(k, h, 1)
+        left = float(((h - foot - rise * k) ** 2).sum()) / all_
+        if rise < 0 and kind >= 4:
+            kind, foot, rise = kind + 1, foot + rise, -rise
+        if best is None or left < best[0]:
+            best = left, kind, float(foot), float(foot + rise)
+    # Steeper than this it is a tree over the house, and flatter than this a flat roof with a fall.
+    run = {1: d / 2, 2: w / 2, 3: b / 2}.get(best[1], w if best[1] in (4, 5) else d) if best else 1
+    if best and best[0] < 0.55 and best[2] > 1.8 and 0.09 < (best[3] - best[2]) / run < 1.1 and best[3] - best[2] > 0.5:
+        return best[1:]
+    flat_ = float(np.median(h))
+    return 0, flat_, flat_
+
+
+def crowns(leaves, green, taken):
+    """
+    Every tree that stood there in 2017 and is green on the photograph: where its middle is, its height, and how wide its
+    crown is. Each square metre of leaves goes to the top that it leads up to.
+    """
+    high = np.where(taken, 0, leaves)
+    soft = nd.gaussian_filter(high, 1.0)
+    wood = (high > 2.2) & (soft > 1.6)
+    wood &= nd.uniform_filter(green.astype(float), 5) > 0.3
+    wood = nd.binary_opening(wood, iterations=1)
+    tops = np.zeros(wood.shape, bool)
+    # The wider a crown the higher it is, so a high top must be the highest of a wider round.
+    for least, most, size in ((0, 6, 5), (6, 10, 7), (10, 99, 9)):
+        tops |= (soft == nd.maximum_filter(soft, size=size)) & (soft >= least) & (soft < most)
+    marks, n = nd.label(tops & wood, np.ones((3, 3)))
+    near = nd.distance_transform_edt(marks == 0, return_distances=False, return_indices=True)
+    own = np.where(wood, marks[tuple(near)], 0)
+    numbers = np.arange(1, n + 1)
+    area, tall = np.bincount(own.ravel(), minlength=n + 1)[1:], nd.maximum(high, own, numbers)
+    ys, xs = np.array(nd.center_of_mass(own > 0, own, numbers)).T
+    wide = np.sqrt(area / math.pi)
+    ok = (area >= 4) & (tall > 2.4)
+    return [(float(x) + 0.5, float(y) + 0.5, float(h), float(w)) for x, y, h, w in zip(xs[ok], ys[ok], tall[ok], wide[ok])]
+
+
+def decks(deck, low, floor):
+    """Bridges and raised freeways: the outlines of their decks and holes, m, each corner with its height over the floor of the map."""
+    there = nd.binary_opening(nd.binary_closing(nd.binary_dilation(deck > 1), iterations=3), iterations=2)
+    marks, n = nd.label(there)
+    for i, area in enumerate(np.bincount(marks.ravel())[1:], 1):
+        if area < 250:
+            there[marks == i] = False
+    if not there.any():
+        return []
+    nearest = lambda known: tuple(nd.distance_transform_edt(~known, return_distances=False, return_indices=True))
+    road = (deck + low)[nearest(deck > 1)]
+    # Columns, signs and what drives under it are counted to the bridge as well. The road is what most of it lies level with.
+    sound = (deck > 1) & (np.abs(road - nd.percentile_filter(road, 60, 31)) < 1.8)
+    high = nd.gaussian_filter(nd.percentile_filter(road[nearest(sound)], 50, 9), 4) - floor
+    soft = nd.gaussian_filter(np.pad(there, 1).astype(float), 1.5)
+    out = []
+    for points, starts in zip(*contourpy.contour_generator(z=soft, fill_type="OuterOffset").filled(0.5, 9)):
+        rings = []
+        for a, b in zip(starts, starts[1:]):
+            line = ring([(float(x) - 0.5, float(y) - 0.5) for x, y in points[a:b]], 0.7)
+            corners = []
+            # Long sides get corners between, so that they rise and fall with the road.
+            for (x0, y0), (x1, y1) in zip(line, line[1:]):
+                k = math.ceil(math.dist((x0, y0), (x1, y1)) / 25)
+                corners += [(x0 + (x1 - x0) * j / k, y0 + (y1 - y0) * j / k) for j in range(k)]
+            if len(corners) > 3:
+                at = lambda v: min(len(high) - 1, max(0, int(v)))
+                rings.append([(x, y, float(high[at(y), at(x)])) for x, y in corners])
+        out.append(rings)
+    return out
+
+
+def rounds():
+    """The half mile round each plant of San Antonio as it was measured from the air: ground, buildings, raised roads and trees."""
+    table = json.loads((REPO / "archive/twin/ground.json").read_text())
+    sys.path.insert(0, str(REPO / "tools/twin"))
+    sys.dont_write_bytecode = True
+    import ground_table as gt
+
+    metres = gt.flat()
+    east, north = metres(gt.MIDDLE[0], gt.MIDDLE[1] + 1)[0], metres(gt.MIDDLE[0] + 1, gt.MIDDLE[1])[1]
+    n = 2 * ROUND_PLANT
+    # Quarters of a metre in the plan, tenths in height.
+    fine = lambda v: round(v * 4)
+    for i, (px, py) in enumerate(p["at"] for p in table["plants"]):
+        # PLANTS=5,6 does no more than those.
+        if str(i) not in os.environ.get("PLANTS", "0,1,2,3,4,5,6").split(","):
+            continue
+        box = [gt.MIDDLE[1] + (px - ROUND_PLANT) / east, gt.MIDDLE[0] + (py - ROUND_PLANT) / north, gt.MIDDLE[1] + (px + ROUND_PLANT) / east, gt.MIDDLE[0] + (py + ROUND_PLANT) / north]
+        place = lambda lon, lat: ((lon - box[0]) * east, (lat - box[1]) * north)
+        survey = "USGS_LPC_TX_Central_B2_2017_LAS_2019"
+        low, over = surveyed(place, harvey() if i == 5 else cloud(f"lidar-sa/{survey}", survey, box, (0, 9)))
+        floor = float(low.min())
+
+        # Buildings: the outlines from FEMA and Oak Ridge, the heights and the form of the roofs from the survey.
+        found = json.loads(fetch(
+            f"structures/round-{i}.json", STRUCTURES, where="1=1", geometry=",".join(f"{v:.6f}" for v in box), geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326,
+            spatialRel="esriSpatialRelIntersects", outFields="HEIGHT,SQMETERS,OCC_CLS", returnGeometry="true", geometryPrecision=7, f="json", resultRecordCount=2000).read_text())
+        assert not found.get("exceededTransferLimit") and "error" not in found
+        built, bare, taken = [], [], np.zeros((n, n), bool)
+        for f in found["features"]:
+            outline = [place(*p) for p in max(f["geometry"]["rings"], key=len)][:-1]
+            area = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(outline, outline[1:] + outline[:1]))) / 2
+            if area < 12 or not all(0 < x < n and 0 < y < n for x, y in outline):
+                continue
+            rows, cols = within_ring(outline, n)
+            taken[rows, cols] = True
+            h = over["roof"][rows, cols]
+            seen = h > 1.8
+            said = f["attributes"]["HEIGHT"] or 0
+            # Without points of a roof it was built after the survey. Then FEMA's own height counts, if it has one.
+            if seen.sum() < max(4, 0.3 * len(h)):
+                bare.append((outline, area, said))
+                continue
+            rect = slab(outline)
+            tall = float(np.median(h[seen]))
+            form = roof_form(cols[seen] + 0.5, rows[seen] + 0.5, h[seen], rect) if area > 0.74 * rect[1] * rect[2] and max(rect[1:3]) < 70 else (0, tall, tall)
+            built.append((outline, rect, area, form))
+        # The rest are as high as the measured ones of their size nearest to them.
+        guessed = 0
+        for outline, area, said in bare:
+            if not said:
+                alike = sorted((b for b in built if 0.5 < b[2] / area < 2), key=lambda b: math.dist(b[0][0], outline[0]))[:5]
+                said, guessed = float(np.median([b[3][1] for b in alike])) if alike else 4, guessed + 1
+            built.append((outline, slab(outline), area, (0, said, said)))
+        built.sort(key=lambda b: (b[1][0][1] // 100, b[1][0][0] * (-1) ** (b[1][0][1] // 100)))
+        blocks, last, kinds = [], (0, 0), collections.Counter()
+        for outline, ((cx, cy), w, d, turn), area, (kind, eave, ridge) in built:
+            kinds[kind] += 1
+            if kind:
+                x, y = fine(cx), fine(cy)
+                blocks += [kind, signed(x - last[0]), signed(y - last[1]), fine(w), fine(d), round(turn / math.pi * 256) % 256, round(eave * 10), round((ridge - eave) * 10)]
+                last = x, y
+                continue
+            corners = [(fine(x), fine(y)) for x, y in ring(outline + outline[:1], 0.5)[:-1]]
+            blocks += [0, len(corners), round(eave * 10)]
+            for x, y in corners:
+                blocks += [signed(x - last[0]), signed(y - last[1])]
+                last = x, y
+
+        # Leaves on the photograph: more light in the near infrared than in the red.
+        air = tifffile.imread(fetch(
+            f"air/bands-{i}.tif", "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage",
+            bbox=",".join(f"{v:.6f}" for v in box), bboxSR=4326, imageSR=4326, size="2048,2048", format="tiff", bandIds="0,1,2,3", adjustAspectRatio="false", f="image")).astype(float)
+        green = (air[..., 3] - air[..., 0]) / np.maximum(1, air[..., 3] + air[..., 0])
+        green = nd.zoom(green[::-1], n / 2048, order=1) > 0.06
+        trees = crowns(over["leaves"], green, nd.binary_dilation(taken) | (over["deck"] > 1))
+        trees.sort(key=lambda t: (t[1] // 40, t[0] * (-1) ** (t[1] // 40)))
+        woods, last = [], (0, 0)
+        for x, y, h, w in trees:
+            x, y = round(x * 2), round(y * 2)
+            woods += [signed(x - last[0]), signed(y - last[1]), round(h * 4), round(w * 8)]
+            last = x, y
+
+        roads, last = [], (0, 0, 0)
+        spans = decks(over["deck"], low, floor)
+        for rings in spans:
+            roads.append(len(rings))
+            for r in rings:
+                roads.append(len(r))
+                for corner in r:
+                    at = fine(corner[0]), fine(corner[1]), round(corner[2] * 10)
+                    roads += [signed(a - b) for a, b in zip(at, last)]
+                    last = at
+        text = lambda numbers: base64.b64encode(small(numbers)).decode()
+        # Ten metres to a cell of the ground, from the north-west corner.
+        ground_ = low.reshape(n // 10, 10, n // 10, 10).mean(axis=(1, 3))[::-1] - floor
+        print(i, len(built), "buildings", dict(kinds), "of them", len(bare), "not in the survey and", guessed, "without a height;", len(trees), "trees;", len(spans), "bridges; ground", round(float(ground_.max()), 1), "m")
+        write(f"round-{i}.json", dict(high=steps(ground_ * 10), buildings=text(blocks), trees=text(woods), decks=text(roads)))
+        # For looking at: python data/make.py CACHE rounds LOOK
+        if LOOK:
+            shown = PIL.Image.fromarray(air[..., :3].clip(0, 255).astype(np.uint8))
+            draw, k = PIL.ImageDraw.Draw(shown), 2048 / n
+            at = lambda x, y: (x * k, (n - y) * k)
+            for outline, ((cx, cy), w, d, turn), _, (kind, *_h) in built:
+                draw.polygon([at(*q) for q in outline], outline=["#ffffff", "#ff3b30", "#ff9f0a", "#ffd60a", "#64d2ff", "#64d2ff", "#0a84ff", "#0a84ff"][kind])
+            for x, y, h, w in trees:
+                (a, b), r = at(x, y), w * k
+                draw.ellipse([a - r, b - r, a + r, b + r], outline="#30ff70")
+            for rings in spans:
+                for r in rings:
+                    draw.polygon([at(*q[:2]) for q in r], outline="#ff2fd0")
+            shown.save(pathlib.Path(LOOK) / f"round-{i}.png")
+
+
+# ---------------------------------------------------------------- Along the streets of San Antonio
+
+# A square of the ride is a kilometre wide. Its photograph has this many dots to a side, and its ground this many steps.
+RIDE, DOTS, GRADE = 1000, 160, 20
+# How far from the road buildings and trees are kept, m.
+SEEN, WOODED = 210, 120
+
+
+def unsmall(text):
+    """The numbers that `small` packed."""
+    out, n, shift = [], 0, 0
+    for b in base64.b64decode(text):
+        n |= (b & 127) << shift
+        shift += 7
+        if b < 128:
+            out.append(n)
+            n, shift = 0, 0
+    return out
+
+
+unsigned = lambda n: -(n + 1) // 2 if n & 1 else n // 2
+
+
+def driven(town):
+    """Places ten metres apart along every street that the shortest way from a plant to a home takes, and along all streets."""
+    flat_, fine = unsmall(town["nodes"]), town["fine"]
+    xy = np.cumsum([[unsigned(a), unsigned(b)] for a, b in zip(flat_[::2], flat_[1::2])], axis=0)
+    it, links, a = iter(unsmall(town["links"])), [], 0
+    for first in it:
+        a += first
+        b, what, more = a + unsigned(next(it)), next(it), unsigned(next(it)) / 10
+        line = [xy[a]]
+        for _ in range(what // 5):
+            line.append(line[-1] + [unsigned(next(it)), unsigned(next(it))])
+        line = np.array([*line, xy[b]], float) * fine
+        links.append((a, b, line, max(0.01, float(np.hypot(*np.diff(line, axis=0).T).sum()) + more)))
+    n = len(xy)
+    best = {}
+    for i, (a, b, _, long) in enumerate(links):
+        for pair in ((a, b), (b, a)):
+            if pair not in best or links[best[pair]][3] > long:
+                best[pair] = i
+    rows, cols = np.array(list(best)).T
+    net = scipy.sparse.csr_matrix(([links[i][3] for i in best.values()], (rows, cols)), shape=(n, n))
+    roots = [p[0] for p in town["plants"]]
+    _, before = scipy.sparse.csgraph.dijkstra(net, indices=roots, return_predecessors=True)
+    used = set()
+    for root, to in zip(roots, before):
+        for home in {h[0] for h in town["homes"]}:
+            while home != root:
+                used.add(best[int(to[home]), home])
+                home = int(to[home])
+
+    def dots(line):
+        gone = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+        at = np.linspace(0, gone[-1], max(2, math.ceil(gone[-1] / 10) + 1))
+        return np.stack([np.interp(at, gone, line[:, 0]), np.interp(at, gone, line[:, 1])], 1)
+
+    print(len(used), "of", len(links), "streets,", round(sum(links[i][3] for i in used) / 1000), "km")
+    return np.concatenate([dots(links[i][2]) for i in sorted(used)]), np.concatenate([dots(link[2]) for link in links])
+
+
+def drives():
+    """
+    What a truck passes on its way: a file to each square kilometre with a photograph of it, its ground, its buildings and
+    its trees. They go to `media/streets`, or to the folder that STREETS names.
+    """
+    town = json.loads((HERE / "san-antonio.json").read_text())
+    sys.path.insert(0, str(REPO / "tools/twin"))
+    sys.dont_write_bytecode = True
+    import ground_table as gt
+
+    metres = gt.flat()
+    east, north = metres(gt.MIDDLE[0], gt.MIDDLE[1] + 1)[0], metres(gt.MIDDLE[0] + 1, gt.MIDDLE[1])[1]
+    x0, y0, wide, tall = (town[k] for k in ("x", "y", "wide", "tall"))
+    degrees = lambda x, y: (gt.MIDDLE[1] + x / east, gt.MIDDLE[0] + y / north)
+    route, streets = driven(town)
+    on_route, on_street = scipy.spatial.cKDTree(route), scipy.spatial.cKDTree(streets)
+    squares = sorted({(int(i), int(j)) for dx in (-SEEN, 0, SEEN) for dy in (-SEEN, 0, SEEN)
+                      for i, j in np.unique(((route + [dx, dy] - [x0, y0]) // RIDE).astype(int), axis=0) if 0 <= i < wide // RIDE and 0 <= j < tall // RIDE})
+    print(len(squares), "squares")
+
+    # Everything comes in blocks of ten squares by ten.
+    blocks = sorted({(i // 10, j // 10) for i, j in squares})
+    side = 10 * RIDE
+    pad = RIDE / DOTS
+    corner = lambda a, b: (x0 + a * side, y0 + b * side)
+
+    def block(a, b):
+        x, y = corner(a, b)
+        box = [*degrees(x - pad, y - pad), *degrees(x + side + pad, y + side + pad)]
+        k = 2 * (10 * DOTS + 2)
+        ask = dict(bbox=",".join(f"{v:.6f}" for v in box), bboxSR=4326, imageSR=4326, size=f"{k},{k}", adjustAspectRatio="false", f="image")
+        url = "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage"
+        return [fetch(f"streets/{name}-{a}-{b}.{kind}", url, **ask, bandIds=bands, format=kind, compressionQuality=88) for name, bands, kind in (("seen", "0,1,2", "jpg"), ("leaf", "3,0,1", "jpg"))]
+
+    def houses(a, b):
+        """The buildings of a quarter block, a page at a time."""
+        x, y = corner(a / 2, b / 2)
+        box = [*degrees(x, y), *degrees(x + side / 2, y + side / 2)]
+        out = []
+        while True:
+            got = json.loads(fetch(
+                f"streets/built-{a}-{b}-{len(out)}.json", STRUCTURES, where="1=1", geometry=",".join(f"{v:.6f}" for v in box), geometryType="esriGeometryEnvelope", inSR=4326, outSR=4326,
+                spatialRel="esriSpatialRelIntersects", outFields="HEIGHT,OCC_CLS", returnGeometry="true", geometryPrecision=6, f="json", resultOffset=len(out), resultRecordCount=2000, orderByFields="OBJECTID").read_text())
+            assert "error" not in got, got
+            out += got["features"]
+            if len(got["features"]) < 2000 and not got.get("exceededTransferLimit"):
+                return out
+
+    halves = sorted({(i // 5, j // 5) for i, j in squares})
+    with concurrent.futures.ThreadPoolExecutor(5) as pool:
+        found = [pool.submit(houses, *b) for b in halves]
+        photos = [pool.submit(block, *b) for b in blocks]
+        for k, f in enumerate([*found, *photos]):
+            f.result()
+            if k % 20 == 0:
+                print(k, "of", len(found) + len(photos), flush=True)
+
+    # The ground at the corners of a grid of fifty metres, tenths of a metre over the lowest.
+    cols, rows = wide // RIDE * GRADE + 1, tall // RIDE * GRADE + 1
+    half = RIDE / GRADE / 2
+    high = relief("streets/ground.tif", (*degrees(x0 - half, y0 - half), *degrees(x0 + wide + half, y0 + tall + half)), cols, rows)[::-1]
+
+    built = collections.defaultdict(list)
+    for f in found:
+        some = [(g, [((lon - gt.MIDDLE[1]) * east, (lat - gt.MIDDLE[0]) * north) for lon, lat in max(g["geometry"]["rings"], key=len)][:-1]) for g in f.result()]
+        some = [(g, outline) for g, outline in some if len(outline) > 2]
+        if not some:
+            continue
+        rects = slabs([outline for _, outline in some])
+        seen = on_route.query(rects[:, :2])[0] < SEEN + rects[:, 2:4].max(1) / 2
+        for (g, _), (cx, cy, w, d, turn), ok in zip(some, rects, seen & (rects[:, 2:4].min(1) >= 3.5)):
+            if ok:
+                i, j = int((cx - x0) // RIDE), int((cy - y0) // RIDE)
+                built[i, j].append((cx - x0 - i * RIDE, cy - y0 - j * RIDE, w, d, turn, g["attributes"]["HEIGHT"] or 0, g["attributes"]["OCC_CLS"] == "Residential"))
+    print(sum(map(len, built.values())), "buildings", flush=True)
+    to = pathlib.Path(os.environ.get("STREETS") or HERE.parent / "media/streets")
+    to.mkdir(parents=True, exist_ok=True)
+    sizes = collections.Counter()
+
+    def woods_of(a, b, files):
+        """The photograph of a block, and its trees: metres east and north of its corner, and the size of the crown."""
+        seen, leaf = (PIL.Image.open(f).convert("RGB") for f in files)
+        k = seen.width
+        nir, red, green = np.moveaxis(np.asarray(leaf, float), 2, 0)
+        # Leaves send back the near infrared, and a tree stands in its own shade where a lawn doesn't.
+        alive = (nir - red) / np.maximum(1, nir + red)
+        wood = (alive > 0.10) & (nd.gaussian_filter(0.5 * red + 0.5 * green, 0.6) < 132)
+        # One tree to each place that is greener than all round it, as wide as the green there.
+        top = nd.gaussian_filter(nir - 0.6 * red, 0.75)
+        share = nd.uniform_filter(wood.astype(float), 3)
+        deep = nd.distance_transform_edt(wood)
+        peak = wood & (share > 0.3) & (top == nd.maximum_filter(top, size=3))
+        step = side / (k - 4)
+        r, c = np.nonzero(peak)
+        px, py = (c + 0.5) * step - 2 * step, side - ((r + 0.5) * step - 2 * step)
+        wx, wy = corner(a, b)
+        near = on_route.query(np.stack([px + wx, py + wy], 1), distance_upper_bound=WOODED)[0] < WOODED
+        clear = on_street.query(np.stack([px + wx, py + wy], 1))[0] > 7
+        size = np.clip(1.4 + 2.4 * share[r, c] + 0.8 * np.clip(deep[r, c] - 1, 0, 2), 1.8, 6.5)
+        return seen, step, [(x, y, s) for x, y, s, ok in zip(px, py, size, near & clear) if ok]
+
+    pool = concurrent.futures.ThreadPoolExecutor(7)
+    looked = [pool.submit(woods_of, *b, f.result()) for b, f in zip(blocks, photos)]
+    for (a, b), it in zip(blocks, looked):
+        seen, step, trees = it.result()
+        k = seen.width
+        woods = collections.defaultdict(list)
+        for x, y, s in trees:
+            woods[10 * a + int(x // RIDE), 10 * b + int(y // RIDE)].append((x % RIDE, y % RIDE, s))
+        small_ = seen.resize((k // 2, k // 2), PIL.Image.LANCZOS)
+        for i, j in squares:
+            if (i // 10, j // 10) != (a, b):
+                continue
+            q, s = i % 10, 9 - j % 10
+            # One dot over on every side, so that neighbours meet without a seam.
+            cut = small_.crop((q * DOTS, s * DOTS, (q + 1) * DOTS + 2, (s + 1) * DOTS + 2))
+            held = io.BytesIO()
+            cut.save(held, "webp", quality=30, method=6)
+            picture = held.getvalue()
+            land = np.round((high[j * GRADE:(j + 1) * GRADE + 1, i * GRADE:(i + 1) * GRADE + 1]) * 10).astype(int).ravel()
+            blocks_, last = [], (0, 0)
+            for x, y, w, d, turn, h, home in sorted(built[i, j], key=lambda v: (v[1] // 50, v[0] * (-1) ** (v[1] // 50))):
+                x, y = round(x * 2), round(y * 2)
+                blocks_ += [signed(x - last[0]), signed(y - last[1]), round(w * 2), round(d * 2), round(turn / math.pi * 64) % 64 * 2 + bool(home), round(min(h, 120) * 2)]
+                last = x, y
+            leaves, last = [], (0, 0)
+            for x, y, s in sorted(woods[i, j], key=lambda v: (v[1] // 40, v[0] * (-1) ** (v[1] // 40))):
+                x, y = round(x), round(y)
+                leaves += [signed(x - last[0]) * 8 + min(7, round((s - 1.8) / 0.65)), signed(y - last[1])]
+                last = x, y
+            parts = [picture, bytes(small([int(land[0]), *(signed(int(v)) for v in np.diff(land))])), bytes(small(blocks_)), bytes(small(leaves))]
+            for name, part in zip(("photographs", "ground", "buildings", "trees"), parts):
+                sizes[name] += len(part)
+            sizes["squares"] += 1
+            sizes["houses"] += len(blocks_) // 6
+            sizes["crowns"] += len(leaves) // 2
+            (to / f"{i}-{j}.bin").write_bytes(bytes(small([len(v) for v in parts])) + b"".join(parts))
+        if LOOK and (a, b) == blocks[len(blocks) // 2]:
+            shown = seen.copy()
+            draw = PIL.ImageDraw.Draw(shown)
+            for x, y, s in trees:
+                u, v, s = x / step + 2, (side - y) / step + 2, s / step
+                draw.ellipse([u - s, v - s, u + s, v + s], outline="#30ff70")
+            shown.crop((1200, 1200, 2400, 2400)).save(pathlib.Path(LOOK) / "streets.png")
+        print(a, b, dict(sizes), flush=True)
+
+
+LOOK = sys.argv.pop() if len(sys.argv) > 3 and "/" in sys.argv[-1] else ""
+STEPS = {"pittsburgh": pittsburgh, "country": country, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives}
 for step in sys.argv[2:] or STEPS:
     STEPS[step]()
