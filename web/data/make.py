@@ -3,15 +3,15 @@
     uv run --with openpyxl --with pyshp --with numpy --with tifffile --with imagecodecs --with truststore --with laspy --with lazrs --with pillow --with scipy --with contourpy python data/make.py CACHE
 
 CACHE is any folder outside the repository. Each source is downloaded into its own folder there, once. Everything else
-comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, yards.json, rails.json, tape.json, san-antonio.json
+comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, yards.json, rails.json, ways.json, tape.json, san-antonio.json
 and round-0.json to round-6.json next to this file, and the photographs and squares of San Antonio in ../media. `src/records.ts`
 lists the sources. Every number is copied, converted, measured or added up from the record it names. Trees along the streets of San
 Antonio are found in the photographs, and the width of a crown there is judged from the green round its middle.
 
-Names of steps after CACHE run only those: pittsburgh, country, yards, rails, tape, san-antonio, rounds, drives, rises.
+Names of steps after CACHE run only those: pittsburgh, country, yards, rails, ways, tape, san-antonio, rounds, drives, rises.
 """
 
-import base64, collections, concurrent.futures, functools, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
+import base64, collections, concurrent.futures, functools, importlib.util, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
 
 import contourpy
 import laspy
@@ -915,6 +915,195 @@ def rails():
         seen.add((ends_, len(line)))
         rest.append(line)
     write("rails.json", dict(cities=cities, used=[line for _, line in drawn], rest=rest, routes=routes))
+
+
+# ---------------------------------------------------------------- Rivers and tracks between plants and terminals
+WATERWAYS = "https://services7.arcgis.com/n1YM8pTrFmm7L4hs/ArcGIS/rest/services/Waterway_Networks/FeatureServer/1/query"
+
+
+def tool(name):
+    """One of the project's own programs, which measured what is drawn here."""
+    spec = importlib.util.spec_from_file_location(name, REPO / f"tools/twin/{name}.py")
+    sys.modules[name] = module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def web_of(links, starts, ends, table):
+    """
+    The part of a network that the shortest ways from `starts` to `ends` run over: `links` is {(node, node): (miles, line)},
+    and `starts` and `ends` list the nodes where each place stands. `table` has the kilometres that `twin route` counts
+    with, by start and end, and every way must be as long as it says.
+    """
+    names = sorted({n for pair in links for n in pair})
+    place = {n: i for i, n in enumerate(names)}
+    ends_of = np.array([(place[a], place[b]) for a, b in links])
+    miles = np.array([m for m, _ in links.values()])
+    graph = scipy.sparse.coo_matrix((np.maximum(miles, 1e-9), ends_of.T), (len(names),) * 2).tocsr()
+    number = {(place[a], place[b]): k for k, (a, b) in enumerate(links)}
+    used, apart = set(), []
+    for i, own in enumerate(starts):
+        if not own:
+            continue
+        far, before = scipy.sparse.csgraph.dijkstra(graph, directed=False, indices=place[own[0]], return_predecessors=True)
+        seen = {place[own[0]]}
+        for j, stops in enumerate(ends):
+            # A port's own dock can be a terminal too, and nothing runs from it to itself.
+            if not stops or own[0] in stops or table[i].get(j) is None:
+                continue
+            at = min((place[n] for n in stops), key=lambda n: far[n])
+            apart.append(abs(far[at] * 1.609344 - table[i][j]))
+            while at not in seen:
+                seen.add(at)
+                was = before[at]
+                used.add(number.get((was, at), number.get((at, was))))
+                at = was
+    assert max(apart) <= 1.1, sorted(apart)[-9:]
+    print(f"{len(apart)} ways as long as the table says, at most {max(apart):.2f} km apart; {len(used)} of {len(links)} links")
+
+    # Links in a row become one line, up to a place or to where lines meet.
+    touching = collections.defaultdict(list)
+    for k in sorted(used):
+        for n in ends_of[k].tolist():
+            touching[n].append(k)
+    held = {place[n] for own in [*starts, *ends] for n in own if n in place}
+    stops = lambda n: len(touching[n]) != 2 or n in held
+    lines, keys, done = [line for _, line in links.values()], {}, set()
+    key = lambda n: keys.setdefault(n, len(keys))
+    chains = []
+    for begin in sorted(touching, key=lambda n: not stops(n)):
+        for k in touching[begin]:
+            if k in done:
+                continue
+            n, points, long = begin, [], 0
+            while True:
+                done.add(k)
+                a, b = ends_of[k].tolist()
+                points += lines[k] if a == n else lines[k][::-1]
+                long += miles[k]
+                n = b if a == n else a
+                if stops(n) or n == begin:
+                    break
+                k = next(q for q in touching[n] if q != k)
+            chains.append([key(begin), key(n), round(long * 1.609344, 1), *flat(thin(points, 1.2))])
+    return dict(lines=chains, stand=[[key(place[n]) for n in own if place.get(n) in touching] for own in [*starts, *ends]])
+
+
+def cut(line, share):
+    """A line in two, after a share of its length."""
+    gone = np.cumsum([0, *(math.dist(a, b) for a, b in zip(line, line[1:]))])
+    i = min(len(line) - 2, int(np.searchsorted(gone, share * gone[-1], "right")) - 1)
+    f = (share * gone[-1] - gone[i]) / (gone[i + 1] - gone[i] or 1)
+    middle = tuple(a + (b - a) * f for a, b in zip(line[i], line[i + 1]))
+    return [*line[: i + 1], middle], [middle, *line[i + 1 :]]
+
+
+def ways():
+    """
+    The rivers and tracks that cement can take from a plant or port to a terminal, as `twin route` measured them: the same
+    archived networks, joined to the places in the same way by the tool that measured them (tools/twin/route_net.py).
+    """
+    net = tool("route_net")
+    table = json.loads((REPO / "archive/twin/route.json").read_text())
+    docks = {d[0]: d for d in net.cement_docks()}
+    ours, (stops, _) = net.origins(), net.terminals([d for d in docks.values() if not d[-1]])
+    assert [o[0] for o in ours] == [o["id"] for o in table["origins"]] and [t[0] for t in stops] == [t["id"] for t in table["terminals"]]
+    places = [(o[0], o[4]) for o in ours] + [(t[0], net.ht.on_earth(t[3], t[4])) for t in stops]
+    spots = {p["msha_id"]: (float(p["longitude"]), float(p["latitude"])) for p in json.loads((REPO / "archive/twin/plants.json").read_text())["plants"]}
+
+    def over(at):
+        """Longitude and latitude of a point given in metres from the earth's centre."""
+        x, y, z = at
+        return math.degrees(math.atan2(y, x)), math.degrees(math.atan2(z, math.hypot(x, y) * (1 - 0.00669437999014)))
+
+    # Rivers: a dock stands on its link at its own river mile, or at the nearest node, and the link is cut there.
+    shapes_ = {}
+    for start in range(0, 10000, 2000):
+        page = json.loads(fetch(f"water/ways-{start:05d}.json", WATERWAYS, where="GEO_CLASS='I'", outFields="LINKNUM", outSR=4326, geometryPrecision=5,
+                                orderByFields="OBJECTID", resultOffset=start, resultRecordCount=2000, f="json").read_text())["features"]
+        shapes_ |= {str(p["attributes"]["LINKNUM"]): [tuple(q) for path in p["geometry"]["paths"] for q in path] for p in page if p.get("geometry", {}).get("paths")}
+        if len(page) < 2000:
+            break
+    inland = [r for r in net.rows("water_lines") if r["LENGTH"] and r["GEO_CLASS"] == "I" and r["FUNC_CLASS"] in ("S", "B")]
+    joints = collections.defaultdict(list)
+    for r in inland:
+        joints[r["ANODE"]].append((r["BNODE"], 0))
+        joints[r["BNODE"]].append((r["ANODE"], 0))
+    joined = net.largest_part(joints)
+    where = {r["NODENUM"]: (float(r["x"]), float(r["y"])) for r in net.rows("water_nodes") if r["y"]}
+    earth = {n: net.ht.on_earth(lat, lon) for n, (lon, lat) in where.items()}
+    near = net.Nearest([(n, earth[n]) for n in joined if n in earth])
+    cuts, stand = collections.defaultdict(list), {}
+    for name, d in docks.items():
+        here, best = net.ht.on_earth(d[4], d[5]), None
+        for r in inland if d[7] else ():
+            if r["WATERWAY"].strip() != d[6].strip() or not r["AMILE"] or not r["BMILE"] or float(r["AMILE"]) == float(r["BMILE"]) or r["ANODE"] not in joined:
+                continue
+            a, b, mile = float(r["AMILE"]), float(r["BMILE"]), float(d[7])
+            if not min(a, b) <= mile <= max(a, b):
+                continue
+            off = min(net.km(here, earth[n]) for n in (r["ANODE"], r["BNODE"]))
+            if off <= float(r["LENGTH"]) * net.MILE + 10 and (best is None or (off, r["LINKNUM"]) < best[:2]):
+                best = off, r["LINKNUM"], (mile - a) / (b - a)
+        if best:
+            cuts[best[1]].append((best[2], name))
+            stand[name] = f"dock {name}"
+        elif (found := near(here)) and found[1] <= 12:
+            # The table counts the way to the node too, so the dock gets a link of that length.
+            stand[name] = f"dock {name}"
+            cuts[None].append((name, found))
+    # A few nodes are missing from the list of nodes. Such a one is at the far end of a line that starts at a known one.
+    while lost := [r for r in inland if (r["ANODE"] in where) != (r["BNODE"] in where) and r["LINKNUM"] in shapes_]:
+        for r in lost:
+            known, other = (r["ANODE"], r["BNODE"]) if r["ANODE"] in where else (r["BNODE"], r["ANODE"])
+            line = shapes_[r["LINKNUM"]]
+            where.setdefault(other, max(line[0], line[-1], key=lambda q: math.dist(q, where[known])))
+    inland = [r for r in inland if r["ANODE"] in where and r["BNODE"] in where]
+    links = {}
+
+    def add(a, b, miles, line):
+        pair = (a, b) if a < b else (b, a)
+        if a != b and (pair not in links or miles < links[pair][0]):
+            links[pair] = (miles, line if a < b else line[::-1])
+
+    for r in inland:
+        a, b, miles, line = r["ANODE"], r["BNODE"], float(r["LENGTH"]), shapes_.get(r["LINKNUM"])
+        line = line or [where[a], where[b]]
+        if math.dist(line[0], where[a]) > math.dist(line[-1], where[a]):
+            line = line[::-1]
+        line, gone, start = [albers(*q) for q in line], 0, a
+        for share, name in sorted(cuts[r["LINKNUM"]]):
+            first, line = cut(line, min(1, max(0, (share - gone) / (1 - gone or 1))))
+            add(start, stand[name], (share - gone) * miles, first)
+            start, gone = stand[name], share
+        add(start, b, (1 - gone) * miles, line)
+    for name, (node, far) in cuts[None]:
+        add(stand[name], node, far / net.MILE, [albers(float(docks[name][5]), float(docks[name][4])), albers(*where[node])])
+    by_river = [{t: km for i, t, km, river in table["water"] if river and i == k} for k in range(len(ours))]
+    rivers = web_of(links, [[stand[o["dock"]]] if o["dock"] in stand else [] for o in table["origins"]],
+                    [[stand[d] for d in t["docks"] if d in stand] for t in table["terminals"]], by_river)
+
+    # Tracks: every line in service, and each place at the nearest node of them.
+    links, joints = {}, collections.defaultdict(list)
+    spot = {r["FRANODEID"]: (float(r["x"]), float(r["y"])) for r in net.rows("rail_nodes")}
+    for r in net.rows("rail_lines"):
+        if r["NET"] in net.IN_SERVICE and r["COUNTRY"] in ("US", "CA") and r["MILES"]:
+            a, b, miles = r["FRFRANODE"], r["TOFRANODE"], float(r["MILES"])
+            joints[a].append((b, miles))
+            joints[b].append((a, miles))
+            pair = (a, b) if a < b else (b, a)
+            if a != b and (pair not in links or miles < links[pair][0]):
+                links[pair] = (miles, [albers(*spot[pair[0]]), albers(*spot[pair[1]])])
+    joined = net.largest_part(joints)
+    links = {pair: link for pair, link in links.items() if pair[0] in joined}
+    track = net.Nearest([(n, net.ht.on_earth(lat, lon)) for n, (lon, lat) in spot.items() if n in joined])
+    node = []
+    for name, at in places:
+        found = track(at)
+        node.append([found[0]] if found and (found[1] <= net.TRACK_KM or name in net.OWN_TRACK or name.startswith("port:")) else [])
+    tracks = web_of(links, node[: len(ours)], node[len(ours) :], [{t: km for t, km in enumerate(row) if km is not None} for row in table["rail"]])
+    spots_ = [spots.get(name) or over(at) for name, at in places]
+    write("ways.json", dict(ids=[name for name, _ in places], at=[round(v) for p in spots_ for v in albers(*p)], rivers=rivers, tracks=tracks))
 
 
 # ---------------------------------------------------------------- The forecast tape
@@ -1850,6 +2039,6 @@ def seen_on_roads(at, spots, larger, degrees, scale, middle, box):
 
 
 LOOK = sys.argv.pop() if len(sys.argv) > 3 and "/" in sys.argv[-1] else ""
-STEPS = {"pittsburgh": pittsburgh, "country": country, "yards": yards, "rails": rails, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises}
+STEPS = {"pittsburgh": pittsburgh, "country": country, "yards": yards, "rails": rails, "ways": ways, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises}
 for step in sys.argv[2:] or STEPS:
     STEPS[step]()
