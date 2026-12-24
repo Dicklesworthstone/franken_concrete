@@ -8,7 +8,7 @@ and round-0.json to round-6.json next to this file, and the photographs and squa
 lists the sources. Every number is copied, converted, measured or added up from the record it names. Trees along the streets of San
 Antonio are found in the photographs, and the width of a crown there is judged from the green round its middle.
 
-Names of steps after CACHE run only those: pittsburgh, country, tape, san-antonio, rounds, drives.
+Names of steps after CACHE run only those: pittsburgh, country, tape, san-antonio, rounds, drives, rises.
 """
 
 import base64, collections, concurrent.futures, functools, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
@@ -266,8 +266,11 @@ def slabs(outlines):
 CELL = 3
 
 
-def cloud(folder, survey, box, levels):
-    """The points of a USGS laser survey in a box of longitudes and latitudes, a file at a time: where they are, how high, and of which kind."""
+def cloud(folder, survey, box, levels, touches=lambda *square: True):
+    """
+    The points of a USGS laser survey in a box of longitudes and latitudes, a file at a time: where they are, how high, and
+    of which kind. `touches` can leave out squares of it, given by their west, south and size in web Mercator's metres.
+    """
     get = lambda part: fetch(f"{folder}/{part}", f"https://s3-us-west-2.amazonaws.com/usgs-lidar-public/{survey}/{part}")
     west, south, *_, east = (b := json.loads(get("ept.json").read_text())["bounds"])[0], b[1], b[3]
     # Its coordinates are web Mercator's, and it is stored as a tree of cubes, each level twice as fine as the last.
@@ -280,7 +283,7 @@ def cloud(folder, survey, box, levels):
         for key, many in json.loads(get(f"ept-hierarchy/{page}.json").read_text()).items():
             level, i, j, _ = map(int, key.split("-"))
             size = (east - west) / 2**level
-            if level > levels[1] or west + i * size > x1 or west + (i + 1) * size < x0 or south + j * size > y1 or south + (j + 1) * size < y0:
+            if level > levels[1] or west + i * size > x1 or west + (i + 1) * size < x0 or south + j * size > y1 or south + (j + 1) * size < y0 or not touches(west + i * size, south + j * size, size):
                 continue
             if many == -1:
                 todo.append(key)
@@ -1212,8 +1215,8 @@ def unsmall(text):
 unsigned = lambda n: -(n + 1) // 2 if n & 1 else n // 2
 
 
-def driven(town):
-    """Places ten metres apart along every street that the shortest way from a plant to a home takes, and along all streets."""
+def streets_of(town):
+    """The street table unpacked: where its places lie, m, and from which to which each street runs, its kind, its corners and its length, m."""
     flat_, fine = unsmall(town["nodes"]), town["fine"]
     xy = np.cumsum([[unsigned(a), unsigned(b)] for a, b in zip(flat_[::2], flat_[1::2])], axis=0)
     it, links, a = iter(unsmall(town["links"])), [], 0
@@ -1224,15 +1227,21 @@ def driven(town):
         for _ in range(what // 5):
             line.append(line[-1] + [unsigned(next(it)), unsigned(next(it))])
         line = np.array([*line, xy[b]], float) * fine
-        links.append((a, b, line, max(0.01, float(np.hypot(*np.diff(line, axis=0).T).sum()) + more)))
+        links.append((a, b, what % 5, line, max(0.01, float(np.hypot(*np.diff(line, axis=0).T).sum()) + more)))
+    return xy * fine, links
+
+
+def driven(town):
+    """Places ten metres apart along every street that the shortest way from a plant to a home takes, and along all streets."""
+    xy, links = streets_of(town)
     n = len(xy)
     best = {}
-    for i, (a, b, _, long) in enumerate(links):
+    for i, (a, b, *_, long) in enumerate(links):
         for pair in ((a, b), (b, a)):
-            if pair not in best or links[best[pair]][3] > long:
+            if pair not in best or links[best[pair]][4] > long:
                 best[pair] = i
     rows, cols = np.array(list(best)).T
-    net = scipy.sparse.csr_matrix(([links[i][3] for i in best.values()], (rows, cols)), shape=(n, n))
+    net = scipy.sparse.csr_matrix(([links[i][4] for i in best.values()], (rows, cols)), shape=(n, n))
     roots = [p[0] for p in town["plants"]]
     _, before = scipy.sparse.csgraph.dijkstra(net, indices=roots, return_predecessors=True)
     used = set()
@@ -1247,10 +1256,10 @@ def driven(town):
         at = np.linspace(0, gone[-1], max(2, math.ceil(gone[-1] / 10) + 1))
         return np.stack([np.interp(at, gone, line[:, 0]), np.interp(at, gone, line[:, 1])], 1)
 
-    print(len(used), "of", len(links), "streets,", round(sum(links[i][3] for i in used) / 1000), "km")
+    print(len(used), "of", len(links), "streets,", round(sum(links[i][4] for i in used) / 1000), "km")
     # Some homes stand far from any street of the record, and a track of their own goes there.
-    tracks = [dots(np.array([xy[node] * fine, [x, y]], float)) for node, _, x, y, *_ in town["homes"]]
-    return np.concatenate([*(dots(links[i][2]) for i in sorted(used)), *tracks]), np.concatenate([dots(link[2]) for link in links])
+    tracks = [dots(np.array([xy[node], [x, y]], float)) for node, _, x, y, *_ in town["homes"]]
+    return np.concatenate([*(dots(links[i][3]) for i in sorted(used)), *tracks]), np.concatenate([dots(link[3]) for link in links])
 
 
 def drives():
@@ -1400,7 +1409,285 @@ def drives():
         print(a, b, dict(sizes), flush=True)
 
 
+# How far apart the heights along a road are, m, and how far to each side its surface is looked for.
+ALONG, ASIDE = 10, 5
+# A road climbs no steeper than this, and passes under decks for no more places than that.
+STEEP, UNDER = 0.075, 13
+# What is left at the end may climb this steeply: larger roads, and streets.
+STEEPEST = 0.085, 0.16
+
+
+def one_road(tops):
+    """
+    Which of the surfaces seen at each place of a road is the road: the one that it can drive on to from place to place.
+    Under another road's deck its own surface can't be seen from the air, so some places may be passed over.
+    `tops` holds for each place the heights of what was seen, m, and whether that is a deck.
+    """
+    best = []
+    for k, seen in enumerate(tops):
+        row = []
+        for z, _ in seen:
+            cost, came = 0.25 * k, None
+            for back in range(1, min(k, UNDER) + 1):
+                for q, (z0, _) in enumerate(tops[k - back]):
+                    c = best[k - back][q][0] + 0.25 * (back - 1) + 4 * max(0, abs(z - z0) - STEEP * ALONG * back) + 0.1 * abs(z - z0)
+                    if c < cost or came is None and c <= cost + 1e-9:
+                        cost, came = c, (k - back, q)
+            row.append((cost, came))
+        best.append(row)
+    ends = [(best[k][q][0] + 0.25 * (len(tops) - 1 - k), k, q) for k in range(len(tops)) for q in range(len(tops[k]))]
+    if not ends:
+        return None
+    _, k, q = min(ends)
+    way = []
+    while True:
+        way.append((k, *tops[k][q]))
+        if best[k][q][1] is None:
+            return way[::-1]
+        k, q = best[k][q][1]
+
+
+def rises():
+    """
+    How high San Antonio's freeways, main roads and ramps run, from the laser survey of 2017: every ten metres how far the
+    road lies over the ground that a square is drawn with, and whether it is a bridge there. Goes to ../media/rises.bin.
+    """
+    town = json.loads((HERE / "san-antonio.json").read_text())
+    sys.path.insert(0, str(REPO / "tools/twin"))
+    sys.dont_write_bytecode = True
+    import ground_table as gt
+
+    metres = gt.flat()
+    east, north = metres(gt.MIDDLE[0], gt.MIDDLE[1] + 1)[0], metres(gt.MIDDLE[0] + 1, gt.MIDDLE[1])[1]
+    x0, y0, wide, tall = (town[k] for k in ("x", "y", "wide", "tall"))
+    degrees = lambda x, y: (gt.MIDDLE[1] + x / east, gt.MIDDLE[0] + y / north)
+    there = {tuple(map(int, f.stem.split("-"))) for f in (HERE.parent / "media/streets").glob("*-*.bin")}
+    xy, links = streets_of(town)
+
+    # Places along the roads, each with the road that it belongs to.
+    at, owner, starts = [], [], []
+    for i, (_, _, kind, line, long) in enumerate(links):
+        gone = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+        k = max(1, math.ceil(gone[-1] / ALONG))
+        starts.append(sum(map(len, at[-1:])) + (starts[-1] if starts else 0))
+        f = np.linspace(0, gone[-1], k + 1)
+        at.append(np.stack([np.interp(f, gone, line[:, 0]), np.interp(f, gone, line[:, 1])], 1))
+        owner.append(np.full(k + 1, i))
+    at, owner = np.concatenate(at), np.concatenate(owner)
+    starts = np.concatenate([starts, [len(at)]]).astype(int)
+    kinds = np.array([link[2] for link in links])
+    drawn = np.array([(int(i), int(j)) in there for i, j in np.floor((at - [x0, y0]) / RIDE)])
+    big = drawn & (kinds[owner] < 3)
+    # Streets are looked at where they come near a larger road: some of them cross it on a bridge.
+    near = drawn & (scipy.spatial.cKDTree(at[big]).query(at, distance_upper_bound=70)[0] < 70)
+    print(len(links), "roads,", int(big.sum()), "places on the larger ones,", int(near.sum()), "in all")
+
+    # The ground that a square is drawn with, on its triangles.
+    cols, rows = wide // RIDE * GRADE + 1, tall // RIDE * GRADE + 1
+    step = RIDE / GRADE
+    high = np.round(relief("streets/ground.tif", (*degrees(x0 - step / 2, y0 - step / 2), *degrees(x0 + wide + step / 2, y0 + tall + step / 2)), cols, rows)[::-1] * 10) / 10
+
+    def raw(p):
+        a, b = np.clip((p[:, 0] - x0) / step, 0, cols - 1.001), np.clip((p[:, 1] - y0) / step, 0, rows - 1.001)
+        q, r = a.astype(int), b.astype(int)
+        f, g = a - q, b - r
+        lower = high[r, q] * (1 - f - g) + high[r, q + 1] * f + high[r + 1, q] * g
+        return np.where(f + g < 1, lower, high[r + 1, q + 1] * (f + g - 1) + high[r, q + 1] * (1 - g) + high[r + 1, q] * (1 - f))
+
+    floor = raw(at)
+    who, z, deck = seen_on_roads(at, np.flatnonzero(near), at[big], degrees, (east, north), gt.MIDDLE, (*degrees(x0, y0), *degrees(x0 + wide, y0 + tall)))
+
+    # The surfaces at each place: what lies level with each other, the ground and decks apart.
+    tops = [[] for _ in at]
+    cut = np.flatnonzero((np.diff(who) != 0) | (np.diff(deck.astype(int)) != 0) | (np.diff(z) > 1.5)) + 1
+    for a, b in zip([0, *cut], [*cut, len(who)]):
+        if b - a > 1:
+            tops[who[a]].append((float(np.median(z[a:b])), bool(deck[a])))
+
+    # Roads that go on in one another are followed in one go. A joint without length ties a ramp to its freeway.
+    same = {}
+    find = lambda n: n if same.get(n, n) == n else find(same[n])
+    for a, b, kind, *_ in links:
+        if kind == 4:
+            same[find(a)] = find(b)
+    ends = collections.defaultdict(list)
+    for i, (a, b, kind, line, _) in enumerate(links):
+        if kind != 4:
+            for end, (p, q) in enumerate(((line[0], line[1]), (line[-1], line[-2]))):
+                ends[find((a, b)[end])].append((i, end, (q - p) / (np.hypot(*(q - p)) or 1)))
+    goes_on = {}
+    for meet in ends.values():
+        pairs = sorted((float(p[2] @ q[2]) + 0.3 * (kinds[p[0]] != kinds[q[0]]), k, m) for k, p in enumerate(meet) for m, q in enumerate(meet[:k]) if p[0] != q[0])
+        taken = set()
+        for turn, k, m in pairs:
+            if turn < -0.85 and k not in taken and m not in taken:
+                taken |= {k, m}
+                goes_on[meet[k][:2]], goes_on[meet[m][:2]] = meet[m][:2], meet[k][:2]
+
+    level, bridge = floor.copy(), np.zeros(len(at), bool)
+    known, done = np.zeros(len(at), bool), set()
+    looked = [any(tops[k] for k in range(starts[i], starts[i + 1])) for i in range(len(links))]
+    for i in range(len(links)):
+        if i in done or kinds[i] == 4 or not looked[i]:
+            continue
+        # Back to where it begins, and then to its end.
+        road, end, seen = i, 0, {i}
+        while (road, end) in goes_on and goes_on[road, end][0] not in seen and looked[goes_on[road, end][0]]:
+            road, end = goes_on[road, end][0], 1 - goes_on[road, end][1]
+            seen.add(road)
+        way, inside = [], set()
+        while road not in inside and road not in done:
+            inside.add(road)
+            own = list(range(starts[road], starts[road + 1]))
+            way += own if end == 0 else own[::-1]
+            if (road, 1 - end) not in goes_on or not looked[goes_on[road, 1 - end][0]]:
+                break
+            road, end = goes_on[road, 1 - end]
+        done |= inside
+        way = np.array(way)
+        some = np.flatnonzero([bool(tops[k]) for k in way])
+        # The survey ends at the rim of the county. Where nothing was seen for longer than a road can pass under a deck, it lies as drawn.
+        for part in np.split(some, np.flatnonzero(np.diff(some) > UNDER) + 1):
+            if len(part) < 3:
+                continue
+            here = way[part[0]:part[-1] + 1]
+            k, zs, on = map(np.array, zip(*one_road([tops[k] for k in here])))
+            here = here[k[0]:k[-1] + 1]
+            every = np.arange(k[0], k[-1] + 1)
+            z_ = np.interp(every, k, zs)
+            # A place that was passed over lies on a bridge if those before and after it do.
+            on_ = on[np.searchsorted(k, every, "right") - 1] & on[np.searchsorted(k, every)]
+            level[here] = nd.gaussian_filter1d(nd.median_filter(z_, 5, mode="nearest"), 1.2, mode="nearest")
+            bridge[here], known[here] = on_, True
+        # Beyond a section's end the road comes down to the drawn ground over a hundred metres.
+        far, near_ = nd.distance_transform_edt(~known[way], return_indices=True) if known[way].any() else (None, None)
+        if far is not None:
+            over = level[way] - floor[way]
+            level[way] = floor[way] + np.where(known[way], over, over[near_[0]] * np.clip(1 - far / 10, 0, 1))
+
+    # Where roads meet they lie level, and one that wasn't surveyed comes up to those that were.
+    def bend(i, end, z):
+        a, b = starts[i], starts[i + 1]
+        k = min(6, b - a - 1)
+        fade = 1 - np.arange(k + 1) / (k + 1)
+        own = np.arange(a, a + k + 1) if end == 0 else np.arange(b - 1, b - k - 2, -1)
+        level[own] += (z - level[own[0]]) * fade
+
+    one = np.arange(len(at))
+    for meet in ends.values():
+        at_end = lambda i, end: starts[i] if end == 0 else starts[i + 1] - 1
+        there_ = sorted((level[at_end(i, end)], i, end) for i, end, _ in meet if known[at_end(i, end)])
+        groups = []
+        for z, i, end in there_:
+            if groups and z - groups[-1][-1][0] < 2:
+                groups[-1].append((z, i, end))
+            else:
+                groups.append([(z, i, end)])
+        # Two that cross on a bridge go on beyond it, each at its own height. One that ends here belongs to the others.
+        through = [g for g in groups if len(g) > 1] or ([[g[0] for g in groups]] if groups else [])
+        for group in groups:
+            if len(group) == 1 and group[0] not in through[0]:
+                min(through, key=lambda g: abs(g[0][0] - group[0][0])).append(group[0])
+        means = [float(np.median([g[0] for g in group])) for group in through]
+        held = [[(i, end) for _, i, end in group] for group in through]
+        for i, end, _ in meet:
+            if not known[at_end(i, end)] and means:
+                own = level[at_end(i, end)]
+                held[min(range(len(means)), key=lambda k: abs(means[k] - own))].append((i, end))
+        for group, mean in zip(held, means):
+            for i, end in group:
+                bend(i, end, mean)
+                one[at_end(i, end)] = at_end(*group[0])
+
+    # No road climbs more steeply than it is built. Where the survey leaves a step it is spread to both sides, junctions as one.
+    a = np.flatnonzero((owner[1:] == owner[:-1]) & (known[1:] | known[:-1]))
+    apart = np.hypot(*(at[a + 1] - at[a]).T)
+    most = np.where(kinds[owner[a]] < 3, STEEPEST[0], STEEPEST[1]) * apart
+    p, q = one[a], one[a + 1]
+    for turn in range(4000):
+        rise = level[q] - level[p]
+        over = np.sign(rise) * np.maximum(0, np.abs(rise) - most)
+        bad = np.abs(over) > 0.02
+        if not bad.any():
+            break
+        shift = np.bincount(p[bad], over[bad], len(at)) - np.bincount(q[bad], over[bad], len(at))
+        many = np.bincount(p[bad], minlength=len(at)) + np.bincount(q[bad], minlength=len(at))
+        level += 0.5 * shift / np.maximum(1, many)
+    level = level[one]
+    print("steps spread in", turn, "turns,", int(bad.sum()), "left")
+
+    # Where a raised road reaches over a lower one, as wide as they are drawn, no bank has room: it stands on a structure there too.
+    half = np.array([8.6, 7.4, 3.9, 4.6, 0])[kinds[owner]]
+    before, after = np.maximum(np.arange(len(at)) - 1, starts[owner]), np.minimum(np.arange(len(at)) + 1, starts[owner + 1] - 1)
+    way = at[after] - at[before]
+    way /= np.maximum(1e-9, np.hypot(*way.T))[:, None]
+    high_, low_ = np.flatnonzero(big & known & (level - floor > 1.5)), np.flatnonzero(drawn & (kinds[owner] != 4))
+    pairs = scipy.spatial.cKDTree(at[high_]).sparse_distance_matrix(scipy.spatial.cKDTree(at[low_]), 20, output_type="coo_matrix")
+    a, b = high_[pairs.row], low_[pairs.col]
+    apart = at[a] - at[b]
+    aside, along = np.abs(way[b, 0] * apart[:, 1] - way[b, 1] * apart[:, 0]), np.abs((way[b] * apart).sum(1))
+    over = (owner[a] != owner[b]) & (along < 6) & (aside < half[a] + half[b] - 1) & (level[a] - level[b] > 2.5)
+    print("places over a lower road that weren't seen as decks:", int((~bridge[np.unique(a[over])]).sum()))
+    bridge[a[over]] = True
+
+    off = level - floor
+    ok = known & (kinds[owner] < 3)
+    print(int(known.sum()), "places surveyed; over the drawn ground by", np.percentile(off[ok], [1, 5, 25, 50, 75, 95, 99]).round(2), "m;", int(bridge.sum()), "places on bridges")
+    np.savez(CACHE / "rises-worked.npz", at=at, owner=owner, starts=starts, kinds=kinds, level=level, bridge=bridge, floor=floor, known=known)
+
+    # Only roads that leave the drawn ground are kept: how many streets further on, how many places, and each one's height and bridge.
+    out, last, kept, bridges = [], 0, 0, 0
+    for i in range(len(links)):
+        own = slice(starts[i], starts[i + 1])
+        if kinds[i] == 4 or not drawn[own].any() or not (bridge[own].any() or np.abs(off[own]).max() > 0.3):
+            continue
+        tenths = np.round(level[own] * 10).astype(int)
+        out += [i - last, len(tenths), *(2 * signed(int(v)) + int(b) for v, b in zip(np.diff(tenths, prepend=0), bridge[own]))]
+        last, kept = i, kept + 1
+        bridges += int((np.diff(bridge[own].astype(int), prepend=0) > 0).sum())
+    data = bytes(small(out))
+    (HERE.parent / "media/rises.bin").write_bytes(data)
+    print(kept, "roads kept,", bridges, "bridges,", len(data), "bytes")
+
+
+def seen_on_roads(at, spots, larger, degrees, scale, middle, box):
+    """What the survey of 2017 saw within five metres of each place: the place, the height, m, and whether it is a bridge's deck."""
+    kept = CACHE / "rises.npz"
+    if kept.exists():
+        got = np.load(kept)
+        return got["who"], got["z"], got["deck"]
+    tree = scipy.spatial.cKDTree(at[spots])
+    earth = 6378137
+    lon, lat = degrees(*larger.T)
+    mx, my = earth * np.radians(lon), earth * np.log(np.tan(np.pi / 4 + np.radians(lat) / 2))
+    held = {}
+
+    def touches(west, south, size):
+        if size not in held:
+            held[size] = {(int(a), int(b)) for dx in (-45, 45) for dy in (-45, 45) for a, b in np.unique(np.stack([(mx + dx) // size, (my + dy) // size], 1), axis=0)}
+        return any((a, b) in held[size] for a in (int(west // size), int(west // size) + 1) for b in (int(south // size), int(south // size) + 1))
+
+    survey = "USGS_LPC_TX_Central_B2_2017_LAS_2019"
+    found = [[] for _ in range(3)]
+    for count, (lon, lat, z, kind) in enumerate(cloud(f"lidar-sa/{survey}", survey, box, (0, 8), touches)):
+        ok = (kind == GROUND) | (kind == DECK)
+        p = np.stack([(lon[ok] - middle[1]) * scale[0], (lat[ok] - middle[0]) * scale[1]], 1)
+        d, who = tree.query(p, k=6, distance_upper_bound=ASIDE)
+        point, which = np.nonzero(np.isfinite(d))
+        found[0].append(spots[who[point, which]])
+        found[1].append(z[ok][point])
+        found[2].append(kind[ok][point] == DECK)
+        if count % 500 == 0:
+            print(count, "files,", sum(map(len, found[0])), "points", flush=True)
+    who, z, deck = map(np.concatenate, found)
+    order = np.lexsort((z, deck, who))
+    who, z, deck = who[order], z[order], deck[order]
+    np.savez(kept, who=who, z=z, deck=deck)
+    print(len(who), "points on roads,", int(deck.sum()), "of them on decks")
+    return who, z, deck
+
+
 LOOK = sys.argv.pop() if len(sys.argv) > 3 and "/" in sys.argv[-1] else ""
-STEPS = {"pittsburgh": pittsburgh, "country": country, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives}
+STEPS = {"pittsburgh": pittsburgh, "country": country, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises}
 for step in sys.argv[2:] or STEPS:
     STEPS[step]()
