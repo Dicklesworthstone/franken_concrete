@@ -426,6 +426,28 @@ Texas. The study from Washington measured several concretes, and the sites know 
 three of the others they refused more loads, for one dispatcher up to 12 times as many. So no share of refused loads
 is a forecast.
 
+## Get every load's delivery ticket
+
+A delivery ticket says what was batched, when, for whom and how long it may be used. `load tickets` works all of them out
+from what happened to each load:
+
+```sh
+fconc load tickets --input fixtures/tickets/morning.json
+fconc gym loads --seed 3 --slump-test yes --events yes > /tmp/day.json
+fconc load tickets --input /tmp/day.json
+```
+
+The first file is an invented morning with five batches. A producer's mix code, 4000-AE, changes its meaning at eight
+o'clock, so each ticket names the exact mix design by a digest; a ticket that gives only the code is refused. One load is
+turned away and driven to another site. It gets a new ticket but not a new age: its discharge ends 94 minutes after the
+water met the cement, and its ticket allows 90. Another batch is divided between two trucks.
+
+The other two commands do the same for a simulated day. Its sites refuse a load only when discharge would begin after 90
+minutes, or when the slump is off, so none begins late. Of the 58 loads that were poured, 8 ended later than that. Both
+counts are in the answer, because contracts differ in which one the limit is for.
+
+The tickets say what the events say. Nobody checks here whether those are true.
+
 ## Give the day US-sized orders
 
 The toy's orders are those of one Saudi plant, 77 cubic yards on average, because no US source was found that says how

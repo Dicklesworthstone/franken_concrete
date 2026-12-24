@@ -639,6 +639,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "verdict", "admissible", "admission_refusal", "gross_lb", "findings", "constraints",
             "supplied", "limitation",
         ],
+        "FMT-LOADEV-1" => &["schema", "world", "mixes", "loads"],
+        "FMT-LOAD-TICKETS-OUT-1" => &[
+            "scope", "input_digest", "summary", "mixes", "tickets", "without_ticket", "limitation",
+        ],
         "FMT-LOAD-RETURNS-IN-1" => &["schema", "as_of_us", "money", "opening_lots", "events"],
         "FMT-LOAD-RETURNS-OUT-1" => &[
             "scope", "input_digest", "input_digest_scope", "evaluation", "permission_to_release",
@@ -1071,6 +1075,31 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "Needs --concrete-f, and --air-f or the measured day of --plant, --day and --hours. Up to 40 F of air, --concrete-f is the concrete at the end of loading; above 90 F, it is the first reading on site, 15 minutes after batching. Between the two, no source was found.",
         )));
     }
+    if id == "FMT-LOADEV-1" {
+        fields.push(("numbers", Json::str(
+            "Whole numbers in text. Every field is there, and null where it is not known. Masses are micrograms, times microseconds, and an id is its kind, a colon and 32 hex digits, such as `load:...`. A volume is {\"thousandths\":N,\"unit\":\"yd3\"|\"m3\"}. `world` is Sim, Replay, Shadow or Real.",
+        )));
+        fields.push(("mixes", Json::str(
+            "What each of the producer's mix codes meant from `from_us` until `until_us`: {code, from_us, until_us, design}. `design` is {constituents, admixtures, specified_psi, required_average_psi, at_days, specifications}, and a material {name, class, source, mass_ug_per_yd3, moisture}, with OvenDry, Ssd or AsBatched. The mix version is the BLAKE3 digest of the design, its lists sorted by name. A code that means two designs at once refuses 230.",
+        )));
+        fields.push(("loads", Json::str(
+            "{load_id, events}, oldest first. Each event is {at_us, revolutions, event} and its own fields: Ordered {order_id, rev, customer_id, project_id}; Allocated {plant_id, truck_id, driver_id}; Batched {batch_id, scale_id, first_contact_us, components of {name, lot_id, mass_ug, moisture}}; Ticketed {ticket_id, rev, mix_version_id, mix_code, quantity, discharge_limit, e_ticket_ref}; WaterAdded {mass_ug, requested_by, initials}; AdmixtureAdded, which has a lot_id too; Sampled {sample_id}; Tested {property, value, unit, sample_id}; Discharged {quantity}; Rejected {reason}; Returned {mass_ug, reason_code, disposition}; Split {children of {load_id, mass_ug}}; and Departed, Arrived, PourStarted and Washed, which have none. `revolutions` counts the drum's turns since first contact.",
+        )));
+        fields.push(("discharge_limit", Json::str(
+            "{source, source_id, edition, edition_id, valid_from_us, valid_until_us, clock, limit_min, limit_revolutions}. `source` is Purchaser, ProducerSet, or Specification with its source_id; `clock` is FirstContact, Departed, Arrived or PourStarted; `edition` is a dated edition of ASTM C94, such as C94-21. Without a limit or an edition it refuses 102: no limit is assumed.",
+        )));
+    }
+    if id == "FMT-LOAD-TICKETS-OUT-1" {
+        fields.push(("tickets", Json::str(
+            "{digest, design_ug, at_discharge_start, at_discharge_end, ticket}. `ticket` is a FMT-TICKET-1 document, `digest` its BLAKE3 digest, and `supersedes` in a later revision the digest of the one before. Each `at_...` is null until it happened, and then {age_us, within_limit} with remaining_us and remaining_revolutions, or with refusal and why. `within_limit` is null, and the load counts as unchecked, when the limit could not be compared: a reading such as the drum's turns was missing, or the term was not in force then. `design_ug` is what the design gives for the stated volume, beside the ticket's `mass_ug` from the scale; no tolerance is applied. The age counts from the batch's first contact of water and cement, also after a split, a new ticket or another order.",
+        )));
+        fields.push(("without_ticket", Json::str(
+            "The loads that never got a ticket. A load that was split before its ticket is one of them.",
+        )));
+        fields.push(("returned", Json::str(
+            "In `summary`: `returned_ug` is every return of every load, also of loads without a ticket. `given_to_another_order_ug` is the part of it that was given to another order.",
+        )));
+    }
     if id == "FMT-GYM-COMPARE-OUT-1" {
         fields.push(("means", Json::str(
             "Cents a day. mean_difference, interval_95 and deviation are of second minus first on the same days. The interval is 1.96 standard errors each way, and null below 30 days.",
@@ -1133,7 +1162,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
 /// Fields that a document has only in some cases, all of a case's fields together: (when, fields).
 fn conditional_fields(id: &str) -> &'static [(&'static str, &'static [&'static str])] {
     match id {
-        "FMT-GYM-LOADS-OUT-1" => &[("--hours names a file", &["input_digest"])],
+        "FMT-GYM-LOADS-OUT-1" => &[("--hours names a file", &["input_digest"]), ("--events yes", &["load_events"])],
         "FMT-MIX-SOLVE-OUT-1" => &[
             ("the least cost is proved (solve_status VerifiedOptimal)", &["minimum_cost_usd", "certificate"]),
             (

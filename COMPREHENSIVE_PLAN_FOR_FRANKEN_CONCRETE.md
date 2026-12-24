@@ -1557,6 +1557,21 @@ and the other conduct types this stream names (`TermSource`, `ClockAnchor`, `Rej
 `fconc-world::rmx` (IR-28 G04). `ReturnDisposition` is what happened to returned concrete. It is neither the gym's
 `ReceiptDisposition` nor P3C's `LoadDisposition`, which is an acceptance outcome.
 
+**Built** (`fconc-wire::{records, tickets}`; `fconc load tickets`). A `FMT-LOADEV-1` document holds loads and the
+dated
+meaning of each mix code, and the tickets are computed from it, so they can't say anything else. A ticket that names
+no
+mix version, or another one than its code meant or its batch held, refuses 229. A code with two designs at once
+refuses
+230. `fconc gym loads --events yes` writes a simulated day in this form. Four things differ from the sketch above. The
+events also have `AdmixtureAdded` and `Tested`, because the ticket has fields for them. `Batched` names each material
+as
+the design does, and `Split` says what mass each part got. `Ticketed` states the volume and the producer's code. The
+types for reasons and dispositions stand in `fconc-wire::records`, except `ReturnReason`, which `fconc-core` has. A
+late discharge is reported on its ticket and not refused, since it happened. A load that a site refused can't be
+split,
+and concrete can't go into a new batch of the same file: no ticket could say so yet.
+
 ### 9.6 Entity resolution and dating
 
 - **Operational.** Exact keys join within one tenant system; across systems (E364) an `IdLink` needs evidence and
@@ -15872,6 +15887,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
   library
   could write and read an archive, and no command used it. `check-certificates` now takes the 100 certificates through
   both and replays them from the restored ledger. Still to do: a second host, a restored key and an FA frontier.
+- **Every load can have its delivery ticket** (`fconc load tickets`; BD-007). FMT-LOADEV-1 and FMT-TICKET-1 have every
+  field of §9.5, and the simulated day writes its loads in that form. Tenant exports (`fconc ticket ingest`), numbers
+  of
+  electronic tickets from a real system and the links between systems (§9.6) are not in it.
 - **`fconc-verify` rebuilds a ledger itself** (GATE-LEDGER-01). Its command `ledger` had called the code that writes
   the
   store. It now reads a store or a backup file from the written format alone, and `check-ledger` and `check-crash` use

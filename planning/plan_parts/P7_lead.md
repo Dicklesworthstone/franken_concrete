@@ -605,6 +605,9 @@ connects something the plan already promises, or keeps evidence that cannot be c
 - **A ledger can be backed up and restored** (`fconc ledger backup`, `fconc ledger restore`; FX-RESTORE-01). The library
   could write and read an archive, and no command used it. `check-certificates` now takes the 100 certificates through
   both and replays them from the restored ledger. Still to do: a second host, a restored key and an FA frontier.
+- **Every load can have its delivery ticket** (`fconc load tickets`; BD-007). FMT-LOADEV-1 and FMT-TICKET-1 have every
+  field of §9.5, and the simulated day writes its loads in that form. Tenant exports (`fconc ticket ingest`), numbers of
+  electronic tickets from a real system and the links between systems (§9.6) are not in it.
 - **`fconc-verify` rebuilds a ledger itself** (GATE-LEDGER-01). Its command `ledger` had called the code that writes the
   store. It now reads a store or a backup file from the written format alone, and `check-ledger` and `check-crash` use
   that reader instead of a private one in `xtask`. What is left of the gate at M0 is the second machine type.

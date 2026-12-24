@@ -160,6 +160,15 @@ returns 101. Missing operative terms or an actual discharge overrun return 102. 
 The command reports separate physical and ticket ages and a remaining margin for each stated limit.
 It cannot authorize a load release, verify a waiver or authenticate a source.
 
+### Delivery tickets (BD-007)
+
+`fconc load tickets --input PATH` reads what happened to simulated loads (`FMT-LOADEV-1`, or a saved answer of
+`fconc gym loads --events yes`) and works out every delivery ticket. Each comes as a complete `FMT-TICKET-1` with its
+digest, and with its age and what was left of its discharge term when discharge began and when it ended. `summary` counts
+both, because contracts differ in which of the two the limit is for. `mixes` gives the version that each mix code meant
+and when, and `without_ticket` the loads that never got one. `fconc-wire`'s contract has the rules and the refusals.
+Another world than Sim refuses 320. The answer says what the events say; it releases, bills and accepts nothing.
+
 
 ### In-place core calculations
 
@@ -1313,6 +1322,9 @@ strings both ways.
   `ready` is the second when its crew can begin. In a view it is false until then. The event `ready` marks a site that
   was late.
   Without the option nothing changes.
+- `--events yes` adds `load_events` to `gym loads`: what happened to each load as `FMT-LOADEV-1`, which `load tickets`
+  reads. Its purchasers state the day's own limit, 90 minutes from first contact. It has no drum turns, because the day
+  does not count them while a truck loads. Without the option nothing changes.
 - An unknown dispatcher or ground, a missing option or a count out of range is a usage error (exit 2). A number that is
   not a canonical decimal refuses 172 or 175 (exit 3).
 

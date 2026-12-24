@@ -11,7 +11,7 @@
 //! `--late-sites yes` a site is not always ready at the ordered time (plan §44.10, BD-099).
 
 use super::plants::{field, items, text};
-use super::{CliError, Options, options, weather};
+use super::{CliError, Options, options, tickets, weather};
 use fconc_core::gaterec::json::Json;
 use fconc_core::units::parse_exact_integer;
 use fconc_wire::output::JsonDocument;
@@ -377,6 +377,7 @@ const LOAD_OPTIONS: &[&str] = &[
     "slump-test",
     "late-sites",
     "orders",
+    "events",
 ];
 
 /// The concrete of every load of one day: `fconc gym loads`.
@@ -409,6 +410,7 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
     if map.tests && (setting.rpm, setting.retarder) != (4, false) {
         return Err(CliError::usage("--slump-test yes goes with 4 drum turns a minute and no retarder"));
     }
+    let events = yes(opts.optional("events"), "--events")?;
     let game = play_day(map.day(seed), dispatcher(name)?().as_mut())
         .expect("a built-in dispatcher gives only actions that the rules allow");
     let day = read_loads(game.day(), game.log(), &setting);
@@ -504,6 +506,9 @@ pub(super) fn loads(args: &[String]) -> Result<VerbOutput, CliError> {
     ];
     if let Some((_, _, day)) = &measured {
         output.push(("input_digest", Json::Str(day.digest.to_hex())));
+    }
+    if events {
+        output.push(("load_events", tickets::events(game.day(), game.log(), &day)?.to_json()));
     }
     Ok(VerbOutput::GymLoads(JsonDocument(Json::obj(output))))
 }

@@ -172,7 +172,7 @@ fix_source = "plan:5513"
 [[refusal]]
 code = "FCONC-REF-102"
 crate = "fconc-core"
-forwarded_by = ["fconc-cli"]
+forwarded_by = ["fconc-wire", "fconc-cli"]
 name = "DischargeTermUnmet"
 meaning = "missing or unpinned term; late discharge without waiver (absorbs 133); exit 3"
 section = "§19.13"
@@ -1580,6 +1580,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-229"
+crate = "fconc-wire"
 name = "MixVersionMissing"
 meaning = "on a ticket; exit 3"
 section = "§11.6"
@@ -1591,6 +1592,7 @@ fix_source = "plan:1608"
 
 [[refusal]]
 code = "FCONC-REF-230"
+crate = "fconc-wire"
 name = "AliasOverwrite"
 meaning = "exit 3"
 section = "§11.6"
@@ -1603,7 +1605,7 @@ fix_source = "authored:2026-11-29"
 [[refusal]]
 code = "FCONC-REF-231"
 crate = "fconc-core"
-forwarded_by = ["fconc-ledger", "fconc-cli"]
+forwarded_by = ["fconc-ledger", "fconc-wire", "fconc-cli"]
 name = "IdReuse"
 meaning = "exit 3"
 section = "§11.6"

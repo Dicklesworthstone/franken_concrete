@@ -34,6 +34,7 @@ mod plants;
 mod preledger;
 mod readymix;
 mod terminals;
+mod tickets;
 mod trends;
 mod twin;
 mod weather;
@@ -1011,6 +1012,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::LoadAdjust => adjustment::run(args)?,
         Verb::LoadLimits => load_limits::run(args)?,
         Verb::LoadReturns => load_returns::run(args)?,
+        Verb::LoadTickets => tickets::run(args)?,
         Verb::DriverClocks => driver_clocks::run(args)?,
         Verb::QualityFcr => quality_fcr(args)?,
         Verb::QualityEvaluate => quality_evaluate(args)?,

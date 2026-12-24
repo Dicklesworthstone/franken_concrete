@@ -1879,6 +1879,10 @@ smaller orders, in 10-yard trucks: the better dispatcher stays ahead, by $11,167
   check-ledger` and `check-crash` use it in place of the copy that `xtask` had. Both readers must agree on 2,000 seeded
   journals, on what is stored of them, on the breaks planted there and on every store of a killed writer. The same
   author wrote both. `tools/readme_examples.py` now runs the README's `fconc-verify` commands too.
+- `fconc load tickets` works out every delivery ticket from what happened to the loads, and `fconc gym loads --events yes`
+  writes that down for a simulated day. A ticket now has every field that plan §9.5 asks for; before, two types with a
+  third of them existed and no command used them. A ticket that names only a mix code is refused, and a load's age
+  outlives a new ticket, a split and another order.
 - Claims are records now (`fconc_core::claim_record`), with an id over their bytes, an adoption that adds no evidence and
   a check against a pinned source. For all 91 plants that reported kiln CO₂ for 2023, EPA's workbook agrees with EPA's
   interface to within a gram, and `twin plants --id` shows it. IRS Notice 2026-50 goes through the same check.

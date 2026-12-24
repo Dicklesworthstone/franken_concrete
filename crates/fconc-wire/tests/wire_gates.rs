@@ -192,7 +192,8 @@ fn gate_fq_mass_01_and_suite_conf_01_fc_side() {
 fn fresh_eyes_regression_guards_for_wire_agg_exchange_fa_and_records() {
     use fconc_wire::decode::{parse_exact_i64, parse_exact_u64};
     use fconc_wire::fa_intent::{FaFailureKind, FaOutcome, IdemKey};
-    use fconc_wire::records::DeliveryTicket;
+    use fconc_wire::records::LoadBook;
+    use fconc_wire::tickets::{DeliveryTicket, project};
     use fconc_core::time::Span;
 
     // 1. SeamMass::split_equal uses balanced Hamilton apportionment (4 ug / 10 -> [1,1,1,1,0,0,0,0,0,0], never [0,..,4]).
@@ -281,25 +282,16 @@ fn fresh_eyes_regression_guards_for_wire_agg_exchange_fa_and_records() {
     assert!(FaOutcome::verify_retryable_json(&neg_retry.to_json().encode()).is_err());
 
     // 6. DeliveryTicket rejects extra keys, non-positive mass, and reversed lifecycle clocks.
-    let good_t = DeliveryTicket {
-        ticket_id: "ticket:001".to_owned(),
-        rev: 1,
-        supersedes: None,
-        load_genealogy: vec!["load:1".to_owned()],
-        mass_ug: 1_000,
-        first_contact_us: 100,
-        departed_us: Some(200),
-        arrived_us: Some(300),
-        discharged_us: Some(400),
-        revolutions: 10,
-        e_ticket_ref: None,
-        source_digest: hash_bytes(b"src"),
-    };
+    let morning = LoadBook::decode_json(include_str!("../../../fixtures/tickets/morning.json")).unwrap();
+    let mut good_t = project(&morning).unwrap().tickets.remove(0).ticket;
+    good_t.mass_ug = 1_000;
     let good_json = good_t.to_json().encode();
     assert!(DeliveryTicket::decode_json(&good_json).is_ok());
     assert!(DeliveryTicket::decode_json(&good_json.replace("\"rev\":\"1\"", "\"rev\":\"1\",\"extra\":1")).is_err());
     assert!(DeliveryTicket::decode_json(&good_json.replace("\"mass_ug\":\"1000\"", "\"mass_ug\":\"0\"")).is_err());
-    assert!(DeliveryTicket::decode_json(&good_json.replace("\"arrived_us\":\"300\"", "\"arrived_us\":\"150\"")).is_err());
+    let arrived = format!("\"arrive_site_us\":\"{}\"", good_t.arrived.unwrap().0);
+    assert!(good_json.contains(&arrived));
+    assert!(DeliveryTicket::decode_json(&good_json.replace(&arrived, "\"arrive_site_us\":\"150\"")).is_err());
 
     // 7. AggCustodyReceipt rejects nested mass_lb, wrong kind, and invalid wet moisture >= 1 (570).
     let receipt = AggCustodyReceipt {

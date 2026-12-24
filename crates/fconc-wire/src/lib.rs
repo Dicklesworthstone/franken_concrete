@@ -15,6 +15,7 @@ pub mod forecast;
 pub mod output;
 pub mod quality;
 pub mod records;
+pub mod tickets;
 #[rustfmt::skip]
 pub mod verbs;
 

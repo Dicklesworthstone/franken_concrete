@@ -1,0 +1,901 @@
+{
+ "schema": "FMT-LOADEV-1",
+ "world": "Sim",
+ "mixes": [
+  {
+   "code": "4000-AE",
+   "from_us": "1781352000000000",
+   "until_us": "1781355600000000",
+   "design": {
+    "constituents": [
+     {
+      "name": "cement",
+      "class": "ASTM C595 Type IL",
+      "source": "example plant A",
+      "mass_ug_per_yd3": "235868032400",
+      "moisture": "OvenDry"
+     },
+     {
+      "name": "sand",
+      "class": "ASTM C33 fine aggregate",
+      "source": null,
+      "mass_ug_per_yd3": "566990462500",
+      "moisture": "Ssd"
+     },
+     {
+      "name": "stone",
+      "class": "ASTM C33 No. 57",
+      "source": null,
+      "mass_ug_per_yd3": "816466266000",
+      "moisture": "Ssd"
+     },
+     {
+      "name": "water",
+      "class": "ASTM C1602",
+      "source": null,
+      "mass_ug_per_yd3": "120201978050",
+      "moisture": "AsBatched"
+     }
+    ],
+    "admixtures": [
+     {
+      "name": "air entrainer",
+      "class": "ASTM C260",
+      "source": null,
+      "mass_ug_per_yd3": "113398092",
+      "moisture": "AsBatched"
+     }
+    ],
+    "specified_psi": "4000",
+    "required_average_psi": "5200",
+    "at_days": "28",
+    "specifications": [
+     "ACI PRC-211.1-22",
+     "ASTM C94-21"
+    ]
+   }
+  },
+  {
+   "code": "4000-AE",
+   "from_us": "1781355600000000",
+   "until_us": "1781413200000000",
+   "design": {
+    "constituents": [
+     {
+      "name": "cement",
+      "class": "ASTM C595 Type IL",
+      "source": "example plant A",
+      "mass_ug_per_yd3": "165107622680",
+      "moisture": "OvenDry"
+     },
+     {
+      "name": "sand",
+      "class": "ASTM C33 fine aggregate",
+      "source": null,
+      "mass_ug_per_yd3": "560186576950",
+      "moisture": "Ssd"
+     },
+     {
+      "name": "slag cement",
+      "class": "ASTM C989 grade 100",
+      "source": null,
+      "mass_ug_per_yd3": "70760409720",
+      "moisture": "OvenDry"
+     },
+     {
+      "name": "stone",
+      "class": "ASTM C33 No. 57",
+      "source": null,
+      "mass_ug_per_yd3": "816466266000",
+      "moisture": "Ssd"
+     },
+     {
+      "name": "water",
+      "class": "ASTM C1602",
+      "source": null,
+      "mass_ug_per_yd3": "120201978050",
+      "moisture": "AsBatched"
+     }
+    ],
+    "admixtures": [
+     {
+      "name": "air entrainer",
+      "class": "ASTM C260",
+      "source": null,
+      "mass_ug_per_yd3": "113398092",
+      "moisture": "AsBatched"
+     }
+    ],
+    "specified_psi": "4000",
+    "required_average_psi": "5200",
+    "at_days": "28",
+    "specifications": [
+     "ACI PRC-211.1-22",
+     "ASTM C94-21"
+    ]
+   }
+  }
+ ],
+ "loads": [
+  {
+   "load_id": "load:0000000000000001000000000000001c",
+   "events": [
+    {
+     "at_us": "1781348400000000",
+     "revolutions": null,
+     "event": "Ordered",
+     "order_id": "order:00000000000000010000000000000015",
+     "rev": "1",
+     "customer_id": "customer:00000000000000010000000000000013",
+     "project_id": null
+    },
+    {
+     "at_us": "1781352300000000",
+     "revolutions": null,
+     "event": "Allocated",
+     "plant_id": "plant:00000000000000010000000000000001",
+     "truck_id": "truck:00000000000000010000000000000002",
+     "driver_id": "driver:00000000000000010000000000000006"
+    },
+    {
+     "at_us": "1781352720000000",
+     "revolutions": "0",
+     "event": "Batched",
+     "batch_id": "batch:0000000000000001000000000000001a",
+     "scale_id": "scale 1",
+     "first_contact_us": "1781352600000000",
+     "components": [
+      {
+       "name": "cement",
+       "lot_id": "lot:0000000000000001000000000000000a",
+       "mass_ug": "1892605091978",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "sand",
+       "lot_id": "lot:0000000000000001000000000000000b",
+       "mass_ug": "4522315928900",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "stone",
+       "lot_id": "lot:0000000000000001000000000000000d",
+       "mass_ug": "6551325318384",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "water",
+       "lot_id": "lot:0000000000000001000000000000000e",
+       "mass_ug": "958730976927",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "air entrainer",
+       "lot_id": "lot:0000000000000001000000000000000f",
+       "mass_ug": "909906290",
+       "moisture": "AsBatched"
+      }
+     ]
+    },
+    {
+     "at_us": "1781352840000000",
+     "revolutions": "80",
+     "event": "Ticketed",
+     "ticket_id": "ticket:0000000000000001000000000000001b",
+     "rev": "1",
+     "mix_version_id": "4c33ef6a70ab72b45b272c0216044229f3fb401a83366a2fd310814dd3228db9",
+     "mix_code": "4000-AE",
+     "quantity": {
+      "thousandths": "8000",
+      "unit": "yd3"
+     },
+     "discharge_limit": {
+      "source": "Purchaser",
+      "source_id": null,
+      "edition": "C94-21",
+      "edition_id": "rule-edition:00000000000000010000000000000011",
+      "valid_from_us": "1781326800000000",
+      "valid_until_us": "1781413200000000",
+      "clock": "FirstContact",
+      "limit_min": "90",
+      "limit_revolutions": null
+     },
+     "e_ticket_ref": "E-1001"
+    },
+    {
+     "at_us": "1781352960000000",
+     "revolutions": "90",
+     "event": "Departed"
+    },
+    {
+     "at_us": "1781354460000000",
+     "revolutions": "140",
+     "event": "Arrived"
+    },
+    {
+     "at_us": "1781354640000000",
+     "revolutions": "150",
+     "event": "Tested",
+     "property": "Slump",
+     "value": "70000",
+     "unit": "um",
+     "sample_id": "sample:00000000000000010000000000000019"
+    },
+    {
+     "at_us": "1781354760000000",
+     "revolutions": "152",
+     "event": "WaterAdded",
+     "mass_ug": "30299970316",
+     "requested_by": "site foreman",
+     "initials": "R.K."
+    },
+    {
+     "at_us": "1781354760000000",
+     "revolutions": "152",
+     "event": "Sampled",
+     "sample_id": "sample:00000000000000010000000000000019"
+    },
+    {
+     "at_us": "1781355000000000",
+     "revolutions": "212",
+     "event": "Tested",
+     "property": "Slump",
+     "value": "100000",
+     "unit": "um",
+     "sample_id": null
+    },
+    {
+     "at_us": "1781355120000000",
+     "revolutions": "215",
+     "event": "PourStarted"
+    },
+    {
+     "at_us": "1781356140000000",
+     "revolutions": "260",
+     "event": "Discharged",
+     "quantity": {
+      "thousandths": "8000",
+      "unit": "yd3"
+     }
+    },
+    {
+     "at_us": "1781356800000000",
+     "revolutions": null,
+     "event": "Washed"
+    }
+   ]
+  },
+  {
+   "load_id": "load:0000000000000001000000000000001f",
+   "events": [
+    {
+     "at_us": "1781349000000000",
+     "revolutions": null,
+     "event": "Ordered",
+     "order_id": "order:00000000000000010000000000000016",
+     "rev": "1",
+     "customer_id": "customer:00000000000000010000000000000014",
+     "project_id": null
+    },
+    {
+     "at_us": "1781355720000000",
+     "revolutions": null,
+     "event": "Allocated",
+     "plant_id": "plant:00000000000000010000000000000001",
+     "truck_id": "truck:00000000000000010000000000000003",
+     "driver_id": "driver:00000000000000010000000000000007"
+    },
+    {
+     "at_us": "1781355960000000",
+     "revolutions": "0",
+     "event": "Batched",
+     "batch_id": "batch:0000000000000001000000000000001d",
+     "scale_id": "scale 1",
+     "first_contact_us": "1781355840000000",
+     "components": [
+      {
+       "name": "cement",
+       "lot_id": "lot:0000000000000001000000000000000a",
+       "mass_ug": "1482996666912",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "sand",
+       "lot_id": "lot:0000000000000001000000000000000b",
+       "mass_ug": "5051762550935",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "slag cement",
+       "lot_id": "lot:0000000000000001000000000000000c",
+       "mass_ug": "635570000105",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "stone",
+       "lot_id": "lot:0000000000000001000000000000000d",
+       "mass_ug": "7362892786788",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "water",
+       "lot_id": "lot:0000000000000001000000000000000e",
+       "mass_ug": "1079654166845",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "air entrainer",
+       "lot_id": "lot:0000000000000001000000000000000f",
+       "mass_ug": "1022623994",
+       "moisture": "AsBatched"
+      }
+     ]
+    },
+    {
+     "at_us": "1781356080000000",
+     "revolutions": "75",
+     "event": "Ticketed",
+     "ticket_id": "ticket:0000000000000001000000000000001e",
+     "rev": "1",
+     "mix_version_id": "adce0b07afb8fab89964b825b122be613671c4f537a13a99ffc3383c5669ce2c",
+     "mix_code": "4000-AE",
+     "quantity": {
+      "thousandths": "9000",
+      "unit": "yd3"
+     },
+     "discharge_limit": {
+      "source": "Specification",
+      "source_id": "source:00000000000000010000000000000012",
+      "edition": "C94-21",
+      "edition_id": "rule-edition:00000000000000010000000000000011",
+      "valid_from_us": "1781326800000000",
+      "valid_until_us": "1781413200000000",
+      "clock": "Departed",
+      "limit_min": "60",
+      "limit_revolutions": "250"
+     },
+     "e_ticket_ref": null
+    },
+    {
+     "at_us": "1781356200000000",
+     "revolutions": "85",
+     "event": "Departed"
+    },
+    {
+     "at_us": "1781357700000000",
+     "revolutions": "145",
+     "event": "Arrived"
+    },
+    {
+     "at_us": "1781357880000000",
+     "revolutions": "150",
+     "event": "AdmixtureAdded",
+     "lot_id": "lot:00000000000000010000000000000010",
+     "mass_ug": "680388555",
+     "requested_by": "dispatcher",
+     "initials": null
+    },
+    {
+     "at_us": "1781358300000000",
+     "revolutions": "220",
+     "event": "PourStarted"
+    },
+    {
+     "at_us": "1781359500000000",
+     "revolutions": "280",
+     "event": "Discharged",
+     "quantity": {
+      "thousandths": "9000",
+      "unit": "yd3"
+     }
+    },
+    {
+     "at_us": "1781359920000000",
+     "revolutions": null,
+     "event": "Washed"
+    }
+   ]
+  },
+  {
+   "load_id": "load:00000000000000010000000000000023",
+   "events": [
+    {
+     "at_us": "1781349600000000",
+     "revolutions": null,
+     "event": "Ordered",
+     "order_id": "order:00000000000000010000000000000017",
+     "rev": "1",
+     "customer_id": "customer:00000000000000010000000000000013",
+     "project_id": null
+    },
+    {
+     "at_us": "1781356800000000",
+     "revolutions": null,
+     "event": "Allocated",
+     "plant_id": "plant:00000000000000010000000000000001",
+     "truck_id": "truck:00000000000000010000000000000004",
+     "driver_id": "driver:00000000000000010000000000000008"
+    },
+    {
+     "at_us": "1781357160000000",
+     "revolutions": "0",
+     "event": "Batched",
+     "batch_id": "batch:00000000000000010000000000000020",
+     "scale_id": "scale 1",
+     "first_contact_us": "1781357040000000",
+     "components": [
+      {
+       "name": "cement",
+       "lot_id": "lot:0000000000000001000000000000000a",
+       "mass_ug": "1322181842421",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "sand",
+       "lot_id": "lot:0000000000000001000000000000000b",
+       "mass_ug": "4477011122984",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "slag cement",
+       "lot_id": "lot:0000000000000001000000000000000c",
+       "mass_ug": "566649361038",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "stone",
+       "lot_id": "lot:0000000000000001000000000000000d",
+       "mass_ug": "6525198397872",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "water",
+       "lot_id": "lot:0000000000000001000000000000000e",
+       "mass_ug": "962577440224",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "air entrainer",
+       "lot_id": "lot:0000000000000001000000000000000f",
+       "mass_ug": "906277551",
+       "moisture": "AsBatched"
+      }
+     ]
+    },
+    {
+     "at_us": "1781357280000000",
+     "revolutions": "80",
+     "event": "Ticketed",
+     "ticket_id": "ticket:00000000000000010000000000000021",
+     "rev": "1",
+     "mix_version_id": "adce0b07afb8fab89964b825b122be613671c4f537a13a99ffc3383c5669ce2c",
+     "mix_code": "4000-AE",
+     "quantity": {
+      "thousandths": "8000",
+      "unit": "yd3"
+     },
+     "discharge_limit": {
+      "source": "Purchaser",
+      "source_id": null,
+      "edition": "C94-21",
+      "edition_id": "rule-edition:00000000000000010000000000000011",
+      "valid_from_us": "1781326800000000",
+      "valid_until_us": "1781413200000000",
+      "clock": "FirstContact",
+      "limit_min": "90",
+      "limit_revolutions": null
+     },
+     "e_ticket_ref": null
+    },
+    {
+     "at_us": "1781357400000000",
+     "revolutions": "90",
+     "event": "Departed"
+    },
+    {
+     "at_us": "1781358720000000",
+     "revolutions": "130",
+     "event": "Arrived"
+    },
+    {
+     "at_us": "1781358900000000",
+     "revolutions": "140",
+     "event": "Tested",
+     "property": "Slump",
+     "value": "165000",
+     "unit": "um",
+     "sample_id": null
+    },
+    {
+     "at_us": "1781358960000000",
+     "revolutions": "140",
+     "event": "Rejected",
+     "reason": {
+      "code": "FreshPropertyOutOfSpec",
+      "property": "Slump",
+      "sample_id": null
+     }
+    },
+    {
+     "at_us": "1781359080000000",
+     "revolutions": "140",
+     "event": "Returned",
+     "mass_ug": "13854524442090",
+     "reason_code": "SiteRejected",
+     "disposition": {
+      "code": "Reassign",
+      "order_id": "order:00000000000000010000000000000018"
+     }
+    },
+    {
+     "at_us": "1781359080000000",
+     "revolutions": null,
+     "event": "Ordered",
+     "order_id": "order:00000000000000010000000000000018",
+     "rev": "1",
+     "customer_id": "customer:00000000000000010000000000000014",
+     "project_id": null
+    },
+    {
+     "at_us": "1781359200000000",
+     "revolutions": "141",
+     "event": "Ticketed",
+     "ticket_id": "ticket:00000000000000010000000000000022",
+     "rev": "2",
+     "mix_version_id": "adce0b07afb8fab89964b825b122be613671c4f537a13a99ffc3383c5669ce2c",
+     "mix_code": "4000-AE",
+     "quantity": {
+      "thousandths": "8000",
+      "unit": "yd3"
+     },
+     "discharge_limit": {
+      "source": "Purchaser",
+      "source_id": null,
+      "edition": "C94-21",
+      "edition_id": "rule-edition:00000000000000010000000000000011",
+      "valid_from_us": "1781326800000000",
+      "valid_until_us": "1781413200000000",
+      "clock": "FirstContact",
+      "limit_min": "90",
+      "limit_revolutions": null
+     },
+     "e_ticket_ref": null
+    },
+    {
+     "at_us": "1781359260000000",
+     "revolutions": "142",
+     "event": "Departed"
+    },
+    {
+     "at_us": "1781360700000000",
+     "revolutions": "180",
+     "event": "Arrived"
+    },
+    {
+     "at_us": "1781361600000000",
+     "revolutions": "200",
+     "event": "PourStarted"
+    },
+    {
+     "at_us": "1781362680000000",
+     "revolutions": "240",
+     "event": "Discharged",
+     "quantity": {
+      "thousandths": "7500",
+      "unit": "yd3"
+     }
+    },
+    {
+     "at_us": "1781363100000000",
+     "revolutions": "240",
+     "event": "Returned",
+     "mass_ug": "865907777630",
+     "reason_code": "Leftover",
+     "disposition": {
+      "code": "AggregateReclaim"
+     }
+    },
+    {
+     "at_us": "1781364000000000",
+     "revolutions": null,
+     "event": "Washed"
+    }
+   ]
+  },
+  {
+   "load_id": "load:00000000000000010000000000000027",
+   "events": [
+    {
+     "at_us": "1781350200000000",
+     "revolutions": null,
+     "event": "Ordered",
+     "order_id": "order:00000000000000010000000000000016",
+     "rev": "2",
+     "customer_id": "customer:00000000000000010000000000000014",
+     "project_id": null
+    },
+    {
+     "at_us": "1781361000000000",
+     "revolutions": null,
+     "event": "Allocated",
+     "plant_id": "plant:00000000000000010000000000000001",
+     "truck_id": "truck:00000000000000010000000000000005",
+     "driver_id": "driver:00000000000000010000000000000009"
+    },
+    {
+     "at_us": "1781361240000000",
+     "revolutions": "0",
+     "event": "Batched",
+     "batch_id": "batch:00000000000000010000000000000024",
+     "scale_id": "scale 1",
+     "first_contact_us": "1781361120000000",
+     "components": [
+      {
+       "name": "cement",
+       "lot_id": "lot:0000000000000001000000000000000a",
+       "mass_ug": "1651076226800",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "sand",
+       "lot_id": "lot:0000000000000001000000000000000b",
+       "mass_ug": "5601865769500",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "slag cement",
+       "lot_id": "lot:0000000000000001000000000000000c",
+       "mass_ug": "707604097200",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "stone",
+       "lot_id": "lot:0000000000000001000000000000000d",
+       "mass_ug": "8164662660000",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "water",
+       "lot_id": "lot:0000000000000001000000000000000e",
+       "mass_ug": "1202019780500",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "air entrainer",
+       "lot_id": "lot:0000000000000001000000000000000f",
+       "mass_ug": "1133980920",
+       "moisture": "AsBatched"
+      }
+     ]
+    },
+    {
+     "at_us": "1781361360000000",
+     "revolutions": "20",
+     "event": "Split",
+     "children": [
+      {
+       "load_id": "load:00000000000000010000000000000025",
+       "mass_ug": "10397017508952"
+      },
+      {
+       "load_id": "load:00000000000000010000000000000026",
+       "mass_ug": "6931345005968"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "load_id": "load:00000000000000010000000000000025",
+   "events": [
+    {
+     "at_us": "1781361360000000",
+     "revolutions": null,
+     "event": "Ordered",
+     "order_id": "order:00000000000000010000000000000016",
+     "rev": "2",
+     "customer_id": "customer:00000000000000010000000000000014",
+     "project_id": null
+    },
+    {
+     "at_us": "1781361420000000",
+     "revolutions": null,
+     "event": "Allocated",
+     "plant_id": "plant:00000000000000010000000000000001",
+     "truck_id": "truck:00000000000000010000000000000005",
+     "driver_id": "driver:00000000000000010000000000000009"
+    },
+    {
+     "at_us": "1781361480000000",
+     "revolutions": "40",
+     "event": "Ticketed",
+     "ticket_id": "ticket:00000000000000010000000000000028",
+     "rev": "1",
+     "mix_version_id": "adce0b07afb8fab89964b825b122be613671c4f537a13a99ffc3383c5669ce2c",
+     "mix_code": "4000-AE",
+     "quantity": {
+      "thousandths": "6000",
+      "unit": "yd3"
+     },
+     "discharge_limit": {
+      "source": "Purchaser",
+      "source_id": null,
+      "edition": "C94-21",
+      "edition_id": "rule-edition:00000000000000010000000000000011",
+      "valid_from_us": "1781326800000000",
+      "valid_until_us": "1781413200000000",
+      "clock": "FirstContact",
+      "limit_min": "90",
+      "limit_revolutions": null
+     },
+     "e_ticket_ref": null
+    },
+    {
+     "at_us": "1781361600000000",
+     "revolutions": "50",
+     "event": "Departed"
+    },
+    {
+     "at_us": "1781362920000000",
+     "revolutions": "90",
+     "event": "Arrived"
+    },
+    {
+     "at_us": "1781363400000000",
+     "revolutions": "100",
+     "event": "PourStarted"
+    },
+    {
+     "at_us": "1781364300000000",
+     "revolutions": "130",
+     "event": "Discharged",
+     "quantity": {
+      "thousandths": "6000",
+      "unit": "yd3"
+     }
+    }
+   ]
+  },
+  {
+   "load_id": "load:00000000000000010000000000000026",
+   "events": [
+    {
+     "at_us": "1781361360000000",
+     "revolutions": null,
+     "event": "Ordered",
+     "order_id": "order:00000000000000010000000000000016",
+     "rev": "2",
+     "customer_id": "customer:00000000000000010000000000000014",
+     "project_id": null
+    },
+    {
+     "at_us": "1781361540000000",
+     "revolutions": null,
+     "event": "Allocated",
+     "plant_id": "plant:00000000000000010000000000000001",
+     "truck_id": "truck:00000000000000010000000000000002",
+     "driver_id": "driver:00000000000000010000000000000006"
+    },
+    {
+     "at_us": "1781361660000000",
+     "revolutions": "42",
+     "event": "Ticketed",
+     "ticket_id": "ticket:00000000000000010000000000000029",
+     "rev": "1",
+     "mix_version_id": "adce0b07afb8fab89964b825b122be613671c4f537a13a99ffc3383c5669ce2c",
+     "mix_code": "4000-AE",
+     "quantity": {
+      "thousandths": "4000",
+      "unit": "yd3"
+     },
+     "discharge_limit": {
+      "source": "Purchaser",
+      "source_id": null,
+      "edition": "C94-21",
+      "edition_id": "rule-edition:00000000000000010000000000000011",
+      "valid_from_us": "1781326800000000",
+      "valid_until_us": "1781413200000000",
+      "clock": "FirstContact",
+      "limit_min": "90",
+      "limit_revolutions": null
+     },
+     "e_ticket_ref": null
+    },
+    {
+     "at_us": "1781361900000000",
+     "revolutions": "52",
+     "event": "Departed"
+    },
+    {
+     "at_us": "1781364600000000",
+     "revolutions": "120",
+     "event": "Arrived"
+    }
+   ]
+  },
+  {
+   "load_id": "load:0000000000000001000000000000002b",
+   "events": [
+    {
+     "at_us": "1781362200000000",
+     "revolutions": null,
+     "event": "Ordered",
+     "order_id": "order:00000000000000010000000000000015",
+     "rev": "2",
+     "customer_id": "customer:00000000000000010000000000000013",
+     "project_id": null
+    },
+    {
+     "at_us": "1781362500000000",
+     "revolutions": null,
+     "event": "Allocated",
+     "plant_id": "plant:00000000000000010000000000000001",
+     "truck_id": "truck:00000000000000010000000000000003",
+     "driver_id": "driver:00000000000000010000000000000007"
+    },
+    {
+     "at_us": "1781362920000000",
+     "revolutions": "0",
+     "event": "Batched",
+     "batch_id": "batch:0000000000000001000000000000002a",
+     "scale_id": "scale 1",
+     "first_contact_us": "1781362800000000",
+     "components": [
+      {
+       "name": "cement",
+       "lot_id": "lot:0000000000000001000000000000000a",
+       "mass_ug": "495322868040",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "sand",
+       "lot_id": "lot:0000000000000001000000000000000b",
+       "mass_ug": "1680559730850",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "slag cement",
+       "lot_id": "lot:0000000000000001000000000000000c",
+       "mass_ug": "212281229160",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "stone",
+       "lot_id": "lot:0000000000000001000000000000000d",
+       "mass_ug": "2449398798000",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "water",
+       "lot_id": "lot:0000000000000001000000000000000e",
+       "mass_ug": "360605934150",
+       "moisture": "AsBatched"
+      },
+      {
+       "name": "air entrainer",
+       "lot_id": "lot:0000000000000001000000000000000f",
+       "mass_ug": "340194276",
+       "moisture": "AsBatched"
+      }
+     ]
+    },
+    {
+     "at_us": "1781363160000000",
+     "revolutions": null,
+     "event": "Returned",
+     "mass_ug": "5198508754476",
+     "reason_code": "OrderCancelled",
+     "disposition": {
+      "code": "Disposal",
+      "permit": null
+     }
+    },
+    {
+     "at_us": "1781364600000000",
+     "revolutions": null,
+     "event": "Washed"
+    }
+   ]
+  }
+ ]
+}

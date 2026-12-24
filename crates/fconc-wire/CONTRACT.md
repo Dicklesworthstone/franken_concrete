@@ -93,8 +93,24 @@ complete JSON Schema.
   conservation / quantization receipts (`FX-FQ-MASS-01`, `-02`, `FX-FQ-MOIST-01`, `FX-FQ-CONS-01`, `PX-SEAM-02`).
 - `fa_intent`: Cx-free FA intent/outbox exchange types (`IdemKey`, `SlotKey`, `FaOutcome`, `CommitState`,
   `Retry`, `FaFailureKind`, `EnvKind`, `FaCode`, `FaReceiptRef`).
-- `records`: mass-first `FMT-LOADEV-1` (`LoadEvent`) and `FMT-TICKET-1` (`DeliveryTicket`) with revisions
-  and load genealogy.
+- `records`: `FMT-LOADEV-1` (`LoadBook`), what happened to each load, in order and by mass, with every field of plan
+  §9.5. A mix version is the BLAKE3 digest of its design, whose lists are sorted by name. A mix code means a design from
+  one time to another. A code that means two at once refuses `FCONC-REF-230`, and a ticket that names only a code refuses
+  `FCONC-REF-229` and says which version the code meant then. A discharge term without a limit or a dated edition
+  refuses 102. What is not known is null; a missing field refuses.
+- `tickets`: `FMT-TICKET-1` (`DeliveryTicket`) and `project`, which works the tickets out from a `LoadBook`. A later
+  ticket of a load is a new revision and names the digest of the one before. Age runs from the batch's first contact of
+  water and cement, through splits, new tickets and other orders, and what was added before a split is shared by mass.
+  A ticket whose mix version has no design in the book, or is not what its code meant or its batch held, refuses 229; an
+  id that stands for two things refuses 231. Events out of order, more concrete returned than the truck held, and parts
+  that don't add up exit 8. So do a split of a load that a site refused, a part of a ticketed load (or a part of that
+  part) that goes to another order, refused concrete that goes back to the same order, and returned concrete that goes
+  into a batch of the same file, because no ticket can say yet that a batch holds older concrete. A late discharge is
+  reported with 102 inside the answer: it happened. A load that is past its time is late, also when its term limits the
+  drum's turns too and nobody read them. `design_ug` puts the design's mass
+  for the stated volume beside the scale's, and no tolerance is applied. Not checked: whether the events are true, whether
+  a truck or a driver has two loads at once, what became of concrete that was neither signed for nor returned, and whether
+  a later ticket states a longer limit than the one before.
 
 `evidence::DeriveOutput` is a typed explanation of hypothetical class inputs. Its constructor computes the
 result from the exact supplied inputs and transform; callers cannot substitute a different computed label.
