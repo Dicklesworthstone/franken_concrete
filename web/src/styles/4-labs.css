@@ -630,14 +630,14 @@
     0 0 0 2px #0c0f13,
     0 0 0 4px #fff;
 }
-.scale {
+.tiles .scale {
   display: flex;
   align-items: center;
   gap: 0.7rem;
   font: 500 0.7rem/1.4 var(--mono);
   color: var(--muted);
 }
-.scale i {
+.tiles .scale i {
   flex: 1;
   height: 0.3rem;
   border-radius: 99rem;

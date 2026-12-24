@@ -80,7 +80,8 @@ const refusalList = () => {
 };
 
 export function home(calm: Played, broken: Played, worked: Worked) {
-  const series = lanes.filter((l) => l.registrations).length;
+  // A second registration forecasts the months of another series again, by another method.
+  const series = lanes.filter((l) => l.registrations && l.role !== "second_registration").length;
   return `${hero(calm)}${facts()}
 <section class="band" id="why" data-chapter="dispatch"><div class="wrap"><h2>${title("An engine that can *prove it*.")}</h2><p class="lede">Ready-mix runs on phone calls, spreadsheets and a good dispatcher’s memory. FrankenConcrete puts the rules, the money and the chemistry into one program that shows its work.</p>${why()}</div></section>
 

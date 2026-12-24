@@ -3,6 +3,7 @@
  *
  *   bun src/publish.ts          publish what `bun run build` made
  *   bun src/publish.ts --dry    only say what would go up
+ *   OUT_DIR=<folder> bun src/publish.ts   a build that was made and tested somewhere else
  *
  * Two things go wrong with a plain `wrangler deploy`. Cloudflare drops every file that a new version doesn't have, and a
  * page fetches most of its scripts while its reader scrolls, so a page that was open loses each figure its reader had not
@@ -25,7 +26,7 @@ const ROUNDS = 4;
 const PATIENCE = 180;
 
 const root = resolve(import.meta.dir, "..");
-const out = join(root, "out");
+const out = resolve(root, process.env.OUT_DIR ?? "out");
 // Not in git. `files` is what earlier releases put online, dated by the last release that had it, `pages` everything
 // else of the last release, and `step` the first step's site.
 const shipped = join(root, ".shipped");

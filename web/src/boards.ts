@@ -70,6 +70,8 @@ const NAMES: Record<string, string> = {
   "RL-CON-04": "Construction spending",
   "RL-CON-07": "Ready-mix sales, Canada",
   "RL-CON-08": "Hours worked at the mills",
+  "RL-CON-01-WX": "By origin again, from weather and workdays",
+  "RL-CON-02-WX": "By destination again, from weather and workdays",
 };
 export function forecasts(names = NAMES) {
   const live = lanes.filter((l) => l.registrations);

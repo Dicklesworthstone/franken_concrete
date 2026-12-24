@@ -64,10 +64,19 @@ async function work(page: Page, name: string, id: string) {
           return p.style.opacity === "1" && (own.left < box.left - 1 || own.right > box.right + 1 || own.top < box.top - 1);
         })
         .map((p) => p.textContent),
+      // A label placed by percent lands beside its drawing when the drawing has lost its width.
+      out: [...el.querySelectorAll<HTMLElement>(".view")].flatMap((view) => {
+        const box = view.getBoundingClientRect();
+        return [...view.querySelectorAll("*")]
+          .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && e.checkVisibility({ opacityProperty: true }))
+          .filter((e) => e.getBoundingClientRect().left < box.left - 2 || e.getBoundingClientRect().right > box.right + 2)
+          .map((e) => e.textContent!.trim().slice(0, 40));
+      }),
     }));
     expect(!seen.failed, `${name} ${id}: failed after ${what}`);
     expect(!/undefined|NaN|\[object|Infinity/.test(seen.text), `${name} ${id}: a broken value after ${what}`);
     expect(seen.wide <= 1, `${name} ${id}: ${seen.wide}px too wide after ${what}`);
+    expect(!seen.out.length, `${name} ${id}: outside its panel after ${what}: ${seen.out.slice(0, 3).join(", ")}`);
     expect(!seen.cut.length, `${name} ${id}: labels cut off after ${what}: ${seen.cut.join(", ")}`);
   };
   const slide = async (range: Locator, key: string) => {
@@ -140,7 +149,7 @@ const figures = (k: number) => async (browser: Browser, name: string) => {
 async function morning(browser: Browser, name: string) {
   const v = await visit(browser, name, "/", DESK);
   const { page } = v;
-  await page.waitForSelector(".stage.live", { timeout: 20_000 }).catch(() => notes.push(`${name}: no WebGL here, so the picture stayed`));
+  await page.waitForSelector(".stage.live", { timeout: 20_000 }).catch(() => notes.push(`${name}: the scene did not start within 20 s, so only its picture was tried`));
   // The physics module may come early: the first scenes run on it, in workers of their own.
   const engine = () => v.asked.some((u) => /\/fconc\.[^/]*wasm$/.test(u));
   expect(!engine(), `${name}: the engine was fetched before anybody touched anything`);
@@ -231,7 +240,7 @@ async function labs(browser: Browser, name: string) {
     await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
     await page.waitForSelector(`#fig-${id}[data-ready]`);
     expect(text.test(await said(id)), `${name} ${id}: opens with “${await said(id)}”`);
-    if (LABS.includes(id)) await page.waitForSelector(`#fig-${id} .stage3.live`, { timeout: 20_000 }).catch(() => notes.push(`${name} ${id}: no WebGL here, so the picture stayed`));
+    if (LABS.includes(id)) await page.waitForSelector(`#fig-${id} .stage3.live`, { timeout: 20_000 }).catch(() => notes.push(`${name} ${id}: the scene did not start within 20 s, so only its picture was tried`));
   }
   for (const [id, press] of [["rescue", ".tiles [data-set]"], ["bridges", ".spans [data-set]"]] as const) {
     const was = await said(id);

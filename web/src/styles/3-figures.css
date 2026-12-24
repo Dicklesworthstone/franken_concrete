@@ -1015,7 +1015,7 @@ input[type="range"]::-moz-range-thumb {
   font: 600 0.8rem/1.4 var(--mono);
   color: var(--c);
 }
-.scale {
+.weigh .scale {
   margin-top: 3.3rem;
 }
 .track {
@@ -1766,12 +1766,14 @@ input[type="range"]::-moz-range-thumb {
 
 /* ---------- The forecasts ---------- */
 .tape {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 1px;
   background: var(--line);
 }
+/* The last row fills up, however many series there are. */
 .tape section {
+  flex: 1 1 min(100%, 19rem);
   padding: 1.1rem var(--inset) 1.2rem;
   background: #0d1014;
 }
@@ -2139,7 +2141,7 @@ input[type="range"]::-moz-range-thumb {
   color: var(--soft);
   overflow-wrap: anywhere;
 }
-.refusals li .next {
+.refusals li .fix {
   color: var(--muted);
 }
 

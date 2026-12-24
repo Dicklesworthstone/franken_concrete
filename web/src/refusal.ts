@@ -19,6 +19,6 @@ const PLAIN: Record<string, string> = {
 export const refusalRow = ([code, name, registry, fix, planned]: RefusalRow) => {
   const meaning = PLAIN[code] ?? registry;
   return `<li><code class="ref">${esc(code)}</code><b>${esc(name)}</b>${meaning ? `<span>${prose(meaning)}</span>` : ""}${
-    fix && !planned ? `<span class="next">Next: ${fix.startsWith("fconc ") ? `<code>${esc(fix)}</code>` : prose(fix)}</span>` : ""
+    fix && !planned ? `<span class="fix">Next: ${fix.startsWith("fconc ") ? `<code>${esc(fix)}</code>` : prose(fix)}</span>` : ""
   }</li>`;
 };
