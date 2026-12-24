@@ -30,7 +30,7 @@ import { OUTRIGGERS, makeTruck } from "./pump-truck";
 import { atOnce } from "./slowly";
 import { HOSE, makeStanding } from "./standing";
 
-export { BOOM, BOOM_CYLINDERS, BOOM_MASS, FOOT, LIFT_MASS, LINE_MASS, LINKAGES, SECTIONS, STROKES, TURRET_MASS, boomShape, cylinderArm, cylinderLength, jointAngle, jointRate, links, toSlopes, within } from "./pump-boom";
+export { BOOM, BOOM_CYLINDERS, BOOM_MASS, FOOT, LIFT_MASS, LINE_MASS, LINKAGES, SECTIONS, STROKES, TURRET_MASS, boomShape, cylinderArm, cylinderLength, jointAngle, jointRate, links, raised, toSlopes, within } from "./pump-boom";
 export type { BoomAngles } from "./pump-boom";
 export { CELL, CELL_MASS, STROKE } from "./pump-size";
 export { OUTRIGGERS, SLEW, TRUCK } from "./pump-truck";

@@ -7,6 +7,9 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { AXLES, type Axle, axlesOf, boomSpec, mix, mixerCut, open, type Order, packSlumps, type Physics, Playback, type Report, runPose, slumpAt, unpackSlumps } from "../src/client/physics";
 import { arrays, NAMED, type Plane, planesOf, Solver } from "../src/models/bridge";
+import { bending } from "../src/models/bridge-plane";
+import { SPAN, trussLine } from "../src/models/bridge-smithfield";
+import { BOOM_MAKE, HANDS, reachFor } from "../src/models/jobsite";
 import { CELL, RATES, WORKING } from "../src/models/pump";
 import * as pumpBoom from "../src/models/pump-boom";
 
@@ -116,6 +119,26 @@ describe.skipIf(!built)("the engine in WebAssembly", () => {
     }
   }, 120_000);
 
+  test("the bridge of 1883 rings at the frequency that the page gives", async () => {
+    const { plane } = trussLine(0);
+    const bridge = (await engine).bridge(arrays(plane));
+    const says = bending(plane, bridge.settled.moves, bridge.hertz);
+    // A load is let go at the middle of a span. The frequency heard is the one that fits best what the deck does then.
+    const middle = SPAN / 2;
+    bridge.rest([{ x: middle, speed: 0, load: 160_000 }]);
+    const off = (n: number) => Math.abs(plane.nodes[n]![0] - middle);
+    const at = plane.deck.reduce((a, b) => (off(b) < off(a) ? b : a));
+    const up = Array.from({ length: 600 }, () => bridge.step(1 / 30, []).moves[3 * at + 1]!);
+    const fits = (f: number) => {
+      const turn = (2 * Math.PI * f) / 30;
+      return Math.hypot(up.reduce((sum, v, k) => sum + v * Math.cos(turn * k), 0), up.reduce((sum, v, k) => sum + v * Math.sin(turn * k), 0));
+    };
+    const heard = Array.from({ length: 295 }, (_, i) => 0.1 + i * 0.02).reduce((a, b) => (fits(b) > fits(a) ? b : a));
+    console.log(`Smithfield Street: rings at ${heard.toFixed(2)} Hz, the page says ${says.toFixed(2)} Hz, its slowest mode is ${bridge.hertz[0]!.toFixed(2)} Hz`);
+    expect(Math.abs(heard - says)).toBeLessThan(0.05);
+    bridge.free();
+  }, 60_000);
+
   test("a truck crosses the largest plane", async () => {
     const [name, plane] = planes().sort((a, b) => b[1].nodes.length - a[1].nodes.length)[0]!;
     const bridge = (await engine).bridge(arrays(plane));
@@ -164,6 +187,22 @@ describe.skipIf(!built)("the engine in WebAssembly", () => {
     timed("boom, moving", 6, (dt) => (g = boom.step(dt, folded)));
     boom.free();
   });
+
+  test("the loaded boom holds the hose over the crew, wherever on the deck that is", async () => {
+    const spec = boomSpec(pumpBoom, BOOM_MAKE);
+    let [worst, most] = [0, 0];
+    for (let k = 0; k <= 16; k++) {
+      const { boom: wanted, joints } = reachFor(k / 16);
+      const boom = (await engine).boom(spec, { ...HANDS, joints });
+      const g = boom.step(1 / 30, { ...HANDS, joints, strokes: 0 });
+      const [goal, tip] = [pumpBoom.boomShape(wanted).pins[4]!, g.pins[4]!];
+      worst = Math.max(worst, Math.hypot(tip[0] - goal[0], tip[1] - goal[1]));
+      most = Math.max(most, -g.tip[1]);
+      boom.free();
+    }
+    console.log(`the load bends the boom by up to ${most.toFixed(1)} m, and its tip is never more than ${(worst * 100).toFixed(0)} cm from its place`);
+    expect(worst).toBeLessThan(0.25);
+  }, 60_000);
 
   test("the clinker climbs the shell", async () => {
     const grains = (await engine).grains({ radius: 1.97, length: 0.8, fill: 0.09, grains: [0.036, 0.06], slope: 0.035, seed: 7 });

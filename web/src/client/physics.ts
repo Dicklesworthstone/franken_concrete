@@ -321,10 +321,6 @@ export interface Boom {
   step(seconds: number, hands: BoomHands): BoomGauges;
   free(): void;
 }
-/** Oil under pressure: the stiffness of a locked cylinder. An assumption, as for the drum's drive, Pa. */
-const OIL = 1.4e9;
-/** Oil left behind the piston of a closed cylinder, as a length of its bore, m. An assumption. */
-const DEAD = 0.05;
 /** Lists the pump boom of pump-boom.ts for the engine. The arguments are that file, then what pump.ts and pump-kit.ts say of the pump. */
 export function boomSpec(
   b: typeof import("../models/pump-boom"),
@@ -332,19 +328,14 @@ export function boomSpec(
 ): BoomSpec {
   const list = [...b.BOOM.pivot, b.BOOM.pipe.bore, pump.before, b.BOOM.hose.length, b.LINE_MASS.hosePerMetre, pump.ram, pump.stroke, 4];
   for (const i of [0, 1, 2, 3] as const) {
-    const [s, m, c] = [b.SECTIONS[i], b.BOOM_MASS[i], b.BOOM_CYLINDERS[i]];
+    const [s, m] = [b.SECTIONS[i], b.BOOM_MASS[i]];
     const [least, most] = [b.BOOM.min[i], b.BOOM.max[i]];
     list.push(b.BOOM.length[i], s.width, s.web, s.cover, m.mass, m.centre[0], m.inertia, least, most, pump.rates[i]!, i ? b.LINKAGES[i - 1]!.sense : 1);
     list.push(s.box.length, ...s.box.flat());
-    // The oil under the piston is a spring, and the cylinder's arm about the joint makes it a torsion spring.
+    // The oil in its cylinder makes the joint a spring.
     const steps = 25;
-    const area = (c.count * Math.PI * c.bore ** 2) / 4;
     list.push(steps);
-    for (let k = 0; k < steps; k++) {
-      const q = least + ((most - least) * k) / (steps - 1);
-      const column = Math.max(0, b.cylinderLength(i, q) - b.STROKES[i][0]) + DEAD;
-      list.push((OIL * area * b.cylinderArm(i, q) ** 2) / column);
-    }
+    for (let k = 0; k < steps; k++) list.push(b.stiffness(i, least + ((most - least) * k) / (steps - 1)));
   }
   return Float64Array.from(list);
 }

@@ -21,7 +21,7 @@ import { CRANE, LOAD, REEVE, craneInSteps, type Crane } from "./crane";
 import { fusing } from "./fuse";
 import { restless, type Restless, shadowOnly } from "./gather";
 import { texturesInSteps, v3, type V3 } from "./kit";
-import { BOOM, CELL, RATES, WORKING, boomShape, pumpInSteps, pumping, toSlopes, type BoomAngles, type Pump, type PumpPose } from "./pump";
+import { BOOM, CELL, RATES, WORKING, boomShape, pumpInSteps, pumping, raised, toSlopes, type BoomAngles, type Pump, type PumpPose } from "./pump";
 import { atOnce } from "./slowly";
 import { crewInSteps, type Crew } from "./standing-crew";
 
@@ -50,10 +50,13 @@ const FOOT = 0.12;
 /** What the boom's worker is made from, next to pump-boom.ts. The line from the rams to the first pin is measured on the model. */
 export const BOOM_MAKE = { rates: RATES.joints, ram: CELL.bore, stroke: CELL.stroke, before: 12 } as const;
 /** Fresh pump mix in the line. Strokes a minute and slump, mm, are the operator's and the mix's. */
-export const HANDS: Omit<BoomHands, "joints"> = { strokes: 14, full: true, density: 2350, slump: 125 };
+export const HANDS: Omit<BoomHands, "joints"> = { strokes: 11, full: true, density: 2350, slump: 125 };
 
 export interface Reach {
+  /** How the loaded boom stands. */
   boom: BoomAngles;
+  /** What its joints are set to for that, higher by what its load bends it. */
+  joints: BoomAngles;
   slew: number;
   /** Where the hose passes through someone's hands, in the pump's frame, and in the building's. */
   held: V3;
@@ -65,6 +68,8 @@ const [HELD, TIP] = [1.0, 2.62];
 const RAIL = { z: 10.25, y: WALK + 1.6, clear: 0.9 } as const;
 const to = new THREE.Matrix4().makeRotationY(-PLACES.pump.yaw).multiply(new THREE.Matrix4().makeTranslation(-PLACES.pump.x, 0, -PLACES.pump.z));
 const RISE = 0.04;
+/** Concrete in the line, kg/m. */
+const INSIDE = HANDS.density * Math.PI * (BOOM.pipe.bore / 2) ** 2;
 
 const known = new Map<number, Reach>();
 /** The pose that brings the hose to `building.hose()` at a share of the pour. */
@@ -86,7 +91,7 @@ function reachTo(hands: V3): Reach {
   // At the end of its reach the hose is drawn out by hand, a little lower and up to 1.2 m.
   const drawn = THREE.MathUtils.smoothstep(away, 21, 25.5);
   const slopes = arch(away - 1.2 * drawn, hands.y + TIP - 0.32 * drawn - RISE, (away * (PLACES.pump.z - RAIL.z)) / (PLACES.pump.z - hands.z));
-  return { boom: toSlopes(slopes), slew: Math.atan2(-held.x, -held.z), held, hands };
+  return { boom: toSlopes(slopes), joints: raised(slopes, INSIDE), slew: Math.atan2(-held.x, -held.z), held, hands };
 }
 
 const [px, py] = BOOM.pivot;

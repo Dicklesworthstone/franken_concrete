@@ -16,7 +16,7 @@ import { mixerParts, type Mixer } from "../../models/mixer";
 import { BOOM, RATES, STROKE } from "../../models/pump";
 import { haze } from "../../models/scenery";
 import { slowly } from "../../models/slowly";
-import { away, mixerCut } from "../physics";
+import { away, mixerCut, type Hook } from "../physics";
 import { makeCity } from "./pour-city";
 import { makeSlide, makeStream, type Fall } from "./pour-flow";
 import { breathe, clamp, mix, smooth, type Lab, type Look, type Pin, room, V, type Stage } from "./stage";
@@ -75,7 +75,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const [chute, spout] = [spoutOf(truck), spoutOf(feeder)];
 
   /* ---------- What the reader has asked for, and where things are ---------- */
-  const state: State = { view: "site", strokes: 14, slump: 5, wind: 12, load: "bucket", hook: "up", poured: 62 };
+  const state: State = { view: "site", strokes: 11, slump: 5, wind: 12, load: "bucket", hook: "up", poured: 62 };
   let view: View = "site";
   let opened = false;
   /** Share of the deck that is in place, as drawn, and as asked. */
@@ -86,13 +86,22 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   let lift: Lift = liftAt(clock, "bucket", poured);
 
   /* ---------- The physics ---------- */
-  const hands = () => ({ joints: reachFor(poured).boom, ...HANDS, strokes: poured < 1 ? state.strokes : 0, slump: state.slump * INCH * 1000 });
+  /** Where the operator has the boom's joints, and at what share of their full speed they go. */
+  const levers = { at: [...reachFor(poured).joints], pace: 0 };
+  const hands = () => ({ joints: levers.at, ...HANDS, strokes: poured < 1 ? state.strokes : 0, slump: state.slump * INCH * 1000 });
   const told = () => ({ goal: lift.goal, load: lift.load, ground: lift.ground, wind: [state.wind * MPH * TOWARD[0], state.wind * MPH * TOWARD[1]] as const });
-  const boom = away("boom", { ...BOOM_MAKE, start: hands() }, hands());
-  const crane = away("crane", { at: ALOFT, load: lift.load }, told());
+  const boomFrom = () => away("boom", { ...BOOM_MAKE, start: hands() }, hands());
+  const craneFrom = (at: Hook) => away("crane", { at, load: lift.load }, told());
+  // With no motion asked for, they are set up where the reader has sent them: see settle.
+  let boom = r.still ? undefined : boomFrom();
+  let crane = r.still ? undefined : craneFrom(ALOFT);
   const drum = away("drum", mixerCut(state.slump * INCH * 1000, 6 * YARD3, 20), { rpm: UNLOADING }, 20);
   /** Widest swing of the last seconds, m. */
   let swing = 0;
+  /** Height of the boom's tip, five times a second while it is not on its way elsewhere, and how far it went up and down in the last eight seconds, m. */
+  const heights: number[] = [];
+  let bounce: number | undefined;
+  let noted = 0;
   let [spoken, steered] = [0, 0];
   let blown: ReturnType<typeof setTimeout> | undefined;
 
@@ -152,13 +161,26 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     spots.tip.copy(hose).setY(hose.y + 3.4);
     site.crane.hook(spots.hook).add(site.crane.group.position);
     spots.hands.lerp(reachFor(poured).hands, dt ? 1 - Math.exp(-dt * 2.2) : 1);
-    if (!b && !c) return;
-    if (c) swing = Math.max(Math.hypot(c.swingOut, c.swingSide), swing * Math.exp(-dt / 7));
-    if ((spoken += dt) < 0.2) return;
+    if ((!b && !c) || (spoken += dt) < 0.2) return;
     spoken = 0;
+    report();
+  };
+  /** Takes in what the workers say. */
+  const hear = (dt: number) => {
+    [b, c] = [boom?.read(), crane?.read()];
+    if (c) swing = Math.max(Math.hypot(c.swingOut, c.swingSide), swing * Math.exp(-dt / 7));
+    if (!b || (noted += dt) < 0.2) return;
+    noted = 0;
+    const { joints } = reachFor(poured);
+    if (b.joints.some((q, i) => Math.abs(q - joints[i]!) > 0.02)) heights.length = 0;
+    else if (heights.push(b.tip[1]) > 40) heights.shift();
+    // Once up and down takes it some four seconds.
+    if (heights.length > 20) bounce = Math.max(...heights) - Math.min(...heights);
+  };
+  const report = () => {
     label();
     tell({
-      boom: b && { flow: b.flow, pressure: b.pressure, droop: -b.tip[1], hertz: b.hertz },
+      boom: b && { flow: b.flow, pressure: b.pressure, bounce, hertz: b.hertz },
       crane: c && { pull: c.pull, swing, height: CRANE.jibY - c.hang, period: c.period, reach: c.reach },
     });
   };
@@ -181,6 +203,13 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const best = Math.sign(gap) * Math.min(RATES.slew, Math.sqrt(2 * pull * Math.abs(gap)));
     turning += clamp(best - turning, -2 * pull * dt, 2 * pull * dt);
     slew += Math.abs(gap) < 1e-4 ? gap : turning * dt;
+    // The joints arrive together. Speeding up and slowing down takes one swing of the boom each, or it would ring on for half a minute.
+    const { joints } = reachFor(poured);
+    const left = Math.max(...levers.at.map((q, i) => Math.abs(joints[i]! - q) / RATES.joints[i]!));
+    const gain = b?.hertz ?? 0.28;
+    levers.pace += clamp(Math.min(1, Math.sqrt(2 * gain * left)) - levers.pace, -2 * gain * dt, 2 * gain * dt);
+    const share = left ? Math.min(1, (levers.pace * dt) / left) : 1;
+    levers.at = levers.at.map((q, i) => q + (joints[i]! - q) * share);
 
     // The next step of the lift begins once the hook is there and hangs still.
     if (crane) {
@@ -195,9 +224,9 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
         choose({ hook });
       }
     }
+    boom?.steer(hands());
     if ((steered += dt) > 0.1) {
       steered = 0;
-      boom?.steer(hands());
       crane?.steer(told());
     }
   };
@@ -252,7 +281,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
 
   /* ---------- Labels ---------- */
   const label = () => {
-    const tip: Pin = { at: spots.tip, html: `<b>Boom tip</b>${b ? `<i>${(-b.tip[1] / INCH).toFixed(1)} in low</i>` : ""}` };
+    const tip: Pin = { at: spots.tip, html: `<b>Boom tip</b>${bounce === undefined ? "" : `<i>bounces ${(bounce / INCH).toFixed(1)} in</i>`}` };
     // Two falls: the hook carries twice the pull in the rope.
     const hook: Pin = { at: spots.hook.clone().add(V(0, 1.2, 0)), html: `<b>${state.load === "bucket" ? "Bucket" : "Rebar"}</b>${c ? `<i>${(Math.round((c.pull * 2) / POUND / 50) * 50).toLocaleString("en-US")} lb</i>` : ""}`, cls: "go" };
     const lists: Record<View, Pin[]> = {
@@ -268,8 +297,33 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     r.pins(lists[view]);
   };
 
+  /** With no motion asked for: the boom and the crane work unseen for some seconds from where they were sent, then one moment is shown. */
+  let posing: ReturnType<typeof setInterval> | undefined;
+  const settle = () => {
+    clearInterval(posing);
+    boom?.free();
+    crane?.free();
+    [boom, crane, b, c, swing, heights.length] = [undefined, undefined, undefined, undefined, 0, 0];
+    const from = performance.now();
+    posing = setInterval(() => {
+      const passed = performance.now() - from;
+      // A slider on its way sends many orders. Only the last one counts.
+      if (passed < 300) return;
+      boom ??= boomFrom();
+      crane ??= craneFrom(parked);
+      hear(1 / 30);
+      if (passed < 6500) return;
+      clearInterval(posing);
+      boom?.run(false);
+      crane?.run(false);
+      draw(0);
+      report();
+      r.poke();
+    }, 33);
+  };
+
   r.always((dt) => {
-    [b, c] = [boom?.read(), crane?.read()];
+    hear(dt);
     if (going) arrive();
     work(dt);
     city.step(dt);
@@ -321,6 +375,8 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       if (r.still) {
         poured = wanted;
         slew = reachFor(poured).slew;
+        levers.at = [...reachFor(poured).joints];
+        settle();
         draw(0);
       }
       opened = true;

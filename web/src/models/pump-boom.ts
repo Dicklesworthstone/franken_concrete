@@ -211,4 +211,71 @@ export function toSlopes(a: Four<number>): BoomAngles {
   return q as unknown as BoomAngles;
 }
 /** Holds each joint between its stops. */
-export const within = (q: BoomAngles): BoomAngles => q.map((v, i) => Math.min(BOOM.max[i]!, Math.max(BOOM.min[i]!, v))) as unknown as BoomAngles;
+const held = (i: number, q: number) => Math.min(BOOM.max[i]!, Math.max(BOOM.min[i]!, q));
+export const within = (q: BoomAngles): BoomAngles => q.map((v, i) => held(i, v)) as unknown as BoomAngles;
+
+/* ---------- Under its load ---------- */
+
+/** Young's modulus of the plates, and the stiffness of oil under pressure in a locked cylinder. The second is an assumption, as for the drum's drive, Pa. */
+const [STEEL, OIL] = [2e11, 1.4e9];
+/** Oil left behind the piston of a closed cylinder, as a length of its bore, m. An assumption. */
+const DEAD = 0.05;
+const GRAVITY = 9.80665;
+/** The oil under the piston is a spring, and the cylinder's arm about the joint makes it a torsion spring, N m a radian. */
+export function stiffness(joint: JointIndex, q: number): number {
+  const c = BOOM_CYLINDERS[joint];
+  const column = Math.max(0, cylinderLength(joint, q) - STROKES[joint][0]) + DEAD;
+  return (OIL * ((c.count * Math.PI * c.bore ** 2) / 4) * cylinderArm(joint, q) ** 2) / column;
+}
+/** Second moment of area of a section's box, m4. */
+function second(s: Section, x: number): number {
+  const k = Math.max(1, s.box.findIndex((p) => p[0] >= x));
+  const [a, b] = [s.box[k - 1]!, s.box[k]!];
+  const t = Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0])));
+  const deep = a[2] - a[1] + (b[2] - b[1] - a[2] + a[1]) * t;
+  return 2 * s.width * s.cover * ((deep - s.cover) / 2) ** 2 + (s.web * (deep - 2 * s.cover) ** 3) / 6;
+}
+/**
+ * Joint angles with which the loaded boom hangs in the given slopes. Its weight presses the oil in the cylinders together
+ * and bends the sections, so whoever steers it sets the joints that much higher, by eye. `concrete` is in the line, kg/m.
+ */
+export function raised(slopes: Four<number>, concrete: number): BoomAngles {
+  const { pins } = boomShape(toSlopes(slopes));
+  const tip = pins[4]!;
+  /** What hangs beyond each pin, as mass and place. */
+  const loads = slopes.map((a, i): [number, number][] => [
+    [BOOM_MASS[i]!.mass, pins[i]![0] + BOOM_MASS[i]!.centre[0] * Math.cos(a) - BOOM_MASS[i]!.centre[1] * Math.sin(a)],
+    [concrete * BOOM.length[i]!, (pins[i]![0] + pins[i + 1]![0]) / 2],
+  ]);
+  const hose: [number, number] = [BOOM.hose.length * (LINE_MASS.hosePerMetre + concrete), tip[0]];
+  const about = (r: number, from: number) => [...loads.slice(from).flat(), hose].reduce((sum, [m, at]) => sum + m * GRAVITY * (at - r), 0);
+  /** How far each section bends down, seen from pin to pin, and at its far end, radians. */
+  const bends = slopes.map((a, i) => {
+    const [long, steps] = [BOOM.length[i]!, 40];
+    let [chord, end] = [0, 0];
+    for (let k = 0; k < steps; k++) {
+      const x = ((k + 0.5) * long) / steps;
+      const own = ((BOOM_MASS[i]!.mass / long + concrete) * GRAVITY * Math.cos(a) * (long - x) ** 2) / 2;
+      const bent = (((own + about(pins[i]![0] + x * Math.cos(a), i + 1)) / (STEEL * second(SECTIONS[i]!, x))) * long) / steps;
+      end += bent;
+      chord += bent * (1 - x / long);
+    }
+    return { chord, end };
+  });
+  let q = within(toSlopes(slopes));
+  // The oil is softer the further a cylinder is out, so the correction is looked for a few times over.
+  for (let n = 0; n < 6; n++) {
+    let [down, base] = [0, 0];
+    q = slopes.map((a, i) => {
+      down += about(pins[i]![0], i) / stiffness(i as JointIndex, q[i]!);
+      const set = a + down + bends[i]!.chord;
+      down += bends[i]!.end;
+      // A joint at its stop leaves the rest to the next one.
+      const sense = i ? LINKAGES[i - 1]!.sense : 1;
+      const angle = held(i, i ? wrap(Math.PI + sense * (set - base), (BOOM.min[i]! + BOOM.max[i]!) / 2) : set);
+      base = i ? base + sense * (angle - Math.PI) : angle;
+      return angle;
+    }) as unknown as BoomAngles;
+  }
+  return q;
+}
