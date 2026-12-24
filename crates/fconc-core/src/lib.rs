@@ -13,6 +13,7 @@
 //! - [`money`]: currency/year/basis-aware money, evidenced material prices and dated FX quotes (ADR-UNIT-11).
 //! - [`econ`]: exact additive contingent-loss lifecycles, distinct actual cash and pathwise PV reconciliation.
 //! - [`time`]: checked UTC arithmetic, the `QuadStamp` as-of rule and pinned civil calendars (ADR-UNIT-12).
+//! - [`claim_record`]: one claim as an unchangeable record, with its adoption and its check against a pinned source.
 //! - [`acceptance`]: simulation-only f′cr floors, specimen protocols, test criteria and initial obligations.
 //!
 //! - [`ids`]: typed, canonical IDs and a checked monotone allocator within a ledger-reserved namespace.
@@ -38,6 +39,9 @@ pub mod conduct;
 pub mod conf;
 
 pub mod claim;
+// Its file stands in the folder of `claim`, with which it leaves this crate at M2 (registries/atlas.toml).
+#[path = "claim/record.rs"]
+pub mod claim_record;
 pub mod det;
 /// Recorded external determinations: scope, revocation, and never issued by FC.
 pub mod determ;

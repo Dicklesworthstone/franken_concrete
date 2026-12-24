@@ -1315,6 +1315,9 @@ archived MSHA, EPA and USGS files, and `GATE-TWIN-TABLE-01` (`xtask check-twin-t
 - Without `--id`, `plants` holds a short row for each selected plant. A state without plants gives an empty list.
 - With `--id`, `plants` holds that plant's whole record and `nearest` every other plant by distance, in whole metres on
   the WGS84 ellipsoid. `metres` is null for two ids within 1 km of each other: one published position is wrong.
+- With `--id`, the plant's `co2_2023_check` holds its kiln report against EPA's workbook, from
+  `archive/twin/kiln_claims.json`: whether they agree, the workbook's figure and row, and the ids of the claim and of its
+  check. It is null for a plant without a report. The workbook is a younger source, so `last_evidence_us` is its time.
 - An unknown id, a state that is not two capital letters, both options together, and any other argument are usage errors
   (exit 2).
 - `emissions_2023`, with `--id`, copies EPA's 2023 inventory rows for the plant's EIS id: amount, unit, line and EPA's

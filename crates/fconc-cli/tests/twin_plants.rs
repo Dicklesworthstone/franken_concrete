@@ -157,6 +157,16 @@ fn one_plant_shows_where_every_cell_came_from() {
     assert_eq!(text(field(plant, "name")), "Amrize Ste Genevieve Plant");
     assert_eq!(text(field(field(plant, "co2_2023_t"), "tonnes")), "2960358.3");
     assert_eq!(field(plant, "kiln"), &Json::str("observed"));
+    // EPA's workbook adds the methane and the nitrous oxide, in the digits of its binary fractions.
+    let check = field(plant, "co2_2023_check");
+    assert_eq!(field(check, "agrees"), &Json::Bool(true));
+    assert_eq!(text(field(check, "workbook_co2e_t")), "2966781.1179999998");
+    assert_ne!(text(field(check, "claim")), text(field(check, "assessment")));
+    assert_eq!(text(field(data, "last_evidence_us")), "1798049618301714", "the workbook is the youngest source here");
+    // Tampa only grinds and sent no kiln report.
+    let tampa = run(&["--id", "0800159"], 0);
+    assert_eq!(text(field(field(&tampa, "data"), "last_evidence_us")), "1797984819482027");
+    assert_eq!(field(&items(field(field(&tampa, "data"), "plants"))[0], "co2_2023_check"), &Json::Null);
     assert!(text(field(plant, "row")).parse::<u32>().unwrap() > 1);
     for quarter in items(field(plant, "mill_hours")) {
         let [quarter, hours, people, row] = items(quarter) else { panic!("four cells expected") };

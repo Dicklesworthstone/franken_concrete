@@ -9,6 +9,8 @@ use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
 
 pub(super) const TABLE: &str = include_str!("../../../../archive/twin/plants.json");
+/// Each kiln's CO2 held against EPA's workbook (`tools/twin/kiln_claims.py`; `xtask check-claim` rebuilds the ids).
+const CLAIMS: &str = include_str!("../../../../archive/twin/kiln_claims.json");
 const LIMITATION: &str = "Mill hours are activity, not output, and no plant's clinker or cement output is public. Distances are straight lines over the ground, a lower bound on any road. A kiln that is `observed` reported cement-process CO2 to EPA for 2023; `none reported` is not proof that a plant has none. A `disputed` position is one where MSHA and EPA disagree by more than 5 km, and `position_doubt_m` says by how much. `co2_per_clinker` describes a USGS district or the country and none of the plants. A rise in `co2_by_year_t` can be a new CO2 monitor and not more clinker, and a stack is not always one kiln.";
 /// What the short list shows of a plant; `--id` shows the whole record.
 const SUMMARY: [&str; 13] = [
@@ -71,6 +73,25 @@ fn neighbours(table: &Json, id: &str) -> Vec<Json> {
         .collect()
 }
 
+/// What EPA's published workbook says beside the plant's kiln report for 2023: the three gases together, as CO2. Null
+/// for a plant without a report. With it comes the time at which the workbook was read.
+fn workbook_check(plant: &Json) -> Option<(Json, i64)> {
+    let claims = Json::parse(CLAIMS).expect("the compiled kiln claims are JSON");
+    let id = field(plant, "epa").get("E-GGRT").map(|site| text(field(site, "id")));
+    let kiln = items(field(&claims, "kilns")).iter().find(|kiln| Some(text(field(kiln, "ghgrp_id"))) == id)?;
+    let (ids, workbook) = (items(field(kiln, "claims")), field(field(&claims, "sources"), "EPA-GHGRP-SUM"));
+    let check = Json::obj(vec![
+        ("agrees", field(kiln, "agrees").clone()),
+        ("workbook_co2e_t", field(kiln, "workbook_t").clone()),
+        ("workbook_row", field(kiln, "workbook_row").clone()),
+        ("workbook_sha256", field(workbook, "sha256").clone()),
+        ("claim", ids[3].clone()),
+        ("assessment", ids[4].clone()),
+        ("caveat", field(&claims, "caveat").clone()),
+    ]);
+    Some((check, text(field(workbook, "read_at_us")).parse().expect("whole microseconds")))
+}
+
 /// `--state` or `--id` or neither, as both twin tables take them.
 pub(super) fn selection(opts: &Options) -> Result<(Option<&str>, Option<&str>), CliError> {
     let (state, id) = (opts.optional("state"), opts.optional("id"));
@@ -96,11 +117,18 @@ pub(super) fn plants(args: &[String]) -> Result<VerbOutput, CliError> {
         .map(|plant| Json::obj(SUMMARY.iter().map(|key| (*key, field(plant, key).clone())).collect()))
         .collect();
     let mut nearest = Json::Null;
+    let mut last_evidence: i64 = text(field(&table, "last_evidence_us")).parse().expect("whole microseconds");
     if let Some(id) = id {
         let plant = all.iter().find(|plant| text(field(plant, "msha_id")) == id).ok_or_else(|| {
             CliError::usage(format!("No plant has MSHA id {id:?}; run fconc twin plants for the ids in this build"))
         })?;
-        selected = vec![plant.clone()];
+        let mut shown = plant.clone();
+        let (check, read_at) = workbook_check(plant).unwrap_or((Json::Null, last_evidence));
+        last_evidence = last_evidence.max(read_at);
+        if let Json::Obj(fields) = &mut shown {
+            fields.push(("co2_2023_check".to_owned(), check));
+        }
+        selected = vec![shown];
         nearest = Json::Arr(neighbours(&table, id));
     }
     // USGS's districts of the state asked for, or the one that counts this plant's kiln report.
@@ -110,8 +138,9 @@ pub(super) fn plants(args: &[String]) -> Result<VerbOutput, CliError> {
         None => state.is_none_or(|state| holds(row, "states", state)),
     });
     let mut output = vec![("scope", Json::str("ObservedPublic"))];
-    output.extend(["last_evidence_us", "sources"].map(|key| (key, field(&table, key).clone())));
     output.extend([
+        ("last_evidence_us", Json::Str(last_evidence.to_string())),
+        ("sources", field(&table, "sources").clone()),
         ("plants_in_table", Json::Str(all.len().to_string())),
         ("plants", Json::Arr(selected)),
         ("nearest", nearest),

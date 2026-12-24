@@ -17,6 +17,9 @@
 //! - Classes: a quote is `Measured` text, and a route is an interpretation, so `Assertion`, or `Elicited` when a
 //!   person reviewed it. Neither counts as a determination (ADR-CLAIM-10/11).
 //! - Routes: ADR-CO2-05's two, [`ROUTES`], are present. Every condition cites readings that were found.
+//! - Claims: once all of that holds, the record goes through `fconc_core::claim_record`. Each quote becomes the
+//!   reviewer's claim and is verified against the page, where this check found it; each route becomes a claim about
+//!   what the words mean. The record may give none of them a higher class than that.
 //!
 //! Not checked here: what the routes mean, which only counsel can settle; the regulatory registry and `binding_at`
 //! that would evaluate them (GATE-REG-01/02, M1); and the live page, which `reg_notice.py --refetch` checks by hand.
@@ -24,7 +27,16 @@
 use super::lifts::hex;
 use super::sha256::sha256;
 use super::{CheckRun, violation};
+use fconc_core::blake3::{ContentHash, hash_domain};
+use fconc_core::claim::{EvidenceClassKind, EvidenceOrigin, ExecutionMode};
+use fconc_core::claim_record::{
+    Claim, Measurand, Method, Place, Principal, Reading, Statement, Subject, Value, reading_class,
+};
+use fconc_core::conf::ConfLabel;
 use fconc_core::gaterec::json::Json;
+use fconc_core::identity::ClusterId;
+use fconc_core::source_registry::micros;
+use fconc_core::time::ConcreteTime;
 use std::collections::BTreeSet;
 
 const FAILED: (&str, &str, i32) = ("GATE-REG-06", "ScriptFailed", 8);
@@ -207,6 +219,73 @@ fn in_section(notice: &str, after: &str, before: &str, quote: &str) -> Result<()
     Ok(())
 }
 
+/// The record as claims (ADR-CLAIM-10): how many quotes and routes have the class that the record gives them.
+fn as_claims(fx: &Json, page: &str, read_at: Option<ConcreteTime>) -> Result<(usize, usize), String> {
+    let read_at = read_at.ok_or("no time at which the page was fetched")?;
+    let sha256 = ContentHash::from_hex(page).ok_or("the page has no digest")?.0;
+    let act = fx.get("verify_against_source").ok_or("no VerifyAgainstSource record")?;
+    let said = |key: &str| text(act, key).unwrap_or("").to_owned();
+    let reviewer = act.get("reviewer").ok_or("no reviewer")?;
+    let name = text(reviewer, "id").unwrap_or("").to_owned();
+    let reviewer = match text(reviewer, "kind") {
+        Some("Agent") => Principal::Agent(name),
+        Some("Human") => Principal::Human(name),
+        other => return Err(format!("a reviewer of kind {other:?}")),
+    };
+    let cluster = ClusterId(hash_domain("org.frankenconcrete.disclosure.v1", b"IRS Notice 2026-50"));
+    let claim = |measurand, words: &str, locator: String| {
+        let class = reading_class(measurand, &Method::ReadByReviewer, &reviewer);
+        let statement = Statement {
+            world: ExecutionMode::Replay,
+            subject: Subject::File(sha256),
+            year: None,
+            measurand,
+            value: Value::Words(words.to_owned()),
+            author: reviewer.clone(),
+        };
+        let place = Place { sha256, locator };
+        Claim::observe(statement, class, EvidenceOrigin::ObservedPublic, read_at, place, cluster, ConfLabel::public())
+    };
+    let readings = arr(fx, "readings");
+    for reading in readings {
+        let id = text(reading, "id").unwrap_or("?");
+        let anchor = |key: &str| reading.get("section").and_then(|section| text(section, key)).unwrap_or("");
+        let locator = format!("after {:?} and before {:?}", anchor("after"), anchor("before"));
+        let quote = text(reading, "quote").unwrap_or("");
+        let verified = claim(Measurand::Wording, quote, locator.clone())
+            .and_then(|claim| {
+                claim.verify_against_source(Reading {
+                    value: Value::Words(quote.to_owned()),
+                    place: Place { sha256, locator },
+                    cluster,
+                    label: ConfLabel::public(),
+                    origin: EvidenceOrigin::ObservedPublic,
+                    method: Method::FoundByProgram("xtask check-reg-notice".to_owned()),
+                    reviewer: reviewer.clone(),
+                    within: 0,
+                    uncertainty: said("uncertainty"),
+                    caveat: Some(said("caveat")),
+                    read_at,
+                })
+            })
+            .map_err(|code| format!("{id}: {code}"))?;
+        let class = verified.evidence().class().name();
+        if Some(class) != text(reading, "class") {
+            return Err(format!("{id} is {class} here and {:?} there", text(reading, "class")));
+        }
+    }
+    let routes = arr(fx, "routes");
+    for route in routes {
+        let id = text(route, "id").unwrap_or("?");
+        let meaning = claim(Measurand::Meaning, text(route, "notice_effect").unwrap_or(""), id.to_owned())
+            .map_err(|code| format!("{id}: {code}"))?;
+        // A record may call its reading of the words less than it is, and never more.
+        let class = text(route, "class").and_then(EvidenceClassKind::from_name).ok_or(format!("{id} has no class"))?;
+        meaning.may_be_called(class, &[]).map_err(|code| format!("{id} as {}: {code}", class.name()))?;
+    }
+    Ok((readings.len(), routes.len()))
+}
+
 /// GATE-REG-06 over the fixture, the capture manifest, the pinned files (`read`, relative to the checkout) and the
 /// receipt [`SCRIPT`] printed under `python`.
 #[must_use]
@@ -266,6 +345,7 @@ pub fn check_reg_notice(
     // Pinned: every source re-hashed here and matched to its manifest row.
     let sources = arr(&fx, "sources");
     let (mut pinned, mut reading_page, mut reading_digest) = (Vec::new(), None, None);
+    let mut read_at = None;
     for src in sources {
         let role = text(src, "role").unwrap_or("?");
         let fields: Vec<&str> =
@@ -307,6 +387,7 @@ pub fn check_reg_notice(
         if text(src, "role") == Some("reading") {
             reading_page = Some(String::from_utf8_lossy(&bytes).into_owned());
             reading_digest = Some(digest.to_owned());
+            read_at = micros(at).map(ConcreteTime::from_micros);
         }
         pinned.push(format!("{role} {}… ({} bytes, fetched {at})", &digest[..12], bytes.len()));
     }
@@ -537,6 +618,19 @@ pub fn check_reg_notice(
             located.join(", ")
         ),
     ));
+    if run.violations.is_empty() {
+        match as_claims(&fx, reading_digest.as_deref().unwrap_or(""), read_at) {
+            Ok((quotes, meanings)) => run.arith.push((
+                "claims".to_owned(),
+                format!(
+                    "{quotes} quotes as claims, each verified against the page by this check (FoundByProgram) and so \
+                     Measured; {meanings} routes as claims about what the words mean, each {}",
+                    allowed.join(" or ")
+                ),
+            )),
+            Err(why) => run.violations.push(violation(CLASS, format!("the record as claims: {why}"))),
+        }
+    }
     if let Some(vas) = fx.get("verify_against_source") {
         let digest: String = reading_digest.unwrap_or_default().chars().take(12).collect();
         run.arith.push((

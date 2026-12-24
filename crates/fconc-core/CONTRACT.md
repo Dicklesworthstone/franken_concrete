@@ -240,10 +240,27 @@ condition once in the plan's declaration order. Its risk-presence input means th
 one complete UnmodeledRisk wrapper; this module does not fabricate one. A metadata grade grants no execution
 permission. The CLI's descriptive synthetic assumptions always remain non-decision-grade.
 
-Refusals 200, 201, 202, 206, 207, 208, 404 and 407 belong to this core slice. Complete immutable Claim bodies,
-content identity, authenticated source verification, confidentiality joins, authority/adoption, risk records,
-and dated durable assessments are still later work. The existing minted ClaimId is not treated as a content
-hash. Metadata validation alone does not close BD-006, BD-055 or GATE-CLAIM-01.
+Refusals 200, 201, 202, 206, 207, 208, 404 and 407 belong to this core slice. Risk records and dated durable
+assessments are still later work. The minted `ids::ClaimId` is not a content hash. Metadata validation alone does not
+close BD-006, BD-055 or GATE-CLAIM-01.
+
+## One claim as a record (GATE-CLAIM-01)
+
+`claim_record` holds a `Claim`: what is said, about what, by whom, read where or made from which claims, and who may read
+it. Its id is the BLAKE3 hash of its canonical bytes, in the domain `org.frankenconcrete.claim.draft.v1`.
+
+- No call sets a class. A reading has the class of its acquisition, and `derive` computes every other with NL-1. An
+  agent's own word stays an Assertion, and what words mean is at most Elicited (201).
+- `derive` keeps the inputs' ids, every disclosure under them, and every restriction on readers.
+- `adopt` records a decision to use a claim. `may_be_called` refuses a higher class that rests on it (203).
+- `verify_against_source` makes a second claim, which says what stands at a place in a pinned file and whether that
+  agrees. A blank locator, method, reviewer or uncertainty refuses 232. A newer file makes the check stale.
+- `independent` refuses two claims that rest on one disclosure (243). The caller states which disclosure a reading
+  belongs to, and answers for it.
+
+The bytes are a draft of `FMT-CLAIM-1`. They have no place for a validity support (208), unmodeled risk, an absence class
+or the four times of a stamp. `tools/twin/kiln_claims.py` is a second implementation. Nothing here opens the source file:
+`xtask check-claim` and `xtask check-reg-notice` do that for theirs.
 
 
 ## Matched acceptance-scope floor comparisons
