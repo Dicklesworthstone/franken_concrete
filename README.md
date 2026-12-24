@@ -529,7 +529,7 @@ fconc robot-docs schema FMT-TWIN-PLANTS-OUT-1
 The first command lists 12 Texas sites. `--id` shows one plant in full: its mill hours by quarter, its EPA links with
 the evidence for each, the line of the source file behind every cell, and the distance to every other plant. Ste.
 Genevieve, Missouri, reported 2,960,358.3 tonnes of cement-process CO₂ for 2023, and its nearest neighbour, Selma, is
-10.8 km away in a straight line.
+10.4 km away in a straight line.
 
 `co2_2023_check` holds that report against the workbook that EPA published later. The workbook adds methane and nitrous
 oxide as CO₂ and shows 2,966,781 tonnes; the three figures from EPA's interface give the same, and so do those of the
@@ -569,7 +569,8 @@ be a new monitor rather than more clinker.
 | `kiln` | `observed` for the 87 plants that reported kiln CO₂ above zero for 2023. `none reported` is not proof that a plant has none; one plant in Puerto Rico filed a report of 0. |
 | `position` | `disputed` for 12 plants where every place EPA gives is more than 5 km from MSHA's; `position_doubt_m` gives the gap. |
 | `shown_as` | `quarry` for 4 sites that MSHA codes as cement and types as quarries, with almost no mill hours. |
-| `metres` | A straight line on the ground, never longer than the road. It is null for two ids that share one spot. |
+| `stands` | Where the plant is: EPA's registered site, mostly its center, or MSHA's point for the 6 plants that EPA has no site for. MSHA gives one point for a whole mine, up to 44 km from the plant. Distances, weather and hauls start here. |
+| `metres` | A straight line on the ground, never longer than the road. |
 
 `--id` also lists what EPA's 2023 inventory holds for the plant: up to ten pollutants, in the file's own digits. The 87
 kilns together put out 97,942 short tons of nitrogen oxides and 2,962 lb of mercury that year. EPA flags some rows as
@@ -735,9 +736,9 @@ fconc twin haul --state TX
 fconc twin haul --without Florida
 ```
 
-In that plan an average ton travels 124.9 km, and half of the 68,312,212 metric tons no more than 100 km. The third
-command closes Florida's plants and lets every port land the same share more. An average ton then travels 147.8 km,
-and one used in Florida 323.6 km instead of 71.1.
+In that plan an average ton travels 125.2 km, and half of the 68,312,212 metric tons no more than 100 km. The third
+command closes Florida's plants and lets every port land the same share more. An average ton then travels 148.0 km,
+and one used in Florida 322.4 km instead of 70.2.
 
 - **A floor, not a record.** No row says where a real load went or what a real plant shipped. If the shares of the
   counties and ports are right, real cement travels farther: distances are straight lines, companies sell where their
@@ -750,7 +751,7 @@ and one used in Florida 323.6 km instead of 71.1.
   them. Sending every county's share to its nearest port gives 47%. Some busy ports, such as San Francisco, get
   nothing.
 - **Prices don't.** `value_km` is the haul that one more ton at an origin would save. It does not follow the prices
-  USGS published for 2023: the rank correlation is 0.273, and chance alone reaches 0.401 in one of 20 tries. So it is
+  USGS published for 2023: the rank correlation is 0.265, and chance alone reaches 0.401 in one of 20 tries. So it is
   a distance and never a price.
 
 `python3 -I tools/twin/haul_table.py --check` rebuilds the table and solves the problem with a second program, and
@@ -769,10 +770,10 @@ fconc twin shock --district Kansas --kilns 1 --from 2026-03 --months 2
 ```
 
 Had Texas taken 10% less cement in March and April 2026, 326,331 metric tons would have stayed unsold. By the map, the
-two Texas districts would have shipped 109,096 and 86,780 of them less, the ports 82,079, and Arkansas and Oklahoma
-17,271. Had one of the three kilns in Kansas stood still in those months, it would have made 86,767 metric tons less
-clinker. Going by the past, Kansas would have shipped about 34,411 metric tons less cement by September, within a
-range of 24,972 to 43,850. The rest would have come from stocks or bought clinker, or been missed later.
+two Texas districts would have shipped 109,149 and 86,782 of them less, the ports 82,122, and Arkansas and Oklahoma
+17,135. Had one of the three kilns in Kansas stood still in those months, it would have made 86,767 metric tons less
+clinker. Going by the past, Kansas would have shipped about 34,407 metric tons less cement by September, within a
+range of 24,977 to 43,837. The rest would have come from stocks or bought clinker, or been missed later.
 
 - **Who supplies whom is a guess, but a tested one.** The map knows only distances and everybody's totals. A map with
   the totals of 2015 was tried on every month since. Given what each state took, it guessed a district's shipments from
@@ -926,7 +927,7 @@ The agencies entered 663 high-priority violations, and settlements came to $56.9
 Weather decides how concrete warms, cools and dries. `archive/twin/weather.json` gives 99 of the 100 cement plants the
 nearest station with a complete year of hourly readings in 2023, from NOAA's station network. For each month it has the
 mean, lowest and highest temperature, the wind, and how many hours were cold (up to 40 °F) or hot (above 90 °F).
-`archive/twin/weather/` holds every hour: temperature, dew point and wind at 83 stations.
+`archive/twin/weather/` holds every hour: temperature, dew point and wind at 82 stations.
 
 ```sh
 fconc twin weather --state MT

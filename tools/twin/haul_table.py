@@ -10,8 +10,9 @@ as the shares of ports and counties below are right. No row says what a real pla
 
 The 48 states that touch each other and Washington, D.C., are in. Alaska, Hawaii and the islands are not.
 
-- An origin is one of USGS's districts, with the tons its plants shipped and the places of its cement plants
-  (archive/twin/plants.json). Which of its plants ships what is unknown, so each ton may start at whichever is nearest.
+- An origin is one of USGS's districts, with the tons its plants shipped and the places where its cement plants stand
+  (`stands` in archive/twin/plants.json). Which of its plants ships what is unknown, so each ton may start at whichever
+  is nearest.
 - An origin is also a customs district, at the town it is named for (`towns`; Census gazetteer, CEN-GAZ). The plants
   ship less than the states take. The rest came through ports, and is split among them like the cement, without
   clinker, that cleared customs there in the same months. Cement can be used far from where it cleared.
@@ -339,7 +340,8 @@ def origins(market, plants, demand):
     for d in market["shipped_from"]:
         if set(d["states"]) & set(APART):
             continue
-        sites = [{"id": p["msha_id"], "name": p["name"], "at": on_earth(p["latitude"], p["longitude"])}
+        sites = [{"id": p["msha_id"], "name": p["name"],
+                  "at": on_earth(p["stands"]["latitude"], p["stands"]["longitude"])}
                  for p in plants["plants"] if p["shown_as"] == "cement plant" and p["state"] in d["states"]
                  and pt.TEXAS.get(p["county"], d["district"]) == d["district"]]
         if not sites:

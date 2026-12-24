@@ -31,6 +31,15 @@ A link keeps its evidence. A plant's position is `confirmed` when a linked EPA s
 when it is linked but no such site is, and `unchecked` when it has no link to compare. `position_doubt_m` is the
 distance to the nearest linked site: how far the position may be off, never less.
 
+`stands` is where the plant itself is, and `distances_m` starts there. MSHA gives one point for a whole mine, which can
+be its quarry, and twelve points are 5 to 44 km from anything that EPA links to the plant. So the point comes from
+EPA's registry of sites: the site in the inventory of emissions (EIS) first, then the one in the list of toxic releases
+(TRIS), then the one in the list of greenhouse gases (E-GGRT), and MSHA's point for the 6 plants in none of them. By
+the registry's own words it is the center of the site for 88 plants, its entrance for 5 and a point of release for 1,
+mostly read off satellite pictures and maps. Of the twelve, the ten on the mainland then lie within 600 m of a railway
+track (tools/twin/route_net.py). The three programs share one registry site for 52 plants, so that they agree there
+proves nothing.
+
 A plant's `kiln` is `observed` when its greenhouse-gas report for 2023 holds CO2 from cement production (subpart H,
 which covers kilns only), and `none reported` otherwise. Whether the plant grinds, what it can make and what it made
 are not in these files, so the table does not say. `kilns_closed` holds the 2023 reports of plants that MSHA has since
@@ -656,6 +665,7 @@ def build(rows=None):
             facts = {"stacks_2023": [], "unmonitored_2023": None, "co2_by_year_t": []}
         # Before the hours, which are long.
         p.update(facts, mill_hours=p.pop("mill_hours"))
+    places = [position(p["stands"]["latitude"], p["stands"]["longitude"], p["msha_id"]) for p in described]
     stopped = [{
         "ghgrp_id": i, "name": sites[f"E-GGRT:{i}"]["name"], "state": sites[f"E-GGRT:{i}"]["state"],
         "last_report": max(seen), "last_co2": max((y for y, t in seen.items() if Decimal(t)), default=None),
@@ -677,7 +687,7 @@ def build(rows=None):
         ],
         "distances_m": {
             "between": list(plants),
-            "rows": [[shown(apart[frozenset((a, b))]) for b in list(plants)[:i]] for i, a in enumerate(plants)],
+            "rows": [[shown(geodesic_m(a, b)) for b in places[:i]] for i, a in enumerate(places)],
         },
     }
 
@@ -731,13 +741,21 @@ def describe(mine, plants, links, ambiguous, sites, co2, emitters, quarters, apa
         "state": m["STATE"], "county": m["FIPS_CNTY_NM"], "nearest_town": m["NEAREST_TOWN"],
         "latitude": m["LATITUDE"], "longitude": m["LONGITUDE"],
         "position": "unchecked" if not off else "confirmed" if min(off) <= NEAR_M else "disputed",
-        "position_doubt_m": str(round(min(off))) if off else None, "notes": notes,
+        "position_doubt_m": str(round(min(off))) if off else None, "stands": stands(m, epa), "notes": notes,
         "mine_type": m["CURRENT_MINE_TYPE"], "status": m["CURRENT_MINE_STATUS"], "status_date": m["CURRENT_STATUS_DT"],
         "shown_as": "quarry" if m["CURRENT_MINE_TYPE"] != "Facility" and recent < QUARRY_HOURS else "cement plant",
         "kiln": "observed" if emitted and float(emitted["tonnes"]) > 0 else "none reported", "co2_2023_t": emitted,
         "emissions_2023": [emitted_by[code] for code in POLLUTANTS if code in emitted_by],
         "epa": epa, "mill_hours": quarters,
     }
+
+
+def stands(mine, epa):
+    """The place of a plant and the list that gives it."""
+    for program in ("EIS", "TRIS", "E-GGRT"):
+        if program in epa and epa[program]["latitude"]:
+            return {"latitude": epa[program]["latitude"], "longitude": epa[program]["longitude"], "from": program}
+    return {"latitude": mine["LATITUDE"], "longitude": mine["LONGITUDE"], "from": "MSHA"}
 
 
 def source(digest, file, member, captured, url):

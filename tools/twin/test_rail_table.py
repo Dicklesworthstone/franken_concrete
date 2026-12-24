@@ -104,7 +104,7 @@ class Archived(unittest.TestCase):
         self.assertEqual((roads["sample_dollars_per_t"], roads["dollars_per_t"]), ("44.77", "35.96"))
         used = TABLE["checks"]["map"]["reach_km"]
         self.assertEqual(used, "200")
-        best = {"2021": ["200", "300"], "2022": ["200"], "2023": ["150"], "2024": ["300"]}
+        best = {"2021": ["200"], "2022": ["200"], "2023": ["150"], "2024": ["300"]}
         for year in TABLE["checks"]["map"]["years"]:
             beyond = {k: float(v) for k, v in year["beyond_percent"].items()}
             self.assertLess(beyond[used], 10, year)

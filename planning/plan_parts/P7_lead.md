@@ -828,10 +828,17 @@ connects something the plan already promises, or keeps evidence that cannot be c
 - **The table.** One row per id: name, operator, state, coordinates, mine type, status, mill hours by quarter, and
   for every cell the file digest, row and capture time. `fconc twin plants` prints it. Four ids typed as quarries with
   almost no mill hours are shown as quarries: Kirkland AZ, Gem Hill CA, Bennett's Lake TN and Strain TX.
-- **Coordinates are checked, not trusted.** Two Harleyville SC ids with different operators are 26 m apart, and one
-  must be wrong. A pair closer than 1 km is flagged and its distances are withheld. EPA places a plant up to three
-  times, once in each program. Where every one of its places is more than 5 km from MSHA's, the position is `disputed`
-  and the smallest gap is shown: 12 plants, the largest 44 km (Ponce PR). One place nearby is enough to confirm it.
+- **Coordinates are checked, not trusted.** MSHA puts two Harleyville SC ids with different operators 26 m apart, and
+  one must be wrong. Such a pair is flagged. EPA places a plant up to three times, once in each program. Where every one
+  of its places is more than 5 km from MSHA's, the position is `disputed` and the smallest gap is shown: 12 plants, the
+  largest 44 km (Ponce PR). One place nearby is enough to confirm it.
+- **Where a plant stands.** MSHA gives one point for a mine, which can be its quarry. So `stands` is the site in EPA's
+  registry that holds the plant's id in the emissions inventory (93 plants), else in the list of toxic releases (1),
+  and MSHA's point for the 6 plants without a site. By the registry's own words it is the center of the site for 88,
+  its entrance for 5 and a point of release for 1. Of the 12 disputed plants, the ten on the mainland then lie within
+  600 m of a railway track. That EPA's programs agree is no proof: for 52 plants all three share one registry site.
+  Distances between plants, weather (§44.25), hauls (§44.26), the map of §44.30 and the ways of §44.32 start there. The
+  Harleyville pair is then 2,087 m apart. A pair closer than 1 km would have no distance; there is none.
 - **Links to EPA.** They come from the whole FRS file of §44.5, for three programs: greenhouse gas reports (90),
   the emissions inventory (93) and toxic releases (93). Nearness alone linked a hardware store and a landfill, so the
   company's name must be in the program's own record. Then the place decides, within 5 km, one to one and all links at
@@ -1285,7 +1292,7 @@ connects something the plan already promises, or keeps evidence that cannot be c
   loads took one air temperature that the caller made up.
 - **The data.** NOAA's hourly station network (GHCNh, CC0) for 2023, the year of the plant table's emissions. Each
   plant gets the nearest station whose year is complete: 95% of the hours have temperature, dew point and wind, and
-  the dew point is steady. 99 of the 100 plants have one, from 83 stations. Half are within 16 km and the farthest is
+  the dew point is steady. 99 of the 100 plants have one, from 82 stations. Half are within 16 km and the farthest is
   71 km away. Ponce PR has none on its own side of the island.
 - **Wrong readings that passed NOAA's checks** are left out and counted: 170.0 °C beside `17/04` in the report's own
   text, a dew point 16 °C above the temperature where a report lost a digit, and 0 °C on an August morning at a
@@ -1293,7 +1300,7 @@ connects something the plan already promises, or keeps evidence that cannot be c
 - **Checked against other thermometers.** NOAA's daily maximum and minimum are a separate product. At the 56 stations
   that have both, the hourly table goes more than 1.1 °C outside them on 17 of 19,827 days.
   `tools/twin/weather_daily.py` repeats the comparison.
-- **What it does not say.** A station is not the plant: the one for Leamington UT stands 58 km away, at Provo. One
+- **What it does not say.** A station is not the plant: the one for Demopolis AL is 71 km away, at Meridian MS. One
   year is not a climate. There is no sunshine and no rain in the table. The equation below wants the wind 0.5 m above
   the concrete, and a station measures it about 10 m up (theconstructor.org's guide to ACI 305.1), so its rates are more
   likely too high than too low.
@@ -1321,7 +1328,7 @@ took (`archive/twin/market.json`, §44.17). Many flows fit both. This section wo
 ton-kilometres. It is the twin's first result for the whole country that joins plants, ports and users. As far as the
 shares of ports and counties below are right, it is a floor under the real haul; it is not an estimate of it.
 
-- **Where cement starts.** 18 of USGS's districts hold 94 cement plants at their known positions. Which plant ships
+- **Where cement starts.** 18 of USGS's districts hold 94 cement plants, where they stand (§44.13). Which plant ships
   what is unknown, so a ton may start at the nearest plant of its district. 34 customs districts stand at the town
   they are named for. In January to August 2026 the plants shipped 56,657,938 t and the states took 68,312,212 t. The
   other 11,654,274 t land at the ports, shared like the cement without clinker that cleared customs there. USGS does
@@ -1334,9 +1341,9 @@ shares of ports and counties below are right, it is a floor under the real haul;
 - **How bad that guess is, measured.** Had people shared out the five states' 23,440,557 t among the areas too, 6.7%
   would lie in the wrong area. Areas are far larger than counties, so this does not validate a county, and
   GATE-TWIN-COUNTY-01 stays `NotRun`. If tons follow the jobs at ready-mix plants instead (Census, 2023), 19% of them
-  move to another county, and the least haul rises by 0.3%. Jobs share a state among its areas no better than people
-  do (6.9%). With no guess, the floor is 2.48 billion t·km (`any_spread`).
-- **The result.** 8,532,830,136,820 ton-metres, or 124.9 km for an average ton in a straight line. 74% of the tons
+  move to another county, and the least haul rises by 0.2%. Jobs share a state among its areas no better than people
+  do (6.9%). With no guess, the floor is 2.50 billion t·km (`any_spread`).
+- **The result.** 8,552,172,935,169 ton-metres, or 125.2 km for an average ton in a straight line. 74% of the tons
   travel 110 miles or less. E333 has 75% of domestic cement shipped less than 110 miles in an earlier period. That is
   context and no validation.
 - **The proof.** Each origin has a value: the haul that one more ton there would save. By duality the values give a
@@ -1347,10 +1354,10 @@ shares of ports and counties below are right, it is a floor under the real haul;
   Washington by 21%, without northern Texas by 19%, the port of Houston-Galveston by 19% and Florida by 18%. Without
   Kansas it falls by 4%, because its cement starts far from its users. No port's berths, silos or trucks are counted.
 - **A check it passes in part.** If imports may land at any port, 67% of their tons land where customs saw them; if
-  every county's share goes to the nearest port, 47% do. But San Francisco, Detroit, Norfolk and Cleveland get nothing
-  in the model, though 1,880,415 t are placed there.
+  every county's share goes to the nearest port, 47% do. But San Francisco, Detroit, Savannah, Norfolk and Cleveland
+  get nothing in the model, though 2,306,133 t are placed there.
 - **A check it fails.** The value of a district's cement does not follow the average price that USGS published for
-  2023. The rank correlation over 18 districts is 0.273, and chance reaches 0.401 in one of 20 tries. So the values
+  2023. The rank correlation over 18 districts is 0.265, and chance reaches 0.401 in one of 20 tries. So the values
   are shown in kilometres and must not be read as prices, and BD-042 needs more than distance to explain them.
 - **What it leaves out.** Roads, rail, barges and their costs; terminals; who owns which plant; and what kind of
   cement a buyer needs. BD-042 (M2) models flows with those.
@@ -1566,14 +1573,13 @@ all the way, or by train or barge to one of 268 terminals and on by truck.
   trial that let the cheapest way take all made a worse map of shipments than distance does, so §44.30 keeps its map.
 - **What a terminal charges is not public.** It is 0 unless the user gives it. The answer says for each way how much a
   terminal could charge before the truck is as cheap.
-- **Where a plant is.** MSHA's point lies 5 to 36 km from the plant for ten plants. The ways start at the stacks in
-  EPA's inventory of air pollution, which for these ten lie within 600 m of a track. `twin haul`, `twin shock` and the
-  map of §44.31 still start from MSHA's points.
+- **Where a plant is.** The ways start where the plant stands by §44.13. MSHA's point lies 5 to 36 km off for ten
+  plants of the mainland, and from there many of these ways would be wrong.
 - **How it is held.** `tools/twin/test_route_table.py` rebuilds the table byte for byte, fits the lines of cost and
   searches for the cheapest ways a second time, and tries the network code on made-up maps. The command is held to the
   answers of the Python program (`crates/fconc-cli/tests/twin_route.rs`).
 - **What §34.7 asks for beyond this.** The command there runs a network-flow solver and a mode option, and comes at
-  M2. This one compares ways and moves no tons, so that part stays with M2.
+  M2. This one compares ways and moves no tons, so that part stays with BD-042 (M2).
 
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41

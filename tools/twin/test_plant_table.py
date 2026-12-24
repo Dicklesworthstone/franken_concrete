@@ -5,6 +5,7 @@ The checks read the source files again in their own way: raw lines by number, an
 geodesic's equations instead of Vincenty's series.
 """
 
+import collections
 import copy
 import csv
 from decimal import Decimal
@@ -30,6 +31,10 @@ TABLE = json.loads(pt.TABLE.read_text(encoding="utf-8"))
 PLANTS = {p["msha_id"]: p for p in TABLE["plants"]}
 ROWS = pt.mines()
 QUARRY_TYPED = "2300134 2300188 2302171 2302434 1200063 3300161 3400023 3401289 0203243 1300125 0400034".split()
+
+
+def spot(place):
+    return float(place["latitude"]), float(place["longitude"])
 
 
 def geodesic_by_integration(a, b):
@@ -462,7 +467,7 @@ class Distances(unittest.TestCase):
             self.assertEqual(len(row), i)
             for j in range(i % 7, i, 7):  # every seventh pair; the Rust test of `fconc twin plants` does them all
                 if row[j] is not None:
-                    a, b = ((float(PLANTS[k]["latitude"]), float(PLANTS[k]["longitude"])) for k in (ids[i], ids[j]))
+                    a, b = (spot(PLANTS[k]["stands"]) for k in (ids[i], ids[j]))
                     self.assertLess(abs(geodesic_by_integration(a, b) - int(row[j])), 1.0, (ids[i], ids[j]))
                     checked += 1
         self.assertGreater(checked, 600)
@@ -471,9 +476,30 @@ class Distances(unittest.TestCase):
         for p in TABLE["plants"]:
             for program, e in p["epa"].items():
                 if e["latitude"]:
-                    a, b = ((float(x["latitude"]), float(x["longitude"])) for x in (p, e))
-                    apart = geodesic_by_integration(a, b)
+                    apart = geodesic_by_integration(spot(p), spot(e))
                     self.assertLess(abs(apart - int(e["metres_from_msha"])), 1.0, (p["name"], program))
+
+    def test_a_plant_stands_where_epa_registers_it_and_else_at_mshas_point(self):
+        order, whence, meant, shared = ("EIS", "TRIS", "E-GGRT"), collections.Counter(), collections.Counter(), 0
+        with open(pt.EXTRACT / "frs_facility.csv", encoding="utf-8", newline="") as f:
+            head, sites = next(csv.reader([f.readline()])), dict(line.split("\t", 1) for line in f)
+        for p in TABLE["plants"]:
+            at = p["stands"]
+            source = next((x for x in order if x in p["epa"] and p["epa"][x]["latitude"]), "MSHA")
+            self.assertEqual((source, spot(p["epa"].get(source, p))), (at["from"], spot(at)), p["name"])
+            whence[source] += 1
+            shared += len(p["epa"]) == 3 and len({e["registry_id"] for e in p["epa"].values()}) == 1
+            if source != "MSHA":
+                row = dict(zip(head, next(csv.reader([sites[p["epa"][source]["rows"]["facility"]]])), strict=True))
+                meant[row["REF_POINT_DESC"]] += 1
+        # The text of plant_table.py gives these counts.
+        self.assertEqual(whence, {"EIS": 93, "TRIS": 1, "MSHA": 6})
+        self.assertEqual(meant, {"CENTER OF A FACILITY OR STATION": 87, "CENTER OF FACILITY": 1,
+                                 "ENTRANCE POINT OF A FACILITY OR STATION": 5, "POINT WHERE SUBSTANCE IS RELEASED": 1})
+        self.assertEqual(shared, 52)
+        far = [p["msha_id"] for p in TABLE["plants"] if geodesic_by_integration(spot(p), spot(p["stands"])) > 5000]
+        self.assertEqual(far, [p["msha_id"] for p in TABLE["plants"] if p["position"] == "disputed"])
+        self.assertEqual(len(far), 12)
 
 
 class PlantedMistakes(unittest.TestCase):
@@ -503,12 +529,19 @@ class PlantedMistakes(unittest.TestCase):
 
     def test_two_ids_in_one_spot_have_no_distance_and_say_why(self):
         a, b = "3800007", "3800305"
-        at = [(float(PLANTS[i]["latitude"]), float(PLANTS[i]["longitude"])) for i in (a, b)]
-        self.assertAlmostEqual(geodesic_by_integration(*at), 26, delta=1)
+        self.assertAlmostEqual(geodesic_by_integration(spot(PLANTS[a]), spot(PLANTS[b])), 26, delta=1)
         ids = TABLE["distances_m"]["between"]
         i, j = sorted((ids.index(a), ids.index(b)), reverse=True)
-        self.assertIsNone(TABLE["distances_m"]["rows"][i][j])
-        self.assertEqual(sum(d is None for row in TABLE["distances_m"]["rows"] for d in row), 1)
+        # MSHA gives both plants one point. EPA has a site for each, so they have a distance all the same.
+        self.assertEqual(TABLE["distances_m"]["rows"][i][j], "2087")
+        self.assertEqual(sum(d is None for row in TABLE["distances_m"]["rows"] for d in row), 0)
+        sites = pt.epa_sites()
+        one, other = (sites[f"EIS:{PLANTS[k]['epa']['EIS']['id']}"] for k in (a, b))
+        other["at"], other["position"] = one["at"], one["position"]
+        with mock.patch.object(pt, "epa_sites", return_value=sites):
+            rows = pt.build(ROWS)["distances_m"]["rows"]
+        self.assertIsNone(rows[i][j])
+        self.assertEqual(sum(d is None for row in rows for d in row), 1)
         for one, other in ((a, b), (b, a)):
             self.assertIn(f"MSHA id {other} has the same position to within 1 km", PLANTS[one]["notes"])
 

@@ -1342,7 +1342,11 @@ archived MSHA, EPA and USGS files, and `GATE-TWIN-TABLE-01` (`xtask check-twin-t
   files) and is never decision grade. Its input hash covers the emitted data.
 - Without `--id`, `plants` holds a short row for each selected plant. A state without plants gives an empty list.
 - With `--id`, `plants` holds that plant's whole record and `nearest` every other plant by distance, in whole metres on
-  the WGS84 ellipsoid. `metres` is null for two ids within 1 km of each other: one published position is wrong.
+  the WGS84 ellipsoid between the points in `stands`. `metres` would be null for two ids within 1 km of each other,
+  because one published position is then wrong; no pair of this build is.
+- `stands` is where the plant is, and `stands.from` names the list: the site in EPA's registry that holds the plant's id
+  in the emissions inventory (`EIS`), else in the list of toxic releases (`TRIS`), else of greenhouse gases (`E-GGRT`),
+  else `MSHA`. `latitude`, `longitude`, `position` and `position_doubt_m` speak of MSHA's point.
 - With `--id`, the plant's `co2_2023_check` holds its kiln report against EPA's workbook, from
   `archive/twin/kiln_claims.json`: whether they agree, the workbook's figure and row, and the ids of the claim and of its
   check. It is null for a plant without a report. The workbook is a younger source, so `last_evidence_us` is its time.

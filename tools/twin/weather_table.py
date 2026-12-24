@@ -63,7 +63,7 @@ HOURLY = ROOT / "archive/twin/weather"
 STATIONS = ROOT / "archive/twin/extract-weather/stations.csv"
 RAW = Path.home() / ".local/share/franken_concrete/ghcnh-2023"
 URL = "https://noaa-ghcnh-pds.s3.us-east-1.amazonaws.com/hourly/access/by-year/2023/psv/"
-CAPTURED = "2026-12-23T01:45:19Z"  # when the last file had been downloaded
+CAPTURED = "2026-12-24T22:20:45Z"  # when the last file had been downloaded
 YEAR = 2023
 DAYS = 365
 HOURS = 24 * DAYS
@@ -256,7 +256,7 @@ def examined():
 
 def by_distance(plant, stations):
     """[(metres, station)] from the nearest."""
-    here = pt.position(plant["latitude"], plant["longitude"], f"plant {plant['msha_id']}")
+    here = pt.position(plant["stands"]["latitude"], plant["stands"]["longitude"], f"plant {plant['msha_id']}")
     places = {s: pt.position(r["latitude"], r["longitude"], f"station {s}") for s, r in stations.items()}
     return sorted((pt.geodesic_m(here, there), s) for s, there in places.items())
 

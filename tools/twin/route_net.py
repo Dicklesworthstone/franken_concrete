@@ -146,31 +146,17 @@ def cement_docks():
     return sorted(kept) + sorted(out)
 
 
-def stands_at(plant):
-    """Where a cement plant is. MSHA gives a point of the mine, which for ten plants is 5 to 36 km from the plant.
-
-    EPA's inventory of air pollution (EIS) has the place of the stacks. In each of these ten cases it lies within 600 m
-    of a railway track. 85 plants are in all three of EPA's lists. Where two of the lists agree within 2 km, EIS is the
-    odd one out once, the list of toxic releases (TRIS) once and the one of greenhouse gases (E-GGRT) four times.
-    """
-    for program in ("EIS", "TRIS", "E-GGRT"):
-        if (site := plant["epa"].get(program)) and site["latitude"]:
-            return ht.on_earth(site["latitude"], site["longitude"])
-    return ht.on_earth(plant["latitude"], plant["longitude"])
-
-
 def origins():
     """[(id, name, state, kind, place on earth)]: cement plants, and the towns that customs districts are named for.
 
     Four districts cleared 73 to 222 tons in eight months, and no other less than 15,000. Cement does not land there.
     """
-    plants = {p["msha_id"]: p for p in json.loads(pt.TABLE.read_text(encoding="utf-8"))["plants"]}
+    state = {p["msha_id"]: p["state"] for p in json.loads(pt.TABLE.read_text(encoding="utf-8"))["plants"]}
     found = []
     for o in json.loads(ht.TABLE.read_text(encoding="utf-8"))["origins"]:
         for site in o["sites"] if o["kind"] == "plants" or int(o["tons"]) >= LEAST_T else ():
             if o["kind"] == "plants":
-                plant = plants[site["id"]]
-                found.append((site["id"], site["name"], plant["state"], "plant", stands_at(plant)))
+                found.append((site["id"], site["name"], state[site["id"]], "plant", site["at"]))
             else:
                 found.append((f"port:{site['name']}", site["name"], site["name"][-2:], "port", site["at"]))
     return found

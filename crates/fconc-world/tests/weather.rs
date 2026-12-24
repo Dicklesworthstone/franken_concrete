@@ -30,8 +30,8 @@ fn days_equal_the_reference() {
         ("USW00024132", "2023-01-30", -7),
         ("USW00023161", "2023-07-16", -8),
         ("RQW00011641", "2023-09-10", -4),
-        ("USW00024174", "2023-01-01", -7),
-        ("USW00024174", "2023-12-31", -7),
+        ("USW00024144", "2023-01-01", -7),
+        ("USW00024144", "2023-12-31", -7),
         ("USL000LPNM4", "2023-06-01", -5),
     ];
     for (station, date, offset) in days {
@@ -41,7 +41,7 @@ fn days_equal_the_reference() {
             hours.iter().map(|hour| format!("{} {}\n", shown(hour.air()), shown(hour.evaporation(85_000)))).collect();
         assert_eq!(ours, reference(&["day", &path(station), date, &offset.to_string(), "85"]), "{station} {date}");
     }
-    let last = Year::parse(&text("USW00024174")).unwrap().day("2023-12-31", -7).unwrap();
+    let last = Year::parse(&text("USW00024144")).unwrap().day("2023-12-31", -7).unwrap();
     assert!(last[..17].iter().any(|hour| hour.temperature.is_some()));
     assert!(last[17..].iter().all(|hour| *hour == Hour::default()), "17:00 local time is midnight UTC");
 }
@@ -91,7 +91,7 @@ fn what_is_missing_stays_missing_and_dew_is_not_evaporation() {
 
 #[test]
 fn a_file_in_another_shape_is_refused() {
-    let good = text("USW00024174");
+    let good = text("USW00024144");
     let year = Year::parse(&good).unwrap();
     assert_eq!(year.day("2024-02-29", -7), None);
     let (first, rest) = good.split_once('\n').unwrap();

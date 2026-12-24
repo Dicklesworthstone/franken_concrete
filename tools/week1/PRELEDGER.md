@@ -320,6 +320,8 @@ python3 -I tools/week1/forecast_lanes.py --write
 ```
 
 The script has its own `stamp`, because `witness.py` is part of the primary lanes' version digest and stays as it is.
+This lane's own digest covers `bids_table.py`, `market_table.py` and `plant_table.py` in `tools/twin`. Once February
+2027 is registered, a change to one of them would count as a new forecaster, so put new work in another file.
 
 Recorded on 2026-12-23: 61 pages with 4,770 rows since 2021. Target January 2027, cutoff 2027-01-01T00:00Z, 12 rows,
 all witnessed.

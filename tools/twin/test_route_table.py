@@ -53,6 +53,14 @@ def fitted(points):
 
 
 class Archived(unittest.TestCase):
+    def test_the_plants_that_msha_misplaces_stand_beside_a_track(self):
+        plants = json.loads(rn.pt.TABLE.read_text(encoding="utf-8"))["plants"]
+        moved = {p["msha_id"] for p in plants if p["position"] == "disputed" and p["state"] != "PR"}
+        near = {r["place"]: float(r["km"]) for r in rows("track.csv") if r["place"] in moved}
+        self.assertEqual(len(moved), 10)
+        self.assertEqual(set(near), moved)
+        self.assertLess(max(near.values()), 0.6)
+
     def test_the_table_and_the_answers_are_what_the_extract_gives(self):
         table = rt.build()
         self.assertEqual(rt.encode(table), rt.TABLE.read_bytes())

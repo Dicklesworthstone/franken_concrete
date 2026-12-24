@@ -42,7 +42,7 @@ NAMED = {"California, northern": 8, "California, southern": 4, "Illinois, exclud
 # The 2020 census: 331,449,281 people in the 50 states and D.C., less Alaska's 733,391 and Hawaii's 1,455,271.
 PEOPLE = 331_449_281 - 733_391 - 1_455_271
 # The least haul in ton-metres after an origin's tons come in through the other ports, each landing the same share more.
-LOSSES = {"California": 14_598_148_697_804, "port of Houston-Galveston, TX": 10_117_538_683_228}
+LOSSES = {"California": 14_616_551_964_077, "port of Houston-Galveston, TX": 10_144_336_358_992}
 
 
 def taken():
@@ -197,7 +197,8 @@ class Ground(unittest.TestCase):
         for o in ORIGINS:
             for site in o["sites"]:
                 if o["kind"] == "plants":
-                    self.assertEqual(site["at"], ht.on_earth(*(PLANTS[site["id"]][k] for k in ("latitude", "longitude"))))
+                    at = PLANTS[site["id"]]["stands"]
+                    self.assertEqual(site["at"], ht.on_earth(at["latitude"], at["longitude"]))
                     states = next(d["states"] for d in MARKET["shipped_from"] if d["district"] == o["name"])
                     self.assertIn(PLANTS[site["id"]]["state"], states)
 

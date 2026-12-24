@@ -63,7 +63,7 @@ ELSEWHERE = {
         "13,717": "the section `Dispatch a simulated ready-mix day`",
     },
     "List the real US cement plants": {
-        "10.8": "the second command's `nearest`: 10787 metres",
+        "10.4": "the second command's `nearest`: 10426 metres",
         "806,015.6": "archive/twin/plants.json: Newberry's `co2_2023_t`",
         "0.715": "archive/twin/plants.json: Florida's `co2_per_clinker` in `districts`",
         "2.1": "the same row's `gj_per_t_if`: 2.13 on bituminous coal",

@@ -103,7 +103,7 @@ fn one_state_shows_its_counties() {
 #[test]
 fn what_a_loss_adds_is_what_the_second_solver_finds() {
     let table = Json::parse(TABLE).unwrap();
-    for (name, haul) in [("California", "14598148697804"), ("port of Houston-Galveston, TX", "10117538683228")] {
+    for (name, haul) in [("California", "14616551964077"), ("port of Houston-Galveston, TX", "10144336358992")] {
         let response = run(&["--without", name], 0);
         let data = field(&response, "data");
         assert_eq!((text(field(data, "without")), text(field(data, "haul_tm"))), (name, haul));

@@ -27,7 +27,7 @@ spec.loader.exec_module(wt)
 
 TABLE = json.loads(wt.TABLE.read_text(encoding="utf-8"))
 STATIONS = {s["station"]: s for s in TABLE["stations"]}
-PLANTS = {p["msha_id"]: p for p in json.loads(wt.pt.TABLE.read_text(encoding="utf-8"))["plants"]}
+PLANTS = {p["msha_id"]: p["stands"] for p in json.loads(wt.pt.TABLE.read_text(encoding="utf-8"))["plants"]}
 with open(wt.STATIONS, encoding="utf-8", newline="") as f:
     EXAMINED = {r["station"]: r for r in csv.DictReader(f)}
 NEW_YEAR = datetime.datetime(2023, 1, 1)
@@ -156,7 +156,7 @@ class Raw(unittest.TestCase):
                     self.assertEqual(ours, theirs, f"{station} {at}")
 
     def test_the_files_have_the_digests_that_the_table_names(self):
-        for station in ("USW00003724", "USL000LPNM4", "USW00024174"):
+        for station in ("USW00003724", "USL000LPNM4", "USW00023162"):
             data = (wt.RAW / f"GHCNh_{station}_2023.psv").read_bytes()
             self.assertEqual(hashlib.sha256(data).hexdigest(), STATIONS[station]["noaa_sha256"])
 
@@ -260,13 +260,15 @@ class PlantedMistakes(unittest.TestCase):
                 self.spoiled(change)
 
     def test_a_failing_humidity_sensor_makes_the_next_station_serve(self):
-        def forgive(_, stations):
+        def wear_out(_, stations):
             text = stations.read_text(encoding="utf-8")
-            stations.write_text(text.replace(",8577,8559,8625,0,150,", ",8577,8559,8625,0,0,"), encoding="utf-8")
+            self.assertEqual(text.count(",8589,8589,8407,0,0,"), 1)
+            stations.write_text(text.replace(",8589,8589,8407,0,0,", ",8589,8589,8407,0,150,"), encoding="utf-8")
 
-        self.assertEqual(next(p["station"] for p in TABLE["plants"] if p["msha_id"] == "4201665"), "USW00024174")
-        with self.assertRaisesRegex(wt.Refusal, "differ: .*USI0000K41U"):  # its hourly file is not archived
-            self.spoiled(forgive)
+        self.assertEqual(next(p["station"] for p in TABLE["plants"] if p["msha_id"] == "4201665"), "USW00023162")
+        # Delta's place goes to the next station, whose hourly file is not archived.
+        with self.assertRaisesRegex(wt.Refusal, "differ: .*USW00000481.txt', 'USW00023162"):
+            self.spoiled(wear_out)
 
     def test_a_file_that_noaa_has_changed_is_not_kept(self):
         with tempfile.TemporaryDirectory(prefix="fconc-weather-") as folder:

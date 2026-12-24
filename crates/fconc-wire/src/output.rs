@@ -881,7 +881,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "`MSHA industry code`: primary SIC 324100 and not abandoned. `EPA kiln report`: MSHA codes the id as another industry, its name says cement, and it is the only match for a 2023 kiln report that no coded plant explains.",
         )));
         fields.push(("nearest", Json::str(
-            "Only with --id: every other plant and its distance in whole metres on the WGS84 ellipsoid, nearest first. Null metres means two ids share one spot, so one published position is wrong.",
+            "Only with --id: every other plant and its distance in whole metres on the WGS84 ellipsoid, nearest first, from the point in `stands`: EPA's registered site, or MSHA's `latitude` and `longitude` where EPA has none. `stands.from` names the list. Null metres would mean two ids in one spot, so one published position is wrong; no pair of this build is.",
         )));
     }
     if id == "FMT-FORECAST-IMPORT-OUT-1" {

@@ -27,12 +27,12 @@ PLANTS = [d for d in st.LABELS if d != st.IMPORTS]
 ORIGIN = {o["name"]: o for o in TABLE["origins"]}
 # (district, kilns, first month, months) and what follows: clinker lost, shipped less by month, their range.
 ANSWERS = {
-    ("Kansas", 1, "2026-03", 2): ([32533, 54234], [2676, 7573, 7492, 5676, 4610, 4012, 2372], [24972, 43850]),
+    ("Kansas", 1, "2026-03", 2): ([32533, 54234], [2675, 7570, 7490, 5677, 4613, 4011, 2371], [24977, 43837]),
 }
 # (state, percent, first month, months) and what each origin ships more, in the table's order.
 MOVES = {
-    ("TX", -10, "2026-03", 2): [-11, -590, -361, -49, -699, -9305, -8271, -512, -363, -117, -4988, -17271, -109096,
-                                -86780, -2920, -193, -2552, -174, -82079],
+    ("TX", -10, "2026-03", 2): [-11, -594, -363, -49, -706, -9238, -8345, -516, -365, -119, -4959, -17135, -109149,
+                                -86782, -2945, -194, -2577, -162, -82122],
 }
 
 

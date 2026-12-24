@@ -73,7 +73,8 @@ fn metres(a: (f64, f64), b: (f64, f64)) -> f64 {
 }
 
 fn position(plant: &Json) -> (f64, f64) {
-    (text(field(plant, "latitude")).parse().unwrap(), text(field(plant, "longitude")).parse().unwrap())
+    let at = field(plant, "stands");
+    (text(field(at, "latitude")).parse().unwrap(), text(field(at, "longitude")).parse().unwrap())
 }
 
 #[test]
@@ -200,32 +201,30 @@ fn every_distance_shown_equals_an_independent_computation_to_a_metre() {
     let archived = Json::parse(TABLE).unwrap();
     let plants = items(field(&archived, "plants"));
     let distances = field(&archived, "distances_m");
-    let mut withheld = Vec::new();
+    let mut shown_pairs = 0;
     for (i, (row, a)) in items(field(distances, "rows")).iter().zip(plants).enumerate() {
         assert_eq!(items(row).len(), i);
         for (shown, b) in items(row).iter().zip(plants) {
             let exact = metres(position(a), position(b));
-            if shown == &Json::Null {
-                assert!(exact < 1000.0);
-                withheld.push((text(field(b, "msha_id")), text(field(a, "msha_id")), exact.round()));
-            } else {
-                assert!((exact - text(shown).parse::<f64>().unwrap()).abs() < 1.0, "{a:?} {b:?} {exact}");
-            }
+            // Under 1 km the table shows no distance; no pair of plants stands so near.
+            assert!(exact >= 1000.0);
+            assert!((exact - text(shown).parse::<f64>().unwrap()).abs() < 1.0, "{a:?} {b:?} {exact}");
+            shown_pairs += 1;
         }
     }
-    assert_eq!(withheld, [("3800007", "3800305", 26.0)]);
+    assert_eq!(shown_pairs, 100 * 99 / 2);
 }
 
 #[test]
-fn neighbours_come_nearest_first_and_two_ids_in_one_spot_have_no_distance() {
+fn neighbours_come_nearest_first_and_a_shared_point_of_mshas_hides_no_distance() {
     let response = run(&["--id", "3800305"], 0);
     let data = field(&response, "data");
     let nearest = items(field(data, "nearest"));
     assert_eq!(nearest.len(), 99);
     assert_eq!(text(field(&nearest[0], "msha_id")), "3800007");
-    assert_eq!(field(&nearest[0], "metres"), &Json::Null);
-    let metres: Vec<u64> = nearest[1..].iter().map(|n| text(field(n, "metres")).parse().unwrap()).collect();
+    let metres: Vec<u64> = nearest.iter().map(|n| text(field(n, "metres")).parse().unwrap()).collect();
     assert!(metres.is_sorted());
+    assert_eq!(metres[0], 2087);
     assert_eq!(text(field(&nearest[1], "msha_id")), "3800014");
     let [plant] = items(field(data, "plants")) else { panic!("one plant expected") };
     assert!(field(plant, "notes").encode().contains("MSHA id 3800007 has the same position to within 1 km"));

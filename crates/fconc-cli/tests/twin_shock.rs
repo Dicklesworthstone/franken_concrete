@@ -44,12 +44,12 @@ fn a_stopped_kiln_costs_what_the_second_program_says() {
     let loss = field(data, "loss");
     let months = field(loss, "by_month");
     assert_eq!(column(months, "clinker_lost"), [32533, 54234, 0, 0, 0, 0, 0]);
-    assert_eq!(column(months, "shipped_less"), [2676, 7573, 7492, 5676, 4610, 4012, 2372]);
+    assert_eq!(column(months, "shipped_less"), [2675, 7570, 7490, 5677, 4613, 4011, 2371]);
     let named: Vec<&str> = items(months).iter().map(|row| text(field(row, "month"))).collect();
     assert_eq!(named, ["2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09"]);
     let of = |key: &str| number(field(loss, key));
-    assert_eq!((of("clinker_lost"), of("shipped_less")), (86767, 34411));
-    assert_eq!((of("low"), of("high")), (24972, 43850));
+    assert_eq!((of("clinker_lost"), of("shipped_less")), (86767, 34407));
+    assert_eq!((of("low"), of("high")), (24977, 43837));
     assert_eq!(field(data, "demand"), &Json::Null);
     let [kansas] = items(field(data, "origins")) else { panic!("one district expected") };
     // 97,599 t and 162,703 t of clinker, of 61 days at 7,900 t.
@@ -67,8 +67,8 @@ fn a_state_that_takes_less_is_felt_where_the_second_program_says() {
     assert_eq!(
         change,
         [
-            -11, -590, -361, -49, -699, -9305, -8271, -512, -363, -117, -4988, -17271, -109096, -86780, -2920, -193,
-            -2552, -174, -82079
+            -11, -594, -363, -49, -706, -9238, -8345, -516, -365, -119, -4959, -17135, -109149, -86782, -2945, -194,
+            -2577, -162, -82122
         ]
     );
     let demand = field(data, "demand");
@@ -76,7 +76,7 @@ fn a_state_that_takes_less_is_felt_where_the_second_program_says() {
     assert_eq!(field(data, "loss"), &Json::Null);
     let north = &items(field(data, "origins"))[12];
     assert_eq!(text(field(north, "name")), "Texas, northern");
-    let share = 1000.0 * 109_096.0 / number(field(north, "shipped")) as f64;
+    let share = 1000.0 * 109_149.0 / number(field(north, "shipped")) as f64;
     assert_eq!(text(field(north, "change_percent")), format!("-{:.1}", share.round() / 10.0));
     let more = ask("10");
     let grown = column(field(field(&more, "data"), "origins"), "change");
