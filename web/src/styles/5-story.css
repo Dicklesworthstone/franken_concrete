@@ -584,6 +584,12 @@
   grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
   gap: 0.5rem;
 }
+/* Two values side by side on a phone. */
+@media (max-width: 640px) {
+  .read dl {
+    grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr));
+  }
+}
 .read dl > div {
   display: grid;
   align-content: start;

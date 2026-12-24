@@ -29,7 +29,7 @@ bun engine/build.ts --from <new folder>     # back in web/: shrinks the module a
 
 Build again whenever `crates/` or `registries/` changes. The site offers only the commands the compiled engine knows, so a new one appears by itself after that. The counts on the page (commands, refusals, tests, lines, forecasts) are read from the repository at build time. The numbers written into sentences are checked by `src/copy.test.ts`.
 
-`PART="WebKit figures" bun run smoke` runs only the parts whose names begin that way, so that several can run side by side. `OUT_DIR` sends a build to another folder, and `ONLY=bridges,cubic` builds a front page with just those panels on it.
+`PART="WebKit figures" bun run smoke` runs only the parts whose names begin that way, so that several can run side by side. `OUT_DIR` sends a build to another folder, and the check, the smoke test and `publish.ts` take it from there, so what goes online is what was tested. `ONLY=bridges,cubic` builds a front page with just those panels on it.
 
 ## Where things are
 
