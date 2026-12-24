@@ -3,7 +3,7 @@
 
 The table is built again and compared with the archived one, and its last year with the table of USGS's newest report,
 which another program read. The measuring is tried on made-up months whose answer is known.
-`crates/fconc-cli/tests/twin_shock.rs` asks the command for the answers in `ANSWERS`.
+`crates/fconc-cli/tests/twin_shock.rs` asks the command for the answers in `ANSWERS` and `MOVES`.
 """
 
 import importlib.util
@@ -28,6 +28,11 @@ ORIGIN = {o["name"]: o for o in TABLE["origins"]}
 # (district, kilns, first month, months) and what follows: clinker lost, shipped less by month, their range.
 ANSWERS = {
     ("Kansas", 1, "2026-03", 2): ([32533, 54234], [2615, 7517, 7586, 5736, 4690, 4093, 2430], [26710, 42624]),
+}
+# (state, percent, first month, months) and what each origin ships more, in the table's order.
+MOVES = {
+    ("TX", -10, "2026-03", 2): [-11, -590, -361, -49, -699, -9305, -8271, -512, -363, -117, -4988, -17271, -109096,
+                                -86780, -2920, -193, -2552, -174, -82079],
 }
 
 
@@ -225,6 +230,7 @@ class Asking(unittest.TestCase):
         first = TABLE["year"].index("2026-03")
         tons = [sum(int(x) for x in a["taken"][first:first + 2]) for a in texas]
         found = st.demand_moves(TABLE, "TX", -10, "2026-03", 2)
+        self.assertEqual({("TX", -10, "2026-03", 2): found}, MOVES)
         self.assertEqual(sum(found), -sum(st.half_up(t, 10) for t in tons))
         self.assertEqual([-x for x in found], st.demand_moves(TABLE, "TX", 10, "2026-03", 2))
         self.assertEqual(sum(map(bool, st.demand_moves(TABLE, "TX", 0, "2026-03", 2))), 0)
