@@ -371,15 +371,17 @@ impl Spec {
         let ones: Vec<f64> = (0..frame.ndof()).map(|d| if d % 3 == 2 { 0.0 } else { 1.0 }).collect();
         let mass = frame.inertial_forces(&ones).map_err(word)?;
         let load: Vec<f64> = mass.iter().enumerate().map(|(d, m)| if d % 3 == 1 { -G * m } else { 0.0 }).collect();
-        // The freedom that a small droop would move most.
+        // The freedom in which the weight does most of its work. As weight comes on, a boom
+        // that stands always sinks there. The one that moves furthest may be the tip going
+        // sideways, and in a folded boom it turns back before all the weight is on.
         let mut small = self.straight(joints, concrete, Geometry::Linear)?;
         small.static_load(&load, 1).map_err(word)?;
-        let (guide, mut goal) = small
+        let (guide, mut goal, _) = small
             .displacements()
             .iter()
+            .zip(&load)
             .enumerate()
-            .filter(|(d, _)| d % 3 != 2)
-            .fold((1, 0.0_f64), |most, (d, &u)| if u.abs() > most.1.abs() { (d, u) } else { most });
+            .fold((1, 0.0_f64, 0.0_f64), |most, (d, (&u, &p))| if p * u > most.2 { (d, u, p * u) } else { most });
         let (mut before, mut share) = ([0.0; 2], 0.0_f64);
         for _ in 0..12 {
             let held = frame.displacement_control(&load, guide, &[goal]).map_err(word)?;
@@ -919,6 +921,35 @@ mod tests {
             assert!((b.gauges.pins[4][k] - there.gauges.pins[4][k]).abs() < 0.01);
         }
         assert!(shake > 0.002, "starting and stopping must shake it");
+    }
+
+    /// Wherever its joints stand, the search finds how the boom hangs, full or empty.
+    /// In the first four poses the tip goes sideways and turns back as the weight comes on.
+    #[test]
+    fn it_finds_how_it_hangs_in_every_pose() {
+        let spec = boom39();
+        let mut poses = vec![
+            [53.22, 18.77, 153.16, 173.77],
+            [79.03, 42.80, 164.02, 63.91],
+            [11.74, 159.81, 63.59, 164.75],
+            [11.16, 153.80, 209.70, 142.80],
+        ];
+        for k in 0..256_usize {
+            poses.push(core::array::from_fn(|i| {
+                let [low, high] = spec.sections[i].stops.map(f64::to_degrees);
+                low + (high - low) * [0.04, 0.35, 0.65, 0.96][k >> (2 * i) & 3]
+            }));
+        }
+        let mut deepest = 0.0_f64;
+        for pose in &poses {
+            for full in [false, true] {
+                let hung = spec
+                    .raise(&pose.map(|a| a * DEG), full, 2400.0)
+                    .unwrap_or_else(|e| panic!("{pose:?}, full: {full}: {e}"));
+                deepest = deepest.min(hung.settled[hung.settled.len() - 2]);
+            }
+        }
+        println!("{} poses; the tip sinks by up to {:.2} m", poses.len(), -deepest);
     }
 
     #[test]

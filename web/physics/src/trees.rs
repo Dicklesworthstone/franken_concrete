@@ -3,13 +3,15 @@
 //! Each stem is a tapered cantilever of green wood that carries its crown and
 //! its own weight; `fs_modal::standing_column` finds how it bends and how fast.
 //! `fs_atmo` blows a log-law wind over the stand with Mann's sheared turbulence
-//! in it, averaged over each crown. Drag on the crown pushes the first mode, and
+//! in it, averaged over each crown, and works out how much of both the trees
+//! upwind and around leave for each one. Drag on the crown pushes the first mode, and
 //! `fs_modal::time` steps that mode exactly. Frequency, lean and how neighbours
 //! fall in and out of step follow from the trees' sizes and wood; how gusty it
 //! is follows from the wind and the roughness of the country.
 //!
 //! The wind blows along `+x`; `y` is to its left. The page turns the result.
 
+use fs_atmo::canopy::{Plant, winds_among};
 use fs_atmo::mann::MannParams;
 use fs_atmo::mann_field::filter::MannBoxFilter;
 use fs_atmo::mann_field::{HomogeneousMannField, MannQuadrature, MannSpectralModel};
@@ -127,6 +129,9 @@ impl Tree {
 struct Stem {
     place: [f64; 2],
     crown_z: f64,
+    /// Mean wind that reaches the crown [m/s], and its gusts as a share of those in the open.
+    speed: f64,
+    gusty: f64,
     /// The crown's own box, over which it feels the gusts.
     crown: MannBoxFilter,
     /// Half of air density times drag area, times the crown's share of the tip's sway, over the modal mass.
@@ -223,8 +228,18 @@ impl Stand {
         let trees: Vec<Tree> = trees.chunks_exact(TREE_FIELDS).map(Tree::read).collect();
         let z = trees.iter().map(|t| t.crown_centre_m).sum::<f64>() / trees.len() as f64;
         let air = Air::new(speed_10m, z, u64::from(seed))?;
+        let plants: Vec<Plant> = trees
+            .iter()
+            .map(|t| Plant {
+                place_m: t.place_m,
+                height_m: t.height_m,
+                centre_m: t.crown_centre_m,
+                drag_area_m2: DRAG * t.crown_area_m2 * t.solidity,
+            })
+            .collect();
+        let winds = winds_among(&air.mean, &plants).map_err(|e| e.message)?;
         let mut stems = Vec::with_capacity(trees.len());
-        for tree in &trees {
+        for (tree, wind) in trees.iter().zip(winds) {
             let mode = tree.mode()?;
             let share = mode.displacement(tree.crown_centre_m / tree.height_m);
             let root = mode.tip_mass_kg.sqrt();
@@ -244,6 +259,8 @@ impl Stand {
             stems.push(Stem {
                 place: tree.place_m,
                 crown_z: tree.crown_centre_m,
+                speed: wind.speed_mps,
+                gusty: wind.friction_mps / air.mean.u_star(),
                 crown,
                 grip: 0.5 * AIR * DRAG * tree.crown_area_m2 * tree.solidity * share / root,
                 fold: tree.fold,
@@ -288,7 +305,7 @@ impl Stand {
                 .gusts
                 .sample_filtered([stem.place[0], stem.place[1], stem.crown_z], &stem.crown)
                 .map_err(|e| e.message)?;
-            let wind = [self.air.mean.speed(stem.crown_z) + gust.u[0], gust.u[1]];
+            let wind = [stem.speed + stem.gusty * gust.u[0], stem.gusty * gust.u[1]];
             // Air speed past the crown, which is itself moving.
             let past = [0, 1].map(|k| {
                 wind[k] - stem.share * stem.metres * stem.sway[k].velocity_m_sqrt_kg_per_s
@@ -314,32 +331,36 @@ impl Stand {
 mod tests {
     use super::*;
 
-    /// A plantation loblolly, by its height and its girth at breast height.
+    /// A plantation loblolly by its height and its girth at breast height, as
+    /// `treePhysics` on the page tells of it.
     fn pine(height_m: f64, dbh_m: f64) -> [f64; TREE_FIELDS] {
-        let taper = 0.75;
+        let (taper, base) = (0.72, 0.46);
+        let cm = 100.0 * dbh_m;
+        // Jenkins and others (2003): dry mass over the ground, and the stem's share of it.
+        let dry = (-2.5356 + 2.4349 * cm.ln()).exp();
+        let stem = (-0.3737 - 1.8055 / cm).exp() + (-2.098 - 1.1432 / cm).exp();
         [
             0.0,
             0.0,
             height_m,
             0.5 * dbh_m / (1.0 - 1.37 / height_m).powf(taper),
             taper,
-            9.7e9 * 0.44,
-            960.0,
-            0.30 * 960.0 * PI * 0.25 * dbh_m * dbh_m * height_m * 0.45,
-            0.55 * height_m,
-            0.75 * height_m,
-            0.45 * height_m * 0.2 * height_m,
-            0.5,
+            9.7e9 * 0.468 * (height_m / dbh_m / 50.0).powf(0.26) * (height_m / 20.0).powf(0.29),
+            916.5,
+            dry * (1.0 - stem) * 1.95,
+            base * height_m,
+            0.6874 * height_m,
+            15.33 * dbh_m * (1.0 - base) * height_m,
+            0.45,
             -0.43,
         ]
     }
 
     /// Moore and Maguire's regression for pines, f = 0.0948 + 2.6552 dbh[cm] / H^2.
-    /// The stiffness was fitted to it for loblollies; that a taller, thinner
-    /// tree is slower by the right amount was not.
+    /// One law for the stiffness was fitted to it over all the page's conifers.
     #[test]
     fn taller_thinner_pines_swing_slower_as_measured() {
-        for (h, d) in [(14.0, 0.22), (20.0, 0.28), (26.0, 0.34)] {
+        for (h, d) in [(14.0, 0.22), (20.0, 0.28), (26.0, 0.34), (23.0, 0.42), (12.0, 0.17)] {
             let f = Tree::read(&pine(h, d))
                 .mode()
                 .unwrap()
@@ -347,8 +368,81 @@ mod tests {
                 / (2.0 * PI);
             let field = 0.0948 + 2.6552 * d * 100.0 / (h * h);
             println!("{h} m by {d} m: {f:.3} Hz, measured trees {field:.3} Hz");
-            assert!((f / field - 1.0).abs() < 0.3, "{f} against {field}");
+            assert!((f / field - 1.0).abs() < 0.13, "{f} against {field}");
         }
+    }
+
+    /// How far a push spread over the crown bends the stem, its weight pulling it
+    /// further over: curvature summed up from the ground, without any modes.
+    fn bent(t: &Tree, push_n: f64) -> f64 {
+        const N: usize = 200;
+        let dz = t.height_m / N as f64;
+        let radius = |z: f64| (t.base_radius_m * (1.0 - z / t.height_m).max(0.0).powf(t.taper)).max(0.004);
+        let middle: [f64; N] = core::array::from_fn(|k| (k as f64 + 0.5) * dz);
+        let lay = middle.map(|z| {
+            let u = (z - t.crown_base_m) / (t.height_m - t.crown_base_m);
+            if u > 0.0 { (PI * u.sqrt()).sin() } else { 0.0 }
+        });
+        let whole: f64 = lay.iter().sum();
+        let mut out = [0.0; N + 1];
+        for _ in 0..30 {
+            let curve: [f64; N + 1] = core::array::from_fn(|i| {
+                let z = i as f64 * dz;
+                let moment: f64 = (i..N)
+                    .map(|k| {
+                        let kg = t.density_kg_m3 * PI * radius(middle[k]).powi(2) * dz
+                            + t.crown_mass_kg * lay[k] / whole;
+                        push_n * lay[k] / whole * (middle[k] - z)
+                            + kg * G * (0.5 * (out[k] + out[k + 1]) - out[i])
+                    })
+                    .sum();
+                moment / (t.modulus_pa * PI * radius(z).powi(4) / 4.0)
+            });
+            let mut slope = 0.0;
+            for i in 0..N {
+                let turn = 0.5 * dz * (curve[i] + curve[i + 1]);
+                out[i + 1] = out[i] + (slope + 0.5 * turn) * dz;
+                slope += turn;
+            }
+        }
+        out[N]
+    }
+
+    /// In a steady wind the first tree of a stand stands in the open and leans as
+    /// far as its wood lets it. The ones behind it get less wind and lean less.
+    #[test]
+    fn a_steady_wind_bends_pines_as_their_wood_and_their_neighbours_let_it() {
+        const ACROSS: usize = 5;
+        let mut trees = Vec::new();
+        for k in 0..8 * ACROSS {
+            let mut tree = pine(20.0, 0.28);
+            tree[0] = 4.0 * (k / ACROSS) as f64;
+            tree[1] = 4.0 * (k % ACROSS) as f64;
+            trees.extend(tree);
+        }
+        let mut stand = Stand::new(&trees, 6.0, 3).unwrap();
+        for stem in &mut stand.stems {
+            stem.gusty = 0.0;
+            stem.mode.damping_ratio = 0.7;
+        }
+        for _ in 0..1_800 {
+            stand.step(1.0 / 30.0).unwrap();
+        }
+        let tree = Tree::read(&pine(20.0, 0.28));
+        let [front, back] = [ACROSS / 2, 7 * ACROSS + ACROSS / 2];
+        let [first, last] = [front, back].map(|k| (stand.stems[k].speed, f64::from(stand.tips[2 * k])));
+        let open = stand.air.mean.speed(tree.crown_centre_m);
+        assert!((first.0 / open - 1.0).abs() < 1e-9, "nothing stands upwind of the first");
+        let push = 0.5 * AIR * DRAG * tree.crown_area_m2 * tree.solidity * open * open * (open / 5.0).powf(tree.fold);
+        let by_hand = bent(&tree, push);
+        println!(
+            "in {open:.2} m/s the first pine leans {:.3} m, by hand {by_hand:.3}; the last has {:.2} m/s and leans {:.3} m",
+            first.1, last.0, last.1
+        );
+        assert!((first.1 / by_hand - 1.0).abs() < 0.06, "{} against {by_hand}", first.1);
+        assert!((0.65..0.9).contains(&(last.0 / first.0)), "{last:?}");
+        let drag = (last.0 / first.0).powf(2.0 + tree.fold);
+        assert!((last.1 / first.1 / drag - 1.0).abs() < 0.01, "{last:?} after {first:?}");
     }
 
     /// Drag on a leafy hardwood grew in proportion to the wind in the tunnel,
@@ -357,7 +451,8 @@ mod tests {
     fn a_harder_wind_leans_them_further_but_not_by_the_square() {
         let mut both = pine(20.0, 0.28).to_vec();
         let mut leafy = pine(20.0, 0.28);
-        leafy[0] = 30.0;
+        // Beside the pine, where neither shelters the other.
+        leafy[1] = 60.0;
         leafy[12] = -1.0;
         both.extend(leafy);
         let lean = |speed: f64| {
@@ -376,7 +471,7 @@ mod tests {
             sum
         };
         let (slow, fast) = (lean(5.0), lean(10.0));
-        assert!(slow[0] > 0.005 && fast[0] < 2.0);
+        assert!(slow[0] > 0.1 && slow[1] > 0.1, "{slow:?}");
         let [pine, leafy] = [0, 1].map(|i| fast[i] / slow[i]);
         assert!(pine > 2.5 && pine < 3.6, "{pine}");
         assert!(leafy > 1.6 && leafy < 2.5, "{leafy}");

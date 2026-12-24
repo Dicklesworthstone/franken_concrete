@@ -47,11 +47,11 @@ Build the module and run the tests from the same snapshot, or a passing test say
 | Bridge (`bridge.rs`) | The shape under its own weight and every way it vibrates about that shape (`fs-solid`). The motion of each of those, step by step (`fs-modal`) | How a wheel's load is shared between floor beams, and the force in each member, read from how far its ends moved | Live |
 | Crane (`crane.rs`) | The swing, bounce and turn of the load on its rope (`fs-mbd`) | The drives, the rope's spring, the wind's drag, the ground, and the operator | Live |
 | Pump boom (`boom.rs`) | The droop and the vibrations of the boom in each pose (`fs-solid`), and their motion (`fs-modal`) | The column of concrete in the pipe, the rams and the joint cylinders | Live |
-| Trees (`trees.rs`) | How each stem bends and how fast (`fs-modal`), and the gusty wind (`fs-atmo`) | The drag on each crown | Live |
+| Trees (`trees.rs`) | How each stem bends and how fast (`fs-modal`). The gusty wind, and how much of it the trees upwind and around leave for each one (`fs-atmo`) | The drag on each crown | Live |
 | Kiln bed (`grains.rs`) | Nothing: FrankenSim has no solver for beds of grains | All of it | Live |
 | Slump cone (`slump.rs`) | The sinking cone in three dimensions (`fs-lbm`) | The cone's outline, and the rule for when it has come to rest | Recorded by `--slump`. It runs slower than the clock |
 
-Two parts serve the others: `drive.rs` (ours) moves the crane and the boom with limited speed, acceleration and jerk, and `web.rs` is the door to JavaScript. `web/src/client/physics.ts` gives everything that crosses it a name and a unit.
+Two parts serve the others: `drive.rs` (ours) moves the crane and the boom with limited speed, acceleration and jerk, and never so that they could not stop before the end of their travel, and `web.rs` is the door to JavaScript. `web/src/client/physics.ts` gives everything that crosses it a name and a unit.
 
 ### The four rules in the drum
 
@@ -89,6 +89,7 @@ Sizes and masses are not repeated here. They come from the files that also draw 
 | Forces of the column in straights and elbows | Ren et al., [Processes 11, 1483](https://doi.org/10.3390/pr11051483) (2023) |
 | Boom damping, a range | Liu et al., [Shock and Vibration](https://doi.org/10.1155/2015/420935) (2015) |
 | Tree damping and sway | Moore and Maguire, [Trees 18](https://doi.org/10.1007/s00468-003-0295-6) (2004) |
+| Slender stems have stiffer wood | Watt et al., [Annals of Botany 98](https://doi.org/10.1093/aob/mcl161) (2006). How much stiffer is fitted to the sway of measured conifers (`standing` in `trees.ts`) |
 | Drag on crowns that fold in the wind | Vollsinger et al., [hardwoods](https://doi.org/10.1139/x05-051) (2005); Rudnicki et al., [conifers](https://doi.org/10.1139/x03-233) (2004) |
 | Gusts | Mann, [Probabilistic Engineering Mechanics 13](https://doi.org/10.1016/S0266-8920(97)00036-2) (1998) |
 | Roughness of the country upwind | Davenport et al., [revised classification](https://ams.confex.com/ams/AugDavis/webprogram/Paper15611.html) (2000) |
@@ -101,9 +102,10 @@ Sizes and masses are not repeated here. They come from the files that also draw 
 No source gave these, so they are chosen and marked as assumptions in the code.
 
 - **Drum:** the give of the oil, the motor's slip and efficiency, and the drum's own inertia.
-- **Truck:** how the empty weight is spread, the masses of the front and lifting axles, some spring spacings and rubber stops, the hardest braking, and how fast a truck that is put on the road is brought to rest before it sets out.
+- **Truck:** how the empty weight is spread, the masses of the front and lifting axles, some spring spacings and rubber stops, the grip of a tyre's casing, the hardest braking, how gently a driver makes good what the truck has slipped on its path, and how fast a truck that is put on the road is brought to rest before it sets out.
 - **Crane:** the acceleration of the trolley and the hoist, all jerks, damping in the rope, friction in the swivel, and how the operator follows a swing.
 - **Boom:** how quickly the joints reach full speed. The damping is a value inside the published range.
+- **Trees:** the drag of a crown on its outline up to 5 m/s, and that broadleaves stiffen with slenderness as conifers do.
 - **Kiln bed:** how springy a knock is, the friction, and the resistance to rolling. The last two are set together so that the rolling bed leans at the 36 degrees the kiln model uses; that lean is an input, not a finding.
 
 ## What is left out

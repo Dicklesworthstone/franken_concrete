@@ -8,9 +8,10 @@
 //! Metres, `y` up, `+z` forward, `+x` to the driver's left, `z = 0` 1.1 m behind
 //! the back of the cab. The tree lives in a frame that travels with the truck
 //! along its path, so speeding up, braking and turning lean on every mass like a
-//! tilt of gravity. What this leaves out: sideslip (each tyre is held to the path
-//! by the stiffness of its casing), the wheels' own spin, and the bend of the
-//! chassis rails.
+//! tilt of gravity. Wheels that roll let the body move fore and aft over them; once
+//! the truck stands, its brakes lock them and the casings of the tyres hold it. What
+//! this leaves out: sideslip (each tyre is held to the path by the stiffness of its
+//! casing), the wheels' own spin, and the bend of the chassis rails.
 //!
 //! The front springs and the saddles hold the body down as well as up, with the
 //! same stiffness: on the inside of a hard turn a truck's springs go from being
@@ -94,13 +95,21 @@ const WIDE_TYRE: f64 = 6_090.0 * LB_IN;
 const TYRE: f64 = 5_020.0 * LB_IN;
 const LB_IN: f64 = 175.126_8;
 const TYRE_LOSS: f64 = 2_000.0;
-/// Each tyre's grip on its line [N/m], [N s/m], and friction on dry asphalt.
-/// Assumptions: they carry the side force and hardly move the truck.
+/// Each tyre's grip on its line, and fore and aft on the place where it stands
+/// [N/m], [N s/m], and friction on dry asphalt. Assumptions: they carry the side
+/// force and hardly move the truck.
 const HOLD: f64 = 4.0e5;
 const HOLD_LOSS: f64 = 1.3e4;
 const FRICTION: f64 = 0.8;
-/// The hardest the truck speeds up or brakes [m/s^2]: an assumption, 0.6 g.
+/// The hardest the truck speeds up or brakes [m/s^2]: an assumption, 0.6 g, or
+/// what its tyres can grip with a tenth to spare if that is less.
 const MOST_PULL: f64 = 0.6 * G;
+const SPARE_GRIP: f64 = 0.9;
+/// How fast the driver makes good what the truck has slipped ahead or behind while it
+/// rolls [1/s]. An assumption, far slower than any of its springs.
+const DRIVER: f64 = 0.1;
+/// Slower than this the truck stands with its brakes on [m/s].
+const STANDS: f64 = 0.01;
 
 /// Springs on each side of the truck: stiffness [N/m], damping [N s/m] and how
 /// far out they sit [m]. The spacing is an assumption, from the width of a frame.
@@ -230,6 +239,9 @@ pub struct Truck {
     model: ArticulatedModel,
     state: FreeFloatingMotionState,
     ends: [End; 8],
+    /// Where the foot of each tyre was, fore and aft of its place, when the brakes
+    /// last locked the wheels [m]. Nothing while they roll.
+    locked: Option<[f64; 8]>,
     pub road: Road,
     /// Hub heights of the empty truck, lifting axle down and just touching [m].
     rest: [f64; 4],
@@ -293,6 +305,42 @@ fn into(rotation: Mat3, v: Vec3) -> Vec3 {
 /// Adds a force of the world at a point of a link, both in the link's own axes.
 fn push_at(push: &mut Wrench, point: Vec3, force: Vec3) {
     *push = Wrench::new(push.torque + point.cross(force), push.force + force);
+}
+
+/// Where the tyres at the end of an axle meet the road, and how that place moves.
+struct Foot {
+    /// In the axes of the link that carries the hub [m].
+    at: Vec3,
+    /// In the world [m], [m/s].
+    place: Vec3,
+    speed: Vec3,
+    /// The same, fore and aft, for a wheel that its brake locks to the body.
+    locked: [f64; 2],
+}
+
+/// The foot of a hub that stands `high` over the road. A wheel turns on its axle, so
+/// the foot stays straight below the hub however far the beam or the body that
+/// carries it has pitched, and only the lean of the axle takes it aside.
+fn foot(seen: &Kinematics, end: &End, high: f64) -> Foot {
+    let (pose, twist) = (&seen.world_from_link[end.link], &seen.body_twist[end.link]);
+    let turned = pose.rotation().matrix();
+    let hub = Vec3::new(end.x, end.y, 0.0);
+    let down = into(turned, Vec3::new(0.0, -1.0, 0.0));
+    let leg = Vec3::new(0.0, down.y, down.z).scale(high / down.y.hypot(down.z));
+    let hub_speed = twist.linear + twist.angular.cross(hub);
+    let lean = Vec3::new(0.0, twist.angular.y, twist.angular.z);
+    let frame = seen.world_from_link[0].rotation().matrix();
+    let below = Vec3::new(0.0, -high, 0.0);
+    let hub_place = pose.translation() + turned.apply(hub);
+    Foot {
+        at: hub + leg,
+        place: hub_place + turned.apply(leg),
+        speed: turned.apply(hub_speed + lean.cross(leg)),
+        locked: [
+            hub_place.z + frame.apply(below).z,
+            turned.apply(hub_speed).z + frame.apply(seen.body_twist[0].angular.cross(below)).z,
+        ],
+    }
 }
 
 /// The body with this much concrete in its drum, this far to the left.
@@ -497,6 +545,7 @@ impl Truck {
                 joint_velocity: vec![0.0; JOINTS],
             },
             ends: core::array::from_fn(|k| end(k / 2, k % 2)),
+            locked: Some([0.0; 8]),
             road,
             rest: [hubs[0], hubs[1], hubs[2], hubs[2]],
             gauges: Gauges::default(),
@@ -602,19 +651,32 @@ impl Truck {
     pub fn step(&mut self, dt: f64, drive: Drive) -> Result<(), String> {
         self.fill(drive.load_kg, drive.load_x_m)?;
         let speed = self.gauges.speed_m_s;
-        let pull = ((drive.speed_m_s - speed) / dt).clamp(-MOST_PULL, MOST_PULL);
-        let mean = speed + 0.5 * pull * dt;
-        // The path bends as the front wheels point, about the middle of the tandem.
-        let aside = mean * mean * drive.steer_rad.clamp(-0.8, 0.8).tan() / (STEER_Z - TRUNNION_Z);
-        let brakes = if pull < 0.0 {
+        let before = self.gauges;
+        let asked = (drive.speed_m_s - speed) / dt;
+        let brakes = if asked < 0.0 {
             drive.braking.clamp(0.0, 1.0)
         } else {
             0.0
         };
-        let before = self.gauges;
         let all: f64 = (0..4).map(|k| before.axle_n(k)).sum::<f64>().max(1.0);
         let driven = (before.axle_n(2) + before.axle_n(3)).max(1.0);
-        let along = self.mass_kg * pull;
+        // The driven tyres have the most to do for the weight on them.
+        let grip = FRICTION / (self.mass_kg * (brakes / all + (1.0 - brakes) / driven));
+        let most = MOST_PULL.min(SPARE_GRIP * grip);
+        let pull = asked.clamp(-most, most);
+        let mean = speed + 0.5 * pull * dt;
+        // The path bends as the front wheels point, about the middle of the tandem.
+        let aside = mean * mean * drive.steer_rad.clamp(-0.8, 0.8).tan() / (STEER_Z - TRUNNION_Z);
+        // The wheels are locked where they came to stand.
+        self.locked = match self.locked {
+            _ if speed.abs() > STANDS || drive.speed_m_s.abs() > STANDS => None,
+            None => {
+                let seen = Self::kinematics(&self.model, &self.state).map_err(|e| e.to_string())?;
+                Some(self.ends.map(|end| foot(&seen, &end, self.gauges.hub_m[end.axle]).locked[0] - end.z))
+            }
+            held => held,
+        };
+        let (mass, locked) = (self.mass_kg, self.locked);
         let bag_n = 0.5 * (LIFT_LOAD - LIFT_KG * G) * (1.0 - self.up);
         let bag = bag_rate(bag_n);
         let raise = self.up * 0.75 * LIFT_KG * G;
@@ -636,10 +698,18 @@ impl Truck {
                 let seen = Self::kinematics(model, s)?;
                 let gone = before.distance_m + elapsed * (speed + 0.5 * pull * elapsed);
                 let going = speed + pull * elapsed;
-                for end in ends {
+                let base = &seen.world_from_link[0];
+                let frame = base.rotation().matrix();
+                // Nothing but the driver keeps a rolling truck to its place on the path.
+                let slipping = frame.apply(seen.body_twist[0].linear).z;
+                let made_good = match locked {
+                    Some(_) => 0.0,
+                    None => DRIVER * (2.0 * slipping + DRIVER * base.translation().z),
+                };
+                let along = mass * (pull - made_good);
+                for (k, end) in ends.iter().enumerate() {
                     let pose = &seen.world_from_link[end.link];
                     let turned = pose.rotation().matrix();
-                    let twist = &seen.body_twist[end.link];
                     let hub = pose.translation() + turned.apply(Vec3::new(end.x, end.y, 0.0));
                     let (ground, slope) = road.under(end.side, gone + end.z);
                     let squash = TYRE_R - (hub.y - ground);
@@ -647,11 +717,9 @@ impl Truck {
                     if squash <= 0.0 {
                         continue;
                     }
-                    let foot = Vec3::new(end.x, end.y - (TYRE_R - squash), 0.0);
-                    let place = pose.translation() + turned.apply(foot);
-                    let speed = turned.apply(twist.linear + twist.angular.cross(foot));
+                    let foot = foot(&seen, end, TYRE_R - squash);
                     let load = (end.rate * squash
-                        + loss * TYRE_LOSS * end.tyres * (going * slope - speed.y))
+                        + loss * TYRE_LOSS * end.tyres * (going * slope - foot.speed.y))
                         .max(0.0);
                     let hold = |out: f64, rate: f64| {
                         -end.tyres * (HOLD * out + loss * HOLD_LOSS * rate)
@@ -663,8 +731,11 @@ impl Truck {
                         } else {
                             0.0
                         };
-                    let mut side = hold(place.x - end.x, speed.x);
-                    let mut fore = hold(place.z - end.z, speed.z) + along * share;
+                    let mut side = hold(foot.place.x - end.x, foot.speed.x);
+                    let mut fore = along * share;
+                    if let Some(stood) = locked {
+                        fore += hold(foot.locked[0] - end.z - stood[k], foot.locked[1]);
+                    }
                     let grip = (FRICTION * load / side.hypot(fore).max(1.0)).min(1.0);
                     side *= grip;
                     fore *= grip;
@@ -673,20 +744,18 @@ impl Truck {
                         // Rods to the frame take what would rock the beams.
                         push_at(
                             &mut push[end.link],
-                            foot,
+                            foot.at,
                             into(turned, Vec3::new(side, load, 0.0)),
                         );
-                        let base = &seen.world_from_link[0];
-                        let frame = base.rotation().matrix();
                         push_at(
                             &mut push[0],
-                            into(frame, place - base.translation()),
+                            into(frame, foot.place - base.translation()),
                             into(frame, Vec3::new(0.0, 0.0, fore)),
                         );
                     } else {
                         push_at(
                             &mut push[end.link],
-                            foot,
+                            foot.at,
                             into(turned, Vec3::new(side, load, fore)),
                         );
                     }
@@ -802,14 +871,18 @@ mod tests {
         sum.scale(1.0 / t.mass_kg())
     }
 
-    /// How far aside of its place under the truck each end of an axle stands [m].
-    fn feet(t: &Truck) -> [f64; 8] {
+    /// How far to the left and ahead of its place under the truck each end of an axle stands [m].
+    fn feet(t: &Truck) -> [[f64; 2]; 8] {
         let seen = Truck::kinematics(&t.model, &t.state).unwrap();
         t.ends.map(|end| {
-            let pose = &seen.world_from_link[end.link];
-            let foot = Vec3::new(end.x, end.y - TYRE_R, 0.0);
-            (pose.translation() + pose.rotation().matrix().apply(foot)).x - end.x
+            let at = foot(&seen, &end, TYRE_R).place;
+            [at.x - end.x, at.z - end.z]
         })
+    }
+
+    /// How far the middle of all the mass is ahead of the feet's own middle, but for a constant [m].
+    fn ahead(t: &Truck) -> f64 {
+        middle(t).z - feet(t).iter().map(|f| f[1]).sum::<f64>() / 8.0
     }
 
     /// Standing still, the axles carry what the balance of the truck says, and
@@ -890,64 +963,115 @@ mod tests {
         assert!((8.0..10.0).contains(&hz));
     }
 
-    /// The body's bounce and pitch, with the dampers nearly off, against two
-    /// springs under a rigid bar whose rates are those of spring and tyre in line.
+    /// The body's slow motions with the dampers nearly off, against a rigid bar that can
+    /// rise, pitch and go fore and aft on springs whose rates are those of spring
+    /// and tyre in line. While the wheels roll it pitches about the middle of its
+    /// mass. Once the brakes lock them the tyres hold it at the road, 2 m further
+    /// down, and it rocks more slowly.
     #[test]
     fn the_body_bounces_at_the_pace_of_its_springs() {
         const RATE: usize = 60;
         const SECONDS: usize = 20;
-        let mut t = flat(FULL);
-        t.loss = 0.02;
-        t.state.base.twist_body.linear.y = 0.05;
-        t.state.base.twist_body.angular.x = 0.02;
-        let mut film = Vec::new();
-        for _ in 0..RATE * SECONDS {
-            run(&mut t, 1.0 / RATE as f64, FULL);
-            let g = t.gauges();
-            film.push([g.moved_m[1] - STEER_Z * g.pitch_rad, g.moved_m[1] - TRUNNION_Z * g.pitch_rad]);
-        }
-        let inline = |a: f64, b: f64| a * b / (a + b);
-        let bag = bag_rate(0.5 * (LIFT_LOAD - LIFT_KG * G));
-        let feet = [
-            (STEER_Z, inline(2.0 * LEAVES.rate, 2.0 * WIDE_TYRE)),
-            (LIFT_Z, inline(2.0 * bag, 2.0 * TYRE)),
-            (TRUNNION_Z, inline(2.0 * SADDLES.rate, 8.0 * TYRE)),
-        ];
-        let inertia = t.model.links()[0].inertia();
-        let (m, c) = (inertia.mass(), inertia.center_of_mass());
-        let about = inertia.inertia_com().m[0];
-        let sum = |p: i32| {
-            feet.iter()
-                .map(|(z, k)| k * (z - c.z).powi(p))
-                .sum::<f64>()
-        };
-        let (a, b, d) = (sum(0) / m, sum(2) / about, sum(1) * sum(1) / (m * about));
-        let root = (0.25 * (a - b) * (a - b) + d).sqrt();
-        let by_hand = [0.5 * (a + b) - root, 0.5 * (a + b) + root]
-            .map(|w| w.sqrt() / core::f64::consts::TAU);
-        let strength = |hz: f64| {
-            (0..2)
-                .map(|k| {
-                    let (mut re, mut im) = (0.0, 0.0);
-                    for (j, m) in film.iter().enumerate() {
-                        let u = j as f64 / film.len() as f64;
-                        let window = 0.5 - 0.5 * (core::f64::consts::TAU * u).cos();
-                        let turn = core::f64::consts::TAU * hz * j as f64 / RATE as f64;
-                        re += window * (m[k] - film[film.len() - 1][k]) * turn.cos();
-                        im += window * (m[k] - film[film.len() - 1][k]) * turn.sin();
+        let slowest = [8.0, 0.0].map(|speed_m_s| {
+            let mut t = flat(FULL);
+            let drive = Drive { speed_m_s, ..FULL };
+            for _ in 0..(6.0 / DT) as usize {
+                t.step(DT, drive).unwrap();
+                t.calm();
+            }
+            let inertia = t.model.links()[0].inertia();
+            let (m, c) = (inertia.mass(), inertia.center_of_mass());
+            let about = inertia.inertia_com().m[0];
+            let axles = STEER_KG + LIFT_KG + TANDEM_KG;
+            // How far the body's middle stands over the hubs and over the road.
+            let (over, tall) = (c.y - t.gauges().hub_m[2], c.y);
+            let inline = |a: f64, b: f64| a * b / (a + b);
+            let bag = bag_rate(0.5 * (LIFT_LOAD - LIFT_KG * G));
+            let held = if speed_m_s > 0.0 { 0.0 } else { HOLD };
+            let mut stiff = [[0.0; 3]; 3];
+            for (z, k, tyres) in [
+                (STEER_Z, inline(2.0 * LEAVES.rate, 2.0 * WIDE_TYRE), 2.0),
+                (LIFT_Z, inline(2.0 * bag, 2.0 * TYRE), 2.0),
+                (TRUNNION_Z, inline(2.0 * SADDLES.rate, 8.0 * TYRE), 8.0),
+            ] {
+                // What each foot feels of a rise, a move forward and the nose going down.
+                let (up, fore) = ([1.0, 0.0, c.z - z], [0.0, 1.0, -tall]);
+                for i in 0..3 {
+                    for j in 0..3 {
+                        stiff[i][j] += k * up[i] * up[j] + held * tyres * fore[i] * fore[j];
                     }
-                    re * re + im * im
+                }
+            }
+            // The weight stands over the hubs and helps to topple it.
+            stiff[2][2] -= m * G * over;
+            // The axles go fore and aft with the body.
+            let heavy = [
+                [m, 0.0, 0.0],
+                [0.0, m + axles, -axles * over],
+                [0.0, -axles * over, about + axles * over * over],
+            ];
+            let left = |hz: f64| {
+                let w = (core::f64::consts::TAU * hz).powi(2);
+                let a: [[f64; 3]; 3] =
+                    core::array::from_fn(|i| core::array::from_fn(|j| stiff[i][j] - w * heavy[i][j]));
+                a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1])
+                    - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
+                    + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0])
+            };
+            let by_hand: Vec<f64> = (50..300)
+                .map(|k| 0.01 * f64::from(k))
+                .filter(|&hz| left(hz) * left(hz + 0.01) <= 0.0)
+                .map(|hz| {
+                    let (mut low, mut high) = (hz, hz + 0.01);
+                    for _ in 0..30 {
+                        let middle = 0.5 * (low + high);
+                        if left(low) * left(middle) <= 0.0 {
+                            high = middle;
+                        } else {
+                            low = middle;
+                        }
+                    }
+                    low
                 })
-                .sum::<f64>()
-        };
-        for want in by_hand {
-            let got = (0..400)
-                .map(|k| want * (0.8 + 0.001 * f64::from(k)))
-                .max_by(|&a, &b| strength(a).total_cmp(&strength(b)))
-                .unwrap();
-            println!("body at {got:.2} Hz, by hand {want:.2} Hz");
-            assert!((got / want - 1.0).abs() < 0.08, "{got} against {want}");
-        }
+                .collect();
+            assert!(by_hand.len() == 2, "{by_hand:?}");
+
+            t.loss = 0.02;
+            t.state.base.twist_body.linear.y = 0.05;
+            t.state.base.twist_body.angular.x = 0.02;
+            let mut film = Vec::new();
+            for _ in 0..RATE * SECONDS {
+                run(&mut t, 1.0 / RATE as f64, drive);
+                let g = t.gauges();
+                film.push([STEER_Z, TRUNNION_Z].map(|z| g.moved_m[1] - z * g.pitch_rad));
+            }
+            let mean = [0, 1].map(|k| film.iter().map(|m| m[k]).sum::<f64>() / film.len() as f64);
+            let strength = |hz: f64| {
+                (0..2)
+                    .map(|k| {
+                        let (mut re, mut im) = (0.0, 0.0);
+                        for (j, m) in film.iter().enumerate() {
+                            let u = j as f64 / film.len() as f64;
+                            let window = 0.5 - 0.5 * (core::f64::consts::TAU * u).cos();
+                            let turn = core::f64::consts::TAU * hz * j as f64 / RATE as f64;
+                            re += window * (m[k] - mean[k]) * turn.cos();
+                            im += window * (m[k] - mean[k]) * turn.sin();
+                        }
+                        re * re + im * im
+                    })
+                    .sum::<f64>()
+            };
+            for &want in &by_hand {
+                let got = (0..400)
+                    .map(|k| want * (0.8 + 0.001 * f64::from(k)))
+                    .max_by(|&a, &b| strength(a).total_cmp(&strength(b)))
+                    .unwrap();
+                println!("at {speed_m_s} m/s the body moves at {got:.2} Hz, by hand {want:.2} Hz");
+                assert!((got / want - 1.0).abs() < 0.04, "{got} against {want}");
+            }
+            by_hand[0]
+        });
+        assert!(slowest[1] < 0.8 * slowest[0], "{slowest:?}");
     }
 
     /// In a steady turn the wheels on the outside take the moment of the side
@@ -975,7 +1099,7 @@ mod tests {
         let c = middle(&t);
         let feet = feet(&t);
         let moment: f64 = (0..8)
-            .map(|k| (t.ends[k].x + feet[k]) * g.load_n[k / 2][k % 2])
+            .map(|k| (t.ends[k].x + feet[k][0]) * g.load_n[k / 2][k % 2])
             .sum();
         // A left turn throws the load to the right.
         let by_hand = t.mass_kg() * (G * c.x - pull * c.y);
@@ -991,7 +1115,7 @@ mod tests {
 
         let mut t = flat(FULL);
         let rest = *t.gauges();
-        let was = middle(&t).z;
+        let was = ahead(&t);
         run(&mut t, 6.0, Drive { speed_m_s: 20.0, ..FULL });
         let mut speed = t.gauges().speed_m_s;
         for _ in 0..(3.0 / DT) as usize {
@@ -1001,8 +1125,7 @@ mod tests {
         }
         let g = *t.gauges();
         let gained = g.axle_n(0) - rest.axle_n(0) + (g.axle_n(1) - rest.axle_n(1)) * (LIFT_Z - TRUNNION_Z) / (STEER_Z - TRUNNION_Z);
-        let c = middle(&t);
-        let by_hand = t.mass_kg() * (3.0 * c.y + G * (c.z - was)) / (STEER_Z - TRUNNION_Z);
+        let by_hand = t.mass_kg() * (3.0 * middle(&t).y + G * (ahead(&t) - was)) / (STEER_Z - TRUNNION_Z);
         println!(
             "braking at 3 m/s2: front gains {:.1} kN, by hand {:.1}, nose {:.2} degrees down",
             gained / 1e3,
@@ -1012,6 +1135,28 @@ mod tests {
         assert!((gained / by_hand - 1.0).abs() < 0.03);
         assert!((g.axle_n(2) / g.axle_n(3) - 1.0).abs() < 0.02);
         assert!(g.pitch_rad > rest.pitch_rad);
+    }
+
+    /// Asked for more than its tyres can do, the truck speeds up on the grip of its
+    /// drive axles alone and keeps its place on the path; at a stop its wheels lock.
+    #[test]
+    fn it_speeds_up_no_harder_than_its_tyres_grip() {
+        let mut t = flat(FULL);
+        let weight = t.gauges().axle_n(2) + t.gauges().axle_n(3);
+        run(&mut t, 2.0, Drive { speed_m_s: 25.0, ..FULL });
+        let gained = 0.5 * t.gauges().speed_m_s;
+        let most = FRICTION * weight / t.mass_kg();
+        let slipped = t.gauges().moved_m[2];
+        println!("speeds up at {gained:.2} m/s2; the drive axles' weight at rest would grip {most:.2}; slipped {slipped:.3} m");
+        // The nose rises and puts more weight on them than they carry at rest.
+        assert!(gained > 0.85 * most && gained < MOST_PULL);
+        assert!(slipped.abs() < 0.2, "{slipped}");
+
+        run(&mut t, 20.0, FULL);
+        assert!(t.gauges().speed_m_s.abs() < 1e-9 && t.locked.is_some());
+        let stood = t.gauges().moved_m[2];
+        run(&mut t, 20.0, FULL);
+        assert!((t.gauges().moved_m[2] - stood).abs() < 1e-3, "it creeps");
     }
 
     /// A street corner of 12 m, taken by a loaded truck at 4.5 m/s with a second to
@@ -1103,7 +1248,7 @@ mod tests {
     fn the_road_shakes_it_harder_at_speed() {
         let swing = |drive: Drive| {
             let mut t = Truck::new(Road::new(CLASS_B, 1.95, 5), drive).unwrap();
-            run(&mut t, 4.0, drive);
+            run(&mut t, 8.0, drive);
             let steps = (20.0 / DT) as usize;
             let mut sums = [[0.0; 2]; 4];
             let mut heave = [0.0; 2];
