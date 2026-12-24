@@ -824,6 +824,16 @@ a:hover > .joint,
   user-select: none;
   pointer-events: none;
 }
+/* A tablet has no room for the words beside the picture's subject, so the picture starts further in. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .opener .art {
+    width: 80%;
+    mask-image: linear-gradient(to right, transparent 8%, #000 62%);
+  }
+  .opener .lede {
+    max-width: 27rem;
+  }
+}
 @media (max-width: 760px) {
   .opener {
     min-height: 34rem;

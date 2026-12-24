@@ -38,8 +38,9 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  /* The dark goes with the words, which stand further in on a wide screen. */
   background:
-    radial-gradient(74rem 46rem at -6% 34%, rgb(7 8 10 / 0.94) 24%, transparent 72%),
+    radial-gradient(74rem 46rem at calc(max(var(--gutter), (100% - var(--wide)) / 2) - 8.4rem) 34%, rgb(7 8 10 / 0.94) 24%, transparent 72%),
     linear-gradient(to top, var(--ink) 3%, transparent 34%),
     linear-gradient(to bottom, rgb(7 8 10 / 0.82), transparent 22%);
 }
@@ -448,6 +449,11 @@
 .facts ul {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 44%), 1fr));
+}
+@media (min-width: 520px) and (max-width: 980px) {
+  .facts ul {
+    grid-template-columns: repeat(3, 1fr);
+  }
 }
 .facts li {
   position: relative;

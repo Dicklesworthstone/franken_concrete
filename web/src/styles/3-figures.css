@@ -62,17 +62,19 @@
   border-bottom: 1px solid var(--line);
 }
 @media (min-width: 760px) {
-  .across .side {
-    grid-template-columns: minmax(0, 1.7fr) minmax(15rem, 1fr);
-    align-items: center;
-    gap: 1.2rem 2.4rem;
-  }
   .across .controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.8rem 1.8rem;
   }
   .across .controls > :is(.toggles, .choose) {
     grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1000px) {
+  .across .side {
+    grid-template-columns: minmax(0, 1.7fr) minmax(15rem, 1fr);
+    align-items: center;
+    gap: 1.2rem 2.4rem;
   }
 }
 .side .say {
@@ -1235,7 +1237,7 @@ input[type="range"]::-moz-range-thumb {
 /* ---------- Bells ---------- */
 .bells {
   position: relative;
-  padding-top: 3.6rem;
+  padding-top: 6.4rem;
 }
 .bells svg {
   width: 100%;
@@ -1270,7 +1272,7 @@ input[type="range"]::-moz-range-thumb {
 }
 .bells i.spec {
   position: absolute;
-  inset-block: 3.6rem 0;
+  inset-block: 6.4rem 0;
   border-left: 2px dashed var(--hold);
 }
 .bells .at {
@@ -1290,18 +1292,22 @@ input[type="range"]::-moz-range-thumb {
   letter-spacing: -0.03em;
   color: #fff;
 }
+/* Two rows: today's target can stand anywhere beside the steadier one, which is never below what was specified. */
 .bells .at:is(.then, .spec) {
-  padding: 0 0.6rem 0 0;
-  translate: -100% 0;
-  border: 0 solid var(--c);
-  border-right-width: 2px;
-  text-align: right;
+  top: 3.2rem;
+}
+.bells .at.then {
+  border-color: var(--c);
 }
 .bells .at.then b {
   color: var(--c);
 }
 .bells .at.spec {
-  border-color: var(--hold);
+  padding: 0 0.6rem 0 0;
+  translate: -100% 0;
+  border: 0 solid var(--hold);
+  border-right-width: 2px;
+  text-align: right;
 }
 .bells .at.spec b {
   color: var(--hold);
@@ -1345,23 +1351,6 @@ input[type="range"]::-moz-range-thumb {
 }
 .rug i.low {
   background: var(--hold);
-}
-@media (max-width: 640px) {
-  .bells {
-    padding-top: 6.4rem;
-  }
-  .bells i.spec {
-    top: 6.4rem;
-  }
-  .bells .at:is(.then, .spec) {
-    top: 3.2rem;
-  }
-  .bells .at.then {
-    padding: 0 0 0 0.6rem;
-    translate: 0 0;
-    border-width: 0 0 0 2px;
-    text-align: left;
-  }
 }
 
 /* ---------- Three tests in a row ---------- */

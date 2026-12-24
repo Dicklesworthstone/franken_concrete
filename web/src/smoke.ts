@@ -75,11 +75,36 @@ async function work(page: Page, name: string, id: string) {
           .filter((e) => e.getBoundingClientRect().left < box.left - 2 || e.getBoundingClientRect().right > box.right + 2)
           .map((e) => e.textContent!.trim().slice(0, 40));
       }),
+      over: [...el.querySelectorAll<HTMLElement>(".view")].flatMap((view) => {
+        // Where the labels come to rest, and not where they are on their way.
+        for (const a of view.getAnimations({ subtree: true })) if (a instanceof CSSTransition) a.finish();
+        const words: { text: string; of: Element; at: DOMRect }[] = [];
+        const all = document.createTreeWalker(view, NodeFilter.SHOW_TEXT);
+        for (let n = all.nextNode(); n; n = all.nextNode()) {
+          const of = n.parentElement!;
+          // The headings of a table that reads as cards are there for a screen reader only.
+          if (!n.textContent!.trim() || of.closest("thead, caption") || !of.checkVisibility({ opacityProperty: true })) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          for (const at of range.getClientRects()) words.push({ text: n.textContent!.trim().slice(0, 24), of, at });
+        }
+        return words.flatMap((a, i) =>
+          words
+            .slice(i + 1)
+            .filter((b) => {
+              const wide = Math.min(a.at.right, b.at.right) - Math.max(a.at.left, b.at.left);
+              const high = Math.min(a.at.bottom, b.at.bottom) - Math.max(a.at.top, b.at.top);
+              return a.of !== b.of && wide > 1.5 && high > 0.35 * Math.min(a.at.height, b.at.height);
+            })
+            .map((b) => `“${a.text}” and “${b.text}”`),
+        );
+      }),
     }));
     expect(!seen.failed, `${name} ${id}: failed after ${what}`);
     expect(!/undefined|NaN|\[object|Infinity/.test(seen.text), `${name} ${id}: a broken value after ${what}`);
     expect(seen.wide <= 1, `${name} ${id}: ${seen.wide}px too wide after ${what}`);
     expect(!seen.out.length, `${name} ${id}: outside its panel after ${what}: ${seen.out.slice(0, 3).join(", ")}`);
+    expect(!seen.over.length, `${name} ${id}: words over each other after ${what}: ${seen.over.slice(0, 2).join(", ")}`);
     expect(!seen.cut.length, `${name} ${id}: labels cut off after ${what}: ${seen.cut.join(", ")}`);
   };
   const slide = async (range: Locator, key: string) => {

@@ -68,7 +68,7 @@ export default figure<State, Data>({
       ],
       ys,
       cls: "fan",
-      yl: "cement shipped there in a month, metric tonnes",
+      yl: "cement shipped, tonnes a month",
       drag: { y: "change" },
       marks: `<path class="cone" d="${trace([end, [TARGET, q10], [TARGET, q90]], x, y)}Z"/><path class="mid" d="${trace([end, [TARGET, q50]], x, y)}"/><path class="past" d="${trace(past, x, y)}"/><path class="post" d="${trace([[TARGET, y[0]], [TARGET, y[1]]], x, y)}"/>`,
       over: `<i class="span" style="left:${pct(TARGET, ...x)};top:${pct(q90, y[1], y[0])};height:${(((q90 - q10) / (y[1] - y[0])) * 100).toFixed(2)}%"></i><i class="dot ago" style="${place(YEAR_AGO, 0)}"></i><b class="ago" style="${place(YEAR_AGO, 0)}">a year before</b><i class="dot last" style="${place(TARGET, d.last[1]!)}"></i><i class="dot said" style="${place(TARGET, s.change)}"></i><b class="said" style="${place(TARGET, s.change)}">${tonnes(base * (1 + s.change / 100))}</b>`,
