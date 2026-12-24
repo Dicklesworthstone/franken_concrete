@@ -1245,7 +1245,9 @@ def driven(town):
         return np.stack([np.interp(at, gone, line[:, 0]), np.interp(at, gone, line[:, 1])], 1)
 
     print(len(used), "of", len(links), "streets,", round(sum(links[i][3] for i in used) / 1000), "km")
-    return np.concatenate([dots(links[i][2]) for i in sorted(used)]), np.concatenate([dots(link[2]) for link in links])
+    # Some homes stand far from any street of the record, and a track of their own goes there.
+    tracks = [dots(np.array([xy[node] * fine, [x, y]], float)) for node, _, x, y, *_ in town["homes"]]
+    return np.concatenate([*(dots(links[i][2]) for i in sorted(used)), *tracks]), np.concatenate([dots(link[2]) for link in links])
 
 
 def drives():
