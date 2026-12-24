@@ -70,7 +70,7 @@ async function look(id: string): Promise<Card> {
   const months = (key: string): number[] => station.months.map((m: any) => Number(m[key]));
   const F = (c: number) => (c * 9) / 5 + 32;
   const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
-  const listed = open ? depots.terminals.filter((t: any) => t.latitude && t.status === "reported").map((t: any) => ({ name: calm(t.name), miles: between(p, t) / MILE })) : [];
+  const listed = open ? depots.terminals.filter((t: any) => t.latitude && t.status === "reported").map((t: any) => ({ name: calm(t.name), miles: between(p.stands ?? p, t) / MILE })) : [];
   return {
     owner: open?.controller,
     closed: p.abandoned_on,
@@ -87,7 +87,7 @@ async function look(id: string): Promise<Card> {
       miles: Number(near.metres) / MILE,
     },
     terminal: listed.sort((a: any, b: any) => a.miles - b.miles)[0],
-    yards: points(mixers.at).filter(([x, y]) => between(p, { longitude: String(x / 100), latitude: String(y / 100) }) < NEAR * MILE).length,
+    yards: points(mixers.at).filter(([x, y]) => between(p.stands ?? p, { longitude: String(x / 100), latitude: String(y / 100) }) < NEAR * MILE).length,
   };
 }
 

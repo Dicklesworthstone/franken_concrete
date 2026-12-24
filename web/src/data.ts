@@ -156,4 +156,15 @@ export interface Engine {
   sha256: string;
 }
 export const engine: Engine = JSON.parse(readFileSync(join(engineDir, "engine.json"), "utf8"));
+/**
+ * A table that the engine has inside it too, as it was at the engine's commit. The archive may have been corrected since,
+ * and a scene that works something out from the table and the engine's answer needs both to speak of the same one.
+ * An engine that doesn't know the table's `command` has none inside it.
+ */
+export const asCompiled = (path: string, command: string) => {
+  if (!knows.has(command)) return JSON.parse(read(path));
+  const had = Bun.spawnSync(["git", "show", `${engine.commit}:${path}`], { cwd: repoRoot });
+  if (!had.success) throw Error(`git can't read ${path} at the engine's commit: ${had.stderr}`);
+  return JSON.parse(had.stdout.toString());
+};
 export const inRepo = (path: string) => relative(repoRoot, path);

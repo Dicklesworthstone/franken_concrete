@@ -99,7 +99,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     };
     // Cement plants that report no kiln.
     const mills: any[] = twin.plants.filter((p: any) => mainland(p) && p.kiln === "none reported" && p.shown_as === "cement plant");
-    const yards = mills.map((p) => ground.on(Number(p.longitude), Number(p.latitude)));
+    const yards = mills.map((p) => p.stands ?? p).map((p) => ground.on(Number(p.longitude), Number(p.latitude)));
     mills.forEach((p, i) => marks.push({ at: V(yards[i]!.x, yards[i]!.y + 2, yards[i]!.z), html: `<b>${esc(calm(p.name))}</b><i>${p.controller ? `${esc(p.controller)}, ` : ""}reports no kiln</i>`, cls: "side", shown: () => true }));
     const others = crowd(depot(), white, yards, yards.map(() => 2.7), yards.map(() => new THREE.Color("#ffe2a8")));
     others.grow(1);

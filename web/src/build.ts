@@ -10,7 +10,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { CARDS } from "./cards";
 import type { Found } from "./client/chrome";
 import { run } from "./client/wasi";
-import { engineDir, fixtures, knows, refusals, verbs } from "./data";
+import { asCompiled, engineDir, fixtures, knows, refusals, verbs } from "./data";
 import { tables, type Ask, type Figure } from "./figures/lib";
 import { chapters, hero, home, nav } from "./home";
 import { origin, shell, type Picture, type Shell } from "./layout";
@@ -69,7 +69,8 @@ const recordFiles: Record<string, string> = {
   yards: "data/yards.json",
   mugher: "../workers/fsim/reference/kiln-mugher.json",
 };
-const record = (name: string) => JSON.parse(readFileSync(join(root, recordFiles[name]!), "utf8"));
+/** The haul's scene rebuilds the engine's plan from this table, so the two go together. */
+const record = (name: string) => (name === "haul" ? asCompiled("archive/twin/haul.json", "twin haul") : JSON.parse(readFileSync(join(root, recordFiles[name]!), "utf8")));
 records.load = async (name) => record(name);
 /** The names of a folder's files, without the ones that hold what the others share. */
 const within = (folder: string, shared: string) =>

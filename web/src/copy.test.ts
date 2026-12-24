@@ -8,7 +8,7 @@ import bridge, { allowed } from "./figures/bridge";
 import { CARDS } from "./cards";
 import { staysOf } from "./client/labs/fleet-day";
 import { deal, lotsOf, nearest, sitesOf, supply, type Table } from "./client/labs/haul-plan";
-import { knows } from "./data";
+import { asCompiled, knows } from "./data";
 import bridges from "./figures/bridges";
 import calcine from "./figures/calcine";
 import country from "./figures/country";
@@ -25,8 +25,8 @@ import { points, records } from "./records";
 import { calm, play, type Day } from "./scenarios/day";
 import { books, DISPATCHERS, read, wanted, type Dispatcher } from "./scenarios/fleet";
 
-const archived = ["plants", "terminals", "ash", "weather", "haul"];
-records.load = async (name) => JSON.parse(readFileSync(join(import.meta.dir, archived.includes(name) ? "../../archive/twin" : "../data", `${name}.json`), "utf8"));
+const archived = ["plants", "terminals", "ash", "weather"];
+records.load = async (name) => (name as string) === "haul" ? asCompiled("archive/twin/haul.json", "twin haul") : JSON.parse(readFileSync(join(import.meta.dir, archived.includes(name) ? "../../archive/twin" : "../data", `${name}.json`), "utf8"));
 
 const wasm = readFileSync(resolve(import.meta.dir, "../engine/dist/fconc.wasm"));
 const module = await WebAssembly.compile(wasm);
@@ -183,10 +183,11 @@ test("the ready-mix yards on the map are the ones in the archive, and the card c
   const plants: any = await records.load("plants");
   const { card }: any = await country.run(ask, country.state);
   const p = plants.plants.find((p: any) => p.msha_id === "2300284");
+  const home = p.stands ?? p;
   const rad = (v: number) => (v * Math.PI) / 180;
   const miles = ([x, y]: [number, number]) => {
-    const [a, b] = [rad(Number(p.latitude)), rad(y)];
-    return 3958.8 * Math.acos(Math.min(1, Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b) * Math.cos(rad(x - Number(p.longitude)))));
+    const [a, b] = [rad(Number(home.latitude)), rad(y)];
+    return 3958.8 * Math.acos(Math.min(1, Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b) * Math.cos(rad(x - Number(home.longitude)))));
   };
   // The map keeps a hundredth of a degree, so a yard on the edge may fall on the other side of it.
   expect(Math.abs(card.yards - there.filter((at) => miles(at) < 60).length)).toBeLessThanOrEqual(3);

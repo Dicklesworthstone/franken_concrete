@@ -1,8 +1,9 @@
-import haul from "../../../archive/twin/haul.json";
-import { knows } from "../data";
+import type { Table } from "../client/labs/haul-plan";
+import { asCompiled, knows } from "../data";
 import { originName } from "../figures/haul";
 import { choose, lab, pickOne, when } from "../parts";
 
+const haul: Table = asCompiled("archive/twin/haul.json", "twin haul");
 /** Whether the engine knows the waybills yet. */
 const rides = knows.has("twin rail");
 const PLAN = "Each light is 1,000 tonnes, and all fly at one speed, so more lights in the air means a longer haul. Distances are straight lines.";
