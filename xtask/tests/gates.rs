@@ -2200,7 +2200,7 @@ fn forecast_tape_rows(tape: &str) -> usize {
 fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     use fconc_core::gaterec::json::Json;
     use xtask::anchor_gate::{
-        INVENTORY, SCRIPT, check_anchor, check_recount, recount, registration_tapes, run_script,
+        INVENTORY, SCRIPT, check_anchor, check_publication, check_recount, recount, registration_tapes, run_script,
     };
     let inventory = std::fs::read(root().join(INVENTORY)).unwrap();
     let folder = root().join("archive/forecasts");
@@ -2220,6 +2220,7 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     let mut run = check_anchor(&inventory, &tapes, "python3", &Ok(real.clone()));
     let second = recount(&folder, &tapes);
     check_recount(&mut run, &inventory, &second);
+    check_publication(&mut run, &inventory);
     assert!(run.violations.is_empty(), "{:?}", run.violations);
     // One registration per tape line, every one witnessed before its cutoff. The tapes are append-only.
     let rows: usize = tapes.iter().map(|t| forecast_tape_rows(t)).sum();
@@ -2329,6 +2330,23 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     let mut fewer = second.unwrap();
     fewer.get_mut("RL-CON-08").unwrap().1 -= 1;
     assert_eq!(disagreement(Ok(fewer)).iter().map(|(name, _)| *name).collect::<Vec<_>>(), ["VerifiersDisagree"]);
+    // USGS posts no release time: a forecast without an earlier listing that lacked its month is a hindcast.
+    let usgs = forecast_tape_rows("rl-con-01.jsonl") + forecast_tape_rows("rl-con-02.jsonl");
+    let published = run.arith.iter().find(|(name, _)| name == "published").unwrap();
+    assert!(published.1.contains(&format!(" of {usgs} registrations for RL-CON-01 and RL-CON-02")), "{published:?}");
+    let relisted = |from: &str, to: &str| {
+        let text = String::from_utf8(inventory.clone()).unwrap();
+        assert!(text.contains(from), "{from}");
+        let mut run = CheckRun::default();
+        check_publication(&mut run, text.replacen(from, to, 1).as_bytes());
+        names(&run)
+    };
+    let hindcast = relisted("\"WitnessedBeforeAbsentPoll\"", "\"HindcastOnly\"");
+    assert_eq!(hindcast.len(), 1, "{hindcast:?}");
+    assert!(hindcast[0].0 == "CountedAfterRelease" && hindcast[0].1.starts_with("RL-CON-01 2026-"), "{hindcast:?}");
+    let unsorted = relisted("\"registration_timing\"", "\"registration_time\"");
+    assert_eq!(unsorted.len(), 1, "{unsorted:?}");
+    assert!(unsorted[0].0 == "InventoryDisagrees" && unsorted[0].1.contains(", 0 of them sorted"), "{unsorted:?}");
     let refused = recount(&folder, &["day1.jsonl".to_owned()]);
     assert!(disagreement(refused)[0].1.starts_with("the Rust verifier refuses day1.jsonl: "));
     record_pair("GATE-ANCHOR-01", "gate-anchor-01", &[SCRIPT, INVENTORY], &run, &neg);

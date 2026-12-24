@@ -21,8 +21,12 @@
 //! Rust and shares no code with `witness.py`, only the pinned root. [`check_recount`] demands the same counts lane by
 //! lane. Both verifiers have one author, so their agreement is no independent review.
 //!
-//! Not checked here: revocation and the ESS signing-certificate attribute; a second TSA; and ADR-FCST-01's MIS bound,
-//! the last mirror poll that found the first print absent. RL-CON-01/02 use the lane table's M+45d cutoff, and RL-CON-08 its Q+15d.
+//! USGS posts no release time, so a cutoff alone cannot show that a forecast of RL-CON-01 or -02 came before the
+//! release. ADR-FCST-01 therefore also asks for an archived USGS listing that still lacked the month, fetched after
+//! the timestamp. `tools/week1/mis_poll.py` reads the listings, and [`check_publication`] holds its result, which the
+//! inventory carries, against the count.
+//!
+//! Not checked here: revocation and the ESS signing-certificate attribute; a second TSA.
 //! Counting never means skill: every lane counts 0 toward skill until a bound test resolves.
 
 use super::{CheckRun, violation};
@@ -38,6 +42,7 @@ const CONTROL: (&str, &str, i32) = ("GATE-ANCHOR-01", "ControlNotCounted", 8);
 const INVENTORY_DIFFERS: (&str, &str, i32) = ("GATE-ANCHOR-01", "InventoryDisagrees", 8);
 const SHAPE: (&str, &str, i32) = ("GATE-ANCHOR-01", "ReceiptDisagrees", 8);
 const VERIFIERS: (&str, &str, i32) = ("GATE-ANCHOR-01", "VerifiersDisagree", 8);
+const RELEASED: (&str, &str, i32) = ("GATE-ANCHOR-01", "CountedAfterRelease", 8);
 
 /// The script, relative to the checkout.
 pub const SCRIPT: &str = "tools/week1/anchor_gate.py";
@@ -145,6 +150,64 @@ pub fn check_recount(run: &mut CheckRun, inventory: &[u8], recount: &Result<Coun
         "recounted".to_owned(),
         format!(
             "{counted} of {all} registrations count for fconc_ledger::preledger, which reads the tapes and checks every token without the script; pass rule: {INVENTORY}'s numbers, lane by lane"
+        ),
+    ));
+}
+
+/// The lanes whose publisher posts no release time.
+pub const UNSCHEDULED: [&str; 2] = ["RL-CON-01", "RL-CON-02"];
+
+/// Adds ADR-FCST-01's bound for the [`UNSCHEDULED`] lanes. The inventory sorts their registrations by the archived
+/// listings: witnessed before a listing that lacked the month, still waiting for such a listing, or neither before the
+/// month was listed. The last kind is a hindcast, and the count above would include it, so there may be none. The
+/// kinds must add up to the lane's registrations.
+pub fn check_publication(run: &mut CheckRun, inventory: &[u8]) {
+    let read = || -> Result<(Json, Counts), String> {
+        let text = std::str::from_utf8(inventory).map_err(|e| e.to_string())?;
+        let json = Json::parse(text).map_err(|e| e.to_string())?;
+        let counts = inventory_counts(&json)?;
+        Ok((json, counts))
+    };
+    let (json, counts) = match read() {
+        Ok(both) => both,
+        Err(e) => return run.violations.push(violation(INVENTORY_DIFFERS, format!("{INVENTORY}: {e}"))),
+    };
+    let (mut before, mut waiting, mut after, mut all) = (0, 0, 0, 0);
+    for name in UNSCHEDULED {
+        let registrations = counts.get(name).map_or(0, |c| c.0);
+        let mut sorted = 0;
+        for lane in items(&json, "lanes").iter().filter(|l| text(l, "lane") == Some(name)) {
+            for target in items(lane, "registration_timing") {
+                let kinds = target.get("timing").cloned().unwrap_or(Json::Null);
+                let of = |kind: &str| count(&kinds, kind).unwrap_or(0);
+                let late = of("HindcastOnly");
+                if late > 0 {
+                    let period = text(target, "target_period").unwrap_or("?");
+                    run.violations.push(violation(
+                        RELEASED,
+                        format!("{name} {period}: {late} registrations have no timestamp from before the month was listed"),
+                    ));
+                }
+                before += of("WitnessedBeforeAbsentPoll");
+                waiting += of("AwaitingAbsentPoll");
+                after += late;
+                sorted += of("WitnessedBeforeAbsentPoll") + of("AwaitingAbsentPoll") + late + of("NoOnTimeWitness");
+            }
+        }
+        if registrations == 0 || sorted != registrations {
+            run.violations.push(violation(
+                INVENTORY_DIFFERS,
+                format!("{name}: {registrations} registrations, {sorted} of them sorted by USGS's listings"),
+            ));
+        }
+        all += registrations;
+    }
+    run.step("published", format!("{before}/{all} older than a listing without their month"));
+    run.arith.push((
+        "published".to_owned(),
+        format!(
+            "{before} of {all} registrations for {} were timestamped before an archived USGS listing that lacked their month, {waiting} wait for such a listing, {after} have none; pass rule: 0 have none, and all are sorted",
+            UNSCHEDULED.join(" and ")
         ),
     ));
 }
@@ -369,7 +432,7 @@ pub fn check_anchor(inventory: &[u8], tapes: &[String], python: &str, outcome: &
     ));
     run.arith.push((
         "not built".to_owned(),
-        "revocation and the ESS signing-certificate attribute; a second TSA; ADR-FCST-01's MIS bound (the last mirror poll that found the first print absent): RL-CON-01/02 use the M+45d cutoff and RL-CON-08 Q+15d; skill (every lane counts 0)".to_owned(),
+        "revocation and the ESS signing-certificate attribute; a second TSA; skill (every lane counts 0)".to_owned(),
     ));
     run
 }
