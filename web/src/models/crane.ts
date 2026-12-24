@@ -144,6 +144,8 @@ export interface Crane {
   set(pose: Partial<CranePose>): void;
   /** Hangs another load on the hook. */
   carry(load: Load): void;
+  /** The bucket and the bars, of which `carry` shows one. */
+  loads: readonly THREE.Object3D[];
   /** The hook's saddle and the bucket's outlet in the crane's own frame, as last posed. */
   hook(to?: V3): V3;
   outlet(to?: V3): V3;
@@ -391,6 +393,7 @@ export function* craneInSteps({ detail = "full", load = "bucket", insides = fals
       carried = next;
       apply();
     },
+    loads: [bucket.group, steel],
     hook: (to = v3()) => local(saddle, to.set(0, 0, 0)),
     outlet: (to = v3()) => local(saddle, to.set(0, -LOAD.bucket.height, 0)),
     rope: () => state,

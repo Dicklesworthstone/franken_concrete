@@ -112,7 +112,7 @@ export default machine<State, Now>({
     if (s.view === "line") return `<b>${made} tons of clinker a day.</b> Raw meal drops through the tower, burns in the kiln and cools on the grate. Grind the clinker with gypsum and it is cement.`;
     if (s.view === "nodules") return `<b>Every nodule gets its turn under the flame.</b> The shell carries the bed up the far side, and the nodules tumble back down its face.`;
     if (s.view === "drive") return `<b>One motor turns the whole kiln.</b> A 21-tooth pinion drives the 172-tooth girth gear, and three steel tyres carry the weight on rollers.`;
-    if (s.view === "cooler") return `<b>From ${deg(bedC(0))} to warm in ${cooling(s) < 100 ? `${fmt(cooling(s))} minutes` : `${fmt(cooling(s) / 60)} hours`}.</b> Every second row of the grate pushes the clinker on, and fans blow air up through it. That air goes back into the kiln hot.`;
+    if (s.view === "cooler") return `<b>From ${deg(bedC(0))} to warm in ${cooling(s) < 100 ? `${fmt(cooling(s))} minutes` : `${fmt(cooling(s) / 60, 1)} hours`}.</b> Every second row of the grate pushes the clinker on, and fans blow air up through it. That air goes back into the kiln hot.`;
     const share = s.at / FEET;
     const done = alite(share);
     const [here, there] =

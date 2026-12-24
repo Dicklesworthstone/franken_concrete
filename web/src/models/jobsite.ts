@@ -245,8 +245,8 @@ export interface Jobsite {
   outlets(): { hose: V3; bucket: V3 };
 }
 
-/** Swaps a coarse machine's parts for one mesh to each part that `shake` moves. What bends keeps its own mesh. */
-function* lighten(root: THREE.Object3D, shake: () => void, rest: () => void, least: number, grain: number): Generator<void> {
+/** Swaps a coarse machine's parts for one mesh to each part that `shake` moves. What bends keeps its own mesh, and so does all of `whole`. */
+function* lighten(root: THREE.Object3D, shake: () => void, rest: () => void, least: number, grain: number, whole: readonly THREE.Object3D[] = []): Generator<void> {
   const { moving, bending } = restless(root, shake, rest);
   const size = (o: THREE.Object3D) => new THREE.Box3().setFromObject(o).getSize(v3());
   for (const o of [...moving]) if (size(o).length() < 2 * least) moving.delete(o);
@@ -257,6 +257,7 @@ function* lighten(root: THREE.Object3D, shake: () => void, rest: () => void, lea
     o.removeFromParent();
     bending.delete(o);
   }
+  for (const w of whole) w.traverse((o) => void bending.add(o));
   yield* fusing(root, moving, grain, { keep: bending });
 }
 
@@ -297,7 +298,8 @@ export function* jobsiteInSteps({ detail = "full", crew: staffed = true, closer 
   if (light) {
     const mid = { ...WORKING, jacks: [0.2, 0.2, 0.2, 0.2] } as Partial<PumpPose>;
     yield* lighten(pump.group, () => pump.set({ boom: toSlopes([60 * deg, 30 * deg, 5 * deg, -40 * deg]), slew: 1, held: v3(6, 2, -14) }), () => pump.set({ ...mid, held: null }), 1.2, 0.03);
-    yield* lighten(crane.group, () => crane.set(SHAKEN), () => crane.set(PLAIN), 0.6, 0.03);
+    // What hangs on the hook takes turns, and the bucket opens and empties, so it must not become part of the hook.
+    yield* lighten(crane.group, () => crane.set(SHAKEN), () => crane.set(PLAIN), 0.6, 0.03, crane.loads);
     yield* fusing(building.group, new Set(), 0.02, { keep: new Set(building.live) });
   }
   group.add(building.group, pump.group, crane.group);
