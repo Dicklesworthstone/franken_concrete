@@ -158,6 +158,46 @@ figcaption {
   color: var(--muted);
   text-wrap: pretty;
 }
+figcaption:has(details) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.3rem 1.6rem;
+}
+figcaption details[open] {
+  flex-basis: 100%;
+}
+figcaption summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-weight: 600;
+  color: var(--soft);
+  list-style: none;
+  cursor: pointer;
+}
+figcaption summary::-webkit-details-marker {
+  display: none;
+}
+figcaption summary:hover {
+  color: #fff;
+}
+figcaption summary .icon {
+  width: 0.85rem;
+  height: 0.85rem;
+  transition: rotate 0.25s var(--ease);
+}
+figcaption details[open] .icon {
+  rotate: 180deg;
+}
+figcaption details p {
+  margin-top: 0.35rem;
+}
+@media (pointer: coarse) {
+  figcaption summary {
+    min-height: 2.75rem;
+  }
+}
 .because {
   margin-top: 1.1rem;
   padding: 0.75rem 1rem;
@@ -509,14 +549,17 @@ input[type="range"]::-moz-range-thumb {
     left 0.5s var(--ease),
     width 0.5s var(--ease);
 }
+/* In a narrow bar "8 yd³" keeps the 8, and the unit falls out of sight below it. */
 .g-lane u b {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
   overflow: hidden;
-  font: 700 0.74rem/1 var(--sans);
-  white-space: nowrap;
+  font: 700 0.74rem/1.4rem var(--sans);
+  text-align: center;
+}
+/* A seam between two loads that follow each other. */
+.g-lane u:has(b) + u:has(b) {
+  border-left: 2px solid var(--ink);
 }
 .g-row.hold .g-name b {
   color: var(--hold);

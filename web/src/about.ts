@@ -43,6 +43,7 @@ export const ABOUT: Record<string, string> = {
   "twin haul": "Work out the shortest way to supply every US county with cement, and what closing a plant district or a port adds.",
   "twin shock": "See how US cement shipments would have changed had a state taken more or less, or had a district’s kilns stopped.",
   "twin rail": "See how much cement went by rail between US regions from 2021 to 2024, in the public sample of railroad waybills.",
+  "twin route": "Work out what it costs to bring a ton of cement from a plant or port to a US county by truck, train or barge, at public rates.",
   "twin readymix": "Find the places where concrete is mixed, by state or county, from the permits they hold.",
   "twin bids": "See what California’s highway agency paid for a cubic yard of concrete in place, by item, year and job size since 1993.",
   "twin air": "See each cement plant’s inspections, stack tests, violations and penalties, from EPA’s own records.",

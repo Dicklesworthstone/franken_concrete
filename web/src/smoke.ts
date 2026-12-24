@@ -373,6 +373,34 @@ async function shape(browser: Browser, name: string, path: string, width: number
   await v.done();
 }
 
+/** In a low laptop window the drawing still fills its frame, whatever the cards over it need, and no card is cut short. */
+async function low(browser: Browser, name: string) {
+  const v = await visit(browser, `${name} low`, "/", { viewport: { width: 1366, height: 650 }, reducedMotion: "reduce" });
+  const { page } = v;
+  await page.evaluate(() => document.fonts.ready);
+  let tried = 0;
+  for (const id of await page.locator(".fig.lab").evaluateAll((all) => all.map((e) => e.id))) {
+    const fig = page.locator("#" + id);
+    await fig.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+    await page.waitForTimeout(400);
+    const views = fig.locator('button:is([data-key="view"], [data-key="look"])');
+    for (let i = 0; i < Math.max(1, await views.count()); i++) {
+      if (await views.count()) await views.nth(i).evaluate((b) => (b as HTMLElement).click());
+      await page.waitForTimeout(250);
+      const { bare, cut } = await fig.evaluate((f) => {
+        const at = (q: string) => f.querySelector<HTMLElement>(q)!;
+        const hidden = (e: HTMLElement) => e.scrollHeight - e.clientHeight;
+        return { bare: at(":scope > footer").getBoundingClientRect().top - at(".stage3").getBoundingClientRect().bottom, cut: Math.max(hidden(at(".desk")), hidden(at(".view"))) };
+      });
+      tried++;
+      expect(Math.abs(bare) <= 2, name + " " + id + " view " + (i + 1) + ": " + bare.toFixed(0) + " px of the frame are bare under the drawing");
+      expect(cut <= 1, name + " " + id + " view " + (i + 1) + ": a card hides " + cut + " px of what it says");
+    }
+  }
+  expect(tried > 3, name + ": only " + tried + " views were tried in a low window");
+  await v.done();
+}
+
 /** What a reader sets before a figure is listening counts as soon as it is. */
 async function hasty(browser: Browser, name: string) {
   const v = await visit(browser, name, "/", PHONE);
@@ -527,7 +555,7 @@ const began = performance.now();
 const jobs: [string, () => Promise<void>][] = [];
 for (const [name, b] of browsers) {
   for (const k of [0, 1, 2]) for (const [on, size] of [["desk", DESK], ["phone", PHONE]] as const) jobs.push([`${name} figures ${k} ${on}`, () => figures(k, size)(b, `${name} ${on}`)]);
-  jobs.push([`${name} morning`, () => morning(b, name)], [`${name} labs`, () => labs(b, name)], [`${name} hasty`, () => hasty(b, name)], [`${name} terminal`, () => terminal(b, name)], [`${name} quiet`, () => quiet(b, name)], [`${name} ways`, () => ways(b, name)]);
+  jobs.push([`${name} morning`, () => morning(b, name)], [`${name} labs`, () => labs(b, name)], [`${name} hasty`, () => hasty(b, name)], [`${name} low`, () => low(b, name)], [`${name} terminal`, () => terminal(b, name)], [`${name} quiet`, () => quiet(b, name)], [`${name} ways`, () => ways(b, name)]);
   for (const path of ["/", "/terminal/", "/404.html"]) for (const width of [320, 390, 768, 1024, 1440]) jobs.push([`${name} ${path} ${width}`, () => shape(b, name, path, width, width < 800)]);
 }
 let over = false;

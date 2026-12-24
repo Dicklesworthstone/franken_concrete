@@ -100,31 +100,34 @@ export const embedded = (data: unknown) => JSON.stringify(data).replaceAll("<", 
 type Note = string | [test: string, text: string][];
 const noted = (note: Note, state: Record<string, any>, text: (s: string) => string) =>
   typeof note === "string" ? text(note) : note.map(([test, s]) => `<span data-when="${escape(test)}"${applies(test, state) ? "" : " hidden"}>${text(s)}</span>`).join("");
-const footer = (s: Still, note?: Note) => {
+/** What everyone should know of a figure, and under it, for those who open it, where the numbers come from. */
+const caption = (state: Record<string, any>, note: Note, sources?: Note) =>
+  `<figcaption>${sources ? `<p>${noted(note, state, copy)}</p><details><summary>Sources and method${icon("down")}</summary><p>${noted(sources, state, copy)}</p></details>` : noted(note, state, copy)}</figcaption>`;
+const footer = (s: Still, note?: Note, sources?: Note) => {
   const file = Object.keys(s.shot.files ?? {})[0];
-  return `<footer><div class="run"><code data-line tabindex="0">${wrapped(s.shot.args)}</code><span class="exit" data-exit="${s.exit}">exit ${s.exit}</span><button type="button" data-do="copy">Copy</button>${file ? `<button type="button" data-do="save">Get ${escape(file)}</button>` : ""}</div>${note ? `<figcaption>${noted(note, s.spec.state, copy)}</figcaption>` : ""}</footer>`;
+  return `<footer><div class="run"><code data-line tabindex="0">${wrapped(s.shot.args)}</code><span class="exit" data-exit="${s.exit}">exit ${s.exit}</span><button type="button" data-do="copy">Copy</button>${file ? `<button type="button" data-do="save">Get ${escape(file)}</button>` : ""}</div>${note ? caption(s.spec.state, note, sources) : ""}</footer>`;
 };
 /** A live figure that is a whole place: a 3D stage the width of the page, with the controls and the answer laid over it. */
-export function lab(o: { name: string; todo: Note; controls: string; source: Note; alt: string }) {
+export function lab(o: { name: string; todo: Note; controls: string; note: Note; sources: Note; alt: string }) {
   const s = stills.get(o.name);
   if (!s) throw Error(`No figure called ${o.name}`);
   return `<figure class="fig lab reveal" id="fig-${o.name}" data-fig="${o.name}">
 <div class="stage3" data-stage3>${picture(o.name, o.alt)}<canvas aria-hidden="true"></canvas><div class="pins" data-pins aria-hidden="true"></div><p class="nudge" aria-hidden="true">Drag to look around, pinch to come closer</p></div>
 <div class="desk"><header><p class="todo">${noted(o.todo, s.spec.state, escape)}</p><span class="chip on">Live engine</span></header><p class="say" data-say aria-live="polite">${s.say}</p><div class="controls">${o.controls}</div></div>
 <div class="view" data-view>${s.view}</div>
-${footer(s, o.source)}<script type="application/json" data-scene>${embedded(s.scene ?? null)}</script></figure>`;
+${footer(s, o.note, o.sources)}<script type="application/json" data-scene>${embedded(s.scene ?? null)}</script></figure>`;
 }
-/** A machine that runs on the physics, in the same frame as a lab. `source` says what is computed and where the numbers come from. */
 /** Whether the machines can move: `bun run physics` has built their physics. A scene that lives by it stays off the page until then. */
 export const moves = existsSync(join(import.meta.dir, "../physics/out/motion.wasm"));
-export function machineLab(o: { name: string; todo: string; controls: string; source: string; alt: string }) {
+/** A machine that runs on the physics, in the same frame as a lab. `note` says what is computed, and `sources` where the numbers come from. */
+export function machineLab(o: { name: string; todo: string; controls: string; note: string; sources: string; alt: string }) {
   const m = machines.get(o.name);
   if (!m) throw Error(`No machine called ${o.name}`);
   return `<figure class="fig lab machine reveal" id="fig-${o.name}" data-machine="${o.name}">
 <div class="stage3" data-stage3>${picture(o.name, o.alt)}<canvas aria-hidden="true"></canvas><div class="pins" data-pins aria-hidden="true"></div><p class="nudge" aria-hidden="true">Drag to look around, pinch to come closer</p></div>
 <div class="desk"><header><p class="todo">${escape(o.todo)}</p><span class="chip" data-chip>Real dimensions</span></header><p class="say" data-say aria-live="polite">${m.say(m.state)}</p><div class="controls">${o.controls}</div></div>
 <div class="view" data-view>${m.view(m.state)}</div>
-<footer><figcaption>${copy(o.source)}</figcaption></footer></figure>`;
+<footer>${caption(m.state, o.note, o.sources)}</footer></figure>`;
 }
 /** What a stage shows until its canvas has drawn (art/still.ts). The narrow one is for stages under 820 pixels, where cameras stand elsewhere. */
 const picture = (name: string, alt: string) =>
