@@ -709,10 +709,14 @@ def country():
     group = {s: i for i, (states, _) in enumerate(DISTRICTS) for s in states.split()}
     twin = json.loads((REPO / "archive/twin/plants.json").read_text())
     known = {p["epa"]["E-GGRT"]["id"]: p["msha_id"] for p in twin["plants"] if "E-GGRT" in p["epa"]} | {p["ghgrp_id"]: p["msha_id"] for p in twin["kilns_closed"]}
+    # The greenhouse gas program puts nine plants 2 to 25 km from where the aerial pictures show them. A plant that has
+    # closed is in no other list here, and stays where the program has it.
+    stands = {p["msha_id"]: p["stands"] for p in twin["plants"]}
     plants = []
     for f in fac:
         if f["facility_id"] in tons and f["state"] in group:
-            x, y = albers(f["longitude"], f["latitude"])
+            at = stands.get(known[str(f["facility_id"])], f)
+            x, y = albers(float(at["longitude"]), float(at["latitude"]))
             city = f["city"].title().replace("Lasalle", "LaSalle")
             plants.append([city, f["state"], round(x), round(y), round(tons[f["facility_id"]]), group[f["state"]], known[str(f["facility_id"])]])
     plants.sort(key=lambda p: (p[5], -p[4]))
