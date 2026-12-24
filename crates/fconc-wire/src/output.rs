@@ -798,7 +798,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             .map(|(when, fields)| Json::obj(vec![("when", Json::str(when)), ("fields", names(fields))]));
         fields.push(("conditional_fields", Json::Arr(cases.collect())));
     }
-    if ALL.iter().any(|verb| verb.spec().output_schema == id && verb.spec().exits.contains(&4)) {
+    // `certify` exits 4 only with a refusal of the command that it runs.
+    if id != "FMT-CERT-1"
+        && ALL.iter().any(|verb| verb.spec().output_schema == id && verb.spec().exits.contains(&4))
+    {
         fields.push(("degraded", Json::str(
             "A degraded answer (exit 4) also has `degraded_reason`, in words.",
         )));

@@ -205,7 +205,7 @@ mod tests {
     fn certify_registers_every_exit_and_refusal_that_a_certifiable_command_has() {
         let row = Verb::Certify.spec();
         for spec in ALL.iter().filter(|verb| barred(**verb).is_none()).map(|verb| verb.spec()) {
-            for exit in spec.exits.iter().filter(|exit| **exit != 4) {
+            for exit in spec.exits {
                 assert!(row.exits.contains(exit), "{} may exit {exit}", spec.name);
             }
             for code in spec.refusals {

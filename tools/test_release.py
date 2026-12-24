@@ -157,7 +157,8 @@ class Description(unittest.TestCase):
         self.assertNotEqual(release.planned({**details, "publishable": False}, recipe), plan)
 
 
-@unittest.skipUnless(shutil.which("dsr") and shutil.which("yq"), "dsr and yq are not installed here")
+@unittest.skipUnless(shutil.which("dsr") and shutil.which("yq") and (release.ROOT / ".git").exists(),
+                     "dsr or yq is not installed here, or this is an export without its commits")
 class Rehearsal(unittest.TestCase):
     def test_dsr_agrees_with_the_description_and_refuses_the_planted_contradictions(self):
         commit = release.git("rev-parse", "HEAD").decode().strip()
