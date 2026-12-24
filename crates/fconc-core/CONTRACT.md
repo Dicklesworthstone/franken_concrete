@@ -247,20 +247,31 @@ close BD-006, BD-055 or GATE-CLAIM-01.
 ## One claim as a record (GATE-CLAIM-01)
 
 `claim_record` holds a `Claim`: what is said, about what, by whom, read where or made from which claims, and who may read
-it. Its id is the BLAKE3 hash of its canonical bytes, in the domain `org.frankenconcrete.claim.draft.v1`.
+it. Its id is the BLAKE3 hash of its canonical bytes, in the domain `org.frankenconcrete.claim.v1`.
 
 - No call sets a class. A reading has the class of its acquisition, and `derive` computes every other with NL-1. An
   agent's own word stays an Assertion, and what words mean is at most Elicited (201).
-- `derive` keeps the inputs' ids, every disclosure under them, and every restriction on readers.
-- `adopt` records a decision to use a claim. `may_be_called` refuses a higher class that rests on it (203).
+- `derive` keeps the inputs' ids, every disclosure under them, every restriction on readers and every support. None of
+  its times is earlier than an input's.
+- `adopt` records a decision to use a claim. `may_be_called` refuses a higher class that rests on it (203). A claim that
+  does not say what its model leaves out (`with_risk`) cannot be adopted (402).
+- A claim that nothing was found says how good the search was. `says_none` gives the share that the search finds, and
+  refuses 209 when nobody looked, when the look could not have found it, or when nobody knows. No mass and no words are
+  derived from such a claim (207), and no derived claim says more for the search than the best input does (209).
+- `holds_at` refuses 208 outside any support and for a use that does not say where it is. `visible_as_of` refuses 206
+  for what came later than the decision or the journal's end.
+- `replacing` names the claim that this one corrects, which stays as it is. It must be about the same subject, measurand
+  and period (164).
 - `verify_against_source` makes a second claim, which says what stands at a place in a pinned file and whether that
-  agrees. A blank locator, method, reviewer or uncertainty refuses 232. A newer file makes the check stale.
+  agrees. A blank locator, method, reviewer or uncertainty refuses 232. A newer file makes the check stale. It holds
+  where the claim holds. A look that could not have told anything checks nothing (209).
 - `independent` refuses two claims that rest on one disclosure (243). The caller states which disclosure a reading
   belongs to, and answers for it.
 
-The bytes are a draft of `FMT-CLAIM-1`. They have no place for a validity support (208), unmodeled risk, an absence class
-or the four times of a stamp. `tools/twin/kiln_claims.py` is a second implementation. Nothing here opens the source file:
-`xtask check-claim` and `xtask check-reg-notice` do that for theirs.
+The bytes are `FMT-CLAIM-1`. They leave out four fields of plan §7.4: the family and the additivity follow from the
+measurand, and the representation and the determinism class have one value each so far. A claim with another value
+needs a format with another number. `tools/twin/kiln_claims.py` is a second implementation. Nothing here opens the
+source file: `xtask check-claim` and `xtask check-reg-notice` do that for theirs.
 
 
 ## Matched acceptance-scope floor comparisons

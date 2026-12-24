@@ -1346,6 +1346,8 @@ archived MSHA, EPA and USGS files, and `GATE-TWIN-TABLE-01` (`xtask check-twin-t
 - With `--id`, the plant's `co2_2023_check` holds its kiln report against EPA's workbook, from
   `archive/twin/kiln_claims.json`: whether they agree, the workbook's figure and row, and the ids of the claim and of its
   check. It is null for a plant without a report. The workbook is a younger source, so `last_evidence_us` is its time.
+- With `--id`, `kiln_search` is null for a plant with a kiln report. For one without, it holds how many plants with
+  kilns sent EPA a report, how many USGS counts, the share, and the id of the claim that no kiln was found.
 - An unknown id, a state that is not two capital letters, both options together, and any other argument are usage errors
   (exit 2).
 - `emissions_2023`, with `--id`, copies EPA's 2023 inventory rows for the plant's EIS id: amount, unit, line and EPA's

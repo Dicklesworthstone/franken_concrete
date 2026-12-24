@@ -3192,31 +3192,43 @@ fn gate_claim_01_no_laundering_on_generated_dags() {
     record_pair("GATE-CLAIM-01", "gate-claim-01", &SOURCES, &run, &neg);
 }
 
-/// GATE-CLAIM-01's records (P2 §7.3 ADR-CLAIM-10; NL-3, NL-7, NL-12, NL-14): five claims for each of 91 cement plants
-/// from EPA's own files have the ids that the Python reference gave them. A verification that upgrades the claim it
-/// checks, an adoption taken as evidence, one report counted twice, a changed figure and a measurand as text are named.
+/// GATE-CLAIM-01's records (P2 §7.3 ADR-CLAIM-10; NL-3, NL-7, NL-12, NL-14, G-UU, G-ABS): six claims for each of 91 cement
+/// plants from EPA's own files, and one for each of 12 without a report, have the ids that the Python reference gave
+/// them. A verification that upgrades the claim it checks, an adoption taken as evidence, a decision on a claim that
+/// hides what it leaves out, "none found" by nobody who looked, a claim used outside its support, one report counted
+/// twice, a changed figure and a measurand as text are named.
 #[test]
 fn gate_claim_01_records_of_the_cement_plants_and_their_acts() {
     use fconc_core::claim::EvidenceClassKind;
-    use fconc_core::claim_record::{Adoption, Claim, Method, Reading};
+    use fconc_core::claim_record::{Adoption, Claim, Method, Principal, Reading};
     use fconc_core::conf::ConfLabel;
+    use fconc_core::time::ConcreteTime;
+    use fconc_core::units::exact::Rational;
+    use fconc_core::uu::{CheckResult, CombineRule, Key, Outcome, UnmodeledRisk, UuComponent};
     use xtask::claim_gate::SEED;
-    use xtask::claim_gate::records::{ANSWER, Acts, SOURCE, TABLE, check_graphs, check_kilns, check_names};
+    use xtask::claim_gate::records::{
+        ANSWER, Acts, PLANTS, SOURCE, TABLE, check_graphs, check_kilns, check_names,
+    };
     let bytes = |path: &str| std::fs::read(root().join(path)).unwrap();
-    let (table, answer) = (bytes(TABLE), bytes(ANSWER));
+    let (table, answer, plants) = (bytes(TABLE), bytes(ANSWER), bytes(PLANTS));
     let kilns = |table: &[u8], answer: &[u8], acts: &Acts<'_>| {
         let mut run = CheckRun::default();
-        check_kilns(&mut run, table, answer, acts);
+        check_kilns(&mut run, table, answer, &plants, acts);
         run
     };
     let names = |r: &CheckRun| r.violations.iter().map(|v| v.name).collect::<std::collections::BTreeSet<&str>>();
     let run = kilns(&table, &answer, &Acts::REAL);
     assert!(run.violations.is_empty(), "{:?}", run.violations);
     let said = |name: &str| run.arith.iter().find(|(n, _)| n == name).unwrap_or_else(|| panic!("{name}")).1.clone();
-    assert_eq!(said("kiln claims: the id is the reference's"), "455 tried, 0 wrong; pass rule: 0");
+    assert_eq!(said("kiln claims: the id is the reference's"), "546 tried, 0 wrong; pass rule: 0");
+    assert_eq!(said("kiln claims: the id of a plant without a report"), "12 tried, 0 wrong; pass rule: 0");
+    assert_eq!(said("kiln claims: the bytes of the records about no plant"), "1 tried, 0 wrong; pass rule: 0");
     assert_eq!(said("kiln claims: the row in EPA's answer says so"), "273 tried, 0 wrong; pass rule: 0");
     assert_eq!(said("acts: one report counted twice refuses 243"), "91 tried, 0 wrong; pass rule: 0");
     assert_eq!(said("acts: a verification with a blank field refuses 232"), "364 tried, 0 wrong; pass rule: 0");
+    assert_eq!(said("acts: a claim without its unmodeled risk cannot be adopted (402)"), "91 tried, 0 wrong; pass rule: 0");
+    assert_eq!(said("acts: no report makes no zero (207)"), "12 tried, 0 wrong; pass rule: 0");
+    assert_eq!(said("acts: only a search may say that there is none (209)"), "4 tried, 0 wrong; pass rule: 0");
 
     // An agent's own word is recorded as if a program had found it.
     let trusting = |claim: &Claim, reading: Reading| {
@@ -3230,6 +3242,22 @@ fn gate_claim_01_records_of_the_cement_plants_and_their_acts() {
     };
     let neg = kilns(&table, &answer, &Acts { may_be_called: &signed, ..Acts::REAL });
     assert_eq!(names(&neg), ["ActMisjudged"].into_iter().collect(), "{neg:?}");
+    // A decision that fills in the missing risk by itself (G-UU dropped).
+    let quiet = |claim: &Claim, decision: &str, who: Principal, at: ConcreteTime| {
+        let robustness = CheckResult { check: Key(claim.id().digest()), outcome: Outcome::Passed };
+        let risk =
+            UnmodeledRisk::new(vec![UuComponent::NotDecisionRelevant { robustness }], CombineRule::NotCombinable)?;
+        let claim = if claim.risk().is_none() { claim.clone().with_risk(risk)? } else { claim.clone() };
+        claim.adopt(decision, who, at)
+    };
+    let neg = kilns(&table, &answer, &Acts { adopt: &quiet, ..Acts::REAL });
+    assert_eq!(names(&neg), ["ActMisjudged"].into_iter().collect(), "{neg:?}");
+    assert!(neg.violations.iter().all(|v| v.detail.contains("402")), "{neg:?}");
+    // Nobody looked, and yet there is none (G-ABS dropped).
+    let sure = |claim: &Claim| claim.says_none().or(Ok(Rational::from_integer(1)));
+    let neg = kilns(&table, &answer, &Acts { says_none: &sure, ..Acts::REAL });
+    assert_eq!(names(&neg), ["ActMisjudged"].into_iter().collect(), "{neg:?}");
+    assert!(neg.violations.iter().all(|v| v.detail.contains("209")), "{neg:?}");
     // One figure of EPA's answer changed by a kilogram, in a file of the same shape.
     let changed = String::from_utf8(answer.clone()).unwrap().replacen("\"378153.8\"", "\"378153.801\"", 1);
     assert_ne!(changed.as_bytes(), answer.as_slice());
@@ -3252,6 +3280,11 @@ fn gate_claim_01_records_of_the_cement_plants_and_their_acts() {
     };
     let neg = graphs(&Acts { verify: &open, ..Acts::REAL });
     assert_eq!(names(&neg), ["LineageDiffersFromOracle"].into_iter().collect(), "{neg:?}");
+
+    // A claim holds wherever somebody would like to use it (208 dropped).
+    let neg = graphs(&Acts { holds_at: &|_, _| Ok(()), ..Acts::REAL });
+    assert_eq!(names(&neg), ["LineageDiffersFromOracle"].into_iter().collect(), "{neg:?}");
+    assert!(neg.violations.iter().all(|v| v.detail.contains("208")), "{neg:?}");
 
     let text = |extra: Option<&str>| {
         let mut files = vec![(SOURCE.to_owned(), bytes(SOURCE))];

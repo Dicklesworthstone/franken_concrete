@@ -1062,14 +1062,15 @@ materials or processes inside its declared `ValiditySupport`, from its availabil
     documented `VerifyAgainstSource` mints a new claim and the original survives unedited. A new source digest
     stales the verification and keeps its history.
   - **Built** (`fconc_core::claim_record`, `xtask check-claim`): the claim record with its id, both acts, lineage,
-    joined labels and disclosures, on 10⁵ generated graphs and on five claims for each of the 91 plants that reported
-    kiln CO₂ for 2023. EPA's workbook agrees with EPA's interface for all of them. `tools/twin/kiln_claims.py`
-    computes
-    the same 455 ids on its own. The bytes are a draft of FMT-CLAIM-1: validity supports, `UnmodeledRisk`, absence
-    class
-    and `QuadStamp` are missing. NL-4, NL-5, NL-8, NL-10, NL-11 and NL-13 are held by the gates of the forecast
-    registry,
-    the units and the ledger. The scan for a measurand as text allows one: the registry's own registered wording.
+    joined labels and disclosures, on 10⁵ generated graphs and on six claims for each of the 91 plants that reported
+    kiln CO₂ for 2023. EPA's workbook agrees with EPA's interface for all of them. The 12 cement plants without a
+    report have a claim each that no kiln was found, by a search that finds 91 of the 93 plants with kilns that USGS
+    counts (class A2). `tools/twin/kiln_claims.py` computes the same 558 ids on its own. The bytes hold validity
+    supports, `UnmodeledRisk` (no adoption without it: 402), the absence class, `QuadStamp` and `supersedes`. They
+    leave out `family` and `additivity`, which follow from the measurand, and `representation` and `determinism`,
+    which have one value each so far. The decay of an A2 absence is the end of its valid period. NL-4, NL-5, NL-8,
+    NL-10, NL-11 and NL-13 are held by the gates of the forecast registry, the units and the ledger. The scan for a
+    measurand as text allows one: the registry's own registered wording.
 - **GATE-CONF-LATTICE-01** (M0; GPR EM-07). **FX-CONF-LATTICE-01:** exhaustive over a 6-atom domain (Tenant t1,
   Desk{f1,d1}, Desk{f1,d2}, Cbi{A}, Cbi{B}, Mnpi{i}), i.e. 2⁶ = 64 labels, 4,096 pairs and 262,144 triples
   (DERIVATION): commutativity, associativity, idempotence and least-upper-bound hold, and `readers(a ∨ b) =
@@ -15874,10 +15875,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
     of
     four of them as M0 work that the gates' own text places at M1 or later: the end-of-window detector, `Allocate` and
     `Supersede`, signatures of determinations, and revoked timestamp certificates.
-  - *Code that can still be written here:* validity supports and `UnmodeledRisk` in claim records (GATE-CLAIM-01).
-  - *Needs a machine or a build that nobody has yet:* the second machine type (GATE-LEDGER-01), a second host and a
-    restored key (GATE-CRASH-01), the lab closure (GATE-CLOSURE-01), and `dsr release verify` on a real release
-    (GATE-REL-DSR-01).
+  - *Code that can still be written here:* none. Validity supports and `UnmodeledRisk` in claim records were the last.
+  - *Needs a machine or a build that nobody has yet:* the second machine type (GATE-LEDGER-01, GATE-CLAIM-01), a
+    second host and a restored key (GATE-CRASH-01), the lab closure (GATE-CLOSURE-01), and `dsr release verify` on a
+    real release (GATE-REL-DSR-01).
   - *Needs the owner:* a second OS user (GATE-SEAL-01, GATE-SEAL-LIVE-01), a second disk (GATE-ARCHIVE-DUR-01), an
     independent session (GATE-M0-VERIFY-01), and a ruling or counsel on OPEN-REG-5 (GATE-REG-06).
   - *Needs the calendar:* the January captures (GATE-TAPE-OPS-01).

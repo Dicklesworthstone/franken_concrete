@@ -732,10 +732,10 @@ fn run() -> Result<i32, String> {
                 check_score(SEED, DRAWS)
             }
             ("check-claim", _) => {
-                use xtask::claim_gate::records::{ANSWER, Acts, TABLE, check_graphs, check_kilns, check_names};
+                use xtask::claim_gate::records::{ANSWER, Acts, PLANTS, TABLE, check_graphs, check_kilns, check_names};
                 use xtask::claim_gate::{DAGS, SEED, check_claim};
                 // The verified bytes: every source file of the crates, where the scan for text looks and where the
-                // class rules and the claim records are; EPA's answer; and the reference's ids.
+                // class rules and the claim records are; EPA's answer; the plant table; and the reference's ids.
                 let mut files = Vec::new();
                 for member in files_in(&root.join("crates")) {
                     for path in source_files(&member) {
@@ -743,12 +743,13 @@ fn run() -> Result<i32, String> {
                     }
                 }
                 let (table, answer) = (input(&root, &root.join(TABLE))?, input(&root, &root.join(ANSWER))?);
+                let plants = input(&root, &root.join(PLANTS))?;
                 let mut run = check_claim(SEED, DAGS);
-                check_kilns(&mut run, &table.1, &answer.1, &Acts::REAL);
+                check_kilns(&mut run, &table.1, &answer.1, &plants.1, &Acts::REAL);
                 check_graphs(&mut run, SEED, DAGS, &Acts::REAL);
                 check_names(&mut run, &files);
                 inputs.extend(files);
-                inputs.extend([table, answer]);
+                inputs.extend([table, answer, plants]);
                 run
             }
             ("check-ledger", _) => {

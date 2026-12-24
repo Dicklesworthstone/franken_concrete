@@ -166,7 +166,22 @@ fn one_plant_shows_where_every_cell_came_from() {
     // Tampa only grinds and sent no kiln report.
     let tampa = run(&["--id", "0800159"], 0);
     assert_eq!(text(field(field(&tampa, "data"), "last_evidence_us")), "1797984819482027");
-    assert_eq!(field(&items(field(field(&tampa, "data"), "plants"))[0], "co2_2023_check"), &Json::Null);
+    let without = &items(field(field(&tampa, "data"), "plants"))[0];
+    assert_eq!(field(without, "co2_2023_check"), &Json::Null);
+    // EPA has reports from 91 of the 93 plants with kilns that USGS counts, so having found none says something.
+    let search = field(without, "kiln_search");
+    assert_eq!(
+        ["plants_found", "usgs_plants", "share_found"].map(|key| text(field(search, key))),
+        ["91", "93", "91/93"]
+    );
+    assert_eq!(text(field(search, "claim")).len(), 64);
+    assert_eq!(field(plant, "kiln_search"), &Json::Null);
+    // This one has a kiln that stood cold all year, and reported so: zero tonnes is a report.
+    let cold = run(&["--id", "5400120"], 0);
+    let cold = &items(field(field(&cold, "data"), "plants"))[0];
+    assert_eq!(text(field(field(cold, "co2_2023_t"), "tonnes")), "0");
+    assert_eq!(field(cold, "kiln_search"), &Json::Null);
+    assert_eq!(field(field(cold, "co2_2023_check"), "agrees"), &Json::Bool(true));
     assert!(text(field(plant, "row")).parse::<u32>().unwrap() > 1);
     for quarter in items(field(plant, "mill_hours")) {
         let [quarter, hours, people, row] = items(quarter) else { panic!("four cells expected") };

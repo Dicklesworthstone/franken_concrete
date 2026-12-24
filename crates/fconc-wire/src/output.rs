@@ -862,6 +862,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
         fields.push(("co2_2023_check", Json::str(
             "Only with --id: the kiln report held against the workbook that EPA published later, or null without a report. `workbook_co2e_t` is the cell in `workbook_row`: CO2, methane and nitrous oxide together, in tonnes as CO2. `agrees` means that the three gases of the report add up to it within a gram. `claim` and `assessment` are the ids of the report as a claim and of its check, both in archive/twin/kiln_claims.json. Both figures are the plant's own.",
         )));
+        fields.push(("kiln_search", Json::str(
+            "Only with --id: for a plant without a kiln report, how good that search is, or null with a report. EPA has reports from `plants_found` plants with kilns and USGS counts `usgs_plants`, so the search finds `share_found` of them. The absence of a report is not a report of zero tonnes. `claim` is its id in archive/twin/kiln_claims.json.",
+        )));
         fields.push(("listed_by", Json::str(
             "`MSHA industry code`: primary SIC 324100 and not abandoned. `EPA kiln report`: MSHA codes the id as another industry, its name says cement, and it is the only match for a 2023 kiln report that no coded plant explains.",
         )));

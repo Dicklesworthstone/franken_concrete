@@ -513,6 +513,7 @@ inventory, and USGS's 2023 yearbook. Nothing is estimated here.
 ```sh
 fconc twin plants --state TX
 fconc twin plants --id 2300284
+fconc twin plants --id 0800159
 fconc robot-docs schema FMT-TWIN-PLANTS-OUT-1
 ```
 
@@ -526,6 +527,11 @@ oxide as CO₂ and shows 2,966,781 tonnes; the three figures from EPA's interfac
 other 90 plants. The two ids name the claim and its check, each with its source file, row and time, in
 `archive/twin/kiln_claims.json`. Both figures come from the plant's own report. So the match shows that the figure was
 read correctly, and nobody has measured it a second time.
+
+The third command shows Tampa, Florida, which only grinds and sent no kiln report. `kiln_search` says what that is
+worth: EPA has reports from 91 of the 93 plants with kilns that USGS counts. So a missing report speaks against a kiln
+without proving that there is none, and it is not a report of zero tonnes. Cantera Espinosa, Puerto Rico, did report
+zero: it has a kiln, which stood cold all year.
 
 The table has 100 plants. MSHA codes 99 of them as cement. It codes the 100th, Newberry, Florida, as crushed limestone,
 but Newberry reported 806,015.6 tonnes from its kiln. All 91 kiln reports of 2023 are accounted for: 88 belong to plants

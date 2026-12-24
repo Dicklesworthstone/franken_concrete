@@ -590,10 +590,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
     GATE-POST-03, GATE-DETERM-01, GATE-ANCHOR-01 and GATE-DATA-RHO-01. An earlier version of this list counted parts of
     four of them as M0 work that the gates' own text places at M1 or later: the end-of-window detector, `Allocate` and
     `Supersede`, signatures of determinations, and revoked timestamp certificates.
-  - *Code that can still be written here:* validity supports and `UnmodeledRisk` in claim records (GATE-CLAIM-01).
-  - *Needs a machine or a build that nobody has yet:* the second machine type (GATE-LEDGER-01), a second host and a
-    restored key (GATE-CRASH-01), the lab closure (GATE-CLOSURE-01), and `dsr release verify` on a real release
-    (GATE-REL-DSR-01).
+  - *Code that can still be written here:* none. Validity supports and `UnmodeledRisk` in claim records were the last.
+  - *Needs a machine or a build that nobody has yet:* the second machine type (GATE-LEDGER-01, GATE-CLAIM-01), a
+    second host and a restored key (GATE-CRASH-01), the lab closure (GATE-CLOSURE-01), and `dsr release verify` on a
+    real release (GATE-REL-DSR-01).
   - *Needs the owner:* a second OS user (GATE-SEAL-01, GATE-SEAL-LIVE-01), a second disk (GATE-ARCHIVE-DUR-01), an
     independent session (GATE-M0-VERIFY-01), and a ruling or counsel on OPEN-REG-5 (GATE-REG-06).
   - *Needs the calendar:* the January captures (GATE-TAPE-OPS-01).

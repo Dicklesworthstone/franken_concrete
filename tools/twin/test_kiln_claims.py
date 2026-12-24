@@ -15,7 +15,31 @@ TABLE = json.loads(kc.OUT.read_text())
 class KilnClaims(unittest.TestCase):
     def test_the_table_follows_from_the_archived_files(self):
         self.assertEqual(kc.OUT.read_bytes(), kc.encode(kc.build()))
-        self.assertEqual((len(TABLE["kilns"]), TABLE["agree"]), (91, "91"))
+        self.assertEqual((len(TABLE["kilns"]), TABLE["agree"], TABLE["misread"]["eps"]), (91, "91", "1/93"))
+
+    def test_no_kiln_is_claimed_only_where_no_report_was_found(self):
+        """The plant table in the other direction: who reported, and who is left."""
+        table = json.loads((kc.ROOT / "archive/twin/plants.json").read_text())
+        plants = {plant["msha_id"]: plant for plant in table["plants"]}
+        none = TABLE["none_found"]
+        without = {mine for mine, _ in none["plants"]}
+        self.assertEqual((none["found"], none["usgs_plants"], none["q"]), ("91", "93", "91/93"))
+        self.assertEqual(without, {mine for mine, plant in plants.items() if plant["co2_2023_t"] is None})
+        self.assertEqual((len(plants), len(without), len({claim for _, claim in none["plants"]})), (100, 12, 12))
+        # Cantera Espinosa's kiln stood cold and it said so. Zero tonnes is a report.
+        self.assertEqual(plants["5400120"]["co2_2023_t"]["tonnes"], "0")
+        self.assertNotIn("5400120", without)
+
+    def test_a_report_that_no_plant_explains_stops_the_search(self):
+        api = kc.captured()["EPA-09"]
+        answers = {kiln["ghgrp_id"]: None for kiln in TABLE["kilns"]}
+        self.assertEqual(kc.none_found(answers, api), TABLE["none_found"])
+        with self.assertRaisesRegex(ValueError, "no plant is known"):
+            kc.none_found({**answers, "9999999": None}, api)
+
+    def test_a_field_that_a_claim_does_not_have_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "year"):
+            kc.record(("Mine", "0000001"), "KilnCo2", {"ug": "1"}, "Observation", 0, [], year="2023")
 
     def test_the_lines_are_the_workbooks(self):
         """A second way into the workbook: its own row numbers, which the copied lines must carry."""
@@ -35,15 +59,17 @@ class KilnClaims(unittest.TestCase):
     def test_any_change_gives_another_id(self):
         first = TABLE["first"][4]
         seen = {kc.claim_id(first)}
-        for path, value in ((("value", "ug"), "1"), (("year",), "2022"), (("place", "locator"), "row 1"),
-                            (("assessment", "agrees"), False), (("disclosures",), []), (("author", "name"), "me")):
+        for path, value in ((("value", "ug"), "1"), (("stamp", "valid_to_us"), "1"), (("stamp", "recorded_us"), "1"),
+                            (("place", "locator"), "row 1"), (("assessment", "agrees"), False), (("disclosures",), []),
+                            (("author", "name"), "me"), (("supports",), TABLE["forms"][0]["supports"]),
+                            (("risk",), TABLE["first"][5]["risk"]), (("replaces",), kc.claim_id(first))):
             changed = copy.deepcopy(first)
             at = changed
             for key in path[:-1]:
                 at = at[key]
             at[path[-1]] = value
             seen.add(kc.claim_id(changed))
-        self.assertEqual(len(seen), 7)
+        self.assertEqual(len(seen), 11)
 
     def test_a_fraction_of_a_microgram_is_not_rounded_away(self):
         self.assertEqual(kc.micrograms("0.000000000001"), 1)

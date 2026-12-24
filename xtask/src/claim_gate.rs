@@ -27,15 +27,15 @@
 //!   -02 and -03 in one run; INV-ENV-1 on FX-ENV-EPI-01's example block, the reasons' wire spellings, and a
 //!   decision-grade measurement.
 //!
-//! - [`records`]: whole claims, with their ids, adoption and verification (NL-3, NL-7, NL-12, NL-14), on the reports of
-//!   real cement plants and on generated graphs; and no measurand as text (INV-CLAIM-3).
+//! - [`records`]: whole claims, with their ids, adoption and verification (NL-3, NL-7, NL-12, NL-14), what they leave out
+//!   (G-UU), "none found" (G-ABS), supports and times, on the reports of real cement plants and on generated graphs; and
+//!   no measurand as text (INV-CLAIM-3).
 //!
 //! The other rules have gates of their own: NL-4 (245), NL-8 (247) and NL-10 (216) in the forecast registry, NL-5 (168,
 //! 171), NL-11 (161, 163) and NL-13 (173, 227) with the units and the conserved ledger. NL-6 needs no check: a refused
 //! claim is an error, and nothing takes an error as an input.
 //!
-//! Not built: validity supports, unmodeled risk, absence class and the four times in FMT-CLAIM-1, so its bytes are a
-//! draft. The ids have been compared on one machine type only.
+//! The ids have been compared on one machine type only.
 
 use std::collections::{BTreeMap, BTreeSet};
 

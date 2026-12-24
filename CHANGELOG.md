@@ -1896,6 +1896,10 @@ smaller orders, in 10-yard trucks: the better dispatcher stays ahead, by $11,167
 - Claims are records now (`fconc_core::claim_record`), with an id over their bytes, an adoption that adds no evidence and
   a check against a pinned source. For all 91 plants that reported kiln CO₂ for 2023, EPA's workbook agrees with EPA's
   interface to within a gram, and `twin plants --id` shows it. IRS Notice 2026-50 goes through the same check.
+- A claim now carries where it holds, when it was known, what its model leaves out and which claim it corrects, and
+  "none found" is a value with the worth of the search. `twin plants --id` says for the 12 cement plants without a
+  kiln report that EPA has reports from 91 of the 93 plants with kilns that USGS counts. The record's bytes are no
+  longer a draft.
 - `tools/release.py plan` rehearses a release with `dsr`: it builds nothing, and planted contradictions must be refused.
   `qualify` turns a complete run into a receipt, or names the gates that are missing; the run of `e9743d0` lacked 16 of
   75. `fconc-verify signature` checks a Minisign signature offline, with hash functions and a curve of its own.

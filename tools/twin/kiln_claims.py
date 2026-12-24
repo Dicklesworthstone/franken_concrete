@@ -11,13 +11,20 @@ each plant this makes three claims from the interface, a fourth that adds them a
 as it stood for 2023), and an assessment that reads the workbook's cell and says whether it agrees.
 
 A plant's two figures come from one report, which the plant itself sent. So agreement shows that the figure was read
-correctly, and it is no second measurement: all five records name the same disclosure (NL-14).
+correctly, and it is no second measurement: they all name the same disclosure (NL-14). A sixth claim says of the sum
+how often such a figure may still have been misread, which it needs before anybody may decide on it (G-UU).
+
+A cement plant without a report gets a claim too: no kiln was found there, by a search that finds 91 of the 93 plants
+with kilns that USGS counts (G-ABS). That is not the zero tonnes that one plant with a cold kiln did report. The table
+ends with records that no plant needs, one for each part of a claim that the others leave empty.
 
 This is also a second implementation of the claim's canonical bytes and of its id, beside `fconc_core::claim_record`.
 `xtask check-claim` rebuilds every id here in Rust.
 """
 import argparse
+from datetime import datetime, timezone
 from decimal import Decimal
+from fractions import Fraction
 import importlib.util
 import json
 from pathlib import Path
@@ -34,6 +41,7 @@ MICROGRAMS = 10 ** 12  # in a tonne
 WITHIN = 10 ** 6  # one gram; the workbook's cells carry the noise of binary fractions in their tenth decimal
 ME = {"kind": "Program", "name": "tools/twin/kiln_claims.py"}
 UNCERTAINTY = "The plant worked out these figures itself and reported them."
+MISREAD = "a plant's figure in EPA's interface that its workbook does not repeat"
 CAVEAT = "Both figures come from one report, so this shows that it was read correctly and is no second measurement."
 
 
@@ -48,11 +56,15 @@ certificate = module("crates/fconc-ledger/reference/certificate.py")
 
 
 def claim_id(record):
-    return certificate.derived("org.frankenconcrete.claim.draft.v1", certificate.canonical(record)).hex()
+    return certificate.derived("org.frankenconcrete.claim.v1", certificate.canonical(record)).hex()
 
 
 def disclosure(plant):
     return certificate.derived("org.frankenconcrete.disclosure.v1", f"E-GGRT {plant} 2023 subpart H".encode()).hex()
+
+
+def microseconds(year):
+    return int(datetime(year, 1, 1, tzinfo=timezone.utc).timestamp()) * 10 ** 6
 
 
 def micrograms(tonnes):
@@ -62,15 +74,20 @@ def micrograms(tonnes):
     return int(exact)
 
 
-def record(plant, measurand, amount, made, when, inputs=(), place=None, assessment=None):
+def record(subject, measurand, value, made, when, disclosures, **other):
     """The canonical record of one claim: these fields in this order, whole numbers as text."""
-    return {
-        "format": "FMT-CLAIM-1/draft", "world": "Replay", "subject": {"kind": "GhgrpFacility", "id": plant},
-        "year": "2023", "measurand": measurand, "value": {"ug": str(amount)}, "author": ME,
-        "class": "Derived" if inputs else "Measured", "transform": made, "origins": ["ObservedPublic"],
-        "available_at_us": str(when), "inputs": list(inputs), "disclosures": [disclosure(plant)], "place": place,
-        "label": {"compartments": [], "restrictions": []}, "assessment": assessment,
-    }
+    kind, number = subject
+    claim = {
+        "format": "FMT-CLAIM-1", "world": "Replay", "subject": {"kind": kind, "id": number},
+        "stamp": {"valid_from_us": str(microseconds(2023)), "valid_to_us": str(microseconds(2024)),
+                  "collected_us": str(when), "available_us": str(when), "recorded_us": str(when)},
+        "measurand": measurand, "value": value, "author": ME, "class": "Measured", "transform": made,
+        "origins": ["ObservedPublic"], "inputs": [], "disclosures": disclosures, "place": None,
+        "label": {"compartments": [], "restrictions": []}, "supports": [], "risk": None, "replaces": None,
+        "assessment": None}
+    if not other.keys() <= claim.keys():
+        raise ValueError(f"a claim has no {sorted(other.keys() - claim.keys())}")
+    return {**claim, **other}
 
 
 def captured():
@@ -80,26 +97,69 @@ def captured():
 
 
 def five(plant, answer, cell, files):
-    """The five records of one plant: three gases, their sum as CO2, and the workbook's cell beside it."""
+    """The first five records of one plant: three gases, their sum as CO2, and the workbook's cell beside it."""
     api, book = files["EPA-09"], files["EPA-GHGRP-SUM"]
     read, opened = api["captured_unix_us"], book["captured_unix_us"]
+    said = ("GhgrpFacility", plant)
     made, total = [], 0
     for gas, (measurand, weight) in GASES.items():
         row, tonnes = answer[gas]
         amount = micrograms(tonnes)
         total += weight * amount
-        made.append(record(plant, measurand, amount, "Observation", read,
+        made.append(record(said, measurand, {"ug": str(amount)}, "Observation", read, [disclosure(plant)],
                            place={"sha256": api["sha256"], "locator": f"row {row}, counted from 0: ghg_quantity"}))
-    made.append(record(plant, "ReportedCo2Equivalent", total, "RegulatoryFormula", read, map(claim_id, made)))
+    made.append(record(said, "ReportedCo2Equivalent", {"ug": str(total)}, "RegulatoryFormula", read,
+                       [disclosure(plant)], **{"class": "Derived"}, inputs=list(map(claim_id, made))))
     line, tonnes = cell
     shown = micrograms(tonnes)
-    made.append(record(plant, "ReportedCo2Equivalent", shown, "Observation", opened,
+    made.append(record(said, "ReportedCo2Equivalent", {"ug": str(shown)}, "Observation", opened, [disclosure(plant)],
                        place={"sha256": book["sha256"], "locator": f"{BOOK}, {SHEET}, row {line}: {COLUMN}"},
                        assessment={"act": "VerifyAgainstSource", "of": claim_id(made[3]),
                                    "agrees": abs(shown - total) <= WITHIN, "method": "FoundByProgram",
                                    "program": ME["name"], "reviewer": ME, "within_ug": str(WITHIN),
                                    "uncertainty": UNCERTAINTY, "caveat": CAVEAT}))
     return made
+
+
+def none_found(answers, api):
+    """A claim for each cement plant of the table that EPA's answer does not have, and how good a search that is.
+
+    It can only be made because every report has been given to a plant: 88 to plants in the table and 3 to closed ones.
+    USGS counts plants with kilns from its own survey, and district by district EPA has as many, or one fewer."""
+    plants = json.loads((ROOT / "archive/twin/plants.json").read_text())
+    theirs = {plant["epa"]["E-GGRT"]["id"] for plant in plants["plants"] if plant["co2_2023_t"]}
+    theirs |= {plant["ghgrp_id"] for plant in plants["kilns_closed"] if plant["co2_2023_t"]}
+    if theirs != answers.keys():
+        raise ValueError(f"no plant is known for the reports {sorted(answers.keys() ^ theirs)}")
+    found, there = len(answers), int(plants["nation"]["usgs_plants"])
+    if any(int(row["kiln_reports"]) > int(row["usgs_plants"]) for row in plants["districts"]) or found > there:
+        raise ValueError("EPA has a report that USGS does not count, so its share of USGS's count says little")
+    share = str(Fraction(found, there))
+    made = [record(("Mine", plant["msha_id"]), "KilnCo2", {"absent": {"class": "A2SensitiveNone", "q": share}},
+                   "Observation", api["captured_unix_us"],
+                   [certificate.derived("org.frankenconcrete.disclosure.v1", b"E-GGRT 2023 subpart H").hex()],
+                   place={"sha256": api["sha256"], "locator": "no row: facility_id"})
+            for plant in plants["plants"] if not plant["co2_2023_t"]]
+    return {"q": share, "found": str(found), "usgs_plants": str(there),
+            "plants": [[each["subject"]["id"], claim_id(each)] for each in made], "first": made[0]}
+
+
+def forms():
+    """Records about no plant: a claim with two supports on their axes, one that takes its place, and the other four
+    ways in which nothing can have been found."""
+    label, subject = "org.frankenconcrete.example.v1", ("Mine", "0000001")
+
+    def made(value, transform="Observation", **other):
+        return record(subject, "KilnCo2", value, transform, 0, [certificate.derived(label, b"disclosure").hex()],
+                      world="Sim", origins=["Synthetic"],
+                      place={"sha256": certificate.derived(label, b"file").hex(), "locator": "nowhere"}, **other)
+    first = made({"ug": "7"}, **{"class": "ModelledCalibrated"}, supports=[{
+        "scope": certificate.derived(label, b"scope").hex(),
+        "ranges": [{"axis": "CuringTemperatureCelsius", "low": "-5/2", "high": "35"},
+                   {"axis": "WaterCementitiousRatio", "low": "2/5", "high": "3/5"}]}])
+    absent = [made({"absent": {"class": name, "q": None}})
+              for name in ("A0NotLooked", "A1Insensitive", "A3SubThreshold", "A4UnrecordedEffort")]
+    return [first, made({"ug": "8"}, replaces=claim_id(first)), *absent]
 
 
 def build():
@@ -114,27 +174,35 @@ def build():
     cells = {plant: (line, tonnes) for line, plant, tonnes in lines["cells"]}
     if cells.keys() != answers.keys():
         raise ValueError(f"only one of the two files has {sorted(cells.keys() ^ answers.keys())}")
-    kilns, first = [], None
-    for plant in sorted(cells):
-        made = five(plant, answers[plant], cells[plant], files)
-        first = first or made
-        kilns.append({
-            "ghgrp_id": plant, "agrees": made[4]["assessment"]["agrees"], "workbook_t": cells[plant][1],
-            "workbook_row": cells[plant][0], "tonnes": [answers[plant][gas][1] for gas in GASES],
-            "rows": [str(answers[plant][gas][0]) for gas in GASES], "claims": [claim_id(each) for each in made]})
+    made = {plant: five(plant, answers[plant], cells[plant], files) for plant in sorted(cells)}
+    agree = sum(each[4]["assessment"]["agrees"] for each in made.values())
+    # Laplace's rule: one more miss than was seen, in two more tries than there were.
+    share = str(Fraction(len(made) - agree + 1, len(made) + 2))
+    misread = certificate.derived("org.frankenconcrete.reference-class.v1", MISREAD.encode()).hex()
+    for each in made.values():
+        each.append({**each[3], "risk": ["combine union_bound", f"ref_class {misread} eps {share}"]})
+    kilns = [{
+        "ghgrp_id": plant, "agrees": each[4]["assessment"]["agrees"], "workbook_t": cells[plant][1],
+        "workbook_row": cells[plant][0], "tonnes": [answers[plant][gas][1] for gas in GASES],
+        "rows": [str(answers[plant][gas][0]) for gas in GASES], "claims": [claim_id(claim) for claim in each]}
+        for plant, each in made.items()]
     return {
-        "schema": "kiln-claims/1", "weights": [str(weight) for _, weight in GASES.values()],
+        "schema": "kiln-claims/2", "weights": [str(weight) for _, weight in GASES.values()],
         "within_ug": str(WITHIN), "uncertainty": UNCERTAINTY, "caveat": CAVEAT,
+        "misread": {"class": MISREAD, "eps": share},
         "sources": {name: {"sha256": row["sha256"], "read_at_us": str(row["captured_unix_us"])}
                     for name, row in sorted(files.items())},
-        "agree": str(sum(kiln["agrees"] for kiln in kilns)), "kilns": kilns, "first": first}
+        "agree": str(agree), "kilns": kilns, "first": next(iter(made.values())),
+        "none_found": none_found(answers, files["EPA-09"]), "forms": forms()}
 
 
 def encode(table):
     """One line per plant and per record, so a change to one is one line of the diff."""
     def line(value):
         return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
-    parts = [f"{line(key)}:" + ("[\n" + ",\n".join(map(line, value)) + "\n]" if key in ("kilns", "first") else line(value))
+    def lines(value):
+        return "[\n" + ",\n".join(map(line, value)) + "\n]"
+    parts = [f"{line(key)}:" + (lines(value) if key in ("kilns", "first", "forms") else line(value))
              for key, value in table.items()]
     return ("{" + ",\n".join(parts) + "}\n").encode()
 
@@ -177,7 +245,8 @@ def main():
     elif OUT.read_bytes() != text:
         print(f"{OUT} is not what the archived files give; run --write", file=sys.stderr)
         return 8
-    print(f"{len(table['kilns'])} plants; the workbook agrees for {table['agree']}")
+    print(f"{len(table['kilns'])} plants; the workbook agrees for {table['agree']}; "
+          f"{len(table['none_found']['plants'])} cement plants without a report")
     return 0
 
 

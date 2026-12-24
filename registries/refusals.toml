@@ -1345,6 +1345,7 @@ fix_source = "plan:2295"
 
 [[refusal]]
 code = "FCONC-REF-209"
+crate = "fconc-core"
 name = "AbsenceUntyped"
 meaning = "negative statement without A0–A4; exit 3"
 section = "§11.6"

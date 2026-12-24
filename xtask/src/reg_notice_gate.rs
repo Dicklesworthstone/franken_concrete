@@ -36,7 +36,7 @@ use fconc_core::conf::ConfLabel;
 use fconc_core::gaterec::json::Json;
 use fconc_core::identity::ClusterId;
 use fconc_core::source_registry::micros;
-use fconc_core::time::ConcreteTime;
+use fconc_core::time::{ConcreteTime, QuadStamp};
 use std::collections::BTreeSet;
 
 const FAILED: (&str, &str, i32) = ("GATE-REG-06", "ScriptFailed", 8);
@@ -238,13 +238,20 @@ fn as_claims(fx: &Json, page: &str, read_at: Option<ConcreteTime>) -> Result<(us
         let statement = Statement {
             world: ExecutionMode::Replay,
             subject: Subject::File(sha256),
-            year: None,
+            // What the page says on the day it was read; it covers no other period.
+            stamp: QuadStamp {
+                valid_from: read_at,
+                valid_to: read_at,
+                collected: read_at,
+                available: read_at,
+                recorded: read_at,
+            },
             measurand,
             value: Value::Words(words.to_owned()),
             author: reviewer.clone(),
         };
         let place = Place { sha256, locator };
-        Claim::observe(statement, class, EvidenceOrigin::ObservedPublic, read_at, place, cluster, ConfLabel::public())
+        Claim::observe(statement, class, EvidenceOrigin::ObservedPublic, place, cluster, ConfLabel::public(), None)
     };
     let readings = arr(fx, "readings");
     for reading in readings {
