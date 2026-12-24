@@ -521,6 +521,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "months", "credit", "sources", "county_tons", "without", "tons", "haul_tm",
             "haul_tm_with_all", "mean_km", "within", "origins", "states", "counties", "checks", "limitation",
         ],
+        "FMT-TWIN-SHOCK-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "months", "demand", "loss", "origins", "checks",
+            "limitation",
+        ],
         "FMT-TWIN-READYMIX-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "checks", "states", "columns", "places", "limitation",
         ],
@@ -1013,6 +1017,23 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("checks", Json::str(
             "The model against numbers it was not given; null with --without. `ports`: how many tons of imports land where customs saw them if they may land at any port, and how many if they simply go to the port nearest to their users. `prices`: the rank correlation of `value_km` with USGS's 2023 district prices, and what it would need to be more than chance. `areas`: of the tons of the five states that USGS divides, how many a split by people alone puts in another area, and how many a split by jobs at ready-mix plants. `ready_mix_jobs`: the least haul if tons follow the jobs at ready-mix plants instead of people, and how many tons that moves to another county. `any_spread`: the least haul if an area's cement could be used in any of its counties.",
+        )));
+    }
+    if id == "FMT-TWIN-SHOCK-OUT-1" {
+        fields.push(("months", Json::str(
+            "The months of the change, of the twelve that the answer can use. Without a change they are all twelve, and `demand` and `loss` are null.",
+        )));
+        fields.push(("demand", Json::str(
+            "Only with --state: the tons it took in those months, and `change`, the tons more (or less, with a minus sign). The `change` of all `origins` adds up to it.",
+        )));
+        fields.push(("loss", Json::str(
+            "Only with --district: `clinker_lost`, what the stopped kilns would have made; `shipped_less`, how much less cement the district ships for it in those months and the five after them, `by_month`; `low` and `high`, a 90% range for how well past months pin that down. The rest comes from stocks and bought clinker.",
+        )));
+        fields.push(("origins_fields", Json::str(
+            "One row for each of USGS's 18 districts and one for `imports`; with --district only that district. `shipped` is what USGS reported for those months. `kilns_used_percent` is the clinker made in them, of what the district's `kilns` can make in as many days. `days_of_maintenance` is the average of a kiln in 2023. `clinker_stock` and `cement_stock` are metric tons at the end of 2023. All of these are null for `imports`.",
+        )));
+        fields.push(("checks", Json::str(
+            "How well this works on months it was not worked out on. `demand`: the mean error in percent of a district's monthly shipments with the `map`, with the `nation`'s growth, and with nothing but the same month of the `year_before`. `loss`: tons shipped less for each ton of clinker lost, to 2015 and since 2016, each with its standard error in `spread`; `unseen`, what the older number explains of the later years; `neighbours`, the same if the map hands the lost sales to others; `before`, what is there already in the three months before. `kilns`: whether USGS's months fit its yearbook's kilns.",
         )));
     }
     if id == "FMT-TWIN-READYMIX-OUT-1" {
