@@ -3002,6 +3002,7 @@ fn gate_claim_01_no_laundering_on_generated_dags() {
 fn gate_claim_01_records_of_the_cement_plants_and_their_acts() {
     use fconc_core::claim::EvidenceClassKind;
     use fconc_core::claim_record::{Adoption, Claim, Method, Reading};
+    use fconc_core::conf::ConfLabel;
     use xtask::claim_gate::SEED;
     use xtask::claim_gate::records::{ANSWER, Acts, SOURCE, TABLE, check_graphs, check_kilns, check_names};
     let bytes = |path: &str| std::fs::read(root().join(path)).unwrap();
@@ -3047,6 +3048,12 @@ fn gate_claim_01_records_of_the_cement_plants_and_their_acts() {
     // Any two claims count as independent (NL-14 dropped).
     let apart = |_: &[&Claim]| Ok(());
     let neg = graphs(&Acts { independent: &apart, ..Acts::REAL });
+    assert_eq!(names(&neg), ["LineageDiffersFromOracle"].into_iter().collect(), "{neg:?}");
+    // The check of a claim forgets who may read the source (NL-7 dropped).
+    let open = |claim: &Claim, reading: Reading| {
+        claim.verify_against_source(Reading { label: ConfLabel::public(), ..reading })
+    };
+    let neg = graphs(&Acts { verify: &open, ..Acts::REAL });
     assert_eq!(names(&neg), ["LineageDiffersFromOracle"].into_iter().collect(), "{neg:?}");
 
     let text = |extra: Option<&str>| {

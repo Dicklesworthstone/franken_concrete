@@ -476,7 +476,8 @@ fn graph(rng: &mut Rng, t: &mut Tally, n: u32, acts: &Acts<'_>) {
             let from: Vec<&Entry> = inputs.iter().map(|input| &books[*input]).collect();
             let all = |set: fn(&Entry) -> &BTreeSet<u8>| from.iter().flat_map(|entry| set(entry)).copied().collect();
             let class = from.iter().fold(ceiling(step), |class, entry| glb(class, entry.class).unwrap_or(class));
-            let claims: Vec<&Claim> = from.iter().map(|entry| &entry.claim).collect();
+            // The first input twice: naming a claim again must add nothing.
+            let claims: Vec<&Claim> = from.iter().chain(from.first()).map(|entry| &entry.claim).collect();
             Claim::derive(statement, step, &claims, day(2)).map(|claim| Entry {
                 claim,
                 class,

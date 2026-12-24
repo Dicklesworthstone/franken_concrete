@@ -829,6 +829,9 @@ pub fn schema_json(id: &str) -> Option<Json> {
         fields.push(("emissions_2023", Json::str(
             "Only with --id: what EPA's 2023 National Emissions Inventory lists for the plant's EIS id, for ten pollutants, in the file's own digits and units (TON is a short ton, LB a pound). `row` is the line in the inventory. A pollutant without a row is not listed there and is not zero. `outlier` is EPA's own flag with the limit it used: `Low` and `High` for the range it gives that facility, `National` for its limit on every facility.",
         )));
+        fields.push(("co2_2023_check", Json::str(
+            "Only with --id: the kiln report held against the workbook that EPA published later, or null without a report. `workbook_co2e_t` is the cell in `workbook_row`: CO2, methane and nitrous oxide together, in tonnes as CO2. `agrees` means that the three gases of the report add up to it within a gram. `claim` and `assessment` are the ids of the report as a claim and of its check, both in archive/twin/kiln_claims.json. Both figures are the plant's own.",
+        )));
         fields.push(("listed_by", Json::str(
             "`MSHA industry code`: primary SIC 324100 and not abandoned. `EPA kiln report`: MSHA codes the id as another industry, its name says cement, and it is the only match for a 2023 kiln report that no coded plant explains.",
         )));

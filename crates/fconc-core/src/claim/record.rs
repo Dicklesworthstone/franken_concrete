@@ -298,7 +298,12 @@ impl Claim {
             Evidence::derive(transform, &grounds, available_at, None).map_err(|error| error.refusal_code())?;
         let clusters = inputs.iter().flat_map(|input| input.clusters.iter().copied()).collect();
         let label = inputs.iter().fold(ConfLabel::public(), |label, input| label.join(&input.label));
-        let ids = inputs.iter().map(|input| input.id).collect();
+        let mut ids: Vec<ClaimId> = Vec::new();
+        for input in inputs {
+            if !ids.contains(&input.id) {
+                ids.push(input.id);
+            }
+        }
         Self::mint(statement, evidence, ids, clusters, None, label, None)
     }
 

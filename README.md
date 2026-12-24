@@ -483,6 +483,12 @@ the evidence for each, the line of the source file behind every cell, and the di
 Genevieve, Missouri, reported 2,960,358.3 tonnes of cement-process CO₂ for 2023, and its nearest neighbour, Selma, is
 10.8 km away in a straight line.
 
+`co2_2023_check` holds that report against the workbook that EPA published later. The workbook adds methane and nitrous
+oxide as CO₂ and shows 2,966,781 tonnes; the three figures from EPA's interface give the same, and so do those of the
+other 90 plants. The two ids name the claim and its check, each with its source file, row and time, in
+`archive/twin/kiln_claims.json`. Both figures come from the plant's own report. So the match shows that the figure was
+read correctly, and nobody has measured it a second time.
+
 The table has 100 plants. MSHA codes 99 of them as cement. It codes the 100th, Newberry, Florida, as crushed limestone,
 but Newberry reported 806,015.6 tonnes from its kiln. All 91 kiln reports of 2023 are accounted for: 88 belong to plants
 in the table and 3 to plants that have since closed.

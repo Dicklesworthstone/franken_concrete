@@ -1061,6 +1061,15 @@ materials or processes inside its declared `ValiditySupport`, from its availabil
   - **FX-VERIFY-01, FX-VERIFY-02, FX-VERIFY-03.** A blind `AdoptForDecision` leaves the class unchanged. A
     documented `VerifyAgainstSource` mints a new claim and the original survives unedited. A new source digest
     stales the verification and keeps its history.
+  - **Built** (`fconc_core::claim_record`, `xtask check-claim`): the claim record with its id, both acts, lineage,
+    joined labels and disclosures, on 10⁵ generated graphs and on five claims for each of the 91 plants that reported
+    kiln CO₂ for 2023. EPA's workbook agrees with EPA's interface for all of them. `tools/twin/kiln_claims.py`
+    computes
+    the same 455 ids on its own. The bytes are a draft of FMT-CLAIM-1: validity supports, `UnmodeledRisk`, absence
+    class
+    and `QuadStamp` are missing. NL-4, NL-5, NL-8, NL-10, NL-11 and NL-13 are held by the gates of the forecast
+    registry,
+    the units and the ledger. The scan for a measurand as text allows one: the registry's own registered wording.
 - **GATE-CONF-LATTICE-01** (M0; GPR EM-07). **FX-CONF-LATTICE-01:** exhaustive over a 6-atom domain (Tenant t1,
   Desk{f1,d1}, Desk{f1,d2}, Cbi{A}, Cbi{B}, Mnpi{i}), i.e. 2⁶ = 64 labels, 4,096 pairs and 262,144 triples
   (DERIVATION): commutativity, associativity, idempotence and least-upper-bound hold, and `readers(a ∨ b) =
