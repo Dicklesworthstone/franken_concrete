@@ -110,7 +110,7 @@ No source gave these, so they are chosen and marked as assumptions in the code.
 
 ## What is left out
 
-- **Drum:** flow along the drum. The page shows each station the same flow, at its own blade's phase.
+- **Drum:** flow along the drum. The page shows each station the same flow, at its own blade's phase. The truck leans under the mean of them, which is the cut's load over its last whole turn (`lastTurn` in `src/client/labs/mixer-live.ts`).
 - **Truck:** sideslip, the wheels' spin, the bend of the chassis, and the free play that springs have between being pressed and being pulled.
 - **Bridge:** the truck's own mass, which only presses on the bridge and does not swing with it.
 - **Crane:** the give of the jib and mast, and the swing of the load under the hook block.
