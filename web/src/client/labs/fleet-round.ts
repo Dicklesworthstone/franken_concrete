@@ -1,0 +1,309 @@
+/**
+ * The half mile round a plant of San Antonio, at true size and height: the ground, the neighbours' buildings, the raised
+ * freeways and every tree, each where the laser survey of 2017 measured it, under the aerial photograph.
+ *
+ * Its group counts in metres from the middle of the yard, east to +x and north to −z.
+ */
+import * as THREE from "three";
+import type { Card } from "../../models/tree-cards";
+import type { Placement, Species } from "../../models/trees";
+import { cells, type Surroundings } from "../../records";
+import { M, type Land } from "./fleet-land";
+import { YARD } from "./fleet-marks";
+import { back, numbers } from "./fleet-net";
+import { CONCRETE, faces, HOUSE, ROAD, SHOP } from "./fleet-walls";
+import type { Yard } from "./fleet-yards";
+import { clamp, mix, smooth } from "./stage";
+
+/** Half the side of the piece of ground, m, as `data/make.py` cuts it, and the squares that it is drawn in. */
+const HALF = 800;
+const SQUARES = 128;
+
+/** The trees of the page's picture book, in its order. */
+export const KINDS: { species: Species; seed: number }[] = [
+  { species: "plateauoak", seed: 1 },
+  { species: "plateauoak", seed: 2 },
+  { species: "cedarelm", seed: 1 },
+  { species: "hackberry", seed: 1 },
+  { species: "mesquite", seed: 1 },
+  { species: "ashejuniper", seed: 1 },
+  { species: "ashejuniper", seed: 2 },
+  { species: "pecan", seed: 1 },
+];
+/**
+ * How common each kind is round each plant, for small, middling and tall trees. The survey has the size of every tree and
+ * not its species, so these follow the country: juniper and live oak on the limestone in the north, mesquite and
+ * hackberry on the plain in the south, and shade trees in town.
+ */
+const HILLS = [[2, 1, 1, 0, 1, 5, 5, 0], [4, 4, 2, 0, 0, 3, 3, 0], [4, 4, 3, 1, 0, 0, 0, 1]];
+const TOWN = [[2, 2, 1, 2, 3, 1, 1, 0], [4, 4, 3, 3, 1, 0, 0, 1], [3, 3, 2, 2, 0, 0, 0, 5]];
+const PLAIN = [[1, 1, 0, 2, 9, 0, 0, 0], [2, 2, 1, 4, 5, 0, 0, 0], [2, 2, 1, 3, 0, 0, 0, 3]];
+export const WOODS = [HILLS, TOWN, TOWN, TOWN, HILLS, PLAIN, PLAIN];
+
+export interface Around {
+  group: THREE.Group;
+  /** The part that grows up out of the map with the trees on it. */
+  readonly woods: Card[];
+  /** The trees at the fence, which are near enough to be modelled leaf by leaf. */
+  readonly near: Placement[];
+  /** Height of its ground at a place of the map, in map units, or nothing outside of it. */
+  at(X: number, Z: number): number | undefined;
+  dispose(): void;
+}
+
+/** How far a place lies from the yard's concrete, both in metres from its middle. */
+export const fence = (turn: number) => {
+  const [s, c] = [Math.sin(turn), Math.cos(turn)];
+  return (x: number, z: number) => {
+    const [u, v] = [x * c - z * s, x * s + z * c];
+    return Math.hypot(Math.max(YARD.west - u, 0, u - YARD.east), Math.max(YARD.south - v, 0, v - YARD.north));
+  };
+};
+
+/**
+ * `place` is the middle of the yard on the map, and `middle` that of the photograph. `out` is the way from the gate in
+ * metres from the middle of the photograph: no tree stands on it.
+ */
+export function* makeRound(rec: Surroundings, plant: number, yard: Yard, place: { x: number; y: number; z: number; turn: number }, land: Land, light: boolean): Generator<void, Around> {
+  const off = fence(place.turn);
+  /** From metres east and north of the photograph's middle to the group's own. */
+  const [ox, oy] = [yard.x, yard.y];
+  const { cols, rows } = rec.high;
+  const high = Float32Array.from(cells(rec.high), (v) => v / 10);
+  const measured = (x: number, z: number) => {
+    const [a, b] = [clamp(((x + ox + HALF) / (2 * HALF)) * cols - 0.5, 0, cols - 1.001), clamp(((z - oy + HALF) / (2 * HALF)) * rows - 0.5, 0, rows - 1.001)];
+    const [i, j] = [Math.floor(a), Math.floor(b)];
+    const k = j * cols + i;
+    return (high[k]! * (1 - a + i) + high[k + 1]! * (a - i)) * (1 - b + j) + (high[k + cols]! * (1 - a + i) + high[k + cols + 1]! * (a - i)) * (b - j);
+  };
+  let level = 0;
+  let n = 0;
+  for (let x = -60; x <= 60; x += 10) for (let z = -60; z <= 60; z += 10) if (off(x, z) === 0) [level, n] = [level + measured(x, z), n + 1];
+  level /= n;
+
+  /* ---------- The ground ---------- */
+  const side = SQUARES + 1;
+  const step = (2 * HALF) / SQUARES;
+  const [own, far] = [new Float32Array(side * side), new Float32Array(side * side)];
+  const pos = new Float32Array(side * side * 3);
+  for (let j = 0; j < side; j++) {
+    for (let i = 0; i < side; i++) {
+      const [x, z] = [i * step - HALF - ox, j * step - HALF + oy];
+      const q = j * side + i;
+      const map = (land.at(place.x + x * M, place.z + z * M) - place.y) / M;
+      // Level under the yard, as measured round it, and at the rim up to the map, whose hills stand higher than they are.
+      const near = (measured(x, z) - level) * smooth(clamp((off(x, z) - 14) / 34));
+      const rim = smooth(clamp((Math.max(Math.abs(x + ox), Math.abs(z - oy)) - 600) / 185));
+      own[q] = mix(near, map, rim);
+      far[q] = map;
+      pos.set([x, own[q]!, z], q * 3);
+    }
+    if (j % 24 === 0) yield;
+  }
+  const between = (grid: Float32Array, x: number, z: number) => {
+    const [a, b] = [clamp((x + ox + HALF) / step, 0, SQUARES - 0.001), clamp((z - oy + HALF) / step, 0, SQUARES - 0.001)];
+    const [i, j] = [Math.floor(a), Math.floor(b)];
+    const [f, g, k] = [a - i, b - j, j * side + i];
+    // The squares are split from their south-west to their north-east corner.
+    return f + g < 1 ? grid[k]! * (1 - f - g) + grid[k + 1]! * f + grid[k + side]! * g : grid[k + side + 1]! * (f + g - 1) + grid[k + 1]! * (1 - g) + grid[k + side]! * (1 - f);
+  };
+  const foot = (x: number, z: number) => between(own, x, z);
+  const index = new Uint32Array(SQUARES * SQUARES * 6);
+  for (let j = 0, q = 0; j < SQUARES; j++) for (let i = 0; i < SQUARES; i++, q += 6) {
+    const k = j * side + i;
+    index.set([k, k + side, k + 1, k + 1, k + side, k + side + 1], q);
+  }
+  const floor = new THREE.BufferGeometry();
+  floor.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  floor.setAttribute("aFar", new THREE.BufferAttribute(far, 1));
+  floor.setAttribute("aWall", new THREE.BufferAttribute(new Float32Array(side * side * 4), 4));
+  floor.setIndex(new THREE.BufferAttribute(index, 1));
+  floor.computeVertexNormals();
+  yield;
+
+  /* ---------- Buildings ---------- */
+  const built = faces();
+  let read = numbers(rec.buildings);
+  const next = () => {
+    const v = read.next();
+    return v.done ? NaN : v.value;
+  };
+  let [qx, qy] = [0, 0];
+  /** The next place, in quarters of a metre from the south-west corner, as metres in the group. */
+  const spot = (): [number, number] => {
+    qx += back(next());
+    qy += back(next());
+    return [qx / 4 - HALF - ox, HALF + oy - qy / 4];
+  };
+  for (let count = 0; ; count++) {
+    const kind = next();
+    if (Number.isNaN(kind)) break;
+    if (count % 60 === 59) yield;
+    // What tells one building from the next, from 0.02 to 0.98.
+    const id = 0.02 + 0.96 * ((count * 0.61803399) % 1);
+    if (kind) {
+      const [cx, cz] = spot();
+      const [w, d] = [next() / 4, next() / 4];
+      const turn = (next() / 256) * Math.PI;
+      const [eave, rise] = [next() / 10, next() / 10];
+      if (off(cx, cz) < Math.max(w, d) / 2 + 4) continue;
+      const base = foot(cx, cz);
+      const [c, s] = [Math.cos(turn), Math.sin(turn)];
+      const p = (u: number, v: number): [number, number] => [cx + u * c - v * s, cz - u * s - v * c];
+      const [a, b] = [w / 2, d / 2];
+      // Against the clock seen from above: from the south-west of its own frame.
+      const corner = [p(-a, -b), p(a, -b), p(a, b), p(-a, b)] as const;
+      const low = base + eave;
+      const top = low + rise;
+      const tops = kind === 4 ? [low, top, top, low] : kind === 5 ? [top, low, low, top] : kind === 6 ? [low, low, top, top] : kind === 7 ? [top, top, low, low] : [low, low, low, low];
+      const what = (w * d > 420 || eave > 5.5 ? SHOP : HOUSE) + id;
+      const at = (i: number) => [corner[i]![0], tops[i]!, corner[i]![1]] as const;
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) % 4;
+        // The ends under a gable run up to its ridge.
+        const end = (kind === 1 && i % 2 === 1) || (kind === 2 && i % 2 === 0);
+        built.wall(corner[i]!, corner[j]!, base, 1.5, tops[i]!, tops[j]!, what, end ? top : undefined);
+      }
+      if (kind >= 4) built.lid([at(0), at(1), at(2), at(3)]);
+      else {
+        const long = kind === 1 || (kind === 3 && w >= d);
+        const run = kind === 3 ? Math.abs(w - d) / 2 : long ? a : b;
+        const [r0, r1] = (long ? [p(-run, 0), p(run, 0)] : [p(0, -run), p(0, run)]).map(([x, z]) => [x, top, z] as const) as [readonly [number, number, number], readonly [number, number, number]];
+        if (long) {
+          built.lid([at(0), at(1), r1, r0]);
+          built.lid([at(2), at(3), r0, r1]);
+          if (kind === 3) {
+            built.lid([at(1), at(2), r1]);
+            built.lid([at(3), at(0), r0]);
+          }
+        } else {
+          built.lid([at(1), at(2), r1, r0]);
+          built.lid([at(3), at(0), r0, r1]);
+          if (kind === 3) {
+            built.lid([at(0), at(1), r0]);
+            built.lid([at(2), at(3), r1]);
+          }
+        }
+      }
+      continue;
+    }
+    const many = next();
+    const tall = next() / 10;
+    let ring = Array.from({ length: many }, spot);
+    if (many < 3 || ring.some(([x, z]) => off(x, z) < 4)) continue;
+    // Against the clock from above, with south at +z.
+    const turned = ring.reduce((sum, [x, z], i) => sum + x * ring[(i + 1) % many]![1] - ring[(i + 1) % many]![0] * z, 0);
+    if (turned > 0) ring = ring.reverse();
+    const [mx, mz] = [ring.reduce((v, q) => v + q[0], 0) / many, ring.reduce((v, q) => v + q[1], 0) / many];
+    const base = foot(mx, mz);
+    const top = base + tall;
+    const what = (Math.abs(turned) / 2 > 420 || tall > 5.5 ? SHOP : HOUSE) + id;
+    ring.forEach((q, i) => built.wall(q, ring[(i + 1) % many]!, base, 1.5, top, top, what));
+    const flat = ring.map(([x, z]) => new THREE.Vector2(x, z));
+    for (const [i, j, k] of THREE.ShapeUtils.triangulateShape(flat, []) as [number, number, number][]) built.lid([i, j, k].map((q) => [ring[q]![0], top, ring[q]![1]] as const));
+  }
+  yield;
+
+  /* ---------- Raised freeways and bridges ---------- */
+  read = numbers(rec.decks);
+  let q = [0, 0, 0];
+  for (;;) {
+    const rings = next();
+    if (Number.isNaN(rings)) break;
+    const all = Array.from({ length: rings }, () =>
+      Array.from({ length: next() }, () => {
+        q = q.map((v) => v + back(next()));
+        return [q[0]! / 4 - HALF - ox, q[2]! / 10 - level, HALF + oy - q[1]! / 4] as const;
+      }),
+    );
+    const flat = all.map((ring) => ring.map(([x, , z]) => new THREE.Vector2(x, z)));
+    const list = all.flat();
+    for (const t of THREE.ShapeUtils.triangulateShape(flat[0]!, flat.slice(1)) as [number, number, number][]) {
+      built.lid(t.map((i) => list[i]!), ROAD);
+      built.lid(t.map((i) => [list[i]![0], list[i]![1] - 1.5, list[i]![2]] as const), CONCRETE, false);
+    }
+    all.forEach((ring, which) => {
+      const area = THREE.ShapeUtils.area(flat[which]!);
+      // So that the road lies on the left all the way round.
+      const line = area > 0 === (which === 0) ? [...ring].reverse() : ring;
+      line.forEach((a, i) => {
+        const b = line[(i + 1) % line.length]!;
+        const [dx, dz] = [b[0] - a[0], b[2] - a[2]];
+        const long = Math.hypot(dx, dz) || 1;
+        // Towards the road, one metre.
+        const [ix, iz] = [dz / long, -dx / long];
+        const up = 0.85;
+        built.face([[a[0], a[1] - 1.5, a[2]], [b[0], b[1] - 1.5, b[2]], [b[0], b[1] + up, b[2]], [a[0], a[1] + up, a[2]]], [0, 1, 2, 3].map((k) => [k === 1 || k === 2 ? long : 0, k > 1 ? 2.3 : 0, 0, -1] as const));
+        const inner = (p: readonly [number, number, number], y: number) => [p[0] + ix * 0.4, p[1] + y, p[2] + iz * 0.4] as const;
+        built.face([inner(b, 0), inner(a, 0), inner(a, up), inner(b, up)], [0, 1, 2, 3].map(() => [0, 0, 0, -1] as const));
+        built.face([[a[0], a[1] + up, a[2]], [b[0], b[1] + up, b[2]], inner(b, up), inner(a, up)], [0, 1, 2, 3].map(() => [0, 0, 0, -1] as const));
+        // Columns a little way in from the edge. How far apart they stand is ours.
+        const [x, z] = [a[0] + ix * 2.6, a[2] + iz * 2.6];
+        const ground = foot(x, z);
+        if (long < 12 || a[1] - ground < 4) return;
+        const ends = [[-0.6, -0.6], [0.6, -0.6], [0.6, 0.6], [-0.6, 0.6]].map(([u, v]) => [x + (u! * dx - v! * dz) / long, z + (u! * dz + v! * dx) / long] as const);
+        for (let k = 0; k < 4; k++) built.wall(ends[(k + 1) % 4]!, ends[k]!, ground, 1, a[1] - 1.5, a[1] - 1.5, CONCRETE);
+      });
+    });
+    yield;
+  }
+
+  /* ---------- Trees ---------- */
+  const woods: Card[] = [];
+  const near: (Placement & { off: number })[] = [];
+  read = numbers(rec.trees);
+  [qx, qy] = [0, 0];
+  const way = yard.out.map(([x, y]) => [x - ox, oy - y] as const);
+  const onWay = (x: number, z: number, room: number) =>
+    way.some(([bx, bz], i) => {
+      const [ax, az] = i ? way[i - 1]! : ([0, 0] as const);
+      const t = clamp(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2 || 1));
+      return Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t) < room;
+    });
+  for (let count = 0; ; count++) {
+    const a = next();
+    if (Number.isNaN(a)) break;
+    qx += back(a);
+    qy += back(next());
+    const [height, crown] = [next() / 4, next() / 8];
+    const [x, z] = [qx / 2 - HALF - ox, HALF + oy - qy / 2];
+    const out = off(x, z);
+    if (out < crown + 1.5 || onWay(x, z, crown + 3.5)) continue;
+    if (light && crown < 1.7 && out > 160) continue;
+    const yaw = count * 2.399963;
+    const pick = (count * 0.7548777) % 1;
+    const odds = WOODS[plant]![height < 5 ? 0 : height < 10.5 ? 1 : 2]!;
+    let left = pick * odds.reduce((v, w) => v + w, 0);
+    const kind = Math.max(0, odds.findIndex((w) => (left -= w) < 0));
+    // A crown is a little wider than the circle that has its area.
+    const card = { kind, x, y: foot(x, z), z, height, crown: Math.max(crown * 1.12, height * 0.16), yaw };
+    if (!light && out < 45) near.push({ species: KINDS[kind]!.species, x, y: card.y, z, height, crown: card.crown, yaw, off: out });
+    else woods.push(card);
+    if (count % 2000 === 1999) yield;
+  }
+  near.sort((a, b) => a.off - b.off);
+  for (const t of near.splice(60)) woods.push({ kind: KINDS.findIndex((k) => k.species === t.species), x: t.x, y: t.y!, z: t.z, height: t.height!, crown: t.crown!, yaw: t.yaw! });
+
+  const group = new THREE.Group();
+  group.scale.setScalar(M);
+  group.position.set(place.x, place.y, place.z);
+  const blocks = built.done();
+  const [ground, stones] = [new THREE.Mesh(floor, land.round), new THREE.Mesh(blocks, land.round)];
+  ground.receiveShadow = stones.receiveShadow = stones.castShadow = true;
+  ground.frustumCulled = stones.frustumCulled = false;
+  group.add(ground, stones);
+  return {
+    group,
+    woods,
+    near,
+    at(X, Z) {
+      const [x, z] = [(X - place.x) / M, (Z - place.z) / M];
+      if (Math.max(Math.abs(x + ox), Math.abs(z - oy)) >= HALF) return;
+      return place.y + mix(between(far, x, z), between(own, x, z), land.shown) * M;
+    },
+    dispose() {
+      floor.dispose();
+      blocks.dispose();
+    },
+  };
+}

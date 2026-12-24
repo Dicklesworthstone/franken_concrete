@@ -77,11 +77,11 @@ export default figure<State, Data>({
     const x: [number, number] = [DAWN, DUSK];
     const line = (curve: number[]) => trace(times.map((m, i) => [m, curve[i]! / 1000]), x, y);
     const ys: [number, string][] = Array.from({ length: Math.floor(y[1] / 40) + 1 }, (_, i) => [i * 40, i ? `$${i * 40}k` : "$0"]);
-    const xs: [number, string][] = [6, 9, 12, 15, 18, 21].map((h) => [h * 60, `${String(h).padStart(2, "0")}:00`]);
+    const xs: [number, string][] = [6, 10, 14, 18].map((h) => [h * 60, `${String(h).padStart(2, "0")}:00`]);
     const here = clamp(s.at, DAWN, DUSK);
     const names = { mine: DISPATCHERS[s.by], rival: DISPATCHERS[other(s.by)] };
     const row = (label: string, a: string, b: string) => `<tr><th scope="row">${label}</th><td>${a}</td><td>${b}</td></tr>`;
-    return `<div class="tally"><b class="${now.total >= 0 ? "go" : "no"}">${usd(Math.round(now.total / 100))}</b><span>earned by <time>${clock(here)}</time>, with ${fmt(now.placed / 2)} of ${fmt(wanted(day))} yards placed</span></div>
+    return `<div class="tally"><b class="${now.total >= 0 ? "go" : "no"}">${usd(Math.round(now.total / 100))}</b><span>by <time>${clock(here)}</time>, with ${fmt(now.placed / 2)} of ${fmt(wanted(day))} yd³ placed</span></div>
 ${chart({
   cls: "race",
   x,

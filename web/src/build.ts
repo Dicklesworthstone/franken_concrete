@@ -16,7 +16,7 @@ import { chapters, hero, home, nav } from "./home";
 import { origin, shell, type Picture, type Shell } from "./layout";
 import type { Machine } from "./machines/lib";
 import { machines, moves, stills } from "./parts";
-import { records } from "./records";
+import { records, ROUNDS } from "./records";
 import { calm, play } from "./scenarios/day";
 import { losses, worked, type Worked } from "./tables";
 import { FIRST, needsDisk, REAL, terminal } from "./terminal";
@@ -58,6 +58,7 @@ const recordFiles: Record<string, string> = {
   pittsburgh: "data/pittsburgh.json",
   country: "data/country.json",
   "san-antonio": "data/san-antonio.json",
+  ...Object.fromEntries(ROUNDS.map((name) => [name, `data/${name}.json`])),
   tape: "data/tape.json",
   plants: "../archive/twin/plants.json",
   terminals: "../archive/twin/terminals.json",
@@ -112,8 +113,23 @@ const pictures = (folder: string): Record<string, string> =>
         return [f.slice(0, -5), path];
       }),
   );
-/** The painted bark and leaves of every species, and the ground from the air. */
-const [TREE_FOLDER, AIR_FOLDER] = [join(root, "media/trees"), join(root, "media/air")];
+/** The painted bark and leaves of every species, the ground from the air, and what lies along the trucks' ways. */
+const [TREE_FOLDER, AIR_FOLDER, STREET_FOLDER] = [join(root, "media/trees"), join(root, "media/air"), join(root, "media/streets")];
+/** The square kilometres along the trucks' ways: one folder that is renamed when any of them changes, and a bit for each that there is. */
+const squares = () => {
+  const files = readdirSync(STREET_FOLDER).filter((f) => f.endsWith(".bin")).sort();
+  const all = files.map((f) => readFileSync(join(STREET_FOLDER, f)));
+  const folder = `/a/streets.${hash(Buffer.concat(all))}`;
+  const { wide, tall } = record("san-antonio") as { wide: number; tall: number };
+  const have = new Uint8Array(Math.ceil(((wide / 1000) * tall) / 1000 / 8));
+  files.forEach((f, k) => {
+    const [i, j] = f.slice(0, -4).split("-").map(Number) as [number, number];
+    const at = (j * wide) / 1000 + i;
+    have[at >> 3]! |= 1 << (at & 7);
+    emit(`${folder}/${f}`, all[k]!);
+  });
+  return { folder, have: Buffer.from(have).toString("base64") };
+};
 const stamp = join(TREE_FOLDER, STAMP);
 if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== made()) throw Error("The painted trees in media/trees are not what the code paints now: run `bun run trees`.");
 /** What the search box can find: the page's own sections, every command, and every refusal. */
@@ -140,6 +156,7 @@ const define = Object.fromEntries(
     ENGINE_WASM: wasmPath,
     TREES: pictures(TREE_FOLDER),
     AIR: pictures(AIR_FOLDER),
+    STREETS: names.includes("fleet") ? squares() : { folder: "", have: "" },
   }).map(([k, v]) => [k, JSON.stringify(v)]),
 );
 
@@ -250,7 +267,7 @@ if (!only) {
 // Tools leave hidden folders of their own beside the pictures. None of those belong on the site.
 const shown = (path: string) => !basename(path).startsWith(".");
 cpSync(join(root, "static"), out, { recursive: true, filter: shown });
-if (existsSync(media)) cpSync(media, join(out, "media"), { recursive: true, filter: (path) => shown(path) && path !== TREE_FOLDER && path !== AIR_FOLDER });
+if (existsSync(media)) cpSync(media, join(out, "media"), { recursive: true, filter: (path) => shown(path) && ![TREE_FOLDER, AIR_FOLDER, STREET_FOLDER].includes(path) });
 for (const [name, pkg, file] of [
   ["inter", "inter", "inter-latin-wght-normal"],
   ["mono", "jetbrains-mono", "jetbrains-mono-latin-wght-normal"],

@@ -1,14 +1,15 @@
 /**
  * The ground of San Antonio: an aerial photograph laid over the relief, from the plain in the south-east to the Hill
  * Country in the north-west, and every street of the net that the trucks drive on. The light is the sun's for the minute
- * of the day, and after dark the ground glows where the streets are dense. Round a plant there is a second photograph,
- * fine enough to see its neighbours' roofs.
+ * of the day, and after dark the ground glows where the streets are dense. Round a plant `fleet-round.ts` takes over, at
+ * true height, with a second photograph and the neighbours' buildings in the same light.
  *
  * A hundred metres to a unit, north to −z.
  */
 import * as THREE from "three";
 import { cells, type Town } from "../../records";
 import type { Net } from "./fleet-net";
+import { NOISE, TONE, WALL } from "./fleet-walls";
 import { clamp, INK, mix } from "./stage";
 
 /** Units to a metre, and to a metre of height: the hills stand four times as high as they are. */
@@ -27,14 +28,21 @@ export interface Land {
   light(elevation: number, azimuth: number): void;
   /** Roads keep their width on the screen as the camera comes and goes, up to a point. */
   from(distance: number): void;
-  /** Lays the photograph of a plant's surroundings round a place, and how far it has faded in. */
+  /** Lays the photograph of a plant's surroundings round a place, and how far it has come in. The ground there is then drawn by whoever has asked. */
   near(picture: THREE.Texture | undefined, x: number, z: number): void;
   fade(shown: number): void;
+  readonly shown: number;
+  /** What such surroundings are drawn with: ground, roofs and walls under this sky. Geometry takes an `aWall`, as `fleet-walls.ts` makes it. */
+  readonly round: THREE.ShaderMaterial;
+  /** The light, for whoever draws ground of their own: `uSun`, `uBeam`, `uSky`, `uNight` and `uDim`. */
+  readonly sky: Record<"uSun" | "uBeam" | "uSky" | "uNight" | "uDim", THREE.IUniform>;
   /** From 0 by day to 1 at night. */
   readonly night: number;
   /** Of the sun as it stands, for the lamps of the scene. */
   readonly sunward: THREE.Vector3;
   readonly beam: THREE.Color;
+  /** What the light on level ground has to be multiplied by, so that it doesn't go dark as the sun sinks. */
+  readonly raise: number;
 }
 const bump = (from: number, to: number, v: number) => {
   const t = clamp((v - from) / (to - from));
@@ -144,19 +152,67 @@ export function* makeLand(town: Town, net: Net, picture: THREE.Texture, light: b
     uWide: { value: new THREE.Vector3() },
     uFine: { value: 1 },
   };
-  const material = new THREE.ShaderMaterial({
-    name: "town ground",
-    uniforms: { ...shared, uRelief: { value: relief }, uLamps: { value: lamps }, uPhoto: { value: picture }, uClose: { value: picture } },
-    vertexShader: "varying vec2 vUv; varying vec3 vAt; void main() { vUv = uv; vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-    fragmentShader: `${EDGE}
-uniform sampler2D uRelief, uLamps, uPhoto, uClose; uniform vec3 uSun, uBeam, uSky, uInk, uShown; uniform float uNight, uDim;
-varying vec2 vUv; varying vec3 vAt;
-float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
+  const pictures = { uRelief: { value: relief }, uLamps: { value: lamps }, uPhoto: { value: picture }, uClose: { value: picture } };
+  const lights = () => THREE.UniformsUtils.clone(THREE.UniformsLib.lights);
+  const VERTEX = `
+#include <common>
+#include <shadowmap_pars_vertex>
+uniform vec4 uBox; varying vec2 vUv; varying vec3 vAt; varying vec3 vFace; varying vec4 vWall;
+#ifdef ROUND
+attribute vec4 aWall; attribute float aFar;
+#endif
 void main() {
+  vec3 p = position; vFace = vec3(0.0, 1.0, 0.0); vWall = vec4(0.0);
+  #ifdef ROUND
+  p.y = mix(aFar, p.y, uNear.w); vFace = normal; vWall = aWall;
+  #endif
+  vec4 worldPosition = modelMatrix * vec4(p, 1.0);
+  vAt = worldPosition.xyz; vUv = (vAt.xz - uBox.xy) / uBox.zw;
+  vec4 mvPosition = viewMatrix * worldPosition;
+  vec3 transformedNormal = normalMatrix * vFace;
+  #include <shadowmap_vertex>
+  gl_Position = projectionMatrix * mvPosition;
+}`.replace("uniform vec4 uBox;", "uniform vec4 uBox, uNear;");
+  const FRAGMENT = `
+#include <common>
+#include <packing>
+#include <lights_pars_begin>
+#include <shadowmap_pars_fragment>
+#include <shadowmask_pars_fragment>
+${EDGE}
+uniform sampler2D uRelief, uLamps, uPhoto, uClose; uniform vec3 uSun, uBeam, uSky, uInk, uShown; uniform float uNight, uDim;
+varying vec2 vUv; varying vec3 vAt; varying vec3 vFace; varying vec4 vWall;
+${NOISE}
+${TONE}
+#ifdef ROUND
+${WALL}
+#endif
+void main() {
+  float shade = getShadowMask();
+  #ifdef ROUND
+  vec3 face = normalize(vFace);
+  bool lane = vWall.w > 2.999;
+  if (vWall.w != 0.0 && !lane) {
+    vec3 glow; vec3 stone = wall(vWall, glow);
+    // What a wall gets is measured against the ground beside it, like everything here.
+    float own = max(dot(face, uSun), 0.0) / max(uSun.y, 0.18);
+    vec3 c = stone * (uBeam * min(own, 1.7) * shade * 0.62 + shaded(0.0, 1.0)) * uDim * 1.7;
+    c += stone * vec3(1.0, 0.5, 0.17) * 0.06 * uNight + glow * uNight * 1.1;
+    gl_FragColor = vec4(c, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
+  #else
+  // Here the surroundings of the plant are drawn instead.
+  if (uNear.w > 0.0 && max(abs(vAt.x - uNear.x), abs(vAt.z - uNear.y)) < 0.992 * uNear.z) discard;
+  #endif
   vec4 slope = texture2D(uRelief, vUv);
   vec3 n = normalize(vec3(-slope.x * 1.7, 1.0, -slope.y * 1.7));
   float fine = close(vAt.xz);
+  #ifdef ROUND
+  n = normalize(mix(n, face, fine));
+  #endif
   vec3 tint = texture2D(uPhoto, vUv).rgb;
   // Closer than the photograph is sharp, scrub and grass carry it on: clumps of ten metres, of three, and of one.
   float px = fwidth(vAt.x) + fwidth(vAt.z);
@@ -164,22 +220,38 @@ void main() {
   float grain = noise(vAt.xz * 61.0) * 0.5 + noise(vAt.xz * 173.0) * 0.5;
   vec3 near = tint * (0.74 + 0.52 * grain) * mix(vec3(1.0), vec3(0.50, 0.56, 0.42), scrub * 0.85);
   tint = mix(tint, near, smoothstep(0.09, 0.014, px) * (1.0 - fine));
-  tint = mix(tint, texture2D(uClose, (vAt.xz - uNear.xy) / uNear.z * 0.5 + 0.5).rgb, fine);
-  // It was taken under a high sun in haze. This gives it back its depth and its colour.
-  tint = pow(tint, vec3(1.25)) * 1.3;
-  tint = max(mix(vec3(dot(tint, vec3(0.3, 0.6, 0.1))), tint, 1.32), 0.0);
+  tint = deepen(tint, 0.0);
+  if (fine > 0.0) {
+    vec2 at = (vAt.xz - uNear.xy) / uNear.z * 0.5 + 0.5;
+    vec3 c = texture2D(uClose, at).rgb;
+    // The photograph has 78 cm to a dot. Nearer than that its edges are drawn harder, and gravel, turf and tar carry it on.
+    float nearer = smoothstep(0.009, 0.002, px);
+    c = max(c + (c - texture2D(uClose, at, 2.0).rgb) * 0.55 * nearer, 0.0);
+    c *= 1.0 + nearer * (0.34 * (noise(vAt.xz * 130.0) - 0.5) + 0.30 * (noise(vAt.xz * 410.0) - 0.5) * smoothstep(0.004, 0.0015, px));
+    tint = mix(tint, deepen(c, 1.0), fine);
+  }
   // The sun counts by the slope it falls on. Flat ground gets what its height in the sky gives.
   float sun = min(max(dot(n, uSun), 0.0) / max(uSun.y, 0.09), 2.6);
-  vec3 lit = tint * (uBeam * sun + uSky * (0.62 + 0.38 * n.y)) * uDim;
+  vec3 lit = tint * (uBeam * sun * shade + shaded(n.y, fine)) * uDim;
   float town = smoothstep(0.05, 0.75, texture2D(uLamps, vUv).r);
   lit += vec3(1.0, 0.50, 0.17) * (0.3 + tint) * (0.10 * town + 0.17 * town * town) * uNight * mix(1.0, 0.35, fine);
+  #ifdef ROUND
+  if (lane) {
+    // A lamp every 45 m throws a pool on the road.
+    vec2 pool = fract(vAt.xz / 0.45 + 0.35 * noise(vAt.xz * 0.9)) - 0.5;
+    lit += vec3(1.0, 0.60, 0.27) * (0.25 + tint) * (0.16 + 0.75 * exp(-dot(pool, pool) * 9.0)) * uNight * fine;
+  }
+  #endif
   float edge = inside(vAt.xz);
   gl_FragColor = vec4(mix(uInk, lit, edge), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   gl_FragColor.rgb = mix(uShown, gl_FragColor.rgb, smoothstep(0.0, 0.08, edge));
-}`,
-  });
+}`;
+  const paint = (name: string, defines = {}) =>
+    new THREE.ShaderMaterial({ name, defines, lights: true, uniforms: { ...lights(), ...shared, ...pictures }, vertexShader: VERTEX, fragmentShader: FRAGMENT });
+  const material = paint("town ground");
+  const round = paint("town round", { ROUND: "" });
   const every = light ? 4 : 2;
   const [nx, nz] = [Math.floor((cols - 1) / every) + 1, Math.floor((rows - 1) / every) + 1];
   const pos = new Float32Array(nx * nz * 3);
@@ -304,7 +376,7 @@ void main() {
   c = c * (uBeam + uSky) * 0.86 * uDim + mix(vec3(1.0, 0.50, 0.18), vec3(1.0, 0.66, 0.34), big) * (0.62 + 0.75 * big) * uNight * (1.0 - 0.6 * x * x);
   float a = (1.0 - smoothstep(1.0 - 1.4 * w, 1.0, x)) * mix(0.72, 0.95, big);
   // The fine photograph has the roads themselves in it.
-  gl_FragColor = vec4(c, a * inside(vAt) * (1.0 - close(vAt) * (1.0 - 0.35 * uNight)));
+  gl_FragColor = vec4(c, a * inside(vAt) * (1.0 - close(vAt)));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`,
@@ -315,6 +387,7 @@ void main() {
   roads.geometry.setAttribute("aKind", new THREE.Float32BufferAttribute(kind, 1));
   roads.geometry.setIndex(new THREE.Uint32BufferAttribute(faces, 1));
   const mesh = new THREE.Mesh(body, material);
+  mesh.receiveShadow = true;
   const group = new THREE.Group().add(mesh, streets, roads);
   [mesh, streets, roads].forEach((o, i) => {
     o.frustumCulled = false;
@@ -327,11 +400,16 @@ void main() {
   const beam = shared.uBeam.value;
   return {
     group,
+    round,
+    sky: shared,
     X,
     Z,
     at: flatAt,
     sunward,
     beam,
+    get raise() {
+      return 1 / Math.max(sunward.y, 0.09);
+    },
     get night() {
       return shared.uNight.value;
     },
@@ -347,13 +425,16 @@ void main() {
       const k = (distance / 640) ** 0.72;
       shared.uWide.value.set(Math.max(0.24, 1.25 * k), Math.max(0.1, 0.62 * k), Math.max(0.055, 0.4 * k));
       shared.uFine.value = mix(0.55, 0.03, bump(12, 320, distance));
-      shared.uDim.value = mix(0.5, 0.21, bump(8, 260, distance));
+      shared.uDim.value = mix(0.265, 0.21, bump(8, 260, distance));
     },
     near(close, x, z) {
       shared.uNear.value.x = x;
       shared.uNear.value.y = z;
-      if (close) material.uniforms.uClose!.value = close;
+      if (close) pictures.uClose.value = close;
     },
     fade: (shown) => void (shared.uNear.value.w = shown),
+    get shown() {
+      return shared.uNear.value.w;
+    },
   };
 }

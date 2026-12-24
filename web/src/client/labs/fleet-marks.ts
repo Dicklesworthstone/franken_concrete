@@ -139,6 +139,66 @@ export function yard(): THREE.BufferGeometry {
   parts.push(box(4.4, 0.02, north - south - 6, 0, 0.005, (north + south) / 2, "#a19d94"));
   return mergeGeometries(parts);
 }
+/**
+ * What a yard is paved with: panels of concrete cast one beside the other, worn by tyres and white with cement dust round
+ * the plant. `uTrue` is 1 where it lies at its true size: there its edge is ragged, and gravel runs out over it.
+ */
+export function paving() {
+  const uTrue = { value: 0 };
+  /** `raise` of the land that it lies in. */
+  const uRaise = { value: 1 };
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+  const f = (v: number) => v.toFixed(1);
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { uTrue, uRaise });
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOwn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOwn = position;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>
+uniform float uTrue, uRaise; varying vec3 vOwn; float wet;
+float yh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float yn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(yh(i), yh(i + vec2(1.0, 0.0)), f.x), mix(yh(i + vec2(0.0, 1.0)), yh(i + 1.0), f.x), f.y); }`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+  {
+    vec2 p = vOwn.xz;
+    float px = max(length(dFdx(p)), length(dFdy(p)));
+    // The slabs, six metres to a side, each from a load of its own, with sawn joints between them.
+    vec2 slab = floor(p / 6.1), in_ = abs(fract(p / 6.1) - 0.5) * 6.1;
+    float joint = clamp(smoothstep(px + 0.05, 0.0, 3.05 - max(in_.x, in_.y)) * 0.08 / max(px, 0.05), 0.0, 0.42);
+    float wear = yn(p * 0.09 + 3.0) * 0.5 + yn(p * 0.31) * 0.3 + yn(p * 1.3) * 0.2;
+    float fine = smoothstep(0.5, 0.08, px);
+    vec3 c = diffuseColor.rgb * (0.80 + 0.16 * yh(slab + 7.0)) * (0.72 + 0.56 * wear);
+    c *= 1.0 - 0.10 * fine * (yn(p * 5.3) + yn(p * 17.0) - 1.0);
+    // Rubber: two tracks down the lane, and the arcs from it to the bays.
+    float lane = smoothstep(0.55, 0.1, abs(abs(p.x) - 1.0)) + 0.6 * smoothstep(3.4, 1.2, abs(p.x));
+    float bend = length(p - vec2(20.0, 12.0)), arc = smoothstep(0.7, 0.15, abs(abs(bend - 19.0) - 1.0)) * step(p.x, 20.0) * step(12.0, p.y);
+    float run = smoothstep(3.6, 0.8, abs(p.y + 17.0 - 0.6 * sin(p.x * 0.2))) * step(4.0, p.x) + smoothstep(3.6, 0.8, abs(p.y + 3.0)) * step(4.0, p.x);
+    float rubber = clamp(lane + arc + 0.55 * run, 0.0, 1.0) * (0.55 + 0.6 * yn(p * vec2(0.8, 0.22)));
+    c *= 1.0 - 0.30 * rubber;
+    // Oil under every parked truck.
+    vec2 bay = vec2(fract((p.x - ${f(YARD.first - YARD.bay / 2)}) / ${f(YARD.bay)}) - 0.5, 0.0) * ${f(YARD.bay)};
+    for (int i = 0; i < 3; i++) {
+      float z = i == 0 ? ${f(YARD.rows[0])} : i == 1 ? ${f(YARD.rows[1])} : ${f(YARD.rows[2])};
+      float d = length(vec2(bay.x, (p.y - z + 1.5) * 0.45)) + 0.9 * yn(p * 1.7);
+      c *= 1.0 - 0.34 * smoothstep(1.4, 0.5, d) * step(${f(YARD.first - YARD.bay / 2)}, p.x) * step(p.x, ${f(YARD.first + (YARD.bays - 0.5) * YARD.bay)});
+    }
+    // Cement dust round the silos, and the wash water running off towards the rack.
+    float dust = smoothstep(26.0, 4.0, length((p - vec2(-6.0, 0.0)) * vec2(0.8, 1.0)) + 9.0 * yn(p * 0.2));
+    c = mix(c, vec3(0.44, 0.43, 0.40), 0.55 * dust * (1.0 - 0.6 * rubber));
+    wet = smoothstep(0.50, 0.62, yn(p * vec2(0.34, 0.16) + 11.0) * 0.7 + yn(p * 0.9) * 0.3) * smoothstep(17.0, 5.0, length(p - vec2(3.0, 25.0)));
+    c *= 1.0 - 0.5 * wet;
+    c *= 1.0 - joint;
+    // Its edge crumbles into gravel.
+    float edge = min(min(p.x - ${f(YARD.west)}, ${f(YARD.east)} - p.x), min(p.y - ${f(YARD.south)}, ${f(YARD.north)} - p.y));
+    float left = edge - (yn(p * 0.35) * 2.6 + yn(p * 1.9) * 0.9) * uTrue;
+    if (left < 0.0 && uTrue > 0.0) discard;
+    c = mix(c, vec3(0.36, 0.31, 0.24) * (0.75 + 0.5 * yn(p * 4.0)), uTrue * smoothstep(3.2, 0.0, left + 1.6 * yn(p * 0.8)) * 0.85);
+    diffuseColor.rgb = c;
+  }`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.22, wet);")
+      .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n  reflectedLight.directDiffuse *= 0.8 * uRaise;");
+  };
+  return { material, uTrue, uRaise };
+}
 /** An open square of side 2 with a band `wide` broad, flat on the ground. */
 export function frame(wide: number): THREE.BufferGeometry {
   const s = new THREE.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => new THREE.Vector2(x, y)));

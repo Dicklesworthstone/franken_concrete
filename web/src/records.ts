@@ -117,6 +117,24 @@ export interface Town {
   names: string[];
   roads: [name: string, x: number, y: number][];
 }
+/**
+ * The mile round a plant of San Antonio as it was measured from the air, on December 23, 2026 from:
+ *
+ * - Ground, roofs, trees and bridges: USGS 3D Elevation Program, laser survey of central Texas of 2017, in the public domain.
+ *   https://s3-us-west-2.amazonaws.com/usgs-lidar-public/USGS_LPC_TX_Central_B2_2017_LAS_2019/ept.json
+ *   Round plant 5 it is that of 2018, TX_Hurricane_2018_D18_SUPPLEMENTAL_DRRA, by way of The National Map.
+ * - Outlines of the buildings, and the height of those built since: USA Structures, by Oak Ridge National Laboratory and FEMA's
+ *   Geospatial Response Office. https://gis-fema.hub.arcgis.com/pages/usa-structures
+ * - Which of the trees still stand: the near infrared of the same aerial photographs.
+ */
+export interface Surroundings {
+  /** Tenths of a metre above the lowest ground, ten metres to a cell. */
+  high: Grid;
+  /** Packed by `data/make.py`, and read by `client/labs/fleet-round.ts`. */
+  buildings: string;
+  trees: string;
+  decks: string;
+}
 /** `id` is the plant's MSHA number, as in `plants.json`. */
 export type Plant = [city: string, state: string, x: number, y: number, co2: number, district: number, id: string];
 export type District = [name: string, states: string, plants: number, clinker: number];
@@ -147,7 +165,9 @@ export interface Tape {
   months: string[];
   series: Record<string, { past: number[]; empirical: number[]; naive?: number[]; values: string[]; sha: string; at: string; month: string; cutoff: string }>;
 }
-interface Files {
+/** The plants of San Antonio, by their number in `Town.plants`. */
+export const ROUNDS = ["round-0", "round-1", "round-2", "round-3", "round-4", "round-5", "round-6"] as const;
+interface Files extends Record<(typeof ROUNDS)[number], Surroundings> {
   pittsburgh: City;
   country: Country;
   "san-antonio": Town;

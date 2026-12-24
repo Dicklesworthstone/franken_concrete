@@ -24,9 +24,9 @@ export interface Net {
   bend: Uint32Array;
   bends: Float32Array;
 }
-const back = (n: number) => (n & 1 ? -(n + 1) / 2 : n / 2);
+export const back = (n: number) => (n & 1 ? -(n + 1) / 2 : n / 2);
 
-function* numbers(text: string): Generator<number, void> {
+export function* numbers(text: string): Generator<number, void> {
   const data = bytes(text);
   for (let i = 0; i < data.length; ) {
     let [n, power] = [0, 1];
@@ -158,6 +158,8 @@ export interface Way {
   x: Float32Array;
   y: Float32Array;
   t: Float32Array;
+  /** The kind of street that leads to each bend, as in `Net.kind`. */
+  kind: Uint8Array;
   /** Metres. */
   long: number;
 }
@@ -172,12 +174,13 @@ export function way(net: Net, tree: Tree, plant: Door, site: Door): Way {
     streets.push([i, forward]);
     at = forward ? net.from[i]! : net.to[i]!;
   }
-  const [x, y, t] = [[plant[2]], [plant[3]], [0]];
-  const step = (px: number, py: number, time: number) => {
+  const [x, y, t, kind] = [[plant[2]], [plant[3]], [0], [3]];
+  const step = (px: number, py: number, time: number, what = 3) => {
     if (px === x.at(-1) && py === y.at(-1)) return void (t[t.length - 1] = time);
     x.push(px);
     y.push(py);
     t.push(time);
+    kind.push(what);
   };
   let time = plant[1] / SPEED[3]!;
   step(net.x[plant[0]]!, net.y[plant[0]]!, time);
@@ -194,12 +197,62 @@ export function way(net: Net, tree: Tree, plant: Door, site: Door): Way {
       gone.push((flat += Math.hypot(qx - px, qy - py)));
       [px, py] = [qx, qy];
     }
-    line.forEach(([qx, qy], k) => step(qx, qy, time + took * (flat ? gone[k]! / flat : 1)));
+    line.forEach(([qx, qy], k) => step(qx, qy, time + took * (flat ? gone[k]! / flat : 1), net.kind[i]!));
     time += took;
   }
   time += site[1] / SPEED[3]!;
   step(site[2], site[3], time);
-  return { x: Float32Array.from(x), y: Float32Array.from(y), t: Float32Array.from(t, (v) => v / time), long: plant[1] + tree.far[site[0]]! + site[1] };
+  return { x: Float32Array.from(x), y: Float32Array.from(y), t: Float32Array.from(t, (v) => v / time), kind: Uint8Array.from(kind), long: plant[1] + tree.far[site[0]]! + site[1] };
+}
+
+/**
+ * The same drive from the plant's gate instead of its registered place: along `out`, whose places are metres east and
+ * north, and onto the route where that comes to it. The clock stays the engine's. The way out is made up for over the
+ * first stretch of the drive.
+ */
+export function fromGate(w: Way, out: [x: number, y: number][]): Way {
+  const n = w.x.length;
+  const cum = new Float64Array(n);
+  for (let i = 1; i < n; i++) cum[i] = cum[i - 1]! + Math.hypot(w.x[i]! - w.x[i - 1]!, w.y[i]! - w.y[i - 1]!);
+  const stretch = Math.min(700, cum[n - 1]! / 2);
+  // The first place of the way out that lies on the route, and the last of the route that it lies on: nobody drives a street twice.
+  let [stop, on, joinX, joinY] = [out.length - 1, 1, w.x[1]!, w.y[1]!];
+  search: for (let j = 0; j < out.length; j++) {
+    for (let i = n - 2; i >= 1; i--) {
+      if (cum[i]! > stretch) continue;
+      const [ax, ay, bx, by] = [w.x[i]!, w.y[i]!, w.x[i + 1]!, w.y[i + 1]!];
+      const k = Math.min(1, Math.max(0, ((out[j]![0] - ax) * (bx - ax) + (out[j]![1] - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2 || 1)));
+      const [x, y] = [ax + (bx - ax) * k, ay + (by - ay) * k];
+      if (Math.hypot(x - out[j]![0], y - out[j]![1]) > 22) continue;
+      [stop, on, joinX, joinY] = [j, i + 1, x, y];
+      break search;
+    }
+  }
+  const [x, y] = [[...out.slice(0, stop + 1).map((p) => p[0]), joinX], [...out.slice(0, stop + 1).map((p) => p[1]), joinY]];
+  const kind: number[] = x.map(() => 3);
+  // On to where the engine's time and this one meet again.
+  let i = on;
+  while (i < n - 1 && cum[i]! < stretch) {
+    x.push(w.x[i]!);
+    y.push(w.y[i]!);
+    kind.push(w.kind[i]!);
+    i++;
+  }
+  const k = Math.min(1, Math.max(0, (stretch - cum[i - 1]!) / (cum[i]! - cum[i - 1]! || 1)));
+  x.push(w.x[i - 1]! + (w.x[i]! - w.x[i - 1]!) * k);
+  y.push(w.y[i - 1]! + (w.y[i]! - w.y[i - 1]!) * k);
+  kind.push(w.kind[i]!);
+  const meet = w.t[i - 1]! + (w.t[i]! - w.t[i - 1]!) * k;
+  const gone = [0];
+  for (let q = 1; q < x.length; q++) gone.push(gone[q - 1]! + Math.hypot(x[q]! - x[q - 1]!, y[q]! - y[q - 1]!));
+  const t = gone.map((d) => (d / (gone.at(-1)! || 1)) * meet);
+  for (; i < n; i++) {
+    x.push(w.x[i]!);
+    y.push(w.y[i]!);
+    t.push(w.t[i]!);
+    kind.push(w.kind[i]!);
+  }
+  return { x: Float32Array.from(x), y: Float32Array.from(y), t: Float32Array.from(t), kind: Uint8Array.from(kind), long: w.long };
 }
 
 /** Where a drive has got to after a share of its time, and which way it heads, as metres and a unit step. */
