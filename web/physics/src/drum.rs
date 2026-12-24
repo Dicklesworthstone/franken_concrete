@@ -17,8 +17,9 @@
 //! to concrete at once (`close_bubbles`), and what it lacks comes from the concrete
 //! around it. No surface cell may move faster than [`FASTEST`].
 //! And if a step is refused all the same, thin tails are drawn in, the fast surface
-//! cells are slowed, and it is taken again. The mass is kept throughout; `closed`,
-//! `limited` and `calmed` count how often the last three had to act.
+//! cells are slowed, cells strained too far are eased, and it is taken again. The mass
+//! is kept throughout; `closed`, `limited` and `calmed` count how often the last three
+//! rules had to act.
 //!
 //! Seen from the front of the truck the drum mixes anticlockwise, so the rising
 //! side, where the load hangs, is the driver's left: `+x` in `src/models`.
@@ -364,6 +365,24 @@ impl Drum {
         }
     }
 
+    /// Brings every wet cell with a count farther from rest than the share `most` of it
+    /// back to that share. All nine counts go the same part of the way, so the cell keeps
+    /// its mass and its speed. A thin surface cell can be slow and yet strained so far that
+    /// a count turns negative on its way out, and slowing cells down does nothing for it.
+    fn ease(&mut self, most: f64) {
+        for i in 0..self.sim.grid.flags.len() {
+            if !matches!(self.sim.grid.flags[i], Cell::Fluid | Cell::Interface) {
+                continue;
+            }
+            let m = self.sim.grid.moments(i);
+            let (f, rest) = (self.sim.grid.f[i], plain(&self.sim.grid, i, m.rho, m.u));
+            let far = (0..9).map(|q| (f[q] / rest[q] - 1.0).abs()).fold(0.0, f64::max);
+            if far > most {
+                self.sim.grid.f[i] = std::array::from_fn(|q| rest[q] + (f[q] - rest[q]) * most / far);
+            }
+        }
+    }
+
     /// Turns surface cells with no air beside them into concrete: those filled past
     /// `brim`, and past `full` those that no emptier surface cell touches either. What
     /// such a cell lacks is taken evenly from it and the concrete it touches, so the
@@ -553,6 +572,7 @@ impl Drum {
             thin *= 5.0;
             self.close_bubbles(full, full);
             self.limit(most);
+            self.ease(most / FASTEST);
         }
         self.angle_rad += w * dt;
         self.time_s += dt;
@@ -705,6 +725,86 @@ mod tests {
         assert!(d.sim.grid.flags[end] == Cell::Gas && d.sim.mass[end] == 0.0);
         assert!((d.sim.mass[end + 1] - 0.304).abs() < 1e-12);
         assert!((d.mass() / whole - 1.0).abs() < 1e-12);
+    }
+
+    /// A slow surface cell strained until its counts turn negative on the way out holds
+    /// nothing up. Easing it leaves its mass and its speed alone.
+    #[test]
+    fn a_strained_cell_does_not_stop_the_drum() {
+        let cut = Cut {
+            cells: 24,
+            ..Cut::default()
+        };
+        let mut d = Drum::new(cut, 8.41, 15.5_f64.to_radians(), 2_300.0).unwrap();
+        d.wanted_rad_s = 3.0 * RPM;
+        while d.time_s < 2.0 {
+            d.step().unwrap();
+        }
+        let n = d.side().0;
+        let slow = |d: &Drum, i: usize| {
+            let u = d.sim.grid.moments(i).u;
+            u[0].hypot(u[1]) < 0.01
+        };
+        // Beside air above and concrete below, half full.
+        let at = (n..n * (n - 1))
+            .find(|&i| {
+                d.sim.grid.flags[i] == Cell::Interface
+                    && (0.2..0.6).contains(&d.sim.fill(i))
+                    && slow(&d, i)
+                    && (0..n * n).any(|s| d.sim.grid.flags[s] == Cell::Fluid && (s == i - n - 1 || s == i - n + 1))
+            })
+            .unwrap();
+        // Three times the counts of rest along one diagonal, taken from what does not move.
+        let more = 2.0 * equilibrium(1.0, 0.0, 0.0)[5];
+        for q in [5, 6, 7, 8] {
+            d.sim.grid.f[at][q] += more;
+        }
+        d.sim.grid.f[at][0] -= 4.0 * more;
+        let (whole, tries) = (d.mass(), d.calmed);
+
+        let mut eased = Drum::new(cut, 8.41, 15.5_f64.to_radians(), 2_300.0).unwrap();
+        eased.sim = d.sim.clone();
+        let was = eased.sim.grid.moments(at);
+        eased.ease(0.5);
+        let now = eased.sim.grid.moments(at);
+        assert!((now.rho - was.rho).abs() < 1e-12);
+        assert!((0..2).all(|k| (now.u[k] - was.u[k]).abs() < 1e-12));
+        let rest = plain(&eased.sim.grid, at, now.rho, now.u);
+        assert!((0..9).all(|q| (eased.sim.grid.f[at][q] / rest[q] - 1.0).abs() < 0.5 + 1e-9));
+
+        d.step().unwrap();
+        assert!(d.calmed > tries, "the step was not refused, so this tests nothing");
+        assert!((d.mass() / whole - 1.0).abs() < 1e-12);
+    }
+
+    /// The plant and the pump scene run small and slow loads on the coarsest cells, for as
+    /// long as somebody looks on: 1, 2 and 3 cubic yards, 6 in the drum that feeds the pump.
+    #[test]
+    fn small_loads_on_coarse_cells_run_on() {
+        for (cells, fill, rpm) in [(24, 0.13, 14.0), (24, 0.21, 14.0), (24, 0.28, 3.0), (20, 0.45, 3.0), (28, 0.13, 18.0)] {
+            let cut = Cut {
+                cells,
+                fill,
+                slump_mm: 127.0,
+                ..Cut::default()
+            };
+            let mut d = Drum::new(cut, 8.41 * fill / Cut::default().fill, 15.5_f64.to_radians(), 2_300.0).unwrap();
+            d.wanted_rad_s = rpm * RPM;
+            let whole = d.mass();
+            let mut steps = 0.0;
+            while d.time_s < 60.0 {
+                d.step().unwrap();
+                steps += 1.0;
+            }
+            println!(
+                "{cells} cells, {:.0} % full at {rpm} rpm: {} of {steps} steps taken again, mass {:+.1e}",
+                fill * 100.0,
+                d.calmed,
+                d.mass() / whole - 1.0
+            );
+            assert!((d.mass() / whole - 1.0).abs() < 1e-9);
+            assert!(f64::from(d.calmed) < 0.003 * steps);
+        }
     }
 
     /// The stages assemble, and multiply out to a mixer gearbox's reduction.

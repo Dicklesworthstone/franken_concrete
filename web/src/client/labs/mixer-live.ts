@@ -51,6 +51,10 @@ class Run {
   get pace() {
     return this.sim?.pace ?? 1;
   }
+  /** The solver has given up on this load. */
+  get stopped() {
+    return this.sim?.stopped ?? false;
+  }
   /** It has gone round far enough for every station to have its picture. */
   get round() {
     return this.shots.filter(Boolean).length > SLOTS * 0.55 && (this.now?.angle ?? 0) > HALF * 1.6;
@@ -295,9 +299,11 @@ export function tumbling(cells: number): Tumbling {
         rest = undefined;
       }
       if (late > 0 && (late -= seconds) <= 0) begin();
+      // The same load once more, which takes over as a new one would.
+      else if (live?.stopped && !next) begin();
       live?.look(seconds);
       next?.look(seconds);
-      if (next && (melted > 0 || next.round || (next.age > PATIENCE && next.now))) melted += seconds / MELT;
+      if (next && (melted > 0 || next.round || ((next.age > PATIENCE || live?.stopped) && next.now))) melted += seconds / MELT;
       const by = lead().turned;
       turn += by;
       since += by;
