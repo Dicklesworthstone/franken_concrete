@@ -238,9 +238,14 @@ function yard(): THREE.BufferGeometry {
   parts.push(paint(new THREE.BoxGeometry(0.72, 0.045, 0.08).rotateZ(-0.76).translate(0.62, 0.42, 0), belt));
   return mergeGeometries(parts);
 }
-/** All the yards of the country: lights from afar, and yards of their own size once the reader is close. */
+/**
+ * All the yards of the country: lights from afar, and small yards round the plant that the reader looks at, as far as one
+ * can tell them from lights.
+ */
 export function mixYards(at: THREE.Vector3[], tint: THREE.Color, dots: THREE.IUniform<number>) {
-  const [grown, near] = [{ value: 0 }, { value: 0 }];
+  const REACH = 55;
+  const [grown, near, focus] = [{ value: 0 }, { value: 0 }, { value: new THREE.Vector3() }];
+  const body = `float body = uNear * (1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${REACH.toFixed(1)}, distance(place.xz, uFocus.xz)));`;
   // Those further east follow a little later, as with every other layer.
   const come = "float k = clamp(uGrown * 1.5 - 0.5 * (east + 230.0) / 460.0, 0.0, 1.0); k *= k * (3.0 - 2.0 * k);";
   const lights = new THREE.Points(
@@ -250,16 +255,18 @@ export function mixYards(at: THREE.Vector3[], tint: THREE.Color, dots: THREE.IUn
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      uniforms: { uGrown: grown, uNear: near, uDots: dots, uTint: { value: tint } },
+      uniforms: { uGrown: grown, uNear: near, uFocus: focus, uDots: dots, uTint: { value: tint } },
       vertexShader: `
-uniform float uGrown, uNear, uDots; varying float vLight;
+uniform float uGrown, uNear, uDots; uniform vec3 uFocus; varying float vLight;
 void main() {
-  // Beside a plant a light is only the pool that a yard stands in.
-  vec4 eye = modelViewMatrix * vec4(position - vec3(0.0, 0.25 * uNear, 0.0), 1.0);
+  vec3 place = position; ${body}
+  // Where the yard itself is seen, its light is only the pool that it stands in.
+  vec4 eye = modelViewMatrix * vec4(position - vec3(0.0, 0.25 * body, 0.0), 1.0);
   float east = position.x; ${come}
   float wide = 1.9 * uDots / -eye.z;
-  gl_PointSize = max(wide, 3.0) * k;
-  vLight = k * min(1.0, wide / 3.0) * mix(1.0, 0.16, uNear);
+  // Beside a plant the lights beyond the yards keep to a few pixels.
+  gl_PointSize = mix(max(wide, 3.0), min(wide, 9.0), uNear * (1.0 - body)) * k;
+  vLight = k * min(1.0, wide / 3.0) * mix(1.0, 0.16, body);
   gl_Position = projectionMatrix * eye;
 }`,
       fragmentShader: `
@@ -275,13 +282,22 @@ void main() {
   );
   const paintwork = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true, emissive: tint.clone().multiplyScalar(0.07) });
   paintwork.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { uGrown: grown, uNear: near });
-    s.vertexShader = `uniform float uGrown, uNear;\n${s.vertexShader}`.replace("#include <begin_vertex>", `#include <begin_vertex>\n{ float east = instanceMatrix[3].x; ${come} transformed *= k * uNear; }`);
+    Object.assign(s.uniforms, { uGrown: grown, uNear: near, uFocus: focus });
+    s.vertexShader = `uniform float uGrown, uNear; uniform vec3 uFocus;\n${s.vertexShader}`.replace("#include <begin_vertex>", `#include <begin_vertex>\n{ vec3 place = instanceMatrix[3].xyz; ${body} float east = place.x; ${come} transformed *= k * body; }`);
   };
   const small = new THREE.InstancedMesh(yard(), paintwork, at.length);
   const m = new THREE.Matrix4();
-  // Each turned its own way, by its place in the list.
-  at.forEach((p, i) => small.setMatrixAt(i, m.makeRotationY(i * 2.4).scale(new THREE.Vector3().setScalar(0.85)).setPosition(p)));
+  /** Gives a body to the yards round these places. */
+  const fill = (round: THREE.Vector3[]) => {
+    let n = 0;
+    at.forEach((p, i) => {
+      // Each turned its own way, by its place in the list.
+      if (round.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < REACH)) small.setMatrixAt(n++, m.makeRotationY(i * 2.4).scale(new THREE.Vector3().setScalar(0.85)).setPosition(p));
+    });
+    small.count = n;
+    small.instanceMatrix.needsUpdate = true;
+  };
+  fill([focus.value]);
   const group = new THREE.Group().add(lights, small);
   for (const o of [lights, small]) o.frustumCulled = false;
   lights.renderOrder = 3;
@@ -299,6 +315,12 @@ void main() {
     close(t: number) {
       near.value = t;
       see();
+    },
+    /** For the way to another plant: call what it gives back with how far along it the reader is, 0 to 1. */
+    round(to: THREE.Vector3) {
+      const from = near.value > 0 ? focus.value.clone() : to;
+      fill([from, to]);
+      return (t: number) => void focus.value.lerpVectors(from, to, t);
     },
   };
 }

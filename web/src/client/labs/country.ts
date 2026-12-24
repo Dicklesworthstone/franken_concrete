@@ -168,8 +168,15 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   /** How far each layer has come out. */
   const out = { terminals: 0, ash: 0, yards: 0 };
   let close = 0;
+  /** The plant that the yards stand round. */
+  let beside = -1;
   const bring = () => {
     const [far, near] = [close, scene?.look === "plant" ? 1 : 0];
+    if (layers && near && scene!.plant !== beside) {
+      beside = scene!.plant;
+      const go = layers.yards.round(feet[beside]!);
+      r.move("beside", 1900, (t) => go(smooth(t)));
+    }
     if (layers && far !== near) r.move("close", 1900, (t) => layers!.yards.close((close = mix(far, near, smooth(t)))));
     for (const name of ["terminals", "ash", "yards"] as const) {
       const [from, to] = [out[name], scene?.[name] ? 1 : 0];
