@@ -27,7 +27,7 @@ PLANTS = [d for d in st.LABELS if d != st.IMPORTS]
 ORIGIN = {o["name"]: o for o in TABLE["origins"]}
 # (district, kilns, first month, months) and what follows: clinker lost, shipped less by month, their range.
 ANSWERS = {
-    ("Kansas", 1, "2026-03", 2): ([32533, 54234], [2615, 7517, 7586, 5736, 4690, 4093, 2430], [26710, 42624]),
+    ("Kansas", 1, "2026-03", 2): ([32533, 54234], [2676, 7573, 7492, 5676, 4610, 4012, 2372], [24972, 43850]),
 }
 # (state, percent, first month, months) and what each origin ships more, in the table's order.
 MOVES = {
@@ -96,9 +96,9 @@ class Archived(unittest.TestCase):
         self.assertEqual(min(demand["tried_to_2015"], key=lambda k: float(demand["tried_to_2015"][k])),
                          TABLE["reach_km"])
         self.assertLess(float(loss["unseen"]["error_with"]), float(loss["unseen"]["error_without"]))
-        # The map does not say who steps in: the table must not claim that it does.
-        self.assertLessEqual(float(loss["neighbours"]["squares_explained"]),
-                             float(loss["unseen"]["squares_explained"]))
+        # The texts say that the map cannot tell who steps in. A coin is ahead in 8 of 11 years in one of 9 tries.
+        self.assertEqual(loss["neighbours"]["years"], "11")
+        self.assertLess(int(loss["neighbours"]["years_ahead"]), 8)
         kilns = TABLE["checks"]["kilns"]
         self.assertEqual((kilns["months"], kilns["over_capacity"]), (str(18 * 44), "0"))
         self.assertGreater(float(kilns["rank_correlation_of_jumps_with_few_kilns"]), float(kilns["needed"]))
@@ -186,6 +186,44 @@ class Measuring(unittest.TestCase):
         self.assertLess(abs(sum(found)), 4 * spread)
         self.assertLess(float(checks["unseen"]["squares_explained"]), 1.0)
 
+    def test_the_range_holds_the_truth(self):
+        """Made-up shipments follow the real clinker, with new noise every month and in every district."""
+        cells = st.read_archive()
+        clinker, steady = st.by_district(cells, "4"), {d: [1000] * len(st.MONTHS) for d in st.LABELS}
+        odd = {d: ([0.0] * len(st.MONTHS), [None if t < st.YEAR or None in (row[t], row[t - st.YEAR])
+                                           else row[t] - row[t - st.YEAR] for t in range(len(st.MONTHS))])
+               for d, row in clinker.items() if d != st.IMPORTS}
+        rows = {d: st.loss_rows(steady, {**dict.fromkeys(odd, ([None] * len(st.MONTHS),) * 2), d: pair},
+                                st.CUT, len(st.MONTHS)) for d, pair in odd.items()}
+        rate, tries, held = [0.08, 0.1, 0.07, 0.06, 0.05, 0.04], 150, 0
+        draw = random.Random(1)
+        size = {d: sum(filter(None, clinker[d])) / len(st.MONTHS) / 1000 for d in odd}
+        for _ in range(tries):
+            made = []
+            for d, own in rows.items():
+                noise = [draw.gauss(0, 0.05) for _ in st.MONTHS]
+                made += [(t, [v / size[d] for v in x],
+                          sum(r * v / size[d] for r, v in zip(rate, x)) + noise[t] - noise[t - st.YEAR])
+                         for t, x, _ in own]
+            found, spread = st.fit(made)
+            held += abs(sum(found) - sum(rate)) <= st.WIDTH * spread
+        # 90% of 150 tries is 135; fewer than 126 would come once in a hundred.
+        self.assertGreaterEqual(held, 126)
+
+    def test_a_loss_handed_over_by_the_map_is_told_apart(self):
+        """If neighbours did step in as the map says, the check would show it."""
+        share = [[math.exp(-abs(i - 5 * a) / 2) for a in range(4)] for i in range(len(st.LABELS))]
+        turn = st.stand_ins(share)
+        _, clinker = made_up([0.0] * 6)
+        flat = [0.0] * len(st.MONTHS)
+        odd = {d: (flat, [None if m is None else m - 1000 for m in clinker[d]]) for d in PLANTS}
+        net, _ = st.handed_over(odd, turn)
+        odd = {d: ([None if None in net[d][1][max(t - 1, 0):t + 1] else 0.4 * net[d][1][t] + 0.1 * net[d][1][t - 1]
+                    for t in range(len(st.MONTHS))], odd[d][1]) for d in PLANTS}
+        found = st.check_neighbours({d: [5000] * len(st.MONTHS) for d in st.LABELS}, odd, turn)
+        self.assertEqual((found["squares_explained"], found["years_ahead"]), ("100.0", "11"))
+        self.assertLess(float(found["loss_alone"]), 99)
+
     def test_the_reach_that_made_the_months_is_found(self):
         draw = random.Random(3)
         n = len(st.MONTHS)
@@ -219,8 +257,8 @@ class Asking(unittest.TestCase):
         for (district, kilns, start, months), (lost, less, wide) in ANSWERS.items():
             found = st.kilns_down(TABLE, district, kilns, start, months)
             self.assertEqual((found["clinker_lost"], found["shipped_less"], found["range"]), (lost, less, wide))
-        # By hand: a third of 97,599 t is 32,533 t, and 80,383 of a million of those are 2,615 t.
-        self.assertEqual([st.half_up(97_599, 3), st.half_up(32_533 * 80_383, st.MILLION)], [32_533, 2_615])
+        # By hand: a third of 97,599 t is 32,533 t, and 82,264 of a million of those are 2,676 t.
+        self.assertEqual([st.half_up(97_599, 3), st.half_up(32_533 * 82_264, st.MILLION)], [32_533, 2_676])
         whole = st.kilns_down(TABLE, "Kansas", 3, TABLE["year"][0], 12)
         self.assertEqual(whole["clinker_lost"], [int(x) for x in ORIGIN["Kansas"]["clinker"]])
         self.assertEqual(len(whole["shipped_less"]), 17)

@@ -13,7 +13,7 @@ use fconc_world::haul::shares;
 
 const TABLE: &str = include_str!("../../../../archive/twin/shock.json");
 const MILLION: i64 = 1_000_000;
-const LIMITATION: &str = "This is a change against months that happened, worked out from how USGS's districts behaved before, and no forecast. Who supplies a state is guessed from distance and everybody's totals: nobody publishes it. Kilns are taken to be of their district's average size, and no other kiln runs harder for one that stops. What a district ships less after its kilns stop is a habit of the past: some kilns stopped because sales were poor (`checks.loss.before`), so a breakdown may cost less. The range covers how well the months since 2016 pin down that habit, and not the other surprises of a month. Who sells what the district then does not is not settled, so nobody is named. Stocks are those of the end of 2023, the last that USGS published by district. No row says what one plant made or shipped.";
+const LIMITATION: &str = "This is a change against months that happened, worked out from how USGS's districts behaved before, and no forecast. Who supplies a state is guessed from distance and everybody's totals: nobody publishes it. A stopped kiln is taken to have made an equal share of what its district made that month, which is less than it can make, and no other kiln runs harder for it. What a district ships less after its kilns make less is a habit of the past and not the effect of a breakdown: some kilns stopped because sales were poor (`checks.loss.before`), and others were planned for with stocks. The range holds only how well the months since 2016 pin down that habit, and not the other surprises of a month. The answer ends five months after the change; some sales are lost later. Who sells what the district then does not is not settled, so nobody is named. Stocks are those of the end of 2023, the last in the archive by district. No row says what one plant made or shipped.";
 
 fn number(value: &Json) -> i64 {
     text(value).parse().expect("the compiled shock table holds whole numbers")
@@ -142,8 +142,7 @@ pub(super) fn shock(args: &[String]) -> Result<VerbOutput, CliError> {
             month = next(&month);
         }
         let gone: i64 = lost.iter().sum();
-        // 1.645 standard deviations on each side hold 90% of a normal distribution.
-        let wide = half_up(gone * number(field(habit, "spread")) * 1645, MILLION * 1000);
+        let wide = half_up(gone * number(field(habit, "range")), MILLION);
         loss = Json::obj(vec![
             ("district", Json::str(name)),
             ("kilns", whole(stopped)),
@@ -181,7 +180,7 @@ pub(super) fn shock(args: &[String]) -> Result<VerbOutput, CliError> {
         ("last_evidence_us", field(&table, "last_evidence_us").clone()),
         ("credit", field(&table, "credit").clone()),
         ("sources", field(&table, "sources").clone()),
-        ("months", Json::Arr(year[months].iter().map(|month| Json::str(*month)).collect())),
+        ("months", Json::Arr(year[months].iter().map(|month| Json::str(month)).collect())),
         ("demand", moved),
         ("loss", loss),
         ("origins", shown),

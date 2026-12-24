@@ -7,18 +7,22 @@
 
 USGS prints each month how much clinker each district's kilns made, how much cement its plants shipped and how much
 each state took. The archive of its reports since 2005 (tools/data_rho/mis_archive.py) holds those months from 2004 on.
-Two questions are put to them, and each answer is worked out on the years to 2015 and tested on the years since:
+Two questions are put to them:
 
 - A state takes more or less cement. Which districts feel it? `supply` guesses who supplies whom from distance alone:
-  each origin's share of a county falls by a factor e with every `reach_km`, and everybody's totals of January to
-  August 2026 (archive/twin/haul.json) are kept. The reach is the one that did best to 2015.
+  each origin's share of a county falls by a factor e with every `reach_km`, and everybody's totals are kept. The reach
+  is the one that did best to 2015. The answers use the totals of January to August 2026 (archive/twin/haul.json).
+  `checks.demand` tests a map with the totals of 2015 on the years since. Only the ports' parts of all imports are of
+  2026 in both.
 - A district's kilns make less clinker. How much less does it ship? `per_million` says it for the month itself and
   the five after it. It is measured against what the same month a year earlier and the change in demand lead one to
-  expect. It is a habit of the past and not a law: some kilns stopped because sales were poor, so the loss from a
-  breakdown may be smaller. `checks.loss.before` shows how much of it is already there before the kilns slow down.
+  expect. The answers use the rate since 2016, which no later years can test. `checks.loss.unseen` tests the rate to
+  2015 on the years since. It is a habit of the past and not a law: some kilns stopped because sales were poor.
+  `checks.loss.before` shows how much of it is already there before the kilns slow down.
 
-Who sells what the district then does not is not settled. `checks.loss.neighbours` puts the map's answer to the same
-test, and it does no better than the loss alone. So the table holds no such split.
+Who sells what the district then does not is not settled. `checks.loss.neighbours` lets the map hand the lost sales to
+others, on the months in which every district's clinker is known. That explains hardly more than the loss alone, and in
+hardly more than half of the years. So the table holds no such split.
 
 Every month's districts must add up to USGS's own total. `withheld` lists the months for which it withheld a district.
 """
@@ -54,6 +58,9 @@ IMPORTS = "imports"
 REACHES = (50, 100, 150, 200, 300, 400, 800)
 LAGS = 6
 MILLION = 1_000_000
+# The range of an answer, in standard errors on each side. In made-up months with the real clinker, 2 held the truth in
+# 90% to 96% of the tries (`test_the_range_holds_the_truth`); 1.645 held it in 83%, as neighbouring years share months.
+WIDTH = 2
 # USGS has drawn its districts anew several times. These are its labels since 2004, by the district of today.
 LABELS = {
     "Maine, New York, Pennsylvania": ["Maine and New York", "Pennsylvania", "Pennsylvania, eastern",
@@ -171,6 +178,26 @@ def supply(cost, tons, taken, reach_m, of, areas, settled):
         for j, area in enumerate(of):
             into[area] += p * row[j] * pull[j]
     return sent
+
+
+def totals_of(year, origins, tons, taken, of, shipped, demand):
+    """(tons of each origin, tons of each county) in another year, in the order of today's `tons` and `taken`.
+
+    USGS's totals of districts and areas are of that year. Its imports are shared by the ports, and an area's cement by
+    its counties, as they are today.
+    """
+    months = [t for t, month in enumerate(MONTHS) if month.startswith(f"{year}-")]
+    now = [0] * len(demand)
+    for t, area in zip(taken, of):
+        now[area] += t
+    then = [sum(row[t] for t in months) for row in demand]
+    counties = [t * then[area] / now[area] for t, area in zip(taken, of)]
+    made = [sum(shipped[o["name"]][t] for t in months) if o["kind"] == "plants" else 0 for o in origins]
+    ports = sum(t for t, o in zip(tons, origins) if o["kind"] == "port")
+    left = sum(then) - sum(made)
+    if left <= 0:
+        raise Refusal(f"the plants shipped more in {year} than the states took")
+    return [float(m) if o["kind"] == "plants" else left * t / ports for m, t, o in zip(made, tons, origins)], counties
 
 
 def solve(a, b):
@@ -298,7 +325,7 @@ def surprises(shipped, clinker, demand, share):
 
 
 def stand_ins(share):
-    """[i][d]: the part of district d's customers that turn to origin i if each area's other suppliers keep their sizes."""
+    """[i][d]: the part of d's customers that turn to origin i if each area's other suppliers keep their sizes."""
     total = [sum(column) for column in zip(*share)]
     n = len(share)
     found = [[0.0] * n for _ in range(n)]
@@ -311,45 +338,67 @@ def stand_ins(share):
     return found
 
 
+def loss_rows(shipped, odd, first, last, leads=0):
+    """(month, clinker's surprises in it and the five before, shipments' surprise), in the district's usual months."""
+    found = []
+    for d in LABELS:
+        if d == IMPORTS:
+            continue
+        size = sum(filter(None, shipped[d])) / sum(1 for x in shipped[d] if x)
+        for t in range(max(first, YEAR + LAGS), last - leads):
+            x, y = [odd[d][1][t - k] for k in range(-leads, LAGS)], odd[d][0][t]
+            if y is not None and None not in x:
+                found.append((t, [v / size for v in x], y / size))
+    return found
+
+
+def handed_over(odd, turn):
+    """The surprises again: each district's clinker less what the map would hand it of the others' losses.
+
+    Only months in which every district's clinker is known are left; the second answer has the plain surprises there.
+    """
+    names = [d for d in LABELS if d != IMPORTS]
+    known = [all(odd[d][1][t] is not None for d in names) for t in range(len(MONTHS))]
+    net, plain = {}, {}
+    for i, d in enumerate(names):
+        made = [odd[d][1][t] if known[t] else None for t in range(len(MONTHS))]
+        others = [sum(turn[i][j] * odd[e][1][t] for j, e in enumerate(names)) if known[t] else None
+                  for t in range(len(MONTHS))]
+        plain[d] = [odd[d][0], made]
+        net[d] = [odd[d][0], [None if m is None else m - o for m, o in zip(made, others)]]
+    return net, plain
+
+
+def check_neighbours(shipped, odd, turn):
+    """Does it help to let the map hand a district's lost sales to others? The same months are asked both ways."""
+    left = []
+    for surprise in handed_over(odd, turn):
+        rate, _ = fit(loss_rows(shipped, surprise, 0, CUT))
+        late = loss_rows(shipped, surprise, CUT, len(MONTHS))
+        years = sorted({t // YEAR for t, _, _ in late})
+        left.append((1 - mean_error(late, rate)[1] / mean_error(late)[1],
+                     [mean_error([row for row in late if row[0] // YEAR == year], rate)[1] for year in years]))
+    (by_map, map_years), (alone, alone_years) = left
+    return {"squares_explained": percent(by_map, 1), "loss_alone": percent(alone, 1), "years": str(len(map_years)),
+            "years_ahead": str(sum(a < b for a, b in zip(map_years, alone_years)))}
+
+
 def check_loss(shipped, clinker, demand, share):
     """(tons shipped less per million tons of clinker lost, by month; the spread of their sum; the tests)."""
-    odd = surprises(shipped, clinker, demand, share)
-    names = [d for d in LABELS if d != IMPORTS]
-    size = {d: sum(filter(None, shipped[d])) / sum(1 for x in shipped[d] if x) for d in names}
-    turn = stand_ins(share)
-
-    def rows(first, last, leads=0, neighbours=False):
-        found = []
-        for i, d in enumerate(names):
-            for t in range(max(first, YEAR + LAGS), last - leads):
-                x = [odd[d][1][t - k] for k in range(-leads, LAGS)]
-                if neighbours:
-                    others = [[odd[e][1][t - k] for e in names] for k in range(LAGS)]
-                    if any(v is None for row in others for v in row):
-                        continue
-                    if None not in x:
-                        x = [own - sum(turn[i][j] * v for j, v in enumerate(row)) for own, row in zip(x, others)]
-                y = odd[d][0][t]
-                if y is not None and None not in x:
-                    found.append((t, [v / size[d] for v in x], y / size[d]))
-        return found
-
-    end = len(MONTHS)
-    early, late = rows(0, CUT), rows(CUT, end)
+    odd, end = surprises(shipped, clinker, demand, share), len(MONTHS)
+    early, late = loss_rows(shipped, odd, 0, CUT), loss_rows(shipped, odd, CUT, end)
     old, old_spread = fit(early)
     now, spread = fit(late)
     before, square = mean_error(late)
     after, left = mean_error(late, old)
-    closed, _ = fit(rows(0, CUT, neighbours=True))
-    beside = rows(CUT, end, neighbours=True)
-    ahead, _ = fit(rows(CUT, end, leads=3))
+    ahead, _ = fit(loss_rows(shipped, odd, CUT, end, leads=3))
     return [round(x * MILLION) for x in now], round(spread * MILLION), {
         "sum_to_2015": two(sum(old)), "spread_to_2015": two(old_spread),
         "sum_from_2016": two(sum(now)), "spread_from_2016": two(spread),
         # Fitted on the years to 2015 and tested on the years since: the error in percent of a month's shipments.
         "unseen": {"error_without": percent(before), "error_with": percent(after),
                    "squares_explained": percent(1 - left / square, 1)},
-        "neighbours": {"squares_explained": percent(1 - mean_error(beside, closed)[1] / mean_error(beside)[1], 1)},
+        "neighbours": check_neighbours(shipped, odd, stand_ins(share)),
         # Shipments in a month against the clinker lost in the three months after it.
         "before": two(sum(ahead[:3])),
     }
@@ -421,17 +470,19 @@ def build():
     cost = ht.costs(table["origins"], [p[3:] for p in table["places"]])
     tons, taken = [int(o["tons"]) for o in table["origins"]], [int(p[2]) for p in table["places"]]
 
-    def shares(reach, settled):
+    def shares(reach, settled, tons, taken):
         sent = supply(cost, tons, taken, reach * 1000, of, len(areas), settled)
         return [sent[i] for i in plants] + [[sum(column) for column in zip(*(sent[i] for i in ports))]]
 
-    maps = {reach: shares(reach, ROUGHLY) for reach in REACHES}
+    old = totals_of(2015, table["origins"], tons, taken, of, shipped, demand)
+    maps = {reach: shares(reach, ROUGHLY, *old) for reach in REACHES}
     reach = best_reach(shipped, demand, maps)
-    maps[reach] = shares(reach, SETTLED)
+    maps[reach] = shares(reach, SETTLED, *old)
     demand_checks = check_demand(shipped, demand, maps, reach)
     per_million, spread, loss_checks = check_loss(shipped, clinker, demand, maps[reach])
+    today = shares(reach, SETTLED, tons, taken)
     kilns = yearbook()
-    columns = [ht.shares(MILLION, [round(x) for x in column]) for column in zip(*maps[reach])]
+    columns = [ht.shares(MILLION, [round(x) for x in column]) for column in zip(*today)]
     sources = {k: table["sources"][k] for k in ("USGS-14", "MSHA-01", "USGS-05", "CEN-CENPOP", "CEN-GAZ")}
     sources["USGS-05"] = {**sources["USGS-05"], "member": "T2, T3 and T5"}
     months = json.dumps([shipped, clinker, demand]).encode()
@@ -447,7 +498,7 @@ def build():
                             for t in range(len(MONTHS)) if series[d][t] is None]
                      for name, series in (("shipments", shipped), ("clinker", clinker))},
         "reach_km": str(reach),
-        "loss": {"per_million": [str(x) for x in per_million], "spread": str(spread)},
+        "loss": {"per_million": [str(x) for x in per_million], "spread": str(spread), "range": str(WIDTH * spread)},
         "checks": {"demand": demand_checks, "loss": loss_checks, "kilns": check_kilns(clinker, kilns)},
         "origins": [{"name": d, **kilns.get(d, {}),
                      **({} if d == IMPORTS else {"clinker": [str(x) for x in clinker[d][WINDOW:]]}),
@@ -472,7 +523,7 @@ def half_up(n, d):
 
 
 def kilns_down(table, district, kilns, start, months):
-    """What a district ships less when some of its kilns, of its average size, make nothing."""
+    """What a district ships less when some of its kilns stop, each with an equal share of what it made."""
     origin = next((o for o in table["origins"] if o["name"] == district and "kilns" in o), None)
     if origin is None or not 1 <= kilns <= origin["kilns"]:
         raise Refusal("a district has only so many kilns")
@@ -480,8 +531,7 @@ def kilns_down(table, district, kilns, start, months):
     rate = [int(x) for x in table["loss"]["per_million"]]
     less = [half_up(sum(lost[t - k] * rate[k] for k in range(LAGS) if 0 <= t - k < months), MILLION)
             for t in range(months + LAGS - 1)]
-    # 1.645 standard deviations on each side hold 90% of a normal distribution.
-    wide = half_up(sum(lost) * int(table["loss"]["spread"]) * 1645, MILLION * 1000)
+    wide = half_up(sum(lost) * int(table["loss"]["range"]), MILLION)
     return {"clinker_lost": lost, "shipped_less": less, "total": sum(less),
             "range": [sum(less) - wide, sum(less) + wide]}
 

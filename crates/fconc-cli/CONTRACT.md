@@ -1494,10 +1494,11 @@ pages (`archive/twin/extract-bids/`), and `xtask check-snap` (GATE-SNAP-01, in p
 - With `--state`, the `change` of all `origins` adds up to `demand.change` exactly. `N` is a whole percent from -100 to
   100. An area's change is rounded to whole tons and split among the origins by the largest remainder.
 - With `--district`, only that district is shown. `loss.by_month` has the months of the change and the five after them,
-  which can run past the last month that USGS has reported. `low` and `high` are 1.645 standard errors away from
+  which can run past the last month that USGS has reported. `low` and `high` are two standard errors away from
   `shipped_less`. `N` is at most the district's number of kilns.
-- `limitation` says that nobody publishes who supplies whom, that the loss is a habit and not the effect of a breakdown,
-  and that who makes up for it is not settled. No field names such a district.
+- `limitation` says that nobody publishes who supplies whom, what a stopped kiln is taken to have made, that the loss
+  is a habit and not the effect of a breakdown, and that who makes up for it is not settled. No field names such a
+  district.
 - Without a change it shows all twelve months, with `demand` and `loss` null. `checks` is in every answer.
 - The months must lie within the twelve of the table. Half a pair of options, both pairs at once, `--from` or `--months`
   without a change, a state or district that the table does not hold, and any other argument are usage errors (exit 2).

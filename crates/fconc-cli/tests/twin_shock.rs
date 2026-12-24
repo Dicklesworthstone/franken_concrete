@@ -44,12 +44,12 @@ fn a_stopped_kiln_costs_what_the_second_program_says() {
     let loss = field(data, "loss");
     let months = field(loss, "by_month");
     assert_eq!(column(months, "clinker_lost"), [32533, 54234, 0, 0, 0, 0, 0]);
-    assert_eq!(column(months, "shipped_less"), [2615, 7517, 7586, 5736, 4690, 4093, 2430]);
+    assert_eq!(column(months, "shipped_less"), [2676, 7573, 7492, 5676, 4610, 4012, 2372]);
     let named: Vec<&str> = items(months).iter().map(|row| text(field(row, "month"))).collect();
     assert_eq!(named, ["2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09"]);
     let of = |key: &str| number(field(loss, key));
-    assert_eq!((of("clinker_lost"), of("shipped_less")), (86767, 34667));
-    assert_eq!((of("low"), of("high")), (26710, 42624));
+    assert_eq!((of("clinker_lost"), of("shipped_less")), (86767, 34411));
+    assert_eq!((of("low"), of("high")), (24972, 43850));
     assert_eq!(field(data, "demand"), &Json::Null);
     let [kansas] = items(field(data, "origins")) else { panic!("one district expected") };
     // 97,599 t and 162,703 t of clinker, of 61 days at 7,900 t.

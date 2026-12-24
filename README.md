@@ -762,19 +762,21 @@ fconc twin shock --district Kansas --kilns 1 --from 2026-03 --months 2
 Had Texas taken 10% less cement in March and April 2026, 326,331 metric tons would have stayed unsold. By the map, the
 two Texas districts would have shipped 109,096 and 86,780 of them less, the ports 82,079, and Arkansas and Oklahoma
 17,271. Had one of the three kilns in Kansas stood still in those months, it would have made 86,767 metric tons less
-clinker. Going by the past, Kansas would have shipped about 34,667 metric tons less cement by September, with a 90%
-range from 26,710 to 42,624. Stocks and bought clinker cover the rest.
+clinker. Going by the past, Kansas would have shipped about 34,411 metric tons less cement by September, within a
+range of 24,972 to 43,850. The rest would have come from stocks or bought clinker, or been missed later.
 
-- **Who supplies whom is a guess, but a tested one.** The map knows only distances and everybody's totals. It was
-  worked out on the years to 2015. Since then it has guessed a district's monthly shipments with a mean error of 7.12%,
-  against 9.74% for a guess from the nation's growth, and it was closer in 116 of 128 months.
+- **Who supplies whom is a guess, but a tested one.** The map knows only distances and everybody's totals. A map with
+  the totals of 2015 was tried on every month since. Given what each state took, it guessed a district's shipments from
+  the same month a year before with a mean error of 7.14%. The nation's growth in its place gave 9.74%, and the map was
+  closer in 116 of 128 months.
 - **The cost of a stopped kiln is a habit of the past.** For each ton of clinker lost, a district has shipped 0.40 tons
-  less over six months since 2016, and 0.63 to 2015. That explains only 7.7% of the squared error on the later years:
-  a month brings many other surprises. Shipments are 0.12 tons lower already in the three months before, because some
-  kilns stop when sales are poor. So a breakdown may cost less.
+  less over six months since 2016, and 0.62 to 2015. The answer uses the newer rate, which has no later years to be
+  tried on. The older one explains only 7.4% of the squared error since: a month brings many other surprises.
+- **It is not the effect of a breakdown.** Shipments are 0.11 tons lower already in the three months before, because
+  some kilns stop when sales are poor. Others stop as planned, with stocks laid in. A breakdown may cost less or more.
 - **Who sells what the district then does not is unknown.** The past months do not settle it, so no one is named.
-- **It is no forecast.** The months are ones that happened. A stopped kiln is one of its district's average size, and no
-  other kiln runs harder for it. No row says what one plant made.
+- **It is no forecast.** The months are ones that happened. A stopped kiln is taken to have made an equal share of what
+  its district made that month, and no other kiln runs harder for it. No row says what one plant made.
 - **The kilns are real.** USGS counts each district's kilns and their tons a day once a year. In none of 792 monthly
   figures since 2023 did a district make more clinker than that.
 
