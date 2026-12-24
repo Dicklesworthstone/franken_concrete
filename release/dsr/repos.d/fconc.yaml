@@ -1,0 +1,47 @@
+# How `dsr` builds a release of FrankenConcrete (plan §30.3, ADR-SUB-13). `tools/release.py` puts the checkout's path for
+# @ROOT@ and runs `dsr` in a settings folder of its own, so nobody's `~/.config/dsr` is read or changed.
+tool_name: fconc
+repo: Dicklesworthstone/franken_concrete
+local_path: "@ROOT@"
+language: rust
+binary_name: fconc
+workspace_binaries:
+  - fconc
+  - fconc-verify
+build_cmd: cargo build --locked --release --bin fconc --bin fconc-verify
+build_profile: release
+
+# The two machine types of registries/closure.toml. Neither goes through GitHub Actions or `act`.
+targets:
+  - linux/amd64
+  - darwin/arm64
+act_job_map:
+  linux/amd64: null
+  darwin/arm64: null
+target_triples:
+  linux/amd64: x86_64-unknown-linux-gnu
+  darwin/arm64: aarch64-apple-darwin
+linux_glibc_floor: "2.28"
+
+cross_compile:
+  linux/amd64:
+    build_cmd: cargo build --locked --release --bin fconc --bin fconc-verify --target x86_64-unknown-linux-gnu
+    env:
+      CARGO_BUILD_TARGET: x86_64-unknown-linux-gnu
+  darwin/arm64:
+    build_cmd: cargo build --locked --release --bin fconc --bin fconc-verify --target aarch64-apple-darwin
+    env:
+      CARGO_BUILD_TARGET: aarch64-apple-darwin
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+
+artifact_naming: "fconc-v${version}-${target_triple}"
+archive_format:
+  linux: tar.gz
+  darwin: tar.gz
+include_files:
+  - README.md
+  - LICENSE
+  - CHANGELOG.md
+
+env:
+  CARGO_INCREMENTAL: "0"

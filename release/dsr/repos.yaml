@@ -1,0 +1,12 @@
+# What `dsr` must run before a release of FrankenConcrete. `dsr` runs `required_checks` even with `--skip-checks`.
+schema_version: 1.0.0
+tools:
+  fconc:
+    repo: Dicklesworthstone/franken_concrete
+    local_path: "@ROOT@"
+    language: rust
+    required_checks:
+      # Every gate of the current milestone runs in one job, on a fresh export of the commit (GATE-HEAD-GREEN-01).
+      - python3 -I tools/head_green.py --commit "$(git rev-parse HEAD)" --wait-hours 24
+      # Refuses when one gate of the milestone has no passing record at this commit; writes the qualification receipt.
+      - python3 -I tools/release.py qualify "target/head-green/$(git rev-parse HEAD)/head-green-out"

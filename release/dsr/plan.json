@@ -1,0 +1,42 @@
+{
+  "repo": "Dicklesworthstone/franken_concrete",
+  "tool": "fconc",
+  "version": "v0.0.1",
+  "build_purpose": "release",
+  "publishable": true,
+  "mode": "dry_run",
+  "binaries": [
+    "fconc",
+    "fconc-verify"
+  ],
+  "include_files": [
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "targets": [
+    {
+      "platform": "linux/amd64",
+      "target_triple": "x86_64-unknown-linux-gnu",
+      "method": "native",
+      "build_cmd": "cargo build --locked --release --bin fconc --bin fconc-verify --target x86_64-unknown-linux-gnu",
+      "env": {
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_BUILD_TARGET": "x86_64-unknown-linux-gnu"
+      },
+      "archive": "fconc-v0.0.1-x86_64-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "platform": "darwin/arm64",
+      "target_triple": "aarch64-apple-darwin",
+      "method": "native",
+      "build_cmd": "cargo build --locked --release --bin fconc --bin fconc-verify --target aarch64-apple-darwin",
+      "env": {
+        "CARGO_INCREMENTAL": "0",
+        "CARGO_BUILD_TARGET": "aarch64-apple-darwin",
+        "MACOSX_DEPLOYMENT_TARGET": "11.0"
+      },
+      "archive": "fconc-v0.0.1-aarch64-apple-darwin.tar.gz"
+    }
+  ]
+}
