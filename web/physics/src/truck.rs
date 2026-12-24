@@ -907,14 +907,20 @@ mod tests {
             g.pitch_rad * 1e3
         );
         assert!((kg.iter().sum::<f64>() / full.mass_kg() - 1.0).abs() < 1e-4);
-        // The regulator sets the lifting axle's share. The rest is a balance on two supports.
-        let lift = LIFT_LOAD / G;
-        assert!((kg[1] / lift - 1.0).abs() < 0.01);
-        let c = middle(&full);
-        let front = (full.mass_kg() * (c.z - TRUNNION_Z) - lift * (LIFT_Z - TRUNNION_Z))
-            / (STEER_Z - TRUNNION_Z);
-        assert!((kg[0] / front - 1.0).abs() < 0.005, "{front}");
+        // The regulator sets the lifting axle's share, and is still letting out the last of its air.
+        assert!((kg[1] / (LIFT_LOAD / G) - 1.0).abs() < 0.01);
         assert!((kg[2] / kg[3] - 1.0).abs() < 0.005);
+        // Locked wheels turn with the body, so they have rolled ahead as its nose went down.
+        let feet = feet(&full);
+        let ahead: [f64; 4] = core::array::from_fn(|k| 0.5 * (feet[2 * k][1] + feet[2 * k + 1][1]));
+        let rolled = [0, 1, 2, 3].map(|k| g.hub_m[k] * g.pitch_rad);
+        println!("feet {:.2?} mm ahead, by hand {:.2?}", ahead.map(|m| m * 1e3), rolled.map(|m| m * 1e3));
+        assert!((0..4).all(|k| (ahead[k] / rolled[k] - 1.0).abs() < 0.08));
+        // The rest is a balance on two supports, where the feet stand.
+        let (steer, lift) = (STEER_Z + ahead[0], LIFT_Z + ahead[1]);
+        let drive = TRUNNION_Z + 0.5 * (ahead[2] + ahead[3]);
+        let front = (full.mass_kg() * (middle(&full).z - drive) - kg[1] * (lift - drive)) / (steer - drive);
+        assert!((kg[0] / front - 1.0).abs() < 0.001, "{front}");
         assert!(kg[0] < 9_072.0 && kg[2] + kg[3] < 18_144.0);
     }
 
