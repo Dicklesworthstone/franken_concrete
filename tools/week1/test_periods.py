@@ -78,6 +78,10 @@ class Periods(unittest.TestCase):
         self.assertEqual(self.read("CEN-ACS-BUILT", "acsdt5y2024-b25034.dat", ""), "2020/2024")
         for name in ("PublicUseWaybillSample2024.zip", "2024-STB-Waybill-Reference-Guide.pdf"):
             self.assertEqual(self.read("TRN-06", name, ""), "2024")
+        rows = "date,rate_mile_trukload,price_per_ton\n2025-10-01T00:00:00.000,5.5,\n2024-04-02T00:00:00.000,4.0,9.1\n"
+        self.assertEqual(self.read("AMS-TRUCK", "truck_rates.csv", rows), "2024-Q2/2025-Q4")
+        self.assertEqual(self.read("AMS-BARGE", "barge_rates.csv", rows), "2024-04")
+        self.assertEqual(self.read("AMS-TRUCK", "GTOR4thQtr2024.pdf", ""), "2024-Q4")
         years = {f"ghgp_data_{year}.xlsx": "" for year in (2010, 2012, 2011)} | {"ghgp_data_by_year_2012.xlsx": ""}
         self.assertEqual(self.read("EPA-GHGRP-SUM", "e.zip", years), "2010/2012")
 

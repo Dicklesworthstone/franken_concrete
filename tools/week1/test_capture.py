@@ -7,10 +7,12 @@ import pathlib
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import capture
+
+FETCH = capture.fetch  # the tests below put another in its place
 
 
 class CaptureTests(unittest.TestCase):
@@ -186,6 +188,32 @@ class CaptureTests(unittest.TestCase):
             requested.clear()
             self.assertFalse(capture.capture({"USGS-14"}))
             self.assertCountEqual(requested, [pdf(10), workbook])
+
+    def test_the_atlas_is_asked_once_a_minute_and_a_file_it_is_still_making_is_no_file(self):
+        docks, lines = [url for *_, url in capture.SOURCES if url.startswith(capture.ATLAS)][:2]
+        slept = []
+        with (patch.object(capture, "ASKED", {}), patch.object(capture.time, "monotonic", side_effect=[100, 107, 160]),
+              patch.object(capture.time, "sleep", side_effect=slept.append)):
+            for url in (docks, "https://example.test/a.csv", lines, "https://example.test/a.csv"):
+                capture.wait_turn(url)
+        self.assertEqual(slept, [53])
+
+        def answer(status, body, url):
+            reply = MagicMock(status=status, headers={"Last-Modified": "Fri, 20 Nov 2026 13:36:03 GMT"})
+            reply.geturl.return_value = url
+            reply.read.side_effect = [body, b""]
+            reply.__enter__.return_value = reply
+            return reply
+
+        self.stack.enter_context(patch.object(capture, "fetch", FETCH))
+        replies = [answer(202, b'{"status":"Pending"}', docks), answer(200, b"id\n1\n", "https://store.test/a.csv?sig=x")]
+        with (patch.object(capture.urllib.request, "urlopen", side_effect=replies),
+              patch.object(capture, "wait_turn")):
+            first, second = (next(capture.poll_source("TRN-DOCKS", "identity", "url", docks)) for _ in range(2))
+        self.assertEqual((first["fetch_outcome"], first["store"]), ("QueryOrApiFailure", None))
+        self.assertEqual((second["fetch_outcome"], second["valid_period"]), ("Records", "../2026-11-20"))
+        self.assertEqual(second["final_url"], "https://store.test/a.csv")
+        self.assertTrue(second["path"].endswith("/docks.csv"))
 
     def test_invalid_source_selection_never_starts_a_poll(self):
         with patch.object(capture, "fetch") as fetch, patch.object(capture.subprocess, "run") as preflight, \

@@ -38,6 +38,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
 import zipfile
 import xml.etree.ElementTree as ET
@@ -99,6 +100,7 @@ STATCAN_VECTORS = {  # the vectors R6 sampled (planning/research/R6_samples/STAT
 }
 
 # (source_id, lane, kind, target)
+ATLAS = "https://geodata.bts.gov/api/download/v1/items/"
 MIS_LISTING = "https://www.usgs.gov/centers/national-minerals-information-center/cement-statistics-and-information"
 SOURCES = [
     ("USGS-14", "RL-CON-01/02", "usgs_mis", MIS_LISTING),
@@ -136,7 +138,34 @@ SOURCES = [
     *(("TRN-06", "identity", "url", f"https://www.stb.gov/wp-content/uploads/PublicUseWaybillSample{year}.zip")
       for year in range(2021, 2025)),
     ("TRN-06", "identity", "url", "https://www.stb.gov/wp-content/uploads/2024-STB-Waybill-Reference-Guide.pdf"),
+    # The docks, rail lines, waterways and truck roads of the National Transportation Atlas, and what USDA found that
+    # trucks and barges charge for grain: tools/twin/route_net.py and tools/twin/route_table.py.
+    ("TRN-DOCKS", "identity", "url", ATLAS + "db8bdecc473646cd859c625508334483/csv?layers=0"),
+    ("TRN-11", "identity", "url", ATLAS + "e143f436d4774402aa8cca1e663b1d24/csv?layers=0"),
+    ("TRN-11", "identity", "url", ATLAS + "54f40ddee0844fb285dafb13a6b2f623/csv?layers=0"),
+    ("TRN-04", "identity", "url", ATLAS + "06037f2b23ff401aa1d379c2632a58f6/csv?layers=1"),
+    ("TRN-04", "identity", "url", ATLAS + "5bc82e3026354c9d92cbb551b3b2e2d2/csv?layers=0"),
+    ("TRN-FAF-NET", "identity", "url", ATLAS + "b33d6a096bb94ca6b5cf5d96bf68a682/shapefile?layers=0"),
+    ("AMS-TRUCK", "identity", "url", "https://agtransport.usda.gov/resource/fxkn-2w9c.csv?$limit=50000"),
+    ("AMS-TRUCK", "identity", "url", "https://www.ams.usda.gov/sites/default/files/media/GTOR4thQtr2024.pdf"),
+    ("AMS-BARGE", "identity", "url", "https://agtransport.usda.gov/resource/7spn-fbua.csv?$limit=50000"),
 ]
+# File names for addresses that do not end in one.
+NAMES = {
+    "https://data.epa.gov/efservice/H_SUBPART_LEVEL_INFORMATION/REPORTING_YEAR/=/2023/JSON":
+        "H_SUBPART_LEVEL_INFORMATION_RY2023.json",
+    ATLAS + "db8bdecc473646cd859c625508334483/csv?layers=0": "docks.csv",
+    ATLAS + "e143f436d4774402aa8cca1e663b1d24/csv?layers=0": "rail_lines.csv",
+    ATLAS + "54f40ddee0844fb285dafb13a6b2f623/csv?layers=0": "rail_nodes.csv",
+    ATLAS + "06037f2b23ff401aa1d379c2632a58f6/csv?layers=1": "water_lines.csv",
+    ATLAS + "5bc82e3026354c9d92cbb551b3b2e2d2/csv?layers=0": "water_nodes.csv",
+    ATLAS + "b33d6a096bb94ca6b5cf5d96bf68a682/shapefile?layers=0": "faf_links.zip",
+    "https://agtransport.usda.gov/resource/fxkn-2w9c.csv?$limit=50000": "truck_rates.csv",
+    "https://agtransport.usda.gov/resource/7spn-fbua.csv?$limit=50000": "barge_rates.csv",
+}
+# Seconds between two requests, where a site's robots.txt asks for a wait.
+CRAWL_DELAY = {"geodata.bts.gov": 60}
+ASKED = {}  # when each of those sites was last asked
 
 
 def now():
@@ -175,12 +204,16 @@ def fetch(url, body=None, content_type=None, dest=None):
         return {"http_status": None, "final_url": url}, f"network: {e}"
 
     with response as r:
-        meta = {"http_status": r.status, "final_url": r.geturl(),
+        # The atlas sends its files from a store whose addresses carry a signature that soon expires.
+        final = r.geturl().partition("?")[0] if url.startswith(ATLAS) and r.geturl() != url else r.geturl()
+        meta = {"http_status": r.status, "final_url": final,
                 "last_modified": r.headers.get("Last-Modified"), "etag": r.headers.get("ETag"),
                 "content_type": r.headers.get("Content-Type")}
         if url == MIS_LISTING:
             meta.update(http_date=r.headers.get("Date"), http_age=r.headers.get("Age"),
                         request_cache_control=headers["Cache-Control"])
+        if r.status == 202:
+            return meta, "HTTP 202: the site is still making the file; ask again in some minutes"
         # A bounded read can return EOF without raising IncompleteRead even when
         # Content-Length promised more bytes. Never publish a partial response.
         expected = r.headers.get("Content-Length") if not r.headers.get("Transfer-Encoding") else None
@@ -269,6 +302,10 @@ def record(source_id, lane, url, name, body=None, content_type=None, check=None,
             row.update({"bytes": size, "sha256": digest, "blake3": b3(staged)})
             outcome, detail, fields = check(staged) if check and size else inspect_payload(source_id, name, staged)
             refreshed, basis = refresh_time_with_basis(source_id, meta.get("last_modified"), fields)
+            if url.startswith(ATLAS) and outcome == "Records" and meta["last_modified"]:
+                # These files hold no date of their own: a register, as it was when the atlas last changed it.
+                changed = email.utils.parsedate_to_datetime(meta["last_modified"]).date()
+                fields = {"valid_period": f"../{changed}"}
             row.update({"fetch_outcome": outcome, "detail": detail, **(fields or {}),
                         "refreshed_at": refreshed, "refreshed_at_basis": basis})
             source = re.sub(r"[^A-Za-z0-9._-]", "_", source_id)
@@ -567,11 +604,19 @@ def poll_ppi_edition(target):
                      note="Source: U.S. Bureau of Labor Statistics, dated PPI release archive")
 
 
+def wait_turn(url):
+    """Sleep until the site's robots.txt allows the next request."""
+    host = urllib.parse.urlsplit(url).hostname
+    if host in ASKED:
+        time.sleep(max(0, ASKED[host] + CRAWL_DELAY[host] - time.monotonic()))
+    if host in CRAWL_DELAY:
+        ASKED[host] = time.monotonic()
+
+
 def poll_source(source_id, lane, kind, target):
     if kind == "url":
-        name = ("H_SUBPART_LEVEL_INFORMATION_RY2023.json" if source_id == "EPA-09"
-                else target.rstrip("/").split("/")[-1])
-        yield record(source_id, lane, target, name)
+        wait_turn(target)
+        yield record(source_id, lane, target, NAMES.get(target) or target.rstrip("/").split("/")[-1])
     elif kind == "bls_v1":
         year = now()[0].year
         body = json.dumps({"seriesid": BLS_SERIES, "startyear": str(year - 2), "endyear": str(year)}).encode()

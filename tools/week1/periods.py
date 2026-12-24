@@ -171,6 +171,23 @@ def year(value):
     return str(value)
 
 
+def rates(column):
+    """The months, or quarters, of a table of USDA's: the first and the last that have a price."""
+    def read(source, name, path):
+        with open(path, encoding="utf-8-sig", newline="") as f:
+            days = [row["date"] for row in csv.DictReader(f) if row[column]]
+        found = sorted((int(d[:4]), int(d[5:7])) for d in days)
+        spoken = [f"{y}-{m:02}" if source == "AMS-BARGE" else f"{y}-Q{(m + 2) // 3}" for y, m in (found[0], found[-1])]
+        return "/".join(dict.fromkeys(spoken)), "`date` of its rows"
+    return read
+
+
+def truck_rates(source, name, path):
+    if found := re.fullmatch(r"GTOR([1-4])(?:st|nd|rd|th)Qtr(20\d\d)\.pdf", name):
+        return f"{found[2]}-Q{found[1]}", "the publisher's file name"
+    return rates("rate_mile_trukload")(source, name, path)
+
+
 READERS = {
     "USGS-01": usgs, "USGS-14": usgs, "CEN-08": construction,
     "BLS-01": prices, "CA-01": statcan, "CA-02": statcan, "CA-10": statcan,
@@ -183,6 +200,7 @@ READERS = {
     "CEN-15": named(r"tl_(20\d\d)_\d{5}_roads\.zip", year),
     "CEN-ACS-BUILT": named(r"acsdt5y(20\d\d)-b25034\.dat", lambda last: f"{last - 4}/{last}"),
     "TRN-06": named(r"(?:PublicUseWaybillSample)?(20\d\d)(?:-STB-Waybill-Reference-Guide\.pdf|\.zip)", year),
+    "AMS-TRUCK": truck_rates, "AMS-BARGE": rates("price_per_ton"),
 }
 
 

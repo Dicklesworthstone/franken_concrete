@@ -30,3 +30,6 @@
 {"covers": "2023", "read_from": "the publisher's file name", "sha256": "18bb2aa402b38d80fbfa798b6f046c997c46a894bd05b93abc5aa16b88e26776", "source_id": "TRN-06"}
 {"covers": "2024", "read_from": "the publisher's file name", "sha256": "244e9dcb1430d9a40ff57b94b3ab472a806ec0d4225473859f75fa7709cc2249", "source_id": "TRN-06"}
 {"covers": "2024", "read_from": "the publisher's file name", "sha256": "b3126e68cd0089c7a69b33dd75c9fc982b5ab313d17841b27045139d0f5f9710", "source_id": "TRN-06"}
+{"covers": "2024-Q4", "read_from": "the publisher's file name", "sha256": "442a5b653f33cb9d923aa2cda710cd66d6f3067f9311d0a6ffebf003973b5e3d", "source_id": "AMS-TRUCK"}
+{"covers": "2015-Q1/2026-Q3", "read_from": "`date` of its rows", "sha256": "40de32942afe6bb1080563ba3948503d612a939d79411b125a32fa081ab611db", "source_id": "AMS-TRUCK"}
+{"covers": "2004-01/2026-12", "read_from": "`date` of its rows", "sha256": "57c01ef023797c838b565a848424e7094f4c559c9863143e472e9df850fd915d", "source_id": "AMS-BARGE"}
