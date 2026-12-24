@@ -1,9 +1,9 @@
 //! The ceiling by hand and against `reference/ceiling.py`. `tests/rules.rs` holds every small day against it.
 
 use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
-use fconc_world::compare::{Hundredths, each, earned, limits, reach};
+use fconc_world::compare::{Hundredths, each, earned, limits, paired, reach};
 use fconc_world::day::{BATCH, CAPACITY, Day, HOUR, Order, POUR, Point, YARD};
-use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
+use fconc_world::policy::{BUILT_IN, Nearest, play};
 use fconc_world::score::{Money, SHORT, score};
 use std::fmt::Write as _;
 use std::process::Command;
@@ -71,9 +71,8 @@ fn twelve_days_equal_the_reference() {
     let mut ours = String::new();
     for seed in 2..14 {
         write!(ours, "{seed} {}", ceiling(&Day::new(seed))).expect("a string takes text");
-        let dispatchers: [Box<dyn Dispatcher>; 2] = [Box::new(Nearest), Box::new(Rolling::default())];
-        for mut dispatcher in dispatchers {
-            let game = play(Day::new(seed), dispatcher.as_mut()).expect("both dispatchers keep the rules");
+        for (_, make) in BUILT_IN {
+            let game = play(Day::new(seed), make().as_mut()).expect("every dispatcher keeps the rules");
             let (cents, luck) = (score(game.day(), game.log()).total(), bad_luck(game.day(), game.log()));
             write!(ours, " {cents} {luck}").expect("a string takes text");
         }
@@ -104,10 +103,23 @@ fn the_share_by_hand() {
 /// Looking ahead is worth something, and nobody reaches the ceiling.
 #[test]
 fn both_dispatchers_stay_below_the_ceiling_on_average() {
-    let make: [&dyn Fn() -> Box<dyn Dispatcher>; 2] = [&|| Box::new(Nearest), &|| Box::new(Rolling::default())];
-    let played = each((1..41).map(Day::new), make, |games| (earned(games), limits(games)))
+    let [(_, nearest), (_, rolling), _] = BUILT_IN;
+    let played = each((1..41).map(Day::new), [&nearest, &rolling], |games| (earned(games), limits(games)))
         .expect("both dispatchers keep the rules");
     let (days, limits): (Vec<_>, Vec<_>) = played.into_iter().unzip();
     let share = reach(&days, &limits).expect("forty days").share.expect("looking ahead earns more");
     assert!(Hundredths(0) < share && share < Hundredths(10_000), "{share}%");
+}
+
+/// A plan that is right about time earns more than the same plan that is not, and stays below the ceiling too.
+#[test]
+fn being_right_about_time_goes_further() {
+    let [_, (_, rolling), (_, punctual)] = BUILT_IN;
+    let played = each((1..41).map(Day::new), [&rolling, &punctual], |games| (earned(games), limits(games)))
+        .expect("both dispatchers keep the rules");
+    let (days, limits): (Vec<_>, Vec<_>) = played.into_iter().unzip();
+    let share = reach(&days, &limits).expect("forty days").share.expect("a better plan earns more");
+    assert!(share < Hundredths(10_000), "{share}%");
+    let found = paired(&days).expect("forty days");
+    assert!(found.interval.is_some_and(|[low, _]| low > Hundredths(0)), "{found:?}");
 }

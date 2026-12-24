@@ -50,7 +50,8 @@ def always(*_):
     return True
 
 
-HONEST = {"nearest": lambda _: world.nearest, "rolling": lambda _: world.rolling, "careless": test_ceiling.careless}
+HONEST = {name: lambda _, policy=policy: policy for name, policy in world.POLICIES.items()}
+HONEST["careless"] = test_ceiling.careless
 CHEATS = {
     "foreseeing": lambda _: test_ceiling.foreseeing,
     "trips": lambda _: timed(always, never),

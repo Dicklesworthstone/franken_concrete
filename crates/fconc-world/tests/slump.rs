@@ -6,18 +6,18 @@ use fconc_world::day::Day;
 use fconc_world::ground::Ground;
 use fconc_world::load::{Load, Setting, TARGET_UM, TOLERANCE_UM, loads};
 use fconc_world::play::{Game, What};
-use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
+use fconc_world::policy::{BUILT_IN, Dispatcher, Nearest, play};
 use fconc_world::score::score;
 use std::process::Command;
 
 const GROUND: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../archive/twin/ground.json");
 
-fn dispatchers() -> [(&'static str, Box<dyn Dispatcher>); 2] {
-    [("nearest", Box::new(Nearest)), ("rolling", Box::new(Rolling::default()))]
+fn dispatchers() -> [(&'static str, Box<dyn Dispatcher>); 3] {
+    BUILT_IN.map(|(name, make)| (name, make()))
 }
 
 fn played(day: Day, dispatcher: &mut dyn Dispatcher) -> Game {
-    play(day.tested(), dispatcher).expect("both dispatchers keep the rules")
+    play(day.tested(), dispatcher).expect("every dispatcher keeps the rules")
 }
 
 fn concrete(game: &Game) -> Vec<Load> {

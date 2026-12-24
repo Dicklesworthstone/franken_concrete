@@ -2,7 +2,7 @@
 
 use fconc_world::day::{Day, Sizes};
 use fconc_world::play::{Event, What};
-use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
+use fconc_world::policy::{BUILT_IN, Dispatcher, play};
 use fconc_world::score::score;
 use std::fmt::Write as _;
 use std::process::Command;
@@ -18,8 +18,8 @@ fn digest(log: &[Event]) -> String {
     format!("{hash:016x}")
 }
 
-fn dispatchers() -> [(&'static str, Box<dyn Dispatcher>); 2] {
-    [("nearest", Box::new(Nearest)), ("rolling", Box::new(Rolling::default()))]
+fn dispatchers() -> [(&'static str, Box<dyn Dispatcher>); 3] {
+    BUILT_IN.map(|(name, make)| (name, make()))
 }
 
 fn reference(args: &[&str]) -> String {
@@ -33,7 +33,7 @@ fn reference(args: &[&str]) -> String {
 #[test]
 fn one_day_is_equal_line_by_line() {
     for (name, mut dispatcher) in dispatchers() {
-        let game = play(Day::new(1), dispatcher.as_mut()).expect("both dispatchers keep the rules");
+        let game = play(Day::new(1), dispatcher.as_mut()).expect("every dispatcher keeps the rules");
         let expected = reference(&["play", "1", name]);
         let mut lines = expected.lines();
         for event in game.log() {
@@ -43,13 +43,13 @@ fn one_day_is_equal_line_by_line() {
     }
 }
 
-/// 40 more days by digest and total, both dispatchers.
+/// 40 more days by digest and total, every dispatcher.
 #[test]
 fn forty_days_have_equal_digests_and_money() {
     let mut ours = String::new();
     for seed in 2..42 {
         for (name, mut dispatcher) in dispatchers() {
-            let game = play(Day::new(seed), dispatcher.as_mut()).expect("both dispatchers keep the rules");
+            let game = play(Day::new(seed), dispatcher.as_mut()).expect("every dispatcher keeps the rules");
             let cents = score(game.day(), game.log()).total();
             writeln!(ours, "{seed} {name} {cents} {}", digest(game.log())).expect("a string takes text");
         }
@@ -83,7 +83,7 @@ fn days_with_late_sites_are_equal_too() {
         for seed in 1..16 {
             for (name, mut dispatcher) in dispatchers() {
                 let day = Day { tests, late: true, ..Day::sized(seed, None, sizes) };
-                let game = play(day, dispatcher.as_mut()).expect("both dispatchers keep the rules");
+                let game = play(day, dispatcher.as_mut()).expect("every dispatcher keeps the rules");
                 let cents = score(game.day(), game.log()).total();
                 writeln!(ours, "{seed} {name} {cents} {}", digest(game.log())).expect("a string takes text");
                 late += game.log().iter().filter(|event| event.what == What::Ready).count();
@@ -109,7 +109,7 @@ fn us_sized_days_are_equal_too() {
     for seed in 1..31 {
         for (name, mut dispatcher) in dispatchers() {
             let day = Day::sized(seed, None, Sizes::Us);
-            let game = play(day, dispatcher.as_mut()).expect("both dispatchers keep the rules");
+            let game = play(day, dispatcher.as_mut()).expect("every dispatcher keeps the rules");
             let cents = score(game.day(), game.log()).total();
             writeln!(ours, "{seed} {name} {cents} {}", digest(game.log())).expect("a string takes text");
             for event in game.log().iter().filter(|event| event.what == What::Loaded) {

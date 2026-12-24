@@ -2,19 +2,19 @@
 
 use fconc_world::day::Day;
 use fconc_world::load::{Known, Load, Setting, Unknown, loads, slump, temperature, yield_stress};
-use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
+use fconc_world::policy::{BUILT_IN, Dispatcher, Nearest, play};
 use fconc_world::weather::Year;
 use std::process::Command;
 
 const COLD: Setting = Setting { rpm: 4, retarder: false, air: [Some(20_000); 24], concrete: Some(60) };
 const HOT: Setting = Setting { rpm: 4, retarder: true, air: [Some(95_000); 24], concrete: Some(86) };
 
-fn dispatchers() -> [(&'static str, Box<dyn Dispatcher>); 2] {
-    [("nearest", Box::new(Nearest)), ("rolling", Box::new(Rolling::default()))]
+fn dispatchers() -> [(&'static str, Box<dyn Dispatcher>); 3] {
+    BUILT_IN.map(|(name, make)| (name, make()))
 }
 
 fn day(seed: u64, dispatcher: &mut dyn Dispatcher, setting: &Setting) -> Vec<Load> {
-    let game = play(Day::new(seed), dispatcher).expect("both dispatchers keep the rules");
+    let game = play(Day::new(seed), dispatcher).expect("every dispatcher keeps the rules");
     loads(game.day(), game.log(), setting)
 }
 
@@ -131,7 +131,7 @@ fn what_nobody_measured_is_unknown() {
 
 #[test]
 fn a_dispatcher_changes_only_the_times() {
-    let [near, rolling] = dispatchers().map(|(_, mut dispatcher)| day(3, dispatcher.as_mut(), &COLD));
+    let [near, rolling, _] = dispatchers().map(|(_, mut dispatcher)| day(3, dispatcher.as_mut(), &COLD));
     let (mut met, mut moved, mut alike) = (0, 0, 0);
     for one in &near {
         let same = |other: &&Load| (other.order, other.number, other.volume) == (one.order, one.number, one.volume);

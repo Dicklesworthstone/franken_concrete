@@ -4,6 +4,7 @@
     python3 -I test_load.py
 """
 
+import itertools
 import math
 import pathlib
 import sys
@@ -120,12 +121,13 @@ class Days(unittest.TestCase):
         cls.days = {name: model.loads(world.Day(3), log, cls.setting) for name, log in cls.log.items()}
 
     def test_a_dispatcher_changes_only_the_times(self):
-        a, b = ({(x.order, x.number, x.volume): x for x in day} for day in self.days.values())
-        both = a.keys() & b.keys()
-        self.assertGreater(len(both), 40)
-        self.assertTrue(any(a[k].times != b[k].times for k in both))
-        for k in both:
-            self.assertEqual((a[k].weighed, a[k].first, a[k].density), (b[k].weighed, b[k].first, b[k].density))
+        days = [{(x.order, x.number, x.volume): x for x in day} for day in self.days.values()]
+        for a, b in itertools.combinations(days, 2):
+            both = a.keys() & b.keys()
+            self.assertGreater(len(both), 40)
+            self.assertTrue(any(a[k].times != b[k].times for k in both))
+            for k in both:
+                self.assertEqual((a[k].weighed, a[k].first, a[k].density), (b[k].weighed, b[k].first, b[k].density))
 
     def test_a_reading_follows_from_its_two_clocks(self):
         for x in self.days["nearest"]:

@@ -25,7 +25,7 @@ use fconc_world::load::{
     EVERY, Known, Load, MIX, Reading, Setting, TARGET_UM, TOLERANCE_UM, Unknown, loads as read_loads,
 };
 use fconc_world::play::{Action, Event, Game, Seen, What};
-use fconc_world::policy::{Dispatcher, Nearest, Rolling, play as play_day};
+use fconc_world::policy::{BUILT_IN, Make, play as play_day};
 use fconc_world::score::{
     COLD_JOINT, CREW_HOUR, DUMPING, MATERIAL, Money, OVERTIME_HOUR, PRICE, SHIFT, SHORT, TRUCK_HOUR, score,
 };
@@ -112,22 +112,11 @@ impl Map {
     }
 }
 
-type Make = fn() -> Box<dyn Dispatcher>;
-
-fn nearest() -> Box<dyn Dispatcher> {
-    Box::new(Nearest)
-}
-
-fn rolling() -> Box<dyn Dispatcher> {
-    Box::new(Rolling::default())
-}
-
 fn dispatcher(name: &str) -> Result<Make, CliError> {
-    match name {
-        "nearest" => Ok(nearest),
-        "rolling" => Ok(rolling),
-        _ => Err(CliError::usage(format!("There is no dispatcher {name:?}; this build has nearest and rolling"))),
-    }
+    BUILT_IN.iter().find(|(known, _)| *known == name).map(|(_, make)| *make).ok_or_else(|| {
+        let known = BUILT_IN.map(|(known, _)| known).join(", ");
+        CliError::usage(format!("There is no dispatcher {name:?}; this build has {known}"))
+    })
 }
 
 fn whole(source: &str, what: &str) -> Result<u64, CliError> {

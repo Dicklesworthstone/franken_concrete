@@ -1282,8 +1282,8 @@ BD-025 or grant operational accounting, material-disposition or dispatch authori
 `FMT-GYM-LOADS-OUT-1`, `FMT-GYM-COMPARE-OUT-1` and `FMT-GYM-ENV-OUT-1`. Everything is `ToyFixture`, costs are assumptions, and nothing is written. Whole numbers are decimal
 strings both ways.
 
-- `gym play --seed SEED [--dispatcher nearest|rolling]` prints one finished day with its log and its cents, its `ceiling`
-  and its `bad_luck` (BD-108). The total plus the bad luck is at most the ceiling, whoever dispatched.
+- `gym play --seed SEED [--dispatcher nearest|rolling|punctual]` prints one finished day with its log and its cents, its
+  `ceiling` and its `bad_luck` (BD-108). The total plus the bad luck is at most the ceiling, whoever dispatched.
 - `gym loads --seed SEED [--dispatcher D] [--drum-rpm 1..30] [--retarder yes|no] [AIR --concrete-f F]` prints the
   batch ticket of every load of that day, and its concrete at each event and every 5 minutes (BD-110). `sources` names
   the document behind each value, and what it covers. A value outside that is `{"unknown":REASON}`. AIR is `--air-f F` or a

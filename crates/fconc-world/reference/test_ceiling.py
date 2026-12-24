@@ -72,7 +72,7 @@ def outcome(seed, policy):
 def room(seed):
     """[(what the ceiling leaves, refused loads, part loads poured)] of each dispatcher on one day."""
     rows = []
-    for policy in (world.nearest, world.rolling, foreseeing, careless(seed), careless(-seed)):
+    for policy in (*world.POLICIES.values(), foreseeing, careless(seed), careless(-seed)):
         day, log, profit, luck = outcome(seed, policy)
         rows.append((model.ceiling(day) - model.TWELFTHS * profit - luck, sum(e[1] == "refused" for e in log),
                      sum(e[1] == "poured" and e[6] < world.CAPACITY for e in log)))

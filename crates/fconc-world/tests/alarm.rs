@@ -4,7 +4,7 @@ use fconc_world::alarm::{Alarm, Bet, LIMIT, START, bets};
 use fconc_world::day::{BATCH, CAPACITY, Day, POUR, YARD};
 use fconc_world::draws::{Stream, around, draw};
 use fconc_world::play::{Action, Event, Phase, Seen, What};
-use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
+use fconc_world::policy::{BUILT_IN, Dispatcher, Rolling, play};
 use std::fmt::Write as _;
 use std::process::Command;
 
@@ -97,23 +97,27 @@ fn no_bet_looks_at_anything_later() {
     }
 }
 
-/// The stakes of both dispatchers after each of twelve days.
+/// The stakes of every dispatcher after each of twelve days.
 #[test]
 fn twelve_days_equal_the_reference() {
     let mut ours = String::new();
-    let (mut nearest, mut rolling) = (Alarm::default(), Alarm::default());
+    let mut alarms = BUILT_IN.map(|(name, make)| (name, make, Alarm::default()));
     for seed in 2..14 {
-        let (day, events) = log(seed, &mut Nearest);
-        nearest.watch(&day, &events);
-        let (day, events) = log(seed, &mut Rolling::default());
-        rolling.watch(&day, &events);
-        writeln!(ours, "{seed} {} {}", nearest.stake(), rolling.stake()).expect("a string takes text");
+        write!(ours, "{seed}").expect("a string takes text");
+        for (_, make, alarm) in &mut alarms {
+            let (day, events) = log(seed, make().as_mut());
+            alarm.watch(&day, &events);
+            write!(ours, " {}", alarm.stake()).expect("a string takes text");
+        }
+        ours.push('\n');
     }
     let script = concat!(env!("CARGO_MANIFEST_DIR"), "/reference/alarm.py");
     let out = Command::new("python3").args(["-I", script, "days", "2", "12"]).output().expect("python3 runs");
     assert!(out.status.success(), "alarm.py failed:\n{}", String::from_utf8_lossy(&out.stderr));
     assert_eq!(ours, String::from_utf8(out.stdout).expect("alarm.py prints text"));
-    assert!(!nearest.fired() && !rolling.fired(), "neither knows any draw");
+    for (name, _, alarm) in &alarms {
+        assert!(!alarm.fired(), "{name} knows no draw");
+    }
 }
 
 #[test]

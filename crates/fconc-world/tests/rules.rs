@@ -10,7 +10,7 @@ use fconc_world::day::{
 };
 use fconc_world::ground::Ground;
 use fconc_world::play::{Action, Event, Game, Phase, Seen, What};
-use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
+use fconc_world::policy::{Dispatcher, Nearest, Punctual, Rolling, play};
 use fconc_world::score::score;
 use fconc_world::slump;
 use std::collections::{BTreeMap, BTreeSet};
@@ -116,7 +116,8 @@ impl Dispatcher for Random {
 fn dispatcher(seed: u64) -> Box<dyn Dispatcher> {
     match seed / 2 % 4 {
         0 => Box::new(Nearest),
-        1 => Box::new(Rolling::default()),
+        1 if seed / 8 % 2 == 0 => Box::new(Rolling::default()),
+        1 => Box::new(Punctual::default()),
         2 => Box::new(Eager),
         _ => Box::new(Random(Rng(seed))),
     }
@@ -852,6 +853,12 @@ fn every_small_case_rolling() {
 }
 
 #[test]
+fn every_small_case_punctual() {
+    assert!(small_days_for(5).all(|day| day.seed / 2 % 4 == 1 && day.seed / 8 % 2 == 1));
+    holds(small_days_for(5), &|day| lawful(day).and_then(|()| renames(day)));
+}
+
+#[test]
 fn every_small_case_eager() {
     assert_eq!(small_days().count(), (3 * 5 + 3 * 25) * 6 * 11 * 6);
     holds(small_days_for(2), &|day| lawful(day).and_then(|()| renames(day)).and_then(|()| progresses(day)));
@@ -859,14 +866,14 @@ fn every_small_case_eager() {
 
 #[test]
 fn every_small_case_stays_below_the_ceiling() {
-    for dispatcher in 0..3 {
+    for dispatcher in [0, 1, 2, 5] {
         holds(small_days_for(dispatcher), &|day| below_the_ceiling(day).map(|_| ()));
     }
 }
 
 #[test]
 fn every_small_case_where_sites_test_the_slump() {
-    for dispatcher in 0..3 {
+    for dispatcher in [0, 1, 2, 5] {
         holds(small_days_for(dispatcher).map(Day::tested), &|day| {
             lawful(day).and_then(|()| renames(day)).and_then(|()| below_the_ceiling(day).map(|_| ()))
         });

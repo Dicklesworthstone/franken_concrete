@@ -2,7 +2,7 @@
 """An alarm for a dispatcher that knows draws in advance: the reference for `fconc-world`'s `alarm` module (plan
 §44.21, use 3; BD-108).
 
-    python3 -I alarm.py days FIRST COUNT     a line a day: SEED, then the stake after it for nearest and for rolling
+    python3 -I alarm.py days FIRST COUNT     a line a day: SEED, then the stake after it for each policy
 
 A stake starts at `START` and is bet once for each load sent and once for each pour begun. Every bet is on times that
 nobody can know yet, and is fixed by what the event log shows up to that second:

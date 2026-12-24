@@ -5,7 +5,7 @@ use fconc_core::gaterec::json::Json;
 use fconc_world::day::{Day, Point};
 use fconc_world::ground::Ground;
 use fconc_world::play::Event;
-use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
+use fconc_world::policy::{Dispatcher, Nearest, Punctual, Rolling, play};
 use fconc_world::score::score;
 use std::collections::BTreeMap;
 use std::process::Command;
@@ -52,6 +52,11 @@ fn nearest_plays_as_the_reference_does() {
 #[test]
 fn rolling_plays_as_the_reference_does() {
     equal(1, "rolling", &mut Rolling::default());
+}
+
+#[test]
+fn punctual_plays_as_the_reference_does() {
+    equal(1, "punctual", &mut Punctual::default());
 }
 
 /// As many trucks and orders for each plant as in the toy, and every road is one of the table's.

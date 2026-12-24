@@ -21,11 +21,11 @@ use std::collections::BTreeMap;
 use std::ops::Range;
 use std::path::Path;
 
-use fconc_world::ceiling::TWELFTHS;
-use fconc_world::compare::{Both, Limits, days as play_both, each, earned, limits, paired, reach};
+use fconc_world::ceiling::{TWELFTHS, bad_luck, ceiling};
+use fconc_world::compare::{Both, days as play_both, each, paired, reach};
 use fconc_world::day::{Day, HOUR, MAX_GAP};
 use fconc_world::play::{Event, What};
-use fconc_world::policy::{Dispatcher, Nearest, Rolling, play};
+use fconc_world::policy::{BUILT_IN, Dispatcher, Nearest, Rolling, play};
 use fconc_world::score::{
     COLD_JOINT, CREW_HOUR, DUMPING, MATERIAL, Money, OVERTIME_HOUR, PRICE, SHIFT, SHORT, TRUCK_HOUR, score,
 };
@@ -226,9 +226,9 @@ pub fn play_and_check(clock: &dyn Fn() -> f64) -> CheckRun {
 }
 
 /// The tests of `crates/fconc-world/tests/rules.rs` that GATE-DSP-INVAR-01 needs: the five properties on 10,000 random
-/// days, every small case under three dispatchers, the four limits of the finite engines, and the checks of the
+/// days, every small case under four dispatchers, the four limits of the finite engines, and the checks of the
 /// checkers.
-pub const RULES: [&str; 19] = [
+pub const RULES: [&str; 20] = [
     "conservation_and_every_rule_the_log_shows",
     "progress",
     "time_shift",
@@ -240,6 +240,7 @@ pub const RULES: [&str; 19] = [
     "full_days_keep_the_rules",
     "every_small_case_nearest",
     "every_small_case_rolling",
+    "every_small_case_punctual",
     "every_small_case_eager",
     "fx_dsp_fit_02_a_stop_ahead_holds_nothing_back",
     "fx_dsp_fit_03_trouble_at_one_plant_stays_there",
@@ -277,21 +278,35 @@ pub const TOY_DAYS: [&str; 10] = [
     "the_alarm_is_quiet_for_the_honest_and_catches_the_cheat",
 ];
 
-/// Plays each day with the nearest plant and with the rolling controller, and keeps the money and the limits.
+/// One day against its ceiling: what every built-in dispatcher made of it.
+#[derive(Clone, Copy, Debug)]
+pub struct Limited {
+    /// The day.
+    pub seed: u64,
+    /// Its ceiling, in twelfths of a cent.
+    pub ceiling: i64,
+    /// Money, and bad luck in twelfths of a cent, in the order of `fconc_world::policy::BUILT_IN`.
+    pub each: [(Money, i64); BUILT_IN.len()],
+}
+
+/// Plays each day with every built-in dispatcher, and keeps the money and the limits.
 ///
 /// # Errors
 ///
 /// The first action that the rules do not allow.
-pub fn play_limits(seeds: Range<u64>) -> Result<Vec<(Both, Limits)>, String> {
-    let nearest = || -> Box<dyn Dispatcher> { Box::new(Nearest) };
-    let rolling = || -> Box<dyn Dispatcher> { Box::new(Rolling::default()) };
-    each(seeds.map(Day::new), [&nearest, &rolling], |games| (earned(games), limits(games)))
-        .map_err(|why| why.to_string())
+pub fn play_limits(seeds: Range<u64>) -> Result<Vec<Limited>, String> {
+    let [(_, nearest), (_, rolling), (_, punctual)] = BUILT_IN;
+    each(seeds.map(Day::new), [&nearest, &rolling, &punctual], |games| {
+        let day = games[0].day();
+        let each = games.map(|game| (score(day, game.log()), bad_luck(day, game.log())));
+        Limited { seed: day.seed, ceiling: ceiling(day), each }
+    })
+    .map_err(|why| why.to_string())
 }
 
 /// GATE-DSP-CEIL-01 over what the test run printed, and the reported days.
 #[must_use]
-pub fn check_day_ceiling(printed: &Result<String, String>, played: &Result<Vec<(Both, Limits)>, String>) -> CheckRun {
+pub fn check_day_ceiling(printed: &Result<String, String>, played: &Result<Vec<Limited>, String>) -> CheckRun {
     let mut run = check_named(TOY_NOT_RUN, "toy days", &TOY_DAYS, printed);
     let played = match played {
         Ok(played) => played,
@@ -300,14 +315,14 @@ pub fn check_day_ceiling(printed: &Result<String, String>, played: &Result<Vec<(
             return run;
         }
     };
-    if !REPORTED.eq(played.iter().map(|((seed, _), _)| *seed)) {
+    if !REPORTED.eq(played.iter().map(|day| day.seed)) {
         let detail = format!("{} days were played; the report is of {REPORTED:?}", played.len());
         run.violations.push(violation(NO_DAYS, detail));
         return run;
     }
-    for ((seed, money), (top, luck)) in played {
-        for (who, name) in ["nearest", "rolling"].into_iter().enumerate() {
-            let over = TWELFTHS * money[who].total() + luck[who] - top;
+    for Limited { seed, ceiling, each } in played {
+        for ((name, _), (money, luck)) in BUILT_IN.iter().zip(each) {
+            let over = TWELFTHS * money.total() + luck - ceiling;
             if over > 0 {
                 let detail =
                     format!("day {seed}, {name}: {over} twelfths of a cent, with every drawn time at its mean");
@@ -316,15 +331,15 @@ pub fn check_day_ceiling(printed: &Result<String, String>, played: &Result<Vec<(
         }
     }
     let n = played.len() as i128;
-    let top: i128 = played.iter().map(|(_, (top, _))| i128::from(*top)).sum();
-    for (who, name) in ["nearest", "rolling"].into_iter().enumerate() {
-        let earned: i128 = played.iter().map(|((_, money), _)| i128::from(money[who].total())).sum();
+    let top: i128 = played.iter().map(|day| i128::from(day.ceiling)).sum();
+    for (who, (name, _)) in BUILT_IN.iter().enumerate() {
+        let earned: i128 = played.iter().map(|day| i128::from(day.each[who].0.total())).sum();
         if i128::from(TWELFTHS) * earned > top {
             let detail = format!("{name}: {earned} cents in all, and the ceilings add up to {top} twelfths of a cent");
             run.violations.push(violation(ABOVE, detail));
         }
         // |mean| ≤ 3 standard errors, squared and cleared of fractions.
-        let luck: Vec<i128> = played.iter().map(|(_, (_, luck))| i128::from(luck[who])).collect();
+        let luck: Vec<i128> = played.iter().map(|day| i128::from(day.each[who].1)).collect();
         let (sum, squares) = (luck.iter().sum::<i128>(), luck.iter().map(|x| x * x).sum::<i128>());
         let spread = n * squares - sum * sum;
         if sum * sum * (n - 1) > 9 * spread {
@@ -332,20 +347,26 @@ pub fn check_day_ceiling(printed: &Result<String, String>, played: &Result<Vec<(
             run.violations.push(violation(LEANS, detail));
         }
     }
-    let (days, limits): (Vec<Both>, Vec<Limits>) = played.iter().copied().unzip();
-    if let Some(found) = reach(&days, &limits) {
-        run.arith.push((
-            "ceiling".to_owned(),
-            format!(
-                "cents a day over {n} days: ceiling {}, bad luck of nearest {} and of rolling {}; rolling goes {} of \
-                 the way from nearest to the ceiling. The ceiling leaves out all waiting, so it is loose",
-                found.ceiling,
-                found.bad_luck[0],
-                found.bad_luck[1],
-                found.share.map_or("none".to_owned(), |share| format!("{share}%")),
-            ),
-        ));
+    // How far each of the others goes from the first one to the ceiling.
+    let mut said = String::new();
+    for (who, (name, _)) in BUILT_IN.iter().enumerate().skip(1) {
+        let pair = |day: &Limited| {
+            let [(first, bad), (second, worse)] = [day.each[0], day.each[who]];
+            ((day.seed, [first, second]), (day.ceiling, [bad, worse]))
+        };
+        let (days, limits): (Vec<_>, Vec<_>) = played.iter().map(pair).unzip();
+        let Some(found) = reach(&days, &limits) else { continue };
+        if said.is_empty() {
+            let (first, luck) = (BUILT_IN[0].0, found.bad_luck[0]);
+            said = format!("cents a day over {n} days: ceiling {}, bad luck of {first} {luck}", found.ceiling);
+        }
+        let share = found.share.map_or("none".to_owned(), |share| format!("{share}%"));
+        said += &format!(
+            "; {name} goes {share} of the way from {} to it, with bad luck {}",
+            BUILT_IN[0].0, found.bad_luck[1]
+        );
     }
+    run.arith.push(("ceiling".to_owned(), format!("{said}. The ceiling leaves out all waiting, so it is loose")));
     run
 }
 

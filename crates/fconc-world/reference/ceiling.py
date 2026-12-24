@@ -2,7 +2,7 @@
 """A ceiling on what any dispatcher can expect to earn on one day: the reference for `fconc-world`'s `ceiling` module
 (plan §44.21, BD-108).
 
-    python3 -I ceiling.py days FIRST COUNT     a line a day: SEED CEILING, then PROFIT LUCK for nearest and for rolling
+    python3 -I ceiling.py days FIRST COUNT     a line a day: SEED CEILING, then PROFIT LUCK for each policy
 
 CEILING and LUCK are in twelfths of a cent, because half a second of a truck costs 13/12 cents. PROFIT is in cents.
 
@@ -33,10 +33,7 @@ PHASES = (("loading", "loaded", "batch"), ("loaded", "left", "yard"), ("left", "
           ("pouring", "poured", "pour"), ("poured", "washed", "wash"), ("returning", "back", "back"))
 
 
-def ends(leg, mean):
-    """The shortest and the longest time that can be drawn; every whole second between them is equally likely."""
-    spread = world.SPREAD[leg]
-    return mean * (1_000_000 - spread) // 1_000_000, mean * (1_000_000 + spread) // 1_000_000
+ends = world.ends
 
 
 def ceiling(day):

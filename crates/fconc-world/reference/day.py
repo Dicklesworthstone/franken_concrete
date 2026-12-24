@@ -4,8 +4,8 @@
 This file and the Rust crate were written to one specification, and `tests/reference.rs` requires equal event logs. It
 exists so that the engine has a second implementation, and so that a policy can be tried without a build.
 
-    python3 -I day.py play SEED [nearest|rolling]          the event log and the score of one day
-    python3 -I day.py compare FIRST COUNT                  both policies on the same days, paired
+    python3 -I day.py play SEED [POLICY]                   the event log and the score of one day
+    python3 -I day.py compare FIRST COUNT                  every policy on the same days, and each paired with the next
     python3 -I day.py digests FIRST COUNT                  one line per day and policy, for tests/reference.rs
     python3 -I day.py fork SEED TIME OTHER POLICY          the digest of SEED's day until TIME, then OTHER's
     python3 -I day.py on GROUND ...                        any of these on real ground, like archive/twin/ground.json
@@ -22,6 +22,7 @@ by seed, stream, entity and index, so two policies meet the same orders, traffic
 import contextlib
 import functools
 import heapq
+import itertools
 import json
 import math
 import multiprocessing
@@ -74,6 +75,7 @@ DETOUR_PCT = 130  # road distance over straight distance
 OUT_MM_S, BACK_MM_S = 15020, 12950  # 14 miles in 25 minutes out and in 29 minutes back
 BATCH, YARD, POUR, WASH = 360, 660, 960, 480  # mean seconds; POUR is for 8.5 yd3
 SPREAD = {"batch": 540_000, "yard": 360_000, "out": 300_000, "pour": 420_000, "wash": 670_000, "back": 300_000}  # ±ppm
+STOP_LASTS = HOUR // 2, 2 * HOUR  # a plant that stops, both ends included
 SIZES = ((0, 23), (100_000, 38), (200_000, 54), (300_000, 72), (400_000, 94), (500_000, 119), (600_000, 150),
          (700_000, 190), (800_000, 246), (900_000, 342), (950_000, 400), (1_000_000, 400))  # ppm, half cubic yards
 ORDERS = 10, 17  # orders of a day with three plants, both ends included
@@ -137,6 +139,11 @@ def along(table, u):
     for (q0, v0), (q1, v1) in zip(table, table[1:]):
         if q0 <= ppm < q1:
             return v0 + (v1 - v0) * (ppm - q0) // (q1 - q0)
+
+
+def ends(leg, mean):
+    """The shortest and the longest time that can be drawn; every whole second between them is equally likely."""
+    return mean * (1_000_000 - SPREAD[leg]) // 1_000_000, mean * (1_000_000 + SPREAD[leg]) // 1_000_000
 
 
 def around(u, mean, spread_ppm):
@@ -239,7 +246,7 @@ class Day:
             if draw(seed, "stops", p) * 100 >> 32 >= 10:
                 return None
             start = between(draw(seed, "stopped", p), 7 * HOUR, 15 * HOUR)
-            return p, start, start + between(draw(seed, "stop_length", p), HOUR // 2, 2 * HOUR)
+            return p, start, start + between(draw(seed, "stop_length", p), *STOP_LASTS)
 
         now = make(self.seed)
         if self.later is not None:
@@ -581,35 +588,63 @@ STOP_GUESS = 45 * 60
 TRUCK_CENTS_H, CREW_CENTS_H = 7800, 60000
 
 
+def left_over(now, since, low, high):
+    """When something ends on average that takes `low` to `high`, all equally likely, and has not ended yet."""
+    return since + (low + high) // 2 if now - since < low else max(now, (now + since + high) // 2)
+
+
+def lateness(slack, width):
+    """Expected seconds late with this much slack, if the arrival is up to `width` off either way, all equally likely."""
+    if abs(slack) >= width:
+        return max(0, -slack)
+    return (width - slack) ** 2 // (4 * width)
+
+
 def rolling(game):
     """BL-C3: at each decision, plan every load due in the next hours on expected durations, then start only what must
     start now. Trucks at a site are planned back to the plant where the plan needs them."""
+    return planned(game, False)
+
+
+def punctual(game):
+    """`rolling` with a plan that is right about time. The load that must start first is planned first, not the one that
+    is due first: a far site's load starts long before a near one's that is due earlier. A truck, a batch or a stop that
+    lasts longer than usual is expected to last some time more, and not to end this second. And a load that will only
+    just be in time is charged for the chance that it comes late."""
+    return planned(game, True)
+
+
+def planned(game, wise):
     now, plants, sites, holds = game.now, game.day.plants, game.sites, game.day.holds
-    bay = [now + (STOP_GUESS if game.stopped[p] else 0) for p in range(len(plants))]
+    bay = [now] * len(plants)
+    for p, stopped in enumerate(game.stopped):
+        if stopped:
+            since = max(at for at, what, _, _, _, plant, _ in game.log if what == "stopped" and plant == p)
+            bay[p] = left_over(now, since, *STOP_LASTS) if wise else now + STOP_GUESS
     arriving = {}  # booking: [(expected arrival, expected pour)] of the loads already on their way
     free = []  # (truck, when, plant or None, site) where the truck can next be loaded
     for n in sorted(game.trucks):
         t = game.trucks[n]
-        ends = lambda mean: max(now, t.since + mean)
+        due_end = lambda leg, mean: left_over(now, t.since, *ends(leg, mean)) if wise else max(now, t.since + mean)
         site = sites[t.order].order.site if t.order is not None else None
         if t.phase == "off duty":
             free.append((n, t.on_duty, t.plant, None))
         elif t.phase == "idle":
             free.append((n, now, t.plant, None))
         elif t.phase == "driving back":
-            free.append((n, ends(back_mean(plants[t.plant], site)) + (DISPOSE if t.full else 0), t.plant, None))
+            free.append((n, due_end("back", back_mean(plants[t.plant], site)) + (DISPOSE if t.full else 0), t.plant, None))
         elif t.phase == "disposing":
-            free.append((n, ends(DISPOSE), t.plant, None))
+            free.append((n, max(now, t.since + DISPOSE), t.plant, None))
         elif t.phase in ("washing", "leaving"):
-            free.append((n, ends(WASH) if t.phase == "washing" else now, None, site))
+            free.append((n, due_end("wash", WASH) if t.phase == "washing" else now, None, site))
         elif t.phase == "pouring":
-            free.append((n, ends(pour_mean(t.volume)) + WASH, None, site))
+            free.append((n, due_end("pour", pour_mean(t.volume)) + WASH, None, site))
         else:
             if t.phase == "loading":
-                bay[t.plant] = max(bay[t.plant], ends(BATCH))
+                bay[t.plant] = max(bay[t.plant], due_end("batch", BATCH))
             out = out_mean(plants[t.plant], site)
-            arrives = {"loading": ends(BATCH) + YARD + out, "in the yard": ends(YARD) + out,
-                       "driving out": ends(out), "waiting": now}.get(t.phase)
+            arrives = {"loading": due_end("batch", BATCH) + YARD + out, "in the yard": due_end("yard", YARD) + out,
+                       "driving out": due_end("out", out), "waiting": now}.get(t.phase)
             if arrives is not None:
                 arriving.setdefault(t.order, []).append((arrives, pour_mean(t.volume), n))
     for p, line in enumerate(game.lines):
@@ -624,7 +659,8 @@ def rolling(game):
         at = max(now, s.order.start)
         if s.pouring is not None:
             t = game.trucks[s.pouring]
-            at = max(at, t.since + pour_mean(t.volume))
+            mean = pour_mean(t.volume)
+            at = max(at, left_over(now, t.since, *ends("pour", mean)) if wise else t.since + mean)
         for arrives, pour, n in sorted(arriving.get(b, ())):
             at = max(at, arrives) + pour
             free.append((n, at + WASH, None, s.order.site))
@@ -635,7 +671,8 @@ def rolling(game):
             left -= holds
     actions, going = [], {}
     ways_back = functools.cache(lambda site: [back_mean(plant, site) for plant in plants])
-    for due, b in sorted(want):
+    nearest_out = functools.cache(lambda b: min(out_mean(plant, sites[b].order.site) for plant in plants))
+    for due, b in sorted(want, key=lambda w: (w[0] - nearest_out(w[1]), *w) if wise else w):
         site, best = sites[b].order.site, None
         leads, backs = [BATCH + YARD + out_mean(plant, site) for plant in plants], ways_back(site)
         for i, (n, when, where, last) in enumerate(free):
@@ -643,7 +680,8 @@ def rolling(game):
                 there = when if where is not None else when + ways_back(last)[p]
                 lead = leads[p]
                 start = max(there, bay[p], due - lead - EARLY)
-                late = max(0, start + lead - due)
+                slack = due - start - lead
+                late = lateness(slack, lead // 3) if wise else max(0, -slack)
                 drive = lead + backs[p] + (there - when)
                 cost = drive * TRUCK_CENTS_H + late * CREW_CENTS_H
                 key = cost, -there, n, p
@@ -667,7 +705,7 @@ def rolling(game):
     return actions
 
 
-POLICIES = {"nearest": nearest, "rolling": rolling}
+POLICIES = {"nearest": nearest, "rolling": rolling, "punctual": punctual}
 
 
 def play(day, policy):
@@ -850,13 +888,13 @@ def main(args):
         print(name, f"mean ${sum(total) / n:,.0f} a day, {loads:.1f} loads, {orders:.1f} orders")
         print("  dollars by line:", {k: round(sum(r[0][k] for r in rows) / n / 100) for k in rows[0][0]})
         print("  minutes per load after each event:", {k: round(v / trips / 60, 1) for k, v in spent.items()})
-    a, b = ([sum(by[name][0].values()) / 100 for _, by in days] for name in ("nearest", "rolling"))
-    d = [y - x for x, y in zip(a, b)]
-    mean = sum(d) / n
     var = lambda v: sum((x - sum(v) / n) ** 2 for x in v) / (n - 1)
-    print(f"rolling - nearest: ${mean:,.0f} a day, standard error {(var(d) / n) ** 0.5:,.0f}, sd {var(d) ** 0.5:,.0f};"
-          f" unpaired over paired variance {(var(a) + var(b)) / var(d):.2f};"
-          f" rolling worse on {sum(x < 0 for x in d)} of {n}")
+    for one, other in itertools.pairwise(POLICIES):
+        a, b = ([sum(by[name][0].values()) / 100 for _, by in days] for name in (one, other))
+        d = [y - x for x, y in zip(a, b)]
+        print(f"{other} - {one}: ${sum(d) / n:,.0f} a day, standard error {(var(d) / n) ** 0.5:,.0f},"
+              f" sd {var(d) ** 0.5:,.0f}; unpaired over paired variance {(var(a) + var(b)) / var(d):.2f};"
+              f" {other} worse on {sum(x < 0 for x in d)} of {n}")
 
 
 if __name__ == "__main__":

@@ -30,6 +30,9 @@ pub const MAX_GAP: i64 = 45 * 60;
 /// Seconds between two calls to the dispatcher while it could act.
 pub const SWEEP: i64 = 300;
 
+/// The shortest and the longest time that a plant stays stopped. Every whole second between them is as likely.
+pub(crate) const STOP_LASTS: [i64; 2] = [HOUR / 2, 2 * HOUR];
+
 const OPENS: i64 = 5 * HOUR + HOUR / 2;
 const CLOSES: i64 = 20 * HOUR;
 const PLANTS: [Point; 3] = [Point { x: -13_000, y: -7_500 }, Point { x: 13_000, y: -7_500 }, Point { x: 0, y: 15_000 }];
@@ -460,5 +463,6 @@ fn drawn_stop(seed: u64, plant: usize) -> Option<Stop> {
         return None;
     }
     let start = between(draw(seed, Stream::Stopped, entity, 0), 7 * HOUR, 15 * HOUR);
-    Some(Stop { plant, start, end: start + between(draw(seed, Stream::StopLength, entity, 0), HOUR / 2, 2 * HOUR) })
+    let [low, high] = STOP_LASTS;
+    Some(Stop { plant, start, end: start + between(draw(seed, Stream::StopLength, entity, 0), low, high) })
 }

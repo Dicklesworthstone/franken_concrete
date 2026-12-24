@@ -59,22 +59,21 @@ pub struct Reach {
     pub share: Option<Hundredths>,
 }
 
-/// Plays each of `days` with both dispatchers, and keeps what `keep` takes from the two finished games. `make`
-/// returns fresh dispatchers, so that no day remembers another.
+/// Plays each of `days` with every dispatcher, and keeps what `keep` takes from the finished games. `make` returns
+/// fresh dispatchers, so that no day remembers another.
 ///
 /// # Errors
 ///
-/// The first action that the rules do not allow, from either.
-pub fn each<T>(
+/// The first action that the rules do not allow, from any of them.
+pub fn each<T, const N: usize>(
     days: impl IntoIterator<Item = Day>,
-    [first, second]: [&dyn Fn() -> Box<dyn Dispatcher>; 2],
-    mut keep: impl FnMut([&Game; 2]) -> T,
+    make: [&dyn Fn() -> Box<dyn Dispatcher>; N],
+    mut keep: impl FnMut([&Game; N]) -> T,
 ) -> Result<Vec<T>, Refused> {
     let mut out = Vec::new();
     for day in days {
-        let one = play(day.clone(), first().as_mut())?;
-        let two = play(day, second().as_mut())?;
-        out.push(keep([&one, &two]));
+        let games = make.iter().map(|make| play(day.clone(), make().as_mut())).collect::<Result<Vec<_>, _>>()?;
+        out.push(keep(std::array::from_fn(|who| &games[who])));
     }
     Ok(out)
 }

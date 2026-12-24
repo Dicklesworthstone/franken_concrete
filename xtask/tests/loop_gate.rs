@@ -110,14 +110,21 @@ fn a_profit_above_the_ceiling_and_luck_that_leans_are_named() {
     let (_, said) = run.arith.iter().find(|(name, _)| name == "ceiling").expect("the ceiling is in the record");
     // The numbers that `reference/ceiling.py` gives for these days.
     assert!(said.contains("ceiling 5398127.59,") && said.contains("rolling goes 48.23% of"), "{said}");
+    assert!(said.contains("punctual goes 69.15% of"), "{said}");
 
-    let days = played.expect("both dispatchers keep the rules");
+    let days = played.expect("every dispatcher keeps the rules");
     let mut above = days.clone();
-    above[7].1.0 = 0;
-    assert_eq!(failures(&check_day_ceiling(&printed, &Ok(above))), ["AboveTheCeiling"; 2]);
+    above[7].ceiling = 0;
+    assert_eq!(failures(&check_day_ceiling(&printed, &Ok(above))), ["AboveTheCeiling"; 3]);
     // A constant 200 dollars of bad luck a day, as if every mean were too short. The ceiling rises with it.
-    let leaning = days.iter().map(|(both, (top, luck))| (*both, (top + 240_000, luck.map(|luck| luck + 240_000))));
-    assert_eq!(failures(&check_day_ceiling(&printed, &Ok(leaning.collect()))), ["LuckDoesNotAverageOut"; 2]);
+    let mut leaning = days.clone();
+    for day in &mut leaning {
+        day.ceiling += 240_000;
+        for (_, luck) in &mut day.each {
+            *luck += 240_000;
+        }
+    }
+    assert_eq!(failures(&check_day_ceiling(&printed, &Ok(leaning))), ["LuckDoesNotAverageOut"; 3]);
     let short = days[1..].to_vec();
     assert_eq!(failures(&check_day_ceiling(&printed, &Ok(short))), ["ReportedDaysMissing"]);
     assert_eq!(failures(&check_day_ceiling(&printed, &Err("day 3".to_owned()))), ["ReportedDaysMissing"]);

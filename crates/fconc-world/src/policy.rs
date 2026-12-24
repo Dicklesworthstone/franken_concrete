@@ -1,6 +1,7 @@
-//! Dispatchers: the nearest-plant floor (BL-C0) and the rolling repair controller (BL-C3) of plan §27.11.
+//! Dispatchers: the nearest-plant floor (BL-C0), the rolling repair controller (BL-C3) of plan §27.11, and the same
+//! controller with a plan that is right about time (§44.22).
 
-use crate::day::{BATCH, DISPOSE, Day, HOUR, Plant, Point, WASH, YARD, pour_mean};
+use crate::day::{BATCH, DISPOSE, Day, HOUR, Leg, Plant, Point, STOP_LASTS, WASH, YARD, pour_mean};
 use crate::play::{Action, Game, Phase, Refused, Seen, Truck};
 use crate::score::{CREW_HOUR, TRUCK_HOUR};
 use std::collections::BTreeMap;
@@ -10,6 +11,16 @@ pub trait Dispatcher {
     /// Chooses actions from what has been revealed. An empty list waits.
     fn decide(&mut self, seen: Seen<'_>) -> Vec<Action>;
 }
+
+/// Makes a dispatcher that remembers nothing yet.
+pub type Make = fn() -> Box<dyn Dispatcher>;
+
+/// The built-in dispatchers, by the names that `fconc gym` knows them by.
+pub const BUILT_IN: [(&str, Make); 3] = [
+    ("nearest", || Box::new(Nearest)),
+    ("rolling", || Box::new(Rolling::default())),
+    ("punctual", || Box::new(Punctual::default())),
+];
 
 /// Plays a whole day.
 ///
@@ -84,6 +95,71 @@ impl Default for Rolling {
     }
 }
 
+/// [`Rolling`] with a plan that is right about time.
+///
+/// The load that must start first is planned first, not the one that is due first: a far site's load starts long before
+/// a near one's that is due earlier. A truck, a batch or a stop that lasts longer than usual is expected to last some
+/// time more, and not to end this second. And a load that will only just be in time is charged for the chance that it
+/// comes late.
+#[derive(Clone, Copy, Debug)]
+pub struct Punctual {
+    /// Seconds ahead that it plans.
+    pub look: i64,
+    /// Seconds by which it wants a truck at the site before it is needed.
+    pub early: i64,
+}
+
+impl Default for Punctual {
+    fn default() -> Self {
+        Self { look: 3 * HOUR, early: 6 * 60 }
+    }
+}
+
+/// When something ends on average that takes `low` to `high`, all equally likely, and has not ended yet.
+fn left_over(now: i64, since: i64, [low, high]: [i64; 2]) -> i64 {
+    if now - since < low { since + (low + high) / 2 } else { now.max((now + since + high) / 2) }
+}
+
+/// Expected seconds late with this much slack, if the arrival is up to `width` off either way, all equally likely.
+fn lateness(slack: i64, width: i64) -> i64 {
+    if slack.abs() >= width { (-slack).max(0) } else { (width - slack).pow(2) / (4 * width) }
+}
+
+/// What a plan expects of the times that nobody knows yet.
+#[derive(Clone, Copy)]
+enum Guess {
+    /// Every phase takes its mean, what is overdue ends now, and a stopped plant loads again after these seconds.
+    Means(i64),
+    /// What is left on average of anything that has not ended, and the chance that a load comes late.
+    Odds,
+}
+
+impl Guess {
+    /// When a phase ends.
+    fn end(self, now: i64, since: i64, leg: Leg, mean: i64) -> i64 {
+        match self {
+            Self::Means(_) => now.max(since + mean),
+            Self::Odds => left_over(now, since, leg.ends(mean)),
+        }
+    }
+
+    /// When a plant loads again that stopped at `since`.
+    fn resumes(self, now: i64, since: i64) -> i64 {
+        match self {
+            Self::Means(stop) => now + stop,
+            Self::Odds => left_over(now, since, STOP_LASTS),
+        }
+    }
+
+    /// Seconds late to charge a load for that has `slack` seconds left after a trip of `lead`.
+    fn late(self, slack: i64, lead: i64) -> i64 {
+        match self {
+            Self::Means(_) => (-slack).max(0),
+            Self::Odds => lateness(slack, lead / 3),
+        }
+    }
+}
+
 #[derive(Clone, Copy)]
 enum Place {
     Plant(usize),
@@ -111,12 +187,13 @@ struct Plan {
 }
 
 impl Plan {
-    fn new(seen: Seen<'_>, stop: i64) -> Self {
+    fn new(seen: Seen<'_>, guess: Guess) -> Self {
         let (now, plants) = (seen.now(), seen.plants());
-        let bay = (0..plants.len()).map(|plant| if seen.stopped(plant) { now + stop } else { now }).collect();
+        let free = |plant| seen.stopped_since(plant).map_or(now, |since| guess.resumes(now, since));
+        let bay = (0..plants.len()).map(free).collect();
         let mut plan = Self { bay, arriving: BTreeMap::new(), free: Vec::new() };
         for (number, truck) in seen.trucks().iter().enumerate() {
-            plan.add(now, plants, number, truck, seen.site_of(truck));
+            plan.add(guess, now, plants, (number, truck), seen.site_of(truck));
         }
         for (plant, at_plant) in plants.iter().enumerate() {
             for number in seen.line(plant) {
@@ -131,8 +208,8 @@ impl Plan {
         plan
     }
 
-    fn add(&mut self, now: i64, plants: &[Plant], number: usize, truck: &Truck, site: Option<Point>) {
-        let ends = |mean: i64| now.max(truck.since + mean);
+    fn add(&mut self, guess: Guess, now: i64, plants: &[Plant], (number, truck): (usize, &Truck), site: Option<Point>) {
+        let ends = |leg: Leg, mean: i64| guess.end(now, truck.since, leg, mean);
         let mut free = |when, place| self.free.push(Free { truck: number, when, place });
         let here = Place::Plant(truck.plant);
         let (Some(load), Some(site)) = (truck.load, site) else {
@@ -146,19 +223,22 @@ impl Plan {
             Phase::Idle => return free(now, here),
             Phase::DrivingBack => {
                 let emptying = if truck.full { DISPOSE } else { 0 };
-                return free(ends(plant.back_mean(site)) + emptying, here);
+                return free(ends(Leg::Back, plant.back_mean(site)) + emptying, here);
             }
-            Phase::Disposing => return free(ends(DISPOSE), here),
-            Phase::Washing => return free(ends(WASH), Place::Site(site)),
+            Phase::Disposing => return free(now.max(truck.since + DISPOSE), here),
+            Phase::Washing => return free(ends(Leg::Wash, WASH), Place::Site(site)),
             Phase::Leaving => return free(now, Place::Site(site)),
-            Phase::Pouring => return free(ends(pour_mean(load.volume)) + WASH, Place::Site(site)),
+            Phase::Pouring => {
+                return free(ends(Leg::Pour, pour_mean(load.volume)) + WASH, Place::Site(site));
+            }
             Phase::InLine => return, // the line is added after the trucks
             Phase::Loading => {
-                self.bay[truck.plant] = self.bay[truck.plant].max(ends(BATCH));
-                ends(BATCH) + YARD + out
+                let loaded = ends(Leg::Batch, BATCH);
+                self.bay[truck.plant] = self.bay[truck.plant].max(loaded);
+                loaded + YARD + out
             }
-            Phase::InTheYard => ends(YARD) + out,
-            Phase::DrivingOut => ends(out),
+            Phase::InTheYard => ends(Leg::Yard, YARD) + out,
+            Phase::DrivingOut => ends(Leg::Out, out),
             Phase::Waiting => now,
         };
         self.arriving.entry(load.order).or_default().push((arrives, pour_mean(load.volume), number));
@@ -166,12 +246,13 @@ impl Plan {
 
     /// The loads still to send that are due by `until`, as (when the site needs it, order). It also adds the trucks
     /// that come free after the pours they are on their way to.
-    fn wants(&mut self, seen: Seen<'_>, until: i64) -> Vec<(i64, usize)> {
+    fn wants(&mut self, seen: Seen<'_>, guess: Guess, until: i64) -> Vec<(i64, usize)> {
         let mut wants = Vec::new();
         for (number, order) in seen.orders() {
             let mut at = seen.now().max(order.start);
             if let Some(truck) = order.pouring.map(|truck| &seen.trucks()[truck]) {
-                at = at.max(truck.since + truck.load.map_or(0, |load| pour_mean(load.volume)));
+                let mean = truck.load.map_or(0, |load| pour_mean(load.volume));
+                at = at.max(guess.end(seen.now(), truck.since, Leg::Pour, mean));
             }
             let mut coming = self.arriving.remove(&number).unwrap_or_default();
             coming.sort_unstable();
@@ -186,68 +267,86 @@ impl Plan {
                 left -= seen.holds();
             }
         }
-        wants.sort_unstable();
+        match guess {
+            Guess::Means(_) => wants.sort_unstable(),
+            Guess::Odds => wants.sort_by_cached_key(|(due, order)| {
+                let site = seen.orders().find(|(number, _)| number == order).map(|(_, order)| order.site);
+                let out = site.and_then(|site| seen.plants().iter().map(|plant| plant.out_mean(site)).min());
+                (due - out.unwrap_or(0), *due, *order)
+            }),
+        }
         wants
     }
 }
 
 impl Dispatcher for Rolling {
     fn decide(&mut self, seen: Seen<'_>) -> Vec<Action> {
-        let (now, plants) = (seen.now(), seen.plants());
-        let mut plan = Plan::new(seen, self.stop);
-        let wants = plan.wants(seen, now + self.look);
-        let sites: BTreeMap<usize, Point> = seen.orders().map(|(number, order)| (number, order.site)).collect();
-        // The way back to each plant from where a truck comes free, looked up once.
-        let ways = |place: Place| match place {
-            Place::Plant(_) => Vec::new(),
-            Place::Site(site) => plants.iter().map(|plant| plant.back_mean(site)).collect(),
-        };
-        let mut back_from: Vec<Vec<i64>> = plan.free.iter().map(|free| ways(free.place)).collect();
-        let (mut actions, mut going) = (Vec::new(), BTreeMap::new());
-        for (due, order) in wants {
-            let site = sites[&order];
-            let legs: Vec<_> = plants.iter().map(|plant| (plant.out_mean(site), plant.back_mean(site))).collect();
-            let mut best: Option<(Key, usize, i64, i64)> = None;
-            for (at, free) in plan.free.iter().enumerate() {
-                let choices = match free.place {
-                    Place::Plant(plant) => plant..plant + 1,
-                    Place::Site(_) => 0..plants.len(),
-                };
-                for plant in choices {
-                    let there = match free.place {
-                        Place::Plant(_) => free.when,
-                        Place::Site(_) => free.when + back_from[at][plant],
-                    };
-                    let (out, back) = legs[plant];
-                    let lead = BATCH + YARD + out;
-                    let start = there.max(plan.bay[plant]).max(due - lead - self.early);
-                    let late = (start + lead - due).max(0);
-                    let drive = lead + back + there - free.when;
-                    let key = (drive * TRUCK_HOUR + late * CREW_HOUR, -there, free.truck, plant);
-                    if best.as_ref().is_none_or(|(least, ..)| key < *least) {
-                        best = Some((key, at, start, lead));
-                    }
-                }
-            }
-            let Some(((_, _, truck, plant), at, start, lead)) = best else { break };
-            match seen.trucks()[truck].phase {
-                Phase::Idle if start <= now && now < seen.closes() => actions.push(Action::Load { truck, order }),
-                Phase::Leaving => {
-                    going.entry(truck).or_insert(plant);
-                }
-                _ => {}
-            }
-            plan.bay[plant] = start + BATCH; // `start` is never before the bay is free
-            let washed = due.max(start + lead) + pour_mean(seen.holds()) + WASH;
-            plan.free[at] = Free { truck, when: washed, place: Place::Site(site) };
-            back_from[at] = ways(plan.free[at].place);
-        }
-        for (truck, state) in seen.trucks().iter().enumerate() {
-            if state.phase == Phase::Leaving {
-                let home = seen.site_of(state).map_or(state.plant, |site| nearest_plant(plants, site));
-                actions.push(Action::Return { truck, plant: going.get(&truck).copied().unwrap_or(home) });
-            }
-        }
-        actions
+        planned(seen, Guess::Means(self.stop), self.look, self.early)
     }
+}
+
+impl Dispatcher for Punctual {
+    fn decide(&mut self, seen: Seen<'_>) -> Vec<Action> {
+        planned(seen, Guess::Odds, self.look, self.early)
+    }
+}
+
+/// Plans every load due in the next `look` seconds and returns what must start now.
+fn planned(seen: Seen<'_>, guess: Guess, look: i64, early: i64) -> Vec<Action> {
+    let (now, plants) = (seen.now(), seen.plants());
+    let mut plan = Plan::new(seen, guess);
+    let wants = plan.wants(seen, guess, now + look);
+    let sites: BTreeMap<usize, Point> = seen.orders().map(|(number, order)| (number, order.site)).collect();
+    // The way back to each plant from where a truck comes free, looked up once.
+    let ways = |place: Place| match place {
+        Place::Plant(_) => Vec::new(),
+        Place::Site(site) => plants.iter().map(|plant| plant.back_mean(site)).collect(),
+    };
+    let mut back_from: Vec<Vec<i64>> = plan.free.iter().map(|free| ways(free.place)).collect();
+    let (mut actions, mut going) = (Vec::new(), BTreeMap::new());
+    for (due, order) in wants {
+        let site = sites[&order];
+        let legs: Vec<_> = plants.iter().map(|plant| (plant.out_mean(site), plant.back_mean(site))).collect();
+        let mut best: Option<(Key, usize, i64, i64)> = None;
+        for (at, free) in plan.free.iter().enumerate() {
+            let choices = match free.place {
+                Place::Plant(plant) => plant..plant + 1,
+                Place::Site(_) => 0..plants.len(),
+            };
+            for plant in choices {
+                let there = match free.place {
+                    Place::Plant(_) => free.when,
+                    Place::Site(_) => free.when + back_from[at][plant],
+                };
+                let (out, back) = legs[plant];
+                let lead = BATCH + YARD + out;
+                let start = there.max(plan.bay[plant]).max(due - lead - early);
+                let late = guess.late(due - start - lead, lead);
+                let drive = lead + back + there - free.when;
+                let key = (drive * TRUCK_HOUR + late * CREW_HOUR, -there, free.truck, plant);
+                if best.as_ref().is_none_or(|(least, ..)| key < *least) {
+                    best = Some((key, at, start, lead));
+                }
+            }
+        }
+        let Some(((_, _, truck, plant), at, start, lead)) = best else { break };
+        match seen.trucks()[truck].phase {
+            Phase::Idle if start <= now && now < seen.closes() => actions.push(Action::Load { truck, order }),
+            Phase::Leaving => {
+                going.entry(truck).or_insert(plant);
+            }
+            _ => {}
+        }
+        plan.bay[plant] = start + BATCH; // `start` is never before the bay is free
+        let washed = due.max(start + lead) + pour_mean(seen.holds()) + WASH;
+        plan.free[at] = Free { truck, when: washed, place: Place::Site(site) };
+        back_from[at] = ways(plan.free[at].place);
+    }
+    for (truck, state) in seen.trucks().iter().enumerate() {
+        if state.phase == Phase::Leaving {
+            let home = seen.site_of(state).map_or(state.plant, |site| nearest_plant(plants, site));
+            actions.push(Action::Return { truck, plant: going.get(&truck).copied().unwrap_or(home) });
+        }
+    }
+    actions
 }

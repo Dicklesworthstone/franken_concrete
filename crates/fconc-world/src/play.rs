@@ -361,6 +361,13 @@ impl<'a> Seen<'a> {
         self.0.stopped[plant]
     }
 
+    /// Since when a plant has loaded nothing, if it has stopped.
+    #[must_use]
+    pub fn stopped_since(self, plant: usize) -> Option<i64> {
+        let stop = |event: &&Event| event.what == What::Stopped && event.plant == Some(plant);
+        self.0.stopped[plant].then(|| self.0.log.iter().rev().find(stop).map_or(self.0.now, |event| event.at))
+    }
+
     /// The trucks waiting for a plant's bay, first in line first.
     pub fn line(self, plant: usize) -> impl Iterator<Item = usize> + 'a {
         self.0.lines[plant].iter().copied()

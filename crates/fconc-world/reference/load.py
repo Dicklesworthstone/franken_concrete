@@ -2,8 +2,8 @@
 """What happens to the concrete of each load of a day, from the loading bay to discharge: the reference for
 `fconc-world`'s `load` module (plan §44.24, BD-110).
 
-    python3 -I load.py show SEED [nearest|rolling] [SETTING...]      one day: a table, one row per load
-    python3 -I load.py lines SEED [nearest|rolling] [SETTING...]     every ticket and reading, for tests/loads.rs
+    python3 -I load.py show SEED [POLICY] [SETTING...]               one day: a table, one row per load
+    python3 -I load.py lines SEED [POLICY] [SETTING...]              every ticket and reading, for tests/loads.rs
     python3 -I load.py digests FIRST COUNT [SETTING...]              one line per day and policy, for tests/loads.rs
     python3 -I load.py test ...                                      any of these, on days whose sites test the slump
 
