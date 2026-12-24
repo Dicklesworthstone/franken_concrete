@@ -10,7 +10,7 @@ const GROUPS: [name: string, chapter: string, clusters: string[]][] = [
   ["Strength and mixes", "strength", ["quality", "mix", "maturity"]],
   ["Kiln", "kiln", ["rawmix", "kiln"]],
   ["Market and forecasts", "market", ["market", "twin", "forecast"]],
-  ["Records and money", "proof", ["ledger", "econ", "evidence", "sources", "envelope", "time"]],
+  ["Records and money", "proof", ["ledger", "econ", "evidence", "sources", "mirror", "envelope", "time"]],
   ["Finding your way", "dispatch", ["root", "refusal"]],
 ];
 /** A journal on a real disk, or the socket of a program on the same machine. A browser tab has neither. */
