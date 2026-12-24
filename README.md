@@ -1665,6 +1665,23 @@ worked out, not that the inputs are true, and a wrong method gives the same byte
 the Rust. It made the first hundred in `fixtures/certificates/registered.jsonl` from answers that the program had given
 on a server; `xtask check-certificates` replays them all.
 
+## Rehearse a release
+
+Nothing has been released yet. `release/dsr/` describes how [dsr](https://github.com/Dicklesworthstone/doodlestein_self_releaser)
+would build `fconc` and `fconc-verify` for Linux and for Macs with Apple's chips. The first command below asks `dsr` what
+it would do, in a temporary folder with settings of its own; it builds and publishes nothing. The second reads what
+`tools/head_green.py` brought back and names every gate that still stands between that commit and a release.
+
+```bash
+python3 -I tools/release.py plan
+python3 -I tools/release.py qualify "target/head-green/$(git rev-parse HEAD)/head-green-out"
+# A file, its .minisig and the public key of whoever should have signed it. No network:
+cargo run --locked -p fconc-verify -- signature fixtures/release/test-key.pub fixtures/release/signed.txt.minisig fixtures/release/signed.txt
+```
+
+`qualify` writes a receipt only if every gate in force has a passing record of that commit. A second receipt binds each
+built file to the same commit, toolchain, dependencies and machine type, and `fconc-verify release` compares the two.
+
 ## Preserve and recover a local ledger
 
 The `fconc-ledger::durable` backend stores the existing canonical journal and content-addressed bodies on disk.

@@ -8,7 +8,9 @@
 //! - A released file against its DSR qualification and release receipts (`GATE-REL-DSR-01` parts c/d/e): the file's
 //!   SHA-256 (222), the current milestone's gates (527), equal bindings (528), the revocation list (526), and
 //!   non-gating `FMT-PROV-1` provenance records.
+//! - The Minisign signature of any file, with a public key that the caller trusts (526).
 
+pub mod minisign;
 pub mod release;
 
 use fconc_core::blake3::ContentHash;

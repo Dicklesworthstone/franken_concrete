@@ -1,0 +1,1 @@
+A file that the real minisign signed with a key made for this test. The secret half is gone.

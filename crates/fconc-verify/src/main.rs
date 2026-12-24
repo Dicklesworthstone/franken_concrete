@@ -4,8 +4,10 @@ mod economic;
 
 use fconc_core::blake3::ContentHash;
 use fconc_core::gaterec::json::Json;
+use fconc_core::refusal::RefusalCode;
 use fconc_ledger::conservation::persistence::verify_store;
 use fconc_ledger::journal::{CellId, Checkpoint};
+use fconc_verify::minisign::PublicKey;
 use fconc_verify::release::{QualificationReceipt, ReleaseReceipt, verify_release_binding};
 use fconc_verify::{VerifyError, verify_envelope_str, verify_gate_record, verify_ledger_store};
 use std::collections::BTreeSet;
@@ -103,6 +105,23 @@ fn run(args: &[String]) -> Result<Json, VerifyError> {
                 ("digest", Json::str(&verified.digest().to_hex())),
             ]))
         }
+        ["signature", key_path, signature_path, file_path] => {
+            let bytes = |path: &str| std::fs::read(path).map_err(|e| VerifyError::io(format!("read {path}: {e}")));
+            // Nobody signs the first comment. A byte in it that is not UTF-8 changes nothing.
+            let text = |path: &str| bytes(path).map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
+            let key = PublicKey::read(&text(key_path)?).map_err(|why| VerifyError::failed(format!("{key_path}: {why}")))?;
+            let signature = text(signature_path)?;
+            let file = bytes(file_path)?;
+            let comment = key
+                .verify(&signature, &file)
+                .map_err(|why| VerifyError::refused(RefusalCode::WorkflowOrForeignRelease, format!("{signature_path}: {why}")))?;
+            Ok(Json::obj(vec![
+                ("verified", Json::Bool(true)),
+                ("kind", Json::str("signature")),
+                ("key", Json::Str(key.number())),
+                ("trusted_comment", Json::Str(comment)),
+            ]))
+        }
         ["release", qual_path, rel_path, artifact_path, rest @ ..] => {
             let q_raw = std::fs::read_to_string(qual_path).map_err(|e| VerifyError::io(format!("read {qual_path}: {e}")))?;
             let r_raw = std::fs::read_to_string(rel_path).map_err(|e| VerifyError::io(format!("read {rel_path}: {e}")))?;
@@ -162,7 +181,7 @@ fn run(args: &[String]) -> Result<Json, VerifyError> {
         _ => Err(VerifyError {
             refusal: None,
             exit: 2,
-            detail: "usage: fconc-verify <ledger PATH | conserved PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT] | economic PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT] | envelope PATH | gaterec RECORD LOG | release QUAL REL FILE [--revocations FILE] [EXTRA_GATE...]>".to_owned(),
+            detail: "usage: fconc-verify <ledger PATH | conserved PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT] | economic PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT] | envelope PATH | gaterec RECORD LOG | release QUAL REL FILE [--revocations FILE] [EXTRA_GATE...] | signature KEY SIGNATURE FILE>".to_owned(),
         }),
     }
 }

@@ -280,6 +280,8 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
     `BadEnvelopeAccepted`. The verifier must admit the unmodified flags (`EncodedFlagsRefused`), so one that refuses
     everything fails, and an empty envelope list fails `EnvelopeUnreadable`. No envelope decoder exists yet, so
     whole-envelope refusal is not tested.
+    `check-rel-dsr` (GATE-REL-DSR-01) looks only for workflow files and for the verifier's receipts. The rehearsal with
+    `dsr` is `python3 -I tools/release.py plan`, because the workers have no `dsr`.
 25. **GATE-LEDGER-01, certificates** (`check-certificates`, outside `check-all`) runs the real `fconc`. It replays the
     registered certificates, at least 100 different commands, and requires the same bytes. It certifies each example of
     the registry whose command can have a certificate, and a second process replays it. Five planted breaks must be

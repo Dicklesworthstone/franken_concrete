@@ -131,6 +131,14 @@ class Description(unittest.TestCase):
         for name in plan["include_files"]:
             self.assertTrue((ROOT / name).is_file(), name)
 
+    def test_the_required_checks_run_every_gate_and_then_ask_for_each_record(self):
+        text = (ROOT / "release/dsr/repos.yaml").read_text()
+        _, after = text.split("    required_checks:\n")
+        checks = [line.strip()[2:] for line in after.splitlines() if line.strip().startswith("- ")]
+        self.assertEqual([check.split()[2:4] for check in checks],
+                         [["tools/head_green.py", "--commit"], ["tools/release.py", "qualify"]])
+        self.assertNotIn("checks:\n", after)
+
     def test_a_dry_run_that_differs_is_seen(self):
         recipe = {"target_triples": {"linux/amd64": "x86_64-unknown-linux-gnu"}, "env": {"A": "1"},
                   "cross_compile": {"linux/amd64": {"build_cmd": "cargo build", "env": {"B": "2"}}},

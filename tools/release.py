@@ -154,8 +154,12 @@ class Dsr:
                "DSR_QUALITY_LOG_DIR": folder / "quality", "NO_COLOR": "1"}
         env = {k: v for k, v in os.environ.items() if not k.startswith(("DSR_", "ACT_", "SIGNING_"))}
         env |= {k: str(v) for k, v in own.items()}
-        done = subprocess.run(["dsr", "--json", *words], cwd=self.clone, env=env, capture_output=True, text=True,
-                              timeout=300)
+        # On a busy machine `dsr` needs minutes to look through the clone.
+        try:
+            done = subprocess.run(["dsr", "--json", *words], cwd=self.clone, env=env, capture_output=True, text=True,
+                                  timeout=1800)
+        except subprocess.TimeoutExpired:
+            raise SystemExit(f"release: dsr {words[0]} did not end within half an hour, so nothing is known") from None
         try:
             return done.returncode, json.loads(done.stdout)["details"]
         except (json.JSONDecodeError, KeyError):

@@ -51,6 +51,30 @@ fn passed(gates: &BTreeSet<String>) -> String {
     receipt(("passed_gates", Json::Arr(gates.iter().map(|gate| Json::str(gate)).collect())))
 }
 
+/// A file that the real `minisign` signed, with the key of that signature and with another one.
+#[test]
+fn a_signature_is_checked_with_the_key_that_the_caller_names() {
+    let fixture = |name: &str| format!("{}/../../fixtures/release/{name}", env!("CARGO_MANIFEST_DIR"));
+    let (key, other) = (fixture("test-key.pub"), fixture("other-key.pub"));
+    let (signature, file) = (fixture("signed.txt.minisig"), fixture("signed.txt"));
+    let good = run(&["signature", &key, &signature, &file], 0);
+    assert_eq!(good.get("key"), Some(&Json::str("0E537D3C91E46F25")));
+    assert_eq!(good.get("trusted_comment"), Some(&Json::str("fconc test signature")));
+    for (key, signature, file) in [
+        (&other, &signature, &file),
+        (&key, &signature, &other),
+        (&key, &fixture("legacy.minisig"), &file),
+        (&key, &file, &file),
+    ] {
+        let refused = run(&["signature", key, signature, file], 8);
+        assert_eq!(refused.get("refusal"), Some(&Json::str("FCONC-REF-526")));
+    }
+    // A key that cannot be read is no foreign release, an absent file is no verdict, and three names are needed.
+    assert_eq!(run(&["signature", &signature, &signature, &file], 8).get("refusal"), Some(&Json::Null));
+    run(&["signature", &key, &signature, &fixture("absent")], 5);
+    run(&["signature", &key, &signature], 2);
+}
+
 #[test]
 fn release_hashes_the_file_and_needs_every_gate_of_the_milestone() {
     let dir = Directory(std::env::temp_dir().join(format!("fconc-release-verify-{}", std::process::id())));

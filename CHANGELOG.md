@@ -1871,6 +1871,9 @@ smaller orders, in 10-yard trucks: the better dispatcher stays ahead, by $11,167
   its arithmetic and the digest of the answer. `fconc replay` runs it again and refuses unless every byte is the same.
   `xtask check-certificates` replays 100 registered ones. A Python program with its own BLAKE3 made them from answers
   that the compiled program gave at `e9743d0`. No ARM machine is up, so the replay on a second machine type is open.
+- `tools/release.py plan` rehearses a release with `dsr`: it builds nothing, and planted contradictions must be refused.
+  `qualify` turns a complete run into a receipt, or names the gates that are missing; the run of `e9743d0` lacked 16 of
+  75. `fconc-verify signature` checks a Minisign signature offline, with hash functions and a curve of its own.
 - `tools/one_point.py` puts one small mistake at a time into the code behind the integrity gates, 59 drawn at random, and
   counts those that no test notices (BD-101). It has not run on a worker yet.
 - `fconc ledger audit` tells where a kiln's carbon ends up, and which CO₂ came from limestone, fossil fuel or biomass, if

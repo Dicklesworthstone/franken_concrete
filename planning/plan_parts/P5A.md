@@ -469,6 +469,11 @@ pub struct SubstrateBlock { pub runtime_id: String,          // the one asupersy
     planted toolchain swap fails with 528.
   - (e) A signed test artifact verifies offline with `fconc-verify` and with `dsr release verify`.
   - (f) 0 files under `.github/workflows/`.
+  - **Built** (`tools/release.py`, `release/dsr/`): `plan` does (a), (b) and (c) with the owner's `dsr`, on a clean clone
+    and with settings of its own; it runs where `dsr` is installed, so not on a worker. The required checks are one
+    complete run and `qualify`, which needs a passing record of that commit from every gate in force. `receipt` binds a
+    built file for (d); toolchain and profile digests name the machine type, so each type needs its own qualification.
+    `fconc-verify signature` checks Minisign's signature for (e). Not done: a release, and `dsr release verify` on one.
 - **BET-B1-1 (H-FSQL-GIT).** fsqlite git `5a171382` plus registry `=0.7.0` give one id. Falsifier:
   `cargo tree -i asupersync -e normal` per target shows two ids, or the scratch build fails. Tested once in M0
   Week 1; an `rch` scratch build is evidence for the bet, and the qualification record is DSR's (ADR-SUB-13).
