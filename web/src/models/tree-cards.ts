@@ -1,10 +1,11 @@
 /**
  * Trees for a whole neighbourhood. The modelled trees are photographed from eight sides and four heights, and thousands of
  * them are then drawn as those pictures: each turns the one to the camera that it would show, takes the light of the scene
- * as a round crown does, and throws the shadow of the picture that the sun sees.
+ * as a round crown does, and throws the shadow of the picture that the sun sees. A second picture has how far each leaf
+ * stands out towards the camera, so that the parts of a crown shade one another as those of the model do.
  */
 import * as THREE from "three";
-import { makeTree, prepareTrees, type Species } from "./trees";
+import { makeTree, prepareTrees, SPECIES, THROUGH, type Species } from "./trees";
 
 /** One tree of a wood: where its foot is, how high it is and how far its crown reaches, m, and which picture book it is from. */
 export interface Card {
@@ -40,8 +41,12 @@ const ACROSS = 2;
 /** The pictures are this much brighter than the trees are, or eight bits would not hold the dark of the leaves. */
 const BRIGHT = 4;
 const deg = Math.PI / 180;
+/** Where three.js adds a light. */
+const DIRECT = "RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );";
 
 export async function pictureBook(renderer: THREE.WebGLRenderer, kinds: { species: Species; seed: number }[], tile: number, pause: () => Promise<void>): Promise<Book> {
+  /** On a phone the pictures are half as large, and leaves are looked for in two places on the way to the sun and not in three. */
+  const steps = tile < 100 ? 2 : 3;
   await Promise.all(kinds.map(({ species, seed }) => prepareTrees([species], { variants: 1, seed, lod: "mid" })));
   const down = Math.ceil(kinds.length / ACROSS);
   const target = new THREE.WebGLRenderTarget(tile * SIDES * ACROSS, tile * RISES.length * down, {
@@ -50,7 +55,24 @@ export async function pictureBook(renderer: THREE.WebGLRenderer, kinds: { specie
     minFilter: THREE.LinearMipmapLinearFilter,
     anisotropy: 4,
   });
-  target.scissorTest = true;
+  const relief = new THREE.WebGLRenderTarget(target.width, target.height, {
+    samples: 4,
+    format: THREE.RedFormat,
+    generateMipmaps: true,
+    minFilter: THREE.LinearMipmapLinearFilter,
+  });
+  /** The same tree in greys: white is `half` nearer than its stem, and black as much farther off. */
+  const greys = new Map<THREE.Material, THREE.MeshDepthMaterial>();
+  const grey = (own: THREE.Material) => {
+    let m = greys.get(own);
+    if (!m) {
+      greys.set(own, (m = (own as THREE.MeshDepthMaterial).clone()));
+      m.depthPacking = THREE.BasicDepthPacking;
+      m.onBeforeCompile = own.onBeforeCompile;
+      m.customProgramCacheKey = () => `${own.customProgramCacheKey()}-grey`;
+    }
+    return m;
+  };
   const light = new THREE.AmbientLight("#fff", BRIGHT * Math.PI);
   /** Of each kind: half the side of its pictures, the height of their middle, and the tree's own height and crown. */
   const about: { half: number; middle: number; height: number; crown: number }[] = [];
@@ -58,7 +80,10 @@ export async function pictureBook(renderer: THREE.WebGLRenderer, kinds: { specie
     await pause();
     const tree = makeTree(species, { seed, lod: "mid" });
     const box = new THREE.Box3();
+    /** What each part is drawn with in a shadow. */
+    const flat = new Map<unknown, THREE.Material>();
     tree.group.traverse((o) => {
+      if (o instanceof THREE.Mesh) flat.set(o.material, o.customDepthMaterial!);
       if (o instanceof THREE.InstancedMesh && o.visible) box.union(new THREE.Box3().setFromBufferAttribute(o.geometry.getAttribute("position") as THREE.BufferAttribute).applyMatrix4(new THREE.Matrix4().fromArray(o.instanceMatrix.array)));
     });
     const height = box.max.y;
@@ -79,32 +104,43 @@ export async function pictureBook(renderer: THREE.WebGLRenderer, kinds: { specie
         scene.add(turned);
       }
     }
-    const camera = new THREE.OrthographicCamera(0, 2 * half * SIDES, 2 * half * RISES.length, 0, 1, half * 1000);
-    camera.position.z = half * 500;
     const [x, y] = [(k % ACROSS) * SIDES * tile, Math.floor(k / ACROSS) * RISES.length * tile];
-    target.viewport.set(x, y, SIDES * tile, RISES.length * tile);
-    target.scissor.copy(target.viewport);
     const was = { target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), color: renderer.getClearColor(new THREE.Color()), auto: renderer.autoClear };
-    // Edges fade into the green of leaves in the shade.
-    renderer.setClearColor(new THREE.Color(0.1, 0.13, 0.055), 0);
+    renderer.setClearColor("#000", 0);
     renderer.autoClear = true;
-    renderer.setRenderTarget(target);
-    renderer.clear();
-    renderer.render(scene, camera);
+    for (const to of [target, relief]) {
+      const camera = new THREE.OrthographicCamera(0, 2 * half * SIDES, 2 * half * RISES.length, 0, half, half * 3);
+      camera.position.z = half * 2;
+      to.scissorTest = true;
+      to.viewport.set(x, y, SIDES * tile, RISES.length * tile);
+      to.scissor.copy(to.viewport);
+      renderer.setRenderTarget(to);
+      renderer.clear();
+      renderer.render(scene, camera);
+      scene.traverse((o) => {
+        const own = o instanceof THREE.Mesh && flat.get(o.material);
+        if (own) o.material = grey(own);
+      });
+    }
     renderer.setRenderTarget(was.target);
     renderer.setClearColor(was.color, was.alpha);
     renderer.autoClear = was.auto;
     tree.dispose();
   }
 
+  for (const m of greys.values()) m.dispose();
+
   const uniforms = {
     uBook: { value: target.texture },
+    uRelief: { value: relief.texture },
+    /** The light that comes through its leaves, and 1 where needles stand so close that they shade one another at once. */
+    uLeaf: { value: kinds.map(({ species }) => new THREE.Vector4(...new THREE.Color(SPECIES[species].through).toArray(), SPECIES[species].conifer ? 1 : 0)) },
     uAbout: { value: about.map((a) => new THREE.Vector4(a.half, a.middle, a.height, a.crown)) },
   };
   const HEAD = `
 attribute vec4 aPlace; attribute vec4 aSize; attribute vec3 aTint;
-uniform vec4 uAbout[${kinds.length}]; uniform float uRise;
-varying vec2 vCorner; varying vec3 vTint; varying vec3 vRight, vUp, vBack;
+uniform vec4 uAbout[${kinds.length}]; uniform vec4 uLeaf[${kinds.length}]; uniform float uRise;
+varying vec2 vCorner; varying vec3 vTint; varying vec4 vThrough; varying vec3 vRight, vUp, vBack;
 flat varying vec4 vSides; flat varying vec3 vBook;`;
   // In the shadow's picture the camera is the sun, which stands equally far from everything.
   const BODY = `
@@ -126,17 +162,54 @@ float a = mod((atan(back.x, back.z) - aPlace.w) / ${(2 * Math.PI).toFixed(7)} * 
 // Between two pictures one quickly takes over from the other: half of each would be a blur.
 vSides = vec4(floor(a), mod(floor(a) + 1.0, ${SIDES.toFixed(1)}), floor(min(e, ${(RISES.length - 1.001).toFixed(3)})), smoothstep(0.35, 0.65, fract(a)));
 vBook = vec3(mod(aSize.z, ${ACROSS.toFixed(1)}) * ${SIDES.toFixed(1)}, floor(aSize.z / ${ACROSS.toFixed(1)}) * ${RISES.length.toFixed(1)}, smoothstep(0.3, 0.7, e - vSides.z));
-vCorner = position.xy; vTint = aTint; vRight = right; vUp = up; vBack = back;
+vCorner = position.xy; vTint = aTint; vThrough = uLeaf[int(aSize.z + 0.5)]; vRight = right; vUp = up; vBack = back;
 float lean = sqrt(max(0.0, 1.0 - back.y * back.y));
 vec3 transformed = middle + (right * position.x * wide + up * position.y * length(vec2(tall * lean, wide * back.y))) * about.x * (1.0 - aSize.w);`;
   const LOOKUP = `
-uniform sampler2D uBook;
-varying vec2 vCorner; varying vec3 vTint; varying vec3 vRight, vUp, vBack;
+uniform sampler2D uBook, uRelief;
+varying vec2 vCorner; varying vec3 vTint; varying vec4 vThrough; varying vec3 vRight, vUp, vBack;
 flat varying vec4 vSides; flat varying vec3 vBook;
-vec4 page(float side, float rise) { return texture2D(uBook, (vBook.xy + vec2(side, rise) + vCorner * 0.5 + 0.5) / vec2(${(SIDES * ACROSS).toFixed(1)}, ${(RISES.length * down).toFixed(1)})); }
-vec4 seen() { return mix(mix(page(vSides.x, vSides.z), page(vSides.y, vSides.z), vSides.w), mix(page(vSides.x, vSides.z + 1.0), page(vSides.y, vSides.z + 1.0), vSides.w), vBook.z); }`;
+const vec2 pages = vec2(${(SIDES * ACROSS).toFixed(1)}, ${(RISES.length * down).toFixed(1)});
+vec2 dx, dy;
+vec4 page(float side, float rise) { return textureGrad(uBook, (vBook.xy + vec2(side, rise) + vCorner * 0.5 + 0.5) / pages, dx, dy); }
+vec4 row(float rise) {
+  if (vSides.w <= 0.0) return page(vSides.x, rise);
+  if (vSides.w >= 1.0) return page(vSides.y, rise);
+  return mix(page(vSides.x, rise), page(vSides.y, rise), vSides.w);
+}
+// Most cards show one picture and not a mixture of four, and then no other is looked at.
+vec4 seen() {
+  dx = dFdx(vCorner) * 0.5 / pages; dy = dFdy(vCorner) * 0.5 / pages;
+  if (vBook.z <= 0.0) return row(vSides.z);
+  if (vBook.z >= 1.0) return row(vSides.z + 1.0);
+  return mix(row(vSides.z), row(vSides.z + 1.0), vBook.z);
+}`;
+  const SHADE = `
+// How far the crown stands out towards the camera at a place of the card, in half its sides, -1 to 1.
+float stands(vec2 at) {
+  vec2 own = vBook.xy + vec2(vSides.w < 0.5 ? vSides.x : vSides.y, vSides.z + step(0.5, vBook.z));
+  return textureGrad(uRelief, (own + clamp(at * 0.5 + 0.5, 0.01, 0.99)) / pages, dx, dy).r * 2.0 - 1.0;
+}
+// The share of the sun that gets to a leaf past those between them. \`way\` is where the sun is, in the frame of the card.
+float sunlit(vec3 dir) {
+  vec3 world = dir * mat3(viewMatrix), way = vec3(dot(world, vRight), dot(world, vUp), dot(world, vBack));
+  float from = stands(vCorner), hidden = 0.0;
+  for (int i = 0; i < ${steps}; i++) {
+    float t = ${steps === 2 ? "i == 0 ? 0.10 : 0.30" : "i == 0 ? 0.06 : i == 1 ? 0.16 : 0.36"};
+    hidden = max(hidden, smoothstep(0.03, vThrough.a > 0.5 ? 0.07 : 0.24, stands(vCorner + way.xy * t) - from - way.z * t));
+  }
+  // From behind it comes through the thin top and sides, which a picture of the front knows nothing of.
+  return 1.0 - mix(0.5, 0.9, smoothstep(-0.5, 0.2, way.z)) * hidden;
+}
+// The sheen on the leaves. They point every way, so that it is spread over all of the crown.
+vec3 sheen(vec3 light, vec3 dir, vec3 n, vec3 view) {
+  vec3 h = normalize(dir + view);
+  float a = 0.5, facing = max(dot(n, dir), 0.0), q = pow2(max(dot(n, h), 0.0)) * (a - 1.0) + 1.0;
+  float strong = mix(0.018, 0.35, pow(1.0 - max(dot(view, h), 0.0), 5.0));
+  return light * strong * a / (PI * q * q) * 0.25 * facing / max(mix(facing, max(dot(n, view), 0.0), 0.5), 0.1);
+}`;
   const cards = <T extends THREE.Material>(m: T, name: string, rise: THREE.IUniform<number>, fragment: (s: string) => string) => {
-    m.customProgramCacheKey = () => `tree-cards-${name}-${kinds.length}`;
+    m.customProgramCacheKey = () => `tree-cards-${name}-${kinds.length}-${steps}`;
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, uniforms, { uRise: rise });
       s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${HEAD}`).replace("#include <begin_vertex>", BODY);
@@ -147,7 +220,17 @@ vec4 seen() { return mix(mix(page(vSides.x, vSides.z), page(vSides.y, vSides.z),
   const paints = (rise: THREE.IUniform<number>) => {
     const lit = cards(new THREE.MeshLambertMaterial({ alphaTest: 0.42 }), "lit", rise, (f) =>
       f
-        .replace("#include <map_fragment>", `vec4 leaf = seen();\ndiffuseColor = vec4(leaf.rgb * vTint / ${BRIGHT.toFixed(1)}, leaf.a);`)
+        .replace("#include <map_fragment>", `vec4 leaf = seen();\ndiffuseColor = vec4(leaf.rgb / max(leaf.a, 0.05) * vTint / ${BRIGHT.toFixed(1)}, leaf.a);`)
+        .replace("#include <lights_lambert_pars_fragment>", `#include <lights_lambert_pars_fragment>\n${THROUGH}\n${SHADE}`)
+        .replace(
+          "#include <lights_fragment_begin>",
+          THREE.ShaderChunk.lights_fragment_begin.replaceAll(
+            DIRECT,
+            `directLight.color *= sunlit(directLight.direction);
+${DIRECT}
+reflectedLight.directDiffuse += leafThrough(directLight.color, directLight.direction, geometryNormal, geometryViewDir, diffuseColor.rgb * vThrough.rgb) + (1.0 - 0.75 * vThrough.a) * sheen(directLight.color, directLight.direction, geometryNormal, geometryViewDir);`,
+          ),
+        )
         // The light falls on a round crown, and mostly from above, since leaves lie level.
         .replace(
           "#include <normal_fragment_begin>",
@@ -201,7 +284,7 @@ vec4 seen() { return mix(mix(page(vSides.x, vSides.z), page(vSides.y, vSides.z),
     },
     dispose() {
       for (const g of made) g.dispose();
-      for (const o of [target, grown.lit, grown.depth, quad]) o.dispose();
+      for (const o of [target, relief, grown.lit, grown.depth, quad]) o.dispose();
     },
   };
 }

@@ -41,13 +41,30 @@ export interface Land {
   /** Of the sun as it stands, for the lamps of the scene. */
   readonly sunward: THREE.Vector3;
   readonly beam: THREE.Color;
-  /** What the light on level ground has to be multiplied by, so that it doesn't go dark as the sun sinks. */
+  /** How much stronger the sun shines on what faces it than on level ground, over what that comes to in mid-morning. */
   readonly raise: number;
+  /** The light of the sky, over what it is in mid-morning. */
+  readonly air: number;
 }
+/** The sine of the height of the sun in mid-morning, 38 degrees, for which the lamps of the scene are set. */
+const MORNING = 0.62;
 const bump = (from: number, to: number, v: number) => {
   const t = clamp((v - from) / (to - from));
   return t * t * (3 - 2 * t);
 };
+
+/**
+ * Daylight under a clear sky, in thousands of lux on level ground: from the sun, and from the sky. These are the formulas
+ * of the Illuminating Engineering Society of North America (RP-21), with the air that the light crosses after Kasten and
+ * Young (1989). Before sunrise the sky loses a decade with every two and a half degrees, as it does in twilight.
+ */
+export function daylight(elevation: number): [sun: number, sky: number] {
+  const up = Math.sin((Math.max(0, elevation) * Math.PI) / 180);
+  const air = 1 / (up + 0.50572 * (Math.max(0, elevation) + 6.07995) ** -1.6364);
+  const straight = 127.5 * Math.exp(-0.21 * air) * bump(-0.8, 0.6, elevation);
+  // The disc is half a degree wide, so on the horizon it still gives a little.
+  return [straight * Math.max(up, 0.004), elevation > 0 ? 0.8 + 15.5 * Math.sqrt(up) : 0.8 * 10 ** (elevation / 2.5)];
+}
 
 /** Where the photographs in `media/air` are, by name. */
 declare const AIR: Record<string, string>;
@@ -398,6 +415,14 @@ void main() {
   const [dark, day] = [new THREE.Color("#5f74ae"), new THREE.Color("#a9c3e6")];
   const sunward = shared.uSun.value;
   const beam = shared.uBeam.value;
+  /** The eye opens as the light goes, though not all the way: a street at sunrise looks half as bright as at noon. */
+  const seen = (elevation: number): [sun: number, sky: number] => {
+    const [direct, sky] = daylight(elevation);
+    const bright = 0.5 * bump(-8, 3, elevation) + 0.5 * bump(-2, 22, elevation);
+    return [(bright * direct) / (direct + sky), (bright * sky) / (direct + sky)];
+  };
+  const [, usual] = seen(38);
+  let air = 1;
   return {
     group,
     round,
@@ -408,7 +433,10 @@ void main() {
     sunward,
     beam,
     get raise() {
-      return 1 / Math.max(sunward.y, 0.09);
+      return MORNING / Math.max(sunward.y, 0.045);
+    },
+    get air() {
+      return air;
     },
     get night() {
       return shared.uNight.value;
@@ -416,9 +444,12 @@ void main() {
     light(elevation, azimuth) {
       const [e, a] = [(Math.max(elevation, 2) * Math.PI) / 180, (azimuth * Math.PI) / 180];
       sunward.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
-      // It comes up out of the haze red and weak, and by mid-morning it is white.
-      beam.copy(dawn).lerp(low, bump(0, 9, elevation)).lerp(noon, bump(8, 30, elevation)).multiplyScalar(mix(0, 2.5, bump(-1.5, 9, elevation)) + 0.7 * bump(9, 40, elevation));
-      shared.uSky.value.copy(dark).lerp(day, bump(-6, 12, elevation)).multiplyScalar(mix(0.2, 0.95, bump(-9, 14, elevation)));
+      const [direct, sky] = seen(elevation);
+      air = sky / usual;
+      // It comes up out of the haze red, and by mid-morning it is white.
+      beam.copy(dawn).lerp(low, bump(0, 9, elevation)).lerp(noon, bump(8, 30, elevation)).multiplyScalar(3.7 * direct);
+      // By night there is the glow of the city, which no formula for daylight has.
+      shared.uSky.value.copy(dark).lerp(day, bump(-6, 7, elevation)).multiplyScalar(Math.max(0.2, 0.95 * air));
       shared.uNight.value = 1 - bump(-6, 1.5, elevation);
     },
     from(distance) {

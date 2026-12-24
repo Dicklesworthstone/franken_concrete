@@ -12,6 +12,9 @@ const STEP = 2;
 export const TRACK = 6;
 /** Metres from the middle of the street to the middle of the lane: on a freeway, a main road, a ramp, other streets, and a track. */
 const LANE = [1.83, 5.2, 0, 2.2, 2.2, 0, 0];
+/** Half the width of a freeway's carriageway, a main road, a ramp, other streets, a drive and a track, and the walk beside them, m. */
+export const HALF = [8.6, 7.4, 3.9, 4.6, 4.6, 2.5, 3.4];
+export const WALK = 1.6;
 /** Metres a second on each. */
 const FAST = [27, 18.5, 13, 11.5, 11.5, 5, 5];
 /** What the load lets a driver do, m/s²: sideways, speeding up and braking. */
@@ -47,21 +50,29 @@ export interface Gate {
   rest: Spot[];
   /** Where a track leaves the street, if there is one. */
   track?: Spot;
+  /** The number of that street, or -1. */
+  street: number;
 }
+/** A street from one of its ends to the other. */
+function lineOf(net: Net, i: number, node: number): Spot[] {
+  const line: Spot[] = [[net.x[net.from[i]!]!, net.y[net.from[i]!]!]];
+  for (let k = net.bend[i]!; k < net.bend[i + 1]!; k += 2) line.push([net.bends[k]!, net.bends[k + 1]!]);
+  line.push([net.x[net.to[i]!]!, net.y[net.to[i]!]!]);
+  return net.from[i] === node ? line : line.reverse();
+}
+const farEnd = (net: Net, i: number, node: number) => (net.from[i] === node ? net.to[i]! : net.from[i]!);
+
 export function gateOf(net: Net, { start, list }: ReturnType<typeof meets>, node: number, x: number, y: number): Gate {
-  let [at, path, rest, kind, gap]: [Spot, Spot[], Spot[], number, number] = [[net.x[node]!, net.y[node]!], [[net.x[node]!, net.y[node]!]], [], 3, Infinity];
+  let [at, path, rest, kind, gap, street]: [Spot, Spot[], Spot[], number, number, number] = [[net.x[node]!, net.y[node]!], [[net.x[node]!, net.y[node]!]], [], 3, Infinity, -1];
   for (let q = start[node]!; q < start[node + 1]!; q++) {
     const i = list[q]!;
     const what = net.kind[i]!;
     // Nobody turns in from a freeway or its ramp.
     if (what === 0 || what === 2) continue;
-    const line: Spot[] = [[net.x[net.from[i]!]!, net.y[net.from[i]!]!]];
-    for (let k = net.bend[i]!; k < net.bend[i + 1]!; k += 2) line.push([net.bends[k]!, net.bends[k + 1]!]);
-    line.push([net.x[net.to[i]!]!, net.y[net.to[i]!]!]);
-    if (net.from[i] !== node) line.reverse();
+    const line = lineOf(net, i, node);
     for (let k = 1; k < line.length; k++) {
       const [spot, d] = nearest(line[k - 1]!, line[k]!, x, y);
-      if (d < gap) [at, path, rest, kind, gap] = [spot, [...line.slice(0, k), spot], line.slice(k), what, d];
+      if (d < gap) [at, path, rest, kind, gap, street] = [spot, [...line.slice(0, k), spot], line.slice(k), what, d, i];
     }
   }
   gap = Math.hypot(x - at[0], y - at[1]);
@@ -69,14 +80,146 @@ export function gateOf(net: Net, { start, list }: ReturnType<typeof meets>, node
   const [ex, ey] = rest[0] ? [rest[0][0] - at[0], rest[0][1] - at[1]] : [1, 0];
   const e = Math.hypot(ex, ey) || 1;
   const [dx, dy] = gap > 3 ? [(x - at[0]) / gap, (y - at[1]) / gap] : [-ey / e, ex / e];
-  if (gap <= APART) return { x: at[0], y: at[1], dx, dy, gap, kind, path, rest };
+  if (gap <= APART) return { x: at[0], y: at[1], dx, dy, gap, kind, path, rest, street };
   // The track goes to the site, and the lot lies beside it.
   const side = Math.round(x + y) & 1 ? 1 : -1;
-  return { x, y, dx: -dy * side, dy: dx * side, gap: 0, kind: TRACK, path: [...path, [x, y]], rest: [[x + dx * 24, y + dy * 24]], track: at };
+  return { x, y, dx: -dy * side, dy: dx * side, gap: 0, kind: TRACK, path: [...path, [x, y]], rest: [[x + dx * 24, y + dy * 24]], track: at, street };
 }
 
-/** How far from its gate the middle of a slab of this length lies, m: with room for a truck before it, clear of the street. */
-export const setBack = (gate: Gate, long: number) => Math.max(gate.gap, long / 2 + 24);
+/** The middles of two lots of one neighbourhood lie at least so far apart, m. */
+const NEXT = 60;
+/** The lots after the first keep this far from every street, or where the blocks are too small for that, the next best, m. */
+const OFF = [21, 15, 9, 0];
+/** How far along the streets to look for a lot, and the slab that it has to take, m. */
+const [LOOK, SLAB] = [420, 27];
+const length = (line: readonly Spot[]) => line.reduce((v, q, i) => (i ? v + Math.hypot(q[0] - line[i - 1]![0], q[1] - line[i - 1]![1]) : 0), 0);
+
+/** The line, on past the crossing at its end by the street that goes on straightest, until it is long enough or the streets end. */
+function onward(net: Net, { start, list }: ReturnType<typeof meets>, line: Spot[], node: number, street: number): Spot[] {
+  const all = [...line];
+  const been = new Set([street]);
+  while (length(all) < LOOK) {
+    const [a, b] = [all.at(-2)!, all.at(-1)!];
+    let [next, best] = [-1, -0.95];
+    for (let q = start[node]!; q < start[node + 1]!; q++) {
+      const i = list[q]!;
+      if (been.has(i) || net.kind[i] === 0 || net.kind[i] === 2) continue;
+      const [, c] = lineOf(net, i, node);
+      const [ux, uy, vx, vy] = [b[0] - a[0], b[1] - a[1], c![0] - b[0], c![1] - b[1]];
+      const cos = (ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy) || 1);
+      if (cos > best) [next, best] = [i, cos];
+    }
+    if (next < 0) break;
+    been.add(next);
+    all.push(...lineOf(net, next, node).slice(1));
+    node = farEnd(net, next, node);
+  }
+  return all;
+}
+/** The pieces of every street that comes near a crossing, four numbers to each. */
+function around(net: Net, { start, list }: ReturnType<typeof meets>, node: number): Float64Array {
+  const [x, y] = [net.x[node]!, net.y[node]!];
+  const [seen, been, out]: [Set<number>, Set<number>, number[]] = [new Set([node]), new Set(), []];
+  for (const at of seen)
+    for (let q = start[at]!; q < start[at + 1]!; q++) {
+      const i = list[q]!;
+      if (been.has(i)) continue;
+      been.add(i);
+      const line = lineOf(net, i, at);
+      for (let k = 1; k < line.length; k++) if (nearest(line[k - 1]!, line[k]!, x, y)[1] < LOOK + 80) out.push(...line[k - 1]!, ...line[k]!);
+      const end = farEnd(net, i, at);
+      if (Math.hypot(net.x[end]! - x, net.y[end]! - y) < LOOK * 2) seen.add(end);
+    }
+  return new Float64Array(out);
+}
+/** The gate of a lot on the same street as another's or further along it, clear of the lots there are and of every street. */
+function beside(net: Net, joints: ReturnType<typeof meets>, node: number, gate: Gate, lots: Spot[]): Gate {
+  const here: Spot = [gate.x, gate.y];
+  const across: Gate = { ...gate, dx: -gate.dx, dy: -gate.dy, gap: 0 };
+  /** Ahead, and back to the crossing where the engine's way ends and on from there. A track goes on over open land. */
+  const lines: Spot[][] = [];
+  const corner = gate.path.length - 1;
+  /** Which way the first lot's track runs, from the side that the lot is on. */
+  const turn = gate.kind === TRACK && (gate.rest[0]![0] - gate.x) * -gate.dy + (gate.rest[0]![1] - gate.y) * gate.dx < 0 ? -1 : 1;
+  const land = gate.kind === TRACK || gate.street < 0;
+  if (land) for (const s of gate.kind === TRACK ? [LOOK] : [LOOK, -LOOK]) lines.push([here, [here[0] - gate.dy * s * turn, here[1] + gate.dx * s * turn]]);
+  else {
+    lines.push(onward(net, joints, [here, ...gate.rest], farEnd(net, gate.street, node), gate.street));
+    lines.push(onward(net, joints, [...gate.path].reverse(), node, gate.street));
+  }
+  const streets = around(net, joints, node);
+  const middle = (g: Gate): Spot => {
+    const back = setBack(g, SLAB);
+    return [g.x + g.dx * back, g.y + g.dy * back];
+  };
+  /** Metres from a lot's middle to the nearest street, or -1 where it lies on another lot. */
+  const room = (g: Gate) => {
+    const [x, y] = middle(g);
+    if (lots.some((q) => Math.hypot(q[0] - x, q[1] - y) < NEXT)) return -1;
+    let least = Infinity;
+    for (let i = 0; i < streets.length; i += 4) {
+      const [ax, ay] = [streets[i]!, streets[i + 1]!];
+      const [ex, ey] = [streets[i + 2]! - ax, streets[i + 3]! - ay];
+      const f = Math.min(1, Math.max(0, ((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1)));
+      const [mx, my] = [ax + ex * f - x, ay + ey * f - y];
+      least = Math.min(least, mx * mx + my * my);
+    }
+    return Math.sqrt(least);
+  };
+  /** The gate that far along one of the lines. */
+  const along = (way: number, far: number, side: number): Gate => {
+    const line = lines[way]!;
+    let [k, left] = [1, far];
+    let d = 0;
+    for (; k < line.length; k++) {
+      d = Math.hypot(line[k]![0] - line[k - 1]![0], line[k]![1] - line[k - 1]![1]);
+      if (left <= d || k === line.length - 1) break;
+      left -= d;
+    }
+    const [a, b] = [line[k - 1]!, line[k]!];
+    const [ex, ey] = [(b[0] - a[0]) / (d || 1), (b[1] - a[1]) / (d || 1)];
+    const at: Spot = [a[0] + ex * left, a[1] + ey * left];
+    let [path, rest] = [[...gate.path, ...line.slice(1, k), at], line.slice(k)];
+    if (land) rest = [[at[0] + ex * 24, at[1] + ey * 24]];
+    // On the way back to the crossing a truck comes from the other end.
+    else if (way) [path, rest] = k <= corner ? [[...line.slice(k, corner + 1).reverse(), at], [...line.slice(1, k).reverse(), here, ...gate.rest]] : [[...line.slice(corner, k), at], line.slice(k)];
+    return { ...gate, x: at[0], y: at[1], dx: -ey * side, dy: ex * side, gap: 0, path, rest, ...(land && { kind: TRACK, track: gate.track ?? here }) };
+  };
+  /** Every place there is, by how far it lies from the first, with the room that each has. */
+  const places: [Gate, number][] = [[across, room(across)]];
+  for (let far = 24, found = places[0]![1] > OFF[0]!; far < LOOK && !found; far += 8) {
+    for (let way = 0; way < lines.length; way++)
+      if (length(lines[way]!) >= far + 12)
+        for (const side of [1, -1]) {
+          const g = along(way, far, side);
+          const free = room(g);
+          places.push([g, free]);
+          found ||= free > OFF[0]!;
+        }
+  }
+  for (const off of OFF) {
+    const found = places.find(([, free]) => free > off);
+    if (found) return found[0];
+  }
+  return across;
+}
+/** The gates of a day's sites. Several orders for one neighbourhood have lots across the street from one another, and further along it. */
+export function gatesOf(net: Net, joints: ReturnType<typeof meets>, homes: readonly (readonly number[])[]): Gate[] {
+  const taken = new Map<string, Spot[]>();
+  return homes.map(([node, , x, y]) => {
+    const name = `${x},${y}`;
+    const lots = taken.get(name) ?? [];
+    taken.set(name, lots);
+    const first = gateOf(net, joints, node!, x!, y!);
+    const gate = lots.length ? beside(net, joints, node!, first, lots) : first;
+    const back = setBack(gate, SLAB);
+    lots.push([gate.x + gate.dx * back, gate.y + gate.dy * back]);
+    return gate;
+  });
+}
+
+/** How far from its gate the middle of a slab of this length lies, m: with room before it for the pump and a truck, clear of the street. */
+export const setBack = (gate: Gate, long: number) => Math.max(gate.gap, long / 2 + 19.5 + HALF[gate.kind]!);
 
 /** The streets of a drive to a site: up to its gate and a little past it, or from there. */
 function streets(w: Way, gate: Gate, home: boolean): { line: Spot[]; kinds: number[] } {

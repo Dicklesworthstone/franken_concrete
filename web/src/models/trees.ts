@@ -205,12 +205,11 @@ vec3 swayNormal(vec3 n) {
 }`;
 
 /** Sunlight through a leaf: what lands on the far side comes out greener and softer. */
-const THROUGH = `
-uniform vec3 uThrough;
+export const THROUGH = `
 vec3 leafThrough(vec3 light, vec3 dir, vec3 n, vec3 view, vec3 tint) {
   float back = 0.5 - 0.5 * dot(n, dir);
   float glow = pow(max(dot(-view, dir), 0.0), 5.0);
-  return light * tint * uThrough * RECIPROCAL_PI * (0.55 * back + 1.15 * glow);
+  return light * tint * RECIPROCAL_PI * (0.55 * back + 1.15 * glow);
 }`;
 
 /** Cut edges one pixel wide at any distance, whether or not the edge is multisampled. */
@@ -236,11 +235,11 @@ export function leafLight(shader: { uniforms: Record<string, THREE.IUniform>; fr
   shader.uniforms.uThrough = { value: through };
   const direct = "RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );";
   shader.fragmentShader = shader.fragmentShader
-    .replace("#include <common>", "#include <common>\n" + THROUGH)
+    .replace("#include <common>", "#include <common>\nuniform vec3 uThrough;" + THROUGH)
     // Leaf normals describe the crown, not the card, so the back of a card is lit like its front.
     .replace("#include <normal_fragment_begin>", THREE.ShaderChunk.normal_fragment_begin.replace("normal *= faceDirection;", ""))
     .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor *= 0.45;\nmaterial.specularF90 = 0.35;")
-    .replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin.replaceAll(direct, `${direct}\nreflectedLight.directDiffuse += leafThrough( directLight.color, directLight.direction, geometryNormal, geometryViewDir, diffuseColor.rgb );`))
+    .replace("#include <lights_fragment_begin>", THREE.ShaderChunk.lights_fragment_begin.replaceAll(direct, `${direct}\nreflectedLight.directDiffuse += leafThrough( directLight.color, directLight.direction, geometryNormal, geometryViewDir, diffuseColor.rgb * uThrough );`))
     .replace("#include <lights_fragment_maps>", THREE.ShaderChunk.lights_fragment_maps.replace("iblIrradiance += getIBLIrradiance( geometryNormal );", "iblIrradiance += 0.8 * getIBLIrradiance( geometryNormal ) + 0.5 * uThrough * getIBLIrradiance( - geometryNormal );"));
 }
 

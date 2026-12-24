@@ -112,7 +112,7 @@ ${chapter({
         id: "fleet",
         verb: "gym play",
         title: "Two dispatchers, *one day in San Antonio*.",
-        text: "Seven plants, 81 trucks and every street in the county. One dispatcher always sends the nearest truck. The other plays the next hours through before each choice. They get the same orders and the same traffic, and the engine runs both days here in your browser.",
+        text: "Seven plants, 81 trucks and every street in the county. One dispatcher always sends the nearest truck. The other plays the next hours through before each choice. They get the same orders and the same traffic, and the engine runs both days here in your browser. Ride along with any truck, from the chute to the slab.",
         to: tryIt("gym play"),
         body: fleetPanel(),
       }),

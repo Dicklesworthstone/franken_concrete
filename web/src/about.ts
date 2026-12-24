@@ -46,6 +46,8 @@ export const ABOUT: Record<string, string> = {
   "forecast lanes": "Browse every public forecast by series, method and month.",
   "forecast score": "Score a forecast with the quantile, interval or Brier rule, in exact fractions.",
   "forecast replay": "Put two forecasting methods through the same months and compare them fairly.",
+  "forecast calibration": "See whether forecast ranges held as many outcomes as they promised, as a whole and group by group.",
+  "forecast import-preledger": "Check a tape of real forecasts and the signed timestamp on each, then keep them in a journal of your own.",
   // The dispatch gym
   "gym play": "Play a whole simulated ready-mix day and see every order, truck, load and dollar.",
   "gym loads": "Follow the concrete in every load of that day: weights, age, drum turns, slump and temperature.",
@@ -54,6 +56,8 @@ export const ABOUT: Record<string, string> = {
   // Records and money
   "ledger audit": "Check that carbon, energy, deliveries and dollars all balance, to the last unit.",
   "ledger verify": "Reread your journal end to end and prove that no entry has changed.",
+  "ledger backup": "Copy your journal’s whole history into one checked file, and get the checkpoint to keep somewhere else.",
+  "ledger restore": "Build a new journal from a backup, and only if it holds the exact checkpoint you kept.",
   "ledger restore-verify": "Prove that a restored backup matches the checkpoint you kept somewhere else.",
   "ledger recover": "See what a crash left behind and what recovery will bring back.",
   "ledger recover-apply": "Bring the journal back to its last checkpoint, and keep the unfinished bytes in an archive.",
@@ -61,8 +65,14 @@ export const ABOUT: Record<string, string> = {
   "evidence derive": "Combine two numbers and find out how far you can trust the result.",
   "sources audit": "Trace a figure back to its sources, and learn what you’re free to publish.",
   "sources availability": "Find out what a public source had said by any given moment.",
+  "mirror catalog": "List every public source, what its publisher allows, and what the archive holds of it.",
+  "mirror rights": "Ask whether a source’s terms allow a use, and read the publisher’s own sentences on it.",
+  "mirror clocks": "See what each archived file covers, when it came out, and what was in hand on any given day.",
+  "mirror verify": "Hash the archived files again and compare each with the record made when it was captured.",
   "envelope verify": "Check that a response is complete and well formed before a script relies on it.",
   "time project": "Turn a clock reading into an exact instant, daylight saving included.",
+  certify: "Run a command and get a certificate with all it takes to run it again: its words, its files and its answer.",
+  replay: "Run a certificate’s command again, and get a refusal unless every byte comes out the same.",
   // Finding your way
   triage: "Start here: what the engine can do and what to try first.",
   capabilities: "The full catalog, in JSON: every command, its inputs, its limits and working examples.",

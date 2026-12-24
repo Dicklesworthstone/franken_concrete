@@ -139,6 +139,10 @@ export function yard(): THREE.BufferGeometry {
   parts.push(box(4.4, 0.02, north - south - 6, 0, 0.005, (north + south) / 2, "#a19d94"));
   return mergeGeometries(parts);
 }
+
+/** The blend of what lies on the ground, counts as solid, and yet ends softly. What is under it has to be drawn before. */
+export const OVER = { transparent: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
+
 /**
  * What a yard is paved with: panels of concrete cast one beside the other, worn by tyres and white with cement dust round
  * the plant. `uTrue` is 1 where it lies at its true size: there its edge is ragged, and gravel runs out over it.
@@ -147,7 +151,8 @@ export function paving() {
   const uTrue = { value: 0 };
   /** `raise` of the land that it lies in. */
   const uRaise = { value: 1 };
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+  // Its ragged edge goes over into the ground, so it must be drawn after that.
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, ...OVER });
   const f = (v: number) => v.toFixed(1);
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uTrue, uRaise });
@@ -190,11 +195,13 @@ float yn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     // Its edge crumbles into gravel.
     float edge = min(min(p.x - ${f(YARD.west)}, ${f(YARD.east)} - p.x), min(p.y - ${f(YARD.south)}, ${f(YARD.north)} - p.y));
     float left = edge - (yn(p * 0.35) * 2.6 + yn(p * 1.9) * 0.9) * uTrue;
-    if (left < 0.0 && uTrue > 0.0) discard;
+    if (uTrue > 0.0) diffuseColor.a = clamp(left / max(px, 0.002) + 0.5, 0.0, 1.0);
+    if (diffuseColor.a < 0.004) discard;
     c = mix(c, vec3(0.36, 0.31, 0.24) * (0.75 + 0.5 * yn(p * 4.0)), uTrue * smoothstep(3.2, 0.0, left + 1.6 * yn(p * 0.8)) * 0.85);
     diffuseColor.rgb = c;
   }`)
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.22, wet);")
+      // Damp concrete keeps its grain: it has a dull sheen in patches, and never is a mirror.
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.46 + 0.22 * yn(vOwn.xz * 1.7 + 5.0), wet);")
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n  reflectedLight.directDiffuse *= 0.8 * uRaise;");
   };
   return { material, uTrue, uRaise };
