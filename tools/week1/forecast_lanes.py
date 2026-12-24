@@ -16,11 +16,14 @@ import day1_testspec
 import mis_poll
 import settle
 import witness
+import wx_preledger
+import wx_testspec
 
-bids_preledger.join(witness)
+wx_preledger.join(bids_preledger.join(witness))
 ARCHIVE = HERE.parents[1] / "archive/forecasts"
 CATALOG = ARCHIVE / "lanes.json"
-SEALS = {seal.TAPE.name: seal for seal in (day1_testspec, bids_testspec)}  # the tapes that hold sealed tests
+# The tapes that hold sealed tests.
+SEALS = {seal.TAPE.name: seal for seal in (day1_testspec, bids_testspec, wx_testspec)}
 
 # Plan §10.5. Lane membership in the plan is distinct from having a committed tape.
 LANES = {
@@ -33,7 +36,10 @@ LANES = {
     "RL-CON-07": ("monitor", "Statistics Canada ready-mix sales and rail cement"),
     "RL-CON-08": ("activity_covariate", "MSHA mill hours"),
     "RL-CON-BID-01": ("experimental", "Caltrans winning bids for concrete in place, like for like"),
+    "RL-CON-01-WX": ("second_registration", "The months of RL-CON-01, forecast from their weather and working days"),
+    "RL-CON-02-WX": ("second_registration", "The months of RL-CON-02, forecast from their weather and working days"),
 }
+LISTED = {*mis_poll.mis.LANES, *wx_preledger.BASE}  # the lanes whose months USGS's listings show
 
 
 def line_digest(rows):
@@ -138,7 +144,7 @@ def catalog(directory):
             if reg.get("schema") in witness.SCHEMAS:
                 raise ValueError(f"unexpected {reg['schema']} tape: {tape.name}")
             lane, protocol = reg["lane"], reg["learning_protocol"]
-            if lane in mis_poll.mis.LANES:
+            if lane in LISTED:
                 mis_rows.append(row)
                 mis_states[row["sha256"]] = statuses[row["sha256"]]
             key = (lane, protocol, reg["target_period"], reg["series"])
@@ -177,7 +183,7 @@ def catalog(directory):
                 })
         summary = {"lane": lane, "role": role, "subject": subject, "day1": designs.get(lane), "versions": versions,
                    "settlements": settlements.get(lane, [])}
-        if lane in mis_poll.mis.LANES:
+        if lane in LISTED:
             summary["registration_timing"] = timings[lane]
         lanes.append(summary)
     return {

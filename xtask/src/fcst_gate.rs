@@ -21,6 +21,9 @@
 //!   band, recomputed here. Each receipt must have re-run from its seed.
 //! - Day-1, RL-CON-BID-01, an experimental lane (IW-11): the same test and receipt, in a family of its own. Its α_i is
 //!   exactly [`SHARE`], one of three equal parts, although the other two lanes are not registered.
+//! - Day-1, RL-CON-01-WX and RL-CON-02-WX, later rules for the outcomes of RL-CON-01 and -02: the same test and
+//!   receipt. Each spends exactly [`SECOND`] at ledger index 2 of the first lane's own claim, and its family names that
+//!   lane.
 //! - Day-1, RL-CON-08: `NoSkillClaim`, with no α and no receipt.
 //! - Every Day-1 record and amendment is witnessed with `t_hi` + 1 s ≤ its information cutoff, which must be the
 //!   lane's earliest. So each test was fixed before any of its resolutions could exist.
@@ -52,18 +55,23 @@ pub const SCRIPT: &str = "tools/week1/fcst_gate.py";
 pub const INVENTORY: &str = "archive/forecasts/lanes.json";
 /// The lanes GATE-FCST-01 names (P2 §10.7), with the role the inventory must give each: the three primary lanes,
 /// which each register a skill test, and RL-CON-08, which registers with baselines and witnesses but makes no claim.
-/// RL-CON-BID-01 came later; its test must be fixed in the same way.
-pub const LANES: [(&str, &str); 5] = [
+/// RL-CON-BID-01 and the second registrations on RL-CON-01 and -02 came later; their tests must be fixed in the same
+/// way.
+pub const LANES: [(&str, &str); 7] = [
     ("RL-CON-01", "primary"),
     ("RL-CON-02", "primary"),
     ("RL-CON-03", "primary"),
     ("RL-CON-08", "activity_covariate"),
     ("RL-CON-BID-01", "experimental"),
+    ("RL-CON-01-WX", "second_registration"),
+    ("RL-CON-02-WX", "second_registration"),
 ];
 /// The primary family's FWER, which Bonferroni splits across its lanes (ADR-FCST-05): 0.025 = 1/40.
 pub const FWER: (u128, u128) = (1, 40);
 /// What each of the three IW-11 lanes may spend of their own family's 0.025 (ADR-FCST-05).
 pub const SHARE: (u128, u128) = (1, 120);
+/// What a lane's second registration spends of its claim's own error: a third of the first (ADR-FCST-05).
+pub const SECOND: (u128, u128) = (1, 360);
 /// The analysis month of each primary lane's fixed single look (P2 §10.7: Month 24 by default).
 pub const ANALYSIS_MONTH: i128 = 24;
 /// The nuisance re-estimation months (P2 §10.7).
@@ -370,9 +378,10 @@ pub fn check_fcst(
     }
 
     // Day-1: each lane's record (and a tested lane's amendment), witnessed before the lane's earliest cutoff.
-    let (mut alphas, mut shares) = (Vec::new(), 0);
+    let (mut alphas, mut shares, mut seconds) = (Vec::new(), 0, 0);
     let (mut rows_ok, mut rows_all, mut records, mut amendments) = (0, 0, 0, 0);
-    let (mut receipts_ok, mut worst, mut shortfalls, mut band_k) = (0, 0, 0, 0);
+    let (mut receipts_ok, mut shortfalls) = (0, 0);
+    let mut bands: BTreeMap<u64, u64> = BTreeMap::new(); // band K -> the most fresh null rejections against it
     let mut earliest: Option<(i64, String)> = None;
     for (lane, role) in LANES {
         let Some(entry) = receipt.get("day1").and_then(|d| d.get(lane)) else {
@@ -425,19 +434,22 @@ pub fn check_fcst(
         }
         if tested(role) {
             check_spec(&mut run, lane, spec, &protocols);
-            if text(spec, "alpha_family").is_none_or(|family| !family.contains(role)) {
+            // A second registration names the lane on whose claim it spends.
+            let claim = lane.strip_suffix("-WX").unwrap_or("");
+            if text(spec, "alpha_family").is_none_or(|family| !family.contains(role) || !family.contains(claim)) {
                 let family = text(spec, "alpha_family");
                 run.violations.push(violation(ALPHA, format!("{lane}: {family:?} is not the {role} lanes' family")));
             }
             match (text(spec, "alpha_i").and_then(fraction), int(spec, "alpha_ledger_index")) {
                 (Some(a), Some(1)) if role == "primary" => alphas.push(a),
-                (Some(SHARE), Some(1)) if role != "primary" => shares += 1,
+                (Some(SHARE), Some(1)) if role == "experimental" => shares += 1,
+                (Some(SECOND), Some(2)) if role == "second_registration" => seconds += 1,
                 got => run.violations.push(violation(ALPHA, format!("{lane}: alpha_i and ledger index {got:?}"))),
             }
             if let Some((w, k, short)) = check_receipt(&mut run, lane, spec, series, read) {
                 receipts_ok += 1;
-                worst = worst.max(w);
-                band_k = k;
+                let worst = bands.entry(k).or_default();
+                *worst = w.max(*worst);
                 shortfalls += usize::from(short);
             }
         } else if text(spec, "claim") != Some("NoSkillClaim")
@@ -480,7 +492,7 @@ pub fn check_fcst(
     run.arith.push((
         "registered".to_owned(),
         format!(
-            "{lanes_ok} of {} lanes registered with baselines and witnesses (RL-CON-01/02/03 primary, RL-CON-08 activity covariate, RL-CON-BID-01 experimental): {} counted (recorded_at < t_hi + 1 s <= information_cutoff, every token re-verified under {python} -I -S); 0 late; {series_all} series, each one forecaster beside one NULL-0 baseline; {regs_all} registrations; pass rule: all counted, 0 late, every series with its baseline",
+            "{lanes_ok} of {} lanes registered with baselines and witnesses (RL-CON-01/02/03 primary, RL-CON-08 activity covariate, RL-CON-BID-01 experimental, RL-CON-01-WX/02-WX second registrations): {} counted (recorded_at < t_hi + 1 s <= information_cutoff, every token re-verified under {python} -I -S); 0 late; {series_all} series, each one forecaster beside one NULL-0 baseline; {regs_all} registrations; pass rule: all counted, 0 late, every series with its baseline",
             LANES.len(),
             per_lane.join(", ")
         ),
@@ -488,29 +500,33 @@ pub fn check_fcst(
     run.arith.push((
         "alpha".to_owned(),
         format!(
-            "sum of alpha_i over the primary lanes = {} = {}/{} = FWER 0.025 (Bonferroni, ADR-FCST-05), each at ledger index 1; pass rule: exactly {}/{}; {shares} experimental lane spends {}/{}, its third of the IW-11 family's own 0.025",
+            "sum of alpha_i over the primary lanes = {} = {}/{} = FWER 0.025 (Bonferroni, ADR-FCST-05), each at ledger index 1; pass rule: exactly {}/{}; {shares} experimental lane spends {}/{}, its third of the IW-11 family's own 0.025; {seconds} second registrations spend {}/{} each at ledger index 2 of their lane's claim",
             alpha_terms.join(" + "),
             sum.0,
             sum.1,
             FWER.0,
             FWER.1,
             SHARE.0,
-            SHARE.1
+            SHARE.1,
+            SECOND.0,
+            SECOND.1
         ),
     ));
     run.arith.push((
         "testspec".to_owned(),
         format!(
             "{} of {tests} Day-1 TestSpecs fix a one-sided DM-HAC test on calendar months, FixedSingleLook at month {ANALYSIS_MONTH}, delta_min > 0, the futility rule (none), and nuisance re-estimation at months {} and {} with its procedure; RL-CON-08: NoSkillClaim, no alpha spent",
-            alphas.len() + shares,
+            alphas.len() + shares + seconds,
             REESTIMATION[0],
             REESTIMATION[1]
         ),
     ));
+    let bands: Vec<String> = bands.iter().rev().map(|(k, worst)| format!("{worst} against K = {k}")).collect();
     run.arith.push((
         "size".to_owned(),
         format!(
-            "{receipts_ok} of {tests} size receipts hash to their records (SHA-256 recomputed here) and agree with them; fresh null rejections at most {worst} against the exact-binomial band K = {band_k} (recomputed here); {} re-run from their seeds; power shortfall labelled on {shortfalls} of {tests}",
+            "{receipts_ok} of {tests} size receipts hash to their records (SHA-256 recomputed here) and agree with them; fresh null rejections at most {} (exact-binomial bands, recomputed here); {} re-run from their seeds; power shortfall labelled on {shortfalls} of {tests}",
+            bands.join(", "),
             reran.unwrap_or(0)
         ),
     ));

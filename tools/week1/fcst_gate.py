@@ -12,9 +12,10 @@ Registered. Every registration tape is replayed by its lane's reader, and every 
 - its series, its earliest information cutoff, and how many series carry each learning protocol.
 
 Day-1. day1_testspec rebuilds each record from the tape prefix and size receipt it binds, and each amendment from
-its record; bids_testspec does so for RL-CON-BID-01, whose test is sealed on a tape of its own. They re-run each size
-receipt from its seed with the frozen harness. witness.py checks every record's and
-amendment's token. The receipt gives each lane's TestSpec (record plus amendment) and the witness state of each row.
+its record. bids_testspec does so for RL-CON-BID-01 and wx_testspec for the second registrations on RL-CON-01 and 02;
+their tests are sealed on tapes of their own. They re-run each size receipt from its seed with the frozen harness.
+witness.py checks every record's and amendment's token. The receipt gives each lane's TestSpec (record plus amendment)
+and the witness state of each row.
 
 This script decides nothing. `xtask check-fcst` holds the pass rule: the lanes the plan names, the α family, the
 analysis month, the receipts' digests and the cutoffs.
@@ -38,8 +39,8 @@ def _load(name):
 ag = _load("anchor_gate")
 d1 = _load("day1_testspec")
 w = ag.w
-# Each tape of sealed tests with its reader. bids_testspec keeps its own copy of day1_testspec, set to its own lane.
-SEALED = {"day1.jsonl": d1, "day1-iw11.jsonl": _load("bids_testspec").d1}
+# Each tape of sealed tests with its reader. The later two keep their own copy of day1_testspec, set to their lanes.
+SEALED = {"day1.jsonl": d1, "day1-iw11.jsonl": _load("bids_testspec").d1, "day1-wx.jsonl": _load("wx_testspec").d1}
 
 SCHEMA = "fcst-gate/1"
 

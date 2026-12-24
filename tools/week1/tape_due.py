@@ -50,8 +50,9 @@ import msha_preledger as msha
 import ppi_observations as ppi
 import statcan_preledger as statcan
 import witness
+import wx_preledger as wx
 
-bids.join(witness)
+wx.join(bids.join(witness))
 mis = mis_poll.mis
 pl = mis.pl
 ROOT = pl.ROOT
@@ -131,6 +132,8 @@ LANES = (
     # The outcome is read from the first hours file captured after the cutoff that holds the quarter.
     Polled("RL-CON-08", "rl-con-08", "2026-Q4", msha.cutoff, msha.cutoff),
     Polled(bids.LANE, "rl-con-bid-01", "2027-01", bids.cutoff, bids.readable_from),
+    Polled("RL-CON-01-WX", "rl-con-01-wx", "2026-11", mis.cutoff, after_month),
+    Polled("RL-CON-02-WX", "rl-con-02-wx", "2026-11", mis.cutoff, after_month),
 )
 
 
@@ -177,10 +180,11 @@ class Archive:
 
     def periods(self, lane):
         """(capture time, does it hold this target?) for each capture of the lane's source."""
-        if lane.lane in mis.LANES:
+        base = wx.BASE.get(lane.lane, lane.lane)
+        if base in mis.LANES:
             for r in self.rows:
                 if r.get("lane") == "RL-CON-01/02" and str(r.get("path", "")).endswith(".xlsx"):
-                    latest = mis_pages.newest(mis.load_snapshot(r["sha256"], manifest=self.manifest)[1], lane.lane)
+                    latest = mis_pages.newest(mis.load_snapshot(r["sha256"], manifest=self.manifest)[1], base)
                     yield pl.instant(r["captured_at"]), lambda t, latest=latest: pl.month(t) == latest
         elif lane.lane == "RL-CON-04":
             for r in self.rows:
@@ -207,7 +211,7 @@ class Archive:
 
     def polled(self, lane):
         """(time of the newest poll, does it list this target?); (None, ...) before the first poll."""
-        if lane.lane in mis.LANES:
+        if wx.BASE.get(lane.lane, lane.lane) in mis.LANES:
             polls = [p for p in mis_poll.observations(self.manifest) if pl.instant(p["captured_at"]) <= self.now]
             last = max(polls, key=lambda p: p["captured_at"], default=None)
             if last is not None:

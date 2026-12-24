@@ -13,7 +13,7 @@
 - `RetrospectiveEdition`: only a later edition, or a late capture of a page that may have changed, holds the period.
 - `ConflictingEditionVersions`: two captured versions of the edition disagree about this series. For PPI, whose rule
   asks for one unambiguous edition, any two versions leave the whole batch open.
-- `ValueUnavailable`: the edition prints no positive number for an operand. `printed` shows what it does print.
+- `ValueUnavailable`: the edition gives no positive number for an operand. `printed` shows what it does print.
 - `SeriesAbsent`: the edition does not list the series.
 - `NotWitnessed`: a registration of the pair has no verified timestamp before its cutoff.
 - `AbsenceAtCutoffNotShown`: the archive does not show that the outcome was still unpublished at the cutoff.
@@ -64,8 +64,9 @@ import ppi_observations as ppi
 import ppi_panel
 import statcan_preledger as statcan
 import witness
+import wx_preledger as wx
 
-bids.join(witness)
+wx.join(bids.join(witness))
 mis = mis_poll.mis
 pl = mis.pl
 FORECASTS = pl.ROOT / "archive/forecasts"
@@ -78,9 +79,9 @@ PROTOCOLS = {
     "RL-CON-01": (mis.EMPIRICAL, mis.PERSISTENCE), "RL-CON-02": (mis.EMPIRICAL, mis.PERSISTENCE),
     "RL-CON-03": (pl.EMPIRICAL, pl.SEASONAL), "RL-CON-04": (c30.EMPIRICAL, c30.ZERO),
     "RL-CON-07": (statcan.EMPIRICAL, statcan.PERSISTENCE), "RL-CON-08": (msha.EMPIRICAL, msha.PERSISTENCE),
-    bids.LANE: (bids.DRIFT, bids.ZERO),
+    bids.LANE: (bids.DRIFT, bids.ZERO), **{lane: (wx.RULE, wx.REFERENCE) for lane in wx.BASE},
 }
-number = mis_pages.number
+SAME = wx._load("mis_archive", pl.ROOT / "tools/data_rho").SAME  # USGS's spellings of one district
 
 
 # --- one reader per publisher -----------------------------------------------------------------------------------------
@@ -89,13 +90,18 @@ number = mis_pages.number
 
 
 def read_mis(raw, lane, target, series):
-    book, t = mis.sheets(raw), pl.month(target)
-    tables = {prefix: mis_pages.texts(book, prefix) for _, prefixes in mis.LANES[lane] for prefix in prefixes}
-    parts = dict(mis.LANES[lane])
+    """One district can be spelled in several ways ("Indiana and Ohio"; "Indiana, Ohio"). RL-CON-01 registered the
+    printed name and RL-CON-01-WX the archive's, so both sides are brought to one."""
+    book, t, parts, tables = mis.sheets(raw), pl.month(target), dict(mis.LANES[lane]), {}
+    for prefix in (p for some in parts.values() for p in some):
+        printed = mis_pages.texts(book, prefix)
+        tables[prefix] = {SAME.get(label, label): cells for label, cells in printed.items()}
+        if len(tables[prefix]) != len(printed):
+            raise ValueError(f"table {prefix} prints one district under two names")
     out = {}
     for name in series:
         tag, label = name.split(":", 1)
-        rows = [tables[prefix].get(label) for prefix in parts[tag]]
+        rows = [tables[prefix].get(SAME.get(label, label)) for prefix in parts[tag]]
         if None not in rows:
             out[name] = tuple([r.get(m, "") for r in rows] for m in (t, t - 12))
     return out
@@ -191,6 +197,7 @@ def captures(manifest, now, source, suffix=""):
 def editions(lane, target, series, release, cut, inputs, *, root, manifest, now):
     """(eligible editions, whether only a later edition holds the target, a refusal that applies to every series)."""
     found, later = [], False
+    lane = wx.BASE.get(lane, lane)  # a second registration has the first one's outcome
     if lane == bids.LANE:
         return bids.editions(target, series, inputs, root=root, manifest=manifest, now=now), False, None
     if lane == "RL-CON-03":
@@ -276,8 +283,10 @@ def newest_c30(raw):
 
 
 def total(cells):
-    values = [number(c) for c in cells]
-    return None if None in values else sum(values)
+    """The operand: the sum of its cells, or None if one prints no number or the sum is not positive. A part can be
+    zero, as the forecasters have it too: Hawaii ships no blended cement, and D.C. no portland cement."""
+    values = [mis_pages.amount(c) for c in cells]
+    return None if None in values else sum(values) or None
 
 
 def settle_series(lane, name, found, later, refusal, missed, cut):

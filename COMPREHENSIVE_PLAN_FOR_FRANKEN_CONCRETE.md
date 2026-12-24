@@ -1895,6 +1895,7 @@ pub struct MonitorSpec { pub id: MonitorId, pub filtration: FiltrationSpec, pub 
 | RL-CON-04, 07 | Census C30; StatCan rail cement and ready-mix | T − 2 d | monitors | QuantileScore | 16–31; 20–36/yr |
 | RL-CON-05, 06 | issuer tons and $/t; Subpart H facility CO₂ | T − 2 d; 30 d | calibration report only | WIS | 9–17/yr; 3–17/yr |
 | RL-CON-08 | MSHA mill hours, 83 Facility ids | quarter + 15 d | activity covariate only, never tonnage | QuantileScore | 65–114 |
+| RL-CON-01-WX, 02-WX | RL-CON-01's and 02's, forecast from the month's weather | M + 45 d | second registration (ADR-FCST-05); never counted beside 01 or 02 | QuantileScore | as 01, 02 |
 | RL-TEN-STR | tenant specified-age acceptance tests (IR-18; 28 d is one instance), Contract | before batching | Shadow from M2; P3B owns model | Log (full predictive) | 169–3,071/yr (company) |
 
 Cutoffs are B5:292–299. The intervals are §33.9's planning equivalents (ADR-FCST-04); "/yr" marks a per-year
@@ -16308,7 +16309,7 @@ connects something the plan already promises, or keeps evidence that cannot be c
 - **What was known when.** `fconc mirror clocks` gives each archived file's dates, kept apart: the period it covers,
   its release, the server's last change and the capture. With `--at` it says which files were in hand at that time.
   The policies and events that §33.7 also asks of it are not in it: no file of the archive records them.
-- **The archive and the rights answer from the command line.** `fconc mirror catalog` lists the 37 sources of
+- **The archive and the rights answer from the command line.** `fconc mirror catalog` lists the 38 sources of
   `registries/sources.toml`, not yet the plan's 198, with what each allows and which files the archive holds of it.
   `fconc mirror rights` answers for one source and one use, with the publisher's own sentences. `fconc mirror verify`
   hashes the archived files again, those outside the repository if their folder is named; a missing file refuses 272
@@ -16329,6 +16330,19 @@ connects something the plan already promises, or keeps evidence that cannot be c
   February 2027 on carry it; January's do not and count 0. Its power is at most 4% at 0.3 SD a month, and the
   candidate's past lead was 0.12 SD, so an `InsufficientEvidence` verdict is the likely end. `check-fcst`
   holds this lane to the same rules as the primary ones, and to exactly 1/120.
+- **RL-CON-01-WX and RL-CON-02-WX are registered.** By the cutoff the working days and the weather of a month are
+  known. `tools/week1/wx_model.py` forecasts the change on the year from them, with NOAA's rain and cold for 48 states
+  (`tools/twin/state_weather.py`) and the reports before it. Its baseline is the range of the last 36 first prints,
+  because a bare point is too easy to beat (§44.18). November 2026 was witnessed on 2026-12-24. On past months the
+  loss is 39% (destinations) and 24% (origins) below the first lanes' rule, and 35% and 19% below the baseline. The
+  ranges held 77% and 79% of all outcomes. The rule was chosen on the months to 2017 and the later ones were looked at
+  as well, so this is no evidence of skill; `tools/data_rho/wx_replay.py` recomputes it.
+- **Their tests are second registrations** (`wx_testspec.py`; ADR-FCST-05): α₂ = α₁/3 = 1/360 at index 2 of each
+  lane's
+  ledger, sealed before the first row. The owner has not ruled on them. They would have passed in 91 (destinations)
+  and
+  63 (origins) of 176 past spans of 24 months. `check-fcst` holds both lanes to exactly 1/360 and to the lane they
+  repeat.
 - **RL-CON-ASH-01 and RL-CON-AML-01 are not registered.** EIA-923's ash schedule comes out once a year, so by month 12
   the first has one outcome. The second needs dated copies of the states' lists, and the archive holds one copy, of
   Tennessee's.

@@ -47,7 +47,7 @@ def _load(name):
     return module
 
 
-w = _load("bids_preledger").join(_load("witness"))
+w = _load("wx_preledger").join(_load("bids_preledger").join(_load("witness")))
 pki = _load("fixture_pki")
 
 SCHEMA = "anchor-gate/1"

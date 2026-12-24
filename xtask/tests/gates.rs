@@ -2216,8 +2216,8 @@ fn forecast_tape_rows(tape: &str) -> usize {
 }
 
 /// GATE-ANCHOR-01 (PX-FCST-01): every registration in the committed archive is re-verified and counted only before
-/// its cutoff, and the fresh counts equal `lanes.json`; 35 planted backdates (7 tapes x 5 vectors) are uncounted
-/// with their vector's verdict, and the 14 controls count. Planted receipts name a counted backdate, the wrong
+/// its cutoff, and the fresh counts equal `lanes.json`; 45 planted backdates (9 tapes x 5 vectors) are uncounted
+/// with their vector's verdict, and the 18 controls count. Planted receipts name a counted backdate, the wrong
 /// defense, a control that does not count, an inventory that disagrees, a missing plant and a failed script. The Rust
 /// verifier counts the same lane by lane; one forecast fewer, or a tape it refuses, is named.
 #[test]
@@ -2230,8 +2230,10 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     let folder = root().join("archive/forecasts");
     let tapes = registration_tapes(&folder).unwrap();
     let names_of = |xs: &[&str]| xs.iter().map(|x| (*x).to_owned()).collect::<Vec<_>>();
-    let seven = [
+    let nine = [
+        "rl-con-01-wx.jsonl",
         "rl-con-01.jsonl",
+        "rl-con-02-wx.jsonl",
         "rl-con-02.jsonl",
         "rl-con-03.jsonl",
         "rl-con-04.jsonl",
@@ -2239,7 +2241,7 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
         "rl-con-08.jsonl",
         "rl-con-bid-01.jsonl",
     ];
-    assert_eq!(tapes, names_of(&seven), "the two day1 tapes hold test specifications, not registrations");
+    assert_eq!(tapes, names_of(&nine), "the three day1 tapes hold test specifications, not registrations");
     let real = run_script(&root()).unwrap();
     let mut run = check_anchor(&inventory, &tapes, "python3", &Ok(real.clone()));
     let second = recount(&folder, &tapes);
@@ -2250,16 +2252,16 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     let rows: usize = tapes.iter().map(|t| forecast_tape_rows(t)).sum();
     assert!(rows >= 392, "{rows} registrations; the first batches alone held 392");
     assert!(
-        run.arith[0].1.starts_with(&format!("{rows} of {rows} registrations over 7 lanes")),
+        run.arith[0].1.starts_with(&format!("{rows} of {rows} registrations over 9 lanes")),
         "{:?}",
         run.arith
     );
     assert!(
-        run.arith[1].1.starts_with("35 of 35 planted backdates uncounted (7 registration tapes x 5 vectors"),
+        run.arith[1].1.starts_with("45 of 45 planted backdates uncounted (9 registration tapes x 5 vectors"),
         "{:?}",
         run.arith
     );
-    assert_eq!(run.arith[2].1, "14 of 14 controls counted (own token; on-time fixture token)");
+    assert_eq!(run.arith[2].1, "18 of 18 controls counted (own token; on-time fixture token)");
 
     // Set `key` in the element of array `list` whose lane and vector match.
     fn edit(j: &mut Json, list: &str, lane: &str, vector: &str, key: &str, v: Json) {
@@ -2324,18 +2326,18 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     assert!(short.iter().all(|(n, _)| *n == "ReceiptDisagrees"), "{short:?}");
     assert!(
         short[0].1.starts_with(
-            "34 plants, not 35 (7 tapes x vectors once each); missing [\"rl-con-04.jsonl borrowed-token\"]"
+            "44 plants, not 45 (9 tapes x vectors once each); missing [\"rl-con-04.jsonl borrowed-token\"]"
         ),
         "{short:?}"
     );
     // A registration tape the script skipped (a second RL-CON-07 tape, say) has no plants and no controls.
-    let mut eight = tapes.clone();
-    eight.push("rl-con-07-rail.jsonl".to_owned());
-    let skipped = names(&check_anchor(&inventory, &eight, "python3", &Ok(real.clone())));
+    let mut ten = tapes.clone();
+    ten.push("rl-con-07-rail.jsonl".to_owned());
+    let skipped = names(&check_anchor(&inventory, &ten, "python3", &Ok(real.clone())));
     assert_eq!(skipped.iter().filter(|(n, _)| *n == "ControlNotCounted").count(), 2, "{skipped:?}");
     assert!(
         skipped.iter().any(|(n, d)| *n == "ReceiptDisagrees"
-            && d.starts_with("35 plants, not 40 (8 tapes x vectors once each); missing [\"rl-con-07-rail.jsonl")),
+            && d.starts_with("45 plants, not 50 (10 tapes x vectors once each); missing [\"rl-con-07-rail.jsonl")),
         "{skipped:?}"
     );
     // Five tapes plant 25, fewer than the plan's 30, even when the receipt agrees with them.
@@ -2355,9 +2357,13 @@ fn gate_anchor_01_counted_registrations_and_planted_backdates() {
     fewer.get_mut("RL-CON-08").unwrap().1 -= 1;
     assert_eq!(disagreement(Ok(fewer)).iter().map(|(name, _)| *name).collect::<Vec<_>>(), ["VerifiersDisagree"]);
     // USGS posts no release time: a forecast without an earlier listing that lacked its month is a hindcast.
-    let usgs = forecast_tape_rows("rl-con-01.jsonl") + forecast_tape_rows("rl-con-02.jsonl");
+    let usgs: usize = ["rl-con-01", "rl-con-02", "rl-con-01-wx", "rl-con-02-wx"]
+        .iter()
+        .map(|tape| forecast_tape_rows(&format!("{tape}.jsonl")))
+        .sum();
     let published = run.arith.iter().find(|(name, _)| name == "published").unwrap();
-    assert!(published.1.contains(&format!(" of {usgs} registrations for RL-CON-01 and RL-CON-02")), "{published:?}");
+    let lanes = "RL-CON-01, RL-CON-02, RL-CON-01-WX, RL-CON-02-WX";
+    assert!(published.1.contains(&format!(" of {usgs} registrations for {lanes} were")), "{published:?}");
     let relisted = |from: &str, to: &str| {
         let text = String::from_utf8(inventory.clone()).unwrap();
         assert!(text.contains(from), "{from}");
@@ -2395,21 +2401,26 @@ fn gate_fcst_01_lanes_registered_and_day1_tests_fixed() {
     };
     assert!(
         arith("registered").starts_with(&format!(
-            "5 of 5 lanes registered with baselines and witnesses (RL-CON-01/02/03 primary, RL-CON-08 activity \
-             covariate, RL-CON-BID-01 experimental): {}, {}, {}, {}, {} counted",
+            "7 of 7 lanes registered with baselines and witnesses (RL-CON-01/02/03 primary, RL-CON-08 activity \
+             covariate, RL-CON-BID-01 experimental, RL-CON-01-WX/02-WX second registrations): \
+             {}, {}, {}, {}, {}, {}, {} counted",
             n("RL-CON-01"),
             n("RL-CON-02"),
             n("RL-CON-03"),
             n("RL-CON-08"),
-            n("RL-CON-BID-01")
+            n("RL-CON-BID-01"),
+            n("RL-CON-01-WX"),
+            n("RL-CON-02-WX")
         )),
         "{run:?}"
     );
     assert!(arith("alpha").starts_with("sum of alpha_i over the primary lanes = 1/120 + 1/120 + 1/120 = 1/40 = FWER"));
     assert!(arith("alpha").contains("1 experimental lane spends 1/120"), "{run:?}");
-    assert!(arith("size").starts_with("4 of 4 size receipts hash to their records"), "{run:?}");
-    assert!(arith("size").contains("against the exact-binomial band K = 111"), "{run:?}");
-    assert!(arith("witness").starts_with("9 of 9 Day-1 rows (5 records, 4 amendments)"), "{run:?}");
+    assert!(arith("alpha").contains("2 second registrations spend 1/360 each at ledger index 2"), "{run:?}");
+    assert!(arith("testspec").starts_with("6 of 6 Day-1 TestSpecs"), "{run:?}");
+    assert!(arith("size").starts_with("6 of 6 size receipts hash to their records"), "{run:?}");
+    assert!(arith("size").contains("at most 74 against K = 111, 37 against K = 44 (exact-binomial bands"), "{run:?}");
+    assert!(arith("witness").starts_with("13 of 13 Day-1 rows (7 records, 6 amendments)"), "{run:?}");
 
     // Set (Some, adding the key if absent) or remove (None) the value at `path` (object keys, or array indices).
     fn set(j: &mut Json, path: &[&str], v: Option<Json>) {
@@ -2468,6 +2479,23 @@ fn gate_fcst_01_lanes_registered_and_day1_tests_fixed() {
         &planted(&|j| set(j, &["day1", "RL-CON-BID-01", "testspec", "alpha_family"], Some(Json::str(family)))),
         "AlphaFamilyBroken",
         "is not the experimental lanes' family",
+    );
+    // A second registration may spend only a third of the first one's level, and only on its own lane's claim.
+    let at = |key: &'static str, value: Json| {
+        planted(&move |j: &mut Json| set(j, &["day1", "RL-CON-02-WX", "testspec", key], Some(value.clone())))
+    };
+    for (key, value) in [("alpha_i", Json::str("1/120")), ("alpha_ledger_index", Json::Int(1))] {
+        let fresh = names(&at(key, value));
+        assert!(
+            fresh.iter().any(|(n, d)| *n == "AlphaFamilyBroken"
+                && d.starts_with("RL-CON-02-WX: alpha_i and ledger index")),
+            "{fresh:?}"
+        );
+    }
+    only(
+        &at("alpha_family", Json::str("second_registration on the claim ledger of RL-CON-01")),
+        "AlphaFamilyBroken",
+        "is not the second_registration lanes' family",
     );
     only(
         &planted(&|j| {

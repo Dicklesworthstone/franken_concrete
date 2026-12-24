@@ -180,8 +180,10 @@ class Usgs(Case):
             self.assertEqual(S.read_mis(raw, "RL-CON-02", month, ["T2a+T2b:Alabama"]), {"T2a+T2b:Alabama": destination})
 
     def test_a_number_typed_as_a_text_is_a_number(self):
-        self.assertEqual([S.number(t) for t in ("568,832", "7,289,642", "568832")], [568832, 7289642, 568832])
-        self.assertEqual([S.number(t) for t in ("41,68,069", "568,83", ",568", "W", "--", "0", "", None)], [None] * 8)
+        amount, number = S.mis_pages.amount, S.mis_pages.number
+        self.assertEqual([amount(t) for t in ("568,832", "7,289,642", "568832", "0", "--")], [568832, 7289642, 568832, 0, 0])
+        self.assertEqual([amount(t) for t in ("41,68,069", "568,83", ",568", "W", "", None)], [None] * 6)
+        self.assertEqual([number(t) for t in ("568,832", "0", "--", "W")], [568832, None, None, None])
 
     def test_a_month_settles_to_the_hand_computed_values(self):
         self.listing()
@@ -197,6 +199,26 @@ class Usgs(Case):
         both = self.settle("rl-con-02", "2026-08", self.batch("RL-CON-02", "2026-08", (name,), self.CUT))[name]
         self.assertEqual(both["printed"], {"target": ["5854", "128127"], "base": ["2105", "135804"]})
         self.assertEqual(both["outcome"], "-0.028896048501")  # ln(133981/137909)
+
+    def test_a_part_that_is_zero_does_not_hide_the_sum(self):
+        """Hawaii ships no blended cement and D.C. no portland cement. Both are registered every month."""
+        self.listing()
+        self.report()
+        names = ("T2a+T2b:District of Columbia", "T2a+T2b:Hawaii")
+        got = self.settle("rl-con-02", "2026-08", self.batch("RL-CON-02", "2026-08", names, self.CUT))
+        self.assertEqual([(got[n]["printed"], got[n]["outcome"]) for n in names], [
+            ({"target": ["0", "6968"], "base": ["0", "4514"]}, "0.434144561155"),  # ln(6968/4514)
+            ({"target": ["24469", "0"], "base": ["27677", "0"]}, "-0.12319473312")])  # ln(24469/27677)
+        self.assertEqual([S.total(c) for c in (["0", "0"], ["--", "5"], ["W", "5"])], [None, 5, None])
+
+    def test_both_registrations_find_a_district_under_either_name(self):
+        """The report prints "Indiana and Ohio"; the archive, and RL-CON-01-WX, write "Indiana, Ohio"."""
+        self.listing()
+        self.report()
+        got = [self.settle(tape, "2026-08", self.batch(lane, "2026-08", (name,), self.CUT))[name] for tape, lane, name in (
+            ("rl-con-01", "RL-CON-01", "T1a:Indiana and Ohio"), ("rl-con-01-wx", "RL-CON-01-WX", "T1a:Indiana, Ohio"))]
+        self.assertEqual(got[0]["status"], "Resolved")
+        self.assertEqual((got[0]["printed"], got[0]["outcome"]), (got[1]["printed"], got[1]["outcome"]))
 
     def test_without_a_listing_that_lacked_the_report_nothing_is_scored(self):
         self.report()

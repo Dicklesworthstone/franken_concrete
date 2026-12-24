@@ -327,13 +327,21 @@ fn forecast_lanes_exposes_the_verified_build_snapshot() {
         Some(&Json::Arr(vec![Json::str("ObservedPublic")]))
     );
     let Json::Arr(lanes) = data.get("lanes").unwrap() else { panic!("expected lane list") };
-    assert_eq!(lanes.len(), 9);
+    assert_eq!(lanes.len(), 11);
     assert_eq!(lanes[0].get("lane"), Some(&Json::str("RL-CON-01")));
     assert_eq!(lanes[8].get("lane"), Some(&Json::str("RL-CON-BID-01")));
     assert_eq!(lanes[8].get("role"), Some(&Json::str("experimental")));
     let sealed = lanes[8].get("day1").unwrap().get("record").unwrap();
     assert_eq!(sealed.get("witness_status"), Some(&Json::str("Witnessed")));
     assert_eq!(sealed.get("registration").unwrap().get("alpha_i"), Some(&Json::str("1/120")));
+    // The second registrations on RL-CON-01 and -02 spend a third of the first ones' error.
+    for (lane, name) in lanes[9..].iter().zip(["RL-CON-01-WX", "RL-CON-02-WX"]) {
+        assert_eq!(lane.get("lane"), Some(&Json::str(name)));
+        assert_eq!(lane.get("role"), Some(&Json::str("second_registration")));
+        let test = lane.get("day1").unwrap().get("record").unwrap().get("registration").unwrap();
+        assert_eq!(test.get("alpha_i"), Some(&Json::str("1/360")));
+        assert_eq!(test.get("alpha_ledger_index"), Some(&Json::Int(2)));
+    }
     for lane in &lanes[..3] {
         let day1 = lane.get("day1").unwrap();
         let record = day1.get("record").unwrap();

@@ -155,7 +155,7 @@ pub fn check_recount(run: &mut CheckRun, inventory: &[u8], recount: &Result<Coun
 }
 
 /// The lanes whose publisher posts no release time.
-pub const UNSCHEDULED: [&str; 2] = ["RL-CON-01", "RL-CON-02"];
+pub const UNSCHEDULED: [&str; 4] = ["RL-CON-01", "RL-CON-02", "RL-CON-01-WX", "RL-CON-02-WX"];
 
 /// Adds ADR-FCST-01's bound for the [`UNSCHEDULED`] lanes. The inventory sorts their registrations by the archived
 /// listings: witnessed before a listing that lacked the month, still waiting for such a listing, or neither before the
@@ -207,7 +207,7 @@ pub fn check_publication(run: &mut CheckRun, inventory: &[u8]) {
         "published".to_owned(),
         format!(
             "{before} of {all} registrations for {} were timestamped before an archived USGS listing that lacked their month, {waiting} wait for such a listing, {after} have none; pass rule: 0 have none, and all are sorted",
-            UNSCHEDULED.join(" and ")
+            UNSCHEDULED.join(", ")
         ),
     ));
 }

@@ -1,0 +1,152 @@
+{
+ "schema": "WX-REPLAY-1",
+ "snapshot_sha256": "f94643d809989d89d1241dde8c4bd259c7491a9dbfd9cd656ed89f9555494b5f",
+ "model_sha256": "37e30e6f5b2dd1117c517f0b8f7b37c4604405d47690cc1316ae2de962850d4f",
+ "note": "A replay on archived reports, and no evidence of skill: the rule was chosen after most of these months.",
+ "lanes": [
+  {
+   "lane": "RL-CON-01-WX",
+   "targets": {
+    "from_month": "2009-01",
+    "to_month": "2026-08",
+    "months": 210,
+    "months_ahead": {
+     "1": 145,
+     "2": 50,
+     "3": 10,
+     "4": 4,
+     "5": 1
+    }
+   },
+   "ranges": {
+    "promised": "0.8",
+    "held": 6443,
+    "of": 8179,
+    "share": "0.788",
+    "2009_to_2017": {
+     "held": 3470,
+     "of": 4363,
+     "share": "0.795"
+    },
+    "since_2018": {
+     "held": 2973,
+     "of": 3816,
+     "share": "0.779"
+    }
+   },
+   "loss": {
+    "rule": "0.1566",
+    "reference": "0.1945",
+    "2009_to_2017": {
+     "rule": "0.1860",
+     "reference": "0.2319"
+    },
+    "since_2018": {
+     "rule": "0.1254",
+     "reference": "0.1548"
+    }
+   },
+   "ahead_of_reference_in": "187 of 210 months",
+   "reference_less_rule": {
+    "mean": "0.0379",
+    "se": "0.0049",
+    "in_monthly_sd": "0.96"
+   },
+   "weighted_reference_less_rule": {
+    "mean": "0.0348",
+    "se": "0.0047",
+    "in_monthly_sd": "1.09"
+   },
+   "where_the_first_rule_has_a_forecast": {
+    "months": 152,
+    "first_rule": "0.2030",
+    "rule": "0.1533",
+    "reference": "0.1945"
+   },
+   "loss_with_other_years_weather": {
+    "5 years on": "0.1652",
+    "11 years on": "0.1654",
+    "16 years on": "0.1660"
+   },
+   "sealed_test_on_past_spans": {
+    "months": 24,
+    "critical_value": "7.185",
+    "spans": 176,
+    "passed": 63,
+    "median_statistic": "6.51"
+   }
+  },
+  {
+   "lane": "RL-CON-02-WX",
+   "targets": {
+    "from_month": "2009-01",
+    "to_month": "2026-08",
+    "months": 210,
+    "months_ahead": {
+     "1": 145,
+     "2": 50,
+     "3": 10,
+     "4": 4,
+     "5": 1
+    }
+   },
+   "ranges": {
+    "promised": "0.8",
+    "held": 9563,
+    "of": 12362,
+    "share": "0.774",
+    "2009_to_2017": {
+     "held": 4865,
+     "of": 6346,
+     "share": "0.767"
+    },
+    "since_2018": {
+     "held": 4698,
+     "of": 6016,
+     "share": "0.781"
+    }
+   },
+   "loss": {
+    "rule": "0.0974",
+    "reference": "0.1506",
+    "2009_to_2017": {
+     "rule": "0.0961",
+     "reference": "0.1604"
+    },
+    "since_2018": {
+     "rule": "0.0987",
+     "reference": "0.1402"
+    }
+   },
+   "ahead_of_reference_in": "202 of 210 months",
+   "reference_less_rule": {
+    "mean": "0.0532",
+    "se": "0.0058",
+    "in_monthly_sd": "1.07"
+   },
+   "weighted_reference_less_rule": {
+    "mean": "0.0501",
+    "se": "0.0058",
+    "in_monthly_sd": "1.21"
+   },
+   "where_the_first_rule_has_a_forecast": {
+    "months": 152,
+    "first_rule": "0.1598",
+    "rule": "0.0971",
+    "reference": "0.1560"
+   },
+   "loss_with_other_years_weather": {
+    "5 years on": "0.1195",
+    "11 years on": "0.1200",
+    "16 years on": "0.1210"
+   },
+   "sealed_test_on_past_spans": {
+    "months": 24,
+    "critical_value": "7.185",
+    "spans": 176,
+    "passed": 91,
+    "median_statistic": "7.39"
+   }
+  }
+ ]
+}

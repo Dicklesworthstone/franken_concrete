@@ -17,7 +17,11 @@ months older than the target, with at least six months of its year. April, May a
 Three forecasts are scored on the same months with the lanes' registered score:
 - `rule`: the registered forecaster, the 0.1, 0.5 and 0.9 quantiles of this year's changes;
 - `point`: the registered baseline, the latest change at every level. It has no width;
-- `climate`: the same quantiles of the series' first-printed changes in the last 36 reports before the cutoff.
+- `climate`: the same quantiles of the series' first-printed changes in the last 36 reports before the cutoff, scored
+  once 24 of them have one.
+
+A forecast's loss is the sum of its pinball losses at the three levels, averaged over the month's series and then over
+the months. The rows are the lane's own: no imports, no foreign countries and no subtotals.
 
 SUMMARY also puts the lanes' sealed test (24 months, its statistic and its critical value from lanes.json) on every
 span of 24 months that starts in an October, as the lanes' own does: how often it would have found that the rule beats

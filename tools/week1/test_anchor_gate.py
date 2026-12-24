@@ -38,7 +38,7 @@ class AnchorGateTests(unittest.TestCase):
 
     def test_all_planted_backdates_are_uncounted_and_every_control_counts(self):
         plants, controls = self.receipt["plants"], self.receipt["controls"]
-        self.assertEqual((self.receipt["planted"], self.receipt["uncounted"]), ("35", "35"))  # 5 on each of 7 tapes
+        self.assertEqual((self.receipt["planted"], self.receipt["uncounted"]), ("45", "45"))  # 5 on each of 9 tapes
         lanes = sorted(self.receipt["lanes"])
         self.assertEqual(sorted((p["lane"], p["vector"]) for p in plants),
                          sorted((lane, v) for lane in lanes for v in ag.VECTORS))

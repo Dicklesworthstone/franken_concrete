@@ -21,6 +21,8 @@ on every clock:
 | Fleet, siting and closures | a network, over years |
 | Kiln lines, M&A and decarbonization | a franchise, over decades |
 
+The website, <https://franken-concrete.com>, runs the real `fconc` command line in your browser.
+
 > **Status: the plan and an executable M0 calculator slice.** The `fconc` binary now checks simulated load ticket limits, calculates exact forecast scores and required average
 > strength, checks proposed targets, evaluates specimen-based strength tests and in-place cores, derives evidence
 > classes, and exposes capabilities and
@@ -1822,11 +1824,12 @@ for the API, canonical encoding, limits and recovery behavior.
 
 ## Inspect the public forecast lanes
 
-`fconc forecast lanes --json` lists nine planned public lanes. Each recorded protocol and forecaster build
+`fconc forecast lanes --json` lists eleven public lanes: nine planned ones, and two that forecast cement a second
+time, [from its weather](#forecast-cement-from-its-weather). Each recorded protocol and forecaster build
 has its own target periods, information cutoffs, input snapshot digests and counts. An empty version list means
 the compiled archive contains no registration for that lane. The command works offline from any directory.
 
-On December 23, 2026 the archive held 422 registrations in seven lanes. All 422 have a verified timestamp before
+On December 24, 2026 the archive held 614 registrations in nine lanes. All 614 have a verified timestamp before
 their cutoff. The three primary lanes also have witnessed Day-1 designs for a single skill test at month 24. Each
 design reports a power shortfall at the registered effect size. Each amendment has its own timestamp and
 specifies how to re-estimate dependence at months 12 and 18. The MSHA lane has a witnessed `NoSkillClaim`.
@@ -1866,7 +1869,7 @@ The first command works offline and exits 4 when something is due within three d
 late, so it is recorded in `archive/forecasts/tape-ops/misses.jsonl`. One is recorded so far: nobody captured the
 November PPI edition on its release day, December 15, so that month's six pairs cannot be scored.
 
-The newest lane forecasts what California will pay for concrete in place, like for like: each winning highway bid
+One lane forecasts what California will pay for concrete in place, like for like: each winning highway bid
 against the past year's price for the same item in jobs of about the same size. For January 2027 it says 3% less than
 last year for structures, with an 80% range from 16% less to 12% more. Its baseline says "no change" with a range of
 its own, so a win would mean more than having stated a range. On past months the forecast won by only 1.2%.
@@ -1933,6 +1936,44 @@ table. A withheld figure stays `W`.
 
 The rows of the reports add up to their printed totals. `tools/data_rho/test_mis_archive.py` tests that on 13,857 sums:
 until 2023 three are off, by misprints of USGS. Since 2024 the destinations miss their total by up to 0.02%.
+
+## Forecast cement from its weather
+
+USGS prints a month of cement about ten weeks after it ends. By then the month's working days and its weather are long
+known. Two lanes use that. They forecast the same outcomes as the first two cement lanes, from three things:
+- the working days, Saturdays, rain and cold of the month and of the same month a year earlier. Rain and cold are NOAA's
+  daily figures for the 48 contiguous states since 2004;
+- how each state's shipments changed in the last 3 and 12 months;
+- how odd the same month of last year was.
+
+For November 2026 the rule says that the US shipped 5.5% more cement than in November 2025, with an 80% range from 0.1%
+to 10.9%. That was registered and timestamped on December 24, 2026, and USGS will answer it early in 2027.
+
+On past months, always from the reports of that time, the rule's loss was smaller than that of three others:
+
+| | Than the first lanes' rule | Than a range of the last 36 changes | Than itself with other years' weather |
+|---|---:|---:|---:|
+| By destination | 39% | 35% | 19% |
+| By origin | 24% | 19% | 5% |
+
+```bash
+cargo run --locked -p fconc-cli -- forecast calibration --input archive/forecasts/replays/rl-con-01-wx.json
+cargo run --locked -p fconc-cli -- forecast calibration --input archive/forecasts/replays/rl-con-02-wx.json
+python3 -I tools/data_rho/wx_replay.py --check
+python3 -I tools/twin/state_weather.py show Texas 2026-05
+```
+
+- **How often it was ahead** of the range of the last 36 changes: by destination in 202 of 210 months, by origin in 187
+  of 210 months.
+- **Do its ranges hold?** By origin 4,137 of 5,335 outcomes held, which is `Calibrated`. By destination 6,121 of 7,998
+  held, or 77% where 80% is promised. That is close, but still `Miscalibrated`.
+- **This is no proof of skill.** The rule was chosen on the months to 2017, and the later ones were looked at too before
+  it was registered. Only the months from November 2026 on count.
+- **The registered test is strict.** It is the second on each lane, so it may err only a third as often as the first:
+  once in 360 times. It would have passed in 91 of 176 past spans of 24 months for the destinations and in 63 for the
+  origins. The owner has not ruled on this design; the sealed record says so.
+
+`tools/week1/wx_model.py` holds the rule, and `tools/week1/PRELEDGER.md` the monthly steps.
 
 ## Replay the public PPI forecasts
 
@@ -2023,7 +2064,7 @@ cache limits, credentials and contractual restrictions are checked in their appl
 An ODbL derived-database obligation is distinguished from produced-work publication.
 Tenant and CBI confidentiality remain separate from licence permissions.
 
-`registries/sources.toml` holds the real rights of the 37 sources this project uses. Each publisher's terms page is
+`registries/sources.toml` holds the real rights of the 38 sources this project uses. Each publisher's terms page is
 stored under `archive/terms/`, and every right beyond access cites a sentence quoted from one of those pages. Two
 findings from reading them: EIA puts all its data in the public domain, and Statistics Canada's licence forbids linking
 its data to identify a business. `cargo run -p xtask -- check-rights-ev` hashes the pages, finds each quote in its page

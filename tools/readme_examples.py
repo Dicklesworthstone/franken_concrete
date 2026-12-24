@@ -99,8 +99,14 @@ ELSEWHERE = {
         "4096": "crates/fconc-ledger/src/conservation/persistence.rs: MAX_ITEMS",
     },
     "Inspect the public forecast lanes": {
-        "422": "archive/forecasts/lanes.json on that day: its `registrations`, added",
+        "614": "archive/forecasts/lanes.json on that day: its `registrations`, added",
         "1.2": "tools/week1/test_bids_preledger.py: what the forecast gains on 1,077 past months",
+    },
+    "Forecast cement from its weather": {
+        **dict.fromkeys(("5.5", "0.1", "10.9"), "archive/forecasts/rl-con-02-wx.jsonl: the total for 2026-11, as a "
+                        "change in percent; tools/data_rho/test_wx_replay.py compares it"),
+        **dict.fromkeys(("202", "210", "187", "176"), "archive/forecasts/data_rho/wx_replay.json; the same test"),
+        "360": "the sealed records in archive/forecasts/day1-wx.jsonl: `alpha` is 1/360",
     },
     "Functional library slices": {
         "1,000,000": "10,000 quanta in a cent and 100 cents in a dollar",

@@ -324,6 +324,38 @@ The script has its own `stamp`, because `witness.py` is part of the primary lane
 Recorded on 2026-12-23: 61 pages with 4,770 rows since 2021. Target January 2027, cutoff 2027-01-01T00:00Z, 12 rows,
 all witnessed.
 
+## RL-CON-01-WX and RL-CON-02-WX (cement from its weather)
+
+`wx_preledger.py` registers a second rule on the outcomes of RL-CON-01 and RL-CON-02. By the cutoff, 45 days after the
+month, its working days and weather are known and USGS has not printed it yet. `wx_model.py` is the rule and
+`tools/twin/state_weather.py` reads NOAA's weather. Both lanes cover every month, also April to June.
+
+The baseline is the 0.1, 0.5 and 0.9 quantiles of the series' own changes in the 36 newest reports. It has a range,
+so a win means more than a win over the first lanes' point.
+
+`wx_testspec.py` sealed the tests on 2026-12-24, before the first row. The plan lets a later registration spend
+α₂ = α₁/3 = 1/360 on the lane's claim (ADR-FCST-05); the rest is the primary lanes' design. The owner has not ruled on
+it, and the record says so. The seal has its own tape, `archive/forecasts/day1-wx.jsonl`. Never edit `wx_testspec.py`:
+the sealed records must rebuild from it.
+
+Once a month, after new USGS reports and NOAA's files are in, and before the cutoff:
+
+```bash
+python3 -I tools/data_rho/mis_archive.py fetch              # after adding the new report to mis_files.json
+python3 -I tools/data_rho/mis_archive.py --write
+python3 -I tools/twin/state_weather.py fetch
+python3 -I tools/week1/wx_preledger.py keep                 # prints the snapshot's SHA-256
+python3 -I tools/week1/wx_preledger.py record --target 2026-12 --snapshot SHA
+python3 -I tools/week1/wx_preledger.py stamp
+python3 -I tools/week1/forecast_lanes.py --write
+```
+
+`settle.py` scores them from the same USGS report as the first lanes. `tools/data_rho/wx_replay.py` replays the rule on
+the months since 2009; the README has the results, and why they are no proof of skill.
+
+Recorded on 2026-12-24: target November 2026, cutoff 2027-01-14T00:00Z, 37 series and 74 rows by origin, 59 series and
+118 rows by destination, all witnessed.
+
 ## Witness each registration (RFC 3161)
 
 The owner chose an RFC 3161 timestamp authority for OPEN-FCST-1 on 2026-12-01 (`registries/owner_decisions.toml`). `witness.py` sends each registration's SHA-256 to the TSA as the message imprint, with a random nonce. Only that digest leaves the machine. It checks the signed token at once and appends it to `<tape>.witness.jsonl` beside the tape:
@@ -355,7 +387,7 @@ The first rule compared `recorded_at` with t_hi itself. The ready-mix batch was 
 python3 -I -S tools/week1/anchor_gate.py      # one JSON receipt; cargo run -p xtask -- check-anchor records it
 ```
 
-`anchor_gate.py` replays every registration tape and checks every token again. It counts a registration only by the rule above, and each lane's count must equal `lanes.json`'s `witnessed_before_cutoff`: 392 of 392 on 2026-12-02. It then plants five backdates into a copy of each tape, 35 in all. PX-FCST-01 says a backdated registration claims a time before its cutoff but was made after it:
+`anchor_gate.py` replays every registration tape and checks every token again. It counts a registration only by the rule above, and each lane's count must equal `lanes.json`'s `witnessed_before_cutoff`: 614 of 614 on 2026-12-24. It then plants five backdates into a copy of each tape, 45 in all. PX-FCST-01 says a backdated registration claims a time before its cutoff but was made after it:
 
 | Vector | What the copy holds | Defense | Verdict |
 | --- | --- | --- | --- |
@@ -405,10 +437,10 @@ python3 -I -S tools/week1/fcst_gate.py     # one JSON receipt; cargo run -p xtas
 ```
 
 `fcst_gate.py` reuses the anchor gate's count, which re-verifies every token. It also rebuilds and re-runs the Day-1 records as `verify --rerun` does, and it re-checks their tokens. It decides nothing. `xtask check-fcst` holds the rule:
-- RL-CON-01, 02 and 03 (role `primary` in `lanes.json`), RL-CON-08 (`activity_covariate`) and RL-CON-BID-01 (`experimental`) are registered.
+- RL-CON-01, 02 and 03 (role `primary` in `lanes.json`), RL-CON-08 (`activity_covariate`) RL-CON-BID-01 (`experimental`), and RL-CON-01-WX and RL-CON-02-WX (`second_registration`) are registered.
 - Every registration is counted, and none was recorded at or after its cutoff. The tape's own `Late` marker must agree.
 - Every series pairs one forecaster with one NULL-0 baseline, and each tested lane's TestSpec names those two protocols.
-- α_i is 1/120 at ledger index 1 for each primary lane, and the three sum to exactly 1/40 (FWER 0.025). RL-CON-BID-01 spends exactly 1/120 of the IW-11 family's own 0.025.
+- α_i is 1/120 at ledger index 1 for each primary lane, and the three sum to exactly 1/40 (FWER 0.025). RL-CON-BID-01 spends exactly 1/120 of the IW-11 family's own 0.025, and RL-CON-01-WX and RL-CON-02-WX exactly 1/360 each, at ledger index 2 of the lane they repeat.
 - Each size receipt hashes to its sealed digest; xtask recomputes the SHA-256 from the file. Its fields agree with the record, and its fresh null rejections fall within the exact-binomial band, which xtask also recomputes (K = 111).
 - Every Day-1 record and amendment was witnessed with t_hi + 1 s ≤ its lane's earliest information cutoff.
 

@@ -46,10 +46,15 @@ def newest(raw, lane):
     return latest.pop()
 
 
-def number(text):
-    """A positive decimal as printed, or None. USGS types some numbers as texts, such as "568,832" in October 2025."""
+def amount(text):
+    """A decimal as printed, zero included, or None. USGS types some numbers as texts ("568,832" in October 2025), and
+    writes zero as "0" since 2024 and as "--" before."""
     if not isinstance(text, str):
         return None
     grouped = re.fullmatch(r"[0-9]{1,3}(?:,[0-9]{3})+", text)
-    value = mis._value(text.replace(",", "") if grouped else text)
-    return value if value is not None and value > 0 else None
+    return mis._value("0" if text == "--" else text.replace(",", "") if grouped else text)
+
+
+def number(text):
+    """A positive amount, or None."""
+    return amount(text) or None
