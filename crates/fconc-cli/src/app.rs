@@ -1,6 +1,7 @@
 //! Canonical handlers for Sim arithmetic and local ledger diagnostics; all read-only but `ledger recover-apply` and
 //! `forecast import-preledger`.
 mod calibration;
+mod certificate;
 mod conservation;
 mod cores;
 mod doctor;
@@ -148,7 +149,7 @@ pub fn run(args: &[String]) -> (String, u8) {
             &input,
         );
     }
-    match dispatch(verb, tail) {
+    match dispatch(verb, tail, &build) {
         Ok((output, Some(reason))) => finish(Envelope::degraded(output, &build, &input, reason)),
         Ok((output, None)) => finish(Envelope::success(output, &build, &input)),
         Err(error) => failure(verb.spec().name, error, &build, &input),
@@ -377,7 +378,8 @@ fn robot_docs_view(args: &[String]) -> Result<Json, CliError> {
     }
 }
 
-fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static str>), CliError> {
+/// Runs one command. `build` is the digest of this program, which a certificate names.
+fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Option<&'static str>), CliError> {
     let output = match verb {
         Verb::Triage => {
             no_options(args)?;
@@ -409,6 +411,7 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
                         Json::str(Verb::QualitySeason.spec().examples[0]),
                         Json::str(Verb::ForecastReplay.spec().examples[0]),
                         Json::str(Verb::ForecastCalibration.spec().examples[0]),
+                        Json::str(Verb::Certify.spec().examples[0]),
                         Json::str("fconc robot-docs"),
                     ]),
                 ),
@@ -1026,6 +1029,8 @@ fn dispatch(verb: Verb, args: &[String]) -> Result<(VerbOutput, Option<&'static 
         Verb::LedgerRestoreVerify => ledger::restore(args)?,
         Verb::LedgerRecover => ledger::preview(args)?,
         Verb::LedgerRecoverApply => ledger::apply(args)?,
+        Verb::Certify => certificate::certify(args, build)?,
+        Verb::Replay => certificate::replay(args, build)?,
         Verb::EnvelopeVerify => envelope_verify(args)?,
         Verb::TimeProject => time::project(args)?,
     };

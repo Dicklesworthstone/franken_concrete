@@ -4,9 +4,10 @@
     python3 -I tools/head_green.py [--commit HEAD] [--only STEP ...] [--keep] [--list]
 
 The steps are the workspace build, every package's tests, clippy, `xtask check-all`, the four gates of the dispatch day,
-the gate that runs every command without a network, the README's commands, the generated-file checks and every Python test. They run one after another in one remote job, so
-a busy fleet is queued for once. The job is sent from a fresh export of the commit, so edits in the working tree cannot
-help or hurt, and no earlier build is reused.
+the gate that runs every command without a network, the one that replays certified answers, the README's commands, the
+generated-file checks and every Python test. They run one after another in one remote job, so a busy fleet is queued for
+once. The job is sent from a fresh export of the commit, so edits in the working tree cannot help or hurt, and no
+earlier build is reused.
 
 This script judges nothing. The worker writes `run.json` and one log per step; then `xtask check-head-green` applies the
 pass rule to `run.json` and writes the gate record. Everything comes back to `target/head-green/<commit>/`. A step has
@@ -44,7 +45,8 @@ RETRY_S = 8  # a place in a full queue opens about twice a minute and is taken w
 PYTHON = ("crates", "planning", "tools")  # the folders whose test_*.py files are steps
 XTASK = ["cargo", "run", "--locked", "-p", "xtask", "-j", "1", "--"]
 # The gates that play whole days, run test files or run other programs, so check-all leaves them out.
-LONG_GATES = ("check-gym-loop", "check-day-rules", "check-twin-load", "check-day-ceiling", "check-ot-egress")
+LONG_GATES = ("check-gym-loop", "check-day-rules", "check-twin-load", "check-day-ceiling", "check-ot-egress",
+              "check-certificates")
 
 
 def unittest_counts(text):

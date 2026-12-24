@@ -27,8 +27,8 @@
 //!   Five planted stores (an opaque row, two openings, a transition first, a Replay-world row, another segment) and
 //!   two planted records (a trailing byte, version 2) each refuse 222.
 //!
-//! Not built here: the 100 registered certificates (no certificate code exists), the second ISA (this gate runs on
-//! one machine), `fconc-verify` itself (the verifier here is xtask's), and the M1 fsqlite projection.
+//! The 100 registered certificates are `check-certificates`' part (`cert_gate`). Not built: the second ISA (this gate
+//! runs on one machine), `fconc-verify` itself (the verifier here is xtask's), and the M1 fsqlite projection.
 
 use std::collections::BTreeMap;
 use std::fs;

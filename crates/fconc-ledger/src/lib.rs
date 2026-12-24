@@ -3,6 +3,7 @@
 
 pub mod archive;
 pub mod cas;
+pub mod certificate;
 pub mod conservation;
 pub mod durable;
 pub mod economic;

@@ -329,7 +329,7 @@ pub fn try_sandbox(root: &Path) -> Result<Vec<Ran>, String> {
 }
 
 /// The words of a registry example: no shell runs it, and single quotes keep a word together.
-fn words(example: &str) -> Vec<String> {
+pub(crate) fn words(example: &str) -> Vec<String> {
     let mut out = vec![String::new()];
     for (n, part) in example.split('\'').enumerate() {
         if n % 2 == 1 {

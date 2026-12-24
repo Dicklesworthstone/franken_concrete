@@ -37,7 +37,7 @@ Registered commands: triage (also the bare invocation), capabilities, doctor, ro
 refusal explain, quality fcr, quality evaluate, quality cores, quality investigate, load check, evidence derive, forecast score,
 forecast lanes, kiln clinker, kiln calcine, batch water, econ replay, ledger audit, forecast replay,
 forecast calibration, sources audit, sources availability, ledger verify, ledger restore-verify, ledger recover (preview),
-ledger recover-apply, forecast import-preledger, and envelope verify. Two commands write, `ledger recover-apply` and
+ledger recover-apply, forecast import-preledger, certify, replay, and envelope verify. Two commands write, `ledger recover-apply` and
 `forecast import-preledger`, each only to the local store that its `--store` names.
 The single registry generates their metadata and typed outputs. Evidence requests name a transform and comma-separated
 canonical evidence-class names; the core computes their partial-order meet and ceiling. These declarations are
@@ -248,6 +248,22 @@ The registry examples use the disposable fixture created by:
 It must be a new directory. The example's separately printed checkpoint can then be retained to check a backup.
 These commands do not replay domain certificates, authenticate principals, verify anchors or reconcile newer
 external state. Doctor reports the local durable capability separately from the unimplemented runtime/sealer.
+
+## Certificates and replays
+
+`certify COMMAND...` runs another command and prints its FMT-CERT-1 certificate (the ledger's CONTRACT.md). `replay
+--certificate PATH` takes a certificate, or a saved answer of `certify`, reads the named files again, runs the command
+and compares.
+
+- The files are those that the command's registry row names: an option followed by `PATH` or `FILE`. They are digested
+  before and after the command runs; a file that changed in between is an I/O failure (exit 5).
+- `certify` passes a refusal of its command on, with the code and exit. `replay` refuses 221 when the program now
+  refuses a command that the certificate has an answer for.
+- `replay` refuses 220 when the certificate promises more than the command gives: `BitwisePortable` for `twin bounds`,
+  `Exact` for the others.
+- No certificate (exit 2) for `certify` and `replay` themselves, `doctor`, `gym env`, `mirror verify`, the `ledger`
+  commands on a store, and `forecast import-preledger`.
+- A replay runs only commands that read, but it does open the files that the certificate names.
 
 ## Source-rights audit
 

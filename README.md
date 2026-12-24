@@ -1634,6 +1634,37 @@ and grant no operational or sealer authority. Forecast replay contributes **zero
 inference. Exact label matching does not establish physical measurand/support equivalence. See `robot-docs`
 and the core/ledger contracts for the APIs and remaining boundaries.
 
+## Certify an answer and run it again
+
+`certify` runs any command that only reads its own words and named files, and prints what is needed to run it again:
+the words, the digest of each file, the rules of the arithmetic and the digest of the answer. `replay` takes such a
+certificate, checks that the files are still the same, runs the command and refuses unless every byte of the answer
+comes back. The answer is the exit code and the envelope's `data`. The rest of the envelope, such as the program's own
+digest, may differ.
+
+```bash
+cargo run --locked -p fconc-cli -- certify econ replay --input fixtures/econ/multi_exposure.json > /tmp/fconc-certificate.json
+cargo run --locked -p fconc-cli -- replay --certificate /tmp/fconc-certificate.json
+# A certificate of the same command that another build made, on a Linux server:
+cargo run --locked -p fconc-cli -- replay --certificate fixtures/certificates/econ_exposures.json
+```
+
+Another answer refuses with 221, a changed file or an edited certificate with 222, and a missing numeric profile with
+241. Every command calculates in whole numbers and fractions, so its certificate promises `Exact`. The one exception
+is `twin bounds`: it inverts a matrix in floating point, uses only operations that are the same on every machine, and
+promises `BitwisePortable`. A certificate that promises more than its command gives refuses with 220.
+
+Some answers come from tables inside the program, such as those of `twin plants`. A newer program with newer tables then
+rightly gives another answer, and the certificate names the program that gave the old one.
+
+`doctor`, `gym env`, and the commands that write or read a whole folder can have no certificate. Paths are kept as they
+were given, so replay from the folder where the command ran. Nobody signs a certificate: it says how an answer was
+worked out, not that the inputs are true, and a wrong method gives the same bytes twice as well.
+
+[`reference/certificate.py`](crates/fconc-ledger/reference/certificate.py) makes and checks certificates without any of
+the Rust. It made the first hundred in `fixtures/certificates/registered.jsonl` from answers that the program had given
+on a server; `xtask check-certificates` replays them all.
+
 ## Preserve and recover a local ledger
 
 The `fconc-ledger::durable` backend stores the existing canonical journal and content-addressed bodies on disk.
@@ -2068,6 +2099,7 @@ cargo run -p xtask -- check-day-rules           # GATE-DSP-INVAR-01: the day eng
 cargo run -p xtask -- check-twin-load           # GATE-TWIN-LOAD-01: each load's concrete against its sources and the Python reference
 cargo run -p xtask -- check-day-ceiling         # GATE-DSP-CEIL-01: the ceiling on what a dispatcher can earn, and its method on days solved exactly
 cargo run -p xtask -- check-ot-egress           # GATE-OT-01 (c): every command's example in a sandbox without a network (Linux)
+cargo run -p xtask -- check-certificates        # GATE-LEDGER-01: replays 100 registered answers, and one for each example, on the real program
 cargo run -p xtask -- check-seal-live           # GATE-SEAL-LIVE-01: attacks on the running sealer; NotRun (exit 4) until another user runs one
 ```
 

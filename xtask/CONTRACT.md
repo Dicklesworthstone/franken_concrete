@@ -17,7 +17,8 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
 `check-tape-settle` (GATE-TAPE-SETTLE-01), and `check-all`. Outside
 `check-all` are `check-head-green`, `check-rec-keep`, `check-tape-ops`, `check-gym-loop` (GATE-LOOP-01),
 `check-day-rules` (GATE-DSP-INVAR-01), `check-twin-load` (GATE-TWIN-LOAD-01),
-`check-day-ceiling` (GATE-DSP-CEIL-01), `check-ot-egress` (GATE-OT-01) and `check-seal-live` (GATE-SEAL-LIVE-01).
+`check-day-ceiling` (GATE-DSP-CEIL-01), `check-ot-egress` (GATE-OT-01), `check-certificates` (GATE-LEDGER-01) and
+`check-seal-live` (GATE-SEAL-LIVE-01).
 `tools/head_green.py` runs the four of the dispatch day as steps of their own, so a green run has their records too.
 The last one exits 4 with the verdict `NotRun` while no other user runs a sealer for it. `check-atlas-dag` also checks
 `registries/solvers.toml` (`ADR-ATLAS-04`).
@@ -279,6 +280,12 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
     `BadEnvelopeAccepted`. The verifier must admit the unmodified flags (`EncodedFlagsRefused`), so one that refuses
     everything fails, and an empty envelope list fails `EnvelopeUnreadable`. No envelope decoder exists yet, so
     whole-envelope refusal is not tested.
+25. **GATE-LEDGER-01, certificates** (`check-certificates`, outside `check-all`) runs the real `fconc`. It replays the
+    registered certificates, at least 100 different commands, and requires the same bytes. It certifies each example of
+    the registry whose command can have a certificate, and a second process replays it. Five planted breaks must be
+    refused with their own codes, and only `twin bounds` may reach a kernel with floating point. It leaves the program's
+    own certificates in `certificates.jsonl` beside the records: when an answer changes on purpose, its new line comes
+    from there.
 
 ## Refusals
 

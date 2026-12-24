@@ -1469,6 +1469,7 @@ fix_source = "authored:2026-11-29"
 [[refusal]]
 code = "FCONC-REF-220"
 crate = "fconc-core"
+forwarded_by = ["fconc-ledger", "fconc-cli"]
 name = "DeterminismClassExceeded"
 meaning = "exit 8"
 section = "§11.6"
@@ -1480,6 +1481,8 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-221"
+crate = "fconc-ledger"
+forwarded_by = ["fconc-cli"]
 name = "ReplayMismatch"
 meaning = "exit 8"
 section = "§11.6"
@@ -1722,6 +1725,7 @@ fix_source = "plan:2305"
 [[refusal]]
 code = "FCONC-REF-241"
 crate = "fconc-core"
+forwarded_by = ["fconc-ledger"]
 name = "NumericProfileMissing"
 meaning = "certificate without a profile digest; exit 8"
 section = "§11.6"

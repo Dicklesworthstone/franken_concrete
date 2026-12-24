@@ -95,7 +95,7 @@ impl Envelope {
             anchored.extend_from_slice(b"\0fconc-ledger-diagnostic-v1\0");
             anchored.extend_from_slice(data.encode().as_bytes());
             (ConcreteTime::EPOCH, hash_bytes(&anchored).to_hex(), calculator_summary(false))
-        } else if data.get("input_digest").is_some() {
+        } else if data.get("input_digest").is_some() || matches!(output, VerbOutput::Certify(_)) {
             // A supplied file may change while its path and command line remain identical.
             // Every supplied-file result carries this marker. Binding by that contract keeps
             // newly registered scenario verbs covered without a second, stale verb allowlist.
@@ -183,6 +183,12 @@ impl Envelope {
             return result;
         }
         Self::failure(verb.spec().name, exit, code, what, build, input)
+    }
+
+    /// What the command answered, with the reason of a degraded answer.
+    #[must_use]
+    pub const fn data(&self) -> &Json {
+        &self.data
     }
 
     /// The exact process exit class; never 1.

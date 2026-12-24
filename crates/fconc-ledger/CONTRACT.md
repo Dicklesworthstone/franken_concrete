@@ -25,7 +25,7 @@ A malformed object, unreachable body, broken chain or checkpoint mismatch return
 
 These BD-008/BD-057 slices rely on the caller to allocate distinct cell namespaces and authenticate principals.
 The durable backend provides local filesystem writer exclusion and crash-interruption recovery as described below.
-It does not provide distributed leases, external witnessing, execution permissions, certificate execution,
+It does not provide distributed leases, external witnessing, execution permissions, signed certificates,
 outbox delivery or a completed milestone gate. The generic journal's index identifies opaque committed bodies;
 the optional conservation adapter below supplies domain checks for its own canonical Sim records.
 
@@ -291,6 +291,21 @@ one author. GATE-POST-01 measures the monitor's false alarms.
 **Not built:** the other parts of the plan's `CalibrationReport` (the PIT and its tests, dispersion, sharpness, the score
 against NULL-0, deployment support) and its other two monitors. The counts are the caller's: nothing here checks them
 against registered forecasts, and coverage says nothing about usefulness.
+
+## Certificates of answers (BD-008; plan §12.4; FMT-CERT-1)
+
+`certificate::Certificate` holds a command, the program's digest, the option, path, length and object digest of every
+file that the command read, a determinism class, a registered numeric profile (FMT-NUMPROF-1, whole, with its digest)
+and the exit and object digest of the answer: the canonical JSON of the envelope's `data`. `anchor` is null, since no
+certificate is anchored yet. The last field, `certificate`, is the object digest of all the others in their order.
+
+`Certificate::read` refuses 241 without a registered profile or its digest, 220 for a class that the profile does not
+give, and 222 when the text is not exactly what its fields encode to. So no field can be added, left out or edited.
+Text that is no certificate has no code. Only `Exact` and `BitwisePortable` profiles are registered. `same_inputs`
+refuses 222 for a changed file and `same_answer` 221 for another answer.
+
+`reference/certificate.py` does the same in Python with a BLAKE3 of its own. A certificate proves nothing by itself,
+because anyone can write one with a right digest: the replay does. `fconc-cli` runs it.
 
 ## Publish and restore an immutable checkpoint
 

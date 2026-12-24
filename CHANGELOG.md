@@ -1867,6 +1867,10 @@ smaller orders, in 10-yard trucks: the better dispatcher stays ahead, by $11,167
 - `fconc forecast calibration` tells whether forecast ranges hold the share of outcomes that they promise, with an alarm
   whose chance of a false alarm is bounded however long it runs. Replayed on 95 past quarters, the "80%" ranges of the
   MSHA lane's rule held 74%. `xtask check-post` measures the alarm on made-up campaigns with a known truth.
+- `fconc certify COMMAND…` prints a certificate of an answer: the command, the digest of each file it read, the rules of
+  its arithmetic and the digest of the answer. `fconc replay` runs it again and refuses unless every byte is the same.
+  `xtask check-certificates` replays 100 registered ones. A Python program with its own BLAKE3 made them from answers
+  that the compiled program gave at `e9743d0`. No ARM machine is up, so the replay on a second machine type is open.
 - `tools/one_point.py` puts one small mistake at a time into the code behind the integrity gates, 59 drawn at random, and
   counts those that no test notices (BD-101). It has not run on a worker yet.
 - `fconc ledger audit` tells where a kiln's carbon ends up, and which CO₂ came from limestone, fossil fuel or biomass, if
