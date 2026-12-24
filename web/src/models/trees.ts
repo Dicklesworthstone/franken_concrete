@@ -275,6 +275,39 @@ function bends<M extends THREE.Material>(m: M, sway: Sway, leaf?: THREE.Color, b
   return m;
 }
 
+/** Something that trees must not hide: where it is as the camera sees it, from what height up they give way (w), and how far round it. */
+export interface Kept {
+  at: THREE.IUniform<THREE.Vector4>;
+  reach: number;
+}
+/** The same material, but what stands between the camera and `kept` goes thin: less than a quarter of its dots stay. */
+function thins<M extends THREE.Material>(m: M, kept: Kept): M {
+  const own = m.clone();
+  own.onBeforeCompile = (shader, renderer) => {
+    m.onBeforeCompile(shader, renderer);
+    shader.uniforms.uKept = kept.at;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec4 vKept;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvKept = vec4(mvPosition.xyz, (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).y);");
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+uniform vec4 uKept; varying vec4 vKept;
+void giveWay() {
+  if (vKept.w < uKept.w) return;
+  float t = dot(vKept.xyz, uKept.xyz) / dot(uKept.xyz, uKept.xyz);
+  if (t < 0.0 || t > 1.0) return;
+  float stays = mix(0.22, 1.0, smoothstep(0.7, 1.2, length(vKept.xyz - t * uKept.xyz) / (t * ${kept.reach.toFixed(5)})));
+  if (stays < 1.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > stays) discard;
+}`,
+      )
+      .replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\ngiveWay();");
+  };
+  own.customProgramCacheKey = () => `${m.customProgramCacheKey()}-kept-${kept.reach}`;
+  return own;
+}
+
 /* ---------- Skeletons ---------- */
 
 interface Node {
@@ -1499,15 +1532,19 @@ const SWAYING = [5, 8.5, 13];
 /**
  * Room for `room` trees of each kind at each of these levels of detail, for a camera that passes thousands of them. They
  * are put down anew as it goes along. In the wind each moves as the one of its kind does that is nearest to it in height.
+ * None of them hides `kept`.
  */
-export function makeGrove(kinds: { species: Species; seed: number }[], lods: Lod[], room: number, wind?: Wind): Grove {
+export function makeGrove(kinds: { species: Species; seed: number }[], lods: Lod[], room: number, wind?: Wind, kept?: Kept): Grove {
   const group = new THREE.Group();
   group.name = "grove";
   const white = new THREE.Color(1, 1, 1);
-  const batches = kinds.map(({ species, seed }) =>
-    lods.map((lod) => {
+  const giving: THREE.Material[] = [];
+  const batches = kinds.map(({ species, seed }) => {
+    const l = look(species, false);
+    const [wood, leaf] = kept ? [thins(l.wood, kept), thins(l.leaf.clump.lit, kept)] : [l.wood, l.leaf.clump.lit];
+    if (kept) giving.push(wood, leaf);
+    return lods.map((lod) => {
       const g = shape(species, seedOf({ seed }, 0), lod, false);
-      const l = look(species, false);
       const sway = new THREE.InstancedBufferAttribute(new Float32Array(room * 2), 2).setUsage(THREE.DynamicDrawUsage);
       const copies = (geo: THREE.BufferGeometry, m: THREE.Material, d: THREE.Material) => {
         const own = new THREE.BufferGeometry();
@@ -1524,9 +1561,9 @@ export function makeGrove(kinds: { species: Species; seed: number }[], lods: Lod
         group.add(i);
         return i;
       };
-      return { wood: copies(g.wood, l.wood, l.woodDepth), leaf: copies(g.leaf, l.leaf.clump.lit, l.leaf.clump.depth), sway, who: new Uint8Array(room), n: 0 };
-    }),
-  );
+      return { wood: copies(g.wood, wood, l.woodDepth), leaf: copies(g.leaf, leaf, l.leaf.clump.depth), sway, who: new Uint8Array(room), n: 0 };
+    });
+  });
   const tips = new Float32Array(kinds.length * SWAYING.length * 2);
   const air =
     wind &&
@@ -1587,6 +1624,7 @@ export function makeGrove(kinds: { species: Species; seed: number }[], lods: Lod
           m.dispose();
           m.geometry.dispose();
         }
+      for (const m of giving) m.dispose();
       group.clear();
     },
   };

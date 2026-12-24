@@ -328,7 +328,7 @@ interface Square {
   dispose(): void;
 }
 
-/** How far round the truck what stands before it opens, and how high over its wheels, m. It is 4 m high itself. */
+/** How far round the truck what stands before it opens or, if it is a tree, goes thin, and how high over its wheels, m. It is 4 m high itself. */
 const [OPEN, ABOVE] = [7.5, 4.3];
 
 export interface Ride {
@@ -619,7 +619,9 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
       l.bare.push(...bare);
     };
     /** Where the streets of this square run, every few metres: for the houses to face, and for what must not stand on them. */
-    const runs = new Map<number, [x: number, y: number, half: number][]>();
+    const runs = new Map<number, [x: number, y: number, half: number, toX: number, toY: number][]>();
+    /** Points down the middle of the drives, every 2 m, by the same cells. */
+    const drives = new Map<number, [x: number, y: number][]>();
     const cell = (x: number, y: number) => Math.floor(y / 25 + 40) * 1000 + Math.floor(x / 25 + 40);
     /** Ends and crossings with the widest street that meets there. */
     const nodes = new Map<number, number>();
@@ -737,8 +739,9 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
         if (x > -30 && x < SIDE + 30 && y > -30 && y < SIDE + 30 && kind !== 0 && kind !== TRACK) {
           const key = cell(x, y);
           const list = runs.get(key);
-          if (list) list.push([x, y, half]);
-          else runs.set(key, [[x, y, half]]);
+          const to = dense[k + 1] ?? dense[k]!;
+          if (list) list.push([x, y, half, ...to]);
+          else runs.set(key, [[x, y, half, ...to]]);
         }
         // Each stretch belongs to the square that its middle lies in.
         const own = (q: number) => {
@@ -998,6 +1001,11 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
           // The drive, in strips that follow the ground, down to the curb.
           const reachOut = Math.min(26, Math.max(4, (alongU ? Math.abs(tu) : Math.abs(tv)) - deep - out - gate[2] + 0.3));
           const strips = Math.ceil(reachOut / 6);
+          for (let f = 0; f <= reachOut; f += 2) {
+            const [m, k] = spot(deep + out + f, slide);
+            const key = cell(m, -k);
+            drives.set(key, [...(drives.get(key) ?? []), [m, -k]]);
+          }
           for (let q = 0; q < strips; q++) {
             const at = roads_.at.length / 3;
             for (const f of [q, q + 1]) for (const g of [d0, d1]) {
@@ -1112,7 +1120,15 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
         // Round a house it is a garden.
         for (const far of [7, 14]) for (let k = 0; k < 8; k++) if (stands(x + far * Math.cos((k * Math.PI) / 4), y + far * Math.sin((k * Math.PI) / 4))) return 0;
         let free = 1e9;
-        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of runs.get(cell(x + a * 25, y + b * 25)) ?? []) free = Math.min(free, Math.hypot(q[0] - x, q[1] - y) - q[2]);
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+          const key = cell(x + a * 25, y + b * 25);
+          if (drives.get(key)?.some((q) => Math.hypot(q[0] - x, q[1] - y) < 3)) return 0;
+          for (const [ax, ay, half, bx, by] of runs.get(key) ?? []) {
+            const [ex, ey] = [bx - ax, by - ay];
+            const t = clamp(((x - ax) * ex + (y - ay) * ey) / (ex * ex + ey * ey || 1));
+            free = Math.min(free, Math.hypot(ax + ex * t - x, ay + ey * t - y) - half);
+          }
+        }
         return smooth(clamp((free - WALK - 0.6) / 9));
       },
       dye: dyer(dots, SIDE, SIDE / DOTS),
@@ -1218,7 +1234,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
   void book().then(async (b) => {
     const lods = light ? (["far"] as const) : (["mid", "far"] as const);
     await Promise.all(KINDS.flatMap(({ species, seed }) => lods.map((lod) => prepareTrees([species], { variants: 1, seed, lod, late: true }))));
-    const made = makeGrove(KINDS, [...lods], light ? 24 : 48, { speed: 4, toward: [0.8, 0.6] });
+    const made = makeGrove(KINDS, [...lods], light ? 24 : 48, { speed: 4, toward: [0.8, 0.6] }, { at: uTruck, reach: OPEN * M });
     await prepare(made.group);
     group.add(made.group);
     [grove, planted] = [made, b];

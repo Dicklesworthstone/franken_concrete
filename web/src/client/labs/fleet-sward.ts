@@ -18,7 +18,7 @@ export interface Soil {
   foot(x: number, y: number): number;
   /** How well grass does at a place: 0 where something stands or runs, 1 where nobody comes. */
   room(x: number, y: number): number;
-  /** The ground's colour in the photograph, as the ground itself is drawn from it, and how green it is, 0 to 1. */
+  /** The ground's colour in the photograph, as the ground itself is drawn from it, and how green it is, 0 to 1, or -1 where it is as grey as a pavement. */
   dye(x: number, y: number, to: Float32Array): number;
 }
 /** The ground at a place in the city, and where its square begins. */
@@ -38,6 +38,8 @@ export const dyer = (photo: ImageData | undefined, side: number, rim: number): S
   }) as [number, number, number];
   const grey = c[0] * 0.3 + c[1] * 0.6 + c[2] * 0.1;
   for (let k = 0; k < 3; k++) to[k] = Math.max(0, mix(grey, c[k]!, 1.18));
+  const most = Math.max(to[0]!, to[1]!, to[2]!);
+  if (most - Math.min(to[0]!, to[1]!, to[2]!) < 0.2 * most) return -1;
   const even = (0.15 / Math.max(0.004, to[0]! * 0.2126 + to[1]! * 0.7152 + to[2]! * 0.0722)) ** 0.68;
   for (let k = 0; k < 3; k++) to[k]! *= even;
   return smooth(clamp((to[1]! - to[0]! * 1.02 + 0.03) / 0.075));
@@ -200,6 +202,7 @@ export function makeSward(paint: (own: Record<string, THREE.IUniform>, vertexSha
       const room = soil.room(u, v);
       if (room <= 0) continue;
       const lush = soil.dye(u, v, dye);
+      if (lush < 0) continue;
       const size = mix(0.34, 1, big * big * 0.6 + want * 0.4) * mix(0.4, 1, room) * mix(1, 0.7, lush);
       const k = (slot * MOST + clumps++) * 4;
       stood[0].set([x - base![0], soil.foot(u, v) - 0.03, -(y - base![1]), size], k);
