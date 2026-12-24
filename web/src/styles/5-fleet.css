@@ -19,9 +19,11 @@
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
 }
+#fig-fleet .race {
+  margin-top: 1.4rem;
+}
 #fig-fleet .race .plot {
   height: 10.5rem;
-  margin-top: 1.2rem;
 }
 #fig-fleet .race path.is {
   stroke: var(--c);

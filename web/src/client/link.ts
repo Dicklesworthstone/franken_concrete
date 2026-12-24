@@ -32,7 +32,8 @@ export type ToRoom =
   | { home: true }
   /** How large labels came out: which one, which words, and its size. */
   | { sizes: [label: number, words: number, width: number, height: number][] }
-  | { update: unknown };
+  /** What the scene shows now, and the names of what in it is as it was sent before. */
+  | { update: Record<string, unknown>; same: string[] };
 export type ToPage =
   /** The labels that changed, and how many there are now. `measure` when the words may have another length. */
   | { labels: { i: number; words: number; html: string; cls: string; measure: boolean }[]; count: number }

@@ -138,7 +138,9 @@ async function morning(browser: Browser, name: string) {
   const v = await visit(browser, name, "/", DESK);
   const { page } = v;
   await page.waitForSelector(".stage.live", { timeout: 20_000 }).catch(() => notes.push(`${name}: no WebGL here, so the picture stayed`));
-  expect(!v.asked.some((u) => u.endsWith(".wasm")), `${name}: the engine was fetched before anybody touched anything`);
+  // The physics module may come early: the first scenes run on it, in workers of their own.
+  const engine = () => v.asked.some((u) => /\/fconc\.[^/]*wasm$/.test(u));
+  expect(!engine(), `${name}: the engine was fetched before anybody touched anything`);
   const say = page.locator(".hero [data-say]");
   const toggle = async (key: string) => {
     await page.locator(`.hero button[data-key=${key}]`).click();
@@ -152,6 +154,7 @@ async function morning(browser: Browser, name: string) {
     expect(said.includes(`${placed} of 45`) && said.includes(`$${cost}`), `${name}: ${key} says “${said}”`);
     await toggle(key);
   }
+  expect(engine(), `${name}: the mornings were answered without the engine`);
   const range = page.locator("[data-scrub]");
   await range.focus();
   await range.press("End");

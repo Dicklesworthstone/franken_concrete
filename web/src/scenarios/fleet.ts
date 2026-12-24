@@ -118,6 +118,12 @@ export function books(day: Fleet, until = Infinity): Books {
   }
   return out;
 }
+/** Half cubic yards that the day's crews want: all of each order, or what they had taken of it when they called it off. */
+export function wanted(day: Fleet): number {
+  const taken = day.orders.map(() => 0);
+  for (const t of tripsOf(day)) if (t.pouring >= 0) taken[t.order]! += t.volume;
+  return day.orders.reduce((n, [, , volume, , , cancelled], i) => n + (cancelled < 0 ? volume : taken[i]!), 0);
+}
 /** When the last truck is empty and home. */
 export const ends = (day: Fleet) => ledger(day).at(-1)?.[0] ?? 0;
 

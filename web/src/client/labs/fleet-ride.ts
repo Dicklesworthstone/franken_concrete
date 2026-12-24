@@ -8,29 +8,34 @@
  */
 import * as THREE from "three";
 import { slowly } from "../../models/slowly";
-import type { Book, Card } from "../../models/tree-cards";
+import { type Book, type Card, tintOf } from "../../models/tree-cards";
+import { type Grove, makeGrove, prepareTrees } from "../../models/trees";
 import type { Town } from "../../records";
 import { M, type Land } from "./fleet-land";
+import { OVER } from "./fleet-marks";
 import { back, type Net } from "./fleet-net";
-import { type Gate, setBack, TRACK } from "./fleet-rail";
-import { fence, WOODS } from "./fleet-round";
+import { type Gate, HALF, setBack, TRACK, WALK } from "./fleet-rail";
+import { fence, KINDS, WOODS } from "./fleet-round";
 import { DOOR, faces, HOUSE, NOISE, type P, ROOF, SHOP, TONE, WALL } from "./fleet-walls";
 import type { Yard } from "./fleet-yards";
-import { clamp } from "./stage";
+import { clamp, smooth } from "./stage";
 
 /** Metres to a square, dots of its photograph, and steps of its ground, as `data/make.py` cuts them. */
 const [SIDE, DOTS, GRADE] = [1000, 160, 20];
 const CELL = SIDE / GRADE;
 /** The road lies this high over the ground's own surface, m, or the two would cut through each other on a slope. */
 const LIFT = 0.14;
-/** Half the width of a freeway's carriageway, a main road, a ramp and any other street, m. */
-const HALF = [8.6, 7.4, 3.9, 4.6, 4.6, 2.5, 3.4];
-/** The walk beside it, or the shoulder. */
-const WALK = 1.6;
+/** How long the banks round a levelled lot are, m, and how much the way up to it may climb. */
+const [BANK, CLIMB] = [9, 0.7];
+/** Steps of the ground across one of its cells where a lot is levelled. */
+const FINE = 25;
 /** Squares are fetched when they come this near, and let go when they are this far, m. */
 const [NEAR, FAR] = [560, 1000];
 /** Units from the camera at which things begin to go into the haze, and at which there is nothing else. */
 const HAZE = [2.2, 5.6] as const;
+
+/** Up to here from the camera trees are modelled in full, and up to there with fewer leaves, m. Beyond they are cards. */
+const LEAVES = { mid: 85, far: 175 } as const;
 
 /** Where the squares are, and which there are: a bit to each, row by row from the south-west. */
 declare const STREETS: { folder: string; have: string };
@@ -114,8 +119,6 @@ vec3 daylight(vec3 tint, vec3 n, float shade) {
   return tint * (uBeam * sun * shade + shaded(n.y, 1.0)) * uDim;
 }
 void main() {
-  // It comes in dot by dot over the map, so that neither has to be seen through.
-  if (uIn < 1.0 && hash(floor(gl_FragCoord.xy)) > uIn) discard;
   float shade = getShadowMask();
   vec2 p = vOwn.xz;
   float px = max(length(dFdx(p)), length(dFdy(p)));
@@ -145,24 +148,29 @@ void main() {
   float x = round_ > 0.5 ? length(vRoad.xy) : abs(vRoad.x), y = vRoad.y;
   float out_ = x - wide;
   vec3 tint = vec3(0.0);
+  /** How much of the dot it covers, so that no edge is a staircase. */
+  float cover = 1.0;
   float big = step(kind, 0.5), main_ = step(0.5, kind) * step(kind, 1.5), town = step(2.5, kind) * step(kind, 3.5);
   #if LAYER == 0
   if (kind < 0.5 || (kind > 1.5 && kind < 2.5) || kind > 3.5) {
     // A shoulder of gravel that runs out into the grass.
-    if (out_ > 0.35 + 1.1 * noise(p * 0.7) + 0.35 * (noise(p * 3.1) - 0.5)) discard;
+    float soft = max(px, kind > 5.5 ? 0.30 : 0.14);
+    cover = smoothstep(soft, -soft, out_ - 0.30 - noise(p * 0.7) - 0.35 * (noise(p * 3.1) - 0.5) + 0.5 * (noise(p * 9.0) - 0.5) * smoothstep(0.2, 0.06, px));
     tint = vec3(0.30, 0.27, 0.22) * (0.75 + 0.5 * noise(p * 6.0));
     // A lot is bare caliche, pressed by wheels and tracks.
     if (kind > 5.5) tint = mix(vec3(0.43, 0.36, 0.26), vec3(0.33, 0.265, 0.18), noise(p * 0.4)) * (0.80 + 0.24 * noise(p * 2.7) + 0.16 * noise(p * 13.0));
   } else {
-    if (out_ > WALK) discard;
+    cover = clamp((WALK - out_) / max(px, 0.002) + 0.5, 0.0, 1.0);
     // Curb, and a walk of slabs.
     tint = vec3(0.43, 0.415, 0.385) * (0.86 + 0.22 * noise(p * 0.6)) * (0.94 + 0.12 * noise(p * 8.0));
     float slab = round_ > 0.5 ? 0.0 : smoothstep(0.03 + px, 0.01, abs(fract(y / 1.5) - 0.5) * 1.5) * step(0.16, out_);
     float curb = smoothstep(0.05 + px, 0.02, abs(out_ - 0.17));
     tint *= 1.0 - 0.4 * max(slab, curb) * smoothstep(0.25, 0.06, px);
   }
+  if (cover < 0.004) discard;
   #elif LAYER == 1
-  if (out_ > 0.0 || kind > 5.5) discard;
+  cover = clamp(0.5 - out_ / max(px, 0.002), 0.0, 1.0);
+  if (cover < 0.004 || kind > 5.5) discard;
   float worn = noise(p * 0.11) * 0.6 + noise(p * 0.5) * 0.4, grit = noise(p * 31.0);
   tint = mix(vec3(0.115, 0.113, 0.112), vec3(0.20, 0.196, 0.186), worn);
   tint = mix(tint, vec3(0.30, 0.29, 0.27) * (0.85 + 0.3 * worn), big * 0.75);
@@ -170,13 +178,26 @@ void main() {
   // Wheels polish two tracks in every lane, and oil drips between them.
   float lane = kind < 0.5 ? abs(fract((vRoad.x + 1.83) / 3.66) - 0.5) * 3.66 : kind < 1.5 ? abs(x - 5.2) : kind < 2.5 ? x : abs(x - 2.2);
   if (round_ < 0.5) tint *= 1.0 - 0.13 * smoothstep(0.45, 0.1, abs(lane - 0.92)) + 0.02 - 0.10 * smoothstep(0.5, 0.0, lane) * noise(vec2(vRoad.x * 2.0, y * 0.06));
-  // Cracks sealed with tar.
-  float crack = abs(noise(p * 0.23 + 3.0 * noise(p * 0.6)) - 0.5);
-  tint *= 1.0 - 0.45 * (1.0 - big) * smoothstep(0.014 + 0.2 * px, 0.004, crack) * step(0.42, noise(p * 0.05 + 9.0));
+  if (round_ < 0.5) {
+    // Cracks go across the road every so often, and along the joints between lanes. A crew has run tar over them.
+    float cell = floor(y / 9.0), a = hash(vec2(cell, wide * 7.0)), b = hash(vec2(cell + 31.0, 3.0));
+    float over = y - (cell + 0.25 + 0.5 * a) * 9.0 - 0.7 * (noise(vec2(vRoad.x * 0.9, cell * 7.0)) - 0.5) - 0.12 * (noise(vec2(vRoad.x * 5.0, cell)) - 0.5);
+    float ends = step(vRoad.x * (a > 0.5 ? 1.0 : -1.0), wide * (b * 2.2 - 0.6));
+    float band = 0.045, soft = max(px, 0.02);
+    float tar = smoothstep(band + soft, band, abs(over)) * step(0.52, b) * ends;
+    float side = vRoad.x - 0.22 * (noise(vec2(y * 0.35, 5.0)) - 0.5) - (main_ > 0.5 ? 3.5 * sign(vRoad.x) : 0.25);
+    tar = max(tar, smoothstep(band + soft, band, abs(side)) * step(0.55, noise(vec2(y * 0.045, wide))));
+    tint *= 1.0 - 0.42 * (1.0 - big) * tar * min(1.0, 0.09 / soft);
+    // A trench that was cut for a pipe and paved again.
+    float cut = floor(y / 47.0), at = (cut + 0.2 + 0.6 * hash(vec2(cut, 11.0))) * 47.0;
+    vec2 from = vec2(vRoad.x - wide * 0.45 * (hash(vec2(cut, 5.0)) > 0.5 ? 1.0 : -1.0), y - at);
+    float patch_ = step(abs(from.x), wide * 0.5) * step(abs(from.y), 0.55 + 1.4 * hash(vec2(cut, 2.0))) * step(0.66, hash(vec2(cut, 23.0)));
+    tint = mix(tint, vec3(0.098, 0.097, 0.097) * (0.9 + 0.2 * grit), patch_ * 0.8 * (1.0 - big));
+  }
   // A drive is cast, with a joint every three metres.
   if (kind > 4.5) tint = vec3(0.40, 0.385, 0.355) * (0.84 + 0.26 * noise(p * 0.5)) * (0.94 + 0.12 * grit) * (1.0 - 0.4 * smoothstep(0.03 + px, 0.01, abs(fract(y / 3.0) - 0.5) * 3.0));
-  // The gutter.
-  tint = mix(tint, vec3(0.38, 0.365, 0.34), (main_ + town) * smoothstep(-0.42 - px, -0.38, out_));
+  // The gutter, which nowhere runs across a street.
+  tint = mix(tint, vec3(0.38, 0.365, 0.34), (main_ + town) * (1.0 - round_) * smoothstep(-0.42 - px, -0.38, out_));
   #else
   if (round_ > 0.5 || out_ > 0.0 || kind > 2.5) discard;
   float far_ = min(vEnds.x, vEnds.y), aa = max(px, 0.012), paint = 0.0; vec3 color = vec3(0.62, 0.61, 0.58);
@@ -196,7 +217,7 @@ void main() {
   paint *= 0.55 + 0.45 * smoothstep(0.25, 0.6, noise(p * 2.3) * 0.6 + noise(p * 11.0) * 0.4);
   if (paint < 0.02) discard;
   tint = color;
-  float cover = paint;
+  cover = paint;
   #endif
   c = daylight(tint, vec3(0.0, 1.0, 0.0), shade);
   // A lamp every sixty metres of a street, on one side of it, and high ones over a freeway.
@@ -206,18 +227,33 @@ void main() {
   #else
   vec3 raw = seen(p);
   c = deepen(raw, 1.0);
+  // What is dark in it are the trees and their shade, and what is white the roofs. Both stand here themselves, so of the
+  // ground's own light and dark only some is left.
+  float lum = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.004);
+  c *= pow(0.15 / lum, 0.68);
   // Turf where the photograph is green, and dry ground where it isn't.
-  float lush = smoothstep(-0.015, 0.05, c.g - c.r * 1.02), near = smoothstep(0.35, 0.05, px);
-  float broad = noise(p * 0.09) * 0.5 + noise(p * 0.37) * 0.5, tuft = noise(p * 1.9) * 0.5 + noise(p * 5.3) * 0.5, blade = noise(p * vec2(21.0, 17.0));
-  c *= 0.80 + 0.40 * broad;
-  vec3 turf = c * mix(vec3(1.0), vec3(0.78, 1.02, 0.62), 0.5) * (0.62 + 0.76 * mix(0.5, tuft * 0.6 + blade * 0.4, near));
-  vec3 dry = c * (0.80 + 0.40 * mix(0.5, tuft * 0.5 + blade * 0.5, near));
-  dry = mix(dry, dry * vec3(0.72, 0.80, 0.52), smoothstep(0.55, 0.75, noise(p * 0.8) * 0.6 + tuft * 0.4) * 0.8 * near);
-  c = daylight(mix(dry, turf, lush), normalize(vFace), shade) + c * vec3(1.0, 0.55, 0.22) * 0.10 * uNight;
+  float lush = smoothstep(-0.03, 0.045, c.g - c.r * 1.02);
+  // Each grain fades as soon as it is too small to be seen, so that nothing shimmers.
+  float g1 = mix(0.5, noise(p * 0.55) * 0.6 + noise(p.yx * 0.93 + 3.0) * 0.4, smoothstep(1.6, 0.4, px));
+  float g2 = mix(0.5, noise(p * 2.1 + 7.0), smoothstep(0.42, 0.12, px));
+  float g3 = mix(0.5, noise(p * 6.7), smoothstep(0.14, 0.05, px));
+  float g4 = mix(0.5, noise(p * vec2(23.0, 19.0)), smoothstep(0.055, 0.018, px));
+  float tuft = g1 * 0.22 + g2 * 0.28 + g3 * 0.27 + g4 * 0.23, broad = noise(p * 0.045) * 0.6 + noise(p * 0.13) * 0.4;
+  // Lawn: deep between the blades, pale at their tips, with thin places that the summer has burnt.
+  vec3 turf = mix(c, vec3(0.105, 0.150, 0.048), 0.55) * mix(vec3(0.42, 0.52, 0.40), vec3(1.62, 1.50, 1.42), smoothstep(0.22, 0.78, tuft));
+  float burnt = smoothstep(0.50, 0.72, broad * 0.6 + g1 * 0.4);
+  turf = mix(turf, vec3(0.27, 0.22, 0.115) * (0.62 + 0.8 * tuft), burnt * 0.6);
+  // Open ground: straw over soil, with weeds in it.
+  vec3 straw = mix(c, vec3(0.255, 0.205, 0.120), 0.45), soil = mix(c, vec3(0.205, 0.150, 0.095), 0.45);
+  vec3 dry = mix(soil * (0.70 + 0.6 * g3), straw * (0.55 + 0.9 * tuft), smoothstep(0.34, 0.58, tuft * 0.6 + broad * 0.4));
+  float weeds = noise(p * 0.21 + 9.0) * 0.45 + noise(p * 0.8) * 0.30 + noise(p * 3.3) * 0.15 + g3 * 0.10;
+  dry = mix(dry, vec3(0.135, 0.132, 0.062) * (0.6 + 0.8 * tuft), smoothstep(0.46, 0.80, weeds) * 0.62);
+  c = mix(dry, turf, lush) * (0.86 + 0.28 * broad);
+  c = daylight(c, normalize(vFace), shade) + c * vec3(1.0, 0.55, 0.22) * 0.10 * uNight;
   #endif
-  gl_FragColor = vec4(c, 1.0);
-  #if defined(LAYER) && LAYER == 2
-  gl_FragColor.a = cover;
+  gl_FragColor = vec4(c, uIn);
+  #ifdef LAYER
+  gl_FragColor.a *= cover;
   #endif
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -226,8 +262,12 @@ void main() {
 
 interface Square {
   group: THREE.Group;
-  heights: Float32Array;
+  foot(x: number, y: number): number;
   rise: THREE.IUniform<number>;
+  /** Its trees, the mesh of their cards, and which of these the grove stands in for. */
+  cards: Card[];
+  woods: THREE.Mesh;
+  out: Set<number>;
   /** How far it has come in, 0 to 1. */
   shown: number;
   uIn: THREE.IUniform<number>;
@@ -246,9 +286,9 @@ export interface Ride {
   land(x: number, y: number): void;
   /** From 0 to 1, how much of it is to be seen instead of the map, and whether that is all there is to see. */
   shown: number;
-  readonly whole: boolean;
+  readonly alone: boolean;
   /** Moves its squares on, with the sky and the haze as they are at this hour round the camera. */
-  step(s: number, eye: THREE.Vector3, exposure: number): void;
+  step(s: number, camera: THREE.PerspectiveCamera, exposure: number): void;
   /** Called when a square has come up. */
   onUp?: () => void;
 }
@@ -267,22 +307,31 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
   const there = (i: number, j: number) => i >= 0 && j >= 0 && i < wide && j < tall && ((have[(j * wide + i) >> 3]! >> ((j * wide + i) & 7)) & 1) === 1;
   const group = new THREE.Group();
   group.scale.setScalar(M);
-  /** The sky, which is all haze from the horizon down. */
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(HAZE[1], 24, 16),
-    new THREE.ShaderMaterial({
-      name: "ride sky",
-      side: THREE.BackSide,
-      depthTest: false,
-      depthWrite: false,
-      uniforms: { uLow: { value: new THREE.Color() }, uHigh: { value: new THREE.Color() }, uIn: { value: 0 } },
-      vertexShader: "varying vec3 vWay; void main() { vWay = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: `uniform vec3 uLow, uHigh; uniform float uIn; varying vec3 vWay;\n${NOISE}\nvoid main() { if (uIn < 1.0 && hash(floor(gl_FragCoord.xy)) > uIn) discard; gl_FragColor = vec4(mix(uLow, uHigh, smoothstep(0.0, 0.5, normalize(vWay).y)), 1.0); }`,
-    }),
-  );
-  sky.renderOrder = -10;
-  sky.frustumCulled = false;
-  const all = new THREE.Group().add(sky, group);
+  /**
+   * The sky, which is all haze from the horizon down. It stands behind the map, so that this is what shows wherever a
+   * square isn't up yet. Once all of them are, a veil of the same haze is drawn over the map, and takes its place.
+   */
+  const dome = (order: number) => {
+    const m = new THREE.Mesh(
+      new THREE.SphereGeometry(HAZE[1], 24, 16),
+      new THREE.ShaderMaterial({
+        ...OVER,
+        name: "ride sky",
+        side: THREE.BackSide,
+        depthTest: false,
+        depthWrite: false,
+        uniforms: { uLow, uHigh, uIn: { value: 0 } },
+        vertexShader: "varying vec3 vWay; void main() { vWay = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+        fragmentShader: "uniform vec3 uLow, uHigh; uniform float uIn; varying vec3 vWay;\nvoid main() { gl_FragColor = vec4(mix(uLow, uHigh, smoothstep(0.0, 0.5, normalize(vWay).y)), uIn); }",
+      }),
+    );
+    m.renderOrder = order;
+    m.frustumCulled = false;
+    return m;
+  };
+  const [uLow, uHigh] = [{ value: new THREE.Color() }, { value: new THREE.Color() }];
+  const [sky, veil] = [dome(-30), dome(-10)];
+  const all = new THREE.Group().add(sky, veil, group);
 
   /* ---------- Which streets run through each square ---------- */
   let through: Map<number, number[]> | undefined;
@@ -324,9 +373,9 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
     });
   const halves = `(k < 0.5 ? ${HALF[0]!.toFixed(1)} : k < 1.5 ? ${HALF[1]!.toFixed(1)} : k < 2.5 ? ${HALF[2]!.toFixed(1)} : k < 4.5 ? ${HALF[3]!.toFixed(1)} : ${HALF[6]!.toFixed(1)})`;
   /** They lie on the ground without hiding one another, whichever is drawn first. */
-  const laid = { transparent: false, depthWrite: false, side: THREE.DoubleSide } as const;
-  const mixed = { ...laid, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor } as const;
-  const layers = (own: Record<string, THREE.IUniform>) => [0, 1, 2].map((n) => paint(`road ${n}`, { LAYER: n, EXTRA: n ? "0.0" : (WALK + 0.1).toFixed(2), "HALF_OF(k)": halves }, own, n === 2 ? mixed : laid));
+  // With a blend of its own a layer goes over the one below and still keeps its turn among what is opaque.
+  const laid = { ...OVER, depthWrite: false, side: THREE.DoubleSide } as const;
+  const layers = (own: Record<string, THREE.IUniform>) => [0, 1, 2].map((n) => paint(`road ${n}`, { LAYER: n, EXTRA: n ? "0.0" : (WALK + 0.1).toFixed(2), "HALF_OF(k)": halves }, own, laid));
 
   /* ---------- One square ---------- */
   const yards_ = town.plants.map(([, , x, y], i) => ({ x: x + yards[i]!.x, y: y + yards[i]!.y, off: fence((yards[i]!.turn * Math.PI) / 180), out: [[x + yards[i]!.x, y + yards[i]!.y], ...yards[i]!.out.map(([a, b]) => [x + a, y + b])] as [number, number][] }));
@@ -343,7 +392,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
   const cleared = (o: Lot, x: number, y: number, room: number) => {
     const at = middle(o);
     const { gate, slab } = o;
-    return Math.hypot(at[0] - x, at[1] - y) < Math.hypot(...slab) / 2 + 9 + room || from(x, y, [gate.x, gate.y], at) < 13 + room || (gate.track !== undefined && from(x, y, gate.track, [gate.x + gate.dy * 15, gate.y - gate.dx * 15]) < 5 + room);
+    return Math.hypot(at[0] - x, at[1] - y) < Math.hypot(...slab) / 2 + 9 + room || from(x, y, [gate.x, gate.y], at) < 13 + room || (gate.track !== undefined && from(x, y, gate.track, gate.rest[0]!) < 5 + room);
   };
 
   function* build(i: number, j: number, bytes: Uint8Array, picture: THREE.Texture, trees: Book): Generator<void, Square> {
@@ -370,24 +419,76 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
     const n = GRADE + 1;
     const heights = new Float32Array(n * n);
     for (let k = 0, h = 0; p < end; k++) heights[k] = (h = k ? h + back(next()) : next()) / 10;
-    /** Height at a place of this square, on the very triangles that are drawn. */
-    const foot = (x: number, y: number) => {
+    /** Height of the ground as it was surveyed, on the triangles that are drawn. */
+    const raw = (x: number, y: number) => {
       const [a, b] = [clamp(x / CELL, 0, GRADE - 1e-4), clamp(y / CELL, 0, GRADE - 1e-4)];
       const [q, r] = [Math.floor(a), Math.floor(b)];
       const [f, g, k] = [a - q, b - r, r * n + q];
       return f + g < 1 ? heights[k]! * (1 - f - g) + heights[k + 1]! * f + heights[k + n]! * g : heights[k + n + 1]! * (f + g - 1) + heights[k + 1]! * (1 - g) + heights[k + n]! * (1 - f);
     };
-    const pos = new Float32Array(n * n * 3);
-    for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) pos.set([q * CELL, heights[r * n + q]!, -r * CELL], (r * n + q) * 3);
+    /* A builder levels the lot first: the ground under the slab, and before it where the trucks stand. Banks run out round it. */
+    const levels = sites.flatMap((o) => {
+      const [x, y] = [middle(o)[0] - west, middle(o)[1] - south];
+      if (x < 0 || x >= SIDE || y < 0 || y >= SIDE) return [];
+      const { gate, slab } = o;
+      const street = raw(gate.x - west, gate.y - south);
+      const long = slab[1] / 2;
+      return [{ x, y, dx: gate.dx, dy: gate.dy, a: Math.max(slab[0] / 2 + 6, 13), b: long + 3, front: Math.min(long + 19, setBack(gate, slab[1]) - HALF[gate.kind]! - WALK - BANK / 1.6), top: clamp(raw(x, y), street - CLIMB, street + CLIMB) }];
+    });
+    /** Height at a place of this square. */
+    const foot = (x: number, y: number) => {
+      let h = raw(x, y);
+      for (const o of levels) {
+        const [u, v] = [x - o.x, y - o.y];
+        const z = -(u * o.dx + v * o.dy);
+        const off = Math.hypot(Math.max(0, Math.abs(u * o.dy - v * o.dx) - o.a), z > o.front ? (z - o.front) * 1.6 : Math.max(0, -z - o.b));
+        // The next square knows nothing of it, so it ends before that.
+        if (off < BANK) h += (o.top - h) * smooth(1 - off / BANK) * smooth(clamp(Math.min(x, y, SIDE - x, SIDE - y) / 8));
+      }
+      return h;
+    };
+    const pos: number[] = [];
+    for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) pos.push(q * CELL, heights[r * n + q]!, -r * CELL);
     const index: number[] = [];
+    const cell_ = (k: number, up: number) => index.push(k, k + 1, k + up, k + 1, k + up + 1, k + up);
+    const moved: [q: number, r: number][] = [];
     for (let r = 0; r < GRADE; r++) for (let q = 0; q < GRADE; q++) {
-      const k = r * n + q;
-      index.push(k, k + 1, k + n, k + 1, k + n + 1, k + n);
+      const near = levels.some((o) => Math.max(Math.abs(o.x - (q + 0.5) * CELL), Math.abs(o.y - (r + 0.5) * CELL)) < CELL / 2 + Math.hypot(o.a, o.front) + BANK);
+      if (near) moved.push([q, r]);
+      else cell_(r * n + q, n);
     }
     const floor = new THREE.BufferGeometry();
-    floor.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    floor.setIndex(index);
-    floor.computeVertexNormals();
+    {
+      const whole = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      const all: number[] = [];
+      for (let r = 0; r < GRADE; r++) for (let q = 0; q < GRADE; q++) {
+        const k = r * n + q;
+        all.push(k, k + 1, k + n, k + 1, k + n + 1, k + n);
+      }
+      whole.setIndex(all);
+      whole.computeVertexNormals();
+      const nrm = Array.from(whole.getAttribute("normal").array);
+      // Levelled cells have a finer mesh of their own, whose edges lie on those of their neighbours.
+      for (const [q, r] of moved) {
+        const first = pos.length / 3;
+        const corner = [r * n + q, r * n + q + 1, (r + 1) * n + q, (r + 1) * n + q + 1].map((k) => [nrm[k * 3]!, nrm[k * 3 + 1]!, nrm[k * 3 + 2]!] as const);
+        for (let j = 0; j <= FINE; j++) for (let i = 0; i <= FINE; i++) {
+          const [f, g] = [i / FINE, j / FINE];
+          const [x, y] = [(q + f) * CELL, (r + g) * CELL];
+          pos.push(x, foot(x, y), -y);
+          const lift = (a: number, b: number) => foot(a, b) - raw(a, b);
+          const [ex, ey] = [lift(x + 0.5, y) - lift(x - 0.5, y), lift(x, y + 0.5) - lift(x, y - 0.5)];
+          const m = [0, 1, 2].map((k) => (corner[0]![k]! * (1 - f) + corner[1]![k]! * f) * (1 - g) + (corner[2]![k]! * (1 - f) + corner[3]![k]! * f) * g) as [number, number, number];
+          const [nx, nz] = [m[0] / m[1] - ex, m[2] / m[1] + ey];
+          const long = Math.hypot(nx, 1, nz);
+          nrm.push(nx / long, 1 / long, nz / long);
+        }
+        for (let j = 0; j < FINE; j++) for (let i = 0; i < FINE; i++) cell_(first + j * (FINE + 1) + i, FINE + 1);
+      }
+      floor.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      floor.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
+      floor.setIndex(index);
+    }
     yield;
 
     /* Streets. */
@@ -403,11 +504,14 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
     const cell = (x: number, y: number) => Math.floor(y / 25 + 40) * 1000 + Math.floor(x / 25 + 40);
     /** Ends and crossings with the widest street that meets there. */
     const nodes = new Map<number, number>();
-    /** A disc of road, or of whatever lies beside it. */
-    const disc = (x: number, y: number, r: number, kind: number) => {
+    /** A disc of road, or of whatever lies beside it, that follows the ground in `n` steps. */
+    const disc = (x: number, y: number, r: number, kind: number, n = 1) => {
       const at = l.at.length / 3;
-      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) corner(x, y, sx, sy, [0, 0, kind], [-2, -r], r);
-      l.index.push(at, at + 1, at + 2, at, at + 2, at + 3);
+      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) corner(x, y, (2 * i) / n - 1, (2 * j) / n - 1, [0, 0, kind], [-2, -r], r);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+        const k = at + j * (n + 1) + i;
+        l.index.push(k, k + 1, k + n + 2, k, k + n + 2, k + n + 1);
+      }
     };
     /** A strip along a line, which is `first` metres from a crossing where it starts and `last` where it ends. */
     const strip = (line: [number, number][], kind: number, first: number, last: number) => {
@@ -415,7 +519,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
       const dense: [number, number][] = [line[0]!];
       for (let k = 1; k < line.length; k++) {
         const [[ax, ay], [bx, by]] = [line[k - 1]!, line[k]!];
-        const m = Math.ceil(Math.hypot(bx - ax, by - ay) / 11);
+        const m = Math.ceil(Math.hypot(bx - ax, by - ay) / (kind === TRACK ? 3 : 11));
         for (let q = 1; q <= m; q++) dense.push([ax + ((bx - ax) * q) / m, ay + ((by - ay) * q) / m]);
       }
       const gone = [0];
@@ -427,7 +531,8 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
         const [a, b] = [dense[Math.max(0, k - 1)]!, dense[Math.min(dense.length - 1, k + 1)]!];
         const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
         const d = Math.hypot(dx, dy) || 1;
-        if (x > -30 && x < SIDE + 30 && y > -30 && y < SIDE + 30 && kind !== 0) {
+        // No house faces a freeway, or a builder's track.
+        if (x > -30 && x < SIDE + 30 && y > -30 && y < SIDE + 30 && kind !== 0 && kind !== TRACK) {
           const key = cell(x, y);
           const list = runs.get(key);
           if (list) list.push([x, y, half]);
@@ -493,11 +598,12 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
       const [mx, my] = middle(o);
       const { gate, slab } = o;
       if (gate.track) strip([[gate.track[0] - west, gate.track[1] - south], [gate.x - west, gate.y - south], [gate.rest[0]![0] - west, gate.rest[0]![1] - south]], TRACK, 1e4, 1e4);
+      if (gate.track) for (const [x, y] of [[gate.x, gate.y], gate.rest[0]!] as const) if (x >= west && x < west + SIDE && y >= south && y < south + SIDE) disc(x - west, y - south, HALF[TRACK]!, TRACK, 3);
       if (mx < west || mx >= west + SIDE || my < south || my >= south + SIDE) continue;
       const front = setBack(gate, slab[1]) - slab[1] / 2 - 11;
       strip([[gate.x - west, gate.y - south], [mx - west, my - south]], TRACK, 1e4, 1e4);
-      disc(gate.x + gate.dx * front - west, gate.y + gate.dy * front - south, 14, TRACK);
-      disc(mx - west, my - south, Math.hypot(...slab) / 2 + 3.5, TRACK);
+      disc(gate.x + gate.dx * front - west, gate.y + gate.dy * front - south, 14, TRACK, 12);
+      disc(mx - west, my - south, Math.hypot(...slab) / 2 + 3.5, TRACK, 16);
     }
     yield;
 
@@ -537,15 +643,21 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
       const [gx, gy] = [x + west, y + south];
       const reach = Math.max(w, d) / 2;
       if (sites.some((o) => cleared(o, gx, gy, reach)) || own_.some((o) => taken(o, gx, gy, reach + 2))) continue;
+      // Some buildings are in the record twice.
+      const stands: number[] = [];
+      let twice = 0;
+      for (let u = -w / 2; u <= w / 2; u += 3) for (let v = -d / 2; v <= d / 2; v += 3) {
+        const [q, r] = [Math.floor((x + u * c - v * s) / 4), Math.floor((y + u * s + v * c) / 4)];
+        if (q < 0 || q >= 250 || r < 0 || r >= 250) continue;
+        stands.push(r * 250 + q);
+        twice += full[r * 250 + q]!;
+      }
+      if (twice > stands.length * 0.3) continue;
+      for (const at of stands) full[at] = 1;
       const id = 0.02 + 0.96 * ((((i * 7 + j * 13) % 97) * 0.41421 + count * 0.61803399) % 1);
       /** From the building's own two directions, m from its middle, to the square. */
       const own = (u: number, v: number): [number, number] => [x + u * c - v * s, -(y + u * s + v * c)];
       const base = Math.max(foot(x, y), ...[[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => foot(x + (u! * c - v! * s) / 2, y + (u! * s + v! * c) / 2) - 0.6));
-      for (let u = -w / 2; u <= w / 2; u += 3) for (let v = -d / 2; v <= d / 2; v += 3) {
-        const [a, b] = own(u, v);
-        const [q, r] = [Math.floor(a / 4), Math.floor(-b / 4)];
-        if (q >= 0 && q < 250 && r >= 0 && r < 250) full[r * 250 + q] = 1;
-      }
       const tint = Math.floor(clamp(x, 1, SIDE - 1)) + clamp(y, 1, SIDE - 1) / 1024;
       const roof = ROOF + id * 0.9;
       /** A roof's face: its eaves from a to b, then the rest of it. */
@@ -589,7 +701,9 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
           built.face([[m[0], m[1] - 0.2, m[2]], [k[0], k[1] - 0.2, k[2]], k, m], [board, board, board, board]);
         }
       };
-      if ((what & 1) === 1 && w * d < 1100 && Math.min(w, d) < 26 && Math.min(w, d) > 5) {
+      // The record calls many small buildings on side streets something else than homes, which most of them are.
+      const lived = (what & 1) === 1 || (gate !== undefined && gate[2] === HALF[3] && best < 60 && w * d < 350);
+      if (lived && w * d < 1100 && Math.min(w, d) < 26 && Math.min(w, d) > 5) {
         const pick = (count * 0.7548777) % 1;
         const two = h ? h > 6.6 : pick > 0.72;
         const eave = two ? 5.4 : 2.75;
@@ -709,7 +823,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
     roads.setIndex(l.index);
     yield;
     const blocks = built.done();
-    const [ground, stone] = [new THREE.Mesh(floor, paint("ground", {}, own)), new THREE.Mesh(blocks, paint("blocks", { BLOCKS: "" }, own))];
+    const [ground, stone] = [new THREE.Mesh(floor, paint("ground", {}, own, OVER)), new THREE.Mesh(blocks, paint("blocks", { BLOCKS: "" }, own, OVER))];
     stone.castShadow = true;
     const strips = layers(own).map((m) => new THREE.Mesh(roads, m));
     const rise = { value: 0 };
@@ -727,8 +841,11 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
     square.position.set(west, 0, -south);
     return {
       group: square,
-      heights,
+      foot,
       rise,
+      cards,
+      woods,
+      out: new Set(),
       shown: 0,
       uIn,
       dispose() {
@@ -794,14 +911,69 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
   const height = (x: number, y: number) => {
     const s = squareAt(x, y);
     if (!s) return;
-    const n = GRADE + 1;
-    const [u, v] = [(x - town.x) % SIDE, (y - town.y) % SIDE];
-    const [a, b] = [Math.min(u / CELL, GRADE - 1e-4), Math.min(v / CELL, GRADE - 1e-4)];
-    const [q, r] = [Math.floor(a), Math.floor(b)];
-    const [f, g, k, h] = [a - q, b - r, r * n + q, s.heights];
-    return (f + g < 1 ? h[k]! * (1 - f - g) + h[k + 1]! * f + h[k + n]! * g : h[k + n + 1]! * (f + g - 1) + h[k + 1]! * (1 - g) + h[k + n]! * (1 - f)) + LIFT;
+    return s.foot((x - town.x) % SIDE, (y - town.y) % SIDE) + LIFT;
+  };
+  /* ---------- Trees near the camera ---------- */
+  let [grove, planted, since]: [Grove | undefined, Book | undefined, number] = [undefined, undefined, 0];
+  void book().then(async (b) => {
+    const lods = light ? (["far"] as const) : (["mid", "far"] as const);
+    await Promise.all(KINDS.flatMap(({ species, seed }) => lods.map((lod) => prepareTrees([species], { variants: 1, seed, lod, late: true }))));
+    const made = makeGrove(KINDS, [...lods], light ? 24 : 48, { speed: 4, toward: [0.8, 0.6] });
+    await prepare(made.group);
+    group.add(made.group);
+    [grove, planted] = [made, b];
+  });
+  const [ahead, matrix, turned, upright, size, tint] = [new THREE.Vector3(), new THREE.Matrix4(), new THREE.Quaternion(), new THREE.Vector3(0, 1, 0), new THREE.Vector3(), new THREE.Color()];
+  const foot = new THREE.Vector3();
+  /** Puts down the trees that the camera is near enough to see leaf by leaf, and takes their cards away. */
+  const thicket = (camera: THREE.PerspectiveCamera) => {
+    if (!grove || !planted) return;
+    camera.getWorldDirection(ahead);
+    const [ex, ey, ez] = [camera.position.x / M, (camera.position.y - group.position.y) / M, camera.position.z / M];
+    // Everything counts from here, since a single number can't tell a centimetre from the next over a whole city.
+    const [ox, oz] = [Math.round(ex / 100) * 100, Math.round(ez / 100) * 100];
+    grove.group.position.set(ox, 0, oz);
+    const slope = Math.tan((camera.fov * Math.PI) / 360);
+    const cone = Math.atan(slope * Math.hypot(1, camera.aspect)) + 0.1;
+    const last = light ? LEAVES.mid : LEAVES.far;
+    for (const q of squares.values()) {
+      if (typeof q !== "object") continue;
+      const [sx, sz] = [q.group.position.x, q.group.position.z];
+      const ripe = ride.shown === 1 && q.rise.value === 1;
+      const clear = ex > sx - last && ex < sx + SIDE + last && ez < sz + last && ez > sz - SIDE - last;
+      if (!ripe || !clear) {
+        for (const i of q.out) planted.hide(q.woods, i, false);
+        q.out.clear();
+        continue;
+      }
+      q.cards.forEach((t, i) => {
+        const [x, y, z] = [t.x + sx - ex, t.y + t.height / 2 - ey, t.z + sz - ez];
+        const d = Math.hypot(x, y, z);
+        const was = q.out.has(i);
+        let in_ = d < last * (was ? 1.05 : 1);
+        if (in_ && d > 16) in_ = Math.acos(clamp((x * ahead.x + y * ahead.y + z * ahead.z) / d, -1, 1)) < cone + Math.min(1, t.height / d) + (was ? 0.08 : 0);
+        if (in_) {
+          const own = planted!.sizes[t.kind]!;
+          matrix.compose(foot.set(t.x + sx - ox, t.y, t.z + sz - oz), turned.setFromAxisAngle(upright, t.yaw), size.set(t.crown / own.crown, t.height / own.height, t.crown / own.crown));
+          in_ = grove!.put(t.kind, light || d > LEAVES.mid ? "far" : "mid", matrix, tintOf(i, tint), t.height);
+        }
+        if (in_ === was) return;
+        planted!.hide(q.woods, i, in_);
+        if (in_) q.out.add(i);
+        else q.out.delete(i);
+      });
+    }
+    grove.shown();
   };
   const high = new THREE.Color();
+  /** Whether all that lies round the truck is up, and how far the haze has taken the place of the map since. */
+  const whole = () =>
+    ride.shown === 1 &&
+    [...wanted].every((name) => {
+      const q = squares.get(name);
+      return q === "none" || (typeof q === "object" && q.shown === 1);
+    });
+  let veiled = 0;
   const ride: Ride = {
     group: all,
     near(x, y) {
@@ -813,7 +985,8 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
       }
       const round = (reach: number) => {
         const out = new Set<string>();
-        for (const a of [-reach, 0, reach]) for (const b of [-reach, 0, reach]) {
+        // The square under the truck comes first.
+        for (const a of [0, -reach, reach]) for (const b of [0, -reach, reach]) {
           const [i, j] = [Math.floor((x + a - town.x) / SIDE), Math.floor((y + b - town.y) / SIDE)];
           if (there(i, j)) out.add(`${i}-${j}`);
         }
@@ -852,13 +1025,10 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
       group.position.y = land.at(land.X(x), land.Z(y)) - (height(x, y) ?? 0) * M;
     },
     shown: 0,
-    get whole() {
-      return ride.shown === 1 && [...wanted].every((name) => {
-        const q = squares.get(name);
-        return typeof q !== "object" || q.shown === 1;
-      });
+    get alone() {
+      return veiled === 1;
     },
-    step(s, eye, exposure) {
+    step(s, camera, exposure) {
       for (const q of squares.values()) {
         if (typeof q !== "object") continue;
         q.shown = Math.min(1, q.shown + s * 1.4);
@@ -866,9 +1036,21 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
         q.rise.value = Math.max(0.001, 1 - (1 - q.uIn.value) ** 3);
       }
       all.visible = ride.shown > 0;
-      sky.position.copy(eye);
-      const { uLow, uHigh, uIn } = sky.material.uniforms as Record<"uLow" | "uHigh" | "uIn", THREE.IUniform>;
-      uIn.value = ride.shown;
+      if (all.visible) grove?.step(s);
+      since += s;
+      if (all.visible && (since > 0.12 || !s)) {
+        since = 0;
+        thicket(camera);
+      }
+      // Squares that come up later, far ahead of the truck, come up out of the haze.
+      // On the way out the haze goes with the street, and the map is there under both.
+      veiled = ride.shown < 1 ? Math.min(veiled, ride.shown) : veiled || whole() ? Math.min(1, veiled + s * 1.6) : 0;
+      for (const [o, share] of [[sky, ride.shown], [veil, veiled]] as const) {
+        o.position.copy(camera.position);
+        o.material.uniforms.uIn!.value = share;
+      }
+      // Behind the map there is no more to see once that is gone.
+      veil.visible = veiled > 0 && veiled < 1;
       const [blue, beam, night] = [land.sky.uSky.value as THREE.Color, land.beam, land.night];
       fog.color.setRGB(blue.r * 0.55 + beam.r * 0.06 + 0.05 * night, blue.g * 0.55 + beam.g * 0.06 + 0.03 * night, blue.b * 0.55 + beam.b * 0.06 + 0.016 * night);
       filmic(fog.color, exposure).getRGB(uLow.value, THREE.SRGBColorSpace);

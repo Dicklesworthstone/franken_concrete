@@ -3,7 +3,7 @@
  * places where homes were built are San Antonio's; orders, trucks, times and prices are the gym's. Both dispatchers get
  * the same calls, the same traffic and the same pours, so what differs at night is what the dispatcher did.
  */
-import { books, clock, DAWN, DISPATCHERS, DUSK, ends, read, type Dispatcher, type Fleet } from "../scenarios/fleet";
+import { books, clock, DAWN, DISPATCHERS, DUSK, ends, read, wanted, type Dispatcher, type Fleet } from "../scenarios/fleet";
 import { chart, clamp, esc, figure, fmt, pct, trace, usd } from "./lib";
 
 export interface State {
@@ -45,8 +45,6 @@ const args = (day: number, by: Dispatcher) => ["gym", "play", "--seed", String(d
 const played = new Map<number, Record<Dispatcher, Fleet>>();
 
 const hours = (seconds: number) => `${fmt(seconds / 3600, 1)} h`;
-/** Yards of the orders that nobody called off. */
-const wanted = (day: Fleet) => day.orders.reduce((n, [, , volume, , , off]) => n + (off < 0 ? volume : 0), 0) / 2;
 
 export default figure<State, Data>({
   needs: "gym play",
@@ -81,7 +79,7 @@ export default figure<State, Data>({
     const here = clamp(s.at, DAWN, DUSK);
     const names = { mine: DISPATCHERS[s.by], rival: DISPATCHERS[other(s.by)] };
     const row = (label: string, a: string, b: string) => `<tr><th scope="row">${label}</th><td>${a}</td><td>${b}</td></tr>`;
-    return `<div class="tally"><b class="${now.total >= 0 ? "go" : "no"}">${usd(Math.round(now.total / 100))}</b><span>by <time>${clock(here)}</time>, with ${fmt(now.placed / 2)} of ${fmt(wanted(day))} yd³ placed</span></div>
+    return `<div class="tally"><b class="${now.total >= 0 ? "go" : "no"}">${usd(Math.round(now.total / 100))}</b><span>by <time>${clock(here)}</time>, with ${fmt(now.placed / 2)} of ${fmt(wanted(day) / 2)} yd³ placed</span></div>
 ${chart({
   cls: "race",
   x,
@@ -94,7 +92,7 @@ ${chart({
 <table class="versus"><thead><tr><td></td><th scope="col" class="is">${esc(names.mine)}</th><th scope="col" class="was">${esc(names.rival)}</th></tr></thead><tbody>${row("Earned that day", usd(Math.round(mine.total / 100)), usd(Math.round(rival.total / 100)))}${row("Crews kept waiting", hours(mine.waited), hours(rival.waited))}${row("Cold joints", String(mine.joints), String(rival.joints))}${row("Last truck home", clock(mine.end / 60), clock(rival.end / 60))}</tbody></table>`;
   },
   shot: (s) => ({ args: args(s.day, s.by) }),
-  scene: (s, d) => ({ ...s, ...d }),
+  scene: (s, d) => ({ ...s, ...d, game: `${s.day} ${s.by}` }),
   follow: ({ day, rival }) => ({ day, rival }),
   show: { at: (v) => clock(v), day: (v) => `Day ${v}` },
 });

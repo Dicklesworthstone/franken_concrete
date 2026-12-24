@@ -13,8 +13,11 @@ export async function openLab(name: string, canvas: OffscreenCanvas | HTMLCanvas
   const stage = stageOn(port, canvas);
   let lab: Lab | undefined;
   let newest: { scene: unknown } | undefined;
+  const had: Record<string, unknown> = {};
   stage.listen((m: ToRoom) => {
     if (!("update" in m)) return;
+    Object.assign(had, m.update);
+    for (const name of m.same) m.update[name] = had[name];
     newest = { scene: m.update };
     lab?.update(m.update);
   });

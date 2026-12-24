@@ -14,7 +14,7 @@ import { cull, type Mirror, mirrors } from "../../models/culled";
 import * as THREE from "three";
 import { outdoors, type Outdoors, type Weather } from "../../models/light";
 import { paper } from "../../models/paper";
-import { breathe } from "../../models/slowly";
+import { breathe, due, nextFrame } from "../../models/slowly";
 import type { Box, Layout, ToPage, ToRoom } from "../link";
 import { page } from "../page";
 
@@ -126,12 +126,33 @@ export interface Room {
   pick(places: () => THREE.Vector3[], reach: number, choose: (i: number) => void, hover?: (i: number) => void): void;
   /** Sends a model that joins a running scene to the graphics card in pieces. Add it, unseen, before; show it after. */
   prepare(model: THREE.Object3D): Promise<void>;
+  /** The same for a picture that a running scene is about to show. */
+  send(picture: THREE.Texture): Promise<void>;
   start(): Promise<void>;
 }
 
 const { still, mouse, detail, pinned } = page;
 
 let shared: THREE.WebGLRenderer | undefined;
+/**
+ * The way from one close view to another a long way off: up until both are in sight, over, and down again, at a pace that
+ * looks the same all along (van Wijk and Nuij, "Smooth and efficient zooming and panning", 2003). It gives how long the
+ * way is, and for a share of it how far over the camera is, 0 to 1, and how far from what it looks at.
+ */
+const flight = (from: number, to: number, over: number) => {
+  const bend = 1.42;
+  const b = bend * bend * over;
+  const [r0, r1] = [-Math.asinh((to * to - from * from + b * b) / (2 * from * b)), -Math.asinh((to * to - from * from - b * b) / (2 * to * b))];
+  const long = (r1 - r0) / bend;
+  return {
+    long,
+    at(k: number) {
+      const r = bend * long * k + r0;
+      return [k === 1 ? 1 : (from * (Math.cosh(r0) * Math.tanh(r) - Math.sinh(r0))) / b, k === 1 ? to : (from * Math.cosh(r0)) / Math.cosh(r)] as const;
+    },
+  };
+};
+
 /** The one renderer. Throws where there is no WebGL. */
 export function press() {
   if (shared) return shared;
@@ -153,6 +174,44 @@ const bench = new THREE.Scene();
 const benchEye = new THREE.PerspectiveCamera();
 const plain = new THREE.MeshBasicMaterial();
 let tray: THREE.WebGLRenderTarget | undefined;
+/** The milliseconds that sending may take before the worker sees to other things. */
+const turns = () => {
+  let from = performance.now();
+  return async () => {
+    if (performance.now() - from < 6 && !due()) return;
+    await breathe();
+    from = performance.now();
+  };
+};
+/** Points of a picture that go to the graphics card in one piece. */
+const PIECE = 400_000;
+/** Sends one picture. A large one goes in strips: the 10 million points of a city's photograph take a tenth of a second. */
+async function send(renderer: THREE.WebGLRenderer, t: THREE.Texture, rest: () => Promise<void>) {
+  const { width, height } = t.image as ImageBitmap;
+  const there = (renderer.properties.get(t) as { __version?: number }).__version === t.version;
+  if (there || !(t.image instanceof ImageBitmap) || width * height < 2 * PIECE || t.flipY) renderer.initTexture(t);
+  else {
+    const { generateMipmaps } = t;
+    // Only the room for it first. Its smaller copies are made once, from the whole.
+    t.source.dataReady = false;
+    renderer.initTexture(t);
+    t.source.dataReady = true;
+    t.generateMipmaps = false;
+    const from = new THREE.Texture(t.image);
+    const rows = Math.ceil(PIECE / width);
+    for (let y = 0; y < height; y += rows) {
+      if (y + rows >= height) t.generateMipmaps = generateMipmaps;
+      renderer.copyTextureToTexture(from, t, new THREE.Box2(new THREE.Vector2(0, y), new THREE.Vector2(width, Math.min(height, y + rows))), new THREE.Vector2(0, y));
+      await rest();
+    }
+  }
+  await rest();
+}
+/** The pictures that a material shows, also those that only its own shader knows. */
+function* picturesOf(m: THREE.Material): Generator<THREE.Texture> {
+  const own = Object.values((m as THREE.ShaderMaterial).uniforms ?? {}).map((u) => u?.value);
+  for (const v of [...Object.values(m), ...own].flat()) if (v instanceof THREE.Texture && v.image && !v.isRenderTargetTexture) yield v;
+}
 /** Uploads textures and geometry for some milliseconds at a time. What is there already costs nothing. */
 async function upload(renderer: THREE.WebGLRenderer, model: THREE.Object3D) {
   const pictures = new Set<THREE.Texture>();
@@ -161,19 +220,11 @@ async function upload(renderer: THREE.WebGLRenderer, model: THREE.Object3D) {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
     shapes.add(m.geometry);
-    for (const kind of [m.material, m.customDepthMaterial ?? []].flat()) for (const v of Object.values(kind)) if (v instanceof THREE.Texture && v.image) pictures.add(v);
+    for (const kind of [m.material, m.customDepthMaterial ?? []].flat()) for (const t of picturesOf(kind)) pictures.add(t);
   });
   tray ??= new THREE.WebGLRenderTarget(1, 1);
-  let from = performance.now();
-  const rest = async () => {
-    if (performance.now() - from < 6) return;
-    await breathe();
-    from = performance.now();
-  };
-  for (const t of pictures) {
-    renderer.initTexture(t);
-    await rest();
-  }
+  const rest = turns();
+  for (const t of pictures) await send(renderer, t, rest);
   let [batch, bytes]: [THREE.BufferGeometry[], number] = [[], 0];
   const flush = async () => {
     if (!batch.length) return;
@@ -442,7 +493,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
     drawing = false;
     sheet.drawImage(whole, 0, whole.height - h, w, h, 0, 0, w, h);
   };
-  const poke = () => void (raf ||= requestAnimationFrame(draw));
+  const poke = () => void (raf ||= nextFrame(draw));
   const move: Room["move"] = (name, ms, step) => {
     if (still || !ready || !seen) {
       moves.delete(name);
@@ -565,17 +616,25 @@ export function room(stage: Stage, o: RoomOptions): Room {
       const far = from.at.distanceTo(first.at) / Math.max(from.distance, first.distance);
       // The short way round.
       from.turn -= 360 * Math.round((from.turn - first.turn) / 360);
+      // To race there along the ground would only be a flicker.
+      const high = far > 8;
+      if (high) ms = Math.max(ms, Math.min(3200, 340 * flight(from.distance, first.distance, from.at.distanceTo(first.at)).long));
       [glideFrom, glideFor] = [performance.now(), ms];
       move("look", ms, (t) => {
         const k = smooth(t);
         const next = ask();
+        const [over, distance] = high
+          ? flight(from.distance, next.distance, Math.max(1e-3, from.at.distanceTo(next.at))).at(k)
+          : // A long way off, it rises on the way over.
+            [k, mix(from.distance, next.distance, k) * (1 + Math.sin(k * Math.PI) * Math.min(0.5, far * 0.35))];
         look = {
-          at: from.at.clone().lerp(next.at, k),
-          // A long way off, it rises on the way over.
-          distance: mix(from.distance, next.distance, k) * (1 + Math.sin(k * Math.PI) * Math.min(0.5, far * 0.35)),
+          at: from.at.clone().lerp(next.at, over),
+          distance,
           turn: mix(from.turn, next.turn, k),
           rise: mix(from.rise, next.rise, k),
         };
+        // From high up it looks further down, on the way and not at what lies beyond it.
+        if (high) look.rise = mix(look.rise, Math.max(look.rise, 50), smooth(clamp(Math.log(distance / mix(from.distance, next.distance, k)) / 4)));
         turned = mix(t0, 0, k);
         raised = mix(r0, 0, k);
         zoomed = mix(z0, 1, k);
@@ -615,6 +674,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
       };
       pickers.push({ nearest, choose, hover, was: -1 });
     },
+    send: (picture) => send(renderer, picture, turns()),
     async prepare(model) {
       // It has to stand in the scene to be drawn at all, and no picture may show it yet.
       let top = model;

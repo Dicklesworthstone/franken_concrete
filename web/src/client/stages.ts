@@ -157,5 +157,19 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
     void openLab(name, canvas, far);
   }
   await opened;
-  return { update: (scene) => send({ update: scene }) };
+  /** The tables that the room has already, by name. To send one again would be to copy it again, on both sides. */
+  const had = new Map<string, unknown>();
+  return {
+    update(scene) {
+      const [update, same]: [Record<string, unknown>, string[]] = [{}, []];
+      for (const [name, value] of Object.entries(scene as object)) {
+        if (typeof value === "object" && had.get(name) === value) same.push(name);
+        else {
+          had.set(name, value);
+          update[name] = value;
+        }
+      }
+      send({ update, same });
+    },
+  };
 }

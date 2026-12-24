@@ -31,7 +31,8 @@ import { YARDS } from "./fleet-yards";
 import { type Convoy, convoy, UNDER } from "./plant-trucks";
 import { clamp, type Lab, type Look, mix, type Pin, room, smooth, V, type Stage } from "./stage";
 
-type Scene = State & Data;
+/** `game` names the day that was played, and by whom. */
+type Scene = State & Data & { game: string };
 /** How far the camera is from what it looks at, how many times their size trucks and buildings are drawn, how many
  * seconds of the day pass in one, and how far round it things throw shadows. A plant and a truck are seen at their true size. */
 const LOOKS = {
@@ -301,6 +302,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const poured = herd(new THREE.BoxGeometry(1, 1, 1).translate(0, -0.5, 0), stone, most, true);
   const edges = herd(frame(0.055), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false }), most + plants.length, true);
   edges.mesh.renderOrder = 3;
+  yards_.mesh.renderOrder = 2.5;
   const lamps = pools(trucks * 2 + most + plants.length);
   const tails = trails(trucks, light ? 12 : 20);
   const road = route(1600);
@@ -312,8 +314,8 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   let real: Convoy | undefined;
   let plain: Convoy | undefined;
   const [REAL, PLAIN] = light ? [4, 0] : [7, 18];
-  /** The site at its true size that the camera has come to, with its forms, its pump and its crew. */
-  let works_: SiteWorks | undefined;
+  /** Sites at their true size, with their forms, their pump and their crew: the one that the truck goes to, and the nearest of the others. */
+  const grounds: { made: SiteWorks; at: number }[] = [];
 
   /* ---------- The day ---------- */
   let scene: Scene | undefined;
@@ -324,6 +326,8 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   /** The plant or the truck that the camera is at, and the one under the pointer: plants first, then sites, then trucks. */
   let [subject, pointed] = [0, -1];
   const poses = Array.from({ length: trucks }, pose);
+  /** The truck that the ground has come up round, and whether it lies as high as the map there. */
+  let [riding, landed] = [-1, false];
   const now: number[] = [];
   const open = (next: Fleet) => {
     day = next;
@@ -398,11 +402,11 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     land.light(sky.elevation, sky.azimuth);
     const { night } = land;
     sun.color.copy(land.beam);
-    sun.intensity = 1.05;
-    air.intensity = mix(1.35, 0.85, night);
+    sun.intensity = 1.05 * land.raise;
+    air.intensity = Math.max(1.35 * land.air, 0.85 * night);
     // After dark the haze over a city has the colour of its lamps.
     air.color.lerpColors(blue, sodium, night);
-    paved.uRaise.value = mix(land.raise, 1.25, smooth(clamp(night * 3)));
+    paved.uRaise.value = mix(1.6, 1.25, smooth(clamp(night * 3)));
     pulse += s;
     const beat = 0.5 + 0.5 * Math.sin(pulse * 5);
 
@@ -446,15 +450,29 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     bars.mesh.visible = truth < 1;
     (bars.mesh.material as THREE.ShaderMaterial).uniforms.uWide!.value = 0.042 * size.place * (1 - truth);
     const own_ = look === "truck" ? all[subject]?.[now[subject]!] : undefined;
-    const at_ = truth > 0 && works_ && own_ && !/yard|line|chute|rack|dump/.test(own_.phase) && state[own_.order]?.known && !state[own_.order]!.off ? own_.order : -1;
-    if (works_) works_.group.visible = at_ >= 0;
+    const open = (i: number) => state[i]?.known === true && !state[i]!.off;
+    const goal = own_ && !/yard|line|chute|rack|dump/.test(own_.phase) && open(own_.order) ? own_.order : -1;
+    let [other, least] = [-1, 230 * M];
+    if (truth > 0 && grounds[1]) {
+      const from = poses[subject]!;
+      sites.forEach((p, i) => {
+        // The one that is up stays a little longer, so that two never take turns.
+        const d = Math.hypot(p.x - from.x, p.z - from.z) - (i === grounds[1]!.at ? 20 * M : 0);
+        if (i !== goal && open(i) && d < least) [other, least] = [i, d];
+      });
+    }
+    grounds.forEach((w, k) => {
+      w.at = truth > 0 ? [goal, other][k]! : -1;
+      w.made.group.visible = w.at >= 0;
+    });
     state.forEach((s, i) => {
       const p = sites[i]!;
       p.y = ground(p.x, p.z);
-      if (i === at_) {
+      const works_ = grounds.find((w) => w.at === i)?.made;
+      if (works_) {
         spun(p, p.y, 0, 0, 1, 1, 1);
-        works_!.group.matrix.copy(matrix);
-        works_!.show(i, slabs[i]!, clamp(s.poured / s.ordered), s.poured >= s.ordered ? "over" : s.pouring ? "pouring" : s.poured > 0 || s.idle > 0 ? "idle" : "before");
+        works_.group.matrix.copy(matrix);
+        works_.show(i, slabs[i]!, clamp(s.poured / s.ordered), s.poured >= s.ordered ? "over" : s.pouring ? "pouring" : s.poured > 0 || s.idle > 0 ? "idle" : "before");
       }
       const [w, l] = slabs[i]!;
       const low = mix(1, 0.5, real_);
@@ -469,7 +487,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       bars!.mesh.setMatrixAt(i, matrix.makeTranslation(past.x, p.y, past.z));
       if (!shown) return;
       const share = clamp(s.poured / s.ordered);
-      const plain_ = i !== at_;
+      const plain_ = !works_;
       if (plain_) forms.put(spun(p, p.y + 0.5 * low * u, 0, 0, w + 1.4, 12, l + 1.4));
       // Placed from the far end back towards the truck.
       if (share > 0 && plain_) poured.put(spun(p, p.y + 0.62 * low * u, 0, (-l * (1 - share)) / 2, w, 2, l * share), tone.lerpColors(wet, dry, full ? 1 : 0.25));
@@ -488,7 +506,8 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     all.forEach((stays, i) => {
       const [n, p] = [now[i]!, poses[i]!];
       const s = stays[n]!;
-      const close = truth > 0 && (i === subject || Math.hypot(p.x - poses[subject]!.x, p.z - poses[subject]!.z) < 14);
+      // True to size and in their lanes are the trucks round this one, and round the one that the camera is just leaving.
+      const close = truth > 0 && [subject, riding].some((k) => i === k || (k >= 0 && Math.hypot(p.x - poses[k]!.x, p.z - poses[k]!.z) < 14));
       locate(stays, n, second, p, close);
       if (close) {
         if (driving(s)) Object.assign((moving[i] ??= parked()), rolled);
@@ -656,7 +675,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       forest = makeForest(round.near, o);
       round.group.add(forest.group);
     }
-    r.renderer.initTexture(picture);
+    await r.send(picture);
     await r.prepare(round.group);
     return { picture, round, forest };
   };
@@ -689,15 +708,25 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     if (around) for (const o of around.group.children.slice(2)) o.scale.y = Math.max(0.001, land.shown);
   };
   /* ---------- Along with a truck ---------- */
-  /** The truck that the ground has come up round, and whether it lies as high as the map there. */
-  let [riding, landed] = [-1, false];
   const before = V(0, 0, 0);
-  /** While both are to be seen, the map lies behind everything that has come up out of it. */
-  const back = (behind: boolean) =>
+  /**
+   * Down with a truck the map lies behind everything that stands on it and comes up out of it. Its hills are drawn four
+   * times as high as they are, and would hide the truck.
+   */
+  let behind = false;
+  const back = (to: boolean) => {
+    if (to === behind) return;
+    behind = to;
     land.group.children.forEach((o, i, list) => {
       o.renderOrder = behind ? i - 20 : i;
-      o.onAfterRender = behind && i === list.length - 1 ? (renderer) => renderer.clearDepth() : () => {};
+      o.onAfterRender = () => {
+        if (!behind || i < list.length - 1) return;
+        // What was drawn last may have left the depth shut, and then nothing would be cleared.
+        r.renderer.state.buffers.depth.setMask(true);
+        r.renderer.clearDepth();
+      };
     });
+  };
   const follow = (s: number) => {
     const p = poses[subject]!;
     const on = scene?.look === "truck";
@@ -705,17 +734,24 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       ride = makeRide(town, net, land, YARDS, () => lots, fog, pictured, r.prepare, light);
       ride.onUp = () => settle();
       r.scene.add(ride.group);
-      void slowly(siteInSteps(light)).then(async (made) => {
-        made.group.visible = made.group.matrixAutoUpdate = false;
-        await r.prepare(made.group);
-        r.scene.add(made.group);
-        works_ = made;
-        settle();
-      });
+      void (async () => {
+        for (const coarse of [light, true]) {
+          const made = await slowly(siteInSteps(coarse));
+          made.group.visible = made.group.matrixAutoUpdate = false;
+          await r.prepare(made.group);
+          r.scene.add(made.group);
+          grounds.push({ made, at: -1 });
+          settle();
+        }
+      })();
     }
     if (!ride) return;
     const [x, y] = [p.x / M, -p.z / M];
-    if (on && riding !== subject && !ride.shown) [riding, landed] = [subject, false];
+    if (on && riding !== subject) {
+      if (!ride.shown) [riding, landed] = [subject, false];
+      // Another truck near by stands on the same ground, and that stays.
+      else if (ride.ready(x, y) && before.distanceTo(at.set(p.x, 0, p.z)) < 4) [riding] = [subject, before.copy(at)];
+    }
     if (on && riding === subject) {
       ride.near(x, y);
       // Somebody has moved the clock, and the truck is somewhere else.
@@ -728,12 +764,13 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       ride.near();
       riding = -1;
     }
-    before.set(p.x, 0, p.z);
-    const was = ride.shown;
-    ride.shown = clamp(was + (on && riding === subject && landed && drawnAt < 8 ? (r.still ? 1 : s * 1.6) : -(s * 3 + (r.still ? 1 : 0))));
-    if (!was !== !ride.shown) back(ride.shown > 0);
+    if (riding === subject || riding < 0) before.set(p.x, 0, p.z);
+    // The street that the camera leaves goes once that is on its way.
+    const stays = on && !r.still && landed && riding !== subject && Math.hypot(r.camera.position.x - before.x, r.camera.position.z - before.z) < 1.4 && drawnAt < TRUE.truck;
+    if (!stays) ride.shown = clamp(ride.shown + (on && riding === subject && landed && drawnAt < 8 ? (r.still ? 1 : s * 1.6) : -(s * 3 + (r.still ? 1 : 0))));
+    back(ride.shown > 0 || truth === 1);
     ride.step(r.still ? 1 : s, r.camera, 1.12);
-    land.group.visible = !ride.whole;
+    land.group.visible = !ride.alone;
   };
   /** The site that the truck works at, and how far the camera has turned to it, 0 to 1. */
   let [working, arrived, beside] = [-1, 0, 0];
@@ -762,7 +799,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
       const p = plants[i]!;
       const here = all.map((stays, t) => stays[now[t]!]!).filter((s) => s.plant === i && !driving(s) && !/wait|pour|wash/.test(s.phase));
       const under = here.find((s) => s.phase === "chute");
-      const what = under ? `loading ${yards(under.load[1])} yd³` : `${here.length} trucks in`;
+      const what = under ? `loading ${yards(under.load[1])} yd³` : `${here.length || "no"} truck${here.length === 1 ? "" : "s"} in`;
       return { at: over.set(p.x, tops[i]! + mix(17, 27, paved.uTrue.value) * size.place * M, p.z).clone(), html: `<b>${street(town.names[i]!)}</b><i>${what}</i>`, cls: under ? "go" : "" };
     }
     if (i < plants.length + sites.length) {
@@ -841,7 +878,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
         show(0);
         steer(0);
       }
-      if (works_?.group.visible) works_.step(0.01);
+      for (const w of grounds) if (w.made.group.visible) w.made.step(0.01);
       pins();
     }
     r.poke();
@@ -864,7 +901,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     follow(s);
     sprung(playing ? s * LOOKS[scene.look].pace : s);
     show(s);
-    if (works_?.group.visible) works_.step(s);
+    for (const w of grounds) if (w.made.group.visible) w.made.step(s);
     since += s;
     if (since > 0.2) {
       since = 0;
@@ -875,7 +912,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const update = (next: Scene) => {
     const was = scene;
     scene = next;
-    if (!was || was.day !== next.day) open(next.day);
+    if (was?.game !== next.game) open(next.day);
     // Only a whole minute comes from the reader.
     if (!was || (Number.isInteger(next.at) && next.at !== was.at)) second = clamp(next.at, DAWN, DUSK) * 60;
     if (next.play && !playing && second >= end) second = DAWN * 60;

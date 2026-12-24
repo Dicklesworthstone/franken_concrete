@@ -10,7 +10,7 @@
  *   stops    what ran in the longest ones, by script and function
  *   shifts   parts of the page that moved by themselves
  *   blanks   a canvas that had a picture and then showed none
- *   3D       the frames of the worker that draws the 3D stages, which the page's own frames say nothing about
+ *   3D       how long each picture that a 3D stage asked for took to come, which the page's own frames say nothing about
  *   jumps    a canvas whose brightness changed at once by more than motion explains, while the page stood still
  * `--slow` slows the processor down as many times. `--resize` also changes the window's size, which is where canvases blink.
  * `--own` takes the drawing worker away, and `--webkit` watches in the engine of Safari, where long stops are not told.
@@ -53,13 +53,22 @@ try {
       .evaluate(() => {
         const here = self as any;
         here.gaps = [] as [number, number][];
-        let last = 0;
-        const tick = (now: number) => {
-          if (last) here.gaps.push([performance.timeOrigin + now, now - last]);
-          last = now;
-          here.requestAnimationFrame(tick);
+        // Only what a scene asked for can come late. While nothing on screen moves, no picture is missed.
+        const real = here.requestAnimationFrame.bind(here);
+        let [frame, start, since, drawing] = [0, 0, 0, false];
+        here.requestAnimationFrame = (draw: (now: number) => void) => {
+          since ||= drawing ? start : performance.now();
+          return real((now: number) => {
+            if (now !== frame) {
+              const at = performance.now();
+              here.gaps.push([performance.timeOrigin + at, at - since]);
+              [frame, start, since] = [now, at, 0];
+            }
+            drawing = true;
+            draw(now);
+            drawing = false;
+          });
         };
-        here.requestAnimationFrame(tick);
       })
       .catch(() => {});
   });
@@ -226,7 +235,7 @@ try {
       if (!d.length) return;
       const q = (s: number) => d[Math.min(d.length - 1, Math.floor(d.length * s))]!.toFixed(0);
       const slow = gaps.filter(([t, ms]) => ms > 50 && t >= from && t < (starts[i + 1]?.[1] ?? Infinity)).map(([t, ms]) => `${ms.toFixed(0)} at ${Math.round(t - log.origin)}`);
-      console.log(`  3D ${p.padEnd(8)} ${String(d.length).padStart(5)} frames: usual ${q(0.5)} ms, 95% under ${q(0.95)}, 99% under ${q(0.99)}, slowest ${d.at(-1)!.toFixed(0)}; ${slow.length} over 50 ms${slow.length ? ` (${slow.slice(0, 8).join(", ")})` : ""}`);
+      console.log(`  3D ${p.padEnd(8)} ${String(d.length).padStart(5)} frames: usual ${q(0.5)} ms, 95% under ${q(0.95)}, 99% under ${q(0.99)}, slowest ${d.at(-1)!.toFixed(0)}; ${slow.length} over 50 ms${slow.length ? ` (${slow.slice(0, 20).join(", ")})` : ""}`);
     });
   }
   const top = log.stops.sort((a: any, b: any) => b.ms - a.ms).slice(0, num("stops", 10));

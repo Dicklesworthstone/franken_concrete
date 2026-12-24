@@ -6,6 +6,7 @@ import { LENGTH, place } from "./client/routes";
 import { run } from "./client/wasi";
 import bridge, { allowed } from "./figures/bridge";
 import { CARDS } from "./cards";
+import { staysOf } from "./client/labs/fleet-day";
 import { deal, lotsOf, nearest, sitesOf, supply, type Table } from "./client/labs/haul-plan";
 import { knows } from "./data";
 import bridges from "./figures/bridges";
@@ -13,6 +14,7 @@ import calcine from "./figures/calcine";
 import country from "./figures/country";
 import cubic from "./figures/cubic";
 import dependence from "./figures/dependence";
+import fleet from "./figures/fleet";
 import haul from "./figures/haul";
 import { tables, type Ask } from "./figures/lib";
 import rawmix, { saturation } from "./figures/rawmix";
@@ -21,6 +23,7 @@ import rescue from "./figures/rescue";
 import season from "./figures/season";
 import { records } from "./records";
 import { calm, play, type Day } from "./scenarios/day";
+import { books, DISPATCHERS, read, wanted, type Dispatcher } from "./scenarios/fleet";
 
 const archived = ["plants", "terminals", "ash", "weather", "haul"];
 records.load = async (name) => JSON.parse(readFileSync(join(import.meta.dir, archived.includes(name) ? "../../archive/twin" : "../data", `${name}.json`), "utf8"));
@@ -197,6 +200,44 @@ test.skipIf(!knows.has("twin haul"))("the haul scene ships what the engine says,
     open.forEach((o, i) => expect(Math.abs(drawn[i]! - (o?.tonnes ?? 0))).toBeLessThan(50_000));
   }
 });
+
+test.skipIf(!knows.has("gym play"))("the day in San Antonio keeps the engine’s books, and no truck is in two places or two trucks in one", async () => {
+  says("Seven plants, 81 trucks and every street in the county.");
+  const earned = {} as Record<Dispatcher, number>;
+  for (const by of Object.keys(DISPATCHERS) as Dispatcher[]) {
+    const answer = await ask(["gym", "play", "--seed", String(fleet.state.day), "--dispatcher", by, "--ground", "san-antonio"]);
+    const data: any = answer.data;
+    const day = read(data);
+    expect([data.plants.length, day.trucks.length]).toEqual([7, 81]);
+    // The figure adds the day up from the log by itself, so that its clock can stop at any minute.
+    const { lines, total } = books(day);
+    expect(Object.fromEntries(Object.entries({ ...lines, total }).map(([k, v]) => [k, String(v)]))).toEqual(data.money);
+    earned[by] = total / 100;
+    // "1,000 of 1,900 yd³ placed" gets to the whole when no crew is left short, and never past it.
+    for (let at = 0; at <= 24 * 3600; at += 600) expect(books(day, at).placed).toBeLessThanOrEqual(wanted(day));
+    if (!lines.short) expect(books(day).placed).toBe(wanted(day));
+
+    const all = staysOf(day);
+    all.forEach((stays, truck) => {
+      expect([stays[0]!.from, stays.at(-1)!.to], `truck ${truck + 1}`).toEqual([0, Infinity]);
+      stays.forEach((s, i) => i && expect(s.from, `truck ${truck + 1}: from ${stays[i - 1]!.phase} to ${s.phase}`).toBe(stays[i - 1]!.to));
+    });
+    // Trucks that stand in one yard, queue or line at a time each have a place of their own, and one at a time is under a chute.
+    const places = new Map<string, [from: number, to: number][]>();
+    for (const s of all.flat()) {
+      if (s.phase === "out" || s.phase === "home") continue;
+      const kind = s.phase === "dump" ? "yard" : s.phase;
+      const name = ["wait", "wash", "pour"].includes(kind) ? `${kind} at site ${s.order + 1}, place ${s.slot}` : `${kind} of plant ${s.plant + 1}, place ${s.slot}`;
+      places.set(name, [...(places.get(name) ?? []), [s.from, s.to]]);
+    }
+    for (const [name, taken] of places) {
+      taken.sort((a, b) => a[0] - b[0]);
+      taken.forEach(([from], i) => i && expect(from, name).toBeGreaterThanOrEqual(taken[i - 1]![1]));
+    }
+  }
+  expect(earned.rolling).toBeGreaterThan(earned.nearest);
+  expect(await opens(fleet)).toContain(`Looking ahead earns $${Math.round(earned.rolling - earned.nearest).toLocaleString("en-US")} more on this day.`);
+}, 60_000);
 
 test("trucks in the opening keep to its roads, never jump, and don’t share a parking spot", () => {
   const step = 0.1;
