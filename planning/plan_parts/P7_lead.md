@@ -1470,27 +1470,30 @@ default, and a day without it is unchanged.
 
 The twin so far shows the country as it was. `fconc twin shock` asks what one change would have done to it in the last
 twelve months of USGS's reports: a state takes more or less cement, or some of a district's kilns stop. Both answers
-are measured on the archive of USGS's monthly reports since 2005, worked out on the years to 2015 and tested on those
-since.
+are measured on the archive of USGS's monthly reports since 2005.
 
 - **Who feels a state's demand.** Nobody publishes who supplies whom. The map guesses it from distance: an origin's
-  part of a county falls by a factor e with every 200 km, and everybody's totals of January to August 2026 (§44.26) are
-  kept. The 200 km did best of seven distances to 2015. Since then, a district's shipments guessed from the same month
-  a year before and the map are off by 7.12% on average. With the nation's growth in the map's place it is 9.74%, and
-  with no change 11.30%. The map was closer in 116 of 128 months.
+  part of a county falls by a factor e with every 200 km, and everybody's totals of January to August 2026 (§44.26)
+  are kept. The test uses a map with the totals of 2015; the 200 km did best of seven distances to that year. Given
+  what each state took, it guesses a district's shipments since then from the same month a year before with a mean
+  error of 7.14%. With the nation's growth in its place it is 9.74%, and with no change 11.30%. The map was closer in
+  116 of 128 months.
 - **What a stopped kiln costs.** For each ton of clinker that a district makes less than expected, it ships 0.40 t less
-  in that month and the next five, with a standard error of 0.06, since 2016. To 2015 it was 0.63 t. The older number
-  explains 7.7% of the squared error on the years since, so the effect is real and small beside a month's other
-  surprises. Stocks and bought clinker must cover the rest.
-- **It is a habit, not a cause.** Shipments are 0.12 t lower for each such ton already in the three months before.
-  Some kilns stop because sales are poor, so a breakdown may cost less than the answer says.
-- **Who steps in is not settled.** Handing the lost sales to others by the map explains 7.4% where the loss alone
-  explains 7.7%. So the command names nobody.
+  in that month and the next five, with a standard error of 0.05, since 2016. To 2015 it was 0.62 t. The answers use the
+  newer rate, which no later years can test. The older one explains 7.4% of the squared error on the years since, so the
+  effect is real and small beside a month's other surprises. The rest comes from stocks or bought clinker, or is missed
+  later. An answer's range is two standard errors on each side: with made-up shipments on the real clinker, that held
+  the truth in at least 90% of the tries.
+- **It is a habit, not a cause.** Shipments are 0.11 t lower for each such ton already in the three months before.
+  Some kilns stop because sales are poor, and others as planned, with stocks laid in. A breakdown may cost less or more.
+- **Who steps in is not settled.** Letting the map hand the lost sales to others explains 6.6% of the squared error
+  where the loss alone explains 6.5%, and does better in 6 of 11 years. So the command names nobody.
 - **The kilns fit the months.** USGS's yearbook counts the kilns of each district and their tons a day. In none of 792
   district-months since 2023 did a district make more than that; the highest is 95%. Districts with few kilns have the
   most uneven months: the rank correlation is 0.739, and chance alone reaches 0.401 in one of 20 tries.
-- **What is assumed.** A stopped kiln is one of its district's average size, and no other kiln runs harder for it. An
-  answer is a change against months that happened, not a forecast. No plant's own output is shown.
+- **What is assumed.** A stopped kiln is taken to have made an equal share of what its district made that month, which
+  is less than it can make, and no other kiln runs harder for it. An answer is a change against months that happened,
+  not a forecast. No plant's own output is shown.
 - **How it is held.** `tools/twin/shock_table.py` builds `archive/twin/shock.json` and answers the same questions as
   the command, to the ton. `test_shock_table.py` rebuilds the table, compares its last year with another program's
   reading of USGS's newest workbook, and finds planted effects again.
