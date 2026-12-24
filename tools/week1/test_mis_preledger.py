@@ -8,7 +8,6 @@ import datetime as dt
 from decimal import Decimal, localcontext
 import importlib.util
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -109,11 +108,15 @@ class MisTests(unittest.TestCase):
     def test_committed_tapes_replay_from_the_capture(self):
         for lane, n in (("RL-CON-01", 76), ("RL-CON-02", 118)):
             rows = m.read_tape(TAPES[lane], m.load_snapshot)
-            self.assertEqual(len(rows), n)
             regs = [r["registration"] for r in rows.values()]
-            self.assertEqual({(p["lane"], p["target_period"], p["input_snapshot_sha256"]) for p in regs},
+            first, later = regs[:n], regs[n:]
+            self.assertEqual({(p["lane"], p["target_period"], p["input_snapshot_sha256"]) for p in first},
                              {(lane, "2026-10", SNAP)})
+            self.assertNotIn("2026-10", {p["target_period"] for p in later})
             self.assertTrue(all(m.instant(p["recorded_at"]) < m.instant(p["information_cutoff"]) for p in regs))
+            # October was recorded before the test was sealed. Every month since must name the lane's own test.
+            self.assertFalse(any("test_spec" in p for p in first))
+            self.assertTrue(later and all(p["lane"] == p["test_spec"]["lane"] == lane for p in later))
 
     def test_tampered_tapes_are_refused(self):
         lines = TAPES["RL-CON-01"].read_bytes().splitlines(keepends=True)
@@ -148,8 +151,8 @@ class MisTests(unittest.TestCase):
             for lane, count in (("RL-CON-01", 76), ("RL-CON-02", 118)):
                 with self.subTest(lane=lane):
                     path = Path(tmp) / TAPES[lane].name
-                    shutil.copyfile(TAPES[lane], path)
-                    prefix = path.read_bytes()
+                    prefix = b"".join(TAPES[lane].read_bytes().splitlines(keepends=True)[:count])  # October alone
+                    path.write_bytes(prefix)
                     (base_at, base), (amended_at, _) = m.pl.day1_timeline(lane)
                     # The earlier, already recorded target cannot be upgraded on retry.
                     with self.assertRaisesRegex(m.Refusal, "different inputs or Day-1"):
@@ -195,7 +198,8 @@ class MisTests(unittest.TestCase):
                     m.read_tape(path, m.load_snapshot)
 
     def test_cli_verifies_the_committed_tapes(self):
-        for lane, n in (("RL-CON-01", 76), ("RL-CON-02", 118)):
+        for lane in ("RL-CON-01", "RL-CON-02"):
+            n = len(TAPES[lane].read_bytes().splitlines())
             out = subprocess.run([sys.executable, "-I", str(Path(m.__file__)), "verify", str(TAPES[lane])],
                                  capture_output=True, text=True)
             self.assertEqual((out.returncode, out.stdout.strip()),

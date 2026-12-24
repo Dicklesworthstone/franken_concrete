@@ -183,8 +183,8 @@ Recorded on 2026-12-01 from the August 2026 report (captured 2026-11-30), target
 - RL-CON-01: 38 series, 76 rows (Puerto Rico's clinker is withheld);
 - RL-CON-02: 59 series, 118 rows.
 
-All 194 rows are witnessed. Register the next target when the September report is captured: November 2026, cutoff
-2027-01-14.
+All 194 rows are witnessed. November 2026 was registered on 2026-12-24 from the same report, because USGS had posted no
+newer one: 76 and 118 rows, cutoff 2027-01-14T00:00Z, all witnessed and bound to the sealed tests (`--day1`).
 
 Check the additional timing rule for an unscheduled MIS release with the registration tape and its witness sidecar.
 
@@ -387,7 +387,7 @@ The first rule compared `recorded_at` with t_hi itself. The ready-mix batch was 
 python3 -I -S tools/week1/anchor_gate.py      # one JSON receipt; cargo run -p xtask -- check-anchor records it
 ```
 
-`anchor_gate.py` replays every registration tape and checks every token again. It counts a registration only by the rule above, and each lane's count must equal `lanes.json`'s `witnessed_before_cutoff`: 614 of 614 on 2026-12-24. It then plants five backdates into a copy of each tape, 45 in all. PX-FCST-01 says a backdated registration claims a time before its cutoff but was made after it:
+`anchor_gate.py` replays every registration tape and checks every token again. It counts a registration only by the rule above, and each lane's count must equal `lanes.json`'s `witnessed_before_cutoff`: 808 of 808 on 2026-12-24. It then plants five backdates into a copy of each tape, 45 in all. PX-FCST-01 says a backdated registration claims a time before its cutoff but was made after it:
 
 | Vector | What the copy holds | Defense | Verdict |
 | --- | --- | --- | --- |

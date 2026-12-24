@@ -24,3 +24,4 @@
 {"covers": "2025", "read_from": "the publisher's file name", "sha256": "67b5686a91f1f0748bde16f9bb3decb3aae0b5b50f72a47bbe8c05d467067b82", "source_id": "CEN-15"}
 {"covers": "2020/2024", "read_from": "the publisher's file name", "sha256": "806d6cb18e8e6c0855e065eca99164b07334cc32f521899aa45a4415ef7d380e", "source_id": "CEN-ACS-BUILT"}
 {"covers": "2010/2023", "read_from": "the names of the yearly workbooks", "sha256": "895349c8008b7962dba68659c8187cec6b340d68be84ccb3f0e7fb6037bf8345", "source_id": "EPA-GHGRP-SUM"}
+{"covers": null, "read_from": "a page of links, which covers no period itself", "sha256": "8f8fcebe57da26a022b0f28751b0645b233af820c24d6b2618a340f7cd2c7486", "source_id": "USGS-14"}

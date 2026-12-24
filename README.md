@@ -1829,7 +1829,7 @@ time, [from its weather](#forecast-cement-from-its-weather). Each recorded proto
 has its own target periods, information cutoffs, input snapshot digests and counts. An empty version list means
 the compiled archive contains no registration for that lane. The command works offline from any directory.
 
-On December 24, 2026 the archive held 614 registrations in nine lanes. All 614 have a verified timestamp before
+On December 24, 2026 the archive held 808 registrations in nine lanes. All 808 have a verified timestamp before
 their cutoff. The three primary lanes also have witnessed Day-1 designs for a single skill test at month 24. Each
 design reports a power shortfall at the registered effect size. Each amendment has its own timestamp and
 specifies how to re-estimate dependence at months 12 and 18. The MSHA lane has a witnessed `NoSkillClaim`.

@@ -99,7 +99,7 @@ ELSEWHERE = {
         "4096": "crates/fconc-ledger/src/conservation/persistence.rs: MAX_ITEMS",
     },
     "Inspect the public forecast lanes": {
-        "614": "archive/forecasts/lanes.json on that day: its `registrations`, added",
+        "808": "archive/forecasts/lanes.json on that day: its `registrations`, added",
         "1.2": "tools/week1/test_bids_preledger.py: what the forecast gains on 1,077 past months",
     },
     "Forecast cement from its weather": {

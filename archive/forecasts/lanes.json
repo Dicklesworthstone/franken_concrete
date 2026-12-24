@@ -1,6 +1,6 @@
 {
   "scope": "Committed public forecasts and Day-1 designs with source replay and timestamp verification",
-  "last_evidence_us": "1798128845000000",
+  "last_evidence_us": "1798130753000000",
   "counting_basis": "A lane's Day-1 record and amendment each have their own witness status. Registrations without a bound test and size receipt count zero. Bound registrations await admission. A null count or verdict means unassessed.",
   "mis_listing_source": "https://www.usgs.gov/centers/national-minerals-information-center/cement-statistics-and-information",
   "inputs": [
@@ -30,9 +30,9 @@
     },
     {
       "tape": "rl-con-01.jsonl",
-      "tape_sha256": "f0eb63aeda1160f8e7b8e68ab96fa5f601f593164a61ec6c14c2785ab8eaabac",
+      "tape_sha256": "0138a01458e1af3f928eeb5ff6c42901455a34a64255ac0c19474653258fda34",
       "witness_file": "rl-con-01.witness.jsonl",
-      "witness_sha256": "303e93a6848fa6f75ce59a33fe1c621c251937e837c0834647cf94826dcd195e"
+      "witness_sha256": "4cb3ef38dee5f42968896ec512301102e72fa1d60e21c82c42addf4af9b4ed84"
     },
     {
       "tape": "rl-con-02-wx.jsonl",
@@ -42,9 +42,9 @@
     },
     {
       "tape": "rl-con-02.jsonl",
-      "tape_sha256": "b74f03b7b4a0b9e187b095e7eceeb9b74fa70fd0ff0faba27ecbe7ac66beb527",
+      "tape_sha256": "8043b1e1ccd869d1cb784e3e40c7377e819596721da2495d7bec9ab55a41c6ee",
       "witness_file": "rl-con-02.witness.jsonl",
-      "witness_sha256": "c7cc37acc4522167c1cee2586bb2257f527dd9bff95d4eb4257330d463baeb4c"
+      "witness_sha256": "7c6aec5ef6b3e18b4266f0d1234904dbee08de8484f58f00f07854c559d82710"
     },
     {
       "tape": "rl-con-03.jsonl",
@@ -166,6 +166,90 @@
       "versions": [
         {
           "protocol": "mis-null0-persistence-yoy-log-v1",
+          "forecaster_version": "cb7ca29362f74b038e2b52a908aafaa12d4a8f46e526b383caacab1d1df6229a",
+          "targets": [
+            {
+              "target_period": "2026-11",
+              "basis": "USGS-MIS-first-print",
+              "information_cutoff": "2027-01-14T00:00:00.000000Z",
+              "snapshot_digests": [
+                "1b3039d2c193495b81f37a4cd70ee47008094a7e524607fcbe14ae0541f79a69"
+              ],
+              "registrations": "38",
+              "witnessed_before_cutoff": "38",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": null,
+          "size_receipt": "7a60385cf4c18c2cc42bdb8d6dbe607dea32107c3b203f4663e3b83d98c8dee6",
+          "test": {
+            "alpha_family": "primary public lanes RL-CON-01/02/03: FWER 0.025 by Bonferroni (ADR-FCST-05)",
+            "alpha_i": "1/120",
+            "alpha_ledger_index": 1,
+            "amends": "bf25d386134532bbbbeb840e8d355845216033efb04baa74c27dbdbb455f0eed",
+            "baseline_protocol": "mis-null0-persistence-yoy-log-v1",
+            "claim": "SkillTest",
+            "critical_value": "5.860764225020763",
+            "critical_value_basis": "calibrated: the worst regime's (1 - alpha_i) null quantile",
+            "delta_min": "0.3",
+            "delta_min_unit": "SD of the per-period loss differential d_t",
+            "first_target": "2026-10",
+            "forecaster_protocol": "mis-ytd-empirical-yoy-log-v1",
+            "futility": null,
+            "hac_kernel": "Bartlett",
+            "hac_lag": 3,
+            "information_cutoff": "2026-12-15T00:00:00.000000Z",
+            "lane": "RL-CON-01",
+            "loss_differential": "d_t = mean over the lane's series s of QS(baseline, s, t) - QS(forecaster, s, t), QS the registered QuantileScore; t the target month",
+            "nuisance_reestimation_months": [
+              12,
+              18
+            ],
+            "nuisance_reestimation_procedure": {
+              "data": "the witnessed first-print resolutions accrued by the re-estimation month; revised series only as ExploratoryRevised dependence sensitivity, never to confirm",
+              "estimates": "rho_d, the cross-sectional correlation of the lane's per-series loss differentials; phi, their lag-1 autocorrelation; n_eff (plan App. D) and n_req at delta_min, computed from them",
+              "months": [
+                12,
+                18
+              ],
+              "use": "planning labels only (P5B lane plan; GATE-DATA-RHO-01): no re-estimate changes the test, critical value, alpha_i, delta_min, futility rule or analysis month sealed in the lane's Day-1 record"
+            },
+            "owner_ruling": "FCST-DAY1-SEAL, 2026-12-01 (registries/owner_decisions.toml)",
+            "power_at_delta_min": {
+              "arma_1_1": "0.0088",
+              "clustered_seasonal": "0.041",
+              "common_factor": "0.0049",
+              "missing_20pct": "0.0047",
+              "revision_shock": "0.0063",
+              "student_t3": "0.0108"
+            },
+            "power_shortfall": true,
+            "recorded_at": "2026-12-01T23:51:07.673217Z",
+            "registrations_tape": "archive/forecasts/rl-con-01.jsonl",
+            "registrations_tape_bytes": 86686,
+            "registrations_tape_sha256": "f0eb63aeda1160f8e7b8e68ab96fa5f601f593164a61ec6c14c2785ab8eaabac",
+            "sample_unit": "calendar_month",
+            "schema": "FCST-DAY1-1",
+            "series_per_time_unit": 38,
+            "sided": "one-sided: the forecaster scores better",
+            "size_receipt": {
+              "path": "archive/forecasts/day1/RL-CON-01.size.json",
+              "script_sha256": "ff6018596e61b67e97848d1a81b093389fadcd886ae6579afca1f913e85e2667",
+              "sha256": "7a60385cf4c18c2cc42bdb8d6dbe607dea32107c3b203f4663e3b83d98c8dee6"
+            },
+            "test": "DM-HAC",
+            "test_family": {
+              "FixedSingleLook": {
+                "analysis_month": 24
+              }
+            },
+            "time_units_at_analysis": 24
+          },
+          "verdict": null
+        },
+        {
+          "protocol": "mis-null0-persistence-yoy-log-v1",
           "forecaster_version": "db39f936d191e517c82e511d4d071355ac1a9b952e5b140e08bf6e69fb846c78",
           "targets": [
             {
@@ -184,6 +268,90 @@
           "counted": "0",
           "size_receipt": null,
           "test": null,
+          "verdict": null
+        },
+        {
+          "protocol": "mis-ytd-empirical-yoy-log-v1",
+          "forecaster_version": "cb7ca29362f74b038e2b52a908aafaa12d4a8f46e526b383caacab1d1df6229a",
+          "targets": [
+            {
+              "target_period": "2026-11",
+              "basis": "USGS-MIS-first-print",
+              "information_cutoff": "2027-01-14T00:00:00.000000Z",
+              "snapshot_digests": [
+                "1b3039d2c193495b81f37a4cd70ee47008094a7e524607fcbe14ae0541f79a69"
+              ],
+              "registrations": "38",
+              "witnessed_before_cutoff": "38",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": null,
+          "size_receipt": "7a60385cf4c18c2cc42bdb8d6dbe607dea32107c3b203f4663e3b83d98c8dee6",
+          "test": {
+            "alpha_family": "primary public lanes RL-CON-01/02/03: FWER 0.025 by Bonferroni (ADR-FCST-05)",
+            "alpha_i": "1/120",
+            "alpha_ledger_index": 1,
+            "amends": "bf25d386134532bbbbeb840e8d355845216033efb04baa74c27dbdbb455f0eed",
+            "baseline_protocol": "mis-null0-persistence-yoy-log-v1",
+            "claim": "SkillTest",
+            "critical_value": "5.860764225020763",
+            "critical_value_basis": "calibrated: the worst regime's (1 - alpha_i) null quantile",
+            "delta_min": "0.3",
+            "delta_min_unit": "SD of the per-period loss differential d_t",
+            "first_target": "2026-10",
+            "forecaster_protocol": "mis-ytd-empirical-yoy-log-v1",
+            "futility": null,
+            "hac_kernel": "Bartlett",
+            "hac_lag": 3,
+            "information_cutoff": "2026-12-15T00:00:00.000000Z",
+            "lane": "RL-CON-01",
+            "loss_differential": "d_t = mean over the lane's series s of QS(baseline, s, t) - QS(forecaster, s, t), QS the registered QuantileScore; t the target month",
+            "nuisance_reestimation_months": [
+              12,
+              18
+            ],
+            "nuisance_reestimation_procedure": {
+              "data": "the witnessed first-print resolutions accrued by the re-estimation month; revised series only as ExploratoryRevised dependence sensitivity, never to confirm",
+              "estimates": "rho_d, the cross-sectional correlation of the lane's per-series loss differentials; phi, their lag-1 autocorrelation; n_eff (plan App. D) and n_req at delta_min, computed from them",
+              "months": [
+                12,
+                18
+              ],
+              "use": "planning labels only (P5B lane plan; GATE-DATA-RHO-01): no re-estimate changes the test, critical value, alpha_i, delta_min, futility rule or analysis month sealed in the lane's Day-1 record"
+            },
+            "owner_ruling": "FCST-DAY1-SEAL, 2026-12-01 (registries/owner_decisions.toml)",
+            "power_at_delta_min": {
+              "arma_1_1": "0.0088",
+              "clustered_seasonal": "0.041",
+              "common_factor": "0.0049",
+              "missing_20pct": "0.0047",
+              "revision_shock": "0.0063",
+              "student_t3": "0.0108"
+            },
+            "power_shortfall": true,
+            "recorded_at": "2026-12-01T23:51:07.673217Z",
+            "registrations_tape": "archive/forecasts/rl-con-01.jsonl",
+            "registrations_tape_bytes": 86686,
+            "registrations_tape_sha256": "f0eb63aeda1160f8e7b8e68ab96fa5f601f593164a61ec6c14c2785ab8eaabac",
+            "sample_unit": "calendar_month",
+            "schema": "FCST-DAY1-1",
+            "series_per_time_unit": 38,
+            "sided": "one-sided: the forecaster scores better",
+            "size_receipt": {
+              "path": "archive/forecasts/day1/RL-CON-01.size.json",
+              "script_sha256": "ff6018596e61b67e97848d1a81b093389fadcd886ae6579afca1f913e85e2667",
+              "sha256": "7a60385cf4c18c2cc42bdb8d6dbe607dea32107c3b203f4663e3b83d98c8dee6"
+            },
+            "test": "DM-HAC",
+            "test_family": {
+              "FixedSingleLook": {
+                "analysis_month": 24
+              }
+            },
+            "time_units_at_analysis": 24
+          },
           "verdict": null
         },
         {
@@ -215,14 +383,28 @@
           "lane": "RL-CON-01",
           "target_period": "2026-10",
           "last_absent_poll": {
-            "captured_at": "2026-12-22T15:50:31.609765Z",
-            "sha256": "f7cfd0cf71274e72f615810864c3227e935a9651acc46bfe28f5fa4b7716d8da",
+            "captured_at": "2026-12-24T16:44:49.194052Z",
+            "sha256": "8f8fcebe57da26a022b0f28751b0645b233af820c24d6b2618a340f7cd2c7486",
             "latest_listed_period": "2026-08",
-            "absence_bound_at": "2026-12-22T15:50:31.000000Z"
+            "absence_bound_at": "2026-12-24T16:44:49.000000Z"
           },
           "first_poll_at_or_past_target": null,
           "timing": {
             "WitnessedBeforeAbsentPoll": "76"
+          }
+        },
+        {
+          "lane": "RL-CON-01",
+          "target_period": "2026-11",
+          "last_absent_poll": {
+            "captured_at": "2026-12-24T16:44:49.194052Z",
+            "sha256": "8f8fcebe57da26a022b0f28751b0645b233af820c24d6b2618a340f7cd2c7486",
+            "latest_listed_period": "2026-08",
+            "absence_bound_at": "2026-12-24T16:44:49.000000Z"
+          },
+          "first_poll_at_or_past_target": null,
+          "timing": {
+            "AwaitingAbsentPoll": "76"
           }
         }
       ]
@@ -315,6 +497,90 @@
       "versions": [
         {
           "protocol": "mis-null0-persistence-yoy-log-v1",
+          "forecaster_version": "cb7ca29362f74b038e2b52a908aafaa12d4a8f46e526b383caacab1d1df6229a",
+          "targets": [
+            {
+              "target_period": "2026-11",
+              "basis": "USGS-MIS-first-print",
+              "information_cutoff": "2027-01-14T00:00:00.000000Z",
+              "snapshot_digests": [
+                "1b3039d2c193495b81f37a4cd70ee47008094a7e524607fcbe14ae0541f79a69"
+              ],
+              "registrations": "59",
+              "witnessed_before_cutoff": "59",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": null,
+          "size_receipt": "9e05ca2e5aa0a7ddb9f48690de6d3561a459b77a592d2037950d889244d6c658",
+          "test": {
+            "alpha_family": "primary public lanes RL-CON-01/02/03: FWER 0.025 by Bonferroni (ADR-FCST-05)",
+            "alpha_i": "1/120",
+            "alpha_ledger_index": 1,
+            "amends": "efcbcc670c4d4822f352c380d4566ad0cc5d3f4b822989e0596f403e48efacf1",
+            "baseline_protocol": "mis-null0-persistence-yoy-log-v1",
+            "claim": "SkillTest",
+            "critical_value": "5.860764225020763",
+            "critical_value_basis": "calibrated: the worst regime's (1 - alpha_i) null quantile",
+            "delta_min": "0.3",
+            "delta_min_unit": "SD of the per-period loss differential d_t",
+            "first_target": "2026-10",
+            "forecaster_protocol": "mis-ytd-empirical-yoy-log-v1",
+            "futility": null,
+            "hac_kernel": "Bartlett",
+            "hac_lag": 3,
+            "information_cutoff": "2026-12-15T00:00:00.000000Z",
+            "lane": "RL-CON-02",
+            "loss_differential": "d_t = mean over the lane's series s of QS(baseline, s, t) - QS(forecaster, s, t), QS the registered QuantileScore; t the target month",
+            "nuisance_reestimation_months": [
+              12,
+              18
+            ],
+            "nuisance_reestimation_procedure": {
+              "data": "the witnessed first-print resolutions accrued by the re-estimation month; revised series only as ExploratoryRevised dependence sensitivity, never to confirm",
+              "estimates": "rho_d, the cross-sectional correlation of the lane's per-series loss differentials; phi, their lag-1 autocorrelation; n_eff (plan App. D) and n_req at delta_min, computed from them",
+              "months": [
+                12,
+                18
+              ],
+              "use": "planning labels only (P5B lane plan; GATE-DATA-RHO-01): no re-estimate changes the test, critical value, alpha_i, delta_min, futility rule or analysis month sealed in the lane's Day-1 record"
+            },
+            "owner_ruling": "FCST-DAY1-SEAL, 2026-12-01 (registries/owner_decisions.toml)",
+            "power_at_delta_min": {
+              "arma_1_1": "0.0088",
+              "clustered_seasonal": "0.041",
+              "common_factor": "0.005",
+              "missing_20pct": "0.0047",
+              "revision_shock": "0.0063",
+              "student_t3": "0.0108"
+            },
+            "power_shortfall": true,
+            "recorded_at": "2026-12-01T23:51:09.605254Z",
+            "registrations_tape": "archive/forecasts/rl-con-02.jsonl",
+            "registrations_tape_bytes": 134278,
+            "registrations_tape_sha256": "b74f03b7b4a0b9e187b095e7eceeb9b74fa70fd0ff0faba27ecbe7ac66beb527",
+            "sample_unit": "calendar_month",
+            "schema": "FCST-DAY1-1",
+            "series_per_time_unit": 59,
+            "sided": "one-sided: the forecaster scores better",
+            "size_receipt": {
+              "path": "archive/forecasts/day1/RL-CON-02.size.json",
+              "script_sha256": "ff6018596e61b67e97848d1a81b093389fadcd886ae6579afca1f913e85e2667",
+              "sha256": "9e05ca2e5aa0a7ddb9f48690de6d3561a459b77a592d2037950d889244d6c658"
+            },
+            "test": "DM-HAC",
+            "test_family": {
+              "FixedSingleLook": {
+                "analysis_month": 24
+              }
+            },
+            "time_units_at_analysis": 24
+          },
+          "verdict": null
+        },
+        {
+          "protocol": "mis-null0-persistence-yoy-log-v1",
           "forecaster_version": "db39f936d191e517c82e511d4d071355ac1a9b952e5b140e08bf6e69fb846c78",
           "targets": [
             {
@@ -333,6 +599,90 @@
           "counted": "0",
           "size_receipt": null,
           "test": null,
+          "verdict": null
+        },
+        {
+          "protocol": "mis-ytd-empirical-yoy-log-v1",
+          "forecaster_version": "cb7ca29362f74b038e2b52a908aafaa12d4a8f46e526b383caacab1d1df6229a",
+          "targets": [
+            {
+              "target_period": "2026-11",
+              "basis": "USGS-MIS-first-print",
+              "information_cutoff": "2027-01-14T00:00:00.000000Z",
+              "snapshot_digests": [
+                "1b3039d2c193495b81f37a4cd70ee47008094a7e524607fcbe14ae0541f79a69"
+              ],
+              "registrations": "59",
+              "witnessed_before_cutoff": "59",
+              "late": "0",
+              "unwitnessed_on_time": "0"
+            }
+          ],
+          "counted": null,
+          "size_receipt": "9e05ca2e5aa0a7ddb9f48690de6d3561a459b77a592d2037950d889244d6c658",
+          "test": {
+            "alpha_family": "primary public lanes RL-CON-01/02/03: FWER 0.025 by Bonferroni (ADR-FCST-05)",
+            "alpha_i": "1/120",
+            "alpha_ledger_index": 1,
+            "amends": "efcbcc670c4d4822f352c380d4566ad0cc5d3f4b822989e0596f403e48efacf1",
+            "baseline_protocol": "mis-null0-persistence-yoy-log-v1",
+            "claim": "SkillTest",
+            "critical_value": "5.860764225020763",
+            "critical_value_basis": "calibrated: the worst regime's (1 - alpha_i) null quantile",
+            "delta_min": "0.3",
+            "delta_min_unit": "SD of the per-period loss differential d_t",
+            "first_target": "2026-10",
+            "forecaster_protocol": "mis-ytd-empirical-yoy-log-v1",
+            "futility": null,
+            "hac_kernel": "Bartlett",
+            "hac_lag": 3,
+            "information_cutoff": "2026-12-15T00:00:00.000000Z",
+            "lane": "RL-CON-02",
+            "loss_differential": "d_t = mean over the lane's series s of QS(baseline, s, t) - QS(forecaster, s, t), QS the registered QuantileScore; t the target month",
+            "nuisance_reestimation_months": [
+              12,
+              18
+            ],
+            "nuisance_reestimation_procedure": {
+              "data": "the witnessed first-print resolutions accrued by the re-estimation month; revised series only as ExploratoryRevised dependence sensitivity, never to confirm",
+              "estimates": "rho_d, the cross-sectional correlation of the lane's per-series loss differentials; phi, their lag-1 autocorrelation; n_eff (plan App. D) and n_req at delta_min, computed from them",
+              "months": [
+                12,
+                18
+              ],
+              "use": "planning labels only (P5B lane plan; GATE-DATA-RHO-01): no re-estimate changes the test, critical value, alpha_i, delta_min, futility rule or analysis month sealed in the lane's Day-1 record"
+            },
+            "owner_ruling": "FCST-DAY1-SEAL, 2026-12-01 (registries/owner_decisions.toml)",
+            "power_at_delta_min": {
+              "arma_1_1": "0.0088",
+              "clustered_seasonal": "0.041",
+              "common_factor": "0.005",
+              "missing_20pct": "0.0047",
+              "revision_shock": "0.0063",
+              "student_t3": "0.0108"
+            },
+            "power_shortfall": true,
+            "recorded_at": "2026-12-01T23:51:09.605254Z",
+            "registrations_tape": "archive/forecasts/rl-con-02.jsonl",
+            "registrations_tape_bytes": 134278,
+            "registrations_tape_sha256": "b74f03b7b4a0b9e187b095e7eceeb9b74fa70fd0ff0faba27ecbe7ac66beb527",
+            "sample_unit": "calendar_month",
+            "schema": "FCST-DAY1-1",
+            "series_per_time_unit": 59,
+            "sided": "one-sided: the forecaster scores better",
+            "size_receipt": {
+              "path": "archive/forecasts/day1/RL-CON-02.size.json",
+              "script_sha256": "ff6018596e61b67e97848d1a81b093389fadcd886ae6579afca1f913e85e2667",
+              "sha256": "9e05ca2e5aa0a7ddb9f48690de6d3561a459b77a592d2037950d889244d6c658"
+            },
+            "test": "DM-HAC",
+            "test_family": {
+              "FixedSingleLook": {
+                "analysis_month": 24
+              }
+            },
+            "time_units_at_analysis": 24
+          },
           "verdict": null
         },
         {
@@ -364,14 +714,28 @@
           "lane": "RL-CON-02",
           "target_period": "2026-10",
           "last_absent_poll": {
-            "captured_at": "2026-12-22T15:50:31.609765Z",
-            "sha256": "f7cfd0cf71274e72f615810864c3227e935a9651acc46bfe28f5fa4b7716d8da",
+            "captured_at": "2026-12-24T16:44:49.194052Z",
+            "sha256": "8f8fcebe57da26a022b0f28751b0645b233af820c24d6b2618a340f7cd2c7486",
             "latest_listed_period": "2026-08",
-            "absence_bound_at": "2026-12-22T15:50:31.000000Z"
+            "absence_bound_at": "2026-12-24T16:44:49.000000Z"
           },
           "first_poll_at_or_past_target": null,
           "timing": {
             "WitnessedBeforeAbsentPoll": "118"
+          }
+        },
+        {
+          "lane": "RL-CON-02",
+          "target_period": "2026-11",
+          "last_absent_poll": {
+            "captured_at": "2026-12-24T16:44:49.194052Z",
+            "sha256": "8f8fcebe57da26a022b0f28751b0645b233af820c24d6b2618a340f7cd2c7486",
+            "latest_listed_period": "2026-08",
+            "absence_bound_at": "2026-12-24T16:44:49.000000Z"
+          },
+          "first_poll_at_or_past_target": null,
+          "timing": {
+            "AwaitingAbsentPoll": "118"
           }
         }
       ]
@@ -1349,14 +1713,14 @@
           "lane": "RL-CON-01-WX",
           "target_period": "2026-11",
           "last_absent_poll": {
-            "captured_at": "2026-12-22T15:50:31.609765Z",
-            "sha256": "f7cfd0cf71274e72f615810864c3227e935a9651acc46bfe28f5fa4b7716d8da",
+            "captured_at": "2026-12-24T16:44:49.194052Z",
+            "sha256": "8f8fcebe57da26a022b0f28751b0645b233af820c24d6b2618a340f7cd2c7486",
             "latest_listed_period": "2026-08",
-            "absence_bound_at": "2026-12-22T15:50:31.000000Z"
+            "absence_bound_at": "2026-12-24T16:44:49.000000Z"
           },
           "first_poll_at_or_past_target": null,
           "timing": {
-            "AwaitingAbsentPoll": "74"
+            "WitnessedBeforeAbsentPoll": "74"
           }
         }
       ]
@@ -1628,14 +1992,14 @@
           "lane": "RL-CON-02-WX",
           "target_period": "2026-11",
           "last_absent_poll": {
-            "captured_at": "2026-12-22T15:50:31.609765Z",
-            "sha256": "f7cfd0cf71274e72f615810864c3227e935a9651acc46bfe28f5fa4b7716d8da",
+            "captured_at": "2026-12-24T16:44:49.194052Z",
+            "sha256": "8f8fcebe57da26a022b0f28751b0645b233af820c24d6b2618a340f7cd2c7486",
             "latest_listed_period": "2026-08",
-            "absence_bound_at": "2026-12-22T15:50:31.000000Z"
+            "absence_bound_at": "2026-12-24T16:44:49.000000Z"
           },
           "first_poll_at_or_past_target": null,
           "timing": {
-            "AwaitingAbsentPoll": "118"
+            "WitnessedBeforeAbsentPoll": "118"
           }
         }
       ]
