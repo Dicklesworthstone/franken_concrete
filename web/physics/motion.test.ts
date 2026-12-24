@@ -98,6 +98,19 @@ describe.skipIf(!built)("the engine in WebAssembly", () => {
     drum.free();
   }, 120_000);
 
+  // The plant draws these on a phone. An older rescue gave the second one up after 14 seconds.
+  test("small loads on a phone's coarse cells keep turning", async () => {
+    for (const yards of [2, 3]) {
+      const drum = (await engine).drum(mixerCut(127, yards * YARD3, 24));
+      drum.turn(14);
+      let g = drum.step(1 / 30);
+      for (let i = 0; i < 20 * 30; i++) g = drum.step(1 / 30);
+      expect(g.seconds).toBeCloseTo(20, 0);
+      expect(g.offset).toBeGreaterThan(0.1);
+      drum.free();
+    }
+  }, 120_000);
+
   test("the stiffest full load in the fastest drum leaves the truck on its wheels", async () => {
     const drum = (await engine).drum(mixerCut(2 * INCH * 1000, 11 * YARD3, 28));
     drum.turn(18);

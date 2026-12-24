@@ -55,12 +55,12 @@ Two parts serve the others: `drive.rs` (ours) moves the crane and the boom with 
 
 ### The four rules in the drum
 
-`fs-lbm` refuses a step when wet concrete moves faster than 0.173 cells in it, or when a surface cell fills up with no other beside it to take the rest. Splashes in a turning drum do both. So:
+`fs-lbm` refuses a step when wet concrete moves faster than 0.173 cells in it, when a surface cell fills up with no other beside it to take the rest, or when strain drives one of a cell's nine counts below zero. Splashes in a turning drum do all three. So:
 
 1. A splash too small to fill a cell falls as a point.
 2. A nearly full surface cell with no air beside it becomes concrete at once. What it lacks is taken from the concrete around it.
 3. No surface cell moves faster than 0.14 cells a step, which is 5.1 m/s. A step takes 1 ms with 64 cells across the drum, and longer in proportion with fewer, so this holds on every grid.
-4. A step that is refused all the same is taken again with thin tails drawn in and the surface slowed.
+4. A step that is refused all the same is taken again with thin tails drawn in, the surface slowed, and strained cells eased: their nine counts go part of the way to rest, all alike, which leaves mass and speed alone.
 
 All four keep the mass of the concrete. The drum counts how often the last three act, and its test fails if they stop being rare.
 
