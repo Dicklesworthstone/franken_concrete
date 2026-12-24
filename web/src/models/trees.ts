@@ -34,7 +34,7 @@ export interface TreePhysics {
   /** Stem radius at a height: `radius(y) = base · (1 − y/height)^taper`. */
   baseRadius: number;
   taper: number;
-  /** Young's modulus of the standing stem, Pa (green clear wood times `STANDING`), and density of green wood, kg/m³. */
+  /** Young's modulus of the standing stem, Pa (green clear wood times `standing`), and density of green wood, kg/m³. */
   modulus: number;
   density: number;
   /** Branches and foliage, green, kg, and where their weight sits, metres up. */
@@ -52,15 +52,17 @@ export interface TreePhysics {
 
 /**
  * Stiffness of a standing stem as a share of clear green wood clamped at the ground. Bark adds girth but little stiffness,
- * knots and young wood soften the stem, and the roots give. Moore and Maguire's regression on 602 measured conifers,
- * f = 0.0948 + (3.4317 − 0.7765 if a pine) · dbh[cm]/H²[m], as quoted in Forests 11(9) 915, asks for 0.40 to 0.50 over
- * loblollies of 12 to 32 m and redcedars of 7 to 14 m, with the tree's own weight pulling it over. trees.test.ts holds the two together.
+ * knots and young wood soften the stem, and the roots give. Slender stems have the stiffer wood (Watt and others 2006), so
+ * the share grows with slenderness and height. The three numbers are fitted, with the tree's own weight pulling it over, to
+ * `measuredHertz` over the conifers of species.ts between 7 and 32 m; trees.test.ts holds them to it.
  */
-export const STANDING = 0.44;
+export const standing = (height: number, dbh: number) => 0.468 * (height / dbh / 50) ** 0.26 * (height / 20) ** 0.29;
+/** How fast standing conifers sway, Hz: Moore and Maguire's regression on 602 measured trees, as quoted in Forests 11(9) 915. */
+export const measuredHertz = (height: number, dbh: number, pine: boolean) => 0.0948 + ((pine ? 2.6552 : 3.4317) * dbh * 100) / height ** 2;
 
-/** The physical inputs for one tree of a species. Height and diameter default to the species' own. */
-export function treePhysics(species: Species, size: { height?: number; dbh?: number } = {}): TreePhysics {
-  const s = SPECIES[species];
+/** The physical inputs for one tree of a species. Height and diameter default to the species' own, `open` is for one that grew up without neighbours. */
+export function treePhysics(species: Species, size: { height?: number; dbh?: number; open?: boolean } = {}): TreePhysics {
+  const s = grown(species, !!size.open);
   const height = size.height ?? s.height;
   const dbh = size.dbh ?? s.dbh * (height / s.height);
   const cm = dbh * 100;
@@ -70,7 +72,8 @@ export function treePhysics(species: Species, size: { height?: number; dbh?: num
   const stem = s.conifer ? share(-0.3737, -1.8055) + share(-2.098, -1.1432) : share(-0.3065, -5.424) + share(-2.0129, -1.6805);
   const crownBase = s.base * height;
   const long = height - crownBase;
-  const wide = s.crown * (height / s.height);
+  // A tree with room of its own has a wide crown and a thick trunk, one in a crowd neither.
+  const wide = s.crown * (dbh / s.dbh);
   let area = 0;
   let moment = 0;
   let mass = 0;
@@ -86,7 +89,7 @@ export function treePhysics(species: Species, size: { height?: number; dbh?: num
     dbh,
     baseRadius: dbh / 2 / (1 - 1.37 / height) ** s.taper,
     taper: s.taper,
-    modulus: s.modulus * STANDING,
+    modulus: s.modulus * standing(height, dbh),
     density: 1000 * s.gravity * (1 + s.moisture),
     crownMass: total * (1 - stem) * (1 + s.moisture),
     crownBase,
@@ -94,7 +97,7 @@ export function treePhysics(species: Species, size: { height?: number; dbh?: num
     crownArea: area,
     solidity: s.solidity,
     fold: s.conifer ? -0.43 : -1,
-    source: "Wood Handbook (FPL-GTR-282) ch. 4 and 5, green values; Jenkins et al. 2003 biomass tables 4 and 6; stiffness brought to measured sway frequencies (Moore and Maguire 2004); crown outline from this file",
+    source: "Wood Handbook (FPL-GTR-282) ch. 4 and 5, green values; Jenkins et al. 2003 biomass tables 4 and 6; stiffness brought to measured sway frequencies (Moore and Maguire 2004), rising with slenderness (Watt et al. 2006); crown outline from this file",
   };
 }
 
@@ -1411,7 +1414,7 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
     physics(i) {
       const t = trees[i]!;
       const s = grown(t.p.species, open);
-      return treePhysics(t.p.species, { height: t.height, dbh: s.dbh * t.wide });
+      return treePhysics(t.p.species, { height: t.height, dbh: s.dbh * t.wide, open });
     },
     sway(i, x, z) {
       const t = trees[i]!;

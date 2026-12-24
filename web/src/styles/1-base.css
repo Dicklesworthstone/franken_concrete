@@ -849,13 +849,14 @@ a:hover > .joint,
 .sec {
   padding-block: clamp(2.2rem, 4.4vw, 4rem);
 }
-/* The first screen is painted before the sections far below are laid out, which stand in at about their height. */
-.sec:not(.laid) {
+/* The first screen is painted before what is far below is laid out, which stands in at about its height. `LATE` in
+   later.ts names the same sections. */
+:is(.sec, section.band:not(#why)):not(.laid) {
   content-visibility: auto;
   contain-intrinsic-size: auto 1000px;
 }
 @media (max-width: 760px) {
-  .sec:not(.laid) {
+  :is(.sec, section.band:not(#why)):not(.laid) {
     contain-intrinsic-size: auto 1650px;
   }
 }

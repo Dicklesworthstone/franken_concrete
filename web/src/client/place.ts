@@ -2,7 +2,7 @@
  * Brings the reader back to where they were after a reload or the back button. Browsers go by the distance from the top,
  * and the sections do not have their real height yet when they do (see `.laid` in the styles).
  */
-import { layOut } from "./later";
+import { LATE, layOut } from "./later";
 
 const KEY = `place:${location.pathname}`;
 const sections = () => [...document.querySelectorAll<HTMLElement>("main > *, .sec")];
@@ -33,7 +33,7 @@ export function comeBack(): boolean {
   const el = sections()[i ?? -1];
   if (!kept || !el || !Number.isFinite(top)) return false;
   history.scrollRestoration = "manual";
-  for (const s of document.querySelectorAll(".sec")) layOut(s);
+  for (const s of document.querySelectorAll(LATE)) layOut(s);
   scrollBy({ top: el.getBoundingClientRect().top - top!, behavior: "instant" });
   return true;
 }

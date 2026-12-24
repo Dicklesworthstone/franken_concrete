@@ -7,7 +7,8 @@
  */
 import * as THREE from "three";
 import { bar, beam, box, cyl, mats, node, paint, plate, prism, tyreGeometry, v3, type V3 } from "./kit";
-import { type Detail, NEAR, pipe, weld } from "./pump-parts";
+import { type Detail, NEAR, pipe, welding } from "./pump-parts";
+import { atOnce } from "./slowly";
 
 /** Where the hose begins, lying on the ground beside the wheel. */
 export const OUTLET: readonly [x: number, y: number, z: number] = [1.22, 0.07, -0.55];
@@ -18,7 +19,7 @@ export const HOSE_RADIUS = 0.05;
 const sides = [1, -1] as const;
 
 /** The machine in one piece. `fill` is a mesh of the concrete that stands in its hopper. */
-export function linePump(d: Detail = NEAR): { group: THREE.Group; fill: THREE.Mesh } {
+export function* linePumpInSteps(d: Detail = NEAR): Generator<void, { group: THREE.Group; fill: THREE.Mesh }> {
   const g = new THREE.Group();
   const [white, dark, steel, black, red] = [paint("#dfe0da", { rough: 0.42, coat: 0.5 }), mats.dark(), mats.steel(), mats.black(), mats.red()];
 
@@ -37,6 +38,7 @@ export function linePump(d: Detail = NEAR): { group: THREE.Group; fill: THREE.Me
   cyl(g, dark, 0.05, 0.34, 0, 0.72, -3.72, { seg: d.seg(12) });
   box(g, steel, 0.2, 0.02, 0.2, 0, 0.05, -3.72, { r: 0 });
   bar(g, steel, v3(0, 0.9, -3.72), v3(0.2, 0.9, -3.72), 0.011, 6);
+  yield;
 
   /* One axle. */
   const tyre = tyreGeometry({ od: 0.72, width: 0.22, rim: 0.39, pattern: "road", segments: d.seg(40) });
@@ -51,6 +53,7 @@ export function linePump(d: Detail = NEAR): { group: THREE.Group; fill: THREE.Me
     const arc = (r: number, back: boolean): [number, number][] => Array.from({ length: 9 }, (_, i) => (back ? 8 - i : i)).map((i) => [-1.42 + Math.cos((i / 8) * Math.PI) * r, 0.36 + Math.sin((i / 8) * Math.PI) * r]);
     prism(g, dark, [...arc(0.47, false), ...arc(0.45, true)], 0.27, "zy", s * 0.8, { bevel: 0 });
   }
+  yield;
 
   /* The engine under its canopy. */
   prism(g, white, [[-2.88, 0.62], [-1.0, 0.62], [-1.0, 1.34], [-1.12, 1.5], [-2.66, 1.5], [-2.88, 1.28]], 1.18, "zy", 0, { bevel: 0.035 });
@@ -60,6 +63,7 @@ export function linePump(d: Detail = NEAR): { group: THREE.Group; fill: THREE.Me
     box(g, dark, 0.008, 0.72, 0.012, s * 0.592, 1.02, -1.92, { r: 0 });
     for (const z of [-1.82, -1.2]) box(g, steel, 0.02, 0.05, 0.09, s * 0.598, 1.22, z, { r: 0.004 });
   }
+  yield;
   box(g, black, 0.86, 0.5, 0.012, 0, 0.98, -2.886, { r: 0 });
   for (let i = 0; i < 9; i++) box(g, dark, 0.86, 0.014, 0.02, 0, 0.76 + i * 0.055, -2.89, { r: 0 });
   cyl(g, steel, 0.042, 0.36, 0.34, 1.66, -2.42, { seg: d.seg(12) });
@@ -72,6 +76,7 @@ export function linePump(d: Detail = NEAR): { group: THREE.Group; fill: THREE.Me
   box(g, dark, 0.09, 0.34, 0.42, 0.63, 1.1, -1.5, { r: 0.01 });
   for (const [y, z] of [[1.18, -1.62], [1.18, -1.5], [1.18, -1.38]] as const) cyl(g, steel, 0.032, 0.015, 0.68, y, z, { axis: "x", seg: d.seg(12) });
   cyl(g, red, 0.03, 0.04, 0.685, 1.02, -1.38, { axis: "x", seg: d.seg(12) });
+  yield;
 
   /* Two cylinders push by turns, with the water box behind them. */
   box(g, dark, 0.62, 0.32, 0.24, 0, 0.7, -0.86, { r: 0.015 });
@@ -96,6 +101,7 @@ export function linePump(d: Detail = NEAR): { group: THREE.Group; fill: THREE.Me
   for (const z of [-0.14, 0.05, 0.24]) bar(g, steel, v3(-0.58, HOPPER - 0.035, z), v3(0.58, HOPPER - 0.035, z), 0.009, 5);
   cyl(g, dark, 0.085, 0.2, 0.6, 0.76, 0.05, { axis: "x", seg: d.seg(16) });
   cyl(g, steel, 0.06, 0.1, -0.52, 0.76, 0.05, { axis: "x", seg: d.seg(14) });
+  yield;
 
   /* The outlet narrows from five inches to three and comes round to the side. */
   const out = v3(...OUTLET);
@@ -104,8 +110,10 @@ export function linePump(d: Detail = NEAR): { group: THREE.Group; fill: THREE.Me
   for (const [p, r] of [[v3(0, 0.6, 0.66), 0.095], [v3(1.22, 0.3, 0.62), 0.08]] as const) cyl(g, red, r, 0.06, p.x, p.y, p.z, { axis: "z", seg: d.seg(16) });
   pipe(g, black, d, [v3(1.22, 0.3, 0.62), v3(1.235, 0.09, 0.2), v3(1.23, 0.07, -0.2), out], HOSE_RADIUS, 0.18);
 
+  yield;
+
   const group = new THREE.Group();
-  group.add(weld(d, g, { mudTop: 0.7, mudBottom: 0, mud: 0.5, dust: 0.5 }, undefined, "concrete"));
+  group.add(yield* welding(d, g, { mudTop: 0.7, mudBottom: 0, mud: 0.5, dust: 0.5 }, undefined, "concrete"));
   const fill = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.7, 6, 5).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: "#77736a", roughness: 0.5 }));
   const p = fill.geometry.getAttribute("position");
   // It stands highest where it comes off the chute.
@@ -117,5 +125,5 @@ export function linePump(d: Detail = NEAR): { group: THREE.Group; fill: THREE.Me
 
 /** For the photo page. */
 export function exhibit() {
-  return { object: linePump().group, reach: 5 };
+  return { object: atOnce(linePumpInSteps()).group, reach: 5 };
 }

@@ -5,6 +5,7 @@
  * stands out towards the camera, so that the parts of a crown shade one another as those of the model do.
  */
 import * as THREE from "three";
+import { breathe } from "./slowly";
 import { makeTree, prepareTrees, SPECIES, THROUGH, type Species } from "./trees";
 
 /** One tree of a wood: where its foot is, how high it is and how far its crown reaches, m, and which picture book it is from. */
@@ -44,7 +45,13 @@ const deg = Math.PI / 180;
 /** Where three.js adds a light. */
 const DIRECT = "RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );";
 
-export async function pictureBook(renderer: THREE.WebGLRenderer, kinds: { species: Species; seed: number }[], tile: number, pause: () => Promise<void>): Promise<Book> {
+/** `ready` is asked before each picture is drawn, and has the graphics card prepared for it without holding up a running scene. */
+export async function pictureBook(
+  renderer: THREE.WebGLRenderer,
+  kinds: { species: Species; seed: number }[],
+  tile: number,
+  ready: (scene: THREE.Scene, eye: THREE.Camera, target: THREE.WebGLRenderTarget) => Promise<void>,
+): Promise<Book> {
   /** On a phone the pictures are half as large, and leaves are looked for in two places on the way to the sun and not in three. */
   const steps = tile < 100 ? 2 : 3;
   await Promise.all(kinds.map(({ species, seed }) => prepareTrees([species], { variants: 1, seed, lod: "mid" })));
@@ -77,7 +84,7 @@ export async function pictureBook(renderer: THREE.WebGLRenderer, kinds: { specie
   /** Of each kind: half the side of its pictures, the height of their middle, and the tree's own height and crown. */
   const about: { half: number; middle: number; height: number; crown: number }[] = [];
   for (const [k, { species, seed }] of kinds.entries()) {
-    await pause();
+    await breathe();
     const tree = makeTree(species, { seed, lod: "mid" });
     const box = new THREE.Box3();
     /** What each part is drawn with in a shadow. */
@@ -105,26 +112,27 @@ export async function pictureBook(renderer: THREE.WebGLRenderer, kinds: { specie
       }
     }
     const [x, y] = [(k % ACROSS) * SIDES * tile, Math.floor(k / ACROSS) * RISES.length * tile];
-    const was = { target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), color: renderer.getClearColor(new THREE.Color()), auto: renderer.autoClear };
-    renderer.setClearColor("#000", 0);
-    renderer.autoClear = true;
     for (const to of [target, relief]) {
       const camera = new THREE.OrthographicCamera(0, 2 * half * SIDES, 2 * half * RISES.length, 0, half, half * 3);
       camera.position.z = half * 2;
       to.scissorTest = true;
       to.viewport.set(x, y, SIDES * tile, RISES.length * tile);
       to.scissor.copy(to.viewport);
+      await ready(scene, camera, to);
+      const was = { target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), color: renderer.getClearColor(new THREE.Color()), auto: renderer.autoClear };
+      renderer.setClearColor("#000", 0);
+      renderer.autoClear = true;
       renderer.setRenderTarget(to);
       renderer.clear();
       renderer.render(scene, camera);
+      renderer.setRenderTarget(was.target);
+      renderer.setClearColor(was.color, was.alpha);
+      renderer.autoClear = was.auto;
       scene.traverse((o) => {
         const own = o instanceof THREE.Mesh && flat.get(o.material);
         if (own) o.material = grey(own);
       });
     }
-    renderer.setRenderTarget(was.target);
-    renderer.setClearColor(was.color, was.alpha);
-    renderer.autoClear = was.auto;
     tree.dispose();
   }
 

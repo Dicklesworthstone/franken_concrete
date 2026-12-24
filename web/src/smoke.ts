@@ -365,7 +365,7 @@ async function quiet(browser: Browser, name: string) {
     });
   const still = await visit(browser, `${name} reduced motion`, "/", { ...DESK, reducedMotion: "reduce" });
   // Building the page is not animating. What counts is what goes on once everything stands.
-  await still.page.waitForFunction(() => document.querySelector("[data-stage].live") && !document.querySelector(".sec:not(.laid)")).catch(() => notes.push(`${name}: the page was still being built when it was watched`));
+  await still.page.waitForFunction(() => document.querySelector("[data-stage].live") && !document.querySelector(":is(.sec, section.band:not(#why)):not(.laid)")).catch(() => notes.push(`${name}: the page was still being built when it was watched`));
   await still.page.waitForTimeout(2500);
   expect((await frames(still.page)) <= 1, `${name}: something animates under reduced motion`);
   await still.done();

@@ -21,7 +21,11 @@ export const serve = (port: number, folder = out) =>
     hostname: "localhost",
     fetch(request) {
       const found = find(folder, new URL(request.url).pathname);
-      if (!found) return new Response(Bun.file(join(folder, "404.html")), { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+      if (!found) {
+        // One lab on a page of its own is built without the page for what is missing.
+        const missing = join(folder, "404.html");
+        return new Response(existsSync(missing) ? Bun.file(missing) : "404", { status: 404, headers: { "content-type": "text/html; charset=utf-8" } });
+      }
       return new Response(Bun.file(found), { headers: found.endsWith(".wasm") ? { "content-type": "application/wasm" } : undefined });
     },
   });

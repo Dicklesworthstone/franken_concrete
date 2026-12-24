@@ -1,5 +1,5 @@
 /** What every page has around it: the header that follows the reader, the menu, the search, and panels coming in. */
-import { fields, layOut } from "./later";
+import { fields, LATE, layOut } from "./later";
 
 declare const SEARCH: string;
 
@@ -34,7 +34,7 @@ export function chrome() {
   addEventListener("scroll", () => (queued ||= requestAnimationFrame(spy)), { passive: true });
   // The top of the page is painted before the rest is laid out (see `.laid` in the styles). Then one section after the
   // other gets its real height, each between two frames: all of them at once hold a phone up for most of a second.
-  const waiting = [...document.querySelectorAll<HTMLElement>(".sec:not(.laid)")];
+  const waiting = [...document.querySelectorAll<HTMLElement>(LATE)].filter((s) => !s.classList.contains("laid"));
   const lay = () => {
     const next = waiting.shift();
     if (!next) return spy();

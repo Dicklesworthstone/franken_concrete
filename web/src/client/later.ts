@@ -3,6 +3,8 @@
  * (see `.laid` in the styles and `later` in parts.ts).
  */
 const HELD = "template[data-field]";
+/** What waits its turn: the same as in the styles. The first band is on or near the first screen. */
+export const LATE = ".sec, section.band:not(#why)";
 
 /** Puts the lists and text fields in there where they belong. */
 export function fields(root: ParentNode) {

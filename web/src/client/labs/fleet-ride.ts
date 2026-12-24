@@ -15,6 +15,7 @@ import { M, type Land } from "./fleet-land";
 import { OVER } from "./fleet-marks";
 import { back, type Net } from "./fleet-net";
 import { type Gate, HALF, setBack, TRACK, WALK } from "./fleet-rail";
+import { abutment, bridgeAt, grade, type Graded, landings, levelAt, type Piece as Bed, pier, readRises, type Rises, span, type Station } from "./fleet-rise";
 import { fence, KINDS, WOODS } from "./fleet-round";
 import { DOOR, faces, HOUSE, NOISE, type P, ROOF, SHOP, TONE, WALL } from "./fleet-walls";
 import type { Yard } from "./fleet-yards";
@@ -37,13 +38,31 @@ const HAZE = [2.2, 5.6] as const;
 /** Up to here from the camera trees are modelled in full, and up to there with fewer leaves, m. Beyond they are cards. */
 const LEAVES = { mid: 85, far: 175 } as const;
 
-/** Where the squares are, and which there are: a bit to each, row by row from the south-west. */
-declare const STREETS: { folder: string; have: string };
+/** Where the squares are, which there are, a bit to each, row by row from the south-west, and where the heights of the roads are. */
+declare const STREETS: { folder: string; have: string; rises: string };
 
 /** A site: where its lot opens onto the street, and the size of its slab, m. */
 export interface Lot {
   gate: Gate;
   slab: readonly [wide: number, long: number];
+}
+
+const PAINTED = [0, 0, 0, 0] as const;
+/** How far from the middle of a freeway, a main road and a ramp its outer line runs, m, and its inner one. */
+const LINES = [
+  [5.55, 1.83],
+  [6.85, 3.6],
+  [3.2, 1.6],
+] as const;
+/**
+ * Which lines of a road of one kind end where another roadway lies, 0 none, 1 the outer ones and 2 all. `along`: the two
+ * run together, as at a ramp, and don't cross. `over`: of two alike this one goes through.
+ */
+function bared(own: number, other: number, along: boolean, over: boolean): 0 | 1 | 2 {
+  if (own === 0) return other === 0 ? (over ? (along ? 1 : 0) : 2) : other === 2 && along ? 1 : 0;
+  if (other === 0) return 2;
+  if (own === 1) return along ? 1 : 0;
+  return along ? (other === 1 ? 2 : 1) : other === 1 || over ? 0 : 2;
 }
 
 /** The corners that one street or one crossing gives the road's geometry. */
@@ -52,6 +71,8 @@ interface Lines {
   side: number[];
   road: number[];
   ends: number[];
+  /** Which of its painted lines end here: the outer and the inner one on its right, the inner and the outer one on its left. */
+  bare: number[];
   index: number[];
 }
 
@@ -65,6 +86,12 @@ attribute vec4 aWall;
 #endif
 #ifdef LAYER
 attribute vec2 aSide, aEnds; attribute vec3 aRoad; varying vec4 vRoad; varying vec2 vEnds;
+#if LAYER == 2
+attribute vec4 aBare; varying vec4 vBare;
+#endif
+#endif
+#ifdef OPENS
+varying vec4 vSeen;
 #endif
 void main() {
   vec3 p = position; vFace = vec3(0.0, 1.0, 0.0); vWall = vec4(0.0);
@@ -82,10 +109,16 @@ void main() {
   p.xz += aSide * w;
   vRoad = aEnds.x < -1.5 ? vec4(aSide * w, wide, aRoad.z + 10.0) : vec4(aRoad.x * w, aRoad.y, wide, aRoad.z);
   vEnds = aEnds;
+  #if LAYER == 2
+  vBare = aBare;
+  #endif
   #endif
   vOwn = p;
   vec4 worldPosition = modelMatrix * vec4(p, 1.0);
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+  #ifdef OPENS
+  vSeen = vec4(mvPosition.xyz, worldPosition.y);
+  #endif
   vec3 transformedNormal = normalMatrix * vFace;
   #include <shadowmap_vertex>
   #include <fog_vertex>
@@ -106,6 +139,20 @@ uniform vec3 uSun, uBeam, uSky; uniform float uNight, uDim, uIn; uniform sampler
 varying vec3 vFace, vOwn; varying vec4 vWall;
 #ifdef LAYER
 varying vec4 vRoad; varying vec2 vEnds;
+#if LAYER == 2
+varying vec4 vBare;
+#endif
+#endif
+#ifdef OPENS
+// Where the truck is, seen from the camera, and how high its roof is. What stands before it opens round it.
+uniform vec4 uTruck; varying vec4 vSeen;
+void open_() {
+  if (vSeen.w < uTruck.w) return;
+  float t = dot(vSeen.xyz, uTruck.xyz) / dot(uTruck.xyz, uTruck.xyz);
+  if (t < 0.0 || t > 1.0) return;
+  float off = length(vSeen.xyz - t * uTruck.xyz) / (t * OPEN);
+  if (off < 0.82 + 0.18 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+}
 #endif
 ${NOISE}
 ${TONE}
@@ -119,6 +166,9 @@ vec3 daylight(vec3 tint, vec3 n, float shade) {
   return tint * (uBeam * sun * shade + shaded(n.y, 1.0)) * uDim;
 }
 void main() {
+  #ifdef OPENS
+  open_();
+  #endif
   float shade = getShadowMask();
   vec2 p = vOwn.xz;
   float px = max(length(dFdx(p)), length(dFdy(p)));
@@ -201,18 +251,19 @@ void main() {
   #else
   if (round_ > 0.5 || out_ > 0.0 || kind > 2.5) discard;
   float far_ = min(vEnds.x, vEnds.y), aa = max(px, 0.012), paint = 0.0; vec3 color = vec3(0.62, 0.61, 0.58);
-  float u = vRoad.x;
+  // Where another roadway lies, the line on this side of the middle ends.
+  float outer = step(vRoad.x < 0.0 ? vBare.x : vBare.w, 0.5), inner = step(vRoad.x < 0.0 ? vBare.y : vBare.z, 0.5);
   #define LINE(at, half_) smoothstep(half_ + aa, half_ - aa * 0.5, abs(at))
   if (kind < 0.5) {
-    paint = max(LINE(x - 5.55, 0.07), LINE(x - 1.83, 0.06) * step(fract(y / 12.2), 0.25));
+    paint = max(LINE(x - 5.55, 0.07) * outer, LINE(x - 1.83, 0.06) * step(fract(y / 12.2), 0.25) * inner);
   } else if (kind < 1.5) {
     if (far_ < 13.0) discard;
-    float middle = LINE(x - 0.13, 0.055);
-    paint = max(middle, max(LINE(x - 3.6, 0.055) * step(fract(y / 12.2), 0.25), LINE(x - 6.85, 0.055)));
+    float middle = LINE(x - 0.13, 0.055) * inner;
+    paint = max(middle, max(LINE(x - 3.6, 0.055) * step(fract(y / 12.2), 0.25) * inner, LINE(x - 6.85, 0.055) * outer));
     if (middle > 0.0) color = vec3(0.60, 0.40, 0.06);
   } else if (kind < 2.5) {
     if (far_ < 6.0) discard;
-    paint = LINE(x - 3.2, 0.06);
+    paint = LINE(x - 3.2, 0.06) * outer;
   }
   paint *= 0.55 + 0.45 * smoothstep(0.25, 0.6, noise(p * 2.3) * 0.6 + noise(p * 11.0) * 0.4);
   if (paint < 0.02) discard;
@@ -263,6 +314,7 @@ void main() {
 interface Square {
   group: THREE.Group;
   foot(x: number, y: number): number;
+  deck: Graded["deck"];
   rise: THREE.IUniform<number>;
   /** Its trees, the mesh of their cards, and which of these the grove stands in for. */
   cards: Card[];
@@ -274,21 +326,28 @@ interface Square {
   dispose(): void;
 }
 
+/** How far round the truck what stands before it opens, and how high over its wheels, m. It is 4 m high itself. */
+const [OPEN, ABOVE] = [7.5, 4.3];
+
 export interface Ride {
   readonly group: THREE.Group;
   /** Brings what lies round a place, in metres, and lets go of what doesn't. With no place it lets go of everything. */
   near(x?: number, y?: number): void;
   /** Whether the ground there is up. */
   ready(x: number, y: number): boolean;
-  /** Height of the road there in units of the map, or nothing where no square is up. */
-  at(X: number, Z: number): number | undefined;
+  /** Height of the road there in units of the map, or nothing where no square is up. Where a bridge crosses, of what is nearer to the height `near`. */
+  at(X: number, Z: number, near?: number): number | undefined;
+  /** The height in units of the map of a road that lies so many metres up. */
+  level(z: number): number;
+  /** How high the roads run, once that is known. */
+  readonly rises: Rises;
   /** Puts the ground at a place on the height that the map has there. */
   land(x: number, y: number): void;
   /** From 0 to 1, how much of it is to be seen instead of the map, and whether that is all there is to see. */
   shown: number;
   readonly alone: boolean;
-  /** Moves its squares on, with the sky and the haze as they are at this hour round the camera. */
-  step(s: number, camera: THREE.PerspectiveCamera, exposure: number): void;
+  /** Moves its squares on, with the sky and the haze as they are at this hour round the camera, and opens what stands before the truck. */
+  step(s: number, camera: THREE.PerspectiveCamera, exposure: number, truck: { x: number; y: number; z: number }): void;
   /** Called when a square has come up. */
   onUp?: () => void;
 }
@@ -335,6 +394,8 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
 
   /* ---------- Which streets run through each square ---------- */
   let through: Map<number, number[]> | undefined;
+  /** How high the roads run that leave the ground. */
+  let heights_: Rises = new Map();
   function* sort(): Generator<void, Map<number, number[]>> {
     const map = new Map<number, number[]>();
     for (let i = 0; i < net.from.length; i++) {
@@ -344,8 +405,8 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
         [x0, x1] = [Math.min(x0, net.bends[k]!), Math.max(x1, net.bends[k]!)];
         [y0, y1] = [Math.min(y0, net.bends[k + 1]!), Math.max(y1, net.bends[k + 1]!)];
       }
-      for (let j = Math.floor((y0 - town.y - 12) / SIDE); j <= Math.floor((y1 - town.y + 12) / SIDE); j++)
-        for (let q = Math.floor((x0 - town.x - 12) / SIDE); q <= Math.floor((x1 - town.x + 12) / SIDE); q++) {
+      for (let j = Math.floor((y0 - town.y - 45) / SIDE); j <= Math.floor((y1 - town.y + 45) / SIDE); j++)
+        for (let q = Math.floor((x0 - town.x - 45) / SIDE); q <= Math.floor((x1 - town.x + 45) / SIDE); q++) {
           const key = j * 1000 + q;
           const list = map.get(key);
           if (list) list.push(i);
@@ -360,13 +421,16 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
   for (const end of [net.from, net.to]) for (const a of end) meet[a]!++;
 
   /* ---------- What it is drawn with ---------- */
+  /** The truck as the camera sees it, and in the last number how high things must be to stand before it. */
+  const at_ = new THREE.Vector3();
+  const uTruck = { value: new THREE.Vector4(0, 0, -1, 1e9) };
   const paint = (name: string, defines: Record<string, string | number>, own: Record<string, THREE.IUniform>, more: THREE.ShaderMaterialParameters = {}) =>
     new THREE.ShaderMaterial({
       name: `ride ${name}`,
       lights: true,
       fog: true,
-      defines: { SIDE: SIDE.toFixed(1), STEP: (SIDE / DOTS).toFixed(4), WALK: WALK.toFixed(2), ...defines },
-      uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uSun: land.sky.uSun, uBeam: land.sky.uBeam, uSky: land.sky.uSky, uNight: land.sky.uNight, uDim: land.sky.uDim, ...own },
+      defines: { SIDE: SIDE.toFixed(1), STEP: (SIDE / DOTS).toFixed(4), WALK: WALK.toFixed(2), OPEN: (OPEN * M).toFixed(4), ...("BLOCKS" in defines || defines.LAYER ? { OPENS: 1 } : {}), ...defines },
+      uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uSun: land.sky.uSun, uBeam: land.sky.uBeam, uSky: land.sky.uSky, uNight: land.sky.uNight, uDim: land.sky.uDim, uTruck, ...own },
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
       ...more,
@@ -426,6 +490,49 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
       const [f, g, k] = [a - q, b - r, r * n + q];
       return f + g < 1 ? heights[k]! * (1 - f - g) + heights[k + 1]! * f + heights[k + n]! * g : heights[k + n + 1]! * (f + g - 1) + heights[k + 1]! * (1 - g) + heights[k + n]! * (1 - f);
     };
+    /* The roads: their lines, their heights, and the ground that is graded to them. */
+    /** What is drawn later lies on top: small streets, main roads, ramps, and then the freeways that cross over them. */
+    const rank = (kind: number) => [3, 1, 2, 0, 0][kind]!;
+    const mine = [...(through!.get(j * 1000 + i) ?? [])].sort((a, b) => rank(net.kind[a]!) - rank(net.kind[b]!));
+    const lines = mine.map((s) => {
+      let line: [number, number][] = [[net.x[net.from[s]!]! - west, net.y[net.from[s]!]! - south]];
+      for (let k = net.bend[s]!; k < net.bend[s + 1]!; k += 2) line.push([net.bends[k]! - west, net.bends[k + 1]! - south]);
+      line.push([net.x[net.to[s]!]! - west, net.y[net.to[s]!]! - south]);
+      // The record's bends are corners. Cut twice they are curves.
+      for (let turn = 0; turn < 2 && line.length > 2; turn++) {
+        const soft: [number, number][] = [line[0]!];
+        for (let k = 0; k < line.length - 1; k++) {
+          const [[ax, ay], [bx, by]] = [line[k]!, line[k + 1]!];
+          if (k) soft.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25]);
+          if (k < line.length - 2) soft.push([ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]);
+        }
+        soft.push(line.at(-1)!);
+        line = soft;
+      }
+      return line;
+    });
+    const beds: Bed[] = [];
+    mine.forEach((s, m) => {
+      if (net.kind[s] === 4) return;
+      const own = heights_.get(s);
+      const line = lines[m]!;
+      const gone = [0];
+      for (let k = 1; k < line.length; k++) gone.push(gone[k - 1]! + Math.hypot(line[k]![0] - line[k - 1]![0], line[k]![1] - line[k - 1]![1]));
+      const long = gone.at(-1)!;
+      const n = own ? own.z.length - 1 : Math.max(1, Math.ceil(long / 25));
+      let [was, k] = [line[0]!, 1];
+      for (let q = 1; q <= n; q++) {
+        while (k < line.length - 1 && gone[k]! < (long * q) / n) k++;
+        const f = clamp(((long * q) / n - gone[k - 1]!) / (gone[k]! - gone[k - 1]! || 1));
+        const now: [number, number] = [line[k - 1]![0] + (line[k]![0] - line[k - 1]![0]) * f, line[k - 1]![1] + (line[k]![1] - line[k - 1]![1]) * f];
+        const d = Math.hypot(now[0] - was[0], now[1] - was[1]);
+        if (d > 0.01 && Math.max(was[0], now[0]) > -60 && Math.min(was[0], now[0]) < SIDE + 60 && Math.max(was[1], now[1]) > -60 && Math.min(was[1], now[1]) < SIDE + 60)
+          beds.push({ road: s, x: was[0], y: was[1], dx: (now[0] - was[0]) / d, dy: (now[1] - was[1]) / d, long: d, za: own ? own.z[q - 1]! : raw(...was), zb: own ? own.z[q]! : raw(...now), half: HALF[net.kind[s]!]!, bridge: own ? (own.bridge[q - 1]! | own.bridge[q]!) === 1 : false, known: own !== undefined });
+        was = now;
+      }
+    });
+    const graded = grade(beds, raw, CELL);
+    yield;
     /* A builder levels the lot first: the ground under the slab, and before it where the trucks stand. Banks run out round it. */
     const levels = sites.flatMap((o) => {
       const [x, y] = [middle(o)[0] - west, middle(o)[1] - south];
@@ -445,7 +552,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
         // The next square knows nothing of it, so it ends before that.
         if (off < BANK) h += (o.top - h) * smooth(1 - off / BANK) * smooth(clamp(Math.min(x, y, SIDE - x, SIDE - y) / 8));
       }
-      return h;
+      return graded.foot(x, y, h);
     };
     const pos: number[] = [];
     for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) pos.push(q * CELL, heights[r * n + q]!, -r * CELL);
@@ -453,7 +560,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
     const cell_ = (k: number, up: number) => index.push(k, k + 1, k + up, k + 1, k + up + 1, k + up);
     const moved: [q: number, r: number][] = [];
     for (let r = 0; r < GRADE; r++) for (let q = 0; q < GRADE; q++) {
-      const near = levels.some((o) => Math.max(Math.abs(o.x - (q + 0.5) * CELL), Math.abs(o.y - (r + 0.5) * CELL)) < CELL / 2 + Math.hypot(o.a, o.front) + BANK);
+      const near = graded.moved(q, r) || levels.some((o) => Math.max(Math.abs(o.x - (q + 0.5) * CELL), Math.abs(o.y - (r + 0.5) * CELL)) < CELL / 2 + Math.hypot(o.a, o.front) + BANK);
       if (near) moved.push([q, r]);
       else cell_(r * n + q, n);
     }
@@ -468,16 +575,24 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
       whole.setIndex(all);
       whole.computeVertexNormals();
       const nrm = Array.from(whole.getAttribute("normal").array);
-      // Levelled cells have a finer mesh of their own, whose edges lie on those of their neighbours.
-      for (const [q, r] of moved) {
+      // Levelled and graded cells have a finer mesh of their own, whose edges lie on those of their neighbours.
+      const [feet, lifts, span_] = [new Float32Array((FINE + 3) ** 2), new Float32Array((FINE + 3) ** 2), (2 * CELL) / FINE];
+      for (const [count, [q, r]] of moved.entries()) {
+        if (count % 3 === 2) yield;
         const first = pos.length / 3;
         const corner = [r * n + q, r * n + q + 1, (r + 1) * n + q, (r + 1) * n + q + 1].map((k) => [nrm[k * 3]!, nrm[k * 3 + 1]!, nrm[k * 3 + 2]!] as const);
+        // One step over on every side, since a place leans the way that its neighbours lie.
+        const wide = FINE + 3;
+        for (let j = -1; j <= FINE + 1; j++) for (let i = -1; i <= FINE + 1; i++) {
+          const [x, y] = [(q + i / FINE) * CELL, (r + j / FINE) * CELL];
+          const [k, own] = [(j + 1) * wide + i + 1, raw(x, y)];
+          lifts[k] = (feet[k] = foot(x, y)) - own;
+        }
         for (let j = 0; j <= FINE; j++) for (let i = 0; i <= FINE; i++) {
-          const [f, g] = [i / FINE, j / FINE];
+          const [f, g, k] = [i / FINE, j / FINE, (j + 1) * wide + i + 1];
           const [x, y] = [(q + f) * CELL, (r + g) * CELL];
-          pos.push(x, foot(x, y), -y);
-          const lift = (a: number, b: number) => foot(a, b) - raw(a, b);
-          const [ex, ey] = [lift(x + 0.5, y) - lift(x - 0.5, y), lift(x, y + 0.5) - lift(x, y - 0.5)];
+          pos.push(x, feet[k]!, -y);
+          const [ex, ey] = [(lifts[k + 1]! - lifts[k - 1]!) / span_, (lifts[k + wide]! - lifts[k - wide]!) / span_];
           const m = [0, 1, 2].map((k) => (corner[0]![k]! * (1 - f) + corner[1]![k]! * f) * (1 - g) + (corner[2]![k]! * (1 - f) + corner[3]![k]! * f) * g) as [number, number, number];
           const [nx, nz] = [m[0] / m[1] - ex, m[2] / m[1] + ey];
           const long = Math.hypot(nx, 1, nz);
@@ -492,12 +607,14 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
     yield;
 
     /* Streets. */
-    const l: Lines = { at: [], side: [], road: [], ends: [], index: [] };
-    const corner = (x: number, y: number, sx: number, sy: number, road: readonly [number, number, number], ends: readonly [number, number], w: number) => {
-      l.at.push(x, foot(x + sx * w, y + sy * w) + LIFT, -y);
+    const [roads_, high_]: [Lines, Lines] = [{ at: [], side: [], road: [], ends: [], bare: [], index: [] }, { at: [], side: [], road: [], ends: [], bare: [], index: [] }];
+    /** `z` is the road's own height, if it has one. On a bridge there is nothing else. */
+    const corner = (x: number, y: number, sx: number, sy: number, road: readonly [number, number, number], ends: readonly [number, number], w: number, bare: readonly number[] = PAINTED, z?: number, l = roads_) => {
+      l.at.push(x, (z !== undefined && l === high_ ? z : Math.max(z ?? -1e9, foot(x + sx * w, y + sy * w))) + LIFT, -y);
       l.side.push(sx, -sy);
       l.road.push(...road);
       l.ends.push(...ends);
+      l.bare.push(...bare);
     };
     /** Where the streets of this square run, every few metres: for the houses to face, and for what must not stand on them. */
     const runs = new Map<number, [x: number, y: number, half: number][]>();
@@ -505,28 +622,111 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
     /** Ends and crossings with the widest street that meets there. */
     const nodes = new Map<number, number>();
     /** A disc of road, or of whatever lies beside it, that follows the ground in `n` steps. */
-    const disc = (x: number, y: number, r: number, kind: number, n = 1) => {
+    const disc = (x: number, y: number, r: number, kind: number, n = 1, z?: number) => {
+      const l = z === undefined ? roads_ : high_;
       const at = l.at.length / 3;
-      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) corner(x, y, (2 * i) / n - 1, (2 * j) / n - 1, [0, 0, kind], [-2, -r], r);
+      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) corner(x, y, (2 * i) / n - 1, (2 * j) / n - 1, [0, 0, kind], [-2, -r], r, PAINTED, z, l);
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
         const k = at + j * (n + 1) + i;
         l.index.push(k, k + 1, k + n + 2, k, k + n + 2, k + n + 1);
       }
     };
+    /** The roadways of freeways, main roads and ramps in pieces of up to 25 m, by where their middles are. */
+    interface Piece {
+      road: number;
+      x: number;
+      y: number;
+      dx: number;
+      dy: number;
+      long: number;
+      /** How high it lies. */
+      z: number;
+      /** How far past its two ends it still counts: a little at a bend, and not at all where the road ends. */
+      slack: [number, number];
+    }
+    const pieces = new Map<number, Piece[]>();
+    /** The way each of them leaves its two ends. */
+    const leaves = new Map<number, [from: [number, number], to: [number, number]]>();
+    const lay = (road: number, line: [number, number][]) => {
+      const way = ([ax, ay]: [number, number], [bx, by]: [number, number]): [number, number, number] => {
+        const d = Math.hypot(bx - ax, by - ay) || 1;
+        return [(bx - ax) / d, (by - ay) / d, d];
+      };
+      const [a, b] = [way(line[0]!, line[1]!), way(line.at(-1)!, line.at(-2)!)];
+      leaves.set(road, [[a[0], a[1]], [b[0], b[1]]]);
+      const own = heights_.get(road);
+      const long = line.reduce((all, p, k) => all + (k ? Math.hypot(p[0] - line[k - 1]![0], p[1] - line[k - 1]![1]) : 0), 0);
+      let gone = 0;
+      for (let k = 1; k < line.length; k++) {
+        const [dx, dy, d] = way(line[k - 1]!, line[k]!);
+        const n = Math.ceil(d / 25);
+        for (let q = 0; q < n; q++) {
+          const [x, y] = [line[k - 1]![0] + (dx * d * q) / n, line[k - 1]![1] + (dy * d * q) / n];
+          const key = cell(x + (dx * d) / n / 2, y + (dy * d) / n / 2);
+          const piece: Piece = { road, x, y, dx, dy, long: d / n, z: own ? levelAt(own, (gone + (d * (q + 0.5)) / n) / long) : raw(x, y), slack: [k === 1 && !q ? 0 : 0.6, k === line.length - 1 && q === n - 1 ? 0 : 0.6] };
+          const list = pieces.get(key);
+          if (list) list.push(piece);
+          else pieces.set(key, [piece]);
+        }
+        gone += d;
+      }
+    };
+    /** Whether a road goes on in the other one where it ends. */
+    const goesOn = (a: number, b: number) =>
+      [net.from[a]!, net.to[a]!].some((n, i) => [net.from[b]!, net.to[b]!].some((m, j) => {
+        const [p, q] = [leaves.get(a)![i]!, leaves.get(b)![j]!];
+        return n === m && p[0] * q[0] + p[1] * q[1] < -0.8;
+      }));
+    /** Of two freeways that cross, the one that lies further round goes through, and so all of its stretches do. */
+    const turned = (dx: number, dy: number) => (Math.atan2(dy, dx) + 2 * Math.PI + 0.3) % Math.PI;
+    /** Which lines of a road end at a place of it, where it runs this way. */
+    const bareAt = (road: number, x: number, y: number, dx: number, dy: number, z = raw(x, y)): readonly number[] => {
+      const kind = net.kind[road]!;
+      const near: Piece[] = [];
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const o of pieces.get(cell(x + a * 25, y + b * 25)) ?? []) if (o.road !== road && Math.abs(o.z - z) < 2.5 && !goesOn(road, o.road)) near.push(o);
+      if (!near.length) return PAINTED;
+      const [outer, inner] = LINES[kind]!;
+      return [-outer, -inner, inner, outer].map((u, i) => {
+        const [px, py] = [x - dy * u, y + dx * u];
+        return near.some((o) => {
+          const other = net.kind[o.road]!;
+          const along = Math.abs(o.dx * dx + o.dy * dy) > 0.75;
+          const what = bared(kind, other, along, along ? road > o.road : turned(dx, dy) > turned(o.dx, o.dy));
+          if (!what || (what === 1 && (i === 1 || i === 2))) return false;
+          const [ex, ey] = [px - o.x, py - o.y];
+          const t = ex * o.dx + ey * o.dy;
+          return t > 0.01 - o.slack[0] && t < o.long + o.slack[1] - 0.01 && Math.abs(ey * o.dx - ex * o.dy) < (along ? LINES[other]![0] : HALF[other]! + 0.3);
+        }) ? 1 : 0;
+      });
+    };
+    /** The bridges: what carries the road. */
+    const carried = faces();
     /** A strip along a line, which is `first` metres from a crossing where it starts and `last` where it ends. */
-    const strip = (line: [number, number][], kind: number, first: number, last: number) => {
+    const strip = (line: [number, number][], kind: number, first: number, last: number, road = -1) => {
       const half = HALF[kind]!;
       const dense: [number, number][] = [line[0]!];
       for (let k = 1; k < line.length; k++) {
         const [[ax, ay], [bx, by]] = [line[k - 1]!, line[k]!];
-        const m = Math.ceil(Math.hypot(bx - ax, by - ay) / (kind === TRACK ? 3 : 11));
+        const m = Math.ceil(Math.hypot(bx - ax, by - ay) / (kind === TRACK ? 3 : kind < 3 ? 4 : 11));
         for (let q = 1; q <= m; q++) dense.push([ax + ((bx - ax) * q) / m, ay + ((by - ay) * q) / m]);
       }
       const gone = [0];
       for (let k = 1; k < dense.length; k++) gone.push(gone[k - 1]! + Math.hypot(dense[k]![0] - dense[k - 1]![0], dense[k]![1] - dense[k - 1]![1]));
       const long = gone.at(-1)!;
+      const own_ = heights_.get(road);
+      // A bridge begins and ends at a place of its own.
+      for (const share of own_ ? landings(own_) : []) {
+        const k = gone.findIndex((v) => v >= share * long);
+        const f = (share * long - gone[k - 1]!) / (gone[k]! - gone[k - 1]! || 1);
+        if (f < 0.02 || f > 0.98) continue;
+        const [a, b] = [dense[k - 1]!, dense[k]!];
+        dense.splice(k, 0, [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+        gone.splice(k, 0, share * long);
+      }
+      const held = (q: number) => own_ !== undefined && q >= 0 && q < dense.length - 1 && bridgeAt(own_, (gone[q]! + gone[q + 1]!) / 2 / long);
       const w = half + WALK;
-      let was = -1;
+      let [was, wasHigh]: [number, Station | undefined] = [-1, undefined];
+      let wasAt = -1;
       dense.forEach(([x, y], k) => {
         const [a, b] = [dense[Math.max(0, k - 1)]!, dense[Math.min(dense.length - 1, k + 1)]!];
         const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
@@ -546,18 +746,41 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
           return mx >= 0 && mx < SIDE && my >= 0 && my < SIDE;
         };
         const [before, after] = [k > 0 && own(k - 1), own(k)];
-        if (!before && !after) return void (was = -1);
-        const at = l.at.length / 3;
-        for (const e of [-1, 1]) corner(x, y, (-dy / d) * e, (dx / d) * e, [e, gone[k]!, kind], [first + gone[k]!, last + long - gone[k]!], w);
-        if (before && was >= 0) l.index.push(was, was + 1, at, at, was + 1, at + 1);
-        was = at;
+        const [up, upNext] = [before && held(k - 1), after && held(k)];
+        const [down, downNext] = [before && !up, after && !upNext];
+        const z = own_ && levelAt(own_, gone[k]! / long);
+        const bare = (before || after) && road >= 0 && kind < 3 ? bareAt(road, x, y, dx / d, dy / d, z) : PAINTED;
+        const row = (l: Lines) => {
+          for (const e of [-1, 1]) corner(x, y, (-dy / d) * e, (dx / d) * e, [e, gone[k]!, kind], [first + gone[k]!, last + long - gone[k]!], w, bare, z, l);
+          return l.at.length / 3 - 2;
+        };
+        if (down || downNext) {
+          const at = row(roads_);
+          if (down && was >= 0) roads_.index.push(was, was + 1, at, at, was + 1, at + 1);
+          was = at;
+        } else was = -1;
+        if (up || upNext) {
+          const at = row(high_);
+          const here: Station = { x, y, dx: dx / d, dy: dy / d, z: z! + LIFT - 0.03, s: gone[k]! };
+          if (up && wasAt >= 0) {
+            high_.index.push(wasAt, wasAt + 1, at, at, wasAt + 1, at + 1);
+            span(carried, wasHigh!, here, half, (a, b, h) => graded.joined(a, b, h, road, 0.3));
+          }
+          if (upNext && !held(k - 1) && k > 0) abutment(carried, here, half, 1, foot);
+          if (up && !held(k) && k < dense.length - 1) abutment(carried, here, half, -1, foot);
+          [wasAt, wasHigh] = [at, here];
+        } else wasAt = -1;
       });
     };
-    /** What is drawn later lies on top: small streets, main roads, ramps, and then the freeways that cross over them. */
-    const rank = (kind: number) => [3, 1, 2, 0, 0][kind]!;
-    const mine = [...(through!.get(j * 1000 + i) ?? [])].sort((a, b) => rank(net.kind[a]!) - rank(net.kind[b]!));
+    mine.forEach((s, k) => net.kind[s]! < 3 && lay(s, lines[k]!));
     for (const s of mine)
-      for (const a of [net.from[s]!, net.to[s]!]) {
+      for (const [end, a] of [net.from[s]!, net.to[s]!].entries()) {
+        const own = heights_.get(s);
+        if (own && bridgeAt(own, end)) {
+          const [x, y] = [net.x[a]! - west, net.y[a]! - south];
+          if (x >= 0 && x < SIDE && y >= 0 && y < SIDE) disc(x, y, HALF[net.kind[s]!]!, net.kind[s]!, 1, levelAt(own, end));
+          continue;
+        }
         const was = nodes.get(a);
         if (was === undefined || rank(was) < rank(net.kind[s]!)) nodes.set(a, net.kind[s]!);
       }
@@ -575,24 +798,49 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
     for (const [count, s] of mine.entries()) {
       const kind = net.kind[s]!;
       if (count && rank(net.kind[mine[count - 1]!]!) < rank(kind)) close(rank(kind) - 1);
-      let line: [number, number][] = [[net.x[net.from[s]!]! - west, net.y[net.from[s]!]! - south]];
-      for (let k = net.bend[s]!; k < net.bend[s + 1]!; k += 2) line.push([net.bends[k]! - west, net.bends[k + 1]! - south]);
-      line.push([net.x[net.to[s]!]! - west, net.y[net.to[s]!]! - south]);
-      // The record's bends are corners. Cut twice they are curves.
-      for (let turn = 0; turn < 2 && line.length > 2; turn++) {
-        const soft: [number, number][] = [line[0]!];
-        for (let k = 0; k < line.length - 1; k++) {
-          const [[ax, ay], [bx, by]] = [line[k]!, line[k + 1]!];
-          if (k) soft.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25]);
-          if (k < line.length - 2) soft.push([ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]);
-        }
-        soft.push(line.at(-1)!);
-        line = soft;
-      }
-      strip(line, kind, meet[net.from[s]!]! > 2 ? 0 : 1e4, meet[net.to[s]!]! > 2 ? 0 : 1e4);
+      strip(lines[count]!, kind, meet[net.from[s]!]! > 2 ? 0 : 1e4, meet[net.to[s]!]! > 2 ? 0 : 1e4, s);
       if (count % 40 === 39) yield;
     }
     close(3);
+    /* What the bridges stand on, about every thirty metres, moved along a little where a road runs below. */
+    for (const [count, s] of mine.entries()) {
+      const own = heights_.get(s);
+      if (!own) continue;
+      const [line, half] = [lines[count]!, HALF[net.kind[s]!]!];
+      const gone = [0];
+      for (let k = 1; k < line.length; k++) gone.push(gone[k - 1]! + Math.hypot(line[k]![0] - line[k - 1]![0], line[k]![1] - line[k - 1]![1]));
+      const long = gone.at(-1)!;
+      const station = (v: number): Station => {
+        let k = 1;
+        while (k < line.length - 1 && gone[k]! < v) k++;
+        const [[ax, ay], [bx, by]] = [line[k - 1]!, line[k]!];
+        const d = Math.hypot(bx - ax, by - ay) || 1;
+        const f = clamp((v - gone[k - 1]!) / d);
+        return { x: ax + (bx - ax) * f, y: ay + (by - ay) * f, dx: (bx - ax) / d, dy: (by - ay) / d, z: levelAt(own, v / long), s: v };
+      };
+      const below = (o: Station) => (x: number, y: number) =>
+        (graded.near(x, y) ?? []).some((p) => {
+          if (p.road === s) return false;
+          const [ex, ey] = [x - p.x, y - p.y];
+          const t = ex * p.dx + ey * p.dy;
+          return t > -1 && t < p.long + 1 && p.za < o.z - 3 && Math.abs(ey * p.dx - ex * p.dy) < p.half + 1.2;
+        });
+      const stops = [...(bridgeAt(own, 0) ? [0] : []), ...landings(own), ...(bridgeAt(own, 1) ? [1] : [])];
+      for (let k = 0; k + 1 < stops.length; k += 2) {
+        const [a, b] = [stops[k]! * long, stops[k + 1]! * long];
+        const n = Math.round((b - a) / 30);
+        for (let q = 1; q < n; q++) {
+          const at = a + ((b - a) * q) / n;
+          const middle = station(at);
+          if (middle.x < 0 || middle.x >= SIDE || middle.y < 0 || middle.y >= SIDE) continue;
+          [0, 3, -3, 6, -6, 9, -9, 12, -12].map((off) => station(at + off)).sort((u, v) => free(v) - free(u) || Math.abs(u.s - at) - Math.abs(v.s - at)).some((o) => pier(carried, o, half, foot, below(o)));
+          function free(o: Station) {
+            return [-1, 0, 1].filter((e) => !below(o)(o.x - o.dy * e * (half - 2.4), o.y + o.dx * e * (half - 2.4))).length;
+          }
+        }
+      }
+      if (count % 40 === 39) yield;
+    }
     /* Lots, and the tracks that lead to them. */
     for (const o of sites) {
       const [mx, my] = middle(o);
@@ -749,15 +997,16 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
           const reachOut = Math.min(26, Math.max(4, (alongU ? Math.abs(tu) : Math.abs(tv)) - deep - out - gate[2] + 0.3));
           const strips = Math.ceil(reachOut / 6);
           for (let q = 0; q < strips; q++) {
-            const at = l.at.length / 3;
+            const at = roads_.at.length / 3;
             for (const f of [q, q + 1]) for (const g of [d0, d1]) {
               const [m, k] = spot(deep + out + (reachOut * f) / strips, g);
-              l.at.push(m, foot(m, -k) + LIFT, k);
-              l.side.push(0, 0);
-              l.road.push(0, (reachOut * f) / strips, 5);
-              l.ends.push(1e4, 1e4);
+              roads_.at.push(m, foot(m, -k) + LIFT, k);
+              roads_.side.push(0, 0);
+              roads_.road.push(0, (reachOut * f) / strips, 5);
+              roads_.ends.push(1e4, 1e4);
+              roads_.bare.push(...PAINTED);
             }
-            l.index.push(...(flip ? [at, at + 2, at + 1, at + 1, at + 2, at + 3] : [at, at + 1, at + 2, at + 1, at + 3, at + 2]));
+            roads_.index.push(...(flip ? [at, at + 2, at + 1, at + 1, at + 2, at + 3] : [at, at + 1, at + 2, at + 1, at + 3, at + 2]));
           }
         }
       } else {
@@ -805,7 +1054,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
       const [x, y] = [qx + 0.8 * Math.sin(count * 2.4), qy + 0.8 * Math.cos(count * 3.1)];
       if (full[Math.floor(clamp(y / 4, 0, 249)) * 250 + Math.floor(clamp(x / 4, 0, 249))] || (light && count % 2)) continue;
       const [gx, gy] = [x + west, y + south];
-      if (sites.some((o) => cleared(o, gx, gy, crown - 1)) || own_.some((o) => taken(o, gx, gy, crown + 1.5))) continue;
+      if (sites.some((o) => cleared(o, gx, gy, crown - 1)) || own_.some((o) => taken(o, gx, gy, crown + 1.5)) || graded.taken(x, y, crown * 0.7)) continue;
       const height = Math.min(16, crown * (1.55 + 0.7 * ((count * 0.754878) % 1)) + 1.2);
       const odds = WOODS[zone]![height < 5 ? 0 : height < 10.5 ? 1 : 2]!;
       let left = ((count * 0.618034) % 1) * odds.reduce((v, w) => v + w, 0);
@@ -815,33 +1064,45 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
 
     const uIn = { value: 0 };
     const own = { uTile: { value: picture }, uIn };
-    const roads = new THREE.BufferGeometry();
-    roads.setAttribute("position", new THREE.Float32BufferAttribute(l.at, 3));
-    roads.setAttribute("aSide", new THREE.Float32BufferAttribute(l.side, 2));
-    roads.setAttribute("aRoad", new THREE.Float32BufferAttribute(l.road, 3));
-    roads.setAttribute("aEnds", new THREE.Float32BufferAttribute(l.ends, 2));
-    roads.setIndex(l.index);
+    const [roads, decks] = [roads_, high_].map((l) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(l.at, 3));
+      g.setAttribute("aSide", new THREE.Float32BufferAttribute(l.side, 2));
+      g.setAttribute("aRoad", new THREE.Float32BufferAttribute(l.road, 3));
+      g.setAttribute("aEnds", new THREE.Float32BufferAttribute(l.ends, 2));
+      g.setAttribute("aBare", new THREE.Uint8BufferAttribute(l.bare, 4));
+      g.setIndex(l.index);
+      return g;
+    }) as [THREE.BufferGeometry, THREE.BufferGeometry];
     yield;
     const blocks = built.done();
     const [ground, stone] = [new THREE.Mesh(floor, paint("ground", {}, own, OVER)), new THREE.Mesh(blocks, paint("blocks", { BLOCKS: "" }, own, OVER))];
     stone.castShadow = true;
-    const strips = layers(own).map((m) => new THREE.Mesh(roads, m));
+    const layers_ = layers(own);
+    const strips = layers_.map((m) => new THREE.Mesh(roads, m));
+    const bearing = carried.done();
+    // A bridge hides what lies below it, so it is drawn before its road and after the others.
+    const bridges = high_.index.length ? [new THREE.Mesh(bearing, stone.material), new THREE.Mesh(decks, layers_[1]), new THREE.Mesh(decks, layers_[2])] : [];
+    bridges.forEach((o, k) => (o.renderOrder = k - 2.5));
+    if (bridges[0]) bridges[0].castShadow = true;
     const rise = { value: 0 };
     const woods = trees.plant(cards, rise);
     woods.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(SIDE / 2, heights[(n * n) >> 1]!, -SIDE / 2), SIDE * 0.76);
     woods.frustumCulled = true;
-    const parts = [ground, ...strips, stone];
+    const parts = [ground, ...strips, stone, ...bridges];
     parts.forEach((o, k) => {
       o.receiveShadow = true;
-      o.renderOrder = k < 4 ? k - 6 : 0;
+      if (k < 5) o.renderOrder = k < 4 ? k - 6 : 0;
       o.matrixAutoUpdate = false;
     });
     blocks.computeBoundingSphere();
+    if (bridges.length) bearing.computeBoundingSphere();
     const square = new THREE.Group().add(...parts, woods);
     square.position.set(west, 0, -south);
     return {
       group: square,
       foot,
+      deck: graded.deck,
       rise,
       cards,
       woods,
@@ -849,7 +1110,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
       shown: 0,
       uIn,
       dispose() {
-        for (const g of [floor, roads, blocks, woods.geometry]) g.dispose();
+        for (const g of [floor, roads, decks, bearing, blocks, woods.geometry]) g.dispose();
         for (const o of [...parts, woods]) (o.material as THREE.Material).dispose();
         woods.customDepthMaterial?.dispose();
         picture.dispose();
@@ -865,7 +1126,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
   let [turn, sorted]: [Promise<unknown>, Promise<unknown> | undefined] = [Promise.resolve(), undefined];
   const fetched = async (name: string, born: number) => {
     const [i, j] = name.split("-").map(Number) as [number, number];
-    sorted ??= slowly(sort()).then((map) => (through = map));
+    sorted ??= Promise.all([slowly(sort()), fetch(STREETS.rises).then(async (a) => (a.ok ? readRises(new Uint8Array(await a.arrayBuffer())) : new Map())).catch((): Rises => new Map())]).then(([map, rises]) => ([through, heights_] = [map, rises]));
     const [answer, trees] = await Promise.all([fetch(`${STREETS.folder}/${name}.bin`), book(), sorted]);
     if (!answer.ok) throw Error(`${name}: ${answer.status}`);
     const bytes = new Uint8Array(await answer.arrayBuffer());
@@ -908,10 +1169,15 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
     const s = squares.get(`${Math.floor((x - town.x) / SIDE)}-${Math.floor((y - town.y) / SIDE)}`);
     return typeof s === "object" && s.group.parent ? s : undefined;
   };
-  const height = (x: number, y: number) => {
+  const height = (x: number, y: number, z?: number) => {
     const s = squareAt(x, y);
     if (!s) return;
-    return s.foot((x - town.x) % SIDE, (y - town.y) % SIDE) + LIFT;
+    const [u, v] = [(x - town.x) % SIDE, (y - town.y) % SIDE];
+    const low = s.foot(u, v);
+    const high = z === undefined ? undefined : s.deck(u, v, z);
+    const own = high !== undefined && Math.abs(high - z!) < Math.abs(low - z!) ? high : low;
+    // On the way up to a road that lies far off, there is neither ground nor bridge.
+    return (z !== undefined && Math.abs(own - z) > 0.8 ? z : own) + LIFT;
   };
   /* ---------- Trees near the camera ---------- */
   let [grove, planted, since]: [Grove | undefined, Book | undefined, number] = [undefined, undefined, 0];
@@ -1017,9 +1283,13 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
       }
     },
     ready: (x, y) => squareAt(x, y) !== undefined,
-    at(X, Z) {
-      const h = height(X / M, -Z / M);
+    at(X, Z, near) {
+      const h = height(X / M, -Z / M, near === undefined ? undefined : (near - group.position.y) / M);
       return h === undefined ? undefined : group.position.y + h * M;
+    },
+    level: (z) => group.position.y + z * M,
+    get rises() {
+      return heights_;
     },
     land(x, y) {
       group.position.y = land.at(land.X(x), land.Z(y)) - (height(x, y) ?? 0) * M;
@@ -1028,7 +1298,10 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
     get alone() {
       return veiled === 1;
     },
-    step(s, camera, exposure) {
+    step(s, camera, exposure, truck) {
+      camera.updateMatrixWorld();
+      const eye = at_.set(truck.x, truck.y + 1.8 * M, truck.z).applyMatrix4(camera.matrixWorldInverse);
+      uTruck.value.set(eye.x, eye.y, eye.z, ride.shown > 0 ? truck.y + ABOVE * M : 1e9);
       for (const q of squares.values()) {
         if (typeof q !== "object") continue;
         q.shown = Math.min(1, q.shown + s * 1.4);

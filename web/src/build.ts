@@ -128,7 +128,10 @@ const squares = () => {
     have[at >> 3]! |= 1 << (at & 7);
     emit(`${folder}/${f}`, all[k]!);
   });
-  return { folder, have: Buffer.from(have).toString("base64") };
+  const heights = readFileSync(join(root, "media/rises.bin"));
+  const rises = `/a/rises.${hash(heights)}.bin`;
+  emit(rises, heights);
+  return { folder, have: Buffer.from(have).toString("base64"), rises };
 };
 const stamp = join(TREE_FOLDER, STAMP);
 if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== made()) throw Error("The painted trees in media/trees are not what the code paints now: run `bun run trees`.");
@@ -146,6 +149,15 @@ const found: Found[] = [
   ...verbs.map((v): Found => ["Command", v.name, v.about, needsDisk(v) ? "/terminal/" : `/terminal/#run=${encodeURIComponent(v.examples[0]!.replace(/^fconc ?/, ""))}`]),
   ...refusals.map((r): Found => ["Refusal", `${r.code.slice(-3)} ${r.name}`, r.meaning || "Next: " + r.fix.replaceAll("`", ""), lookup(r.code.slice(-3))]),
 ];
+/** Where the recorded slump tests are, or nothing where none have been run. */
+const recording = () => {
+  const file = join(root, "physics/out/slump.bin");
+  if (!existsSync(file)) return "";
+  const data = readFileSync(file);
+  const path = `/engine/slump.${hash(data)}.bin`;
+  emit(path, data);
+  return path;
+};
 const define = Object.fromEntries(
   Object.entries({
     REFUSALS: later("refusals", refusals.map((r) => [r.code, r.name, r.meaning, r.fix, r.planned ? 1 : 0])),
@@ -156,7 +168,8 @@ const define = Object.fromEntries(
     ENGINE_WASM: wasmPath,
     TREES: pictures(TREE_FOLDER),
     AIR: pictures(AIR_FOLDER),
-    STREETS: names.includes("fleet") ? squares() : { folder: "", have: "" },
+    SLUMPS: recording(),
+    STREETS: names.includes("fleet") ? squares() : { folder: "", have: "", rises: "" },
   }).map(([k, v]) => [k, JSON.stringify(v)]),
 );
 
@@ -219,8 +232,6 @@ const physics = moves
       return path;
     }), mover]
   : [];
-const slump = join(motion, "slump.bin");
-if (existsSync(slump)) emit("/engine/slump.bin", readFileSync(slump));
 const threads = await bundle(["drawer.ts", "grower.ts"], { ENGINE_WORKER: JSON.stringify(worker) }, true);
 const [drawer, grower] = ["drawer", "grower"].map((name) => threads.find((p) => p.includes(`/${name}-`))!);
 const scripts = await bundle(["home.ts", "terminal.ts", "bare.ts"], { ENGINE_WORKER: JSON.stringify(worker), DRAWER: JSON.stringify(drawer), GROWER: JSON.stringify(grower) }, true);

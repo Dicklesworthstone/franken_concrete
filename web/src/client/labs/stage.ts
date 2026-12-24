@@ -126,6 +126,8 @@ export interface Room {
   pick(places: () => THREE.Vector3[], reach: number, choose: (i: number) => void, hover?: (i: number) => void): void;
   /** Sends a model that joins a running scene to the graphics card in pieces. Add it, unseen, before; show it after. */
   prepare(model: THREE.Object3D): Promise<void>;
+  /** Has the shaders and pictures of another scene ready that is about to be drawn into a target of its own. */
+  draft(other: THREE.Scene, eye: THREE.Camera, target: THREE.WebGLRenderTarget): Promise<void>;
   /** The same for a picture that a running scene is about to show. */
   send(picture: THREE.Texture): Promise<void>;
   start(): Promise<void>;
@@ -708,6 +710,19 @@ export function room(stage: Stage, o: RoomOptions): Room {
         scene.remove(model);
         model.visible = visible;
       }
+    },
+    async draft(other, eye, target) {
+      // A shader differs with the target that it draws into.
+      const was = renderer.getRenderTarget();
+      renderer.setRenderTarget(target);
+      const built = renderer.compileAsync(other, eye);
+      renderer.setRenderTarget(was);
+      const mine = turn.then(async () => {
+        await built;
+        await upload(renderer, other);
+      });
+      turn = mine.catch(() => {});
+      await mine;
     },
     async start() {
       await turn;

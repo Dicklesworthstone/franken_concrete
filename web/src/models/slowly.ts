@@ -44,15 +44,15 @@ export const breathe: () => Promise<void> = (() => {
     });
 })();
 
-/** Runs one a few milliseconds at a time, so the page never catches on it. */
+/** Runs one a few milliseconds at a time, so the page never catches on it. Whoever starts it may be drawing, so the first step waits too. */
 export async function slowly<T>(job: Generator<void, T>): Promise<T> {
   for (;;) {
+    await breathe();
     const from = performance.now();
     do {
       const r = job.next();
       if (r.done) return r.value;
     } while (performance.now() - from < 9 && !due());
-    await breathe();
   }
 }
 /** Runs one to its end, for a caller that can't wait. */

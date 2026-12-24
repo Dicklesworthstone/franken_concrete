@@ -24,6 +24,7 @@ import { M, makeLand, photo } from "./fleet-land";
 import { EMPTY, frame, FULL, herd, paving, pools, route, slabOf, smallMixer, stamps, trails, YARD, yard } from "./fleet-marks";
 import { along, fromGate, meets, shortest, unpack, way, type Tree, type Way } from "./fleet-net";
 import { gatesOf, parked, type Rail, rail, ridden, type Ridden, setBack, standing } from "./fleet-rail";
+import { climbs } from "./fleet-rise";
 import { type Lot, makeRide, type Ride } from "./fleet-ride";
 import { type Around, KINDS, makeRound } from "./fleet-round";
 import { CHUTE_AT, type SiteWorks, siteInSteps, TRUCK_AT } from "./fleet-site";
@@ -152,9 +153,10 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   let around: Around | undefined;
   /** What a truck that the camera rides along with has round it. */
   let ride: Ride | undefined;
-  const ground = (x: number, z: number) => {
+  /** The ground there, or the road nearest to the height `near` where one crosses another. */
+  const ground = (x: number, z: number, near?: number) => {
     const map = (around && land.shown > 0 ? around.at(x, z) : undefined) ?? land.at(x, z);
-    const own = ride?.shown ? ride.at(x, z) : undefined;
+    const own = ride?.shown ? ride.at(x, z, near) : undefined;
     return own === undefined ? map : mix(map, own, smooth(ride!.shown));
   };
   const tops = plants.map((p) => p.y);
@@ -232,7 +234,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const [rolled, spare] = [parked(), parked()];
   const onRail = (m: Ridden, out: Pose) => {
     [out.x, out.z, out.dx, out.dz, out.k] = [land.X(m.x), land.Z(m.y), m.dx, -m.dy, size.truck];
-    out.y = ground(out.x, out.z);
+    out.y = ground(out.x, out.z, ride && !Number.isNaN(m.z) ? ride.level(m.z) : undefined);
     return out;
   };
   /** The same drive at true size: in its lane, round the corners, and backwards into the lot at its end. */
@@ -241,6 +243,10 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const name = `${s.phase} ${s.plant} ${s.order}`;
     let own = rails.get(name);
     if (!own) rails.set(name, (own = rail(wayOf(s.plant, s.order), lots[s.order]!.gate, home)));
+    if (!own.z && ride?.rises.size) {
+      const { roads } = wayOf(s.plant, s.order);
+      own.z = climbs(own.at, home ? [...roads].reverse() : roads, net, ride.rises);
+    }
     const rear = home || !after ? 0 : Math.min(0.2, 30 / (s.to - s.from));
     const run = share / (1 - rear);
     if (run >= 1) {
@@ -373,7 +379,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const stood = (p: Pose, onRoads: boolean) => {
     const u = p.k * M;
     const half = 3.2 * u;
-    const rise = onRoads ? (ground(p.x + p.dx * half, p.z + p.dz * half) - ground(p.x - p.dx * half, p.z - p.dz * half)) / (2 * half) : 0;
+    const rise = onRoads ? (ground(p.x + p.dx * half, p.z + p.dz * half, p.y) - ground(p.x - p.dx * half, p.z - p.dz * half, p.y)) / (2 * half) : 0;
     forward.set(p.dx, rise, p.dz).normalize();
     side.set(p.dz, 0, -p.dx);
     up.crossVectors(forward, side);
@@ -661,7 +667,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   };
   /* ---------- Round a plant ---------- */
   let book: Promise<Book> | undefined;
-  const pictured = () => (book ??= pictureBook(r.renderer, KINDS, light ? 64 : 128, () => new Promise((go) => setTimeout(go, 0))));
+  const pictured = () => (book ??= pictureBook(r.renderer, KINDS, light ? 64 : 128, r.draft));
   /** What stands round each plant that somebody has been to. It is fetched when they go there, and grows out of the map. */
   const rounds = new Map<number, Promise<{ picture: THREE.Texture; round: Around; forest?: Forest }>>();
   const survey = async (i: number) => {
@@ -769,7 +775,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const stays = on && !r.still && landed && riding !== subject && Math.hypot(r.camera.position.x - before.x, r.camera.position.z - before.z) < 1.4 && drawnAt < TRUE.truck;
     if (!stays) ride.shown = clamp(ride.shown + (on && riding === subject && landed && drawnAt < 8 ? (r.still ? 1 : s * 1.6) : -(s * 3 + (r.still ? 1 : 0))));
     back(ride.shown > 0 || truth === 1);
-    ride.step(r.still ? 1 : s, r.camera, 1.12);
+    ride.step(r.still ? 1 : s, r.camera, 1.12, p);
     land.group.visible = !ride.alone;
   };
   /** The site that the truck works at, and how far the camera has turned to it, 0 to 1. */

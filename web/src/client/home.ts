@@ -6,7 +6,7 @@ import { chrome } from "./chrome";
 import { start } from "./figure";
 import { startMachine } from "./machine";
 import { morning } from "./morning";
-import { field, fields } from "./later";
+import { field, fields, LATE } from "./later";
 import { comeBack } from "./place";
 import { sure } from "./sure";
 
@@ -20,7 +20,7 @@ if (!comeBack() && opening) {
   const target = document.getElementById(opening);
   if (target) {
     // What the reader is about to see is whole from its first moment.
-    for (const s of [...document.querySelectorAll(".sec")].filter((s) => s.contains(target) || target.contains(s) || target.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING).slice(0, 2)) fields(s);
+    for (const s of [...document.querySelectorAll(LATE)].filter((s) => s.contains(target) || target.contains(s) || target.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING).slice(0, 2)) fields(s);
     if (!named) history.scrollRestoration = "manual";
     const pin = () => target.scrollIntoView({ block: "start", behavior: "instant" });
     const grown = new ResizeObserver(pin);

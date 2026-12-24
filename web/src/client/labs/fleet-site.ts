@@ -11,8 +11,8 @@ import * as THREE from "three";
 import type { Stand } from "../../models/building-size";
 import { alu, timber } from "../../models/building-forms";
 import { box, cyl, mats, node, paint, rng, v3 } from "../../models/kit";
-import { HOSE_RADIUS, linePump, OUTLET } from "../../models/line-pump";
-import { NEAR, weld } from "../../models/pump-parts";
+import { HOSE_RADIUS, linePumpInSteps, OUTLET } from "../../models/line-pump";
+import { NEAR, welding } from "../../models/pump-parts";
 import { type Crew, crewInSteps } from "../../models/standing-crew";
 import { NOISE } from "./fleet-walls";
 import { clamp, mix, smooth } from "./stage";
@@ -183,7 +183,7 @@ export function* siteInSteps(light: boolean): Generator<void, SiteWorks> {
   const concrete = hold(cast, wet);
   concrete.castShadow = false;
 
-  const { group: pump, fill } = linePump(light ? { ...NEAR, seg: (n) => Math.max(5, Math.round(n * 0.3)) } : NEAR);
+  const { group: pump, fill } = yield* linePumpInSteps(light ? { ...NEAR, seg: (n) => Math.max(5, Math.round(n * 0.3)) } : NEAR);
   group.add(pump);
   yield;
   /** What else stands about: a bin to wash out into, lumber, and the toilet that every site has. */
@@ -199,9 +199,10 @@ export function* siteInSteps(light: boolean): Generator<void, SiteWorks> {
     }
     box(g, steel, 2.44, 0.04, 2.16, -6, 0.07, WASH_AT, { r: 0 });
     box(g, paint("#8f8c84", { rough: 0.7, coat: 0 }), 2.4, 0.3, 2.14, -6, 0.22, WASH_AT, { r: 0 });
-    about.add(weld(NEAR, g, { mudTop: 0.5, mudBottom: 0, mud: 0.5, dust: 0.5 }));
+    about.add(yield* welding(NEAR, g, { mudTop: 0.5, mudBottom: 0, mud: 0.5, dust: 0.5 }));
   }
   {
+    yield;
     // Beside the slab, from its edge on: the toilet, with a door in a frame, a vent and a white roof.
     const g = new THREE.Group();
     const [green, white] = [paint("#2f7d5b", { rough: 0.55, coat: 0.2 }), paint("#e2e3df", { rough: 0.5, coat: 0.3 })];
@@ -218,7 +219,7 @@ export function* siteInSteps(light: boolean): Generator<void, SiteWorks> {
     for (const k of [0, 1]) cyl(g, mats.black(), 0.13, 2.1, 5.3 + k * 0.28, 0.13, -3.9 + k * 0.1, { axis: "z", seg: 14 });
     // A spare float lies on the pile.
     box(g, alu(), 0.2, 0.025, 1.22, 4.05, 0.33, -3.4, { ry: 0.3, r: 0 });
-    stores.add(weld(NEAR, g, { mudTop: 0.5, mudBottom: 0, mud: 0.5, dust: 0.5 }));
+    stores.add(yield* welding(NEAR, g, { mudTop: 0.5, mudBottom: 0, mud: 0.5, dust: 0.5 }));
   }
   yield;
   const pipeline = hose(mats.black(), HOSE_RADIUS, light ? 60 : 130, light ? 5 : 9);

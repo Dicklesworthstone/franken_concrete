@@ -26,8 +26,8 @@ export interface Net {
 }
 export const back = (n: number) => (n & 1 ? -(n + 1) / 2 : n / 2);
 
-export function* numbers(text: string): Generator<number, void> {
-  const data = bytes(text);
+export function* numbers(from: string | Uint8Array): Generator<number, void> {
+  const data = typeof from === "string" ? bytes(from) : from;
   for (let i = 0; i < data.length; ) {
     let [n, power] = [0, 1];
     for (;;) {
@@ -160,6 +160,8 @@ export interface Way {
   t: Float32Array;
   /** The kind of street that leads to each bend, as in `Net.kind`. */
   kind: Uint8Array;
+  /** The streets that it takes, in their order from the plant. */
+  roads: readonly number[];
   /** Metres. */
   long: number;
 }
@@ -202,7 +204,7 @@ export function way(net: Net, tree: Tree, plant: Door, site: Door): Way {
   }
   time += site[1] / SPEED[3]!;
   step(site[2], site[3], time);
-  return { x: Float32Array.from(x), y: Float32Array.from(y), t: Float32Array.from(t, (v) => v / time), kind: Uint8Array.from(kind), long: plant[1] + tree.far[site[0]]! + site[1] };
+  return { x: Float32Array.from(x), y: Float32Array.from(y), t: Float32Array.from(t, (v) => v / time), kind: Uint8Array.from(kind), roads: streets.map(([i]) => i), long: plant[1] + tree.far[site[0]]! + site[1] };
 }
 
 /**
@@ -252,7 +254,7 @@ export function fromGate(w: Way, out: [x: number, y: number][]): Way {
     t.push(w.t[i]!);
     kind.push(w.kind[i]!);
   }
-  return { x: Float32Array.from(x), y: Float32Array.from(y), t: Float32Array.from(t), kind: Uint8Array.from(kind), long: w.long };
+  return { x: Float32Array.from(x), y: Float32Array.from(y), t: Float32Array.from(t), kind: Uint8Array.from(kind), roads: w.roads, long: w.long };
 }
 
 /** Where a drive has got to after a share of its time, and which way it heads, as metres and a unit step. */

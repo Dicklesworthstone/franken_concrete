@@ -18,10 +18,11 @@ import { slowly } from "../../models/slowly";
 import { makeStanding } from "../../models/standing";
 import { makeForest, prepareTrees, type Species } from "../../models/trees";
 import { ask } from "../engine";
-import { page } from "../page";
 import { RECORDED, slumps, type SlumpRun } from "../physics";
 import { BAY, bayInSteps, PLACES } from "./breaks-bay";
 import { breathe, clamp, mix, type Lab, type Look, type Pin, room, smooth, V, type Stage } from "./stage";
+
+declare const SLUMPS: string;
 
 /** The sun comes in at the door, from the east and a little south. */
 const MORNING: Weather = { ...CLEAR, elevation: 29, azimuth: 98, sun: 5.2, exposure: 0.62 };
@@ -454,8 +455,8 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   // The scene fades in over a picture of this moment, which holds until that is done.
   since = -1.2;
   void judge();
-  if (page.physics)
-    slumps("/engine/slump.bin")
+  if (SLUMPS)
+    slumps(SLUMPS)
       .then((found) => {
         runs = found;
         void lay();

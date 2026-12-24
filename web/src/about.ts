@@ -10,6 +10,7 @@ export const ABOUT: Record<string, string> = {
   "load check": "Check a load’s age and drum turns against the limits printed on its ticket.",
   "load limits": "Check one truck against every axle, bridge, posted, permit and drum limit in a single call.",
   "load adjust": "Follow every gallon added on site, and see how much more the order allows.",
+  "load tickets": "Get the delivery ticket of every load, worked out from what happened to it: exact mix, weights, age and time left to pour.",
   "load returns": "Track concrete that comes back: which truck has it, what it’s worth and where it may go.",
   "driver clocks": "Lay a planned shift over a driver’s log and find the minute it breaks a federal limit.",
   "batch water": "Follow the water from wet sand to drum to slump, and get the real water-cement ratio.",
