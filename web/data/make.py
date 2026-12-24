@@ -4,8 +4,11 @@
 
 CACHE is any folder outside the repository. Each source is downloaded into its own folder there, once. Everything else
 comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, tape.json, san-antonio.json
-and round-0.json to round-6.json next to this file. `src/records.ts` lists the sources. Nothing here is estimated: every number is
-copied, converted or added up from the record it names.
+and round-0.json to round-6.json next to this file, and the photographs and squares of San Antonio in ../media. `src/records.ts`
+lists the sources. Every number is copied, converted, measured or added up from the record it names. Trees along the streets of San
+Antonio are found in the photographs, and the width of a crown there is judged from the green round its middle.
+
+Names of steps after CACHE run only those: pittsburgh, country, tape, san-antonio, rounds, drives.
 """
 
 import base64, collections, concurrent.futures, functools, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
