@@ -235,8 +235,8 @@ test.skipIf(!knows.has("gym play"))("the day in San Antonio keeps the engine’s
       taken.forEach(([from], i) => i && expect(from, name).toBeGreaterThanOrEqual(taken[i - 1]![1]));
     }
   }
-  expect(earned.rolling).toBeGreaterThan(earned.nearest);
-  expect(await opens(fleet)).toContain(`Looking ahead earns $${Math.round(earned.rolling - earned.nearest).toLocaleString("en-US")} more on this day.`);
+  expect(earned.punctual).toBeGreaterThan(earned.nearest);
+  expect(await opens(fleet)).toContain(`Looking ahead earns $${Math.round(earned.punctual - earned.nearest).toLocaleString("en-US")} more on this day.`);
 }, 60_000);
 
 test("trucks in the opening keep to its roads, never jump, and don’t share a parking spot", () => {

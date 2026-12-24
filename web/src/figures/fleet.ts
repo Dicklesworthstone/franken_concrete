@@ -38,7 +38,7 @@ const sum = (day: Fleet): Rival => {
   const { total, waited, joints } = books(day);
   return { curve: curveOf(day), total, waited, joints, end: ends(day) };
 };
-const other = (by: Dispatcher): Dispatcher => (by === "rolling" ? "nearest" : "rolling");
+const other = (by: Dispatcher): Dispatcher => (by === "punctual" ? "nearest" : "punctual");
 const args = (day: number, by: Dispatcher) => ["gym", "play", "--seed", String(day), "--dispatcher", by, "--ground", "san-antonio"];
 
 /** Both plays of the days that were asked for last. */
@@ -49,20 +49,20 @@ const hours = (seconds: number) => `${fmt(seconds / 3600, 1)} h`;
 export default figure<State, Data>({
   needs: "gym play",
   crew: true,
-  state: { day: 3, by: "rolling", look: "city", pick: "", at: 585, play: true },
+  state: { day: 3, by: "punctual", look: "city", pick: "", at: 585, play: true },
   async run(ask, s) {
     let both = played.get(s.day);
     if (!both) {
       const crew = ask.crew?.length ? ask.crew : [ask];
-      const [rolling, nearest] = await Promise.all((["rolling", "nearest"] as const).map(async (by, i) => read((await crew[i % crew.length]!(args(s.day, by))).data)));
+      const [punctual, nearest] = await Promise.all((["punctual", "nearest"] as const).map(async (by, i) => read((await crew[i % crew.length]!(args(s.day, by))).data)));
       if (played.size > 7) played.delete(played.keys().next().value!);
-      played.set(s.day, (both = { rolling: rolling!, nearest: nearest! }));
+      played.set(s.day, (both = { punctual: punctual!, nearest: nearest! }));
     }
     return { day: both[s.by], rival: sum(both[other(s.by)]) };
   },
   say(s, { day, rival }) {
     const mine = sum(day);
-    const [ahead, near] = s.by === "rolling" ? [mine, rival] : [rival, mine];
+    const [ahead, near] = s.by === "punctual" ? [mine, rival] : [rival, mine];
     const more = (ahead.total - near.total) / 100;
     const joints = (n: number) => (n ? `${n} cold joint${n === 1 ? "" : "s"}` : "no cold joints");
     return `<b>${more >= 0 ? `Looking ahead earns ${usd(more)} more on this day` : `On this day the nearest truck earns ${usd(-more)} more`}.</b> The orders, the trucks and the traffic are the same. Crews wait ${fmt(ahead.waited / 3600, 1)} hours in all, with ${joints(ahead.joints)}. Sending the nearest truck leaves them waiting ${fmt(near.waited / 3600, 1)} hours, with ${joints(near.joints)}.`;

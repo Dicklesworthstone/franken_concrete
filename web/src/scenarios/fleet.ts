@@ -18,7 +18,7 @@ export interface Fleet {
   stops: [plant: number, from: number, to: number][];
   trips: number[][];
 }
-export const DISPATCHERS = { nearest: "Nearest truck", rolling: "Looks ahead" } as const;
+export const DISPATCHERS = { nearest: "Nearest truck", punctual: "Looks ahead" } as const;
 export type Dispatcher = keyof typeof DISPATCHERS;
 
 /** Reads the answer of `gym play`. */
