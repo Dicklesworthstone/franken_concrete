@@ -129,13 +129,13 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     return { at: V(n ? 0 : -0.4, n ? 4.6 : 2.5, -1.4), distance: n ? 34 : 25, turn: -43, rise: 4.5 };
   };
   /** The square the shadows are drawn for goes along with the camera. */
-  const boxes: Record<View, readonly [x: number, y: number, z: number, half: number]> = { work: [-3, 3, -13, 30], drum: [0, 2, -1, 6], gears: [0, 2, 0, 4], road: [2, 2, 2, 17] };
+  const boxes: Record<View, readonly [x: number, y: number, z: number, half: number]> = { work: [-3, 3, -13, 30], drum: [0, 2, -1, 6], gears: [0, 2, 0, 4], road: [2, 2, -7, 28] };
   const [boxed, box]: [number[], [number, number, number, number]] = [[...boxes.work], [...boxes.work]];
   let cast = false;
   const shade = () => {
     const k = r.gliding();
     for (let i = 0; i < 4; i++) box[i] = mix(boxed[i]!, boxes[shown ?? "work"][i]!, k);
-    air.shadowAt(...box);
+    air.shadowAt(...box, 0, 0.1);
     shadow.needsUpdate = true;
     cast = k === 1;
   };

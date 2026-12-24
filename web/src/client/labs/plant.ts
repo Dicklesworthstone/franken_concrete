@@ -148,14 +148,14 @@ export default async function (stage: Stage, _choose: (values: Record<string, un
     if (view === "truck") return { at: V(0, 3.5, 0.6), distance: n ? 11.5 : 8.2, turn: n ? 114 : 112, rise: 5 };
     return n ? { at: V(-4.5, 5.5, 3), distance: 78, turn: 30, rise: 9 } : { at: V(-5.5, 5.2, 4), distance: 56, turn: 27, rise: 7.5 };
   };
-  const squares: Record<View, readonly [x: number, y: number, z: number, half: number]> = { yard: [-6, 4, 2, 62], scales: [-7, 4, 0, 22], truck: [0, 3, 1, 12] };
+  const squares: Record<View, readonly [x: number, y: number, z: number, half: number]> = { yard: [-6, 4, -12, 80], scales: [-7, 4, 0, 22], truck: [0, 3, 1, 12] };
   const [square, left]: [number[], number[]] = [[...squares.yard], [...squares.yard]];
   let going = true;
   /** The square the shadows are drawn for goes along with the camera. */
   const shade = () => {
     const k = r.gliding();
     for (let i = 0; i < 4; i++) square[i] = mix(left[i]!, squares[view][i]!, k);
-    air.shadowAt(square[0]!, square[1]!, square[2]!, square[3]!);
+    air.shadowAt(square[0]!, square[1]!, square[2]!, square[3]!, 0, 0.1);
     going = k < 1;
   };
 
