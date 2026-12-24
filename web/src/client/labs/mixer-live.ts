@@ -163,10 +163,31 @@ export interface Tumbling {
   readonly turn: number;
   readonly since: number;
   readonly now?: DrumGauges;
+  /** How far to the left the whole load hangs, m: what rocks the truck. */
+  readonly hangs: number;
   want(volume: number, slump: number, rpm: number): void;
   step(seconds: number): void;
   run(on: boolean): void;
   free(): void;
+}
+
+/**
+ * How far off centre the whole load hangs, from how far the cut's load hung at each point of the drum's last turn. A fin
+ * winds 3.25 times round from the head to the mouth, so what the cut goes through in one turn lies side by side along the
+ * drum at any moment. All of the load swinging as the cut does would rock the truck far too hard.
+ */
+export function lastTurn() {
+  const hung: number[] = [];
+  return {
+    put(turn: number, offset: number) {
+      hung[Math.floor((wrap(turn, 2 * HALF) / (2 * HALF)) * 48)] = offset;
+    },
+    mean() {
+      let [sum, n] = [0, 0];
+      hung.forEach((m) => ([sum, n] = [sum + m, n + 1]));
+      return n && sum / n;
+    },
+  };
 }
 
 /** `cells` across the drum to start with. A device that falls behind the clock gets fewer. */
@@ -178,6 +199,7 @@ export function tumbling(cells: number): Tumbling {
   let [volume, turn, since, late, slow] = [0, 0, 0, 0, 0];
   let on = true;
   let rest: Filled | undefined;
+  const hung = lastTurn();
   const begin = () => {
     next?.free();
     [next, melted] = [undefined, 0];
@@ -252,6 +274,9 @@ export function tumbling(cells: number): Tumbling {
     get now() {
       return live && lead().now;
     },
+    get hangs() {
+      return hung.mean();
+    },
     want(v, slump, rpm) {
       const [first, new_] = [!asked.volume, v !== asked.volume || slump !== asked.slump];
       if (v !== asked.volume) since = 0;
@@ -276,6 +301,8 @@ export function tumbling(cells: number): Tumbling {
       const by = lead().turned;
       turn += by;
       since += by;
+      const { now } = lead();
+      if (now) hung.put(turn, now.offset);
       if (next && melted >= 1) {
         live!.free();
         [live, next, melted] = [next, undefined, 0];

@@ -103,7 +103,7 @@ export default machine<State, Now>({
       return s.slump <= 3
         ? `<b>A ${s.slump}-inch slump climbs high.</b> The rising wall and the fins carry the stiff concrete up, and it breaks back over itself.`
         : s.slump >= 6
-          ? `<b>A ${s.slump}-inch slump lies low.</b> The fins push through it, and it runs back almost as fast as they lift it.`
+          ? `<b>${s.slump === 8 ? "An" : "A"} ${s.slump}-inch slump lies low.</b> The fins push through it, and it runs back almost as fast as they lift it.`
           : `<b>Every turn folds the load twice.</b> Two fins lift the concrete up one side, and it slides back down over what follows.`;
     if (s.view === "gears") return `<b>${fmt(SPEEDS[0]!)} turns of the motor for one of the drum.</b> Three sets of planets, one behind the other, trade speed for torque.`;
     if (s.view === "road") {

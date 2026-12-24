@@ -68,7 +68,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   /** Turn of the drum as drawn, how far it is sawn open, and the lamps. */
   let [turn, open, lit, glow] = [0, 0, 0, 0];
   const speed = () => (state.view === "road" ? state.mph * MPH : 0);
-  const orders = () => drive(speed(), drum.volume, drum.now?.offset ?? 0, state.third);
+  const orders = () => drive(speed(), drum.volume, drum.hangs, state.third);
   const usual = standing(state.yards, state.third);
   let [peak, held] = [usual[2], 0];
 

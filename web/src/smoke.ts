@@ -120,8 +120,19 @@ async function work(page: Page, name: string, id: string) {
   }
   const never = (await controls()).filter((c) => !worked.has(c.at));
   expect(!never.length, `${name} ${id}: controls that no view shows: ${never.map((c) => c.at).join(", ")}`);
-  // With everything turned up, a simulation that cannot go on needs some seconds to find out.
-  if (moving.includes(id)) await page.waitForTimeout(8000);
+  // A simulation that cannot go on needs some seconds to find out: a truck once took fifteen to reach the corner that tipped it.
+  if (moving.includes(id)) {
+    const { view, ...sliders } = HARDEST[id]!;
+    await fig.locator(`button[data-key=view][data-value=${view}]`).click();
+    for (const [key, end] of Object.entries(sliders))
+      await fig.locator(`input[data-key=${key}]`).evaluate((el, at) => {
+        const range = el as HTMLInputElement;
+        range.value = at === "max" ? range.max : range.min;
+        range.dispatchEvent(new Event("input", { bubbles: true }));
+      }, end);
+    await page.waitForTimeout(20_000);
+    await settle("its hardest work");
+  }
   // A machine draws by itself and asks the engine from its stage.
   if (MACHINES.includes(id)) return;
   expect(/ran here in/.test((await fig.locator("[data-exit]").textContent()) ?? ""), `${name} ${id}: the engine never ran in the page`);
@@ -131,8 +142,15 @@ const front = await fetch(`${base}/`).then((r) => r.text());
 /** The two that wait for the compiled engine to know their command. */
 const LATER = ["fleet", "haul"].filter((id) => front.includes(`id="fig-${id}"`));
 const FIGURES = ["rescue", "bridges", "cubic", "country", ...LATER, "tape", "repair", "day", "bridge", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
-/** The scenes that need the physics module, which a build without it leaves out. */
-const MOVING = ["crossing", "mixer", "plant", "pour", "kiln"];
+/** The scenes that need the physics module, which a build without it leaves out, and what asks the most of each. */
+const HARDEST: Record<string, { view: string; [slider: string]: string }> = {
+  crossing: { view: "bridge", yards: "max", mph: "max" },
+  mixer: { view: "drum", yards: "max", slump: "min", rpm: "max" },
+  plant: { view: "truck", yards: "max", moisture: "max" },
+  pour: { view: "deck", strokes: "max", poured: "min", slump: "min", wind: "max" },
+  kiln: { view: "nodules", rpm: "max", fill: "max" },
+};
+const MOVING = Object.keys(HARDEST);
 const moving = MOVING.filter((id) => front.includes(`id="fig-${id}"`));
 if (moving.length < MOVING.length) notes.push(`Not on this page, for want of the physics module: ${MOVING.filter((id) => !moving.includes(id)).join(", ")}`);
 expect(!moving.length || moving.length === MOVING.length, `the page has only some of the moving scenes: ${moving.join(", ")}`);

@@ -77,6 +77,8 @@ const lifting = (s: State, lean: number) => {
 };
 /** Share of its full pace at which the cooler's grate runs, to keep its layer as deep as it is. */
 export const pace = (s: Pick<State, "rpm" | "fill">) => output(s) / KILN.tonnesPerDay;
+/** Minutes that the clinker rides on the grate. */
+const cooling = (s: State) => (COOLER.to - COOLER.inlet) / (LAYER_SPEED * pace(s)) / 60;
 
 const F = (c: number) => (c * 9) / 5 + 32;
 const deg = (c: number | undefined) => (c === undefined ? undefined : `${fmt(Math.round(F(c)))} °F`);
@@ -110,7 +112,7 @@ export default machine<State, Now>({
     if (s.view === "line") return `<b>${made} tons of clinker a day.</b> Raw meal drops through the tower, burns in the kiln and cools on the grate. Grind the clinker with gypsum and it is cement.`;
     if (s.view === "nodules") return `<b>Every nodule gets its turn under the flame.</b> The shell carries the bed up the far side, and the nodules tumble back down its face.`;
     if (s.view === "drive") return `<b>One motor turns the whole kiln.</b> A 21-tooth pinion drives the 172-tooth girth gear, and three steel tyres carry the weight on rollers.`;
-    if (s.view === "cooler") return `<b>From ${deg(bedC(0))} to warm in half an hour.</b> Every second row of the grate pushes the clinker on, and fans blow air up through it. That air goes back into the kiln hot.`;
+    if (s.view === "cooler") return `<b>From ${deg(bedC(0))} to warm in ${cooling(s) < 100 ? `${fmt(cooling(s))} minutes` : `${fmt(cooling(s) / 60)} hours`}.</b> Every second row of the grate pushes the clinker on, and fans blow air up through it. That air goes back into the kiln hot.`;
     const share = s.at / FEET;
     const done = alite(share);
     const [here, there] =
@@ -157,7 +159,7 @@ export default machine<State, Now>({
       const layer = LAYER_SPEED * pace(s);
       return `${headline((COOLER.strokesPerMinute * pace(s)).toFixed(1), "strokes a minute,<br>5 inches each")}${gauges([
         { name: "Clinker moves", value: `${fmt((layer * 60) / FOOT, 1)} ft/min` },
-        { name: "On the grate for", value: `${fmt((COOLER.to - COOLER.inlet) / layer / 60)} min` },
+        { name: "On the grate for", value: cooling(s) < 100 ? `${fmt(cooling(s))} min` : `${fmt(cooling(s) / 60, 1)} h` },
         { name: "Layer", value: `${fmt(COOLER.bed / 0.0254)} in deep` },
         { name: "Grate", value: `${fmt(COOLER_AREA / FOOT ** 2)} sq ft` },
         { name: "First fan blows at", value: `${fmt(COOLER.mbar[0] * 0.401463)} in of water` },

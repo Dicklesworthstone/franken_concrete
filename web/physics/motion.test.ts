@@ -6,6 +6,8 @@ import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { AXLES, type Axle, axlesOf, boomSpec, mix, mixerCut, open, type Order, packSlumps, type Physics, Playback, type Report, runPose, slumpAt, unpackSlumps } from "../src/client/physics";
+import { drive, lastTurn } from "../src/client/labs/mixer-live";
+import { INCH, YARD3 } from "../src/machines/mixer";
 import { arrays, NAMED, type Plane, planesOf, Solver } from "../src/models/bridge";
 import { bending } from "../src/models/bridge-plane";
 import { SPAN, trussLine } from "../src/models/bridge-smithfield";
@@ -94,6 +96,27 @@ describe.skipIf(!built)("the engine in WebAssembly", () => {
     expect(flows.some((v) => v !== 0)).toBe(true);
     expect(fills.every((f, i) => f > 0 || (flows[2 * i] === 0 && flows[2 * i + 1] === 0))).toBe(true);
     drum.free();
+  }, 120_000);
+
+  test("the stiffest full load in the fastest drum leaves the truck on its wheels", async () => {
+    const drum = (await engine).drum(mixerCut(2 * INCH * 1000, 11 * YARD3, 28));
+    drum.turn(18);
+    const whole = lastTurn();
+    const stand = { ...drive(0, 11 * YARD3, 0, true), braking: 1 };
+    const truck = (await engine).truck({ roughness: 0, seed: 5 }, stand);
+    let [turned, leans, cut] = [0, 0, 0];
+    // The cut's own offset swings once in a turn, close to the truck's own rhythm, and is not what the whole load does.
+    for (let i = 0; i < 15 * 30; i++) {
+      const d = drum.step(1 / 30);
+      turned += d.speed / 30;
+      whole.put(turned, d.offset);
+      cut = Math.max(cut, d.offset);
+      leans = Math.max(leans, Math.abs(truck.step(1 / 30, { ...stand, loadX: whole.mean() }).roll));
+    }
+    console.log(`the cut swings ${cut.toFixed(2)} m out, the load hangs ${whole.mean().toFixed(2)} m out, and the truck leans by up to ${((leans * 180) / Math.PI).toFixed(1)} degrees`);
+    expect(leans).toBeLessThan((6 * Math.PI) / 180);
+    drum.free();
+    truck.free();
   }, 120_000);
 
   test("every named bridge answers a standing truck as the drawing's own solver does", async () => {
