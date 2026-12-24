@@ -16,7 +16,6 @@ and never the nearest thing it did test. `day.py` says when things happen; nothi
 Whole numbers only: seconds, thousandths of a pound, of a °F, of a drum turn and of a pascal, and slump in micrometres.
 """
 
-import multiprocessing
 import pathlib
 import sys
 
@@ -222,8 +221,8 @@ def main(args):
     args = args[tests:]
     if args[0] == "digests":
         seeds = range(int(args[1]), int(args[1]) + int(args[2]))
-        with multiprocessing.Pool(4) as pool:
-            for text in pool.map(one_day, [(s, name, args[3:], tests) for s in seeds for name in world.POLICIES]):
+        with world.pool(4) as workers:
+            for text in workers.map(one_day, [(s, name, args[3:], tests) for s in seeds for name in world.POLICIES]):
                 print(text)
         return
     seed, name = int(args[1]), args[2] if len(args) > 2 and "=" not in args[2] else "rolling"

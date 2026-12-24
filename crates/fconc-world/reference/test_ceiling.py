@@ -4,7 +4,6 @@
     python3 -I test_ceiling.py
 """
 
-import multiprocessing
 import pathlib
 import random
 import sys
@@ -102,8 +101,8 @@ def never_waits(volume, site, seed):
 
 class EveryDay(unittest.TestCase):
     def test_no_dispatcher_ends_a_day_above_the_ceiling(self):
-        with multiprocessing.get_context("fork").Pool(3) as pool:
-            days = pool.map(room, DAYS, chunksize=1)
+        with world.pool(3, "fork") as workers:
+            days = workers.map(room, DAYS, chunksize=1)
         self.assertGreaterEqual(min(left for day in days for left, _, _ in day), 0)
         self.assertGreater(sum(refused for day in days for _, refused, _ in day), 100)
         self.assertGreater(sum(part for day in days for _, _, part in day), 50)

@@ -4,7 +4,6 @@
     python3 -I test_alarm.py
 """
 
-import multiprocessing
 import pathlib
 import sys
 import unittest
@@ -69,8 +68,8 @@ def played(seed):
 class SixDays(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        with multiprocessing.get_context("fork").Pool(3) as pool:
-            cls.days = pool.map(played, DAYS, chunksize=1)
+        with world.pool(3, "fork") as workers:
+            cls.days = workers.map(played, DAYS, chunksize=1)
 
     def highest(self, name):
         alarm, top = model.Alarm(), 0

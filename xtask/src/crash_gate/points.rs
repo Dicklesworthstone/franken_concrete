@@ -50,6 +50,8 @@ pub const RECOVERY_NEEDS: [&str; 4] = ["CopySynced", "ReceiptSynced", "ArchiveDi
 const STREAM: Stream = Stream { world: WorldKind::Sim, segment: SEGMENT };
 /// How long a stopped writer waits to be killed, and its parent for it.
 const PATIENCE: Duration = Duration::from_secs(120);
+/// More bytes than all the stores that stand in the memory folder at one time.
+const ROOM: usize = 1 << 26;
 /// The most states tried after one step. Where there are more, this many are drawn, and two of them are fixed: only what
 /// was flushed, and all that was written.
 const STATES: usize = 512;
@@ -119,12 +121,19 @@ fn place(steps: &[Boundary], step: Boundary) -> usize {
     steps.iter().position(|other| *other == step).unwrap_or(usize::MAX)
 }
 
-/// A folder in memory where the system has one. Neither leg depends on what a real flush does.
+/// A folder in memory where the system has one with room in it. Neither leg depends on what a real flush does.
+///
+/// A worker's memory folder can be over its quota. Then a folder can still be made there, and writing to it fails.
 fn in_memory() -> Result<Scratch, String> {
     static NEXT: AtomicU32 = AtomicU32::new(0);
     let name = format!("fconc-gate-crash-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed));
     let path = Path::new("/dev/shm").join(name);
-    if fs::create_dir(&path).is_ok() { Ok(Scratch(path)) } else { Scratch::new() }
+    if fs::create_dir(&path).is_err() {
+        return Scratch::new();
+    }
+    let (memory, trial) = (Scratch(path.clone()), path.join("trial"));
+    let room = fs::write(&trial, vec![1_u8; ROOM]).is_ok() && fs::remove_file(&trial).is_ok();
+    if room { Ok(memory) } else { Scratch::new() }
 }
 
 /// Classifies what an interruption left, recovers it and opens it again. Returns whether the append after `before`

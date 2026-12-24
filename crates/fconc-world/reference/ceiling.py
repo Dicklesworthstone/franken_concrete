@@ -21,7 +21,6 @@ is at most `ceiling` on every day, for every dispatcher:
 So the mean profit of an honest dispatcher is at most the mean ceiling. The ceiling need not be reachable.
 """
 
-import multiprocessing
 import pathlib
 import sys
 
@@ -105,8 +104,8 @@ def one(seed):
 
 def main(args):
     first, count = int(args[1]), int(args[2])
-    with multiprocessing.Pool(3) as pool:
-        for row in pool.imap(one, range(first, first + count)):
+    with world.pool(3) as workers:
+        for row in workers.imap(one, range(first, first + count)):
             print(row, flush=True)
 
 

@@ -23,7 +23,6 @@ in which their times began, and no bet looks at anything later. Rounding only ev
 fast. The alarm sees foresight that shows in the timing of loads. It does not see one that is used in another way.
 """
 
-import multiprocessing
 import pathlib
 import sys
 
@@ -150,8 +149,8 @@ def one(seed):
 def main(args):
     first, count = int(args[1]), int(args[2])
     alarms = [Alarm() for _ in world.POLICIES]
-    with multiprocessing.Pool(3) as pool:
-        for seed, days in pool.imap(one, range(first, first + count)):
+    with world.pool(3) as workers:
+        for seed, days in workers.imap(one, range(first, first + count)):
             for alarm, rows in zip(alarms, days):
                 for row in rows:
                     alarm.bet(*row)

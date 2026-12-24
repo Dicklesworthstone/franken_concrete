@@ -320,7 +320,12 @@ class Worker:
         memory = pathlib.Path("/dev/shm")
         try:  # the tests wait for the disk most of the time, so give them memory
             self.temp = tempfile.mkdtemp(prefix="fconc-one-point-", dir=memory if memory.is_dir() else None)
+            trial = pathlib.Path(self.temp, "trial")
+            trial.write_bytes(bytes(1 << 26))  # fails where the memory folder is over its quota
+            trial.unlink()
         except OSError:
+            if hasattr(self, "temp"):
+                shutil.rmtree(self.temp, ignore_errors=True)
             self.temp = tempfile.mkdtemp(prefix="fconc-one-point-")
         self.env = {**os.environ, "CARGO_TARGET_DIR": build, "CARGO_BUILD_BUILD_DIR": build, "TMPDIR": self.temp,
                     "CARGO_PROFILE_DEV_DEBUG": "0", "CARGO_PROFILE_TEST_DEBUG": "0", "CARGO_INCREMENTAL": "1"}

@@ -5,6 +5,7 @@ import importlib.util
 import json
 import pathlib
 import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -157,7 +158,12 @@ class Description(unittest.TestCase):
         self.assertNotEqual(release.planned({**details, "publishable": False}, recipe), plan)
 
 
-@unittest.skipUnless(shutil.which("dsr") and shutil.which("yq") and (release.ROOT / ".git").exists(),
+def has_commits():
+    """An export for a worker can have an empty .git folder."""
+    return subprocess.run(["git", "rev-parse", "HEAD"], cwd=release.ROOT, capture_output=True).returncode == 0
+
+
+@unittest.skipUnless(shutil.which("dsr") and shutil.which("yq") and has_commits(),
                      "dsr or yq is not installed here, or this is an export without its commits")
 class Rehearsal(unittest.TestCase):
     def test_dsr_agrees_with_the_description_and_refuses_the_planted_contradictions(self):

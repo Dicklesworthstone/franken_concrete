@@ -19,6 +19,7 @@ Everything is a whole number: seconds since midnight, metres, half cubic yards a
 by seed, stream, entity and index, so two policies meet the same orders, traffic and pours however they choose.
 """
 
+import contextlib
 import functools
 import heapq
 import json
@@ -29,6 +30,32 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import slump  # noqa: E402
+
+
+class Alone:
+    """Does the work of a pool in this process."""
+
+    @staticmethod
+    def map(work, items, chunksize=1):
+        return [work(item) for item in items]
+
+    @staticmethod
+    def imap(work, items):
+        return map(work, items)
+
+
+@contextlib.contextmanager
+def pool(count, method=None):
+    """Processes that share the work. A system that has no semaphore left, as when /dev/shm is over its quota, gives none;
+    then this process does all of it, more slowly and with the same results."""
+    try:
+        workers = multiprocessing.get_context(method).Pool(count)
+    except OSError:
+        yield Alone
+        return
+    with workers:
+        yield workers
+
 
 # ---------------------------------------------------------------------------------------------------------- the world
 HOUR = 3600
@@ -799,8 +826,8 @@ def main(args):
         print(digest(play(Day(seed, (time, other), ground, tests, us, late), POLICIES[args[4]]).log))
         return
     seeds = range(int(args[1]), int(args[1]) + int(args[2]))
-    with multiprocessing.Pool(4) as pool:
-        days = pool.map(functools.partial(both, ground=ground, tests=tests, us=us, late=late), seeds, chunksize=4)
+    with pool(4) as workers:
+        days = workers.map(functools.partial(both, ground=ground, tests=tests, us=us, late=late), seeds, chunksize=4)
     if args[0] == "digests":
         for seed, by in days:
             for name, (lines, d, _, _) in by.items():
