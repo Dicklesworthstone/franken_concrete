@@ -31,9 +31,9 @@ export default figure<State, any>({
       const at = t.available_at_us ? Number(t.available_at_us) / DAY : null;
       const due = cast + 7;
       const bars: Bar[] = [{ from: cast, to: Math.min(due, s.day), kind: "road", title: "curing" }];
+      bars.push({ from: s.day - 0.05, to: s.day + 0.05, kind: "now" });
       if (at) bars.push({ from: at, to: at + 0.9, kind: t.reported_beyond_lag ? "wait mark" : "work mark", text: "3,950" });
       else if (s.day > due) bars.push({ from: due, to: s.day, kind: t.report_status === "Overdue" ? "held" : "wait" });
-      bars.push({ from: s.day - 0.05, to: s.day + 0.05, kind: "now" });
       return { label: `Test ${n(t.test)}`, bars, note: undefined, tone: t.report_status === "Overdue" ? "hold" : undefined };
     });
     const cases = d.cases.length
