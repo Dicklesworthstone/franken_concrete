@@ -534,6 +534,7 @@ let over = false;
 for (const [name, b] of browsers) b.on("disconnected", () => over || faults.push(`${name}: the browser itself ended, which no page does`));
 const part = process.env.PART;
 if (part) jobs.splice(0, jobs.length, ...jobs.filter(([n]) => n.startsWith(part)));
+if (!jobs.length) faults.push(`no job's name begins with "${part}", so nothing was tried`);
 const lanes = Array.from({ length: 8 }, async () => {
   for (let j; (j = jobs.shift()); ) await j[1]().catch((e) => faults.push(`${j![0]}: ${String(e.message).split("\n").slice(0, 3).join(" ")}${/smoke\.ts:\d+/.exec(String(e.stack))?.[0].replace("smoke.ts:", ", line ") ?? ""}`));
 });

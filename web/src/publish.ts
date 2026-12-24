@@ -28,9 +28,10 @@ const PATIENCE = 180;
 const root = resolve(import.meta.dir, "..");
 const out = resolve(root, process.env.OUT_DIR ?? "out");
 // Not in git. `files` is what earlier releases put online, dated by the last release that had it, `pages` everything
-// else of the last release, and `step` the first step's site.
+// else of the last release, `step` the first step's site and `whole` the second's. The build itself is only read, so a
+// second try after a break still knows which files are its own.
 const shipped = join(root, ".shipped");
-const [store, pages, step] = ["files", "pages", "step"].map((d) => join(shipped, d)) as [string, string, string];
+const [store, pages, step, whole] = ["files", "pages", "step", "whole"].map((d) => join(shipped, d)) as [string, string, string, string];
 
 if (!existsSync(join(out, "index.html"))) throw Error("Nothing is built. Run `bun run build` first.");
 const files = (folder: string) => HASHED.flatMap((d) => (existsSync(join(folder, d)) ? readdirSync(join(folder, d)).map((f) => `${d}/${f}`) : []));
@@ -54,12 +55,14 @@ const deploy = (folder: string) => {
   const { exitCode } = Bun.spawnSync(["wrangler", "deploy", "--assets", folder], { cwd: root, stdio: ["ignore", "inherit", "inherit"] });
   if (exitCode) process.exit(exitCode);
 };
-for (const f of kept) cpSync(join(store, f), join(out, f));
+rmSync(whole, { recursive: true, force: true });
+cpSync(out, whole, { recursive: true });
+for (const f of kept) cpSync(join(store, f), join(whole, f));
 
 if (fresh.length && existsSync(pages)) {
   rmSync(step, { recursive: true, force: true });
   cpSync(pages, step, { recursive: true });
-  for (const d of HASHED) cpSync(join(out, d), join(step, d), { recursive: true });
+  for (const d of HASHED) cpSync(join(whole, d), join(step, d), { recursive: true });
   deploy(step);
   for (let round = 0; round < ROUNDS; ) {
     const missing = (await Promise.all(fresh.map((f) => fetch(SITE + f, { method: "HEAD" }).then((r) => !r.ok, () => true)))).filter(Boolean).length;
@@ -81,6 +84,7 @@ const next = join(shipped, "next");
 rmSync(next, { recursive: true, force: true });
 mkdirSync(next, { recursive: true });
 for (const f of readdirSync(out)) if (!HASHED.includes(f)) cpSync(join(out, f), join(next, f), { recursive: true });
-deploy(out);
+deploy(whole);
 rmSync(pages, { recursive: true, force: true });
 renameSync(next, pages);
+rmSync(whole, { recursive: true, force: true });
