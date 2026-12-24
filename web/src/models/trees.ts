@@ -1480,6 +1480,116 @@ export function makeForest(placements: Placement[], o: ForestOptions = {}): Fore
 export const makeTree = (species: Species, o: { seed?: number; lod?: Lod; height?: number; smooth?: boolean } = {}) =>
   makeForest([{ species, x: 0, z: 0, yaw: 0, height: o.height }], { variants: 1, seed: o.seed ?? 1, lod: o.lod ?? "near", smooth: o.smooth });
 
+/* ---------- Trees that come and go ---------- */
+
+export interface Grove {
+  group: THREE.Group;
+  /** Puts down a tree of a kind, unless there is no room left for it. `height` in metres says how it sways. */
+  put(kind: number, lod: Lod, place: THREE.Matrix4, tint: THREE.Color, height: number): boolean;
+  /** Draws those that were put down since the last time. */
+  shown(): void;
+  /** Moves them on in the wind. */
+  step(dt: number): void;
+  dispose(): void;
+}
+/** Heights of the three trees of each kind that the wind is worked out for, m. */
+const SWAYING = [5, 8.5, 13];
+/**
+ * Room for `room` trees of each kind at each of these levels of detail, for a camera that passes thousands of them. They
+ * are put down anew as it goes along. In the wind each moves as the one of its kind does that is nearest to it in height.
+ */
+export function makeGrove(kinds: { species: Species; seed: number }[], lods: Lod[], room: number, wind?: Wind): Grove {
+  const group = new THREE.Group();
+  group.name = "grove";
+  const white = new THREE.Color(1, 1, 1);
+  const batches = kinds.map(({ species, seed }) =>
+    lods.map((lod) => {
+      const g = shape(species, seedOf({ seed }, 0), lod, false);
+      const l = look(species, false);
+      const sway = new THREE.InstancedBufferAttribute(new Float32Array(room * 2), 2).setUsage(THREE.DynamicDrawUsage);
+      const copies = (geo: THREE.BufferGeometry, m: THREE.Material, d: THREE.Material) => {
+        const own = new THREE.BufferGeometry();
+        for (const [k, a] of Object.entries(geo.attributes)) own.setAttribute(k, a);
+        own.setIndex(geo.index);
+        own.setAttribute("aSway", sway);
+        const i = new THREE.InstancedMesh(own, m, room);
+        i.customDepthMaterial = d;
+        i.castShadow = i.receiveShadow = true;
+        i.frustumCulled = false;
+        i.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        for (let k = 0; k < room; k++) i.setColorAt(k, white);
+        i.count = 0;
+        group.add(i);
+        return i;
+      };
+      return { wood: copies(g.wood, l.wood, l.woodDepth), leaf: copies(g.leaf, l.leaf.clump.lit, l.leaf.clump.depth), sway, who: new Uint8Array(room), n: 0 };
+    }),
+  );
+  const tips = new Float32Array(kinds.length * SWAYING.length * 2);
+  const air =
+    wind &&
+    breeze(
+      {
+        count: kinds.length * SWAYING.length,
+        physics(i) {
+          const { species } = kinds[Math.floor(i / SWAYING.length)]!;
+          const s = grown(species, false);
+          const height = SWAYING[i % SWAYING.length]!;
+          return treePhysics(species, { height, dbh: (s.dbh * height) / s.height });
+        },
+        place: (i) => [(i % 6) * 14, Math.floor(i / 6) * 14],
+        sway: (i, x, z) => tips.set([x, z], i * 2),
+        flush() {},
+      },
+      wind,
+    );
+  const bend = (k: number, b: (typeof batches)[number][number]) => {
+    for (let i = 0; i < b.wood.count; i++) {
+      const at = (k * SWAYING.length + b.who[i]!) * 2;
+      b.sway.setXY(i, tips[at]!, tips[at + 1]!);
+    }
+    b.sway.needsUpdate = b.wood.count > 0;
+  };
+  return {
+    group,
+    put(kind, lod, place, tint, height) {
+      const b = batches[kind]![lods.indexOf(lod)]!;
+      if (b.n === room) return false;
+      b.wood.setMatrixAt(b.n, place);
+      b.leaf.setMatrixAt(b.n, place);
+      b.leaf.setColorAt(b.n, tint);
+      b.who[b.n++] = height < 6.8 ? 0 : height < 10.8 ? 1 : 2;
+      return true;
+    },
+    shown() {
+      batches.forEach((row, k) => {
+        for (const b of row) {
+          for (const m of [b.wood, b.leaf]) {
+            m.count = b.n;
+            if (b.n) m.instanceMatrix.needsUpdate = m.instanceColor!.needsUpdate = true;
+          }
+          b.n = 0;
+          bend(k, b);
+        }
+      });
+    },
+    step(dt) {
+      if (!air) return;
+      air.step(dt);
+      batches.forEach((row, k) => row.forEach((b) => bend(k, b)));
+    },
+    dispose() {
+      air?.free();
+      for (const b of batches.flat())
+        for (const m of [b.wood, b.leaf]) {
+          m.dispose();
+          m.geometry.dispose();
+        }
+      group.clear();
+    },
+  };
+}
+
 /* ---------- Cap turf ---------- */
 
 export interface Turf {

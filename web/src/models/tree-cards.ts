@@ -16,10 +16,19 @@ export interface Card {
   crown: number;
   yaw: number;
 }
+/** The colour that a tree of a wood has over its kind's: they differ in depth of green first and in warmth second, as `makeForest` has them. */
+export function tintOf(i: number, out: THREE.Color): THREE.Color {
+  const [deep, warm] = [0.84 + 0.28 * ((i * 0.618034) % 1), (((i * 0.754878) % 1) - 0.5) * 0.16];
+  return out.setRGB(deep * (1 + warm), deep, deep * (1 - warm));
+}
 export interface Book {
   readonly picture: THREE.Texture;
+  /** Height and crown of each kind's own model, m. */
+  readonly sizes: readonly { height: number; crown: number }[];
   /** One mesh with all these trees, in metres. `rise` is the share of their height that they have, all of it if left out. */
   plant(trees: Card[], rise?: THREE.IUniform<number>): THREE.Mesh;
+  /** Leaves a tree of such a mesh out, or puts it back. */
+  hide(wood: THREE.Mesh, i: number, hidden: boolean): void;
   dispose(): void;
 }
 
@@ -119,7 +128,7 @@ vSides = vec4(floor(a), mod(floor(a) + 1.0, ${SIDES.toFixed(1)}), floor(min(e, $
 vBook = vec3(mod(aSize.z, ${ACROSS.toFixed(1)}) * ${SIDES.toFixed(1)}, floor(aSize.z / ${ACROSS.toFixed(1)}) * ${RISES.length.toFixed(1)}, smoothstep(0.3, 0.7, e - vSides.z));
 vCorner = position.xy; vTint = aTint; vRight = right; vUp = up; vBack = back;
 float lean = sqrt(max(0.0, 1.0 - back.y * back.y));
-vec3 transformed = middle + (right * position.x * wide + up * position.y * length(vec2(tall * lean, wide * back.y))) * about.x;`;
+vec3 transformed = middle + (right * position.x * wide + up * position.y * length(vec2(tall * lean, wide * back.y))) * about.x * (1.0 - aSize.w);`;
   const LOOKUP = `
 uniform sampler2D uBook;
 varying vec2 vCorner; varying vec3 vTint; varying vec3 vRight, vUp, vBack;
@@ -157,19 +166,25 @@ vec4 seen() { return mix(mix(page(vSides.x, vSides.z), page(vSides.y, vSides.z),
   const made = new Set<THREE.InstancedBufferGeometry>();
   return {
     picture: target.texture,
+    sizes: about,
+    hide(wood, i, hidden) {
+      const a = wood.geometry.getAttribute("aSize") as THREE.InstancedBufferAttribute;
+      a.setW(i, hidden ? 1 : 0);
+      a.addUpdateRange(i * 4, 4);
+      a.needsUpdate = true;
+    },
     plant(trees, rise) {
       const { lit, depth } = rise ? paints(rise) : grown;
       const g = new THREE.InstancedBufferGeometry();
       g.index = quad.index;
       g.setAttribute("position", quad.getAttribute("position"));
       g.setAttribute("normal", quad.getAttribute("normal"));
+      const tone = new THREE.Color();
       const [place, size, tint] = [new Float32Array(trees.length * 4), new Float32Array(trees.length * 4), new Float32Array(trees.length * 3)];
       trees.forEach((t, i) => {
         place.set([t.x, t.y, t.z, t.yaw], i * 4);
         size.set([t.crown, t.height, t.kind, 0], i * 4);
-        // Trees differ in depth of green first and in warmth second, as `makeForest` has them.
-        const [deep, warm] = [0.84 + 0.28 * ((i * 0.618034) % 1), (((i * 0.754878) % 1) - 0.5) * 0.16];
-        tint.set([deep * (1 + warm), deep, deep * (1 - warm)], i * 3);
+        tintOf(i, tone).toArray(tint, i * 3);
       });
       g.setAttribute("aPlace", new THREE.InstancedBufferAttribute(place, 4));
       g.setAttribute("aSize", new THREE.InstancedBufferAttribute(size, 4));
