@@ -16,9 +16,18 @@ const PLAIN: Record<string, string> = {
   "FCONC-REF-131": "The target strength is below what the scatter in the tests calls for.",
 };
 
-export const refusalRow = ([code, name, registry, fix, planned]: RefusalRow) => {
-  const meaning = PLAIN[code] ?? registry;
-  return `<li><code class="ref">${esc(code)}</code><b>${esc(name)}</b>${meaning ? `<span>${prose(meaning)}</span>` : ""}${
-    fix && !planned ? `<span class="fix">Next: ${fix.startsWith("fconc ") ? `<code>${esc(fix)}</code>` : prose(fix)}</span>` : ""
-  }</li>`;
+/** What broke, and what to do next when that is something you can do today. */
+const told = ([code, , registry, fix, planned]: RefusalRow) => ({
+  rule: prose(PLAIN[code] ?? registry),
+  next: fix && !planned ? `Next: ${fix.startsWith("fconc ") ? `<code>${esc(fix)}</code>` : prose(fix)}` : "",
+});
+/** The terminal's answer to `refusal explain`, which gives the engine's number and name the registry's words. */
+export const refusalCard = (row: RefusalRow, exit: number) => {
+  const { rule, next } = told(row);
+  return `<div class="refused"><code class="ref">${esc(row[0])}</code><b>${esc(row[1])}</b>${rule ? `<p>${rule}</p>` : ""}${next ? `<p class="next">${next}</p>` : ""}</div><dl><div><dt>Exit</dt><dd>${exit}</dd></div></dl>`;
+};
+
+export const refusalRow = (row: RefusalRow) => {
+  const { rule, next } = told(row);
+  return `<li><code class="ref">${esc(row[0])}</code><b>${esc(row[1])}</b>${rule ? `<span>${rule}</span>` : ""}${next ? `<span class="fix">${next}</span>` : ""}</li>`;
 };

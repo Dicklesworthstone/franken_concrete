@@ -340,11 +340,20 @@ async function terminal(browser: Browser, name: string) {
       await input.press("Enter");
       const more = await answered();
       expect(/^exit [03]/.test(more), `${name}: “${line}” says ${more}`);
+      const next = await read.evaluate((e) => {
+        const said = e.querySelector(".refused .next code")?.textContent;
+        return said && ![...document.querySelectorAll<HTMLElement>("[data-verb]")].some((b) => `${said} `.startsWith(`fconc ${b.dataset.verb} `)) ? said : "";
+      });
+      expect(!next, `${name}: “${line}” sends the reader to “${next}”, which the engine doesn’t have`);
       ran++;
     }
     ran++;
   }
   notes.push(`${name}: ${ran} documented examples ran in the terminal`);
+  await input.fill("refusal explain 131");
+  await input.press("Enter");
+  await answered();
+  expect(/below what the scatter[^]*Next: fconc quality fcr/.test((await read.textContent()) ?? ""), `${name}: explaining a refusal gives no rule or no next step: ${await read.textContent()}`);
   const out = page.locator("[data-out]");
   expect((await read.isVisible()) && !(await out.isVisible()), `${name}: the terminal doesn’t open on the readable answer`);
   await page.locator("[data-part=json]").click();

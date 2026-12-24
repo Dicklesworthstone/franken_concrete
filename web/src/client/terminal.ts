@@ -2,9 +2,11 @@
 import { chrome } from "./chrome";
 import { label, paint } from "./console";
 import { ask, warm } from "./engine";
+import { refusalCard, type RefusalRow } from "../refusal";
 import { highlights, refused } from "./highlights";
 
 declare const FIXTURES: string;
+declare const REFUSALS: string;
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const form = $<HTMLFormElement>("[data-term]");
@@ -65,13 +67,27 @@ function describe(typed: string) {
 const parts = [...document.querySelectorAll<HTMLElement>("[data-part]")];
 let part = "read";
 let response: Record<string, any> = {};
+/** The registry's words for each refusal. The engine names one by its number, and the page adds the rule. */
+let refusals: RefusalRow[] = [];
+const learn = () =>
+  fetch(REFUSALS)
+    .then((r) => r.json())
+    .then((all) => void (refusals = all))
+    // Without them the answer still says what the engine does.
+    .catch(() => {});
+/** Whether a command that the engine suggests is one that it has. */
+const has = (command?: string) => !!command && buttons.some((b) => b.dataset.verb && `${command.replace(/^fconc\s+/, "")} `.startsWith(`${b.dataset.verb} `));
 /** The answer in words and tables, or every field the engine sent. */
 function print() {
   read.hidden = part !== "read";
   out.parentElement!.hidden = part === "read";
   if (part === "read") {
-    const own = response.refusal?.code ? refused(response.refusal) : "";
-    read.innerHTML = own + (response.data ? highlights(response.data) : own ? "" : `<p>${String(response.error?.message ?? "Press JSON to see what came back.")}</p>`);
+    const no = response.refusal;
+    const own = no?.code ? refused({ ...no, fix_cmd: has(no.fix_cmd) ? no.fix_cmd : undefined }) : "";
+    const row = response.verb === "refusal explain" && refusals.find((r) => r[0] === response.data?.code);
+    read.innerHTML = row
+      ? refusalCard(row, response.data.exit)
+      : own + (response.data ? highlights(response.data) : own ? "" : `<p>${String(response.error?.message ?? "Press JSON to see what came back.")}</p>`);
     read.scrollTop = 0;
   } else {
     out.innerHTML = paint(response);
@@ -109,8 +125,10 @@ async function run(text: string) {
     await load();
     const mounted = Object.fromEntries(Object.entries(files).filter(([path]) => args.some((a) => a.replace(/^\.?\//, "") === path)));
     const r = await ask(args, mounted);
+    const answer = JSON.parse(r.text);
+    if (answer.verb === "refusal explain" && !refusals.length) await learn();
     if (mine !== turn) return;
-    response = JSON.parse(r.text);
+    response = answer;
     print();
     const meaning: Record<number, string> = { 0: "answered", 2: "didn’t understand the command", 3: "refused", 4: "answered in part", 5: "couldn’t read a file", 8: "rejected a proof" };
     status.textContent = `exit ${r.exit}: ${meaning[r.exit] ?? "stopped"}${r.refusal ? ` with ${r.refusal.code}` : ""}, in ${Math.max(1, Math.round(r.ms))} ms`;
