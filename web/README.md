@@ -42,12 +42,13 @@ Build again whenever `crates/` or `registries/` changes. The site offers only th
 | `src/figures/*.ts` | One file per figure: its state, the question it asks the engine, and how the answer is drawn |
 | `src/machines/*.ts` | The same for the scenes with a machine in them |
 | `src/panels/*.ts` | The words, controls and sources around each 3D scene |
-| `src/scenarios/` | The morning at the top of the page as `dispatch economics` input, and the 96 repairs the rescue tries on it |
+| `src/scenarios/` | The morning at the top of the page as `dispatch economics` input, the 96 repairs the rescue tries on it, and the reader of a day that `gym play` played (`fleet.ts`) |
 | `src/client/labs/` | The 3D scenes. `opening.ts` is the one behind the headline, and `stage.ts` is the room they are all built in |
 | `src/client/direct.ts`, `routes.ts` | Where the opening's camera goes, and where each truck stands at a given minute |
 | `src/models/` | What stands in the scenes: trucks, plant, pump, crane, bridges, kiln, press, people and trees. The `*-size.ts` and `*-dims.ts` files hold the dimensions and where each came from |
 | `src/client/highlights.ts` | Turns any answer into words and tables for the terminal's Readable view |
 | `data/`, `src/records.ts` | The public records behind the figures, `make.py`, which builds them from the originals, and their addresses |
+| `media/air/`, `media/streets/` | San Antonio from the air, and what stands along its streets: a file to each square kilometre that a truck can pass. `make.py` makes both |
 | `src/tables.ts` | Answers worked out ahead of time, such as the 49 mornings of the heat map, cached in `engine/dist/tables.json` |
 | `src/client/engine.ts`, `engine.worker.ts`, `wasi.ts` | The line from the page to the engine |
 | `src/data.ts` | What the page reads from `registries/`, `fixtures/` and `crates/` |
@@ -87,7 +88,9 @@ A 3D figure returns what the scene needs from `scene`, and has a panel in `src/p
 
 Five scenes live by the compiled physics: `plant`, `pour`, `crossing`, `mixer` and `kiln`. Their sections in `src/home.ts` start with `moves &&`, so the page leaves them out until `physics/out/motion.wasm` exists, and the sections number themselves. When it does, take their photos with `bun src/art/still.ts plant pour crossing mixer kiln`; the check fails while one is missing.
 
-`haul` waits for the engine in the same way. A figure can name the command it `needs`, and the page, the tests and the smoke run leave it out until the compiled engine knows that command.
+`fleet` and `haul` wait for the engine in the same way. A figure can name the command it `needs`, and the page, the tests and the smoke run leave it out until the compiled engine knows that command.
+
+A scene with a clock moves one of its figure's controls as it plays. Such a figure has `follow`, which gives the engine's answer back out of what the scene was handed, so the readings beside the scene keep up with the clock without asking the engine again.
 
 Then photograph its first moment with `bun src/art/still.ts <name>`, and build again. `bun src/look.ts <name> out.png '{"view":"room"}'` shows any state of it without the rest of the page. `bun src/art/shoot.ts kiln card:load` redraws only the chapter pictures and cards named.
 
@@ -98,6 +101,7 @@ Then photograph its first moment with `bun src/art/still.ts <name>`, and build a
 | Bridges | FHWA National Bridge Inventory; PennDOT bridge positions; US Census roads and rivers; USGS elevation and lidar; FEMA and Oak Ridge building outlines |
 | Cement plants | USGS Minerals Yearbook 2023, table 5; EPA Greenhouse Gas Reporting Program, subpart H, 2023; NOAA relief, US Census and Natural Earth for the land |
 | Least haul of cement | `archive/twin/haul.json`: USGS Mineral Industry Surveys and Minerals Yearbook, January to August 2026; MSHA mine positions; Census county populations, and the towns that customs districts are named for |
+| A day in San Antonio | `archive/twin/ground.json`: US Census streets, centers of population and homes built since 2020; EPA Facility Registry Service for the seven plants. For the look of it: USGS and USDA aerial photographs, USGS elevation and the laser surveys of 2017 and 2018, FEMA and Oak Ridge building outlines |
 | Cement prices | USGS Minerals Yearbook 2023, table 11 |
 | Cylinder tests | ACI 318's two acceptance rules, worked out by `fconc`; [NRMCA's CIP 35](https://www.nrmca.org/wp-content/uploads/2021/01/35pr.pdf) for the scatter between cylinders |
 | Forecasts | The repository's own registered forecasts, and USGS Mineral Industry Surveys |
@@ -109,6 +113,24 @@ Then photograph its first moment with `bun src/art/still.ts <name>`, and build a
 `twin haul` finds the shortest way to move the country’s cement and proves that no plan beats it. It prints what each origin ships and what one more tonne there would save, and leaves out who supplies which county. `src/client/labs/haul-plan.ts` works that out from the proof: a county is supplied only by origins whose distance and saving add up to the least, and where several do, the tonnes that each one ships settle the shares. `src/copy.test.ts` holds the result to the engine’s answer, to the tonne for every origin and to the printed tenth of a kilometre for the mean.
 
 Each light in the scene is 1,000 tonnes. All fly at one speed and leave evenly over the cycle, so the number in the air at any moment is the haul itself.
+
+## How the day in San Antonio is drawn
+
+`gym play --ground san-antonio` answers with a log: which truck was sent where, and the second at which it loaded, left, arrived, poured, washed and came home. Everything that moves in the scene is read from that log.
+
+- `src/scenarios/fleet.ts` turns the log into one row a load, and adds up the money by the engine's rules, so the total can be read at any minute.
+- `src/client/labs/fleet-net.ts` finds each truck's way over the county's streets. `fleet-day.ts` says what every truck is doing at any second, and which place it has in a yard or a queue.
+- `fleet-rail.ts` turns a way into a drive: in its lane, slower in a bend, with the time a loaded truck needs to get going and to stop. The drive takes as long as the engine says.
+- `fleet-land.ts` is the map and the light. The sun stands where it does over San Antonio on October 15, and how much light comes from it and from the sky follows the clear-sky formulas of the Illuminating Engineering Society. The eye is let adapt, so a street at sunrise looks about half as bright as at noon.
+- `fleet-round.ts` builds the half mile round a plant from the laser survey: ground, roofs, raised freeways and trees.
+- `fleet-ride.ts` builds the streets round the truck that the camera rides with, out of `media/streets`. Squares are fetched as the truck comes near and dropped behind it.
+- `fleet-site.ts` is the building site at the end of the ride, and the nearest other one.
+
+`src/fleet.test.ts` holds all 2,100 ways from a plant to a neighborhood to the engine's own table, within two metres, and checks the drives and the lots. `src/copy.test.ts` holds the books to the cent.
+
+These things are not on record, so we chose them, and the caption under the scene says so: the plants' equipment and the bay a truck parks in; the species of the trees and the spacing of the columns under a freeway; roof shapes, garages, driveways, street markings and cracks along the ride; and on a site the levelled lot, the gravel track, the forms, cables, pump and crew. A building whose height nobody measured gets a usual one for its size, and a small one on a side street is drawn as a house. The engine says which neighborhood an order is for, how large it is, and how much of it is placed. A lot is set back far enough for a truck and the pump, and a second order for the same neighborhood gets the next lot along the street.
+
+The steps `san-antonio`, `rounds` and `drives` of `data/make.py` write the map, the half mile round each plant and the squares along the streets (2,187 of them, 16 MB). The first lines of that file have the command; put the names of the steps after the folder for the downloads.
 
 ## What the page may claim
 
