@@ -60,6 +60,8 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   r.scene.add(works);
   const city = await makeCity({ detail: r.detail });
   r.scene.add(city.group);
+  // Streets and roofs, some of them in shade, light what looks down on them.
+  r.scene.add(new THREE.HemisphereLight("#000000", "#a39c90", 2.6));
   haze(r.scene, air, 520, 320);
 
   /* ---------- Concrete on its way ---------- */

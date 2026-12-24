@@ -85,6 +85,13 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const grate = new THREE.PointLight("#ffe2b8", 420, 44, 1.6);
   grate.position.set(55, 13, 9);
   r.scene.add(fireglow, deck, grate);
+  // The gravel, lit by the low sun, the sky and the yard's lamps, lights what looks down on it. Under the lamp at the
+  // cooler it gets some 4.5 more than elsewhere, and gives that back from around there: a light below the ground does it.
+  const gravel = new THREE.Color("#a58f76");
+  r.scene.add(new THREE.HemisphereLight("#000000", gravel, 2.2));
+  const back = new THREE.PointLight(gravel.clone().multiply(grate.color), 325, 34, 2);
+  back.position.set(55, -6, 2);
+  r.scene.add(back);
   haze(r.scene, air, 2300, 330);
   const sky = clouds(air.sunward);
   r.scene.add(sky.mesh, pools(works.lamps.filter((p) => p.y === 9)));

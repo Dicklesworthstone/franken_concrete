@@ -319,6 +319,9 @@ export function riding(): Riding {
   let sim: Away<"truck"> | undefined;
   let [now, was]: (TruckGauges | undefined)[] = [];
   let [went, last, glide, on] = [0, 0, 1, true];
+  let [way, asked]: [Road?, TruckDrive?] = [];
+  /** A truck that the engine gives up is put back on its wheels, but not without end. */
+  let again = 3;
   return {
     get now() {
       return now;
@@ -328,17 +331,22 @@ export function riding(): Riding {
     },
     onto(road, drive) {
       sim?.free();
+      [way, asked] = [road, drive];
       sim = away("truck", { road, start: drive }, drive);
       sim?.run(on);
       [was, glide, last] = [now, now ? 0 : 1, 0];
     },
-    steer: (drive) => sim?.steer(drive),
+    steer(drive) {
+      asked = drive;
+      sim?.steer(drive);
+    },
     bump(b) {
       sim?.once({ bump: b });
       // The solver is ahead of what is shown.
       return went + (now?.speed ?? 0) * (sim?.behind ?? 0) + b.ahead + 2.755;
     },
     step(seconds) {
+      if (sim?.stopped && again-- > 0) this.onto(way!, asked!);
       const next = sim?.read();
       if (!next) return;
       went += Math.max(0, next.distance - last);

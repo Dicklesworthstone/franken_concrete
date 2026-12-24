@@ -32,7 +32,8 @@ async function visit(browser: Browser, name: string, path: string, options: Brow
   const asked: string[] = [];
   page.on("pageerror", (e) => faults.push(`${name}: ${e.message}`));
   page.on("crash", () => faults.push(`${name} ${path}: the page crashed`));
-  page.on("console", (m) => m.type() === "error" && faults.push(`${name}: console: ${m.text().slice(0, 200)}`));
+  // A machine whose engine gives up says so in a warning.
+  page.on("console", (m) => (m.type() === "error" || /^The \w+ stopped\./.test(m.text())) && faults.push(`${name}: console: ${m.text().slice(0, 200)}`));
   page.on("request", (r) => {
     asked.push(r.url());
     // Cloudflare adds its own visit counter to the live site. The build has none.
@@ -110,6 +111,8 @@ async function work(page: Page, name: string, id: string) {
   }
   const never = (await controls()).filter((c) => !worked.has(c.at));
   expect(!never.length, `${name} ${id}: controls that no view shows: ${never.map((c) => c.at).join(", ")}`);
+  // With everything turned up, a simulation that cannot go on needs some seconds to find out.
+  if (moving.includes(id)) await page.waitForTimeout(8000);
   // A machine draws by itself and asks the engine from its stage.
   if (MACHINES.includes(id)) return;
   expect(/ran here in/.test((await fig.locator("[data-exit]").textContent()) ?? ""), `${name} ${id}: the engine never ran in the page`);

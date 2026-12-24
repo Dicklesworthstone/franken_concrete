@@ -17,6 +17,7 @@ import { breathe, clamp, mix, type Lab, type Look, type Pin, room, smooth, V, ty
 
 /** The sun low behind the truck's right shoulder: it rakes the sawn face and lights the side the camera drives along. */
 const EVENING: Weather = { ...GOLDEN, azimuth: 292, elevation: 15 };
+const [GRAVEL, VERGE] = ["#a89c88", "#6f7056"];
 /** A speed hump as the Institute of Transportation Engineers has it is 12 ft long. */
 const HUMP = 3.6576;
 const WHOLE = DRUM.length;
@@ -50,6 +51,9 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   const bulb = new THREE.PointLight("#fff0dc", 0, 5, 1.8);
   bulb.position.set(1.25, 3.0, 0.9);
   r.scene.add(lamp, lamp.target, bulb);
+  // What the ground gives back to the undersides: gravel in the yard, grass and asphalt on the road.
+  const back = new THREE.HemisphereLight("#000000", GRAVEL, 1.9);
+  r.scene.add(back);
   haze(r.scene, air, 1500, 42);
 
   // In the yard hardly a shadow moves, so a phone draws them twice a second.
@@ -182,6 +186,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
       away = out;
       site.group.visible = !out;
       if (track) track.group.visible = out;
+      back.groundColor.set(out ? VERGE : GRAVEL);
       truck.onto({ roughness: out ? ROUGH[state.surface] : 0, seed: 5 }, orders());
       jump = true;
     }

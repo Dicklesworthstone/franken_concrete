@@ -647,6 +647,8 @@ export interface Away<K extends Kind> {
   /** How far the state last read is behind the newest report, s. */
   readonly behind: number;
   readonly pace: number;
+  /** The engine has refused to go on, and nothing more will come. */
+  readonly stopped: boolean;
   steer(hands: Jobs[K]["hands"]): void;
   once(what: Jobs[K]["once"]): void;
   /** Stops the clock and starts it again. A hidden page stops it by itself. */
@@ -732,14 +734,19 @@ export function away<K extends Kind>(job: K, make: Jobs[K]["make"], hands: Jobs[
   // Every order waits for the module, so they arrive in the order they were given.
   const send = (order: Order<K>) => void wasm.then((it) => worker.postMessage(order.job ? { ...order, wasm: it } : order));
   const play = new Playback<Jobs[K]["state"]>(1 / rate);
-  let [pace, on] = [1, true];
+  let [pace, on, stopped] = [1, true, false];
+  const stop = (why: string) => {
+    stopped = true;
+    // The smoke test looks for these words.
+    console.warn(`The ${job} stopped.`, why);
+  };
   worker.onmessage = ({ data }: MessageEvent<Report<K>>) => {
-    if ("error" in data) return console.warn(`The ${job} stopped.`, data.error);
+    if ("error" in data) return stop(data.error);
     pace = data.pace;
     play.take(data.state, data.at, pace, performance.now());
     send({ seen: true });
   };
-  worker.onerror = (e) => console.warn(`The ${job} stopped.`, e.message);
+  worker.onerror = (e) => stop(e.message);
   const clock = () => send({ running: on && !page.hidden });
   const deaf = onHidden(clock);
   send({ script: new URL(at[0], location.href).href, job, make, hands, rate });
@@ -751,6 +758,9 @@ export function away<K extends Kind>(job: K, make: Jobs[K]["make"], hands: Jobs[
     },
     get pace() {
       return pace;
+    },
+    get stopped() {
+      return stopped;
     },
     steer: (next) => send({ hands: next }),
     once: (what) => send({ once: what }),
