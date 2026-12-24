@@ -1710,6 +1710,7 @@ version = "0.0.1"
 dependencies = [
  "fconc-core",
  "fconc-ledger",
+ "fconc-verify",
  "fconc-wire",
  "fconc-world",
 ]

@@ -1874,6 +1874,11 @@ smaller orders, in 10-yard trucks: the better dispatcher stays ahead, by $11,167
 - `fconc ledger backup` copies a ledger's committed history into one checked file, and `fconc ledger restore` makes a new
   ledger from it, given the checkpoint that you kept. Neither replaces anything. The library could do half of this
   before, and no command did. `xtask check-certificates` takes the 100 certificates through both before it replays them.
+- `fconc-verify ledger` called the same code that writes a ledger. It now has a reader of its own, written from the
+  format in `crates/fconc-ledger/CONTRACT.md`, and `fconc-verify backup FILE` reads a backup file with it. `xtask
+  check-ledger` and `check-crash` use it in place of the copy that `xtask` had. Both readers must agree on 2,000 seeded
+  journals, on what is stored of them, on the breaks planted there and on every store of a killed writer. The same
+  author wrote both. `tools/readme_examples.py` now runs the README's `fconc-verify` commands too.
 - Claims are records now (`fconc_core::claim_record`), with an id over their bytes, an adoption that adds no evidence and
   a check against a pinned source. For all 91 plants that reported kiln CO₂ for 2023, EPA's workbook agrees with EPA's
   interface to within a gram, and `twin plants --id` shows it. IRS Notice 2026-50 goes through the same check.

@@ -133,6 +133,8 @@ fn examine(store: &Path, before: Checkpoint) -> Result<(bool, bool), Problem> {
     let plan = settled(|| recovery_plan(store), store_busy)
         .map_err(|e| (STATE, format!("recovery_plan refused the store: {e}")))?;
     let got = plan.checkpoint;
+    ledger_gate::same_verdict(store, got, plan.is_clean())
+        .map_err(|e| (STATE, format!("{e}, and recovery_plan says otherwise")))?;
     if !plan.is_clean() {
         match settled(|| DurableJournal::open(store), store_busy) {
             Ok(_) => return Err((RECOVERY, "an interrupted store opened without recovery".to_owned())),

@@ -13,6 +13,7 @@ publish.workspace = true
 fconc-core = { path = "../crates/fconc-core" }
 fconc-wire = { path = "../crates/fconc-wire" }
 fconc-ledger = { path = "../crates/fconc-ledger" }
+fconc-verify = { path = "../crates/fconc-verify" }
 fconc-world = { path = "../crates/fconc-world" }
 
 [lints]

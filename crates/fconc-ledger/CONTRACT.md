@@ -343,6 +343,7 @@ The forecast example uses cell 1. Its publish report supplies the three restore 
 the checkpoint and archive, and emits bodies in original journal order. It rebuilds and checks the entire index
 before output. Journal service identity and Replay world are checked for all rows.
 
+The file's name is `CELL-SEQUENCE-HEAD-ROOT.fcla`: the two numbers in decimal, the two digests in lower-case hex.
 The FCLA v1 file starts with `FCLA` and version byte 1, cell and sequence as little-endian u64, then the two
 32-byte digests (head, MMR root). Exactly `sequence` journal row frames follow. Reachable CAS object frames
 follow in depth-first, left-to-right, first-reference order from those rows; every distinct address occurs once.

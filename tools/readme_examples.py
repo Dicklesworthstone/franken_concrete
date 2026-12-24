@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run every `fconc` command that README.md shows and compare the results its text states (plan §44.11; BD-100).
+"""Run every `fconc` and `fconc-verify` command that README.md shows and compare the results its text states (plan §44.11; BD-100).
 
     python3 -I tools/readme_examples.py [--build] [--out DIR] [--list]
 
@@ -23,6 +23,7 @@ from fractions import Fraction
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CLI = re.compile(r"^(?:\./target/debug/fconc|cargo run --locked -p fconc-cli --|fconc)(?= )")
+VERIFY = re.compile(r"^cargo run --locked -p fconc-verify --(?= )")
 EXAMPLE = re.compile(r"^cargo run --locked -p fconc-(?:core|ledger) --example (\w+)(?: --)?")
 INPUT = re.compile(r"\bfixtures/[\w./-]+\.json")
 # The commands that must not exit 0, by a part of their text that no other command has.
@@ -123,7 +124,7 @@ def sections(text):
             for line in re.sub(r"\\\n\s*", " ", part).splitlines():
                 if re.match(r"(\w+=\S*|mkdir -p [\w-]+)$", line):
                     setting.append(line)
-                elif CLI.match(line) or EXAMPLE.match(line):
+                elif CLI.match(line) or VERIFY.match(line) or EXAMPLE.match(line):
                     commands.append("; ".join([*setting, line]))
             continue
         for chunk in re.split(r"^(?=#{2,} )", part, flags=re.M):
@@ -182,7 +183,7 @@ def shown(value, decimals, values):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    a.add_argument("--build", action="store_true", help="build the CLI and the two crates' examples first")
+    a.add_argument("--build", action="store_true", help="build the two programs and the examples first")
     a.add_argument("--out", type=pathlib.Path, help="keep each command's output here")
     a.add_argument("--list", action="store_true", help="print the commands and stop")
     args = a.parse_args()
@@ -192,7 +193,7 @@ def main():
             print(heading, *(f"  {c}" for c in commands), sep="\n")
         return 0
     if args.build:
-        what = ["-p", "fconc-cli", "-p", "fconc-core", "-p", "fconc-ledger", "--bins", "--examples"]
+        what = ["-p", "fconc-cli", "-p", "fconc-core", "-p", "fconc-ledger", "-p", "fconc-verify", "--bins", "--examples"]
         subprocess.run(["cargo", "build", "--locked", "-j", "1", *what], cwd=ROOT, check=True)
     built = pathlib.Path(os.environ.get("CARGO_TARGET_DIR") or ROOT / "target").resolve() / "debug"
     registry = tomllib.loads((ROOT / "registries/verbs.toml").read_text())["verb"]
@@ -213,7 +214,7 @@ def main():
             texts, codes = [], set()
             for command in commands:
                 *setting, line = command.split("; ")
-                line = EXAMPLE.sub(r"\1", CLI.sub("fconc", line))
+                line = EXAMPLE.sub(r"\1", VERIFY.sub("fconc-verify", CLI.sub("fconc", line)))
                 p = subprocess.run(["bash", "-c", "\n".join([*setting, line])], cwd=home, env=env, capture_output=True,
                                    text=True, check=False)
                 ran += 1

@@ -2583,6 +2583,12 @@ pub enum CalendarRef { Site(PlantId) /* its registered SiteCivilTime for the int
   another one, 222 for a damaged file). `check-certificates` replays the 100 certificates from a ledger that went
   through
   both. Open in FX-RESTORE-01: a second host, a key restored from its sealed backup, and the FA frontier.
+- **Built: the rebuild in `fconc-verify`.** `fconc-verify ledger PATH` and `fconc-verify backup FILE` read a store or
+  a
+  backup with code written from the format in `fconc-ledger`'s contract. It shares BLAKE3 and the type of a checkpoint
+  with the ledger, and rebuilds the index of rows by world and segment. `check-ledger` compares both readers on 2,000
+  seeded journals, on what is stored of them and on the breaks planted there, `check-crash` on every store of a killed
+  writer. One author wrote both readers.
 - **Agent view.** A residual audit returns per-family claims; a non-identifiable split is exit 0 with
   `next_actions` naming the separating measurement (scale test weights, E250) through `fconc observe plan
   --decision <id>` (P5B §34, CAP-OBSERVE), which prices it. In every world agents write only as `Agent`
@@ -15866,6 +15872,10 @@ connects something the plan already promises, or keeps evidence that cannot be c
   library
   could write and read an archive, and no command used it. `check-certificates` now takes the 100 certificates through
   both and replays them from the restored ledger. Still to do: a second host, a restored key and an FA frontier.
+- **`fconc-verify` rebuilds a ledger itself** (GATE-LEDGER-01). Its command `ledger` had called the code that writes
+  the
+  store. It now reads a store or a backup file from the written format alone, and `check-ledger` and `check-crash` use
+  that reader instead of a private one in `xtask`. What is left of the gate at M0 is the second machine type.
 - **The proof that egress is unreachable is built** (GATE-OT-01 (c); `xtask check-ot-egress`, Linux only). Every
   example of the verb registry runs in a sandbox where the kernel ends a program that opens a network socket. The
   sandbox is `tools/no_network.py`, which anyone can put before a command. It holds an honest program, not a hostile
@@ -16249,7 +16259,7 @@ connects something the plan already promises, or keeps evidence that cannot be c
 - **What was known when.** `fconc mirror clocks` gives each archived file's dates, kept apart: the period it covers,
   its release, the server's last change and the capture. With `--at` it says which files were in hand at that time.
   The policies and events that §33.7 also asks of it are not in it: no file of the archive records them.
-- **The archive and the rights answer from the command line.** `fconc mirror catalog` lists the 36 sources of
+- **The archive and the rights answer from the command line.** `fconc mirror catalog` lists the 37 sources of
   `registries/sources.toml`, not yet the plan's 198, with what each allows and which files the archive holds of it.
   `fconc mirror rights` answers for one source and one use, with the publisher's own sentences. `fconc mirror verify`
   hashes the archived files again, those outside the repository if their folder is named; a missing file refuses 272

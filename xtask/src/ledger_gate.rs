@@ -1,26 +1,28 @@
 //! GATE-LEDGER-01, M0 leg in part (plan P2.md:1823; GPR A13; IR-23): the journal, CAS and MMR that hold every
-//! tape and Sim record, rebuilt by a verifier that xtask writes from `crates/fconc-ledger/CONTRACT.md`.
+//! tape and Sim record, rebuilt by `fconc-verify`, which is written from `crates/fconc-ledger/CONTRACT.md`.
 //!
 //! The plan's M0 leg: a dropped and rebuilt projection matches, a planted hash-chain break exits 8, and 100
 //! registered certificates replay byte-identically on both ISAs, with `fconc-verify`'s in-memory rebuild as the
 //! projection rebuild. This gate checks the first two against `fconc_ledger`:
 //!
-//! - xtask's verifier. It decodes each row from the contract's byte layout (FCLJ v1), chains the entry digests,
-//!   computes the MMR root from perfect subtrees (the module folds an incremental frontier), reads every body back
-//!   from the exported CAS objects with the contract's tree shape, and builds its own (world, segment) index. It
-//!   shares only BLAKE3's derive-key function with the module.
+//! - The verifier (`fconc_verify::ledger`). It decodes each row from the contract's byte layout (FCLJ v1), chains the
+//!   entry digests, computes the MMR root from perfect subtrees (the module folds an incremental frontier), reads every
+//!   object under its own address with the contract's tree shape, and builds its own (world, segment) index. It shares
+//!   only BLAKE3 with the module. This file writes rows and body trees from the contract too, to forge them and to
+//!   compare.
 //! - Seeded journals: random cells, principals of all four kinds, the four worlds, three segments, empty, repeated
 //!   and 4 MiB-boundary bodies, and writer rotations. After every append the module's checkpoint must equal the
 //!   verifier's. Each row must re-encode to its own bytes and be 163 or 227 bytes long. The projection rebuilt from
 //!   an export/import (`journal::replay` on a fresh CAS), the durable store (create, append, reopen,
 //!   `durable::verify`, `restore_verify`), and the archive (`archive::publish`, `restore`) must each equal the live
-//!   one, and the durable store's checkpoints the in-memory journal's.
-//! - Planted breaks, each refused 222 (exit 8) by the module and refused by the verifier: a flipped bit, a dropped
+//!   one, and the durable store's checkpoints the in-memory journal's. `fconc-verify` reads the same rows, bodies
+//!   and checkpoint from the store's folder and from the archive's file.
+//! - Planted breaks, each refused 222 (exit 8) by the module and by the verifier: a flipped bit, a dropped
 //!   row, swapped rows, a trailing byte, a stale checkpoint, another cell's checkpoint, a missing object, and four
 //!   forgeries whose digest chain and checkpoint are recomputed (a lower epoch, a sequence gap, a row from another
 //!   cell, a broken previous-digest link). A tampered object refuses 222 at import; a fenced writer token refuses
 //!   224 (exit 6) before anything is stored; a rolled-back durable checkpoint refuses 239 (exit 8); a flipped bit in
-//!   a durable row, a durable object or an archive file refuses 222 (exit 8).
+//!   a durable row, a durable object or an archive file refuses 222 (exit 8), each by the module and the verifier.
 //! - The conserved Sim projection (`conservation::persistence`): GATE-CONS-01's seeded commits are appended to a
 //!   durable conserved journal and applied to a live ledger, which must accept and refuse alike. After each reopen,
 //!   the rebuilt ledger must equal the live one. Every record must decode to itself and re-encode to its own bytes.
@@ -28,7 +30,7 @@
 //!   two planted records (a trailing byte, version 2) each refuse 222.
 //!
 //! The 100 registered certificates are `check-certificates`' part (`cert_gate`). Not built: the second ISA (this gate
-//! runs on one machine), `fconc-verify` itself (the verifier here is xtask's), and the M1 fsqlite projection.
+//! runs on one machine) and the M1 fsqlite projection. The verifier and the module have the same author.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -44,6 +46,8 @@ use fconc_ledger::conservation::persistence::{self, ConservedJournal, Opening, R
 use fconc_ledger::conservation::{Chemistry, ConservedLedger};
 use fconc_ledger::durable::{self, DurableJournal, StoreError};
 use fconc_ledger::journal::{self, Checkpoint, Journal, JournalEntry, Principal, Projection, Stream, WorldKind};
+use fconc_verify::VerifyError;
+use fconc_verify::ledger::{self, Hash as H, Index, Ledger, Row, mmr_root, row_digest};
 
 use super::cons_gate::{self, Key};
 use super::units_gate::Rng;
@@ -64,14 +68,16 @@ const KNOWN: (&str, &str, i32) = ("GATE-LEDGER-01", "KnownAnswerMismatch", 8);
 const DIGEST_MISMATCH: (u16, u8) = (222, 8);
 const WRITER_FENCED: (u16, u8) = (224, 6);
 const FRONTIER_MISMATCH: (u16, u8) = (239, 8);
+const INTERRUPTED: (u16, u8) = (240, 6);
 
 /// The pass rule's seeded journals.
 pub const JOURNALS: u32 = 2_000;
 /// The fixed seed, so a rerun writes the same record.
 pub const SEED: u64 = 0x1ED6_E001_5EED_0001;
-/// The code whose behaviour this gate checks, and the contract its verifier is written from.
-pub const SOURCES: [&str; 11] = [
+/// The code whose behaviour this gate checks, the verifier, and the contract that it is written from.
+pub const SOURCES: [&str; 12] = [
     "crates/fconc-ledger/CONTRACT.md",
+    "crates/fconc-verify/src/ledger.rs",
     "crates/fconc-ledger/src/journal.rs",
     "crates/fconc-ledger/src/cas.rs",
     "crates/fconc-ledger/src/mmr.rs",
@@ -94,38 +100,17 @@ const REOPEN_EVERY: u64 = 50;
 pub type ReplayFn = dyn Fn(Checkpoint, &[Vec<u8>], &Cas) -> Result<Projection, RefusalCode>;
 
 // ---------------------------------------------------------------------------------------------------------------
-// xtask's verifier: CONTRACT.md's layout, written without the module's code.
+// CONTRACT.md's layout as this gate writes it, and the verifier's reading.
 
-const ENTRY: &str = "org.frankenconcrete.journal.entry.v1";
-const PARENT: &str = "org.frankenconcrete.mmr.parent.v1";
 const FRONTIER: &str = "org.frankenconcrete.mmr.frontier.v1";
 const OBJECT: &str = "org.frankenconcrete.cas.object.v1";
 const FANOUT: usize = 16;
 
-pub(crate) type H = [u8; 32];
 /// Forged rows and the checkpoint xtask computes over them.
 type Forged = (Vec<Vec<u8>>, Checkpoint);
 /// One row a planted conserved store is built from.
 type StoredRow<'a> = (Stream, &'a [u8]);
 pub(crate) type Objects = BTreeMap<H, Vec<u8>>;
-/// The verifier's index: (world tag, segment) to (sequence, body root, body length) in order.
-pub(crate) type Index = BTreeMap<(u8, H), Vec<(u64, H, u64)>>;
-
-/// One journal row as CONTRACT.md lays it out.
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct Row {
-    seq: u64,
-    cell: u64,
-    epoch: u32,
-    author: u8,
-    refs: Vec<H>,
-    segment: H,
-    world: u8,
-    root: H,
-    len: u64,
-    prev: H,
-}
-
 /// A checkpoint as plain values.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Cp {
@@ -148,59 +133,6 @@ fn checkpoint(c: Cp) -> Option<Checkpoint> {
     })
 }
 
-struct Cursor<'a>(&'a [u8]);
-
-impl<'a> Cursor<'a> {
-    fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
-        if self.0.len() < n {
-            return Err("the row ends early".to_owned());
-        }
-        let (head, rest) = self.0.split_at(n);
-        self.0 = rest;
-        Ok(head)
-    }
-
-    fn arr<const N: usize>(&mut self) -> Result<[u8; N], String> {
-        let mut a = [0; N];
-        a.copy_from_slice(self.take(N)?);
-        Ok(a)
-    }
-}
-
-/// FCLJ v1: magic and version, sequence, cell, epoch, author tag and references, segment, world tag, body root,
-/// body length and previous digest; integers little-endian; the whole row consumed.
-fn parse(bytes: &[u8]) -> Result<Row, String> {
-    let mut c = Cursor(bytes);
-    if c.take(5)? != b"FCLJ\x01" {
-        return Err("not an FCLJ version-1 row".to_owned());
-    }
-    let seq = u64::from_le_bytes(c.arr()?);
-    let cell = u64::from_le_bytes(c.arr()?);
-    let epoch = u32::from_le_bytes(c.arr()?);
-    let author = c.arr::<1>()?[0];
-    let n = match author {
-        0 | 2 | 3 => 1,
-        1 => 3,
-        tag => return Err(format!("author tag {tag}")),
-    };
-    let refs = (0..n).map(|_| c.arr()).collect::<Result<Vec<H>, String>>()?;
-    let segment = c.arr()?;
-    let world = c.arr::<1>()?[0];
-    if world > 3 {
-        return Err(format!("world tag {world}"));
-    }
-    let root = c.arr()?;
-    let len = u64::from_le_bytes(c.arr()?);
-    let prev = c.arr()?;
-    if !c.0.is_empty() {
-        return Err("bytes after the row".to_owned());
-    }
-    if cell == 0 || epoch == 0 {
-        return Err("a zero cell or epoch".to_owned());
-    }
-    Ok(Row { seq, cell, epoch, author, refs, segment, world, root, len, prev })
-}
-
 fn encode(r: &Row) -> Vec<u8> {
     let mut out = b"FCLJ\x01".to_vec();
     out.extend_from_slice(&r.seq.to_le_bytes());
@@ -216,37 +148,6 @@ fn encode(r: &Row) -> Vec<u8> {
     out.extend_from_slice(&r.len.to_le_bytes());
     out.extend_from_slice(&r.prev);
     out
-}
-
-fn digest(row: &[u8]) -> H {
-    hash_domain(ENTRY, row).0
-}
-
-/// The root of a perfect subtree: parents hash the left then the right digest.
-fn perfect(leaves: &[H]) -> H {
-    if let [one] = leaves {
-        return *one;
-    }
-    let (l, r) = leaves.split_at(leaves.len() / 2);
-    let mut both = [0_u8; 64];
-    both[..32].copy_from_slice(&perfect(l));
-    both[32..].copy_from_slice(&perfect(r));
-    hash_domain(PARENT, &both).0
-}
-
-/// The frontier: the entry count, then the peaks from the highest (leftmost leaves) to the lowest.
-fn mmr_root(leaves: &[H]) -> H {
-    let n = leaves.len() as u64;
-    let mut payload = n.to_le_bytes().to_vec();
-    let mut start = 0;
-    for height in (0..64).rev() {
-        if n & (1 << height) != 0 {
-            let size = 1_usize << height;
-            payload.extend_from_slice(&perfect(&leaves[start..start + size]));
-            start += size;
-        }
-    }
-    hash_domain(FRONTIER, &payload).0
 }
 
 fn object_key(object: &[u8]) -> H {
@@ -292,75 +193,47 @@ pub(crate) fn objects(cas: &Cas) -> Result<Objects, String> {
     Ok(out)
 }
 
-/// A body's bytes, read with the exact tree shape its claimed length determines.
-fn read_body(objects: &Objects, root: H, len: u64) -> Result<Vec<u8>, String> {
-    let chunk = CHUNK_SIZE as u128;
-    let mut capacity = chunk;
-    while capacity < u128::from(len) {
-        capacity *= FANOUT as u128;
-    }
-    let mut out = Vec::new();
-    node(objects, root, u128::from(len), capacity, &mut out)?;
-    Ok(out)
+/// `fconc-verify`'s reading of rows and objects that are in memory.
+pub(crate) fn verify(expected: Cp, rows: &[Vec<u8>], objects: &Objects) -> Result<Index, VerifyError> {
+    let expected = checkpoint(expected).ok_or_else(|| VerifyError::failed("a checkpoint of cell 0"))?;
+    ledger::verify_rows(expected, rows, |key| objects.get(&key).cloned())
 }
 
-fn node(objects: &Objects, key: H, len: u128, capacity: u128, out: &mut Vec<u8>) -> Result<(), String> {
-    let object = objects.get(&key).ok_or("a reachable object is missing")?;
-    let (&tag, payload) = object.split_first().ok_or("an empty object")?;
-    if capacity == CHUNK_SIZE as u128 {
-        if tag != 0 || payload.len() as u128 != len {
-            return Err("a leaf has the wrong tag or length".to_owned());
-        }
-        out.extend_from_slice(payload);
-        return Ok(());
-    }
-    let child = capacity / FANOUT as u128;
-    if tag != 1 || payload.len() as u128 != 32 * len.div_ceil(child) {
-        return Err("an interior has the wrong tag or child count".to_owned());
-    }
-    for (i, key) in payload.chunks_exact(32).enumerate() {
-        let start = i as u128 * child;
-        let mut k = [0; 32];
-        k.copy_from_slice(key);
-        node(objects, k, child.min(len - start), child, out)?;
-    }
-    Ok(())
+fn verifier_code(e: &VerifyError) -> (u16, u8) {
+    (e.refusal.map_or(0, RefusalCode::number), e.exit)
 }
 
-/// xtask's replay: every row parsed, chained, in its cell and sequence, with non-decreasing epochs and a readable
-/// body; then the last digest and the MMR root against the expected checkpoint.
-pub(crate) fn verify(expected: Cp, rows: &[Vec<u8>], objects: &Objects) -> Result<Index, String> {
-    if rows.len() as u64 != expected.seq {
-        return Err(format!("{} rows for a checkpoint of {}", rows.len(), expected.seq));
+fn verifier_busy(e: &VerifyError) -> bool {
+    verifier_code(e) == WRITER_FENCED
+}
+
+/// `fconc-verify` must call a stored cell whole at this checkpoint, or interrupted, as the ledger does.
+pub(crate) fn same_verdict(store: &Path, checkpoint: Checkpoint, clean: bool) -> Result<(), String> {
+    match settled(|| ledger::verify_store(store, None), verifier_busy) {
+        Ok(read) if clean && read.checkpoint == checkpoint => Ok(()),
+        Err(e) if !clean && verifier_code(&e) == INTERRUPTED => Ok(()),
+        Ok(read) => Err(format!("fconc-verify calls it whole at row {}", read.checkpoint.seq)),
+        Err(e) => Err(format!("fconc-verify: {e}")),
     }
-    let (mut index, mut leaves, mut prev, mut epoch) = (Index::new(), Vec::new(), [0; 32], 1);
-    for (i, bytes) in rows.iter().enumerate() {
-        let r = parse(bytes).map_err(|e| format!("row {}: {e}", i + 1))?;
-        if r.cell != expected.cell || r.seq != i as u64 + 1 || r.prev != prev || r.epoch < epoch {
-            return Err(format!("row {} breaks the cell, sequence, previous digest or epoch order", i + 1));
-        }
-        read_body(objects, r.root, r.len).map_err(|e| format!("row {}: {e}", i + 1))?;
-        epoch = r.epoch;
-        prev = digest(bytes);
-        leaves.push(prev);
-        index.entry((r.world, r.segment)).or_default().push((r.seq, r.root, r.len));
-    }
-    if prev != expected.last || mmr_root(&leaves) != expected.root {
-        return Err("the last digest or the MMR root differs from the checkpoint".to_owned());
-    }
-    Ok(index)
+}
+
+/// What `fconc-verify` read from a disk is the journal: its checkpoint, its index and its objects.
+fn same_history(read: &Ledger, journal: &Journal) -> bool {
+    read.checkpoint == journal.checkpoint()
+        && read.objects == journal.cas().objects().count()
+        && same_index(&read.index, journal.projection(), journal.rows().len())
 }
 
 /// The checkpoint xtask computes over `rows`, for `cell`.
 pub(crate) fn own_checkpoint(cell: u64, rows: &[Vec<u8>]) -> Cp {
-    let leaves: Vec<H> = rows.iter().map(|r| digest(r)).collect();
+    let leaves: Vec<H> = rows.iter().map(|r| row_digest(r)).collect();
     Cp { cell, seq: rows.len() as u64, last: leaves.last().copied().unwrap_or([0; 32]), root: mmr_root(&leaves) }
 }
 
 /// The planted negative: a replay that checks the rows against a checkpoint it derives from those same rows (cell
 /// from the first row), instead of the independently held one it is given.
 pub fn self_trusting_replay(given: Checkpoint, rows: &[Vec<u8>], cas: &Cas) -> Result<Projection, RefusalCode> {
-    let cell = rows.first().and_then(|r| parse(r).ok()).map_or(given.cell.get(), |r| r.cell);
+    let cell = rows.first().and_then(|r| Row::read(r).ok()).map_or(given.cell.get(), |r| r.cell);
     let own = checkpoint(own_checkpoint(cell, rows)).unwrap_or(given);
     journal::replay(own, rows, cas)
 }
@@ -519,7 +392,21 @@ impl Tally {
         }
     }
 
-    /// One planted in-memory replay: the module must refuse 222 (exit 8), and xtask's verifier must refuse.
+    /// One planted change of what is stored: the module and `fconc-verify` must both refuse it so.
+    fn disk(
+        &mut self,
+        j: u32,
+        what: &'static str,
+        module: Option<(u16, u8)>,
+        verifier: Option<(u16, u8)>,
+        want: (u16, u8),
+    ) {
+        let module = self.expect(&format!("journal {j}: {what}"), module, want);
+        let verifier = self.expect(&format!("journal {j}: {what}, read by fconc-verify,"), verifier, want);
+        self.disk.entry(what).or_default()[usize::from(module && verifier)] += 1;
+    }
+
+    /// One planted in-memory replay: the module and `fconc-verify` must both refuse 222 (exit 8).
     fn plant(
         &mut self,
         c: &Ctx<'_>,
@@ -532,8 +419,12 @@ impl Tally {
         let got = (c.replay)(expected, rows, cas).err().map(|code| (code.number(), code.exit()));
         let ok = self.expect(&format!("journal {}: {what}", c.j), got, DIGEST_MISMATCH);
         self.plants.entry(what).or_default()[usize::from(ok)] += 1;
-        if verify(cp(expected), rows, objects).is_ok() {
-            self.problem(VERIFIER, format!("journal {}: xtask's verifier accepted {what}", c.j));
+        match verify(cp(expected), rows, objects).as_ref().map_err(verifier_code) {
+            Err(DIGEST_MISMATCH) => {}
+            Ok(_) => self.problem(VERIFIER, format!("journal {}: fconc-verify accepted {what}", c.j)),
+            Err((code, exit)) => {
+                self.problem(CODE, format!("journal {}: fconc-verify refused {what} {code} (exit {exit})", c.j));
+            }
         }
     }
 }
@@ -631,7 +522,7 @@ fn build(rng: &mut Rng, c: &Ctx<'_>, t: &mut Tally) -> Built {
         }
         match journal.append(writer, author, stream, &body) {
             Ok(got) => {
-                leaves.push(digest(journal.rows().last().map_or(&[][..], Vec::as_slice)));
+                leaves.push(row_digest(journal.rows().last().map_or(&[][..], Vec::as_slice)));
                 let mine = Cp {
                     cell: cell.get(),
                     seq: leaves.len() as u64,
@@ -670,16 +561,16 @@ fn journal_case(rng: &mut Rng, c: &Ctx<'_>, t: &mut Tally, dir: &Path) {
     }
     match verify(expected, &rows, &objects) {
         Ok(index) if !same_index(&index, b.journal.projection(), rows.len()) => {
-            t.problem(PROJECTION, format!("journal {}: the module's index differs from xtask's", c.j));
+            t.problem(PROJECTION, format!("journal {}: the module's index differs from fconc-verify's", c.j));
         }
         Ok(_) => {}
-        Err(e) => t.problem(CHECKPOINT, format!("journal {}: xtask's verifier refused the module's journal: {e}", c.j)),
+        Err(e) => t.problem(CHECKPOINT, format!("journal {}: fconc-verify refused the module's journal: {e}", c.j)),
     }
     for (k, row) in rows.iter().enumerate() {
         if JournalEntry::decode(row).map(|e| e.encode()).as_ref() != Ok(row) {
             t.problem(CANONICAL, format!("journal {}: row {} does not decode and re-encode to itself", c.j, k + 1));
         }
-        let Ok(r) = parse(row) else { continue };
+        let Ok(r) = Row::read(row) else { continue };
         if encode(&r) != *row {
             t.problem(KNOWN, format!("journal {}: xtask's encoder does not reproduce row {}", c.j, k + 1));
         }
@@ -687,8 +578,7 @@ fn journal_case(rng: &mut Rng, c: &Ctx<'_>, t: &mut Tally, dir: &Path) {
             t.problem(KNOWN, format!("journal {}: row {} is {} bytes (CONTRACT: 163 or 227)", c.j, k + 1, row.len()));
         }
         let body = &b.bodies[k];
-        let read = read_body(&objects, r.root, r.len);
-        if r.root != body_root(body) || r.len != body.len() as u64 || read.as_ref() != Ok(body) {
+        if r.root != body_root(body) || r.len != body.len() as u64 {
             t.problem(BODY, format!("journal {}: row {}'s body differs from xtask's tree", c.j, k + 1));
         }
     }
@@ -735,7 +625,7 @@ fn rechain(mut parsed: Vec<Row>, cell: u64, keep: Option<usize>) -> (Vec<Vec<u8>
             r.prev = prev;
         }
         let bytes = encode(r);
-        prev = digest(&bytes);
+        prev = row_digest(&bytes);
         out.push(bytes);
     }
     let c = own_checkpoint(cell, &out);
@@ -773,7 +663,7 @@ fn plants(rng: &mut Rng, c: &Ctx<'_>, t: &mut Tally, b: &Built, rows: &[Vec<u8>]
     fewer.remove(&gone);
     t.plant(c, "a missing body object", truth, rows, &less, &fewer);
     // Forgeries: the digest chain and the checkpoint recomputed, so only the replay's own rules can refuse them.
-    let Ok(parsed) = rows.iter().map(|r| parse(r)).collect::<Result<Vec<Row>, String>>() else { return };
+    let Ok(parsed) = rows.iter().map(|r| Row::read(r)).collect::<Result<Vec<Row>, String>>() else { return };
     let cell = b.cell.get();
     let forge = |edit: &dyn Fn(&mut Vec<Row>), keep: Option<usize>| {
         let mut p = parsed.clone();
@@ -843,10 +733,16 @@ fn durable_leg(rng: &mut Rng, c: &Ctx<'_>, t: &mut Tally, dir: &Path, b: &Built)
     if verified != last || last != b.journal.checkpoint() {
         t.problem(STORAGE, format!("journal {}: the durable store's checkpoint differs from the journal's", c.j));
     }
+    let read = settled(|| ledger::verify_store(&path, Some(last)), verifier_busy)
+        .map_err(|e| format!("fconc-verify refused it: {e}"))?;
+    if !same_history(&read, &b.journal) {
+        t.problem(STORAGE, format!("journal {}: fconc-verify reads another history in the durable store", c.j));
+    }
     if b.cps.len() > 1 {
         let got = settled(|| durable::restore_verify(&path, b.cps[0]), store_busy).err().as_ref().and_then(store_code);
-        let ok = t.expect(&format!("journal {}: a rolled-back durable checkpoint", c.j), got, FRONTIER_MISMATCH);
-        t.disk.entry("a rolled-back durable checkpoint").or_default()[usize::from(ok)] += 1;
+        let read = settled(|| ledger::verify_store(&path, Some(b.cps[0])), verifier_busy);
+        let read = read.err().as_ref().map(verifier_code);
+        t.disk(c.j, "a rolled-back durable checkpoint", got, read, FRONTIER_MISMATCH);
     }
     let d = settled(|| DurableJournal::open(&path), store_busy).map_err(store_err("reopen"))?;
     let live = d.journal().map_err(store_err("journal"))?;
@@ -865,8 +761,8 @@ fn durable_leg(rng: &mut Rng, c: &Ctx<'_>, t: &mut Tally, dir: &Path, b: &Built)
     let offset: usize = rows[..k].iter().map(|r| 4 + r.len()).sum::<usize>() + 4;
     flip(&copy.join("journal"), offset + rng.range(0, rows[k].len() as i128 - 1) as usize, rng.range(0, 7) as u8)?;
     let got = settled(|| durable::verify(&copy), store_busy).err().as_ref().and_then(store_code);
-    let ok = t.expect(&format!("journal {}: a flipped bit in a durable row", c.j), got, DIGEST_MISMATCH);
-    t.disk.entry("a flipped bit in a durable row").or_default()[usize::from(ok)] += 1;
+    let read = settled(|| ledger::verify_store(&copy, None), verifier_busy).err().as_ref().map(verifier_code);
+    t.disk(c.j, "a flipped bit in a durable row", got, read, DIGEST_MISMATCH);
     // A flipped bit in one stored object of another copy.
     let copy = dir.join(format!("cell-{}-object", c.j));
     copy_tree(&path, &copy)?;
@@ -874,8 +770,8 @@ fn durable_leg(rng: &mut Rng, c: &Ctx<'_>, t: &mut Tally, dir: &Path, b: &Built)
     let key = keys[rng.range(0, keys.len() as i128 - 1) as usize];
     flip(&copy.join("objects").join(key.to_hex()), rng.range(0, 1 << 20) as usize, rng.range(0, 7) as u8)?;
     let got = settled(|| durable::verify(&copy), store_busy).err().as_ref().and_then(store_code);
-    let ok = t.expect(&format!("journal {}: a flipped bit in a durable object", c.j), got, DIGEST_MISMATCH);
-    t.disk.entry("a flipped bit in a durable object").or_default()[usize::from(ok)] += 1;
+    let read = settled(|| ledger::verify_store(&copy, None), verifier_busy).err().as_ref().map(verifier_code);
+    t.disk(c.j, "a flipped bit in a durable object", got, read, DIGEST_MISMATCH);
     Ok(())
 }
 
@@ -896,6 +792,11 @@ fn archive_leg(rng: &mut Rng, c: &Ctx<'_>, t: &mut Tally, dir: &Path, b: &Built)
         t.problem(STORAGE, format!("journal {}: the restored archive differs from the journal", c.j));
     }
     let name = archive::file_name(published);
+    let read = ledger::verify_backup(&place.join(&name), Some(published))
+        .map_err(|e| format!("fconc-verify refused the archive's file: {e}"))?;
+    if !same_history(&read, &b.journal) {
+        t.problem(STORAGE, format!("journal {}: fconc-verify reads another history in the archive's file", c.j));
+    }
     let mut bytes = fs::read(place.join(&name)).map_err(|err| err.to_string())?;
     let i = rng.range(0, bytes.len() as i128 - 1) as usize;
     bytes[i] ^= 1 << rng.range(0, 7);
@@ -910,8 +811,8 @@ fn archive_leg(rng: &mut Rng, c: &Ctx<'_>, t: &mut Tally, dir: &Path, b: &Built)
             return Ok(());
         }
     };
-    let ok = t.expect(&format!("journal {}: a flipped bit in an archive file", c.j), got, DIGEST_MISMATCH);
-    t.disk.entry("a flipped bit in an archive file").or_default()[usize::from(ok)] += 1;
+    let read = ledger::verify_backup(&tampered.join(&name), None).err().as_ref().map(verifier_code);
+    t.disk(c.j, "a flipped bit in an archive file", got, read, DIGEST_MISMATCH);
     Ok(())
 }
 
@@ -1106,7 +1007,7 @@ pub fn check_ledger_with(seed: u64, journals: u32, replay: &ReplayFn) -> CheckRu
     let mut t = Tally::default();
     let mut lines = Vec::new();
     known(&mut t, &mut lines);
-    run.steps.push(("fuzz".to_owned(), format!("{journals} seeded journals against xtask's verifier")));
+    run.steps.push(("fuzz".to_owned(), format!("{journals} seeded journals against fconc-verify")));
     let mut rng = Rng(seed);
     for j in 0..journals {
         journal_case(&mut rng, &Ctx { replay, j }, &mut t, &scratch.0);
@@ -1128,7 +1029,7 @@ pub fn check_ledger_with(seed: u64, journals: u32, replay: &ReplayFn) -> CheckRu
         "fuzz".to_owned(),
         format!(
             "{} journals, seed {seed:#018x}: {} rows (at most {} in one), {} body bytes in {} objects, {} bodies of \
-             4 MiB or more, {} writer rotations: checkpoints differing from xtask's verifier {}, bodies {}, indexes \
+             4 MiB or more, {} writer rotations: checkpoints differing from fconc-verify's {}, bodies {}, indexes \
              {}, rows not canonical {}, valid journals or stores refused {}; pass rule: all 0",
             t.journals,
             t.rows,
@@ -1148,7 +1049,7 @@ pub fn check_ledger_with(seed: u64, journals: u32, replay: &ReplayFn) -> CheckRu
         "planted".to_owned(),
         format!(
             "planted breaks refused 222 (exit 8) by the module, of planted: {}; fenced writer appends refused 224 \
-             (exit 6) before any object is stored: {}; accepted {}, wrong code {}, accepted by xtask's verifier {}; \
+             (exit 6) before any object is stored: {}; accepted {}, wrong code {}, accepted by fconc-verify {}; \
              pass rule: all 0",
             summary(&t.plants),
             t.fenced,
@@ -1193,29 +1094,4 @@ pub fn check_ledger_with(seed: u64, journals: u32, replay: &ReplayFn) -> CheckRu
         run.violations.push(violation(kind, detail));
     }
     run
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_verifier_reproduces_contract_shapes() {
-        let leaves: Vec<H> = (0..7_u8).map(|i| [i; 32]).collect();
-        // 7 = 4 + 2 + 1: three peaks, highest first.
-        let mut payload = 7_u64.to_le_bytes().to_vec();
-        for peak in [perfect(&leaves[..4]), perfect(&leaves[4..6]), leaves[6]] {
-            payload.extend_from_slice(&peak);
-        }
-        assert_eq!(mmr_root(&leaves), hash_domain(FRONTIER, &payload).0);
-        let mut j = Journal::new(NonZeroU64::MIN);
-        let s = Stream { world: WorldKind::Sim, segment: ContentHash([9; 32]) };
-        for i in 0..7_u8 {
-            j.append(j.writer(), Principal::Service(ContentHash([i; 32])), s, &[i]).unwrap();
-        }
-        assert_eq!(cp(j.checkpoint()), own_checkpoint(1, j.rows()));
-        let o = objects(j.cas()).unwrap();
-        assert!(verify(own_checkpoint(1, j.rows()), j.rows(), &o).is_ok());
-        assert_eq!(body_root(&[5; 3]), Cas::default().put(&[5; 3]).root.0);
-    }
 }

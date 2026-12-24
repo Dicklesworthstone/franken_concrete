@@ -18,7 +18,8 @@
 //!   spawn. The checkpoint must survive that, and recovery must succeed when retried.
 //! - At least one kill must leave an interrupted publication, or the run exercised nothing.
 //! - Each store takes 10 kills and is then replaced by an empty one, so every full-store verification stays small.
-//! - At the end, GATE-LEDGER-01's verifier rebuilds the store from its bytes.
+//! - `fconc-verify` reads each killed store too. It must call it whole or interrupted as `recovery_plan` does, and
+//!   whole after the recovery. At the end, it rebuilds the last store from its rows and objects.
 //! - Planted, on copies of the final store: a flipped bit in the last row's body root object and a flipped bit in a
 //!   committed journal row each refuse 222 (exit 8) at `recovery_plan`, as Corruption and not an interruption;
 //!   recovery against an older checkpoint refuses 239 (exit 8).
@@ -67,12 +68,13 @@ const INTERRUPTED: (u16, u8) = (240, 6);
 pub const KILLS: u32 = 400;
 /// The fixed seed of the kill times and bodies.
 pub const SEED: u64 = 0xC4A5_0001_5EED_0001;
-/// The code whose behaviour this gate checks, and the contract it is read against.
-pub const SOURCES: [&str; 4] = [
+/// The code whose behaviour this gate checks, the contract it is read against, and the second reader.
+pub const SOURCES: [&str; 5] = [
     "crates/fconc-ledger/CONTRACT.md",
     "crates/fconc-ledger/src/durable/mod.rs",
     "crates/fconc-ledger/src/durable/recovery.rs",
     "crates/fconc-ledger/src/durable/format.rs",
+    "crates/fconc-verify/src/ledger.rs",
 ];
 
 const SEGMENT: ContentHash = ContentHash([0xC4; 32]);
@@ -294,6 +296,9 @@ fn one_kill(
         t.problem(FRONTIER, format!("kill {}: recovered seq {} after acknowledged {}", t.kills, got.seq, acked.seq));
     }
     *t.states.entry(state(&plan, new)).or_default() += 1;
+    if let Err(e) = ledger_gate::same_verdict(dir, got, plan.is_clean()) {
+        t.problem(STATE, format!("kill {}: {e}, but recovery_plan: {}", t.kills, state(&plan, new)));
+    }
     if !plan.is_clean() {
         t.interrupted += 1;
         match settled(|| DurableJournal::open(dir), store_busy) {
@@ -329,6 +334,9 @@ fn one_kill(
             return Err(format!("verify: {e}"));
         }
     }
+    if let Err(e) = ledger_gate::same_verdict(dir, got, true) {
+        t.problem(RECOVERY, format!("kill {}: after the recovery, {e}", t.kills));
+    }
     // Never a mix: the rows end at `got`, and on a new frontier their prefix is the acknowledged checkpoint.
     let store = settled(|| DurableJournal::open(dir), store_busy).map_err(|e| format!("reopen: {e}"))?;
     let rows = store.journal().map_err(|e| e.to_string())?.rows().to_vec();
@@ -348,7 +356,7 @@ fn one_kill(
     Ok(got)
 }
 
-/// The final store, rebuilt from its bytes by GATE-LEDGER-01's verifier. Returns its rows.
+/// The final store, rebuilt from its bytes by `fconc-verify`. Returns its rows.
 fn rebuilt(t: &mut Tally, dir: &Path, cell: NonZeroU64) -> Option<Vec<Vec<u8>>> {
     let store = match settled(|| DurableJournal::open(dir), store_busy) {
         Ok(s) => s,
@@ -360,9 +368,9 @@ fn rebuilt(t: &mut Tally, dir: &Path, cell: NonZeroU64) -> Option<Vec<Vec<u8>>> 
     let journal = store.journal().ok()?;
     let rows = journal.rows().to_vec();
     let want = ledger_gate::own_checkpoint(cell.get(), &rows);
-    let same = ledger_gate::objects(journal.cas()).and_then(|o| ledger_gate::verify(want, &rows, &o)).is_ok();
+    let same = ledger_gate::objects(journal.cas()).is_ok_and(|o| ledger_gate::verify(want, &rows, &o).is_ok());
     if !same || ledger_gate::cp(journal.checkpoint()) != want {
-        t.problem(REBUILD, "the final store does not rebuild in xtask's verifier".to_owned());
+        t.problem(REBUILD, "the final store does not rebuild in fconc-verify".to_owned());
     }
     Some(rows)
 }
@@ -473,7 +481,7 @@ pub fn check_crash_with(seed: u64, kills: u32, exe: &Path, recover: &RecoverFn) 
         format!(
             "{} kills (SIGKILL) of `xtask crash-writer`, two in three 0–20 ms into appending and one in three 0–20 ms \
              after the spawn, with half the interrupted stores' recoveries killed too: states not classified Clean \
-             or interrupted (false Corruption) {}, frontiers neither the last acknowledged nor its successor {}, \
+             or interrupted (false Corruption), or not by fconc-verify too, {}, frontiers neither the last acknowledged nor its successor {}, \
              recoveries, verifies or reopens refused {}, interrupted stores that opened or refused with a code other \
              than 240 {}, writers that stopped on their own {}; at least one kill left an interrupted publication: \
              {}; pass rule: {kills} kills, all 0, yes",
@@ -488,10 +496,7 @@ pub fn check_crash_with(seed: u64, kills: u32, exe: &Path, recover: &RecoverFn) 
     ));
     run.arith.push((
         "rebuild".to_owned(),
-        format!(
-            "the final store rebuilt from its bytes by GATE-LEDGER-01's verifier: refused {}; pass rule: 0",
-            t.n(REBUILD)
-        ),
+        format!("the final store rebuilt from its bytes by fconc-verify: refused {}; pass rule: 0", t.n(REBUILD)),
     ));
     run.arith.push((
         "planted".to_owned(),

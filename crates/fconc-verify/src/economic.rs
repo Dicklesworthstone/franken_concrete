@@ -1,19 +1,11 @@
 //! Offline semantic verification of a dedicated supplied-Sim economic stream.
 
-use super::{hash_arg, usage};
+use super::{checkpoint_arg, hash_arg};
 use fconc_core::econ::{ExactMoney, ExposureState};
 use fconc_core::gaterec::json::Json;
 use fconc_core::money::{Currency, PriceBasis, PriceYear};
 use fconc_ledger::economic::verify_store;
-use fconc_ledger::journal::{CellId, Checkpoint};
 use fconc_verify::VerifyError;
-
-fn decimal(raw: &str, name: &str) -> Result<u64, VerifyError> {
-    if raw.is_empty() || (raw.len() > 1 && raw.starts_with('0')) || !raw.bytes().all(|b| b.is_ascii_digit()) {
-        return Err(usage(&format!("{name} must be a canonical u64 decimal integer")));
-    }
-    raw.parse().map_err(|_| usage(&format!("{name} exceeds u64")))
-}
 
 fn amount(value: &ExactMoney) -> Json {
     Json::obj(vec![
@@ -24,16 +16,7 @@ fn amount(value: &ExactMoney) -> Json {
 
 pub(super) fn verify(path: &str, segment: &str, rest: &[&str]) -> Result<Json, VerifyError> {
     let segment = hash_arg(segment)?;
-    let expected = match rest {
-        [] => None,
-        ["--checkpoint", cell, seq, last, root] => Some(Checkpoint {
-            cell: CellId::new(decimal(cell, "cell")?).ok_or_else(|| usage("cell must be nonzero"))?,
-            seq: decimal(seq, "sequence")?,
-            last: hash_arg(last)?,
-            root: hash_arg(root)?,
-        }),
-        _ => return Err(usage("expected economic PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT]")),
-    };
+    let expected = checkpoint_arg("economic PATH SEGMENT", rest)?;
     let (checkpoint, projection) = verify_store(path, segment, expected).map_err(|error| VerifyError {
         refusal: error.refusal(),
         exit: error.exit(),

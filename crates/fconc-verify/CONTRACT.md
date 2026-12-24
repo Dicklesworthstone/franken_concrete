@@ -6,7 +6,8 @@ records and run logs, `FMT-ENV-1` wire envelopes, and DSR qualification/release 
 
 ## Inputs
 
-- A local durable ledger store directory (`ledger` subcommand / `verify_ledger_store`).
+- A local durable ledger store directory (`ledger PATH` / `ledger::verify_store`) or one backup file of a ledger
+  (`backup FILE` / `ledger::verify_backup`), each with the checkpoint that the caller kept, if any.
 - A dedicated durable conserved Sim store and its segment digest (`conserved` subcommand).
 - A `FMT-GATEREC-1` gate record JSON file paired with its JSON-lines run log (`gaterec` / `verify_gate_record`).
 - A `FMT-ENV-1` envelope JSON file (`envelope` / `verify_envelope_bytes`).
@@ -21,8 +22,22 @@ records and run logs, `FMT-ENV-1` wire envelopes, and DSR qualification/release 
 
 Structured verification results in canonical JSON; exit `0` on verified pass, `2` on usage error, `3` on
 wire exact-integer / duplicate-key refusal (`175`), `5` on unreadable input I/O, `6` on unrecovered
-interrupted ledger publication (`240`), `8` on verification / binding / revocation / missing-check failure
-(`222`, `400`, `527`, `528`). Never exits `1`.
+interrupted ledger publication (`240`) or while a writer has the ledger (`224`), `8` on verification / binding /
+revocation / missing-check / wrong-checkpoint failure (`222`, `239`, `400`, `526`, `527`, `528`). Never exits `1`.
+
+## Reading a ledger with other code
+
+Run `fconc-verify ledger PATH [--checkpoint CELL SEQ LAST ROOT]` for a store, or `fconc-verify backup FILE` with the
+same option for a file that `fconc ledger backup` made. `src/ledger.rs` is written from
+[fconc-ledger's contract](../fconc-ledger/CONTRACT.md) and calls none of that crate's code: it takes BLAKE3 from
+`fconc-core` and the type of a checkpoint from `fconc-ledger`. It links the rows, computes the MMR root from perfect
+subtrees, checks every object under its own address and in the shape that its body's length gives, and rebuilds the
+index. The report has the checkpoint, the number of objects, and the rows and body bytes of each world and segment.
+
+Committed bytes that are missing or changed refuse 222. If those are whole and an interrupted append left something
+beside them, the refusal is 240. A ledger that is whole but ends elsewhere than the given checkpoint refuses 239, and
+without `--checkpoint` an older whole copy passes. A backup file under another name refuses 222, since a restore
+looks for it by name. `conserved` and `economic` replay the domain rules with `fconc-ledger`'s own code.
 
 ## Offline conservation replay
 
@@ -58,7 +73,9 @@ supplied model records. The caller supplies the segment and checkpoint trust.
 
 Owns `FCONC-REF-526` (`WorkflowOrForeignRelease`: a revoked file, or one that the named key has not signed), `FCONC-REF-527` (`RequiredCheckMissing`), and
 `FCONC-REF-528` (`ReleaseBindingMismatch`); raises `FCONC-REF-222` (`DigestMismatch`) for a released file that is
-not the one its receipt records, and forwards it from `fconc-ledger`.
+not the one its receipt records. For a store or a backup it raises 222, `FCONC-REF-224` (`WriterFenced`),
+`FCONC-REF-239` (`RestoreFrontierMismatch`) and `FCONC-REF-240` (`InterruptedPublishUnrecovered`) itself, as
+`fconc-ledger` does. `conserved` and `economic` forward that crate's refusals.
 
 ## What it does not claim
 

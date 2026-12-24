@@ -1520,6 +1520,7 @@ fix_source = "authored:2026-11-29"
 [[refusal]]
 code = "FCONC-REF-224"
 crate = "fconc-ledger"
+forwarded_by = ["fconc-verify"]
 name = "WriterFenced"
 meaning = "stale writer epoch; exit 6"
 section = "§11.6"
@@ -1707,7 +1708,7 @@ status = "active"
 exit = 8
 effect_state = "NoEffect"
 crate = "fconc-ledger"
-forwarded_by = ["fconc-cli"]
+forwarded_by = ["fconc-cli", "fconc-verify"]
 fix_hint = "restore from another verified backup"
 fix_source = "plan:2304"
 
@@ -1720,7 +1721,7 @@ status = "active"
 exit = 6
 effect_state = "PartialRecoverable"
 crate = "fconc-ledger"
-forwarded_by = ["fconc-cli", "fconc-sealer"]
+forwarded_by = ["fconc-cli", "fconc-sealer", "fconc-verify"]
 fix_cmd = "fconc ledger recover"
 fix_source = "plan:2305"
 

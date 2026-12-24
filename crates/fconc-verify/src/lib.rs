@@ -1,7 +1,8 @@
 //! Independent, std-only offline verifier for FrankenConcrete (`M0:IV`, plan §§12, 30.11).
 //!
 //! Verifies:
-//! - Durable journal, CAS, and MMR stores without modifying any byte on disk (`fconc_ledger::durable::verify`).
+//! - A ledger's store and a backup file of one, by a reader of its own (`ledger`, `GATE-LEDGER-01`). It calls none of
+//!   the ledger's code but the hash function, and changes no byte on disk.
 //! - `FMT-GATEREC-1` gate records recomputed byte-for-byte from their JSON-lines run logs (`FX-GATEREC-01`),
 //!   including batch 100+ certificate replay (`GATE-LEDGER-01`).
 //! - `FMT-ENV-1` envelopes via `fconc_wire::decode::decode_envelope`.
@@ -10,17 +11,15 @@
 //!   non-gating `FMT-PROV-1` provenance records.
 //! - The Minisign signature of any file, with a public key that the caller trusts (526).
 
+pub mod ledger;
 pub mod minisign;
 pub mod release;
 
 use fconc_core::blake3::ContentHash;
 use fconc_core::gaterec::{GateRecord, verify as verify_gaterec_pair};
 use fconc_core::refusal::RefusalCode;
-use fconc_ledger::durable::{StoreError, restore_verify, verify as verify_durable_store};
-use fconc_ledger::journal::Checkpoint;
 use fconc_wire::decode::{DecodedEnvelope, WireDecodeError, decode_envelope};
 use std::fmt;
-use std::path::Path;
 
 /// Failure returned by offline verification; always maps to a closed exit class (never 1).
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -64,26 +63,10 @@ impl fmt::Display for VerifyError {
 
 impl std::error::Error for VerifyError {}
 
-impl From<StoreError> for VerifyError {
-    fn from(err: StoreError) -> Self {
-        Self { refusal: err.refusal(), exit: err.exit(), detail: err.to_string() }
-    }
-}
-
 impl From<WireDecodeError> for VerifyError {
     fn from(err: WireDecodeError) -> Self {
         Self { refusal: err.refusal, exit: err.exit, detail: err.detail }
     }
-}
-
-/// Offline read-only verification of a local durable ledger store (journal chain, CAS, MMR, no uncommitted tail).
-pub fn verify_ledger_store(path: impl AsRef<Path>) -> Result<Checkpoint, VerifyError> {
-    verify_durable_store(path.as_ref()).map_err(VerifyError::from)
-}
-
-/// Offline read-only verification of a restored durable store against a retained [`Checkpoint`].
-pub fn verify_restored_store(path: impl AsRef<Path>, expected: Checkpoint) -> Result<Checkpoint, VerifyError> {
-    restore_verify(path.as_ref(), expected).map_err(VerifyError::from)
 }
 
 /// Offline verification that a `FMT-GATEREC-1` record recomputes byte-identically from its JSON-lines run log.
@@ -115,12 +98,8 @@ pub fn verify_envelope_str(raw: &str) -> Result<DecodedEnvelope, VerifyError> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use fconc_core::blake3::hash_bytes;
     use fconc_core::det::{ToolchainChannel, ToolchainPin};
     use fconc_core::gaterec::{GateRun, GateVerdict};
-    use fconc_ledger::durable::DurableJournal;
-    use fconc_ledger::journal::{CellId, Principal, Stream, WorldKind};
-    use std::time::{SystemTime, UNIX_EPOCH};
 
     #[test]
     fn offline_batch_replays_100_certificates_and_catches_single_byte_tamper() {
@@ -156,26 +135,5 @@ mod tests {
         let err = verify_certificate_batch(&bad_refs).unwrap_err();
         assert_eq!(err.refusal, Some(RefusalCode::DigestMismatch));
         assert_eq!(err.exit, 8);
-    }
-
-    #[test]
-    fn offline_ledger_store_verification() {
-        let unique = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
-        let dir = std::env::temp_dir().join(format!("fconc-verify-ledger-{unique}"));
-        let cell = CellId::new(7).unwrap();
-        let cp = {
-            let mut store = DurableJournal::create(&dir, cell).unwrap();
-            let writer = store.writer();
-            let p = Principal::Human(hash_bytes(b"verifier-human-1"));
-            let s = Stream { world: WorldKind::Sim, segment: hash_bytes(b"verifier-segment-1") };
-            store.append(writer, p, s, b"entry-one").unwrap();
-            store.append(writer, p, s, b"entry-two").unwrap();
-            store.checkpoint().unwrap()
-        };
-        let verified = verify_ledger_store(&dir).expect("clean store must verify offline");
-        assert_eq!(verified, cp);
-        let restored = verify_restored_store(&dir, cp).expect("restored checkpoint must match");
-        assert_eq!(restored, cp);
-        let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -52,14 +52,14 @@ FILE_LIMIT, MEMORY_LIMIT, TEMP_LIMIT = 1 << 30, 8 << 30, 2 << 30
 ON = ('{ static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("FCONC_ONE_POINT")'
       '.is_ok_and(|n| n == "%d")); *ON }')
 
-LEDGER, CORE = "crates/fconc-ledger/src/", "crates/fconc-core/src/"
+LEDGER, CORE, READER = "crates/fconc-ledger/src/", "crates/fconc-core/src/", "crates/fconc-verify/src/ledger.rs"
 # The integrity gates' code: the files that the gates name, the packages whose tests cover them, and the gates' own
 # commands. `check-sealer-isolation` only reads source text, so the sealer's own tests have to notice everything.
 GROUPS = {
     "seal": (["crates/fconc-sealer/src"], ["fconc-sealer"], ["check-sealer-isolation"]),
-    "ledger": ([LEDGER + name for name in ("journal.rs", "mmr.rs", "cas.rs", "archive.rs", "durable",
-                                           "conservation/persistence.rs", "conservation/persistence")],
-               ["fconc-ledger"], ["check-ledger", "check-crash"]),
+    "ledger": ([READER, *(LEDGER + name for name in ("journal.rs", "mmr.rs", "cas.rs", "archive.rs", "durable",
+                                                     "conservation/persistence.rs", "conservation/persistence"))],
+               ["fconc-ledger", "fconc-verify"], ["check-ledger", "check-crash"]),
     "conservation": ([*(LEDGER + "conservation" + name for name in (
         ".rs", "/carbon.rs", "/checks.rs", "/chemistry.rs", "/model.rs", "/observations.rs", "/replay.rs")),
         *(CORE + name for name in ("kiln.rs", "water.rs", "units/measure.rs", "units/rational.rs"))],

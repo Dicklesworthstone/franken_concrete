@@ -12,7 +12,7 @@
 //! (GATE-POST-01's M0 toy leg), `check-kiln` (GATE-KILN-SPECIES-01's M0 leg),
 //! `check-score` (GATE-SCORE-01's M0 leg, Brier and quantile scores), `check-claim` (GATE-CLAIM-01's M0 leg,
 //! the no-laundering rules on generated provenance DAGs), `check-ledger` (GATE-LEDGER-01's M0 leg, the journal
-//! rebuilt by xtask's own verifier), `check-crash` (GATE-CRASH-01's M0 journal-and-CAS leg, a writer process killed
+//! rebuilt by `fconc-verify`), `check-crash` (GATE-CRASH-01's M0 journal-and-CAS leg, a writer process killed
 //! mid-publish and after each of its steps, and the states a power failure may leave; it runs this binary's hidden
 //! `crash-writer DIR SEED`, `crash-stop DIR SEED BODY` and `crash-recover DIR`), `check-conf`
 //! (GATE-CONF-LATTICE-01, the product confidentiality label), `check-reg-tri` (GATE-REG-05's M0 toy, three-valued
@@ -753,7 +753,7 @@ fn run() -> Result<i32, String> {
             ("check-ledger", _) => {
                 use xtask::ledger_gate::{JOURNALS, SEED, SOURCES, check_ledger};
                 // The verified bytes: the ledger's journal, CAS, MMR, durable, archive and conserved-record code, and
-                // the contract xtask's verifier is written from.
+                // the verifier and the contract it is written from.
                 for p in SOURCES {
                     inputs.push(input(&root, &root.join(p))?);
                 }

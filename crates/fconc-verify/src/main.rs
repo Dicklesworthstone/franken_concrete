@@ -7,10 +7,12 @@ use fconc_core::gaterec::json::Json;
 use fconc_core::refusal::RefusalCode;
 use fconc_ledger::conservation::persistence::verify_store;
 use fconc_ledger::journal::{CellId, Checkpoint};
+use fconc_verify::ledger::{Ledger, verify_backup, verify_store as verify_ledger};
 use fconc_verify::minisign::PublicKey;
 use fconc_verify::release::{QualificationReceipt, ReleaseReceipt, verify_release_binding};
-use fconc_verify::{VerifyError, verify_envelope_str, verify_gate_record, verify_ledger_store};
+use fconc_verify::{VerifyError, verify_envelope_str, verify_gate_record};
 use std::collections::BTreeSet;
+use std::path::Path;
 use std::process::ExitCode;
 
 fn usage(detail: &str) -> VerifyError {
@@ -21,18 +23,54 @@ fn hash_arg(raw: &str) -> Result<ContentHash, VerifyError> {
     ContentHash::from_hex(raw).ok_or_else(|| usage("expected a 64-digit hexadecimal digest"))
 }
 
-fn verify_conserved(path: &str, segment: &str, rest: &[&str]) -> Result<Json, VerifyError> {
-    let segment = hash_arg(segment)?;
-    let expected = match rest {
-        [] => None,
-        ["--checkpoint", cell, seq, last, root] => Some(Checkpoint {
-            cell: cell.parse::<CellId>().map_err(|_| usage("expected a nonzero u64 cell"))?,
-            seq: seq.parse().map_err(|_| usage("expected a u64 sequence"))?,
+fn decimal(raw: &str, name: &str) -> Result<u64, VerifyError> {
+    if raw.is_empty() || (raw.len() > 1 && raw.starts_with('0')) || !raw.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(usage(&format!("{name} must be a canonical u64 decimal integer")));
+    }
+    raw.parse().map_err(|_| usage(&format!("{name} exceeds u64")))
+}
+
+/// The checkpoint that the caller kept, if the arguments after `form` give one.
+fn checkpoint_arg(form: &str, rest: &[&str]) -> Result<Option<Checkpoint>, VerifyError> {
+    match rest {
+        [] => Ok(None),
+        ["--checkpoint", cell, seq, last, root] => Ok(Some(Checkpoint {
+            cell: CellId::new(decimal(cell, "cell")?).ok_or_else(|| usage("cell must be nonzero"))?,
+            seq: decimal(seq, "sequence")?,
             last: hash_arg(last)?,
             root: hash_arg(root)?,
-        }),
-        _ => return Err(usage("expected conserved PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT]")),
-    };
+        })),
+        _ => Err(usage(&format!("expected {form} [--checkpoint CELL SEQ LAST ROOT]"))),
+    }
+}
+
+/// What a store or a backup file holds.
+fn holds(kind: &str, ledger: &Ledger, matched: bool) -> Json {
+    let streams = ledger.index.iter().map(|((world, segment), rows)| {
+        let bytes: u128 = rows.iter().map(|(_, _, len)| u128::from(*len)).sum();
+        Json::obj(vec![
+            ("world", Json::str(["Sim", "Replay", "Shadow", "Real"][usize::from(*world)])),
+            ("segment", Json::Str(ContentHash(*segment).to_hex())),
+            ("rows", Json::Str(rows.len().to_string())),
+            ("body_bytes", Json::Str(bytes.to_string())),
+        ])
+    });
+    Json::obj(vec![
+        ("verified", Json::Bool(true)),
+        ("kind", Json::str(kind)),
+        ("checkpoint_matched", Json::Bool(matched)),
+        ("cell", Json::Str(ledger.checkpoint.cell.to_string())),
+        ("seq", Json::Str(ledger.checkpoint.seq.to_string())),
+        ("last", Json::Str(ledger.checkpoint.last.to_hex())),
+        ("root", Json::Str(ledger.checkpoint.root.to_hex())),
+        ("objects", Json::Str(ledger.objects.to_string())),
+        ("streams", Json::Arr(streams.collect())),
+    ])
+}
+
+fn verify_conserved(path: &str, segment: &str, rest: &[&str]) -> Result<Json, VerifyError> {
+    let segment = hash_arg(segment)?;
+    let expected = checkpoint_arg("conserved PATH SEGMENT", rest)?;
     let (checkpoint, stocks) = verify_store(path, segment, expected).map_err(|err| VerifyError {
         refusal: err.refusal(),
         exit: err.exit(),
@@ -69,16 +107,13 @@ fn run(args: &[String]) -> Result<Json, VerifyError> {
     match words.as_slice() {
         ["economic", path, segment, rest @ ..] => economic::verify(path, segment, rest),
         ["conserved", path, segment, rest @ ..] => verify_conserved(path, segment, rest),
-        ["ledger", path] => {
-            let cp = verify_ledger_store(path)?;
-            Ok(Json::obj(vec![
-                ("verified", Json::Bool(true)),
-                ("kind", Json::str("ledger")),
-                ("cell", Json::Str(cp.cell.get().to_string())),
-                ("seq", Json::Str(cp.seq.to_string())),
-                ("last", Json::str(&cp.last.to_hex())),
-                ("root", Json::str(&cp.root.to_hex())),
-            ]))
+        ["ledger", path, rest @ ..] => {
+            let expected = checkpoint_arg("ledger PATH", rest)?;
+            Ok(holds("ledger", &verify_ledger(Path::new(path), expected)?, expected.is_some()))
+        }
+        ["backup", path, rest @ ..] => {
+            let expected = checkpoint_arg("backup FILE", rest)?;
+            Ok(holds("backup", &verify_backup(Path::new(path), expected)?, expected.is_some()))
         }
         ["envelope", path] => {
             let raw = std::fs::read_to_string(path).map_err(|e| VerifyError::io(format!("read {path}: {e}")))?;
@@ -181,7 +216,7 @@ fn run(args: &[String]) -> Result<Json, VerifyError> {
         _ => Err(VerifyError {
             refusal: None,
             exit: 2,
-            detail: "usage: fconc-verify <ledger PATH | conserved PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT] | economic PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT] | envelope PATH | gaterec RECORD LOG | release QUAL REL FILE [--revocations FILE] [EXTRA_GATE...] | signature KEY SIGNATURE FILE>".to_owned(),
+            detail: "usage: fconc-verify <ledger PATH [--checkpoint CELL SEQ LAST ROOT] | backup FILE [--checkpoint CELL SEQ LAST ROOT] | conserved PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT] | economic PATH SEGMENT [--checkpoint CELL SEQ LAST ROOT] | envelope PATH | gaterec RECORD LOG | release QUAL REL FILE [--revocations FILE] [EXTRA_GATE...] | signature KEY SIGNATURE FILE>".to_owned(),
         }),
     }
 }

@@ -3165,8 +3165,8 @@ fn gate_claim_01_records_of_the_cement_plants_and_their_acts() {
     assert!(neg.violations[0].detail.contains("crates/a/src/lib.rs:2"), "{neg:?}");
 }
 
-/// GATE-LEDGER-01, M0 leg in part (P2.md:1823; GPR A13; IR-23): the journal, CAS and MMR against xtask's own verifier
-/// written from CONTRACT.md, the durable store, the archive and the conserved Sim projection. The planted record is a
+/// GATE-LEDGER-01, M0 leg in part (P2.md:1823; GPR A13; IR-23): the journal, CAS and MMR against `fconc-verify`, which
+/// is written from CONTRACT.md, the durable store, the archive and the conserved Sim projection. The planted record is a
 /// replay that derives its expected checkpoint from the rows it checks: a stale checkpoint and another cell's
 /// checkpoint then get through, and are named.
 #[test]
@@ -3177,12 +3177,12 @@ fn gate_ledger_01_rebuilt_projection_matches_and_planted_breaks_exit_8() {
     let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
     for want in [
         "300 journals, seed",
-        "checkpoints differing from xtask's verifier 0, bodies 0, indexes 0, rows not canonical 0",
+        "checkpoints differing from fconc-verify's 0, bodies 0, indexes 0, rows not canonical 0",
         "valid journals or stores refused 0",
         "a stale checkpoint ",
         "a forged break in the previous-digest links ",
         "a forged row with a lower epoch ",
-        "accepted 0, wrong code 0, accepted by xtask's verifier 0",
+        "accepted 0, wrong code 0, accepted by fconc-verify 0",
         "3 durable stores",
         "3 archives published twice and restored; rebuilds differing from the live journal 0",
         "a flipped bit in an archive file ",
@@ -3217,10 +3217,10 @@ fn gate_crash_01_killed_writer_recovers_to_the_prior_or_new_frontier() {
     let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
     for want in [
         "60 kills (SIGKILL) of `xtask crash-writer`",
-        "(false Corruption) 0, frontiers neither the last acknowledged nor its successor 0",
+        "(false Corruption), or not by fconc-verify too, 0, frontiers neither the last acknowledged nor its successor 0",
         "recoveries, verifies or reopens refused 0",
         "at least one kill left an interrupted publication: yes",
-        "GATE-LEDGER-01's verifier: refused 0",
+        "by fconc-verify: refused 0",
         "refused 239 (exit 8): 3/3",
         "at least 23 after each of the 16 kinds of step",
         "recovery is not what the step implies 0; pass rule: at least 20, 0",

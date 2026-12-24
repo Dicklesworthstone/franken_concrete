@@ -1736,7 +1736,8 @@ also publish immutable checkpoint archives; `durable_journal` exercises the appe
 
 ### Back up a ledger
 
-Copy the committed history into a folder, best on another disk, and make a new ledger from the copy:
+Copy the committed history into a folder, best on another disk, make a new ledger from the copy, and read that with
+a second program:
 
 ```bash
 mkdir -p ledger-backups
@@ -1745,6 +1746,9 @@ cargo run --locked -p fconc-cli -- ledger restore --from ./ledger-backups --stor
   --cell 1 --seq 2 \
   --last a169693130c590529a01f775ae50759dd26a40b3998df56f3537bde86664551f \
   --root e0e768578ed67bb754f86ad8ea4c19db3856db66bf60d42cbc72f49bb4ea075b --json
+cargo run --locked -p fconc-verify -- ledger ./restored-ledger --checkpoint 1 2 \
+  a169693130c590529a01f775ae50759dd26a40b3998df56f3537bde86664551f \
+  e0e768578ed67bb754f86ad8ea4c19db3856db66bf60d42cbc72f49bb4ea075b
 ```
 
 `ledger backup` prints the checkpoint. Keep all four parts of it somewhere else: a restore asks for them, and refuses a
@@ -1752,6 +1756,11 @@ file that is damaged or holds something else (**222**), and a folder that has on
 (**239**). The backup folder has to exist, since a folder made by the command could stand where a disk is not mounted.
 `ledger restore` replaces nothing. It builds the new ledger beside its place, checks it, and moves it there whole. Do not
 write to the old ledger after that: one ledger has one writer, and two histories of it cannot be joined.
+
+`fconc-verify ledger` reads a ledger with a reader of its own, which shares only the hash function with the code that
+wrote it. `fconc-verify backup FILE` does the same for a file in the backup folder, so you can check a copy without
+restoring it. Both take the four parts of the checkpoint;
+without them, an older copy that is whole passes too.
 
 ### Persist conserved inventory
 
@@ -2149,7 +2158,7 @@ cargo run -p xtask -- check-seal-live           # GATE-SEAL-LIVE-01: attacks on 
 lifted from FrankenSim (provenance in [`registries/lifts.toml`](registries/lifts.toml)), and plan §8's `units`,
 `money` and `time`, checked canonical `ids`, and the exact `acceptance` quality calculations. `fconc-wire`
 encodes their typed outputs and the generated verb registry; `fconc-cli` exposes the commands above. `fconc-verify`
-checks receipts without them: `fconc-verify release QUAL REL FILE` hashes a released file and demands every gate that
+is a second program, for checking ledgers, their backups and receipts: `fconc-verify release QUAL REL FILE` hashes a released file and demands every gate that
 [`registries/gates.toml`](registries/gates.toml) asks of its milestone. A quantity
 is an `i128` count of µg, 10⁻¹² m³ or 10⁻⁸ J. It carries a basis checked on every
 operation: material, moisture state, support, and for CO₂ the origin, boundary, denominator and method. A basis

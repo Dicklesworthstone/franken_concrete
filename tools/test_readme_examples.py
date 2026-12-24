@@ -67,6 +67,8 @@ class ReadmeExamples(unittest.TestCase):
             (root / "built/debug/examples").mkdir(parents=True)
             (root / "built/debug/fconc").write_text(PROGRAM)
             (root / "built/debug/fconc").chmod(0o755)
+            (root / "built/debug/fconc-verify").write_text('#!/bin/sh\ntest "$*" = "ledger ./whole" || exit 8\n')
+            (root / "built/debug/fconc-verify").chmod(0o755)
             said = io.StringIO()
             with (
                 mock.patch.object(examples, "ROOT", root),
@@ -94,6 +96,15 @@ class ReadmeExamples(unittest.TestCase):
         code, said = self.run_on(README.replace("--tests 30\n```", "--tests 31\n```"))
         self.assertEqual(code, 8)
         self.assertIn("--tests 31` exited 2, not 0", said)
+
+    def test_the_verifier_is_run_too(self):
+        shown = "--tests 30\ncargo run --locked -p fconc-verify -- ledger ./whole\n```"
+        code, said = self.run_on(README.replace("--tests 30\n```", shown))
+        self.assertEqual(code, 0, said)
+        self.assertIn("3 commands in 1 sections", said)
+        code, said = self.run_on(README.replace("--tests 30\n```", shown.replace("whole", "broken")))
+        self.assertEqual(code, 8)
+        self.assertIn("`fconc-verify ledger ./broken` exited 8, not 0", said)
 
     def test_a_folder_that_the_readme_makes_is_there_for_the_command(self):
         needs = README.replace("--tests 30\n```", "--tests 29\n```")
