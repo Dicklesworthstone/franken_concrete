@@ -181,6 +181,15 @@ export interface Tracks {
   /** The lines of each way by number, from 1 up, and below 0 where they are run backward. */
   routes: Record<string, number[]>;
 }
+/**
+ * Where ready-mixed concrete is made on the mainland: the places of `archive/twin/readymix.json` whose position is known. EPA's
+ * registry shows a ready-mix permit in force or a report for each. It is no count of plants, for states pass on their permits
+ * unequally. Hundredths of a degree, east then north: the first place, then the step to each next one.
+ */
+export interface Yards {
+  places: number;
+  at: number[];
+}
 export interface Tape {
   months: string[];
   series: Record<string, { past: number[]; empirical: number[]; naive?: number[]; values: string[]; sha: string; at: string; month: string; cutoff: string }>;
@@ -199,6 +208,7 @@ interface Files extends Record<(typeof ROUNDS)[number], Surroundings> {
   weather: any;
   haul: any;
   rails: Tracks;
+  yards: Yards;
   mugher: any;
 }
 export const records: { load: <K extends keyof Files>(name: K) => Promise<Files[K]> } = { load: () => Promise.reject(Error("no records")) };

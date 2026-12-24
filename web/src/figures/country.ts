@@ -4,7 +4,7 @@
  * its clinker, the district total pins what is left, and the engine works out exactly how far each plant can move.
  * Beside that stands what other federal files hold on the chosen plant.
  */
-import { records, type Country, type Plant } from "../records";
+import { points, records, type Country, type Plant } from "../records";
 import { esc, figure, fmt, num, pct } from "./lib";
 
 export interface State {
@@ -15,6 +15,7 @@ export interface State {
   gas: number;
   terminals: boolean;
   ash: boolean;
+  yards: boolean;
 }
 interface Found {
   /** Tonnes of clinker, low and high, for each plant in the record's order. */
@@ -35,6 +36,8 @@ interface Card {
   gas: [year: number, tonnes: number][];
   weather?: { low: number; high: number; cold: number; hot: number; station: string; miles: number };
   terminal?: { name: string; miles: number };
+  /** Places within `NEAR` miles that mix concrete. */
+  yards: number;
 }
 export interface Data {
   c: Country;
@@ -43,6 +46,7 @@ export interface Data {
 }
 
 const MILE = 1609.344;
+const NEAR = 60;
 /** Metres between two places over a round earth. */
 const between = (a: { latitude: string; longitude: string }, b: { latitude: string; longitude: string }) => {
   const [p, q, turn] = [a.latitude, b.latitude, Number(b.longitude) - Number(a.longitude)].map((v) => (Number(v) * Math.PI) / 180) as [number, number, number];
@@ -57,7 +61,7 @@ export const calm = (name: string) =>
     .replace(/\b[A-Z][a-z]+\b/g, (word) => SHORT[word] ?? word);
 
 async function look(id: string): Promise<Card> {
-  const [twin, sky, depots] = await Promise.all([records.load("plants"), records.load("weather"), records.load("terminals")]);
+  const [twin, sky, depots, mixers] = await Promise.all([records.load("plants"), records.load("weather"), records.load("terminals"), records.load("yards")]);
   const open = twin.plants.find((p: any) => p.msha_id === id);
   const p = open ?? twin.kilns_closed.find((k: any) => k.msha_id === id);
   const stacks: any[] = p.stacks_2023 ?? [];
@@ -83,6 +87,7 @@ async function look(id: string): Promise<Card> {
       miles: Number(near.metres) / MILE,
     },
     terminal: listed.sort((a: any, b: any) => a.miles - b.miles)[0],
+    yards: points(mixers.at).filter(([x, y]) => between(p, { longitude: String(x / 100), latitude: String(y / 100) }) < NEAR * MILE).length,
   };
 }
 
@@ -107,7 +112,7 @@ const mt = (v: number) => (v / 1e6).toFixed(2);
 let kept: { gas: number; found: Data["found"] } = { gas: NaN, found: [] };
 
 export default figure<State, Data>({
-  state: { plant: "Bloomsdale, MO", look: "country", gas: 75, terminals: false, ash: false },
+  state: { plant: "Bloomsdale, MO", look: "country", gas: 75, terminals: false, ash: false, yards: false },
   crew: true,
   async run(ask, s) {
     const c = await records.load("country");
@@ -171,7 +176,7 @@ export default figure<State, Data>({
       const t = card.gas.find(([year]) => year === from + i)?.[1];
       return t === undefined ? "<s></s>" : `<i style="--f:${(t / most).toFixed(3)}"></i>`;
     }).join("")}</div><p aria-hidden="true"><span>${from}</span><span>${to}</span></p></div>
-<dl class="record">${card.owner ? line("Owner", esc(card.owner)) : ""}${card.closed ? line("Closed", esc(card.closed)) : ""}${card.fuels ? line("Burns", esc(card.fuels)) : ""}${card.hours.length ? line("Stacks ran", `${card.hours.slice(0, 3).map((h) => `${fmt(h)} h`).join(", ")}${card.hours.length > 3 ? ` and ${card.hours.length - 3} more` : ""}`) : ""}${card.terminal ? line("Listed terminal", `${fmt(card.terminal.miles)} mi away`, esc(card.terminal.name)) : ""}${w ? line("2023 weather", `${fmt(w.low)} to ${fmt(w.high)} °F`, `${fmt(w.cold)} h at 40 °F or colder, ${fmt(w.hot)} h above 90. Measured at ${esc(w.station)}, ${fmt(w.miles)} mi from the plant.`) : ""}</dl>`;
+<dl class="record">${card.owner ? line("Owner", esc(card.owner)) : ""}${card.closed ? line("Closed", esc(card.closed)) : ""}${card.fuels ? line("Burns", esc(card.fuels)) : ""}${card.hours.length ? line("Stacks ran", `${card.hours.slice(0, 3).map((h) => `${fmt(h)} h`).join(", ")}${card.hours.length > 3 ? ` and ${card.hours.length - 3} more` : ""}`) : ""}${card.terminal ? line("Listed terminal", `${fmt(card.terminal.miles)} mi away`, esc(card.terminal.name)) : ""}${line("Ready-mix yards", `${fmt(card.yards)} within ${NEAR} mi`, "with a permit in force or a report at EPA")}${w ? line("2023 weather", `${fmt(w.low)} to ${fmt(w.high)} °F`, `${fmt(w.cold)} h at 40 °F or colder, ${fmt(w.hot)} h above 90. Measured at ${esc(w.station)}, ${fmt(w.miles)} mi from the plant.`) : ""}</dl>`;
   },
   shot: (s, { c }) => ({ args: ["twin", "bounds", "--input", "district.json"], files: { "district.json": input(c, c.plants[chosen(c, s)]![5], s.gas) } }),
   scene: (s, { c, found }) => ({
@@ -179,6 +184,7 @@ export default figure<State, Data>({
     look: s.look,
     terminals: s.terminals,
     ash: s.ash,
+    yards: s.yards,
     // Thousands of tonnes, in the record's order.
     plants: c.plants.map((p) => {
       const b = found[p[5]]?.bounds?.[inside(c, p[5]).indexOf(p)];

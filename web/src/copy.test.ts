@@ -21,7 +21,7 @@ import rawmix, { saturation } from "./figures/rawmix";
 import repair from "./figures/repair";
 import rescue from "./figures/rescue";
 import season from "./figures/season";
-import { records } from "./records";
+import { points, records } from "./records";
 import { calm, play, type Day } from "./scenarios/day";
 import { books, DISPATCHERS, read, wanted, type Dispatcher } from "./scenarios/fleet";
 
@@ -161,6 +161,35 @@ test("two federal tables bound 90 plants, and Florida’s clash", async () => {
   expect(d.c.plants).toHaveLength(90);
   expect(country.say(country.state, d)).toContain("Bloomsdale, MO made 3.57 to 3.95 million tonnes.");
   expect(d.found.flatMap((f: any, i: number) => (f.bounds ? [] : [d.c.districts[i][0]]))).toEqual(["Florida"]);
+});
+
+test("the ready-mix yards on the map are the ones in the archive, and the card counts those near the plant", async () => {
+  const table = JSON.parse(readFileSync(join(import.meta.dir, "../../archive/twin/readymix.json"), "utf8"));
+  const [state, lat, lon] = ["state", "latitude", "longitude"].map((k) => table.columns.indexOf(k)) as [number, number, number];
+  const there: [number, number][] = table.places.filter((p: any) => p[lat] && !["AK", "HI", "PR"].includes(p[state])).map((p: any) => [Number(p[lon]), Number(p[lat])]);
+  const yards = await records.load("yards");
+  expect(yards.places).toBe(there.length);
+  // Half a step may have been rounded either way.
+  const left = new Map<string, number>();
+  for (const [x, y] of points(yards.at)) left.set(`${x} ${y}`, (left.get(`${x} ${y}`) ?? 0) + 1);
+  const either = (v: number) => [...new Set([Math.round(v * 100 - 1e-6), Math.round(v * 100 + 1e-6)])];
+  const spots = there.map(([lon, lat]) => either(lon).flatMap((x) => either(lat).map((y) => `${x} ${y}`))).sort((a, b) => a.length - b.length);
+  const missed = spots.filter((all) => {
+    const spot = all.find((k) => left.get(k));
+    if (spot) left.set(spot, left.get(spot)! - 1);
+    return !spot;
+  });
+  expect(missed).toEqual([]);
+  const plants: any = await records.load("plants");
+  const { card }: any = await country.run(ask, country.state);
+  const p = plants.plants.find((p: any) => p.msha_id === "2300284");
+  const rad = (v: number) => (v * Math.PI) / 180;
+  const miles = ([x, y]: [number, number]) => {
+    const [a, b] = [rad(Number(p.latitude)), rad(y)];
+    return 3958.8 * Math.acos(Math.min(1, Math.sin(a) * Math.sin(b) + Math.cos(a) * Math.cos(b) * Math.cos(rad(x - Number(p.longitude)))));
+  };
+  // The map keeps a hundredth of a degree, so a yard on the edge may fall on the other side of it.
+  expect(Math.abs(card.yards - there.filter((at) => miles(at) < 60).length)).toBeLessThanOrEqual(3);
 });
 
 test.skipIf(!knows.has("twin haul"))("the haul scene ships what the engine says, with everything open and with a district closed", async () => {

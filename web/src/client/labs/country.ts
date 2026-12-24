@@ -1,6 +1,7 @@
 /**
  * The cement map. Each plant stands at its true place as a small kiln line, as large as the carbon dioxide it reported, and
- * the column over it shows what the engine proved about its clinker. Terminals and fly ash are layers over that.
+ * the column over it shows what the engine proved about its clinker. Terminals, fly ash and the yards that mix concrete are
+ * layers over that.
  */
 import * as THREE from "three";
 import { LineMaterial } from "three/examples/jsm/lines/LineMaterial.js";
@@ -8,9 +9,9 @@ import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/examples/jsm/lines/LineSegmentsGeometry.js";
 import { calm, called } from "../../figures/country";
 import { slowly } from "../../models/slowly";
-import { records } from "../../records";
+import { points, records } from "../../records";
 import { makeGround } from "./country-land";
-import { columns, crowd, depot, glows, heap, kilnLine, onPhone, spread } from "./country-marks";
+import { columns, crowd, depot, glows, heap, kilnLine, mixYards, onPhone, spread } from "./country-marks";
 import { clamp, type Lab, type Look, mix, type Pin, room, smooth, V, type Stage } from "./stage";
 
 interface Scene {
@@ -18,6 +19,7 @@ interface Scene {
   look: "country" | "plant";
   terminals: boolean;
   ash: boolean;
+  yards: boolean;
   plants: [low: number, high: number][];
   clash: number[];
 }
@@ -64,10 +66,13 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
 
   /* ---------- Other marks, once their records are here ---------- */
   const marks: Mark[] = [];
-  let layers: { terminals: ReturnType<typeof crowd>; ash: ReturnType<typeof crowd> } | undefined;
+  let layers: { terminals: ReturnType<typeof crowd>; ash: ReturnType<typeof crowd>; yards: ReturnType<typeof mixYards> } | undefined;
+  /** Pixels that a thing of one unit covers from one unit away. */
+  const dots = { value: 1 };
+  r.scene.onBeforeRender = (_gl, _scene, camera) => void (dots.value = (camera.projectionMatrix.elements[5]! * stage.canvas.height) / 2);
   const mainland = (x: any) => x.latitude && !["AK", "HI", "PR"].includes(x.state);
   const load = async () => {
-    const [depots, power, twin] = await Promise.all([records.load("terminals"), records.load("ash"), records.load("plants")]);
+    const [depots, power, twin, mixers] = await Promise.all([records.load("terminals"), records.load("ash"), records.load("plants"), records.load("yards")]);
     const terminals: any[] = depots.terminals.filter(mainland);
     const spots = terminals.map((t) => ground.on(Number(t.longitude), Number(t.latitude)));
     terminals.forEach((t, i) =>
@@ -90,6 +95,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     layers = {
       terminals: crowd(depot(), white, spots, spots.map(() => 2.7), terminals.map((t) => (t.status === "closed" ? shut : open))),
       ash: crowd(heap(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true }), at, heaps.map((p) => 0.5 + 0.13 * Math.sqrt(Number(p.total))), heaps.map(() => new THREE.Color("#b9a2ff"))),
+      yards: mixYards(points(mixers.at).map(([x, y]) => ground.on(x / 100, y / 100)), new THREE.Color("#c9ef6a"), dots),
     };
     // Cement plants that report no kiln.
     const mills: any[] = twin.plants.filter((p: any) => mainland(p) && p.kiln === "none reported" && p.shown_as === "cement plant");
@@ -98,7 +104,8 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
     const others = crowd(depot(), white, yards, yards.map(() => 2.7), yards.map(() => new THREE.Color("#ffe2a8")));
     others.grow(1);
     for (const layer of [layers.terminals, layers.ash]) layer.grow(0);
-    r.scene.add(layers.terminals.mesh, layers.ash.mesh, others.mesh);
+    await r.prepare(layers.yards.group);
+    r.scene.add(layers.terminals.mesh, layers.ash.mesh, others.mesh, layers.yards.group);
   };
 
   /* ---------- Labels ---------- */
@@ -159,12 +166,15 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   await r.start();
 
   /** How far each layer has come out. */
-  const out = { terminals: 0, ash: 0 };
+  const out = { terminals: 0, ash: 0, yards: 0 };
+  let close = 0;
   const bring = () => {
-    for (const name of ["terminals", "ash"] as const) {
+    const [far, near] = [close, scene?.look === "plant" ? 1 : 0];
+    if (layers && far !== near) r.move("close", 1900, (t) => layers!.yards.close((close = mix(far, near, smooth(t)))));
+    for (const name of ["terminals", "ash", "yards"] as const) {
       const [from, to] = [out[name], scene?.[name] ? 1 : 0];
       if (!layers || from === to) continue;
-      r.move(name, 700, (t) => layers![name].grow((out[name] = mix(from, to, t))));
+      r.move(name, name === "yards" ? 1600 : 700, (t) => layers![name].grow((out[name] = mix(from, to, t))));
     }
   };
   void load().then(bring, (e) => console.warn("The map's other records did not load", e));

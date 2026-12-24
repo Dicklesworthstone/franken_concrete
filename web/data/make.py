@@ -3,12 +3,12 @@
     uv run --with openpyxl --with pyshp --with numpy --with tifffile --with imagecodecs --with truststore --with laspy --with lazrs --with pillow --with scipy --with contourpy python data/make.py CACHE
 
 CACHE is any folder outside the repository. Each source is downloaded into its own folder there, once. Everything else
-comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, rails.json, tape.json, san-antonio.json
+comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, yards.json, rails.json, tape.json, san-antonio.json
 and round-0.json to round-6.json next to this file, and the photographs and squares of San Antonio in ../media. `src/records.ts`
 lists the sources. Every number is copied, converted, measured or added up from the record it names. Trees along the streets of San
 Antonio are found in the photographs, and the width of a crown there is judged from the green round its middle.
 
-Names of steps after CACHE run only those: pittsburgh, country, rails, tape, san-antonio, rounds, drives, rises.
+Names of steps after CACHE run only those: pittsburgh, country, yards, rails, tape, san-antonio, rounds, drives, rises.
 """
 
 import base64, collections, concurrent.futures, functools, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
@@ -760,6 +760,16 @@ def country():
 RAILS = "https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_North_American_Rail_Network_Lines/FeatureServer/0/query"
 # The Board names a part of Canada whole, so its largest city stands for it.
 PROVINCES = {"Quebec": "Montréal", "Ontario": "Toronto", "Alberta": "Calgary", "British Columbia": "Vancouver"}
+
+
+def yards():
+    """Where concrete is mixed on the mainland, in hundredths of a degree: a place, then the step to each next one."""
+    table = json.loads((REPO / "archive/twin/readymix.json").read_text())
+    lat, lon, state = (table["columns"].index(k) for k in ("latitude", "longitude", "state"))
+    at = [(round(float(p[lon]) * 100), round(float(p[lat]) * 100)) for p in table["places"] if p[lat] and p[state] not in ("AK", "HI", "PR")]
+    # Up one strip and down the next, so that the steps stay short.
+    at.sort(key=lambda p: (p[0] // 50, p[1] if p[0] // 50 % 2 else -p[1], p[0]))
+    write("yards.json", dict(places=len(at), at=[v for a, b in zip([(0, 0), *at], at) for v in (b[0] - a[0], b[1] - a[1])]))
 
 
 def rails():
@@ -1836,6 +1846,6 @@ def seen_on_roads(at, spots, larger, degrees, scale, middle, box):
 
 
 LOOK = sys.argv.pop() if len(sys.argv) > 3 and "/" in sys.argv[-1] else ""
-STEPS = {"pittsburgh": pittsburgh, "country": country, "rails": rails, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises}
+STEPS = {"pittsburgh": pittsburgh, "country": country, "yards": yards, "rails": rails, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises}
 for step in sys.argv[2:] or STEPS:
     STEPS[step]()

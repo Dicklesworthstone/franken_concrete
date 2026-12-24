@@ -229,6 +229,80 @@ export function glows(at: THREE.Vector3[], size: number[]): THREE.InstancedMesh 
   return mesh;
 }
 
+/** A ready-mix yard in miniature: the cement silo, the bins with their belt, and the bay that a truck stands in. */
+function yard(): THREE.BufferGeometry {
+  const [sheet, steel, belt] = ["#eef1ea", "#7f8f86", "#d9c04e"];
+  const parts = [round(0.13, 0.13, 0.62, -0.16, 0.62, 0, sheet, 12), round(0.02, 0.13, 0.09, -0.16, 0.975, 0, sheet, 12), round(0.13, 0.04, 0.16, -0.16, 0.23, 0, steel, 12)];
+  parts.push(box(0.36, 0.3, 0.26, 0.2, 0.52, 0, steel), box(0.3, 0.12, 0.2, 0.2, 0.31, 0, belt));
+  for (const x of [0.05, 0.35]) parts.push(box(0.035, 0.37, 0.2, x, 0.185, 0, steel));
+  parts.push(paint(new THREE.BoxGeometry(0.72, 0.045, 0.08).rotateZ(-0.76).translate(0.62, 0.42, 0), belt));
+  return mergeGeometries(parts);
+}
+/** All the yards of the country: lights from afar, and yards of their own size once the reader is close. */
+export function mixYards(at: THREE.Vector3[], tint: THREE.Color, dots: THREE.IUniform<number>) {
+  const [grown, near] = [{ value: 0 }, { value: 0 }];
+  // Those further east follow a little later, as with every other layer.
+  const come = "float k = clamp(uGrown * 1.5 - 0.5 * (east + 230.0) / 460.0, 0.0, 1.0); k *= k * (3.0 - 2.0 * k);";
+  const lights = new THREE.Points(
+    new THREE.BufferGeometry().setFromPoints(at.map((p) => p.clone().setY(p.y + 0.3))),
+    new THREE.ShaderMaterial({
+      name: "yard lights",
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { uGrown: grown, uNear: near, uDots: dots, uTint: { value: tint } },
+      vertexShader: `
+uniform float uGrown, uNear, uDots; varying float vLight;
+void main() {
+  // Beside a plant a light is only the pool that a yard stands in.
+  vec4 eye = modelViewMatrix * vec4(position - vec3(0.0, 0.25 * uNear, 0.0), 1.0);
+  float east = position.x; ${come}
+  float wide = 1.9 * uDots / -eye.z;
+  gl_PointSize = max(wide, 3.0) * k;
+  vLight = k * min(1.0, wide / 3.0) * mix(1.0, 0.16, uNear);
+  gl_Position = projectionMatrix * eye;
+}`,
+      fragmentShader: `
+uniform vec3 uTint; varying float vLight;
+void main() {
+  float d = length(gl_PointCoord * 2.0 - 1.0), a = max(0.0, 1.0 - d);
+  if (vLight * a <= 0.0) discard;
+  gl_FragColor = vec4((uTint * 0.5 * a * a + mix(uTint, vec3(1.0), 0.6) * 1.2 * exp(-d * d * 26.0)) * vLight, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+    }),
+  );
+  const paintwork = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, flatShading: true, emissive: tint.clone().multiplyScalar(0.07) });
+  paintwork.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, { uGrown: grown, uNear: near });
+    s.vertexShader = `uniform float uGrown, uNear;\n${s.vertexShader}`.replace("#include <begin_vertex>", `#include <begin_vertex>\n{ float east = instanceMatrix[3].x; ${come} transformed *= k * uNear; }`);
+  };
+  const small = new THREE.InstancedMesh(yard(), paintwork, at.length);
+  const m = new THREE.Matrix4();
+  // Each turned its own way, by its place in the list.
+  at.forEach((p, i) => small.setMatrixAt(i, m.makeRotationY(i * 2.4).scale(new THREE.Vector3().setScalar(0.85)).setPosition(p)));
+  const group = new THREE.Group().add(lights, small);
+  for (const o of [lights, small]) o.frustumCulled = false;
+  lights.renderOrder = 3;
+  const see = () => {
+    group.visible = grown.value > 0;
+    small.visible = near.value > 0;
+  };
+  see();
+  return {
+    group,
+    grow(t: number) {
+      grown.value = t;
+      see();
+    },
+    close(t: number) {
+      near.value = t;
+      see();
+    },
+  };
+}
+
 /** One kind of mark at many places, which can grow out of the ground and go back into it. */
 export function crowd(shape: THREE.BufferGeometry, material: THREE.Material, at: THREE.Vector3[], size: number[], colors?: THREE.Color[]) {
   const mesh = new THREE.InstancedMesh(shape, material, Math.max(1, at.length));
