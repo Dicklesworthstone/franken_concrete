@@ -39,7 +39,7 @@ export default figure<State, any>({
     const cases = d.cases.length
       ? d.cases.map((c: any) => `<li><b>${esc(span(c.tests)[0]!.toUpperCase() + span(c.tests).slice(1))}</b><span>opened day ${Number(c.opened_at_us) / DAY}, still open</span><span>owes: a correction to the process</span></li>`).join("")
       : "<li class=\"none\">No open cases</li>";
-    return `${gantt(rows, 0, 18, [0, 4, 8, 12, 16].map((v) => [v, v ? `day ${v}` : "start"]))}${key([
+    return `${gantt(rows, 0, 20, [0, 4, 8, 12, 16].map((v) => [v, v ? `day ${v}` : "start"]))}${key([
       ["road", "Cylinders curing"],
       ["work", "Report back, psi"],
       ["wait", "Waiting on the lab"],

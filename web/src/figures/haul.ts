@@ -141,7 +141,7 @@ const counted = (s: State, rail: Rail) => {
     .slice(0, 6)
     .map((m) => `<li><span>${esc(m.from[0] === m.to[0] ? `Within ${m.from[1]}’s region` : `${m.from[1]} to ${m.to[1]}`)}</span><em>${kt(m.tonnes)}<small> ±${kt(m.off)}</small></em><div aria-hidden="true"><i style="width:${((m.tonnes / most) * 100).toFixed(1)}%"></i></div></li>`)
     .join("")}</ul></div>
-<dl class="record"><p>Where the most arrived</p>${top.map((x) => `<div><dt>${esc(x.city)}</dt><dd><b>${mt(x.tonnes)} Mt</b></dd></div>`).join("")}</dl>`;
+<div class="record"><p>Where the most arrived</p><dl>${top.map((x) => `<div><dt>${esc(x.city)}</dt><dd><b>${mt(x.tonnes)} Mt</b></dd></div>`).join("")}</dl></div>`;
 };
 /** For the stage: thousands of tonnes on every way, and the cities to name. */
 const riding = (s: State, rail: Rail) => {
@@ -206,7 +206,7 @@ ${
         .join("")}</ul></div>`
     : ""
 }
-<dl class="record"><p>${shut ? "Who feels it most" : "The longest hauls"}</p>${felt.map((x) => `<div><dt>${esc(stateName(x.code))}</dt><dd>${shut ? `${fmt(x.was)} → <b>${fmt(x.mean)} km</b>` : `<b>${fmt(x.mean)} km</b>`}</dd></div>`).join("")}</dl>`;
+<div class="record"><p>${shut ? "Who feels it most" : "The longest hauls"}</p><dl>${felt.map((x) => `<div><dt>${esc(stateName(x.code))}</dt><dd>${shut ? `${fmt(x.was)} → <b>${fmt(x.mean)} km</b>` : `<b>${fmt(x.mean)} km</b>`}</dd></div>`).join("")}</dl></div>`;
   },
   shot: (s, d) => ({ args: d.rail ? ["twin", "rail"] : ["twin", "haul", ...(s.without === "all" ? [] : ["--without", s.without])] }),
   scene: (s, d) => ({

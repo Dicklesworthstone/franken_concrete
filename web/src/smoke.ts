@@ -33,8 +33,10 @@ async function visit(browser: Browser, name: string, path: string, options: Brow
   const asked: string[] = [];
   page.on("pageerror", (e) => faults.push(`${name}: ${e.message}`));
   page.on("crash", () => faults.push(`${name} ${path}: the page crashed`));
+  // WebKit calls it a matter of access control when the reader leaves while something of our own is still loading.
+  const cut = (text: string) => text.includes(` ${base}/`) && /due to access control checks\.$/.test(text);
   // A machine whose engine gives up says so in a warning.
-  page.on("console", (m) => (m.type() === "error" || /^The \w+ stopped\./.test(m.text())) && faults.push(`${name}: console: ${m.text().slice(0, 200)}`));
+  page.on("console", (m) => !cut(m.text()) && (m.type() === "error" || /^The \w+ stopped\./.test(m.text())) && faults.push(`${name}: console: ${m.text().slice(0, 200)}`));
   page.on("request", (r) => {
     asked.push(r.url());
     // Cloudflare adds its own visit counter to the live site. The build has none.
@@ -104,7 +106,7 @@ async function work(page: Page, name: string, id: string) {
   const worked = new Set<string>();
   const controls = () =>
     fig.evaluate((el) =>
-      ["input[type=range]", "button:not([data-key=view])", "select", "button[data-key=view]"].flatMap((kind) =>
+      ["input[type=range]", "button:not([data-key=view], [data-key=look])", "select", "button:is([data-key=view], [data-key=look])"].flatMap((kind) =>
         [...el.querySelectorAll<HTMLElement>(kind)]
           .filter((c) => c.dataset.key)
           .map((c) => ({ kind, key: c.dataset.key!, at: `${kind}[data-key="${c.dataset.key}"]${c.dataset.value === undefined ? "" : `[data-value="${c.dataset.value}"]`}`, shows: c.checkVisibility() })),
@@ -159,8 +161,8 @@ const MACHINES = ["breaks", ...moving];
 /** The ones with a scene to drag around in. */
 const LABS = ["bridges", "cubic", "country", "fleet", "haul", ...MACHINES];
 const third = (k: number) => [...FIGURES, ...MACHINES].filter((_, i) => i % 3 === k);
-const figures = (k: number) => async (browser: Browser, name: string) => {
-  const v = await visit(browser, name, "/", k === 1 ? PHONE : DESK);
+const figures = (k: number, size: BrowserContextOptions) => async (browser: Browser, name: string) => {
+  const v = await visit(browser, name, "/", size);
   for (const id of third(k)) await work(v.page, name, id);
   await v.done();
 };
@@ -524,7 +526,7 @@ if (browsers.length < 2) notes.push("WebKit isn’t installed here, so only Chro
 const began = performance.now();
 const jobs: [string, () => Promise<void>][] = [];
 for (const [name, b] of browsers) {
-  for (const k of [0, 1, 2]) jobs.push([`${name} figures ${k}`, () => figures(k)(b, name)]);
+  for (const k of [0, 1, 2]) for (const [on, size] of [["desk", DESK], ["phone", PHONE]] as const) jobs.push([`${name} figures ${k} ${on}`, () => figures(k, size)(b, `${name} ${on}`)]);
   jobs.push([`${name} morning`, () => morning(b, name)], [`${name} labs`, () => labs(b, name)], [`${name} hasty`, () => hasty(b, name)], [`${name} terminal`, () => terminal(b, name)], [`${name} quiet`, () => quiet(b, name)], [`${name} ways`, () => ways(b, name)]);
   for (const path of ["/", "/terminal/", "/404.html"]) for (const width of [320, 390, 768, 1024, 1440]) jobs.push([`${name} ${path} ${width}`, () => shape(b, name, path, width, width < 800)]);
 }

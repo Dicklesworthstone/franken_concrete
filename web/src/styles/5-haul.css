@@ -149,9 +149,14 @@
 #fig-haul .ranges li:has([aria-current]) em {
   color: #ff9b85;
 }
-#fig-haul .record {
+#fig-haul .record,
+#fig-haul .record dl {
   display: grid;
   gap: 0.34rem;
+  margin-bottom: 0;
+}
+#fig-haul .record dl {
+  margin-top: 0;
 }
 #fig-haul .record div {
   display: flex;
