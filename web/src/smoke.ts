@@ -253,7 +253,7 @@ async function labs(browser: Browser, name: string) {
     ["cubic", /\$54\.76 is the least/],
     ["country", /Bloomsdale, MO made 3\.57 to 3\.95/],
     ["breaks", /700 psi of margin over 4,000/],
-    ...([["fleet", /Looking ahead earns \$[\d,]+ more on this day/], ["haul", /at least 124\.9 km/]] as [string, RegExp][]).filter(([id]) => LATER.includes(id)),
+    ...([["fleet", /Looking ahead earns \$[\d,]+ more on this day/], ["haul", /at least 124\.9\skm/]] as [string, RegExp][]).filter(([id]) => LATER.includes(id)),
   ];
   for (const [id, text] of opens) {
     await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
@@ -266,6 +266,20 @@ async function labs(browser: Browser, name: string) {
     await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
     await page.locator(`#fig-${id} ${press}`).first().click();
     await page.waitForFunction(([id, was]) => document.querySelector(`#fig-${id} [data-say]`)!.textContent !== was, [id, was] as const).catch(() => faults.push(`${name} ${id}: pressing one changes nothing`));
+  }
+  // The view of the railroads fetches its tracks when it is opened, and has a heading and a caption of its own.
+  const rail = page.locator('#fig-haul [data-key="look"][data-value="rail"]');
+  if (await rail.count()) {
+    await rail.scrollIntoViewIfNeeded();
+    const tracks = page.waitForResponse((r) => /\/rails\.\w+\.json$/.test(r.url()), { timeout: 20_000 }).catch(() => undefined);
+    await rail.click();
+    await page.waitForFunction(() => /Trains brought 23\.6 million tonnes/.test(document.querySelector("#fig-haul [data-say]")!.textContent!), undefined, { timeout: 20_000 }).catch(() => faults.push(`${name} haul: the rail view says nothing of trains`));
+    expect(!!(await tracks), `${name} haul: the rail view did not fetch its tracks`);
+    const shown = (await page.locator("#fig-haul [data-when]:visible").allTextContents()).join(" ");
+    expect(/Follow the trains/.test(shown) && /2,500 tonnes/.test(shown) && !/Each light is/.test(shown), `${name} haul: the rail view shows “${shown.slice(0, 200)}”`);
+    await page.locator('#fig-haul [data-key="year"][data-value="2021"]').click();
+    await page.waitForFunction(() => /in 2021\./.test(document.querySelector("#fig-haul [data-say]")!.textContent!)).catch(() => faults.push(`${name} haul: another year changes nothing`));
+    await page.waitForTimeout(1500);
   }
   await v.done();
 }
