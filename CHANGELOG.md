@@ -1915,8 +1915,14 @@ refuses an empty list of passed gates. `fconc ledger recover-apply` is the first
 interrupted local store, given the exact checkpoint to keep. `tools/readme_examples.py` runs every command in the README
 and looks for the results it states.
 
-**Not verified yet.** No Rust written on this day had passed a remote build when this section was written; the README's
-results come from the Python programs. The same author wrote the models, their references and their tests.
+**A kill switch told the truth late.** GATE-UNIT-01 said that KILL-UNIT-1 had not fired, though the type it is about was
+never built and its fallback, a basis checked at run time, is what ships. The registry now says that it is in force, and
+the gate's record repeats it.
+
+**How far it is verified.** A complete run of `d927dbe` on 2026-12-24 passed 71 of its 74 steps on a Linux worker,
+`check-all` with its 72 checks among them. The three failures came from one test and one lint in a test file, repaired in
+`0afe666`; a run without a failure is still to come. `workers/fsim` has never been compiled. The same author wrote the
+models, their references and their tests.
 
 Representative commits:
 [`63246ce`](https://github.com/Dicklesworthstone/franken_concrete/commit/63246ce) (settlements),

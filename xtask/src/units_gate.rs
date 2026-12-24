@@ -441,20 +441,26 @@ pub fn round_trips(seed: u64, n: u32) -> Vec<Trips> {
 /// is a type, so plain dimensional units catch exactly the caught cases whose expected code is 160. When the kill
 /// fires, the text is its disposition: class and bound, quarantine, fallback, the fallback gates' state and so
 /// whether the default residual exit holds, and reentry.
+///
+/// What the corpus tries is a basis checked at run time, which is the fallback. While the registry says that the kill
+/// is in force, because the basis was never made a type, those catches do not speak against it: the text gives the
+/// registry's reason and the same disposition.
 #[must_use]
 pub fn kill_unit_1(row: &Kill, caught: usize, dimensional: usize, total: usize, fallback_green: bool) -> (bool, String) {
     let extra = caught.saturating_sub(dimensional);
-    if extra > 0 {
+    let in_force = !row.in_force.is_empty();
+    if extra > 0 && !in_force {
         return (false, format!("not fired: extra catches {extra} of {total}; {} needs 0 extra ({})", row.class, row.bound));
     }
     let gates = row.fallback_gates.join(", ");
     let state = if fallback_green { "green" } else { "not green" };
     let exit = if fallback_green { "holds" } else { "does not hold" };
+    let why = if in_force { format!("in force {}", row.in_force) } else { format!("fired: {} ({})", row.class, row.bound) };
     (
         true,
         format!(
-            "fired: {} ({}); quarantine: {}; fallback: {}; fallback gates {gates}: {state}; residual exit {}: {exit}; reentry: {}",
-            row.class, row.bound, row.quarantine, row.fallback, row.residual_exit, row.reentry
+            "{why}; quarantine: {}; fallback: {}; fallback gates {gates}: {state}; residual exit {}: {exit}; reentry: {}",
+            row.quarantine, row.fallback, row.residual_exit, row.reentry
         ),
     )
 }
@@ -526,7 +532,7 @@ pub fn check_corpus(
     run.arith.push((
         "KILL-UNIT-1 trigger".to_owned(),
         format!(
-            "plain dimensional units catch {dimensional} of {}; basis checks catch {caught}; extra catches {}; trigger (0 extra) {}",
+            "plain dimensional units catch {dimensional} of {}; basis checks at run time catch {caught}; extra catches {}; trigger (0 extra) {}",
             cases.len(),
             caught.saturating_sub(dimensional),
             if caught > dimensional { "not met" } else { "met" }

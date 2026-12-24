@@ -307,6 +307,13 @@ pub fn check_kill_coherence(kills_toml: &str, gates_toml: &str) -> Result<CheckR
         }
     }
 
+    let standing: Vec<String> = kills
+        .iter()
+        .filter(|k| !k.in_force.is_empty())
+        .map(|k| format!("{} {}; quarantine: {}", k.id, k.in_force, k.quarantine))
+        .collect();
+    run.arith.push(("in force".to_owned(), format!("{} of {} kills: {}", standing.len(), kills.len(), standing.join(" | "))));
+
     run.step(
         "ie-gates",
         format!("{ie_gates_simulated} ie_allowed gates checked across {} total gate legs", gates.len()),

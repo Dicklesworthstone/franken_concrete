@@ -1,5 +1,6 @@
 //! BD-001's recorded owner decisions (`registries/owner_decisions.toml`): every Week-1 owner question of plan §41.1
-//! has a dated row holding the owner's answer or its fail-closed default.
+//! has a dated row holding the owner's answer or its fail-closed default. So have the two margins of §27.23 that the
+//! plan wants on record before anyone runs a pilot.
 
 use std::path::PathBuf;
 
@@ -7,6 +8,9 @@ use xtask::toml::{self, Value, get};
 
 /// The owner questions §41.1 asks in Week 1.
 const WEEK1: [&str; 4] = ["OPEN-FCST-1", "OPEN-FENCE-01", "LOSS-ORDERING", "WEDGE"];
+
+/// The margins §27.23 wants registered at M0, before GATE-GYM-POWER-01.
+const MARGINS: [&str; 2] = ["OPEN-GYM-12", "OPEN-GYM-13"];
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf()
@@ -49,10 +53,10 @@ fn ruled_ids(text: &str) -> Result<Vec<String>, String> {
 }
 
 #[test]
-fn every_week1_owner_question_has_a_dated_ruling() {
+fn every_owner_question_that_is_due_has_a_dated_ruling() {
     let text = std::fs::read_to_string(root().join("registries/owner_decisions.toml")).unwrap();
     let ids = ruled_ids(&text).unwrap();
-    for q in WEEK1 {
+    for q in WEEK1.into_iter().chain(MARGINS) {
         assert!(ids.iter().any(|id| id == q), "{q} has no row in registries/owner_decisions.toml");
     }
 

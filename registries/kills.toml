@@ -1,7 +1,8 @@
 # Kills (plan §36.4, §38; IR-21; IR-22: this registry is normative). One [[kill]] row per kill, added by the bead
 # that builds it. Each row states every §36.4 column: class, quarantine scope, shippable fallback with its gates,
 # residual exit ("default" is IR-28 G01's: disposition recorded, quarantine in force, fallback gates green) and
-# reentry evidence. `xtask check-units` reads KILL-UNIT-1; `xtask check-kill-coherence` (GATE-KILL-COHERENCE-01)
+# reentry evidence. `in_force` says when and why a kill is in force; a row without it is not.
+# `xtask check-units` reads KILL-UNIT-1; `xtask check-kill-coherence` (GATE-KILL-COHERENCE-01)
 # checks every row and simulates firing each kill and setting each ie_allowed / ie_only record.
 
 [[kill]]
@@ -17,6 +18,7 @@ fallback = "Quantity<D> plus a basis checked at run time (render-time check), wh
 fallback_gates = ["GATE-UNIT-01"]
 residual_exit = "default"
 reentry = "a new versioned planted-error corpus on which basis typing catches an error dimensional units miss; the failed record is kept"
+in_force = "since 2026-12-24, without a trial: Quantity<D, B>, with the basis as a type, was never built, so what it would add was never measured; the fallback is what ships"
 ie_only = false
 
 [[kill]]

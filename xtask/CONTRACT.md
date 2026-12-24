@@ -136,7 +136,9 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
     The record also carries KILL-UNIT-1's evaluation from its `kills.toml` row. Plain dimensional units catch the
     caught cases expecting 160, and the kill fires at 0 extra catches. When it fires, the record states its class
     and bound, quarantine, fallback, whether the fallback gate (this one) is green and so whether the default
-    residual exit holds, and its reentry evidence. Firing the kill does not fail the gate.
+    residual exit holds, and its reentry evidence. Firing the kill does not fail the gate. The row's `in_force` says
+    that the kill is in force already: the basis was never made a type, so the corpus tries only the fallback. The
+    record then gives that reason, whatever the corpus catches.
 
     The mass pairs go oven-dry, then wet or SSD, then oven-dry, at a 1 µg resolution. That direction is exact
     because the factor is at least 1, so the rounding error comes back smaller than half a µg. The reverse

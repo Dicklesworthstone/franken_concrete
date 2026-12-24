@@ -134,6 +134,9 @@ fn kill_unit_1_trip_no_trip_live_fallback_and_bd090() {
     let row = kill_row(&rows, "KILL-UNIT-1");
     assert_eq!(row.class, "NoMaterialBenefitAtPrecision");
     assert!(!row.bound.is_empty());
+    // The kill is in force without a trial, because the basis is no type. The trigger is tried here as if it were not.
+    assert!(units_gate::kill_unit_1(row, 59, 0, 59, true).1.starts_with("in force "));
+    let row = &Kill { in_force: String::new(), ..row.clone() };
 
     // Trip: 0 extra catches in 59 -> fires NoMaterialBenefitAtPrecision; fallback GATE-UNIT-01 runs 59/59 live.
     let (fired, detail) = units_gate::kill_unit_1(row, 59, 59, 59, true);

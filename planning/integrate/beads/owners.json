@@ -855,9 +855,9 @@
 "why": "1 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: regulatory"
 },
 "ADR-REG-02": {
-"score": 27.06,
+"score": 23.06,
 "seed": "BD-062",
-"why": "5 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: logic"
+"why": "4 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: logic"
 },
 "ADR-REG-03": {
 "score": 17.36,
@@ -5063,11 +5063,6 @@
 "score": 99,
 "seed": "BD-035",
 "why": "lead judgment (OVERRIDE in own.py)"
-},
-"OPEN-REG-5": {
-"score": 27.56,
-"seed": "BD-062",
-"why": "4 ids near its mentions in the plan belong to it; it owns other REG ids; shared terms: week, unknown, pinned"
 },
 "OPEN-REG-6": {
 "score": 7.75,

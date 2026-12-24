@@ -582,11 +582,21 @@ connects something the plan already promises, or keeps evidence that cannot be c
 
 - **Why.** M0 is the only priority until it closes (PM-CON-01). What remains is mostly small, but M1 work is mixed
   into it.
-- **Step 1: settle scope.** For each open M0 gate, write the M0 remainder in one line and move the rest to its M1
-  leg. M1 text sits in GATE-REF-01, GATE-SEAL-01, GATE-POST-01, GATE-DETERM-01, GATE-UU-01, GATE-QC-RECOMP-01,
-  GATE-KILN-SPECIES-01 (KAT-KILN-04), GATE-REG-05, GATE-REG-06, GATE-TWIN-IDENT-01, GATE-LEDGER-01 and GATE-CONS-01.
-  No M0 requirement is dropped. BD-062's regulatory registry and kiln-campaign ids have already moved to BD-035 and
-  BD-038, and the certificate format to BD-008.
+- **Step 1: settle scope.** What each open M0 gate still lacks at M0, on 2026-12-24. Its text for M1 belongs to its M1
+  leg. No M0 requirement is dropped.
+  - *Only the kept record of a green run:* GATE-FCST-01, GATE-REF-01, GATE-OT-01, GATE-CONF-LATTICE-01, GATE-UU-01,
+    GATE-ID-CONF-01, GATE-QC-RECOMP-01, GATE-KILN-SPECIES-01, GATE-REG-05, GATE-TWIN-CAPM-01, GATE-TWIN-IDENT-01,
+    GATE-RIGHTS-EV-01, GATE-DATA-02, GATE-STACK-01, GATE-CONS-01, GATE-HEAD-GREEN-01 and GATE-REC-KEEP-01.
+  - *Code that can still be written here:* the end-of-window detector (GATE-POST-01), `Allocate`, `Supersede` and the
+    exposure caps (GATE-POST-03), signatures and sources of determinations (GATE-DETERM-01), validity supports and
+    `UnmodeledRisk` in claim records (GATE-CLAIM-01), revocation of timestamp certificates (GATE-ANCHOR-01), and the
+    archive audit of USGS's monthly surveys (GATE-DATA-RHO-01).
+  - *Needs a machine or a build that nobody has yet:* the second machine type (GATE-LEDGER-01), a second host and a
+    restored key (GATE-CRASH-01), the lab closure (GATE-CLOSURE-01), and `dsr release verify` on a real release
+    (GATE-REL-DSR-01).
+  - *Needs the owner:* a second OS user (GATE-SEAL-01, GATE-SEAL-LIVE-01), a second disk (GATE-ARCHIVE-DUR-01), an
+    independent session (GATE-M0-VERIFY-01), and a ruling or counsel on OPEN-REG-5 (GATE-REG-06).
+  - *Needs the calendar:* the January captures (GATE-TAPE-OPS-01).
 - **Step 2: finish the true M0 remainders.** These include the kill at each named publish boundary (GATE-CRASH-01),
   the compile-fail harness for units (GATE-CONS-01), a sandbox proof that egress is unreachable (GATE-OT-01, part
   c), a recorded DSR dry run (GATE-REL-DSR-01), the import of the tape into the ledger (GATE-FCST-01), the 100
@@ -628,11 +638,12 @@ connects something the plan already promises, or keeps evidence that cannot be c
 - **Closed too early.** Reopen GATE-CONTRACT-01 and GATE-TICKET-LIMIT-01 (they fail at b4231ae), GATE-DATA-01
   (§44.6), KILL-CONS-1 (the toy ledger reconciliation of §12.5 was never built; its test types in the answer) and
   GATE-ECON-01 (no verb reaches it).
-- **KILL-UNIT-1 must be reported honestly.** Its gate says "not fired", and what ships is its fallback, a basis
-  checked at run time. Either `Quantity<D, B>` is built, or the row records that the premise was not built and the
-  claim "compile-time basis safety" is quarantined. Default: the second, because the run-time check catches all 59
-  planted errors.
-- **Decisions due now:** OPEN-GYM-12 and OPEN-GYM-13, both missing from `registries/owner_decisions.toml`.
+- **KILL-UNIT-1 is in force.** Its gate used to say "not fired", though what ships is its fallback, a basis checked at
+  run time. `Quantity<D, B>` was never built, so what a basis in the type would add was never measured. The registry
+  now says so (`in_force`), GATE-UNIT-01's record repeats it, and the claim "compile-time basis safety" is
+  quarantined. The run-time check still catches all 59 planted errors.
+- **The two decisions that were due** (OPEN-GYM-12, OPEN-GYM-13) are on record with their defaults, `ruled =
+  "default"`. The owner can change them until the first pilot of the family.
 - **Not in this bead.** Verification by another session is §44.12. This bead ends when each M0 gate has its final
   code and a kept record.
 

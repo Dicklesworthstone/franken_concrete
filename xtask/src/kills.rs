@@ -55,13 +55,17 @@ pub struct Kill {
     pub reentry: String,
     /// Whether the kill only ever records an IE verdict (§36.2 rule 8).
     pub ie_only: bool,
+    /// When and why the kill is in force; empty while it is not. A kill can be in force without a trial, when its
+    /// premise was never built and the fallback ships.
+    pub in_force: String,
 }
 
 /// Parses `registries/kills.toml`.
 ///
 /// # Errors
 /// An unknown table, a missing or mistyped field, an unknown or `InsufficientEvidence` class, a
-/// `NoMaterialBenefitAtPrecision` row without a bound, a row with no fallback gate, or a repeated id.
+/// `NoMaterialBenefitAtPrecision` row without a bound, a row with no fallback gate, an `in_force` that gives no
+/// reason or stands on an `ie_only` row, or a repeated id.
 pub fn parse_kills(text: &str) -> Result<Vec<Kill>, String> {
     let doc = toml::parse(text)?;
     let mut rows: Vec<Kill> = Vec::new();
@@ -93,6 +97,11 @@ pub fn parse_kills(text: &str) -> Result<Vec<Kill>, String> {
                 Some(Value::Bool(b)) => *b,
                 _ => return Err("kills: a [[kill]] row without boolean `ie_only`".to_owned()),
             },
+            in_force: match get(keys, "in_force") {
+                None => String::new(),
+                Some(Value::Str(x)) if !x.trim().is_empty() => x.clone(),
+                Some(_) => return Err("kills: `in_force` must say when and why".to_owned()),
+            },
         };
         let id = &row.id;
         if row.class == "InsufficientEvidence" {
@@ -106,6 +115,9 @@ pub fn parse_kills(text: &str) -> Result<Vec<Kill>, String> {
         }
         if row.fallback_gates.is_empty() {
             return Err(format!("kills: {id}: the fallback names no gate, so the default residual exit cannot hold"));
+        }
+        if row.ie_only && !row.in_force.is_empty() {
+            return Err(format!("kills: {id}: an ie_only record fires nothing, so it cannot be in force"));
         }
         if rows.iter().any(|r| r.id == row.id) {
             return Err(format!("kills: {id} listed twice"));
