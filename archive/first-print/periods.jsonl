@@ -25,3 +25,8 @@
 {"covers": "2020/2024", "read_from": "the publisher's file name", "sha256": "806d6cb18e8e6c0855e065eca99164b07334cc32f521899aa45a4415ef7d380e", "source_id": "CEN-ACS-BUILT"}
 {"covers": "2010/2023", "read_from": "the names of the yearly workbooks", "sha256": "895349c8008b7962dba68659c8187cec6b340d68be84ccb3f0e7fb6037bf8345", "source_id": "EPA-GHGRP-SUM"}
 {"covers": null, "read_from": "a page of links, which covers no period itself", "sha256": "8f8fcebe57da26a022b0f28751b0645b233af820c24d6b2618a340f7cd2c7486", "source_id": "USGS-14"}
+{"covers": "2021", "read_from": "the publisher's file name", "sha256": "41ea8f18681c432ac2fecd031289b9de2b060fcf720ef6ecd7f0175f918e96bb", "source_id": "TRN-06"}
+{"covers": "2022", "read_from": "the publisher's file name", "sha256": "82bd0f0fb8001c54da27657e6e618b33fe561c65fce0375ce6ee65ef343bb8e8", "source_id": "TRN-06"}
+{"covers": "2023", "read_from": "the publisher's file name", "sha256": "18bb2aa402b38d80fbfa798b6f046c997c46a894bd05b93abc5aa16b88e26776", "source_id": "TRN-06"}
+{"covers": "2024", "read_from": "the publisher's file name", "sha256": "244e9dcb1430d9a40ff57b94b3ab472a806ec0d4225473859f75fa7709cc2249", "source_id": "TRN-06"}
+{"covers": "2024", "read_from": "the publisher's file name", "sha256": "b3126e68cd0089c7a69b33dd75c9fc982b5ab313d17841b27045139d0f5f9710", "source_id": "TRN-06"}

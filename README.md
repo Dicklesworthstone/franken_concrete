@@ -2114,7 +2114,7 @@ cache limits, credentials and contractual restrictions are checked in their appl
 An ODbL derived-database obligation is distinguished from produced-work publication.
 Tenant and CBI confidentiality remain separate from licence permissions.
 
-`registries/sources.toml` holds the real rights of the 38 sources this project uses. Each publisher's terms page is
+`registries/sources.toml` holds the real rights of the 39 sources this project uses. Each publisher's terms page is
 stored under `archive/terms/`, and every right beyond access cites a sentence quoted from one of those pages. Two
 findings from reading them: EIA puts all its data in the public domain, and Statistics Canada's licence forbids linking
 its data to identify a business. `cargo run -p xtask -- check-rights-ev` hashes the pages, finds each quote in its page

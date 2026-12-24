@@ -182,6 +182,7 @@ READERS = {
     "CEN-GAZ": named(r"(20\d\d)_Gaz_place_national\.zip", year),
     "CEN-15": named(r"tl_(20\d\d)_\d{5}_roads\.zip", year),
     "CEN-ACS-BUILT": named(r"acsdt5y(20\d\d)-b25034\.dat", lambda last: f"{last - 4}/{last}"),
+    "TRN-06": named(r"(?:PublicUseWaybillSample)?(20\d\d)(?:-STB-Waybill-Reference-Guide\.pdf|\.zip)", year),
 }
 
 

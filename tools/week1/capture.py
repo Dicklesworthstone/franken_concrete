@@ -131,6 +131,11 @@ SOURCES = [
      "https://www2.census.gov/geo/docs/reference/cenpop2020/blkgrp/CenPop2020_Mean_BG48.txt"),
     ("CEN-ACS-BUILT", "identity", "url", "https://www2.census.gov/programs-surveys/acs/summary_file/2024/"
      "table-based-SF/data/5YRData/acsdt5y2024-b25034.dat"),
+    # A sample of the railroads' waybills, about 65 MB a year, and the guide with its columns and the counties of its
+    # regions: tools/twin/rail_table.py. STB samples more waybills since 2021.
+    *(("TRN-06", "identity", "url", f"https://www.stb.gov/wp-content/uploads/PublicUseWaybillSample{year}.zip")
+      for year in range(2021, 2025)),
+    ("TRN-06", "identity", "url", "https://www.stb.gov/wp-content/uploads/2024-STB-Waybill-Reference-Guide.pdf"),
 ]
 
 

@@ -76,6 +76,8 @@ class Periods(unittest.TestCase):
         page = "<h1>Monthly Construction Spending, October 2026</h1> compared with October 2025"
         self.assertEqual(self.read("CEN-08", "landing.html", page), "2026-10")
         self.assertEqual(self.read("CEN-ACS-BUILT", "acsdt5y2024-b25034.dat", ""), "2020/2024")
+        for name in ("PublicUseWaybillSample2024.zip", "2024-STB-Waybill-Reference-Guide.pdf"):
+            self.assertEqual(self.read("TRN-06", name, ""), "2024")
         years = {f"ghgp_data_{year}.xlsx": "" for year in (2010, 2012, 2011)} | {"ghgp_data_by_year_2012.xlsx": ""}
         self.assertEqual(self.read("EPA-GHGRP-SUM", "e.zip", years), "2010/2012")
 
