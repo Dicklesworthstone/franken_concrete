@@ -44,6 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import objects
 import bids_preledger as bids
 import c30_preledger as c30
+import mis_pages
 import mis_poll
 import msha_preledger as msha
 import ppi_observations as ppi
@@ -179,7 +180,7 @@ class Archive:
         if lane.lane in mis.LANES:
             for r in self.rows:
                 if r.get("lane") == "RL-CON-01/02" and str(r.get("path", "")).endswith(".xlsx"):
-                    latest = mis.histories(mis.load_snapshot(r["sha256"], manifest=self.manifest)[1], lane.lane)[0]
+                    latest = mis_pages.newest(mis.load_snapshot(r["sha256"], manifest=self.manifest)[1], lane.lane)
                     yield pl.instant(r["captured_at"]), lambda t, latest=latest: pl.month(t) == latest
         elif lane.lane == "RL-CON-04":
             for r in self.rows:

@@ -161,10 +161,27 @@ class Usgs(Case):
         book, cells = S.mis.sheets(MIS.read_bytes()), 0
         for prefix in ("T1A", "T2A", "T2B", "T4"):
             _, numbers = S.mis.table(book, prefix)
-            texts = S.mis_texts(book, prefix)
+            texts = S.mis_pages.texts(book, prefix)
             self.assertEqual({k: {t: S.mis._value(x) for t, x in v.items()} for k, v in texts.items()}, numbers)
             cells += sum(map(len, texts.values()))
         self.assertEqual(cells, 3140)
+
+    def test_a_january_report_holds_two_years_on_a_page(self):
+        # USGS's own files, with the numbers under "January" of each year in the raw sheets. In 2025 the new January
+        # follows December, and Table 4 prints no year for it.
+        for month, origin, destination in (
+                ("2026-01", {"T1a:Illinois": (["58609"], ["64582"]), "T4:Illinois": (["108090.15458626"], ["62869"])},
+                 (["2103", "110997.682"], ["1551", "109149"])),
+                ("2025-01", {"T1a:Illinois": (["64582"], ["53536"]), "T4:Illinois": (["62868.809666740002"], ["103340"])},
+                 (["1551.2859054", "109149"], ["11617", "91857"]))):
+            raw = (pl.ROOT / f"fixtures/usgs/mis-{month.replace('-', '')}-cemen.xlsx").read_bytes()
+            self.assertEqual({S.mis_pages.newest(raw, lane) for lane in S.mis.LANES}, {pl.month(month)})
+            self.assertEqual(S.read_mis(raw, "RL-CON-01", month, list(origin)), origin)
+            self.assertEqual(S.read_mis(raw, "RL-CON-02", month, ["T2a+T2b:Alabama"]), {"T2a+T2b:Alabama": destination})
+
+    def test_a_number_typed_as_a_text_is_a_number(self):
+        self.assertEqual([S.number(t) for t in ("568,832", "7,289,642", "568832")], [568832, 7289642, 568832])
+        self.assertEqual([S.number(t) for t in ("41,68,069", "568,83", ",568", "W", "--", "0", "", None)], [None] * 8)
 
     def test_a_month_settles_to_the_hand_computed_values(self):
         self.listing()

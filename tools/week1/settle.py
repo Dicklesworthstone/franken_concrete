@@ -57,6 +57,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bids_preledger as bids
 import c30_preledger as c30
 import capture
+import mis_pages
 import mis_poll
 import msha_preledger as msha
 import ppi_observations as ppi
@@ -79,12 +80,7 @@ PROTOCOLS = {
     "RL-CON-07": (statcan.EMPIRICAL, statcan.PERSISTENCE), "RL-CON-08": (msha.EMPIRICAL, msha.PERSISTENCE),
     bids.LANE: (bids.DRIFT, bids.ZERO),
 }
-
-
-def number(text):
-    """A positive decimal as printed, or None for a withheld, blank, zero or non-numeric cell."""
-    value = mis._value(text) if isinstance(text, str) else None
-    return value if value is not None and value > 0 else None
+number = mis_pages.number
 
 
 # --- one reader per publisher -----------------------------------------------------------------------------------------
@@ -92,25 +88,9 @@ def number(text):
 # printed texts whose sum is the operand. A series without a row is left out.
 
 
-def mis_texts(book, prefix):
-    """{row label: {month index: printed cell}} over a table's pages."""
-    out = {}
-    for name in sorted(n for n in book if re.fullmatch(prefix + r"P[0-9]+", n)):
-        year = int(book[name][2][1])
-        columns = [(i, year * 12 + mis.MONTHS.index(h)) for i, h in enumerate(book[name][3]) if h in mis.MONTHS]
-        for row in book[name][4:]:
-            label = row[0] if row else ""
-            cells = {t: row[i] if i < len(row) else "" for i, t in columns}
-            if label and any(cells.values()) and not mis.SKIP.match(label):
-                if out.setdefault(label, {}).keys() & cells.keys():
-                    raise ValueError(f"{name}: {label} repeats a month")
-                out[label].update(cells)
-    return out
-
-
 def read_mis(raw, lane, target, series):
     book, t = mis.sheets(raw), pl.month(target)
-    tables = {prefix: mis_texts(book, prefix) for _, prefixes in mis.LANES[lane] for prefix in prefixes}
+    tables = {prefix: mis_pages.texts(book, prefix) for _, prefixes in mis.LANES[lane] for prefix in prefixes}
     parts = dict(mis.LANES[lane])
     out = {}
     for name in series:
@@ -259,7 +239,7 @@ def editions(lane, target, series, release, cut, inputs, *, root, manifest, now)
     elif lane in mis.LANES:
         for r in captures(manifest, now, mis.SOURCE, ".xlsx"):
             raw = msha.stored_bytes(r, root)
-            latest = mis.histories(raw, lane)[0]
+            latest = mis_pages.newest(raw, lane)
             later |= latest > pl.month(target)
             if latest == pl.month(target):
                 found.append(edition(r, read_mis(raw, lane, target, series), None, "the last listing that lacked it"))
