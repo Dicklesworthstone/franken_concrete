@@ -1,7 +1,7 @@
 /**
  * Watches a page the way an impatient reader does, and tells what stutters, jumps or flashes.
  *
- *   bun src/jank.ts https://franken-concrete.com/ [--phone] [--slow 4] [--dwell 6] [--speed 1400] [--resize]
+ *   bun src/jank.ts https://franken-concrete.com/ [--phone | --tablet] [--slow 4] [--dwell 6] [--speed 1400] [--resize]
  *   bun src/jank.ts out            a folder built by src/build.ts, served from here
  *
  * It rests on the opening, scrolls to the end, and scrolls back up. For every frame it notes how long the last one took
@@ -12,7 +12,7 @@
  *   blanks   a canvas that had a picture and then showed none
  *   3D       how long each picture that a 3D stage asked for took to come, which the page's own frames say nothing about
  *   jumps    a canvas whose brightness changed at once by more than motion explains, while the page stood still
- * `--slow` slows the processor down as many times. `--resize` also changes the window's size, which is where canvases blink.
+ * `--slow` slows the processor down as many times. `--resize` also changes the window's size, or turns the tablet, which is where canvases blink.
  * `--own` takes the drawing worker away, and `--webkit` watches in the engine of Safari, where long stops are not told.
  * `--look --keep <folder>` keeps the pictures on both sides of a jump.
  */
@@ -24,9 +24,11 @@ const args = process.argv.slice(2);
 const has = (k: string) => args.includes(`--${k}`);
 const num = (k: string, or: number) => (has(k) ? Number(args[args.indexOf(`--${k}`) + 1]) : or);
 const where = args[0];
-if (!where) throw Error("usage: bun src/jank.ts <address or folder> [--phone] [--slow n] [--dwell s] [--speed px/s] [--resize]");
+if (!where) throw Error("usage: bun src/jank.ts <address or folder> [--phone | --tablet] [--slow n] [--dwell s] [--speed px/s] [--resize]");
 const phone = has("phone");
-const [width, height] = phone ? [390, 844] : [1440, 900];
+const tablet = has("tablet");
+const touch = phone || tablet;
+const [width, height] = phone ? [390, 844] : tablet ? [820, 1180] : [1440, 900];
 
 let address = where;
 let close = () => {};
@@ -40,7 +42,7 @@ if (!/^https?:/.test(where)) {
 
 const browser = has("webkit") ? await webkit.launch() : await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 try {
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: phone ? 3 : 2, hasTouch: phone, isMobile: phone });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: phone ? 3 : 2, hasTouch: touch, isMobile: touch });
   page.on("pageerror", (e) => console.log("error:", e.message));
   page.on("console", (m) => /error|warning/.test(m.type()) && console.log(`${m.type()}:`, m.text().slice(0, 300)));
   // As in a browser that has no drawing in workers: the page then draws for itself.
@@ -198,7 +200,7 @@ try {
   await travel("top", num("speed", 1400) * 1.6);
   if (has("resize")) {
     await phase("resize");
-    for (const [dw, dh] of phone ? [[0, -90], [0, 0], [0, -90], [0, 0]] : [[-60, 0], [-160, -40], [-300, 0], [0, 0]]) {
+    for (const [dw, dh] of phone ? [[0, -90], [0, 0], [0, -90], [0, 0]] : tablet ? [[360, -360], [0, 0], [360, -360], [0, 0]] : [[-60, 0], [-160, -40], [-300, 0], [0, 0]]) {
       await page.setViewportSize({ width: width + dw!, height: height + dh! });
       await page.waitForTimeout(350);
     }
@@ -220,7 +222,7 @@ try {
     files.forEach((f, i) => writeFileSync(resolve(folder, `jump-${(i >> 1) + 1}-${i % 2 ? "after" : "before"}.jpg`), Buffer.from(f, "base64")));
   }
   const log = await page.evaluate(() => ({ ...(window as any).jank, pairs: 0, origin: performance.timeOrigin, height: document.documentElement.scrollHeight, canvases: document.querySelectorAll("canvas").length, nodes: document.querySelectorAll("*").length }));
-  console.log(`${address} ${phone ? "phone" : "desktop"}${has("slow") ? `, processor ${num("slow", 1)}x slower` : ""}`);
+  console.log(`${address} ${phone ? "phone" : tablet ? "tablet" : "desktop"}${has("slow") ? `, processor ${num("slow", 1)}x slower` : ""}`);
   console.log(`  opening alive after ${liveAt} ms with ${(loaded / 1e6).toFixed(2)} MB; ${(sent / 1e6).toFixed(2)} MB in ${files} files at the end; page ${log.height} px, ${log.nodes} elements, ${log.canvases} canvases, ${log.contexts} WebGL contexts, ${log.stalls} waits for the graphics card`);
   for (const p of ["load", "opening", "down", "up", "resize"]) {
     const d = log.frames.filter((f: any) => f[0] === p).map((f: any) => f[2]).sort((a: number, b: number) => a - b);
