@@ -27,11 +27,15 @@
 //!   -02 and -03 in one run; INV-ENV-1 on FX-ENV-EPI-01's example block, the reasons' wire spellings, and a
 //!   decision-grade measurement.
 //!
-//! Not built here: NL-3 and FX-VERIFY-01..03 (no attestation, `AdoptForDecision` or `VerifyAgainstSource` code
-//! exists), so FX-EVID-NL1-03's signature half too; FX-EVID-NL1-04's lineage (evidence carries no observation id or
-//! derivation edges); FMT-CLAIM-1 golden bytes (not frozen); the planted `metric_key: String` build failure (no
-//! `Claim<T>` type; it needs a compile-fail harness); and NL-4..NL-8 and NL-10..NL-14, which this gate does not
-//! check.
+//! - [`records`]: whole claims, with their ids, adoption and verification (NL-3, NL-7, NL-12, NL-14), on the reports of
+//!   real cement plants and on generated graphs; and no measurand as text (INV-CLAIM-3).
+//!
+//! The other rules have gates of their own: NL-4 (245), NL-8 (247) and NL-10 (216) in the forecast registry, NL-5 (168,
+//! 171), NL-11 (161, 163) and NL-13 (173, 227) with the units and the conserved ledger. NL-6 needs no check: a refused
+//! claim is an error, and nothing takes an error as an input.
+//!
+//! Not built: validity supports, unmodeled risk, absence class and the four times in FMT-CLAIM-1, so its bytes are a
+//! draft. The ids have been compared on one machine type only.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -47,6 +51,8 @@ use fconc_core::units::exact::Rational;
 
 use super::units_gate::Rng;
 use super::{CheckRun, violation};
+
+pub mod records;
 
 const ORDER: (&str, &str, i32) = ("GATE-CLAIM-01", "ClassOrderBroken", 8);
 const CLASS: (&str, &str, i32) = ("GATE-CLAIM-01", "DerivationDiffersFromOracle", 8);
@@ -986,10 +992,8 @@ pub fn check_claim_with(seed: u64, dags: u32, c: &Claims<'_>) -> CheckRun {
     }
     run.arith.push((
         "not built".to_owned(),
-        "NL-3 and FX-VERIFY-01..03 (no attestation, AdoptForDecision or VerifyAgainstSource code), so \
-         FX-EVID-NL1-03's signature half; FX-EVID-NL1-04's lineage (evidence carries no observation id or derivation \
-         edges); FMT-CLAIM-1 golden bytes (not frozen); the planted metric_key: String build failure (no Claim<T> \
-         type; needs a compile-fail harness); NL-4..NL-8 and NL-10..NL-14, not checked by this gate"
+        "validity supports, unmodeled risk, absence class and the four times in FMT-CLAIM-1, so its bytes are a \
+         draft; the ids on a second machine type. NL-4, NL-5, NL-8, NL-10, NL-11 and NL-13 have gates of their own"
             .to_owned(),
     ));
     run

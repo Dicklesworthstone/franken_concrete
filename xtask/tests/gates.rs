@@ -2401,6 +2401,8 @@ fn gate_reg_06_notice_2026_50_pinned_and_read_against_source() {
         "{run:?}"
     );
     assert!(arith("readings").starts_with("19 of 19 readings found verbatim between their section anchors"), "{run:?}");
+    assert!(arith("claims").starts_with("19 quotes as claims, each verified against the page"), "{run:?}");
+    assert!(arith("claims").ends_with("4 routes as claims about what the words mean, each Assertion"), "{run:?}");
     assert!(
         arith("routes").starts_with(
             "4 routes: SUBPART-RR Primary (2 conditions), IRS-SAFE-HARBOR AlternateVerification (7 conditions), \
@@ -2991,6 +2993,73 @@ fn gate_claim_01_no_laundering_on_generated_dags() {
     let neg = check_claim_with(SEED, 500, &s);
     assert_eq!(names(&neg), ["SummaryDiffersFromOracle"].into_iter().collect(), "{:?}", neg.violations);
     record_pair("GATE-CLAIM-01", "gate-claim-01", &SOURCES, &run, &neg);
+}
+
+/// GATE-CLAIM-01's records (P2 §7.3 ADR-CLAIM-10; NL-3, NL-7, NL-12, NL-14): five claims for each of 91 cement plants
+/// from EPA's own files have the ids that the Python reference gave them. A verification that upgrades the claim it
+/// checks, an adoption taken as evidence, one report counted twice, a changed figure and a measurand as text are named.
+#[test]
+fn gate_claim_01_records_of_the_cement_plants_and_their_acts() {
+    use fconc_core::claim::EvidenceClassKind;
+    use fconc_core::claim_record::{Adoption, Claim, Method, Reading};
+    use xtask::claim_gate::SEED;
+    use xtask::claim_gate::records::{ANSWER, Acts, SOURCE, TABLE, check_graphs, check_kilns, check_names};
+    let bytes = |path: &str| std::fs::read(root().join(path)).unwrap();
+    let (table, answer) = (bytes(TABLE), bytes(ANSWER));
+    let kilns = |table: &[u8], answer: &[u8], acts: &Acts<'_>| {
+        let mut run = CheckRun::default();
+        check_kilns(&mut run, table, answer, acts);
+        run
+    };
+    let names = |r: &CheckRun| r.violations.iter().map(|v| v.name).collect::<std::collections::BTreeSet<&str>>();
+    let run = kilns(&table, &answer, &Acts::REAL);
+    assert!(run.violations.is_empty(), "{:?}", run.violations);
+    let said = |name: &str| run.arith.iter().find(|(n, _)| n == name).unwrap_or_else(|| panic!("{name}")).1.clone();
+    assert_eq!(said("kiln claims: the id is the reference's"), "455 tried, 0 wrong; pass rule: 0");
+    assert_eq!(said("kiln claims: the row in EPA's answer says so"), "273 tried, 0 wrong; pass rule: 0");
+    assert_eq!(said("acts: one report counted twice refuses 243"), "91 tried, 0 wrong; pass rule: 0");
+    assert_eq!(said("acts: a verification with a blank field refuses 232"), "364 tried, 0 wrong; pass rule: 0");
+
+    // An agent's own word is recorded as if a program had found it.
+    let trusting = |claim: &Claim, reading: Reading| {
+        claim.verify_against_source(Reading { method: Method::FoundByProgram("anyone".to_owned()), ..reading })
+    };
+    let neg = kilns(&table, &answer, &Acts { verify: &trusting, ..Acts::REAL });
+    assert_eq!(names(&neg), ["ActMisjudged", "RecordDiffersFromReference"].into_iter().collect(), "{neg:?}");
+    // An adoption counts as evidence (NL-3).
+    let signed = |claim: &Claim, class: EvidenceClassKind, adoptions: &[Adoption]| {
+        if adoptions.is_empty() { claim.may_be_called(class, adoptions) } else { Ok(()) }
+    };
+    let neg = kilns(&table, &answer, &Acts { may_be_called: &signed, ..Acts::REAL });
+    assert_eq!(names(&neg), ["ActMisjudged"].into_iter().collect(), "{neg:?}");
+    // One figure of EPA's answer changed by a kilogram, in a file of the same shape.
+    let changed = String::from_utf8(answer.clone()).unwrap().replacen("\"378153.8\"", "\"378153.801\"", 1);
+    assert_ne!(changed.as_bytes(), answer.as_slice());
+    let neg = kilns(&table, changed.as_bytes(), &Acts::REAL);
+    assert_eq!(names(&neg), ["RecordDiffersFromReference"].into_iter().collect(), "{neg:?}");
+
+    let graphs = |acts: &Acts<'_>| {
+        let mut run = CheckRun::default();
+        check_graphs(&mut run, SEED, 2_000, acts);
+        run
+    };
+    assert!(graphs(&Acts::REAL).violations.is_empty(), "{:?}", graphs(&Acts::REAL).violations);
+    // Any two claims count as independent (NL-14 dropped).
+    let apart = |_: &[&Claim]| Ok(());
+    let neg = graphs(&Acts { independent: &apart, ..Acts::REAL });
+    assert_eq!(names(&neg), ["LineageDiffersFromOracle"].into_iter().collect(), "{neg:?}");
+
+    let text = |extra: Option<&str>| {
+        let mut files = vec![(SOURCE.to_owned(), bytes(SOURCE))];
+        files.extend(extra.map(|line| ("crates/a/src/lib.rs".to_owned(), line.as_bytes().to_vec())));
+        let mut run = CheckRun::default();
+        check_names(&mut run, &files);
+        run
+    };
+    assert!(text(None).violations.is_empty(), "{:?}", text(None).violations);
+    let neg = text(Some("pub struct Claim {\n    pub metric_key: String,\n}\n"));
+    assert_eq!(names(&neg), ["MeasurandIsText"].into_iter().collect(), "{neg:?}");
+    assert!(neg.violations[0].detail.contains("crates/a/src/lib.rs:2"), "{neg:?}");
 }
 
 /// GATE-LEDGER-01, M0 leg in part (P2.md:1823; GPR A13; IR-23): the journal, CAS and MMR against xtask's own verifier
