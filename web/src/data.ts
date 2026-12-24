@@ -32,7 +32,9 @@ export interface Verb {
 /** What the engine in the page can do, asked of it. The registry is ahead of it until `bun run wasm` compiles it again. */
 const compiled = readFileSync(join(import.meta.dir, "../engine/dist/fconc.wasm"));
 const said = await run(await WebAssembly.compile(compiled), ["capabilities"], new Map([["self/fconc.wasm", compiled]]));
-export const knows = new Set<string>(JSON.parse(said.stdout).data.verbs.map((v: { name: string }) => v.name));
+/** The examples too: one that the registry has gained since may use an option that this engine takes for a mistake. */
+const examples = new Map<string, string[]>(JSON.parse(said.stdout).data.verbs.map((v: { name: string; examples: string[] }) => [v.name, v.examples]));
+export const knows = new Set(examples.keys());
 const registered: { name: string }[] = registry("verbs").verb;
 const later = registered.filter((v) => !knows.has(v.name)).map((v) => v.name);
 if (later.length) console.warn(`Left off the site until the engine is compiled again (bun run wasm): ${later.join(", ")}`);
@@ -41,7 +43,7 @@ export const verbs: Verb[] = registered.filter((v) => knows.has(v.name)).map((v:
   name: v.name,
   cluster: v.cluster,
   about: ABOUT[v.name]!,
-  examples: v.examples,
+  examples: examples.get(v.name)!,
   mistakes: v.mistakes,
 }));
 

@@ -1,6 +1,6 @@
 /**
- * Runs the browser engine the way the page does, over the repository's own fixtures: every example command in
- * registries/verbs.toml, then the worked results the README and the site state in words.
+ * Runs the browser engine the way the page does, over the repository's own fixtures: every example command that this
+ * engine documents, which are all that the site shows, then the worked results the README and the site state in words.
  */
 import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";

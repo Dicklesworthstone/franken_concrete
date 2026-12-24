@@ -13,7 +13,7 @@
  * with the new scripts beside them, then, once those answer everywhere, the new pages. The files' names carry a hash of
  * what is in them, so versions never get in each other's way.
  */
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, utimesSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, utimesSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const SITE = "https://franken-concrete.com/";
@@ -69,14 +69,17 @@ if (fresh.length && existsSync(pages)) {
   rmSync(step, { recursive: true, force: true });
   console.log("Every new script answers. Now the pages.");
 }
-deploy(out);
-
+// Noted before the pages go up. If this is cut off right after, the next release still knows which scripts are in use.
 for (const f of own) {
   const to = join(store, f);
   mkdirSync(dirname(to), { recursive: true });
   cpSync(join(out, f), to);
   utimesSync(to, new Date(now), new Date(now));
 }
+const next = join(shipped, "next");
+rmSync(next, { recursive: true, force: true });
+mkdirSync(next, { recursive: true });
+for (const f of readdirSync(out)) if (!HASHED.includes(f)) cpSync(join(out, f), join(next, f), { recursive: true });
+deploy(out);
 rmSync(pages, { recursive: true, force: true });
-mkdirSync(pages, { recursive: true });
-for (const f of readdirSync(out)) if (!HASHED.includes(f)) cpSync(join(out, f), join(pages, f), { recursive: true });
+renameSync(next, pages);

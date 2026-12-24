@@ -188,20 +188,30 @@ const PIECE = 400_000;
 /** Sends one picture. A large one goes in strips: the 10 million points of a city's photograph take a tenth of a second. */
 async function send(renderer: THREE.WebGLRenderer, t: THREE.Texture, rest: () => Promise<void>) {
   const { width, height } = t.image as ImageBitmap;
-  const there = (renderer.properties.get(t) as { __version?: number }).__version === t.version;
-  if (there || !(t.image instanceof ImageBitmap) || width * height < 2 * PIECE || t.flipY) renderer.initTexture(t);
+  const kept = renderer.properties.get(t) as { __version?: number; __webglTexture?: WebGLTexture };
+  const fits = Math.max(width, height) <= renderer.capabilities.maxTextureSize && t.format === THREE.RGBAFormat && t.type === THREE.UnsignedByteType && !t.flipY;
+  if (kept.__version === t.version || !(t.image instanceof ImageBitmap) || width * height < 2 * PIECE || !fits) renderer.initTexture(t);
   else {
-    const { generateMipmaps } = t;
-    // Only the room for it first. Its smaller copies are made once, from the whole.
+    // Only the room for it and its smaller copies first.
     t.source.dataReady = false;
     renderer.initTexture(t);
     t.source.dataReady = true;
-    t.generateMipmaps = false;
-    const from = new THREE.Texture(t.image);
+    // Not with `copyTextureToTexture`: it asks the graphics card for its settings, and that waits for all it has to do.
+    const gl = renderer.getContext() as WebGL2RenderingContext;
     const rows = Math.ceil(PIECE / width);
     for (let y = 0; y < height; y += rows) {
-      if (y + rows >= height) t.generateMipmaps = generateMipmaps;
-      renderer.copyTextureToTexture(from, t, new THREE.Box2(new THREE.Vector2(0, y), new THREE.Vector2(width, Math.min(height, y + rows))), new THREE.Vector2(0, y));
+      renderer.state.bindTexture(gl.TEXTURE_2D, kept.__webglTexture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, t.premultiplyAlpha);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, t.unpackAlignment);
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, width);
+      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, width, Math.min(rows, height - y), gl.RGBA, gl.UNSIGNED_BYTE, t.image);
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+      gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+      if (t.generateMipmaps && y + rows >= height) gl.generateMipmap(gl.TEXTURE_2D);
+      renderer.state.unbindTexture();
       await rest();
     }
   }
