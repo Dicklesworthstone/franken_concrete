@@ -6,33 +6,38 @@
 
 Railroads must give the Surface Transportation Board a sample of their waybills. The Board publishes a part of each one
 (TRN-06): the commodity, the tons, the billed revenue, the miles, and the regions where the load began and ended.
-This is the only public record of who ships cement to whom. It covers rail, about a fifth of US cement.
+No other source in this archive says who ships cement to whom. It covers rail, about a fifth of US cement.
 
 A region is a "business economic area": a city and the counties around it. The Board names a region only where at least
-three stations share the traffic, so a null is a move that it did not name, or none. The first word of a region's
-name is its city; `plants` counts the cement plants of archive/twin/plants.json in its counties.
+three stations share the traffic, so a null is not zero. A region's name starts with its city, and `plants`
+counts the cement plants of archive/twin/plants.json in its counties.
 
-- `moves` holds each pair of regions that the Board named, with metric tons a year. The sample has about one waybill in
-  five, so every number is an estimate. `error` is its standard error: each waybill was drawn by chance, on its own,
-  with the chance that its expansion factor states.
-- Only loads on one bill from start to end count as moves (rebill code 0). A railroad may still bill a load that it took
-  over from another as its own. Then `from` is where it took over.
-- `totals` counts a load where its last railroad delivered it (codes 0 and 3), so a load on two bills counts once.
-- Some waybills give cars and no tons. They count with the year's mean tons a car, and `filled` is their part.
-- `prices` are dollars billed per metric ton. Railroads may disguise what a contract pays, and the Board warns against
-  comparing these numbers. `checks.railroads` shows by how much they are too high together.
+- `moves` holds each pair of regions that the Board named for loads on one bill from start to end (rebill code 0), with
+  metric tons a year. The sample has about one waybill in five, so every number is an estimate. `error` is its standard
+  error: each waybill was drawn by chance, on its own, with the chance that its expansion factor states.
+- A railroad that takes a load over from another may write a new bill, whose start is only the place where the two
+  railroads meet. `totals` counts such a load by its last bill (code 3) and not by its first (code 1). `last_bills` and
+  `first_bills` hold the tons of both. The last ones are more: some first railroads need not report, and some may have
+  called their bill a whole one. Those loads are counted twice, for at most the difference of the two.
+- Some waybills give cars and no tons. They count with the year's mean tons a car, and `filled` is their part. The
+  error does not cover this guess.
+- `prices` are dollars billed per metric ton. Railroads may disguise what a contract pays, and the Board warns that any
+  comparison of these numbers may mislead.
 
 `checks` sets the table beside numbers it was not made from:
 - `usgs`: the tons that USGS's yearbook says left plants and terminals by rail.
-- `railroads`: the tons and revenue that the six largest railroads reported for cement in 2024. Their workbooks say
-  nothing about copying, so only these numbers are kept here (`RAILROADS`).
-- `map`: archive/twin/shock.json guesses from distance alone who supplies whom. What one region sends another by rail
-  is a floor for all that it sends there. So the tons by rail beyond the map's are tons that the map has wrong, and
-  `ends_beyond` counts the regions that lack them. The map sends the tons of whole USGS districts, so regions that
-  share a district are taken together. The numbers are given for maps with other reaches too, and for one where
-  distance does not count (`any`). The reach in use was chosen on USGS's shipments to 2015, before these waybills were
-  read. `largest_gaps` are those of the last year. The floor assumes that what leaves a train is used in the region
-  where the train stops. Loads from or to other countries are left out of it.
+- `railroads`: the tons and revenue that the six largest railroads reported for cement in 2024, and dollars a ton. The
+  sample also has smaller railroads, down to 4,500 carloads a year. The railroads' workbooks say nothing about copying,
+  so only these numbers are kept here (`RAILROADS`).
+- `map`: archive/twin/shock.json guesses from distance alone who supplies whom. If cement is made or landed where it
+  boards the train, and used where it leaves it, then what one region sends another by rail is a floor for all that it
+  sends there, and tons by rail beyond the map's are tons that the map lacks. Neither always holds: USGS says that
+  most cement on rails goes to a terminal, and trucks carry it on from there. `ends_beyond` counts the regions that
+  lack tons. The map sends the tons of whole USGS districts, so regions that share a district are taken together. The
+  numbers are given for maps with other reaches too, and for one where distance does not count (`any`). The reach in
+  use was chosen on USGS's shipments to 2015, before these waybills were read. `largest_gaps` are those of the last
+  year. Loads from or to other countries are left out, and so are loads from regions without a plant or port on the
+  map (`no_source`): they were made elsewhere.
 
 `archive/twin/extract-rail` holds the cement waybills, each behind its line number in the Board's file, and the names
 and counties of the regions from its guide. The guide's list lacks Broomfield in Colorado and most of Virginia's cities.
@@ -82,18 +87,18 @@ GUIDE_PDF = ROOT / f"archive/first-print/2026-12-24/TRN-06/{GUIDE}/2024-STB-Wayb
 CEMENT = b"32411"  # STCC: hydraulic cement, natural, portland or masonry
 # The guide's table 4-6: name to (first, last) column, from 1.
 COLUMNS = {
-    "rebill": (88, 88), "cars": (11, 14), "tons": (41, 47), "factor": (95, 99), "miles": (89, 92), "from": (104, 106),
-    "to": (126, 128), "expanded_tons": (222, 230), "expanded_dollars": (231, 241),
+    "rebill": (88, 88), "cars": (11, 14), "tons": (41, 47), "dollars": (55, 63), "factor": (95, 99), "miles": (89, 92),
+    "from": (104, 106), "to": (126, 128),
 }
 CODES = ("rebill", "from", "to")
 WIDTH = 247
-THROUGH, LAST_LEG = "0", "3"  # rebill codes: one bill from start to end; the last railroad's bill of several
+THROUGH, FIRST, LAST = "0", "1", "3"  # rebill codes: one bill from start to end; the first and last of several
 UNKNOWN = "000"
 AT_HOME = 172  # codes above are Canada's provinces, Puerto Rico and Mexico
-SHORT_TON = 90_718_474  # hundredths of a gram
-METRIC_TON = 100_000_000
+SHORT_TON, METRIC_TON = 90_718_474, 100_000_000  # hundredths of a gram
+WHOLE = 100  # the Board's expansion factors are in hundredths
 BANDS = (0, 100, 200, 300, 400, 500, 750, 1000)
-REACHES = (50, 100, 200, 400, 800)
+REACHES = (50, 100, 150, 200, 300, 400, 800)
 MISSED = 5
 CARRIERS_SHEET = 11
 CARRIERS_TITLE = "SHIPMENTS OF PORTLAND AND BLENDED CEMENT IN THE UNITED STATES, BY TYPE OF CARRIER1, 2"
@@ -214,20 +219,30 @@ def read(name, folder=EXTRACT):
 
 
 def loads(year, folder=EXTRACT):
-    """The cement waybills of a year. One without tons gets the year's mean tons a car, and `filled` says so."""
+    """The cement waybills of a year.
+
+    `carried` is the hundredths of short tons that a waybill stands for, and `billed` the cents. The Board also gives
+    expanded numbers, from its planned sampling rates; its guide says that the rate each waybill really had is better.
+    A waybill without tons gets the year's mean tons a car, and `filled` says so.
+    """
     found = [{k: row[k] if k in CODES else int(row[k]) for k in COLUMNS} for row in read(f"cement-{year}.csv", folder)]
     known = [r for r in found if r["tons"]]
-    cars, tons = sum(r["cars"] * r["factor"] for r in known), sum(r["expanded_tons"] for r in known)
+    cars, tons = sum(r["cars"] * r["factor"] for r in known), sum(r["tons"] * r["factor"] for r in known)
     for r in found:
         r["filled"] = not r["tons"]
-        if r["filled"]:
-            r["expanded_tons"] = half_up(r["cars"] * r["factor"] * tons, cars)
+        r["carried"] = r["tons"] * r["factor"] or half_up(r["cars"] * r["factor"] * tons, cars)
+        r["billed"] = r["dollars"] * r["factor"]
     return found
 
 
-def metric(short_tons):
-    """Whole metric tons."""
-    return half_up(short_tons * SHORT_TON, METRIC_TON)
+def metric(carried):
+    """Whole metric tons of hundredths of short tons."""
+    return half_up(carried * SHORT_TON, METRIC_TON * WHOLE)
+
+
+def together(rows):
+    """Metric tons that these waybills stand for, as text."""
+    return str(metric(sum(r["carried"] for r in rows)))
 
 
 def letters(name):
@@ -262,10 +277,10 @@ def plant_regions(places, regions):
 
 
 def estimate(rows):
-    """{tons, error, waybills}: metric tons that these waybills stand for, and the standard error of that number."""
-    square = sum(r["expanded_tons"] ** 2 * (1 - 100 / r["factor"]) for r in rows)
-    return {"tons": str(metric(sum(r["expanded_tons"] for r in rows))),
-            "error": str(round(math.sqrt(square) * SHORT_TON / METRIC_TON)), "waybills": str(len(rows))}
+    """{tons, error, filled, waybills}: metric tons, the standard error of the sample, and what is guessed from cars."""
+    square = sum(r["carried"] ** 2 * (1 - WHOLE / r["factor"]) for r in rows)
+    return {"tons": together(rows), "error": str(round(math.sqrt(square) * SHORT_TON / METRIC_TON / WHOLE)),
+            "filled": together([r for r in rows if r["filled"]]), "waybills": str(len(rows))}
 
 
 def pairs(rows):
@@ -283,10 +298,10 @@ def moves(by_year, names):
     found = []
     for a, b in sorted(set().union(*split.values())):
         rows = [r for of in split.values() for r in of.get((a, b), ())]
-        tons = sum(r["expanded_tons"] for r in rows)
+        tons = sum(r["carried"] for r in rows)
         found.append({
             "from": a, "from_name": names[a], "to": b, "to_name": names[b],
-            "miles": str(half_up(sum(r["expanded_tons"] * r["miles"] for r in rows), tons)) if tons else None,
+            "miles": str(half_up(sum(r["carried"] * r["miles"] for r in rows), tons)) if tons else None,
             "years": [estimate(of[a, b]) if (a, b) in of else None for of in split.values()],
         })
     return sorted(found, key=lambda m: (-sum(int(y["tons"]) for y in m["years"] if y), m["from"], m["to"]))
@@ -294,18 +309,26 @@ def moves(by_year, names):
 
 def totals(year, rows):
     """All cement that a railroad delivered in a year, by what the Board names of it."""
-    ended = [r for r in rows if r["rebill"] in (THROUGH, LAST_LEG)]
+    ended = [r for r in rows if r["rebill"] in (THROUGH, LAST)]
     kinds = collections.defaultdict(list)
     for r in ended:
         kinds[r["from"] != UNKNOWN, r["to"] != UNKNOWN].append(r)
-    tons = {k: str(metric(sum(r["expanded_tons"] for r in kinds[k]))) for k in kinds}
     return {
-        "year": str(year), **estimate(ended), "filled": estimate([r for r in ended if r["filled"]])["tons"],
-        "both_named": tons[True, True], "only_from_named": tons[True, False],
-        "only_to_named": tons[False, True], "none_named": tons[False, False],
-        "from_abroad": str(metric(sum(r["expanded_tons"] for r in ended if int(r["from"]) > AT_HOME))),
-        "to_abroad": str(metric(sum(r["expanded_tons"] for r in ended if int(r["to"]) > AT_HOME))),
+        "year": str(year), **estimate(ended),
+        "both_named": together(kinds[True, True]), "only_from_named": together(kinds[True, False]),
+        "only_to_named": together(kinds[False, True]), "none_named": together(kinds[False, False]),
+        "in_moves": together([r for r in kinds[True, True] if r["rebill"] == THROUGH]),
+        "first_bills": together([r for r in rows if r["rebill"] == FIRST]),
+        "last_bills": together([r for r in rows if r["rebill"] == LAST]),
+        "from_abroad": together([r for r in ended if int(r["from"]) > AT_HOME]),
+        "to_abroad": together([r for r in ended if int(r["to"]) > AT_HOME]),
     }
+
+
+def per_ton(cents, carried):
+    """Dollars per metric ton, as text."""
+    price = half_up(cents * METRIC_TON * WHOLE, carried * SHORT_TON)
+    return f"{price // 100}.{price % 100:02}"
 
 
 def prices(rows):
@@ -314,11 +337,8 @@ def prices(rows):
     for low, high in zip(BANDS, (*BANDS[1:], None)):
         mine = [r for r in rows if r["rebill"] == THROUGH and not r["filled"] and r["miles"]
                 and low < r["miles"] <= (high or math.inf)]
-        tons = sum(r["expanded_tons"] for r in mine)
-        dollars = sum(r["expanded_dollars"] for r in mine)
-        cents = half_up(dollars * 100 * METRIC_TON, tons * SHORT_TON)
-        found.append({"miles_over": str(low), "miles_to": str(high) if high else None, "tons": str(metric(tons)),
-                      "dollars_per_t": f"{cents // 100}.{cents % 100:02}"})
+        found.append({"miles_over": str(low), "miles_to": str(high) if high else None, "tons": together(mine),
+                      "dollars_per_t": per_ton(sum(r["billed"] for r in mine), sum(r["carried"] for r in mine))})
     return found
 
 
@@ -342,8 +362,8 @@ def rail_beyond(sent, of, starts, real):
 
     `sent[i][j]` is what origin i sends to region j, `of[code]` the number of a region, and `starts[code]` the origins
     that lie in it. An origin is a USGS district or a port, so regions can share one and its tons. For each region at
-    the end every set of regions at the start is tried, and the one with the most tons beyond counts. The largest gap
-    is first.
+    the end every set of regions at the start is tried, and the one with the most tons beyond counts; of several with
+    as many, the one with the fewest regions. The largest gap is first.
     """
     ends = collections.defaultdict(dict)
     for (a, b), tons in real.items():
@@ -355,7 +375,7 @@ def rail_beyond(sent, of, starts, real):
             rail = sum(tons[a] for a in some)
             drawn = sum(sent[i][of[b]] for i in sorted(set().union(*(starts[a] for a in some))))
             tried.append((rail - drawn, b, some, rail, drawn))
-        found.append(max(tried))
+        found.append(max(tried, key=lambda row: (round(row[0]), -len(row[2]))))
     return sorted((row for row in found if row[0] > 0), reverse=True)
 
 
@@ -380,9 +400,10 @@ def check_map(by_year, haul, regions, homes):
     now = [int(o["tons"]) for o in origins], [int(p[2]) for p in places]
     found, missed = [], []
     for year, rows in by_year.items():
-        real = {pair: sum(r["expanded_tons"] for r in of_pair) * SHORT_TON / METRIC_TON
+        real = {pair: sum(r["carried"] for r in of_pair) * SHORT_TON / METRIC_TON / WHOLE
                 for pair, of_pair in pairs(rows).items() if max(map(int, pair)) <= AT_HOME}
-        real = {pair: tons for pair, tons in real.items() if tons}
+        no_source = sum(tons for (a, _), tons in real.items() if a not in starts)
+        real = {pair: tons for pair, tons in real.items() if pair[0] in starts}
         tons, taken = st.totals_of(year, origins, *now, area_of, shipped, demand)
         by = {str(reach): rail_beyond(st.supply(cost, tons, taken, reach * 1000, of, len(codes), st.ROUGHLY), at,
                                       starts, real) for reach in REACHES}
@@ -391,7 +412,8 @@ def check_map(by_year, haul, regions, homes):
             parts[j] += t / sum(taken)
         by["any"] = rail_beyond([[t * part for part in parts] for t in tons], at, starts, real)
         whole = sum(real.values())
-        found.append({"year": str(year), "tons": str(round(whole)), "pairs": str(len(real)),
+        found.append({"year": str(year), "tons": str(round(whole)), "no_source": str(round(no_source)),
+                      "pairs": str(len(real)),
                       "ends": str(len({b for _, b in real})),
                       "beyond_percent": {k: st.percent(sum(v[0] for v in gaps) / whole, 1) for k, gaps in by.items()},
                       "ends_beyond": {k: str(len(gaps)) for k, gaps in by.items()}})
@@ -412,7 +434,8 @@ def build(folder=EXTRACT):
     all_totals = [totals(year, mine) for year, mine in by_year.items()]
     last = max(YEARS)
     ended, dollars = sum(a + b for a, b, *_ in RAILROADS.values()), sum(r[2] for r in RAILROADS.values())
-    billed = sum(r["expanded_dollars"] for r in by_year[last])
+    billed = sum(r["billed"] for r in by_year[last])
+    carried = sum(r["carried"] for r in by_year[last] if r["rebill"] in (THROUGH, LAST))
     seen = sorted({m["from"] for m in rows} | {m["to"] for m in rows})
     return {
         "schema": "twin-rail/1", "years": [str(y) for y in YEARS],
@@ -428,9 +451,10 @@ def build(folder=EXTRACT):
             "usgs": [{"year": str(y), "usgs_tons": str(tons), "sample_tons": next(
                 t["tons"] for t in all_totals if t["year"] == str(y))} for y, tons in sorted(carriers().items())],
             "railroads": {
-                "year": str(last), "names": list(RAILROADS), "tons": str(metric(ended)), "dollars": str(dollars),
-                "sample_tons": all_totals[-1]["tons"], "sample_dollars": str(billed),
-                "sample_dollars_too_high_percent": st.percent(billed / dollars - 1, 0)},
+                "year": str(last), "names": list(RAILROADS), "tons": str(metric(ended * WHOLE)),
+                "dollars": str(dollars), "dollars_per_t": per_ton(dollars * 100, ended * WHOLE),
+                "sample_tons": all_totals[-1]["tons"], "sample_dollars": str(half_up(billed, 100)),
+                "sample_dollars_per_t": per_ton(billed, carried)},
             "map": check_map(by_year, haul, regions, homes),
         },
         "regions": [{"code": code, "name": names[code], "plants": str(plants[code]) if int(code) <= AT_HOME else None}

@@ -525,6 +525,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "months", "demand", "loss", "origins", "checks",
             "limitation",
         ],
+        "FMT-TWIN-RAIL-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "years", "from", "to", "moves_tons", "moves", "regions",
+            "totals", "prices", "checks", "limitation",
+        ],
         "FMT-TWIN-READYMIX-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "checks", "states", "columns", "places", "limitation",
         ],
@@ -1017,6 +1021,23 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("checks", Json::str(
             "The model against numbers it was not given; null with --without. `ports`: how many tons of imports land where customs saw them if they may land at any port, and how many if they simply go to the port nearest to their users. `prices`: the rank correlation of `value_km` with USGS's 2023 district prices, and what it would need to be more than chance. `areas`: of the tons of the five states that USGS divides, how many a split by people alone puts in another area, and how many a split by jobs at ready-mix plants. `ready_mix_jobs`: the least haul if tons follow the jobs at ready-mix plants instead of people, and how many tons that moves to another county. `any_spread`: the least haul if an area's cement could be used in any of its counties.",
+        )));
+    }
+    if id == "FMT-TWIN-RAIL-OUT-1" {
+        fields.push(("regions_fields", Json::str(
+            "A region is a city with the counties around it. `code` is the Board's, and `plants` counts the cement plants in its counties; it is null outside the United States. `from` and `to` repeat the regions that were asked for. The list `regions` is null in an answer about a region.",
+        )));
+        fields.push(("moves_fields", Json::str(
+            "One row for each pair of regions that the Board named for loads on one bill from start to end, the largest first. `miles` is the mean length of the haul by rail. `years` has one entry per entry of `years`, in its order: metric `tons`, the standard `error` of the sample, `filled`, the part of the tons that is guessed from a waybill's cars, and the number of sampled `waybills`. Null is a year in which the Board named no such load; there may have been some. `moves_tons` adds the rows shown, year by year.",
+        )));
+        fields.push(("totals_fields", Json::str(
+            "All cement that ended on a railroad in a year. `both_named`, `only_from_named`, `only_to_named` and `none_named` split it by which ends the Board named. `in_moves` is the part of `both_named` that the rows of `moves` hold; the rest came on a new bill from another railroad, which starts only where the two meet. `last_bills` and `first_bills` are the tons on the last and the first of such bills. The totals count the last ones, and at most the difference of the two may be counted twice. `from_abroad` and `to_abroad` are to and from Canada and Mexico where named.",
+        )));
+        fields.push(("prices_fields", Json::str(
+            "Dollars billed per metric ton in one year, by the miles of the load. Railroads may disguise what a contract pays; `checks.railroads` sets the sample's dollars a ton beside those of the railroads' own reports.",
+        )));
+        fields.push(("checks", Json::str(
+            "The sample beside numbers from elsewhere. `usgs`: tons that USGS's yearbook says left plants and terminals by rail. `railroads`: what the six largest railroads reported themselves. `map`: `twin shock` guesses from distance who supplies whom. If cement is made or landed where it boards the train and used where it leaves it, `beyond_percent` is the part of the rail tons that the guess lacks: for the reach it uses, `reach_km`, for others, and for a map in which distance does not count (`any`). Often it goes on by truck, so this is no proof. `ends_beyond` counts the regions that got more by rail than the map sends them in all, `no_source` the tons left out because they start where the map has no plant or port, and `largest_gaps` names the worst of the last year.",
         )));
     }
     if id == "FMT-TWIN-SHOCK-OUT-1" {

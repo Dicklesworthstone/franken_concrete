@@ -29,7 +29,7 @@ spec.loader.exec_module(rt)
 TABLE = json.loads(rt.TABLE.read_text(encoding="utf-8"))
 TON = 0.90718474
 # Tons of 2024 that ended in Houston's region, from each region that the Board named.
-HOUSTON = {"134": 879420, "127": 181673}
+HOUSTON = {"134": 880495, "127": 182596, "020": 1506}
 
 
 def rows(name):
@@ -39,7 +39,7 @@ def rows(name):
 
 def move(tons, start, end, rebill="0", factor=500, cars=1, miles=100, dollars=0):
     return {"rebill": rebill, "from": start, "to": end, "cars": cars, "tons": tons, "factor": factor, "miles": miles,
-            "expanded_tons": tons * factor // 100, "expanded_dollars": dollars * factor // 100, "filled": False}
+            "carried": tons * factor, "billed": dollars * factor, "filled": False}
 
 
 class Archived(unittest.TestCase):
@@ -51,12 +51,15 @@ class Archived(unittest.TestCase):
         for year, said in zip(TABLE["years"], TABLE["totals"]):
             lines = rows(f"cement-{year}.csv")
             full = [r for r in lines if r["tons"] != "0"]
-            each = sum(int(r["expanded_tons"]) for r in full) / sum(int(r["cars"]) * int(r["factor"]) for r in full)
-            tons, named, square, pairs, filled = 0, 0, 0, collections.Counter(), 0
+            each = (sum(int(r["tons"]) * int(r["factor"]) for r in full)
+                    / sum(int(r["cars"]) * int(r["factor"]) for r in full))
+            bills = collections.Counter()
+            tons, named, square, filled, pairs = 0, 0, 0, 0, collections.Counter()
             for r in lines:
+                here = (int(r["tons"]) or int(r["cars"]) * each) * int(r["factor"]) / 100
+                bills[r["rebill"]] += here
                 if r["rebill"] not in "03":
                     continue
-                here = int(r["expanded_tons"]) if r["tons"] != "0" else int(r["cars"]) * int(r["factor"]) * each
                 tons += here
                 filled += here * (r["tons"] == "0")
                 square += here * here * (1 - 100 / int(r["factor"]))
@@ -64,9 +67,9 @@ class Archived(unittest.TestCase):
                     named += here
                     if r["rebill"] == "0":
                         pairs[r["from"], r["to"]] += here
-            self.assertLess(abs(tons * TON - int(said["tons"])), 200, year)
-            self.assertLess(abs(filled * TON - int(said["filled"])), 200, year)
-            self.assertLess(abs(named * TON - int(said["both_named"])), 200, year)
+            for found, key in ((tons, "tons"), (filled, "filled"), (named, "both_named"), (bills["1"], "first_bills"),
+                               (bills["3"], "last_bills"), (sum(pairs.values()), "in_moves")):
+                self.assertLess(abs(found * TON - int(said[key])), 20, (year, key))
             self.assertLess(abs(math.sqrt(square) * TON - int(said["error"])), 2, year)
             parts = [int(said[k]) for k in ("both_named", "only_from_named", "only_to_named", "none_named")]
             self.assertLessEqual(abs(sum(parts) - int(said["tons"])), 2, year)
@@ -74,42 +77,52 @@ class Archived(unittest.TestCase):
             shown = {(m["from"], m["to"]): int(m["years"][at]["tons"]) for m in TABLE["moves"] if m["years"][at]}
             self.assertEqual(shown.keys(), pairs.keys(), year)
             for pair, tons in pairs.items():
-                self.assertLess(abs(tons * TON - shown[pair]), 10, (year, pair))
+                self.assertLess(abs(tons * TON - shown[pair]), 2, (year, pair))
 
     def test_what_the_table_claims(self):
         self.assertEqual(TABLE["years"], ["2021", "2022", "2023", "2024"])
         self.assertEqual((len(TABLE["moves"]), len(TABLE["regions"])), (203, 68))
         at = TABLE["years"].index("2024")
-        houston = {m["from"]: int(m["years"][at]["tons"]) for m in TABLE["moves"] if m["to"] == "131" and m["years"][at]}
+        last = {(m["from"], m["to"]): m["years"][at] for m in TABLE["moves"] if m["years"][at]}
+        houston = {a: int(year["tons"]) for (a, b), year in last.items() if b == "131"}
         self.assertEqual(houston, HOUSTON)
         for row in TABLE["totals"]:
-            # A third of the tons keep both regions, and the sample is good for about 1% of the sum.
-            self.assertTrue(0.34 < int(row["both_named"]) / int(row["tons"]) < 0.46, row)
+            # A third of the tons are in a move, and the sample is good for about 1% of the sum.
+            self.assertTrue(0.30 < int(row["in_moves"]) / int(row["tons"]) < 0.39, row)
             self.assertLess(int(row["error"]) / int(row["tons"]), 0.012, row)
             self.assertLess(int(row["filled"]) / int(row["tons"]), 0.025, row)
+            self.assertGreater(int(row["last_bills"]), 3 * int(row["first_bills"]), row)
+        left = [year for (a, _), year in last.items() if a == "067"]
+        filled, tons = (sum(int(year[key]) for year in left) for key in ("filled", "tons"))
+        self.assertEqual(round(100 * filled / tons), 83)
 
     def test_the_checks_say_what_the_texts_say(self):
         usgs = {r["year"]: int(r["sample_tons"]) / int(r["usgs_tons"]) for r in TABLE["checks"]["usgs"]}
-        self.assertEqual({k: round(v, 2) for k, v in usgs.items()}, {"2022": 1.28, "2023": 1.06})
+        self.assertEqual({k: round(v, 2) for k, v in usgs.items()}, {"2022": 1.28, "2023": 1.07})
         roads = TABLE["checks"]["railroads"]
         self.assertEqual(round(int(roads["sample_tons"]) / int(roads["tons"]), 2), 1.09)
-        self.assertEqual(roads["sample_dollars_too_high_percent"], "35")
+        self.assertEqual((roads["sample_dollars_per_t"], roads["dollars_per_t"]), ("44.77", "35.96"))
         used = TABLE["checks"]["map"]["reach_km"]
         self.assertEqual(used, "200")
+        best = {"2021": ["200", "300"], "2022": ["200"], "2023": ["150"], "2024": ["300"]}
         for year in TABLE["checks"]["map"]["years"]:
             beyond = {k: float(v) for k, v in year["beyond_percent"].items()}
             self.assertLess(beyond[used], 10, year)
             self.assertGreater(beyond["any"], 45, year)
-            # Much shorter and much longer reaches hold fewer of the tons, in every year.
-            self.assertGreater(min(beyond["50"], beyond["100"], beyond["800"]), beyond[used] + 3, year)
+            # A quarter of that reach, half of it and four times as much hold fewer of the tons, in every year.
+            self.assertGreater(min(beyond["50"], beyond["100"], beyond["800"]), beyond[used], year)
+            self.assertEqual([k for k, v in beyond.items() if v == min(beyond.values())], best[year["year"]])
+            # Counted by regions that lack tons, a longer reach does better.
+            self.assertLess(int(year["ends_beyond"]["400"]), int(year["ends_beyond"][used]), year)
 
     def test_prices_rise_with_distance_and_cover_the_loads_with_miles(self):
         bands = TABLE["prices"]["bands"]
         price = [float(b["dollars_per_t"]) for b in bands]
         self.assertLess(price[0], price[1])
         self.assertLess(max(price[:4]), price[-1])
-        with_tons = [r for r in rows("cement-2024.csv") if r["rebill"] == "0" and r["tons"] != "0" and r["miles"] != "0"]
-        self.assertLess(abs(sum(int(r["expanded_tons"]) for r in with_tons) * TON - sum(int(b["tons"]) for b in bands)), 9)
+        carried = sum(int(r["tons"]) * int(r["factor"]) / 100 for r in rows("cement-2024.csv")
+                      if r["rebill"] == "0" and r["miles"] != "0")
+        self.assertLess(abs(carried * TON - sum(int(b["tons"]) for b in bands)), 9)
 
     def test_the_guides_counties_lie_in_the_states_of_their_region(self):
         """The name of a region ends in the states of its counties; the two lists are far apart in the guide."""
@@ -141,7 +154,8 @@ class Archived(unittest.TestCase):
         homes = rt.plant_regions(places, rt.county_regions(places, listed))
         shown = {r["code"]: r["plants"] for r in TABLE["regions"]}
         counted = collections.Counter(homes.values())
-        self.assertEqual({c: int(n) for c, n in shown.items() if n is not None}, {c: counted[c] for c in shown if int(c) <= 172})
+        self.assertEqual({c: int(n) for c, n in shown.items() if n is not None},
+                         {c: counted[c] for c in shown if int(c) <= rt.AT_HOME})
         self.assertTrue(90 <= len(homes) <= 99)
 
 
@@ -156,7 +170,7 @@ class Readers(unittest.TestCase):
         return bytes(record)
 
     def test_only_cement_is_read_and_each_cell_from_its_place(self):
-        load = dict(rebill="3", cars=12, tons=1234, factor=498, miles=310, expanded_tons=6145, expanded_dollars=98765)
+        load = dict(rebill="3", cars=12, tons=1234, dollars=19876, factor=498, miles=310)
         other = bytearray(self.line(**load))
         other[35:40] = b"32412"
         lines = [bytes(other), self.line(**load, **{"from": "067", "to": "051"}), bytes(other)]
@@ -176,8 +190,8 @@ class Readers(unittest.TestCase):
 
     def test_extracting_and_reading_again_keeps_every_number(self):
         """A made-up year goes through the zip, the extract and the reader."""
-        lines = [self.line(rebill="0", cars=2, tons=200, factor=400, miles=90, expanded_tons=800, expanded_dollars=9,
-                           **{"from": "001", "to": "000"}),
+        start = {"from": "001", "to": "000"}
+        lines = [self.line(rebill="0", cars=2, tons=200, dollars=9, factor=400, miles=90, **start),
                  self.line(rebill="0", cars=3, tons=0, factor=500, miles=90, **{"from": "001", "to": "002"})]
         with tempfile.TemporaryDirectory() as folder:
             folder = Path(folder)
@@ -196,8 +210,9 @@ class Readers(unittest.TestCase):
                 rt.extract()
             first, second = rt.loads(2021, out)
             self.assertEqual((first["from"], first["to"], first["miles"], first["filled"]), ("001", "000", 90, False))
+            self.assertEqual((first["carried"], first["billed"]), (80_000, 3_600))
             # 200 tons in 2 cars: 100 a car, so three cars that stand for fifteen carried 1,500.
-            self.assertEqual((second["expanded_tons"], second["filled"]), (1500, True))
+            self.assertEqual((second["carried"], second["filled"]), (150_000, True))
             with mock.patch.object(rt, "YEARS", {2021: digest}), mock.patch.object(rt.pt, "OBJECTS", folder), \
                     mock.patch.object(rt, "EXTRACT", out), self.assertRaisesRegex(rt.Refusal, "FCONC-REF-272"):
                 rt.extract()
@@ -207,12 +222,13 @@ class Readers(unittest.TestCase):
         names[2] = "003 Boston-Worcester-\nBrockton, MA-NH-\nRI-VT"
         names[151] = "152 Salt Lake City-Ogden, UT-IDBusiness Services Division 85 Business Services Division"
         text = ("\nTable 4-4. STB BEA Codes\nlist of tables\n\nTable 4-4. STB BEA Codes\n" + "\n".join(names)
-                + "\nTable 4-5. Codes\nBEA COUNTY ST\n004 FRANKLIN NY\fBusiness Services Division 86\n015 KING > QUEEN VA"
-                  "\n133 MC MULLEN TX\n\nTable 4-6. Rest\n016 X VA\n")
+                + "\nTable 4-5. Codes\nBEA COUNTY ST\n004 FRANKLIN NY\fBusiness Services Division 86\n"
+                  "015 KING > QUEEN VA\n133 MC MULLEN TX\n\nTable 4-6. Rest\n016 X VA\n")
         found, counties = rt.read_guide(text)
         self.assertEqual(found[2], ("003", "Boston-Worcester-Brockton, MA-NH-RI-VT"))
         self.assertEqual(found[151], ("152", "Salt Lake City-Ogden, UT-ID"))
-        self.assertEqual(counties, [("004", "FRANKLIN", "NY"), ("015", "KING > QUEEN", "VA"), ("133", "MC MULLEN", "TX")])
+        self.assertEqual(counties,
+                         [("004", "FRANKLIN", "NY"), ("015", "KING > QUEEN", "VA"), ("133", "MC MULLEN", "TX")])
         for changed in (text.replace("\n020 Town", "\n02O Town"), text.replace("KING > QUEEN VA", "KING ? QUEEN VA")):
             with self.assertRaises(rt.Refusal):
                 rt.read_guide(changed)
@@ -223,10 +239,10 @@ class Sums(unittest.TestCase):
         loads = [move(100, "001", "002"), move(70, "001", "003", rebill="1"), move(70, "003", "002", rebill="3"),
                  move(30, "000", "002"), move(20, "177", "002"), move(5, "001", "000")]
         got = rt.totals(2024, loads + [move(1, "000", "000")])
-        self.assertEqual(int(got["tons"]), rt.metric(5 * (100 + 70 + 30 + 20 + 5 + 1)))
-        self.assertEqual(int(got["both_named"]), rt.metric(5 * 190))
-        self.assertEqual((int(got["only_from_named"]), int(got["only_to_named"])), (rt.metric(25), rt.metric(150)))
-        self.assertEqual((int(got["from_abroad"]), int(got["to_abroad"])), (rt.metric(100), 0))
+        said = {k: rt.metric(500 * tons) for k, tons in {
+            "tons": 226, "both_named": 190, "in_moves": 120, "first_bills": 70, "last_bills": 70, "only_from_named": 5,
+            "only_to_named": 30, "none_named": 1, "from_abroad": 20, "to_abroad": 0}.items()}
+        self.assertEqual({k: int(got[k]) for k in said}, said)
         found = rt.moves({2023: [], 2024: loads}, collections.defaultdict(str))
         self.assertEqual([(m["from"], m["to"]) for m in found], [("001", "002"), ("177", "002")])
         self.assertEqual(found[0]["years"][0], None)

@@ -777,7 +777,7 @@ range of 24,972 to 43,850. The rest would have come from stocks or bought clinke
 - **Who supplies whom is a guess, but a tested one.** The map knows only distances and everybody's totals. A map with
   the totals of 2015 was tried on every month since. Given what each state took, it guessed a district's shipments from
   the same month a year before with a mean error of 7.14%. The nation's growth in its place gave 9.74%, and the map was
-  closer in 116 of 128 months.
+  closer in 116 of 128 months. Rail waybills, which the map never saw, test it again in the next section.
 - **The cost of a stopped kiln is a habit of the past.** For each ton of clinker lost, a district has shipped 0.40 tons
   less over six months since 2016, and 0.62 to 2015. The answer uses the newer rate, which has no later years to be
   tried on. The older one explains only 7.4% of the squared error since: a month brings many other surprises.
@@ -791,6 +791,44 @@ range of 24,972 to 43,850. The rest would have come from stocks or bought clinke
 
 `python3 -I tools/twin/shock_table.py --check` rebuilds the table from USGS's archived reports. The same program answers
 both questions too, and the tests hold the command to its tons.
+
+## See what cement went by rail
+
+`twin rail` shows how much cement went by rail from one region to another from 2021 to 2024. The Surface Transportation
+Board publishes a sample of the railroads' waybills each year, about one in five.
+
+```sh
+fconc twin rail
+fconc twin rail --to Houston
+fconc twin rail --from 160 --to Phoenix
+```
+
+Houston's region got 880,495 metric tons by rail from San Antonio's in 2024, with a standard error of 99,227. Another
+182,596 came from the region of Dallas. Railroads delivered 23,607,355 metric tons of cement that year, about a fifth of
+what the country used.
+
+- **Much of it is hidden.** The Board names a region only where at least three stations share the traffic. The rows hold
+  7,275,938 of 2024's tons: loads with both ends named and one bill from start to end. A missing row or a null year can
+  hide real cement.
+- **Some tons are guessed, and some may count twice.** Where a waybill gives cars and no tons, the year's mean tons a
+  car stand in, and `filled` says for how many tons. In 2024 it is 566,079 tons, and most of what left Indianapolis. A
+  load that changed railroads can have two bills. The last bills hold 1,946,906 tons and the first ones 412,204, and
+  the difference may be counted twice.
+- **It tests the map behind `twin shock`.** Suppose cement is made or landed where it boards the train, and used where
+  it leaves it. Then what one region sends another by rail is a floor for all that it sends there. The map lacks 6.7% to
+  9.5% of these tons a year, and a map without distances 46.8% to 55.5%. In truth most cement on rails goes to a
+  terminal, and trucks take it on from there.
+- **The map's reach of 200 km is not settled by this.** It was chosen before these waybills were read. In 2023 a reach
+  of 150 km lacks fewer tons, and in 2024 one of 300 km.
+- **The tons fit other counts, but for one year.** The six largest railroads reported 21,685,557 metric tons for 2024.
+  USGS counts 22,090,000 by rail in 2023, and the sample has 7% more. For 2022 it has 28% more, and the reason is not
+  known.
+- **The prices are not what shippers paid.** Railroads may disguise what a contract pays, and the Board warns that
+  comparing the bills may mislead. The sample has $44.77 a ton where the railroads' own reports have $35.96.
+- **No row speaks of a plant.** A region can hold several plants and terminals.
+
+`python3 -I tools/twin/rail_table.py --check` rebuilds the table from the archived waybills, and
+`python3 -I tools/twin/test_rail_table.py` adds the tons up again another way.
 
 ## See what concrete costs in place
 
@@ -2262,18 +2300,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 494 beads: 493 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 495 beads: 494 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 122 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 123 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 758 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 760 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

@@ -300,7 +300,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-117 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-118 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -375,20 +375,21 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-115 | A dispatch day on a real map: the plants of one real operator, homes and streets of one county | BD-099, BD-114 | the map is rebuilt byte for byte from the archived files; two programs play the same days on it to the same log; those days keep the rules of GATE-DSP-INVAR-01 (§44.28) |
 | BD-116 | Sites that test the slump of every load, add water once and refuse what is off | BD-110, BD-115 | two programs play such days to the same log, money, tickets and readings; the days keep the rules of GATE-DSP-INVAR-01 and stay below the ceiling; every pour is within the tolerance; the share refused is set beside NRMCA's survey, with how far it depends on the loss curve (§44.29) |
 | BD-117 | What a change in a state's demand or a stopped kiln does to the shipments of USGS's districts, measured on its months since 2004 | BD-112, BD-113 | the table is rebuilt byte for byte from the archived reports; its last year equals another program's reading of the newest workbook; planted effects are found again; the command and the table's builder give the same tons; the errors on years held back are printed (§44.30) |
+| BD-118 | Cement that went by rail between regions, from the railroads' public waybill sample, and the map of who supplies whom tested on it | BD-117 | the table is rebuilt byte for byte from the archived waybills; its tons are added up again another way; made-up samples spread as the printed errors say; tons and revenue stand beside USGS's and the railroads' own; no row gives tons to a plant (§44.31) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-117 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-117 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-118 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-118 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-117 in §43. Apart from BD-108…BD-117 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-118 in §43. Apart from BD-108…BD-118 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -1472,12 +1473,12 @@ The twin so far shows the country as it was. `fconc twin shock` asks what one ch
 twelve months of USGS's reports: a state takes more or less cement, or some of a district's kilns stop. Both answers
 are measured on the archive of USGS's monthly reports since 2005.
 
-- **Who feels a state's demand.** Nobody publishes who supplies whom. The map guesses it from distance: an origin's
-  part of a county falls by a factor e with every 200 km, and everybody's totals of January to August 2026 (§44.26)
-  are kept. The test uses a map with the totals of 2015; the 200 km did best of seven distances to that year. Given
-  what each state took, it guesses a district's shipments since then from the same month a year before with a mean
-  error of 7.14%. With the nation's growth in its place it is 9.74%, and with no change 11.30%. The map was closer in
-  116 of 128 months.
+- **Who feels a state's demand.** Who supplies whom is public only in part, for rail (§44.31). The map guesses it from
+  distance: an origin's part of a county falls by a factor e with every 200 km, and everybody's totals of January to
+  August 2026 (§44.26) are kept. The test uses a map with the totals of 2015; the 200 km did best of seven distances
+  to that year. Given what each state took, it guesses a district's shipments since then from the same month a year
+  before with a mean error of 7.14%. With the nation's growth in its place it is 9.74%, and with no change 11.30%. The
+  map was closer in 116 of 128 months.
 - **What a stopped kiln costs.** For each ton of clinker that a district makes less than expected, it ships 0.40 t less
   in that month and the next five, with a standard error of 0.05, since 2016. To 2015 it was 0.62 t. The answers use the
   newer rate, which no later years can test. The older one explains 7.4% of the squared error on the years since, so the
@@ -1497,6 +1498,45 @@ are measured on the archive of USGS's monthly reports since 2005.
 - **How it is held.** `tools/twin/shock_table.py` builds `archive/twin/shock.json` and answers the same questions as
   the command, to the ton. `test_shock_table.py` rebuilds the table, compares its last year with another program's
   reading of USGS's newest workbook, and finds planted effects again.
+
+### 44.31 Cement that went by rail (BD-118)
+
+The twin's map of who supplies whom (§44.30) is a guess from distance. Railroads must give the Surface Transportation
+Board a sample of their waybills, and the Board publishes a part of each: the commodity, the tons, the billed revenue
+and, where at least three stations share the traffic, the regions where the load began and ended. For cement that goes
+by rail this shows real flows. `fconc twin rail` prints them for 2021 to 2024.
+
+- **What it holds.** 125,000 sampled waybills of delivered cement, about one in five. Those of 2024 stand for 23.6 Mt,
+  about a fifth of US cement. The table has 203 pairs of 68 regions: loads with both ends named and one bill from start
+  to end, 31% to 38% of the tons. Each pair and each year's total has the standard error of its sample. The largest
+  flow of 2024 is San Antonio to Houston, 0.88 Mt with an error of 0.10 Mt.
+- **What is left out.** A railroad that takes a load over from another may write a new bill, whose start is only where
+  the two meet. Such loads are in no pair, even where the Board names both ends: 1.0 Mt in 2024. The year's total counts
+  them by the last bill. There are 1.5 Mt more on last bills than on first ones in 2024 and 3.1 Mt in 2021. Some first
+  railroads need not report. Where one called its bill a whole one, the load is counted twice, and the public file does
+  not tell which.
+- **What is filled in.** Some waybills give cars and no tons. They count with the year's mean tons a car: 2.4% of 2024,
+  but 83% of what left the region of Indianapolis. Each pair says how much of it is filled in.
+- **It agrees with others on tons, but for one year.** The six largest railroads reported 21.7 Mt for 2024; the sample
+  has 9% more, and it also holds smaller railroads. USGS's yearbook has 22.1 Mt by rail in 2023, and the sample 7%
+  more. For 2022 the sample has 28% more, which is not explained.
+- **It tests the map.** If cement is made or landed where it boards the train, and used where it leaves it, then what
+  one region sends another by rail is a floor for all that it sends there. The map's reach of 200 km was chosen on
+  USGS's shipments to 2015, before a waybill was read. With each year's own totals it lacks 6.7% to 9.5% of the rail
+  tons, and a map without distances 47% to 56%. Reaches of 50, 100 and 800 km do worse in every year. Between them
+  the waybills do not choose: 150 km is best in 2023 and 300 km in 2024, and counted by regions that lack tons 400 km
+  does better than 200 every year. The largest gap is Tulsa to Des Moines: 0.30 Mt by rail, 0.10 Mt on the map.
+- **What the test leaves open.** Neither condition always holds. USGS says that 70% of the cement on rails went to a
+  terminal in 2023, and trucks took it on from there. The test sees tons that the map lacks and never tons that it has
+  too many of, and only whole USGS districts. The pairs tested are 29% to 37% of the tons by rail.
+- **Its prices are not prices.** Railroads may disguise what a contract pays, and the Board warns that comparing the
+  bills may mislead. In 2024 the sample has $44.77 a ton and the railroads' own reports $35.96. The bills are mostly
+  higher for longer hauls, from $21 a ton up to 100 miles to $88 beyond 1,000. No shipper's price follows from that.
+- **No plant is named.** A region's tons can come from several plants and terminals. The answer counts the cement
+  plants in a region and gives none of them any tons.
+- **How it is held.** `tools/twin/rail_table.py` builds `archive/twin/rail.json` from the archived files (TRN-06).
+  `test_rail_table.py` rebuilds it, adds the tons up again another way, and draws made-up samples to see that the
+  standard error is right. The confidential sample is never asked for.
 
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41

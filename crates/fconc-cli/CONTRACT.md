@@ -1496,12 +1496,31 @@ pages (`archive/twin/extract-bids/`), and `xtask check-snap` (GATE-SNAP-01, in p
 - With `--district`, only that district is shown. `loss.by_month` has the months of the change and the five after them,
   which can run past the last month that USGS has reported. `low` and `high` are two standard errors away from
   `shipped_less`. `N` is at most the district's number of kilns.
-- `limitation` says that nobody publishes who supplies whom, what a stopped kiln is taken to have made, that the loss
+- `limitation` says that who supplies whom is guessed, what a stopped kiln is taken to have made, that the loss
   is a habit and not the effect of a breakdown, and that who makes up for it is not settled. No field names such a
   district.
 - Without a change it shows all twelve months, with `demand` and `loss` null. `checks` is in every answer.
 - The months must lie within the twelve of the table. Half a pair of options, both pairs at once, `--from` or `--months`
   without a change, a state or district that the table does not hold, and any other argument are usage errors (exit 2).
+
+## Cement that went by rail (BD-118)
+
+`twin rail [--from REGION] [--to REGION]` answers from `archive/twin/rail.json`, compiled in, and emits
+`FMT-TWIN-RAIL-OUT-1`. It reads no file. `tools/twin/rail_table.py` builds the table from the Surface Transportation
+Board's public waybill sample.
+
+- The envelope says `ObservedPublic` and `Derived`, and the numbers are estimates: each year of a move, and each year's
+  total, comes with the standard `error` of its sample. Sums that the command adds, prices and checks have none. The
+  answer is dated by `last_evidence_us`, and its input hash covers the emitted data. `scope` is `SampledPublic`.
+- `REGION` is a code, or a region's name up to a comma or a hyphen. A name that no region or more than one has is a
+  usage error (exit 2), as is any other argument.
+- `moves` holds the pairs of regions that were asked for, the largest first: loads with both regions named and one bill
+  from start to end. `moves_tons` adds them up by year. A null year, and a pair that is not there, can be real cement:
+  the Board names a region only where at least three stations share the traffic, and loads on a new bill are left out.
+- `filled` tons are guessed from a waybill's cars. The `error` beside them does not cover the guess.
+- `regions` lists what can be asked for. It is null in an answer about a region.
+- `prices` are bills, and railroads may disguise what a contract pays; `checks.railroads` sets dollars a ton beside the
+  railroads' own reports. `limitation` says so too, and that no row is the shipment of a plant.
 
 ## Places where concrete is mixed (BD-114)
 

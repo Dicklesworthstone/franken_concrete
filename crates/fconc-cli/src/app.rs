@@ -33,6 +33,7 @@ mod market;
 mod mirror;
 mod plants;
 mod preledger;
+mod rail;
 mod readymix;
 mod terminals;
 mod tickets;
@@ -995,6 +996,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::TwinAir => air::air(args)?,
         Verb::TwinHaul => haul::haul(args)?,
         Verb::TwinShock => shock::shock(args)?,
+        Verb::TwinRail => rail::rail(args)?,
         Verb::TwinReadymix => readymix::readymix(args)?,
         Verb::TwinWeather => weather::weather(args)?,
         Verb::GymPlay => gym::play(args)?,

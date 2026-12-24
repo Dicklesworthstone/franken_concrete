@@ -57,6 +57,7 @@ impl Envelope {
             VerbOutput::TwinWeather(_) => Some(b"\0fconc-compiled-weather-v1\0"),
             VerbOutput::TwinHaul(_) => Some(b"\0fconc-compiled-haul-v1\0"),
             VerbOutput::TwinShock(_) => Some(b"\0fconc-compiled-shock-v1\0"),
+            VerbOutput::TwinRail(_) => Some(b"\0fconc-compiled-rail-v1\0"),
             VerbOutput::TwinReadymix(_) => Some(b"\0fconc-compiled-readymix-v1\0"),
             VerbOutput::MirrorCatalog(_) | VerbOutput::MirrorRights(_) | VerbOutput::MirrorClocks(_) => {
                 Some(b"\0fconc-compiled-sources-v1\0")
@@ -78,6 +79,9 @@ impl Envelope {
                     EvidenceOrigin::CounterfactualInference,
                     KnowledgeState::Estimated,
                 )
+            } else if matches!(output, VerbOutput::TwinRail(_)) {
+                // Added up from a sample, so every number has an error.
+                (EvidenceClassKind::Derived, EvidenceOrigin::ObservedPublic, KnowledgeState::Estimated)
             } else {
                 (EvidenceClassKind::Derived, EvidenceOrigin::ObservedPublic, KnowledgeState::Known)
             };
