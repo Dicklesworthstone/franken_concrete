@@ -116,7 +116,7 @@ impl Dispatcher for Random {
 fn dispatcher(seed: u64) -> Box<dyn Dispatcher> {
     match seed / 2 % 4 {
         0 => Box::new(Nearest),
-        1 if seed / 8 % 2 == 0 => Box::new(Rolling::default()),
+        1 if (seed / 8).is_multiple_of(2) => Box::new(Rolling::default()),
         1 => Box::new(Punctual::default()),
         2 => Box::new(Eager),
         _ => Box::new(Random(Rng(seed))),
@@ -742,9 +742,11 @@ fn every_rule_holds_where_sites_are_late() {
     }
 }
 
-/// The seeded full-size day is under the same rules, and its other-future twin agrees with it.
+/// The seeded full-size day is under the same rules, and its other-future twin agrees with it up to the parting. After
+/// that they differ, unless the day was over by then (day 59 has 12 orders, all served by 15:23).
 #[test]
 fn full_days_keep_the_rules() {
+    let mut parted = 0;
     for seed in 0..60 {
         let day = Day::new(seed);
         let game = played(&day);
@@ -753,8 +755,12 @@ fn full_days_keep_the_rules() {
         let time = 8 * HOUR + 1_000 * seed as i64 % (9 * HOUR);
         let twin = played(&Day::with_other_future(seed, time, seed + 1_000));
         assert_eq!(until(game.log(), time), until(twin.log(), time), "day {seed} until {time}");
-        assert_ne!(game.log(), twin.log(), "day {seed}: the other future is the same");
+        if game.log().last().is_some_and(|event| event.at > time) {
+            assert_ne!(game.log(), twin.log(), "day {seed}: the other future is the same");
+            parted += 1;
+        }
     }
+    assert!(parted > 50, "only {parted} of 60 days were still running at the parting, so the test sees little");
 }
 
 /// Seven real plants with 81 trucks and real roads (plan §44.28): the same rules, and the same ceiling.
