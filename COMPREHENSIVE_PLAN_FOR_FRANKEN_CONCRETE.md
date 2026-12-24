@@ -15582,7 +15582,7 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-116 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-117 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -15656,20 +15656,21 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-114 | Where concrete is mixed: the places that hold a permit under the ready-mix code, from EPA's registry, set against Census's counts and OSHA's plants | BD-102, BD-113 | GATE-TWIN-RMX-01 (§44.27) |
 | BD-115 | A dispatch day on a real map: the plants of one real operator, homes and streets of one county | BD-099, BD-114 | the map is rebuilt byte for byte from the archived files; two programs play the same days on it to the same log; those days keep the rules of GATE-DSP-INVAR-01 (§44.28) |
 | BD-116 | Sites that test the slump of every load, add water once and refuse what is off | BD-110, BD-115 | two programs play such days to the same log, money, tickets and readings; the days keep the rules of GATE-DSP-INVAR-01 and stay below the ceiling; every pour is within the tolerance; the share refused is set beside NRMCA's survey, with how far it depends on the loss curve (§44.29) |
+| BD-117 | What a change in a state's demand or a stopped kiln does to the shipments of USGS's districts, measured on its months since 2004 | BD-112, BD-113 | the table is rebuilt byte for byte from the archived reports; its last year equals another program's reading of the newest workbook; planted effects are found again; the command and the table's builder give the same tons; the errors on years held back are printed (§44.30) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-116 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-116 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-117 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-117 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-116 in §43. Apart from BD-108…BD-116 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-117 in §43. Apart from BD-108…BD-117 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -16128,8 +16129,9 @@ connects something the plan already promises, or keeps evidence that cannot be c
   for every cell the file digest, row and capture time. `fconc twin plants` prints it. Four ids typed as quarries with
   almost no mill hours are shown as quarries: Kirkland AZ, Gem Hill CA, Bennett's Lake TN and Strain TX.
 - **Coordinates are checked, not trusted.** Two Harleyville SC ids with different operators are 26 m apart, and one
-  must be wrong. A pair closer than 1 km is flagged and its distances are withheld. Where MSHA and EPA place a plant
-  more than 5 km apart, its position is `disputed` and the gap is shown: 12 plants, the largest 44 km (Ponce PR).
+  must be wrong. A pair closer than 1 km is flagged and its distances are withheld. EPA places a plant up to three
+  times, once in each program. Where every one of its places is more than 5 km from MSHA's, the position is `disputed`
+  and the smallest gap is shown: 12 plants, the largest 44 km (Ponce PR). One place nearby is enough to confirm it.
 - **Links to EPA.** They come from the whole FRS file of §44.5, for three programs: greenhouse gas reports (90),
   the emissions inventory (93) and toxic releases (93). Nearness alone linked a hardware store and a landfill, so the
   company's name must be in the program's own record. Then the place decides, within 5 km, one to one and all links at
@@ -16783,6 +16785,37 @@ default, and a day without it is unchanged.
 - **How it is held.** `crates/fconc-world/reference/slump.py` is the second implementation, and `tests/slump.rs`
   requires equal logs, money, tickets and readings from both. `tests/rules.rs` holds 10,000 random days and all the
   small ones to every rule of §44.9, with an auditor that works out each load's slump by itself.
+
+### 44.30 What a change in demand or a stopped kiln does (BD-117)
+
+The twin so far shows the country as it was. `fconc twin shock` asks what one change would have done to it in the last
+twelve months of USGS's reports: a state takes more or less cement, or some of a district's kilns stop. Both answers
+are measured on the archive of USGS's monthly reports since 2005, worked out on the years to 2015 and tested on those
+since.
+
+- **Who feels a state's demand.** Nobody publishes who supplies whom. The map guesses it from distance: an origin's
+  part of a county falls by a factor e with every 200 km, and everybody's totals of January to August 2026 (§44.26)
+  are
+  kept. The 200 km did best of seven distances to 2015. Since then, a district's shipments guessed from the same month
+  a year before and the map are off by 7.12% on average. With the nation's growth in the map's place it is 9.74%, and
+  with no change 11.30%. The map was closer in 116 of 128 months.
+- **What a stopped kiln costs.** For each ton of clinker that a district makes less than expected, it ships 0.40 t
+  less
+  in that month and the next five, with a standard error of 0.06, since 2016. To 2015 it was 0.63 t. The older number
+  explains 7.7% of the squared error on the years since, so the effect is real and small beside a month's other
+  surprises. Stocks and bought clinker must cover the rest.
+- **It is a habit, not a cause.** Shipments are 0.12 t lower for each such ton already in the three months before.
+  Some kilns stop because sales are poor, so a breakdown may cost less than the answer says.
+- **Who steps in is not settled.** Handing the lost sales to others by the map explains 7.4% where the loss alone
+  explains 7.7%. So the command names nobody.
+- **The kilns fit the months.** USGS's yearbook counts the kilns of each district and their tons a day. In none of 792
+  district-months since 2023 did a district make more than that; the highest is 95%. Districts with few kilns have the
+  most uneven months: the rank correlation is 0.739, and chance alone reaches 0.401 in one of 20 tries.
+- **What is assumed.** A stopped kiln is one of its district's average size, and no other kiln runs harder for it. An
+  answer is a change against months that happened, not a forecast. No plant's own output is shown.
+- **How it is held.** `tools/twin/shock_table.py` builds `archive/twin/shock.json` and answers the same questions as
+  the command, to the ton. `test_shock_table.py` rebuilds the table, compares its last year with another program's
+  reading of USGS's newest workbook, and finds planted effects again.
 
 # APPENDICES
 
