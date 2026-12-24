@@ -17,6 +17,7 @@ import { back, type Net } from "./fleet-net";
 import { type Gate, HALF, setBack, TRACK, WALK } from "./fleet-rail";
 import { abutment, bridgeAt, grade, type Graded, landings, levelAt, type Piece as Bed, pier, readRises, type Rises, span, type Station } from "./fleet-rise";
 import { fence, KINDS, WOODS } from "./fleet-round";
+import { dyer, makeSward, type Soil } from "./fleet-sward";
 import { DOOR, faces, HOUSE, NOISE, type P, ROOF, SHOP, TONE, WALL } from "./fleet-walls";
 import type { Yard } from "./fleet-yards";
 import { clamp, smooth } from "./stage";
@@ -313,6 +314,7 @@ void main() {
 
 interface Square {
   group: THREE.Group;
+  soil: Soil;
   foot(x: number, y: number): number;
   deck: Graded["deck"];
   rise: THREE.IUniform<number>;
@@ -459,7 +461,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
     return Math.hypot(at[0] - x, at[1] - y) < Math.hypot(...slab) / 2 + 9 + room || from(x, y, [gate.x, gate.y], at) < 13 + room || (gate.track !== undefined && from(x, y, gate.track, gate.rest[0]!) < 5 + room);
   };
 
-  function* build(i: number, j: number, bytes: Uint8Array, picture: THREE.Texture, trees: Book): Generator<void, Square> {
+  function* build(i: number, j: number, bytes: Uint8Array, picture: THREE.Texture, dots: ImageData | undefined, trees: Book): Generator<void, Square> {
     const [west, south] = [town.x + i * SIDE, town.y + j * SIDE];
     const inside = (x: number, y: number) => x > west - 80 && x < west + SIDE + 80 && y > south - 80 && y < south + SIDE + 80;
     const own_ = yards_.filter((o) => Math.abs(o.x - west - 500) < 800 && Math.abs(o.y - south - 500) < 800);
@@ -1099,8 +1101,25 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
     if (bridges.length) bearing.computeBoundingSphere();
     const square = new THREE.Group().add(...parts, woods);
     square.position.set(west, 0, -south);
+    /* What grass finds there. */
+    const stands = (x: number, y: number) => full[Math.floor(clamp(y / 4, 0, 249)) * 250 + Math.floor(clamp(x / 4, 0, 249))] === 1;
+    const soil: Soil = {
+      foot,
+      room(x, y) {
+        if (stands(x, y) || graded.taken(x, y, 1.5)) return 0;
+        const [gx, gy] = [x + west, y + south];
+        if (sites.some((o) => cleared(o, gx, gy, 0.5)) || own_.some((o) => taken(o, gx, gy, 1))) return 0;
+        // Round a house it is a garden.
+        for (const far of [7, 14]) for (let k = 0; k < 8; k++) if (stands(x + far * Math.cos((k * Math.PI) / 4), y + far * Math.sin((k * Math.PI) / 4))) return 0;
+        let free = 1e9;
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of runs.get(cell(x + a * 25, y + b * 25)) ?? []) free = Math.min(free, Math.hypot(q[0] - x, q[1] - y) - q[2]);
+        return smooth(clamp((free - WALK - 0.6) / 9));
+      },
+      dye: dyer(dots, SIDE, SIDE / DOTS),
+    };
     return {
       group: square,
+      soil,
       foot,
       deck: graded.deck,
       rise,
@@ -1142,7 +1161,15 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
       }
       sizes = [...sizes, n];
     }
-    const picture = new THREE.Texture(await createImageBitmap(new Blob([bytes.slice(p, p + sizes[0]!)], { type: "image/webp" })));
+    const photo = await createImageBitmap(new Blob([bytes.slice(p, p + sizes[0]!)], { type: "image/webp" }));
+    // The grass takes its colour from it, clump by clump.
+    let dots: ImageData | undefined;
+    if (sward) {
+      const paper = new OffscreenCanvas(photo.width, photo.height).getContext("2d", { willReadFrequently: true })!;
+      paper.drawImage(photo, 0, 0);
+      dots = paper.getImageData(0, 0, photo.width, photo.height);
+    }
+    const picture = new THREE.Texture(photo);
     picture.flipY = false;
     picture.colorSpace = THREE.SRGBColorSpace;
     picture.generateMipmaps = false;
@@ -1151,7 +1178,7 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
     // One after another, so that two don't fight over the time between pictures.
     const mine = turn.then(async () => {
       if (!wanted.has(name) || born !== age) return undefined;
-      const square = await slowly(build(i, j, bytes, picture, trees));
+      const square = await slowly(build(i, j, bytes, picture, dots, trees));
       await prepare(square.group);
       return square;
     });
@@ -1178,6 +1205,13 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
     const own = high !== undefined && Math.abs(high - z!) < Math.abs(low - z!) ? high : low;
     // On the way up to a road that lies far off, there is neither ground nor bridge.
     return (z !== undefined && Math.abs(own - z) > 0.8 ? z : own) + LIFT;
+  };
+  /* ---------- Grass near the truck ---------- */
+  const sward = light ? undefined : makeSward((own, vertexShader, fragmentShader) => paint("sward", {}, own, { vertexShader, fragmentShader }));
+  if (sward) void prepare(sward.mesh).then(() => group.add(sward.mesh));
+  const soilAt = (x: number, y: number) => {
+    const s = squareAt(x, y);
+    return s && ([s.soil, s.group.position.x, -s.group.position.z] as const);
   };
   /* ---------- Trees near the camera ---------- */
   let [grove, planted, since]: [Grove | undefined, Book | undefined, number] = [undefined, undefined, 0];
@@ -1310,6 +1344,8 @@ export function makeRide(town: Town, net: Net, land: Land, yards: Yard[], lots: 
       }
       all.visible = ride.shown > 0;
       if (all.visible) grove?.step(s);
+      const [tx, ty] = [truck.x / M, -truck.z / M];
+      sward?.step(s, tx, ty, squareAt(tx, ty)?.rise.value ?? 0, camera, soilAt);
       since += s;
       if (all.visible && (since > 0.12 || !s)) {
         since = 0;
