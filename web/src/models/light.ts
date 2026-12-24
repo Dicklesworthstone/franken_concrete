@@ -130,12 +130,25 @@ export interface Outdoors {
   readonly exposure: number;
   /**
    * Shadows cover a square of this half-width round a point. Given how high the tallest thing there stands over it, `high`,
-   * the map is cut to that, and the shadow of a wheel starts where the wheel does even at sunrise.
+   * the map is cut to that, and the shadow of a wheel starts where the wheel does even at sunrise. Where ground outside
+   * the square is in view, `rim` is the share of its width over which the shadows fade out towards either side.
    */
-  shadowAt(x: number, y: number, z: number, half: number, high?: number): void;
+  shadowAt(x: number, y: number, z: number, half: number, high?: number, rim?: number): void;
   /** With `glow` false only the sun moves. Working out the light of the whole sky again takes some milliseconds. */
   set(weather: Weather, glow?: boolean): void;
   dispose(): void;
+}
+
+/* A shadow stops dead at the edge of its map. An intensity over 1, which means nothing to three.js, says how softly. */
+{
+  const [chunk, end] = [THREE.ShaderChunk.shadowmap_pars_fragment, "return mix( 1.0, shadow, shadowIntensity );"];
+  // The first of its two lookups is the sun's; the second, after `cubeToUV`, is for lamps.
+  if (!(chunk.indexOf(end) > 0 && chunk.indexOf(end) < chunk.indexOf("cubeToUV"))) throw Error("three.js looks its shadows up in another way now");
+  THREE.ShaderChunk.shadowmap_pars_fragment = chunk.replace(
+    end,
+    `float held = shadowIntensity > 1.0 ? smoothstep( 0.0, shadowIntensity - 1.0, 0.5 - abs( shadowCoord.x - 0.5 ) ) : shadowIntensity;
+		return mix( 1.0, shadow, held );`,
+  );
 }
 
 export function outdoors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, weather: Weather, shadowMap = 2048): Outdoors {
@@ -244,8 +257,9 @@ export function outdoors(renderer: THREE.WebGLRenderer, scene: THREE.Scene, weat
     get exposure() {
       return exposure;
     },
-    shadowAt(x, y, z, h, tall = 0) {
+    shadowAt(x, y, z, h, tall = 0, rim = 0) {
       centre.set(x, y, z);
+      sun.shadow.intensity = 1 + rim;
       [half, high] = [h, tall];
       place();
     },

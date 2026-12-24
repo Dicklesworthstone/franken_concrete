@@ -199,17 +199,19 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
     if (view === "walk") return { at: world(-6, height(-6) + 2.6, 6.6), distance: 34, turn: around(175), rise: 1.5 };
     return n ? { at: world(20, 42, 0), distance: 420, turn: around(160), rise: 3.4 } : { at: world(8, 21, 0), distance: 290, turn: around(139), rise: 4.6 };
   };
+  /** Behind the truck the camera sees 26 m of road, and ahead of it all there is. */
+  const AHEAD = 28;
   /** The square the shadows are drawn for, in the bridge's frame. It goes along with the camera. */
-  const boxes: Record<View, readonly [x: number, half: number]> = { bridge: [0, 170], truck: [0, 48], truss: [SPAN / 2, 90], walk: [10, 80] };
+  const boxes: Record<View, readonly [x: number, half: number]> = { bridge: [0, 170], truck: [0, 54], truss: [SPAN / 2, 90], walk: [10, 80] };
   const [boxed, box]: [number[], number[]] = [[...boxes.bridge], [...boxes.bridge]];
   let shown: View = "bridge";
   const shade = () => {
     const k = r.gliding();
     const to = boxes[shown];
-    box[0] = mix(boxed[0]!, shown === "truck" ? clamp(subject.place.x, -SPAN - 40, SPAN + 40) : to[0], k);
+    box[0] = mix(boxed[0]!, shown === "truck" ? clamp(subject.place.x, -SPAN - 40, SPAN + 40) + (subject.north ? AHEAD : -AHEAD) : to[0], k);
     box[1] = mix(boxed[1]!, to[1], k);
     frame.localToWorld(eyed.set(box[0]!, 12, 0));
-    air.shadowAt(eyed.x, eyed.y, eyed.z, box[1]!, 26);
+    air.shadowAt(eyed.x, eyed.y, eyed.z, box[1]!, 26, 0.12);
   };
 
   /* ---------- Labels ---------- */

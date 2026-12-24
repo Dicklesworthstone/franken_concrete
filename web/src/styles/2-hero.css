@@ -143,6 +143,12 @@
     left: calc(50% + min(23%, (var(--gutter) + 36rem) / 2));
   }
 }
+/* A tablet on its side: the paragraph ends where the machines begin. */
+@media (min-width: 961px) and (max-width: 1320px) {
+  .hero-copy .lede {
+    max-width: 31rem;
+  }
+}
 @media (max-width: 960px) {
   .hero-copy {
     order: -1;
@@ -215,6 +221,12 @@
     border-left: 1px solid var(--line);
   }
 }
+/* The switches need two short lines each, and the times below the lanes can do with less. */
+@media (min-width: 961px) and (max-width: 1320px) {
+  .console {
+    grid-template-columns: minmax(21rem, 1.1fr) minmax(0, 1.4fr) minmax(15rem, 0.9fr);
+  }
+}
 .breaks .set {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -227,6 +239,12 @@
   padding-inline: 0.75rem;
   text-align: left;
   line-height: 1.2;
+}
+@media (min-width: 961px) and (max-width: 1320px) {
+  .breaks .toggle {
+    gap: 0.5rem;
+    padding-inline: 0.6rem 0.4rem;
+  }
 }
 .clock {
   display: grid;
@@ -354,7 +372,7 @@
 .hours span:last-child {
   translate: -100% 0;
 }
-@media (max-width: 420px) {
+@media (max-width: 420px), (min-width: 961px) and (max-width: 1100px) {
   .hours span:nth-child(even) {
     display: none;
   }
