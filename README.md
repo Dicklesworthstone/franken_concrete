@@ -23,15 +23,24 @@ on every clock:
 
 The website, <https://franken-concrete.com>, runs the real `fconc` command line in your browser.
 
-> **Status: the plan and an executable M0 calculator slice.** The `fconc` binary now checks simulated load ticket limits, calculates exact forecast scores and required average
-> strength, checks proposed targets, evaluates specimen-based strength tests and in-place cores, derives evidence
-> classes, and exposes capabilities and
-> robot docs. It builds on exact units, money, checked IDs, pinned civil calendars and gate records in
-> [`fconc-core`](crates/fconc-core/CONTRACT.md), with lossless output in
-> [`fconc-wire`](crates/fconc-wire/CONTRACT.md). The calculators are read-only Sim/toy calculations. A local durable
-> journal now preserves canonical records across reopen and supports explicit interruption recovery; runtime,
-> sealer, certificate execution and operational simulation integration remain open. `fconc doctor` reports gaps and exits 4.
-> This does not complete M0 or the plan's seven-condition definition of "Implemented" (§0.5).
+> **Status: usable for simulation and study, and before its first milestone (M0).** What runs today:
+>
+> - **The twin.** Real plants, terminals, markets, weather, prices and permits, each figure with its public source, and
+>   what a change in demand or a stopped kiln would have done.
+> - **The gym's first loop.** Ready-mix days with real loads, traffic and weather, played by three dispatchers of our own
+>   or by your program, against a ceiling on what anyone could earn. It is a toy: a good score proves no skill in a real
+>   yard.
+> - **Forecasts on the record.** Public monthly figures are forecast before they appear, with timestamps from outside,
+>   and scored once they do.
+> - **Calculators.** Strength, mixes, raw meal, loads, drivers' hours and the cost of late trucks, in exact numbers.
+>
+> A journal keeps records through crashes, and a saved answer can be certified and run again.
+>
+> What is missing: gym days scored by a sealer under another user account, a check of M0 by someone independent, and a
+> second disk for the archive. The physics of kilns and columns runs as two numpy programs; its FrankenSim version is
+> written and not compiled yet. Nothing here connects to a real plant. By the plan's own seven conditions (§0.5) no part
+> counts as "Implemented".
+> `fconc doctor` says what your copy can do; it exits 4 while anything is missing.
 
 ## Run the quality calculators
 
