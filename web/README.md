@@ -48,7 +48,7 @@ Build again whenever `crates/` or `registries/` changes. The site offers only th
 | `src/models/` | What stands in the scenes: trucks, plant, pump, crane, bridges, kiln, press, people and trees. The `*-size.ts` and `*-dims.ts` files hold the dimensions and where each came from |
 | `src/client/highlights.ts` | Turns any answer into words and tables for the terminal's Readable view |
 | `data/`, `src/records.ts` | The public records behind the figures, `make.py`, which builds them from the originals, and their addresses |
-| `media/air/`, `media/streets/` | San Antonio from the air, and what stands along its streets: a file to each square kilometre that a truck can pass. `make.py` makes both |
+| `media/air/`, `media/streets/`, `media/rises.bin` | San Antonio from the air, what stands along its streets (a file to each square kilometre that a truck can pass), and how high its roads and bridges lie. `make.py` makes all three |
 | `src/tables.ts` | Answers worked out ahead of time, such as the 49 mornings of the heat map, cached in `engine/dist/tables.json` |
 | `src/client/engine.ts`, `engine.worker.ts`, `wasi.ts` | The line from the page to the engine |
 | `src/data.ts` | What the page reads from `registries/`, `fixtures/` and `crates/` |
@@ -68,7 +68,8 @@ The page's own thread builds nothing in 3D and draws nothing in 3D, so scrolling
 - `client/stages.ts` hands each canvas to one worker, `drawer.ts`, which builds and draws every scene with a single WebGL context. The two ends talk through `link.ts`. A browser without such workers runs the same code on the page.
 - A figure sends its scene the whole state on every click. Tables the scene has already are named and not copied again, so an answer must never be changed in place: make a new one.
 - `client/leaves.ts` starts one or two more workers (`grower.ts`) that grow the trees and unpack their leaves.
-- A scene is built a few milliseconds at a time (`models/slowly.ts`), and the graphics card gets each part ready before it is shown (`prepare` in `stage.ts`).
+- A scene is built a few milliseconds at a time (`models/slowly.ts`), and the graphics card gets each part ready before it is shown (`prepare` in `stage.ts`). A click may start such a job in the middle of a picture, so its first step waits its turn too.
+- What a scene draws aside, such as the pictures of the trees for their cards, has its shaders and leaves ready first (`draft` in `stage.ts`). Drawn without that, the first visit to a plant stopped for 70 ms.
 - Scenes ask for their pictures with `nextFrame`, so that a job in `slowly.ts` stops while a picture is due. Short steps alone are not enough: their messages kept the worker busy, and pictures of the scene on screen came up to half a second late while the next one was built.
 - A large picture, such as the photograph of San Antonio, goes to the graphics card in strips (`send` in `stage.ts`). Sent whole it holds up everything else for a tenth of a second.
 - Trees out of view are left out one by one (`models/culled.ts`), and still parts that share a material are drawn together (`models/gather.ts`).
@@ -104,7 +105,7 @@ Then photograph its first moment with `bun src/art/still.ts <name>`, and build a
 | Bridges | FHWA National Bridge Inventory; PennDOT bridge positions; US Census roads and rivers; USGS elevation and lidar; FEMA and Oak Ridge building outlines |
 | Cement plants | USGS Minerals Yearbook 2023, table 5; EPA Greenhouse Gas Reporting Program, subpart H, 2023; NOAA relief, US Census and Natural Earth for the land |
 | Least haul of cement | `archive/twin/haul.json`: USGS Mineral Industry Surveys and Minerals Yearbook, January to August 2026; MSHA mine positions; Census county populations, and the towns that customs districts are named for |
-| A day in San Antonio | `archive/twin/ground.json`: US Census streets, centers of population and homes built since 2020; EPA Facility Registry Service for the seven plants. For the look of it: USGS and USDA aerial photographs, USGS elevation and the laser surveys of 2017 and 2018, FEMA and Oak Ridge building outlines |
+| A day in San Antonio | `archive/twin/ground.json`: US Census streets, centers of population and homes built since 2020; EPA Facility Registry Service for the seven plants. For the look of it: USGS and USDA aerial photographs, USGS elevation and the laser surveys of 2017 and 2018, which also give the heights of the freeways and bridges, FEMA and Oak Ridge building outlines |
 | Cement prices | USGS Minerals Yearbook 2023, table 11 |
 | Cylinder tests | ACI 318's two acceptance rules, worked out by `fconc`; [NRMCA's CIP 35](https://www.nrmca.org/wp-content/uploads/2021/01/35pr.pdf) for the scatter between cylinders |
 | Forecasts | The repository's own registered forecasts, and USGS Mineral Industry Surveys |
@@ -127,14 +128,19 @@ Each light in the scene is 1,000 tonnes. All fly at one speed and leave evenly o
 - `fleet-land.ts` is the map and the light. The sun stands where it does over San Antonio on October 15, and how much light comes from it and from the sky follows the clear-sky formulas of the Illuminating Engineering Society. The eye is let adapt, so a street at sunrise looks about half as bright as at noon.
 - `fleet-round.ts` builds the half mile round a plant from the laser survey: ground, roofs, raised freeways and trees.
 - `fleet-ride.ts` builds the streets round the truck that the camera rides with, out of `media/streets`. Squares are fetched as the truck comes near and dropped behind it. They come in over the map by a blend, and the map goes once all of them are up. Trees far off are cards (`src/models/tree-cards.ts`) with a second picture that says how deep the leaves lie, so the sun shades a card the way it shades the full tree.
+- `fleet-rise.ts` gives the roads their heights, out of `media/rises.bin`: 8,523 freeways, ramps, main roads and streets that leave the drawn ground, every ten metres, and where they are on a bridge. The ground of a square is graded to them, with banks and cuttings at one in two and a half, and bridges get a slab, girders, rails, abutments and piers. A truck takes the height of its own road, so it stays on a flyover that crosses another street and under one that crosses it. Whatever stands higher than the truck, between it and the camera, opens round it.
 - A trip from one truck to another rises until both are in sight and comes down again (`flight` in `labs/stage.ts`). Between two trucks on the same ground the street stays.
 - `fleet-site.ts` is the building site at the end of the ride, and the nearest other one.
 
-`src/fleet.test.ts` holds all 2,100 ways from a plant to a neighborhood to the engine's own table, within two metres, and checks the drives and the lots. `src/copy.test.ts` holds the books to the cent.
+`src/fleet.test.ts` holds all 2,100 ways from a plant to a neighborhood to the engine's own table, within two metres, and checks the drives and the lots. `src/rise.test.ts` checks the heights of the roads, the ground under them and the trucks on them. `src/copy.test.ts` holds the books to the cent.
 
-These things are not on record, so we chose them, and the caption under the scene says so: the plants' equipment and the bay a truck parks in; the species of the trees and the spacing of the columns under a freeway; roof shapes, garages, driveways, street markings and cracks along the ride; and on a site the levelled lot, the gravel track, the forms, cables, pump and crew. A building whose height nobody measured gets a usual one for its size, and a small one on a side street is drawn as a house. The engine says which neighborhood an order is for, how large it is, and how much of it is placed. A lot is set back far enough for a truck and the pump, and a second order for the same neighborhood gets the next lot along the street.
+These things are not on record, so we chose them, and the caption under the scene says so: the plants' equipment and the bay a truck parks in; the species of the trees; the piers, girders and rails of the bridges and how far apart the piers stand; roof shapes, garages, driveways, street markings and cracks along the ride; and on a site the levelled lot, the gravel track, the forms, cables, pump and crew. A building whose height nobody measured gets a usual one for its size, and a small one on a side street is drawn as a house. The engine says which neighborhood an order is for, how large it is, and how much of it is placed. A lot is set back far enough for a truck and the pump, and a second order for the same neighborhood gets the next lot along the street.
 
-The steps `san-antonio`, `rounds` and `drives` of `data/make.py` write the map, the half mile round each plant and the squares along the streets (2,187 of them, 16 MB). The first lines of that file have the command; put the names of the steps after the folder for the downloads.
+The steps `san-antonio`, `rounds`, `drives` and `rises` of `data/make.py` write the map, the half mile round each plant, the squares along the streets (2,187 of them, 16 MB) and the heights of the roads (278 kB). The first lines of that file have the command; put the names of the steps after the folder for the downloads.
+
+`rises` reads 5.8 million points of the USGS's laser survey of 2017 within five metres of the roads' middles, 540,000 of them on bridge decks. Often it has more than one surface at a place: a flyover, the freeway under it and the ground. The road is the one that can be driven on to from place to place without climbing more than 7.5 %. Roads that meet are brought to one height, and no freeway, ramp or main road is left steeper than 8.5 %. Outside the survey, on the county's rim, roads lie on the ground as it is drawn. The National Bridge Inventory, which the step doesn't read, has 754 road bridges of twenty metres or more on the roads surveyed. At 745 of them there is a bridge here within 120 m, and at 741 within 60 m.
+
+The engine's street table joins roads that cross on the map, also where one passes over the other. A truck that is sent over such a joint holds its level and doesn't jump.
 
 ## What the page may claim
 
