@@ -25,8 +25,9 @@ const expect = (ok: unknown, what: string) => void (ok || faults.push(what));
 const PHONE: BrowserContextOptions = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true };
 const DESK: BrowserContextOptions = { viewport: { width: 1440, height: 900 } };
 
-async function visit(browser: Browser, name: string, path: string, options: BrowserContextOptions) {
+async function visit(browser: Browser, name: string, path: string, options: BrowserContextOptions, first?: () => void) {
   const context = await browser.newContext(options);
+  if (first) await context.addInitScript(first);
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
   const asked: string[] = [];
@@ -378,6 +379,28 @@ async function hasty(browser: Browser, name: string) {
   await v.done();
 }
 
+/**
+ * Runs before the page's own scripts. After it `blink()` tells every observer late, and in one go, that what it has on
+ * screen left and came back. A busy page hears it that way, and a scene that went by the older change stood still for good.
+ */
+const blinking = () => {
+  const tellAll: (() => void)[] = [];
+  const Real = window.IntersectionObserver;
+  window.IntersectionObserver = class extends Real {
+    constructor(hear: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+      const newest = new Map<Element, IntersectionObserverEntry>();
+      super((changes, o) => {
+        for (const c of changes) newest.set(c.target, c);
+        hear(changes, o);
+      }, options);
+      tellAll.push(() => {
+        for (const [target, now] of newest) if (now.isIntersecting) hear([{ target, isIntersecting: false } as unknown as IntersectionObserverEntry, now], this);
+      });
+    }
+  };
+  (window as any).blink = () => tellAll.forEach((tell) => tell());
+};
+
 /** Without scripts the page still shows every figure's real result; with reduced motion nothing animates by itself. */
 async function quiet(browser: Browser, name: string) {
   const bare = await visit(browser, `${name} without scripts`, "/", { ...DESK, javaScriptEnabled: false });
@@ -399,12 +422,20 @@ async function quiet(browser: Browser, name: string) {
   await still.page.waitForTimeout(2500);
   expect((await frames(still.page)) <= 1, `${name}: something animates under reduced motion`);
   await still.done();
-  const away = await visit(browser, `${name} scrolled away`, "/", DESK);
+  // With the detail in the address a stage tells what its pictures cost, every thirty of them.
+  const away = await visit(browser, `${name} scrolled away`, "/?detail=full", DESK, blinking);
   const clock = () => document.querySelector("[data-clock]")!.textContent!;
   const first = await away.page.evaluate(clock);
   await away.page.waitForFunction((was) => document.querySelector("[data-stage]")!.classList.contains("live") && document.querySelector("[data-clock]")!.textContent !== was, first);
   const moving = await away.page.evaluate(clock);
   await away.page.waitForFunction((was) => document.querySelector("[data-clock]")!.textContent !== was, moving);
+  const blinked = await away.page.evaluate(() => {
+    (window as any).blink();
+    delete document.querySelector<HTMLElement>("[data-stage]")!.dataset.cost;
+    return document.querySelector("[data-clock]")!.textContent!;
+  });
+  await away.page.waitForFunction((was) => document.querySelector("[data-clock]")!.textContent !== was, blinked).catch(() => faults.push(`${name}: the morning stood still after it left the screen and came back`));
+  await away.page.waitForSelector("[data-stage][data-cost]").catch(() => faults.push(`${name}: the opening scene stood still after it left the screen and came back`));
   await away.page.evaluate(() => document.querySelector("#market")!.scrollIntoView({ behavior: "instant" }));
   await away.page.waitForTimeout(1500);
   expect((await frames(away.page)) <= 1, `${name}: the morning keeps drawing out of sight`);

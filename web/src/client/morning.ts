@@ -8,6 +8,7 @@ import { esc, redraw } from "../figures/lib";
 import { calm, clock, play, type Day, type Played } from "../scenarios/day";
 import { ask, warm } from "./engine";
 import type { Moment, Morning } from "./labs/opening";
+import { onScreen } from "./page";
 import { type Opened, openStage, warmStages } from "./stages";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -95,10 +96,10 @@ export function morning(root: HTMLElement) {
     setPlaying(false);
     show();
   });
-  new IntersectionObserver(([e]) => {
-    visible = e!.isIntersecting;
+  onScreen(stage, "0px", (on) => {
+    visible = on;
     wake();
-  }).observe(stage);
+  });
   document.addEventListener("visibilitychange", wake);
 
   /* ---------- Breaking it ---------- */

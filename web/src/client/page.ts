@@ -51,3 +51,10 @@ export const onHidden = (f: () => void) => {
   heard.add(f);
   return () => void heard.delete(f);
 };
+
+/**
+ * Says whether an element is on screen, or as near to it as `margin`, at once and whenever that changes. A busy page
+ * hears of several changes in one go, the oldest first. One that left and came back in between is on screen.
+ */
+export const onScreen = (el: Element, margin: string, say: (on: boolean) => void) =>
+  new IntersectionObserver((changes) => say(changes.at(-1)!.isIntersecting), { rootMargin: margin }).observe(el);

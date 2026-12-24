@@ -4,7 +4,7 @@
  * away from the page, the same room runs here, at the other end of the same channel.
  */
 import type { Layout, ToPage, ToRoom } from "./link";
-import { onHidden, page } from "./page";
+import { onHidden, onScreen, page } from "./page";
 import { sure } from "./sure";
 
 declare const DRAWER: string;
@@ -121,8 +121,8 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
   for (const el of [stage, ...covers]) grown.observe(el);
   new MutationObserver(lay).observe(stage, { attributeFilter: ["data-frame"] });
   // It starts to draw a little before it comes into view, so that nobody meets an old picture.
-  new IntersectionObserver(([e]) => send({ seen: e!.isIntersecting }), { rootMargin: "12% 0px" }).observe(stage);
-  new IntersectionObserver(([e]) => send({ near: e!.isIntersecting }), { rootMargin: "300% 0px" }).observe(stage);
+  onScreen(stage, "12% 0px", (seen) => send({ seen }));
+  onScreen(stage, "300% 0px", (near) => send({ near }));
 
   /* ---------- Turning it by hand, and coming closer ---------- */
   const tellPress = (press: "down" | "move" | "up" | "leave") => (e: PointerEvent) => {
