@@ -586,11 +586,11 @@ connects something the plan already promises, or keeps evidence that cannot be c
   leg. No M0 requirement is dropped.
   - *Only the kept record of a green run:* GATE-FCST-01, GATE-REF-01, GATE-OT-01, GATE-CONF-LATTICE-01, GATE-UU-01,
     GATE-ID-CONF-01, GATE-QC-RECOMP-01, GATE-KILN-SPECIES-01, GATE-REG-05, GATE-TWIN-CAPM-01, GATE-TWIN-IDENT-01,
-    GATE-RIGHTS-EV-01, GATE-DATA-02, GATE-STACK-01, GATE-CONS-01, GATE-HEAD-GREEN-01 and GATE-REC-KEEP-01.
-  - *Code that can still be written here:* the end-of-window detector (GATE-POST-01), `Allocate`, `Supersede` and the
-    exposure caps (GATE-POST-03), signatures and sources of determinations (GATE-DETERM-01), validity supports and
-    `UnmodeledRisk` in claim records (GATE-CLAIM-01), revocation of timestamp certificates (GATE-ANCHOR-01), and the
-    archive audit of USGS's monthly surveys (GATE-DATA-RHO-01).
+    GATE-RIGHTS-EV-01, GATE-DATA-02, GATE-STACK-01, GATE-CONS-01, GATE-HEAD-GREEN-01, GATE-REC-KEEP-01, GATE-POST-01,
+    GATE-POST-03, GATE-DETERM-01, GATE-ANCHOR-01 and GATE-DATA-RHO-01. An earlier version of this list counted parts of
+    four of them as M0 work that the gates' own text places at M1 or later: the end-of-window detector, `Allocate` and
+    `Supersede`, signatures of determinations, and revoked timestamp certificates.
+  - *Code that can still be written here:* validity supports and `UnmodeledRisk` in claim records (GATE-CLAIM-01).
   - *Needs a machine or a build that nobody has yet:* the second machine type (GATE-LEDGER-01), a second host and a
     restored key (GATE-CRASH-01), the lab closure (GATE-CLOSURE-01), and `dsr release verify` on a real release
     (GATE-REL-DSR-01).
@@ -633,6 +633,15 @@ connects something the plan already promises, or keeps evidence that cannot be c
   plan's text and compares 10³ seeded kiln runs with its own sums. Until `fconc-materials` exists, `ElementalCarbon`
   and `SpeciesMass` live beside `CarbonState` in `fconc-ledger`. Their masses are exact fractions, so they carry no
   rounding event.
+- **The USGS lanes are planned on measured numbers** (GATE-DATA-RHO-01). USGS serves every monthly cement survey as it was
+  issued. `tools/data_rho/mis_archive.py` reads the 258 reports since 2005 with every later change, and `mis_replay.py`
+  replays the lanes' rule on them. The loss differentials of two series go together less than the stress scenario
+  assumed (ρ_d 0.07 and 0.12, not 0.30), and those of neighbouring months more (φ 0.53 and 0.38). Both lanes still plan
+  `DescriptiveOnly{InsufficientEvidence}`. RL-CON-03 keeps the stress scenario: its first prints are not on this machine.
+- **A pass of the sealed tests will not show skill.** NULL-0 gives one value at every level, and the score charges it for
+  having no range. On past spans of 24 months RL-CON-01's test finds the forecaster better than NULL-0 in 11 of 19, and
+  better than a range of the last three years in none of 17; for RL-CON-02 it is 3 of 19 and none of 17. The "80%" ranges
+  held 68% and 64% of all outcomes.
 - **GATE-STACK-01 lacked nothing at M0.** The `sim_only` value and its refusal 401 were built on 2026-12-03, and
   `check-stack` tests them. Only the registry still said they were missing.
 - **Closed too early.** Reopen GATE-CONTRACT-01 and GATE-TICKET-LIMIT-01 (they fail at b4231ae), GATE-DATA-01

@@ -1,0 +1,363 @@
+{
+ "schema": "MIS-FILES-1",
+ "source": "USGS-14",
+ "note": "Every file read for mis_vintages.jsonl. The files stay in the object store ($HOME/.local/share/franken_concrete/objects/<sha256>/<name>); `mis_archive.py fetch` loads what is missing there and compares it with these digests.",
+ "joint": {
+  "2007-10": "2007-11"
+ },
+ "missing": {
+  "2024-06": "not on the page, and HTTP 403 at the address its neighbours have (asked on 2026-12-24)"
+ },
+ "files": [
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/mineral-pubs/cement/cement_mis_archive_2005_through_2009.zip",
+   "sha256": "727f668ca84e7a2a3cdb9a693dba54a529d51349e5a489ece40be3bbdaa4942a",
+   "bytes": 31790219,
+   "last_modified": "2021-10-18T22:25:02Z",
+   "fetched_at": "2026-12-24T15:04:46Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/mineral-pubs/cement/cement_mis_archive_2010_through_2014.zip",
+   "sha256": "69ff0c3022c4c555d95e479905ad97373553aa040791f2ba3e9528562b0f3d35",
+   "bytes": 29832733,
+   "last_modified": "2021-10-18T22:25:02Z",
+   "fetched_at": "2026-12-24T15:04:40Z"
+  },
+  {
+   "url": "https://d9-wret.s3-us-west-2.amazonaws.com/assets/palladium/production/atoms/files/cement_mis_archive_2015_through_2017.zip",
+   "sha256": "416a6280f122aca2d009ffece470746e2b6ede3c8ac13cfacab2a91a8c9e4ad7",
+   "bytes": 24035696,
+   "last_modified": "2021-10-18T22:22:25Z",
+   "fetched_at": "2026-12-24T15:04:25Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/atoms/files/cement_mis_archive_2018_2019.zip",
+   "sha256": "75decce12b20b91abdc14a4f02b566eff5504412b8f0cfb596e4f177e883c4b2",
+   "bytes": 18369633,
+   "last_modified": "2021-10-18T22:22:26Z",
+   "fetched_at": "2026-12-24T15:04:21Z"
+  },
+  {
+   "url": "https://apps.usgs.gov/minerals-information-archives/cement/mis-cement-2020.zip",
+   "sha256": "5ac3daa8da7c7b7ae032db086c3056aa9e00b218eada21a7601325b74713d5cf",
+   "bytes": 12738721,
+   "last_modified": "2023-03-29T10:50:01Z",
+   "fetched_at": "2026-12-24T15:04:18Z"
+  },
+  {
+   "url": "https://apps.usgs.gov/minerals-information-archives/cement/mis-2021-cement.zip",
+   "sha256": "a1c3212b2b583523e197d0a1ed43ba1a6aeffec77fc1072b1108fca34dc35152",
+   "bytes": 13491881,
+   "last_modified": "2024-06-13T18:02:43Z",
+   "fetched_at": "2026-12-24T15:04:16Z"
+  },
+  {
+   "url": "https://apps.usgs.gov/minerals-information-archives/cement/mis-2022-cement.zip",
+   "sha256": "f4abc5e5351591f7fd37fa92c4a25ccbc620dc0aeaf4768e2a489faf4a644156",
+   "bytes": 13434012,
+   "last_modified": "2024-06-13T18:01:55Z",
+   "fetched_at": "2026-12-24T15:04:13Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202301-cemen.xlsx",
+   "sha256": "d7c7d24a7b900af93b0b6b26cef5a1c23fe71be35586c20649ccf2a2c08e853a",
+   "bytes": 527283,
+   "last_modified": "2023-04-07T17:47:29Z",
+   "fetched_at": "2026-12-24T15:05:40Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202302-cemen.xlsx",
+   "sha256": "794adc0d9eddf5246fae7208ff31597fae85bbbbf05bb86476e75654a0011429",
+   "bytes": 550987,
+   "last_modified": "2023-04-28T19:19:27Z",
+   "fetched_at": "2026-12-24T15:05:41Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202303-cemen.xlsx",
+   "sha256": "4e7e3d18aaba58df229f36d116567f0e90ecca083e8d0a855931e6fb549156df",
+   "bytes": 561519,
+   "last_modified": "2023-06-06T18:58:36Z",
+   "fetched_at": "2026-12-24T15:05:42Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202304-cemen.xlsx",
+   "sha256": "01bfa241700133388d39f12f17575aadf027e5143a606aa039b5f294ade517a3",
+   "bytes": 568088,
+   "last_modified": "2023-07-12T20:37:16Z",
+   "fetched_at": "2026-12-24T15:05:43Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202305-cemen.xlsx",
+   "sha256": "558eaed85520b4434143b6ad33be1feb68e6557014fc2e27a0c13213a619a73c",
+   "bytes": 570919,
+   "last_modified": "2023-07-28T15:50:18Z",
+   "fetched_at": "2026-12-24T15:05:43Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202306-cemen.xlsx",
+   "sha256": "d55875d2626eab2bcda37d1e94298865a72e0d10785d014cbf976e39ee473ce8",
+   "bytes": 566861,
+   "last_modified": "2023-09-05T20:54:10Z",
+   "fetched_at": "2026-12-24T15:05:44Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202307-cemen.xlsx",
+   "sha256": "e20da22506a19ebd85c0fb7bb4bfbb0745408b322f4df5bc0f539a19fc7c9cc6",
+   "bytes": 576984,
+   "last_modified": "2023-09-27T15:35:50Z",
+   "fetched_at": "2026-12-24T15:05:45Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202308-cemen.xlsx",
+   "sha256": "d1e217349e49ef97db5fc8d1d1160b0ba94d60beee653785a87753b911073f2f",
+   "bytes": 578606,
+   "last_modified": "2023-11-07T15:46:01Z",
+   "fetched_at": "2026-12-24T15:05:46Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202309-cemen.xlsx",
+   "sha256": "25797ff8e5e0941f3f556f59c22154230eac25f84fad2594e9dd095b742b9f59",
+   "bytes": 594085,
+   "last_modified": "2023-12-15T16:13:48Z",
+   "fetched_at": "2026-12-24T15:05:47Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202310-cemen.xlsx",
+   "sha256": "33150dc1ef46fefb29cd49f9a0e82a6d2823a812cabf875501629e4c16f2f00c",
+   "bytes": 598652,
+   "last_modified": "2024-01-09T17:21:43Z",
+   "fetched_at": "2026-12-24T15:05:48Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202311-cemen.xlsx",
+   "sha256": "09a61e2b5c08dce684e5723fa1ed695f829a1da68764fe68796cae41c317e7a0",
+   "bytes": 602461,
+   "last_modified": "2024-02-14T18:44:26Z",
+   "fetched_at": "2026-12-24T15:05:49Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202312-cemen.xlsx",
+   "sha256": "5d93b3b1e9daef7603a106b4457933adb3305605322a4b0db62045b0ef401fec",
+   "bytes": 605266,
+   "last_modified": "2024-03-01T17:18:53Z",
+   "fetched_at": "2026-12-24T15:05:50Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202401-cemen.xlsx",
+   "sha256": "e61fb34b43361eb87b3e98008717f9bc2a8ab8f855c1f7e6fac0afa1b9b2b138",
+   "bytes": 499074,
+   "last_modified": "2024-04-24T17:29:19Z",
+   "fetched_at": "2026-12-24T15:05:51Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202402-cemen.xlsx",
+   "sha256": "97c6382ac8947c29e2515063ac010ff274d2d0a0ae92ab1d02c9c1dd8ca9ebbf",
+   "bytes": 515067,
+   "last_modified": "2024-05-30T19:01:00Z",
+   "fetched_at": "2026-12-24T15:05:52Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202403-cemen.xlsx",
+   "sha256": "2eff2d9ee7972aa91f939b15b6ae677a801b69995406b65e7bef2ea05071db0f",
+   "bytes": 549138,
+   "last_modified": "2024-06-18T13:59:09Z",
+   "fetched_at": "2026-12-24T15:05:53Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202404-cemen.xlsx",
+   "sha256": "abdcd62d509b08691b10e5c84433de612050c168c86448c99b9231cf499749e6",
+   "bytes": 547564,
+   "last_modified": "2024-07-17T18:41:32Z",
+   "fetched_at": "2026-12-24T15:05:54Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202405-cemen.xlsx",
+   "sha256": "15c21b326b3836c02011e159af09613f7bedafb2204d3d47586bb0c2125ca81e",
+   "bytes": 550156,
+   "last_modified": "2024-08-15T18:47:15Z",
+   "fetched_at": "2026-12-24T15:05:55Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202407-cemen.xlsx",
+   "sha256": "abe110d334c1b0afe8c8c29f79f57e94a17d9f29469345e878c0e755d0ce41b6",
+   "bytes": 555973,
+   "last_modified": "2024-10-11T15:34:49Z",
+   "fetched_at": "2026-12-24T15:05:56Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202408-cemen.xlsx",
+   "sha256": "4547e3a8ffe60ed47bf33385df1290ee553ebb4db3ddf42eaa826aa52579e8e4",
+   "bytes": 558581,
+   "last_modified": "2024-11-12T19:40:17Z",
+   "fetched_at": "2026-12-24T15:05:57Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202409-cemen.xlsx",
+   "sha256": "7aab27842b20adae669720265c29f59199a269269b52c1809fcb7edf6004b553",
+   "bytes": 580702,
+   "last_modified": "2024-12-20T15:58:38Z",
+   "fetched_at": "2026-12-24T15:05:58Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202410-cemen.xlsx",
+   "sha256": "c09d007dfa403c2adc720eaaadb40aafa99b5519ae001cfe4565c8a70c0ee290",
+   "bytes": 574361,
+   "last_modified": "2025-01-13T15:07:07Z",
+   "fetched_at": "2026-12-24T15:05:59Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202411-cemen.xlsx",
+   "sha256": "0995f09f4b921bdbce960e5b1ab8d008b968a95471dd4000fa5044572bda3afb",
+   "bytes": 574673,
+   "last_modified": "2025-02-10T21:38:15Z",
+   "fetched_at": "2026-12-24T15:06:00Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202412-cemen.xlsx",
+   "sha256": "cfd1b144b7b10bd5ce514293f44eac84db328eb58cb8a17f8983548127098861",
+   "bytes": 577278,
+   "last_modified": "2025-03-10T19:29:00Z",
+   "fetched_at": "2026-12-24T15:06:01Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202501-cemen.xlsx",
+   "sha256": "16c7914d59d4220e7e1fd98eeac15ef7a48f5183e30b2d169845448ffffeeb23",
+   "bytes": 524438,
+   "last_modified": "2025-04-07T14:53:02Z",
+   "fetched_at": "2026-12-24T15:06:02Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202502-cemen.xlsx",
+   "sha256": "eee5cd9bbf3811f2b04f4253360015986889a4e896081f95b69e0fc7b53be24b",
+   "bytes": 543101,
+   "last_modified": "2025-05-06T16:36:56Z",
+   "fetched_at": "2026-12-24T15:06:03Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202503-cemen.xlsx",
+   "sha256": "3d036a813870e0731c5659e928af125d528a3f9bf2cc7eedacbb29290849d848",
+   "bytes": 545789,
+   "last_modified": "2025-06-13T16:38:16Z",
+   "fetched_at": "2026-12-24T15:06:04Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202504-cemen.xlsx",
+   "sha256": "7354d5cc9b9e8e2ad4e49b8c0fd2b89e698707e40ce4fb4d86d4a0c124faa801",
+   "bytes": 550217,
+   "last_modified": "2025-07-24T15:11:29Z",
+   "fetched_at": "2026-12-24T15:06:05Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202505-cemen.xlsx",
+   "sha256": "2c85606138f3b19929f069ccff38185e78b86148b33bc485e9ea31110273d8e9",
+   "bytes": 552873,
+   "last_modified": "2025-08-21T15:22:49Z",
+   "fetched_at": "2026-12-24T15:06:06Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202506-cemen.xlsx",
+   "sha256": "e2d266b167c4cb8749b55e16f9ef5a9a3eb2d3ce4942dfe14b853b336639011f",
+   "bytes": 553872,
+   "last_modified": "2025-09-23T17:30:13Z",
+   "fetched_at": "2026-12-24T15:06:07Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202507-cemen.xlsx",
+   "sha256": "3104417fc2b29f9cc3ad1aee21094af0b429c3d0c1bddd7be2b847fef0077912",
+   "bytes": 557463,
+   "last_modified": "2025-12-08T14:58:56Z",
+   "fetched_at": "2026-12-24T15:06:08Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202508-cemen.xlsx",
+   "sha256": "6c2120c1b644dd2b8858349a268a2ac06f07229af1f15e8e41640ac960abac6e",
+   "bytes": 559431,
+   "last_modified": "2025-12-20T14:38:18Z",
+   "fetched_at": "2026-12-24T15:06:09Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202509-cemen.xlsx",
+   "sha256": "6979403ac3d66d142a1bad3a108e4a664094ea5a1112119cf35d42136898478e",
+   "bytes": 547689,
+   "last_modified": "2026-02-10T21:11:52Z",
+   "fetched_at": "2026-12-24T15:06:10Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202510-cemen.xlsx",
+   "sha256": "7aa52fd1715f7c3db598b00e3015f5c32dac773004522f50e708794980974bf7",
+   "bytes": 577726,
+   "last_modified": "2026-02-25T21:05:51Z",
+   "fetched_at": "2026-12-24T15:06:11Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202511-cemen.xlsx",
+   "sha256": "982ee93b64abe05385dc0906d9d277dc0e01a2039d8b06d15c817fdf5031447b",
+   "bytes": 580206,
+   "last_modified": "2026-03-05T14:31:45Z",
+   "fetched_at": "2026-12-24T15:06:11Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202512-cemen.xlsx",
+   "sha256": "f2ccedaf07f5ff0b113730e1f9d4aa067d5e2c0984d9e83218cf3a1fd4b84cc6",
+   "bytes": 584076,
+   "last_modified": "2026-04-07T13:42:38Z",
+   "fetched_at": "2026-12-24T15:06:12Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202601-cemen.xlsx",
+   "sha256": "fa6fa5d69e205f21c1ba0285c44715890300dd97522e7e6fc3be4d5abae2df55",
+   "bytes": 507052,
+   "last_modified": "2026-07-14T14:24:20Z",
+   "fetched_at": "2026-12-24T15:06:14Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202602-cemen.xlsx",
+   "sha256": "82ea78339092f44dab69cf03b4f6a11a236244c1cfea2721915ad804938463cd",
+   "bytes": 524700,
+   "last_modified": "2026-08-12T18:35:59Z",
+   "fetched_at": "2026-12-24T15:06:14Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202603-cemen.xlsx",
+   "sha256": "2513e828b4936b4bcf76fa00568a1a9ae75e19c0b5286f8ff2ae5ec51d6b8602",
+   "bytes": 540396,
+   "last_modified": "2026-08-14T13:46:38Z",
+   "fetched_at": "2026-12-24T15:06:15Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202604-cemen.xlsx",
+   "sha256": "75e0b9e96998a66356aaf438938ac23b18838a33b7a499374717ba750b113d6d",
+   "bytes": 565308,
+   "last_modified": "2026-09-03T19:22:22Z",
+   "fetched_at": "2026-12-24T15:06:16Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202605-cemen.xlsx",
+   "sha256": "dbbdb9f7b94b4f6a1cfff4336ba07d0440e6d297e733673557dca401456ba663",
+   "bytes": 570927,
+   "last_modified": "2026-09-28T19:24:41Z",
+   "fetched_at": "2026-12-24T15:06:17Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202606-cemen.xlsx",
+   "sha256": "b96f30c378b1ae8d29159a8eb9c282ac8b100bd00cfdb7d5c670b3ef11a06800",
+   "bytes": 574520,
+   "last_modified": "2026-10-15T18:06:43Z",
+   "fetched_at": "2026-12-24T15:06:18Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202607-cemen.xlsx",
+   "sha256": "736aa02425efb44bf90b501a3a67a6347bf0f19ea9c44d48eb92c5aeccec6764",
+   "bytes": 566959,
+   "last_modified": "2026-11-03T17:04:10Z",
+   "fetched_at": "2026-12-24T15:06:19Z"
+  },
+  {
+   "url": "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/mis-202608-cemen.xlsx",
+   "sha256": "1b3039d2c193495b81f37a4cd70ee47008094a7e524607fcbe14ae0541f79a69",
+   "bytes": 570254,
+   "last_modified": "2026-11-13T16:15:40Z",
+   "fetched_at": "2026-12-24T15:06:20Z"
+  }
+ ]
+}

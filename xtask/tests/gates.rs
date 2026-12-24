@@ -4430,6 +4430,7 @@ fn gate_core_01_full_ingest_release_lab_and_closure_table_parity() {
 /// evidence digest and put a gap outside coverage. Those are checked here and not recorded.
 #[test]
 fn gate_data_rho_01_lane_planning_record() {
+    use fconc_core::gaterec::json::Json;
     use xtask::datarho_gate::{LANES, RECORD, check_data_rho, normal_quantile};
     let pins =
         [(0.975, 1.959_963_984_540_053_4), (0.8, 0.841_621_233_572_914_4), (1.0 - 1.0 / 120.0, 2.393_979_799_818_51)];
@@ -4444,11 +4445,14 @@ fn gate_data_rho_01_lane_planning_record() {
     assert!(run.violations.is_empty(), "{:?}", run.violations);
     let all = run.arith.iter().map(|(_, t)| t.as_str()).collect::<Vec<_>>().join("\n");
     for want in [
-        "RL-CON-01: k 38, n_req 117, n_eff at month 24 35.203-40.585, horizon 80 months",
-        "RL-CON-02: k 59, n_req 117, n_eff at month 24 35.796-41.438, horizon 79 months",
+        "RL-CON-01: k 38, n_req 117, n_eff at month 24 33.026-55.953, horizon 86 months",
+        "RL-CON-02: k 59, n_req 117, n_eff at month 24 39.404-61.030, horizon 72 months",
         "RL-CON-03: k 6, n_req 117, n_eff at month 24 28.196-31.015, horizon 100 months",
         "DescriptiveOnly{InsufficientEvidence}; archive: Partial 2015-03..2026-10, 2 gaps",
-        "sources audited 6; pending (M0 in part) 2",
+        "DescriptiveOnly{InsufficientEvidence}; archive: Partial 2005-01..2026-08, 1 gaps",
+        "RL-CON-01: on past spans the sealed test finds the rule better than a point in 11 of 19, and better than the last three years' range in 0 of 17",
+        "RL-CON-02: on past spans the sealed test finds the rule better than a point in 3 of 19, and better than the last three years' range in 0 of 17",
+        "sources audited 8; pending (M0 in part) 0: none",
         "mismatches 0; pass rule: 0",
     ] {
         assert!(all.contains(want), "{want}\n{all}");
@@ -4463,6 +4467,25 @@ fn gate_data_rho_01_lane_planning_record() {
     let forged = record.replacen(&digest, &"0".repeat(64), 1);
     let neg2 = check_data_rho(&forged, &lanes, &read);
     assert!(neg2.violations.iter().any(|v| v.name == "ArchiveEvidenceMismatch"), "{:?}", neg2.violations);
+    // A milder upper bound than the replay's, a replay that is not the one recorded, and an estimate passed off as
+    // the stress scenario.
+    let replay = "archive/forecasts/data_rho/mis_replay.json";
+    let bound = Json::parse(&std::fs::read_to_string(root.join(replay)).unwrap()).unwrap();
+    let Some(Json::Arr(rows)) = bound.get("lanes") else { panic!("no lanes") };
+    let Some(Json::Str(upper)) = rows[0].get("dependence").and_then(|d| d.get("phi_upper")) else { panic!("no phi") };
+    let milder = record.replacen(&format!("\"{upper}\"\n"), "\"0.100\"\n", 1);
+    assert_ne!(milder, record);
+    let named = |record: &str, read: &dyn Fn(&str) -> Option<Vec<u8>>| {
+        check_data_rho(record, &lanes, read).violations.iter().map(|v| v.detail.clone()).collect::<Vec<_>>()
+    };
+    let faults = named(&milder, &read);
+    assert!(faults.len() == 1 && faults[0].starts_with("RL-CON-01: scenarios"), "{faults:?}");
+    let other = |p: &str| if p == replay { Some(b"{}".to_vec()) } else { read(p) };
+    let faults = named(&record, &other);
+    assert!(faults.len() == 2 && faults.iter().all(|f| f.contains("not the recorded one")), "{faults:?}");
+    let passed = record.replacen("\"AuthenticVintages\",\n", "\"Stress\",\n", 1);
+    assert_ne!(passed, record);
+    assert!(named(&passed, &read)[0].starts_with("RL-CON-01: scenarios"), "{:?}", named(&passed, &read));
     let outside = record.replacen("\"2015-04\"", "\"2014-01\"", 1);
     let neg3 = check_data_rho(&outside, &lanes, &read);
     assert!(

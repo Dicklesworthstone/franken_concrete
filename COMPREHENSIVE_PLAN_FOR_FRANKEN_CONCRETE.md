@@ -13012,7 +13012,7 @@ in §33 and §34:
 
 | ID | Unresolved item | Owner | Deadline | Fail-closed default |
 |---|---|---|---|---|
-| `OPEN-DATA-RHO` | Per-source `ArchiveAvailability` audit and loss-differential `(ρ̂_d, φ̂_d)` for `RL-CON-01/02/03` from authentic archived vintages where they exist (`C077`, `X4 A2`; GPR EM-11) | Stats/Data lead | M0 (Mo 3) | Assume stress `ρ_d = 0.30–0.35`, `φ_d = 0.30`; label `rho_basis = Stress`; withhold `SkillCandidate` status until `GATE-DATA-RHO-01` passes; the tape keeps running. |
+| `OPEN-DATA-RHO` | Per-source `ArchiveAvailability` audit and loss-differential `(ρ̂_d, φ̂_d)` for `RL-CON-01/02/03` from authentic archived vintages where they exist (`C077`, `X4 A2`; GPR EM-11) | Stats/Data lead | M0 (Mo 3) | Assume stress `ρ_d = 0.30–0.35`, `φ_d = 0.30`; label `rho_basis = Stress`; withhold `SkillCandidate` status until `GATE-DATA-RHO-01` passes; the tape keeps running. Answered 2026-12-24 for `RL-CON-01/02` from 258 USGS reports as issued (§44.8): `ρ̂_d` 0.072 and 0.116, `φ̂_d` 0.533 and 0.378. `RL-CON-03` stays on the default. |
 | `OPEN-DATA-GHGRP` | Final EPA action on Subpart-H removal (`90 FR 44591`) and RY2024/RY2025 publication after the 2027-03-10 reporting deadline (`E269–E273`; GPR A17) | Data lead | M2 (Mo 12) | Treat RY2023 as last official vintage; tag `RL-CON-06` `AtRisk`; `KILL-DATA-GHGRP` fires only on a confirmed event or window expiry. |
 | `OPEN-DATA-PUBLAG` | Historical GHGRP deadline→release intervals (RY2019–RY2023, from archived release dates) that fix the RY2025 `PublicationDelayPolicy` window (GPR A17) | Data lead | M0 (Mo 3), before 2027-03-10 | Answered 2026-12-22 from RY2017–RY2023: the window is 2027-09-11 to 2027-10-19 (`archive/regulatory/EPA-09-RY2025/`; §44.3). No retirement on publication delay before it ends. |
 | `OPEN-DATA-RIGHTS` | Populate the nine-operation `SourceRights` matrix and work kind for all 198 rows and the F.2 benchmarks from hashed primary terms (GPR A16) | Data lead | M0 (Mo 3) | Every operation not evidenced by hashed terms is `Unknown` and refuses (`FCONC-REF-275`); `T1` US federal PD rows grant redistribution with publisher citation (`E326`). |
@@ -15868,11 +15868,12 @@ connects something the plan already promises, or keeps evidence that cannot be c
   leg. No M0 requirement is dropped.
   - *Only the kept record of a green run:* GATE-FCST-01, GATE-REF-01, GATE-OT-01, GATE-CONF-LATTICE-01, GATE-UU-01,
     GATE-ID-CONF-01, GATE-QC-RECOMP-01, GATE-KILN-SPECIES-01, GATE-REG-05, GATE-TWIN-CAPM-01, GATE-TWIN-IDENT-01,
-    GATE-RIGHTS-EV-01, GATE-DATA-02, GATE-STACK-01, GATE-CONS-01, GATE-HEAD-GREEN-01 and GATE-REC-KEEP-01.
-  - *Code that can still be written here:* the end-of-window detector (GATE-POST-01), `Allocate`, `Supersede` and the
-    exposure caps (GATE-POST-03), signatures and sources of determinations (GATE-DETERM-01), validity supports and
-    `UnmodeledRisk` in claim records (GATE-CLAIM-01), revocation of timestamp certificates (GATE-ANCHOR-01), and the
-    archive audit of USGS's monthly surveys (GATE-DATA-RHO-01).
+    GATE-RIGHTS-EV-01, GATE-DATA-02, GATE-STACK-01, GATE-CONS-01, GATE-HEAD-GREEN-01, GATE-REC-KEEP-01, GATE-POST-01,
+    GATE-POST-03, GATE-DETERM-01, GATE-ANCHOR-01 and GATE-DATA-RHO-01. An earlier version of this list counted parts
+    of
+    four of them as M0 work that the gates' own text places at M1 or later: the end-of-window detector, `Allocate` and
+    `Supersede`, signatures of determinations, and revoked timestamp certificates.
+  - *Code that can still be written here:* validity supports and `UnmodeledRisk` in claim records (GATE-CLAIM-01).
   - *Needs a machine or a build that nobody has yet:* the second machine type (GATE-LEDGER-01), a second host and a
     restored key (GATE-CRASH-01), the lab closure (GATE-CLOSURE-01), and `dsr release verify` on a real release
     (GATE-REL-DSR-01).
@@ -15918,6 +15919,22 @@ connects something the plan already promises, or keeps evidence that cannot be c
   plan's text and compares 10³ seeded kiln runs with its own sums. Until `fconc-materials` exists, `ElementalCarbon`
   and `SpeciesMass` live beside `CarbonState` in `fconc-ledger`. Their masses are exact fractions, so they carry no
   rounding event.
+- **The USGS lanes are planned on measured numbers** (GATE-DATA-RHO-01). USGS serves every monthly cement survey as it
+  was
+  issued. `tools/data_rho/mis_archive.py` reads the 258 reports since 2005 with every later change, and
+  `mis_replay.py`
+  replays the lanes' rule on them. The loss differentials of two series go together less than the stress scenario
+  assumed (ρ_d 0.07 and 0.12, not 0.30), and those of neighbouring months more (φ 0.53 and 0.38). Both lanes still
+  plan
+  `DescriptiveOnly{InsufficientEvidence}`. RL-CON-03 keeps the stress scenario: its first prints are not on this
+  machine.
+- **A pass of the sealed tests will not show skill.** NULL-0 gives one value at every level, and the score charges it
+  for
+  having no range. On past spans of 24 months RL-CON-01's test finds the forecaster better than NULL-0 in 11 of 19,
+  and
+  better than a range of the last three years in none of 17; for RL-CON-02 it is 3 of 19 and none of 17. The "80%"
+  ranges
+  held 68% and 64% of all outcomes.
 - **GATE-STACK-01 lacked nothing at M0.** The `sim_only` value and its refusal 401 were built on 2026-12-03, and
   `check-stack` tests them. Only the registry still said they were missing.
 - **Closed too early.** Reopen GATE-CONTRACT-01 and GATE-TICKET-LIMIT-01 (they fail at b4231ae), GATE-DATA-01

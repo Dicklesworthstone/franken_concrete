@@ -1,0 +1,125 @@
+{
+ "schema": "MIS-REPLAY-1",
+ "vintages_sha256": "2b768accf08bd38a5fd1c48b611dcaf1fbe92dbda3500465d149944fef2f481d",
+ "note": "A replay on archived reports. Planning quantities only: nothing here changes a registered test, and nothing here is evidence of skill.",
+ "lanes": [
+  {
+   "lane": "RL-CON-01",
+   "targets": {
+    "from_month": "2005-07",
+    "to_month": "2026-03",
+    "forecast": 183,
+    "of": 248,
+    "months_ahead": {
+     "1": 100,
+     "2": 54,
+     "3": 29
+    }
+   },
+   "ranges": {
+    "promised": "0.8",
+    "held": 5324,
+    "of": 7799,
+    "share": "0.683"
+   },
+   "loss_months": 167,
+   "loss": {
+    "rule": "0.2009",
+    "point": "0.3153",
+    "climate": "0.1931"
+   },
+   "point_less_rule": {
+    "mean": "0.1144",
+    "se": "0.0097",
+    "in_monthly_sd": "1.46"
+   },
+   "climate_less_rule": {
+    "mean": "-0.0078",
+    "se": "0.0044",
+    "in_monthly_sd": "-0.24"
+   },
+   "sealed_test_on_past_spans": {
+    "months": 24,
+    "critical_value": "5.861",
+    "against": {
+     "point": {
+      "spans": 19,
+      "passed": 11,
+      "median_statistic": "6.17"
+     },
+     "climate": {
+      "spans": 17,
+      "passed": 0,
+      "median_statistic": "-2.81"
+     }
+    }
+   },
+   "dependence": {
+    "series": 69,
+    "rho_d": "0.072",
+    "rho_d_upper": "0.103",
+    "phi": "0.533",
+    "phi_upper": "0.618"
+   }
+  },
+  {
+   "lane": "RL-CON-02",
+   "targets": {
+    "from_month": "2005-07",
+    "to_month": "2026-03",
+    "forecast": 183,
+    "of": 248,
+    "months_ahead": {
+     "1": 100,
+     "2": 54,
+     "3": 29
+    }
+   },
+   "ranges": {
+    "promised": "0.8",
+    "held": 6914,
+    "of": 10763,
+    "share": "0.642"
+   },
+   "loss_months": 167,
+   "loss": {
+    "rule": "0.1611",
+    "point": "0.2378",
+    "climate": "0.1584"
+   },
+   "point_less_rule": {
+    "mean": "0.0768",
+    "se": "0.0064",
+    "in_monthly_sd": "1.27"
+   },
+   "climate_less_rule": {
+    "mean": "-0.0027",
+    "se": "0.0047",
+    "in_monthly_sd": "-0.08"
+   },
+   "sealed_test_on_past_spans": {
+    "months": 24,
+    "critical_value": "5.861",
+    "against": {
+     "point": {
+      "spans": 19,
+      "passed": 3,
+      "median_statistic": "4.42"
+     },
+     "climate": {
+      "spans": 17,
+      "passed": 0,
+      "median_statistic": "-1.54"
+     }
+    }
+   },
+   "dependence": {
+    "series": 59,
+    "rho_d": "0.116",
+    "rho_d_upper": "0.151",
+    "phi": "0.378",
+    "phi_upper": "0.462"
+   }
+  }
+ ]
+}

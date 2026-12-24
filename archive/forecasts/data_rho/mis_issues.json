@@ -1,0 +1,1576 @@
+{
+ "schema": "MIS-ISSUES-1",
+ "source": "USGS-14",
+ "publisher": "U.S. Geological Survey, National Minerals Information Center (public domain)",
+ "audited_at": "2026-12-24T15:06:20Z",
+ "coverage": {
+  "from_month": "2005-01",
+  "to_month": "2026-08"
+ },
+ "gaps": [
+  {
+   "month": "2024-06",
+   "why": "not on the page, and HTTP 403 at the address its neighbours have (asked on 2026-12-24)"
+  }
+ ],
+ "joint": {
+  "2007-10": "2007-11"
+ },
+ "issues": [
+  {
+   "month": "2005-01",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200501-cemen.xls",
+   "sha256": "d22829c4c359f4b2174d61f2e085c947ac07069e03ad9e56c26ad3b01b5c5af3",
+   "saved_on": "2005-03-31"
+  },
+  {
+   "month": "2005-02",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200502-cemen.xls",
+   "sha256": "9e8dde80de83e7f5963efc0373e67a52a76daeb4030db1285283de18440240cd",
+   "saved_on": "2005-06-02"
+  },
+  {
+   "month": "2005-03",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200503-cemen.xls",
+   "sha256": "a2f0400825e306d965cd09410a45b0d37beeff6f689c5041965f4a1f63d03410",
+   "saved_on": "2005-06-02"
+  },
+  {
+   "month": "2005-04",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200504-cemen.xls",
+   "sha256": "daaacbd0bfed66ffe3e59e312e5c2386f6c7fb779ccae42a9bb3c3aaefa70f65",
+   "saved_on": "2006-07-12"
+  },
+  {
+   "month": "2005-05",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200505-cemen.xls",
+   "sha256": "423b7b2c08fdfb10a39c82ee6e735f647be36e83b4dcc4509a586e96e9d94e8b",
+   "saved_on": "2005-08-03"
+  },
+  {
+   "month": "2005-06",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200506-cemen.xls",
+   "sha256": "ed3c5a3106b88c0af15425e3a47d0d9b080206f9df162794ba2169129c25159d",
+   "saved_on": "2005-09-02"
+  },
+  {
+   "month": "2005-07",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200507-cemen.xls",
+   "sha256": "50c69daa229da0c8798298a11764cd7bafa8c450f83ce6e35434b04859487fd6",
+   "saved_on": "2005-10-06"
+  },
+  {
+   "month": "2005-08",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200508-cemen.xls",
+   "sha256": "8dff03ba2a407bd110462cf7ae0a4c12af87027331555c7cbface9eda49960ed",
+   "saved_on": "2005-11-03"
+  },
+  {
+   "month": "2005-09",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200509-cemen.xls",
+   "sha256": "583be992870c10c4fd153b3d9332886baa5e60f15685e0885d89e9a09ed300e3",
+   "saved_on": "2005-12-05"
+  },
+  {
+   "month": "2005-10",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200510-cemen.xls",
+   "sha256": "804cd2c757a80df98129d08eca74df225aedd1ace1ee99ee6baca032401322ea",
+   "saved_on": "2006-01-06"
+  },
+  {
+   "month": "2005-11",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200511-cemen.xls",
+   "sha256": "53317c9a4ec76571e920c4fc5a85d2783621e82ab7d7e454b714358c9be7743f",
+   "saved_on": "2006-02-03"
+  },
+  {
+   "month": "2005-12",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200512-cemen.xls",
+   "sha256": "2b35b64a2b46e34bdd4bb45f3865d365a1acfe8bd1567d0f91d36b999a89553a",
+   "saved_on": "2006-03-03"
+  },
+  {
+   "month": "2006-01",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200601-cemen.xls",
+   "sha256": "fc0c12b0ce6273494e7ea36751dae99d2c4fae6a84a3507b6e6c90be4713a88f",
+   "saved_on": "2006-03-30"
+  },
+  {
+   "month": "2006-02",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200602-cemen.xls",
+   "sha256": "1cf05c514c4f66fa86368ff7f0ec0d7ec93203c5a3d4cbb1a5b1d89e2c9b36c4",
+   "saved_on": "2006-05-10"
+  },
+  {
+   "month": "2006-03",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200603-cemen.xls",
+   "sha256": "60c6d7851668dadb120c73ff63dc76f21248adacfb390e2811f1c46e9457446f",
+   "saved_on": "2006-06-05"
+  },
+  {
+   "month": "2006-04",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200604-cemen.xls",
+   "sha256": "c8463aca632b92507892404f6277729154fd90f11152079236d39367452ec313",
+   "saved_on": "2006-07-06"
+  },
+  {
+   "month": "2006-05",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200605-cemen.xls",
+   "sha256": "3c79d0af2e99d380f673f189853e660919acb9bfb98a1165c7bf0acf438f9a53",
+   "saved_on": "2006-08-10"
+  },
+  {
+   "month": "2006-06",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200606-cemen.xls",
+   "sha256": "75abcea7c05e742b2ab401cb1b94d92b8d5910f855d036d04f01374572f30b90",
+   "saved_on": "2006-08-29"
+  },
+  {
+   "month": "2006-07",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200607-cemen.xls",
+   "sha256": "d978c5c00ecd31253fab8cae62be1829997393beb4756773df8956f05db74b90",
+   "saved_on": "2006-10-05"
+  },
+  {
+   "month": "2006-08",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200608-cemen.xls",
+   "sha256": "d580a3f88ff6e1d4a1585ea6a9320217de95ecfe7595250916bdacbe37c64d9a",
+   "saved_on": "2006-10-27"
+  },
+  {
+   "month": "2006-09",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200609-cemen.xls",
+   "sha256": "96b29b1ede79441adbf8b55fae528453e2224095d3fd502bf95863abed0c61da",
+   "saved_on": "2006-12-07"
+  },
+  {
+   "month": "2006-10",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200610-cemen.xls",
+   "sha256": "12482724725ce26ffd6dc4cc5484965b6bff0c528efa98a56fdff452e4003704",
+   "saved_on": "2007-03-16"
+  },
+  {
+   "month": "2006-11",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200611-cemen.xls",
+   "sha256": "b06385113da2c9fffba0a6168276f88bdb1b09f96e788c2f6a40352bef3ec783",
+   "saved_on": "2007-03-16",
+   "misprints": [
+    "Table 1A page2 prints 2006 over months of 2005"
+   ]
+  },
+  {
+   "month": "2006-12",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200612-cemen.xls",
+   "sha256": "df34e68ef557ce032b5ce4c118eb3699a960998c67fe5349bf2e4cdca581d428",
+   "saved_on": "2007-04-10"
+  },
+  {
+   "month": "2007-01",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200701-cemen.xls",
+   "sha256": "b33d561a43e2e99f3276d34601caddf17bc52331a726b5ff43a570d73a4620d0",
+   "saved_on": "2007-05-04"
+  },
+  {
+   "month": "2007-02",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200702-cemen.xls",
+   "sha256": "f702d7d5e6f3b1f84f994eef9e9e5f58c8601bf9462b21fb62675e4d716568c1",
+   "saved_on": "2007-06-06"
+  },
+  {
+   "month": "2007-03",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200703-cemen.xls",
+   "sha256": "259b628007579ab064bebeebcc2a8e72af2c28571691f13c89daf22e30423411",
+   "saved_on": "2007-07-05"
+  },
+  {
+   "month": "2007-04",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200704-cemen.xls",
+   "sha256": "67689dd4348b3f029ee44760f2c3bad462204bc1b4641896bda1073139947535",
+   "saved_on": "2007-07-16"
+  },
+  {
+   "month": "2007-05",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200705-cemen.xls",
+   "sha256": "5f58385ab041ab8112e9c82cb883fc557db406a29c4116730175e92aa938ee1a",
+   "saved_on": "2007-08-09"
+  },
+  {
+   "month": "2007-06",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200706-cemen.xls",
+   "sha256": "be82a690088e6a18f452644cbe23d1359c2eeb2209a3509c66a16f019dfc9d34",
+   "saved_on": "2007-09-05"
+  },
+  {
+   "month": "2007-07",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200707-cemen.xls",
+   "sha256": "34e4dababf6d2e4bf30251755d8b0d2327512255730053be29fd3827ed5372b7",
+   "saved_on": "2007-10-12"
+  },
+  {
+   "month": "2007-08",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200708-cemen.xls",
+   "sha256": "fffe76574561d0d4ecb43faffaa113e0ca68cbad1f25adbefa78cffcc436e794",
+   "saved_on": "2007-11-07"
+  },
+  {
+   "month": "2007-09",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200709-cemen.xls",
+   "sha256": "46002af71c62001e899336473615339aab4f31feb8df77c2a6f585689ffddddf",
+   "saved_on": "2007-12-18"
+  },
+  {
+   "month": "2007-11",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200710_11-cemen.xls",
+   "sha256": "3ac7fe0d8cf41d428a1a40d3d17cf28f7027efb28e6bd548849f8ae94b2f558e",
+   "saved_on": "2008-03-24"
+  },
+  {
+   "month": "2007-12",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200712-cemen.xls",
+   "sha256": "08438c21b5fc68c0e109f05368bb43ac2f366bfc15c14b34bc935bd8c9da2484",
+   "saved_on": "2008-04-08"
+  },
+  {
+   "month": "2008-01",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200801-cemen.xls",
+   "sha256": "8a07a167b5c20a7674f219422c37210f2c17120eded9aefe69616071b9d84cd1",
+   "saved_on": "2008-05-09"
+  },
+  {
+   "month": "2008-02",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200802-cemen.xls",
+   "sha256": "19ed455245a341f27ea86703845547bb10a48e379a8366ae335329ba8691eb36",
+   "saved_on": "2008-05-30"
+  },
+  {
+   "month": "2008-03",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200803-cemen.xls",
+   "sha256": "23037ac3a2ba73758ad3c3e596dc0d78937b9279b2272c9847c16024f4fa6e3d",
+   "saved_on": "2008-06-13"
+  },
+  {
+   "month": "2008-04",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200804-cemen.xls",
+   "sha256": "bbd107bfe714d41aad20ca7a5020da6549f6360fd00106bfed274cd47cf4ba40",
+   "saved_on": "2008-07-01"
+  },
+  {
+   "month": "2008-05",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200805-cemen.xls",
+   "sha256": "954fe69677bb55da0516ea183325e2bd42af2eeb71c65acaad7d3ca267f44db1",
+   "saved_on": "2008-08-13"
+  },
+  {
+   "month": "2008-06",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200806-cemen.xls",
+   "sha256": "fc5416ad68476d5ad17f4119f300c0175d10980990b35085e2990da6020a51cf",
+   "saved_on": "2008-10-17"
+  },
+  {
+   "month": "2008-07",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200807-cemen.xls",
+   "sha256": "638c7714bddcc679adfd48627a47e91ecccfdd071e95e0bd4442d70a94e4cb79",
+   "saved_on": "2008-10-10"
+  },
+  {
+   "month": "2008-08",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200808-cemen.xls",
+   "sha256": "58faedaed8eddba8524586b2ead7588fc8f0d2b6c397783014e670f1011faee6",
+   "saved_on": "2008-11-13"
+  },
+  {
+   "month": "2008-09",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200809-cemen.xls",
+   "sha256": "05aa7ecb2d8420b4616054196b6b813d174a962fc7883c077f87abf89259a33a",
+   "saved_on": "2008-12-15"
+  },
+  {
+   "month": "2008-10",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200810-cemen.xls",
+   "sha256": "190b61952c4de5f35ccd3adcc3f409176c45c200fa13fc4987bced15a886c9f9",
+   "saved_on": "2009-01-14"
+  },
+  {
+   "month": "2008-11",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200811-cemen.xls",
+   "sha256": "b782e0a16b63d485b0a336ab03995d82092dbdb24fa00303b625c75b59fb0a32",
+   "saved_on": "2009-02-23"
+  },
+  {
+   "month": "2008-12",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200812-cemen.xls",
+   "sha256": "5c84545fdfc17bf7d4533d1223b3f5b065596ba33d9b920f72a894e6f6b460dc",
+   "saved_on": "2009-03-09"
+  },
+  {
+   "month": "2009-01",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200901-cemen.xls",
+   "sha256": "32fa32457cbd66abb346f116456c568c942f58e9b519151fc8c69eeabf9d2ad8",
+   "saved_on": "2009-04-14"
+  },
+  {
+   "month": "2009-02",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200902-cemen.xls",
+   "sha256": "956d30b42ef4b834fef230077cf2ffe5821e8e76055d3334164a91c74db87b98",
+   "saved_on": "2009-05-07"
+  },
+  {
+   "month": "2009-03",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200903-cemen.xls",
+   "sha256": "1837a46530a88961883a156f4e9cfb22f9202307accb2ca1a502656beca42c90",
+   "saved_on": "2009-06-05"
+  },
+  {
+   "month": "2009-04",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200904-cemen.xls",
+   "sha256": "8ccd474e4f769f8c2ad529170d8bca23e0624552deda1a4383f5eaf56d06d94f",
+   "saved_on": "2009-06-26"
+  },
+  {
+   "month": "2009-05",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200905-cemen.xls",
+   "sha256": "a9b14126484163572b3a3330a67bd16344d16de267a942a6d9921c7b29f01f89",
+   "saved_on": "2009-07-28"
+  },
+  {
+   "month": "2009-06",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200906-cemen.xls",
+   "sha256": "e29ddd9a6615fc52e419a372f293fa55b42bca04e4ec72962f5007b8cd1c7eb4",
+   "saved_on": "2009-08-26"
+  },
+  {
+   "month": "2009-07",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200907-cemen.xls",
+   "sha256": "73d348d44cc76f9a66d8b333c3bcf633a0c5b781bb2047573a39fd4642a0eba9",
+   "saved_on": "2009-10-09"
+  },
+  {
+   "month": "2009-08",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200908-cemen.xls",
+   "sha256": "af5e216928045216eab0725a68e7f118c11776c445dcdb09aff996a9d09be65f",
+   "saved_on": "2009-10-28"
+  },
+  {
+   "month": "2009-09",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200909-cemen.xls",
+   "sha256": "863fbc4a38ff90fe1ff994a3b896f39ac8f4cf17655456811ae8d58166931b33",
+   "saved_on": "2009-12-09"
+  },
+  {
+   "month": "2009-10",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200910-cemen.xls",
+   "sha256": "f5db778c723eb0824780d28a3ccafcb31c2c1bee895631ef8f842395fcf9fbfd",
+   "saved_on": "2010-01-08"
+  },
+  {
+   "month": "2009-11",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200911-cemen.xls",
+   "sha256": "b4fb58ac32d9eb19d2a5e91a504eac5cba5cc3849cb3cd2ba61ef6b557af07c1",
+   "saved_on": "2010-02-26"
+  },
+  {
+   "month": "2009-12",
+   "file": "cement_mis_archive_2005_through_2009.zip: mis-200912-cemen.xls",
+   "sha256": "3bf95ddd1b3783600b465100f3972c3240979fb52efba8e03604eaa2ec32f401",
+   "saved_on": "2010-03-12"
+  },
+  {
+   "month": "2010-01",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201001-cemen.xls",
+   "sha256": "16c3590ca9f3b0e0f1fa3f523855a65e66ebef0c3c10da4e136c5593cf372c81",
+   "saved_on": "2010-04-09"
+  },
+  {
+   "month": "2010-02",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201002-cemen.xls",
+   "sha256": "47594c29493045bee9ea3639b836c285d519fedb6da48dabaf60e135798dd07a",
+   "saved_on": "2010-05-07"
+  },
+  {
+   "month": "2010-03",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201003-cemen.xls",
+   "sha256": "f2b0cdb16d095eef02e494482ebf1c46e998e313a15a261bfb23e21460d82417",
+   "saved_on": "2010-06-02"
+  },
+  {
+   "month": "2010-04",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201004-cemen.xls",
+   "sha256": "4fbd0bff85deae8bec441edf3f36c5de3b843715f56349090a79d9cd762d8468",
+   "saved_on": "2010-06-24"
+  },
+  {
+   "month": "2010-05",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201005-cemen.xls",
+   "sha256": "b21d681dcf018774d92eb070237000fdb5d19819071f24870af884ba709216e9",
+   "saved_on": "2010-08-05"
+  },
+  {
+   "month": "2010-06",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201006-cemen.xls",
+   "sha256": "96d6a321de7c524b3d7ee12b9e9fa5399ed9788a52a11e0bc1683dfab32f00a6",
+   "saved_on": "2010-09-28"
+  },
+  {
+   "month": "2010-07",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201007-cemen.xls",
+   "sha256": "3ceee5fdb1dcce6f6af70d0753b5682e236b151c0b1a99a763193205e8cb1dc4",
+   "saved_on": "2010-09-28"
+  },
+  {
+   "month": "2010-08",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201008-cemen.xls",
+   "sha256": "ac669b94b52058315b6e817d6c66848cf97aa0d73b1048faec7e4187054e0091",
+   "saved_on": "2010-11-04"
+  },
+  {
+   "month": "2010-09",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201009-cemen.xls",
+   "sha256": "7907b733371197dd37b8ddddc77d76b167df2386ff281df05fd09df403f948c8",
+   "saved_on": "2010-12-13"
+  },
+  {
+   "month": "2010-10",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201010-cemen.xls",
+   "sha256": "1970e5b85ce30d024339fe6b36e0cd2169f30f04d89fa7963cbecdc9ed3698e9",
+   "saved_on": "2011-01-04"
+  },
+  {
+   "month": "2010-11",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201011-cemen.xls",
+   "sha256": "ff0ab74b0ca4baab51157458d2c9408900dc50b0e13fa1049d7200c7a2b12d76",
+   "saved_on": "2011-02-09"
+  },
+  {
+   "month": "2010-12",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201012-cemen.xls",
+   "sha256": "28f242492909696b4c9abfe9b138e66539a760c79bd88b6c5252d6ca4e6bdbe0",
+   "saved_on": "2011-02-28"
+  },
+  {
+   "month": "2011-01",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201101-cemen.xls",
+   "sha256": "271f2e059cbaae40fc2bb5eeb0e6a128e18fe6b8f306251fe8e1a546127465ae",
+   "saved_on": "2011-04-01"
+  },
+  {
+   "month": "2011-02",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201102-cemen.xls",
+   "sha256": "bd7eb0c1d9fab8b82c7f15cce956ce700d007e2de7ad3e9421b525c46f017cc3",
+   "saved_on": "2011-05-19"
+  },
+  {
+   "month": "2011-03",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201103-cemen.xls",
+   "sha256": "61e640af07244785f26aec1db8a113e7f048797ce27bb74e8656708240e515e2",
+   "saved_on": "2011-05-27"
+  },
+  {
+   "month": "2011-04",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201104-cemen.xls",
+   "sha256": "4c94e3cc456568ee9620b46bd2007d57a11585b818a74b505ff0bb898ad202c1",
+   "saved_on": "2011-07-06"
+  },
+  {
+   "month": "2011-05",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201105-cemen.xls",
+   "sha256": "130a3f3e44ea9e23f64eb911e6b2ac3adb51f7fc079d62aeabcebcbde7b7a5f2",
+   "saved_on": "2011-08-08"
+  },
+  {
+   "month": "2011-06",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201106-cemen.xls",
+   "sha256": "f308cb88c1826b43a798b1d68a4982d7e9999cdf25d526ca2ca3cfdcf759c597",
+   "saved_on": "2011-08-29"
+  },
+  {
+   "month": "2011-07",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201107-cemen.xls",
+   "sha256": "fcf95e944a03f7a820b13719f61ad6c0c45c26c846a9d56dafdc8e99de4787c7",
+   "saved_on": "2011-11-04"
+  },
+  {
+   "month": "2011-08",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201108-cemen.xls",
+   "sha256": "144deb48f71a8cba8396ba55ab566e705f9a241fcbb9bcddb365c6aec5d691c7",
+   "saved_on": "2011-11-04"
+  },
+  {
+   "month": "2011-09",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201109-cemen.xls",
+   "sha256": "06466cb3eb0516983aa40bc758c707b88465ee6abc63fa2bc44062d40a408bfe",
+   "saved_on": "2011-12-08"
+  },
+  {
+   "month": "2011-10",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201110-cemen.xls",
+   "sha256": "61608a5f86eff773257a17a34135e96669ace3b0bbb70ad3f4dc6fa12b1593fa",
+   "saved_on": "2012-01-10"
+  },
+  {
+   "month": "2011-11",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201111-cemen.xls",
+   "sha256": "2cb6ae0595777d93e9ef17855a241ed1574c0ccdb275335a2992ddecac594d18",
+   "saved_on": "2012-02-02"
+  },
+  {
+   "month": "2011-12",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201112-cemen.xls",
+   "sha256": "2fdcfcc432a3188792cb84be73076e4e17b7cd4fc5dc80fcd77e94c55a41194c",
+   "saved_on": "2012-04-02"
+  },
+  {
+   "month": "2012-01",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201201-cemen.xls",
+   "sha256": "1674bd637a0a5953cd3bc06df18e899ac99e7b9553e4b276f8cd9ab4c6bb9938",
+   "saved_on": "2012-04-12"
+  },
+  {
+   "month": "2012-02",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201202-cemen.xls",
+   "sha256": "d87a93159fc70ae43e2e7a6830e1728082537f9b9ec3f62effaa1a9d1ec0e002",
+   "saved_on": "2012-05-25"
+  },
+  {
+   "month": "2012-03",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201203-cemen.xls",
+   "sha256": "f185fcc0959e2359b24f36d3ec16a1d43d007ceb8df1f1934550dfdce7ccb836",
+   "saved_on": "2012-06-08"
+  },
+  {
+   "month": "2012-04",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201204-cemen.xls",
+   "sha256": "33221d6570e146bd4327bc00b27a7a7c4a44012cc2a410dff48abf9567a2cf1f",
+   "saved_on": "2012-07-12"
+  },
+  {
+   "month": "2012-05",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201205-cemen.xls",
+   "sha256": "ba782639ad7e6c3424753b6268cd090980f414644879a7c3b40fc7df1e1c67e2",
+   "saved_on": "2012-08-24"
+  },
+  {
+   "month": "2012-06",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201206-cemen.xls",
+   "sha256": "9bb41a2ca31f238d137654eefd3659a788e110b8a2db98420e12fb0c53ce2960",
+   "saved_on": "2012-09-05"
+  },
+  {
+   "month": "2012-07",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201207-cemen.xls",
+   "sha256": "130ac7d6d5ba6ce92bbd138696105bb04867d662535979f65190433855f5c00a",
+   "saved_on": "2012-10-09"
+  },
+  {
+   "month": "2012-08",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201208-cemen.xls",
+   "sha256": "8eacb2acf144b450b9697570421f49059882111e7db23b625742b6dc6bf1d809",
+   "saved_on": "2012-10-31"
+  },
+  {
+   "month": "2012-09",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201209-cemen.xls",
+   "sha256": "8889edef1f0b0fe8d0455cef68acfb1501044cda73a290146dd90e2f9af8906f",
+   "saved_on": "2012-12-04"
+  },
+  {
+   "month": "2012-10",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201210-cemen.xls",
+   "sha256": "b8dd150ad165e6bf4d33684ef0c68c80b9615108f43fed044be955efbc139e2a",
+   "saved_on": "2013-01-14"
+  },
+  {
+   "month": "2012-11",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201211-cemen.xls",
+   "sha256": "df440728fdeb2dd5bc4ac17c18c4b196392aae50881d8d34107fe95d35567f9b",
+   "saved_on": "2013-02-08"
+  },
+  {
+   "month": "2012-12",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201212-cemen.xls",
+   "sha256": "b73a47d819305460a1042aa83ad7822b40c242c8385f227e77f355eb1153aa41",
+   "saved_on": "2013-03-01"
+  },
+  {
+   "month": "2013-01",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201301-cemen.xlsx",
+   "sha256": "5d1b122c707e5af2b480b1370af4a78078148ef9cf1b26cc543b728620ce3a19",
+   "saved_on": "2013-07-22"
+  },
+  {
+   "month": "2013-02",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201302-cemen.xlsx",
+   "sha256": "8228905dfda12c29929439e2b0514c7d404b37911d0b9484fdf394519bafd298",
+   "saved_on": "2013-07-22"
+  },
+  {
+   "month": "2013-03",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201303-cemen.xlsx",
+   "sha256": "402586a0ba89e8e257d3b1f8dd37634503d958217fd9da2ab82b63e8a3ce6106",
+   "saved_on": "2013-07-22"
+  },
+  {
+   "month": "2013-04",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201304-cemen.xlsx",
+   "sha256": "fc03e329a89b7f36a39b7d0becf39467d9991a56c51ccb7cc7c9cdb11aacf0c9",
+   "saved_on": "2013-07-22"
+  },
+  {
+   "month": "2013-05",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201305-cemen.xlsx",
+   "sha256": "6d4a63a539ec136797670ee87e3496167d26281b85092a0cec490009567008ef",
+   "saved_on": "2013-08-09"
+  },
+  {
+   "month": "2013-06",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201306-cemen.xlsx",
+   "sha256": "dc6a7f46fc53083e593a0029bd97c8b720cf1e78b09c3aa6881f4b49255279e3",
+   "saved_on": "2013-09-09"
+  },
+  {
+   "month": "2013-07",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201307-cemen.xlsx",
+   "sha256": "0441ecdeaee82eb9f317117544b0639a905ba36c8b3498f6967b7a04dd19bc72",
+   "saved_on": "2013-10-29"
+  },
+  {
+   "month": "2013-08",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201308-cemen.xlsx",
+   "sha256": "271f2a8f7cae0d128900f8e1bfd7fee69e05d65d555ee0c24430d57cf935f47d",
+   "saved_on": "2013-11-13"
+  },
+  {
+   "month": "2013-09",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201309-cemen.xlsx",
+   "sha256": "211ffc81beec4e9d9134d5b80f26f5441bc09498b104fc2a240273b3f2615ac1",
+   "saved_on": "2013-12-16"
+  },
+  {
+   "month": "2013-10",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201310-cemen.xlsx",
+   "sha256": "883eebf8ca3475d39b0be773c14dc52e44af306fb8e3b14ff7c4ec9025f189ae",
+   "saved_on": "2014-01-17"
+  },
+  {
+   "month": "2013-11",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201311-cemen.xlsx",
+   "sha256": "ed491d8e8beeb91c02c0ffded952a4f86caa89365ba5ed2aaf68f0aa40452711",
+   "saved_on": "2014-01-31"
+  },
+  {
+   "month": "2013-12",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201312-cemen.xlsx",
+   "sha256": "d145c1ed0f2653400c202bfbcc2ad48e593458aa26b0269095ea0bc4701ba10e",
+   "saved_on": "2014-03-10"
+  },
+  {
+   "month": "2014-01",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201401-cemen.xlsx",
+   "sha256": "b0dff21b86a25948fd2c5bc99f9376e0989ddaa1928aa120876b5cd4520b59ee",
+   "saved_on": "2014-05-06"
+  },
+  {
+   "month": "2014-02",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201402-cemen.xlsx",
+   "sha256": "87cb5e52bc59cabfdb9c05e989234e3c5eaa7e2efe49a0e88c78a624984d7c60",
+   "saved_on": "2014-05-10"
+  },
+  {
+   "month": "2014-03",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201403-cemen.xlsx",
+   "sha256": "8980b090c606000865d803bbc9f496ab81e395f16ed4a6bb810371de5fa60c11",
+   "saved_on": "2014-06-20"
+  },
+  {
+   "month": "2014-04",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201404-cemen.xlsx",
+   "sha256": "e04a50317509f8c590ad59c16cd3d507b31d6179f39399503a0f26c2084734a7",
+   "saved_on": "2014-06-30"
+  },
+  {
+   "month": "2014-05",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201405-cemen.xlsx",
+   "sha256": "be8d786eeea7e4c43e5c7a34908bdda198ac65cdf904694274c2c9105869884a",
+   "saved_on": "2014-09-03"
+  },
+  {
+   "month": "2014-06",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201406-cemen.xlsx",
+   "sha256": "90dd4c634cba0f0597cae2eb33dd76d08bf28db6f2644ce56cbf93c673586f73",
+   "saved_on": "2014-09-08"
+  },
+  {
+   "month": "2014-07",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201407-cemen.xlsx",
+   "sha256": "0380f4c7e9e177d2817febdb0e2fe74011c87f20b54a379a0585dac340d2ae35",
+   "saved_on": "2014-10-09"
+  },
+  {
+   "month": "2014-08",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201408-cemen.xlsx",
+   "sha256": "24012640c5a0b826da1da3a347c30891354876828b5feba9805a5fcf219a925d",
+   "saved_on": "2014-11-12"
+  },
+  {
+   "month": "2014-09",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201409-cemen.xlsx",
+   "sha256": "82110e04ac062957d5cbee770bde082043c73d10fdce63ab35a35dbbde2886bc",
+   "saved_on": "2014-12-08"
+  },
+  {
+   "month": "2014-10",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201410-cemen.xlsx",
+   "sha256": "bde41f85fd68e92713a49a7f429dc7b64f0d7313d5a0510de67ae4f03f965bcf",
+   "saved_on": "2015-01-08"
+  },
+  {
+   "month": "2014-11",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201411-cemen.xlsx",
+   "sha256": "89e987f4b675b7fdbd6ad5796f473b87daa1df657039d4d3794c139de44c6fa7",
+   "saved_on": "2015-01-30"
+  },
+  {
+   "month": "2014-12",
+   "file": "cement_mis_archive_2010_through_2014.zip: mis-201412-cemen.xlsx",
+   "sha256": "b7a4511a3a03bc3ba850c6d1fd4e257b82c048150395ac103f1abd8a06912d58",
+   "saved_on": "2015-04-01"
+  },
+  {
+   "month": "2015-01",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201501-cemen.xlsx",
+   "sha256": "f0268b89bc9b14c61c9945d02a1b53118c3394ff95c5b852854fbeb1acdc8c40",
+   "saved_on": "2015-04-14"
+  },
+  {
+   "month": "2015-02",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201502-cemen.xlsx",
+   "sha256": "df60ae69dd19f98f629f983114b3d3173ed36fdfc1f413c8f7401081065e9cde",
+   "saved_on": "2015-04-29"
+  },
+  {
+   "month": "2015-03",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201503-cemen.xlsx",
+   "sha256": "6b14f935e3682b0d960e1a7400546d64a06923e8d932cb56782f92619cc33ed8",
+   "saved_on": "2015-06-03"
+  },
+  {
+   "month": "2015-04",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201504-cemen.xlsx",
+   "sha256": "7d570143cfbb853a091fc6f1c24c529984e8bae6261f4be3ca4fa50a839d7d59",
+   "saved_on": "2015-07-02"
+  },
+  {
+   "month": "2015-05",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201505-cemen.xlsx",
+   "sha256": "31ca7b7a0ef7fcc767ef1db7a6613baebb157cab3aa5c29fbc8c0af14d34a03a",
+   "saved_on": "2015-08-03"
+  },
+  {
+   "month": "2015-06",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201506-cemen.xlsx",
+   "sha256": "9323516e4d7daa0c0709ba9a24b4f23d59e1783d7081f994d6638f833187f44c",
+   "saved_on": "2015-08-28"
+  },
+  {
+   "month": "2015-07",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201507-cemen.xlsx",
+   "sha256": "b2792472a85dba976c6cea1ff746229d8289eb239e073dbbff41acb55997fccb",
+   "saved_on": "2015-10-01"
+  },
+  {
+   "month": "2015-08",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201508-cemen.xlsx",
+   "sha256": "a9c4a071bea7e3f996cb5982d705f2d19009503c98fb796c93f46334c5d83612",
+   "saved_on": "2015-10-29"
+  },
+  {
+   "month": "2015-09",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201509-cemen.xlsx",
+   "sha256": "407e86b4f20c2d4a90d5ba3c1d31ad3d05a925ba70ffa78a65a772742380a692",
+   "saved_on": "2015-12-08"
+  },
+  {
+   "month": "2015-10",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201510-cemen.xlsx",
+   "sha256": "e1998da63adf53e44f20cb8cf5739ff4b6452e6edd5020f7d5e12fb28cd233fe",
+   "saved_on": "2016-01-15"
+  },
+  {
+   "month": "2015-11",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201511-cemen.xlsx",
+   "sha256": "71f22313fa35316edc6068883cbe38c2699b76389dbe58528807e7e0c703fdfc",
+   "saved_on": "2016-02-04"
+  },
+  {
+   "month": "2015-12",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201512-cemen.xlsx",
+   "sha256": "bc9479450e39af0f1b5ec4023d8eb3c3c070cbed379441f0ddb7e5bbe3cc2ece",
+   "saved_on": "2016-03-04"
+  },
+  {
+   "month": "2016-01",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201601-cemen.xlsx",
+   "sha256": "abe538600b0e57c6ff847118944b8feba9816643e121e738ecc6e6f42e2c63fc",
+   "saved_on": "2016-03-24"
+  },
+  {
+   "month": "2016-02",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201602-cemen.xlsx",
+   "sha256": "8a36eafdd8d78ca8fc78cc7cd3ced916c84d8a0a60794f2143af6120a0c30a01",
+   "saved_on": "2016-05-02"
+  },
+  {
+   "month": "2016-03",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201603-cemen.xlsx",
+   "sha256": "e40a8692b36ce5ee0ae907347b758f4c0bb9f2df5d5eb43bb56acf69500dba76",
+   "saved_on": "2016-06-08"
+  },
+  {
+   "month": "2016-04",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201604-cemen.xlsx",
+   "sha256": "e00090ab83415f9ead825aff7abd627c5e163d69d588b66f220db105d0e1b10e",
+   "saved_on": "2016-06-30"
+  },
+  {
+   "month": "2016-05",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201605-cemen.xlsx",
+   "sha256": "5686fbf9da71598d0a9820803c7c6c1b1d20ba121528241222f746ccbf7cbd9b",
+   "saved_on": "2016-08-03"
+  },
+  {
+   "month": "2016-06",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201606-cemen.xlsx",
+   "sha256": "a614a2eaa8830960c0d29371990522a9b2f591e37bd2f572b1bbc03510cf6a1c",
+   "saved_on": "2016-09-07"
+  },
+  {
+   "month": "2016-07",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201607-cemen.xlsx",
+   "sha256": "93efa7015c46995723dae32ec404fd9fa1dd8d3ad3e919e7e1e6c913583a9620",
+   "saved_on": "2016-11-01"
+  },
+  {
+   "month": "2016-08",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201608-cemen.xlsx",
+   "sha256": "06b0cc7343ad0202879cf28d5331bc8c837a9b19536f374517d02404d0ed2022",
+   "saved_on": "2016-11-21"
+  },
+  {
+   "month": "2016-09",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201609-cemen.xlsx",
+   "sha256": "b3f7e949385ac18376627f1862dd354c787210dcf56e9b085f3eedc87703059b",
+   "saved_on": "2016-12-13"
+  },
+  {
+   "month": "2016-10",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201610-cemen.xlsx",
+   "sha256": "e8f6aaf6f52458237b36bb5ac4da21607728e526ca960b23b434fccf75acb46b",
+   "saved_on": "2017-01-24"
+  },
+  {
+   "month": "2016-11",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201611-cemen.xlsx",
+   "sha256": "37745dcedf8bea730231b3e6d64cd7df0ed068525f9a52ff76b1cc256a20f66b",
+   "saved_on": "2017-02-02"
+  },
+  {
+   "month": "2016-12",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201612-cemen.xlsx",
+   "sha256": "651cb050d47b27bc590729f472fe8951e3c2b95798118ae9fdd80404fed036b3",
+   "saved_on": "2017-03-10"
+  },
+  {
+   "month": "2017-01",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201701-cemen.xlsx",
+   "sha256": "c7b4529f1a9c3a445038d2848af37fa9cd7ccbc1c6733874cbc28c376d8a7d70",
+   "saved_on": "2017-04-04"
+  },
+  {
+   "month": "2017-02",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201702-cemen.xlsx",
+   "sha256": "7f8e543466088981225449d16227e153e6d592b2e0456d5e2137b729eb11164e",
+   "saved_on": "2017-05-01"
+  },
+  {
+   "month": "2017-03",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201703-cemen.xlsx",
+   "sha256": "fa1dc5fa43444da9228b361b20915eae5f5f697018b9635de761043454ae4497",
+   "saved_on": "2017-06-05"
+  },
+  {
+   "month": "2017-04",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201704-cemen.xlsx",
+   "sha256": "4487d0a1be473ae0178a2229f07be620b9ac2e360a48d0eade596d74a380b690",
+   "saved_on": "2017-06-30"
+  },
+  {
+   "month": "2017-05",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201705-cemen.xlsx",
+   "sha256": "b9f01ea4f1b2a7681a77f31c873e25daa9c288ffd583cce786d96a3d94b3807e",
+   "saved_on": "2017-08-02"
+  },
+  {
+   "month": "2017-06",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201706-cemen.xlsx",
+   "sha256": "bbd6b02cbdc055d1bd24437f347a8f852770c7dead3f142ffd2d09b1d9ba5d3e",
+   "saved_on": "2017-08-29"
+  },
+  {
+   "month": "2017-07",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201707-cemen.xlsx",
+   "sha256": "a25280e55b8e5669c2eed40ee1ca72501fba6789efcd34dbcfdb5285214b767e",
+   "saved_on": "2017-10-04"
+  },
+  {
+   "month": "2017-08",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201708-cemen.xlsx",
+   "sha256": "65dbd627205eb3e6507c1b4cc91500b6f17fe2342d923e9834f215af423b177b",
+   "saved_on": "2017-10-30"
+  },
+  {
+   "month": "2017-09",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201709-cemen.xlsx",
+   "sha256": "7d689798c3e063cebbe1143d8260025ee84fba953bfd8d3bf2e0c46520ee2383",
+   "saved_on": "2017-11-28"
+  },
+  {
+   "month": "2017-10",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201710-cemen.xlsx",
+   "sha256": "1fd9c41904d658dce409b74aac79aaccc687f427d71193fa7316f527e05fa14d",
+   "saved_on": "2017-12-21"
+  },
+  {
+   "month": "2017-11",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201711-cemen.xlsx",
+   "sha256": "afbf890616b870dbc73f48ad79c2d44b0eea04e30d3b5ba206b9bcb145828b4a",
+   "saved_on": "2018-02-02"
+  },
+  {
+   "month": "2017-12",
+   "file": "cement_mis_archive_2015_through_2017.zip: mis-201712-cemen.xlsx",
+   "sha256": "12263234cf3c898a7dcce811ff2aa0631bf1224a99e300aa2fd82b5818398442",
+   "saved_on": "2018-02-28"
+  },
+  {
+   "month": "2018-01",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201801-cemen.xlsx",
+   "sha256": "fdd9ec2919ec89ad43917fd54c52868edcb2ab996eabfebb07d3b7e44c16cc7f",
+   "saved_on": "2018-04-04"
+  },
+  {
+   "month": "2018-02",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201802-cemen.xlsx",
+   "sha256": "bbd295cbea1c14773881f0fe6cb5050e41e51f70f645270b24f9bccf01cdfd1e",
+   "saved_on": "2018-04-30"
+  },
+  {
+   "month": "2018-03",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201803-cemen.xlsx",
+   "sha256": "c7ff10ffcac73e3c92ea9bf2ee0166c33c3643dffb55ed3ab0ad4833c10e28e8",
+   "saved_on": "2018-06-08"
+  },
+  {
+   "month": "2018-04",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201804-cemen.xlsx",
+   "sha256": "02802a0ebbb12801d3824acc4805a4be64c4f9231b3f0e226272ad365dc5f91a",
+   "saved_on": "2018-07-06"
+  },
+  {
+   "month": "2018-05",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201805-cemen.xlsx",
+   "sha256": "41a95cedc9c939c35a68765f5ab234b41a72103de6989e48c947b24bf158a2f0",
+   "saved_on": "2018-07-31"
+  },
+  {
+   "month": "2018-06",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201806-cemen.xlsx",
+   "sha256": "ba38bafb524a4f0dec807ca5bccbd47607e29400df6c024b108d7fb3688785ee",
+   "saved_on": "2018-08-20"
+  },
+  {
+   "month": "2018-07",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201807-cemen.xlsx",
+   "sha256": "a3796835792fdc0084142db93867e8ac481d0789c018bae1f62ff2d2cff539d7",
+   "saved_on": "2018-10-09"
+  },
+  {
+   "month": "2018-08",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201808-cemen.xlsx",
+   "sha256": "771ab8fdae2c50d1fae8e47fd3f6c79bb04604acf409d3ac96127a83f26b128d",
+   "saved_on": "2018-11-02"
+  },
+  {
+   "month": "2018-09",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201809-cemen.xlsx",
+   "sha256": "242e1fa3764d7aa7529be62ae0c674f6353ed320820c5f8bf98d0fe2a9b844cd",
+   "saved_on": "2018-12-06"
+  },
+  {
+   "month": "2018-10",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201810-cemen.xlsx",
+   "sha256": "0a408ced20e358e6a4cb37afbda80c5c1ad8c17ae20893e1c57631cf0abbb105",
+   "saved_on": "2019-01-31"
+  },
+  {
+   "month": "2018-11",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201811-cemen.xlsx",
+   "sha256": "81cf1d8abbe8a9bbdc33187422af642f48c9dd07972a2de96765d7fc6784db79",
+   "saved_on": "2019-03-28"
+  },
+  {
+   "month": "2018-12",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201812-cemen.xlsx",
+   "sha256": "8a5d0deed75dd949ccf326f7f4f0f8ec76abbcb960feb42fe01b8b054aaa9370",
+   "saved_on": "2019-04-01"
+  },
+  {
+   "month": "2019-01",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201901-cemen.xlsx",
+   "sha256": "2f3fbefd2f4417d2d98393fa4cfa1be5f3040fc9750863c140b7ccc43c9452d4",
+   "saved_on": "2019-04-17"
+  },
+  {
+   "month": "2019-02",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201902-cemen.xlsx",
+   "sha256": "c9d395d72034796821acae396b2833be6a61887782d8065fb419725751ba4bc1",
+   "saved_on": "2019-05-09"
+  },
+  {
+   "month": "2019-03",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201903-cemen.xlsx",
+   "sha256": "66c790310dbe9d74e6b84e0216ddc83f8c19bf3c0d82872c180e8a681303eee1",
+   "saved_on": "2019-06-13"
+  },
+  {
+   "month": "2019-04",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201904-cemen.xlsx",
+   "sha256": "c499529caea8fabc8f6784118a96a19acc52c6e317e2326ced4a89a47a87191c",
+   "saved_on": "2019-07-10"
+  },
+  {
+   "month": "2019-05",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201905-cemen.xlsx",
+   "sha256": "7d093536721ff7678d3a2d134586574ad4211058d897214043aaff6ccb87177a",
+   "saved_on": "2019-07-31"
+  },
+  {
+   "month": "2019-06",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201906-cemen.xlsx",
+   "sha256": "06c57b62e3434750deaedfef36fb093f79993ec409f76e7c8ecef2a8621bed4b",
+   "saved_on": "2019-09-20"
+  },
+  {
+   "month": "2019-07",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201907-cemen.xlsx",
+   "sha256": "6fbcff2f8e6ddd068cedc925dd3135354a3c370781f1a5ee33fedc300cdcd29f",
+   "saved_on": "2019-10-16"
+  },
+  {
+   "month": "2019-08",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201908-cemen.xlsx",
+   "sha256": "2329d411a3dd417b4e8cea83d54abf88a576754bd7e56df4bec07d5dd279963a",
+   "saved_on": "2019-11-22"
+  },
+  {
+   "month": "2019-09",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201909-cemen.xlsx",
+   "sha256": "ab3cbd741a6b977a4318bb0b1ec9da9963f95b39979774933926357c32409a64",
+   "saved_on": "2019-12-12"
+  },
+  {
+   "month": "2019-10",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201910-cemen.xlsx",
+   "sha256": "4effd2b0f7325a9445671a18d0d0f2649ab866b240c2d29e33f0c15a6d5a4b61",
+   "saved_on": "2020-01-30"
+  },
+  {
+   "month": "2019-11",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201911-cemen.xlsx",
+   "sha256": "4e8ae348087ac63011b4ece897365c063e62c71bb6265d575ee327ccc9e1c1d8",
+   "saved_on": "2020-01-30"
+  },
+  {
+   "month": "2019-12",
+   "file": "cement_mis_archive_2018_2019.zip: mis-201912-cemen.xlsx",
+   "sha256": "481f6777f8c6a121db924c6e6d712f312025712d225f95565964249539d42c35",
+   "saved_on": "2020-04-22"
+  },
+  {
+   "month": "2020-01",
+   "file": "mis-cement-2020.zip: mis-202001-cemen.xlsx",
+   "sha256": "edd9de09ed1cb70e254c776d59ef1916ed5c48923cb43dc0519d35e168517d19",
+   "saved_on": "2020-04-23"
+  },
+  {
+   "month": "2020-02",
+   "file": "mis-cement-2020.zip: mis-202002-cemen.xlsx",
+   "sha256": "80d8cb540c398c4dc62b79b65351e862f7f9ed76936e3a5c6926a0a14f8be9ef",
+   "saved_on": "2020-05-12"
+  },
+  {
+   "month": "2020-03",
+   "file": "mis-cement-2020.zip: mis-202003-cemen.xlsx",
+   "sha256": "2872c8a3876b28019b183e14843b11e649adfd9c5654af9a76b8dc65be4710dc",
+   "saved_on": "2020-05-27"
+  },
+  {
+   "month": "2020-04",
+   "file": "mis-cement-2020.zip: mis-202004-cemen.xlsx",
+   "sha256": "ee170f6f47fa522bb481ca50937b59267e7f267cc19f9a4ab42cd7f95eba80f8",
+   "saved_on": "2020-07-24"
+  },
+  {
+   "month": "2020-05",
+   "file": "mis-cement-2020.zip: mis-202005-cemen.xlsx",
+   "sha256": "06a89506475c6b0f2fec38f088513da41a40f3947dae180cdaac83ae40355b6d",
+   "saved_on": "2020-08-04"
+  },
+  {
+   "month": "2020-06",
+   "file": "mis-cement-2020.zip: mis-202006-cemen.xlsx",
+   "sha256": "4bfd2080c2d37e3a0bc946e5d23b84684da047ba190dbf3c6ae85848862a2a48",
+   "saved_on": "2020-09-08"
+  },
+  {
+   "month": "2020-07",
+   "file": "mis-cement-2020.zip: mis-202007-cemen.xlsx",
+   "sha256": "e28decc86918c4fce9848147d1234d792fb4cd67a2143dab9c3f540fec41a0d0",
+   "saved_on": "2020-10-14"
+  },
+  {
+   "month": "2020-08",
+   "file": "mis-cement-2020.zip: mis-202008-cemen.xlsx",
+   "sha256": "258247ca7fd7d4d8b05d1ffc87d304e2438afe2b36cd95536321243ec490c388",
+   "saved_on": "2020-11-17"
+  },
+  {
+   "month": "2020-09",
+   "file": "mis-cement-2020.zip: mis-202009-cemen.xlsx",
+   "sha256": "a869a649a369bc3e279a0a7761d0a104e97ef63d0115243f366cacc7de1dcdd3",
+   "saved_on": "2020-12-17"
+  },
+  {
+   "month": "2020-10",
+   "file": "mis-cement-2020.zip: mis-202010-cemen.xlsx",
+   "sha256": "be062397b471476067ceb9e5f3493a82d48a3b0ef173db963468bbd450009914",
+   "saved_on": "2021-01-04"
+  },
+  {
+   "month": "2020-11",
+   "file": "mis-cement-2020.zip: mis-202011-cemen.xlsx",
+   "sha256": "87f62ae6d2f0bdb57b39475b7ae0a4af83837571edc23772b437b0a1246d5569",
+   "saved_on": "2021-02-09"
+  },
+  {
+   "month": "2020-12",
+   "file": "mis-cement-2020.zip: mis-202012-cemen.xlsx",
+   "sha256": "ca8a3f1c78e9c34033330e31a8e38aa83be363b77b4f19ac1b35f52f25a34b3a",
+   "saved_on": "2021-03-08"
+  },
+  {
+   "month": "2021-01",
+   "file": "mis-2021-cement.zip: mis-202101-cemen.xlsx",
+   "sha256": "cd4b87890ab55faa666d996ad830de5eded4781da466549b039dbf05bf8e131e",
+   "saved_on": "2021-04-14"
+  },
+  {
+   "month": "2021-02",
+   "file": "mis-2021-cement.zip: mis-202102-cement.xlsx",
+   "sha256": "3e21758904e2f61be6664d5f0de42f7fecd7a810375c7b82b14c5ae1471accfb",
+   "saved_on": "2021-05-06"
+  },
+  {
+   "month": "2021-03",
+   "file": "mis-2021-cement.zip: mis-202103-cemen.xlsx",
+   "sha256": "f58b192589f88f233b2db8adb3c1a3d57d79d4e7dfd9df628bcda3e670f9759d",
+   "saved_on": "2021-06-01"
+  },
+  {
+   "month": "2021-04",
+   "file": "mis-2021-cement.zip: mis-202104-cemen.xlsx",
+   "sha256": "f9202195d2ea0a70bb242b7d1df9b838ea62cd842c7466a38b13e046c9ab02a3",
+   "saved_on": "2021-07-16"
+  },
+  {
+   "month": "2021-05",
+   "file": "mis-2021-cement.zip: mis-202105-cemen.xlsx",
+   "sha256": "08e9faf2bed33e3a2ce57c852ad672604f7b4ad3121469c3693bf794d3f0e2ea",
+   "saved_on": "2021-07-27"
+  },
+  {
+   "month": "2021-06",
+   "file": "mis-2021-cement.zip: mis-202106-cemen.xlsx",
+   "sha256": "d5078a1df382163ac57261275a492a5563a32ec296ddab15a4152e9edb846bce",
+   "saved_on": "2021-09-07"
+  },
+  {
+   "month": "2021-07",
+   "file": "mis-2021-cement.zip: mis-202107-cement.xlsx",
+   "sha256": "4a5159a4726e88698aef7744fef7dbe4e01c34dab51ba18f148f136b622e8ac2",
+   "saved_on": "2024-06-13"
+  },
+  {
+   "month": "2021-08",
+   "file": "mis-2021-cement.zip: mis-202108-cemen.xlsx",
+   "sha256": "9167cf09730fb634b604ec3c170437e0ab1db616d11fef2f6f21850ddbf59ef2",
+   "saved_on": "2021-10-29"
+  },
+  {
+   "month": "2021-09",
+   "file": "mis-2021-cement.zip: mis-202109-cemen.xlsx",
+   "sha256": "fce74c498a10ac41d5dd673ca55292f524da8ddf3a94ff5d6a7f8057c1cf47cf",
+   "saved_on": "2021-12-07"
+  },
+  {
+   "month": "2021-10",
+   "file": "mis-2021-cement.zip: mis-202110-cemen.xlsx",
+   "sha256": "7aceb51a5228488fb0e1a8320f9b8d9be16cc9cb3d75f39f5d05a117e9e19647",
+   "saved_on": "2022-01-11"
+  },
+  {
+   "month": "2021-11",
+   "file": "mis-2021-cement.zip: mis-202111-cemen.xlsx",
+   "sha256": "02fac9156f17eb20a01741c3d518ad8d8e01754c56de11a47f9df98d6f5d5b1c",
+   "saved_on": "2022-02-04"
+  },
+  {
+   "month": "2021-12",
+   "file": "mis-2021-cement.zip: mis-202112-cemen.xlsx",
+   "sha256": "dcf734e16f1c06c91aed88a288f59f077840dc98b4d4081767243fb1a3d2c6fd",
+   "saved_on": "2022-03-08"
+  },
+  {
+   "month": "2022-01",
+   "file": "mis-2022-cement.zip: mis-202201-cemen.xlsx",
+   "sha256": "b0059675c11a4060728bf283c074bfca6e809e5cf4fdb1efe8fc1294792a9ebb",
+   "saved_on": "2022-04-07"
+  },
+  {
+   "month": "2022-02",
+   "file": "mis-2022-cement.zip: mis-202202-cemen.xlsx",
+   "sha256": "83214d374ed4ca439494e8fa2cd833bc0ccc7341cae924439997a0bce2a65fdd",
+   "saved_on": "2022-05-03"
+  },
+  {
+   "month": "2022-03",
+   "file": "mis-2022-cement.zip: mis-202203-cemen.xlsx",
+   "sha256": "6dbd9bfa7c0babaaf48e2400f3ee69dc4ca65c8935e70c8c611f500e12be1688",
+   "saved_on": "2022-06-10"
+  },
+  {
+   "month": "2022-04",
+   "file": "mis-2022-cement.zip: mis-202204-cemen.xlsx",
+   "sha256": "03299206720cae0ea416b5c0f82aa39f2e8400a7bdd8d18f747e4bde3362a0c3",
+   "saved_on": "2022-06-24"
+  },
+  {
+   "month": "2022-05",
+   "file": "mis-2022-cement.zip: mis-202205-cemen.xlsx",
+   "sha256": "6d013a820a437f15d7f72320a9b092f8b35934500f32f0cf9f5eb4deb6440b0b",
+   "saved_on": "2022-08-05"
+  },
+  {
+   "month": "2022-06",
+   "file": "mis-2022-cement.zip: mis-202206-cemen.xlsx",
+   "sha256": "e4efba9057c8c0edd741581a0d532220e9b87d5ce31968342fc3b66e96f930e6",
+   "saved_on": "2022-09-07"
+  },
+  {
+   "month": "2022-07",
+   "file": "mis-2022-cement.zip: mis-202207-cemen.xlsx",
+   "sha256": "dc978e5b4868e9fc5316f75104d9a1c4c02df3e5bf6f32f8078e402c13433c37",
+   "saved_on": "2022-09-27"
+  },
+  {
+   "month": "2022-08",
+   "file": "mis-2022-cement.zip: mis-202208-cemen.xlsx",
+   "sha256": "c14024a86ca7aeec881a2ba3acf410851fd32a31752a6ed2428dafa784946c00",
+   "saved_on": "2022-10-27"
+  },
+  {
+   "month": "2022-09",
+   "file": "mis-2022-cement.zip: mis-202209-cemen.xlsx",
+   "sha256": "933ff633829a103af9226a5f2d7ec18849e459337640d77c09c029341a827f6f",
+   "saved_on": "2022-12-08"
+  },
+  {
+   "month": "2022-10",
+   "file": "mis-2022-cement.zip: mis-202210-cemen.xlsx",
+   "sha256": "22e59209667eba121f090b431910aa4f0e2d4e9fd5918759c4eb3ac62e25b471",
+   "saved_on": "2023-01-11"
+  },
+  {
+   "month": "2022-11",
+   "file": "mis-2022-cement.zip: mis-202211-cemen.xlsx",
+   "sha256": "62c9773ac6c6c2acb60e252d3f7b73ce542912fc5fdf3472f818bd2eeed74b6b",
+   "saved_on": "2023-01-27"
+  },
+  {
+   "month": "2022-12",
+   "file": "mis-2022-cement.zip: mis-202212-cemen.xlsx",
+   "sha256": "8150cb937ee194de2210ae08414a781ccaa85a4739ab9009c89aeba2ce755d29",
+   "saved_on": "2023-03-21"
+  },
+  {
+   "month": "2023-01",
+   "file": "mis-202301-cemen.xlsx",
+   "sha256": "d7c7d24a7b900af93b0b6b26cef5a1c23fe71be35586c20649ccf2a2c08e853a",
+   "saved_on": "2023-04-07"
+  },
+  {
+   "month": "2023-02",
+   "file": "mis-202302-cemen.xlsx",
+   "sha256": "794adc0d9eddf5246fae7208ff31597fae85bbbbf05bb86476e75654a0011429",
+   "saved_on": "2023-04-28"
+  },
+  {
+   "month": "2023-03",
+   "file": "mis-202303-cemen.xlsx",
+   "sha256": "4e7e3d18aaba58df229f36d116567f0e90ecca083e8d0a855931e6fb549156df",
+   "saved_on": "2023-06-06"
+  },
+  {
+   "month": "2023-04",
+   "file": "mis-202304-cemen.xlsx",
+   "sha256": "01bfa241700133388d39f12f17575aadf027e5143a606aa039b5f294ade517a3",
+   "saved_on": "2023-07-12"
+  },
+  {
+   "month": "2023-05",
+   "file": "mis-202305-cemen.xlsx",
+   "sha256": "558eaed85520b4434143b6ad33be1feb68e6557014fc2e27a0c13213a619a73c",
+   "saved_on": "2023-07-28"
+  },
+  {
+   "month": "2023-06",
+   "file": "mis-202306-cemen.xlsx",
+   "sha256": "d55875d2626eab2bcda37d1e94298865a72e0d10785d014cbf976e39ee473ce8",
+   "saved_on": "2023-09-05"
+  },
+  {
+   "month": "2023-07",
+   "file": "mis-202307-cemen.xlsx",
+   "sha256": "e20da22506a19ebd85c0fb7bb4bfbb0745408b322f4df5bc0f539a19fc7c9cc6",
+   "saved_on": "2023-09-27"
+  },
+  {
+   "month": "2023-08",
+   "file": "mis-202308-cemen.xlsx",
+   "sha256": "d1e217349e49ef97db5fc8d1d1160b0ba94d60beee653785a87753b911073f2f",
+   "saved_on": "2023-11-07"
+  },
+  {
+   "month": "2023-09",
+   "file": "mis-202309-cemen.xlsx",
+   "sha256": "25797ff8e5e0941f3f556f59c22154230eac25f84fad2594e9dd095b742b9f59",
+   "saved_on": "2023-12-15"
+  },
+  {
+   "month": "2023-10",
+   "file": "mis-202310-cemen.xlsx",
+   "sha256": "33150dc1ef46fefb29cd49f9a0e82a6d2823a812cabf875501629e4c16f2f00c",
+   "saved_on": "2024-01-09"
+  },
+  {
+   "month": "2023-11",
+   "file": "mis-202311-cemen.xlsx",
+   "sha256": "09a61e2b5c08dce684e5723fa1ed695f829a1da68764fe68796cae41c317e7a0",
+   "saved_on": "2024-02-14"
+  },
+  {
+   "month": "2023-12",
+   "file": "mis-202312-cemen.xlsx",
+   "sha256": "5d93b3b1e9daef7603a106b4457933adb3305605322a4b0db62045b0ef401fec",
+   "saved_on": "2024-03-01"
+  },
+  {
+   "month": "2024-01",
+   "file": "mis-202401-cemen.xlsx",
+   "sha256": "e61fb34b43361eb87b3e98008717f9bc2a8ab8f855c1f7e6fac0afa1b9b2b138",
+   "saved_on": "2024-04-24"
+  },
+  {
+   "month": "2024-02",
+   "file": "mis-202402-cemen.xlsx",
+   "sha256": "97c6382ac8947c29e2515063ac010ff274d2d0a0ae92ab1d02c9c1dd8ca9ebbf",
+   "saved_on": "2024-05-30"
+  },
+  {
+   "month": "2024-03",
+   "file": "mis-202403-cemen.xlsx",
+   "sha256": "2eff2d9ee7972aa91f939b15b6ae677a801b69995406b65e7bef2ea05071db0f",
+   "saved_on": "2024-06-18"
+  },
+  {
+   "month": "2024-04",
+   "file": "mis-202404-cemen.xlsx",
+   "sha256": "abdcd62d509b08691b10e5c84433de612050c168c86448c99b9231cf499749e6",
+   "saved_on": "2024-07-17"
+  },
+  {
+   "month": "2024-05",
+   "file": "mis-202405-cemen.xlsx",
+   "sha256": "15c21b326b3836c02011e159af09613f7bedafb2204d3d47586bb0c2125ca81e",
+   "saved_on": "2024-08-15"
+  },
+  {
+   "month": "2024-07",
+   "file": "mis-202407-cemen.xlsx",
+   "sha256": "abe110d334c1b0afe8c8c29f79f57e94a17d9f29469345e878c0e755d0ce41b6",
+   "saved_on": "2024-10-11"
+  },
+  {
+   "month": "2024-08",
+   "file": "mis-202408-cemen.xlsx",
+   "sha256": "4547e3a8ffe60ed47bf33385df1290ee553ebb4db3ddf42eaa826aa52579e8e4",
+   "saved_on": "2024-11-12"
+  },
+  {
+   "month": "2024-09",
+   "file": "mis-202409-cemen.xlsx",
+   "sha256": "7aab27842b20adae669720265c29f59199a269269b52c1809fcb7edf6004b553",
+   "saved_on": "2024-12-20"
+  },
+  {
+   "month": "2024-10",
+   "file": "mis-202410-cemen.xlsx",
+   "sha256": "c09d007dfa403c2adc720eaaadb40aafa99b5519ae001cfe4565c8a70c0ee290",
+   "saved_on": "2025-01-13"
+  },
+  {
+   "month": "2024-11",
+   "file": "mis-202411-cemen.xlsx",
+   "sha256": "0995f09f4b921bdbce960e5b1ab8d008b968a95471dd4000fa5044572bda3afb",
+   "saved_on": "2025-02-10"
+  },
+  {
+   "month": "2024-12",
+   "file": "mis-202412-cemen.xlsx",
+   "sha256": "cfd1b144b7b10bd5ce514293f44eac84db328eb58cb8a17f8983548127098861",
+   "saved_on": "2025-03-10"
+  },
+  {
+   "month": "2025-01",
+   "file": "mis-202501-cemen.xlsx",
+   "sha256": "16c7914d59d4220e7e1fd98eeac15ef7a48f5183e30b2d169845448ffffeeb23",
+   "saved_on": "2025-04-07"
+  },
+  {
+   "month": "2025-02",
+   "file": "mis-202502-cemen.xlsx",
+   "sha256": "eee5cd9bbf3811f2b04f4253360015986889a4e896081f95b69e0fc7b53be24b",
+   "saved_on": "2025-05-06"
+  },
+  {
+   "month": "2025-03",
+   "file": "mis-202503-cemen.xlsx",
+   "sha256": "3d036a813870e0731c5659e928af125d528a3f9bf2cc7eedacbb29290849d848",
+   "saved_on": "2025-06-13"
+  },
+  {
+   "month": "2025-04",
+   "file": "mis-202504-cemen.xlsx",
+   "sha256": "7354d5cc9b9e8e2ad4e49b8c0fd2b89e698707e40ce4fb4d86d4a0c124faa801",
+   "saved_on": "2025-07-24"
+  },
+  {
+   "month": "2025-05",
+   "file": "mis-202505-cemen.xlsx",
+   "sha256": "2c85606138f3b19929f069ccff38185e78b86148b33bc485e9ea31110273d8e9",
+   "saved_on": "2025-08-21"
+  },
+  {
+   "month": "2025-06",
+   "file": "mis-202506-cemen.xlsx",
+   "sha256": "e2d266b167c4cb8749b55e16f9ef5a9a3eb2d3ce4942dfe14b853b336639011f",
+   "saved_on": "2025-09-23"
+  },
+  {
+   "month": "2025-07",
+   "file": "mis-202507-cemen.xlsx",
+   "sha256": "3104417fc2b29f9cc3ad1aee21094af0b429c3d0c1bddd7be2b847fef0077912",
+   "saved_on": "2025-12-08"
+  },
+  {
+   "month": "2025-08",
+   "file": "mis-202508-cemen.xlsx",
+   "sha256": "6c2120c1b644dd2b8858349a268a2ac06f07229af1f15e8e41640ac960abac6e",
+   "saved_on": "2025-12-20"
+  },
+  {
+   "month": "2025-09",
+   "file": "mis-202509-cemen.xlsx",
+   "sha256": "6979403ac3d66d142a1bad3a108e4a664094ea5a1112119cf35d42136898478e",
+   "saved_on": "2026-02-10"
+  },
+  {
+   "month": "2025-10",
+   "file": "mis-202510-cemen.xlsx",
+   "sha256": "7aa52fd1715f7c3db598b00e3015f5c32dac773004522f50e708794980974bf7",
+   "saved_on": "2026-02-25"
+  },
+  {
+   "month": "2025-11",
+   "file": "mis-202511-cemen.xlsx",
+   "sha256": "982ee93b64abe05385dc0906d9d277dc0e01a2039d8b06d15c817fdf5031447b",
+   "saved_on": "2026-03-05"
+  },
+  {
+   "month": "2025-12",
+   "file": "mis-202512-cemen.xlsx",
+   "sha256": "f2ccedaf07f5ff0b113730e1f9d4aa067d5e2c0984d9e83218cf3a1fd4b84cc6",
+   "saved_on": "2026-04-07"
+  },
+  {
+   "month": "2026-01",
+   "file": "mis-202601-cemen.xlsx",
+   "sha256": "fa6fa5d69e205f21c1ba0285c44715890300dd97522e7e6fc3be4d5abae2df55",
+   "saved_on": "2026-07-14"
+  },
+  {
+   "month": "2026-02",
+   "file": "mis-202602-cemen.xlsx",
+   "sha256": "82ea78339092f44dab69cf03b4f6a11a236244c1cfea2721915ad804938463cd",
+   "saved_on": "2026-08-12"
+  },
+  {
+   "month": "2026-03",
+   "file": "mis-202603-cemen.xlsx",
+   "sha256": "2513e828b4936b4bcf76fa00568a1a9ae75e19c0b5286f8ff2ae5ec51d6b8602",
+   "saved_on": "2026-08-14"
+  },
+  {
+   "month": "2026-04",
+   "file": "mis-202604-cemen.xlsx",
+   "sha256": "75e0b9e96998a66356aaf438938ac23b18838a33b7a499374717ba750b113d6d",
+   "saved_on": "2026-09-03"
+  },
+  {
+   "month": "2026-05",
+   "file": "mis-202605-cemen.xlsx",
+   "sha256": "dbbdb9f7b94b4f6a1cfff4336ba07d0440e6d297e733673557dca401456ba663",
+   "saved_on": "2026-09-28"
+  },
+  {
+   "month": "2026-06",
+   "file": "mis-202606-cemen.xlsx",
+   "sha256": "b96f30c378b1ae8d29159a8eb9c282ac8b100bd00cfdb7d5c670b3ef11a06800",
+   "saved_on": "2026-10-15"
+  },
+  {
+   "month": "2026-07",
+   "file": "mis-202607-cemen.xlsx",
+   "sha256": "736aa02425efb44bf90b501a3a67a6347bf0f19ea9c44d48eb92c5aeccec6764",
+   "saved_on": "2026-11-03"
+  },
+  {
+   "month": "2026-08",
+   "file": "mis-202608-cemen.xlsx",
+   "sha256": "1b3039d2c193495b81f37a4cd70ee47008094a7e524607fcbe14ae0541f79a69",
+   "saved_on": "2026-11-13"
+  }
+ ],
+ "vintages": {
+  "path": "archive/forecasts/data_rho/mis_vintages.jsonl",
+  "sha256": "2b768accf08bd38a5fd1c48b611dcaf1fbe92dbda3500465d149944fef2f481d"
+ }
+}

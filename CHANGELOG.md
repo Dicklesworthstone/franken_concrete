@@ -1777,7 +1777,7 @@ Verification: three negatives are caught:
 - a gap outside coverage, refused 278.
 
 **Pending.** RL-CON-01/02's USGS Mineral Industry Surveys audit: the USGS site was under maintenance on 2026-12-03.
-The record names the blocker.
+The record names the blocker. Done on 2026-12-24 (section 38), which replaced the figures of these two lanes.
 
 Not built: vintage estimates of ρ_d and φ, and the Month-12 and Month-18 re-estimations. A new `.rchignore` keeps
 `.env` off the rch build workers.
@@ -1812,6 +1812,13 @@ for ever.
 November PPI edition on its release day, so six pairs can never be scored. `settle.py` scored the first real batch,
 October's Canadian ready-mix sales. The forecast beat its baseline in two of three provinces and lost on average, 0.1893
 against 0.1857 (lower is better).
+
+**The two USGS lanes, tested on the past.** USGS serves every monthly cement survey as it was issued, back to 1965. The
+258 reports since 2005 are now in the archive with every later change: 46,154 monthly figures by state or district.
+Replayed on them, the lanes' "80%" ranges held 68% and 64%. Their registered baseline has no range, so it is easy to beat,
+and a plain range of the last three years does slightly better than the registered forecaster. The registered tests stay
+as they are, and the README says what a pass will be worth. Reading the reports also showed that `settle.py` would have
+settled a January from the January before; that is repaired and tested on USGS's own files (BD-009, GATE-DATA-RHO-01).
 
 **The evidence.** Five captured files had gone missing; each is recovered or recorded as lost. Every right beyond access
 in `registries/sources.toml` now cites a sentence from a terms page kept in `archive/terms/`. Before, 18 of the digests

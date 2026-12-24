@@ -5,10 +5,12 @@
 //!
 //! For RL-CON-01, -02 and -03 it re-derives everything from the lane's own Day-1 record in [`LANES`]:
 //! - k (series per month), alpha_i, delta_min, the analysis month and its time units equal the Day-1 record's;
-//! - the scenarios are the stress ones (rho_d 0.30 and 0.35, phi 0.30), with rho_basis Stress;
+//! - the two scenarios are the stress ones (rho_d 0.30 and 0.35, phi 0.30, 12 targets a year; rho_basis Stress), or,
+//!   with rho_basis AuthenticVintages, those of the replay named under `estimated_from`: the estimates and their upper
+//!   bounds, and the share of months in which the lane's rule had a usable report;
 //! - n_req = ceil(((z_{1-alpha_i} + z_0.8) / delta_min)^2);
-//! - n_eff per year (App. D.2: 12 k / (1 + (k - 1) rho_d) (1 - phi) / (1 + phi), one measurand) and at the analysis
-//!   month, at three places, and the horizon at the conservative bound (rho_d 0.35);
+//! - n_eff per year (App. D.2: targets k / (1 + (k - 1) rho_d) (1 - phi) / (1 + phi), one measurand) and at the
+//!   analysis month, at three places, and the horizon at the conservative bound (the second scenario);
 //! - the label: SkillCandidate only when the conservative plan reaches n_req by the analysis month, else
 //!   DescriptiveOnly{InsufficientEvidence}.
 //!
@@ -17,9 +19,10 @@
 //! evidence file must exist with the recorded sha256. A source recorded as Pending is counted and named with its
 //! blocker, so this leg is M0 in part until every source is audited.
 //!
-//! Not built: the vintage estimates of rho_d and phi (rho_basis AuthenticVintages), which need the registered
-//! reference forecaster's loss differentials over the archived vintages, and the Month-12 and Month-18
-//! re-estimations.
+//! The replay itself is `tools/data_rho/mis_replay.py` on the USGS reports as issued; its own test recomputes it. This
+//! gate takes its file by digest and prints how the lane's sealed test fared on past spans.
+//!
+//! Not built: vintage estimates for RL-CON-03, and the Month-12 and Month-18 re-estimations.
 
 use fconc_core::blake3::hash_bytes;
 use fconc_core::gaterec::json::Json;
@@ -44,10 +47,8 @@ pub const RECORD: &str = "archive/forecasts/data_rho/lane_plans.json";
 pub const LANES: &str = "archive/forecasts/lanes.json";
 /// The primary lanes the record must cover.
 pub const PRIMARY: [&str; 3] = ["RL-CON-01", "RL-CON-02", "RL-CON-03"];
-/// The stress scenarios (P5B OPEN-DATA-RHO), as recorded.
-pub const RHO_D: [&str; 2] = ["0.3", "0.35"];
-/// The stress lag-1 autocorrelation, as recorded.
-pub const PHI: &str = "0.3";
+/// The stress scenarios (P5B OPEN-DATA-RHO), as recorded: rho_d, phi, and targets a year.
+pub const STRESS: ([&str; 2], [&str; 2], &str) = (["0.3", "0.35"], ["0.3", "0.3"], "12");
 
 /// The standard normal quantile (Acklam's rational approximation; relative error about 1.15e-9).
 #[must_use]
@@ -94,10 +95,71 @@ pub fn normal_quantile(p: f64) -> f64 {
     }
 }
 
-/// n_eff per year (App. D.2) for k series at cross-sectional correlation rho and lag-1 autocorrelation phi.
+/// n_eff per year (App. D.2) for k series at so many targets a year, cross-sectional correlation rho and lag-1
+/// autocorrelation phi.
 #[must_use]
-pub fn n_eff_per_year(k: f64, rho: f64, phi: f64) -> f64 {
-    12.0 * k / (1.0 + (k - 1.0) * rho) * (1.0 - phi) / (1.0 + phi)
+pub fn n_eff_per_year(targets: f64, k: f64, rho: f64, phi: f64) -> f64 {
+    targets * k / (1.0 + (k - 1.0) * rho) * (1.0 - phi) / (1.0 + phi)
+}
+
+/// Two scenarios as texts: rho_d, phi, and targets a year.
+type Scenarios = ([String; 2], [String; 2], String);
+
+fn pair(j: &Json, key: &str) -> Option<[String; 2]> {
+    match arr(j, key) {
+        [Json::Str(a), Json::Str(b)] => Some([a.clone(), b.clone()]),
+        _ => None,
+    }
+}
+
+/// The scenarios a row records.
+fn recorded(row: &Json) -> Option<Scenarios> {
+    let plan = row.get("scenarios")?;
+    Some((pair(plan, "rho_d")?, pair(plan, "phi")?, s(plan, "targets_per_year")?.to_owned()))
+}
+
+/// The scenarios a row must record, and what the replay found with the lane's sealed test; or what is wrong.
+fn required(
+    row: &Json,
+    lane: &str,
+    read: &dyn Fn(&str) -> Option<Vec<u8>>,
+) -> Result<(Scenarios, Option<String>), (Kind, String)> {
+    let two = |[a, b]: [&str; 2]| [a.to_owned(), b.to_owned()];
+    match s(row, "rho_basis") {
+        Some("Stress") => return Ok(((two(STRESS.0), two(STRESS.1), STRESS.2.to_owned()), None)),
+        Some("AuthenticVintages") => {}
+        other => return Err((MISMATCH, format!("rho_basis {other:?}"))),
+    }
+    let from = row.get("estimated_from").ok_or((EVIDENCE, "an estimate without its replay".to_owned()))?;
+    let path = s(from, "path").ok_or((EVIDENCE, "the replay has no path".to_owned()))?;
+    let bytes = read(path).ok_or((EVIDENCE, format!("the replay {path} is missing")))?;
+    let digest = hex(&sha256(&bytes));
+    if s(from, "sha256") != Some(digest.as_str()) {
+        return Err((EVIDENCE, format!("the replay {path} has sha256 {digest}, not the recorded one")));
+    }
+    let unread = || (EVIDENCE, format!("the replay {path} has no readable row for the lane"));
+    let replay = Json::parse(&String::from_utf8_lossy(&bytes)).map_err(|_| unread())?;
+    let found = arr(&replay, "lanes").iter().find(|r| s(r, "lane") == Some(lane)).ok_or_else(unread)?;
+    let (d, targets) = (found.get("dependence").ok_or_else(unread)?, found.get("targets").ok_or_else(unread)?);
+    let text = |key: &str| s(d, key).map(str::to_owned).ok_or_else(unread);
+    let (had, of) = (int(targets, "forecast").ok_or_else(unread)?, int(targets, "of").ok_or_else(unread)?);
+    if had < 1 || of < had {
+        return Err(unread());
+    }
+    let a_year = format!("{:.3}", 12.0 * had as f64 / of as f64);
+    let test = found.get("sealed_test_on_past_spans").and_then(|t| t.get("against")).ok_or_else(unread)?;
+    let count = |name: &str| {
+        let row = test.get(name)?;
+        Some(format!("{} of {}", int(row, "passed")?, int(row, "spans")?))
+    };
+    let past = format!(
+        "on past spans the sealed test finds the rule better than a point in {}, and better than the last three years' \
+         range in {}",
+        count("point").ok_or_else(unread)?,
+        count("climate").ok_or_else(unread)?
+    );
+    let plan = ([text("rho_d")?, text("rho_d_upper")?], [text("phi")?, text("phi_upper")?], a_year);
+    Ok((plan, Some(past)))
 }
 
 fn s<'a>(j: &'a Json, key: &str) -> Option<&'a str> {
@@ -198,9 +260,9 @@ pub fn evidence_paths(record: &str) -> Vec<String> {
     let Ok(rec) = Json::parse(record) else { return Vec::new() };
     let mut out: Vec<String> = Vec::new();
     for row in arr(&rec, "lanes") {
-        for src in arr(row, "sources") {
-            let path = src.get("archive").and_then(|a| a.get("evidence")).and_then(|e| s(e, "path"));
-            if let Some(p) = path
+        let sources = arr(row, "sources").iter().filter_map(|src| src.get("archive")?.get("evidence"));
+        for named in sources.chain(row.get("estimated_from")) {
+            if let Some(p) = s(named, "path")
                 && !out.iter().any(|x| x == p)
             {
                 out.push(p.to_owned());
@@ -257,15 +319,22 @@ pub fn check_data_rho(record: &str, lanes: &str, read: &dyn Fn(&str) -> Option<V
                 wrong(format!("{field} {:?}, Day-1 {:?}", s(row, field), s(reg, field)));
             }
         }
-        let scen = row.get("scenarios");
-        let rho_ok = scen
-            .map(|j| arr(j, "rho_d"))
-            .is_some_and(|r| r.len() == 2 && r.iter().zip(RHO_D).all(|(a, b)| matches!(a, Json::Str(x) if x == b)));
-        if s(row, "rho_basis") != Some("Stress") || !rho_ok || scen.and_then(|j| s(j, "phi")) != Some(PHI) {
-            wrong("scenarios are not the stress scenarios (rho_d 0.3 and 0.35, phi 0.3, rho_basis Stress)".to_owned());
+        let (plan, past) = match required(row, lane, read) {
+            Ok(found) => found,
+            Err((kind, detail)) => {
+                run.violations.push(violation(kind, format!("{lane}: {detail}")));
+                continue;
+            }
+        };
+        let mut wrong = |what: String| run.violations.push(violation(MISMATCH, format!("{lane}: {what}")));
+        let given = recorded(row);
+        if given.as_ref() != Some(&plan) {
+            wrong(format!("scenarios {given:?}, but their basis gives {plan:?}"));
         }
-        let (Some(k), Some(months), Some(analysis), Some(alpha), Some(delta)) =
-            (k, months, analysis, s(reg, "alpha_i").and_then(number), s(reg, "delta_min").and_then(number))
+        let numbers: Option<Vec<f64>> =
+            plan.0.iter().chain(&plan.1).chain(std::iter::once(&plan.2)).map(|text| number(text)).collect();
+        let (Some(k), Some(months), Some(analysis), Some(alpha), Some(delta), Some(numbers)) =
+            (k, months, analysis, s(reg, "alpha_i").and_then(number), s(reg, "delta_min").and_then(number), numbers)
         else {
             continue;
         };
@@ -273,8 +342,8 @@ pub fn check_data_rho(record: &str, lanes: &str, read: &dyn Fn(&str) -> Option<V
         #[allow(clippy::cast_possible_truncation)]
         let n_req = ((z / delta).powi(2)).ceil() as i128;
         let (kf, mf) = (k as f64, months as f64);
-        let lower = n_eff_per_year(kf, 0.35, 0.3);
-        let upper = n_eff_per_year(kf, 0.3, 0.3);
+        let lower = n_eff_per_year(numbers[4], kf, numbers[1], numbers[3]);
+        let upper = n_eff_per_year(numbers[4], kf, numbers[0], numbers[2]);
         #[allow(clippy::cast_possible_truncation)]
         let horizon = (n_req as f64 / (lower / 12.0)).ceil() as i128;
         let reached = lower * mf / 12.0 >= n_req as f64;
@@ -334,6 +403,9 @@ pub fn check_data_rho(record: &str, lanes: &str, read: &dyn Fn(&str) -> Option<V
                 if kinds.is_empty() { "pending".to_owned() } else { kinds.join("; ") }
             ),
         ));
+        if let Some(past) = past {
+            lines.push((format!("{lane} replay"), format!("{lane}: {past}")));
+        }
     }
     run.arith.extend(lines);
     run.arith.push((

@@ -167,8 +167,16 @@ Rules:
 - MIS releases are not scheduled, so no posted release time is recorded.
 - Footnote markers are superscript runs in the workbook, and are dropped from labels.
 
-Limitation: reports for January to May hold fewer than six changes, so the empirical protocol refuses them. A later
-version could combine two reports.
+Limitation: reports for January to May hold fewer than six changes, so the empirical protocol refuses them. With the
+three-month limit, targets in April, May and June never get a forecast.
+
+What the past says about this rule (`tools/data_rho/mis_replay.py`, every report since 2005 as issued):
+- Its ranges from 0.1 to 0.9 held 68% of the outcomes in RL-CON-01 and 64% in RL-CON-02, not 80%.
+- It beats the baseline mainly because the baseline has no range. Against the quantiles of the last 36 first-printed
+  changes it loses a little: 0.2009 to 0.1931 in RL-CON-01, and 0.1611 to 0.1584 in RL-CON-02 (lower is better).
+
+A January report prints two years on one page. The forecaster's reader does not know that layout, and it makes no
+forecast from such a report. `settle.py` and `tape_due.py` read it with `mis_pages.py`.
 
 Recorded on 2026-12-01 from the August 2026 report (captured 2026-11-30), target October 2026, cutoff
 2026-12-15T00:00Z:

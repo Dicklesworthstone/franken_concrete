@@ -9,18 +9,37 @@
     {
      "source": "USGS Mineral Industry Surveys, cement (monthly)",
      "archive": {
-      "kind": "Pending",
-      "blocker": "the USGS NMIC cement page (the Mineral Industry Surveys issue archive) returned HTTP 504 and then 'Site under maintenance' on 2026-12-03; the audit runs when it is back"
+      "kind": "Partial",
+      "coverage": {
+       "from_month": "2005-01",
+       "to_month": "2026-08"
+      },
+      "gaps": [
+       "2024-06"
+      ],
+      "audited_at": "2026-12-24T15:06:20Z",
+      "evidence": {
+       "path": "archive/forecasts/data_rho/mis_issues.json",
+       "sha256": "e7bacb08c8ad31a6d864a103de2868f30cb86b037d8fc3de2ed4f601557dce6e"
+      }
      }
     }
    ],
-   "rho_basis": "Stress",
+   "rho_basis": "AuthenticVintages",
    "scenarios": {
     "rho_d": [
-     "0.3",
-     "0.35"
+     "0.072",
+     "0.103"
     ],
-    "phi": "0.3"
+    "phi": [
+     "0.533",
+     "0.618"
+    ],
+    "targets_per_year": "8.855"
+   },
+   "estimated_from": {
+    "path": "archive/forecasts/data_rho/mis_replay.json",
+    "sha256": "36f7a9d41d258d624082f7cb4a0f9c3e281aac9b45af8293fb5e9cbe94ae4d81"
    },
    "k": 38,
    "alpha_i": "1/120",
@@ -28,18 +47,18 @@
    "power": "0.8",
    "n_req": 117,
    "n_eff_per_year": {
-    "lower": "17.601",
-    "upper": "20.292"
+    "lower": "16.513",
+    "upper": "27.976"
    },
    "n_eff_at_analysis": {
     "months": 24,
-    "lower": "35.203",
-    "upper": "40.585"
+    "lower": "33.026",
+    "upper": "55.953"
    },
-   "horizon_months_at_lower": 80,
+   "horizon_months_at_lower": 86,
    "analysis_month": 24,
    "label": "DescriptiveOnly{InsufficientEvidence}",
-   "label_basis": "the conservative plan (rho_d 0.35) reaches n_req 117 by month 24: false"
+   "label_basis": "the conservative plan (rho_d 0.103, phi 0.618) reaches n_req 117 by month 24: false"
   },
   {
    "lane": "RL-CON-02",
@@ -47,18 +66,37 @@
     {
      "source": "USGS Mineral Industry Surveys, cement (monthly)",
      "archive": {
-      "kind": "Pending",
-      "blocker": "the USGS NMIC cement page (the Mineral Industry Surveys issue archive) returned HTTP 504 and then 'Site under maintenance' on 2026-12-03; the audit runs when it is back"
+      "kind": "Partial",
+      "coverage": {
+       "from_month": "2005-01",
+       "to_month": "2026-08"
+      },
+      "gaps": [
+       "2024-06"
+      ],
+      "audited_at": "2026-12-24T15:06:20Z",
+      "evidence": {
+       "path": "archive/forecasts/data_rho/mis_issues.json",
+       "sha256": "e7bacb08c8ad31a6d864a103de2868f30cb86b037d8fc3de2ed4f601557dce6e"
+      }
      }
     }
    ],
-   "rho_basis": "Stress",
+   "rho_basis": "AuthenticVintages",
    "scenarios": {
     "rho_d": [
-     "0.3",
-     "0.35"
+     "0.116",
+     "0.151"
     ],
-    "phi": "0.3"
+    "phi": [
+     "0.378",
+     "0.462"
+    ],
+    "targets_per_year": "8.855"
+   },
+   "estimated_from": {
+    "path": "archive/forecasts/data_rho/mis_replay.json",
+    "sha256": "36f7a9d41d258d624082f7cb4a0f9c3e281aac9b45af8293fb5e9cbe94ae4d81"
    },
    "k": 59,
    "alpha_i": "1/120",
@@ -66,18 +104,18 @@
    "power": "0.8",
    "n_req": 117,
    "n_eff_per_year": {
-    "lower": "17.898",
-    "upper": "20.719"
+    "lower": "19.702",
+    "upper": "30.515"
    },
    "n_eff_at_analysis": {
     "months": 24,
-    "lower": "35.796",
-    "upper": "41.438"
+    "lower": "39.404",
+    "upper": "61.030"
    },
-   "horizon_months_at_lower": 79,
+   "horizon_months_at_lower": 72,
    "analysis_month": 24,
    "label": "DescriptiveOnly{InsufficientEvidence}",
-   "label_basis": "the conservative plan (rho_d 0.35) reaches n_req 117 by month 24: false"
+   "label_basis": "the conservative plan (rho_d 0.151, phi 0.462) reaches n_req 117 by month 24: false"
   },
   {
    "lane": "RL-CON-03",
@@ -205,7 +243,11 @@
      "0.3",
      "0.35"
     ],
-    "phi": "0.3"
+    "phi": [
+     "0.3",
+     "0.3"
+    ],
+    "targets_per_year": "12"
    },
    "k": 6,
    "alpha_i": "1/120",
@@ -224,7 +266,7 @@
    "horizon_months_at_lower": 100,
    "analysis_month": 24,
    "label": "DescriptiveOnly{InsufficientEvidence}",
-   "label_basis": "the conservative plan (rho_d 0.35) reaches n_req 117 by month 24: false"
+   "label_basis": "the conservative plan (rho_d 0.35, phi 0.3) reaches n_req 117 by month 24: false"
   }
  ]
 }

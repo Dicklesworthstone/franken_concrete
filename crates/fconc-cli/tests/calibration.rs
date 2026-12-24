@@ -215,6 +215,19 @@ fn the_mill_hours_rule_holds_less_than_it_promises() {
     assert_eq!(at(data, &["skill_count"]), &Json::str("0"));
 }
 
+/// The rule of the two USGS lanes on every report since 2005, as USGS issued them.
+#[test]
+fn the_cement_shipment_ranges_hold_less_than_they_promise() {
+    let folder = Path::new(REPLAY).parent().expect("a folder");
+    let paths = ["rl-con-01.json", "rl-con-02.json"].map(|name| folder.join(name));
+    for (path, other) in paths.iter().zip(reference(&paths)) {
+        let document = Json::parse(&std::fs::read_to_string(path).expect("the replay is committed")).expect("JSON");
+        let answer = fconc(path, 0);
+        same(&document, &answer, &other, &path.display().to_string());
+        assert_eq!(at(&answer, &["data", "verdict"]), &Json::str("Miscalibrated"), "{}", path.display());
+    }
+}
+
 #[test]
 fn a_document_that_promises_too_much_is_refused() {
     let folder = Folder::new("refused");

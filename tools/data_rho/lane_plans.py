@@ -6,15 +6,17 @@ planning label.
 Run: python3 -I -S tools/data_rho/lane_plans.py [--check]      (standard library; deterministic; no network)
 
 Inputs: each lane's Day-1 record in archive/forecasts/lanes.json (k = series_per_time_unit, alpha_i, delta_min, the
-analysis month and its time units) and the archive audits under archive/forecasts/data_rho/ (the ALFRED manifest for
-RL-CON-03; RL-CON-01/02's USGS audit is recorded as pending with its blocker until it is done).
+analysis month and its time units) and the archive audits under archive/forecasts/data_rho/: the ALFRED manifest for
+RL-CON-03; for RL-CON-01/02 every USGS report as issued (mis_archive.py) and the replay of the lanes' rule on them
+(mis_replay.py).
 
 Planning arithmetic, planning only (IR-19; GPR EM-12):
 - n_req = ceil(((z_{1-alpha_i} + z_0.8) / delta)^2), delta = delta_min in SD units of the lane's loss differential;
-- n_eff per year (App. D.2) = 12 * k / (1 + (k - 1) rho_d) * (1 - phi) / (1 + phi), with one measurand per series
-  (m = 1), at the stress scenarios rho_d 0.30 and 0.35, phi 0.30 (P5B OPEN-DATA-RHO; rho_basis Stress, since no
-  vintage estimate exists yet);
-- the conservative plan is the lower bound (rho_d 0.35); the horizon is the months it needs to reach n_req;
+- n_eff per year (App. D.2) = targets * k / (1 + (k - 1) rho_d) * (1 - phi) / (1 + phi), with one measurand per
+  series (m = 1), at two scenarios. RL-CON-01/02 take the replay's estimates and their 95% upper bounds (rho_basis
+  AuthenticVintages), and as targets a year the share of months in which the rule had a usable report. RL-CON-03 has no
+  vintage estimate yet: the stress scenarios rho_d 0.30 and 0.35, phi 0.30 (P5B OPEN-DATA-RHO), and 12 targets;
+- the conservative plan is the second scenario; the horizon is the months it needs to reach n_req;
 - label: SkillCandidate when the conservative plan reaches n_req by the registered analysis month, else
   DescriptiveOnly{InsufficientEvidence}. It is a planning label; it never changes the Day-1 test.
 
@@ -35,14 +37,10 @@ LANES = ROOT / "archive" / "forecasts" / "lanes.json"
 ALFRED = ROOT / "archive" / "forecasts" / "data_rho" / "alfred_rl-con-03.json"
 RECORD = ROOT / "archive" / "forecasts" / "data_rho" / "lane_plans.json"
 PRIMARY = ("RL-CON-01", "RL-CON-02", "RL-CON-03")
-RHO_D = ("0.3", "0.35")                        # stress scenarios, written as recorded
-PHI = "0.3"
+ISSUES = ROOT / "archive" / "forecasts" / "data_rho" / "mis_issues.json"
+REPLAY = ROOT / "archive" / "forecasts" / "data_rho" / "mis_replay.json"
+STRESS = {"rho_d": ["0.3", "0.35"], "phi": ["0.3", "0.3"], "targets_per_year": "12"}  # written as recorded
 POWER = 0.8
-USGS_PENDING = {
-    "kind": "Pending",
-    "blocker": "the USGS NMIC cement page (the Mineral Industry Surveys issue archive) returned HTTP 504 and then "
-               "'Site under maintenance' on 2026-12-03; the audit runs when it is back",
-}
 
 
 def day1(lane):
@@ -50,16 +48,35 @@ def day1(lane):
     return rec.get("registration", rec)
 
 
-def n_eff_per_year(k, rho, phi):
-    return 12.0 * k / (1.0 + (k - 1) * float(rho)) * (1.0 - float(phi)) / (1.0 + float(phi))
+def n_eff_per_year(targets, k, rho, phi):
+    return float(targets) * k / (1.0 + (k - 1) * float(rho)) * (1.0 - float(phi)) / (1.0 + float(phi))
+
+
+def evidence(path):
+    return {"path": str(path.relative_to(ROOT)), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
+def scenarios(lane_id):
+    """(rho_basis, the two scenarios with the plan's targets a year, the estimate's evidence)."""
+    if lane_id == "RL-CON-03":
+        return "Stress", STRESS, None
+    [row] = [row for row in json.loads(REPLAY.read_text())["lanes"] if row["lane"] == lane_id]
+    d, t = row["dependence"], row["targets"]
+    return "AuthenticVintages", {"rho_d": [d["rho_d"], d["rho_d_upper"]], "phi": [d["phi"], d["phi_upper"]],
+                                 "targets_per_year": f"{12 * t['forecast'] / t['of']:.3f}"}, evidence(REPLAY)
 
 
 def sources(lane_id):
     if lane_id != "RL-CON-03":
-        return [{"source": "USGS Mineral Industry Surveys, cement (monthly)", "archive": USGS_PENDING}]
-    manifest_bytes = ALFRED.read_bytes()
-    manifest = json.loads(manifest_bytes)
-    digest = hashlib.sha256(manifest_bytes).hexdigest()
+        audit = json.loads(ISSUES.read_text())
+        return [{"source": "USGS Mineral Industry Surveys, cement (monthly)", "archive": {
+            "kind": "Partial" if audit["gaps"] else "AuthenticVintages",
+            "coverage": audit["coverage"],
+            "gaps": [g["month"] for g in audit["gaps"]],
+            "audited_at": audit["audited_at"],
+            "evidence": evidence(ISSUES),
+        }}]
+    manifest = json.loads(ALFRED.read_text())
     out = []
     for row in manifest["series"]:
         d = row["derived"]
@@ -70,7 +87,7 @@ def sources(lane_id):
                 "coverage": d["coverage"],
                 "gaps": [g["month"] for g in d["gaps"]],
                 "audited_at": manifest["captured_at"],
-                "evidence": {"path": str(ALFRED.relative_to(ROOT)), "sha256": digest},
+                "evidence": evidence(ALFRED),
             },
         })
     return out
@@ -88,15 +105,16 @@ def build():
         analysis = r["test_family"]["FixedSingleLook"]["analysis_month"]
         z = NormalDist().inv_cdf(1.0 - float(alpha)) + NormalDist().inv_cdf(POWER)
         n_req = math.ceil((z / delta) ** 2)
-        per_year = {rho: n_eff_per_year(k, float(rho), float(PHI)) for rho in RHO_D}
-        lower = min(per_year.values())
-        upper = max(per_year.values())
+        basis, plan, source = scenarios(lane_id)
+        upper, lower = (n_eff_per_year(plan["targets_per_year"], k, rho, phi)
+                        for rho, phi in zip(plan["rho_d"], plan["phi"]))
         reached = lower * months / 12.0 >= n_req
         rows.append({
             "lane": lane_id,
             "sources": sources(lane_id),
-            "rho_basis": "Stress",
-            "scenarios": {"rho_d": list(RHO_D), "phi": PHI},
+            "rho_basis": basis,
+            "scenarios": plan,
+            **({"estimated_from": source} if source else {}),
             "k": k,
             "alpha_i": r["alpha_i"],
             "delta_min": r["delta_min"],
@@ -108,7 +126,8 @@ def build():
             "horizon_months_at_lower": math.ceil(n_req / (lower / 12.0)),
             "analysis_month": analysis,
             "label": "SkillCandidate" if reached else "DescriptiveOnly{InsufficientEvidence}",
-            "label_basis": f"the conservative plan (rho_d {RHO_D[-1]}) reaches n_req {n_req} by month {analysis}: "
+            "label_basis": f"the conservative plan (rho_d {plan['rho_d'][1]}, phi {plan['phi'][1]}) reaches n_req "
+                           f"{n_req} by month {analysis}: "
                            f"{str(reached).lower()}",
         })
     return {

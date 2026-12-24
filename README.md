@@ -1899,6 +1899,41 @@ This is a replay, not a forecast. Nobody wrote these ranges down in advance, MSH
 only plants that are still open are in it. It counts for no skill, and the registered forecasts stay as they are.
 `python3 -I tools/week1/replay_coverage.py --check` rebuilds the file from the archive and prints the standard errors.
 
+The two lanes on cement shipments do worse. USGS keeps every monthly report as it was issued, so this replay uses only
+what was public before each cutoff, and it is scored on the numbers first printed:
+
+```bash
+cargo run --locked -p fconc-cli -- forecast calibration --input archive/forecasts/replays/rl-con-01.json
+cargo run --locked -p fconc-cli -- forecast calibration --input archive/forecasts/replays/rl-con-02.json
+python3 -I tools/data_rho/mis_replay.py --check
+```
+
+- **By origin,** shipments and clinker: 3,696 of 5,346 outcomes held, or 69%. **By destination:** 4,656 of 7,225, or 64%.
+  Both are `Miscalibrated`, and here the alarm goes off.
+- **The registered test is easy to pass.** Its baseline repeats the latest change and has no range, which the score
+  punishes by itself. On past spans of 24 months the test finds the first lane's rule better than that baseline in 11 of
+  19. Against a plain range of the last three years it does so in none of 17. So a pass will not show skill by itself.
+- **April, May and June never get a forecast.** The rule needs six months of a year in one report.
+
+## Look up what USGS first printed about a month of cement
+
+USGS corrects its monthly cement survey for up to two years, and its page shows only the last word. The archive here
+holds every report since 2005 as it was issued: shipments by origin and by destination, and clinker, for each state or
+district.
+
+```bash
+python3 -I tools/data_rho/mis_archive.py show
+python3 -I tools/data_rho/mis_archive.py show 2A Wisconsin 2020-10
+```
+
+The first command counts what is there: 258 reports with 46,154 monthly figures, of which later reports changed 9,347.
+The second shows one of them. Wisconsin's portland cement for October 2020 first came out as 102,160 tons, and a month
+later as 214,443. Only the report for June 2024 is missing, because USGS does not serve it. `show 2A` lists the rows of a
+table. A withheld figure stays `W`.
+
+The rows of the reports add up to their printed totals. `tools/data_rho/test_mis_archive.py` tests that on 13,857 sums:
+until 2023 three are off, by misprints of USGS. Since 2024 the destinations miss their total by up to 0.02%.
+
 ## Replay the public PPI forecasts
 
 The PPI tape holds one batch of twelve forecasts per month across six BLS producer price series: November 2026,
