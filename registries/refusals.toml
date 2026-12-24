@@ -1272,6 +1272,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-203"
+crate = "fconc-core"
 name = "AttestationAsEvidence"
 meaning = "a signature used to raise class; exit 3"
 section = "§11.6"
@@ -1613,6 +1614,7 @@ fix_source = "authored:2026-11-29"
 
 [[refusal]]
 code = "FCONC-REF-232"
+crate = "fconc-core"
 name = "VerificationIncomplete"
 meaning = "digest, locator, method, reviewer or uncertainty missing; exit 3"
 section = "§11.6"
@@ -1749,6 +1751,7 @@ fix_source = "plan:2307"
 
 [[refusal]]
 code = "FCONC-REF-243"
+crate = "fconc-core"
 name = "ProvenanceClusterDoubleCount"
 meaning = "exit 3"
 section = "§11.6"
