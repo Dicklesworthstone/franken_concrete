@@ -32,11 +32,11 @@ pub const BANNED_FEATURES: [&str; 4] = [
     "nightly-outcome-try",
 ];
 
-const PIN_OR_DUP: (&str, &str, i32) = ("FCONC-REF-510", "AsupersyncIdentityOrPin", 8);
-const SOURCE: (&str, &str, i32) = ("FCONC-REF-511", "NonRegistryAsupersyncSource", 8);
-const FEAT: (&str, &str, i32) = ("FCONC-REF-512", "BannedAsupersyncFeature", 8);
+const PIN_OR_DUP: (&str, &str, i32) = ("FCONC-REF-510", "SecondRuntimeId", 8);
+const SOURCE: (&str, &str, i32) = ("FCONC-REF-511", "RuntimeSourceNotRegistry", 8);
+const FEAT: (&str, &str, i32) = ("FCONC-REF-512", "BannedRuntimeFeature", 8);
 const CONFINE: (&str, &str, i32) = ("FCONC-REF-513", "CxOutsideRuntime", 8);
-const CENSUS: (&str, &str, i32) = ("FCONC-REF-520", "UnreachedRuntimeCallSite", 8);
+const CENSUS: (&str, &str, i32) = ("FCONC-REF-520", "NoRealCallSite", 8);
 
 fn strip_string_literals(line: &str) -> String {
     let mut out = String::with_capacity(line.len());

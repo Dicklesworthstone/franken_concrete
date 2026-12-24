@@ -479,8 +479,12 @@ fn is_franken_sim_pkg(name: &str) -> bool {
     name.starts_with("fs-") || name.starts_with("fs_")
 }
 
-fn is_crossed_closure_pkg(name: &str, ingests: &[String]) -> bool {
+/// A package of another closure: an ingest crate, any package in this repository or beside it that is no member of the
+/// workspace (`fconc-fsim-worker`, the website's crates), or a published one with a telling name.
+fn is_crossed_closure_pkg(p: &Pkg, ingests: &[String]) -> bool {
+    let name = p.name.as_str();
     ingests.iter().any(|i| i == name)
+        || (p.source.is_empty() && !p.workspace)
         || name == "mcp"
         || name == "oracle"
         || name.starts_with("fconc-mcp")
@@ -517,7 +521,7 @@ pub fn check_closure_boundaries(ingests: &[String], metadata: &[(String, String)
                         format!("{triple} closure of {} links FrankenSim package {} {} (only worker-fsim may link fs-*)", root.name, p.name, p.version),
                     ));
                 }
-                if is_main && is_crossed_closure_pkg(&p.name, ingests) {
+                if is_main && is_crossed_closure_pkg(p, ingests) {
                     crossing_hits += 1;
                     run.violations.push(violation(
                         CROSSING,

@@ -1614,6 +1614,100 @@ fn gate_core_01_closure_equals_rows_and_px_sub_01_refuses() {
     record_pair("GATE-CORE-01", "gate-core-01", &["registries/closure.toml", "Cargo.lock"], &run, &neg);
 }
 
+/// BD-011's boundaries on planted dependency graphs. An `fs-*` package anywhere under a crate refuses 518. A main crate
+/// that reaches an ingest crate, a worker by its path, or a published worker refuses 522. Any crate that links the
+/// sealer refuses 523. An ingest crate may use another, and the sealer may use the core.
+#[test]
+fn bd_011_planted_links_across_closures_are_refused() {
+    use xtask::closure_gate::check_closure_boundaries;
+    const T: &str = "x86_64-unknown-linux-gnu";
+    let pkgs: &[(&str, &str, &[&str])] = &[
+        ("fconc-core", "0.0.1", &[]),
+        ("fconc-cli", "0.0.1", &[]),
+        ("fconc-sealer", "0.0.1", &[]),
+        ("fconc-mirror", "0.0.1", &[]),
+        ("fconc-ingest", "0.0.1", &[]),
+        ("fconc-fsim-worker", "0.1.0", &[]),
+        ("worker-matdb", "0.1.0", &[]),
+        ("harmless", "1.0.0", &[]),
+        ("fs-conduction", "0.1.0", &[]),
+    ];
+    let base = [
+        ("fconc-cli", "fconc-core", None),
+        ("fconc-sealer", "fconc-core", None),
+        ("fconc-mirror", "fconc-core", None),
+        ("fconc-ingest", "fconc-mirror", None),
+        ("fconc-cli", "harmless", None),
+    ];
+    let ingests = ["fconc-mirror", "fconc-ingest"].map(str::to_owned);
+    let check = |planted: &[(&str, &str, Option<&str>)]| {
+        let edges: Vec<_> = base.iter().chain(planted).copied().collect();
+        // The worker stands in this repository and in a workspace of its own.
+        let doc = metadata_doc(pkgs, &edges);
+        let members = doc.replacen(",\"fconc-fsim-worker 0.1.0\"", "", 1);
+        assert_ne!(doc, members, "the worker is no member");
+        let run = check_closure_boundaries(&ingests, &[(T.to_owned(), members)]).unwrap();
+        run.violations.iter().map(|v| (v.code, v.name, v.exit)).collect::<Vec<_>>()
+    };
+    let (simulator, crossing, sealer) = (
+        ("FCONC-REF-518", "FrankenSimLinked", 8),
+        ("FCONC-REF-522", "ClosureCrossing", 8),
+        ("FCONC-REF-523", "SealerLinked", 8),
+    );
+    assert!(check(&[]).is_empty());
+    assert_eq!(check(&[("fconc-cli", "fs-conduction", None)]), [simulator]);
+    assert_eq!(check(&[("harmless", "fs-conduction", Some("build"))]), [simulator], "under a harmless package");
+    for reached in ["fconc-mirror", "fconc-fsim-worker", "worker-matdb"] {
+        assert_eq!(check(&[("fconc-cli", reached, None)]), [crossing], "{reached}");
+    }
+    assert_eq!(check(&[("fconc-cli", "fconc-sealer", None)]), [sealer]);
+    assert_eq!(check(&[("fconc-ingest", "fconc-sealer", None)]), [sealer]);
+    // A test may reach them: only what ships is held apart here.
+    assert!(check(&[("fconc-cli", "fconc-sealer", Some("dev"))]).is_empty());
+}
+
+/// INT-AS-001 on planted dependency graphs: a second `asupersync` and another version refuse 510, a source other than
+/// the registry 511, a banned feature 512, and a second crate that depends on it 513.
+#[test]
+fn int_as_001_planted_runtimes_are_refused() {
+    use xtask::runtime_gate::{BANNED_FEATURES, CRATES_IO_SOURCE, DOCTOR, check_runtime_ids};
+    let call = "pub fn doctor() {\n    fconc_runtime::doctor_probe();\n}\n";
+    let files = [(DOCTOR.to_owned(), call.to_owned())];
+    let check = |doc: String| {
+        let run = check_runtime_ids(&[("x86_64-unknown-linux-gnu".to_owned(), doc)], &files).unwrap();
+        run.violations.iter().map(|v| (v.code, v.name)).collect::<Vec<_>>()
+    };
+    let graph = |version: &str, features: &[&str], second_user: bool| {
+        let pkgs: [(&str, &str, &[&str]); 3] =
+            [("fconc-core", "0.0.1", &[]), ("fconc-runtime", "0.0.1", &[]), ("asupersync", version, features)];
+        let mut edges = vec![("fconc-runtime", "asupersync", None)];
+        if second_user {
+            edges.push(("fconc-core", "asupersync", None));
+        }
+        metadata_doc(&pkgs, &edges)
+    };
+    let good = graph("0.7.0", &["proc-macros"], false);
+    assert!(check(good.clone()).is_empty());
+    assert_eq!(check(graph("0.7.1", &[], false)), [("FCONC-REF-510", "SecondRuntimeId")]);
+    assert_eq!(check(graph("0.7.0", &[], true)), [("FCONC-REF-513", "CxOutsideRuntime")]);
+    for banned in BANNED_FEATURES {
+        assert_eq!(check(graph("0.7.0", &[banned], false)), [("FCONC-REF-512", "BannedRuntimeFeature")], "{banned}");
+    }
+    for source in ["git+https://example.org/asupersync?rev=1#1", ""] {
+        let planted = good.replace(CRATES_IO_SOURCE, source);
+        assert_ne!(planted, good);
+        assert_eq!(check(planted), [("FCONC-REF-511", "RuntimeSourceNotRegistry")], "{source:?}");
+    }
+    // Two copies: the one that `fconc-runtime` uses, and another that nothing here may bring in.
+    let one = r#"{"id":"asupersync 0.7.0","#;
+    assert!(good.contains(one), "{good}");
+    let copy = format!(
+        r#"{{"id":"asupersync 0.7.0 (copy)","name":"asupersync","version":"0.7.0","source":"{CRATES_IO_SOURCE}"}},{one}"#
+    );
+    let twice = check(good.replacen(one, &copy, 1));
+    assert!(twice.contains(&("FCONC-REF-510", "SecondRuntimeId")), "{twice:?}");
+}
+
 /// GATE-TICKET-LIMIT-01 compares. A conduct-shaped source whose limits come from input passes. Planted defaults are
 /// each named: a `Default` derive, a public field, a `Default` impl, a constant term and a literal 90-minute limit.
 /// The same text in a comment, a `#[cfg(test)]` module, a `tests.rs` module file or a `tests/` file is not counted.
