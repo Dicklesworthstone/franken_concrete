@@ -5,6 +5,8 @@
  * more of them.
  *
  * Who supplies a county follows from what the engine prints (`haul-plan.ts`).
+ *
+ * The other thing to see here is no plan: what the railroads' waybills say went from region to region (`haul-rails.ts`).
  */
 import * as THREE from "three";
 import { calm } from "../../figures/country";
@@ -14,18 +16,21 @@ import { records } from "../../records";
 import { makeGround } from "./country-land";
 import { columns, crowd, glows, harbour, kilnLine, onPhone, spread } from "./country-marks";
 import { deal, lotsOf, nearest, sitesOf, supply } from "./haul-plan";
+import { layRails, type Moves, type Rails } from "./haul-rails";
 import { clamp, type Lab, type Look, mix, type Pin, room, smooth, V, type Stage } from "./stage";
 
 interface Scene {
   /** The origin that ships nothing, or `all` when everything is open. */
   without: string;
-  look: "country" | "close";
+  look: "country" | "close" | "rail";
   /** Kilometres that one more tonne would save, and thousands of tonnes shipped, by origin. */
   origins: Record<string, [value: number, kt: number]>;
   /** What each port lands with everything open, thousands of tonnes. */
   usual: Record<string, number>;
   /** The states whose cement now comes farthest beyond the usual: code, name, kilometres more. */
   hits: [code: string, name: string, km: number][];
+  /** What went by rail in the year that is shown, and the cities that sent or took the most: code, name, thousands of tonnes. */
+  rail?: { year: number; moves: Moves; most: [code: string, name: string, kt: number, sent: boolean][] };
 }
 
 /** Tonnes to a light, seconds for all of them to leave, and map units a second (10 km each). */
@@ -46,7 +51,7 @@ const globe = ([x, y, z]: number[]): [number, number] => {
 
 /** Where every lot of cement comes from, for the graphics card: five blocks of rows, a texel to a lot in each. */
 const PLAN = (rows: number) => `
-uniform highp sampler2D uPlan; uniform float uTurn;
+uniform highp sampler2D uPlan; uniform float uTurn, uAway;
 vec4 entry(int i, int block) { return texelFetch(uPlan, ivec2(i % ${WIDE}, i / ${WIDE} + block * ${rows}), 0); }
 /** The way of a lot: from the supplier it had to the one it has, those near the change first. */
 void way(float index, out vec3 a, out vec3 b, out vec3 tint, out float glow, out float kt) {
@@ -92,7 +97,10 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const cells = new Float32Array(block * 5);
   const plan = new THREE.DataTexture(cells, WIDE, rows * 5, THREE.RGBAFormat, THREE.FloatType);
   lots.county.forEach((j, l) => cells.set([spots[j]!.x, spots[j]!.y + 0.2, spots[j]!.z, counties[j]!.kt], l * 4));
-  const shared = { uPlan: { value: plan }, uTurn: { value: 1 } };
+  const shared = { uPlan: { value: plan }, uTurn: { value: 1 }, uAway: { value: 0 } };
+  /** Pixels that a unit of height takes one unit from the camera. */
+  const dots = { value: 1 };
+  r.scene.onBeforeRender = (_gl, _scene, camera) => void (dots.value = (camera.projectionMatrix.elements[5]! * stage.canvas.height) / 2);
   /** Gives every lot its supplier. What flies now starts from where it has got to. */
   const send = (s: Scene, first: boolean) => {
     const t = shared.uTurn.value;
@@ -149,7 +157,7 @@ attribute float aLot; varying vec3 vTint; varying float vLight;
 void main() {
   vec3 a, b; float glow, kt; way(aLot, a, b, vTint, glow, kt);
   float s = position.x;
-  vLight = glow * mix(1.0, 0.45, s);
+  vLight = glow * mix(1.0, 0.45, s) * (1.0 - uAway);
   gl_Position = projectionMatrix * viewMatrix * vec4(along(a, b, s), 1.0);
 }`,
       fragmentShader: "varying vec3 vTint; varying float vLight; void main() { gl_FragColor = vec4(vTint * vLight, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}",
@@ -163,7 +171,6 @@ void main() {
     for (let k = 0; over >= 1; over--, k++) flights.push(l, (flights.length * 0.2060113296) % 1, ((k * 0.618034) % 1) - 0.5);
   });
   const clock = { value: 0.37 };
-  const dots = { value: 1 };
   const swarm = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(flights, 3));
   const lights = new THREE.Points(
     swarm,
@@ -186,12 +193,11 @@ void main() {
   gl_Position = projectionMatrix * eye;
   float size = uDots * 1.15 / -eye.z;
   gl_PointSize = clamp(size, 2.6, 10.0);
-  vLight = smoothstep(0.0, 0.04, s) * smoothstep(1.0, 0.96, s) * min(1.0, size / 2.4);
+  vLight = smoothstep(0.0, 0.04, s) * smoothstep(1.0, 0.96, s) * min(1.0, size / 2.4) * (1.0 - uAway);
 }`,
       fragmentShader: "varying vec3 vTint; varying float vLight; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = max(0.0, 1.0 - d); gl_FragColor = vec4((vTint * a * 1.7 + vec3(1.0) * a * a * a * a * 0.9) * vLight, 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}",
     }),
   );
-  lights.onBeforeRender = (_gl, _scene, camera) => void (dots.value = (camera.projectionMatrix.elements[5]! * stage.canvas.height) / 2);
   const pool = new THREE.InstancedBufferGeometry();
   const disc = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
   pool.setAttribute("position", disc.getAttribute("position"));
@@ -210,7 +216,7 @@ void main() {
 attribute float aLot; varying vec3 vTint; varying vec2 vAt; varying float vLight;
 void main() {
   vec3 a, b; float glow, kt; way(aLot, a, b, vTint, glow, kt);
-  vAt = position.xz; vLight = clamp(0.35 + kt / 260.0, 0.0, 1.0);
+  vAt = position.xz; vLight = clamp(0.35 + kt / 260.0, 0.0, 1.0) * (1.0 - uAway);
   float wide = 0.7 + 0.17 * sqrt(kt);
   gl_Position = projectionMatrix * viewMatrix * vec4(b.x + position.x * wide, b.y, b.z + position.z * wide, 1.0);
 }`,
@@ -261,6 +267,7 @@ void main() {
   /* ---------- Labels ---------- */
   let scene: Scene | undefined;
   let pointed = -1;
+  let rails: Rails | undefined;
   const middle = (of: number) => {
     const mine = feet.filter((_, k) => sites[k]!.of === of);
     return mine.reduce((sum, f) => sum.add(f), V(0, 0, 0)).divideScalar(mine.length);
@@ -276,6 +283,13 @@ void main() {
     if (!scene) return;
     const { without, hits } = scene;
     const list: Pin[] = [];
+    if (scene.look === "rail") {
+      for (const [code, name, kt, sent] of rails ? scene.rail!.most.slice(0, r.narrow() ? 3 : 5) : []) {
+        const p = rails!.city(code)!;
+        list.push({ at: V(p.x, p.y + 3, p.z), html: `<b>${esc(name)}</b><i>${mt(kt)} ${sent ? "sent" : "arrived"}</i>` });
+      }
+      return void r.pins(list);
+    }
     if (pointed >= 0) {
       const s = sites[pointed]!;
       const { name, port } = origins[s.of]!;
@@ -304,14 +318,14 @@ void main() {
   /* ---------- Where to look from ---------- */
   const view = (s: Scene): Look => {
     const m = middle(at.get(s.without) ?? at.get("Missouri")!);
-    if (s.look === "country") {
+    if (s.look !== "close") {
       const whole = r.narrow() ? { at: V(12, 0, 2), distance: 740, turn: 0, rise: 66 } : { at: V(0, 0, 4), distance: 565, turn: 0, rise: 50 };
-      return s.without === "all" ? whole : { ...whole, at: whole.at.lerp(V(m.x, 0, m.z), 0.62), distance: whole.distance * 0.86 };
+      return s.without === "all" || s.look === "rail" ? whole : { ...whole, at: whole.at.lerp(V(m.x, 0, m.z), 0.62), distance: whole.distance * 0.86 };
     }
     return { at: V(m.x, m.y + 4, m.z), distance: r.narrow() ? 210 : 165, turn: clamp(-m.x / 14, -14, 14), rise: 34 };
   };
   r.pick(
-    () => feet.map((f) => V(f.x, f.y + 1.5, f.z)),
+    () => (scene?.look === "rail" ? [] : feet.map((f) => V(f.x, f.y + 1.5, f.z))),
     26,
     (k) => {
       const { name } = origins[sites[k]!.of]!;
@@ -328,10 +342,48 @@ void main() {
   r.always((s) => void (clock.value = (clock.value + s / CYCLE) % 1));
   await r.start();
 
+  /* ---------- What went by rail, laid when it is first asked for ---------- */
+  let laid: Promise<void> | undefined;
+  let [year, riding] = [-1, false];
+  /** From the plan to the rails or back, once the rails are there. */
+  const swap = async () => {
+    if (scene?.look === "rail")
+      await (laid ??= (async () => {
+        const made = await slowly(layRails(ground, await records.load("rails"), clock, CYCLE, SPEED, dots));
+        made.group.visible = false;
+        await r.prepare(made.group);
+        r.scene.add(made.group);
+        rails = made;
+      })().catch((e) => {
+        laid = undefined;
+        throw e;
+      }));
+    if (!rails) return;
+    const own = scene?.look === "rail";
+    if (own && scene!.rail && scene!.rail.year !== year) {
+      rails.send(scene!.rail.moves);
+      year = scene!.rail.year;
+      rails.turn.value = 0;
+      r.move("year", 1100, (t) => void (rails!.turn.value = smooth(t)));
+    }
+    if (own === riding) return;
+    riding = own;
+    const from = shared.uAway.value;
+    r.move("rails", 1200, (t) => {
+      const k = mix(from, own ? 1 : 0, smooth(t));
+      shared.uAway.value = k;
+      rails!.shown.value = k;
+      rails!.group.visible = k > 0;
+      for (const o of [towns, lines, lights, landed.mesh]) o.visible = k < 1;
+      landed.scale(TALL * (1 - k));
+    });
+  };
+
   return {
     update(next: Scene) {
       const was = scene;
       scene = next;
+      if (next.look === "rail" || riding) void swap().then(pins, console.error);
       if (!was || was.without !== next.without) {
         send(next, !was);
         // The one that has just closed, or the one that opens again.

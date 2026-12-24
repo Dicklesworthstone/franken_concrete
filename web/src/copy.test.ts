@@ -201,6 +201,50 @@ test.skipIf(!knows.has("twin haul"))("the haul scene ships what the engine says,
   }
 });
 
+test("every load between two regions has a way over the tracks, unbroken from city to city", async () => {
+  const bills = JSON.parse(readFileSync(join(import.meta.dir, "../../archive/twin/rail.json"), "utf8"));
+  const tracks = await records.load("rails");
+  // The last point of a line, and its first.
+  const end = (line: number[]) => [0, 1].map((o) => line.reduce((sum, v, i) => (i % 2 === o ? sum + v : sum), 0));
+  const apart = (a: number[], b: number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!);
+  const long = (line: number[]) => line.reduce((sum, _, i) => (i > 1 && i % 2 === 0 ? sum + Math.hypot(line[i]!, line[i + 1]!) : sum), 0);
+  const ways = bills.moves.filter((m: any) => m.from !== m.to);
+  expect(ways.length).toBeGreaterThan(150);
+  let near = 0;
+  for (const m of ways) {
+    const name = `${m.from}>${m.to}`;
+    const route = tracks.routes[name]!;
+    expect(route, `the way from ${m.from_name} to ${m.to_name}`).toBeDefined();
+    let [here, km] = [undefined as number[] | undefined, 0];
+    for (const n of route) {
+      const line = tracks.used[Math.abs(n) - 1]!;
+      const ends = [line.slice(0, 2), end(line)];
+      const [from, to] = n > 0 ? ends : ends.reverse();
+      expect(apart(from!, here ?? tracks.cities[m.from]!), `${name} before line ${n}`).toBeLessThan(here ? 0.2 : 60);
+      here = to;
+      km += long(line);
+    }
+    expect(apart(here!, tracks.cities[m.to]!), `the end of ${name}`).toBeLessThan(60);
+    if (Math.abs(km / (Number(m.miles) * 1.609344) - 1) <= 1 / 6) near++;
+  }
+  // `Tracks` in records.ts says 62 % are within a sixth of the miles that were billed.
+  expect(Math.round((100 * near) / ways.length)).toBe(62);
+});
+
+test.skipIf(!knows.has("twin rail"))("the rail view shows every tonne that the waybills name, year by year", async () => {
+  tables.load = async () => ({ losses: [] }) as any;
+  const tracks = await records.load("rails");
+  for (const [year, named] of [["2021", 9.0], ["2022", 7.39], ["2023", 7.75], ["2024", 7.28]] as const) {
+    const state = { ...haul.state, look: "rail" as const, year };
+    const d: any = await haul.run(ask, state);
+    const { rail }: any = haul.scene!(state, d);
+    expect(rail.moves.reduce((sum: number, [, kt]: [string, number]) => sum + kt, 0) / 1000).toBeCloseTo(named, 1);
+    for (const [way] of rail.moves) expect(new Set(way.split(">")).size === 1 || way in tracks.routes, way).toBe(true);
+    for (const [code] of rail.most) expect(tracks.cities[code], code).toBeDefined();
+    expect(haul.say(state, d)).toContain(` in ${year}.`);
+  }
+});
+
 test.skipIf(!knows.has("gym play"))("the day in San Antonio keeps the engine’s books, and no truck is in two places or two trucks in one", async () => {
   says("Seven plants, 81 trucks and every street in the county.");
   const earned = {} as Record<Dispatcher, number>;

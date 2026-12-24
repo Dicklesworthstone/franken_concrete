@@ -3,12 +3,12 @@
     uv run --with openpyxl --with pyshp --with numpy --with tifffile --with imagecodecs --with truststore --with laspy --with lazrs --with pillow --with scipy --with contourpy python data/make.py CACHE
 
 CACHE is any folder outside the repository. Each source is downloaded into its own folder there, once. Everything else
-comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, tape.json, san-antonio.json
+comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, rails.json, tape.json, san-antonio.json
 and round-0.json to round-6.json next to this file, and the photographs and squares of San Antonio in ../media. `src/records.ts`
 lists the sources. Every number is copied, converted, measured or added up from the record it names. Trees along the streets of San
 Antonio are found in the photographs, and the width of a crown there is judged from the green round its middle.
 
-Names of steps after CACHE run only those: pittsburgh, country, tape, san-antonio, rounds, drives, rises.
+Names of steps after CACHE run only those: pittsburgh, country, rails, tape, san-antonio, rounds, drives, rises.
 """
 
 import base64, collections, concurrent.futures, functools, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
@@ -20,6 +20,7 @@ import openpyxl
 import PIL.Image
 import PIL.ImageDraw
 import scipy.ndimage as nd
+import scipy.sparse
 import scipy.sparse.csgraph
 import scipy.spatial
 import shapefile
@@ -755,8 +756,155 @@ def country():
         rivers=drawn("ne_10m_rivers_lake_centerlines", "10m/physical", 2.5, 60, 6), plants=plants, districts=districts))
 
 
+# ---------------------------------------------------------------- The rails
+RAILS = "https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_North_American_Rail_Network_Lines/FeatureServer/0/query"
+# The Board names a part of Canada whole, so its largest city stands for it.
+PROVINCES = {"Quebec": "Montréal", "Ontario": "Toronto", "Alberta": "Calgary", "British Columbia": "Vancouver"}
+
+
+def rails():
+    """
+    The country's main lines, and the shortest way over them between the cities of every two regions that
+    `archive/twin/rail.json` names together. No record says which way a train took. The Board's miles are the check.
+    """
+    table = json.loads((REPO / "archive/twin/rail.json").read_text())
+    pieces, start = [], 0
+    while True:
+        page = json.loads(fetch(
+            f"rails/main-{start:06d}.json", RAILS, where="NET='M'", outFields="FRAARCID,FRFRANODE,TOFRANODE,COUNTRY,STATEAB,RROWNER1,MILES", outSR=4326,
+            geometryPrecision=4, maxAllowableOffset=0.004, orderByFields="FRAARCID", resultOffset=start, resultRecordCount=2000, f="json").read_text())["features"]
+        pieces += page
+        start += 2000
+        if len(page) < 2000:
+            break
+    # Of several lines between the same two nodes the shortest is enough. A line that ends where it starts leads nowhere.
+    best, spot = {}, {}
+    for p in pieces:
+        a, paths = p["attributes"], p.get("geometry", {}).get("paths")
+        if not paths or a["FRFRANODE"] == a["TOFRANODE"]:
+            continue
+        line = [q for path in paths for q in path]
+        u, v = a["FRFRANODE"], a["TOFRANODE"]
+        spot.setdefault(u, line[0])
+        spot.setdefault(v, line[-1])
+        key = (min(u, v), max(u, v))
+        if key not in best or a["MILES"] < best[key][0]:
+            best[key] = (a["MILES"], line if u < v else line[::-1], a["COUNTRY"])
+    names = sorted(spot)
+    place = {name: i for i, name in enumerate(names)}
+    ends = np.array([(place[u], place[v]) for u, v in best])
+    miles = np.array([m for m, _, _ in best.values()])
+    graph = scipy.sparse.coo_matrix((np.maximum(miles, 1e-6), ends.T), (len(names),) * 2).tocsr()
+    _, part = scipy.sparse.csgraph.connected_components(graph, directed=False)
+    whole = np.flatnonzero(part == np.bincount(part).argmax())
+    flat_ = np.array([albers(*spot[n]) for n in names])
+    tree = scipy.spatial.cKDTree(flat_[whole])
+
+    # A region is called by its city, whose state comes first after the comma.
+    towns = collections.defaultdict(list)
+    for s in shapes("ne/ne_10m_populated_places.zip", "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_populated_places.zip").iterShapeRecords():
+        r = s.record
+        if r["ADM0_A3"] in ("USA", "CAN"):
+            towns[" ".join(r["NAME"].split())].append((r["POP_MAX"], r["ADM1NAME"], r["LONGITUDE"], r["LATITUDE"]))
+    states = {s.record["STUSPS"]: s.record["NAME"] for s in shapes("states5m/states.zip", "https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_state_5m.zip").iterShapeRecords()}
+    cities, hub = {}, {}
+    for region in table["regions"]:
+        name = region["name"]
+        city, state = (PROVINCES[name], None) if name in PROVINCES else (re.split(r"[-,]", name)[0], states[re.search(r", ([A-Z]{2})", name)[1]])
+        city = {"Washington": "Washington, D.C."}.get(city, city)
+        found = [t for t in towns[city] if state in (None, t[1])]
+        assert found, (name, city, state, towns[city])
+        x, y = albers(*max(found)[2:])
+        off, i = tree.query((x, y))
+        assert off < 12, (name, off)
+        hub[region["code"]] = whole[i]
+        cities[region["code"]] = [round(x), round(y)]
+
+    # The shortest ways, and which pieces they use.
+    pairs = sorted({(m["from"], m["to"]) for m in table["moves"] if m["from"] != m["to"]})
+    number = {tuple(sorted(e)): k for k, e in enumerate(ends.tolist())}
+    starts = sorted({hub[a] for a, _ in pairs})
+    far, before = scipy.sparse.csgraph.dijkstra(graph, directed=False, indices=starts, return_predecessors=True)
+    row = {h: k for k, h in enumerate(starts)}
+    ways, long = {}, {}
+    for a, b in pairs:
+        i, trail = hub[b], []
+        while i != hub[a]:
+            j = before[row[hub[a]], i]
+            assert j >= 0, (a, b)
+            trail.append((j, i))
+            i = j
+        ways[a, b] = trail[::-1]
+        long[a, b] = far[row[hub[a]], hub[b]]
+    used = {number[tuple(sorted(map(int, e)))] for trail in ways.values() for e in trail}
+
+    # Pieces in a row become one line. A line ends where others meet, and where it starts or stops being used.
+    touching = collections.defaultdict(list)
+    ours = [k in used or (c == "US") for k, (_, _, c) in enumerate(best.values())]
+    for k, (u, v) in enumerate(ends.tolist()):
+        if ours[k]:
+            touching[u].append(k)
+            touching[v].append(k)
+    lines_ = [line for _, line, _ in best.values()]
+    first = [int(place[u]) for u, _ in best]
+    hubs = set(hub.values())
+    stops = lambda i: len(touching[i]) != 2 or i in hubs or (touching[i][0] in used) != (touching[i][1] in used)
+    done, chains, where = set(), [], {}
+    for begin in sorted(touching, key=lambda i: not stops(i)):
+        for k in touching[begin]:
+            if k in done:
+                continue
+            i, chain = begin, []
+            while True:
+                done.add(k)
+                along = first[k] == i
+                chain.append((k, along))
+                i = int(ends[k][1] if ends[k][0] == i else ends[k][0])
+                if stops(i) or i == begin:
+                    break
+                k = next(q for q in touching[i] if q != k)
+                if k in done:
+                    break
+            for k_, along in chain:
+                where[k_] = (len(chains), along)
+            points = [q for k_, along in chain for q in (lines_[k_] if along else lines_[k_][::-1])]
+            blind = min(len(touching[begin]), len(touching[i])) == 1
+            chains.append(([albers(*q) for q in points], chain[0][0] in used, blind and sum(miles[k_] for k_, _ in chain) < 25))
+
+    # The lines in use come first, so that a way can name them by number: from 1 up, and below 0 against the line's sense.
+    # One that is a single point at this scale is left out: its neighbours meet there anyway.
+    drawn = [(c, line) for c, chain in enumerate(chains) if chain[1] and len(line := flat(thin(chain[0], 0.8))) > 2]
+    rank = {c: r for r, (c, _) in enumerate(drawn)}
+    routes = {}
+    for pair, trail in ways.items():
+        out = []
+        for j, i in trail:
+            k = number[tuple(sorted((int(j), int(i))))]
+            c, along = where[k]
+            if c not in rank:
+                continue
+            sense = 1 if (first[k] == j) == along else -1
+            if not out or out[-1] != sense * (rank[c] + 1):
+                out.append(sense * (rank[c] + 1))
+        routes[">".join(pair)] = out
+    billed = {(m["from"], m["to"]): float(m["miles"]) for m in table["moves"] if m["miles"]}
+    ratio = np.array([long[p] / billed[p] for p in pairs if billed.get(p, 0) > 100])
+    print(f"{len(pieces)} pieces, {len(pairs)} ways; shortest way over billed miles: {np.percentile(ratio, [10, 50, 90]).round(2)}, worst {sorted((round(long[p] / billed[p], 2), p) for p in pairs if billed.get(p, 0) > 100)[::len(ratio) - 1]}")
+    west, south, east, north = FRAME
+    # Spurs would be a blur at this scale, and so would the second track beside a first.
+    rest, seen = [], set()
+    for points, busy, spur in chains:
+        line = flat(thin(points, 2.5))
+        ends_ = tuple(sorted((tuple(round(v / 3) for v in points[0]), tuple(round(v / 3) for v in points[-1]))))
+        if busy or spur or len(line) < 4 or (ends_, len(line)) in seen or not all(west < x < east and south < y < north for x, y in points):
+            continue
+        seen.add((ends_, len(line)))
+        rest.append(line)
+    write("rails.json", dict(cities=cities, used=[line for _, line in drawn], rest=rest, routes=routes))
+
+
 # ---------------------------------------------------------------- The forecast tape
-MONTHS = "January February March April May June July August September October November December".split()
+MONTHS ="January February March April May June July August September October November December".split()
 
 
 def tape():
@@ -1688,6 +1836,6 @@ def seen_on_roads(at, spots, larger, degrees, scale, middle, box):
 
 
 LOOK = sys.argv.pop() if len(sys.argv) > 3 and "/" in sys.argv[-1] else ""
-STEPS = {"pittsburgh": pittsburgh, "country": country, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises}
+STEPS = {"pittsburgh": pittsburgh, "country": country, "rails": rails, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises}
 for step in sys.argv[2:] or STEPS:
     STEPS[step]()

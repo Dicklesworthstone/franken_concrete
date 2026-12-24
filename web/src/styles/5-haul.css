@@ -172,3 +172,19 @@
   font-weight: 650;
   color: var(--text);
 }
+/* What went by rail: one bar for the part that can be followed, and the heaviest moves as plain rows. */
+#fig-haul .rode i:first-child {
+  --k: #ffb24a;
+}
+#fig-haul .rode > div > div {
+  border-radius: 2px;
+  background: var(--line);
+}
+#fig-haul .ranges li > span {
+  font-size: 0.86rem;
+  font-weight: 500;
+  color: var(--soft);
+}
+#fig-haul .ranges em small {
+  color: var(--muted);
+}

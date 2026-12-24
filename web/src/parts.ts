@@ -96,17 +96,21 @@ ${footer(s, o.note)}</figure>`;
 }
 /** What goes into a page as data for its scripts. */
 export const embedded = (data: unknown) => JSON.stringify(data).replaceAll("<", "\\u003c");
-const footer = (s: Still, note?: string) => {
+/** A text beside a figure: one for all, or several that each show only for some values of a control, as with `when`. */
+type Note = string | [test: string, text: string][];
+const noted = (note: Note, state: Record<string, any>, text: (s: string) => string) =>
+  typeof note === "string" ? text(note) : note.map(([test, s]) => `<span data-when="${escape(test)}"${applies(test, state) ? "" : " hidden"}>${text(s)}</span>`).join("");
+const footer = (s: Still, note?: Note) => {
   const file = Object.keys(s.shot.files ?? {})[0];
-  return `<footer><div class="run"><code data-line tabindex="0">${wrapped(s.shot.args)}</code><span class="exit" data-exit="${s.exit}">exit ${s.exit}</span><button type="button" data-do="copy">Copy</button>${file ? `<button type="button" data-do="save">Get ${escape(file)}</button>` : ""}</div>${note ? `<figcaption>${copy(note)}</figcaption>` : ""}</footer>`;
+  return `<footer><div class="run"><code data-line tabindex="0">${wrapped(s.shot.args)}</code><span class="exit" data-exit="${s.exit}">exit ${s.exit}</span><button type="button" data-do="copy">Copy</button>${file ? `<button type="button" data-do="save">Get ${escape(file)}</button>` : ""}</div>${note ? `<figcaption>${noted(note, s.spec.state, copy)}</figcaption>` : ""}</footer>`;
 };
 /** A live figure that is a whole place: a 3D stage the width of the page, with the controls and the answer laid over it. */
-export function lab(o: { name: string; todo: string; controls: string; source: string; alt: string }) {
+export function lab(o: { name: string; todo: Note; controls: string; source: Note; alt: string }) {
   const s = stills.get(o.name);
   if (!s) throw Error(`No figure called ${o.name}`);
   return `<figure class="fig lab reveal" id="fig-${o.name}" data-fig="${o.name}">
 <div class="stage3" data-stage3>${picture(o.name, o.alt)}<canvas aria-hidden="true"></canvas><div class="pins" data-pins aria-hidden="true"></div><p class="nudge" aria-hidden="true">Drag to look around, pinch to come closer</p></div>
-<div class="desk"><header><p class="todo">${escape(o.todo)}</p><span class="chip on">Live engine</span></header><p class="say" data-say aria-live="polite">${s.say}</p><div class="controls">${o.controls}</div></div>
+<div class="desk"><header><p class="todo">${noted(o.todo, s.spec.state, escape)}</p><span class="chip on">Live engine</span></header><p class="say" data-say aria-live="polite">${s.say}</p><div class="controls">${o.controls}</div></div>
 <div class="view" data-view>${s.view}</div>
 ${footer(s, o.source)}<script type="application/json" data-scene>${embedded(s.scene ?? null)}</script></figure>`;
 }

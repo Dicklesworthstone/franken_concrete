@@ -65,6 +65,7 @@ const recordFiles: Record<string, string> = {
   ash: "../archive/twin/ash.json",
   weather: "../archive/twin/weather.json",
   haul: "../archive/twin/haul.json",
+  rails: "data/rails.json",
   mugher: "../workers/fsim/reference/kiln-mugher.json",
 };
 const record = (name: string) => JSON.parse(readFileSync(join(root, recordFiles[name]!), "utf8"));

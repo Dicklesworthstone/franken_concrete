@@ -161,6 +161,26 @@ export interface Country {
   plants: Plant[];
   districts: District[];
 }
+/**
+ * The country's main railroad lines on the map of `Country`, fetched on December 24, 2026:
+ *
+ * - Lines: Federal Railroad Administration and Bureau of Transportation Statistics, North American Rail Network, in the
+ *   public domain. https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/NTAD_North_American_Rail_Network_Lines/FeatureServer/0
+ * - Cities: Natural Earth, in the public domain. https://www.naturalearthdata.com
+ *
+ * Which way a train took is on no record. A way here is the shortest over the tracks between two regions that
+ * `archive/twin/rail.json` names together, from the city that each is called by to the other. 62 % of these ways
+ * are within a sixth of the miles that the waybills give; most others belong to regions whose plants are far from the city.
+ */
+export interface Tracks {
+  /** The city of each region, km. */
+  cities: Record<string, [x: number, y: number]>;
+  /** Lines that some way runs over, and the other main lines: x0, y0, then the step to each next point. */
+  used: number[][];
+  rest: number[][];
+  /** The lines of each way by number, from 1 up, and below 0 where they are run backward. */
+  routes: Record<string, number[]>;
+}
 export interface Tape {
   months: string[];
   series: Record<string, { past: number[]; empirical: number[]; naive?: number[]; values: string[]; sha: string; at: string; month: string; cutoff: string }>;
@@ -178,6 +198,7 @@ interface Files extends Record<(typeof ROUNDS)[number], Surroundings> {
   ash: any;
   weather: any;
   haul: any;
+  rails: Tracks;
   mugher: any;
 }
 export const records: { load: <K extends keyof Files>(name: K) => Promise<Files[K]> } = { load: () => Promise.reject(Error("no records")) };

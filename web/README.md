@@ -118,6 +118,10 @@ Then photograph its first moment with `bun src/art/still.ts <name>`, and build a
 
 Each light in the scene is 1,000 tonnes. All fly at one speed and leave evenly over the cycle, so the number in the air at any moment is the haul itself.
 
+### By rail
+
+The third view shows what really went by train, from `twin rail`: tons between two regions out of the Surface Transportation Board’s public sample of waybills. It appears once the compiled engine knows that command. The Board names regions and no routes, so `data/make.py rails` finds the shortest way over the main lines of the North American Rail Network between the cities that the two regions are called by, and `src/client/labs/haul-rails.ts` runs a train of 2,500 tonnes along it for every 2,500 tonnes that were billed. A load that stays in its region lights up its city. `src/copy.test.ts` walks every way from end to end and holds its length to the billed miles.
+
 ## How the day in San Antonio is drawn
 
 `gym play --ground san-antonio` answers with a log: which truck was sent where, and the second at which it loaded, left, arrived, poured, washed and came home. Everything that moves in the scene is read from that log.
