@@ -26,17 +26,17 @@ fn count(value: &Json) -> i64 {
 }
 
 /// Whole numbers go on the wire as text.
-fn whole(n: i64) -> Json {
+pub(super) fn whole(n: i64) -> Json {
     Json::Str(n.to_string())
 }
 
 /// n/d to the nearest whole number, halves away from zero.
-fn half_up(n: i64, d: i64) -> i64 {
+pub(super) fn half_up(n: i64, d: i64) -> i64 {
     (2 * n.abs() + d) / (2 * d) * n.signum()
 }
 
 /// n of d in percent with one decimal; null for a part of nothing.
-fn percent(n: i64, d: i64) -> Json {
+pub(super) fn percent(n: i64, d: i64) -> Json {
     if d == 0 {
         return Json::Null;
     }

@@ -73,6 +73,10 @@ ELSEWHERE = {
         "97,942": "archive/twin/plants.json: NOX in `emissions_2023`, added over the plants whose `kiln` is observed",
         "2,962": "the same for mercury, 7439976",
     },
+    "See what it costs to bring cement somewhere": {
+        "268": "archive/twin/route.json: the rows of `terminals`",
+        "3,108": "the same file: the rows of `counties`",
+    },
     "List the real US cement terminals": {
         "200": "archive/twin/terminals.json: the positions of the three, 97, 101 and 196 metres apart",
     },

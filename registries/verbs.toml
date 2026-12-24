@@ -2177,6 +2177,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinRoute"
+name = "twin route"
+cluster = "twin"
+summary = "Work out what it costs to bring a ton of cement from a plant or port to a county by truck, train or barge, from public rates and maps."
+input_schema = "FMT-TWIN-ROUTE-IN-1"
+output_schema = "FMT-TWIN-ROUTE-OUT-1"
+arguments = ["--from ID (optional; a cement plant's MSHA id or a port such as 'port:Houston, TX')", "--to FIPS (optional; a county's five digits)", "--terminal DOLLARS (optional, default 0; what a ton pays at a terminal between two carriers, up to 1000)", "--truck PERCENT (optional, default 100; trucks at so many percent of the table's rate, 1 to 1000)", "--rail PERCENT (optional, default 100; the same for trains)", "--barge PERCENT (optional, default 100; the same for barges)"]
+examples = ["fconc twin route", "fconc twin route --from 2300284", "fconc twin route --to 48029", "fconc twin route --from 2300284 --to 47157", "fconc twin route --from 2300284 --to 47157 --terminal 12.50 --truck 120"]
+mistakes = ["Taking the cheapest way for the way that cement takes; no plant's capacity, price or customers are looked at.", "Reading a cost as a price of cement, or as what a shipper paid; trucks and barges have the rates of grain, and the rail line is the mean of sampled waybills.", "Forgetting the terminal: what one charges is not public, and it is 0 unless --terminal gives it.", "Reading a null cost as free; a way over a lake or the sea has a length and no public rate.", "Reading a county's tons as observed; they are a larger area's total split by people."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: a calculation from read-only public statistics"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-ROUTE-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "plants and ports listed by the command itself"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "TwinWeather"
 name = "twin weather"
 cluster = "twin"

@@ -25,8 +25,8 @@ The website, <https://franken-concrete.com>, runs the real `fconc` command line 
 
 > **Status: usable for simulation and study, and before its first milestone (M0).** What runs today:
 >
-> - **The twin.** Real plants, terminals, markets, weather, prices and permits, each figure with its public source, and
->   what a change in demand or a stopped kiln would have done.
+> - **The twin.** Real plants, terminals, markets, weather, prices and permits, each figure with its public source,
+>   what a change in demand or a stopped kiln would have done, and what it costs to bring cement to any county.
 > - **The gym's first loop.** Ready-mix days with real loads, traffic and weather, played by three dispatchers of our own
 >   or by your program, against a ceiling on what anyone could earn. It is a toy: a good score proves no skill in a real
 >   yard.
@@ -829,6 +829,47 @@ what the country used.
 
 `python3 -I tools/twin/rail_table.py --check` rebuilds the table from the archived waybills, and
 `python3 -I tools/twin/test_rail_table.py` adds the tons up again another way.
+
+## See what it costs to bring cement somewhere
+
+`twin route` works out what it costs to bring a ton of cement from a plant or port to a county: by truck all the way,
+or by train or barge to a terminal and on by truck. It knows 94 plants, 31 ports, 268 terminals and 3,108 counties.
+The ways between them are measured on public maps of roads, tracks and rivers.
+
+```sh
+fconc twin route --from 2300284 --to 47157
+fconc twin route --from 2300284 --to 47157 --terminal 12.50 --truck 120
+fconc twin route --to 48029
+fconc twin route --from 2300284
+fconc twin route
+```
+
+The first line asks for the way from Ste. Genevieve, Missouri, to Memphis. A barge goes 568 km down the Mississippi
+and a truck does the rest, for $12.51 a metric ton. By truck all the way it is $36.21, and by train $36.74. So the
+terminal in Memphis could charge $23.70 before the truck is as cheap. If every county took the cheapest way there is,
+bringing a ton would cost $12.37 on average, and 58,032,963 of 68,312,212 tons at most $20.
+
+- **It is a cost at public rates, and no price of cement.** Trucks and barges have the rates that USDA collects for
+  grain. The line for trains goes through the waybills for cement, scaled to what the railroads themselves reported.
+- **By these rates trucks look too cheap, or trains too dear.** Between regions where cement did go by rail, the train
+  was the cheaper way for only 16% to 20% of the tons. If trucks cost half as much again, it would be for 72% to 92%.
+  Either cement pays more for its trucks than grain does, or the railroads' large customers pay less than the mean.
+  The table cannot tell which, and nothing was changed to fit. `--truck` and `--rail` let you try.
+- **The ways are about as long as the real ones.** Waybills give the miles between two regions. Over the map's they
+  are 1.01 in the middle of 149 pairs, and half of the pairs lie between 0.93 and 1.11.
+- **What a terminal charges is not public.** It is left out unless you give it. At $20 a ton nearly all cement would
+  come by truck alone.
+- **The cheapest way is not the way that cement takes.** What a plant can make, whom it sells to and what it asks are
+  not looked at. If all took the cheapest way, 4,371,977 tons would come by barge and 105,314 by train. In 2023 plants
+  sent their terminals 8,760,000 tons by barge and 15,405,000 by train, by USGS's count.
+- **Long ways by road are left out.** Roads are measured up to 600 km from a plant or port and 240 km from a terminal.
+  Two places farther apart, with no terminal near the county, get an empty answer.
+- **A way over a lake or the sea has a length and no cost.** No public rate was found for one.
+- **A county's tons are a guess.** They are a state's or an area's total, split by people.
+
+`python3 -I tools/twin/route_table.py --check` rebuilds the table from the measured ways.
+`python3 -I tools/twin/test_route_table.py` works its costs out a second time and holds the ways against the rivers'
+own mile marks.
 
 ## See what concrete costs in place
 
@@ -2300,18 +2341,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 495 beads: 494 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 496 beads: 495 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 123 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 124 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 760 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 762 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

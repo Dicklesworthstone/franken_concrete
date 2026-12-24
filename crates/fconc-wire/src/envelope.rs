@@ -58,6 +58,7 @@ impl Envelope {
             VerbOutput::TwinHaul(_) => Some(b"\0fconc-compiled-haul-v1\0"),
             VerbOutput::TwinShock(_) => Some(b"\0fconc-compiled-shock-v1\0"),
             VerbOutput::TwinRail(_) => Some(b"\0fconc-compiled-rail-v1\0"),
+            VerbOutput::TwinRoute(_) => Some(b"\0fconc-compiled-route-v1\0"),
             VerbOutput::TwinReadymix(_) => Some(b"\0fconc-compiled-readymix-v1\0"),
             VerbOutput::MirrorCatalog(_) | VerbOutput::MirrorRights(_) | VerbOutput::MirrorClocks(_) => {
                 Some(b"\0fconc-compiled-sources-v1\0")
@@ -72,8 +73,12 @@ impl Envelope {
             let mut anchored = input.to_vec();
             anchored.extend_from_slice(domain);
             anchored.extend_from_slice(data.encode().as_bytes());
-            let (class, origin, state) = if matches!(output, VerbOutput::TwinHaul(_) | VerbOutput::TwinShock(_)) {
-                // Worked out from public records: a plan that nobody carried out or a change that never came.
+            let (class, origin, state) = if matches!(
+                output,
+                VerbOutput::TwinHaul(_) | VerbOutput::TwinShock(_) | VerbOutput::TwinRoute(_)
+            ) {
+                // Worked out from public records: a plan that nobody carried out, a change that never came, or what
+                // a way would cost at grain's rates for trucks and barges and at the mean of the waybills for trains.
                 (
                     EvidenceClassKind::ModelledUncalibrated,
                     EvidenceOrigin::CounterfactualInference,

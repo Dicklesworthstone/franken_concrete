@@ -300,7 +300,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-118 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-119 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -376,20 +376,21 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-116 | Sites that test the slump of every load, add water once and refuse what is off | BD-110, BD-115 | two programs play such days to the same log, money, tickets and readings; the days keep the rules of GATE-DSP-INVAR-01 and stay below the ceiling; every pour is within the tolerance; the share refused is set beside NRMCA's survey, with how far it depends on the loss curve (§44.29) |
 | BD-117 | What a change in a state's demand or a stopped kiln does to the shipments of USGS's districts, measured on its months since 2004 | BD-112, BD-113 | the table is rebuilt byte for byte from the archived reports; its last year equals another program's reading of the newest workbook; planted effects are found again; the command and the table's builder give the same tons; the errors on years held back are printed (§44.30) |
 | BD-118 | Cement that went by rail between regions, from the railroads' public waybill sample, and the map of who supplies whom tested on it | BD-117 | the table is rebuilt byte for byte from the archived waybills; its tons are added up again another way; made-up samples spread as the printed errors say; tons and revenue stand beside USGS's and the railroads' own; no row gives tons to a plant (§44.31) |
+| BD-119 | What it costs to bring cement from each plant and port to each county by truck, train and barge, on measured ways and at public rates | BD-118 | the table is rebuilt byte for byte from the measured ways, and those from the archived maps; its lines of cost and cheapest ways are worked out a second time; miles stand beside the waybills' and the rivers' mile marks; the command gives the program's answers to the cent; no row says who supplied whom (§44.32) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-118 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-118 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-119 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-119 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-118 in §43. Apart from BD-108…BD-118 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-119 in §43. Apart from BD-108…BD-119 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -1537,6 +1538,42 @@ by rail this shows real flows. `fconc twin rail` prints them for 2021 to 2024.
 - **How it is held.** `tools/twin/rail_table.py` builds `archive/twin/rail.json` from the archived files (TRN-06).
   `test_rail_table.py` rebuilds it, adds the tons up again another way, and draws made-up samples to see that the
   standard error is right. The confidential sample is never asked for.
+
+### 44.32 What it costs to bring cement to a county (BD-119)
+
+The README promises each plant's delivered-cost distance to its markets, and §34.7 names `fconc twin route` for it.
+The command now gives it from public maps and public rates: from 94 plants and 31 ports to 3,108 counties, by truck
+all the way, or by train or barge to one of 268 terminals and on by truck.
+
+- **The ways are measured.** Roads are the quickest legal way for a truck on the Federal Highway Administration's
+  freight network. Tracks are the lines in service of the Federal Railroad Administration's map, whoever owns them.
+  Rivers and the 189 docks where cement is handled come from the Corps of Engineers. A barge has a price only on the
+  connected inland rivers and the Gulf's canal. Of a way over a lake or the sea only the length is known. Roads are
+  measured up to 600 km from a plant or port and 240 km from a terminal, and longer ones are left out.
+- **The rates are public, and most are not cement's.** USDA publishes what trucks and barges charge for grain. The
+  line for trains is fitted to the waybills for cement (§44.31) and scaled to the dollars per ton that the six largest
+  railroads reported. All are of 2024.
+- **The lengths hold up.** Between two regions the waybills' miles are 1.01 times the map's in the median of 149
+  pairs, and half of the pairs lie between 0.93 and 1.11. On the Mississippi and the Ohio 70 ways agree with the
+  rivers' own mile marks within 6 miles and 2%.
+- **The rates do not explain who took the train.** Where cement went by rail from one region to another, the train was
+  the cheaper way for 16% to 20% of the tons, depending on the year. With trucks at 150% of the rate it is 72% to 92%.
+  So cement pays more for its trucks than grain does, or large customers pay the railroads less than the mean. The
+  table cannot tell which, so nothing was tuned, and the command lets the user set each carrier's percentage.
+- **It does not say who supplies whom.** If each county took the cheapest way, 93.4% of the tons would come by truck
+  alone and 0.2% by train. In 2023 plants sent 15.4 Mt to their terminals by train and 8.8 Mt by barge, by USGS's
+  count. Capacity, prices, contracts and who owns a terminal decide the rest, and none of these is in the table. A
+  trial that let the cheapest way take all made a worse map of shipments than distance does, so §44.30 keeps its map.
+- **What a terminal charges is not public.** It is 0 unless the user gives it. The answer says for each way how much a
+  terminal could charge before the truck is as cheap.
+- **Where a plant is.** MSHA's point lies 5 to 36 km from the plant for ten plants. The ways start at the stacks in
+  EPA's inventory of air pollution, which for these ten lie within 600 m of a track. `twin haul`, `twin shock` and the
+  map of §44.31 still start from MSHA's points.
+- **How it is held.** `tools/twin/test_route_table.py` rebuilds the table byte for byte, fits the lines of cost and
+  searches for the cheapest ways a second time, and tries the network code on made-up maps. The command is held to the
+  answers of the Python program (`crates/fconc-cli/tests/twin_route.rs`).
+- **What §34.7 asks for beyond this.** The command there runs a network-flow solver and a mode option, and comes at
+  M2. This one compares ways and moves no tons, so that part stays with M2.
 
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41

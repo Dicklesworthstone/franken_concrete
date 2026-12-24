@@ -1522,6 +1522,33 @@ Board's public waybill sample.
 - `prices` are bills, and railroads may disguise what a contract pays; `checks.railroads` sets dollars a ton beside the
   railroads' own reports. `limitation` says so too, and that no row is the shipment of a plant.
 
+## What it costs to bring cement to a county (BD-119)
+
+`twin route [--from ID] [--to FIPS] [--terminal DOLLARS] [--truck P] [--rail P] [--barge P]` answers from
+`archive/twin/route.json`, compiled in, and emits `FMT-TWIN-ROUTE-OUT-1`. It reads no file. `tools/twin/route_net.py`
+measures the ways and `tools/twin/route_table.py` builds the table.
+
+- The envelope says `ModelledUncalibrated` and `CounterfactualInference`: these are costs of ways that nobody was seen
+  to take, at grain's rates for trucks and barges and at the mean of the waybills for cement by rail. `scope` is
+  `LeastCostNotObserved`. The answer is dated by `last_evidence_us`, and its input hash covers the emitted data.
+- With both ends `ways` has each carrier's cheapest way. With `--to` alone `places` ranks all plants and ports that
+  reach the county. With `--from` alone the answer is `within`, `cheapest_for`, `terminals` and `markets`. With
+  neither it is `nation` and all `places`. The parts that were not asked for are null.
+- `ID` is a plant's MSHA id or a port's, such as `port:Houston, TX`, and `FIPS` has five digits. One that the table
+  does not hold is a usage error (exit 2), as is any other argument.
+- `--terminal` takes 0 to 1000 dollars a metric ton with at most two decimals. The percentages are whole, from 1 to
+  1000. `assumed` repeats them.
+- All costs are whole thousandths of a dollar, rounded half up once per leg, and shown in cents. Of equal ways the
+  truck's comes first, then the train's. Of equal terminals or places the one that the table lists first is taken.
+- Roads are measured up to 600 km from a plant or port and 240 km from a terminal. A carrier that needs a longer one
+  is left out, so `ways` can be empty, with exit 0. `terminal_may_cost` is null where the place has no road to the
+  county.
+- A `ship` crosses a lake or the sea. Its `dollars_per_t` is null, and it is never the cheapest way.
+- `county_tons` is always `ModelBasedDisaggregation` (INV-TWIN-10). No row says what a plant made, shipped or was
+  paid, and `limitation` says why the cheapest way does not tell who supplies whom.
+- `tests/twin_route.rs` holds the command to the answers in `fixtures/twin/route_answers.json`, which `route_table.py
+  --write` works out in another language from the same table.
+
 ## Places where concrete is mixed (BD-114)
 
 `twin readymix [--state XX | --county FIPS]` shows `archive/twin/readymix.json`, compiled in, and emits

@@ -1184,11 +1184,6 @@
 "seed": "BD-072",
 "site": "P5B.md:1113"
 },
-"twin route": {
-"at": "P5B.md:1127",
-"seed": "BD-042",
-"site": "P5B.md:1127"
-},
 "twin scenario": {
 "at": "P3A.md:1248",
 "seed": "BD-042",
