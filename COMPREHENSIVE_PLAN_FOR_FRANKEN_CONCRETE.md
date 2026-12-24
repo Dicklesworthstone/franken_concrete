@@ -11443,8 +11443,9 @@ ADR-LEDGER-04):
   at the tag. Its tree is recorded, not gated for nightly. Must hold: its own process, reading only Cx-free files
   that `fconc-labtests` exports; its binary digest is pinned like a Worker's (P-6).
 - **release** (stable 1.95). `dsr build fconc --dry-run`, then `dsr release fconc <version>`. Each `build_cmd` is
-  the production command with `--profile ship`. Must hold: DSR's recorded command program equals the registered
-  one, and the closure digest equals the production qualification of the same commit.
+  `cargo build --locked --release` for one registered target, with programs of the production roots and no other flag;
+  `check-closure` holds `release/dsr/plan.json` to that. Must hold: DSR's recorded command program equals the
+  registered one, and the closure digest equals the production qualification of the same commit.
 - `xtask check-closure --closure <c> --target T` runs the feature-tree command and compares it with the rows.
 - `cargo check --workspace` and `cargo build --all-targets` are not substitutes: each is qualified as the closure
   its selection actually builds, or not cited.

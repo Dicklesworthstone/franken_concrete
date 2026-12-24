@@ -544,8 +544,9 @@ a ledger marking each old conclusion changed, survived or unsupported, is not bu
 any of these in the production closure (rooted at `fconc-cli`) or in the test closure (the workspace with its dev
 edges): a listed feature in the resolved set, frankenlab, a `rust-version` past the pinned toolchain, or a
 crate-level feature attribute or `RUSTC_BOOTSTRAP` in a reached package. PX-SUB-02 (asupersync as a dev dependency
-with its defaults) and PX-SUB-03 (frankenlab as a dev dependency) each refuse in the gate's test. The release and
-lab closures are not built. `check-all` now writes twenty-one records.
+with its defaults) and PX-SUB-03 (frankenlab as a dev dependency) each refuse in the gate's test. `check-all` then
+wrote twenty-one records. Since 2026-12-24 the check also reads what `dsr` would build for a release. It refuses a
+target, a program or a flag that the checked production closure does not have. The lab closure is not built.
 
 **Forecast test size.** `check-fcst-size` (GATE-FCST-SIZE-01, the M0 leg on simulated lanes) runs
 `tools/week1/forecast_size.py` from seed 1 at both alphas on every `check-all`. Rust recomputes the plan's exact

@@ -2072,16 +2072,47 @@ fn gate_capsule_01_scripts_reproduce_and_planted_drift_is_named() {
 /// 524 in both closures, and two asupersync identities in the production closure fail.
 #[test]
 fn gate_closure_01_stable_closures_and_px_sub_02_03_refuse() {
-    use xtask::closure_gate::{check_stable_closures, metadata_for, nightly_markers, parse_rows};
+    use xtask::closure_gate::{RELEASE_PLAN, add_release_closure, check_stable_closures, metadata_for, nightly_markers, parse_rows};
     const T: &str = "x86_64-unknown-linux-gnu";
     let root = root();
     let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
     let unstable = read("registries/unstable_features.toml");
     let (targets, _) = parse_rows(&read("registries/closure.toml")).unwrap();
     let docs: Vec<(String, String)> = targets.iter().map(|t| (t.clone(), metadata_for(&root, t).unwrap())).collect();
-    let run = check_stable_closures(&unstable, "1.95.0", &docs, |m| nightly_markers(std::path::Path::new(m))).unwrap();
+    let mut run = check_stable_closures(&unstable, "1.95.0", &docs, |m| nightly_markers(std::path::Path::new(m))).unwrap();
+    let plan = read(RELEASE_PLAN);
+    add_release_closure(&mut run, &plan, &docs).unwrap();
     assert!(run.violations.is_empty(), "{:?}", run.violations);
     assert!(run.arith[0].1.contains("production roots: fconc-cli, fconc-sealer, fconc-verify;"), "{:?}", run.arith);
+    assert!(run.arith.last().unwrap().1.starts_with("2 of 2 checked targets are released, each with fconc, fconc-verify;"), "{:?}", run.arith);
+
+    // One change to the plan each, on the Linux target only. A release that builds anything else is named.
+    let linux = "--bin fconc-verify --target x86_64-unknown-linux-gnu";
+    for (from, to, says) in [
+        (linux.to_owned(), format!("{linux} --all-features"), "--all-features is not part of a production build"),
+        (linux.to_owned(), linux.replace("fconc-verify", "xtask"), "xtask is not a program of a production root"),
+        (linux.to_owned(), "--target x86_64-unknown-linux-gnu".to_owned(), "builds fconc, the plan ships fconc, fconc-verify"),
+        (linux.to_owned(), "--bin fconc-verify --target aarch64-apple-darwin".to_owned(), "aarch64-apple-darwin is another target"),
+        (linux.to_owned(), "--bin fconc-verify".to_owned(), "does not say --target"),
+        (format!("cargo build --locked --release --bin fconc {linux}"), format!("cargo build --release --bin fconc {linux}"), "does not say --locked"),
+        (format!("cargo build --locked --release --bin fconc {linux}"), format!("cargo +nightly build --locked --release --bin fconc {linux}"), "does not start with cargo build"),
+        (format!("\"CARGO_BUILD_TARGET\": \"{T}\""), "\"RUSTC_BOOTSTRAP\": \"1\"".to_owned(), "sets RUSTC_BOOTSTRAP"),
+        (format!("\"CARGO_BUILD_TARGET\": \"{T}\""), "\"CARGO_BUILD_TARGET\": \"wasm32-unknown-unknown\"".to_owned(), "sets CARGO_BUILD_TARGET to another target"),
+    ] {
+        assert_eq!(plan.matches(&from).count(), 1, "{from}");
+        let mut changed = xtask::CheckRun::default();
+        add_release_closure(&mut changed, &plan.replace(&from, &to), &docs).unwrap();
+        let got: Vec<(&str, &str)> = changed.violations.iter().map(|v| (v.name, v.detail.as_str())).collect();
+        assert_eq!(got.len(), 1, "{to}: {got:?}");
+        assert!(got[0].0 == "ReleaseBuildsOtherClosure" && got[0].1.contains(T) && got[0].1.contains(says), "{says}: {got:?}");
+    }
+    // A target whose closures nothing checked, and a checked target that no release builds.
+    let mut other = xtask::CheckRun::default();
+    add_release_closure(&mut other, &plan, &docs[..1]).unwrap();
+    assert!(other.violations.len() == 1 && other.violations[0].detail.contains("no closure of this target is checked"), "{:?}", other.violations);
+    let mut fewer = xtask::CheckRun::default();
+    add_release_closure(&mut fewer, r#"{"binaries":[],"targets":[]}"#, &docs).unwrap();
+    assert_eq!(fewer.violations.len(), 2, "{:?}", fewer.violations);
 
     let pkgs: &[(&str, &str, &[&str])] = &[
         ("fconc-cli", "0.1.0", &[]),
@@ -2149,7 +2180,7 @@ fn gate_closure_01_stable_closures_and_px_sub_02_03_refuse() {
     record_pair(
         "GATE-CLOSURE-01",
         "gate-closure-01",
-        &["registries/unstable_features.toml", "registries/closure.toml", "rust-toolchain.toml"],
+        &["registries/unstable_features.toml", "registries/closure.toml", "rust-toolchain.toml", RELEASE_PLAN],
         &run,
         &neg,
     );

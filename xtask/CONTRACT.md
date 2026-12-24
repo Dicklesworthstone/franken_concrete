@@ -8,7 +8,7 @@ it under `dev`, and GATE-SCOPE-01 does not count it. Built so far: `check-scope`
 (GATE-TZ-01), `check-qty` (GATE-QTY-EXACT-01), `check-ot-verbs` and `check-ot-crates` (GATE-OT-01's M0 leg),
 `check-core-closure` (GATE-CORE-01), `check-ticket-limit` (GATE-TICKET-LIMIT-01), `check-atlas-dag` (GATE-ATLAS-DAG-01),
 `check-fa-link` (GATE-FA-02), `check-capsule` (GATE-CAPSULE-01: reproduction + `FMT-CAPSULE-1` conclusion ledger),
-`check-closure` (GATE-CLOSURE-01's production and test legs), `check-spec-exec` (GATE-SPEC-EXEC-01),
+`check-closure` (GATE-CLOSURE-01's production, test and release legs), `check-spec-exec` (GATE-SPEC-EXEC-01),
 `check-ms-dag` (GATE-MS-DAG-01), `check-kill-coherence` (GATE-KILL-COHERENCE-01), `check-numprof`
 (GATE-NUMPROF-01), `check-fq-schema` (GATE-FQ-IFACE-00), `check-sealer-isolation` (GATE-SEAL-01 M0 leg),
 `gen-refusals`, `gen-closure-table` (byte-identical `registries/closure_table.md`, enforced by `check-core-closure`),
@@ -249,7 +249,7 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
     digest is reported, not required, because glibc and Apple libm differ in the last bit of `erf` and `exp`. A
     listed script that is missing fails `ScriptMissing`, a non-zero exit fails `ScriptFailed`, and a different
     digest fails `OutputChanged`. The lint-tools table is not read.
-22. **GATE-CLOSURE-01, production and test legs** (`check-closure`) reads `cargo metadata` for every target in
+22. **GATE-CLOSURE-01, all but the lab leg** (`check-closure`) reads `cargo metadata` for every target in
     `registries/closure.toml`. The production closure is rooted at `fconc-cli` (and `fconc-sealer`,
     `fconc-verify` once they exist) over normal and build edges. The test closure is every workspace member with its
     own dev edges. Any of these in either closure refuses 524:
@@ -259,7 +259,10 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
     - a line that starts a crate-level feature attribute in the package's `src/` or `build.rs`, or
       `RUSTC_BOOTSTRAP` in its `build.rs`.
 
-    Two asupersync identities in a production closure fail `SecondAsupersyncIdentity`.
+    Two asupersync identities in a production closure fail `SecondAsupersyncIdentity`. The release leg reads
+    `release/dsr/plan.json`: each of these targets once, `cargo build --locked --release`, only programs of the
+    production roots, no other flag, and only three harmless environment names. Anything else could resolve what the
+    production closure does not, and fails `ReleaseBuildsOtherClosure`.
 23. **GATE-FCST-SIZE-01, M0 leg on simulated lanes** (`check-fcst-size`) re-runs `tools/week1/forecast_size.py`
     from seed 1 at alpha 1/120 and 1/40 under `python3 -I -S` (FX-INF-NULL-01: 10⁴ null replications in each of
     six regimes). It recomputes K_i, the smallest count whose exact Binomial(10⁴, alpha_i) CDF raised to the sixth

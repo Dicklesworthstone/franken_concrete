@@ -1414,6 +1414,7 @@ fn run() -> Result<i32, String> {
                 let unstable = input(&root, &root.join("registries/unstable_features.toml"))?;
                 let closures = input(&root, &root.join("registries/closure.toml"))?;
                 let toolchain = input(&root, &root.join("rust-toolchain.toml"))?;
+                let release = input(&root, &root.join(xtask::closure_gate::RELEASE_PLAN))?;
                 let (targets, _) = xtask::closure_gate::parse_rows(&String::from_utf8_lossy(&closures.1))
                     .map_err(|e| format!("registries/closure.toml: {e}"))?;
                 let channel = String::from_utf8_lossy(&toolchain.1)
@@ -1424,15 +1425,17 @@ fn run() -> Result<i32, String> {
                 for t in &targets {
                     docs.push((t.clone(), xtask::closure_gate::metadata_for(&root, t)?));
                 }
-                let run = xtask::closure_gate::check_stable_closures(
+                let mut run = xtask::closure_gate::check_stable_closures(
                     &String::from_utf8_lossy(&unstable.1),
                     &channel,
                     &docs,
                     |m| xtask::closure_gate::nightly_markers(std::path::Path::new(m)),
                 )?;
+                xtask::closure_gate::add_release_closure(&mut run, &String::from_utf8_lossy(&release.1), &docs)?;
                 inputs.push(unstable);
                 inputs.push(closures);
                 inputs.push(toolchain);
+                inputs.push(release);
                 run
             }
             ("check-capsule", _) => {

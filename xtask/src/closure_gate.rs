@@ -9,6 +9,7 @@
 //!
 //! GATE-CLOSURE-01 (`check-closure`, [`check_stable_closures`]) reads the same metadata for the production closure
 //! of the shell roots and the test closure of the whole workspace, and refuses an unstable feature in either (524).
+//! [`add_release_closure`] then holds the release's build commands to that production closure.
 
 use fconc_core::gaterec::json::Json;
 
@@ -45,6 +46,8 @@ struct Pkg {
     workspace: bool,
     manifest_path: String,
     rust_version: Option<String>,
+    /// The names of its programs.
+    bins: Vec<String>,
 }
 
 #[derive(Debug)]
@@ -83,6 +86,11 @@ fn ja<'a>(j: &'a Json, k: &str) -> &'a [Json] {
     }
 }
 
+/// Whether a target of `cargo metadata` is of this kind.
+fn is_kind(target: &Json, kind: &str) -> bool {
+    ja(target, "kind").iter().any(|k| matches!(k, Json::Str(s) if s == kind))
+}
+
 /// Parses `cargo metadata --format-version 1` output with its resolve graph.
 ///
 /// # Errors
@@ -101,7 +109,8 @@ pub fn parse_metadata(json: &str) -> Result<Metadata, String> {
             links: js(p, "links").map(str::to_owned),
             manifest_path: js(p, "manifest_path").unwrap_or_default().to_owned(),
             rust_version: js(p, "rust_version").map(str::to_owned),
-            proc_macro: ja(p, "targets").iter().any(|t| ja(t, "kind").iter().any(|k| matches!(k, Json::Str(s) if s == "proc-macro"))),
+            proc_macro: ja(p, "targets").iter().any(|t| is_kind(t, "proc-macro")),
+            bins: ja(p, "targets").iter().filter(|t| is_kind(t, "bin")).filter_map(|t| js(t, "name")).map(str::to_owned).collect(),
             id,
         });
     }
@@ -772,7 +781,7 @@ pub fn check_core_closure_full(
     Ok(run)
 }
 
-// GATE-CLOSURE-01 (plan §30.5, §30.11; ADR-SUB-11; GPR A11): `check-closure`, the M0 production and test legs.
+// GATE-CLOSURE-01 (plan §30.5, §30.11; ADR-SUB-11; GPR A11): `check-closure`, the M0 production, test and release legs.
 
 const UNSTABLE: (&str, &str, i32) = ("FCONC-REF-524", "UnstableFeatureInStableClosure", 8);
 const SECOND_ID: (&str, &str, i32) = ("GATE-CLOSURE-01", "SecondAsupersyncIdentity", 8);
@@ -945,7 +954,102 @@ pub fn check_stable_closures(
     ));
     run.arith.push((
         "not built".to_owned(),
-        "the release closure (DSR) and the lab closure (frankenlab trace replay) are not checked; production and test row equality is GATE-CORE-01's for core crates only; feature attributes behind cfg_attr are not evaluated".to_owned(),
+        "the lab closure (frankenlab trace replay) is not checked; production and test row equality is GATE-CORE-01's for core crates only; feature attributes behind cfg_attr are not evaluated".to_owned(),
     ));
     Ok(run)
+}
+
+const RELEASE: (&str, &str, i32) = ("GATE-CLOSURE-01", "ReleaseBuildsOtherClosure", 8);
+/// What a release builds. `tools/release.py plan` compares this file with `dsr`'s own dry run.
+pub const RELEASE_PLAN: &str = "release/dsr/plan.json";
+/// The only environment a release build may set: nothing here can choose another toolchain, feature or source.
+const RELEASE_ENV: [&str; 3] = ["CARGO_BUILD_TARGET", "CARGO_INCREMENTAL", "MACOSX_DEPLOYMENT_TARGET"];
+
+/// The programs a release command builds, if it is `cargo build --locked --release`, `--bin` and `--target triple`.
+fn release_bins(command: &str, triple: &str) -> Result<Vec<String>, String> {
+    let mut words = command.split_whitespace();
+    if (words.next(), words.next()) != (Some("cargo"), Some("build")) {
+        return Err("does not start with cargo build".to_owned());
+    }
+    let (mut bins, mut said) = (Vec::new(), Vec::new());
+    while let Some(word) = words.next() {
+        match word {
+            "--locked" | "--release" => said.push(word),
+            "--bin" => bins.push(words.next().unwrap_or_default().to_owned()),
+            "--target" => {
+                let to = words.next().unwrap_or_default();
+                if to != triple {
+                    return Err(format!("{to} is another target"));
+                }
+                said.push(word);
+            }
+            other => return Err(format!("{other} is not part of a production build")),
+        }
+    }
+    match ["--locked", "--release", "--target"].iter().find(|w| !said.contains(*w)) {
+        Some(missing) => Err(format!("does not say {missing}")),
+        None => Ok(bins),
+    }
+}
+
+/// GATE-CLOSURE-01's release leg, added to the `run` of [`check_stable_closures`] over the same `metadata`. The plan
+/// (the text of [`RELEASE_PLAN`]) must build every checked target once and no other, with a command that builds only
+/// programs of [`PRODUCTION_ROOTS`] and adds nothing. Then a release resolves only what the production closure of the
+/// same commit resolves, and that closure is already checked.
+///
+/// # Errors
+/// The plan or a metadata document does not parse, or a target lacks its triple or command.
+pub fn add_release_closure(run: &mut CheckRun, plan: &str, metadata: &[(String, String)]) -> Result<(), String> {
+    let plan = Json::parse(plan).map_err(|e| format!("{RELEASE_PLAN}: {e}"))?;
+    let ships: Vec<&str> = ja(&plan, "binaries").iter().filter_map(|b| if let Json::Str(s) = b { Some(s.as_str()) } else { None }).collect();
+    let mut wrong: Vec<String> = Vec::new();
+    let mut released: Vec<&str> = Vec::new();
+    for target in ja(&plan, "targets") {
+        let triple = js(target, "target_triple").ok_or_else(|| format!("{RELEASE_PLAN}: a target without target_triple"))?;
+        let command = js(target, "build_cmd").ok_or_else(|| format!("{RELEASE_PLAN}: {triple} has no build_cmd"))?;
+        if released.contains(&triple) {
+            wrong.push(format!("{triple}: released twice"));
+            continue;
+        }
+        released.push(triple);
+        let Some((_, json)) = metadata.iter().find(|(t, _)| t == triple) else {
+            wrong.push(format!("{triple}: no closure of this target is checked"));
+            continue;
+        };
+        let md = parse_metadata(json)?;
+        let of_a_root = |bin: &str| md.pkgs.iter().any(|p| p.workspace && PRODUCTION_ROOTS.contains(&p.name.as_str()) && p.bins.iter().any(|b| b == bin));
+        match release_bins(command, triple) {
+            Err(why) => wrong.push(format!("{triple}: {why}")),
+            Ok(bins) => match bins.iter().find(|b| !of_a_root(b)) {
+                Some(bin) => wrong.push(format!("{triple}: {bin} is not a program of a production root")),
+                None if bins != ships => wrong.push(format!("{triple}: builds {}, the plan ships {}", bins.join(", "), ships.join(", "))),
+                None => {}
+            },
+        }
+        if let Some(Json::Obj(env)) = target.get("env") {
+            for (name, value) in env {
+                if !RELEASE_ENV.contains(&name.as_str()) {
+                    wrong.push(format!("{triple}: sets {name}"));
+                } else if name == "CARGO_BUILD_TARGET" && !matches!(value, Json::Str(v) if v == triple) {
+                    wrong.push(format!("{triple}: sets {name} to another target"));
+                }
+            }
+        }
+    }
+    for (triple, _) in metadata.iter().filter(|(t, _)| !released.contains(&t.as_str())) {
+        wrong.push(format!("{triple}: checked, but no release builds it"));
+    }
+    let both = metadata.iter().filter(|(t, _)| released.contains(&t.as_str())).count();
+    run.step("Release", format!("{} targets in {RELEASE_PLAN}; {} differ from the production closure", released.len(), wrong.len()));
+    run.arith.push((
+        "release".to_owned(),
+        format!(
+            "{both} of {} checked targets are released, each with {}; {} ways to differ from the production closure; pass rule: 0",
+            metadata.len(),
+            ships.join(", "),
+            wrong.len()
+        ),
+    ));
+    run.violations.extend(wrong.into_iter().map(|w| violation(RELEASE, format!("Release closure ({RELEASE_PLAN}): {w}"))));
+    Ok(())
 }
