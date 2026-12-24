@@ -57,6 +57,7 @@ ELSEWHERE = {
         "127": "the same section's table",
         "135": "python3 -I crates/fconc-world/reference/day.py us late match 1 60",
         "116": "the same command",
+        "130": "the same command",
     },
     "Give the day US-sized orders": {
         "13,717": "the section `Dispatch a simulated ready-mix day`",

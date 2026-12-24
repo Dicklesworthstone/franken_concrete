@@ -19,6 +19,9 @@ two dispatchers are compared on the same days.
 - A `policy::Dispatcher` is asked for actions whenever it could do something, and at least every 5 minutes. It gets a
   `play::Seen`, which has no way to reach an order that has not come in, a later cancellation, a later plant stop, or
   how long a phase will take.
+- `policy::BUILT_IN` lists three dispatchers by name. `nearest` uses the plant nearest the site. `rolling` plans the
+  loads of the next 3 hours on expected times and starts what must start now. `punctual` does so too, but plans first
+  what must start first, expects what is overdue to take longer still, and charges for the chance of being late.
 - Its actions are `Load {truck, order}`, for an idle truck at the plant where it stands, and `Return {truck, plant}`,
   for a truck that is ready to leave a site.
 
@@ -49,13 +52,13 @@ minutes to pour and the US mean is 19.
 Days with late sites and US-sized orders, set against the 118 pours of more than 20 m³ that were measured in Hong Kong
 (R8, section 10). Nothing here was fitted to these pours. `day.py us late match 1 60` prints it:
 
-| | Measured | `nearest` | `rolling` |
-|---|---|---|---|
-| Share of a pour in which the crew has no concrete | 13% | 16% | 19% |
-| Pours where that is under 10% | 57% | 52% | 43% |
-| Time trucks wait and unload, against the pour's length | 127% | 135% | 116% |
-| Pours where that is under 150% | 80% | 67% | 81% |
-| Pours where trucks wait more than 10 minutes on average | 52% | 40% | 23% |
+| | Measured | `nearest` | `rolling` | `punctual` |
+|---|---|---|---|---|
+| Share of a pour in which the crew has no concrete | 13% | 16% | 19% | 13% |
+| Pours where that is under 10% | 57% | 52% | 43% | 51% |
+| Time trucks wait and unload, against the pour's length | 127% | 135% | 116% | 130% |
+| Pours where that is under 150% | 80% | 67% | 81% | 72% |
+| Pours where trucks wait more than 10 minutes on average | 52% | 40% | 23% | 30% |
 
 ## Outputs
 

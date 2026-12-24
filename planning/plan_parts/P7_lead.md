@@ -665,7 +665,7 @@ connects something the plan already promises, or keeps evidence that cannot be c
   - *Conservation*: what was ordered is poured, on its way, or still wanted, at every decision.
   - *Time shift*: moving every clock by the same amount moves every result by that amount.
 - **Every small case, not a sample.** Random days rarely build a deadlock. Also run every scenario with up to 3
-  loads, 2 pours, 2 trucks, one outage and one cancellation on a 5-point time grid: 35,640 days, each under three
+  loads, 2 pours, 2 trucks, one outage and one cancellation on a 5-point time grid: 35,640 days, each under four
   dispatchers and with its ids reversed. The finite engine's deadlock needed only 2 loads, 1 truck and 1 outage, so
   this set contains such a case.
 - **Shrink every failure.** Remove loads, trucks, pours and outages one at a time while the run still fails, and keep
@@ -713,8 +713,9 @@ connects something the plan already promises, or keeps evidence that cannot be c
   ($1,045). The mean US wait of 19 minutes is still not reached, and no US source was found that says why trucks wait.
 - **Seeds.** Seeds below 10,000 are for tuning a policy. The 200 days that a comparison reports start at 10,000 and
   are used for nothing else.
-- **Two policies.** BL-C0 (nearest plant, first come first served: the floor of §27.11) and BL-C3 (the rolling
-  repair controller).
+- **Three policies.** BL-C0 (nearest plant, first come first served: the floor of §27.11), BL-C3 (the rolling
+  repair controller), and since 2026-12-24 `punctual`, which is BL-C3 with a better plan (§44.22). BL-C3 stays the
+  default, because published numbers and registered certificates rest on it.
 - **Three commands.** `fconc gym play` plays one day and prints it whole: every truck, load, time and dollar.
   `fconc gym compare` runs two dispatchers over the same days. `fconc gym env` lets an outside policy play, one JSON
   line per request (`reset`, then `step`) over a pipe.
@@ -1136,14 +1137,34 @@ connects something the plan already promises, or keeps evidence that cannot be c
 - **What that alarm is not.** It sees foresight only in the timing of loads. It covers one session, so somebody who
   starts many sessions can show the best one. It is not a registered `MonitorSpec` and quarantines nothing; that waits
   for hidden days in the sealer's worker (BD-105).
+- **What closes part of the gap.** `rolling` had a fault. It planned the loads in the order in which sites need them,
+  and remembered for each plant only when its bay is free after the last planned load. So a near site's load, planned
+  first, blocked the bay on paper for a far site's load that had to start long before it. That load then left 12 to 55
+  minutes late while trucks stood idle. `punctual` plans the loads in the order in which they must start. It also
+  expects a phase or a plant stop that has lasted longer than usual to last some time more, by the spreads that the
+  day is drawn from, and it charges a load for its expected lateness and not only for being late on average. The rule
+  was chosen on days 1 to 100. On days 101 to 250 it earned $6,276 a day more than `rolling` (standard error $508),
+  $5,437 of it from the order alone. On the 200 reported days, played once after that, it earns $45,203 against
+  $39,252: $5,951 more (95% interval $5,143 to $6,759), worse on 18 days, and 69.2% of the way from `nearest` to the
+  ceiling. The mean bad luck is +5 dollars a day, ± 20, and the alarm stays quiet.
+- **On other days.** On the same 200 days with US-sized orders it earns $45,456 against $38,943, and with late sites
+  as well $42,662 against $37,736. On 60 tuning days with the slump test it earns $5,423 ($861) more. On the 30 days
+  on the real map of §44.28, where trips are half as long and less can go wrong, it is $2,759 ($427) more, $123,341
+  against $120,583. The 118 measured pours of §44.10 were not used here either. Its crews have no concrete for 13% of
+  a pour, as measured. Its trucks wait and unload for 130% of a pour's length (measured 127%), and wait more than 10
+  minutes on 30% of the pours (52%).
+- **What is left.** With every time at its mean, a day of `rolling` in the better order still falls $4,838 short of
+  the ceiling, instead of $8,036 with drawn times (days 1 to 24). So about $3,200 a day is the price of not knowing
+  the times. The ceiling also knows when customers cancel, which is worth about $1,500. The rest is waiting that the
+  ceiling leaves out, or a plan that could still be better.
 - **What does not close the gap.** Tried in Python on days 1 to 60, where `rolling` earns $36,873 and the ceiling is
   $50,378. `rolling` sends a truck 6 minutes ahead of the expected time. Other margins, from none to 30 minutes, or
   growing with the way to the site, gave at most $450 more (standard error $420). Choosing the margin for each day at
   opening, against eight simulated futures, gave $546 (standard error $454). Serving first the sites that are nearly
   done, or already begun, earned $157 to $22,568 a day less. With 90 trucks instead of 35 the gap is still $12,245. An
   idle crew is the largest loss, $5,066 a day, and it grows with the distance: 1.5 minutes a load at sites within 10
-  minutes of a plant, 8 to 10 minutes at those 30 to 50 minutes away. None of this says how much of the gap is luck
-  and how much is a loose ceiling.
+  minutes of a plant, 8 to 10 minutes at those 30 to 50 minutes away. All of these kept the order in which `rolling`
+  plans, and so its fault.
 - **Not known.** How much of the rest any honest dispatcher could earn, and how tight a solved floor is at 35 trucks
   and 113 loads. The crude table gave 337 instead of 511. A loose floor is still true: print it with its interval and
   call it loose.

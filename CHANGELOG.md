@@ -78,6 +78,7 @@ All notable changes to the FrankenConcrete plan and its issue graph.
 | Sites that test each load's slump (BD-116) | 2026-12-23 | — | `--slump-test yes` on `fconc gym play\|loads\|compare\|env`: a site takes only concrete within an inch of the ordered slump, adds water to a stiff load once and refuses what is still off; slump loss and water's effect from published truck-mixer tests | §44.29 |
 | US-sized orders (BD-099) | 2026-12-23 | — | `--orders us` on `fconc gym play\|loads\|compare\|env`: 26 to 45 orders of 29 yd³ in 10-yard trucks, which give the average US load of 2023, instead of one Saudi plant's 10 to 17 orders of 77 yd³. How the sizes spread is assumed | §44.10 |
 | Sites that are ready late (BD-099) | 2026-12-23 | — | `--late-sites yes` on `fconc gym play\|loads\|compare\|env`: a site is ready about 10 minutes after the ordered time, on average. The mean comes from 176 small pours measured in Hong Kong; 118 larger ones test the result, and `day.py match` prints the comparison | §44.10 |
+| A better dispatcher (BD-108) | 2026-12-24 | — | `--dispatcher punctual` on `fconc gym play\|loads`, and `--first`, `--second` on `compare`: the rolling planner, but it plans the loads in the order in which they must leave. On the 200 reported days it earns $45,203 a day against $39,252, and goes 69% of the way from `nearest` to the ceiling instead of 48%. By the Python reference | §44.22 |
 | Public repository | 2026-11-29 | 17,759 lines | README, changelog, `.gitignore`; bead tools made path-independent | [`32c7b76`](https://github.com/Dicklesworthstone/franken_concrete/commit/32c7b769361af9fc6a578ac7dc2e5df600611c11) |
 
 ## 1. Research and scoping (2026-11-27 to 2026-11-28)
@@ -1819,7 +1820,7 @@ there matched no document.
 costs are toy values with sources, and an outside program can dispatch it over a pipe. It earns no receipt until the
 sealer holds hidden seeds. `fconc gym loads` adds the concrete: batch weights, slump, temperature and yield stress of each
 load, from measurements by Washington State, Texas, ACI and NIST. A ceiling says how much any dispatcher could earn at
-most: $53,981 a day on the 200 reported days, where the better of the two built-in ones earns $39,252 (BD-108, begun).
+most: $53,981 a day on the 200 reported days, where the best of the three built-in ones earns $45,203 (BD-108, begun).
 `check-day-ceiling` tests the method behind it on two small days that are solved exactly, with a tighter floor that the
 full day does not have yet. Seeds are public, so `gym env` now ends with an alarm for programs that looked their days up
 first. In the Python version of the rules it caught one that reads every trip within 4 days from each of 41 starting
