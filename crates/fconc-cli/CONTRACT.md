@@ -1483,6 +1483,25 @@ pages (`archive/twin/extract-bids/`), and `xtask check-snap` (GATE-SNAP-01, in p
 - An unknown origin, a state outside the table, a state that is not two capital letters, and any other argument are
   usage errors (exit 2).
 
+## What a change would have done to US cement (BD-117)
+
+`twin shock [--state XX --percent N | --district NAME --kilns N] [--from YYYY-MM] [--months N]` answers from
+`archive/twin/shock.json`, compiled in, and emits `FMT-TWIN-SHOCK-OUT-1`. It reads no file.
+`tools/twin/shock_table.py` builds the table and answers the same questions; `tests/twin_shock.rs` requires equal tons.
+
+- It is a calculation. The envelope's origin is `CounterfactualInference`, never `ObservedPublic`. It is dated by
+  `last_evidence_us`, and its input hash covers the emitted data. `scope` is `ChangeNotObserved`.
+- With `--state`, the `change` of all `origins` adds up to `demand.change` exactly. `N` is a whole percent from -100 to
+  100. An area's change is rounded to whole tons and split among the origins by the largest remainder.
+- With `--district`, only that district is shown. `loss.by_month` has the months of the change and the five after them,
+  which can run past the last month that USGS has reported. `low` and `high` are 1.645 standard errors away from
+  `shipped_less`. `N` is at most the district's number of kilns.
+- `limitation` says that nobody publishes who supplies whom, that the loss is a habit and not the effect of a breakdown,
+  and that who makes up for it is not settled. No field names such a district.
+- Without a change it shows all twelve months, with `demand` and `loss` null. `checks` is in every answer.
+- The months must lie within the twelve of the table. Half a pair of options, both pairs at once, `--from` or `--months`
+  without a change, a state or district that the table does not hold, and any other argument are usage errors (exit 2).
+
 ## Places where concrete is mixed (BD-114)
 
 `twin readymix [--state XX | --county FIPS]` shows `archive/twin/readymix.json`, compiled in, and emits
