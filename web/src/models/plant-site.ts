@@ -37,10 +37,13 @@ vec2 p = vSlab.xz;
 vec4 a = texture2D(sNoise, p * 0.031);
 vec4 b = texture2D(sNoise, p * 0.17 + 0.37);
 vec4 c = texture2D(sNoise, p * 1.3);
+vec4 d = texture2D(sNoise, mat2(0.8, 0.6, -0.6, 0.8) * p * 0.61 + 0.71);
 vec2 bay = floor(p / 4.5);
 float tone = fract(sin(dot(bay, vec2(12.7, 78.2))) * 437.5);
-vec3 col = mix(vec3(0.21, 0.195, 0.165), vec3(0.40, 0.38, 0.335), smoothstep(0.25, 0.8, a.r * 0.65 + b.g * 0.45));
-col *= 0.93 + 0.1 * tone + 0.16 * (c.b - 0.5) + 0.05 * sin(p.x * 420.0) * smoothstep(0.02, 0.005, fwidth(p.x));
+vec3 col = mix(vec3(0.21, 0.195, 0.165), vec3(0.40, 0.38, 0.335), smoothstep(0.28, 0.78, a.r * 0.5 + b.g * 0.34 + d.g * 0.24));
+col *= 0.93 + 0.1 * tone + 0.24 * (c.b - 0.5) + 0.14 * (d.b - 0.5) + 0.05 * sin(p.y * 420.0) * smoothstep(0.02, 0.005, fwidth(p.y));
+// Broomed across the lane. From further off, bristles that stuck together show as streaks a finger wide.
+col *= 1.0 + 0.3 * (texture2D(sNoise, vec2(p.x * 0.07 + tone, p.y * 1.7)).b - 0.5) * smoothstep(0.05, 0.012, fwidth(p.y));
 vec2 edge = abs(fract(p / 4.5) - 0.5) * 4.5;
 float joint = min(2.25 - edge.x, 2.25 - edge.y);
 float px = max(fwidth(p.x), fwidth(p.y));
@@ -56,13 +59,15 @@ col = mix(col, vec3(0.60, 0.585, 0.545) * (0.85 + 0.3 * c.b), splash * 0.85);
 float scale = length((p - vec2(-15.2, 0.0)) * vec2(0.7, 1.0));
 col = mix(col, vec3(0.36, 0.30, 0.215) * (0.75 + 0.5 * c.b), smoothstep(0.35, 0.7, b.b * 0.5 + 0.7 * exp(-scale * scale / 9.0)) * 0.8);
 float pool = 0.62 * exp(-pow((p.y - 16.5) / 3.2, 2.0) - pow((p.x - 0.6) / 4.0, 2.0)) + 0.34 * exp(-pow((load - 2.6) / 1.5, 2.0));
-sWet = smoothstep(0.5, 0.66, pool + a.g * 0.35 + b.r * 0.22);
-col *= mix(1.0, 0.48, sWet);
+// Water stands in the low places. Round it the concrete is damp: dark without a shine, with a ragged edge where it dries.
+float water = pool + a.g * 0.3 + b.r * 0.2 + (d.r - 0.5) * 0.16 + (c.r - 0.5) * 0.07;
+sWet = smoothstep(0.615, 0.66, water);
+col *= mix(1.0, 0.66, smoothstep(0.49, 0.545, water + (c.b - 0.5) * 0.05)) * mix(1.0, 0.74, sWet);
 diffuseColor.rgb = col;`,
       )
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.86 + 0.12 * c.b, 0.16, sWet * sWet);");
   };
-  m.customProgramCacheKey = () => "plant-slab-1";
+  m.customProgramCacheKey = () => "plant-slab-2";
   return m;
 }
 /** The slab, in plan a yard with the lane running on out of it: the lane and the plant's own yard, with the pit left open. */

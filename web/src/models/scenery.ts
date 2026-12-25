@@ -62,6 +62,21 @@ export function tracks(at: XZ, side: number, dots: number, draw: (brush: CanvasR
   picture.anisotropy = 8;
   return { picture, at, side };
 }
+/**
+ * Crushed stone rolled into its own dust, as shades of its color. Wheels have pressed it dark in lanes and left the loose
+ * stones pale between them. The dents between stones come from the picture that also bends their light. `loose` tells how
+ * much of it lies loose. Only the wide patches follow the `bent` ground: bent grain would curl like fur.
+ */
+const STONES = /* glsl */ `
+vec3 stones(vec2 at, vec2 bent, float dents, out float loose) {
+  vec4 broad = texture2D(gNoise, mat2(0.83, 0.56, -0.56, 0.83) * bent * 0.29);
+  vec4 wide = texture2D(gNoise, mat2(0.36, -0.93, 0.93, 0.36) * bent * 0.071);
+  vec4 near = texture2D(gNoise, mat2(0.62, 0.78, -0.78, 0.62) * at * 0.83);
+  vec4 fine = texture2D(gNoise, mat2(0.28, 0.96, -0.96, 0.28) * at * 3.1);
+  // Grain of 1, 4 and 8 cm, so that some of it can be told apart from any distance.
+  loose = smoothstep(0.38, 0.64, 0.26 * broad.g + 0.18 * wide.g + 0.3 * near.a + 0.26 * near.b);
+  return (0.5 + 0.34 * fine.b + 0.44 * near.b + 0.3 * near.a) * mix(0.78, 1.06, smoothstep(0.55, 0.92, dents)) * mix(vec3(0.89, 0.875, 0.85), vec3(1.1, 1.09, 1.07), loose);
+}`;
 const TRODDEN = /* glsl */ `
 {
   vec2 tU = (vGPos.xz - tAt.xy) / tAt.z + 0.5;
@@ -71,7 +86,9 @@ const TRODDEN = /* glsl */ `
   float tDirt = smoothstep(0.3, 0.62, tP.r + tEdge * step(0.02, tP.r));
   float tStone = smoothstep(0.3, 0.62, tP.g + tEdge * step(0.02, tP.g));
   diffuseColor.rgb = mix(diffuseColor.rgb, tEarth * (0.7 + 0.36 * gB.g + 0.24 * tFine.g), tDirt);
-  diffuseColor.rgb = mix(diffuseColor.rgb, tGravel * (0.62 + 0.3 * gB.b + 0.46 * tFine.b), tStone);
+  float tLoose;
+  vec3 tLaid = tGravel * stones(vGPos.xz, vGPos.xz + 1.7 * (gA.gr - 0.5), texture2D(normalMap, vNormalMapUv).z, tLoose);
+  diffuseColor.rgb = mix(diffuseColor.rgb, tLaid, tStone);
   diffuseColor.rgb *= 1.0 - 0.42 * tP.b * (0.6 + 0.8 * gB.r);
   tBump = max(tBump, max(tDirt, tStone));
 }`;
@@ -100,19 +117,12 @@ const STAND = /* glsl */ `
   float sBreak = 0.6 * sS.g + 0.4 * sT.r;
   //WORN
 }`;
-/**
- * Where the grass is worn away: crushed stone rolled into its own dust. Wheels have pressed it dark in lanes and left the
- * loose stones pale between them. The dents between stones come from the picture that also bends their light.
- */
+/** Where the grass is worn away. */
 const ROLLED = /* glsl */ `
 {
   float sWorn = smoothstep(0.35, 0.65, vWorn + (sBreak - 0.5) * 0.5 * step(0.01, vWorn) * step(vWorn, 0.99));
-  vec4 wA = texture2D(gNoise, mat2(0.62, 0.78, -0.78, 0.62) * sW * 0.83);
-  vec4 wB = texture2D(gNoise, mat2(0.28, 0.96, -0.96, 0.28) * sX * 3.1);
-  float wFlat = texture2D(normalMap, vNormalMapUv).z;
-  float wLoose = smoothstep(0.4, 0.66, 0.5 * sS.g + 0.3 * sT.g + 0.2 * wA.r);
-  vec3 wStone = vec3(0.86 + 0.24 * wB.b + 0.2 * wA.g) * mix(0.78, 1.06, smoothstep(0.55, 0.92, wFlat));
-  wStone *= mix(vec3(0.84, 0.82, 0.79), vec3(1.14, 1.13, 1.1), wLoose);
+  float wLoose;
+  vec3 wStone = stones(sX, sW, texture2D(normalMap, vNormalMapUv).z, wLoose);
   diffuseColor.rgb = mix(diffuseColor.rgb, wStone, sWorn);
   tBump = mix(tBump, 0.55 + 0.45 * wLoose, sWorn);
 }`;
@@ -220,6 +230,7 @@ export function land(o: LandOptions = {}): THREE.Mesh {
       s.fragmentShader = s.fragmentShader
         .replace("#include <common>", `#include <common>\nfloat tBump = ${green ? "0.12" : "1.0"};`)
         .replace("#include <normal_fragment_maps>", THREE.ShaderChunk.normal_fragment_maps.replace("mapN.xy *= normalScale;", "mapN.xy *= normalScale * tBump;"));
+      if (worn || t) s.fragmentShader = s.fragmentShader.replace("void main() {", `${STONES}\nvoid main() {`);
       if (green) {
         s.uniforms.sMean = { value: mown().mean };
         const sides = /vec4 gTri\(vec3 p, vec3 n\) \{[^}]*\}/;
