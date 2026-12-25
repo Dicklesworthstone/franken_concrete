@@ -232,7 +232,13 @@ async function morning(browser: Browser, name: string) {
   expect(await count.isVisible(), `${name}: the refusal count went away`);
   // Pointing at a square shows its refusal for as long as the mouse is on it.
   await page.locator("[data-atlas] [data-ref='105']").hover();
-  await page.waitForFunction(() => /pointing at/.test(document.querySelector("[data-refusal-count]")!.textContent!) && /FCONC-REF-105/.test(document.querySelector("[data-refusal-list]")!.textContent!));
+  await page.waitForFunction(() => /pointing at/.test(document.querySelector("[data-refusal-count]")!.textContent!) && /FCONC-REF-105/.test(document.querySelector("[data-refusal-list]")!.textContent!)).catch(async () => {
+    const seen = await page.evaluate(() => {
+      const under = [...document.querySelectorAll<HTMLElement>("[data-ref]:hover")].map((e) => e.dataset.ref).join();
+      return `“${document.querySelector("[data-refusal-count]")!.textContent}” over ${/FCONC-REF-\d+/.exec(document.querySelector("[data-refusal-list]")!.textContent!)?.[0]}, with the mouse on ${under || "no square"}`;
+    });
+    faults.push(`${name}: the mouse was put on square 105, and the page says ${seen}`);
+  });
   await page.mouse.move(2, 450);
   await page.waitForFunction(() => /Six/.test(document.querySelector("[data-refusal-count]")!.textContent!));
   // A square of the atlas shows its refusal.
@@ -719,14 +725,19 @@ async function ways(browser: Browser, name: string) {
     }),
   );
   // A press never moves the page, or its release would come down on something else and the click would be lost.
+  // With its first frame the page has gone to its section. Before that a touch is what takes it there, so the clock won't do.
   const pressed = () =>
     addEventListener("DOMContentLoaded", () =>
-      setTimeout(() => {
-        scrollBy({ top: -300, behavior: "instant" });
-        const was = scrollY;
-        dispatchEvent(new Event("pointerdown"));
-        document.documentElement.dataset.pressed = String(Math.round(scrollY - was));
-      }, 400),
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          setTimeout(() => {
+            scrollBy({ top: -300, behavior: "instant" });
+            const was = scrollY;
+            dispatchEvent(new Event("pointerdown"));
+            document.documentElement.dataset.pressed = String(Math.round(scrollY - was));
+          }, 400),
+        ),
+      ),
     );
   await Promise.all(
     [DESK, PHONE].map(async (size) => {

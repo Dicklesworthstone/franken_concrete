@@ -37,14 +37,19 @@ export const warmStages = () => void thread();
 /**
  * Waits for a scene's first picture. In Safari it reaches the page some time after the word that it was drawn, and perhaps
  * only when somebody looks. Until then the canvas is clear, and without the still picture behind it the stage would be black.
+ *
+ * Looking means reading a dot, and for that the page stands still until the graphics card has done all it was asked: up to
+ * 110 ms in Chrome and 540 ms in Firefox. In those two a canvas takes its new size along with its first picture, so its
+ * width tells the same at no cost.
  */
-async function arrived(canvas: HTMLCanvasElement) {
-  const dot = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
-  for (let i = 0; dot && canvas.width && canvas.height && i < 120; i++) {
+async function arrived(canvas: HTMLCanvasElement, before: number) {
+  const dot = navigator.vendor.startsWith("Apple") && Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+  const there = () => {
+    if (!dot || !canvas.width || !canvas.height) return canvas.width !== before;
     dot.drawImage(canvas, 0, 0, 1, 1, 0, 0, 1, 1);
-    if (dot.getImageData(0, 0, 1, 1).data[3]) return;
-    await new Promise((go) => setTimeout(go, 16));
-  }
+    return dot.getImageData(0, 0, 1, 1).data[3]! > 0;
+  };
+  for (let i = 0; i < 120 && !there(); i++) await new Promise((go) => setTimeout(go, 16));
 }
 
 export interface Opened {
@@ -54,6 +59,7 @@ export interface Opened {
 /** Opens a lab on its stage. Rejects when the lab can't be built, and then the still picture stays. */
 export async function openStage(name: string, stage: HTMLElement, choose: (values: Record<string, unknown>) => void = () => {}, tell: (now: any) => void = () => {}): Promise<Opened> {
   const canvas = stage.querySelector("canvas")!;
+  const unused = canvas.width;
   const tags = stage.querySelector<HTMLElement>("[data-pins]")!;
   const worker = await thread();
   const { port1: port, port2: far } = new MessageChannel();
@@ -105,7 +111,7 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
       if ("spots" in data) put(data.spots);
       else if ("tell" in data) tell(data.tell);
       else if ("labels" in data) relabel(data);
-      else if ("cls" in data && data.cls === "live") void arrived(canvas).then(() => stage.classList.add("live"));
+      else if ("cls" in data && data.cls === "live") void arrived(canvas, unused).then(() => stage.classList.add("live"));
       else if ("cls" in data) stage.classList.toggle(data.cls, data.on);
       else if ("choose" in data) choose(data.choose);
       else if ("cost" in data) stage.dataset.cost = data.cost.join(" ");
