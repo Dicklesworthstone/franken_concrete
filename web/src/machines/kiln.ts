@@ -144,7 +144,7 @@ export default machine<State, Now>({
     }
     if (s.view === "nodules")
       return `${now ? headline(fmt(now.nodules), "nodules in a slice of the bed,<br>each one worked out live") : headline(leans, "is how steep the bed lies<br>as it rolls")}${gauges([
-        ...(now ? [{ name: "The bed leans", value: leans, at: lean / (Math.PI / 3), marks: [KILN.repose / (Math.PI / 3)] }] : []),
+        { name: "The bed leans", value: leans, at: lean / (Math.PI / 3), marks: [KILN.repose / (Math.PI / 3)] },
         ...(now && now.pace < 0.9 ? [{ name: "Slow motion", value: `${now.pace.toFixed(1)}×`, at: now.pace }] : []),
       ])}${facts([["In the kiln", time], ["Bed", `${fmt(tons(bed(s.fill) / 1000))} tons`]])}`;
     if (s.view === "drive")

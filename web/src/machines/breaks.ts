@@ -63,8 +63,8 @@ const psi = (v: number) => `${fmt(v)} psi`;
 /** Lowest and highest strength in the chart of tests. */
 const chart = (fc: number, v: number) => Math.min(1, Math.max(0, (v - fc * 0.6) / fc));
 
-function tests(s: State, now?: Now): string {
-  if (!now) return "";
+/** The chart of the last tests. Its empty frame stands from the start, so that the page below stays where it is. */
+function tests(s: State, now: Pick<Now, "tests"> = { tests: [] }): string {
   const line = (name: string, v: number, text: string) => `<s class="${name}" style="--f:${chart(s.fc, v).toFixed(3)}"><i>${text}</i></s>`;
   const dots = now.tests.map((t) => `<li${t.single === false || t.average === false ? ' class="no"' : ""} style="--f:${chart(s.fc, t.psi).toFixed(3)}"></li>`).join("");
   const low = now.tests.filter((t) => t.single === false).length;

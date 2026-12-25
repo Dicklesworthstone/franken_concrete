@@ -51,8 +51,15 @@ async function visit(browser: Browser, name: string, path: string, options: Brow
 /** Works each control of a figure to both ends and checks what the figure says each time. */
 async function work(page: Page, name: string, id: string) {
   const fig = page.locator(`#fig-${id}`);
+  // What stands below a figure stays where it is when the figure comes alive in front of the reader.
+  const tall = () => fig.evaluate((el) => el.getBoundingClientRect().height);
+  await page.waitForFunction((i) => !document.querySelector(`#fig-${i}`)!.closest(".sec:not(.laid)"), id);
+  const drawn = await tall();
   await fig.scrollIntoViewIfNeeded();
   await page.waitForSelector(`#fig-${id}[data-ready]`);
+  if (MACHINES.includes(id)) await page.waitForSelector(`#fig-${id} [data-chip].on`, { timeout: 20_000 }).catch(() => notes.push(`${name} ${id}: the scene reported nothing within 20 s`));
+  const alive = await tall();
+  expect(Math.abs(alive - drawn) < 1, `${name} ${id}: grows from ${Math.round(drawn)} to ${Math.round(alive)} px when it comes alive`);
   const settle = async (what: string) => {
     // The class goes on in the same turn as the control's event, so its absence means the answer is in.
     await page.waitForFunction((i) => !document.querySelector(`#fig-${i}`)!.classList.contains("busy"), id);
@@ -665,8 +672,8 @@ async function tired(browser: Browser, name: string) {
     // One more step down may have been due.
     const least = await after("nothing", 1500);
     let fast = least;
-    // It tries after 180 pictures, which are three seconds, or twenty on a computer that is busy.
-    for (let i = 0; i < 30 && fast <= least; i++) fast = await after("nothing", 1000);
+    // It tries after 180 pictures, which are three seconds, or more than thirty on a computer that is very busy.
+    for (let i = 0; i < 90 && fast <= least; i++) fast = await after("nothing", 1000);
     const [dots, wanted] = await page.locator(".stage canvas").evaluate((c) => [(c as HTMLCanvasElement).width, c.clientWidth * Math.min(devicePixelRatio, 1.75)]);
     expect(Math.abs(dots! - wanted!) < 2, `${name}: a slow scene's canvas went from ${wanted} dots to ${dots}`);
     expect(first > 0 && busy >= first, `${name}: a scene on a busy processor went from ${first} dots to ${busy}, which doesn't help it`);

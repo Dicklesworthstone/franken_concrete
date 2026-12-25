@@ -40,6 +40,10 @@
   font-size: 0.76rem;
   color: var(--muted);
 }
+/* What the engine found takes one line or two. */
+#fig-breaks .tests p:last-child {
+  min-height: 2lh;
+}
 #fig-breaks .tests .no {
   color: var(--hold);
 }

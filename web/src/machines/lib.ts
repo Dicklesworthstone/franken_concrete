@@ -22,7 +22,7 @@ export interface Gauge {
   name: string;
   /** What it reads now, with its unit. */
   value?: string;
-  /** Where it stands between its ends, 0 to 1, and marks on the way. */
+  /** Where it stands between its ends, 0 to 1, and marks on the way. One that is named but not known yet has an empty bar, which keeps its place. */
   at?: number;
   marks?: number[];
   /** Past its limit. */
@@ -31,7 +31,7 @@ export interface Gauge {
 /** A row of bars, each with a name and a reading. */
 export const gauges = (list: Gauge[]) =>
   `<ul class="gauges">${list
-    .map((g) => `<li${g.bad ? ' class="no"' : ""}><b>${g.name}</b><em>${text(g.value)}</em>${g.at === undefined ? "" : `<div aria-hidden="true"><i style="--f:${Math.min(1, Math.max(0, g.at)).toFixed(3)}"></i>${(g.marks ?? []).map((m) => `<s style="--f:${m.toFixed(3)}"></s>`).join("")}</div>`}</li>`)
+    .map((g) => `<li${g.bad ? ' class="no"' : ""}><b>${g.name}</b><em>${text(g.value)}</em>${!("at" in g) ? "" : `<div aria-hidden="true"><i style="--f:${Math.min(1, Math.max(0, g.at ?? 0)).toFixed(3)}"></i>${(g.marks ?? []).map((m) => `<s style="--f:${m.toFixed(3)}"></s>`).join("")}</div>`}</li>`)
     .join("")}</ul>`;
 /** Pairs of a name and a number, for what does not need a bar. */
 export const facts = (list: [name: string, value: string | undefined][]) => `<dl class="pair">${list.map(([name, value]) => `<div><dt>${name}</dt><dd>${text(value)}</dd></div>`).join("")}</dl>`;

@@ -76,11 +76,11 @@ export default machine<State, Now>({
   },
   view(s, now) {
     if (!now)
-      return headline("720", "ft of truss, in two spans") + facts([
+      return `${headline("720", "ft of truss, in two spans")}${chart({ x: [-SECONDS, 0], y: [0, 0.25], xs: [[-SECONDS, `${SECONDS} s ago`], [0, "now"]], ys: [[0, "0"], [0.25, "0.25 in"]], marks: "", cls: "pen" })}${gauges([{ name: "The hardest-worked bar", at: undefined }])}${facts([
         ["Mixer, loaded", pounds(weigh(s.yards))],
         ["Trusses", "50 ft deep"],
         ["Opened", "1883"],
-      ]);
+      ])}`;
     const { sag, worst, past, hertz, weight } = now;
     const drops = past.map((v) => v / INCH);
     const high = Math.max(0.25, Math.ceil(Math.max(0, ...drops) * 5) / 5);
