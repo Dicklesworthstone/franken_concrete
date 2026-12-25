@@ -238,6 +238,11 @@ async function morning(browser: Browser, name: string) {
   await search.fill("");
   await page.waitForFunction(() => /Six/.test(document.querySelector("[data-refusal-count]")!.textContent!));
   expect(await count.isVisible(), `${name}: the refusal count went away`);
+  // The panel slides up by a square's height as it comes into view, which on a busy computer can still be going on.
+  await page.waitForFunction(() => {
+    const panel = document.querySelector("[data-atlas]")!.closest(".reveal")!;
+    return panel.classList.contains("seen") && !panel.getAnimations().length;
+  });
   // Pointing at a square shows its refusal for as long as the mouse is on it.
   await page.locator("[data-atlas] [data-ref='105']").hover();
   await page.waitForFunction(() => /pointing at/.test(document.querySelector("[data-refusal-count]")!.textContent!) && /FCONC-REF-105/.test(document.querySelector("[data-refusal-list]")!.textContent!)).catch(async () => {
