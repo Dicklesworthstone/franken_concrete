@@ -190,7 +190,7 @@ class Table(unittest.TestCase):
     def test_a_stop_is_as_rare_as_the_record_says(self):
         lasted = [int(n) for n, _ in self.table["lasted"]]
         self.assertEqual(s.stop_of(self.table, 1)["as_long"], str(len(lasted)))
-        # Every stop of a month or more is from the slump.
+        # Every stop of known length that lasted a month or more is from the slump.
         self.assertEqual([s.stop_of(self.table, 720)[k] for k in ("as_long", "slump")], ["6", "6"])
         two_days = s.stop_of(self.table, 48)
         self.assertEqual(int(two_days["as_long"]), sum(int(c["stops"]) for c in self.table["lengths"][5:]))

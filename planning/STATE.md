@@ -28,6 +28,7 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 | What cement really went from where to where? | By rail only: `archive/twin/rail.json`, built by `tools/twin/rail_table.py`; `fconc twin rail` |
 | What does it cost to bring cement to a county? | `archive/twin/route.json`, built by `tools/twin/route_net.py` and `tools/twin/route_table.py`; `fconc twin route` |
 | How do kilns stop and start again, and how many hours do they run? | `archive/twin/stops.json`, built by `tools/twin/stops_table.py`; `fconc twin stops` |
+| How much cement lies in stock, by district and month? | `archive/twin/stock.json`, built by `tools/twin/stock_table.py`; `fconc twin stock` |
 | How do prices, construction and Canada's sales move? | `archive/twin/trends.json`, built by `tools/twin/trends_table.py` |
 | What did air inspectors find at each plant? | `archive/twin/air.json`, built by `tools/twin/air_table.py` |
 | What does concrete cost in place? | `archive/twin/bids.json`, built by `tools/twin/bids_table.py` |

@@ -892,8 +892,9 @@ and 73 lasted two days or more. After about one start in four the kiln stood aga
 - **The longer a kiln stood, the longer it took to come back.** After a stop of an hour or two, Catskill's gas flow was
   at nine tenths of its level 9 hours after the start, in the middle of 43 cases. After two days or more it took 18
   hours. For Glens Falls it was 4 and 20 hours. So a stop costs more than the hours that the kiln stands.
-- **The longest stops came with the slump.** All six that lasted a month or more began in 2009 or 2010, when little
-  cement was sold. `slump` says how many of the stops did.
+- **The longest stops came with the slump.** All six of known length that lasted a month or more began in 2009 or 2010,
+  when little cement was sold. `slump` says how many of the stops did. Glens Falls also stood through nearly all of July
+  2002, where its record opens, and since when is not known.
 - **Two kilns are not the country.** Glens Falls ran 73.7% of the hours of 2010 to 2018, and US stacks with one kiln
   71.9% on average, by their greenhouse gas reports. But its hourly record is of its good months. It ran 87.5% of May
   to September and only 63.7% of the rest of the year, which no hourly record shows.
@@ -904,6 +905,35 @@ and 73 lasted two days or more. After about one start in four the kiln stood aga
 `python3 -I tools/twin/stops_table.py --check` rebuilds the table from the hours in the repository. For both kilns they
 add up to the totals that the plants stated in the same filings. The filings themselves are not in the repository,
 because they name people. `--fetch` gets them from EPA again.
+
+## See how much cement lies in stock
+
+A stopped kiln hurts nobody as long as its district can ship from stock. `twin stock` shows how many days of cement each
+of USGS's 18 districts had at the end of each month from 2005 to 2023. USGS counts stocks once a year. Between two
+counts the program adds the clinker that the kilns made and takes away the cement that was shipped.
+
+```sh
+fconc twin stock
+fconc twin stock --district Michigan
+fconc twin stock --district Kansas --year 2023
+```
+
+- **Cold districts fill up in winter.** In Iowa, Nebraska and South Dakota the stock covers 106.1 days of mean shipments
+  at the end of March and 47.6 at the end of October, in the middle of 19 years. Illinois, Michigan, and Indiana with
+  Ohio rise and fall alike. So there is less to ship from if a kiln stops there in autumn than in spring.
+- **In the other 14 districts no month is named.** The rise and fall does not come back well enough.
+- **The months are worked out, not counted.** If one yearly count is hidden, the months on both sides miss it by 10.3
+  days, and a straight line by 11.7. An error that comes back every year would look like a season too.
+- **`days` is too high where much imported cement is sold.** The stocks include it, and the shipments do not.
+- **It ends with 2023.** Carried on for a year without a new count, the account was 19.4 days off. Assuming that nothing
+  had changed was 15.9 days off.
+- **Low stocks may make a stop cost more, but this does not prove it.** For each ton of clinker lost in six months, a
+  district shipped 0.622 t less if its stock was low for the season, and 0.418 t less if not. The difference changes too
+  much from district to district: its standard error is 0.132.
+- **Two counts are left out.** USGS says that Michigan's for 2022 and 2023 include stocks of no district.
+
+`python3 -I tools/twin/stock_table.py --check` rebuilds the table from the numbers in the repository. The yearbooks
+themselves are not in it, except for the last. `--fetch` gets them from USGS again.
 
 ## See what concrete costs in place
 
@@ -2383,18 +2413,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 497 beads: 496 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 498 beads: 497 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 125 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 126 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 764 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 766 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

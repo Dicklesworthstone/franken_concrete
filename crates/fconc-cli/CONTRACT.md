@@ -1580,6 +1580,25 @@ measures the ways and `tools/twin/route_table.py` builds the table.
 - `tests/twin_stops.rs` holds the command to the answers in `fixtures/twin/stops_answers.json`, which `stops_table.py
   --write` works out in another language from the same table.
 
+## How much cement lies in stock (BD-121)
+
+`twin stock [--district NAME] [--year YYYY]` answers from `archive/twin/stock.json`, compiled in, and emits
+`FMT-TWIN-STOCK-OUT-1`. It reads no file. `tools/twin/stock_table.py` builds the table from USGS's yearbooks and monthly
+reports.
+
+- The envelope says `Derived`, `ObservedPublic` and `Estimated`: the counts at the ends of a year are USGS's, and the
+  months between are worked out. `scope` is `StocksBetweenYearlyCounts`. The answer is dated by `last_evidence_us`, and
+  its input hash covers the emitted data.
+- `districts` holds all 18, or the one that `--district` names. `years` is null without an option. With both options it
+  holds one row.
+- `--district` takes a name exactly as `districts` has it. An unknown name is a usage error (exit 2). So is a year
+  outside the table, or one that `left_out` lists for the district.
+- `lowest` and `highest` are null where the season is not sure. The field explanations in `robot-docs schema` give the
+  rule.
+- No row says what one plant held, and nothing is said about the months after the last count.
+- `tests/twin_stock.rs` holds the command to the answers in `fixtures/twin/stock_answers.json`, which `stock_table.py
+  --write` works out in another language from the same table.
+
 ## Places where concrete is mixed (BD-114)
 
 `twin readymix [--state XX | --county FIPS]` shows `archive/twin/readymix.json`, compiled in, and emits

@@ -2243,6 +2243,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinStock"
+name = "twin stock"
+cluster = "twin"
+summary = "Show how many days of cement and clinker each USGS district had in stock at the end of each month, between the yearly counts."
+input_schema = "FMT-TWIN-STOCK-IN-1"
+output_schema = "FMT-TWIN-STOCK-OUT-1"
+arguments = ["--district NAME (optional; one of the districts that fconc twin stock lists; its years one by one)", "--year YYYY (optional, 2005 to 2023; that year of every district, or of the one named)"]
+examples = ["fconc twin stock", "fconc twin stock --district Michigan", "fconc twin stock --district Michigan --year 2023"]
+mistakes = ["Taking the stock of a month for a count; USGS counts once a year, and the months between are worked out.", "Reading a season into a district without a `lowest` and a `highest`; its months do not rise and fall alike from year to year.", "Taking the stock of a district for that of one plant, or of its own cement alone; it holds imported cement too.", "Reading `days` as the days until cement runs out; it is the stock over the year's mean shipments, and a part of it is clinker that must still be ground.", "Carrying the last count on to today; after a year that was worse than to assume that nothing had changed."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: a calculation from read-only public statistics"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-STOCK-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "districts listed by fconc twin stock"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "TwinWeather"
 name = "twin weather"
 cluster = "twin"

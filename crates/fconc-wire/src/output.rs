@@ -535,6 +535,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "rates", "assumed", "county_tons", "from", "to", "ways",
             "nation", "places", "within", "cheapest_for", "terminals", "markets", "map", "checks", "limitation",
         ],
+        "FMT-TWIN-STOCK-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "ends", "districts", "years", "left_out", "checks",
+            "limitation",
+        ],
         "FMT-TWIN-STOPS-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "kilns", "lengths", "again", "back", "plant", "stop",
             "year", "checks", "limitation",
@@ -1054,6 +1058,17 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("checks", Json::str(
             "The table beside numbers that it was not made from. `rail_miles`: the miles that waybills give between two regions over those of the map. `rail_chosen`: the tons that did go by rail between two regions, the percentage for which the train costs at most so many dollars more than the truck, and the percentage for which it is the cheaper way if trucks cost so many percent. `barge_line`: how far USDA's rates lie from the line, in dollars. `road`: kilometres by road over the straight line. `ways`: the share of each carrier if all took the cheapest way, for several charges at the terminal, and what USGS counted.",
+        )));
+    }
+    if id == "FMT-TWIN-STOCK-OUT-1" {
+        fields.push(("district_fields", Json::str(
+            "`usual` has thirteen rows, one for each of `ends`: the end of the December before and of each month. Each row has the lower quarter, the middle and the upper quarter of the district's `years`, in days of that year's mean shipments. `season` is the part of the squares, in percent, by which the months of a year follow those of the other years better than a straight line between the counts; under zero they mislead. `otherwise` is the most days that the middle of a month moves if clinker counts for no more cement than in the middle of all districts and what is missing goes by shipments. `lowest` and `highest` name the months with the least and the most stock where `season` is at least 50 and where both halves of the years and this other way agree to within a month. Elsewhere they are null.",
+        )));
+        fields.push(("year_fields", Json::str(
+            "`years` is null without --district or --year. `cement` and `clinker` are USGS's counts at the end of the year before and of the year, in metric tons. `cement_per_clinker` is all the cement that the district made over the clinker of its own that it used, so clinker from elsewhere makes it high. `stock` is cement and clinker as tons of cement at each of `ends`: the first and the last are the counts, and those between add the clinker made, take away the cement `shipped`, and share out what is then `unexplained` over the days of the year. `days` is `stock` over the year's mean shipments. Each year has a ratio and shipments of its own, so the same count can differ a little between the end of one year and the start of the next. `left_out` lists the years without an account: a `WithheldMonth`, or a count with `StocksOfNoDistrict` in it.",
+        )));
+        fields.push(("checks", Json::str(
+            "`clinker_twice`: the year's clinker in the yearbook against the sum of the monthly reports, the median difference and the worst years in percent. `cement_per_clinker`: the middle, the lowest and the highest. `unexplained`: its size in percent of the year's shipments, in the median and in the years where it is largest. `totals`: the districts' stocks against USGS's own total. Errors in days of shipments, as `median` and root mean square (`rms`): `hidden`, if a count is left out and the flows, or a straight line, between its neighbors must find it; `ahead`, if the flows run on for a year without a count at the end, or the last count is just repeated; `season`, for all months by the `usual` ones of the other years and by a straight line. `lost_sales`: tons shipped less in six months per ton of clinker lost in them, with `low` stock before, under the usual one of that month, and with `high`, the number of such times, and the difference with its standard error if years or districts are left out in turn.",
         )));
     }
     if id == "FMT-TWIN-STOPS-OUT-1" {

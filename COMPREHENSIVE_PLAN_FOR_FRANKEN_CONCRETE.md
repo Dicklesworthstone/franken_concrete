@@ -15599,7 +15599,7 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-120 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-121 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -15677,20 +15677,21 @@ closes the bead. Sub-beads are created per gate inside each WP when work starts.
 | BD-118 | Cement that went by rail between regions, from the railroads' public waybill sample, and the map of who supplies whom tested on it | BD-117 | the table is rebuilt byte for byte from the archived waybills; its tons are added up again another way; made-up samples spread as the printed errors say; tons and revenue stand beside USGS's and the railroads' own; no row gives tons to a plant (§44.31) |
 | BD-119 | What it costs to bring cement from each plant and port to each county by truck, train and barge, on measured ways and at public rates | BD-118 | the table is rebuilt byte for byte from the measured ways, and those from the archived maps; its lines of cost and cheapest ways are worked out a second time; miles stand beside the waybills' and the rivers' mile marks; the command gives the program's answers to the cent; no row says who supplied whom (§44.32) |
 | BD-120 | How real kilns stop and start again, by the hour, from two plants' filings to EPA, and the hours that every kiln stack ran in a year | BD-102 | the table is rebuilt byte for byte from the hours of the filings; these add up to the totals that the plants stated; Glens Falls stands among the country's kilns by its yearly reports; the command gives the program's answers; no row says why a kiln stopped (§44.33) |
+| BD-121 | How much cement and clinker each USGS district had in stock at the end of each month from 2005 to 2023, between the yearly counts | BD-117 | the table is rebuilt byte for byte from the yearbooks' numbers; the path meets every count; a hidden count, a year without a count and the season are tested against simpler guesses and printed; the command gives the program's answers; no row names a plant (§44.34) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-120 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-120 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-121 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-121 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-120 in §43. Apart from BD-108…BD-120 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-121 in §43. Apart from BD-108…BD-121 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -16943,8 +16944,10 @@ show some of it. `fconc twin stops` answers from both.
   one kiln, on record from April 2003 to October 2010 with a gap of eleven months. Glens Falls had one, on record from
   May to September until 2018. Ravena's stack served two kilns, so its hours serve only as a check.
 - **How often they stop.** 427 stops, of which 128 lasted at most two hours and 73 two days or more. After 26% of the
-  starts the kiln stood again within a day, and after 40% within three. All six stops of a month or more began in 2009
-  or 2010, when little cement was sold.
+  starts the kiln stood again within a day, and after 40% within three. All six stops of known length that lasted
+  a month or more began in 2009 or 2010, when little cement was sold. Glens Falls also stood for the first 731 hours
+  of
+  its record, in July 2002, and since when is not known.
 - **How they come back.** After a stop of an hour or two the gas flow was back at nine tenths of its level 9 hours
   after
   the start at Catskill and 4 at Glens Falls, in the median. After two days or more it was 18 and 20 hours.
@@ -16962,6 +16965,46 @@ show some of it. `fconc twin stops` answers from both.
 - **How it is held.** `tools/twin/test_stops_table.py` rebuilds the table, finds stops and returns that were planted,
   and holds the extract to digits alone, as the filings name people. The command is held to the program's answers
   (`crates/fconc-cli/tests/twin_stops.rs`).
+
+### 44.34 How much cement lies in stock (BD-121)
+
+A stopped kiln hurts nobody as long as its district can ship from stock. The twin knew the stocks of one day, the end
+of
+2023. `fconc twin stock` gives them by district for the end of each month from 2005 to 2023.
+
+- **Counts and flows.** USGS counts cement and clinker in stock at the end of each year (Minerals Yearbook, tables 3
+  and
+  5, 20 editions). Each month it prints the clinker made and the cement shipped by district. The path starts at one
+  count, adds the clinker as cement, takes away the shipments, and meets the next count. What is missing there is
+  spread
+  over the days of the year. It is 2.4% of the year's shipments in the median and 18.7% at most.
+- **Cold districts fill up in winter.** In Iowa, Nebraska and South Dakota the stock covers 106.1 days of mean
+  shipments
+  at the end of March and 47.6 at the end of October, in the median of 19 years. Illinois, Michigan, and Indiana with
+  Ohio rise and fall alike. A low and a high month are named only where three tests agree. The other years must
+  explain
+  half of the squares of a year's months. Both halves of the record must give the same months, or those beside them.
+  So
+  must another way of sharing out what is missing. In 14 districts no month is named.
+- **How far to trust a month.** With one count hidden, the flows on both sides miss it by 10.3 days (root mean
+  square),
+  and a straight line by 11.7. Carried on for a year without a count, the account is 19.4 days off, and the last count
+  repeated 15.9. So the table ends with the last count. No count within a year tests the season.
+- **Low stocks and lost sales.** For each ton of clinker lost in six months a district shipped 0.622 t less if its
+  stock
+  had been low for the season, and 0.418 t less if not. The difference is 0.204, with a standard error of 0.055 if
+  years
+  are left out in turn and 0.132 if districts are. So `twin shock` keeps one rate for all.
+- **What the numbers are not.** Stocks include imported cement and terminals outside the district, and shipments are
+  of
+  the district's own cement. So `days` is too high where much imported cement is sold. The cement per ton of clinker
+  includes cement from imported clinker, which makes it 1.401 in Michigan in 2013.
+- **What a fresh reader found.** A first version counted Michigan's stocks of 2022 and 2023, which by USGS's footnote
+  include stocks of no district. It also named a low and a high month in seven districts, which hung on the year where
+  the record was split. And it set six months of lost clinker against one month of sales. All three are repaired.
+- **How it is held.** `tools/twin/test_stock_table.py` rebuilds the table, follows a made-up year by hand, and finds a
+  hidden count, a season and a cost of low stock that were planted. The command is held to the program's answers
+  (`crates/fconc-cli/tests/twin_stock.rs`).
 
 # APPENDICES
 
