@@ -2606,6 +2606,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "MixChange"
+name = "mix change"
+cluster = "mix"
+summary = "Tell how strong concrete gets in 28 days after its cement, slag, ash or water is changed, starting from one tested mix; how far off that may be, and how much cement a strength needs."
+input_schema = "FMT-MIX-CHANGE-IN-1"
+output_schema = "FMT-MIX-CHANGE-OUT-1"
+arguments = ["--cement LB --water LB (the tested mix, whole pounds in a cubic yard)", "--slag LB, --ash LB (optional; the tested mix; together none, or 10% of cement, slag and ash or more)", "--psi N (1000 to 20000; the tested strength at 28 days, best a mean of several tests)", "--new-cement LB, --new-slag LB, --new-ash LB, --new-water LB (what changes; what is not named stays)", "--ash-class F|C (with ash in either mix; C is refused)", "--need-psi N (optional; 1000 to 20000; the average strength that tests must reach, more than the specified one; also tells the least cement, slag and ash for it)", "none of them for the measured mixes and swaps"]
+examples = ["fconc mix change", "fconc mix change --cement 564 --water 254 --psi 5200 --new-cement 423 --new-ash 141 --ash-class F --need-psi 4500", "fconc mix change --cement 611 --water 275 --psi 5630 --new-water 300"]
+mistakes = ["Planning with `expected_psi` alone; up to two of ten changes ended outside of `eight_of_ten_psi`, and of the US mixes that were made weaker nearly all of those ended below it.", "Changing the brand of cement, the stone, the admixture or the air as well; the rule knows only the amounts.", "Giving --psi from another plant's mix; two laboratories with the same recipe are often a third apart.", "Reading `least_for_low_end` as a mix design; it knows strength only, not whether the concrete can be placed or how long it lasts.", "Taking `early` for a promise; it is one laboratory at 22 °C."]
+refusals = ["190", "320"]
+exits = ["0", "2", "3"]
+release_contract = "None: a calculation from read-only published measurements"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-MIX-CHANGE-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "none; the mixes are given as pounds"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from compiled published measurements"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "MixCompare"
 name = "mix compare"
 cluster = "mix"

@@ -52,6 +52,7 @@ mod yield_audit;
 mod dispatch_plan;
 mod rawmix;
 mod mix;
+mod mix_change;
 mod mix_compare;
 mod mix_risk;
 mod maturity;
@@ -1022,6 +1023,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::RawmixSolve => return rawmix::solve(args),
         Verb::MixSolve => return mix::solve(args),
         Verb::MixCheck => mix::check(args)?,
+        Verb::MixChange => mix_change::change(args)?,
         Verb::MixCompare => mix_compare::compare(args)?,
         Verb::MixMatchRisk => mix_risk::match_risk(args)?,
         Verb::MaturityApplicability => maturity::replay(args)?,

@@ -1135,6 +1135,7 @@ fix_source = "plan:4276"
 [[refusal]]
 code = "FCONC-REF-190"
 crate = "fconc-core"
+forwarded_by = ["fconc-cli"]
 name = "OutsideValidityBox"
 meaning = "card outside its validity box, or equal-mass SCM family swap (P3A); exit 3"
 section = "§18.11"

@@ -136,6 +136,22 @@ captured_at = "2026-12-24T18:44:32Z"
 file = "archive/terms/95b36363371180e096a95adbefad69b0e4043ff58dc1af5b675da29c4fb4daf5/page.html"
 sha256 = "95b36363371180e096a95adbefad69b0e4043ff58dc1af5b675da29c4fb4daf5"
 
+[[terms]]
+id = "CC-BY-4.0"
+publisher = "Creative Commons"
+url = "https://creativecommons.org/licenses/by/4.0/legalcode.en"
+captured_at = "2026-12-25T10:16:43Z"
+file = "archive/terms/d86513515c844d8ce02f00930137a703da585ca5062f6386701dd9fc2a4bdf7e/page.html"
+sha256 = "d86513515c844d8ce02f00930137a703da585ca5062f6386701dd9fc2a4bdf7e"
+
+[[terms]]
+id = "BOXCRETE-MIT"
+publisher = "Meta Platforms, Inc. and affiliates"
+url = "https://github.com/facebookresearch/SustainableConcrete/blob/3f5a4559c7596912f83cd849f76b8a6353badd6d/LICENSE"
+captured_at = "2026-12-25T10:00:11Z"
+file = "archive/terms/da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93/page.html"
+sha256 = "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
+
 [[clause]]
 id = "USC-105"
 terms = "USC-17-105"
@@ -331,6 +347,48 @@ terms = "STB-WAYBILL"
 quote = "A description of the Public Use Waybill, how it is developed, and the file itself can be downloaded using the links at the bottom of this page."
 grants = ["InternalAnalysis", "CacheForReuse"]
 imposes = []
+
+[[clause]]
+id = "CC-BY-LICENCE"
+terms = "CC-BY-4.0"
+quote = "Subject to the terms and conditions of this Public License, the Licensor hereby grants You a worldwide, royalty-free, non-sublicensable, non-exclusive, irrevocable license to exercise the Licensed Rights in the Licensed Material to: reproduce and Share the Licensed Material, in whole or in part; and produce, reproduce, and Share Adapted Material."
+grants = ["InternalAnalysis", "CommercialAnalysis", "Adaptation", "CacheForReuse", "RedistributeSource", "PublishProducedWork"]
+imposes = []
+
+[[clause]]
+id = "CC-BY-DATABASE"
+terms = "CC-BY-4.0"
+quote = "grants You the right to extract, reuse, reproduce, and Share all or a substantial portion of the contents of the database"
+grants = ["RedistributeDatabase", "RedistributeDerivedDatabase"]
+imposes = []
+
+[[clause]]
+id = "CC-BY-CREDIT"
+terms = "CC-BY-4.0"
+quote = "retain the following if it is supplied by the Licensor with the Licensed Material: identification of the creator(s) of the Licensed Material and any others designated to receive attribution, in any reasonable manner requested by the Licensor (including by pseudonym if designated); a copyright notice; a notice that refers to this Public License;"
+grants = []
+imposes = ["Attribution", "KeepNotice"]
+
+[[clause]]
+id = "CC-BY-CHANGES"
+terms = "CC-BY-4.0"
+quote = "indicate if You modified the Licensed Material and retain an indication of any previous modifications"
+grants = []
+imposes = ["KeepNotice"]
+
+[[clause]]
+id = "BOXCRETE-MIT-LICENCE"
+terms = "BOXCRETE-MIT"
+quote = "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software"
+grants = ["InternalAnalysis", "CommercialAnalysis", "Adaptation", "CacheForReuse", "RedistributeSource", "PublishProducedWork", "RedistributeDatabase", "RedistributeDerivedDatabase"]
+imposes = []
+
+[[clause]]
+id = "BOXCRETE-MIT-NOTICE"
+terms = "BOXCRETE-MIT"
+quote = "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software."
+grants = []
+imposes = ["Attribution", "KeepNotice"]
 
 [[source]]
 source_id = "USGS-01"
@@ -1287,6 +1345,66 @@ internal_analysis = "Granted"
 commercial_analysis = "Granted"
 adaptation = "Granted"
 cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "UCI-165"
+family = "CONCRETE-STRENGTH"
+tier = "T2OpenAttribution"
+work_kind = "Database"
+spdx_or_terms = "CC-BY-4.0"
+terms_sha256 = "d86513515c844d8ce02f00930137a703da585ca5062f6386701dd9fc2a4bdf7e"
+clauses = ["CC-BY-LICENCE", "CC-BY-DATABASE", "CC-BY-CREDIT", "CC-BY-CHANGES"]
+is_matdb = false
+obligations = ["Attribution", "KeepNotice"]
+access = "Granted"
+internal_analysis = "GrantedWithObligation"
+commercial_analysis = "GrantedWithObligation"
+adaptation = "GrantedWithObligation"
+cache_for_reuse = "GrantedWithObligation"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "ZENODO-24108549"
+family = "CONCRETE-STRENGTH"
+tier = "T2OpenAttribution"
+work_kind = "Database"
+spdx_or_terms = "CC-BY-4.0"
+terms_sha256 = "d86513515c844d8ce02f00930137a703da585ca5062f6386701dd9fc2a4bdf7e"
+clauses = ["CC-BY-LICENCE", "CC-BY-DATABASE", "CC-BY-CREDIT", "CC-BY-CHANGES"]
+is_matdb = false
+obligations = ["Attribution", "KeepNotice"]
+access = "Granted"
+internal_analysis = "GrantedWithObligation"
+commercial_analysis = "GrantedWithObligation"
+adaptation = "GrantedWithObligation"
+cache_for_reuse = "GrantedWithObligation"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "BOXCRETE"
+family = "CONCRETE-STRENGTH"
+tier = "T2OpenAttribution"
+work_kind = "Database"
+spdx_or_terms = "MIT"
+terms_sha256 = "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
+clauses = ["BOXCRETE-MIT-LICENCE", "BOXCRETE-MIT-NOTICE"]
+is_matdb = false
+obligations = ["Attribution", "KeepNotice"]
+access = "Granted"
+internal_analysis = "GrantedWithObligation"
+commercial_analysis = "GrantedWithObligation"
+adaptation = "GrantedWithObligation"
+cache_for_reuse = "GrantedWithObligation"
 redistribute_source = "GrantedWithObligation"
 publish_produced_work = "GrantedWithObligation"
 redistribute_database = "GrantedWithObligation"

@@ -138,17 +138,17 @@ fn fahrenheit(millionths: i64) -> i64 {
 }
 
 /// n/d to the nearest whole number, for numbers from 0.
-fn nearest(n: i128, d: i128) -> i64 {
+pub(super) fn nearest(n: i128, d: i128) -> i64 {
     small((2 * n + d) / (2 * d))
 }
 
 /// A number of the table without its point: tenths or hundredths.
-fn scaled(value: &Json) -> i64 {
-    text(value).replace('.', "").parse().expect("the compiled pour table holds decimals")
+pub(super) fn scaled(value: &Json) -> i64 {
+    text(value).replace('.', "").parse().expect("a compiled table holds decimals")
 }
 
 /// `n` with so many decimals.
-fn decimal(n: i64, places: u32) -> Json {
+pub(super) fn decimal(n: i64, places: u32) -> Json {
     if places == 0 {
         return whole(n);
     }
@@ -427,7 +427,7 @@ fn peak(curve: &[i64]) -> (i64, usize) {
 }
 
 /// A number with at most so many decimals between two others, in units of the last of them.
-fn between(given: &str, name: &str, places: usize, low: i64, high: i64) -> Result<i64, CliError> {
+pub(super) fn between(given: &str, name: &str, places: usize, low: i64, high: i64) -> Result<i64, CliError> {
     let (sign, size) = given.strip_prefix('-').map_or((1, given), |size| (-1, size));
     let (before, after) = size.split_once('.').unwrap_or((size, ""));
     let digits = !before.is_empty()
@@ -445,7 +445,7 @@ fn between(given: &str, name: &str, places: usize, low: i64, high: i64) -> Resul
 }
 
 /// One of a few words.
-fn word<'a>(opts: &'a Options, name: &str, words: &[&str]) -> Result<&'a str, CliError> {
+pub(super) fn word<'a>(opts: &'a Options, name: &str, words: &[&str]) -> Result<&'a str, CliError> {
     let given = opts.required(name)?;
     if words.contains(&given) {
         return Ok(given);

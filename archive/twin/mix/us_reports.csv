@@ -1,0 +1,63 @@
+report,materials,admixture,mix,mass_in,cement,slag,ash,water,water_ratio,air_percent,strength_in,strength_28d,read_from
+washington-2014,Pinkham gravel,,Pinkham,lb,696,0,0,320,,1.3 1.9 1.4 1.4 1.7,psi,6886 6913 6657 6502 6572,"tables 3-20, 3-22, 5-22 and 5-30; five ways of mixing"
+washington-2014,Pinkham gravel,,20% FA,lb,470,0,118,270,,2.1 1.6 1.0 1.7 2.0,psi,6016 5849 6184 6199 6073,"tables 3-20, 3-22, 5-22 and 5-30; five ways of mixing"
+washington-2014,Pinkham gravel,,30% FA,lb,396,0,170,260,,1.5 1.9 1.6 1.5 1.8,psi,5006 5387 5316 5177 5356,"tables 3-20, 3-22, 5-22 and 5-30; five ways of mixing"
+washington-2014,Pinkham gravel,,20% slag,lb,539,135,0,310,,1.5 1.2 1.1 1.1 1.3,psi,6013 5955 6059 6021 5786,"tables 3-20, 3-22, 5-22 and 5-30; five ways of mixing"
+washington-2014,Pinkham gravel,,40% slag,lb,404,270,0,310,,1.5 1.5 1.5 1.6 1.6,psi,5269 5279 5451 5629 5457,"tables 3-20, 3-22, 5-22 and 5-30; five ways of mixing"
+louisiana-2012,limestone,,100TI,lb,500,0,0,,0.45,4.5,psi,5860,tables 1 and 6
+louisiana-2012,limestone,,80TI-20F,lb,400,0,100,,0.45,5.8,psi,4842,tables 1 and 6
+louisiana-2012,limestone,,50TI-50G100S,lb,250,250,0,,0.45,4.4,psi,6785,tables 1 and 6
+louisiana-2012,limestone,,50TI-50G120S,lb,250,250,0,,0.45,5.1,psi,6956,tables 1 and 6
+louisiana-2012,limestone,,50TI-30G100S-20F,lb,250,150,100,,0.45,3.9,psi,6071,tables 1 and 6
+louisiana-2012,limestone,,40TI-30G100S-30F,lb,200,150,150,,0.45,3.8,psi,5508,tables 1 and 6; table 6 calls it 40TI-30G100S-20F
+louisiana-2012,limestone,,50TI-30G120S-20F,lb,250,150,100,,0.45,3.6,psi,6832,tables 1 and 6
+louisiana-2012,limestone,,40TI-30G120S-30F,lb,200,150,150,,0.45,2.9,psi,6009,tables 1 and 6
+nist-2013,limestone,,PC,kg,335,0,0,134,,,MPa,47,table 3 and figure 11
+nist-2013,limestone,,40F,kg,201,0,91,134,,,MPa,26,table 3 and figure 11
+nist-2013,limestone,,60F,kg,134,0,136,134,,,MPa,12,table 3 and figure 11
+wisconsin-2015,cement L with southern aggregates,M,BB04,kg,280,0,0,,0.42,6.5,MPa,31.7,tables 34 and 37
+wisconsin-2015,cement L with southern aggregates,N,BB09,kg,280,0,0,,0.43,5.0,MPa,33.6,tables 34 and 37
+wisconsin-2015,cement L with southern aggregates,P,BB13,kg,280,0,0,,0.37,7.1,MPa,38.1,tables 34 and 37
+wisconsin-2015,cement L with southern aggregates,M,BB02,kg,140,140,0,,0.42,8.0,MPa,33.3,tables 34 and 37
+wisconsin-2015,cement L with southern aggregates,N,BB08,kg,140,140,0,,0.43,7.1,MPa,35.2,tables 34 and 37
+wisconsin-2015,cement L with southern aggregates,P,BB11,kg,140,140,0,,0.37,4.7,MPa,38.0,tables 34 and 37
+wisconsin-2015,cement L with southern aggregates,M,BB05,kg,195,0,84,,0.42,9.0,MPa,19.1,tables 34 and 37
+wisconsin-2015,cement L with southern aggregates,N,BB03,kg,195,0,84,,0.43,9.5,MPa,18.6,tables 34 and 37
+wisconsin-2015,cement L with southern aggregates,P,BB12,kg,195,0,84,,0.32,6.9,MPa,32.7,tables 34 and 37
+wisconsin-2015,cement H with southern aggregates,M,BB19,kg,280,0,0,,0.37,4.5,MPa,41.7,tables 34 and 37
+wisconsin-2015,cement H with southern aggregates,N,BB18,kg,280,0,0,,0.38,4.0,MPa,43.8,tables 34 and 37
+wisconsin-2015,cement H with southern aggregates,P,BB17,kg,280,0,0,,0.37,8.5,MPa,32.9,tables 34 and 37
+wisconsin-2015,cement S with southern aggregates,M,BB16,kg,280,0,0,,0.42,6.6,MPa,29.9,tables 34 and 37
+wisconsin-2015,cement S with southern aggregates,N,BB15,kg,280,0,0,,0.43,6.6,MPa,28.2,tables 34 and 37
+wisconsin-2015,cement S with southern aggregates,P,BB14,kg,280,0,0,,0.37,6.2,MPa,34.6,tables 34 and 37
+wisconsin-2015,cement L with southern aggregates,M,BB20,kg,250,0,0,,0.45,8.4,MPa,23.4,tables 38 and 41
+wisconsin-2015,cement L with southern aggregates,P,BB21,kg,250,0,0,,0.43,9.4,MPa,26.6,tables 38 and 41
+wisconsin-2015,cement L with southern aggregates,P,BB23,kg,125,125,0,,0.40,5.9,MPa,38.0,tables 38 and 41
+wisconsin-2015,cement L with southern aggregates,P,BB24,kg,175,0,75,,0.41,9.8,MPa,16.9,tables 38 and 41
+wisconsin-2015,cement H with southern aggregates,M,BB29,kg,250,0,0,,0.41,5.0,MPa,30.1,tables 38 and 41
+wisconsin-2015,cement H with southern aggregates,P,BB27,kg,250,0,0,,0.41,8.0,MPa,32.1,tables 38 and 41
+wisconsin-2015,cement S with southern aggregates,M,BB28,kg,250,0,0,,0.42,7.4,MPa,31.2,tables 38 and 41
+wisconsin-2015,cement S with southern aggregates,P,BB26,kg,250,0,0,,0.41,9.9,MPa,25.1,tables 38 and 41
+wisconsin-2015,cement L with northern aggregates,M,B14,kg,280,0,0,,0.45,4.0,MPa,34.9,tables 42 and 44
+wisconsin-2015,cement L with northern aggregates,N,B13,kg,280,0,0,,0.45,4.4,MPa,39.6,tables 42 and 44
+wisconsin-2015,cement L with northern aggregates,P,B12,kg,280,0,0,,0.40,7.0,MPa,39.2,tables 42 and 44
+wisconsin-2015,cement L with northern aggregates,M,B23,kg,140,140,0,,0.45,4.1,MPa,38.0,tables 42 and 44
+wisconsin-2015,cement L with northern aggregates,N,B22,kg,140,140,0,,0.45,4.0,MPa,40.2,tables 42 and 44
+wisconsin-2015,cement L with northern aggregates,P,B18,kg,140,140,0,,0.40,6.1,MPa,29.7,tables 42 and 44
+wisconsin-2015,cement L with northern aggregates,M,B20,kg,195,0,84,,0.45,8.0,MPa,18.7,tables 42 and 44
+wisconsin-2015,cement L with northern aggregates,N,B21,kg,195,0,84,,0.45,4.3,MPa,25.3,tables 42 and 44
+wisconsin-2015,cement L with northern aggregates,P,B19,kg,195,0,84,,0.35,5.4,MPa,40.4,tables 42 and 44
+wisconsin-2015,cement H with northern aggregates,M,B3,kg,280,0,0,,0.40,7.6,MPa,32.7,tables 42 and 44
+wisconsin-2015,cement H with northern aggregates,N,B2,kg,280,0,0,,0.40,5.0,MPa,37.4,tables 42 and 44
+wisconsin-2015,cement H with northern aggregates,P,B1,kg,280,0,0,,0.40,5.2,MPa,35.6,tables 42 and 44
+wisconsin-2015,cement S with northern aggregates,M,B6,kg,280,0,0,,0.45,8.1,MPa,33.0,tables 42 and 44
+wisconsin-2015,cement S with northern aggregates,N,B5,kg,280,0,0,,0.45,7.0,MPa,30.5,tables 42 and 44
+wisconsin-2015,cement S with northern aggregates,P,B4,kg,280,0,0,,0.40,5.6,MPa,37.4,tables 42 and 44
+wisconsin-2015,cement L with northern aggregates,M,B27,kg,250,0,0,,0.500,5.6,MPa,28.6,tables 45 and 47
+wisconsin-2015,cement L with northern aggregates,P,B28,kg,250,0,0,,0.475,8.2,MPa,26.4,tables 45 and 47
+wisconsin-2015,cement L with northern aggregates,P,B26,kg,125,125,0,,0.450,7.6,MPa,25.5,tables 45 and 47
+wisconsin-2015,cement L with northern aggregates,P,B24,kg,175,0,75,,0.450,6.1,MPa,19.9,tables 45 and 47
+wisconsin-2015,cement H with northern aggregates,M,B10,kg,250,0,0,,0.475,8.5,MPa,21.7,tables 45 and 47
+wisconsin-2015,cement H with northern aggregates,P,B9,kg,250,0,0,,0.450,6.6,MPa,30.6,tables 45 and 47
+wisconsin-2015,cement S with northern aggregates,M,B8,kg,250,0,0,,0.475,6.6,MPa,30.0,tables 45 and 47
+wisconsin-2015,cement S with northern aggregates,P,B7,kg,250,0,0,,0.475,6.6,MPa,27.1,tables 45 and 47

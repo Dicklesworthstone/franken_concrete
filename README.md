@@ -1186,6 +1186,43 @@ Iowa. With `--section` the answer also holds the temperatures all over the cross
 `python3 -I tools/twin/pour_table.py --check` rebuilds the table from the numbers in the repository, in about a minute.
 `tools/twin/pour_extract.py` reads the measured curves out of the drawings in two of the six reports.
 
+## Tell how strong a changed mix gets
+
+Fly ash and slag are used to save cement, and extra water makes concrete easier to place. All of them change how strong
+it is after 28 days. `mix change` starts from one mix that was tested. It tells how strong a changed one gets, how far
+off that may be, and how much cement a needed strength takes.
+
+```sh
+fconc mix change
+fconc mix change --cement 564 --water 254 --psi 5200 \
+  --new-cement 423 --new-ash 141 --ash-class F --need-psi 4500
+fconc mix change --cement 611 --water 275 --psi 5630 --new-water 300
+```
+
+The first command lists the measured mixes and swaps. The second puts Class F ash in place of a quarter of the cement,
+all in pounds for a cubic yard. The tested 5,200 psi would fall to 4,190, and about eight of ten such changes end
+between 3,230 and 5,430. For 4,500 psi this blend would need 599 pounds of cement and ash, 449 of them cement. The third
+adds 25 pounds of water to a mix without ash or slag, and 5,630 psi become 5,070.
+
+- **A recipe alone tells little.** Two laboratories with the same recipe are often a third apart. A strength told from
+  the recipe with nothing tested is off by 25.0%, and by 29.5% if ACI's table of strength by water ratio tells it. So
+  the command asks for a tested mix. All these errors are root mean squares.
+- **It was judged on tests that it had not seen.** It was fitted on 419 mixes published by I-C. Yeh and 187 from other
+  studies. Told without the study in question, the changes inside a study are off by 15.7%. ACI's table is off by 24.2%,
+  and saying that nothing changes by 26.5%. For 43 concretes made in Illinois the three are 14.0, 28.3 and 31.2%.
+- **Ash in place of cement alone** was tested by four US laboratories. In 12 swaps the rule is off by 14.5% and ACI's
+  table by 34.5%. In most of these swaps the air, the water or the pounds changed as well; `swaps` shows it.
+- **Expect less rather than more.** The Illinois mixes that were made weaker lost 7.7% more than the rule told, in the
+  mean. 14% of them ended below the range and 1% above it.
+- **It refuses what nobody can tell.** Laboratories that put slag in place of cement alone, and changed nothing else,
+  found from 24.2% less strength to 18.7% more. That swap is refused. So are Class C ash, more than 31% of ash in place
+  of cement alone, and mixes unlike the tested ones.
+- **It is no mix design.** It knows the strength at 28 days, and nothing about placing, frost, salt or shrinkage. Trial
+  batches or field records qualify a mix.
+
+`python3 -I tools/twin/mix_table.py --check` rebuilds the table in seconds from the four files in `archive/twin/mix/`.
+`NOTICE.md` there names their authors and licences.
+
 ## Compare a real kiln and real columns with physics
 
 [`workers/fsim/`](workers/fsim/) holds the twin's heat physics. Its results travel as files: nothing in the main
@@ -2432,7 +2469,7 @@ cache limits, credentials and contractual restrictions are checked in their appl
 An ODbL derived-database obligation is distinguished from produced-work publication.
 Tenant and CBI confidentiality remain separate from licence permissions.
 
-`registries/sources.toml` holds the real rights of the 45 sources this project uses. Each publisher's terms page is
+`registries/sources.toml` holds the real rights of the 51 sources this project uses. Each publisher's terms page is
 stored under `archive/terms/`, and every right beyond access cites a sentence quoted from one of those pages. Two
 findings from reading them: EIA puts all its data in the public domain, and Statistics Canada's licence forbids linking
 its data to identify a business. `cargo run -p xtask -- check-rights-ev` hashes the pages, finds each quote in its page
@@ -2580,18 +2617,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 503 beads: 502 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 504 beads: 503 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 131 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 132 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 782 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 784 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

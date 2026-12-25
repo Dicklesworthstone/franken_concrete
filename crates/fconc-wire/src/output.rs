@@ -551,6 +551,10 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "reports", "rule", "spread", "tested", "told", "pours",
             "checks", "limitation",
         ],
+        "FMT-MIX-CHANGE-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "reports", "rule", "width", "aci", "tested", "early",
+            "told", "swaps", "mixes", "checks", "limitation",
+        ],
         "FMT-TWIN-ENERGY-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "fuels", "stone_t_co2_per_t", "kilns", "power", "carbon",
             "swapped", "at_odds", "checks", "limitation",
@@ -1149,6 +1153,35 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("checks", Json::str(
             "Errors are told minus measured: `off` in the mean, `rms` their usual size, for the 36 pours in Iowa and the 23 others whose peak is known. `fits`: the numbers that fit each group and all pours best, with the errors of the peak in °F and of its hour; two hours count as much as one degree. `rules`: each way to tell the peak; `told_in_full` is `told` with the analyses of the pour's own cement and ash, its soil and its wind. `hour`: by how many hours the command misses the time of the peak, in the median and at most. `limit`: of the pours that went over 160 °F how many each way would have `let_pass`, and of the others how many it would have `held_back`. `difference`: the largest difference in °F between the middle and 3 inches behind the side in Iowa, measured and worked out; `rms_if_always_the_mean` is the error of whoever always says the mean. `left_out`: measured pours of the same reports that are not in the list, with the reason. `near`: other numbers (heat, speed, blanket) that fit nearly as well, and from where to where the peaks then go for the five questions in fixtures/twin/pour_answers.json.",
+        )));
+    }
+    if id == "FMT-MIX-CHANGE-OUT-1" {
+        fields.push(("rule", Json::str(
+            "ln(strength at 28 days) falls by `water` for each pound of water over a pound of what counts as cement. A pound of slag counts as `slag_percent` of a pound of cement, a pound of Class F ash as `ash_percent`. Only the change from the tested mix to the new one is worked out this way.",
+        )));
+        fields.push(("width", Json::str(
+            "Half the width of `eight_of_ten_psi` in ln(strength): `blends` between two mixes with slag or ash, `cement_alone` where one mix or both have neither, but never less than `of_change` times the change that is told. It stays that wide for a small change, because even nearly equal mixes of one laboratory often came out a tenth apart. Each number is the smallest that holds eight of ten tested changes: `blends` in every kind of change in `checks.by_change` in the studies, `of_change` in the large ones, `cement_alone` in the ash swaps and between Wisconsin's mixes of cement alone, whose air and admixtures differ too. The numbers were then set against the 43 `mixes`: seven of ten had to lie inside for each kind, and `blends` was widened a little for that.",
+        )));
+        fields.push(("aci", Json::str(
+            "Strength at 28 days by water ratio for concrete without entrained air, from the table in ACI 211.1; between its rows, and beyond them, ln(strength) goes in a straight line.",
+        )));
+        fields.push(("tested", Json::str(
+            "The least and the most of each input among the measured mixes, rounded outward; what lies outside is refused with FCONC-REF-190. `cementitious_lb` is cement, slag and ash in a cubic yard, `water_ratio` the water for a pound of it, and the percents are shares of it; these five are for blends. Mixes of cement alone have their own two rows. `ash_percent_from_cement_alone` is the share of ash if the other mix is cement alone. The last two rows are how much the water ratio changed, between two mixes of cement alone and in every other tested change.",
+        )));
+        fields.push(("early", Json::str(
+            "How much of its strength at 28 days a blend had after 3, 5 and 14 days at 22 °C, in percent: the least, the middle and the most of so many `mixes` with slag of one laboratory, by the share of cement.",
+        )));
+        fields.push(("told", Json::str(
+            "Null without options. `tested` and `new` are the two mixes in pounds for a cubic yard. `by` is `rule`, or `aci_table` where both are cement alone. `expected_psi` is the tested strength times the change that this tells, `eight_of_ten_psi` the two ends between which about eight of ten tested changes ended or more, and `change_percent` the change. `aci_table_psi` is the same change by ACI's table, which knows only the water ratio. `cement_change_lb` is the cement added, or saved if below zero. `early` is the row for the new mix's share of cement, null without slag. `need` is null without --need-psi. In it `least_for_expected` and `least_for_low_end` are the fewest pounds of cement, slag and ash, with the new mix's water and shares, for which `expected_psi` or the low end reaches the strength, null if none in the tested range does. `is_fewest_tried` is true where that is the lower end of the tested range, so that still less might do.",
+        )));
+        fields.push(("swaps", Json::str(
+            "Null with options. Cement alone beside a blend of the same materials in US reports: `measured_percent` is how much stronger or weaker the blend was at 28 days, `told_percent` what the rule says. Often more than the blend changed: `cementitious_change_percent` in its pounds, the two water ratios, and `air_points` in its air (null if not printed). `alike` is true where the pounds stayed within 2%, the water ratio within 0.01 and the air within 1.5 points. The command refuses those with slag, and those with more ash than `tested` has.",
+        )));
+        fields.push(("mixes", Json::str(
+            "Null with options. The 43 mixes of one laboratory in Illinois that judge the rule, in pounds for a cubic yard, with their strengths after 3, 5, 14 and 28 days (`psi`). No number of the rule was fitted on them, but its form was chosen after a look at them.",
+        )));
+        fields.push(("checks", Json::str(
+            "Errors are ln(told/measured) times 100, about percent: the root of their mean square, where every study counts the same. `rule` is the rule; `aci` ACI's table for the same change; `water_ratio` the rule without weights for slag and ash, which has `water_ratio_alone` for its `water`; `none` that nothing changes. `pairs` is how many pairs of mixes were compared, `of` in how many studies or groups. `in_range` is how many percent of the changes ended inside of `eight_of_ten_psi`; in `studies`, `cement_to_ash` and `cement_alone` the range was fitted on these same changes. `direction` is how often the rule had the sign right where it told a tenth or more, `mean` the mean error, above 0 where the answer is too strong. `weaker` has the changes that were told as 5% weaker or more: their mean error, and how many percent ended `below` the low end and `above` the high end. `fitted_on`: how many mixes the numbers were fitted on, what was left out and why, the numbers that Yeh's tests alone and the studies alone give, and the range that the studies and that the 43 `mixes` ask for. `studies`: changes inside studies, told by numbers that were fitted without that study. `boxcrete`: between the 43 `mixes`. `by_change`: where mainly one thing changes, and in `large` where the rule tells more than a third less or half more. `cement_to_ash`, `cement_to_slag`, `cement_to_both`: the `swaps`, of which the first leaves out the one with half ash; `least_percent` and `most_percent` are measured, in the so many swaps that are `alike`. `cement_alone`: between mixes without slag and ash in Wisconsin, and `cement_alone_yeh` in Yeh's tests; here `in_range` and `weaker` are ACI's table's. `recipe_alone`: a strength told from a recipe with nothing tested, by a rule fitted on Yeh's tests and by ACI's table; `between` is how far studies lie apart, and `within` how far off the rule is inside one.",
         )));
     }
     if id == "FMT-TWIN-ENERGY-OUT-1" {

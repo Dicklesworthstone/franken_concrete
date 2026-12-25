@@ -1705,6 +1705,24 @@ cements, curves and weather in `archive/twin/pour/`.
 - `tests/twin_pour.rs` holds the command to the answers in `fixtures/twin/pour_answers.json`, which
   `pour_table.py --write` works out in another language from the same table.
 
+## How strong a changed mix gets (BD-127)
+
+`mix change` answers from `archive/twin/mix.json`, compiled in, and emits `FMT-MIX-CHANGE-OUT-1`. It opens no file.
+`tools/twin/mix_table.py` builds the table from the measurements in `archive/twin/mix/`.
+
+- Without options it lists the measured mixes and swaps, and the envelope says `Derived` from `ObservedPublic`. With
+  options it answers about one change, and the envelope says `CounterfactualInference`: nobody has tested the new mix.
+- `--cement`, `--water` and `--psi` of the tested mix are required, and something has to change or be needed. What is
+  not named stays as it was. Pounds are whole. `--ash-class` goes with ash in either mix. Anything else is a usage error
+  (exit 2).
+- `FCONC-REF-190` (exit 3) refuses a mix or a change of the water ratio outside of `tested`, Class C ash, slag against
+  cement alone, and more ash against cement alone than two US reports tested. `fconc-core` owns the code.
+- The answer is worked out in whole numbers (`i128`), so every machine finds the same ten psi.
+- `by` tells whether the fitted rule or ACI's table answered. `eight_of_ten_psi`, `aci_table_psi`, `limitation` and
+  `checks` are always there. The command never says that a mix is good enough.
+- `tests/mix_change.rs` holds the command to the answers in `fixtures/twin/mix_answers.json`, which
+  `mix_table.py --write` works out in another language from the same table.
+
 ## Places where concrete is mixed (BD-114)
 
 `twin readymix [--state XX | --county FIPS]` shows `archive/twin/readymix.json`, compiled in, and emits

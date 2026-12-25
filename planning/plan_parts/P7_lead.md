@@ -300,7 +300,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-126 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-127 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -384,20 +384,21 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-124 | Which districts of kilns and which ports would send less or more if demand changed for years | BD-117, BD-119, BD-122 | the table is rebuilt byte for byte from the numbers of the yearbooks; the rule is judged on years that it was not fitted on and set against rules that know no places; numbers that were planted are found; what the years do not bear out is refused or named; the command gives the program's answers; no row names a plant (§44.37) |
 | BD-125 | Two years of the country's cement run month by month from what each area wants | BD-117, BD-121, BD-124 | the table is rebuilt byte for byte from the monthly reports; the numbers are judged on years that they were not fitted on and set against rules that know no places; numbers that were planted are found; a replay of a judged year never uses its own half's numbers; what a run cannot say is named; the command gives the program's answers; no row names a plant (§44.38) |
 | BD-126 | How hot a thick pour gets inside, and how warm its concrete may be when placed | BD-112 | every measured pour names its report and page; the table is rebuilt byte for byte from the archived numbers; each group of pours is judged by numbers fitted on the other and set against the published equations and the trade's quick rule; the margin holds in each group by itself; what the rule cannot say is named; the command gives the program's answers (§44.39) |
+| BD-127 | How strong a concrete gets after its mix is changed, and how much cement a strength needs | BD-112 | every measurement names its author, licence and digest; the table is rebuilt byte for byte from the archived files; the rule is judged on studies left out of the fit, on 43 US concretes and on the swaps of four US reports, and set against ACI's table and "no change"; swaps that it cannot tell are refused; the range holds for each kind of change; the command gives the program's answers (§44.40) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-126 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-126 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-127 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-127 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-126 in §43. Apart from BD-108…BD-126 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-127 in §43. Apart from BD-108…BD-127 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -1864,6 +1865,59 @@ anybody knows how hot it gets. `fconc twin pour` answers that for a footing, a c
 - **How it is held.** `tools/twin/test_pour_table.py` compares cells with the reports, sets the solver against sums
   with exact answers, halves its cells for every pour, works out every error again and rebuilds the table. The command
   is held to the program's answers (`crates/fconc-cli/tests/twin_pour.rs`).
+
+### 44.40 How strong a changed mix gets (BD-127)
+
+The twin knows what cement costs, where it is made and what CO2 it carries. The lever that a concrete plant has is the
+mix: less cement, more slag or ash, less water. What that does to the strength was missing. `fconc mix change` answers
+it for the strength at 28 days, from one mix that was tested.
+
+- **Four sets of measurements.** The rule is fitted on 419 laboratory mixes that I-C. Yeh published and on 187 from 41
+  other studies in a collection by M. Ünverdi (both CC BY 4.0). 43 concretes from Illinois (BOxCrete, MIT licence) and
+  62 mixes typed from reports of Washington, Louisiana, Wisconsin and NIST judge it. `archive/twin/mix/NOTICE.md` names
+  the authors.
+- **The rule.** ln(strength) falls by 2.30 for each pound of water over a pound of what counts as cement. A pound of
+  slag counts as 80% of a pound of cement and a pound of Class F ash as 31%. The three numbers belong together. Yeh's
+  tests alone give 2.39, 76% and 33%, the other studies alone 1.89, 83% and 22%.
+- **Judged on what it had not seen.** Errors are root mean squares in percent. Inside studies that were left out of the
+  fit the rule is off by 15.7, ACI's table of strength by water ratio by 24.2, and "no change" by 26.5. For the 43
+  concretes from Illinois it is 14.0, 28.3 and 31.2, and for 12 swaps from cement alone to ash in the US reports 14.5,
+  34.5 and 39.1.
+- **What other sources answer, or nobody.** Between two mixes of cement alone ACI's table was nearer than the rule in
+  both sets that have such pairs (17.2 against 17.4 in Wisconsin, 7.1 against 8.6 in Yeh's tests), so it answers
+  there. Slag in place of cement alone is refused: the rule lost to "no change" (20.2 against 16.6), and laboratories
+  that changed nothing else found from 24.2% less strength to 18.7% more. Refused as well are Class C ash, more than
+  31% of ash against cement alone, blends with less than 10% of slag and ash (with 5% the rule lost to ACI's table,
+  15.6 against 4.2), amounts beyond the tested ones, and larger changes of the water ratio than any that was judged
+  (0.22; 0.57 between two mixes of cement alone).
+- **The range.** Half its width in ln(strength) is 0.20 between two blends and 0.26 where one mix is cement alone, but
+  never less than 0.63 of the change that is told. These are the smallest numbers for which eight of ten left-out
+  changes lie inside, in every kind of change by itself. In the 43 concretes from Illinois 87% lie inside, and 73% of
+  the large changes. The range stays that wide for a small change, because nearly equal mixes of one laboratory often
+  came out a tenth apart.
+- **What it cannot say.** For more or less slag and nothing else the rule was no better than ACI's table (13.5 against
+  11.7 in the studies, 12.5 against 14.1 in Illinois). US mixes that were made weaker lost more than was told, by 8 to
+  12% in the mean. Most swaps in the US reports changed air, water or pounds too; only two swaps to ash and six to slag
+  did not. The strength before 28 days comes from one laboratory at 22 °C.
+- **What was dropped.** The first plan was to tell the strength from the recipe alone, and at every age. The rules for
+  accepting that were written down before any strength was looked at, and it failed them: on studies it had not seen it
+  was no better than ACI's table, and its growth with age lost to ACI's old curve. So the question became the change
+  from a tested mix, at 28 days.
+- **Choices made after a look.** Three numbers instead of six, after both were seen on the left-out studies and on the
+  concretes from Illinois. ACI's table for cement alone, after its errors were known. The form of the range, after a
+  simpler one had to be so wide that 95 of 100 lay inside. So the concretes from Illinois judge the three numbers, which
+  were never fitted on them, and not the choice of the form.
+- **What fresh reading found.** One reader, twice, with programs of their own. The first time they reproduced every
+  number and found that the judges were not what the text said: Yeh's own paper was among the studies with rounded
+  amounts, four studies were in the collection twice, ten mixes had Class C ash, seven cements were compared as one,
+  and one pound of slag got around the refusal. The second time they found three studies whose water had been worked
+  out from the cement alone, which made mixes with much slag look far too dry; a range that did not hold for more or
+  less slag alone; limits for cement alone taken from blends; and sentences that said more than the numbers. All of it
+  is repaired. The rules for each repair were written down before its effect was computed; the size of some was in the
+  reader's report.
+- **How it is held.** `tools/twin/test_mix_table.py` checks what counts and what is left out, finds the numbers of a
+  made-up world again, judges a study without itself, holds the range to each kind of change and rebuilds the table. The
+  command is held to the program's answers (`crates/fconc-cli/tests/mix_change.rs`).
 
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41
