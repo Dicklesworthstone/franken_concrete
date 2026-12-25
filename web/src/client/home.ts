@@ -6,7 +6,7 @@ import { chrome } from "./chrome";
 import { start } from "./figure";
 import { startMachine } from "./machine";
 import { morning } from "./morning";
-import { field, fields, LATE } from "./later";
+import { field, fields, LATE, layOut } from "./later";
 import { comeBack } from "./place";
 import { sure } from "./sure";
 
@@ -21,11 +21,23 @@ if (!comeBack() && opening) {
   if (target) {
     // What the reader is about to see is whole from its first moment.
     for (const s of [...document.querySelectorAll(LATE)].filter((s) => s.contains(target) || target.contains(s) || target.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING).slice(0, 2)) fields(s);
+    // Older Safaris don't keep a reader's place when something above it grows, so there all of that is done beforehand.
+    if (!CSS.supports("overflow-anchor", "auto"))
+      for (const s of document.querySelectorAll(LATE)) if (target.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_PRECEDING) layOut(s);
     if (!named) history.scrollRestoration = "manual";
     const pin = () => target.scrollIntoView({ block: "start", behavior: "instant" });
     const grown = new ResizeObserver(pin);
-    const release = () => grown.disconnect();
-    for (const kind of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(kind, release, { once: true, passive: true });
+    let held = true;
+    const release = () => {
+      held = false;
+      grown.disconnect();
+    };
+    // Whoever touches the page at once starts from the right place all the same.
+    const taken = () => {
+      if (held) pin();
+      release();
+    };
+    for (const kind of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(kind, taken, { once: true, passive: true });
     setTimeout(release, 4000);
     grown.observe(document.querySelector("main")!);
   }

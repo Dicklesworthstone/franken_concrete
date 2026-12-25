@@ -25,9 +25,9 @@ const expect = (ok: unknown, what: string) => void (ok || faults.push(what));
 const PHONE: BrowserContextOptions = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true };
 const DESK: BrowserContextOptions = { viewport: { width: 1440, height: 900 } };
 
-async function visit(browser: Browser, name: string, path: string, options: BrowserContextOptions, first?: () => void) {
+async function visit(browser: Browser, name: string, path: string, options: BrowserContextOptions, ...first: (() => void)[]) {
   const context = await browser.newContext(options);
-  if (first) await context.addInitScript(first);
+  for (const f of first) await context.addInitScript(f);
   const page = await context.newPage();
   page.setDefaultTimeout(30_000);
   const asked: string[] = [];
@@ -663,17 +663,36 @@ async function quiet(browser: Browser, name: string) {
 }
 
 async function ways(browser: Browser, name: string) {
-  // A chapter's page and a link to a section both open where they say, once every height has settled.
+  // A chapter's page and a link to a section both open where they say, once every height has settled. So they do for a
+  // reader who touches the page at once, and in an older Safari, which doesn't keep a place when something above it
+  // grows, on a phone that takes longer over the heights than the seconds kept for late pictures.
+  const touched = () => addEventListener("DOMContentLoaded", () => setTimeout(() => dispatchEvent(new Event("touchstart")), 60));
+  const older = () => {
+    CSS.supports = () => false;
+    addEventListener("DOMContentLoaded", () => document.head.append(Object.assign(document.createElement("style"), { textContent: "* { overflow-anchor: none !important }" })));
+  };
+  const sluggish = () => {
+    const wait = setTimeout;
+    window.setTimeout = ((f: () => void, ms?: number, ...more: unknown[]) => wait(f, ms === 4000 ? 200 : ms, ...more)) as typeof setTimeout;
+  };
+  const asks: [path: string, id: string, size: BrowserContextOptions, said?: string, ...first: (() => void)[]][] = [
+    ["/strength/", "strength", DESK],
+    ["/strength/", "strength", PHONE],
+    ["/#refuse", "refuse", PHONE],
+    ["/proof/", "proof", PHONE, "touched at once", touched],
+    ["/#refuse", "refuse", PHONE, "slowly in an older Safari", older, sluggish],
+  ];
   await Promise.all(
-    [["/strength/", "strength", DESK] as const, ["/strength/", "strength", PHONE] as const, ["/#refuse", "refuse", PHONE] as const].map(async ([path, id, size]) => {
-      const deep = await visit(browser, `${name} ${path} ${size.viewport!.width}`, path, size);
-      await deep.page.waitForTimeout(2500);
+    asks.map(async ([path, id, size, said = "", ...first]) => {
+      const deep = await visit(browser, `${name} ${path} ${size.viewport!.width}${said && `, ${said}`}`, path, size, ...first);
+      await deep.page.waitForFunction(() => !document.querySelector(":is(.sec, section.band:not(#why)):not(.laid)"));
+      await deep.page.waitForTimeout(800);
       const off = await deep.page.evaluate((id) => {
         const was = scrollY;
         document.getElementById(id)!.scrollIntoView({ block: "start", behavior: "instant" });
         return Math.round(scrollY - was);
       }, id);
-      expect(Math.abs(off) < 12, `${name}: ${path} at ${size.viewport!.width} opens ${off}px from its place`);
+      expect(Math.abs(off) < 12, `${name}: ${path} at ${size.viewport!.width} opens ${off}px from its place${said && `, ${said}`}`);
       await deep.done();
     }),
   );
