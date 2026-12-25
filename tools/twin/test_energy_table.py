@@ -58,12 +58,18 @@ class Workbooks(unittest.TestCase):
             list(e.burned_rows(2012, broken))
 
     def test_usgs_extracts_are_what_the_workbooks_hold(self):
+        if not all(e.sk.stored(row).exists() for row in e.sk.listed()):
+            self.skipTest("the workbooks are not on this machine; stock_table.py --fetch gets them")
         made, power = e.usgs_years()
         self.assertEqual(e.written(e.BURNED_HEAD, made), e.BURNED.read_bytes())
         self.assertEqual(e.written(e.POWER_HEAD, power), e.POWER.read_bytes())
 
     def test_epas_extract_is_what_two_of_its_workbooks_hold(self):
         # The first and the last; the sheet and its heads had other names in 2010.
+        try:
+            e.workbooks()
+        except e.Refusal:
+            self.skipTest("EPA's workbooks are only in the object store (tools/week1/objects.py)")
         for year in (2010, 2023):
             kept = [tuple(r.values()) for r in REPORTED if r["year"] == str(year)]
             self.assertEqual([tuple(map(str, r)) for r in e.epa_years({year})], kept)
