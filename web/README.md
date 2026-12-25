@@ -49,6 +49,8 @@ Build again whenever `crates/` or `registries/` changes. The site offers only th
 | `src/client/highlights.ts` | Turns any answer into words and tables for the terminal's Readable view |
 | `data/`, `src/records.ts` | The public records behind the figures, `make.py`, which builds them from the originals, and their addresses |
 | `media/air/`, `media/streets/`, `media/rises.bin` | San Antonio from the air, what stands along its streets (a file to each square kilometre that a truck can pass), and how high its roads and bridges lie. `make.py` makes all three |
+| `src/results.ts` | The forecasts whose answer has come out, from `archive/forecasts/settlements/`. The build has the engine score each one again and stops if it doesn't get the archive's number |
+| `src/own.ts`, `src/own/fconc.mjs` | What people and agents take home: a script that fetches the page's engine, checks its digest and runs it in Node 20 or newer, and `llms.txt`, which lists every command with its inputs. `src/own.test.ts` holds the answers at home to the ones on the page |
 | `src/tables.ts` | Answers worked out ahead of time, such as the 49 mornings of the heat map, cached in `engine/dist/tables.json` |
 | `src/client/engine.ts`, `engine.worker.ts`, `wasi.ts` | The line from the page to the engine |
 | `src/data.ts` | What the page reads from `registries/`, `fixtures/` and `crates/` |
@@ -80,6 +82,7 @@ The page's own thread builds nothing in 3D and draws nothing in 3D, so scrolling
 - A lab may report its readings as often as it likes. `client/labs.ts` passes on one every 120 ms, the first at once, so a gauge beside the scene and a label in it show the same moment.
 - Until a scene is ready its place holds a photograph of its first moment, taken by `art/still.ts` with the same camera. The scene fades in over it, so nothing jumps. Take the photograph again after changing how a scene opens.
 - Sections far below are laid out one per frame. Their lists and text fields wait in templates until then (`client/later.ts`), because a browser measures every field on the page for autofill and would lay out all those sections to do it. `client/place.ts` brings a reader back to the same spot after a reload.
+- A new width changes every height: a phone turned on its side has a page ten screens shorter. `client/seat.ts` remembers what stands a third of the way down the screen and brings it back when the browser loses it. While a window's edge is dragged, sections far from the screen keep their old height until it comes to rest (`client/chrome.ts`).
 
 A control that is used before its figure is listening counts as soon as it is (`takeOver` in `client/controls.ts`), and a script that doesn't arrive is asked for again (`client/sure.ts`).
 
@@ -114,7 +117,7 @@ Then photograph its first moment with `bun src/art/still.ts <name>`, and build a
 | A day in San Antonio | `archive/twin/ground.json`: US Census streets, centers of population and homes built since 2020; EPA Facility Registry Service for the seven plants. For the look of it: USGS and USDA aerial photographs, USGS elevation and the laser surveys of 2017 and 2018, which also give the heights of the freeways and bridges, FEMA and Oak Ridge building outlines |
 | Cement prices | USGS Minerals Yearbook 2023, table 11 |
 | Cylinder tests | ACI 318's two acceptance rules, worked out by `fconc`; [NRMCA's CIP 35](https://www.nrmca.org/wp-content/uploads/2021/01/35pr.pdf) for the scatter between cylinders |
-| Forecasts | The repository's own registered forecasts, and USGS Mineral Industry Surveys |
+| Forecasts | The repository's own registered forecasts, and USGS Mineral Industry Surveys. For the settled ones, Statistics Canada, table 16-10-0048 |
 
 `src/records.ts` and `data/make.py` name the address of each set.
 

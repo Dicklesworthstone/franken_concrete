@@ -46,10 +46,9 @@ export function chrome() {
   };
   requestAnimationFrame(() => setTimeout(lay, 0, round));
   // While a window's edge is dragged, every frame would lay out the whole page. What is far from the screen keeps its old
-  // height until the window has come to rest, and then gets its new one in the same way. That is for browsers that keep the
-  // reader's place when something above it grows; Safari says it does, and loses it. A phone that is turned changes only
-  // once, and gains nothing.
-  if (matchMedia("(hover: hover)").matches && CSS.supports("overflow-anchor", "auto") && !navigator.vendor.startsWith("Apple")) {
+  // height until the window has come to rest, and then gets its new one in the same way. The reader keeps their place in
+  // Safari too, thanks to `keepSeat`. A phone that is turned changes only once, and gains nothing.
+  if (matchMedia("(hover: hover)").matches) {
     const near = new Set<Element>();
     const watch = new IntersectionObserver((entries) => entries.forEach((e) => near[e.isIntersecting ? "add" : "delete"](e.target)), { rootMargin: "100% 0px" });
     for (const s of late) watch.observe(s);
