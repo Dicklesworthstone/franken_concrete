@@ -837,8 +837,11 @@ connects something the plan already promises, or keeps evidence that cannot be c
   and MSHA's point for the 6 plants without a site. By the registry's own words it is the center of the site for 88,
   its entrance for 5 and a point of release for 1. Of the 12 disputed plants, the ten on the mainland then lie within
   600 m of a railway track. That EPA's programs agree is no proof: for 52 plants all three share one registry site.
-  Distances between plants, weather (§44.25), hauls (§44.26), the map of §44.30 and the ways of §44.32 start there. The
-  Harleyville pair is then 2,087 m apart. A pair closer than 1 km would have no distance; there is none.
+  The website's session compared the points with a second list, E-GGRT's, in USGS's aerial pictures. Of 87 plants in
+  both, 77 agree within 1 km. Nine differ by more than 2 km, up to 25 km at Apple Valley CA, and each time `stands` is
+  on the plant. At Sugar Creek MO it is about 1 km from what looks like the kiln, by eye; MSHA's point is no nearer.
+  Distances between plants, weather (§44.25), hauls (§44.26), the map of §44.30 and the ways of §44.32 start there.
+  The Harleyville pair is then 2,087 m apart. A pair closer than 1 km would have no distance; there is none.
 - **Links to EPA.** They come from the whole FRS file of §44.5, for three programs: greenhouse gas reports (90),
   the emissions inventory (93) and toxic releases (93). Nearness alone linked a hardware store and a landfill, so the
   company's name must be in the program's own record. Then the place decides, within 5 km, one to one and all links at

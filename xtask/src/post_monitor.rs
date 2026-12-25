@@ -18,7 +18,7 @@
 //! valuations that are wrong.
 
 use fconc_ledger::forecast_registry::calibration::{
-    Cell, Judged, MonitorSpec, Period, Promise, Stratum, Verdict, alarm, report,
+    Cell, Judged, MonitorSpec, Period, Promise, Stratum, Verdict, Watch, alarms, report,
 };
 
 use super::units_gate::Rng;
@@ -54,7 +54,7 @@ fn campaign(rng: &mut Rng, clusters: i64, strata: usize, late: bool, chance: imp
                 (true, 0) => 5,
                 (true, _) => 20 * clusters,
             };
-            let cells = vec![Cell { stratum, held, of: size.unsigned_abs() as u64 }];
+            let cells = vec![Cell::range(stratum, held, size.unsigned_abs() as u64)];
             Period { issued_us: 10 * n, resolved_us: Some(10 * n + wait), cells }
         })
         .collect()
@@ -73,25 +73,29 @@ pub fn as_they_come_in(mut periods: Vec<Period>) -> Vec<Period> {
 /// Valuations at half the cap, with the monitor `instance` of a program whose budget is `budget` millionths.
 fn promise(strata: &[&str], budget: i128, instance: i128) -> Promise {
     Promise {
+        quantiles: Vec::new(),
         level: 500_000,
         confidence: 900_000,
         least_periods: 20,
         independent_periods: true,
         strata: strata.iter().map(|name| Stratum { name: (*name).to_owned(), least_periods: 20 }).collect(),
-        monitor: Some(MonitorSpec {
+        lags: None,
+        support: None,
+        monitors: vec![MonitorSpec {
+            watches: Watch::Range,
             filtration: "the clusters settled when this one is admitted".to_owned(),
             increments: "the share of the caps that was lost, less one half".to_owned(),
             budget,
             instance,
             restart: "a corrected valuation is the next instance".to_owned(),
-        }),
+        }],
         claim: None,
     }
 }
 
 fn fires(budget: i128, instance: i128, periods: &[Period]) -> Result<bool, String> {
-    alarm(&promise(&[], budget, instance), periods)
-        .map(|state| state.is_some_and(|state| state.fired.is_some()))
+    alarms(&promise(&[], budget, instance), periods)
+        .map(|states| states.iter().any(|state| state.fired.is_some()))
         .map_err(|error| error.to_string())
 }
 
@@ -107,7 +111,10 @@ fn strata(run: &mut CheckRun, seed: u64) -> Result<(), String> {
     let periods = campaign(&mut Rng(seed ^ 1), 400, 2, false, |stratum| [350, 650][stratum]);
     let found =
         report(&promise(&["a", "b"], 10_000, 1), &periods).map_err(|error| format!("FX-MON-STRATA-01: {error}"))?;
-    let row = |row: &Judged| format!("{} ({} to {} millionths)", row.verdict.word(), row.interval.0, row.interval.1);
+    let row = |row: &Judged| match row.range.interval {
+        Some((low, high)) => format!("{} ({low} to {high} millionths)", row.verdict.word()),
+        None => format!("{} (no one share fits)", row.verdict.word()),
+    };
     let line = format!(
         "FX-MON-STRATA-01: 400 clusters valued at 500000 millionths of their caps, losing 350000 and 650000 in the two \
          strata: whole {}, strata {} and {}, report {}; pass rule: the whole alone is Calibrated, the report \

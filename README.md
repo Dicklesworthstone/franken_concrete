@@ -2006,31 +2006,38 @@ its own, so a win would mean more than having stated a range. On past months the
 
 ## See whether forecast ranges hold what they promise
 
-A forecast with an 80% range should hold the outcome in 8 of 10 cases. The MSHA lane forecasts how the mill hours of each
-cement plant change over a year. Its range runs from the lowest to the highest of the plant's last eight changes. This
-file replays that rule on every quarter since 2003:
+A forecast with an 80% range should hold the outcome in 8 of 10 cases, and half of the outcomes should lie below its
+middle. The MSHA lane forecasts how the mill hours of each cement plant change over a year. Its range runs from the
+lowest to the highest of the plant's last eight changes. This file replays that rule on every quarter since 2003:
 
 ```bash
 cargo run --locked -p fconc-cli -- forecast calibration --input archive/forecasts/replays/rl-con-08.json
 ```
 
-The ranges held 5,643 of 7,640 outcomes, or 74%. The outcomes leave a true share between 69% and 78%, so the verdict is
-`Miscalibrated`: the rule promises too much. Part of that is arithmetic. If changes were all alike, a ninth would fall
-between the lowest and the highest of eight in only 7 of 9 cases.
+The ranges held 5,643 of 7,640 outcomes, or 74%. The outcomes leave a true share between 69% and 76%, so the verdict is
+`Miscalibrated`, and the fault is `TooNarrow`: the rule promises too much. Part of that is arithmetic. If changes were
+all alike, a ninth would fall between the lowest and the highest of eight in only 7 of 9 cases.
 
+- **Where it errs.** A tenth of the outcomes should lie below the range and a tenth above it. It was 13% on each side.
+  The middle is a little low: 3,400 outcomes lie below it, which is 45%.
 - **All plants of a quarter are one try,** because one recession hits them all. Counting each outcome as a try would make
   the answer look far more certain than it is. Neighbouring quarters go together a little as well. Allowing for that, the
   shortfall is still 7 standard errors.
 - **Strata.** A file may name conditions, such as hot and cold weather. Each is judged as well, since a rule can be right
   on average and wrong in one of them.
-- **The alarm** may watch forecasts for as long as they run. Its chance of ever going off wrongly stays below the budget
-  that the file names. Where forecasts overlap in time, that holds only if they are independent, as the file must then
-  state. Here the alarm stays quiet: the shortfall is too small for its budget in 95 quarters.
+- **Two alarms** may watch forecasts for as long as they run: one for ranges that hold too much or too little, and one
+  for forecasts that are all too high or all too low. The chance that either ever goes off wrongly stays below the
+  budget that the file names. Where forecasts overlap in time, that holds only if they are independent, as the file
+  must then state. Here the first goes off after 53 of the 95 quarters, and the second stays quiet.
+- **Against another rule.** The file also holds the losses of a baseline. This rule loses 30% less than one that repeats
+  the latest change. That baseline states no range, which the score punishes by itself, so this is no sign of skill.
 - **A claim** in the file that the forecasts are calibrated is refused with 247 unless the outcomes bear it out.
 
 This is a replay, not a forecast. Nobody wrote these ranges down in advance, MSHA's file holds later corrections, and
 only plants that are still open are in it. It counts for no skill, and the registered forecasts stay as they are.
 `python3 -I tools/week1/replay_coverage.py --check` rebuilds the file from the archive and prints the standard errors.
+For real forecasts, `python3 -I tools/week1/lane_report.py rl-con-07-rmx` writes such a file from those that have
+settled. So far that lane has three outcomes, far too few for a verdict.
 
 The two lanes on cement shipments do worse. USGS keeps every monthly report as it was issued, so this replay uses only
 what was public before each cutoff, and it is scored on the numbers first printed:
@@ -2042,7 +2049,7 @@ python3 -I tools/data_rho/mis_replay.py --check
 ```
 
 - **By origin,** shipments and clinker: 3,696 of 5,346 outcomes held, or 69%. **By destination:** 4,656 of 7,225, or 64%.
-  Both are `Miscalibrated`, and here the alarm goes off.
+  Both are `Miscalibrated`, and the first alarm goes off after 32 and after 25 months with a forecast.
 - **The registered test is easy to pass.** Its baseline repeats the latest change and has no range, which the score
   punishes by itself. On past spans of 24 months the test finds the first lane's rule better than that baseline in 11 of
   19. Against a plain range of the last three years it does so in none of 17. So a pass will not show skill by itself.
@@ -2095,8 +2102,9 @@ python3 -I tools/twin/state_weather.py show Texas 2026-05
 
 - **How often it was ahead** of the range of the last 36 changes: by destination in 202 of 210 months, by origin in 187
   of 210 months.
-- **Do its ranges hold?** By origin 4,137 of 5,335 outcomes held, which is `Calibrated`. By destination 6,121 of 7,998
-  held, or 77% where 80% is promised. That is close, but still `Miscalibrated`.
+- **Do its ranges hold?** Not quite. By origin 4,137 of 5,335 outcomes held, and by destination 6,121 of 7,998. That is
+  78% and 77% where 80% is promised, and both are `Miscalibrated`. The upper end is too low: 12% of the outcomes lie
+  above it, where a tenth should.
 - **This is no proof of skill.** The rule was chosen on the months to 2017, and the later ones were looked at too before
   it was registered. Only the months from November 2026 on count.
 - **The registered test is strict.** It is the second on each lane, so it may err only a third as often as the first:

@@ -267,30 +267,37 @@ The live-tape adapter needs a declared mapping for horizon and support, which ex
 
 ## Do forecasts hold what they promise? (BD-009; ADR-FCST-07)
 
-`forecast_registry::calibration::report(promise, periods)` judges coverage: whether forecasts that promise to hold a
-share of the outcomes hold it.
+`forecast_registry::calibration::report(promise, periods)` judges whether forecasts hold what they promise: the share of
+outcomes inside a range, or the share below each quantile that they name.
 
 | Part | Rule |
 |---|---|
-| Period | The forecasts made at one time. It counts once, by the share that it held, because its outcomes may go together. |
+| Period | The forecasts made at one time. It counts once, by its share, because its outcomes may go together. |
 | Order | Periods count in the order in which their forecasts were made, up to the first that is still open. Outcomes counted as they come in would show the quick ones first, and bad news is often slow. |
-| Interval | One outcome a period: Clopper and Pearson, on whole numbers; it holds for one reading at a number of periods fixed in advance. Read after every period at 90%, it wrongly excludes a true 80% in 19% of cases within 24 periods. Otherwise by betting (Waudby-Smith and Ramdas 2024), which holds at every moment. Ends are rounded outwards to 0.0001. |
-| `Miscalibrated` | The promised share is ruled out for the whole or for a stratum. Half of the allowed error goes to the whole and half to the strata, in equal parts. |
-| `Calibrated` | No interval excludes the promised share, and the whole and each stratum have their registered minimum of periods. |
+| Quantile | At level p, at most p of the outcomes lie below it, and at least p at or below it. The two differ only where outcomes hit it. Faults: `TooHigh`, `TooLow`. |
+| Range | It should hold the promised share. With quantiles it runs from the lowest to the highest, and promises at least its share with its ends and at most its share strictly inside. Faults: `TooNarrow`, `TooWide`. |
+| Interval | One outcome a period: Clopper and Pearson, on whole numbers; it holds for one reading at a number of periods fixed in advance. Read after every period at 90%, it wrongly excludes a true 80% in 19% of cases within 24 periods. Otherwise by betting (Waudby-Smith and Ramdas 2024), which holds at every moment. Ends are rounded outwards to 0.0001. There is none if the share changed so much that no single one fits every period. |
+| Bet | It shrinks as periods come in and grows as they agree. No bet can lose more than half of a stake. |
+| `Miscalibrated` | A promise is ruled out, for the whole or for a stratum. Half of the allowed error goes to the whole and half to the strata, in equal parts. Within each, half goes to the range and half to the quantiles. If it is ruled out from both sides, the fault is `Unsteady`. |
+| `Calibrated` | No interval excludes its promise, and the whole and each stratum have their registered minimum of periods. |
 | `InsufficientEvidence` | Everything else. |
-| Monitor | A stake against the promised share, bet anew each period with what was known when its forecasts were made. It fires when the stake has grown 1/budget times, so its chance of a false alarm is at most the budget. Where periods overlap, that rests on the caller's word that they are independent. The j-th monitor of a program gets budget/(j(j + 1)). It never says that a forecast is good. |
+| Monitor | Two stakes, that the watched share is too high and that it is too low, bet anew each period with what was known when its forecasts were made. It fires when their mean has grown 1/budget times, so its chance of a false alarm is at most the budget. Part of each stake is kept back for every later start, 1/(t(t + 1)) for the t-th period, so that a fault that begins late is not hidden by the good periods before it. Where periods overlap, the bound rests on the caller's word that they are independent. It never says that a forecast is good. |
+| What it watches | `Range`: the share that every range between two quantiles holds, from the outermost inwards. `Side`: the share below each quantile, which shows forecasts that are all too high or all too low. |
+| Budget | The monitors of one program share one budget, and the j-th gets budget/(j(j + 1)). |
+| Losses | Mean width, mean loss and a baseline's, each period counting once, and the difference with its standard error (Newey and West, at most 120 lags; none with fewer than `lags` + 2 periods). A description and no test. |
+| Support | How many of the outcomes that were asked for had a forecast. |
 
 It refuses 217 for periods that overlap and are not declared independent, 247 for a claim that the outcomes do not bear
-out, and 248 for a monitor without a filtration, increments, a budget, an instance number or a restart rule. `alarm`
-gives the monitor alone.
+out, and 248 for a monitor without a filtration, increments, a budget, an instance number or a restart rule, or two that
+spend one budget twice. `alarms` gives the monitors alone.
 
 All arithmetic is in whole numbers, and every rounding goes against the bettor. `reference/calibration.py` computes the
-same report a second time; `fconc-cli`'s tests compare the two on 80 made-up documents and on the real replay. Both have
-one author. GATE-POST-01 measures the monitor's false alarms.
+same report a second time; `fconc-cli`'s tests compare the two on 100 made-up documents and on five real replays. Both
+have one author. GATE-POST-01 measures the monitor's false alarms.
 
-**Not built:** the other parts of the plan's `CalibrationReport` (the PIT and its tests, dispersion, sharpness, the score
-against NULL-0, deployment support) and its other two monitors. The counts are the caller's: nothing here checks them
-against registered forecasts, and coverage says nothing about usefulness.
+**Not built:** a test of whole distributions (the plan's randomized PIT). No lane states one; all state quantiles. The
+counts are the caller's: nothing here checks them against registered forecasts, and coverage says nothing about
+usefulness.
 
 ## Certificates of answers (BD-008; plan §12.4; FMT-CERT-1)
 

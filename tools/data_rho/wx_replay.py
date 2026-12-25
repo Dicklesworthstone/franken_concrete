@@ -47,7 +47,7 @@ TURNS = 5, 11, 16
 
 
 def replay(panel):
-    """{month: {series: (did the range hold, loss of the rule, loss of the reference)}}."""
+    """{month: {series: (did the range hold, loss of the rule, loss of the reference, the case)}}."""
     out = {}
     for t in range(FIRST, max(panel.saved) + 1):
         rule, reference = panel.forecast(t), panel.reference(t)
@@ -57,7 +57,8 @@ def replay(panel):
             if outcome is not None:
                 low, _, high = rule[series]
                 row[series] = (low <= outcome <= high, model.score(rule[series], outcome),
-                               model.score(reference[series], outcome))
+                               model.score(reference[series], outcome),
+                               old.calibration_in.case(rule[series], reference[series], outcome))
         if row:
             out[t] = dict(sorted(row.items()))
     return out
@@ -122,10 +123,11 @@ def one(lane):
                                       "passed": sum(v > critical for v in statistics),
                                       "median_statistic": f"{statistics[len(statistics) // 2]:.2f}"},
     }
-    shape = old.document(types.SimpleNamespace(joint={}, saved=panel.saved), base, cells)
-    shape["subject"] = (f"Replay of {lane}'s rule {wx.RULE} on USGS cement surveys as issued and NOAA's weather: the "
-                        "range from level 0.1 to 0.9 for each series")
-    return REPLAYS[lane], old.encode(shape), summary
+    shape = old.document(
+        types.SimpleNamespace(joint={}, saved=panel.saved), base, cells,
+        rule=f"{lane}'s rule {wx.RULE} on USGS cement surveys as issued and NOAA's weather", baseline=wx.REFERENCE,
+        asked=sum(min(cells) <= t <= max(cells) for path in panel.changes.values() for t in path))
+    return REPLAYS[lane], old.calibration_in.encode(shape), summary
 
 
 def build():

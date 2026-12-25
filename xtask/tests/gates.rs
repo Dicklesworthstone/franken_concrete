@@ -2912,15 +2912,15 @@ fn gate_post_01_identity_and_discount_fixtures() {
 
     // The calibration and monitor fixtures. A Python copy on the same random numbers gave these counts.
     let strata = arith("monitor strata");
-    for want in ["whole Calibrated (393800 to 522600", "Miscalibrated (237000 to 391700", "Miscalibrated (523800 to 690200"]
+    for want in ["whole Calibrated (391100 to 535700", "Miscalibrated (224100 to 391800", "Miscalibrated (518100 to 712300"]
     {
         assert!(strata.contains(want), "{want}\n{strata}");
     }
-    assert!(arith("monitor delay").contains("settle last: 26 of 1000 campaigns"), "{run:?}");
+    assert!(arith("monitor delay").contains("settle last: 38 of 1000 campaigns"), "{run:?}");
     let controls = arith("monitor delay controls");
     assert!(controls.contains("controls: 1000 of 1000 when") && controls.contains("198 of 200 with"), "{controls}");
     let multi = arith("monitor multi");
-    assert!(multi.contains("an alarm in 0 of 100 programs") && multi.contains("each family: 62 of 100"), "{multi}");
+    assert!(multi.contains("an alarm in 0 of 100 programs") && multi.contains("each family: 89 of 100"), "{multi}");
     // A monitor that reads the outcomes as they come in breaks its budget, and nothing else.
     let mut hasty = xtask::CheckRun::default();
     xtask::post_monitor::legs(&mut hasty, SEED, &xtask::post_monitor::as_they_come_in);

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""How often the ranges of RL-CON-08's forecast rule would have held the outcome, in every past quarter (BD-009).
+"""What RL-CON-08's forecast rule would have done in every past quarter (BD-009).
 
     python3 -I tools/week1/replay_coverage.py --write      archive/forecasts/replays/rl-con-08.json
     python3 -I tools/week1/replay_coverage.py --check      the committed file is what the archive gives
@@ -26,14 +26,13 @@ import datetime as dt
 import importlib.util
 import json
 import math
+import sys
 from decimal import Decimal, ROUND_HALF_EVEN, localcontext
 from pathlib import Path
-import sys
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "archive/forecasts/replays/rl-con-08.json"
-LEAST = 20  # quarters before a verdict
 MARK = Decimal("0.000000000001")  # settle.py rounds an outcome to 12 decimals, as the lane rounds its ranges
 
 
@@ -45,6 +44,7 @@ def _load(name):
 
 
 msha = _load("msha_preledger")
+calibration_in = _load("calibration_in")
 
 
 def hours_of(extract):
@@ -67,19 +67,19 @@ def changes_of(by_quarter):
 
 
 def replay(extract):
-    """{quarter index: [plants whose range held, plants forecast]}."""
-    out = {}
+    """({quarter index: one case for each plant that had a forecast}, {quarter index: plants with an outcome})."""
+    cases, asked = {}, {}
     for by_quarter in hours_of(extract).values():
         changes = changes_of(by_quarter)
         for q, change in changes.items():
+            asked[q] = asked.get(q, 0) + 1
             before = [changes.get(at) for at in range(q - msha.WINDOW, q)]
             if None in before:
                 continue
-            low, _, high = (Decimal(v) for v in msha.predictions(before)[msha.EMPIRICAL])
-            cell = out.setdefault(q, [0, 0])
-            cell[0] += low <= change.quantize(MARK, rounding=ROUND_HALF_EVEN) <= high
-            cell[1] += 1
-    return dict(sorted(out.items()))
+            given = msha.predictions(before)
+            cases.setdefault(q, []).append(calibration_in.case(
+                given[msha.EMPIRICAL], given[msha.PERSISTENCE], change.quantize(MARK, rounding=ROUND_HALF_EVEN)))
+    return dict(sorted(cases.items())), asked
 
 
 def middle_us(q):
@@ -88,27 +88,14 @@ def middle_us(q):
     return int(at.timestamp()) * 1_000_000
 
 
-def document(cells, digest):
-    return {
-        "schema": "FMT-CALIBRATION-IN-1",
-        "subject": "Replay of RL-CON-08's rule msha-8q-empirical-yoy-log-v1 on MSHA mill hours, extract "
-                   f"{digest}: the range from level 0.1 to 0.9 for each active cement plant",
-        "level": "0.8",
-        "confidence": "0.9",
-        "claim": None,
-        "independent_periods": False,
-        "least_periods": str(LEAST),
-        "strata": [],
-        "monitor": {
-            "filtration": "every quarter up to the one before the target",
-            "increments": "the share of a quarter's plants whose range held, less the promised share",
-            "budget": "0.01",
-            "instance": "1",
-            "restart": "a changed rule gets the next instance number and a smaller budget",
-        },
-        "periods": [{"issued_us": str(middle_us(q)), "resolved_us": str(middle_us(q + 1)),
-                     "held": {"all": [str(held), str(of)]}} for q, (held, of) in cells.items()],
-    }
+def document(cases, asked, digest):
+    return calibration_in.document(
+        "Replay of RL-CON-08's rule msha-8q-empirical-yoy-log-v1 on MSHA mill hours, extract "
+        f"{digest}: the levels 0.1, 0.5 and 0.9 for each active cement plant",
+        [{"issued_us": str(middle_us(q)), "resolved_us": str(middle_us(q + 1)),
+          "cells": {"all": calibration_in.cell(row)}} for q, row in cases.items()],
+        baseline=msha.PERSISTENCE, lags=8, filtration="every quarter up to the one before the target",
+        support=(sum(n for q, n in asked.items() if min(cases) <= q <= max(cases)), sum(map(len, cases.values()))))
 
 
 def latest():
@@ -118,17 +105,9 @@ def latest():
     return msha.load_snapshot(row["sha256"])[1], row["sha256"]
 
 
-def encode(data):
-    """One period a line, so that a new quarter is a new line."""
-    periods = ",\n  ".join(json.dumps(p) for p in data["periods"])
-    head = json.dumps({**data, "periods": []}, indent=1)
-    assert head.endswith('"periods": []\n}')
-    return head[:-len("[]\n}")] + f"[\n  {periods}\n ]\n}}\n"
-
-
-def spread(cells):
+def spread(cases):
     """(mean share, its standard error with 8 lags, the share's correlation from one quarter to the next)."""
-    shares = [held / of for held, of in cells.values()]
+    shares = [sum(c["up_to"][-1] - c["under"][0] for c in row) / len(row) for row in cases.values()]
     n, mean = len(shares), sum(shares) / len(shares)
     off = [s - mean for s in shares]
     lag = [sum(a * b for a, b in zip(off, off[k:])) / n for k in range(9)]
@@ -142,10 +121,10 @@ def main():
     what.add_argument("--check", action="store_true")
     args = a.parse_args()
     extract, digest = latest()
-    cells = replay(extract)
-    text = encode(document(cells, digest))
-    mean, error, together = spread(cells)
-    print(f"{len(cells)} quarters: {mean:.1%} held on average, {(0.8 - mean) / error:.1f} standard errors below 80%; "
+    cases, asked = replay(extract)
+    text = calibration_in.encode(document(cases, asked, digest))
+    mean, error, together = spread(cases)
+    print(f"{len(cases)} quarters: {mean:.1%} held on average, {(0.8 - mean) / error:.1f} standard errors below 80%; "
           f"correlation from one quarter to the next {together:.2f}")
     if args.write:
         OUT.parent.mkdir(parents=True, exist_ok=True)

@@ -1,24 +1,34 @@
 //! Do forecasts hold what they promise? (plan §10.3, ADR-FCST-07)
 //!
-//! A forecast that gives an 80% range should hold the outcome in 80% of cases. Outcomes come in periods. Those of one
-//! period may go together (one recession hits every plant), so a period counts once, by the share that it held.
+//! A forecast that gives an 80% range should hold the outcome in 80% of cases, and one that names the level below which
+//! half of the outcomes fall should have half of them there. Outcomes come in periods. Those of one period may go
+//! together (one recession hits every plant), so a period counts once, by its share.
 //!
 //! - One outcome a period: the exact interval of Clopper and Pearson, on whole numbers. It holds for one reading at a
 //!   number of periods that was fixed in advance. Read again after every period, it errs far more often.
 //! - Otherwise a stake is bet, period after period, against each possible true share. A share against which the stake
 //!   ever grows 2/α times is ruled out. That holds at every moment, and however the outcomes of a period go together
 //!   (Waudby-Smith and Ramdas, "Estimating means of bounded random variables by betting", 2024).
+//! - A quantile at level p promises two things: at most p of the outcomes lie below it, and at least p at or below it.
+//!   So a range between two quantiles promises at most its share strictly inside, and at least its share when the
+//!   outcomes on its ends count as well. Only forecasts with steps, where outcomes can hit a quantile, have a gap
+//!   between the two.
 //! - The whole is judged and each registered stratum too, since a rule can be right on average and wrong where it
 //!   matters. Half of the allowed error goes to the whole and half to the strata, in equal parts. The whole counts even
-//!   where every stratum passes, because each alone may be too thin to show what all of them show together.
+//!   where every stratum passes, because each alone may be too thin to show what all of them show together. Within a
+//!   row half goes to the range and half to the quantiles.
 //! - Periods count in the order in which their forecasts were made, up to the first that is still open. Counting
 //!   outcomes as they come in would show the quick ones first, and bad news is often slow.
-//! - The monitor bets against the promised share alone. It gives a false alarm with a chance of at most its budget,
-//!   however long it runs. Each bet is fixed by what was known when its period's forecasts were made. Where periods
-//!   overlap, the bound rests on the caller's word that they are independent.
+//! - A monitor bets against the promise alone. It keeps part of its stake back for every later start, so a fault that
+//!   begins after many good periods is not hidden by what the good ones cost. It gives a false alarm with a chance of
+//!   at most its budget, however long it runs. Each bet is fixed by what was known when its period's forecasts were
+//!   made. Where periods overlap, the bound rests on the caller's word that they are independent.
+//! - Losses are compared with a baseline's by their mean difference and its standard error (Newey and West). That is a
+//!   description and no test: only a lane's registered test decides on skill.
 //!
-//! All arithmetic is in whole numbers, and every rounding goes against the bettor. Shares are in millionths, and chances
-//! of error in millionths of a millionth. `reference/calibration.py` computes the same report a second time.
+//! All arithmetic is in whole numbers, and every rounding goes against the bettor. Shares are in millionths. Chances of
+//! error, widths and losses are in millionths of a millionth. `reference/calibration.py` computes the same report a
+//! second time.
 
 use fconc_core::refusal::RefusalCode;
 use std::cmp::{Ordering, Reverse};
@@ -27,7 +37,7 @@ use std::fmt;
 
 /// A share of 1.
 pub const UNIT: i128 = 1_000_000;
-/// A chance of 1.
+/// A chance of 1, and a width or a loss of 1.
 pub const CERTAIN: i128 = 1_000_000_000_000;
 /// What a stake begins with.
 pub const START: i128 = 1_000_000_000_000;
@@ -35,16 +45,28 @@ pub const START: i128 = 1_000_000_000_000;
 pub const MAX_PERIODS: usize = 1_024;
 /// The most registered strata.
 pub const MAX_STRATA: usize = 64;
+/// The most quantiles of one forecast.
+pub const MAX_QUANTILES: usize = 99;
 /// The highest number of a monitor in its program.
 pub const MAX_INSTANCE: i128 = 10_000;
+/// The most monitors of one report.
+pub const MAX_MONITORS: usize = 16;
 /// The smallest budget of one monitor, in millionths of a millionth.
 pub const LEAST_BUDGET: i128 = 1_000;
+/// Over how many periods losses may go together: ten years of months. With more, the sums could leave 128 bits.
+pub const MAX_LAGS: usize = 120;
 /// The most outcomes of one stratum in one period.
 pub const MAX_OUTCOMES: u64 = 1_000_000_000;
+/// The largest mean width or loss of a cell. A lane with larger ones needs a larger unit.
+pub const MAX_LOSS: i128 = 1_000 * CERTAIN;
 /// A stake is cut off here, which only takes from it.
 const MOST: i128 = START * START;
-/// The largest bet, so that no stake is ever lost whole.
-const BOLD: i128 = 750_000;
+/// The most of a stake that one bet can lose.
+const BOLD: i128 = 500_000;
+/// The largest bet, for promises next to 0 or 1.
+const LARGEST: i128 = 100 * UNIT;
+/// A monitor's bets stop shrinking after so many periods.
+const STEADY: i128 = 12;
 /// The ends of an interval are given to 0.0001.
 const GRID: i128 = 100;
 const LN2: i128 = 693_147;
@@ -79,9 +101,32 @@ pub struct Stratum {
     pub least_periods: usize,
 }
 
+/// What a monitor watches.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Watch {
+    /// How many outcomes the ranges hold: every range that two quantiles span, from the outermost inwards.
+    Range,
+    /// How many outcomes lie at or below each quantile. It shows forecasts that are all too high or all too low, which
+    /// ranges can hide.
+    Side,
+}
+
+impl Watch {
+    /// Its name.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::Range => "Range",
+            Self::Side => "Side",
+        }
+    }
+}
+
 /// What a monitor needs before it may run. Without any of these it refuses 248.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MonitorSpec {
+    /// What it watches.
+    pub watches: Watch,
     /// What is known when a period's forecasts are made.
     pub filtration: String,
     /// What is bet on.
@@ -106,7 +151,10 @@ impl MonitorSpec {
 /// What was promised, and how it is judged. Fixed before the outcomes are looked at.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Promise {
-    /// The share of outcomes that the forecasts should hold, in millionths.
+    /// The levels of the quantiles that the forecasts give, rising, in millionths; none if they give a range alone.
+    pub quantiles: Vec<i128>,
+    /// The share of outcomes that the range should hold, in millionths. With quantiles, the range runs from the lowest
+    /// to the highest.
     pub level: i128,
     /// The confidence of each interval, in millionths.
     pub confidence: i128,
@@ -117,21 +165,59 @@ pub struct Promise {
     pub independent_periods: bool,
     /// The registered strata; there may be none.
     pub strata: Vec<Stratum>,
-    /// The monitor, if one runs.
-    pub monitor: Option<MonitorSpec>,
+    /// Over how many periods losses may go together, if the cells give losses.
+    pub lags: Option<usize>,
+    /// How many outcomes the forecasts were meant for, and how many had one.
+    pub support: Option<(u64, u64)>,
+    /// The monitors that run.
+    pub monitors: Vec<MonitorSpec>,
     /// What somebody says of these forecasts. It is refused unless the outcomes say it too.
     pub claim: Option<Verdict>,
 }
 
-/// The outcomes of one stratum in one period.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+/// Sums over the forecasts of a cell, each in millionths of a millionth of the lane's unit.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub struct Losses {
+    /// How wide their ranges are.
+    pub width: i128,
+    /// Their losses.
+    pub loss: i128,
+    /// The baseline's losses on the same outcomes.
+    pub baseline_loss: i128,
+}
+
+/// The outcomes of one stratum in one period. While the period is open, only their number is read.
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Cell {
     /// The stratum's place in [`Promise::strata`], or 0 if there are none.
     pub stratum: usize,
-    /// How many outcomes the forecasts held. It is not read while the period is open.
-    pub held: u64,
     /// How many outcomes there are.
     pub of: u64,
+    /// How many of them the ranges held.
+    pub held: u64,
+    /// How many lie below each quantile, and how many at or below it.
+    pub lines: Vec<[u64; 2]>,
+    /// The widths and losses, if the promise has [`Promise::lags`].
+    pub losses: Option<Losses>,
+}
+
+impl Cell {
+    /// For forecasts that give a range alone.
+    #[must_use]
+    pub const fn range(stratum: usize, held: u64, of: u64) -> Self {
+        Self { stratum, of, held, lines: Vec::new(), losses: None }
+    }
+
+    /// How many outcomes lie strictly between two quantiles, and how many if those on the two count as well.
+    fn between(&self, low: usize, high: usize) -> [u64; 2] {
+        // Two quantiles in one place have nothing between them, and their hits count on both sides.
+        [self.lines[high][0].saturating_sub(self.lines[low][1]), self.lines[high][1] - self.lines[low][0]]
+    }
+
+    /// The same for the whole range. Forecasts that give a range alone say only how many it held.
+    fn inside(&self) -> [u64; 2] {
+        if self.lines.is_empty() { [self.held; 2] } else { self.between(0, self.lines.len() - 1) }
+    }
 }
 
 /// The forecasts that were made at one time.
@@ -168,6 +254,35 @@ impl Verdict {
     }
 }
 
+/// How a promise fails.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Fault {
+    /// The range holds more than it promises.
+    TooWide,
+    /// The range holds less than it promises.
+    TooNarrow,
+    /// More outcomes lie below the quantile than its level.
+    TooHigh,
+    /// Fewer outcomes lie at or below the quantile than its level.
+    TooLow,
+    /// Too many in some periods and too few in others.
+    Unsteady,
+}
+
+impl Fault {
+    /// Its name.
+    #[must_use]
+    pub const fn word(self) -> &'static str {
+        match self {
+            Self::TooWide => "TooWide",
+            Self::TooNarrow => "TooNarrow",
+            Self::TooHigh => "TooHigh",
+            Self::TooLow => "TooLow",
+            Self::Unsteady => "Unsteady",
+        }
+    }
+}
+
 /// How an interval was computed.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Method {
@@ -197,10 +312,37 @@ impl Method {
     }
 }
 
-/// One row of the report.
+/// What the outcomes say about one promised share: the range's, or a quantile's level.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Part {
+    /// What they say.
+    pub verdict: Verdict,
+    /// How the promise fails, if it does.
+    pub fault: Option<Fault>,
+    /// The outcomes below the quantile, or strictly inside the range.
+    pub under: u64,
+    /// Those at or below the quantile, or held by the range with its ends.
+    pub up_to: u64,
+    /// The lowest and the highest true share that the outcomes leave, in millionths, rounded outwards. None if the
+    /// share changed so much that no single one fits every period.
+    pub interval: Option<(i128, i128)>,
+}
+
+/// Mean widths and losses, each period counting once, in millionths of a millionth of the lane's unit.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Scored {
+    /// The mean width of the ranges, the mean loss and the baseline's.
+    pub means: Losses,
+    /// What the baseline loses more, on average.
+    pub difference: i128,
+    /// The standard error of the difference, from `lags` + 2 periods on.
+    pub standard_error: Option<i128>,
+}
+
+/// One row of the report.
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Judged {
-    /// What the outcomes say.
+    /// The worst verdict of the range and the quantiles.
     pub verdict: Verdict,
     /// The periods that count.
     pub periods: usize,
@@ -208,15 +350,17 @@ pub struct Judged {
     pub open: usize,
     /// The outcomes in the periods that count.
     pub outcomes: u64,
-    /// How many of them were held.
-    pub held: u64,
-    /// How the interval was computed.
+    /// How the intervals were computed.
     pub method: Method,
-    /// The lowest and the highest true share that the outcomes leave, in millionths, rounded outwards.
-    pub interval: (i128, i128),
+    /// The range.
+    pub range: Part,
+    /// Each quantile, in the order of the levels.
+    pub quantiles: Vec<Part>,
+    /// Widths and losses, if there are any.
+    pub score: Option<Scored>,
 }
 
-/// Where the monitor stands.
+/// Where a monitor stands.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Alarm {
     /// The most that its chance of a false alarm may be, in millionths of a millionth.
@@ -240,29 +384,54 @@ pub struct Report {
     pub whole: Judged,
     /// Each stratum, in the registered order.
     pub strata: Vec<Judged>,
-    /// The monitor, if one was registered.
-    pub monitor: Option<Alarm>,
+    /// The share of the outcomes asked for that had a forecast, in millionths.
+    pub support: Option<i128>,
+    /// The monitors, in the registered order.
+    pub monitors: Vec<Alarm>,
 }
 
-/// One period of one row.
-#[derive(Clone, Copy)]
+/// One period of one row, with the cells of its strata added up.
 struct Row {
     issued: i64,
     resolved: Option<i64>,
-    held: u64,
-    of: u64,
+    cell: Cell,
 }
 
 impl Row {
-    /// The outcomes of one stratum, or of all.
-    fn of(period: &Period, stratum: Option<usize>) -> Self {
-        let mut row = Self { issued: period.issued_us, resolved: period.resolved_us, held: 0, of: 0 };
-        for cell in period.cells.iter().filter(|cell| stratum.is_none_or(|number| cell.stratum == number)) {
-            row.held += cell.held;
-            row.of += cell.of;
+    /// The outcomes of one stratum, or of all; none if the period has no such stratum.
+    fn of(period: &Period, stratum: Option<usize>) -> Option<Self> {
+        let mut cells = period.cells.iter().filter(|cell| stratum.is_none_or(|number| cell.stratum == number));
+        let mut sum = cells.next()?.clone();
+        for cell in cells {
+            sum.of += cell.of;
+            sum.held += cell.held;
+            for (line, more) in sum.lines.iter_mut().zip(&cell.lines) {
+                line[0] += more[0];
+                line[1] += more[1];
+            }
+            if let (Some(all), Some(more)) = (&mut sum.losses, &cell.losses) {
+                all.width += more.width;
+                all.loss += more.loss;
+                all.baseline_loss += more.baseline_loss;
+            }
         }
-        row
+        Some(Self { issued: period.issued_us, resolved: period.resolved_us, cell: sum })
     }
+
+    /// The outcomes that count for one promised share.
+    fn tally(&self, [low, high]: [u64; 2], times: u64) -> Tally {
+        Tally { issued: self.issued, resolved: self.resolved, low, high, of: times * self.cell.of }
+    }
+}
+
+/// One period's outcomes for one promised share. `low` and `high` differ where outcomes hit a quantile.
+#[derive(Clone, Copy)]
+struct Tally {
+    issued: i64,
+    resolved: Option<i64>,
+    low: u64,
+    high: u64,
+    of: u64,
 }
 
 /// What the truth is bet to be, against a given share.
@@ -276,20 +445,19 @@ enum Side {
 ///
 /// # Errors
 /// 217 when forecasts were made before an earlier period's outcomes were known and the periods are not declared
-/// independent, 247 for a claim that the outcomes do not bear out, 248 for a monitor without one of its parts, and no
-/// code for an input of the wrong shape.
+/// independent, 247 for a claim that the outcomes do not bear out, 248 for a monitor without one of its parts or two
+/// that spend one budget twice, and no code for an input of the wrong shape.
 pub fn report(promise: &Promise, periods: &[Period]) -> Result<Report, Unusable> {
     check(promise, periods)?;
     let alpha = (UNIT - promise.confidence) * UNIT;
     let count = i128::try_from(promise.strata.len()).expect("at most 64 strata");
     let (half, each) = if count == 0 { (alpha, alpha) } else { (alpha / 2, alpha / (2 * count)) };
-    let pooled: Vec<Row> = periods.iter().map(|period| Row::of(period, None)).collect();
-    let whole = judge(&pooled, promise.level, alpha, half, promise.least_periods);
+    let pooled = all(periods);
+    let whole = judge(promise, &pooled, alpha, half, promise.least_periods);
     let strata: Vec<Judged> = (promise.strata.iter().enumerate())
         .map(|(number, stratum)| {
-            let rows: Vec<Row> =
-                (periods.iter()).map(|period| Row::of(period, Some(number))).filter(|row| row.of > 0).collect();
-            judge(&rows, promise.level, alpha, each, stratum.least_periods)
+            let rows: Vec<Row> = periods.iter().filter_map(|period| Row::of(period, Some(number))).collect();
+            judge(promise, &rows, alpha, each, stratum.least_periods)
         })
         .collect();
     let verdict = strata.iter().map(|row| row.verdict).fold(whole.verdict, Verdict::max);
@@ -300,18 +468,24 @@ pub fn report(promise: &Promise, periods: &[Period]) -> Result<Report, Unusable>
             why: format!("the forecasts are said to be {claim}, but their outcomes give {verdict}"),
         });
     }
-    let monitor = promise.monitor.as_ref().map(|spec| watch(&pooled, promise.level, spec));
-    Ok(Report { verdict, whole, strata, monitor })
+    let support = promise.support.map(|(asked, forecast)| i128::from(forecast) * UNIT / i128::from(asked));
+    let monitors = promise.monitors.iter().map(|spec| watch(promise, &pooled, spec)).collect();
+    Ok(Report { verdict, whole, strata, support, monitors })
 }
 
-/// The registered monitor alone, as [`report`] gives it.
+/// The registered monitors alone, as [`report`] gives them.
 ///
 /// # Errors
 /// As [`report`], but for 247.
-pub fn alarm(promise: &Promise, periods: &[Period]) -> Result<Option<Alarm>, Unusable> {
+pub fn alarms(promise: &Promise, periods: &[Period]) -> Result<Vec<Alarm>, Unusable> {
     check(promise, periods)?;
-    let pooled: Vec<Row> = periods.iter().map(|period| Row::of(period, None)).collect();
-    Ok(promise.monitor.as_ref().map(|spec| watch(&pooled, promise.level, spec)))
+    let pooled = all(periods);
+    Ok(promise.monitors.iter().map(|spec| watch(promise, &pooled, spec)).collect())
+}
+
+/// Every period with all its strata together.
+fn all(periods: &[Period]) -> Vec<Row> {
+    periods.iter().filter_map(|period| Row::of(period, None)).collect()
 }
 
 fn check(promise: &Promise, periods: &[Period]) -> Result<(), Unusable> {
@@ -319,9 +493,21 @@ fn check(promise: &Promise, periods: &[Period]) -> Result<(), Unusable> {
     if !inside(promise.level) || !inside(promise.confidence) {
         return Err(shape("the promised share and the confidence lie between 0 and 1"));
     }
+    if let (Some(first), Some(last)) = (promise.quantiles.first(), promise.quantiles.last()) {
+        let rising = promise.quantiles.windows(2).all(|pair| pair[0] < pair[1]);
+        if !rising || !inside(*first) || !inside(*last) || promise.quantiles.len() > MAX_QUANTILES {
+            return Err(shape(format!("the levels of at most {MAX_QUANTILES} quantiles rise between 0 and 1")));
+        }
+        if promise.level != last - first {
+            return Err(shape("the range runs from the lowest quantile to the highest"));
+        }
+    }
     let names: BTreeSet<_> = promise.strata.iter().map(|stratum| stratum.name.as_str()).collect();
     if names.len() != promise.strata.len() || names.contains("") || names.len() > MAX_STRATA {
         return Err(shape(format!("each of at most {MAX_STRATA} strata needs a name of its own")));
+    }
+    if promise.lags.is_some_and(|lags| lags > MAX_LAGS) {
+        return Err(shape(format!("losses go together over at most {MAX_LAGS} periods")));
     }
     if periods.len() > MAX_PERIODS {
         return Err(shape(format!("a report takes at most {MAX_PERIODS} periods")));
@@ -336,13 +522,35 @@ fn check(promise: &Promise, periods: &[Period]) -> Result<(), Unusable> {
         }
         let strata: BTreeSet<_> = period.cells.iter().map(|cell| cell.stratum).collect();
         if strata.is_empty() || strata.len() != period.cells.len() {
-            return wrong("each period needs outcomes, and one pair of counts for each stratum it has");
+            return wrong("each period needs outcomes, and one cell for each stratum it has");
         }
         if strata.last().is_some_and(|last| *last >= promise.strata.len().max(1)) {
             return wrong("a stratum that is not registered");
         }
         if period.cells.iter().any(|cell| cell.of == 0 || cell.of > MAX_OUTCOMES || cell.held > cell.of) {
             return wrong("from 0 to all of the outcomes were held, and there is at least one");
+        }
+        if !period.cells.iter().all(|cell| in_order(cell, promise.quantiles.len())) {
+            return wrong(
+                "each quantile needs the outcomes below it and those at or below it, no fewer than for a lower one",
+            );
+        }
+        if period.cells.iter().any(|cell| cell.losses.is_some() != promise.lags.is_some()) {
+            return wrong("widths and losses belong to a promise with a baseline, and then to every cell");
+        }
+        let fits = |cell: &Cell, value: i128| 0 <= value && value <= MAX_LOSS * i128::from(cell.of);
+        if period.cells.iter().any(|cell| {
+            cell.losses.is_some_and(|sum| ![sum.width, sum.loss, sum.baseline_loss].into_iter().all(|v| fits(cell, v)))
+        }) {
+            return wrong("a mean width or loss lies between 0 and 1,000");
+        }
+    }
+    if let Some((asked, forecast)) = promise.support {
+        let judged: u64 = periods.iter().flat_map(|period| &period.cells).map(|cell| cell.of).sum();
+        if asked == 0 || forecast > asked || judged > forecast {
+            return Err(shape(
+                "no more outcomes are judged than had a forecast, and no more had one than were asked for",
+            ));
         }
     }
     let early = |pair: &[Period]| pair[0].resolved_us.is_none_or(|at| at > pair[1].issued_us);
@@ -354,18 +562,43 @@ fn check(promise: &Promise, periods: &[Period]) -> Result<(), Unusable> {
                 .into(),
         });
     }
-    if let Some(spec) = &promise.monitor {
-        let told = [&spec.filtration, &spec.increments, &spec.restart].iter().all(|text| !text.trim().is_empty());
-        let numbers = inside(spec.budget) && (1..=MAX_INSTANCE).contains(&spec.instance);
-        if !told || !numbers || spec.share() < LEAST_BUDGET {
-            return Err(Unusable {
-                code: Some(RefusalCode::MonitorBudgetUnregistered),
-                why: format!(
-                    "a monitor names its filtration, its increments, its restart rule, a budget between 0 and 1 and \
-                     its number from 1 to {MAX_INSTANCE}, and its share of that budget is at least one in a billion"
-                ),
-            });
+    check_monitors(promise)
+}
+
+/// Whether a cell counts its outcomes along the quantiles, and holds those from the lowest to the highest.
+fn in_order(cell: &Cell, quantiles: usize) -> bool {
+    let rising = |pair: &[[u64; 2]]| pair[0][0] <= pair[1][0] && pair[0][1] <= pair[1][1];
+    cell.lines.len() == quantiles
+        && cell.lines.iter().all(|[under, up_to]| under <= up_to && *up_to <= cell.of)
+        && cell.lines.windows(2).all(rising)
+        && match (cell.lines.first(), cell.lines.last()) {
+            (Some([under, _]), Some([_, up_to])) => cell.held == up_to - under,
+            _ => true,
         }
+}
+
+fn check_monitors(promise: &Promise) -> Result<(), Unusable> {
+    let refuse = |why: String| Err(Unusable { code: Some(RefusalCode::MonitorBudgetUnregistered), why });
+    if promise.monitors.len() > MAX_MONITORS {
+        return Err(shape(format!("a report takes at most {MAX_MONITORS} monitors")));
+    }
+    for spec in &promise.monitors {
+        let told = [&spec.filtration, &spec.increments, &spec.restart].iter().all(|text| !text.trim().is_empty());
+        let numbers = 0 < spec.budget && spec.budget < UNIT && (1..=MAX_INSTANCE).contains(&spec.instance);
+        if !told || !numbers || spec.share() < LEAST_BUDGET {
+            return refuse(format!(
+                "a monitor names its filtration, its increments, its restart rule, a budget between 0 and 1 and its \
+                 number from 1 to {MAX_INSTANCE}, and its share of that budget is at least one in a billion"
+            ));
+        }
+        if spec.watches == Watch::Side && promise.quantiles.is_empty() {
+            return Err(shape("a monitor of the side needs forecasts that give quantiles"));
+        }
+    }
+    let numbers: BTreeSet<_> = promise.monitors.iter().map(|spec| spec.instance).collect();
+    let budgets: BTreeSet<_> = promise.monitors.iter().map(|spec| spec.budget).collect();
+    if numbers.len() < promise.monitors.len() || budgets.len() > 1 {
+        return refuse("monitors of one program share its budget, and each has a number of its own".into());
     }
     Ok(())
 }
@@ -375,39 +608,72 @@ fn counted(rows: &[Row]) -> &[Row] {
     &rows[..rows.iter().position(|row| row.resolved.is_none()).unwrap_or(rows.len())]
 }
 
-/// One row of the report. `alpha` is the error of its interval, and `split` its part of what the report may err.
-fn judge(rows: &[Row], level: i128, alpha: i128, split: i128, least: usize) -> Judged {
+/// One row of the report. `alpha` is the error of its intervals, and `split` its part of what the report may err.
+fn judge(promise: &Promise, rows: &[Row], alpha: i128, split: i128, least: usize) -> Judged {
     let used = counted(rows);
-    let method = if rows.iter().all(|row| row.of == 1) { Method::ClopperPearson } else { Method::Betting };
-    let held = used.iter().map(|row| row.held).sum();
+    let method = if rows.iter().all(|row| row.cell.of == 1) { Method::ClopperPearson } else { Method::Betting };
+    let count = promise.quantiles.len() as i128;
+    let error = Errors { interval: alpha, verdict: if count == 0 { split } else { split / 2 }, least };
+    let held: Vec<Tally> = used.iter().map(|row| row.tally(row.cell.inside(), 1)).collect();
+    let range = part(&held, method, promise.level, error, [Fault::TooWide, Fault::TooNarrow]);
+    let quantiles: Vec<Part> = (promise.quantiles.iter().enumerate())
+        .map(|(number, level)| {
+            let line: Vec<Tally> = used.iter().map(|row| row.tally(row.cell.lines[number], 1)).collect();
+            let error = Errors { verdict: split / (2 * count), ..error };
+            part(&line, method, *level, error, [Fault::TooHigh, Fault::TooLow])
+        })
+        .collect();
+    Judged {
+        verdict: quantiles.iter().map(|part| part.verdict).fold(range.verdict, Verdict::max),
+        periods: used.len(),
+        open: rows.len() - used.len(),
+        outcomes: used.iter().map(|row| row.cell.of).sum(),
+        method,
+        range,
+        quantiles,
+        score: promise.lags.and_then(|lags| scored(used, lags)),
+    }
+}
+
+/// What one interval and one verdict may err, and the fewest periods for `Calibrated`.
+#[derive(Clone, Copy)]
+struct Errors {
+    interval: i128,
+    verdict: i128,
+    least: usize,
+}
+
+/// One promised share. `faults` names what it means if the true share is higher and if it is lower.
+fn part(rows: &[Tally], method: Method, share: i128, error: Errors, faults: [Fault; 2]) -> Part {
+    let sum = |of: fn(&Tally) -> u64| rows.iter().map(of).sum::<u64>();
+    let (under, up_to) = (sum(|row| row.low), sum(|row| row.high));
     let test = |alpha: i128| {
-        let placed = if method == Method::Betting { bets(used, alpha) } else { Vec::new() };
-        move |share: i128, side: Side| match method {
-            Method::ClopperPearson => rare(used.len() as u64, held, share, side, alpha),
-            Method::Betting => highest(&placed, share, side) * alpha >= 2 * CERTAIN * START,
+        let placed = if method == Method::Betting { bets(rows, alpha, i128::MAX) } else { Vec::new() };
+        move |share: i128, side: Side| match (method, side) {
+            (Method::ClopperPearson, Side::Above) => rare(rows.len() as u64, under, share, side, alpha),
+            (Method::ClopperPearson, Side::Below) => rare(rows.len() as u64, up_to, share, side, alpha),
+            (Method::Betting, _) => highest(&placed, share, side) * alpha >= 2 * CERTAIN * START,
         }
     };
-    let (usual, careful) = (test(alpha), test(split));
-    let verdict = if careful(level, Side::Above) || careful(level, Side::Below) {
+    let (usual, careful) = (test(error.interval), test(error.verdict));
+    let fault = match (careful(share, Side::Above), careful(share, Side::Below)) {
+        (true, true) => Some(Fault::Unsteady),
+        (true, false) => Some(faults[0]),
+        (false, true) => Some(faults[1]),
+        (false, false) => None,
+    };
+    let verdict = if fault.is_some() {
         Verdict::Miscalibrated
-    } else if used.len() >= least && !usual(level, Side::Above) && !usual(level, Side::Below) {
+    } else if rows.len() >= error.least && !usual(share, Side::Above) && !usual(share, Side::Below) {
         Verdict::Calibrated
     } else {
         Verdict::InsufficientEvidence
     };
-    Judged {
-        verdict,
-        periods: used.len(),
-        open: rows.len() - used.len(),
-        outcomes: used.iter().map(|row| row.of).sum(),
-        held,
-        method,
-        interval: interval(&usual),
-    }
+    Part { verdict, fault, under, up_to, interval: interval(&usual) }
 }
 
 /// The outermost shares that are ruled out from below and from above, or 0 and 1. `out` is monotone in the share.
-fn interval(out: &dyn Fn(i128, Side) -> bool) -> (i128, i128) {
+fn interval(out: &dyn Fn(i128, Side) -> bool) -> Option<(i128, i128)> {
     let steps = UNIT / GRID;
     let (mut low, mut high) = (0, steps);
     if out(0, Side::Above) {
@@ -424,7 +690,34 @@ fn interval(out: &dyn Fn(i128, Side) -> bool) -> (i128, i128) {
             if out(middle * GRID, Side::Below) { high = middle } else { beyond = middle }
         }
     }
-    (low * GRID, high * GRID)
+    (low < high).then_some((low * GRID, high * GRID))
+}
+
+/// Mean widths and losses, and the standard error of the difference by Newey and West.
+fn scored(rows: &[Row], lags: usize) -> Option<Scored> {
+    let count = rows.len() as i128;
+    let cells: Vec<(Losses, i128)> =
+        rows.iter().map(|row| Some((row.cell.losses?, i128::from(row.cell.of)))).collect::<Option<_>>()?;
+    if cells.is_empty() {
+        return None;
+    }
+    let mean = |of: fn(&Losses) -> i128| cells.iter().map(|(sum, size)| of(sum) / size).sum::<i128>() / count;
+    let means = Losses {
+        width: mean(|sum| sum.width),
+        loss: mean(|sum| sum.loss),
+        baseline_loss: mean(|sum| sum.baseline_loss),
+    };
+    let gains: Vec<i128> = cells.iter().map(|(sum, size)| (sum.baseline_loss - sum.loss).div_euclid(*size)).collect();
+    let difference = gains.iter().sum::<i128>().div_euclid(count);
+    let off: Vec<i128> = gains.iter().map(|gain| gain - difference).collect();
+    let together = |lag: usize| off.iter().zip(&off[lag..]).map(|(a, b)| a * b).sum::<i128>();
+    let weight = |lag: usize| (lags + 1 - lag) as i128;
+    let mut around = weight(0) * together(0);
+    for lag in 1..=lags.min(rows.len() - 1) {
+        around += 2 * weight(lag) * together(lag);
+    }
+    let error = (around.max(0) / (count * count * weight(0))).isqrt();
+    Some(Scored { means, difference, standard_error: (rows.len() >= lags + 2).then_some(error) })
 }
 
 // ----------------------------------------------------------------------------------------------------------- betting
@@ -464,19 +757,20 @@ impl Bettor {
     /// For the `turn`-th period, from 1.
     fn bet(&self, turn: i128) -> i128 {
         let spread = (self.spread / (self.known + 1)).max(1);
-        (2 * self.log * UNIT.pow(4) / (spread * turn * ln(turn + 1))).isqrt().min(BOLD)
+        (2 * self.log * UNIT.pow(4) / (spread * turn * ln(turn + 1))).isqrt()
     }
 }
 
 struct Bet {
     size: i128,
-    /// The share that was held, rounded down and up.
+    /// The share of [`Tally::low`], rounded down, and that of [`Tally::high`], rounded up.
     low: i128,
     high: i128,
 }
 
-/// The bet on each period. It looks at no outcome that was still unknown when the period's forecasts were made.
-fn bets(rows: &[Row], alpha: i128) -> Vec<Bet> {
+/// The bet on each period. It looks at no outcome that was still unknown when the period's forecasts were made. After
+/// `steady` periods the bets stop shrinking.
+fn bets(rows: &[Tally], alpha: i128, steady: i128) -> Vec<Bet> {
     let mut bettor = Bettor::new(alpha);
     let mut coming = BinaryHeap::new();
     let mut turn = 0;
@@ -490,49 +784,78 @@ fn bets(rows: &[Row], alpha: i128) -> Vec<Bet> {
                 coming.pop();
                 bettor.learns(share);
             }
-            let (held, of) = (i128::from(row.held) * UNIT, i128::from(row.of));
-            let low = held / of;
-            coming.push(Reverse((row.resolved.unwrap_or(i64::MAX), low)));
-            Bet { size: bettor.bet(turn), low, high: (held + of - 1) / of }
+            let [low, high, of] = [row.low, row.high, row.of].map(i128::from);
+            coming.push(Reverse((row.resolved.unwrap_or(i64::MAX), (low + high) * UNIT / (2 * of))));
+            Bet { size: bettor.bet(turn.min(steady)), low: low * UNIT / of, high: (high * UNIT + of - 1) / of }
         })
         .collect()
 }
 
-/// A stake after one more bet that gains `gain` for each unit.
-fn after(stake: i128, size: i128, gain: i128) -> i128 {
-    (stake * (UNIT * UNIT + size * gain) / (UNIT * UNIT)).min(MOST)
+/// A stake after one more bet that gains `gain` for each unit and can lose at most `loss`.
+fn after(stake: i128, size: i128, gain: i128, loss: i128) -> i128 {
+    let most = if loss == 0 { LARGEST } else { LARGEST.min(BOLD * UNIT / loss) };
+    (stake * (UNIT * UNIT + size.min(most) * gain) / (UNIT * UNIT)).min(MOST)
 }
 
 /// The most that a stake against `share` reaches.
 fn highest(placed: &[Bet], share: i128, side: Side) -> i128 {
     let (mut stake, mut top) = (START, START);
     for bet in placed {
-        let gain = match side {
-            Side::Above => bet.low - share,
-            Side::Below => share - bet.high,
+        stake = match side {
+            Side::Above => after(stake, bet.size, bet.low - share, share),
+            Side::Below => after(stake, bet.size, share - bet.high, UNIT - share),
         };
-        stake = after(stake, bet.size, gain);
         top = top.max(stake);
     }
     top
 }
 
-/// Two stakes against the promised share, one on too many outcomes held and one on too few. The alarm is their mean.
-fn watch(rows: &[Row], level: i128, spec: &MonitorSpec) -> Alarm {
+/// Two stakes, one that the watched share is too high and one that it is too low. Their mean is the alarm. A part of
+/// each is kept back for every later start: 1/(t(t + 1)) of it for the t-th period.
+fn watch(promise: &Promise, rows: &[Row], spec: &MonitorSpec) -> Alarm {
+    let (tallies, shares, times) = watched(promise, counted(rows), spec.watches);
+    let (least, most) = (shares / times, (shares + times - 1) / times);
     let budget = spec.share();
-    let (mut up, mut down) = (START, START);
+    let (mut up, mut down) = (0, 0);
     let mut alarm = Alarm { budget, periods: 0, stake: START, highest: START, fired: None };
-    for (number, bet) in bets(counted(rows), budget).iter().enumerate() {
-        up = after(up, bet.size, bet.low - level);
-        down = after(down, bet.size, level - bet.high);
-        alarm.periods = number + 1;
-        alarm.stake = (up + down) / 2;
+    for (turn, bet) in (1..).zip(bets(&tallies, budget, STEADY)) {
+        let (fresh, kept) = (START / (turn * (turn + 1)), START / (turn + 1));
+        up = after(up + fresh, bet.size, bet.low - most, most);
+        down = after(down + fresh, bet.size, least - bet.high, UNIT - least);
+        alarm.stake = (up + down) / 2 + kept;
         alarm.highest = alarm.highest.max(alarm.stake);
         if alarm.fired.is_none() && alarm.stake * budget >= CERTAIN * START {
-            alarm.fired = Some(number);
+            alarm.fired = Some(alarm.periods);
         }
+        alarm.periods += 1;
     }
     alarm
+}
+
+/// The outcomes that a monitor watches, and the sum and the number of the shares that were promised for them.
+fn watched(promise: &Promise, rows: &[Row], what: Watch) -> (Vec<Tally>, i128, i128) {
+    let levels = &promise.quantiles;
+    let (counts, shares, times): (Vec<[u64; 2]>, i128, u64) = match what {
+        Watch::Side => {
+            let sum = |row: &Row, side: usize| -> u64 { row.cell.lines.iter().map(|line| line[side]).sum() };
+            let counts = rows.iter().map(|row| [sum(row, 0), sum(row, 1)]).collect();
+            (counts, levels.iter().sum(), levels.len() as u64)
+        }
+        Watch::Range if levels.is_empty() => (rows.iter().map(|row| [row.cell.held; 2]).collect(), promise.level, 1),
+        Watch::Range => {
+            let pairs: Vec<(usize, usize)> = (0..levels.len() / 2).map(|low| (low, levels.len() - 1 - low)).collect();
+            let held = |row: &Row| {
+                pairs
+                    .iter()
+                    .map(|(low, high)| row.cell.between(*low, *high))
+                    .fold([0_u64; 2], |a, b| [a[0] + b[0], a[1] + b[1]])
+            };
+            let counts = rows.iter().map(held).collect();
+            (counts, pairs.iter().map(|(low, high)| levels[*high] - levels[*low]).sum(), pairs.len() as u64)
+        }
+    };
+    let tallies = rows.iter().zip(counts).map(|(row, count)| row.tally(count, times)).collect();
+    (tallies, shares, i128::from(times))
 }
 
 // ------------------------------------------------------------------------------------------------------------- exact
@@ -591,7 +914,7 @@ impl Big {
 }
 
 /// Whether so many held outcomes of `n`, or still more ([`Side::Above`]) or fewer, have a chance of at most `alpha`/2
-/// when each is held with a chance of `share`.
+/// when each comes with a chance of `share`.
 fn rare(n: u64, held: u64, share: i128, side: Side, alpha: i128) -> bool {
     // As many or more held are as many or fewer missed.
     let (most, share) = match side {

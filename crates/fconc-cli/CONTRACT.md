@@ -138,13 +138,18 @@ missing denominator and skill_count remains zero. Supplied registration, build a
 remain distinct from the file's BLAKE3 digest. Matching labels do not authenticate sources or certify physical
 support. See `fixtures/forecast/paired_replay.json`.
 
-`forecast calibration` judges whether forecasts hold the share of outcomes that they promise. Each period of the file
-gives, for every stratum it has, how many outcomes were held and how many there were; `resolved_us` is null while one is
-missing. Without strata the one key is `all`. The answer holds the verdict, an interval for the whole and for each
-stratum, and the state of the monitor. `holds_for` says whether an interval may be read after every period or only once
-at a planned count. A bad verdict still exits 0; put `claim` in the file to have an unfounded claim
-refused (247, exit 3). `skill_count` stays zero. The rules are in the ledger's CONTRACT.md. See
-`archive/forecasts/replays/rl-con-08.json`.
+`forecast calibration` judges whether forecasts hold the shares of outcomes that they promise (`FMT-CALIBRATION-IN-2`).
+`promise` names the share that a range should hold, or the levels of the quantiles that the forecasts give. Each period
+has one cell for every stratum: how many outcomes there are, and how many the range held, or how many lie below each
+quantile and at or below it. `resolved_us` is null while one is missing. Without strata the one key is `all`. With a
+`baseline`, a cell also has the sums of the widths and of both losses.
+
+The answer (`FMT-CALIBRATION-OUT-2`) holds the verdict; for the whole and for each stratum an interval and a fault for
+the range and for each quantile; the losses; and the state of each monitor. An interval is null where no single share
+fits every period. `holds_for` says whether an interval may be read after every period or only once at a planned count.
+A bad verdict still exits 0; put `claim` in the file to have an unfounded claim refused (247, exit 3). `skill_count`
+stays zero. The rules are in the ledger's CONTRACT.md. See `archive/forecasts/replays/rl-con-08.json`;
+`tools/week1/lane_report.py` writes such a file from the settled forecasts of a tape.
 
 The 24 CLI regression tests cover executable valid scenarios, exact results, malformed inputs, substantive
 domain refusals, missing forecast resolutions and file-content binding. Registry examples execute against

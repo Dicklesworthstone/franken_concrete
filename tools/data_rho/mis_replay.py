@@ -57,6 +57,7 @@ arc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(arc)
 mis = arc.mis
 size = arc._load("forecast_size", ROOT / "tools/week1/forecast_size.py")
+calibration_in = arc._load("calibration_in", ROOT / "tools/week1/calibration_in.py")
 LANES = ROOT / "archive/forecasts/lanes.json"
 LEVELS = [float(q) for q in mis.LEVELS]
 
@@ -116,7 +117,8 @@ def loss(levels, outcome):
 
 
 def replay(archive, lane):
-    """{target: {series: (did the rule's range hold, loss of rule, of point, of climate or None)}}, {target: report}."""
+    """{target: {series: (did the rule's range hold, loss of rule, of point, of climate or None, the case)}} and
+    {target: report}."""
     first, out, used = archive.first(lane), {}, {}
     for target in sorted(first):
         cut = cutoff(target)
@@ -132,7 +134,8 @@ def replay(archive, lane):
             past = [first[at][series] for at in sorted(known)[-CLIMATE:] if series in first[at]]
             out.setdefault(target, {})[series] = (
                 low <= outcome <= high, loss((low, middle, high), outcome), loss([path[-1]] * 3, outcome),
-                loss(quantiles(past), outcome) if len(past) >= CLIMATE * 2 // 3 else None)
+                loss(quantiles(past), outcome) if len(past) >= CLIMATE * 2 // 3 else None,
+                calibration_in.case((low, middle, high), [path[-1]] * 3, outcome))
     return out, used
 
 
@@ -147,7 +150,7 @@ def dependence(cells):
     """
     values = {}
     for target, row in cells.items():
-        for series, (_, rule, point, _) in row.items():
+        for series, (_, rule, point, *_) in row.items():
             values.setdefault(series, {})[target] = point - rule
     scaled = {}
     for series, path in values.items():
@@ -190,52 +193,25 @@ def micros(day):
     return str(int(dt.datetime(day.year, day.month, day.day, tzinfo=dt.timezone.utc).timestamp()) * 1_000_000)
 
 
-def document(archive, lane, cells):
-    """The replay as `fconc forecast calibration` reads it.
+def document(archive, lane, cells, *, rule, baseline, asked):
+    """The replay as `fconc forecast calibration` reads it. `asked` counts the outcomes that a forecast was wanted for.
 
     Its alarm needs periods that do not overlap. So a target is left out where the last one kept was still open at its
-    cutoff, which depends on dates alone. SUMMARY counts every target.
+    cutoff. SUMMARY and `support` count every target.
     """
     parts = [tag for tag, _ in mis.LANES[lane]] if len(mis.LANES[lane]) > 1 else []
     periods = []
     for target, row in cells.items():
-        if periods and int(micros(cutoff(target))) < int(periods[-1]["resolved_us"]):
-            continue
-        held = {}
-        for part in parts or ["all"]:
-            some = [cell[0] for series, cell in row.items() if not parts or series.startswith(part + ":")]
-            if some:
-                held[part] = [str(sum(some)), str(len(some))]
+        by_part = {part: [cell[-1] for series, cell in row.items() if not parts or series.startswith(part + ":")]
+                   for part in parts or ["all"]}
         report = archive.joint.get(target, target)
         periods.append({"issued_us": micros(cutoff(target)),
                         "resolved_us": micros(max(archive.saved[report], cutoff(target) + dt.timedelta(1))),
-                        "held": held})
-    return {
-        "schema": "FMT-CALIBRATION-IN-1",
-        "subject": f"Replay of {lane}'s rule {mis.EMPIRICAL} on USGS cement surveys as issued: the range from level "
-                   "0.1 to 0.9 for each series",
-        "level": "0.8",
-        "confidence": "0.9",
-        "claim": None,
-        "independent_periods": False,
-        "least_periods": "20",
-        "strata": [{"name": part, "least_periods": "20"} for part in parts],
-        "monitor": {
-            "filtration": "every report saved before the target's cutoff",
-            "increments": "the share of a month's series whose range held, less the promised share",
-            "budget": "0.01",
-            "instance": "1",
-            "restart": "a changed rule gets the next instance number and a smaller budget",
-        },
-        "periods": periods,
-    }
-
-
-def encode(data):
-    """One period a line."""
-    head = json.dumps({**data, "periods": []}, indent=1)
-    assert head.endswith('"periods": []\n}')
-    return head[:-len("[]\n}")] + "[\n  " + ",\n  ".join(map(json.dumps, data["periods"])) + "\n ]\n}\n"
+                        "cells": {part: calibration_in.cell(some) for part, some in by_part.items() if some}})
+    return calibration_in.document(
+        f"Replay of {rule}: the levels 0.1, 0.5 and 0.9 for each series", calibration_in.apart(periods), baseline=baseline, lags=12,
+        filtration="every report saved before the target's cutoff", support=(asked, sum(map(len, cells.values()))),
+        strata=parts)
 
 
 def mean_by_month(cells, what):
@@ -300,7 +276,10 @@ def build():
     archive, files, lanes = Archive(), {}, []
     for lane, path in REPLAYS.items():
         cells, used = replay(archive, lane)
-        files[path] = encode(document(archive, lane, cells))
+        first = archive.first(lane)
+        files[path] = calibration_in.encode(document(
+            archive, lane, cells, rule=f"{lane}'s rule {mis.EMPIRICAL} on USGS cement surveys as issued",
+            baseline=mis.PERSISTENCE, asked=sum(len(first[t]) for t in first if min(cells) <= t <= max(cells))))
         lanes.append(summary(archive, lane, cells, used))
     files[SUMMARY] = json.dumps({
         "schema": "MIS-REPLAY-1",
