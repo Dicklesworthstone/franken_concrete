@@ -39,6 +39,7 @@ export const ABOUT: Record<string, string> = {
   "twin plants": "Look up any US cement plant: where it is, who owns it, what it burns and what leaves its stacks.",
   "twin terminals": "Find the cement terminals near a job, each one traced to the public record that names it.",
   "twin ash": "See how much fly ash each US power plant made in 2025, and how much of it was sold.",
+  "twin closings": "See which US coal units are due to close or turn to gas, and how much of the fly ash sold near a county came from units that go on.",
   "twin weather": "See the weather measured near each US cement plant in 2023, by the month or hour by hour.",
   "twin market": "See how much cement was shipped to each US state each month since January 2025, with the clinker made and the imports.",
   "twin stock": "See how many days of cement and clinker each US district had in stock at the end of each month from 2005 to 2023, worked out between the yearly counts.",

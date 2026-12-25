@@ -650,7 +650,7 @@ async function tired(browser: Browser, name: string) {
   // slow card says 120 ms late that it has drawn one. Otherwise it says so at once, however much the real one has to do for
   // other programs. The line also writes down how wide the scenes are drawn.
   const line = `if (!self.slow) {
-    self.slow = ""; self.drew = 0;
+    self.slow = "nothing"; self.drew = 0;
     const ask = self.requestAnimationFrame.bind(self), G = WebGL2RenderingContext.prototype, born = new WeakMap();
     self.requestAnimationFrame = (draw) => (slow === "processor" ? setTimeout(() => ask(draw), 60) : ask(draw));
     const { viewport, drawElements, drawElementsInstanced, fenceSync, clientWaitSync } = G;
@@ -658,7 +658,7 @@ async function tired(browser: Browser, name: string) {
     G.viewport = function (x, y, w, h) { wide = this.getParameter(this.DRAW_FRAMEBUFFER_BINDING) ? 0 : w; return viewport.call(this, x, y, w, h); };
     const seen = (f) => function (...a) { if (wide > 300) self.drew = wide; return f.apply(this, a); };
     G.fenceSync = function (...a) { const mark = fenceSync.apply(this, a); if (mark) born.set(mark, performance.now()); return mark; };
-    G.clientWaitSync = function (mark, ...a) { return !slow ? clientWaitSync.call(this, mark, ...a) : slow === "card" && performance.now() - born.get(mark) < 120 ? this.TIMEOUT_EXPIRED : this.ALREADY_SIGNALED; };
+    G.clientWaitSync = function (mark, ...a) { return slow === "card" && performance.now() - born.get(mark) < 120 ? this.TIMEOUT_EXPIRED : this.ALREADY_SIGNALED; };
     Object.assign(G, { drawElements: seen(drawElements), drawElementsInstanced: seen(drawElementsInstanced) });
   }\n`;
   await drawFirst(page, line);

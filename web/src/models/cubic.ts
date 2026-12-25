@@ -562,7 +562,11 @@ vec3 cTrowelled(vec3 p, float px) {
 // A yard slab some years old: floated, broomed across, and its edges run with a tool. The attribute \`stone\` says where the
 // panel lies among the others, and half its size.
 vec3 cSlab(vec3 p, float px, vec4 panel, vec3 flat3) {
-  if (flat3.y < 0.5) return cCast(p, px) * 1.1;
+  if (flat3.y < 0.5) {
+    // The side was cast against the earth and a board, and dirt has splashed up it.
+    float face = cNoise(p * vec3(9.0, 21.0, 9.0)) * 0.5 + cNoise(p * 48.0) * 0.3 + cNoise(p * 150.0) * 0.2;
+    return mix(${linear("#7c7a73")}, ${linear("#9a978e")}, smoothstep(0.25, 0.75, face)) * mix(vec3(0.74, 0.65, 0.54), vec3(1.0), smoothstep(-0.06, 0.1, p.y + 0.05 * (face - 0.5)));
+  }
   vec2 q = p.xz + panel.xy;
   vec2 inside = panel.zw - abs(p.xz);
   float edge = min(inside.x, inside.y);
@@ -666,7 +670,7 @@ vec3 cRubble(vec3 p, float px) {
   cBump += (id - 0.5) * 1.5 + to * 0.8 + cRough3(p, 500.0) * 0.4;
   vec3 tone = mix(${linear("#74777a")}, ${linear("#b3ada0")}, id.y) * (0.8 + 0.4 * cNoise(p * 500.0));
   // The deeper a stone lies the darker it is.
-  return mix(tone * 0.36, tone * (0.12 + 0.55 * id.z) * (0.3 + 0.7 * lit), smoothstep(1.4, 0.5, px / 0.018));
+  return mix(tone * 0.5, tone * (0.16 + 0.6 * id.z) * (0.3 + 0.7 * lit), smoothstep(1.4, 0.5, px / 0.018));
 }
 // Washed sand: nothing but grains, each lit for itself.
 vec3 cPile(vec3 p, float px) {

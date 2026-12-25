@@ -3,6 +3,9 @@
  *
  *   bun src/art/still.ts                    all of them
  *   bun src/art/still.ts opening bridges    only these
+ *   bun src/art/still.ts cubic --soft       drawn on the processor, for when something else holds the graphics card
+ *
+ * The page it photographs goes to `OUT_DIR`, or to a temporary folder that it removes afterwards.
  *
  * A scene fades in over its picture, so both have to show the same thing in the same place at every window size. Every
  * camera has a fixed height of view, so a picture as high as its stage, and at least as wide, fits by itself.
@@ -23,15 +26,17 @@ const [HIGH, LEFT, RIGHT] = [900, 1300, 560];
 /** Repeated there too, as how far across the picture the subject stands. */
 const ACROSS = LEFT / (LEFT + RIGHT);
 
-const names = process.argv.slice(2);
+const soft = process.argv.includes("--soft");
+const names = process.argv.slice(2).filter((n) => n !== "--soft");
 const root = resolve(import.meta.dir, "../..");
-const folder = mkdtempSync(join(tmpdir(), "fconc-still-"));
+const given = process.env.OUT_DIR;
+const folder = given ? resolve(given) : mkdtempSync(join(tmpdir(), "fconc-still-"));
 const built = Bun.spawnSync(["bun", join(root, "src/build.ts")], { env: { ...process.env, ...(names.length ? { ONLY: names.join() } : {}), OUT_DIR: folder, ART: "1" }, stdout: "ignore", stderr: "inherit" });
 if (built.exitCode) process.exit(built.exitCode);
 process.env.OUT_DIR = folder;
 const { serve } = await import("../serve");
 const server = serve(0);
-const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ channel: "chrome", args: soft ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] : ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 
 interface Shot {
   width: number;
@@ -44,15 +49,18 @@ interface Shot {
   running: string;
   ready?: (page: Page) => Promise<void>;
 }
+const faults: string[] = [];
 async function still(name: string, o: Shot) {
   const page = await browser.newPage({ viewport: { width: o.width, height: o.height }, deviceScaleFactor: o.dots, reducedMotion: "reduce" });
-  page.on("pageerror", (e) => console.error(name, e.message));
+  page.on("pageerror", (e) => faults.push(`${name}: ${e.message}`));
+  // A shader that does not compile leaves its things out of the picture and says so only here.
+  page.on("console", (m) => void (m.type() === "error" && faults.push(`${name}: ${m.text().slice(0, 600)}`)));
   await page.goto(`${server.url}?detail=${o.detail}`, { waitUntil: "load" });
   await page.addStyleTag({ content: `.top,.hero-copy,.console-wrap,.pins,.nudge{visibility:hidden!important}.stage::after,body::after{display:none!important}${o.css}` });
-  await page.waitForSelector(o.running, { timeout: 90_000 });
+  await page.waitForSelector(o.running, { timeout: soft ? 240_000 : 90_000 });
   await o.ready?.(page);
   // The fade, and the finer trees.
-  await page.waitForTimeout(5000);
+  await page.waitForTimeout(soft ? 35_000 : 5000);
   const png = await page.locator(o.stage).screenshot();
   const p = Bun.spawn(["magick", "png:-", "-quality", "64", "-define", "webp:method=6", join(root, "media", name)], { stdin: png });
   if (await p.exited) throw Error(`magick could not write ${name}`);
@@ -90,7 +98,8 @@ for (const [, name] of html.matchAll(/<figure class="fig lab[^"]*" id="fig-([a-z
   const at = `#fig-${name}`;
   const figure = {
     stage: `${at} .stage3`,
-    running: `${at}[data-staged]`,
+    // Before that, the last picture of it stands there, and that is what would be photographed.
+    running: `${at} .stage3.live`,
     css: `${at}{position:fixed!important;inset:0;z-index:99;margin:0!important;border:0!important;border-radius:0!important;opacity:1!important;transform:none!important;width:auto!important;max-width:none!important}${at} :is(.desk,.view,footer){display:none!important}${at} .stage3{position:absolute;inset:0;width:100%;height:100%!important;border-radius:0}`,
   };
   jobs.push(
@@ -102,6 +111,7 @@ for (const [, name] of html.matchAll(/<figure class="fig lab[^"]*" id="fig-([a-z
 const count = jobs.length;
 // Two at a time: each one holds a graphics context of its own.
 await Promise.all([1, 2].map(async () => { for (let job; (job = jobs.shift()); ) await job(); }));
-rmSync(folder, { recursive: true });
+if (!given) rmSync(folder, { recursive: true });
 console.log(`Drew ${count} stills.`);
-process.exit();
+for (const f of faults) console.error(f);
+process.exit(faults.length ? 1 : 0);
