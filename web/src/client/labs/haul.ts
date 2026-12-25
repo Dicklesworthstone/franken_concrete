@@ -10,9 +10,8 @@
  * waybills say went from region to region (`haul-rails.ts`).
  */
 import * as THREE from "three";
-import { originName } from "../../figures/haul";
 import type { FreightScene } from "../../freight";
-import { calm, port as portName, stateName } from "../../names";
+import { calm, originName, port as portName, stateName } from "../../names";
 import { slowly } from "../../models/slowly";
 import { records } from "../../records";
 import { makeGround } from "./country-land";

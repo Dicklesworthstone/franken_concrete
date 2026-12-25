@@ -7,7 +7,7 @@
  * `twin route` is what it costs: a tonne from any plant or port to any county, by truck, train or barge (`freight.ts`).
  */
 import { freight, freightArgs, sayFreight, sceneFreight, viewFreight, type Asked, type Freight } from "../freight";
-import { stateName } from "../names";
+import { originName, stateName } from "../names";
 import { esc, figure, fmt, pct, tables } from "./lib";
 
 export interface State extends Asked {
@@ -52,14 +52,6 @@ export interface Data {
 }
 
 const PORT = /^port of (.+), [A-Z]{2}$/;
-/** An origin's name in words: `Texas, northern` is northern Texas, and three states get their "and". */
-export const originName = (name: string) => {
-  const port = PORT.exec(name)?.[1];
-  if (port) return `Port of ${port}`;
-  const half = /^Texas, (.+)$/.exec(name)?.[1];
-  if (half) return `${half[0]!.toUpperCase()}${half.slice(1)} Texas`;
-  return / and /.test(name) ? name : name.replace(/, ([^,]+)$/, " and $1");
-};
 /** The same inside a sentence, with what it is. */
 const whose = (name: string) => (PORT.test(name) ? `the port of ${PORT.exec(name)![1]}` : `the plants of ${originName(name).replace(/^(North|South)ern Texas/, (t) => t.toLowerCase().replace("texas", "Texas"))}`);
 

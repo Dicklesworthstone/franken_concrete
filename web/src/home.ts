@@ -20,6 +20,7 @@ import kilnPanel from "./panels/kiln";
 import mixerPanel from "./panels/mixer";
 import plantPanel from "./panels/plant";
 import pourPanel from "./panels/pour";
+import shockPanel from "./panels/shock";
 import { refusalRow } from "./refusal";
 import { clock, type Played } from "./scenarios/day";
 import type { Worked } from "./tables";
@@ -39,6 +40,8 @@ export const chapters = [
 const [dispatch, load, strength, kiln, market, proof] = chapters;
 /** Whether the engine can work out the least haul of the country's cement yet. */
 const hauls = knows.has("twin haul");
+/** Whether it can follow a change in one state back to the kilns yet. */
+const shocks = knows.has("twin shock");
 /** Whether it can play a day of dispatch yet. */
 const plays = knows.has("gym play");
 export const nav = chapters.map((c) => `<a href="/#${c.id}" data-spy="${c.id}" data-chapter="${c.id}"><i class="joint"></i>${c.label}</a>`).join("") + '<a href="/terminal/"><i class="joint"></i>Terminal</a>';
@@ -353,7 +356,7 @@ ${chapter({
   label: market.label,
   title: market.headline,
   lede: "An idle hour at the plant can’t be sold later, so it has a price. And a published total says something exact about the plants inside it.",
-  jumps: [["country", "90 real plants"], hauls && ["haul", "Close a plant"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
+  jumps: [["country", "90 real plants"], hauls && ["haul", "Close a plant"], shocks && ["shock", "Move the demand"], ["reserve", "Hold or sell"], ["tape", "The forecast record"]],
   sections: [
     section({
       id: "country",
@@ -372,6 +375,15 @@ ${chapter({
         text: "USGS publishes what each district shipped and what each state took. The engine finds the shortest way to move all 68 million tonnes from 94 plants and 34 ports to 3,108 counties, and proves that no plan beats it. Take one away and it does the whole country again, here in your browser.",
         to: tryIt("twin haul"),
         body: haulPanel(),
+      }),
+    shocks &&
+      section({
+        id: "shock",
+        verb: "twin shock",
+        title: "When Texas slows down, *who ships less*?",
+        text: "Every month USGS prints what each district shipped and what each state took. The engine changes one of those numbers and follows it back to the kilns: how much each district ships less or more, what the ports land, and how hard the kilns were running. Or stop a kiln, and see how much less cement leaves the district in the months after.",
+        to: tryIt("twin shock"),
+        body: shockPanel(),
       }),
     section({
       id: "reserve",

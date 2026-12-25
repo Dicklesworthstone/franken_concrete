@@ -1,0 +1,192 @@
+/* A state takes more or less, or a kiln stops: a flat map of who ships less, and beside it how much. */
+.shock {
+  display: grid;
+  gap: 1.4rem 1.8rem;
+}
+@media (min-width: 1180px) {
+  .shock {
+    grid-template-columns: minmax(0, 1.45fr) minmax(17rem, 1fr);
+    align-items: center;
+  }
+}
+.shock .down {
+  --way: var(--hold);
+}
+.shock .up {
+  --way: var(--go);
+}
+.shock .land {
+  position: relative;
+}
+.shock svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.shock .states path {
+  fill: color-mix(in srgb, var(--way) var(--t), #1a2028);
+  stroke: #0b0d11;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  transition:
+    fill 0.45s var(--ease),
+    stroke 0.25s var(--ease);
+}
+.shock .states [data-set] {
+  cursor: pointer;
+}
+.shock .states .none {
+  fill: #11151b;
+}
+.shock .chosen {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4.5;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .shock .states [data-set]:hover {
+    stroke: rgb(255 255 255 / 0.75);
+    stroke-width: 4;
+  }
+}
+.shock .mills {
+  fill: none;
+  stroke: rgb(236 241 248 / 0.62);
+  stroke-width: 9;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.shock .ways {
+  pointer-events: none;
+}
+.shock .ways path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--way) 55%, #fff);
+  stroke-width: calc(var(--w) * 1px);
+  stroke-linecap: round;
+  opacity: 0.8;
+  transition: stroke-width 0.45s var(--ease);
+}
+.shock .land > b {
+  position: absolute;
+  translate: -50% -50%;
+  padding: 0.12rem 0.4rem;
+  border-radius: 0.4rem;
+  background: rgb(7 8 10 / 0.82);
+  font-size: 0.78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #fff;
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  .shock .land > .roomy {
+    display: none;
+  }
+}
+.shock :is(.felt, .after) > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.7rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.shock .felt ol {
+  display: grid;
+  gap: 0.62rem;
+  margin: 0.7rem 0 0.75rem;
+}
+.shock .felt li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.18rem 0.8rem;
+  line-height: 1.3;
+}
+.shock .felt li b {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.shock .felt em {
+  font: 600 0.8rem/1.4 var(--mono);
+  color: var(--way);
+}
+.shock .felt li i {
+  grid-column: 1 / -1;
+  height: 0.3rem;
+  border-radius: 1rem;
+  background: linear-gradient(90deg, var(--way) var(--w), rgb(206 218 234 / 0.09) var(--w));
+}
+.shock .felt small {
+  grid-column: 1 / -1;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.shock .felt .rest {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+.shock .felt .rest span::first-letter {
+  text-transform: uppercase;
+}
+/* Each month's clinker stands on the line, and the cement that didn't leave hangs from it, to one scale. */
+.shock .after {
+  --tall: 9rem;
+}
+.shock .after ol {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 0.9rem 0 0.4rem;
+}
+.shock .after li {
+  text-align: center;
+}
+.shock .after li > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+.shock .after li > div:first-child {
+  flex-direction: column-reverse;
+  height: calc(var(--tall) + 1.2rem);
+}
+.shock .after li > div:last-child {
+  height: calc(var(--tall) * var(--low) + 1.2rem);
+}
+.shock .after li > span {
+  display: block;
+  padding: 0.35rem 0;
+  border: solid var(--line-2);
+  border-width: 1px 0;
+  font: 500 0.68rem/1 var(--mono);
+  color: var(--muted);
+}
+.shock .after ol i {
+  flex: none;
+  width: min(1.7rem, 68%);
+  height: calc(var(--tall) * var(--h));
+  transition: height 0.45s var(--ease);
+}
+.shock .after li b {
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+.shock .after li .made {
+  border-radius: 3px 3px 0 0;
+}
+.shock .after li .shipped {
+  border-radius: 0 0 3px 3px;
+}
+.shock .after .made {
+  background: rgb(206 218 234 / 0.42);
+}
+.shock .after .shipped {
+  background: var(--hold);
+}

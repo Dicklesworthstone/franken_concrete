@@ -52,3 +52,13 @@ export function site(name: string, state: string): string {
 }
 /** A port of entry: HOUSTON, TX is the Port of Houston, TX. */
 export const port = (name: string, state: string) => `Port of ${name.split(",")[0]}, ${state}`;
+
+const PORT = /^port of (.+), [A-Z]{2}$/;
+/** An origin's name in words: `Texas, northern` is northern Texas, and three states get their "and". */
+export const originName = (name: string) => {
+  const port = PORT.exec(name)?.[1];
+  if (port) return `Port of ${port}`;
+  const half = /^Texas, (.+)$/.exec(name)?.[1];
+  if (half) return `${half[0]!.toUpperCase()}${half.slice(1)} Texas`;
+  return / and /.test(name) ? name : name.replace(/, ([^,]+)$/, " and $1");
+};

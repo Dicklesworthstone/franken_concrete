@@ -1,7 +1,6 @@
 import type { Table } from "../client/labs/haul-plan";
 import { asCompiled, knows } from "../data";
-import { originName } from "../figures/haul";
-import { port, site, stateName } from "../names";
+import { originName, port, site, stateName } from "../names";
 import { choose, lab, pickOne, slide, when } from "../parts";
 
 const haul: Table = asCompiled("archive/twin/haul.json", "twin haul");

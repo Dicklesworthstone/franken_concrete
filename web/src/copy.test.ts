@@ -22,7 +22,8 @@ import rawmix, { saturation } from "./figures/rawmix";
 import repair from "./figures/repair";
 import rescue from "./figures/rescue";
 import season from "./figures/season";
-import { site } from "./names";
+import shock from "./figures/shock";
+import { site, stateName } from "./names";
 import { points, records } from "./records";
 import { calm, play, type Day } from "./scenarios/day";
 import { books, DISPATCHERS, read, wanted, type Dispatcher } from "./scenarios/fleet";
@@ -331,6 +332,41 @@ test.skipIf(!knows.has("twin route"))("the cost view colours every county and dr
     }
   }
 });
+
+test("the map of districts has the engine's districts in its order, each with its own states", () => {
+  const read = (path: string) => JSON.parse(readFileSync(join(import.meta.dir, path), "utf8"));
+  const [table, map] = [read("../../archive/twin/shock.json"), read("../data/regions.json")];
+  const named = table.origins.filter((o: any) => o.kilns).map((o: any) => o.name);
+  expect(map.districts.map(([name]: [string]) => name)).toEqual(named);
+  named.forEach((name: string, n: number) => {
+    const shapes = map.states.filter((s: any) => s[1] === n).map(([code]: [string]) => stateName(code)).sort();
+    expect(shapes, name).toEqual(name.startsWith("Texas") ? ["Texas"] : name.split(/, | and /).sort());
+  });
+  const drawn = new Set(map.states.map(([code]: [string]) => code));
+  for (const { state } of table.areas) expect([drawn.has(state), Array.isArray(map.people[state])], state).toEqual([true, true]);
+});
+
+test.skipIf(!knows.has("twin shock"))("a change in a state is shared out to the last tonne, and a stopped kiln is told for every district", async () => {
+  const table = JSON.parse(readFileSync(join(import.meta.dir, "../../archive/twin/shock.json"), "utf8"));
+  const tonnes = (d: any) => d.answer.origins.reduce((sum: number, o: any) => sum + Number(o.change), 0);
+  for (const state of new Set<string>(table.areas.map((a: any) => a.state))) {
+    const s = { ...shock.state, state };
+    const d: any = await shock.run(ask, s);
+    expect(tonnes(d), state).toBe(Number(d.answer.demand.change));
+    expect(shock.say(s, d)).toStartWith(`<b>${stateName(state)} takes 10% less: `);
+    expect(shock.view(s, d)).not.toMatch(/NaN|undefined|null/);
+  }
+  for (const { name, kilns } of table.origins.filter((o: any) => o.kilns))
+    for (const stop of ["one", "all"] as const) {
+      const s = { ...shock.state, view: "kiln" as const, district: name, stop };
+      const d: any = await shock.run(ask, s);
+      const { loss } = d.answer;
+      expect(Number(loss.kilns), name).toBe(stop === "one" ? 1 : Number(kilns));
+      expect(loss.by_month.length).toBe(s.months + 5);
+      expect(Number(loss.low) < Number(loss.shipped_less) && Number(loss.shipped_less) < Number(loss.high), name).toBe(true);
+      expect(`${shock.say(s, d)}${shock.view(s, d)}`).not.toMatch(/NaN|undefined|null/);
+    }
+}, 60_000);
 
 test.skipIf(!knows.has("twin rail"))("the rail view shows every tonne that the waybills name, year by year", async () => {
   tables.load = async () => ({ losses: [] }) as any;

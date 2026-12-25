@@ -1,17 +1,17 @@
 """Turns public records into the small files the labs draw from.
 
-    uv run --with openpyxl --with pyshp --with numpy --with tifffile --with imagecodecs --with truststore --with laspy --with lazrs --with pillow --with scipy --with contourpy python data/make.py CACHE
+    uv run --with openpyxl --with pyshp --with numpy --with tifffile --with imagecodecs --with truststore --with laspy --with lazrs --with pillow --with scipy --with contourpy --with shapely python data/make.py CACHE
 
 CACHE is any folder outside the repository. Each source is downloaded into its own folder there, once. Everything else
-comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, yards.json, rails.json, ways.json, tape.json, san-antonio.json
+comes from the repository's own archive of first prints. Writes pittsburgh.json, country.json, yards.json, rails.json, ways.json, regions.json, tape.json, san-antonio.json
 and round-0.json to round-6.json next to this file, and the photographs and squares of San Antonio in ../media. `src/records.ts`
 lists the sources. Every number is copied, converted, measured or added up from the record it names. Trees along the streets of San
 Antonio are found in the photographs, and the width of a crown there is judged from the green round its middle.
 
-Names of steps after CACHE run only those: pittsburgh, country, yards, rails, ways, tape, san-antonio, rounds, drives, rises.
+Names of steps after CACHE run only those: pittsburgh, country, yards, rails, ways, regions, tape, san-antonio, rounds, drives, rises.
 """
 
-import base64, collections, concurrent.futures, functools, importlib.util, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
+import base64, collections, concurrent.futures, csv, functools, importlib.util, io, json, math, os, pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request, zipfile
 
 import contourpy
 import laspy
@@ -24,6 +24,7 @@ import scipy.sparse
 import scipy.sparse.csgraph
 import scipy.spatial
 import shapefile
+import shapely
 import tifffile
 import truststore
 
@@ -2038,7 +2039,65 @@ def seen_on_roads(at, spots, larger, degrees, scale, middle, box):
     return who, z, deck
 
 
+# ---------------------------------------------------------------- A flat map of who ships cement to whom
+def regions():
+    """
+    The states as small outlines that share their borders, with Texas cut in two along the counties that USGS names; the
+    mills that `twin haul` ships from; the middle of each district's mills, and where the people of each state live.
+    """
+    ht = tool("haul_table")
+    people = ht.counties()
+    parts = ht.areas(people)["Texas"]
+    texas = {code: parts[name] for name, _, _, code in people["Texas"]}
+    names = {str(r["STATEFP"]): r["STUSPS"] for r in (s.record for s in shapes("states5m/states.zip", "https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_state_5m.zip").iterShapeRecords())}
+    pieces = collections.defaultdict(list)
+    for s in shapes("counties5m/counties.zip", "https://www2.census.gov/geo/tiger/GENZ2023/shp/cb_2023_us_county_5m.zip").iterShapeRecords():
+        state = names.get(s.record["STATEFP"])
+        if state in CONUS:
+            flat_ = shapely.geometry.shape(s.shape.__geo_interface__)
+            pieces[state, texas.get(s.record["GEOID"], "")].append(shapely.transform(flat_, lambda q: np.array([albers(*c) for c in q])))
+    keys = sorted(pieces)
+    whole = [shapely.make_valid(shapely.unary_union(shapely.set_precision(pieces[k], 0.05))) for k in keys]
+    # A border is thinned once for both its sides, so no gap opens along it.
+    whole = shapely.coverage_simplify(whole, 9)
+    west, south, east, north = shapely.total_bounds(whole)
+    KM, PAD = 4, 6
+    at = lambda x, y: (round((x - west) / KM + PAD), round((north - y) / KM + PAD))
+    districts = [o for o in json.loads((REPO / "archive/twin/haul.json").read_text())["origins"] if o["kind"] == "plants"]
+    stands = {q["msha_id"]: q["stands"] for q in json.loads((REPO / "archive/twin/plants.json").read_text())["plants"]}
+    mills = [[albers(float(stands[i["id"]]["longitude"]), float(stands[i["id"]]["latitude"])) for i in o["sites"]] for o in districts]
+    code = {name: short for name, short in tool("market_table").STATES.items()}
+    owner = {}
+    for n, o in enumerate(districts):
+        for word in [o["name"]] if o["name"].startswith("Texas,") else re.split(", | and ", o["name"]):
+            owner[("TX", word) if word.startswith("Texas,") else (code[word], "")] = n
+    out = []
+    for (state, part), g in zip(keys, whole):
+        path = ""
+        for poly in sorted(getattr(g, "geoms", [g]), key=lambda q: -q.area):
+            # Islands under some 900 square kilometres are left out, and the holes that lakes would leave.
+            if path and poly.area < 900:
+                continue
+            ring_ = [at(*c) for c in poly.exterior.coords]
+            ring_ = [c for i, c in enumerate(ring_) if not i or c != ring_[i - 1]]
+            if len(ring_) > 3 or not path:
+                path += f"M{ring_[0][0]} {ring_[0][1]}l" + " ".join(f"{b[0] - a[0]} {b[1] - a[1]}" for a, b in zip(ring_, ring_[1:-1])) + "z"
+        out.append([state, owner.get((state, part), -1), path.replace(" -", "-")])
+    lives = {}
+    for r in csv.DictReader(io.StringIO(ht.digest_checked(ht.PEOPLE, ht.PEOPLE_SHA).decode("utf-8-sig"))):
+        if (state := names.get(r["STATEFP"])) in CONUS:
+            x, y = albers(float(r["LONGITUDE"]), float(r["LATITUDE"]))
+            n, a, b = lives.get(state, (0, 0, 0))
+            lives[state] = n + int(r["POPULATION"]), a + int(r["POPULATION"]) * x, b + int(r["POPULATION"]) * y
+    middle = lambda points: at(sum(x for x, _ in points) / len(points), sum(y for _, y in points) / len(points))
+    print(len(out), "shapes,", sum(map(len, mills)), "mills,", len(owner), "of the shapes belong to", len(districts), "districts")
+    write("regions.json", dict(
+        wide=round((east - west) / KM + 2 * PAD), tall=round((north - south) / KM + 2 * PAD), states=out,
+        districts=[[o["name"], *middle(m)] for o, m in zip(districts, mills)], mills=[at(*q) for m in mills for q in m],
+        people={state: at(a / n, b / n) for state, (n, a, b) in sorted(lives.items())}))
+
+
 LOOK = sys.argv.pop() if len(sys.argv) > 3 and "/" in sys.argv[-1] else ""
-STEPS = {"pittsburgh": pittsburgh, "country": country, "yards": yards, "rails": rails, "ways": ways, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises}
+STEPS = {"pittsburgh": pittsburgh, "country": country, "yards": yards, "rails": rails, "ways": ways, "regions": regions, "tape": tape, "san-antonio": san_antonio, "rounds": rounds, "drives": drives, "rises": rises}
 for step in sys.argv[2:] or STEPS:
     STEPS[step]()
