@@ -193,3 +193,19 @@
 #fig-haul .ranges em small {
   color: var(--muted);
 }
+/* What a way costs: who brings it, under the name of the place. Four choices of view share one row. */
+#fig-haul .ranges span small {
+  overflow: visible;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+#fig-haul .ranking > p span {
+  white-space: nowrap;
+}
+#fig-haul .choose:has(> :nth-child(4)) {
+  grid-auto-columns: auto;
+}
+#fig-haul .choose:has(> :nth-child(4)) button {
+  padding-inline: 0.4rem;
+  white-space: nowrap;
+}

@@ -41,9 +41,11 @@ export const toggle = (key: string, label: string, on: boolean) => `<button type
  * So they wait in a template until their section is laid out (`client/place.ts`).
  */
 export const later = (field: string) => `<template data-field>${field}</template><noscript>${field}</noscript>`;
-export const select = (key: string, label: string, options: Record<string, string> | string[], on: string | number) =>
+/** The choices of a list: by value, by place, or as pairs where the order counts and the values are numbers. */
+type Options = Record<string, string> | string[] | [value: string, text: string][];
+export const select = (key: string, label: string, options: Options, on: string | number) =>
   `<label class="select"><span>${escape(label)}</span>${later(
-    `<select data-key="${key}">${Object.entries(options)
+    `<select data-key="${key}">${(Array.isArray(options) && Array.isArray(options[0]) ? (options as [string, string][]) : Object.entries(options as Record<string, string>))
       .map(([v, text]) => `<option value="${v}"${v === String(on) ? " selected" : ""}>${escape(text)}</option>`)
       .join("")}</select>`,
   )}</label>`;
@@ -79,7 +81,7 @@ export const slide = (name: string, key: string, label: string, min: number, max
   range(key, label, min, max, step, specOf(name).state[key], shown(name, key));
 
 /** A list bound to a figure's state. */
-export const pickOne = (name: string, key: string, label: string, options: Record<string, string> | string[]) => select(key, label, options, specOf(name).state[key]);
+export const pickOne = (name: string, key: string, label: string, options: Options) => select(key, label, options, specOf(name).state[key]);
 
 /** Controls that show only while another control has one of some values: `when("mixer", "view=cut|gears", slide(...))`. */
 export const when = (name: string, test: string, html: string) => `<div class="when" data-when="${escape(test)}"${applies(test, specOf(name).state) ? "" : " hidden"}>${html}</div>`;

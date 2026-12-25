@@ -308,6 +308,30 @@ async function labs(browser: Browser, name: string) {
     await page.waitForFunction(() => /in 2021\./.test(document.querySelector("#fig-haul [data-say]")!.textContent!)).catch(() => faults.push(`${name} haul: another year changes nothing`));
     await page.waitForTimeout(1500);
   }
+  // The view of costs fetches its rivers and tracks, answers the lists, and answers a press on the map.
+  const cost = page.locator('#fig-haul [data-key="look"][data-value="cost"]');
+  if (await cost.count()) {
+    const says = (text: RegExp, what: string) =>
+      page.waitForFunction((t) => new RegExp(t).test(document.querySelector("#fig-haul [data-say]")!.textContent!), text.source, { timeout: 20_000 }).then(() => true, async () => (faults.push(`${name} haul: ${what} says “${(await said("haul")).slice(0, 120)}”`), false));
+    const ways = page.waitForResponse((r) => /\/ways\.\w+\.json$/.test(r.url()), { timeout: 20_000 }).catch(() => undefined);
+    await cost.click();
+    await page.locator('#fig-haul [data-key="year"][data-value="2024"]').click();
+    await says(/costs at least \$12\.3\d/, "the cost view");
+    expect(!!(await ways), `${name} haul: the cost view did not fetch its ways`);
+    const shown = (await page.locator("#fig-haul [data-when]:visible").allTextContents()).join(" ");
+    expect(/any county/.test(shown) && /without the price of the cement/.test(shown) && !/Each light is|2,500 tonnes/.test(shown), `${name} haul: the cost view shows “${shown.slice(0, 200)}”`);
+    await page.locator('#fig-haul select[data-key="from"]').selectOption("port:Houston, TX");
+    await says(/From the Port of Houston, TX, \$20 a tonne reaches/, "Houston");
+    await page.locator('#fig-haul select[data-key="from"]').selectOption("any");
+    await says(/costs at least \$12\.3\d/, "going back");
+    // Kansas lies in the middle, and has counties everywhere. The scene needs a moment until its view is laid.
+    await page.waitForTimeout(3000);
+    if (await page.locator("#fig-haul .stage3.live").count()) {
+      await page.locator("#fig-haul .stage3").click({ position: await page.locator("#fig-haul .stage3").evaluate((e) => ({ x: e.clientWidth / 2, y: e.clientHeight / 2 })) });
+      if (await says(/^(A tonne reaches|From )/, "a press on the map")) await page.locator("#fig-haul [data-say] ~ * .reopen, #fig-haul .reopen").first().click();
+      await says(/costs at least \$12\.3\d/, "“See the whole country”");
+    }
+  }
   await v.done();
 }
 

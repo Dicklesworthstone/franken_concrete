@@ -3,16 +3,17 @@
  * district shipped and what each state took. The engine finds the plan with the fewest tonne-kilometres that fits both,
  * and checks its proof before it answers. Close a district or a port and it works the country out again.
  *
- * `twin rail` is what happened: the tons that a public sample of the railroads' waybills puts between two regions.
+ * `twin rail` is what happened: the tons that a public sample of the railroads' waybills puts between two regions. And
+ * `twin route` is what it costs: a tonne from any plant or port to any county, by truck, train or barge (`freight.ts`).
  */
+import { freight, freightArgs, sayFreight, sceneFreight, viewFreight, type Asked, type Freight } from "../freight";
+import { stateName } from "../names";
 import { esc, figure, fmt, pct, tables } from "./lib";
 
-export interface State {
+export interface State extends Asked {
   /** The origin that ships nothing, by the engine's name for it, or `all` when everything is open. */
   without: string;
-  look: "country" | "close" | "rail";
-  /** The year whose waybills are shown when the look is `rail`. */
-  year: string;
+  look: "country" | "close" | "cost" | "rail";
 }
 interface Origin {
   name: string;
@@ -42,19 +43,13 @@ interface Rail {
 }
 export interface Data {
   rail?: Rail;
+  freight?: Freight;
   now: Plan;
   /** With everything open. */
   all: Plan;
   /** The mean haul without each origin in turn. */
   losses: [name: string, mean: number][];
 }
-
-const NAMES = Object.fromEntries(
-  "AL Alabama,AR Arkansas,AZ Arizona,CA California,CO Colorado,CT Connecticut,DC Washington D.C.,DE Delaware,FL Florida,GA Georgia,IA Iowa,ID Idaho,IL Illinois,IN Indiana,KS Kansas,KY Kentucky,LA Louisiana,MA Massachusetts,MD Maryland,ME Maine,MI Michigan,MN Minnesota,MO Missouri,MS Mississippi,MT Montana,NC North Carolina,ND North Dakota,NE Nebraska,NH New Hampshire,NJ New Jersey,NM New Mexico,NV Nevada,NY New York,OH Ohio,OK Oklahoma,OR Oregon,PA Pennsylvania,RI Rhode Island,SC South Carolina,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VA Virginia,VT Vermont,WA Washington,WI Wisconsin,WV West Virginia,WY Wyoming"
-    .split(",")
-    .map((s) => [s.slice(0, 2), s.slice(3)]),
-) as Record<string, string>;
-export const stateName = (code: string) => NAMES[code] ?? code;
 
 const PORT = /^port of (.+), [A-Z]{2}$/;
 /** An origin's name in words: `Texas, northern` is northern Texas, and three states get their "and". */
@@ -160,16 +155,23 @@ const riding = (s: State, rail: Rail) => {
 
 export default figure<State, Data>({
   needs: "twin haul",
-  state: { without: "all", look: "country", year: "2024" },
+  state: { without: "all", look: "country", year: "2024", from: "any", to: "all", called: "", truck: 100, fee: 0 },
+  show: {
+    truck: (v) => (v === 100 ? "as published" : `${v}%`),
+    fee: (v) => (v ? `$${v} a tonne` : "nothing"),
+    to: (_, s) => s.called,
+  },
   async run(ask, s) {
     const all = (open ??= read((await ask(["twin", "haul"])).data));
     if (s.look === "rail") return { now: all, all, losses: [], rail: (bills ??= readRail((await ask(["twin", "rail"])).data)) };
+    if (s.look === "cost") return { now: all, all, losses: [], freight: await freight(ask, s) };
     const now = s.without === "all" ? all : read((await ask(["twin", "haul", "--without", s.without])).data);
     return { now, all, losses: (await tables.load()).losses };
   },
   say(s, d) {
     const { now, all } = d;
     if (d.rail) return told(s, d.rail);
+    if (d.freight) return sayFreight(s, d.freight);
     if (s.without === "all")
       return `<b>Cement has to travel at least ${far(now.mean)} on average.</b> That is the shortest way to bring ${mt(now.tonnes)} million tonnes from every plant and port to where it is used, and the engine proves that no plan beats it. Close one and see who feels it.`;
     const [worst] = hits(d);
@@ -180,6 +182,7 @@ export default figure<State, Data>({
   view(s, d) {
     const { now, all, losses } = d;
     if (d.rail) return counted(s, d.rail);
+    if (d.freight) return viewFreight(s, d.freight);
     const shut = s.without !== "all";
     const more = now.mean - all.mean;
     const bar = (p: Plan) => {
@@ -208,14 +211,15 @@ ${
 }
 <div class="record"><p>${shut ? "Who feels it most" : "The longest hauls"}</p><dl>${felt.map((x) => `<div><dt>${esc(stateName(x.code))}</dt><dd>${shut ? `${fmt(x.was)} → <b>${fmt(x.mean)} km</b>` : `<b>${fmt(x.mean)} km</b>`}</dd></div>`).join("")}</dl></div>`;
   },
-  shot: (s, d) => ({ args: d.rail ? ["twin", "rail"] : ["twin", "haul", ...(s.without === "all" ? [] : ["--without", s.without])] }),
+  shot: (s, d) => ({ args: d.freight ? freightArgs(s) : d.rail ? ["twin", "rail"] : ["twin", "haul", ...(s.without === "all" ? [] : ["--without", s.without])] }),
   scene: (s, d) => ({
-    without: d.rail ? "all" : s.without,
+    without: d.rail || d.freight ? "all" : s.without,
     look: s.look,
     ...(d.rail ? { rail: riding(s, d.rail) } : {}),
+    ...(d.freight ? { cost: sceneFreight(d.freight) } : {}),
     // By the engine's names, which are those of the record that the stage reads: kilometres, then thousands of tonnes.
     origins: Object.fromEntries(d.now.origins.map((o) => [o.name, [o.value, o.tonnes / 1000]])),
     usual: Object.fromEntries(d.all.origins.filter((o) => o.port).map((o) => [o.name, Math.round(o.tonnes / 100) / 10])),
-    hits: d.rail || s.without === "all" ? [] : hits(d).filter((x) => x.mean - x.was > 1).slice(0, 4).map((x) => [x.code, stateName(x.code), Math.round(x.mean - x.was)]),
+    hits: d.rail || d.freight || s.without === "all" ? [] : hits(d).filter((x) => x.mean - x.was > 1).slice(0, 4).map((x) => [x.code, stateName(x.code), Math.round(x.mean - x.was)]),
   }),
 });

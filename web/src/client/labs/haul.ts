@@ -6,15 +6,18 @@
  *
  * Who supplies a county follows from what the engine prints (`haul-plan.ts`).
  *
- * The other thing to see here is no plan: what the railroads' waybills say went from region to region (`haul-rails.ts`).
+ * Two other things to see here: what a tonne costs to bring to each county (`haul-cost.ts`), and what the railroads'
+ * waybills say went from region to region (`haul-rails.ts`).
  */
 import * as THREE from "three";
-import { calm } from "../../figures/country";
 import { originName } from "../../figures/haul";
+import type { FreightScene } from "../../freight";
+import { calm, port as portName, stateName } from "../../names";
 import { slowly } from "../../models/slowly";
 import { records } from "../../records";
 import { makeGround } from "./country-land";
 import { columns, crowd, glows, harbour, kilnLine, onPhone, spread } from "./country-marks";
+import { type CostView, dyeing, layCosts } from "./haul-cost";
 import { deal, lotsOf, nearest, sitesOf, supply } from "./haul-plan";
 import { layRails, type Moves, type Rails } from "./haul-rails";
 import { clamp, type Lab, type Look, mix, type Pin, room, smooth, V, type Stage } from "./stage";
@@ -22,7 +25,7 @@ import { clamp, type Lab, type Look, mix, type Pin, room, smooth, V, type Stage 
 interface Scene {
   /** The origin that ships nothing, or `all` when everything is open. */
   without: string;
-  look: "country" | "close" | "rail";
+  look: "country" | "close" | "cost" | "rail";
   /** Kilometres that one more tonne would save, and thousands of tonnes shipped, by origin. */
   origins: Record<string, [value: number, kt: number]>;
   /** What each port lands with everything open, thousands of tonnes. */
@@ -30,6 +33,7 @@ interface Scene {
   /** The states whose cement now comes farthest beyond the usual: code, name, kilometres more. */
   hits: [code: string, name: string, km: number][];
   /** What went by rail in the year that is shown, and the cities that sent or took the most: code, name, thousands of tonnes. */
+  cost?: FreightScene;
   rail?: { year: number; moves: Moves; most: [code: string, name: string, kt: number, sent: boolean][] };
 }
 
@@ -66,7 +70,8 @@ vec3 along(vec3 a, vec3 b, float s) { vec3 p = mix(a, b, s); p.y += 4.0 * s * (1
 export default async function (stage: Stage, choose: (values: Record<string, unknown>) => void): Promise<Lab> {
   const [c, haul] = await Promise.all([records.load("country"), records.load("haul")]);
   const r = room(stage, { fov: 28, sway: 2.4, rise: [18, 84], offset: (narrow) => (narrow ? [0, 0.02] : [0.004, 0.03]), exposure: 1.2, zoom: [0.25, 1.25] });
-  const ground = await slowly(makeGround(c, r.detail === "light"));
+  const paint = dyeing();
+  const ground = await slowly(makeGround(c, r.detail === "light", paint.dye));
   onPhone(r.detail === "light");
   const states = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(ground.borders(), 3)), new THREE.LineBasicMaterial({ color: "#b9c6d6", transparent: true, opacity: 0.3 }));
   r.scene.add(ground.group, states, new THREE.HemisphereLight("#8fa9da", "#3a2416", 1.7));
@@ -268,6 +273,9 @@ void main() {
   let scene: Scene | undefined;
   let pointed = -1;
   let rails: Rails | undefined;
+  let costs: CostView | undefined;
+  /** The county under the pointer, while costs are shown. */
+  let hovered = -1;
   const middle = (of: number) => {
     const mine = feet.filter((_, k) => sites[k]!.of === of);
     return mine.reduce((sum, f) => sum.add(f), V(0, 0, 0)).divideScalar(mine.length);
@@ -288,6 +296,20 @@ void main() {
         const p = rails!.city(code)!;
         list.push({ at: V(p.x, p.y + 3, p.z), html: `<b>${esc(name)}</b><i>${mt(kt)} ${sent ? "sent" : "arrived"}</i>` });
       }
+      return void r.pins(list);
+    }
+    if (scene.look === "cost") {
+      if (!costs || !scene.cost) return void r.pins(list);
+      const { names, county, dollars } = scene.cost;
+      const pin = (p: THREE.Vector3, high: number, [name, said]: [string, string], cls?: string) =>
+        list.push({ at: V(p.x, p.y + high, p.z), html: `<b>${esc(name)}</b>${said ? `<i>${esc(said)}</i>` : ""}`, ...(cls ? { cls } : {}) });
+      const site = pointed < 0 || !costs.place(idOf(pointed)) ? undefined : sites[pointed]!;
+      if (site) pin(feet[pointed]!, 5, [origins[site.of]!.port ? portName(site.name, site.name.slice(-2)) : calm(site.name), idOf(pointed) === scene.cost.from ? "press for every plant and port" : "press to start here"], "at");
+      else if (hovered >= 0 && hovered !== county) pin(spots[hovered]!, 1, [`${haul.places[hovered][1]}, ${haul.places[hovered][0]}`, dollars[hovered] == null ? "no way measured" : `$${dollars[hovered]!.toFixed(2)}, press for its ways`], "at");
+      if (county !== undefined && names.county) pin(spots[county]!, 1, names.county, "go");
+      if (names.from) pin(costs.place(scene.cost.from ?? scene.cost.trucks[0]!) ?? spots[0]!, 5, names.from);
+      if (names.stop) pin(costs.place(names.stop[0])!, 2, [names.stop[1], names.stop[2]]);
+      for (const [id, name, said] of (names.first ?? []).slice(0, r.narrow() ? 2 : 4)) pin(costs.place(id)!, 5, [name, said]);
       return void r.pins(list);
     }
     if (pointed >= 0) {
@@ -317,23 +339,53 @@ void main() {
 
   /* ---------- Where to look from ---------- */
   const view = (s: Scene): Look => {
+    if (s.look === "cost" && costs && s.cost?.county !== undefined) {
+      // The county with all that leads to it in sight.
+      const { county, from, trucks, legs } = s.cost;
+      const ends = [spots[county]!, ...[from, ...trucks, ...legs.map((l) => l[1])].slice(0, 6).flatMap((id) => (id && costs!.place(id)) || [])];
+      const box = new THREE.Box3().setFromPoints(ends);
+      const at = box.getCenter(V(0, 0, 0));
+      const size = Math.max(box.max.x - box.min.x, 1.6 * (box.max.z - box.min.z));
+      return { at, distance: clamp(size * (r.narrow() ? 4.4 : 2.7) + 70, r.narrow() ? 200 : 150, r.narrow() ? 740 : 565), turn: clamp(-at.x / 14, -14, 14), rise: r.narrow() ? 60 : 46 };
+    }
     const m = middle(at.get(s.without) ?? at.get("Missouri")!);
     if (s.look !== "close") {
       const whole = r.narrow() ? { at: V(12, 0, 2), distance: 740, turn: 0, rise: 66 } : { at: V(0, 0, 4), distance: 565, turn: 0, rise: 50 };
-      return s.without === "all" || s.look === "rail" ? whole : { ...whole, at: whole.at.lerp(V(m.x, 0, m.z), 0.62), distance: whole.distance * 0.86 };
+      return s.without === "all" || s.look === "rail" || s.look === "cost" ? whole : { ...whole, at: whole.at.lerp(V(m.x, 0, m.z), 0.62), distance: whole.distance * 0.86 };
     }
     return { at: V(m.x, m.y + 4, m.z), distance: r.narrow() ? 210 : 165, turn: clamp(-m.x / 14, -14, 14), rise: 34 };
   };
+  /** A plant's or port's id in `twin route`. The few ports that hardly any cement lands at are none of its places. */
+  const idOf = (k: number) => (origins[sites[k]!.of]!.port ? `port:${sites[k]!.name}` : sites[k]!.id);
+  const seats = feet.map((f) => V(f.x, f.y + 1.5, f.z));
+  /** A plant or port goes before the county that it stands in. */
+  let took = false;
   r.pick(
-    () => (scene?.look === "rail" ? [] : feet.map((f) => V(f.x, f.y + 1.5, f.z))),
+    () => (scene?.look === "rail" ? [] : seats),
     26,
     (k) => {
       const { name } = origins[sites[k]!.of]!;
-      choose({ without: scene?.without === name ? "all" : name });
+      if (scene?.look !== "cost") return choose({ without: scene?.without === name ? "all" : name });
+      if (!costs?.place(idOf(k))) return;
+      took = true;
+      queueMicrotask(() => (took = false));
+      choose({ from: scene.cost?.from === idOf(k) ? "any" : idOf(k) });
     },
     (k) => {
       pointed = k;
       pins();
+    },
+  );
+  r.pick(
+    () => (scene?.look === "cost" && costs ? spots : []),
+    40,
+    (j) => {
+      const [state, county] = haul.places[j];
+      if (!took) choose(scene!.cost!.county === j ? { to: "all" } : { called: `${county}, ${stateName(state)}`, to: scene!.cost!.codes[j] });
+    },
+    (j) => {
+      hovered = j;
+      if (scene?.look === "cost") pins();
     },
   );
   r.go(view({ look: "country", without: "all" } as Scene), true);
@@ -342,40 +394,66 @@ void main() {
   r.always((s) => void (clock.value = (clock.value + s / CYCLE) % 1));
   await r.start();
 
-  /* ---------- What went by rail, laid when it is first asked for ---------- */
-  let laid: Promise<void> | undefined;
-  let [year, riding] = [-1, false];
-  /** From the plan to the rails or back, once the rails are there. */
-  const swap = async () => {
-    if (scene?.look === "rail")
-      await (laid ??= (async () => {
-        const made = await slowly(layRails(ground, await records.load("rails"), clock, CYCLE, SPEED, dots));
-        made.group.visible = false;
-        await r.prepare(made.group);
-        r.scene.add(made.group);
-        rails = made;
-      })().catch((e) => {
+  /* ---------- What went by rail and what a way costs, each laid when it is first asked for ---------- */
+  const once = (lay: () => Promise<void>) => {
+    let laid: Promise<void> | undefined;
+    return () =>
+      (laid ??= lay().catch((e) => {
         laid = undefined;
         throw e;
       }));
-    if (!rails) return;
-    const own = scene?.look === "rail";
-    if (own && scene!.rail && scene!.rail.year !== year) {
-      rails.send(scene!.rail.moves);
+  };
+  const joins = async (group: THREE.Group) => {
+    group.visible = false;
+    await r.prepare(group);
+    r.scene.add(group);
+  };
+  const withRails = once(async () => {
+    const made = await slowly(layRails(ground, await records.load("rails"), clock, CYCLE, SPEED, dots));
+    await joins(made.group);
+    rails = made;
+  });
+  const withCosts = once(async () => {
+    const made = await slowly(layCosts(paint, c, ground, await records.load("ways"), spots, counties.map((p) => p.kt), clock, dots, r.detail === "light"));
+    await joins(made.group);
+    costs = made;
+  });
+  let year = -1;
+  let priced: FreightScene | undefined;
+  /** What the camera last turned to while costs were shown. */
+  let aimed = "";
+  /** How much of each view shows, and which one is on its way. */
+  const parts = { plan: 1, rail: 0, cost: 0 };
+  let on: keyof typeof parts = "plan";
+  /** From one view to another, once what it shows is there. */
+  const swap = async () => {
+    if (scene?.look === "rail") await withRails();
+    if (scene?.look === "cost") await withCosts();
+    const own: typeof on = scene?.look === "rail" ? "rail" : scene?.look === "cost" ? "cost" : "plan";
+    if (own === "rail" && scene!.rail && scene!.rail.year !== year) {
+      rails!.send(scene!.rail.moves);
       year = scene!.rail.year;
-      rails.turn.value = 0;
+      rails!.turn.value = 0;
       r.move("year", 1100, (t) => void (rails!.turn.value = smooth(t)));
     }
-    if (own === riding) return;
-    riding = own;
-    const from = shared.uAway.value;
-    r.move("rails", 1200, (t) => {
-      const k = mix(from, own ? 1 : 0, smooth(t));
-      shared.uAway.value = k;
-      rails!.shown.value = k;
-      rails!.group.visible = k > 0;
-      for (const o of [towns, lines, lights, landed.mesh]) o.visible = k < 1;
-      landed.scale(TALL * (1 - k));
+    if (own === "cost" && scene!.cost && scene!.cost !== priced) {
+      const { from, county } = scene!.cost;
+      const moved = !!priced && (from !== priced.from || county !== priced.county);
+      costs!.send(scene!.cost);
+      priced = scene!.cost;
+      costs!.turn(0);
+      r.move("price", moved ? 1500 : 500, (t) => costs!.turn(t));
+    }
+    if (own === on) return;
+    on = own;
+    const from = { ...parts };
+    r.move("part", 1200, (t) => {
+      for (const k of ["plan", "rail", "cost"] as const) parts[k] = mix(from[k], own === k ? 1 : 0, smooth(t));
+      shared.uAway.value = 1 - parts.plan;
+      if (rails) [rails.shown.value, rails.group.visible] = [parts.rail, parts.rail > 0];
+      costs?.show(parts.cost);
+      for (const o of [towns, lines, lights, landed.mesh]) o.visible = parts.plan > 0;
+      landed.scale(TALL * parts.plan);
     });
   };
 
@@ -383,7 +461,14 @@ void main() {
     update(next: Scene) {
       const was = scene;
       scene = next;
-      if (next.look === "rail" || riding) void swap().then(pins, console.error);
+      if (next.look === "rail" || next.look === "cost" || on !== "plan")
+        void swap().then(() => {
+          pins();
+          // Where a county's ways lead is known once they are laid.
+          const aim = `${next.look} ${next.cost?.county ?? ""} ${next.cost?.county === undefined ? "" : next.cost.from ?? "any"}`;
+          if (scene === next && next.look === "cost" && aim !== aimed) r.go(view(next), false, 1700);
+          aimed = aim;
+        }, console.error);
       if (!was || was.without !== next.without) {
         send(next, !was);
         // The one that has just closed, or the one that opens again.

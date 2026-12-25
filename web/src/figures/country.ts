@@ -4,6 +4,7 @@
  * its clinker, the district total pins what is left, and the engine works out exactly how far each plant can move.
  * Beside that stands what other federal files hold on the chosen plant.
  */
+import { calm } from "../names";
 import { points, records, type Country, type Plant } from "../records";
 import { esc, figure, fmt, num, pct } from "./lib";
 
@@ -52,14 +53,6 @@ const between = (a: { latitude: string; longitude: string }, b: { latitude: stri
   const [p, q, turn] = [a.latitude, b.latitude, Number(b.longitude) - Number(a.longitude)].map((v) => (Number(v) * Math.PI) / 180) as [number, number, number];
   return 12_742_000 * Math.asin(Math.sqrt(Math.sin((q - p) / 2) ** 2 + Math.cos(p) * Math.cos(q) * Math.sin(turn / 2) ** 2));
 };
-const SHORT: Record<string, string> = { Ap: "airport", Rgnl: "Regional", Muni: "Municipal", Intl: "International", Dwtn: "Downtown", Co: "County", Llc: "LLC", Lp: "LP", Usa: "USA", Us: "US", Gcc: "GCC", Afb: "AFB" };
-/** The federal files write names in capitals. */
-export const calm = (name: string) =>
-  name
-    .toLowerCase()
-    .replace(/(^|[\s\-(/.,])([a-z])/g, (_, before, letter) => before + letter.toUpperCase())
-    .replace(/\b[A-Z][a-z]+\b/g, (word) => SHORT[word] ?? word);
-
 async function look(id: string): Promise<Card> {
   const [twin, sky, depots, mixers] = await Promise.all([records.load("plants"), records.load("weather"), records.load("terminals"), records.load("yards")]);
   const open = twin.plants.find((p: any) => p.msha_id === id);

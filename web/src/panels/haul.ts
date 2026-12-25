@@ -1,7 +1,8 @@
 import type { Table } from "../client/labs/haul-plan";
 import { asCompiled, knows } from "../data";
 import { originName } from "../figures/haul";
-import { choose, lab, pickOne, when } from "../parts";
+import { port, site, stateName } from "../names";
+import { choose, lab, pickOne, slide, when } from "../parts";
 
 const haul: Table = asCompiled("archive/twin/haul.json", "twin haul");
 /** Whether the engine knows the waybills yet. */
@@ -14,6 +15,29 @@ const RODE = "Each train is 2,500 tonnes, about 26 cars, and runs the shortest w
 const RIDDEN =
   "A line is as wide as what it carried. Surface Transportation Board, Public Use Waybill Sample; Federal Railroad Administration, North American Rail Network. Cities: Natural Earth.";
 
+/** Whether it knows what it costs to bring cement somewhere. */
+const prices = knows.has("twin route");
+const COST = "Trucks and barges have the rates that USDA collects for grain, and trains those of the waybills for cement. What a terminal charges is not public, so you set it. This is what the way costs, without the price of the cement.";
+const COSTED =
+  "Rates of the year chosen, a metric ton. The engine adds up the cheapest way by truck alone, or by barge or train to one of 268 terminals and on by truck. Roads, rivers and tracks were measured on federal maps. Barges and trains are drawn on theirs, and trucks to a county as arcs. Between two counties the colour is blended. Each state’s cement is spread over its counties by the people living there. U.S. Department of Agriculture, Agricultural Marketing Service; Surface Transportation Board; U.S. Department of Transportation, Bureau of Transportation Statistics, with the Federal Railroad Administration, the Federal Highway Administration and the U.S. Army Corps of Engineers; U.S. Geological Survey; Mine Safety and Health Administration; U.S. Environmental Protection Agency; U.S. Census Bureau.";
+
+/** The plants and then the ports, by name. */
+const places = (): [string, string][] => {
+  const { origins } = asCompiled("archive/twin/route.json", "twin route");
+  const named = (kind: string) =>
+    origins
+      .filter((o: any) => o.kind === kind)
+      .map((o: any) => [o.id, (kind === "port" ? port : site)(o.name, o.state)])
+      .toSorted((a: string[], b: string[]) => a[1]!.localeCompare(b[1]!));
+  return [["any", "Whichever is the cheapest"], ...named("plant"), ...named("port")];
+};
+/** The counties that use the most. Any other is a press on the map away. */
+const counties = (): [string, string][] => {
+  const { counties } = asCompiled("archive/twin/route.json", "twin route");
+  const most = counties.toSorted((a: string[], b: string[]) => Number(b[3]) - Number(a[3])).slice(0, 60);
+  return [["all", "The whole country"], ...most.map(([code, state, name]: string[]) => [code, `${name}, ${stateName(state!)}`]).toSorted((a: string[], b: string[]) => a[1]!.localeCompare(b[1]!))];
+};
+
 /** The districts and then the ports, the largest first. */
 const listed = (kind: string, note: string) =>
   haul.origins
@@ -21,12 +45,20 @@ const listed = (kind: string, note: string) =>
     .toSorted((a, b) => Number(b.tons) - Number(a.tons))
     .map((o) => [o.name, `${originName(o.name)}${note} · ${(Number(o.tons) / 1e6).toFixed(2)} Mt`]);
 
+/** One text for all views, or one for each that this engine has. */
+const each = (plan: string, cost: string, rail: string): string | [string, string][] =>
+  prices || rides ? [["look=country|close", plan], ...(prices ? [["look=cost", cost] as [string, string]] : []), ...(rides ? [["look=rail", rail] as [string, string]] : [])] : plan;
+
 export default () =>
   lab({
     name: "haul",
-    todo: rides ? [["look=country|close", "Close a plant district or a port"], ["look=rail", "Follow the trains"]] : "Close a plant district or a port",
-    controls: `${when("haul", "look=country|close", pickOne("haul", "without", "What closes", { all: "Nothing: everything is open", ...Object.fromEntries([...listed("plants", ""), ...listed("port", "")]) }))}${choose("look", "Look at", [["country", "Country"], ["close", "Close up"], ...(rides ? [["rail", "By rail"] as [string, string]] : [])], "country")}${rides ? when("haul", "look=rail", choose("year", "Year", ["2021", "2022", "2023", "2024"].map((y) => [y, y]), "2024")) : ""}`,
-    note: rides ? [["look=country|close", PLAN], ["look=rail", RODE]] : PLAN,
-    sources: rides ? [["look=country|close", PLANNED + REST], ["look=rail", RIDDEN + REST]] : PLANNED + REST,
+    todo: each("Close a plant district or a port", "Press a plant, a port or any county", "Follow the trains"),
+    controls: `${when("haul", "look=country|close", pickOne("haul", "without", "What closes", { all: "Nothing: everything is open", ...Object.fromEntries([...listed("plants", ""), ...listed("port", "")]) }))}${
+      prices ? when("haul", "look=cost", `${pickOne("haul", "from", "From", places())}${pickOne("haul", "to", "To", counties())}`) : ""
+    }${choose("look", "Look at", [["country", "Country"], ["close", "Close up"], ...(prices ? [["cost", "Cost"] as [string, string]] : []), ...(rides ? [["rail", "By rail"] as [string, string]] : [])], "country")}${
+      prices || rides ? when("haul", [prices && "cost", rides && "rail"].filter(Boolean).join("|").replace(/^/, "look="), choose("year", "Year", ["2021", "2022", "2023", "2024"].map((y) => [y, y]), "2024")) : ""
+    }${prices ? when("haul", "look=cost", `${slide("haul", "fee", "Terminals charge", 0, 30, 1)}${slide("haul", "truck", "Trucks cost", 50, 200, 10)}`) : ""}`,
+    note: each(PLAN, COST, RODE),
+    sources: each(PLANNED + REST, COSTED + REST, RIDDEN + REST),
     alt: "The United States at dusk in relief. Threads of light run from 94 cement plants and 34 ports to every county, warm from the plants and blue from the ports.",
   });

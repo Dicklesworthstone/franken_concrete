@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import type { Tracks } from "../../records";
 import type { Ground } from "./country-land";
+import { fine, onMap, strips } from "./haul-lines";
 
 /** Thousands of tonnes by way, such as `134>131`. A load that stays in its region has the same code twice. */
 export type Moves = [way: string, kt: number][];
@@ -29,26 +30,11 @@ const TINTS = ["#ffb24a", "#ff8a4f", "#ffd98a", "#ff9fa6", "#8fe0ff", "#9db8ff"]
 export function* layRails(ground: Ground, tracks: Tracks, clock: THREE.IUniform<number>, cycle: number, speed: number, dots: THREE.IUniform<number>): Generator<void, Rails> {
   const group = new THREE.Group();
   const [shown, turn] = [{ value: 0 }, { value: 1 }];
-  const line = (steps: number[]) => {
-    const out: [number, number][] = [];
-    for (let i = 0, x = 0, y = 0; i < steps.length; i += 2) out.push([ground.X((x += steps[i]!)), ground.Z((y += steps[i + 1]!))]);
-    return out;
-  };
-  /** The same line with a point at least every `most` units, so that it follows the hills. */
-  const fine = (points: [number, number][], most: number) => {
-    const out = [points[0]!];
-    for (let i = 1; i < points.length; i++) {
-      const [a, b] = [points[i - 1]!, points[i]!];
-      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / most));
-      for (let j = 1; j <= n; j++) out.push([a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n]);
-    }
-    return out;
-  };
 
   /* ---------- Every other main line, faint ---------- */
   const faint: number[] = [];
   for (const [i, steps] of tracks.rest.entries()) {
-    const points = fine(line(steps), 1.2);
+    const points = fine(onMap(ground, steps), 1.2);
     for (let k = 1; k < points.length; k++) for (const [x, z] of [points[k - 1]!, points[k]!]) faint.push(x, ground.at(x, z) + 0.12, z);
     if (i % 200 === 199) yield;
   }
@@ -59,45 +45,9 @@ export function* layRails(ground: Ground, tracks: Tracks, clock: THREE.IUniform<
   tracksOnly.onBeforeRender = () => void ((tracksOnly.material as THREE.LineBasicMaterial).opacity = 0.34 * shown.value);
 
   /* ---------- The lines in use, as wide as their load ---------- */
-  const used = tracks.used.map(line);
+  const used = tracks.used.map((steps) => onMap(ground, steps));
   yield;
-  // Where just two lines meet, both take the direction across the joint, so that a wide ribbon runs on without a notch.
-  const joints = new Map<string, [number, number][]>();
-  const joint = ([x, z]: [number, number]) => `${x.toFixed(4)} ${z.toFixed(4)}`;
-  for (const own of used)
-    for (const [end, next] of [[own[0]!, own[1]!], [own.at(-1)!, own.at(-2)!]]) joints.set(joint(end!), [...(joints.get(joint(end!)) ?? []), next!]);
-  const across = (own: [number, number][], first: boolean) => {
-    const met = joints.get(joint(first ? own[0]! : own.at(-1)!))!;
-    const mine = first ? own[1]! : own.at(-2)!;
-    return met.length === 2 ? met.find((p) => p !== mine) : undefined;
-  };
-  const [at, aside, index, owner]: [number[], number[], number[], number[]] = [[], [], [], []];
-  for (const [i, own] of used.entries()) {
-    const points = fine(own, 0.8);
-    const unit = (a: [number, number], b: [number, number]) => {
-      const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      return [(b[0] - a[0]) / d, (b[1] - a[1]) / d] as const;
-    };
-    points.forEach(([x, z], k) => {
-      const [a, b] = [points[k - 1] ?? across(own, true), points[k + 1] ?? across(own, false)];
-      const come = a ? unit(a, [x, z]) : unit([x, z], b!);
-      const go = b ? unit([x, z], b) : come;
-      // Wider at a bend, so that the ribbon keeps its width on both sides of it, but never more than half as wide again.
-      const [sx, sz] = [come[0] + go[0], come[1] + go[1]];
-      const s = Math.hypot(sx, sz) || 1;
-      const bend = Math.min(1.5, 2 / s);
-      const [nx, nz] = [(-sz / s) * bend, (sx / s) * bend];
-      const v = at.length / 3;
-      const y = ground.at(x, z) + 0.2;
-      for (const side of [-1, 1]) {
-        at.push(x, y, z);
-        aside.push(nx, nz, side);
-        owner.push(i);
-      }
-      if (k) index.push(v - 2, v - 1, v, v, v - 1, v + 1);
-    });
-    if (i % 200 === 199) yield;
-  }
+  const { at, aside, index, owner } = yield* strips(ground, used);
   const loads = new THREE.Float32BufferAttribute(new Float32Array(owner.length * 2), 2);
   const bed = new THREE.BufferGeometry();
   bed.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));

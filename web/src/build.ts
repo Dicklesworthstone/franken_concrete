@@ -66,6 +66,7 @@ const recordFiles: Record<string, string> = {
   weather: "../archive/twin/weather.json",
   haul: "../archive/twin/haul.json",
   rails: "data/rails.json",
+  ways: "data/ways.json",
   yards: "data/yards.json",
   mugher: "../workers/fsim/reference/kiln-mugher.json",
 };

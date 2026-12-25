@@ -985,7 +985,7 @@ def web_of(links, starts, ends, table):
                 if stops(n) or n == begin:
                     break
                 k = next(q for q in touching[n] if q != k)
-            chains.append([key(begin), key(n), round(long * 1.609344, 1), *flat(thin(points, 1.2))])
+            chains.append([key(begin), key(n), round(long * 1.609344, 2), *flat(thin(points, 1.2))])
     return dict(lines=chains, stand=[[key(place[n]) for n in own if place.get(n) in touching] for own in [*starts, *ends]])
 
 

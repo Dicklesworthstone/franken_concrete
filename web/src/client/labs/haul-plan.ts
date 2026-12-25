@@ -9,17 +9,19 @@
 
 /** `archive/twin/haul.json`, as far as it is used here. */
 export interface Table {
-  origins: { name: string; kind: string; tons: string; sites: { name: string | null; at: number[] }[] }[];
+  origins: { name: string; kind: string; tons: string; sites: { id: string | null; name: string | null; at: number[] }[] }[];
   /** State, county, tonnes, and its middle in metres from the earth's centre. */
   places: (string | number)[][];
 }
 export interface Site {
   /** Its origin, by place in the table. */
   of: number;
+  /** The plant's MSHA number. A port has none. */
+  id: string;
   name: string;
   at: number[];
 }
-export const sitesOf = (t: Table): Site[] => t.origins.flatMap((o, of) => o.sites.map((s) => ({ of, name: s.name ?? o.name, at: s.at })));
+export const sitesOf = (t: Table): Site[] => t.origins.flatMap((o, of) => o.sites.map((s) => ({ of, id: s.id ?? "", name: s.name ?? o.name, at: s.at })));
 
 export interface Near {
   counties: number;

@@ -29,8 +29,12 @@ export function controls(root: HTMLElement, spec: Controlled, state: Record<stri
           el.value = String(state[name]);
           el.style.setProperty("--p", `${((state[name] - Number(el.min)) / (Number(el.max) - Number(el.min))) * 100}%`);
           el.setAttribute("aria-valuetext", readout(name));
-        } else if (el instanceof HTMLSelectElement) el.value = String(state[name]);
-        else el.setAttribute("aria-pressed", String(el.dataset.value === undefined ? !!state[name] : el.dataset.value === String(state[name])));
+        } else if (el instanceof HTMLSelectElement) {
+          // What was picked elsewhere, as on a map, joins a list that doesn't have it.
+          const own = String(state[name]);
+          if (![...el.options].some((o) => o.value === own)) el.add(new Option(spec.show?.[name]?.(state[name], state) ?? own, own));
+          el.value = own;
+        } else el.setAttribute("aria-pressed", String(el.dataset.value === undefined ? !!state[name] : el.dataset.value === String(state[name])));
       }
     }
     fits();

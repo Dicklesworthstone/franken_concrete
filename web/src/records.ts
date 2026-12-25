@@ -181,6 +181,29 @@ export interface Tracks {
   /** The lines of each way by number, from 1 up, and below 0 where they are run backward. */
   routes: Record<string, number[]>;
 }
+/** The part of a network that the shortest ways between some places run over. */
+export interface Web {
+  /** The two nodes that a line joins, its length in kilometres, then the line itself: x0, y0 and the step to each next point. */
+  lines: number[][];
+  /** The nodes where each of the places stands, none if it doesn't. */
+  stand: number[][];
+}
+/**
+ * The rivers and tracks between the plants, ports and terminals of `archive/twin/route.json`, on the map of `Country`. They
+ * come from the archived networks that `tools/twin/route_net.py` measured the ways on, and `data/make.py` found every way
+ * as long as that table says, to within a kilometre. The bends of the rivers were fetched on December 24, 2026.
+ *
+ * - Rivers: US Army Corps of Engineers and Bureau of Transportation Statistics, National Waterway Network, in the public domain.
+ *   https://services7.arcgis.com/n1YM8pTrFmm7L4hs/ArcGIS/rest/services/Waterway_Networks/FeatureServer/1
+ * - Tracks: Federal Railroad Administration, North American Rail Network, in the public domain. https://geodata.bts.gov/
+ */
+export interface Ways {
+  /** The places by the table's ids, plants and ports first and then terminals, and where each is, km. */
+  ids: string[];
+  at: number[];
+  rivers: Web;
+  tracks: Web;
+}
 /**
  * Where ready-mixed concrete is made on the mainland: the places of `archive/twin/readymix.json` whose position is known. EPA's
  * registry shows a ready-mix permit in force or a report for each. It is no count of plants, for states pass on their permits
@@ -208,6 +231,7 @@ interface Files extends Record<(typeof ROUNDS)[number], Surroundings> {
   weather: any;
   haul: any;
   rails: Tracks;
+  ways: Ways;
   yards: Yards;
   mugher: any;
 }

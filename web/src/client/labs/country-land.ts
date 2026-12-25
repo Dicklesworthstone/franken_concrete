@@ -27,7 +27,17 @@ export interface Ground {
   fade(t: number): void;
 }
 
-export function* makeGround(c: Country, light: boolean): Generator<void, Ground> {
+/**
+ * Colour that a view lays over the land. `body` is GLSL that may change `lit`, the lit colour of the ground, where `home`
+ * says how much of it is the country's own. `vUv` runs over the map from its north-west corner.
+ */
+export interface Dye {
+  uniforms: Record<string, THREE.IUniform>;
+  head: string;
+  body: string;
+}
+
+export function* makeGround(c: Country, light: boolean, dye?: Dye): Generator<void, Ground> {
   const { cols, rows } = c.high;
   const [cx, cy] = [-49, 1720];
   const [wide, tall] = [c.east - c.west, c.north - c.south];
@@ -147,6 +157,7 @@ export function* makeGround(c: Country, light: boolean): Generator<void, Ground>
     uInk: { value: new THREE.Color(INK) },
     uShown: { value: new THREE.Color().setHex(INK, THREE.LinearSRGBColorSpace) },
     uCell: { value: new THREE.Vector2(1 / chart.canvas.width, 1 / chart.canvas.height) },
+    ...dye?.uniforms,
   };
   const material = new THREE.ShaderMaterial({
     name: "country",
@@ -155,6 +166,7 @@ export function* makeGround(c: Country, light: boolean): Generator<void, Ground>
     fragmentShader: `
 uniform sampler2D uRelief, uChart, uMarks, uBefore; uniform float uFade; uniform vec3 uSun, uInk, uShown; uniform vec2 uCell;
 varying vec2 vUv; varying vec3 vAt;
+${dye?.head ?? ""}
 void main() {
   vec4 g = texture2D(uRelief, vUv);
   vec4 c = texture2D(uChart, vUv);
@@ -178,6 +190,7 @@ void main() {
   float light = dot(lit, vec3(0.3, 0.6, 0.1));
   lit = mix(lit, light * vec3(0.30, 1.05, 0.88) + vec3(0.0, 0.020, 0.018), now.r * home * 0.55);
   lit = mix(lit, light * vec3(1.75, 0.34, 0.22) + vec3(0.035, 0.002, 0.0), now.g * home * 0.72);
+${dye?.body ?? ""}
   // Rivers and lakes hold the sky.
   lit = mix(lit, vec3(0.12, 0.23, 0.34) * (0.75 + 0.5 * home), water * 0.85 * mix(0.35, 1.0, home));
   // Sea: the shelf shows through, and the coast catches the light.

@@ -8,6 +8,7 @@ import bridge, { allowed } from "./figures/bridge";
 import { CARDS } from "./cards";
 import { staysOf } from "./client/labs/fleet-day";
 import { deal, lotsOf, nearest, sitesOf, supply, type Table } from "./client/labs/haul-plan";
+import { network } from "./client/labs/haul-ways";
 import { asCompiled, knows } from "./data";
 import bridges from "./figures/bridges";
 import calcine from "./figures/calcine";
@@ -21,6 +22,7 @@ import rawmix, { saturation } from "./figures/rawmix";
 import repair from "./figures/repair";
 import rescue from "./figures/rescue";
 import season from "./figures/season";
+import { site } from "./names";
 import { points, records } from "./records";
 import { calm, play, type Day } from "./scenarios/day";
 import { books, DISPATCHERS, read, wanted, type Dispatcher } from "./scenarios/fleet";
@@ -30,6 +32,22 @@ records.load = async (name) => (name as string) === "haul" ? asCompiled("archive
 
 const wasm = readFileSync(resolve(import.meta.dir, "../engine/dist/fconc.wasm"));
 const module = await WebAssembly.compile(wasm);
+test("names from the federal files read as people write them", () => {
+  for (const [name, state, said] of [
+    ["LAFARGE NORTH AMERICA, INC. - BISMARK TERMINAL", "ND", "Lafarge North America, Bismarck Terminal, ND"],
+    ["HOLCIM (US) INC-HOLCIM (US) INC - KANSAS CITY TERMINAL", "MO", "Holcim, Kansas City Terminal, MO"],
+    ["HOLCIM (US) INC-ST  LOUIS TERMINAL", "MO", "Holcim-St. Louis Terminal, MO"],
+    ["MEDUSA CEMENT CO., CHATTANOOGA DOCK", "TN", "Medusa Cement Company, Chattanooga Dock, TN"],
+    ["HM SOUTHEAST CEMENT  LLC - (DORAVILLE TERMINAL)", "GA", "HM Southeast Cement, Doraville Terminal, GA"],
+    ["HOLCIM (US) INC. D/B/A LAFARGE ZILWAUKEE TERMINAL", "MI", "Lafarge Zilwaukee Terminal, MI"],
+    ["OZINGA MATERIALS & LOGISTICS - CHICAGO, IL - NORTH BRANCH", "IL", "Ozinga Materials & Logistics, Chicago, North Branch, IL"],
+    ["LAFARGE NORTH AMERICA, INC. - VANCOUVER, WA TERMINAL 6", "WA", "Lafarge North America, Vancouver, Terminal 6, WA"],
+    ["Union Bridge MD", "MD", "Union Bridge, MD"],
+    ["AMRIZE STE GENEVIEVE PLANT", "MO", "Amrize Ste. Genevieve Plant, MO"],
+  ] as const)
+    expect(site(name, state)).toBe(said);
+});
+
 const ask: Ask = async (args, files = {}) => {
   const tree = new Map<string, Uint8Array>([["self/fconc.wasm", wasm]]);
   for (const [k, v] of Object.entries(files)) tree.set(k, new TextEncoder().encode(typeof v === "string" ? v : JSON.stringify(v)));
@@ -259,6 +277,59 @@ test("every load between two regions has a way over the tracks, unbroken from ci
   }
   // `Tracks` in records.ts says 62 % are within a sixth of the miles that were billed.
   expect(Math.round((100 * near) / ways.length)).toBe(62);
+});
+
+test("the rivers and tracks that are drawn are as long as the engine counts them", async () => {
+  const table = JSON.parse(readFileSync(join(import.meta.dir, "../../archive/twin/route.json"), "utf8"));
+  const ways = await records.load("ways");
+  const starts = table.origins.length;
+  expect(ways.ids).toEqual([...table.origins, ...table.terminals].map((p: any) => p.id));
+  const [rivers, tracks] = [network(ways.rivers), network(ways.tracks)];
+  let [barges, trains] = [0, 0];
+  const same = (km: number, told: number, name: string) => expect(Math.abs(km - told), name).toBeLessThan(1.1);
+  for (const [i, j, km, inland] of table.water) {
+    // A ship's way over a lake or the sea is not drawn, and a port's own dock may be the terminal.
+    if (!inland || ways.rivers.stand[starts + j]!.includes(ways.rivers.stand[i]![0]!)) continue;
+    same(rivers.km(i, starts + j), km, `by barge from ${table.origins[i].name} to ${table.terminals[j].name}`);
+    barges++;
+  }
+  table.rail.forEach((row: (number | null)[], i: number) =>
+    row.forEach((km, j) => {
+      if (km === null) return;
+      same(tracks.km(i, starts + j), km, `by train from ${table.origins[i].name} to ${table.terminals[j].name}`);
+      trains++;
+    }),
+  );
+  expect([barges > 800, trains > 29_000]).toEqual([true, true]);
+});
+
+test.skipIf(!knows.has("twin route"))("the cost view colours every county and draws every way that the engine names", async () => {
+  tables.load = async () => ({ losses: [] }) as any;
+  const [table, ways]: [Table, any] = [await records.load("haul"), await records.load("ways")];
+  const [rivers, tracks] = [network(ways.rivers), network(ways.tracks)];
+  const all = table.places.reduce((sum, p) => sum + Number(p[2]), 0);
+  const usual = { ...haul.state, look: "cost" as const };
+  for (const change of [{}, { year: "2022" }, { from: "2300284" }, { to: "47157" }, { from: "2300284", to: "47157" }]) {
+    const state = { ...usual, ...change };
+    const d: any = await haul.run(ask, state);
+    const { cost }: any = haul.scene!(state, d);
+    // The colours lie at the middles of the haul's counties, so both tables must have them in one order.
+    const map: any[] = (await ask(["twin", "route"])).data.map as any;
+    expect(map.map(([code]) => code)).toEqual(cost.codes);
+    expect(cost.codes.length).toBe(table.places.length);
+    expect(d.freight.tonnes).toBe(all);
+    if (state.from === "any") expect(cost.dollars.every((v: number | null) => v !== null)).toBe(true);
+    for (const [by, from, to] of [...cost.legs, ...cost.ways.map((w: any) => w.slice(1))]) {
+      const km = (by === "barge" ? rivers : tracks).km(ways.ids.indexOf(from), ways.ids.indexOf(to));
+      expect(Number.isFinite(km), `${by} from ${from} to ${to}`).toBe(true);
+    }
+    for (const id of cost.trucks) expect(ways.ids).toContain(id);
+    // The mean that is told is the mean of what is drawn.
+    if (d.freight.nation && state.to === "all") {
+      const mean = cost.dollars.reduce((sum: number, v: number, j: number) => sum + v * Number(table.places[j]![2]), 0) / all;
+      expect(Math.abs(mean - d.freight.nation.mean)).toBeLessThan(0.02);
+    }
+  }
 });
 
 test.skipIf(!knows.has("twin rail"))("the rail view shows every tonne that the waybills name, year by year", async () => {
