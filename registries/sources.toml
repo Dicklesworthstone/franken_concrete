@@ -152,6 +152,14 @@ captured_at = "2026-12-25T10:00:11Z"
 file = "archive/terms/da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93/page.html"
 sha256 = "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
 
+[[terms]]
+id = "CROSSWALK-MIT"
+publisher = "U.S. Environmental Protection Agency"
+url = "https://github.com/USEPA/camd-eia-crosswalk/blob/master/LICENSE"
+captured_at = "2026-12-25T20:55:40Z"
+file = "archive/terms/0963e9b8f86c16a4a9be9fecdc5c2102bb704d9a0ab3910afe36bb3b2957ac7b/page.html"
+sha256 = "0963e9b8f86c16a4a9be9fecdc5c2102bb704d9a0ab3910afe36bb3b2957ac7b"
+
 [[clause]]
 id = "USC-105"
 terms = "USC-17-105"
@@ -389,6 +397,20 @@ terms = "BOXCRETE-MIT"
 quote = "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software."
 grants = []
 imposes = ["Attribution", "KeepNotice"]
+
+[[clause]]
+id = "CROSSWALK-MIT-NOTICE"
+terms = "CROSSWALK-MIT"
+quote = "The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software."
+grants = []
+imposes = ["Attribution", "KeepNotice"]
+
+[[clause]]
+id = "CROSSWALK-MIT-LICENCE"
+terms = "CROSSWALK-MIT"
+quote = "Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software"
+grants = ["InternalAnalysis", "CommercialAnalysis", "Adaptation", "CacheForReuse", "RedistributeSource", "PublishProducedWork", "RedistributeDatabase", "RedistributeDerivedDatabase"]
+imposes = []
 
 [[source]]
 source_id = "USGS-01"
@@ -1113,6 +1135,66 @@ redistribute_derived_database = "GrantedWithObligation"
 [[source]]
 source_id = "EPA-CAMPD"
 family = "EPA-CAMPD"
+tier = "T1PublicDomain"
+work_kind = "Database"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "deff40a15da6593a56f4c3bf4a975b1430c809635d382da95cb9dbd3da4ef052"
+clauses = ["EPA-PD", "USC-105"]
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "EPA-CROSSWALK"
+family = "EPA-CROSSWALK"
+tier = "T2OpenAttribution"
+work_kind = "Database"
+spdx_or_terms = "MIT"
+terms_sha256 = "0963e9b8f86c16a4a9be9fecdc5c2102bb704d9a0ab3910afe36bb3b2957ac7b"
+clauses = ["CROSSWALK-MIT-LICENCE", "CROSSWALK-MIT-NOTICE"]
+is_matdb = false
+obligations = ["Attribution", "KeepNotice"]
+access = "Granted"
+internal_analysis = "GrantedWithObligation"
+commercial_analysis = "GrantedWithObligation"
+adaptation = "GrantedWithObligation"
+cache_for_reuse = "GrantedWithObligation"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "EPA-EGRID"
+family = "EPA-EGRID"
+tier = "T1PublicDomain"
+work_kind = "Database"
+spdx_or_terms = "US public domain (federal work); cite publisher"
+terms_sha256 = "deff40a15da6593a56f4c3bf4a975b1430c809635d382da95cb9dbd3da4ef052"
+clauses = ["EPA-PD", "USC-105"]
+is_matdb = false
+obligations = ["Attribution"]
+access = "Granted"
+internal_analysis = "Granted"
+commercial_analysis = "Granted"
+adaptation = "Granted"
+cache_for_reuse = "Granted"
+redistribute_source = "GrantedWithObligation"
+publish_produced_work = "GrantedWithObligation"
+redistribute_database = "GrantedWithObligation"
+redistribute_derived_database = "GrantedWithObligation"
+
+[[source]]
+source_id = "EPA-NEEDS"
+family = "EPA-NEEDS"
 tier = "T1PublicDomain"
 work_kind = "Database"
 spdx_or_terms = "US public domain (federal work); cite publisher"

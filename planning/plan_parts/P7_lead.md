@@ -300,7 +300,7 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-070 | Release contracts and permission types | BD-031 | GATE-RELEASE-01, GATE-PERM-01 (verification) |
 | BD-071 | R4 pack in `fconc-gym::company`; books change classes and economic boundary; Fence sign patterns; carbon types; three-valued status | BD-054, BD-062 | GATE-BOOKS-KAT-01, GATE-BOOKS-CHANGE-01, GATE-CAP-05, GATE-FENCE-03 (fixtures), GATE-CO2-02, GATE-REG-05 |
 | BD-072 | Twin inference: hard pairs, identifiability on real data, reconciliation, multiple-systems simulation, no-re-buy | BD-033, BD-063 | GATE-TWIN-ER-02 (hard pairs), GATE-TWIN-IDENT-01 (real), GATE-TWIN-RECON-01, GATE-TWIN-MSE-01 (simulation), GATE-OBS-03 |
-| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-127 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
+| BD-036 | **M1 exit review** | BD-017a, BD-018…BD-035, BD-064…BD-072, BD-085, BD-093, BD-098, BD-099, BD-102, BD-104…BD-128 | every §41.2 gate has a terminal record under §41's rule (IR-28 G01); BD-053's latest record cited. If KILL-WEDGE-SPLIT fired, the twin gates tagged "or M2" are listed at M2 and their beads close under BD-045 (the kill's disposition, not a waiver) |
 | BD-037 | FC-1 at scale; Commercial desk; frozen rivals; live-bundle qualification | BD-036 | GATE-MKT-01, GATE-GYM-PX-01 (59), GATE-GYM-ROM-01, GATE-GYM-BUNDLE-01; fleet size, the own-bid win/loss model, and credit limits with lien notices are built (§44.18) |
 | BD-038 | FC-2: raw mix, kiln campaign, silos, terminals, SCM; FC-2 balance subset | BD-036, BD-020 | GATE-SOLVE-02, GATE-SOLVE-03, GATE-RAW-01, GATE-SILO-01, GATE-TERM-01, GATE-SCM-01, GATE-SCM-02, GATE-MAT-BAL-01 (thermal KAT 11, FC-2 subset); KAT-KILN-02 passes; raw-mix limits on MgO, alkalis, chloride and SO₃, fuel ash, and 505 assay scenarios are supported (§44.18, §44.19) |
 | BD-039 | Kiln switchback bias study in Sim | BD-038 | GATE-KILN-SB-01 |
@@ -385,20 +385,21 @@ These beads are the plan-level seed for `br` in the project workspace. "Done whe
 | BD-125 | Two years of the country's cement run month by month from what each area wants | BD-117, BD-121, BD-124 | the table is rebuilt byte for byte from the monthly reports; the numbers are judged on years that they were not fitted on and set against rules that know no places; numbers that were planted are found; a replay of a judged year never uses its own half's numbers; what a run cannot say is named; the command gives the program's answers; no row names a plant (§44.38) |
 | BD-126 | How hot a thick pour gets inside, and how warm its concrete may be when placed | BD-112 | every measured pour names its report and page; the table is rebuilt byte for byte from the archived numbers; each group of pours is judged by numbers fitted on the other and set against the published equations and the trade's quick rule; the margin holds in each group by itself; what the rule cannot say is named; the command gives the program's answers (§44.39) |
 | BD-127 | How strong a concrete gets after its mix is changed, and how much cement a strength needs | BD-112 | every measurement names its author, licence and digest; the table is rebuilt byte for byte from the archived files; the rule is judged on studies left out of the fit, on 43 US concretes and on the swaps of four US reports, and set against ACI's table and "no change"; swaps that it cannot tell are refused; the range holds for each kind of change; the command gives the program's answers (§44.40) |
+| BD-128 | Which coal units stop, and how much of the fly ash near a county is left | BD-106 | every file names its address, digest and date; the table is rebuilt byte for byte from the extracts; earlier lists are judged by the coal burned afterwards, against rules fitted on lists before them, and the record goes with every answer; closings filed and closings only announced are told apart; units past their date, units without coal and plants without a sale are told as such; the command gives the program's answers (§44.41) |
 | BD-101 | Independent verification of every M0 gate, with planted breaks of the real artifact | BD-091, BD-092, BD-094…BD-097, BD-100, BD-103 | GATE-M0-VERIFY-01; OPEN-M0-VERIFY answered or its default recorded (§44.12) |
 
 Beads BD-054…BD-063 are M0 work and BD-064…BD-083 are M1–M3 work. BD-084…BD-087 come from the fresh-eyes round
 (IR-27): BD-085 is M1 work and the others are M2. BD-002a, BD-088 and BD-089 come from the second fresh-eyes round
 (IR-28 G12): BD-002a is Week-1 work that waits only for BD-001's witness choice, BD-088 is M2–M3 work and BD-089 is M2
 work. BD-090 comes from turning this table into the issue graph (IR-29): it is early M0 work with no dependencies, and
-every gate's end-to-end test writes its record through it. BD-091…BD-127 come from the reality check of 2026-12-22
-(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-127 are M1 work and the others are M0. New beads are
+every gate's end-to-end test writes its record through it. BD-091…BD-128 come from the reality check of 2026-12-22
+(IR-31; §44): BD-093, BD-098, BD-099, BD-102 and BD-104…BD-128 are M1 work and the others are M0. New beads are
 numbered so that the existing ids keep their meaning; dependencies, not numbers, give the order.
 
 ## 44. The reality-check bridge (2026-12-22; IR-31)
 
 This section says what the 2026-12-22 reality check found at commit b4231ae and defines the work that closes each gap.
-Its beads are BD-091…BD-127 in §43. Apart from BD-108…BD-127 it adds no product scope: every item repairs, proves or
+Its beads are BD-091…BD-128 in §43. Apart from BD-108…BD-128 it adds no product scope: every item repairs, proves or
 connects something the plan already promises, or keeps evidence that cannot be collected twice.
 
 ### 44.1 What the check found, and the rule it adds
@@ -1918,6 +1919,56 @@ it for the strength at 28 days, from one mix that was tested.
 - **How it is held.** `tools/twin/test_mix_table.py` checks what counts and what is left out, finds the numbers of a
   made-up world again, judges a study without itself, holds the range to each kind of change and rebuilds the table. The
   command is held to the program's answers (`crates/fconc-cli/tests/mix_change.rs`).
+
+### 44.41 Which coal plants stop, and what ash is left (BD-128)
+
+`twin ash` tells where the ash of 2025 went, and `mix change` what ash does to a mix. A concrete producer who changes
+a mix also has to know whether the ash will still be there. ADR-SCM-01 asks for announced dates kept apart from what
+happened, and for no national constant. `fconc twin closings` answers for any county of the 48 joined states.
+
+- **What it takes.** Eight editions of EPA's list of generating units (NEEDS), the last of each year from 2018 to
+  2025, with the year in which each unit closes or turns to gas. What happened is coal burned, more than 10,000
+  million Btu in a year: EPA's eGRID by unit to 2023, EIA's Form 923 by boiler for 2025 and January to September 2026.
+  For 2024, which neither covers, a unit counts if EPA's yearly list has it on coal and it burned coal in 2023 or
+  2025. Ash sold comes from `twin ash`. A plant's ash is shared out among its units by capacity.
+- **What it says.** 117 coal plants sold 10,842.9 thousand short tons in 2025. Units that sold 84% of it still run at
+  the end of 2030 if the closings filed by owners come true, and 77% with those only announced. Around Houston it is
+  93% or 81%. The only seller within 300 km of Seattle stopped at the end of 2025, and there is none near Los Angeles.
+- **Two readings, and why.** The edition of November 2025 leaves out closings that were announced but not filed with
+  EIA. By EPA's account it also leaves out all after 2030, though nine units have later years. 70 GW that had a year
+  in June 2024 have none now, 25 GW of them due by 2030. The program first took the newest list for complete. A test
+  done by hand, on Comanche 3 in Colorado, showed that it is not. Some owners have changed their plans since; no file
+  here tells which.
+- **How well such lists came true.** The lists of 2018 to 2020 had 25.7 GW due by 2021, and 89% of what was due in a
+  year had stopped by its end. For the lists of 2021 to 2024 it is 48.5 GW by 2025, and 60%. Units past their date
+  stopped at 12 to 19% a year, units without a plan at 1.6 to 1.7%. Every list told too much coal to be left one year
+  ahead, by 0.9 to 4.2% in the mean around the cement plants, and the four that can be judged four years ahead by 8.0
+  to 14.8%.
+- **No chances.** A rule that stops units with chances counted on the lists of 2018 to 2020 was meant to replace the
+  plans if it beat them in two measures, as was written before anything was compared. On the lists of 2021 to 2024 it
+  came level on single units (mean squared error 0.0683 against 0.0686) and did worse on the coal capacity left within
+  300 km of a cement plant (12.7 against 11.6%, root mean square). Saying that nobody stops missed that by 19.7%. So
+  the command tells the plans as they are, with their record.
+- **Judged four times.** The first time the measure was EPA's yearly list alone, which holds units for years after
+  they closed; it was changed to coal burned. Then names were looked up within each edition, because one unit is
+  called by its boiler in one and by its generator in another. Last, a fresh reader found that some editions give only
+  a limit ("by 06/2028") for units that they drop, and that the program took it for the year; such a unit now keeps
+  the year that the last edition before had. The rule lost each time in one measure at least, and by less at the end.
+- **What it knows beyond the plans.** Units that were due by 2025 and still burned coal in 2026 stay in the count,
+  since no new year is known (136.3 thousand short tons). Units that burned none are out of it; 91.7 thousand came
+  from units that no plan had ended by then. They are called `idle`, because some may be out for repair.
+- **What it cannot say.** That a unit goes on selling what it sold in 2025 is assumed and untested: the archive holds
+  one year of sales. Nothing tells the class of an ash or its use. 90 plants burned coal and show no sale; those with
+  an account made 10,483.0 thousand short tons, and the answer names them near a county without a claim that it can be
+  had. Sixteen plants with an account have no coal unit in EPA's list, because it counts units that can burn both as
+  gas or drops power made for a works. They count as running on, which misses Lawrence 4 in Kansas (111 MW, 2028).
+- **What fresh reading found.** One reader ported the command and compared 6,227 answers; none differed. They found
+  the limits above; that plants which had accounted for their ash were told to have given no amount; that units
+  stopping early did not count as on time; that lists were compared at unequal years ahead; and that the plans' lead
+  over the chances was told as larger than it is. All of it is repaired.
+- **How it is held.** `tools/twin/test_closings_table.py` checks which year counts, which name goes with which, what
+  counts as stopped, and the judging on a made-up world of four units. It rebuilds the table and answers questions by
+  hand. The command is held to the program's answers (`crates/fconc-cli/tests/twin_closings.rs`).
 
 ```PART-REGISTERS
 GATE-MS-DAG-01 | M0, every PR: §41 generated from the registry; every gate's crates, maturity, data clock and upstream capability available by its milestone (IR-21) | §41

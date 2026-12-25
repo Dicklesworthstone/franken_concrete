@@ -1723,6 +1723,25 @@ cements, curves and weather in `archive/twin/pour/`.
 - `tests/mix_change.rs` holds the command to the answers in `fixtures/twin/mix_answers.json`, which
   `mix_table.py --write` works out in another language from the same table.
 
+## Which coal plants stop, and what ash is left (BD-128)
+
+`twin closings [--near FIPS [--within-km N]] [--late N]` answers from `archive/twin/closings.json`, compiled in, and
+emits `FMT-TWIN-CLOSINGS-OUT-1`. It opens no file. The counties come from the tables of `twin route` and `twin haul`.
+`tools/twin/closings_table.py` builds the table from `archive/twin/extract-closings/`.
+
+- `scope` is `PlansNotForecast` and the envelope says `CounterfactualInference`: it tells what is left if the listed
+  closings come true and nothing else changes. `record` and `limitation` stand in every answer.
+- `left` has two readings, side by side: closings in EPA's newest list, and also those that only its list of June 2024
+  had. The command does not say which is nearer.
+- A unit that burned coal in 2026 past its date stays in the count in every year. One that burned none is out of it,
+  and `stops` tells whether it was `due` or is `idle`.
+- With `--near`, `plants` and `other_plants` list everything within the distance, the nearest first. Without it
+  `plants` holds only plants with a unit in doubt, and `other_plants` is null.
+- An unknown county, `--within-km` without `--near`, or a number out of range is a usage error (exit 2). A county with
+  no seller in reach is an answer: amounts of 0.0 and no percentage.
+- All sums are in whole numbers. `tests/twin_closings.rs` holds the command to `fixtures/twin/closings_answers.json`,
+  which the Python program works out from the same table.
+
 ## Places where concrete is mixed (BD-114)
 
 `twin readymix [--state XX | --county FIPS]` shows `archive/twin/readymix.json`, compiled in, and emits

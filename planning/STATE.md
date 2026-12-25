@@ -31,6 +31,7 @@ standing duties. For counts and progress, ask the tools named below. How the pla
 | How much cement lies in stock, by district and month? | `archive/twin/stock.json`, built by `tools/twin/stock_table.py`; `fconc twin stock` |
 | What did cement sell for, by district and year, and how full were the kilns? | `archive/twin/price.json`, built by `tools/twin/price_table.py`; `fconc twin price` |
 | What did the kilns burn, how much heat, CO₂ and power is that, and what would another fuel have changed? | `archive/twin/energy.json`, built by `tools/twin/energy_table.py`; `fconc twin energy` |
+| Which coal plants stop, and how much of the fly ash near a county is left? | `archive/twin/closings.json`, built by `tools/twin/closings_table.py` from EPA's lists of units and EIA's record of coal burned; `fconc twin closings` |
 | How strong does a concrete get after its mix is changed, and how much cement does a strength need? | `archive/twin/mix.json`, built by `tools/twin/mix_table.py` from the measurements in `archive/twin/mix/`; `fconc mix change` |
 | How hot does a thick pour get inside, and how warm may its concrete be when placed? | `archive/twin/pour.json`, built by `tools/twin/pour_extract.py` and `tools/twin/pour_table.py`; `fconc twin pour` |
 | What would each month of two years look like, for sales, imports and clinker, given what each area wants? | `archive/twin/run.json`, built by `tools/twin/run_table.py`; `fconc twin run` |

@@ -11,7 +11,7 @@ use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
 use fconc_world::haul::{Plan, Point, costs, least_haul, shares};
 
-const TABLE: &str = include_str!("../../../../archive/twin/haul.json");
+pub(super) const TABLE: &str = include_str!("../../../../archive/twin/haul.json");
 /// Distances for which the tons that travel no farther are shown, in kilometres.
 const BANDS: [i64; 5] = [50, 100, 200, 400, 800];
 const LIMITATION: &str = "This is the least haul that fits USGS's totals, worked out and not observed: no row says where a real load went or what a real plant shipped. If the shares of counties and ports are right, real cement travels farther: distances here are straight lines, companies sell where their customers are, and much cement goes through a terminal first. The cement of each state, or of each area where USGS divides a state, is spread over its counties by the people living there; `checks` measures how far that guess is off. At most 1.5% of the plants' cement went abroad, to Alaska, Hawaii or Puerto Rico, and is counted as if it had stayed. Imports are placed at the town their customs district is named for. The values are kilometres of haul, not dollars: they do not follow the prices USGS published (`checks`). With --without, every port that is left lands the same share more, whether or not it has the berths, silos and trucks; a haul that falls means that the lost cement started far from its users.";
@@ -34,7 +34,7 @@ fn number(value: &Json) -> i64 {
     text(value).parse().expect("the compiled haul table holds whole numbers")
 }
 
-fn point(at: &[Json]) -> Point {
+pub(super) fn point(at: &[Json]) -> Point {
     let axis = |i: usize| match &at[i] {
         Json::Int(metres) => i64::try_from(*metres).expect("a point on the earth"),
         _ => panic!("the compiled haul table holds metres"),

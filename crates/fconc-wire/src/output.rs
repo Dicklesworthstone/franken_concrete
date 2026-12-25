@@ -495,6 +495,11 @@ pub fn schema_json(id: &str) -> Option<Json> {
             "scope", "last_evidence_us", "credit", "sources", "year", "unit", "asked", "national", "states",
             "plants_in_table", "plants", "limitation",
         ],
+        "FMT-TWIN-CLOSINGS-OUT-1" => &[
+            "scope", "last_evidence_us", "credit", "sources", "edition", "unit", "near", "within_km", "late_years",
+            "sellers", "sold_2025", "left", "overdue_sold_2025", "idle_sold_2025", "by_coal", "plants",
+            "others", "others_made_2025", "other_plants", "record", "limitation",
+        ],
         "FMT-TWIN-MARKET-OUT-1" => &[
             "scope", "last_evidence_us", "credit", "sources", "edition", "unit", "months", "nation", "states",
             "destinations", "clinker_made", "shipped_from", "imports", "clinker_imports", "limitation",
@@ -955,6 +960,29 @@ pub fn schema_json(id: &str) -> Option<Json> {
         )));
         fields.push(("metres_from_inventory", Json::str(
             "Only with --id: metres between the registry's position and the one in EPA's 2023 emissions inventory; null if the inventory does not hold the plant. Over 5 km the plant's `notes` say so, and one of the two is wrong.",
+        )));
+    }
+    if id == "FMT-TWIN-CLOSINGS-OUT-1" {
+        fields.push(("left", Json::str(
+            "For the end of each year: what the units that still burn coal then sold in 2025, in thousand short tons and in percent of `sold_2025`, and how many of the `sellers` have such a unit. A unit stops at the end of the year in which it is due to close or to turn to gas, `late_years` later. `sold` takes the closings of EPA's newest list; by EPA's account it holds those that owners had filed with EIA by April 2025 for 2030 or sooner. `sold_if_announced` also takes the years of EPA's list of June 2024, which held other announcements too, for units without a year in the newest, if the year is still ahead; some owners have changed them since. 2025 is what already happened: units that burned coal from January to September 2026 are left.",
+        )));
+        fields.push(("overdue_sold_2025", Json::str(
+            "What units sold in 2025 that were due to stop by the end of that year and burned coal in 2026 all the same. It is counted in `left` in every year, because no year is known for them.",
+        )));
+        fields.push(("idle_sold_2025", Json::str(
+            "What units sold in 2025 that burned no coal from January to September 2026 although no plan had ended them by then. It is not counted in `left`. Some have turned to gas early, others may be out for repair.",
+        )));
+        fields.push(("plants", Json::str(
+            "Plants that burned coal and sold fly ash in 2025. With --near all within the distance, the nearest first, `km` from the middle of the county; without it only those with a unit that stops by 2030, is overdue or idle. An entry of `stops` is the last year on coal, the percent of the plant's capacity, and `due` (in the newest list), `announced` (only in that of June 2024) or `idle`. `made_2025` is all the fly ash the plant accounted for. `coal_in_epa_list` is false where EPA's newest list has no coal unit of a plant that burned coal: it counts some that can burn both among the gas units (Brunner Island, North Omaha) and leaves out power made for a works (Archer Daniels Midland in Decatur). They count as running on. One closing is missed that way: unit 4 of Lawrence in Kansas, 2028 in June 2024.",
+        )));
+        fields.push(("main_coal", Json::str(
+            "The coal that gave the plant most heat in 2025: BIT bituminous, SUB subbituminous, LIG lignite, WC waste coal, RC refined coal.",
+        )));
+        fields.push(("others", Json::str(
+            "How many plants burned coal in 2025 and are not among the `sellers`, because EIA has no sale of their fly ash. With --near they are listed in `other_plants`, the nearest first. `sold_2025` is 0 where that is what EIA has, and null where it has no figure. `made_2025` is the fly ash the plant accounted for, null if it gave no account; `others_made_2025` is the sum of what is known. Nothing is claimed about whether it can be had.",
+        )));
+        fields.push(("record", Json::str(
+            "`on_time`: of the capacity that a list had due in a year, how much had stopped by its end or sooner; `due_gw` is summed over the lists, `due_gw_each_unit_once` is not. Then how much of the capacity past its date, and of that without a plan, stopped each year. `judged`: earlier lists against the coal burned afterwards. `unit_error` is the mean squared error for single units by capacity, `near_percent` the usual miss (root of the mean square) of the coal capacity left within 300 km of a cement plant with a kiln, in percent of what stood there, and `near_mean_percent` its mean, positive where too much was told to be left. `chances`, `one_rate` and `nobody_stops` are the rules that the plans as they stand were held against; `chances` did as well on single units and worse near the cement plants. `by_edition` tells how the plans of each list did by themselves up to four years ahead, and the mean miss for the end of the list's own year, of the next, and so on. `by_years_ahead` is the same miss of the plans by how far ahead they looked; eight of ten cases lay within `eight_of_ten_percent`. These cases overlap, since neighbouring cement plants see the same power plants. `heat_not_joined_percent` is the coal burned by units that were not found in that list.",
         )));
     }
     if id == "FMT-TWIN-TRENDS-OUT-1" {

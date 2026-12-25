@@ -648,6 +648,42 @@ hauled away. Texas sold most, 2.0 million. No plant in New York or New England r
 `python3 -I tools/twin/ash_table.py --check` rebuilds the table and compares it byte for byte, and
 `python3 -I tools/twin/test_ash_table.py` tests it against the workbook. `xtask check-snap` runs both.
 
+## See how long the ash near you may last
+
+Most fly ash comes from coal plants, and many of these are due to close or to turn to gas. `twin closings` tells which
+units stop and when. It also tells how much of the ash that was sold near a county in 2025 came from units that go on,
+and how well earlier lists of closings came true.
+
+```sh
+fconc twin closings
+fconc twin closings --near 48201
+fconc twin closings --near 08031 --within-km 500
+fconc twin closings --near 08031 --within-km 500 --late 2
+```
+
+All amounts are thousand short tons. 117 coal plants sold 10,842.9 in 2025. If the closings that owners have filed
+come true, units that sold 9,149.7 of it still run at the end of 2030, or 84%. With closings that were only announced
+it is 8,320.1, or 77%. Within 300 km of Houston the 1,900.9 of 2025 become 1,760.3, or 1,530.9. Within 500 km of
+Denver 1,079.1 become 906.5 or 787.6. If everything there happens two years late, it is 1,079.1 either way.
+
+- **Two readings.** EPA's newest list of units holds, by EPA's account, only closings that owners had filed with EIA
+  for 2030 or sooner. Its list of June 2024 also held other announcements. `sold` uses the first, `sold_if_announced`
+  both. Some owners have given up their plans since, and nothing here tells which.
+- **Plans come true late, or not at all.** Of the capacity that the lists of 2021 to 2024 had due in a year, 60% had
+  stopped by its end. Around the US cement plants the lists missed the coal capacity left within 300 km by 11.6% (root
+  mean square), and mostly told too much. Saying that nobody stops misses it by 19.7%.
+- **What burned coal in 2026 is known.** Some units were due by 2025 and still ran, and they stay in the count. Units
+  that burned none from January to September are out of it. Where no plan had ended one, it is called `idle`, because
+  it may only be out for repair.
+- **It is no forecast of ash.** It lets every unit that goes on sell what it sold in 2025, and nothing here tests
+  that. EIA does not say what class an ash has or what it was used for.
+- **Ash without a sale.** 90 more plants burned coal, and EIA shows no sale of their ash. Those that gave an account
+  made 10,483.0 in 2025. `other_plants` names the ones near a county. Whether any of it can be had, or is fit for
+  concrete, is not known here.
+
+`python3 -I tools/twin/closings_table.py --check` rebuilds the table in seconds from the extracts in
+`archive/twin/extract-closings/`. `--extract` makes these from the 19 archived files, if they are at hand.
+
 ## See where concrete is mixed
 
 Nobody publishes a list of US ready-mix plants. Each needs permits for its dust and its wash water, though, and EPA's
@@ -2469,7 +2505,7 @@ cache limits, credentials and contractual restrictions are checked in their appl
 An ODbL derived-database obligation is distinguished from produced-work publication.
 Tenant and CBI confidentiality remain separate from licence permissions.
 
-`registries/sources.toml` holds the real rights of the 51 sources this project uses. Each publisher's terms page is
+`registries/sources.toml` holds the real rights of the 54 sources this project uses. Each publisher's terms page is
 stored under `archive/terms/`, and every right beyond access cites a sentence quoted from one of those pages. Two
 findings from reading them: EIA puts all its data in the public domain, and Statistics Canada's licence forbids linking
 its data to identify a business. `cargo run -p xtask -- check-rights-ev` hashes the pages, finds each quote in its page
@@ -2617,18 +2653,18 @@ python3 -I tools/integrate/xref.py ../COMPREHENSIVE_PLAN_FOR_FRANKEN_CONCRETE.md
 ## The issue graph
 
 The plan's bead table (§43) is turned into a [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`)
-issue graph in `.beads/` (prefix `fcb`). It has 504 beads: 503 generated from the plan,
+issue graph in `.beads/` (prefix `fcb`). It has 505 beads: 504 generated from the plan,
 and one follow-up added by hand:
 
 | Kind | Count | What each holds |
 |---|---|---|
 | Milestone epics | 5 | The milestone's §41 text, work packages and the exit rule |
-| Seed beads | 132 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
+| Seed beads | 133 | One per §43 row: dependencies, "done when", the plan excerpts it cites, the plan ids it owns, tests |
 | Gate beads | 296 | One per gate leg: the verbatim definition, fixtures, how it can end, the kills that read it, tests |
 | Kill beads | 67 | Trigger, disposition, quarantine and fallback, with tests that fire it and tests that don't |
 | Deliverables | 3 | The Day-1 tape, the M0 smoke run, the economic-core fixtures |
 
-The graph has 784 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
+The graph has 786 dependency edges and no cycles. Every registered plan id (formats, decisions, invariants, refusal
 codes, fixtures, known-answer tests, exploits, open questions) and every planned command that is not built yet is owned
 by exactly one bead. Every bead is meant to be readable without opening the plan.
 

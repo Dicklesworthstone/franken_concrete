@@ -1913,6 +1913,39 @@ confirm_digest_required = false
 mcp_excluded = "MCP is not implemented at M0"
 
 [[verb]]
+rust_name = "TwinClosings"
+name = "twin closings"
+cluster = "twin"
+summary = "Tell which US coal units are due to stop burning coal, how much of the fly ash that plants sold near a county is left each year to 2030, and how well earlier lists of closings came true."
+input_schema = "FMT-TWIN-CLOSINGS-IN-1"
+output_schema = "FMT-TWIN-CLOSINGS-OUT-1"
+arguments = ["--near FIPS (optional; a county's five digits)", "--within-km N (optional, with --near; 1 to 5000 in a straight line, else 300)", "--late N (optional; 0 to 10; every plan comes true so many years later)", "none of them for the nation"]
+examples = ["fconc twin closings", "fconc twin closings --near 17031", "fconc twin closings --near 17031 --within-km 200 --late 2"]
+mistakes = ["Taking a plan for a date; `record` tells how much of the capacity that was due by a year had stopped by its end.", "Planning with `sold` alone; it leaves out closings that were announced and not filed with EIA, and earlier lists mostly told too much to be left.", "Reading `left` as ash that can be bought; the plants near a county sell to others too, and what they sold went to any use.", "Taking an `idle` unit for closed; it burned no coal in 2026, and may only be out for repair.", "Taking all of this ash for Class F; EIA gives no class, and `main_coal` is only a hint.", "Reading thousand short tons as tonnes."]
+refusals = ["320"]
+exits = ["0", "2"]
+release_contract = "None: a calculation from read-only public records"
+output_type = "crate::output::JsonDocument"
+next_action = "robot-docs schema FMT-TWIN-CLOSINGS-OUT-1"
+aliases = []
+milestone = "M1"
+kind = "read"
+action_class = "read_calculator"
+worlds = ["Sim"]
+conduit = "None"
+ot_reach_min_verified = "None"
+latency_class = "interactive"
+consequence_clock = "None"
+id_discovery = "county codes are the census's five digits, as in fconc twin route"
+default_timeout_s = "30"
+pagination_supported = false
+batch_stdin_supported = false
+idempotency = "pure calculation from compiled public records"
+dry_run = "always read-only"
+confirm_digest_required = false
+mcp_excluded = "MCP is not implemented at M0"
+
+[[verb]]
 rust_name = "TwinMarket"
 name = "twin market"
 cluster = "twin"

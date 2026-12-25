@@ -13,7 +13,7 @@ use fconc_wire::output::JsonDocument;
 use fconc_wire::verbs::VerbOutput;
 use std::collections::BTreeMap;
 
-const TABLE: &str = include_str!("../../../../archive/twin/route.json");
+pub(super) const TABLE: &str = include_str!("../../../../archive/twin/route.json");
 const WAYS: [&str; 3] = ["truck", "rail", "barge"];
 const TRUCK: usize = 0;
 const RAIL: usize = 1;

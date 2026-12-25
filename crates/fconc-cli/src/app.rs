@@ -2,6 +2,7 @@
 //! `ledger backup`, `ledger restore` and `forecast import-preledger`.
 mod calibration;
 mod certificate;
+mod closings;
 mod conservation;
 mod cores;
 mod doctor;
@@ -999,6 +1000,7 @@ fn dispatch(verb: Verb, args: &[String], build: &str) -> Result<(VerbOutput, Opt
         Verb::TwinPlants => plants::plants(args)?,
         Verb::TwinTerminals => terminals::terminals(args)?,
         Verb::TwinAsh => ash::ash(args)?,
+        Verb::TwinClosings => closings::closings(args)?,
         Verb::TwinMarket => market::market(args)?,
         Verb::TwinTrends => trends::trends(args)?,
         Verb::TwinBids => bids::bids(args)?,
