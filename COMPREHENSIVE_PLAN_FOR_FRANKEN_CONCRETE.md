@@ -7626,11 +7626,22 @@ Buy Clean bid eligibility; decarbonization project gates (Network and Franchise 
 | Roanoke (awarded, up to $61.7M) and Summit (selected, up to $215.6M) | not cancelled; "fate unclear" | FACT | E289; GPR R13 |
 | §45Q, point-source geologic storage | $85/t; construction begun by 2033-01-01 | FACT[U] | E292 |
 | New York Buy Clean concrete limit | 150% of NRMCA v3.2 Eastern average; since 2025-01-01 | FACT | E286 |
+| Minnesota limit, ready-mix in buildings | NRMCA v3.2 North Central average; projects advertised from 2026-07-15 | FACT | state's table, below |
+| Colorado State Architect's limit | equal to the NRMCA v3.2 Rocky Mountains average; 2026 as 2025 | DERIVATION | state's table, below |
 | NSF 1112-26 v3 cement PCR | valid through 2031-04-30 | FACT[U] | B6 T0-7; E352 |
 | Industry-average cement EPDs | extended to July 2027 | FACT[U] | E352 |
 | Operating US cement CCS | none; Brevik (Norway) ≈ 400 kt/yr | FACT[U] | E293 |
 | 1–4% abatement at one plant (0.78–0.88 Mt CO₂) | $0 US federal; $0.196–0.879M at $25/t | FACT (computed) | C063 |
 | Same at CAD 110 × 0.72 = USD 79.20/t | $0.621–2.785M/yr (C063 rounds to $80/t: $0.627–2.813M) | FACT (computed) | C063 |
+
+FACT (read 2026-12-25). Minnesota's table of 2026-01-15 (mn.gov, sha256 `39384b37…`) says that its limits are the
+North Central values of NRMCA's benchmark report v3.2. DERIVATION: Colorado's table of 2026-01 (osa.colorado.gov,
+sha256 `031d86b7…`) names no edition. All nine of its concrete limits are the Rocky Mountains averages of v3.2
+(sha256 `b29e4897…`), rounded to whole kilograms. New York's guideline of July 2025 (ogs.ny.gov, sha256
+`3e19deb4…`) says that the state will lower its limits from 2027-01-01, or within six months of that date, once it
+has enough data. At 4,000 psi the three limits are 471, 312 and 301 kg CO₂e/m³ (New York, Minnesota, Colorado).
+These are the states' numbers for a producer's own EPD; this program works out no CO₂e from them (OPEN-CO2-5).
+Colorado's transportation department sets separate limits, which are not covered here.
 
 FACT (computed). KA-B6-CO2-01 = 0.785 × (0.655 − 0.005) + 1.092 × 0.015 = 0.51025 + 0.01638 = 0.5266 t/t.
 KA-B6-CO2-02 = 0.785 × 0.650 + 1.092 × 0.020 = 0.5321 t/t (no non-carbonate CaO). KAT-CON-24: clinker factor 0.83 on
@@ -7950,7 +7961,7 @@ After a 158: `["fconc capital abatement --plan <id>"]`. After a 152: `["fconc su
 
 | Id | Question | Owner | Milestone | Fail-closed default |
 |---|---|---|---|---|
-| OPEN-CO2-1 | Benchmark editions for CO, MN, OR, WA rules (E286) | §24 | M2 | rule not computable (144) |
+| OPEN-CO2-1 | Benchmark editions for OR and WA rules (E286); CO and MN are answered in §24.1 | §24 | M2 | rule not computable (144) |
 | OPEN-CO2-2 | §45Q verification path if GHGRP narrows (OPEN-B6-11) | counsel | M2 | credit Sim-only |
 | OPEN-CO2-3 | Roanoke and Summit award status after E289 | watch | M2 | `Stale{since}`; no cash |
 | OPEN-CO2-4 | Does the July 2027 extension of average EPDs hold (E352)? | watch | M2 | printed validity date |
@@ -15143,7 +15154,7 @@ decisions in §0.3 come first.
 | OPEN-CAP-4 | option catalogue costs and lead times (owner; M3; synthetic terms, Sim-only) | §26.10 |
 | OPEN-CLAIM-1 | A2 decay law for concrete negatives; P3B, M1; default A2 → A1 after 26 weeks | §7.9 |
 | OPEN-CLAIM-2 | Good–Turing bound and n_min per taxonomy; P2, M1; default no MissingMass component admitted | §7.9 |
-| OPEN-CO2-1 | benchmark editions for CO, MN, OR, WA (M2; rule not computable) | §24.10 |
+| OPEN-CO2-1 | benchmark editions for OR, WA; CO and MN answered (M2; rule not computable) | §24.10 |
 | OPEN-CO2-2 | §45Q verification path if GHGRP narrows (counsel; M2; Sim-only) | §24.10 |
 | OPEN-CO2-3 | Roanoke and Summit award status (watch; M2; Stale, no cash) | §24.10 |
 | OPEN-CO2-4 | July 2027 extension of industry-average EPDs (watch; M2; printed date) | §24.10 |
