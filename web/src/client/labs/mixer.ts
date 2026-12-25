@@ -38,7 +38,7 @@ export default async function (stage: Stage, _choose: unknown, tell: (now: Now) 
   /** The road is built once the page is quiet, or when it is asked for. */
   let laying: Promise<Drive> | undefined;
   const lay = () =>
-    (laying ??= makeDrive(light).then(async (made) => {
+    (laying ??= makeDrive(light, air.sunward).then(async (made) => {
       made.group.visible = false;
       r.scene.add(made.group);
       await r.prepare(made.group);

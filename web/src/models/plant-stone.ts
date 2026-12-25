@@ -131,7 +131,8 @@ export function rolledMaterial() {
       `vec3 stone = texture2D(map, vMapUv).rgb;
 float bare = smoothstep(0.42, 0.72, texture2D(drift, vMapUv * 0.043).g * 0.6 + texture2D(drift, vMapUv * 0.21).r * 0.4);
 float grit = texture2D(drift, vMapUv * 1.7).b;
-diffuseColor.rgb *= mix(vec3(0.4 + 0.12 * grit), stone * 1.05, 0.12 + 0.5 * bare);`,
+float dust = texture2D(drift, mat2(0.8, 0.6, -0.6, 0.8) * vMapUv * 0.47).g;
+diffuseColor.rgb *= mix(vec3(0.34 + 0.2 * dust + 0.2 * grit), stone * 1.16, 0.18 + 0.52 * bare);`,
     );
   };
   m.customProgramCacheKey = () => "plant-rolled";

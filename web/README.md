@@ -167,6 +167,8 @@ The engine's street table joins roads that cross on the map, also where one pass
 - `src/scenarios/axles.ts` is the balance. From the concrete aboard and the load on the two lifting axles it works out what the steer and drive axles carry, writes the engine's input, and finds the most the truck may carry for the map beside the scene. Each axle is taped once, to a hundredth of a foot. Spans rounded one by one give a set that can't all be true, and the engine turns it down.
 - `src/models/booster.ts` is the axle with its arms and cylinders. It sits 427 inches behind the steer axle and presses up to 13,000 lb, as Construction Equipment describes such trucks (June 22, 2016), and the arms follow US patents 6,938,716 and 7,175,189. The pressure in the cylinders comes from their bore and their lever.
 - `src/models/wheel-scale.ts` is the scale under each wheel, in the sizes of the Haenni WL 101's manual, and its error is the one the manual gives.
+- `src/client/labs/mixer-road.ts` is the country round it, which the mixer truck also drives through. The place is ours: rolling fields with a wood behind them, of the trees that grow together in the Carolina Piedmont, oaks and gums left standing in the field, and redcedars along the fence. It comes round again every 571 m, tree for tree.
+- `src/models/tree-shade.ts` works out the shade of those trees once for the scene's sun. It follows the rays through each crown down to the slope and paints the land with it, since the live shadows reach only as far as the truck. `src/shade.test.ts` checks the lengths on level ground and on a slope.
 - `src/client/labs/bridge.ts` lets the body settle on its springs, in steps of 1/240 s with the rates that `physics/src/truck.rs` has from the literature. The page works that out itself, without FrankenSim.
 
 `src/copy.test.ts` holds the limits to the federal table, where an exact half goes down, and the map to the engine a quarter yard either side of its edge. The truck's weights, its balance and how far its body is set back are ours, because we found no maker that publishes them with the booster down, and the caption says so.
@@ -174,6 +176,13 @@ The engine's street table joins roads that cross on the map, also where one pass
 ## How the cars are drawn
 
 `src/models/cars.ts` draws the sedans, crossovers, pickups and vans at kerbs, on car parks and in open lanes, in the outside sizes, wheelbases and tyres of common American models. No maker's shape is copied. A body is one skin round the car with its wheel arches cut out as true arcs. Wheels are parts of their own: they turn by the way the car has gone over their radius, and the front ones steer by the bend it drives, which `src/cars.test.ts` checks. There are three versions, for beside the camera, along a street and small in the distance. To see one alone: `bun src/studio.ts cars out.png "40 12 7 0 0.8 0 34" --option "near pickup"`.
+
+## How the ground is drawn
+
+- `land()` in `src/models/scenery.ts` is the open ground in every outdoor scene. Its grass takes the picture of blades twice, turned and at another size, and fades to the average color once a blade is smaller than a pixel, so no pattern shows on a far slope. Where `worn` lets another kind of ground through, that ground is drawn as crushed stone rolled into its own dust.
+- `rolledMaterial()` in `src/models/plant-stone.ts` is the yard round the batch plant and the stockpiles.
+- `concrete("slab")` in `src/models/cubic.ts` is a yard slab: broomed in passes as wide as the broom's head, with tooled edges and dirt in the joints. The face `trowelled` is for the 4 inch top of a test cylinder and looks like cloth on anything larger.
+- `bun src/look.ts <lab> <out.png> --soft --after 45` photographs a scene without the graphics card. The first picture takes most of a minute.
 
 ## What the page may claim
 

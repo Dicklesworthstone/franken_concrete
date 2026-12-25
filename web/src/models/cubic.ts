@@ -530,7 +530,7 @@ vec3 cSkin(vec3 p, float px, inout vec3 bump, inout float rough) {
  * Before it was concrete: `crushed` stones, the `rubble` under them, a `pile` of sand, `powder` in a colour of its own. And
  * `fresh` from the mixer, whose grain is taken from the attribute `rest`, so that it goes with the concrete as that slumps.
  */
-export type Face = "sawn" | "cast" | "trowelled" | "broken" | "piece" | "crushed" | "rubble" | "pile" | "powder" | "fresh";
+export type Face = "sawn" | "cast" | "trowelled" | "broken" | "piece" | "crushed" | "rubble" | "pile" | "powder" | "fresh" | "slab";
 /** Faces of a `piece`: cast, trowelled, broken with its stones in a map, and broken with stones from the solid field. */
 export const SIDE = { cast: 2, trowelled: 3, mapped: 4, broken: 5 } as const;
 
@@ -558,6 +558,49 @@ vec3 cTrowelled(vec3 p, float px) {
   vec3 c = mix(cSkin(p, px, cBump, cRough), cMortar(p, px, 0.3, 0.6, cBump, cRough), 0.25 + 0.45 * cNoise(p * 90.0));
   cBump += vec3(0.33, 0.0, 1.0) * (sweep - 0.5) * 0.3;
   return c * (0.9 + 0.16 * sweep);
+}
+// A yard slab some years old: floated, broomed across, and its edges run with a tool. The attribute \`stone\` says where the
+// panel lies among the others, and half its size.
+vec3 cSlab(vec3 p, float px, vec4 panel, vec3 flat3) {
+  if (flat3.y < 0.5) return cCast(p, px) * 1.1;
+  vec2 q = p.xz + panel.xy;
+  vec2 inside = panel.zw - abs(p.xz);
+  float edge = min(inside.x, inside.y);
+  float broomed = smoothstep(0.042, 0.05, edge);
+  // How the water stood on it as it set, from a hand to a stride wide.
+  vec2 w = q + 0.05 * vec2(cNoise(vec3(q * 5.0, 1.0)), cNoise(vec3(q * 5.0, 6.0)));
+  float cloud = cNoise(vec3(w * 1.1, 3.0)) * 0.3 + cNoise(vec3(w * 3.7, 4.0)) * 0.24 + cNoise(vec3(w * 13.0, 5.0)) * 0.22 + cNoise(vec3(w * 41.0, 8.0)) * 0.24;
+  vec3 c = mix(${linear("#8b8982")}, ${linear("#aeaba2")}, smoothstep(0.26, 0.74, cloud));
+  // Each pass of the broom is as wide as its head, and its bristles leave lines 5 mm apart.
+  float bent = q.y + 0.03 * cNoise(vec3(q.x * 0.9, q.y * 0.4, 2.0));
+  float pass = bent / 0.61;
+  float turn = cHash(ivec3(int(floor(pass)), 3, 8), 1).x;
+  c *= 1.0 + broomed * (0.1 * (turn - 0.5) - 0.06 * smoothstep(0.03, 0.0, abs(fract(pass) - 0.5) - 0.47));
+  // Seen from further off, bristles that stick together leave streaks a finger wide.
+  float tufts = cNoise(vec3(q.x * 1.1 + turn * 40.0, bent * 62.0, 5.0)) * 0.6 + cNoise(vec3(q.x * 2.4 + turn * 40.0, bent * 118.0, 9.0)) * 0.4 - 0.5;
+  c *= 1.0 + 0.24 * broomed * tufts * smoothstep(1.0, 0.3, px / 0.016);
+  cBump.z += 0.3 * broomed * tufts * smoothstep(1.0, 0.3, px / 0.016);
+  float fine = smoothstep(1.0, 0.3, px / 0.0052) * broomed;
+  if (fine > 0.0) {
+    float line = cNoise(vec3(q.x * 2.2 + turn * 40.0, bent * 205.0, 2.0)) - 0.5;
+    c *= 1.0 + 0.3 * fine * line;
+    cBump.z += 0.55 * fine * line;
+  }
+  float grit = smoothstep(1.0, 0.3, px / 0.007);
+  if (grit > 0.0) c *= 1.0 + grit * 0.22 * (cNoise(vec3(q * 170.0, 7.0)) - 0.5);
+  // Yard dirt, carried on by wheels and boots, lies in the joints first.
+  float dirt = smoothstep(0.46, 0.74, cNoise(vec3(w * 0.8 + 20.0, 1.0)) * 0.5 + cNoise(vec3(w * 4.6, 2.0)) * 0.26 + cNoise(vec3(w * 29.0, 4.0)) * 0.24);
+  dirt = max(dirt * 0.42, 0.8 * smoothstep(0.07, 0.0, edge + 0.05 * (cNoise(vec3(q * 9.0, 4.0)) - 0.5)));
+  c = mix(c, c * vec3(0.72, 0.62, 0.5), dirt);
+  // A hairline crack or two, drawn no thinner than a pixel and fainter instead.
+  float level = cNoise(vec3(q * 0.62 + 0.05 * cNoise(vec3(q * 11.0, 3.0)), 12.0)) - 0.5;
+  float part = smoothstep(0.55, 0.7, cNoise(vec3(q * 0.45 + 7.0, 5.0)));
+  c *= 1.0 - 0.7 * part * min(1.0, 0.0018 / px) * smoothstep(1.4, 0.3, abs(level) / max(fwidth(level), 1e-5));
+  // The rounded edge.
+  float round = smoothstep(0.012, 0.0, edge);
+  cBump += (inside.x < inside.y ? vec3(sign(p.x), 0.0, 0.0) : vec3(0.0, 0.0, sign(p.z))) * round * 0.9;
+  cRough = 0.93;
+  return c;
 }
 vec3 cTorn(vec3 p, float px) {
   vec3 c = cMortar(p, px, 0.7, 0.8, cBump, cRough) * 1.12;
@@ -738,6 +781,7 @@ ${LOOK}`)
     sawn: "vec3 c = cSawn(p, vStone, px, vRim);",
     cast: "vec3 c = cCast(p, px);",
     trowelled: "vec3 c = cTrowelled(p, px);",
+    slab: "vec3 c = cSlab(p, px, vStone, vFlat);",
     broken: "vec3 c = cBroken(p, px);",
     piece: "vec3 c = vRim < 2.5 ? cCast(p, px) : vRim < 3.5 ? cTrowelled(p, px) : vRim < 4.5 ? cMapped(p, px, t, vStone.w < 0.0) : cBroken(p, px);",
     crushed: "vec3 c = cCrushed(p, vStone, px);",

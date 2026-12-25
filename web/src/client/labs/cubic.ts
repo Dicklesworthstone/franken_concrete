@@ -78,7 +78,8 @@ export default async function (stage: Stage): Promise<Lab> {
   /* ---------- Where it stands ---------- */
   for (const x of [-1, 1])
     for (const z of [-1, 1]) {
-      const cast = new THREE.Mesh(plain(new THREE.BoxGeometry(SLAB.wide / 2 - 0.008, 0.3, SLAB.deep / 2 - 0.008)), concrete("trowelled", { tint: "#fbf6ec" }));
+      const [wide, deep] = [SLAB.wide / 2 - 0.008, SLAB.deep / 2 - 0.008];
+      const cast = new THREE.Mesh(plain(new THREE.BoxGeometry(wide, 0.3, deep), [(x * SLAB.wide) / 4, (z * SLAB.deep) / 4, wide / 2, deep / 2]), concrete("slab"));
       cast.position.copy(at((x * SLAB.wide) / 4, 0.4 + (z * SLAB.deep) / 4, -0.15));
       cast.rotation.y = (TURN * Math.PI) / 180;
       cast.castShadow = cast.receiveShadow = true;

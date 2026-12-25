@@ -5,8 +5,10 @@
  */
 import * as THREE from "three";
 import { bakeFree, bar, box, cyl, mats, paint, rng, v3 } from "../../models/kit";
-import { land, road } from "../../models/scenery";
-import { makeForest, prepareTrees, SPECIES, type Placement } from "../../models/trees";
+import { DISTANT, land, road } from "../../models/scenery";
+import { slowly } from "../../models/slowly";
+import { shadeInSteps } from "../../models/tree-shade";
+import { makeForest, prepareTrees, SPECIES, type ForestOptions, type Placement, type Species } from "../../models/trees";
 import { Noise3 } from "../../models/maths";
 import type { Surface } from "../../machines/mixer";
 import { WOODS, woodland } from "./mixer-yard";
@@ -19,6 +21,10 @@ const GRAIN = 1000 / 9;
 const REACH = 700;
 const MIDDLE = 1.8;
 const POLES = LAP / 12;
+/** Oaks and gums that a farmer left in the field, cedars that birds sowed along the fence, and what fills a wood's edge. */
+const FIELD: Species[] = ["whiteoak", "sweetgum", "redcedar"];
+const DEEP: Species[] = ["whiteoak", "poplar", "sweetgum"];
+const BRUSH: Species[] = ["redmaple", "sweetgum"];
 
 export interface Drive {
   group: THREE.Group;
@@ -29,7 +35,7 @@ export interface Drive {
   bump(went: number, length: number, height: number): void;
 }
 
-export async function makeDrive(light: boolean): Promise<Drive> {
+export async function makeDrive(light: boolean, sunward: THREE.Vector3): Promise<Drive> {
   const group = new THREE.Group();
   const [country, lane] = [new THREE.Group(), new THREE.Group()];
   group.add(country, lane);
@@ -50,7 +56,7 @@ export async function makeDrive(light: boolean): Promise<Drive> {
     return -0.06 + ditch + far * far * (12 + 26 * field(x, z));
   };
   const across: number[] = [];
-  for (let d = 0; d < 1100; d += d < 9 ? 1 : d < 30 ? 3 : d < 120 ? 12 : 60) across.push(d);
+  for (let d = 0; d < 1100; d += d < 9 ? 1 : d < 30 ? 3 : d < 210 ? 9 : d < 480 ? 30 : 110) across.push(d);
   const xs = [...across.slice(1).reverse().map((d) => MIDDLE - d), ...across.map((d) => MIDDLE + d)];
   const long = Math.round(LAP / 12);
   const rows = Math.ceil((2 * REACH + LAP) / (LAP / long));
@@ -73,7 +79,6 @@ export async function makeDrive(light: boolean): Promise<Drive> {
     const p = i * xs.length + j;
     index!.push(p, p + xs.length, p + 1, p + 1, p + xs.length, p + xs.length + 1);
   }
-  const ground = land({ kind: "grass", radius: 1 });
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv!, 2));
@@ -81,41 +86,87 @@ export async function makeDrive(light: boolean): Promise<Drive> {
   g.setAttribute("wear", new THREE.BufferAttribute(new Float32Array(at.length), 3));
   g.setIndex(index!);
   g.computeVertexNormals();
+  await breathe();
+
+  /* ---------- What stands along it ---------- */
+  const r = rng(23);
+  /** How far a place lies inside the woods, m. Fields run up to them, and on the side of the low sun they keep back. */
+  const inWoods = (x: number, z: number) => {
+    const [a, b] = round(z, 1.3);
+    const wave = noise.fbm(a * 1.4, x > MIDDLE ? 20 : 30, b * 1.4, 3) + 0.25 * noise.noise(a * 9, 4, b * 9);
+    return Math.abs(x - MIDDLE) - (x > MIDDLE ? 92 + 62 * wave : 122 + 34 * wave);
+  };
+  /** Trees on a loose grid over one lap, wherever `where` lets them stand. */
+  const grid = (apart: number, mix_: readonly Species[], size: readonly [number, number], where: (x: number, z: number) => boolean): Placement[] => {
+    const out: Placement[] = [];
+    const n = Math.round(LAP / apart);
+    for (let i = 0; i < n; i++)
+      for (let k = -Math.ceil(205 / apart); k * apart <= 205; k++) {
+        const [x, z] = [MIDDLE + (k + (r() - 0.5) * 0.9) * apart, ((i + 0.5 + (r() - 0.5) * 0.9) * LAP) / n];
+        const species = mix_[Math.floor(r() * mix_.length)]!;
+        const high = SPECIES[species].height * mix(size[0], size[1], r());
+        if (where(x, z)) out.push({ species, x, z, y: height(x, z), height: high, yaw: r() * 6.28 });
+      }
+    return out;
+  };
+  const rim = 13;
+  const edge = grid(light ? 10 : 7.5, WOODS, [0.62, 0.92], (x, z) => inWoods(x, z) > 1 && inWoods(x, z) < rim);
+  const deep = grid(light ? 19 : 14, DEEP, [0.8, 1.02], (x, z) => inWoods(x, z) >= rim && inWoods(x, z) < (x > MIDDLE ? 95 : 40));
+  // Bushes: many stems from the ground, which a sapling sunk to its lowest limbs looks like.
+  const brush = grid(light ? 5.5 : 3.6, BRUSH, [0.1, 0.24], (x, z) => Math.abs(inWoods(x, z) - 0.5) < 3.5).map((t) => ({ ...t, y: t.y! - t.height! * 0.24, crown: t.height! * 0.46 }));
+  const single: Placement[] = [];
+  while (single.length < (light ? 9 : 14)) {
+    const [x, z] = [MIDDLE + 32 + r() * 72, r() * LAP];
+    if (inWoods(x, z) > -14 || single.some((t) => Math.hypot(t.x - x, t.z - z) < 34)) continue;
+    const species = FIELD[Math.floor(r() * FIELD.length)]!;
+    single.push({ species, x, z, y: height(x, z), height: SPECIES[species].height * mix(0.36, 0.62, r()), yaw: r() * 6.28 });
+  }
+  for (let i = 0; i < (light ? 10 : 17); i++) {
+    const [x, z] = [MIDDLE + 13.4 + r() * 1.2, r() * LAP];
+    single.push({ species: "redcedar", x, z, y: height(x, z), height: mix(1.8, 6.5, r() ** 1.4), yaw: r() * 6.28 });
+  }
+  await breathe();
+  const { close } = woodland(light);
+  const far: ForestOptions = { ...DISTANT, variants: light ? 1 : 2, seed: 6, shadows: false };
+  const back: ForestOptions = { ...DISTANT, lod: "speck", variants: 1, seed: 21, shadows: false };
+  const low: ForestOptions = { ...back, seed: 33, open: true };
+  const lone: ForestOptions = { ...close, open: true };
+  await Promise.all([prepareTrees(WOODS, far), prepareTrees(DEEP, back), prepareTrees(BRUSH, low), prepareTrees(FIELD, lone)]);
+  // Half a lap at a time, so that what lies behind the camera isn't drawn.
+  const [first, count] = [-REACH, Math.ceil((2 * REACH + LAP) / (LAP / 2))];
+  for (let part = 0; part < count; part++) {
+    const from = first + (part * LAP) / 2;
+    const here = (list: readonly Placement[]) =>
+      list.flatMap((t) => {
+        const z = t.z + Math.ceil((from - t.z) / LAP) * LAP;
+        return z < from + LAP / 2 ? [{ ...t, z }] : [];
+      });
+    for (const [list, options] of [[edge, far], [deep, back], [brush, low], [single, lone]] as const) {
+      const placed = here(list);
+      if (placed.length) country.add(makeForest(placed, options).group);
+      await breathe();
+    }
+  }
+  const ground = land({
+    kind: "grass",
+    radius: 1,
+    shade: await slowly(
+      shadeInSteps({
+        trees: [...edge, ...deep, ...brush, ...single],
+        litter: [...edge, ...deep].map((t) => [t.x, t.z, light ? 13 : 10] as const),
+        sunward,
+        height,
+        at: [MIDDLE - 200, 0],
+        size: [400, LAP],
+        dots: light ? [256, 384] : [512, 768],
+      }),
+    ),
+  });
   ground.geometry.dispose();
   ground.geometry = g;
   (ground.material as THREE.MeshStandardMaterial).normalScale.setScalar(0.3);
   country.add(ground);
   await breathe();
-
-  /* ---------- What stands along it ---------- */
-  const r = rng(23);
-  const laps = (z: number) => {
-    const all: number[] = [];
-    for (let k = -2; k < 4; k++) if (z + k * LAP > -REACH && z + k * LAP < REACH + LAP) all.push(z + k * LAP);
-    return all;
-  };
-  const once: Placement[] = [];
-  const kinds = light ? 30 : 120;
-  while (once.length < kinds) {
-    const side = r() < 0.5 ? -1 : 1;
-    const off = 15 + r() ** 1.6 * 150;
-    const [x, z] = [MIDDLE + side * off, r() * LAP];
-    const [a, b] = round(z, 1.6);
-    // Clumps, with fields between them. The side of the camera and of the low sun stays open.
-    if (side < 0 ? off < 105 : off < 60 && noise.noise(3 + a, 1, b) < 0.02) continue;
-    const species = WOODS[Math.floor(r() * WOODS.length)]!;
-    once.push({ species, x, z, y: height(x, z), height: SPECIES[species].height * mix(0.6, 1.05, r()), yaw: r() * 6.28 });
-  }
-  const { far, close } = woodland(light);
-  // Close to the road there is a near row in more detail, further off a wood.
-  const [row, wood] = [once.filter((t) => Math.abs(t.x) < 45), once.filter((t) => Math.abs(t.x) >= 45)];
-  const distant = light ? ({ ...far, lod: "speck" } as const) : far;
-  if (light) await prepareTrees(WOODS, distant);
-  for (const [list, options, reach] of [[row, close, light ? 200 : 330], [wood, distant, REACH + LAP]] as const) {
-    const placed = list.flatMap((t) => laps(t.z).filter((z) => z < reach + LAP && z > -reach).map((z) => ({ ...t, z })));
-    if (placed.length) country.add(makeForest(placed, options).group);
-    await breathe();
-  }
 
   // Power line: poles of 11 m with a crossarm and a transformer here and there, wires that hang between them.
   const poles = new THREE.Group();

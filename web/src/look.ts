@@ -5,7 +5,9 @@
  *
  * Each JSON object sets the panel's controls and gives one picture: out.png, out-2.png and so on. `--phone` takes a
  * phone instead, `--bare` hides the panels, `--drag "dx dy"` turns the scene by that many pixels, `--zoom 0.5` comes
- * closer, and `--detail light` builds the coarse machines. It also says what a frame costs and what went wrong.
+ * closer, and `--detail light` builds the coarse machines. It also says what a frame costs and what went wrong. The page
+ * goes to a folder of its own beside the picture, or to `OUT_DIR`. `--soft` draws on the processor, for when something
+ * else holds the graphics card.
  *
  * `opening` is the scene behind the headline. Its states are like {"minute":44} and {"break":"outage","minute":20}, and
  * {"play":10} lets the clock run on for that many seconds.
@@ -24,22 +26,22 @@ const has = (name: string) => {
   if (i >= 0) argv.splice(i, 1);
   return i >= 0;
 };
-const [phone, bare] = [has("phone"), has("bare")];
+const [phone, bare, soft] = [has("phone"), has("bare"), has("soft")];
 const after = Number(flag("after", "4"));
 const drag = flag("drag");
 const zoom = Number(flag("zoom", "1"));
 const detail = flag("detail", phone ? "light" : "full");
 const [width, height] = flag("size", phone ? "390x844" : "1440x900").split("x").map(Number) as [number, number];
 const [name, out, ...states] = argv;
-if (!name || !out) throw Error("usage: bun src/look.ts <lab> <out.png> [state as JSON ...] [--after s] [--phone] [--bare] [--drag 'dx dy'] [--zoom k] [--detail full|light] [--size WxH]");
+if (!name || !out) throw Error("usage: bun src/look.ts <lab> <out.png> [state as JSON ...] [--after s] [--phone] [--bare] [--drag 'dx dy'] [--zoom k] [--detail full|light] [--size WxH] [--soft]");
 
-const folder = resolve(process.env.LOOK_DIR ?? dirname(resolve(out)), `look-${name}`);
+const folder = process.env.OUT_DIR ? resolve(process.env.OUT_DIR) : resolve(process.env.LOOK_DIR ?? dirname(resolve(out)), `look-${name}`);
 const built = Bun.spawnSync(["bun", resolve(import.meta.dir, "build.ts")], { env: { ...process.env, ONLY: name, OUT_DIR: folder, ART: "1" }, stdout: "pipe", stderr: "inherit" });
 if (built.exitCode) process.exit(built.exitCode);
 process.env.OUT_DIR = folder;
 const { serve } = await import("./serve");
 const server = serve(0);
-const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+const browser = await chromium.launch({ channel: "chrome", args: soft ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] : ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 try {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone });
   page.on("pageerror", (e) => console.log("error:", e.message));
@@ -98,9 +100,12 @@ try {
     writeFileSync(file, await page.screenshot({ type: file.endsWith(".jpg") ? "jpeg" : "png" }));
     console.log(`${file} ${state}: ${cost ? `${cost[0]} draw calls and ${cost[1]!.toLocaleString("en-US")} triangles a frame with shadows, ${cost[2]!.toFixed(0)} frames a second` : "nothing moved"}`);
   }
+} catch (e) {
+  console.log("failed:", e instanceof Error ? e.message : e);
+  process.exitCode = 1;
 } finally {
   // Chrome can take a minute to put a heavy scene away. Leaving ends it too.
   await Promise.race([browser.close(), new Promise((done) => setTimeout(done, 3000))]);
   void server.stop(true);
-  process.exit();
+  process.exit(process.exitCode);
 }

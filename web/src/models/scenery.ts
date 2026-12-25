@@ -8,6 +8,7 @@ import type { Outdoors } from "./light";
 import { lerp, Noise3, rng, smoothstep } from "./maths";
 import { SPECIES, type ForestOptions, type Placement, type Species } from "./trees";
 import { paper } from "./paper";
+import type { Shade } from "./tree-shade";
 
 type XZ = readonly [x: number, z: number];
 
@@ -35,6 +36,8 @@ export interface LandOptions {
   worn?: { kind: Earth; at(x: number, z: number): number };
   /** Bare ground where machines have been, drawn from above. Finer than `worn`. */
   tracks?: Tracks;
+  /** What the trees on it keep from the sun and drop on it, where the sun's own shadows don't reach. */
+  shade?: Shade;
 }
 
 /** What a yard's traffic leaves in the grass, as a square picture of the ground: red is dirt, green gravel, blue the ruts. */
@@ -71,6 +74,47 @@ const TRODDEN = /* glsl */ `
   diffuseColor.rgb = mix(diffuseColor.rgb, tGravel * (0.62 + 0.3 * gB.b + 0.46 * tFine.b), tStone);
   diffuseColor.rgb *= 1.0 - 0.42 * tP.b * (0.6 + 0.8 * gB.r);
   tBump = max(tBump, max(tDirt, tStone));
+}`;
+/**
+ * Grass without a pattern. The picture of blades comes twice, turned and in another size, in patches; once a blade is too
+ * small to see, its average takes over, and what is left is how the stand itself differs: thick and thin, lush and dry.
+ */
+const STAND = /* glsl */ `
+{
+  vec2 sX = vGPos.xz;
+  // Metres to a pixel, the short way across it: seen at a slant, a pixel is much longer than it is wide.
+  float sFoot = min(length(dFdx(sX)), length(dFdy(sX)));
+  float sKeep = 1.0 - smoothstep(0.016, 0.05, sFoot);
+  tBump *= 1.0 - smoothstep(0.006, 0.018, sFoot);
+  vec4 sU = texture2D(gNoise, mat2(0.97, 0.26, -0.26, 0.97) * sX * 0.0137);
+  // The noise has rows, which show as stripes from afar where they are straight. The widest one bends the others.
+  vec2 sW = sX + (sU.gr - 0.5) * 5.0;
+  vec4 sS = texture2D(gNoise, mat2(0.83, 0.56, -0.56, 0.83) * sW * 0.29);
+  vec4 sT = texture2D(gNoise, mat2(0.36, -0.93, 0.93, 0.36) * sW * 0.071);
+  vec3 sOne = texture2D(map, vMapUv).rgb;
+  vec3 sTwo = texture2D(map, mat2(0.6, 0.8, -0.8, 0.6) * vMapUv * 0.79 + 0.37).rgb;
+  vec3 sBlade = mix(mix(sOne, sTwo, smoothstep(0.42, 0.58, sS.r)), sMean, 1.0 - sKeep);
+  sBlade *= 1.0 + (sS.g - 0.5) * 0.24 + (sT.r - 0.5) * 0.28 + (sU.g - 0.5) * 0.3;
+  float sDry = smoothstep(0.46, 0.74, 0.55 * sT.g + 0.45 * sU.r + 0.25 * (sS.b - 0.5));
+  diffuseColor.rgb *= sBlade * mix(vec3(1.0), vec3(1.3, 1.08, 0.74), 0.55 * sDry);
+  float sBreak = 0.6 * sS.g + 0.4 * sT.r;
+  //WORN
+}`;
+/**
+ * Where the grass is worn away: crushed stone rolled into its own dust. Wheels have pressed it dark in lanes and left the
+ * loose stones pale between them. The dents between stones come from the picture that also bends their light.
+ */
+const ROLLED = /* glsl */ `
+{
+  float sWorn = smoothstep(0.35, 0.65, vWorn + (sBreak - 0.5) * 0.5 * step(0.01, vWorn) * step(vWorn, 0.99));
+  vec4 wA = texture2D(gNoise, mat2(0.62, 0.78, -0.78, 0.62) * sW * 0.83);
+  vec4 wB = texture2D(gNoise, mat2(0.28, 0.96, -0.96, 0.28) * sX * 3.1);
+  float wFlat = texture2D(normalMap, vNormalMapUv).z;
+  float wLoose = smoothstep(0.4, 0.66, 0.5 * sS.g + 0.3 * sT.g + 0.2 * wA.r);
+  vec3 wStone = vec3(0.86 + 0.24 * wB.b + 0.2 * wA.g) * mix(0.78, 1.06, smoothstep(0.55, 0.92, wFlat));
+  wStone *= mix(vec3(0.84, 0.82, 0.79), vec3(1.14, 1.13, 1.1), wLoose);
+  diffuseColor.rgb = mix(diffuseColor.rgb, wStone, sWorn);
+  tBump = mix(tBump, 0.55 + 0.45 * wLoose, sWorn);
 }`;
 let lawn: { picture: THREE.CanvasTexture; mean: THREE.Color } | undefined;
 /** Two metres of mown grass from above, that go on into each other, and their average color. */
@@ -136,7 +180,7 @@ export function land(o: LandOptions = {}): THREE.Mesh {
     p.setXYZ(i, (x / l) * k, 0, (z / l) * k);
   }
   const n = p.count;
-  const [uv, colors] = [new Float32Array(n * 2), new Float32Array(n * 3)];
+  const [uv, colors, bare] = [new Float32Array(n * 2), new Float32Array(n * 3), new Float32Array(n)];
   const noise = new Noise3(5);
   const [a, b, w] = [new THREE.Color(kind.color), new THREE.Color(kind.other), new THREE.Color(EARTH[o.worn?.kind ?? "dirt"].color)];
   const c = new THREE.Color();
@@ -145,7 +189,7 @@ export function land(o: LandOptions = {}): THREE.Mesh {
     if (o.height) p.setY(i, o.height(x, z));
     uv.set([x * kind.repeat, z * kind.repeat], i * 2);
     c.copy(a).lerp(b, smoothstep(-0.3, 0.6, noise.noise(x / 70, 0, z / 70)));
-    if (o.worn) c.lerp(w, o.worn.at(x, z));
+    if (o.worn) c.lerp(w, (bare[i] = o.worn.at(x, z)));
     colors.set([c.r, c.g, c.b], i * 3);
   }
   shape.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
@@ -153,6 +197,8 @@ export function land(o: LandOptions = {}): THREE.Mesh {
   shape.setAttribute("wear", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   if (o.height) shape.computeVertexNormals();
   const green = kind === EARTH.grass;
+  const worn = green && !!o.worn;
+  if (worn) shape.setAttribute("bare", new THREE.BufferAttribute(bare, 1));
   const m = grime(
     new THREE.MeshStandardMaterial({ color: "#fff", vertexColors: true, roughness: 0.97, normalMap: stones(2.4), normalScale: new THREE.Vector2(kind.normal, kind.normal) }),
     { mud: kind.mud, dust: kind.other, scale: 0.035, variation: 1 },
@@ -163,7 +209,7 @@ export function land(o: LandOptions = {}): THREE.Mesh {
     m.map = picture;
     m.color.setRGB(1 / mean.r, 1 / mean.g, 1 / mean.b);
   }
-  const [t, cuts] = [o.tracks, o.cut ?? []];
+  const [t, cuts, shade] = [o.tracks, o.cut ?? [], o.shade];
   {
     const grimy = m.onBeforeCompile;
     m.onBeforeCompile = (s, r) => {
@@ -174,6 +220,33 @@ export function land(o: LandOptions = {}): THREE.Mesh {
       s.fragmentShader = s.fragmentShader
         .replace("#include <common>", `#include <common>\nfloat tBump = ${green ? "0.12" : "1.0"};`)
         .replace("#include <normal_fragment_maps>", THREE.ShaderChunk.normal_fragment_maps.replace("mapN.xy *= normalScale;", "mapN.xy *= normalScale * tBump;"));
+      if (green) {
+        s.uniforms.sMean = { value: mown().mean };
+        const sides = /vec4 gTri\(vec3 p, vec3 n\) \{[^}]*\}/;
+        if (!sides.test(s.fragmentShader)) throw Error("The grime of the land has changed");
+        s.fragmentShader = s.fragmentShader
+          // Land is read from above only, and in bent rows.
+          .replace(sides, "vec4 gTri(vec3 p, vec3 n) { return texture2D(gNoise, mat2(0.75, 0.66, -0.66, 0.75) * p.xz + 0.11 * sin(p.zx * vec2(4.1, 5.3))); }")
+          .replace("#include <common>", "#include <common>\nuniform vec3 sMean;")
+          .replace("#include <map_fragment>", STAND.replace("//WORN", worn ? ROLLED : ""));
+        if (worn) {
+          s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float bare;\nvarying float vWorn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvWorn = bare;");
+          s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vWorn;");
+        }
+      }
+      if (shade) {
+        Object.assign(s.uniforms, { sPlan: { value: shade.picture }, sAt: { value: new THREE.Vector4(...shade.at, ...shade.size) }, sLitter: { value: new THREE.Color(EARTH.wood.color) } });
+        s.fragmentShader = s.fragmentShader
+          .replace("#include <common>", "#include <common>\nuniform sampler2D sPlan;\nuniform vec4 sAt;\nuniform vec3 sLitter;\nvec4 sSeen;")
+          .replace(
+            "float gDirt = max(gMud, gDust);",
+            `float gDirt = max(gMud, gDust);
+sSeen = texture2D(sPlan, (vGPos.xz - sAt.xy) / sAt.zw);
+diffuseColor.rgb = mix(diffuseColor.rgb, sLitter * (0.6 + 0.8 * gB.g), smoothstep(0.3, 0.7, sSeen.g + (gB.r - 0.5) * 0.4));`,
+          )
+          // A crown lets a tenth of the sun through, and its edge is ragged. The sky still lights the ground under it.
+          .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directDiffuse *= 1.0 - 0.9 * smoothstep(0.2, 0.62, sSeen.r + ((gB.b - 0.5) * 0.5 + (gB.r - 0.5) * 0.5) * step(0.02, sSeen.r));");
+      }
       if (!t) return;
       Object.assign(s.uniforms, { tPlan: { value: t.picture }, tAt: { value: new THREE.Vector3(t.at[0], t.at[1], t.side) }, tEarth: { value: new THREE.Color(EARTH.dirt.color) }, tGravel: { value: new THREE.Color(EARTH.gravel.color) } });
       // After the grime, which works out the noise that frays the edges.
@@ -181,7 +254,7 @@ export function land(o: LandOptions = {}): THREE.Mesh {
         .replace("#include <common>", "#include <common>\nuniform sampler2D tPlan;\nuniform vec3 tAt, tEarth, tGravel;")
         .replace("float gDirt = max(gMud, gDust);", `float gDirt = max(gMud, gDust);\n${TRODDEN}`);
     };
-    m.customProgramCacheKey = () => `land ${green} ${!!t} ${cuts.join()}`;
+    m.customProgramCacheKey = () => `land ${green} ${worn} ${!!t} ${!!shade} ${cuts.join()}`;
   }
   const mesh = new THREE.Mesh(shape, m);
   mesh.name = "land";

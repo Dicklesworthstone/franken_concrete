@@ -146,7 +146,7 @@ export default async function (stage: Stage): Promise<Lab> {
   await breathe();
   r.scene.add(await slowly(layby(light)));
   await breathe();
-  const country = await makeDrive(light);
+  const country = await makeDrive(light, air.sunward);
   country.group.position.x = ASIDE;
   country.at(140);
   r.scene.add(country.group);
