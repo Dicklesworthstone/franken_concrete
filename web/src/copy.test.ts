@@ -23,6 +23,7 @@ import repair from "./figures/repair";
 import rescue from "./figures/rescue";
 import season from "./figures/season";
 import shock from "./figures/shock";
+import stops from "./figures/stops";
 import { site, stateName } from "./names";
 import { points, records } from "./records";
 import { calm, play, type Day } from "./scenarios/day";
@@ -366,6 +367,46 @@ test.skipIf(!knows.has("twin shock"))("a change in a state is shared out to the 
       expect(Number(loss.low) < Number(loss.shipped_less) && Number(loss.shipped_less) < Number(loss.high), name).toBe(true);
       expect(`${shock.say(s, d)}${shock.view(s, d)}`).not.toMatch(/NaN|undefined|null/);
     }
+}, 60_000);
+
+test.skipIf(!knows.has("twin stops"))("the ribbons hold every hour on record of both kilns, and count the stops that the engine counts", async () => {
+  says("119,181 of them");
+  let [hours, long, asLong] = [0, 0, 0];
+  for (const { name, ...told } of (await ask(["twin", "stops"])).data.kilns) {
+    const s = { ...stops.state, kiln: name, hours: 48 };
+    const d: any = await stops.run(ask, s);
+    const parts = d.years.flatMap((y: any) => y.parts);
+    const total = (key: string) => parts.reduce((sum: number, p: any) => sum + p[key], 0);
+    expect([total("hours"), total("ran")], name).toEqual([Number(told.hours), Number(told.ran)]);
+    for (const p of parts) expect(p.hours - p.stops.reduce((sum: number, [, h]: number[]) => sum + h!, 0), name).toBe(p.ran);
+    hours += total("hours");
+    // A stop over New Year is in two ribbons, and the engine doesn't count one that the record cuts off.
+    const spans: { from: number; to: number; stops: number[][] }[] = [];
+    for (const y of d.years)
+      for (const p of y.parts) {
+        const from = Date.UTC(Number(y.year), 0, 1) / 3_600_000 + p.at;
+        if (spans.at(-1)?.to !== from) spans.push({ from, to: from, stops: [] });
+        const span = spans.at(-1)!;
+        span.to = from + p.hours;
+        for (const [at, h] of p.stops) {
+          const last = span.stops.at(-1);
+          if (last && last[0]! + last[1]! === from + at) last[1]! += h;
+          else span.stops.push([from + at, h]);
+        }
+      }
+    const known = spans.flatMap((span) => span.stops.filter(([at, h]) => at! > span.from && at! + h! < span.to)).map(([, h]) => h!);
+    expect([known.length, Math.max(...known)], name).toEqual([Number(told.stops), Number(told.longest)]);
+    long += known.filter((h) => h >= 48).length;
+    asLong = Number(d.answer.stop.as_long);
+    for (const y of d.years) {
+      const at = { ...s, year: y.year };
+      expect(`${stops.say(at, { ...d, year: y })}${stops.view(at, { ...d, year: y })}`).not.toMatch(/NaN|undefined|null/);
+    }
+    // A year that this kiln has no record of gives the nearest that it has.
+    expect(((await stops.run(ask, { ...s, year: "1990" })) as any).year).toBe(d.years[0]);
+  }
+  expect(hours).toBe(119_181);
+  expect(long).toBe(asLong);
 }, 60_000);
 
 test.skipIf(!knows.has("twin rail"))("the rail view shows every tonne that the waybills name, year by year", async () => {

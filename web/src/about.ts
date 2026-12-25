@@ -31,6 +31,7 @@ export const ABOUT: Record<string, string> = {
   "rawmix check": "Test a raw mix, or a saved answer, against every chemistry limit.",
   "kiln clinker": "Get the carbon dioxide a tonne of clinker gives off, straight from its oxides.",
   "kiln calcine": "Burn the limestone on paper: lime, magnesia, gas up the stack and gas captured.",
+  "twin stops": "See every hour two real kilns ran or stood, how rare a stop of any length was, and how long the gas took to come back.",
   // Market and forecasts
   "market reserve": "Compare a paid hold on the plant with a firm job, and get the exact break-even chance.",
   "twin bounds": "Work out what published totals prove about each plant inside them.",

@@ -21,6 +21,7 @@ import mixerPanel from "./panels/mixer";
 import plantPanel from "./panels/plant";
 import pourPanel from "./panels/pour";
 import shockPanel from "./panels/shock";
+import stopsPanel from "./panels/stops";
 import { refusalRow } from "./refusal";
 import { clock, type Played } from "./scenarios/day";
 import type { Worked } from "./tables";
@@ -42,6 +43,8 @@ const [dispatch, load, strength, kiln, market, proof] = chapters;
 const hauls = knows.has("twin haul");
 /** Whether it can follow a change in one state back to the kilns yet. */
 const shocks = knows.has("twin shock");
+/** Whether it holds the hours of two kilns yet. */
+const stands = knows.has("twin stops");
 /** Whether it can play a day of dispatch yet. */
 const plays = knows.has("gym play");
 export const nav = chapters.map((c) => `<a href="/#${c.id}" data-spy="${c.id}" data-chapter="${c.id}"><i class="joint"></i>${c.label}</a>`).join("") + '<a href="/terminal/"><i class="joint"></i>Terminal</a>';
@@ -310,7 +313,7 @@ ${chapter({
   label: kiln.label,
   title: kiln.headline,
   lede: "Blend quarry lots to the lowest cost that keeps the chemistry in its window on every assay. Then follow the carbon from the rock to the stack.",
-  jumps: [moves && ["kiln-line", "Inside a kiln"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"]],
+  jumps: [moves && ["kiln-line", "Inside a kiln"], stands && ["stops", "Two kilns by the hour"], ["rawmix", "The cheapest blend"], ["calcine", "Where the carbon goes"]],
   sections: [
     moves &&
       section({
@@ -320,6 +323,15 @@ ${chapter({
         title: "Open a kiln *and follow the heat*.",
         text: "Raw meal drops through the tower, burns in a turning steel tube and leaves as clinker. Walk along the bed and read how hot it gets at every foot. Look at the drive, where a 21-tooth pinion turns a 172-tooth ring gear, or at the nodules, where a grain solver works out every one as it tumbles.",
         body: kilnPanel(),
+      }),
+    stands &&
+      section({
+        id: "stops",
+        verb: "twin stops",
+        title: "Every hour of two kilns, *lit or out*.",
+        text: "Two New York cement plants filed every hour of their kilns with EPA, 119,181 of them. Each ribbon is a year: orange while fuel burned, blue where the fire was out. Choose how long a stop has to be, and see how often one came and how long the gas took to come back.",
+        to: tryIt("twin stops"),
+        body: stopsPanel(),
       }),
     section({
       id: "rawmix",

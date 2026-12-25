@@ -107,6 +107,7 @@ Then photograph its first moment with `bun src/art/still.ts <name>`, and build a
 | Ready-mix yards on the cement map | `archive/twin/readymix.json`: EPA Facility Registry Service, the places with a ready-mix permit in force or a report. `data/make.py yards` keeps their positions |
 | Least haul of cement | `archive/twin/haul.json`: USGS Mineral Industry Surveys and Minerals Yearbook, January to August 2026; MSHA mine positions; Census county populations, and the towns that customs districts are named for |
 | A change in demand, or a stopped kiln | `archive/twin/shock.json`: USGS Mineral Industry Surveys and Minerals Yearbook, 2004 to August 2026; MSHA mine positions. For the map, `data/make.py regions`: US Census boundary files of 2023 and the centers of population of 2020 |
+| Two kilns by the hour | `archive/twin/stops.json`: the hourly filings of Catskill and Glens Falls to EPA's Clean Air Markets Division, 2002 to 2018 |
 | A day in San Antonio | `archive/twin/ground.json`: US Census streets, centers of population and homes built since 2020; EPA Facility Registry Service for the seven plants. For the look of it: USGS and USDA aerial photographs, USGS elevation and the laser surveys of 2017 and 2018, which also give the heights of the freeways and bridges, FEMA and Oak Ridge building outlines |
 | Cement prices | USGS Minerals Yearbook 2023, table 11 |
 | Cylinder tests | ACI 318's two acceptance rules, worked out by `fconc`; [NRMCA's CIP 35](https://www.nrmca.org/wp-content/uploads/2021/01/35pr.pdf) for the scatter between cylinders |

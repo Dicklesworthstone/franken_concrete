@@ -168,7 +168,7 @@ async function work(page: Page, name: string, id: string) {
 
 const front = await fetch(`${base}/`).then((r) => r.text());
 /** The two that wait for the compiled engine to know their command. */
-const LATER = ["fleet", "haul", "shock"].filter((id) => front.includes(`id="fig-${id}"`));
+const LATER = ["fleet", "haul", "shock", "stops"].filter((id) => front.includes(`id="fig-${id}"`));
 const FIGURES = ["rescue", "bridges", "cubic", "country", ...LATER, "tape", "repair", "day", "bridge", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
 /** The scenes that need the physics module, which a build without it leaves out, and what asks the most of each. */
 const HARDEST: Record<string, { view: string; [slider: string]: string }> = {
@@ -280,7 +280,7 @@ async function labs(browser: Browser, name: string) {
     ["cubic", /\$54\.76 is the least/],
     ["country", /Bloomsdale, MO made 3\.57 to 3\.95/],
     ["breaks", /700 psi of margin over 4,000/],
-    ...([["fleet", /Looking ahead earns \$[\d,]+ more on this day/], ["haul", /at least 124\.9\skm/], ["shock", /Texas takes 10% less: 1\.9 million tonnes in a year\. .* ships? \d\.\d% less\./]] as [string, RegExp][]).filter(([id]) => LATER.includes(id)),
+    ...([["fleet", /Looking ahead earns \$[\d,]+ more on this day/], ["haul", /at least 124\.9\skm/], ["shock", /Texas takes 10% less: 1\.9 million tonnes in a year\. .* ships? \d\.\d% less\./], ["stops", /In 2007 the Catskill kiln burned for 6,907 of 8,760 hours/]] as [string, RegExp][]).filter(([id]) => LATER.includes(id)),
   ];
   for (const [id, text] of opens) {
     await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
@@ -293,6 +293,18 @@ async function labs(browser: Browser, name: string) {
     await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
     await page.locator(`#fig-${id} ${press}`).first().click();
     await page.waitForFunction(([id, was]) => document.querySelector(`#fig-${id} [data-say]`)!.textContent !== was, [id, was] as const).catch(() => faults.push(`${name} ${id}: pressing one changes nothing`));
+  }
+  // A press on a ribbon picks its year, and a kiln without that year shows the nearest it has.
+  if (LATER.includes("stops")) {
+    const tells = (text: string) =>
+      page.waitForFunction((t) => document.querySelector("#fig-stops [data-say]")!.textContent!.startsWith(t), text, { timeout: 20_000 }).catch(async () => faults.push(`${name} stops: says “${await said("stops")}” and not “${text}…”`));
+    await page.locator("#fig-stops").scrollIntoViewIfNeeded();
+    await page.locator('#fig-stops [data-value="Glens Falls"]').click();
+    await tells("In 2007 the Glens Falls kiln burned for 3,426 of 3,672 hours");
+    await page.locator("#fig-stops li button", { hasText: "2018" }).click();
+    await tells("In 2018 the Glens Falls kiln burned for 2,844");
+    await page.locator('#fig-stops [data-value="Catskill"]').click();
+    await tells("In 2010 the Catskill kiln burned for 4,632");
   }
   // A press on the map picks a state, and with a kiln to stop it picks the district around it.
   if (LATER.includes("shock")) {
