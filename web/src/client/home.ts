@@ -3,7 +3,7 @@ import { figures } from "virtual:figures";
 import { machines } from "virtual:machines";
 import { refusalRow, type RefusalRow } from "../refusal";
 import { chrome } from "./chrome";
-import { start } from "./figure";
+import { copy, start } from "./figure";
 import { startMachine } from "./machine";
 import { morning } from "./morning";
 import { field, fields, LATE, layOut } from "./later";
@@ -27,18 +27,29 @@ if (!comeBack() && opening) {
     if (!CSS.supports("overflow-anchor", "auto"))
       for (const s of late) if (target.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_PRECEDING) layOut(s);
     if (!named) history.scrollRestoration = "manual";
-    const pin = () => target.scrollIntoView({ block: "start", behavior: "instant" });
+    let [held, placed] = [true, false];
+    const pin = () => {
+      placed = true;
+      target.scrollIntoView({ block: "start", behavior: "instant" });
+    };
     const grown = new ResizeObserver(pin);
-    let held = true;
-    // Whoever touches the page at once starts from the right place all the same.
     const release = () => {
-      if (held) pin();
       held = false;
       grown.disconnect();
     };
-    for (const kind of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(kind, release, { once: true, passive: true });
+    // Whoever touches the page at once starts from the right place all the same. Later the page must not move under a
+    // press: its release would come down on something else, and the click would be lost.
+    const touched = () => {
+      if (held && !placed) pin();
+      release();
+    };
+    for (const kind of ["wheel", "touchstart", "keydown", "pointerdown"]) addEventListener(kind, touched, { once: true, passive: true });
     // Four seconds are for late pictures and fonts. A slow phone takes longer to give every section its height.
-    const settled = () => (late.every((s) => s.classList.contains("laid")) ? release() : setTimeout(settled, 250));
+    const settled = () => {
+      if (!late.every((s) => s.classList.contains("laid"))) return void setTimeout(settled, 250);
+      if (held) pin();
+      release();
+    };
     setTimeout(settled, 4000);
     grown.observe(document.querySelector("main")!);
   }
@@ -158,6 +169,9 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-session]")) {
     });
   }
 }
+
+for (const button of document.querySelectorAll<HTMLElement>("[data-take]"))
+  button.addEventListener("click", () => void copy(button, [...button.parentElement!.querySelectorAll("code")].map((c) => c.textContent).join("\n")));
 
 chrome();
 morning(document.querySelector<HTMLElement>(".hero")!);

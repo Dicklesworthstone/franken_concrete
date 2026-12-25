@@ -31,6 +31,8 @@ const RAILS: [name: string, what: string, verbs: string[]][] = [
   ["The record", "a journal, sources and clocks under all of it", ["ledger audit", "ledger verify", "ledger restore-verify", "ledger recover", "ledger recover-apply", "ledger backup", "ledger restore", "forecast import-preledger", "econ replay", "evidence derive", "envelope verify", "certify", "replay", "sources audit", "sources availability", "mirror catalog", "mirror rights", "mirror clocks", "mirror verify", "time project"]],
   ["The front desk", "for whoever is driving, a person or an agent", ["triage", "capabilities", "doctor", "robot-docs", "refusal explain"]],
 ];
+/** The same places in words, for a page without drawings. */
+export const BOARD: [name: string, what: string, verbs: string[]][] = [...STATIONS.map((s): [string, string, string[]] => [s[0], s[2], s[4]]), ...RAILS];
 const chip = (name: string) => {
   const v = verb(name);
   return needsDisk(v) ? `<span class="cmd own" title="${escape(v.about)}">${name}</span>` : `<a class="cmd" href="${tryIt(name)}" title="${escape(v.about)}">${name}</a>`;

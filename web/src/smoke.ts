@@ -696,6 +696,26 @@ async function ways(browser: Browser, name: string) {
       await deep.done();
     }),
   );
+  // A press never moves the page, or its release would come down on something else and the click would be lost.
+  const pressed = () =>
+    addEventListener("DOMContentLoaded", () =>
+      setTimeout(() => {
+        scrollBy({ top: -300, behavior: "instant" });
+        const was = scrollY;
+        dispatchEvent(new Event("pointerdown"));
+        document.documentElement.dataset.pressed = String(Math.round(scrollY - was));
+      }, 400),
+    );
+  await Promise.all(
+    [DESK, PHONE].map(async (size) => {
+      const wide = size.viewport!.width;
+      const own = await visit(browser, `${name} pressed ${wide}`, "/#refuse", size, pressed);
+      await own.page.waitForFunction(() => document.documentElement.dataset.pressed);
+      const off = await own.page.evaluate(() => document.documentElement.dataset.pressed);
+      expect(off === "0", `${name}: at ${wide} a press moves the page by ${off}px`);
+      await own.done();
+    }),
+  );
   // A window made narrower and wide again leaves the reader where they were, and everything gets its new height. A phone
   // turned and turned back still shows the same lines: Safari by itself is some 120 px off then.
   await Promise.all(
@@ -744,6 +764,14 @@ async function ways(browser: Browser, name: string) {
   await find.page.waitForFunction(() => /^exit/.test(document.querySelector("[data-status]")!.textContent!));
   expect((await find.page.locator("#command").inputValue()).startsWith("load limits"), `${name}: the search doesn’t open the command`);
   await find.done();
+  // The commands for one's own machine are copied as they are typed, one to a line.
+  const take = await visit(browser, `${name} copy`, "/#start", DESK);
+  await take.page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: { writeText: async (text: string) => void (document.body.dataset.took = text) } }));
+  await take.page.locator("[data-take]").click();
+  await take.page.waitForFunction(() => document.querySelector("[data-take]")!.textContent === "Copied");
+  const took = (await take.page.evaluate(() => document.body.dataset.took)) ?? "";
+  expect(/^curl -O https:\S+\/fconc\.mjs\nnode fconc\.mjs quality fcr( --[a-z-]+ \d+){3}$/.test(took), `${name}: the copy button takes “${took}”`);
+  await take.done();
   const phone = await visit(browser, `${name} menu`, "/", PHONE);
   await phone.page.locator(".menu summary").click();
   expect(await phone.page.locator(".menu nav").isVisible(), `${name}: the menu doesn’t open`);

@@ -8,7 +8,8 @@ import { lanes as lanesOf, summary, yardbar } from "./figures/day";
 import { CLASSES, VIA } from "./figures/evidence";
 import { placeName } from "./figures/tape";
 import { planUrl, repo } from "./layout";
-import { chapter, choose, figure, icon, lab, later, moves, panel, pickOne, section, select, slide, title, toggle } from "./parts";
+import { ANSWER, LINES } from "./own";
+import { chapter, choose, escape, figure, icon, lab, later, moves, panel, pickOne, section, select, slide, title, toggle } from "./parts";
 import bidsPanel from "./panels/bids";
 import breaksPanel from "./panels/breaks";
 import bridgesPanel from "./panels/bridges";
@@ -521,13 +522,10 @@ ${panel({ todo: "Pick a command", chip: `${verbs.length} commands`, cls: "gap", 
 
 <section class="band start" id="start" data-chapter="dispatch"><div class="wrap"><div class="two"><div><h2>${title("Try it on *your own bad morning*.")}</h2><p class="lede">Real bridges, real prices and real plants are already loaded in the terminal, with room for a file of yours. Everything stays on your machine.</p><div class="cta"><a class="btn paint" href="/terminal/">Open the terminal${icon("right")}</a><a class="btn" href="${repo}">Read the code${icon("out")}</a></div></div>
 ${panel({
-  todo: "Or build it",
-  chip: "Rust 1.95",
+  todo: "Or on your own machine",
+  chip: "Node 20 or newer",
   cls: "shell",
-  body: `<pre tabindex="0" aria-label="Build commands"><code><i>$</i> git clone ${repo}
-<i>$</i> cd franken_concrete
-<i>$</i> cargo build --locked -p fconc-cli
-<i>$</i> ./target/debug/fconc</code></pre>`,
-  foot: `<p class="fine">This page runs commit <a href="${repo}/commit/${engine.commit}">${engine.commit.slice(0, 7)}</a>, compiled to WebAssembly. It downloads when you first touch a figure.</p>`,
+  body: `<div class="take"><pre tabindex="0" aria-label="Commands to run it yourself, and the answer, shortened">${LINES.map((line) => `<span><i>$</i> <code>${line.split(" ").map((word) => `<u>${escape(word)}</u>`).join(" ")}</code></span>`).join("")}<span>{ "exit": ${ANSWER.exit}, "required_strength": <b>"${ANSWER.need}"</b>, "margin": "${ANSWER.margin}" }</span></pre><button type="button" class="btn small" data-take>Copy</button></div>`,
+  foot: `<p class="fine">The script fetches the engine this page runs, checks its digest and keeps it beside itself. For your agent there is <a href="/llms.txt">llms.txt</a>, with every command and its inputs. To compile it yourself, take commit <a href="${repo}/commit/${engine.commit}">${engine.commit.slice(0, 7)}</a> and run <code>cargo build --locked -p fconc-cli</code>.</p>`,
 })}</div></div></section>`;
 }

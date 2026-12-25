@@ -2691,11 +2691,45 @@ a.cmd:hover {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
   }
 }
+.take {
+  position: relative;
+}
+.take .btn {
+  position: absolute;
+  right: var(--inset);
+  bottom: 1.1rem;
+}
 .shell pre {
-  padding: 1.3rem var(--inset);
+  padding: 1.3rem var(--inset) 4.6rem;
   overflow-x: auto;
   font-size: 0.86rem;
   line-height: 2;
+}
+.shell pre span {
+  display: block;
+}
+.shell pre code {
+  font-size: inherit;
+}
+/* A word goes to the next row whole, unless it is longer than the row. */
+.shell pre :is(u, b) {
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
+  text-decoration: none;
+}
+/* A phone shows the whole of each line, with what follows its first row set in. */
+@media (max-width: 640px) {
+  .shell pre {
+    font-size: 0.78rem;
+    line-height: 1.6;
+  }
+  .shell pre span {
+    padding: 0.2rem 0 0.2rem 1.4em;
+    text-indent: -1.4em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
 }
 .shell pre i {
   font-style: normal;

@@ -14,8 +14,9 @@ import { asCompiled, engineDir, fixtures, knows, refusals, textAsCompiled, verbs
 import { PLACES } from "./figures/drying";
 import { tables, type Ask, type Figure } from "./figures/lib";
 import { chapters, hero, home, nav } from "./home";
-import { origin, shell, type Picture, type Shell } from "./layout";
+import { origin, repo, shell, tagline, type Picture, type Shell } from "./layout";
 import type { Machine } from "./machines/lib";
+import { launcher, llms } from "./own";
 import { machines, moves, stills } from "./parts";
 import { records, ROUNDS, skies } from "./records";
 import { calm, play } from "./scenarios/day";
@@ -266,10 +267,25 @@ const share = (name: keyof typeof CARDS): Picture => {
   };
   return { src: url(`${name}.jpg`), wide: url(`${name}-wide.jpg`), alt: CARDS[name].alt };
 };
-const head = (js: string) => `${physics.length ? `<meta name="fconc-physics" content="${physics.join(" ")}">` : ""}<link rel="stylesheet" href="${sheet}"><link rel="modulepreload" href="${js}"><script type="module" src="${js}"></script>`;
+const head = (js: string) => `${physics.length ? `<meta name="fconc-physics" content="${physics.join(" ")}">` : ""}<link rel="alternate" type="text/plain" title="For agents" href="/llms.txt"><link rel="stylesheet" href="${sheet}"><link rel="modulepreload" href="${js}"><script type="module" src="${js}"></script>`;
+/** What a search engine may say about the program. */
+const about = `<script type="application/ld+json">${JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: "FrankenConcrete",
+  description: tagline,
+  url: `${origin}/`,
+  image: origin + share("home").src,
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Any, in a browser or with Node",
+  downloadUrl: `${origin}/fconc.mjs`,
+  sameAs: repo,
+  license: `${repo}/blob/main/LICENSE`,
+  offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+}).replaceAll("<", "\\u003c")}</script>`;
 const page = (o: Omit<Shell, "nav">) => emit(o.path === "/404/" ? "404.html" : `${o.path}index.html`, shell({ ...o, nav }));
 
-page({ path: "/", title: "FrankenConcrete · Run the pour before the truck leaves", body, head: head(script("home")), share: share("home") });
+page({ path: "/", title: "FrankenConcrete · Run the pour before the truck leaves", body, head: head(script("home")) + about, share: share("home") });
 if (!only) {
   for (const c of chapters) page({ path: `/${c.id}/`, title: c.label, description: c.blurb, body, head: head(script("home")), start: c.id, share: share(c.id) });
   page({
@@ -306,6 +322,10 @@ for (const [name, pkg, file] of [
 }
 const pages = ["/", ...chapters.map((c) => `/${c.id}/`), "/terminal/"];
 emit("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map((p) => `<url><loc>${origin}${p}</loc></url>`).join("")}</urlset>`);
+// What people and agents take away with them. These addresses stay while what is behind them changes.
+emit("fconc.mjs", launcher());
+emit("fconc.wasm", wasm);
+emit("llms.txt", llms());
 emit("robots.txt", `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
-emit("_headers", ["/a/*", "/fonts/*", "/engine/*"].map((p) => `${p}\n  Cache-Control: public, max-age=31536000, immutable\n`).join("") + "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n");
+emit("_headers", ["/a/*", "/fonts/*", "/engine/*"].map((p) => `${p}\n  Cache-Control: public, max-age=31536000, immutable\n`).join("") + "/llms.txt\n  Content-Type: text/plain; charset=utf-8\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n");
 console.log(`Built ${pages.length + 1} pages into ${out}: ${names.length} figures drawn by ${wasmPath}, ${machineNames.length} machines.`);
