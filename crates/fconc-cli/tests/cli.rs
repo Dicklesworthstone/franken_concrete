@@ -195,6 +195,10 @@ fn robot_docs_views_are_executable_and_refusal_explanation_does_not_refuse() {
     let explanation = invoke(&["refusal", "explain", "315"], 0);
     assert_eq!(explanation.value.get("data").and_then(|data| data.get("exit")), Some(&Json::Int(9)));
     assert_eq!(explanation.value.get("effect_state").and_then(|state| state.get("state")), Some(&Json::str("none")),);
+    // It says when the code is refused, in the registry's words.
+    let withheld = invoke(&["refusal", "explain", "258"], 0);
+    let meaning = withheld.value.get("data").and_then(|data| data.get("meaning"));
+    assert_eq!(meaning, Some(&Json::str("suppressed or CBI cell written as Observed")));
 }
 
 #[test]

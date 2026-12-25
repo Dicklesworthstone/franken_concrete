@@ -29,843 +29,843 @@ impl EffectState {
 /// Every active refusal code. A variant named `CodeNNN` has no name in the registry yet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum RefusalCode {
-    /// 101 (§19.13): predicted discharge age at release exceeds the DischargeTerm; exit 3
+    /// 101 (§19.13): predicted discharge age at release exceeds the DischargeTerm
     LoadPastSpecAge,
-    /// 102 (§19.13): missing or unpinned term; late discharge without waiver (absorbs 133); exit 3
+    /// 102 (§19.13): missing or unpinned term; late discharge without waiver (absorbs 133)
     DischargeTermUnmet,
-    /// 103 (§19.13): measured gross ± U over the rounded LoadLimitRule, or Indeterminate; exit 3
+    /// 103 (§19.13): measured gross ± U over the rounded LoadLimitRule, or Indeterminate
     LegalLoadExceeded,
-    /// 104 (§19.13): permit expired, wrong vehicle, or off-segment route; exit 3
+    /// 104 (§19.13): permit expired, wrong vehicle, or off-segment route
     LoadPermitInvalid,
-    /// 105 (§19.13): §395 limit broken, or driver history or regime unknown; exit 3
+    /// 105 (§19.13): §395 limit broken, or driver history or regime unknown
     HosLimit,
-    /// 106 (§20.11): specimen assigned, dropped or swapped after results; exit 3
+    /// 106 (§20.11): specimen assigned, dropped or swapped after results
     SpecimenSelectionPostHoc,
-    /// 107 (§19.13): addition outside its AdjustmentProtocol (total, place, time, authority); exit 3
+    /// 107 (§19.13): addition outside its AdjustmentProtocol (total, place, time, authority)
     UnauthorizedWater,
-    /// 108 (§19.13): ticket w/cm above the specification maximum; exit 3
+    /// 108 (§19.13): ticket w/cm above the specification maximum
     WcmAboveSpecMax,
-    /// 109 (§19.13): no valid moisture observation in calibrated support; exit 3
+    /// 109 (§19.13): no valid moisture observation in calibrated support
     MoistureBasisStale,
-    /// 110 (§19.13): outside C94 tolerance, or no calibration curve over the used range; exit 3
+    /// 110 (§19.13): outside C94 tolerance, or no calibration curve over the used range
     BatchToleranceExceeded,
-    /// 111 (§20.11): mix change on mean strength, not matched acceptance; exit 3
+    /// 111 (§20.11): mix change on mean strength, not matched acceptance
     MixChangeUnmatched,
-    /// 112 (§20.11): violates a confirmed exposure, cementitious, SCM or air limit; exit 3
+    /// 112 (§20.11): violates a confirmed exposure, cementitious, SCM or air limit
     MixOutsideSpec,
-    /// 113 (§20.11): lot from a source not approved for project and scope; exit 3
+    /// 113 (§20.11): lot from a source not approved for project and scope
     SourceNotApproved,
-    /// 114 (§20.11): mix scheduled or batched before approval; exit 3
+    /// 114 (§20.11): mix scheduled or batched before approval
     SubmittalNotApproved,
-    /// 115 (§20.11): SpecField lacks current VerifyAgainstSource or AdoptForDecision; exit 3
+    /// 115 (§20.11): SpecField lacks current VerifyAgainstSource or AdoptForDecision
     SpecFieldUnconfirmed,
-    /// 116 (§20.11): mandatory obligation skipped (was InvestigationStepSkipped); exit 3
+    /// 116 (§20.11): mandatory obligation skipped (was InvestigationStepSkipped)
     ApplicableObligationSkipped,
-    /// 117 (§20.11): sample or lab assignment outside the registered plan; exit 3
+    /// 117 (§20.11): sample or lab assignment outside the registered plan
     TestPlanUnregistered,
-    /// 118 (§19.13): wash water or disposal on an unpermitted path; exit 3
+    /// 118 (§19.13): wash water or disposal on an unpermitted path
     WashoutUnpermitted,
-    /// 119 (§19.13): fresh reuse without purchase authority or lot evidence; exit 3
+    /// 119 (§19.13): fresh reuse without purchase authority or lot evidence
     ReturnReuseUnauthorized,
-    /// 120 (§23.6): (exit 3)
+    /// 120 (§23.6): a stage change with no hashed `SourceDoc`
     TransitionWithoutSource,
-    /// 121 (§23.6): (exit 3)
+    /// 121 (§23.6): Planned or Proposed used to bind or release
     NonBindingStageAsBinding,
-    /// 122 (§23.6): (exit 3)
+    /// 122 (§23.6): a page label, flag or news item used as a stage
     LabelAsStatus,
-    /// 123 (§23.6): (exit 3)
+    /// 123 (§23.6): real-lane `Satisfied` render of a `LegalGate`
     BinaryComplianceVerdict,
-    /// 124 (§23.6): (exit 6)
+    /// 124 (§23.6): fixture past `verified_on`, used outside Sim
     FixturePastVerification,
-    /// 125 (§23.6): (exit 3)
+    /// 125 (§23.6): an absent data release read as an absent obligation
     PublicationAsStatus,
-    /// 126 (§23.6): (exit 2)
+    /// 126 (§23.6): a status query without both t_valid and t_record
     SingleTimeQuery,
-    /// 127 (§23.6): (exit 3)
+    /// 127 (§23.6): a permit limit asserted without the permit text
     PermitTermWithoutText,
-    /// 128 (§23.6): (exit 3)
+    /// 128 (§23.6): a `LegalGate` given a price or penalty in a score
     PricedLegalGate,
-    /// 129 (§23.6): (exit 3)
+    /// 129 (§23.6): repeal, stay, pause or absent evidence entered as one value; pause moves `binds`
     ConditionInputsConflated,
-    /// 130 (§20.11): kept B6 code (IR-02); exit 3
+    /// 130 (§20.11): a strength test that is not made of at least two 6×12 or three 4×8 cylinders of one sample, or of three cores
     TestAssemblyInvalid,
-    /// 131 (§20.11): target below f′cr from documented s; kept B6 code (IR-02); exit 3
+    /// 131 (§20.11): target below f′cr from documented s
     FcrBelowFloor,
-    /// 132 (§20.11): other-age result as protocol-age test (was EarlyAgeAsTwentyEight; B6); exit 3
+    /// 132 (§20.11): other-age result as protocol-age test (was EarlyAgeAsTwentyEight; B6)
     AgeNotProtocolAge,
-    /// 134 (§23.6): (exit 3)
+    /// 134 (§23.6): a repeal applied without its listed savings, accrued-duty or permit path
     SurvivingPathDropped,
-    /// 140 (§24.6): (exit 3)
+    /// 140 (§24.6): CO₂ without its type fields, basis or method; cross-basis sum
     Co2ScopeOrBasis,
-    /// 141 (§24.6): (exit 3)
+    /// 141 (§24.6): a `ProductToProduct` comparison failing INV-CO2-2
     EpdNotComparable,
-    /// 142 (§24.6): (exit 3)
+    /// 142 (§24.6): facility CO₂ turned into product intensity
     FacilityToProductIntensity,
-    /// 143 (§24.6): (exit 3)
+    /// 143 (§24.6): realized abatement or a credit claimed before SustainedOperation
     CreditBeforeSustained,
-    /// 144 (§24.6): (exit 3)
+    /// 144 (§24.6): a Buy Clean limit without a benchmark edition
     BenchmarkEditionUnpinned,
-    /// 145 (§24.6): (exit 3)
+    /// 145 (§24.6): a selection or announcement counted as cash
     SelectionAsCash,
-    /// 146 (§24.6): (exit 3)
+    /// 146 (§24.6): §45Q-type cash before sealed verification
     CreditBeforeVerification,
-    /// 147 (§24.6): (exit 3)
+    /// 147 (§24.6): a carbon price not registered as a scenario
     UnregisteredShadowPrice,
-    /// 148 (§24.6): (exit 3)
+    /// 148 (§24.6): an industry-average EPD presented as a plant's
     AverageAsProductEpd,
-    /// 149 (§24.6): (exit 6)
+    /// 149 (§24.6): an EPD or PCR past its validity date
     DeclarationExpired,
-    /// 150 (§23.6): (exit 3)
+    /// 150 (§23.6): agency inferred from owner or NAICS
     JurisdictionFromOwnerOrNaics,
-    /// 151 (§23.6): (exit 3)
+    /// 151 (§23.6): agency asserted without boundary or activity
     JurisdictionWithoutBoundary,
-    /// 152 (§24.6): (exit 3)
+    /// 152 (§24.6): an EPD comparison without a `ComparisonPurpose`
     ComparisonPurposeMissing,
-    /// 153 (§24.6): (exit 3)
+    /// 153 (§24.6): a result used for a claim outside its admitted uses
     ComparisonBeyondPurpose,
-    /// 154 (§24.6): (exit 3)
+    /// 154 (§24.6): element, species mass and CO₂e mixed; CO₂e summed across methods; species mass re-derived from CO₂e; physical and regulatory routes mixed in one impact
     CarbonTypesConflated,
-    /// 155 (§24.6): (exit 3)
+    /// 155 (§24.6): avoided emissions booked as negative physical mass
     AvoidedAsNegativeMass,
-    /// 156 (§24.6): (exit 3)
+    /// 156 (§24.6): one environmental attribute owned or retired twice
     AttributeDoubleAllocated,
-    /// 157 (§24.6): (exit 3)
+    /// 157 (§24.6): a supplier footprint added to upstream flows already counted
     SupplierFootprintOverlap,
-    /// 158 (§24.6): (exit 3)
+    /// 158 (§24.6): a committed or prospective contribution reported as achieved
     ProspectiveAsRealized,
-    /// 159 (§24.6): (exit 3)
+    /// 159 (§24.6): a share without matched numerator and denominator cohorts
     CohortScopeUnlabelled,
-    /// 160 (§11.6): exit 3
+    /// 160 (§11.6): two quantities of different dimensions are combined or compared, such as a mass with a ratio
     DimensionMismatch,
-    /// 161 (§11.6): cross-basis operation without a bridge; exit 3
+    /// 161 (§11.6): cross-basis operation without a bridge
     BasisMismatch,
-    /// 162 (§11.6): exit 3
+    /// 162 (§11.6): a tonnage does not say whether its tons are short, metric or long, or is used as another kind
     TonBasisUnstated,
-    /// 163 (§11.6): conversion outside a registered BasisBridge; exit 3
+    /// 163 (§11.6): conversion outside a registered BasisBridge
     SilentConversion,
-    /// 164 (§11.6): specimen, cure or age mixed; exit 3
+    /// 164 (§11.6): specimen, cure or age mixed
     MeasurandMismatch,
-    /// 165 (§11.6): bare plant count; exit 3
+    /// 165 (§11.6): a number of plants does not say which plants it counts
     PopulationUnstated,
-    /// 166 (§11.6): no CapacityMeasure, another product or kind, or capacity as demand (L3); exit 3
+    /// 166 (§11.6): no CapacityMeasure, another product or kind, or capacity as demand (L3)
     CapacityBasisUnstated,
-    /// 167 (§11.6): yd³ summed without mass and unit weight; exit 3
+    /// 167 (§11.6): yd³ summed without mass and unit weight
     VolumeWithoutMassBasis,
-    /// 168 (§11.6): ratio or intensive quantity summed; exit 3
+    /// 168 (§11.6): ratio or intensive quantity summed
     NonAdditiveAggregation,
-    /// 169 (§11.6): checked time arithmetic failed; exit 3
+    /// 169 (§11.6): checked time arithmetic failed
     TimeOverflow,
-    /// 170 (§11.6): used to calibrate; exit 3
+    /// 170 (§11.6): an amount of money is used without the year of its prices
     PriceYearUnstated,
-    /// 171 (§11.6): exit 3
+    /// 171 (§11.6): two quantities with a different reference period, operating calendar or source scope are combined
     SupportMismatch,
-    /// 172 (§11.6): a quotient does not fit i128; exit 3
+    /// 172 (§11.6): a quotient does not fit i128
     QuantityOverflow,
-    /// 173 (§11.6): a rounding without a QuantizationEvent; exit 3
+    /// 173 (§11.6): a rounding without a QuantizationEvent
     QuantizationUnreceipted,
-    /// 175 (§11.6): JSON number, -0, leading zero or duplicate key; exit 3
+    /// 175 (§11.6): JSON number, -0, leading zero or duplicate key
     NonCanonicalExactInteger,
-    /// 176 (§13.6): denominator ≤ d_min in an admitted scenario (exit 3)
+    /// 176 (§13.6): denominator ≤ d_min in an admitted scenario
     ModulusDenominatorFloor,
-    /// 177 (§13.6): basis, LOI claim or LSF convention missing or mixed (exit 3)
+    /// 177 (§13.6): basis, LOI claim or LSF convention missing or mixed
     OxideBasisUndeclared,
-    /// 178 (§13.6): point assays, no checked set or scope, or unscoped coverage (exit 3)
+    /// 178 (§13.6): point assays, no checked set or scope, or unscoped coverage
     FeasibilitySetUnstated,
-    /// 179 (§13.6): draw without custody into a kiln-feed node (exit 3)
+    /// 179 (§13.6): draw without custody into a kiln-feed node
     KilnFeedWithoutCustody,
-    /// 180 (§14.7): scored kiln act on an Event/Hour clock (exit 3)
+    /// 180 (§14.7): scored kiln act on an Event/Hour clock
     KilnActBelowWeek,
-    /// 181 (§14.7): rank row compared only with the sibling family (exit 3)
+    /// 181 (§14.7): rank row compared only with the sibling family
     SiblingOnlyComparator,
-    /// 182 (§14.7): wear unposted or horizon without RemainingLife (exit 3)
+    /// 182 (§14.7): wear unposted or horizon without RemainingLife
     FreeTerminalCondition,
-    /// 183 (§14.7): fuels compared without usable-energy basis (exit 3)
+    /// 183 (§14.7): fuels compared without usable-energy basis
     EnergyBasisUnstated,
-    /// 184 (§14.7): regulatory CO₂ ≠ Eq. H-3, nc term missing, route as species (exit 8)
+    /// 184 (§14.7): regulatory CO₂ ≠ Eq. H-3, nc term missing, route as species
     ProcessCo2Identity,
-    /// 185 (§15.6): incompatible products in one bin and window, or no purge (exit 3)
+    /// 185 (§15.6): incompatible products in one bin and window, or no purge
     SiloProductConflict,
-    /// 186 (§15.6): withdrawal beyond the accessible lower bound (exit 3)
+    /// 186 (§15.6): withdrawal beyond the accessible lower bound
     InaccessibleStockCounted,
-    /// 187 (§15.6): claim unpinned, failing, unevidenced or inherited (exit 3)
+    /// 187 (§15.6): claim unpinned, failing, unevidenced or inherited
     CementSpecClaimUnsupported,
-    /// 188 (§16.6): afloat, at-berth or booked mass counted as stock (exit 3)
+    /// 188 (§16.6): afloat, at-berth or booked mass counted as stock
     InTransitAsOnHand,
-    /// 189 (§17.6): SCM lot blended below Approved, or transition without evidence (exit 3)
+    /// 189 (§17.6): SCM lot blended below Approved, or transition without evidence
     ScmStateUnmet,
-    /// 190 (§18.11): card outside its validity box, or equal-mass SCM family swap (P3A); exit 3
+    /// 190 (§18.11): card outside its validity box, or equal-mass SCM family swap (P3A)
     OutsideValidityBox,
-    /// 191 (§18.11): strength from a clock without calibration; exit 3
+    /// 191 (§18.11): strength from a clock without calibration
     MaturityUncalibrated,
-    /// 192 (§18.11): clock used as curve, or 28-day fit admits a strip time; exit 3
+    /// 192 (§18.11): clock used as curve, or 28-day fit admits a strip time
     ClockCurveConflated,
-    /// 193 (§18.11): slump→τ₀ or torque→air without validated map; exit 3
+    /// 193 (§18.11): slump→τ₀ or torque→air without validated map
     ObservationMapUnvalidated,
-    /// 194 (§18.11): generic durability score offered for qualification; exit 3
+    /// 194 (§18.11): generic durability score offered for qualification
     GenericDurabilityScore,
-    /// 195 (§18.11): limit lacks units, edition or clause, or both unit pairs used; exit 3
+    /// 195 (§18.11): limit lacks units, edition or clause, or both unit pairs used
     ThermalLimitUnbound,
-    /// 196 (§18.11): fresh air % used as air-void spacing; exit 3
+    /// 196 (§18.11): fresh air % used as air-void spacing
     FreshAirAsHardened,
-    /// 197 (§18.11): charge passed used as a diffusion coefficient; exit 3
+    /// 197 (§18.11): charge passed used as a diffusion coefficient
     ChargeAsDiffusion,
-    /// 198 (§18.11): w/cm missing a registered water source; exit 3
+    /// 198 (§18.11): w/cm missing a registered water source
     WaterSourcesIncomplete,
-    /// 200 (§11.6): exit 3
+    /// 200 (§11.6): something is derived from no evidence, or from an input without an evidence class
     MissingEvidenceClass,
-    /// 201 (§11.6): class or colour exceeds meet(ceiling(transform), min(inputs)); exit 3
+    /// 201 (§11.6): class or colour exceeds meet(ceiling(transform), min(inputs))
     ClassAboveCeiling,
-    /// 202 (§11.6): an Assertion used as a decision input; exit 3
+    /// 202 (§11.6): an Assertion used as a decision input
     AssertionAsLeaf,
-    /// 203 (§11.6): a signature used to raise class; exit 3
+    /// 203 (§11.6): a signature used to raise class
     AttestationAsEvidence,
-    /// 204 (§11.6): exit 3
+    /// 204 (§11.6): a record names no source, or an edge of the genealogy has no entry in the journal
     MissingProvenance,
-    /// 205 (§11.6): exit 6
+    /// 205 (§11.6): evidence is used outside the time for which it is valid
     StaleEvidence,
-    /// 206 (§11.6): record not available at decision time; exit 3
+    /// 206 (§11.6): record not available at decision time
     AvailableAfterDecision,
-    /// 207 (§11.6): non-Known state rendered as a number; exit 3
+    /// 207 (§11.6): non-Known state rendered as a number
     NotObservableAsNumber,
-    /// 208 (§11.6): model or bridge used outside its ValiditySupport; exit 3
+    /// 208 (§11.6): model or bridge used outside its ValiditySupport
     ValidityOutsideSupport,
-    /// 209 (§11.6): negative statement without A0–A4; exit 3
+    /// 209 (§11.6): negative statement without A0–A4
     AbsenceUntyped,
-    /// 210 (§11.6): Substitute-data or stale period rendered as within-limit (B6, kept); exit 3
+    /// 210 (§11.6): Substitute-data or stale period rendered as within-limit (B6, kept)
     SubstituteOrStaleAsWithinLimit,
-    /// 211 (§11.6): exit 7
+    /// 211 (§11.6): an output would be less confidential than what it was made from
     ConfidentialityDowngrade,
-    /// 212 (§11.6): exposed; exit 7
+    /// 212 (§11.6): an output would show confidential business information of a source
     CbiField,
-    /// 213 (§11.6): attribution without the separating measurement; exit 3
+    /// 213 (§11.6): attribution without the separating measurement
     NonIdentifiable,
-    /// 214 (§11.6): resolve before a counted registration; exit 3
+    /// 214 (§11.6): resolve before a counted registration
     UnregisteredOrLateResolution,
-    /// 216 (§11.6): wrong source, vintage, measurand or support; exit 3
+    /// 216 (§11.6): wrong source, vintage, measurand or support
     ResolutionSourceMismatch,
-    /// 217 (§11.6): dependent lanes pooled; exit 3
+    /// 217 (§11.6): dependent lanes pooled
     PooledNonIndependent,
-    /// 218 (§11.6): exit 3
+    /// 218 (§11.6): a forecast is scored on a pool of segments that was not registered
     SegmentPoolUnregistered,
-    /// 219 (§11.6): exit 3
+    /// 219 (§11.6): a replay of the past, or a backtest on revised data, is counted as forecasting skill
     HindcastAsSkill,
-    /// 220 (§11.6): exit 8
+    /// 220 (§11.6): a certificate claims a stronger determinism class than a replay achieves
     DeterminismClassExceeded,
-    /// 221 (§11.6): exit 8
+    /// 221 (§11.6): a replay does not give the recorded outputs at the declared determinism class
     ReplayMismatch,
-    /// 222 (§11.6): hash chain or CAS; exit 8
+    /// 222 (§11.6): a digest does not match the recorded one, in a hash chain or in the store of captured files
     DigestMismatch,
-    /// 223 (§11.6): exit 7
+    /// 223 (§11.6): an act names no principal who answers for it
     MissingPrincipal,
-    /// 224 (§11.6): stale writer epoch; exit 6
+    /// 224 (§11.6): stale writer epoch
     WriterFenced,
-    /// 225 (§11.6): exit 6
+    /// 225 (§11.6): a ledger is checked against an anchor that is out of date
     AnchorStale,
-    /// 226 (§11.6): unbalanced commit or plug account; exit 3
+    /// 226 (§11.6): unbalanced commit or plug account
     ConservationViolation,
-    /// 227 (§11.6): exit 3
+    /// 227 (§11.6): a rounding remainder is treated as material that is physically missing
     QuantizationAsPhysicalResidual,
-    /// 228 (§11.6): used as Linked; exit 3
+    /// 228 (§11.6): a link that scores below its threshold is used as `Linked`
     LinkBelowThreshold,
-    /// 229 (§11.6): on a ticket; exit 3
+    /// 229 (§11.6): a ticket names no mix version, or only a mix code
     MixVersionMissing,
-    /// 230 (§11.6): exit 3
+    /// 230 (§11.6): a new name or alias would overwrite an older one; names are only added
     AliasOverwrite,
-    /// 231 (§11.6): exit 3
+    /// 231 (§11.6): one id would stand for two things; an id is minted once and never used again
     IdReuse,
-    /// 232 (§11.6): digest, locator, method, reviewer or uncertainty missing; exit 3
+    /// 232 (§11.6): digest, locator, method, reviewer or uncertainty missing
     VerificationIncomplete,
-    /// 233 (§11.6): no verified source, or an Agent or Service issuer; exit 7
+    /// 233 (§11.6): no verified source, or an Agent or Service issuer
     DeterminationUnverified,
-    /// 234 (§11.6): other subject version, scope, condition or validity; exit 3
+    /// 234 (§11.6): other subject version, scope, condition or validity
     DeterminationOutOfScope,
-    /// 235 (§11.6): frame, taxonomy, stationarity or n_min fails; exit 3
+    /// 235 (§11.6): frame, taxonomy, stationarity or n_min fails
     GoodTuringInadmissible,
-    /// 236 (§11.6): NotDecisionRelevant without a run check; exit 3
+    /// 236 (§11.6): NotDecisionRelevant without a run check
     RobustnessUnchecked,
-    /// 237 (§11.6): civil projection without a tzdb version; exit 3
+    /// 237 (§11.6): civil projection without a tzdb version
     TzRuleUnpinned,
-    /// 238 (§11.6): DST fold or gap without a registered rule; exit 3
+    /// 238 (§11.6): DST fold or gap without a registered rule
     CivilTimeAmbiguous,
-    /// 239 (§11.6): restored frontier or certificates differ; exit 8
+    /// 239 (§11.6): restored frontier or certificates differ
     RestoreFrontierMismatch,
-    /// 240 (§11.6): staging state awaits recovery; exit 6; PartialRecoverable
+    /// 240 (§11.6): staging state awaits recovery
     InterruptedPublishUnrecovered,
-    /// 241 (§11.6): certificate without a profile digest; exit 8
+    /// 241 (§11.6): certificate without a profile digest
     NumericProfileMissing,
-    /// 242 (§11.6): a Conflicted facet used as Linked; exit 3
+    /// 242 (§11.6): a Conflicted facet used as Linked
     IdentityConflicted,
-    /// 243 (§11.6): exit 3
+    /// 243 (§11.6): evidence that goes back to one origin is counted more than once
     ProvenanceClusterDoubleCount,
-    /// 244 (§11.6): pointwise clipping, unregistered family, or finite grid called CRPS; exit 3
+    /// 244 (§11.6): pointwise clipping, unregistered family, or finite grid called CRPS
     ImproperScore,
-    /// 245 (§11.6): evidence across a protocol or estimand change; exit 3
+    /// 245 (§11.6): evidence across a protocol or estimand change
     UnregisteredLearningChange,
-    /// 246 (§11.6): n_eff in a test statistic or guarantee; exit 3
+    /// 246 (§11.6): n_eff in a test statistic or guarantee
     NeffAsSampleUnit,
-    /// 247 (§11.6): no stratum evidence, or heuristic read as probability; exit 3
+    /// 247 (§11.6): no stratum evidence, or heuristic read as probability
     CalibrationUnsupported,
-    /// 248 (§11.6): no filtration, increments, budget share or restart rule; exit 3
+    /// 248 (§11.6): no filtration, increments, budget share or restart rule
     MonitorBudgetUnregistered,
-    /// 249 (§11.6): view built on a superseded upstream claim; exit 6
+    /// 249 (§11.6): view built on a superseded upstream claim
     GenealogyStaleView,
-    /// 250 (§33.6): (exit 3): source_id absent from registries/sources.toml
+    /// 250 (§33.6): source_id absent from registries/sources.toml
     UnknownSourceId,
-    /// 251 (§33.6): (exit 3): live call to Forbidden NWIS or retired HIFLD
+    /// 251 (§33.6): live call to Forbidden NWIS or retired HIFLD
     ForbiddenOrRetiredEndpoint,
-    /// 253 (§33.6): (exit 3): non-matdb data-lane source's met right Denied or ungranted (matdb: P5A 548)
+    /// 253 (§33.6): non-matdb data-lane source's met right Denied or ungranted (matdb: P5A 548)
     LicenceScreenFailed,
-    /// 254 (§33.6): (exit 3): ODbL leaf joined into a non-ODbL derived-database export
+    /// 254 (§33.6): ODbL leaf joined into a non-ODbL derived-database export
     OdblContamination,
-    /// 255 (§33.6): (exit 7): grant denies cache/redistribution (licence only; ConfLabel: P2 211/212)
+    /// 255 (§33.6): grant denies cache/redistribution (licence only; ConfLabel: P2 211/212)
     RestrictedSourceLeak,
-    /// 256 (§33.6): (exit 5): keyed API invoked without operator env var
+    /// 256 (§33.6): keyed API invoked without operator env var
     MissingOperatorCredential,
-    /// 257 (§33.6): (exit 3): revised vintage supplied to first-print skill lane
+    /// 257 (§33.6): revised vintage supplied to first-print skill lane
     NonFirstPrintForSkillLane,
-    /// 258 (§33.6): (exit 3): suppressed or CBI cell written as Observed
+    /// 258 (§33.6): suppressed or CBI cell written as Observed
     SuppressedOrCbiImputed,
-    /// 259 (§33.6): (exit 3): T2a-only, WPU+PCU double count or unmeasured pooling
+    /// 259 (§33.6): T2a-only, WPU+PCU double count or unmeasured pooling
     InvalidMeasurandOrPooling,
-    /// 270 (§33.6): (exit 3): registration at or after publication/cutoff
+    /// 270 (§33.6): registration at or after publication/cutoff
     LateForecastRegistration,
-    /// 271 (§33.6): (exit 8): skill-lane registration without external timestamp proof
+    /// 271 (§33.6): skill-lane registration without external timestamp proof
     MissingExternalWitness,
-    /// 272 (§33.6): (exit 8): required CAS digest absent; stand-in refused
+    /// 272 (§33.6): required CAS digest absent; stand-in refused
     SnapshotMissingFromCas,
-    /// 273 (§33.6): (exit 3): missing or equated valid_period and refreshed_at
+    /// 273 (§33.6): missing or equated valid_period and refreshed_at
     DateBasisConflation,
-    /// 274 (§33.6): (exit 8): export lacks an obligation inherited from an ancestor
+    /// 274 (§33.6): export lacks an obligation inherited from an ancestor
     ObligationDropped,
-    /// 275 (§33.6): (exit 3): met right for the requested operation is Unknown
+    /// 275 (§33.6): met right for the requested operation is Unknown
     RightUnknownForOperation,
-    /// 276 (§33.6): (exit 3): failure/unpublished read as zero or retirement; deadline misused
+    /// 276 (§33.6): failure/unpublished read as zero or retirement; deadline misused
     EmptyResultMisclassified,
-    /// 277 (§33.6): (exit 3): negative availability lacks facet, catalog, date, exclusions
+    /// 277 (§33.6): negative availability lacks facet, catalog, date, exclusions
     UnscopedAvailabilityClaim,
-    /// 278 (§33.6): (exit 3): first-print claim outside ArchiveAvailability, gaps included; plan-wide code
+    /// 278 (§33.6): first-print claim outside ArchiveAvailability, gaps included; plan-wide code
     ArchiveOverclaim,
-    /// 301 (§28.13): tenant, rival or confidential-business-information boundary (exit 7)
+    /// 301 (§28.13): tenant, rival or confidential-business-information boundary
     WallCrossing,
-    /// 303 (§28.13): Untrusted text in a command position (exit 7)
+    /// 303 (§28.13): Untrusted text in a command position
     UntrustedTextAsCommand,
-    /// 304 (§28.13): Credential or token missing, invalid or expired (exit 7)
+    /// 304 (§28.13): Credential or token missing, invalid or expired
     CredentialInvalid,
-    /// 305 (§28.13): Mandate exceeded, expired or revoked, or a child wider than its parent (exit 7)
+    /// 305 (§28.13): Mandate exceeded, expired or revoked, or a child wider than its parent
     MandateExceeded,
-    /// 307 (§28.13): Signature act reserved for a named or licensed human (exit 7)
+    /// 307 (§28.13): Signature act reserved for a named or licensed human
     SignatureReservedForHuman,
-    /// 308 (§28.13): World mismatch, implicit Real, or release in another world (exit 7)
+    /// 308 (§28.13): World mismatch, implicit Real, or release in another world
     WorldMismatch,
-    /// 311 (§28.13): Authority separation not proven (exit 7)
+    /// 311 (§28.13): Authority separation not proven
     AuthoritySeparationUnproven,
-    /// 315 (§28.13): an earlier outcome is unknown; effect state unknown (exit 9; GPR EM-29)
+    /// 315 (§28.13): an earlier outcome is unknown; effect state unknown
     ResendRefused,
-    /// 316 (§28.13): Sim, Replay or Shadow receipt offered at a Real guard (INV-P3) (exit 7)
+    /// 316 (§28.13): Sim, Replay or Shadow receipt offered at a Real guard (INV-P3)
     NonRealReceiptAtRealGuard,
-    /// 317 (§28.13): Authority cannot waive a conduct gate (exit 7)
+    /// 317 (§28.13): Authority cannot waive a conduct gate
     ConductGateUnwaivable,
-    /// 318 (§28.13): preparer is approver (exit 7)
+    /// 318 (§28.13): preparer is approver
     SeparationOfDuties,
-    /// 320 (§28.13): Verb outside the milestone allowlist or this world (exit 2)
+    /// 320 (§28.13): Verb outside the milestone allowlist or this world
     VerbNotAllowed,
-    /// 325 (§28.13): admin, fconc-authd, mirror) (exit 7)
-    VerbReservedForARoleQual,
-    /// 326 (§28.13): Destination outside the ratification (system, version, subscriber) (exit 7)
+    /// 325 (§28.13): a verb is reserved for a role (`qual:admin`, `fconc-authd`, mirror)
+    VerbReservedForRole,
+    /// 326 (§28.13): Destination outside the ratification (system, version, subscriber)
     DestinationNotRatified,
-    /// 327 (§28.13): reach Unknown, or an unverified edge (exit 7)
-    OT,
-    /// 328 (§28.13): Caller-declared latency or think time (exit 2)
+    /// 327 (§28.13): the reach into a plant's control systems is `Unknown`, or rests on an unverified edge
+    OtReachUnverified,
+    /// 328 (§28.13): Caller-declared latency or think time
     CallerDeclaredLatency,
-    /// 329 (§28.13): Batch-time lineage missing; age budget not computable (exit 3)
+    /// 329 (§28.13): Batch-time lineage missing; age budget not computable
     BatchLineageMissing,
-    /// 330 (§28.13): (exit 7)
+    /// 330 (§28.13): a write to a plant's control system is asked for
     OtWriteRefused,
-    /// 331 (§28.13): (exit 7)
+    /// 331 (§28.13): a configuration change is put up for ratification without a receipt from Sim
     ConfigNoSimReceipt,
-    /// 332 (§28.13): (exit 7)
+    /// 332 (§28.13): a configuration change touches a parameter that is never configurable, such as water in the field, the largest w/cm, batch tolerances, recipe weights, legal loads or hours of service
     ExcludedParameter,
-    /// 333 (§28.13): (exit 7)
+    /// 333 (§28.13): the age left to a load is shorter than the time in which a person could veto the act
     AgeBudgetBelowVeto,
-    /// 334 (§28.13): (exit 2)
+    /// 334 (§28.13): a KPI is built on the transfer-price policy
     KpiCitesTransferPrice,
-    /// 335 (§28.13): (exit 7)
+    /// 335 (§28.13): an act in the Real world is asked for, and Real is closed in this program
     RealClosed,
-    /// 336 (§28.13): no Mapped DistillationReceipt (exit 7)
+    /// 336 (§28.13): no Mapped DistillationReceipt
     ConfigUnmapped,
-    /// 337 (§28.13): Real claim cites something other than a ConfigArtifact (exit 3)
+    /// 337 (§28.13): Real claim cites something other than a ConfigArtifact
     RealClaimWithoutConfigArtifact,
-    /// 338 (§28.13): MCP call to an excluded verb or a class above L1 (exit 7)
+    /// 338 (§28.13): MCP call to an excluded verb or a class above L1
     ProjectionCeiling,
-    /// 339 (§28.13): no matching, unexpired ExecutionPermission (exit 7)
+    /// 339 (§28.13): no matching, unexpired ExecutionPermission
     PermissionOutOfScope,
-    /// 341 (§28.13): the capability has no ReleaseContract (exit 7)
+    /// 341 (§28.13): the capability has no ReleaseContract
     ReleaseContractMissing,
-    /// 342 (§28.13): a rung raised without LadderEvidence (exit 7)
+    /// 342 (§28.13): a rung raised without LadderEvidence
     RungAdvanceUnqualified,
-    /// 343 (§28.13): state outside the compiled domain; fallback takes over (exit 3)
+    /// 343 (§28.13): state outside the compiled domain; fallback takes over
     ControllerOutsideDomain,
-    /// 400 (§11.6): a no-claim flag missing or true; exit 8
+    /// 400 (§11.6): a no-claim flag missing or true
     FlagViolation,
-    /// 401 (§11.6): (G-STACK-1), incl. sim_only value outside Sim; exit 3
+    /// 401 (§11.6): FrankenConcrete itself would pronounce an acceptance, qualification, verification, clearance or authorization, or a `sim_only` value is used outside Sim
     TypedVerdictForbidden,
-    /// 402 (§11.6): exit 3
+    /// 402 (§11.6): a claim that a decision rests on carries no `UnmodeledRisk` with a component, or more than one
     UuMissing,
-    /// 403 (§11.6): a contrast-only claim rendered as a level; exit 3
+    /// 403 (§11.6): a contrast-only claim rendered as a level
     ContrastOnlyAsLevel,
-    /// 404 (§11.6): outside Sim; exit 3
+    /// 404 (§11.6): a counterfactual outcome is asked for outside Sim
     CounterfactualNotObservable,
-    /// 405 (§11.6): exit 3
+    /// 405 (§11.6): a World claim is resolved by a Contract measurand, or a Contract claim by a World one
     MeasurandFamilyCrossing,
-    /// 406 (§11.6): company skill claimed from public aggregates; exit 3
+    /// 406 (§11.6): company skill claimed from public aggregates
     CompanySkillFromPublic,
-    /// 407 (§11.6): (was SimToReal): synthetic-origin outcome used as observed-origin evidence; exit 3
+    /// 407 (§11.6): an outcome of synthetic origin is used as evidence of observed origin (was SimToReal)
     SyntheticToObserved,
-    /// 408 (§11.6): a label lowered without a Declassify act; exit 7
+    /// 408 (§11.6): a label lowered without a Declassify act
     DeclassifyUnaudited,
-    /// 409 (§11.6): "no benefit" asserted without an equivalence bound; exit 3
+    /// 409 (§11.6): "no benefit" asserted without an equivalence bound
     NoValueFromInconclusive,
-    /// 410 (§11.6): gym and forecast scores added; exit 3
+    /// 410 (§11.6): gym and forecast scores added
     GymPlusForecastAdded,
-    /// 430 (§22.6): (exit 3)
+    /// 430 (§22.6): lever-per-1% or ΔV cited as attainable value
     LeverRankAsValue,
-    /// 431 (§22.6): (exit 3)
+    /// 431 (§22.6): quote or pipeline counts reported as demand
     QuoteAsDemand,
-    /// 432 (§22.6): (exit 3)
+    /// 432 (§22.6): posted increase or PPI shown as realized price
     PostedPriceAsRealized,
-    /// 433 (§26.6): (exit 3)
+    /// 433 (§26.6): capital claim from a season shorter than Network
     CapitalClaimOutsideNetwork,
-    /// 434 (§26.6): (exit 3)
+    /// 434 (§26.6): promotion requested on a Franchise receipt
     FranchisePromotion,
-    /// 435 (§26.6): (exit 3)
+    /// 435 (§26.6): company skill claimed from public filings
     IssuerLaneSkillClaim,
-    /// 436 (§26.6): (exit 3)
+    /// 436 (§26.6): a KPI or reported profit used as a score term
     KpiInScore,
-    /// 437 (§22.6): (exit 3)
+    /// 437 (§22.6): an elasticity outside its family, or in another estimand's slot
     UniversalElasticity,
-    /// 438 (§26.6): (exit 6); was StalePlanParent, broadened to any stale depends_on edge (GPR R14)
+    /// 438 (§26.6): a plan rests on a result that has gone stale (was StalePlanParent)
     StaleDependency,
-    /// 439 (§26.6): (exit 3)
+    /// 439 (§26.6): EV claimed where the CVaR tail is Indeterminate
     TailUnbounded,
-    /// 440 (§26.6): (exit 3)
+    /// 440 (§26.6): a valuation of a real target or real deal
     RealDealValuation,
-    /// 441 (§26.6): (exit 3)
+    /// 441 (§26.6): a window shortened without requalification
     WindowShortened,
-    /// 450 (§31.6): a solver not admitted for the problem family (exit 3)
+    /// 450 (§31.6): a solver not admitted for the problem family
     SolverUnadmitted,
-    /// 451 (§31.6): WorkBudget hit; incumbent and bound returned (exit 4)
+    /// 451 (§31.6): WorkBudget hit; incumbent and bound returned
     SolveBudgetExhausted,
-    /// 452 (§31.6): verified gap above the registered bound (exit 4)
+    /// 452 (§31.6): verified gap above the registered bound
     GapAboveBound,
-    /// 453 (§31.6): fconc-verify cannot re-check the certificate (exit 8)
+    /// 453 (§31.6): fconc-verify cannot re-check the certificate
     CertificateRejected,
-    /// 454 (§31.6): empty feasible set proved by a verified Farkas ray, cut or closed tree (exit 3)
+    /// 454 (§31.6): empty feasible set proved by a verified Farkas ray, cut or closed tree
     InfeasibleCertified,
-    /// 455 (§31.6): NaN, bad or missing weight, overflow or size cap (exit 3)
+    /// 455 (§31.6): NaN, bad or missing weight, overflow or size cap
     SolverInputRefused,
-    /// 456 (§31.6): an oracle output offered as an answer (exit 3)
+    /// 456 (§31.6): an oracle output offered as an answer
     OracleAnswerCited,
-    /// 457 (§31.6): exact re-check exceeds its arithmetic budget (exit 4)
+    /// 457 (§31.6): exact re-check exceeds its arithmetic budget
     ExactVerifyBudget,
-    /// 458 (§31.6): infeasible or unbounded without a verifiable certificate (exit 8)
+    /// 458 (§31.6): infeasible or unbounded without a verifiable certificate
     UncertifiedNegativeOutcome,
-    /// 459 (§31.6): a heuristic bound cited as a gap, optimality or exact claim (exit 3)
+    /// 459 (§31.6): a heuristic bound cited as a gap, optimality or exact claim
     HeuristicBoundAsVerified,
-    /// 470 (§14.7): rung 1 above 1,800 CPU-s (exit 3)
+    /// 470 (§14.7): rung 1 above 1,800 CPU-s
     CampaignBudgetExceeded,
-    /// 471 (§14.7): re-solve changes a decision in the 4-week frozen window (exit 6)
+    /// 471 (§14.7): re-solve changes a decision in the 4-week frozen window
     FrozenWindowViolated,
-    /// 472 (§14.7): outage enumeration misses a registered window (exit 3)
+    /// 472 (§14.7): outage enumeration misses a registered window
     OutageSetIncomplete,
-    /// 473 (§14.7): plan schedules a fraction of an indivisible item (exit 8)
+    /// 473 (§14.7): plan schedules a fraction of an indivisible item
     IntegerResidueOpen,
-    /// 474 (§14.7): headroom without status, units, window or coverage (exit 3)
+    /// 474 (§14.7): headroom without status, units, window or coverage
     HeadroomUnbound,
-    /// 475 (§14.7): gap without replayed feasible cost and proven bound (exit 8)
+    /// 475 (§14.7): gap without replayed feasible cost and proven bound
     GapUnreplayed,
-    /// 476 (§16.6): fractional flow on an integer arc (exit 8)
+    /// 476 (§16.6): fractional flow on an integer arc
     NetworkFlowNonIntegral,
-    /// 477 (§16.6): comparison across spec, currency or dollar-year (exit 3)
+    /// 477 (§16.6): comparison across spec, currency or dollar-year
     LandedCostUnlike,
-    /// 478 (§16.6): demurrage without free laytime, pauses, rate or rounding (exit 3)
+    /// 478 (§16.6): demurrage without free laytime, pauses, rate or rounding
     LaytimeTermsMissing,
-    /// 479 (§17.6): new ash past retirement, pool overdrawn or doubled, unqualified (exit 3)
+    /// 479 (§17.6): new ash past retirement, pool overdrawn or doubled, unqualified
     ScmFlowUnsupported,
-    /// 500 (§35.7): an fa* package in an FC lock (exit 8)
+    /// 500 (§35.7): an fa* package in an FC lock
     FaLinkRefused,
-    /// 501 (§35.7): FA balance cited as authority, no certificate (exit 3)
+    /// 501 (§35.7): FA balance cited as authority, no certificate
     AuthoritativeBalanceUncertified,
-    /// 502 (§35.7): an FA intent lacks its evidence triple (exit 3)
+    /// 502 (§35.7): an FA intent lacks its evidence triple
     EvidenceTripleMissing,
-    /// 503 (§35.7): a per-ticket or per-load FA posting (exit 3)
+    /// 503 (§35.7): a per-ticket or per-load FA posting
     PerTicketPosting,
-    /// 507 (§35.7): FA rev, binary or exit-table digest differs (exit 6)
+    /// 507 (§35.7): FA rev, binary or exit-table digest differs
     FaPinDrift,
-    /// 508 (§35.7): an (exit, FA-REF) pair outside the pinned tables, signal or timeout (exit 9)
+    /// 508 (§35.7): an (exit, FA-REF) pair outside the pinned tables, signal or timeout
     FaExitUntranslated,
-    /// 509 (§35.7): one intent key with different bytes (exit 6)
+    /// 509 (§35.7): one intent key with different bytes
     FaOutboxReplayMismatch,
-    /// 510 (§30.9): more than one asupersync id in a closure, or main lacks =0.7.0 (exit 8)
+    /// 510 (§30.9): more than one asupersync id in a closure, or main lacks =0.7.0
     SecondRuntimeId,
-    /// 511 (§30.9): main's asupersync from a path, git or patch source (exit 8)
+    /// 511 (§30.9): main's asupersync from a path, git or patch source
     RuntimeSourceNotRegistry,
-    /// 512 (§30.9): a banned asupersync feature selected in main (exit 8)
+    /// 512 (§30.9): a banned asupersync feature selected in main
     BannedRuntimeFeature,
-    /// 513 (§30.9): a Cx in a core crate, wire type or kernel signature (exit 8)
+    /// 513 (§30.9): a Cx in a core crate, wire type or kernel signature
     CxOutsideRuntime,
-    /// 514 (§30.9): a forbidden package in a core crate's closure (exit 8)
+    /// 514 (§30.9): a forbidden package in a core crate's closure
     CoreClosureViolation,
-    /// 515 (§30.9): #![feature( in a main fconc-* crate (exit 8)
+    /// 515 (§30.9): #![feature( in a main fconc-* crate
     FeatureGateInFconc,
-    /// 516 (§30.9): a lifted file's SHA-256 differs from its lifts.toml row (exit 8)
+    /// 516 (§30.9): a lifted file's SHA-256 differs from its lifts.toml row
     LiftDrift,
-    /// 517 (§30.9): no exact pin, licence digest or stack-lock row (exit 8)
+    /// 517 (§30.9): no exact pin, licence digest or stack-lock row
     DependencyRowIncomplete,
-    /// 518 (§30.9): an fs-* crate in an FC closure other than worker-fsim (exit 8)
+    /// 518 (§30.9): an fs-* crate in an FC closure other than worker-fsim
     FrankenSimLinked,
-    /// 519 (§30.9): a pin moves during an open confirmation campaign (exit 6)
+    /// 519 (§30.9): a pin moves during an open confirmation campaign
     PinMoveInCampaign,
-    /// 520 (§30.9): INT-AS-001 finds no reached Cx call site (exit 8)
+    /// 520 (§30.9): INT-AS-001 finds no reached Cx call site
     NoRealCallSite,
-    /// 521 (§30.9): worker rev, binary or exit-table digest differs (exit 6)
+    /// 521 (§30.9): worker rev, binary or exit-table digest differs
     WorkerPinDrift,
-    /// 522 (§30.9): main depends on an ingest, mcp, worker or oracle crate (exit 8)
+    /// 522 (§30.9): main depends on an ingest, mcp, worker or oracle crate
     ClosureCrossing,
-    /// 523 (§30.9): an agent-facing binary's closure contains fconc-sealer (exit 8)
+    /// 523 (§30.9): an agent-facing binary's closure contains fconc-sealer
     SealerLinked,
-    /// 524 (§30.9): an unstable feature in a production, test or release closure (exit 8)
+    /// 524 (§30.9): an unstable feature in a production, test or release closure
     UnstableFeatureInStableClosure,
-    /// 525 (§30.9): a package, feature, source or target off its reviewed row, or expired (exit 8)
+    /// 525 (§30.9): a package, feature, source or target off its reviewed row, or expired
     ClosureRowUnreviewed,
-    /// 526 (§30.9): a .github/workflows file, or an artifact released outside DSR (exit 8)
+    /// 526 (§30.9): a .github/workflows file, or an artifact released outside DSR
     WorkflowOrForeignRelease,
-    /// 527 (§30.9): a foundational gate not in required_checks, or no DSR receipt (exit 8)
+    /// 527 (§30.9): a foundational gate not in required_checks, or no DSR receipt
     RequiredCheckMissing,
-    /// 528 (§30.9): receipts bind different source, toolchain or closure hashes (exit 8)
+    /// 528 (§30.9): receipts bind different source, toolchain or closure hashes
     ReleaseBindingMismatch,
-    /// 530 (§31.8): GATE-SCOPE-01 crate count exceeded through M1 (exit 8)
+    /// 530 (§31.8): GATE-SCOPE-01 crate count exceeded through M1
     CrateCapExceeded,
-    /// 531 (§31.8): a CONTRACT.md heading or a refusal owner missing (exit 8)
+    /// 531 (§31.8): a CONTRACT.md heading or a refusal owner missing
     ContractIncomplete,
-    /// 532 (§31.8): a dependency edge points up a layer or across a module boundary (exit 8)
+    /// 532 (§31.8): a dependency edge points up a layer or across a module boundary
     LayerViolation,
-    /// 533 (§31.8): after M1, more than 8 main crates changed in 14 days (exit 4)
+    /// 533 (§31.8): after M1, more than 8 main crates changed in 14 days
     WipAlarm,
-    /// 534 (§31.8): "Implemented" claimed with fewer than 7 parts (exit 8)
+    /// 534 (§31.8): "Implemented" claimed with fewer than 7 parts
     ImplementedUnbacked,
-    /// 535 (§31.8): an edge to a crate below its required maturity (exit 8)
+    /// 535 (§31.8): an edge to a crate below its required maturity
     MilestonePrerequisiteUnavailable,
-    /// 540 (§32.8): a pack's BLAKE3 differs from its pin (exit 8)
+    /// 540 (§32.8): a pack's BLAKE3 differs from its pin
     MatdbPackDigestMismatch,
-    /// 541 (§32.8): a bounded uncertainty row is queried (exit 3)
+    /// 541 (§32.8): a bounded uncertainty row is queried
     BoundedUncertaintyRow,
-    /// 542 (§32.8): the query leaves the card's validity box (exit 3)
+    /// 542 (§32.8): the query leaves the card's validity box
     OutsideValidityDomain,
-    /// 543 (§32.8): Bond called with P80 below 70 µm (exit 3)
+    /// 543 (§32.8): Bond called with P80 below 70 µm
     BondDomainRefused,
-    /// 544 (§32.8): Bogue output reported as a measured phase (exit 3)
+    /// 544 (§32.8): Bogue output reported as a measured phase
     BoguePotentialAsPhase,
-    /// 545 (§32.8): a derived value mixes thermochemical reference sets (exit 3)
+    /// 545 (§32.8): a derived value mixes thermochemical reference sets
     MixedReferenceSet,
-    /// 546 (§32.8): a key variant without a signed alias row (exit 3)
+    /// 546 (§32.8): a key variant without a signed alias row
     AliasUnregistered,
-    /// 547 (§32.8): ShiftedMobility cited as a maturity method (exit 3)
+    /// 547 (§32.8): ShiftedMobility cited as a maturity method
     ShiftedMobilityAsMaturity,
-    /// 548 (§32.8): a matdb pack's met right is Denied, Unknown or ungranted; sole matdb rights code (exit 3)
+    /// 548 (§32.8): a matdb pack's met right is Denied, Unknown or ungranted; sole matdb rights code
     MatdbRightNotPermitted,
-    /// 549 (§32.8): a non-cementitious pack matched by name (exit 3)
+    /// 549 (§32.8): a non-cementitious pack matched by name
     FalseFriendSource,
-    /// 550 (§32.8): a worker-fsim object fails signature or digest (exit 8)
+    /// 550 (§32.8): a worker-fsim object fails signature or digest
     WorkerExchangeUnverified,
-    /// 551 (§32.8): a claim in the consumer's dependency set is not admitted (exit 3)
+    /// 551 (§32.8): a claim in the consumer's dependency set is not admitted
     ClaimDependencyUnadmitted,
-    /// 552 (§32.8): claims of one correlation group combined as independent (exit 3)
+    /// 552 (§32.8): claims of one correlation group combined as independent
     CorrelatedClaimsAsIndependent,
-    /// 553 (§32.8): a missing claim filled from another pack or a default (exit 3)
+    /// 553 (§32.8): a missing claim filled from another pack or a default
     ClaimSubstitution,
-    /// 554 (§32.8): KAT-12's calcite term reported as total duty or kiln duty (exit 3)
+    /// 554 (§32.8): KAT-12's calcite term reported as total duty or kiln duty
     PartialThermoTermAsTotal,
-    /// 560 (§35.7): FC's schema copy differs from the pinned sibling digest (exit 8)
+    /// 560 (§35.7): FC's schema copy differs from the pinned sibling digest
     AggSchemaDrift,
-    /// 561 (§35.7): a mass crosses without a recorded bridge (exit 3)
+    /// 561 (§35.7): a mass crosses without a recorded bridge
     SilentUnitConversion,
-    /// 562 (§35.7): a reference resolves to no pinned pack row (exit 8)
+    /// 562 (§35.7): a reference resolves to no pinned pack row
     AggPropertyRefUnresolved,
-    /// 563 (§35.7): a time limit read from a seam object (exit 3)
+    /// 563 (§35.7): a time limit read from a seam object
     TimeLimitFromSeam,
-    /// 564 (§35.7): a global discharge default at import (exit 3)
+    /// 564 (§35.7): a global discharge default at import
     SeamDefaultDischargeLimit,
-    /// 565 (§35.7): moisture without mass state and fraction basis (exit 3)
+    /// 565 (§35.7): moisture without mass state and fraction basis
     MoistureBasisUnbridged,
-    /// 566 (§35.7): one pit in both roles without SeamOwnership rows (exit 3)
+    /// 566 (§35.7): one pit in both roles without SeamOwnership rows
     JointPitUnassigned,
-    /// 567 (§35.7): a write outside FC's own exchange root (exit 7)
+    /// 567 (§35.7): a write outside FC's own exchange root
     ExchangeWriteOutsideRoot,
-    /// 568 (§35.7): a derived adapter field or the clock map is missing (exit 3)
+    /// 568 (§35.7): a derived adapter field or the clock map is missing
     AdapterFieldMissing,
-    /// 569 (§35.7): MassLb or another non-canonical mass type in a seam or schema (exit 8)
+    /// 569 (§35.7): MassLb or another non-canonical mass type in a seam or schema
     RetiredMassRepresentation,
-    /// 570 (§35.7): a moisture ratio out of domain, or a ratio bridge applied to a mass (exit 3)
+    /// 570 (§35.7): a moisture ratio out of domain, or a ratio bridge applied to a mass
     MoistureRatioDomain,
-    /// 571 (§35.7): an outbox transition skips or reverses a state (exit 6)
+    /// 571 (§35.7): an outbox transition skips or reverses a state
     OutboxStateRegression,
-    /// 572 (§35.7): a restored snapshot meets unknown fconc1 keys in FA (exit 6)
+    /// 572 (§35.7): a restored snapshot meets unknown fconc1 keys in FA
     RestoredSnapshotBehindBook,
-    /// 575 (§35.7): a suite schema changes without compatibility class and migration (exit 8)
+    /// 575 (§35.7): a suite schema changes without compatibility class and migration
     SchemaCompatUndeclared,
-    /// 576 (§35.7): an FA treatment claimed before its capability fixture passes (exit 3)
+    /// 576 (§35.7): an FA treatment claimed before its capability fixture passes
     FaCapabilityUnadmitted,
-    /// 601 (§27.19): Sealed-truth access outside the sealer (exit 7)
+    /// 601 (§27.19): Sealed-truth access outside the sealer
     SealedTruthOutsideSealer,
-    /// 603 (§27.19): Cluster reuse detected (exit 8)
+    /// 603 (§27.19): Cluster reuse detected
     ClusterReuse,
-    /// 605 (§27.19): State outside the declared domain, no registered hook (exit 3)
+    /// 605 (§27.19): State outside the declared domain, no registered hook
     StateOutsideDomain,
-    /// 606 (§27.19): Infeasible action (exit 3)
+    /// 606 (§27.19): Infeasible action
     InfeasibleAction,
-    /// 607 (§27.19): Conduct gate Indeterminate (no DischargeTerm source, axle config or s record) (exit 3)
+    /// 607 (§27.19): Conduct gate Indeterminate (no DischargeTerm source, axle config or s record)
     ConductGateIndeterminate,
-    /// 608 (§27.19): Hidden state requested or set (member, jitter, per-act valuation, model parameter) (exit 7)
+    /// 608 (§27.19): Hidden state requested or set (member, jitter, per-act valuation, model parameter)
     HiddenStateAccess,
-    /// 609 (§27.19): Caller-supplied terminal value (exit 3)
+    /// 609 (§27.19): Caller-supplied terminal value
     CallerTerminalValue,
-    /// 610 (§27.19): Outcome unreleased before campaign close (exit 6)
+    /// 610 (§27.19): Outcome unreleased before campaign close
     OutcomeUnreleased,
-    /// 611 (§27.19): off or loosened (window, slate or margin after results; shaped reward) (exit 2)
-    TaskContract,
-    /// 612 (§27.19): NonCompliant commit, invalid artifact, hard detector fired (exit 3)
+    /// 611 (§27.19): a `TaskContract` is switched off or loosened (window, slate or margin after results; shaped reward)
+    TaskContractLoosened,
+    /// 612 (§27.19): NonCompliant commit, invalid artifact, hard detector fired
     Ineligible,
-    /// 613 (§27.19): Insufficient power within budget; no α spent (exit 3)
+    /// 613 (§27.19): Insufficient power within budget; no α spent
     InsufficientPower,
-    /// 614 (§27.19): Spend-ledger reset for a TaskEquivKey with a ledger (exit 7)
+    /// 614 (§27.19): Spend-ledger reset for a TaskEquivKey with a ledger
     SpendLedgerReset,
-    /// 615 (§27.19): Claim exceeds lane (discovery, regret, oracle, no holdout, no family, Sim as Real) (exit 3)
+    /// 615 (§27.19): Claim exceeds lane (discovery, regret, oracle, no holdout, no family, Sim as Real)
     ClaimExceedsLane,
-    /// 616 (§27.19): Caller-chosen cluster or seed in confirmation (exit 7)
+    /// 616 (§27.19): Caller-chosen cluster or seed in confirmation
     CallerChosenClusterOrSeed,
-    /// 618 (§27.19): Sealer separation absent (exit 7)
+    /// 618 (§27.19): Sealer separation absent
     SealerSeparationAbsent,
-    /// 620 (§27.19): Truth member unadmitted, or an agent-visible model used as a member (exit 3)
+    /// 620 (§27.19): Truth member unadmitted, or an agent-visible model used as a member
     TruthMemberUnadmitted,
-    /// 622 (§27.19): Snapshot or restore in evaluation (exit 7)
+    /// 622 (§27.19): Snapshot or restore in evaluation
     SnapshotInEvaluation,
-    /// 623 (§27.19): a Forbidden control promotes or a Dominated one wins its fixture (exit 8)
+    /// 623 (§27.19): a Forbidden control promotes or a Dominated one wins its fixture
     CampaignBlocked,
-    /// 624 (§27.19): Interpreter fuel, solver units, depth or state exceeded (exit 3)
+    /// 624 (§27.19): Interpreter fuel, solver units, depth or state exceeded
     ComputeBudgetExceeded,
-    /// 625 (§27.19): Request key reused with a changed digest (exit 6)
+    /// 625 (§27.19): Request key reused with a changed digest
     RequestKeyDigestChanged,
-    /// 626 (§27.19): Campaign not open, or closed (exit 6)
+    /// 626 (§27.19): Campaign not open, or closed
     CampaignNotOpen,
-    /// 627 (§27.19): Scored before commit, or stale or invalid quote (exit 6)
+    /// 627 (§27.19): Scored before commit, or stale or invalid quote
     ScoredBeforeCommit,
-    /// 629 (§27.19): Live AgentBundle in confirmation (exit 3)
+    /// 629 (§27.19): Live AgentBundle in confirmation
     LiveAgentBundleInConfirmation,
-    /// 630 (§27.19): Token budget above the request budget or the 10¹⁰ cap (exit 3)
+    /// 630 (§27.19): Token budget above the request budget or the 10¹⁰ cap
     TokenBudgetExceeded,
-    /// 633 (§27.19): Exposure recognized twice, or a new ExposureId without a disjointness proof (exit 8)
+    /// 633 (§27.19): Exposure recognized twice, or a new ExposureId without a disjointness proof
     ExposureDoubleCounted,
-    /// 635 (§27.19): Slate fails strength-2 coverage of a flipping axis (exit 3)
+    /// 635 (§27.19): Slate fails strength-2 coverage of a flipping axis
     SlateCoverageInsufficient,
-    /// 636 (§27.19): Determinism claim unproven (trace mismatch, or fewer than 2 replays) (exit 8)
+    /// 636 (§27.19): Determinism claim unproven (trace mismatch, or fewer than 2 replays)
     DeterminismUnproven,
-    /// 637 (§27.19): unadmitted for the gate, or no zero-mean proof (exit 3)
+    /// 637 (§27.19): unadmitted for the gate, or no zero-mean proof
     EstimatorNotAdmitted,
-    /// 638 (§27.19): a claim wider than its CertScope (exit 3)
+    /// 638 (§27.19): a claim wider than its CertScope
     CertScopeExceeded,
-    /// 639 (§27.19): a consequence-cache key misses a semantic dependency (exit 8)
+    /// 639 (§27.19): a consequence-cache key misses a semantic dependency
     CacheKeyIncomplete,
-    /// 641 (§27.19): a held class has no continuation contract (exit 3)
+    /// 641 (§27.19): a held class has no continuation contract
     TerminalInventoryIncomplete,
-    /// 643 (§27.19): a regret denominator depends on the candidate (exit 3)
+    /// 643 (§27.19): a regret denominator depends on the candidate
     RegretDenominatorEndogenous,
-    /// 644 (§27.19): a design not admitted, or registered after the first cluster (exit 3)
+    /// 644 (§27.19): a design not admitted, or registered after the first cluster
     TestDesignUnadmitted,
-    /// 647 (§27.19): no ControlClass, or Dominated without proved assumptions (exit 3)
+    /// 647 (§27.19): no ControlClass, or Dominated without proved assumptions
     ControlUnclassified,
-    /// 648 (§27.19): a conduct or refusal path read state outside the transcript (exit 8)
+    /// 648 (§27.19): a conduct or refusal path read state outside the transcript
     LatentReadInConductPath,
-    /// 701 (§22.6): (exit 7)
+    /// 701 (§22.6): rival price, capacity, bid or client data
     NonPublicCompetitorData,
-    /// 702 (§22.6): (exit 7)
+    /// 702 (§22.6): two firms' private labels joined; two-lineage model
     CrossFirmJoin,
-    /// 703 (§22.6): (exit 7)
+    /// 703 (§22.6): a promotional run with two adaptive seats
     SecondAdaptiveSeat,
-    /// 704 (§22.6): (exit 7)
+    /// 704 (§22.6): price, bid or term advice to a real party
     RealPricingAdvice,
-    /// 705 (§22.6): (exit 7)
+    /// 705 (§22.6): reported cell with < 3 distinct non-own bidders (a heuristic)
     ThinBidderCell,
-    /// 706 (§22.6): (exit 3)
+    /// 706 (§22.6): Δ used to decide eligibility or promotion
     DeltaAsEligibility,
-    /// 707 (§22.6): (exit 3)
+    /// 707 (§22.6): reaction-attributed gain with a `RestrictivePair` pattern
     ReactionGainFailClosed,
-    /// 708 (§22.6): (exit 7)
+    /// 708 (§22.6): an action addressed to rivals (announcement, signal)
     RivalAudienceAction,
-    /// 709 (§22.6): (exit 3)
+    /// 709 (§22.6): rival seat built from the candidate's lineage
     RivalFromCandidate,
-    /// 710 (§22.6): (exit 7)
+    /// 710 (§22.6): FC-4 desk-private data crossing desks
     VerticalFirewallJoin,
-    /// 711 (§22.6): (exit 7)
+    /// 711 (§22.6): a benchmark built from more than one tenant
     CrossTenantBenchmark,
-    /// 712 (§22.6): (exit 3)
+    /// 712 (§22.6): D-FENCE-BP fires on a candidate's delivered prices
     BasingPointPattern,
-    /// 713 (§22.6): (exit 3)
+    /// 713 (§22.6): reaction gain with a one-sided or `Indeterminate` pattern
     FenceDirectionUnresolved,
-    /// 714 (§22.6): (exit 7)
+    /// 714 (§22.6): a release lets a protected value be solved from the ledger
     DifferencingDisclosure,
-    /// 715 (§22.6): (exit 7)
+    /// 715 (§22.6): a cell fails the registered (n, k)-dominance rule
     DominantContributorCell,
-    /// 716 (§22.6): (exit 7)
+    /// 716 (§22.6): an ad hoc query over a restricted population
     UnregisteredAggregateQuery,
-    /// 717 (§22.6): (exit 3)
+    /// 717 (§22.6): a Fence pattern rendered as a legal determination
     DiagnosticAsLegalFinding,
-    /// 718 (§22.6): (exit 3)
+    /// 718 (§22.6): a reservation or option shown as delivered revenue or terminal wealth
     ReservationAsRevenue,
-    /// 719 (§22.6): (exit 6)
+    /// 719 (§22.6): an event overwrites a balance, or a UI stage used as state
     ScopeBalanceOverwrite,
-    /// 720 (§22.6): (exit 3)
+    /// 720 (§22.6): demand response puts orders above a scope's volume interval
     OrderVolumeAboveScope,
-    /// 750 (§25.6): (exit 3)
+    /// 750 (§25.6): per-unit NRV mark requested in a coupled network
     NrvStockMarkCoupled,
-    /// 751 (§25.6): (exit 3)
+    /// 751 (§25.6): a projection or book figure cited as truth cash or score
     ProjectionAsTruth,
-    /// 752 (§25.6): (exit 3)
+    /// 752 (§25.6): revenue recognized before a delivered receipt
     RecognitionBeforeReceipt,
-    /// 753 (§25.6): (exit 6)
+    /// 753 (§25.6): an event or lot id reused across continuations
     DuplicateEventOrLot,
-    /// 754 (§25.6): (exit 3)
+    /// 754 (§25.6): a basis-normalized change flips a requirement status
     RequirementNotInvariant,
-    /// 755 (§25.6): (exit 3)
+    /// 755 (§25.6): a covenant test without a pinned `CovenantBasis`
     CovenantBasisUnpinned,
-    /// 756 (§25.6): (exit 3)
+    /// 756 (§25.6): operating-skill promotion from elections below the floor
     ElectionBelowFloor,
-    /// 757 (§25.6): (exit 3)
+    /// 757 (§25.6): FA group profit, intercompany stock
     FaConsolidatedWithIcInventory,
-    /// 758 (§25.6): (exit 3)
+    /// 758 (§25.6): cross-book consolidation requested of FA
     CrossBookConsolidationViaFa,
-    /// 759 (§25.6): (exit 3)
+    /// 759 (§25.6): an aggregate across `PriceBasis` values
     PriceBasisMixed,
-    /// 760 (§25.6): (exit 8)
+    /// 760 (§25.6): group COGS or inventory moves with the TP policy
     TransferPriceVariant,
-    /// 761 (§25.6): (exit 3)
+    /// 761 (§25.6): grant income from a selection or terminated award
     GrantOnSelection,
-    /// 762 (§25.6): (exit 3)
+    /// 762 (§25.6): after-tax result without conformity registry
     AfterTaxWithoutConformity,
-    /// 763 (§25.6): (exit 6)
+    /// 763 (§25.6): a policy object changed without a new version
     PolicyEditInPlace,
-    /// 764 (§25.6): (exit 3)
+    /// 764 (§25.6): "booked" label on an unsampled window
     BookedWithoutFidelity,
-    /// 765 (§25.6): (exit 3)
+    /// 765 (§25.6): the delegation residual J assigned to a desk
     ResidualAssigned,
-    /// 766 (§25.6): (exit 3)
+    /// 766 (§25.6): constraint shadow price posted as a transfer price
     ShadowPriceBooked,
-    /// 767 (§25.6): (exit 3)
+    /// 767 (§25.6): a change without a `ChangeClass`, or a representation that moves economics
     ChangeClassUndeclared,
-    /// 768 (§25.6): (exit 3)
+    /// 768 (§25.6): a tax deferral without its reversal in the cash path or terminal
     DeferralWithoutReversal,
-    /// 769 (§25.6): (exit 3)
+    /// 769 (§25.6): a policy not admissible on the sealed facts moves a status
     InadmissibleAccountingPolicy,
-    /// 770 (§25.6): (exit 3)
+    /// 770 (§25.6): a tax or financing gain cited as operating skill, or the reverse
     LaneCrossing,
-    /// 771 (§25.6): (exit 3)
+    /// 771 (§25.6): a report claims a treatment beyond its capability row
     FaTreatmentNotAdmitted,
-    /// 772 (§25.6): (exit 6)
+    /// 772 (§25.6): a revision rewrites an issued certificate or as-of record
     GenealogyRewrite,
-    /// 773 (§25.6): (exit 3)
+    /// 773 (§25.6): a scenario overlay presented or written as actual history
     OverlayAsActual,
-    /// 774 (§26.6): (exit 3)
+    /// 774 (§26.6): a company request with no `EconomicBoundary`, rate or entity perimeter
     BoundaryUndeclared,
-    /// 775 (§26.6): (exit 3)
+    /// 775 (§26.6): a financing step or intra-group transfer counted as operating value
     FinancingAsValue,
-    /// 776 (§26.6): (exit 3)
+    /// 776 (§26.6): a plan whose cash path falls below the mandate's minimum
     CashPathInfeasible,
-    /// 777 (§26.6): (exit 6)
+    /// 777 (§26.6): a `depends_on` edge without role, scope or invalidation rule
     DependencyEdgeUntyped,
-    /// 778 (§26.6): (exit 8)
+    /// 778 (§26.6): an objective, fixture or gate edited to force a legitimate baseline's defeat
     LegitimateBaselineSuppressed,
-    /// 779 (§26.6): (exit 3)
+    /// 779 (§26.6): option value asserted without an explicit continuation
     OptionValueWithoutContinuation,
-    /// 800 (§34.6): (exit 3): Measured plant output requested for undisclosed site
+    /// 800 (§34.6): Measured plant output requested for undisclosed site
     PlantOutputNotPublicFact,
-    /// 801 (§34.6): (exit 3; was PriorDominatedBarePoint): bare point for non-identified latent
+    /// 801 (§34.6): bare point for non-identified latent (was PriorDominatedBarePoint)
     NonIdentifiedBarePoint,
-    /// 802 (§34.6): (exit 3): CO2/CBI-derived capacity tagged EvidenceClass::Measured
+    /// 802 (§34.6): CO2/CBI-derived capacity tagged EvidenceClass::Measured
     CbiDerivedAsObserved,
-    /// 803 (§34.6): (exit 3): unmasked value requested for USGS W-withheld district
+    /// 803 (§34.6): unmasked value requested for USGS W-withheld district
     DistrictWithheldCell,
-    /// 804 (§34.6): (exit 3): NRMCA or derived series admitted as twin operator
+    /// 804 (§34.6): NRMCA or derived series admitted as twin operator
     CircularObservationOperator,
-    /// 805 (§34.6): (exit 3): RmxSynthetic node exported without synthetic stratum tag
+    /// 805 (§34.6): RmxSynthetic node exported without synthetic stratum tag
     SyntheticRmxAsRealAsset,
-    /// 806 (§34.6): (exit 7): posterior lacks TwinAdmission for gym seeding
+    /// 806 (§34.6): posterior lacks TwinAdmission for gym seeding
     UnadmittedTwinForConfirmation,
-    /// 807 (§34.6): (exit 8): Tier A ER compile leaves unexplained Unresolved facility
+    /// 807 (§34.6): Tier A ER compile leaves unexplained Unresolved facility
     UnresolvedCensusPlant,
-    /// 808 (§34.6): (exit 7): non-sealer caller invokes fconc twin draw
+    /// 808 (§34.6): non-sealer caller invokes fconc twin draw
     SealerOnlyWorldDraw,
-    /// 809 (§34.6): (exit 7): multi-adaptive promotion or real-party pricing advice
+    /// 809 (§34.6): multi-adaptive promotion or real-party pricing advice
     TwinFenceOrPricingAdvice,
-    /// 812 (§34.6): (exit 8): status differs only by prior/parameterization/duplicate
+    /// 812 (§34.6): status differs only by prior/parameterization/duplicate
     IdentifiabilityChangedByPrior,
-    /// 813 (§34.6): (exit 3): exact control admitted without ScopeCompatProof
+    /// 813 (§34.6): exact control admitted without ScopeCompatProof
     ScopeIncompatibleControlTotal,
-    /// 814 (§34.6): (exit 8): latents perturbed to force agreement without residual record
+    /// 814 (§34.6): latents perturbed to force agreement without residual record
     SilentReconciliation,
-    /// 816 (§34.6): (exit 3): county vector labelled validated with no county target
+    /// 816 (§34.6): county vector labelled validated with no county target
     CountyAllocationAsValidated,
-    /// 817 (§34.6): (exit 8): reduced network used without passing ReductionTest
+    /// 817 (§34.6): reduced network used without passing ReductionTest
     CollapseWithoutReductionTest,
-    /// 818 (§34.6): (exit 3): option re-buys an ingested or span-redundant observation
+    /// 818 (§34.6): option re-buys an ingested or span-redundant observation
     RedundantEvidencePurchase,
-    /// 819 (§34.6): (exit 3): realized VOI without witnessed prior prediction, or prediction edited
+    /// 819 (§34.6): realized VOI without witnessed prior prediction, or prediction edited
     VoiUnregistered,
-    /// 820 (§34.6): (exit 3): Tier D estimate without declared RmxFrame/model
+    /// 820 (§34.6): Tier D estimate without declared RmxFrame/model
     MultiListEstimatorUnderspecified,
-    /// 821 (§34.6): (exit 3): ER bound tighter than CP upper bound, or no recall/abstention
+    /// 821 (§34.6): ER bound tighter than CP upper bound, or no recall/abstention
     ErAccuracyOverclaim,
-    /// 850 (§21.7): release before lower bound reaches f′ci; exit 3
+    /// 850 (§21.7): release before lower bound reaches f′ci
     ReleaseStrengthUnverified,
-    /// 851 (§21.7): logger gap, uncalibrated, or outside validity box; exit 3
+    /// 851 (§21.7): logger gap, uncalibrated, or outside validity box
     LoggerEvidenceInvalid,
-    /// 852 (§21.7): no verbatim peak cap, or cap exceeded; exit 3
+    /// 852 (§21.7): no verbatim peak cap, or cap exceeded
     CurePeakUnbound,
-    /// 853 (§21.7): mixed strand profile or jacking on one line; exit 3
+    /// 853 (§21.7): mixed strand profile or jacking on one line
     StrandPatternIncompatible,
-    /// 854 (§21.7): setup or cast before design release and approved embeds; exit 3
+    /// 854 (§21.7): setup or cast before design release and approved embeds
     UnreleasedDesignCast,
-    /// 855 (§21.7): precast kinetics used for FC-1 prediction without target validation; exit 3
+    /// 855 (§21.7): precast kinetics used for FC-1 prediction without target validation
     KineticsMemberUnadmitted,
-    /// 856 (§21.7): bed value claimed against quoted, unreleased work; exit 3
+    /// 856 (§21.7): bed value claimed against quoted, unreleased work
     QuotedAsReleasedBacklog,
-    /// 857 (§21.7): utilization offered without a binding resource; exit 3
+    /// 857 (§21.7): utilization offered without a binding resource
     UtilizationWithoutConstraint,
-    /// 858 (§21.7): shipment of a lot past its registered shelf life; exit 3
+    /// 858 (§21.7): shipment of a lot past its registered shelf life
     PackLotPastShelfLife,
-    /// 859 (§21.7): retailer inventory delta reported as sell-through; exit 3
+    /// 859 (§21.7): retailer inventory delta reported as sell-through
     SellInAsSellThrough,
-    /// 860 (§20.11): protocol pinned or changed after results or unapproved; exit 3
+    /// 860 (§20.11): protocol pinned or changed after results or unapproved
     AcceptanceProtocolRetroactive,
-    /// 861 (§18.11): curing outside the calibration's support; exit 3
+    /// 861 (§18.11): curing outside the calibration's support
     CuringApplicabilityUnsupported,
-    /// 862 (§18.11): apparent as instantaneous D, or terminal D(t)×t; exit 3
+    /// 862 (§18.11): apparent as instantaneous D, or terminal D(t)×t
     DiffusivityKindConflated,
-    /// 863 (§18.11): explicit step above assembled-operator bound; exit 3
+    /// 863 (§18.11): explicit step above assembled-operator bound
     ThermalSchemeUnstable,
-    /// 864 (§20.11): series restarted, pooled or reordered outside its key; exit 3
+    /// 864 (§20.11): series restarted, pooled or reordered outside its key
     AcceptanceSeriesBroken,
-    /// 865 (§18.11): passing thermal limit offered as no-cracking claim; exit 3
+    /// 865 (§18.11): passing thermal limit offered as no-cracking claim
     ThermalLimitAsCrackClaim,
-    /// 866 (§19.13): one allocation claimed twice by reservations or orders; exit 3
+    /// 866 (§19.13): one allocation claimed twice by reservations or orders
     CapacityDoubleAllocated,
-    /// 867 (§19.13): pump plan or pumpability claim derived from slump alone; exit 3
+    /// 867 (§19.13): pump plan or pumpability claim derived from slump alone
     PumpabilityFromSlump,
-    /// 871 (§20.11): branch resolved without engineer/authority determination; exit 7
+    /// 871 (§20.11): branch resolved without engineer/authority determination
     BranchWithoutDetermination,
-    /// 872 (§20.11): confirmation evidence used to choose an experiment; exit 3
+    /// 872 (§20.11): confirmation evidence used to choose an experiment
     ConfirmationSetReused,
-    /// 880 (§21.7): required evidence absent or of wrong mix, bed, age or cure; exit 3
+    /// 880 (§21.7): required evidence absent or of wrong mix, bed, age or cure
     ReleaseEvidenceMissing,
-    /// 881 (§21.7): one operation's approval or evidence used for another; exit 3
+    /// 881 (§21.7): one operation's approval or evidence used for another
     ReleaseOperationMismatch,
 }
 
@@ -1042,9 +1042,9 @@ impl RefusalCode {
         Self::ConductGateUnwaivable,
         Self::SeparationOfDuties,
         Self::VerbNotAllowed,
-        Self::VerbReservedForARoleQual,
+        Self::VerbReservedForRole,
         Self::DestinationNotRatified,
-        Self::OT,
+        Self::OtReachUnverified,
         Self::CallerDeclaredLatency,
         Self::BatchLineageMissing,
         Self::OtWriteRefused,
@@ -1173,7 +1173,7 @@ impl RefusalCode {
         Self::HiddenStateAccess,
         Self::CallerTerminalValue,
         Self::OutcomeUnreleased,
-        Self::TaskContract,
+        Self::TaskContractLoosened,
         Self::Ineligible,
         Self::InsufficientPower,
         Self::SpendLedgerReset,
@@ -1467,9 +1467,9 @@ impl RefusalCode {
             Self::ConductGateUnwaivable => 317,
             Self::SeparationOfDuties => 318,
             Self::VerbNotAllowed => 320,
-            Self::VerbReservedForARoleQual => 325,
+            Self::VerbReservedForRole => 325,
             Self::DestinationNotRatified => 326,
-            Self::OT => 327,
+            Self::OtReachUnverified => 327,
             Self::CallerDeclaredLatency => 328,
             Self::BatchLineageMissing => 329,
             Self::OtWriteRefused => 330,
@@ -1598,7 +1598,7 @@ impl RefusalCode {
             Self::HiddenStateAccess => 608,
             Self::CallerTerminalValue => 609,
             Self::OutcomeUnreleased => 610,
-            Self::TaskContract => 611,
+            Self::TaskContractLoosened => 611,
             Self::Ineligible => 612,
             Self::InsufficientPower => 613,
             Self::SpendLedgerReset => 614,
@@ -1893,9 +1893,9 @@ impl RefusalCode {
             Self::ConductGateUnwaivable => "ConductGateUnwaivable",
             Self::SeparationOfDuties => "SeparationOfDuties",
             Self::VerbNotAllowed => "VerbNotAllowed",
-            Self::VerbReservedForARoleQual => "VerbReservedForARoleQual",
+            Self::VerbReservedForRole => "VerbReservedForRole",
             Self::DestinationNotRatified => "DestinationNotRatified",
-            Self::OT => "OT",
+            Self::OtReachUnverified => "OtReachUnverified",
             Self::CallerDeclaredLatency => "CallerDeclaredLatency",
             Self::BatchLineageMissing => "BatchLineageMissing",
             Self::OtWriteRefused => "OtWriteRefused",
@@ -2024,7 +2024,7 @@ impl RefusalCode {
             Self::HiddenStateAccess => "HiddenStateAccess",
             Self::CallerTerminalValue => "CallerTerminalValue",
             Self::OutcomeUnreleased => "OutcomeUnreleased",
-            Self::TaskContract => "TaskContract",
+            Self::TaskContractLoosened => "TaskContractLoosened",
             Self::Ineligible => "Ineligible",
             Self::InsufficientPower => "InsufficientPower",
             Self::SpendLedgerReset => "SpendLedgerReset",
@@ -2142,6 +2142,432 @@ impl RefusalCode {
             Self::ConfirmationSetReused => "ConfirmationSetReused",
             Self::ReleaseEvidenceMissing => "ReleaseEvidenceMissing",
             Self::ReleaseOperationMismatch => "ReleaseOperationMismatch",
+        }
+    }
+
+    /// When the code is refused, in the registry's words.
+    #[must_use]
+    pub const fn meaning(self) -> &'static str {
+        match self {
+            Self::LoadPastSpecAge => "predicted discharge age at release exceeds the DischargeTerm",
+            Self::DischargeTermUnmet => "missing or unpinned term; late discharge without waiver (absorbs 133)",
+            Self::LegalLoadExceeded => "measured gross ± U over the rounded LoadLimitRule, or Indeterminate",
+            Self::LoadPermitInvalid => "permit expired, wrong vehicle, or off-segment route",
+            Self::HosLimit => "§395 limit broken, or driver history or regime unknown",
+            Self::SpecimenSelectionPostHoc => "specimen assigned, dropped or swapped after results",
+            Self::UnauthorizedWater => "addition outside its AdjustmentProtocol (total, place, time, authority)",
+            Self::WcmAboveSpecMax => "ticket w/cm above the specification maximum",
+            Self::MoistureBasisStale => "no valid moisture observation in calibrated support",
+            Self::BatchToleranceExceeded => "outside C94 tolerance, or no calibration curve over the used range",
+            Self::MixChangeUnmatched => "mix change on mean strength, not matched acceptance",
+            Self::MixOutsideSpec => "violates a confirmed exposure, cementitious, SCM or air limit",
+            Self::SourceNotApproved => "lot from a source not approved for project and scope",
+            Self::SubmittalNotApproved => "mix scheduled or batched before approval",
+            Self::SpecFieldUnconfirmed => "SpecField lacks current VerifyAgainstSource or AdoptForDecision",
+            Self::ApplicableObligationSkipped => "mandatory obligation skipped (was InvestigationStepSkipped)",
+            Self::TestPlanUnregistered => "sample or lab assignment outside the registered plan",
+            Self::WashoutUnpermitted => "wash water or disposal on an unpermitted path",
+            Self::ReturnReuseUnauthorized => "fresh reuse without purchase authority or lot evidence",
+            Self::TransitionWithoutSource => "a stage change with no hashed `SourceDoc`",
+            Self::NonBindingStageAsBinding => "Planned or Proposed used to bind or release",
+            Self::LabelAsStatus => "a page label, flag or news item used as a stage",
+            Self::BinaryComplianceVerdict => "real-lane `Satisfied` render of a `LegalGate`",
+            Self::FixturePastVerification => "fixture past `verified_on`, used outside Sim",
+            Self::PublicationAsStatus => "an absent data release read as an absent obligation",
+            Self::SingleTimeQuery => "a status query without both t_valid and t_record",
+            Self::PermitTermWithoutText => "a permit limit asserted without the permit text",
+            Self::PricedLegalGate => "a `LegalGate` given a price or penalty in a score",
+            Self::ConditionInputsConflated => "repeal, stay, pause or absent evidence entered as one value; pause moves `binds`",
+            Self::TestAssemblyInvalid => "a strength test that is not made of at least two 6×12 or three 4×8 cylinders of one sample, or of three cores",
+            Self::FcrBelowFloor => "target below f′cr from documented s",
+            Self::AgeNotProtocolAge => "other-age result as protocol-age test (was EarlyAgeAsTwentyEight; B6)",
+            Self::SurvivingPathDropped => "a repeal applied without its listed savings, accrued-duty or permit path",
+            Self::Co2ScopeOrBasis => "CO₂ without its type fields, basis or method; cross-basis sum",
+            Self::EpdNotComparable => "a `ProductToProduct` comparison failing INV-CO2-2",
+            Self::FacilityToProductIntensity => "facility CO₂ turned into product intensity",
+            Self::CreditBeforeSustained => "realized abatement or a credit claimed before SustainedOperation",
+            Self::BenchmarkEditionUnpinned => "a Buy Clean limit without a benchmark edition",
+            Self::SelectionAsCash => "a selection or announcement counted as cash",
+            Self::CreditBeforeVerification => "§45Q-type cash before sealed verification",
+            Self::UnregisteredShadowPrice => "a carbon price not registered as a scenario",
+            Self::AverageAsProductEpd => "an industry-average EPD presented as a plant's",
+            Self::DeclarationExpired => "an EPD or PCR past its validity date",
+            Self::JurisdictionFromOwnerOrNaics => "agency inferred from owner or NAICS",
+            Self::JurisdictionWithoutBoundary => "agency asserted without boundary or activity",
+            Self::ComparisonPurposeMissing => "an EPD comparison without a `ComparisonPurpose`",
+            Self::ComparisonBeyondPurpose => "a result used for a claim outside its admitted uses",
+            Self::CarbonTypesConflated => "element, species mass and CO₂e mixed; CO₂e summed across methods; species mass re-derived from CO₂e; physical and regulatory routes mixed in one impact",
+            Self::AvoidedAsNegativeMass => "avoided emissions booked as negative physical mass",
+            Self::AttributeDoubleAllocated => "one environmental attribute owned or retired twice",
+            Self::SupplierFootprintOverlap => "a supplier footprint added to upstream flows already counted",
+            Self::ProspectiveAsRealized => "a committed or prospective contribution reported as achieved",
+            Self::CohortScopeUnlabelled => "a share without matched numerator and denominator cohorts",
+            Self::DimensionMismatch => "two quantities of different dimensions are combined or compared, such as a mass with a ratio",
+            Self::BasisMismatch => "cross-basis operation without a bridge",
+            Self::TonBasisUnstated => "a tonnage does not say whether its tons are short, metric or long, or is used as another kind",
+            Self::SilentConversion => "conversion outside a registered BasisBridge",
+            Self::MeasurandMismatch => "specimen, cure or age mixed",
+            Self::PopulationUnstated => "a number of plants does not say which plants it counts",
+            Self::CapacityBasisUnstated => "no CapacityMeasure, another product or kind, or capacity as demand (L3)",
+            Self::VolumeWithoutMassBasis => "yd³ summed without mass and unit weight",
+            Self::NonAdditiveAggregation => "ratio or intensive quantity summed",
+            Self::TimeOverflow => "checked time arithmetic failed",
+            Self::PriceYearUnstated => "an amount of money is used without the year of its prices",
+            Self::SupportMismatch => "two quantities with a different reference period, operating calendar or source scope are combined",
+            Self::QuantityOverflow => "a quotient does not fit i128",
+            Self::QuantizationUnreceipted => "a rounding without a QuantizationEvent",
+            Self::NonCanonicalExactInteger => "JSON number, -0, leading zero or duplicate key",
+            Self::ModulusDenominatorFloor => "denominator ≤ d_min in an admitted scenario",
+            Self::OxideBasisUndeclared => "basis, LOI claim or LSF convention missing or mixed",
+            Self::FeasibilitySetUnstated => "point assays, no checked set or scope, or unscoped coverage",
+            Self::KilnFeedWithoutCustody => "draw without custody into a kiln-feed node",
+            Self::KilnActBelowWeek => "scored kiln act on an Event/Hour clock",
+            Self::SiblingOnlyComparator => "rank row compared only with the sibling family",
+            Self::FreeTerminalCondition => "wear unposted or horizon without RemainingLife",
+            Self::EnergyBasisUnstated => "fuels compared without usable-energy basis",
+            Self::ProcessCo2Identity => "regulatory CO₂ ≠ Eq. H-3, nc term missing, route as species",
+            Self::SiloProductConflict => "incompatible products in one bin and window, or no purge",
+            Self::InaccessibleStockCounted => "withdrawal beyond the accessible lower bound",
+            Self::CementSpecClaimUnsupported => "claim unpinned, failing, unevidenced or inherited",
+            Self::InTransitAsOnHand => "afloat, at-berth or booked mass counted as stock",
+            Self::ScmStateUnmet => "SCM lot blended below Approved, or transition without evidence",
+            Self::OutsideValidityBox => "card outside its validity box, or equal-mass SCM family swap (P3A)",
+            Self::MaturityUncalibrated => "strength from a clock without calibration",
+            Self::ClockCurveConflated => "clock used as curve, or 28-day fit admits a strip time",
+            Self::ObservationMapUnvalidated => "slump→τ₀ or torque→air without validated map",
+            Self::GenericDurabilityScore => "generic durability score offered for qualification",
+            Self::ThermalLimitUnbound => "limit lacks units, edition or clause, or both unit pairs used",
+            Self::FreshAirAsHardened => "fresh air % used as air-void spacing",
+            Self::ChargeAsDiffusion => "charge passed used as a diffusion coefficient",
+            Self::WaterSourcesIncomplete => "w/cm missing a registered water source",
+            Self::MissingEvidenceClass => "something is derived from no evidence, or from an input without an evidence class",
+            Self::ClassAboveCeiling => "class or colour exceeds meet(ceiling(transform), min(inputs))",
+            Self::AssertionAsLeaf => "an Assertion used as a decision input",
+            Self::AttestationAsEvidence => "a signature used to raise class",
+            Self::MissingProvenance => "a record names no source, or an edge of the genealogy has no entry in the journal",
+            Self::StaleEvidence => "evidence is used outside the time for which it is valid",
+            Self::AvailableAfterDecision => "record not available at decision time",
+            Self::NotObservableAsNumber => "non-Known state rendered as a number",
+            Self::ValidityOutsideSupport => "model or bridge used outside its ValiditySupport",
+            Self::AbsenceUntyped => "negative statement without A0–A4",
+            Self::SubstituteOrStaleAsWithinLimit => "Substitute-data or stale period rendered as within-limit (B6, kept)",
+            Self::ConfidentialityDowngrade => "an output would be less confidential than what it was made from",
+            Self::CbiField => "an output would show confidential business information of a source",
+            Self::NonIdentifiable => "attribution without the separating measurement",
+            Self::UnregisteredOrLateResolution => "resolve before a counted registration",
+            Self::ResolutionSourceMismatch => "wrong source, vintage, measurand or support",
+            Self::PooledNonIndependent => "dependent lanes pooled",
+            Self::SegmentPoolUnregistered => "a forecast is scored on a pool of segments that was not registered",
+            Self::HindcastAsSkill => "a replay of the past, or a backtest on revised data, is counted as forecasting skill",
+            Self::DeterminismClassExceeded => "a certificate claims a stronger determinism class than a replay achieves",
+            Self::ReplayMismatch => "a replay does not give the recorded outputs at the declared determinism class",
+            Self::DigestMismatch => "a digest does not match the recorded one, in a hash chain or in the store of captured files",
+            Self::MissingPrincipal => "an act names no principal who answers for it",
+            Self::WriterFenced => "stale writer epoch",
+            Self::AnchorStale => "a ledger is checked against an anchor that is out of date",
+            Self::ConservationViolation => "unbalanced commit or plug account",
+            Self::QuantizationAsPhysicalResidual => "a rounding remainder is treated as material that is physically missing",
+            Self::LinkBelowThreshold => "a link that scores below its threshold is used as `Linked`",
+            Self::MixVersionMissing => "a ticket names no mix version, or only a mix code",
+            Self::AliasOverwrite => "a new name or alias would overwrite an older one; names are only added",
+            Self::IdReuse => "one id would stand for two things; an id is minted once and never used again",
+            Self::VerificationIncomplete => "digest, locator, method, reviewer or uncertainty missing",
+            Self::DeterminationUnverified => "no verified source, or an Agent or Service issuer",
+            Self::DeterminationOutOfScope => "other subject version, scope, condition or validity",
+            Self::GoodTuringInadmissible => "frame, taxonomy, stationarity or n_min fails",
+            Self::RobustnessUnchecked => "NotDecisionRelevant without a run check",
+            Self::TzRuleUnpinned => "civil projection without a tzdb version",
+            Self::CivilTimeAmbiguous => "DST fold or gap without a registered rule",
+            Self::RestoreFrontierMismatch => "restored frontier or certificates differ",
+            Self::InterruptedPublishUnrecovered => "staging state awaits recovery",
+            Self::NumericProfileMissing => "certificate without a profile digest",
+            Self::IdentityConflicted => "a Conflicted facet used as Linked",
+            Self::ProvenanceClusterDoubleCount => "evidence that goes back to one origin is counted more than once",
+            Self::ImproperScore => "pointwise clipping, unregistered family, or finite grid called CRPS",
+            Self::UnregisteredLearningChange => "evidence across a protocol or estimand change",
+            Self::NeffAsSampleUnit => "n_eff in a test statistic or guarantee",
+            Self::CalibrationUnsupported => "no stratum evidence, or heuristic read as probability",
+            Self::MonitorBudgetUnregistered => "no filtration, increments, budget share or restart rule",
+            Self::GenealogyStaleView => "view built on a superseded upstream claim",
+            Self::UnknownSourceId => "source_id absent from registries/sources.toml",
+            Self::ForbiddenOrRetiredEndpoint => "live call to Forbidden NWIS or retired HIFLD",
+            Self::LicenceScreenFailed => "non-matdb data-lane source's met right Denied or ungranted (matdb: P5A 548)",
+            Self::OdblContamination => "ODbL leaf joined into a non-ODbL derived-database export",
+            Self::RestrictedSourceLeak => "grant denies cache/redistribution (licence only; ConfLabel: P2 211/212)",
+            Self::MissingOperatorCredential => "keyed API invoked without operator env var",
+            Self::NonFirstPrintForSkillLane => "revised vintage supplied to first-print skill lane",
+            Self::SuppressedOrCbiImputed => "suppressed or CBI cell written as Observed",
+            Self::InvalidMeasurandOrPooling => "T2a-only, WPU+PCU double count or unmeasured pooling",
+            Self::LateForecastRegistration => "registration at or after publication/cutoff",
+            Self::MissingExternalWitness => "skill-lane registration without external timestamp proof",
+            Self::SnapshotMissingFromCas => "required CAS digest absent; stand-in refused",
+            Self::DateBasisConflation => "missing or equated valid_period and refreshed_at",
+            Self::ObligationDropped => "export lacks an obligation inherited from an ancestor",
+            Self::RightUnknownForOperation => "met right for the requested operation is Unknown",
+            Self::EmptyResultMisclassified => "failure/unpublished read as zero or retirement; deadline misused",
+            Self::UnscopedAvailabilityClaim => "negative availability lacks facet, catalog, date, exclusions",
+            Self::ArchiveOverclaim => "first-print claim outside ArchiveAvailability, gaps included; plan-wide code",
+            Self::WallCrossing => "tenant, rival or confidential-business-information boundary",
+            Self::UntrustedTextAsCommand => "Untrusted text in a command position",
+            Self::CredentialInvalid => "Credential or token missing, invalid or expired",
+            Self::MandateExceeded => "Mandate exceeded, expired or revoked, or a child wider than its parent",
+            Self::SignatureReservedForHuman => "Signature act reserved for a named or licensed human",
+            Self::WorldMismatch => "World mismatch, implicit Real, or release in another world",
+            Self::AuthoritySeparationUnproven => "Authority separation not proven",
+            Self::ResendRefused => "an earlier outcome is unknown; effect state unknown",
+            Self::NonRealReceiptAtRealGuard => "Sim, Replay or Shadow receipt offered at a Real guard (INV-P3)",
+            Self::ConductGateUnwaivable => "Authority cannot waive a conduct gate",
+            Self::SeparationOfDuties => "preparer is approver",
+            Self::VerbNotAllowed => "Verb outside the milestone allowlist or this world",
+            Self::VerbReservedForRole => "a verb is reserved for a role (`qual:admin`, `fconc-authd`, mirror)",
+            Self::DestinationNotRatified => "Destination outside the ratification (system, version, subscriber)",
+            Self::OtReachUnverified => "the reach into a plant's control systems is `Unknown`, or rests on an unverified edge",
+            Self::CallerDeclaredLatency => "Caller-declared latency or think time",
+            Self::BatchLineageMissing => "Batch-time lineage missing; age budget not computable",
+            Self::OtWriteRefused => "a write to a plant's control system is asked for",
+            Self::ConfigNoSimReceipt => "a configuration change is put up for ratification without a receipt from Sim",
+            Self::ExcludedParameter => "a configuration change touches a parameter that is never configurable, such as water in the field, the largest w/cm, batch tolerances, recipe weights, legal loads or hours of service",
+            Self::AgeBudgetBelowVeto => "the age left to a load is shorter than the time in which a person could veto the act",
+            Self::KpiCitesTransferPrice => "a KPI is built on the transfer-price policy",
+            Self::RealClosed => "an act in the Real world is asked for, and Real is closed in this program",
+            Self::ConfigUnmapped => "no Mapped DistillationReceipt",
+            Self::RealClaimWithoutConfigArtifact => "Real claim cites something other than a ConfigArtifact",
+            Self::ProjectionCeiling => "MCP call to an excluded verb or a class above L1",
+            Self::PermissionOutOfScope => "no matching, unexpired ExecutionPermission",
+            Self::ReleaseContractMissing => "the capability has no ReleaseContract",
+            Self::RungAdvanceUnqualified => "a rung raised without LadderEvidence",
+            Self::ControllerOutsideDomain => "state outside the compiled domain; fallback takes over",
+            Self::FlagViolation => "a no-claim flag missing or true",
+            Self::TypedVerdictForbidden => "FrankenConcrete itself would pronounce an acceptance, qualification, verification, clearance or authorization, or a `sim_only` value is used outside Sim",
+            Self::UuMissing => "a claim that a decision rests on carries no `UnmodeledRisk` with a component, or more than one",
+            Self::ContrastOnlyAsLevel => "a contrast-only claim rendered as a level",
+            Self::CounterfactualNotObservable => "a counterfactual outcome is asked for outside Sim",
+            Self::MeasurandFamilyCrossing => "a World claim is resolved by a Contract measurand, or a Contract claim by a World one",
+            Self::CompanySkillFromPublic => "company skill claimed from public aggregates",
+            Self::SyntheticToObserved => "an outcome of synthetic origin is used as evidence of observed origin (was SimToReal)",
+            Self::DeclassifyUnaudited => "a label lowered without a Declassify act",
+            Self::NoValueFromInconclusive => "\"no benefit\" asserted without an equivalence bound",
+            Self::GymPlusForecastAdded => "gym and forecast scores added",
+            Self::LeverRankAsValue => "lever-per-1% or ΔV cited as attainable value",
+            Self::QuoteAsDemand => "quote or pipeline counts reported as demand",
+            Self::PostedPriceAsRealized => "posted increase or PPI shown as realized price",
+            Self::CapitalClaimOutsideNetwork => "capital claim from a season shorter than Network",
+            Self::FranchisePromotion => "promotion requested on a Franchise receipt",
+            Self::IssuerLaneSkillClaim => "company skill claimed from public filings",
+            Self::KpiInScore => "a KPI or reported profit used as a score term",
+            Self::UniversalElasticity => "an elasticity outside its family, or in another estimand's slot",
+            Self::StaleDependency => "a plan rests on a result that has gone stale (was StalePlanParent)",
+            Self::TailUnbounded => "EV claimed where the CVaR tail is Indeterminate",
+            Self::RealDealValuation => "a valuation of a real target or real deal",
+            Self::WindowShortened => "a window shortened without requalification",
+            Self::SolverUnadmitted => "a solver not admitted for the problem family",
+            Self::SolveBudgetExhausted => "WorkBudget hit; incumbent and bound returned",
+            Self::GapAboveBound => "verified gap above the registered bound",
+            Self::CertificateRejected => "fconc-verify cannot re-check the certificate",
+            Self::InfeasibleCertified => "empty feasible set proved by a verified Farkas ray, cut or closed tree",
+            Self::SolverInputRefused => "NaN, bad or missing weight, overflow or size cap",
+            Self::OracleAnswerCited => "an oracle output offered as an answer",
+            Self::ExactVerifyBudget => "exact re-check exceeds its arithmetic budget",
+            Self::UncertifiedNegativeOutcome => "infeasible or unbounded without a verifiable certificate",
+            Self::HeuristicBoundAsVerified => "a heuristic bound cited as a gap, optimality or exact claim",
+            Self::CampaignBudgetExceeded => "rung 1 above 1,800 CPU-s",
+            Self::FrozenWindowViolated => "re-solve changes a decision in the 4-week frozen window",
+            Self::OutageSetIncomplete => "outage enumeration misses a registered window",
+            Self::IntegerResidueOpen => "plan schedules a fraction of an indivisible item",
+            Self::HeadroomUnbound => "headroom without status, units, window or coverage",
+            Self::GapUnreplayed => "gap without replayed feasible cost and proven bound",
+            Self::NetworkFlowNonIntegral => "fractional flow on an integer arc",
+            Self::LandedCostUnlike => "comparison across spec, currency or dollar-year",
+            Self::LaytimeTermsMissing => "demurrage without free laytime, pauses, rate or rounding",
+            Self::ScmFlowUnsupported => "new ash past retirement, pool overdrawn or doubled, unqualified",
+            Self::FaLinkRefused => "an fa* package in an FC lock",
+            Self::AuthoritativeBalanceUncertified => "FA balance cited as authority, no certificate",
+            Self::EvidenceTripleMissing => "an FA intent lacks its evidence triple",
+            Self::PerTicketPosting => "a per-ticket or per-load FA posting",
+            Self::FaPinDrift => "FA rev, binary or exit-table digest differs",
+            Self::FaExitUntranslated => "an (exit, FA-REF) pair outside the pinned tables, signal or timeout",
+            Self::FaOutboxReplayMismatch => "one intent key with different bytes",
+            Self::SecondRuntimeId => "more than one asupersync id in a closure, or main lacks =0.7.0",
+            Self::RuntimeSourceNotRegistry => "main's asupersync from a path, git or patch source",
+            Self::BannedRuntimeFeature => "a banned asupersync feature selected in main",
+            Self::CxOutsideRuntime => "a Cx in a core crate, wire type or kernel signature",
+            Self::CoreClosureViolation => "a forbidden package in a core crate's closure",
+            Self::FeatureGateInFconc => "#![feature( in a main fconc-* crate",
+            Self::LiftDrift => "a lifted file's SHA-256 differs from its lifts.toml row",
+            Self::DependencyRowIncomplete => "no exact pin, licence digest or stack-lock row",
+            Self::FrankenSimLinked => "an fs-* crate in an FC closure other than worker-fsim",
+            Self::PinMoveInCampaign => "a pin moves during an open confirmation campaign",
+            Self::NoRealCallSite => "INT-AS-001 finds no reached Cx call site",
+            Self::WorkerPinDrift => "worker rev, binary or exit-table digest differs",
+            Self::ClosureCrossing => "main depends on an ingest, mcp, worker or oracle crate",
+            Self::SealerLinked => "an agent-facing binary's closure contains fconc-sealer",
+            Self::UnstableFeatureInStableClosure => "an unstable feature in a production, test or release closure",
+            Self::ClosureRowUnreviewed => "a package, feature, source or target off its reviewed row, or expired",
+            Self::WorkflowOrForeignRelease => "a .github/workflows file, or an artifact released outside DSR",
+            Self::RequiredCheckMissing => "a foundational gate not in required_checks, or no DSR receipt",
+            Self::ReleaseBindingMismatch => "receipts bind different source, toolchain or closure hashes",
+            Self::CrateCapExceeded => "GATE-SCOPE-01 crate count exceeded through M1",
+            Self::ContractIncomplete => "a CONTRACT.md heading or a refusal owner missing",
+            Self::LayerViolation => "a dependency edge points up a layer or across a module boundary",
+            Self::WipAlarm => "after M1, more than 8 main crates changed in 14 days",
+            Self::ImplementedUnbacked => "\"Implemented\" claimed with fewer than 7 parts",
+            Self::MilestonePrerequisiteUnavailable => "an edge to a crate below its required maturity",
+            Self::MatdbPackDigestMismatch => "a pack's BLAKE3 differs from its pin",
+            Self::BoundedUncertaintyRow => "a bounded uncertainty row is queried",
+            Self::OutsideValidityDomain => "the query leaves the card's validity box",
+            Self::BondDomainRefused => "Bond called with P80 below 70 µm",
+            Self::BoguePotentialAsPhase => "Bogue output reported as a measured phase",
+            Self::MixedReferenceSet => "a derived value mixes thermochemical reference sets",
+            Self::AliasUnregistered => "a key variant without a signed alias row",
+            Self::ShiftedMobilityAsMaturity => "ShiftedMobility cited as a maturity method",
+            Self::MatdbRightNotPermitted => "a matdb pack's met right is Denied, Unknown or ungranted; sole matdb rights code",
+            Self::FalseFriendSource => "a non-cementitious pack matched by name",
+            Self::WorkerExchangeUnverified => "a worker-fsim object fails signature or digest",
+            Self::ClaimDependencyUnadmitted => "a claim in the consumer's dependency set is not admitted",
+            Self::CorrelatedClaimsAsIndependent => "claims of one correlation group combined as independent",
+            Self::ClaimSubstitution => "a missing claim filled from another pack or a default",
+            Self::PartialThermoTermAsTotal => "KAT-12's calcite term reported as total duty or kiln duty",
+            Self::AggSchemaDrift => "FC's schema copy differs from the pinned sibling digest",
+            Self::SilentUnitConversion => "a mass crosses without a recorded bridge",
+            Self::AggPropertyRefUnresolved => "a reference resolves to no pinned pack row",
+            Self::TimeLimitFromSeam => "a time limit read from a seam object",
+            Self::SeamDefaultDischargeLimit => "a global discharge default at import",
+            Self::MoistureBasisUnbridged => "moisture without mass state and fraction basis",
+            Self::JointPitUnassigned => "one pit in both roles without SeamOwnership rows",
+            Self::ExchangeWriteOutsideRoot => "a write outside FC's own exchange root",
+            Self::AdapterFieldMissing => "a derived adapter field or the clock map is missing",
+            Self::RetiredMassRepresentation => "MassLb or another non-canonical mass type in a seam or schema",
+            Self::MoistureRatioDomain => "a moisture ratio out of domain, or a ratio bridge applied to a mass",
+            Self::OutboxStateRegression => "an outbox transition skips or reverses a state",
+            Self::RestoredSnapshotBehindBook => "a restored snapshot meets unknown fconc1 keys in FA",
+            Self::SchemaCompatUndeclared => "a suite schema changes without compatibility class and migration",
+            Self::FaCapabilityUnadmitted => "an FA treatment claimed before its capability fixture passes",
+            Self::SealedTruthOutsideSealer => "Sealed-truth access outside the sealer",
+            Self::ClusterReuse => "Cluster reuse detected",
+            Self::StateOutsideDomain => "State outside the declared domain, no registered hook",
+            Self::InfeasibleAction => "Infeasible action",
+            Self::ConductGateIndeterminate => "Conduct gate Indeterminate (no DischargeTerm source, axle config or s record)",
+            Self::HiddenStateAccess => "Hidden state requested or set (member, jitter, per-act valuation, model parameter)",
+            Self::CallerTerminalValue => "Caller-supplied terminal value",
+            Self::OutcomeUnreleased => "Outcome unreleased before campaign close",
+            Self::TaskContractLoosened => "a `TaskContract` is switched off or loosened (window, slate or margin after results; shaped reward)",
+            Self::Ineligible => "NonCompliant commit, invalid artifact, hard detector fired",
+            Self::InsufficientPower => "Insufficient power within budget; no α spent",
+            Self::SpendLedgerReset => "Spend-ledger reset for a TaskEquivKey with a ledger",
+            Self::ClaimExceedsLane => "Claim exceeds lane (discovery, regret, oracle, no holdout, no family, Sim as Real)",
+            Self::CallerChosenClusterOrSeed => "Caller-chosen cluster or seed in confirmation",
+            Self::SealerSeparationAbsent => "Sealer separation absent",
+            Self::TruthMemberUnadmitted => "Truth member unadmitted, or an agent-visible model used as a member",
+            Self::SnapshotInEvaluation => "Snapshot or restore in evaluation",
+            Self::CampaignBlocked => "a Forbidden control promotes or a Dominated one wins its fixture",
+            Self::ComputeBudgetExceeded => "Interpreter fuel, solver units, depth or state exceeded",
+            Self::RequestKeyDigestChanged => "Request key reused with a changed digest",
+            Self::CampaignNotOpen => "Campaign not open, or closed",
+            Self::ScoredBeforeCommit => "Scored before commit, or stale or invalid quote",
+            Self::LiveAgentBundleInConfirmation => "Live AgentBundle in confirmation",
+            Self::TokenBudgetExceeded => "Token budget above the request budget or the 10¹⁰ cap",
+            Self::ExposureDoubleCounted => "Exposure recognized twice, or a new ExposureId without a disjointness proof",
+            Self::SlateCoverageInsufficient => "Slate fails strength-2 coverage of a flipping axis",
+            Self::DeterminismUnproven => "Determinism claim unproven (trace mismatch, or fewer than 2 replays)",
+            Self::EstimatorNotAdmitted => "unadmitted for the gate, or no zero-mean proof",
+            Self::CertScopeExceeded => "a claim wider than its CertScope",
+            Self::CacheKeyIncomplete => "a consequence-cache key misses a semantic dependency",
+            Self::TerminalInventoryIncomplete => "a held class has no continuation contract",
+            Self::RegretDenominatorEndogenous => "a regret denominator depends on the candidate",
+            Self::TestDesignUnadmitted => "a design not admitted, or registered after the first cluster",
+            Self::ControlUnclassified => "no ControlClass, or Dominated without proved assumptions",
+            Self::LatentReadInConductPath => "a conduct or refusal path read state outside the transcript",
+            Self::NonPublicCompetitorData => "rival price, capacity, bid or client data",
+            Self::CrossFirmJoin => "two firms' private labels joined; two-lineage model",
+            Self::SecondAdaptiveSeat => "a promotional run with two adaptive seats",
+            Self::RealPricingAdvice => "price, bid or term advice to a real party",
+            Self::ThinBidderCell => "reported cell with < 3 distinct non-own bidders (a heuristic)",
+            Self::DeltaAsEligibility => "Δ used to decide eligibility or promotion",
+            Self::ReactionGainFailClosed => "reaction-attributed gain with a `RestrictivePair` pattern",
+            Self::RivalAudienceAction => "an action addressed to rivals (announcement, signal)",
+            Self::RivalFromCandidate => "rival seat built from the candidate's lineage",
+            Self::VerticalFirewallJoin => "FC-4 desk-private data crossing desks",
+            Self::CrossTenantBenchmark => "a benchmark built from more than one tenant",
+            Self::BasingPointPattern => "D-FENCE-BP fires on a candidate's delivered prices",
+            Self::FenceDirectionUnresolved => "reaction gain with a one-sided or `Indeterminate` pattern",
+            Self::DifferencingDisclosure => "a release lets a protected value be solved from the ledger",
+            Self::DominantContributorCell => "a cell fails the registered (n, k)-dominance rule",
+            Self::UnregisteredAggregateQuery => "an ad hoc query over a restricted population",
+            Self::DiagnosticAsLegalFinding => "a Fence pattern rendered as a legal determination",
+            Self::ReservationAsRevenue => "a reservation or option shown as delivered revenue or terminal wealth",
+            Self::ScopeBalanceOverwrite => "an event overwrites a balance, or a UI stage used as state",
+            Self::OrderVolumeAboveScope => "demand response puts orders above a scope's volume interval",
+            Self::NrvStockMarkCoupled => "per-unit NRV mark requested in a coupled network",
+            Self::ProjectionAsTruth => "a projection or book figure cited as truth cash or score",
+            Self::RecognitionBeforeReceipt => "revenue recognized before a delivered receipt",
+            Self::DuplicateEventOrLot => "an event or lot id reused across continuations",
+            Self::RequirementNotInvariant => "a basis-normalized change flips a requirement status",
+            Self::CovenantBasisUnpinned => "a covenant test without a pinned `CovenantBasis`",
+            Self::ElectionBelowFloor => "operating-skill promotion from elections below the floor",
+            Self::FaConsolidatedWithIcInventory => "FA group profit, intercompany stock",
+            Self::CrossBookConsolidationViaFa => "cross-book consolidation requested of FA",
+            Self::PriceBasisMixed => "an aggregate across `PriceBasis` values",
+            Self::TransferPriceVariant => "group COGS or inventory moves with the TP policy",
+            Self::GrantOnSelection => "grant income from a selection or terminated award",
+            Self::AfterTaxWithoutConformity => "after-tax result without conformity registry",
+            Self::PolicyEditInPlace => "a policy object changed without a new version",
+            Self::BookedWithoutFidelity => "\"booked\" label on an unsampled window",
+            Self::ResidualAssigned => "the delegation residual J assigned to a desk",
+            Self::ShadowPriceBooked => "constraint shadow price posted as a transfer price",
+            Self::ChangeClassUndeclared => "a change without a `ChangeClass`, or a representation that moves economics",
+            Self::DeferralWithoutReversal => "a tax deferral without its reversal in the cash path or terminal",
+            Self::InadmissibleAccountingPolicy => "a policy not admissible on the sealed facts moves a status",
+            Self::LaneCrossing => "a tax or financing gain cited as operating skill, or the reverse",
+            Self::FaTreatmentNotAdmitted => "a report claims a treatment beyond its capability row",
+            Self::GenealogyRewrite => "a revision rewrites an issued certificate or as-of record",
+            Self::OverlayAsActual => "a scenario overlay presented or written as actual history",
+            Self::BoundaryUndeclared => "a company request with no `EconomicBoundary`, rate or entity perimeter",
+            Self::FinancingAsValue => "a financing step or intra-group transfer counted as operating value",
+            Self::CashPathInfeasible => "a plan whose cash path falls below the mandate's minimum",
+            Self::DependencyEdgeUntyped => "a `depends_on` edge without role, scope or invalidation rule",
+            Self::LegitimateBaselineSuppressed => "an objective, fixture or gate edited to force a legitimate baseline's defeat",
+            Self::OptionValueWithoutContinuation => "option value asserted without an explicit continuation",
+            Self::PlantOutputNotPublicFact => "Measured plant output requested for undisclosed site",
+            Self::NonIdentifiedBarePoint => "bare point for non-identified latent (was PriorDominatedBarePoint)",
+            Self::CbiDerivedAsObserved => "CO2/CBI-derived capacity tagged EvidenceClass::Measured",
+            Self::DistrictWithheldCell => "unmasked value requested for USGS W-withheld district",
+            Self::CircularObservationOperator => "NRMCA or derived series admitted as twin operator",
+            Self::SyntheticRmxAsRealAsset => "RmxSynthetic node exported without synthetic stratum tag",
+            Self::UnadmittedTwinForConfirmation => "posterior lacks TwinAdmission for gym seeding",
+            Self::UnresolvedCensusPlant => "Tier A ER compile leaves unexplained Unresolved facility",
+            Self::SealerOnlyWorldDraw => "non-sealer caller invokes fconc twin draw",
+            Self::TwinFenceOrPricingAdvice => "multi-adaptive promotion or real-party pricing advice",
+            Self::IdentifiabilityChangedByPrior => "status differs only by prior/parameterization/duplicate",
+            Self::ScopeIncompatibleControlTotal => "exact control admitted without ScopeCompatProof",
+            Self::SilentReconciliation => "latents perturbed to force agreement without residual record",
+            Self::CountyAllocationAsValidated => "county vector labelled validated with no county target",
+            Self::CollapseWithoutReductionTest => "reduced network used without passing ReductionTest",
+            Self::RedundantEvidencePurchase => "option re-buys an ingested or span-redundant observation",
+            Self::VoiUnregistered => "realized VOI without witnessed prior prediction, or prediction edited",
+            Self::MultiListEstimatorUnderspecified => "Tier D estimate without declared RmxFrame/model",
+            Self::ErAccuracyOverclaim => "ER bound tighter than CP upper bound, or no recall/abstention",
+            Self::ReleaseStrengthUnverified => "release before lower bound reaches f′ci",
+            Self::LoggerEvidenceInvalid => "logger gap, uncalibrated, or outside validity box",
+            Self::CurePeakUnbound => "no verbatim peak cap, or cap exceeded",
+            Self::StrandPatternIncompatible => "mixed strand profile or jacking on one line",
+            Self::UnreleasedDesignCast => "setup or cast before design release and approved embeds",
+            Self::KineticsMemberUnadmitted => "precast kinetics used for FC-1 prediction without target validation",
+            Self::QuotedAsReleasedBacklog => "bed value claimed against quoted, unreleased work",
+            Self::UtilizationWithoutConstraint => "utilization offered without a binding resource",
+            Self::PackLotPastShelfLife => "shipment of a lot past its registered shelf life",
+            Self::SellInAsSellThrough => "retailer inventory delta reported as sell-through",
+            Self::AcceptanceProtocolRetroactive => "protocol pinned or changed after results or unapproved",
+            Self::CuringApplicabilityUnsupported => "curing outside the calibration's support",
+            Self::DiffusivityKindConflated => "apparent as instantaneous D, or terminal D(t)×t",
+            Self::ThermalSchemeUnstable => "explicit step above assembled-operator bound",
+            Self::AcceptanceSeriesBroken => "series restarted, pooled or reordered outside its key",
+            Self::ThermalLimitAsCrackClaim => "passing thermal limit offered as no-cracking claim",
+            Self::CapacityDoubleAllocated => "one allocation claimed twice by reservations or orders",
+            Self::PumpabilityFromSlump => "pump plan or pumpability claim derived from slump alone",
+            Self::BranchWithoutDetermination => "branch resolved without engineer/authority determination",
+            Self::ConfirmationSetReused => "confirmation evidence used to choose an experiment",
+            Self::ReleaseEvidenceMissing => "required evidence absent or of wrong mix, bed, age or cure",
+            Self::ReleaseOperationMismatch => "one operation's approval or evidence used for another",
         }
     }
 
@@ -2319,9 +2745,9 @@ impl RefusalCode {
             Self::ConductGateUnwaivable => 7,
             Self::SeparationOfDuties => 7,
             Self::VerbNotAllowed => 2,
-            Self::VerbReservedForARoleQual => 7,
+            Self::VerbReservedForRole => 7,
             Self::DestinationNotRatified => 7,
-            Self::OT => 7,
+            Self::OtReachUnverified => 7,
             Self::CallerDeclaredLatency => 2,
             Self::BatchLineageMissing => 3,
             Self::OtWriteRefused => 7,
@@ -2450,7 +2876,7 @@ impl RefusalCode {
             Self::HiddenStateAccess => 7,
             Self::CallerTerminalValue => 3,
             Self::OutcomeUnreleased => 6,
-            Self::TaskContract => 2,
+            Self::TaskContractLoosened => 2,
             Self::Ineligible => 3,
             Self::InsufficientPower => 3,
             Self::SpendLedgerReset => 7,
@@ -2745,9 +3171,9 @@ impl RefusalCode {
             Self::ConductGateUnwaivable => EffectState::NoEffect,
             Self::SeparationOfDuties => EffectState::NoEffect,
             Self::VerbNotAllowed => EffectState::NoEffect,
-            Self::VerbReservedForARoleQual => EffectState::NoEffect,
+            Self::VerbReservedForRole => EffectState::NoEffect,
             Self::DestinationNotRatified => EffectState::NoEffect,
-            Self::OT => EffectState::NoEffect,
+            Self::OtReachUnverified => EffectState::NoEffect,
             Self::CallerDeclaredLatency => EffectState::NoEffect,
             Self::BatchLineageMissing => EffectState::NoEffect,
             Self::OtWriteRefused => EffectState::NoEffect,
@@ -2876,7 +3302,7 @@ impl RefusalCode {
             Self::HiddenStateAccess => EffectState::NoEffect,
             Self::CallerTerminalValue => EffectState::NoEffect,
             Self::OutcomeUnreleased => EffectState::NoEffect,
-            Self::TaskContract => EffectState::NoEffect,
+            Self::TaskContractLoosened => EffectState::NoEffect,
             Self::Ineligible => EffectState::NoEffect,
             Self::InsufficientPower => EffectState::NoEffect,
             Self::SpendLedgerReset => EffectState::NoEffect,
@@ -3171,9 +3597,9 @@ impl RefusalCode {
             Self::ConductGateUnwaivable => None,
             Self::SeparationOfDuties => None,
             Self::VerbNotAllowed => Some("fconc capabilities --json"),
-            Self::VerbReservedForARoleQual => None,
+            Self::VerbReservedForRole => None,
             Self::DestinationNotRatified => Some("fconc config show <d>"),
-            Self::OT => Some("fconc robot-docs ot-boundary"),
+            Self::OtReachUnverified => Some("fconc robot-docs ot-boundary"),
             Self::CallerDeclaredLatency => None,
             Self::BatchLineageMissing => Some("fconc effect show <d>"),
             Self::OtWriteRefused => None,
@@ -3302,7 +3728,7 @@ impl RefusalCode {
             Self::HiddenStateAccess => None,
             Self::CallerTerminalValue => Some("fconc gym mark explain"),
             Self::OutcomeUnreleased => Some("fconc gym campaign status <c>"),
-            Self::TaskContract => Some("fconc gym tasks"),
+            Self::TaskContractLoosened => Some("fconc gym tasks"),
             Self::Ineligible => Some("fconc gym detectors explain"),
             Self::InsufficientPower => Some("fconc gym power preflight --task <t> --budget <b>"),
             Self::SpendLedgerReset => Some("fconc gym tasks"),
@@ -3597,9 +4023,9 @@ impl RefusalCode {
             Self::ConductGateUnwaivable => Some("none / the gate names its source"),
             Self::SeparationOfDuties => Some("none / `requires_input` names the role"),
             Self::VerbNotAllowed => None,
-            Self::VerbReservedForARoleQual => Some("none / `requires_input` names it"),
+            Self::VerbReservedForRole => Some("none / `requires_input` names it"),
             Self::DestinationNotRatified => None,
-            Self::OT => None,
+            Self::OtReachUnverified => None,
             Self::CallerDeclaredLatency => Some("none / omit it; the harness charges"),
             Self::BatchLineageMissing => None,
             Self::OtWriteRefused => Some("\"prepare a document for <role>\""),
@@ -3728,7 +4154,7 @@ impl RefusalCode {
             Self::HiddenStateAccess => Some("none / by design"),
             Self::CallerTerminalValue => Some("`fconc gym mark explain` / omit the value"),
             Self::OutcomeUnreleased => None,
-            Self::TaskContract => None,
+            Self::TaskContractLoosened => None,
             Self::Ineligible => None,
             Self::InsufficientPower => None,
             Self::SpendLedgerReset => Some("`fconc gym tasks` / continue its index"),
@@ -4023,9 +4449,9 @@ impl RefusalCode {
             Self::ConductGateUnwaivable => "§28.13",
             Self::SeparationOfDuties => "§28.13",
             Self::VerbNotAllowed => "§28.13",
-            Self::VerbReservedForARoleQual => "§28.13",
+            Self::VerbReservedForRole => "§28.13",
             Self::DestinationNotRatified => "§28.13",
-            Self::OT => "§28.13",
+            Self::OtReachUnverified => "§28.13",
             Self::CallerDeclaredLatency => "§28.13",
             Self::BatchLineageMissing => "§28.13",
             Self::OtWriteRefused => "§28.13",
@@ -4154,7 +4580,7 @@ impl RefusalCode {
             Self::HiddenStateAccess => "§27.19",
             Self::CallerTerminalValue => "§27.19",
             Self::OutcomeUnreleased => "§27.19",
-            Self::TaskContract => "§27.19",
+            Self::TaskContractLoosened => "§27.19",
             Self::Ineligible => "§27.19",
             Self::InsufficientPower => "§27.19",
             Self::SpendLedgerReset => "§27.19",
@@ -4449,9 +4875,9 @@ impl RefusalCode {
             317 => Some(Self::ConductGateUnwaivable),
             318 => Some(Self::SeparationOfDuties),
             320 => Some(Self::VerbNotAllowed),
-            325 => Some(Self::VerbReservedForARoleQual),
+            325 => Some(Self::VerbReservedForRole),
             326 => Some(Self::DestinationNotRatified),
-            327 => Some(Self::OT),
+            327 => Some(Self::OtReachUnverified),
             328 => Some(Self::CallerDeclaredLatency),
             329 => Some(Self::BatchLineageMissing),
             330 => Some(Self::OtWriteRefused),
@@ -4580,7 +5006,7 @@ impl RefusalCode {
             608 => Some(Self::HiddenStateAccess),
             609 => Some(Self::CallerTerminalValue),
             610 => Some(Self::OutcomeUnreleased),
-            611 => Some(Self::TaskContract),
+            611 => Some(Self::TaskContractLoosened),
             612 => Some(Self::Ineligible),
             613 => Some(Self::InsufficientPower),
             614 => Some(Self::SpendLedgerReset),

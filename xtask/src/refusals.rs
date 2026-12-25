@@ -235,10 +235,13 @@ pub fn generate(reg: &Registry) -> String {
         }
         w("        }");
     };
-    let fns: [Column<'_>; 7] = [
+    let fns: [Column<'_>; 8] = [
         ("The number of `FCONC-REF-nnn`.", "number(self) -> u16", &|e: &Entry| e.number.to_string()),
         ("The registered name; empty while the registry has none.", "name(self) -> &'static str", &|e: &Entry| {
             lit(e.name.as_deref().unwrap_or(""))
+        }),
+        ("When the code is refused, in the registry's words.", "meaning(self) -> &'static str", &|e: &Entry| {
+            lit(&e.meaning)
         }),
         ("The exit class (App. H.7).", "exit(self) -> u8", &|e: &Entry| e.exit.unwrap_or(0).to_string()),
         ("The effect state.", "effect_state(self) -> EffectState", &|e: &Entry| {
@@ -290,11 +293,17 @@ pub fn generate(reg: &Registry) -> String {
     o
 }
 
+/// Whether a meaning says when a code is refused. An exit number says nothing about that, and the row has its own.
+fn tells(meaning: &str) -> bool {
+    let names_exit = meaning.split("exit ").skip(1).any(|rest| rest.starts_with(|c: char| c.is_ascii_digit()));
+    !meaning.trim().is_empty() && !names_exit
+}
+
 /// The registry leg's failures are gate failures, not registered refusals: exit 8, verification failure.
 const DISAGREES: (&str, &str, i32) = ("GATE-REF-01", "RegistryDisagreement", 8);
 
 /// GATE-REF-01, registry leg: the registry, its exit and effect-state tables and the generated enum agree, and
-/// every active code has one exit, one effect state, an owner block, a name and a fix. `on_disk` is the
+/// every active code has one exit, one effect state, an owner block, a name, a meaning and a fix. `on_disk` is the
 /// generated module as committed, or `None` when it is missing.
 #[must_use]
 pub fn check_refusals(reg: &Registry, on_disk: Option<&str>) -> CheckRun {
@@ -308,7 +317,7 @@ pub fn check_refusals(reg: &Registry, on_disk: Option<&str>) -> CheckRun {
     if wires != [("NoEffect", "none"), ("PartialRecoverable", "partial_recoverable"), ("EffectUnknown", "unknown")] {
         bad(format!("the effect-state table is {wires:?}, not the three states of §11.3 with §11.4's wire names"));
     }
-    let (mut no_name, mut no_fix, mut active) = (Vec::new(), Vec::new(), 0usize);
+    let (mut no_name, mut no_meaning, mut no_fix, mut active) = (Vec::new(), Vec::new(), Vec::new(), 0usize);
     let mut seen: Vec<u16> = Vec::new();
     let mut names: Vec<&str> = Vec::new();
     for e in &reg.entries {
@@ -372,6 +381,9 @@ pub fn check_refusals(reg: &Registry, on_disk: Option<&str>) -> CheckRun {
             Some(n) if names.contains(&n) => bad(format!("{c} reuses the name {n}")),
             Some(n) => names.push(n),
         }
+        if !tells(&e.meaning) {
+            no_meaning.push(c.clone());
+        }
         if e.fix_cmd.as_deref().is_some_and(|f| !f.starts_with("fconc ")) {
             bad(format!("{c} has a fix_cmd that is not a `fconc` command"));
         }
@@ -381,6 +393,13 @@ pub fn check_refusals(reg: &Registry, on_disk: Option<&str>) -> CheckRun {
     }
     if !no_name.is_empty() {
         bad(format!("{} active codes have no name: {}", no_name.len(), no_name.join(" ")));
+    }
+    if !no_meaning.is_empty() {
+        bad(format!(
+            "{} active codes do not say when they are refused, or name an exit there: {}",
+            no_meaning.len(),
+            no_meaning.join(" ")
+        ));
     }
     if !no_fix.is_empty() {
         bad(format!("{} active codes have neither fix_cmd nor fix_hint: {}", no_fix.len(), no_fix.join(" ")));
@@ -413,6 +432,10 @@ pub fn check_refusals(reg: &Registry, on_disk: Option<&str>) -> CheckRun {
     run.arith.push((
         "names".to_owned(),
         format!("{} of {active} active codes named; pass rule: all", active - no_name.len()),
+    ));
+    run.arith.push((
+        "meanings".to_owned(),
+        format!("{} of {active} active codes say when they are refused; pass rule: all", active - no_meaning.len()),
     ));
     run.arith.push((
         "fixes".to_owned(),

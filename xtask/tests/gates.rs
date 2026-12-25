@@ -696,11 +696,12 @@ fn e2e_gate_ref_01_registry_leg_positive_and_planted_negative() {
     assert_records(&pair.negative.record_path, &pair.negative.log_path);
 }
 
-/// Every authored name and hint is marked, so the registry says which entries are not plan text.
+/// Every authored name, meaning and hint is marked, so the registry says which entries are not plan text.
 #[test]
 fn authored_entries_are_marked() {
     let text = std::fs::read_to_string(root().join("registries/refusals.toml")).unwrap();
-    assert_eq!(text.matches("\nname_authored = true\n").count(), 37);
+    assert_eq!(text.matches("\nname_authored = true\n").count(), 40);
+    assert_eq!(text.matches("\nmeaning_authored = true\n").count(), 39);
     assert_eq!(text.matches("\nfix_source = \"authored:2026-11-29\"\n").count(), 76);
 }
 
@@ -748,6 +749,8 @@ fn gate_ref_01_registry_leg_passes_a_complete_registry_and_names_each_defect() {
         ("name = \"Beta\"", "name = \"Alpha\"", "102 reuses the name Alpha"),
         ("name = \"Beta\"", "name = \"beta-x\"", "102 has name \"beta-x\", not a CamelCase identifier"),
         ("name = \"Beta\"\n", "", "1 active codes have no name: 102"),
+        ("meaning = \"m\"", "meaning = \" \"", "1 active codes do not say when they are refused, or name an exit there: 102"),
+        ("meaning = \"m\"", "meaning = \"(exit 9)\"", "1 active codes do not say when they are refused, or name an exit there: 102"),
         ("fix_cmd = \"fconc alpha fix\"", "fix_cmd = \"make mend\"", "101 has a fix_cmd that is not a `fconc` command"),
         ("fix_hint = \"reconcile first\"\n", "", "1 active codes have neither fix_cmd nor fix_hint: 102"),
         ("wire = \"unknown\"", "wire = \"lost\"", "the effect-state table is"),

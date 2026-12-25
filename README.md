@@ -104,6 +104,7 @@ flags. They do not establish source adoption, protocol authority, structural acc
 ./target/debug/fconc doctor
 ```
 
+`refusal explain` says when a code is refused, with its exit class and the fix. `robot-docs refusals` lists every code.
 `doctor` checks the toolchain and the runtime, and exits 4 while something is missing. Give it `--sealer-socket PATH` to
 let a running sealer measure whether `fconc` works as another user than the sealer.
 

@@ -42,8 +42,8 @@ The crate has no third-party dependency (ADR-PROG-13, ADR-SUB-12) and forbids `u
   capture times, seeds, the toolchain pin, the arithmetic, and the run log's BLAKE3, byte length and event count.
 - The harness writes `<gate>__<leg>__<case>.runlog.jsonl` and `<gate>__<leg>__<case>.gaterec.json`, and a summary
   log with one line per case (gate, leg, case, verdict, record and log digests, command, inputs, seeds, last step).
-- `refusal::RefusalCode`: one variant per active code (419 today). Each has `number`, `name`, `exit`,
-  `effect_state`, `fix_cmd`, `fix_hint` and `section`. The type also provides `from_number`, `ALL`, and `Display`
+- `refusal::RefusalCode`: one variant per active code (419 today). Each has `number`, `name`, `meaning`
+  (when the code is refused), `exit`, `effect_state`, `fix_cmd`, `fix_hint` and `section`. The type also provides `from_number`, `ALL`, and `Display`
   as `FCONC-REF-nnn`. `refusal::EffectState` gives the three effect states with their wire names, and
   `refusal::RETIRED` lists the six retired codes.
 - `units::Quantity<D>`: `q` quanta of dimension `D` (`Mass` µg, `Volume` 10⁻¹² m³, `Energy` 10⁻⁸ J) with its basis.

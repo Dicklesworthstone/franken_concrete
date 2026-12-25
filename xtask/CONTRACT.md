@@ -41,8 +41,8 @@ The last one exits 4 with the verdict `NotRun` while no other user runs a sealer
     Optional `forwarded_by` names only downstream crates explicitly permitted to propagate that code.
 
   The file was imported once from the plan by `planning/tools/registries/import_refusals.py`. It is now the source.
-  Some names and fix hints were added afterwards because the plan lacks them; they are marked `name_authored =
-  true` or `fix_source = "authored:…"`. The importer's `--check` therefore no longer matches the file.
+  Some names, meanings and fix hints were added afterwards because the plan lacks them; they are marked
+  `name_authored = true`, `meaning_authored = true` or `fix_source = "authored:…"`. The importer's `--check` therefore no longer matches the file.
 - `crates/fconc-core/src/refusal.rs`, which `check-refusals` compares with a fresh generation.
 - `registries/lifts.toml` (P-7). Each `[[lift]]` row has `source_repo`, `path`, `commit`, `sha256_at_lift`,
   `licence`, `licence_sha256`, `target`, `changes` and `guard_tests`.
@@ -112,6 +112,7 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
      - an exit from the exit table, other than 0 and 1;
      - an effect state from the table;
      - a CamelCase name that no other code uses;
+     - a `meaning`, which says when the code is refused and names no exit;
      - a `fix_cmd` (a `fconc` command) or a `fix_hint`.
    - Exit 9 occurs exactly for `EffectUnknown`.
    - A retired code carries no exit, effect state, owner or forwarding crates.
@@ -409,8 +410,8 @@ string arrays, `[[array]]` tables and comments. Anything else is refused with it
 - **That guard tests pass.** `check-lifts` checks that they exist; `cargo test --workspace` runs them.
 - **That a lifted file is the upstream file plus its declared `changes`.** Only the header and the upstream hashes
   are compared.
-- **That the authored entries are right.** The 37 authored names and 76 authored fix hints are drafts written
-  from each code's meaning and the rule it enforces. No domain reviewer has read them, and the check only tests
+- **That the authored entries are right.** The 40 authored names, 39 authored meanings and 76 authored fix hints
+  are drafts written from the rule that each code enforces. No domain reviewer has read them, and the check only tests
   that they exist.
 - **GATE-REF-01's M1 live effect-timeout leg.** The M0 envelope leg (`check-ref-envelope`) covers robot-docs
   parity, the never-exit-1 invariant, exit-9/EffectUnknown bijection, `FX-ENV-EPI-01`, and single-location refusal

@@ -24,6 +24,7 @@ fn exits_and_effect_states_follow_the_rules() {
     for c in RefusalCode::ALL {
         assert!((2..=9).contains(&c.exit()), "{c}: exit {} is not a refusal exit (never 0 or 1)", c.exit());
         assert_eq!(c.exit() == 9, c.effect_state() == EffectState::EffectUnknown, "{c}: exit 9 iff EffectUnknown");
+        assert!(c.meaning().len() > 8, "{c} does not say when it is refused");
         if let Some(f) = c.fix_cmd() {
             assert!(f.starts_with("fconc "), "{c}: {f}");
         }
@@ -49,6 +50,7 @@ fn known_answers() {
     assert_eq!((r.number(), r.exit(), r.effect_state()), (315, 9, EffectState::EffectUnknown));
     assert_eq!(r.fix_cmd(), Some("fconc effect reconcile <key>"));
     assert_eq!(r.to_string(), "FCONC-REF-315");
+    assert_eq!(r.meaning(), "an earlier outcome is unknown; effect state unknown");
     let p = RefusalCode::InterruptedPublishUnrecovered;
     assert_eq!(
         (p.number(), p.exit(), p.effect_state(), p.fix_cmd()),

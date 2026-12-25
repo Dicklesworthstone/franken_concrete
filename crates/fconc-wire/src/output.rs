@@ -62,6 +62,7 @@ pub fn refusal_json(code: RefusalCode) -> Json {
     Json::obj(vec![
         ("code", Json::Str(code.to_string())),
         ("name", Json::str(code.name())),
+        ("meaning", Json::str(code.meaning())),
         ("exit", Json::Int(i128::from(code.exit()))),
         ("effect_state", Json::str(code.effect_state().wire())),
         ("fix_cmd_template", code.fix_cmd().map_or(Json::Null, Json::str)),
@@ -800,7 +801,7 @@ pub fn schema_json(id: &str) -> Option<Json> {
         "FMT-CAPABILITIES-OUT-1" => &["milestone", "scope", "verbs"],
         "FMT-DOCTOR-OUT-1" => &["status", "runtime", "sealer", "ledger", "toolchain", "available"],
         "FMT-REFUSAL-OUT-1" => {
-            &["code", "name", "exit", "effect_state", "fix_cmd_template", "fix_hint", "section"]
+            &["code", "name", "meaning", "exit", "effect_state", "fix_cmd_template", "fix_hint", "section"]
         }
         // Without an --input file of its own, a command takes what stands on its command line.
         _ => ALL.iter().find(|verb| verb.spec().input_schema == id).map(|verb| verb.spec().arguments).unwrap_or_default(),
