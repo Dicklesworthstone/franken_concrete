@@ -3,8 +3,8 @@ import { esc } from "./figures/lib";
 
 export type RefusalRow = [code: string, name: string, meaning: string, fix: string, planned: number];
 
-/** Registry prose, with what it quotes in backticks set as code. */
-const prose = (s: string) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+/** Registry prose as a sentence, with what it quotes in backticks set as code. */
+const prose = (s: string) => esc(s.replace(/[^.!?:]$/, "$&.")).replace(/`([^`]+)`/g, "<code>$1</code>");
 
 /** The six on show first, said the way a dispatcher would. The registry writes for the engine's own developers. */
 const PLAIN: Record<string, string> = {
@@ -27,7 +27,13 @@ export const refusalCard = (row: RefusalRow, exit: number) => {
   return `<div class="refused"><code class="ref">${esc(row[0])}</code><b>${esc(row[1])}</b>${rule ? `<p>${rule}</p>` : ""}${next ? `<p class="next">${next}</p>` : ""}</div><dl><div><dt>Exit</dt><dd>${exit}</dd></div></dl>`;
 };
 
-export const refusalRow = (row: RefusalRow) => {
+const parts = (row: RefusalRow) => {
   const { rule, next } = told(row);
-  return `<li><code class="ref">${esc(row[0])}</code><b>${esc(row[1])}</b>${rule ? `<span>${rule}</span>` : ""}${next ? `<span class="fix">${next}</span>` : ""}</li>`;
+  return [`<code class="ref">${esc(row[0])}</code><b>${esc(row[1])}</b>`, rule && `<span>${rule}</span>`, next && `<span class="fix">${next}</span>`] as const;
+};
+export const refusalRow = (row: RefusalRow) => `<li>${parts(row).join("")}</li>`;
+/** The short form: its rule, or the next step where the registry has no more than a name for the rule. */
+export const refusalNote = (row: RefusalRow) => {
+  const [head, rule, next] = parts(row);
+  return head + (rule || next);
 };

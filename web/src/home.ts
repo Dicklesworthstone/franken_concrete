@@ -31,6 +31,7 @@ import { refusalRow } from "./refusal";
 import { closer, results, type Landed } from "./results";
 import { clock, type Played } from "./scenarios/day";
 import type { Worked } from "./tables";
+import { needsDisk } from "./terminal";
 
 const n = (v: number) => v.toLocaleString("en-US");
 const lines = `${n(Math.round(code.lines / 1000))},000`;
@@ -96,6 +97,11 @@ const refusalList = () => {
   const first = ["101", "103", "104", "105", "107", "131"].map((c) => refusals.find((r) => r.code === `FCONC-REF-${c}`)!);
   return `<div class="lookup">${atlas()}<div class="refusals" id="refusals"><label class="search"><span class="sr">Search all ${refusals.length} refusals</span>${icon("search")}${later(`<input type="search" data-refusal-search placeholder="Try water, permit or 105" autocomplete="off" spellcheck="false">`)}</label><p class="count" data-refusal-count aria-live="polite">Six of the ones a dispatcher would meet first</p><ul data-refusal-list tabindex="0" aria-label="Refusals">${first.map((r) => refusalRow([r.code, r.name, r.meaning, r.fix, r.planned ? 1 : 0])).join("")}</ul></div></div>`;
 };
+
+/** What the map of commands says about the ones that a browser can't run. */
+const disks = verbs.filter(needsDisk).length;
+const COUNTED = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const own = disks ? ` The ${COUNTED[disks] ?? disks} with a dashed edge ${disks === 1 ? "works" : "work"} on files on your own disk.` : "";
 
 export function home(calm: Played, broken: Played, worked: Worked, answers: Landed) {
   // A second registration forecasts the months of another series again, by another method.
@@ -526,7 +532,7 @@ ${chapter({
 
 <section class="band" id="ideas" data-chapter="proof"><div class="wrap"><h2>${title("Two centuries of good ideas, *poured into one engine*.")}</h2><p class="lede">Each of these lives in its own textbook, statute or software package. Here they share one set of units, one kind of exact number and one way of saying no.</p>${ideas()}</div></section>
 
-<section class="band" id="map" data-chapter="dispatch"><div class="wrap"><h2>${title("From the quarry to *the test lab*.")}</h2><p class="lede">All ${verbs.length} commands, at the place in the business where you’d reach for them. Press one and it runs in your browser.</p>
+<section class="band" id="map" data-chapter="dispatch"><div class="wrap"><h2>${title("From the quarry to *the test lab*.")}</h2><p class="lede">All ${verbs.length} commands, at the place in the business where you’d reach for them. Press one and it runs in your browser.${own}</p>
 ${panel({ todo: "Pick a command", chip: `${verbs.length} commands`, cls: "gap", body: chain() })}</div></section>
 
 <section class="band" id="questions" data-chapter="market"><div class="wrap"><h2>${title("Bring it *a question* from work.")}</h2><p class="lede">Each answer below came out of the engine when this page was built.</p>${questions(broken)}</div></section>

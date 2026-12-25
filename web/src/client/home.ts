@@ -1,7 +1,7 @@
 /** The home page's behavior: figures that wake as they come near, the chapter marker, the morning, and the boards. */
 import { figures } from "virtual:figures";
 import { machines } from "virtual:machines";
-import { refusalRow, type RefusalRow } from "../refusal";
+import { refusalNote, refusalRow, type RefusalRow } from "../refusal";
 import { chrome } from "./chrome";
 import { copy, start } from "./figure";
 import { startMachine } from "./machine";
@@ -91,7 +91,10 @@ const list = document.querySelector<HTMLElement>("[data-refusal-list]");
 const count = document.querySelector<HTMLElement>("[data-refusal-count]");
 const atlas = document.querySelector<HTMLElement>("[data-atlas]");
 if (box && list && count && atlas) {
-  const [firstList, firstCount] = [list.innerHTML, count.textContent];
+  // Where the list stands below the squares, a note at the foot of the screen answers for it.
+  const note = atlas.querySelector<HTMLElement>("[data-picked]")!;
+  const [firstList, firstCount, firstNote] = [list.innerHTML, count.textContent, note.innerHTML];
+  const tell = (row?: RefusalRow) => void (note.innerHTML = row ? refusalNote(row) : firstNote);
   const squares = new Map([...atlas.querySelectorAll<HTMLElement>("[data-ref]")].map((el) => [el.dataset.ref!, el]));
   let all: Promise<RefusalRow[]> | undefined;
   const load = () => (all ??= fetch(REFUSALS).then((r) => r.json() as Promise<RefusalRow[]>).catch((error) => {
@@ -110,13 +113,20 @@ if (box && list && count && atlas) {
     if (!words.length) {
       list.innerHTML = firstList;
       count.textContent = firstCount;
+      list.classList.remove("long");
+      tell();
       return light();
     }
     const rows = await load();
     // The list can take a moment the first time, and the box may say something else by then.
     if (box.value !== typed) return;
     const hits = rows.filter((r) => words.every((w) => r.join(" ").toLowerCase().includes(w)));
+    // The one with that very number goes before those that mention it.
+    const named = words.length === 1 ? hits.findIndex((r) => r[0].endsWith(`-${words[0]}`)) : -1;
+    if (named > 0) hits.unshift(...hits.splice(named, 1));
+    tell(named < 0 ? undefined : hits[0]);
     list.innerHTML = hits.slice(0, 60).map(refusalRow).join("");
+    list.classList.toggle("long", hits.length > 5);
     list.scrollTop = 0;
     count.textContent = hits.length ? `${hits.length} of ${rows.length}${hits.length > 60 ? ", showing 60" : ""}` : "Nothing matches. Try one word, or a number.";
     light(hits);
@@ -133,13 +143,16 @@ if (box && list && count && atlas) {
     const row = (await load()).find((r) => r[0].endsWith(ref));
     if (!row || shown !== ref || box.value) return;
     list.innerHTML = refusalRow(row);
+    list.classList.remove("long");
+    tell(row);
     count.textContent = "The square you’re pointing at";
   };
   atlas.addEventListener("pointerover", (e) => void point(e));
   atlas.addEventListener("click", (e) => {
     const ref = (e.target as HTMLElement).dataset.ref;
     if (!ref) return;
-    box.value = ref;
+    // Pressing it again lets go of it.
+    box.value = box.value === ref ? "" : ref;
     void search();
   });
   atlas.addEventListener("pointerleave", () => {

@@ -707,6 +707,18 @@ async function hasty(browser: Browser, name: string) {
     await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
     await page.waitForFunction(([i, before]) => document.querySelector(`#fig-${i} [data-say]`)!.textContent !== before, [id, was[id]] as const, { timeout: 15_000 }).catch(() => faults.push(`${name}: ${id} forgot what was set before it was listening`));
   }
+  // The list of refusals is far below its squares here, so the answer to a tap has to stand on the screen by itself.
+  const square = page.locator("[data-atlas] [data-ref='104']");
+  await square.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+  await square.tap();
+  const answered = await page
+    .waitForFunction(() => {
+      const note = document.querySelector("[data-picked]")!;
+      const { top, bottom, height } = note.getBoundingClientRect();
+      return /FCONC-REF-104.*permit/.test(note.textContent!) && height > 40 && top > 0 && bottom <= innerHeight;
+    }, undefined, { timeout: 8000 })
+    .catch(() => null);
+  expect(answered, `${name}: a tapped square is answered off the screen`);
   await v.done();
 }
 

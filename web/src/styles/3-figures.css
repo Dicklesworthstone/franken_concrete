@@ -1909,6 +1909,7 @@ input[type="range"]::-moz-range-thumb {
   color: var(--muted);
 }
 .grades i {
+  flex: none;
   width: 0.8rem;
   height: 0.8rem;
   border-radius: 3px;
@@ -1997,6 +1998,50 @@ input[type="range"]::-moz-range-thumb {
   background: var(--hold);
   box-shadow: 0 0 12px rgb(255 107 79 / 0.6);
 }
+/* On one column the list is a screen or more below the squares, so what a tap finds stands at the foot of the screen for as
+   long as the squares are on it. The height is fixed: a longer rule may not move the page. */
+.picked {
+  display: none;
+}
+@media (max-width: 999px) {
+  .js .picked {
+    position: sticky;
+    bottom: 0.75rem;
+    z-index: 1;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template: auto 1fr / auto minmax(0, 1fr);
+    gap: 0.3rem 0.8rem;
+    align-items: baseline;
+    height: 8.2rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--line-2);
+    border-radius: 0.9rem;
+    background: #171c24;
+    box-shadow: 0 18px 40px -12px #000;
+  }
+  /* Slim until it has a rule to show, in the same room. */
+  .js .picked:not(:has(b)) {
+    height: 3rem;
+    margin-top: 5.2rem;
+  }
+}
+.picked b {
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+.picked span {
+  grid-column: 1 / -1;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  align-self: start;
+  font-size: 0.87rem;
+  line-height: 1.45;
+  color: var(--soft);
+}
 .refusals {
   display: flex;
   flex-direction: column;
@@ -2038,6 +2083,16 @@ input[type="range"]::-moz-range-thumb {
   overflow: auto;
   overscroll-behavior: contain;
   border-top: 1px solid var(--line);
+}
+/* A list that scrolls inside a page that scrolls catches the thumb, so below the squares only a long one does. */
+@media (max-width: 999px) {
+  .refusals ul {
+    overscroll-behavior: auto;
+  }
+  .refusals ul:not(.long) {
+    height: auto;
+    mask-image: none;
+  }
 }
 .refusals li {
   display: grid;
@@ -2159,6 +2214,12 @@ input[type="range"]::-moz-range-thumb {
   font-size: 0.86rem;
   line-height: 1.7;
   color: #f0dca0;
+}
+@media (max-width: 859px) {
+  .turn pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
 }
 .turn pre b {
   font-weight: 500;

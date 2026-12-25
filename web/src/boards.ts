@@ -102,7 +102,7 @@ export const atlas = () =>
   `<div class="atlas" data-atlas aria-hidden="true">${GROUPS.map(([h, name]) => {
     const list = refusals.filter((r) => r.code.startsWith(`FCONC-REF-${h}`));
     return `<section class="h${h}"><p><b>${h}00s</b>${name}<span>${list.length}</span></p><div>${list.map((r) => `<i data-ref="${r.code.slice(-3)}"></i>`).join("")}</div></section>`;
-  }).join("")}</div>`;
+  }).join("")}<output class="picked" data-picked><span>Tap a square to read its rule.</span></output></div>`;
 
 /* ---------- An agent's session ---------- */
 const json = (v: unknown) => escape(JSON.stringify(v, null, 2)).replace(/&quot;([\w-]+)&quot;:/g, "<b>$1</b>:").replace(/&quot;/g, '"');
