@@ -1,0 +1,153 @@
+/* A month of weather, a column a day and a row an hour, by how fast fresh concrete dries. Beside it one day. */
+.drying {
+  --w0: #16303b;
+  --w1: #1f4e5c;
+  --w2: #7c6a34;
+  --w3: #b98a35;
+  --w4: #f0682f;
+  --w5: #ff3f2f;
+  display: grid;
+  gap: 1.8rem 2.2rem;
+}
+@media (min-width: 1180px) {
+  .drying {
+    grid-template-columns: minmax(0, 1.3fr) minmax(17rem, 1fr);
+    align-items: start;
+  }
+}
+.drying .w0 {
+  --w: var(--w0);
+}
+.drying .w1 {
+  --w: var(--w1);
+}
+.drying .w2 {
+  --w: var(--w2);
+}
+.drying .w3 {
+  --w: var(--w3);
+}
+.drying .w4 {
+  --w: var(--w4);
+}
+.drying .w5 {
+  --w: var(--w5);
+}
+.spell > p {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.7rem;
+  font-size: 0.78rem;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.spell .grid {
+  display: grid;
+  grid-template-columns: 4.1rem minmax(0, 1fr);
+}
+.spell :is(.times, .dates) {
+  position: relative;
+  font: 500 0.68rem/1 var(--mono);
+  color: var(--faint);
+}
+.spell :is(.times, .dates) i {
+  position: absolute;
+  font-style: normal;
+}
+.spell .times i {
+  right: 0.7rem;
+}
+.spell .dates {
+  grid-column: 2;
+  height: 1.1rem;
+  margin-top: 0.5rem;
+}
+.spell .dates i {
+  translate: -50% 0;
+}
+.spell .field {
+  position: relative;
+  height: clamp(15rem, 25vw, 20.5rem);
+}
+.spell svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.spell path {
+  fill: var(--w);
+}
+.spell .picks {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+.spell .picks button {
+  margin: -0.2rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  cursor: pointer;
+}
+.spell .picks button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px #fff;
+}
+@media (hover: hover) {
+  .spell .picks button:not([aria-pressed="true"]):hover {
+    box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.55);
+  }
+}
+.spell .key {
+  margin-top: 0.8rem;
+}
+.spell .key i {
+  background: var(--w);
+}
+.spell .key .gap {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line-3);
+}
+.spell .key i + i {
+  margin-left: -0.35rem;
+}
+.drying .oneday .plot {
+  height: clamp(15rem, 25vw, 20.5rem);
+}
+.drying .risky {
+  fill: rgb(255 63 47 / 0.07);
+}
+.drying .wet {
+  fill: rgb(150 196 214 / 0.2);
+}
+.drying .line {
+  stroke: #dfeaf2;
+  stroke-width: 2.5;
+}
+.drying .cooler {
+  stroke: #7fc4dc;
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.drying .limit {
+  stroke: var(--w5);
+  stroke-width: 1.5;
+}
+.drying .oneday + .key {
+  margin-top: 0.75rem;
+}
+.drying .oneday + .key i {
+  height: 0;
+  border-top: 2.5px solid #dfeaf2;
+  border-radius: 0;
+  background: none;
+}
+.drying .oneday + .key .less {
+  border-top: 2px dashed #7fc4dc;
+}
+.drying .oneday + .key .edge {
+  border-top: 2px solid var(--w5);
+}

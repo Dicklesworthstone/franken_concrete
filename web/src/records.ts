@@ -237,6 +237,9 @@ interface Files extends Record<(typeof ROUNDS)[number], Surroundings> {
 }
 export const records: { load: <K extends keyof Files>(name: K) => Promise<Files[K]> } = { load: () => Promise.reject(Error("no records")) };
 
+/** The hourly readings of a weather station in 2023, `archive/twin/weather/<station>.txt`, byte for byte: the engine checks their digest. */
+export const skies: { load: (station: string) => Promise<string> } = { load: () => Promise.reject(Error("no weather")) };
+
 export const bytes = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 /** The cells of a grid, row by row from its north-west corner. */
 export function cells(g: Grid): Int16Array {

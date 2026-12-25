@@ -10,13 +10,14 @@ import { basename, dirname, join, resolve } from "node:path";
 import { CARDS } from "./cards";
 import type { Found } from "./client/chrome";
 import { run } from "./client/wasi";
-import { asCompiled, engineDir, fixtures, knows, refusals, verbs } from "./data";
+import { asCompiled, engineDir, fixtures, knows, refusals, textAsCompiled, verbs } from "./data";
+import { PLACES } from "./figures/drying";
 import { tables, type Ask, type Figure } from "./figures/lib";
 import { chapters, hero, home, nav } from "./home";
 import { origin, shell, type Picture, type Shell } from "./layout";
 import type { Machine } from "./machines/lib";
 import { machines, moves, stills } from "./parts";
-import { records, ROUNDS } from "./records";
+import { records, ROUNDS, skies } from "./records";
 import { calm, play } from "./scenarios/day";
 import { losses, worked, type Worked } from "./tables";
 import { FIRST, needsDisk, REAL, terminal } from "./terminal";
@@ -73,6 +74,9 @@ const recordFiles: Record<string, string> = {
 /** The haul's scene rebuilds the engine's plan from this table, so the two go together. */
 const record = (name: string) => (name === "haul" ? asCompiled("archive/twin/haul.json", "twin haul") : JSON.parse(readFileSync(join(root, recordFiles[name]!), "utf8")));
 records.load = async (name) => record(name);
+/** The weather is the engine's own: it refuses a file that has changed since it was compiled. */
+const weather = (station: string) => textAsCompiled(`archive/twin/weather/${station}.txt`, "twin weather");
+skies.load = async (station) => weather(station);
 /** The names of a folder's files, without the ones that hold what the others share. */
 const within = (folder: string, shared: string) =>
   readdirSync(join(root, "src", folder))
@@ -153,6 +157,14 @@ const found: Found[] = [
   ...verbs.map((v): Found => ["Command", v.name, v.about, needsDisk(v) ? "/terminal/" : `/terminal/#run=${encodeURIComponent(v.examples[0]!.replace(/^fconc ?/, ""))}`]),
   ...refusals.map((r): Found => ["Refusal", `${r.code.slice(-3)} ${r.name}`, r.meaning || "Next: " + r.fix.replaceAll("`", ""), lookup(r.code.slice(-3))]),
 ];
+/** The hours of each station that can be picked, in one folder that is renamed when any of them changes. */
+const hours = () => {
+  if (!names.includes("drying")) return "";
+  const files = PLACES.map(([station]) => [station, weather(station)] as const);
+  const folder = `/a/hours.${hash(files.join())}`;
+  for (const [station, text] of files) emit(`${folder}/${station}.txt`, text);
+  return folder;
+};
 /** Where the recorded slump tests are, or nothing where none have been run. */
 const recording = () => {
   const file = join(root, "physics/out/slump.bin");
@@ -173,6 +185,7 @@ const define = Object.fromEntries(
     TREES: pictures(TREE_FOLDER),
     AIR: pictures(AIR_FOLDER),
     SLUMPS: recording(),
+    HOURS: hours(),
     STREETS: names.includes("fleet") ? squares() : { folder: "", have: "", rises: "" },
   }).map(([k, v]) => [k, JSON.stringify(v)]),
 );

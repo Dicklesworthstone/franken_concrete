@@ -9,11 +9,12 @@ import { CARDS } from "./cards";
 import { staysOf } from "./client/labs/fleet-day";
 import { deal, lotsOf, nearest, sitesOf, supply, type Table } from "./client/labs/haul-plan";
 import { network } from "./client/labs/haul-ways";
-import { asCompiled, knows } from "./data";
+import { asCompiled, knows, textAsCompiled } from "./data";
 import bridges from "./figures/bridges";
 import calcine from "./figures/calcine";
 import country from "./figures/country";
 import bids, { ITEMS, quarters } from "./figures/bids";
+import drying, { PLACES } from "./figures/drying";
 import cubic from "./figures/cubic";
 import dependence from "./figures/dependence";
 import fleet from "./figures/fleet";
@@ -26,7 +27,7 @@ import season from "./figures/season";
 import shock from "./figures/shock";
 import stops from "./figures/stops";
 import { site, stateName } from "./names";
-import { points, records } from "./records";
+import { points, records, skies } from "./records";
 import { calm, play, type Day } from "./scenarios/day";
 import { books, DISPATCHERS, read, wanted, type Dispatcher } from "./scenarios/fleet";
 
@@ -369,6 +370,24 @@ test.skipIf(!knows.has("twin shock"))("a change in a state is shared out to the 
       expect(`${shock.say(s, d)}${shock.view(s, d)}`).not.toMatch(/NaN|undefined|null/);
     }
 }, 60_000);
+
+test.skipIf(!knows.has("twin weather"))("each city's hours pass the engine's check, and the hours drawn over the limit are the ones it counts", async () => {
+  skies.load = async (station) => textAsCompiled(`archive/twin/weather/${station}.txt`, "twin weather");
+  for (const [k, [place, city]] of PLACES.entries()) {
+    // A month each, so that every month is read, and February with a day that it doesn't have.
+    const s = { ...drying.state, place, month: (k % 12) + 1, day: 31 };
+    const d: any = await drying.run(ask, s);
+    expect(d.days.length, city).toBe(new Date(Date.UTC(2023, s.month, 0)).getUTCDate());
+    expect(d.day, city).toBe(d.days.length);
+    for (const [i, day] of d.days.entries()) {
+      const drawn = day.hours.filter((h: any) => h.lost !== null && h.lost > 0.2).length;
+      // The hours come rounded to a thousandth, so one that is over by less looks level.
+      const level = day.hours.filter((h: any) => h.lost === 0.2).length;
+      expect(day.over - drawn >= 0 && day.over - drawn <= level, `${city}, day ${i + 1}: ${day.over} counted and ${drawn} drawn`).toBe(true);
+      expect(`${drying.say({ ...s, day: i + 1 }, { ...d, day: i + 1 })}${drying.view({ ...s, day: i + 1 }, { ...d, day: i + 1 })}`, `${city}, day ${i + 1}`).not.toMatch(/NaN|undefined|Infinity|null/);
+    }
+  }
+}, 120_000);
 
 test.skipIf(!knows.has("twin bids"))("the bids near a size are the engine's own, their middle follows its rule, and every item can be read", async () => {
   const { data } = await ask(["twin", "bids"]);

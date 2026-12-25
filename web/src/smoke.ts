@@ -168,7 +168,7 @@ async function work(page: Page, name: string, id: string) {
 
 const front = await fetch(`${base}/`).then((r) => r.text());
 /** The two that wait for the compiled engine to know their command. */
-const LATER = ["fleet", "haul", "shock", "stops", "bids"].filter((id) => front.includes(`id="fig-${id}"`));
+const LATER = ["fleet", "haul", "shock", "stops", "bids", "drying"].filter((id) => front.includes(`id="fig-${id}"`));
 const FIGURES = ["rescue", "bridges", "cubic", "country", ...LATER, "tape", "repair", "day", "bridge", "hours", "margin", "dependence", "season", "rawmix", "calcine", "reserve", "tamper", "evidence"];
 /** The scenes that need the physics module, which a build without it leaves out, and what asks the most of each. */
 const HARDEST: Record<string, { view: string; [slider: string]: string }> = {
@@ -280,7 +280,7 @@ async function labs(browser: Browser, name: string) {
     ["cubic", /\$54\.76 is the least/],
     ["country", /Bloomsdale, MO made 3\.57 to 3\.95/],
     ["breaks", /700 psi of margin over 4,000/],
-    ...([["fleet", /Looking ahead earns \$[\d,]+ more on this day/], ["haul", /at least 124\.9\skm/], ["shock", /Texas takes 10% less: 1\.9 million tonnes in a year\. .* ships? \d\.\d% less\./], ["stops", /In 2007 the Catskill kiln burned for 6,907 of 8,760 hours/], ["bids", /Bridge concrete went for \$[\d,]+ a cubic yard, placed and finished, on jobs near 100 yd³/]] as [string, RegExp][]).filter(([id]) => LATER.includes(id)),
+    ...([["fleet", /Looking ahead earns \$[\d,]+ more on this day/], ["haul", /at least 124\.9\skm/], ["shock", /Texas takes 10% less: 1\.9 million tonnes in a year\. .* ships? \d\.\d% less\./], ["stops", /In 2007 the Catskill kiln burned for 6,907 of 8,760 hours/], ["bids", /Bridge concrete went for \$[\d,]+ a cubic yard, placed and finished, on jobs near 100 yd³/], ["drying", /On August 17, 2023, \d+ hours near San Antonio dried 90\s°F concrete fast enough to make cracks likelier/]] as [string, RegExp][]).filter(([id]) => LATER.includes(id)),
   ];
   for (const [id, text] of opens) {
     await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
@@ -293,6 +293,18 @@ async function labs(browser: Browser, name: string) {
     await page.locator(`#fig-${id}`).scrollIntoViewIfNeeded();
     await page.locator(`#fig-${id} ${press}`).first().click();
     await page.waitForFunction(([id, was]) => document.querySelector(`#fig-${id} [data-say]`)!.textContent !== was, [id, was] as const).catch(() => faults.push(`${name} ${id}: pressing one changes nothing`));
+  }
+  // A press on a day opens it, and a shorter month keeps to its last day.
+  if (LATER.includes("drying")) {
+    const tells = (text: string) =>
+      page.waitForFunction((t) => document.querySelector("#fig-drying [data-say]")!.textContent!.startsWith(t), text, { timeout: 20_000 }).catch(async () => faults.push(`${name} drying: says “${await said("drying")}” and not “${text}…”`));
+    await page.locator("#fig-drying").scrollIntoViewIfNeeded();
+    await page.locator("#fig-drying .picks button").nth(30).click();
+    await tells("On August 31, 2023, ");
+    await page.locator('#fig-drying input[data-key="month"]').evaluate((el) => (((el as HTMLInputElement).value = "2"), el.dispatchEvent(new Event("input", { bubbles: true }))));
+    await tells("On February 28, 2023, ");
+    await page.locator("#fig-drying select").selectOption("USW00024022");
+    await page.waitForFunction(() => / near Laramie /.test(document.querySelector("#fig-drying [data-say]")!.textContent!), undefined, { timeout: 20_000 }).catch(async () => faults.push(`${name} drying: says “${await said("drying")}” and not Laramie`));
   }
   // The list picks what is built, and a press on the chart the size of the job.
   if (LATER.includes("bids")) {

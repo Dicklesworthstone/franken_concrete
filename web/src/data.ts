@@ -161,10 +161,11 @@ export const engine: Engine = JSON.parse(readFileSync(join(engineDir, "engine.js
  * and a scene that works something out from the table and the engine's answer needs both to speak of the same one.
  * An engine that doesn't know the table's `command` has none inside it.
  */
-export const asCompiled = (path: string, command: string) => {
-  if (!knows.has(command)) return JSON.parse(read(path));
+export const asCompiled = (path: string, command: string) => JSON.parse(textAsCompiled(path, command));
+export const textAsCompiled = (path: string, command: string): string => {
+  if (!knows.has(command)) return read(path);
   const had = Bun.spawnSync(["git", "show", `${engine.commit}:${path}`], { cwd: repoRoot });
   if (!had.success) throw Error(`git can't read ${path} at the engine's commit: ${had.stderr}`);
-  return JSON.parse(had.stdout.toString());
+  return had.stdout.toString();
 };
 export const inRepo = (path: string) => relative(repoRoot, path);

@@ -14,6 +14,7 @@ import breaksPanel from "./panels/breaks";
 import bridgesPanel from "./panels/bridges";
 import countryPanel from "./panels/country";
 import crossingPanel from "./panels/crossing";
+import dryingPanel from "./panels/drying";
 import fleetPanel from "./panels/fleet";
 import haulPanel from "./panels/haul";
 import cubicPanel from "./panels/cubic";
@@ -48,6 +49,8 @@ const shocks = knows.has("twin shock");
 const stands = knows.has("twin stops");
 /** Whether it holds California's winning bids yet. */
 const sold = knows.has("twin bids");
+/** Whether it reads the hours of the weather stations yet. */
+const dries = knows.has("twin weather");
 /** Whether it can play a day of dispatch yet. */
 const plays = knows.has("gym play");
 export const nav = chapters.map((c) => `<a href="/#${c.id}" data-spy="${c.id}" data-chapter="${c.id}"><i class="joint"></i>${c.label}</a>`).join("") + '<a href="/terminal/"><i class="joint"></i>Terminal</a>';
@@ -169,6 +172,15 @@ ${chapter({
         title: "This is what *the schedule is for*.",
         text: "A pump feeds the deck through a folding boom while a tower crane carries buckets to the core. Set the pump’s pace, press the deck to move the hose, or fly the crane’s hook. FrankenSim works out how the boom droops and how the load swings while you do it.",
         body: pourPanel(),
+      }),
+    dries &&
+      section({
+        id: "drying",
+        verb: "twin weather",
+        title: "Find the hours when *a slab dries too fast*.",
+        text: "Wind and dry air pull water out of a fresh slab, and above a fifth of a pound a square foot in an hour it cracks more easily. Pick a city and the engine works out all the hours of a month from what the weather station there recorded. Press a day to see when to place, and turn the concrete down to see what cooling it buys.",
+        to: tryIt("twin weather"),
+        body: dryingPanel(),
       }),
   ],
 })}
