@@ -70,7 +70,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   let layers: { terminals: ReturnType<typeof crowd>; ash: ReturnType<typeof crowd>; yards: ReturnType<typeof mixYards> } | undefined;
   /** Pixels that a thing of one unit covers from one unit away. */
   const dots = { value: 1 };
-  r.scene.onBeforeRender = (_gl, _scene, camera) => void (dots.value = (camera.projectionMatrix.elements[5]! * stage.canvas.height) / 2);
+  r.scene.onBeforeRender = (_gl, _scene, camera) => void (dots.value = (camera.projectionMatrix.elements[5]! * r.tall()) / 2);
   const mainland = (x: any) => x.latitude && !["AK", "HI", "PR"].includes(x.state);
   const load = async () => {
     const [depots, power, twin, mixers] = await Promise.all([records.load("terminals"), records.load("ash"), records.load("plants"), records.load("yards")]);

@@ -105,6 +105,8 @@ export interface Room {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
+  /** How many dots high the picture is drawn, for what has a size in dots. */
+  tall(): number;
   /** Sun, sky and shadows, for a stage with weather. Aim the shadows with `air.shadowAt`. */
   air?: Outdoors;
   narrow(): boolean;
@@ -269,7 +271,7 @@ async function done(renderer: THREE.WebGLRenderer) {
   const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
   if (!mark) return;
   gl.flush();
-  for (let i = 0; i < 200 && gl.clientWaitSync(mark, 0, 0) === gl.TIMEOUT_EXPIRED; i++) await new Promise((go) => setTimeout(go, 1));
+  for (let i = 0; i < 200 && gl.clientWaitSync(mark, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED; i++) await new Promise((go) => setTimeout(go, 1));
   gl.deleteSync(mark);
 }
 const STAGED = 31;
@@ -447,10 +449,16 @@ export function room(stage: Stage, o: RoomOptions): Room {
   /** Share of the full resolution, and the usual time between two frames. */
   let [sharp, usual, counted] = [1, 1 / 60, 0];
   let [shown, since] = [0, 0];
-  /** Brings the canvas to the size it should have. That wipes it, so it is only done with a picture to follow at once. */
+  const dots = () => Math.min(layout.dots, narrow() ? 2 : 1.75);
+  /** A length of the picture in dots, from its length on the page. */
+  const drawn = (length: number) => Math.round(Math.round(length * dots()) * sharp);
+  /**
+   * Brings the canvas to the size it should have. That wipes it, so it is only done with a picture to follow at once. A
+   * stage that can't keep up draws a smaller picture and leaves its canvas alone: Firefox shows a canvas that has changed
+   * its size in the old frame for a while, with the edges smeared over the rest.
+   */
   const fit = () => {
-    const dots = sharp * Math.min(layout.dots, narrow() ? 2 : 1.75);
-    const [w, h] = [Math.round(width * dots), Math.round(height * dots)];
+    const [w, h] = [Math.round(width * dots()), Math.round(height * dots())];
     if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
     camera.aspect = width / height;
   };
@@ -498,7 +506,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
   };
   /** Draws the scene in the corner of the shared sheet, and copies it off before the browser wipes that. */
   const render = () => {
-    const [w, h] = [canvas.width, canvas.height];
+    const [w, h] = [drawn(width), drawn(height)];
     const whole = renderer.domElement;
     if (whole.width < w || whole.height < h) renderer.setSize(Math.max(whole.width, w), Math.max(whole.height, h), false);
     renderer.setViewport(0, 0, w, h);
@@ -510,7 +518,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
     drawing = true;
     renderer.render(scene, camera);
     drawing = false;
-    sheet.drawImage(whole, 0, whole.height - h, w, h, 0, 0, w, h);
+    sheet.drawImage(whole, 0, whole.height - h, w, h, 0, 0, canvas.width, canvas.height);
   };
   const poke = () => void (raf ||= nextFrame(draw));
   // three.js sends everything again by itself, and only what was drawn on the card is lost. It heard of this first.
@@ -630,6 +638,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
     renderer,
     scene,
     camera,
+    tall: () => drawn(height),
     air,
     narrow,
     detail,

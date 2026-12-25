@@ -1,5 +1,5 @@
 /**
- * Uses the site the way a visitor would, in Chrome and in WebKit: works every control of every figure to both ends,
+ * Uses the site the way a visitor would, in Chrome, WebKit and Firefox: works every control of every figure to both ends,
  * breaks the morning, runs every command in the terminal, and looks for sideways scrolling, accessibility faults, idle
  * animation and anything sent to another host.
  *
@@ -10,7 +10,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { chromium, webkit, type Browser, type BrowserContextOptions, type Locator, type Page } from "playwright-core";
+import { chromium, firefox, webkit, type Browser, type BrowserContextOptions, type Locator, type Page } from "playwright-core";
 import { fixtures } from "./data";
 import { serve } from "./serve";
 
@@ -577,6 +577,28 @@ async function lost(browser: Browser, name: string) {
   await context.close();
 }
 
+/** A graphics card that can't keep up gets a smaller picture to draw. The canvas keeps its size, or Firefox shows it smeared. */
+async function tired(browser: Browser, name: string) {
+  const context = await browser.newContext(DESK);
+  const page = await context.newPage();
+  page.on("pageerror", (e) => faults.push(`${name} tired: ${e.message}`));
+  // Every picture comes 60 ms late, which makes some twelve a second. The worker is in several files, and one is enough.
+  const late = `if (!self.late) { self.late = true; const ask = self.requestAnimationFrame.bind(self); self.requestAnimationFrame = (draw) => setTimeout(() => ask(draw), 60); const put = OffscreenCanvasRenderingContext2D.prototype.drawImage; OffscreenCanvasRenderingContext2D.prototype.drawImage = function (...a) { if (a.length === 9) self.drawn = a[3]; return put.apply(this, a); }; }\n`;
+  await page.route("**/a/drawer-*.js", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: late + (await response.text()) });
+  });
+  await page.goto(base, { waitUntil: "load" });
+  if (await page.waitForSelector(".stage.live", { timeout: 30_000 }).catch(() => undefined)) {
+    // Long enough for two steps down.
+    await page.waitForTimeout(12_000);
+    const [dots, wanted] = await page.locator(".stage canvas").evaluate((c) => [(c as HTMLCanvasElement).width, c.clientWidth * Math.min(devicePixelRatio, 1.75)]);
+    expect(Math.abs(dots! - wanted!) < 2, `${name}: a slow scene's canvas went from ${wanted} dots to ${dots}`);
+    const drawn = Math.max(...(await Promise.all(page.workers().map((w) => w.evaluate(() => (self as any).drawn ?? 0).catch(() => 0)))));
+    expect(drawn > 0 && drawn < wanted! * 0.9, `${name}: a scene that can't keep up still draws ${drawn} dots of ${wanted}`);
+  } else notes.push(`${name} tired: the scene did not start within 30 s`);
+  await context.close();
+}
 /** What a reader sets before a figure is listening counts as soon as it is. */
 async function hasty(browser: Browser, name: string) {
   const v = await visit(browser, name, "/", PHONE);
@@ -803,26 +825,29 @@ async function ways(browser: Browser, name: string) {
 /* ---------- Everything at once, a few pages at a time ---------- */
 const cache = join(homedir(), "Library/Caches/ms-playwright");
 const kits = existsSync(cache) ? readdirSync(cache).filter((d) => d.startsWith("webkit-")).map((d) => join(cache, d, "pw_run.sh")) : [];
-const browsers: [string, Browser][] = [["Chrome", await chromium.launch({ channel: "chrome", args: ["--use-angle=metal"] })]];
-for (const executablePath of [undefined, ...kits]) {
-  if (browsers.length > 1) break;
-  await webkit
-    .launch({ executablePath })
-    .then((b) => browsers.push(["WebKit", b]))
-    .catch(() => {});
+const part = process.env.PART;
+const browsers: [string, Browser][] = [];
+for (const [name, starts] of [
+  ["Chrome", [() => chromium.launch({ channel: "chrome", args: ["--use-angle=metal"] })]],
+  ["WebKit", [undefined, ...kits].map((executablePath) => () => webkit.launch({ executablePath }))],
+  ["Firefox", [() => firefox.launch()]],
+] as [string, (() => Promise<Browser>)[]][]) {
+  if (part && !part.startsWith(name) && !name.startsWith(part)) continue;
+  let b: Browser | undefined;
+  for (const start of starts) b ??= await start().catch(() => undefined);
+  if (b) browsers.push([name, b]);
+  else notes.push(`${name} isn’t installed here, so it was left out`);
 }
-if (browsers.length < 2) notes.push("WebKit isn’t installed here, so only Chrome was tried");
 
 const began = performance.now();
 const jobs: [string, () => Promise<void>][] = [];
 for (const [name, b] of browsers) {
   for (const k of [0, 1, 2]) for (const [on, size] of [["desk", DESK], ["phone", PHONE]] as const) jobs.push([`${name} figures ${k} ${on}`, () => figures(k, size)(b, `${name} ${on}`)]);
-  jobs.push([`${name} morning`, () => morning(b, name)], [`${name} labs`, () => labs(b, name)], [`${name} hasty`, () => hasty(b, name)], [`${name} low`, () => low(b, name)], [`${name} lost`, () => lost(b, name)], [`${name} terminal`, () => terminal(b, name)], [`${name} quiet`, () => quiet(b, name)], [`${name} ways`, () => ways(b, name)]);
+  jobs.push([`${name} morning`, () => morning(b, name)], [`${name} labs`, () => labs(b, name)], [`${name} hasty`, () => hasty(b, name)], [`${name} low`, () => low(b, name)], [`${name} lost`, () => lost(b, name)], [`${name} tired`, () => tired(b, name)], [`${name} terminal`, () => terminal(b, name)], [`${name} quiet`, () => quiet(b, name)], [`${name} ways`, () => ways(b, name)]);
   for (const path of ["/", "/terminal/", "/404.html"]) for (const width of [320, 390, 768, 1024, 1440]) jobs.push([`${name} ${path} ${width}`, () => shape(b, name, path, width, width < 800)]);
 }
 let over = false;
 for (const [name, b] of browsers) b.on("disconnected", () => over || faults.push(`${name}: the browser itself ended, which no page does`));
-const part = process.env.PART;
 if (part) jobs.splice(0, jobs.length, ...jobs.filter(([n]) => n.startsWith(part)));
 if (!jobs.length) faults.push(`no job's name begins with "${part}", so nothing was tried`);
 const lanes = Array.from({ length: 8 }, async () => {

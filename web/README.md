@@ -4,7 +4,7 @@ The project's website. Every figure on it is a real answer from `fconc`: the bui
 
 ## Commands
 
-You need [Bun](https://bun.sh), and Google Chrome for the browser test and the pictures. `bun run art` also needs ImageMagick, and `bun run trees` needs `cwebp`.
+You need [Bun](https://bun.sh), and Google Chrome for the browser test and the pictures. The browser test also takes Playwright's WebKit and Firefox where they are installed. `bun run art` also needs ImageMagick, and `bun run trees` needs `cwebp`.
 
 ```sh
 bun install
@@ -12,7 +12,7 @@ bun run wasm     # compile crates/ to engine/dist/fconc.wasm (Rust 1.95 with the
 bun run physics  # compile physics/ to physics/out, see physics/README.md
 bun run dev      # build into out/ and serve it at http://localhost:8863
 bun run test     # types, every documented command in the browser build, and the numbers in the copy
-bun run smoke    # use the built site in Chrome and WebKit, about a minute and a half
+bun run smoke    # use the built site in Chrome, WebKit and Firefox, about three minutes
 bun run smoke https://franken-concrete.com
 bun run art      # photograph the scenes into media/, for the stills, the chapters and the share cards
 bun run trees    # paint the bark and leaves of every species into media/trees
@@ -75,7 +75,7 @@ The page's own thread builds nothing in 3D and draws nothing in 3D, so scrolling
 - Scenes ask for their pictures with `nextFrame`, so that a job in `slowly.ts` stops while a picture is due. Short steps alone are not enough: their messages kept the worker busy, and pictures of the scene on screen came up to half a second late while the next one was built.
 - A large picture, such as the photograph of San Antonio, goes to the graphics card in strips (`send` in `stage.ts`). Sent whole it holds up everything else for a tenth of a second.
 - Trees out of view are left out one by one (`models/culled.ts`), and still parts that share a material are drawn together (`models/gather.ts`).
-- A device that can't keep up gets fewer pixels and keeps every part.
+- A device that can't keep up gets fewer pixels and keeps every part. The picture is drawn smaller and stretched onto its canvas, which keeps its size: Firefox smeared the edges of a canvas that had just been resized. The `tired` part of `src/smoke.ts` slows a scene down and looks at both.
 - A browser may take the graphics card away and give it back, for instance when a laptop wakes up. Shapes and pictures then come back by themselves, but whatever was drawn into a texture is empty: reflections, light from the sky, pictures of trees. A scene that draws such a thing once says how to draw it again with `r.regained(...)` in `stage.ts`. Without that Pittsburgh stayed black for good. The `lost` part of `src/smoke.ts` takes the card away from every scene and compares.
 - A phone starts on the half-size leaf pictures. The full ones come when a tree is first seen from close by (`late` in `models/trees.ts`).
 - A mixer truck comes at four levels: `full` (253,000 triangles), `middle` (161,000), `near` (29,000) for a phone that comes close, and `light` (14,000) for one far off. `near` leaves off the small parts but keeps every curve round. The levels are in `models/pump-parts.ts`.

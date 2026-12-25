@@ -506,7 +506,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
 
     /* Trucks. */
     eye.copy(r.camera.position);
-    const tall = r.camera.projectionMatrix.elements[5]! * stage.canvas.height * 0.5;
+    const tall = r.camera.projectionMatrix.elements[5]! * r.tall() * 0.5;
     near.length = 0;
     const step = 20 * (size.truck / 62) * (20 / tails.steps);
     all.forEach((stays, i) => {

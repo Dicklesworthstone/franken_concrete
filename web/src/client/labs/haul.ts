@@ -104,7 +104,7 @@ export default async function (stage: Stage, choose: (values: Record<string, unk
   const shared = { uPlan: { value: plan }, uTurn: { value: 1 }, uAway: { value: 0 } };
   /** Pixels that a unit of height takes one unit from the camera. */
   const dots = { value: 1 };
-  r.scene.onBeforeRender = (_gl, _scene, camera) => void (dots.value = (camera.projectionMatrix.elements[5]! * stage.canvas.height) / 2);
+  r.scene.onBeforeRender = (_gl, _scene, camera) => void (dots.value = (camera.projectionMatrix.elements[5]! * r.tall()) / 2);
   /** Gives every lot its supplier. What flies now starts from where it has got to. */
   const send = (s: Scene, first: boolean) => {
     const t = shared.uTurn.value;
