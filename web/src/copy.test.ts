@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { LENGTH, place } from "./client/routes";
 import { run } from "./client/wasi";
-import bridge, { allowed } from "./figures/bridge";
+import bridge from "./figures/bridge";
 import { CARDS } from "./cards";
 import { staysOf } from "./client/labs/fleet-day";
 import { deal, lotsOf, nearest, sitesOf, supply, type Table } from "./client/labs/haul-plan";
@@ -28,6 +28,7 @@ import shock from "./figures/shock";
 import stops from "./figures/stops";
 import { site, stateName } from "./names";
 import { points, records, skies } from "./records";
+import { allowed, groups, limitOf, most, weigh } from "./scenarios/axles";
 import { calm, play, type Day } from "./scenarios/day";
 import { books, DISPATCHERS, read, wanted, type Dispatcher } from "./scenarios/fleet";
 
@@ -100,10 +101,35 @@ test("eight more minutes a batch saves the morning the outage would have cost", 
   expect([p.delivered, p.held]).toEqual([45, 0]);
 });
 
-test("the bridge chart’s curves are the limits the engine sets", async () => {
-  const points = [3, 4, 5].flatMap((axles) => [18, 25, 33, 41, 50].map((spacing) => ({ axles, spacing, yards: 7 })));
-  const engine = await Promise.all(points.map(async (s) => Number(((await bridge.run(ask, s)) as any).constraints[0].limit.upper.numerator)));
-  expect(points.map((s) => allowed(s.axles, s.spacing))).toEqual(engine);
+test("the bridge formula rounds as the federal table does, also where it falls on an exact half", () => {
+  // From the table in FHWA's "Bridge Formula Weights": axles, feet between the first and the last, pounds.
+  for (const [n, feet, pounds] of [
+    [3, 21, 51_500], [3, 23, 53_000], [3, 25, 54_500], [3, 27, 56_000], [3, 29, 57_500], [3, 31, 59_000],
+    [5, 18, 59_000], [5, 22, 61_500], [5, 26, 64_000], [5, 30, 66_500], [5, 38, 71_500],
+  ] as const)
+    expect(allowed(n, feet), `${n} axles over ${feet} ft`).toBe(pounds);
+});
+
+test("the map of what the lifting axles allow is what the engine lets through, a quarter yard at a time", async () => {
+  const settings = [[1500, 1500], [8000, 1500], [19_500, 1500], [1500, 6000], [14_000, 6000], [8000, 13_000], [14_000, 13_000], [16_000, 13_000], [17_000, 12_500], [19_500, 13_000]] as const;
+  await Promise.all(settings.map(async ([pusher, booster]) => {
+    const edge = most({ pusher, booster });
+    for (const yards of [edge, edge + 0.25]) {
+      const s = { ...bridge.state, yards, pusher, booster };
+      const d = await bridge.run(ask, s);
+      expect([d.ok, d.checks.length], `${yards} cu yd with ${pusher} and ${booster} lb`).toEqual([yards === edge, groups(weigh(s)).length + 1]);
+      // The engine's limits are the ones the map is worked out with.
+      for (const g of groups(weigh(s))) expect(d.checks.find((c) => c.from === g.from && c.to === g.to && c.limit !== 80_000)?.limit, g.id).toBe(limitOf(g));
+    }
+  }));
+});
+
+test("the booster takes the truck from 4 cubic yards to 9, 35 feet behind the front wheels", async () => {
+  says("This mixer swings a fifth axle down 35 feet behind its front wheels, and what it may carry goes from 4 cubic yards to 9.");
+  const { pusher, booster } = bridge.state;
+  expect([most({ pusher, booster }), most({ pusher, booster: 0 })]).toEqual([9, 4]);
+  const d = await bridge.run(ask, bridge.state);
+  expect([d.ok, d.checks.length, Math.floor(d.checks.find((c) => c.to - c.from === 4 && c.feet)!.feet)]).toEqual([true, 16, 35]);
 });
 
 test("the raw mix chart’s lines pass through what the engine says of the blend", async () => {

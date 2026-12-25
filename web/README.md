@@ -118,6 +118,7 @@ Then photograph its first moment with `bun src/art/still.ts <name>`, and build a
 | Winning bids by item and size | `archive/twin/bids.json`: Caltrans, Contract Cost Data, 1993 to December 2026 |
 | Two kilns by the hour | `archive/twin/stops.json`: the hourly filings of Catskill and Glens Falls to EPA's Clean Air Markets Division, 2002 to 2018 |
 | A day in San Antonio | `archive/twin/ground.json`: US Census streets, centers of population and homes built since 2020; EPA Facility Registry Service for the seven plants. For the look of it: USGS and USDA aerial photographs, USGS elevation and the laser surveys of 2017 and 2018, which also give the heights of the freeways and bridges, FEMA and Oak Ridge building outlines |
+| Axle limits | 23 U.S.C. 127, and the table in the Federal Highway Administration's Bridge Formula Weights |
 | Cement prices | USGS Minerals Yearbook 2023, table 11 |
 | Cylinder tests | ACI 318's two acceptance rules, worked out by `fconc`; [NRMCA's CIP 35](https://www.nrmca.org/wp-content/uploads/2021/01/35pr.pdf) for the scatter between cylinders |
 | Forecasts | The repository's own registered forecasts, and USGS Mineral Industry Surveys. For the settled ones, Statistics Canada, table 16-10-0048 |
@@ -158,6 +159,17 @@ The steps `san-antonio`, `rounds`, `drives` and `rises` of `data/make.py` write 
 `rises` reads 5.8 million points of the USGS's laser survey of 2017 within five metres of the roads' middles, 540,000 of them on bridge decks. Often it has more than one surface at a place: a flyover, the freeway under it and the ground. The road is the one that can be driven on to from place to place without climbing more than 7.5 %. Roads that meet are brought to one height, and no freeway, ramp or main road is left steeper than 8.5 %. Outside the survey, on the county's rim, roads lie on the ground as it is drawn. The National Bridge Inventory, which the step doesn't read, has 754 road bridges of twenty metres or more on the roads surveyed. At 745 of them there is a bridge here within 120 m, and at 741 within 60 m.
 
 The engine's street table joins roads that cross on the map, also where one passes over the other. A truck that is sent over such a joint holds its level and doesn't jump.
+
+## How the truck on the scales is drawn
+
+`load limits` judges a truck from its wheel scales and the taped distances between its axles. The scene's truck is this page's own: a mixer with a pusher axle, and a booster axle that swings down behind the drum.
+
+- `src/scenarios/axles.ts` is the balance. From the concrete aboard and the load on the two lifting axles it works out what the steer and drive axles carry, writes the engine's input, and finds the most the truck may carry for the map beside the scene. Each axle is taped once, to a hundredth of a foot. Spans rounded one by one give a set that can't all be true, and the engine turns it down.
+- `src/models/booster.ts` is the axle with its arms and cylinders. It sits 427 inches behind the steer axle and presses up to 13,000 lb, as Construction Equipment describes such trucks (June 22, 2016), and the arms follow US patents 6,938,716 and 7,175,189. The pressure in the cylinders comes from their bore and their lever.
+- `src/models/wheel-scale.ts` is the scale under each wheel, in the sizes of the Haenni WL 101's manual, and its error is the one the manual gives.
+- `src/client/labs/bridge.ts` lets the body settle on its springs, in steps of 1/240 s with the rates that `physics/src/truck.rs` has from the literature. The page works that out itself, without FrankenSim.
+
+`src/copy.test.ts` holds the limits to the federal table, where an exact half goes down, and the map to the engine a quarter yard either side of its edge. The truck's weights, its balance and how far its body is set back are ours, because we found no maker that publishes them with the booster down, and the caption says so.
 
 ## What the page may claim
 

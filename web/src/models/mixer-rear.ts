@@ -48,7 +48,7 @@ export interface Rear {
   mouth(): { at: V3; along: V3 };
 }
 
-export function* rearParts(body: THREE.Object3D, d: Detail, lens: Lenses, colour: { frame: string; hopper: string }): Generator<void, Rear> {
+export function* rearParts(body: THREE.Object3D, d: Detail, lens: Lenses, colour: { frame: string; hopper: string }, ends = true): Generator<void, Rear> {
   const mat = paint(colour.frame, { rough: 0.5, coat: 0.35 });
   const red = paint(colour.hopper, { rough: 0.45, coat: 0.4 });
   const wear = { mudTop: 1.9, mudBottom: 0.3, mud: 0.7, dust: 0.45 };
@@ -57,7 +57,8 @@ export function* rearParts(body: THREE.Object3D, d: Detail, lens: Lenses, colour
   rollers(g, d, mat);
   collector(g, d, red);
   ladderAndWater(g, d, mat);
-  lamps(g, d, lens);
+  if (ends) lamps(g, d, lens);
+  if (d.fine) workLamps(g, lens);
   yield;
   body.add(weld(d, g, wear, undefined, "concrete"));
   yield;
@@ -486,8 +487,10 @@ function lamps(g: THREE.Object3D, d: Detail, lens: Lenses) {
   for (const s of sides) tape(g, v3(s * 0.75 + 0.2, 1.34, -4.971), v3(s * 0.75 - 0.2 + (s > 0 ? 0.14 : 0), 1.34, -4.971), v3(0, 0, -1), true);
   box(g, bright, 0.305, 0.152, 0.003, -0.24, 0.9, z - 0.037, { r: 0 });
   box(g, paint("#e8e6dc"), 0.285, 0.132, 0.003, -0.24, 0.9, z - 0.039, { r: 0 });
+}
+/** A work lamp on each side of the arch lights the pour. */
+function workLamps(g: THREE.Object3D, lens: Lenses) {
   for (const s of sides) {
-    // A work lamp under the platform and one on the arch light the pour.
     box(g, mats.black(), 0.1, 0.08, 0.05, s * 0.6, 3.52, -4.66, { r: 0.01, rx: -0.6 });
     box(g, lens.white, 0.08, 0.06, 0.012, s * 0.6, 3.503, -4.686, { r: 0, rx: -0.6 });
   }

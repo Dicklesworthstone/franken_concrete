@@ -1,0 +1,213 @@
+/* A truck on its axles: the most it may carry, a map of what the two lifting axles allow, and the tightest of its checks. */
+#fig-bridge {
+  --y3: #1d2733;
+  --y4: #22384a;
+  --y5: #245063;
+  --y6: #2b6b73;
+  --y7: #4a8a72;
+  --y8: #8fa55c;
+  --y9: #f0b429;
+}
+#fig-bridge .tally {
+  align-items: baseline;
+  gap: 0.35rem 0.8rem;
+}
+#fig-bridge .tally b {
+  font-size: 2.7rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+#fig-bridge .tally small {
+  margin-left: 0.18em;
+  font-size: 0.42em;
+  font-weight: 600;
+}
+#fig-bridge .tally b.no {
+  color: var(--hold);
+}
+#fig-bridge .tally span {
+  font-size: 0.86rem;
+}
+#fig-bridge .allows {
+  margin-top: 1.3rem;
+}
+#fig-bridge .allows .plot {
+  height: 11.5rem;
+  background: #10151c;
+  cursor: crosshair;
+}
+#fig-bridge .allows path.y3 {
+  fill: var(--y3);
+}
+#fig-bridge .allows path.y4 {
+  fill: var(--y4);
+}
+#fig-bridge .allows path.y5 {
+  fill: var(--y5);
+}
+#fig-bridge .allows path.y6 {
+  fill: var(--y6);
+}
+#fig-bridge .allows path.y7 {
+  fill: var(--y7);
+}
+#fig-bridge .allows path.y8 {
+  fill: var(--y8);
+}
+#fig-bridge .allows path.y9 {
+  fill: var(--y9);
+}
+/* Where the load that is aboard now may go. */
+#fig-bridge .allows path.mine {
+  fill: rgb(255 255 255 / 0.22);
+}
+#fig-bridge .allows .dot {
+  position: absolute;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin: 0 0 -0.475rem -0.475rem;
+  border: 2.5px solid #07080a;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+#fig-bridge .allows .dot.over {
+  background: var(--hold);
+}
+#fig-bridge .levels {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0;
+  margin: 0.5rem 0 0;
+  font: 500 0.68rem/1 var(--mono);
+  color: var(--muted);
+}
+#fig-bridge .levels i {
+  width: 1.05rem;
+  height: 0.5rem;
+}
+#fig-bridge .levels span:first-child {
+  margin-right: 0.5rem;
+}
+#fig-bridge .levels span:last-child {
+  margin-left: 0.5rem;
+}
+#fig-bridge .levels .y3 {
+  background: var(--y3);
+}
+#fig-bridge .levels .y4 {
+  background: var(--y4);
+}
+#fig-bridge .levels .y5 {
+  background: var(--y5);
+}
+#fig-bridge .levels .y6 {
+  background: var(--y6);
+}
+#fig-bridge .levels .y7 {
+  background: var(--y7);
+}
+#fig-bridge .levels .y8 {
+  background: var(--y8);
+}
+#fig-bridge .levels .y9 {
+  background: var(--y9);
+}
+/* The tightest checks: which axles, and how much of what they may carry is used. */
+#fig-bridge .checks {
+  display: grid;
+  gap: 0.8rem;
+  margin: 1.1rem 0 0;
+  padding: 1rem 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+#fig-bridge .checks li {
+  --t: var(--c);
+}
+#fig-bridge .checks li.over {
+  --t: var(--hold);
+}
+#fig-bridge .checks li.close {
+  --t: #f0b429;
+}
+#fig-bridge .checks p {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+#fig-bridge .checks b {
+  font-weight: 650;
+}
+#fig-bridge .checks p span {
+  font: 500 0.74rem/1.4 var(--mono);
+  color: var(--soft);
+  white-space: nowrap;
+}
+#fig-bridge .checks li:is(.over, .close) p span {
+  color: var(--t);
+}
+#fig-bridge .feet {
+  position: relative;
+  height: 0.5rem;
+  margin: 0.42rem 0.25rem 0.38rem;
+}
+#fig-bridge .feet s {
+  position: absolute;
+  top: calc(50% - 1px);
+  height: 2px;
+  background: var(--t);
+}
+#fig-bridge .feet i {
+  position: absolute;
+  top: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: -0.25rem;
+  border: 1.5px solid var(--faint);
+  border-radius: 50%;
+  background: var(--panel);
+}
+#fig-bridge .feet i.in {
+  border-color: var(--t);
+  background: var(--t);
+}
+/* The tick stands where the limit is. */
+#fig-bridge .used {
+  position: relative;
+  height: 0.3rem;
+  border-radius: 2px;
+  background: rgb(206 218 234 / 0.1);
+}
+#fig-bridge .used::after {
+  content: "";
+  position: absolute;
+  top: -0.14rem;
+  bottom: -0.14rem;
+  left: 80%;
+  width: 2px;
+  background: #fff;
+}
+#fig-bridge .used i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  background: var(--t);
+}
+#fig-bridge .because {
+  margin: 0.9rem 0 0;
+  font-size: 0.82rem;
+}
+#fig-bridge .pin.span {
+  background: rgb(8 10 13 / 0.9);
+}
+#fig-bridge .pin.span i {
+  color: #7fe0a4;
+}
+#fig-bridge .pin.span.no i {
+  color: #ff9b85;
+}

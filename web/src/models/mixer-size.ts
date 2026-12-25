@@ -95,6 +95,68 @@ export const MASS = {
   load: 19_760,
 } as const;
 
+/**
+ * The same truck built for a booster axle: the whole body stands further back, and behind it an axle on two arms swings
+ * down on the road. Two cylinders press on horns above the hinges, so that the axle carries what the driver sets.
+ *
+ * Published:
+ * - A swing-down steerable booster of 13,000 lb, which makes the truck's legal bridge about 15 ft longer
+ *   (constructionequipment.com, test of a Kenworth T880 with a McNeilus Bridgemaster, June 2016).
+ * - 427 in from the steer axle to the booster for the law's 36 ft, and the mud flaps 25 in behind the booster
+ *   (constructionequipment.com, Spec'ing a Mixer, September 2010).
+ * - Two arms hinged low on the frame at the back, cylinders between frame and arms, and the axle up behind the drum when it
+ *   is not needed (US patents 6,938,716 and 7,175,189).
+ * How far the body stands back, the lever of the cylinders and the weights are ours.
+ */
+export const BOOSTER = {
+  back: 1.0,
+  axleZ: MIXER.steerZ - 427 * inch,
+  axleX: 1.0,
+  /** Height of the axle with its tyres on the road. */
+  axleY: 0.514,
+  armX: 0.55,
+  /** Height and place of the hinge. */
+  hinge: [0.78, -6.02],
+  /** How steeply the arms stand when the axle is up. */
+  up: 72 * deg,
+  /** The horn above the hinge: its length, and its lean behind the vertical while the arm lies level. */
+  horn: { r: 0.3, lean: 32.3 * deg },
+  /** Where the cylinders push off from the frame. */
+  foot: [0.96, -5.209],
+  bore: 5 * inch,
+  rod: 2.5 * inch,
+  flaps: 25 * inch,
+  /** Pounds the axle is built for. */
+  rated: 13_000,
+  /** Kilograms: axle with wheels, hubs and lamps, the arms, and what stays on the frame with the longer frame itself. */
+  mass: { axle: 560, arms: 225, frame: 260 },
+} as const;
+const [HINGE_Y, HINGE_Z] = BOOSTER.hinge;
+/** From the hinge to the axle, and the angle of the arms with the axle on the road. */
+export const ARM = Math.hypot(HINGE_Z - BOOSTER.axleZ, BOOSTER.axleY - HINGE_Y);
+export const ARM_DOWN = Math.asin((BOOSTER.axleY - HINGE_Y) / ARM);
+/** Everything that hangs on the angle of the arms above level: the axle, the horn, the cylinder's length and its lever about the hinge. */
+export function armsAt(angle: number) {
+  const { horn, foot } = BOOSTER;
+  const at = [HINGE_Y + horn.r * Math.cos(horn.lean - angle), HINGE_Z - horn.r * Math.sin(horn.lean - angle)] as const;
+  const [dy, dz] = [at[0] - foot[0], at[1] - foot[1]];
+  const length = Math.hypot(dy, dz);
+  return {
+    axle: [HINGE_Y + ARM * Math.sin(angle), HINGE_Z - ARM * Math.cos(angle)] as [y: number, z: number],
+    horn: at,
+    length,
+    lever: Math.abs((foot[0] - HINGE_Y) * dz - (foot[1] - HINGE_Z) * dy) / length,
+  };
+}
+/** Oil pressure in the two cylinders, Pa, that has the booster carry `newtons` with its tyres on the road. */
+export function pressing(newtons: number): number {
+  const { mass, bore } = BOOSTER;
+  const { axle, lever } = armsAt(ARM_DOWN);
+  const reach = HINGE_Z - axle[1];
+  const turning = (newtons - (mass.axle + mass.arms / 2) * 9.80665) * reach;
+  return Math.max(0, turning) / lever / ((2 * Math.PI * bore ** 2) / 4);
+}
+
 /** A point `s` along the drum's axis from the head, as height and place along the truck. */
 export const onAxis = (s: number): [y: number, z: number] => [DRUM.head[0] + s * Math.sin(DRUM.tilt), DRUM.head[1] - s * Math.cos(DRUM.tilt)];
 /** Inside radius of the shell at `s` from the head. */

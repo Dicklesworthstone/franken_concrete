@@ -1,96 +1,137 @@
-/** `load limits` on the bridge formula: the same weight passes or fails on how far apart the axles stand. */
-import base from "../../../fixtures/load_limits/bridge_4_axle.json";
-import { along, chart, clamp, code, figure, fmt, num, pct, reads, type Span } from "./lib";
+/**
+ * `load limits` on a mixer built for a booster axle: five axles on wheel scales, and every axle and every group of
+ * neighbours judged under the federal limits. How hard the two lifting axles press decides which one gives out first.
+ */
+import { groups, input, limitOf, MOST, most, psi, TOUCH, weigh, type Axle, type Setting } from "../scenarios/axles";
+import { along, chart, code, figure, fmt, num, pct, type Span } from "./lib";
 
-interface State {
-  axles: number;
-  spacing: number;
-  yards: number;
+export interface State extends Setting {
+  look: "truck" | "booster";
 }
-export const input = (s: State) => {
-  const d = structuredClone(base) as any;
-  d.context.axle_count = String(s.axles);
-  d.context.vehicle = `sim/truck-${s.axles}`;
-  d.gross.batches[0].value = String(4000 * s.yards);
-  d.constraints[0].limit.spacing_ft.value = String(s.spacing);
+export interface Check {
+  /** The first and the last axle it is about, counted from the front. */
+  from: number;
+  to: number;
+  feet: number;
+  limit: number;
+  /** What the scales say at least and at most, lb. */
+  low: number;
+  high: number;
+  verdict: "Compliant" | "NonCompliant" | "Indeterminate";
+}
+export interface Data {
+  ok: boolean;
+  verdict: Check["verdict"];
+  refusal: string | null;
+  axles: Axle[];
+  /** The tightest first. */
+  checks: Check[];
+}
+export type Scene = State & Pick<Data, "ok" | "axles"> & { tight: Check; psi: number };
+
+const NAMES = { steer: "The steer axle", pusher: "The pusher axle", drive: "The first drive axle", drive2: "The second drive axle", booster: "The booster axle" } as const;
+const COUNT = ["", "one", "two", "three", "four", "five"];
+export const nameOf = (c: Pick<Check, "from" | "to">, axles: Axle[]) =>
+  c.from === c.to
+    ? NAMES[axles[c.from]!.name]
+    : c.to - c.from + 1 === axles.length
+      ? `All ${COUNT[axles.length]} axles`
+      : axles[c.from]!.name === "drive" && axles[c.to]!.name === "drive2"
+        ? "The two drive axles"
+        : `Axles ${c.from + 1} to ${c.to + 1}`;
+
+/* ---------- What each setting allows ---------- */
+const UP = TOUCH - 500;
+const X: Span = [UP, MOST.pusher];
+const Y: Span = [UP, MOST.booster];
+const STEP = 500;
+const LEVELS = [3, 4, 5, 6, 7, 8, 9] as const;
+/** The most concrete each setting of the two lifting axles allows, once for the whole map. */
+const field = (() => {
+  let rows: number[][] | undefined;
+  return () => (rows ??= Array.from({ length: (Y[1] - Y[0]) / STEP + 1 }, (_, j) => Array.from({ length: (X[1] - X[0]) / STEP + 1 }, (_, i) => most({ pusher: X[0] + i * STEP, booster: Y[0] + j * STEP }))));
+})();
+/** The part of the map that allows `yards` or more, as one path of level strips. */
+function region(yards: number): string {
+  const [w, h] = [(1000 * STEP) / (X[1] - X[0]), (1000 * STEP) / (Y[1] - Y[0])];
+  let d = "";
+  field().forEach((row, j) => {
+    const [top, low] = [Math.max(0, 1000 - (j + 0.5) * h), Math.min(1000, 1000 - (j - 0.5) * h)];
+    for (let i = 0; i < row.length; i++) {
+      if (row[i]! < yards) continue;
+      const start = i;
+      while (i + 1 < row.length && row[i + 1]! >= yards) i++;
+      d += `M${Math.max(0, (start - 0.5) * w).toFixed(0)} ${top.toFixed(0)}H${Math.min(1000, (i + 0.5) * w).toFixed(0)}V${low.toFixed(0)}H${Math.max(0, (start - 0.5) * w).toFixed(0)}Z`;
+    }
+  });
   return d;
-};
-const LO = 40_000;
-const HI = 84_000;
-
-/** A mixer truck seen from the side, to scale: one foot is ten units. */
-function truck({ axles, spacing, yards }: State, ok: boolean) {
-  const L = spacing * 10;
-  const x0 = 40;
-  const end = x0 + L;
-  const y = 176;
-  // The drum stays the same truck's drum; the frame stretches to the last axle.
-  const rear = Math.max(end, 330);
-  const wheels = [x0, ...Array.from({ length: axles - 2 }, (_, i) => clamp(end - 48 * (axles - 2 - i), x0 + 46, end)), end];
-  const fill = clamp((yards - 3) / 9, 0, 1);
-  const wheel = (x: number) => `<g class="wheel" style="transform:translate(${x}px,${y}px)"><circle r="20"/><circle class="hub" r="8"/></g>`;
-  return `<svg class="truck ${ok ? "" : "over"}" viewBox="0 0 580 236" aria-hidden="true">
-<line class="ground" x1="0" y1="196.5" x2="580" y2="196.5"/>
-<path class="frame" d="M52 152H${rear + 24}v12H52z"/>
-<path class="cab" d="M12 158V96q0-8 7-12l13-26q3-6 10-6h44v106z"/><path class="glass" d="M30 86l12-24h24v24z"/>
-<path class="hopper" d="M306 60l34-22v26l-22 14z"/><path class="chute" d="M316 78l34 48-9 6-32-48z"/>
-<path class="drum" d="M100 124l22-54q6-14 22-18l72-14q14-2 28 4l70 30q10 5 6 18l-12 38q-3 12-16 14l-164 2q-20 0-28-20z"/>
-<path class="load" style="opacity:${(0.25 + 0.75 * fill).toFixed(2)}" d="M103 130l6-16 206-12-9 28q-3 12-16 14l-164 2q-16 0-23-16z"/>
-<path class="rib" d="M150 50l-24 92M192 42l-16 102M236 38l-8 106M276 54l-2 90"/>
-${wheels.map(wheel).join("")}
-<g class="dim"><path d="M${x0} 214V228M${end} 214V228M${x0} 221H${end}"/></g></svg>`;
 }
-
-/** The formula as the engine applies it here: worked out in full, then rounded once to the nearest 500 lb. */
-export const allowed = (axles: number, feet: number) => Math.floor((feet * axles) / (axles - 1) + 12 * axles + 36 + 0.5) * 500;
-const X: Span = [18, 50];
-const Y: Span = [36_000, 88_000];
-/** One stair for each number of axles, and the truck as a dot under or over its own. */
-function curves(s: State, weight: number, ok: boolean) {
-  const at = (v: number) => +(1000 - along(v, Y)).toFixed(1);
-  const stair = (n: number) => {
-    let d = `M0 ${at(allowed(n, X[0]))}`;
-    for (let x = X[0] + 0.25; x <= X[1]; x += 0.25) d += `H${along(x, X)}V${at(allowed(n, x))}`;
-    return d;
-  };
-  const w = clamp(weight, ...Y);
+let bands: string | undefined;
+function map(s: State, ok: boolean) {
+  bands ??= LEVELS.map((y) => `<path class="y${y}" d="${region(y)}"/>`).join("");
+  const at = (v: number, span: Span) => pct(Math.max(v, UP), ...span);
   return chart({
+    cls: "allows",
     x: X,
     y: Y,
-    xs: [20, 30, 40, 50].map((v) => [v, `${v} ft`]),
-    ys: [40, 50, 60, 70, 80].map((v) => [v * 1000, `${v}k`]),
-    cls: "curves",
-    yl: "pounds the formula allows",
-    xl: "first axle to last",
-    drag: { x: "spacing" },
-    marks: `<path class="room" d="${stair(s.axles)}V1000H0Z"/>${[3, 4, 5].map((n) => `<path class="stair${n === s.axles ? " on" : ""}" d="${stair(n)}"/>`).join("")}<path class="gap" d="M${along(s.spacing, X)} ${at(allowed(s.axles, s.spacing))}V${at(w)}"/>`,
-    over: `${[3, 4, 5].map((n) => `<b class="name n${n}${n === s.axles ? " on" : ""}" style="top:${pct(allowed(n, 50), Y[1], Y[0])}">${n} axles</b>`).join("")}<i class="dot${ok ? "" : " over"}" style="left:${pct(s.spacing, ...X)};top:${pct(w, Y[1], Y[0])}"></i>`,
+    xs: [[UP, "up"], [5000, "5k"], [10_000, "10k"], [15_000, "15k"]],
+    ys: [[UP, "up"], [5000, "5k"], [10_000, "10k"], [13_000, "13k"]],
+    yl: "pounds on the booster",
+    xl: "pounds on the pusher",
+    drag: { x: "pusher", y: "booster" },
+    marks: `${bands}<path class="mine" d="${region(s.yards)}"/>`,
+    over: `<i class="dot${ok ? "" : " over"}" style="left:${at(s.pusher, X)};bottom:${at(s.booster, Y)}"></i>`,
   });
 }
 
-export default figure<State, any>({
-  state: { axles: 4, spacing: 25, yards: 7 },
-  run: (ask, s) => ask(["load", "limits", "--input", "truck.json"], { "truck.json": input(s) }).then((r) => r.data),
-  show: { spacing: (v) => `${v} ft`, yards: (v) => `${v} yd³` },
-  say(_, d) {
-    const limit = fmt(num(d.constraints[0].limit.upper));
-    const [lo, hi] = [fmt(num(d.gross_lb.lower)), fmt(num(d.gross_lb.upper))];
-    if (d.admissible) return `<b>Clear to load.</b> At most ${hi} lb on the axles, ${limit} allowed.`;
-    return d.verdict === "Indeterminate"
-      ? `<b>Too close to call, so it’s held.</b> The scale reads ${lo} to ${hi} lb against a limit of ${limit}.`
-      : `<b>Held.</b> The scale reads at least ${lo} lb. This truck may carry ${limit}.`;
+/* ---------- The checks ---------- */
+const TONE = { Compliant: "", NonCompliant: "over", Indeterminate: "close" } as const;
+/** A check as a row: its axles among all of them, and how much of its limit is used. */
+function row(c: Check, axles: Axle[]) {
+  const [first, last] = [axles[0]!.z, axles.at(-1)!.z];
+  const x = (z: number) => pct(first - z, 0, first - last);
+  return `<li class="${TONE[c.verdict]}"><p><b>${nameOf(c, axles)}</b><span>${fmt(c.high)} of ${fmt(c.limit)} lb</span></p>
+<div class="feet"><s style="left:${x(axles[c.from]!.z)};right:${pct(axles[c.to]!.z - last, 0, first - last)}"></s>${axles.map((a, i) => `<i${i >= c.from && i <= c.to ? ' class="in"' : ""} style="left:${x(a.z)}"></i>`).join("")}</div>
+<div class="used"><i style="width:${pct(Math.min(c.high, 1.25 * c.limit), 0, 1.25 * c.limit)}"></i></div></li>`;
+}
+
+export default figure<State, Data>({
+  state: { look: "truck", yards: 9, pusher: 17_000, booster: 12_500 },
+  async run(ask, s) {
+    const { data } = await ask(["load", "limits", "--input", "truck.json"], { "truck.json": input(s) });
+    const axles = weigh(s);
+    const spans = new Map(groups(axles).map((g) => [g.id, g]));
+    const checks: Check[] = data.constraints.map((c: any) => {
+      const { from, to, feet } = spans.get(c.id) ?? { from: 0, to: axles.length - 1, feet: 0 };
+      const seen = c.observed ?? data.gross_lb;
+      return { from, to, feet, limit: num(c.limit.upper), low: num(seen.lower), high: num(seen.upper), verdict: c.verdict };
+    });
+    const worst = { NonCompliant: 2, Indeterminate: 1, Compliant: 0 };
+    checks.sort((a, b) => worst[b.verdict] - worst[a.verdict] || b.high / b.limit - a.high / a.limit);
+    return { ok: data.admissible, verdict: data.verdict, refusal: data.admission_refusal, axles, checks };
+  },
+  say(s, d) {
+    const c = d.checks[0]!;
+    const who = nameOf(c, d.axles);
+    const fails = d.checks.filter((k) => k.verdict === "NonCompliant").length;
+    if (d.ok) return `<b>Clear to load.</b> All ${d.checks.length} checks pass. The tightest: ${who.toLowerCase()}, with at most ${fmt(c.high)} lb where ${fmt(c.limit)} are allowed.`;
+    if (!fails) return `<b>Too close to call, so it’s held.</b> ${who}: the scales read ${fmt(c.low)} to ${fmt(c.high)} lb against a limit of ${fmt(c.limit)}.`;
+    const best = most(s);
+    return `<b>Held.</b> ${fails} of ${d.checks.length} checks fail. ${who}: at least ${fmt(c.low)} lb where ${fmt(c.limit)} are allowed. Set this way the truck may carry ${best} cubic yards.`;
   },
   view(s, d) {
-    const c = d.constraints[0];
-    const limit = num(c.limit.upper);
-    const [lo, hi] = [num(d.gross_lb.lower), num(d.gross_lb.upper)];
-    return `<div class="weigh"><div><div class="bridge">${truck(s, d.admissible)}<p class="dim-label" style="left:${pct(40 + s.spacing * 5, 0, 580)}">${s.spacing} ft</p></div>
-<div class="scale" aria-hidden="true"><div class="track"><i class="load ${d.admissible ? "" : "over"}" style="width:${pct(clamp((lo + hi) / 2, LO, HI), LO, HI)}"></i><i class="cap" style="left:${pct(clamp(limit, LO, HI), LO, HI)}"><b>limit ${fmt(limit)}</b></i></div>
-<div class="ends"><span>${fmt(LO)} lb</span><span>${fmt(HI)} lb</span></div></div></div>${curves(s, (lo + hi) / 2, d.admissible)}</div>${reads([
-      ["On the scale", `${fmt((lo + hi) / 2)}\u00a0lb`, `± ${fmt((hi - lo) / 2)} of measurement error`, d.admissible ? undefined : "hold"],
-      ["Formula before rounding", `${fmt(num(c.bridge.raw_lb.upper), 1)}\u00a0lb`, `500 × (LN ÷ (N − 1) + 12N + 36)`],
-      ["Allowed", `${fmt(limit)}\u00a0lb`, "to the nearest 500"],
-    ])}${d.admissible ? "" : `<p class="because">${code(d.admission_refusal)} ${d.verdict === "Indeterminate" ? "The error band crosses the limit. An unclear weight is treated as a failed one." : "The lowest weight the scale could mean is already over the limit."}</p>`}`;
+    const [now, without] = [most(s), most({ ...s, booster: 0 })];
+    const up = s.booster < TOUCH;
+    return `<div class="tally"><b class="${d.ok ? "go" : "no"}">${fmt(now, 2).replace(/\.?0+$/, "")}<small>yd³</small></b><span>${up ? "the most it may carry with the booster up" : `the most it may carry like this, against ${without} with the booster up`}</span></div>
+${map(s, d.ok)}
+<p class="levels" aria-hidden="true"><span>3 yd³</span>${LEVELS.map((y) => `<i class="y${y}"></i>`).join("")}<span>9 yd³</span></p>
+<ol class="checks">${d.checks.slice(0, 4).map((c) => row(c, d.axles)).join("")}</ol>${d.refusal ? `<p class="because">${code(d.refusal)} ${d.verdict === "Indeterminate" ? "An unclear weight is treated as a failed one." : "The load is held until every check passes."}</p>` : ""}`;
   },
   shot: (s) => ({ args: ["load", "limits", "--input", "truck.json"], files: { "truck.json": input(s) } }),
+  scene: (s, d): Scene => ({ ...s, ok: d.ok, axles: d.axles, tight: d.checks[0]!, psi: Math.round(psi(s.booster) / 10) * 10 }),
+  show: {
+    yards: (v) => `${v} yd³`,
+    pusher: (v) => (v < TOUCH ? "Up" : `${fmt(v)} lb`),
+    booster: (v) => (v < TOUCH ? "Up" : `${fmt(v)} lb`),
+  },
 });

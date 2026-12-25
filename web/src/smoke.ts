@@ -185,7 +185,7 @@ if (moving.length < MOVING.length) notes.push(`Not on this page, for want of the
 expect(!moving.length || moving.length === MOVING.length, `the page has only some of the moving scenes: ${moving.join(", ")}`);
 const MACHINES = ["breaks", ...moving];
 /** The ones with a scene to drag around in. */
-const LABS = ["bridges", "cubic", "country", "fleet", "haul", "heat", ...MACHINES];
+const LABS = ["bridges", "bridge", "cubic", "country", "fleet", "haul", "heat", ...MACHINES];
 const third = (k: number) => [...FIGURES, ...MACHINES].filter((_, i) => i % 3 === k);
 const figures = (k: number, size: BrowserContextOptions) => async (browser: Browser, name: string) => {
   const v = await visit(browser, name, "/", size);
@@ -255,7 +255,7 @@ async function morning(browser: Browser, name: string) {
   await page.locator("#fig-day [data-set]").first().click();
   await page.waitForFunction(() => /All 45 yards placed/.test(document.querySelector("#fig-day [data-say]")!.textContent!));
   // Dragging across a chart moves the control it stands for.
-  for (const [id, key] of [["bridge", "spacing"], ["reserve", "p"]] as const) {
+  for (const [id, key] of [["bridge", "pusher"], ["reserve", "p"]] as const) {
     const plot = page.locator(`#fig-${id} [data-drag]`);
     await plot.scrollIntoViewIfNeeded();
     await page.waitForSelector(`#fig-${id}[data-ready]`);
@@ -284,6 +284,7 @@ async function labs(browser: Browser, name: string) {
   const opens: [string, RegExp][] = [
     ["rescue", /From \$2,220 lost to \$24/],
     ["bridges", /51 of 204 bridges/],
+    ["bridge", /^Clear to load\..*All 16 checks pass/],
     ["cubic", /\$54\.76 is the least/],
     ["country", /Bloomsdale, MO made 3\.57 to 3\.95/],
     ["breaks", /700 psi of margin over 4,000/],
@@ -313,6 +314,11 @@ async function labs(browser: Browser, name: string) {
     await page.locator("#fig-drying select").selectOption("USW00024022");
     await page.waitForFunction(() => / near Laramie /.test(document.querySelector("#fig-drying [data-say]")!.textContent!), undefined, { timeout: 20_000 }).catch(async () => faults.push(`${name} drying: says “${await said("drying")}” and not Laramie`));
   }
+  // Lifting the booster holds the truck, and says what it may carry without.
+  await page.locator("#fig-bridge").scrollIntoViewIfNeeded();
+  await page.locator('#fig-bridge input[data-key="booster"]').evaluate((el) => (((el as HTMLInputElement).value = "1500"), el.dispatchEvent(new Event("input", { bubbles: true }))));
+  await page.waitForFunction(() => /^Held\..*6 of 11 checks fail.*may carry 4 cubic yards/.test(document.querySelector("#fig-bridge [data-say]")!.textContent!), undefined, { timeout: 20_000 }).catch(async () => faults.push(`${name} bridge: with the booster up it says “${await said("bridge")}”`));
+  await page.locator('#fig-bridge [data-value="booster"]').click();
   // Another footing off the list brings its sizes and its weather along, and a slider leaves the thermometer behind.
   if (LATER.includes("heat")) {
     const tells = (text: RegExp) =>

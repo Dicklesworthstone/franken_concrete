@@ -13,7 +13,8 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { bar, box, cyl, lenses, mats, node, paint, prism, beacon, v3, type V3 } from "./kit";
 import { arch, cabinParts, channel, engine, fuelTank, hangers, rails, runningParts, treads } from "./chassis";
-import { DRUM, MIXER } from "./mixer-size";
+import { boosterParts } from "./booster";
+import { BOOSTER, DRUM, MIXER } from "./mixer-size";
 import { drumParts, LIP, type DrumPaint } from "./mixer-drum";
 import { driveParts } from "./mixer-drive";
 import { makeLoad, middleOf, resting, type Filled, type Load } from "./mixer-load";
@@ -45,6 +46,9 @@ export interface MixerPose {
   distance: number;
   /** Lifting axle: 0 down, 1 up. */
   pusher: number;
+  /** The axle behind the frame of a mixer made with `booster`: 0 up, 1 on the road, and the height of the road under it. */
+  booster: number;
+  bump: number;
   /** The body on its springs: height over rest, nose down, and left side up. */
   heave: number;
   pitch: number;
@@ -61,7 +65,7 @@ export interface MixerPose {
   lights: boolean;
 }
 export const TRAVEL: MixerPose = {
-  drum: 0, cut: Infinity, load: 0, steer: 0, distance: 0, pusher: 0, heave: 0, pitch: 0, roll: 0, hubs: [0, 0, 0, 0],
+  drum: 0, cut: Infinity, load: 0, steer: 0, distance: 0, pusher: 0, booster: 0, bump: 0, heave: 0, pitch: 0, roll: 0, hubs: [0, 0, 0, 0],
   swing: 0, slope: 2 * deg, fold: 0, extensions: 0, hopper: 0, ladder: 0, driver: true, lights: false,
 };
 /** Backed up and pouring to the left with one loose length hung on. */
@@ -75,6 +79,8 @@ export interface MixerOptions {
   gears?: boolean;
   /** Makes the drum so that it can be sawn through. */
   cut?: boolean;
+  /** The truck built for a booster axle: a longer frame, the whole body further back, and the axle on its arms behind it. */
+  booster?: boolean;
   pose?: Partial<MixerPose>;
 }
 export interface Mixer {
@@ -112,11 +118,15 @@ export function* mixerParts(options: MixerOptions = {}): Generator<void, Mixer> 
   const [front, parts, panes, works] = [new THREE.Group(), new THREE.Group(), new THREE.Group(), new THREE.Group()];
   yield* cabinParts(front, panes, cab, d, lens, MIXER.cabZ);
   yield;
-  underframe(parts, d, cab);
+  // What stands on the frame from the front pedestal to the chute keeps its own places, in a frame that lies further back.
+  const aft = options.booster ? BOOSTER.back : 0;
+  const upper = aft ? node(body, 0, 0, -aft) : body;
+  works.position.z = -aft;
+  underframe(parts, d, cab, aft);
   yield;
   // Whoever looks at the gears looks closely, however coarse the rest is.
   const near = options.gears ? FULL : d;
-  const drive = yield* driveParts(works, body, near, options.gears ?? false);
+  const drive = yield* driveParts(works, upper, near, options.gears ?? false);
   yield;
   front.updateMatrixWorld(true);
   // Whoever drives is colored by the point and comes and goes, so stays a mesh of their own.
@@ -128,14 +138,14 @@ export function* mixerParts(options: MixerOptions = {}): Generator<void, Mixer> 
     if (o instanceof THREE.Mesh && (o.material as THREE.Material).transparent) o.castShadow = false;
   });
   const tail = new THREE.Group();
-  body.add(tail);
-  const rear = yield* rearParts(tail, d, lens, { frame: "#3c4146", hopper: look.band });
+  upper.add(tail);
+  const rear = yield* rearParts(tail, d, lens, { frame: "#3c4146", hopper: look.band }, !aft);
   yield;
   const rollers = makeRollers(tail, d);
   yield;
 
   /* The drum on its axis, and what it holds. */
-  const axis = node(body, 0, DRUM.head[0], DRUM.head[1], { rx: DRUM.tilt });
+  const axis = node(upper, 0, DRUM.head[0], DRUM.head[1], { rx: DRUM.tilt });
   const saw = new THREE.Plane();
   const drum = yield* drumParts(d, look, options.cut ? saw : undefined);
   axis.add(drum);
@@ -150,6 +160,8 @@ export function* mixerParts(options: MixerOptions = {}): Generator<void, Mixer> 
     { from: v3(0, 0.82, -0.5), to: v3(0, axleY + 0.045, za + 0.44), axle: [undefined, 0] },
     { from: v3(0, axleY + 0.02, za - 0.32), to: v3(0, axleY + 0.045, zb + 0.42), axle: [0, 1] },
   ]);
+  yield;
+  const arms = aft ? yield* boosterParts(body, d, lens, look.band) : undefined;
   yield;
 
   const pose: MixerPose = { ...TRAVEL };
@@ -167,6 +179,7 @@ export function* mixerParts(options: MixerOptions = {}): Generator<void, Mixer> 
     body.matrixWorldNeedsUpdate = true;
     [run.steer, run.distance, run.pusher, run.hubs] = [pose.steer, pose.distance, pose.pusher, pose.hubs];
     roll(run);
+    arms?.({ down: pose.booster, ride, pitch: pose.pitch, bump: pose.bump, distance: pose.distance, swing: 0 });
     drum.rotation.z = pose.drum;
     drive.set(pose.drum);
     rollers(pose.drum);
@@ -177,16 +190,16 @@ export function* mixerParts(options: MixerOptions = {}): Generator<void, Mixer> 
       // Far behind the drum the plane leaves all of it.
       const s = open ? pose.cut : 1e4;
       group.updateWorldMatrix(true, false);
-      saw.setFromNormalAndCoplanarPoint(where.lip.set(0, -Math.sin(DRUM.tilt), Math.cos(DRUM.tilt)), where.hopper.set(0, DRUM.head[0] + s * Math.sin(DRUM.tilt), DRUM.head[1] - s * Math.cos(DRUM.tilt)));
+      saw.setFromNormalAndCoplanarPoint(where.lip.set(0, -Math.sin(DRUM.tilt), Math.cos(DRUM.tilt)), where.hopper.set(0, DRUM.head[0] + s * Math.sin(DRUM.tilt), DRUM.head[1] - aft - s * Math.cos(DRUM.tilt)));
       saw.applyMatrix4(hold.multiplyMatrices(group.matrixWorld, body.matrix));
       if (load.group.visible) load.set(pose.load, pose.cut, pose.drum, pose.lies ?? resting(pose.load));
     }
     rear.set(pose);
     const { at, along } = rear.mouth();
-    where.mouth.copy(at).applyMatrix4(body.matrix);
+    where.mouth.copy(at).setZ(at.z - aft).applyMatrix4(body.matrix);
     where.along.copy(along).transformDirection(body.matrix);
-    where.lip.copy(LIP).applyMatrix4(body.matrix);
-    where.hopper.set(0, 3.93, -4.75).applyMatrix4(body.matrix);
+    where.lip.copy(LIP).setZ(LIP.z - aft).applyMatrix4(body.matrix);
+    where.hopper.set(0, 3.93, -4.75 - aft).applyMatrix4(body.matrix);
   };
   set(options.pose ?? {});
   return { group, set, body, load, where };
@@ -223,18 +236,19 @@ function* welding(trees: [Detail, THREE.Group][]): Generator<void, THREE.Group> 
 }
 
 /** Frame, subframe, tanks, fenders and the small things along the sides. */
-function underframe(g: THREE.Object3D, d: Detail, cab: THREE.Material) {
-  rails(g, d, MIXER, [[0.35, 0.9, 0.99], [-1.75, 0.83, 0.98], [-3.1, 0.74, 0.92], [-4.6, 0.74, 0.92]]);
-  hangers(g, d, MIXER);
-  engine(g, d, MIXER, cab);
+function underframe(g: THREE.Object3D, d: Detail, cab: THREE.Material, aft: number) {
+  const at = { ...MIXER, frameEnd: MIXER.frameEnd - aft };
+  rails(g, d, at, [[0.35, 0.9, 0.99], [-1.75, 0.83, 0.98], [-3.1, 0.74, 0.92], [-4.6, 0.74, 0.92]]);
+  hangers(g, d, at);
+  engine(g, d, at, cab);
   const mat = paint("#3c4146", { rough: 0.5, coat: 0.35 });
-  const { frameTop: top, frameX: fx, frameEnd } = MIXER;
+  const { frameTop: top, frameX: fx, frameEnd } = at;
   // Subframe on a hardwood sill, held down by shear plates and U-bolts.
   for (const s of sides) {
-    channel(g, mat, s, fx - 0.005, top + 0.15, 0.13, 0.08, frameEnd + 0.03, 0.95, 0.008);
-    box(g, paint("#6d5437", { rough: 0.9, coat: 0 }), 0.08, 0.02, frameEnd * -1 + 0.9, s * (fx - 0.045), top + 0.01, (frameEnd + 0.98) / 2, { r: 0 });
+    channel(g, mat, s, fx - 0.005, top + 0.15, 0.13, 0.08, frameEnd + 0.03, 0.95 - aft, 0.008);
+    box(g, paint("#6d5437", { rough: 0.9, coat: 0 }), 0.08, 0.02, frameEnd * -1 + 0.9 - aft, s * (fx - 0.045), top + 0.01, (frameEnd + 0.98 - aft) / 2, { r: 0 });
     if (!d.fine) continue;
-    for (let z = 0.6; z > frameEnd + 0.3; z -= 0.92) {
+    for (let z = 0.6 - aft; z > frameEnd + 0.3; z -= 0.92) {
       box(g, mat, 0.012, 0.22, 0.16, s * (fx + 0.012), top - 0.01, z, { r: 0 });
       for (const [dy, dz] of [[0.06, 0.05], [0.06, -0.05], [-0.08, 0.05], [-0.08, -0.05]] as const) cyl(g, bright, 0.012, 0.02, s * (fx + 0.024), top + dy, z + dz, { axis: "x", seg: 6 });
     }
@@ -244,6 +258,11 @@ function underframe(g: THREE.Object3D, d: Detail, cab: THREE.Material) {
   turn(g, chassis, [[0.06, -0.5], [0.085, -0.5], [0.085, -0.42], [0.06, -0.42]], 0, 0.82, 0, { axis: "z", seg: d.seg(24) });
   for (const s of sides) bar(g, chassis, v3(s * 0.08, 0.84, -0.46), v3(s * 0.12, 0.92, -0.46), 0.014, d.seg(8));
 
+  if (aft) {
+    // The drum's oil lines and the water line reach along the frame to a body that stands further back.
+    for (const s of sides) pipe(g, mats.hose(), d, [v3(s * 0.16, 0.95, 1.2), v3(s * 0.16, 0.96, 0.9), v3(s * 0.16, 0.96, 1.25 - aft), v3(s * 0.16, 0.95, 1.2 - aft)], 0.019, 0, 10);
+    pipe(g, paint("#2d5f8d", { rough: 0.45 }), d, [v3(-0.62, 1.1, -0.45), v3(-0.62, 1.16, -0.55), v3(-0.62, 1.16, -0.35 - aft), v3(-0.62, 1.1, -0.45 - aft)], 0.0168, 0.05, 10);
+  }
   fuelTank(g, d, -0.5, 0.72);
   waterTank(g, d);
 
@@ -294,7 +313,8 @@ function waterTank(g: THREE.Object3D, d: Detail) {
 export function exhibit(option: string, renderer?: THREE.WebGLRenderer) {
   const has = (word: string) => option.includes(word);
   if (renderer) renderer.localClippingEnabled = true;
-  const mixer = makeMixer({ detail: has("light") ? "light" : has("near") ? "near" : has("middle") ? "middle" : "full", gears: has("gears"), cut: has("cut"), pose: has("pour") ? POURING : TRAVEL });
+  const mixer = makeMixer({ detail: has("light") ? "light" : has("near") ? "near" : has("middle") ? "middle" : "full", gears: has("gears"), cut: has("cut"), booster: has("booster"), pose: has("pour") ? POURING : TRAVEL });
+  if (has("down")) mixer.set({ booster: 1 });
   if (has("cut")) mixer.set({ cut: middleOf(8.41).at });
   if (has("loaded")) mixer.set({ load: 8.41, lies: resting(8.41, 0.3) });
   if (has("tip")) mixer.set({ hopper: 1 });
@@ -308,6 +328,7 @@ export function exhibit(option: string, renderer?: THREE.WebGLRenderer) {
       mixer.set({ drum: turnOf });
       if (has("drive")) mixer.set({ distance: 3 * t, steer: 0.4 * Math.sin(t * 0.5) });
       if (has("bump")) mixer.set({ hubs: [0.05, 0, 0.06, -0.02], pitch: 0.02, roll: 0.02, heave: -0.02 });
+      if (has("swing")) mixer.set({ booster: 0.5 - 0.5 * Math.cos(t) });
     },
   };
 }

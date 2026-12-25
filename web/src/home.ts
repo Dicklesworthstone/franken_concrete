@@ -12,6 +12,7 @@ import { ANSWER, LINES } from "./own";
 import { chapter, choose, escape, figure, icon, lab, later, moves, panel, pickOne, section, select, slide, title, toggle } from "./parts";
 import bidsPanel from "./panels/bids";
 import breaksPanel from "./panels/breaks";
+import bridgePanel from "./panels/bridge";
 import bridgesPanel from "./panels/bridges";
 import countryPanel from "./panels/country";
 import crossingPanel from "./panels/crossing";
@@ -226,14 +227,9 @@ ${chapter({
       id: "weight",
       verb: "load limits",
       title: "Spread the axles and the same truck *is legal again*.",
-      text: "The federal bridge formula allows more weight when the axles stand further apart. If the scale’s error band crosses the limit, the load is held until somebody weighs it better.",
+      text: "The federal bridge formula allows more weight when the axles stand further apart. This mixer swings a fifth axle down 35 feet behind its front wheels, and what it may carry goes from 4 cubic yards to 9. The engine reads the wheel scales and judges every axle and every group of axles at once.",
       to: tryIt("load limits"),
-      body: figure({
-        name: "bridge",
-        todo: "Move the axles, change what’s in the drum, or drag across the chart",
-        controls: `${choose("axles", "Axles", [["3", "3 axles"], ["4", "4 axles"], ["5", "5 axles"]], "4")}${slide("bridge", "spacing", "First to last axle", 18, 50, 1)}${slide("bridge", "yards", "Concrete aboard", 4, 11, 0.5)}`,
-        note: "This chart is the outer-bridge rule. The same command takes axle, tandem, gross, posted, permit and drum limits, and reports every one that fails.",
-      }),
+      body: bridgePanel(),
     }),
     moves &&
       section({

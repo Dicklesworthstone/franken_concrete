@@ -1005,142 +1005,6 @@ input[type="range"]::-moz-range-thumb {
   }
 }
 
-/* ---------- The bridge ---------- */
-.weigh {
-  display: grid;
-  gap: 1.6rem 2rem;
-}
-@media (min-width: 720px) {
-  .weigh {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    align-items: end;
-  }
-}
-.bridge {
-  position: relative;
-}
-.truck {
-  width: 100%;
-  height: auto;
-  fill: none;
-}
-.truck :is(.cab, .drum, .hopper) {
-  fill: #1c222a;
-  stroke: #cfd7e1;
-  stroke-width: 2.2;
-  stroke-linejoin: round;
-}
-.truck :is(.glass, .chute) {
-  fill: #cfd7e1;
-}
-.truck .frame {
-  fill: #cfd7e1;
-  transition: d 0.3s;
-}
-.truck .load {
-  fill: var(--c);
-  transition:
-    fill 0.2s,
-    opacity 0.2s;
-}
-.truck.over .load {
-  fill: var(--hold);
-}
-.truck .rib {
-  stroke: #cfd7e1;
-  stroke-width: 1.6;
-  opacity: 0.45;
-}
-.truck .ground {
-  stroke: var(--line-2);
-  stroke-width: 2;
-}
-.truck .wheel circle {
-  fill: #cfd7e1;
-}
-.truck .wheel .hub {
-  fill: var(--panel);
-}
-.truck .wheel {
-  transition: transform 0.3s var(--ease);
-}
-.truck .dim path {
-  stroke: var(--c);
-  stroke-width: 2;
-}
-.dim-label {
-  position: absolute;
-  bottom: -0.1rem;
-  translate: -50% 50%;
-  padding: 0 0.5rem;
-  background: var(--panel);
-  font: 600 0.8rem/1.4 var(--mono);
-  color: var(--c);
-}
-.weigh .scale {
-  margin-top: 3.3rem;
-}
-.track {
-  position: relative;
-  height: 1.1rem;
-  border-radius: 4px;
-  background: rgb(206 218 234 / 0.09);
-}
-.track .load {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 4px;
-  background: var(--c);
-  transition: width 0.3s var(--ease);
-}
-.track .load.over {
-  background: linear-gradient(90deg, var(--hold-deep), var(--hold));
-}
-.track .cap {
-  position: absolute;
-  inset-block: -0.4rem;
-  width: 2px;
-  background: #fff;
-  font-style: normal;
-  transition: left 0.3s var(--ease);
-}
-.track .cap b {
-  position: absolute;
-  bottom: 100%;
-  right: -2px;
-  padding-bottom: 0.2rem;
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-.ends {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 0.45rem;
-  font: 500 0.68rem/1 var(--mono);
-  color: var(--faint);
-}
-.curves .stair {
-  stroke: rgb(206 218 234 / 0.32);
-  stroke-width: 1.5;
-}
-.curves .stair.on {
-  stroke: var(--c);
-  stroke-width: 2.5;
-}
-.curves .room {
-  fill: color-mix(in srgb, var(--c) 9%, transparent);
-}
-.curves .gap {
-  stroke: #fff;
-  stroke-dasharray: 3 4;
-}
-.curves .name.on {
-  color: var(--c);
-}
-.curves .n3 {
-  translate: 0 45%;
-}
-
 /* ---------- Rings ---------- */
 .ring {
   position: relative;
@@ -2056,10 +1920,15 @@ input[type="range"]::-moz-range-thumb {
 }
 @media (max-width: 640px) {
   .matrix {
-    --lab: 5.8rem;
+    --lab: 5.6rem;
   }
   .matrix span {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
+  }
+  /* Tall enough for a thumb, and the row it stands in with it. */
+  .m-row i {
+    aspect-ratio: auto;
+    min-height: 2.1rem;
   }
   .grades {
     grid-template-columns: 1fr 1fr;
@@ -3042,7 +2911,7 @@ a.cmd:hover {
   }
 }
 @media (forced-colors: active) {
-  :is(.g-lane u, .track i, .range-row i, .key i, .lanes u, .yardbar i, .cells i, .m-row i, .grades i, .dots i, .atlas i, .pile i, .rug i, .path i, .plot .dot) {
+  :is(.g-lane u, .range-row i, .key i, .lanes u, .yardbar i, .cells i, .m-row i, .grades i, .dots i, .atlas i, .pile i, .rug i, .path i, .plot .dot) {
     forced-color-adjust: none;
   }
 }
