@@ -546,6 +546,9 @@ async function lost(browser: Browser, name: string) {
   const before = new Map<string, number[]>();
   for (const id of scenes) before.set(id, await look(await go(id)));
   for (const [id, seen] of before) expect(seen.some((v) => v > 40), `${name} ${id}: the stage is dark once the scene shows`);
+  // With no motion asked for, a machine runs unseen for six seconds and then shows one moment of it, which is the one to keep.
+  if (moving.length) await page.waitForTimeout(7000);
+  for (const id of scenes) if (moving.includes(id.replace("fig-", ""))) before.set(id, await look(await go(id)));
   const last = await go(scenes.at(-1)!);
   expect(await all("loseContext"), `${name}: there was no graphics card to take away`);
   await home(last);
