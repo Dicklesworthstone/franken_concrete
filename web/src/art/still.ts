@@ -47,7 +47,7 @@ interface Shot {
 async function still(name: string, o: Shot) {
   const page = await browser.newPage({ viewport: { width: o.width, height: o.height }, deviceScaleFactor: o.dots, reducedMotion: "reduce" });
   page.on("pageerror", (e) => console.error(name, e.message));
-  await page.goto(`http://localhost:${server.port}/?detail=${o.detail}`, { waitUntil: "load" });
+  await page.goto(`${server.url}?detail=${o.detail}`, { waitUntil: "load" });
   await page.addStyleTag({ content: `.top,.hero-copy,.console-wrap,.pins,.nudge{visibility:hidden!important}.stage::after,body::after{display:none!important}${o.css}` });
   await page.waitForSelector(o.running, { timeout: 90_000 });
   await o.ready?.(page);
@@ -84,7 +84,7 @@ const jobs = [
 if (names.length && !names.includes("opening")) jobs.length = 0;
 
 /* ---------- The figures ---------- */
-const html = await (await fetch(`http://localhost:${server.port}/`)).text();
+const html = await (await fetch(server.url)).text();
 for (const [, name] of html.matchAll(/<figure class="fig lab[^"]*" id="fig-([a-z]+)"[^>]*>\s*<div class="stage3"/g)) {
   if (names.length && !names.includes(name!)) continue;
   const at = `#fig-${name}`;

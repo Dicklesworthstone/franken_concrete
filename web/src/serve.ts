@@ -30,7 +30,8 @@ export const serve = (port: number, folder = out) => {
   const added = rules(folder);
   return Bun.serve({
     port,
-    hostname: "localhost",
+    // Not "localhost", which is two addresses: another program may have the same port on the other, and a browser may ask that.
+    hostname: "127.0.0.1",
     fetch(request) {
       const path = new URL(request.url).pathname;
       const found = find(folder, path);
@@ -46,4 +47,4 @@ export const serve = (port: number, folder = out) => {
   });
 };
 
-if (import.meta.main) console.log(`serving ${out} at http://localhost:${serve(Number(process.env.PORT ?? 8863)).port}/`);
+if (import.meta.main) console.log(`serving ${out} at ${serve(Number(process.env.PORT ?? 8863)).url}`);

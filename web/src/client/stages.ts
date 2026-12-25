@@ -11,10 +11,9 @@ declare const DRAWER: string;
 declare const GROWER: string;
 page.grower = GROWER;
 
-/** The worker that draws, or nothing where there is none that can. Started by the first stage. */
-let drawer: Promise<Worker | undefined> | undefined;
-const thread = () =>
-  (drawer ??= new Promise((done) => {
+/** A worker that draws, or nothing where there is none that can. */
+const start = () =>
+  new Promise<Worker | undefined>((done) => {
     if (typeof OffscreenCanvas === "undefined" || !("transferControlToOffscreen" in HTMLCanvasElement.prototype)) return done(undefined);
     const w = new Worker(DRAWER, { type: "module", name: JSON.stringify(page) });
     let given = false;
@@ -30,9 +29,16 @@ const thread = () =>
     // Before it has answered, an error means that it cannot draw. Later it is one scene's mistake, and the others go on.
     w.onerror = (e) => (given ? console.error("A 3D stage stumbled", e.message) : give(true));
     onHidden(() => w.postMessage({ hidden: page.hidden }));
-  }));
+  });
+let drawer: Promise<Worker | undefined> | undefined;
+/** The one for the next stage: the same for all of them, or for each its own. */
+const thread = () => {
+  const mine = (drawer ??= start());
+  if (page.alone) drawer = undefined;
+  return mine;
+};
 /** Starts it early, so that its scripts are there when the first stage opens. */
-export const warmStages = () => void thread();
+export const warmStages = () => void (drawer ??= start());
 
 /**
  * Waits for a scene's first picture. In Safari it reaches the page some time after the word that it was drawn, and perhaps
@@ -45,7 +51,7 @@ export const warmStages = () => void thread();
 async function arrived(canvas: HTMLCanvasElement, before: number) {
   const dot = navigator.vendor.startsWith("Apple") && Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
   const there = () => {
-    if (!dot || !canvas.width || !canvas.height) return canvas.width !== before;
+    if (!dot || !canvas.width || !canvas.height) return canvas.width !== before && canvas.width > 1;
     dot.drawImage(canvas, 0, 0, 1, 1, 0, 0, 1, 1);
     return dot.getImageData(0, 0, 1, 1).data[3]! > 0;
   };
@@ -111,7 +117,7 @@ export async function openStage(name: string, stage: HTMLElement, choose: (value
       if ("spots" in data) put(data.spots);
       else if ("tell" in data) tell(data.tell);
       else if ("labels" in data) relabel(data);
-      else if ("cls" in data && data.cls === "live") void arrived(canvas, unused).then(() => stage.classList.add("live"));
+      else if ("cls" in data && data.cls === "live" && data.on) void arrived(canvas, unused).then(() => stage.classList.add("live"));
       else if ("cls" in data) stage.classList.toggle(data.cls, data.on);
       else if ("choose" in data) choose(data.choose);
       else if ("cost" in data) stage.dataset.cost = data.cost.join(" ");

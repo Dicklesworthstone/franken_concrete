@@ -7,7 +7,8 @@
  * and drawing never hold up scrolling, and on the page itself in a browser that has no such workers. `client/stages.ts` is
  * the other end.
  *
- * All rooms draw with one WebGL context, since phones allow few, and copy the picture to their own canvas. What one scene
+ * All rooms draw with one WebGL context, since phones allow few, and copy the picture to their own canvas. In Firefox that
+ * copy is slow, and a room is alone in its worker and draws on its canvas itself. What one scene
  * has compiled and uploaded is then there for the next.
  */
 import { cull, type Mirror, mirrors } from "../../models/culled";
@@ -138,6 +139,8 @@ export interface Room {
 }
 
 const { still, mouse, detail, pinned } = page;
+/** Whether the room draws on the canvas that the page shows. A page that has to draw for itself has all rooms in one place. */
+const alone = page.alone && typeof document === "undefined";
 
 let shared: THREE.WebGLRenderer | undefined;
 /**
@@ -159,10 +162,13 @@ const flight = (from: number, to: number, over: number) => {
   };
 };
 
-/** The one renderer. Throws where there is no WebGL. */
-export function press() {
+/** The one renderer, on a sheet that nobody sees or on the canvas it is given. Throws where there is no WebGL. */
+export function press(canvas: OffscreenCanvas | HTMLCanvasElement = paper(1, 1)) {
   if (shared) return shared;
-  shared = new THREE.WebGLRenderer({ canvas: paper(1, 1), antialias: true, powerPreference: "high-performance" });
+  const o = { antialias: true, powerPreference: "high-performance" } as const;
+  // Nothing of the page may shine through a canvas that is seen itself.
+  const context = alone ? (canvas.getContext("webgl2", { ...o, alpha: false }) as WebGL2RenderingContext) : undefined;
+  shared = new THREE.WebGLRenderer({ canvas, ...o, ...(context && { context }) });
   shared.toneMapping = THREE.ACESFilmicToneMapping;
   shared.shadowMap.enabled = true;
   shared.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -274,12 +280,52 @@ async function done(renderer: THREE.WebGLRenderer) {
   for (let i = 0; i < 200 && gl.clientWaitSync(mark, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED; i++) await new Promise((go) => setTimeout(go, 1));
   gl.deleteSync(mark);
 }
+let hall: THREE.WebGLRenderTarget | undefined;
+/**
+ * Where a scene that is shown rehearses what joins it, when its canvas is the one that the page shows and would flash. three.js gives a picture its
+ * final colors, and so the shaders of the canvas, only on the canvas or in what it takes for the view of a headset.
+ */
+const aside = () => {
+  if (hall || !alone) return hall ?? null;
+  hall = new THREE.WebGLRenderTarget(8, 8, { samples: 4, colorSpace: THREE.SRGBColorSpace, internalFormat: "RGBA8" });
+  return Object.assign(hall, { isXRRenderTarget: true });
+};
+/** Spreads the picture in the corner of the canvas, `w` by `h` dots, over all of it. */
+let glass: { scene: THREE.Scene; eye: THREE.Camera; at: THREE.Vector2; image: { value: THREE.FramebufferTexture | null } } | undefined;
+function spread(renderer: THREE.WebGLRenderer, w: number, h: number) {
+  if (!glass) {
+    const image = { value: null };
+    const m = new THREE.RawShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      uniforms: { image },
+      vertexShader: "in vec3 position; out vec2 at; void main() { at = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }",
+      fragmentShader: "precision highp float; uniform sampler2D image; in vec2 at; out vec4 dot_; void main() { dot_ = vec4(texture(image, at).rgb, 1.); }",
+      depthTest: false,
+      depthWrite: false,
+    });
+    const sheet = new THREE.Mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), m);
+    sheet.frustumCulled = false;
+    glass = { scene: new THREE.Scene().add(sheet), eye: new THREE.Camera(), at: new THREE.Vector2(), image };
+  }
+  const { image } = glass;
+  if (image.value?.image.width !== w || image.value.image.height !== h) {
+    image.value?.dispose();
+    // The canvas has no alpha, and then its copy may have none either.
+    image.value = Object.assign(new THREE.FramebufferTexture(w, h), { format: THREE.RGBFormat, internalFormat: "RGB8" });
+    image.value.minFilter = image.value.magFilter = THREE.LinearFilter;
+  }
+  renderer.copyFramebufferToTexture(image.value, glass.at);
+  const { width, height } = renderer.domElement;
+  renderer.setViewport(0, 0, width, height);
+  renderer.setScissorTest(false);
+  renderer.render(glass.scene, glass.eye);
+}
 const STAGED = 31;
 /**
  * Draws every kind of thing in a model once, very small, a few at a time. The first drawing of a material makes the
  * graphics card set it up, and the whole browser waits for that. All at once in the first frame it is a freeze.
  */
-async function rehearse(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, model: THREE.Object3D) {
+async function rehearse(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, model: THREE.Object3D, target: THREE.WebGLRenderTarget | null) {
   type Drawn = THREE.Mesh & { isPoints?: true; isLine?: true; isSprite?: true; isInstancedMesh?: true; instanceColor?: unknown; count?: number };
   const lights: THREE.Object3D[] = [];
   scene.traverse((o) => (o as THREE.Light).isLight && lights.push(o));
@@ -350,7 +396,7 @@ async function rehearse(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camer
       await built;
       await go(eye, m.target);
     }
-    await go(camera, null);
+    await go(camera, target);
   } finally {
     pools.forEach(([o], i) => (o.onBeforeRender = hooks[i]!));
   }
@@ -372,8 +418,8 @@ interface Label {
 
 export function room(stage: Stage, o: RoomOptions): Room {
   const canvas = stage.canvas;
-  const sheet = (canvas as HTMLCanvasElement).getContext("2d", { alpha: false })!;
-  const renderer = press();
+  const sheet = alone ? undefined : (canvas as HTMLCanvasElement).getContext("2d", { alpha: false })!;
+  const renderer = press(alone ? canvas : undefined);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(INK);
   const air = o.weather && outdoors(renderer, scene, o.weather, detail === "full" ? 4096 : 2048);
@@ -446,8 +492,14 @@ export function room(stage: Stage, o: RoomOptions): Room {
     if (moved) stage.say({ spots });
   };
 
-  /** Share of the full resolution, and the usual time between two frames. */
-  let [sharp, usual, counted] = [1, 1 / 60, 0];
+  /** Share of the full resolution. */
+  let sharp = 1;
+  /** What is usual lately: the seconds between two pictures, those spent on drawing one, and how many had to wait for the card. */
+  let [usual, busy, waits] = [1 / 60, 0, 0];
+  /** Pictures since the last change, how many of them it takes to try a sharper one, and whether that was the last change. */
+  let [counted, patience, tried] = [0, 180, false];
+  /** Whether the next picture has had to wait. */
+  let stuck = false;
   let [shown, since] = [0, 0];
   const dots = () => Math.min(layout.dots, narrow() ? 2 : 1.75);
   /** A length of the picture in dots, from its length on the page. */
@@ -459,20 +511,41 @@ export function room(stage: Stage, o: RoomOptions): Room {
    */
   const fit = () => {
     const [w, h] = [Math.round(width * dots()), Math.round(height * dots())];
-    if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
+    if (canvas.width !== w || canvas.height !== h) sheet ? ([canvas.width, canvas.height] = [w, h]) : renderer.setSize(w, h, false);
     camera.aspect = width / height;
+  };
+  /** Set down after each picture, and reached by the graphics card when it is drawn. */
+  const marks: { mark: WebGLSync; at: number }[] = [];
+  /**
+   * Whether two pictures still wait for the graphics card. A worker is let draw as often as it likes, and what a weak card
+   * can't do in time would queue up, until a scene follows the hand seconds later. A mark counts for a second at most: in
+   * Safari, one that was waiting when the card was lost is never reached.
+   */
+  const behind = () => {
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    while (marks.length && (performance.now() - marks[0]!.at > 1000 || gl.clientWaitSync(marks[0]!.mark, 0, 0) !== gl.TIMEOUT_EXPIRED)) gl.deleteSync(marks.shift()!.mark);
+    return marks.length > 1;
   };
   const draw = (now: number) => {
     raf = 0;
     if (!ready || !seen || !width) return void (last = 0);
+    if (behind()) return void ((stuck = true), poke());
+    const from = performance.now();
     const s = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
-    if (last && now - last < 400) {
+    if (last && (stuck || now - last < 400)) {
       usual += (Math.min(0.2, (now - last) / 1000) - usual) * 0.08;
-      if (++counted > 45 && usual > 1 / 36 && sharp > 0.5 && !pinned) {
-        sharp = Math.max(0.5, sharp * 0.8);
-        counted = 0;
-      }
+      waits += (Number(stuck) - waits) * 0.08;
+      counted++;
+      // Fewer dots help a card that is behind, or a browser that waits for it in the middle of drawing. They do nothing for
+      // a computer that is busy with other things, or a phone that saves its battery with half the pictures.
+      const heavy = waits > 0.25 || busy > usual * 0.6;
+      if (counted > 45 && usual > 1 / 36 && heavy && sharp > 0.5 && !pinned) {
+        // The sharper picture was too much after all, so the next try comes much later.
+        if (tried) patience *= 4;
+        [sharp, counted, tried] = [Math.max(0.5, sharp * 0.8), 0, false];
+      } else if (counted > patience && (usual < 1 / 50 || !heavy) && sharp < 1) [sharp, counted, tried] = [Math.min(1, sharp / 0.78), 0, true];
     }
+    stuck = false;
     last = now;
     for (const [name, m] of moves) {
       const t = clamp((now - m.from) / m.ms);
@@ -481,6 +554,11 @@ export function room(stage: Stage, o: RoomOptions): Room {
     }
     if (!still) for (const f of loops) f(s);
     picture(now);
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (mark) marks.push({ mark, at: from });
+    gl.flush();
+    busy += ((performance.now() - from) / 1000 - busy) * 0.08;
     if (pinned && ++shown % 30 === 0) {
       const { calls, triangles } = renderer.info.render;
       stage.say({ cost: [calls, triangles, 30000 / (now - since)] });
@@ -508,7 +586,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
   const render = () => {
     const [w, h] = [drawn(width), drawn(height)];
     const whole = renderer.domElement;
-    if (whole.width < w || whole.height < h) renderer.setSize(Math.max(whole.width, w), Math.max(whole.height, h), false);
+    if (sheet && (whole.width < w || whole.height < h)) renderer.setSize(Math.max(whole.width, w), Math.max(whole.height, h), false);
     renderer.setViewport(0, 0, w, h);
     renderer.setScissor(0, 0, w, h);
     renderer.setScissorTest(true);
@@ -518,7 +596,8 @@ export function room(stage: Stage, o: RoomOptions): Room {
     drawing = true;
     renderer.render(scene, camera);
     drawing = false;
-    sheet.drawImage(whole, 0, whole.height - h, w, h, 0, 0, canvas.width, canvas.height);
+    if (sheet) sheet.drawImage(whole, 0, whole.height - h, w, h, 0, 0, canvas.width, canvas.height);
+    else if (w < canvas.width || h < canvas.height) spread(renderer, w, h);
   };
   const poke = () => void (raf ||= nextFrame(draw));
   // three.js sends everything again by itself, and only what was drawn on the card is lost. It heard of this first.
@@ -530,10 +609,28 @@ export function room(stage: Stage, o: RoomOptions): Room {
     });
     poke();
   };
+  // A canvas of its own goes blank with the graphics card, so the still picture takes its place until there is a new one.
+  let blank = false;
+  const reveal = async () => {
+    if (!blank || !ready || !width) return;
+    blank = false;
+    picture(performance.now());
+    await done(renderer);
+    await breathe();
+    if (!blank) stage.classList.add("live");
+  };
+  const veil = () => {
+    blank = true;
+    stage.classList.remove("live");
+  };
+  renderer.domElement.addEventListener("webglcontextlost", () => {
+    marks.length = 0;
+    if (alone) veil();
+  });
   renderer.domElement.addEventListener("webglcontextrestored", () => {
     const late = kept.map((again) => again());
     shade();
-    void Promise.all(late).then(shade, (error) => console.warn(error));
+    void Promise.all(late).then(shade, (error) => console.warn(error)).then(reveal);
   });
   const move: Room["move"] = (name, ms, step) => {
     if (still || !ready || !seen) {
@@ -614,11 +711,23 @@ export function room(stage: Stage, o: RoomOptions): Room {
       if (seen) poke();
     } else if ("near" in m) {
       if (!ready) return;
-      // A scene far away hands its geometry back to the graphics card. It is sent again before the reader is back.
+      // A scene far away hands its geometry back to the graphics card, and its shadows, which are up to 128 MB. It is sent
+      // again before the reader is back.
       if (!m.near) {
         sent = false;
-        scene.traverse((c) => (c as THREE.Mesh).geometry?.dispose());
-      } else if (!sent) void upload(renderer, scene).then(() => ((sent = true), poke()));
+        scene.traverse((c) => {
+          (c as THREE.Mesh).geometry?.dispose();
+          const { shadow } = c as THREE.DirectionalLight;
+          if (!shadow?.map) return;
+          shadow.map.dispose();
+          shadow.map = null;
+          shadow.needsUpdate = true;
+        });
+        if (!alone) return;
+        // Nor does its canvas keep the room of a large picture, which is a hundred megabytes.
+        veil();
+        renderer.setSize(1, 1, false);
+      } else if (!sent) void upload(renderer, scene).then(() => ((sent = true), poke())).then(reveal);
     } else if ("sizes" in m) {
       for (const [i, words, w, h] of m.sizes) if (list[i]?.words === words) Object.assign(list[i]!, { w, h, sized: true });
       poke();
@@ -733,7 +842,7 @@ export function room(stage: Stage, o: RoomOptions): Room {
       const mine = turn.then(async () => {
         await built;
         await upload(renderer, model);
-        await rehearse(renderer, scene, camera, model);
+        await rehearse(renderer, scene, camera, model, ready ? aside() : null);
       });
       turn = mine.catch(() => {});
       await mine;
@@ -762,9 +871,10 @@ export function room(stage: Stage, o: RoomOptions): Room {
       frame(performance.now());
       await renderer.compileAsync(scene, camera);
       await upload(renderer, scene);
-      await rehearse(renderer, scene, camera, scene);
+      await rehearse(renderer, scene, camera, scene, null);
       ready = true;
       picture((born = performance.now()));
+      if (alone) await done(renderer);
       // The first picture is on its canvas when the page hears of it, so the still one can fade into it.
       await breathe();
       stage.classList.add("live");

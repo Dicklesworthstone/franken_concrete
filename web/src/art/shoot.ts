@@ -23,7 +23,7 @@ const only = process.argv.slice(2);
 const wants = (name: string) => !only.length || only.includes(name);
 
 const server = serve(0);
-const base = `http://localhost:${server.port}`;
+const base = server.url.origin;
 const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 
 /* ---------- The scenes, on a page that has nothing else ---------- */
@@ -73,7 +73,7 @@ async function webp(png: Uint8Array, path: string, quality = 84) {
 async function photo(o: Shot, width: number, height: number, scale: number) {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale, reducedMotion: "reduce" });
   page.on("pageerror", (e) => console.error(o.scene, e.message));
-  await page.goto(`${o.scene === "opening" ? base : `http://localhost:${set.port}`}/?detail=full`, { waitUntil: "load" });
+  await page.goto(`${o.scene === "opening" ? base : set.url.origin}/?detail=full`, { waitUntil: "load" });
   const opening = o.scene === "opening";
   const at = opening ? ".hero" : `#fig-${o.scene}`;
   const stage = opening ? "[data-stage]" : `${at} .stage3`;

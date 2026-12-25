@@ -13,12 +13,13 @@
  *   3D       how long each picture that a 3D stage asked for took to come, which the page's own frames say nothing about
  *   jumps    a canvas whose brightness changed at once by more than motion explains, while the page stood still
  * `--slow` slows the processor down as many times. `--resize` also changes the window's size, or turns the tablet, which is where canvases blink.
- * `--own` takes the drawing worker away, and `--webkit` watches in the engine of Safari, where long stops are not told.
+ * `--own` takes the drawing worker away, and `--webkit` watches in the engine of Safari and `--firefox` in Firefox, where long stops are not told.
+ * `--window` opens a real window. Firefox puts a page together on the processor when it has none, which no reader's does.
  * `--look --keep <folder>` keeps the pictures on both sides of a jump.
  */
 import { existsSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { chromium, webkit, type Worker } from "playwright-core";
+import { chromium, firefox, webkit, type Worker } from "playwright-core";
 
 const args = process.argv.slice(2);
 const has = (k: string) => args.includes(`--${k}`);
@@ -36,13 +37,13 @@ if (!/^https?:/.test(where)) {
   if (!existsSync(resolve(where, "index.html"))) throw Error(`${where} has no index.html`);
   process.env.OUT_DIR = resolve(where);
   const server = (await import("./serve")).serve(0);
-  address = `http://localhost:${server.port}/`;
+  address = server.url.href;
   close = () => void server.stop(true);
 }
 
-const browser = has("webkit") ? await webkit.launch() : await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+const browser = has("webkit") ? await webkit.launch() : has("firefox") ? await firefox.launch({ headless: !has("window") }) : await chromium.launch({ channel: "chrome", args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 try {
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: phone ? 3 : 2, hasTouch: touch, isMobile: touch });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: phone ? 3 : 2, hasTouch: touch, isMobile: touch && !has("firefox") });
   page.on("pageerror", (e) => console.log("error:", e.message));
   page.on("console", (m) => /error|warning/.test(m.type()) && console.log(`${m.type()}:`, m.text().slice(0, 300)));
   // As in a browser that has no drawing in workers: the page then draws for itself.

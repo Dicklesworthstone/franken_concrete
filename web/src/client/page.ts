@@ -15,11 +15,16 @@ export interface Page {
   physics?: [script: string, wasm: string, worker: string];
   /** The script of the helpers that grow trees. */
   grower?: string;
+  /**
+   * Every stage draws straight onto its canvas, in a worker of its own. In Firefox a picture that is copied from one canvas to
+   * another in a worker goes through the computer's memory: 30 ms each time, where Chrome takes a tenth of one.
+   */
+  alone: boolean;
   hidden: boolean;
 }
 
 function read(): Page {
-  const none: Page = { still: false, mouse: false, detail: "light", pinned: false, hidden: false };
+  const none: Page = { still: false, mouse: false, detail: "light", pinned: false, alone: false, hidden: false };
   if (typeof document === "undefined") {
     const name = (globalThis as { name?: unknown }).name;
     return typeof name === "string" && name.startsWith("{") ? JSON.parse(name) : none;
@@ -36,6 +41,8 @@ function read(): Page {
     detail: pinned ? said : mouse && (navigator.hardwareConcurrency ?? 8) > 4 && innerWidth >= 820 ? "full" : "light",
     pinned,
     ...(physics?.length === 3 ? { physics: physics as Page["physics"] } : {}),
+    // Only on a computer: a phone has less memory for it, and its pictures are small.
+    alone: mouse && CSS.supports("-moz-appearance", "none"),
     hidden: document.hidden,
   };
 }

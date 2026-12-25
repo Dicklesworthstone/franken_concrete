@@ -44,7 +44,7 @@ try {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone });
   page.on("pageerror", (e) => console.log("error:", e.message));
   page.on("console", (m) => (m.type() === "error" || m.type() === "warning") && !m.text().includes("404") && console.log(`${m.type()}:`, m.text().slice(0, 1200)));
-  await page.goto(`http://localhost:${server.port}/?detail=${detail}`, { waitUntil: "load" });
+  await page.goto(`${server.url}?detail=${detail}`, { waitUntil: "load" });
   const opening = name === "opening";
   const root = opening ? "#top" : `#fig-${name}`;
   await page.locator(root).scrollIntoViewIfNeeded();

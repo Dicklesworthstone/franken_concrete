@@ -43,6 +43,7 @@ export const ABOUT: Record<string, string> = {
   "twin stock": "See how many days of cement and clinker each US district had in stock at the end of each month from 2005 to 2023, worked out between the yearly counts.",
   "twin swing": "See which districts of kilns and which ports would send less or more cement if demand changed for years.",
   "twin run": "Run US cement month by month for two years and see which kilns ship it, how much clinker they make and how much comes from abroad.",
+  "twin pour": "Work out how hot the middle of a thick footing, column or wall will get, and how warm the concrete may be when it is placed.",
   "twin energy": "See what US kilns burned each year from 2003 to 2023, the heat and CO₂ of it, and what another fuel would have changed.",
   "twin price": "See what a ton of cement sold for before delivery, and how full the kilns were, by US district and year from 2003 to 2023.",
   "twin trends": "Follow cement and concrete prices, US construction spending, and Canada’s cement sales by month.",

@@ -6,6 +6,7 @@
  *   bun run smoke                     the build in out/
  *   bun run smoke https://…           a site that is already up
  *   PART="WebKit figures" bun run smoke   only the jobs whose names begin so, to run parts side by side
+ *   TELL=1 bun run smoke              names each part as it starts and ends
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
@@ -16,7 +17,7 @@ import { serve } from "./serve";
 
 const given = process.argv[2];
 const server = given ? undefined : serve(0);
-const base = given?.replace(/\/$/, "") ?? `http://localhost:${server!.port}`;
+const base = given?.replace(/\/$/, "") ?? server!.url.origin;
 const axe = readFileSync(join(import.meta.dir, "../node_modules/axe-core/axe.min.js"), "utf8");
 const faults: string[] = [];
 const notes: string[] = [];
@@ -553,6 +554,18 @@ async function lost(browser: Browser, name: string) {
       small.drawImage(c as HTMLCanvasElement, 0, 0, 32, 20);
       return [...small.getImageData(0, 0, 32, 20).data].filter((_, i) => i % 4 < 3);
     });
+  // What the reader sees of it, whether that is the canvas or the still picture under it.
+  const desk = await context.newPage();
+  const sight = async (canvas: Locator) => {
+    const shot = (await canvas.screenshot()).toString("base64");
+    return desk.evaluate(async (shot) => {
+      const image = Object.assign(new Image(), { src: `data:image/png;base64,${shot}` });
+      await image.decode();
+      const small = Object.assign(document.createElement("canvas"), { width: 32, height: 20 }).getContext("2d")!;
+      small.drawImage(image, 0, 0, 32, 20);
+      return [...small.getImageData(0, 0, 32, 20).data].filter((_, i) => i % 4 < 3);
+    }, shot);
+  };
   const apart = (a: number[], b: number[]) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]!), 0) / a.length;
   // Nothing moves of itself here, so that every picture from the same place should be the same. A double press goes back there.
   const home = (canvas: Locator) => canvas.evaluate((c) => c.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
@@ -566,11 +579,13 @@ async function lost(browser: Browser, name: string) {
   if (moving.length) await page.waitForTimeout(7000);
   for (const id of scenes) if (moving.includes(id.replace("fig-", ""))) before.set(id, await look(await go(id)));
   const last = await go(scenes.at(-1)!);
+  const whole = await sight(last);
   expect(await all("loseContext"), `${name}: there was no graphics card to take away`);
   await home(last);
   await page.waitForTimeout(600);
-  const without = apart(before.get(scenes.at(-1)!)!, await look(last));
-  expect(without < 1.5, `${name} ${scenes.at(-1)}: the picture did not stay while the graphics card was gone (${without.toFixed(1)} of 255 apart)`);
+  // A canvas that shows its own drawing goes blank with the card, and the still picture that takes its place is a little softer.
+  const without = apart(whole, await sight(last));
+  expect(without < 4, `${name} ${scenes.at(-1)}: the picture did not stay while the graphics card was gone (${without.toFixed(1)} of 255 apart)`);
   await all("restoreContext");
   for (const id of scenes.toReversed()) {
     const canvas = await go(id);
@@ -593,23 +608,54 @@ async function lost(browser: Browser, name: string) {
   await context.close();
 }
 
-/** A graphics card that can't keep up gets a smaller picture to draw. The canvas keeps its size, or Firefox shows it smeared. */
+/**
+ * Makes the processor slow and then the graphics card, and gives the card its speed back. Only the card is helped by fewer
+ * dots, and only as long as it is slow. The canvas keeps its size all the while.
+ */
 async function tired(browser: Browser, name: string) {
   if (given && name === "Firefox") return void notes.push(`${name}: a slow graphics card can only be tried on a built folder`);
   const context = await browser.newContext(DESK);
   const page = await context.newPage();
   page.on("pageerror", (e) => faults.push(`${name} tired: ${e.message}`));
-  // Every picture comes 60 ms late, which makes some twelve a second. The worker is in several files, and one is enough.
-  const late = `if (!self.late) { self.late = true; const ask = self.requestAnimationFrame.bind(self); self.requestAnimationFrame = (draw) => setTimeout(() => ask(draw), 60); const put = OffscreenCanvasRenderingContext2D.prototype.drawImage; OffscreenCanvasRenderingContext2D.prototype.drawImage = function (...a) { if (a.length === 9) self.drawn = a[3]; return put.apply(this, a); }; }\n`;
-  await drawFirst(page, late);
+  // The worker is in several files, and the line in one is enough. A slow processor starts every picture 60 ms late, and a
+  // slow card says 120 ms late that it has drawn one. Otherwise it says so at once, however much the real one has to do for
+  // other programs. The line also writes down how wide the scenes are drawn.
+  const line = `if (!self.slow) {
+    self.slow = ""; self.drew = 0;
+    const ask = self.requestAnimationFrame.bind(self), G = WebGL2RenderingContext.prototype, born = new WeakMap();
+    self.requestAnimationFrame = (draw) => (slow === "processor" ? setTimeout(() => ask(draw), 60) : ask(draw));
+    const { viewport, drawElements, drawElementsInstanced, fenceSync, clientWaitSync } = G;
+    let wide = 0;
+    G.viewport = function (x, y, w, h) { wide = this.getParameter(this.DRAW_FRAMEBUFFER_BINDING) ? 0 : w; return viewport.call(this, x, y, w, h); };
+    const seen = (f) => function (...a) { if (wide > 300) self.drew = wide; return f.apply(this, a); };
+    G.fenceSync = function (...a) { const mark = fenceSync.apply(this, a); if (mark) born.set(mark, performance.now()); return mark; };
+    G.clientWaitSync = function (mark, ...a) { return !slow ? clientWaitSync.call(this, mark, ...a) : slow === "card" && performance.now() - born.get(mark) < 120 ? this.TIMEOUT_EXPIRED : this.ALREADY_SIGNALED; };
+    Object.assign(G, { drawElements: seen(drawElements), drawElementsInstanced: seen(drawElementsInstanced) });
+  }\n`;
+  await drawFirst(page, line);
   await page.goto(base, { waitUntil: "load" });
   if (await page.waitForSelector(".stage.live", { timeout: 30_000 }).catch(() => undefined)) {
-    // Long enough for two steps down.
-    await page.waitForTimeout(12_000);
+    const all = (kind?: string) => Promise.all(page.workers().map((w) => w.evaluate((kind) => { const s = self as any; if (kind !== undefined) s.slow = kind; return Number(s.drew ?? 0); }, kind).catch(() => 0)));
+    /** The dots of a picture from side to side. Spreading it over the canvas is one plain triangle, which isn't counted. */
+    const after = async (kind: string, ms: number) => {
+      await all(kind);
+      await page.waitForTimeout(ms);
+      return Math.max(...(await all()));
+    };
+    const first = await after("nothing", 1000);
+    const busy = await after("processor", 6000);
+    const weak = await after("card", 7000);
+    // One more step down may have been due.
+    const least = await after("nothing", 1500);
+    let fast = least;
+    // It tries after 180 pictures, which are three seconds, or twenty on a computer that is busy.
+    for (let i = 0; i < 30 && fast <= least; i++) fast = await after("nothing", 1000);
     const [dots, wanted] = await page.locator(".stage canvas").evaluate((c) => [(c as HTMLCanvasElement).width, c.clientWidth * Math.min(devicePixelRatio, 1.75)]);
     expect(Math.abs(dots! - wanted!) < 2, `${name}: a slow scene's canvas went from ${wanted} dots to ${dots}`);
-    const drawn = Math.max(...(await Promise.all(page.workers().map((w) => w.evaluate(() => (self as any).drawn ?? 0).catch(() => 0)))));
-    expect(drawn > 0 && drawn < wanted! * 0.9, `${name}: a scene that can't keep up still draws ${drawn} dots of ${wanted}`);
+    expect(first > 0 && busy >= first, `${name}: a scene on a busy processor went from ${first} dots to ${busy}, which doesn't help it`);
+    expect(weak < busy * 0.9, `${name}: a scene still draws ${weak} dots of ${busy} for a card that can't keep up`);
+    expect(fast > least, `${name}: a scene stayed at ${least} dots after the card had time again`);
+    if (process.env.TELL) console.log(`  · ${name} tired: ${first} dots, busy ${busy}, weak ${weak}, fast ${fast}, of ${wanted}`);
   } else notes.push(`${name} tired: the scene did not start within 30 s`);
   await context.close();
 }
@@ -869,12 +915,26 @@ let over = false;
 for (const [name, b] of browsers) b.on("disconnected", () => over || faults.push(`${name}: the browser itself ended, which no page does`));
 if (part) jobs.splice(0, jobs.length, ...jobs.filter(([n]) => n.startsWith(part)));
 if (!jobs.length) faults.push(`no job's name begins with "${part}", so nothing was tried`);
-const lanes = Array.from({ length: 8 }, async () => {
-  for (let j; (j = jobs.shift()); ) await j[1]().catch((e) => faults.push(`${j![0]}: ${String(e.message).split("\n").slice(0, 3).join(" ")}${/smoke\.ts:\d+/.exec(String(e.stack))?.[0].replace("smoke.ts:", ", line ") ?? ""}`));
-});
+// A part that never ends would keep the whole test from saying anything.
+const LONGEST = 240;
+/** How many parts run side by side. Firefox draws all its pages in one process, and is done sooner with two than with eight. */
+const pools: [typeof jobs, number][] = [[jobs.filter(([n]) => n.startsWith("Firefox")), 2], [jobs.filter(([n]) => !n.startsWith("Firefox")), 6]];
+const lanes = pools.flatMap(([jobs, side]) => Array.from({ length: side }, async () => {
+  for (let j; (j = jobs.shift()); ) {
+    const name = j[0];
+    let late: ReturnType<typeof setTimeout> | undefined;
+    const from = performance.now();
+    if (process.env.TELL) console.log(`  > ${name}`);
+    const end = new Promise<void>((go) => (late = setTimeout(() => (faults.push(`${name}: not done after ${LONGEST} s`), go()), LONGEST * 1000)));
+    const work = j[1]().catch((e) => faults.push(`${name}: ${String(e.message).split("\n").slice(0, 3).join(" ")}${/smoke\.ts:\d+/.exec(String(e.stack))?.[0].replace("smoke.ts:", ", line ") ?? ""}`));
+    await Promise.race([work, end]);
+    clearTimeout(late);
+    if (process.env.TELL) console.log(`  < ${name}, ${((performance.now() - from) / 1000).toFixed(0)} s`);
+  }
+}));
 await Promise.all(lanes);
 over = true;
-await Promise.all(browsers.map(([, b]) => b.close()));
+await Promise.race([Promise.all(browsers.map(([, b]) => b.close())), new Promise((go) => setTimeout(go, 15_000))]);
 await server?.stop(true);
 for (const n of notes) console.log(`  · ${n}`);
 if (faults.length) console.error([...new Set(faults)].map((f) => `  ✗ ${f}`).join("\n"));
