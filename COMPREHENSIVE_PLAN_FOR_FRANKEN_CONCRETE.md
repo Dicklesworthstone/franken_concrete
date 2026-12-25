@@ -1821,14 +1821,31 @@ and concrete can't go into a new batch of the same file: no ticket could say so 
     budget (default 0.05, split across registered monitors), and a restart rule: after an alarm and a fix, a new
     monitor id starts from the remaining budget, and no e-value is silently reset to 1 (248). An 80% → 58% coverage
     slip takes about 26 months to alarm (E023), so a monitor never stands in for a test.
-  - **Coverage as built** (`fconc forecast calibration`, 2026-12-23; BD-009). The outcomes of one period may go
-    together, so a period counts once, by the share that it held. The whole is judged beside the strata, since strata
-    may each be too thin to show what all of them show together; half of the allowed error goes to the whole and half
-    to the strata. An interval that excludes the nominal level only at the full error gives `InsufficientEvidence`.
-    Periods count in the order in which their forecasts were made, up to the first still open, so slow bad news cannot
-    be passed over. Replayed on 95 quarters, RL-CON-08's rule (the range of the last eight changes, registered as 80%)
-    held 73.9% of the outcomes (69.4% to 78.3%). Even if changes were all alike it could hold only 7 of 9. The PIT
-    parts and the other two monitors are not built.
+  - **As built** (`fconc forecast calibration`, 2026-12-24; BD-009). The outcomes of one period may go together, so a
+    period counts once, by its share. The report judges the range and every quantile that the forecasts name, since
+    all
+    lanes state quantiles; a quantile promises at most p below it and at least p at or below it. That takes the place
+    of
+    the PIT method until a lane states a whole distribution. The whole is judged beside the strata, since strata may
+    each be too thin to show what all of them show together. Half of the allowed error goes to the whole and half to
+    the
+    strata; within each, half goes to the range and half to the quantiles. An interval that excludes the nominal level
+    only at the full error gives `InsufficientEvidence`. Periods count in the order in which their forecasts were
+    made,
+    up to the first still open, so slow bad news cannot be passed over. Widths, losses against a registered baseline
+    and
+    deployment support are reported beside the verdict and decide nothing.
+  - **One monitor design does the work of the e-process and the CUSUM.** It keeps part of its stake back for every
+    later
+    start, so it is an e-process that also finds a fault that begins late. One instance watches the ranges (coverage
+    and
+    dispersion) and one the side (all quantiles too high or too low). On made-up forecasts at a budget of 0.005, an
+    80% → 58% slip after 60 good periods is seen in a median of 21 periods with 60 outcomes each and of 74 with one.
+  - **What it says about past months.** RL-CON-08's rule (the range of the last eight changes, registered as 80%) held
+    73.9% of the outcomes in 95 quarters (69.3% to 76.1%), and its monitor goes off after 53. Even if changes were all
+    alike it could hold only 7 of 9. RL-CON-01 held 69.1% and RL-CON-02 64.4%. The weather rules of §44.17 held 77.5%
+    and 76.5% in 136 months, and both are `Miscalibrated` too: about 12% of the outcomes lie above a range that should
+    leave 10% there.
   - Why: marginal coverage hides undercoverage in decision-critical conditions, a point diagnostic on a small cohort
     is not evidence of calibration, and 100 null monitors at 0.05 each would quarantine something with probability
     1 − 0.95¹⁰⁰ = 0.9941 (DERIVATION). Rejected: NL-8's old single score `1 − min(1, max(|cov80 − 0.8|/0.2, KS_PIT))`
@@ -16141,9 +16158,11 @@ connects something the plan already promises, or keeps evidence that cannot be c
   and MSHA's point for the 6 plants without a site. By the registry's own words it is the center of the site for 88,
   its entrance for 5 and a point of release for 1. Of the 12 disputed plants, the ten on the mainland then lie within
   600 m of a railway track. That EPA's programs agree is no proof: for 52 plants all three share one registry site.
+  The website's session compared the points with a second list, E-GGRT's, in USGS's aerial pictures. Of 87 plants in
+  both, 77 agree within 1 km. Nine differ by more than 2 km, up to 25 km at Apple Valley CA, and each time `stands` is
+  on the plant. At Sugar Creek MO it is about 1 km from what looks like the kiln, by eye; MSHA's point is no nearer.
   Distances between plants, weather (§44.25), hauls (§44.26), the map of §44.30 and the ways of §44.32 start there.
-  The
-  Harleyville pair is then 2,087 m apart. A pair closer than 1 km would have no distance; there is none.
+  The Harleyville pair is then 2,087 m apart. A pair closer than 1 km would have no distance; there is none.
 - **Links to EPA.** They come from the whole FRS file of §44.5, for three programs: greenhouse gas reports (90),
   the emissions inventory (93) and toxic releases (93). Nearness alone linked a hardware store and a landfill, so the
   company's name must be in the program's own record. Then the place decides, within 5 km, one to one and all links at
